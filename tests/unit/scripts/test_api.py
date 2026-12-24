@@ -6,18 +6,19 @@ import json
 from pathlib import Path
 from typing import cast
 
-import api
 import pytest
+from context_fixtures import FakeContext
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.testclient import TestClient
+
+import api
 import startup
 import workspaces
-from context_fixtures import FakeContext
 from errors import ApiError
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
 from migration_gate import MigrationGate
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.testclient import TestClient
 
 # 常駐サーバーのポート
 PORT = 8784
@@ -96,7 +97,7 @@ def test_problem_response() -> None:
     )
     assert response.status_code == 409
     assert response.headers["content-type"].startswith("application/problem+json")
-    body = as_dict(cast(object, json.loads(bytes(response.body))))
+    body = as_dict(cast("object", json.loads(bytes(response.body))))
     assert body["status"] == 409
     assert body["stage"] == "exists"
     assert body["detail"] == "起動中です"

@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import io
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-import resume_fallback
 import yaml
-from fixture_types import MakeWorkspace
+
+import resume_fallback
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from fixture_types import MakeWorkspace
 
 # 端末の設定のファイルに登録するワークスペースの ID
 WORKSPACE_ID = "mindstella-ws-1"

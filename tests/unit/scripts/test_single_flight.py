@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from typing import TYPE_CHECKING
 
 import pytest
+
 from single_flight import SingleFlight
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 # スレッドの合図と結果を待つ上限秒数
 WAIT_TIMEOUT_SEC = 5.0
@@ -37,7 +41,8 @@ class _GatedCall:
 
 def _raise_value_error() -> str:
     """決めた理由の ValueError を送出する。"""
-    raise ValueError("失敗しました")
+    msg = "失敗しました"
+    raise ValueError(msg)
 
 
 @pytest.fixture

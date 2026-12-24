@@ -8,12 +8,15 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 import register
-from fixture_types import SnapshotTree
 from json_values import as_dict, as_str, as_strs
+
+if TYPE_CHECKING:
+    from fixture_types import SnapshotTree
 
 # マーカーの範囲の外にある、利用者が書き込んだ行
 USER_LINE = "export EDITOR=vim"
@@ -52,7 +55,7 @@ def _run_main(
     """main を Linux として呼び、終了コードと、標準出力に出た JSON（無ければ None）を返却する。"""
     code = register.main(argv, environ=_environ(home, shell=login_shell), system="Linux")
     out = capsys.readouterr().out
-    return code, as_dict(cast(object, json.loads(out))) if out else None
+    return code, as_dict(cast("object", json.loads(out))) if out else None
 
 
 def _write_texts(directory: Path, files: dict[str, str]) -> None:
@@ -101,7 +104,7 @@ def test_main_when_show(
     # 実行
     code = register.main(argv, environ=environ, system="Linux")
     # 検証
-    report = as_dict(cast(object, json.loads(capsys.readouterr().out)))
+    report = as_dict(cast("object", json.loads(capsys.readouterr().out)))
     assert code == 0
     assert report.get("in_tmux") is expected_in_tmux
     assert report["env"] == expected_env

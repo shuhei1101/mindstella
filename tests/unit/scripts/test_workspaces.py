@@ -7,31 +7,36 @@ import logging
 import re
 import shutil
 import threading
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
+
+import pytest
+import yaml
+from context_fixtures import FakeContext, UnusedPreviews
 
 import local_rule
 import migrator
 import project_index
-import pytest
 import read_point
 import sessions
 import settings_update
 import state
 import workspaces
-import yaml
-from context_fixtures import FakeContext, UnusedPreviews
 from errors import ApiError, StepFailedError
 from fakes import fake_like, ignoring_args
-from fixture_types import PatchPluginVersion, SnapshotTree
 from json_values import as_dict, as_dicts, as_str
 from project_index import ProjectIndexError
-from record_types import Settings
 from state import LaunchOptions, SessionState
-from store import Workspace
 from workspace_id import workspace_id_for, workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from fixture_types import PatchPluginVersion, SnapshotTree
+
+    from record_types import Settings
+    from store import Workspace
 
 # 進め方の文書
 FLOW = {"source": "aituber", "doc": "flow-1"}
@@ -229,7 +234,7 @@ def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeCon
     assert body["result"] == "created"
     assert body["launch_options_recorded"] is True
     assert body["url"] == PREVIEW_URL
-    config = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
+    config = as_dict(cast("object", yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
     assert config["id"] == body["id"]
     assert config["flow"] == FLOW
     assert config["summary"] == "家計簿"
@@ -520,7 +525,7 @@ def test_create_workspace_migrated(
     # 検証
     assert (status, body["result"]) == (200, "opened")
     assert as_dict(body["migration"])["from_version"] == "v0.13.0"
-    config = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
+    config = as_dict(cast("object", yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
     assert "playbooks" not in config
     assert read_point.load_migration_report(folder, state_root=ctx.state_root) is not None
     # 配信の検知を起動しない台帳でも、移し替えた後に前回の中身（rebase_snapshot の書き出し）がある
@@ -561,7 +566,8 @@ def test_create_workspace_migration_failed(
 
     def _fail(*_args: object, **_kwargs: object) -> None:
         """手順の失敗の例外を送出する。"""
-        raise StepFailedError("v0.14.0 の手順 1（call）: 手順が失敗しました")
+        msg = "v0.14.0 の手順 1（call）: 手順が失敗しました"
+        raise StepFailedError(msg)
 
     monkeypatch.setattr(migrator, "migrate", _fail)
     # 実行・検証
@@ -754,7 +760,8 @@ def test_create_workspace_claude_md_imports_write_failed(
 
     def fail(*_args: object) -> list[str]:
         """書き込めない。"""
-        raise OSError("書き込めません")
+        msg = "書き込めません"
+        raise OSError(msg)
 
     monkeypatch.setattr(local_rule, "update_local_rule_imports", fail)
     # 実行
@@ -859,7 +866,8 @@ def test_create_workspace_rollback_failed(
 
     def fail(*_args: object, **_kwargs: object) -> None:
         """削除できない。"""
-        raise OSError("busy")
+        msg = "busy"
+        raise OSError(msg)
 
     monkeypatch.setattr(workspaces.shutil, "rmtree", fail)
     with caplog.at_level(logging.ERROR), pytest.raises(ApiError) as caught:
@@ -1059,7 +1067,8 @@ def test_delete_workspace_error_when_state_failed(
     workspace_id = _closed(allowed, fake_pi, ctx)
 
     def fail(*_args: object) -> None:
-        raise OSError("消せない")
+        msg = "消せない"
+        raise OSError(msg)
 
     monkeypatch.setattr(state, "delete_workspace_state", fail, raising=False)
     caplog.set_level(logging.ERROR)
@@ -1119,7 +1128,7 @@ def _updatable(
 
 def _config(folder: Path) -> dict[str, object]:
     """記録のフォルダの config.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def _launch_text(ctx: FakeContext, workspace_id: str) -> str | None:
@@ -1362,7 +1371,8 @@ def test_update_workspace_error_when_launch_write_failed(
     plugin = _plugin_dir(tmp_path, "aituber")
 
     def _broken(*_args: object) -> None:
-        raise OSError("書けません")
+        msg = "書けません"
+        raise OSError(msg)
 
     monkeypatch.setattr(state, "write_launch", _broken)
     # 実行・検証
@@ -1390,7 +1400,8 @@ def test_update_workspace_error_when_config_write_failed(
     plugin = _plugin_dir(tmp_path, "aituber")
 
     def _broken(*_args: object) -> list[str]:
-        raise OSError("書けません")
+        msg = "書けません"
+        raise OSError(msg)
 
     monkeypatch.setattr(settings_update, "save_settings", _broken)
     # 実行・検証
@@ -1423,10 +1434,12 @@ def test_update_workspace_error_when_rollback_failed(
         # 1 回目（書き換え）は通し、2 回目（戻し）で失敗する
         if len(calls) == 1:
             return real_save(workspace, settings)
-        raise OSError("戻せません")
+        msg = "戻せません"
+        raise OSError(msg)
 
     def _broken(*_args: object) -> None:
-        raise OSError("書けません")
+        msg = "書けません"
+        raise OSError(msg)
 
     monkeypatch.setattr(settings_update, "save_settings", _first_only)
     monkeypatch.setattr(state, "write_launch", _broken)

@@ -7,13 +7,17 @@ import json
 import platform
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import check_env
-import pytest
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_str
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # 仮想環境の Python が返却する、全て入っているときのバージョンの一覧
 GOOD_PROBE_RESULT: dict[str, object] = {
@@ -61,7 +65,8 @@ def _packages_by_name(report: dict[str, object]) -> dict[str, dict[str, object]]
 
 def _run_raising_os_error(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
     """子プロセスを起動できないときの subprocess.run の代わり。"""
-    raise OSError("起動できません")
+    msg = "起動できません"
+    raise OSError(msg)
 
 
 def _run_returning(returncode: int, stdout: str) -> Callable[..., subprocess.CompletedProcess[str]]:

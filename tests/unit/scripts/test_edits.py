@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import edits
 import payload_helpers
 import pytest
 import yaml
+from record_helpers import ai_update
+
+import edits
 from errors import (
     EditConflictError,
     EditInvalidError,
@@ -17,10 +17,14 @@ from errors import (
     EditsBlockedError,
     SchemaMismatchError,
 )
-from fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 from json_values import as_dict, as_dicts, as_list
-from record_helpers import ai_update
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-21T05:02:00+00:00"
@@ -33,24 +37,24 @@ def _fixed_now() -> str:
 
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 
 def _read_history(root: Path) -> dict[str, object]:
     """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))
     return as_dict(data["items"])
 
 
 def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
 
 
 def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:

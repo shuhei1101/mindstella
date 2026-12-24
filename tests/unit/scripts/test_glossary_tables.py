@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import payload_helpers
 import pytest
+
 import store
 from glossary_tables import (
     GlossaryRow,
@@ -52,7 +53,8 @@ def _term(item: dict[str, object], version: str = "v1") -> TermRecord:
 
 def _no_ids(count: int) -> list[str]:
     """呼ばれたら失敗する new_ids。"""
-    raise AssertionError(f"new_ids が呼ばれました（{count}）")
+    msg = f"new_ids が呼ばれました（{count}）"
+    raise AssertionError(msg)
 
 
 def test_parse_glossary_tables() -> None:

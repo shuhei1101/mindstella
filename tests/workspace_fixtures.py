@@ -24,18 +24,22 @@ from collections import deque
 from collections.abc import Awaitable, Callable, Generator, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
-from http.client import HTTPResponse
 from pathlib import Path
-from typing import IO, cast
+from typing import IO, TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from json_values import as_dict, as_list, as_str, is_dict
-from mdmark_cdn_fixtures import FakeMdmarkCdn
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+
+from json_values import as_dict, as_list, as_str, is_dict
 from port_helpers import LISTEN_HOST, free_port
 from server_watchdog import spawn as spawn_watchdog
+
+if TYPE_CHECKING:
+    from http.client import HTTPResponse
+
+    from mdmark_cdn_fixtures import FakeMdmarkCdn
 
 # このファイルを基準にしたリポジトリの直下（tests の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
@@ -880,14 +884,14 @@ def make_legacy_workspace(
         if legacy_items:
             docs_path = base / "docs.yaml"
             current = (
-                as_list(as_dict(cast(object, yaml.safe_load(docs_path.read_text(encoding="utf-8"))))["items"])
+                as_list(as_dict(cast("object", yaml.safe_load(docs_path.read_text(encoding="utf-8"))))["items"])
                 if docs_path.exists()
                 else []
             )
             write_yaml(docs_path, {"items": [*current, *legacy_items]})
         # 題名を持たない設定にする
         if without_summary:
-            settings = as_dict(cast(object, yaml.safe_load((base / settings_file).read_text(encoding="utf-8"))))
+            settings = as_dict(cast("object", yaml.safe_load((base / settings_file).read_text(encoding="utf-8"))))
             del settings["summary"]
             write_yaml(base / settings_file, settings)
         return root
@@ -1008,7 +1012,7 @@ def workspace_id_of(root: Path) -> str:
     """ワークスペースの ID（記録の設定の id。無ければフォルダ名とシンボリックリンクを解いた絶対パスのハッシュ）。"""
     for settings in (root / RECORD_DIR / "config.yaml", root / "config.yaml"):
         if settings.is_file():
-            loaded = cast(object, yaml.safe_load(settings.read_text(encoding="utf-8")))
+            loaded = cast("object", yaml.safe_load(settings.read_text(encoding="utf-8")))
             if is_dict(loaded) and loaded.get("id"):
                 return str(loaded["id"])
             break
@@ -1029,7 +1033,7 @@ def mindstella_session(state_home: Path, root: Path) -> dict[str, object]:
     既に `session.json` があり `claude_session_id` を持てばその値を使用し、無ければテストの値で書き込む。
     """
     path = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
-    recorded = as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.is_file() else None
+    recorded = as_dict(cast("object", json.loads(path.read_text(encoding="utf-8")))) if path.is_file() else None
     if recorded is None or not recorded.get("claude_session_id"):
         recorded = {
             **(recorded or {"session": TEST_SESSION_ID, "status": "running", "started_at": DEFAULT_TIMESTAMP}),

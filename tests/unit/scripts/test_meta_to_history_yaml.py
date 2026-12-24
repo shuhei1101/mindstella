@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
-from json_values import as_dict, as_list
 from migration_helpers import MigrationScript, load_migration_script
+
+from json_values import as_dict, as_list
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 
 # D-1 の作成日時・更新日時
 CREATED = "2026-10-01T00:00:00+00:00"
@@ -28,7 +32,7 @@ def meta_to_history_yaml(scripts_dir: Path) -> MigrationScript:
 
 def _read(root: Path, file_name: str) -> object:
     """記録のフォルダの YAML を読み込む。"""
-    return cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
+    return cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
 
 
 def test_meta_to_history_yaml(

@@ -6,14 +6,17 @@ import importlib.util
 import subprocess
 import sys
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeWorkspace
+
 from json_values import as_dict
-from migration_helpers import ReportingMigrationScript
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from fixture_types import MakeWorkspace
+    from migration_helpers import ReportingMigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.13.0" / "scripts" / "mdmark_documents.py"
@@ -70,7 +73,7 @@ def _use_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str) -> 
 
 def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def _leftovers(root: Path) -> list[Path]:

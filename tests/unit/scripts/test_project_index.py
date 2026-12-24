@@ -5,18 +5,21 @@ from __future__ import annotations
 import json
 import re
 import threading
-from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
-import project_index
 import pytest
 import yaml
+from mcp.types import CallToolResult, TextContent
+
+import project_index
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
-from mcp.types import CallToolResult, TextContent
 from project_index import DocMissingError, ProjectIndexError, ProjectIndexUnreachableError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 # 1 つの要求への応答（ステータスと JSON の本文）
 Reply = tuple[int, dict[str, object]]

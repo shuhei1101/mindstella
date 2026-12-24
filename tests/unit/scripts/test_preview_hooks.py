@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import preview_hooks
-import pytest
 from errors import ApiError
+
+if TYPE_CHECKING:
+    import subprocess
+    from collections.abc import Callable
+    from pathlib import Path
 
 # 子プロセスやスレッドの終わりを待つ上限秒数
 HTTP_TIMEOUT_SEC = 10

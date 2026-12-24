@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
 from json_values import as_int
 
 # tmux の 1 コマンドを待つ上限秒数

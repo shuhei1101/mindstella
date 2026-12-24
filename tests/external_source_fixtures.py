@@ -13,15 +13,18 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from http.client import HTTPResponse
-from pathlib import Path
-from typing import IO, cast
+from typing import IO, TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dicts
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
 from workspace_fixtures import LISTEN_HOST, McpClient, McpServer, free_port
+
+if TYPE_CHECKING:
+    from http.client import HTTPResponse
+    from pathlib import Path
 
 # 外部の配信元の ID
 EXT_SOURCE = "ext"

@@ -23,14 +23,16 @@ def is_list(value: object) -> TypeGuard[list[object]]:
 def as_dict(value: object) -> dict[str, object]:
     """値を、キーを文字列で持つ辞書として参照する。"""
     if not is_dict(value):
-        raise TypeError(f"辞書ではありません: {type(value).__name__}")
+        msg = f"辞書ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
 def as_list(value: object) -> list[object]:
     """値を配列として参照する。"""
     if not is_list(value):
-        raise TypeError(f"配列ではありません: {type(value).__name__}")
+        msg = f"配列ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -42,7 +44,8 @@ def as_dicts(value: object) -> list[dict[str, object]]:
 def as_str(value: object) -> str:
     """値を文字列として参照する。"""
     if not isinstance(value, str):
-        raise TypeError(f"文字列ではありません: {type(value).__name__}")
+        msg = f"文字列ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -54,21 +57,24 @@ def as_str_or_none(value: object) -> str | None:
 def as_int(value: object) -> int:
     """値を整数（真偽値を除く）として参照する。"""
     if not isinstance(value, int) or isinstance(value, bool):
-        raise TypeError(f"整数ではありません: {type(value).__name__}")
+        msg = f"整数ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
 def as_float(value: object) -> float:
     """値を数（整数を含み、真偽値を除く）として参照する。"""
     if not isinstance(value, int | float) or isinstance(value, bool):
-        raise TypeError(f"数ではありません: {type(value).__name__}")
+        msg = f"数ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
 def as_bool(value: object) -> bool:
     """値を真偽値として参照する。"""
     if not isinstance(value, bool):
-        raise TypeError(f"真偽値ではありません: {type(value).__name__}")
+        msg = f"真偽値ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 import transcriber
 from transcriber import (
     Availability,
@@ -27,7 +28,8 @@ class _FakeTranscriber:
 
     def transcribe(self, audio: bytes, content_type: str, *, preset: str | None) -> str:
         """このテストでは呼ばない。"""
-        raise AssertionError("transcribe は呼ばれない")
+        msg = "transcribe は呼ばれない"
+        raise AssertionError(msg)
 
 
 def test_check_availability() -> None:

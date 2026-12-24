@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import re
 import subprocess
-from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import lint_imports
-import pytest
 from lint_imports import MISMATCH_EXIT_CODE, SCRIPTS_DIR, RootPackagesError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # root_packages を a・b にした pyproject.toml
 PYPROJECT_AB = '[tool.importlinter]\nroot_packages = ["a", "b"]\n'
@@ -176,7 +180,8 @@ def _exit_zero(*_args: object, **_kwargs: object) -> int:
 
 def _missing_lint_imports(*_args: object, **_kwargs: object) -> int:
     """lint-imports が PATH に無い。"""
-    raise FileNotFoundError("lint-imports")
+    msg = "lint-imports"
+    raise FileNotFoundError(msg)
 
 
 @pytest.mark.parametrize(

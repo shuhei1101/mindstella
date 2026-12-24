@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 from typing import TypeAliasType, TypedDict, cast, get_args, get_type_hints
 
-import kinds
 import pytest
-import record_types
 import yaml
+
+import kinds
+import record_types
 from json_values import as_dict, as_list
 
 # プラグインのスキル（schemas/・kinds.json を持つ）
@@ -25,7 +26,7 @@ OPENAPI_FILE = Path(__file__).resolve().parents[3] / "frontend" / "openapi.yaml"
 
 def _literal_values(alias: object) -> list[object]:
     """Literal か、Literal の型の別名が持つ値を並びのまま返却する。"""
-    literal = cast(object, alias.__value__) if isinstance(alias, TypeAliasType) else alias
+    literal = cast("object", alias.__value__) if isinstance(alias, TypeAliasType) else alias
     return list(cast("tuple[object, ...]", get_args(literal)))
 
 
@@ -124,7 +125,7 @@ def _write_kinds_file(tmp_path: Path, data: _KindsFile) -> Path:
 
 def _read_kinds_file() -> _KindsFile:
     """同梱の種類の定義の JSON を参照する。"""
-    return cast(_KindsFile, json.loads(kinds.KINDS_FILE.read_text(encoding="utf-8")))
+    return cast("_KindsFile", json.loads(kinds.KINDS_FILE.read_text(encoding="utf-8")))
 
 
 def test_load_kinds_when_kinds_file() -> None:
@@ -167,7 +168,7 @@ def test_kinds_file_matches_schemas(kind: kinds.Kind) -> None:
     """状態の並びと取り下げの有無がスキーマと同じ（正常系）。"""
     # 準備
     spec = kinds.KINDS[kind]
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / spec.schema).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / spec.schema).read_text(encoding="utf-8"))))
     properties = as_dict(as_dict(as_dict(schema["$defs"])["item"])["properties"])
     # 検証
     if spec.statuses:
@@ -180,9 +181,9 @@ def test_kinds_file_matches_schemas(kind: kinds.Kind) -> None:
 def test_kinds_file_matches_kind_enums() -> None:
     """種類を列挙するスキーマと API の定義が種類の一覧と同じ（正常系）。"""
     # 準備
-    settings = as_dict(cast(object, json.loads((SCHEMA_DIR / "settings.schema.json").read_text(encoding="utf-8"))))
-    changes = as_dict(cast(object, json.loads((SCHEMA_DIR / "changes.schema.json").read_text(encoding="utf-8"))))
-    openapi = as_dict(cast(object, yaml.safe_load(OPENAPI_FILE.read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", json.loads((SCHEMA_DIR / "settings.schema.json").read_text(encoding="utf-8"))))
+    changes = as_dict(cast("object", json.loads((SCHEMA_DIR / "changes.schema.json").read_text(encoding="utf-8"))))
+    openapi = as_dict(cast("object", yaml.safe_load(OPENAPI_FILE.read_text(encoding="utf-8"))))
     expected = list(kinds.KINDS)
     required = as_list(as_dict(as_dict(as_dict(openapi["components"])["schemas"])["Records"])["required"])
     # 検証
@@ -255,6 +256,6 @@ def test_status_with_when_not_unique(kind: kinds.Kind, role: kinds.StatusRole) -
 def test_kinds_file_matches_record_types(kind: kinds.Kind, item_type: type) -> None:
     """項目の型の状態の並びが種類の定義と同じ（正常系）。"""
     # 準備
-    names = _literal_values(cast(object, get_type_hints(item_type)["status"]))
+    names = _literal_values(cast("object", get_type_hints(item_type)["status"]))
     # 検証
     assert names == [spec.name for spec in kinds.KINDS[kind].statuses]

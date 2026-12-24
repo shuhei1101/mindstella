@@ -12,26 +12,25 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
-from context_fixtures import UnusedPreviews
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
+
+import pytest
+import yaml
+from context_fixtures import UnusedPreviews
 
 import commands
 import notify
 import project_index
-import pytest
 import read_point
 import resume
 import sessions
 import state
 import threads
-import yaml
 from errors import ApiError, WriteFailedError
 from fakes import fake_like, ignoring_args
-from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 from home_settings import HomeSettings
 from json_values import as_dict, as_dicts, as_list, as_str
 from migration_gate import MigrationGate
@@ -40,6 +39,11 @@ from state import LaunchOptions, SessionState
 from store import now_utc
 from workspace_fixtures import RECORD_DIR
 from workspaces import WorkspaceLocks
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
@@ -90,7 +94,8 @@ class FakeTmux:
         command = args[0]
         if command == "load-buffer" and stdin == b"/exit":
             if self.fail_on_exit_paste:
-                raise OSError("tmux が見つかりません")
+                msg = "tmux が見つかりません"
+                raise OSError(msg)
             self.exit_pasted = True
         if command == "display-message":
             if "#{pane_dead}" in args[-1]:
@@ -1682,7 +1687,9 @@ def test_restart_session_when_rate_limited(
     assert _session(ctx).status == "running"
 
 
-def test_restart_session_when_exec_slow(restart_ctx: SessionsContext, clock: FakeClock) -> None:
+def test_restart_session_when_exec_slow(
+    restart_ctx: SessionsContext, clock: FakeClock, caplog: pytest.LogCaptureFixture
+) -> None:
     """exec が上限までに終わらなければ kill-session してから起動する（正常系）。"""
     # 準備
     ctx = restart_ctx
@@ -1697,6 +1704,8 @@ def test_restart_session_when_exec_slow(restart_ctx: SessionsContext, clock: Fak
     kill = names.index("kill-session")
     assert kill < names.index("new-session")
     assert clock.now >= sessions.EXEC_EXIT_WAIT_SEC
+    slow = [record for record in caplog.records if "exec が終わらない" in record.getMessage()]
+    assert [record.levelname for record in slow] == ["WARNING"]
 
 
 def test_restart_session_when_write_timeout(
@@ -2488,7 +2497,7 @@ def _point_row(ctx: SessionsContext, root: Path, monkeypatch: pytest.MonkeyPatch
 
 def _read_record(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
-    return cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
+    return cast("object", yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
 
 
 def test_commit_pending_when_unpublished_only(
@@ -2650,7 +2659,8 @@ def _warning_count(caplog: pytest.LogCaptureFixture) -> int:
 
 def _failing_commit(*_args: object, **_kwargs: object) -> dict[str, object]:
     """書き込めないとして WriteFailedError を送出する。"""
-    raise WriteFailedError("書き込めませんでした: changes.yaml（置き換えできません）")
+    msg = "書き込めませんでした: changes.yaml（置き換えできません）"
+    raise WriteFailedError(msg)
 
 
 def test_commit_pending_when_response_end_fails(
@@ -2676,7 +2686,7 @@ def test_commit_pending_when_response_end_fails(
 
 def _trust_keys(path: Path, folder: Path) -> dict[str, object]:
     """.claude.json のワークスペースの行を返却する。"""
-    return as_dict(as_dict(as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["projects"])[str(folder.resolve())])
+    return as_dict(as_dict(as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))["projects"])[str(folder.resolve())])
 
 
 # 作業フォルダの信頼と取り込みの承認の 3 つのキーが true の行
@@ -2865,7 +2875,7 @@ def test_update_folder_trust(account: Path, trust_folder: Path) -> None:
     # 実行
     sessions.update_folder_trust(str(account), trust_folder)
     # 検証
-    data = as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))
     assert data["numStartups"] == 3
     assert as_dict(data["projects"])["/other"] == {"hasTrustDialogAccepted": False}
     assert as_dict(data["projects"])[str(trust_folder.resolve())] == {
@@ -3011,7 +3021,7 @@ def test_update_folder_trust_symlinked_folder(tmp_path: Path, account: Path) -> 
     # 実行
     sessions.update_folder_trust(str(account), linked)
     # 検証
-    projects = as_dict(cast(object, json.loads((account / ".claude.json").read_text(encoding="utf-8"))))["projects"]
+    projects = as_dict(cast("object", json.loads((account / ".claude.json").read_text(encoding="utf-8"))))["projects"]
     assert projects == {str(real / "w"): TRUSTED}
 
 
@@ -3107,7 +3117,8 @@ def test_create_session_when_system_prompt_not_saved(
     """重ねたシステムプロンプトを保存できなければペインを作らずに 502（異常系）。"""
     # 準備
     def _fail(root: Path, workspace_id: str, _text: str) -> Path:
-        raise OSError(f"書き込めません: {state.workspace_dir(root, workspace_id)}/system-prompt.md")
+        msg = f"書き込めません: {state.workspace_dir(root, workspace_id)}/system-prompt.md"
+        raise OSError(msg)
 
     monkeypatch.setattr(state, "write_system_prompt", _fail, raising=False)
     # 実行・検証

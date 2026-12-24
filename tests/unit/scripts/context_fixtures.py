@@ -5,12 +5,14 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from home_settings import HomeSettings
 from migration_gate import MigrationGate
-from server_context import PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
 from workspaces import WorkspaceLocks
+
+if TYPE_CHECKING:
+    from server_context import PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
 
 
 class UnusedPreviews:
@@ -18,27 +20,33 @@ class UnusedPreviews:
 
     def start(self, root: Path) -> tuple[str, bool]:
         """呼ばれない。"""
-        raise AssertionError(f"配信を起動しないテストです: {root}")
+        msg = f"配信を起動しないテストです: {root}"
+        raise AssertionError(msg)
 
     def url_of(self, root: Path) -> str | None:
         """呼ばれない。"""
-        raise AssertionError(f"配信の URL を参照しないテストです: {root}")
+        msg = f"配信の URL を参照しないテストです: {root}"
+        raise AssertionError(msg)
 
     def stop_workspace(self, workspace_id: str) -> None:
         """呼ばれない。"""
-        raise AssertionError(f"配信を止めないテストです: {workspace_id}")
+        msg = f"配信を止めないテストです: {workspace_id}"
+        raise AssertionError(msg)
 
     def url_of_id(self, workspace_id: str) -> str | None:
         """呼ばれない。"""
-        raise AssertionError(f"配信の URL を参照しないテストです: {workspace_id}")
+        msg = f"配信の URL を参照しないテストです: {workspace_id}"
+        raise AssertionError(msg)
 
     def ensure_registered(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
         """呼ばれない。"""
-        raise AssertionError(f"外の入口の登録を確認しないテストです: {workspace_id}")
+        msg = f"外の入口の登録を確認しないテストです: {workspace_id}"
+        raise AssertionError(msg)
 
     def wait_start_hook(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
         """呼ばれない。"""
-        raise AssertionError(f"起動時のフックを待たないテストです: {workspace_id}")
+        msg = f"起動時のフックを待たないテストです: {workspace_id}"
+        raise AssertionError(msg)
 
 
 class UnusedTmux:
@@ -46,7 +54,8 @@ class UnusedTmux:
 
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
         """呼ばれない。"""
-        raise AssertionError(f"tmux を呼ばないテストです: {args} {stdin}")
+        msg = f"tmux を呼ばないテストです: {args} {stdin}"
+        raise AssertionError(msg)
 
 
 class UnusedProc:
@@ -54,7 +63,8 @@ class UnusedProc:
 
     def started_at(self, pid: int) -> str | None:
         """呼ばれない。"""
-        raise AssertionError(f"プロセスを確認しないテストです: {pid}")
+        msg = f"プロセスを確認しないテストです: {pid}"
+        raise AssertionError(msg)
 
 
 @dataclass

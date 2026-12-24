@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import locations
-import pytest
 import store
 from errors import CommentInvalidError
-from fixture_types import MakeItem, MakeWorkspace
-from record_types import LocationRecord
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace
+
+    from record_types import LocationRecord
 
 # 選んだ文の上限（非機能要件の「送信の本文の長さ」）
 MAX_TEXT_CHARS = 10000

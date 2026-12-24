@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+import yaml
+
 import read_point
 import state
 import workspace_id
-import yaml
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
-from fixture_types import MakeWorkspace
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeWorkspace
 
 
 def _write_last_seq(root: Path, last_seq: int) -> None:
@@ -81,7 +86,8 @@ def test_save_read_seq_when_write_fails(
 
     def _failing_replace(*args: object, **kwargs: object) -> None:
         """置き換えを OSError で失敗させる。"""
-        raise OSError("置き換えられない")
+        msg = "置き換えられない"
+        raise OSError(msg)
 
     monkeypatch.setattr(os, "replace", _failing_replace)
     # 実行・検証
@@ -231,7 +237,8 @@ def test_save_turn_point_when_write_fails(
 
     def _failing_replace(*args: object, **kwargs: object) -> None:
         """置き換えを OSError で失敗させる。"""
-        raise OSError("置き換えられない")
+        msg = "置き換えられない"
+        raise OSError(msg)
 
     monkeypatch.setattr(os, "replace", _failing_replace)
     # 実行・検証

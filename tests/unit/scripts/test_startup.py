@@ -8,27 +8,30 @@ import shutil
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Literal, cast, override
+from typing import TYPE_CHECKING, Literal, cast, override
+
+import pytest
+import yaml
+from context_fixtures import FakeContext
 
 import migrator
 import notify
 import project_index
-import pytest
 import readme
 import serve
 import startup
 import state
 import versions
 import workspaces
-import yaml
-from context_fixtures import FakeContext
 from errors import ApiError, StepFailedError, WorkspaceIdConflictError
 from fakes import fake_like, ignoring_args
-from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree
 from json_values import as_dict
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError, ProjectIndexUnreachableError
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree
 
 # 記録を見分けるロガーの名前
 LOGGER_NAME = "mindstella.startup"
@@ -160,7 +163,8 @@ def test_reconcile_before_listen_when_rebuild_fails(
 
     def fail(ctx: object) -> None:
         """workspaces.yaml を書き込めなかったことにする。"""
-        raise OSError("書けません")
+        msg = "書けません"
+        raise OSError(msg)
 
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", fail)
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", fake_like(startup.sessions.watch_crashes_once)(lambda ctx: watched.append(ctx) or 0))
@@ -179,7 +183,8 @@ def test_reconcile_before_listen_when_watch_fails(
     # 準備
     def fail(ctx: object) -> int:
         """workspaces.yaml を読み込めなかったことにする。"""
-        raise PermissionError("読めません")
+        msg = "読めません"
+        raise PermissionError(msg)
 
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: None))
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", fail)
@@ -1022,7 +1027,8 @@ def test_migrate_registered_when_not_found(tmp_path: Path, monkeypatch: pytest.M
 
 def _fail_step(*_args: object, **_kwargs: object) -> None:
     """手順のスクリプトの失敗を送出する。"""
-    raise StepFailedError("v0.14.0 の手順 9（call）: 手順が失敗しました")
+    msg = "v0.14.0 の手順 9（call）: 手順が失敗しました"
+    raise StepFailedError(msg)
 
 
 @pytest.mark.parametrize(
@@ -1438,7 +1444,8 @@ def test_retarget_legacy_source_when_patch_fails(
 
 def _raise_unexpected(*_args: object, **_kwargs: object) -> list[str]:
     """想定していない例外を送出する。"""
-    raise RuntimeError("想定していない失敗")
+    msg = "想定していない失敗"
+    raise RuntimeError(msg)
 
 
 def _gate_settings(parent: Path, folder: Path, *, readable: bool) -> Path:
@@ -1652,7 +1659,7 @@ def _resume_config_invalid(
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
     settings_file = _sources_file(tmp_path, folder)
     config = folder / ".mindstella" / "config.yaml"
-    settings = as_dict(cast(object, yaml.safe_load(config.read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load(config.read_text(encoding="utf-8"))))
     config.write_text(
         yaml.safe_dump({**settings, "display": {"visible_kinds": ["rainbow"]}}, allow_unicode=True),
         encoding="utf-8",
@@ -1667,7 +1674,8 @@ class _ConflictingRegistry(serve.PreviewRegistry):
     @override
     def start(self, root: Path) -> tuple[str, bool]:
         """ID の重なりを送出する。"""
-        raise WorkspaceIdConflictError(f"ワークスペースの ID が配っている別のフォルダと重なります: {root}")
+        msg = f"ワークスペースの ID が配っている別のフォルダと重なります: {root}"
+        raise WorkspaceIdConflictError(msg)
 
 
 def _resume_id_conflicts(

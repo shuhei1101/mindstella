@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import workspace_id
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_workspace_id_for(tmp_path: Path) -> None:

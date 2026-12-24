@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import jinja2
 import payload_helpers
 import pytest
+import yaml
+
 import read_point
 import resume
 import rules
-import yaml
 from fakes import ignoring_args
-from fixture_types import MakeItem, MakeThread, MakeWorkspace, WriteThreads
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeThread, MakeWorkspace, WriteThreads
 
 
 def _write_last_seq(root: Path, last_seq: int) -> None:

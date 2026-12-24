@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import favorites
 import pytest
 import yaml
+
+import favorites
 from errors import ItemNotFoundError, SchemaMismatchError, SettingsInvalidError, WriteFailedError
-from fixture_types import FailingReplace, MakeItem, MakeWorkspace
 from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import FailingReplace, MakeItem, MakeWorkspace
 
 # お気に入りのファイルの名前
 FAVORITES_NAME = "favorites.yaml"
@@ -41,7 +45,7 @@ def _write_favorites_if_given(root: Path, items: list[dict[str, object]] | None)
 
 def _read_items(root: Path) -> list[dict[str, object]]:
     """favorites.yaml の行の並びを読み込む。"""
-    return as_dicts(as_dict(cast(object, yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))))["items"])
 
 
 def _row(item_id: str) -> dict[str, object]:

@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import local_rule
-import pytest
 from errors import LocalRuleUnreadableError
-from fixture_types import MakeWorkspace
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from fixture_types import MakeWorkspace
 
 
 def _write_invalid_bytes(root: Path) -> None:
@@ -126,7 +131,8 @@ def test_update_local_rule_imports_replace_failed(
     before = sorted(path.name for path in root.iterdir())
 
     def fail_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
-        raise OSError("差し替えの失敗")
+        msg = "差し替えの失敗"
+        raise OSError(msg)
 
     monkeypatch.setattr(os, "replace", fail_replace)
     # 実行・検証

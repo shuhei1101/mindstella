@@ -6,10 +6,11 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-import backup
 import pytest
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import init_git_repo, run_git
+
+import backup
 from versions import Version
 from workspace_fixtures import RECORD_DIR
 

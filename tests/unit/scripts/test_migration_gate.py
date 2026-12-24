@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from errors import ApiError
 from migration_gate import MigrationGate
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # 別のスレッドで移し替えを終えるまでの秒数
 FINISH_DELAY_SEC = 0.05

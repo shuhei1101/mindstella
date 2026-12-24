@@ -5,14 +5,17 @@ from __future__ import annotations
 import io
 import json
 import threading
-from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import ClassVar, override
+from typing import TYPE_CHECKING, ClassVar, override
+
+import pytest
 
 import launch
-import pytest
 from fakes import ignoring_args
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # claude plugin list --json の、mindstella 以外のプラグインの要素
 OTHER_PLUGIN: dict[str, object] = {"id": "other@market", "installPath": "/o/1.0.0"}
@@ -256,7 +259,8 @@ def test_run_server_status() -> None:
 
     def unreachable(*_args: object, **_kwargs: object) -> tuple[int, dict[str, object]]:
         """つながらない。"""
-        raise OSError("refused")
+        msg = "refused"
+        raise OSError(msg)
 
     # 実行
     stdout = io.StringIO()

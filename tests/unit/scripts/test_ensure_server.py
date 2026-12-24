@@ -9,17 +9,20 @@ import json
 import re
 import subprocess
 import threading
-from collections.abc import Callable, Generator, Iterator
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
-from typing import override
+from typing import TYPE_CHECKING, override
+
+import pytest
 
 import check_env
 import ensure_server
-import pytest
 from fakes import ignoring_args
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterator
 
 # インストールしたプラグインのバージョン（テストの中で配置する version.ini の 1 行目）
 CURRENT_VERSION = "v0.12.0"
@@ -1011,14 +1014,14 @@ def test_main_when_check_args_invalid(
 def _held_lock(path: Path) -> Generator[int]:
     """別のファイル記述子で起動のロックを持ち、そのファイル記述子を返却する。"""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as stream:
+    with path.open("a", encoding="utf-8") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield stream.fileno()
 
 
 def _is_lock_free(path: Path) -> bool:
     """別のファイル記述子で起動のロックを試み、取れるかを返却する（取れたらすぐに解放する）。"""
-    with path.open("a") as stream:
+    with path.open("a", encoding="utf-8") as stream:
         try:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -1227,7 +1230,8 @@ def test_main_when_unit_unreadable(tmp_path: Path, installed_version: str) -> No
 def _raise_in_lock(path: Path) -> None:
     """ロックを持つ間に例外を送出する。"""
     with ensure_server.server_lock(path, timeout=0):
-        raise RuntimeError("途中の失敗")
+        msg = "途中の失敗"
+        raise RuntimeError(msg)
 
 
 def test_server_lock(tmp_path: Path) -> None:
@@ -1743,7 +1747,8 @@ def test_write_unit_when_not_writable(tmp_path: Path, monkeypatch: pytest.Monkey
 
     def _replace(src: str, dst: str) -> None:
         """置き換えに失敗させる。"""
-        raise PermissionError("書き込めません")
+        msg = "書き込めません"
+        raise PermissionError(msg)
 
     monkeypatch.setattr(ensure_server.os, "replace", _replace)
     # 実行・検証

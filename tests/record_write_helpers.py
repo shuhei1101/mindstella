@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str, is_dict
 from workspace_fixtures import KIND_FILES, McpServer, ToolResult
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 # 項目に引き渡すと本文のファイルに書き込む、本文の原文のキー → 本文のファイルの拡張子
 BODY_KEYS = {"body_markdown": ".mark.md", "body_html": ".html"}

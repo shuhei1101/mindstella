@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import email.utils
 import os
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import files_serve
-import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 # 応答の計画のテストで使用するファイルの大きさ（バイト）
 FILE_SIZE = 1000

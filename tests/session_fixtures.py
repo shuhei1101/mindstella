@@ -19,15 +19,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from http.client import HTTPResponse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts, as_int, as_str, as_str_or_none
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -37,6 +36,10 @@ from workspace_fixtures import (
     free_port,
     unreachable_port,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from http.client import HTTPResponse
 
 # 常駐サーバーのスクリプトのフォルダ
 SCRIPTS_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts"
@@ -171,7 +174,7 @@ class FakeProjectIndex:
                 """JSON の本文を読み込む。"""
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
-                return cast(object, json.loads(raw)) if raw else None
+                return cast("object", json.loads(raw)) if raw else None
 
             def _send(self, status: int, payload: object) -> None:
                 """JSON を返却する。"""
@@ -427,9 +430,9 @@ class SessionWorld:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
             with cast("HTTPResponse", opener.open(request, timeout=HTTP_TIMEOUT_SEC)) as response:
-                return response.status, as_dict(cast(object, json.loads(response.read() or b"{}")))
+                return response.status, as_dict(cast("object", json.loads(response.read() or b"{}")))
         except urllib.error.HTTPError as error:
-            return error.code, as_dict(cast(object, json.loads(error.read() or b"{}")))
+            return error.code, as_dict(cast("object", json.loads(error.read() or b"{}")))
 
     def folder(self, name: str = "家計簿") -> Path:
         """許可するフォルダの下のフォルダの絶対パス（作らない）。"""
@@ -474,7 +477,7 @@ class SessionWorld:
     def read_session(self, workspace_id: str) -> dict[str, object] | None:
         """session.json を読み込む。"""
         path = self.session_file(workspace_id)
-        return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
+        return as_dict(cast("object", json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
 
     def write_session(self, workspace_id: str, **values: object) -> dict[str, object]:
         """session.json を書き込む。"""
@@ -532,7 +535,7 @@ class SessionWorld:
         path = self.state_root / "workspaces" / workspace_id / "account.json"
         if not path.exists():
             return None
-        return as_str_or_none(as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["specified_account"])
+        return as_str_or_none(as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))["specified_account"])
 
     def write_home_settings(self, text: str) -> Path:
         """mindstella のホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）を書き込む。"""
@@ -548,7 +551,7 @@ class SessionWorld:
     def claude_records(self) -> list[dict[str, object]]:
         """偽の Claude Code が記録した起動の引数と環境変数。"""
         return [
-            as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))
+            as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))
             for path in sorted(self.record_dir.glob("claude-*.json"))
         ]
 

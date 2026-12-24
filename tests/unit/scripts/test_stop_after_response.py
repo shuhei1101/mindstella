@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import MutableMapping
+from typing import TYPE_CHECKING
 
 import pytest
+
 import stop_after_response
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+if TYPE_CHECKING:
+    from collections.abc import MutableMapping
+
+    from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 
 class _Counter:
@@ -145,7 +150,8 @@ def test_call_when_app_raises() -> None:
     async def _app(scope: Scope, receive: Receive, send: Send) -> None:
         """停止を依頼してから失敗する。"""
         stop_after_response.request_stop(scope)
-        raise RuntimeError("途中の失敗")
+        msg = "途中の失敗"
+        raise RuntimeError(msg)
 
     # 実行・検証
     with pytest.raises(RuntimeError, match="途中の失敗"):

@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+
 from json_values import as_dict
-from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.11.0" / "scripts" / "remove_tag_vocabulary.py"
@@ -34,7 +37,7 @@ def remove_tag_vocabulary(scripts_dir: Path) -> MigrationScript:
 
 def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def test_remove_tag_vocabulary(

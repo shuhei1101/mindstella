@@ -5,15 +5,18 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import pytest
 
 import ensure_server
-import pytest
 import reflection_restart
 from reflection_restart import PluginUpdateError, ReflectionWork
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 # 差し替える前の、コマンドの実行（git だけは本物を実行する）
 REAL_RUN_COMMAND = reflection_restart.run_command
@@ -249,7 +252,8 @@ def _write_record(machine: Machine, previous: Path, installed: Path) -> str:
 
 def _raise(*_args: object) -> object:
     """作業に固有の処理の失敗。"""
-    raise ValueError("設定を読み込めません")
+    msg = "設定を読み込めません"
+    raise ValueError(msg)
 
 
 # --- probe ---
@@ -599,7 +603,8 @@ def _unsatisfied(_workspace: Path) -> str | None:
 
 def _raise_in_verify(_workspace: Path) -> str | None:
     """確認の処理の失敗。"""
-    raise ValueError("設定を読み込めません")
+    msg = "設定を読み込めません"
+    raise ValueError(msg)
 
 
 def _stop_reply(machine: Machine) -> None:
@@ -733,7 +738,8 @@ def test_rollback_when_no_record(machine: Machine, capsys: pytest.CaptureFixture
 
 def _raise_in_restore(_workspace: Path, _kept: object) -> list[str]:
     """書き戻しの処理の失敗。"""
-    raise ValueError("設定を書き込めません")
+    msg = "設定を書き込めません"
+    raise ValueError(msg)
 
 
 def test_rollback_when_restore_failed(

@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-import store
 import yaml
-from fixture_types import MakeWorkspace
 from migration_helpers import MigrationScript, load_migration_script
+
+import store
 from workspace_fixtures import RECORD_DIR
 from workspace_id import workspace_id_for
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeWorkspace
 
 # プラグインの種類ごとの 7 つのスキーマと共通のスキーマ
 SCHEMA_NAMES = [
@@ -50,7 +54,7 @@ def test_place_source_config(
     place_source_config.migrate(root)
     # 検証
     records = root / RECORD_DIR
-    assert cast(object, yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8"))) == (
+    assert cast("object", yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8"))) == (
         store.build_source_config(workspace_id_for(root), "要件出しのスキル mindmap を設計する")
     )
     assert sorted(path.name for path in (records / "schemas").iterdir()) == SCHEMA_NAMES
@@ -100,7 +104,7 @@ def test_place_source_config_records_id(
         assert settings_path.read_bytes() == before
         assert f"{RECORD_DIR}/config.yaml" not in written
     else:
-        assert cast(object, yaml.safe_load(settings_path.read_text(encoding="utf-8"))) == {
+        assert cast("object", yaml.safe_load(settings_path.read_text(encoding="utf-8"))) == {
             **valid_settings,
             "id": workspace_id_for(root),
         }

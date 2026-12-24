@@ -6,25 +6,29 @@ import json
 import logging
 import subprocess
 import threading
-from collections.abc import Callable
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
+
+import pytest
+import yaml
 
 import change_detection
-import pytest
 import read_point
 import store
-import yaml
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
 from errors import WriteFailedError
 from fakes import fake_like, ignoring_args
-from fixture_types import MakeItem, MakeWorkspace
 from json_values import as_dict, as_dicts, as_list
 from project_index import ProjectIndexError
 from state import SessionState, update_session
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_for
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from fixture_types import MakeItem, MakeWorkspace
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"
@@ -125,7 +129,8 @@ def _failing_once(record: Callable[..., None]) -> Callable[..., None]:
         calls.append("record")
         # 1 回目: 書き込めない
         if len(calls) == 1:
-            raise WriteFailedError("書き込めませんでした: history.yaml（置き換えできません）")
+            msg = "書き込めませんでした: history.yaml（置き換えできません）"
+            raise WriteFailedError(msg)
         record(*args, **kwargs)
 
     return _record
@@ -215,7 +220,8 @@ def _fail_open_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _ensure(*_args: object, **_kwargs: object) -> None:
         """書き込めないとして WriteFailedError を送出する。"""
-        raise WriteFailedError("書き込めませんでした: open_decisions.json（置き換えできません）")
+        msg = "書き込めませんでした: open_decisions.json（置き換えできません）"
+        raise WriteFailedError(msg)
 
     monkeypatch.setattr(change_detection, "ensure_open_decisions", _ensure)
 

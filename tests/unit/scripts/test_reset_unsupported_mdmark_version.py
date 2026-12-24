@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import importlib.util
-from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict
-from migration_helpers import ReportingMigrationScript
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from migration_helpers import ReportingMigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "reset_unsupported_mdmark_version.py"
@@ -72,7 +76,7 @@ def test_migrate(reset_unsupported_mdmark_version: ReportingMigrationScript, tmp
     # 実行
     result = reset_unsupported_mdmark_version.migrate(tmp_path)
     # 検証（map とほかのキーと並びは変えない）
-    saved = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    saved = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     assert result == ([".mindstella/config.yaml"], [f"config.yaml: mdmark.version: {tag}"])
     assert saved == {
         "id": "ws",

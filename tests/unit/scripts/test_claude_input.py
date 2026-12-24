@@ -8,16 +8,20 @@ import math
 import subprocess
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import claude_input
-import pytest
 import state
 from fakes import ignoring_args
 from rules import Rule
 from state import SessionState
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # 会話の記録の user の行に入る作業フォルダと、そのフォルダに該当する会話の記録のフォルダ名
 WORK_DIR = Path("/work/ws")
@@ -245,7 +249,8 @@ class _Runner:
         for command, kwargs in zip(self.commands, self.kwargs, strict=True):
             if command[0] == "tmux" and command[3] == subcommand:
                 return kwargs
-        raise AssertionError(f"{subcommand} が呼ばれていません")
+        msg = f"{subcommand} が呼ばれていません"
+        raise AssertionError(msg)
 
     def called_with(self, word: str) -> bool:
         """word を引数に持つコマンドが呼ばれたかを返却する。"""

@@ -4,21 +4,25 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import doc_completion
 import pytest
 import yaml
+
+import doc_completion
 from doc_completion import DocCompletion
 from errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
-from fixture_types import FailingReplace, MakeItem, MakeWorkspace
 from json_values import as_dict, as_dicts
 from state import workspace_dir
 from store import save_change
 from workspace_fixtures import RECORD_DIR
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from fixture_types import FailingReplace, MakeItem, MakeWorkspace
 
 # 書き換えの日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
@@ -73,7 +77,7 @@ def _record_file(root: Path, name: str) -> Path:
 
 def _read_yaml(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの記録の YAML を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load(_record_file(root, name).read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load(_record_file(root, name).read_text(encoding="utf-8"))))
 
 
 def _decision(make_item: MakeItem, item_id: str, status: str, *targets: str) -> dict[str, object]:
@@ -314,7 +318,8 @@ def _conflicting_save(times: int) -> Callable[..., dict[str, str | None]]:
         """残りの回数だけ、ほかから書き換えられたとする。"""
         if left[0] > 0:
             left[0] -= 1
-            raise ConcurrentWriteError("docs.yaml")
+            msg = "docs.yaml"
+            raise ConcurrentWriteError(msg)
         real: Callable[..., dict[str, str | None]] = save_change
         return real(*args, **kwargs)
 

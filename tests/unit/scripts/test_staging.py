@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
+
+import payload_helpers
+import pytest
 
 import errors
 import history
-import payload_helpers
-import pytest
 import staging
 import store
 from errors import OptionNotFoundError, SchemaMismatchError
-from fixture_types import MakeItem, MakeWorkspace
 from history import Changes, ItemHistory, Pending, RemovedItem
-from kinds import Kind
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace
+
+    from kinds import Kind
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"

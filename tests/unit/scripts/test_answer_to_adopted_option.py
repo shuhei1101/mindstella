@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
-from json_values import as_dict, as_dicts
 from migration_helpers import MigrationScript, snapshot_mtimes
+
+from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.7.0" / "scripts" / "answer_to_adopted_option.py"
@@ -34,7 +37,7 @@ def answer_to_adopted_option(scripts_dir: Path) -> MigrationScript:
 
 def _read_decisions(root: Path) -> list[dict[str, object]]:
     """ワークスペースの decisions.yaml の項目の並びを読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 
