@@ -8,6 +8,12 @@ constants:
     usecase: MindStella のセッションを再起動する
     summary: '`claude_balancer.url` が無いときに『利用枠の見回り』がつなぐ先（設定『サーバー』の既定値）'
     value: '"http://127.0.0.1:8770"'
+  - name: logger
+    title: ホームの設定のロガー
+    container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
+    usecase: MindStella のセッションを再起動する
+    summary: 知らないキーを記録するロガー
+    value: logging.getLogger("mindstella.home_settings")
 data_models:
   - name: HomeSettings
     title: ホームの設定
@@ -130,3 +136,8 @@ refs:
 test_files:
   - tests/unit/scripts/test_home_settings.py
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `logger` | `logger`・`getLogger` | ほかのモジュールの `logger`（`mindstella.rules`・`mindstella.sessions` など） | 別に新規作成する。ロガーはモジュールごとに持ち、名前で記録元を見分ける |
