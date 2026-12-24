@@ -71,7 +71,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: 設定『サーバー』のファイル一覧の扱いで読む。キーは入れ子のマッピングとして読み（`claude_balancer:` の下の `url:`、`account:` の下の `release_on_limit:`、`preview:` の下の `public_url:`）、ドットを含む 1 つのキーは知らないキーとして扱う。ファイルが無ければ既定値の `HomeSettings` を返し、知らないキーは標準エラーへ 1 行ずつ記録して読み飛ばす
+    summary: 設定『サーバー』のファイル一覧の扱いで読む。キーは入れ子のマッピングとして読み（`claude_balancer:` の下の `url:`、`account:` の下の `release_on_limit:`、`preview:` の下の `public_url:`）、ドットを含む 1 つのキーは知らないキーとして扱う。ファイルが無ければ既定値の `HomeSettings` を返し、知らないキーは `logger.warning` で 1 行ずつ記録して読み飛ばす
     args:
       - name: path
         type: Path
@@ -95,8 +95,8 @@ functions:
         case: 正常
         summary: 知らないキーは記録して読み飛ばす
         condition: '`{foo: 1, account: {bar: 2}, "claude_balancer.url": http://x}` のファイル'
-        mock: なし（`capsys`）
-        expected: 既定値の `HomeSettings` を返し、標準エラーに `foo`・`account.bar`・`claude_balancer.url`（ドットを含む 1 つのキー）の 3 行
+        mock: なし（`caplog`）
+        expected: 既定値の `HomeSettings` を返し、警告のログに `foo`・`account.bar`・`claude_balancer.url`（ドットを含む 1 つのキー）の 3 行
       - name: test_load_home_settings_when_invalid
         case: 異常
         summary: 読めない・型が違うときは InvalidSettingsError
