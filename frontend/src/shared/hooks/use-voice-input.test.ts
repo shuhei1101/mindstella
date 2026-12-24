@@ -343,6 +343,6 @@ describe("useVoiceInput の修正の入力", () => {
     // 実行
     await act(() => second.result.current.onVoiceDone("insert"));
     // 検証
-    await waitFor(() => expect(onBodyChange).toHaveBeenCalledWith(expected));
+    await waitFor(() => { expect(onBodyChange).toHaveBeenCalledWith(expected); });
   });
 });

@@ -415,151 +415,6 @@ stores:
             condition: '`parametrize`: `phase` が `recording` / `paused` / `transcribing` / `session` が null。`recording` では `dismissVoiceNotice` の後にもう一度呼ぶ'
             mock: '`vi.stubGlobal`'
             expected: '`notice.kind` が `playback-blocked`（閉じた後も再び `playback-blocked`）/ `playback-blocked` / 変わらない / 変わらない'
-      - name: openVoice
-        title: 録音していた入力欄を開く要求
-        kind: メソッド
-        summary: '`targets` の `key` の向けた先と開く画面を `opening` に入れ、`onVoiceOpen` の購読へ同期で通知する。画面を移る前に呼び、移ると閉じる修正の入力の文字を残させる'
-        args:
-          - name: key
-            type: string
-            required: true
-            description: 入力欄の識別
-        returns:
-          type: Pick<VoiceInput, 'destination' | 'view'> | null
-          description: 向けた先と開く画面。録音を始めていない入力欄は null（要求も通知しない）
-        unit_tests:
-          - name: test_open_voice
-            case: 正常
-            summary: 購読へ向けた先と画面を通知する
-            condition: '`review:C-1` を `view: panel` で録音中に `onVoiceOpen` を登録し、`openVoice("review:C-1")` を 2 回・無い `key` で 1 回呼ぶ。登録を解除してもう 1 回呼ぶ'
-            mock: '`vi.stubGlobal`'
-            expected: 通知が 2 回で、`destination.review` が `C-1`・`view` が `panel`。無い `key` は null を返却する
-      - name: onVoiceOpen
-        title: 開く要求の購読
-        kind: メソッド
-        summary: '`openVoice` が要求を入れるたびに `listener` を呼ぶ'
-        args:
-          - name: listener
-            type: "(target: Pick<VoiceInput, 'destination' | 'view'>) => void"
-            required: true
-            description: 要求を受ける関数
-        returns:
-          type: () => void
-          description: 購読をやめる関数
-        unit_tests:
-          - name: test_on_voice_open
-            case: 正常
-            summary: ほかの状態の変化では呼ばない
-            condition: 登録した後に `keepReviewBody`・`dismissVoiceNotice` を呼ぶ
-            mock: '`listener`（`vi.fn`）'
-            expected: '`listener` が呼ばれない'
-      - name: reviewBodyOf
-        title: 修正の入力に入れる文字
-        kind: メソッド
-        summary: 書き込みの修正の入力を開くときに入れる文字を、`results` の `review:{id}` の中身、`session` の向けた先がその書き込みなら `session.body`、`reviewBodies` の順に参照する
-        args:
-          - name: id
-            type: string
-            required: true
-            description: レビュー中の書き込みの ID
-        returns:
-          type: string | null
-          description: 入れる文字。無ければ null（保存済みの本文を入れる）
-        unit_tests:
-          - name: test_review_body_of
-            case: 正常
-            summary: 結果・録音中の本文・残した文字の順に選ぶ
-            condition: '`parametrize`: C-1 を本文「確認: 至急、」で録音中 / 続けて画面に無い間に文字起こしを終えた（`inserted`） / 同じく 503 / `keepReviewBody({ id: "C-1", body: "了解しました" })` のみ / どれも無い / 再読み込みで戻した録音'
-            mock: MSW と `vi.stubGlobal`、モジュール構成『voice-persist』（`vi.mock`）
-            expected: '「確認: 至急、」/ 挿入した全文 / 「確認: 至急、」/ 「了解しました」/ null / null'
-      - name: keepReviewBody
-        title: 入力していた文字を残す
-        kind: メソッド
-        summary: '`reviewBodies` に入れる。同じ書き込みは上書きする。引数は 1 つのオブジェクトで受ける'
-        args:
-          - name: id
-            type: string
-            required: true
-            description: レビュー中の書き込みの ID
-          - name: body
-            type: string
-            required: true
-            description: 入力していた文字
-        returns:
-          type: void
-          description: '-'
-        unit_tests:
-          - name: test_keep_review_body
-            case: 正常
-            summary: 残した文字を、破棄・削除・送信で消す
-            condition: '残した後に `parametrize`: `dropReviewBody("C-1")` / `discardReviewVoice(["C-1"])` / `discardVoice(() => false)` / `discardReviewVoice(["C-2"])`'
-            mock: なし
-            expected: '`reviewBodyOf("C-1")` が null / null / null / 残した文字'
-      - name: dropReviewBody
-        title: 残した文字の破棄
-        kind: メソッド
-        summary: '`reviewBodies` から削除する'
-        args:
-          - name: id
-            type: string
-            required: true
-            description: レビュー中の書き込みの ID
-        returns:
-          type: void
-          description: '-'
-        unit_tests:
-          - name: test_drop_review_body
-            case: 正常
-            summary: 無い書き込みでは何もしない
-            condition: 残していない ID で呼ぶ
-            mock: なし
-            expected: '`reviewBodies` の参照が変わらない'
-      - name: syncVoiceBody
-        title: 録音の状態が持つ本文を合わせる
-        kind: メソッド
-        summary: '`session` の向けた先がその書き込みの修正なら、`session.body` を書き換える。引数は 1 つのオブジェクトで受ける'
-        args:
-          - name: id
-            type: string
-            required: true
-            description: レビュー中の書き込みの ID
-          - name: body
-            type: string
-            required: true
-            description: 入力欄の文字
-        returns:
-          type: void
-          description: '-'
-        unit_tests:
-          - name: test_sync_voice_body
-            case: 正常
-            summary: 向けた先が同じ場合のみ書き換える
-            condition: '`review:C-1` の `stalled` の `session` に `parametrize`: `C-1` / `C-2` で呼ぶ'
-            mock: '`vi.stubGlobal` と偽の時計'
-            expected: '`reviewBodyOf("C-1")` が指定した文字 / 録音を始めた時点の文字'
-      - name: isSameVoiceScreen
-        title: 同じ画面か
-        kind: メソッド
-        summary: 開く画面が同じか、どちらも詳細（`panel`・`full`）か。詳細パネルと詳細の全画面は同じ行の修正の入力を行き来するため、同じ画面とみなす。引数は 1 つのオブジェクトで受ける
-        args:
-          - name: a
-            type: VoiceView
-            required: true
-            description: 画面
-          - name: b
-            type: VoiceView
-            required: true
-            description: 比べる画面
-        returns:
-          type: boolean
-          description: 同じ画面なら真
-        unit_tests:
-          - name: test_is_same_voice_screen
-            case: 正常
-            summary: 詳細パネルと全画面を同じにする
-            condition: '`parametrize`: `panel`・`full` / `review`・`review` / `review`・`panel` / `thread`・`review`'
-            mock: なし
-            expected: 真 / 真 / 偽 / 偽
 notes:
   単体テスト: 同じフォルダの `voice-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
   画面の消灯の抑止: '`visibilitychange` で画面が見えたとき、`session` が `recording`・`paused` で抑止が解かれていれば `acquireWakeLock` を再呼び出しする。購読はストアを作るときに 1 回だけ張る'
@@ -599,6 +454,172 @@ notes:
   録音していた入力欄を開く: '`session` に `body`（録音を始めた時点の入力欄の文字。再読み込みで戻した録音は null）を持つ。録音中と一時停止中は入力欄を隠して中身を変えられないため、`body` と `selection`（マイクを押した時点の範囲）が、戻った後の入力欄の文字と挿入する位置になる。`body` は端末に残さない（再読み込みの後は保存済みの本文で開く）。`voiceEditingOf(view)` は `isSameVoiceScreen` で画面を比べる。`discardVoice`・`discardReviewVoice` は、対象の書き込みの `reviewBodies` も削除する（`discardVoice` は `exists({ review: id, thread: null, target: null })` で確認する）。`finishVoice` の結果の中身は、失敗した場合も入力欄の文字を持つため、`reviewBodyOf` は結果を先に参照する'
 visibility: internal
 functions:
+  - name: openVoice
+    title: 録音していた入力欄を開く要求
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`targets` の `key` の向けた先と開く画面を `opening` に入れ、`onVoiceOpen` の購読へ同期で通知する。画面を移る前に呼び、移ると閉じる修正の入力の文字を残させる'
+    args:
+      - name: key
+        type: string
+        required: true
+        description: 入力欄の識別
+    returns:
+      type: Pick<VoiceInput, 'destination' | 'view'> | null
+      description: 向けた先と開く画面。録音を始めていない入力欄は null（要求も通知しない）
+    unit_tests:
+      - name: test_open_voice
+        case: 正常
+        summary: 購読へ向けた先と画面を通知する
+        condition: '`review:C-1` を `view: panel` で録音中に `onVoiceOpen` を登録し、`openVoice("review:C-1")` を 2 回・無い `key` で 1 回呼ぶ。登録を解除してもう 1 回呼ぶ'
+        mock: '`vi.stubGlobal`'
+        expected: 通知が 2 回で、`destination.review` が `C-1`・`view` が `panel`。無い `key` は null を返却する
+  - name: onVoiceOpen
+    title: 開く要求の購読
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`openVoice` が要求を入れるたびに `listener` を呼ぶ'
+    args:
+      - name: listener
+        type: "(target: Pick<VoiceInput, 'destination' | 'view'>) => void"
+        required: true
+        description: 要求を受ける関数
+    returns:
+      type: () => void
+      description: 購読をやめる関数
+    unit_tests:
+      - name: test_on_voice_open
+        case: 正常
+        summary: ほかの状態の変化では呼ばない
+        condition: 登録した後に `keepReviewBody`・`dismissVoiceNotice` を呼ぶ
+        mock: '`listener`（`vi.fn`）'
+        expected: '`listener` が呼ばれない'
+  - name: reviewBodyOf
+    title: 修正の入力に入れる文字
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: 書き込みの修正の入力を開くときに入れる文字を、`results` の `review:{id}` の中身、`session` の向けた先がその書き込みなら `session.body`、`reviewBodies` の順に参照する
+    args:
+      - name: id
+        type: string
+        required: true
+        description: レビュー中の書き込みの ID
+    returns:
+      type: string | null
+      description: 入れる文字。無ければ null（保存済みの本文を入れる）
+    unit_tests:
+      - name: test_review_body_of
+        case: 正常
+        summary: 結果・録音中の本文・残した文字の順に選ぶ
+        condition: '`parametrize`: C-1 を本文「確認: 至急、」で録音中 / 続けて画面に無い間に文字起こしを終えた（`inserted`） / 同じく 503 / `keepReviewBody({ id: "C-1", body: "了解しました" })` のみ / どれも無い / 再読み込みで戻した録音'
+        mock: MSW と `vi.stubGlobal`、モジュール構成『voice-persist』（`vi.mock`）
+        expected: '「確認: 至急、」/ 挿入した全文 / 「確認: 至急、」/ 「了解しました」/ null / null'
+  - name: keepReviewBody
+    title: 入力していた文字を残す
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`reviewBodies` に入れる。同じ書き込みは上書きする。引数は 1 つのオブジェクトで受ける'
+    args:
+      - name: id
+        type: string
+        required: true
+        description: レビュー中の書き込みの ID
+      - name: body
+        type: string
+        required: true
+        description: 入力していた文字
+    returns:
+      type: void
+      description: '-'
+    unit_tests:
+      - name: test_keep_review_body
+        case: 正常
+        summary: 残した文字を、破棄・削除・送信で消す
+        condition: '残した後に `parametrize`: `dropReviewBody("C-1")` / `discardReviewVoice(["C-1"])` / `discardVoice(() => false)` / `discardReviewVoice(["C-2"])`'
+        mock: なし
+        expected: '`reviewBodyOf("C-1")` が null / null / null / 残した文字'
+  - name: dropReviewBody
+    title: 残した文字の破棄
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`reviewBodies` から削除する'
+    args:
+      - name: id
+        type: string
+        required: true
+        description: レビュー中の書き込みの ID
+    returns:
+      type: void
+      description: '-'
+    unit_tests:
+      - name: test_drop_review_body
+        case: 正常
+        summary: 無い書き込みでは何もしない
+        condition: 残していない ID で呼ぶ
+        mock: なし
+        expected: '`reviewBodies` の参照が変わらない'
+  - name: syncVoiceBody
+    title: 録音の状態が持つ本文を合わせる
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`session` の向けた先がその書き込みの修正なら、`session.body` を書き換える。引数は 1 つのオブジェクトで受ける'
+    args:
+      - name: id
+        type: string
+        required: true
+        description: レビュー中の書き込みの ID
+      - name: body
+        type: string
+        required: true
+        description: 入力欄の文字
+    returns:
+      type: void
+      description: '-'
+    unit_tests:
+      - name: test_sync_voice_body
+        case: 正常
+        summary: 向けた先が同じ場合のみ書き換える
+        condition: '`review:C-1` の `stalled` の `session` に `parametrize`: `C-1` / `C-2` で呼ぶ'
+        mock: '`vi.stubGlobal` と偽の時計'
+        expected: '`reviewBodyOf("C-1")` が指定した文字 / 録音を始めた時点の文字'
+  - name: isSameVoiceScreen
+    title: 同じ画面か
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: 開く画面が同じか、どちらも詳細（`panel`・`full`）か。詳細パネルと詳細の全画面は同じ行の修正の入力を行き来するため、同じ画面とみなす。引数は 1 つのオブジェクトで受ける
+    args:
+      - name: a
+        type: VoiceView
+        required: true
+        description: 画面
+      - name: b
+        type: VoiceView
+        required: true
+        description: 比べる画面
+    returns:
+      type: boolean
+      description: 同じ画面なら真
+    unit_tests:
+      - name: test_is_same_voice_screen
+        case: 正常
+        summary: 詳細パネルと全画面を同じにする
+        condition: '`parametrize`: `panel`・`full` / `review`・`review` / `review`・`panel` / `thread`・`review`'
+        mock: なし
+        expected: 真 / 真 / 偽 / 偽
   - name: useVoiceMediaBlocked
     title: 録音中の再生の禁止
     kind: フック

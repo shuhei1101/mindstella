@@ -37,8 +37,8 @@ MDMARK_TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
 # develop のビルドのバージョン（{X}.{Y}.{Z}-develop.g{短縮 SHA}。g を持たない形式も受け付ける）から配布物の commit の短縮 SHA を取り出す正規表現
 DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.g?([0-9a-f]+)")
 
-# 設定の mdmark.version のタグのうち、このバージョンより後のもののみを受け付ける（画面が呼ぶ mount の 1 つのオブジェクトの引数を持たない最後のタグ）
-SUPPORTED_TAG_AFTER = (0, 15, 0)
+# 設定の mdmark.version のタグのうち、このバージョンより後のもののみを受け付ける（ボードを要素の高さに収める <mdmark-view> の fill を持たない最後のタグ）
+SUPPORTED_TAG_AFTER = (0, 16, 0)
 
 # 設定の `mdmark.version` のうち、dist-tags.develop が指す完全なバージョンに解決する値
 MDMARK_LATEST = "latest"

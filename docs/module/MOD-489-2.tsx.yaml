@@ -242,9 +242,9 @@ notes:
 
     1. `openVoice(key)`（『voice-store』）で要求を通知し、向けた先と開く画面を受け取る（null なら何もしない）
     2. 開くのが詳細なら `setDetailTab({ id, tab: "comments" })`、ローカルルールなら `setRuleView({ tab: "comments", full })` で「コメント」のタブを選ぶ
-    3. `openVoiceInput` で画面を移り、`focusVoiceInput` でフォーカスを移す
+    3. `openVoiceInput` で画面を移り、`focusVoiceInput` でフォーカスを移す。全画面のモーダルは、描いた後に中の最初の要素へフォーカスを移す（Mantine の `useFocusTrap`）ため、利用者が操作する（`pointerdown`・`keydown`）までは、モーダルの中の別の要素へ移るたびに「挿入」か入力欄へ戻す
 
-    `voiceTargetFor` は、向けた先の項目が `LOCAL_RULE_TARGET` の場合に `{ rule: true }` を返却する（修正の入力とコメントの入力のどちらも）。
+    `voiceTargetFor` は、向けた先の項目が `LOCAL_RULE_TARGET` の場合に `{ rule: true }` を返却する（修正の入力とコメントの入力のどちらも。レビュー中の書き込みの画面で録音した場合を除く）。録音の向けた先があるかの確認（`voiceDestinationExists`）の項目には、記録に無い `LOCAL_RULE_TARGET` を加える。
     `ruleView`（`{ tab: "main" | "comments"; full: boolean }`）は `detailTab` と同じくここで持ち、`LocalRulePanel` の `view`・`onView` に指定する。
     `detailTab`・`ruleView` は、`search.id`・`search.rule` が前の描画から無くなったときだけ、描画している途中で初めの値に戻す。無いままの描画では戻さない（閉じた詳細を開く前に「コメント」を選んでも、画面を移るまで保つため）
 visibility: internal

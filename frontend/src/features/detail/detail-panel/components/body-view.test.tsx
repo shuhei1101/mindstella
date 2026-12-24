@@ -154,18 +154,18 @@ describe("BodyView", () => {
     const mount = spyMount();
     renderRoute("/?tab=decisions&id=D-1&diff=V-2");
     await userEvent.click(await screen.findByRole("button", { name: view }));
-    await waitFor(() => expect(screen.getByRole("button", { name: view })).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => { expect(screen.getByRole("button", { name: view })).toHaveAttribute("aria-pressed", "true"); });
     act(() => {
-      window.history.replaceState(window.history.state, "", "/?tab=decisions&id=D-1&diff=V-2&h=%E7%84%A1%E3%81%84");
-      window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+      window.history.replaceState(null, "", "/?tab=decisions&id=D-1&diff=V-2&h=%E7%84%A1%E3%81%84");
+      window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
     });
     const drawn = mount.mock.calls.length;
     // 実行
     await userEvent.click(screen.getByRole("button", { name: view }));
     // 検証（描き直した後の描画の枠で確認を終える）
-    await waitFor(() => expect(mount.mock.calls.length).toBeGreaterThan(drawn));
+    await waitFor(() => { expect(mount.mock.calls.length).toBeGreaterThan(drawn); });
     await new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); });
-    await waitFor(() => expect(new URLSearchParams(window.location.search).has("h")).toBe(remains));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).has("h")).toBe(remains); });
     mount.mockRestore();
   });
 

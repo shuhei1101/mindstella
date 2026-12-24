@@ -21,7 +21,7 @@ const item = (id: string, status: string, updated = "2026-11-01T00:00:00+00:00")
 
 /** 描いた `<mdmark-view>` */
 const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean } => {
-  const view = document.querySelector("mdmark-view");
+  const view = document.querySelector<HTMLElement>("mdmark-view");
   if (view === null) throw new Error("mdmark-view が無い");
   return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean };
 };

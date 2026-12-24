@@ -503,7 +503,7 @@ describe("DetailComments の修正の音声入力", () => {
     // 実行
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
     // 検証
-    await waitFor(() => expect(readVoiceState().session?.view).toBe("full"));
+    await waitFor(() => { expect(readVoiceState().session?.view).toBe("full"); });
     removeFakeMedia();
   });
 

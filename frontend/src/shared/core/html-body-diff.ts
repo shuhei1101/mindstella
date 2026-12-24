@@ -177,12 +177,12 @@ const rangeDiff = ({
   heading: string | null;
 }): HTMLElement => {
   const views = [
-    { label: "描いた結果（変更前）", element: h({ tag: "div", attrs: { class: "html-marked" }, children: [beforeView] }), legended: false },
+    { label: "描いた結果（変更前）", element: h({ tag: "div", attrs: { class: "html-marked", "data-range-view": "before" }, children: [beforeView] }), legended: false },
     {
       label: "描いた結果（変更後）",
       element: h({
         tag: "div",
-        attrs: { class: "html-marked" },
+        attrs: { class: "html-marked", "data-range-view": "after" },
         children: [afterView ?? htmlFrameElement({ source: marked, selectable: false })],
       }),
       legended: true,

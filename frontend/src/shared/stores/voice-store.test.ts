@@ -459,7 +459,7 @@ describe("reviewBodyOf", () => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
-    const replies = { 200: { text: "案 A にする" }, 503: { type: "about:blank", title: "Error", status: 503, detail: "x", reason: "stopped" } } as Record<number, object>;
+    const replies: Record<number, object> = { 200: { text: "案 A にする" }, 503: { type: "about:blank", title: "Error", status: 503, detail: "x", reason: "stopped" } };
     stubVoiceApi({ transcribe: () => HttpResponse.json(replies[status], { status }) });
     await prepare();
     // 実行・検証

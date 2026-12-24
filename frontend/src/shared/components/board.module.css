@@ -31,22 +31,9 @@
   --mdmark-view-column-width: rem(290px);
 
   flex: 1;
+  min-height: 0;
   padding-inline: rem(12px);
   padding-bottom: rem(8px);
-
-  /* 要素の高さの制限を中のボードまで届かせ、ボードの中で縦・横にスクロールさせる */
-  &,
-  & :global(.mdmark),
-  & :global(.mdmark-view) {
-    display: flex;
-    min-height: 0;
-    flex-direction: column;
-  }
-
-  & :global(.mdmark-view-board) {
-    min-height: 0;
-    overflow-y: auto;
-  }
 }
 
 .addedTitle {

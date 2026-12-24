@@ -97,7 +97,7 @@ describe("usePreviewSearch", () => {
     // 実行
     act(() => result.current.setPanel(undefined));
     // 検証
-    await waitFor(() => expect(result.current.search.panel).toBeUndefined());
+    await waitFor(() => { expect(result.current.search.panel).toBeUndefined(); });
     expect(result.current.search).not.toHaveProperty("thread");
     expect(result.current.search.review).toBeUndefined();
     expect(result.current.search.tstatus).toBeUndefined();
@@ -292,7 +292,7 @@ describe("usePreviewSearch", () => {
     // 実行
     act(() => { result.current.openVoiceInput({ rule: true }); });
     // 検証
-    await waitFor(() => expect(result.current.search.panel).toBeUndefined());
+    await waitFor(() => { expect(result.current.search.panel).toBeUndefined(); });
     expect(result.current.search.rule).toBe("1");
     expect(result.current.search.id).toBeUndefined();
     expect(history.length).toBe(before + added);

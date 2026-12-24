@@ -174,6 +174,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
         filterDrawer={false}
         stackMaxWidth={STACK_MAX_WIDTH}
         dragScroll
+        fill
         items={items}
         renderCard={renderCard}
         selected={selectedId ?? undefined}

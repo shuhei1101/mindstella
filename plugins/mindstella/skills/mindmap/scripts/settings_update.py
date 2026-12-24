@@ -115,7 +115,7 @@ def save_settings(workspace: Workspace, settings: Settings) -> list[str]:
     version = _mdmark_version(settings)
     if version != _mdmark_version(workspace.settings) and version is not None and version != MDMARK_LATEST and not is_supported_tag(version):
         raise SchemaMismatchError(
-            [f"{SETTINGS_FILE}: mdmark.version: {version} は受け付けません。v0.15.0 より後のタグか latest を指定してください"]
+            [f"{SETTINGS_FILE}: mdmark.version: {version} は受け付けません。v0.16.0 より後のタグか latest を指定してください"]
         )
     path = records_root(workspace.root) / SETTINGS_FILE
     try:

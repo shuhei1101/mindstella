@@ -771,7 +771,7 @@ describe("PreviewShell", () => {
     // 検証
     const area = await screen.findByRole(role, query);
     expect(await commentsTab(area)).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expect(within(area).getByRole("button", { name: "挿入" })).toHaveFocus());
+    await waitFor(() => { expect(within(area).getByRole("button", { name: "挿入" })).toHaveFocus(); });
   });
 
   // 開いている画面のまま、残っている録音の修正の入力を開く（正常系）
@@ -788,7 +788,7 @@ describe("PreviewShell", () => {
     // 検証
     expect(await commentsTab(panel)).toHaveAttribute("aria-pressed", "true");
     expect(await within(panel).findByRole("textbox", { name: `${D1_LABEL}の本文` })).toHaveValue("確認: ");
-    await waitFor(() => expect(within(panel).getByRole("button", { name: "挿入" })).toHaveFocus());
+    await waitFor(() => { expect(within(panel).getByRole("button", { name: "挿入" })).toHaveFocus(); });
   });
 
   // ボタンでローカルルールのペインを開閉し、保存待ちのパネルのローカルルールの行で開く（正常系）

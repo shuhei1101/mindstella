@@ -38,3 +38,6 @@ steps:
   - op: call
     script: remove_transcription_action
     destructive: true
+  - op: call
+    script: raise_mdmark_version_with_fill
+    destructive: true

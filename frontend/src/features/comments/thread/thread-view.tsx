@@ -14,9 +14,9 @@ import { AppError } from "@/shared/core/app-error";
 import { commentNumber, hasUnseen, reviewLabel, threadTimeline, threadTitle, type ReviewItem } from "@/shared/core/comments";
 import { LOCAL_RULE_TARGET, targetLabel } from "@/shared/core/edits";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
+import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { showLocation } from "@/shared/stores/location-highlight-store";
-import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
@@ -89,18 +89,12 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   });
   // 状態か「保持」を変えられなかったことと理由（次に「状態を変える」か「保持」を押すと削除する）
   const [statusError, setStatusError] = useState<{ summary: string; detail: string | null } | null>(null);
-  // 書き換えている行。録音中か結果待ちの修正の入力があれば、その行を書き換えている状態で開く
-  const [editing, setEditing] = useState<{ id: string; body: string; error: string | null } | null>(() => {
-    const voiced = voiceEditingOf("thread");
-    const item = voiced === null ? undefined : items.find((one) => one.id === voiced);
-    return item === undefined ? null : { id: item.id, body: item.body ?? "", error: null };
-  });
+  // 書き換えている行。録音していた入力欄を開くと、録音していた書き込みへ切り替わる
+  const { editing, startEditing, changeBody, failEditing, stopEditing } = useReviewEditing({ view: "thread", items });
   const editingItem = editing === null ? null : (items.find((one) => one.id === editing.id) ?? null);
   // 修正の入力を閉じ、描き終えてからその書き込みの「修正」のアイコンへフォーカスを移す（詳細パネルと同じ行き先）
   const closeEditing = (target: string): void => {
-    flushSync(() => {
-      setEditing(null);
-    });
+    flushSync(stopEditing);
     document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
   };
   // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
@@ -110,9 +104,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     view: "thread",
     label: editingItem === null ? "" : `${reviewLabel(editingItem)}の修正`,
     body: editing?.body ?? "",
-    onBodyChange: (next) => {
-      setEditing((current) => (current === null ? current : { ...current, body: next }));
-    },
+    onBodyChange: changeBody,
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>(`[data-comment="${CSS.escape(editing?.id ?? "")}"] form[data-part="edit"] textarea`);
       const length = editing?.body.length ?? 0;
@@ -272,7 +264,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         voiceDetail={editVoice.detail}
         onEditInput={(_target, body) => {
           editVoice.clearResult();
-          setEditing((current) => (current === null ? current : { ...current, body }));
+          changeBody(body);
         }}
         onEditVoiceStart={() => void editVoice.onVoiceStart()}
         onEditVoiceCancel={editVoice.onVoiceCancel}
@@ -283,12 +275,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         open={opened[item.id] ?? false}
         onOpenItem={onOpenItem}
         onOpenChangeSet={onOpenChangeSet}
-        onEditStart={(target) => {
-          setEditing({ id: target, body: item.body ?? "", error: null });
-        }}
-        onEditCancel={() => {
-          setEditing(null);
-        }}
+        onEditStart={startEditing}
+        onEditCancel={stopEditing}
         onEditSubmit={(target, body) => {
           flight.run(() => updateComment.mutateAsync(
             { id: target, body },
@@ -297,7 +285,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
                 closeEditing(target);
               },
               onError: (error) => {
-                setEditing({ id: target, body, error: detailOf(error) ?? "サーバーが止まっています。再起動してから修正してください。" });
+                failEditing({ id: target, body, error: detailOf(error) ?? "サーバーが止まっています。再起動してから修正してください。" });
               },
             },
           ));

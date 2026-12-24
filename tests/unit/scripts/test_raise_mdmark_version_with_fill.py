@@ -5,10 +5,13 @@ from __future__ import annotations
 import importlib.util
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
+
+# 変換の関数（ワークスペースの直下を受け、変えたファイルと報告の行を返却する）
+type Migrate = Callable[[Path], tuple[list[str], list[str]]]
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "raise_mdmark_version_with_fill.py"
@@ -18,8 +21,8 @@ SETTINGS_PATH = Path(".mindstella") / "config.yaml"
 
 
 @pytest.fixture
-def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
-    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+def migrate(scripts_dir: Path) -> Migrate:
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込み、変換の関数を返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location(
         "migration_v0_14_0_raise_mdmark_version_with_fill", path
@@ -28,7 +31,7 @@ def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("Migrate", vars(module)["migrate"])
 
 
 def _write(root: Path, text: str | None) -> Path:
@@ -53,7 +56,7 @@ def _dump(data: object) -> str:
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
 
-def test_migrate(raise_mdmark_version_with_fill: ModuleType, tmp_path: Path) -> None:
+def test_migrate(migrate: Migrate, tmp_path: Path) -> None:
     """fill を持たないタグを書き換え、書き換える前のタグを報告する（正常系）。"""
     # 準備
     settings = {
@@ -64,9 +67,9 @@ def test_migrate(raise_mdmark_version_with_fill: ModuleType, tmp_path: Path) -> 
     }
     path = _write(tmp_path, _dump(settings))
     # 実行
-    result = raise_mdmark_version_with_fill.migrate(tmp_path)
+    result = migrate(tmp_path)
     # 検証（map とほかのキーと並びは変えない）
-    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+    saved = cast("dict[str, object]", yaml.safe_load(path.read_text(encoding="utf-8")))
     assert result == ([".mindstella/config.yaml"], ["config.yaml: mdmark.version: v0.16.0"])
     assert saved == {
         "id": "ws",
@@ -75,43 +78,43 @@ def test_migrate(raise_mdmark_version_with_fill: ModuleType, tmp_path: Path) -> 
         "history_limit": 50,
     }
     assert list(saved) == ["id", "summary", "mdmark", "history_limit"]
-    assert list(saved["mdmark"]) == ["version", "map"]
+    assert list(cast("dict[str, object]", saved["mdmark"])) == ["version", "map"]
 
 
-def _prepare_latest(module: ModuleType, root: Path) -> Path:
+def _prepare_latest(migrate: Migrate, root: Path) -> Path:
     """`latest` を持つ設定を書き込む。"""
     return _write(root, _dump({"summary": "題名", "mdmark": {"version": "latest"}}))
 
 
-def _prepare_supported_tag(module: ModuleType, root: Path) -> Path:
+def _prepare_supported_tag(migrate: Migrate, root: Path) -> Path:
     """`fill` を持つ最初のタグを持つ設定を書き込む。"""
     return _write(root, _dump({"summary": "題名", "mdmark": {"version": "v0.17.0"}}))
 
 
-def _prepare_newer_tag(module: ModuleType, root: Path) -> Path:
+def _prepare_newer_tag(migrate: Migrate, root: Path) -> Path:
     """`fill` を持つ最初のタグより後のタグを持つ設定を書き込む。"""
     return _write(root, _dump({"summary": "題名", "mdmark": {"version": "v0.17.1"}}))
 
 
-def _prepare_without_mdmark(module: ModuleType, root: Path) -> Path:
+def _prepare_without_mdmark(migrate: Migrate, root: Path) -> Path:
     """mdmark の設定を持たない設定を書き込む。"""
     return _write(root, _dump({"summary": "題名"}))
 
 
-def _prepare_map_only(module: ModuleType, root: Path) -> Path:
+def _prepare_map_only(migrate: Migrate, root: Path) -> Path:
     """mdmark の設定が map のみを持つ設定を書き込む。"""
     return _write(root, _dump({"summary": "題名", "mdmark": {"map": {"kinds": {}}}}))
 
 
-def _prepare_missing(module: ModuleType, root: Path) -> Path:
+def _prepare_missing(migrate: Migrate, root: Path) -> Path:
     """記録のフォルダだけを作り、ファイルは書き込まない。"""
     return _write(root, None)
 
 
-def _prepare_migrated(module: ModuleType, root: Path) -> Path:
+def _prepare_migrated(migrate: Migrate, root: Path) -> Path:
     """`fill` を持たないタグを持つ設定を書き込んで、1 回当てておく。"""
     path = _write(root, _dump({"summary": "題名", "mdmark": {"version": "v0.16.0"}}))
-    module.migrate(root)
+    migrate(root)
     return path
 
 
@@ -128,23 +131,23 @@ def _prepare_migrated(module: ModuleType, root: Path) -> Path:
     ],
 )
 def test_migrate_when_supported(
-    raise_mdmark_version_with_fill: ModuleType,
+    migrate: Migrate,
     tmp_path: Path,
-    prepare: Callable[[ModuleType, Path], Path],
+    prepare: Callable[[Migrate, Path], Path],
 ) -> None:
     """受け付ける値と mdmark の設定が無い場合は何も記載せず、もう一度当てても変わらない（正常系）。"""
     # 準備
-    path = prepare(raise_mdmark_version_with_fill, tmp_path)
+    path = prepare(migrate, tmp_path)
     before = _read(path)
     # 実行
-    result = raise_mdmark_version_with_fill.migrate(tmp_path)
+    result = migrate(tmp_path)
     # 検証（無いファイルを作らない）
     assert result == ([], [])
     assert _read(path) == before
 
 
 def test_migrate_when_invalid_yaml(
-    raise_mdmark_version_with_fill: ModuleType, tmp_path: Path
+    migrate: Migrate, tmp_path: Path
 ) -> None:
     """解析できない YAML では何も記載せずに失敗する（異常系）。"""
     # 準備
@@ -152,5 +155,5 @@ def test_migrate_when_invalid_yaml(
     path = _write(tmp_path, text)
     # 実行・検証
     with pytest.raises(RuntimeError, match=r"config\.yaml"):
-        raise_mdmark_version_with_fill.migrate(tmp_path)
+        migrate(tmp_path)
     assert path.read_text(encoding="utf-8") == text

@@ -1,7 +1,7 @@
 // SPA の外枠（インターフェース定義『SPAを開く』）。`tab` の画面を描き、`id`・`full`・`panel` の詳細と保存待ちのパネル、`search` の全体の検索を重ねる。features の画面を組むのはここだけ
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { CommentsPanel } from "@/features/comments/comments-panel/comments-panel";
 import { DecisionsScreen } from "@/features/decisions/decisions/decisions-screen";
@@ -52,7 +52,7 @@ import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-s
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
 import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-state-store";
 import { useThemeStore } from "@/shared/stores/theme-store";
-import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, voiceTargetOf, type VoiceDestination } from "@/shared/stores/voice-store";
+import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, openVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, type VoiceDestination, type VoiceView } from "@/shared/stores/voice-store";
 
 import classes from "./preview-shell.module.css";
 
@@ -75,6 +75,9 @@ const LIST_SCREENS = {
   logs: (props: ListScreenProps) => <RecordsScreen key="logs" kind="logs" {...props} />,
 } satisfies Record<Kind, (props: ListScreenProps) => ReactNode>;
 
+/** ローカルルールのペインを開いたときのタブと全画面 */
+const RULE_VIEW: ComponentProps<typeof LocalRulePanel>["view"] = { tab: "main", full: false };
+
 /** 保存の通知を出しておくミリ秒 */
 const SAVED_NOTICE_MS = 5000;
 
@@ -93,10 +96,9 @@ const RecordsError = ({ error }: { error: Error }) => (
 );
 
 /** 入力欄の向けた先と開く画面から、開く画面を決める */
-const voiceTargetFor = (key: string): VoiceTarget | null => {
-  const target = voiceTargetOf(key);
-  if (target === null) return null;
-  const { destination, view } = target;
+const voiceTargetFor = ({ destination, view }: { destination: VoiceDestination; view: VoiceView }): VoiceTarget => {
+  // ローカルルールへのコメントの入力と修正の入力は、レビュー中の書き込みの画面で録音したものを除いてペインを開く
+  if ("target" in destination && destination.target === LOCAL_RULE_TARGET && (view === "panel" || view === "full")) return { rule: true };
   // 修正の入力は、録音を始めた画面（レビュー中の書き込み・スレッド・詳細）を開く
   if ("review" in destination) {
     if (view === "review") return { review: true };
@@ -108,20 +110,25 @@ const voiceTargetFor = (key: string): VoiceTarget | null => {
   return { item: destination.target, full: view === "full" };
 };
 
+/** 録音中の「挿入」のボタンか、文字起こし中の入力欄 */
+const voiceFocusTarget = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>('[data-focus="voice-insert"]') ?? document.querySelector('[data-focus="voice-busy"]')?.closest("form")?.querySelector("textarea") ?? null;
+
 /** 録音中なら「挿入」、文字起こし中は入力欄へフォーカスを移す（画面を開いた後の描画を待つ） */
 const focusVoiceInput = (): void => {
-  window.setTimeout(() => {
-    const insert = document.querySelector<HTMLButtonElement>('[data-focus="voice-insert"]');
-    if (insert !== null) {
-      insert.focus();
-      return;
-    }
-    document.querySelector('[data-focus="voice-busy"]')?.closest("form")?.querySelector("textarea")?.focus();
-  }, 0);
+  const move = (): void => { voiceFocusTarget()?.focus(); };
+  window.setTimeout(move, 0);
+  // 全画面のモーダルは、描いた後に中の最初の要素へフォーカスを移すため、利用者が操作するまでは、移るたびに戻す
+  const listening = new AbortController();
+  document.addEventListener("focusin", ({ target }) => {
+    if (!(target instanceof Element) || target.closest('[aria-modal="true"]') === null || target === voiceFocusTarget()) return;
+    move();
+  }, { signal: listening.signal });
+  for (const name of ["pointerdown", "keydown"] as const) document.addEventListener(name, () => { listening.abort(); }, { capture: true, signal: listening.signal });
 };
 
 /** トップバーの音声入力中の表示と通知のバー。記録・スレッドを再読み込みしたら、向けた先が無くなった録音を捨てる。記録を取得し終えた最初の描画で、残っている録音を戻す（restore が真のとき） */
-const useVoiceTopbar = ({ exists, restore, openVoiceInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; openVoiceInput: (target: VoiceTarget) => void }) => {
+const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; /** 開く画面と、詳細かローカルルールを全画面で開くかを受けて、画面を開く */ onOpenInput: (opened: { target: VoiceTarget; full: boolean }) => void }) => {
   const session = useVoiceSession();
   const notice = useVoiceNotice();
   const restored = useRef(false);
@@ -137,10 +144,14 @@ const useVoiceTopbar = ({ exists, restore, openVoiceInput }: { exists: ((destina
     if (key === null) return;
     if (notice?.kind === "restorable") openRestoredVoice();
     else if (session === null) dismissVoiceNotice();
-    const target = voiceTargetFor(key);
-    if (target !== null) openVoiceInput(target);
-    // 詳細のコメントの入力を閉じていれば開く
-    if (target !== null && "item" in target) writePrefs({ commentFormClosed: null });
+    // 画面を移る前に要求を通知し、移ると閉じる修正の入力の文字を残させる
+    const opened = openVoice(key);
+    if (opened !== null) {
+      const target = voiceTargetFor(opened);
+      onOpenInput({ target, full: opened.view === "full" });
+      // 詳細のコメントの入力を閉じていれば開く
+      if ("item" in target || "rule" in target) writePrefs({ commentFormClosed: null });
+    }
     focusVoiceInput();
   };
   const onCopyVoiceNotice = (): void => {
@@ -266,7 +277,15 @@ export const PreviewShell = () => {
   const detailRaised = detailFromComments && search.panel === "comments" && search.id !== undefined;
   // 詳細パネルと詳細の全画面で選んでいる項目とタブの組。詳細を閉じたら、描いている途中で戻す
   const [detailTab, setDetailTab] = useState<{ id: string; tab: DetailTab } | null>(null);
-  if (search.id === undefined && detailTab !== null) setDetailTab(null);
+  // ローカルルールのペインで選んでいるタブと全画面。ペインを閉じたら、描いている途中で戻す
+  const [ruleView, setRuleView] = useState<ComponentProps<typeof LocalRulePanel>["view"]>(RULE_VIEW);
+  // 閉じたときだけ戻す（閉じた画面を開く前に選んだタブを、画面を移るまで保つ）
+  const [shownRight, setShownRight] = useState({ id: search.id, rule: search.rule });
+  if (search.id !== shownRight.id || search.rule !== shownRight.rule) {
+    setShownRight({ id: search.id, rule: search.rule });
+    if (search.id === undefined && shownRight.id !== undefined) setDetailTab(null);
+    if (search.rule === undefined && shownRight.rule !== undefined) setRuleView(RULE_VIEW);
+  }
   // 詳細パネルがグレーアウトの下にならない間（コメントの一覧から開いたか、コメントの一覧をピン止めしている）は、左のパネルと重なり順を競う
   const prefs = usePrefs();
   const commentsPinned = prefs.commentsPinned === true;
@@ -308,9 +327,18 @@ export const PreviewShell = () => {
   const voiceExists = useMemo(() => {
     if (index === null || threads.data?.status !== 200 || comments.data?.status !== 200) return null;
     const threadIds = new Set([...(threads.data.data.threads as unknown as Thread[]).map((thread) => thread.id), ...((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id)]);
-    return voiceDestinationExists({ itemIds: new Set(index.byId.keys()), threadIds });
+    return voiceDestinationExists({ itemIds: new Set([...index.byId.keys(), LOCAL_RULE_TARGET]), threadIds });
   }, [index, threads.data, comments.data]);
-  const voiceTopbar = useVoiceTopbar({ exists: voiceExists, restore: !isEmbedded(), openVoiceInput });
+  // 録音していた入力欄の画面を開く。詳細とローカルルールは「コメント」のタブを選ぶ
+  const openVoiceScreen = ({ target, full }: { target: VoiceTarget; full: boolean }): void => {
+    if ("item" in target) setDetailTab({ id: target.item, tab: "comments" });
+    if ("rule" in target) {
+      closeAdd();
+      setRuleView({ tab: "comments", full });
+    }
+    openVoiceInput(target);
+  };
+  const voiceTopbar = useVoiceTopbar({ exists: voiceExists, restore: !isEmbedded(), onOpenInput: openVoiceScreen });
   // 反映を保留している間はトップバーの下にバーを出し、バーを出した後と削除した後に入力欄の位置を戻す
   const stale = useStale();
   useLayoutEffect(restoreAnchor, [stale]);
@@ -408,7 +436,7 @@ export const PreviewShell = () => {
         ) : null}
         {screen()}
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={detailRaised} overlapsLeft={detailOverlapsLeft} selection={detailTab} onSelectTab={setDetailTab} /> : null}
-        {!embedded && search.rule !== undefined && search.id === undefined && adding === null ? <LocalRulePanel onClose={() => { setRule(false); }} /> : null}
+        {!embedded && search.rule !== undefined && search.id === undefined && adding === null ? <LocalRulePanel onClose={() => { setRule(false); }} view={ruleView} onView={setRuleView} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} overlapsLeft={detailOverlapsLeft} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}

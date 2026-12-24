@@ -8,6 +8,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 import ensure_server
 import pytest
@@ -317,7 +318,7 @@ def test_restart(machine: Machine) -> None:
     # 実行
     code = reflection_restart.restart(_work(machine, snapshot=lambda one: {"name": one.name}), [])
     # 検証
-    record = json.loads(machine.record_file.read_text(encoding="utf-8"))
+    record = cast("dict[str, object]", json.loads(machine.record_file.read_text(encoding="utf-8")))
     assert code == 0
     assert machine.calls == [
         ["claude", "plugin", "marketplace", "update", "mindstella"],
@@ -778,9 +779,13 @@ def test_find_installed_root(
     (tmp_path / "user" / "plugin").mkdir(parents=True)
     (tmp_path / "project" / "plugin").mkdir(parents=True)
     rows = [{"id": "mindstella@mindstella", "scope": one, "installPath": str(paths[one])} for one in scopes]
-    monkeypatch.setattr(
-        reflection_restart, "run_command", lambda _args, *, timeout: _completed(code, json.dumps(rows))
-    )
+
+    def run_command(_args: Sequence[str], *, timeout: float) -> subprocess.CompletedProcess[str]:
+        """決めた終了コードと一覧を返却する。"""
+        assert timeout == reflection_restart.PLUGIN_LIST_TIMEOUT_SEC
+        return _completed(code, json.dumps(rows))
+
+    monkeypatch.setattr(reflection_restart, "run_command", run_command)
     # 実行
     result = reflection_restart.find_installed_root()
     # 検証
@@ -901,6 +906,11 @@ def test_update_plugin_when_not_changed(machine: Machine) -> None:
 # --- run_command ---
 
 
+def _lowest(low: float, _high: float) -> float:
+    """範囲の最小の値を返却する、乱数の代わり。"""
+    return low
+
+
 @pytest.mark.parametrize(
     ("args", "code", "reason"),
     [
@@ -947,7 +957,7 @@ def test_run_command_when_retried(
         return _completed(next(remaining))
 
     monkeypatch.setattr(reflection_restart.subprocess, "run", run)
-    monkeypatch.setattr(reflection_restart.random, "uniform", lambda low, _high: low)
+    monkeypatch.setattr(reflection_restart.random, "uniform", _lowest)
     # 実行
     result = reflection_restart.run_command(["fetch"], timeout=timeout, attempts=3)
     # 検証

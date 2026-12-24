@@ -25,10 +25,15 @@ import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthSt
 
 import classes from "./local-rule-panel.module.css";
 
-type LocalRulePanelProps = { onClose: () => void };
-
 /** ローカルルールのペインのタブ（関連は持たない） */
 type LocalRuleTab = "main" | "comments";
+
+type LocalRulePanelProps = {
+  onClose: () => void;
+  /** 選んだタブと、全画面で開いているか（トップバーからも選ぶため、使用する側が持つ） */
+  view: { tab: LocalRuleTab; full: boolean };
+  onView: (view: { tab: LocalRuleTab; full: boolean }) => void;
+};
 
 const LOCAL_RULE_TABS = ["main", "comments"] as const;
 
@@ -118,7 +123,10 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
 
 /** 見出しと、選んだタブの中身。ペインと全画面が共通で使用する */
 const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: ContentProps) => {
-  const { tab, editing, onEditingChange } = header;
+  const { full, tab, onEditingChange } = header;
+  // 本文の入力を開いたまま「コメント」のタブを選んでいる間は、入力を残してコメントを出す
+  const editing = header.editing && tab === "main";
+  const screen = full ? "full" : "panel";
   const localRule = useLocalRule();
   const { index } = useRecords();
   const { openItem, setDiff } = usePreviewSearch();
@@ -127,7 +135,7 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <>
-      <LocalRuleHeader {...header} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} path={localRule.path} />
+      <LocalRuleHeader {...header} editing={editing} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} path={localRule.path} />
       <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
         {localRule.failed ? (
           <p role="alert" className={classes.error}>
@@ -136,17 +144,18 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
           </p>
         ) : null}
         {tab === "comments" && index !== null ? (
-          <DetailReviewComments id={LOCAL_RULE_TARGET} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={openItem} onOpenChangeSet={setDiff} />
+          <DetailReviewComments id={LOCAL_RULE_TARGET} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={openItem} onOpenChangeSet={setDiff} />
         ) : localRule.loaded ? (
           <LocalRuleField {...localRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
-      {editing ? null : <DetailComments id={LOCAL_RULE_TARGET} scroller={() => scroller.current} />}
+      {editing ? null : <DetailComments id={LOCAL_RULE_TARGET} view={screen} scroller={() => scroller.current} />}
     </>
   );
 };
 
-export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
+export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) => {
+  const { tab, full } = view;
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
@@ -157,9 +166,7 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
   const heading = useRef<HTMLHeadingElement>(null);
   const confirm = useConfirmDialog();
   const [dirty, setDirty] = useState(false);
-  const [tab, setTab] = useState<LocalRuleTab>("main");
   const [editing, setEditing] = useState(false);
-  const [full, setFull] = useState(false);
   // 入力中の本文。ペインと全画面で中身を別々に描くため、ここで持って両方へ渡す
   const [draft, setDraft] = useState<string | null>(null);
   const pane = useRef<HTMLElement>(null);
@@ -187,14 +194,14 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
     <LocalRuleContent
       full={isFull}
       tab={tab}
-      onTab={setTab}
+      onTab={(next) => { onView({ tab: next, full }); }}
       editing={editing}
       onEditingChange={setEditing}
       onDirtyChange={setDirty}
       draft={draft}
       onDraftChange={setDraft}
       onToggleFull={() => {
-        setFull(!isFull);
+        onView({ tab, full: !isFull });
       }}
       onClose={() => {
         closing.current = true;
@@ -232,7 +239,7 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
           contentClassName={classes.fullContent}
           modalProps={{ size: "90%" }}
           returnFocusTo={() => [pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR) ?? null, heading.current]}
-          onClose={() => { setFull(false); }}
+          onClose={() => { onView({ tab, full: false }); }}
         >
           {content(true)}
         </ModalFrame>

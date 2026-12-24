@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { LocalRulePanel as Panel } from "@/features/settings/local-rule/local-rule-panel";
@@ -175,16 +175,17 @@ describe("LocalRulePanel", () => {
   test("local_rule_panel_when_history", async () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    const api: { current: ReturnType<typeof usePreviewSearch> | null } = { current: null };
+    const onApi = vi.fn<(api: ReturnType<typeof usePreviewSearch>) => void>();
     const Host = () => {
-      api.current = usePreviewSearch();
-      return api.current.search.rule === "1" ? <LocalRulePanel onClose={vi.fn()} /> : null;
+      const api = usePreviewSearch();
+      useEffect(() => { onApi(api); });
+      return api.search.rule === "1" ? <LocalRulePanel onClose={vi.fn()} /> : null;
     };
     const { router } = await renderInPreviewRouter("/?tab=decisions", <Host />);
-    act(() => { api.current?.openItem("D-1"); });
-    await waitFor(() => { expect(api.current?.search.id).toBe("D-1"); });
+    act(() => { onApi.mock.lastCall?.[0].openItem("D-1"); });
+    await waitFor(() => { expect(onApi.mock.lastCall?.[0].search.id).toBe("D-1"); });
     // 実行（開く）
-    act(() => { api.current?.setRule(true); });
+    act(() => { onApi.mock.lastCall?.[0].setRule(true); });
     // 検証
     const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
     expect(within(pane).getByRole("button", { name: "前の項目へ戻る" })).not.toHaveAttribute("aria-disabled");
