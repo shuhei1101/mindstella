@@ -20,6 +20,7 @@ import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from 
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
+import type { VoiceView } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { targetLabel } from "@/shared/core/edits";
@@ -28,7 +29,7 @@ import { PendingButton } from "@/shared/components/pending-button";
 import classes from "./detail-comments.module.css";
 
 /** 開く画面（詳細パネル・ローカルルールのペインか、その全画面） */
-type DetailVoiceView = "panel" | "full";
+type DetailVoiceView = Extract<VoiceView, "panel" | "full">;
 
 type DetailCommentsProps = {
   /** 開いている項目の ID */

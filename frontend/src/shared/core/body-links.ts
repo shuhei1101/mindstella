@@ -137,6 +137,15 @@ const SOURCE_LINE_ATTR = "data-source-line";
 /** mdmark が描いた、埋め込んだ HTML の範囲の要素の class */
 export const EMBEDDED_HTML_CLASS = "mdmark-html";
 
+/** 埋め込んだ HTML の範囲の差分の要素の class */
+export const RANGE_DIFF_CLASS = "html-diff-range";
+
+/** 埋め込んだ HTML の範囲の差分で、「描いた結果（変更前）」（`before`）と「描いた結果（変更後）」（`after`）の入れ物が持つ属性 */
+export const RANGE_VIEW_ATTR = "data-range-view";
+
+/** 全ての段階の見出しのセレクター */
+export const HEADING_SELECTOR = "h1, h2, h3, h4, h5, h6";
+
 /** 本文のファイルのパスを解決する基準（資料のフォルダを表す配信のパスのうち、ワークスペースのパスの頭より後ろ。`../files/{名前}` は `/w/{workspace}/files/{名前}` になる） */
 const FILE_BASE_PATH = "/docs/";
 
@@ -822,12 +831,9 @@ export const hashWith = ({ id, heading }: { id?: string; heading: string | null 
   return `#${params.toString()}`;
 };
 
-/** 埋め込んだ HTML の範囲の差分と、その「描いた結果（変更前）」「描いた結果（変更後）」の入れ物 */
-const RANGE_DIFF = ".html-diff-range";
-const RANGE_BEFORE = '[data-range-view="before"]';
-const RANGE_AFTER = '[data-range-view="after"]';
-
-const HEADINGS = "h1, h2, h3, h4, h5, h6";
+/** 「描いた結果（変更前）」「描いた結果（変更後）」の入れ物のセレクター */
+const RANGE_BEFORE = `[${RANGE_VIEW_ATTR}="before"]`;
+const RANGE_AFTER = `[${RANGE_VIEW_ATTR}="after"]`;
 
 /** 見出しの名前の、番号を除いた部分 */
 const headingBase = (heading: HTMLElement): string => headingSlug({ text: heading.textContent, seen: new Map() });
@@ -836,14 +842,14 @@ const headingBase = (heading: HTMLElement): string => headingSlug({ text: headin
 const headingNames = (root: HTMLElement): Map<HTMLElement, string> => {
   const names = new Map<HTMLElement, string>();
   const seen = new Map<string, number>();
-  const headings = [...root.querySelectorAll<HTMLElement>(HEADINGS)].filter((heading) => heading.closest(REMOVED_DIFF_BLOCK) === null);
+  const headings = [...root.querySelectorAll<HTMLElement>(HEADING_SELECTOR)].filter((heading) => heading.closest(REMOVED_DIFF_BLOCK) === null);
   for (const heading of headings) {
     if (heading.closest(RANGE_BEFORE) === null) names.set(heading, headingSlug({ text: heading.textContent, seen }));
   }
-  for (const range of root.querySelectorAll(RANGE_DIFF)) {
+  for (const range of root.querySelectorAll(`.${RANGE_DIFF_CLASS}`)) {
     // 変更後の見出しのうち、まだ変更前の見出しと対にしていないもの
-    const after = [...range.querySelectorAll<HTMLElement>(`${RANGE_AFTER} :is(${HEADINGS})`)];
-    for (const heading of range.querySelectorAll<HTMLElement>(`${RANGE_BEFORE} :is(${HEADINGS})`)) {
+    const after = [...range.querySelectorAll<HTMLElement>(`${RANGE_AFTER} :is(${HEADING_SELECTOR})`)];
+    for (const heading of range.querySelectorAll<HTMLElement>(`${RANGE_BEFORE} :is(${HEADING_SELECTOR})`)) {
       const position = after.findIndex((one) => headingBase(one) === headingBase(heading));
       const [same] = position === -1 ? [] : after.splice(position, 1);
       names.set(heading, (same === undefined ? undefined : names.get(same)) ?? headingSlug({ text: heading.textContent, seen }));

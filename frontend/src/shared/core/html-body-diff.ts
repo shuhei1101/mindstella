@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // HTML の本文の差分
 import { getLibrary } from "@/shared/adapters/libraries";
+import { RANGE_DIFF_CLASS, RANGE_VIEW_ATTR } from "@/shared/core/body-links";
 import { rawDiffLines } from "@/shared/core/body-render";
 import { diffLineParts, htmlChangedLines, LINE_DIFF_TIMEOUT_MS, type JsDiff, type LinePart } from "@/shared/core/diff";
 import { h } from "@/shared/core/dom-parts";
@@ -177,12 +178,12 @@ const rangeDiff = ({
   heading: string | null;
 }): HTMLElement => {
   const views = [
-    { label: "描いた結果（変更前）", element: h({ tag: "div", attrs: { class: "html-marked", "data-range-view": "before" }, children: [beforeView] }), legended: false },
+    { label: "描いた結果（変更前）", element: h({ tag: "div", attrs: { class: "html-marked", [RANGE_VIEW_ATTR]: "before" }, children: [beforeView] }), legended: false },
     {
       label: "描いた結果（変更後）",
       element: h({
         tag: "div",
-        attrs: { class: "html-marked", "data-range-view": "after" },
+        attrs: { class: "html-marked", [RANGE_VIEW_ATTR]: "after" },
         children: [afterView ?? htmlFrameElement({ source: marked, selectable: false })],
       }),
       legended: true,
@@ -201,7 +202,7 @@ const rangeDiff = ({
   show(first);
   return h({
     tag: "div",
-    attrs: { class: "html-diff-c html-diff-range" },
+    attrs: { class: `html-diff-c ${RANGE_DIFF_CLASS}` },
     children: [
       h({
         tag: "div",

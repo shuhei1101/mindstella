@@ -77,9 +77,11 @@ refs:
   - MOD-489-164#
   - ER-489-1#
 notes:
-  再利用と新規作成の判定: |-
+  再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `raise_mdmark_version_with_fill.migrate` | migrate・mdmark・version・タグ・移し替え | 『reset_unsupported_mdmark_version.py』（`v0.15.0` 以前のタグを `latest` へ戻す） | 別途新規作成する。当て終えた手順のスクリプトは書き換えない（規約『移し替えの手順の追加』）ため、書き換える先の異なる変換を既存へ追加できない。移行の変換はプラグインのモジュールを import しないため、`is_supported_tag` を使用せずに値を持つ |
+    | `_lacks_fill`・`TAG_PATTERN`・`LAST_TAG_WITHOUT_FILL`・`FIRST_TAG_WITH_FILL` | タグ・version・unsupported・supported | 『reset_unsupported_mdmark_version.py』の `_is_unsupported`・`TAG_PATTERN`・`LAST_UNSUPPORTED_TAG`、『mdmark_ref.py』の `is_supported_tag` | 別途新規作成する。境界のタグの意味が異なり、上の行と同じ理由で、ほかの変換とプラグインのモジュールを参照しない |
+    | `_load`・`_replace`・`_is_object_dict`・`SETTINGS_FILE` | 読み込み・書き込み・一時ファイル・TypeGuard・config.yaml | 同じフォルダの変換のスクリプトが、それぞれ持つ同じ名前の関数と定数 | 別途新規作成する。変換は 1 つのファイルで完結させ、当て終えた変換の結果が、ほかのファイルの変更で変わらないようにする |
 test_files:
   - tests/unit/scripts/test_raise_mdmark_version_with_fill.py

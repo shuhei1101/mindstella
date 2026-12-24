@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // 本文のマーカーのツールチップ
 import { HTML_BODY_ATTR } from "@/shared/core/body-render";
-import { findQuoteRange, hashWith, highlightBlockOf, MARK_KINDS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
+import { findQuoteRange, hashWith, highlightBlockOf, MARK_KINDS, RANGE_DIFF_CLASS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
 import { highlightFrameQuote } from "@/shared/core/html-frame";
 import { revealHeading } from "@/shared/core/markdown-decorate";
@@ -240,7 +240,7 @@ export const scrollToHeading = ({ root, slug }: { root: ParentNode; slug: string
   revealHeading({ root, slug });
   const headings = [...root.querySelectorAll(`[data-heading="${CSS.escape(slug)}"]`)];
   // 描画していない見出しは矩形を持たない
-  const target = headings.find(isRendered) ?? headings.map((heading) => heading.closest(".html-diff-range")).find((range) => range !== null);
+  const target = headings.find(isRendered) ?? headings.map((heading) => heading.closest(`.${RANGE_DIFF_CLASS}`)).find((range) => range !== null);
   if (target === undefined) return false;
   target.scrollIntoView({ block: "start" });
   return true;

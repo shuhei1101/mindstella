@@ -549,6 +549,16 @@ notes:
     | `SECTION_MARKER`（内部の定数） | section・マーカー・正規表現 | `EMBEDDED_HTML_OPEN_LINE`（`html` マーカーの行） | 別に新規作成する。対象のマーカーが異なる |
     | `markClosedSections` | section・マーカー・open・DOMParser・render | `embeddedHtmlRanges`（本文の行からマーカーの範囲を求める） | 別に新規作成する。行の解析では、取り込み先・コードブロックの中・見出しの直後の判定を mdmark と別に持つことになる。mdmark の `render` を使用し、同じ解釈にする |
   ボタンのツールチップ: 図の拡大・図の原文のコピー・録音中のマーカーのボタンは、`title` の代わりに `data-tooltip` を付ける（モジュール構成『tooltips』）。文言は変えない
+  再利用と新規作成の判定（#1009）: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `headingNames`（内部の関数。見出しと名前の組） | 見出し・heading・slug・名前 | このファイルの `linkHeadings`（文書の順に名前を付ける繰り返し）・`headingSlug` | 既存を広げる（名前を決める部分を `linkHeadings` から切り出す）。名前の作り方は `headingSlug` を使用する |
+    | `headingBase`（内部の関数。番号を除いた名前） | slug・base・番号 | `headingSlug`（出た回数を数えて番号を付ける） | 既存を使用する（空の `seen` を指定した `headingSlug` の呼び出しに名前を付ける） |
+    | `HEADING_SELECTOR`（全ての段階の見出し） | h1・h6・見出しのセレクター | このファイル・『body-render』・『markdown-decorate』に直接記載した同じ文字列 | 既存を広げる（1 つの定数にまとめ、同じ文字列の全ての箇所で使用する）。ほかの要素と並べたセレクター（`UNMARKED_ANCESTORS` など）は、要素の一覧として別の意味を持つため変えない |
+    | `RANGE_DIFF_CLASS`（範囲の差分の class） | html-diff-range・範囲の差分 | 『html-body-diff』・『minimap』・『term-tips』に直接記載した同じ文字列 | 既存を広げる（1 つの定数にまとめ、全ての箇所で使用する） |
+    | `RANGE_VIEW_ATTR`（変更前・変更後の入れ物の属性）と、内部の `RANGE_BEFORE`・`RANGE_AFTER` | range-view・before・after・変更前 | 無し（入れ物は同じ class `html-marked` を持ち、見分けられない） | 別途新規作成する。付ける側の『html-body-diff』と検索する側で、同じ定数を使用する |
+
+    定数は、複数のファイルで使用するため、本文の要素の class と属性の定数を持つこのファイルから公開する（判定フローチャート『設定値の置き場所』）。
 visibility: internal
 constants:
   - name: CONTEXT_CHARS
@@ -557,3 +567,21 @@ constants:
     usecase: 選んだ箇所へコメントする
     summary: 箇所の `prefix`・`suffix` に取る文字数の上限（mdmark の `<mdmark-comments>` と同じ）
     value: '32'
+  - name: RANGE_DIFF_CLASS
+    title: 範囲の差分の class
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 前回からの差分を見る
+    summary: 埋め込んだ HTML の範囲の差分の要素の class
+    value: '"html-diff-range"'
+  - name: RANGE_VIEW_ATTR
+    title: 範囲の見せ方の属性
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 前回からの差分を見る
+    summary: 範囲の差分の、変更前（`before`）と変更後（`after`）の描いた結果の入れ物が持つ属性
+    value: '"data-range-view"'
+  - name: HEADING_SELECTOR
+    title: 見出しのセレクター
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 共通
+    summary: 全ての段階の見出しのセレクター
+    value: '"h1, h2, h3, h4, h5, h6"'

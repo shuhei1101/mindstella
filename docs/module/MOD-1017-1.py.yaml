@@ -528,12 +528,17 @@ notes:
   読み込み: 反映作業のスクリプトは、自分があるリポジトリの `plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加して import する（更新前のプラグインにこのモジュールが無い場合も、更新を始められる）。`snapshot`・`restore`・`verify` が PyYAML を使用する場合は、スクリプトがスキル専用の仮想環境の Python へ切り替えてから import する。再起動は、更新後のプラグインのコマンドで実行する
   前のプラグインのフォルダ: '`claude plugin update` の後も、前のバージョンのフォルダはキャッシュに残る（2026-12-24 に、端末のキャッシュで確認）。切り戻しは、このフォルダを指定して再起動する'
   待ちの上限: 実行 1 回の上限の合計は、マーケットプレイス 72 + 更新 6 + 一覧 8 × 2 + 取得 20 + 再起動 180 = 294 秒で、スクリプトを起動する tester の待ちの上限 300 秒に収める。残りの 6 秒は、状態の取得（上限 1 秒）・git の判定（実測の最大 0.03 秒）・`snapshot` の余裕にする。`snapshot` は作業ごとに異なるため、`--dry-run` が出力する所要時間で確認する。再起動のコマンドは、ほかの再起動が終わるのを最大 285 秒待つ（『ensure_server.py』の `LOCK_TIMEOUT_SEC`）。`RESTART_TIMEOUT_SEC` を超えた場合は、`failed` にして再実行に任せる
-  再利用と新規作成の判定: |-
+  再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `probe`・`restart`・`confirm`・`rollback`・`ReflectionWork` | 反映作業・再起動・restart・切り戻し | マージ済みの作業 PR の `反映作業/常駐サーバーの再起動/`（作業ごとのコピー）、『temp_server.py』（一時の常駐サーバー） | 別途新規作成する。作業 PR ごとの同じ処理が 3 か所を超えているため、共通の配置先へまとめる。『temp_server.py』は、端末の常駐サーバーを扱わない |
     | `find_installed_root` | installPath・plugin list・find_plugin_dir | 『launch.py』の `find_plugin_dir` | 別途新規作成する。`find_plugin_dir` は起動のコマンドが使用し、範囲を区別せずに最初の行を返却する。ID は同じ定数 `PLUGIN_ID` を使用する |
     | `needs_update` | is_contained・contains・merge-base | 『ensure_server.py』の `is_contained`・`check_running` | 判定は `is_contained` を使用する。`check_running` は待ち受けているコードを対象にし、更新の前後のフォルダを判定できない |
     | `run_command` | run_git・run_systemctl・subprocess | 『ensure_server.py』の `run_git`・`run_systemctl` | 別途新規作成する。どちらも時間切れを扱わず、対象のコマンドが固定されている |
+    | `_wait_status`・`_read_status` | wait・ready・status・待ち受け | 『ensure_server.py』の `fetch_status`・`wait_until_ready` | 状態の取得は `fetch_status` を使用する。`wait_until_ready` は起動の処理が使用し、待つ上限と応答しない場合の扱いが異なるため、待つ処理は別途新規作成する |
+    | `_find_unit`・`_env_hashes` | unit・environ・hash | 『ensure_server.py』の `read_unit` | ユニットの設定は `read_unit` を使用する。環境変数の値を記録せずに比べる既存は無いため、ハッシュ値の計算は別途新規作成する |
+    | `_is_dict`・`_is_list` | TypeGuard・is_dict・is_list | 『store.py』の `is_dict`・`is_list`、『ensure_server.py』・『launch.py』の非公開の同じ関数 | 別途新規作成する。『store.py』は PyYAML に依存し、標準ライブラリのみで動く起動の分類のモジュールから参照できない |
+    | `RETRY_ATTEMPTS`・`RETRY_BASE_SEC` と再試行の待ち | retry・backoff・jitter | 『startup.py』の `retry_project_index`（project-index の例外を対象にする） | 別途新規作成する。対象がコマンドの終了コードで、例外を対象にする既存を広げると、分岐用の引数が増える |
+    | `_TIMEOUT_CODE`・`_NOT_FOUND_CODE` | 124・127・timeout・not found | 『ensure_server.py』の非公開の `_COMMAND_NOT_FOUND`（127） | 別途新規作成する。シェルが決めている終了コードで値が変わらず、ほかのモジュールの非公開の定数は参照しない |
 test_files:
   - tests/unit/scripts/test_reflection_restart.py
