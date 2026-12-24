@@ -1,0 +1,109 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: コメントの一覧から開いた CLAUDE.md のペインが前面に出て操作でき、閉じると一覧が前面に戻る（#1027）。一覧を開いている間、グレーアウトした画面にフォーカスが移らない（#1025）。絞り込みのドロワーと一覧は、どちらかを開くと他方が閉じる（#1029）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 編集を取り消すと、次の行の取り消すボタンか見出しへフォーカスが移る（#1026）。保存待ちのパネルを開いている間、グレーアウトした画面にフォーカスが移らない（#1025）。タイトルの必須の表示が `*` になる（#1028）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 表示の設定と絞り込みのドロワーは、どちらかを開くと他方が閉じる（#1029）。グレーアウトした画面にフォーカスが移らない期待値は既にあり、実装を合わせる（#1025）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 絞り込みのドロワーを開いている間、後ろの一覧と右のパネルにフォーカスが移らない（#1025）。ドロワーと左のパネルは、どちらかを開くと他方が閉じる（#1029）。プリセットの名前に必須の表示が付く（#1028）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 題名の中の項目の ID のツールチップを出している間の Esc は、1 回目でツールチップ、2 回目で詳細パネルを閉じる（#1030）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: トップバーから開いたローカルルールのペインの重なり順・閉じた後のフォーカス・Esc の動作を保つ（#1027）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みの向けた先から CLAUDE.md のペインを開く操作を保つ（#1027）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索の結果で項目の ID のツールチップを出している間も、Esc でツールチップ、検索の順に閉じる（#1030）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 項目の追加の入力の動作を保つ。タイトルの必須の表示のみが変わる（#1028・#1025）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中の入力欄へ戻る操作でコメントの一覧が開く動作を保つ（#1029）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: アカウントの切り替えの動作を保つ。切り替え先のアカウントに必須の表示が付く（#1028）
+    depends_on: []
+docs:
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 制約「コメントの一覧から開いた項目」「パネルを閉じた後のフォーカス」に、コメントの一覧から開いたローカルルールのペインの重なり順と移動先を追加する（#1027）。左のパネルとドロワーの排他（#1029）を追加する
+    status: todo
+  - page: docs/screen/SCR-489-2.tsx.yaml
+    new: false
+    change: ピン止めの間の inert の扱い（#1025）と、一覧から開いたローカルルールのペインの重なり（#1027）を記載する
+    status: todo
+  - page: docs/screen/SCR-489-11.tsx.yaml
+    new: false
+    change: グレーアウトした画面の inert（#1025）と、ドロワーとの排他（#1029）を記載する
+    status: todo
+  - page: docs/screen/SCR-489-24.tsx.yaml
+    new: false
+    change: グレーアウトした画面の inert（#1025）と、ドロワーとの排他（#1029）を記載する
+    status: todo
+  - page: docs/screen/SCR-489-28.tsx.yaml
+    new: false
+    change: 「題名」と「切り替え先のアカウント」に必須の表示の `*` を記載する（#1028）
+    status: todo
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 「タイトルの入力」の required_label を `*` にし（#1028）、補足「Esc で閉じる順番」に題名などの ID のツールチップ（#1030）とローカルルールのペインが前に出ている場合（#1027）を、補足「パネルの重なり」に inert の扱い（#1025）を反映する
+    status: todo
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: コメントの一覧から開いた場合の重なり順・閉じた後のフォーカス・Esc の動作を追加する（#1027）
+    status: todo
+  - page: docs/component/CMP-489-20.tsx.yaml
+    new: false
+    change: 「絞り込みを開く」の閉じる対象に保存待ちのパネルを、「コメントを開く」にドロワーを閉じることを追加する（#1029）
+    status: todo
+  - page: docs/component/CMP-489-46.tsx.yaml
+    new: false
+    change: ドロワーを開いている間に inert にする範囲へ、右のパネルを明記する（#1025）
+    status: todo
+  - page: docs/component/CMP-701-1.tsx.yaml
+    new: false
+    change: ID のツールチップを出している間の Esc の動作を追加する（#1030）
+    status: todo
+  - page: docs/component/CMP-362-1.tsx.yaml
+    new: false
+    change: 「プリセットの名前」の必須の表示の `*` を記載する（#1028）
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: ドロワーと同時に開かない対象に、表示の設定と保存待ちのパネルを追加し（#1029）、コメントの一覧から開いたローカルルールのペインの動作を追加する（#1027）
+    status: todo
+scope_out:
+  - item: トップバーのボタンから開いたローカルルールのペインの、重なり順と Esc の動作の変更
+    reason: 要望はコメントの一覧から開いた場合のみで、トップバーから開いた場合は今の動作が画面設計と一致している
+    plan: none
