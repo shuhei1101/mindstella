@@ -3002,6 +3002,52 @@ files:
   - topic:ヘルパー
   - topic:型
   - topic:単体テスト
+- path: integration/cursor_helpers.py
+  name: 押せる要素のカーソルの結合テストの補助
+  description: プレビューと部品のストーリーの結合テストが共有する、押せる要素の計算後の cursor を、押せるかで分けて集める関数。カーソルの確認の対象にする要素を変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:カーソル
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/test_spa_cursor.py
+  name: プレビューの画面のカーソルの結合テスト
+  description: プレビューの画面にある押せる要素の計算後の cursor を、押せる間と押せない間で確認する結合テスト。カーソルの指定を変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:カーソル
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: MOD-489-170
+    type: see_also
+- path: integration/storybook_react/test_cursor_stories.py
+  name: 部品のストーリーのカーソルの結合テスト
+  description: 部品のストーリーにある押せる要素の計算後の cursor を、押せる間と押せない間で確認する結合テスト。カーソルの指定を変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:カーソル
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: MOD-489-170
+    type: see_also
+- path: integration/storybook_react/test_workspace_settings_screen_stories.py
+  name: 設定の画面のストーリーの操作の結合テスト
+  description: 設定の画面のストーリーの操作（play）が最後まで成功することを確認する結合テスト。関連する場所の入力欄の名前や、設定の画面のストーリーを変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-28
+    type: see_also
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

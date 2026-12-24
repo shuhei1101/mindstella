@@ -330,12 +330,13 @@ def test_normal_when_media_embedded(
 ) -> None:
     """画像は埋め込みの記録に data: URL で入れ、動画・音声は out の隣の `{名前}_files/` へコピーする（正常系）。"""
     # 準備
-    body = "![動画](../files/clip.mp4)\n\n![画面](../files/shot.png)\n"
+    body = "![動画](../files/clip.mp4)\n\n![画面](../files/shot.png)\n\n![構成図](../files/shape.svg)\n"
     root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": body})
     files = root / "files"
     files.mkdir()
     (files / "clip.mp4").write_bytes(b"\x00\x01clip")
     (files / "shot.png").write_bytes(b"\x89PNG")
+    (files / "shape.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>', encoding="utf-8")
     out_dir = tmp_path / "out"
     media_dir = out_dir / "配る_files"
     media_dir.mkdir(parents=True)
@@ -350,10 +351,12 @@ def test_normal_when_media_embedded(
     assert (media_dir / "clip.mp4").read_bytes() == (files / "clip.mp4").read_bytes()
     assert (media_dir / "old.mp3").read_bytes() == b"old"
     assert not (media_dir / "shot.png").exists()
+    assert not (media_dir / "shape.svg").exists()
     data = as_dict(cast("object", json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))))
     exported = as_str(as_dict(data["bodies"])["../docs/A-1.mark.md"])
     assert "](./配る_files/clip.mp4)" in exported
     assert "](data:image/png;base64," in exported
+    assert "](data:image/svg+xml;base64," in exported
     assert "../files/" not in exported
     assert body_file.read_bytes() == before
 

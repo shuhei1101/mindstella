@@ -78,6 +78,12 @@ TALL_PNG = base64.b64decode(
     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIC3AdsPAAGZCo+NAAAAAElFTkSuQmCC"
 )
 
+# 元の幅 40px・元の高さ 20px の SVG の画像
+SHAPE_SVG = b'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#336699"/></svg>'
+
+# SVG の画像を埋め込んだ資料の本文
+SHAPE_BODY = "![構成図](../files/shape.svg)\n"
+
 # 動画・画像と、インラインコードの中のパスを埋め込んだ資料の本文
 EMBEDDED_FILES_BODY = (
     "![動画](../files/clip.mp4)\n\n"
@@ -113,3 +119,10 @@ def put_tall_files(root: Path) -> None:
     files.mkdir(parents=True, exist_ok=True)
     (files / "tall.webm").write_bytes(TALL_WEBM)
     (files / "tall.png").write_bytes(TALL_PNG)
+
+
+def put_shape_file(root: Path) -> None:
+    """ワークスペースのファイルのフォルダに、SVG の画像 `shape.svg` を配置する。"""
+    files = root / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    (files / "shape.svg").write_bytes(SHAPE_SVG)
