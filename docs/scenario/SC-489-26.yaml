@@ -291,6 +291,101 @@ scenarios:
       - 注入文が、M2 のパスと読み込めなかった理由を 1 行で持つ
       - 注入文が、起動の契機 `圧縮` と起動と再開のエージェントフローの案内を持つ
     test: test_error_when_compact_doc_missing
+  - name: 異常シナリオ（圧縮の後に常駐サーバーの応答が遅い）
+    setup:
+      - name: Mock
+        description: 'モデルを呼ばない。常駐サーバーの代わりに、再開の状況の取得への応答を、フックが待つ上限より長く遅らせるサーバーを起動し、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: compact` で呼ぶ'
+      - name: make_workspace
+        description: 設定の「圧縮の後に注入する文書」に、ワークスペースの中の Markdown の文書 M1 を並べたワークスペース
+      - name: 共通の決まり
+        description: MindStella の設定のフォルダの決まりのファイルに、内容だけの決まり R1 の 1 件
+      - name: ワークスペースの決まり
+        description: ワークスペースの記録のフォルダの決まりのファイルに、内容だけの決まり R3 の 1 件
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant HK as SessionStart のフック
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+
+        HK->>SV: 再開の状況を取得する
+        HK->>HK: 待つ上限までに応答が無いので打ち切る
+        HK->>WS: 決まりと、設定の「圧縮の後に注入する文書」の M1 を読み込む
+        WS-->>HK: 決まり 2 件・M1 の本文
+        HK->>CC: 圧縮の契機・必ず守ること・参照し直す指示・起動と再開のエージェントフローの案内と、M1 の本文を注入する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 注入文が、起動の契機 `圧縮` と「必ず守ること」のセクションを持ち、R1・R3 の内容をこの順に持つ
+      - 注入文が、M1 の本文をパスの見出しを付けて持つ
+      - 注入文が、進め方の文書とエージェントフローを参照し直す指示の 1 行と、ローカルルールを保守する決まりの 1 行と、起動と再開のエージェントフローの案内を持つ
+      - 注入文の長さが、Claude Code のフックの注入の上限に収まる
+      - 前回参照した時点が書き換わらない
+      - フックが終了コード 0 で終わる
+    test: test_error_when_server_slow_after_compaction
+  - name: 異常シナリオ（再開で常駐サーバーへつながらない）
+    setup:
+      - name: Mock
+        description: 'モデルを呼ばない。常駐サーバーを起動せず、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼ぶ'
+      - name: make_workspace
+        description: 異常シナリオ（圧縮の後に常駐サーバーの応答が遅い）と同じ
+      - name: 共通の決まり
+        description: MindStella の設定のフォルダの決まりのファイルに、内容だけの決まり R1 の 1 件
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant HK as SessionStart のフック
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+
+        HK->>SV: 再開の状況を取得する
+        HK->>HK: つながらない
+        HK->>WS: 決まりを読み込む
+        WS-->>HK: 決まり 1 件
+        HK->>CC: 再開の契機・必ず守ること・起動と再開のエージェントフローの案内を注入する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 注入文が、起動の契機 `再開` と「必ず守ること」のセクションの R1 を持つ
+      - 注入文が、ローカルルールを保守する決まりの 1 行と、起動と再開のエージェントフローの案内を持つ
+      - 注入文が、M1 の本文と参照し直す指示の行を持たない
+      - 前回参照した時点が書き換わらない
+      - フックが終了コード 0 で終わる
+    test: test_error_when_server_unreachable_on_resume
+  - name: 異常シナリオ（再開の状況も決まりも取得できない）
+    setup:
+      - name: Mock
+        description: 'モデルを呼ばない。常駐サーバーを起動せず、スキル専用の仮想環境が無い状態で、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: compact` で呼ぶ'
+      - name: make_workspace
+        description: 異常シナリオ（圧縮の後に常駐サーバーの応答が遅い）と同じ
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant HK as SessionStart のフック
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+
+        HK->>SV: 再開の状況を取得する
+        HK->>HK: つながらず、決まりと文書も読み込めない
+        HK->>CC: 圧縮の契機・参照し直す指示・起動と再開のエージェントフローの案内を注入する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 注入文が、起動の契機 `圧縮` と、進め方の文書とエージェントフローを参照し直す指示の 1 行と、起動と再開のエージェントフローの案内を持つ
+      - 前回参照した時点が書き換わらない
+      - 標準エラーに、取得できなかった理由が出て、フックが終了コード 0 で終わる
+    test: test_error_when_rules_unavailable
 lead: MindStella のセッションが、起動の直後と `/clear`・再起動・圧縮の後に、SessionStart のフックが注入した起動の契機と再開の状況を受け、起動と再開のエージェントフロー（`mindstella/startup`）に従って、まとめ忘れを commit し、進め方の文書を参照し、取り込み待ちのコメントを取り込んでから進め方の工程へ進む単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション
@@ -317,7 +412,8 @@ notes:
   毎回守らせる決まり: 注入文と、コメント・案の選択が届いたときの入力に毎回入れる決まり。全てのワークスペースに共通の決まりは MindStella の設定のフォルダ、そのワークスペースだけの決まりはワークスペースの記録のフォルダの決まりのファイルに持ち、共通 → ワークスペースの順に重ねる。決まりが 0 件のときは「必ず守ること」のセクションを持たない。片方のファイルが読み込めないときは、読み込めた方だけを入れ、注入と入力は止めない。共通の決まりのファイルは、無いときに常駐サーバーが最初の決まりで作る（単一ユースケース『常駐サーバーの起動』）
   ローカルルールの保守: 注入文は、毎ターン手番を返す前にローカルルール（ワークスペースの直下の CLAUDE.md）を見直し、何度も守らせる決まりを追記し、実態に合わなくなった決まりを修正・削除する決まりを 1 行で持つ。振り分けの中身は単一ユースケース『記録の使い分け』の補足「ローカルルール」。CLAUDE.md の中身は Claude Code が読み込むので、注入文には入れない
   圧縮の後に注入する文書: 起動の契機が `圧縮` のときだけ、ワークスペースの設定の「圧縮の後に注入する文書」に並べた Markdown の文書の本文を、再開と同じ注入文の後ろに、パスを見出しにして並べた順に入れる。読み込めない文書は、パスと理由を 1 行で示して残りを入れる。Claude Code のフックの注入の上限を超えるときの扱いは、インターフェース定義で決める
-minimal_guarantee: 注入に失敗しても MindStella のセッションの起動は止めず、前回参照した時点を書き換えない。
+  再開の状況を取得できないとき: 常駐サーバーの応答が待つ上限を超える・つながらない・エラーを返却する場合は、フックが、決まり（起動の契機が `圧縮` の場合は、圧縮の後に注入する文書も）を、常駐サーバーと project-index の応答に依存せずに読み込んで注入する。読み込めない場合は、起動の契機・進め方の文書の場所・起動と再開のエージェントフローの案内（`圧縮` の場合は参照し直す指示も）のみを注入する。どちらも前回参照した時点を書き換えない。待つ上限は非機能要件で、読み込む方法と、再開の状況も注入文に入れるかはインターフェース定義で決める
+minimal_guarantee: 注入に失敗しても MindStella のセッションの起動は止めず、前回参照した時点を書き換えない。再開の状況を常駐サーバーから取得できない場合も、毎回守らせる決まりは注入文に入り、起動の契機が `圧縮` の場合は、圧縮の後に注入する文書も入る。
 frequency: MindStella のセッションの起動・`/clear`・再起動・圧縮のたびに 1 回
 refs:
   - SC-582-1#
