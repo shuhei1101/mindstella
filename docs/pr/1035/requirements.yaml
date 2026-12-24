@@ -111,7 +111,7 @@ scope_out:
     plan: '#1014'
   - item: export しない関数を、規則 local/object-params の検査の対象に加えること
     reason: 要望は既存の関数の修正で、検査の拡張を含まない。今回の修正で既存の違反が無くなり、除外する関数が確定することを前提にした後続の作業である。部品設計のレビューで、範囲に含めないことを確認した
-    plan: to_file
+    plan: '#1039'
   - item: 部品設計『スレッドの書き込み』の、修正の入力の音声入力のイベント（onEditVoiceStart・onEditVoiceCancel・onEditVoicePause・onEditVoiceResume・onEditVoiceBlocked）の記載をコードに合わせること
     reason: 部品設計のスキーマの events[].value（使用する側が受け取る値）と一致しない。位置引数を 2 つ以上受けるイベントではなく、今回の要望に含まれない
     plan: '#1036'
