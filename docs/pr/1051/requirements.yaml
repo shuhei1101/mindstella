@@ -50,7 +50,9 @@ docs:
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: play を持つストーリーの失敗を検出する結合テストの記載を追加する（#1048）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:41:37.178502+00:00'
   - page: docs/component/CMP-489-20.tsx.yaml
     new: false
     change: args に diffPoint・voice・voiceNotice・duplicateIds[] の子を追加する（#1047）
@@ -111,6 +113,10 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/module/MOD-1051-1.ts.yaml
+    new: true
+    change: ストーリーの play の共通の操作（story-actions.ts）のモジュール構成を新設する（#1048）
+    status: todo
 scope_out:
   - item: 部品の折りたたみの条件を、画面の幅から枠の幅に変える
     reason: 画面の動作が変わるため対応しない。#1048 はストーリーの修正のみを求めている

@@ -44,12 +44,15 @@ export const LocalRuleStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_
 
 /** 異常: まとめて保存したが、溜めた後に CLAUDE.md が書き換わったため書き込めない */
 export const LocalRuleBlocked: Story = {
+  args: { path: "/?tab=settings" },
   beforeEach: () => {
     respond([LOCAL_RULE_EDIT]);
     worker.use(http.post("*/api/edits/save", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "書き込めません", blocked: [CHANGED] }, { status: 409, headers: { "Content-Type": "application/problem+json" } })));
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // パネルは、保存待ちの編集を受けた後にトップバーのボタンから開く
+    await userEvent.click(await canvas.findByRole("button", { name: "保存待ち（1 件）" }));
     await userEvent.click(await canvas.findByRole("button", { name: "まとめて保存する" }));
     await expect(await canvas.findByText(CHANGED.detail)).toBeInTheDocument();
   },
