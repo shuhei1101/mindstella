@@ -1756,7 +1756,7 @@ files:
     type: tests
 - path: src/shared/core/type-check.lint.test.ts
   name: 型検査の規則の指定のテスト
-  description: ESLint の型検査の規則が、部品・ストーリー・テストのどのファイルでも誤りの指定になることを検証し、型検査の規則を変更する際に参照する。
+  description: ESLint の型検査の規則が、部品・ストーリー・テストのどのファイルでも誤りの指定になることと、Storybook の設定が型検査の対象に入ることを検証し、型検査の規則や対象を変更する際に参照する。
   tags:
   - scope:typescript
   - topic:型
@@ -1765,6 +1765,8 @@ files:
   - tool:eslint
   related:
   - to: eslint.config.js
+    type: tests
+  - to: frontend/tsconfig.json
     type: tests
 - path: src/shared/components/tooltip-layer.module.css
   name: ツールチップのスタイル
@@ -3992,6 +3994,19 @@ files:
   - topic:単体テスト
   related:
   - to: frontend/src/shared/components/pending-button.tsx
+    type: tests
+- path: src/shared/styles/theme.lint.test.ts
+  name: テーマのカーソルの指定の検出のテスト
+  description: ESLint が cursorType に pointer を指定していないテーマを誤りにすることを検証し、テーマのファイルに適用する検査を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - topic:カーソル
+  - topic:テーマ
+  - topic:lint
+  - tool:vitest
+  - tool:eslint
+  related:
+  - to: eslint.config.js
     type: tests
 - path: src/shared/styles/theme.test.ts
   name: Mantine のテーマの単体テスト
