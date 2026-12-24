@@ -58,15 +58,21 @@ docs:
   - page: docs/er/ER-531-1.yaml
     new: false
     change: 利用者の書き込みを受け付けた時点の説明から、すぐ送信の記載を削除する（#1041）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T17:06:09.230110+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 音声入力の紙飛行機の説明・結果・失敗の表示を、レビュー中への追加に変更する（#1041）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T17:06:09.230110+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: 常駐サーバーから取得できない場合も、起動・再開・圧縮の後に必ず守ることが入ることを追加する（#1033）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T17:06:09.230110+00:00'
   - page: docs/interface/IF-489-32.yaml
     change: 応答を取得できない場合の、フックの注入への切り替えの記載を変更する（#1033）
     status: done

@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T16:52:19.476690+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: 使い方 2 ページと ER-531-1。反映作業のスクリプトも作成
+    updated_by: planner
+    updated_at: '2026-12-24T17:06:09.782796+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
