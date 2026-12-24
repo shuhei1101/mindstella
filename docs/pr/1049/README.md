@@ -1,0 +1,1 @@
+# ESLint の規則 local/object-params の検査の対象に、export しない関数を加える

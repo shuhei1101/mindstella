@@ -5909,3 +5909,9 @@ files:
   tags:
   - topic:pr
   - pr:1046
+- path: 1049/README.md
+  name: 'PR #1049 目次と概要'
+  description: 'PR #1049「ESLint の規則 local/object-params の検査の対象に、export しない関数を加える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1049
