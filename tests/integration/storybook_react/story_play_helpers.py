@@ -20,5 +20,6 @@ PLAY_ERROR_JS = "() => window.__STORYBOOK_ADDONS_CHANNEL__.last('playFunctionThr
 def assert_play_succeeded(page: Page) -> None:
     """開いたストーリーの操作が終わるまで待ち、例外なく成功したことを確認する。"""
     status = page.wait_for_function(STORY_STATUS_JS, timeout=PLAY_TIMEOUT_MS)
-    assert cast("object", page.evaluate(PLAY_ERROR_JS)) is None
+    error = cast("object", page.evaluate(PLAY_ERROR_JS))
+    assert error is None, f"ストーリーの操作が失敗しました: {error}"
     assert cast("object", status.json_value()) == "success"

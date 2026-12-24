@@ -62,8 +62,9 @@ UNPRESSABLE_STORIES = [
 @pytest.mark.parametrize("story", PRESSABLE_STORIES)
 def test_pressable(open_story: OpenStory, story: str) -> None:
     """押せる要素のカーソルは、テーマの `cursorType` の `pointer` にする（正常系）。"""
-    # 準備・実行
+    # 準備・実行（本文の押せる要素は、描画ライブラリの読み込みの後に描かれるため、出るまで待つ）
     page = open_story(story)
+    page.locator("button:visible, a[href]:visible, summary:visible, label:visible").first.wait_for()
     # 検証
     assert pressable_cursors(page.locator("body")).enabled == {"pointer"}
 
