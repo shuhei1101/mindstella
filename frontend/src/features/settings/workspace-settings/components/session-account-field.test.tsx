@@ -13,11 +13,11 @@ describe("SessionAccountField", () => {
     render(<SessionAccountField account="/a" specified={false} restarting={false} error={null} switchFailure={null} onRestart={onRestart} onClearError={vi.fn()} />, { wrapper: ConfirmDialogProvider });
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "アカウント切り替え" }));
-    await userEvent.type(screen.getByLabelText("切り替え先のアカウント"), "~/b");
+    await userEvent.type(screen.getByRole("textbox", { name: "切り替え先のアカウント" }), "~/b");
     await userEvent.click(screen.getByRole("button", { name: "再起動" }));
     // 検証
     expect(onRestart).toHaveBeenCalledWith({ account: "~/b", resume: false }, expect.any(Function));
-    expect(screen.queryByLabelText("切り替え先のアカウント")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "切り替え先のアカウント" })).toBeNull();
   });
 
   // セッションが無ければ「なし」で切り替えを押せない（正常系）
@@ -35,7 +35,7 @@ describe("SessionAccountField", () => {
     const onRestart = vi.fn();
     render(<SessionAccountField account="/a" specified={false} restarting={false} error={null} switchFailure={null} onRestart={onRestart} onClearError={vi.fn()} />, { wrapper: ConfirmDialogProvider });
     await userEvent.click(screen.getByRole("button", { name: "アカウント切り替え" }));
-    await userEvent.type(screen.getByLabelText("切り替え先のアカウント"), "   ");
+    await userEvent.type(screen.getByRole("textbox", { name: "切り替え先のアカウント" }), "   ");
     const restart = screen.getByRole("button", { name: "再起動" });
     // 実行
     await userEvent.click(restart);

@@ -1177,7 +1177,7 @@ describe("PreviewShell focus", () => {
     // 検証
     const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
     await waitFor(() => { expect(pane.hasAttribute("data-raised")).toBe(raised); });
-    expect(screen.getByRole("dialog", { name: "コメント" }).getAttribute("aria-modal")).toBe(raised ? null : "true");
+    expect(screen.getByRole("dialog", { name: "コメント" }).getAttribute("aria-modal")).toBe(raised ? "false" : "true");
   });
 
   // ローカルルールのペインを閉じた後に、開いた場所へフォーカスを移す（正常系）
@@ -1211,7 +1211,8 @@ describe("PreviewShell focus", () => {
   ])("preview_shell_when_rule_closed_focus ($name)", async ({ path, steps, close, focused }) => {
     // 準備
     stubRuleThread();
-    renderRoute(path);
+    const { queryClient } = renderRoute(path);
+    const disconnect = connectEvents(queryClient);
     for (const step of steps) await step();
     // 実行
     await (close === undefined ? press("ローカルルールを閉じる") : close());
@@ -1220,6 +1221,7 @@ describe("PreviewShell focus", () => {
       expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull();
       expect(focused()).toHaveFocus();
     });
+    disconnect();
   });
 
   // 適用していない入力の破棄を取り消した場合は、フォーカスをペインの中に残す（正常系）
@@ -1328,7 +1330,7 @@ describe("PreviewShell layers", () => {
   });
 
   // 絞り込みのボタンを押すと、左のパネルを閉じてドロワーを開く（正常系）
-  test.each<{ name: string; panel: string; pinned: Prefs["commentsPinned"] }>([
+  test.each<{ name: string; panel: string; pinned: true | null }>([
     { name: "comments", panel: "comments", pinned: null },
     { name: "pinned", panel: "comments", pinned: true },
     { name: "display", panel: "display", pinned: null },

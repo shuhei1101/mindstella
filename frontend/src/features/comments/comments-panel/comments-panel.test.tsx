@@ -279,7 +279,7 @@ describe("CommentsPanel close and Esc", () => {
 /** コメントの一覧を、トップバーのボタンの代わりのボタンの横に描く */
 const PanelHost = () => {
   const { search } = usePreviewSearch();
-  useEscapeClose({ raised: false, overlapsLeft: false });
+  useEscapeClose({ raised: false, overlapsLeft: false, ruleShown: false });
   return (
     <>
       <button type="button" data-focus="open:comments">コメントを開く</button>
