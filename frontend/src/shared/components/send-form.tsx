@@ -236,21 +236,21 @@ const DiscardButton = ({ restored, onClick }: { restored: boolean; onClick: () =
   );
 };
 
-/** 右端のボタンの操作。`send` はコメント・返信の送信、`edit` はレビュー中の書き込みの修正 */
+/** 右端のボタンの操作。`send` はコメント・返信のレビュー中への追加、`edit` はレビュー中の書き込みの修正 */
 type VoiceSubmitKind = "send" | "edit";
 
 type FinishButtonsProps = { submitKind: VoiceSubmitKind; finishing: VoiceFinish | null; doneRef?: RefObject<HTMLButtonElement | null> | undefined; onDone: (finish: VoiceFinish) => void };
 
 /** 録音を終えるボタンの見た目。文字起こし中に押したボタンだけ、回るマーカーと「文字起こし中」に替える */
-const finishLook = ({ pressed, label, tip, icon, focus }: { pressed: boolean; label: string; tip: string; icon: "check" | "send"; focus?: string | undefined }) =>
+const finishLook = ({ pressed, label, tip, icon, focus }: { pressed: boolean; label: string; tip: string; icon: "check" | "comment"; focus?: string | undefined }) =>
   pressed ? { label: "文字起こし中", tip: "文字起こし中", icon: "spin" as const, iconClass: classes.spin, focus: "voice-busy" } : { label, tip, icon, iconClass: undefined, focus };
 
-/** 録音を終える 2 つのボタン（左が入力欄への挿入、右端が送信か修正）。文字起こし中はどちらも押せなくし、押したボタンの位置に回るマーカーを出す */
+/** 録音を終える 2 つのボタン（左が入力欄への挿入、右端がレビュー中への追加か修正）。文字起こし中はどちらも押せなくし、押したボタンの位置に回るマーカーを出す */
 const FinishButtons = ({ submitKind, finishing, doneRef, onDone }: FinishButtonsProps) => {
   const busy = finishing !== null;
   const submitting = finishing === "submit";
   const insert = finishLook({ pressed: finishing === "insert", label: "挿入", tip: "文字起こしして挿入", icon: "check", focus: busy ? undefined : "voice-insert" });
-  const submit = finishLook({ pressed: submitting, label: "送信", tip: submitKind === "send" ? "文字起こしして送信" : "文字起こしして修正", icon: "send" });
+  const submit = finishLook({ pressed: submitting, label: "レビューに追加", tip: submitKind === "send" ? "文字起こししてレビューに追加" : "文字起こしして修正", icon: "comment" });
   return (
     <>
       <ActionIcon key="insert" type="button" variant="default" className={classes.voiceButton} ref={doneRef} aria-label={insert.label} data-tooltip={insert.tip} data-focus={insert.focus} aria-busy={finishing === "insert"} disabled={busy} onClick={() => { onDone("insert"); }}>
