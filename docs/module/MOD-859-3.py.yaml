@@ -173,3 +173,18 @@ visibility: internal
 id: MOD-859-3
 test_files:
   - tests/unit/tools/test_lint_imports.py
+data_models:
+  - name: _CliArgs
+    title: コマンドの引数
+    container: tools/lint_imports.py
+    role: DTO
+    summary: '`main` が argparse で解析した引数'
+    description: 値を持たない注釈のみのクラス（『[エントリーポイント](id:MOD-489-156)』の補足の「外部の値の型」）
+    inherits: argparse.Namespace
+    properties:
+      - name: root
+        type: Path
+        description: リポジトリの直下のフォルダ（`--root`）
+      - name: scripts
+        type: Path | None
+        description: 検査するフォルダ（`--scripts`）

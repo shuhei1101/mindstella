@@ -38,6 +38,29 @@ data_models:
       - name: accounts
         type: list[dict[str, str]]
         description: アカウントごとの `{name, config_dir}`（`config_dir` は絶対パス）。名前の順
+  - name: _CliArgs
+    title: コマンドの引数
+    container: plugins/mindstella/skills/mindmap/scripts/register.py
+    role: DTO
+    summary: argparse で解析したサブコマンドとオプション
+    description: 値を持たない注釈のみのクラス（『[エントリーポイント](id:MOD-489-156)』の補足の「外部の値の型」）
+    inherits: argparse.Namespace
+    properties:
+      - name: command
+        type: Literal['show', 'set', 'add-account', 'remove-account', 'remove']
+        description: サブコマンド
+      - name: env
+        type: list[str]
+        description: '`KEY=VALUE` の並び（`--env`）'
+      - name: unset_env
+        type: list[str]
+        description: 削除する環境変数の名前の並び（`--unset-env`）
+      - name: name
+        type: str | None
+        description: アカウントの名前（`--name`）
+      - name: config_dir
+        type: str | None
+        description: アカウントの設定のフォルダ（`--config-dir`）
 classes:
   - name: NotWritableError
     title: 書き込めない

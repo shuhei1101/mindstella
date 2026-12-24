@@ -440,16 +440,16 @@ functions:
     scope: public
     summary: IF-597-2 の応答を作る。ID の一覧の順に、配信元の行があるワークスペースを並べ、`include_closed` が偽ならクローズ済みを除く。グローバルの設定のファイルを参照できなければ空の並びと `settings` の警告。題名は記録の設定の `title`（記録が無ければ `None`）、`url` は `ctx.previews.url_of`。何も書かない
     args:
-      - name: include_closed
-        type: bool
-        required: true
-        passing: positional
-        description: クローズしたものも含めるか
       - name: ctx
         type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・グローバルの設定のファイル・配信
+      - name: include_closed
+        type: bool
+        required: true
+        passing: keyword
+        description: クローズしたものも含めるか
     returns:
       type: dict
       description: '`{workspaces: [...], warnings: [...]}`'

@@ -146,9 +146,8 @@ layers:
       - 実行はリポジトリの直下で行う。`/mnt/c` の上の worktree では ESLint に約 60 秒かかる
       - basedpyright は Python 3.14 の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
       - '`scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。`root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる'
-      - basedpyright の既存の違反は `.basedpyright/baseline.json` に、ruff の既存の違反は `pyproject.toml` の `per-file-ignores` に記録してある。新規の違反は記録へ追加せず、コードを修正する
-      - basedpyright は、記録より違反が減った場合と、字下げなどで既存の違反の列が変わった場合も失敗する。差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める。`per-file-ignores` は、違反の無くなったファイルと規則を手で削除する
-      - ESLint は、既存の違反の一括の抑止（リポジトリの直下の `eslint-suppressions.json`）を自動で読み込む。記録より違反が減った場合も失敗するため、`npm run lint -- --prune-suppressions` で記録を更新し、同じ commit に含める。新規の違反は記録へ追加せず、コードを修正する
+      - '`.basedpyright/baseline.json` に記録してある違反は、変更できない `migrations/` の既存の手順のもののみである。ruff と ESLint の違反は記録しない。新規の違反は記録へ追加せず、コードを修正する'
+      - basedpyright は、記録より違反が減った場合と、字下げなどで既存の違反の列が変わった場合も失敗する。差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める
     run_all: |-
       ```bash
       (rc=0; ruff check plugins tests tools || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)

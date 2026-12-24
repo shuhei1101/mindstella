@@ -724,12 +724,12 @@ functions:
       - name: ai_unread
         type: bool
         required: true
-        passing: positional
+        passing: keyword
         description: '`ai_unread`'
       - name: awaiting
         type: bool
         required: true
-        passing: positional
+        passing: keyword
         description: '`awaiting`'
     returns:
       type: dict[str, object]
@@ -781,7 +781,7 @@ functions:
       - name: unread_only
         type: bool
         required: true
-        passing: positional
+        passing: keyword
         description: '`unread_only`'
       - name: lock
         type: Callable[[], ContextManager[None]]

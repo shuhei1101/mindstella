@@ -101,4 +101,28 @@ notes:
 
     <!-- /table -->
   依存の向きの検査: '`pyproject.toml` の `[tool.importlinter]` に「依存の向き」の層を layers の契約で記載し、[lint_imports.py](id:MOD-859-3) が `scripts/` の各モジュールを一時フォルダのパッケージとして見せて import-linter で検査する。契約の `root_packages` と `scripts/*.py` の食い違いも検査し、どちらかが合わなければ 0 以外で終了する（テスト手順の TL-7 の lint）'
+  外部の値の型: |-
+    外部から取得した値は型が `Any` になるため、受け取る箇所で次のとおり型を付ける（basedpyright の `reportAny`）。変数の注釈（`data: object = json.loads(...)`）のみでは違反が残るため、`cast` を使用する。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 値 | 型の付け方 |
+    | --- | --- |
+    | 構造を確認していない値（`json.loads`・`yaml.safe_load`・要求のパスの引数・動的に読み込んだ関数の戻り値） | `cast(object, ...)` で受け、既存の確認（`is_dict`・`is_list`・`isinstance`）で型を絞り込む |
+    | スキーマの検証を通った値と、同梱のファイルの値 | `store.py` の `as_dict`・`as_dicts`・`as_str` などで参照する。`store.py` を import できない層では、`TypedDict` へ `cast` する |
+    | `argparse` の解析結果 | `argparse.Namespace` を継承した `_CliArgs` を `parse_args` の `namespace` に指定する。属性は注釈のみで記載し、値を持たせない（値があると、`add_argument` の既定値が適用されない） |
+    | `urlopen` などの HTTP の応答 | `cast("HTTPResponse", ...)` で受ける |
+    | `dataclasses.asdict` の結果 | `cast("dict[str, object]", ...)` で受ける |
+
+    <!-- /table -->
+
+    型を絞り込む関数は、新規に追加せず、共通のモジュールへもまとめない。新規に型を付ける箇所は、`cast` と既存の関数で足りる。
+
+    `migrations/` の既存スクリプトは変更できないため、型の違反をベースラインに残す。
+  bool の引数: bool の引数はキーワード専用にし、呼び出す側はキーワード引数で指定する（ruff の `FBT`）。MCP のツールの関数・`_` で始まる関数・テストの関数も同じにする。MCP の SDK はツールの引数をキーワードで指定するため、入力スキーマは変わらない。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_CliArgs`（`check_env.py`・`ensure_server.py`・`register.py`・`launch.py`・`session_hook.py`・`lint_imports.py`） | `argparse`・`Namespace`・引数・オプション | 無い | 別に新規作成する。スクリプトごとに引数が違い、共通の属性を持たない。標準ライブラリのみで動くスクリプトのため、`pydantic` のモデルにしない |
+    | `_KindRow`・`_StatusRow`（`kinds.py`） | `KindSpec`・種類の定義・`TypedDict` | `KindSpec`・`StatusSpec` | 別に新規作成する。`KindSpec` は変換した後の値（タプル・frozenset）を持ち、JSON の値の型と一致しない |
 visibility: internal

@@ -239,7 +239,7 @@ functions:
       - name: has_balancer
         type: bool
         required: true
-        passing: positional
+        passing: keyword
         description: claude-balancer があるか
       - name: balancer_url
         type: str | None
@@ -514,16 +514,16 @@ functions:
         required: true
         passing: positional
         description: MindStella のセッションの ID
-      - name: force
-        type: bool
-        required: true
-        passing: positional
-        description: 応答の終わりを待たない
       - name: ctx
         type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵
+      - name: force
+        type: bool
+        required: true
+        passing: keyword
+        description: 応答の終わりを待たない
       - name: spawn
         type: Callable[[Callable[[], None]], None] | None
         required: false
@@ -885,16 +885,16 @@ functions:
         required: true
         passing: positional
         description: '`RESTART_REASONS` のどれか'
-      - name: force
-        type: bool
-        required: true
-        passing: positional
-        description: 最後の書き込みを待たないか
       - name: ctx
         type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵・ポート
+      - name: force
+        type: bool
+        required: true
+        passing: keyword
+        description: 最後の書き込みを待たないか
       - name: account
         type: str | None
         required: false

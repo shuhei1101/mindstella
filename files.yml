@@ -522,7 +522,7 @@ files:
   visibility: internal
 - path: .basedpyright/baseline.json
   name: basedpyright のベースライン
-  description: Python の型検査の既存の違反の記録を受け持ち、型検査の違反を修正した後に記録を更新する際に参照する。
+  description: Python の型検査で、変更できない移し替えの手順の違反の記録を受け持ち、手順を追加・変更して記録を更新する際に参照する。
   tags:
   - topic:型
   - topic:lint

@@ -58,6 +58,56 @@ data_models:
       - name: statuses
         type: tuple[StatusSpec, ...]
         description: 状態の並び（画面で状態を並べる順）。状態を持たない種類は空
+  - name: _StatusRow
+    title: 種類の定義の JSON の状態
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    role: DTO
+    summary: '`KINDS_FILE` の `kinds[].statuses[]` の 1 要素'
+    inherits: TypedDict
+    properties:
+      - name: name
+        type: str
+        description: 状態の名前
+      - name: roles
+        type: list[StatusRole]
+        description: 状態が受け持つ役割
+  - name: _KindRow
+    title: 種類の定義の JSON の種類
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    role: DTO
+    summary: '`KINDS_FILE` の `kinds[]` の 1 要素のうち、サーバーが使用するキー'
+    description: '`load_kinds` が `cast` で当てはめる。`kind`・`roles`・`relations` の値は、`load_kinds` が確認する'
+    inherits: TypedDict
+    properties:
+      - name: kind
+        type: Kind
+        description: 種類
+      - name: file
+        type: str
+        description: YAML のファイル名
+      - name: prefix
+        type: str
+        description: ID の先頭の文字
+      - name: schema
+        type: str
+        description: スキーマのファイル名
+      - name: label
+        type: str
+        description: 種類の名前
+      - name: has_lead
+        type: bool
+        description: 配信の設定の行が `lead` を持つか
+      - name: withdrawable
+        type: bool
+        description: 取り下げを持つか
+      - name: relations
+        type: dict[str, list[Kind]]
+        description: '`related` の種類 → 指してよい種類'
+      - name: statuses
+        type: list[_StatusRow]
+        description: 状態の並び
 enums:
   - name: Kind
     title: 種類
