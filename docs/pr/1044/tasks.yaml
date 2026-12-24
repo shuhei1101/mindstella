@@ -80,11 +80,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T18:46:02.703717+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-489-156 の注記。要件の未確定の論点 4 件を決める
+    status: done
+    note: MOD-489-156・MOD-489-147・MOD-616-1。要件の論点 4 件を決めた
+    updated_by: planner
+    updated_at: '2026-12-24T18:51:03.485541+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: LIB-489-19・TP-489-1
+    status: done
+    note: LIB-489-19・TP-489-1・CFG-489-1・IF-582-1 は、モジュール構成設計と同じレビューで確認する
+    updated_by: planner
+    updated_at: '2026-12-24T18:51:03.485541+00:00'
   - process: 単体テスト作成
     status: todo
     note: 単体テストのコードにある違反の修正

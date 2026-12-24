@@ -313,17 +313,33 @@ docs:
   - page: docs/library/LIB-489-19.yaml
     new: false
     change: 選択する規則・除外する規則と理由・preview の設定・違反の記録の範囲を反映し、I を選択しない記載を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:51:10.456940+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint の層（TL-7）の、import の並びの検査を含めない記載と、ruff の違反を記録しない前提を、変更後の設定に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:51:10.456940+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 知らないキーの記録先を、標準エラーから常駐サーバーのログに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:51:10.456940+00:00'
+  - page: docs/interface/IF-582-1.yaml
+    new: false
+    change: exec の終了を待つ上限を過ぎた場合の記録先を、標準エラーから常駐サーバーのログに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:51:10.456940+00:00'
 scope_out:
   - item: migrations/ の既存スクリプトの違反（25 ファイル 60 件）の修正
     reason: 適用済みの手順の変更を、単体テスト test_released_steps_unchanged が禁じているため対応しない
     plan: none
   - item: C901 の既存の違反（scripts の 29 件）の関数の分割
-    reason: 規約『設計原則』が C901 を複雑さの指標の代わりにしないとしており、分割の目的が検査の合格のみになるため対応しない。記録するかの確定は、モジュール構成設計のレビューで行う
+    reason: 規約『設計原則』が C901 を複雑さの指標の代わりにしないとしており、分割の目的が検査の合格のみになるため対応しない。違反は per-file-ignores に記録する
     plan: none
   - item: ruff format による整形の検査
     reason: 要望は lint の規則の追加で、formatter の導入を含まないため対応しない
