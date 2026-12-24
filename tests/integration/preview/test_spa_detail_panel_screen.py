@@ -4238,16 +4238,16 @@ def test_link_hidden_when_none(page: Page, write_preview: WritePreview, make_ite
 LISTED_ITEMS = [
     pytest.param("table", "tr[data-id='A-1'] button[data-id='A-1']", id="table"),
     pytest.param("cards", "[data-card='A-1'] button[data-id='A-1']", id="cards"),
-    pytest.param("board", "mdmark-view [data-key='A-1']", id="board"),
+    pytest.param("board", "mdmark-view li[data-key='A-1']", id="board"),
 ]
 
 
 @pytest.mark.parametrize(("view", "listed"), LISTED_ITEMS)
 def test_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, listed: str) -> None:
     """一覧から開いた詳細パネルを、閉じるボタンと Esc のどちらで閉じた後も、その項目の行・カードへフォーカスを戻す（正常系）。"""
-    # 準備
+    # 準備（ID を含む題名は、フォーカスで出る ID のツールチップが Esc を受けるため、ID を含めない）
     page.set_viewport_size(WIDE_SIZE)
-    open_spa(page, write_preview(make_item("A-1"), make_item("A-2")), f"?tab=docs&view={view}")
+    open_spa(page, write_preview(make_item("A-1", title="保存先の調べ"), make_item("A-2", title="通知の調べ")), f"?tab=docs&view={view}")
     opener = page.locator(f"main {listed}")
     # 実行（閉じるボタン）
     opener.click()
