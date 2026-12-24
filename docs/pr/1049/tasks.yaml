@@ -90,11 +90,18 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T21:48:39.618043+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: object-params.lint.test.ts の期待値の変更と、加えた種類ごとのケースの追加
+    updated_by: planner
+    updated_at: '2026-12-24T22:03:17.586915+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: eslint.config.js のセレクタと、外部が引数を決める関数の除外の記載
+    updated_by: planner
+    updated_at: '2026-12-24T22:03:17.586915+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: skipped
     note: 結合テストは追加しない。frontend/ のファイルを変更するため、実行範囲の判定と実行のみ
+    reason: 追加する結合テストは無い。実行範囲の判定も空になる（画面のコードの変更は除外のコメントのみで、ビルドの出力が変わらない）。判定の表は計画書の「結合テストの実行範囲」
+    updated_by: planner
+    updated_at: '2026-12-24T22:03:17.586915+00:00'
