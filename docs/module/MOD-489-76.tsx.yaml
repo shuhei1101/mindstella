@@ -84,7 +84,7 @@ notes:
     - `fromList` が真で、`siblingOf(orders, search.id)` がその向きの項目を持つ
     - `locating` が `null`（前の移動を描き終えるまでに押されたキーで、同じ項目を 2 回追加しない）
 
-    扱う場合は `preventDefault()` し、`openSibling(前か次の ID)` と `requestLocate(その ID, tab)` を呼ぶ。スクロールとフォーカスの移動は、「開いている項目と一覧で場所を表示する」の処理が受け持つ。ボードでは、先に `<mdmark-view>` が同じ列の前後のカードへフォーカスを移すが、`event.target` は押した時のカードのままのため、同じ処理で扱える
+    扱う場合は `preventDefault()` し、`openSibling({id: 前か次の ID})` と `requestLocate(その ID, tab)` を呼ぶ。スクロールとフォーカスの移動は、「開いている項目と一覧で場所を表示する」の処理が受け持つ。ボードでは、先に `<mdmark-view>` が同じ列の前後のカードへフォーカスを移すが、`event.target` は押した時のカードのままのため、同じ処理で扱える
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
