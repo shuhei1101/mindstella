@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T04:24:16.336058+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-1024-1・MOD-1024-2 の新規作成と、既存 14 件の修正。#1021 の原因は端末の PulseAudio の無応答で、`voice.ts` は変更しない
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:28.848671+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
