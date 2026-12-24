@@ -116,7 +116,9 @@ docs:
   - page: docs/module/MOD-1051-1.ts.yaml
     new: true
     change: ストーリーの play の共通の操作（story-actions.ts）のモジュール構成を新設する（#1048）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:48:22.095577+00:00'
 scope_out:
   - item: 部品の折りたたみの条件を、画面の幅から枠の幅に変える
     reason: 画面の動作が変わるため対応しない。#1048 はストーリーの修正のみを求めている
@@ -124,6 +126,9 @@ scope_out:
   - item: ツールチップを出すまでの待ち時間（500 ミリ秒）の変更
     reason: 部品設計 CMP-1001-1 が根拠を定めた値で、延長・短縮のどちらでもストーリーの失敗は解消しない
     plan: none
+  - item: ストーリーのルーター（InStoryRouter）で、実際のアプリと同じく記録・編集の取得を待ってから描く
+    reason: '保存待ちの編集のパネルのストーリーは、編集の応答が記録より遅いとパネルが閉じた表示になる。play を持つ LocalRuleBlocked は修正した。play を持たないストーリーの表示は、play の成否を対象にする #1048 に含まれない'
+    plan: to_file
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml

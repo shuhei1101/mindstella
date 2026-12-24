@@ -80,9 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T22:13:40.796237+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-24T22:41:37.703711+00:00'
+    updated_at: '2026-12-24T22:48:22.620184+00:00'
+    note: ストーリーの共通の操作（MOD-1051-1）を、実装の途中で追加した（#1048）。実装と同じレビューで確認する
   - process: ドキュメント修正
     status: done
     note: 内容が定まっている行は部品設計のみで、設計の工程で修正済み。テスト実行方法 TP-489-1 は、play の失敗を検出する結合テストの構成が決定した後の『実装』で更新する
