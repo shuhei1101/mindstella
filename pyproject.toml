@@ -1,30 +1,106 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+# 自作のモジュールをフォルダの名前で import する。指定が無いと、外部ライブラリと判定して I・TC の分類を誤る
+src = ["plugins/mindstella/skills/mindmap/scripts", "tests", "tools"]
 
 [tool.ruff.lint]
+# preview の規則のうち、名指しした PLC2701・PLW1514 のみを検査する
+preview = true
+explicit-preview-rules = true
 select = [
-    "E", "F", "B", "UP", "SIM", "RUF",
+    "E", "F", "I", "B", "UP", "SIM", "RUF",
+    "N", "PLC2701",  # 命名と、他モジュールの _ 付きシンボルの import
+    "ANN", "TC",  # 型注釈と TYPE_CHECKING
     "PGH003",   # 規則の無い type: ignore
     "FBT",      # bool の位置引数
-    "ANN",      # 引数・戻り値の型注釈の欠けと明示の Any を検知する
-    "PLR2004",  # マジックナンバー禁止
-    "BLE001",   # 広い except は最上位だけ
-    "TRY400",   # 例外は logger.exception で出す
+    "C901", "PLR2004",  # 循環的複雑度とマジックナンバー
+    "G004", "T20", "LOG",  # logger への f-string・print・logging の使い方
+    "BLE001", "TRY002", "TRY400", "EM",  # 例外の捕まえ方・投げ方・出し方
+    "PLW1514",  # encoding の明示
     "DTZ",      # 保存する日時はタイムゾーン付き
     "ASYNC",    # async の中でブロックする処理を呼ばない
-    "S101",     # assert を実行時の検査に使わない
-    "S602", "S604",  # 外部コマンドはシェルを通さない
-    "S301", "S506",  # 外部から来たデータを pickle / yaml.load で読まない
-    "PT011", "PT012",  # pytest.raises の型の絞り込みとブロックの 1 文
+    "FAST",     # FastAPI の書き方
+    "S",        # セキュリティ（assert・シェル・pickle・yaml.load など）
+    "PT",       # pytest の書き方
+    "TID251",   # 使用しない API（banned-api）
 ]
 ignore = [
-    "E501",     # 行長は formatter に任せる
+    "E501",     # 行長は検査しない
     "RUF001", "RUF002", "RUF003",   # 日本語の全角記号を紛らわしい Unicode として指すため外す
+    "S603",     # 引数が固定値ではない外部コマンドの呼び出しを、安全な場合も違反にする。シェルの使用は S602・S604 で検査する
+    "S607",     # PATH から探す外部コマンド（tmux・git など）を違反にする。絶対パスは端末ごとに異なる
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"asyncio.gather".msg = "asyncio.TaskGroup を使用する"
+"asyncio.wait_for".msg = "asyncio.timeout を使用する"
+"starlette.middleware.base.BaseHTTPMiddleware".msg = "ASGI のミドルウェアにする"
+
+# 新規の違反は追加せず、コードを修正する
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許す
+# テストの assert と期待値の数値、一時フォルダのパスの見本、テスト用のサーバーへの要求を許可する
+"tests/**" = ["S101", "PLR2004", "S108", "S310"]
+"tests/unit/scripts/test_project_index.py" = ["N815"]   # http.server が決めるメソッドの名前
+"tests/unit/scripts/test_reflection_restart.py" = ["S105"]   # 秘密の値の見本
+"tools/lint_imports.py" = ["T20"]   # 検査の結果を標準出力へ出す
+# scripts の各モジュール
+# C901: 既存の関数。循環的複雑度は、複雑さの指標として使用しない
+# T20: 標準出力・標準エラーへの出力が仕様のスクリプト
+# S108: tmux の既定のフォルダ
+# S310: URL は固定値か、利用者の設定の値
+# S311: 再試行の待ち時間に使用する乱数
+# S701: HTML ではない注入文を作る
+"plugins/mindstella/skills/mindmap/scripts/api.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/builder.py" = ["S310", "S311"]
+"plugins/mindstella/skills/mindmap/scripts/check_env.py" = ["T20"]
+"plugins/mindstella/skills/mindmap/scripts/checker.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/claude_input.py" = ["C901", "S108"]
+"plugins/mindstella/skills/mindmap/scripts/comments.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/edits.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/ensure_server.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/glossary_tables.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/launch.py" = ["T20"]
+"plugins/mindstella/skills/mindmap/scripts/notify.py" = ["S310"]
+"plugins/mindstella/skills/mindmap/scripts/reflection_restart.py" = ["S311", "T20"]
+"plugins/mindstella/skills/mindmap/scripts/register.py" = ["C901", "T20"]
+"plugins/mindstella/skills/mindmap/scripts/resume.py" = ["S701"]
+"plugins/mindstella/skills/mindmap/scripts/resume_fallback.py" = ["T20"]
+"plugins/mindstella/skills/mindmap/scripts/serve.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/server.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/session_hook.py" = ["T20"]
+"plugins/mindstella/skills/mindmap/scripts/sessions.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/staging.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/store.py" = ["C901"]
+"plugins/mindstella/skills/mindmap/scripts/usage_watch.py" = ["S310"]
+"plugins/mindstella/skills/mindmap/scripts/voice_paste.py" = ["C901", "S310"]
+"plugins/mindstella/skills/mindmap/scripts/workspaces.py" = ["C901"]
+# 適用済みの移し替えの手順は変更できない。新規の手順は追加しない
+"plugins/mindstella/skills/mindmap/migrations/v0.10.0/scripts/tags_to_vocabulary.py" = ["EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.11.0/scripts/remove_tag_vocabulary.py" = ["EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.12.0/scripts/tags_to_objects.py" = ["EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/body_to_docs_path.py" = ["EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/mdmark_documents.py" = ["EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/meta_to_history_yaml.py" = ["C901", "EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/place_source_config.py" = ["I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/refs_to_related.py" = ["EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/choice_notes_to_threads.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py" = ["C901", "EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_confirmed.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_network_look.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_preview_port.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py" = ["EM102", "I001"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py" = ["EM102", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py" = ["EM102", "I001"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py" = ["EM102"]
+"plugins/mindstella/skills/mindmap/migrations/v0.5.0/scripts/field_to_playbooks.py" = ["EM101", "EM102", "I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.7.0/scripts/answer_to_adopted_option.py" = ["I001", "TC003"]
+"plugins/mindstella/skills/mindmap/migrations/v0.8.0/scripts/submissions_to_threads.py" = ["EM102", "I001", "TC003"]
 
 [tool.basedpyright]
 include = ["plugins", "tests", "tools"]

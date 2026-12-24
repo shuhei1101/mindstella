@@ -7,10 +7,12 @@
 
 from __future__ import annotations
 
-import threading
-from collections.abc import Iterable
-from pathlib import Path
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
+
+if TYPE_CHECKING:
+    import threading
+    from collections.abc import Iterable
+    from pathlib import Path
 
 
 class RequestLocks(Protocol):

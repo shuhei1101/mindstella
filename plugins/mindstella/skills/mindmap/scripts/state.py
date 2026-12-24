@@ -10,14 +10,17 @@ import logging
 import os
 import shutil
 import tempfile
-from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
+
 from store import as_dict, as_int, as_list, as_str, as_str_or_none, is_dict, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Mapping, Sequence
 
 logger = logging.getLogger("mindstella.state")
 
@@ -153,7 +156,7 @@ def read_ids(root: Path) -> list[str]:
     except FileNotFoundError:
         return []
     try:
-        data = cast(object, yaml.safe_load(text))
+        data = cast("object", yaml.safe_load(text))
     except yaml.YAMLError as error:
         # 一覧を読む呼び出しのたびに記録され、ファイルの中身の誤りに呼び出しの経路は要らないため、traceback を付けない
         logger.error(  # noqa: TRY400
@@ -221,7 +224,8 @@ def _session_of(data: dict[str, object]) -> SessionState:
     """`session.json` の値から状態を作る。持たないキーか値の型の違うキーがあれば TypeError を送出する。"""
     unknown = sorted(set(data) - {item.name for item in dataclasses.fields(SessionState)})
     if unknown:
-        raise TypeError(f"session.json に知らないキーがあります: {unknown}")
+        msg = f"session.json に知らないキーがあります: {unknown}"
+        raise TypeError(msg)
     pid = data.get("pid")
     return SessionState(
         session=as_str(data["session"]),
@@ -247,7 +251,8 @@ def _session_of(data: dict[str, object]) -> SessionState:
 def _as_bool(value: object) -> bool:
     """真偽値として参照する。真偽値でなければ TypeError を送出する。"""
     if not isinstance(value, bool):
-        raise TypeError(f"真偽値ではありません: {type(value).__name__}")
+        msg = f"真偽値ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -392,7 +397,7 @@ def _reload_log_keys(path: Path) -> set[tuple[str, int]]:
         if not line:
             continue
         try:
-            record = cast(object, json.loads(line))
+            record = cast("object", json.loads(line))
         except ValueError:
             record = None
         # 壊れた行: 組に入れずに続ける（以降の記録を止めない）
@@ -434,7 +439,7 @@ def _read_json(path: Path) -> dict[str, object] | None:
     except FileNotFoundError:
         return None
     try:
-        data = cast(object, json.loads(text))
+        data = cast("object", json.loads(text))
     except ValueError:
         logger.exception("mindstella.state.read_failed", extra={"path": str(path)})
         raise

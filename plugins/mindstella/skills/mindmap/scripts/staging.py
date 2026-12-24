@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from errors import (
     AdoptedOptionError,
@@ -27,7 +26,6 @@ from history import (
 )
 from ids import reserve_ids
 from kinds import BODY_REF_PREFIX, EDITOR, KINDS, RECORD_DIR, Kind, status_with, workspace_path
-from record_types import DecisionItem, DecisionOption, DecisionStatus, Item
 from store import (
     OPTIONS_OPTIONAL_STATUSES,
     BodyWrite,
@@ -41,6 +39,11 @@ from store import (
     read_body,
 )
 from tag_text import compact_tags
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from record_types import DecisionItem, DecisionOption, DecisionStatus, Item
 
 # `item` で引き渡させないキー（`body` 以外は `history.yaml` に持つキー）
 RESERVED_KEYS = (
@@ -153,7 +156,8 @@ def switch_adopted(item: DecisionItem, key: str) -> tuple[DecisionItem, str | No
     keys = [str(option.get("key")) for option in options]
     # 検討事項がその記号の案を持たない
     if key not in keys:
-        raise OptionNotFoundError(f"案がありません: {key}（持っている案: {', '.join(keys)}）")
+        msg = f"案がありません: {key}（持っている案: {', '.join(keys)}）"
+        raise OptionNotFoundError(msg)
     # それまで採用していた最初の案の記号を記録する
     previous = next(
         (str(option["key"]) for option in options if option.get("adopted") is True), None
@@ -192,12 +196,14 @@ def apply_option_edit(
     if action == "add":
         # 同じ記号の案が既にある
         if position is not None:
-            raise OptionExistsError(f"{prefix}: 同じ記号の案が既にあります")
+            msg = f"{prefix}: 同じ記号の案が既にあります"
+            raise OptionExistsError(msg)
         added = [*options, {"key": key, **(option or {})}]
         return [as_option(entry) for entry in _apply_recommended(added, key, option or {})]
     # 修正する・削除するは、その記号の案が要る
     if position is None:
-        raise OptionNotFoundError(f"{prefix}: その記号の案がありません")
+        msg = f"{prefix}: その記号の案がありません"
+        raise OptionNotFoundError(msg)
     if action == "update":
         edited = options[position]
         for name, value in (option or {}).items():
@@ -209,15 +215,13 @@ def apply_option_edit(
         return [as_option(entry) for entry in _apply_recommended(options, key, option or {})]
     # 採用している案は削除できない
     if options[position].get("adopted") is True:
-        raise AdoptedOptionError(
-            f"{prefix}: 採用している案は削除できません。先に adopt で採用をほかの案へ移してください"
-        )
+        msg = f"{prefix}: 採用している案は削除できません。先に adopt で採用をほかの案へ移してください"
+        raise AdoptedOptionError(msg)
     # 案を必須にする状態の検討事項は、最後の案を削除できない
     status = item.get("status")
     if len(options) == 1 and status not in OPTIONS_OPTIONAL_STATUSES:
-        raise LastOptionError(
-            f"{prefix}: 状態 {status} の検討事項は案を 1 つ以上持ちます。先に add で別の案を追加してください"
-        )
+        msg = f"{prefix}: 状態 {status} の検討事項は案を 1 つ以上持ちます。先に add で別の案を追加してください"
+        raise LastOptionError(msg)
     del options[position]
     return [as_option(entry) for entry in options]
 

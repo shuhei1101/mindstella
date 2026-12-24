@@ -7,10 +7,12 @@ import logging.handlers
 import os
 import sys
 import threading
-from collections.abc import Mapping
 from pathlib import Path
-from types import TracebackType
-from typing import override
+from typing import TYPE_CHECKING, override
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from types import TracebackType
 
 _logger = logging.getLogger("mindstella.server")
 

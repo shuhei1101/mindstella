@@ -10,9 +10,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from collections.abc import Mapping
-from pathlib import Path
-from typing import TextIO, cast
+from typing import TYPE_CHECKING, TextIO, cast
 
 from errors import WorkspaceNotFoundError
 from project_index import (
@@ -25,6 +23,10 @@ from project_index import (
 from resume import load_compact_docs, unavailable_context
 from rules import load_rules
 from store import check_settings, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 
 class _CliArgs(argparse.Namespace):
@@ -82,7 +84,7 @@ def compact_paths(root: Path) -> list[str]:
     for problem in problems:
         _report(f"設定に誤りがあります: {problem.key}: {problem.detail}")
     # スキーマに合わない値も返却されるため、並びと文字列かを確認する
-    paths = cast(object, settings.get("compact_docs"))
+    paths = cast("object", settings.get("compact_docs"))
     if not is_list(paths):
         return []
     return [path for path in paths if isinstance(path, str)]

@@ -6,13 +6,12 @@ import json
 import logging
 import os
 import re
-import sys
-from collections.abc import Mapping
 from dataclasses import asdict, dataclass
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+from jsonschema import Draft202012Validator
+
 from change_detection import accept_written
 from errors import (
     CommentConflictError,
@@ -29,7 +28,6 @@ from history import (
     load_changes,
     load_item_history,
 )
-from jsonschema import Draft202012Validator
 from kinds import HISTORY_FILE as HISTORY_FILE_NAME
 from kinds import KINDS, records_root, statuses_with
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
@@ -42,7 +40,6 @@ from locations import (
     parse_location,
 )
 from read_point import save_turn_point
-from record_types import LocationRecord
 from staging import Staged, stage_update
 from store import CHANGES_FILE as CHANGES_FILE_NAME
 from store import (
@@ -80,6 +77,12 @@ from threads import (
     load_threads,
     public_view,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+    from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -311,7 +314,8 @@ def add_comment(
         found_thread = _find_thread(load_threads(root), thread)
         # 返信先のスレッドが無い
         if found_thread is None:
-            raise ThreadNotFoundError(f"スレッドがありません: {thread}")
+            msg = f"スレッドがありません: {thread}"
+            raise ThreadNotFoundError(msg)
         reason = _closed_reason(found_thread)
         # 返信先のスレッドがクローズ
         if reason is not None:
@@ -329,14 +333,16 @@ def add_comment(
         )
         # 同じ検討事項への案の選択は 1 件だけ
         if existing is not None:
-            raise CommentConflictError(f"{target} への案の選択は {existing.id} にあります")
+            msg = f"{target} への案の選択は {existing.id} にあります"
+            raise CommentConflictError(msg)
     if comment_id is not None:
         # 戻す ID が今のレビュー中にあるか、これまでに振った連番を超える
         if (
             any(comment.id == comment_id for comment in current.items)
             or _number_of_id(comment_id) > current.seq
         ):
-            raise CommentConflictError(f"元に戻せないコメントです: {comment_id}")
+            msg = f"元に戻せないコメントです: {comment_id}"
+            raise CommentConflictError(msg)
         comment = ReviewComment(
             id=comment_id,
             target=target,
@@ -372,29 +378,35 @@ def update_comment(root: Path, comment_id: str, data: dict[str, object]) -> Revi
     has_body, has_loc, has_choice = "body" in data, "loc" in data, "choice" in data
     # 書き換えるものが無い
     if not has_body and not has_loc and not has_choice:
-        raise CommentInvalidError("body: body か loc か choice を渡してください")
+        msg = "body: body か loc か choice を渡してください"
+        raise CommentInvalidError(msg)
     body = None
     if has_body:
         # 本文を削除すること（null）は受けない
         if data["body"] is None:
-            raise CommentInvalidError("body: null は受けません")
+            msg = "body: null は受けません"
+            raise CommentInvalidError(msg)
         body = _validate_body(data["body"])
     # 箇所は解除すること（null）だけを受ける
     if has_loc and data["loc"] is not None:
-        raise CommentInvalidError("loc: null だけを受けます")
+        msg = "loc: null だけを受けます"
+        raise CommentInvalidError(msg)
     choice = _parse_choice(data["choice"]) if has_choice else None
 
     current = load_comments(root)
     found = next((comment for comment in current.items if comment.id == comment_id), None)
     # その ID のコメントが無い
     if found is None:
-        raise CommentNotFoundError(f"コメントがありません: {comment_id}")
+        msg = f"コメントがありません: {comment_id}"
+        raise CommentNotFoundError(msg)
     # 案の選択でないコメントは、選んだ案を受けない
     if found.choice is None and has_choice:
-        raise CommentInvalidError("choice: 案の選択のコメントだけが受けます")
+        msg = "choice: 案の選択のコメントだけが受けます"
+        raise CommentInvalidError(msg)
     # 案の選択のコメントは、本文を受けない
     if found.choice is not None and has_body:
-        raise CommentInvalidError("body: 案の選択のコメントは本文を受けません")
+        msg = "body: 案の選択のコメントは本文を受けません"
+        raise CommentInvalidError(msg)
     if choice is not None and found.target is not None:
         reason = _check_choice(load_workspace(root), found.target, choice)
         if reason is not None:
@@ -419,7 +431,8 @@ def delete_comment(root: Path, comment_id: str) -> tuple[ReviewComment, int]:
     found = next((comment for comment in current.items if comment.id == comment_id), None)
     # その ID のコメントが無い（既に削除した・送信したものを含む）
     if found is None:
-        raise CommentNotFoundError(f"コメントがありません: {comment_id}")
+        msg = f"コメントがありません: {comment_id}"
+        raise CommentNotFoundError(msg)
     items = [comment for comment in current.items if comment.id != comment_id]
     _write_comments(root, current.seq, items)
     return found, len(items)
@@ -430,7 +443,8 @@ def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> Non
     body = data.get("body")
     # 本文が無いか、文字列でないか、上限を超える
     if not isinstance(body, str) or len(body) > MAX_BODY_CHARS:
-        raise CommentInvalidError(f"body: {MAX_BODY_CHARS} 文字以下の文字列で渡してください")
+        msg = f"body: {MAX_BODY_CHARS} 文字以下の文字列で渡してください"
+        raise CommentInvalidError(msg)
     target, loc, thread = _parse_destination(data)
     # 空でない本文は、向けた項目・スレッドがあるかを確認する（無ければ ItemNotFoundError・ThreadNotFoundError）
     if body != "":
@@ -439,7 +453,8 @@ def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> Non
             find_item(load_workspace(root), target)
         # 返信先のスレッドはクローズでも保つ
         if thread is not None and _find_thread(load_threads(root), thread) is None:
-            raise ThreadNotFoundError(f"スレッドがありません: {thread}")
+            msg = f"スレッドがありません: {thread}"
+            raise ThreadNotFoundError(msg)
 
     kept = [
         draft
@@ -462,17 +477,20 @@ def send_comments(
     raw_ids = data.get("ids")
     # ids が 1 件以上の文字列の配列でない、または重なりがある
     if not is_list(raw_ids) or not raw_ids or not all(isinstance(entry, str) for entry in raw_ids):
-        raise CommentInvalidError("ids: 1 件以上の文字列の配列で渡してください")
+        msg = "ids: 1 件以上の文字列の配列で渡してください"
+        raise CommentInvalidError(msg)
     ids = [entry for entry in raw_ids if isinstance(entry, str)]
     if len(set(ids)) != len(ids):
-        raise CommentInvalidError("ids: 重ならないように渡してください")
+        msg = "ids: 重ならないように渡してください"
+        raise CommentInvalidError(msg)
 
     current = load_comments(root)
     known = {comment.id for comment in current.items}
     missing = [comment_id for comment_id in ids if comment_id not in known]
     # レビュー中に無い ID がある
     if missing:
-        raise CommentNotFoundError(f"コメントがありません: {'、'.join(missing)}")
+        msg = f"コメントがありません: {'、'.join(missing)}"
+        raise CommentNotFoundError(msg)
     chosen = [comment for comment in current.items if comment.id in set(ids)]
 
     workspace = load_workspace(root)
@@ -487,7 +505,8 @@ def send_comments(
     ]
     # 向けた項目が消えた・箇所が合わない・返信先が無いかクローズのコメントがある
     if stale:
-        raise CommentConflictError(f"送信できない書き込みが {len(stale)} 件あります", stale=stale)
+        msg = f"送信できない書き込みが {len(stale)} 件あります"
+        raise CommentConflictError(msg, stale=stale)
 
     choices = [comment for comment in chosen if comment.choice is not None]
     posts_to_send = [comment for comment in chosen if comment.choice is None]
@@ -567,7 +586,8 @@ def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
     has_choice = data.get("choice") is not None
     # 案の選択は本文を受けない
     if has_choice and data.get("body") is not None:
-        raise CommentInvalidError("body: 案の選択には本文を渡せません")
+        msg = "body: 案の選択には本文を渡せません"
+        raise CommentInvalidError(msg)
     body = None if has_choice else _validate_body(data.get("body"))
     target, loc, thread = _parse_destination(data)
     choice = None
@@ -575,22 +595,28 @@ def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
         choice = _parse_choice(data["choice"])
         # 案の選択は検討事項に向け、箇所・返信先を持たない
         if target is None:
-            raise CommentInvalidError("choice: choice を渡すときは target も渡してください")
+            msg = "choice: choice を渡すときは target も渡してください"
+            raise CommentInvalidError(msg)
         if loc is not None or thread is not None:
-            raise CommentInvalidError("choice: loc・thread と一緒には渡せません")
+            msg = "choice: loc・thread と一緒には渡せません"
+            raise CommentInvalidError(msg)
         # ローカルルールは案を持たない
         if target == LOCAL_RULE_TARGET:
-            raise CommentInvalidError(f"choice: {LOCAL_RULE_TARGET} には案を選べません")
+            msg = f"choice: {LOCAL_RULE_TARGET} には案を選べません"
+            raise CommentInvalidError(msg)
     comment_id, created = data.get("id"), data.get("created")
     if comment_id is not None:
         # `C-{数字}` の形式でない
         if not isinstance(comment_id, str) or _COMMENT_ID_PATTERN.match(comment_id) is None:
-            raise CommentInvalidError(f"id: {COMMENT_ID_PREFIX}-{{連番}} の形で渡してください")
+            msg = f"id: {COMMENT_ID_PREFIX}-{{連番}} の形で渡してください"
+            raise CommentInvalidError(msg)
         # 元に戻す日時が無い
         if not isinstance(created, str):
-            raise CommentInvalidError("created: id を渡すときは created も渡してください")
+            msg = "created: id を渡すときは created も渡してください"
+            raise CommentInvalidError(msg)
     elif created is not None:
-        raise CommentInvalidError("id: created を渡すときは id も渡してください")
+        msg = "id: created を渡すときは id も渡してください"
+        raise CommentInvalidError(msg)
     return CommentInput(
         target=target,
         loc=loc,
@@ -607,7 +633,8 @@ def _parse_choice(value: object) -> str:
     key = value.get("key") if is_dict(value) else None
     # 構造が崩れている
     if not isinstance(key, str) or not key:
-        raise CommentInvalidError("choice: {key} のオブジェクトで渡してください")
+        msg = "choice: {key} のオブジェクトで渡してください"
+        raise CommentInvalidError(msg)
     return key
 
 
@@ -616,24 +643,29 @@ def _parse_destination(data: Mapping[str, object]) -> tuple[str | None, Location
     target = data.get("target")
     # 向ける項目が文字列でない
     if target is not None and not isinstance(target, str):
-        raise CommentInvalidError("target: 文字列で渡してください")
+        msg = "target: 文字列で渡してください"
+        raise CommentInvalidError(msg)
     loc = None
     if data.get("loc") is not None:
         # 箇所だけで項目が無い
         if target is None:
-            raise CommentInvalidError("target: loc を渡すときは target も渡してください")
+            msg = "target: loc を渡すときは target も渡してください"
+            raise CommentInvalidError(msg)
         loc = parse_location(data["loc"])
         # ローカルルールは値のキーを持たない
         if target == LOCAL_RULE_TARGET and loc.kind != "body":
-            raise CommentInvalidError(f"loc: {LOCAL_RULE_TARGET} には本文の箇所だけを指定できます")
+            msg = f"loc: {LOCAL_RULE_TARGET} には本文の箇所だけを指定できます"
+            raise CommentInvalidError(msg)
     thread = data.get("thread")
     if thread is not None:
         # 返信先が文字列でない
         if not isinstance(thread, str):
-            raise CommentInvalidError("thread: 文字列で渡してください")
+            msg = "thread: 文字列で渡してください"
+            raise CommentInvalidError(msg)
         # 返信先を項目・箇所と一緒に引き渡した
         if target is not None or loc is not None:
-            raise CommentInvalidError("thread: target・loc と一緒には渡せません")
+            msg = "thread: target・loc と一緒には渡せません"
+            raise CommentInvalidError(msg)
     return target, loc, thread
 
 
@@ -641,11 +673,13 @@ def _validate_body(value: object) -> str:
     """本文が文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字かを確認し、空白を除いた本文を返却する。"""
     # 文字列でない
     if not isinstance(value, str):
-        raise CommentInvalidError("body: 文字列で渡してください")
+        msg = "body: 文字列で渡してください"
+        raise CommentInvalidError(msg)
     body = value.strip()
     # 空白だけか、上限を超える
     if not body or len(body) > MAX_BODY_CHARS:
-        raise CommentInvalidError(f"body: 1〜{MAX_BODY_CHARS} 文字で渡してください")
+        msg = f"body: 1〜{MAX_BODY_CHARS} 文字で渡してください"
+        raise CommentInvalidError(msg)
     return body
 
 
@@ -756,7 +790,7 @@ def _record_turn_point(root: Path, at: str) -> None:
         save_turn_point(root, load_changes(root)["last_seq"], at)
     except (WriteFailedError, OSError) as error:
         # 巻き戻しの範囲に含めない: 理由を記録するだけにする
-        print(f"[mindstella] 今回の差分の始まりを記録できません: {error}", file=sys.stderr)
+        logger.warning("今回の差分の始まりを記録できません: %s", error)
 
 
 def _restore_choice_files(root: Path, previous: dict[Path, bytes | None], *, wrote: bool) -> None:
@@ -853,7 +887,7 @@ def read_validated(path: Path, schema_name: str) -> object | None:
         raise SchemaMismatchError(
             [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
         ) from error
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
     errors = sorted(
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],

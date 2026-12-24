@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import state
 from errors import ArgumentError, SchemaMismatchError
 from store import as_list, is_dict, remove_files, write_failed, write_temp
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # `workspaces/{ID}/` の下の前回参照した時点（`{"read_seq": 整数}`）
 READ_POINT_FILE = "read_point.json"
@@ -30,7 +32,7 @@ def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
     except FileNotFoundError:
         return None
     try:
-        data = cast(object, json.loads(text))
+        data = cast("object", json.loads(text))
     except ValueError as error:
         raise SchemaMismatchError(
             [f"{READ_POINT_FILE}: read_seq: JSON として読めません"]
@@ -56,7 +58,7 @@ def load_turn_point(root: Path, *, state_root: Path | None = None) -> tuple[int,
         # まだ利用者の書き込みを受け付けていない: 最初のまとまりから全て
         return 0, None
     try:
-        data = cast(object, json.loads(text))
+        data = cast("object", json.loads(text))
     except ValueError as error:
         raise SchemaMismatchError(
             [f"{TURN_POINT_FILE}: turn_seq: JSON として読めません"]
@@ -77,7 +79,8 @@ def save_turn_point(
 ) -> None:
     """`turn_point.json` を一時ファイルから置き換えて書き込む（フォルダが無ければ作る）。"""
     if turn_seq < 0:
-        raise ArgumentError("turn_seq", "0 以上の整数で渡してください")
+        msg = "turn_seq"
+        raise ArgumentError(msg, "0 以上の整数で渡してください")
     replace_json(
         workspace_state_dir(root, state_root) / TURN_POINT_FILE, {"turn_seq": turn_seq, "at": at}
     )
@@ -91,7 +94,8 @@ def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = No
     last_seq = load_changes(root)["last_seq"]
     # 通し番号の外
     if until_seq < 0 or until_seq > last_seq:
-        raise ArgumentError("until_seq", f"0〜{last_seq} の整数で渡してください")
+        msg = "until_seq"
+        raise ArgumentError(msg, f"0〜{last_seq} の整数で渡してください")
     current = load_read_seq(root, state_root=state_root)
     # 無いか、今の時点より進む: 書き込む
     if current is None or current < until_seq:

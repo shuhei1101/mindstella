@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import Literal, cast
 
 import yaml
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import ValidationError, best_match  # pyright: ignore[reportUnknownVariableType] jsonschema の型スタブが best_match の key の引数の型を持たない
+
 from backup import Backup, restore_backup, take_backup
 from errors import (
     SchemaMismatchError,
@@ -19,8 +22,6 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import ValidationError, best_match  # pyright: ignore[reportUnknownVariableType] jsonschema の型スタブが best_match の key の引数の型を持たない
 from kinds import ID_PATTERN, LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import StepError, apply_step, list_needed_values
 from store import (
@@ -147,15 +148,17 @@ def load_steps(version: Version, *, migrations_dir: Path = MIGRATIONS_DIR) -> li
     """1 つのバージョンの `steps.yaml` を読み込み、スキーマと突き合わせて手順に並べる。"""
     folder = migrations_dir / str(version)
     try:
-        data = cast(object, yaml.safe_load((folder / STEPS_FILE).read_text(encoding="utf-8")))
+        data = cast("object", yaml.safe_load((folder / STEPS_FILE).read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
+        msg = f"{version} の {STEPS_FILE} を読めません"
         raise StepsInvalidError(
-            f"{version} の {STEPS_FILE} を読めません", [f"{version}/{STEPS_FILE}: {error}"]
+            msg, [f"{version}/{STEPS_FILE}: {error}"]
         ) from error
     problems = _validate_steps(data)
     if problems:
+        msg = f"{version} の {STEPS_FILE} が手順の形に合いません"
         raise StepsInvalidError(
-            f"{version} の {STEPS_FILE} が手順の形に合いません",
+            msg,
             [f"{version}/{STEPS_FILE}: {problem}" for problem in problems],
         )
     return [
@@ -223,10 +226,11 @@ def apply_migration(
     )
     # ワークスペースのバージョンの方が新規の
     if plan.relation == "newer":
-        raise WorkspaceNewerError(
+        msg = (
             f"ワークスペースの版 {plan.workspace_version} はプラグインの版 "
             f"{plan.plugin_version} より新しいため移し替えられません。プラグインを更新してください"
         )
+        raise WorkspaceNewerError(msg)
     # 適用する手順が無い: コピーを取らずに返却する
     if not plan.steps:
         return plan
@@ -326,10 +330,11 @@ def record_version(root: Path, *, to_version: Version | None = None) -> Version:
     current = read_workspace_version(root)
     # ワークスペースのバージョンの方が新規の
     if current is not None and current > target:
-        raise WorkspaceNewerError(
+        msg = (
             f"ワークスペースの版 {current} は書く版 {target} より新しいため書き換えられません。"
             "プラグインを更新してください"
         )
+        raise WorkspaceNewerError(msg)
     problems = validate_workspace(load_workspace(root))
     if problems:
         raise build_mismatch_error(problems)
@@ -339,12 +344,12 @@ def record_version(root: Path, *, to_version: Version | None = None) -> Version:
 
 def _validate_steps(data: object) -> list[str]:
     """`steps.yaml` の中身を手順の構造のスキーマと突き合わせ、合わない箇所の行を返却する。"""
-    schema = as_dict(cast(object, json.loads(STEPS_SCHEMA.read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads(STEPS_SCHEMA.read_text(encoding="utf-8"))))
     validator = Draft202012Validator(schema)
     lines: list[str] = []
     for error in schema_errors(validator, data):
         # oneOf で除外されたときは、最も近い候補の理由を出す
-        chosen = cast(ValidationError, best_match(error.context)) if error.context else error
+        chosen = cast("ValidationError", best_match(error.context)) if error.context else error
         lines.append(f"{chosen.json_path}: {chosen.message}")
     return lines
 
@@ -390,7 +395,8 @@ def require_migratable(root: Path) -> None:
         or (root / LEGACY_SETTINGS_FILE).is_file()
     ):
         return
-    raise WorkspaceNotFoundError(f"ワークスペースがありません: {root}")
+    msg = f"ワークスペースがありません: {root}"
+    raise WorkspaceNotFoundError(msg)
 
 
 def renamed_file(file: str, later_steps: list[MigrationStep]) -> str:
@@ -415,7 +421,7 @@ def _inside(root: Path, file_name: str) -> Path:
 def _load_mapping(path: Path, file_name: str) -> dict[str, object]:
     """YAML を読み込み、一番上が辞書であることを確認する。"""
     try:
-        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        data = cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         raise SchemaMismatchError([f"{file_name}: (全体): 読めません"]) from error
     # 一番上が辞書でない

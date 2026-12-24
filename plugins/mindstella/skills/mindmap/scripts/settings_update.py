@@ -5,13 +5,11 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import cast
-from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 from errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
 from kinds import RECORD_DIR, SETTINGS_FILE, records_root
 from mdmark_ref import MDMARK_LATEST, is_supported_tag
-from record_types import Settings
 from store import (
     WHOLE_PATH,
     Workspace,
@@ -29,6 +27,11 @@ from store import (
     write_failed,
     write_temp,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from record_types import Settings
 
 # `update_settings` の `settings` に引き渡せるキー
 EDITABLE_KEYS = (
@@ -71,7 +74,8 @@ def validate_settings_input(settings: Mapping[str, object]) -> None:
     removed = [key for key in settings if key in REMOVED_KEYS]
     # 削除したキーを引き渡した
     if removed:
-        raise ArgumentError("settings", f"削除したキーです: {'・'.join(removed)}")
+        msg = "settings"
+        raise ArgumentError(msg, f"削除したキーです: {'・'.join(removed)}")
     lines = _settings_key_lines(settings)
     # 書き換えられないキー・削除できないキーの null・空の settings
     if lines:
@@ -160,7 +164,8 @@ def update_display(root: Path, body: Mapping[str, object]) -> dict[str, object]:
     # 本文に必須のキーがあるか
     for key in _DISPLAY_KEYS:
         if key not in body:
-            raise SettingsInvalidError(f"{key}: 渡してください")
+            msg = f"{key}: 渡してください"
+            raise SettingsInvalidError(msg)
     # 決めたキーのほか（削除した network_look を含む）は受け付けない
     unknown = [key for key in body if key not in _DISPLAY_KEYS]
     if unknown:

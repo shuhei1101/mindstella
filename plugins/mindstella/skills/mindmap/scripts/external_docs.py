@@ -8,10 +8,9 @@ import queue
 import threading
 import time
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import project_index
 from checker import find_referrers
@@ -29,7 +28,6 @@ from html_body import mark_lines
 from ids import reserve_ids
 from kinds import KINDS, RECORD_DIR, records_root, status_with
 from project_index import DocMissingError, ProjectIndexError
-from record_types import DocItem
 from single_flight import SingleFlight
 from store import (
     Change,
@@ -43,6 +41,11 @@ from store import (
 )
 from store import body_format as path_body_format
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
+    from record_types import DocItem
 
 logger = logging.getLogger("mindstella.external_docs")
 
@@ -538,7 +541,8 @@ def register_external_doc(
     require_workspace(root)
     _check_external_path(path)
     if source == workspace_id_of(root):
-        raise ArgumentError("source", "ワークスペース自身の配信元は登録できません")
+        msg = "source"
+        raise ArgumentError(msg, "ワークスペース自身の配信元は登録できません")
     # 2. project-index への問い合わせは鍵の外で済ませる
     external = ExternalRef(source=source, ref=ref, path=path)
     result = fetch(external, port=port, cwd=root)
@@ -590,7 +594,8 @@ def unregister_external_doc(root: Path, *, item_id: str) -> dict[str, object]:
     referrers = find_referrers(workspace, item_id)
     # ほかの項目が指している: 削除しない
     if referrers:
-        raise ItemReferencedError(f"{item_id} を指している記録があります", referrers)
+        msg = f"{item_id} を指している記録があります"
+        raise ItemReferencedError(msg, referrers)
     docs_path = records_root(root) / KINDS["docs"].file
     previous = docs_path.read_bytes()
     items = [item for item in workspace.items["docs"] if item.get("id") != item_id]
@@ -609,7 +614,8 @@ def _check_external_path(path: str) -> None:
     parts = path.split("/")
     # 空・絶対パス・`..` の区切りを持つ
     if not path or path.startswith("/") or ".." in parts:
-        raise ArgumentError("path", "配信元の直下からの文書のパスを渡してください")
+        msg = "path"
+        raise ArgumentError(msg, "配信元の直下からの文書のパスを渡してください")
 
 
 def _conversion_reason(value: object) -> str | None:

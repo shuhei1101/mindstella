@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
-from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
+from jsonschema import Draft202012Validator
+
 from errors import (
     ArgumentError,
     ItemNotFoundError,
@@ -21,10 +21,8 @@ from errors import (
     ThreadKeepRejectedError,
     ThreadNotFoundError,
 )
-from jsonschema import Draft202012Validator
 from kinds import Kind, kind_of_id, records_root
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
-from record_types import LocationRecord
 from store import (
     SCHEMA_DIR,
     THREADS_FILE,
@@ -49,6 +47,12 @@ from store import (
     write_failed,
     write_temp,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+    from pathlib import Path
+
+    from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -217,7 +221,7 @@ def load_threads(root: Path) -> list[Thread]:
             [f"{THREADS_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
         ) from error
 
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))))
     errors = sorted(
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
@@ -441,7 +445,8 @@ def edit_threads[T](
         try:
             # ID のスレッドが無い: この件だけをエラーにする
             if thread is None:
-                raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+                msg = f"スレッドがありません: {thread_id}"
+                raise ThreadNotFoundError(msg)
             updated, result = edit(thread)
         except MindmapError as error:
             results.append(error)
@@ -531,9 +536,8 @@ def reply_thread(
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     # クローズのスレッド: 返信せず、オープンに戻す手段を案内する
     if thread.status == "closed":
-        raise ThreadClosedError(
-            f"スレッド {thread.id} はクローズです。set_thread_status でオープンに戻してから返信してください"
-        )
+        msg = f"スレッド {thread.id} はクローズです。set_thread_status でオープンに戻してから返信してください"
+        raise ThreadClosedError(msg)
     # 既読にした利用者の書き込みを取り込み済みにする（追加する書き込みと同じ日時）
     base, taken = _take_read(thread, at) if take else (thread, [])
     post_id = f"{thread.id}-{len(thread.posts) + 1}"
@@ -564,7 +568,8 @@ def set_thread_status(
     if author == "user":
         # 利用者からは公開していないスレッドが見えない
         if not thread.published:
-            raise ThreadNotFoundError(f"スレッドがありません: {thread.id}")
+            msg = f"スレッドがありません: {thread.id}"
+            raise ThreadNotFoundError(msg)
         # 公開していない AI の記録を削除して、利用者が見ている状態から変える
         base = _drop_unpublished_events(thread)
     base, taken = _take_read(base, at) if take else (base, [])
@@ -619,7 +624,8 @@ def update_thread(
     """スレッドの要約とタグを置き換え、既読の利用者の書き込みを取り込み済みにする。クローズのスレッドも書き換える。"""
     # 変えるものを何も引き渡していない
     if summary is None and tags is None and not take:
-        raise ArgumentError("summary", "summary・tags・take のどれかを渡してください")
+        msg = "summary"
+        raise ArgumentError(msg, "summary・tags・take のどれかを渡してください")
     summary_text = None if summary is None else _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = None if tags is None else _check_tags(tags)
     base, taken = _take_read(thread, at) if take else (thread, [])
@@ -684,7 +690,8 @@ def append_user_posts(
             thread = by_id.get(item.thread)
             # 無いか、利用者からは見えない公開していないスレッド
             if thread is None or not thread.published:
-                raise ThreadNotFoundError(f"スレッドがありません: {item.thread}")
+                msg = f"スレッドがありません: {item.thread}"
+                raise ThreadNotFoundError(msg)
             # 公開していない AI の状態の記録を削除して、利用者が見ている状態のまま追加する
             thread = _drop_unpublished_events(thread)
             thread_id = thread.id
@@ -904,34 +911,38 @@ def _check_ai_close(thread: Thread) -> None:
         lines.append(f"利用者が未読: {'、'.join(unseen)}: 利用者が読むまでオープンのまま待ってください")
     # どちらかが残っている: 理由を並べて断る
     if lines:
-        raise ThreadCloseRejectedError(f"スレッド {thread.id} はクローズにできません", lines)
+        msg = f"スレッド {thread.id} はクローズにできません"
+        raise ThreadCloseRejectedError(msg, lines)
 
 
 def _check_keep(thread: Thread, *, author: Literal["user", "ai"]) -> None:
     """クローズか、AI が取り込んでいない利用者の書き込みがあれば、残す指定を拒む。"""
     # クローズのスレッドは、書き手によらず残せない
     if thread.status == "closed":
-        raise ThreadKeepRejectedError(
-            f"スレッド {thread.id} は残せません。オープンに戻してから指定してください"
-        )
+        msg = f"スレッド {thread.id} は残せません。オープンに戻してから指定してください"
+        raise ThreadKeepRejectedError(msg)
     lines = _awaiting_lines(thread) if author == "ai" else []
     # 取り込み待ちが残っている: 理由を並べて断る
     if lines:
-        raise ThreadKeepRejectedError(f"スレッド {thread.id} は残せません", lines)
+        msg = f"スレッド {thread.id} は残せません"
+        raise ThreadKeepRejectedError(msg, lines)
 
 
 def _check_status(status: str, reason: object, author: Literal["user", "ai"]) -> str | None:
     """状態と理由の組み合わせを確認し、空白だけを `None` にした理由を返却する。"""
     # 受け付けない状態
     if status != "keep" and status not in _EVENT_KINDS:
-        raise ArgumentError("status", "open・closed・keep のどれかを渡してください")
+        msg = "status"
+        raise ArgumentError(msg, "open・closed・keep のどれかを渡してください")
     note = _check_reason(reason)
     # AI が残すときは、利用者に理由を示す
     if status == "keep" and author == "ai" and note is None:
-        raise ArgumentError("reason", "keep では残す理由を渡してください")
+        msg = "reason"
+        raise ArgumentError(msg, "keep では残す理由を渡してください")
     # 利用者の指定は理由を持たない
     if status == "keep" and author == "user" and note is not None:
-        raise ArgumentError("reason", "keep では渡せません")
+        msg = "reason"
+        raise ArgumentError(msg, "keep では渡せません")
     return note
 
 
@@ -952,16 +963,20 @@ def _check_text(argument: str, value: object, max_chars: int) -> str:
 def _check_tags(tags: object) -> list[str]:
     """タグが文字列の並びで、重なりと空の文字列を持たないかを確認する。"""
     if not is_list(tags):
-        raise ArgumentError("tags", "文字列の並びを渡してください")
+        msg = "tags"
+        raise ArgumentError(msg, "文字列の並びを渡してください")
     names = [tag for tag in tags if isinstance(tag, str)]
     if len(names) != len(tags):
-        raise ArgumentError("tags", "文字列の並びを渡してください")
+        msg = "tags"
+        raise ArgumentError(msg, "文字列の並びを渡してください")
     # 空の文字列
     if any(not name.strip() for name in names):
-        raise ArgumentError("tags", "空のタグがあります")
+        msg = "tags"
+        raise ArgumentError(msg, "空のタグがあります")
     # 重なり
     if len(set(names)) != len(names):
-        raise ArgumentError("tags", "同じタグが重なっています")
+        msg = "tags"
+        raise ArgumentError(msg, "同じタグが重なっています")
     return names
 
 
@@ -970,11 +985,13 @@ def _check_reason(reason: object) -> str | None:
     if reason is None:
         return None
     if not isinstance(reason, str):
-        raise ArgumentError("reason", "文字列を渡してください")
+        msg = "reason"
+        raise ArgumentError(msg, "文字列を渡してください")
     text = reason.strip()
     # 上限を超える
     if len(text) > MAX_SUMMARY_CHARS:
-        raise ArgumentError("reason", f"{MAX_SUMMARY_CHARS} 文字までです")
+        msg = "reason"
+        raise ArgumentError(msg, f"{MAX_SUMMARY_CHARS} 文字までです")
     return text or None
 
 
@@ -982,7 +999,8 @@ def _find_thread(threads: list[Thread], thread_id: str) -> Thread:
     """ID のスレッドを返却する。無ければ `ThreadNotFoundError`。"""
     found = next((thread for thread in threads if thread.id == thread_id), None)
     if found is None:
-        raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+        msg = f"スレッドがありません: {thread_id}"
+        raise ThreadNotFoundError(msg)
     return found
 
 
@@ -990,7 +1008,8 @@ def _find_published_thread(threads: list[Thread], thread_id: str) -> Thread:
     """ID の公開したスレッドを返却する。無いか公開していなければ `ThreadNotFoundError`。"""
     found = _find_thread(threads, thread_id)
     if not found.published:
-        raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+        msg = f"スレッドがありません: {thread_id}"
+        raise ThreadNotFoundError(msg)
     return found
 
 
@@ -1116,7 +1135,8 @@ def _as_choice[T: str](value: object, choices: tuple[T, ...]) -> T:
     for choice in choices:
         if value == choice:
             return choice
-    raise TypeError(f"{'・'.join(choices)} のどれでもありません: {value}")
+    msg = f"{'・'.join(choices)} のどれでもありません: {value}"
+    raise TypeError(msg)
 
 
 def _location_record(value: dict[str, object]) -> LocationRecord:
@@ -1132,7 +1152,8 @@ def _location_record(value: dict[str, object]) -> LocationRecord:
 def _as_bool(value: object) -> bool:
     """検証を通った値を真偽値として参照する。真偽値でなければ TypeError を送出する。"""
     if not isinstance(value, bool):
-        raise TypeError(f"真偽値ではありません: {type(value).__name__}")
+        msg = f"真偽値ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 

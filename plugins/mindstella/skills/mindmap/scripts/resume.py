@@ -4,17 +4,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import jinja2
-import rules
 import yaml
+
+import rules
 from history import Changes, load_changes, load_item_history, removed_items
 from kinds import KINDS, id_number, status_with
 from read_point import load_migration_report, load_read_seq
-from record_types import Item
 from store import Workspace, as_dict, as_dicts, as_str, as_str_or_none, load_workspace
 from threads import awaiting_posts, load_threads
+
+if TYPE_CHECKING:
+    from record_types import Item
 
 # `changed`・`removed`・`needs_review`・`in_progress` のそれぞれの上限
 SUMMARY_LIMIT = 20
@@ -184,7 +187,7 @@ def _render_compact(
 
 def render_context(status: dict[str, object], *, prompt_file: Path = PROMPT_FILE) -> str:
     """プロンプトファイルの `lang` の本文のうち `when` が真の部品を、並び順に描いて空行でつなぐ。"""
-    prompt = as_dict(cast(object, yaml.safe_load(prompt_file.read_text(encoding="utf-8"))))
+    prompt = as_dict(cast("object", yaml.safe_load(prompt_file.read_text(encoding="utf-8"))))
     env = jinja2.Environment(
         undefined=jinja2.StrictUndefined, autoescape=False, keep_trailing_newline=True
     )

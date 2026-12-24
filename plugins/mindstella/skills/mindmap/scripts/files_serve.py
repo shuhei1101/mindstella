@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import email.utils
-import os
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import unquote
+
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Callable
+    from pathlib import Path
 
 # 記録のフォルダ `.mindstella/` の中のファイルのフォルダの名前
 FILES_DIR = "files"

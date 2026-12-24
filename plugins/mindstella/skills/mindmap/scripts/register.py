@@ -17,9 +17,11 @@ import re
 import shutil
 import sys
 import tempfile
-from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal, TypedDict, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 # `--env`・`--unset-env` で受ける環境変数のキー（`shell.sh` にはこの順で書き込む）
 ENV_KEYS = (

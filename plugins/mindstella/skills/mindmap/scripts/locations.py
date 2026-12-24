@@ -6,8 +6,7 @@ import html
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from errors import CommentInvalidError
 from html_body import text_of_lines
@@ -15,6 +14,9 @@ from local_rule import LOCAL_RULE_FILE, read_local_rule
 from record_types import Item, LocationRecord
 from store import Workspace, body_format, is_dict, is_list, read_body
 from threads import MAX_BODY_CHARS
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
 type ExternalBodyFn = Callable[[Item], str | None]
@@ -67,31 +69,37 @@ def parse_location(value: object) -> Location:
     """要求の `loc` の構造を確認し、`Location` にする。"""
     # オブジェクトでない
     if not is_dict(value):
-        raise CommentInvalidError("loc: オブジェクトで渡してください")
+        msg = "loc: オブジェクトで渡してください"
+        raise CommentInvalidError(msg)
     kind = value.get("kind")
     key = None
     if kind == "value":
         key = value.get("key")
         # キーが空でない文字列でない
         if not isinstance(key, str) or not key:
-            raise CommentInvalidError("loc.key: 空でない文字列で渡してください")
+            msg = "loc.key: 空でない文字列で渡してください"
+            raise CommentInvalidError(msg)
     elif kind != "body":
-        raise CommentInvalidError("loc.kind: body か value で渡してください")
+        msg = "loc.kind: body か value で渡してください"
+        raise CommentInvalidError(msg)
     location_kind: Literal["body", "value"] = "value" if kind == "value" else "body"
     quote = value.get("quote")
     # 選んだ文が文字列でない
     if not isinstance(quote, str):
-        raise CommentInvalidError("loc.quote: 文字列で渡してください")
+        msg = "loc.quote: 文字列で渡してください"
+        raise CommentInvalidError(msg)
     quote = quote.strip()
     # 空白だけか、上限を超える
     if not quote or len(quote) > MAX_BODY_CHARS:
-        raise CommentInvalidError(f"loc.quote: 1〜{MAX_BODY_CHARS} 文字で渡してください")
+        msg = f"loc.quote: 1〜{MAX_BODY_CHARS} 文字で渡してください"
+        raise CommentInvalidError(msg)
     context: dict[str, str] = {}
     for name in ("prefix", "suffix"):
         text = value.get(name)
         # 前後の文が文字列でないか、上限を超える
         if not isinstance(text, str) or len(text) > CONTEXT_CHARS:
-            raise CommentInvalidError(f"loc.{name}: {CONTEXT_CHARS} 文字以下の文字列で渡してください")
+            msg = f"loc.{name}: {CONTEXT_CHARS} 文字以下の文字列で渡してください"
+            raise CommentInvalidError(msg)
         context[name] = text
     return Location(kind=location_kind, key=key, quote=quote, prefix=context["prefix"], suffix=context["suffix"])
 

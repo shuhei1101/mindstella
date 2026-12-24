@@ -12,10 +12,12 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable
 from http import HTTPStatus
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _logger = logging.getLogger(__name__)
 
@@ -174,15 +176,18 @@ def fetch_develop_version() -> str:
         body = response.read().decode("utf-8", errors="replace")
         # 上限を超えた: 問い合わせ直せる時刻を添える
         if response.status == HTTPStatus.TOO_MANY_REQUESTS:
+            msg = f"HTTP {response.status}"
             raise RefLookupError(
-                f"HTTP {response.status}", retry_at=_retry_at(response.getheader("Retry-After"))
+                msg, retry_at=_retry_at(response.getheader("Retry-After"))
             )
         # 200 以外: 問い合わせられないとする
         if response.status != HTTPStatus.OK:
-            raise RefLookupError(f"HTTP {response.status}", retry_at=None)
+            msg = f"HTTP {response.status}"
+            raise RefLookupError(msg, retry_at=None)
         return _develop_version_of(body)
     except (OSError, http.client.HTTPException) as error:
-        raise RefLookupError(f"{type(error).__name__}: {error}", retry_at=None) from error
+        msg = f"{type(error).__name__}: {error}"
+        raise RefLookupError(msg, retry_at=None) from error
     finally:
         if connection is not None:
             connection.close()
@@ -191,9 +196,10 @@ def fetch_develop_version() -> str:
 def _develop_version_of(body: str) -> str:
     """npm registry の応答の本文から `dist-tags.{MDMARK_DEVELOP_TAG}` の完全なバージョンを取り出す。"""
     try:
-        loaded = cast(object, json.loads(body))
+        loaded = cast("object", json.loads(body))
     except json.JSONDecodeError as error:
-        raise RefLookupError(f"JSON ではない本文: {body[:40]}", retry_at=None) from error
+        msg = f"JSON ではない本文: {body[:40]}"
+        raise RefLookupError(msg, retry_at=None) from error
     # JSON のオブジェクトの値は検証の前の object のまま参照する
     dist_tags = (
         cast("dict[object, object]", loaded).get("dist-tags") if isinstance(loaded, dict) else None
@@ -205,8 +211,9 @@ def _develop_version_of(body: str) -> str:
     )
     # dist-tags.develop が無いか完全なバージョンの形式でない: 問い合わせられないとする
     if not isinstance(version, str) or NPM_VERSION.fullmatch(version) is None:
+        msg = f"dist-tags.{MDMARK_DEVELOP_TAG} が完全なバージョンではありません: {version!r}"
         raise RefLookupError(
-            f"dist-tags.{MDMARK_DEVELOP_TAG} が完全なバージョンではありません: {version!r}",
+            msg,
             retry_at=None,
         )
     return version
@@ -217,7 +224,8 @@ def tag_to_version(tag: str) -> str:
     matched = MDMARK_TAG.fullmatch(tag)
     # 形式に合わない: 設定のスキーマが検査済みのため、届くのは呼び出し側の誤り
     if matched is None:
-        raise ValueError(f"mdmark のバージョンのタグの形式ではありません: {tag}")
+        msg = f"mdmark のバージョンのタグの形式ではありません: {tag}"
+        raise ValueError(msg)
     return matched.group(1)
 
 
@@ -261,9 +269,11 @@ def check_dist_served(ref: str) -> None:
         status = connection.getresponse().status
         # 200・206 以外: jsDelivr がまだ配らないとする
         if status not in _SERVED_STATUSES:
-            raise RefLookupError(f"jsDelivr が配らない: HTTP {status}", retry_at=None)
+            msg = f"jsDelivr が配らない: HTTP {status}"
+            raise RefLookupError(msg, retry_at=None)
     except (OSError, http.client.HTTPException) as error:
-        raise RefLookupError(f"{type(error).__name__}: {error}", retry_at=None) from error
+        msg = f"{type(error).__name__}: {error}"
+        raise RefLookupError(msg, retry_at=None) from error
     finally:
         if connection is not None:
             connection.close()

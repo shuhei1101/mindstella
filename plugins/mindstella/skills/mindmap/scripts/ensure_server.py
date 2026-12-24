@@ -27,14 +27,14 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass
-from http.client import HTTPResponse
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
 # 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
 if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Mapping, Sequence
+    from http.client import HTTPResponse
     from typing import TypeGuard
 
 import check_env
@@ -805,7 +805,7 @@ def fetch_status(
     if status_code != _HTTP_OK:
         return PORT_IN_USE
     try:
-        payload = cast(object, json.loads(body.decode("utf-8")))
+        payload = cast("object", json.loads(body.decode("utf-8")))
     except ValueError:
         return PORT_IN_USE
     if _is_dict(payload) and payload.get("name") == SERVER_NAME:
@@ -925,13 +925,15 @@ def is_contained(
     try:
         completed = call(["merge-base", "--is-ancestor", commit, running], repo)
     except OSError as error:
-        raise CommitCheckError(f"git を起動できません（{error}）", []) from error
+        msg = f"git を起動できません（{error}）"
+        raise CommitCheckError(msg, []) from error
     if completed.returncode == _GIT_CONTAINED:
         return True
     if completed.returncode == _GIT_NOT_CONTAINED:
         return False
     output = [line for line in (completed.stderr or "").splitlines() if line.strip()]
-    raise CommitCheckError(f"git が終了コード {completed.returncode} で終わりました", output)
+    msg = f"git が終了コード {completed.returncode} で終わりました"
+    raise CommitCheckError(msg, output)
 
 
 def run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:

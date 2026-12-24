@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from record_types import DocItem, TermItem
 from store import is_dict, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from record_types import DocItem, TermItem
 
 # フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
 FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})")
@@ -106,7 +109,7 @@ def parse_glossary_tables(doc_id: str, file: str, markdown: str) -> tuple[list[G
     for args, lines in _marker_ranges(markdown):
         # JSON のオブジェクトとして解析する
         try:
-            spec = cast(object, json.loads(args))
+            spec = cast("object", json.loads(args))
         except ValueError as error:
             spec = error
         # alias_row を持つマーカー: 用語集の行を指すだけなので数えない

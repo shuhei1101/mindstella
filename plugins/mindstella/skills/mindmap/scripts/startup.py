@@ -6,18 +6,18 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+import yaml
 
 import notify
 import project_index
 import rules
 import sessions
 import state
-import yaml
 from errors import (
     ApiError,
     MindmapError,
@@ -26,6 +26,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from kinds import SETTINGS_FILE, records_root
 from project_index import (
     ProjectIndexError,
     ProjectIndexUnreachableError,
@@ -33,11 +34,14 @@ from project_index import (
     workspace_folder,
 )
 from readme import write_readme
-from server_context import ResidentContext
-from kinds import SETTINGS_FILE, records_root
+from store import is_dict, is_list
 from workspace_id import workspace_id_of
 from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR, migrate_workspace
-from store import is_dict, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.startup")
 

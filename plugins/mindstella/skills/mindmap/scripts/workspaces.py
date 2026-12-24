@@ -6,9 +6,10 @@ import logging
 import os
 import shutil
 import threading
-from collections.abc import Mapping
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import yaml
 
 import change_detection
 import commands
@@ -21,7 +22,6 @@ import sessions
 import settings_update
 import state
 import threads
-import yaml
 from errors import (
     ApiError,
     LocalRuleUnreadableError,
@@ -36,10 +36,14 @@ from migration_ops import describe_step
 from project_index import ProjectIndexError, find_source_row, is_closed, workspace_folder
 from readme import PLUGIN_DIR, README_FILE
 from record_types import FlowSource, Settings
-from server_context import ResidentContext
 from state import LaunchOptions
 from store import as_dict, as_str, is_dict, is_list, load_workspace, workspace_lock
 from workspace_id import recorded_id, workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.workspaces")
 
@@ -681,7 +685,7 @@ def _load_title(folder: Path) -> tuple[str | None, str | None]:
     if not path.is_file():
         return None, None
     try:
-        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        data = cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         # 読み込めないか YAML として壊れている: 題名を None にして理由を返却する
         reason = " ".join(str(error).split())

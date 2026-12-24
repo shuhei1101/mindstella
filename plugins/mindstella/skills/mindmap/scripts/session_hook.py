@@ -14,14 +14,16 @@ import os
 import subprocess
 import sys
 import urllib.request
-from collections.abc import Callable, Mapping
-from http.client import HTTPResponse
 from pathlib import Path
-from typing import TextIO, cast
+from typing import TYPE_CHECKING, TextIO, cast
 
 from check_env import default_venv_dir, venv_python_path
 from inject_session import find_claude_process
 from ports import MINDSTELLA_DEFAULT_PORT
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from http.client import HTTPResponse
 
 # 常駐サーバーへ 1 回送る上限の秒数
 POST_TIMEOUT_SEC = 2.0
@@ -115,7 +117,7 @@ def main(
     if not session_id:
         return 0
     try:
-        loaded = cast(object, json.loads(raw))
+        loaded = cast("object", json.loads(raw))
     except ValueError:
         loaded = {}
     # JSON のオブジェクトのキーは文字列
@@ -205,7 +207,8 @@ def render_fallback(source: str, environ: Mapping[str, str]) -> str:
     context = done.stdout.strip()
     # 何も出力しない: 注入する文が無い
     if not context:
-        raise ValueError("注入文が空です")
+        msg = "注入文が空です"
+        raise ValueError(msg)
     return context
 
 
@@ -221,7 +224,8 @@ def request_resume(port: int, session_id: str, source: str) -> dict[str, object]
     )
     # オブジェクトでない応答は状況として使用できない
     if not isinstance(result, dict):
-        raise ValueError("再開の状況の応答が JSON のオブジェクトではありません")
+        msg = "再開の状況の応答が JSON のオブジェクトではありません"
+        raise ValueError(msg)
     # JSON のオブジェクトのキーは文字列
     return cast("dict[str, object]", result)
 
@@ -255,7 +259,7 @@ def _post_json(port: int, path: str, body: dict[str, object], *, timeout: float 
     )
     with cast("HTTPResponse", _OPENER.open(request, timeout=timeout)) as response:
         text = response.read()
-    return cast(object, json.loads(text)) if text else None
+    return cast("object", json.loads(text)) if text else None
 
 
 def _build_body(

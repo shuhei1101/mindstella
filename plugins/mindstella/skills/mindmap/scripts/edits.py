@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Literal, TypeGuard, cast
+from typing import TYPE_CHECKING, Literal, TypeGuard, cast
 
 from change_detection import accept_written
 from checker import find_referrers
@@ -34,7 +33,6 @@ from history import (
 from ids import reserve_ids
 from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
 from local_rule import LOCAL_RULE_KEY, LOCAL_RULE_TARGET, read_local_rule
-from record_types import DecisionItem, EditRecord, EditsFileRecord
 from settings_update import (
     EDITABLE_KEYS,
     REMOVABLE_KEYS,
@@ -82,6 +80,11 @@ from store import (
     write_temp,
 )
 from tag_text import duplicate_tag_indexes
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from record_types import DecisionItem, EditRecord, EditsFileRecord
 
 # `SCHEMA_DIR` の下の保存待ちの編集のスキーマのファイル名
 EDITS_SCHEMA = "edits.schema.json"
@@ -231,7 +234,8 @@ def load_edits(root: Path) -> EditFile:
 def _as_edit_op(value: object) -> _EditOp:
     """検証を通った `op` を編集の種類として参照する。編集の種類でなければ TypeError を送出する。"""
     if not _is_edit_op(value):
-        raise TypeError(f"編集の種類ではありません: {value}")
+        msg = f"編集の種類ではありません: {value}"
+        raise TypeError(msg)
     return value
 
 
@@ -283,7 +287,8 @@ def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tu
         target = SETTINGS_TARGET
     # 項目の追加・設定のほかは、引数の確認が項目の ID を必須にしている
     if target is None:
-        raise EditInvalidError(f"target: {op} には項目の ID を渡してください")
+        msg = f"target: {op} には項目の ID を渡してください"
+        raise EditInvalidError(msg)
     draft = PendingEdit(
         id="", target=target, op=op, key=key, value=value, before=None, base=None, created=""
     )
@@ -320,7 +325,8 @@ def delete_edit(root: Path, edit_id: str) -> dict[str, object]:
     edit_file = load_edits(root)
     found = next((edit for edit in edit_file.items if edit.id == edit_id), None)
     if found is None:
-        raise EditNotFoundError(f"編集がありません: {edit_id}")
+        msg = f"編集がありません: {edit_id}"
+        raise EditNotFoundError(msg)
     removed = [found]
     # 追加した案を除外するときは、その案を採用する切り替えも除外する
     if found.op == "option-add":
@@ -356,7 +362,8 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
     workspace = load_workspace(root)
     edit_file = load_edits(root)
     if not edit_file.items:
-        raise EditInvalidError("保存待ちの編集がありません")
+        msg = "保存待ちの編集がありません"
+        raise EditInvalidError(msg)
     # 削除を溜めた項目へのほかの編集は適用せずに捨てる（確認もしない）
     removing = {edit.target for edit in edit_file.items if edit.op == "item-remove"}
     live = [
@@ -404,8 +411,9 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
         ordered = sorted(
             {entry.id: entry for entry in blocked}.values(), key=lambda entry: order[entry.id]
         )
+        msg = f"{len(ordered)} 件の編集を書き込めないため、何も保存していません。"
         raise EditsBlockedError(
-            f"{len(ordered)} 件の編集を書き込めないため、何も保存していません。", blocked=ordered
+            msg, blocked=ordered
         )
     # 利用者の変更を 1 つのまとまりにする（ローカルルールだけなら changes.yaml を書き込まない）
     at = now()
@@ -448,31 +456,40 @@ def _parse_edit_input(
     """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確認する。"""
     op = data.get("op")
     if not _is_edit_op(op):
-        raise EditInvalidError(f"op: {'・'.join(EDIT_OPS)} のどれかを渡してください")
+        msg = f"op: {'・'.join(EDIT_OPS)} のどれかを渡してください"
+        raise EditInvalidError(msg)
     target = data.get("target")
     key = data.get("key")
     if target is not None and (not isinstance(target, str) or not target):
-        raise EditInvalidError("target: 空でない文字列を渡してください")
+        msg = "target: 空でない文字列を渡してください"
+        raise EditInvalidError(msg)
     if key is not None and not isinstance(key, str):
-        raise EditInvalidError("key: 文字列を渡してください")
+        msg = "key: 文字列を渡してください"
+        raise EditInvalidError(msg)
     # 向け先の要る編集
     if op not in ("item-add", "setting") and target is None:
-        raise EditInvalidError(f"target: {op} には項目の ID を渡してください")
+        msg = f"target: {op} には項目の ID を渡してください"
+        raise EditInvalidError(msg)
     if op != "item-remove" and key is None:
-        raise EditInvalidError(f"key: {op} には key を渡してください")
+        msg = f"key: {op} には key を渡してください"
+        raise EditInvalidError(msg)
     if op in ("set", "option-add", "option-edit", "adopt", "item-add", "setting") and (
         "value" not in data
     ):
-        raise EditInvalidError(f"value: {op} には value を渡してください")
+        msg = f"value: {op} には value を渡してください"
+        raise EditInvalidError(msg)
     value = data.get("value")
     if op in ("option-add", "option-edit", "item-add"):
         if not is_dict(value):
-            raise EditInvalidError("value: オブジェクトを渡してください")
+            msg = "value: オブジェクトを渡してください"
+            raise EditInvalidError(msg)
         unknown = [name for name in value if name not in OPTION_KEYS]
         if op != "item-add" and unknown:
-            raise EditInvalidError(f"value: 渡せないキーです: {'、'.join(unknown)}")
+            msg = f"value: 渡せないキーです: {'、'.join(unknown)}"
+            raise EditInvalidError(msg)
     if op == "adopt" and value is not None and not isinstance(value, str):
-        raise EditInvalidError("value: 採用する案の記号か null を渡してください")
+        msg = "value: 採用する案の記号か null を渡してください"
+        raise EditInvalidError(msg)
     return op, target, key, value
 
 
@@ -490,38 +507,44 @@ def _check_target(
     if op == "item-add":
         # 種類（YAML のファイル名の頭）
         if key not in _KIND_BY_STEM:
-            raise EditInvalidError(f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください")
+            msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+            raise EditInvalidError(msg)
         if target is not None and not any(
             edit.op == "item-add" and edit.target == target for edit in pending
         ):
-            raise EditNotFoundError(f"追加する項目がありません: {target}")
+            msg = f"追加する項目がありません: {target}"
+            raise EditNotFoundError(msg)
         return _KIND_BY_STEM[key]
     if target is None:
-        raise EditInvalidError("target: 項目の ID を渡してください")
+        msg = "target: 項目の ID を渡してください"
+        raise EditInvalidError(msg)
     if target.startswith(f"{NEW_ID_PREFIX}-"):
-        raise EditInvalidError(
-            f"target: 追加する項目 {target} は item-add の value を書き換えてください"
-        )
+        msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+        raise EditInvalidError(msg)
     try:
         ref = find_item(workspace, target)
     except ItemNotFoundError as error:
         raise EditNotFoundError(str(error)) from error
     # 外部の資料: 本文は配信元の文書なので、画面からは編集を溜めない
     if "external" in ref.item:
-        raise EditInvalidError(f"target: {target} は外部の資料のため画面から編集できません")
+        msg = f"target: {target} は外部の資料のため画面から編集できません"
+        raise EditInvalidError(msg)
     # 削除を溜めた項目へは、削除以外の編集を溜めない
     if op != "item-remove" and any(
         edit.op == "item-remove" and edit.target == target for edit in pending
     ):
-        raise EditConflictError(f"{target} は削除を溜めているため、編集を溜められません")
+        msg = f"{target} は削除を溜めているため、編集を溜められません"
+        raise EditConflictError(msg)
     if op in ("option-add", "option-edit", "option-remove", "adopt"):
         symbols = _option_symbols(ref.item, pending, target)
         # 追加する案の記号が既にある
         if op == "option-add" and key in symbols:
-            raise EditConflictError(f"{target} に案 {key} が既にあります")
+            msg = f"{target} に案 {key} が既にあります"
+            raise EditConflictError(msg)
         checked = value if op == "adopt" else key
         if op != "option-add" and checked is not None and checked not in symbols:
-            raise EditNotFoundError(f"案がありません: {target} の案 {checked}")
+            msg = f"案がありません: {target} の案 {checked}"
+            raise EditNotFoundError(msg)
     return ref.kind
 
 
@@ -538,39 +561,48 @@ def _option_symbols(item: Mapping[str, object], pending: list[PendingEdit], targ
 def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: object) -> None:
     """`set`・`item-add` の値を、その種類のスキーマのキーの型で確認する。"""
     if kind is None or (key is None and op == "set"):
-        raise EditInvalidError("key: 項目の種類とキーを渡してください")
+        msg = "key: 項目の種類とキーを渡してください"
+        raise EditInvalidError(msg)
     if op == "set" and key is not None:
         values: dict[str, object] = {key: value}
     else:
         # 項目の追加の値は、引数の確認がオブジェクトであることを確かめている
         if not is_dict(value):
-            raise EditInvalidError("value: オブジェクトを渡してください")
+            msg = "value: オブジェクトを渡してください"
+            raise EditInvalidError(msg)
         values = value
         title = values.get("title")
         if not isinstance(title, str) or not title.strip():
-            raise EditInvalidError("title: タイトルを書いてください")
+            msg = "title: タイトルを書いてください"
+            raise EditInvalidError(msg)
     for name, entry in values.items():
         # 追加する項目の案の並びだけは、スキーマの型で確認する（案の無い種類は「この種類にないキー」）
         if name in UNEDITABLE_KEYS and not (op == "item-add" and name == _OPTIONS_KEY):
-            raise EditInvalidError(f"{name}: 編集できないキーです")
+            msg = f"{name}: 編集できないキーです"
+            raise EditInvalidError(msg)
         # 本文は文字列で引き渡す（ファイル名は保存のときに決定する）
         if name == _BODY_KEY:
             if not isinstance(entry, str):
-                raise EditInvalidError("body: 文字列を渡してください")
+                msg = "body: 文字列を渡してください"
+                raise EditInvalidError(msg)
             continue
         validator = load_key_validator(kind, name)
         if validator is None:
-            raise EditInvalidError(f"{name}: この種類にないキーです")
+            msg = f"{name}: この種類にないキーです"
+            raise EditInvalidError(msg)
         # null はそのキーを削除する編集（必須のキーは削除できない）
         if entry is None:
             if name in kind_required_keys(kind):
-                raise EditInvalidError(f"{name}: 消せないキーです")
+                msg = f"{name}: 消せないキーです"
+                raise EditInvalidError(msg)
             continue
         found = sorted(schema_errors(validator, entry), key=lambda error: error.message)
         if found:
-            raise EditInvalidError(f"{name}: {found[0].message}")
+            msg = f"{name}: {found[0].message}"
+            raise EditInvalidError(msg)
         if name == "title" and isinstance(entry, str) and not entry.strip():
-            raise EditInvalidError("title: タイトルを書いてください")
+            msg = "title: タイトルを書いてください"
+            raise EditInvalidError(msg)
         if name == _OPTIONS_KEY:
             _check_option_symbols(entry)
         if name == _TAGS_KEY:
@@ -584,7 +616,8 @@ def _check_option_symbols(options: object) -> None:
         symbol = str(option.get("key")) if is_dict(option) else ""
         # 前の案と同じ記号なら、保存で案が区別できないため断る
         if symbol in seen:
-            raise EditInvalidError(f"options: 案の記号 {symbol} が重なっています")
+            msg = f"options: 案の記号 {symbol} が重なっています"
+            raise EditInvalidError(msg)
         seen.add(symbol)
 
 
@@ -595,25 +628,31 @@ def _check_tag_names(tags: object) -> None:
     if duplicated:
         tag = entries[duplicated[0]]
         name = tag.get("name") if is_dict(tag) else tag
-        raise EditInvalidError(f"tags: 同じタグが既にあります（{name}）")
+        msg = f"tags: 同じタグが既にあります（{name}）"
+        raise EditInvalidError(msg)
 
 
 def _check_local_rule(op: _EditOp, key: str | None, value: object) -> None:
     """ローカルルールの編集が、CLAUDE.md の本文全体を文字列で書き換える `set` かを確認する。"""
     if op != "set":
-        raise EditInvalidError(f"op: {LOCAL_RULE_TARGET} には set を渡してください")
+        msg = f"op: {LOCAL_RULE_TARGET} には set を渡してください"
+        raise EditInvalidError(msg)
     if key != LOCAL_RULE_KEY:
-        raise EditInvalidError(f"key: {LOCAL_RULE_TARGET} には {LOCAL_RULE_KEY} を渡してください")
+        msg = f"key: {LOCAL_RULE_TARGET} には {LOCAL_RULE_KEY} を渡してください"
+        raise EditInvalidError(msg)
     if not isinstance(value, str):
-        raise EditInvalidError("value: CLAUDE.md の本文を文字列で渡してください")
+        msg = "value: CLAUDE.md の本文を文字列で渡してください"
+        raise EditInvalidError(msg)
 
 
 def _check_setting(key: str | None, value: object) -> None:
     """設定のキーが書き換えられるものか、null で削除できるキーかを確認する。"""
     if key not in EDITABLE_KEYS:
-        raise EditInvalidError(f"key: {key} は書き換えられない設定のキーです")
+        msg = f"key: {key} は書き換えられない設定のキーです"
+        raise EditInvalidError(msg)
     if value is None and key not in REMOVABLE_KEYS:
-        raise EditInvalidError(f"value: {key} は null で消せません")
+        msg = f"value: {key} は null で消せません"
+        raise EditInvalidError(msg)
 
 
 def _is_same_edit(edit: PendingEdit, op: str, target: str | None, key: str | None) -> bool:

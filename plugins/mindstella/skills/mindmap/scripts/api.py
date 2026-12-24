@@ -5,20 +5,25 @@ from __future__ import annotations
 import functools
 import json
 import logging
-from collections.abc import Awaitable, Callable
 from http import HTTPStatus
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
 
 import sessions
 import startup
 import workspaces
 from errors import ApiError
-from server_context import ResidentContext
-from starlette.concurrency import run_in_threadpool
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
 from store import is_dict
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from starlette.requests import Request
+
+    from server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.api")
 
@@ -252,7 +257,7 @@ async def _json_body(request: Request, *, required: bool) -> dict[str, object]:
     if not raw and not required:
         return {}
     try:
-        value = cast(object, json.loads(raw))
+        value = cast("object", json.loads(raw))
     except ValueError as error:
         raise ApiError(400, "body", f"本文を JSON として読めません: {error}") from error
     if not is_dict(value):

@@ -26,7 +26,8 @@ def read_local_rule(root: Path) -> str | None:
     try:
         return path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as error:
-        raise LocalRuleUnreadableError(f"CLAUDE.md を参照できません: {path}（{error}）") from error
+        msg = f"CLAUDE.md を参照できません: {path}（{error}）"
+        raise LocalRuleUnreadableError(msg) from error
 
 
 def update_local_rule_imports(root: Path, paths: list[str]) -> list[str]:

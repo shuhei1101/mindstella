@@ -20,11 +20,13 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
 from http import HTTPStatus
-from http.client import HTTPResponse
 from pathlib import Path
-from typing import TextIO, TypeGuard, cast
+from typing import TYPE_CHECKING, TextIO, TypeGuard, cast
 
 from ports import MINDSTELLA_DEFAULT_PORT
+
+if TYPE_CHECKING:
+    from http.client import HTTPResponse
 
 # `claude plugin list --json` の要素の `id` で引く値
 PLUGIN_ID = "mindstella@mindstella"
@@ -67,7 +69,8 @@ def find_plugin_dir(listing: list[dict[str, object]]) -> Path:
     for plugin in listing:
         if plugin.get("id") == PLUGIN_ID:
             return Path(str(plugin["installPath"]))
-    raise PluginNotInstalledError(f"プラグイン {PLUGIN_ID} がインストールされていません")
+    msg = f"プラグイン {PLUGIN_ID} がインストールされていません"
+    raise PluginNotInstalledError(msg)
 
 
 def api_request(
@@ -221,7 +224,7 @@ def run_launch(
 
     source = sys.stdin if stdin is None else stdin
     try:
-        listing = cast(object, json.loads(source.read()))
+        listing = cast("object", json.loads(source.read()))
     except ValueError:
         listing = None
     # 読み込めないか、配列でない
@@ -248,10 +251,11 @@ def _workspace_body(args: _CliArgs) -> dict[str, object]:
     if args.flow is not None:
         source, separator, doc = args.flow.partition("#")
         if not separator or not source or not doc:
-            raise ValueError(f"--flow は {{配信元の ID}}#{{文書の ID}} にしてください: {args.flow}")
+            msg = f"--flow は {{配信元の ID}}#{{文書の ID}} にしてください: {args.flow}"
+            raise ValueError(msg)
         body["flow"] = {"source": source, "doc": doc}
     if args.mcp_config is not None:
-        body["mcp_config"] = cast(object, json.loads(
+        body["mcp_config"] = cast("object", json.loads(
             Path(args.mcp_config).expanduser().read_text(encoding="utf-8")
         ))
     return body
@@ -260,7 +264,7 @@ def _workspace_body(args: _CliArgs) -> dict[str, object]:
 def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
-        value: object = cast(object, json.loads(raw)) if raw else {}
+        value: object = cast("object", json.loads(raw)) if raw else {}
     except ValueError:
         return {}
     return value if _is_dict(value) else {}

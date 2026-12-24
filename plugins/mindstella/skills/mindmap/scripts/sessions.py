@@ -15,9 +15,10 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import yaml
 
 import claude_input
 import commands
@@ -27,15 +28,18 @@ import read_point
 import resume
 import state
 import threads
-import yaml
 from doc_completion import log_completion_skipped
 from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
 from kinds import SETTINGS_FILE, records_root
 from project_index import ProjectIndexError
-from server_context import ProcessStartReader, ResidentContext, TmuxCommandRunner
 from state import LaunchOptions, SessionState
 from store import as_dict, as_list, is_dict, is_list, now_utc, workspace_lock
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from server_context import ProcessStartReader, ResidentContext, TmuxCommandRunner
 
 logger = logging.getLogger("mindstella.sessions")
 
@@ -397,7 +401,7 @@ def _acquire_trust_lock(lock: Path, path: Path) -> None:
 def _write_trust_keys(target: Path, key: str) -> None:
     """実体の .claude.json の projects.{key} の 3 つのキーを true にし、ほかのキーを残して差し替える。"""
     try:
-        data = cast(object, json.loads(target.read_text(encoding="utf-8")))
+        data = cast("object", json.loads(target.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError) as error:
         raise ApiError(502, "trust", f"{target} を参照できません（{error}）") from error
     projects = data.setdefault("projects", {}) if is_dict(data) else None
@@ -448,7 +452,7 @@ def validate_options(mcp_config: object, plugin_dirs: object, system_prompt_file
     for value in dirs:
         manifest = Path(value) / PLUGIN_MANIFEST
         try:
-            loaded = cast(object, json.loads(manifest.read_text(encoding="utf-8")))
+            loaded = cast("object", json.loads(manifest.read_text(encoding="utf-8")))
         except (OSError, ValueError) as error:
             raise ApiError(422, "plugin_dirs", f"{manifest} を読めません: {error}") from error
         if not is_dict(loaded):
@@ -1022,10 +1026,8 @@ def _wait_exec_exit(ctx: ResidentContext, workspace_id: str) -> None:
     deadline = time.monotonic() + EXEC_EXIT_WAIT_SEC
     while ctx.tmux.run(["has-session", "-t", f"={workspace_id}"])[0] == 0:
         if time.monotonic() >= deadline:
-            print(
-                f"[mindstella] {EXEC_EXIT_WAIT_SEC:g} 秒以内に exec が終わらないため、"
-                f"tmux のセッションを閉じます: {workspace_id}",
-                file=sys.stderr,
+            logger.warning(
+                "%g 秒以内に exec が終わらないため、tmux のセッションを閉じます: %s", EXEC_EXIT_WAIT_SEC, workspace_id
             )
             ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
             return
@@ -1296,7 +1298,7 @@ def describe_workspace(ctx: ResidentContext, workspace_id: str) -> tuple[str, st
 def workspace_title(folder: Path) -> str:
     """記録の設定の summary を返却する。空・参照できないときはフォルダの名前を返却する。"""
     try:
-        loaded = cast(object, yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
+        loaded = cast("object", yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError):
         # 設定が無い・参照できない・YAML として壊れている: フォルダの名前にする
         return folder.name
@@ -1340,7 +1342,7 @@ def _dead_reason(current: SessionState, tmux: TmuxCommandRunner, proc: ProcessSt
 
 def _read_flow(folder: Path) -> dict[str, str] | None:
     """ワークスペースの設定の進め方の文書を返却する。"""
-    loaded = cast(object, yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
+    loaded = cast("object", yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
     flow = loaded.get("flow") if is_dict(loaded) else None
     source = flow.get("source") if is_dict(flow) else None
     doc = flow.get("doc") if is_dict(flow) else None

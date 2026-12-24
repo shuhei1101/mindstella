@@ -6,17 +6,20 @@ import json
 import logging
 import os
 import tempfile
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
-from home_settings import home_settings_path
 from jsonschema import Draft202012Validator
+
+from home_settings import home_settings_path
 from kinds import records_root
 from readme import PLUGIN_DIR
 from store import SCHEMA_DIR, as_dict, as_dicts, as_str, as_str_or_none, schema_errors
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 logger = logging.getLogger("mindstella.rules")
 
@@ -73,9 +76,9 @@ def ensure_common_rules(environ: Mapping[str, str], *, initial: Path = INITIAL_R
         # 作れない: 一時ファイルを削除して記録し、起動は止めない
         if temp_name is not None:
             Path(temp_name).unlink(missing_ok=True)
-        logger.exception(f"毎回守らせる決まりのファイルを作れません: {path}: {error}")
+        logger.exception("毎回守らせる決まりのファイルを作れません: %s: %s", path, error)
         return False
-    logger.info(f"毎回守らせる決まりのファイルを作りました: {path}")
+    logger.info("毎回守らせる決まりのファイルを作りました: %s", path)
     return True
 
 
@@ -85,9 +88,9 @@ def _read_rules(path: Path) -> list[Rule]:
     if not path.exists():
         return []
     try:
-        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        data = cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
-        logger.warning(f"毎回守らせる決まりを読み込めず 0 件にしました: {path}: {error}")
+        logger.warning("毎回守らせる決まりを読み込めず 0 件にしました: %s: %s", path, error)
         return []
     # 空のファイル（YAML が null）: 決まり 0 件として記録しない
     if data is None:
@@ -97,7 +100,7 @@ def _read_rules(path: Path) -> list[Rule]:
     if problems:
         location = "/".join(str(part) for part in problems[0].absolute_path) or "(ルート)"
         logger.warning(
-            f"毎回守らせる決まりがスキーマに合わず 0 件にしました: {path}: {location}: {problems[0].message}"
+            "毎回守らせる決まりがスキーマに合わず 0 件にしました: %s: %s: %s", path, location, problems[0].message
         )
         return []
     return [

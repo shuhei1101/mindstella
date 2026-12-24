@@ -9,14 +9,17 @@ import shutil
 import threading
 import urllib.error
 import urllib.request
-from collections.abc import Callable
-from http.client import HTTPResponse
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import sessions
 import state
-from server_context import ResidentContext
 from store import is_dict, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from http.client import HTTPResponse
+
+    from server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.usage_watch")
 
@@ -45,12 +48,14 @@ def fetch_accounts(base_url: str) -> list[dict[str, object]]:
     url = f"{base_url.rstrip('/')}/accounts"
     try:
         with cast("HTTPResponse", urllib.request.urlopen(url, timeout=USAGE_QUERY_TIMEOUT_SEC)) as response:
-            body = cast(object, json.loads(response.read()))
+            body = cast("object", json.loads(response.read()))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
-        raise BalancerUnavailableError(f"{url}: {error}") from error
+        msg = f"{url}: {error}"
+        raise BalancerUnavailableError(msg) from error
     accounts = body.get("accounts") if is_dict(body) else None
     if not is_list(accounts):
-        raise BalancerUnavailableError(f"{url}: accounts が配列ではありません")
+        msg = f"{url}: accounts が配列ではありません"
+        raise BalancerUnavailableError(msg)
     return [row for row in accounts if is_dict(row)]
 
 

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
 
 # どの項目も使用していないタグ 1 つに添える近いタグの数の上限
 SIMILAR_LIMIT = 5
