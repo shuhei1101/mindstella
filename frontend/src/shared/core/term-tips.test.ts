@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
+import { focusReturned } from "@/shared/core/focus-targets";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip, scrollToHeading } from "@/shared/core/term-tips";
 
@@ -74,6 +75,21 @@ describe("attachTermTips", () => {
     idref.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     // 検証
     expect(tipOpen()).toBe(false);
+  });
+
+  // 閉じた処理が移したフォーカスではツールチップを出さない（正常系）
+  test("attach_term_tips_when_focus_returned", () => {
+    // 準備
+    const { idref } = setUp();
+    pointerDown(idref, "mouse");
+    // 実行
+    focusReturned(idref);
+    const afterReturned = tipOpen();
+    idref.blur();
+    idref.focus();
+    // 検証
+    expect(afterReturned).toBe(false);
+    expect(tipOpen()).toBe(true);
   });
 
   // 指で押した用語のマーカーは 1 回目でツールチップ、2 回目で移る（正常系）

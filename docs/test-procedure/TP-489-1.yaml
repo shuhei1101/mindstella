@@ -95,6 +95,7 @@ layers:
         4. 要素は画面設計の項目 ID（`#tile-next` ほか）で引く。項目 ID を持たない要素は、画面設計の名前に当たる見出し・ボタンの読み上げ名で引く。
         5. 幅の違いを確かめるときは、開いた後に `set_viewport_size` で幅を変える。
         6. ツールの書き換えへの追従と、サーバーが止まったときの接続の状態は、同じワークスペースを開いたまま `call_tool` の `add` を呼ぶ、または常駐サーバーを止めて（`server_stop`）確かめる。
+      音声の出力: Chromium は、fixture `browser_type_launch_args`（`tests/integration/conftest.py`）で `--disable-audio-output` を付けて起動し、端末の音声のサーバー（WSL では WSLg の PulseAudio）へ接続させない。端末の負荷が高い間に音声のサーバーが応答しなくなると、録音の開始で `AudioContext` を作る処理が画面を止め、クリックが時間切れになるため。この引数を付けても、偽のマイク・録音・音量の取得は動く。テストの中で Chromium を起動する場合も、同じ fixture の値を `launch` に指定する。引数の効果は `tests/integration/preview/test_browser_audio.py` で確認する。接続を受け付けて応答しない代わりのサーバーを環境変数 `PULSE_SERVER` に指定して Chromium を起動し、`AudioContext` の作成が 3 秒以内に終わることを合格の条件にする（引数が無い場合は約 5 秒かかる）
     parallel: true
     full_run_paths:
       - path: frontend/src/shared/styles/theme.ts

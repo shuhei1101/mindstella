@@ -84,10 +84,12 @@ notes:
     - `fromList` が真で、`siblingOf(orders, search.id)` がその向きの項目を持つ
     - `locating` が `null`（前の移動を描き終えるまでに押されたキーで、同じ項目を 2 回追加しない）
 
-    扱う場合は `preventDefault()` し、`openSibling(前か次の ID)` と `requestLocate(その ID, tab)` を呼ぶ。スクロールとフォーカスの移動は、「開いている項目と一覧で場所を表示する」の処理が受け持つ。ボードでは、先に `<mdmark-view>` が同じ列の前後のカードへフォーカスを移すが、`event.target` は押した時のカードのままのため、同じ処理で扱える
+    扱う場合は `preventDefault()` し、`openSibling({id: 前か次の ID})` と `requestLocate(その ID, tab)` を呼ぶ。スクロールとフォーカスの移動は、「開いている項目と一覧で場所を表示する」の処理が受け持つ。ボードでは、先に `<mdmark-view>` が同じ列の前後のカードへフォーカスを移すが、`event.target` は押した時のカードのままのため、同じ処理で扱える
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 行・カードの ↑・↓ の処理（ファイルの中のフック `useArrowSiblings`） | ArrowUp・前後・sibling・shortcut | `useShortcut`（画面全体のキー）、`tab-order-list` のつまみの ↑・↓（並べ替え）、`<mdmark-view>` のカードの ↑・↓（フォーカスの移動のみ） | 別に新規作成する。フォーカスがある行に限るキーで、画面全体のショートカットとは範囲が異なる。前後は `siblingOf`、移動は `openSibling`・`requestLocate` を使用する |
     | 狭い幅の判定 | 幅・901・900・breakpoint・resizableFrom | `DETAIL_PANEL_WIDTH.resizableFrom`（幅の区切りを出す幅。それより狭いと詳細パネルが画面いっぱいに重なる） | 既存を使用する |
+  項目追加のボタンの属性: 項目追加のボタン（`AddItemButton`）に `data-focus="add-item"` を付ける（モジュール構成『focus-targets』の `addItemButton` が検索する）
+  項目追加で開いた経路の記録: 項目の追加の入力を開くときに、`useRightEntryStore`（モジュール構成『right-entry-store』）の `enter(false)` を呼ぶ
 visibility: internal

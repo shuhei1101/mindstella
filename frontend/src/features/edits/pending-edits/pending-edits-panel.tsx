@@ -140,6 +140,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
     {/* 幅 901px 以上は後ろをグレーアウトし、押すと閉じる（押した操作は後ろの部品へ届けない） */}
     <div data-scrim aria-hidden="true" className={classes.box} onClick={onClose} />
     <LeftPanel
+      opener="pending"
       id="pending-panel"
       aria-label="保存待ちの編集"
       className={classes.leftPanel}

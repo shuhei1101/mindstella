@@ -14,6 +14,11 @@ components:
         required: false
         default: 'false'
         description: グレーアウトの下にならず、左のパネルと重なり順を競うか。『detail-panel』の同じ名前の props と同じ意味
+      - name: raised
+        type: boolean
+        required: false
+        default: 'false'
+        description: 画面の幅によらず、左のパネルより前に出すか。『detail-panel』の同じ名前の props と同じ意味
     unit_tests:
       - name: test_item_add_panel_when_close_title
         case: 正常
@@ -27,8 +32,16 @@ components:
         condition: '`parametrize`: `overlapsLeft` を真で描いた直後 / その後に `bringToFront("left")` を呼ぶ / その後に中を押す / `overlapsLeft` を偽で描く'
         mock: MSW
         expected: '`aside` の `data-layer` が `front` / `back` / `front` / 持たない'
+      - name: test_item_add_panel_when_raised
+        case: 正常
+        summary: 左のパネルより前に出すことを示す属性を付ける
+        condition: '`parametrize`: `raised` が真 / 偽'
+        mock: MSW
+        expected: '`aside` が `data-raised` を持つ / 持たない'
 visibility: internal
 notes:
   単体テスト: 同じフォルダの `item-add-panel.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   重なり順: '『panel-front-store』の `bringToFront("detail")` を、描き始めたとき（`useEffect`）と、`aside` の `onPointerDownCapture`・`onFocusCapture` で呼ぶ。`overlapsLeft` が真のときのみ、`front` が `detail` なら `data-layer` を `front`、`left` なら `back` にする。横の CSS Modules で、幅 901px 以上の `front` を `z-index: 35`、`back` を `z-index: 30` にする（『detail-panel』と同じ値）'
   Esc で閉じる: '`useEscapeLayer("right", closeAdd)`（モジュール構成『use-escape-close』）を呼ぶ。確認は『preview-shell』の `test_preview_shell_when_escape` で行う'
+  左のパネルの前に出す: '`raised` が真の場合、`aside` に `data-raised` を付ける。横の CSS Modules で、幅 900px 以下の `data-raised` を `z-index: 40` にする（『detail-panel』と同じ値）'
+  閉じた後のフォーカス: 『preview-shell』が扱う

@@ -49,4 +49,31 @@ describe("PostBody", () => {
     expect(renderMarkdown).toHaveBeenCalledTimes(1);
     expect(paragraph).toBeInTheDocument();
   });
+
+  // 操作の関数が替わっても本文を描き直さず、押したときに最新の関数を呼ぶ（正常系）
+  test("post_body_when_callback_changed", async () => {
+    // 準備
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    renderMarkdown.mockReset();
+    renderMarkdown.mockImplementation(() => {
+      const root = document.createElement("div");
+      root.innerHTML = "<p>D-1 を確認</p>";
+      return root;
+    });
+    const titles = () => "D-1の題";
+    const changeSets = () => null;
+    const before = vi.fn();
+    const after = vi.fn();
+    const { container, rerender } = render(<PostBody body="D-1 を確認" titles={titles} changeSets={changeSets} onOpenItem={before} onOpenChangeSet={vi.fn()} onOpenThread={vi.fn()} />);
+    await waitFor(() => { expect(container.querySelector("button")).not.toBeNull(); });
+    const button = container.querySelector("button");
+    // 実行
+    rerender(<PostBody body="D-1 を確認" titles={titles} changeSets={changeSets} onOpenItem={after} onOpenChangeSet={vi.fn()} onOpenThread={vi.fn()} />);
+    button?.click();
+    // 検証
+    expect(renderMarkdown).toHaveBeenCalledTimes(1);
+    expect(button).toBeInTheDocument();
+    expect(before).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledWith("D-1");
+  });
 });

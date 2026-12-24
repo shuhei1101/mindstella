@@ -116,21 +116,12 @@ notes:
   単体テスト: 同じフォルダの `modal-frame.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   スタイル: 横の `modal-frame.module.css` に、見出しの行・見出し・説明・読み上げのみの見出しのクラスを持たせる。`confirm-dialog` は `@mantine/modals` が土台を描くため、このファイルの見出しの行・見出し・説明のクラスを指定して見た目を共有する
   使用する側: '`history-dialog`・`settings-confirm-dialog`・`voice-cancel-dialog`・`search-dialog`・`local-rule-panel`・`detail-fullscreen`・`diagram-viewer`。それぞれの CSS Modules から、見出しと読み上げのみの見出しのクラスを削除する'
-  再利用と新規作成の判定: |-
+  再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `ModalFrame` | Modal・Dialog・モーダル・見出し・閉じる | 使用する側の 7 ファイルが `Modal.Root` から組む土台、Mantine の `Modal` | 新規作成し、7 ファイルの組み立てをここへ移す（判定フローチャート『再利用と新規作成の選び方』の q4 が YES、q5 が NO）。Mantine の `Modal` を使用しない理由は部品設計『モーダルの土台』に記載した |
-    | `useFocusReturn`（内部のフック） | フォーカスを戻す・戻し先・returnTo・returnFocus・activeElement | `diagram-viewer`・`search-dialog`・`local-rule-panel` が個別に持つ処理、Mantine の `useFocusReturn` | 3 か所の処理は役割が同じため、`ModalFrame` へ移して個別の処理を削除する。Mantine のフックは「閉じた後のフォーカス」の注記の理由で使用しない |
-    | 型 `ReturnFocusTo` | returnTo・returnFocus・focusTarget・HTMLElement の並びを返却する型 | Mantine の `returnFocus`（真偽値）、`useFocusAfterAddTarget`（コメントを追加した後に移す先の設定値を返却するフック） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q2 が NO）。候補の並びを、閉じた後に求める関数の型が無い。`ModalFrame` と `settings-confirm-dialog` の props で共有する |
   閉じた後のフォーカス: |-
-    開く前のフォーカスを覚えて閉じた後に移す処理は、同じファイルの内部のフック `useFocusReturn` が持つ。
-
-    1. `opened` が真になった描画の間に、`document.activeElement` を開く前の要素として state に記録する（開いた状態で描き始めた場合は最初の描画。中身が `autofocus` や `ref` でフォーカスを移す前に記録する）
-    2. `opened` が偽になったか、部品が削除された後の次のタスクで、次を実行する（背面の `inert` は、閉じた後の DOM の変化で外れる）
-       - `document.activeElement` が `body` でない場合、移さない（使用する側が別の要素へ移した場合と、開発時の再実行で `useEffect` の片付けが呼ばれた場合）
-       - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、先頭から順に `focus()` を呼んで、フォーカスを受けた要素で終える（`document.activeElement` で判定する。画面に無い要素と、`display: none` の要素は受けない）
-       - `returnFocusTo` が無く、開く前の要素が `body` の場合、移さない
-       - どの候補も受けなかった場合、画面の `main` に `tabindex` が無ければ `tabindex="-1"` を付け、`focus({ preventScroll: true })` を呼ぶ
+    `useFocusReturn({ opened, returnFocusTo })`（モジュール構成『use-focus-return』）を呼ぶ。
 
     `Modal.Root` には `returnFocus={false}` を指定する。Mantine の `returnFocus` は、`opened` が偽から真へ変わった時の要素を覚えるため、開いた状態で描き始めるモーダルでは働かず、閉じる間に描き直したボタンへも戻せない（規約『部品・表・フォーカスのキー操作』の `mantine-02` の例外）
   ツールチップ: '`closeLabel` で描くボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）に固定する。モーダルは Esc で `onClose` を呼ぶため、使用する側では指定しない'
@@ -147,12 +138,3 @@ notes:
     - mdmark の部品と本文のマーカーのツールチップを検出しないため、詳細の全画面が同時に閉じる
     - モーダルを重ねると、1 回の Esc で両方が閉じる。単体テストの環境で、2 つの `ModalFrame` の `onClose` が 1 回ずつ呼ばれることと、一番手前の判定に替えると手前の `onClose` のみが呼ばれることを確認した
 visibility: internal
-function_types:
-  - name: ReturnFocusTo
-    title: フォーカスを移す候補の取得
-    container: frontend/src/shared/components/modal-frame.tsx
-    usecase: 共通
-    summary: 閉じた後にフォーカスを移す候補を、優先する順に返却する関数
-    returns:
-      type: readonly (HTMLElement | null)[]
-      description: 候補の並び。画面に無い候補は `null`

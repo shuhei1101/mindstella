@@ -101,6 +101,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: rem(4px);
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
   font-weight: 600;
 }
@@ -118,6 +119,8 @@
 }
 
 .link {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--mantine-color-mark);
   text-decoration-line: underline;
 }

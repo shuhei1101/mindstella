@@ -1,5 +1,6 @@
 // コメントの一覧・スレッド・レビュー中の書き込みの計算
 import type { MdmarkComment } from "@/shared/adapters/mdmark-elements";
+import { targetLabel } from "@/shared/core/edits";
 import type { Location } from "@/shared/core/records";
 
 /** スレッドの書き込み 1 件（`GET /api/threads` の `threads[].posts[]`） */
@@ -121,7 +122,7 @@ export const threadTimeline = (thread: Thread): TimelineEntry[] => {
 export const reviewLabel = (item: ReviewItem): string => {
   if (item.thread !== null) return `${item.thread} への返信`;
   if (item.target === null) return "項目を指さないコメント";
-  return isChoice(item) ? `${item.target} への案の選択` : `${item.target} へのコメント`;
+  return `${targetLabel(item.target)} への${isChoice(item) ? "案の選択" : "コメント"}`;
 };
 
 /** 案の選択か（`choice` を持つ） */

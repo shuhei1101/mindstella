@@ -10,6 +10,7 @@ import pytest
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dicts
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
+from preview_focus_helpers import assert_focused_without_tooltip, topbar_button
 from preview_comment_helpers import read_workspace_yaml
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
@@ -811,3 +812,19 @@ def test_escape_when_focus_outside(page: Page, spa_comments_preview: tuple[str, 
     page.keyboard.press("Escape")
     # 検証
     expect(_panel(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize("opener", [pytest.param("絞り込み", id="filter_drawer"), pytest.param("表示の設定", id="display_settings")])
+def test_focus_when_switched(page: Page, spa_preview: str, opener: str) -> None:
+    """ドロワーかほかの左のパネルを開いたままコメントの一覧へ切り替えると、開いた一覧の見出しにフォーカスを残し、前に開いていたボタンへ移さない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    open_spa(page, spa_preview, "?tab=decisions")
+    topbar_button(page, opener).click()
+    expect(page.get_by_role("dialog", name=opener)).to_be_visible()
+    # 実行
+    topbar_button(page, "コメント").click()
+    # 検証
+    panel = page.get_by_role("dialog", name="コメント")
+    expect(panel).to_be_visible()
+    assert_focused_without_tooltip(page, panel.get_by_role("heading", name="コメント", exact=True))

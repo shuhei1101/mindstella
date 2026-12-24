@@ -1,0 +1,50 @@
+$ ruff check plugins tests tools
+All checks passed!
+rc=0
+$ basedpyright --pythonpath {仮想環境の Python} --writebaseline --baselinefile {ベースラインのコピー}
+updated undefined with 1554 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+rc=0
+$ diff -u .basedpyright/baseline.json {ベースラインのコピー}
+rc=0
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 69 files, 327 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+rc=0
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+rc=0
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+rc=0
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+rc=0

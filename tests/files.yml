@@ -68,6 +68,18 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
+- path: integration/conftest.py
+  name: 結合テストの共通の fixture
+  description: Chromium を端末の音声のサーバーへ接続させずに起動する fixture。結合テストのブラウザの起動の引数を変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:フィクスチャ
+  - topic:結合テスト
+  - topic:音声
+  related:
+  - to: TP-489-1
+    type: see_also
 - path: integration/preview/conftest.py
   name: プレビューの結合テストの共通の fixture
   description: プレビューの結合テストの共通 fixture。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1596,6 +1608,17 @@ files:
   tags:
   - tool:playwright
   - topic:結合テスト
+- path: integration/preview/test_browser_audio.py
+  name: 結合テストの Chromium の音声の出力の確認
+  description: 応答しない音声のサーバーの代わりを指定した Chromium で、AudioContext の作成が画面を止めないことの結合テスト。ブラウザの起動の引数を変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:結合テスト
+  - topic:音声
+  related:
+  - to: TP-489-1
+    type: see_also
 - path: integration/preview/test_spa_pending_edits_screen.py
   name: 画面設計『保存待ちのパネル.tsx』の結合テスト
   description: 画面設計『保存待ちのパネル.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2016,6 +2039,16 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:キー操作
+- path: integration/preview/preview_focus_helpers.py
+  name: パネルを閉じた後のフォーカスの結合テストの補助
+  description: 左のパネルとドロワーを閉じる操作と、閉じた後のフォーカスとツールチップの検証。閉じた後のフォーカスの結合テストを追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:フォーカス
 - path: integration/preview/preview_favorites_helpers.py
   name: お気に入りの画面の結合テストの補助
   description: 画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。テストの準備や共有の操作を追加・変更するときに読む。

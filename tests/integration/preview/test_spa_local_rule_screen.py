@@ -744,3 +744,16 @@ def test_full_screen_restored_when_recording_opened(
     # 検証
     expect(full.get_by_role("button", name=re.compile("^コメント（"))).to_have_attribute("aria-pressed", "true")
     expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()
+
+
+def test_review_buttons_label(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
+    """レビュー中のコメントの「修正」「削除」の読み上げの名前は、「CLAUDE.md へのコメント」で始める（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(make_item("D-1"), comments=(make_comment("C-1", target="local-rule", body="出典の書き方も決める"),))
+    open_spa(page, url, RULE_SEARCH)
+    # 実行
+    _pane(page).get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile("^コメント")).click()
+    # 検証
+    row = _pane(page).locator("li[data-comment='C-1']")
+    expect(row.get_by_role("button", name="CLAUDE.md へのコメントを修正", exact=True)).to_be_visible()
+    expect(row.get_by_role("button", name="CLAUDE.md へのコメントを削除", exact=True)).to_be_visible()

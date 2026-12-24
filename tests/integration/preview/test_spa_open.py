@@ -42,6 +42,7 @@ from preview_fixture_types import (
     WritePreview,
     WriteReviewPreview,
 )
+from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_focused_without_tooltip, close_left_layer, topbar_button
 from preview_heading_diff_helpers import (
     RANGE,
     RANGE_HEADINGS_AFTER,
@@ -113,6 +114,7 @@ from workspace_fixtures import (
     RECORD_DIR,
     CallTool,
     MakeComment,
+    MakeEdit,
     MakeItem,
     MakePost,
     MakeThread,
@@ -3376,3 +3378,105 @@ def test_normal_when_returned_from_another_edit(
     expect(open_edit(page, other, "C-2").locator("textarea")).to_have_value(SECOND_BODY)
     assert patched == []
     assert read_review_bodies(root) == [FIRST_BODY, SECOND_BODY]
+
+
+@pytest.mark.parametrize("way", CLOSE_WAYS)
+@pytest.mark.parametrize(
+    ("panel", "opener", "close_name"),
+    [
+        pytest.param("pending", "保存待ち", "保存待ちの編集を閉じる", id="pending"),
+        pytest.param("comments", "コメント", "コメントの一覧を閉じる", id="comments"),
+        pytest.param("display", "表示の設定", "表示の設定を閉じる", id="display"),
+    ],
+)
+def test_normal_when_opened_panel_closed(
+    page: Page,
+    write_panels_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    make_thread: MakeThread,
+    panel: str,
+    opener: str,
+    close_name: str,
+    way: CloseWay,
+) -> None:
+    """`panel` を指定して開いた左のパネルを閉じると、`panel` を除外し、そのパネルを開くトップバーのボタンへフォーカスを移す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url, _ = write_panels_preview(make_item("D-1"), edits=(make_edit("E-1"),), threads=(make_thread("TH-1"),))
+    open_spa(page, url, f"?tab=decisions&panel={panel}")
+    side_panel = page.locator("[data-side-panel]")
+    expect(side_panel).to_be_visible()
+    # 実行
+    close_left_layer(page, way, close_name)
+    # 検証
+    expect(side_panel).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"[?&]panel="))
+    assert_focused_without_tooltip(page, topbar_button(page, opener))
+
+
+# 左のパネルを開く search・左のパネルの中の押す要素・開くパネルの名前・閉じるボタンの名前・閉じた後に残る search
+ITEM_FROM_PANEL = {
+    "thread": ("?tab=docs&panel=comments&thread=TH-1", "[data-part=body] button", "詳細", "詳細を閉じる", ("panel=comments", "thread=TH-1")),
+    "review": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-1'] button:has-text('A-1の題')", "詳細", "詳細を閉じる", ("panel=comments", "review=1")),
+    "edited": ("?tab=docs&panel=pending", "h3 button:has-text('A-1')", "詳細", "詳細を閉じる", ("panel=pending",)),
+    "added": ("?tab=docs&panel=pending", "h3 button:has-text('足すタスク')", "タスクを追加", "追加の入力を閉じる", ("panel=pending",)),
+}
+
+
+@pytest.mark.parametrize(
+    ("source", "width"),
+    [
+        pytest.param("thread", 1280, id="thread-w1280"),
+        pytest.param("thread", 390, id="thread-w390"),
+        pytest.param("review", 1280, id="review-w1280"),
+        pytest.param("edited", 1280, id="edited-w1280"),
+        pytest.param("edited", 390, id="edited-w390"),
+        pytest.param("added", 1280, id="added-w1280"),
+        pytest.param("added", 390, id="added-w390"),
+    ],
+)
+def test_normal_when_item_from_panel_closed(
+    page: Page,
+    write_panels_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    make_comment: MakeComment,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    source: str,
+    width: int,
+) -> None:
+    """左のパネルの中から開いた詳細パネル・項目の追加の入力を閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": width, "height": 800})
+    url, _ = write_panels_preview(
+        make_item("A-1"),
+        edits=(
+            make_edit("E-1", target="A-1", key="description", value="後の説明"),
+            make_edit("E-2", target="new-1", op="item-add", key="tasks", value={"title": "足すタスク", "task_type": "作業", "status": "未着手"}, before=None, base=None),
+        ),
+        comments=(make_comment("C-1", target="A-1"),),
+        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")),),
+    )
+    search, pressed_selector, opened_name, close_name, kept = ITEM_FROM_PANEL[source]
+    open_spa(page, url, search)
+    pressed = page.locator("[data-side-panel]").locator(pressed_selector)
+    opened = page.get_by_role("complementary", name=opened_name)
+    # 実行
+    pressed.click()
+    # 検証（閉じるボタンが、左のパネルとグレーアウトより前面にあって押せる）
+    expect(opened).to_be_visible()
+    # 実行
+    opened.get_by_role("button", name=close_name).click()
+    # 検証
+    expect(opened).to_have_count(0)
+    expect(page.locator("[data-side-panel]")).to_be_visible()
+    expect(page).not_to_have_url(re.compile(r"[?&]id="))
+    assert [value for value in kept if value not in page.url] == []
+    page.mouse.move(0, 0)
+    assert_focused_without_tooltip(page, pressed)
+    # 実行（続けて Enter を押す）
+    page.keyboard.press("Enter")
+    # 検証
+    expect(opened).to_be_visible()

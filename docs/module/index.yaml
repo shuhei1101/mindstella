@@ -600,3 +600,9 @@ items:
     summary: サーバー / 移行 / raise_mdmark_version_with_fill.py
   - page: MOD-1017-3.ts.yaml
     summary: プレビュー / use-review-editing
+  - page: MOD-1024-1.ts.yaml
+    summary: プレビュー / use-focus-return
+  - page: MOD-1024-2.ts.yaml
+    summary: プレビュー / focus-targets
+  - page: MOD-1024-3.ts.yaml
+    summary: プレビュー / right-entry-store

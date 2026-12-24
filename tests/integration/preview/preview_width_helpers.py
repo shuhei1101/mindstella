@@ -39,3 +39,21 @@ def assert_no_horizontal_scroll(page: Page, panel: Locator) -> None:
         "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
     )
     assert panel.evaluate(_FITS_JS), panel.evaluate("(e) => [e.scrollWidth, e.clientWidth]")
+
+
+# 要素の文字が 2 行以上に折り返され、全ての文字が領域の左右の端の中にあるか
+_TEXT_WRAPPED_JS = """(target, area) => {
+  const range = document.createRange();
+  range.selectNodeContents(target);
+  const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+  const { left, right } = area.getBoundingClientRect();
+  const inside = rects.every((rect) => rect.left >= left - 1 && rect.right <= right + 1);
+  return inside && new Set(rects.map((rect) => Math.round(rect.top))).size > 1;
+}"""
+
+
+def assert_text_wrapped(area: Locator, target: Locator) -> None:
+    """target の文字が領域 area の幅で折り返されて全て見え、area が横にスクロールしないことを確認する。"""
+    assert area.evaluate(_FITS_JS), area.evaluate("(e) => [e.scrollWidth, e.clientWidth]")
+    handle = area.element_handle()
+    assert target.evaluate(_TEXT_WRAPPED_JS, handle)

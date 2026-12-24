@@ -4,6 +4,7 @@ import { getRouteApi, useRouter, useRouterState, type HistoryState } from "@tans
 import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
+import { useRightEntryStore } from "@/shared/stores/right-entry-store";
 
 const route = getRouteApi("/");
 
@@ -42,10 +43,10 @@ type PreviewSearchApi = {
   fromList: boolean;
   /** 今の履歴の行が、タブを押して選んだマーカーを持つか */
   tabPicked: boolean;
-  /** 項目を開く・移る（履歴に追加する）。一覧から開くときは `fromList` を引き渡す */
-  openItem: (id: string, options?: { fromList: boolean }) => void;
-  /** 一覧の並びの前後の項目を開く（履歴に追加する） */
-  openSibling: (id: string) => void;
+  /** 項目を開く・移る（履歴に追加する）。一覧から開くときは `fromList`、詳細パネルか左のパネルの中から開くときは `within` を引き渡す */
+  openItem: (id: string, options?: { fromList?: boolean; within?: boolean }) => void;
+  /** 一覧の並びの前後の項目を開く（履歴に追加する）。`within` は `openItem` と同じ */
+  openSibling: (target: { id: string; within?: boolean }) => void;
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
   backItem: () => void;
   forwardItem: () => void;
@@ -141,7 +142,10 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     router.history.flush();
     void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, tabPicked: false, seq: nextSeq }) });
   };
-  const openItem = (id: string, options?: { fromList: boolean }): void => {
+  // 右のパネルを、パネルの中と外のどちらから開いたかを記録する（閉じた後にフォーカスを移す場所が変わる）
+  const { enter } = useRightEntryStore.getState();
+  const openItem = (id: string, options?: { fromList?: boolean; within?: boolean }): void => {
+    enter(options?.within === true);
     // 描かれないまま残る依頼を終える（続けて移る側は、この後に依頼し直す）
     useListOrderStore.getState().finishLocate();
     pushTrail(id, { id, full: search.full, h: undefined, rule: undefined }, options?.fromList === true);
@@ -153,8 +157,8 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     fromList: location.fromList === true,
     tabPicked,
     openItem,
-    openSibling: (id) => {
-      openItem(id, { fromList: true });
+    openSibling: ({ id, within = false }) => {
+      openItem(id, { fromList: true, within });
     },
     backItem: () => {
       goItem(trail.position - 1);
@@ -228,6 +232,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       apply(patch, true);
     },
     openList: (tab, patch) => {
+      enter(false);
       const next = patch.id === undefined ? EMPTY_TRAIL : { items: [patch.id], position: 0, seqs: [seq + 1] };
       void navigate({ search: { f: {}, tab, ...patch }, state: (previous) => ({ ...previous, trail: next, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
@@ -262,10 +267,12 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         apply({ panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, true);
         return;
       }
+      enter(false);
       const items = [...trail.items.slice(0, trail.position + 1), target.item];
       void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, rule: undefined, panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
     openFromSearch: (tab, id) => {
+      enter(false);
       const { diff, panel, thread, review, tstatus, ttag } = search;
       const next: PreviewSearch = { f: {}, tab, id, diff, panel, thread, review, tstatus, ttag };
       const same = (tab ?? "overview") === (search.tab ?? "overview");

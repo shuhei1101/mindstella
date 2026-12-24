@@ -6,7 +6,9 @@ import { Icon, StatusMark } from "@/shared/components/icon";
 import type { Filters } from "@/shared/core/filters";
 import { PresetSave, type PresetSaveProps } from "@/shared/components/preset-save";
 import { TagExprEditor } from "@/shared/components/tag-expr-editor";
+import { openerButton } from "@/shared/core/focus-targets";
 import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
+import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { simpleTagsOf, type PresetChoice, type PresetFilter } from "@/shared/core/presets";
 
 import classes from "./filter-drawer.module.css";
@@ -102,6 +104,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
     };
   }, []);
   useEscapeLayer("drawer", onClose);
+  useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("filter")] });
   // 簡易で表せない式は、タグの条件を詳細の表示にする
   const complex = tagExpr !== null && simpleTagsOf(tagExpr) === null;
   const [writing, setWriting] = useState(complex);

@@ -520,4 +520,18 @@ describe("DetailComments の修正の音声入力", () => {
     const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
     expect(await within(pane).findByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeInTheDocument();
   });
+
+  // ローカルルールへのレビュー中の書き込みのボタンの名前は CLAUDE.md へのコメントで始まる（正常系）
+  test("detail_comments_when_local_rule (review)", async () => {
+    // 準備
+    const items = [{ id: "C-1", target: "local-rule", target_title: "CLAUDE.md", loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
+    renderRoute("/?rule=1");
+    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    // 実行
+    await userEvent.click(within(await within(pane).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ }));
+    // 検証
+    expect(await within(pane).findByRole("button", { name: "CLAUDE.md へのコメントを修正" })).toBeInTheDocument();
+    expect(within(pane).getByRole("button", { name: "CLAUDE.md へのコメントを削除" })).toBeInTheDocument();
+  });
 });

@@ -219,7 +219,6 @@ notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   修正の入力の音声入力: '`voiceTargetFor` は、向けた先が `{review, thread, target}` のとき、開く画面が `thread` ならそのスレッド、`review` ならコメントの一覧のレビュー中の書き込みの画面、`panel`・`full` なら `target` の詳細パネル（詳細の全画面）を開く。`discardVoice` に渡す `exists` は、`review` の向けた先をレビュー中のコメント（`commentsQuery` の `items`）にその ID があるかで確かめる。単体テストに、修正の入力で録音中にトップバーの表示を押すとレビュー中の書き込みの画面が開き、ほかの画面でそのコメントが記録から無くなって再読み込みすると録音を捨てる場合（`test_preview_shell_when_review_voice`）を追加する。画面からの削除・送信で捨てる経路は `use-comments` の `useRemoveComment`・`useSendComments` が `discardReviewVoice` を呼ぶ'
   絞り込みの候補: '`SearchDialog` に `useFilterCandidatesStore` の `groups` を値ごとに展開した `filterCandidates` と、`apply` を呼んでから `search`・`q` を外す `onApplyFilter` を渡す（`apply` が null の画面ではどちらも渡さない）。`search`・`q` を外す書き換えは積まずに置き換え、積むのは `apply` の 1 つだけにする。単体テスト `test_preview_shell_when_search_filter_candidate`（資料の画面で全体の検索に「廃」を入れ、「タグ = 廃止」を押すと、search が `tab=docs&f.tags=廃止` で履歴が 1 つ増える）を追加する'
-  コメントの一覧から開いた詳細パネル: コメントの一覧の `onOpenItem` には、`openItem` を呼ぶ前に `useState` の `detailFromComments` を真にする関数を指定する。`search.panel` が変わったら、描いている途中で前の `panel` と比べて `detailFromComments` を偽に戻す（`useEffect` を使用しない）。`raised` を `detailFromComments && search.panel === "comments" && search.id !== undefined` として求め、`DetailPanel` の `raised` と `CommentsPanel` の `detailRaised` に指定する。詳細パネルの中のリンクで別の項目へ移っても真のままにする。単体テスト `test_preview_shell_when_detail_from_comments`（表示の幅 1440、`?tab=tasks&panel=comments&thread=TH-1` でスレッドの向けた項目 T-1 を押すと、詳細パネルが `data-raised` を持ち、コメントの一覧が `aria-modal` を持たない）と `test_preview_shell_when_detail_before_comments`（先に `?tab=tasks&id=T-1` を開いてからトップバーでコメントの一覧を開くと、コメントの一覧が `aria-modal` を持ち、詳細パネルが `data-raised` を持たない）を追加する
   お気に入り: "`useLegacyFavoritesMigration()`（モジュール構成『use-favorites』）を呼ぶ。`useFavoriteNotice()` が null でない間、画面の下に保存の通知と同じ位置で `role=\"alert\"` の `text` を出し、`at` が変わるたびに 6 秒後の `clearFavoriteNotice` を予約する（表示の設定の通知と同じタイマー）。単体テスト `test_preview_shell_when_favorite_failed`（`showFavoriteFailure('書き込めません')` の後に「お気に入りを変更できませんでした。書き込めません」の alert が出て、6 秒後に消える）を追加する"
   詳細パネルと左のパネルの重なり: '`DetailPanel` の `overlapsLeft` に、詳細パネルがグレーアウトの下にならない間（`raised` が真か、`search.panel` が `comments` で『prefs-store』の `usePrefs().commentsPinned` が真）を求めて指定する。保存待ちのパネル・表示の設定はピン止めを持たないので `raised` だけで決定する。単体テスト `test_preview_shell_when_detail_overlaps_left`（表示の幅 1440。コメントの一覧をピン止めして `?tab=tasks&panel=comments&id=T-1` を開き、詳細パネルの本文を押すと詳細パネルの `data-layer` が `front` になり、続けてコメントの一覧の中を押すと `back` になる。ピン止めしていないときは詳細パネルが `data-layer` を持たない）を追加する'
   残っている録音: '`useVoiceTopbar` は、記録を取得し終えた最初の描画で `restoreVoice(workspaceIdOf(), voiceExists)` を 1 回呼ぶ（配る書き出しでは呼ばない）。トップバーの `voiceNotice` に `notice` の `kind`・`text`・`result` を指定し、`onOpenVoice` は `restorable` のとき `openRestoredVoice` を呼んでから入力欄を開いて「挿入」へフォーカスを移す。`onTranscribeVoiceNotice` は `transcribeOrphanVoice`、`onDiscardVoiceNotice` は `cancelVoice`、`onCopyVoiceNotice` は `result` を `navigator.clipboard.writeText` で入れる。トップバーの `voice`（音声入力中の表示）には `phase` が `restored` の `session` を指定しない。`orphan-result` を × で閉じた後は `restoreVoice` で次の戻す対象を取る'
@@ -229,7 +228,9 @@ notes:
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `detailTab` の状態 | `DetailTab`・`tab`・`selection`・`detailFromComments` | モジュール構成『detail-panel』の `DetailContent` の `{id, tab}` の `useState`、このファイルの `detailFromComments`（描画中に戻す状態） | 既存を広げる（`DetailContent` の状態を詳細パネルと詳細の全画面の共通の親のここへ引き上げる。戻し方は `detailFromComments` と同じ描画中の比較にする） |
+    | `detailTab` の状態 | `DetailTab`・`tab`・`selection`・`rightOrigin` | モジュール構成『detail-panel』の `DetailContent` の `{id, tab}` の `useState`、このファイルの `rightOrigin`（描画中に戻す状態） | 既存を広げる（`DetailContent` の状態を詳細パネルと詳細の全画面の共通の親のここへ引き上げる。戻し方は `rightOrigin` と同じ描画中の比較にする） |
+    | `rightOrigin` の状態 | 一覧から開いた・detailFromComments・origin・raised | このファイルの `detailFromComments`（コメントの一覧から詳細パネルを開いたか） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。保存待ちのパネルと、押した要素も持たせる |
+    | 型 `RightOrigin`・内部のフック `useRightOrigin`・`useRightFocusReturn`・内部の関数 `rightFocusCandidates` | 開いた左のパネル・フォーカスの候補・origin・candidates・focusFirst | モジュール構成『use-focus-return』の `useFocusReturn` と、『focus-targets』の検索の関数 | 別に新規作成する（同フローチャートの q4 が NO）。`rightOrigin` の更新と、詳細パネル・項目の追加の入力の候補の決め方は外枠のみが使用するため、このファイルの内部に配置し、`PreviewShell` の処理を増やさないように分ける。フォーカスの移動は `useFocusReturn` を呼ぶ |
     | `voiceFocusTarget`（録音へ戻った後にフォーカスを移す要素） | voice-insert・voice-busy・focus・フォーカス | このファイルの `focusVoiceInput`（要素の検索とフォーカスの移動を 1 つの関数で行う） | 既存を広げる（モーダルの中でフォーカスを戻す処理でも同じ要素を検索するため、検索の部分を `focusVoiceInput` から切り出す） |
     | `RULE_VIEW`（内部の定数。ペインを開いた時点のタブと全画面） | tab・full・main・初めの値 | モジュール構成『local-rule-panel』の `LocalRulePanel` が持っていた `useState` の初期値 | 既存を広げる（状態と一緒に、親のここへ移す）。初期値と、ペインを閉じた後に戻す値の 2 か所で使用するため、ファイル先頭の定数にする（判定フローチャート『設定値の置き場所』） |
   ローカルルールへ向けたコメントの向けた先: 'コメントの一覧・スレッド・レビュー中の書き込みの向けた先を押したときの `openItemFromComments` は、ID が `LOCAL_RULE_TARGET` なら `openRule(true)` でローカルルールのペインを開く（履歴に追加する）。単体テスト `test_preview_shell_when_local_rule_target`（`target: local-rule` のスレッド TH-7 を開き、向けた先の「CLAUDE.md」を押す。ペインが開き、URL に `rule=1` があり `id` が無い）を追加する'
@@ -237,7 +238,7 @@ notes:
     記録に合わない search の値を除外する処理は、ファイルの中の部品 `SearchNormalizer`（何も描かない）が持つ。『use-preview-search』の `tabPicked` を `normalizeSearch` の `context` に指定し、`useEffect` の依存の配列にも加えて、search が同じままマーカーのみが変わった場合も確認し直す。
 
     確認するのはルーターの `status` が `idle` の場合のみにし、`idle` になった時点でも確認し直す。移動の途中（`pending`）は、`history.state` が移った後の行、search が移る前の行の値になり、その組み合わせで置き換えると移動を打ち消すため。`status` は移動のたびに変わるため外枠では購読せず、外枠とボードなどの再描画を回避する
-  Esc で閉じる: '`useEscapeClose({ raised: detailRaised, overlapsLeft: detailOverlapsLeft })`（モジュール構成『use-escape-close』）を 1 回呼ぶ。閉じる処理は各パネルとドロワーが `useEscapeLayer` で登録し、外枠からは渡さない。`ItemAddPanel` の `overlapsLeft` にも `detailOverlapsLeft` を指定する'
+  Esc で閉じる: '`useEscapeClose({ raised: rightRaised, overlapsLeft: detailOverlapsLeft })`（モジュール構成『use-escape-close』）を 1 回呼ぶ。閉じる処理は各パネルとドロワーが `useEscapeLayer` で登録し、外枠からは渡さない。`ItemAddPanel` の `overlapsLeft` にも `detailOverlapsLeft` を指定する'
   音声入力へ戻った後のフォーカス: '`focusVoiceInput` は、描画を待ってから `[data-focus="voice-insert"]` があればそのボタンへ、無ければ `[data-focus="voice-busy"]` を囲む `form` の入力欄へフォーカスを移す（属性はモジュール構成『send-form』が付ける）。文字の「修正」のボタンは読み上げの名前が「修正」で、文字起こし中も「文字起こし中」という名前にならないため、名前では探さない'
   録音していた入力欄を開く: |-
     `onOpenVoice` は次の順に処理する。
@@ -249,4 +250,55 @@ notes:
     `voiceTargetFor` は、向けた先の項目が `LOCAL_RULE_TARGET` の場合に `{ rule: true }` を返却する（修正の入力とコメントの入力のどちらも。レビュー中の書き込みの画面で録音した場合を除く）。録音の向けた先があるかの確認（`voiceDestinationExists`）の項目には、記録に無い `LOCAL_RULE_TARGET` を加える。
     `ruleView`（`{ tab: "main" | "comments"; full: boolean }`）は `detailTab` と同じくここで持ち、`LocalRulePanel` の `view`・`onView` に指定する。
     `detailTab`・`ruleView` は、`search.id`・`search.rule` が前の描画から無くなったときだけ、描画している途中で初めの値に戻す。無いままの描画では戻さない（閉じた詳細を開く前に「コメント」を選んでも、画面を移るまで保つため）
+  左のパネルから開いた右のパネル: |-
+    コメントの一覧の `onOpenItem` と保存待ちのパネルの `onOpen` では、詳細パネルか項目の追加の入力を開く前に、`useState` の `rightOrigin`（`{ panel: "comments" | "pending"; element: Element | null; shown: boolean; returns: boolean } | null`）を、そのパネルの種類・`document.activeElement`・`shown: false`・`returns: true` にする。項目は `openItem(id, { within: true })` で開き、項目の追加の入力を開く場合は、先に `closeItem()` で詳細パネルを閉じ（追加の入力は `search.id` が無い場合のみ描くため）、`useRightEntryStore`（モジュール構成『right-entry-store』）の `enter(true)` を呼ぶ。`returns` は、閉じた後に左のパネルの中へフォーカスを移すか。ローカルルールのペインと設定の画面を開く場合は書き換えない。
+
+    描画している途中で前の値と比べ、次のとおり更新する（`useEffect` を使用しない）。
+
+    - `search.panel` が変わった場合、`null` に戻す
+    - `useRightEntryStore` の `entry` が変わり、`within` が偽の場合、`returns` を偽にする（一覧の行・項目追加のボタン・全体の検索・重なった ID の通知・音声入力の表示から開いた場合）
+    - 詳細パネルか項目の追加の入力を開いている場合、`shown` を真にする
+    - どちらも開いておらず、`shown` が真の場合、`null` に戻す。`shown` が偽の間は戻さない（項目の追加の入力を閉じてから詳細パネルを開くまでの描画で失わないため）
+
+    `rightOrigin.panel` が `search.panel` と同じで、詳細パネルか項目の追加の入力を開いている間を `rightRaised` とし、`DetailPanel`・`ItemAddPanel` の `raised` と `CommentsPanel` の `detailRaised` に指定する。詳細パネルの中のリンクで別の項目へ移っても真のままにする。`returns` が偽になっても重なり順は変えない。全体の検索で別の項目を開いた場合に、開いた詳細パネルをコメントの一覧とグレーアウトの後ろへ移さないため。
+
+    次の単体テストを追加する。
+
+    - `test_preview_shell_when_detail_from_comments`: 表示の幅 1440、`?tab=tasks&panel=comments&thread=TH-1` でスレッドの向けた項目 T-1 を押すと、詳細パネルが `data-raised` を持ち、コメントの一覧が `aria-modal` を持たない
+    - `test_preview_shell_when_detail_before_comments`: 先に `?tab=tasks&id=T-1` を開いてからトップバーでコメントの一覧を開くと、コメントの一覧が `aria-modal` を持ち、詳細パネルが `data-raised` を持たない
+    - `test_preview_shell_when_opened_from_pending`: T-1 の編集と、追加する項目の編集を持ち、`?tab=tasks&panel=pending` で保存待ちのパネルの見出しを押す。`parametrize`: T-1 / 追加する項目 / 追加する項目を開いた後に T-1 / T-1 を開いた後に追加する項目。どれも URL に `panel=pending` が残り、開いた詳細パネルか項目の追加の入力が `data-raised` を持つ
+  閉じた後のフォーカス: |-
+    詳細パネルは詳細の全画面と排他で描画し、行き来のたびに画面から削除されるため、閉じたかをここで判定する。`useFocusReturn`（モジュール構成『use-focus-return』）を、詳細パネルと項目の追加の入力のそれぞれについて呼ぶ。
+
+    - `opened` は、詳細パネルでは `search.id` の項目が記録にあるか（全画面を含む）、項目の追加の入力ではそれを描いているかにする。記録に無い ID の URL を開いた直後に `id` を除外しても、フォーカスを移さない
+    - 開いている間の `search.id` と、`rightRaised` と `rightOrigin.returns` が真の場合の `rightOrigin` を、`useEffect` で `useRef` に記録する。`returnFocusTo` は、閉じる直前に記録した値を参照する
+    - `returnFocusTo` は、記録した `rightOrigin` があれば `[rightOrigin.element, leftPanelHeading()]`、無ければ詳細パネルは `[listedItem(id)]`、項目の追加の入力は `[addItemButton()]` を返却する（モジュール構成『focus-targets』）
+
+    次の単体テストを追加する。
+
+    - `test_preview_shell_when_detail_closed_focus`: `?tab=tasks&view=table` で詳細パネルを開き、閉じるボタンで閉じる
+
+      | 閉じるまでの操作 | フォーカスがある要素 |
+      | --- | --- |
+      | T-1 の行から開く | T-1 の行 |
+      | T-1 の行から開き、詳細の中のリンクで T-2 へ移る | T-2 の行 |
+      | T-1 の行から開き、全画面にして元の大きさに戻す | T-1 の行 |
+      | スレッドの向けた項目 T-1 から開く | 向けた項目のリンク |
+      | スレッドの書き込みの本文の「T-1」から開く | 本文の「T-1」 |
+      | スレッドの向けた項目 T-1 から開き、T-2 へ移る | 向けた項目のリンク |
+      | スレッドの向けた項目 T-1 から開き、コメントの一覧を閉じる | T-1 の行 |
+      | T-1 の行から開き、絞り込みで T-1 を一覧から除外する | `main` |
+      | コメントの一覧をピン止めし、スレッドの向けた項目 T-1 から開き、表の T-2 の行を押す | T-2 の行 |
+      | スレッドの向けた項目 T-1 から開き、全体の検索で T-2 を開く（詳細パネルが `data-raised` を持つことも確認する） | T-2 の行 |
+
+    - `test_preview_shell_when_add_closed_focus`: 項目の追加の入力を開き、閉じるボタンで閉じる
+
+      | 開く操作 | フォーカスがある要素 |
+      | --- | --- |
+      | 項目追加のボタン | 項目追加のボタン |
+      | コメントの一覧をピン止めし、スレッドの向けた項目 T-1 を開いた後に、項目追加のボタン | 項目追加のボタン |
+      | 保存待ちのパネルの見出し | 押した見出し |
+      | 保存待ちのパネルの見出し（閉じる前に、その編集が無くなる） | パネルの見出し「保存待ち」 |
+
+    - `test_preview_shell_when_unknown_item`: 記録に無い `id` の URL を開くと、`document.activeElement` が `body` のまま変わらない
 visibility: internal

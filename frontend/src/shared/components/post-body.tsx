@@ -1,5 +1,5 @@
 // 書き込みの本文。段落の中の改行を強制改行にして Markdown として描き、表は幅に収まらないときにその中だけ横にスクロールさせ、項目の ID をその項目を開くボタン、記録にあるまとまりを指すリンクをまとまりのリンクにする。mdmark を読み込めないときは本文を文字のまま改行を保って出す
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
 import { renderDiagrams, renderMarkdown, withHardBreaks } from "@/shared/core/body-links";
@@ -32,6 +32,10 @@ const noTitle: LookupTitle = () => null;
 export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index = null, id, className, onOpenItem, onOpenChangeSet, threadTitles = null, onOpenThread }: PostBodyProps) => {
   const { status } = useLibrary("mdmark");
   const host = useRef<HTMLDivElement>(null);
+  // 操作の関数は使用する側が描くたびに替わるため、本文を描き直さずに最新の関数を呼ぶ（描き直すと、押したボタンが画面から無くなる）
+  const openItem = useEffectEvent((item: string) => onOpenItem?.(item));
+  const openChangeSet = useEffectEvent((set: string) => onOpenChangeSet?.(set));
+  const openThread = useEffectEvent<OpenThread>((target) => onOpenThread?.(target));
   useEffect(() => {
     const root = host.current;
     if (root === null || status !== "ready") return undefined;
@@ -43,14 +47,14 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
     drawHtmlBlocks(rendered);
     wrapTables(rendered);
     decorateMarkdown({ root: rendered, fold: false });
-    linkChangeSets({ root: rendered, changeSets, onChangeSet: (set) => onOpenChangeSet?.(set) });
-    buttonizeItemIds({ root: rendered, titles, onOpen: (item) => onOpenItem?.(item) });
-    if (threadTitles !== null) linkThreadIds({ root: rendered, threads: threadTitles, onOpen: (target) => onOpenThread?.(target) });
-    if (index !== null) attachTermTips({ root: rendered, index, onOpen: (item) => onOpenItem?.(item), threads: threadTitles });
+    linkChangeSets({ root: rendered, changeSets, onChangeSet: (set) => { openChangeSet(set); } });
+    buttonizeItemIds({ root: rendered, titles, onOpen: (item) => { openItem(item); } });
+    if (threadTitles !== null) linkThreadIds({ root: rendered, threads: threadTitles, onOpen: (target) => { openThread(target); } });
+    if (index !== null) attachTermTips({ root: rendered, index, onOpen: (item) => { openItem(item); }, threads: threadTitles });
     return () => {
       root.replaceChildren();
     };
-  }, [status, body, titles, changeSets, index, onOpenItem, onOpenChangeSet, threadTitles, onOpenThread]);
+  }, [status, body, titles, changeSets, index, threadTitles]);
   // 読み込めない・読み込み中は文字のまま改行を保って出す
   if (status !== "ready") {
     return (

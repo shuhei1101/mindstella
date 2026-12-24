@@ -62,9 +62,11 @@ type ItemAddPanelProps = {
   edits: readonly PendingEdit[];
   /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft?: boolean;
+  /** 画面の幅によらず、左のパネルより前に出すか */
+  raised?: boolean;
 };
 
-export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false }: ItemAddPanelProps) => {
+export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false, raised = false }: ItemAddPanelProps) => {
   const add = useAddEdit();
   const openAdded = useEditSessionStore((state) => state.openAdded);
   const closeAdd = useEditSessionStore((state) => state.closeAdd);
@@ -110,6 +112,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false 
   return (
     <aside
       aria-label={`${KIND_SPECS[kind].label}を追加`}
+      data-raised={raised || undefined}
       data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}
       className={classes.panel}
       onPointerDownCapture={() => { bringToFront("detail"); }}

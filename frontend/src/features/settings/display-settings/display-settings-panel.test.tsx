@@ -3,10 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { DisplaySettingsPanel } from "@/features/settings/display-settings/display-settings-panel";
+import { useEscapeClose } from "@/shared/hooks/use-escape-close";
+import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
-import { renderRoute } from "@/testing/render";
+import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
 const PREFS_KEY = "mindmap-preview";
 const stored = (): Record<string, unknown> => JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Record<string, unknown>;
@@ -184,5 +187,36 @@ describe("DisplaySettingsPanel Esc", () => {
     // 検証
     expect(stored()["tabOrder"] ?? null).toBeNull();
     expect(isOpen()).toBe(true);
+  });
+});
+
+/** 表示の設定を、トップバーのボタンの代わりのボタンの横に描く */
+const PanelHost = () => {
+  const { search } = usePreviewSearch();
+  useEscapeClose({ raised: false, overlapsLeft: false });
+  return (
+    <>
+      <button type="button" data-focus="open:display">表示の設定を開く</button>
+      <main />
+      {search.panel === "display" ? <DisplaySettingsPanel /> : null}
+    </>
+  );
+};
+
+describe("DisplaySettingsPanel focus", () => {
+  // 閉じた後に、表示の設定のボタンへフォーカスを移す（正常系）
+  test.each([
+    { name: "button", close: async () => { await userEvent.click(screen.getByRole("button", { name: "表示の設定を閉じる" })); } },
+    { name: "escape", close: async () => { await userEvent.keyboard("{Escape}"); } },
+    { name: "scrim", close: async () => { await userEvent.click(document.querySelector("[data-scrim]") ?? document.body); } },
+  ])("display_settings_panel_when_closed ($name)", async ({ close }) => {
+    // 準備
+    await renderInPreviewRouter("/?panel=display", <PanelHost />);
+    await waitFor(() => { expect(screen.getByRole("heading", { name: "表示の設定" })).toHaveFocus(); });
+    // 実行
+    await close();
+    // 検証
+    await waitFor(() => { expect(screen.getByRole("button", { name: "表示の設定を開く" })).toHaveFocus(); });
+    expect(screen.queryByRole("dialog", { name: "表示の設定" })).toBeNull();
   });
 });

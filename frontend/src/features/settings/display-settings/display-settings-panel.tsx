@@ -69,6 +69,7 @@ export const DisplaySettingsPanel = () => {
     <>
       <div data-scrim aria-hidden="true" className={classes.scrim} onClick={close} />
       <LeftPanel
+        opener="display"
         as="section"
         role="dialog"
         aria-modal="true"

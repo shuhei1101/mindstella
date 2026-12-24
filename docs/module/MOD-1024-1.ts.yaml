@@ -1,0 +1,64 @@
+id: MOD-1024-1
+title: プレビュー / use-focus-return
+lead: モーダル・パネル・ドロワーを閉じた後に、フォーカスを決めた要素へ移すフック。閉じた後のフォーカスの移動を変える際に参照する。
+visibility: internal
+functions:
+  - name: useFocusReturn
+    title: 閉じた後のフォーカスの移動
+    kind: フック
+    container: frontend/src/shared/hooks/use-focus-return.ts
+    usecase: 共通
+    summary: '`opened` が偽になったか、使用する部品が画面から削除された後に、フォーカスがどの要素にも無ければ候補へ移す'
+    args:
+      - name: opened
+        type: boolean
+        required: true
+        description: 開いているか。開いている間のみ描く部品は `true` を指定する
+      - name: returnFocusTo
+        type: ReturnFocusTo | undefined
+        required: true
+        description: 閉じた後にフォーカスを移す候補を返却する関数。`undefined` の場合は、開く前にフォーカスがあった要素へ移す
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `opened` が真になった描画の間に、`document.activeElement` を開く前の要素として state に記録する（開いた状態で描き始めた場合は最初の描画。中身が `autofocus` や `ref` でフォーカスを移す前に記録する）
+      2. `opened` が偽になったか、部品が削除された後の次のタスクで、次を実行する（背面の `inert` は、閉じた後の DOM の変化で外れる）
+         - 再び開いている場合、移さない（開発時の再実行で `useEffect` の片付けが呼ばれた場合を含む）
+         - `document.activeElement` が `body` でない場合、移さない（使用する側か、切り替えた先のパネルが別の要素へ移した場合）
+         - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、`body` を除いて先頭から順に『focus-targets』の `focusReturned` を呼んで、真を返却した要素で終える（画面に無い要素と、`display: none` の要素は受けない。`body` を除くのは、押した要素へフォーカスを移さないブラウザで、押した要素として `body` が記録されるため）
+         - `returnFocusTo` が無く、開く前の要素が `body` の場合、移さない
+         - どの候補も受けなかった場合、画面の `main` に `tabindex` が無ければ `tabindex="-1"` を付け、`focus({ preventScroll: true })` を呼ぶ
+    unit_tests:
+      - name: test_use_focus_return
+        case: 正常
+        summary: 閉じた後に、フォーカスを受けた最初の候補へ移す
+        condition: '`main` とボタン A・B を配置し、フックを使用する部品を開いて、中のボタンにフォーカスしてから部品を削除する。`parametrize`: 候補が A・B / `null`・B / 画面から削除した A・B / `body`・B / 空の並び'
+        mock: なし
+        expected: A / B / B / B / `main` にフォーカスがあり、`main` が `tabindex="-1"` を持つ
+      - name: test_use_focus_return_when_not_moved
+        case: 正常
+        summary: 別の要素へ移したフォーカスと、開いている間のフォーカスを変えない
+        condition: '候補に A を指定する。`parametrize`: 閉じる処理の中で B へフォーカスを移す / どの要素にもフォーカスが無い状態で、`StrictMode` の中に開いた状態で描く / `opened` を偽にした直後に真へ戻す'
+        mock: なし
+        expected: B にフォーカスがある / `document.activeElement` が `body` / `document.activeElement` が `body`
+    refs:
+      - IF-489-70#constraints[パネルを閉じた後のフォーカス]
+      - CMP-943-3#
+function_types:
+  - name: ReturnFocusTo
+    title: フォーカスを移す候補の取得
+    container: frontend/src/shared/hooks/use-focus-return.ts
+    usecase: 共通
+    summary: 閉じた後にフォーカスを移す候補を、優先する順に返却する関数。閉じた後の画面を描き終えてから呼ぶ
+    returns:
+      type: readonly (HTMLElement | null)[]
+      description: 候補の並び。画面に無い候補は `null`
+notes:
+  単体テスト: 同じフォルダの `use-focus-return.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  使用する側: 『modal-frame』・『left-panel』・『filter-drawer』・『local-rule-panel』・『preview-shell』（詳細パネルと項目の追加の入力）。移動先の要素はモジュール構成『focus-targets』で検索する
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useFocusReturn` | フォーカスを戻す・戻し先・閉じた後・returnFocus・activeElement・focusFirst | 『modal-frame』の内部のフック `useFocusReturn` と関数 `focusFirst`、『local-rule-panel』の `closing` とトップバーのボタンの検索、Mantine の `useFocusReturn` | 既存を広げる（『modal-frame』から共通の配置先へ移す。判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。『local-rule-panel』の個別の処理は削除する。`focusFirst` はこのファイルの内部の関数にする。Mantine のフックは、開いた状態で描き始める部品では働かないため使用しない |
+    | 型 `ReturnFocusTo` | returnTo・returnFocus・候補の並びを返却する型 | 『modal-frame』の `ReturnFocusTo` | 既存を広げる（フックと一緒に移す。『settings-confirm-dialog』もこのファイルから参照する） |

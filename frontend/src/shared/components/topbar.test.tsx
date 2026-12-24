@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { Topbar } from "@/shared/components/topbar";
+import { openerButton } from "@/shared/core/focus-targets";
 
 const TABS = [
   { key: "overview", label: "概要", icon: "home" },
@@ -329,5 +330,21 @@ describe("Topbar", () => {
     offsetLeft.mockRestore();
     offsetWidth.mockRestore();
     clientWidth.mockRestore();
+  });
+});
+
+describe("Topbar opener", () => {
+  // パネルとドロワーを開くボタンに、フォーカスの移動先の属性を付ける（正常系）
+  test.each([
+    { name: "comments" as const, label: "コメント（レビュー中 0 件）" },
+    { name: "pending" as const, label: "保存待ち（1 件）" },
+    { name: "display" as const, label: "表示の設定" },
+    { name: "filter" as const, label: "絞り込み" },
+    { name: "rule" as const, label: "ローカルルール（CLAUDE.md）" },
+  ])("topbar_when_opener ($name)", ({ name, label }) => {
+    // 実行
+    render(<Topbar title="話し合い" tabs={[...TABS]} current="decisions" theme="light" comments pending pendingCount={1} filter onToggleRule={vi.fn()} onToggleSettings={vi.fn()} />);
+    // 検証
+    expect(openerButton(name)).toBe(screen.getByRole("button", { name: label }));
   });
 });

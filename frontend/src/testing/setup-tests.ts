@@ -1,6 +1,6 @@
 // 単体テストの共通の準備: jest-dom の matcher・MSW のサーバー・端末の保存領域の後始末
 import "@testing-library/jest-dom/vitest";
-import { configure } from "@testing-library/react/pure";
+import { cleanup, configure } from "@testing-library/react/pure";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
@@ -65,10 +65,17 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
 });
 
-afterEach(() => {
+// 偽の時計を使用したテストの後でも待てるように、差し替える前の setTimeout を使用する
+const realSetTimeout = globalThis.setTimeout;
+
+afterEach(async () => {
   server.resetHandlers();
+  if (!hasDom) return;
   // DOM を持つテストだけ端末の保存領域を空にする
-  if (hasDom) localStorage.clear();
+  localStorage.clear();
+  // 描いた部品を片付け、片付けの次のタスクで動くフォーカスの移動を、次のテストへ持ち越さずに終わらせる
+  cleanup();
+  await new Promise((resolve) => { realSetTimeout(resolve, 0); });
 });
 
 afterAll(() => {

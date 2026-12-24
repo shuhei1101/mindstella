@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { RecordText } from "@/shared/components/record-text";
+import { focusReturned } from "@/shared/core/focus-targets";
 import type { LookupRecordId, RecordIdTarget } from "@/shared/core/record-ids";
 
 /** 見本の記録にある ID と中身（D-99 は記録に無い） */
@@ -140,5 +141,32 @@ describe("RecordText", () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
     expect(marker?.tagName).toBe("SPAN");
     expect(container.querySelector("#ids")).toHaveTextContent("保存先の決め方");
+  });
+
+  // 閉じた処理が移したフォーカスではツールチップを出さない（正常系）
+  test.each(["link", "marker"] as const)("record_text_when_focus_returned (%s)", (mode) => {
+    // 準備
+    const screenOf = (find: typeof lookup) => (
+      <>
+        {mode === "link" ? <RecordText text="D-1 の比較" mode={mode} lookup={find} /> : <button type="button"><RecordText text="D-1 の比較" mode={mode} lookup={find} /></button>}
+        <button type="button">別のボタン</button>
+      </>
+    );
+    const { rerender } = render(screenOf(lookup));
+    const target = mode === "link" ? screen.getByRole("link", { name: "D-1" }) : screen.getByRole("button", { name: "D-1 の比較" });
+    const tipShown = (): boolean => document.querySelector('[role="tooltip"]') !== null;
+    // 前のテストの指の操作の記録を、マウスに戻す
+    fireEvent(document.body, Object.assign(new Event("pointerdown", { bubbles: true }), { pointerType: "mouse" }));
+    // 実行
+    act(() => { focusReturned(target); });
+    const afterReturned = tipShown();
+    rerender(screenOf((id) => lookup(id)));
+    const afterRedrawn = tipShown();
+    act(() => { screen.getByRole("button", { name: "別のボタン" }).focus(); });
+    act(() => { target.focus(); });
+    // 検証
+    expect(afterReturned).toBe(false);
+    expect(afterRedrawn).toBe(false);
+    expect(tipShown()).toBe(true);
   });
 });

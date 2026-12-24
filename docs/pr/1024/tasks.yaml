@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の仕組みの修正で、未検証の技術機構に依存しないため対象外。#1021 の原因の特定は、プレビューの計画書の手順で実施する
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-5・SC-489-28・SC-489-29・SC-489-31・SC-489-46・SC-489-49 に正常シナリオを追加
+    updated_by: planner
+    updated_at: '2026-12-24T04:01:19.394940+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 見た目の変化はタイトルとリンクの折り返しのみで、結果が Issue で決まっており、作る人が決める余地が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70 と、レビューの提案を反映した SC-489-46
+    updated_by: planner
+    updated_at: '2026-12-24T04:14:38.301293+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:55:18.614372+00:00'
+  - process: 部品設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T06:56:18.332860+00:00'
+    note: CMP-701-1・CMP-489-36（レビューの指摘の修正で、閉じた後に ID のツールチップを出さないことを追加）
+  - process: 画面設計
+    status: done
+    note: SCR-489-6・SCR-489-9・SCR-489-11・SCR-489-20・SCR-489-26・SCR-489-32・SCR-489-34・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:16.336058+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-1024-1・MOD-1024-2・MOD-1024-3 の新規作成と、既存 15 件の修正。#1021 の原因は端末の PulseAudio の無応答で、`voice.ts` は変更しない
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:28.848671+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/プレビューを見る.mark.md
+    updated_by: planner
+    updated_at: '2026-12-24T04:58:29.239863+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 新規 3 ファイル・既存 13 ファイルに追加。フロントのテストは対象と同じフォルダに配置する
+    updated_by: planner
+    updated_at: '2026-12-24T05:23:33.547986+00:00'
+  - process: 実装
+    status: done
+    note: 単体テストはフロント 1,855 件・バック 3,054 件が pass。反映作業のスクリプトを作成済み
+    updated_by: planner
+    updated_at: '2026-12-24T05:36:59.342262+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 新規 1 ファイル・既存 10 ファイルに追加。フロントは全件の 2,255 件が、負荷なしと負荷ありの両方で pass。バックは 21 件が pass
+    updated_by: planner
+    updated_at: '2026-12-24T06:44:21.110347+00:00'

@@ -284,6 +284,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
     <>
       {pinned ? null : <div data-scrim aria-hidden="true" className={classes.scrim} onClick={close} />}
       <LeftPanel
+        opener="comments"
         as="section"
         role="dialog"
         aria-modal={!pinned && !detailRaised}
