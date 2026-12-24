@@ -33,3 +33,9 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: 構成図「React のエントリーポイント」に、プレビューの先読み（prefetchPreview）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:47:04.863034+00:00'
