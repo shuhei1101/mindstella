@@ -266,6 +266,7 @@ notes:
     | Mantine の部品 | テーマの `cursorType` に従う |
     | Mantine に無いボタン・リンク・`role` を持つ押せる要素（`.ts` が DOM で作る要素を含む） | `cursor: var(--mantine-cursor-type)` |
     | ラジオボタン・チェックボックスを持つ `label` と、その中の `input` | `cursor: var(--mantine-cursor-type)` |
+    | Mantine に無い `select` と、値を動かす `input type="range"` | `cursor: var(--mantine-cursor-type)` |
     | 上の要素が押せない間（`disabled`・`aria-disabled`） | `cursor: default`。`not-allowed`・`progress` を指定済みの要素は変更しない |
     | 並べ替え・幅の変更・図の移動 | 操作に合わせた値（`grab`・`grabbing`・`col-resize` など） |
     | 入力欄に付ける `label`・パネルの外側を覆う要素 | 指定しない |
