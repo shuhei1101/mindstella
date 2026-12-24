@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from playwright.sync_api import Page, Route, expect
+from preview_pending_helpers import hold_requests
 from preview_spa_helpers import open_spa
 
 from integration.cursor_helpers import pressable_cursors
@@ -139,3 +140,24 @@ def test_blocked_reference(page: Page, write_edit_preview: WriteReviewPreview, m
     panel.get_by_role("button", name="まとめて保存する").click()
     # 検証
     expect(panel.get_by_role("button", name="D-2", exact=True)).to_have_css("cursor", "pointer")
+
+
+def test_preset_saving(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """プリセットの保存のボタンは、押せる間は `pointer`、保存の応答を待って押せない間は `default` にする（正常系）。"""
+    # 準備
+    url = write_preview(make_item("T-1", title="画面の作業", status="未着手", tags=[{"name": "画面"}]))
+    hold_requests(page, "**/api/presets", "POST")
+    open_spa(page, url, "?tab=tasks&view=table")
+    page.get_by_role("button", name="絞り込み").click()
+    drawer = page.get_by_role("dialog", name="絞り込み")
+    drawer.get_by_role("checkbox", name="画面").check()
+    drawer.get_by_role("button", name="プリセットとして保存").click()
+    drawer.get_by_label("プリセットの名前").fill("画面のみ")
+    save = drawer.get_by_role("button", name="保存", exact=True)
+    expect(save).to_have_css("cursor", "pointer")
+    # 実行（応答を止めたまま保存する）
+    save.click()
+    # 検証
+    saving = drawer.get_by_role("button", name="保存中…", exact=True)
+    expect(saving).to_have_attribute("aria-disabled", "true")
+    expect(saving).to_have_css("cursor", "default")
