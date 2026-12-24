@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from http.client import HTTPResponse
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+from playwright.sync_api import Page, expect
 
 from json_values import as_list
-from playwright.sync_api import Page, expect
+
+if TYPE_CHECKING:
+    from http.client import HTTPResponse
 
 # 端末の保存領域のキー（サーバーの配信では末尾に `:{workspace}` を付ける）
 PREFS_KEY_JS = "'mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')"
@@ -66,10 +69,10 @@ def assert_star_column(page: Page, favorite_id: str) -> None:
     ids_js = "() => [...document.querySelectorAll('tbody tr[data-id]')].map((row) => row.dataset.id)"
     header.locator("button[data-sort]").click()
     expect(header).to_have_attribute("aria-sort", "ascending")
-    assert as_list(cast(object, page.evaluate(ids_js)))[0] == favorite_id
+    assert as_list(cast("object", page.evaluate(ids_js)))[0] == favorite_id
     header.locator("button[data-sort]").click()
     expect(header).to_have_attribute("aria-sort", "descending")
-    assert as_list(cast(object, page.evaluate(ids_js)))[-1] == favorite_id
+    assert as_list(cast("object", page.evaluate(ids_js)))[-1] == favorite_id
 
 
 def assert_favorites_only_chip(page: Page, favorite_id: str, other_id: str) -> None:

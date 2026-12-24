@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Locator, Page, ViewportSize
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Locator, Page, ViewportSize
 
 # 動作環境の最も狭い画面の幅
 NARROWEST_SIZE: ViewportSize = {"width": 360, "height": 800}

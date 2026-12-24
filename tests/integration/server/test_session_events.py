@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Iterator
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_list
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
@@ -29,6 +28,10 @@ from workspace_fixtures import (
 from .history_helpers import add_item, commit, read_history, read_items
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 # 状態に書き込む MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
@@ -133,7 +136,7 @@ def webhook() -> Iterator[FakeWebhook]:
 
 def _read_changes(world: SessionWorld) -> dict[str, object]:
     """ワークスペースの changes.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load(
+    return as_dict(cast("object", yaml.safe_load(
         (world.folder() / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8")
     )))
 
@@ -172,7 +175,7 @@ def test_normal_when_stopped_without_commit(
         "ai",
         ["D-1"],
     )
-    threads = as_dict(cast(object, yaml.safe_load(
+    threads = as_dict(cast("object", yaml.safe_load(
         (world.folder() / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8")
     )))
     assert "published" not in as_dict(as_list(as_dict(as_list(threads["items"])[0])["posts"])[1])
@@ -217,7 +220,7 @@ def _decide_during_work(server: McpServer, root: Path) -> None:
 def _open_decisions(world: SessionWorld, workspace_id: str) -> object:
     """状態のフォルダの `open_decisions.json` の `decisions` を返却する。"""
     path = world.session_file(workspace_id).with_name("open_decisions.json")
-    return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["decisions"]
+    return as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))["decisions"]
 
 
 def _doc_status(root: Path) -> object:

@@ -3,23 +3,26 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from integration.voice_button_helpers import assert_voice_buttons
-from json_values import as_dict, as_dicts, as_float
 from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
-from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
-from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_library_helpers import FONT_URL, LIBRARY_DRAWN_MS, MDMARK_URL, MERMAID_URL, HeldLibrary, hold_library, wait_tip_kept
+from preview_library_helpers import (
+    FONT_URL,
+    LIBRARY_DRAWN_MS,
+    MDMARK_URL,
+    MERMAID_URL,
+    HeldLibrary,
+    hold_library,
+    wait_tip_kept,
+)
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_tip
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
-    ADDED_TEXT,
     ADD_BUTTON,
+    ADDED_TEXT,
     FAKE_MIC_SCRIPT,
     INSERTED_TEXT,
     RESTORED_BUTTONS,
@@ -45,10 +48,27 @@ from preview_width_helpers import (
     assert_no_horizontal_scroll,
     narrow_left_panel,
 )
-from workspace_fixtures import CallTool, MakeComment, MakeItem, MakePost, MakeThread, WriteComments
-from workspace_fixtures import MakeItem as _MakeItem
-from workspace_fixtures import MakePost as _MakePost
-from workspace_fixtures import MakeThread as _MakeThread
+
+from integration.voice_button_helpers import assert_voice_buttons
+from json_values import as_dict, as_dicts, as_float
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
+    from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+
+    from workspace_fixtures import (
+        CallTool,
+        MakeComment,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        WriteComments,
+    )
+    from workspace_fixtures import MakeItem as _MakeItem
+    from workspace_fixtures import MakePost as _MakePost
+    from workspace_fixtures import MakeThread as _MakeThread
 
 # 書き込みを待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
@@ -142,7 +162,7 @@ def test_change_status(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     # 準備
     _, root = spa_comments_preview
     _open(page, spa_comments_preview, "TH-2")
-    before = cast(object, page.evaluate("history.length"))
+    before = cast("object", page.evaluate("history.length"))
     # 実行
     _panel(page).get_by_role("button", name="クローズにする").click()
     # 検証
@@ -150,7 +170,7 @@ def test_change_status(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     expect(_panel(page).get_by_role("textbox", name="理由（任意）")).to_have_count(0)
     expect(_panel(page).locator("[data-focus='thread:TH-1']")).to_be_focused()
     assert "thread=" not in page.url
-    assert cast(object, page.evaluate("history.length")) == before
+    assert cast("object", page.evaluate("history.length")) == before
     threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
     assert as_dict(threads["TH-2"])["status"] == "closed"
     assert as_dicts(as_dict(threads["TH-2"])["events"])[-1].get("reason") is None
@@ -252,7 +272,7 @@ def test_posts(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     posts = _panel(page).locator("ol > li > article")
     # 検証
     expect(posts).to_have_count(3)
-    assert cast(object, posts.evaluate_all("items => items.map(e => e.dataset.comment ?? e.dataset.author)")) == ["user", "ai", "C-43"]
+    assert cast("object", posts.evaluate_all("items => items.map(e => e.dataset.comment ?? e.dataset.author)")) == ["user", "ai", "C-43"]
     expect(posts.nth(2)).to_contain_text("レビュー中")
     expect(page.get_by_role("button", name="コメント（レビュー中 2 件）")).to_be_visible()
     thread = next(thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"]) if thread["id"] == "TH-1")
@@ -512,7 +532,7 @@ def test_wide_table_scrolls_inside(
         post = _panel(page).locator("article").filter(has_text="column_heading_01").first
         expect(post.locator(".post-table-scroll")).to_be_visible()
         # 検証
-        sizes = cast(object, post.evaluate(
+        sizes = cast("object", post.evaluate(
             """(article) => {
               const list = article.closest('ol');
               const scroller = article.querySelector('.post-table-scroll');
@@ -545,7 +565,7 @@ def test_page_width_when_phone(
         # 実行
         open_spa(phone, url, f"?tab={tab}&panel=comments&thread=TH-1")
         expect(_panel(phone).get_by_role("button", name="クローズにする")).to_be_visible()
-        sizes = cast(object, phone.evaluate("() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth })"))
+        sizes = cast("object", phone.evaluate("() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth })"))
     finally:
         context.close()
     # 検証
@@ -650,7 +670,7 @@ def test_open_latest_when_scrolled_before_diagram(
     held.release()
     # 検証
     expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
-    assert cast(object, rows.evaluate("(list) => list.scrollTop")) == 0
+    assert cast("object", rows.evaluate("(list) => list.scrollTop")) == 0
 
 
 def test_post_tip_when_diagram_library_late(
@@ -663,14 +683,14 @@ def test_post_tip_when_diagram_library_late(
     rows = latest.locator("xpath=ancestor::ol")
     latest.get_by_role("button", name=re.compile("D-1")).first.hover()
     assert_tip(page, "保存先の決め方")
-    before = cast(object, rows.evaluate("(list) => list.scrollTop"))
+    before = cast("object", rows.evaluate("(list) => list.scrollTop"))
     # 実行
     held.release()
     # 検証
     expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
     wait_tip_kept(page)
     assert_tip(page, "保存先の決め方")
-    assert cast(object, rows.evaluate("(list) => list.scrollTop")) == before
+    assert cast("object", rows.evaluate("(list) => list.scrollTop")) == before
 
 
 def test_older_posts_folded(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
@@ -707,14 +727,14 @@ def test_title_same_on_scroll(page: Page, write_review_preview: WriteReviewPrevi
     expect(title).to_have_attribute("data-clamped", "")
     expect(title.locator("span[id]").first).to_have_attribute("title", "長いスレッドのタイトル。" * 8)
     expect(_panel(page).get_by_role("button", name="タイトルの続きを表示")).to_be_visible()
-    top_height = cast(object, heading.evaluate("(element) => element.getBoundingClientRect().height"))
+    top_height = cast("object", heading.evaluate("(element) => element.getBoundingClientRect().height"))
     # 実行（スクロールする）
     _panel(page).locator("ol").first.evaluate("(list) => { list.scrollTop = 200; list.dispatchEvent(new Event('scroll')); }")
     # 検証
     expect(title).to_have_attribute("data-clamped", "")
     expect(title.locator("span[id]").first).to_have_attribute("title", "長いスレッドのタイトル。" * 8)
     expect(_panel(page).get_by_role("button", name="タイトルの続きを表示")).to_be_visible()
-    assert cast(object, heading.evaluate("(element) => element.getBoundingClientRect().height")) == top_height
+    assert cast("object", heading.evaluate("(element) => element.getBoundingClientRect().height")) == top_height
 
 
 def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, object]:
@@ -734,7 +754,7 @@ def test_long_title_truncated_on_open(page: Page, write_review_preview: WriteRev
     expect(button).to_have_attribute("aria-expanded", "false")
     expect(title).to_have_attribute("data-clamped", "")
     expect(title.locator("span[id]").first).to_have_attribute("title", LONG_FIRST_LINE)
-    assert as_float(cast(object, title.locator("span[id]").first.evaluate(TITLE_LINES_JS))) < ONE_LINE_LIMIT
+    assert as_float(cast("object", title.locator("span[id]").first.evaluate(TITLE_LINES_JS))) < ONE_LINE_LIMIT
 
 
 def test_long_title_expand(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
@@ -748,14 +768,14 @@ def test_long_title_expand(page: Page, write_review_preview: WriteReviewPreview,
     region = _panel(page).get_by_role("region", name="スレッドのタイトルの全文")
     # 検証（開く）
     expect(_panel(page).get_by_role("button", name="タイトルを折りたたむ")).to_have_attribute("aria-expanded", "true")
-    assert as_float(cast(object, region.evaluate("(element) => element.getBoundingClientRect().height"))) <= TITLE_EXPANDED_MAX_PX
-    assert cast(object, region.evaluate("(element) => element.scrollHeight > element.clientHeight"))
+    assert as_float(cast("object", region.evaluate("(element) => element.getBoundingClientRect().height"))) <= TITLE_EXPANDED_MAX_PX
+    assert cast("object", region.evaluate("(element) => element.scrollHeight > element.clientHeight"))
     expect(_panel(page).locator("article[data-post-id='TH-1-1']")).to_be_visible()
     # 実行（折りたたむ）
     _panel(page).get_by_role("button", name="タイトルを折りたたむ").click()
     # 検証（折りたたむ）
     expect(title).to_have_attribute("data-clamped", "")
-    assert as_float(cast(object, title.locator("span[id]").first.evaluate(TITLE_LINES_JS))) < ONE_LINE_LIMIT
+    assert as_float(cast("object", title.locator("span[id]").first.evaluate(TITLE_LINES_JS))) < ONE_LINE_LIMIT
 
 
 @pytest.mark.parametrize("narrowed", [pytest.param(False, id="width-360"), pytest.param(True, id="panel-320")])
@@ -782,7 +802,7 @@ def test_long_title_no_horizontal_scroll(
         _panel(page).get_by_role("button", name="タイトルの続きを表示").click()
     # 検証
     title = _panel(page).locator("[data-part='thread-title']")
-    assert as_float(cast(object, title.evaluate("(element) => element.getBoundingClientRect().right"))) <= as_float(cast(object, _panel(page).evaluate("(element) => element.getBoundingClientRect().right")))
+    assert as_float(cast("object", title.evaluate("(element) => element.getBoundingClientRect().right"))) <= as_float(cast("object", _panel(page).evaluate("(element) => element.getBoundingClientRect().right")))
     assert_no_horizontal_scroll(page, _panel(page))
 
 
@@ -852,7 +872,7 @@ def test_removed_style(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     _panel(page).get_by_role("button", name="TH-1 への返信を削除").click()
     row = _panel(page).locator("li:has(> [role=status])").filter(has_text="コメントを削除しました。")
     # 検証
-    style = cast(object, row.evaluate(
+    style = cast("object", row.evaluate(
         "e => { const s = getComputedStyle(e); return [s.borderLeftWidth !== '0px', s.borderTopWidth, s.borderRadius, s.backgroundColor]; }"
     ))
     assert style == [True, "0px", "0px", "rgba(0, 0, 0, 0)"]
@@ -879,12 +899,12 @@ def test_target_row_fits_panel(
     # 検証
     target = _panel(page).get_by_role("button", name=re.compile(r"^D-9"))
     expect(target).to_be_visible()
-    panel_right = as_float(cast(object, _panel(page).evaluate("(element) => element.getBoundingClientRect().right")))
-    assert as_float(cast(object, target.evaluate("(element) => element.getBoundingClientRect().right"))) <= panel_right
+    panel_right = as_float(cast("object", _panel(page).evaluate("(element) => element.getBoundingClientRect().right")))
+    assert as_float(cast("object", target.evaluate("(element) => element.getBoundingClientRect().right"))) <= panel_right
     identifier = target.locator("span").first
-    assert cast(object, identifier.evaluate("(element) => element.getClientRects().length")) == 1
-    assert as_float(cast(object, identifier.evaluate("(element) => element.getBoundingClientRect().height"))) <= as_float(cast(object, target.locator("span").nth(1).evaluate("(element) => element.getBoundingClientRect().height"))) + 1
-    assert cast(object, target.locator("span").nth(1).evaluate("(element) => element.scrollWidth > element.clientWidth"))
+    assert cast("object", identifier.evaluate("(element) => element.getClientRects().length")) == 1
+    assert as_float(cast("object", identifier.evaluate("(element) => element.getBoundingClientRect().height"))) <= as_float(cast("object", target.locator("span").nth(1).evaluate("(element) => element.getBoundingClientRect().height"))) + 1
+    assert cast("object", target.locator("span").nth(1).evaluate("(element) => element.scrollWidth > element.clientWidth"))
     assert_no_horizontal_scroll(page, _panel(page))
 
 
@@ -994,7 +1014,7 @@ def test_keep_when_kept_by_ai(
     expect(_keep_button(page)).to_have_attribute("aria-pressed", "true")
     rows = _panel(page).locator("ol > li > article")
     expect(rows).to_have_count(4)
-    assert cast(object, rows.evaluate_all("items => items.map(e => e.dataset.comment ?? e.dataset.postId ?? e.dataset.event)")) == ["TH-1-1", "TH-1-2", "keep", "C-43"]
+    assert cast("object", rows.evaluate_all("items => items.map(e => e.dataset.comment ?? e.dataset.postId ?? e.dataset.event)")) == ["TH-1-1", "TH-1-2", "keep", "C-43"]
     expect(rows.nth(2)).to_contain_text("AI が保持しました")
     expect(rows.nth(2)).to_contain_text("後で参照する一覧")
 
@@ -1086,8 +1106,8 @@ def test_header_row_when_narrowest(
     expect(back.get_by_text("一覧へ戻る")).to_be_hidden()
     expect(back).to_have_attribute("data-tooltip", "一覧へ戻る")
     names = _panel(page).locator("button", has=page.locator("svg")).filter(has_text=re.compile("一覧へ戻る|保持|クローズにする"))
-    assert cast(object, names.evaluate_all("buttons => buttons.map(b => b.textContent.trim())")) == ["一覧へ戻る", "保持", "クローズにする"]
-    assert cast(object, back.evaluate(HEADER_FITS_JS)) == {"oneRow": True, "notClipped": True, "inside": True}
+    assert cast("object", names.evaluate_all("buttons => buttons.map(b => b.textContent.trim())")) == ["一覧へ戻る", "保持", "クローズにする"]
+    assert cast("object", back.evaluate(HEADER_FITS_JS)) == {"oneRow": True, "notClipped": True, "inside": True}
     assert_no_horizontal_scroll(page, _panel(page))
 
 
@@ -1116,7 +1136,7 @@ def test_header_row_at_label_boundary(
     back.evaluate(SET_HEADER_WIDTH_JS, width)
     # 検証
     expect(back.get_by_text("一覧へ戻る")).to_be_visible(visible=label_visible)
-    assert cast(object, back.evaluate(HEADER_FITS_JS)) == {"oneRow": True, "notClipped": True, "inside": True}
+    assert cast("object", back.evaluate(HEADER_FITS_JS)) == {"oneRow": True, "notClipped": True, "inside": True}
 
 
 def test_event_reason_folded(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:

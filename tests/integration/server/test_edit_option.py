@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import pytest
+
 from json_values import as_dict, as_dicts, as_list
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 from .history_helpers import add_item, commit, read_changes, read_history, read_items
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 
 # 案 A（利点・欠点を持つ）と案 B
 OPTION_A: dict[str, object] = {

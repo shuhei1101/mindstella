@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from .fixture_types import (
-    MakeItem,
-    MakeWorkspace,
-    McpServer,
-    SnapshotTree,
-    StartFakeTranscriber,
-    StartVoiceServer,
-)
 from .http_helpers import HttpResult, http_request
 from .transcriber_helpers import FAILED_REASON
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        MakeItem,
+        MakeWorkspace,
+        McpServer,
+        SnapshotTree,
+        StartFakeTranscriber,
+        StartVoiceServer,
+    )
 
 # 音声の文字起こしのパス
 TRANSCRIPTIONS_PATH = "/api/transcriptions"

@@ -7,10 +7,11 @@
 from __future__ import annotations
 
 import platform
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_strs
-from workspace_fixtures import SnapshotTree
 
 from .register_helpers import (
     BASHRC_USER_LINE,
@@ -20,6 +21,9 @@ from .register_helpers import (
     RegisterSandbox,
     read_report,
 )
+
+if TYPE_CHECKING:
+    from workspace_fixtures import SnapshotTree
 
 # macOS はログインシェルの設定ファイルが `~/.bashrc` でない
 pytestmark = pytest.mark.skipif(

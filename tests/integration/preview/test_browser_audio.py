@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import os
 import socket
-from collections.abc import Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_strs
-from playwright.sync_api import BrowserType
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from playwright.sync_api import BrowserType
 
 # AudioContext の作成の上限（ミリ秒）。音声のサーバーへ接続する場合は、応答を待って約 5 秒かかる
 AUDIO_CONTEXT_LIMIT_MS = 3_000

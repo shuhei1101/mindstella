@@ -7,15 +7,13 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from claude_pane_fixtures import StartClaudePane
+
 from json_values import as_dict, as_dicts, as_int, as_list, as_str, as_strs
 from project_index_fixtures import ProjectIndex, WriteDocsRelay, running_project_index
 from workspace_fixtures import (
@@ -40,6 +38,12 @@ from .fixture_types import (
     WriteEdits,
 )
 from .http_helpers import EventStream, post_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterator
+    from pathlib import Path
+
+    from claude_pane_fixtures import StartClaudePane
 
 # 外部の変更を自動で commit するまでの秒数を縮める環境変数と、テストで引き渡す秒数
 EXTERNAL_DELAY_ENV = "MINDSTELLA_EXTERNAL_COMMIT_DELAY_SEC"
@@ -93,7 +97,7 @@ def _write_decisions(root: Path, *items: dict[str, object]) -> str:
 def _read(root: Path, name: str) -> object:
     """記録のフォルダの YAML を読み込む（無ければ None）。"""
     path = root / RECORD_DIR / name
-    return cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))) if path.is_file() else None
+    return cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))) if path.is_file() else None
 
 
 def _wait(condition: Callable[[], bool]) -> None:
@@ -545,7 +549,7 @@ class GlossaryWorld:
         finally:
             client.close()
         assert result.is_error is False, result.text
-        items = as_dicts(as_dict(cast(object, json.loads(result.text)))["items"])
+        items = as_dicts(as_dict(cast("object", json.loads(result.text)))["items"])
         assert len(items) == 1, result.text
         values = as_dict(items[0].get("values") or {})
         return str(values.get("version") or items[0].get("version"))
@@ -763,7 +767,7 @@ def test_normal_when_glossary_create_id_conflicts(glossary_world: GlossaryWorld)
 def _set_last_seq(root: Path, value: object) -> object:
     """`changes.yaml` の `last_seq` を直接書き換え、書き換える前の値を返却する。"""
     path = root / RECORD_DIR / "changes.yaml"
-    changes = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    changes = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     before = changes["last_seq"]
     _replace(path, yaml.safe_dump({**changes, "last_seq": value}, allow_unicode=True, sort_keys=False))
     return before
@@ -821,5 +825,5 @@ def test_normal_when_open_decisions_created(
     _serve(server, without_record)
     _wait(created.is_file)
     # 検証
-    assert cast(object, json.loads(created.read_text(encoding="utf-8"))) == {"decisions": ["D-1", "D-3"]}
+    assert cast("object", json.loads(created.read_text(encoding="utf-8"))) == {"decisions": ["D-1", "D-3"]}
     assert existing.read_text(encoding="utf-8") == '{"decisions": ["D-2"]}'

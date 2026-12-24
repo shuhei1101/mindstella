@@ -2,22 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import (
-    LockDirs,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    WriteThreads,
-)
 from .http_helpers import http_request, send_json
 from .thread_helpers import drop_thread_key, find_thread, threads_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        LockDirs,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        WriteThreads,
+    )
 
 # AI がクローズにした記録
 AI_CLOSED = {

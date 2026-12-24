@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from playwright.sync_api import Page, ViewportSize, expect
 
-from integration.voice_button_helpers import assert_buttons_blocked, assert_field_height, assert_voice_buttons, voice_buttons
+from integration.voice_button_helpers import (
+    assert_buttons_blocked,
+    assert_field_height,
+    assert_voice_buttons,
+    voice_buttons,
+)
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
 from json_values import as_dict, as_float
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
@@ -54,7 +60,7 @@ def assert_submit_beside_field(page: Page) -> None:
     button = page.get_by_role("button", name="レビューに追加")
     assert button.inner_text().strip() == ""
     assert button.get_attribute("data-tooltip") == "レビューに追加（Ctrl+Enter）"
-    geometry = as_dict(cast(object, page.evaluate(LINE_GEOMETRY_SCRIPT)))
+    geometry = as_dict(cast("object", page.evaluate(LINE_GEOMETRY_SCRIPT)))
     assert as_float(geometry["buttonLeft"]) >= as_float(geometry["fieldRight"]) - POSITION_TOLERANCE_PX
     assert abs(as_float(geometry["buttonBottom"]) - as_float(geometry["fieldBottom"])) <= POSITION_TOLERANCE_PX
 
@@ -68,7 +74,7 @@ def test_empty(open_story: OpenStory) -> None:
     assert page.input_value("textarea") == ""
     assert page.get_attribute("textarea", "rows") == "1"
     # 空の入力欄は 1 行分の高さ
-    sizes = as_dict(cast(object, page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
+    sizes = as_dict(cast("object", page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
     assert as_float(sizes["lineHeight"]) * MIN_ROWS <= as_float(sizes["height"])
     assert as_float(sizes["height"]) <= as_float(sizes["lineHeight"]) * MIN_ROWS + TEXTAREA_PADDING_PX
     assert page.get_attribute("textarea", "aria-keyshortcuts") == "Control+Enter"
@@ -95,7 +101,7 @@ def test_typing(open_story: OpenStory) -> None:
     assert page.input_value("textarea") == "起票してよい。題は「バージョンの範囲から当てる手順を返すコマンド」に縮めてほしい"
     assert page.is_enabled(SEND)
     page.focus("textarea")
-    assert cast(object, page.eval_on_selector("textarea", "e => getComputedStyle(e).outlineStyle")) == "solid"
+    assert cast("object", page.eval_on_selector("textarea", "e => getComputedStyle(e).outlineStyle")) == "solid"
 
 
 def test_saving(open_story: OpenStory) -> None:
@@ -147,7 +153,7 @@ def test_long(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("comments-replyform--long")
     # 検証
-    sizes = as_dict(cast(object, page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
+    sizes = as_dict(cast("object", page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
     assert as_float(sizes["lineHeight"]) * MAX_ROWS <= as_float(sizes["height"])
     assert as_float(sizes["height"]) <= as_float(sizes["lineHeight"]) * MAX_ROWS + TEXTAREA_PADDING_PX
     assert as_float(sizes["scrollHeight"]) > as_float(sizes["height"])
@@ -172,7 +178,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert button["x"] + button["width"] >= form["x"] + form["width"] - 16 - 1
     assert message["y"] >= button["y"] + button["height"] - 1
     assert message["width"] >= form["width"] - 2 * 16 - 2
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # 音声入力の結果の行（録音中・文字起こし中・挿入・失敗）を読み込む場所
@@ -219,7 +225,7 @@ def assert_mic_blocked(page: Page, reason: str) -> None:
     assert mic.get_attribute("data-tooltip") == reason
     assert page.text_content(f"#{mic.get_attribute('aria-describedby')}") == reason
     mic.focus()
-    assert cast(object, page.evaluate("document.activeElement.getAttribute('aria-label')")) == "音声で入力"
+    assert cast("object", page.evaluate("document.activeElement.getAttribute('aria-label')")) == "音声で入力"
     assert page.get_by_role("button", name="レビューに追加").is_visible()
 
 
@@ -298,7 +304,7 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     form = page.locator("form").bounding_box()
     assert form is not None
     assert form["width"] <= NARROWEST_WIDTH
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_busy(open_story: OpenStory) -> None:

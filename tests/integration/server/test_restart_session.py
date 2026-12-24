@@ -5,15 +5,18 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterator
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 # 再起動が終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
@@ -540,7 +543,7 @@ def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
     )
     # 検証
     assert status == 202
-    after = as_dict(cast(object, json.loads((home / ".claude.json").read_text(encoding="utf-8"))))
+    after = as_dict(cast("object", json.loads((home / ".claude.json").read_text(encoding="utf-8"))))
     row = as_dict(as_dict(after["projects"]).pop(str(world.folder().resolve())))
     assert all(
         row[key] is True

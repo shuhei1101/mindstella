@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_dicts, as_list, as_str
 
-from .fixture_types import (
-    CallTool,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteThreads,
-)
 from .thread_helpers import drop_thread_key, threads_path
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteThreads,
+    )
 
 # 書き込みの日時（古い順）
 T_0100 = "2026-10-12T01:00:00+00:00"

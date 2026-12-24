@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
@@ -12,7 +12,8 @@ from playwright.sync_api import Page, ViewportSize, expect
 from integration.preview.preview_a11y_checks import axe_rule_results
 from json_values import as_bool, as_dict, as_float, as_list, as_strs
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
@@ -68,7 +69,7 @@ def test_overview(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--overview")
     # 検証
-    assert cast(object, page.evaluate(CURRENT_SCRIPT)) == ["overview"]
+    assert cast("object", page.evaluate(CURRENT_SCRIPT)) == ["overview"]
     assert page.locator("nav[aria-label=項目の種類]").get_attribute("aria-label") == "項目の種類"
     # トップバーのツール名が mindstella
     assert page.inner_text("header > span:first-child > span") == "mindstella"
@@ -82,11 +83,11 @@ def test_long_title(open_story: OpenStory) -> None:
     page.set_viewport_size(MEDIUM_SIZE)
     page.wait_for_function("innerWidth === 920")
     # 検証
-    title = cast(object, page.evaluate(
+    title = cast("object", page.evaluate(
         "(() => { const t = document.querySelector('header > span[title]:not([role])'); return [t.scrollWidth > t.clientWidth, getComputedStyle(t).textOverflow, t.title.length > 40]; })()"
     ))
     assert title == [True, "ellipsis", True]
-    viewport_width = as_float(cast(object, page.evaluate("innerWidth")))
+    viewport_width = as_float(cast("object", page.evaluate("innerWidth")))
     for selector in ("header button[aria-label=すべての項目を検索]", "header button[data-theme]"):
         box = page.locator(selector).bounding_box()
         assert box is not None
@@ -98,7 +99,7 @@ def test_dark(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--dark")
     # 検証
-    assert cast(object, page.evaluate("document.documentElement.dataset.theme")) == "dark"
+    assert cast("object", page.evaluate("document.documentElement.dataset.theme")) == "dark"
     assert page.get_attribute("header button[data-theme]", "aria-label") == "ライトに切り替え"
     assert page.get_attribute("header button[data-theme]", "data-theme") == "light"
 
@@ -108,7 +109,7 @@ def test_external(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--external")
     nav = page.get_by_role("navigation", name="項目の種類")
-    keys = as_list(cast(object, nav.locator("a").evaluate_all("(links) => links.map((link) => link.dataset.tab)")))
+    keys = as_list(cast("object", nav.locator("a").evaluate_all("(links) => links.map((link) => link.dataset.tab)")))
     # 検証
     assert keys[keys.index("docs") + 1] == "external"
     expect(nav.locator("[data-tab='external']")).to_have_attribute("aria-current", "page")
@@ -129,7 +130,7 @@ def test_tabs_scrolled_to_current(open_story: OpenStory, page: Page) -> None:
         "(() => { const bar = document.querySelector('nav[aria-label=項目の種類]'); const tab = bar.querySelector('[aria-current=page]');"
         " const b = bar.getBoundingClientRect(); const t = tab.getBoundingClientRect(); return t.left >= b.left - 1 && t.right <= b.right + 1 && bar.scrollLeft > 0; })()"
     )
-    assert cast(object, page.evaluate("window.scrollX === 0 && document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("window.scrollX === 0 && document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_narrow(open_story: OpenStory) -> None:
@@ -144,7 +145,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert search_box["width"] <= 40
     assert not page.is_visible("header > span[title]:not([role])")
     assert page.get_attribute("header button[aria-label=すべての項目を検索]", "aria-label") == "すべての項目を検索"
-    overflow = cast(object, page.evaluate(
+    overflow = cast("object", page.evaluate(
         "(() => { const t = document.querySelector('nav[aria-label=項目の種類]'); return [t.scrollWidth > t.clientWidth, document.documentElement.scrollWidth <= innerWidth]; })()"
     ))
     assert overflow == [True, True]
@@ -161,7 +162,7 @@ def test_offline(open_story: OpenStory) -> None:
     assert status.get_attribute("role") == "status"
     assert status.inner_text() == "サーバーにつながりません（10/04 11:21 に読んだ記録）"
     assert status.locator("svg").count() == 1
-    assert cast(object, page.evaluate("document.querySelector('header [role=status]').tagName")) != "BUTTON"
+    assert cast("object", page.evaluate("document.querySelector('header [role=status]').tagName")) != "BUTTON"
     status_box = status.bounding_box()
     assert status_box is not None
     search_box = page.locator("header button[aria-label=すべての項目を検索]").bounding_box()
@@ -178,7 +179,7 @@ def test_offline_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 実行
-    status = cast(object, page.evaluate(STATUS_SCRIPT))
+    status = cast("object", page.evaluate(STATUS_SCRIPT))
     # 検証
     assert page.locator("header [role=status] svg").is_visible()
     assert status == {"srOnly": "サーバーにつながりません（10/04 11:21 に読んだ記録）", "shown": True, "title": None}
@@ -195,9 +196,9 @@ def test_comments(open_story: OpenStory) -> None:
     assert button.get_attribute("aria-expanded") == "false"
     assert button.inner_text().strip() == "3"
     assert _tip(page, "header button[aria-label^=コメント]") == "コメント"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) != TRANSPARENT
     # テーマの切り替えが右端、その左にコメントのボタン（位置は同じ瞬間にまとめて読み込む）
-    boxes = as_dict(cast(object, page.evaluate(TOPBAR_BOXES_SCRIPT)))
+    boxes = as_dict(cast("object", page.evaluate(TOPBAR_BOXES_SCRIPT)))
     assert as_float(as_dict(boxes["comments"])["right"]) <= as_float(as_dict(boxes["theme"])["left"])
     # 検索の起点は、題名の右端と右のボタンの群の左端の中央に寄る
     gap_before = as_float(as_dict(boxes["search"])["left"]) - as_float(as_dict(boxes["brand"])["right"])
@@ -213,7 +214,7 @@ def test_comments_zero(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="コメント（レビュー中 0 件）")
     assert button.is_enabled()
     assert button.locator("> span:last-child").inner_text() == "0"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) == TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) == TRANSPARENT
 
 
 def test_comments_many(open_story: OpenStory) -> None:
@@ -231,7 +232,7 @@ def test_comments_open(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--comments-open")
     # 検証
     assert page.get_attribute("header button[aria-label^=コメント]", "aria-expanded") == "true"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) != TRANSPARENT
 
 
 def test_comments_narrow(open_story: OpenStory) -> None:
@@ -244,7 +245,7 @@ def test_comments_narrow(open_story: OpenStory) -> None:
     assert page.is_visible("header button[aria-label^=コメント] svg")
     assert page.inner_text("header button[aria-label^=コメント]").strip() == "3"
     assert page.get_attribute("header button[aria-label^=コメント]", "aria-label") == "コメント（レビュー中 3 件）"
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # 未読の点が吹き出しのマーカーのどこにあるかを読み込む（吹き出しのマーカーのボックスと点のボックス）
@@ -274,7 +275,7 @@ def test_comments_unread(open_story: OpenStory) -> None:
     """オープンのスレッドに未読がある。吹き出しのマーカーの右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は変えない（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-unread")
-    boxes = as_dict(cast(object, page.evaluate(DOT_BOXES_SCRIPT)))
+    boxes = as_dict(cast("object", page.evaluate(DOT_BOXES_SCRIPT)))
     # 検証
     button = page.get_by_role("button", name="コメント（未読あり・レビュー中 3 件）")
     assert button.count() == 1
@@ -286,10 +287,10 @@ def test_comments_unread(open_story: OpenStory) -> None:
     assert as_float(boxes["dotCenterX"]) >= as_float(boxes["iconRight"]) - 4
     assert as_float(boxes["dotCenterY"]) <= as_float(boxes["iconTop"]) + 4
     # 点は暗い背景で読み込める色（--teal-400）で、数字は出さない
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント] span[aria-hidden]", BACKGROUND_SCRIPT)) == "rgb(45, 212, 191)"
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント] span[aria-hidden]", BACKGROUND_SCRIPT)) == "rgb(45, 212, 191)"
     assert dot.inner_text() == ""
     # 点を追加してもボタンの幅は変わらない
-    widths = as_dict(cast(object, page.evaluate(DOT_WIDTH_SCRIPT)))
+    widths = as_dict(cast("object", page.evaluate(DOT_WIDTH_SCRIPT)))
     assert widths["withDot"] == widths["withoutDot"]
     # 未読の無い状態には点が無い
     plain = open_story("shared-topbar--comments")
@@ -306,7 +307,7 @@ def test_comments_unread_zero(open_story: OpenStory) -> None:
     assert button.is_enabled()
     assert page.locator("header button[aria-label^=コメント] span[aria-hidden]").count() == 1
     assert button.locator("> span:last-child").inner_text() == "0"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) == TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) == TRANSPARENT
 
 
 def test_comments_unread_open(open_story: OpenStory) -> None:
@@ -315,7 +316,7 @@ def test_comments_unread_open(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--comments-unread-open")
     # 検証
     assert page.get_attribute("header button[aria-label^=コメント]", "aria-expanded") == "true"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) != TRANSPARENT
     assert page.locator("header button[aria-label^=コメント][aria-expanded=true] span[aria-hidden]").count() == 1
 
 
@@ -329,7 +330,7 @@ def test_comments_unread_narrow(open_story: OpenStory) -> None:
     assert page.is_visible("header button[aria-label^=コメント] span[aria-hidden]")
     assert page.inner_text("header button[aria-label^=コメント]").strip() == "3"
     assert page.get_attribute("header button[aria-label^=コメント]", "aria-label") == "コメント（未読あり・レビュー中 3 件）"
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     # 点まで含めて、ボタンが画面の中に収まる
     box = page.locator("header button[aria-label^=コメント]").bounding_box()
     assert box is not None
@@ -359,7 +360,7 @@ def test_no_overflow_when_narrow(open_story: OpenStory, story_id: str) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 実行・検証
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
 def _tip(page: Page, selector: str) -> str | None:
@@ -409,7 +410,7 @@ def test_filter_on(open_story: OpenStory) -> None:
     # 読み上げの名前は絞り込み中の条件の数を含み、バッジは読み上げから除外する
     assert page.get_attribute(FILTER_BUTTON, "aria-label") == "絞り込み（2 つの条件で絞り込み中）"
     assert page.get_attribute(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]", "aria-hidden") == "true"
-    assert cast(object, page.eval_on_selector(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]", BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]", BACKGROUND_SCRIPT)) != TRANSPARENT
     icon_box = page.locator(f"{FILTER_BUTTON} .mantine-Button-label > svg").bounding_box()
     assert icon_box is not None
     badge_box = page.locator(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]").bounding_box()
@@ -423,7 +424,7 @@ def test_filter_open(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--filter-open")
     # 検証
     assert page.get_attribute(FILTER_BUTTON, "aria-expanded") == "true"
-    assert cast(object, page.eval_on_selector(FILTER_BUTTON, BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector(FILTER_BUTTON, BACKGROUND_SCRIPT)) != TRANSPARENT
 
 
 def test_filter_narrow(open_story: OpenStory) -> None:
@@ -438,7 +439,7 @@ def test_filter_narrow(open_story: OpenStory) -> None:
     assert page.inner_text(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]") == "1"
     # 文字を隠しても読み上げの名前を残す
     assert page.get_attribute(FILTER_BUTTON, "aria-label") == "絞り込み（1 つの条件で絞り込み中）"
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # バーの子の左右の位置（ツール名・検索の起点・変更履歴・コメント・テーマの切り替え）を同じ瞬間に読み込む
@@ -478,7 +479,7 @@ def test_diff_on(open_story: OpenStory) -> None:
     assert page.locator(HISTORY_DOT).count() == 1
     assert page.get_by_role("button", name="差分の表示をやめる").count() == 0
     # マーカーの付いた種類のタブにだけ点が付き、件数は残る
-    dotted = cast(object, page.eval_on_selector_all(
+    dotted = cast("object", page.eval_on_selector_all(
         "nav[aria-label=項目の種類] a:has(.mantine-VisuallyHidden-root)", "tabs => tabs.map(t => t.dataset.tab)"
     ))
     assert dotted == ["decisions", "docs"]
@@ -493,7 +494,7 @@ def test_diff_on_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 実行
-    boxes = as_dict(cast(object, page.evaluate(DIFF_BOXES_SCRIPT)))
+    boxes = as_dict(cast("object", page.evaluate(DIFF_BOXES_SCRIPT)))
     # 検証
     assert page.inner_text("header button[aria-label^=変更履歴]").strip() == "12"
     assert page.is_visible(HISTORY_DOT)
@@ -520,9 +521,9 @@ def test_history_unread(open_story: OpenStory) -> None:
 def test_history_unread_many(open_story: OpenStory) -> None:
     """未読のまとまりが 100 件以上。件数を `99+` にし、ボタンの幅を変えない（正常系）。"""
     # 準備・実行（件数 3 の幅を測ってから、100 件以上を開いて測る）
-    few_width = cast(object, open_story("shared-topbar--history-unread").locator("header button[aria-label^=変更履歴]").evaluate("e => e.getBoundingClientRect().width"))
+    few_width = cast("object", open_story("shared-topbar--history-unread").locator("header button[aria-label^=変更履歴]").evaluate("e => e.getBoundingClientRect().width"))
     page = open_story("shared-topbar--history-unread-many")
-    many_width = cast(object, page.locator("header button[aria-label^=変更履歴]").evaluate("e => e.getBoundingClientRect().width"))
+    many_width = cast("object", page.locator("header button[aria-label^=変更履歴]").evaluate("e => e.getBoundingClientRect().width"))
     # 検証
     assert page.get_by_role("button", name="変更履歴（未読 120 件）").inner_text().strip() == "99+"
     assert many_width == few_width
@@ -536,12 +537,12 @@ def test_settings_open(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="表示の設定", exact=True)
     assert button.count() == 1
     assert button.get_attribute("aria-expanded") == "true"
-    assert cast(object, page.eval_on_selector("header button[aria-label=表示の設定]", BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label=表示の設定]", BACKGROUND_SCRIPT)) != TRANSPARENT
     comments = page.get_by_role("button", name="コメント（レビュー中 3 件）")
     assert comments.get_attribute("aria-expanded") == "false"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) == TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) == TRANSPARENT
     # 表示の設定のボタンは、コメントのボタンの左に配置する
-    boxes = as_dict(cast(object, page.evaluate(
+    boxes = as_dict(cast("object", page.evaluate(
         "() => ({s: document.querySelector('header button[aria-label=表示の設定]').getBoundingClientRect().right,"
         " c: document.querySelector('header button[aria-label^=コメント]').getBoundingClientRect().left})"
     )))
@@ -561,7 +562,7 @@ def test_kinds_hidden(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--kinds-hidden")
     # 検証
-    tabs = cast(object, page.eval_on_selector_all("nav[aria-label=項目の種類] a", "links => links.map(a => a.dataset.tab)"))
+    tabs = cast("object", page.eval_on_selector_all("nav[aria-label=項目の種類] a", "links => links.map(a => a.dataset.tab)"))
     assert tabs == ["overview", "decisions", "research", "terms", "notes", "logs"]
 
 
@@ -580,7 +581,7 @@ def test_export(open_story: OpenStory) -> None:
     assert theme_box is not None
     assert settings_box["x"] + settings_box["width"] <= theme_box["x"]
     # 最後の要素がライト / ダークの切り替えである
-    last = cast(object, page.eval_on_selector_all(
+    last = cast("object", page.eval_on_selector_all(
         "header > *", "items => items[items.length - 1].matches('button[data-theme]')"
     ))
     assert last is True
@@ -632,7 +633,7 @@ def test_filter_diff_medium_when_width(open_story: OpenStory, width: int) -> Non
     """絞り込み・表示の設定・コメントのボタンを出して差分を表示しても、幅 901〜1441px でページもトップバーも横にはみ出さず、変更履歴のボタンは表示幅の中で 24px 以上の的を持つ（正常系）。"""
     # 準備・実行
     page = _open_story_at(open_story, "shared-topbar--filter-diff-medium", width)
-    measured = as_dict(cast(object, page.evaluate(FIT_SCRIPT)))
+    measured = as_dict(cast("object", page.evaluate(FIT_SCRIPT)))
     # 検証
     assert measured["pageFits"]
     assert measured["barFits"]
@@ -644,7 +645,7 @@ def test_filter_diff_offline_when_width(open_story: OpenStory, width: int) -> No
     """サーバーにつながらず差分を表示しても、幅 901〜1441px でページもトップバーも横にはみ出さず、変更履歴のボタンは表示幅の中で 24px 以上の的を持つ（正常系）。"""
     # 準備・実行
     page = _open_story_at(open_story, "shared-topbar--filter-diff-offline", width)
-    measured = as_dict(cast(object, page.evaluate(FIT_SCRIPT)))
+    measured = as_dict(cast("object", page.evaluate(FIT_SCRIPT)))
     # 検証
     assert measured["pageFits"]
     assert measured["barFits"]
@@ -660,7 +661,7 @@ def test_filter_diff_medium_when_long_title(open_story: OpenStory) -> None:
         LONG_TITLE,
     )
     # 実行
-    measured = as_dict(cast(object, page.evaluate(FIT_SCRIPT)))
+    measured = as_dict(cast("object", page.evaluate(FIT_SCRIPT)))
     # 検証
     assert measured["pageFits"]
     assert measured["barFits"]
@@ -743,7 +744,7 @@ def test_filter_narrow_states_when_width(open_story: OpenStory, story_id: str, w
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = cast(object, page.evaluate(BUTTONS_FIT_SCRIPT))
+    measured = cast("object", page.evaluate(BUTTONS_FIT_SCRIPT))
     # 検証
     assert measured == {"pageFits": True, "barFits": True, "outside": []}
 
@@ -754,7 +755,7 @@ def test_filter_narrow_history_button_when_width(open_story: OpenStory, story_id
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = as_dict(cast(object, page.evaluate(FIT_SCRIPT)))
+    measured = as_dict(cast("object", page.evaluate(FIT_SCRIPT)))
     # 検証
     assert measured["historyFits"]
 
@@ -765,7 +766,7 @@ def test_filter_narrow_offline_icon_only_when_width(open_story: OpenStory, story
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    status = cast(object, page.evaluate(STATUS_SCRIPT))
+    status = cast("object", page.evaluate(STATUS_SCRIPT))
     # 検証
     assert page.locator("header [role=status] svg").is_visible()
     assert status == {"srOnly": "サーバーにつながりません（10/04 11:21 に読んだ記録）", "shown": True, "title": None}
@@ -787,7 +788,7 @@ def test_filter_diff_offline_narrow_brand_when_width(open_story: OpenStory, widt
     # 準備
     page = _open_narrow_story_at(open_story, OFFLINE_DIFF, width)
     # 実行
-    shown = cast(object, page.evaluate(BRAND_VISIBLE_SCRIPT))
+    shown = cast("object", page.evaluate(BRAND_VISIBLE_SCRIPT))
     # 検証
     assert shown is visible
 
@@ -798,7 +799,7 @@ def test_filter_narrow_gap_when_width(open_story: OpenStory, story_id: str, widt
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = cast(object, page.evaluate(BAR_GAP_SCRIPT))
+    measured = cast("object", page.evaluate(BAR_GAP_SCRIPT))
     # 検証
     assert measured == gap
 
@@ -898,7 +899,7 @@ def test_fit_narrowest_states_when_width(open_story: OpenStory, story_id: str, w
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = cast(object, page.evaluate(BUTTONS_FIT_SCRIPT))
+    measured = cast("object", page.evaluate(BUTTONS_FIT_SCRIPT))
     # 検証
     assert measured == {"pageFits": True, "barFits": True, "outside": []}
 
@@ -909,7 +910,7 @@ def test_fit_narrowest_history_button_when_width(open_story: OpenStory, story_id
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = as_dict(cast(object, page.evaluate(FIT_SCRIPT)))
+    measured = as_dict(cast("object", page.evaluate(FIT_SCRIPT)))
     # 検証
     assert measured["historyFits"]
 
@@ -920,7 +921,7 @@ def test_fit_narrowest_packing_when_width(open_story: OpenStory, story_id: str, 
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = cast(object, page.evaluate(BAR_SHAPE_SCRIPT))
+    measured = cast("object", page.evaluate(BAR_SHAPE_SCRIPT))
     # 検証
     assert measured == {
         "gap": "1px",
@@ -937,7 +938,7 @@ def test_fit_narrowest_icon_buttons_when_width(open_story: OpenStory, story_id: 
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    sizes = cast(object, page.evaluate(ICON_BUTTON_SIZES_SCRIPT))
+    sizes = cast("object", page.evaluate(ICON_BUTTON_SIZES_SCRIPT))
     # 検証
     assert sizes == [size] * 3
 
@@ -984,7 +985,7 @@ def test_fit_narrowest_unchanged_when_width_390(open_story: OpenStory, story_id:
     # 準備
     page = _open_narrow_story_at(open_story, story_id, 390)
     # 実行
-    measured = cast(object, page.evaluate(BAR_SHAPE_SCRIPT))
+    measured = cast("object", page.evaluate(BAR_SHAPE_SCRIPT))
     # 検証
     assert measured == {"padding": ["10px", "10px"], **expected}
 
@@ -1019,7 +1020,7 @@ def _overflowing_widths(page: Page, widths: range) -> list[int]:
         # 幅を変え、画面がその幅になってから測る
         page.set_viewport_size({"width": width, "height": NARROWEST_HEIGHT})
         page.wait_for_function(f"innerWidth === {width}")
-        if cast(object, page.evaluate(BUTTONS_FIT_SCRIPT)) != BUTTONS_ALL_FIT:
+        if cast("object", page.evaluate(BUTTONS_FIT_SCRIPT)) != BUTTONS_ALL_FIT:
             overflowing.append(width)
     return overflowing
 
@@ -1089,7 +1090,7 @@ def _short_history_button_widths(page: Page, widths: range) -> list[int]:
         # 幅を変え、画面がその幅になってから測る
         page.set_viewport_size({"width": width, "height": NARROWEST_HEIGHT})
         page.wait_for_function(f"innerWidth === {width}")
-        if not as_dict(cast(object, page.evaluate(FIT_SCRIPT)))["historyFits"]:
+        if not as_dict(cast("object", page.evaluate(FIT_SCRIPT)))["historyFits"]:
             short.append(width)
     return short
 
@@ -1124,7 +1125,7 @@ def test_fit_wide_packing_when_width(open_story: OpenStory, story_id: str, width
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    measured = cast(object, page.evaluate(BAR_SHAPE_SCRIPT))
+    measured = cast("object", page.evaluate(BAR_SHAPE_SCRIPT))
     # 検証
     assert measured == {
         "gap": "1px",
@@ -1141,7 +1142,7 @@ def test_fit_wide_icon_buttons_when_width(open_story: OpenStory, story_id: str, 
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    sizes = cast(object, page.evaluate(ICON_BUTTON_SIZES_SCRIPT))
+    sizes = cast("object", page.evaluate(ICON_BUTTON_SIZES_SCRIPT))
     # 検証
     assert sizes == [FIT_WIDE_ICON_BUTTON_SIZE] * 3
 
@@ -1150,8 +1151,8 @@ def test_fit_wide_icon_buttons_when_width(open_story: OpenStory, story_id: str, 
 def test_fit_wide_unpacked_when_width(open_story: OpenStory, wide_story: str, default_story: str, width: int) -> None:
     """詰め方が有効にならない組み合わせ（差分も接続の状態も出していない間の幅 390〜480px、全ての状態の幅 481px 以上）は、件数の札に `data-wide` が付いても、間隔・余白・ボタンの余白が既定の中身の同じ状態と一致する（正常系）。"""
     # 準備・実行
-    wide = cast(object, _open_narrow_story_at(open_story, wide_story, width).evaluate(BAR_SHAPE_SCRIPT))
-    default = cast(object, _open_narrow_story_at(open_story, default_story, width).evaluate(BAR_SHAPE_SCRIPT))
+    wide = cast("object", _open_narrow_story_at(open_story, wide_story, width).evaluate(BAR_SHAPE_SCRIPT))
+    default = cast("object", _open_narrow_story_at(open_story, default_story, width).evaluate(BAR_SHAPE_SCRIPT))
     # 検証
     assert wide == default
 
@@ -1226,7 +1227,7 @@ def test_fit_target_size_buttons_when_width(open_story: OpenStory, story_id: str
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    small = cast(object, page.evaluate(SMALL_BUTTONS_SCRIPT, TARGET_MIN_PX))
+    small = cast("object", page.evaluate(SMALL_BUTTONS_SCRIPT, TARGET_MIN_PX))
     # 検証（24px に届かなかったボタンをまとめて出す）
     assert small == []
 
@@ -1249,7 +1250,7 @@ def test_fit_target_size_countless_buttons_when_width(open_story: OpenStory, sto
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
-    widths = cast(object, page.evaluate(COUNTLESS_BUTTON_WIDTHS_SCRIPT))
+    widths = cast("object", page.evaluate(COUNTLESS_BUTTON_WIDTHS_SCRIPT))
     # 検証
     assert widths == [24, 24]
 
@@ -1281,7 +1282,7 @@ def test_pending(open_story: OpenStory) -> None:
     assert button.inner_text().strip() == "5"
     assert _tip(page, PENDING_BUTTON) == "保存待ち"
     assert button.locator("svg").count() == 1
-    assert cast(object, page.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) != TRANSPARENT
     # 並びは 絞り込み → 保存待ち → コメント
     order = cast("list[float]", page.evaluate(
         "() => [...document.querySelectorAll('header button[aria-label^=絞り込み], header button[aria-label^=保存待ち], header button[aria-label^=コメント]')]"
@@ -1296,23 +1297,23 @@ def test_pending_open(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--pending-open")
     # 検証
     assert page.get_attribute(PENDING_BUTTON, "aria-expanded") == "true"
-    assert cast(object, page.eval_on_selector(PENDING_BUTTON, BACKGROUND_SCRIPT)) != TRANSPARENT
+    assert cast("object", page.eval_on_selector(PENDING_BUTTON, BACKGROUND_SCRIPT)) != TRANSPARENT
     assert page.get_attribute("header button[aria-label^=コメント]", "aria-expanded") == "false"
-    assert cast(object, page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) == TRANSPARENT
+    assert cast("object", page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT)) == TRANSPARENT
 
 
 def test_pending_blocked(open_story: OpenStory) -> None:
     """書き込めない編集がある。マーカーを警告に替え、件数の塗りを失敗の赤にして、読み上げの名前にも書き込む（正常系）。"""
     # 準備
     normal = open_story("shared-topbar--pending")
-    normal_fill = cast(object, normal.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT))
-    normal_icon = cast(object, normal.eval_on_selector(f"{PENDING_BUTTON} svg", "e => e.innerHTML"))
+    normal_fill = cast("object", normal.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT))
+    normal_icon = cast("object", normal.eval_on_selector(f"{PENDING_BUTTON} svg", "e => e.innerHTML"))
     # 実行
     page = open_story("shared-topbar--pending-blocked")
     # 検証
     assert page.get_attribute(PENDING_BUTTON, "aria-label") == "保存待ち（3 件・書き込めない編集あり）"
-    assert cast(object, page.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) != normal_fill
-    assert cast(object, page.eval_on_selector(f"{PENDING_BUTTON} svg", "e => e.innerHTML")) != normal_icon
+    assert cast("object", page.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)) != normal_fill
+    assert cast("object", page.eval_on_selector(f"{PENDING_BUTTON} svg", "e => e.innerHTML")) != normal_icon
 
 
 def test_pending_many(open_story: OpenStory) -> None:
@@ -1331,7 +1332,7 @@ def test_pending_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 実行
-    measured = cast(object, page.evaluate(BUTTONS_FIT_SCRIPT))
+    measured = cast("object", page.evaluate(BUTTONS_FIT_SCRIPT))
     # 検証
     assert page.is_visible(f"{PENDING_BUTTON} svg")
     assert page.inner_text(PENDING_BUTTON).strip() == "7"
@@ -1348,8 +1349,8 @@ def test_pending_fit_narrowest_when_width(open_story: OpenStory, width: int) -> 
     # 準備
     page = _open_narrow_story_at(open_story, "shared-topbar--pending-fit-narrowest", width)
     # 実行
-    measured = cast(object, page.evaluate(BUTTONS_FIT_SCRIPT))
-    padding = cast(object, page.evaluate(PENDING_PADDING_SCRIPT))
+    measured = cast("object", page.evaluate(BUTTONS_FIT_SCRIPT))
+    padding = cast("object", page.evaluate(PENDING_PADDING_SCRIPT))
     button_width = page.locator(PENDING_BUTTON).bounding_box()
     assert button_width is not None
     # 検証
@@ -1383,7 +1384,7 @@ def test_voice_recording(open_story: OpenStory) -> None:
     assert button.inner_text().split() == ["0:12"]
     assert button.get_attribute("title") is None
     assert _tip(page, "header button[aria-label^=音声入力中]") == "音声入力中: D-022 へのコメント。押すと録音中の入力欄へ移動します"
-    boxes = as_dict(cast(object, page.evaluate(VOICE_BOXES_SCRIPT)))
+    boxes = as_dict(cast("object", page.evaluate(VOICE_BOXES_SCRIPT)))
     assert as_float(as_dict(boxes["voice"])["right"]) <= as_float(as_dict(boxes["comments"])["left"])
 
 
@@ -1418,7 +1419,7 @@ def test_voice_paused(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="一時停止中（D-022 へのコメント）。録音中の入力欄へ移動")
     assert button.count() == 1
     assert button.inner_text().split() == ["0:12"]
-    assert cast(object, button.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["borderTopColor", "--mantine-color-topbar-line"]))
+    assert cast("object", button.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["borderTopColor", "--mantine-color-topbar-line"]))
     assert _tip(page, "header button[aria-label^=一時停止中]") == "一時停止中: D-022 へのコメント。押すと録音中の入力欄へ移動します"
 
 
@@ -1434,7 +1435,7 @@ def test_voice_recording_narrow(open_story: OpenStory) -> None:
     assert button.inner_text().strip() == ""
     assert button.get_attribute("title") is None
     assert _tip(page, "header button[aria-label^=音声入力中]") == "音声入力中: D-022 へのコメント。押すと録音中の入力欄へ移動します"
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_discarded(open_story: OpenStory) -> None:
@@ -1511,7 +1512,7 @@ def test_refreshing(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="最新の記録を読み込む", exact=True)
     assert button.get_attribute("aria-busy") == "true"
     assert button.is_disabled()
-    assert cast(object, button.locator("svg").evaluate("e => getComputedStyle(e).animationName")) != "none"
+    assert cast("object", button.locator("svg").evaluate("e => getComputedStyle(e).animationName")) != "none"
 
 
 def test_refresh_offline(open_story: OpenStory) -> None:
@@ -1553,8 +1554,8 @@ def test_refresh_narrow_when_width(open_story: OpenStory, story_id: str, width: 
     page.set_viewport_size({"width": width, "height": NARROWEST_HEIGHT})
     page.wait_for_function(f"innerWidth === {width}")
     # 実行
-    measured = cast(object, page.evaluate(BUTTONS_FIT_SCRIPT))
-    spacing = cast(object, page.evaluate("() => { const s = getComputedStyle(document.querySelector('header')); return [s.columnGap, s.paddingLeft]; }"))
+    measured = cast("object", page.evaluate(BUTTONS_FIT_SCRIPT))
+    spacing = cast("object", page.evaluate("() => { const s = getComputedStyle(document.querySelector('header')); return [s.columnGap, s.paddingLeft]; }"))
     # 検証
     assert page.locator(REFRESH_BUTTON).is_visible()
     assert page.locator("header button[aria-label^=音声入力中]").is_visible()
@@ -1602,7 +1603,7 @@ def test_session_closed(open_story: OpenStory) -> None:
 
 def _band_buttons(page: Page) -> list[str]:
     """帯のボタンの読み上げの名前（文字のボタンは文字）を左から順に返却する。"""
-    return as_strs(cast(object, page.locator(VOICE_BAND).locator("button").evaluate_all(
+    return as_strs(cast("object", page.locator(VOICE_BAND).locator("button").evaluate_all(
         "(buttons) => buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent.trim())"
     )))
 
@@ -1664,11 +1665,13 @@ def test_voice_orphan_narrow(open_story: OpenStory) -> None:
     assert discard is not None
     transcribe = page.get_by_role("button", name="文字起こし").bounding_box()
     assert transcribe is not None
-    assert text is not None and discard is not None and transcribe is not None
+    assert text is not None
+    assert discard is not None
+    assert transcribe is not None
     assert discard["y"] >= text["y"] + text["height"] - 1
     assert transcribe["x"] + transcribe["width"] <= NARROW_SIZE["width"]
     assert NARROW_SIZE["width"] - (transcribe["x"] + transcribe["width"]) < discard["x"]
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_orphan_result(open_story: OpenStory) -> None:
@@ -1690,7 +1693,7 @@ def test_voice_orphan_result_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 検証
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     copy = page.get_by_role("button", name="文字起こしの結果をコピー").bounding_box()
     assert copy is not None
     assert copy["x"] + copy["width"] <= NARROW_SIZE["width"]
@@ -1705,7 +1708,7 @@ def test_voice_orphan_discard_confirm(open_story: OpenStory) -> None:
     # 検証
     expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
     expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
-    assert cast(object, dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())")) == ["キャンセル", "録音を破棄"]
+    assert cast("object", dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())")) == ["キャンセル", "録音を破棄"]
     # 実行（Esc）
     page.keyboard.press("Escape")
     # 検証
@@ -1745,7 +1748,7 @@ def _open_narrow(open_story: OpenStory, story_id: str) -> Page:
 
 def _band_folded(page: Page) -> bool:
     """帯の本文が 1 行に折りたたまれ、中身が見えている高さを超えているかを返却する。"""
-    return as_bool(cast(object, page.locator(BAND_TEXT).evaluate("e => getComputedStyle(e).webkitLineClamp === '1' && e.scrollHeight > e.clientHeight")))
+    return as_bool(cast("object", page.locator(BAND_TEXT).evaluate("e => getComputedStyle(e).webkitLineClamp === '1' && e.scrollHeight > e.clientHeight")))
 
 
 def _right_of_text(page: Page, name: str) -> bool:
@@ -1754,7 +1757,8 @@ def _right_of_text(page: Page, name: str) -> bool:
     assert text is not None
     button = page.locator(VOICE_BAND).get_by_role("button", name=name, exact=True).bounding_box()
     assert button is not None
-    assert text is not None and button is not None
+    assert text is not None
+    assert button is not None
     return button["x"] >= text["x"] + text["width"] - 1 and button["y"] < text["y"] + text["height"] and button["x"] + button["width"] <= NARROW_SIZE["width"]
 
 
@@ -1765,7 +1769,7 @@ def test_voice_playback_blocked(open_story: OpenStory) -> None:
     # 検証
     assert page.get_by_role("button", name="音声入力中（D-022 へのコメント）。録音中の入力欄へ移動").count() == 1
     assert page.locator(BAND_TEXT).inner_text().strip() == PLAYBACK_BLOCKED_TEXT
-    assert cast(object, page.locator(VOICE_BAND).locator("svg").first.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["color", "--mantine-color-text"]))
+    assert cast("object", page.locator(VOICE_BAND).locator("svg").first.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["color", "--mantine-color-text"]))
     assert _band_buttons(page) == ["閉じる"]
 
 
@@ -1778,7 +1782,7 @@ def test_voice_playback_blocked_narrow(open_story: OpenStory) -> None:
     assert _band_buttons(page) == ["通知の全文を表示", "閉じる"]
     assert _right_of_text(page, "通知の全文を表示")
     assert _right_of_text(page, "閉じる")
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_stalled(open_story: OpenStory) -> None:
@@ -1788,7 +1792,7 @@ def test_voice_stalled(open_story: OpenStory) -> None:
     # 検証
     assert page.locator('header button[aria-label^="音声入力中"]').count() == 0
     assert page.locator(BAND_TEXT).inner_text().strip() == STALLED_TEXT
-    assert cast(object, page.locator(VOICE_BAND).locator("svg").first.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["color", "--mantine-color-st-review"]))
+    assert cast("object", page.locator(VOICE_BAND).locator("svg").first.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["color", "--mantine-color-st-review"]))
     assert _band_buttons(page) == ["入力欄を開く"]
 
 
@@ -1801,7 +1805,7 @@ def test_voice_stalled_narrow(open_story: OpenStory) -> None:
     assert _band_buttons(page) == ["通知の全文を表示", "入力欄を開く"]
     assert _right_of_text(page, "通知の全文を表示")
     assert _right_of_text(page, "入力欄を開く")
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_stalled_long_label_narrow(open_story: OpenStory) -> None:
@@ -1812,7 +1816,7 @@ def test_voice_stalled_long_label_narrow(open_story: OpenStory) -> None:
     assert _band_folded(page)
     assert _right_of_text(page, "通知の全文を表示")
     assert _right_of_text(page, "入力欄を開く")
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory) -> None:
@@ -1823,8 +1827,8 @@ def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory) -> None
     collapse = page.locator(VOICE_BAND).get_by_role("button", name="通知を折りたたむ")
     expect(collapse).to_have_attribute("aria-expanded", "true")
     # 検証
-    assert cast(object, page.locator(BAND_TEXT).evaluate("e => e.scrollHeight <= e.clientHeight && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5"))
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.locator(BAND_TEXT).evaluate("e => e.scrollHeight <= e.clientHeight && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     # 実行
     collapse.click()
     # 検証

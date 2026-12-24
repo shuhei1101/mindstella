@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from json_values import as_dict
-from session_fixtures import SessionWorld
+
+if TYPE_CHECKING:
+    from session_fixtures import SessionWorld
 
 # 受けない送信元
 REJECTED_ORIGIN = "https://evil.example.test"

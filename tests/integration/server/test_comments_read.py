@@ -2,22 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import (
-    MakeComment,
-    MakeDraft,
-    MakeItem,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteComments,
-    WriteDrafts,
-)
 from .http_helpers import http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        MakeComment,
+        MakeDraft,
+        MakeItem,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteComments,
+        WriteDrafts,
+    )
 
 # 読み取りのパス
 COMMENTS_PATH = "/api/comments"

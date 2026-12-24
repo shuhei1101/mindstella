@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import http.client
 import os
-from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import quote, urlsplit
 
-from .fixture_types import MakeItem, MakeWorkspace
 from .http_helpers import HTTP_TIMEOUT_SEC, workspace_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeItem, MakeWorkspace
 
 # ファイルのフォルダ（ワークスペースの直下からの相対パス）
 FILES_DIR = "files"

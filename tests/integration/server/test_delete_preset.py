@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_dicts
 
-from .fixture_types import CallTool, MakeWorkspace
 from .preset_helpers import config_text, eq, read_settings, with_presets
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, MakeWorkspace
 
 
 def test_normal(make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool) -> None:

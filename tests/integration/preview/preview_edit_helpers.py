@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from uuid import uuid4
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_str
-from playwright.sync_api import Page
 from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from playwright.sync_api import Page
 
 __all__ = [
     "ADDED_ITEM",
@@ -113,17 +117,17 @@ def wait_no_saved_edits(page: Page) -> None:
 
 def read_edits_file(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
 
 
 def read_items_file(root: Path, file_name: str) -> list[dict[str, object]]:
     """種類ごとの YAML の項目の並びを読み込む。"""
-    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
 
 
 def read_history_file(root: Path) -> dict[str, dict[str, object]]:
     """`history.yaml` の項目の行（ID → 作成日時・更新日時・編集した人・変更履歴）を読み込む。"""
-    return cast("dict[str, dict[str, object]]", as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))["items"])
+    return cast("dict[str, dict[str, object]]", as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))["items"])
 
 
 def added_edit(
@@ -142,7 +146,7 @@ def reached_by_tab(page: Page, *selectors: str) -> list[str]:
     for _ in range(TAB_PRESS_LIMIT):
         page.keyboard.press("Tab")
         for selector in selectors:
-            if selector not in reached and cast(object, page.evaluate(
+            if selector not in reached and cast("object", page.evaluate(
                 "selector => document.activeElement?.matches(selector) === true", selector
             )):
                 reached.append(selector)
@@ -170,7 +174,7 @@ def item_marks(page: Page, scope: str) -> dict[str, dict[str, object]]:
 
     `scope` は項目の要素（`data-id` か `data-node` を持つ）を引くセレクター。マーカーを持たない要素は含めない。
     """
-    return cast("dict[str, dict[str, object]]", cast(object, page.evaluate(
+    return cast("dict[str, dict[str, object]]", cast("object", page.evaluate(
         """scope => Object.fromEntries(
             [...document.querySelectorAll(scope)]
                 .map(node => [node.dataset.id ?? node.dataset.node, node.querySelector('.pm')])

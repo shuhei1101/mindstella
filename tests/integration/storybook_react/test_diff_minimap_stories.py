@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import re
 from itertools import pairwise
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 import pytest
-from json_values import as_dict, as_float, as_str
-from playwright.sync_api import Page, ViewportSize
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_float, as_str
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, ViewportSize
+
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root .panel-body"
@@ -92,7 +95,7 @@ class _Mark(TypedDict):
 
 def _marks(page: Page) -> list[_Mark]:
     """バーのマーカーを上から、種類・読み上げの名前・形状・位置と大きさで返却する。"""
-    return cast("list[_Mark]", cast(object, page.evaluate(_MARKS_JS)))
+    return cast("list[_Mark]", cast("object", page.evaluate(_MARKS_JS)))
 
 
 def _alpha(color: str) -> float:
@@ -103,7 +106,7 @@ def _alpha(color: str) -> float:
 
 def _body_width(page: Page) -> float:
     """本文のスクロール領域の幅を返却する。"""
-    return as_float(cast(object, page.eval_on_selector(".panel-body", "e => e.getBoundingClientRect().width")))
+    return as_float(cast("object", page.eval_on_selector(".panel-body", "e => e.getBoundingClientRect().width")))
 
 
 def test_kinds(open_story: OpenStory) -> None:
@@ -162,7 +165,7 @@ def test_many_marks(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "many-marks")
     marks = _marks(page)
-    band = as_dict(cast(object, page.evaluate(_MAP_JS)))
+    band = as_dict(cast("object", page.evaluate(_MAP_JS)))
     # 検証（30 個ともバーの中に収まり、隣のマーカーと重ならず、押せる長さ 4px 以上を持つ）
     assert len(marks) == 30
     assert all(mark["top"] >= as_float(band["top"]) - TOLERANCE_PX for mark in marks)
@@ -177,13 +180,13 @@ def test_dragging(open_story: OpenStory) -> None:
     """見えている範囲の面をマウスでつかんで下へ動かしている間。面を 1 段濃くし、本文の文を選ばない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "dragging")
-    fills = as_dict(cast(object, page.evaluate(_VIEW_FILL_JS)))
+    fills = as_dict(cast("object", page.evaluate(_VIEW_FILL_JS)))
     # 検証（面を 1 段濃くする）
     assert page.locator(".df-map.is-dragging").count() == 1
     assert _alpha(as_str(fills["dragging"])) > _alpha(as_str(fills["idle"]))
     # 本文の文を選ばない
-    assert cast(object, page.evaluate("document.body.classList.contains('df-map-dragging')")) is True
-    assert cast(object, page.evaluate("getComputedStyle(document.body).userSelect")) == "none"
+    assert cast("object", page.evaluate("document.body.classList.contains('df-map-dragging')")) is True
+    assert cast("object", page.evaluate("getComputedStyle(document.body).userSelect")) == "none"
 
 
 def test_no_marks(open_story: OpenStory) -> None:
@@ -221,7 +224,7 @@ def test_narrow(open_story: OpenStory) -> None:
     page = _open(open_story, "narrow")
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_timeout(500)
-    band = as_dict(cast(object, page.evaluate(_MAP_JS)))
+    band = as_dict(cast("object", page.evaluate(_MAP_JS)))
     marks = _marks(page)
     # 検証（バーの太さとマーカーの幅は変えず、マーカーは押せる長さを保つ）
     assert band["width"] == MAP_WIDTH_PX
@@ -229,7 +232,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert all(mark["height"] >= MARK_MIN_PX - TOLERANCE_PX for mark in marks)
     # 本文の幅は広い幅より詰まり、バーの分を除いた幅に収まる
     assert _body_width(page) < wide_body
-    assert cast(object, page.evaluate(
+    assert cast("object", page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
     ))
 

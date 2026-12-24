@@ -5,9 +5,12 @@ from __future__ import annotations
 import hashlib
 import re
 import shlex
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from workspace_fixtures import REPO_ROOT
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # README の 1 行目の、自動で書き込んだマーカー
 README_MARK = "<!-- mindstella:readme -->"

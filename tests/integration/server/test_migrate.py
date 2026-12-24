@@ -10,13 +10,13 @@ import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str, as_str_or_none
 from session_fixtures import SCRIPTS_DIR
 from workspace_fixtures import (
@@ -29,24 +29,28 @@ from workspace_fixtures import (
     write_yaml,
 )
 
-from .fixture_types import (
-    CallTool,
-    MakeComment,
-    MakeDraft,
-    MakeEdit,
-    MakeItem,
-    MakeLegacyWorkspace,
-    MakeSubmission,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteComments,
-    WriteDrafts,
-    WriteEdits,
-    WriteSubmissions,
-    WriteThreads,
-)
 from .http_helpers import post_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from .fixture_types import (
+        CallTool,
+        MakeComment,
+        MakeDraft,
+        MakeEdit,
+        MakeItem,
+        MakeLegacyWorkspace,
+        MakeSubmission,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteComments,
+        WriteDrafts,
+        WriteEdits,
+        WriteSubmissions,
+        WriteThreads,
+    )
 
 # プラグインのバージョン（plugins/mindstella/version.ini の 1 行目）
 PLUGIN_VERSION = plugin_version()
@@ -182,7 +186,7 @@ def _migrate(
         },
         check=True,
     )
-    payload = as_dict(cast(object, json.loads(completed.stdout.strip().splitlines()[-1])))
+    payload = as_dict(cast("object", json.loads(completed.stdout.strip().splitlines()[-1])))
     if "error" in payload:
         return MigrateResult(error=as_str_or_none(payload["error"]), text=as_str(payload["text"]), data=None)
     return MigrateResult(error=None, text="", data=payload)
@@ -211,12 +215,12 @@ def _make_mdmark_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの種類ごとの YAML の項目の並びを読み込む。"""
-    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
 
 
 def _read_docs(root: Path) -> list[dict[str, object]]:
     """ワークスペースの資料の並びを読み込む。"""
-    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))))["items"])
 
 
 def _mtimes(root: Path) -> dict[str, int]:
@@ -256,7 +260,7 @@ def _create_current_workspace(tmp_path: Path, valid_settings: dict[str, object])
     (records / "docs").mkdir(parents=True)
     write_yaml(records / "config.yaml", valid_settings)
     # 作成と同じく、2 行目にそのバージョンの手順を適用し終えた数を配置する
-    steps = as_list(as_dict(cast(object, yaml.safe_load(
+    steps = as_list(as_dict(cast("object", yaml.safe_load(
         (MIGRATIONS_DIR / PLUGIN_VERSION / "steps.yaml").read_text(encoding="utf-8")
     )))["steps"])
     (records / VERSION_FILE).write_text(f"{PLUGIN_VERSION}\n{len(steps)}\n", encoding="utf-8")
@@ -288,7 +292,7 @@ def _build_source_config() -> dict[str, object]:
         encoding="utf-8",
         check=True,
     )
-    return as_dict(cast(object, yaml.safe_load(completed.stdout)))
+    return as_dict(cast("object", yaml.safe_load(completed.stdout)))
 
 
 # 配信の設定が指すスキーマ（プラグインの `skills/mindmap/schemas/` の中の名前）
@@ -326,7 +330,7 @@ def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
     )
     before = {
         as_dict(item)["id"]: item
-        for item in as_list(as_dict(cast(object, yaml.safe_load((root / "docs.yaml").read_text(encoding="utf-8"))))["items"])
+        for item in as_list(as_dict(cast("object", yaml.safe_load((root / "docs.yaml").read_text(encoding="utf-8"))))["items"])
     }
     docs_before = (root / "docs.yaml").read_bytes()
     # 実行
@@ -340,14 +344,14 @@ def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
     assert "done" not in after["A-1"]
     assert "done" not in after["A-2"]
     # 更新日時は v0.13.0 の手順で history.yaml の行へ値を変えずに移る
-    history = as_dict(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))[
+    history = as_dict(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))[
         "items"
     ])
     assert as_dict(history["A-1"])["updated"] == as_dict(before["A-1"])["updated"]
     assert as_dict(history["A-2"])["updated"] == as_dict(before["A-2"])["updated"]
     # 設定ファイルの名前が改まって記録のフォルダへ移り、本文のフォルダは v0.14.0 の手順で直下へ戻る
     assert sorted(path.name for path in root.iterdir()) == [RECORD_DIR, "docs"]
-    settings = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / SETTINGS).read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / SETTINGS).read_text(encoding="utf-8"))))
     assert settings["summary"] == root.name
     assert {"file": ".mindstella/config.yaml", "key": "summary", "value": root.name} in as_list(
         payload["provisional"]
@@ -460,7 +464,7 @@ def test_normal_when_field_to_playbooks(
     assert result.error is None, result.text
     assert result.data is not None
     assert [(step["version"], step["op"]) for step in as_dicts(result.data["steps"])] == [("v0.5.0", "call")]
-    moved = as_dict(cast(object, yaml.safe_load((root / LEGACY_SETTINGS).read_text(encoding="utf-8"))))
+    moved = as_dict(cast("object", yaml.safe_load((root / LEGACY_SETTINGS).read_text(encoding="utf-8"))))
     assert "field" not in moved
     assert moved["playbooks"] == ["システム開発"]
     assert moved["target_label"] == "システム"
@@ -680,7 +684,7 @@ def test_normal_when_tags_to_vocabulary(
     write_threads(root, make_thread("TH-1", tags=["起票"]))
     (root / RECORD_DIR / VERSION_FILE).write_text("v0.9.0\n", encoding="utf-8")
     config_path = root / RECORD_DIR / SETTINGS
-    settings_before = cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8")))
+    settings_before = cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8")))
     records_before = {
         name: data
         for name, data in snapshot_tree(root).items()
@@ -694,7 +698,7 @@ def test_normal_when_tags_to_vocabulary(
     assert [
         (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [("v0.10.0", "call", False)]
-    settings = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     assert settings["tags"] == [
         {"name": "保存"},
         {"name": "脱線"},
@@ -711,7 +715,7 @@ def test_normal_when_tags_to_vocabulary(
     # もう一度当てても、タグは 4 件のまま
     again = _migrate(root, to_version="v0.10.0")
     assert again.error is None, again.text
-    assert len(as_list(as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))["tags"])) == 4
+    assert len(as_list(as_dict(cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8"))))["tags"])) == 4
 
 
 def test_normal_when_tag_vocabulary_removed(
@@ -731,7 +735,7 @@ def test_normal_when_tag_vocabulary_removed(
     write_threads(root, make_thread("TH-1", tags=["起票"]))
     (root / RECORD_DIR / VERSION_FILE).write_text("v0.10.0\n", encoding="utf-8")
     config_path = root / RECORD_DIR / SETTINGS
-    settings_before = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
+    settings_before = as_dict(cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     records_before = {
         name: data
         for name, data in snapshot_tree(root).items()
@@ -745,7 +749,7 @@ def test_normal_when_tag_vocabulary_removed(
     assert [
         (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [("v0.11.0", "call", True)]
-    settings = cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8")))
+    settings = cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8")))
     assert settings == {key: value for key, value in settings_before.items() if key != "tags"}
     records_after = {
         name: data
@@ -853,7 +857,7 @@ def test_normal_when_project_index_layout(
     ]
     assert not {"for", "depends_on"} & set(tasks["T-1"])
     assert decisions["D-2"]["body"] == "docs/D-2.md"
-    row = as_dict(as_dict(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))["items"])[
+    row = as_dict(as_dict(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))["items"])[
         "D-2"
     ])
     assert (row["updated"], row["history"]) == (stamps["updated"], history)
@@ -883,7 +887,7 @@ def test_normal_when_mdmark_documents(
     assert first.count("<!-- /map -->") == 2
     second = (root / "docs" / "A-2.mark.md").read_text(encoding="utf-8")
     assert '<!-- table: {"kind": "data"' in second
-    settings = as_dict(cast(object, yaml.safe_load((record / SETTINGS).read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load((record / SETTINGS).read_text(encoding="utf-8"))))
     assert {"llm", "script"} <= set(as_dict(as_dict(as_dict(settings["mdmark"])["map"])["kinds"]))
     # v0.13.0 の 5 件目（mdmark_documents）の報告の行
     prefix = f"{MDMARK_STEP_VERSION} #{MDMARK_STEP_INDEX}: "
@@ -961,7 +965,7 @@ def test_normal_when_discussion_keys_removed(
     result = _migrate(root)
     # 検証
     assert result.error is None, result.text
-    settings = cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
+    settings = cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
     assert settings == valid_settings
     removed = {
         "phase",
@@ -1046,7 +1050,7 @@ def test_normal_when_source_config_without_write_dates(
     assert result.data is not None
     assert (result.data["relation"], result.data["steps"]) == ("same", [])
     assert result.data["source_files"] == [".mindstella/project-index.yaml"]
-    written = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    written = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     assert {row["id"]: row["write_dates"] for row in as_dicts(written["documents"])} == {
         "decisions": False,
         "tasks": False,
@@ -1123,7 +1127,7 @@ def test_normal_when_markdown_bodies_renamed(
     assert decision["body"] == "../docs/D-1.mark.md"
     assert (root / "docs" / "D-1.mark.md").read_text(encoding="utf-8") == "# 背景\n\n本文\n"
     assert not (root / "docs" / "D-1.md").exists()
-    d1_row = as_dict(as_dict(as_dict(cast(object, yaml.safe_load((records / "history.yaml").read_text(encoding="utf-8"))))["items"])["D-1"])
+    d1_row = as_dict(as_dict(as_dict(cast("object", yaml.safe_load((records / "history.yaml").read_text(encoding="utf-8"))))["items"])["D-1"])
     assert [as_dict(entry["before"])["body"] for entry in as_dicts(d1_row["history"])] == [
         "../docs/D-1.html",
         "../docs/D-1.mark.md",
@@ -1301,7 +1305,7 @@ def test_normal_when_bodies_moved_to_root(
     # 準備
     root = _make_root_move_workspace(make_workspace, make_item)
     records = root / RECORD_DIR
-    old_config = as_dict(cast(object, yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8"))))
+    old_config = as_dict(cast("object", yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8"))))
     # 実行
     result = _migrate(root)
     # 検証
@@ -1313,12 +1317,12 @@ def test_normal_when_bodies_moved_to_root(
         assert not (records / name).exists()
     assert _read_decisions(root)[0]["body"] == "../docs/D-1.mark.md"
     assert _read_docs(root)[0]["body"] == "../docs/A-1.html"
-    d1_row = as_dict(as_dict(as_dict(cast(object, yaml.safe_load((records / "history.yaml").read_text(encoding="utf-8"))))["items"])["D-1"])
+    d1_row = as_dict(as_dict(as_dict(cast("object", yaml.safe_load((records / "history.yaml").read_text(encoding="utf-8"))))["items"])["D-1"])
     assert [as_dict(entry["before"])["body"] for entry in as_dicts(d1_row["history"])] == ["../docs/D-1.html"]
     assert [entry["seq"] for entry in as_dicts(d1_row["history"])] == [2]
     assert d1_row["updated"] == "2026-11-02T00:00:00+00:00"
     assert not (records / "dev-docs.yaml").exists()
-    written = as_dict(cast(object, yaml.safe_load((records / "project-index.yaml").read_text(encoding="utf-8"))))
+    written = as_dict(cast("object", yaml.safe_load((records / "project-index.yaml").read_text(encoding="utf-8"))))
     assert written["paths_base"] == ".."
     assert {row["id"]: row["paths"] for row in as_dicts(written["documents"])} == {
         row["id"]: [f".mindstella/{row['id']}.yaml"] for row in as_dicts(old_config["documents"])
@@ -1395,7 +1399,7 @@ def test_normal_when_network_look_removed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    settings = as_dict(cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
     assert {key: value for key, value in settings.items() if key != "display"} == valid_settings
     assert settings.get("display") == expected_display
     v0_14_steps = [step for step in as_dicts(result.data["steps"]) if step["version"] == "v0.14.0"]
@@ -1429,7 +1433,7 @@ def test_normal_when_preview_port_removed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    settings = cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
+    settings = cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
     assert settings == valid_settings
     v0_14_steps = [step for step in as_dicts(result.data["steps"]) if step["version"] == "v0.14.0"]
     assert (as_dict(v0_14_steps[4])["index"], as_dict(v0_14_steps[4])["op"], as_dict(v0_14_steps[4])["destructive"]) == (
@@ -1461,7 +1465,7 @@ def test_normal_when_confirmed_removed(
     records = root / RECORD_DIR
     (records / VERSION_FILE).write_text("v0.13.0\n", encoding="utf-8")
     history_path = records / "history.yaml"
-    rows = as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"]
+    rows = as_dict(cast("object", yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"]
     d1 = {key: as_dict(as_dict(rows)["D-1"])[key] for key in ("created", "updated", "history") if key in as_dict(as_dict(rows)["D-1"])}
     rows = {key: value for key, value in as_dict(rows).items() if key != "D-2"}
     write_yaml(
@@ -1473,11 +1477,11 @@ def test_normal_when_confirmed_removed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    after_rows = as_dict(as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"])
+    after_rows = as_dict(as_dict(cast("object", yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"])
     assert "confirmed" not in as_dict(after_rows["D-1"])
     assert {key: as_dict(after_rows["D-1"])[key] for key in d1} == d1
     assert "D-2" not in after_rows
-    settings = cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
+    settings = cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
     assert settings == valid_settings
     v0_14_steps = [step for step in as_dicts(result.data["steps"]) if step["version"] == "v0.14.0"]
     assert (as_dict(v0_14_steps[5])["index"], as_dict(v0_14_steps[5])["op"], as_dict(v0_14_steps[5])["destructive"]) == (
@@ -1660,7 +1664,7 @@ def test_normal_when_choice_notes_moved_to_threads(
         }
     ]
     assert [thread for thread in threads if thread.get("target") == "D-2"] == []
-    comments = as_dict(cast(object, yaml.safe_load((records / "comments.yaml").read_text(encoding="utf-8"))))
+    comments = as_dict(cast("object", yaml.safe_load((records / "comments.yaml").read_text(encoding="utf-8"))))
     assert comments["items"] == [
         {"id": "C-1", "target": "D-3", "choice": {"key": "A"}, "created": pending_at},
         {"id": "C-2", "target": "D-3", "body": "後で決める", "created": pending_at},
@@ -1695,7 +1699,7 @@ def test_normal_when_type_keys_renamed(
     )
     records = root / RECORD_DIR
     history_path = records / "history.yaml"
-    history = as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))
+    history = as_dict(cast("object", yaml.safe_load(history_path.read_text(encoding="utf-8"))))
     as_dict(as_list(as_dict(as_dict(history["items"])["T-1"])["history"])[0])["before"] = {"kind": "調査"}
     write_yaml(history_path, history)
     write_yaml(
@@ -1739,9 +1743,9 @@ def test_normal_when_type_keys_renamed(
     [saved_doc] = _read_docs(root)
     assert (saved_task["task_type"], "kind" in saved_task) == ("作業", False)
     assert (saved_doc["doc_type"], "kind" in saved_doc) == ("図", False)
-    saved_history = as_dict(as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"])
+    saved_history = as_dict(as_dict(cast("object", yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"])
     assert as_dict(as_list(as_dict(saved_history["T-1"])["history"])[0])["before"] == {"task_type": "調査"}
-    edits = as_dicts(as_dict(cast(object, yaml.safe_load((records / "edits.yaml").read_text(encoding="utf-8"))))["items"])
+    edits = as_dicts(as_dict(cast("object", yaml.safe_load((records / "edits.yaml").read_text(encoding="utf-8"))))["items"])
     assert [(edit["target"], edit["key"]) for edit in edits] == [("T-1", "task_type")]
     assert {item_id: as_dict(row)["updated"] for item_id, row in saved_history.items()} == updated_before
     assert call_tool("check", workspace=str(root)).data == {
@@ -1816,7 +1820,7 @@ def test_normal_when_removed_kinds_plural(
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
         (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
     ]
-    changes = as_dict(cast(object, yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))))
+    changes = as_dict(cast("object", yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))))
     removed = [*as_dicts(as_dict(changes["pending"])["removed"]), *as_dicts(as_dicts(changes["sets"])[0]["removed"])]
     assert [(row["id"], row["kind"]) for row in removed] == [
         ("N-2", "notes"),
@@ -1901,7 +1905,7 @@ def test_normal_when_unsupported_mdmark_tag_reset(
     (records / VERSION_FILE).write_text(
         f"v0.14.0\n{RESET_UNSUPPORTED_MDMARK_VERSION_INDEX - 1}\n", encoding="utf-8"
     )
-    before = as_dict(cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
+    before = as_dict(cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
     # 実行
     result = _migrate(root, "v0.14.0")
     again = _migrate(root, "v0.14.0")
@@ -1916,7 +1920,7 @@ def test_normal_when_unsupported_mdmark_tag_reset(
         ("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
         ("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
     ]
-    after = as_dict(cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
+    after = as_dict(cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
     assert after["mdmark"] == {"version": "latest", "map": mdmark_map}
     assert {key: value for key, value in after.items() if key != "mdmark"} == {
         key: value for key, value in before.items() if key != "mdmark"
@@ -1925,7 +1929,7 @@ def test_normal_when_unsupported_mdmark_tag_reset(
     assert again.error is None, again.text
     assert again.data is not None
     assert again.data["not_carried"] == []
-    assert as_dict(cast(object, yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))) == after
+    assert as_dict(cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))) == after
 
 
 def test_normal_when_mdmark_tag_without_fill_raised(
@@ -1976,7 +1980,7 @@ def _make_transcription_workspace(
 
 def _read_record(root: Path, file_name: str) -> dict[str, object]:
     """記録のフォルダの YAML を 1 つ読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
 
 
 def _assert_transcription_action_step(result: MigrateResult) -> None:

@@ -12,11 +12,13 @@ import os
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from json_values import as_dict
 from launch_fixtures import PLUGIN_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 __all__ = [
     "BASHRC_USER_LINE",
@@ -155,4 +157,4 @@ class RegisterSandbox:
 
 def read_report(result: subprocess.CompletedProcess[str]) -> dict[str, object]:
     """登録のサブコマンドが標準出力に出した JSON を読み込む。"""
-    return as_dict(cast(object, json.loads(result.stdout)))
+    return as_dict(cast("object", json.loads(result.stdout)))

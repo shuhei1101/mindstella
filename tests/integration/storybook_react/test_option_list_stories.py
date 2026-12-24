@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 import pytest
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (

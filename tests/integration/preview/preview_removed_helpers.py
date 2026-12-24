@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
-from json_values import as_dict, as_dicts
-from playwright.sync_api import Page
 from preview_history_helpers import FIRST_SET_AT, SECOND_SET_AT, read_yaml
+
+from json_values import as_dict, as_dicts
 from record_write_helpers import call_or_write
 from workspace_fixtures import RECORD_DIR, CallTool, MakeItem, MakeWorkspace
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from playwright.sync_api import Page
 
 __all__ = [
     "BAND",

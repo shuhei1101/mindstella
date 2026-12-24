@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from external_source_fixtures import (
     DEVELOP,
@@ -16,16 +16,6 @@ from external_source_fixtures import (
 from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import (
-    CallTool,
-    LockDirs,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteThreads,
-)
 from .thread_helpers import (
     OVER_LIMIT_COUNT,
     drop_post_key,
@@ -35,6 +25,20 @@ from .thread_helpers import (
     result_items,
     threads_path,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        LockDirs,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteThreads,
+    )
 
 # 取り込んだ日時
 TAKEN_AT = "2026-10-12T00:30:00+00:00"

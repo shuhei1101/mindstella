@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import MakeComment, MakeItem, MakeWorkspace, WriteComments
 from .http_helpers import send_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeComment, MakeItem, MakeWorkspace, WriteComments
 
 
 def _read_comments(root: Path) -> dict[str, object]:
     """ワークスペースの comments.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
 
 
 def test_normal(

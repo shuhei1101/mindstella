@@ -2,23 +2,33 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from external_source_fixtures import EXT_BROKEN_PROMPT_PATH, EXT_DOC_PATH, EXT_PROMPT_PATH, MakeExternalWorld, external_item
+from external_source_fixtures import (
+    EXT_BROKEN_PROMPT_PATH,
+    EXT_DOC_PATH,
+    EXT_PROMPT_PATH,
+    MakeExternalWorld,
+    external_item,
+)
 from json_values import as_dict, as_dicts, as_list, as_str, as_str_or_none
 
-from .fixture_types import (
-    CallTool,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    StartServer,
-    WriteThreads,
-)
 from .history_helpers import DECISION_ITEM, add_item, commit, remove_item, update_item
 from .preset_helpers import eq, tags, with_presets
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        StartServer,
+        WriteThreads,
+    )
 
 
 def _problem_keys(problems: list[dict[str, object]]) -> set[tuple[str, str, str | None, str | None]]:

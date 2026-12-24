@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_dicts, as_float
 from playwright.sync_api import Locator, Page, ViewportSize, expect
-from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_spa_helpers import open_spa
-from workspace_fixtures import MakeItem
+
+from json_values import as_dict, as_dicts, as_float
+
+if TYPE_CHECKING:
+    from preview_fixture_types import WritePreview, WriteReviewPreview
+
+    from workspace_fixtures import MakeItem
 
 # 図の拡大の窓の内側の余白と枠線（px。`<mdmark-map>` の下端から窓の下端まで）
 WINDOW_PADDING_PX = 17
@@ -84,7 +88,7 @@ def test_fits_on_open_when_tall(page: Page, write_preview: WritePreview, make_it
     # 検証
     area = dialog.locator(VIEWPORT_SELECTOR).bounding_box()
     assert area is not None
-    for box in as_dicts(cast(object, nodes.evaluate_all("nodes => nodes.map((node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })"))):
+    for box in as_dicts(cast("object", nodes.evaluate_all("nodes => nodes.map((node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })"))):
         assert as_float(box["top"]) >= area["y"] - BOX_TOLERANCE_PX
         assert as_float(box["bottom"]) <= area["y"] + area["height"] + BOX_TOLERANCE_PX
 
@@ -235,19 +239,19 @@ def test_wheel_zooms(page: Page, viewer: Locator) -> None:
     """図の上でホイールを回すと拡大し、逆に回すと縮小する（正常系）。"""
     # 準備
     expect(viewer.locator(ZOOM_SELECTOR)).to_have_text(re.compile(r"\d+%"))
-    before = as_float(cast(object, viewer.evaluate(_PERCENT_JS)))
+    before = as_float(cast("object", viewer.evaluate(_PERCENT_JS)))
     box = viewer.locator(VIEWPORT_SELECTOR).bounding_box()
     assert box is not None
     page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     # 実行
     page.mouse.wheel(0, -300)
     page.wait_for_function(f"parseInt(document.querySelector('{ZOOM_SELECTOR}').textContent, 10) > {before}")
-    zoomed_in = as_float(cast(object, viewer.evaluate(_PERCENT_JS)))
+    zoomed_in = as_float(cast("object", viewer.evaluate(_PERCENT_JS)))
     page.mouse.wheel(0, 600)
     page.wait_for_function(f"parseInt(document.querySelector('{ZOOM_SELECTOR}').textContent, 10) < {zoomed_in}")
     # 検証
     assert zoomed_in > before
-    assert as_float(cast(object, viewer.evaluate(_PERCENT_JS))) < zoomed_in
+    assert as_float(cast("object", viewer.evaluate(_PERCENT_JS))) < zoomed_in
 
 
 def test_background_drag_moves(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -264,7 +268,7 @@ def test_background_drag_moves(page: Page, write_preview: WritePreview, make_ite
     page.mouse.move(area["x"] + area["width"] / 2, area["y"] + area["height"] / 2)
     page.mouse.wheel(0, ZOOM_IN_WHEEL_PX)
     expect(viewer.locator(ZOOM_SELECTOR)).not_to_have_text("100%")
-    before = as_dict(cast(object, viewer.evaluate(_STAGE_JS)))
+    before = as_dict(cast("object", viewer.evaluate(_STAGE_JS)))
     # 実行（図の外部の背景の左下を押して上へ動かす）
     start_x = area["x"] + 16
     start_y = area["y"] + area["height"] - 32
@@ -272,7 +276,7 @@ def test_background_drag_moves(page: Page, write_preview: WritePreview, make_ite
     page.mouse.down()
     page.mouse.move(start_x, start_y - DRAG_PX, steps=5)
     page.mouse.up()
-    after = as_dict(cast(object, viewer.evaluate(_STAGE_JS)))
+    after = as_dict(cast("object", viewer.evaluate(_STAGE_JS)))
     # 検証
     assert abs(as_float(after["y"]) - as_float(before["y"]) + DRAG_PX) <= BOX_TOLERANCE_PX
 

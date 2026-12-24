@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from playwright.sync_api import Page
 
 from integration.storybook_react.storybook_frame_helpers import frame_of, wait_frame_rendered
 from json_values import as_dict, as_dicts
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
+
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root > div > *"
@@ -53,7 +55,7 @@ def test_rendered(open_story: OpenStory) -> None:
     legend = page.inner_text(LEGEND)
     assert "追加した" in legend
     assert "変わった" in legend
-    assert cast(object, page.evaluate(MARKED_PARAGRAPHS_SCRIPT)) == [
+    assert cast("object", page.evaluate(MARKED_PARAGRAPHS_SCRIPT)) == [
         ["一つ目の段落", None],
         ["書き換えた二つ目の段落", "chg"],
         ["三つ目の段落", None],
@@ -124,7 +126,7 @@ def _range_pressed(page: Page) -> list[str | None]:
 
 def _assert_range_buttons_on_one_line(page: Page) -> None:
     """見せ方の 3 つのボタンが、文言を切らず 1 行で読み込める。"""
-    fit = as_dicts(cast(object, page.evaluate(_BUTTON_FIT_JS)))
+    fit = as_dicts(cast("object", page.evaluate(_BUTTON_FIT_JS)))
     assert [button["text"] for button in fit] == RANGE_NAMES
     assert [as_dict(button)["clipped"] for button in fit] == [False, False, False]
     assert [as_dict(button)["lines"] for button in fit] == [1, 1, 1]
@@ -175,7 +177,7 @@ def test_range_after(open_story: OpenStory) -> None:
     # 検証
     assert _range_pressed(page) == ["false", "true", "false"]
     _assert_range_buttons_on_one_line(page)
-    marked = cast(object, page.locator(f"{MARKED}:not([hidden]) .mdmark-html p").evaluate_all(
+    marked = cast("object", page.locator(f"{MARKED}:not([hidden]) .mdmark-html p").evaluate_all(
         "ps => ps.map(p => [p.textContent, p.dataset.df ?? null])"
     ))
     assert marked == [

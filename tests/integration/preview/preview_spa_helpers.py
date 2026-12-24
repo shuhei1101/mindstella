@@ -5,14 +5,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
 from playwright.sync_api import ConsoleMessage, Error, Locator, Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # 本文の区画の中身（タイルか、記録を読み込めなかった表示）
 SPA_CONTENT_SELECTOR = "main#main > div > *"
@@ -81,7 +83,7 @@ def open_doc_loaded(page: Page, preview_url: str, item_id: str, text: str) -> No
 
 def wcag_violations(page: Page) -> list[str]:
     """画面全体に WCAG 2.1 の A・AA の規則を適用し、違反を `{規則}: {要素}` の行で返却する。"""
-    if not cast(object, page.evaluate("typeof axe !== 'undefined'")):
+    if not cast("object", page.evaluate("typeof axe !== 'undefined'")):
         page.add_script_tag(path=str(AXE_SCRIPT))
     violations = cast("list[str]", page.evaluate(AXE_WCAG_JS))
     return violations

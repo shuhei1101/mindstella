@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from record_write_helpers import write_items
-from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR, TEST_SESSION_ID
 
-from .fixture_types import MakePost, MakeThread, SnapshotTree, WriteThreads
 from .history_helpers import read_changes
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from session_fixtures import SessionWorld
+
+    from .fixture_types import MakePost, MakeThread, SnapshotTree, WriteThreads
 
 # 状態に無い MindStella のセッションの ID
 UNKNOWN_SESSION_ID = "S-ffffffffffff"
@@ -49,7 +54,7 @@ def _start_with_compact_docs(world: SessionWorld, docs: dict[str, str]) -> tuple
     """圧縮の後に注入する文書の並びを config.yaml に記載し、文書を書き込んで、フォルダと書き込んだ後の中身を返却する。"""
     root, _state = _start(world)
     config_path = root / RECORD_DIR / "config.yaml"
-    config = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
+    config = as_dict(cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     config["compact_docs"] = list(docs)
     config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
     for path, body in docs.items():
@@ -94,7 +99,7 @@ def test_normal(
     assert "D-2" not in json.dumps(body, ensure_ascii=False)
     # 前回参照した時点は進めない
     assert body["until_seq"] == read_changes(root)["last_seq"]
-    assert cast(object, json.loads((state / "read_point.json").read_text(encoding="utf-8"))) == {"read_seq": read_seq}
+    assert cast("object", json.loads((state / "read_point.json").read_text(encoding="utf-8"))) == {"read_seq": read_seq}
     assert again["changed"] == body["changed"]
     # 注入文
     context = as_str(body["context"])
@@ -150,7 +155,7 @@ def test_normal_when_user_choices(
         add=[("decisions", {"title": f"問い {n}", **decision}) for n in (1, 2, 3)],
     )
     decisions_path = root / RECORD_DIR / "decisions.yaml"
-    record = as_dict(cast(object, yaml.safe_load(decisions_path.read_text(encoding="utf-8"))))
+    record = as_dict(cast("object", yaml.safe_load(decisions_path.read_text(encoding="utf-8"))))
     for item, key in zip(as_list(record["items"])[:2], ("A", "B"), strict=True):
         as_dict(item)["user_choice"] = {"key": key, "at": "2026-11-01T00:00:00+00:00"}
     decisions_path.write_text(yaml.safe_dump(record, allow_unicode=True, sort_keys=False), encoding="utf-8")

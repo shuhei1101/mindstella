@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_str
 from workspace_fixtures import RECORD_DIR, write_yaml
 
-from .fixture_types import MakeWorkspace
 from .http_helpers import EventStream, http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeWorkspace
 
 # 再読み込みのパス
 RELOAD_PATH = "/api/config/reload"

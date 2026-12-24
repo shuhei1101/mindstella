@@ -6,13 +6,12 @@ import json
 import threading
 import time
 import urllib.parse
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import pytest
+
 from json_values import as_dict, as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
@@ -25,6 +24,10 @@ from workspace_fixtures import (
 )
 
 from .thread_helpers import only_item
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 # Webhook の設定のファイルの場所を受ける環境変数
 WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"

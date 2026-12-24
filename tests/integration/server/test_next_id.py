@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_strs
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, McpServer, SnapshotTree
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, MakeItem, MakeWorkspace, McpServer, SnapshotTree
 
 # 削除した D-3 を、まだまとめていない変更に持つ changes.yaml
 CHANGES_WITH_REMOVED = """last_seq: 3

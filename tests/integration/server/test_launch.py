@@ -9,16 +9,14 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 import threading
-from collections.abc import Iterator
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts, as_int, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR, LaunchSandbox, ServeFakeStatus, copy_plugin, process_env
 from session_fixtures import (
@@ -31,7 +29,12 @@ from session_fixtures import (
 )
 from workspace_fixtures import LISTEN_HOST, plugin_version, read_server_status
 
-from .fixture_types import MakeVenv
+if TYPE_CHECKING:
+    import subprocess
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from .fixture_types import MakeVenv
 
 # 旧バージョンの常駐サーバーの代わりが返却する状態
 OUTDATED_STATUS: dict[str, object] = {"name": "mindstella", "version": "0.0.1"}
@@ -98,23 +101,23 @@ class LaunchWorld:
         """状態のフォルダの ID の一覧。"""
         path = self.state_home / "mindstella" / "workspaces.yaml"
         return (
-            as_strs(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["ids"]) if path.exists() else []
+            as_strs(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["ids"]) if path.exists() else []
         )
 
     def session(self, workspace_id: str) -> dict[str, object] | None:
         """状態のフォルダの session.json。"""
         path = self.state_home / "mindstella" / "workspaces" / workspace_id / "session.json"
-        return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
+        return as_dict(cast("object", json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
 
     def workspace_id(self) -> str:
         """作ったワークスペースの ID（記録の設定の id）。"""
         config = self.sandbox.root / FOLDER / ".mindstella" / "config.yaml"
-        return str(as_dict(cast(object, yaml.safe_load(config.read_text(encoding="utf-8"))))["id"])
+        return str(as_dict(cast("object", yaml.safe_load(config.read_text(encoding="utf-8"))))["id"])
 
     def claude_records(self) -> list[dict[str, object]]:
         """偽の Claude Code が記録した起動の引数と環境変数。"""
         return [
-            as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))
+            as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))
             for path in sorted(self.sandbox.record_dir.glob("claude-*.json"))
         ]
 
@@ -260,11 +263,11 @@ def test_normal_when_options_given(world: LaunchWorld) -> None:
     # 検証
     assert result.returncode == 0, result.stderr
     workspace_id = world.workspace_id()
-    config = as_dict(cast(object, yaml.safe_load(
+    config = as_dict(cast("object", yaml.safe_load(
         (root / FOLDER / ".mindstella" / "config.yaml").read_text(encoding="utf-8")
     )))
     assert config["flow"] == {"source": "aituber", "doc": "flow-1"}
-    launch = cast(object, json.loads(
+    launch = cast("object", json.loads(
         (world.state_home / "mindstella" / "workspaces" / workspace_id / "launch.json").read_text(
             encoding="utf-8"
         )

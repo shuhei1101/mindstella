@@ -2,30 +2,34 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from external_source_fixtures import MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import (
-    LockDirs,
-    MakeComment,
-    MakeDraft,
-    MakeItem,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    StartServer,
-    WriteComments,
-    WriteDrafts,
-    WriteThreads,
-)
 from .http_helpers import http_request, post_json
 from .thread_helpers import threads_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        LockDirs,
+        MakeComment,
+        MakeDraft,
+        MakeItem,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        StartServer,
+        WriteComments,
+        WriteDrafts,
+        WriteThreads,
+    )
 
 # コメントの受け付けのパス
 COMMENTS_PATH = "/api/comments"
@@ -45,7 +49,7 @@ A_HTML_BODY = (
 
 def _read_comments(root: Path) -> dict[str, object]:
     """ワークスペースの comments.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
 
 
 def test_normal(
@@ -72,7 +76,7 @@ def test_normal(
     assert [(item["id"], item["target"], item["body"]) for item in as_dicts(saved["items"])] == [
         ("C-1", "D-1", "案 A にする")
     ]
-    drafts = as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))))[
+    drafts = as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))))[
         "items"
     ])
     assert [draft for draft in drafts if as_dict(draft).get("target") == "D-1"] == []
@@ -346,7 +350,7 @@ def test_normal_when_reply(
         ("C-1", "TH-1", "起票してよい")
     ]
     assert {"target", "loc"}.isdisjoint(as_dict(as_list(saved)[0]))
-    drafts = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))))["items"])
+    drafts = as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))))["items"])
     assert [draft.get("target") for draft in drafts] == ["D-1"]
     assert threads_path(root).read_bytes() == before
 

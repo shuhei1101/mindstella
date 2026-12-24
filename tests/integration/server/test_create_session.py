@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import yaml
+
 from json_values import as_dict, as_list, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
 from session_fixtures import SessionWorld, wait_until
@@ -49,7 +50,7 @@ def _write_claude_json(config_dir: Path) -> dict[str, object]:
 
 def _assert_trusted(config_dir: Path, folder: Path, before: dict[str, object]) -> None:
     """ワークスペースの行の 3 つのキーが true で、ほかの行と最上位のキーが呼ぶ前と同じことを確かめる。"""
-    after = as_dict(cast(object, json.loads((config_dir / ".claude.json").read_text(encoding="utf-8"))))
+    after = as_dict(cast("object", json.loads((config_dir / ".claude.json").read_text(encoding="utf-8"))))
     projects = as_dict(after.pop("projects"))
     row = as_dict(projects.pop(str(folder.resolve())))
     assert all(row[key] is True for key in TRUST_KEYS)
@@ -86,7 +87,7 @@ def _with_options(world: SessionWorld) -> str:
 
 def _base_prompt() -> str:
     """土台のシステムプロンプトの本文（変数と条件を持たない 1 つの部品の文）。"""
-    data = as_dict(cast(object, yaml.safe_load(BASE_PROMPT_FILE.read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load(BASE_PROMPT_FILE.read_text(encoding="utf-8"))))
     return str(as_dict(as_list(as_dict(as_list(data["parts"])[0])["texts"])[0])["text"])
 
 

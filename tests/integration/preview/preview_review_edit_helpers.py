@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from json_values import as_dicts, as_str
 from playwright.sync_api import Locator, Page, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
-from preview_fixture_types import StartVoicePreview
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import FAKE_MIC_SCRIPT, wait_transcription_status
-from workspace_fixtures import MakeComment, MakeItem, MakeThread, WriteComments
+
+from json_values import as_dicts, as_str
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import StartVoicePreview
+
+    from workspace_fixtures import MakeComment, MakeItem, MakeThread, WriteComments
 
 # 修正の入力を開く画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面・ローカルルールのペイン）
 type EditScreen = Literal["review", "thread", "panel", "full", "rule"]

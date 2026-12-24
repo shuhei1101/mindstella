@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from playwright.sync_api import Page, Route, ViewportSize
 
 from integration.browser_tab_helpers import WINDOW_OPEN_RECORDER_JS, new_tab_after, opened_tabs
 from integration.storybook_react.storybook_frame_helpers import (
@@ -19,7 +18,10 @@ from integration.storybook_react.storybook_frame_helpers import (
 )
 from json_values import as_dict, as_float, as_list
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, Route, ViewportSize
+
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root iframe"
@@ -87,10 +89,10 @@ def test_rendered(open_story: OpenStory) -> None:
     fit = frame_fit(page)
     assert fit["bottom"] <= fit["height"]
     assert fit["later_height"] == fit["height"]
-    assert cast(object, frame.evaluate("document.documentElement.style.overflowY")) == "hidden"
+    assert cast("object", frame.evaluate("document.documentElement.style.overflowY")) == "hidden"
     # 背景は白で、資料の色のまま
     assert (
-        cast(object, page.eval_on_selector(FRAME_SELECTOR, "e => getComputedStyle(e).backgroundColor"))
+        cast("object", page.eval_on_selector(FRAME_SELECTOR, "e => getComputedStyle(e).backgroundColor"))
         == "rgb(255, 255, 255)"
     )
 
@@ -101,7 +103,7 @@ def test_style_isolated(open_story: OpenStory) -> None:
     page = _open_ready(open_story, "shared-htmlbodyframe--style-isolated")
     wait_frame_rendered(page)
     # 検証
-    outside = as_dict(cast(object, page.evaluate(
+    outside = as_dict(cast("object", page.evaluate(
         """() => {
             const p = document.querySelector('#storybook-root > div > p');
             const h2 = document.querySelector('#storybook-root > div > h2');
@@ -120,7 +122,7 @@ def test_style_isolated(open_story: OpenStory) -> None:
     assert outside["pMargin"] != "40px"
     assert outside["h2Margin"] != "40px"
     # 枠の中では本文の CSS が有効になる
-    inside = cast(object, frame_of(page).eval_on_selector("p", "e => getComputedStyle(e).color"))
+    inside = cast("object", frame_of(page).eval_on_selector("p", "e => getComputedStyle(e).color"))
     assert inside == "rgb(255, 0, 0)"
 
 
@@ -131,7 +133,7 @@ def test_loading(open_story: OpenStory) -> None:
     # 検証
     assert page.locator(FRAME_SELECTOR).count() == 1
     assert (
-        cast(object, page.eval_on_selector(FRAME_SELECTOR, "e => getComputedStyle(e).height")) == LOADING_HEIGHT
+        cast("object", page.eval_on_selector(FRAME_SELECTOR, "e => getComputedStyle(e).height")) == LOADING_HEIGHT
     )
     assert page.locator(f"{FRAME_SELECTOR}[data-rendered]").count() == 0
 
@@ -165,11 +167,11 @@ def test_code_block(open_story: OpenStory) -> None:
     assert fit["height"] < LOADING_HEIGHT_PX
     assert fit["bottom"] <= fit["height"]
     assert fit["later_height"] == fit["height"]
-    assert cast(object, page.evaluate(SELECT_NOTICE_SCRIPT)) == 0
+    assert cast("object", page.evaluate(SELECT_NOTICE_SCRIPT)) == 0
     # 選べる枠（本文の HTML）なら、同じ操作で通知する
     selectable = _open_ready(open_story, "shared-htmlbodyframe--rendered")
     wait_frame_rendered(selectable)
-    assert as_float(cast(object, selectable.evaluate(SELECT_NOTICE_SCRIPT))) >= 1
+    assert as_float(cast("object", selectable.evaluate(SELECT_NOTICE_SCRIPT))) >= 1
 
 
 def test_diff_marks(open_story: OpenStory) -> None:
@@ -178,7 +180,7 @@ def test_diff_marks(open_story: OpenStory) -> None:
     page = _open_ready(open_story, "shared-htmlbodyframe--diff-marks")
     wait_frame_rendered(page)
     # 検証（段落の本文・マーカーの種類・輪郭の線）
-    marks = as_list(cast(object, page.evaluate(MARKS_SCRIPT)))
+    marks = as_list(cast("object", page.evaluate(MARKS_SCRIPT)))
     assert [as_list(mark)[0] for mark in marks] == [
         "一つ目の段落",
         "変えた二つ目の段落",
@@ -197,7 +199,7 @@ def test_narrow(open_story: OpenStory) -> None:
     page.wait_for_function("innerWidth === 390")
     wait_frame_rendered(page)
     # 検証
-    assert cast(object, page.evaluate(OVERFLOWS_X_SCRIPT)) is False
+    assert cast("object", page.evaluate(OVERFLOWS_X_SCRIPT)) is False
     fit = frame_fit(page)
     assert fit["bottom"] <= fit["height"]
     assert fit["later_height"] == fit["height"]
@@ -242,7 +244,7 @@ def test_links(open_story: OpenStory) -> None:
     tab = new_tab_after(page, lambda: frame.click("#link-https"))
     assert tab.url == "https://example.com/"
     assert tab.title() == EXTERNAL_PAGE_TITLE
-    assert cast(object, tab.evaluate("window.opener")) is None
+    assert cast("object", tab.evaluate("window.opener")) is None
     assert opened_tabs(page) == tabs + 1
     # 実行・検証（target="_blank" のリンク）
     tab = new_tab_after(page, lambda: frame.click("#link-blank"))
@@ -251,7 +253,7 @@ def test_links(open_story: OpenStory) -> None:
     # 実行・検証（mailto: のリンクは window.open で開く）
     page.evaluate(WINDOW_OPEN_RECORDER_JS)
     frame.click("#link-mailto")
-    assert cast(object, page.evaluate("window.__opens")) == [
+    assert cast("object", page.evaluate("window.__opens")) == [
         ["mailto:a@example.com", "_blank", "noopener,noreferrer"]
     ]
     # 実行（相対の URL と javascript: のリンク）
@@ -259,10 +261,10 @@ def test_links(open_story: OpenStory) -> None:
     frame.click("#link-javascript")
     page.wait_for_timeout(FRAME_SETTLE_MS)
     # 検証（開かず、枠の中の本文は残り、スクリプトは動かない）
-    assert len(as_list(cast(object, page.evaluate("window.__opens")))) == 1
+    assert len(as_list(cast("object", page.evaluate("window.__opens")))) == 1
     assert opened_tabs(page) == tabs + 2
     assert frame.locator("h1").inner_text() == "リンクの見本"
-    assert cast(object, frame.evaluate("location.href")) == "about:srcdoc"
+    assert cast("object", frame.evaluate("location.href")) == "about:srcdoc"
     assert "動きました" not in frame.inner_text("body")
 
 
@@ -273,12 +275,12 @@ def test_anchor_links(open_story: OpenStory) -> None:
     wait_frame_rendered(page)
     frame = frame_of(page)
     tabs = opened_tabs(page)
-    assert cast(object, page.evaluate(ANCHOR_VISIBLE_SCRIPT, [STORY_SCROLLER, "usage"])) is False
+    assert cast("object", page.evaluate(ANCHOR_VISIBLE_SCRIPT, [STORY_SCROLLER, "usage"])) is False
     # 実行（#usage のリンク）
     frame.click("#link-usage")
     page.wait_for_function(ANCHOR_VISIBLE_SCRIPT, arg=[STORY_SCROLLER, "usage"])
     # 検証
-    assert as_float(cast(object, page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER))) > 0
+    assert as_float(cast("object", page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER))) > 0
     assert opened_tabs(page) == tabs
     # 実行（#none のリンク。クリックが要素を見える位置へスクロールしないよう、先頭へ戻してから押す）
     page.evaluate(
@@ -287,9 +289,9 @@ def test_anchor_links(open_story: OpenStory) -> None:
     frame.click("#link-none")
     page.wait_for_timeout(FRAME_SETTLE_MS)
     # 検証
-    assert cast(object, page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)) == 0
+    assert cast("object", page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)) == 0
     assert opened_tabs(page) == tabs
-    assert cast(object, frame.evaluate("location.href")) == "about:srcdoc"
+    assert cast("object", frame.evaluate("location.href")) == "about:srcdoc"
 
 
 def test_links_while_loading(page: Page, storybook_react_url: str) -> None:
@@ -313,16 +315,16 @@ def test_links_while_loading(page: Page, storybook_react_url: str) -> None:
     # 検証
     assert tab.url == "https://example.com/"
     assert opened_tabs(page) == tabs + 1
-    assert cast(object, frame.evaluate("location.href")) == "about:srcdoc"
+    assert cast("object", frame.evaluate("location.href")) == "about:srcdoc"
     # 実行（#usage のリンク）
-    assert cast(object, page.evaluate(ANCHOR_VISIBLE_SCRIPT, [STORY_SCROLLER, "usage"])) is False
+    assert cast("object", page.evaluate(ANCHOR_VISIBLE_SCRIPT, [STORY_SCROLLER, "usage"])) is False
     frame.click("#link-usage")
     # 検証
     page.wait_for_function(ANCHOR_VISIBLE_SCRIPT, arg=[STORY_SCROLLER, "usage"])
     assert opened_tabs(page) == tabs + 1
     # 検証（ここまでの間、画像の応答は終わっていない）
     assert len(held) == 1
-    assert cast(object, frame.evaluate("document.querySelector('#slow-image').complete")) is False
+    assert cast("object", frame.evaluate("document.querySelector('#slow-image').complete")) is False
 
 
 # スクロールした後に返却する画像（幅 8px・高さ 400px）
@@ -346,7 +348,7 @@ def test_keep_scroll_position(page: Page, storybook_react_url: str) -> None:
     wait_frame_rendered(page)
     before_height = frame_fit(page)["height"]
     page.evaluate("(selector) => { const area = document.querySelector(selector); area.scrollTop = area.scrollHeight; }", STORY_SCROLLER)
-    before = as_float(cast(object, page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)))
+    before = as_float(cast("object", page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)))
     assert before > 0
     assert len(held) == 1
     # 実行
@@ -355,7 +357,7 @@ def test_keep_scroll_position(page: Page, storybook_react_url: str) -> None:
     page.wait_for_timeout(FRAME_SETTLE_MS)
     # 検証
     assert frame_fit(page)["height"] > before_height
-    assert cast(object, page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)) == before
+    assert cast("object", page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)) == before
 
 
 # 部品設計の状態

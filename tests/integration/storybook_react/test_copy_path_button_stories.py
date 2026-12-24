@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import ViewportSize, expect
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -77,7 +78,7 @@ def test_failed(open_story: OpenStory) -> None:
     expect(field).to_have_value(STORY_PATH)
     expect(field).to_be_focused()
     expect(field).to_have_attribute("readonly", "")
-    selected = cast(object, field.evaluate("(el) => [el.selectionStart, el.selectionEnd]"))
+    selected = cast("object", field.evaluate("(el) => [el.selectionStart, el.selectionEnd]"))
     assert selected == [0, len(STORY_PATH)]
 
 
@@ -121,4 +122,4 @@ def test_focused(open_story: OpenStory) -> None:
     # 検証
     button = page.get_by_role("button", name=BUTTON_NAME)
     expect(button).to_be_focused()
-    assert cast(object, button.evaluate("(el) => getComputedStyle(el).outlineStyle")) != "none"
+    assert cast("object", button.evaluate("(el) => getComputedStyle(el).outlineStyle")) != "none"

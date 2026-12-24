@@ -6,24 +6,28 @@ import os
 import shutil
 import stat
 import sys
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from .fixture_types import (
-    CallTool,
-    FindOldPython,
-    LockDirs,
-    McpServer,
-    StartFakeTranscriber,
-    StartMdmarkRefServer,
-    StartServer,
-    StartVoiceServer,
-)
 from .http_helpers import EventStream
 from .register_helpers import BASHRC_USER_LINE, LockFiles, RegisterSandbox
 from .transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port, override_sitecustomize
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        FindOldPython,
+        LockDirs,
+        McpServer,
+        StartFakeTranscriber,
+        StartMdmarkRefServer,
+        StartServer,
+        StartVoiceServer,
+    )
 
 # 下限より古い Python を探す候補（下限は 3.12）
 OLD_PYTHON_NAMES = ("python3.8", "python3.9", "python3.10", "python3.11")

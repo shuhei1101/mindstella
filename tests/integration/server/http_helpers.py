@@ -32,7 +32,7 @@ class HttpResult:
 
     def json(self) -> dict[str, object]:
         """本文を JSON のオブジェクトとして読み込む。"""
-        return as_dict(cast(object, json.loads(self.text)))
+        return as_dict(cast("object", json.loads(self.text)))
 
 
 # ワークスペースの画面とその経路の頭（`/w/{workspace}`）

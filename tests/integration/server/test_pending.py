@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_list, as_strs
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool, MakeWorkspace, SnapshotTree
 from .history_helpers import DECISION_ITEM, add_item, commit, remove_item, update_item
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, MakeWorkspace, SnapshotTree
 
 # 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"

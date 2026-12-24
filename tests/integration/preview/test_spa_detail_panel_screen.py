@@ -3,15 +3,10 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
 import yaml
-from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
-from integration.voice_button_helpers import assert_voice_buttons
-from integration.voice_wave_helpers import WAVE_SELECTOR
-from json_values import as_dict, as_dicts, as_float, as_list, as_str
 from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from preview_a11y_checks import axe_rule_results
@@ -24,21 +19,20 @@ from preview_body_state_helpers import (
     stateful_body,
 )
 from preview_edit_helpers import edit_edits, edit_items
-from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_PARTS, EscapePart, blur_focus, open_escape_body, select_body_text
 from preview_embed_helpers import (
     CLIPBOARD_PERMISSIONS,
     EMBEDDED_BODY,
     build_embedded_diff_workspace,
 )
-from preview_focus_helpers import assert_focused_without_tooltip
-from preview_fixture_types import (
-    StartFakeTranscriber,
-    WriteExternalPreview,
-    WritePreview,
-    WriteReviewPreview,
-    WriteSamplePreview,
+from preview_escape_helpers import (
+    ESCAPE_DOC_ID,
+    ESCAPE_PARTS,
+    EscapePart,
+    blur_focus,
+    open_escape_body,
+    select_body_text,
 )
-from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+from preview_focus_helpers import assert_focused_without_tooltip
 from preview_history_helpers import mismatch_body_diff
 from preview_inert_helpers import PIN_NAME
 from preview_library_helpers import (
@@ -77,10 +71,9 @@ from preview_spa_helpers import (
     press_comment_add,
     press_selection_search,
 )
-from preview_width_helpers import LONG_TITLE, assert_text_wrapped
 from preview_voice_helpers import (
-    ADDED_TEXT,
     ADD_BUTTON,
+    ADDED_TEXT,
     FAKE_MIC_SCRIPT,
     INSERTED_TEXT,
     PAUSED_BUTTONS,
@@ -100,6 +93,12 @@ from preview_voice_helpers import (
     start_recording,
     wait_transcription_status,
 )
+from preview_width_helpers import LONG_TITLE, assert_text_wrapped
+
+from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
+from integration.voice_button_helpers import assert_voice_buttons
+from integration.voice_wave_helpers import WAVE_SELECTOR
+from json_values import as_dict, as_dicts, as_float, as_list, as_str
 from record_write_helpers import call_or_write, write_tool
 from workspace_fixtures import (
     ADOPTED_OPTIONS,
@@ -114,6 +113,18 @@ from workspace_fixtures import (
     WriteComments,
 )
 from workspace_fixtures import MakeItem as _MakeItem
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import (
+        StartFakeTranscriber,
+        WriteExternalPreview,
+        WritePreview,
+        WriteReviewPreview,
+        WriteSamplePreview,
+    )
+    from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 
 # スクロールする本文のスクロールの位置（px）
 SCROLLED_TOP = 600
@@ -374,7 +385,7 @@ def test_copy_path_action(
     # 検証
     expect(copy).to_have_attribute("data-tooltip", "コピーしました")
     expect(page.get_by_role("alert")).to_have_count(0)
-    assert cast(object, page.evaluate("navigator.clipboard.readText()")) == f"{root}/{relative}"
+    assert cast("object", page.evaluate("navigator.clipboard.readText()")) == f"{root}/{relative}"
 
 
 def test_copy_path_action_when_failed(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -465,7 +476,8 @@ def _scroll_by_arrow(page: Page, code: Locator) -> None:
         except PlaywrightTimeoutError:
             continue
         return
-    raise AssertionError("矢印でコードブロックを横に送れませんでした")
+    msg = "矢印でコードブロックを横に送れませんでした"
+    raise AssertionError(msg)
 
 
 def test_code_block_when_long_line(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -568,7 +580,7 @@ def test_related_overflow(page: Page, write_preview: WritePreview, make_item: Ma
     long_row = _panel(page).locator("li", has=page.locator("button[data-id='D-1']"))
     long_title = long_row.locator("span[title]")
     expect(long_title).to_have_attribute("title", LONG_RELATED_TITLE)
-    assert cast(object, long_title.evaluate(IS_CLIPPED_SCRIPT)) is True
+    assert cast("object", long_title.evaluate(IS_CLIPPED_SCRIPT)) is True
     box = long_row.bounding_box()
     button = long_row.locator("button[data-id='D-1']").bounding_box()
     assert box is not None
@@ -628,7 +640,7 @@ def test_comment_input(page: Page, comment_preview: tuple[str, Path]) -> None:
     _header_tab(_panel(page), "コメント").click()
     expect(_comments(page)).to_have_count(4)
     expect(page.get_by_role("button", name=re.compile("レビュー中 4 件"))).to_be_visible()
-    items = as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
+    items = as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
     assert as_dict(items[-1])["body"] == "全体を見直したい"
     assert as_dict(items[-1])["target"] == "D-1"
 
@@ -644,14 +656,14 @@ def test_comment_input_when_toggle_open(page: Page, comment_preview: tuple[str, 
     # 検証
     expect(_panel(page).get_by_role("button", name="コメントの入力を開く")).to_have_attribute("aria-expanded", "false")
     expect(_panel(page).get_by_role("textbox", name="D-2 へのコメント")).to_have_count(0)
-    assert cast(object, page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed")) is True
+    assert cast("object", page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed")) is True
     # 実行（D-1 の本文を選んでコメントのボタンを押す）
     open_spa(page, url, "?tab=decisions&id=D-1")
     expect(_panel(page).locator(".md p").filter(has_text="二つ目の段落")).to_be_visible()
-    press_comment_add(_panel(page), lambda: cast(object, page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")))
+    press_comment_add(_panel(page), lambda: cast("object", page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")))
     # 検証
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
-    assert cast(object, page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed ?? null")) is None
+    assert cast("object", page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed ?? null")) is None
 
 
 def test_review_comments(page: Page, comment_preview: tuple[str, Path]) -> None:
@@ -662,7 +674,7 @@ def test_review_comments(page: Page, comment_preview: tuple[str, Path]) -> None:
     _header_tab(_panel(page), "コメント").click()
     # 検証
     expect(_panel(page).get_by_role("heading", name="レビュー中のコメント")).to_be_visible()
-    assert cast(object, _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-3", "C-2", "C-1"]
+    assert cast("object", _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-3", "C-2", "C-1"]
     expect(_comments(page).last).to_contain_text("本文")
     expect(_comments(page).last).to_contain_text("ここを直す")
 
@@ -688,8 +700,8 @@ def test_review_order(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 検証
     toggle = _panel(page).get_by_role("button", name="コメントの並び: 古い順")
     expect(toggle).to_be_focused()
-    assert cast(object, _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-1", "C-2", "C-3"]
-    assert cast(object, page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').reviewOrder")) == "oldest"
+    assert cast("object", _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-1", "C-2", "C-3"]
+    assert cast("object", page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').reviewOrder")) == "oldest"
 
 
 def test_selection_comment(page: Page, comment_preview: tuple[str, Path]) -> None:
@@ -699,7 +711,7 @@ def test_selection_comment(page: Page, comment_preview: tuple[str, Path]) -> Non
     open_spa(page, url, "?tab=decisions&id=D-1")
     expect(_panel(page).locator(".md p").filter(has_text="二つ目の段落")).to_be_visible()
     # 実行（本文の段落を選び終える）
-    press_comment_add(_panel(page), lambda: cast(object, page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")))
+    press_comment_add(_panel(page), lambda: cast("object", page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")))
     # 検証
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
     expect(_panel(page).locator("form[data-id='D-1']")).to_contain_text("本文")
@@ -729,7 +741,7 @@ def test_selection_comment_when_value(page: Page, write_preview: WritePreview, m
     open_spa(page, url, "?tab=decisions&id=D-1")
     expect(_panel(page).locator("[data-key='options[C].cons']")).to_contain_text("表の密度が下がる")
     # 実行
-    press_comment_add(_panel(page), lambda: cast(object, page.evaluate(SELECT_VALUE_JS, ["options[C].cons", "密度が下がる"])))
+    press_comment_add(_panel(page), lambda: cast("object", page.evaluate(SELECT_VALUE_JS, ["options[C].cons", "密度が下がる"])))
     # 検証
     form = _panel(page).locator("form[data-id='D-1']")
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
@@ -759,10 +771,10 @@ def test_selection_search_action(
     open_spa(page, write_preview(item, bodies={"D-1.mark.md": MULTILINE_BODY}), "?tab=decisions&id=D-1")
     expect(_panel(page).locator(selector).filter(has_text=start)).to_be_visible()
     # 実行
-    press_selection_search(_panel(page), lambda: cast(object, page.evaluate(SELECT_BETWEEN_JS, [selector, start, end])))
+    press_selection_search(_panel(page), lambda: cast("object", page.evaluate(SELECT_BETWEEN_JS, [selector, start, end])))
     # 検証
     page.wait_for_function("(query) => new URL(location.href).searchParams.get('q') === query", arg=query)
-    assert cast(object, page.evaluate("new URL(location.href).searchParams.get('search')")) == "1"
+    assert cast("object", page.evaluate("new URL(location.href).searchParams.get('search')")) == "1"
     expect(page.get_by_role("dialog").locator("input").first).to_have_value(query)
     expect(_panel(page).locator("form[data-id='D-1'] blockquote")).to_have_count(0)
 
@@ -793,7 +805,7 @@ def test_selection_search_hidden_when_diff(page: Page, write_history_preview: Wr
     # 実行
     page.evaluate(SELECT_BETWEEN_JS, [".md p", "最初の段落です。", "最初の段落です。"])
     # 検証（文字を選べていて、ボタンの要素も無い）
-    assert "最初の段落です。" in as_str(cast(object, page.evaluate("getSelection().toString()")))
+    assert "最初の段落です。" in as_str(cast("object", page.evaluate("getSelection().toString()")))
     expect(panel.locator("button.mdmark-selection-action")).to_have_count(0)
 
 
@@ -868,8 +880,8 @@ def test_location_highlight_in_html_body(page: Page, html_spots_preview: str) ->
     _press_review_row(page, "C-1")
     # 検証
     page.wait_for_function(f"() => ({VISIBLE_SPOTS_JS})().length === 1")
-    assert cast(object, page.evaluate(VISIBLE_SPOTS_JS)) == [FIRST_SPOT]
-    before = as_float(cast(object, page.evaluate(BODY_SCROLL_TOP_JS)))
+    assert cast("object", page.evaluate(VISIBLE_SPOTS_JS)) == [FIRST_SPOT]
+    before = as_float(cast("object", page.evaluate(BODY_SCROLL_TOP_JS)))
     assert before > 0
     # 実行（画像の応答を返却する）
     held[0].fulfill(status=200, content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="8" height="60"></svg>')
@@ -877,7 +889,7 @@ def test_location_highlight_in_html_body(page: Page, html_spots_preview: str) ->
     expect(image).to_have_js_property("naturalHeight", 60)
     page.wait_for_timeout(HTML_FIT_MS)
     # 検証
-    assert cast(object, page.evaluate(BODY_SCROLL_TOP_JS)) == before
+    assert cast("object", page.evaluate(BODY_SCROLL_TOP_JS)) == before
 
 
 def test_location_highlight_switched_in_html_body(page: Page, html_spots_preview: str) -> None:
@@ -909,7 +921,7 @@ def test_row_buttons_not_shrunk(page: Page, write_review_preview: WriteReviewPre
     buttons = _comments(page).get_by_role("button", name=re.compile("^D-1 へのコメントを(修正|削除)$"))
     expect(buttons).to_have_count(2)
     # 検証
-    boxes = cast(object, buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })"))
+    boxes = cast("object", buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })"))
     assert boxes == [[32, 32], [32, 32]]
 
 
@@ -964,7 +976,7 @@ def test_normal_when_pressed_again_while_adding(page: Page, write_review_preview
     assert_waiting(page, button, held, width)
     held.release()
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_have_value("")
-    items = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
+    items = as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
     assert [(item["target"], item["body"]) for item in items] == [("D-1", "案 A にする")]
 
 def test_row_remove_and_undo(page: Page, comment_preview: tuple[str, Path]) -> None:
@@ -1071,7 +1083,7 @@ def test_id_link_when_diff_visible(page: Page, make_workspace: MakeWorkspace, ca
     removed = body.locator('.mdmark-diff-block[data-kind="del"]')
     expect(removed).to_contain_text("消す段落も D-1 を見る。")
     expect(removed.locator("a.idref")).to_have_count(0)
-    texts = cast(object, body.locator("a.idref").evaluate_all("links => links.map((a) => a.closest('p')?.textContent)"))
+    texts = cast("object", body.locator("a.idref").evaluate_all("links => links.map((a) => a.closest('p')?.textContent)"))
     assert texts == ["残す段落は D-1 を見る。", "足した段落でも D-1 を見る。"]
 
 
@@ -1353,7 +1365,7 @@ def test_term_mark_visible(page: Page, write_preview: WritePreview, make_item: M
     # 準備・実行
     panel = _linked(page, write_preview, make_item)
     # 検証
-    assert cast(object, panel.locator(".md a.term").evaluate_all("marks => marks.map((m) => m.textContent)")) == ["保存先", "AI"]
+    assert cast("object", panel.locator(".md a.term").evaluate_all("marks => marks.map((m) => m.textContent)")) == ["保存先", "AI"]
     expect(panel.locator(".md pre a.term")).to_have_count(0)
 
 
@@ -1374,7 +1386,7 @@ def test_id_link_visible(page: Page, write_preview: WritePreview, make_item: Mak
     # 準備・実行
     panel = _linked(page, write_preview, make_item)
     # 検証
-    assert cast(object, panel.locator(".md a.idref").evaluate_all("links => links.map((a) => a.dataset.id)")) == ["D-3"]
+    assert cast("object", panel.locator(".md a.idref").evaluate_all("links => links.map((a) => a.dataset.id)")) == ["D-3"]
 
 
 def test_id_link_tooltip_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -1440,7 +1452,7 @@ def test_thread_id_link_visible(page: Page, write_review_preview: WriteReviewPre
     # 準備・実行
     panel = _thread_linked(page, write_review_preview, make_item, make_thread, make_post)
     # 検証
-    links = cast(object, panel.locator(".md a.idref[data-thread]").evaluate_all("links => links.map((a) => [a.textContent, a.dataset.thread, a.dataset.post ?? null])"))
+    links = cast("object", panel.locator(".md a.idref[data-thread]").evaluate_all("links => links.map((a) => [a.textContent, a.dataset.thread, a.dataset.post ?? null])"))
     assert links == [["TH-2", "TH-2", None], ["TH-2-2", "TH-2", "TH-2-2"]]
     expect(panel.locator("[data-body-view] .md")).to_contain_text("TH-2-9 と TH-99 は記録にありません")
 
@@ -1480,9 +1492,9 @@ def test_option_cards_visible(page: Page, write_preview: WritePreview, make_item
     # 検証
     cards = _panel(page).locator("[data-key$='.content']")
     expect(cards).to_have_count(3)
-    icons = cast(object, _panel(page).locator("span:has(> .mantine-VisuallyHidden-root):has(+ [data-key$='.content'])").evaluate_all("icons => icons.map((icon) => icon.textContent)"))
+    icons = cast("object", _panel(page).locator("span:has(> .mantine-VisuallyHidden-root):has(+ [data-key$='.content'])").evaluate_all("icons => icons.map((icon) => icon.textContent)"))
     assert icons == ["案 A", "案 B", "案 C"]
-    badges = cast(object, _panel(page).locator("[data-key$='.content'] ~ span").evaluate_all("badges => badges.map((badge) => badge.textContent)"))
+    badges = cast("object", _panel(page).locator("[data-key$='.content'] ~ span").evaluate_all("badges => badges.map((badge) => badge.textContent)"))
     assert badges == ["採用", "不採用"]
 
 
@@ -1542,7 +1554,7 @@ def test_recommended_reason_visible(page: Page, write_preview: WritePreview, mak
     open_spa(page, url, "?tab=decisions&id=D-1")
     panel = _panel(page)
     # 検証
-    labels = cast(object, panel.locator("dl:has(dd[data-key='options[B].reason']) dt").evaluate_all("terms => terms.map((term) => term.textContent)"))
+    labels = cast("object", panel.locator("dl:has(dd[data-key='options[B].reason']) dt").evaluate_all("terms => terms.map((term) => term.textContent)"))
     assert labels == ["メリット", "推奨理由"]
     expect(panel.locator("dd[data-key='options[B].reason']")).to_have_text(reason)
     expect(panel.get_by_text(reason, exact=True)).to_have_count(1)
@@ -1730,7 +1742,7 @@ def test_html_body_selection_when_diff(page: Page, html_diff_preview: str, diff:
     picked.click(click_count=3)
     page.wait_for_timeout(HTML_FIT_MS)
     # 検証（文を選べていて、起点が出ない）
-    assert text in str(cast(object, element.evaluate("(frame) => frame.contentDocument.getSelection().toString()")))
+    assert text in str(cast("object", element.evaluate("(frame) => frame.contentDocument.getSelection().toString()")))
     expect(page.get_by_role("button", name="選んだ箇所にコメント")).to_have_count(0)
 
 
@@ -2063,8 +2075,8 @@ def test_resizer_when_coarse_pointer(browser: Browser, spa_preview: str) -> None
     # 実行
     open_spa(touch_page, spa_preview, "?tab=decisions&id=D-1")
     open_spa(mouse_page, spa_preview, "?tab=decisions&id=D-1")
-    touch_box = as_dict(cast(object, touch_page.get_by_role("separator", name="詳細パネルの幅").evaluate(_SEPARATOR_BOX_JS)))
-    mouse_box = as_dict(cast(object, mouse_page.get_by_role("separator", name="詳細パネルの幅").evaluate(_SEPARATOR_BOX_JS)))
+    touch_box = as_dict(cast("object", touch_page.get_by_role("separator", name="詳細パネルの幅").evaluate(_SEPARATOR_BOX_JS)))
+    mouse_box = as_dict(cast("object", mouse_page.get_by_role("separator", name="詳細パネルの幅").evaluate(_SEPARATOR_BOX_JS)))
     touch.close()
     mouse.close()
     # 検証
@@ -2111,7 +2123,7 @@ def test_resizer_action(page: Page, spa_preview: str) -> None:
     # 検証
     assert wider > 640
     assert int(separator.get_attribute("aria-valuenow") or "0") < 640
-    assert cast(object, page.evaluate("localStorage.getItem('mindmap-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))")) == separator.get_attribute("aria-valuenow")
+    assert cast("object", page.evaluate("localStorage.getItem('mindmap-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))")) == separator.get_attribute("aria-valuenow")
 
 
 def test_resizer_max_when_left_open(page: Page, spa_preview: str) -> None:
@@ -2306,7 +2318,7 @@ def test_voice_input_recording_wave_mutations(
     form = page.locator("form[data-id='D-1']")
     start_recording(form)
     # 実行
-    watched = as_dict(cast(object, form.locator(WAVE_SELECTOR).evaluate(WATCH_WAVE_MUTATIONS_JS, WAVE_WATCH_MS)))
+    watched = as_dict(cast("object", form.locator(WAVE_SELECTOR).evaluate(WATCH_WAVE_MUTATIONS_JS, WAVE_WATCH_MS)))
     # 検証
     assert watched["redrawn"] is True
     assert watched["records"] == []
@@ -2686,7 +2698,7 @@ def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview,
         assert box is not None
         assert (box["width"] >= 24, box["height"] >= 24) == (True, True)
     before_url = page.url
-    before = cast(object, page.evaluate("history.length"))
+    before = cast("object", page.evaluate("history.length"))
     # 実行（本文を下までスクロールする）
     panel.get_by_role("region", name="詳細の本文").evaluate("e => { e.scrollTop = e.scrollHeight; }")
     # 検証（スクロールしても出したまま）
@@ -2698,7 +2710,7 @@ def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview,
     expect(switch.get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "false")
     expect(panel.get_by_text("120 番目の段落")).to_have_count(0)
     assert page.url == before_url
-    assert cast(object, page.evaluate("history.length")) == before
+    assert cast("object", page.evaluate("history.length")) == before
 
 
 def test_header_tab_switch_when_editing(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -2740,8 +2752,8 @@ def test_body_scroll_per_tab(page: Page, write_preview: WritePreview, make_item:
     # 検証（関連のタブは保存した位置が無いので、本文の位置を当てずに先頭から出す）
     expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
     related_region = panel.get_by_role("region", name="詳細の本文")
-    assert as_float(cast(object, related_region.evaluate("(element) => element.scrollHeight - element.clientHeight"))) > SCROLLED_TOP
-    assert cast(object, related_region.evaluate("(element) => element.scrollTop")) == 0
+    assert as_float(cast("object", related_region.evaluate("(element) => element.scrollHeight - element.clientHeight"))) > SCROLLED_TOP
+    assert cast("object", related_region.evaluate("(element) => element.scrollTop")) == 0
     # 実行（関連のタブを本文と別の位置までスクロールしてから、本文へ戻す）
     related_region.evaluate(f"(element) => {{ element.scrollTop = {RELATED_SCROLLED_TOP}; }}")
     page.wait_for_function(f"Object.values(sessionStorage).some((value) => value.includes('\"related\":{RELATED_SCROLLED_TOP}'))")
@@ -2778,7 +2790,7 @@ def test_header_when_narrow(page: Page, write_preview: WritePreview, make_item: 
     assert panel_box is not None
     assert close_box is not None
     assert close_box["x"] + close_box["width"] <= panel_box["x"] + panel_box["width"] + 1
-    assert cast(object, page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth"))
+    assert cast("object", page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth"))
 
 
 def test_review_edit_voice_input_after_moving(
@@ -2818,7 +2830,7 @@ def test_review_edit_voice_input_after_moving(
     # 検証（書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す）
     expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
     expect(row.get_by_role("button", name="D-1 へのコメントを修正")).to_be_focused()
-    items = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
+    items = as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
     assert [(item["id"], item["body"]) for item in items] == [("C-1", "確認: 案 A にするでよい")]
 
 
@@ -2929,12 +2941,12 @@ def test_review_comments_scroll_with_body(page: Page, long_comment_preview: tupl
     form = _panel(page).locator("form[data-id='D-3']")
     expect(region.get_by_text("60 段落目の本文", exact=False)).to_be_attached()
     expect(region.locator("form[data-id='D-3']")).to_have_count(0)
-    assert cast(object, region.evaluate("element => element.scrollHeight > element.clientHeight")) is True
+    assert cast("object", region.evaluate("element => element.scrollHeight > element.clientHeight")) is True
     before = form.bounding_box()
     # 実行（本文をスクロールする）
     region.evaluate("element => element.scrollTo({ top: element.scrollHeight })")
     # 検証
-    assert as_float(cast(object, region.evaluate("element => element.scrollTop"))) > 0
+    assert as_float(cast("object", region.evaluate("element => element.scrollTop"))) > 0
     assert form.bounding_box() == before
     # 実行（「コメント」のタブを選ぶ）
     _header_tab(_panel(page), "コメント").click()
@@ -3188,7 +3200,7 @@ def test_side_toc_when_long_body(write_preview: WritePreview, make_item: MakeIte
     assert toc_box is not None
     assert toc_box["x"] + toc_box["width"] <= body["x"] + body["width"] + 1
     expect(add).to_be_in_viewport()
-    assert cast(object, add.evaluate(HIT_SELF_SCRIPT)) is True
+    assert cast("object", add.evaluate(HIT_SELF_SCRIPT)) is True
 
 
 def test_body_diff_rendered_fold(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
@@ -3284,7 +3296,7 @@ def test_sibling_nav_from_list(page: Page, write_preview: WritePreview, make_ite
     nav = panel.get_by_role("group", name="一覧の並び")
     # 検証
     expect(nav).to_have_text("2 / 3")
-    assert cast(object, nav.evaluate("(nav) => Boolean(nav.compareDocumentPosition(document.querySelector('[aria-label=\"前の項目へ戻る\"]')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
+    assert cast("object", nav.evaluate("(nav) => Boolean(nav.compareDocumentPosition(document.querySelector('[aria-label=\"前の項目へ戻る\"]')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
     # 実行
     nav.get_by_role("button", name="一覧の次の項目").click()
     # 検証
@@ -3360,12 +3372,12 @@ def test_tab_switch_replaces_history(page: Page, write_preview: WritePreview, ma
     """タブのバーで画面を移っても履歴は増えない（正常系）。"""
     # 準備
     _open_from_board(page, write_preview(*_ordered_tasks(make_item), make_item("D-1")), "T-1")
-    before = cast(object, page.evaluate("history.length"))
+    before = cast("object", page.evaluate("history.length"))
     # 実行
     page.get_by_role("link", name=re.compile("検討事項")).click()
     # 検証
     expect(page).to_have_url(re.compile(r"tab=decisions"))
-    assert cast(object, page.evaluate("history.length")) == before
+    assert cast("object", page.evaluate("history.length")) == before
 
 
 def test_value_links(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -3501,7 +3513,7 @@ def test_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
     chosen_toggle = panel.get_by_role("button", name="案 A を選んでいます（未送信）")
     expect(chosen_toggle).to_have_attribute("aria-pressed", "true")
     expect(panel.locator("[data-chosen]")).to_contain_text("種類ごとに分ける")
-    chosen = [item for item in as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"]) if "choice" in as_dict(item)]
+    chosen = [item for item in as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"]) if "choice" in as_dict(item)]
     assert [(as_dict(item)["target"], as_dict(item)["choice"]) for item in chosen] == [("D-1", {"key": "A"})]
     assert "body" not in as_dict(chosen[0])
     # 実行（案 B で選び直す）
@@ -3510,14 +3522,14 @@ def test_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
     # 検証
     expect(panel.locator("[data-chosen]")).to_have_count(1)
     expect(panel.get_by_role("button", name="案 A を選ぶ")).to_have_attribute("aria-pressed", "false")
-    rechosen = [item for item in as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"]) if "choice" in as_dict(item)]
+    rechosen = [item for item in as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"]) if "choice" in as_dict(item)]
     assert [(as_dict(item)["id"], as_dict(item)["choice"]) for item in rechosen] == [(as_dict(chosen[0])["id"], {"key": "B"})]
     # 実行（選んだ案をもう一度押して取り消す）
     with page.expect_response(lambda response: "/api/comments/" in response.url and response.request.method == "DELETE"):
         panel.get_by_role("button", name="案 B を選んでいます（未送信）").click()
     # 検証
     expect(panel.locator("[data-chosen]")).to_have_count(0)
-    remaining = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
+    remaining = as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))["items"])
     assert [item["id"] for item in remaining] == ["C-1"]
 
 
@@ -3560,7 +3572,7 @@ def test_review_comments_when_choice(page: Page, choice_preview: tuple[str, Path
     # 実行
     _header_tab(panel, "コメント").click()
     # 検証
-    assert cast(object, _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-1"]
+    assert cast("object", _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-1"]
 
 
 def test_comment_count_badges(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_comment: MakeComment) -> None:
@@ -3653,7 +3665,7 @@ def test_locate_button(
         button.click(force=True)
         expect(page).to_have_url(re.compile(re.escape(search.split("&")[0])))
     star = panel.get_by_role("button", name=re.compile("お気に入りに登録"))
-    assert cast(object, button.evaluate("(b, s) => Boolean(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)", star.element_handle()))
+    assert cast("object", button.evaluate("(b, s) => Boolean(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)", star.element_handle()))
 
 
 def test_locate_button_hidden_when_full_or_editing(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -4345,7 +4357,7 @@ def test_link_wraps(page: Page, write_preview: WritePreview, make_item: MakeItem
     expect(long_link).to_have_attribute("target", "_blank")
     assert_text_wrapped(body, long_link)
     icon_width = "(link) => link.closest('li').querySelector('svg').getBoundingClientRect().width"
-    assert cast(object, long_link.evaluate(icon_width)) == cast(object, body.locator("a[href='https://example.com/short']").evaluate(icon_width))
+    assert cast("object", long_link.evaluate(icon_width)) == cast("object", body.locator("a[href='https://example.com/short']").evaluate(icon_width))
 
 
 def test_link_hidden_when_none(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace
+from typing import TYPE_CHECKING
+
 from .preset_helpers import config_text, eq, ne, read_settings, tags, with_presets
+
+if TYPE_CHECKING:
+    from .fixture_types import CallTool, MakeItem, MakeWorkspace
 
 # 「画面の設計」の説明
 DESCRIPTION = "画面の設計の資料だけを開く"

@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
 
-from integration.voice_button_helpers import assert_buttons_blocked, assert_field_height, assert_voice_buttons, voice_buttons
+from integration.voice_button_helpers import (
+    assert_buttons_blocked,
+    assert_field_height,
+    assert_voice_buttons,
+    voice_buttons,
+)
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
 from json_values import as_dict, as_float
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
@@ -93,7 +99,7 @@ def assert_submit_beside_field(page: Page) -> None:
     button = page.get_by_role("button", name="レビューに追加")
     assert button.inner_text().strip() == ""
     assert button.get_attribute("data-tooltip") == "レビューに追加（Ctrl+Enter）"
-    geometry = as_dict(cast(object, page.evaluate(LINE_GEOMETRY_SCRIPT)))
+    geometry = as_dict(cast("object", page.evaluate(LINE_GEOMETRY_SCRIPT)))
     assert as_float(geometry["buttonLeft"]) >= as_float(geometry["fieldRight"]) - POSITION_TOLERANCE_PX
     assert abs(as_float(geometry["buttonBottom"]) - as_float(geometry["fieldBottom"])) <= POSITION_TOLERANCE_PX
 
@@ -122,11 +128,11 @@ def test_idle(open_story: OpenStory) -> None:
         == toggle.get_attribute("aria-controls")
     )
     assert (
-        cast(object, page.eval_on_selector("form", "e => getComputedStyle(e).borderTopWidth"))
+        cast("object", page.eval_on_selector("form", "e => getComputedStyle(e).borderTopWidth"))
         == "1px"
     )
     # 空の入力欄は 1 行分の高さ
-    sizes = as_dict(cast(object, page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
+    sizes = as_dict(cast("object", page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
     assert as_float(sizes["lineHeight"]) * MIN_ROWS <= as_float(sizes["height"])
     assert as_float(sizes["height"]) <= as_float(sizes["lineHeight"]) * MIN_ROWS + TEXTAREA_PADDING_PX
 
@@ -140,7 +146,7 @@ def test_typing(open_story: OpenStory) -> None:
     )
     # 検証
     assert page.input_value("textarea") == "案 A にする"
-    assert cast(object, page.eval_on_selector("textarea", "e => getComputedStyle(e).outlineStyle")) == "solid"
+    assert cast("object", page.eval_on_selector("textarea", "e => getComputedStyle(e).outlineStyle")) == "solid"
     assert page.inner_text("form [role=status]") == ""
 
 
@@ -186,7 +192,7 @@ def test_with_value_location(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text("[id$='-loc'] span") == "案 C のデメリット"
     assert page.input_value("textarea") == "ここは別の言い方にしたい"
-    quote = as_dict(cast(object, page.eval_on_selector("[id$='-loc'] blockquote", QUOTE_SIZES_SCRIPT)))
+    quote = as_dict(cast("object", page.eval_on_selector("[id$='-loc'] blockquote", QUOTE_SIZES_SCRIPT)))
     assert quote["clamp"] == str(QUOTE_MAX_LINES)
     assert quote["overflow"] == "hidden"
     # 省かなければ 3 行を超える長さで、出している高さは 3 行分まで
@@ -226,14 +232,14 @@ def test_empty(open_story: OpenStory) -> None:
     assert page.get_attribute("textarea", "aria-invalid") == "true"
     assert page.locator("form [role=status] svg").count() == 1
     assert page.get_by_role("button", name="レビューに追加").is_enabled()
-    review = cast(object, page.evaluate(REVIEW_COLOR_SCRIPT))
-    border = cast(object, page.eval_on_selector("textarea", "e => getComputedStyle(e).borderTopColor"))
-    icon = cast(object, page.eval_on_selector("form [role=status] svg", "e => getComputedStyle(e).color"))
+    review = cast("object", page.evaluate(REVIEW_COLOR_SCRIPT))
+    border = cast("object", page.eval_on_selector("textarea", "e => getComputedStyle(e).borderTopColor"))
+    icon = cast("object", page.eval_on_selector("form [role=status] svg", "e => getComputedStyle(e).color"))
     assert border == review
     assert icon == review
     # 文言は本文の文字色で出す（赤にしない）
-    message_color = cast(object, page.eval_on_selector("form [role=status]", "e => getComputedStyle(e).color"))
-    text_color = cast(object, page.eval_on_selector("textarea", "e => getComputedStyle(e).color"))
+    message_color = cast("object", page.eval_on_selector("form [role=status]", "e => getComputedStyle(e).color"))
+    text_color = cast("object", page.eval_on_selector("textarea", "e => getComputedStyle(e).color"))
     assert message_color == text_color
 
 
@@ -272,7 +278,7 @@ def test_long(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-sendform--long")
     # 検証
-    sizes = as_dict(cast(object, page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
+    sizes = as_dict(cast("object", page.eval_on_selector("textarea", TEXTAREA_SIZES_SCRIPT)))
     assert as_float(sizes["scrollHeight"]) > as_float(sizes["height"])
     # 入力欄の高さは 8 行分と上下の余白までで止まる
     assert as_float(sizes["lineHeight"]) * MAX_ROWS <= as_float(sizes["height"])
@@ -310,7 +316,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert button["x"] + button["width"] >= form["x"] + form["width"] - 16 - 1
     assert message["y"] >= button["y"] + button["height"] - 1
     assert message["width"] >= form["width"] - 2 * 16 - 2
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_no_target_collapsed(open_story: OpenStory) -> None:
@@ -326,8 +332,8 @@ def test_no_target_collapsed(open_story: OpenStory) -> None:
     assert page.get_by_role("button", name="レビューに追加").count() == 0
     assert page.locator("form[data-collapsed]").count() == 1
     # 畳んだ入力欄は 1 行の入力の高さ（`--mantine-size-control`）のまま
-    height = cast(object, page.eval_on_selector("textarea", BORDER_BOX_HEIGHT_SCRIPT))
-    assert height == pytest.approx(cast(object, page.evaluate(CONTROL_HEIGHT_SCRIPT)), abs=HEIGHT_TOLERANCE_PX)
+    height = cast("object", page.eval_on_selector("textarea", BORDER_BOX_HEIGHT_SCRIPT))
+    assert height == pytest.approx(cast("object", page.evaluate(CONTROL_HEIGHT_SCRIPT)), abs=HEIGHT_TOLERANCE_PX)
 
 
 def test_no_target_expanded(open_story: OpenStory) -> None:
@@ -415,7 +421,7 @@ def assert_mic_blocked(page: Page, reason: str) -> None:
     assert mic.get_attribute("data-tooltip") == reason
     assert page.text_content(f"#{mic.get_attribute('aria-describedby')}") == reason
     mic.focus()
-    assert cast(object, page.evaluate("document.activeElement.getAttribute('aria-label')")) == "音声で入力"
+    assert cast("object", page.evaluate("document.activeElement.getAttribute('aria-label')")) == "音声で入力"
     assert page.get_by_role("button", name="レビューに追加").is_enabled()
 
 
@@ -552,7 +558,7 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     form = page.locator("form").bounding_box()
     assert form is not None
     assert form["width"] <= NARROWEST_WIDTH
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_voice_busy(open_story: OpenStory) -> None:
@@ -592,7 +598,7 @@ def test_paused_narrow(open_story: OpenStory) -> None:
     page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
     # 検証
     assert_paused_buttons(page)
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_cancel_confirm(open_story: OpenStory) -> None:
@@ -604,7 +610,7 @@ def test_cancel_confirm(open_story: OpenStory) -> None:
     # 検証
     expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
     expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
-    assert cast(object, dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())")) == ["キャンセル", "録音を取り消す"]
+    assert cast("object", dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())")) == ["キャンセル", "録音を取り消す"]
     # 実行（外側を押す）
     page.mouse.click(5, 5)
     # 検証（閉じて「録音を取り消す」へフォーカスが戻り、一時停止のまま）
@@ -669,7 +675,7 @@ def test_restored_discard_confirm(open_story: OpenStory) -> None:
     # 検証
     expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
     expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
-    assert cast(object, dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())")) == ["キャンセル", "録音を破棄"]
+    assert cast("object", dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())")) == ["キャンセル", "録音を破棄"]
     # 実行（Esc）
     page.keyboard.press("Escape")
     # 検証（閉じて「残っている録音を破棄」へフォーカスが戻る）

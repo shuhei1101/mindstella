@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 
 # 話し合いの概要
 DESCRIPTION = (
@@ -23,7 +26,7 @@ DISPLAY = {"visible_kinds": ["decisions", "tasks"]}
 
 def _read_yaml(root: Path, file_name: str) -> object:
     """ワークスペースの YAML を読み込む。"""
-    return cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
+    return cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
 
 
 def test_normal(

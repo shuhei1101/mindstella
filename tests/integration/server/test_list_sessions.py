@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from json_values import as_dict, as_dicts, as_list
-from session_fixtures import SessionWorld
+
+if TYPE_CHECKING:
+    from session_fixtures import SessionWorld
 
 
 def test_normal(session_world: SessionWorld) -> None:

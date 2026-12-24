@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import LISTEN_HOST, McpServer
@@ -21,6 +21,9 @@ from .registration_helpers import (
     prepare_workspaces,
     screen_path,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # テストの間に見回らない間隔の秒数
 NO_WATCH_INTERVAL_SEC = 3600
@@ -66,7 +69,7 @@ def _break_config(world: SessionWorld, name: str) -> str:
     """ワークスペースの config.yaml の display.visible_kinds をスキーマに合わない値にし、元の中身を返却する。"""
     path = world.folder(name) / ".mindstella" / "config.yaml"
     before = path.read_text(encoding="utf-8")
-    settings = as_dict(cast(object, yaml.safe_load(before)))
+    settings = as_dict(cast("object", yaml.safe_load(before)))
     display = as_dict(settings.get("display") or {})
     settings["display"] = {**display, "visible_kinds": ["rainbow"]}
     path.write_text(yaml.safe_dump(settings, allow_unicode=True), encoding="utf-8")

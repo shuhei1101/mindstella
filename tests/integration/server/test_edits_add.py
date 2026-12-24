@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from external_source_fixtures import external_item
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 
-from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 from .http_helpers import http_request, post_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 
 # 保存待ちの編集の追加のパス
 EDITS_PATH = "/api/edits"
@@ -23,7 +27,7 @@ FOREIGN_ORIGIN = {"Origin": "https://attacker.example"}
 
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
 
 
 def _edits_path(root: Path) -> Path:
@@ -152,7 +156,7 @@ def test_normal_when_item_add(
     assert [(e["target"], e["op"], as_dict(e["value"])["status"]) for e in as_dicts(saved["items"])] == [
         ("new-1", "item-add", "進行中")
     ]
-    tasks = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8"))))
+    tasks = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8"))))
     assert [item["id"] for item in as_dicts(tasks["items"])] == ["T-1"]
 
 
@@ -177,7 +181,7 @@ def test_normal_when_item_remove(
     payload = result.json()
     assert (payload["id"], payload["count"]) == ("E-2", 2)
     assert [edit["id"] for edit in saved_with_remove] == ["E-1", "E-2"]
-    notes = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "notes.yaml").read_text(encoding="utf-8"))))
+    notes = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "notes.yaml").read_text(encoding="utf-8"))))
     assert [item["id"] for item in as_dicts(notes["items"])] == ["N-1"]
     assert cancel.status == 200
     assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1"]
@@ -351,7 +355,7 @@ def test_normal_when_adopt_added_option(
         ("E-1", "option-add", "C"),
         ("E-2", "adopt", "C"),
     ]
-    decisions = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    decisions = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
     decision = as_dict(as_list(decisions["items"])[0])
     assert [option["key"] for option in as_dicts(decision["options"])] == ["A", "B"]
     assert not any(option.get("adopted") for option in as_dicts(decision["options"]))
@@ -403,7 +407,7 @@ def test_normal_when_item_add_with_options(
     ]
     assert "A" not in value
     assert "B" not in value
-    decisions = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    decisions = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
     assert [item["id"] for item in as_dicts(decisions["items"])] == ["D-1"]
 
 

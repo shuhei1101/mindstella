@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from .color_helpers import resolve_color
-from .storybook_react_fixture_types import OpenStory
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -49,7 +51,7 @@ def test_waiting(page: Page, open_story: OpenStory) -> None:
     # 実行
     open_story("shared-libraryloading--waiting")
     # 検証（1 秒後に文言が入るため、最初に描かれた時点の記録で確認する）
-    assert cast(object, page.evaluate("window.__firstShown")) == {"text": "", "height": ROW_HEIGHT, "loaders": 0}
+    assert cast("object", page.evaluate("window.__firstShown")) == {"text": "", "height": ROW_HEIGHT, "loaders": 0}
     expect(page.locator("[data-library-loading]")).to_have_role("status")
 
 
@@ -91,6 +93,6 @@ def test_dark(open_story: OpenStory) -> None:
     page = open_story("shared-libraryloading--dark")
     status = page.get_by_role("status")
     # 検証
-    assert cast(object, page.evaluate("document.documentElement.dataset.theme")) == "dark"
+    assert cast("object", page.evaluate("document.documentElement.dataset.theme")) == "dark"
     expect(status).to_have_text("本文を読み込んでいます")
     expect(status).to_have_css("color", resolve_color(page, "--mantine-color-dimmed"))

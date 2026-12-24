@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import LockDirs, MakeItem, MakeWorkspace
 from .http_helpers import EventStream, HttpResult, http_request, send_json
 from .preset_helpers import eq, read_settings, tags, with_presets
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import LockDirs, MakeItem, MakeWorkspace
 
 # 画面からのプリセットの作成のパス
 PRESETS_PATH = "/api/presets"

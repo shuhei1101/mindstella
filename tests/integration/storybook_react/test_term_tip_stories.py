@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 import pytest
-from playwright.sync_api import Page, ViewportSize
 
 from .story_settle_helpers import wait_story_settled
-from .storybook_react_fixture_types import OpenStory
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, ViewportSize
+
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root [popover]:popover-open"
@@ -186,7 +189,7 @@ def test_many(open_story: OpenStory) -> None:
     assert box["height"] == pytest.approx(TIP_MAX_HEIGHT_PX, abs=POSITION_TOLERANCE_PX)
     assert box["bottom"] == pytest.approx(box["markTop"] - TIP_GAP_PX, abs=POSITION_TOLERANCE_PX)
     assert box["scrollable"] is True
-    last = cast(object, page.evaluate(
+    last = cast("object", page.evaluate(
         "() => { const t = document.getElementById('term-tip'); const l = [...t.querySelectorAll('a.tt-link')].at(-1); const b = l.getBoundingClientRect(); const r = t.getBoundingClientRect(); return [l.dataset.id, b.bottom <= r.bottom + 1 && b.top >= r.top]; }"
     ))
     assert last == ["R-1", True]
@@ -224,7 +227,7 @@ def test_link_focus(open_story: OpenStory) -> None:
     page = _open_tip(open_story, "shared-termtip--link-focus")
     # 検証
     page.wait_for_function("document.activeElement?.matches('#term-tip a.tt-link')")
-    ring = cast(object, page.evaluate(
+    ring = cast("object", page.evaluate(
         "() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.dataset.id, s.outlineStyle, s.outlineWidth]; }"
     ))
     assert ring == ["G-1", "solid", "2px"]
@@ -240,11 +243,11 @@ def test_long_narrow(page: Page, open_story: OpenStory) -> None:
     box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
     assert box["left"] >= SCREEN_EDGE_PX - 0.5
     assert box["right"] <= NARROW_SIZE["width"] - SCREEN_EDGE_PX + 0.5
-    long_link = cast(object, page.evaluate(
+    long_link = cast("object", page.evaluate(
         "() => { const l = document.querySelector('#term-tip a.tt-link[data-id=\"A-10\"]'); return l.getBoundingClientRect().height > parseFloat(getComputedStyle(l).lineHeight) * 1.5; }"
     ))
     assert long_link is True
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # 項目の ID のツールチップの 2 行目（種類と状態）の文字と、間隔

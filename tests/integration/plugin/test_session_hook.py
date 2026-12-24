@@ -9,15 +9,18 @@ import shutil
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
+
 from json_values import as_dict, as_str
 from session_fixtures import HOOK_SCRIPT, SYSTEM_PATH
 from workspace_fixtures import LISTEN_HOST, RECORD_DIR, MakeWorkspace, free_port, write_yaml
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 # フック 1 回を待つ上限秒数
 HOOK_TIMEOUT_SEC = 30
@@ -87,7 +90,7 @@ class _Recorder:
             def do_POST(self) -> None:
                 """記録して応答する。"""
                 length = int(self.headers.get("Content-Length") or 0)
-                recorder.received.append((self.path, cast(object, json.loads(self.rfile.read(length)))))
+                recorder.received.append((self.path, cast("object", json.loads(self.rfile.read(length)))))
                 # 再開の状況: 決めた応答
                 if self.path.endswith("/resume"):
                     recorder.released.wait(recorder.resume_delay_sec)
@@ -173,7 +176,7 @@ def _run(
 
 def _context(completed: subprocess.CompletedProcess[str]) -> str:
     """標準出力の注入文を返却する。"""
-    return as_str(as_dict(as_dict(cast(object, json.loads(completed.stdout)))["hookSpecificOutput"])["additionalContext"])
+    return as_str(as_dict(as_dict(cast("object", json.loads(completed.stdout)))["hookSpecificOutput"])["additionalContext"])
 
 
 def _write_common_rule(tmp_path: Path) -> None:

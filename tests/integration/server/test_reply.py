@@ -2,22 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR, mindstella_session
 
-from .fixture_types import (
-    CallTool,
-    LockDirs,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    McpServer,
-    SnapshotTree,
-    WriteThreads,
-)
 from .thread_helpers import (
     OVER_LIMIT_COUNT,
     drop_thread_key,
@@ -27,6 +16,21 @@ from .thread_helpers import (
     result_items,
     threads_path,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        LockDirs,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        McpServer,
+        SnapshotTree,
+        WriteThreads,
+    )
 
 
 def _write_open_thread(

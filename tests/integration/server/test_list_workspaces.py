@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from json_values import as_dicts
-from session_fixtures import SessionWorld
+
+if TYPE_CHECKING:
+    from session_fixtures import SessionWorld
 
 
 def _three_workspaces(world: SessionWorld) -> list[str]:

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from json_values import as_str
-from playwright.sync_api import Page
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
 
 # 選んでいる・未読の塗りと、隣の面とのコントラスト比の下限（WCAG の非テキストのコントラスト）
 MIN_CONTRAST = 3.0
@@ -24,7 +26,7 @@ _RESOLVE_JS = """(name) => {
 
 def resolve_color(page: Page, name: str) -> str:
     """CSS 変数（`--mantine-color-mark` など）を、計算した後の色（`rgb(...)`）にして返却する。"""
-    return as_str(cast(object, page.evaluate(_RESOLVE_JS, name)))
+    return as_str(cast("object", page.evaluate(_RESOLVE_JS, name)))
 
 
 def _luminance(color: str) -> float:

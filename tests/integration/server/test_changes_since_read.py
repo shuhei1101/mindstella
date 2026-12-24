@@ -6,13 +6,13 @@ import json
 import os
 import stat
 import time
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_list
 from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
 
-from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree, StartServer
 from .history_helpers import (
     OPTIONS,
     add_item,
@@ -21,6 +21,18 @@ from .history_helpers import (
     update_item,
     write_settings,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        LockDirs,
+        MakeItem,
+        MakeWorkspace,
+        SnapshotTree,
+        StartServer,
+    )
 
 # 3 行の本文（2 行目だけを書き換える）
 BODY = "1 行目\n2 行目\n3 行目\n"

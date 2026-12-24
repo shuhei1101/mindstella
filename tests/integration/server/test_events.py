@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
+
 from record_write_helpers import write_tool
 from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
 
-from .fixture_types import MakeItem, MakeWorkspace, StartServer
-from .http_helpers import EventStream
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeItem, MakeWorkspace, StartServer
+    from .http_helpers import EventStream
 
 # 書き換えてから通知が届くまでを待つ上限秒数
 CHANGED_WITHIN_SEC = 1

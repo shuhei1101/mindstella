@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from session_fixtures import SessionWorld
+from typing import TYPE_CHECKING
 
-from .fixture_types import MakePost, MakeThread, WriteThreads
+if TYPE_CHECKING:
+    from session_fixtures import SessionWorld
+
+    from .fixture_types import MakePost, MakeThread, WriteThreads
 
 # 再起動に失敗したことにする理由
 RESTART_ERROR = "account: 空いたアカウントがありません"

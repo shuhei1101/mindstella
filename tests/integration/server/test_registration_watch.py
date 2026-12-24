@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import McpServer
 
 from .registration_helpers import (
     CHECK_HOOK_ENV,
@@ -20,6 +19,12 @@ from .registration_helpers import (
     screen_path,
 )
 from .test_work_done_notify import WEBHOOK_FILE_ENV, FakeWebhook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from workspace_fixtures import McpServer
 
 # 見回る間隔の秒数
 WATCH_INTERVAL_SEC = 1.0

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_float, as_list
 from playwright.sync_api import expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_float, as_list
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -54,6 +56,6 @@ def test_narrow(open_story: OpenStory) -> None:
     page = open_story("shared-itemdates--narrow")
     groups = page.locator("[data-part='item-dates'] > span")
     # 検証
-    heights = as_list(cast(object, groups.evaluate_all("items => items.map((e) => e.getBoundingClientRect().height)")))
-    line_height = as_float(cast(object, groups.first.evaluate("(element) => parseFloat(getComputedStyle(element).lineHeight)")))
+    heights = as_list(cast("object", groups.evaluate_all("items => items.map((e) => e.getBoundingClientRect().height)")))
+    line_height = as_float(cast("object", groups.first.evaluate("(element) => parseFloat(getComputedStyle(element).lineHeight)")))
     assert all(as_float(height) < line_height * 1.5 for height in heights)

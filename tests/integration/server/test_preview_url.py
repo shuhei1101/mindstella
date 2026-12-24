@@ -6,7 +6,7 @@ import os
 import re
 import shutil
 import time
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from external_access_helpers import (
@@ -19,11 +19,15 @@ from json_values import as_dicts, as_str
 from session_fixtures import wait_until
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartServer
 from .history_helpers import DECISION_ITEM, add_item, commit
 from .http_helpers import http_request
 from .readme_helpers import section_of
 from .registration_helpers import RegistrationHooks, override_env
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartServer
 
 # 利用者の README の更新日時として配置する、十分に旧日時（ナノ秒）
 OLD_MTIME_NS = 1_000_000_000 * 1_000_000_000

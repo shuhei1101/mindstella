@@ -10,13 +10,13 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from claude_pane_fixtures import started_at
 from external_access_helpers import read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -41,10 +41,14 @@ from workspace_fixtures import (
     unreachable_port,
 )
 
-from .fixture_types import MakeWorkspace, StartServer
 from .http_helpers import http_request
 from .registration_helpers import prepare_workspaces, screen_path
 from .test_work_done_notify import FakeWebhook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from .fixture_types import MakeWorkspace, StartServer
 
 # Webhook の設定のファイルの場所を受ける環境変数
 WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
@@ -384,7 +388,7 @@ def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
     server = world.start()
     # 検証
     assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
-    rules = as_list(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["rules"])
+    rules = as_list(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["rules"])
     assert len(rules) == 5
     assert all(set(as_dict(rule)) == {"content"} and as_dict(rule)["content"] for rule in rules)
     status, _body = world.api("GET", "/workspaces")

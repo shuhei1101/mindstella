@@ -5,12 +5,11 @@ from __future__ import annotations
 import os
 import re
 import shlex
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_str, as_str_or_none
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree
 from .readme_helpers import (
     PLUGIN_DIR,
     README_MARK,
@@ -18,6 +17,11 @@ from .readme_helpers import (
     section_of,
     session_name_of,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree
 
 # 利用者の README の更新日時として配置する、十分に旧日時（ナノ秒）
 OLD_MTIME_NS = 1_000_000_000 * 1_000_000_000

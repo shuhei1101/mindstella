@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
+
 from json_values import as_list
-from playwright.sync_api import BrowserType
+
+if TYPE_CHECKING:
+    from playwright.sync_api import BrowserType
 
 # 端末の音声のサーバーへ接続させない Chromium の引数。端末の負荷が高い間は音声のサーバーが応答せず、AudioContext を作る処理が画面を止める
 DISABLE_AUDIO_OUTPUT = "--disable-audio-output"

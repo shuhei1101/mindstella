@@ -4,15 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from integration.voice_button_helpers import assert_voice_buttons
-from json_values import as_dict, as_dicts, as_float, as_list
 from playwright.sync_api import Browser, Locator, Page, Route, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
-from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_review_edit_helpers import (
     FIRST_BODY,
@@ -47,7 +43,16 @@ from preview_width_helpers import (
     assert_no_horizontal_scroll,
     narrow_left_panel,
 )
-from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, WriteComments
+
+from integration.voice_button_helpers import assert_voice_buttons
+from json_values import as_dict, as_dicts, as_float, as_list
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
+
+    from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, WriteComments
 
 # 5 行を超える本文
 LONG_BODY = "\n\n".join(f"{index} 行目の本文" for index in range(1, 9))
@@ -141,7 +146,7 @@ def test_select_all(page: Page, review_preview: tuple[str, Path]) -> None:
     # 実行
     _row(page, "C-41").get_by_role("checkbox").click()
     # 検証
-    assert cast(object, select_all.evaluate("box => box.indeterminate")) is True
+    assert cast("object", select_all.evaluate("box => box.indeterminate")) is True
     # 実行
     select_all.click()
     # 検証
@@ -233,7 +238,7 @@ def test_rows(page: Page, review_preview: tuple[str, Path]) -> None:
     # 準備・実行
     _open(page, review_preview, "&thread=TH-1")
     # 検証
-    assert cast(object, _panel(page).locator("li[data-comment]").evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-41", "C-43", "C-44", "C-45"]
+    assert cast("object", _panel(page).locator("li[data-comment]").evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-41", "C-43", "C-44", "C-45"]
     expect(_row(page, "C-43")).to_have_attribute("data-highlight", "")
     expect(_row(page, "C-41")).not_to_have_attribute("data-highlight", "")
 
@@ -400,8 +405,8 @@ def test_stale(page: Page, review_preview: tuple[str, Path]) -> None:
     # 検証
     expect(_row(page, "C-41").get_by_role("alert")).to_have_text("選んだ文が本文の 3 行目にありません")
     expect(_panel(page).get_by_role("status").filter(has_text="送信できませんでした。送信できない書き込みが 1 件あります。")).to_be_visible()
-    review_color = cast(object, page.evaluate(REVIEW_COLOR_JS))
-    assert cast(object, _row(page, "C-41").evaluate("e => getComputedStyle(e).borderTopColor")) == review_color
+    review_color = cast("object", page.evaluate(REVIEW_COLOR_JS))
+    assert cast("object", _row(page, "C-41").evaluate("e => getComputedStyle(e).borderTopColor")) == review_color
     # 実行
     _row(page, "C-41").get_by_role("button", name="箇所を解除").click()
     # 検証
@@ -535,8 +540,9 @@ def test_row_labels_not_wrapped_when_narrow(page: Page, review_preview: tuple[st
     kinds = _panel(page).locator("[data-part=kind]")
     expect(kinds.first).to_be_visible()
     # 検証
-    lines = [cast(object, element.evaluate(_TEXT_LINES_JS)) for element in kinds.all()]
-    assert lines and all(value == 1 for value in lines), lines
+    lines = [cast("object", element.evaluate(_TEXT_LINES_JS)) for element in kinds.all()]
+    assert lines
+    assert all(value == 1 for value in lines), lines
     reply_title = _row(page, "C-43").get_by_text("D-1 の案の相談")
     expect(reply_title).to_have_attribute("title", "D-1 の案の相談")
 
@@ -596,7 +602,7 @@ def test_rows_when_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
     # 準備・実行
     _open(page, choice_preview)
     # 検証
-    assert cast(object, _panel(page).locator("li[data-comment]").evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-51", "C-52"]
+    assert cast("object", _panel(page).locator("li[data-comment]").evaluate_all("rows => rows.map(r => r.dataset.comment)")) == ["C-51", "C-52"]
 
 
 def test_row_checkbox_when_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
@@ -739,16 +745,16 @@ def test_row_parts_not_shrunk(
     buttons = _panel(page).locator("li[data-comment]").get_by_role("button", name=re.compile("を(修正|削除)$"))
     expect(buttons).to_have_count(4)
     # 検証
-    boxes = cast(object, buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })"))
+    boxes = cast("object", buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })"))
     assert boxes == [[ROW_BUTTON_PX, ROW_BUTTON_PX]] * 4
     new_thread, reply = _row(page, "C-1"), _row(page, "C-2")
-    assert as_float(cast(object, new_thread.evaluate(ROW_CENTER_GAP_JS))) <= ROW_CENTER_TOLERANCE_PX
-    assert as_float(cast(object, reply.evaluate(ROW_CENTER_GAP_JS))) <= ROW_CENTER_TOLERANCE_PX
-    assert cast(object, new_thread.locator("[data-part=kind]").evaluate(FITS_JS))
-    assert cast(object, reply.locator("[data-part=kind]").evaluate(FITS_JS))
-    assert cast(object, new_thread.get_by_text("D-1", exact=True).evaluate(FITS_JS))
-    assert cast(object, new_thread.get_by_role("checkbox").evaluate(SIZE_JS)) == CHECKBOX_SIZE
-    assert cast(object, reply.get_by_role("checkbox").evaluate(SIZE_JS)) == CHECKBOX_SIZE
+    assert as_float(cast("object", new_thread.evaluate(ROW_CENTER_GAP_JS))) <= ROW_CENTER_TOLERANCE_PX
+    assert as_float(cast("object", reply.evaluate(ROW_CENTER_GAP_JS))) <= ROW_CENTER_TOLERANCE_PX
+    assert cast("object", new_thread.locator("[data-part=kind]").evaluate(FITS_JS))
+    assert cast("object", reply.locator("[data-part=kind]").evaluate(FITS_JS))
+    assert cast("object", new_thread.get_by_text("D-1", exact=True).evaluate(FITS_JS))
+    assert cast("object", new_thread.get_by_role("checkbox").evaluate(SIZE_JS)) == CHECKBOX_SIZE
+    assert cast("object", reply.get_by_role("checkbox").evaluate(SIZE_JS)) == CHECKBOX_SIZE
     assert_no_horizontal_scroll(page, _panel(page))
 
 

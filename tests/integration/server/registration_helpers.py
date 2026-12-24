@@ -7,11 +7,14 @@ import os
 import shlex
 import sys
 from dataclasses import dataclass
-from pathlib import Path
-
-from session_fixtures import SessionWorld
+from typing import TYPE_CHECKING
 
 from .transcriber_helpers import override_sitecustomize
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from session_fixtures import SessionWorld
 
 # 起動時のフック・確認用のフック・見回りの間隔を受ける環境変数
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"

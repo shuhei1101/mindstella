@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_dicts
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import McpServer
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from workspace_fixtures import McpServer
 
 # 待つ上限（テストで短くする）
 STOP_WAIT_SEC = 2
@@ -47,7 +51,7 @@ def _add_pending(world: SessionWorld, server: McpServer, workspace_id: str) -> N
 
 def _summaries(folder: Path) -> list[str]:
     """changes.yaml のまとまりの説明。"""
-    changes = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "changes.yaml").read_text(encoding="utf-8"))))
+    changes = as_dict(cast("object", yaml.safe_load((folder / ".mindstella" / "changes.yaml").read_text(encoding="utf-8"))))
     return [str(entry["summary"]) for entry in as_dicts(changes["sets"])]
 
 

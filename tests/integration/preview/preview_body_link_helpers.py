@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from record_write_helpers import write_tool
-from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
+
+if TYPE_CHECKING:
+    from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
 
 __all__ = [
     "BODY_LINK_HASH",

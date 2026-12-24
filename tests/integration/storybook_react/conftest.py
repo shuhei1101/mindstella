@@ -8,15 +8,19 @@ from __future__ import annotations
 import functools
 import http.server
 import threading
-from collections.abc import Iterator
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import pytest
-from playwright.sync_api import Page
 
 from .story_settle_helpers import wait_story_settled
-from .storybook_react_fixture_types import OpenStory
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from playwright.sync_api import Page
+
+    from .storybook_react_fixture_types import OpenStory
 
 # このファイルを基準にしたリポジトリの直下（tests/integration/storybook_react の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import http.server
 import threading
-from collections.abc import Callable, Iterator
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
-from playwright.sync_api import Page
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from playwright.sync_api import Page
 
 __all__ = [
     "LINK_PAGE_TITLE",

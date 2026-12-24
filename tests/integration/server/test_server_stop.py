@@ -5,7 +5,7 @@ from __future__ import annotations
 import http.client
 import json
 import textwrap
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from external_access_helpers import read_settled_hook_lines, recording_hook
@@ -13,7 +13,10 @@ from json_values import as_dict, as_str
 from session_fixtures import wait_until
 from workspace_fixtures import LISTEN_HOST, MCP_PATH, SERVER_SCRIPT, is_listening
 
-from .fixture_types import MakeWorkspace, StartServer
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import MakeWorkspace, StartServer
 
 # 終了時のフックを引き渡す環境変数
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"

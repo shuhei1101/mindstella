@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_strs
-from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from session_fixtures import SessionWorld
 
 
 def _closed(world: SessionWorld) -> str:
@@ -24,7 +27,7 @@ def _closed(world: SessionWorld) -> str:
 
 def _ids(world: SessionWorld) -> list[str]:
     """状態のフォルダの ID の一覧を読み込む。"""
-    loaded = as_dict(cast(object, yaml.safe_load((world.state_root / "workspaces.yaml").read_text(encoding="utf-8"))))
+    loaded = as_dict(cast("object", yaml.safe_load((world.state_root / "workspaces.yaml").read_text(encoding="utf-8"))))
     return as_strs(loaded.get("ids") or [])
 
 

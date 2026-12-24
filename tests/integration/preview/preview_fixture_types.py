@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from playwright.sync_api import Page
+
 from external_source_fixtures import ExternalWorld
 from integration.server.transcriber_helpers import FakeMode, FakeTranscriber
-from playwright.sync_api import Page
 
 __all__ = [
     "BODY_WITH_DIAGRAM",

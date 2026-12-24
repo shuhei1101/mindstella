@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from external_source_fixtures import DEVELOP, FEATURE, MakeExternalWorld, external_item
 from json_values import as_str
 from project_index_fixtures import FAKE_DOC_PATH, StartSlowProjectIndex
 from workspace_fixtures import PROJECT_INDEX_PORT_ENV
 
-from .fixture_types import MakeItem, MakeWorkspace, StartServer
 from .http_helpers import EventStream, http_request, request_together
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeItem, MakeWorkspace, StartServer
 
 # 資料 A-1 の可否の確認のパス
 CHECK_PATH = "/api/external-docs/A-1/commit-check"

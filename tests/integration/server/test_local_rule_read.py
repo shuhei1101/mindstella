@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_str
 
-from .fixture_types import MakeWorkspace, SnapshotTree
 from .http_helpers import http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeWorkspace, SnapshotTree
 
 # 読み取りのパス
 LOCAL_RULE_PATH = "/api/local-rule"

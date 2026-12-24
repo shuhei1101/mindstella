@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dicts
 
-from .fixture_types import (
-    CallTool,
-    MakeComment,
-    MakeItem,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteComments,
-)
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        MakeComment,
+        MakeItem,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteComments,
+    )
 
 # 案 A・B を持つ未決定の検討事項の案
 OPTIONS = [{"key": "A", "content": "種類ごとに分ける"}, {"key": "B", "content": "1 つにまとめる"}]

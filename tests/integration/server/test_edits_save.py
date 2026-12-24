@@ -2,25 +2,29 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import (
-    CallTool,
-    MakeEdit,
-    MakeItem,
-    MakeWorkspace,
-    SnapshotTree,
-    StartServer,
-    WriteEdits,
-)
 from .history_helpers import read_changes, read_history, read_items, update_item
 from .http_helpers import post_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        MakeEdit,
+        MakeItem,
+        MakeWorkspace,
+        SnapshotTree,
+        StartServer,
+        WriteEdits,
+    )
 
 # 保存のパス
 SAVE_PATH = "/api/edits/save"
@@ -47,7 +51,7 @@ os.replace = _failing_replace
 
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
 
 
 def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
@@ -148,7 +152,7 @@ def test_normal_when_add_remove_settings(
     assert read_history(root)["T-2"]["updated_by"] == "user"
     assert read_items(root, "notes.yaml") == []
     assert [entry["id"] for entry in as_dicts(as_dicts(read_changes(root)["sets"])[0]["removed"])] == ["N-1"]
-    config = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    config = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     assert config["summary"] == "画面の編集"
 
 

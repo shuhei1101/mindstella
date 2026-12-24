@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from json_values import as_float, as_int, as_list, as_str
-from playwright.sync_api import Page, ViewportSize
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, ViewportSize
+
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
@@ -57,7 +59,7 @@ def _wait_measured(page: Page, *, hidden: bool) -> None:
 
 def _lines(page: Page) -> int:
     """本文の見た目の行の数を返却する。"""
-    return int(as_int(cast(object, page.evaluate(BODY_LINES_SCRIPT))))
+    return int(as_int(cast("object", page.evaluate(BODY_LINES_SCRIPT))))
 
 
 def test_short(open_story: OpenStory) -> None:
@@ -67,7 +69,7 @@ def test_short(open_story: OpenStory) -> None:
     _wait_measured(page, hidden=True)
     # 検証
     assert page.locator(MORE).count() == 0
-    assert cast(object, page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is False
+    assert cast("object", page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is False
     assert _lines(page) == 2
     assert page.inner_text(BODY) == "書き直しを読みました。\n表はこれで分かりやすくなった"
 
@@ -79,16 +81,16 @@ def test_folded_lines(open_story: OpenStory) -> None:
     _wait_measured(page, hidden=False)
     # 検証
     assert _lines(page) == FOLD_LINES
-    assert cast(object, page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is True
-    assert cast(object, page.evaluate(CLAMP_SCRIPT)) == {"clamp": "none", "overflow": "hidden"}
-    assert cast(object, page.evaluate(SHOWS_ALL_SCRIPT)) is False
+    assert cast("object", page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is True
+    assert cast("object", page.evaluate(CLAMP_SCRIPT)) == {"clamp": "none", "overflow": "hidden"}
+    assert cast("object", page.evaluate(SHOWS_ALL_SCRIPT)) is False
     assert page.inner_text(MORE) == "続きを表示"
     assert page.get_attribute(MORE, "aria-expanded") == "false"
     assert page.get_attribute(MORE, "aria-controls") == "review-body-C-51"
     assert page.get_attribute(MORE, "aria-label") == "項目を指さないコメントの続きを表示"
-    assert cast(object, page.evaluate(ARROW_ANGLE_SCRIPT)) == 90
+    assert cast("object", page.evaluate(ARROW_ANGLE_SCRIPT)) == 90
     # 畳んだ部分も DOM に残る（読み上げは飛ばさない）
-    assert "変更履歴の時点の並びが分かりにくい" in as_str(cast(object, page.eval_on_selector(BODY, "e => e.textContent")))
+    assert "変更履歴の時点の並びが分かりにくい" in as_str(cast("object", page.eval_on_selector(BODY, "e => e.textContent")))
 
 
 def test_folded_wrap(open_story: OpenStory) -> None:
@@ -98,7 +100,7 @@ def test_folded_wrap(open_story: OpenStory) -> None:
     _wait_measured(page, hidden=False)
     # 検証
     assert _lines(page) == FOLD_LINES
-    assert cast(object, page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is True
+    assert cast("object", page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is True
     assert page.inner_text(MORE) == "続きを表示"
     assert page.get_attribute(MORE, "aria-label") == "A-14 へのコメントの続きを表示"
 
@@ -110,12 +112,12 @@ def test_opened(open_story: OpenStory) -> None:
     _wait_measured(page, hidden=False)
     # 検証
     assert _lines(page) > FOLD_LINES
-    assert cast(object, page.evaluate(SHOWS_ALL_SCRIPT)) is True
-    assert cast(object, page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is False
+    assert cast("object", page.evaluate(SHOWS_ALL_SCRIPT)) is True
+    assert cast("object", page.eval_on_selector(BODY, "e => e.hasAttribute('data-folded')")) is False
     assert page.inner_text(MORE) == "折りたたむ"
     assert page.get_attribute(MORE, "aria-expanded") == "true"
     assert page.get_attribute(MORE, "aria-label") == "項目を指さないコメントの本文を折りたたむ"
-    assert cast(object, page.evaluate(ARROW_ANGLE_SCRIPT)) == -90
+    assert cast("object", page.evaluate(ARROW_ANGLE_SCRIPT)) == -90
 
 
 def test_narrow(open_story: OpenStory) -> None:
@@ -127,8 +129,8 @@ def test_narrow(open_story: OpenStory) -> None:
     _wait_measured(page, hidden=False)
     # 検証
     assert _lines(page) == FOLD_LINES
-    assert cast(object, page.evaluate("document.querySelector('button[data-part=more] span').getClientRects().length")) == 1
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.querySelector('button[data-part=more] span').getClientRects().length")) == 1
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_folded_lines_when_keyboard(open_story: OpenStory) -> None:
@@ -139,15 +141,15 @@ def test_folded_lines_when_keyboard(open_story: OpenStory) -> None:
     # 実行
     page.keyboard.press("Tab")
     # 検証（フォーカスの輪郭）
-    assert cast(object, page.evaluate("document.activeElement?.matches('button[data-part=more]')")) is True
-    outline = cast(object, page.eval_on_selector(MORE, "e => ({width: getComputedStyle(e).outlineWidth, style: getComputedStyle(e).outlineStyle})"))
+    assert cast("object", page.evaluate("document.activeElement?.matches('button[data-part=more]')")) is True
+    outline = cast("object", page.eval_on_selector(MORE, "e => ({width: getComputedStyle(e).outlineWidth, style: getComputedStyle(e).outlineStyle})"))
     assert outline == {"width": "2px", "style": "solid"}
     # 実行
     page.keyboard.press("Enter")
     # 検証
     assert page.inner_text(MORE) == "折りたたむ"
     assert _lines(page) > FOLD_LINES
-    assert cast(object, page.evaluate(SHOWS_ALL_SCRIPT)) is True
+    assert cast("object", page.evaluate(SHOWS_ALL_SCRIPT)) is True
 
 
 def test_id_link(open_story: OpenStory) -> None:
@@ -186,7 +188,7 @@ def test_exact_limit(open_story: OpenStory) -> None:
     # 検証
     assert page.locator(MORE).count() == 0
     assert _lines(page) == FOLD_LINES
-    assert cast(object, page.evaluate(SHOWS_ALL_SCRIPT)) is True
+    assert cast("object", page.evaluate(SHOWS_ALL_SCRIPT)) is True
     assert page.inner_text(BODY).splitlines()[-1] == "5 行目"
 
 
@@ -198,7 +200,7 @@ def test_one_line_over(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text(MORE) == "続きを表示"
     assert _lines(page) == FOLD_LINES
-    overflows = as_list(cast(object, page.evaluate(LINE_OVERFLOWS_SCRIPT)))
+    overflows = as_list(cast("object", page.evaluate(LINE_OVERFLOWS_SCRIPT)))
     assert len(overflows) == FOLD_LINES + 1
     assert overflows[:FOLD_LINES] == [0] * FOLD_LINES
     assert as_float(overflows[FOLD_LINES]) > 0

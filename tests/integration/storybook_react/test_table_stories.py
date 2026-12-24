@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_dicts, as_float, as_list, as_strs
 from playwright.sync_api import Page, expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_dicts, as_float, as_list, as_strs
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -76,7 +78,7 @@ _OVERLAP_JS = """() => {
 
 def _title_marks(page: Page, row_id: str) -> list[str]:
     """行のタイトルの右に並ぶマーカーの読み上げ（札の文字・`title`）を左から返却する。"""
-    return as_strs(cast(object, page.locator(
+    return as_strs(cast("object", page.locator(
         f"tr[data-id='{row_id}'] td button[data-id='{row_id}'] ~ span"
     ).evaluate_all("marks => marks.map((m) => m.getAttribute('title') ?? m.textContent.trim())")))
 
@@ -98,9 +100,9 @@ def test_default(open_story: OpenStory) -> None:
     header = page.get_by_role("columnheader", name="タイトル")
     arrow = header.locator("button[data-sort] svg")
     # 実行
-    hidden = cast(object, arrow.evaluate("e => getComputedStyle(e).opacity"))
+    hidden = cast("object", arrow.evaluate("e => getComputedStyle(e).opacity"))
     header.hover()
-    shown = cast(object, arrow.evaluate("e => getComputedStyle(e).opacity"))
+    shown = cast("object", arrow.evaluate("e => getComputedStyle(e).opacity"))
     columns = page.get_by_role("button", name="列の表示").bounding_box()
     table = page.locator("#storybook-root table").bounding_box()
     # 検証（並べ替えはどの列にも掛けていない）
@@ -111,7 +113,7 @@ def test_default(open_story: OpenStory) -> None:
     assert table is not None
     assert abs(table["y"] - (columns["y"] + columns["height"]) - 12) <= TOLERANCE_PX + 1
     # 検証（行のタイトルはボタンで、記録の順に並ぶ）
-    assert cast(object, page.evaluate(_ROW_IDS_JS)) == ["D-1", "D-2", "D-3", "D-4"]
+    assert cast("object", page.evaluate(_ROW_IDS_JS)) == ["D-1", "D-2", "D-3", "D-4"]
     expect(page.get_by_role("button", name="プレビューの画面の分け方")).to_be_visible()
 
 
@@ -123,9 +125,9 @@ def test_sorted_asc(open_story: OpenStory) -> None:
     # 検証
     expect(header).to_have_attribute("aria-sort", "ascending")
     assert (
-        cast(object, header.locator("button[data-sort] svg").evaluate("e => getComputedStyle(e).opacity")) == "1"
+        cast("object", header.locator("button[data-sort] svg").evaluate("e => getComputedStyle(e).opacity")) == "1"
     )
-    assert cast(object, page.evaluate(_ROW_IDS_JS)) == ["D-4", "D-2", "D-1", "D-3"]
+    assert cast("object", page.evaluate(_ROW_IDS_JS)) == ["D-4", "D-2", "D-1", "D-3"]
 
 
 def test_sorted_desc(open_story: OpenStory) -> None:
@@ -136,7 +138,7 @@ def test_sorted_desc(open_story: OpenStory) -> None:
     expect(page.get_by_role("columnheader", name="タイトル")).to_have_attribute(
         "aria-sort", "descending"
     )
-    assert cast(object, page.evaluate(_ROW_IDS_JS)) == ["D-3", "D-1", "D-2", "D-4"]
+    assert cast("object", page.evaluate(_ROW_IDS_JS)) == ["D-3", "D-1", "D-2", "D-4"]
 
 
 def test_filtered(open_story: OpenStory) -> None:
@@ -147,8 +149,8 @@ def test_filtered(open_story: OpenStory) -> None:
     expect(page.get_by_text("確度: 高")).to_be_visible()
     expect(page.get_by_role("button", name="確度: 高 の条件を解除")).to_be_visible()
     expect(page.get_by_role("button", name="すべて解除")).to_be_visible()
-    assert cast(object, page.evaluate(_ROW_IDS_JS)) == ["D-1", "D-3"]
-    assert cast(object, page.get_by_role("columnheader", name="確度").locator("button").evaluate_all(
+    assert cast("object", page.evaluate(_ROW_IDS_JS)) == ["D-1", "D-3"]
+    assert cast("object", page.get_by_role("columnheader", name="確度").locator("button").evaluate_all(
         "buttons => buttons.map((b) => b.dataset.sort ? 'sort' : 'pin')"
     )) == ["sort", "pin"]
 
@@ -161,10 +163,10 @@ def test_pinned(open_story: OpenStory) -> None:
     # 検証
     expect(page.get_by_role("button", name="IDまで固定")).to_have_attribute("aria-pressed", "true")
     assert page.locator("button[data-pin][aria-pressed=true]").count() == 1
-    assert cast(object, cell.evaluate("e => getComputedStyle(e).position")) == "sticky"
-    assert cast(object, cell.evaluate("e => getComputedStyle(e).boxShadow")) != "none"
+    assert cast("object", cell.evaluate("e => getComputedStyle(e).position")) == "sticky"
+    assert cast("object", cell.evaluate("e => getComputedStyle(e).boxShadow")) != "none"
     assert (
-        cast(object, page.locator("tr[data-id='D-1'] td").nth(1).evaluate("e => getComputedStyle(e).position"))
+        cast("object", page.locator("tr[data-id='D-1'] td").nth(1).evaluate("e => getComputedStyle(e).position"))
         != "sticky"
     )
 
@@ -177,13 +179,13 @@ def test_long_title(open_story: OpenStory) -> None:
     cells = page.locator("tr[data-id='D-5'] td")
     title = cells.nth(1).locator("button").bounding_box()
     line_height = (
-        as_float(cast(object, cells.nth(1).locator("button").evaluate("e => parseFloat(getComputedStyle(e).lineHeight)")))
+        as_float(cast("object", cells.nth(1).locator("button").evaluate("e => parseFloat(getComputedStyle(e).lineHeight)")))
     )
     # 検証（タイトルは 2 行以上に折り返し、ほかの列は 1 行のまま）
     assert title is not None
     assert title["height"] > line_height * 1.5
-    assert cast(object, cells.nth(2).evaluate("e => getComputedStyle(e).whiteSpace")) == "nowrap"
-    assert cast(object, cells.nth(0).evaluate("e => getComputedStyle(e).whiteSpace")) == "nowrap"
+    assert cast("object", cells.nth(2).evaluate("e => getComputedStyle(e).whiteSpace")) == "nowrap"
+    assert cast("object", cells.nth(0).evaluate("e => getComputedStyle(e).whiteSpace")) == "nowrap"
 
 
 def test_no_match(open_story: OpenStory) -> None:
@@ -237,7 +239,7 @@ def test_text_filtered(open_story: OpenStory) -> None:
     expect(page.get_by_text("ID に「G-」を含む")).to_be_visible()
     expect(page.get_by_role("button", name="用語に「移し」を含む の条件を解除")).to_be_visible()
     expect(page.get_by_role("button", name="すべて解除")).to_be_visible()
-    assert cast(object, page.evaluate(_ROW_IDS_JS)) == ["G-1"]
+    assert cast("object", page.evaluate(_ROW_IDS_JS)) == ["G-1"]
 
 
 def test_commented(open_story: OpenStory) -> None:
@@ -269,7 +271,7 @@ def test_withdrawn(open_story: OpenStory) -> None:
     # 検証
     assert _title_marks(page, "R-1") == ["取り下げ", "変更"]
     assert _title_marks(page, "D-1") == []
-    assert cast(object, withdrawn.evaluate("e => getComputedStyle(e).color")) != cast(object, other.evaluate(
+    assert cast("object", withdrawn.evaluate("e => getComputedStyle(e).color")) != cast("object", other.evaluate(
         "e => getComputedStyle(e).color"
     ))
 
@@ -278,7 +280,7 @@ def test_tag_match_any(open_story: OpenStory) -> None:
     """「どれかを含む」はどちらかのタグを持つ行を出し、チップを「タグ（どれかを含む）: {名前}」にする（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--tag-match-any")
-    ids = cast(object, page.locator("tbody tr[data-id]").evaluate_all("(rows) => rows.map((row) => row.dataset.id)"))
+    ids = cast("object", page.locator("tbody tr[data-id]").evaluate_all("(rows) => rows.map((row) => row.dataset.id)"))
     # 検証
     assert ids == ["D-1", "D-2", "D-3"]
     expect(page.get_by_text("タグ（どれかを含む）: 画面", exact=True)).to_be_visible()
@@ -314,7 +316,7 @@ def test_datetime_columns(open_story: OpenStory) -> None:
     assert any("作成日時" in header for header in headers)
     assert any("更新日時" in header for header in headers)
     assert cell.get_attribute("datetime") is not None
-    assert cast(object, cell.evaluate("(e) => getComputedStyle(e).whiteSpace")) == "nowrap"
+    assert cast("object", cell.evaluate("(e) => getComputedStyle(e).whiteSpace")) == "nowrap"
 
 
 def test_sorted_by_updated_desc(open_story: OpenStory) -> None:
@@ -322,7 +324,7 @@ def test_sorted_by_updated_desc(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-table--sorted-by-updated-desc")
     header = page.get_by_role("columnheader", name=re.compile("更新日時"))
-    times = as_strs(cast(object, page.locator("#storybook-root tbody tr").evaluate_all("rows => rows.map((row) => [...row.querySelectorAll('time')].at(-1)?.getAttribute('datetime'))")))
+    times = as_strs(cast("object", page.locator("#storybook-root tbody tr").evaluate_all("rows => rows.map((row) => [...row.querySelectorAll('time')].at(-1)?.getAttribute('datetime'))")))
     # 検証
     assert header.get_attribute("aria-sort") == "descending"
     assert times == sorted(times, reverse=True)
@@ -359,7 +361,7 @@ def test_title_id_marker_not_raised(open_story: OpenStory) -> None:
     page = open_story("shared-table--title-id-markers")
     marker = page.locator("tbody [data-record-id='D-1']")
     # 検証
-    assert cast(object, marker.evaluate("e => getComputedStyle(e).zIndex")) == "auto"
+    assert cast("object", marker.evaluate("e => getComputedStyle(e).zIndex")) == "auto"
 
 
 def test_favorite_column(open_story: OpenStory) -> None:
@@ -388,7 +390,7 @@ def test_favorite_column_sorted(open_story: OpenStory, state: str, sort: str, po
     page = open_story(state)
     # 検証
     expect(page.get_by_role("columnheader", name="お気に入り")).to_have_attribute("aria-sort", sort)
-    ids = as_list(cast(object, page.evaluate(_ROW_IDS_JS)))
+    ids = as_list(cast("object", page.evaluate(_ROW_IDS_JS)))
     assert ids[position] == "D-2"
 
 
@@ -405,10 +407,10 @@ def test_selected(open_story: OpenStory, state: str) -> None:
     expect(selected.locator("button[data-id='D-2']")).to_have_attribute("aria-current", "true")
     expect(other.locator("button[data-id='D-1']")).not_to_have_attribute("aria-current", "true")
     background = "(element) => getComputedStyle(element).backgroundColor"
-    row_color = cast(object, selected.evaluate(background))
-    cell_color = cast(object, selected.locator("td").first.evaluate(background))
+    row_color = cast("object", selected.evaluate(background))
+    cell_color = cast("object", selected.locator("td").first.evaluate(background))
     assert cell_color in (row_color, "rgba(0, 0, 0, 0)")
-    assert row_color != cast(object, other.evaluate(background))
+    assert row_color != cast("object", other.evaluate(background))
 
 
 def test_scrolled_rows(open_story: OpenStory) -> None:
@@ -418,7 +420,7 @@ def test_scrolled_rows(open_story: OpenStory) -> None:
     page.wait_for_function("document.querySelector('#storybook-root table').parentElement.scrollTop > 0")
     head = page.locator("#storybook-root thead").bounding_box()
     area = page.locator("#storybook-root div:has(> table)").bounding_box()
-    counts = as_dict(cast(object, page.evaluate(_OVERLAP_JS)))
+    counts = as_dict(cast("object", page.evaluate(_OVERLAP_JS)))
     # 検証（見出し行が上端に留まる）
     assert head is not None
     assert area is not None
@@ -433,7 +435,7 @@ def test_scrolled_columns(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-table--scrolled-columns")
     page.wait_for_function("document.querySelector('#storybook-root table').parentElement.scrollLeft > 0")
-    counts = as_dict(cast(object, page.evaluate(_OVERLAP_JS)))
+    counts = as_dict(cast("object", page.evaluate(_OVERLAP_JS)))
     # 検証（固定した列の後ろに、隠れるタグがある）
     assert as_float(counts["hidden"]) > 0
     assert (counts["over"], counts["blocked"]) == (0, 0)
@@ -458,13 +460,13 @@ def test_pinned_resized(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-table--pinned-resized")
     page.wait_for_function("document.querySelector('#storybook-root table').parentElement.scrollLeft > 0")
-    gaps = as_dicts(cast(object, page.evaluate(_PIN_GAPS_JS)))
+    gaps = as_dicts(cast("object", page.evaluate(_PIN_GAPS_JS)))
     # 検証（ID とタイトルの列が固定されている）
     assert len(gaps) >= 2
     assert all(as_float(row["left"]) < PIN_TOLERANCE_PX for row in gaps), gaps
     assert all(as_float(as_dict(row)["gap"]) < PIN_TOLERANCE_PX for row in gaps), gaps
     # 検証（後ろへ隠れたタグが固定した列の上に出ない）
-    assert as_dict(cast(object, page.evaluate(_OVERLAP_JS)))["over"] == 0
+    assert as_dict(cast("object", page.evaluate(_OVERLAP_JS)))["over"] == 0
 
 
 @pytest.mark.parametrize(

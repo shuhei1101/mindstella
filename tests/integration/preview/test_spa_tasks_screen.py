@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_str_or_none, as_strs
 from playwright.sync_api import Page, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_favorites_helpers import (
@@ -16,8 +15,12 @@ from preview_favorites_helpers import (
     seed_favorites,
     seed_prefs,
 )
-from preview_fixture_types import WritePreview, WriteReviewPreview
-from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_add_focus_returns, assert_filter_focus_returns
+from preview_focus_helpers import (
+    CLOSE_WAYS,
+    CloseWay,
+    assert_add_focus_returns,
+    assert_filter_focus_returns,
+)
 from preview_library_helpers import assert_board_loading, assert_board_unavailable
 from preview_list_scroll_helpers import (
     BOARD_AREA,
@@ -27,17 +30,28 @@ from preview_list_scroll_helpers import (
     MANY_ITEMS,
     PHONE_SIZE,
     STACKED_SIZE,
-    TABLET_SIZE,
     TABLE_AREA,
+    TABLET_SIZE,
     assert_not_scrollable_sideways,
     assert_same_board_bottom,
     assert_scrolls_sideways,
     assert_scrolls_to_last,
 )
-from preview_locate_helpers import LOCATE_ITEMS, LOCATED_NUMBER, WIDE_SIZE, assert_moves_from_located
+from preview_locate_helpers import (
+    LOCATE_ITEMS,
+    LOCATED_NUMBER,
+    WIDE_SIZE,
+    assert_moves_from_located,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
-from workspace_fixtures import MakeEdit, MakeItem
+
+from json_values import as_str_or_none, as_strs
+
+if TYPE_CHECKING:
+    from preview_fixture_types import WritePreview, WriteReviewPreview
+
+    from workspace_fixtures import MakeEdit, MakeItem
 
 # スクロールできるだけの数のタスク
 MANY_TASKS = 60
@@ -441,7 +455,7 @@ def test_filters_kept_in_tab(page: Page, write_preview: WritePreview, make_item:
     # 検証
     expect(page).to_have_url(re.compile(r"f\.status=%E9%80%B2%E8%A1%8C%E4%B8%AD"))
     expect(page.locator("[data-card]")).to_have_count(1)
-    assert "filters" not in (as_str_or_none(cast(object, page.evaluate("JSON.stringify(localStorage)"))) or "")
+    assert "filters" not in (as_str_or_none(cast("object", page.evaluate("JSON.stringify(localStorage)"))) or "")
 
 
 def test_table_scroll_restored(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -453,7 +467,7 @@ def test_table_scroll_restored(page: Page, write_preview: WritePreview, make_ite
     area = page.locator(TABLE_SCROLL_SELECTOR)
     area.evaluate("(node) => { node.scrollTop = 300; node.dispatchEvent(new Event('scroll')); }")
     page.wait_for_function(SAVED_SCROLL_JS, arg=TABLE_SCROLL_SELECTOR)
-    left_row = cast(object, page.evaluate(FIRST_VISIBLE_ROW_JS, TABLE_SCROLL_SELECTOR))
+    left_row = cast("object", page.evaluate(FIRST_VISIBLE_ROW_JS, TABLE_SCROLL_SELECTOR))
     # 実行
     page.get_by_role("link", name="検討事項").click()
     # タブのバーでの移動は履歴を増やさない（インターフェース定義『プレビューを開く』の制約「履歴」）ため、同じタブで表の URL を開き直す
@@ -559,7 +573,7 @@ def _column_ids(page: Page) -> list[str]:
     """「未着手」の列のカードの ID を並び順に返却する。"""
     cards = page.get_by_role("list", name="未着手").locator("[data-card]")
     expect(cards.first).to_be_visible()
-    return as_strs(cast(object, cards.evaluate_all("cards => cards.map((card) => card.dataset.card)")))
+    return as_strs(cast("object", cards.evaluate_all("cards => cards.map((card) => card.dataset.card)")))
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:

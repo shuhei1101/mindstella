@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from json_values import as_dict
-from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
+
+if TYPE_CHECKING:
+    from session_fixtures import SessionWorld
 
 
 def _closed(world: SessionWorld) -> str:

@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import LockDirs, MakeWorkspace
 from .http_helpers import EventStream, HttpResult, http_request, send_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import LockDirs, MakeWorkspace
 
 # 既定の書き換えのパス
 DISPLAY_PATH = "/api/config/display"
@@ -30,7 +34,7 @@ def _put(url: str, payload: dict[str, object], **headers: str) -> HttpResult:
 
 def _read_settings(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def test_normal(
