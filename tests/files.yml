@@ -2210,13 +2210,6 @@ files:
   related:
   - to: IF-531-5
     type: see_also
-- path: integration/server/test_comments_send_now.py
-  name: 書き込みをすぐ送るの結合テスト
-  description: 書き込みをすぐ送る（POST /api/comments/send-now）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
-  tags:
-  - tool:pytest
-  - topic:結合テスト
-  related: []
 - path: integration/server/test_crash_watch.py
   name: 落ちたことの見回りの結合テスト
   description: 落ちたことの見回り（常駐サーバーが running の MindStella のセッションを間隔ごとに確かめる）の結合テスト。テストの期待値や準備を確認・修正するときに読む。

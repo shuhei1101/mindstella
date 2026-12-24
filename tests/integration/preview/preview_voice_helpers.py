@@ -143,8 +143,8 @@ def assert_recording_wave(form: Locator) -> None:
 # 「挿入」で終えたときの結果の行の文
 INSERTED_TEXT = "文字起こしの結果を挿入しました。"
 
-# Claude Code のセッションが無いワークスペースで「送信」で終えたときの結果の行の文
-SENT_TEXT = "送信しました。Claude Code へは入力していません。"
+# ほかにレビュー中の書き込みが無いワークスペースで「レビューに追加」で終えたときの結果の行の文
+ADDED_TEXT = "レビューに追加しました（レビュー中 1 件）。"
 
 # 残っている録音の案内の文の始まり
 RESTORED_TEXT = "残っている録音（"
@@ -154,8 +154,8 @@ RECORDING_BUTTONS = [("一時停止", "録音を一時停止"), ("挿入", "文�
 PAUSED_BUTTONS = [("録音を取り消す", "録音を取り消す"), ("再開", "録音を再開"), ("挿入", "文字起こしして挿入")]
 RESTORED_BUTTONS = [("残っている録音を破棄", "残っている録音を破棄"), ("挿入", "文字起こしして挿入")]
 
-# 右端のボタンの読み上げの名前とツールチップ（コメント・返信の入力は「送信」、修正の入力は「修正」）
-SEND_BUTTON = ("送信", "文字起こしして送信")
+# 右端のボタンの読み上げの名前とツールチップ（コメント・返信の入力は「レビューに追加」、修正の入力は「修正」）
+ADD_BUTTON = ("レビューに追加", "文字起こししてレビューに追加")
 EDIT_BUTTON = ("修正", "文字起こしして修正")
 
 # 切れ目の無い長い文字
@@ -230,12 +230,14 @@ def reload_and_open_restored(page: Page, open_url: str, label: str) -> None:
 
 
 def watch_posts(page: Page) -> list[str]:
-    """これから画面が送信する、文字起こしと「すぐ送信する」の要求のパスの末尾を集めるリストを返却する。"""
+    """これから画面が送信する、文字起こしと書き込みの要求のパスの `/api` からの部分を集めるリストを返却する。"""
     posts: list[str] = []
 
     def _collect(url: str) -> None:
-        """文字起こしと「すぐ送信する」の要求だけを追加する。"""
-        posts.extend(end for end in ("/api/transcriptions", "/api/comments/send-now") if url.endswith(end))
+        """文字起こしと、`/api/comments` で始まる全ての要求（追加・送信など）だけを追加する。"""
+        path = url[url.index("/api/") :] if "/api/" in url else ""
+        if path.startswith(("/api/transcriptions", "/api/comments")):
+            posts.append(path)
 
     page.on("request", lambda request: _collect(request.url) if request.method == "POST" else None)
     return posts
@@ -247,4 +249,12 @@ def read_posts(root: Path) -> list[tuple[object, object, object]]:
         (thread.get("target"), post["author"], post["body"])
         for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])
         for post in as_dicts(thread["posts"])
+    ]
+
+
+def read_review_comments(root: Path) -> list[tuple[object, object, object]]:
+    """レビュー中の書き込みを、向けた項目・スレッド・本文の組で、並びの順に返却する。"""
+    return [
+        (item.get("target"), item.get("thread"), item["body"])
+        for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])
     ]

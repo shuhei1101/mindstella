@@ -79,12 +79,13 @@ from preview_spa_helpers import (
 )
 from preview_width_helpers import LONG_TITLE, assert_text_wrapped
 from preview_voice_helpers import (
+    ADDED_TEXT,
+    ADD_BUTTON,
     FAKE_MIC_SCRIPT,
     INSERTED_TEXT,
     PAUSED_BUTTONS,
     RECORD_MS,
-    SEND_BUTTON,
-    SENT_TEXT,
+    STOPPED_REASON,
     VOICE_DEVICES,
     VOICE_TIMEOUT_MS,
     VoiceDevice,
@@ -94,7 +95,8 @@ from preview_voice_helpers import (
     assert_voice_lines,
     new_voice_page,
     put_caret,
-    read_posts,
+    read_review_comments,
+    reload_and_open_restored,
     start_recording,
     wait_transcription_status,
 )
@@ -2358,7 +2360,7 @@ def test_voice_input_pause(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """録音中に一時停止すると「録音を取り消す」・「再開」・「挿入」・「送信」に替わって経過の時間を止め、再開すると一時停止に戻り、一時停止中の「挿入」でも文字起こしの結果を挿入する（正常系）。"""
+    """録音中に一時停止すると「録音を取り消す」・「再開」・「挿入」・「レビューに追加」に替わって経過の時間を止め、再開すると一時停止に戻り、一時停止中の「挿入」でも文字起こしの結果を挿入する（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, _root = start_voice_preview(fake.url, make_item("D-1"))
@@ -2372,7 +2374,7 @@ def test_voice_input_pause(
     form.get_by_role("button", name="一時停止").click()
     # 検証（4 つのボタンと止まった経過の時間）
     expect(form.get_by_role("button", name="再開")).to_be_focused()
-    assert_voice_buttons(form, [*PAUSED_BUTTONS, SEND_BUTTON])
+    assert_voice_buttons(form, [*PAUSED_BUTTONS, ADD_BUTTON])
     stopped = form.locator("[role=status]").inner_text()
     page.wait_for_timeout(PAUSE_HOLD_MS)
     assert form.locator("[role=status]").inner_text() == stopped
@@ -2421,13 +2423,13 @@ def test_voice_input_cancel_confirm(
     assert fake.jobs == []
 
 
-def test_voice_input_sent_after_moving(
+def test_voice_input_added_after_moving(
     page: Page,
     make_item: _MakeItem,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """録音中にコメントの一覧を開いても録音を続け、トップバーの音声入力中の表示を出す。表示を押すと一覧を閉じて録音中の入力へ戻り「挿入」にフォーカスがあり、「送信」で挿入した全文を溜めずに送信する（正常系）。"""
+    """録音中にコメントの一覧を開いても録音を続け、トップバーの音声入力中の表示を出す。表示を押すと一覧を閉じて録音中の入力へ戻り「挿入」にフォーカスがあり、「レビューに追加」で挿入した全文をレビュー中に溜める（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -2448,40 +2450,127 @@ def test_voice_input_sent_after_moving(
     # 検証
     expect(page.get_by_role("dialog", name="コメント")).to_have_count(0)
     expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()
-    # 実行（送信）
-    form.get_by_role("button", name="送信", exact=True).click()
-    # 検証（スレッドの書き込みにして入力欄を空にし、トップバーの表示を削除する）
-    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
+    # 実行（レビューに追加）
+    form.get_by_role("button", name="レビューに追加", exact=True).click()
+    # 検証（レビュー中の書き込みにして入力欄を空にし、トップバーの表示を削除する）
+    expect(form.locator("[role=status]")).to_have_text(ADDED_TEXT, timeout=VOICE_TIMEOUT_MS)
     expect(form.locator("textarea")).to_have_value("")
     expect(page.get_by_role("button", name=re.compile("^音声入力中"))).to_have_count(0)
-    assert read_posts(root) == [("D-1", "user", "確認: 案 A にする")]
-    assert not (root / RECORD_DIR / "comments.yaml").exists()
+    assert read_review_comments(root) == [("D-1", None, "確認: 案 A にする")]
+    assert not (root / RECORD_DIR / "threads.yaml").exists()
 
 
-def test_voice_input_send_failed(
+def test_voice_input_add_failed(
     page: Page,
     make_item: _MakeItem,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """「送信」で終え、文字起こしはできたが送信できなかったときは、挿入した全文を入力欄に残して理由を結果の行に出し、入力欄へフォーカスを戻す（異常系）。"""
+    """「レビューに追加」で終え、文字起こしはできたがレビュー中に溜められなかったときは、挿入した全文を入力欄に残して理由を結果の行に出し、入力欄へフォーカスを戻す（異常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
     page.add_init_script(FAKE_MIC_SCRIPT)
-    page.route("**/api/comments/send-now", lambda route: route.abort())
+    page.route("**/api/comments", lambda route: route.abort() if route.request.method == "POST" else route.fallback())
     with wait_transcription_status(page):
         open_spa(page, url, "?tab=decisions&id=D-1")
     form = page.locator("form[data-id='D-1']")
     put_caret(form.locator("textarea"), "確認: でよい", 4)
     start_recording(form)
     # 実行
-    form.get_by_role("button", name="送信", exact=True).click()
+    form.get_by_role("button", name="レビューに追加", exact=True).click()
     # 検証
-    expect(form.locator("[role=status]")).to_have_text("送信できませんでした。文字起こしの結果は入力欄に残しています。", timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("[role=status]")).to_have_text("レビューに追加できませんでした。文字起こしの結果は入力欄に残しています。", timeout=VOICE_TIMEOUT_MS)
     expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
     expect(form.locator("textarea")).to_be_focused()
-    assert not (root / RECORD_DIR / "threads.yaml").exists()
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
+
+
+@pytest.mark.parametrize(
+    ("device", "focused"),
+    [
+        pytest.param(VoiceDevice({"width": 1280, "height": 800}, touch=False, line_px=38.8), "textarea", id="mouse"),
+        pytest.param(VoiceDevice({"width": 390, "height": 844}, touch=True, line_px=44), "button[type=submit]", id="touch"),
+    ],
+)
+def test_voice_input_added_focus(
+    browser: Browser,
+    make_item: _MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+    device: VoiceDevice,
+    focused: str,
+) -> None:
+    """音声入力の「レビューに追加」で溜めた後のフォーカスは、キーボードで溜めた場合と同じく、マウスの端末では入力欄、指で操作する端末では「レビューに追加」に置く（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _ = start_voice_preview(fake.url, make_item("D-1"))
+    page = new_voice_page(browser, device)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    # 実行
+    form.get_by_role("button", name="レビューに追加", exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_text(ADDED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator(focused)).to_be_focused()
+    page.context.close()
+
+
+@pytest.mark.parametrize("finish", [pytest.param("レビューに追加", id="add"), pytest.param("挿入", id="insert")])
+def test_voice_input_when_service_stopped_while_recording(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+    finish: str,
+) -> None:
+    """録音中に文字起こしのサービスが止まったときは、どちらの終え方でも、入力欄の中身を残して理由を結果の行に出し、マイクのボタンを押せなくして、入力欄へフォーカスを戻す（異常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    put_caret(form.locator("textarea"), "確認: でよい", 4)
+    start_recording(form)
+    # 実行
+    fake.stop()
+    form.get_by_role("button", name=finish, exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_text(STOPPED_REASON, timeout=VOICE_TIMEOUT_MS)
+    expect(form.get_by_role("button", name="音声で入力")).to_have_attribute("aria-disabled", "true")
+    expect(form.locator("textarea")).to_have_value("確認: でよい")
+    expect(form.locator("textarea")).to_be_focused()
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
+
+
+@pytest.mark.parametrize("finish", [pytest.param("レビューに追加", id="add"), pytest.param("挿入", id="insert")])
+def test_voice_input_restored_failed(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+    finish: str,
+) -> None:
+    """残っている録音の文字起こしに失敗したときは、どちらの終え方でも、録音を残して入力欄へフォーカスを移す（異常系）。"""
+    # 準備
+    fake = start_fake_transcriber("failed")
+    url, _ = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    reload_and_open_restored(page, f"{url}?tab=decisions", "D-1 へのコメント")
+    # 実行
+    form.get_by_role("button", name=finish, exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_attribute("data-status", "voice-failed", timeout=VOICE_TIMEOUT_MS)
+    expect(form.get_by_role("button", name="残っている録音を破棄")).to_be_visible()
+    expect(form.locator("textarea")).to_be_focused()
 
 
 @pytest.mark.parametrize("device", VOICE_DEVICES)
@@ -2502,7 +2591,7 @@ def test_voice_input_line_height(
         open_spa(page, url, "?tab=decisions&id=D-1")
     form = page.locator("form[data-id='D-1']")
     # 検証
-    assert_voice_lines(form, form.locator("button[aria-label='音声で入力'], button[aria-label='レビューに追加']"), SEND_BUTTON, device.line_px)
+    assert_voice_lines(form, form.locator("button[aria-label='音声で入力'], button[aria-label='レビューに追加']"), ADD_BUTTON, device.line_px)
     page.context.close()
 
 
