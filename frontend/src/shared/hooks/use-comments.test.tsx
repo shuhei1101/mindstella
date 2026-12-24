@@ -195,10 +195,10 @@ describe("useSaveDraft", () => {
   test("use_save_draft", async () => {
     // 準備
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    let calls = 0;
+    const bodies: unknown[] = [];
     server.use(
-      http.put("/api/drafts", () => {
-        calls += 1;
+      http.put("/api/drafts", async ({ request }) => {
+        bodies.push(await request.json());
         return new HttpResponse(null, { status: 204 });
       }),
     );
@@ -211,7 +211,7 @@ describe("useSaveDraft", () => {
     });
     await act(() => vi.advanceTimersByTimeAsync(600));
     // 検証
-    expect(calls).toBe(1);
+    await waitFor(() => { expect(bodies).toEqual([{ target: "D-1", loc: null, thread: null, body: "一二三" }]); });
   });
 });
 
