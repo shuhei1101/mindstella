@@ -128,7 +128,7 @@ scope_out:
     plan: none
   - item: ストーリーのルーター（InStoryRouter）で、実際のアプリと同じく記録・編集の取得を待ってから描く
     reason: '保存待ちの編集のパネルのストーリーは、編集の応答が記録より遅いとパネルが閉じた表示になる。play を持つ LocalRuleBlocked は修正した。play を持たないストーリーの表示は、play の成否を対象にする #1048 に含まれない'
-    plan: to_file
+    plan: '#1052'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
