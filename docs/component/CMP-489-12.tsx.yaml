@@ -474,6 +474,10 @@ events:
     when: 修正の入力の「再開」を押したとき（`voice` が `paused`）
     value: '`onEditVoiceResume(id)`（`pending.id`）'
     description: 使う側が部品『コメントの入力』の「再開」と同じく続きを録り、`voice` を `recording` にする
+  - name: 修正の入力
+    when: 書き換えの入力欄の中身が変わったとき
+    value: '`onEditInput({id, body})`（`pending.id`・入力欄の中身）'
+    description: 使う側が入力欄の中身を保持し、修正の入力の音声入力の結果の表示を削除する
 accessibility:
   keyboard: 書き換えの入力欄の Ctrl+Enter で修正する
   rules:
