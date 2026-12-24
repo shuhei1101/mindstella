@@ -1,0 +1,142 @@
+$ npx vitest run frontend/src/shared/core/format.test.ts frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations
+
+ ❯ |jsdom| frontend/src/shared/core/format.test.ts (7 tests | 2 failed) 36ms
+   ❯ toText (4)
+     × to_text 7ms
+     × to_text 2ms
+stderr | frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_number_setting
+TypeError: (0 , __vite_ssr_import_9__.toText)(...).replace is not a function
+    at flat (/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/frontend/src/features/edits/pending-edits/pending-edits-panel.tsx:46:24)
+    at rowText (/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/frontend/src/features/edits/pending-edits/pending-edits-panel.tsx:61:58)
+    at /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/frontend/src/features/edits/pending-edits/pending-edits-panel.tsx:230:32
+    at Array.map (<anonymous>)
+    at /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/frontend/src/features/edits/pending-edits/pending-edits-panel.tsx:229:30
+    at Array.map (<anonymous>)
+    at PendingEditsPanel (/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/frontend/src/features/edits/pending-edits/pending-edits-panel.tsx:215:17)
+    at Object.react_stack_bottom_frame (/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20)
+    at renderWithHooks (/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22)
+    at updateFunctionComponent (/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19) {
+  [stack]: [Getter/Setter],
+  [message]: '(0 , __vite_ssr_import_9__.toText)(...).replace is not a function'
+}
+
+The above error occurred in the <PendingEditsPanel> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+
+Warning: Error in route match: __root__/
+
+ ❯ |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx (18 tests | 1 failed) 52677ms
+   ❯ PendingEditsPanel (4)
+     × pending_edits_panel_when_number_setting 50016ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/format.test.ts > toText > to_text
+AssertionError: expected 20 to be '20' // Object.is equality
+
+- Expected:
+"20"
+
++ Received:
+20
+
+ ❯ frontend/src/shared/core/format.test.ts:28:27
+     26|   ])("to_text", ({ value, expected }) => {
+     27|     // 実行・検証
+     28|     expect(toText(value)).toBe(expected);
+       |                           ^
+     29|   });
+     30| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/format.test.ts > toText > to_text
+AssertionError: expected false to be 'false' // Object.is equality
+
+- Expected:
+"false"
+
++ Received:
+false
+
+ ❯ frontend/src/shared/core/format.test.ts:28:27
+     26|   ])("to_text", ({ value, expected }) => {
+     27|     // 実行・検証
+     28|     expect(toText(value)).toBe(expected);
+       |                           ^
+     29|   });
+     30| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_number_setting
+TestingLibraryElementError: Unable to find an element with the text: 20. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        data-centered="true"
+        id="mantine-we6kq44ke"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      />
+    </div>
+    <main
+      class="_main_edf8f4"
+    >
+      <p
+        role="alert"
+      >
+        画面を描けませんでした: 
+        toText(...).replace is not a function
+      </p>
+    </main>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        data-centered="true"
+        id="mantine-we6kq44ke"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      />
+    </div>
+    <main
+      class="_main_edf8f4"
+    >
+      <p
+        role="alert"
+      >
+        画面を描けませんでした: 
+        toText(...).replace is not a function
+      </p>
+    </main>
+  </div>
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx:65:25
+     63|     renderRoute("/?tab=decisions&panel=pending");
+     64|     // 検証
+     65|     expect(await screen.findByText("20")).toBeInTheDocument();
+       |                         ^
+     66|     expect(screen.getByText("10")).toBeInTheDocument();
+     67|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 22 passed (25)
+   Start at  23:13:43
+   Duration  54.90s (tests 94%, setup 2%, environment 2%, transform 1%, import 1%)
+
