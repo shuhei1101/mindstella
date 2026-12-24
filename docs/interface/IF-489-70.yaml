@@ -2313,7 +2313,7 @@ flows:
     summary: 配る書き出しの詳細パネルで、本文に埋めた SVG を画像として描く
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `export` で書き出した HTML を実際のブラウザで `file://` で開く）
+        description: なし（MCP サーバーを起動して `export` で書き出した HTML を実際のブラウザで `file://` で開く）
       - name: make_workspace
         description: 元の幅が 40px の SVG の画像 `files/shape.svg` と、本文に `![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース
         notes: '`file:` 以外への要求を全てブラウザで止めてから、書き出した HTML の `#/?tab=docs&id=A-1` を開く'
