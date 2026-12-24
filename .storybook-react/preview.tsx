@@ -33,7 +33,7 @@ const preview: Preview = {
     async () => {
       // 描画のライブラリを読み込む前に、Storybook の起動時に決めた mdmark の ref を引き渡す
       const ref = document.querySelector<HTMLMetaElement>('meta[name="mindstella-mdmark-ref"]')?.content;
-      setMdmarkSettings(undefined, ref);
+      setMdmarkSettings({ settings: undefined, ref });
       await worker.start({ onUnhandledFrame: "bypass", quiet: true });
       return {};
     },
