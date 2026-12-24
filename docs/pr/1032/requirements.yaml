@@ -241,6 +241,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T08:08:40.058283+00:00'
+  - page: docs/module/MOD-892-1.ts.yaml
+    change: '`Input.Label` の太さをほかのラベルと同じにする部品の既定を追加する（#1028）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T09:04:26.925476+00:00'
 scope_out:
   - item: トップバーのボタンから開いたローカルルールのペインの、重なり順と Esc の動作の変更
     reason: 要望はコメントの一覧から開いた場合のみで、トップバーから開いた場合は今の動作が画面設計と一致している
