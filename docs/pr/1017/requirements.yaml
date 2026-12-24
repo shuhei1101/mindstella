@@ -217,6 +217,10 @@ docs:
     new: false
     change: openVoiceInput に、ローカルルールのペインを開く分岐を追加する（#1011）
     status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 差分の表示の間に見出しのリンクを押した際の移動先（#1009）と、「入力欄を開く」・音声入力中の表示で開く画面とタブ、別の書き込みを修正している途中で戻った場合に残る文字（#1011）を追加する
+    status: todo
 scope_out:
   - item: マージ済みの作業 PR の反映作業のスクリプトを、共通処理のモジュールへ書き換えること
     reason: 実行を終えた記録で、再度実行しないため対応しない
