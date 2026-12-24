@@ -72,6 +72,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T16:28:20.788950+00:00'
+  - page: docs/interface/IF-531-2.yaml
+    change: セッションへ渡す環境変数に MINDSTELLA_VENV を追加する（#1033）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:32:34.227618+00:00'
 scope_out:
   - item: 録音中のページの読み込み直しと、文字起こし中に移った場合に処理されない件の原因の特定
     reason: 記録からの原因の特定が目的の別の Issue で扱う。この作業では、要件の前提の記載のみを書き換える
