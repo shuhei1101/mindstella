@@ -94,6 +94,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T01:08:46.950977+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 本文が参照する値が変わった場合のみ再描画し、入れ替えた後と閉じる時に destroy を呼ぶ。単体テストは全て pass
+    updated_by: planner
+    updated_at: '2026-12-25T01:18:08.693765+00:00'
   - process: 結合テスト作成
     status: todo
