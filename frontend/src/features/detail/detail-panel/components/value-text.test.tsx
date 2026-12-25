@@ -1,11 +1,13 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ValueText } from "@/features/detail/detail-panel/components/value-text";
 import { SEARCH_SELECTION_ACTION } from "@/shared/adapters/mdmark-elements";
 import type { MarkdownBodyProps } from "@/shared/components/markdown-body";
+import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { hideTermTip } from "@/shared/core/term-tips";
 import { finishVoice, pauseVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
@@ -103,6 +105,35 @@ describe("ValueText", () => {
     expect(container.querySelector("[data-id='D-2']")).not.toBeNull();
     expect(destroy).toHaveBeenCalledTimes(1);
     mount.mockRestore();
+  });
+
+  // リンクとマーカーに乗せる・フォーカスすると、描いた後に変わった値をツールチップに出す（正常系）
+  test.each([
+    { name: "item_id", mark: "a.idref[data-id='D-1']", after: { decisions: [{ id: "D-1", title: "変えた後の題", status: "未決定" }] }, expected: "変えた後の題" },
+    { name: "term", mark: "a.term[data-id='G-1']", after: { terms: [{ id: "G-1", title: "保存先", meaning: "変えた後の意味" }] }, expected: "変えた後の意味" },
+  ])("value_text_when_tip_source_changed ($name)", async ({ mark, after, expected }) => {
+    // 準備
+    const { renderedMdmark } = await import("@/testing/mdmark-render");
+    const library = getLibrary("mdmark") as Pick<typeof renderedMdmark, "mount"> & { collectMatches?: typeof renderedMdmark.collectMatches };
+    library.collectMatches = renderedMdmark.collectMatches;
+    const mount = vi.spyOn(library, "mount").mockImplementation(renderedMdmark.mount);
+    const records = { ...DATA, terms: [{ id: "G-1", title: "保存先", meaning: "変える前の意味" }] };
+    const value = (data: object) => <ValueText value="D-1 の保存先を確認" index={buildIndex({ ...records, ...data })} selfId="T-1" onOpen={vi.fn()} threads={null} />;
+    const { container, rerender } = render(value({}));
+    // 実行
+    rerender(value(after));
+    const element = container.querySelector(mark) ?? container;
+    const tips = [fireEvent.mouseOver, fireEvent.focusIn].map((move) => {
+      move(element);
+      const tip = document.getElementById(TERM_TIP_ID)?.textContent;
+      hideTermTip(true);
+      return tip;
+    });
+    // 検証
+    expect(tips).toEqual([expect.stringContaining(expected), expect.stringContaining(expected)]);
+    expect(mount).toHaveBeenCalledTimes(1);
+    mount.mockRestore();
+    delete library.collectMatches;
   });
 });
 
