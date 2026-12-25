@@ -1,7 +1,8 @@
 // レビュー中の書き込みの修正の入力で、書き換えている 1 行の状態と、録音していた書き込みへの切り替えを持つ
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { ReviewItem } from "@/shared/core/comments";
+import { useLatest } from "@/shared/hooks/use-latest";
 import { dropReviewBody, isSameVoiceScreen, keepReviewBody, onVoiceOpen, reviewBodyOf, syncVoiceBody, voiceEditingOf, type VoiceView } from "@/shared/stores/voice-store";
 
 /** 書き換えている行（`body` は入力している文字、`error` は修正できなかった理由） */
@@ -47,11 +48,8 @@ export const useReviewEditing = ({ view, items }: { view: VoiceView; items: read
     if (isSameVoiceScreen({ a: view, b: opened }) && items.some((one) => one.id === destination.review)) startEditing(destination.review);
     else setEditing(null);
   };
-  const latest = useRef(switchTo);
-  useEffect(() => {
-    latest.current = switchTo;
-  });
-  useEffect(() => onVoiceOpen((target) => { latest.current(target); }), []);
+  const latest = useLatest(switchTo);
+  useEffect(() => onVoiceOpen((target) => { latest.current(target); }), [latest]);
 
   return {
     editing,

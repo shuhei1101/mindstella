@@ -1,0 +1,16 @@
+# commit: 004a1e02（全体の実行で fail した 2 件の単独の再実行）
+$ pytest tests/integration/storybook_react/test_workspace_settings_screen_stories.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-use-latest-1056/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-use-latest-1056
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 3 items
+
+tests/integration/storybook_react/test_workspace_settings_screen_stories.py::test_link_cells_label[chromium-long-text] PASSED [ 33%]
+tests/integration/storybook_react/test_workspace_settings_screen_stories.py::test_link_cells_label[chromium-many] PASSED [ 66%]
+tests/integration/storybook_react/test_workspace_settings_screen_stories.py::test_link_cells_label[chromium-over-limit] PASSED [100%]
+
+============================== 3 passed in 14.05s ==============================
+exit 0

@@ -1,8 +1,9 @@
 // 本文と書き込みのスレッドの ID のリンクに引き渡す、スレッドの引き方と開き方
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo } from "react";
 
 import { type LookupThread, type OpenThread, revealPost, threadLookupOf, requestPost } from "@/shared/core/thread-ids";
+import { useLatest } from "@/shared/hooks/use-latest";
 import { threadsQuery } from "@/shared/hooks/preview-queries";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 
@@ -14,14 +15,11 @@ export const useThreadLinks = (): { threads: LookupThread | null; onOpenThread: 
   const list = data?.status === 200 ? (data.data.threads as unknown as Parameters<typeof threadLookupOf>[0]) : undefined;
   const threads = useMemo(() => (list === undefined ? null : threadLookupOf(list)), [list]);
   // 開き方は描くたびに替わるので、本文を描き直さないよう最新の開き方を参照する関数を 1 つに保つ
-  const open = useRef(openThread);
-  useEffect(() => {
-    open.current = openThread;
-  }, [openThread]);
+  const open = useLatest(openThread);
   const onOpenThread = useCallback<OpenThread>(({ threadId, postId }) => {
     if (postId !== null) requestPost(postId);
     open.current(threadId);
     if (postId !== null) requestAnimationFrame(() => { revealPost(postId); });
-  }, []);
+  }, [open]);
   return { threads, onOpenThread };
 };

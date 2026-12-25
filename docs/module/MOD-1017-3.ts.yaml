@@ -26,7 +26,7 @@ functions:
       2. `startEditing` は、本文を `reviewBodyOf(id)`（無ければ保存済みの本文）にして開き、`dropReviewBody(id)` で残していた文字を破棄する。前の行は閉じる
       3. `changeBody` は本文を書き換え、`syncVoiceBody({ id, body })` で録音の状態が持つ本文も合わせる（途切れた録音・残っている録音の入力欄は書き換えられるため）
       4. `stopEditing` は閉じる。残していた文字は 2 で破棄済みのため、次に開くと保存済みの本文になる
-      5. `onVoiceOpen`（voice-store の購読）で、録音していた入力欄を開く要求を受ける。向けた先が書き込みの修正でない場合は何もしない
+      5. `onVoiceOpen`（voice-store の購読）で、録音していた入力欄を開く要求を受ける。購読は再描画で再登録せず、要求を受けた時に最新の処理を『use-latest』の `useLatest` で参照する。向けた先が書き込みの修正でない場合は何もしない
          - 同じ書き込みを書き換えている場合、何もしない
          - ほかの書き込みを書き換えている場合、`keepReviewBody` で入力していた文字を残す
          - 要求の書き込みが `items` にあり、同じ画面（`isSameVoiceScreen`）の場合、2 と同じくその行を開く。それ以外の場合、閉じる
@@ -64,6 +64,7 @@ functions:
     refs:
       - IF-489-70#constraints[録音していた入力欄を開く]
       - MOD-489-254#
+      - MOD-1054-2#
 notes:
   単体テスト: 同じフォルダの `use-review-editing.test.ts` に配置する（knowledge の規約『フォルダ構成』）
   状態の置き場所: 書き換えている行は、使用する画面のみが参照するため `useState` に持つ。残す文字は、画面をまたいで参照するため『voice-store』に持つ（knowledge の判定フローチャート『状態の置き場所』）。要求はストアの購読で受け、`useEffect` の中で購読と解除のみを行う（knowledge の規約『useEffect』）

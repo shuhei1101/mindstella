@@ -78,6 +78,27 @@ describe("Board", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  // 再描画で列の並びと関数が変わった後は、最新の値で開く（正常系）
+  test.each([
+    { name: "item", key: "T-3", opened: [[{ id: "T-3", order: ["T-3"] }]], added: [] },
+    { name: "added", key: "add:E-1", opened: [], added: [["E-1"]] },
+  ])("board_when_callbacks_changed ($name)", ({ key, opened, added }) => {
+    // 準備
+    libraryStatus.current = "ready";
+    const before = { onOpen: vi.fn(), onOpenAdded: vi.fn() };
+    const after = { onOpen: vi.fn(), onOpenAdded: vi.fn() };
+    const board = ({ ids, handlers }: { ids: string[]; handlers: typeof before }) => <Board columns={[{ status: "todo", items: ids.map((id) => item({ id, status: "todo" })), excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" added={() => [{ item: item({ id: "E-1", status: "todo" }), mark: "pending" }]} {...handlers} />;
+    const { rerender } = render(board({ ids: ["T-1", "T-3"], handlers: before }));
+    rerender(board({ ids: ["T-3"], handlers: after }));
+    // 実行
+    clickItem(key);
+    // 検証
+    expect(after.onOpen.mock.calls).toEqual(opened);
+    expect(after.onOpenAdded.mock.calls).toEqual(added);
+    expect(before.onOpen).not.toHaveBeenCalled();
+    expect(before.onOpenAdded).not.toHaveBeenCalled();
+  });
+
   // mdmark を読み込めないときは理由を出す（異常系）
   test("board_when_library_failed", () => {
     // 準備

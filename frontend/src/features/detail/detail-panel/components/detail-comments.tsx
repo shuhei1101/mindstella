@@ -17,6 +17,7 @@ import { isChoice, commentNumber, reviewLabel, type Draft, type ReviewItem } fro
 import { locationLabel, type Location, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
+import { useLatest } from "@/shared/hooks/use-latest";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
@@ -153,17 +154,13 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
       setEntry(null);
     }, selector: "textarea[name=body]" });
   };
-  const attach = useRef(attachLoc);
+  const attach = useLatest(attachLoc);
   // 選んだ文字列の改行と連続する空白を空白 1 つにし、全体の検索のモーダルの検索の言葉にして開く
   const searchQuote = (quote: string): void => {
     setEntry(null);
     setSearch({ search: "1", q: quote.replace(/\s+/g, " ").trim() });
   };
-  const search = useRef(searchQuote);
-  useEffect(() => {
-    attach.current = attachLoc;
-    search.current = searchQuote;
-  });
+  const search = useLatest(searchQuote);
 
   // 本文のスクロール領域の `<mdmark-comments>` で選んだ箇所を受け、送信元に最も近い値の欄のキーで箇所を作る
   useEffect(() => {
@@ -190,7 +187,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
       document.removeEventListener("mdmark-comment-quote", onQuote, true);
       document.removeEventListener("mdmark-selection-action", onAction, true);
     };
-  }, [scroller]);
+  }, [attach, scroller, search]);
   const text = form.body ?? draft;
   // 溜めた後に箇所を解除して入力を空にし、入力欄が画面にある間に溜めたときだけフォーカスを移す
   const showAdded = ({ count, away }: { count: number | null; away: boolean }): void => {

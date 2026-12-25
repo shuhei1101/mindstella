@@ -19,6 +19,7 @@ import { TagList } from "@/shared/components/tag-list";
 import type { PendingMarkKind, ScreenEdit } from "@/shared/core/edits";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { compareIds, titleOf, type Item, type RecordIndex } from "@/shared/core/records";
+import { useLatest } from "@/shared/hooks/use-latest";
 
 import classes from "./board.module.css";
 
@@ -116,18 +117,15 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
   }, [hosts]);
   const renderCard = useCallback((item: MdmarkViewItem): Node => hostOf(item.key), [hostOf]);
   // 押下を受けた時点の並びと受け取りで開く
-  const latest = useRef({ orders, onOpen, onOpenAdded });
-  useEffect(() => {
-    latest.current = { orders, onOpen, onOpenAdded };
-  });
+  const latestRef = useLatest({ orders, onOpen, onOpenAdded });
   const onItemClick = useCallback((event: CustomEvent<{ key: string }>): void => {
     const { key } = event.detail;
     if (key.startsWith(ADDED_KEY_PREFIX)) {
-      latest.current.onOpenAdded(key.slice(ADDED_KEY_PREFIX.length));
+      latestRef.current.onOpenAdded(key.slice(ADDED_KEY_PREFIX.length));
       return;
     }
-    latest.current.onOpen({ id: key, order: latest.current.orders.get(key) ?? [key] });
-  }, []);
+    latestRef.current.onOpen({ id: key, order: latestRef.current.orders.get(key) ?? [key] });
+  }, [latestRef]);
   // スクロール領域は `<mdmark-view>` が描いた中にあるため、描かれてから ref を付ける
   useEffect(() => {
     const root = view.current;

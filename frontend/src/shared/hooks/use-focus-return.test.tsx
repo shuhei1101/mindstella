@@ -61,6 +61,19 @@ describe("useFocusReturn", () => {
     await vi.waitFor(() => { expect(button("B")).toHaveFocus(); }, WAIT_TIMEOUT_MS);
   });
 
+  // 開いている間に候補が変わった場合は、最新の候補へ移す（正常系）
+  test("use_focus_return_when_candidates_changed", async () => {
+    // 準備
+    const latest = (): readonly (HTMLElement | null)[] => [button("B")];
+    const { rerender } = render(<Screen shown returnFocusTo={() => [button("A")]} />);
+    await userEvent.click(screen.getByRole("button", { name: "中" }));
+    rerender(<Screen shown returnFocusTo={latest} />);
+    // 実行
+    rerender(<Screen shown={false} returnFocusTo={latest} />);
+    // 検証
+    await vi.waitFor(() => { expect(button("B")).toHaveFocus(); }, WAIT_TIMEOUT_MS);
+  });
+
   // 閉じる処理の中で別の要素へ移したフォーカスを変えない（正常系）
   test("use_focus_return_when_not_moved (moved)", async () => {
     // 準備

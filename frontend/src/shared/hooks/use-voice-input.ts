@@ -6,6 +6,7 @@ import { getGetTranscriptionQueryOptions } from "@/shared/api/generated/preview"
 import type { TranscriptionStatus } from "@/shared/api/generated/model";
 import { micSupported, VOICE_TEXT, type VoiceFinish } from "@/shared/core/voice";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
+import { useLatest } from "@/shared/hooks/use-latest";
 import { cancelVoice, finishVoice, pauseVoice, resumeVoice, startVoice, takeVoiceResult, useVoiceSessionFor, type VoiceDestination, type VoiceResult, type VoiceView } from "@/shared/stores/voice-store";
 
 /** 音声入力の状態（部品設計の `voice`） */
@@ -116,10 +117,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   );
 
   // 入力欄が付いたとき、画面に無い間に終わった結果を受け取る
-  const applyRef = useRef(apply);
-  useEffect(() => {
-    applyRef.current = apply;
-  }, [apply]);
+  const applyRef = useLatest(apply);
   useEffect(() => {
     shownKey.current = key;
     const away = takeVoiceResult(key);
@@ -127,7 +125,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
     return () => {
       shownKey.current = null;
     };
-  }, [key]);
+  }, [applyRef, key]);
 
   const mine = session !== null && session !== "busy" && session !== "restored-busy" ? session : null;
   const blockedReason = blockedReasonOf({ availability: status.data ?? null, session });

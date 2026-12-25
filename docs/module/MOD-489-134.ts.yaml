@@ -101,9 +101,18 @@ functions:
         condition: '`session` が自分の `key` の `restored`。`POST /api/transcriptions` が 1 回目は 502、2 回目は応答を待たせてから `{text: x}`。`onVoiceDone("submit")` を 2 回呼ぶ'
         mock: MSW と `vi.stubGlobal`
         expected: 1 回目の後の `status` が `voice-failed`、2 回目の応答を待つ間の `status` が `idle`
+      - name: test_use_voice_input_when_key_changed
+        case: 正常
+        summary: 向けた先が変わった時に受け取った結果は、変わった後の入力欄へ適用する
+        condition: D-1 の `key` で描き、D-2 への録音を画面に無い間に「レビューに追加」で終えて `results` に入れる。D-2 の `key` と別の `onAdded` で再描画する
+        mock: MSW と `vi.stubGlobal`
+        expected: '再描画の後の `onAdded` が `{count: 3, away: true}` で 1 回呼ばれ、再描画の前の `onAdded` は呼ばれない'
     container: frontend/src/shared/hooks/use-voice-input.ts
+    refs:
+      - MOD-1054-2#
 notes:
   単体テスト: 同じフォルダの `use-voice-input.test.ts` に置く（knowledge の規約『フォルダ構成』）
   API: '`frontend/openapi.yaml` に `GET /api/transcription`・`POST /api/transcriptions` を追加し、orval で生成した呼び出しを使う'
   挿入する位置: '`onVoiceStart` は、入力欄の中身（`body`）と選んだ範囲を `startVoice` へ引き渡す。`onVoiceDone` の挿入する位置は、`recording`・`paused` では `session.selection`（マイクを押した時点の範囲）、`restored`・`stalled` では今の範囲（`getSelection`）にする。録音中は入力欄を隠して中身を変えられず、描き直した入力欄のカーソルの位置はブラウザで異なるため'
+  画面に無い間に終わった結果の受け取り: '`takeVoiceResult(key)` の結果は、部品が付いた時と `key` が変わった時のみ `useEffect` で受け取る。結果を適用する処理は、その `useEffect` より前で呼ぶ『use-latest』の `useLatest` で参照する。後で呼ぶと、`key` と一緒に変わった `onAdded`・`onBodyChange` ではなく、前の入力欄の関数を呼ぶ'
 visibility: internal

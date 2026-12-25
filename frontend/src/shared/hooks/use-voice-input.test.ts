@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { VOICE_STALL_MS, VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
@@ -215,6 +216,39 @@ describe("useVoiceInput", () => {
     const other = await renderVoice({ body: "" });
     expect(other.result.current.voice).toBe("disabled");
     expect(other.result.current.voiceReason).toBe(VOICE_TEXT.busy);
+  });
+
+  // 向けた先が変わった時に受け取った結果は、変わった後の入力欄へ適用する（正常系）
+  test("use_voice_input_when_key_changed", async () => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    stubDelivery();
+    await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", body: "", selection: { start: 0, end: 0 } });
+    const before = vi.fn();
+    const after = vi.fn();
+    const { result } = await renderPreviewHook({ path: "/", useHook: () => {
+      const [input, setInput] = useState({ target: "D-1", onAdded: before });
+      useVoiceInput({
+        key: `${input.target}#`,
+        destination: { target: input.target, loc: null },
+        view: "panel",
+        label: `${input.target} へのコメント`,
+        body: "",
+        onBodyChange: vi.fn(),
+        getSelection: () => ({ start: 0, end: 0 }),
+        onAdded: input.onAdded,
+      });
+      return { setInput };
+    } });
+    await act(async () => {
+      await finishVoice({ body: "", start: 0, end: 0, finish: "submit", mounted: () => false, refreshComments: () => Promise.resolve() });
+    });
+    // 実行
+    act(() => { result.current.setInput({ target: "D-2", onAdded: after }); });
+    // 検証
+    await waitFor(() => { expect(after.mock.calls).toEqual([[{ count: 3, away: true }]]); });
+    expect(before).not.toHaveBeenCalled();
   });
 });
 
