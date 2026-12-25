@@ -1,8 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
-import { externalCommitCheckQuery, includesQuery, invalidatePreview, previewQueries } from "@/shared/hooks/preview-queries";
+import { externalCommitCheckQuery, includesQuery, invalidatePreview, prefetchPreview, previewQueries } from "@/shared/hooks/preview-queries";
 import { server } from "@/testing/msw/server";
 
 const KEYS = [["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"]];
@@ -11,6 +11,38 @@ describe("previewQueries", () => {
   // 4 つを返却する（正常系）
   test("preview_queries", () => {
     expect(previewQueries().map((query) => query.queryKey)).toEqual(KEYS);
+  });
+});
+
+describe("prefetchPreview", () => {
+  /** 4 つの query の状態 */
+  const statuses = (queryClient: QueryClient) => KEYS.map((queryKey) => queryClient.getQueryState(queryKey)?.status);
+
+  // 最も遅い応答まで、4 つの応答を待つ（正常系）
+  test("prefetch_preview", async () => {
+    // 準備
+    server.use(
+      http.get("*/api/edits", async () => {
+        await delay(50);
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    const queryClient = new QueryClient();
+    // 実行
+    await prefetchPreview(queryClient);
+    // 検証
+    expect(statuses(queryClient)).toEqual(["success", "success", "success", "success"]);
+  });
+
+  // 1 つの取得が失敗しても、例外を送出せずに完了する（異常系）
+  test("prefetch_preview_when_failed", async () => {
+    // 準備
+    server.use(http.get("*/api/edits", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "編集を読み込めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })));
+    const queryClient = new QueryClient();
+    // 実行
+    await prefetchPreview(queryClient);
+    // 検証
+    expect(statuses(queryClient)).toEqual(["success", "success", "error", "success"]);
   });
 });
 

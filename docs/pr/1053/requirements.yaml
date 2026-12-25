@@ -1,0 +1,44 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューを開く際に、記録・コメント・編集・スレッドを取得する処理を共通の関数へ移す。シナリオの記述と、利用者に表示する結果は変えない
+    depends_on: []
+scope_out:
+  - item: 単体テスト用のルーター（frontend/src/testing/render.tsx の renderPreviewHook・renderInPreviewRouter）への loader の追加
+    reason: hook と部品を単体で描くための処理で、保存待ちのパネルを開いた URL の画面全体は描かない。画面全体の単体テストは、実際のアプリのルートを使用する renderRoute で描く
+    plan: none
+  - item: MOD-489-125 の test_files への、対象の横に配置した単体テスト（preview-queries.test.ts）の記入
+    reason: このリポジトリの schemas/module.schema.yaml が test_files を tests/ の配下のみに制限しており、記入すると検査に合格しない。対象の横のテストを許可するスキーマへの追従が前提になる
+    plan: '#793'
+docs:
+  - page: docs/module/MOD-489-125.ts.yaml
+    new: false
+    change: 記録・コメント・編集・スレッドを先読みする共通の関数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/MOD-489-55.tsx.yaml
+    new: false
+    change: loader が先読みの共通の関数を呼ぶ記載に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/MOD-1053-1.tsx.yaml
+    new: true
+    change: 画面のストーリーのルーター（story-router.tsx）のモジュール構成を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 新設した MOD-1053-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: 構成図「React のエントリーポイント」に、プレビューの先読み（prefetchPreview）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:47:04.863034+00:00'

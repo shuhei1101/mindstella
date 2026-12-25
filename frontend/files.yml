@@ -911,7 +911,7 @@ files:
     type: tests
 - path: src/app/preview-shell.stories.tsx
   name: 保存待ちのパネルのストーリー
-  description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ローカルルールの編集・書き込めない編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
+  description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ローカルルールの編集・書き込めない編集・応答の遅い編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
   tags:
   - tool:react
   - tool:storybook
@@ -2226,7 +2226,7 @@ files:
     type: tests
 - path: src/shared/hooks/preview-queries.ts
   name: SPA が読む query
-  description: SPA が読む query（記録・レビュー中のコメント・保存待ちの編集・スレッド）と invalidate。SPA が読む query を変更するときに参照する。
+  description: SPA が読む query（記録・レビュー中のコメント・保存待ちの編集・スレッド）と、先読み・invalidate。SPA が読む query を変更するときに参照する。
   tags:
   - tool:react
   related:
@@ -2581,9 +2581,15 @@ files:
   - tool:react
 - path: src/testing/story-router.tsx
   name: 画面のストーリーのルーター
-  description: 画面のストーリーを URL の search を持つメモリの履歴のルーターで描く。画面のストーリーの開き方を変更するときに参照する。
+  description: 画面のストーリーを、URL の search を持つメモリの履歴のルーターで、記録・編集などの取得を待ってから描く。画面のストーリーの開き方を変更するときに参照する。
   tags:
   - tool:react
+  - tool:storybook
+  - tool:tanstack-router
+  - topic:ストーリー
+  related:
+  - to: MOD-1053-1
+    type: implements
 - path: src/testing/story-actions.ts
   name: ストーリーの共通の操作
   description: ストーリーの play で、ボタンが押せるまで・ツールチップが出るまで待って操作する処理と、通知のバーの本文を開く処理を受け持ち、ストーリーの操作を追加・修正する際に参照する。

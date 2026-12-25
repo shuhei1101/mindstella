@@ -1,6 +1,6 @@
 // プレビューの外枠のストーリー。設定の画面の上に保存待ちのパネルを開き、保存待ちの編集と保存の応答は MSW が返却する
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
@@ -24,6 +24,12 @@ const itemEdit = (at: number) => ({ id: `E-${String(at + 2)}`, target: "D-1", op
 /** 溜めた後に CLAUDE.md が書き換わった応答 */
 const CHANGED = { id: "E-1", reason: "changed", detail: "保存待ちに溜めた後に CLAUDE.md が書き換わりました。", refs: [] };
 
+/** 保存待ちの編集の応答を遅らせる時間。記録の応答（数十ミリ秒）より長くする */
+const EDITS_DELAY_MS = 300;
+
+/** 遅らせた編集を受けてパネルが出るまで待つ上限（遅らせる時間の 10 倍） */
+const EDITS_TIMEOUT_MS = 3000;
+
 const respond = (items: object[]) => {
   useEditSessionStore.getState().setBlocked([]);
   worker.use(http.get("*/api/edits", () => HttpResponse.json({ items, count: items.length })));
@@ -44,17 +50,30 @@ export const LocalRuleStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_
 
 /** 異常: まとめて保存したが、溜めた後に CLAUDE.md が書き換わったため書き込めない */
 export const LocalRuleBlocked: Story = {
-  args: { path: "/?tab=settings" },
   beforeEach: () => {
     respond([LOCAL_RULE_EDIT]);
     worker.use(http.post("*/api/edits/save", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "書き込めません", blocked: [CHANGED] }, { status: 409, headers: { "Content-Type": "application/problem+json" } })));
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // パネルは、保存待ちの編集を受けた後にトップバーのボタンから開く
-    await userEvent.click(await canvas.findByRole("button", { name: "保存待ち（1 件）" }));
     await userEvent.click(await canvas.findByRole("button", { name: "まとめて保存する" }));
     await expect(await canvas.findByText(CHANGED.detail)).toBeInTheDocument();
+  },
+};
+
+/** 保存待ちの編集の応答が、記録の応答より遅い。応答の順番によらず、URL のとおりパネルを開いた表示になる */
+export const EditsDelayed: Story = {
+  beforeEach: () => {
+    respond([LOCAL_RULE_EDIT]);
+    worker.use(
+      http.get("*/api/edits", async () => {
+        await delay(EDITS_DELAY_MS);
+        return HttpResponse.json({ items: [LOCAL_RULE_EDIT], count: 1 });
+      }),
+    );
+  },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("button", { name: "まとめて保存する" }, { timeout: EDITS_TIMEOUT_MS })).toBeInTheDocument();
   },
 };
 

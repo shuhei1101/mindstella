@@ -1,0 +1,47 @@
+# commit: d2e6c3ff
+# 残る違反は、prefetchPreview の実装が無いことによるもののみ
+$ (rc=0; ruff check plugins tests tools || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+All checks passed!
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 70 files, 333 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+frontend/src/shared/hooks/preview-queries.test.ts(5,70): error TS2305: Module '"@/shared/hooks/preview-queries"' has no exported member 'prefetchPreview'.
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-story-router-loader/frontend/src/shared/hooks/preview-queries.test.ts
+  32:11  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+  43:11  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+✖ 2 problems (2 errors, 0 warnings)
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+

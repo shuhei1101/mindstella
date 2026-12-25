@@ -107,12 +107,43 @@ functions:
         mock: MSW（`uncommittable` が r）
         expected: queryKey が `["external-commit-check", "A-1"]` で、応答の `uncommittable` が r
     container: frontend/src/shared/hooks/preview-queries.ts
+  - name: prefetchPreview
+    title: プレビューの先読み
+    kind: 関数
+    usecase: プレビューを開く
+    summary: '`previewQueries` の 4 つの query を取得し、全ての応答を待つ。取得の失敗は無視し、画面が query の `error` で表示する'
+    args:
+      - name: queryClient
+        type: QueryClient
+        required: true
+        passing: positional
+        description: 取得した結果を保存する QueryClient
+    returns:
+      type: Promise<void>
+      description: 4 つの query が、成功か失敗で終わった後に完了する
+    callees:
+      - MOD-489-125#functions[previewQueries]
+    unit_tests:
+      - name: test_prefetch_preview
+        case: 正常
+        summary: 4 つの応答を待つ
+        condition: 編集の応答を、ほかの 3 つの応答より遅らせる
+        mock: MSW
+        expected: 完了した時点で、4 つの query の `status` が全て `success`
+      - name: test_prefetch_preview_when_failed
+        case: 異常
+        summary: 1 つの取得が失敗しても、例外を送出せずに完了する
+        condition: 編集の応答が 500
+        mock: MSW
+        expected: 完了した時点で、編集の query の `status` が `error`、ほかの 3 つが `success`
+    container: frontend/src/shared/hooks/preview-queries.ts
 notes:
   直コミットの可否: '`invalidatePreview` は、可否の query を頭 `["external-commit-check"]`（内部の定数 `EXTERNAL_COMMIT_CHECK_QUERY_KEY`）でまとめて再読み込みする。開いていない項目の query は、次に開いたときに取得し直す。生成した queryKey は ID を含む 1 つの文字列で、頭を指定した無効化ができないため置き換える'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `externalCommitCheckQuery` | query・external・uncommittable | `localRuleQuery`・`includesQuery` | 別に新規作成する。queryKey の頭を定数で持って無効化する形は `includesQuery` と同じで、取得する対象が違う（同じ見た目のコードは 2 か所目） |
+    | `prefetchPreview` | prefetch・preload・ensureQueryData・先読み | `previewQueries`・ルートの `loader` の中の処理 | ルートの `loader` の中の処理を移し、ルートとストーリーのルーターの両方から呼ぶ。`previewQueries` は query の一覧を返却するのみで、取得しない |
   単体テスト: 同じフォルダの `preview-queries.test.ts` に置く（knowledge の規約『フォルダ構成』）
   ローカルルール: '`localRuleQuery`（orval で生成した `getGetLocalRuleQueryOptions`）を足す。ローカルルールのペインを開いたときだけ取得するため、`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に `localRuleQuery` の queryKey も再読み込みする（書き換えの通知と保存の後に CLAUDE.md の本文を取り直す）。単体テスト `test_invalidate_preview` の期待を 5 つの queryKey にする'
   取り込み先: '`invalidatePreview` は 5 つの queryKey に加え、取り込み先の query を頭 `["includes"]`（内部の定数 `INCLUDES_QUERY_KEY`。`includesQuery` の queryKey の頭と同じ知識なので 1 か所に持つ）でまとめて再読み込みする（本文が変わらず取り込み先のファイルだけが書き換わったときも、書き換えの通知で取り直すため）。通知が取り込み先の書き換えで届く範囲はインターフェース定義『書き換えの通知』の制約「監視するファイル」'

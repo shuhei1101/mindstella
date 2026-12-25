@@ -1,0 +1,30 @@
+id: MOD-1053-1
+title: プレビュー / testing-story-router
+lead: 画面のストーリーを、URL の search を持つルーターの中で描く。
+visibility: internal
+components:
+  - name: InStoryRouter
+    title: 画面のストーリーのルーター
+    kind: コンポーネント
+    container: frontend/src/testing/story-router.tsx
+    usecase: 共通
+    summary: メモリの履歴のルーターで URL を開き、記録・コメント・編集・スレッドの取得を待ってから画面を描く
+    description: |
+      - ルートの `validateSearch` は `parsePreviewSearch`、`loader` は `prefetchPreview`、`component` は `screen` にする
+      - `prefetchPreview` には、`useQueryClient` で取得した QueryClient を指定する。画面は、先読みした結果を同じ QueryClient から参照する
+    props:
+      - name: path
+        type: string
+        required: true
+        description: 開く URL（`/?tab=decisions` など）
+      - name: screen
+        type: () => ReactElement
+        required: true
+        description: ルートの中に描く画面
+    refs:
+      - MOD-489-125#functions[prefetchPreview]
+      - MOD-489-55#components[Route]
+notes:
+  使用方法: 画面のストーリーの `component` に指定し、`args` に `path` と `screen` を指定する。`QueryClientProvider` は、Storybook の共通の準備（`.storybook-react/preview.tsx`）が配置する
+  待つ範囲: 取得を待つかを選択する引数は持たない。実際のアプリは、どの画面も取得を待ってから描くため
+  単体テスト: ストーリーからのみ使用するため配置しない。取得を待つ動作は、編集の応答を記録の応答より遅らせたストーリー `App/PreviewShell/PendingEditsPanel` の `EditsDelayed` の `play` で確認する（結合テスト `tests/integration/storybook_react/test_story_plays.py` の対象）

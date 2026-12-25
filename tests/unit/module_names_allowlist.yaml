@@ -778,9 +778,6 @@ mismatches:
   - file: frontend/src/testing/render.tsx
     name: renderRoute
     kind: missing_in_doc
-  - file: frontend/src/testing/story-router.tsx
-    name: InStoryRouter
-    kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/migrations/v0.10.0/scripts/tags_to_vocabulary.py
     name: CONFIG_PATH
     kind: missing_in_doc
