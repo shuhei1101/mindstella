@@ -31,7 +31,7 @@ RENDER_TIMEOUT_MS = 15_000
 # 本文の全ての画像の URL にバージョンが付いたか
 VERSIONED_JS = """count => {
   const images = [...document.querySelectorAll("[data-body-view] .md img")];
-  return images.length === count && images.every(image => image.getAttribute("src").includes("?v="));
+  return images.length === count && images.every(image => image.getAttribute("src")?.includes("?v=") === true);
 }"""
 
 # 幅 8px の SVG の画像（上書きする時は、末尾の空白の数で中身と大きさを変える）

@@ -112,7 +112,7 @@ _KEPT_JS = """selector => {
 
 # 要素の中の全ての動画を、バージョンの付いた URL で読み込み終えたか
 _VIDEOS_READY_JS = """selector => [...document.querySelectorAll(`${selector} video`)]
-  .every(video => video.getAttribute("src").includes("?v=") && video.readyState >= 1)"""
+  .every(video => video.getAttribute("src")?.includes("?v=") === true && video.readyState >= 1)"""
 
 # 要素の中の全ての動画の再生位置を進め、移り終えるまで待つ
 _SEEK_JS = """([selector, position]) => Promise.all([...document.querySelectorAll(`${selector} video`)].map(video => new Promise(resolve => {
