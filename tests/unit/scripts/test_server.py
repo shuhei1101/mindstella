@@ -945,7 +945,6 @@ def test_build_server_restart_session_resume(
     result = _run_async(
         mcp_server.call_tool(
             "restart_session",
-    "reconnect_mcp",
             {"workspace_id": "mindstella-ws-000000", "session_id": "S-0123456789ab", **arguments},
         )
     )
