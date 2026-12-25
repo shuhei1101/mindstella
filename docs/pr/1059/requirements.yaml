@@ -1,0 +1,67 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 描画ライブラリのバージョンの変更で、プレビューの表示を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 描画ライブラリのバージョンの変更で、本文・図・表の表示と、本文の入れ替えの後の動画の再生を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: run_only
+    detail: 動画・音声の読み込みの時機が変わっても、資料に埋め込んだファイルの再生と警告を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 動画・音声の読み込みの時機が変わっても、録音中に再生させず、再生位置を動かせる動作を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の 2 つの表の表示・編集・保存の動作を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 描画ライブラリのバージョンの変更で、書き出した資料の表示を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 描画ライブラリのバージョンの変更で、配ったプレビューの表示を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: 依存のバージョンの変更で、プラグインのインストールの動作を保つ
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: 最新のバージョンと検証の記録を v0.17.2 に更新し、documentKey の状態に map の図の変えた高さを追加して、制限の各項目の確認結果を反映する
+    status: todo
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: mdmark が保存する本文の状態に表の列の幅と map の図の変えた高さを追加し、「表の列幅は保存しない」を削除する。録音中の再生の正常系に、読み込み前の動画のスライダーの条件を追加する
+    status: todo
+  - page: docs/component/CMP-489-6.tsx.yaml
+    new: false
+    change: mdmark が保存する本文の状態に、表の列の幅と map の図の変えた高さを追加する
+    status: todo
+scope_out:
+  - item: mdmark.config.yaml の作成
+    reason: AI Monitor の配布物への追従で作成する
+    plan: '#552'
+  - item: 表の見出し行の固定に伴う、画面設計と結合テストの期待値の変更
+    reason: 別の Issue が扱う。この PR では、v0.17.2 での確認結果の記録のみを更新する
+    plan: '#614'
+  - item: mdmark の読み込み先の既定をタグに固定する
+    reason: '#965 でのユーザーの決定により、既定は latest のまま維持する'
+    plan: none
+  - item: <mdmark-table> の fill と rowpress の使用
+    reason: 設定の画面の 2 つの表は既定の動作で足り、要望にも含まれない
+    plan: none
