@@ -38,7 +38,9 @@ docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: 制約「再描画」に、開いている本文を再描画する条件を追加し、結合テストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:31:03.692907+00:00'
   - page: docs/module/MOD-489-21.tsx.yaml
     new: false
     change: 本文を再描画する条件と片付け、単体テストを追加する
