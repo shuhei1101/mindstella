@@ -70,35 +70,35 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T10:45:17.612816+00:00'
   - process: 部品設計
-    status: skipped
-    reason: 部品の引数・イベント・状態を変えないため対象外。確認で制約が成り立たず blockMedia を修正する場合は todo へ戻す
+    status: done
     updated_by: planner
-    updated_at: '2026-12-25T10:45:17.612816+00:00'
+    updated_at: '2026-12-25T11:16:33.335114+00:00'
+    note: CMP-489-6 の、引数 mediaBlocked と状態 MediaBlocked。画面の確認で修正が必要になったため実施した
   - process: 画面設計
     status: skipped
     reason: UI 項目と操作を変えないため対象外（判定フローチャート『画面設計要否』）
     updated_by: planner
     updated_at: '2026-12-25T10:45:17.612816+00:00'
   - process: モジュール構成設計
-    status: skipped
-    reason: 画面のコードを変えないため対象外。確認で制約が成り立たず blockMedia を修正する場合は todo へ戻す
+    status: done
     updated_by: planner
-    updated_at: '2026-12-25T10:45:17.612816+00:00'
+    updated_at: '2026-12-25T11:16:33.335114+00:00'
+    note: MOD-489-102 の blockMedia と、MOD-489-77 の補足。画面の確認で修正が必要になったため実施した
   - process: ドキュメント修正
     status: done
     note: 外部ライブラリの設計書 LIB-489-13
     updated_by: planner
     updated_at: '2026-12-25T10:57:47.996329+00:00'
   - process: 単体テスト作成
-    status: skipped
-    reason: 画面のコードを変えず、録音中に mediaAutoplay が false を返却することは既存の単体テスト block_media_when_media_autoplay が確認しているため対象外。blockMedia を修正する場合は todo へ戻す
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-25T10:45:17.612816+00:00'
+    updated_at: '2026-12-25T11:16:30.089104+00:00'
+    note: 音声を再生させない間も再生バーを残す単体テスト test_block_media_when_audio
   - process: 実装
-    status: done
-    note: 結合テストが配る mdmark の配布物（tests/mdmark_cdn_fixtures.py の MDMARK_DIST_COMMIT）の更新
+    status: todo
+    note: 結合テストが配る mdmark の配布物の更新（済み）と、blockMedia の音声の扱いの修正・画面のビルド・反映作業のスクリプト
     updated_by: planner
-    updated_at: '2026-12-25T10:57:47.996329+00:00'
+    updated_at: '2026-12-25T11:16:30.089104+00:00'
   - process: 結合テスト作成
     status: todo
     note: 録音中・一時停止の間に、本文の autoplay の動画・音声が画面に入っても再生を始めないテストの追加と、更新した配布物での既存の結合テストの実行

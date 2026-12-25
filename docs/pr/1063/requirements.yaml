@@ -12,7 +12,7 @@ use_cases:
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: 録音中・一時停止の間に、本文の autoplay の動画・音声が画面に入っても再生を始めない正常系を追加する。制約「録音中の再生」の補足から mdmark の対応待ちの記載を削除し、制約が成り立つ mdmark のバージョンを記載する
+    change: 録音中・一時停止の間に、本文の autoplay の動画・音声が画面に入っても再生を始めない正常系を追加する。制約「録音中の再生」に、成り立つ mdmark のバージョン・描き直した後の扱い・音声の再生バーを見えなくして残すことを記載する
     status: done
     updated_by: planner
     updated_at: '2026-12-25T10:47:36.508424+00:00'
@@ -22,6 +22,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-25T10:55:19.104862+00:00'
+  - page: docs/component/CMP-489-6.tsx.yaml
+    new: false
+    change: 引数 mediaBlocked と状態 MediaBlocked に、音声の再生バーを見えなくして残すことを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T11:17:02.176411+00:00'
+  - page: docs/module/MOD-489-102.ts.yaml
+    new: false
+    change: blockMedia の音声の扱いを変更し、単体テスト test_block_media_when_audio を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T11:17:02.176411+00:00'
+  - page: docs/module/MOD-489-77.tsx.yaml
+    new: false
+    change: 補足「録音中の再生」の音声の扱いを合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T11:17:02.176411+00:00'
 scope_out:
   - item: mdmark.version に v0.17.2 以前のタグを指定したワークスペースで、録音中の本文の自動再生を止める
     reason: mediaAutoplay を本文に適用しないバージョンの動作で、止めるには mdmark の内部の属性に依存する処理が画面に必要になる。既定の latest では成り立ち、タグの指定を変更すれば解消するため、バージョンごとの制限として設計書に記載する
