@@ -1,4 +1,4 @@
-// Markdown で描く値。描いた後に本文と同じく、本文のマーカー・項目の ID・スレッドの ID のリンクを付ける
+// Markdown で描く値。描いた後に本文と同じく、本文のマーカー・項目の ID・スレッドの ID のリンクと、ツールチップを付ける
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -7,6 +7,7 @@ import { MarkdownBody } from "@/shared/components/markdown-body";
 import { blockMedia, bodyReferenceKey, destroyMarkdown, linkBody, renderMarkdown, withHardBreaks } from "@/shared/core/body-links";
 import { decorateMarkdown } from "@/shared/core/markdown-decorate";
 import type { RecordIndex } from "@/shared/core/records";
+import { attachTermTips } from "@/shared/core/term-tips";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 import { useDrawnNode, type CreateNode } from "@/shared/hooks/use-drawn-node";
 import { useLatest } from "@/shared/hooks/use-latest";
@@ -36,7 +37,7 @@ type ValueTextProps = {
 const LinkedValue = ({ source, links, mediaBlocked }: { source: string; links: ValueLinks; mediaBlocked: boolean }) => {
   const { status } = useLibrary("mdmark");
   const { index, selfId, threads } = links;
-  // 操作の関数は詳細パネルが描くたびに替わるため、値を描き直さずに押したときの最新の関数を呼ぶ
+  // 操作の関数は詳細パネルが描くたびに替わるため、値を描き直さずに押したときの最新の関数を呼ぶ。ツールチップにも、出すときの最新の索引とスレッドを使用する
   const latest = useLatest(links);
   // 値が参照するものが変わったときだけ描き直す（索引とスレッドの検索は、どの記録・スレッドが変わっても全体が替わる）
   const referenceKey = useMemo(() => (status === "ready" ? bodyReferenceKey({ source, index, selfId, threads }) : ""), [status, source, index, selfId, threads]);
@@ -44,6 +45,7 @@ const LinkedValue = ({ source, links, mediaBlocked }: { source: string; links: V
     const rendered = renderMarkdown({ source, table: true });
     decorateMarkdown({ root: rendered, fold: false });
     linkBody({ root: rendered, index, selfId, onOpen: (id) => { latest.current.onOpen(id); }, source, threads, onOpenThread: (target) => { latest.current.onOpenThread?.(target); } });
+    attachTermTips({ root: rendered, latest: () => latest.current, onOpen: (id) => { latest.current.onOpen(id); } });
     return { node: rendered, destroy: () => { destroyMarkdown(rendered); } };
     // 索引とスレッドの検索は `referenceKey` が代わりに変わる。描くときは、`referenceKey` が変わった描画の値を使用する（`latest` はまだ前の値の場合がある）
     // eslint-disable-next-line react-hooks/exhaustive-deps
