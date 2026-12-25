@@ -190,7 +190,7 @@ functions:
       1. `waiting` が空なら、空の結果を返却する（バージョンの解決と CLI の用意をしない）
       2. ワークスペースを読み込み（`load_workspace`）、点検待ちの項目のうち Markdown の本文を持つものの本文を読み込む（`body_format`・`read_body`）
          - 1 件も無い場合、3. 以降を実行せずに返却する
-         - 記録か本文を読み込めない・`body` が文字列でない・項目が見つからず、その種類の YAML の `items` が配列でないか `id` の無い項目がある場合、その項目を点検せず、`failed` に理由を入れる。ほかの本文の点検は続ける
+         - 記録か本文を読み込めない・`body` が文字列でない・項目が見つからず、その種類の YAML の `items` が配列でないか、`id` が文字列でない項目（`id` の無い項目を含む）がある場合、その項目を点検せず、`failed` に理由を入れる。ほかの本文の点検は続ける
       3. 本文ごとに、取り込み先を点検する（取り込み先の点検）
       4. 設定の `mdmark.version` を解決し、CLI を用意する
          - 設定の `mdmark` か、その `version`・`map` の型が合わない場合、`failed` にして、3. の結果のみを返却する
@@ -251,7 +251,7 @@ functions:
       - name: test_inspect_bodies_when_record_broken
         case: 異常
         summary: 本文を参照できない崩れた記録では、理由を持って返却する
-        condition: '`parametrize`: `docs.yaml` が YAML として読み込めない / `items` が配列でない / `id` の無い項目のみを持つ / A-1 の `body` が配列'
+        condition: '`parametrize`: `docs.yaml` が YAML として読み込めない / `items` が配列でない / `id` の無い項目のみを持つ / `id` が配列の項目のみを持つ / `id` がオブジェクトの項目のみを持つ / A-1 の `body` が配列'
         mock: '`resolve`・`prepare`・`check`'
         expected: '`bodies` が空で、`failed` に理由がある。`prepare` が呼ばれない'
       - name: test_inspect_bodies_when_not_utf8
@@ -269,7 +269,7 @@ functions:
       - name: test_inspect_bodies_when_other_item_broken
         case: 正常
         summary: ほかの項目が崩れていても、参照できる本文は点検する
-        condition: '`docs.yaml` が、`id` の無い項目と A-1 を持つ'
+        condition: '`docs.yaml` が、崩れた項目と A-1 を持つ。`parametrize`: 崩れた項目の `id` が無い / 配列'
         mock: '`resolve`・`prepare`・`check`'
         expected: A-1 の `finished` が真で、`failed` が `None`
   - name: settle_inspection
