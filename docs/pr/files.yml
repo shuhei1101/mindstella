@@ -5981,3 +5981,9 @@ files:
   tags:
   - topic:pr
   - pr:1055
+- path: 1057/README.md
+  name: 'PR #1057 目次と概要'
+  description: 'PR #1057「最新の値を ref に記録する 6 か所の実装を、共通のフック useLatest へ置き換える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1057
