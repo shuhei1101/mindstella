@@ -59,6 +59,9 @@ const SECTION_BODY_CLASS = "md-section-body";
 /** 取り込み先の本文の入れ物のセレクタ */
 const INCLUDE_SELECTOR = ".mdmark-include";
 
+/** mdmark の表の行の詳細のセレクタ（閉じている間は `hidden` を持つ） */
+const ROW_DETAIL_SELECTOR = "tr.mdmark-row-detail";
+
 /** 見出しの階層の数 */
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -184,9 +187,17 @@ const addFoldButtons = ({ root, memory }: { root: HTMLElement; memory: SectionMe
   }
 };
 
-/** 本文の中の見出しへ移る前に、その見出しと、見出しを包む畳んだ入れ物を全て開く（開閉の矢印の `aria-expanded` も合わせる） */
+/** 要素を包む、mdmark の表の閉じた行の詳細を全て開く（mdmark が行の先頭のセルに配置した開閉のボタンを押し、`aria-expanded` と見出し行の位置を合わせさせる） */
+const openRowDetails = ({ root, target }: { root: ParentNode; target: HTMLElement }): void => {
+  for (let row = target.closest(ROW_DETAIL_SELECTOR); row !== null; row = row.parentElement?.closest(ROW_DETAIL_SELECTOR) ?? null) {
+    if (row.hasAttribute("hidden")) root.querySelector<HTMLElement>(`button[aria-controls="${CSS.escape(row.id)}"]`)?.click();
+  }
+};
+
+/** 本文の中の見出しへ移る前に、その見出しと、見出しを包む畳んだ入れ物（セクションと表の行の詳細）を全て開く（開閉の矢印の `aria-expanded` も合わせる） */
 export const revealHeading = ({ root, slug }: { root: ParentNode; slug: string }): void => {
   for (const target of root.querySelectorAll<HTMLElement>(`[data-heading="${CSS.escape(slug)}"]`)) {
+    openRowDetails({ root, target });
     const headings: (Element | null)[] = [target];
     for (
       let body = target.closest<HTMLElement>(`.${SECTION_BODY_CLASS}`);

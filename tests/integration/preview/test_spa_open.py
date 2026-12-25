@@ -2378,6 +2378,141 @@ def test_normal_when_media_played_while_recording(
     page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
 
 
+# 行の詳細の中に配置する見出し
+ROW_DETAIL_HEADING = "詳細の中の見出し"
+
+# 80 行の表の 40 行目に、見出しと 60 行の表を持つ行の詳細を付けた資料の本文
+ROW_DETAIL_BODY = (
+    "| 名前 | 値 |\n| --- | --- |\n"
+    + "".join(f"| 行{number} | 値 |\n" for number in range(1, 81))
+    + f'\n<!-- row-detail: {{"at": 40}} -->\n\n### {ROW_DETAIL_HEADING}\n\n| 中の列 | 中の値 |\n| --- | --- |\n'
+    + "".join(f"| 中{number} | 値 |\n" for number in range(1, 61))
+    + "\n<!-- /row-detail -->\n"
+)
+
+# 本文のスクロール領域・外側の表の見出し行・行の詳細の見出し・中の表とその見出し行の、上端か下端の位置を返却する
+ROW_DETAIL_POSITIONS_JS = """(outer) => {
+    const inner = outer.querySelector('table');
+    const box = (element) => element.getBoundingClientRect();
+    let area = outer.parentElement;
+    while (!(area.scrollHeight > area.clientHeight && getComputedStyle(area).overflowY === 'auto')) area = area.parentElement;
+    return {
+        areaTop: box(area).top,
+        areaBottom: box(area).bottom,
+        outerHeadBottom: box(outer.tHead.rows[0].cells[0]).bottom,
+        headingTop: box(outer.querySelector('[data-heading]')).top,
+        headingBottom: box(outer.querySelector('[data-heading]')).bottom,
+        innerTop: box(inner).top,
+        innerHeadTop: box(inner.tHead.rows[0].cells[0]).top,
+    };
+}"""
+
+
+def test_normal_when_heading_in_row_detail_selected(page: Page, make_item: MakeItem, write_preview: WritePreview) -> None:
+    """目次から表の閉じた行の詳細の中の見出しへ移ると、その詳細を開き、表の見出し行に隠れない位置に見出しを出す（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": ROW_DETAIL_BODY})
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    outer = panel.locator(".md:not(.md-value) table").first
+    detail = outer.locator("tr.mdmark-row-detail")
+    expect(detail).to_be_hidden(timeout=UPDATE_TIMEOUT_MS)
+    # 実行
+    show = panel.get_by_role("button", name="目次を表示")
+    expect(show).to_be_enabled()
+    show.click()
+    panel.get_by_role("navigation", name="右側の目次").get_by_role("link", name=ROW_DETAIL_HEADING).click()
+    # 検証（行の詳細が開き、見出しが外側の表の見出し行の下に出る）
+    expect(detail).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    expect(outer.get_by_role("heading", name=ROW_DETAIL_HEADING)).to_be_in_viewport(ratio=1)
+    opened = as_dict(cast("object", outer.evaluate(ROW_DETAIL_POSITIONS_JS)))
+    assert as_float(opened["headingTop"]) >= as_float(opened["outerHeadBottom"])
+    assert as_float(opened["headingBottom"]) <= as_float(opened["areaBottom"])
+    assert abs(as_float(opened["innerHeadTop"]) - as_float(opened["innerTop"])) <= 2
+    # 実行（中の表の途中までスクロールする）
+    outer.locator("table").get_by_role("cell", name="中30", exact=True).evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+    # 検証（中の表の見出し行が、本文のスクロール領域の上端に留まる）
+    page.wait_for_function(
+        f"(outer) => {{ const p = ({ROW_DETAIL_POSITIONS_JS})(outer); return p.innerTop < p.areaTop && Math.abs(p.innerHeadTop - p.areaTop) <= 2; }}",
+        arg=outer.element_handle(),
+        timeout=UPDATE_TIMEOUT_MS,
+    )
+
+
+# 本文の先頭と末尾に動画を持ち、間に画面の高さの 3 倍を超える段落を持つ資料の本文
+DISTANT_MEDIA_BODY = "![先頭](../files/clip.mp4)\n\n" + "打ち合わせの記録の段落。\n\n" * 120 + "![末尾](../files/far.mp4)\n"
+
+# 要素の src と、メタデータを読み込んだかを返却する
+MEDIA_LOAD_STATE_JS = "(v) => ({ src: v.getAttribute('src'), loaded: v.readyState >= 1 })"
+
+
+def test_normal_when_unloaded_media_approached_while_recording(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音を始めた時に読み込み前だった動画も、近づいて読み込んだ後に再生位置を動かせ、録音の開始と終了で動画の読み込みを解放しない（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": DISTANT_MEDIA_BODY})
+    put_file(root, "clip.mp4", CLIP_4S_MP4)
+    put_file(root, "far.mp4", CLIP_4S_MP4)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(PLAY_COUNTER_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=docs&id=A-1")
+    body = page.get_by_role("complementary", name="詳細").locator(".md:not(.md-value)")
+    videos = body.locator("video")
+    expect(videos).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
+    near, far = videos.nth(0), videos.nth(1)
+    page.wait_for_function("(v) => v.readyState >= 1", arg=near.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    near_state = cast("object", near.evaluate(MEDIA_LOAD_STATE_JS))
+    # 検証（末尾の動画は、src を持つが読み込まれていない）
+    expect(far).to_have_attribute("src", re.compile(r"/files/far\.mp4\?v="), timeout=UPDATE_TIMEOUT_MS)
+    expect(far).to_have_attribute("preload", "none")
+    assert cast("object", far.evaluate("(v) => v.readyState")) == 0
+    form = page.locator("form[data-id='A-1']")
+    # 実行（録音を始める）
+    start_recording(form)
+    # 検証（2 つの動画にマーカーとスライダーがあり、先頭の動画は読み込んだまま、末尾の動画のスライダーの範囲は 0 のみ）
+    sliders = body.locator(SEEK_SLIDER)
+    expect(sliders).to_have_count(2)
+    expect(body.locator(BLOCKED_MARK)).to_have_count(2)
+    assert cast("object", near.evaluate(MEDIA_LOAD_STATE_JS)) == near_state
+    expect(far).to_have_attribute("preload", "none")
+    assert cast("object", far.evaluate("(v) => v.readyState")) == 0
+    expect(sliders.nth(1)).to_have_attribute("max", "0")
+    # 実行（末尾の動画までスクロールする）
+    far.scroll_into_view_if_needed()
+    # 検証（動画を読み込み、スライダーの範囲が動画の長さになる）
+    page.wait_for_function("(v) => v.readyState >= 1", arg=far.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_function(
+        "([slider, video]) => video.duration > 3 && Number(slider.max) === video.duration",
+        arg=[sliders.nth(1).element_handle(), far.element_handle()],
+        timeout=UPDATE_TIMEOUT_MS,
+    )
+    # 実行（末尾の動画の再生位置を 3 秒へ動かす）
+    sliders.nth(1).fill("3")
+    # 検証（再生位置だけが 3 秒になり、再生しない）
+    page.wait_for_function("(v) => Math.abs(v.currentTime - 3) < 0.01", arg=far.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    assert cast("object", far.evaluate("(v) => v.paused")) is True
+    assert cast("object", page.evaluate("window.__plays")) == 0
+    # 実行（「挿入」で録音を終える）
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証（入力欄に結果が入り、2 つの動画の再生バーが戻って、読み込みと再生位置を保ち、どちらも再生できる）
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    expect(sliders).to_have_count(0)
+    for video in (near, far):
+        expect(video).to_have_attribute("controls", "")
+    assert cast("object", near.evaluate(MEDIA_LOAD_STATE_JS)) == near_state
+    assert abs(as_float(cast("object", far.evaluate("(v) => v.currentTime"))) - 3) < 0.01
+    for video in (near, far):
+        video.evaluate("(v) => { v.muted = true; return v.play(); }")
+        page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+
+
 # 偽の MediaRecorder: window.__voiceStalled を真にした後は、状態を recording のまま区切った音声を届けない
 STALLING_RECORDER_SCRIPT = """
 (() => {

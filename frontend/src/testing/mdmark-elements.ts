@@ -121,7 +121,7 @@ class FakeMap extends HTMLElement {
 }
 
 /** `<mdmark-table>` が受け付ける機能（mdmark の `TABLE_ELEMENT_FEATURES`） */
-const TABLE_ELEMENT_FEATURES = new Set(["sort", "pin", "filter", "resize", "count", "columns", "reorder", "add"]);
+const TABLE_ELEMENT_FEATURES = new Set(["sort", "pin", "filter", "resize", "count", "columns", "reorder", "add", "rowpress"]);
 
 class FakeTable extends HTMLElement {
   #features: Record<string, { enabled: false }> = {};

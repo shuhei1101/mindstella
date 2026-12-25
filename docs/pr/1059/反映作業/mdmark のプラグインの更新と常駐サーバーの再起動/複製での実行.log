@@ -1,0 +1,75 @@
+==> 置き換えた箇所
+/home/shuhei2441/.claude/plugins/installed_plugins.json -> {一時フォルダ}/installed_plugins.json
+"mdmark-mcp.service" -> "mdmark-pr1059-replica.service"
+127.0.0.1:8782 -> 127.0.0.1:18782
+/home/shuhei2441/.local/state/mdmark/reflection-pr1059.json -> {一時フォルダ}/state/reflection-pr1059.json
+mdmark-mcp.service.d -> mdmark-pr1059-replica.service.d
+claude plugin marketplace update・claude plugin update -> 複製の記録の project の範囲を、user の範囲と同じ commit に書き換える処理
+常駐サーバー -> ポート 18782・一時の設定と状態のフォルダを使用する一時の unit mdmark-pr1059-replica.service（起動の方法は本物と同じ npx）
+==> 複製の始めの状態
+常駐サーバー: v0.17.1+develop.8ba79ec
+==> 実行（8 秒・終了コード 0）
+前提確認: ok
+プラグイン（user）の今の commit: 612c9d86ce89b0bf4bc5000546391a0fe02ecdfc（v0.17.2 を含む）
+プラグイン（project）の今の commit: e188c6159e0ed4baa4b1678514687bd1ed240688（v0.17.2 を含まない）
+mdmark-pr1059-replica.service の稼働中のバージョン: v0.17.1+develop.8ba79ec（v0.17.2 を含まない）
+切り戻しで起動する commit: 55bcff348854e9f791eb79f91ff46d4dfafac06a
+プラグイン（user）: skipped
+プラグイン（project）: changed（612c9d86ce89b0bf4bc5000546391a0fe02ecdfc）
+常駐サーバーの再起動: changed（v0.17.2+develop.d828f68）
+==> 確認（0 秒・終了コード 0）
+プラグイン mdmark@mdmark（user）: ok
+612c9d86ce89b0bf4bc5000546391a0fe02ecdfc は v0.17.2 を含む
+プラグイン mdmark@mdmark（project）: ok
+612c9d86ce89b0bf4bc5000546391a0fe02ecdfc は v0.17.2 を含む
+常駐サーバー mdmark-pr1059-replica.service: ok
+v0.17.2+develop.d828f68 は v0.17.2 を含む
+==> 再実行（適用済み）（0 秒・終了コード 0）
+前提確認: ok
+プラグイン（user）の今の commit: 612c9d86ce89b0bf4bc5000546391a0fe02ecdfc（v0.17.2 を含む）
+プラグイン（project）の今の commit: 612c9d86ce89b0bf4bc5000546391a0fe02ecdfc（v0.17.2 を含む）
+mdmark-pr1059-replica.service の稼働中のバージョン: v0.17.2+develop.d828f68（v0.17.2 を含む）
+プラグイン（user）: skipped
+プラグイン（project）: skipped
+常駐サーバーの再起動: skipped
+==> 切り戻し（44 秒・終了コード 0）
+適用の前の値の記録: ok（{一時フォルダ}/state/reflection-pr1059.json）
+プラグインの切り戻し: changed
+常駐サーバーの切り戻し: changed（v0.17.1+develop.8ba79ec・55bcff348854e9f791eb79f91ff46d4dfafac06a）
+==> 切り戻しの後の比較
+プラグインの記録: ok 
+常駐サーバー: v0.17.1+develop.8ba79ec
+==> 常駐サーバーを停止した状態からの実行
+MainPID: 0
+==> 疎通確認（停止中）（2 秒・終了コード 0）
+Claude Code: ok（2.1.358 (Claude Code)）
+mdmark のリモート: ok（612c9d86ce89b0bf4bc5000546391a0fe02ecdfc	refs/heads/develop）
+v0.17.2 のタグ: ok（d828f683ff5ecb6eae8bc0cb6889ab1a0b03cf57）
+プラグインの記録: ok（user=612c9d86ce89b0bf4bc5000546391a0fe02ecdfc・project=e188c6159e0ed4baa4b1678514687bd1ed240688）
+mdmark-pr1059-replica.service: ok（MainPID 0・バージョン 応答なし）
+==> 実行（停止中）（8 秒・終了コード 0）
+前提確認: ok
+プラグイン（user）の今の commit: 612c9d86ce89b0bf4bc5000546391a0fe02ecdfc（v0.17.2 を含む）
+プラグイン（project）の今の commit: e188c6159e0ed4baa4b1678514687bd1ed240688（v0.17.2 を含まない）
+mdmark-pr1059-replica.service の稼働中のバージョン: 応答なし（MainPID 0）
+プラグイン（user）: skipped
+プラグイン（project）: changed（612c9d86ce89b0bf4bc5000546391a0fe02ecdfc）
+常駐サーバーの再起動: changed（v0.17.2+develop.d828f68）
+==> 確認（0 秒・終了コード 0）
+プラグイン mdmark@mdmark（user）: ok
+612c9d86ce89b0bf4bc5000546391a0fe02ecdfc は v0.17.2 を含む
+プラグイン mdmark@mdmark（project）: ok
+612c9d86ce89b0bf4bc5000546391a0fe02ecdfc は v0.17.2 を含む
+常駐サーバー mdmark-pr1059-replica.service: ok
+v0.17.2+develop.d828f68 は v0.17.2 を含む
+==> 切り戻し（停止中）（45 秒・終了コード 0）
+適用の前の値の記録: ok（{一時フォルダ}/state/reflection-pr1059.json）
+プラグインの切り戻し: changed
+常駐サーバーの切り戻し: changed（v0.17.1+develop.8ba79ec・55bcff348854e9f791eb79f91ff46d4dfafac06a）
+==> 切り戻しの後の比較
+プラグインの記録: ok 
+常駐サーバー: v0.17.1+develop.8ba79ec
+==> 後片付け
+停止の所要時間: 0.1 秒
+本物の mdmark のプラグインの記録: 変更なし
+本物の常駐サーバーの MainPID: 変更なし
