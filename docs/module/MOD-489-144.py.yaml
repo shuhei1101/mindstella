@@ -939,3 +939,17 @@ functions:
         mock: なし
         expected: その文字列 / `ab` / 空文字
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `pane_lock`（ペインの入力の鍵） | 鍵・lock・ペイン・pane・`_pane_locks` | このファイルの `enter` の中の `_pane_locks` の参照 | 既存を広げる。鍵の表は `_pane_locks` をそのまま使用し、引く処理を `enter` から分けて公開する |
+    | `paste_lock`（貼り付けの鍵の属性） | 鍵・lock・貼り付け・paste | このファイルの `_paste_lock` | 既存を使用する。名前の付いたバッファを共有するため、同じ鍵を読み取り専用で公開する |
+    | `reconnect_lock`・`_reconnect_locks`（再接続の鍵） | 鍵・lock・再接続・reconnect・排他 | このファイルの `_pane_locks`、『[workspaces.py](id:MOD-531-3)』の `WorkspaceLocks` | 別に新規作成する。再接続の鍵は結果を待つ間も持つため、`_pane_locks` と同じ鍵にするとコメントの入力を待たせる。`WorkspaceLocks` は依頼の順番の鍵で、単位と意味が違う |
+    | `TIMEOUT_REASON`（時間切れの理由） | 時間切れ・timeout・理由 | このファイルの `is_session_alive`・`paste_to_pane` のリテラル `時間切れ` | 既存を広げる。同じリテラルを 1 つの定数にまとめ、呼び出し側の判定にも使用する |
+    | `read_appended`（追記された行の読み込み） | 追記・jsonl・会話の記録・appended・sizes | このファイルの `find_delivery` の中の読み込み | 既存を広げる。`find_delivery` から読み込みを分け、`find_delivery` と『[mcp_reconnect.py](id:MOD-1065-2)』が使用する |
+    | `message_text`（行の本文） | 本文・content・text・message | このファイルの `_message_text` | 既存を使用する。別のモジュールから呼ぶため、名前から `_` を除いて公開する |
+
+    <!-- /table -->

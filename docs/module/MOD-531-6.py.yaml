@@ -328,6 +328,12 @@ functions:
         condition: '`parametrize`: `source: resume`・`flow: src#doc` / `source: startup`・`flow: None` / `source: compact`・`flow: src#doc`'
         mock: なし
         expected: '`再開`・`src#doc`・`mindstella/startup` を含む / `起動`・`mindstella/startup` を含み、進め方の文書の行を含まない / `圧縮`・`src#doc`・`mindstella/startup`・`COMPACT_REREAD_LINE` を含む。どれも `RECONNECT_GUIDE` を含んで `/mindstella:` を含まず、`compact` 以外は `COMPACT_REREAD_LINE` を含まない'
+      - name: test_fallback_context_when_reconnect_guide
+        case: 正常
+        summary: 接続をやり直す案内が、プロンプトファイルの文と一致する
+        condition: 同梱の `session-start.yaml` の部品 `guide` の本文を読み込む
+        mock: なし
+        expected: 本文に `RECONNECT_GUIDE` と同じ行がある
   - name: balancer_account_from
     title: 借りたアカウント名を取り出す
     kind: 関数
@@ -414,6 +420,7 @@ notes:
     | `RESUME_TIMEOUT_SEC` | timeout・上限・再開の状況 | このファイルの `POST_TIMEOUT_SEC` | 別に新規作成する。非機能要件で値の根拠を分けており、出来事の送信の上限とは意味が違う |
     | `RULES_TIMEOUT_SEC` | timeout・上限・子プロセス | 『check_env.py』の `_PROBE_TIMEOUT_SEC`、『ensure_server.py』の `START_TIMEOUT_SEC` | 別に新規作成する。待つ処理が違い、値の根拠も違う |
     | `FALLBACK_SCRIPT` | スクリプト・パス・`__file__` | 無い | 別に新規作成する |
+    | `RECONNECT_GUIDE` | 案内・再接続・reconnect・guide・`mindstella session` | `session-start.yaml` の部品 `guide` に追加する同じ文、このファイルの `COMPACT_REREAD_LINE`（別の指示） | 別に新規作成する。この文を使用するのは、仮想環境の Python で `session-start.yaml` を描けなかった場合で、標準ライブラリのみで動くフックは YAML を読み込めないため、同じ文を 2 か所に配置する。文の一致は単体テストで確認する |
 visibility: internal
 lead: SessionStart のフックの入口。出来事を送信し、再開の状況と注入文を返す。
 data_models:

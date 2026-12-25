@@ -85,7 +85,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
     usecase: MCP サーバーへの接続をやり直す
     summary: Esc を 1 回送信してから、管理画面の表示が変わるのを待つ秒数
-    value: '1.0'
+    value: '0.2'
     refs:
       - NFR-489-1#requirements[MCP の管理画面が閉じるのを待つ上限]
   - name: MAX_ESCAPES
@@ -184,6 +184,9 @@ functions:
          - 結果の行の場合、入力の鍵を解放して `RESULT_POLL_SEC` 待つ。最初に見つけてから `NOTICE_CLEAR_TIMEOUT_SEC` を過ぎたら、`ApiError`（409、`screen`）を送出する
       4. 入力の鍵を持たずに結果を待つ（結果を待つ）
       5. 再接続の鍵を解放する（例外の場合も解放する）
+         - 1〜4 で 502 の `ApiError` を捕まえた場合、記録してから送出し直す（API とツールの起点は `ApiError` を記録しないため）
+           - `[WARNING]` `mindstella.mcp_reconnect.failed`（ワークスペースの ID・セッションの ID・`stage`・理由）
+         - ほかの `ApiError`（404・409）は、応答で足りるため記録しない
       6. 結果に `HINTS` の案内を加えて返却する
          - `[INFO]` `mindstella.mcp_reconnect.finished`（ワークスペースの ID・セッションの ID・`result`・`reconnected`・`total`）
     exceptions:
@@ -226,6 +229,13 @@ functions:
         mock: '`ctx.tmux`・`run`（呼ばれないことを確認する）'
         expected: '`ApiError`（409、`reconnecting`）'
         exception: 同じペインの再接続の途中
+      - name: test_reconnect_mcp_when_failure_logged
+        case: 異常
+        summary: 502 のみを記録して送出し直す
+        condition: '`parametrize`: `paste-buffer` が終了コード 1 / 端末の設定のファイルが無い / 書きかけの文字がある'
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`ApiError` の `stage` が `paste` / `source` / `input_not_empty`。前の 2 つは、ワークスペースの ID・セッションの ID・`stage`・理由を持つ `WARNING` の記録が 1 件あり、最後は無い'
+        exception: 貼り付けの失敗・端末の設定のファイルを参照できない
   - name: _resolve_target
     title: 対象の決定
     kind: 関数

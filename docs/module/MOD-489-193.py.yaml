@@ -25,6 +25,14 @@ constants:
     value: '`mcp_reconnect.RESULT_TIMEOUT_SEC + mcp_reconnect.NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC`（69 秒）'
     refs:
       - IF-489-56#constraints[session のサブコマンド]
+  - name: SESSION_LIST_TIMEOUT_SEC
+    title: セッションの一覧の打ち切り
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: '`session reconnect-mcp` でワークスペースを指定した場合に、`GET /workspaces/{id}/sessions` の応答を打ち切る秒数。移し替えが済むまでの待ちの余裕を、再接続の応答の打ち切りと同じ値にする。移し替えを待つ上限（300 秒）までは待たず、入力していない旨と再実行の案内を出す（コマンドの全体を Bash の時間切れの 600 秒に収めるため）'
+    value: '`_REQUEST_MARGIN_SEC`（10 秒）'
+    refs:
+      - IF-489-56#constraints[session のサブコマンド]
 functions:
   - name: find_plugin_dir
     title: プラグインのフォルダの引き当て
@@ -299,7 +307,8 @@ functions:
       description: 0 再接続できたか、必要なサーバーが無い / 1 確認できないか、入力しなかった / 2 対象が無い
     process: |-
       1. 対象を決める
-         - `{ワークスペース}` がフォルダの場合、そのワークスペースの ID（『workspace_id.py』の `workspace_id_of`）、フォルダでない場合、値を ID にする。MindStella のセッションの ID は、`GET /workspaces/{id}/sessions` の `sessions` の先頭の `id` にする
+         - `{ワークスペース}` がフォルダの場合、そのワークスペースの ID（『workspace_id.py』の `workspace_id_of`）、フォルダでない場合、値を ID にする。MindStella のセッションの ID は、`GET /workspaces/{id}/sessions` を `SESSION_LIST_TIMEOUT_SEC` で呼び、`sessions` の先頭の `id` にする
+           - `OSError`・`http.client.HTTPException` を捕まえた場合、セッションの一覧を取得できないため入力していないことと、時間をおいて再実行する案内を標準エラーに出して 1 を返却する
            - 応答が 200 でない場合、`detail` を標準エラーに出して 1 を返却する
            - `sessions` が空の場合、MindStella のセッションが無い旨を標準エラーに出して 1 を返却する
          - `{ワークスペース}` を省いた場合、`MINDSTELLA_WORKSPACE` と `MINDSTELLA_SESSION` にする
@@ -327,7 +336,7 @@ functions:
       - name: test_run_reconnect_mcp_when_failed
         case: 異常
         summary: 確認できない場合は理由を出して 1
-        condition: '`parametrize`: `result` が `failed` / `unconfirmed` / 409 と `detail` / 404 で本文が無い / `TimeoutError` / `http.client.IncompleteRead` / セッションの一覧が空'
+        condition: '環境変数の自身のセッションを対象にする（最後の条件のみ、ワークスペースを指定する）。`parametrize`: POST の応答の `result` が `failed` / `unconfirmed` / 409 と `detail` / 404 で本文が無い / POST が `TimeoutError` / POST が `http.client.IncompleteRead` / GET の `sessions` が空'
         mock: '`request`'
         expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、順に `line` と `hint` / `hint` / `detail` / `mindstella server restart` / 入力済みかを確認できない旨 / 同じ / セッションが無い旨がある'
       - name: test_run_reconnect_mcp_when_target_missing
@@ -336,6 +345,12 @@ functions:
         condition: '`argv` が空で、`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` のどちらかが無い'
         mock: '`request`（呼ばれないことを確認する）'
         expected: 2 を返却し、標準エラーにワークスペースを指定する案内がある
+      - name: test_run_reconnect_mcp_when_list_fails
+        case: 異常
+        summary: セッションの一覧を取得できなければ、再接続を依頼せずに 1
+        condition: 'ワークスペースの ID を指定する。`parametrize`: `GET /workspaces/{id}/sessions` が `TimeoutError` / `ConnectionRefusedError` / `http.client.IncompleteRead` を送出する'
+        mock: '`request`'
+        expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、入力していない旨と再実行の案内がある。GET の打ち切りが `SESSION_LIST_TIMEOUT_SEC` で、POST が呼ばれない'
 visibility: internal
 lead: 起動スクリプトの処理。プラグインのフォルダを引き当て、MindStella の API でワークスペースと MindStella のセッションを作る。
 data_models:
@@ -364,3 +379,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `run_reconnect_mcp`・`RECONNECT_REQUEST_TIMEOUT_SEC` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[mcp_reconnect.py](id:MOD-1065-2)』の定数を使用する |
+    | `SESSION_LIST_TIMEOUT_SEC` | timeout・打ち切り・一覧・`_STATUS_TIMEOUT_SEC` | `_STATUS_TIMEOUT_SEC`（移し替えを待たない経路の 2 秒）、`_REQUEST_MARGIN_SEC`（移し替えが済むまでの余裕の 10 秒） | 既存を使用する。値は `_REQUEST_MARGIN_SEC` を参照し、用途が分かる名前を付ける |
