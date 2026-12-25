@@ -17,7 +17,7 @@ updated undefined with 41 errors (error count didn't change)
 Contracts
 ---------
 
-Analyzed 72 files, 343 dependencies.
+Analyzed 73 files, 344 dependencies.
 ------------------------------------
 
 scripts の層 KEPT
@@ -35,4 +35,4 @@ Contracts: 1 kept, 0 broken.
 > lint:css
 > node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
 
-終了コード 0
+終了コード: 0

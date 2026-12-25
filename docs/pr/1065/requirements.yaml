@@ -143,7 +143,7 @@ docs:
     updated_at: '2026-12-25T17:43:02.273336+00:00'
   - page: docs/module/MOD-489-156.yaml
     new: false
-    change: 依存の向きの層と構成図に、新規の 2 モジュールを追加
+    change: 依存の向きの層に新規の 3 モジュール、構成図に再接続の処理を追加
     status: done
     updated_by: planner
     updated_at: '2026-12-25T17:43:02.273336+00:00'
@@ -161,10 +161,16 @@ docs:
     updated_at: '2026-12-25T17:43:02.273336+00:00'
   - page: docs/module/index.yaml
     new: false
-    change: MOD-1065-1・MOD-1065-2 の行を追加
+    change: MOD-1065-1・MOD-1065-2・MOD-1065-3 の行を追加
     status: done
     updated_by: planner
     updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-1065-3.py.yaml
+    new: true
+    change: 再接続で待つ上限（reconnect_limits.py）の設計書を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T18:17:14.414957+00:00'
 scope_out:
   - item: 全ての MindStella のセッションへの一斉入力
     reason: 動いていないセッションや作業中のセッションにも入力されるため、Issue で見送った案
