@@ -46,8 +46,10 @@ docs:
     status: todo
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: mdmark が保存する本文の状態に表の列の幅と map の図の変えた高さを追加し、「表の列幅は保存しない」を削除する。録音中の再生の正常系に、読み込み前の動画のスライダーの条件を追加する
-    status: todo
+    change: mdmark が保存する本文の状態に表の列の幅と map の図の変えた高さを追加し、「表の列幅は保存しない」を削除する。動画・音声の読み込みの時機と、録音中に読み込み前の動画の再生位置を動かす正常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:13:49.621576+00:00'
   - page: docs/component/CMP-489-6.tsx.yaml
     new: false
     change: mdmark が保存する本文の状態に、表の列の幅と map の図の変えた高さを追加する

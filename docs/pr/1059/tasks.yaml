@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T03:11:03.573543+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-489-70 の、mdmark が保存する本文の状態の一覧と、録音中の再生の正常系（読み込み前の動画のスライダー）
+    status: done
+    note: IF-489-70 の、mdmark が保存する本文の状態の一覧・動画と音声の読み込みの時機・録音中の再生の正常系（読み込み前の動画のスライダー）
+    updated_by: planner
+    updated_at: '2026-12-25T03:13:52.932219+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・説明文を変えないため対象外
