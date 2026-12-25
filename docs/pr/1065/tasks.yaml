@@ -86,7 +86,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T17:43:04.047052+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: 公開ドキュメント『コマンド』『常駐サーバーを起動する』に、再接続のコマンドとツールを追加
+    updated_by: planner
+    updated_at: '2026-12-25T17:54:19.164707+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

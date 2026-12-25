@@ -72,11 +72,15 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: サブコマンド session reconnect-mcp とツール reconnect_mcp を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:54:18.573370+00:00'
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: ツールが無い場合の手順に、MindStella のセッションが自身で接続をやり直す方法を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:54:18.573370+00:00'
   - page: docs/interface/IF-531-7.yaml
     new: false
     change: 決まりも取得できない場合の短い注入文に、接続をやり直すコマンドの案内を追加
