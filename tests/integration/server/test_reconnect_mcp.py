@@ -47,6 +47,13 @@ unset TMUX TMUX_PANE
 exec {tmux} -u "$@"
 """
 
+# 受けた引数を 1 行ずつ記録してから本物を呼ぶ tmux
+RECORDING_TMUX = """#!/bin/sh
+printf '%s\\n' "$*" >> '{calls}'
+unset TMUX TMUX_PANE
+exec {tmux} -u "$@"
+"""
+
 
 @pytest.fixture
 def world(session_world: SessionWorld) -> SessionWorld:
@@ -177,9 +184,15 @@ def test_normal_when_previous_notice_shown(
     comment = make_comment("C-1")
     del comment["target"]
     write_comments(world.folder("budget"), comment)
-    # 実行（前の通知が出ている間にコメントを送信し、届いた後に通知を消す）
+    calls = world.record_dir / "tmux-calls"
+    calls.touch()
+    (world.tools_dir / "tmux").write_text(
+        RECORDING_TMUX.format(calls=calls, tmux=world.real_tmux), encoding="utf-8"
+    )
+    # 実行（再接続が前の通知の画面を参照した後にコメントを送信し、届いた後に通知を消す）
     with ThreadPoolExecutor(max_workers=1) as pool:
         waiting = pool.submit(_reconnect, claude)
+        wait_until(lambda: "capture-pane" in calls.read_text(encoding="utf-8"))
         sent = post_json(
             f"http://127.0.0.1:{world.port}/w/{claude.workspace_id}/", "/api/comments/send", {"ids": ["C-1"]}
         )
