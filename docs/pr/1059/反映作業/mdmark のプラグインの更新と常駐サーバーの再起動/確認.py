@@ -5,14 +5,14 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import PLUGIN, SCOPES, SERVICE, TAG, contains_tag, plugin_entry, revision_of, server_version  # noqa: E402
+from common import PLUGIN, SCOPES, SERVICE, SERVICE_URL, TAG, contains_tag, main_pid, plugin_entry, revision_of, running_version  # noqa: E402
 
 
 def server_revision() -> tuple[str, str]:
     """稼働中の常駐サーバーのバージョンと、ビルドの元の commit かタグを返却する。"""
-    version = server_version()
+    version = running_version()
     if version is None:
-        raise RuntimeError(f"{SERVICE} が応答しません（停止中）")
+        raise RuntimeError(f"{SERVICE_URL} の initialize に応答がありません（MainPID {main_pid()}）")
     return version, revision_of(version)
 
 

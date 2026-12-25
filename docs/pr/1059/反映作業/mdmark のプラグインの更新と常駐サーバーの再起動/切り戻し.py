@@ -9,12 +9,12 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DROP_IN, INSTALLED_PLUGINS, PLUGIN, RECORD, restart_server, server_version  # noqa: E402
+from common import DROP_IN, INSTALLED_PLUGINS, PLUGIN, RECORD, restart_server, running_version  # noqa: E402
 
 
 def restore_server(version: str, commit: str) -> None:
     """起動する commit を一時の設定で指定し、常駐サーバーを再起動する。停止中は起動のみになる。"""
-    if server_version() == version:
+    if running_version() == version:
         print("常駐サーバーの切り戻し: skipped")
         return
     DROP_IN.parent.mkdir(parents=True, exist_ok=True)

@@ -18,12 +18,13 @@ from common import (  # noqa: E402
     SERVICE,
     TAG,
     contains_tag,
+    main_pid,
     package_commit,
     plugin_entry,
     restart_server,
     revision_of,
     run_network,
-    server_version,
+    running_version,
 )
 
 
@@ -69,14 +70,14 @@ def main(argv: list[str]) -> int:
     step = "前提確認"
     try:
         commits = {scope: str(plugin_entry(scope)["gitCommitSha"]) for scope in SCOPES}
-        version = server_version()
+        version = running_version()
         scopes = [scope for scope, commit in commits.items() if not contains_tag(commit)]
         restart = version is None or not contains_tag(revision_of(version))
         print("前提確認: ok")
         step = "計画"
         for scope, commit in commits.items():
             print(f"プラグイン（{scope}）の今の commit: {commit}（{TAG} を{'含まない' if scope in scopes else '含む'}）")
-        print(f"{SERVICE} の稼働中のバージョン: {'応答なし（停止中）' if version is None else f'{version}（{TAG} を' + ('含まない）' if restart else '含む）')}")
+        print(f"{SERVICE} の稼働中のバージョン: {f'応答なし（MainPID {main_pid()}）' if version is None else f'{version}（{TAG} を' + ('含まない）' if restart else '含む）')}")
         if restart and version is not None:
             print(f"切り戻しで起動する commit: {package_commit(version)}")
         for scope in SCOPES:

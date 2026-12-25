@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import MDMARK_CLONE, SCOPES, SERVICE, TAG, main_pid, plugin_entry, run, server_version  # noqa: E402
+from common import MDMARK_CLONE, SCOPES, SERVICE, TAG, main_pid, plugin_entry, run, running_version  # noqa: E402
 
 
 def main() -> int:
@@ -15,7 +15,7 @@ def main() -> int:
         "mdmark のリモート": lambda: run("git", "-C", str(MDMARK_CLONE), "ls-remote", "origin", "refs/heads/develop"),
         f"{TAG} のタグ": lambda: run("git", "-C", str(MDMARK_CLONE), "rev-parse", f"{TAG}^{{commit}}"),
         "プラグインの記録": lambda: "・".join(f"{scope}={plugin_entry(scope)['gitCommitSha']}" for scope in SCOPES),
-        SERVICE: lambda: f"MainPID {main_pid()}・バージョン {server_version() or '応答なし（停止中）'}",
+        SERVICE: lambda: f"MainPID {main_pid()}・バージョン {running_version() or '応答なし'}",
     }
     failed = False
     for label, check in checks.items():

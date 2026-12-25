@@ -47,6 +47,8 @@ READY_INTERVAL_SECONDS = 1
 # 端末の中で完結するコマンドと、稼働中のサーバーへの要求の上限
 COMMAND_TIMEOUT_SECONDS = 20
 REQUEST_TIMEOUT_SECONDS = 5
+# 稼働中のサーバーが応答しない場合に、再取得を続ける上限（1 回の要求の上限の 6 回分）
+RESPONSE_TIMEOUT_SECONDS = 30
 
 
 class TransientError(RuntimeError):
@@ -152,6 +154,16 @@ def wait_until(condition: Callable[[], bool], *, deadline: float) -> bool:
             return False
         time.sleep(READY_INTERVAL_SECONDS)
     return True
+
+
+def running_version() -> str | None:
+    """稼働中の常駐サーバーのバージョンを返却する。主プロセスがあれば上限まで再取得し、停止中か上限まで応答が無ければ None。"""
+    deadline = time.monotonic() + RESPONSE_TIMEOUT_SECONDS
+    while True:
+        version = server_version()
+        if version is not None or main_pid() == "0" or time.monotonic() >= deadline:
+            return version
+        time.sleep(READY_INTERVAL_SECONDS)
 
 
 def restart_server() -> str:
