@@ -1,0 +1,140 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みを修正する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 書き込みにあるスレッドの ID のリンクから開く操作と、左のパネルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: ボードのカードから詳細を開く操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のボードのカードから本文を開く操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 本文で選んだ箇所をコメントの入力に添える操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中に項目を移って戻った後の結果の受け取りと、録音していた書き込みへの切り替えの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 本文にあるスレッドの ID のリンクから開く操作と、詳細を閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: 項目へのコメントの入力と、レビュー中のコメントを修正する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 本文で選んだ文字列から全体の検索を開く操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 絞り込みのドロワーを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 既定を変える確認のモーダルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴のモーダルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 保存待ちのパネルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 項目の追加の入力を閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定のパネルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/module/MOD-1054-2.ts.yaml
+    new: false
+    change: 使用する側に 6 か所を追加し、6 か所を維持するとした判定の表を削除する。参照してよい場面に、購読と後に記載した `useEffect` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: docs/module/MOD-988-4.ts.yaml
+    new: false
+    change: 最新の `openThread` を『use-latest』で参照することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: docs/module/MOD-489-134.ts.yaml
+    new: false
+    change: 結果を適用する処理を『use-latest』で参照することと呼び出しの位置、入力欄が変わった後の単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: docs/module/MOD-489-22.tsx.yaml
+    new: false
+    change: 本文のイベントが呼ぶ処理を『use-latest』で参照することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: docs/module/MOD-1017-3.ts.yaml
+    new: false
+    change: 録音していた入力欄を開く要求の処理を『use-latest』で参照することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: docs/module/MOD-489-60.tsx.yaml
+    new: false
+    change: 項目の押下で使用する値を『use-latest』で参照することと、再描画で関数を替えた後の単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: docs/module/MOD-1024-1.ts.yaml
+    new: false
+    change: 候補を返却する関数を『use-latest』で参照することと、再描画で関数を替えた後の単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: use-latest.ts の行の概要文を、参照してよい場面に合わせる（『実装』の工程で修正する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:06:27.912110+00:00'
+scope_out:
+  - item: list-screen・use-list-scroll・send-form の ref の記録の置き換え
+    reason: '`useLayoutEffect` での記録か、記録と同じ `useEffect` で別の処理も行うため、`useLatest` と処理が異なる（MOD-1054-2 の表）'
+    plan: none
+  - item: use-voice-input の文字起こしの不具合の調査
+    reason: '要望に含まれない。原因の特定は #788 が扱う'
+    plan: '#788'
+  - item: 端末の負荷が高い間に、ストーリーの操作（play）が待ちの上限を超えて結合テストが fail する件
+    reason: 要望に含まれない。結合テストの実行で見つけた。置き換えの前後で同じ傾向になり、この変更は原因ではない
+    plan: '#1061'
