@@ -176,6 +176,7 @@ classes:
           type: None
           description: 何も返さない
         process: |-
+          1.〜3. は `detect` で実行する
           1. 書き換えのマーカーを再作成する（`_signature_of`）。前と同じなら 4. へ
           2. 書き換えの鍵と `.mindstella.lock` を取り（『読み書きと検証』の `workspace_lock`）、今の中身を読む（`take_snapshot`）
              - 種類の YAML が読めない・`items` が配列でない場合、そのファイルは前回の中身のままにして比べない。初めてのときだけログに残す
@@ -186,7 +187,7 @@ classes:
              - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残し、重なった ID を求めずに終える（次の回で再記録する）
                - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`
              - 重なった ID を求め（`find_duplicate_ids`）、前に通知したものと違えば `_duplicates` を置き換え、空でない場合のみペインへ貼り付ける（`paste_duplicates`）
-          4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を `None` にする
+          4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を鍵の中で `None` にする（鍵を放した後に `None` にすると、その間に `commit` のスレッドの `detect` が記録した時刻を失い、外部の変更が自動でまとめられないため）
           5. `_glossary_pending` が真で、`_glossary_retry_at` が `None` か過ぎていて、`.git/MERGE_HEAD`・`.git/index.lock` が無く、`_glossary_thread` が動いていなければ、鍵とロックを放した後に照合のデーモンのスレッドを始め、待たずに戻る（スレッドは `sync_glossary` を 1 回呼ぶ。project-index の `write_docs` は `.mindstella.lock` を取らず、待ちの間にツールの書き込みを止めないため。project-index に届かない・応答が遅い間も変更の検知を止めないため）
              - `sync_glossary` が例外を送出した場合、例外の種類によらず `_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする（時刻を過ぎた後の `poll` で照合し直す）。例外の種類と本文が `_glossary_failed_logged` と違うときだけ、スタックトレースつきでログに残してその値にする
                - `[ERROR]` `[change-detection] {ワークスペースの ID} glossary_failed`
@@ -362,6 +363,23 @@ classes:
             condition: '`list_terms` の中で `_glossary_generation` を 1 進め、`sync_glossary` を呼ぶ'
             mock: '`list_terms`・`write_docs`'
             expected: '`_glossary_pending` が真'
+      - name: detect
+        title: 書き換えの記録
+        kind: メソッド
+        summary: 書き換えのマーカーが変わった場合に、中身を読み込んで違いを記録する。`poll` と `detect_now` が呼ぶ
+        returns:
+          type: None
+          description: 何も返却しない
+        process: |-
+          1. `poll` の処理 1.〜3. を実行する。鍵を取った後にもマーカーを比べ、先に実行した検知が記録していれば何もしない（検知のスレッドと `commit` のスレッドが同時に呼ぶため）
+          2. 記録した場合、書き換えを見つけたときに呼ぶ関数（`on_changed`）を呼ぶ
+        unit_tests:
+          - name: test_detect
+            case: 正常
+            summary: 書き換えを間隔を待たずに記録する
+            condition: 応答の途中のセッションで、Markdown の資料 A-1 を書き込んだ直後に `detect` を 2 回呼ぶ
+            mock: '`classify_writer`（`ai` を返却する）'
+            expected: '`pending.added` と点検待ちが A-1 の 1 件で、`on_changed` が 1 回呼ばれる'
 functions:
   - name: take_snapshot
     title: 今の中身を読む
@@ -554,9 +572,9 @@ functions:
       description: 何も返さない
     process: |-
       1. 項目の履歴と記録を読む（『変更履歴』の `load_item_history`・`load_changes`）。書いた元が違う変更が入っていれば先にまとめる（`flush_pending`）
-      2. 追加ごとに、連番を振り（`advance_seq`）、`created`・`updated`・`updated_by`・`seq`・`added_seq` の行を作り、`pending.added` に追加する（`note_pending`、`by` は書いた元）
-      3. 変更ごとに、1 回分を作り（`make_entry`、`by` は書いた元）、あれば連番を振って行の `seq`・`updated`・`updated_by` を書き換え、行に積み（`history_limit`、`stack_history`。`read_seq` は 1. の `load_changes` が入れた前回参照した時点）、保持する回数が 0 より大きければ `pending.changed` に追加する
-      4. 削除ごとに、連番を振り、`pending.removed` に追加して（`note_removed`）、行を削除する
+      2. 追加ごとに、連番を振り（`advance_seq`）、`created`・`updated`・`updated_by`・`seq`・`added_seq` の行を作り、`pending.added` に追加する（`note_pending`、`by` は書いた元）。書いた元が `ai` で、Markdown の本文を持つなら、点検待ちに追加する（`note_body_waiting`）
+      3. 変更ごとに、1 回分を作り（`make_entry`、`by` は書いた元）、あれば連番を振って行の `seq`・`updated`・`updated_by` を書き換え、行に積み（`history_limit`、`stack_history`。`read_seq` は 1. の `load_changes` が入れた前回参照した時点）、保持する回数が 0 より大きければ `pending.changed` に追加する。書いた元が `ai` で、変更の後が Markdown の本文を持ち、本文の中身か形式が変わったなら、保持する回数によらず点検待ちに追加する
+      4. 削除ごとに、連番を振り、`pending.removed` に追加して（`note_removed`）、行を削除する。書いた元によらず、点検待ちからも削除する（`drop_body_waiting`）
       5. `history.yaml` と `changes.yaml` を一時ファイルに書いてから `os.replace` で置き換える（`OSError` は一時ファイルを削除して `WriteFailedError`）
     exceptions:
       - name: WriteFailedError
@@ -581,6 +599,18 @@ functions:
         condition: 保持する回数 1、`read_point.json` の `read_seq` 4、`changes.yaml` の前のバージョンの `read_seq` 1。D-1 が `seq` 5・3 の回を持ち、外で書き換える
         mock: なし（`state_root` は `tmp_path`）
         expected: D-1 の `history` が今回・`seq` 5 の 2 回で、`history_dropped_seq` が 3
+      - name: test_record_diff_when_body_waiting
+        case: 正常
+        summary: AI が Markdown の本文を追加・変更した項目のみを点検待ちにする
+        condition: '`parametrize`: Markdown の資料の追加 / HTML の資料の追加 / 本文の変更 / タイトルのみの変更 / HTML から Markdown への変更 / 保持する回数 0 の本文の変更 / `external` の本文の変更'
+        mock: '`now`'
+        expected: 点検待ちに ある / ない / ある / ない / ある / ある / ない
+      - name: test_record_diff_when_waiting_removed
+        case: 正常
+        summary: 削除した項目を点検待ちから除く
+        condition: 点検待ちの A-1 の削除を `external` で記録する
+        mock: '`now`'
+        expected: '`body_check` のキーが無い'
   - name: find_duplicate_ids
     title: 重なった ID を求める
     kind: 関数
@@ -709,6 +739,41 @@ functions:
         condition: '`parametrize`: `docs/A-1.mark.md` を変えた / `terms.yaml` を変えた / `docs/A-2.html` を変えた / `decisions.yaml` だけ変えた'
         mock: なし
         expected: 真 / 真 / 偽 / 偽
+  - name: detect_now
+    title: 変更の検知の即時の実行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: ワークスペースの変更の検知を、間隔を待たずに 1 回実行する（鍵を取らずに呼ぶ）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの絶対パス
+    returns:
+      type: None
+      description: 何も返却しない
+    process: |-
+      1. 動いている変更の検知を取り出す（`detector_of`）
+         - 無い場合、何もしない
+      2. 書き換えを記録する（`ChangeDetector.detect`）
+         - 例外を送出した場合（UTF-8 として読み込めない本文がある場合など）、送出せずにログに残す（検知の失敗で `commit` を止めない）
+           - `[ERROR]` `[change-detection] {ワークスペースの ID} detect_failed`
+    unit_tests:
+      - name: test_detect_now
+        case: 正常
+        summary: 動いている検知のみを実行する
+        condition: '`parametrize`: 検知が動いている / 動いていない'
+        mock: '`ChangeDetector.detect`'
+        expected: 1 回呼ばれる / 呼ばれず、例外も送出しない
+      - name: test_detect_now_when_unreadable
+        case: 正常
+        summary: 読み込めない本文があっても例外を送出せずにログに残す
+        condition: 検知が動いているワークスペースの本文を、UTF-8 でない内容に書き換える
+        mock: なし
+        expected: 例外を送出せず、`detect_failed` の記録が 1 件
 constants:
   - name: POLL_INTERVAL_SEC
     title: 見る間隔

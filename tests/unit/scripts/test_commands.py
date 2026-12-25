@@ -18,6 +18,7 @@ from export_helpers import (
     write_export_preview_dir,
 )
 
+import body_check
 import builder
 import commands
 import errors
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
     )
 
     from external_docs import ExternalRef
+    from history import BodyWarning
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
@@ -1050,6 +1052,233 @@ def test_run_commit_when_hand_back_open_tasks(
     assert [(root / RECORD_DIR / name).read_bytes() for name in names] == before
 
 
+def _body_warning(item_id: str) -> BodyWarning:
+    """項目の本文の 1 行目の警告を作る。"""
+    return {"id": item_id, "file": f"docs/{item_id}.mark.md", "line": 1, "message": "誤り"}
+
+
+def _inspected(item_id: str, *, warned: bool = False, finished: bool = True) -> body_check.InspectedBody:
+    """中身が「本文」の、点検した本文を作る。"""
+    path = f"docs/{item_id}.mark.md"
+    return body_check.InspectedBody(
+        id=item_id,
+        path=path,
+        files={path: "本文\n"},
+        markers=frozenset(),
+        warnings=(_body_warning(item_id),) if warned else (),
+        finished=finished,
+    )
+
+
+def _inspection(*bodies: body_check.InspectedBody) -> body_check.BodyInspection:
+    """点検した本文から、鍵を取る前の点検の結果を作る（終えられなかった本文があれば理由を入れる）。"""
+    return body_check.BodyInspection(
+        waiting=tuple(body.id for body in bodies),
+        bodies=bodies,
+        unavailable=None,
+        failed=None if all(body.finished for body in bodies) else "時間切れ",
+        version="0.17.2",
+    )
+
+
+def _changes_yaml(changed: str, waiting: str, *, by: str = "ai") -> str:
+    """まだまとめていない変更と点検待ちを持つ changes.yaml の中身を作る（changed は ID の並び、waiting は要素の並び）。"""
+    return (
+        f"last_seq: 2\nsets: []\npending: {{added: [], changed: [{changed}], by: {by}}}\n"
+        f"body_check: {{waiting: [{waiting}]}}\n"
+    )
+
+
+@pytest.mark.parametrize("hand_back", [pytest.param(False, id="commit"), pytest.param(True, id="hand-back")])
+def test_run_commit_when_body_warnings(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    *,
+    hand_back: bool,
+) -> None:
+    """記載の警告があれば、外部の変更もまとめずに拒む（異常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        bodies={"A-1.mark.md": "本文\n"},
+        raw_files={"changes.yaml": _changes_yaml("A-1", "{id: A-1}", by="external")},
+    )
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", seen=False, published=False)))
+    names = ("changes.yaml", "threads.yaml")
+    before = [(root / RECORD_DIR / name).read_bytes() for name in names]
+    # 実行・検証
+    with pytest.raises(errors.BodyWarningsError) as exc_info:
+        commands.run_commit(
+            root, "a", now=_fixed_now, hand_back=hand_back, inspection=_inspection(_inspected("A-1", warned=True))
+        )
+    assert exc_info.value.lines == ["A-1: docs/A-1.mark.md:1: 誤り"]
+    assert [(root / RECORD_DIR / name).read_bytes() for name in names] == before
+
+
+@pytest.mark.parametrize(
+    ("force", "expected"),
+    [
+        pytest.param(
+            False,
+            ["T-1: 未着手: T-1の題", f"エラー: {errors.BODY_WARNINGS_MESSAGE}", "A-1: docs/A-1.mark.md:1: 誤り"],
+            id="both",
+        ),
+        pytest.param(True, ["T-1: 未着手: T-1の題"], id="forced"),
+    ],
+)
+def test_run_commit_when_hand_back_and_body_warnings(
+    make_workspace: MakeWorkspace, make_item: MakeItem, expected: list[str], *, force: bool
+) -> None:
+    """タスクと警告を 1 回で並べ、強制ではタスクのみで拒む（異常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("T-1"),
+        make_item("A-1"),
+        bodies={"A-1.mark.md": "本文\n"},
+        raw_files={"changes.yaml": _changes_yaml("A-1", "{id: A-1}")},
+    )
+    # 実行・検証
+    with pytest.raises(errors.HandBackRejectedError) as exc_info:
+        commands.run_commit(
+            root,
+            "a",
+            now=_fixed_now,
+            hand_back=True,
+            inspection=_inspection(_inspected("A-1", warned=True)),
+            force=force,
+        )
+    assert exc_info.value.lines == expected
+
+
+@pytest.mark.parametrize("changed", [pytest.param("A-1", id="pending"), pytest.param("", id="empty")])
+def test_run_commit_when_forced(make_workspace: MakeWorkspace, make_item: MakeItem, changed: str) -> None:
+    """強制でまとめ、残した警告を記録する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        bodies={"A-1.mark.md": "本文\n"},
+        raw_files={"changes.yaml": _changes_yaml(changed, "{id: A-1}")},
+    )
+    # 実行
+    result = commands.run_commit(
+        root, "a", now=_fixed_now, inspection=_inspection(_inspected("A-1", warned=True)), force=True
+    )
+    # 検証
+    warnings = [{"id": "A-1", "file": "docs/A-1.mark.md", "line": 1, "message": "誤り"}]
+    changes = _read_changes(root)
+    assert as_dicts(changes["sets"])[0]["body_check"] == {"forced": True, "warnings": warnings}
+    assert result["id"] == "V-1"
+    assert result["body_check"] == {"status": "checked", "reason": None, "warnings": warnings}
+    assert "body_check" not in changes
+
+
+@pytest.mark.parametrize(
+    ("changed", "set_count"), [pytest.param("A-1", 1, id="pending"), pytest.param("", 0, id="empty")]
+)
+def test_run_commit_when_inspected(
+    make_workspace: MakeWorkspace, make_item: MakeItem, changed: str, set_count: int
+) -> None:
+    """点検を終えた本文のみを点検待ちから削除する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        make_item("A-2"),
+        bodies={"A-1.mark.md": "本文\n", "A-2.mark.md": "本文\n"},
+        raw_files={"changes.yaml": _changes_yaml(changed, "{id: A-1}, {id: A-2}")},
+    )
+    # 実行
+    result = commands.run_commit(
+        root, "a", now=_fixed_now, inspection=_inspection(_inspected("A-1"), _inspected("A-2", finished=False))
+    )
+    # 検証
+    changes = _read_changes(root)
+    assert changes["body_check"] == {"waiting": [{"id": "A-2"}]}
+    assert len(as_list(changes["sets"])) == set_count
+    assert result["body_check"] == {"status": "failed", "reason": "時間切れ", "warnings": []}
+
+
+def test_run_commit_without_inspection(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """点検の結果を指定しなければ、点検待ちを残してまとめる（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        bodies={"A-1.mark.md": "本文\n"},
+        raw_files={"changes.yaml": _changes_yaml("A-1", "{id: A-1}")},
+    )
+    # 実行
+    result = commands.run_commit(root, "a", now=_fixed_now)
+    # 検証
+    changes = _read_changes(root)
+    assert as_dicts(changes["sets"])[0]["changed"] == ["A-1"]
+    assert changes["body_check"] == {"waiting": [{"id": "A-1"}]}
+    assert "body_check" not in result
+
+
+def test_check_hand_back_when_only_warnings(make_workspace: MakeWorkspace) -> None:
+    """警告のみでは送出しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    # 実行・検証（例外を送出しない）
+    commands.check_hand_back(root, warning_lines=["A-1: docs/A-1.mark.md:1: 誤り"])
+
+
+def test_prepare_commit(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """変更の検知の後の点検待ちを点検する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    inspected: list[tuple[Path, list[str], Path]] = []
+
+    def _detect(target: Path) -> None:
+        """A-1 を点検待ちに追加する。"""
+        (target / RECORD_DIR / "changes.yaml").write_text(_changes_yaml("A-1", "{id: A-1}"), encoding="utf-8")
+
+    def _inspect(target: Path, waiting: list[str], *, state_root: Path) -> body_check.BodyInspection:
+        """引数を記録し、点検の結果を返却する。"""
+        inspected.append((target, waiting, state_root))
+        return _inspection(_inspected("A-1"))
+
+    monkeypatch.setattr(commands, "detect_now", _detect)
+    monkeypatch.setattr(commands, "inspect_bodies", _inspect)
+    # 実行
+    result = commands.prepare_commit(root, "a", state_root=tmp_path / "state")
+    # 検証
+    assert inspected == [(root, ["A-1"], tmp_path / "state")]
+    assert result == _inspection(_inspected("A-1"))
+
+
+@pytest.mark.parametrize(
+    ("summary", "exists", "error"),
+    [
+        pytest.param("  ", True, ArgumentError, id="blank-summary"),
+        pytest.param("a", False, WorkspaceNotFoundError, id="no-workspace"),
+    ],
+)
+def test_prepare_commit_when_invalid(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    summary: str,
+    error: type[errors.MindmapError],
+    *,
+    exists: bool,
+) -> None:
+    """引数かワークスペースの誤りでは点検しない（異常系）。"""
+    # 準備
+    root = make_workspace() if exists else tmp_path / "none"
+    calls: list[str] = []
+    monkeypatch.setattr(commands, "detect_now", ignoring_args(lambda: calls.append("detect")))
+    monkeypatch.setattr(commands, "inspect_bodies", ignoring_args(lambda: calls.append("inspect")))
+    # 実行・検証
+    with pytest.raises(error):
+        commands.prepare_commit(root, summary, state_root=tmp_path / "state")
+    assert calls == []
+
+
 def test_run_commit_when_hand_back_summary_blank(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """説明が空白だけなら、未着手のタスクがあっても引数の誤り（異常系）。"""
     # 準備
@@ -1361,7 +1590,13 @@ def test_run_commit_when_docs_completed(
     )
     _write_open_decisions(root, "D-1")
     # 実行
-    payload = commands.run_commit(root, "D-1 を決める", now=_fixed_now, **flags)
+    payload = commands.run_commit(
+        root,
+        "D-1 を決める",
+        now=_fixed_now,
+        hand_back=flags.get("hand_back", False),
+        complete_docs=flags.get("complete_docs", False),
+    )
     # 検証
     assert payload["completed_docs"] == completed
     assert ("A-1" in as_list(payload["changed"])) is doc_in_set

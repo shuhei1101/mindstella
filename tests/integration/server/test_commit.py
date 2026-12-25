@@ -3,13 +3,27 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, cast
 
 import pytest
+import yaml
 
 from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
-from json_values import as_dict, as_dicts, as_int, as_list
+from json_values import as_dict, as_dicts, as_int, as_list, as_str
+from mdmark_cli_fixtures import (
+    CLI_DIR,
+    CLI_SCRIPT,
+    WARN_LINES,
+    cli_source,
+    npm_calls,
+    path_with,
+    place_cli,
+    write_fake_npm,
+)
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
     MDMARK_COMMAND_ENV,
@@ -31,8 +45,9 @@ from .history_helpers import (
     read_items,
     remove_item,
     update_item,
+    write_settings,
 )
-from .http_helpers import EventStream, http_request
+from .http_helpers import EventStream, http_request, post_json
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item, threads_path
 
@@ -795,3 +810,431 @@ def test_normal_when_docs_completion_skipped(
     assert _read_open_decisions(server, root) == {"decisions": ["D-1"]}
     wait_until(lambda: "mindstella.docs.completion_skipped" in server.stderr_text())
     assert server.stderr_text().count("mindstella.docs.completion_skipped") == 1
+
+
+# 本文の点検のテストのワークスペースが使用する mdmark のタグと、npm のバージョン
+MDMARK_TAG = "v0.17.2"
+MDMARK_VERSION = "0.17.2"
+
+# 点検待ちの A-1 を持ち、まだまとめていない書き換えにも A-1 がある changes.yaml
+WAITING_PENDING = "last_seq: 1\nsets: []\npending: {added: [], changed: [A-1], by: ai}\nbody_check: {waiting: [{id: A-1}]}\n"
+
+# 点検待ちの A-1 をまとめ済みで、まだまとめていない書き換えが無い changes.yaml
+WAITING_COMMITTED = (
+    "last_seq: 1\n"
+    "sets:\n- {id: V-1, at: '2026-10-01T00:00:00+00:00', summary: 足す, until_seq: 1, added: [A-1], changed: [], by: ai}\n"
+    "pending: {added: [], changed: []}\n"
+    "body_check: {waiting: [{id: A-1}]}\n"
+)
+
+# プレビューの詳細の描画でオフの、mdmark の機能
+PREVIEW_OFF_FEATURES = {
+    "glossary", "backlinks", "comments", "anchors", "sections", "toc", "views", "mermaid", "side-toc",
+    "back-to-top", "diagram-resize", "lightbox",
+}  # fmt: skip
+
+# 最後の使用からの経過を作る秒数
+HOUR_SEC = 3600
+DAY_SEC = 86400
+
+
+def _include(path: str) -> str:
+    """取り込みのマーカーを作る。"""
+    return f'<!-- include: {{"path": "{path}"}} -->'
+
+
+@pytest.fixture
+def make_checked_workspace(
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
+) -> Callable[..., Path]:
+    """設定の mdmark.version がタグで、引き渡した本文の資料を持つワークスペースを作る関数を返却する。"""
+
+    def _make(bodies: dict[str, str], *, changes: str = WAITING_PENDING, name: str = "workspace") -> Path:
+        """資料の ID → 本文と、changes.yaml の中身からワークスペースを作る。"""
+        return make_workspace(
+            *(make_item(item_id) for item_id in bodies),
+            settings={**valid_settings, "mdmark": {"version": MDMARK_TAG}},
+            raw_files={"changes.yaml": changes},
+            bodies={f"{item_id}.mark.md": text for item_id, text in bodies.items()},
+            name=name,
+        )
+
+    return _make
+
+
+def _state_home(server: McpServer) -> Path:
+    """常駐サーバーの状態のフォルダの環境変数が指すフォルダを返却する。"""
+    assert server.state_home is not None
+    return server.state_home
+
+
+def _place(server: McpServer, *, text: str = "", config: str = "") -> None:
+    """取得済みの CLI として、決めた行を出力する偽の CLI を配置する。"""
+    place_cli(_state_home(server), MDMARK_VERSION, cli_source(text=text, config=config))
+
+
+def _body_check(result: dict[str, object] | None) -> dict[str, object]:
+    """commit の結果の body_check を返却する。"""
+    assert result is not None
+    return as_dict(result["body_check"])
+
+
+def _log_lines(server: McpServer, *words: str) -> list[str]:
+    """常駐サーバーのログのうち、引き渡した語を全て含む行を返却する。"""
+    return [line for line in server.stderr_text().splitlines() if all(word in line for word in words)]
+
+
+def _versions(state_home: Path) -> list[str]:
+    """取得した CLI のフォルダの名前を、名前の順に返却する。"""
+    return sorted(path.name for path in (state_home / CLI_DIR).iterdir())
+
+
+def test_error_when_body_warnings(
+    make_checked_workspace: Callable[..., Path], mcp_server: McpServer, snapshot_tree: SnapshotTree
+) -> None:
+    """点検待ちの本文に記載の警告があれば、まとめずに箇所と修正方法を返却して拒む（異常系）。"""
+    # 準備
+    _place(mcp_server, text=WARN_LINES)
+    root = make_checked_workspace(
+        {"A-1": f"# 題\n\nWARN\n\n{_include('../evidence/a.md')}\n", "A-2": "正しい本文\n"},
+        changes=WAITING_PENDING.replace("[{id: A-1}]", "[{id: A-1}, {id: A-2}]"),
+    )
+    (root / "evidence").mkdir()
+    (root / "evidence" / "a.md").write_text("根拠\n", encoding="utf-8")
+    before = snapshot_tree(root)
+    # 実行
+    result = mcp_server.call("commit", workspace=str(root), summary="A-1 を足す")
+    # 検証
+    assert result.is_error is True
+    lines = result.text.splitlines()
+    assert lines[0].startswith("エラー: 本文に記載の警告があります")
+    assert "force" in lines[0]
+    assert [line.split(": ")[1] for line in lines[1:]] == ["docs/A-1.mark.md:3", "docs/A-1.mark.md:5"]
+    assert all(line.startswith("A-1: ") for line in lines[1:])
+    assert snapshot_tree(root) == before
+
+
+def test_error_when_committed_body_has_warnings(
+    make_checked_workspace: Callable[..., Path], mcp_server: McpServer
+) -> None:
+    """まだまとめていない書き換えが無くても、点検待ちの本文を点検して拒む（異常系）。"""
+    # 準備
+    _place(mcp_server, text=WARN_LINES)
+    root = make_checked_workspace({"A-1": f"{_include('../evidence/a.md')}\n"}, changes=WAITING_COMMITTED)
+    before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    # 実行
+    result = mcp_server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is True
+    assert "A-1: docs/A-1.mark.md:1: " in result.text
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == before
+
+
+def test_error_when_tasks_remain_and_body_warnings(session_world: SessionWorld, webhook: FakeWebhook) -> None:
+    """残っているタスクと記載の警告を 1 回のエラーで返却し、force でもタスクの検証を省かない（異常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    _place(server, text=WARN_LINES)
+    write_settings(root, mdmark={"version": MDMARK_TAG})
+    task_id = _add_task(server, root, "画面を作る", "未着手")
+    add_item(
+        server.call,
+        root,
+        "docs",
+        {"title": "手引き", "doc_type": "文書", "status": "下書き", "body_markdown": f"{_include('../evidence/a.md')}\n"},
+    )
+    before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    # 実行
+    rejected = server.call("commit", workspace=str(root), summary="a", hand_back=True)
+    forced = server.call("commit", workspace=str(root), summary="a", hand_back=True, force=True)
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert (rejected.is_error, forced.is_error) == (True, True)
+    assert 0 <= rejected.text.find(f"{task_id}: 未着手") < rejected.text.find("A-1: docs/A-1.mark.md:1: ")
+    assert f"{task_id}: 未着手" in forced.text
+    assert "A-1: " not in forced.text
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == before
+    assert webhook.requests == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "changed"),
+    [pytest.param(WAITING_PENDING, ["A-1"], id="pending"), pytest.param(WAITING_COMMITTED, [], id="committed")],
+)
+def test_normal_when_forced(
+    make_checked_workspace: Callable[..., Path], mcp_server: McpServer, changes: str, changed: list[str]
+) -> None:
+    """force が真では、記載の警告を残してまとめ、強制したことをまとまりに記録する（正常系）。"""
+    # 準備
+    _place(mcp_server, text=WARN_LINES)
+    root = make_checked_workspace({"A-1": "# 題\n\nWARN\n"}, changes=changes)
+    # 実行
+    result = mcp_server.call("commit", workspace=str(root), summary="強制", force=True)
+    written = read_changes(root)
+    again = mcp_server.call("commit", workspace=str(root), summary="続き")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["id"] is not None
+    warnings = as_dicts(_body_check(result.data)["warnings"])
+    assert [(entry["id"], entry["file"], entry["line"]) for entry in warnings] == [("A-1", "docs/A-1.mark.md", 3)]
+    first = as_dicts(written["sets"])[0]
+    assert first["body_check"] == {"forced": True, "warnings": warnings}
+    assert (first["added"], first["changed"]) == ([], changed)
+    assert "body_check" not in written
+    assert again.is_error is False, again.text
+    assert _body_check(again.data)["status"] == "none"
+
+
+@pytest.mark.parametrize(
+    ("kind", "line", "logged"),
+    [
+        pytest.param("unknown_mark", 1, 0, id="unknown_mark"),
+        pytest.param("unknown_mark_arg", 1, 0, id="unknown_mark_arg"),
+        pytest.param("mark_option_unapplied", 1, 0, id="mark_option_unapplied"),
+        pytest.param("map_unknown_key", 1, 0, id="map_unknown_key"),
+        pytest.param("legacy_mark", 3, 0, id="legacy_mark"),
+        pytest.param("future_kind", 1, 1, id="future_kind"),
+    ],
+)
+def test_normal_when_only_ignored_notices(
+    tmp_path: Path,
+    make_checked_workspace: Callable[..., Path],
+    start_server: StartServer,
+    kind: str,
+    line: int,
+    logged: int,
+) -> None:
+    """プレビューに出ない通知と、表に無い種類のみの本文では拒まない（正常系）。"""
+    # 準備
+    server = start_server()
+    copied = tmp_path / "config.yaml"
+    _place(
+        server,
+        text=f'lines.push("-:{line}: {kind}: 通知"); '
+        f'fs.copyFileSync(process.argv[process.argv.indexOf("--config") + 1], {json.dumps(str(copied))});',
+    )
+    root = make_checked_workspace({"A-1": '<!-- map: {"title": "図"} -->\n\n文 <!-- table: data --> 文\n'})
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is False, result.text
+    assert _body_check(result.data) == {"status": "checked", "reason": None, "warnings": []}
+    config = as_dict(cast("object", yaml.safe_load(copied.read_text(encoding="utf-8"))))
+    features = as_dict(config["features"])
+    assert {name for name, enabled in features.items() if enabled is False} == PREVIEW_OFF_FEATURES
+    wait_until(lambda: len(_log_lines(server, "mindstella.commit.body_check_unknown_kind", kind)) == logged)
+
+
+def test_normal_when_cli_unavailable(
+    tmp_path: Path, make_checked_workspace: Callable[..., Path], start_server: StartServer
+) -> None:
+    """node か npm が無い端末では、取り込み先のみを点検する（正常系）。"""
+    # 準備
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name in ("git", "tmux"):
+        found = shutil.which(name)
+        assert found is not None
+        (tools / name).symlink_to(found)
+    server = start_server(extra_env={"PATH": str(tools)})
+    table = '<!-- table: {"kind": "data"} -->\n\n| 列 |\n| --- |\n| 値 |\n'
+    root = make_checked_workspace({"A-1": table})
+    # 実行
+    first = server.call("commit", workspace=str(root), summary="a")
+    after_first = read_changes(root)
+    update_item(server.call, root, "A-1", {"body_markdown": f"{table}\n{_include('../evidence/a.md')}\n"})
+    second = server.call("commit", workspace=str(root), summary="b")
+    # 検証
+    assert first.is_error is False, first.text
+    checked = _body_check(first.data)
+    assert checked["status"] == "unavailable"
+    assert checked["reason"]
+    assert "body_check" not in after_first
+    assert second.is_error is True
+    assert "A-1: docs/A-1.mark.md:7: " in second.text
+    assert wait_until(lambda: _log_lines(server, "mindstella.commit.body_check_incomplete", "unavailable"))
+
+
+@pytest.mark.parametrize(
+    ("version", "text"),
+    [
+        pytest.param("0.17.0", "", id="install"),
+        pytest.param(MDMARK_VERSION, "process.exit(2);", id="exit-2"),
+        pytest.param(MDMARK_VERSION, "setInterval(() => {}, 1000); return;", id="no-answer"),
+    ],
+)
+def test_normal_when_check_failed(
+    tmp_path: Path,
+    make_checked_workspace: Callable[..., Path],
+    start_server: StartServer,
+    version: str,
+    text: str,
+) -> None:
+    """取得か点検に失敗してもまとめ、終えられなかった本文を点検待ちに残す（正常系）。"""
+    # 準備: 点検を待つ上限を差し替えずに起動する。install は、使用しないバージョンのみを配置して取得させる
+    npm = write_fake_npm(tmp_path / "npm", exit_code=1)
+    server = start_server(extra_env={"PATH": path_with(npm), "PYTHONPATH": ""})
+    place_cli(_state_home(server), version, cli_source(text=text))
+    root = make_checked_workspace({"A-1": "本文\n"})
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["id"] == "V-1"
+    checked = _body_check(result.data)
+    assert checked["status"] == "failed"
+    assert checked["reason"]
+    assert read_changes(root)["body_check"] == {"waiting": [{"id": "A-1"}]}
+    wait_until(lambda: _log_lines(server, "mindstella.commit.body_check_incomplete"))
+    assert len(_log_lines(server, "mindstella.commit.body_check_incomplete", "failed")) == 1
+
+
+def test_normal_when_cli_installed(
+    tmp_path: Path, make_checked_workspace: Callable[..., Path], start_server: StartServer
+) -> None:
+    """取得済みでないバージョンの CLI を 1 回のみ取得し、使用していない古いバージョンを削除する（正常系）。"""
+    # 準備
+    npm = write_fake_npm(tmp_path / "npm")
+    server = start_server(extra_env={"PATH": path_with(npm)})
+    now = time.time()
+    for version, age_sec in (("0.17.0", 2 * DAY_SEC), ("0.17.1", HOUR_SEC)):
+        os.utime(place_cli(_state_home(server), version, cli_source()), (now - age_sec, now - age_sec))
+    root = make_checked_workspace({"A-1": "本文\n"})
+    # 実行
+    first = server.call("commit", workspace=str(root), summary="a")
+    update_item(server.call, root, "A-1", {"body_markdown": "変えた本文\n"})
+    second = server.call("commit", workspace=str(root), summary="b")
+    # 検証
+    assert [_body_check(result.data)["status"] for result in (first, second)] == ["checked", "checked"]
+    calls = npm_calls(npm)
+    assert len(calls) == 1
+    assert calls[0][0] == "install"
+    assert "--ignore-scripts" in calls[0]
+    assert f"@shuhei_nishikawa/mdmark@{MDMARK_VERSION}" in calls[0]
+    assert _versions(_state_home(server)) == ["0.17.1", MDMARK_VERSION]
+
+
+def test_error_when_include_heading_missing(
+    make_checked_workspace: Callable[..., Path], mcp_server: McpServer
+) -> None:
+    """取り込み先のファイルがあっても、指定した見出しの ID が無ければ拒む（異常系）。"""
+    # 準備
+    _place(
+        mcp_server,
+        config=(
+            'lines.push("docs/A-1.mark.md:1: syntax_warning: CLI の記法の警告", '
+            '"docs/A-1.mark.md:3: include_target_missing: CLI の見出しの警告", '
+            '"docs/A-1.mark.md:5: include_target_missing: CLI のファイルの警告");'
+        ),
+    )
+    body = f"# 題\n\n{_include('A-2.mark.md#無い見出し')}\n\n{_include('../files/none.txt')}\n"
+    root = make_checked_workspace({"A-1": body, "A-2": "# 別の題\n"})
+    # 実行
+    result = mcp_server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is True
+    lines = [line for line in result.text.splitlines() if line.startswith("A-1: ")]
+    assert len(lines) == 2
+    assert lines[0] == "A-1: docs/A-1.mark.md:3: CLI の見出しの警告"
+    assert lines[1].startswith("A-1: docs/A-1.mark.md:5: 取り込み先を取得できません: ../files/none.txt")
+    assert "CLI の記法の警告" not in result.text
+    assert "CLI のファイルの警告" not in result.text
+
+
+@pytest.mark.parametrize("force", [pytest.param(False, id="normal"), pytest.param(True, id="forced")])
+def test_normal_when_body_changed_during_check(
+    tmp_path: Path, make_checked_workspace: Callable[..., Path], start_server: StartServer, *, force: bool
+) -> None:
+    """点検の間もほかの書き込みを受け付け、変わった本文では拒まずに点検待ちに残す（正常系）。"""
+    # 準備: 点検は、始まったことを started で知らせ、signal ができるまで待つ
+    started, signal = tmp_path / "started", tmp_path / "signal"
+    server = start_server()
+    _place(
+        server,
+        text=f'fs.writeFileSync({json.dumps(str(started))}, ""); '
+        f"while (!fs.existsSync({json.dumps(str(signal))})) "
+        f"Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); {WARN_LINES}",
+    )
+    root = make_checked_workspace({"A-1": "# 題\n\nWARN\n"})
+    other = make_checked_workspace({"A-1": "本文\n"}, changes=WAITING_COMMITTED, name="other")
+    urls = [
+        as_str(as_dict(server.call("preview_url", workspace=str(folder)).data)["url"]) for folder in (root, other)
+    ]
+    client = server.connect()
+    session = mindstella_session(_state_home(server), root)
+    # 実行
+    with ThreadPoolExecutor(1) as pool:
+        committing = pool.submit(
+            client.call, "commit", workspace=str(root), summary="a", session=session, force=force
+        )
+        wait_until(started.exists)
+        commented = post_json(urls[1], "/api/comments", {"target": "A-1", "body": "確認した"})
+        edited = post_json(urls[0], "/api/edits", {"target": "A-1", "op": "set", "key": "body", "value": "# 題\n"})
+        saved = post_json(urls[0], "/api/edits/save", {})
+        waited = not committing.done()
+        signal.touch()
+        result = committing.result()
+    # 検証
+    assert waited is True
+    assert (commented.status, edited.status, saved.status) == (201, 201, 200)
+    assert "WARN" not in (root / "docs" / "A-1.mark.md").read_text(encoding="utf-8")
+    assert result.is_error is False, result.text
+    checked = _body_check(result.data)
+    assert (checked["status"], checked["warnings"]) == ("failed", [])
+    assert read_changes(root)["body_check"] == {"waiting": [{"id": "A-1"}]}
+
+
+def test_normal_when_cli_installed_concurrently(
+    tmp_path: Path, make_checked_workspace: Callable[..., Path], start_server: StartServer
+) -> None:
+    """取得の間にほかの commit が同じバージョンを配置した場合は、配置されたものを使用する（正常系）。"""
+    # 準備
+    target = tmp_path / "state" / CLI_DIR / MDMARK_VERSION
+    npm = write_fake_npm(tmp_path / "npm", also=(target,))
+    server = start_server(extra_env={"PATH": path_with(npm)})
+    root = make_checked_workspace({"A-1": "本文\n"})
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is False, result.text
+    assert _body_check(result.data)["status"] == "checked"
+    assert _versions(_state_home(server)) == [MDMARK_VERSION]
+    assert (target / CLI_SCRIPT).is_file()
+
+
+def test_error_when_body_written_just_before(
+    make_checked_workspace: Callable[..., Path], make_item: MakeItem, mcp_server: McpServer
+) -> None:
+    """変更の検知を待たずに commit を呼んでも、書き込んだ本文を点検して拒む（異常系）。"""
+    # 準備: 応答の途中のセッションにし、変更の検知を動かす
+    _place(mcp_server, text=WARN_LINES)
+    root = make_checked_workspace({}, changes="last_seq: 0\nsets: []\npending: {added: [], changed: []}\n")
+    add_item(mcp_server.call, root, "notes", {"title": "メモ", "content": "中身"})
+    # 実行
+    (root / "docs" / "A-1.mark.md").write_text("WARN\n", encoding="utf-8")
+    write_yaml(root / RECORD_DIR / "docs.yaml", {"items": [make_item("A-1")]})
+    result = mcp_server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is True
+    assert "A-1: docs/A-1.mark.md:1: " in result.text
+    changes = read_changes(root)
+    assert changes["sets"] == []
+    assert changes["body_check"] == {"waiting": [{"id": "A-1"}]}
+
+
+def test_normal_when_include_not_shown(
+    make_checked_workspace: Callable[..., Path], mcp_server: McpServer
+) -> None:
+    """単独のマーカーでない取り込みのマーカーでは、取り込み先が無くても拒まない（正常系）。"""
+    # 準備
+    reports = ", ".join(f'"docs/A-1.mark.md:{line}: include_target_missing: 無い"' for line in (1, 3, 6))
+    _place(mcp_server, config=f"lines.push({reports});")
+    marker = _include("../files/none.txt")
+    root = make_checked_workspace({"A-1": f"文 {marker} 文\n\n{marker} 文\n\n<div>\n{marker}\n</div>\n"})
+    # 実行
+    result = mcp_server.call("commit", workspace=str(root), summary="a")
+    # 検証
+    assert result.is_error is False, result.text
+    assert _body_check(result.data) == {"status": "checked", "reason": None, "warnings": []}

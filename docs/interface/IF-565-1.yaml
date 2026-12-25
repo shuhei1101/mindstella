@@ -72,6 +72,9 @@ constraints:
   - item: 手番を返す前のスレッド
     constraint: 手番を返す前に、`threads` のオープンの一覧から、利用者が既読で返信のないスレッド（`last_author` が `ai`・`seen` が真・`keep` が `null`）を 1 件ずつ、クローズにするか、理由つきで残すかを決めて `set_thread_status` で指定する。`commit` が拒んだときは、返却されたスレッドを同じ方法で決めてから呼び直す
     notes: 条件は『書き換えのまとまり』の制約「手番を返す条件」
+  - item: 記載の警告で拒否された commit
+    constraint: '`mindstella/record` の工程「手番を返す」に、`commit` が本文の記載の警告で拒否された場合の手順を持つ。返却された箇所を修正してから呼び直す。本文が正しく、点検の誤りと確認できた場合のみ `force` を真にし、理由を会話ログに残す。`mindstella/startup` の「まとめ忘れを commit する」と `mindstella/on-comment` の「書き換えをまとめる」は、この手順を `refs` で参照する。結果の `body_check.status` が `failed` の場合は、次の `commit` で再度点検されるため、呼び直さない'
+    notes: 条件は『書き換えのまとまり』の制約「本文の点検の対象」「点検を実行できない場合」
 flows:
   - name: 正常系
     summary: MindStella のセッションが、起動と再開のエージェントフローを ID で参照する

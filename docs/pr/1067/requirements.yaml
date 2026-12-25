@@ -1,0 +1,231 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: changed
+    detail: 変更をまとめる際に資料の本文を点検し、記載の警告があれば拒否して箇所と修正方法を返却する。修正して再度まとめる場合と、強制してまとめる場合を追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: following
+    detail: 手番を返す前のまとめが拒否された場合に、本文を修正して再度まとめる
+    depends_on:
+      - docs/scenario/SC-489-34.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: コメントを反映した変更のまとめが拒否された場合に、本文を修正して再度まとめる。修正せずに応答を終えた場合と、まとめる前に利用者がコメントを送信した場合は、次のまとめで点検する
+    depends_on:
+      - docs/scenario/SC-489-34.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: following
+    detail: 前の話し合いのまとめ忘れに記載の警告がある場合に、本文を修正してまとめる
+    depends_on:
+      - docs/scenario/SC-489-34.yaml
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 書き込みの履歴への記録と、応答を終えた後の自動のまとめの動作を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: セッションの停止・異常終了の際の自動のまとめが、記載の警告で止まらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: following
+    detail: 手番を返す前のまとめが記載の警告で拒否された場合は通知しない。成功した場合のみ通知する動作を保つ
+    depends_on:
+      - docs/scenario/SC-489-34.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 取り込み先の解決を共通化した後も、書き出しに取り込み先の本文が入る動作を保つ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 話し合いを記録しながら進める流れの中のまとめの動作を保つ
+    depends_on: []
+docs:
+  - page: docs/er/ER-489-1.yaml
+    new: false
+    change: changes.yaml に、点検待ちの本文と、強制してまとめたこと・残した警告の記録を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:25:04.489923+00:00'
+  - page: docs/interface/IF-489-43.yaml
+    new: false
+    change: 本文の点検・拒否の応答・強制の引数・自動の commit での扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/interface/IF-531-6.yaml
+    new: false
+    change: 応答の終了時の自動の commit が、本文の点検をせず、点検待ちを残すことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/interface/IF-565-1.yaml
+    new: false
+    change: commit を拒否された場合の手順を、エージェントフローの工程の決まりに追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: mdmark の CLI の check の呼び出し方・出力・警告の種類を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 点検の待ちの上限と、Node.js・通信の前提を更新
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/module/MOD-1067-1.py.yaml
+    new: true
+    change: commit の本文の点検のモジュールの設計書を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-1067-1 の行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-156.yaml
+    new: false
+    change: 構成図と依存の向きに、本文の点検のモジュールを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-162.py.yaml
+    new: false
+    change: 取り込みのマーカーの取得を、本文の点検でも使用する構造へ変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-152.py.yaml
+    new: false
+    change: 取り込み先の解決と再帰を、本文の点検と共通の処理へ変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-157.py.yaml
+    new: false
+    change: 点検待ちの本文の追加・削除と、強制してまとめたことの記録を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-176.py.yaml
+    new: false
+    change: run_commit に本文の点検と強制の引数を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-177.py.yaml
+    new: false
+    change: ツール commit に強制の引数と説明文を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-489-190.py.yaml
+    new: false
+    change: 記載の警告で拒否したことを表すエラーを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/module/MOD-531-4.py.yaml
+    new: false
+    change: 自動の commit を、本文の点検をせず、点検待ちを残す呼び出しへ変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: commit の引数・出力・結果に、本文の点検と強制を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: commit を拒否された場合の手順を、起動と再開・コメントの取り込み・記録の使い分けに追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: changes.yaml に追加したキーを記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: Node.js と通信の条件に、commit の本文の点検を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
+  - page: docs/interface/IF-540-2.yaml
+    new: false
+    change: AI が Markdown の本文を追加・変更した際に、点検待ちに追加する処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/interface/IF-489-51.yaml
+    new: false
+    change: changes.yaml に追加したキーの扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
+  - page: docs/module/MOD-540-2.py.yaml
+    new: false
+    change: 項目の違いの記録に、点検待ちの本文の追加・削除を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/er/ER-531-1.yaml
+    new: false
+    change: 取得した mdmark の CLI のフォルダを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:20.382696+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: npm registry の用途に、mdmark の CLI の取得を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:20.382696+00:00'
+  - page: docs/module/MOD-1067-2.py.yaml
+    new: true
+    change: mdmark の CLI の取得と実行のモジュールの設計書を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    change: 端末の状態のフォルダに残るものに、mdmark の CLI を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:25:50.404154+00:00'
+scope_out:
+  - item: MCP サーバー全体の設計書の新規作成
+    reason: 既存の全てのツールが対象の別の Issue で扱う
+    plan: '#656'
+  - item: ツール check での本文の記載の警告の点検
+    reason: 要望は commit の時点の点検で、commit で拒否すれば手番を返す前に修正できるため対応しない
+    plan: none
+  - item: 変更していない本文に残る記載の警告の検出
+    reason: その commit の作業と関係が無い警告で拒否すると、別の作業が止まるため対応しない。本文を次に変更した commit で点検する
+    plan: none
+  - item: HTML の本文と外部の資料の点検
+    reason: HTML の本文は mdmark で描かず、外部の資料は commit ではなく配信元への直コミットで変更するため対応しない
+    plan: none
+  - item: mdmark の npm の配布物への CLI の依存の宣言
+    reason: 別のリポジトリ（shuhei1101/mdmark）の変更で、宣言が無くても依存のバージョンを固定して取得すれば点検できる。宣言されれば、固定の処理を削除できる
+    plan: shuhei1101/mdmark#1124
+  - item: 'map のノードの id: のリンク先の警告の検出'
+    reason: 'mdmark の CLI が id: のリンク先を点検しないためで、別のリポジトリ（shuhei1101/mdmark）の変更が要る。CLI に警告を有効にする設定か引数が追加された後に、点検の呼び出しで指定する'
+    plan: shuhei1101/mdmark#1123

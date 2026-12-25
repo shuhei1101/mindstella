@@ -37,7 +37,6 @@ from json_values import as_dict, as_dicts, as_list, as_str
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
-from store import now_utc
 from workspace_fixtures import RECORD_DIR
 from workspaces import WorkspaceLocks
 
@@ -834,9 +833,13 @@ def _record_commits(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         "run_pending",
         ignoring_args(lambda: {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []}),
     )
-    monkeypatch.setattr(
-        commands, "run_commit", fake_like(commands.run_commit)(lambda root, summary, now=now_utc, *, hand_back=False, complete_docs=False: summaries.append(summary) or {})
-    )
+
+    def _commit(_root: Path, summary: str, **_kwargs: object) -> dict[str, object]:
+        """説明を記録する。"""
+        summaries.append(summary)
+        return {}
+
+    monkeypatch.setattr(commands, "run_commit", _commit)
     return summaries
 
 
@@ -2555,6 +2558,27 @@ def test_commit_pending_when_response_end(
     )
     assert "published" not in as_dicts(as_dicts(as_dict(_read_record(root, "threads.yaml"))["items"])[0]["posts"])[1]
     assert notified == []
+
+
+def test_commit_pending_when_body_waiting(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """点検待ちの本文があってもまとめ、点検待ちを残す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        bodies={"A-1.mark.md": '<!-- include: {"path": "../evidence/a.md"} -->\n'},
+        raw_files={
+            "changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: [A-1]}\nbody_check: {waiting: [{id: A-1}]}\n"
+        },
+    )
+    _point_row(ctx, root, monkeypatch)
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    changes = as_dict(_read_record(root, "changes.yaml"))
+    assert as_dict(as_list(changes["sets"])[0])["changed"] == ["A-1"]
+    assert changes["body_check"] == {"waiting": [{"id": "A-1"}]}
 
 
 def _all_published_row(

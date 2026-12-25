@@ -432,6 +432,24 @@ tables:
         type: string
         not_null: true
         description: 10 進数の終了コードと改行。シグナルで終わった場合は 128 + シグナルの番号
+  - name: mdmark-cli/{バージョン}/
+    title: mdmark の CLI
+    datastore: フォルダ
+    summary: '`commit` の本文の点検に使用する、npm から取得した mdmark の配布物と依存（インターフェース定義『書き換えのまとまり』の制約「CLI の取得」）。削除しても、次の点検で取得し直す'
+    scale: 使用するバージョンごとに 1 件（1 件約 21 MB）
+    deletion: ほかのバージョンを取得した際に、最後の使用から 1 日を過ぎたものを削除する
+    access: キー（mdmark の完全なバージョン）
+    columns:
+      - name: node_modules/
+        title: 配布物と依存
+        type: object
+        not_null: true
+        description: '`@shuhei_nishikawa/mdmark`・`yaml`・`esbuild`。CLI の本体は `@shuhei_nishikawa/mdmark/dist/cli.js`'
+      - name: (フォルダの更新時刻)
+        title: 最後の使用
+        type: string
+        not_null: true
+        description: 点検に使用するたびに今の時刻にする
 notes:
   削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）。`reload-log.jsonl` は、追記で NFR-43 の上限を超えたら、上限に収まるまで先頭の行から削除する
   書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）

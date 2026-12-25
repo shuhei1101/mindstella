@@ -60,6 +60,7 @@ layers:
       - '`pytest tests/unit tests/integration` を 1 回で流せる。`tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにし、`server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている'
       - 'エージェントフローのテスト（`tests/integration/plugin/test_agent_flows.py`）: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。クローンは `MINDSTELLA_TEST_PROJECT_INDEX_CLONE` で指し、無ければ利用者の端末の設定（`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `clone` を読む（どちらも無ければ skip する）。project-index はテストごとの一時フォルダの端末の設定と空きポートで起動し、利用者の端末の設定を書き換えない。常駐サーバーは git の外へ複製したプラグインのフォルダで動かす（git の作業ツリーの中の配信元は project-index が `develop` から読むため）'
       - 独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。20000 から OS の一時ポートの範囲の手前までの番号を、`/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルで全ての pytest のプロセスが分け合い、プロセスが終わるとロックが解放される。起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
+      - '`commit` の本文の点検のテスト（`tests/integration/server/test_commit.py`）: Node 24 以上の `node` が PATH にある。mdmark の CLI と `npm` は代わりのスクリプト（`tests/mdmark_cli_fixtures.py`）を使用し、実際の npm のレジストリへ通信しない。常駐サーバーを起動するほかのテストも、同じ代わりの `npm` を先に見つける `PATH` で起動する'
     run_one:
       label: ファイル
       command: |-

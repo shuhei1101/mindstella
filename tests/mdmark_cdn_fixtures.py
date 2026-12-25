@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, cast, override
 import pytest
 
 from integration.server.transcriber_helpers import override_sitecustomize
+from mdmark_cli_fixtures import path_with, write_fake_npm
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -43,6 +44,9 @@ UPSTREAM_URL = (
 
 # 配布物を取得する 1 回の要求を待つ秒数
 UPSTREAM_TIMEOUT_SEC = 60
+
+# 常駐サーバーが、`commit` の本文の点検の 1 回を待つ秒数の差し替え
+BODY_CHECK_WAIT_SEC = 20
 
 # 画面が読み込む mdmark の URL の形式（Playwright の route のパターン）
 BROWSER_MDMARK_PATTERN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/**"
@@ -134,18 +138,24 @@ class FakeMdmarkCdn:
         )
 
     def override_env(self, hook_dir: Path) -> dict[str, str]:
-        """mdmark_ref.py の 2 つの基点をこのサーバーへ向ける sitecustomize を hook_dir に配置し、常駐サーバーへ指定する環境変数を返却する。"""
+        """mdmark_ref.py の 2 つの基点をこのサーバーへ向け、本文の点検を待つ上限を延ばす sitecustomize と、CLI の取得に使用する偽の npm を hook_dir に配置し、常駐サーバーへ指定する環境変数を返却する。"""
         hook_dir.mkdir(parents=True, exist_ok=True)
         overrides: dict[str, dict[str, object]] = {
             "mdmark_ref": {
                 "NPM_REGISTRY_BASE_URL": self.base_url,
                 "JSDELIVR_BASE_URL": self.base_url,
-            }
+            },
+            # 並列実行で端末の負荷が高い間も、本文の点検を時間切れにしない
+            "body_check": {
+                "BODY_CHECK_TIMEOUT_SEC": BODY_CHECK_WAIT_SEC,
+                "INCLUDE_CHECK_TIMEOUT_SEC": BODY_CHECK_WAIT_SEC,
+            },
         }
         (hook_dir / "sitecustomize.py").write_text(
             override_sitecustomize(overrides), encoding="utf-8"
         )
         return {
+            "PATH": path_with(write_fake_npm(hook_dir / "bin")),
             "PYTHONPATH": os.pathsep.join(
                 path for path in (str(hook_dir), os.environ.get("PYTHONPATH", "")) if path
             ),

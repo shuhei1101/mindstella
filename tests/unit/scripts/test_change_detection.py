@@ -7,7 +7,7 @@ import logging
 import subprocess
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Literal, override
 
 import pytest
 import yaml
@@ -108,14 +108,18 @@ def _snapshot_dir(state_dir: Path, root: Path) -> Path:
 
 
 def _started(
-    root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    root: Path,
+    state_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    targets: InputTargets | None = None,
+    on_changed: Callable[[], None] | None = None,
 ) -> ChangeDetector:
     """スレッドを起動せずに始めた変更の検知を返却する。"""
     monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
     # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
     monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: []))
     monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
-    detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets(), project_index_port=PROJECT_INDEX_PORT)
+    detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets(), on_changed=on_changed, project_index_port=PROJECT_INDEX_PORT)
     detector.start()
     return detector
 
@@ -308,6 +312,76 @@ def test_poll_when_session(
     changes = _read(root, "changes.yaml")
     assert as_dict(as_dict(changes)["pending"])["by"] == "ai"
     assert as_dict(changes)["sets"] == []
+
+
+def test_detect(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """書き換えを間隔を待たずに記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.AI))
+    changed: list[str] = []
+    detector = _started(root, tmp_path / "state", monkeypatch, on_changed=lambda: changed.append("changed"))
+    (root / "docs" / "A-1.mark.md").write_text("本文\n", encoding="utf-8")
+    _write_items(root, "docs.yaml", make_item("A-1"))
+    # 実行
+    detector.detect()
+    detector.detect()
+    # 検証
+    changes = as_dict(_read(root, "changes.yaml"))
+    assert as_dict(changes["pending"])["added"] == ["A-1"]
+    assert changes["body_check"] == {"waiting": [{"id": "A-1"}]}
+    assert changed == ["changed"]
+
+
+@pytest.mark.parametrize(
+    ("running", "expected"), [pytest.param(True, 1, id="running"), pytest.param(False, 0, id="stopped")]
+)
+def test_detect_now(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    expected: int,
+    *,
+    running: bool,
+) -> None:
+    """動いている検知のみを実行する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    if not running:
+        detector.stop()
+    calls: list[str] = []
+    monkeypatch.setattr(ChangeDetector, "detect", ignoring_args(lambda: calls.append("detect")))
+    # 実行
+    change_detection.detect_now(root)
+    # 検証
+    assert len(calls) == expected
+
+
+def test_detect_now_when_unreadable(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """読み込めない本文があっても例外を送出せずにログに残す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    _started(root, tmp_path / "state", monkeypatch)
+    (root / "docs" / "A-1.mark.md").write_bytes(b"\x89PNG\r\n")
+    # 実行
+    with caplog.at_level(logging.ERROR):
+        change_detection.detect_now(root)
+    # 検証
+    assert len(caplog.records) == 1
+    assert "detect_failed" in caplog.records[0].getMessage()
 
 
 def test_poll_when_git(
@@ -739,6 +813,64 @@ def test_record_diff_keeps_unread_after_read_point(
     row = as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])
     assert [entry["seq"] for entry in as_dicts(row["history"])] == [6, 5]
     assert row["history_dropped_seq"] == 3
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "bodies", "limit", "writer", "expected"),
+    [
+        pytest.param(None, {}, (None, "本文"), 5, "ai", True, id="added"),
+        pytest.param(None, {"body": "../docs/A-1.html"}, (None, "本文"), 5, "ai", False, id="added-html"),
+        pytest.param({}, {}, ("前", "後"), 5, "ai", True, id="body"),
+        pytest.param({}, {"title": "変えた題"}, ("本文", "本文"), 5, "ai", False, id="title"),
+        pytest.param({"body": "../docs/A-1.html"}, {}, ("本文", "本文"), 5, "ai", True, id="html-to-markdown"),
+        pytest.param({}, {}, ("前", "後"), 0, "ai", True, id="no-history"),
+        pytest.param({}, {}, ("前", "後"), 5, "external", False, id="external"),
+    ],
+)
+def test_record_diff_when_body_waiting(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    valid_settings: dict[str, object],
+    before: dict[str, object] | None,
+    after: dict[str, object],
+    bodies: tuple[str | None, str],
+    limit: int,
+    writer: Literal["ai", "external"],
+    *,
+    expected: bool,
+) -> None:
+    """AI が Markdown の本文を追加・変更した項目のみを点検待ちにする（正常系）。"""
+    # 準備
+    item = store.as_item(make_item("A-1", **after))
+    root = make_workspace(settings={**valid_settings, "history_limit": limit})
+    diff = (
+        ItemDiff(added=[("docs", item)], changed=[], removed=[])
+        if before is None
+        else ItemDiff(
+            added=[], changed=[("docs", store.as_item(make_item("A-1", **before)), item, *bodies)], removed=[]
+        )
+    )
+    # 実行
+    change_detection.record_diff(root, diff, writer, now=lambda: NOW)
+    # 検証
+    waiting = {"waiting": [{"id": "A-1"}]} if expected else None
+    assert as_dict(_read(root, "changes.yaml")).get("body_check") == waiting
+
+
+def test_record_diff_when_waiting_removed(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """削除した項目を点検待ちから除く（正常系）。"""
+    # 準備
+    root = make_workspace(
+        raw_files={
+            "changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: []}\nbody_check: {waiting: [{id: A-1}]}\n"
+        },
+    )
+    diff = ItemDiff(added=[], changed=[], removed=[("docs", store.as_item(make_item("A-1")))])
+    # 実行
+    change_detection.record_diff(root, diff, "external", now=lambda: NOW)
+    # 検証
+    assert "body_check" not in as_dict(_read(root, "changes.yaml"))
+
 
 def test_find_duplicate_ids(make_item: MakeItem) -> None:
     """種類をまたいでも数える（正常系）。"""

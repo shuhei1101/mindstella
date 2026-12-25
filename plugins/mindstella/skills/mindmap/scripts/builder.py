@@ -7,7 +7,6 @@ import hashlib
 import http.client
 import json
 import os
-import posixpath
 import random
 import re
 import shutil
@@ -20,11 +19,17 @@ from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 import mdmark_ref
 import store
-from checker import IMAGE_PATH, embedded_paths, include_marker_paths
+from checker import (
+    IMAGE_PATH,
+    embedded_paths,
+    include_marker_paths,
+    is_markdown_path,
+    resolve_include,
+)
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
 from favorites import load_favorites
 from files_serve import FILES_DIR, resolve_file
@@ -36,7 +41,6 @@ from mdmark_ref import MDMARK_NPM_PACKAGE, resolve_ref, source_ref
 from presets import preset_counts
 from read_point import load_turn_point
 from store import NowFn, Workspace, now_utc
-from text_serve import read_text, resolve_text
 
 if TYPE_CHECKING:
     from http.client import HTTPResponse
@@ -45,9 +49,6 @@ if TYPE_CHECKING:
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 _EMBEDDED_FILE_PREFIX = "../files/"
-
-# 取り込み先の本文のマーカーもたどる Markdown の拡張子
-_MARKDOWN_SUFFIX = re.compile(r"\.(?:md|markdown)$", re.IGNORECASE)
 
 # 配る書き出しで HTML に埋める画像の拡張子と data: URL の MIME（ここに無い拡張子は動画・音声としてコピーする）
 EMBED_IMAGE_TYPES = {
@@ -394,19 +395,15 @@ def collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]:
         if doc_path.startswith("../"):
             continue
         for marker_path in include_marker_paths(markdown):
-            path = posixpath.normpath(posixpath.join(posixpath.dirname(doc_path), marker_path))
-            if path in visited:
+            target = resolve_include(root, doc_path, marker_path)
+            if target.path in visited:
                 continue
-            visited.add(path)
-            resolved = None if path.startswith("../") else resolve_text(root, quote(path))
-            if resolved is None:
+            visited.add(target.path)
+            if target.kind != "ok":
                 continue
-            result = read_text(resolved)
-            if result.kind != "ok":
-                continue
-            texts[path] = result.text
-            if _MARKDOWN_SUFFIX.search(path):
-                pending.append((path, result.text))
+            texts[target.path] = target.text
+            if is_markdown_path(target.path):
+                pending.append((target.path, target.text))
     return texts
 
 

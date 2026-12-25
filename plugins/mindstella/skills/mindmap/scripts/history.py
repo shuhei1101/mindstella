@@ -29,7 +29,7 @@ from store import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from pathlib import Path
 
     from record_types import Item, Settings
@@ -43,30 +43,37 @@ __all__ = [
     "PENDING_AI_SUMMARY",
     "SET_ID_PREFIX",
     "SUMMARY_MAX_LENGTH",
+    "BodyCheckState",
     "BodyDiffHunk",
+    "BodyWarning",
     "ChangeSet",
     "Changes",
     "HistoryEntry",
     "ItemHistory",
     "Pending",
     "RemovedItem",
+    "SetBodyCheck",
+    "WaitingBody",
     "advance_seq",
     "apply_body_diff",
     "changes_since",
     "commit_pending",
     "diff_body",
+    "drop_body_waiting",
     "flush_pending",
     "history_limit",
     "load_changes",
     "load_item_history",
     "make_entry",
     "merge_item_history",
+    "note_body_waiting",
     "note_pending",
     "note_removed",
     "pending_view",
     "removed_items",
     "stack_history",
     "values_at_read",
+    "waiting_bodies",
 ]
 
 # `SCHEMA_DIR` の下の、`changes.yaml` を検証するスキーマのファイル名
@@ -141,6 +148,42 @@ class RemovedItem(TypedDict):
     added_seq: int
 
 
+class BodyWarning(TypedDict):
+    """本文の点検が見つけた記載の警告 1 件。"""
+
+    # 項目の ID
+    id: str
+    # ワークスペースの直下からのパス
+    file: str
+    # 1 始まりの行
+    line: int
+    # 内容と修正方法
+    message: str
+
+
+class SetBodyCheck(TypedDict):
+    """記載の警告を残して強制でまとめた記録（まとまりの `body_check`）。"""
+
+    # 強制でまとめたこと
+    forced: Literal[True]
+    # 残した警告（1 件以上）
+    warnings: list[BodyWarning]
+
+
+class WaitingBody(TypedDict):
+    """`body_check.waiting` の 1 要素。"""
+
+    # 次の `commit` で本文を点検する項目の ID
+    id: str
+
+
+class BodyCheckState(TypedDict):
+    """`changes.yaml` の最上位の `body_check`。"""
+
+    # 点検待ちの項目（記録した順。同じ ID は 1 件のみ）
+    waiting: list[WaitingBody]
+
+
 class ChangeSet(TypedDict):
     """`changes.yaml` の `sets` の 1 要素。"""
 
@@ -154,6 +197,8 @@ class ChangeSet(TypedDict):
     removed: NotRequired[list[RemovedItem]]
     # まとめた変更の書き込んだ元。このキーを入れる前のまとまりは持たない
     by: NotRequired[Writer]
+    # 強制でまとめ、記載の警告を残した場合のみ持つ
+    body_check: NotRequired[SetBodyCheck]
 
 
 class Pending(TypedDict):
@@ -194,6 +239,8 @@ class Changes(TypedDict):
     pending: Pending
     # AI が最後に読み込んだ時点。`load_changes` が前回参照した時点（無ければ changes.yaml の前のバージョンの値）で入れ、どちらも無ければキーが無い
     read_seq: NotRequired[int]
+    # 点検待ちの本文。点検待ちが無ければキーを持たない
+    body_check: NotRequired[BodyCheckState]
 
 
 def load_changes(root: Path) -> Changes:
@@ -458,14 +505,47 @@ def advance_seq(changes: Changes) -> tuple[Changes, int]:
     return {**changes, "last_seq": seq}, seq
 
 
+def waiting_bodies(changes: Changes) -> list[str]:
+    """点検待ちの項目の ID を、記録した順に返却する。"""
+    state = changes.get("body_check")
+    return [] if state is None else [entry["id"] for entry in state["waiting"]]
+
+
+def note_body_waiting(changes: Changes, item_id: str) -> Changes:
+    """点検待ちの末尾に ID を追加した新規の記録を返却する（既にあれば受け取った記録のまま）。"""
+    waiting = waiting_bodies(changes)
+    return changes if item_id in waiting else _with_body_waiting(changes, [*waiting, item_id])
+
+
+def drop_body_waiting(changes: Changes, item_ids: Collection[str]) -> Changes:
+    """点検待ちから ID を削除した新規の記録を返却する。"""
+    return _with_body_waiting(
+        changes, [item_id for item_id in waiting_bodies(changes) if item_id not in item_ids]
+    )
+
+
+def _with_body_waiting(changes: Changes, item_ids: list[str]) -> Changes:
+    """点検待ちを置き換えた新規の記録を返却する（空なら `body_check` をキーごと除く）。"""
+    replaced = changes.copy()
+    replaced.pop("body_check", None)
+    if item_ids:
+        replaced["body_check"] = {"waiting": [{"id": item_id} for item_id in item_ids]}
+    return replaced
+
+
 def commit_pending(
-    changes: Changes, summary: str, at: str, *, by: Writer = "ai"
+    changes: Changes,
+    summary: str,
+    at: str,
+    *,
+    by: Writer = "ai",
+    body_check: SetBodyCheck | None = None,
 ) -> tuple[Changes, ChangeSet | None]:
     """まだまとめていない変更を 1 つのまとまりにした新規の記録と、追加したまとまりを返却する。"""
     pending = changes["pending"]
     pending_removed = pending.get("removed", [])
-    # まとめるものが無い
-    if not pending["added"] and not pending["changed"] and not pending_removed:
+    # まとめるものも、強制でまとめた記録も無い
+    if not pending["added"] and not pending["changed"] and not pending_removed and body_check is None:
         return changes, None
     numbers = [int(entry["id"].removeprefix(SET_ID_PREFIX)) for entry in changes["sets"]]
     change_set: ChangeSet = {
@@ -480,6 +560,9 @@ def commit_pending(
     if pending_removed:
         change_set["removed"] = list(pending_removed)
     change_set["by"] = by
+    # 記載の警告を残した場合のみ、強制でまとめたことを記録する
+    if body_check is not None:
+        change_set["body_check"] = body_check
     committed: Changes = {
         **changes,
         "sets": [change_set, *changes["sets"]],

@@ -32,11 +32,13 @@ from history import (
     RemovedItem,
     advance_seq,
     commit_pending,
+    drop_body_waiting,
     flush_pending,
     history_limit,
     load_changes,
     load_item_history,
     make_entry,
+    note_body_waiting,
     note_pending,
     note_removed,
     removed_items,
@@ -62,6 +64,7 @@ from store import (
     CHANGES_FILE,
     as_item,
     as_settings,
+    body_format,
     dump_yaml,
     is_dict,
     is_list,
@@ -233,17 +236,12 @@ class ChangeDetector:
 
     def poll(self) -> None:
         """書き換えのマーカーが変わったときだけ中身を読み込んで違いを記録し、外部の変更をまとめる時刻も確認する。"""
-        if _signature_of(self._root) != self._signature:
-            with workspace_lock(self._root, self._write_lock):
-                self._check(writer=None)
-            # 書き換えを見つけた: 配信の保持した記録の応答を捨てさせる
-            if self._on_changed is not None:
-                self._on_changed()
+        self.detect()
         # 外部の変更を最後に記録してから時間が過ぎた: まとめる
         if self._external_since is not None and time.monotonic() - self._external_since >= self._delay:
             with workspace_lock(self._root, self._write_lock):
                 self._commit_external()
-            self._external_since = None
+                self._external_since = None
         # 用語集を照合していない書き換えがあり、待ちが過ぎていて、Git の操作の途中で照合のスレッドも動いていない: 照合のスレッドを始める
         if (
             self._glossary_pending
@@ -253,6 +251,19 @@ class ChangeDetector:
         ):
             self._glossary_thread = threading.Thread(target=self._run_glossary, name="glossary-sync", daemon=True)
             self._glossary_thread.start()
+
+    def detect(self) -> None:
+        """書き換えのマーカーが変わったときだけ、中身を読み込んで違いを記録する。"""
+        if _signature_of(self._root) == self._signature:
+            return
+        with workspace_lock(self._root, self._write_lock):
+            # 鍵を待つ間に、ほかのスレッドの検知が記録した（検知のスレッドと commit のスレッドが同時に呼ぶ）
+            if _signature_of(self._root) == self._signature:
+                return
+            self._check(writer=None)
+        # 書き換えを見つけた: 配信の保持した記録の応答を捨てさせる
+        if self._on_changed is not None:
+            self._on_changed()
 
     def _run_glossary(self) -> None:
         """照合のスレッドで 1 回照合する（失敗しても次の回で照合し直す）。"""
@@ -470,6 +481,18 @@ def detector_of(root: Path) -> ChangeDetector | None:
         return _DETECTORS.get(root.resolve())
 
 
+def detect_now(root: Path) -> None:
+    """そのワークスペースの変更の検知が動いていれば、間隔を待たずに 1 回実行する（鍵を取らずに呼ぶ）。"""
+    detector = detector_of(root)
+    if detector is None:
+        return
+    try:
+        detector.detect()
+    except Exception:
+        # 読み込めないファイルがある: 呼び出し元の commit を止めず、検知のスレッドの失敗と同じくログに残す
+        logger.exception("%s %s detect_failed", _LOG_PREFIX, workspace_id_of(root))
+
+
 def rebase_snapshot(root: Path, state_root: Path) -> None:
     """記録の形式を移し替えた後に、前回の中身を今の中身で作り直す（移し替えの書き換えを変更として記録しない）。"""
     snapshot, _ = take_snapshot(root)
@@ -635,6 +658,8 @@ def record_diff(
             "added_seq": seq,
         }
         changes = note_pending(changes, item["id"], "added", by=writer)
+        if writer == "ai" and _has_markdown_body(item):
+            changes = note_body_waiting(changes, item["id"])
     for _kind, before_item, after_item, before_body, after_body in diff.changed:
         entry = make_entry(
             before_item,
@@ -658,6 +683,10 @@ def record_diff(
         rows[after_item["id"]] = stack_history(row, entry, limit, read_seq=read_seq)
         if limit > 0:
             changes = note_pending(changes, after_item["id"], "changed", by=writer)
+        # 本文の中身か形式が変わった（タイトルや状態のみの変更では点検しない）
+        body_changed = before_body != after_body or not _has_markdown_body(before_item)
+        if writer == "ai" and _has_markdown_body(after_item) and body_changed:
+            changes = note_body_waiting(changes, after_item["id"])
     for kind, item in diff.removed:
         changes, seq = advance_seq(changes)
         removed: RemovedItem = {
@@ -668,6 +697,7 @@ def record_diff(
             "added_seq": rows.get(item["id"], {}).get("added_seq", 0),
         }
         changes = _with_writer(note_removed(changes, removed), writer)
+        changes = drop_body_waiting(changes, [item["id"]])
         rows.pop(item["id"], None)
     records = records_root(root)
     _replace_texts(
@@ -676,6 +706,11 @@ def record_diff(
             records / CHANGES_FILE: dump_yaml(changes),
         }
     )
+
+
+def _has_markdown_body(item: Item) -> bool:
+    """項目が Markdown の本文を持つかを返却する。"""
+    return body_format(item.get("body")) == "markdown"
 
 
 def find_duplicate_ids(snapshot: Snapshot) -> tuple[str, ...]:

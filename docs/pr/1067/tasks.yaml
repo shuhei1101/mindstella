@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: mdmark の CLI の点検は一時フォルダで動作と時間を計測済みで、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-34・SC-489-43 にシナリオを追加し、SC-489-30・SC-489-26 の補足を変更
+    updated_by: planner
+    updated_at: '2026-12-25T19:13:06.325227+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1 の changes.yaml に body_check を追加。設定は変更しない。SC-489-34 の補足とシナリオも修正
+    updated_by: planner
+    updated_at: '2026-12-25T19:25:06.465676+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-43・IF-540-2・IF-531-6・IF-565-1・IF-489-51・NFR-489-1・LIB-489-13・ARCH-489-1・ER-531-1 を変更。ER-489-1 と SC-489-34 も修正
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:00.656077+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: '既存の MCP ツール commit への引数の追加で、MCP サーバーの設計書と説明文の YAML が無く、要件が移行を含まないため対象外。引数はインターフェース定義、説明文はモジュール構成で扱う（MCP サーバー全体の設計書の新規作成は #656）'
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローを追加しないため対象外（既存の record・on-comment・startup の工程の文の変更は、単一ユースケースとインターフェース定義『エージェントフローの参照』で扱う）
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T19:09:44.322554+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-1067-1・MOD-1067-2 を新設し、MOD-489-152・156・157・162・176・177・190・MOD-531-4・MOD-540-2 を変更。IF-489-43 と LIB-489-13 も修正
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:23.324242+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: ガイドのコマンド・エージェントフロー・ワークスペースの書式・動作環境を修正。反映作業のスクリプトも作成
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:49.288624+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: test_body_check.py・test_mdmark_cli.py を新設し、checker・history・change_detection・commands・server・sessions のテストを追加
+    updated_by: planner
+    updated_at: '2026-12-25T20:16:27.123383+00:00'
+  - process: 実装
+    status: done
+    note: body_check.py・mdmark_cli.py を新設し、checker・builder・history・change_detection・commands・errors・server、changes.schema.json、エージェントフロー 3 件を変更
+    updated_by: planner
+    updated_at: '2026-12-25T20:31:50.230485+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: test_commit.py・test_change_detection.py・test_session_events.py に 16 のテスト関数を追加し、実行範囲の表の 14 ファイルが全て pass
+    updated_by: planner
+    updated_at: '2026-12-25T21:06:57.974583+00:00'

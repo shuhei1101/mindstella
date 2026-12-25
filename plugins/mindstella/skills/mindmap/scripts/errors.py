@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 # 外部の資料で見つからないもの → メッセージの呼び名
 _EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
 
+# 本文に記載の警告がある `commit` を拒否するメッセージ
+BODY_WARNINGS_MESSAGE = (
+    "本文に記載の警告があります（修正してから呼び直してください。"
+    "本文が正しく、点検の誤りと確認できた場合のみ、force を true にして呼び直してください）"
+)
 
 # 保存で書き込めない編集の理由
 type _BlockedReason = Literal["changed", "missing", "referenced", "invalid"]
@@ -135,21 +143,37 @@ class ArgumentError(MindmapError):
 class HandBackRejectedError(MindmapError):
     """手番を返却する `commit` で、未着手・進行中のタスクか、扱いを決めていないスレッドが残っている。"""
 
-    def __init__(self, task_lines: list[str], thread_lines: list[str]) -> None:
-        """残っているタスクとスレッドの行を持つ。両方なら、スレッドのメッセージも `lines` に並べる。"""
+    def __init__(
+        self, task_lines: list[str], thread_lines: list[str], warning_lines: Sequence[str] = ()
+    ) -> None:
+        """残っているタスクとスレッドの行を持つ。両方なら、スレッドのメッセージも `lines` に並べる。本文の記載の警告の行も受けたら、メッセージと一緒に後ろに並べる。"""
         tasks = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
         threads = (
             "利用者が既読で返信のないスレッドが残っています"
             "（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）"
         )
+        warnings = [f"エラー: {BODY_WARNINGS_MESSAGE}", *warning_lines] if warning_lines else []
         # スレッドだけが残っている
         if not task_lines:
-            super().__init__(threads, thread_lines)
+            super().__init__(threads, [*thread_lines, *warnings])
         # タスクだけか、両方が残っている
         else:
             super().__init__(
-                tasks, [*task_lines, *([f"エラー: {threads}", *thread_lines] if thread_lines else [])]
+                tasks,
+                [
+                    *task_lines,
+                    *([f"エラー: {threads}", *thread_lines] if thread_lines else []),
+                    *warnings,
+                ],
             )
+
+
+class BodyWarningsError(MindmapError):
+    """`commit` の点検待ちの本文に記載の警告があり、強制でない。"""
+
+    def __init__(self, warning_lines: list[str]) -> None:
+        """警告の行を持つ。"""
+        super().__init__(BODY_WARNINGS_MESSAGE, warning_lines)
 
 
 class DownloadFailedError(MindmapError):

@@ -867,3 +867,67 @@ def test_as_item_history_when_not_dict(value: object, message: str) -> None:
     with pytest.raises(TypeError) as excinfo:
         history.as_item_history(value)
     assert str(excinfo.value) == message
+
+
+@pytest.mark.parametrize("changed", [pytest.param(["D-1"], id="pending"), pytest.param([], id="empty")])
+def test_commit_pending_when_forced(changed: list[str]) -> None:
+    """強制でまとめた記録をまとまりに入れる（正常系）。"""
+    # 準備
+    changes: history.Changes = {"last_seq": 1, "sets": [], "pending": {"added": [], "changed": changed}}
+    recorded: history.SetBodyCheck = {
+        "forced": True,
+        "warnings": [{"id": "A-1", "file": "docs/A-1.mark.md", "line": 3, "message": "誤り"}],
+    }
+    # 実行
+    committed, change_set = history.commit_pending(changes, "強制", NOW, body_check=recorded)
+    # 検証
+    assert change_set is not None
+    assert change_set.get("body_check") == recorded
+    assert (change_set["added"], change_set["changed"]) == ([], changed)
+    assert committed["sets"] == [change_set]
+
+
+@pytest.mark.parametrize(
+    ("waiting", "expected"),
+    [pytest.param(["A-2", "A-1"], ["A-2", "A-1"], id="waiting"), pytest.param(None, [], id="none")],
+)
+def test_waiting_bodies(waiting: list[str] | None, expected: list[str]) -> None:
+    """点検待ちの ID を並べる（正常系）。"""
+    # 準備
+    changes = _empty_changes() if waiting is None else _with_waiting(*waiting)
+    # 実行
+    ids = history.waiting_bodies(changes)
+    # 検証
+    assert ids == expected
+
+
+def _with_waiting(*item_ids: str) -> history.Changes:
+    """点検待ちを持つ記録を作る。"""
+    return {**_empty_changes(), "body_check": {"waiting": [{"id": item_id} for item_id in item_ids]}}
+
+
+def test_note_body_waiting() -> None:
+    """同じ ID を二度追加しない（正常系）。"""
+    # 準備
+    changes = _empty_changes()
+    # 実行
+    noted = history.note_body_waiting(history.note_body_waiting(changes, "A-1"), "A-1")
+    # 検証
+    assert noted == _with_waiting("A-1")
+    assert changes == _empty_changes()
+
+
+@pytest.mark.parametrize(
+    ("item_ids", "expected"),
+    [
+        pytest.param(["A-1"], _with_waiting("A-2"), id="one"),
+        pytest.param(["A-1", "A-2"], _empty_changes(), id="all"),
+        pytest.param(["A-9"], _with_waiting("A-1", "A-2"), id="unknown"),
+    ],
+)
+def test_drop_body_waiting(item_ids: list[str], expected: history.Changes) -> None:
+    """空になればキーごと除く（正常系）。"""
+    # 実行
+    dropped = history.drop_body_waiting(_with_waiting("A-1", "A-2"), item_ids)
+    # 検証
+    assert dropped == expected

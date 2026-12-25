@@ -16,3 +16,6 @@
 - schema: threads.schema.json
   sha256: f8028ef520941cf0e96772e1103649652916c19a66dd1558e0643b516635eb17
   reason: 任意のキー keep（オープンのまま残すと決めた指定）を追加した。今のスレッドはそのまま読める
+- schema: changes.schema.json
+  sha256: bd9f0948134309b45fef3b56fb240191bdd19f1131481ae298717f0bdbe0bc82
+  reason: 任意のキー body_check（次の commit で点検する本文と、強制でまとめたまとまりに残した警告）を追加した。今の記録はそのまま読める

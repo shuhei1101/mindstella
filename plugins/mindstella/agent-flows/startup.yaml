@@ -19,8 +19,11 @@ steps:
     when: まだまとめていない変更がある
     body: |-
       前の話し合いでまとめ忘れた分として、一言の説明を付けて `commit` する。作業の途中の `commit` なので、`hand_back` は渡さない。
+      本文の記載の警告を返却して拒まれたら、mindstella/record の工程「手番を返す」のとおり修正する。
     calls:
       - {server: mindstella, tool: commit}
+    refs:
+      - mindstella/record
   - name: 進め方の文書を参照する
     when: 注入文に進め方の文書の場所がある
     body: |-

@@ -128,6 +128,56 @@
               "user",
               "external"
             ]
+          },
+          "body_check": {
+            "type": "object",
+            "description": "本文の記載の警告を残して強制でまとめた記録。強制でまとめていないまとまりはキーを持たない",
+            "required": [
+              "forced",
+              "warnings"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "forced": {
+                "description": "強制でまとめたこと",
+                "const": true
+              },
+              "warnings": {
+                "type": "array",
+                "description": "残した警告",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "file",
+                    "line",
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "項目の ID",
+                      "pattern": "^[A-Z]-[0-9]+$"
+                    },
+                    "file": {
+                      "type": "string",
+                      "description": "警告のあるファイルの、ワークスペースの直下からのパス"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "description": "1 始まりの行",
+                      "minimum": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "内容と修正方法"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -175,7 +225,34 @@
       "type": "integer",
       "description": "AI が最後に読んだ時点。`changes_since_read` を最後に呼んだときの `last_seq`。一度も呼んでいなければ持たない",
       "minimum": 0
+    },
+    "body_check": {
+      "type": "object",
+      "description": "次の `commit` で点検する本文の記録。点検待ちが無ければキーを持たない",
+      "required": [
+        "waiting"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "waiting": {
+          "type": "array",
+          "description": "点検待ちの項目。記録した順",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "項目の ID",
+                "pattern": "^[A-Z]-[0-9]+$"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
-
