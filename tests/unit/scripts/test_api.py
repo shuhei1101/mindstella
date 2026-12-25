@@ -13,6 +13,7 @@ from starlette.requests import Request
 from starlette.testclient import TestClient
 
 import api
+import mcp_reconnect
 import startup
 import workspaces
 from errors import ApiError
@@ -57,6 +58,7 @@ def test_build_routes() -> None:
         ("/workspaces/{id}/sessions", "GET"),
         ("/workspaces/{id}/sessions/{session}", "DELETE"),
         ("/workspaces/{id}/sessions/{session}/restart", "POST"),
+        ("/workspaces/{id}/sessions/{session}/reconnect-mcp", "POST"),
         ("/workspaces/{id}/close", "POST"),
         ("/workspaces/{id}/reopen", "POST"),
         ("/workspaces/{id}/preview", "POST"),
@@ -187,3 +189,45 @@ def test_build_routes_when_preview_restore_fails(
     assert response.status_code == 502
     assert response.headers["content-type"].startswith("application/problem+json")
     assert response.json()["stage"] == "hook"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "status", "expected"),
+    [
+        pytest.param(
+            {"session": "S-1", "result": "failed"}, 200, {"session": "S-1", "result": "failed"}, id="result"
+        ),
+        pytest.param(
+            ApiError(409, "not_running", "起動中ではありません", session_status="stopped"),
+            409,
+            {"status": 409, "stage": "not_running", "session_status": "stopped"},
+            id="rejected",
+        ),
+    ],
+)
+def test_build_routes_when_reconnect_mcp(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    outcome: dict[str, object] | ApiError,
+    status: int,
+    expected: dict[str, object],
+) -> None:
+    """MCP の再接続の結果とエラーを返却する（正常系）。"""
+    # 準備
+    received: list[tuple[str, str]] = []
+
+    def _reconnect(workspace_id: str, session_id: str, _ctx: object) -> dict[str, object]:
+        received.append((workspace_id, session_id))
+        if isinstance(outcome, ApiError):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(mcp_reconnect, "reconnect_mcp", _reconnect)
+    # 実行
+    response = _client(FakeContext(state_root=tmp_path, port=PORT)).post(
+        f"/workspaces/{WORKSPACE_A}/sessions/S-1/reconnect-mcp"
+    )
+    # 検証
+    assert response.status_code == status
+    assert expected.items() <= as_dict(cast("object", response.json())).items()
+    assert received == [(WORKSPACE_A, "S-1")]

@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+import mcp_reconnect
 import sessions
 import startup
 import workspaces
@@ -119,6 +120,16 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         )
         return JSONResponse(result, status_code=status)
 
+    async def reconnect_mcp(request: Request) -> Response:
+        """MindStella のセッションの MCP の再接続を依頼する（結果を待つので、スレッドで呼ぶ）。"""
+        result = await run_in_threadpool(
+            mcp_reconnect.reconnect_mcp,
+            cast("str", request.path_params["id"]),
+            cast("str", request.path_params["session"]),
+            ctx,
+        )
+        return JSONResponse(result)
+
     async def close_workspace(request: Request) -> Response:
         """ワークスペースをクローズにする。"""
         result = await run_in_threadpool(workspaces.close_workspace, cast("str", request.path_params["id"]), ctx)
@@ -212,6 +223,11 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         Route(
             "/workspaces/{id}/sessions/{session}/restart",
             guarded(restart_session),
+            methods=["POST"],
+        ),
+        Route(
+            "/workspaces/{id}/sessions/{session}/reconnect-mcp",
+            guarded(reconnect_mcp),
             methods=["POST"],
         ),
         Route("/workspaces/{id}/close", guarded(close_workspace), methods=["POST"]),

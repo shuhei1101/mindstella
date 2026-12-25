@@ -2,7 +2,7 @@ id: IF-489-56
 title: "起動のコマンド"
 entry:
   kind: operation
-  value: '`{プラグインのフォルダ}/bin/mindstella {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...`・`mindstella server {status|stop}`・`mindstella server restart [--plugin-dir {フォルダ}]`・`mindstella server check [--contains {commit}] [--repo {フォルダ}]`・`mindstella register {show|set|add-account|remove-account|remove}`（利用者が端末で叩くシェルスクリプト。引数・環境変数・標準出力・標準エラー・終了コード）'
+  value: '`{プラグインのフォルダ}/bin/mindstella {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...`・`mindstella server {status|stop}`・`mindstella server restart [--plugin-dir {フォルダ}]`・`mindstella server check [--contains {commit}] [--repo {フォルダ}]`・`mindstella session reconnect-mcp [{ワークスペース}]`・`mindstella register {show|set|add-account|remove-account|remove}`（利用者が端末で叩くシェルスクリプト。引数・環境変数・標準出力・標準エラー・終了コード）'
 flows:
   - name: 正常系
     summary: 依存がそろっていれば、常駐サーバーが落ちていれば起動してから、MindStella の API でワークスペースと MindStella のセッションを作り、そのペインへつなぐコマンドを返す
@@ -562,11 +562,125 @@ flows:
       - 標準出力に 2 つのフォルダの名前と `mindstella server restart` がある
       - 偽の `systemctl` が `start`・`restart` を受けておらず、先に待ち受けていた HTTP のサーバーがそのまま待ち受けている
     test: test_error_when_server_check_failed
+  - name: 正常系（MCP の再接続）
+    summary: '`session reconnect-mcp` は、環境変数が指す自身の MindStella のセッションの再接続を依頼し、結果を出す'
+    setup:
+      - name: Mock
+        description: 正常系と同じ偽の `claude`。テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に今のプラグインの状態、`POST .../reconnect-mcp` に指定した応答を返却し、受けた要求を記録する HTTP のサーバーを待ち受ける
+      - name: 環境変数
+        description: '`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` を設定する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant ES as 常駐サーバーの起動の確認
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella session reconnect-mcp
+        IF->>ES: 起動の確認
+        ES-->>IF: 終了コード 0
+        IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp
+        API-->>IF: 200 result: reconnected
+        IF-->>クライアント: 結果、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0 で、標準出力に再接続できたことと `line` がある
+      - HTTP のサーバーが受けた `id`・`session` が、`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` の値
+      - '`result` が `not_needed` の応答では、終了コードが 0 で、標準出力に再接続が必要なサーバーは無かったことと `hint` があり、再接続できた旨が無い'
+      - '`PATH` に `tmux` が無くても、`tmux` が無い旨を出さない'
+    test: test_normal_when_reconnect_mcp
+  - name: 正常系（ワークスペースを指定した MCP の再接続）
+    summary: ワークスペースのフォルダか ID を指定すると、そのワークスペースの最後の MindStella のセッションを対象にする
+    setup:
+      - name: Mock
+        description: 正常系（MCP の再接続）と同じ。`GET /workspaces/{id}/sessions` に MindStella のセッション 1 件を返却する
+      - name: ワークスペースのフォルダ
+        description: 作成を済ませたワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella session reconnect-mcp {ワークスペース}
+        IF->>API: GET /workspaces/{id}/sessions
+        API-->>IF: session
+        IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp
+        API-->>IF: 200
+        IF-->>クライアント: 結果、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - フォルダを指定した場合も ID を指定した場合も、HTTP のサーバーが受けた `id` がそのワークスペースの ID、`session` が一覧の値
+      - 環境変数が別のワークスペースを指していても、指定したワークスペースを対象にする
+    test: test_normal_when_reconnect_mcp_workspace_given
+  - name: 異常系（MCP に再接続できない・McpReconnectError）
+    summary: 再接続を確認できない場合と、入力しなかった場合は、理由を出して終了コード 1 で終わる
+    setup:
+      - name: Mock
+        description: '正常系（MCP の再接続）と同じ。`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed`・409（`input_not_empty`）を順に返却し、最後は応答せずに接続を閉じる'
+      - name: 環境変数
+        description: 正常系（MCP の再接続）と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella session reconnect-mcp
+        IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp
+        API-->>IF: 200 result: failed
+        IF-->>クライアント: 理由、終了コード 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どの応答でも終了コードが 1 で、標準エラーに `[mindstella] エラー: ` で始まる行がある'
+      - '`failed` では `line` と `hint`、`unconfirmed` では入力済みで結果が未確認であること、409 では `detail` が標準エラーにある'
+      - 応答せずに接続を閉じた場合は、入力済みかを確認できないことと、再実行の案内が標準エラーにあり、`Traceback` が無い
+    test: test_error_when_reconnect_mcp_fails
+  - name: 異常系（MCP の再接続の対象が無い・引数の誤り）
+    summary: ワークスペースを指定せず、環境変数も無い場合は、使い方を出して止まる
+    setup:
+      - name: Mock
+        description: 正常系と同じ偽の `claude`
+      - name: 環境変数
+        description: '`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` を設定しない'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+
+        クライアント->>IF: mindstella session reconnect-mcp
+        IF-->>クライアント: 使い方、終了コード 2
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2 で、標準エラーにワークスペースを指定する案内がある
+      - 偽の `claude` と偽の `systemctl` が起動されていない
+    test: test_error_when_reconnect_mcp_target_missing
 lead: 依存を確かめ、mindstella の常駐サーバーが落ちていれば起動してから、MindStella の API でワークスペースと MindStella のセッションを作り、そのペインへつなぐ。`server` のサブコマンドで常駐サーバーの状態を確かめ・止め・再起動し、前提の変更を含むコードで動いているかを判定する。
 idempotent: false
-side_effects: 常駐サーバーが落ちていれば起動する（『常駐サーバーの起動の確認』）。『ワークスペースの作成』と『MindStella のセッションの作成』を呼ぶ（ワークスペースの記録・状態のフォルダ・配信元の行・tmux のセッションはそれらが書く）。`server stop`・`server restart` は常駐サーバーを止める・再起動する
+side_effects: 常駐サーバーが落ちていれば起動する（『常駐サーバーの起動の確認』）。『ワークスペースの作成』と『MindStella のセッションの作成』を呼ぶ（ワークスペースの記録・状態のフォルダ・配信元の行・tmux のセッションはそれらが書く）。`server stop`・`server restart` は常駐サーバーを止める・再起動する。`session reconnect-mcp` は、常駐サーバーが落ちていれば起動し、『MindStella のセッションの MCP の再接続』を呼ぶ
 callers:
   - SC-489-41#
+  - SC-1065-1#
 request:
   - name: '{ワークスペースのフォルダ}'
     type: str
@@ -599,6 +713,24 @@ request:
     default: なし
     location: argument
     description: 常駐サーバーの状態を出す・止める・再起動する・前提の変更を含むコードで動いているかを判定する。ワークスペースのフォルダの代わりに渡す。`check` は `--contains {commit}`・`--repo {フォルダ}` を受け、『常駐サーバーの起動の確認』の `--contains`・`--repo` に渡す。`restart` は `--plugin-dir {フォルダ}`（起動するプラグインのフォルダ）を受け、『常駐サーバーの起動の確認』の `--plugin-dir` に渡す。ワークスペースのフォルダと一緒に指定する `--plugin-dir` とは別の引数
+  - name: session reconnect-mcp [{ワークスペース}]
+    type: サブコマンド
+    required: false
+    default: なし
+    location: argument
+    description: MindStella のセッション 1 件の MCP サーバーへの接続をやり直す。ワークスペースのフォルダの代わりに指定する。`{ワークスペース}` はワークスペースのフォルダか ID で、省くと `MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` が指す自身の MindStella のセッションを対象にする
+  - name: MINDSTELLA_WORKSPACE
+    type: str
+    required: false
+    default: なし（`session reconnect-mcp` は `{ワークスペース}` が要る）
+    location: argument
+    description: 環境変数。ワークスペースの ID。`session reconnect-mcp` で `{ワークスペース}` を省いた場合のみ参照する
+  - name: MINDSTELLA_SESSION
+    type: str
+    required: false
+    default: なし（`session reconnect-mcp` は `{ワークスペース}` が要る）
+    location: argument
+    description: 環境変数。MindStella のセッションの ID。`session reconnect-mcp` で `{ワークスペース}` を省いた場合のみ参照する
   - name: MINDSTELLA_VENV
     type: str
     required: false
@@ -662,7 +794,7 @@ request:
 response:
   - name: 標準出力
     type: str
-    description: 端末でないときは、画面の URL と、MindStella のセッションのペインへつなぐコマンド（`tmux attach-session -t ={ワークスペースの ID}`）。端末なら画面の URL を出してからつなぐ。`server status` は常駐サーバーの状態。`server check` は『常駐サーバーの起動の確認』の `--check` の判定の結果
+    description: 端末でないときは、画面の URL と、MindStella のセッションのペインへつなぐコマンド（`tmux attach-session -t ={ワークスペースの ID}`）。端末なら画面の URL を出してからつなぐ。`server status` は常駐サーバーの状態。`server check` は『常駐サーバーの起動の確認』の `--check` の判定の結果。`session reconnect-mcp` は、再接続できたことか再接続が必要なサーバーは無かったことと、`line`・`hint`
   - name: 標準エラー
     type: str
     description: '`[mindstella]` で始まる行で、使うプラグインのフォルダ・ワークスペースの ID・MindStella のセッションの ID を出す'
@@ -671,7 +803,7 @@ exceptions:
     condition: MindStella のセッションを作った（または既にあるものにつないだ）
     notes: 終了コード 0。標準出力が端末なら、そのペインへつなぐ（tmux の外からは `tmux attach-session`、tmux の中（`$TMUX` がある）からは `tmux switch-client`）。端末でなければつながずに、画面の URL とつなぐコマンドを標準出力に出して終わる
   - name: 引数の誤り
-    condition: ワークスペースのフォルダを渡さない
+    condition: ワークスペースのフォルダを渡さない。または、`session reconnect-mcp` でワークスペースを指定せず、`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` のどちらかが無い
     notes: 終了コード 2。使い方を標準エラーに出す
   - name: DependencyMissingError
     condition: 『依存の確認』が終了コード 1 を返した（仮想環境が無い・Python が古い・ライブラリが足りない）
@@ -697,6 +829,9 @@ exceptions:
   - name: SessionStartError
     condition: 『MindStella のセッションの作成』が 409（`closed`）・503・504 を返した
     notes: 終了コード 1。応答の `detail` と画面の URL を標準エラーに出す
+  - name: McpReconnectError
+    condition: '`session reconnect-mcp` で、『MindStella のセッションの MCP の再接続』の `result` が `failed`・`unconfirmed` か、応答が 404・409・502 か、指定したワークスペースに MindStella のセッションが無い。または、応答を打ち切ったか、常駐サーバーへの接続が失敗した・途中で切れた'
+    notes: 終了コード 1。`failed`・`unconfirmed` は `line` と `hint`、404・409・502 は `detail` を標準エラーに出す。セッションの一覧の打ち切りと接続の失敗は、入力していないことと、時間をおいて再実行する案内を出す。再接続の応答の打ち切りと接続の失敗は、入力済みかを確認できないことと、ツールを使用できるかを確認してから再実行する案内を出し、スタックトレースを出さない
   - name: ServerCheckFailedError
     condition: '`server check` で、『常駐サーバーの起動の確認』の `--check` が 0 以外を返した（1: 待ち受けていない・ポートが使われている・古いコード・ユニットが別のプラグインを指す・前提の commit を含まない・判定できない、2: `--repo` だけを渡したなどの引数の誤り）'
     notes: '`--check` の終了コード（1 か 2）をそのまま返却し、『常駐サーバーの起動の確認』の標準出力・標準エラーをそのまま出す'
@@ -726,6 +861,9 @@ constraints:
   - item: server のサブコマンド
     constraint: '`status` は `GET /_admin/status` を読んで出す（待ち受けていなければ終了コード 1）。`stop` は `systemctl --user stop mindstella.service`。`restart` は、`installPath` の `ensure_server.py` を `--restart`（と受けた `--plugin-dir`）で呼ぶ（ユニットを、`--plugin-dir` のフォルダか、指定が無ければ `installPath` のフォルダで書き直してから再起動する。『常駐サーバーの起動の確認』の「再起動」）。`check` は、`restart` と同じく依存と `claude` を確かめて `installPath` を引いてから（`tmux` は確かめない）、システムの `python3` で `installPath` の `ensure_server.py` を `--check`（と受けた `--contains`・`--repo`）で呼び、その標準出力と終了コードをそのまま返却する'
     notes: '`check` は反映作業の疎通確認が呼ぶ。インストールした今のプラグイン（`installPath`）と比べるため、叩いたスクリプトのバージョンによらず同じ結果になる'
+  - item: session のサブコマンド
+    constraint: '`reconnect-mcp` は、対象を決めてから、依存 → `claude` → プラグインのフォルダ → 常駐サーバー（『常駐サーバーの起動の確認』。落ちていれば起動し、再起動の途中なら応答を待つ）の順に確認し、『MindStella のセッションの MCP の再接続』を呼ぶ。`tmux` は確認しない。`{ワークスペース}` がフォルダなら、そのフォルダのワークスペースの ID を求める。MindStella のセッションの ID は『MindStella のセッションの一覧』で取得し、応答を 10 秒で打ち切る。応答の打ち切りは、[結果を待つ上限](id:NFR-489-1#requirements[MCP の再接続の結果を待つ上限])と[通知が消えるのを待つ上限](id:NFR-489-1#requirements[MCP の再接続の通知が消えるのを待つ上限])の和に 10 秒を加える'
+    notes: コマンドの全体は、常駐サーバーの再起動の途中では、ロックの待ち 285 秒・起動の待ち 30 秒・ワークスペースを指定した場合のセッションの一覧の打ち切り 10 秒・応答の打ち切り 69 秒の計 394 秒まで掛かり得る。Claude Code の Bash のツールは既定の 120 秒で打ち切るため、注入文の案内に、時間切れを 600 秒（394 秒に余裕 50% を加えた 591 秒を切り上げた値）にして実行する旨を入れる。打ち切られた場合は、再実行してよい（冪等）。応答の打ち切りに加える 10 秒と、セッションの一覧の打ち切りの 10 秒は、画面の確認・Esc・貼り付け・移し替えが済むまでの待ちの余裕。Claude Code は有効なプラグインの `bin/` を Bash の `PATH` に加えるため、MindStella のセッションは `mindstella` の名前で実行できる（外部ライブラリ『claude-code』）
   - item: register のサブコマンド
     constraint: システムの `python3` でプラグインの登録のスクリプトを呼ぶ。依存の確認・常駐サーバーの起動・MindStella の API は呼ばない（『起動スクリプトの登録』の制約「動く Python」）。スクリプトの置き場所はモジュール構成設計で決める
 refs:
@@ -737,6 +875,7 @@ refs:
   - IF-531-1#
   - IF-531-2#
   - IF-489-67#
+  - IF-1065-1#
   - LIB-565-1#
 notes:
   置き場所: プラグインの `bin/` に置き、インストールしたバージョンのフォルダから叩く。利用者は `claude plugin list --json` の `installPath` から場所を引く（手順は公開ドキュメント『起動スクリプトで立ち上げる』）か、インターフェース定義『起動スクリプトの登録』で登録した `mindstella`・`mindstella-{名前}` から叩く

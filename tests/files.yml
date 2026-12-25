@@ -351,6 +351,14 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/server/pane_claude_helpers.py
+  name: 画面を描く偽の Claude Code
+  description: Claude Code の画面（入力欄・通知・管理画面）を描いて受けた入力を記録する偽の Claude Code と、その画面を決める操作。MCP の再接続の結合テストの準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:claude-code
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: integration/server/readme_helpers.py
   name: 直下の README.md の結合テストの補助
   description: 直下の README.md の結合テストが使う、期待する中身の組み立てと、見出しごとの切り出し（インターフェース定義『README の書き出し』の制約「README の中身」）。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1114,6 +1122,16 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     type: tests
+- path: unit/scripts/test_claude_screen.py
+  name: Claude Code の画面の判別の単体テスト
+  description: claude_screen.py（ペインの描画からの Claude Code の画面の判別）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:入力
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    type: tests
 - path: unit/scripts/test_commands.py
   name: ツールごとの処理の単体テスト
   description: commands.py（ツールごとの処理）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1315,6 +1333,17 @@ files:
   - topic:単体テスト
   - topic:点検
   - topic:移行
+- path: unit/scripts/test_mcp_reconnect.py
+  name: MCP の再接続の単体テスト
+  description: mcp_reconnect.py（MindStella のセッションの MCP の再接続）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:入力
+  - tool:mcp
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    type: tests
 - path: unit/scripts/test_migration_gate.py
   name: 移し替え待ちの単体テスト
   description: migration_gate.py（起動時の移し替えが済むまで呼び出しを待たせる移し替え待ち）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2300,6 +2329,16 @@ files:
   - topic:結合テスト
   related:
   - to: IF-601-1
+    type: see_also
+- path: integration/server/test_reconnect_mcp.py
+  name: MindStella のセッションの MCP の再接続の結合テスト
+  description: MindStella のセッションの MCP の再接続（POST /workspaces/{id}/sessions/{session}/reconnect-mcp）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:mcp
+  - topic:結合テスト
+  related:
+  - to: IF-1065-1
     type: see_also
 - path: integration/server/test_restart_session.py
   name: MindStella のセッションの起動し直しの結合テスト

@@ -164,7 +164,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 共通
     summary: 登録するツールの名前の並び（インターフェース定義『MCP サーバーの起動』のツール）。`init` を外し、`create_workspace`・`create_session`・`sessions`・`stop_session`・`close_workspace` を追加する。`delete_preset` の後ろに `set_favorite` を追加する。`set_favorite` の後ろに `register_external_doc`・`unregister_external_doc` を追加する
-    value: ("next_id", "update_settings", "create_preset", "update_preset", "delete_preset", "set_favorite", "register_external_doc", "unregister_external_doc", "adopt", "edit_option", "changes_since_read", "user_choices", "commit", "pending", "check", "export", "preview_url", "readme", "threads", "thread", "new_thread", "reply", "set_thread_status", "update_thread", "workspaces", "workspace", "create_workspace", "create_session", "sessions", "stop_session", "restart_session", "close_workspace", "reopen_workspace", "delete_workspace", "update_workspace", "server_status", "server_stop")
+    value: ("next_id", "update_settings", "create_preset", "update_preset", "delete_preset", "set_favorite", "register_external_doc", "unregister_external_doc", "adopt", "edit_option", "changes_since_read", "user_choices", "commit", "pending", "check", "export", "preview_url", "readme", "threads", "thread", "new_thread", "reply", "set_thread_status", "update_thread", "workspaces", "workspace", "create_workspace", "create_session", "sessions", "stop_session", "restart_session", "reconnect_mcp", "close_workspace", "reopen_workspace", "delete_workspace", "update_workspace", "server_status", "server_stop")
   - name: PORT_ENV
     title: ポートの環境変数
     container: plugins/mindstella/skills/mindmap/scripts/server.py
@@ -214,7 +214,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: 待ち受けのポートを取り、MCP サーバーを組み立てて `127.0.0.1` の HTTP で動かし、SIGTERM・SIGINT を受けるか `server_stop` が呼ばれたら、終了時のフックを呼んで配信を止めて終える。`ServerContext` を作り、待ち受けの前に起動時の照合（`startup.reconcile_before_listen`）をし、`sessions.start_crash_watch` で落ちたことの見回りを、`usage_watch.start_usage_watch` で利用枠の見回りを始め（終えるときに止める）、`InputTargets` に `_restarter`（`sessions.is_alive` で生きていれば偽、落ちていれば `sessions.request_restart` を `comment` で呼んで `sessions.wait_until_running` を待つ関数）を渡し、MindStella の API の経路（`api.build_routes`）を `/mcp`・`/_admin/status` と同じアプリに追加する
+    summary: 待ち受けのポートを取り、MCP サーバーを組み立てて `127.0.0.1` の HTTP で動かし、SIGTERM・SIGINT を受けるか `server_stop` が呼ばれたら、終了時のフックを呼んで配信を止めて終える。`ServerContext` を作り、待ち受けの前に起動時の照合（`startup.reconcile_before_listen`）をし、`sessions.start_crash_watch` で落ちたことの見回りを、`usage_watch.start_usage_watch` で利用枠の見回りを始め（終えるときに止める）、`InputTargets`（`ServerContext.input_targets` と配信の台帳で共用する）に `_restarter`（`sessions.is_alive` で生きていれば偽、落ちていれば `sessions.request_restart` を `comment` で呼んで `sessions.wait_until_running` を待つ関数）を渡し、MindStella の API の経路（`api.build_routes`）を `/mcp`・`/_admin/status` と同じアプリに追加する
     description: 末尾で `sys.exit(main())`。
     side_effects: '`127.0.0.1` の `MINDSTELLA_PORT` で待ち受け、記録を `MINDSTELLA_LOG_FILE` のファイルか標準エラーに書く'
     args:
@@ -514,7 +514,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 共通
     scope: public
-    summary: '`TOOL_NAMES` のツールを登録した `MCPServer` を作る。プリセットのツール `create_preset`・`update_preset`・`delete_preset` は `presets.py` の同じ名前の関数を書き換えの鍵の中で呼ぶ。お気に入りのツール `set_favorite`（引数 `workspace`・`id`・`favorite`）は `favorites.set_favorite(root, item_id=id, favorite=favorite)` を同じく `write` で呼ぶ（MindStella のセッションに限らない。ツールの説明は『お気に入りの登録・解除』の冒頭リード）。ワークスペースを書き換えるツールは、書き込んだ後に配信の台帳の `discard_records` で保持した記録の応答を捨てる。`workspaces`（`include_closed`）・`workspace`（`workspace_id`）・`create_workspace`（`system_prompt_files` は省略を空の並びにして本文に入れる）・`create_session`・`sessions`・`stop_session`・`restart_session`（`workspace_id`・`session_id`・`force`・`resume`。`resume` は省いたら `None` で、`sessions.restart_session` の `resume` に指定する）・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`（`workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`remove_flow`。`null` でない引数だけを本文にして渡す。SDK が省いた引数に既定値を入れるため `flow` の未指定と `null` を区別できず、`remove_flow` が真のときだけ本文を `flow: null` にする。`remove_flow` と `flow` を同時に指定したら `ApiError`（400、`stage: body`））は `ServerContext` を受け、ワークスペースの管理・セッションの管理の同じ関数を呼ぶ'
+    summary: '`TOOL_NAMES` のツールを登録した `MCPServer` を作る。プリセットのツール `create_preset`・`update_preset`・`delete_preset` は `presets.py` の同じ名前の関数を書き換えの鍵の中で呼ぶ。お気に入りのツール `set_favorite`（引数 `workspace`・`id`・`favorite`）は `favorites.set_favorite(root, item_id=id, favorite=favorite)` を同じく `write` で呼ぶ（MindStella のセッションに限らない。ツールの説明は『お気に入りの登録・解除』の冒頭リード）。ワークスペースを書き換えるツールは、書き込んだ後に配信の台帳の `discard_records` で保持した記録の応答を捨てる。`workspaces`（`include_closed`）・`workspace`（`workspace_id`）・`create_workspace`（`system_prompt_files` は省略を空の並びにして本文に入れる）・`create_session`・`sessions`・`stop_session`・`restart_session`（`workspace_id`・`session_id`・`force`・`resume`。`resume` は省いたら `None` で、`sessions.restart_session` の `resume` に指定する）・`reconnect_mcp`（`workspace_id`・`session_id`。『[mcp_reconnect.py](id:MOD-1065-2)』の `reconnect_mcp` を呼ぶ。`lock_root` を指定しない。ツールの説明は「MindStella のセッションの Claude Code で、接続が切れた MCP サーバーへの接続をやり直し、結果を返す。会話とプロセスはそのまま残る。ほかの MCP サーバーのツールを使用できないときに使用する。自動の再接続の途中のサーバーは対象に含まれない」）・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`（`workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`remove_flow`。`null` でない引数だけを本文にして渡す。SDK が省いた引数に既定値を入れるため `flow` の未指定と `null` を区別できず、`remove_flow` が真のときだけ本文を `flow: null` にする。`remove_flow` と `flow` を同時に指定したら `ApiError`（400、`stage: body`））は `ServerContext` を受け、ワークスペースの管理・セッションの管理の同じ関数を呼ぶ'
     args:
       - name: previews
         type: PreviewRegistry
@@ -544,7 +544,7 @@ functions:
       2. ツールごとに、インターフェース定義のリクエストと同じ名前・型の引数と、全てのツールに共通の `session: dict[str, object] | None = None` を持つ関数を `@server.tool(name=...)` で登録する（ツールの説明はインターフェース定義の冒頭リード）。`MCPServer` の `instructions` に `INSTRUCTIONS` を渡す
          - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`HandBackRejectedError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
          - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換え（`previews.remember_session`）、そのフォルダの記録の ID（`workspace_id.workspace_id_of`）の移し替えが済むまで待ってから（`context.migration_gate.wait(ID, folder=root)`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を、移し替え待ちが `ApiError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
-         - `workspace_id` を受ける関数（`workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`）は、`call_tool` に渡す処理の先頭で `context.migration_gate.wait(workspace_id)` を呼ぶ（`ApiError` は `call_tool` がツールのエラーにする）。`create_workspace` はワークスペースの管理の側で待ち、`workspaces`・`server_status`・`server_stop` は待たない（インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）
+         - `workspace_id` を受ける関数（`workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`reconnect_mcp`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`）は、`call_tool` に渡す処理の先頭で `context.migration_gate.wait(workspace_id)` を呼ぶ（`ApiError` は `call_tool` がツールのエラーにする）。`create_workspace` はワークスペースの管理の側で待ち、`workspaces`・`server_status`・`server_stop` は待たない（インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）
          - `server_status` は `call_tool(status)`、`server_stop` は、MCP の SDK の `Context` を `ctx` で受け（入力のスキーマには載らない）、`call_tool(lambda: run_server_stop(previews, request_stop=lambda: stop_after_response.request_stop(ctx.request_context.request.scope)))` にする（`session` は受けても使わない）
          - 各関数は `workspace` を絶対パスにし（`resolve_workspace`）、ツールの処理を呼んで結果にする（`call_tool`、`run_{ツール}`）
          - ワークスペースを書き換えるツール（`init`・`update_settings`・`adopt`・`edit_option`・`changes_since_read`・`commit`・`new_thread`・`reply`・`set_thread_status`・`update_thread`）は、`call_tool` に `lock_root` を渡す。`init` だけ `lock_create=True` も渡す。直下の README だけを書く `readme`・`preview_url` には `lock_root` を渡さない（インターフェース定義『README の書き出し』の排他）
@@ -728,6 +728,12 @@ functions:
         condition: 組み立てたサーバーのアプリに `StopAfterResponse` を加え、`TestClient` で MCP の初期化の後に `server_stop` を呼ぶ。`list_tools()` も呼ぶ
         mock: '`begin_stop`（呼ばれた回数を数える関数）'
         expected: 結果の `stopping` が真で、応答を受け取った後の `begin_stop` が 1 回。`server_stop` の入力のスキーマの `properties` に `ctx` が無い
+      - name: test_build_server_reconnect_mcp
+        case: 正常
+        summary: '`reconnect_mcp` は再接続の結果を返却する'
+        condition: '`parametrize`: `result` が `reconnected` / `failed` の辞書を返却する / `ApiError(409, "screen", …)` を送出する。`workspace_id` と `session_id` を指定して呼ぶ'
+        mock: '`mcp_reconnect.reconnect_mcp`（monkeypatch。受けた引数を記録する）'
+        expected: '前の 2 つは `is_error` が偽で、構造化の結果が同じ辞書。最後は `is_error` が真で、本文が `エラー: ` で始まる。受けた ID が指定した値'
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数
@@ -1060,6 +1066,9 @@ data_models:
       - name: migration_gate
         type: MigrationGate
         description: 移し替え待ち（『migration_gate.py』。`main` が 1 つ作る）
+      - name: input_targets
+        type: InputTargets
+        description: ペインへの入力の宛先と鍵。`main` が 1 つ作り、配信の台帳にも同じものを渡す
 visibility: internal
 lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。
 notes:

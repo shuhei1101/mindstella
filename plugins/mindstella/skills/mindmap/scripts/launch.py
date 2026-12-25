@@ -7,6 +7,8 @@
 {python_path} launch.py --start {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
 # 常駐サーバーの状態を出す
 {python_path} launch.py --server-status
+# MindStella のセッション 1 件の MCP の再接続を依頼し、結果を出す（省くと環境変数の自身のセッション）
+{python_path} launch.py --reconnect-mcp [{ワークスペースのフォルダか ID}]
 """
 
 from __future__ import annotations
@@ -20,10 +22,13 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
 from http import HTTPStatus
+from http.client import HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, TypeGuard, cast
 
 from ports import MINDSTELLA_DEFAULT_PORT
+from reconnect_limits import NOTICE_CLEAR_TIMEOUT_SEC, RESULT_TIMEOUT_SEC
+from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
     from http.client import HTTPResponse
@@ -46,6 +51,12 @@ _REQUEST_MARGIN_SEC = 10.0
 
 # MindStella のセッションの準備を待つ上限の既定の秒数
 READY_TIMEOUT_SEC = 30.0
+
+# MCP の再接続の応答を打ち切る秒数（画面の確認・貼り付け・移し替えが済むまでの余裕を加える）
+RECONNECT_REQUEST_TIMEOUT_SEC = RESULT_TIMEOUT_SEC + NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC
+
+# MindStella のセッションの一覧の応答を打ち切る秒数（移し替えが済むまでの余裕）
+SESSION_LIST_TIMEOUT_SEC = _REQUEST_MARGIN_SEC
 
 # 常駐サーバーの状態の経路
 _STATUS_PATH = "/_admin/status"
@@ -199,13 +210,117 @@ def run_server_status(
     return 0
 
 
+def run_reconnect_mcp(
+    argv: list[str],
+    *,
+    environ: Mapping[str, str],
+    stdout: TextIO,
+    stderr: TextIO,
+    request: Request = api_request,
+) -> int:
+    """対象の MindStella のセッションの MCP の再接続を依頼し、結果を出す。確認できなければ 1、対象が無ければ 2。"""
+    port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
+    # ワークスペースの指定がある: 最後の MindStella のセッションを対象にする
+    if argv:
+        workspace_id = _workspace_id_from(argv[0])
+        try:
+            session_id = _last_session(port, workspace_id, request)
+        except (OSError, HTTPException) as error:
+            print(
+                f"{_ERROR_PREFIX}MindStella のセッションの一覧を取得できないため、入力していません: {error}",
+                file=stderr,
+            )
+            print("時間をおいて、もう一度実行してください", file=stderr)
+            return 1
+        except _RejectedError as error:
+            print(f"{_ERROR_PREFIX}{error}", file=stderr)
+            return 1
+    else:
+        workspace_id = environ.get("MINDSTELLA_WORKSPACE") or ""
+        session_id = environ.get("MINDSTELLA_SESSION") or ""
+        # MindStella のセッションの外で実行した: 対象を決められない
+        if not workspace_id or not session_id:
+            print(
+                f"{_ERROR_PREFIX}MindStella のセッションの外では、ワークスペースを指定してください",
+                file=stderr,
+            )
+            return 2
+    path = f"/workspaces/{workspace_id}/sessions/{session_id}/reconnect-mcp"
+    try:
+        status, body = request(port, "POST", path, None, RECONNECT_REQUEST_TIMEOUT_SEC)
+    except (OSError, HTTPException) as error:
+        print(
+            f"{_ERROR_PREFIX}常駐サーバーから応答が無いため、入力済みかを確認できません: {error}", file=stderr
+        )
+        print("ツールを使用できるかを確認し、使用できない場合はもう一度実行してください", file=stderr)
+        return 1
+    if status != HTTPStatus.OK:
+        print(f"{_ERROR_PREFIX}{_detail_of(status, body)}", file=stderr)
+        return 1
+    return _print_reconnect_result(body, stdout, stderr)
+
+
+class _RejectedError(Exception):
+    """常駐サーバーが要求を断ったか、対象の MindStella のセッションが無い。"""
+
+
+def _workspace_id_from(value: str) -> str:
+    """フォルダならそのワークスペースの ID を、フォルダでなければ値を ID として返却する。"""
+    folder = Path(value).expanduser()
+    return workspace_id_of(folder) if folder.is_dir() else value
+
+
+def _last_session(port: int, workspace_id: str, request: Request) -> str:
+    """ワークスペースの最後の MindStella のセッションの ID を返却する。"""
+    status, body = request(port, "GET", f"/workspaces/{workspace_id}/sessions", None, SESSION_LIST_TIMEOUT_SEC)
+    if status != HTTPStatus.OK:
+        raise _RejectedError(_detail_of(status, body))
+    listed = body.get("sessions")
+    first = listed[0] if _is_list(listed) and listed else None
+    if not _is_dict(first):
+        msg = f"MindStella のセッションがありません: {workspace_id}"
+        raise _RejectedError(msg)
+    return str(first["id"])
+
+
+def _detail_of(status: int, body: dict[str, object]) -> str:
+    """断られた理由を返却する。理由が無い応答は、経路を持たない古いバージョンの常駐サーバーとみなす。"""
+    detail = body.get("detail")
+    if detail:
+        return str(detail)
+    return (
+        f"常駐サーバーが理由の無いステータス {status} を返却しました。"
+        "常駐サーバーのバージョンが古い場合は、mindstella server restart で再起動してください"
+    )
+
+
+def _print_reconnect_result(body: dict[str, object], stdout: TextIO, stderr: TextIO) -> int:
+    """再接続の結果を出し、終了コードを返却する。"""
+    line, hint = body.get("line"), body.get("hint")
+    match body.get("result"):
+        case "reconnected":
+            print(f"MCP サーバーに再接続しました: {line}", file=stdout)
+            return 0
+        # 接続が切れたサーバーが無い: 再接続したことと区別する
+        case "not_needed":
+            print(f"再接続が必要な MCP サーバーはありませんでした: {line}", file=stdout)
+            print(hint, file=stdout)
+            return 0
+        case _:
+            print(f"{_ERROR_PREFIX}MCP サーバーへの再接続を確認できませんでした", file=stderr)
+            if line:
+                print(line, file=stderr)
+            print(hint, file=stderr)
+            return 1
+
+
 def run_launch(
     argv: list[str] | None = None,
     *,
     stdin: TextIO | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> int:
-    """--find-plugin・--start・--server-status のどれかを実行する。"""
+    """--find-plugin・--start・--server-status・--reconnect-mcp のどれかを実行する。"""
     raw = sys.argv[1:] if argv is None else argv
     env = os.environ if environ is None else environ
     # 先頭の引数で動きを分ける（--start の残りは run_start が読み込む）
@@ -213,6 +328,8 @@ def run_launch(
         return run_start(raw[1:], environ=env, stdout=sys.stdout, stderr=sys.stderr)
     if raw[:1] == ["--server-status"]:
         return run_server_status(env, sys.stdout)
+    if raw[:1] == ["--reconnect-mcp"]:
+        return run_reconnect_mcp(raw[1:], environ=env, stdout=sys.stdout, stderr=sys.stderr)
     parser = argparse.ArgumentParser(description="起動のコマンドの手助け")
     parser.add_argument(
         "--find-plugin",

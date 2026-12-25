@@ -25,6 +25,7 @@ notes:
   土台のシステムプロンプト: '`session-system-prompt.yaml` は規約『プロンプトファイル』の 1 枚の YAML（`id: session-system-prompt`・`kind: agent`・`lang: ja`、1 行目のモードラインで knowledge のスキーマを指す）にし、`vars` を持たず、全ての部品を `when` なしで変数を含まない本文にする。本文は、セッションに文を入れられる場所（全てのワークスペースの `rules.yaml`・ワークスペースの `rules.yaml`・ワークスペースの CLAUDE.md と取り込み・SessionStart の注入文・進め方の文書・システムプロンプト）と、そのうちワークスペースごとに変えられる場所の表だけを持ち、起動の契機・再開の状況・決まりの本文は `session-start.yaml` に残して重ねない。常駐サーバーは『再開の状況』の `render_context` を空の変数で呼んで描く'
   圧縮の部品: '`session-start.yaml` の `vars` の `trigger` の `enum` に `compact` を追加し、`compact_docs`（`{path, status, reason, body}` の並び。`body` は `status` が `inlined` のときだけ文字列）を追加する。契機の文は `compact` を `圧縮` と描く。`when: trigger == "compact"` の部品を 2 つ追加する。変数を含まない部品の末尾に、進め方の文書とエージェントフローを参照し直してから作業を続ける指示の 1 行（モジュール構成『session_hook.py』の `COMPACT_REREAD_LINE` と同じ文）を配置し、全ての部品の最後に、`compact_docs` が 1 件以上のとき文書ごとに `inlined` は見出し `## {path}` と本文、`referenced` は `- {path}`（Read で参照する指示）、`unreadable` は `- {path}`（読み込めない理由 `{reason}`）を並べる'
   状況を取得できない場合の部品: '`session-start.yaml` の `vars` の `awaiting_threads` は、状況を取得できない場合に `None` を指定する。契機の部品は、取り込み待ちの件数の文を `awaiting_threads` が `None` でない場合のみ描く。契機の部品の直後に、`None` の場合のみ描く部品（`id: status-unavailable`）を追加する。本文は、再開の状況を取得できなかったため含まないことと、取り込み待ちのコメントのスレッドを `threads`、利用者が案を選んだ検討事項を `user_choices`、前回参照した後に変わった項目を `changes_since_read` で取得することの案内にする'
+  接続をやり直す案内: '`session-start.yaml` の部品 `guide`（変数を含まず、常に描く）の末尾に、MCP サーバーのツールを使用できない場合に Bash で `mindstella session reconnect-mcp` を実行する案内の 1 行を追加する。文はモジュール構成『session_hook.py』の `RECONNECT_GUIDE` と同じにする'
 refs:
   - IF-565-1#
   - IF-489-68#

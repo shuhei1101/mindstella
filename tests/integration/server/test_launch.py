@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 import threading
+import urllib.parse
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, cast, override
@@ -27,14 +28,14 @@ from session_fixtures import (
     FakeProjectIndex,
     FakeSystemctl,
 )
-from workspace_fixtures import LISTEN_HOST, plugin_version, read_server_status
+from workspace_fixtures import LISTEN_HOST, plugin_version, read_server_status, workspace_id_of
 
 if TYPE_CHECKING:
     import subprocess
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
-    from .fixture_types import MakeVenv
+    from .fixture_types import MakeVenv, MakeWorkspace
 
 # 旧バージョンの常駐サーバーの代わりが返却する状態
 OUTDATED_STATUS: dict[str, object] = {"name": "mindstella", "version": "0.0.1"}
@@ -51,6 +52,15 @@ ALLOWED = "allowed"
 
 # ワークスペースのフォルダ
 FOLDER = f"{ALLOWED}/家計簿アプリ"
+
+# MCP の再接続の対象の MindStella のセッションを指す環境変数（MindStella のセッションが持つ）
+SESSION_ENV = {"MINDSTELLA_WORKSPACE": "mindstella-own-0a1b2c", "MINDSTELLA_SESSION": "S-own"}
+
+# 環境変数が指す MindStella のセッションの再接続の経路
+OWN_RECONNECT_PATH = "/workspaces/mindstella-own-0a1b2c/sessions/S-own/reconnect-mcp"
+
+# エラーの行の頭
+ERROR_PREFIX = "[mindstella] エラー: "
 
 
 @dataclass
@@ -591,3 +601,169 @@ def test_error_when_plugin_dir_invalid(world: LaunchWorld, tmp_path: Path) -> No
     assert (status.returncode, stop.returncode) == (2, 2)
     assert "使い方" in status.stderr
     assert "使い方" in stop.stderr
+
+
+class _ReconnectServer:
+    """今のプラグインの常駐サーバーの代わり（MCP の再接続に、指定した応答を順に返却する）。"""
+
+    def __init__(self, port: int, *replies: tuple[int, dict[str, object]] | None) -> None:
+        """そのポートで待ち受ける。replies が None の回は、応答せずに接続を閉じる。"""
+        self.requests: list[tuple[str, str]] = []
+        outer = self
+        waiting = list(replies)
+
+        class Handler(BaseHTTPRequestHandler):
+            """決めた応答を返却し、状態の確認のほかの要求を記録する。"""
+
+            def _send(self, status: int, body: dict[str, object]) -> None:
+                """JSON を返却する。"""
+                data = json.dumps(body).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self) -> None:
+                """状態か、MindStella のセッション 1 件の一覧を返却する。"""
+                if self.path == "/_admin/status":
+                    self._send(
+                        200, {"name": "mindstella", "version": plugin_version(), "plugin_root": str(PLUGIN_DIR)}
+                    )
+                    return
+                outer.requests.append(("GET", urllib.parse.unquote(self.path)))
+                self._send(200, {"sessions": [{"id": "S-listed", "status": "running"}]})
+
+            def do_POST(self) -> None:
+                """再接続の依頼を記録し、次の応答を返却する。"""
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                outer.requests.append(("POST", urllib.parse.unquote(self.path)))
+                reply = waiting.pop(0)
+                if reply is None:
+                    self.close_connection = True
+                    return
+                self._send(*reply)
+
+            @override
+            def log_message(self, format: str, *args: object) -> None:
+                """記録を出さない。"""
+
+        self.server = ThreadingHTTPServer((LISTEN_HOST, port), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self) -> None:
+        """待ち受けを閉じる。"""
+        self.server.shutdown()
+        self.server.server_close()
+
+
+type ServeReconnect = Callable[..., _ReconnectServer]
+
+
+@pytest.fixture
+def serve_reconnect(world: LaunchWorld) -> Iterator[ServeReconnect]:
+    """指定した応答を順に返却する常駐サーバーの代わりを起動する関数を返却し、テストの後で止める。"""
+    servers: list[_ReconnectServer] = []
+
+    def _serve(*replies: tuple[int, dict[str, object]] | None) -> _ReconnectServer:
+        """起動のコマンドが接続するポートで待ち受ける。"""
+        server = _ReconnectServer(world.sandbox.port, *replies)
+        servers.append(server)
+        return server
+
+    yield _serve
+    for server in servers:
+        server.close()
+
+
+def _reply(result: str, line: str | None, hint: str | None) -> tuple[int, dict[str, object]]:
+    """再接続の 200 の応答を作る。"""
+    return 200, {"session": "S-own", "result": result, "reconnected": None, "total": None, "line": line, "hint": hint}
+
+
+def test_normal_when_reconnect_mcp(world: LaunchWorld, serve_reconnect: ServeReconnect) -> None:
+    """`session reconnect-mcp` は、環境変数が指す自身の MindStella のセッションの再接続を依頼し、結果を出す（正常系）。"""
+    # 準備
+    server = serve_reconnect(
+        _reply("reconnected", "Reconnected 1 of 1 MCP server", None),
+        _reply("not_needed", "No MCP servers need reconnecting", "時間をおいて再実行する案内"),
+    )
+    world.sandbox.remove_tool("tmux")
+    # 実行
+    reconnected = world.launch("session", "reconnect-mcp", extra_env=SESSION_ENV)
+    not_needed = world.launch("session", "reconnect-mcp", extra_env=SESSION_ENV)
+    # 検証
+    assert reconnected.returncode == 0, reconnected.stderr
+    assert "再接続しました" in reconnected.stdout
+    assert "Reconnected 1 of 1 MCP server" in reconnected.stdout
+    assert "tmux" not in reconnected.stderr
+    assert not_needed.returncode == 0, not_needed.stderr
+    assert "再接続が必要な MCP サーバーはありませんでした" in not_needed.stdout
+    assert "時間をおいて再実行する案内" in not_needed.stdout
+    assert "再接続しました" not in not_needed.stdout
+    assert server.requests == [("POST", OWN_RECONNECT_PATH), ("POST", OWN_RECONNECT_PATH)]
+
+
+def test_normal_when_reconnect_mcp_workspace_given(
+    world: LaunchWorld, serve_reconnect: ServeReconnect, make_workspace: MakeWorkspace
+) -> None:
+    """ワークスペースのフォルダか ID を指定すると、そのワークスペースの最後の MindStella のセッションを対象にする（正常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace_id = workspace_id_of(root)
+    reply = _reply("reconnected", "Reconnected 1 of 1 MCP server", None)
+    server = serve_reconnect(reply, reply)
+    expected = [
+        ("GET", f"/workspaces/{workspace_id}/sessions"),
+        ("POST", f"/workspaces/{workspace_id}/sessions/S-listed/reconnect-mcp"),
+    ]
+    # 実行（環境変数は別のワークスペースを指す）
+    by_folder = world.launch("session", "reconnect-mcp", str(root), extra_env=SESSION_ENV)
+    by_id = world.launch("session", "reconnect-mcp", workspace_id, extra_env=SESSION_ENV)
+    # 検証
+    assert by_folder.returncode == 0, by_folder.stderr
+    assert by_id.returncode == 0, by_id.stderr
+    assert server.requests == [*expected, *expected]
+
+
+def test_error_when_reconnect_mcp_fails(world: LaunchWorld, serve_reconnect: ServeReconnect) -> None:
+    """再接続を確認できない場合と、入力しなかった場合は、理由を出して終了コード 1 で終わる（異常系）。"""
+    # 準備
+    serve_reconnect(
+        _reply("failed", "Reconnected 0 of 1 MCP server", "サーバーの起動を確認する案内"),
+        _reply("unconfirmed", None, "入力しましたが、結果を確認できませんでした"),
+        (409, {"status": 409, "stage": "input_not_empty", "detail": "入力欄に書きかけの文字があります"}),
+        None,
+    )
+    # 実行
+    failed = world.launch("session", "reconnect-mcp", extra_env=SESSION_ENV)
+    unconfirmed = world.launch("session", "reconnect-mcp", extra_env=SESSION_ENV)
+    rejected = world.launch("session", "reconnect-mcp", extra_env=SESSION_ENV)
+    closed = world.launch("session", "reconnect-mcp", extra_env=SESSION_ENV)
+    # 検証
+    results = [failed, unconfirmed, rejected, closed]
+    assert [result.returncode for result in results] == [1, 1, 1, 1]
+    assert all(f"\n{ERROR_PREFIX}" in f"\n{result.stderr}" for result in results)
+    assert "Reconnected 0 of 1 MCP server" in failed.stderr
+    assert "サーバーの起動を確認する案内" in failed.stderr
+    assert "入力しましたが、結果を確認できませんでした" in unconfirmed.stderr
+    assert "入力欄に書きかけの文字があります" in rejected.stderr
+    assert "入力済みかを確認できません" in closed.stderr
+    assert "もう一度実行してください" in closed.stderr
+    assert "Traceback" not in closed.stderr
+
+
+def test_error_when_reconnect_mcp_target_missing(world: LaunchWorld) -> None:
+    """ワークスペースを指定せず、環境変数も無い場合は、使い方を出して止まる（異常系）。"""
+    # 準備（起動されたことを記録する claude に置き換える）
+    called = world.sandbox.record_dir / "claude-called"
+    claude = world.sandbox.tools_dir / "claude"
+    claude.write_text(f"#!/bin/sh\n: > '{called}'\nexit 1\n", encoding="utf-8")
+    # 実行
+    result = world.launch("session", "reconnect-mcp")
+    # 検証
+    assert result.returncode == 2
+    assert "ワークスペースを指定してください" in result.stderr
+    assert "session reconnect-mcp" in result.stderr
+    assert not called.exists()
+    assert world.systemctl.calls() == []

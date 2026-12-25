@@ -1,0 +1,29 @@
+id: MOD-1065-3
+title: サーバー / 起動 / reconnect_limits.py
+lead: MCP の再接続で待つ上限。再接続の処理と、その応答を待つ起動のコマンドが参照する。
+visibility: internal
+constants:
+  - name: RESULT_TIMEOUT_SEC
+    title: 結果を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/reconnect_limits.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: Enter を送信してから、結果が出るのを待つ秒数。環境変数 `MINDSTELLA_MCP_RECONNECT_TIMEOUT` があれば、再接続の処理はその値にする
+    value: '46.0'
+    refs:
+      - NFR-489-1#requirements[MCP の再接続の結果を待つ上限]
+      - CFG-489-1#
+  - name: NOTICE_CLEAR_TIMEOUT_SEC
+    title: 前の通知を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/reconnect_limits.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 前の再接続の結果の通知が消えるのを待つ秒数
+    value: '13.0'
+    refs:
+      - NFR-489-1#requirements[MCP の再接続の通知が消えるのを待つ上限]
+notes:
+  依存: 標準ライブラリも import しない。『[launch.py](id:MOD-489-193)』が再接続の処理（『[mcp_reconnect.py](id:MOD-1065-2)』）を import すると、その依存（YAML・MCP の SDK など）の読み込みにより、再接続を使用しない起動のコマンドも遅くなるため
+  単体テスト: 関数を持たないため単体テストのファイルを持たない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RESULT_TIMEOUT_SEC`・`NOTICE_CLEAR_TIMEOUT_SEC` | timeout・待つ上限・再接続 | 『[ports.py](id:MOD-853-1)』（依存の無い定数のモジュール。待ち受けのポートのみを持つ） | 別に新規作成する。ポートと意味が違うため、ファイルを分ける |

@@ -12,13 +12,23 @@ from pathlib import Path
 from typing import cast, override
 
 import pytest
+import yaml
 
 import session_hook
 from fakes import ignoring_args
-from json_values import as_dict, as_str
+from json_values import as_dict, as_dicts, as_str
 
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
+
+# 接続をやり直す案内（session_hook.RECONNECT_GUIDE と同じ値）
+RECONNECT_GUIDE = (
+    "MCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、"
+    "時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。"
+)
+
+# SessionStart の注入文のプロンプトファイル
+PROMPT_FILE = Path(session_hook.__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
 
 # 圧縮の後に参照し直す指示（session_hook.COMPACT_REREAD_LINE と同じ値）
 COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
@@ -349,21 +359,21 @@ def test_post_read_point(serve_json: ServeJson) -> None:
         pytest.param(
             "resume",
             "src#doc",
-            ["再開", "src#doc", "mindstella/startup"],
+            ["再開", "src#doc", "mindstella/startup", RECONNECT_GUIDE],
             ["/mindstella:", COMPACT_REREAD_LINE],
             id="resume_flow",
         ),
         pytest.param(
             "startup",
             None,
-            ["起動", "mindstella/startup"],
+            ["起動", "mindstella/startup", RECONNECT_GUIDE],
             ["進め方の文書", "/mindstella:", COMPACT_REREAD_LINE],
             id="startup",
         ),
         pytest.param(
             "compact",
             "src#doc",
-            ["圧縮", "src#doc", "mindstella/startup", COMPACT_REREAD_LINE],
+            ["圧縮", "src#doc", "mindstella/startup", RECONNECT_GUIDE, COMPACT_REREAD_LINE],
             ["/mindstella:"],
             id="compact",
         ),
@@ -378,6 +388,17 @@ def test_fallback_context(
     # 検証
     assert all(word in result for word in contained)
     assert not any(word in result for word in absent)
+
+
+def test_fallback_context_when_reconnect_guide() -> None:
+    """接続をやり直す案内が、プロンプトファイルの文と一致する（正常系）。"""
+    # 準備
+    prompt = as_dict(cast("object", yaml.safe_load(PROMPT_FILE.read_text(encoding="utf-8"))))
+    parts = {as_str(part["id"]): part for part in as_dicts(prompt["parts"])}
+    # 実行
+    text = as_str(as_dicts(parts["guide"]["texts"])[0]["text"])
+    # 検証
+    assert session_hook.RECONNECT_GUIDE in text.splitlines()
 
 
 def test_main_when_rate_limit() -> None:

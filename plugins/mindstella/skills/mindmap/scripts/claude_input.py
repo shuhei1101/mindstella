@@ -24,7 +24,7 @@ from rules import Rule, load_rules
 from store import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +48,9 @@ PASTE_DEADLINE_SEC = 0.5
 
 # tmux の 3 つのコマンドを終えてから、届いたかの確認を打ち切るまでの秒数
 CONFIRM_DEADLINE_SEC = 5.0
+
+# 打ち切りで返却する理由（呼び出し側がプロセスの終了と区別する）
+TIMEOUT_REASON = "時間切れ"
 
 # `Enter` の後、追記された行を再読み込みする間隔（秒）
 DELIVERY_POLL_SEC = 0.05
@@ -142,8 +145,25 @@ class InputTargets:
         self._guard = threading.Lock()
         # (ソケット, ペイン) → ペインごとの入力の鍵（同じペインへ同時に送信された 2 回の入力と確認を重ねない）
         self._pane_locks: dict[tuple[str, str], threading.Lock] = {}
+        # (ソケット, ペイン) → MCP の再接続の鍵（同じペインへの再接続を同時に 1 件だけにする）
+        self._reconnect_locks: dict[tuple[str, str], threading.Lock] = {}
         # プロセスの中の 1 本の貼り付けの鍵（名前の付いたバッファを共有するため、貼り付けを重ねない）
         self._paste_lock = threading.Lock()
+
+    @property
+    def paste_lock(self) -> threading.Lock:
+        """プロセスの中の 1 本の貼り付けの鍵を返却する。"""
+        return self._paste_lock
+
+    def pane_lock(self, socket: str, pane: str) -> threading.Lock:
+        """同じペインへの入力を重ねないための鍵を返却する。"""
+        with self._guard:
+            return self._pane_locks.setdefault((socket, pane), threading.Lock())
+
+    def reconnect_lock(self, socket: str, pane: str) -> threading.Lock:
+        """同じペインへの MCP の再接続を同時に 1 件にするための鍵を返却する。"""
+        with self._guard:
+            return self._reconnect_locks.setdefault((socket, pane), threading.Lock())
 
     def remember(self, root: Path, session: Session) -> None:
         """そのワークスペースの宛先を、引き渡したセッションの宛先にする（tmux の外なら宛先を削除する）。"""
@@ -180,8 +200,7 @@ class InputTargets:
             return enter_to_claude(
                 None, count, choices=choices, rules=rules, pane_lock=None, paste_lock=self._paste_lock
             )
-        with self._guard:
-            pane_lock = self._pane_locks.setdefault((target.socket, target.pane), threading.Lock())
+        pane_lock = self.pane_lock(target.socket, target.pane)
         return enter_to_claude(
             target, count, choices=choices, rules=rules, pane_lock=pane_lock, paste_lock=self._paste_lock
         )
@@ -323,11 +342,11 @@ def is_session_alive(
         """残り時間を上限にコマンドを呼ぶ。時間切れか起動できなければ理由を返却する。"""
         remaining = deadline - clock()
         if remaining <= 0:
-            return "時間切れ"
+            return TIMEOUT_REASON
         try:
             return run(command, capture_output=True, text=True, timeout=remaining, check=False)
         except subprocess.TimeoutExpired:
-            return "時間切れ"
+            return TIMEOUT_REASON
         except OSError as error:
             return f"{' '.join(command[:2])}: {error}"
 
@@ -337,11 +356,11 @@ def is_session_alive(
 
     pid = target.claude_pid
     if deadline - clock() <= 0:
-        return "時間切れ"
+        return TIMEOUT_REASON
     try:
         started = process_started_at(pid, run=bounded_run, proc_dir=proc_dir)
     except subprocess.TimeoutExpired:
-        return "時間切れ"
+        return TIMEOUT_REASON
     except OSError as error:
         return f"ps -o: {error}"
     # プロセスが無い: Claude Code が終わった
@@ -429,6 +448,11 @@ def snapshot_sizes(folders: list[Path]) -> dict[Path, int]:
 
 def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, text: str) -> bool:
     """記録した位置より後ろへ追記された行に、入力が会話か待ち行列に入ったマーカーがあるかを返却する。"""
+    return any(_is_delivery(record, cwd=cwd, text=text) for record in read_appended(folders, sizes))
+
+
+def read_appended(folders: list[Path], sizes: dict[Path, int]) -> Iterator[dict[str, object]]:
+    """記録した位置より後ろへ追記された会話の記録の行を、順に返却する。"""
     for folder in folders:
         if not folder.is_dir():
             continue
@@ -444,15 +468,12 @@ def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, tex
                 except ValueError:
                     # 読み込めない行は飛ばす
                     continue
-                if _is_delivery(record, cwd=cwd, text=text):
-                    return True
-    return False
+                if is_dict(record):
+                    yield record
 
 
-def _is_delivery(record: object, *, cwd: Path, text: str) -> bool:
+def _is_delivery(record: dict[str, object], *, cwd: Path, text: str) -> bool:
     """会話の記録の 1 行が、入力が入った user の行か、待ち行列へ入った行かを返却する。"""
-    if not is_dict(record):
-        return False
     # 処理中で入力が待ち行列に入った（この行は本文も `cwd` も持たない）
     if record.get("type") == "queue-operation":
         return record.get("operation") == "enqueue"
@@ -460,11 +481,11 @@ def _is_delivery(record: object, *, cwd: Path, text: str) -> bool:
     return (
         record.get("type") == "user"
         and record.get("cwd") == str(cwd)
-        and text in _message_text(record)
+        and text in message_text(record)
     )
 
 
-def _message_text(record: dict[str, object]) -> str:
+def message_text(record: dict[str, object]) -> str:
     """user の行の本文（`message.content` の文字列か、`text` の要素の文字列）を 1 つの文字列にして返却する。"""
     message = record.get("message")
     content = message.get("content") if is_dict(message) else None
@@ -499,7 +520,7 @@ def paste_to_pane(
         remaining = deadline - clock()
         # 打ち切りの時刻を過ぎた: 残りを呼ばない
         if remaining <= 0:
-            return "時間切れ"
+            return TIMEOUT_REASON
         try:
             completed = run(
                 command, input=stdin, timeout=remaining, check=False, capture_output=True

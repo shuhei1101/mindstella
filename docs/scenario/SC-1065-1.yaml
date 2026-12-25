@@ -1,0 +1,391 @@
+id: SC-1065-1
+title: MCP サーバーへの接続をやり直す
+lead: MindStella のセッションの AI が、接続の時間切れなどで使用できなくなった MCP サーバーへの接続を、自身のセッションのみを対象に、セッションを再起動せずにやり直す単一ユースケース。
+issue: 1064
+primary_actor: MindStella のセッション
+stakeholders:
+- name: 利用者
+  interest: 端末を操作せず、MindStella のセッションが MCP サーバーのツールを使用できる状態に戻る。ほかのワークスペースの作業が妨げられない。端末の入力欄に書きかけた文章が、消えたり送信されたりしない
+- name: MindStella のセッション
+  interest: 応答の途中で接続をやり直し、続きの作業でツールを使用できる。やり直せない場合は、理由から次の対応を決められる
+trigger: MindStella のセッションが、使用する MCP サーバーのツールが無いことか、接続のエラーに気づく
+preconditions:
+- ワークスペースの MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で起動している
+- 接続できなかった MCP サーバーが、Claude Code の設定に登録されている
+success_guarantee: 対象の MindStella のセッションが、同じ会話と同じプロセスのまま、接続できなかった MCP サーバーに再接続している。再接続が必要なサーバーが無い場合は、何も変えずに、再接続したことと区別して返却する。どちらも、結果の行で確認した場合のみ、成功として返却する。再接続が必要なサーバーが無い場合は、自動の再接続の途中のサーバーが対象に含まれないことと、時間をおいて再実行する案内を添える。
+minimal_guarantee: 対象の MindStella のセッション以外には入力しない。対象が起動中でない・入力できない画面が出ている・入力欄に文字が残っている場合は、入力せずに理由を返却する。再接続できない場合も、MindStella のセッションは止めず、状態の記録を書き換えない。
+frequency: MCP サーバーの再起動中に MindStella のセッションが接続するたび（2026-12-25 は、1 つの MCP サーバーが 7 回再起動した）
+priority: 中
+refs:
+- SC-489-20#
+- SC-489-26#
+- SC-582-1#
+scenarios:
+- name: 正常シナリオ
+  setup:
+  - name: Mock
+    description: Claude Code（モデルを呼ばない。tmux のペインで動き、貼られた文字列を記録し、`/mcp reconnect all` が確定したら、本物と同じ書式で結果の行をペインに出す）
+  - name: 常駐サーバー
+    description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
+  - name: tmux
+    description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
+  - name: ワークスペース
+    description: A と B の 2 つを持ち、それぞれの MindStella のセッションが起動中である
+  - name: 結果の行
+    description: Mock の Claude Code は、再接続できたことを表す行を出す
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      participant X as MCP サーバー X
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>CMD: 環境変数から、自身のワークスペース A とセッションを対象にする
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      CC->>X: 応答の途中のまま再接続する
+      X-->>CC: ツールの一覧
+      SV->>CC: ペインに出た結果の行を参照する
+      SV-->>CMD: 再接続できた
+      CMD-->>CC: 再接続できたことと結果の行
+    ```
+
+    <!-- /map -->
+  expected:
+  - A の Mock の Claude Code が、`/mcp reconnect all` を 1 回だけ受けている
+  - B の Mock の Claude Code が、何も受けていない
+  - コマンドが終了コード 0 で終わり、標準出力に、再接続できたことと結果の行がある
+  - A の MindStella のセッションの ID・Claude Code のプロセス・状態の記録が、実行の前と同じである
+  test: test_normal
+- name: 正常シナリオ（MCP ツールで依頼する）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant SV as 常駐サーバー
+      participant X as MCP サーバー X
+      CC->>SV: MCP ツールで、A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      CC->>X: 応答の途中のまま再接続する
+      X-->>CC: ツールの一覧
+      SV->>CC: ペインに出た結果の行を参照する
+      SV-->>CC: 再接続できたことと結果の行
+    ```
+
+    <!-- /map -->
+  expected:
+  - ツールの結果に、再接続できたことと結果の行がある
+  - A の Mock の Claude Code が、`/mcp reconnect all` を 1 回だけ受けている
+  - B の Mock の Claude Code が、何も受けていない
+  test: test_normal_when_mcp_tool
+- name: 正常シナリオ（常駐サーバーが停止している）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ
+  - name: 常駐サーバー
+    description: A と B の MindStella のセッションを起動した後に停止した
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>SV: 待ち受けているかを確認する
+      CMD->>SV: 停止しているので起動し、応答するまで待つ
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      CC->>SV: MindStella の MCP へ再接続する
+      SV->>CC: ペインに出た結果の行を参照する
+      SV-->>CMD: 再接続できた
+      CMD-->>CC: 再接続できたことと結果の行
+    ```
+
+    <!-- /map -->
+  expected:
+  - 常駐サーバーが起動して待ち受けている
+  - コマンドが終了コード 0 で終わり、標準出力に、再接続できたことと結果の行がある
+  - A の Mock の Claude Code が、`/mcp reconnect all` を 1 回だけ受けている
+  test: test_normal_when_server_stopped
+- name: 正常シナリオ（MCP の管理画面が開いている）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし `/mcp` の管理画面を出していて、Esc を受けると閉じて入力欄に戻る
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインの管理画面を閉じる
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      SV->>CC: ペインに出た結果の行を参照する
+      SV-->>CMD: 再接続できた
+      CMD-->>CC: 再接続できたことと結果の行
+    ```
+
+    <!-- /map -->
+  expected:
+  - A の Mock の Claude Code が、管理画面を閉じた後に `/mcp reconnect all` を 1 回だけ受けている
+  - コマンドが終了コード 0 で終わる
+  test: test_normal_when_mcp_screen_open
+- name: 正常シナリオ（再接続が必要なサーバーが無い）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、再接続が必要なサーバーが無いことを表す行（`No MCP servers need reconnecting`）を出す
+  - &id001
+    name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - &id002
+    name: tmux
+    description: 正常シナリオと同じ
+  - &id003
+    name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      SV->>CC: ペインに出た結果の行を参照する
+      SV-->>CMD: 再接続が必要なサーバーは無かった
+      CMD-->>CC: 再接続が必要なサーバーは無かったことと結果の行
+    ```
+
+    <!-- /map -->
+  expected:
+  - コマンドが終了コード 0 で終わり、標準出力に、再接続が必要なサーバーは無かったことと結果の行がある
+  - 再接続できたことを表す文が、出力に無い
+  - A の Mock の Claude Code が、`/mcp reconnect all` を 1 回だけ受けている
+  test: test_normal_when_nothing_to_reconnect
+- name: 異常シナリオ（再接続できないサーバーがある）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、X に再接続できなかったことを表す行を出す
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      participant X as MCP サーバー X
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      CC->>X: 再接続する
+      X--xCC: 再起動中で応答しない
+      SV->>CC: ペインに出た結果の行を参照する
+      SV-->>CMD: 再接続できなかった
+      CMD-->>CC: 再接続できなかったことと結果の行
+    ```
+
+    <!-- /map -->
+  expected:
+  - コマンドが 0 以外の終了コードで終わり、出力に、再接続できなかったことと結果の行がある
+  - A の MindStella のセッションが起動中のままである
+  - 続けて同じコマンドを実行すると、もう一度入力される
+  test: test_error_when_reconnect_fails
+- name: 異常シナリオ（結果の行が出ない）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、入力を受けても結果の行を出さない
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインへ /mcp reconnect all を入力する
+      SV->>SV: 待つ上限まで、結果の行が出ない
+      SV-->>CMD: 入力したが、結果を確認できなかった
+      CMD-->>CC: 入力済みで、結果は未確認であること
+    ```
+
+    <!-- /map -->
+  expected:
+  - コマンドが 0 以外の終了コードで終わり、出力に、入力済みであることと、結果を確認できなかったことがある
+  - 再接続できたことを表す文が、出力に無い
+  test: test_error_when_result_missing
+- name: 異常シナリオ（入力できない画面が出ている）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、選択を求める画面を出していて、入力欄が無い
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      CC->>CMD: Bash で、A を指定して接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインの画面を参照する
+      SV->>SV: 入力欄が無いので入力しない
+      SV-->>CMD: 入力できない画面が出ているエラー
+      CMD-->>CC: 入力しなかったことと理由
+    ```
+
+    <!-- /map -->
+  expected:
+  - A の Mock の Claude Code が、文字も Enter も受けていない
+  - コマンドが 0 以外の終了コードで終わり、出力に、入力しなかったことと理由がある
+  test: test_error_when_screen_blocks_input
+- name: 異常シナリオ（入力欄に文字が残っている）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ。ただし、入力欄に、確定していない書きかけの文字が残っている
+  - *id001
+  - *id002
+  - *id003
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as MindStella のセッション
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      CC->>CMD: Bash で、対象を指定せずに接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>CC: ペインの画面を参照する
+      SV->>SV: 入力欄に文字が残っているので入力しない
+      SV-->>CMD: 入力欄に文字が残っているエラー
+      CMD-->>CC: 入力しなかったことと理由
+    ```
+
+    <!-- /map -->
+  expected:
+  - A の Mock の Claude Code の入力欄に、書きかけの文字がそのまま残っている
+  - A の Mock の Claude Code が、文字も Enter も受けていない
+  - コマンドが 0 以外の終了コードで終わり、出力に、入力しなかったことと、入力欄に文字が残っていることがある
+  test: test_error_when_input_not_empty
+- name: 異常シナリオ（セッションが起動中でない）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: A の MindStella のセッションは停止済みで、B の MindStella のセッションは起動中である
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant CMD as 起動スクリプト
+      participant SV as 常駐サーバー
+      U->>CMD: 端末で、A を指定して接続のやり直しを実行する
+      CMD->>SV: A のセッションの接続のやり直しを依頼する
+      SV->>SV: A のセッションが起動中でないので入力しない
+      SV-->>CMD: 起動中でないエラー
+      CMD-->>U: 入力しなかったことと理由
+    ```
+
+    <!-- /map -->
+  expected:
+  - B の Mock の Claude Code が、何も受けていない
+  - コマンドが 0 以外の終了コードで終わり、出力に、入力しなかったことと理由がある
+  - A の MindStella のセッションが起動していない
+  test: test_error_when_session_not_running
+- name: 異常シナリオ（対象を特定できない）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: tmux
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオと同じ
+  - name: 実行する端末
+    description: MindStella のセッションの環境変数を持たない
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      actor U as 利用者
+      participant CMD as 起動スクリプト
+      U->>CMD: 端末で、対象を指定せずに接続のやり直しを実行する
+      CMD-->>U: 対象のワークスペースを指定する案内
+    ```
+
+    <!-- /map -->
+  expected:
+  - コマンドが 0 以外の終了コードで終わり、標準エラーに、ワークスペースを指定する案内がある
+  - A と B の Mock の Claude Code が、何も受けていない
+  test: test_error_when_target_unknown
+notes:
+  シナリオの分け方: 判定フローチャート『シナリオ』で、既存のユースケースは MindStella のセッション全体の再起動で操作が異なるため、新規の単一ユースケースにした（Q0 が NO、Q0B が NO、Q0A が YES）
+  対象の指定: 対象は 1 回につき 1 つのワークスペースの MindStella のセッションに限る。省いた場合は、実行した MindStella のセッション自身を対象にする。全てのセッションを対象にする指定は持たない
+  応答の途中の入力: 'Claude Code は、応答の途中でも `/mcp reconnect all` をすぐに実行し、結果の行（`Reconnected 1 of 1 MCP server`）を端末に出す（[AI Monitor の PR #3148 の PoC 結果](https://github.com/shuhei1101/ai-monitor/blob/e51e1915c1244a442b42a15dfd9d79b40abc1cad/docs/pr/3148/%E3%83%A2%E3%83%8B%E3%82%BF%E3%83%BC.md)）。戻ったツールは、その応答の次のモデルの呼び出しから使用できる（2026-12-25 の MindStella のセッションの会話の記録で、入力するコマンドの開始から約 1.4 秒後にツールが戻ったことを確認した。文字の入力と Enter の間の 1 秒の待ちを含む）。このため、セッション自身が実行したコマンドの中で結果を確認する'
+  入力欄に文字が残っている場合: 利用者は起動のコマンドで MindStella のセッションのペインにつながり、直接入力できる。入力欄を空にすると書きかけの文章が消え、そのまま入力すると連結されて 1 つの入力として送信されるため、入力せずに理由を返却する
+  常駐サーバーを起動できない場合: 起動の失敗の理由と終了コードは、単一ユースケース『常駐サーバーの起動と停止』と同じにする
+  MindStella に接続できない場合の案内: コマンドの案内は SessionStart の注入文が持つ（単一ユースケース『起動と再開』）。MCP ツールは、MindStella に接続できる場合のみ使用できる
+  E2E の範囲: モデルを呼ばず、Mock の Claude Code のペインで確認する。本物の Claude Code での再接続は、マージの前に 1 回確認する
+  対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
+visibility: internal

@@ -125,6 +125,23 @@ class MigrationGateControl(Protocol):
         ...
 
 
+class PaneLocks(Protocol):
+    """MCP の再接続が使用する、ペインごとの鍵と貼り付けの鍵（claude_input の InputTargets が満たす）。"""
+
+    @property
+    def paste_lock(self) -> threading.Lock:
+        """プロセスの中の 1 本の貼り付けの鍵。"""
+        ...
+
+    def pane_lock(self, socket: str, pane: str) -> threading.Lock:
+        """同じペインへの入力を重ねないための鍵を返却する。"""
+        ...
+
+    def reconnect_lock(self, socket: str, pane: str) -> threading.Lock:
+        """同じペインへの MCP の再接続を同時に 1 件にするための鍵を返却する。"""
+        ...
+
+
 class ResidentContext(Protocol):
     """`ctx` で受ける常駐サーバーの文脈（server の ServerContext が満たす）。"""
 
@@ -181,4 +198,9 @@ class ResidentContext(Protocol):
     @property
     def migration_gate(self) -> MigrationGateControl:
         """移し替え待ち。"""
+        ...
+
+    @property
+    def input_targets(self) -> PaneLocks:
+        """ペインへの入力の鍵。"""
         ...

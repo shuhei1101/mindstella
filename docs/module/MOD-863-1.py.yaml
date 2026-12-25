@@ -20,11 +20,13 @@ diagrams:
         class 配信を始める台帳
         class 配信のURLを参照する台帳
         class ホームの設定の参照
+        class ペインへの入力の鍵
         常駐サーバーの文脈 --> 依頼の順番の鍵 : locks
         常駐サーバーの文脈 --> tmuxを呼ぶもの : tmux
         常駐サーバーの文脈 --> 起動時刻を参照するもの : proc
         常駐サーバーの文脈 --> 配信の操作 : previews
         常駐サーバーの文脈 --> ホームの設定の参照 : home
+        常駐サーバーの文脈 --> ペインへの入力の鍵 : input_targets
         配信の操作 --|> 配信を始める台帳
         配信の操作 --|> 配信のURLを参照する台帳
       ```
@@ -71,6 +73,9 @@ classes:
       - name: migration_gate
         type: MigrationGateControl
         description: 移し替え待ち
+      - name: input_targets
+        type: PaneLocks
+        description: ペインへの入力の鍵
     implementations:
       - target: '[ServerContext](id:MOD-489-177#data_models[ServerContext])'
         notes: 常駐サーバーの `main` が 1 つ作る
@@ -396,6 +401,57 @@ classes:
     implementations:
       - target: '[MigrationGate](id:MOD-877-1#classes[MigrationGate])'
         notes: 常駐サーバーの `main` が 1 つ作る
+  - name: PaneLocks
+    title: ペインへの入力の鍵
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: MCP サーバーへの接続をやり直す
+    role: インターフェース
+    summary: MCP の再接続が使用する、ペインごとの鍵と貼り付けの鍵の契約
+    properties:
+      - name: paste_lock
+        type: threading.Lock
+        description: プロセスの中の 1 本の貼り付けの鍵
+    methods:
+      - name: pane_lock
+        title: ペインの入力の鍵
+        kind: メソッド
+        summary: 同じペインへの入力を重ねないための鍵を返却する
+        args:
+          - name: socket
+            type: str
+            required: true
+            passing: positional
+            description: tmux のサーバーのソケット
+          - name: pane
+            type: str
+            required: true
+            passing: positional
+            description: ペイン
+        returns:
+          type: threading.Lock
+          description: 鍵
+      - name: reconnect_lock
+        title: 再接続の鍵
+        kind: メソッド
+        summary: 同じペインへの MCP の再接続を同時に 1 件にするための鍵を返却する
+        args:
+          - name: socket
+            type: str
+            required: true
+            passing: positional
+            description: tmux のサーバーのソケット
+          - name: pane
+            type: str
+            required: true
+            passing: positional
+            description: ペイン
+        returns:
+          type: threading.Lock
+          description: 鍵
+    implementations:
+      - target: '[InputTargets](id:MOD-489-144#classes[InputTargets])'
+        notes: 常駐サーバーの `main` が 1 つ作る
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -408,8 +464,9 @@ notes:
     | `ProcessStartReader`（起動時刻を参照する契約） | 起動時刻・started_at・ProcessInspector・process_started_at | 『[sessions.py](id:MOD-531-4)』の `ProcessInspector`（同じ操作の具象） | 別に新規作成する。理由は `TmuxCommandRunner` と同じ |
     | `PreviewControl`（配信の操作の契約） | 配信・preview・PreviewStarter・PreviewUrlSource・stop_workspace・PreviewRegistry | 『[commands.py](id:MOD-489-176)』の `PreviewStarter`・`PreviewUrlSource`（配り始める・URL を参照するの契約）、『[serve.py](id:MOD-489-169)』の `PreviewRegistry`（具象） | 既存を広げる（共通の配置先へ移す）。`PreviewStarter`・`PreviewUrlSource` は意味が同じ契約のため、このモジュールへ移して `commands.py` はここから import し、`PreviewControl` は 2 つを継承して `stop_workspace` を加える |
     | `HomeView`（ホームの設定の参照の契約） | ホームの設定・home・balancer_url・release_on_limit・query_url・HomeSettings | 『[home_settings.py](id:MOD-616-1)』の `HomeSettings`（同じ値の frozen dataclass） | 別に新規作成する。`HomeSettings` は層 6 にあり、層 8 の文脈の契約から import できない。具象は今のまま残し、契約を満たす |
+    | `PaneLocks`（ペインへの入力の鍵の契約） | 鍵・lock・ペイン・pane・paste・InputTargets | 『[claude_input.py](id:MOD-489-144)』の `InputTargets`（鍵を持つ具象）、`RequestLocks`（ワークスペース・フォルダごとの鍵の契約） | 別に新規作成する。鍵の単位が違うため `RequestLocks` は広げない。具象は `InputTargets` にメソッドを追加して満たす |
 
     <!-- /table -->
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 8 に配置し、どのモジュールも import しない（`threading`・`pathlib`・`typing` だけを import する）。`pyproject.toml` の `[tool.importlinter]` の `root_packages` と layers の層 8 に `server_context` を加える
-  契約の満たし方: 具象（`ServerContext`・`WorkspaceLocks`・`TmuxRunner`・`ProcessInspector`・`PreviewRegistry`・`HomeSettings`）は契約を継承せず、構造で満たす。frozen の dataclass の属性は、契約の読み取り専用の属性（`@property`）を満たす
+  契約の満たし方: 具象（`ServerContext`・`WorkspaceLocks`・`TmuxRunner`・`ProcessInspector`・`PreviewRegistry`・`HomeSettings`・`InputTargets`）は契約を継承せず、構造で満たす。frozen の dataclass の属性は、契約の読み取り専用の属性（`@property`）を満たす
 visibility: internal

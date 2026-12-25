@@ -112,6 +112,14 @@ classes:
       - name: _waiter
         type: Callable[[Path], bool] | None
         description: ワークスペースのフォルダを受け、MindStella のセッションが `restarting` でなくなるまで待って `running` になったかを返す関数（『エントリーポイント』が `sessions.wait_until_running` で作って渡す）。`None` なら待たずに入力しない
+      - name: _reconnect_locks
+        type: dict[tuple[str, str], threading.Lock]
+        access: 内部 (_)
+        description: ペイン → MCP の再接続の鍵。同じペインへの再接続を同時に 1 件のみにする。`_guard` を取って引き、無ければ作る
+      - name: paste_lock
+        type: threading.Lock
+        access: public
+        description: '`_paste_lock` を返却する読み取り専用の属性（『[server_context.py](id:MOD-863-1)』の `PaneLocks` の契約）'
     methods:
       - name: remember
         title: 宛先を書き換える
@@ -179,7 +187,7 @@ classes:
           description: 会話の記録に入ったと確かめたか（応答の `entered`）
         process: |-
           1. 毎回守らせる決まりを参照する（『rules.py』の `load_rules(root)`。入力するたびに参照する）。`target_of(root)` を引く。`None` なら `enter_to_claude(None, count, choices=choices, rules=決まり, pane_lock=None, paste_lock=_paste_lock)` を返す
-          2. `_guard` を取り、`_pane_locks` から `(target.socket, target.pane)` の鍵を引く（無ければ作って入れる）
+          2. ペインの入力の鍵を引く（`pane_lock(target.socket, target.pane)`）
           3. `enter_to_claude(target, count, choices=choices, rules=決まり, pane_lock=その鍵, paste_lock=_paste_lock)` を返す
         unit_tests:
           - name: test_enter
@@ -232,6 +240,51 @@ classes:
             condition: '`parametrize`: `running` で生きている / `running` で落ちている（再起動するまで貼れない） / `restarting` で `_waiter` が真 / `restarting` で `_waiter` が偽 / `crashed` で `_restarter` が真 / `crashed` で `_restarter` が偽 / クローズ待ち'
             mock: '`enter_to_claude`（真を返す）・`_restarter`・`_waiter`'
             expected: '`(True, False)` / `(True, True)` / `(True, False)` / `(False, False)` / `(True, True)` / `(False, False)` / `(False, False)`。`running` で生きているとき・`restarting`・クローズ待ちでは `_restarter` を呼ばない'
+      - name: pane_lock
+        title: ペインの入力の鍵
+        kind: メソッド
+        summary: 同じペインへの入力を重ねないための鍵を返却する
+        args:
+          - name: socket
+            type: str
+            required: true
+            passing: positional
+            description: tmux のサーバーのソケット
+          - name: pane
+            type: str
+            required: true
+            passing: positional
+            description: ペイン
+        returns:
+          type: threading.Lock
+          description: 同じソケットとペインには同じ鍵
+        process: 1. `_guard` を取り、`_pane_locks` から `(socket, pane)` の鍵を引いて返却する（無ければ作って入れる）
+        unit_tests:
+          - name: test_pane_lock
+            case: 正常
+            summary: ペインごとに 1 つの鍵
+            condition: '`pane_lock` と `reconnect_lock` を、同じペインで 2 回、別のペインで 1 回呼ぶ'
+            mock: なし
+            expected: 同じペインでは同じ鍵、別のペインでは別の鍵で、`pane_lock` と `reconnect_lock` は別の鍵
+      - name: reconnect_lock
+        title: 再接続の鍵
+        kind: メソッド
+        summary: 同じペインへの MCP の再接続を同時に 1 件にするための鍵を返却する
+        args:
+          - name: socket
+            type: str
+            required: true
+            passing: positional
+            description: tmux のサーバーのソケット
+          - name: pane
+            type: str
+            required: true
+            passing: positional
+            description: ペイン
+        returns:
+          type: threading.Lock
+          description: 同じソケットとペインには同じ鍵
+        process: 1. `_guard` を取り、`_reconnect_locks` から `(socket, pane)` の鍵を引いて返却する（無ければ作って入れる）
 constants:
   - name: INPUT_TEMPLATE
     title: 入力する文字列の雛形
@@ -299,6 +352,12 @@ constants:
     usecase: コメントを選んで送信する
     summary: 入力の件数の 1 行の後ろに続ける、毎回守らせる決まりの見出しの行（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
     value: '"必ず守ること:"'
+  - name: TIMEOUT_REASON
+    title: 時間切れの理由
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: '`is_session_alive`・`paste_to_pane` が打ち切りで返却する理由。呼び出し側が、プロセスの終了と区別する'
+    value: '"時間切れ"'
 functions:
   - name: parse_session
     title: セッションの値の読み込み
@@ -584,11 +643,8 @@ functions:
       type: bool
       description: 次のどちらかの行があれば真。① `type` が `user`・`cwd` が作業フォルダと一致し、本文（`message.content` の文字列か、`text` の要素の文字列）に `text` を含む ② `type` が `queue-operation`・`operation` が `enqueue`
     process: |-
-      1. フォルダごとに直下の `*.jsonl` を、控えの大きさ（控えに無いファイルは 0）から後ろを読む（無いフォルダは飛ばす）
-         - 最後の改行より後ろ（書きかけの行）は読まない
-      2. 行ごとに JSON として読み、① か ② に当たれば真を返す
-         - JSON として読めない行は飛ばす
-      3. どれにも当たらなければ偽を返す
+      1. 追記された行（追記された行の読み込み）ごとに、① か ② に当たれば真を返す
+      2. どれにも当たらなければ偽を返す
     unit_tests:
       - name: test_find_delivery
         case: 正常
@@ -823,4 +879,77 @@ functions:
         condition: '`session.json` が `running`・`close_pending: false` / `close_pending: true` / `stopped` / 無い'
         mock: なし
         expected: '`InputTarget`（`pane`・`pid`）/ `BLOCKED` / `BLOCKED` / `None`'
+  - name: read_appended
+    title: 追記された行の読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 控えより後ろへ追記された会話の記録の行を、順に返却する
+    args:
+      - name: folders
+        type: list[Path]
+        required: true
+        passing: positional
+        description: 会話の記録のフォルダ（`transcript_dirs`）
+      - name: sizes
+        type: dict[Path, int]
+        required: true
+        passing: positional
+        description: 入力の前に控えた大きさ（`snapshot_sizes`）
+    returns:
+      type: Iterator[dict[str, object]]
+      description: JSON のオブジェクトとして読み込めた行
+    process: |-
+      1. フォルダごとに直下の `*.jsonl` を、控えの大きさ（控えに無いファイルは 0）から後ろを読み込む（無いフォルダは飛ばす）
+         - 最後の改行より後ろ（入力途中の行）は読み込まない
+      2. 行ごとに JSON として読み込み、オブジェクトの行を返却する
+         - JSON として読み込めない行と、オブジェクトでない行は飛ばす
+    unit_tests:
+      - name: test_read_appended
+        case: 正常
+        summary: 控えより後ろの完全な行のみを返却する
+        condition: 控えの前に 1 行、後ろに 2 行・読み込めない行・改行で終わらない行を持つ jsonl と、控えに無い jsonl と、無いフォルダ
+        mock: なし
+        expected: 控えの後ろの 2 行と、控えに無い jsonl の行
+  - name: message_text
+    title: 行の本文
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 会話の記録の行の本文を 1 つの文字列にする
+    args:
+      - name: record
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 会話の記録の 1 行
+    returns:
+      type: str
+      description: '`message.content` の文字列か、`text` の要素の文字列をつないだ値。無ければ空文字'
+    process: |-
+      1. `message.content` が文字列ならそのまま、並びなら `text` の要素の文字列をつないで返却する
+         - どちらでもない場合、空文字を返却する
+    unit_tests:
+      - name: test_message_text
+        case: 正常
+        summary: 本文の構造ごとに文字列にする
+        condition: '`parametrize`: `content` が文字列 / `[{type: text, text: a}, {type: text, text: b}]` / `message` が無い'
+        mock: なし
+        expected: その文字列 / `ab` / 空文字
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `pane_lock`（ペインの入力の鍵） | 鍵・lock・ペイン・pane・`_pane_locks` | このファイルの `enter` の中の `_pane_locks` の参照 | 既存を広げる。鍵の表は `_pane_locks` をそのまま使用し、引く処理を `enter` から分けて公開する |
+    | `paste_lock`（貼り付けの鍵の属性） | 鍵・lock・貼り付け・paste | このファイルの `_paste_lock` | 既存を使用する。名前の付いたバッファを共有するため、同じ鍵を読み取り専用で公開する |
+    | `reconnect_lock`・`_reconnect_locks`（再接続の鍵） | 鍵・lock・再接続・reconnect・排他 | このファイルの `_pane_locks`、『[workspaces.py](id:MOD-531-3)』の `WorkspaceLocks` | 別に新規作成する。再接続の鍵は結果を待つ間も持つため、`_pane_locks` と同じ鍵にするとコメントの入力を待たせる。`WorkspaceLocks` は依頼の順番の鍵で、単位と意味が違う |
+    | `TIMEOUT_REASON`（時間切れの理由） | 時間切れ・timeout・理由 | このファイルの `is_session_alive`・`paste_to_pane` のリテラル `時間切れ` | 既存を広げる。同じリテラルを 1 つの定数にまとめ、呼び出し側の判定にも使用する |
+    | `read_appended`（追記された行の読み込み） | 追記・jsonl・会話の記録・appended・sizes | このファイルの `find_delivery` の中の読み込み | 既存を広げる。`find_delivery` から読み込みを分け、`find_delivery` と『[mcp_reconnect.py](id:MOD-1065-2)』が使用する |
+    | `message_text`（行の本文） | 本文・content・text・message | このファイルの `_message_text` | 既存を使用する。別のモジュールから呼ぶため、名前から `_` を除いて公開する |
+
+    <!-- /table -->
