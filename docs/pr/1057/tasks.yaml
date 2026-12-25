@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T03:08:51.227223+00:00'
   - process: 結合テスト作成
-    status: todo
-    note: 結合テストは追加しない。frontend/ のコードを変更するため、実行範囲の判定と実行のみ
+    status: done
+    note: 結合テストは追加せず、実行範囲の表のテストを実行した。負荷による fail 2 件は単独の再実行で pass（#1061）
+    updated_by: planner
+    updated_at: '2026-12-25T03:42:02.840831+00:00'
