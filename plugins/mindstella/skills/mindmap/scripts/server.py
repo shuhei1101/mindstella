@@ -31,6 +31,7 @@ import api
 import commands
 import external_docs
 import favorites
+import mcp_reconnect
 import notify
 import presets
 import project_index
@@ -104,6 +105,7 @@ TOOL_NAMES = (
     "sessions",
     "stop_session",
     "restart_session",
+    "reconnect_mcp",
     "close_workspace",
     "reopen_workspace",
     "delete_workspace",
@@ -237,6 +239,8 @@ class ServerContext:
     external_watch: external_docs.ExternalWatcher
     # 移し替え待ち（`main` が 1 つ作り、起動時の照合が移し替え待ちにする）
     migration_gate: MigrationGate
+    # ペインへの入力の宛先と鍵（配信の台帳と同じもの）
+    input_targets: InputTargets
 
 
 class InvalidPortError(Exception):
@@ -309,6 +313,14 @@ def main(
 
     write_lock = threading.Lock()
     state_root = state.state_root(source)
+    # ペインへの入力の宛先と鍵（配信の台帳と、MCP の再接続が同じものを使用する）
+    input_targets = InputTargets(
+        state_root=state_root,
+        workspace_id=workspace_id_of,
+        restarter=lambda root: _restart_for_comment(root, context),
+        # 再起動の途中に届いたコメントは、準備ができるのを待ってから入力する
+        waiter=lambda root: sessions.wait_until_running(workspace_id_of(root), context),
+    )
     previews = PreviewRegistry(
         write_lock,
         port=port,
@@ -316,13 +328,7 @@ def main(
             source, public_host=home.public_host(), skip_hooks=startup.is_isolated(source)
         ),
         transcriber=transcriber,
-        input_targets=InputTargets(
-            state_root=state_root,
-            workspace_id=workspace_id_of,
-            restarter=lambda root: _restart_for_comment(root, context),
-            # 再起動の途中に届いたコメントは、準備ができるのを待ってから入力する
-            waiter=lambda root: sessions.wait_until_running(workspace_id_of(root), context),
-        ),
+        input_targets=input_targets,
         state_root=state_root,
         public_url=home.public_url,
         project_index_port=int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT),
@@ -359,6 +365,7 @@ def main(
             interval=external_docs.watch_interval(),
         ),
         migration_gate=MigrationGate(),
+        input_targets=input_targets,
     )
     # 配っていないワークスペースの ID への要求で、配信を再開する関数を台帳へ指定する
     previews.set_resumer(lambda workspace_id: startup.resume_serving(context, workspace_id))
@@ -1166,6 +1173,28 @@ def build_server(
                 lambda: sessions.restart_session(
                     workspace_id, session_id, "api", context, force=force, resume=resume
                 )[1],
+            ),
+            write_lock=write_lock,
+        )
+
+    @server.tool(
+        name="reconnect_mcp",
+        description=(
+            "MindStella のセッションの Claude Code で、接続が切れた MCP サーバーへの接続をやり直し、結果を返す。"
+            "会話とプロセスはそのまま残る。ほかの MCP サーバーのツールを使用できないときに使用する。"
+            "自動の再接続の途中のサーバーは対象に含まれない"
+        ),
+    )
+    def reconnect_mcp(
+        workspace_id: _WorkspaceIdArg,
+        session_id: Annotated[
+            str, Field(description="MindStella のセッションの ID（S- で始まる）")
+        ],
+        session: _SessionArg = None,
+    ) -> CallToolResult:
+        return call_tool(
+            migrated(
+                workspace_id, lambda: mcp_reconnect.reconnect_mcp(workspace_id, session_id, context)
             ),
             write_lock=write_lock,
         )

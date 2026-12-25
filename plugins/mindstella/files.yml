@@ -795,6 +795,25 @@ files:
   related:
   - to: MOD-797-1
     type: implements
+- path: skills/mindmap/scripts/claude_screen.py
+  name: Claude Code の画面の判別
+  description: tmux のペインの描画から、Claude Code の入力欄・書きかけの文字・通知・MCP の管理画面を判別する。画面の判別の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:入力
+  related:
+  - to: MOD-1065-1
+    type: implements
+- path: skills/mindmap/scripts/mcp_reconnect.py
+  name: MCP の再接続
+  description: 指定した MindStella のセッションの端末へ MCP の再接続のコマンドを入力し、結果を返却する。再接続の手順・待つ上限・結果の判定を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - tool:mcp
+  - topic:セッション
+  related:
+  - to: MOD-1065-2
+    type: implements
 - path: skills/mindmap/scripts/migration_gate.py
   name: 移し替え待ち
   description: 常駐サーバーの起動時の移し替えが済むまで、そのワークスペースを指す MCP のツールと MindStella の API を待たせる。移し替え待ちの待ち方・上限・エラーの文言を変更するときに読む。

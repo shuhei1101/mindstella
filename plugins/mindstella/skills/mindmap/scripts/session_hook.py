@@ -65,6 +65,12 @@ FALLBACK_LINES = (
     "エージェントフロー mindstella/startup を参照して先に進めてください。",
 )
 
+# 上の行の後ろに加える、MCP サーバーへの接続をやり直す案内（プロンプトファイル session-start の部品 guide と同じ文）
+RECONNECT_GUIDE = (
+    "MCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、"
+    "時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。"
+)
+
 # 進め方の文書の行（FALLBACK_LINES の 2 行目）
 _FLOW_LINE_INDEX = 1
 
@@ -236,13 +242,14 @@ def post_read_point(port: int, session_id: str, until_seq: int) -> None:
 
 
 def fallback_context(source: str, flow: str | None) -> str:
-    """`FALLBACK_LINES` を起動の契機と進め方の文書の場所で埋めて改行でつなぐ（圧縮のときは `COMPACT_REREAD_LINE` もつなぐ）。"""
+    """`FALLBACK_LINES` を起動の契機と進め方の文書の場所で埋めて `RECONNECT_GUIDE` と一緒に改行でつなぐ（圧縮のときは `COMPACT_REREAD_LINE` もつなぐ）。"""
     trigger = _TRIGGER_WORDS.get(source, "再開")
     lines = [
         line
         for index, line in enumerate(FALLBACK_LINES)
         if flow is not None or index != _FLOW_LINE_INDEX
     ]
+    lines.append(RECONNECT_GUIDE)
     # 圧縮: 要約で失った指示を参照し直させる
     if source == "compact":
         lines.append(COMPACT_REREAD_LINE)

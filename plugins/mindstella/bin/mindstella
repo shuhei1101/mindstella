@@ -4,10 +4,13 @@
 #   {プラグインのフォルダ}/bin/mindstella {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
 #   {プラグインのフォルダ}/bin/mindstella server {status|stop|restart [--plugin-dir {フォルダ}]}
 #   {プラグインのフォルダ}/bin/mindstella server check [--contains {commit}] [--repo {フォルダ}]
+#   {プラグインのフォルダ}/bin/mindstella session reconnect-mcp [{ワークスペース}]
 #   {プラグインのフォルダ}/bin/mindstella register {show|set|add-account|remove-account|remove} [オプション]
 # 環境変数:
 #   MINDSTELLA_VENV    常駐サーバーを動かす仮想環境のフォルダ（既定は ~/.mindmap/venv）
 #   MINDSTELLA_PORT    常駐サーバーの待ち受けのポート（既定は 8784）
+#   MINDSTELLA_WORKSPACE / MINDSTELLA_SESSION
+#                      session reconnect-mcp でワークスペースを省いたときの対象（MindStella のセッションが持つ）
 #   CLAUDE_CONFIG_DIR  あれば、MindStella のセッションの Claude Code の設定のフォルダ（アカウント）にする（claude-balancer がある端末ではそのアカウントを借りる）
 #   MINDSTELLA_ALLOWED_HOSTS / MINDSTELLA_PREVIEW_START_HOOK / MINDSTELLA_PREVIEW_STOP_HOOK /
 #   MINDSTELLA_PREVIEW_CHECK_HOOK / MINDSTELLA_TRANSCRIBER / MINDSTELLA_TRANSCRIBER_URL / PROJECT_INDEX_PORT
@@ -29,6 +32,7 @@ usage() {
   echo "使い方: $0 {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]..." >&2
   echo "        $0 server {status|stop|restart [--plugin-dir {フォルダ}]}" >&2
   echo "        $0 server check [--contains {commit}] [--repo {フォルダ}]" >&2
+  echo "        $0 session reconnect-mcp [{ワークスペース}]" >&2
   echo "        $0 register {show|set|add-account|remove-account|remove} [オプション]" >&2
   exit 2
 }
@@ -102,6 +106,17 @@ if [ "$1" = "server" ]; then
   esac
 fi
 
+# MCP の再接続: 対象を引数か環境変数で決められなければ、何も確かめずに使い方を出す
+RECONNECT_MCP=""
+if [ "$1" = "session" ]; then
+  [ "$#" -ge 2 ] && [ "$#" -le 3 ] && [ "$2" = "reconnect-mcp" ] || usage
+  if [ -z "${3:-}" ] && { [ -z "${MINDSTELLA_WORKSPACE:-}" ] || [ -z "${MINDSTELLA_SESSION:-}" ]; }; then
+    echo "$ERROR_PREFIX MindStella のセッションの外では、ワークスペースを指定してください" >&2
+    usage
+  fi
+  RECONNECT_MCP="1"
+fi
+
 # 停止: systemd --user のユニットを止めるだけ（依存もプラグインも確かめない）
 if [ "$SERVER_COMMAND" = "stop" ]; then
   systemctl --user stop "$UNIT_NAME" || fail "systemctl --user stop $UNIT_NAME が失敗しました"
@@ -139,8 +154,8 @@ if [ "$SERVER_COMMAND" = "status" ]; then
   exec "$PYTHON_PATH" "$SCRIPTS_DIR/launch.py" --server-status
 fi
 
-# 3. tmux と Claude Code（判定だけのときは tmux を確かめない）
-if [ "$SERVER_COMMAND" != "check" ]; then
+# 3. tmux と Claude Code（判定と MCP の再接続のときは tmux を確かめない）
+if [ "$SERVER_COMMAND" != "check" ] && [ -z "$RECONNECT_MCP" ]; then
   command -v tmux >/dev/null 2>&1 || fail "tmux が見つかりません。tmux を入れてください"
 fi
 command -v claude >/dev/null 2>&1 || fail "claude が見つかりません。Claude Code を入れてください"
@@ -162,6 +177,11 @@ fi
 
 # 5. 常駐サーバー: インストールした今の版の起動の確認で、落ちていれば起動する（案内は標準エラーに出る）
 python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" || exit 1
+
+# MCP の再接続: 依頼して結果を出し、終了コードをそのまま返す
+if [ -n "$RECONNECT_MCP" ]; then
+  exec "$PYTHON_PATH" "$PLUGIN_DIR/skills/mindmap/scripts/launch.py" --reconnect-mcp ${3:+"$3"}
+fi
 
 # 6. ワークスペースと MindStella のセッション: 画面の URL とペインを 1 行ずつ受ける
 STARTED="$("$PYTHON_PATH" "$PLUGIN_DIR/skills/mindmap/scripts/launch.py" --start "$@")" || exit $?
