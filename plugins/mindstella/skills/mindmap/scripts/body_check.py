@@ -310,10 +310,13 @@ def _markdown_bodies(
     workspace: Workspace, item_ids: Collection[str]
 ) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
     """item_ids の順に、Markdown の本文のワークスペースの直下からのパスと中身と、本文を読み込めない項目の理由を返却する。"""
-    items: dict[object, Mapping[str, object]] = {}
+    items: dict[str, Mapping[str, object]] = {}
     for kind_items in workspace.items.values():
         for item in unchecked_items(kind_items):
-            items.setdefault(item.get("id"), item)
+            found_id = item.get("id")
+            # 文字列でない ID の項目は、点検待ちの ID で参照できない
+            if isinstance(found_id, str):
+                items.setdefault(found_id, item)
     found: dict[str, tuple[str, str]] = {}
     unreadable: dict[str, str] = {}
     for item_id in item_ids:
@@ -358,7 +361,7 @@ def _require_readable_kind(workspace: Workspace, item_id: str) -> None:
     value = workspace.raw.get(file_name)
     rows = value.get("items") if is_dict(value) else None
     if not is_list(rows) or not all(is_dict(row) and isinstance(row.get("id"), str) for row in rows):
-        msg = f"{file_name} を読み込めないか、ID の無い項目があります"
+        msg = f"{file_name} を読み込めないか、ID が文字列でない項目があります"
         raise _RecordUnreadableError(msg)
 
 
