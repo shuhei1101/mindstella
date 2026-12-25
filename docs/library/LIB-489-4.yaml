@@ -46,6 +46,12 @@ catalogs:
         status: implemented
         introduced:
           pr: 392
+      - name: /mcp reconnect all
+        kind: スラッシュコマンド
+        purpose: 接続が切れた MCP サーバーの全てへ再接続する。MindStella のセッションのペインへ入力する
+        description: 応答の途中でもすぐに実行され、応答は止まらない。つながっているサーバーと、自動の再接続の途中のサーバーは対象に含まれない。結果は、全てに再接続できた `Reconnected {n} of {n} MCP server(s)`、一部か全てに再接続できない `Reconnected {n} of {m} MCP server(s) ({k} still not connected · run /mcp to check)`、対象が無い `No MCP servers need reconnecting` のどれか。応答の途中でなければ、画面の `⎿` の行と、会話の記録の `<local-command-stdout>` の行に出る。応答の途中では、入力欄の上の枠線の直前の行に右寄せの通知として約 8 秒出るのみで、会話の記録に残らない
+        refs:
+        - IF-1065-1#
   - name: ファイル
     version: 2.1.287
     entries:
@@ -62,6 +68,11 @@ catalogs:
         kind: ファイル
         purpose: '会話の記録。1 行 1 件の JSON で、利用者の入力は `type: user`（`cwd` と `message.content` を持つ）、処理中に待ち行列へ入った入力は `type: queue-operation`・`operation: enqueue`（本文も `cwd` も持たない）の行になる'
         description: '`{設定のフォルダ}` は `CLAUDE_CONFIG_DIR`、無ければ `~/.claude`。`{作業フォルダ}` は Claude Code を立てたフォルダの絶対パスを UTF-16 の単位で英数字以外を `-` にした名前（日本語の名前のフォルダは同じ名前へ寄り得る。サロゲートペアの文字は `--` になる）。名前が 200 文字を超えると、先頭 200 文字に `-{パスのハッシュ}` を追加した名前になる（ハッシュは Claude Code の内部の関数で作り、外からは作れない）。会話の ID は `/clear`・`/resume` で変わり、新しい会話は最初の user の行までファイルを作らない。入力を待っているときは確定から約 0.13 秒で user の行が、処理中は約 0.12 秒で `enqueue` の行が書かれ、user の行は処理の後に書かれる（2.1.296 で確かめた。公開された状態ではなく、バージョンで変わり得る）。長く続いた会話では、送信してから user の行まで最大 1.668 秒、`enqueue` の行まで最大 2.996 秒かかった（2026-10-20〜11-06 の利用者の送信 284 回）'
+      - name: bin/
+        kind: フォルダ
+        purpose: 有効なプラグインの直下の `bin/` を、Claude Code が Bash のツールの `PATH` に加える。MindStella のセッションが `mindstella` の名前で起動スクリプトを実行する
+        refs:
+        - IF-489-56#
       - name: hooks/hooks.json
         kind: ファイル
         purpose: プラグインのフック。`SessionStart` で会話を始めるたびにスレッドを AI の未読に戻すスクリプトと、常駐サーバーが落ちていれば起動するスクリプトを呼ぶ。`PreToolUse` で mindstella のツールを呼ぶたびに、呼んだセッションの値をツールの引数 `session` に入れる
@@ -127,7 +138,7 @@ upstream: anthropics/claude-code
 verification:
   state: 済
   date: '2026-10-13'
-  detail: PoC（https://github.com/shuhei1101/mindmap/pull/22）で、2.1.287 の `claude -p --plugin-dir` を既定の許可モードで動かし、プラグインの 2 つのスキルの呼び名・`${CLAUDE_PLUGIN_ROOT}` の展開・`allowed-tools` の許可とサブエージェントへの及び方を確かめた（作業ツリーとインストールした状態の両方）。2026-10-13 に 2.1.296 で、`hooks/hooks.json` に `matcher` なしの `SessionStart` を 1 つ持つ最小のプラグインを `claude -p --plugin-dir` で読み込み、新しい会話・`--resume`・`--resume` での `/compact`・`/clear` を流した。フックは `source` が `startup`・`resume`・`compact`・`clear` の全てで流れ（`/compact`・`/clear` はその前に `resume` も流れる）、標準入力の JSON に作業フォルダの `cwd` が入り、コマンドの `${CLAUDE_PLUGIN_ROOT}` はプラグインのフォルダへ展開された。フックが終了コード 1 で終えても会話は始まり応答した。フックが標準出力に書いた文は会話の文脈に入り（モデルがその文を回答した）、書かなければ入らなかった。2026-11-02 に 2.1.316 で、PR #392 の作業ツリーのプラグインを `claude -p --plugin-dir` で読み込み、`MINDSTELLA_PORT` に空きポートを渡して常駐サーバーを先に立てて確かめた。`.mcp.json` の `url` の `${MINDSTELLA_PORT:-8784}` は Claude Code の環境変数で展開され、stream-json の `init` に `plugin:mindstella:mindstella` が `connected` で載り、ツールは `mcp__plugin_mindstella_mindstella__{ツール}` の名前になった。PreToolUse の `updatedInput` で `session` を入れた `status` の呼び出しは、相対パスの `talk` を会話の作業フォルダから読んだ（`session` が無ければ引数の誤りになる）。`--plugin-dir` は `claude mcp list` に効かないため、一時の `CLAUDE_CONFIG_DIR` で作業ツリーをマーケットプレイスとして登録・インストールし、`claude mcp list` に `plugin:mindstella:mindstella: http://127.0.0.1:{ポート}/mcp (HTTP) - ✔ Connected` と出ることを確かめた（`MINDSTELLA_PORT` を削除すると 8784 の URL になる）。同じ設定のフォルダの会話の SessionStart のフックが 8784 で常駐サーバーを起動した。`/mcp` は stream-json の `slash_commands` に載り、`-p` では接続の数を返す（再接続の画面は対話でだけ開く）
+  detail: PoC（https://github.com/shuhei1101/mindmap/pull/22）で、2.1.287 の `claude -p --plugin-dir` を既定の許可モードで動かし、プラグインの 2 つのスキルの呼び名・`${CLAUDE_PLUGIN_ROOT}` の展開・`allowed-tools` の許可とサブエージェントへの及び方を確かめた（作業ツリーとインストールした状態の両方）。2026-10-13 に 2.1.296 で、`hooks/hooks.json` に `matcher` なしの `SessionStart` を 1 つ持つ最小のプラグインを `claude -p --plugin-dir` で読み込み、新しい会話・`--resume`・`--resume` での `/compact`・`/clear` を流した。フックは `source` が `startup`・`resume`・`compact`・`clear` の全てで流れ（`/compact`・`/clear` はその前に `resume` も流れる）、標準入力の JSON に作業フォルダの `cwd` が入り、コマンドの `${CLAUDE_PLUGIN_ROOT}` はプラグインのフォルダへ展開された。フックが終了コード 1 で終えても会話は始まり応答した。フックが標準出力に書いた文は会話の文脈に入り（モデルがその文を回答した）、書かなければ入らなかった。2026-11-02 に 2.1.316 で、PR #392 の作業ツリーのプラグインを `claude -p --plugin-dir` で読み込み、`MINDSTELLA_PORT` に空きポートを渡して常駐サーバーを先に立てて確かめた。`.mcp.json` の `url` の `${MINDSTELLA_PORT:-8784}` は Claude Code の環境変数で展開され、stream-json の `init` に `plugin:mindstella:mindstella` が `connected` で載り、ツールは `mcp__plugin_mindstella_mindstella__{ツール}` の名前になった。PreToolUse の `updatedInput` で `session` を入れた `status` の呼び出しは、相対パスの `talk` を会話の作業フォルダから読んだ（`session` が無ければ引数の誤りになる）。`--plugin-dir` は `claude mcp list` に効かないため、一時の `CLAUDE_CONFIG_DIR` で作業ツリーをマーケットプレイスとして登録・インストールし、`claude mcp list` に `plugin:mindstella:mindstella: http://127.0.0.1:{ポート}/mcp (HTTP) - ✔ Connected` と出ることを確かめた（`MINDSTELLA_PORT` を削除すると 8784 の URL になる）。同じ設定のフォルダの会話の SessionStart のフックが 8784 で常駐サーバーを起動した。`/mcp` は stream-json の `slash_commands` に載り、`-p` では接続の数を返す（再接続の画面は対話でだけ開く）。2026-12-26 に 2.1.358 を専用の tmux のサーバーで対話で起動し、検証用の MCP サーバーにつないで `/mcp reconnect all` を確認した。サーバーに接続できない間も、Claude Code が自動で再接続を続けている間（`/mcp` の一覧で `reconnecting (2/3)…`。起動から 40 秒以上）は `No MCP servers need reconnecting` が出た。自動の再接続が終わった後は、拒否するサーバー・応答しないサーバーで `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)`（応答しないサーバーは 30.13 秒後。2 件でも同じ）、起動したサーバーで `Reconnected 1 of 1 MCP server`（0.14 秒後）が出た。空の入力欄の入力の候補は薄い文字（SGR 2）、入力した文字は装飾なしだった。Bash のツールの `PATH` に、インストールした mindstella の `bin/` があることも確認した
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使う
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
 visibility: internal

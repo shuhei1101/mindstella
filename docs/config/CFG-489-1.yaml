@@ -220,7 +220,7 @@ settings:
     type: str
     required: false
     default: なし（通常のセッション）
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、MindStella のセッションの ID。『MindStella のセッションのフック』は、これがあるセッションでだけ動く
+    description: セッションの管理が MindStella のセッションを起動するときに渡す、MindStella のセッションの ID。『MindStella のセッションのフック』は、これがあるセッションでだけ動く。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする
     env_var: MINDSTELLA_SESSION
     reload: restart
     status: planned
@@ -228,13 +228,14 @@ settings:
     refs:
       - IF-531-2#
       - IF-531-7#
+      - IF-489-56#
   - key: MINDSTELLA_WORKSPACE
     title: MindStella のセッションのワークスペースの ID
     file: 環境変数
     type: str
     required: false
     default: なし（通常のセッション）
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、この ID でワークスペースのフォルダを探す
+    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、この ID でワークスペースのフォルダを探す。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする
     env_var: MINDSTELLA_WORKSPACE
     reload: restart
     status: planned
@@ -242,6 +243,7 @@ settings:
     refs:
       - IF-531-2#
       - IF-531-7#
+      - IF-489-56#
   - key: MINDSTELLA_FLOW
     title: 進め方の文書の場所
     file: 環境変数
@@ -271,6 +273,21 @@ settings:
       - IF-531-2#
     notes:
       補足: 結合テストが短くするために使う
+  - key: MINDSTELLA_MCP_RECONNECT_TIMEOUT
+    title: MCP の再接続の結果を待つ上限の秒数
+    file: 環境変数
+    type: str
+    required: false
+    default: 非機能要件『MCP の再接続の結果を待つ上限』の値
+    description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るのを待つ秒数を上書きする
+    env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
+    reload: restart
+    status: planned
+    visibility: developer
+    refs:
+      - IF-1065-1#
+    notes:
+      補足: 結合テストが短くするために使用する
   - key: MINDSTELLA_STOP_WAIT_TIMEOUT
     title: 最後の書き込みを待つ上限の秒数
     file: 環境変数

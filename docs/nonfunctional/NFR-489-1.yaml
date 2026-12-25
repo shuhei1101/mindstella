@@ -784,5 +784,53 @@ requirements:
         notes: 6.9 秒を 7 秒にする
     refs:
       - IF-489-70#
+  - id: NFR-52
+    name: MCP の再接続の結果を待つ上限
+    english_name: mcp_reconnect_result_timeout
+    category: 性能
+    external_constraint: Claude Code が 1 回の MCP サーバーへの接続を打ち切る 30 秒
+    source_kind: 実行基盤の制限
+    source: LIB-489-4#
+    value: '46'
+    unit: 秒（`/mcp reconnect all` の Enter を送信してから、結果が出るのを諦めるまで）
+    rationale: 下流（Claude Code の再接続）の最も遅い条件の実測に余裕 50% を追加して切り上げた。応答しない MCP サーバーへの再接続は、Claude Code が接続を 30 秒で打ち切るまで結果が出ず、1 件でも 2 件同時でも 30.13 秒だった。応答するサーバーへの再接続は 0.14 秒、再接続が必要なサーバーが無い場合は 0.05〜0.22 秒だった（2.1.358・WSL2 の Ubuntu 24.04。2026-12-26 に計測）。外部の打ち切りが所要時間を決めるため、1,000 回の計測の代わりに、打ち切りの時間を p99.9 とみなす
+    measurement: release ブランチで、応答しない MCP サーバーを 1 件持つ MindStella のセッションで `mindstella session reconnect-mcp` を 1 回実行し、`failed` が返るまでの時間を計測する。1.5 倍が 46 秒を超えたら見直す
+    overflow: '`unconfirmed` を返却する。入力した `/mcp reconnect all` は取り消さない'
+    breakdown:
+    - part: 最も遅い条件の実測（p99.9 とみなす）
+      value: 30.13 秒
+      notes: 応答しない MCP サーバー。1 件と 2 件で同じ
+    - part: 余裕
+      value: 15.07 秒
+      notes: 規約『資源値の決め方』の既定の 50%
+    - part: 切り上げ
+      value: 0.8 秒
+      notes: 45.2 秒を 46 秒にする
+    refs:
+    - IF-1065-1#
+  - id: NFR-53
+    name: MCP の再接続の通知が消えるのを待つ上限
+    english_name: mcp_reconnect_notice_clear_timeout
+    category: 性能
+    external_constraint: Claude Code が入力欄の上に通知を出す時間（公開仕様に記載が無い）
+    source_kind: 実行基盤の制限
+    source: LIB-489-4#
+    value: '13'
+    unit: 秒（前の再接続の結果の通知を見つけてから、消えるのを諦めるまで）
+    rationale: 前の通知と今回の通知は文言が同じになり得るため、消えてから入力する。応答の途中に出た通知は、出てから 7.96 秒で消えた（2.1.358 で 1 回計測。2026-12-26）。固定の表示時間のため、実測に余裕 50% を追加した 11.94 秒を、画面を参照する間隔を見込んで切り上げた
+    measurement: release ブランチで、応答の途中の Claude Code に `/mcp reconnect all` を入力し、通知が出てから消えるまでの時間を 5 回計測する。最大の 1.5 倍が 13 秒を超えたら見直す
+    overflow: 入力せずに 409（`screen`）を返却する
+    breakdown:
+    - part: 実測
+      value: 7.96 秒
+      notes: 1 回の計測
+    - part: 余裕
+      value: 3.98 秒
+      notes: 規約『資源値の決め方』の既定の 50%
+    - part: 切り上げ
+      value: 1.06 秒
+      notes: 11.94 秒を 13 秒にする
+    refs:
+    - IF-1065-1#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal

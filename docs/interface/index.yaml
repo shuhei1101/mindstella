@@ -158,6 +158,8 @@ items:
     summary: MindStella のセッションが止まったことを記録したとき、Discord へ止まったことと理由を通知する
   - page: IF-582-1.yaml
     summary: MindStella のセッションを、同じ ID のまま止めて再起動する（API・利用上限・利用枠のしきい値・落ちた後のコメント）
+  - page: IF-1065-1.yaml
+    summary: MindStella のセッション 1 件へ /mcp reconnect all を入力し、MCP サーバーへの再接続の結果を返却する（API・MCP のツール）
   - page: IF-582-2.yaml
     summary: 起動中の MindStella のセッションを一定の間隔で見回り、落ちていれば記録して通知する
   - page: IF-652-1.yaml
