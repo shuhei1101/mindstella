@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T16:46:07.785083+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-1065-1 を新規作成し、SC-489-26 の注入文にコマンドの案内を追加
+    updated_by: planner
+    updated_at: '2026-12-25T16:49:35.643322+00:00'
   - process: モック作成
     status: skipped
     reason: 利用者に見える画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
