@@ -211,12 +211,12 @@ external_systems:
     notes:
       事前確認: 不要。送信できないときは常駐サーバーの標準エラーに 1 行記録し、他の処理は変わらない。設定が無ければ送信しない
   - name: npm registry
-    purpose: サーバーと Storybook が、設定の mdmark のバージョンが `latest` のときに、mdmark の `dist-tags.develop` が指す完全なバージョンを問い合わせ、jsDelivr の npm のそのバージョンの URL で mdmark を読み込ませる
+    purpose: サーバーと Storybook が、設定の mdmark のバージョンが `latest` のときに、mdmark の `dist-tags.develop` が指す完全なバージョンを問い合わせ、jsDelivr の npm のそのバージョンの URL で mdmark を読み込ませる。サーバーが、`commit` の本文の点検に使用する mdmark の CLI と依存を `npm install` で取得する
     direction: 受信のみ
     protocol: 'HTTPS（`GET /@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で、認証なし）'
     detail: API-900-1#
     notes:
-      事前確認: 不要。届かないときは前に問い合わせたバージョンか `develop` の URL で読み込ませ、標準エラーに 1 行記録する。問い合わせの結果は 150 秒保持する（『プレビューの配信』の制約「mdmark の ref の解決」）
+      事前確認: 不要。届かないときは前に問い合わせたバージョンか `develop` の URL で読み込ませ、標準エラーに 1 行記録する。問い合わせの結果は 150 秒保持する（『プレビューの配信』の制約「mdmark の ref の解決」）。CLI を取得できない場合は、取り込み先の点検のみで `commit` を続ける（『書き換えのまとまり』の制約「点検を実行できない場合」）
 lead: mindstella のサブシステムと、Claude Code・tmux・ブラウザ・CDN との境界。
 constraints: |-
   - プラグインは、常駐サーバーへの接続をルートの `.mcp.json` に `type: http` で書き、`hooks/hooks.json` に SessionStart（未読へ戻す・常駐サーバーの起動の確認）と PreToolUse（セッションの値の注入）のフックを持つ。`plugin.json` には MCP サーバーを書かない
