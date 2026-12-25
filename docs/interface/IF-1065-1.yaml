@@ -332,7 +332,7 @@ flows:
   summary: 前の通知が消えてから入力し、今回の結果のみを返却する
   setup:
   - name: Mock
-    description: 正常系と同じ。呼ぶ前から通知 `Reconnected 1 of 1 MCP server` を出していて、1 秒後に消す。入力を受けると、結果 `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)` を出す
+    description: 正常系と同じ。呼ぶ前から通知 `Reconnected 1 of 1 MCP server` を出していて、テストが、待つ間に送信したコメントが届いたことを確認した後に消す。入力を受けると、結果 `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)` を出す
   - &id004
     name: 常駐サーバー
     description: 正常系と同じ
