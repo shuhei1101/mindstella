@@ -63,6 +63,10 @@ docs:
     new: false
     change: ツールが無い場合の手順に、MindStella のセッションが自身で接続をやり直す方法を追加
     status: todo
+  - page: docs/interface/IF-531-7.yaml
+    new: false
+    change: 決まりも取得できない場合の短い注入文に、接続をやり直すコマンドの案内を追加
+    status: todo
 scope_out:
   - item: 全ての MindStella のセッションへの一斉入力
     reason: 動いていないセッションや作業中のセッションにも入力されるため、Issue で見送った案
