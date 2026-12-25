@@ -132,6 +132,31 @@ describe("decorateMarkdown", () => {
     expect(expandedOf(root)["記録"]).toBe("true");
   });
 
+  // 表の閉じた行の詳細の中の見出しは、包む行の詳細を全て開いてから示す（正常系）
+  test("reveal_heading_when_in_row_detail", () => {
+    // 準備（詳細の中の表の行の詳細に見出しを持ち、見出しを持たない行の詳細を並べる）
+    const root = bodyOf(
+      '<button aria-controls="detail-1"></button><button aria-controls="detail-2"></button><button aria-controls="detail-3"></button>',
+      '<table><tbody><tr class="mdmark-row-detail" id="detail-1" hidden><td>',
+      '<table><tbody><tr class="mdmark-row-detail" id="detail-2" hidden><td><h4 data-heading="経緯">経緯</h4></td></tr></tbody></table>',
+      '</td></tr><tr class="mdmark-row-detail" id="detail-3" hidden><td>別の詳細</td></tr></tbody></table>',
+    );
+    const pressed: (string | null)[] = [];
+    for (const button of root.querySelectorAll("button")) {
+      button.addEventListener("click", () => {
+        const id = button.getAttribute("aria-controls");
+        pressed.push(id);
+        root.querySelector(`#${String(id)}`)?.removeAttribute("hidden");
+      });
+    }
+    // 実行（2 回目は、既に開いている）
+    revealHeading({ root, slug: "経緯" });
+    revealHeading({ root, slug: "経緯" });
+    // 検証
+    expect(pressed).toHaveLength(2);
+    expect(new Set(pressed)).toEqual(new Set(["detail-1", "detail-2"]));
+  });
+
   // 折りたたみがオフの場合は、指定と記録によらず開く（正常系）
   test("decorate_markdown_when_fold_off", () => {
     // 準備

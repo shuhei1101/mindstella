@@ -16,13 +16,13 @@ import classes from "./markdown-body.stories.module.css";
 /** ストーリーの引数 */
 type Args = MarkdownBodyProps;
 
-/** 表の行（ID・状態・名前・担当・期限・種別・優先度・説明の 8 列）を `count` 行分並べた Markdown の表 */
+/** 表の行（ID・状態・名前・担当・期限・種別・優先度・説明の 8 列。ピン止めのボタンの幅を除いても本文の幅からはみ出す）を `count` 行分並べた Markdown の表 */
 const tableSource = (count: number): string => {
   const rows = Array.from({ length: count }, (_, offset) => {
     const no = String(offset + 1);
     return `| D-${no} | 検討中 | 本文の表の見せ方を決める ${no} | 佐藤 | 2026-10-${no.padStart(2, "0")} | 設計 | 高 | 表は mdmark の表の機能で描き、表が本文の幅に収まらないときは表の中だけで横にスクロールする。 |`;
   });
-  return ["| ID | 状態 | 名前 | 担当 | 期限 | 種別 | 優先度 | 説明 |", "| --- | --- | --- | --- | --- | --- | --- | --- |", ...rows, ""].join("\n");
+  return ["| ID | 状態 | 名前 | 担当の部署と氏名 | 対応の期限 | 作業の種別 | 対応の優先度 | 説明 |", "| --- | --- | --- | --- | --- | --- | --- | --- |", ...rows, ""].join("\n");
 };
 
 /** 2 列の小さな表 */
