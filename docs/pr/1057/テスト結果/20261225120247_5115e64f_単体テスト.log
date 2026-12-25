@@ -1,0 +1,150 @@
+# commit: 5115e64f（実装の前）
+# 追加した 4 件（3 つのテスト関数）は、置き換える前の実装で全て pass する。動作を変えない置き換えのため Red にならない
+# | テスト | 振る舞いを持つコード | 入れた commit |
+# | board_when_callbacks_changed (item)・(added) | board.tsx 119〜130 行目（latest の記録と onItemClick） | b7424148（#742） |
+# | use_focus_return_when_candidates_changed | use-focus-return.ts 27〜43 行目（latest の記録と次のタスクでの参照） | e9523802（#1024） |
+# | use_voice_input_when_key_changed | use-voice-input.ts 119〜130 行目（applyRef の記録と結果の受け取り） | c9388f97（#529） |
+# 残っている変更: 6 か所の useRef・useEffect を useLatest の呼び出しへ置き換える
+# 検出の確認: 3 ファイルの記録の代入を一時的に除くと、追加した 4 件のみが fail した（4 failed | 39 passed）。確認の後に元へ戻した
+$ npx vitest run --project jsdom frontend/src/shared/components/board.test.tsx frontend/src/shared/hooks/use-focus-return.test.tsx frontend/src/shared/hooks/use-voice-input.test.ts --reporter=verbose
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-use-latest-1056
+
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return (first) 498ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return (null_first) 124ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board 149ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_item_click 48ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_added_click 22ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return (body_first) 111ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return (empty) 81ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_callbacks_changed (item) 28ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_callbacks_changed (added) 20ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_library_failed 14ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_sorted 18ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return (removed) 112ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return_when_candidates_changed 83ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return_when_not_moved (moved) 99ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return_when_not_moved (strict_mode) 66ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx > useFocusReturn > use_focus_return_when_not_moved (reopened) 61ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_only_selected_changed (selected) 75ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_only_selected_changed (items) 6ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_library_loading (completed) 398ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_library_loading (failed) 45ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_open_order 73ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > ItemCard > item_card_when_favorite 62ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > ItemCard > item_card_when_chosen (chosen) 7ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > ItemCard > item_card_when_chosen (not_chosen) 8ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useTranscriptionStatus > use_transcription_status 123ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (insert) 199ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (submit) 177ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_action_remains 86ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unavailable 132ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_levels 92ms
+stderr | frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unmounted
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unmounted 222ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_key_changed 88ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (submit) 77ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (insert) 66ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (submit_failed) 65ms
+stderr | frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-1#)
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_pause 70ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-1#) 65ms
+stderr | frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-2#)
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-2#) 64ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_retry_after_failed 128ms
+stderr | frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-2#)
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-1#) 101ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-2#) 72ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_remounted_selection (recording) 182ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_remounted_selection (stalled) 186ms
+
+ Test Files  3 passed (3)
+      Tests  43 passed (43)
+   Start at  12:02:48
+   Duration  7.77s (setup 27%, tests 26%, environment 25%, import 11%, transform 10%)
+
+exit: 0

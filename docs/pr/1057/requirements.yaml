@@ -125,7 +125,9 @@ docs:
   - page: frontend/files.yml
     new: false
     change: use-latest.ts の行の概要文を、参照してよい場面に合わせる（『実装』の工程で修正する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:06:27.912110+00:00'
 scope_out:
   - item: list-screen・use-list-scroll・send-form の ref の記録の置き換え
     reason: '`useLayoutEffect` での記録か、記録と同じ `useEffect` で別の処理も行うため、`useLatest` と処理が異なる（MOD-1054-2 の表）'
