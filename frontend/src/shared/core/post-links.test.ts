@@ -27,10 +27,10 @@ describe("linkThreadIds", () => {
 describe("postReferenceKey", () => {
   /** 本文が指すもの（項目のタイトル・まとまりの説明・TH-1 の書き込み） */
   type Records = { titles: Record<string, string>; changeSets: Record<string, string>; posts: string[] };
-  const RECORDS: Records = { titles: { "D-1": "保存先" }, changeSets: { "C-1": "1 回目" }, posts: ["TH-1-1", "TH-1-2"] };
+  const RECORDS: Records = { titles: { "D-1": "保存先" }, changeSets: { "C-1": "1 回目", "C-2": "2 回目" }, posts: ["TH-1-1", "TH-1-2"] };
   const keyOf = ({ titles, changeSets, posts }: Records): string =>
     postReferenceKey({
-      body: "D-1 と TH-1-2 と [まとまり](#diff=C-1) を確認",
+      body: "D-1 と TH-1-2 と [まとまり](#diff=C-1) と [次のまとまり](#diff=C%2D2) を確認",
       titles: (id) => titles[id] ?? null,
       changeSets: (id) => changeSets[id] ?? null,
       threads: (id) => (id === "TH-1" ? { title: "スレッド", posts } : null),
@@ -42,7 +42,8 @@ describe("postReferenceKey", () => {
     { name: "unrelated_added", patch: { titles: { "D-1": "保存先", "D-9": "別の項目" } }, same: true },
     { name: "item_removed", patch: { titles: {} }, same: false },
     { name: "post_removed", patch: { posts: ["TH-1-1"] }, same: false },
-    { name: "summary_changed", patch: { changeSets: { "C-1": "変えた後" } }, same: false },
+    { name: "summary_changed", patch: { changeSets: { "C-1": "変えた後", "C-2": "2 回目" } }, same: false },
+    { name: "encoded_summary_changed", patch: { changeSets: { "C-1": "1 回目", "C-2": "変えた後" } }, same: false },
     { name: "change_set_removed", patch: { changeSets: {} }, same: false },
   ])("post_reference_key ($name)", ({ patch, same }) => {
     // 実行
