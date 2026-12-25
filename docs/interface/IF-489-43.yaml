@@ -799,12 +799,12 @@ flows:
       - 2 回目がツールのエラーにならない
     test: test_normal_when_forced
   - name: 正常系（警告に数えない通知）
-    summary: プレビューに出ない通知のみの本文では拒まない
+    summary: プレビューに出ない通知と、表に無い種類のみの本文では拒まない
     setup:
       - name: Mock
-        description: mdmark の CLI（`check --text` が `unknown_mark` と `unknown_mark_arg` の行を出力して終了コード 1）
+        description: 'mdmark の CLI（渡された設定を記録し、`check --text` が決めた種類の行を 1 行出力して終了コード 1。`parametrize`: `unknown_mark` / `unknown_mark_arg` / `mark_option_unapplied` / map の開始のマーカーの行の `map_unknown_key` / 文の途中のマーカーの行の `legacy_mark` / 表に無い `future_kind`）'
       - name: make_workspace
-        description: 点検待ちの資料 A-1 を持つワークスペース
+        description: '点検待ちの資料 A-1（map の開始のマーカーの行と、文の途中に `<!-- table: data -->` を持つ行を持つ）を持つワークスペース'
       - name: MindStella のセッション
         description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -825,6 +825,8 @@ flows:
       <!-- /map -->
     expected:
       - ツールのエラーにならず、`body_check.status` が `checked`、`body_check.warnings` が空
+      - CLI に渡した設定の `features` が、プレビューの詳細の描画でオフの機能を全て `false` で持つ
+      - '`future_kind` の場合のみ、常駐サーバーのログに `mindstella.commit.body_check_unknown_kind` と `future_kind` を含む行が 1 行ある'
     test: test_normal_when_only_ignored_notices
   - name: 正常系（mdmark の CLI を使用できない端末）
     summary: node か npm が無い端末では、取り込み先のみを点検する
@@ -857,6 +859,7 @@ flows:
       - 1 回目の `body_check.status` が `unavailable` で、`body_check.reason` が空でない
       - 1 回目の後、`changes.yaml` が最上位の `body_check` を持たない
       - 2 回目がツールのエラーで、本文に取り込みのマーカーの行がある
+      - 常駐サーバーのログに、`mindstella.commit.body_check_incomplete` と `unavailable` を含む行がある
     test: test_normal_when_cli_unavailable
   - name: 正常系（mdmark の点検を終えられない）
     summary: 取得か点検に失敗してもまとめ、終えられなかった本文を点検待ちに残す
@@ -889,6 +892,7 @@ flows:
     expected:
       - ツールのエラーにならず、`id` が空でなく、`body_check.status` が `failed` で、`body_check.reason` が空でない
       - '`changes.yaml` の `body_check.waiting` が A-1 を持つ'
+      - 常駐サーバーのログに、`mindstella.commit.body_check_incomplete` と `failed` を含む行が 1 行ある
     test: test_normal_when_check_failed
   - name: 正常系（CLI を取得する）
     summary: 取得済みでないバージョンの CLI を 1 回のみ取得し、使用していない古いバージョンを削除する
@@ -925,6 +929,106 @@ flows:
       - '`mdmark-cli/` に、取得したバージョンと 1 時間前のバージョンのみがある'
       - どちらの `body_check.status` も `checked`
     test: test_normal_when_cli_installed
+  - name: 異常系（取り込み先の見出しが無い・BodyWarningsError）
+    summary: 取り込み先のファイルがあっても、指定した見出しの ID が無ければ拒む
+    setup:
+      - name: Mock
+        description: mdmark の CLI（`check --config` が、A-1 のパスで決めた 3 行を出力して終了コード 1）
+        notes: 3 行は、見出しの ID を指す行の `include_target_missing`・見出しの行の `syntax_warning`・無いファイルを指す行の `include_target_missing`
+      - name: make_workspace
+        description: 点検待ちの資料 A-1 と、資料 A-2 を持つワークスペース
+        notes: A-1 は、A-2 の本文に無い見出しの ID を指す取り込みのマーカーと、`files/` に無いファイルを指す取り込みのマーカーを 1 行ずつ持つ
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant CLI as mdmark の CLI
+
+        クライアント->>IF: commit
+        IF->>IF: 取り込み先を点検する（無いファイルの 1 件）
+        IF->>CLI: check --config
+        CLI-->>IF: 3 行
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、`A-1: ` で始まる行が 2 件（見出しの ID を指す行と、無いファイルを指す行が 1 件ずつ）ある'
+      - '`syntax_warning` の行の内容が無い'
+      - 無いファイルを指す行の内容が、常駐サーバーの点検の内容で、CLI の内容でない
+    test: test_error_when_include_heading_missing
+  - name: 正常系（点検の間に本文が変わる）
+    summary: 点検の間もほかの書き込みを受け付け、変わった本文では拒まずに点検待ちに残す
+    setup:
+      - name: Mock
+        description: mdmark の CLI（`check --text` が、合図のファイルができるまで待ってから、本文の `WARN` の行の `syntax_warning` を出力する）
+      - name: make_workspace
+        description: 点検待ちの資料 A-1（`WARN` の行を持つ）を持つワークスペースと、別のワークスペース
+        notes: '`parametrize`: `force` が偽 / 真'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant CLI as mdmark の CLI
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit
+        IF->>CLI: check --text
+        クライアント->>WS: 別のワークスペースにコメントを送信する
+        クライアント->>WS: 利用者の編集で A-1 の WARN の行を削除する
+        クライアント->>CLI: 合図のファイルを作る
+        CLI-->>IF: 変わる前の本文の警告
+        IF->>WS: まとまりを追加し、点検待ちに A-1 を残す
+        IF-->>クライアント: JSON（body_check.status failed）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 合図のファイルを作る前に、コメントの送信と編集の保存がどちらも成功する
+      - '`commit` がツールのエラーにならず、`body_check.status` が `failed`、`body_check.warnings` が空'
+      - '`changes.yaml` の `body_check.waiting` が A-1 を持つ'
+    test: test_normal_when_body_changed_during_check
+  - name: 正常系（CLI の取得が重なる）
+    summary: 取得の間にほかの commit が同じバージョンを配置した場合は、配置されたものを使用する
+    setup:
+      - name: Mock
+        description: '`npm`（`PATH` の先頭に配置した偽のコマンド。一時のフォルダに CLI を配置し、終わる前に `mdmark-cli/{バージョン}/` にも同じ CLI を配置する）'
+      - name: make_workspace
+        description: 設定の `mdmark.version` がタグで、点検待ちの資料 A-1 を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant NPM as npm
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: commit
+        IF->>NPM: install
+        NPM->>ST: 改名先のフォルダを先に配置する
+        IF->>ST: 自分の一時のフォルダを削除する
+        IF-->>クライアント: JSON（body_check.status checked）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`body_check.status` が `checked`'
+      - '`mdmark-cli/` に、取得したバージョンのフォルダのみがある'
+    test: test_normal_when_cli_installed_concurrently
 lead: まだまとめていない書き換え（最後のまとまりより後に `pending` に入った書き換え）を、日時と一言の説明を付けた 1 つのまとまりにする。プレビューの変更履歴は、このまとまりを並べる。
 idempotent: false
 side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録・残す指定と `published_values` を公開する（`published`・`published_values` のキーを削除する）。`hand_back` が真のとき、制約「資料の自動の完成」に合う資料の状態（`docs.yaml` の `status`）を `完成` に書き換え、`history.yaml` に変更履歴を積む。ほかの項目の YAML と本文は書き換えない。状態のフォルダの `workspaces/{ID}/open_decisions.json` を書き換える。`changes.yaml` の `body_check.waiting` から、点検を終えた本文を削除する。状態のフォルダの `mdmark-cli/` に mdmark の CLI を取得し、使用していないバージョンを削除する（制約「CLI の取得」）'
@@ -1080,28 +1184,37 @@ constraints:
     constraint: '`changes.yaml` の `body_check.waiting`（ER 図『ワークスペース』）にある項目のうち、今 Markdown の本文を持つもの。`hand_back` の値と、まだまとめていない書き換えの有無を問わない。応答の終了・停止・異常終了の際に常駐サーバーが自動で呼ぶ処理は、点検せず、点検待ちも変えない'
     notes: 点検待ちへの追加は『変更の検知』の制約「点検待ちの記録」
   - item: 本文の点検の順番
-    constraint: 引数の誤り・WorkspaceNotFoundError・NotMindStellaSessionError の確認の後、書き換えの鍵を取る前に CLI を用意する。鍵を取った後、手番を返す条件の検証と本文の点検を両方実行してから、拒否するかを決める。外部の変更のまとまりの追加・資料の自動の完成・まとめる処理は、点検の後に実行する
-    notes: CLI の取得を待つ間に、ほかの書き込みを止めないため
+    constraint: 引数の誤り・WorkspaceNotFoundError・NotMindStellaSessionError の確認の後、次の順に実行する。(1) 書き換えの鍵とワークスペースのロックを取る前に、点検待ちの本文を読み込み、CLI を用意して点検する。(2) 鍵とロックを取った後、点検待ち・本文・たどった取り込み先のファイルを再度読み込み、(1) で読み込んだ中身と比べる。(3) 手番を返す条件を検証し、点検の結果と合わせて拒否するかを決める。外部の変更のまとまりの追加・資料の自動の完成・まとめる処理は、(3) の後に実行する
+    notes: プロセスの中の鍵は全てのワークスペースで 1 本のため、取得と点検の間に、ほかの書き込みを止めないようにする。中身が変わった本文の扱いは制約「点検の間に変わった本文」
   - item: 取り込み先の点検
     constraint: 常駐サーバーが、本文の取り込みのマーカーの `path` を、記載したファイルのフォルダから解決し、プレビューが本文を取得できない場合（`docs/`・`files/` の外・無い・大きさの上限を超える・テキストでない）と、取り込みが循環する場合を警告にする。取り込み先の Markdown の中のマーカーもたどる。判定は、プレビューのテキストの配信と同じ処理を使用する。警告の行は、マーカーを記載したファイルの行とする
     notes: mdmark の CLI を使用できない端末でも実行する
   - item: mdmark の点検
-    constraint: (1) 対象の本文ごとに、CLI の `check --text -` へ本文を標準入力で渡す。同時に 4 件まで実行する。(2) ワークスペースの `docs/`・`files/` へのシンボリックリンクと、対象の本文のみを `build.include` に並べた設定ファイルを持つ一時のフォルダで、CLI の `check --config` を 1 回実行し、`include_` で始まる種類のみを採用する。どちらも設定の `map` にワークスペースの設定の `mdmark.map` を入れる。一時のフォルダは終わったら削除する
-    notes: (2) は、取り込み先の見出しの ID と行の範囲の誤りを検出するため。(1) は取り込み先を点検せず、(2) は記法の警告の一部を検出しない。同じファイルの同じ行に「取り込み先の点検」の警告があれば、(2) の警告は除く
+    constraint: (1) 対象の本文ごとに、CLI の `check --text -` へ本文を標準入力で渡す。同時に 4 件まで実行する。(2) ワークスペースの `docs/`・`files/` へのシンボリックリンクと、対象の本文のみを `build.include` に並べた設定ファイルを持つ一時のフォルダで、CLI の `check --config` を 1 回実行し、`include_` で始まる種類のみを採用する。どちらも設定の `map` にワークスペースの設定の `mdmark.map` を、`features` にプレビューの詳細の描画と同じ機能のオン・オフ（外部ライブラリ『mdmark』の `config.features`）を入れる。(1) と (2) は同時に始め、非機能要件『本文の点検の全体を待つ上限』を過ぎたら、終わっていない CLI を止める。一時のフォルダは終わったら削除する
+    notes: '`features` を入れないと、プレビューでオフの機能の警告（終了のマーカーが無い用語集の表など）で拒否する。(2) は、取り込み先の見出しの ID と行の範囲の誤りを検出するため。(1) は取り込み先を点検せず、(2) は記法の警告の一部を検出しない。同じファイルの同じ行に「取り込み先の点検」の警告があれば、(2) の警告は除く'
   - item: 警告に数えない通知
-    constraint: 種類が `unknown_mark`・`unknown_mark_arg` の行は警告に数えない。ほかの種類は全て警告にする
-    notes: プレビューに警告が出ない通知のため。用語集の表のマーカーの `tags`（『変更の検知』の「用語集の表の指定」）も `unknown_mark_arg` になる
+    constraint: '外部ライブラリ『mdmark』の `check --text` の種類の表で、描いた結果に警告が出る種類のみを警告に数える。条件つきの種類は次のとおり判定する。`map_unknown_key`: 報告された行が map の範囲の開始のマーカーなら数えず、ほかの行なら数える。`legacy_mark`: 報告された行が、引用とリストの記号を除いてマーカー 1 つのみの場合と、`features` のマーカーを含む場合のみ数える。表に無い種類は警告に数えず、常駐サーバーのログへイベント名 `mindstella.commit.body_check_unknown_kind` で、種類と mdmark のバージョンを 1 行記録する'
+    notes: プレビューに警告が出ない本文を拒否しないため。表に無い種類は、mdmark の develop のビルドで追加されうる。ログで見つけたら、描いた結果を確認して表に追加する。用語集の表のマーカーの `tags`（『変更の検知』の「用語集の表の指定」）も `unknown_mark_arg` になる
   - item: CLI の取得
-    constraint: プレビューが読み込むバージョン（『記録の取得』と同じ解決）の npm のパッケージを、`yaml` 2.9.1・`esbuild` 0.28.2 と一緒に、`npm install --ignore-scripts` で状態のフォルダの `mdmark-cli/{バージョン}/` に取得する。取得済みなら取得しない。一時のフォルダに取得し、終わってから改名する。取得した後、最後の使用から 1 日を過ぎたほかのバージョンを削除する。点検待ちの本文が無ければ取得しない
+    constraint: プレビューが読み込むバージョン（『記録の取得』と同じ解決）の npm のパッケージを、`yaml` 2.9.1・`esbuild` 0.28.2 と一緒に、`npm install --ignore-scripts` で状態のフォルダの `mdmark-cli/{バージョン}/` に取得する。取得済みなら取得しない。呼び出しごとの一時のフォルダに取得し、終わってから改名する。改名先が既にあれば、ほかの `commit` が取得したものを使用し、自分の一時のフォルダを削除する。取得した後、最後の使用から 1 日を過ぎたほかのバージョンを削除する。点検待ちの本文が無ければ取得しない
     notes: npm のパッケージは CLI の本体 `dist/cli.js` を含むが、依存を宣言しないため、依存のバージョンを固定して一緒に取得する。`latest` は mdmark の develop のビルドのたびにバージョンが変わる。1 日は、実行中の `commit` が使用しているバージョンを削除しないための値で、削除しても約 1 秒で取得し直せる
   - item: 点検を実行できない場合
-    constraint: '`commit` を止めず、取り込み先の点検のみで拒否するかを決める。(1) `node`・`npm` のどちらかが無いか、Node.js が 24 より古い: `unavailable` とし、点検待ちから削除する。(2) バージョンを解決できない・取得の失敗か時間切れ・CLI の時間切れ・終了コードが 0・1 以外・終了コードが 1 で警告の行を読めない: `failed` とし、点検を終えられなかった本文を点検待ちに残す。終えられた本文に警告があれば拒否する。制約「mdmark の点検」の (2) を終えられない場合は、対象の全ての本文を残す。`force` が真なら、どちらも点検待ちから削除する'
-    notes: (1) は端末の状態が変わるまで解消しないため、残すと点検待ちが増え続ける。(2) は次の `commit` で解消しうるため残す。待つ上限は非機能要件『mdmark の CLI の取得を待つ上限』『本文 1 件の点検を待つ上限』『取り込み先の点検を待つ上限』
+    constraint: '`commit` を止めず、取り込み先の点検のみで拒否するかを決める。(1) `node`・`npm` のどちらかが無いか、Node.js が 24 より古い: `unavailable` とし、点検待ちから削除する。(2) バージョンを解決できない・取得の失敗か時間切れ・CLI の時間切れ・点検の全体を待つ上限の超過・終了コードが 0・1 以外・終了コードが 1 で警告の行を読めない: `failed` とし、点検を終えられなかった本文を点検待ちに残す。終えられた本文に警告があれば拒否する。制約「mdmark の点検」の (2) を終えられない場合は、対象の全ての本文を残す。`force` が真なら、どちらも点検待ちから削除する'
+    notes: (1) は端末の状態が変わるまで解消しないため、残すと点検待ちが増え続ける。(2) は次の `commit` で解消しうるため残す。待つ上限は非機能要件『mdmark の CLI の取得を待つ上限』『本文 1 件の点検を待つ上限』『取り込み先の点検を待つ上限』『本文の点検の全体を待つ上限』
   - item: 強制でまとめる場合
     constraint: '`force` が真で警告が 1 件以上あれば、追加するまとまりに `body_check`（`forced`・`warnings`。ER 図『ワークスペース』）を入れ、結果の `body_check.warnings` にも返却する。警告が無ければ、`force` が真でも記録しない'
   - item: 点検待ちの削除
-    constraint: 成功した場合に、まとまりと同じ `changes.yaml` の書き込みで、点検を終えた本文を `body_check.waiting` から削除する。Markdown の本文を持たない項目も削除する。空になれば `body_check` をキーごと削除する
-exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
+    constraint: 成功した場合に、まとまりと同じ `changes.yaml` の書き込みで、点検を終えた本文を `body_check.waiting` から削除する。点検の間に変わった本文と、点検の間に追加された点検待ちは残す。Markdown の本文を持たない項目も削除する。空になれば `body_check` をキーごと削除する
+  - item: 点検の間に変わった本文
+    constraint: 制約「本文の点検の順番」の (2) で、本文か、その本文からたどった取り込み先の中身が変わっていれば、その本文の点検の結果を使用せず、拒否の理由にもしない。点検を終えられなかった本文（`failed`）として扱い、`force` が真でも点検待ちに残す
+    notes: 点検の間に、利用者の編集とほかのセッションの書き込みが入りうるため。変わった本文は次の `commit` で点検する
+  - item: 点検を終えられなかった場合の記録
+    constraint: '`body_check.status` が `unavailable`・`failed` の場合に、常駐サーバーのログへイベント名 `mindstella.commit.body_check_incomplete` で、ワークスペースの ID・状態・理由・mdmark のバージョン・終えられなかった本文の件数を 1 行記録する。本文の中身は記録しない'
+    notes: mdmark の CLI の依存が増えて毎回失敗する状態などを、ログから見つけるため
+  - item: 検出できない警告
+    constraint: map の範囲の `click` のリンク先が `id:` で始まる場合、プレビューには警告が出るが、CLI は警告を出さないため拒否しない
+    notes: 外部ライブラリ『mdmark』の制限「map の `id:` のリンク先」
+exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。本文の点検のみ、鍵とロックを取る前に実行する（制約「本文の点検の順番」）
 refs:
   - ER-489-1#
   - IF-489-4#

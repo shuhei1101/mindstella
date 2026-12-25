@@ -314,7 +314,17 @@ catalogs:
           - `node {パッケージ}/dist/cli.js check --text - [--config {設定ファイル}]` に、標準入力で Markdown を渡す
           - 標準出力は、警告ごとの `-:{1 始まりの行}: {種類}: {内容と修正方法}` の行と、最後の `ずれ {件数} 件`
           - 終了コードは、0 件なら 0、1 件以上なら 1。設定ファイルが無い場合も 1 で、`{行}: {種類}:` の形式の行を出さない
-          - 種類のうち `unknown_mark`・`unknown_mark_arg`（知らないマーカー・キー）は、描いた結果には警告が出ない
+          - 設定ファイルの `features` でオフにした機能の記法は点検しない（`glossary` をオフにすると、終了のマーカーが無い用語集の表の警告が出ない）
+          - 種類ごとに、描いた結果に警告が出るかは次の表のとおり。種類ごとに 1 件以上の本文を、CLI と、プレビューと同じ機能をオフにした `mount`（Chromium）の両方で確認した（2026-12-26）
+
+            | 種類 | 描いた結果の警告 |
+            | --- | --- |
+            | `syntax_warning`・`diagram_invalid`・`retired_diagram`・`annotation_undefined`・`annotation_unused`・`annotation_duplicate` | 出る |
+            | `map_invalid`・`map_invalid_value`・`map_retired_key`・`map_unknown_ref`・`map_ambiguous_ref`・`map_unknown_class`・`map_unknown_line`・`map_unknown_icon` | 出る |
+            | `map_unknown_key` | 補足（`map-data`）のキーは出る。開始のマーカーの引数のキーは出ない |
+            | `legacy_mark` | マーカーのみの行と、`features` のマーカーは出る。文の途中・HTML の要素の中・1 行に 2 つ以上あるマーカーは出ない |
+            | `unknown_mark`・`unknown_mark_arg`・`mark_option_unapplied` | 出ない |
+
           - 取り込みのマーカーは、引数の形式のみ点検し、取り込み先は点検しない
       - name: check --config
         kind: コマンド
@@ -384,4 +394,6 @@ limitations:
     content: '`v0.17.2` 以降は、行の詳細の中の `id` を持つ見出しへ移る場合に、留まる見出し行の高さの分の余白を取る。mindstella の見出しは `id` ではなく `data-heading` で指すため、画面の CSS（`body.css`）が、表の見出し行の高さ `--mdmark-table-head-height` を使用して同じ余白を取る'
   - item: npm の配布物の CLI
     content: npm のパッケージは `dist/cli.js` を含むが、`bin` と依存を宣言しない。そのまま実行すると `Cannot find package 'yaml'` で失敗する。`yaml` 2.9.1 と `esbuild` 0.28.2 を同じ `node_modules/` に取得すると、`v0.17.0` と `0.17.2-develop.g1ed3a58` のどちらでも `check --text` が動作する（2026-12-26 に確認）。配布物の `package.json` は `type` も持たず、`node` が標準エラーに警告を出すため、`--no-warnings` を付ける。mdmark の CLI の依存が増えると実行できなくなる
+  - item: map の `id:` のリンク先
+    content: map の範囲の `click {ノード} "id:{ID}"` は、`resolveIdLink` を指定しない `mount` では、使用できないリンク先の警告になる。プレビューは `resolveIdLink` を指定しない。`check --text`・`check --config` は `id:` のリンク先を点検しないため、CLI では検出できない（2026-12-26 に `0.17.2-develop.g1ed3a58` で確認）
 visibility: internal

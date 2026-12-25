@@ -925,5 +925,28 @@ requirements:
         notes: 3.11 秒を 4 秒にする
     refs:
       - IF-489-43#
+  - id: NFR-59
+    name: 本文の点検の全体を待つ上限
+    english_name: body_check_total_timeout
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: PC 性能
+    value: '30'
+    unit: 秒（1 回の `commit` で、mdmark の点検を始めてから全て終わるまで。CLI の取得は含まない）
+    rationale: 想定する最大の 216 件の実測に、余裕 50% を追加して切り上げた。216 件は、端末の 42 のワークスペースにある 4,369 のまとまりのうち、追加・変更した資料が最も多いまとまりの件数（p99 は 16 件、p99.9 は 71 件。状態のみの変更も含むため、本文の変更の件数より多い）。実際の本文を同時に 4 件ずつ `check --text` で点検した時間は、16 件で 1.07〜1.24 秒（5 回）、72 件で 5.07〜5.23 秒（4 回）、216 件で 19.72 秒（1 回）だった（『本文 1 件の点検を待つ上限』と同じ端末。2026-12-26）。点検は書き換えの鍵を取る前に実行するため、待つのは `commit` を呼んだ AI のみになる
+    measurement: release ブランチで、実際のワークスペースの本文 216 件を同時に 4 件ずつ点検し、所要時間の 1.5 倍が 30 秒を超えたら見直す
+    overflow: 終わっていない点検を止め、終えられなかった本文を点検待ちに残してまとめる。残した本文は次の `commit` で点検する
+    breakdown:
+      - part: 216 件の実測
+        value: 19.72 秒
+        notes: 1 回
+      - part: 余裕
+        value: 9.86 秒
+        notes: 実測の 50%
+      - part: 切り上げ
+        value: 0.42 秒
+        notes: 29.58 秒を 30 秒にする
+    refs:
+      - IF-489-43#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal
