@@ -4,7 +4,7 @@ implementation: frontend/src/shared/components/markdown-body.tsx#MarkdownBody
 story: Shared/MarkdownBody
 states:
   - name: MdmarkTable
-    description: 8 列の表。mdmark の表の機能で描かれ、列の幅と折り返し・並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま。表が本文の幅からはみ出し、表の中だけが横にスクロールする。描いた直後はどの列も左端に留まらない（mdmark の既定。`table.pin_default` を指定しない）。画面の CSS が当てた列の幅・フェード・しま模様は無い
+    description: 8 列の表。mdmark の表の機能で描かれ、列の幅と折り返し・並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま。ピン止めのボタンの幅を除いても表が本文の幅からはみ出し、表の中だけが横にスクロールする。描いた直後はどの列も左端に留まらない（mdmark の既定。`table.pin_default` を指定しない）。画面の CSS が当てた列の幅・フェード・しま模様は無い
   - name: PinnedColumns
     description: 「名前」のピン止めのボタンを押して右へスクロールした。ID と名前の 2 列が左端に留まり、その間の状態の列は留まらない
   - name: OpaqueBackground

@@ -357,4 +357,8 @@ limitations:
     content: '`v0.17.2` 以降は、本文の再生バーを持つ動画・音声（`figure.mdmark-media` の `video`・`audio`）の `preload` を、画面の上下 1 画面分に近づくまで `none` にし、近づいた時に `metadata` へ変更して、その時点の `src` を読み込む。それまでは `duration` が分からず、読み込みの失敗の `error` も発生しない。読み込んだ要素が文書から取り除かれると、`src` と `autoplay` を取り除いて読み込みを解放し、文書へ戻って範囲に入ると、`src`・再生位置・再生の速度を戻す（再生は始めない）。同じ処理の中で要素を移動した場合は解放しない。再生のボタンと再生のダイアログには適用しない（mdmark の `docs/guide/API.mark.md`・`src/media/media-load.interact.ts`）'
   - item: 本文の自動再生
     content: '`v0.17.2` は、本文に `autoplay` を記載した動画・音声の再生を、描いた時ではなく、初めて画面に入った時に `play()` で始める。`mount` の `mediaAutoplay` は参照しないため、利用側は止められない（shuhei1101/mdmark#1092）'
+  - item: 表のピン止めのボタンを出す条件
+    content: '`v0.17.2` 以降は、ピン止めのボタンの幅を除けば本文の幅に収まる表を、ボタンを出さずに収める。`v0.17.1` は、同じ表をはみ出させてボタンを出す（2026-12-25 に幅 720px の 8 列の表で確認）'
+  - item: 表の行の詳細の中の見出し
+    content: '`v0.17.2` 以降は、行の詳細の中の `id` を持つ見出しへ移る場合に、留まる見出し行の高さの分の余白を取る。mindstella の見出しは `id` ではなく `data-heading` で指すため、画面の CSS（`body.css`）が、表の見出し行の高さ `--mdmark-table-head-height` を使用して同じ余白を取る'
 visibility: internal
