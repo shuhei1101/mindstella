@@ -1,18 +1,18 @@
-"""負荷の下で、play の待ち・play の所要時間・描画の時間を計測する。"""
+"""負荷の下で、play の待ち・play の所要時間・描画の時間を計測する。引数: ビルドの出力 分割の番号 分割数 出力ファイル [ストーリーの id の一部]"""
 import functools,http.server,json,sys,threading,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-HERE=Path(__file__).parent; part,parts,out=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]
-only=sys.argv[4] if len(sys.argv)>4 else ""
+STATIC=Path(sys.argv[1]).resolve(); part,parts,out=int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]
+only=sys.argv[5] if len(sys.argv)>5 else ""
 INIT="""(()=>{const M=123457,W=window.__w=[],P=window.__p={};const st=window.setTimeout,ct=window.clearTimeout,live=new Map();
 window.setTimeout=(f,d,...a)=>{const id=st.call(window,f,d,...a);if(d===M)live.set(id,performance.now());return id};
 window.clearTimeout=(id)=>{if(live.has(id)){W.push(performance.now()-live.get(id));live.delete(id)}return ct.call(window,id)};
 let ch;Object.defineProperty(window,'__STORYBOOK_ADDONS_CHANNEL__',{configurable:true,get:()=>ch,set:(v)=>{ch=v;v.on('storyRenderPhaseChanged',(e)=>{P[e.newPhase]??=performance.now()})}});})()"""
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
-srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(H,directory=str(HERE/"static")))
+srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(H,directory=str(STATIC)))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
-ids=[k for k,v in json.loads((HERE/"static/index.json").read_text())["entries"].items() if "play-fn" in v["tags"] and only in k]
+ids=[k for k,v in json.loads((STATIC/"index.json").read_text())["entries"].items() if "play-fn" in v["tags"] and only in k]
 jobs=[(i,w) for i in ids for w in (1280,390)][part::parts]
 with sync_playwright() as p, open(out,"a") as f:
     b=p.chromium.launch()
