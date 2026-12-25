@@ -673,9 +673,261 @@ flows:
       - '`open_decisions.json` が D-1 を持ったまま'
       - 常駐サーバーのログに `mindstella.docs.completion_skipped` の行が 1 行ある
     test: test_normal_when_docs_completion_skipped
+  - name: 異常系（本文に記載の警告がある・BodyWarningsError）
+    summary: 点検待ちの本文に記載の警告があれば、まとめずに箇所と修正方法を返却して拒む
+    setup:
+      - name: Mock
+        description: mdmark の CLI（状態のフォルダの `mdmark-cli/{バージョン}/` に配置した、決めた行を出力する Node.js のスクリプト）
+        notes: '`check --text` は、本文に `WARN` の行があればその行の `syntax_warning` を出力して終了コード 1'
+      - name: make_workspace
+        description: 設定の `mdmark.version` がタグで、点検待ちの資料 A-1・A-2 と、`evidence/a.md` を持つワークスペース
+        notes: A-1 の本文は `WARN` の行と、`../evidence/a.md` を指す取り込みのマーカーを持つ。A-2 は警告を持たない
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+        participant CLI as mdmark の CLI
+
+        クライアント->>IF: commit workspace summary「A-1 を足す」
+        IF-->>WS: changes.yaml と A-1・A-2 の本文を読み込む
+        IF->>IF: 取り込み先を点検する
+        IF->>CLI: check
+        CLI-->>IF: 記載の警告
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文の 1 行目が `エラー: 本文に記載の警告があります` で始まり、`force` を含む'
+      - '本文に `A-1: docs/A-1.mark.md:{行}: ` で始まる行が 2 件、行の順にあり、A-2 の行が無い'
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_body_warnings
+  - name: 異常系（まとめ済みの本文に記載の警告がある・BodyWarningsError）
+    summary: まだまとめていない書き換えが無くても、点検待ちの本文を点検して拒む
+    setup:
+      - name: Mock
+        description: mdmark の CLI（異常系（本文に記載の警告がある・BodyWarningsError）と同じ）
+      - name: make_workspace
+        description: 点検待ちの資料 A-1（`../evidence/a.md` を指す取り込みのマーカーを持つ）を含むまとまりを持ち、`pending` が空のワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit workspace summary「a」
+        IF-->>WS: changes.yaml と A-1 の本文を読み込む
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーになり、本文に A-1 の行がある
+      - '`changes.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_committed_body_has_warnings
+  - name: 異常系（手番を返す条件と記載の警告の両方・HandBackRejectedError）
+    summary: 残っているタスクと記載の警告を 1 回のエラーで返却し、force でもタスクの検証を省かない
+    setup:
+      - name: Mock
+        description: mdmark の CLI（異常系（本文に記載の警告がある・BodyWarningsError）と同じ）と Discord の Webhook（正常系（手番を返す）と同じ）
+      - name: make_workspace
+        description: 未着手のタスク T-1 と、点検待ちで記載の警告がある資料 A-1 を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+
+        クライアント->>IF: commit hand_back true
+        IF-->>クライアント: ツールのエラー（T-1 と A-1）
+        クライアント->>IF: commit hand_back true・force true
+        IF-->>クライアント: ツールのエラー（T-1）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の本文に、T-1 の行と A-1 の行がこの順にある
+      - 2 回目もツールのエラーで、本文に T-1 の行がある
+      - '`changes.yaml` の中身が呼ぶ前と同じで、エンドポイントが要求を受けていない'
+    test: test_error_when_tasks_remain_and_body_warnings
+  - name: 正常系（強制でまとめる）
+    summary: force が真では、記載の警告を残してまとめ、強制したことをまとまりに記録する
+    setup:
+      - name: Mock
+        description: mdmark の CLI（異常系（本文に記載の警告がある・BodyWarningsError）と同じ）
+      - name: make_workspace
+        description: 点検待ちで記載の警告がある資料 A-1 を持つワークスペース
+        notes: '`parametrize`: A-1 がまだまとめていない書き換えにある / まとめ済みで `pending` が空'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit force true
+        IF->>WS: body_check を持つまとまりを追加し、点検待ちを空にする
+        IF-->>クライアント: JSON（id・body_check.warnings）
+        クライアント->>IF: commit
+        IF-->>クライアント: JSON（body_check.status none）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の結果の `id` が空でなく、`body_check.warnings` に A-1 の警告がある
+      - '`changes.yaml` の `sets` の先頭の `body_check` が `forced: true` と同じ警告を持つ。`pending` が空だった場合は、`added`・`changed` が空'
+      - '`changes.yaml` が最上位の `body_check` を持たない'
+      - 2 回目がツールのエラーにならない
+    test: test_normal_when_forced
+  - name: 正常系（警告に数えない通知）
+    summary: プレビューに出ない通知のみの本文では拒まない
+    setup:
+      - name: Mock
+        description: mdmark の CLI（`check --text` が `unknown_mark` と `unknown_mark_arg` の行を出力して終了コード 1）
+      - name: make_workspace
+        description: 点検待ちの資料 A-1 を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant CLI as mdmark の CLI
+
+        クライアント->>IF: commit
+        IF->>CLI: check
+        CLI-->>IF: 知らないマーカーの通知
+        IF-->>クライアント: JSON（body_check.status checked）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`body_check.status` が `checked`、`body_check.warnings` が空
+    test: test_normal_when_only_ignored_notices
+  - name: 正常系（mdmark の CLI を使用できない端末）
+    summary: node か npm が無い端末では、取り込み先のみを点検する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを、`node`・`npm` の無い `PATH` で起動する）
+      - name: make_workspace
+        description: 点検待ちの資料 A-1（終了のマーカーが無い表）を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit
+        IF->>WS: まとまりを追加し、点検待ちから A-1 を削除する
+        IF-->>クライアント: JSON（body_check.status unavailable）
+        クライアント->>WS: A-1 に evidence/ を指す取り込みのマーカーを加え、点検待ちにする
+        クライアント->>IF: commit
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `body_check.status` が `unavailable` で、`body_check.reason` が空でない
+      - 1 回目の後、`changes.yaml` が最上位の `body_check` を持たない
+      - 2 回目がツールのエラーで、本文に取り込みのマーカーの行がある
+    test: test_normal_when_cli_unavailable
+  - name: 正常系（mdmark の点検を終えられない）
+    summary: 取得か点検に失敗してもまとめ、終えられなかった本文を点検待ちに残す
+    setup:
+      - name: Mock
+        description: mdmark の CLI と `npm`（`PATH` の先頭に配置した偽のコマンド）
+        notes: '`parametrize`: `npm install` が終了コード 1 / CLI が終了コード 2 / CLI が応答しない'
+      - name: make_workspace
+        description: 点検待ちの資料 A-1 を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant CLI as mdmark の CLI
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit
+        IF->>CLI: 取得か check
+        CLI-->>IF: 失敗
+        IF->>WS: まとまりを追加し、点検待ちに A-1 を残す
+        IF-->>クライアント: JSON（body_check.status failed）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`id` が空でなく、`body_check.status` が `failed` で、`body_check.reason` が空でない
+      - '`changes.yaml` の `body_check.waiting` が A-1 を持つ'
+    test: test_normal_when_check_failed
+  - name: 正常系（CLI を取得する）
+    summary: 取得済みでないバージョンの CLI を 1 回のみ取得し、使用していない古いバージョンを削除する
+    setup:
+      - name: Mock
+        description: '`npm`（`PATH` の先頭に配置した偽のコマンド。呼ばれた引数を記録し、警告を出さない CLI を配置する）'
+      - name: make_workspace
+        description: 設定の `mdmark.version` がタグで、点検待ちの資料 A-1 を持つワークスペース
+      - name: 状態のフォルダ
+        description: '`mdmark-cli/` に、最後の使用が 2 日前のバージョンと、1 時間前のバージョンを持つ'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant NPM as npm
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: commit
+        IF->>NPM: install（mdmark・yaml・esbuild）
+        IF->>ST: mdmark-cli/{バージョン}/ に配置し、2 日前のバージョンを削除する
+        IF-->>クライアント: JSON（body_check.status checked）
+        クライアント->>IF: A-1 を点検待ちにして commit
+        IF-->>クライアント: JSON（body_check.status checked）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`npm install` が 1 回のみ呼ばれ、引数に `--ignore-scripts` と、タグの `v` を除いたバージョンの mdmark がある'
+      - '`mdmark-cli/` に、取得したバージョンと 1 時間前のバージョンのみがある'
+      - どちらの `body_check.status` も `checked`
+    test: test_normal_when_cli_installed
 lead: まだまとめていない書き換え（最後のまとまりより後に `pending` に入った書き換え）を、日時と一言の説明を付けた 1 つのまとまりにする。プレビューの変更履歴は、このまとまりを並べる。
 idempotent: false
-side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録・残す指定と `published_values` を公開する（`published`・`published_values` のキーを削除する）。`hand_back` が真のとき、制約「資料の自動の完成」に合う資料の状態（`docs.yaml` の `status`）を `完成` に書き換え、`history.yaml` に変更履歴を積む。ほかの項目の YAML と本文は書き換えない。状態のフォルダの `workspaces/{ID}/open_decisions.json` を書き換える'
+side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録・残す指定と `published_values` を公開する（`published`・`published_values` のキーを削除する）。`hand_back` が真のとき、制約「資料の自動の完成」に合う資料の状態（`docs.yaml` の `status`）を `完成` に書き換え、`history.yaml` に変更履歴を積む。ほかの項目の YAML と本文は書き換えない。状態のフォルダの `workspaces/{ID}/open_decisions.json` を書き換える。`changes.yaml` の `body_check.waiting` から、点検を終えた本文を削除する。状態のフォルダの `mdmark-cli/` に mdmark の CLI を取得し、使用していないバージョンを削除する（制約「CLI の取得」）'
 callers:
   - IF-565-1#
 request:
@@ -705,6 +957,13 @@ request:
     location: argument
     description: 利用者に手番を返す直前の commit か。真のとき、成功した後に『作業の完了の通知』を呼ぶ。返信へ差分のリンクを入れるために作業の途中で呼ぶときは偽
     example: 'true'
+  - name: force
+    type: bool
+    required: false
+    default: 'false'
+    location: argument
+    description: 本文の記載の警告を残して、強制でまとめるか。手番を返す条件（タスク・スレッド）は、真でも検証する
+    example: 'true'
 response:
   - name: id
     type: str | None
@@ -733,6 +992,17 @@ response:
     type: list[str]
     description: この呼び出しで `完成` にした資料の ID（ID の番号の順）。`changed` にも含める。`hand_back` が偽のときと、対象の資料が無いときは空
     example: '["A-1"]'
+  - name: body_check.status
+    type: Literal['checked', 'none', 'unavailable', 'failed']
+    description: 本文の点検の結果。`checked`（全て点検した）・`none`（点検待ちが無い）・`unavailable`（mdmark の CLI を使用できない端末のため、取り込み先のみ点検した）・`failed`（mdmark の点検を終えられなかった本文がある）
+    example: checked
+  - name: body_check.reason
+    type: str | None
+    description: '`unavailable`・`failed` の理由。ほかは `null`'
+    example: node が見つかりません
+  - name: body_check.warnings
+    type: list[{id, file, line, message}]
+    description: 強制で残した警告（項目の ID・ワークスペースの直下からのパス・1 始まりの行・内容と修正方法）。無ければ空
 exceptions:
   - name: なし（正常終了）
     condition: まとめた（まだまとめていない書き換えが無く、何も追加しなかったときも含む）
@@ -755,7 +1025,10 @@ exceptions:
   - name: HandBackRejectedError
     condition: '`hand_back` が真で、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが 1 件以上あるか、制約「手番を返す条件」に該当するスレッドが 1 件以上ある'
     notes: ツールのエラー。エラーの本文に、残っているタスクの ID・状態・タイトルと、残っているスレッドの ID・要約。両方が残っていれば、1 回のエラーで両方を返却する。何も書き込まず、作業の完了の通知も呼ばない
-error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。引数の誤りは `エラー: 引数の誤り: summary: {理由}`。未着手・進行中のタスクが残っているときは `エラー: 未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）` の後に、タスクごとに `{ID}: {状態}: {タイトル}` の行を ID の順に続ける。クローズにするか残すかを決めていないスレッドが残っているときは `エラー: 利用者が既読で返信のないスレッドが残っています（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）` の後に、スレッドごとに `{ID}: {要約}`（要約が無ければ最初の書き込みの先頭）の行を ID の順に続ける。タスクとスレッドの両方が残っているときは、タスク・スレッドの順に両方を並べる。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。'
+  - name: BodyWarningsError
+    condition: '`force` が偽で、点検待ちの本文に記載の警告が 1 件以上ある'
+    notes: ツールのエラー。何も書き込まず、点検待ちも変えず、作業の完了の通知も呼ばない。HandBackRejectedError の条件にも該当する場合は、1 回のエラーで全て返却する
+error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。引数の誤りは `エラー: 引数の誤り: summary: {理由}`。未着手・進行中のタスクが残っているときは `エラー: 未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）` の後に、タスクごとに `{ID}: {状態}: {タイトル}` の行を ID の順に続ける。クローズにするか残すかを決めていないスレッドが残っているときは `エラー: 利用者が既読で返信のないスレッドが残っています（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）` の後に、スレッドごとに `{ID}: {要約}`（要約が無ければ最初の書き込みの先頭）の行を ID の順に続ける。タスクとスレッドの両方が残っているときは、タスク・スレッドの順に両方を並べる。本文に記載の警告がある場合は `エラー: 本文に記載の警告があります（修正してから呼び直してください。本文が正しく、点検の誤りと確認できた場合のみ、force を true にして呼び直してください）` の後に、警告ごとに `{ID}: {ファイル}:{行}: {内容と修正方法}` の行を、項目の ID の番号・ファイル・行の順に続ける。行は 50 件までとし、超えた分は最後の行に `ほか {件数} 件` と出す。手番を返す条件も満たさない場合は、タスク・スレッド・記載の警告の順に全て並べる。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。'
 constraints:
   - item: 呼べるセッション
     constraint: そのワークスペースの MindStella のセッションだけ（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）。正常系のフローは、状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
@@ -773,7 +1046,7 @@ constraints:
     constraint: '`pending.by` が `external` なら、それを先に説明「ほかのセッションの書き込み」・`by: external` のまとまりにしてから、このまとまりを追加する。外部の変更だけが残っていたときは、外部の変更のまとまりだけを追加し、結果はまとまりを追加しなかったときと同じにする'
     notes: 外部の変更は MindStella のセッションの応答の途中でない間にだけ記録されるため、`commit` を呼んだ応答の変更と混ざらない（『変更の検知』）
   - item: まだまとめていない書き換えが無いとき
-    constraint: '`pending` の `added`・`changed`・`removed` が全て空なら、まとまりを追加せず、`changes.yaml` も書かない。公開していない AI の書き込み・スレッド・状態の記録があれば、公開だけをする'
+    constraint: '`pending` の `added`・`changed`・`removed` が全て空なら、まとまりを追加せず、`changes.yaml` も書かない。公開していない AI の書き込み・スレッド・状態の記録があれば、公開だけをする。本文の点検は、書き換えが無い場合も実行し、点検待ちが変われば `changes.yaml` に書き込む。強制で警告を残す場合のみ、`added`・`changed` が空のまとまりを追加する'
   - item: まとまりの保持
     constraint: 削除しない（保持する回数は項目の変更履歴だけにかかる）
   - item: 巻き戻し
@@ -803,11 +1076,39 @@ constraints:
   - item: 資料の判定ができないとき
     constraint: '`docs.yaml`・`decisions.yaml`・`open_decisions.json` のどれか（応答を終えた後の判定では `tasks.yaml` も）がスキーマに合わないか読めないときと、`docs.yaml` を書き込む間にほかの書き込みと 2 回続けて重なったときは、資料の状態を変えず、`open_decisions.json` も書き換えずに、常駐サーバーのログへイベント名 `mindstella.docs.completion_skipped` で理由を 1 行記録し、まとまりの追加と公開は続ける'
     notes: 資料の状態の変更のために、AI の返信の公開を止めないため
+  - item: 本文の点検の対象
+    constraint: '`changes.yaml` の `body_check.waiting`（ER 図『ワークスペース』）にある項目のうち、今 Markdown の本文を持つもの。`hand_back` の値と、まだまとめていない書き換えの有無を問わない。応答の終了・停止・異常終了の際に常駐サーバーが自動で呼ぶ処理は、点検せず、点検待ちも変えない'
+    notes: 点検待ちへの追加は『変更の検知』の制約「点検待ちの記録」
+  - item: 本文の点検の順番
+    constraint: 引数の誤り・WorkspaceNotFoundError・NotMindStellaSessionError の確認の後、書き換えの鍵を取る前に CLI を用意する。鍵を取った後、手番を返す条件の検証と本文の点検を両方実行してから、拒否するかを決める。外部の変更のまとまりの追加・資料の自動の完成・まとめる処理は、点検の後に実行する
+    notes: CLI の取得を待つ間に、ほかの書き込みを止めないため
+  - item: 取り込み先の点検
+    constraint: 常駐サーバーが、本文の取り込みのマーカーの `path` を、記載したファイルのフォルダから解決し、プレビューが本文を取得できない場合（`docs/`・`files/` の外・無い・大きさの上限を超える・テキストでない）と、取り込みが循環する場合を警告にする。取り込み先の Markdown の中のマーカーもたどる。判定は、プレビューのテキストの配信と同じ処理を使用する。警告の行は、マーカーを記載したファイルの行とする
+    notes: mdmark の CLI を使用できない端末でも実行する
+  - item: mdmark の点検
+    constraint: (1) 対象の本文ごとに、CLI の `check --text -` へ本文を標準入力で渡す。同時に 4 件まで実行する。(2) ワークスペースの `docs/`・`files/` へのシンボリックリンクと、対象の本文のみを `build.include` に並べた設定ファイルを持つ一時のフォルダで、CLI の `check --config` を 1 回実行し、`include_` で始まる種類のみを採用する。どちらも設定の `map` にワークスペースの設定の `mdmark.map` を入れる。一時のフォルダは終わったら削除する
+    notes: (2) は、取り込み先の見出しの ID と行の範囲の誤りを検出するため。(1) は取り込み先を点検せず、(2) は記法の警告の一部を検出しない。同じファイルの同じ行に「取り込み先の点検」の警告があれば、(2) の警告は除く
+  - item: 警告に数えない通知
+    constraint: 種類が `unknown_mark`・`unknown_mark_arg` の行は警告に数えない。ほかの種類は全て警告にする
+    notes: プレビューに警告が出ない通知のため。用語集の表のマーカーの `tags`（『変更の検知』の「用語集の表の指定」）も `unknown_mark_arg` になる
+  - item: CLI の取得
+    constraint: プレビューが読み込むバージョン（『記録の取得』と同じ解決）の npm のパッケージを、`yaml` 2.9.1・`esbuild` 0.28.2 と一緒に、`npm install --ignore-scripts` で状態のフォルダの `mdmark-cli/{バージョン}/` に取得する。取得済みなら取得しない。一時のフォルダに取得し、終わってから改名する。取得した後、最後の使用から 1 日を過ぎたほかのバージョンを削除する。点検待ちの本文が無ければ取得しない
+    notes: npm のパッケージは CLI の本体 `dist/cli.js` を含むが、依存を宣言しないため、依存のバージョンを固定して一緒に取得する。`latest` は mdmark の develop のビルドのたびにバージョンが変わる。1 日は、実行中の `commit` が使用しているバージョンを削除しないための値で、削除しても約 1 秒で取得し直せる
+  - item: 点検を実行できない場合
+    constraint: '`commit` を止めず、取り込み先の点検のみで拒否するかを決める。(1) `node`・`npm` のどちらかが無いか、Node.js が 24 より古い: `unavailable` とし、点検待ちから削除する。(2) バージョンを解決できない・取得の失敗か時間切れ・CLI の時間切れ・終了コードが 0・1 以外・終了コードが 1 で警告の行を読めない: `failed` とし、点検を終えられなかった本文を点検待ちに残す。終えられた本文に警告があれば拒否する。制約「mdmark の点検」の (2) を終えられない場合は、対象の全ての本文を残す。`force` が真なら、どちらも点検待ちから削除する'
+    notes: (1) は端末の状態が変わるまで解消しないため、残すと点検待ちが増え続ける。(2) は次の `commit` で解消しうるため残す。待つ上限は非機能要件『mdmark の CLI の取得を待つ上限』『本文 1 件の点検を待つ上限』『取り込み先の点検を待つ上限』
+  - item: 強制でまとめる場合
+    constraint: '`force` が真で警告が 1 件以上あれば、追加するまとまりに `body_check`（`forced`・`warnings`。ER 図『ワークスペース』）を入れ、結果の `body_check.warnings` にも返却する。警告が無ければ、`force` が真でも記録しない'
+  - item: 点検待ちの削除
+    constraint: 成功した場合に、まとまりと同じ `changes.yaml` の書き込みで、点検を終えた本文を `body_check.waiting` から削除する。Markdown の本文を持たない項目も削除する。空になれば `body_check` をキーごと削除する
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
   - ER-489-1#
   - IF-489-4#
   - IF-540-2#
   - IF-568-1#
+  - ER-531-1#
+  - LIB-489-13#
+  - NFR-489-1#
 test_file: tests/integration/server/test_commit.py
 visibility: internal

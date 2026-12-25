@@ -644,7 +644,7 @@ response:
     notes: '決着は検討事項の決定済み・対象外・取り下げ、タスクの完了・中止。次の候補（並べ替え）とゴール判定は #518 で削除した'
   - name: changes
     type: dict
-    description: '`changes.yaml` の中身（`last_seq`・`sets`・`pending`）。無ければ `{last_seq: 0, sets: [], pending: {added: [], changed: []}}`。画面の変更履歴の一覧と、新規・変更のマーカーはここから取る。種類ごとの項目は `history` を持ったまま返し、画面はそこから前のバージョンを組み立てる'
+    description: '`changes.yaml` の中身（`last_seq`・`sets`・`pending`）。無ければ `{last_seq: 0, sets: [], pending: {added: [], changed: []}}`。`body_check` と `sets[].body_check`（本文の点検の記録）もそのまま返却するが、画面は使用しない。画面の変更履歴の一覧と、新規・変更のマーカーはここから取る。種類ごとの項目は `history` を持ったまま返し、画面はそこから前のバージョンを組み立てる'
   - name: settings_problem
     type: list[str] | None
     description: '`config.yaml` がスキーマに合わないとき、合わない箇所ごとの `config.yaml: {キーのパス}: {理由}`。合うときは `null`。画面は表示を変えず、設定を修正するよう知らせる'

@@ -96,6 +96,9 @@ constraints:
   - item: 決まっていない検討事項の記録の作成
     constraint: ワークスペースの検知を始めるときに `open_decisions.json` が無ければ、今の `decisions.yaml` の、種類の定義の役割 `settled` でない検討事項の ID で作る。あれば書き換えない。`decisions.yaml` が読めないときは作らず、次に検知を始めるときに作る
     notes: 『書き換えのまとまり』の「資料の自動の完成」が、この機能を入れる前から決まっていた検討事項を対象にしないための始まりの時点になる
+  - item: 点検待ちの記録
+    constraint: 書いた元が `ai` の変更で、Markdown の本文を持つ項目を追加したか、Markdown の本文の中身が変わった場合（本文の形式を Markdown に変えた場合を含む）に、`changes.yaml` の `body_check.waiting` へその項目の ID を追加する。既にあれば追加しない。本文が変わらない変更・書いた元が `external` の変更では追加しない。項目の削除では、書いた元によらず ID を削除する。`history_limit` の値と、書いた元が違う変更を先にまとまりにする処理は、点検待ちに影響しない
+    notes: 次の `commit` で点検する本文を決める記録（『書き換えのまとまり』の制約「本文の点検の対象」）
 exclusivity: ワークスペースごとに 1 つの検知だけが動く（常駐サーバーのプロセスの中のワークスペースごとの鍵を、MindStella の MCP のツール・画面の保存と共有する）
 flows:
   - name: 正常系
@@ -597,6 +600,62 @@ flows:
       - A の `open_decisions.json` が D-1・D-3 を持つ
       - B の `open_decisions.json` の中身が起動の前と同じ
     test: test_normal_when_open_decisions_created
+  - name: 正常系（点検待ちの記録）
+    summary: AI が本文の中身を変えた項目のみを点検待ちにする
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、テストが種類の YAML と本文を書き換える。tmux のペインとプロセスは、正常系（応答の途中の書き込み）と同じ）
+      - name: make_workspace
+        description: Markdown の本文を持つ資料 A-1・A-2 と、HTML の本文を持つ資料 A-3 を持ち、`commit` を済ませたワークスペース
+        notes: '`parametrize`: `history_limit` が 5 / 0'
+      - name: MindStella のセッション
+        description: '`responding: true` の `session.json`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: A-1 の本文・A-2 の状態・A-3 の本文を変え、本文を持つ A-4 を追加する
+        IF->>WS: body_check.waiting に A-1・A-4 を追加する
+        クライアント->>WS: A-4 を削除する
+        IF->>WS: body_check.waiting から A-4 を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の検知の後、`body_check.waiting` の ID が A-1・A-4 のみ
+      - A-4 を削除した後、`body_check.waiting` の ID が A-1 のみ
+    test: test_normal_when_body_check_waiting
+  - name: 正常系（外部の変更と点検待ち）
+    summary: 外部の変更は点検待ちに追加せず、既にある点検待ちも残す
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、テストが本文を書き換える。自動で commit するまでの時間は 1 秒に縮める）
+      - name: make_workspace
+        description: 'Markdown の本文を持つ資料 A-1・A-2 を持ち、`body_check.waiting` が A-1、`pending` が `by: ai`・`changed: [A-1]` のワークスペース。MindStella のセッションは状態に無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: A-2 の本文を変える
+        IF->>WS: AI の変更を先にまとまりにし、A-2 を外部の変更として記録する
+        IF->>WS: 外部の変更をまとまりにする
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`changes.yaml` の `sets` の先頭 2 件が `external`・`ai` の順で、`pending` が空'
+      - '`body_check.waiting` の ID が A-1 のみ'
+    test: test_normal_when_external_keeps_waiting
 refs:
   - ER-489-1#
   - ER-531-1#
