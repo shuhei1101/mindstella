@@ -99,3 +99,6 @@ scope_out:
   - item: MCP サーバー全体の設計書の新規作成
     reason: 既存の全てのツールが対象の別の Issue で扱う
     plan: '#656'
+  - item: AI Monitor の reconnect_mcp_servers の結果の判定の誤り
+    reason: 別のリポジトリの不具合で、今回の要望に含まれない。shuhei1101/ai-monitor#4212 に起票済みで、このリポジトリでは対応しない
+    plan: none
