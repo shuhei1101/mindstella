@@ -177,13 +177,14 @@ const SEEK_LABEL = "再生位置";
 /** 要素へ届かせない再生のキー */
 const PLAY_KEYS: ReadonlySet<string> = new Set([" ", "k"]);
 
-/** 1 つの動画・音声の再生バーを削除し、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
+/** 1 つの動画の再生バーを削除するか音声の再生バーを見えなくし、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
 const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBlockedPlay: () => void }): (() => void) => {
   const audio = media instanceof HTMLAudioElement;
-  // 音声は再生バーを削除すると幅を失うため、削除する前の幅をバーに持たせる
+  // 音声はバーの位置に重ねて幅を失うため、重ねる前の幅をバーに持たせる
   const width = media.getBoundingClientRect().width;
   const hadControls = media.hasAttribute("controls");
-  media.removeAttribute("controls");
+  // 音声: 再生バーを削除するとブラウザが要素を表示しなくなり、画面に入ったことを mdmark が判定できないため、残して CSS で見えなくする
+  if (!audio) media.removeAttribute("controls");
   const wrap = document.createElement("span");
   wrap.className = audio ? "media-blocked media-blocked-audio" : "media-blocked";
   const bar = document.createElement("span");
@@ -233,7 +234,7 @@ const blockedRoots = new Set<HTMLElement>();
 /** 描いた本文の要素が `blockMedia` で再生させない要素の中にあるか */
 const isMediaBlocked = (el: HTMLElement): boolean => [...blockedRoots].some((root) => root.contains(el));
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを削除し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。再生のダイアログは再生を始めずに開かせる。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画の再生バーを削除し、音声の再生バーを見えなくして、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。再生のダイアログは再生を始めずに開かせる。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
   blockedRoots.add(root);
   const restores = new Map<HTMLMediaElement, () => void>();
