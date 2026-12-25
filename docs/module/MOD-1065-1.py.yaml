@@ -1,0 +1,251 @@
+id: MOD-1065-1
+title: サーバー / ClaudeCodeへの入力 / claude_screen.py
+lead: tmux のペインの描画とカーソルから、Claude Code の画面の状態（入力欄・書きかけの文字・入力欄の上の通知・`/mcp` の管理画面）を判別する。文字列のみを扱い、tmux を呼ばない。
+visibility: internal
+test_files:
+  - tests/unit/scripts/test_claude_screen.py
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    claude_screen.py   ペインの描画の読み込み・入力欄の範囲・書きかけの文字・入力欄の上の行・管理画面の判別
+  ```
+data_models:
+  - name: PaneScreen
+    title: ペインの画面
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    role: DTO
+    summary: ペインの描画の行と、カーソルとモードの状態。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: rows
+        type: tuple[str, ...]
+        description: 装飾を除いた描画の行（上から）
+      - name: typed_rows
+        type: tuple[str, ...]
+        description: '`rows` から薄い文字（SGR 2）を空白に置き換えた行'
+      - name: cursor_visible
+        type: bool
+        description: カーソルが表示されているか
+      - name: cursor_row
+        type: int
+        description: カーソルの行（`rows` の添字）
+      - name: in_mode
+        type: bool
+        description: ペインが tmux のコピーモードなどのモードの途中か
+constants:
+  - name: PANE_STATE_FORMAT
+    title: ペインの状態の書式
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 描画の前に `display-message -p` で出力する 1 行の書式。`parse_screen` が先頭の行として読み込む
+    value: '"#{cursor_flag} #{cursor_y} #{pane_in_mode}"'
+  - name: BORDER_MIN_RUN
+    title: 枠線とみなす長さ
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 行頭に `─`（管理画面は `▔`）がこの数以上続く行を枠線とみなす
+    value: '10'
+  - name: MCP_SCREEN_TITLES
+    title: 管理画面の見出し
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: '`/mcp` の管理画面が持つ見出しの行。一覧は `MCP servers`、サーバーの詳細は `MCP server`（2.1.358 で確認した）'
+    value: ("MCP servers", "MCP server")
+    refs:
+      - LIB-489-4#
+functions:
+  - name: parse_screen
+    title: 画面の読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 状態の 1 行と装飾つきの描画（`capture-pane -p -e`）から `PaneScreen` を作る
+    args:
+      - name: output
+        type: str
+        required: true
+        passing: positional
+        description: '`PANE_STATE_FORMAT` の 1 行に、`capture-pane -p -e` の出力が続く文字列'
+    returns:
+      type: PaneScreen
+      description: ペインの画面
+    process: |-
+      1. 先頭の行を 3 つの整数として読み込む
+         - 整数 3 つでない場合、`ValueError` を送出する
+      2. 残りの文字を先頭から順に読み込み、行ごとの文字と、薄い文字を空白にした文字を集める
+         - CSI の SGR（`ESC [ … m`）の場合、引数に 2 があれば薄い文字にし、0・22 があれば解除する。38・48・58 に続く色の引数（`5;{n}` と `2;{r};{g};{b}`）は読み飛ばす
+         - ほかの CSI・OSC の列の場合、捨てる
+         - 薄い文字の状態は、解除されるまで改行の後も引き継ぐ
+      3. `PaneScreen` を返却する
+    exceptions:
+      - name: ValueError
+        condition: 先頭の行が整数 3 つでない
+        message: 'ペインの状態を読み込めません: {先頭の行}'
+    unit_tests:
+      - name: test_parse_screen
+        case: 正常
+        summary: 装飾を除き、薄い文字を分ける
+        condition: '`1 2 0` の行に続けて、`ESC[39m❯ ESC[2m候補ESC[0m` を含む 3 行'
+        mock: なし
+        expected: '`rows` に `❯ 候補`、`typed_rows` の同じ行を strip した値が `❯`。`cursor_visible` が真、`cursor_row` が 2、`in_mode` が偽'
+      - name: test_parse_screen_when_color_contains_two
+        case: 正常
+        summary: 色の引数の 2 を薄い文字とみなさない
+        condition: '`parametrize`: `ESC[38;5;2m文字` / `ESC[38;2;1;2;3m文字` / `ESC[48;5;2m文字`'
+        mock: なし
+        expected: '`typed_rows` に `文字` が残る'
+      - name: test_parse_screen_when_faint_spans_rows
+        case: 正常
+        summary: 薄い文字の状態を次の行へ引き継ぐ
+        condition: '`ESC[2m1 行目`・`2 行目ESC[22m通常` の 2 行'
+        mock: なし
+        expected: '`typed_rows` の 2 行目に `2 行目` が無く、`通常` がある'
+      - name: test_parse_screen_when_state_invalid
+        case: 異常
+        summary: 状態の行を読み込めない
+        condition: '`parametrize`: 空文字 / `1 2`'
+        mock: なし
+        expected: '`ValueError`'
+        exception: 先頭の行が整数 3 つでない
+  - name: input_box
+    title: 入力欄の範囲
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 前面にある入力欄の先頭の行と、下の枠線の行を返却する
+    args:
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: ペインの画面
+    returns:
+      type: tuple[int, int] | None
+      description: '`(先頭の行, 下の枠線の行)`。入力欄が前面に無ければ `None`'
+    process: |-
+      1. カーソルが表示されていない場合、`None` を返却する（管理画面と選択を求める画面はカーソルを隠す）
+      2. 枠線（`BORDER_MIN_RUN` 以上続く `─`、または本文が収まらない場合の `─── ↑ {n} more ───`）の直後の行を、次のどちらかの場合に入力欄の先頭の行とみなす
+         - 行が `❯` で始まる
+         - 上の枠線が `↑ {n} more` を持つ（先頭の `❯` の行が描画に出ない）
+      3. 先頭の行より下の最初の枠線を、下の枠線とする
+         - 下の枠線が無い場合、入力欄とみなさない
+      4. カーソルの行が範囲の中にある入力欄を返却する。無ければ `None` を返却する
+    unit_tests:
+      - name: test_input_box
+        case: 正常
+        summary: カーソルのある入力欄を返却する
+        condition: '`parametrize`: 空の入力欄 / 2 行の入力 / `─── ↑ 4 more ───` の枠線を持つ入力欄。会話の表示に `❯ 過去の入力` の行がある'
+        mock: なし
+        expected: 入力欄の先頭の行と下の枠線の行
+      - name: test_input_box_when_not_front
+        case: 正常
+        summary: 前面が入力欄でない
+        condition: '`parametrize`: カーソルが隠れている / 枠線の直後が見出しで、`❯ 1. Yes` の選択肢を持つ画面 / 下の枠線が無い / カーソルが入力欄の外にある'
+        mock: なし
+        expected: '`None`'
+  - name: typed_text
+    title: 書きかけの文字
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 入力欄にある、薄い文字でない文字を返却する
+    args:
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: ペインの画面
+      - name: box
+        type: tuple[int, int]
+        required: true
+        passing: positional
+        description: '`input_box` の戻り値'
+    returns:
+      type: str
+      description: 先頭の `❯` と前後の空白を除いた文字。無ければ空文字
+    process: 1. `typed_rows` の範囲の行をつなぎ、先頭の `❯` と、前後の空白（NBSP を含む）を除いて返却する
+    unit_tests:
+      - name: test_typed_text
+        case: 正常
+        summary: 入力の候補を除いて返却する
+        condition: '`parametrize`: 空の入力欄 / 薄い文字の候補のみ / `書きかけ` / 2 行の入力'
+        mock: なし
+        expected: 空文字 / 空文字 / `書きかけ` / 2 行の文字
+  - name: row_above_input
+    title: 入力欄の上の行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 入力欄の上の枠線の直前の行を返却する（応答の途中の通知が出る行）
+    args:
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: ペインの画面
+    returns:
+      type: str
+      description: 前後の空白を除いた行。入力欄が無いか、枠線の上に行が無ければ空文字
+    process: |-
+      1. 入力欄を求める（入力欄の範囲）
+         - `None` の場合、空文字を返却する
+      2. 先頭の行の 2 行上を、前後の空白を除いて返却する
+    unit_tests:
+      - name: test_row_above_input
+        case: 正常
+        summary: 枠線の直前の行を返却する
+        condition: '`parametrize`: 右寄せの `Reconnected 1 of 1 MCP server` / 空行 / 入力欄の無い画面 / 枠線が最初の行'
+        mock: なし
+        expected: '`Reconnected 1 of 1 MCP server` / 空文字 / 空文字 / 空文字'
+  - name: mcp_panel
+    title: 管理画面の判別
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: '`/mcp` の管理画面が前面に出ていれば、その行を返却する'
+    args:
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: ペインの画面
+    returns:
+      type: tuple[str, ...] | None
+      description: 管理画面の行。出ていなければ `None`
+    process: |-
+      1. 入力欄が前面にある場合、`None` を返却する（会話の表示に見出しと同じ文字があっても、Esc を送信させない）
+      2. 最後の `▔` の枠線より下の行を、前後の空白を除いて集める
+         - 枠線が無い場合、`None` を返却する
+      3. `MCP_SCREEN_TITLES` のどれかと一致する行があれば集めた行を、無ければ `None` を返却する
+    unit_tests:
+      - name: test_mcp_panel
+        case: 正常
+        summary: 一覧と詳細を管理画面とみなす
+        condition: '`parametrize`: 2.1.358 の一覧の画面 / サーバーの詳細の画面'
+        mock: なし
+        expected: 枠線より下の行の並び
+      - name: test_mcp_panel_when_other_screen
+        case: 正常
+        summary: ほかの画面は管理画面とみなさない
+        condition: '`parametrize`: 会話の表示に `MCP servers` の行があり、入力欄が前面にある / `▔` の枠線を持つ別の画面 / 選択を求める画面'
+        mock: なし
+        expected: '`None`'
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `PaneScreen`・`parse_screen`（ペインの描画の読み込み） | 画面・描画・カーソル・capture-pane・SGR・screen・pane | 『[sessions.py](id:MOD-531-4)』の失敗の `detail` に入れるペインの最後の行の取得（`capture-pane`。文字をそのまま使用する） | 別に新規作成する。候補は描画の中身を判別しない |
+    | `input_box`・`typed_text`・`row_above_input`・`mcp_panel` と定数（画面の判別） | 入力欄・枠線・管理画面・通知・prompt・foreground・border | 無い（AI Monitor の `foreground.py` は別のリポジトリのため import できない） | 別に新規作成する |
+
+    <!-- /table -->
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 10 に配置し、どのモジュールも import しない
+refs:
+  - LIB-489-4#
+  - IF-1065-1#

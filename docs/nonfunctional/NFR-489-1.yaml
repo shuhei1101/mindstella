@@ -797,17 +797,17 @@ requirements:
     measurement: release ブランチで、応答しない MCP サーバーを 1 件持つ MindStella のセッションで `mindstella session reconnect-mcp` を 1 回実行し、`failed` が返るまでの時間を計測する。1.5 倍が 46 秒を超えたら見直す
     overflow: '`unconfirmed` を返却する。入力した `/mcp reconnect all` は取り消さない。MCP サーバーが応答するかは事前に確認せず、結果の行で判断する'
     breakdown:
-    - part: 最も遅い条件の実測（p99.9 とみなす）
-      value: 30.13 秒
-      notes: 応答しない MCP サーバー。1 件と 2 件で同じ
-    - part: 余裕
-      value: 15.07 秒
-      notes: 規約『資源値の決め方』の既定の 50%
-    - part: 切り上げ
-      value: 0.8 秒
-      notes: 45.2 秒を 46 秒にする
+      - part: 最も遅い条件の実測（p99.9 とみなす）
+        value: 30.13 秒
+        notes: 応答しない MCP サーバー。1 件と 2 件で同じ
+      - part: 余裕
+        value: 15.07 秒
+        notes: 規約『資源値の決め方』の既定の 50%
+      - part: 切り上げ
+        value: 0.8 秒
+        notes: 45.2 秒を 46 秒にする
     refs:
-    - IF-1065-1#
+      - IF-1065-1#
   - id: NFR-53
     name: MCP の再接続の通知が消えるのを待つ上限
     english_name: mcp_reconnect_notice_clear_timeout
@@ -821,16 +821,40 @@ requirements:
     measurement: release ブランチで、応答の途中の Claude Code に `/mcp reconnect all` を入力し、通知が出てから消えるまでの時間を 5 回計測する。最大の 1.5 倍が 13 秒を超えたら見直す
     overflow: 入力せずに 409（`screen`）を返却する。通知が出ているかは、入力の前の画面の確認で判断する
     breakdown:
-    - part: 実測
-      value: 8.05 秒
-      notes: 7 回の最大
-    - part: 余裕
-      value: 4.03 秒
-      notes: 規約『資源値の決め方』の既定の 50%
-    - part: 切り上げ
-      value: 0.92 秒
-      notes: 12.08 秒を 13 秒にする
+      - part: 実測
+        value: 8.05 秒
+        notes: 7 回の最大
+      - part: 余裕
+        value: 4.03 秒
+        notes: 規約『資源値の決め方』の既定の 50%
+      - part: 切り上げ
+        value: 0.92 秒
+        notes: 12.08 秒を 13 秒にする
     refs:
-    - IF-1065-1#
+      - IF-1065-1#
+  - id: NFR-54
+    name: MCP の管理画面が閉じるのを待つ上限
+    english_name: mcp_panel_close_timeout
+    category: 性能
+    external_constraint: Claude Code が Esc を受けてから画面を描き直すまでの時間（公開仕様に記載が無い）
+    source_kind: 実行基盤の制限
+    source: LIB-489-4#
+    value: '1'
+    unit: 秒（`/mcp` の管理画面へ Esc を 1 回送信してから、画面が変わるのを諦めるまで）
+    rationale: 下流（Claude Code の描画）の実測の最大に余裕 50% を追加して切り上げた。サーバーの詳細から一覧へは最大 0.064 秒、一覧から入力欄へは最大 0.073 秒だった（2.1.358・tmux 3.4 で各 12 回計測。2026-12-26）。1,000 回に満たないため最大の 0.073 秒を p99.9 とみなし、0.073 + 0.037 = 0.11 秒を、端末の負荷が高い場合の描画の遅れを見込んで 1 秒に切り上げた。上限を超えた場合は入力しないのみで、短いほど再実行が増える
+    measurement: release ブランチで、Claude Code の `/mcp` の管理画面を開いて Esc で閉じる操作を 12 回繰り返し、Esc を送信してから画面が変わるまでの時間を計測する。最大の 1.5 倍が 1 秒を超えたら見直す
+    overflow: Esc を重ねず、入力もせずに 409（`screen`）を返却する
+    breakdown:
+      - part: 実測の最大（p99.9 とみなす）
+        value: 0.073 秒
+        notes: 24 回の最大
+      - part: 余裕
+        value: 0.037 秒
+        notes: 規約『資源値の決め方』の既定の 50%
+      - part: 切り上げ
+        value: 0.89 秒
+        notes: 0.11 秒を 1 秒にする
+    refs:
+      - IF-1065-1#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal

@@ -1,0 +1,603 @@
+id: MOD-1065-2
+title: サーバー / ClaudeCodeへの入力 / mcp_reconnect.py
+lead: 指定した MindStella のセッション 1 件のペインへ `/mcp reconnect all` を入力し、Claude Code が出す結果を返却する。MindStella の API と MCP ツールの `reconnect_mcp` が同じ関数を呼ぶ。
+visibility: internal
+test_files:
+  - tests/unit/scripts/test_mcp_reconnect.py
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    mcp_reconnect.py   対象の決定・画面の準備・`/mcp reconnect all` の入力・結果の取得
+  ```
+diagrams:
+  - name: 全体
+    diagram: |-
+      ```mermaid
+      classDiagram
+        direction LR
+        class MCPの再接続
+        class 画面の準備
+        class 結果を待つ
+        class 画面の判別
+        class Claude Codeへの入力
+        class ペインの鍵
+        class 状態の記録
+        MCPの再接続 --> 状態の記録 : 対象の MindStella のセッション
+        MCPの再接続 --> ペインの鍵 : 入力の鍵・再接続の鍵
+        MCPの再接続 --> 画面の準備
+        MCPの再接続 --> Claude Codeへの入力 : 生存の確認・貼り付け
+        MCPの再接続 --> 結果を待つ
+        画面の準備 --> 画面の判別
+        結果を待つ --> 画面の判別 : 入力欄の上の通知
+        結果を待つ --> Claude Codeへの入力 : 会話の記録の追記
+      ```
+data_models:
+  - name: ReconnectResult
+    title: 再接続の結果
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    role: DTO
+    summary: Claude Code が出した結果の行 1 つを読み込んだ値。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: result
+        type: Literal['reconnected', 'not_needed', 'failed', 'unconfirmed']
+        description: 再接続の結果
+      - name: reconnected
+        type: int | None
+        default: None
+        description: 再接続できたサーバーの数
+      - name: total
+        type: int | None
+        default: None
+        description: 再接続の対象のサーバーの数
+      - name: line
+        type: str | None
+        default: None
+        description: 結果の行。`unconfirmed` では `None`
+constants:
+  - name: RECONNECT_COMMAND
+    title: 入力する文字列
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: ペインへ貼る Claude Code のコマンド
+    value: '"/mcp reconnect all"'
+    refs:
+      - LIB-489-4#
+  - name: RESULT_TIMEOUT_SEC
+    title: 結果を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: Enter を送信してから、結果が出るのを待つ秒数。環境変数 `MINDSTELLA_MCP_RECONNECT_TIMEOUT` があればその値にする
+    value: '46.0'
+    refs:
+      - NFR-489-1#requirements[MCP の再接続の結果を待つ上限]
+      - CFG-489-1#
+  - name: NOTICE_CLEAR_TIMEOUT_SEC
+    title: 前の通知を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 前の再接続の結果の通知が消えるのを待つ秒数
+    value: '13.0'
+    refs:
+      - NFR-489-1#requirements[MCP の再接続の通知が消えるのを待つ上限]
+  - name: PANEL_CLOSE_TIMEOUT_SEC
+    title: 管理画面の変化を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: Esc を 1 回送信してから、管理画面の表示が変わるのを待つ秒数
+    value: '1.0'
+    refs:
+      - NFR-489-1#requirements[MCP の管理画面が閉じるのを待つ上限]
+  - name: MAX_ESCAPES
+    title: Esc の上限
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 管理画面を閉じるために Esc を送信する回数の上限
+    value: '3'
+    refs:
+      - IF-1065-1#constraints[Esc の上限]
+  - name: RESULT_POLL_SEC
+    title: 結果を参照する間隔
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 結果と、前の通知が消えたかを参照する間隔の秒数。約 8 秒で消える通知を見落とさない間隔にする
+    value: '0.25'
+  - name: PANEL_POLL_SEC
+    title: 管理画面を参照する間隔
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: Esc の後に管理画面を参照する間隔の秒数
+    value: '0.05'
+  - name: HINTS
+    title: 次の対応の案内
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: '`result` ごとの、応答の `hint` の文。`reconnected` は持たない（`null` にする）'
+    entries:
+      - key: not_needed
+        value: 自動の再接続の途中のサーバーは対象に含まれません。ツールをまだ使用できない場合は、時間をおいてもう一度実行してください
+      - key: failed
+        value: 再接続できないサーバーがあります。サーバーの起動を確認してから、もう一度実行してください
+      - key: unconfirmed
+        value: 入力しましたが、結果を確認できませんでした。ツールを使用できるかを確認し、使用できない場合はもう一度実行してください
+functions:
+  - name: reconnect_mcp
+    title: MCP の再接続
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 対象の MindStella のセッションへ `/mcp reconnect all` を入力し、結果を返却する
+    side_effects: 対象のペインへ入力する。管理画面と tmux のモードを閉じる
+    refs:
+      - IF-1065-1#
+    args:
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: MindStella のセッションの ID
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        passing: injected
+        description: '`MINDSTELLA_MCP_RECONNECT_TIMEOUT` を参照する環境変数'
+        default: os.environ
+      - name: run
+        type: Callable[..., subprocess.CompletedProcess]
+        required: false
+        passing: injected
+        description: '`ps`・`tmux` を呼ぶ関数（生存の確認と貼り付けに指定する）'
+        default: subprocess.run
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        description: 今の時刻
+        default: time.monotonic
+      - name: sleep
+        type: Callable[[float], None]
+        required: false
+        passing: injected
+        description: 待つ関数
+        default: time.sleep
+    returns:
+      type: dict[str, object]
+      description: 『MindStella のセッションの MCP の再接続』の応答（`session`・`result`・`reconnected`・`total`・`line`・`hint`）
+    process: |-
+      1. 対象を決める（対象の決定）
+      2. 対象のペインの再接続の鍵（`ctx.input_targets.reconnect_lock`）を、待たずに取る
+         - 取れない場合、`ApiError`（409、`reconnecting`）を送出する
+      3. 前の結果の通知が無くなるまで、次を繰り返す
+         - 対象のペインの入力の鍵（`ctx.input_targets.pane_lock`）を取り、画面を準備する（画面の準備）
+         - 入力欄の上の行（『claude_screen.py』の `row_above_input`）が結果の行でない場合（結果の行の読み込み）、会話の記録の大きさを控え（『claude_input.py』の `snapshot_sizes`）、同じ鍵の中で入力し（コマンドの入力）、4 へ進む
+         - 結果の行の場合、入力の鍵を解放して `RESULT_POLL_SEC` 待つ。最初に見つけてから `NOTICE_CLEAR_TIMEOUT_SEC` を過ぎたら、`ApiError`（409、`screen`）を送出する
+      4. 入力の鍵を持たずに結果を待つ（結果を待つ）
+      5. 再接続の鍵を解放する（例外の場合も解放する）
+      6. 結果に `HINTS` の案内を加えて返却する
+         - `[INFO]` `mindstella.mcp_reconnect.finished`（ワークスペースの ID・セッションの ID・`result`・`reconnected`・`total`）
+    exceptions:
+      - name: ApiError
+        condition: 同じペインの再接続の途中
+        message: 'MCP の再接続の途中です: {session_id}'
+      - name: ApiError
+        condition: 前の結果の通知が上限まで消えない
+        message: 前の再接続の結果の通知が消えないため、入力しませんでした
+    unit_tests:
+      - name: test_reconnect_mcp
+        case: 正常
+        summary: 入力して結果を返却する
+        condition: 起動中の `session.json`。画面は空の入力欄で、入力の後に通知 `Reconnected 1 of 1 MCP server` が出る
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`result` が `reconnected`、`reconnected`・`total` が 1、`hint` が `None`。`run` が受けた `load-buffer` の標準入力が `/mcp reconnect all` で、1 回のみ'
+      - name: test_reconnect_mcp_when_result_needs_hint
+        case: 正常
+        summary: 結果ごとの案内を加える
+        condition: '`parametrize`: 通知が `No MCP servers need reconnecting` / `Reconnected 0 of 1 MCP server (1 still n…` / 出ない'
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`result` が `not_needed` / `failed` / `unconfirmed` で、`hint` が `HINTS` の文'
+      - name: test_reconnect_mcp_when_previous_notice_shown
+        case: 正常
+        summary: 前の通知が消えてから入力する
+        condition: 最初の 2 回の画面に前の通知 `Reconnected 1 of 1 MCP server` があり、3 回目に消える。入力の後の通知は `Reconnected 0 of 1 MCP server`
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`result` が `failed`。`sleep` の間は、ペインの入力の鍵を取れる'
+      - name: test_reconnect_mcp_when_previous_notice_remains
+        case: 異常
+        summary: 前の通知が上限まで消えない
+        condition: どの画面にも前の通知がある
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`ApiError`（409、`screen`）で、`load-buffer` が呼ばれない。再接続の鍵を取れる'
+        exception: 前の結果の通知が上限まで消えない
+      - name: test_reconnect_mcp_when_reconnecting
+        case: 異常
+        summary: 再接続の途中は待たせない
+        condition: 対象のペインの再接続の鍵を先に取っておく
+        mock: '`ctx.tmux`・`run`（呼ばれないことを確認する）'
+        expected: '`ApiError`（409、`reconnecting`）'
+        exception: 同じペインの再接続の途中
+  - name: _resolve_target
+    title: 対象の決定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 状態のフォルダの記録から、対象のペインと Claude Code のプロセスを決める
+    args:
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: MindStella のセッションの ID
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+    returns:
+      type: InputTarget
+      description: 対象のペインと Claude Code のプロセス
+    process: |-
+      1. ワークスペースの ID が ID の一覧（『state.py』の `read_ids`）に無い場合、`ApiError`（404、`workspace`）を送出する
+      2. `session.json`（『state.py』の `read_session`）が無いか、`session` が違う場合、`ApiError`（404、`session`）を送出する
+      3. `status` が `running` でない場合、`ApiError`（409、`not_running`。`session_status` に今の値）を送出する
+      4. `close_pending` が真の場合、`ApiError`（409、`close_pending`）を送出する
+      5. ワークスペースのフォルダを、端末の設定のファイル（『project_index.py』の `read_source_rows(ctx.settings_file)`・`find_source_row`・`workspace_folder`）から求める（project-index のサーバーには問い合わせない。停止中の project-index への再接続にも使用するため）
+         - 行が無い場合、`ApiError`（404、`workspace`）を送出する
+         - `ProjectIndexError` を捕まえた場合、`ApiError`（502、`source`）を送出する
+      6. 『claude_input.py』の `mindstella_session_target` で対象を求める
+         - `InputTarget` でない場合（ペインかプロセスの記録が無い）、`ApiError`（409、`process_ended`）を送出する
+    exceptions:
+      - name: ApiError
+        condition: ワークスペースが無い（404、`workspace`）
+        message: 'ワークスペースがありません: {workspace_id}'
+      - name: ApiError
+        condition: MindStella のセッションが無い（404、`session`）
+        message: 'MindStella のセッションがありません: {session_id}'
+      - name: ApiError
+        condition: 起動中でない（409、`not_running`）
+        message: MindStella のセッションは起動中ではありません（{status}）
+      - name: ApiError
+        condition: クローズ待ち（409、`close_pending`）
+        message: MindStella のセッションはクローズ待ちです
+      - name: ApiError
+        condition: ペインかプロセスの記録が無い（409、`process_ended`）
+        message: Claude Code のプロセスの記録がありません
+      - name: ApiError
+        condition: 端末の設定のファイルを参照できない（502、`source`）
+        message: '{ProjectIndexError の detail}'
+    unit_tests:
+      - name: test_resolve_target
+        case: 正常
+        summary: 記録のペインとプロセスを対象にする
+        condition: 起動中の `session.json` と、端末の設定のファイルの行。project-index のポートは待ち受けていない
+        mock: なし（一時フォルダ）
+        expected: '`socket`・`pane`・`claude_pid` が記録の値で、`cwd` がワークスペースのフォルダ'
+      - name: test_resolve_target_when_rejected
+        case: 異常
+        summary: 入力できない状態を区別する
+        condition: '`parametrize`: ID が一覧に無い / `session` が違う / `status` が `stopped` / `close_pending` が真 / `pid` が無い / 設定のファイルに行が無い / 設定のファイルが無い'
+        mock: なし（一時フォルダ）
+        expected: '`status` と `stage` が、404 `workspace` / 404 `session` / 409 `not_running`（`session_status` が `stopped`）/ 409 `close_pending` / 409 `process_ended` / 404 `workspace` / 502 `source`'
+        exception: 対象の状態ごとの条件
+  - name: _prepare_screen
+    title: 画面の準備
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 入力できる画面にして返却する。入力できない場合は理由を送出する
+    side_effects: 管理画面へ Esc を送信する。tmux のモードを解除する
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: run
+        type: Callable[..., subprocess.CompletedProcess]
+        required: false
+        passing: injected
+        description: '`ps`・`tmux` を呼ぶ関数（生存の確認と貼り付けに指定する）'
+        default: subprocess.run
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        description: 今の時刻
+        default: time.monotonic
+      - name: sleep
+        type: Callable[[float], None]
+        required: false
+        passing: injected
+        description: 待つ関数
+        default: time.sleep
+    returns:
+      type: PaneScreen
+      description: 書きかけの文字が無い入力欄を持つ画面
+    process: |-
+      1. Claude Code が生きているかを確認する（『claude_input.py』の `is_session_alive`。打ち切りは `PASTE_DEADLINE_SEC`）
+         - 理由が `TIMEOUT_REASON` の場合、`ApiError`（502、`paste`）を送出する
+         - ほかの理由の場合、`ApiError`（409、`process_ended`）を送出する
+      2. 画面を参照する（画面の参照）
+         - `in_mode` が真の場合、`copy-mode -q` でモードを解除し、参照し直す（モードの間は、貼った文字列のみが届き、Enter が届かないため）
+      3. 管理画面が出ている間（『claude_screen.py』の `mcp_panel`）、Esc を 1 回送信し、管理画面の行が変わるまで `PANEL_POLL_SEC` ごとに参照し直す
+         - `PANEL_CLOSE_TIMEOUT_SEC` を過ぎても変わらない場合、`ApiError`（409、`screen`）を送出する（描画の遅れの間に Esc を重ねると、応答を止めるため）
+         - `MAX_ESCAPES` 回送信しても管理画面が出ている場合、`ApiError`（409、`screen`）を送出する
+      4. 入力欄を求める（『claude_screen.py』の `input_box`）
+         - `None` の場合、`ApiError`（409、`screen`）を送出する
+         - 書きかけの文字がある場合（`typed_text`）、`ApiError`（409、`input_not_empty`）を送出する
+      5. 画面を返却する
+    exceptions:
+      - name: ApiError
+        condition: 入力欄の無い画面が出ている・管理画面を閉じられない（409、`screen`）
+        message: 入力できない画面が出ているため、入力しませんでした
+      - name: ApiError
+        condition: 書きかけの文字がある（409、`input_not_empty`）
+        message: 入力欄に書きかけの文字があるため、入力しませんでした
+      - name: ApiError
+        condition: Claude Code のプロセスが無いか違う（409、`process_ended`）
+        message: 'Claude Code が終了しています: {理由}'
+      - name: ApiError
+        condition: 生存の確認の時間切れ（502、`paste`）
+        message: 'Claude Code が動いているかを確認できませんでした: 時間切れ'
+    unit_tests:
+      - name: test_prepare_screen
+        case: 正常
+        summary: 空の入力欄ならキーを送信しない
+        condition: '`parametrize`: 空の入力欄 / 薄い文字の候補のみの入力欄'
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: 画面を返却し、`send-keys`・`copy-mode` が呼ばれない
+      - name: test_prepare_screen_when_panel_open
+        case: 正常
+        summary: 管理画面を 1 階層ずつ閉じる
+        condition: サーバーの詳細 → 一覧 → 入力欄の順に、Esc で変わる画面。Esc の直後の 1 回は前の画面のまま
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: Esc の送信が 2 回で、画面を返却する
+      - name: test_prepare_screen_when_in_mode
+        case: 正常
+        summary: tmux のモードを解除する
+        condition: 最初の画面の `in_mode` が真で、`copy-mode -q` の後に偽になる
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`copy-mode -q` が 1 回呼ばれ、画面を返却する'
+      - name: test_prepare_screen_when_rejected
+        case: 異常
+        summary: 入力できない画面を区別する
+        condition: '`parametrize`: 選択を求める画面 / 書きかけの文字 / Esc の後も変わらない管理画面 / Esc のたびに変わるが閉じない管理画面 / プロセスが無い / 生存の確認の時間切れ'
+        mock: '`ctx.tmux`・`run`・`clock`・`sleep`'
+        expected: '`stage` が `screen` / `input_not_empty` / `screen` / `screen` / `process_ended` / `paste`。Esc の送信が 0・0・1・3・0・0 回'
+        exception: 画面の状態ごとの条件
+  - name: _enter_command
+    title: コマンドの入力
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: '`/mcp reconnect all` を貼り、Enter で確定する'
+    side_effects: 対象のペインへ入力する
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: run
+        type: Callable[..., subprocess.CompletedProcess]
+        required: false
+        passing: injected
+        description: '`ps`・`tmux` を呼ぶ関数（生存の確認と貼り付けに指定する）'
+        default: subprocess.run
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        description: 今の時刻
+        default: time.monotonic
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 貼り付けの鍵（`ctx.input_targets.paste_lock`）を取る
+      2. `RECONNECT_COMMAND` を貼って確定する（『claude_input.py』の `paste_to_pane`。打ち切りは `PASTE_DEADLINE_SEC`）
+         - 失敗の理由が返却された場合、`ApiError`（502、`paste`）を送出する
+    exceptions:
+      - name: ApiError
+        condition: 貼り付けの失敗（502、`paste`）
+        message: /mcp reconnect all を入力できませんでした（{理由}）。入力欄に文字列が残っている場合があります
+    unit_tests:
+      - name: test_enter_command_when_failed
+        case: 異常
+        summary: 貼り付けの失敗を返却する
+        condition: '`parametrize`: `paste-buffer` が終了コード 1 / `send-keys` が終了コード 1'
+        mock: '`run`・`clock`'
+        expected: '`ApiError`（502、`paste`）で、`detail` に失敗したコマンドの名前と、入力欄に文字列が残っている場合がある旨がある'
+        exception: 貼り付けの失敗
+  - name: _wait_result
+    title: 結果を待つ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 入力の後に出る結果を、画面の通知と会話の記録から上限まで待つ
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: sizes
+        type: dict[Path, int]
+        required: true
+        passing: positional
+        description: 入力の前に控えた会話の記録の大きさ
+      - name: timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 待つ上限の秒数
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        description: 今の時刻
+        default: time.monotonic
+      - name: sleep
+        type: Callable[[float], None]
+        required: false
+        passing: injected
+        description: 待つ関数
+        default: time.sleep
+    returns:
+      type: ReconnectResult
+      description: 結果。上限までに出なければ `result` が `unconfirmed`
+    process: |-
+      1. 上限まで、`RESULT_POLL_SEC` ごとに次を順に参照し、先に見つかった結果を返却する
+         - 画面を参照し（画面の参照）、入力欄の上の行を読み込む（結果の行の読み込み）
+           - `ApiError` を捕まえた場合、入力は済んでいるため、会話の記録の参照へ続ける
+         - 会話の記録の追記（『claude_input.py』の `read_appended`）から、`<local-command-stdout>` の中身を読み込む（結果の行の読み込み）
+      2. 上限までに見つからない場合、`unconfirmed` の結果を返却する
+    unit_tests:
+      - name: test_wait_result
+        case: 正常
+        summary: 先に見つかった結果を返却する
+        condition: '`parametrize`: 通知のみに結果が出る / 会話の記録のみに結果が追記される / 控えた大きさより前に別の結果があり、後ろに今回の結果が追記される'
+        mock: '`ctx.tmux`・`clock`・`sleep`'
+        expected: 今回の結果
+      - name: test_wait_result_when_other_output
+        case: 正常
+        summary: 再接続でないコマンドの出力を結果とみなさない
+        condition: 会話の記録に `<local-command-stdout>Set model to Opus</local-command-stdout>` のみが追記される
+        mock: '`ctx.tmux`・`clock`・`sleep`'
+        expected: '`result` が `unconfirmed`'
+      - name: test_wait_result_when_screen_unreadable
+        case: 正常
+        summary: 画面を参照できなくても会話の記録を参照する
+        condition: '`ctx.tmux` が終了コード 1 を返却し、会話の記録に結果が追記される'
+        mock: '`ctx.tmux`・`clock`・`sleep`'
+        expected: 会話の記録の結果
+  - name: _read_screen
+    title: 画面の参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: ペインの状態と装飾つきの描画を、1 回の tmux の呼び出しで参照する
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+    returns:
+      type: PaneScreen
+      description: ペインの画面
+    process: |-
+      1. `ctx.tmux.run` で、`-S {socket}` を付け、`display-message -p -t {pane} PANE_STATE_FORMAT` と `capture-pane -p -e -t {pane}` を `;` でつないで呼ぶ（カーソルと描画の時点をそろえる）
+         - 終了コードが 0 でない・時間切れ・起動できない場合、`ApiError`（502、`paste`）を送出する
+      2. 『claude_screen.py』の `parse_screen` で読み込む
+    exceptions:
+      - name: ApiError
+        condition: tmux の失敗（502、`paste`）
+        message: 'ペインの画面を参照できませんでした: {理由}'
+    unit_tests:
+      - name: test_read_screen
+        case: 正常
+        summary: ソケットを指定して 1 回で参照する
+        condition: '`socket` が `/s`、`pane` が `%3`'
+        mock: '`ctx.tmux`'
+        expected: '`run` が 1 回で、引数が `-S`・`/s` で始まり、`display-message`・`;`・`capture-pane` をこの順に持つ'
+      - name: test_read_screen_when_failed
+        case: 異常
+        summary: tmux の失敗を返却する
+        condition: '`parametrize`: 終了コード 1 / `TimeoutExpired` / `OSError`'
+        mock: '`ctx.tmux`'
+        expected: '`ApiError`（502、`paste`）で、`detail` に `tmux` の失敗の理由がある'
+        exception: tmux の失敗
+  - name: parse_result_line
+    title: 結果の行の読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: Claude Code が出した 1 行を、再接続の結果として読み込む
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: 入力欄の上の行か、`<local-command-stdout>` の中身
+    returns:
+      type: ReconnectResult | None
+      description: 結果。再接続の結果の行でなければ `None`
+    process: |-
+      1. 前後の空白を除いた行を、次の順に照合する
+         - `Reconnected {n} of {m}` で始まる場合、`n` と `m` が同じなら `reconnected`、違えば `failed` にし、2 つの数を入れる
+         - `No MCP servers need reconnecting` で始まる場合、`not_needed` にする
+         - `Failed to reconnect` を含むか、`MCP server` と `not found` を含む場合、`failed` にする
+      2. どれにも該当しない場合、`None` を返却する
+    unit_tests:
+      - name: test_parse_result_line
+        case: 正常
+        summary: 文言ごとの結果にする
+        condition: '`parametrize`: `Reconnected 2 of 2 MCP servers` / `Reconnected 0 of 1 MCP server (1 still n…` / `No MCP servers need reconnecting` / `Failed to reconnect to x` / `MCP server "all" not found`'
+        mock: なし
+        expected: '`reconnected`（2・2）/ `failed`（0・1）/ `not_needed` / `failed` / `failed`。`line` が渡した行'
+      - name: test_parse_result_line_when_other
+        case: 正常
+        summary: ほかの行は結果とみなさない
+        condition: '`parametrize`: 空文字 / `⎿  Reconnected 1 of 1 MCP server` / `command not found` / `ctrl+y to paste deleted text`'
+        mock: なし
+        expected: '`None`'
+notes:
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する。『[claude_input.py](id:MOD-489-144)』・『[claude_screen.py](id:MOD-1065-1)』・『state.py』・『project_index.py』・『errors.py』を import し、『sessions.py』を import しない
+  鍵を取る順: 再接続の鍵 → ペインの入力の鍵 → 貼り付けの鍵の順に取る。コメントの入力（`enter_to_claude`）は再接続の鍵を取らないため、再接続の結果を待つ間もコメントを入力できる
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `reconnect_mcp`・`_resolve_target`（1 件のセッションへの再接続） | 再接続・reconnect・restart・宛先・target | 『[sessions.py](id:MOD-531-4)』の `restart_session`（プロセスごと再起動する）、『[claude_input.py](id:MOD-489-144)』の `mindstella_session_target`（宛先を返却する） | 別に新規作成する。`restart_session` は意味が違う。`mindstella_session_target` は入力できない理由を区別しないため、理由を判定した後に、そのまま使用する |
+    | `_prepare_screen`・`_read_screen`（画面の準備） | 画面・capture-pane・Esc・send-keys・管理画面 | 『[sessions.py](id:MOD-531-4)』の `_paste`（貼り付けのみ） | 別に新規作成する。tmux の呼び出しは、既存の `TmuxCommandRunner` を使用する |
+    | `_enter_command`（コマンドの入力） | 貼り付け・paste・Enter・入力 | 『[claude_input.py](id:MOD-489-144)』の `paste_to_pane`・`is_session_alive`、『sessions.py』の `_paste` | 既存を使用する。`paste_to_pane` を、鍵と失敗の変換を加えて呼ぶ |
+    | `_wait_result`・`parse_result_line`・`ReconnectResult`（結果の取得） | 結果・会話の記録・jsonl・待つ・poll・delivery | 『[claude_input.py](id:MOD-489-144)』の `find_delivery`（入力が会話に入ったかを確認する） | 別に新規作成する。追記の読み込みは、`find_delivery` から `read_appended` に分けて共用する |
+    | `RESULT_TIMEOUT_SEC` などの待ちの定数 | timeout・待つ上限・再接続 | 無い | 別に新規作成する |
+
+    <!-- /table -->
+refs:
+  - IF-1065-1#
+  - LIB-489-4#

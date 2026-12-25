@@ -17,6 +17,14 @@ constants:
     usecase: 起動スクリプトで立ち上げる
     summary: '`claude plugin list --json` の要素の `id` で引く値'
     value: '"mindstella@mindstella"'
+  - name: RECONNECT_REQUEST_TIMEOUT_SEC
+    title: 再接続の応答の打ち切り
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 『MindStella のセッションの MCP の再接続』の応答を打ち切る秒数。画面の確認・貼り付け・移し替えが済むまでの余裕を加える
+    value: '`mcp_reconnect.RESULT_TIMEOUT_SEC + mcp_reconnect.NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC`（69 秒）'
+    refs:
+      - IF-489-56#constraints[session のサブコマンド]
 functions:
   - name: find_plugin_dir
     title: プラグインのフォルダの引き当て
@@ -61,7 +69,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/launch.py
     usecase: 起動スクリプトで立ち上げる
     scope: public
-    summary: '`--find-plugin`: 標準入力のプラグインの一覧から、インストールした今のバージョンのフォルダを標準出力に出す。`--start`: `run_start` を呼ぶ。`--server-status`: `run_server_status` を呼ぶ'
+    summary: '`--find-plugin`: 標準入力のプラグインの一覧から、インストールした今のバージョンのフォルダを標準出力に出す。`--start`: `run_start` を呼ぶ。`--server-status`: `run_server_status` を呼ぶ。`--reconnect-mcp`: `run_reconnect_mcp` を呼ぶ'
     description: 末尾で `sys.exit(run_launch())`。起動スクリプトが `{python_path} launch.py --folder {フォルダ}` で起動し、`claude plugin list --json` の出力を標準入力へ渡す。
     side_effects: 標準出力・標準エラーに書く
     args:
@@ -87,8 +95,8 @@ functions:
       type: int
       description: 終了コード（0 正常 / 1 プラグインが無い・一覧を読めない / 2 引数の誤りは argparse が終える）
     process: |-
-      1. 引数を解釈する（`--find-plugin`・`--start`・`--server-status` のどれか 1 つ）
-         - `--start`・`--server-status` の場合、`run_start`・`run_server_status` を呼んで、その終了コードを返す
+      1. 引数を解釈する（`--find-plugin`・`--start`・`--server-status`・`--reconnect-mcp` のどれか 1 つ）
+         - `--start`・`--server-status`・`--reconnect-mcp` の場合、`run_start`・`run_server_status`・`run_reconnect_mcp` を呼んで、その終了コードを返す
       2. `--find-plugin`: 標準入力を JSON の配列として読む
          - 読めないか配列でない場合、標準エラーに `[mindstella] エラー: claude plugin list --json の出力を読めません` を出して 1 を返す
       3. プラグインのフォルダを引く（`find_plugin_dir`）
@@ -249,6 +257,85 @@ functions:
         condition: '`request` が状態を返す / つながらない'
         mock: '`request`'
         expected: 0 で状態の行 / 1
+  - name: run_reconnect_mcp
+    title: MCP の再接続を依頼する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: public
+    summary: 対象のワークスペースと MindStella のセッションを決めて『MindStella のセッションの MCP の再接続』を呼び、結果を出す
+    refs:
+      - IF-489-56#constraints[session のサブコマンド]
+      - IF-1065-1#
+    args:
+      - name: argv
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`[{ワークスペース}]`。空なら環境変数の自身のセッションを対象にする'
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`MINDSTELLA_PORT`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` を参照する'
+      - name: stdout
+        type: TextIO
+        required: true
+        passing: positional
+        description: 出力先
+      - name: stderr
+        type: TextIO
+        required: true
+        passing: positional
+        description: エラーの出力先
+      - name: request
+        type: Callable[..., tuple[int, dict]]
+        required: false
+        passing: injected
+        description: MindStella の API を呼ぶ関数
+        default: api_request
+    returns:
+      type: int
+      description: 0 再接続できたか、必要なサーバーが無い / 1 確認できないか、入力しなかった / 2 対象が無い
+    process: |-
+      1. 対象を決める
+         - `{ワークスペース}` がフォルダの場合、そのワークスペースの ID（『workspace_id.py』の `workspace_id_of`）、フォルダでない場合、値を ID にする。MindStella のセッションの ID は、`GET /workspaces/{id}/sessions` の `sessions` の先頭の `id` にする
+           - 応答が 200 でない場合、`detail` を標準エラーに出して 1 を返却する
+           - `sessions` が空の場合、MindStella のセッションが無い旨を標準エラーに出して 1 を返却する
+         - `{ワークスペース}` を省いた場合、`MINDSTELLA_WORKSPACE` と `MINDSTELLA_SESSION` にする
+           - どちらかが無い場合、ワークスペースを指定する案内を標準エラーに出して 2 を返却する
+      2. `POST /workspaces/{id}/sessions/{session}/reconnect-mcp` を `RECONNECT_REQUEST_TIMEOUT_SEC` で呼ぶ
+         - `OSError`・`http.client.HTTPException` を捕まえた場合、入力済みかを確認できないことと、ツールを使用できるかを確認してから再実行する案内を標準エラーに出して 1 を返却する
+         - 応答が 200 でない場合、`detail` を標準エラーに出して 1 を返却する。`detail` が無い場合（経路を持たない古いバージョンの常駐サーバー）、ステータスと、`mindstella server restart` で再起動する案内を出す
+      3. `result` ごとに出力する
+         - `reconnected` の場合、再接続できたことと `line` を標準出力に出して 0 を返却する
+         - `not_needed` の場合、再接続が必要なサーバーは無かったことと `line`・`hint` を標準出力に出して 0 を返却する
+         - `failed`・`unconfirmed` の場合、`line`（あれば）と `hint` を標準エラーに出して 1 を返却する
+    unit_tests:
+      - name: test_run_reconnect_mcp
+        case: 正常
+        summary: 環境変数の自身のセッションを対象にする
+        condition: '`parametrize`: 応答の `result` が `reconnected` / `not_needed`。`MINDSTELLA_WORKSPACE=w`・`MINDSTELLA_SESSION=S-1`'
+        mock: '`request`'
+        expected: 0 を返却し、`POST /workspaces/w/sessions/S-1/reconnect-mcp` が 69 秒の打ち切りで 1 回呼ばれる。標準出力に `line` があり、`not_needed` では `hint` もあって、再接続できた旨が無い
+      - name: test_run_reconnect_mcp_when_workspace_given
+        case: 正常
+        summary: 指定したワークスペースの最後のセッションを対象にする
+        condition: '`parametrize`: 記録を持つフォルダ / ワークスペースの ID。環境変数は別のワークスペースを指す'
+        mock: '`request`'
+        expected: '`GET /workspaces/{指定した ID}/sessions` の後に、その `id` のセッションの経路を呼ぶ'
+      - name: test_run_reconnect_mcp_when_failed
+        case: 異常
+        summary: 確認できない場合は理由を出して 1
+        condition: '`parametrize`: `result` が `failed` / `unconfirmed` / 409 と `detail` / 404 で本文が無い / `TimeoutError` / `http.client.IncompleteRead` / セッションの一覧が空'
+        mock: '`request`'
+        expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、順に `line` と `hint` / `hint` / `detail` / `mindstella server restart` / 入力済みかを確認できない旨 / 同じ / セッションが無い旨がある'
+      - name: test_run_reconnect_mcp_when_target_missing
+        case: 異常
+        summary: 対象が無ければ 2
+        condition: '`argv` が空で、`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` のどちらかが無い'
+        mock: '`request`（呼ばれないことを確認する）'
+        expected: 2 を返却し、標準エラーにワークスペースを指定する案内がある
 visibility: internal
 lead: 起動スクリプトの処理。プラグインのフォルダを引き当て、MindStella の API でワークスペースと MindStella のセッションを作る。
 data_models:
@@ -272,3 +359,8 @@ data_models:
       - name: plugin_dir
         type: list[str]
         description: 追加のプラグインのフォルダの並び（`--plugin-dir`）
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `run_reconnect_mcp`・`RECONNECT_REQUEST_TIMEOUT_SEC` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[mcp_reconnect.py](id:MOD-1065-2)』の定数を使用する |

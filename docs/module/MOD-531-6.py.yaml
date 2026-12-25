@@ -47,6 +47,14 @@ constants:
     usecase: 起動と再開
     summary: '`render_fallback` が仮想環境の Python で起動するスクリプト（モジュール構成『resume_fallback.py』）'
     value: このファイルと同じフォルダの `resume_fallback.py`
+  - name: RECONNECT_GUIDE
+    title: 接続をやり直す案内
+    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
+    usecase: 起動と再開
+    summary: 『再開の状況』を取れず、`render_fallback` も注入文を作れない場合に、`FALLBACK_LINES` の後ろに加える 1 行。`session-start.yaml` の部品 `guide` と同じ文にする
+    value: '"MCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。"'
+    refs:
+      - IF-531-7#constraints[注入に失敗したとき]
 functions:
   - name: main
     title: フックの入口
@@ -294,7 +302,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     scope: public
-    summary: '`FALLBACK_LINES` を起動の契機と進め方の文書の場所で埋めて改行でつなぐ（圧縮のときは `COMPACT_REREAD_LINE` もつなぐ）'
+    summary: '`FALLBACK_LINES` を起動の契機と進め方の文書の場所で埋めて`RECONNECT_GUIDE` と一緒に改行でつなぐ（圧縮のときは `COMPACT_REREAD_LINE` もつなぐ）'
     args:
       - name: source
         type: str
@@ -311,7 +319,7 @@ functions:
       description: 注入文
     process: |-
       1. `source` が `startup` なら `{trigger}` を `起動`、`compact` なら `圧縮`、それ以外は `再開` にする
-      2. `FALLBACK_LINES` の行を並べ、`flow` が `None` なら進め方の文書の行を除く。`source` が `compact` なら末尾に `COMPACT_REREAD_LINE` を加える（圧縮の後に注入する文書は持たない）
+      2. `FALLBACK_LINES` の行を並べ、`flow` が `None` なら進め方の文書の行を除き、後ろに `RECONNECT_GUIDE` を加える。`source` が `compact` なら末尾に `COMPACT_REREAD_LINE` を加える（圧縮の後に注入する文書は持たない）
       3. `str.format` で `{trigger}`・`{flow}` を埋め、改行でつないで返す（状況・次の候補・スキルの呼び方は持たない）
     unit_tests:
       - name: test_fallback_context
@@ -319,7 +327,7 @@ functions:
         summary: 契機と進め方の文書を埋める
         condition: '`parametrize`: `source: resume`・`flow: src#doc` / `source: startup`・`flow: None` / `source: compact`・`flow: src#doc`'
         mock: なし
-        expected: '`再開`・`src#doc`・`mindstella/startup` を含む / `起動`・`mindstella/startup` を含み、進め方の文書の行を含まない / `圧縮`・`src#doc`・`mindstella/startup`・`COMPACT_REREAD_LINE` を含む。どれも `/mindstella:` を含まず、`compact` 以外は `COMPACT_REREAD_LINE` を含まない'
+        expected: '`再開`・`src#doc`・`mindstella/startup` を含む / `起動`・`mindstella/startup` を含み、進め方の文書の行を含まない / `圧縮`・`src#doc`・`mindstella/startup`・`COMPACT_REREAD_LINE` を含む。どれも `RECONNECT_GUIDE` を含んで `/mindstella:` を含まず、`compact` 以外は `COMPACT_REREAD_LINE` を含まない'
   - name: balancer_account_from
     title: 借りたアカウント名を取り出す
     kind: 関数

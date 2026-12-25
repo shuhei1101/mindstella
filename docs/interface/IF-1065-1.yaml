@@ -68,23 +68,23 @@ status_codes:
   notes: '`stage` は `workspace`（`id` が無い）か `session`（`session` が違う）'
 - code: '409'
   condition: 入力できる状態でない
-  notes: 何も入力しない。`stage` は `not_running`（`status` が `running` でない。今の値を `status` に入れる）・`close_pending`（クローズ待ち）・`reconnecting`（同じ MindStella のセッションへの再接続の途中）・`process_ended`（Claude Code のプロセスが無いか、別のプロセスになっている）・`screen`（入力欄の無い画面が出ている・管理画面を閉じられない・前の結果の通知が消えない）・`input_not_empty`（入力欄に書きかけの文字がある）のどれか
+  notes: 何も入力しない。`stage` は `not_running`（`status` が `running` でない。今の値を `session_status` に入れる。`status` は RFC 9457 の HTTP のステータスのため使用しない）・`close_pending`（クローズ待ち）・`reconnecting`（同じ MindStella のセッションへの再接続の途中）・`process_ended`（Claude Code のプロセスが無いか、別のプロセスになっている）・`screen`（入力欄の無い画面が出ている・管理画面を閉じられない・前の結果の通知が消えない）・`input_not_empty`（入力欄に書きかけの文字がある）のどれか
 - code: '502'
-  condition: tmux のコマンドが失敗したか、時間内に終わらない
-  notes: '`stage` は `paste`。文字列を貼った後に Enter を送信できなかった場合は、入力欄に文字列が残ることを `detail` に入れる'
+  condition: tmux のコマンドが失敗したか、時間内に終わらない。または、project-index の端末の設定のファイルを参照できない
+  notes: '`stage` は `paste`（tmux）か `source`（端末の設定のファイル）。文字列を貼った後に Enter を送信できなかった場合は、入力欄に文字列が残ることを `detail` に入れる'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。段階は拡張のメンバー `stage` に入れる
 constraints:
 - item: 受ける Host
   constraint: 『MindStella のセッションの作成』と同じ
   decided_by: NFR-489-1#requirements[待ち受けの範囲]
 - item: 対象
-  constraint: 1 回につき、`id` と `session` で指定した 1 件のみ。全てのセッションを対象にする指定は持たない。宛先は状態のフォルダの `session.json` のペインとソケットで、`-S {ソケット}` とペインの ID（`%{番号}`）で指す
+  constraint: 1 回につき、`id` と `session` で指定した 1 件のみ。全てのセッションを対象にする指定は持たない。宛先は状態のフォルダの `session.json` のペインとソケットで、`-S {ソケット}` とペインの ID（`%{番号}`）で指す。ワークスペースのフォルダは project-index の端末の設定のファイルから求め、project-index のサーバーには問い合わせない（停止中の project-index への再接続にも使用するため）
   notes: ペインを名前で指すと、対象のセッションが終了している場合に、tmux が名前の一部が一致する別のセッションへ入力する（tmux 3.4 で確認した）
 - item: 画面の確認
-  constraint: 入力の前に、ペインの描画（文字の装飾つき）とカーソルを参照し、次の順に判定する。(1) `/mcp` の管理画面が出ていれば Esc を 1 回ずつ送信して参照し直す。(2) 枠線に挟まれた `❯` で始まる入力欄が無ければ `screen`。(3) 入力欄に、薄い文字（SGR 2）でない文字があれば `input_not_empty`。(4) 前の再接続の結果の通知が出ていれば、鍵を解放して消えるまで待ち、鍵を取り直して (1) から確認し直す
-  notes: 薄い文字は Claude Code が空の入力欄に出す入力の候補と案内。利用者が入力した文字は装飾を持たない（2.1.358 の画面で確認した）。応答の途中の Esc は応答を止めるため、管理画面が出ている場合のみ送信する
+  constraint: 入力の前に、ペインの描画（文字の装飾つき）とカーソルを参照し、次の順に判定する。(1) ペインが tmux のコピーモードなどのモードの途中なら解除し、入力欄が無く `/mcp` の管理画面（`▔` の枠線の下に `MCP servers` か `MCP server` の行がある画面）が出ていれば、Esc を 1 回送信して画面が変わるのを待つことを繰り返す。(2) 枠線に挟まれた `❯` で始まる入力欄が無いか、カーソルが入力欄に無ければ `screen`。(3) 入力欄に、薄い文字（SGR 2）でない文字があれば `input_not_empty`。(4) 前の再接続の結果の通知が出ていれば、鍵を解放して消えるまで待ち、鍵を取り直して (1) から確認し直す
+  notes: 薄い文字は Claude Code が空の入力欄に出す入力の候補と案内。利用者が入力した文字は装飾を持たない（2.1.358 の画面で確認した）。応答の途中の Esc は応答を止めるため、管理画面が出ている場合のみ送信し、画面が変わるまで次の Esc を送信しない。tmux のコピーモードの間は、貼った文字列は入力欄に入るが Enter が届かない（tmux 3.4 で確認した）
 - item: Esc の上限
-  constraint: 3 回。超えても管理画面が出ていれば `screen`
+  constraint: 3 回。超えても管理画面が出ているか、Esc の後に非機能要件『MCP の管理画面が閉じるのを待つ上限』まで画面が変わらなければ `screen`
   notes: 管理画面の階層（一覧・サーバーの詳細）の 2 回に、1 回の余裕を加えた値。AI Monitor の『MCPの再接続』と同じ
 - item: 応答の途中の入力
   constraint: 応答の終わりを待たずに入力する。応答は止まらない
@@ -96,7 +96,7 @@ constraints:
   constraint: 入力した後、次の 2 つを交互に参照し、先に見つかった結果を使用する。(1) 入力欄の上の枠線の直前の行に出る通知（応答の途中）。(2) 会話の記録に、入力の後に追記された `<local-command-stdout>` の行（応答の途中でない）。ペインに残る過去の結果の行（`⎿` で始まる行）は使用しない
   notes: 応答の途中の結果は会話の記録に残らず、通知も約 8 秒で消える。過去の結果の行は、同じ文言が並ぶと今回の結果と区別できない（2.1.358 で確認した）。通知は右寄せの 1 行で、ペインの幅に収まらない場合は行末が `…` に省略される。45 桁でも、行頭の `Reconnected {n} of {m}` は残る
 - item: 結果の判定
-  constraint: 行頭の空白を除いて照合し、行末の省略は無視する。`Reconnected {n} of {m}` は `n` と `m` が同じ場合のみ `reconnected`、違えば `failed`。`No MCP servers need reconnecting` は `not_needed`。`not found`・`Failed to reconnect` を含む行は `failed`
+  constraint: 行頭の空白を除いて照合し、行末の省略は無視する。`Reconnected {n} of {m}` は `n` と `m` が同じ場合のみ `reconnected`、違えば `failed`。`No MCP servers need reconnecting` は `not_needed`。`Failed to reconnect` を含む行と、`MCP server` と `not found` を含む行は `failed`
   notes: 1 件も再接続できない場合も `Reconnected 0 of 1 MCP server` と出るため、`Reconnected` で始まることを成功の条件にしない
 - item: 結果を待つ上限
   constraint: 非機能要件『MCP の再接続の結果を待つ上限』まで待ち、出なければ `unconfirmed`。`MINDSTELLA_MCP_RECONNECT_TIMEOUT` で変更できる（テスト用）
@@ -538,7 +538,7 @@ flows:
 
     <!-- /map -->
   expected:
-  - 応答が 409 で、`stage` が `not_running`、`status` が `stopped`
+  - 応答が 409 で、`stage` が `not_running`、`session_status` が `stopped`
   - 別のワークスペースの Mock の Claude Code が、何も受けていない
   test: test_error_when_not_running
 - name: 異常系（Claude Code が終了している・409）

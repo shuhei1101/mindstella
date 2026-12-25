@@ -49,9 +49,9 @@ catalogs:
       - name: /mcp reconnect all
         kind: スラッシュコマンド
         purpose: 接続が切れた MCP サーバーの全てへ再接続する。MindStella のセッションのペインへ入力する
-        description: 応答の途中でもすぐに実行され、応答は止まらない。つながっているサーバーと、自動の再接続の途中のサーバーは対象に含まれない。結果は、全てに再接続できた `Reconnected {n} of {n} MCP server(s)`、一部か全てに再接続できない `Reconnected {n} of {m} MCP server(s) ({k} still not connected · run /mcp to check)`、対象が無い `No MCP servers need reconnecting` のどれか。応答の途中でなければ、画面の `⎿` の行と、会話の記録の `<local-command-stdout>` の行に出る。応答の途中では、入力欄の上の枠線の直前の行に右寄せの 1 行の通知（幅に収まらなければ行末を `…` に省略する）として約 8 秒出るのみで、会話の記録に残らない
+        description: 応答の途中でもすぐに実行され、応答は止まらない。つながっているサーバーと、自動の再接続の途中のサーバーは対象に含まれない。結果は、全てに再接続できた `Reconnected {n} of {n} MCP server(s)`、一部か全てに再接続できない `Reconnected {n} of {m} MCP server(s) ({k} still not connected · run /mcp to check)`、対象が無い `No MCP servers need reconnecting` のどれか。応答の途中でなければ、画面の `⎿` の行と、会話の記録の `<local-command-stdout>` の行に出る。応答の途中では、入力欄の上の枠線の直前の行に右寄せの 1 行の通知（幅に収まらなければ行末を `…` に省略する）として約 8 秒出るのみで、会話の記録に残らない。`/mcp` の管理画面は、`▔` の枠線の下に、一覧では `MCP servers`、サーバーの詳細では `MCP server` の行を持ち、カーソルを隠す。Esc 1 回で 1 階層戻る（2.1.358 で確認した）
         refs:
-        - IF-1065-1#
+          - IF-1065-1#
   - name: ファイル
     version: 2.1.287
     entries:
@@ -72,7 +72,7 @@ catalogs:
         kind: フォルダ
         purpose: 有効なプラグインの直下の `bin/` を、Claude Code が Bash のツールの `PATH` に加える。MindStella のセッションが `mindstella` の名前で起動スクリプトを実行する
         refs:
-        - IF-489-56#
+          - IF-489-56#
       - name: hooks/hooks.json
         kind: ファイル
         purpose: プラグインのフック。`SessionStart` で会話を始めるたびにスレッドを AI の未読に戻すスクリプトと、常駐サーバーが落ちていれば起動するスクリプトを呼ぶ。`PreToolUse` で mindstella のツールを呼ぶたびに、呼んだセッションの値をツールの引数 `session` に入れる
