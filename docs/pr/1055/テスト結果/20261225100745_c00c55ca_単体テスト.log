@@ -1,0 +1,2415 @@
+$ npx vitest run --project jsdom frontend/src/shared/hooks/use-drawn-node.test.tsx frontend/src/shared/hooks/use-latest.test.ts frontend/src/shared/core/body-links.test.ts frontend/src/shared/core/body-render.test.ts frontend/src/shared/core/term-tips.test.ts frontend/src/shared/core/post-links.test.ts frontend/src/shared/components/dom-host.test.tsx frontend/src/shared/components/post-body.test.tsx frontend/src/shared/components/markdown-body.test.tsx frontend/src/features/detail/detail-panel/components/body-view.test.tsx frontend/src/features/detail/detail-panel/components/value-text.test.tsx frontend/src/shared/adapters/events-client.test.ts --reporter=verbose
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054
+
+ × |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body 702ms
+   → expected [] to deeply equal [ [ <div><h1></h1></div> ] ]
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > libraryNotice > library_notice 11ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings 24ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_embedded_diff 18ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_removed_in_embedded_diff 10ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_removed_block 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkBody > link_body 12ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkBody > link_body_when_thread_ids 10ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkBody > link_body_when_diff 9ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_code_block 37ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_mount_failed 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_base 12ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_features 12ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_side_toc (side_toc) 19ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_side_toc (default) 9ms
+ × |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_source_changed 33ms
+   → expected [] to deeply equal [ [ <div></div> ] ]
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_side_toc (side_toc) 24ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_side_toc (no_side_toc) 13ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_failed 11ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_media_blocked 252ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_includes 20ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_loading (specified) 17ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_loading (omitted) 17ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_state_key (specified) 78ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_state_key (omitted) 84ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_syntax_url 24ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_includes (includes) 6ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_includes (default) 6ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_host 26ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_diff_source 11ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_state_key (specified) 6ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_state_key (omitted) 9ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (specified_table) 31ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (specified_no_table) 13ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (default_table) 23ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (default_no_table) 14ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markClosedSections > mark_closed_sections (spaced) 96ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markClosedSections > mark_closed_sections (no_space) 35ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markClosedSections > mark_closed_sections_when_no_marker 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markExternalLinks > mark_external_links 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > resolveFileSources > resolve_file_sources 11ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > resolveFileSources > resolve_file_sources_when_media_opener 4ms
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources 7ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (not_found) 2ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (no_etag) 3ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (network_error) 2ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (same) 3ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (changed) 6ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (not_found) 2ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (no_etag) 2ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (network_error) 2ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_poster_only 8ms
+   → root.querySelectorAll is not a function or its return value is not iterable
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > embedWarning > embed_warning: missing 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > embedWarning > embed_warning: unsupported 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > watchEmbedFailures > watch_embed_failures 59ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_changed 6ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > watchEmbedFailures > watch_embed_failures_when_media_opener 56ms
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > watchEmbedFailures の読み込み直し > watch_embed_failures_when_source_replaced 18ms
+   → expected <div class="embed-warning" …(1)>…(2)</div> to be null
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (title_changed) 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (meaning_changed) 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (unrelated_added) 4ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (item_added) 1ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (item_removed) 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (post_removed) 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (alias_added) 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (code_term_added) 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_includes 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_code_in_includes 2ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_base (item) 3ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_base (code_term) 3ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_base (without_base) 4ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_library_missing 3ms
+   → bodyReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown 8ms
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown_when_raw (library_missing) 3ms
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown_when_raw (mount_failed) 2ms
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown_when_raw (after_mount_failed) 5ms
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files 19ms
+   → recheckDrawnFiles is not a function
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_checking (first) 1ms
+   → recheckDrawnFiles is not a function
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_checking (recheck) 10ms
+   → recheckDrawnFiles is not a function
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_destroyed 4ms
+   → recheckDrawnFiles is not a function
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_timeout 6ms
+   → recheckDrawnFiles is not a function
+   → destroyMarkdown is not a function
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location 8ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_value 7ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_code 10ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_across_values 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > htmlSelectionLocation > html_selection_location 5ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range 20ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_unique 8ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_code 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_ambiguous: ambiguous 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_ambiguous: missing 5ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > blockMedia > block_media_when_media_autoplay 18ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_loading 106ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_load_failed 5ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_removed 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_file_tree 10ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_item_id 42ms
+ × |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_unrelated_changed 37ms
+   → expected "mount" to be called 1 times, but got 2 times
+ × |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_reference_added 13ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+stderr | frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (recording)
+An update to ValueText inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ValueText inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ValueText inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (paused)
+An update to ValueText inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ValueText inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ValueText inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (recording) 24ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (paused) 10ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (transcribing) 71ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • HEAD /login
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (null) 8ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_comments 86ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_touch_id 17ms
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_focus_returned 40ms
+   → expected false to be true // Object.is equality
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_touch_term 14ms
+   → expected false to be true // Object.is equality
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_mouse 11ms
+   → expected false to be true // Object.is equality
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_closed 6ms
+   → expected null to be 'term-tip' // Object.is equality
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_index_changed (term) 6ms
+   → expected '' to contain '記録を置くフォルダ'
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_index_changed (item) 10ms
+   → expected '' to contain '保存先の決め方'
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_index_changed (thread) 8ms
+   → expected '' to contain '前のスレッド'
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_button_tooltip (own) 16ms
+   → expected false to be true // Object.is equality
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_button_tooltip (through) 9ms
+   → expected false to be true // Object.is equality
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（before_open） 4ms
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open） 6ms
+   → expected false to be true // Object.is equality
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open_outside） 4ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（closed） 3ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight 18ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_value 6ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_missing 5ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_cleared 5ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (rendered) 10ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (after_view) 44ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (hidden) 24ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (missing) 11ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked 1375ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading 403ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (描いた結果)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing 224ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (描いた結果)
+An update to SearchNormalizer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SearchNormalizer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocatedItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailHeader inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailComments inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (描いた結果)
+An update to MatchesInner inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to MatchImpl inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SearchNormalizer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocatedItem inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to ListScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailHeader inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailComments inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailContent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to MatchImpl inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (描いた結果)
+An update to SearchNormalizer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (原文の差分)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (描いた結果) 741ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (原文の差分) 448ms
+ ✓ |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_wide_table 71ms
+ ✓ |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_diagram_library_loaded 19ms
+ ✓ |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_callback_changed 24ms
+ × |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_unrelated_changed 38ms
+   → expected "vi.fn()" to be called 1 times, but got 2 times
+ × |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_reference_changed (item_added) 23ms
+   → expected [] to deeply equal [ [ <div><p></p></div> ] ]
+ × |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_reference_changed (post_added) 37ms
+   → expected [] to deeply equal [ [ <div><p></p></div> ] ]
+ × |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_reference_changed (summary_changed) 25ms
+   → expected [] to deeply equal [ [ <div><p><a …(3)></a></p></div> ] ]
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered 194ms
+ × |jsdom| frontend/src/shared/core/body-render.test.ts > replaceChangedRanges > replace_changed_ranges_when_destroyed (diff) 38ms
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-render.test.ts > replaceChangedRanges > replace_changed_ranges_when_destroyed (too_large) 6ms
+   → destroyMarkdown is not a function
+ × |jsdom| frontend/src/shared/core/body-render.test.ts > decorateDiagrams > decorate_diagrams_when_destroyed 27ms
+   → expected [] to deeply equal [ Array(1) ]
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source 260ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again 276ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments 192ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments 198ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes 180ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_embedded_include 61ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten 215ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded 212ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host 108ms
+ × |jsdom| frontend/src/shared/components/dom-host.test.tsx > DomHost > dom_host_when_recreated 82ms
+   → expected [ <p></p> ] to deeply equal [ <p></p> ]
+ ✓ |jsdom| frontend/src/shared/components/dom-host.test.tsx > DomHost > dom_host_when_host_passed 6ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded 124ms
+ ✓ |jsdom| frontend/src/shared/core/post-links.test.ts > linkThreadIds > link_thread_ids 18ms
+ × |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (title_changed) 7ms
+   → postReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (unrelated_added) 5ms
+   → postReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (item_removed) 4ms
+   → postReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (post_removed) 2ms
+   → postReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (summary_changed) 2ms
+   → postReferenceKey is not a function
+ × |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (change_set_removed) 2ms
+   → postReferenceKey is not a function
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded 247ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading 199ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark) 235ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff) 236ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_without_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff) 286ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_too_large (rendered)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_without_diff) 218ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_too_large (source)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_too_large (rendered) 283ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_view_switched
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_too_large (source) 322ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_view_switched 278ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives 85ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered)
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered) 155ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source)
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source) 194ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram
+An update to Board inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to CommentScope inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram 81ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_section_closed
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external 100ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external 63ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (no_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_section_closed 333ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (unchanged_in_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_unrelated_changed (markdown)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (no_diff) 178ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (unchanged_in_diff) 83ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_unrelated_changed (html)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_unrelated_changed (markdown) 94ms
+   → expect(element).toBeInTheDocument()
+
+element could not be found in the document
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (item_added)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (term_added)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_unrelated_changed (html) 87ms
+   → expect(element).toBeInTheDocument()
+
+element could not be found in the document
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (item_added) 79ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (html_marked)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (term_added) 70ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_title_changed
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_closed
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (html_marked) 83ms
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_title_changed 50ms
+   → expected [ [ { …(5) } ], [ { …(5) } ] ] to have a length of 1 but got 2
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_closed 48ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ × |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_files_rechecked 50009ms
+   → expected "vi.fn()" to be called at least once
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_error 3ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_visible_after_closed 3ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_closed 4ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_duplicate_ids 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_typing 5ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_opened_while_typing 2ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_voice_target_removed 64ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_reload_log 10ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > checkVoiceDestination > check_voice_destination 8ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > checkVoiceDestination > check_voice_destination_when_unreadable 9ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > reconnectEvents > reconnect_events 2ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > reconnectEvents > reconnect_events_when_not_connected 2ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-drawn-node.test.tsx [ frontend/src/shared/hooks/use-drawn-node.test.tsx ]
+Error: Failed to resolve import "@/shared/hooks/use-drawn-node" from "frontend/src/shared/hooks/use-drawn-node.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054/frontend/src/shared/hooks/use-drawn-node.test.tsx:5:46
+  2  |  import { StrictMode } from "react";
+  3  |  import { describe, expect, test, vi } from "vitest";
+  4  |  import { useDrawnNode } from "@/shared/hooks/use-drawn-node";
+     |                                ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054/frontend/src/sh...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-latest.test.ts [ frontend/src/shared/hooks/use-latest.test.ts ]
+Error: Failed to resolve import "@/shared/hooks/use-latest" from "frontend/src/shared/hooks/use-latest.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054/frontend/src/shared/hooks/use-latest.test.ts:4:26
+  1  |  import { renderHook } from "@testing-library/react";
+  2  |  import { describe, expect, test } from "vitest";
+  3  |  import { useLatest } from "@/shared/hooks/use-latest";
+     |                             ^
+  4  |  describe("useLatest", () => {
+  5  |  	// 同じ ref が最後の値を持つ（正常系）
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/76]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 69 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_files_rechecked
+AssertionError: expected "vi.fn()" to be called at least once
+ ❯ frontend/src/shared/adapters/events-client.test.ts:93:56
+     91|     const beforeReply = recheckDrawnFiles.mock.calls.length;
+     92|     pending.reply?.();
+     93|     await vi.waitFor(() => { expect(recheckDrawnFiles).toHaveBeenCalle…
+       |                                                        ^
+     94|     // 検証
+     95|     expect(beforeReply).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/dom-host.test.tsx > DomHost > dom_host_when_recreated
+AssertionError: expected [ <p></p> ] to deeply equal [ <p></p> ]
+
+- Expected
++ Received
+
+  [
+    <p>
+-     変えた後の本文
++     前の本文
+    </p>,
+  ]
+
+ ❯ frontend/src/shared/components/dom-host.test.tsx:31:31
+     29|     expect(childrenInCreate).toEqual([before]);
+     30|     expect([...host.childNodes]).toEqual([after]);
+     31|     expect(childrenInDestroy).toEqual([after]);
+       |                               ^
+     32|     expect(destroy).toHaveBeenCalledTimes(1);
+     33|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body
+AssertionError: expected [] to deeply equal [ [ <div><h1></h1></div> ] ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     <div>
+-       <h1>
+-         見出し
+-       </h1>
+-     </div>,
+-   ],
+- ]
++ []
+
+ ❯ frontend/src/shared/components/markdown-body.test.tsx:37:40
+     35|     // 検証
+     36|     expect(renderMarkdown).toHaveBeenCalledWith({ source: "# 見出し", tab…
+     37|     expect(destroyMarkdown.mock.calls).toEqual([[rendered]]);
+       |                                        ^
+     38|   });
+     39|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_source_changed
+AssertionError: expected [] to deeply equal [ [ <div></div> ] ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     <div>
+-       前
+-     </div>,
+-   ],
+- ]
++ []
+
+ ❯ frontend/src/shared/components/markdown-body.test.tsx:55:40
+     53|     // 検証
+     54|     expect([...(container.firstElementChild?.childNodes ?? [])].map((n…
+     55|     expect(destroyMarkdown.mock.calls).toEqual([[before]]);
+       |                                        ^
+     56|   });
+     57|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_unrelated_changed
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ frontend/src/shared/components/post-body.test.tsx:118:28
+    116|     hideTermTip(true);
+    117|     // 検証
+    118|     expect(renderMarkdown).toHaveBeenCalledTimes(1);
+       |                            ^
+    119|     expect(button).toBeInTheDocument();
+    120|     expect(tip).toContain("変えた後の題");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_reference_changed (item_added)
+AssertionError: expected [] to deeply equal [ [ <div><p></p></div> ] ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     <div>
+-       <p>
+-         D-2 を確認
+-       </p>
+-     </div>,
+-   ],
+- ]
++ []
+
+ ❯ frontend/src/shared/components/post-body.test.tsx:138:40
+    136|     // 検証
+    137|     expect(container.querySelector(selector)).not.toBeNull();
+    138|     expect(destroyMarkdown.mock.calls).toEqual([[before]]);
+       |                                        ^
+    139|   });
+    140| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_reference_changed (post_added)
+AssertionError: expected [] to deeply equal [ [ <div><p></p></div> ] ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     <div>
+-       <p>
+-         TH-1-2 を確認
+-       </p>
+-     </div>,
+-   ],
+- ]
++ []
+
+ ❯ frontend/src/shared/components/post-body.test.tsx:138:40
+    136|     // 検証
+    137|     expect(container.querySelector(selector)).not.toBeNull();
+    138|     expect(destroyMarkdown.mock.calls).toEqual([[before]]);
+       |                                        ^
+    139|   });
+    140| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_reference_changed (summary_changed)
+AssertionError: expected [] to deeply equal [ [ <div><p><a …(3)></a></p></div> ] ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     <div>
+-       <p>
+-         <a
+-           class="setlink"
+-           href="#diff=C-1"
+-           title="1 回目"
+-         >
+-           まとまり
+-         </a>
+-       </p>
+-     </div>,
+-   ],
+- ]
++ []
+
+ ❯ frontend/src/shared/components/post-body.test.tsx:138:40
+    136|     // 検証
+    137|     expect(container.querySelector(selector)).not.toBeNull();
+    138|     expect(destroyMarkdown.mock.calls).toEqual([[before]]);
+       |                                        ^
+    139|   });
+    140| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources
+TypeError: root.querySelectorAll is not a function or its return value is not iterable
+ ❯ frontend/src/shared/core/body-links.ts:354:72
+
+ ❯ Module.versionFileSources frontend/src/shared/core/body-links.ts:354:41
+ ❯ frontend/src/shared/core/body-links.test.ts:505:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (not_found)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (no_etag)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (network_error)
+TypeError: root.querySelectorAll is not a function or its return value is not iterable
+ ❯ frontend/src/shared/core/body-links.ts:354:72
+
+ ❯ Module.versionFileSources frontend/src/shared/core/body-links.ts:354:41
+ ❯ frontend/src/shared/core/body-links.test.ts:525:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (same)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (changed)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (not_found)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (no_etag)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_recheck (network_error)
+TypeError: root.querySelectorAll is not a function or its return value is not iterable
+ ❯ frontend/src/shared/core/body-links.ts:354:72
+
+ ❯ Module.versionFileSources frontend/src/shared/core/body-links.ts:354:41
+ ❯ frontend/src/shared/core/body-links.test.ts:552:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_poster_only
+TypeError: root.querySelectorAll is not a function or its return value is not iterable
+ ❯ frontend/src/shared/core/body-links.ts:354:72
+
+ ❯ Module.versionFileSources frontend/src/shared/core/body-links.ts:354:41
+ ❯ frontend/src/shared/core/body-links.test.ts:570:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > watchEmbedFailures の読み込み直し > watch_embed_failures_when_source_replaced
+AssertionError: expected <div class="embed-warning" …(1)>…(2)</div> to be null
+
+- Expected:
+null
+
++ Received:
+<div
+  class="embed-warning"
+  role="alert"
+>
+  <span>
+    ファイルが見つかりません。本文のパス: 
+  </span>
+  <code>
+    ../files/a.mp4
+  </code>
+</div>
+
+ ❯ frontend/src/shared/core/body-links.test.ts:678:50
+    676|     await new Promise((resolve) => { setTimeout(resolve, 0); });
+    677|     // 検証
+    678|     expect(root.querySelector(".embed-warning")).toBeNull();
+       |                                                  ^
+    679|     vi.unstubAllGlobals();
+    680|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (title_changed)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (meaning_changed)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (unrelated_added)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (item_added)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (item_removed)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (post_removed)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (alias_added)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key (code_term_added)
+TypeError: bodyReferenceKey is not a function
+ ❯ keyOf frontend/src/shared/core/body-links.test.ts:698:5
+    696|   type Patch = { data?: Record<string, unknown>; posts?: string[] };
+    697|   const keyOf = ({ patch = {}, source = SOURCE, ...texts }: { patch?: …
+    698|     bodyReferenceKey({
+       |     ^
+    699|       source,
+    700|       ...texts,
+ ❯ frontend/src/shared/core/body-links.test.ts:724:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_includes
+TypeError: bodyReferenceKey is not a function
+ ❯ keyOf frontend/src/shared/core/body-links.test.ts:698:5
+    696|   type Patch = { data?: Record<string, unknown>; posts?: string[] };
+    697|   const keyOf = ({ patch = {}, source = SOURCE, ...texts }: { patch?: …
+    698|     bodyReferenceKey({
+       |     ^
+    699|       source,
+    700|       ...texts,
+ ❯ frontend/src/shared/core/body-links.test.ts:734:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_code_in_includes
+TypeError: bodyReferenceKey is not a function
+ ❯ keyOf frontend/src/shared/core/body-links.test.ts:698:5
+    696|   type Patch = { data?: Record<string, unknown>; posts?: string[] };
+    697|   const keyOf = ({ patch = {}, source = SOURCE, ...texts }: { patch?: …
+    698|     bodyReferenceKey({
+       |     ^
+    699|       source,
+    700|       ...texts,
+ ❯ frontend/src/shared/core/body-links.test.ts:744:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_base (item)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_base (code_term)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_base (without_base)
+TypeError: bodyReferenceKey is not a function
+ ❯ keyOf frontend/src/shared/core/body-links.test.ts:698:5
+    696|   type Patch = { data?: Record<string, unknown>; posts?: string[] };
+    697|   const keyOf = ({ patch = {}, source = SOURCE, ...texts }: { patch?: …
+    698|     bodyReferenceKey({
+       |     ^
+    699|       source,
+    700|       ...texts,
+ ❯ frontend/src/shared/core/body-links.test.ts:758:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > bodyReferenceKey > body_reference_key_when_library_missing
+TypeError: bodyReferenceKey is not a function
+ ❯ keyOf frontend/src/shared/core/body-links.test.ts:698:5
+    696|   type Patch = { data?: Record<string, unknown>; posts?: string[] };
+    697|   const keyOf = ({ patch = {}, source = SOURCE, ...texts }: { patch?: …
+    698|     bodyReferenceKey({
+       |     ^
+    699|       source,
+    700|       ...texts,
+ ❯ frontend/src/shared/core/body-links.test.ts:768:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown
+TypeError: destroyMarkdown is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:793:5
+    791|     mount.destroyed.length = 0;
+    792|     // 実行
+    793|     destroyMarkdown(outer);
+       |     ^
+    794|     destroyMarkdown(outer);
+    795|     // 検証
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown_when_raw (library_missing)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown_when_raw (mount_failed)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > destroyMarkdown > destroy_markdown_when_raw (after_mount_failed)
+TypeError: destroyMarkdown is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:813:5
+    811|     const afterRender = mount.destroyed.length;
+    812|     // 実行
+    813|     destroyMarkdown(root);
+       |     ^
+    814|     // 検証
+    815|     expect(afterRender).toBe(destroyed);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files
+TypeError: recheckDrawnFiles is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:856:5
+    854|     version = "v2";
+    855|     // 実行
+    856|     recheckDrawnFiles();
+       |     ^
+    857|     await settle();
+    858|     // 検証
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_checking (first)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_checking (recheck)
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_destroyed
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_timeout
+TypeError: destroyMarkdown is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:837:7
+    835|     vi.useRealTimers();
+    836|     for (const root of drawn.splice(0)) {
+    837|       destroyMarkdown(root);
+       |       ^
+    838|       root.remove();
+    839|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_checking (first)
+TypeError: recheckDrawnFiles is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:877:48
+    875|     const started = fetchMock.mock.calls.length;
+    876|     // 実行
+    877|     for (let count = 0; count < 3; count += 1) recheckDrawnFiles();
+       |                                                ^
+    878|     const during = fetchMock.mock.calls.length;
+    879|     replies.shift()?.(etag("v1"));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_checking (recheck)
+TypeError: recheckDrawnFiles is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:873:7
+    871|       replies.shift()?.(etag("v1"));
+    872|       await settle();
+    873|       recheckDrawnFiles();
+       |       ^
+    874|     }
+    875|     const started = fetchMock.mock.calls.length;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_destroyed
+TypeError: recheckDrawnFiles is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:897:5
+    895|     requests[0]?.reply(etag("v1"));
+    896|     await settle();
+    897|     recheckDrawnFiles();
+       |     ^
+    898|     recheckDrawnFiles();
+    899|     // 実行
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > recheckDrawnFiles > recheck_drawn_files_when_timeout
+TypeError: recheckDrawnFiles is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:926:5
+    924|     const sources = () => [srcOf({ root, selector: "#a" }), srcOf({ ro…
+    925|     // 実行
+    926|     recheckDrawnFiles();
+       |     ^
+    927|     recheckDrawnFiles();
+    928|     await vi.advanceTimersByTimeAsync(6999);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-render.test.ts > replaceChangedRanges > replace_changed_ranges_when_destroyed (diff)
+ FAIL  |jsdom| frontend/src/shared/core/body-render.test.ts > replaceChangedRanges > replace_changed_ranges_when_destroyed (too_large)
+TypeError: destroyMarkdown is not a function
+ ❯ frontend/src/shared/core/body-render.test.ts:42:5
+     40|     replaceChangedRanges({ root, before: rangeBody("前"), after: rangeB…
+     41|     const afterReplace = count();
+     42|     destroyMarkdown(root);
+       |     ^
+     43|     // 検証
+     44|     expect(afterReplace).toBe(during);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-render.test.ts > decorateDiagrams > decorate_diagrams_when_destroyed
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   "<pre><code class=\"language-mermaid\">flowchart LR</code></pre>",
+- ]
++ []
+
+ ❯ frontend/src/shared/core/body-render.test.ts:60:23
+     58|     decorateDiagrams({ root, before: diagram("flowchart LR") });
+     59|     // 検証
+     60|     expect(destroyed).toEqual([diagram("flowchart LR")]);
+       |                       ^
+     61|     expect(root.querySelector("figure.diagram")).not.toBeNull();
+     62|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (title_changed)
+ FAIL  |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (unrelated_added)
+ FAIL  |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (item_removed)
+ FAIL  |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (post_removed)
+ FAIL  |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (summary_changed)
+ FAIL  |jsdom| frontend/src/shared/core/post-links.test.ts > postReferenceKey > post_reference_key (change_set_removed)
+TypeError: postReferenceKey is not a function
+ ❯ keyOf frontend/src/shared/core/post-links.test.ts:32:5
+     30|   const RECORDS: Records = { titles: { "D-1": "保存先" }, changeSets: { "…
+     31|   const keyOf = ({ titles, changeSets, posts }: Records): string =>
+     32|     postReferenceKey({
+       |     ^
+     33|       body: "D-1 と TH-1-2 と [まとまり](#diff=C-1) を確認",
+     34|       titles: (id) => titles[id] ?? null,
+ ❯ frontend/src/shared/core/post-links.test.ts:49:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_focus_returned
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:93:23
+     91|     // 検証
+     92|     expect(afterReturned).toBe(false);
+     93|     expect(tipOpen()).toBe(true);
+       |                       ^
+     94|   });
+     95|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_touch_term
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:104:23
+    102|     term.click();
+    103|     // 検証（1 回目）
+    104|     expect(tipOpen()).toBe(true);
+       |                       ^
+    105|     expect(navigate).not.toHaveBeenCalled();
+    106|     // 実行（2 回目）
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_mouse
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:124:20
+    122|     term.click();
+    123|     // 検証
+    124|     expect(opened).toBe(true);
+       |                    ^
+    125|     expect(navigate).toHaveBeenCalledTimes(1);
+    126|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_closed
+AssertionError: expected null to be 'term-tip' // Object.is equality
+
+- Expected:
+"term-tip"
+
++ Received:
+null
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:142:32
+    140|     vi.useRealTimers();
+    141|     // 検証
+    142|     expect(describedWhileOpen).toBe(TERM_TIP_ID);
+       |                                ^
+    143|     expect(idref.hasAttribute("aria-describedby")).toBe(false);
+    144|     expect(document.getElementById(TERM_TIP_ID)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_index_changed (term)
+AssertionError: expected '' to contain '記録を置くフォルダ'
+
+- Expected
++ Received
+
+- 記録を置くフォルダ
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:178:51
+    176|     const textAfter = hoveredText();
+    177|     // 検証
+    178|     for (const text of before) expect(textBefore).toContain(text);
+       |                                                   ^
+    179|     for (const text of after) expect(textAfter).toContain(text);
+    180|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_index_changed (item)
+AssertionError: expected '' to contain '保存先の決め方'
+
+- Expected
++ Received
+
+- 保存先の決め方
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:178:51
+    176|     const textAfter = hoveredText();
+    177|     // 検証
+    178|     for (const text of before) expect(textBefore).toContain(text);
+       |                                                   ^
+    179|     for (const text of after) expect(textAfter).toContain(text);
+    180|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_index_changed (thread)
+AssertionError: expected '' to contain '前のスレッド'
+
+- Expected
++ Received
+
+- 前のスレッド
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:178:51
+    176|     const textAfter = hoveredText();
+    177|     // 検証
+    178|     for (const text of before) expect(textBefore).toContain(text);
+       |                                                   ^
+    179|     for (const text of after) expect(textAfter).toContain(text);
+    180|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_button_tooltip (own)
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_button_tooltip (through)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:199:23
+    197|     pointerDown({ target: root, pointerType: "mouse" });
+    198|     root.querySelector<HTMLElement>("a.term")?.click();
+    199|     expect(tipOpen()).toBe(true);
+       |                       ^
+    200|     const press = (): KeyboardEvent => {
+    201|       const event = new KeyboardEvent("keydown", { key: "Escape", bubb…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/76]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open）
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:239:47
+    237|     if (close) hideTermTip(true);
+    238|     // 実行・検証
+    239|     expect(hasOpenTip(inside ? root : other)).toBe(expected);
+       |                                               ^
+    240|   });
+    241| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/76]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_unrelated_changed (markdown)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_unrelated_changed (html)
+Error: expect(element).toBeInTheDocument()
+
+element could not be found in the document
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:640:21
+    638|     await act(() => invalidatePreview(queryClient));
+    639|     // 検証
+    640|     expect(element).toBeInTheDocument();
+       |                     ^
+    641|     expect(mount.mock.calls).toHaveLength(drawn);
+    642|     if (name === "markdown") {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/76]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (item_added)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_reference_changed (term_added)
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:665:21
+    663|     await waitFor(() => { expect(container.querySelector(`[data-body-v…
+    664|     expect(element).not.toBeInTheDocument();
+    665|     expect(destroy).toHaveBeenCalledTimes(destroyed);
+       |                     ^
+    666|   });
+    667|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/76]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_title_changed
+AssertionError: expected [ [ { …(5) } ], [ { …(5) } ] ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:682:30
+    680|     hideTermTip(true);
+    681|     // 検証
+    682|     expect(mount.mock.calls).toHaveLength(drawn);
+       |                              ^
+    683|     expect(tip).toContain("変えた後の題");
+    684|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[43/76]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView の再描画の条件 > body_view_when_closed
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:696:21
+    694|     unmount();
+    695|     // 検証
+    696|     expect(destroy).toHaveBeenCalledTimes(1);
+       |                     ^
+    697|   });
+    698| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[44/76]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_unrelated_changed
+AssertionError: expected "mount" to be called 1 times, but got 2 times
+ ❯ frontend/src/features/detail/detail-panel/components/value-text.test.tsx:87:19
+     85|     link?.click();
+     86|     // 検証
+     87|     expect(mount).toHaveBeenCalledTimes(1);
+       |                   ^
+     88|     expect(link).toBeInTheDocument();
+     89|     expect(before).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[45/76]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_reference_added
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ frontend/src/features/detail/detail-panel/components/value-text.test.tsx:104:21
+    102|     // 検証
+    103|     expect(container.querySelector("[data-id='D-2']")).not.toBeNull();
+    104|     expect(destroy).toHaveBeenCalledTimes(1);
+       |                     ^
+    105|     mount.mockRestore();
+    106|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[46/76]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 18 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:398:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ Object.exports.fireFocusEventWithTargetAdjustment node_modules/jsdom/lib/jsdom/living/helpers/focusing.js:103:10
+ ❯ HTMLAnchorElementImpl.focus node_modules/jsdom/lib/jsdom/living/nodes/HTMLOrSVGElement-impl.js:72:14
+ ❯ HTMLAnchorElement.focus node_modules/jsdom/lib/generated/idl/HTMLElement.js:131:34
+ ❯ focusReturned frontend/src/shared/core/focus-targets.ts:37:11
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_focus_returned". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:407:9
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ Object.exports.fireFocusEventWithTargetAdjustment node_modules/jsdom/lib/jsdom/living/helpers/focusing.js:103:10
+ ❯ HTMLAnchorElementImpl.blur node_modules/jsdom/lib/jsdom/living/nodes/HTMLOrSVGElement-impl.js:83:14
+ ❯ HTMLAnchorElement.blur node_modules/jsdom/lib/generated/idl/HTMLElement.js:140:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:89:11
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_focus_returned". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:398:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ Object.exports.fireFocusEventWithTargetAdjustment node_modules/jsdom/lib/jsdom/living/helpers/focusing.js:103:10
+ ❯ HTMLAnchorElementImpl.focus node_modules/jsdom/lib/jsdom/living/nodes/HTMLOrSVGElement-impl.js:72:14
+ ❯ HTMLAnchorElement.focus node_modules/jsdom/lib/generated/idl/HTMLElement.js:131:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:90:11
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_focus_returned". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:425:38
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:227:9
+ ❯ fireAnEvent node_modules/jsdom/lib/jsdom/living/helpers/events.js:18:36
+ ❯ HTMLAnchorElementImpl.click node_modules/jsdom/lib/jsdom/living/nodes/HTMLElement-impl.js:85:5
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_touch_term". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:438:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ fireAnEvent node_modules/jsdom/lib/jsdom/living/helpers/events.js:18:36
+ ❯ HTMLAnchorElementImpl.click node_modules/jsdom/lib/jsdom/living/nodes/HTMLElement-impl.js:85:5
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_touch_term". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:120:11
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:1632:35
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_mouse". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:438:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ fireAnEvent node_modules/jsdom/lib/jsdom/living/helpers/events.js:18:36
+ ❯ HTMLAnchorElementImpl.click node_modules/jsdom/lib/jsdom/living/nodes/HTMLElement-impl.js:85:5
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_mouse". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:135:11
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:1632:35
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_closed". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:402:9
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:138:11
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:1632:35
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_closed". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_index_changed (term)". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_index_changed (term)". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ hoveredText frontend/src/shared/core/term-tips.test.ts:168:12
+ ❯ frontend/src/shared/core/term-tips.test.ts:173:24
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_index_changed (item)". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ hoveredText frontend/src/shared/core/term-tips.test.ts:168:12
+ ❯ frontend/src/shared/core/term-tips.test.ts:176:23
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_index_changed (item)". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:438:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ fireAnEvent node_modules/jsdom/lib/jsdom/living/helpers/events.js:18:36
+ ❯ HTMLAnchorElementImpl.click node_modules/jsdom/lib/jsdom/living/nodes/HTMLElement-impl.js:85:5
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_button_tooltip (own)". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ frontend/src/shared/core/term-tips.ts:384:27
+    382|     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("d…
+    383|     const entries = ids.flatMap((id): TermTipEntry[] => {
+    384|       const found = index.byId.get(id);
+       |                           ^
+    385|       return found === undefined ? [] : [{ kind: found.kind, item: fou…
+    386|     });
+ ❯ markOf frontend/src/shared/core/term-tips.ts:383:25
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:438:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ fireAnEvent node_modules/jsdom/lib/jsdom/living/helpers/events.js:18:36
+ ❯ HTMLAnchorElementImpl.click node_modules/jsdom/lib/jsdom/living/nodes/HTMLElement-impl.js:85:5
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "attach_term_tips_when_button_tooltip (through)". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:236:21
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:2886:64
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "has_open_tip（open）". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:236:21
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:2886:64
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "has_open_tip（open_outside）". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'byId')
+ ❯ markOf frontend/src/shared/core/term-tips.ts:377:27
+    375|     }
+    376|     if (idMark !== null) {
+    377|       const found = index.byId.get(idMark.getAttribute("data-id") ?? i…
+       |                           ^
+    378|       return found === undefined ? null : { mark: idMark, entries: [{ …
+    379|     }
+ ❯ HTMLDivElement.<anonymous> frontend/src/shared/core/term-tips.ts:392:19
+ ❯ HTMLDivElement.callTheUserObjectsOperation node_modules/jsdom/lib/generated/idl/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLAnchorElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLAnchorElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLAnchorElement.dispatchEvent node_modules/jsdom/lib/generated/idl/EventTarget.js:241:34
+ ❯ frontend/src/shared/core/term-tips.test.ts:236:21
+ ❯ node_modules/vitest/dist/chunks/run.CjdgFZiW.js:2886:64
+
+This error originated in "frontend/src/shared/core/term-tips.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "has_open_tip（closed）". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  12 failed (12)
+      Tests  69 failed | 130 passed (199)
+     Errors  18 errors
+   Start at  10:07:46
+   Duration  53.94s (tests 68%, environment 15%, setup 10%, import 4%, transform 3%)
+
+終了コード: 1
+
+## 実装の前から pass した追加のテスト
+
+- body_view_when_reference_changed (html_marked): HTML の本文は、行のマーカーが変わると今も再描画される。
+  frontend/src/features/detail/detail-panel/components/body-view.tsx の create が、markedBodyOf の結果で描き、依存に index の全体を含むため（b57ca3ac）。
+
+## fail の原因
+
+全て実装が無いことによる。use-drawn-node・use-latest の 2 ファイルと、destroyMarkdown・recheckDrawnFiles・bodyReferenceKey・postReferenceKey が無く、versionFileSources・attachTermTips の引数が設計書と異なる。
