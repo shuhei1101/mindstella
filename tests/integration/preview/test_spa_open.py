@@ -2354,7 +2354,8 @@ def test_normal_when_media_played_while_recording(
     dialog.locator(BLOCKED_MARK).click()
     # 検証（再生せず、帯に同じ通知を出し、一時停止のまま経過の時間が止まっている）
     expect(band).to_be_visible()
-    assert cast('object', dialog.locator("video, audio").first.evaluate("(m) => m.paused && !m.hasAttribute('controls')")) is True
+    expect(dialog.locator("audio")).to_be_hidden()
+    assert cast('object', dialog.locator("audio").evaluate("(m) => m.paused")) is True
     expect(form.get_by_role("button", name="再開")).to_be_visible()
     expect(page.get_by_role("button", name=PAUSED_INDICATOR)).to_be_visible()
     assert elapsed.inner_text() == paused_at
@@ -2518,7 +2519,7 @@ AUTOPLAY_MEDIA_BODY = (
     "打ち合わせの記録の段落。\n\n" * 120
     + "![1 つ目](../files/clip.mp4){autoplay}\n\n"
     + "打ち合わせの記録の段落。\n\n" * 120
-    + "![音声](../files/voice.m4a){autoplay}\n\n"
+    + "![音声](../files/voice.mp3){autoplay}\n\n"
     + "打ち合わせの記録の段落。\n\n" * 120
     + "![2 つ目](../files/after.mp4){autoplay}\n"
 )
@@ -2545,7 +2546,7 @@ def test_normal_when_autoplay_media_entered_while_recording(
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": AUTOPLAY_MEDIA_BODY})
     put_file(root, "clip.mp4", CLIP_4S_MP4)
-    put_file(root, "voice.m4a", CLIP_4S_MP4)
+    put_file(root, "voice.mp3", VOICE_MP3)
     put_file(root, "after.mp4", CLIP_4S_MP4)
     page.add_init_script(FAKE_MIC_SCRIPT)
     page.add_init_script(PLAY_COUNTER_SCRIPT)
@@ -2560,10 +2561,10 @@ def test_normal_when_autoplay_media_entered_while_recording(
     expect(body.locator(BLOCKED_MARK)).to_have_count(3)
     expect(body.locator(SEEK_SLIDER)).to_have_count(3)
     elapsed = form.locator("span[aria-hidden=true]").filter(has_text=ELAPSED).first
-    before = elapsed.inner_text()
     first.evaluate(ENTER_VIEWPORT_JS)
-    # 検証（動画を読み込んでも再生を始めず、録音中の表示が消えず、経過の時間が進む）
+    # 検証（動画を読み込んでも再生を始めず、録音中の表示が消えず、読み込んだ後も経過の時間が進む）
     page.wait_for_function("(m) => m.readyState >= 1", arg=first.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    before = elapsed.inner_text()
     expect(elapsed).not_to_have_text(before, timeout=UPDATE_TIMEOUT_MS)
     assert cast("object", first.evaluate("(m) => m.paused")) is True
     assert cast("object", page.evaluate("window.__plays")) == 0
@@ -2573,8 +2574,12 @@ def test_normal_when_autoplay_media_entered_while_recording(
     expect(form.get_by_role("button", name="再開")).to_be_visible()
     paused_at = elapsed.inner_text()
     audio.evaluate(ENTER_VIEWPORT_JS)
-    # 検証（音声を読み込んでも再生を始めず、一時停止のまま経過の時間が止まっている）
-    page.wait_for_function("(m) => m.readyState >= 1", arg=audio.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    # 検証（音声を読み込んでスライダーの範囲が音声の長さになり、再生を始めず、一時停止のまま経過の時間が止まっている）
+    page.wait_for_function(
+        "([slider, media]) => media.readyState >= 1 && media.duration > 0 && Number(slider.max) === media.duration",
+        arg=[body.locator(SEEK_SLIDER).nth(1).element_handle(), audio.element_handle()],
+        timeout=UPDATE_TIMEOUT_MS,
+    )
     page.wait_for_timeout(PERSIST_WAIT_MS)
     assert cast("object", audio.evaluate("(m) => m.paused")) is True
     assert cast("object", page.evaluate("window.__plays")) == 0

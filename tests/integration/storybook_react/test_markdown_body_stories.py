@@ -606,7 +606,7 @@ _BARS_JS = """() => [...document.querySelectorAll('.md button[aria-label="録音
     width: m.width,
     height: m.height,
     seek: bar.querySelector('input[type="range"][aria-label="再生位置"]') !== null,
-    controls: media.hasAttribute('controls'),
+    controls: media.hasAttribute('controls') && getComputedStyle(media).visibility !== 'hidden',
     bottom: media.tagName !== 'VIDEO' || Math.abs(b.bottom - v.bottom) < 1,
     inside: b.right <= body.right + 0.5,
   };
@@ -614,7 +614,7 @@ _BARS_JS = """() => [...document.querySelectorAll('.md button[aria-label="録音
 
 
 def test_media_blocked(open_story: OpenStory) -> None:
-    """録音中の動画と音声。再生バーを削除し、動画の下端と音声の位置にマーカーと再生位置のスライダーのバーを配置し、表のセルの再生のボタンで開いたダイアログの動画にも配置する（正常系）。"""
+    """録音中の動画と音声。動画の再生バーを削除し、音声の再生バーを見えなくして、動画の下端と音声の位置にマーカーと再生位置のスライダーのバーを配置し、表のセルの再生のボタンで開いたダイアログの動画にも配置する（正常系）。"""
     # 準備・実行（ストーリーの play がマーカーを押す）
     page = _open(open_story, "media-blocked")
     page.wait_for_selector(BLOCKED_MARK, timeout=STORY_TIMEOUT_MS)
