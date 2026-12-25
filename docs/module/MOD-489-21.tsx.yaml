@@ -203,4 +203,8 @@ notes:
     `onOpen`・`onHeading`・`onChangeSet`・`onDiagram` と、ツールチップが参照する索引・スレッドの引き方は、`useLatest`（モジュール構成『use-latest』）で参照する。本文を再描画しない間に使用する側の関数が替わっても、押した時に今の関数を呼ぶため
   片付け: '`create` が返却する `destroy` は、見出しへのスクロールの予約を取り消し、`destroyMarkdown`（モジュール構成『body-links』）を呼ぶ。HTML の本文は mdmark で描かないため、片付けるものが無い'
   描く時の索引: '`create` の中の `linkBody` には、`create` を作った描画の索引とスレッドの引き方を指定し、`useLatest` の値を使用しない。React は子の `DomHost` の `useEffect` を `BodyView` の `useEffect` より先に実行するため、`useLatest` の値は `create` が動く時点でまだ前の索引である。前の索引で描くと、追加した項目の ID が文字のまま残り、`bodyReferenceKey` が次に変わるまで再描画されない。索引を `create` の依存に含めない理由（`bodyReferenceKey` が代わりに変わる）を、依存の検査を止めるコメントに記載する。比較元の本文は、差分を「描いた結果」で描く場合のみ `bodyReferenceKey` の `base` に指定する。確認は `test_body_view_when_reference_changed`'
+  再利用と新規作成の判定（#1054）: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `renderedBaseOf`（内部の関数。「描いた結果」の差分で描く比較元） | base・rendered・比較元 | このファイルの `create` にある同じ判定 2 か所 | 既存を広げる（`bodyReferenceKey` の `base` の指定で 3 か所目になるため 1 つにまとめる） |
 visibility: internal

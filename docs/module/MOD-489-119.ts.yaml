@@ -119,4 +119,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `postReferenceKey` | 参照・key・ID・再描画・findRecordIds | 『record-ids』の `findRecordIds`（索引から項目を引く）、『body-links』の `bodyReferenceKey` | 別に新規作成する。書き込みの本文は、索引ではなく `titles` から引き、用語のマーカーを付けず、まとまりのリンクを持つ。1 つにまとめると、分岐用の引数が増える。ID の判定は `RECORD_ID_PATTERN` と `resolveThreadId` を使用する |
+    | `DIFF_PARAM`（内部の定数。`diff` の引数の正規表現） | diff=・まとまりのリンク | このファイルの `linkChangeSets`（描いたリンクの `href` を解析する） | 別に新規作成する。再描画の判定は描く前に実行し、リンクの要素を参照できない |
 visibility: internal

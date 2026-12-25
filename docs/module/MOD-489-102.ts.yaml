@@ -790,6 +790,11 @@ notes:
     | `termMatchesOf`（内部の関数。単語の一致と項目の ID） | マーカー・一致・`byWord`・`collectMatches` | このファイルの `linkBody` の前半 | 既存を広げる（`linkBody` から切り出し、`bodyReferenceKey` と共用する。判定と描画で一致の求め方が異なると、再描画が漏れるため） |
     | `destroyMarkdown` | destroy・片付け・unmount | 無し（`destroy` を呼ぶ箇所が無い） | 別に新規作成する |
     | `recheckDrawnFiles` | 再確認・`HEAD`・`ETag`・バージョン | このファイルの `versionFileSources` | 別に新規作成する。1 つの本文の問い合わせは `versionFileSources` を広げて使用し、こちらは描いた本文の全てを対象にして回数を制限する |
+    | `startFileCheck`・型 `DrawnBody`（内部。1 つの本文の確認の開始と状態） | 確認・check・flying・1 回にまとめる | 『use-single-flight』の `useSingleFlight` | 別に新規作成する。`useSingleFlight` は React のフックで、途中の依頼を捨てる。こちらは、終えた後に 1 回再実行する |
+    | `embedWarningOf`（内部。要素の後ろの警告） | embed-warning・nextElementSibling | このファイルの `watchEmbedFailures` にある同じ判定 2 か所 | 既存を広げる（3 か所目になるため 1 つにまとめる） |
+    | `reloadEmbed`（内部。警告の削除と読み込み直し） | load・読み込み直し・警告 | 無し | 別に新規作成する |
+    | `FILE_ATTRS`・`MEDIA_SOURCE_ATTRS`（内部の定数） | src・poster・data-media-src | このファイルの `FILE_SOURCE_SELECTORS` | `FILE_ATTRS` は `FILE_SOURCE_SELECTORS` から作成する。`MEDIA_SOURCE_ATTRS` は、警告の対象かという別の意味を持つため別に新規作成する |
+    | `INLINE_CODE`（内部の定数。インラインコードの正規表現） | インラインコード・`code` | このファイルの `linkBody`（描いた `code` の要素を探す）、`includes.ts` と `doc-export.ts` の `INLINE_CODE`（どちらも非公開） | 別に新規作成する。再描画の判定は描く前に実行し、要素を参照できない。2 つの `INLINE_CODE` は、インラインコードを行から除くための正規表現で、中の文字列を取得できず、HTML の `code` を対象にしない |
     | `FILE_CHECK_TIMEOUT_MS` | 待ちの上限・timeout・7000 | 『thread-ids』の `REVEAL_TIMEOUT_MS` | 別に新規作成する。待つ対象と根拠の実測が異なる |
   本文が参照する値の範囲: |-
     `bodyReferenceKey` の対象は、`linkBody` がリンクとマーカーを付ける範囲を全て含める。
