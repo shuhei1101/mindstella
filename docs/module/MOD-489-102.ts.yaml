@@ -313,7 +313,7 @@ functions:
       - name: test_block_media_when_audio
         case: 正常
         summary: 音声は、再生させない間も再生バーを残してバーの入れ物で包み、戻すと元の位置に戻す
-        condition: '`controls` を持つ `audio` を 1 つ持つ要素へ `blockMedia` を適用して戻す'
+        condition: '`controls` を持つ `audio` を 1 つ持つ要素を文書に配置し、その要素へ `blockMedia` を適用して戻す'
         mock: なし
         expected: 適用した間は `audio` が `controls` を持ち、親が class `media-blocked-audio` を持つ入れ物で、入れ物の中に録音中のマーカーとスライダーがある。戻した後は `audio` が元の親の直下にあり、`controls` を持ち、入れ物が無い
   - name: selectionLocation
