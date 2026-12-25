@@ -47,7 +47,7 @@ docs:
     status: todo
   - page: docs/module/MOD-489-102.ts.yaml
     new: false
-    change: 本文が参照する値の判定と、renderMarkdown の片付けの手段を追加する
+    change: 本文が参照する値の判定と、renderMarkdown の片付けの手段と、描いた後のファイルの再確認（変わったファイルの要素のみ ?v= を替える。失敗・後からの配置・通知の重なりを含む）を追加する
     status: todo
   - page: docs/module/MOD-489-103.ts.yaml
     new: false
@@ -77,6 +77,12 @@ docs:
     new: false
     change: attachTermTips が、出す時に最新の索引とスレッドを参照する方法と、付けた後に索引が変わった場合の単体テストを追加する
     status: todo
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 描いた後のファイルの再確認について、100 件での反映までの時間（NFR-50）と、応答を待つ上限（NFR-51）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:37:06.755991+00:00'
 scope_out:
   - item: iPad で動画の多い文書の操作が重い件の解消の確認
     reason: 再描画が原因であることを実機で確認していない。shuhei1101/mdmark#1084 が扱う
