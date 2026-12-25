@@ -2378,6 +2378,67 @@ def test_normal_when_media_played_while_recording(
     page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
 
 
+# 行の詳細の中に配置する見出し
+ROW_DETAIL_HEADING = "詳細の中の見出し"
+
+# 80 行の表の 40 行目に、見出しと 60 行の表を持つ行の詳細を付けた資料の本文
+ROW_DETAIL_BODY = (
+    "| 名前 | 値 |\n| --- | --- |\n"
+    + "".join(f"| 行{number} | 値 |\n" for number in range(1, 81))
+    + f'\n<!-- row-detail: {{"at": 40}} -->\n\n### {ROW_DETAIL_HEADING}\n\n| 中の列 | 中の値 |\n| --- | --- |\n'
+    + "".join(f"| 中{number} | 値 |\n" for number in range(1, 61))
+    + "\n<!-- /row-detail -->\n"
+)
+
+# 本文のスクロール領域・外側の表の見出し行・行の詳細の見出し・中の表とその見出し行の、上端か下端の位置を返却する
+ROW_DETAIL_POSITIONS_JS = """(outer) => {
+    const inner = outer.querySelector('table');
+    const box = (element) => element.getBoundingClientRect();
+    let area = outer.parentElement;
+    while (!(area.scrollHeight > area.clientHeight && getComputedStyle(area).overflowY === 'auto')) area = area.parentElement;
+    return {
+        areaTop: box(area).top,
+        areaBottom: box(area).bottom,
+        outerHeadBottom: box(outer.tHead.rows[0].cells[0]).bottom,
+        headingTop: box(outer.querySelector('[data-heading]')).top,
+        headingBottom: box(outer.querySelector('[data-heading]')).bottom,
+        innerTop: box(inner).top,
+        innerHeadTop: box(inner.tHead.rows[0].cells[0]).top,
+    };
+}"""
+
+
+def test_normal_when_heading_in_row_detail_selected(page: Page, make_item: MakeItem, write_preview: WritePreview) -> None:
+    """目次から表の閉じた行の詳細の中の見出しへ移ると、その詳細を開き、表の見出し行に隠れない位置に見出しを出す（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": ROW_DETAIL_BODY})
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    outer = panel.locator(".md:not(.md-value) table").first
+    detail = outer.locator("tr.mdmark-row-detail")
+    expect(detail).to_be_hidden(timeout=UPDATE_TIMEOUT_MS)
+    # 実行
+    show = panel.get_by_role("button", name="目次を表示")
+    expect(show).to_be_enabled()
+    show.click()
+    panel.get_by_role("navigation", name="右側の目次").get_by_role("link", name=ROW_DETAIL_HEADING).click()
+    # 検証（行の詳細が開き、見出しが外側の表の見出し行の下に出る）
+    expect(detail).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    expect(outer.get_by_role("heading", name=ROW_DETAIL_HEADING)).to_be_in_viewport(ratio=1)
+    opened = as_dict(cast("object", outer.evaluate(ROW_DETAIL_POSITIONS_JS)))
+    assert as_float(opened["headingTop"]) >= as_float(opened["outerHeadBottom"])
+    assert as_float(opened["headingBottom"]) <= as_float(opened["areaBottom"])
+    assert abs(as_float(opened["innerHeadTop"]) - as_float(opened["innerTop"])) <= 2
+    # 実行（中の表の途中までスクロールする）
+    outer.locator("table").get_by_role("cell", name="中30", exact=True).evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+    # 検証（中の表の見出し行が、本文のスクロール領域の上端に留まる）
+    page.wait_for_function(
+        f"(outer) => {{ const p = ({ROW_DETAIL_POSITIONS_JS})(outer); return p.innerTop < p.areaTop && Math.abs(p.innerHeadTop - p.areaTop) <= 2; }}",
+        arg=outer.element_handle(),
+        timeout=UPDATE_TIMEOUT_MS,
+    )
+
+
 # 本文の先頭と末尾に動画を持ち、間に画面の高さの 3 倍を超える段落を持つ資料の本文
 DISTANT_MEDIA_BODY = "![先頭](../files/clip.mp4)\n\n" + "打ち合わせの記録の段落。\n\n" * 120 + "![末尾](../files/far.mp4)\n"
 
