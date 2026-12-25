@@ -135,4 +135,4 @@ scope_out:
     plan: none
   - item: 最新の値を ref に記録する既存の 6 か所（use-thread-links・use-voice-input・detail-comments・use-review-editing・board・use-focus-return）の useLatest への置き換え
     reason: この変更で触らない関数で、置き換えても動作が変わらない。今回追加する useLatest を前提にするため、マージの前に起票する
-    plan: to_file
+    plan: '#1056'
