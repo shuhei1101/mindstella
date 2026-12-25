@@ -29,7 +29,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/launch.py
     usecase: MCP サーバーへの接続をやり直す
     summary: 『MindStella のセッションの MCP の再接続』の応答を打ち切る秒数。画面の確認・貼り付け・移し替えが済むまでの余裕を加える
-    value: '`mcp_reconnect.RESULT_TIMEOUT_SEC + mcp_reconnect.NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC`（69 秒）'
+    value: '`reconnect_limits.RESULT_TIMEOUT_SEC + reconnect_limits.NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC`（69 秒）'
     refs:
       - IF-489-56#constraints[session のサブコマンド]
   - name: SESSION_LIST_TIMEOUT_SEC
@@ -480,6 +480,6 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `run_reconnect_mcp`・`RECONNECT_REQUEST_TIMEOUT_SEC` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[mcp_reconnect.py](id:MOD-1065-2)』の定数を使用する |
+    | `run_reconnect_mcp`・`RECONNECT_REQUEST_TIMEOUT_SEC` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[reconnect_limits.py](id:MOD-1065-3)』の定数を使用する |
     | `SESSION_LIST_TIMEOUT_SEC` | timeout・打ち切り・一覧・`_STATUS_TIMEOUT_SEC` | `_STATUS_TIMEOUT_SEC`（移し替えを待たない経路の 2 秒）、`_REQUEST_MARGIN_SEC`（移し替えが済むまでの余裕の 10 秒） | 既存を使用する。値は `_REQUEST_MARGIN_SEC` を参照し、用途が分かる名前を付ける |
     | `_workspace_id_from`・`_last_session`・`_detail_of`・`_print_reconnect_result`・`_RejectedError`（`run_reconnect_mcp` の分割） | ワークスペースの ID・一覧・detail・結果の出力・例外 | 『[workspace_id.py](id:MOD-859-2)』の `workspace_id_of`、このファイルの `PluginNotInstalledError` | 別に新規作成する。フォルダからの ID の取得は `workspace_id_of` を使用する。`PluginNotInstalledError` は意味が違う |

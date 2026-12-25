@@ -17,6 +17,7 @@ import state
 from claude_input import InputTarget
 from errors import ApiError
 from project_index import ProjectIndexError
+from reconnect_limits import NOTICE_CLEAR_TIMEOUT_SEC, RESULT_TIMEOUT_SEC
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -30,14 +31,8 @@ logger = logging.getLogger("mindstella.mcp_reconnect")
 # ペインへ貼る Claude Code のコマンド
 RECONNECT_COMMAND = "/mcp reconnect all"
 
-# Enter を送信してから、結果が出るのを待つ秒数（応答しないサーバーは、Claude Code が 30 秒で打ち切る）
-RESULT_TIMEOUT_SEC = 46.0
-
 # 結果を待つ秒数を上書きする環境変数
 _RESULT_TIMEOUT_ENV = "MINDSTELLA_MCP_RECONNECT_TIMEOUT"
-
-# 前の再接続の結果の通知が消えるのを待つ秒数（通知は約 8 秒で消える）
-NOTICE_CLEAR_TIMEOUT_SEC = 13.0
 
 # Esc を 1 回送信してから、管理画面の表示が変わるのを待つ秒数
 PANEL_CLOSE_TIMEOUT_SEC = 0.2

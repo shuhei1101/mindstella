@@ -328,6 +328,8 @@ items:
     summary: "サーバー / 起動 / check_env.py"
   - page: MOD-853-1.py.yaml
     summary: "サーバー / 起動 / ports.py"
+  - page: MOD-1065-3.py.yaml
+    summary: サーバー / 起動 / reconnect_limits.py
   - page: MOD-489-162.py.yaml
     summary: "ワークスペースのスキーマ違反・ID の重複・参照切れ・本文のずれを問題として洗い出す。読み書きと検証だけに依存し、ファイルを書かない。"
   - page: MOD-649-3.py.yaml

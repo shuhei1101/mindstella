@@ -103,7 +103,7 @@ notes:
     | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
     | 10 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body`・`claude_screen` | 互いに import しない |
     | 11 | `check_env`・`inject_session`・`files_serve`・`server_log`・`single_flight`・`stop_after_response` | 互いに import しない |
-    | 12 | `ports` | - |
+    | 12 | `ports`・`reconnect_limits` | 互いに import しない |
 
     <!-- /table -->
   依存の向きの検査: '`pyproject.toml` の `[tool.importlinter]` に「依存の向き」の層を layers の契約で記載し、[lint_imports.py](id:MOD-859-3) が `scripts/` の各モジュールを一時フォルダのパッケージとして見せて import-linter で検査する。契約の `root_packages` と `scripts/*.py` の食い違いも検査し、どちらかが合わなければ 0 以外で終了する（テスト手順の TL-7 の lint）'

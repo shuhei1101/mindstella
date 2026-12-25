@@ -1295,6 +1295,15 @@ files:
   related:
   - to: MOD-853-1
     type: implements
+- path: skills/mindmap/scripts/reconnect_limits.py
+  name: MCP の再接続で待つ上限
+  description: MCP の再接続の結果と、前の通知が消えるのを待つ上限を持ち、再接続の処理と起動のコマンドが参照する。待つ上限を変更する際に参照する。
+  tags:
+  - tool:mcp
+  - topic:セッション
+  related:
+  - to: MOD-1065-3
+    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
   name: タスク・資料の種類のキーを改名する手順
   description: v0.14.0 の移し替えで、タスク・資料の種類のキー `kind` を `task_type`・`doc_type` に改名する。v0.14.0 の移し替えの手順を変更するときに読む。

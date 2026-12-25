@@ -26,8 +26,8 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, TypeGuard, cast
 
-from mcp_reconnect import NOTICE_CLEAR_TIMEOUT_SEC, RESULT_TIMEOUT_SEC
 from ports import MINDSTELLA_DEFAULT_PORT
+from reconnect_limits import NOTICE_CLEAR_TIMEOUT_SEC, RESULT_TIMEOUT_SEC
 from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:

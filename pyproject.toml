@@ -165,6 +165,7 @@ root_packages = [
     "project_index",
     "read_point",
     "readme",
+    "reconnect_limits",
     "record_types",
     "reflection_restart",
     "register",
@@ -215,5 +216,5 @@ layers = [
     "kinds : errors : record_types : server_context : tag_text : local_rule : readme : workspace_id : tool_inputs",
     "register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body | claude_screen",
     "check_env | inject_session | files_serve | server_log | single_flight | stop_after_response",
-    "ports",
+    "ports | reconnect_limits",
 ]

@@ -63,23 +63,6 @@ constants:
     value: '"/mcp reconnect all"'
     refs:
       - LIB-489-4#
-  - name: RESULT_TIMEOUT_SEC
-    title: 結果を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
-    usecase: MCP サーバーへの接続をやり直す
-    summary: Enter を送信してから、結果が出るのを待つ秒数。環境変数 `MINDSTELLA_MCP_RECONNECT_TIMEOUT` があればその値にする
-    value: '46.0'
-    refs:
-      - NFR-489-1#requirements[MCP の再接続の結果を待つ上限]
-      - CFG-489-1#
-  - name: NOTICE_CLEAR_TIMEOUT_SEC
-    title: 前の通知を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
-    usecase: MCP サーバーへの接続をやり直す
-    summary: 前の再接続の結果の通知が消えるのを待つ秒数
-    value: '13.0'
-    refs:
-      - NFR-489-1#requirements[MCP の再接続の通知が消えるのを待つ上限]
   - name: PANEL_CLOSE_TIMEOUT_SEC
     title: 管理画面の変化を待つ上限
     container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
@@ -307,7 +290,7 @@ functions:
       - name: test_resolve_target_when_rejected
         case: 異常
         summary: 入力できない状態を区別する
-        condition: '`parametrize`: ID が一覧に無い / `session` が違う / `status` が `stopped` / `close_pending` が真 / `pid` が無い / 設定のファイルに行が無い / 設定のファイルが無い'
+        condition: '`parametrize`: ID が一覧に無い / `session` が違う / `status` が `stopped` / `close_pending` が真 / `pid` が無い / 設定のファイルに行が無い / 設定のファイルの `sources` が並びでない'
         mock: なし（一時フォルダ）
         expected: '`status` と `stage` が、404 `workspace` / 404 `session` / 409 `not_running`（`session_status` が `stopped`）/ 409 `close_pending` / 409 `process_ended` / 404 `workspace` / 502 `source`'
         exception: 対象の状態ごとの条件
@@ -759,7 +742,7 @@ functions:
         condition: tmux の失敗（502、`paste`）
         message: 'ペインの画面を操作できませんでした: tmux {サブコマンド}: {理由}'
 notes:
-  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する。『[claude_input.py](id:MOD-489-144)』・『[claude_screen.py](id:MOD-1065-1)』・『state.py』・『project_index.py』・『errors.py』を import し、『sessions.py』を import しない
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する。『[claude_input.py](id:MOD-489-144)』・『[claude_screen.py](id:MOD-1065-1)』・『state.py』・『project_index.py』・『errors.py』・『[reconnect_limits.py](id:MOD-1065-3)』を import し、『sessions.py』を import しない
   鍵を取る順: 再接続の鍵 → ペインの入力の鍵 → 貼り付けの鍵の順に取る。コメントの入力（`enter_to_claude`）は再接続の鍵を取らないため、再接続の結果を待つ間もコメントを入力できる
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -770,7 +753,7 @@ notes:
     | `_prepare_screen`・`_read_screen`（画面の準備） | 画面・capture-pane・Esc・send-keys・管理画面 | 『[sessions.py](id:MOD-531-4)』の `_paste`（貼り付けのみ） | 別に新規作成する。tmux の呼び出しは、既存の `TmuxCommandRunner` を使用する |
     | `_enter_command`（コマンドの入力） | 貼り付け・paste・Enter・入力 | 『[claude_input.py](id:MOD-489-144)』の `paste_to_pane`・`is_session_alive`、『sessions.py』の `_paste` | 既存を使用する。`paste_to_pane` を、鍵と失敗の変換を加えて呼ぶ |
     | `_wait_result`・`parse_result_line`・`ReconnectResult`（結果の取得） | 結果・会話の記録・jsonl・待つ・poll・delivery | 『[claude_input.py](id:MOD-489-144)』の `find_delivery`（入力が会話に入ったかを確認する） | 別に新規作成する。追記の読み込みは、`find_delivery` から `read_appended` に分けて共用する |
-    | `RESULT_TIMEOUT_SEC` などの待ちの定数 | timeout・待つ上限・再接続 | 無い | 別に新規作成する |
+    | `PANEL_CLOSE_TIMEOUT_SEC` などの待ちの定数 | timeout・待つ上限・再接続 | 無い | 別に新規作成する。起動のコマンドも参照する 2 つは『[reconnect_limits.py](id:MOD-1065-3)』に配置する |
     | `ReconnectOutcome`（結果の種類） | 結果・outcome・result・Literal | 無い | 別に新規作成する。`ReconnectResult.result` と `HINTS` のキーが使用する |
     | `_enter_when_ready`・`_close_panel`・`_find_notice`・`_find_command_output`（処理の分割） | 待つ・閉じる・通知・出力・Esc | 無い | 別に新規作成する。1 つの関数の中の抽象度をそろえるために分ける |
     | `_call_tmux`（失敗を 502 にする tmux の呼び出し） | tmux・run・-S・ソケット | 『[sessions.py](id:MOD-531-4)』の `TmuxRunner.run`（失敗を変換しない） | 既存の `ctx.tmux.run` を使用し、ソケットの指定と失敗の変換のみを加える |
