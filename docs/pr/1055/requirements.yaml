@@ -2,7 +2,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
     impact: changed
-    detail: 開いている文書と関係しない記録・コメントが変わっても、本文と再生中の動画がそのまま残る正常シナリオを追加する。本文にある ID の項目が後から追加された場合は、リンクになる
+    detail: 開いている文書と関係しない記録・コメントが変わっても、本文と再生中の動画がそのまま残る正常シナリオと、本文が指す項目が後から変わると本文に反映される正常シナリオを追加する。再描画でスクロール位置を保つ正常シナリオの契機を、開いている文書の本文の書き換えに修正する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-5.yaml

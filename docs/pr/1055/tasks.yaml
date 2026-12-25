@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T00:17:21.819523+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: SC-489-46 に、関係しない記録・スレッドの変更で本文と動画が残る正常シナリオを追加する
+    status: done
+    note: SC-489-46 に正常シナリオを 2 件追加し、再描画の契機が無くなる既存のシナリオ 1 件の契機を修正した
+    updated_by: planner
+    updated_at: '2026-12-25T00:20:47.399984+00:00'
   - process: モック作成
     status: skipped
     reason: 利用者に表示される画面の外観を変えないため対象外（判定フローチャート『モック要否』）
