@@ -70,7 +70,7 @@ describe("ValueText", () => {
     });
     return { mount, destroy };
   };
-  const withDecisions = (decisions: { id: string; title: string }[]) => buildIndex({ ...DATA, decisions: decisions.map((item) => ({ ...item, status: "未決定" })) } as unknown as MindmapData);
+  const withDecisions = (decisions: { id: string; title: string }[]) => buildIndex({ ...DATA, decisions: decisions.map((item) => ({ ...item, status: "未決定" })) });
 
   // 値が参照しない記録と操作の関数の変更では描き直さない（正常系）
   test("value_text_when_unrelated_changed", () => {

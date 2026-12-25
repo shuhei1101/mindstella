@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { blockMedia, bodyReferenceKey, destroyMarkdown, embedWarning, findQuoteRange, htmlSelectionLocation, libraryNotice, linkBody, linkHeadings, markClosedSections, markExternalLinks, recheckDrawnFiles, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
@@ -529,12 +529,12 @@ describe("versionFileSources", () => {
 
   // 再確認では変わったファイルの要素のみ替え、警告を削除する（正常系）
   test.each([
-    { name: "same", respond: () => Promise.resolve(new Response(null, { headers: { ETag: "v1" } })), kept: false, added: `${FILE}?v=v1`, warned: false, source: `${FILE}?v=v1`, loads: 0 },
-    { name: "changed", respond: () => Promise.resolve(new Response(null, { headers: { ETag: "v2" } })), kept: true, added: `${FILE}?v=v2`, warned: false, source: `${FILE}?v=v2`, loads: 1 },
-    { name: "not_found", respond: () => Promise.resolve(new Response(null, { status: 404 })), kept: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
-    { name: "no_etag", respond: () => Promise.resolve(new Response(null)), kept: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
-    { name: "network_error", respond: () => Promise.reject(new TypeError("failed")), kept: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
-  ])("version_file_sources_when_recheck ($name)", async ({ respond, kept, added, warned, source, loads }) => {
+    { name: "same", respond: () => Promise.resolve(new Response(null, { headers: { ETag: "v1" } })), replaced: false, added: `${FILE}?v=v1`, warned: false, source: `${FILE}?v=v1`, loads: 0 },
+    { name: "changed", respond: () => Promise.resolve(new Response(null, { headers: { ETag: "v2" } })), replaced: true, added: `${FILE}?v=v2`, warned: false, source: `${FILE}?v=v2`, loads: 1 },
+    { name: "not_found", respond: () => Promise.resolve(new Response(null, { status: 404 })), replaced: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
+    { name: "no_etag", respond: () => Promise.resolve(new Response(null)), replaced: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
+    { name: "network_error", respond: () => Promise.reject(new TypeError("failed")), replaced: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
+  ])("version_file_sources_when_recheck ($name)", async ({ respond, replaced, added, warned, source, loads }) => {
     // 準備
     const root = document.createElement("div");
     root.innerHTML = [
@@ -546,12 +546,13 @@ describe("versionFileSources", () => {
     vi.stubGlobal("fetch", vi.fn(respond));
     const versioned = root.querySelector("#versioned");
     if (versioned === null) throw new Error("動画が無い");
-    const observer = new MutationObserver(() => undefined);
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => { changes.push(...records); });
     observer.observe(versioned, { attributes: true });
     // 実行
     await versionFileSources({ root, signal, isCurrent: () => true, recheck: true });
     // 検証
-    expect(observer.takeRecords().length > 0).toBe(kept);
+    expect([...changes, ...observer.takeRecords()].length > 0).toBe(replaced);
     expect(root.querySelector("#missing")?.getAttribute("src")).toBe(added);
     expect(root.querySelector(".embed-warning") !== null).toBe(warned);
     expect(root.querySelector("source")?.getAttribute("src")).toBe(source);
@@ -830,6 +831,10 @@ describe("recheckDrawnFiles", () => {
   const etag = (value: string): Response => new Response(null, { headers: { ETag: value } });
   const srcOf = ({ root, selector = "video" }: { root: HTMLElement; selector?: string }): string | null | undefined => root.querySelector(selector)?.getAttribute("src");
   const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
 
   afterEach(() => {
     vi.useRealTimers();

@@ -72,13 +72,16 @@ type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; 
 /** mdmark の `mount` を見張る */
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (options: MountOptions) => unknown }, "mount");
 
-/** mdmark の配布物の `render` で本文を描く（図と右側の目次は描かない）。配布物は大きいため、使用するテストの中で読み込む */
-const useRenderedMdmark = async () => {
+/** mdmark の配布物の `render` で本文を描く（図と右側の目次は描かない）。配布物は大きいため、使用するテストの中で読み込む。`destroy` は本文の片付けで呼ぶ */
+const useRenderedMdmark = async (destroy: () => void = () => undefined) => {
   const { renderedMdmark } = await import("@/testing/mdmark-render");
   const library = getLibrary("mdmark") as { mount: (options: MountOptions) => unknown; render?: unknown; collectMatches?: unknown };
   library.render = renderedMdmark.render;
   library.collectMatches = renderedMdmark.collectMatches;
-  return vi.spyOn(library, "mount").mockImplementation(renderedMdmark.mount);
+  return vi.spyOn(library, "mount").mockImplementation((options) => {
+    renderedMdmark.mount(options);
+    return { destroy };
+  });
 };
 
 /** 閉じる指定の見出しと段落を並べた本文 */
@@ -600,17 +603,6 @@ describe("BodyView の再描画の条件", () => {
     marked_bodies: { "docs/A-1.html": '<p data-line="1">本文</p>' },
     ...patch,
   });
-  /** 描いた本文の片付けの回数を記録する mdmark */
-  const spyDestroy = async () => {
-    const mount = await useRenderedMdmark();
-    const { renderedMdmark } = await import("@/testing/mdmark-render");
-    const destroy = vi.fn();
-    mount.mockImplementation((options) => {
-      renderedMdmark.mount(options);
-      return { destroy };
-    });
-    return { mount, destroy };
-  };
   /** 資料 A-1 を開き、本文の要素が描かれるまで待つ */
   const open = async (selector: string) => {
     const view = renderRoute("/?tab=docs&id=A-1");
@@ -628,7 +620,7 @@ describe("BodyView の再描画の条件", () => {
     { name: "html", records: htmlRecords, selector: "iframe" },
   ])("body_view_when_unrelated_changed ($name)", async ({ name, records, selector }) => {
     // 準備
-    const { mount } = await spyDestroy();
+    const mount = await useRenderedMdmark();
     stubRecords(records());
     const { queryClient, element } = await open(selector);
     const drawn = mount.mock.calls.length;
@@ -652,7 +644,8 @@ describe("BodyView の再描画の条件", () => {
     { name: "html_marked", records: htmlRecords, patch: { marked_bodies: { "docs/A-1.html": '<p data-line="2">本文</p>' } }, first: "iframe", changed: "iframe[srcdoc*='data-line=\"2\"']", destroyed: 0 },
   ])("body_view_when_reference_changed ($name)", async ({ records, patch, first, changed, destroyed }) => {
     // 準備
-    const { destroy } = await spyDestroy();
+    const destroy = vi.fn();
+    await useRenderedMdmark(destroy);
     stubRecords(records());
     const { container, queryClient, element } = await open(first);
     destroy.mockClear();
@@ -668,7 +661,7 @@ describe("BodyView の再描画の条件", () => {
   // タイトルのみの変更はツールチップに出す（正常系）
   test("body_view_when_title_changed", async () => {
     // 準備
-    const { mount } = await spyDestroy();
+    const mount = await useRenderedMdmark();
     stubRecords(markdownRecords());
     const { queryClient, element } = await open("a[data-id='D-1']");
     const drawn = mount.mock.calls.length;
@@ -686,7 +679,8 @@ describe("BodyView の再描画の条件", () => {
   // 閉じると本文を片付ける（正常系）
   test("body_view_when_closed", async () => {
     // 準備
-    const { destroy } = await spyDestroy();
+    const destroy = vi.fn();
+    await useRenderedMdmark(destroy);
     stubRecords(markdownRecords());
     const { unmount } = await open("p");
     destroy.mockClear();
