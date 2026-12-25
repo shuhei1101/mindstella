@@ -16,7 +16,7 @@ const DIFF_PARAM = /[#&]diff=([^\s&)"'>]+)/g;
 export const postReferenceKey = ({ body, titles, changeSets, threads }: { body: string; titles: LookupTitle; changeSets: LookupTitle; threads: LookupThread | null }): string => {
   const isLinked = (id: string): boolean => (id.startsWith("TH-") ? threads !== null && resolveThreadId({ id, threads }) !== null : titles(id) !== null);
   const linked = new Set([...body.matchAll(RECORD_ID_PATTERN)].map(([id]) => id).filter(isLinked));
-  const sets = new Set([...body.matchAll(DIFF_PARAM)].map(([, value]) => new URLSearchParams({ diff: value ?? "" }).get("diff") ?? ""));
+  const sets = new Set([...body.matchAll(DIFF_PARAM)].map(([, value]) => new URLSearchParams(`diff=${value ?? ""}`).get("diff") ?? ""));
   return JSON.stringify([[...linked], [...sets].flatMap((set) => {
     const summary = changeSets(set);
     return summary === null ? [] : [[set, summary]];
