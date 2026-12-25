@@ -50,7 +50,6 @@ from .history_helpers import (
 from .http_helpers import EventStream, http_request, post_json
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item, threads_path
-from .transcriber_helpers import override_sitecustomize
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -838,9 +837,6 @@ PREVIEW_OFF_FEATURES = {
 HOUR_SEC = 3600
 DAY_SEC = 86400
 
-# 点検の間に本文を変えるテストで、1 回の点検を待つ秒数（利用者の操作を終えるまで待たせる）
-LONG_CHECK_SEC = 20
-
 
 def _include(path: str) -> str:
     """取り込みのマーカーを作る。"""
@@ -1027,9 +1023,7 @@ def test_normal_when_only_ignored_notices(
     config = as_dict(cast("object", yaml.safe_load(copied.read_text(encoding="utf-8"))))
     features = as_dict(config["features"])
     assert {name for name, enabled in features.items() if enabled is False} == PREVIEW_OFF_FEATURES
-    if logged:
-        wait_until(lambda: _log_lines(server, "mindstella.commit.body_check_unknown_kind", kind))
-    assert len(_log_lines(server, "mindstella.commit.body_check_unknown_kind")) == logged
+    wait_until(lambda: len(_log_lines(server, "mindstella.commit.body_check_unknown_kind", kind)) == logged)
 
 
 def test_normal_when_cli_unavailable(
@@ -1063,25 +1057,25 @@ def test_normal_when_cli_unavailable(
 
 
 @pytest.mark.parametrize(
-    ("npm_exit", "text"),
+    ("version", "text"),
     [
-        pytest.param(1, None, id="install"),
-        pytest.param(0, "process.exit(2);", id="exit-2"),
-        pytest.param(0, "setInterval(() => {}, 1000); return;", id="no-answer"),
+        pytest.param("0.17.0", "", id="install"),
+        pytest.param(MDMARK_VERSION, "process.exit(2);", id="exit-2"),
+        pytest.param(MDMARK_VERSION, "setInterval(() => {}, 1000); return;", id="no-answer"),
     ],
 )
 def test_normal_when_check_failed(
     tmp_path: Path,
     make_checked_workspace: Callable[..., Path],
     start_server: StartServer,
-    npm_exit: int,
-    text: str | None,
+    version: str,
+    text: str,
 ) -> None:
     """取得か点検に失敗してもまとめ、終えられなかった本文を点検待ちに残す（正常系）。"""
-    # 準備
-    server = start_server(extra_env={"PATH": path_with(write_fake_npm(tmp_path / "npm", exit_code=npm_exit))})
-    if text is not None:
-        _place(server, text=text)
+    # 準備: 点検を待つ上限を差し替えずに起動する。install は、使用しないバージョンのみを配置して取得させる
+    npm = write_fake_npm(tmp_path / "npm", exit_code=1)
+    server = start_server(extra_env={"PATH": path_with(npm), "PYTHONPATH": ""})
+    place_cli(_state_home(server), version, cli_source(text=text))
     root = make_checked_workspace({"A-1": "本文\n"})
     # 実行
     result = server.call("commit", workspace=str(root), summary="a")
@@ -1156,12 +1150,7 @@ def test_normal_when_body_changed_during_check(
     """点検の間もほかの書き込みを受け付け、変わった本文では拒まずに点検待ちに残す（正常系）。"""
     # 準備: 点検は、始まったことを started で知らせ、signal ができるまで待つ
     started, signal = tmp_path / "started", tmp_path / "signal"
-    hook = tmp_path / "check-hook"
-    hook.mkdir()
-    (hook / "sitecustomize.py").write_text(
-        override_sitecustomize({"body_check": {"BODY_CHECK_TIMEOUT_SEC": LONG_CHECK_SEC}}), encoding="utf-8"
-    )
-    server = start_server(extra_env={"PYTHONPATH": str(hook)})
+    server = start_server()
     _place(
         server,
         text=f'fs.writeFileSync({json.dumps(str(started))}, ""); '
