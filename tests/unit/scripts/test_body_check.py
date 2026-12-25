@@ -367,6 +367,8 @@ def test_inspect_bodies_when_include_not_shown(
         pytest.param({"docs.yaml": "items: [\n"}, id="yaml"),
         pytest.param({"docs.yaml": "items: {}\n"}, id="items"),
         pytest.param({"docs.yaml": "items:\n  - {title: 題}\n"}, id="no-id"),
+        pytest.param({"docs.yaml": "items:\n  - {id: [A-1]}\n"}, id="id-list"),
+        pytest.param({"docs.yaml": "items:\n  - {id: {a: 1}}\n"}, id="id-dict"),
         pytest.param({"docs.yaml": "items:\n  - {id: A-1, body: [a]}\n"}, id="body"),
     ],
 )
@@ -431,12 +433,15 @@ def test_inspect_bodies_when_settings_broken(
     assert result.failed
 
 
+@pytest.mark.parametrize(
+    "broken", [pytest.param("title: ID の無い項目", id="no-id"), pytest.param("id: [A-1]", id="id-list")]
+)
 def test_inspect_bodies_when_other_item_broken(
-    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, broken: str
 ) -> None:
     """ほかの項目が崩れていても、参照できる本文は点検する（正常系）。"""
     # 準備
-    raw = "items:\n  - {title: ID の無い項目}\n  - {id: A-1, body: ../docs/A-1.mark.md}\n"
+    raw = f"items:\n  - {{{broken}}}\n  - {{id: A-1, body: ../docs/A-1.mark.md}}\n"
     root = make_workspace(make_item("D-1"), raw_files={"docs.yaml": raw}, bodies={"A-1.mark.md": "本文\n"})
     # 実行
     result = body_check.inspect_bodies(
