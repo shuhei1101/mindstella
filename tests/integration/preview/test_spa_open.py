@@ -2378,6 +2378,78 @@ def test_normal_when_media_played_while_recording(
     page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
 
 
+# 本文の先頭と末尾に動画を持ち、間に画面の高さの 3 倍を超える段落を持つ資料の本文
+DISTANT_MEDIA_BODY = "![先頭](../files/clip.mp4)\n\n" + "打ち合わせの記録の段落。\n\n" * 120 + "![末尾](../files/far.mp4)\n"
+
+# 要素の src と、メタデータを読み込んだかを返却する
+MEDIA_LOAD_STATE_JS = "(v) => ({ src: v.getAttribute('src'), loaded: v.readyState >= 1 })"
+
+
+def test_normal_when_unloaded_media_approached_while_recording(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音を始めた時に読み込み前だった動画も、近づいて読み込んだ後に再生位置を動かせ、録音の開始と終了で動画の読み込みを解放しない（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": DISTANT_MEDIA_BODY})
+    put_file(root, "clip.mp4", CLIP_4S_MP4)
+    put_file(root, "far.mp4", CLIP_4S_MP4)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(PLAY_COUNTER_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=docs&id=A-1")
+    body = page.get_by_role("complementary", name="詳細").locator(".md:not(.md-value)")
+    videos = body.locator("video")
+    expect(videos).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
+    near, far = videos.nth(0), videos.nth(1)
+    page.wait_for_function("(v) => v.readyState >= 1", arg=near.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    near_state = cast("object", near.evaluate(MEDIA_LOAD_STATE_JS))
+    # 検証（末尾の動画は、src を持つが読み込まれていない）
+    expect(far).to_have_attribute("src", re.compile(r"/files/far\.mp4\?v="), timeout=UPDATE_TIMEOUT_MS)
+    expect(far).to_have_attribute("preload", "none")
+    assert cast("object", far.evaluate("(v) => v.readyState")) == 0
+    form = page.locator("form[data-id='A-1']")
+    # 実行（録音を始める）
+    start_recording(form)
+    # 検証（2 つの動画にマーカーとスライダーがあり、先頭の動画は読み込んだまま、末尾の動画のスライダーの範囲は 0 のみ）
+    sliders = body.locator(SEEK_SLIDER)
+    expect(sliders).to_have_count(2)
+    expect(body.locator(BLOCKED_MARK)).to_have_count(2)
+    assert cast("object", near.evaluate(MEDIA_LOAD_STATE_JS)) == near_state
+    expect(far).to_have_attribute("preload", "none")
+    assert cast("object", far.evaluate("(v) => v.readyState")) == 0
+    expect(sliders.nth(1)).to_have_attribute("max", "0")
+    # 実行（末尾の動画までスクロールする）
+    far.scroll_into_view_if_needed()
+    # 検証（動画を読み込み、スライダーの範囲が動画の長さになる）
+    page.wait_for_function("(v) => v.readyState >= 1", arg=far.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    duration = as_float(cast("object", far.evaluate("(v) => v.duration")))
+    assert duration > 3
+    expect(sliders.nth(1)).to_have_attribute("max", re.compile(rf"^{re.escape(f'{duration:g}')}"))
+    # 実行（末尾の動画の再生位置を 3 秒へ動かす）
+    sliders.nth(1).fill("3")
+    # 検証（再生位置だけが 3 秒になり、再生しない）
+    page.wait_for_function("(v) => Math.abs(v.currentTime - 3) < 0.01", arg=far.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    assert cast("object", far.evaluate("(v) => v.paused")) is True
+    assert cast("object", page.evaluate("window.__plays")) == 0
+    # 実行（「挿入」で録音を終える）
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証（入力欄に結果が入り、2 つの動画の再生バーが戻って、読み込みと再生位置を保ち、どちらも再生できる）
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    expect(sliders).to_have_count(0)
+    for video in (near, far):
+        expect(video).to_have_attribute("controls", "")
+    assert cast("object", near.evaluate(MEDIA_LOAD_STATE_JS)) == near_state
+    assert abs(as_float(cast("object", far.evaluate("(v) => v.currentTime"))) - 3) < 0.01
+    for video in (near, far):
+        video.evaluate("(v) => { v.muted = true; return v.play(); }")
+        page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+
+
 # 偽の MediaRecorder: window.__voiceStalled を真にした後は、状態を recording のまま区切った音声を届けない
 STALLING_RECORDER_SCRIPT = """
 (() => {
