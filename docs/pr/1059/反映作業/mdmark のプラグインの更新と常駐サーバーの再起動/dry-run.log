@@ -1,7 +1,8 @@
 前提確認: ok
 プラグイン（user）の今の commit: 612c9d86ce89b0bf4bc5000546391a0fe02ecdfc（v0.17.2 を含む）
 プラグイン（project）の今の commit: e188c6159e0ed4baa4b1678514687bd1ed240688（v0.17.2 を含まない）
-mdmark-mcp.service の稼働中の commit: 0ec6244b7a48044b2680bcb87010bbf7e01a74cd（v0.17.2 を含まない）
+mdmark-mcp.service の稼働中のバージョン: v0.17.1+develop.8ba79ec（v0.17.2 を含まない）
+切り戻しで起動する commit: 55bcff348854e9f791eb79f91ff46d4dfafac06a
 プラグイン（user）: skipped
 プラグイン（project）: changed
 常駐サーバーの再起動: changed

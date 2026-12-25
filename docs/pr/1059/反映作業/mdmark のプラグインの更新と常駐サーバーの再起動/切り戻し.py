@@ -9,20 +9,20 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DROP_IN, INSTALLED_PLUGINS, PLUGIN, RECORD, restart_server, server_commit  # noqa: E402
+from common import DROP_IN, INSTALLED_PLUGINS, PLUGIN, RECORD, restart_server, server_version  # noqa: E402
 
 
-def restore_server(commit: str) -> None:
-    """起動する commit を一時の設定で指定し、常駐サーバーを再起動する。"""
-    if server_commit() == commit:
+def restore_server(version: str, commit: str) -> None:
+    """起動する commit を一時の設定で指定し、常駐サーバーを再起動する。停止中は起動のみになる。"""
+    if server_version() == version:
         print("常駐サーバーの切り戻し: skipped")
         return
     DROP_IN.parent.mkdir(parents=True, exist_ok=True)
     DROP_IN.write_text(f"[Service]\nExecStart=\nExecStart=/bin/sh -c 'npx -y github:shuhei1101/mdmark#{commit} serve'\n", encoding="utf-8")
     started = restart_server()
-    if started != commit:
-        raise RuntimeError(f"起動した commit が {started} で、記録の {commit} と異なります")
-    print(f"常駐サーバーの切り戻し: changed（{commit}）")
+    if started != version:
+        raise RuntimeError(f"起動したバージョンが {started} で、記録の {version} と異なります")
+    print(f"常駐サーバーの切り戻し: changed（{version}・{commit}）")
 
 
 def restore_plugins(before: dict[str, dict[str, object]]) -> None:
@@ -57,10 +57,10 @@ def main() -> int:
         before = json.loads(RECORD.read_text(encoding="utf-8"))
         print(f"適用の前の値の記録: ok（{RECORD}）")
         restore_plugins(before["plugins"])
-        if before["server_commit"] is None:
-            print("常駐サーバーの切り戻し: skipped")
+        if before["server"] is None:
+            print("常駐サーバーの切り戻し: skipped（適用の前のバージョンの記録が無い）")
         else:
-            restore_server(before["server_commit"])
+            restore_server(before["server"]["version"], before["server"]["commit"])
     except (RuntimeError, OSError, KeyError, ValueError) as error:
         print(f"切り戻し: failed\n{error}")
         return 1

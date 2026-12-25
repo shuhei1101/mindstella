@@ -1,11 +1,13 @@
 """mdmark のプラグインの更新と常駐サーバーの再起動の各スクリプトが使用する対象と処理。"""
 
 import json
+import random
+import re
 import subprocess
 import time
 import urllib.error
 import urllib.request
-from http import HTTPStatus
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -21,36 +23,73 @@ SCOPES = ("user", "project")
 PROJECT_DIR = Path("/home/shuhei2441")
 SERVICE = "mdmark-mcp.service"
 SERVICE_URL = "http://127.0.0.1:8782/mcp"
-# 起動コマンドの末尾。npx が取得した mdmark のパスを含むプロセスを選ぶ
-SERVE_SUFFIX = "/node_modules/.bin/mdmark"
 # 適用の前の値の記録（切り戻しが参照する）
 RECORD = Path("/home/shuhei2441/.local/state/mdmark/reflection-pr1059.json")
 # 切り戻しで、常駐サーバーの起動する commit を指定する一時の設定（端末の再起動で消える）
 DROP_IN = Path("/run/user/1000/systemd/user/mdmark-mcp.service.d/reflection-pr1059.conf")
-COMMAND_TIMEOUT_SECONDS = 60
-# 再起動の後、npx が mdmark を取得して待ち受けるまで待つ上限と、確認の間隔（合計をスクリプトの待ちの上限 300 秒に収める）
-READY_TIMEOUT_SECONDS = 120
-READY_INTERVAL_SECONDS = 2
+# 稼働中のサーバーが返却するバージョン（`v0.17.1+develop.8ba79ec` か、タグの配布物の `v0.17.2`）
+VERSION = re.compile(r"(v\d+\.\d+\.\d+)(?:\+develop\.([0-9a-f]{7,40}))?")
+# 一時的な通信エラーを表す出力
+TRANSIENT = re.compile(r"timed? ?out|connection|could not resolve|unable to access|early eof|network|HTTP 5\d\d|error: 5\d\d", re.I)
+
+# スクリプトの全体の期限。コマンドの待ちの上限 300 秒から、判定と出力の余裕 10 秒を引いた。内側の待ちは、この残りを超えない
+SCRIPT_DEADLINE = time.monotonic() + 290
+# 通信を伴う操作の合計。停止を上限まで待たない限り、起動に 160 秒以上を残す
+NETWORK_BUDGET_SECONDS = 80
+# 通信を伴う操作の 1 回の上限と回数。git fetch の実測 1.9 秒の 10 倍に、プラグインのコピーの分を加えた
+NETWORK_TIMEOUT_SECONDS = 35
+NETWORK_ATTEMPTS = 3
+RETRY_BASE_SECONDS = 1
+# 停止の待ち。サービスの TimeoutStopUSec 90 秒に、確認の余裕を加えた。
+# 起動の待ちは、全体の期限の残りにする（起動の実測は、npx のキャッシュに無い commit で最大 157 秒、ある場合は 6〜46 秒）
+STOP_TIMEOUT_SECONDS = 95
+READY_INTERVAL_SECONDS = 1
+# 端末の中で完結するコマンドと、稼働中のサーバーへの要求の上限
+COMMAND_TIMEOUT_SECONDS = 20
 REQUEST_TIMEOUT_SECONDS = 5
 
 
-def run(*command: str, cwd: Path | None = None) -> str:
-    """コマンドの標準出力を返却する。失敗と時間切れは、コマンドと stderr を持つ RuntimeError にする。"""
+class TransientError(RuntimeError):
+    """再試行で解消する可能性がある通信の失敗。"""
+
+
+def run(*command: str, cwd: Path | None = None, timeout: float = COMMAND_TIMEOUT_SECONDS) -> str:
+    """コマンドの標準出力を返却する。失敗はコマンドと stderr を持つ RuntimeError、時間切れと通信の失敗は TransientError にする。"""
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SECONDS, check=False, cwd=cwd)
+        done = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False, cwd=cwd)
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError(f"{' '.join(command)}\n{error}") from error
+        raise TransientError(f"{' '.join(command)}\n{error}") from error
     if done.returncode != 0:
-        raise RuntimeError(f"{' '.join(command)}\n{done.stderr.strip() or done.stdout.strip()}")
+        detail = f"{done.stdout.strip()}\n{done.stderr.strip()}".strip()
+        raise (TransientError if TRANSIENT.search(detail) else RuntimeError)(f"{' '.join(command)}\n{detail}")
     return done.stdout.strip()
 
 
-def contains_tag(commit: str) -> bool:
-    """commit が TAG の commit を含むかを返却する。クローンに無い commit は、取得してから判定する。"""
-    known = subprocess.run(("git", "-C", str(MDMARK_CLONE), "cat-file", "-e", f"{commit}^{{commit}}"), capture_output=True, timeout=COMMAND_TIMEOUT_SECONDS, check=False)
+def run_network(*command: str, deadline: float, cwd: Path | None = None, applied: Callable[[], bool] = lambda: False) -> None:
+    """通信を伴うコマンドを、期限までの範囲で再試行する。再試行の前に `applied` が真なら、適用済みとして終える。"""
+    for attempt in range(1, NETWORK_ATTEMPTS + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"{' '.join(command)}\n通信を伴う操作の合計が {NETWORK_BUDGET_SECONDS} 秒を超えました")
+        try:
+            run(*command, cwd=cwd, timeout=min(NETWORK_TIMEOUT_SECONDS, remaining))
+            return
+        except TransientError:
+            if applied():
+                return
+            if attempt == NETWORK_ATTEMPTS:
+                raise
+            pause = RETRY_BASE_SECONDS * 2 ** (attempt - 1) * random.uniform(1, 1.5)
+            time.sleep(min(pause, max(0.0, deadline - time.monotonic())))
+
+
+def contains_tag(revision: str) -> bool:
+    """revision（commit かタグ）が TAG の commit を含むかを返却する。クローンに無い commit は、取得してから判定する。"""
+    git = ("git", "-C", str(MDMARK_CLONE))
+    known = subprocess.run((*git, "cat-file", "-e", f"{revision}^{{commit}}"), capture_output=True, timeout=COMMAND_TIMEOUT_SECONDS, check=False)
     if known.returncode != 0:
-        run("git", "-C", str(MDMARK_CLONE), "fetch", "--quiet", "origin")
-    command = ("git", "-C", str(MDMARK_CLONE), "merge-base", "--is-ancestor", TAG, commit)
+        run_network(*git, "fetch", "--quiet", "--tags", "origin", deadline=min(time.monotonic() + NETWORK_BUDGET_SECONDS, SCRIPT_DEADLINE))
+    command = (*git, "merge-base", "--is-ancestor", TAG, revision)
     done = subprocess.run(command, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SECONDS, check=False)
     if done.returncode not in (0, 1):
         raise RuntimeError(f"{' '.join(command)}\n{done.stderr.strip()}")
@@ -66,47 +105,72 @@ def plugin_entry(scope: str) -> dict[str, Any]:
     raise RuntimeError(f"{INSTALLED_PLUGINS} に、{scope} の範囲の {PLUGIN} がありません")
 
 
-def server_commit() -> str:
-    """稼働中の常駐サーバーが読み込んだ mdmark の commit を返却する。"""
-    group = run("systemctl", "--user", "show", SERVICE, "-p", "ControlGroup", "--value")
-    if not group:
-        raise RuntimeError(f"{SERVICE} が動いていません")
-    for pid in Path(f"/sys/fs/cgroup{group}/cgroup.procs").read_text(encoding="utf-8").split():
-        arguments = Path(f"/proc/{pid}/cmdline").read_text(encoding="utf-8").split("\0")
-        script = next((argument for argument in arguments if argument.endswith(SERVE_SUFFIX)), None)
-        if script is None:
-            continue
-        lock = Path(script).parent.parent / ".package-lock.json"
-        # 起動した後に取得し直していると、記録の commit は稼働中のコードと一致しない
-        if lock.stat().st_mtime > Path(f"/proc/{pid}").stat().st_mtime:
-            raise RuntimeError(f"{lock} が、プロセス {pid} の起動より後に書き換えられています")
-        packages: dict[str, Any] = json.loads(lock.read_text(encoding="utf-8"))["packages"]
-        return str(packages["node_modules/mdmark"]["resolved"]).rpartition("#")[2]
-    raise RuntimeError(f"{SERVICE} に、mdmark を実行しているプロセスがありません")
-
-
-def listening() -> bool:
-    """常駐サーバーが HTTP の要求に応答するかを返却する（MCP のエンドポイントは GET に 405 を返却する）。"""
+def server_version() -> str | None:
+    """稼働中の常駐サーバーが MCP の `initialize` で返却するバージョンを返却する。待ち受けていなければ None。"""
+    params = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "reflection-pr1059", "version": "1"}}
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": params}).encode()
+    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
     try:
-        with urllib.request.urlopen(SERVICE_URL, timeout=REQUEST_TIMEOUT_SECONDS):
-            return True
+        with urllib.request.urlopen(urllib.request.Request(SERVICE_URL, data=body, headers=headers), timeout=REQUEST_TIMEOUT_SECONDS) as response:
+            text = response.read().decode("utf-8")
     except urllib.error.HTTPError as error:
-        return error.code < HTTPStatus.INTERNAL_SERVER_ERROR
+        raise RuntimeError(f"{SERVICE_URL} が {error.code} を返却しました") from error
     except OSError:
-        return False
+        return None
+    data = next((line.removeprefix("data:") for line in text.splitlines() if line.startswith("data:")), text)
+    return str(json.loads(data)["result"]["serverInfo"]["version"])
+
+
+def revision_of(version: str) -> str:
+    """サーバーのバージョンから、ビルドの元の commit かタグを返却する。"""
+    matched = VERSION.fullmatch(version)
+    if matched is None:
+        raise RuntimeError(f"バージョンの書式が異なります: {version}")
+    return matched[2] or matched[1]
+
+
+def package_commit(version: str) -> str:
+    """そのバージョンの配布物を初めて入れた mdmark の commit（npx に指定できる）を返却する。"""
+    git = ("git", "-C", str(MDMARK_CLONE))
+    if "+" not in version:
+        return run(*git, "rev-parse", f"{version}^{{commit}}")
+    found = run(*git, "log", "origin/develop", "--format=%H", f"-S{version}", "--", "dist/index.js").split()
+    if not found:
+        raise RuntimeError(f"{version} の配布物を持つ commit が、{MDMARK_CLONE} の origin/develop にありません")
+    return found[-1]
+
+
+def main_pid() -> str:
+    """サービスの主プロセスの PID を返却する（停止中は `0`）。"""
+    return run("systemctl", "--user", "show", SERVICE, "-p", "MainPID", "--value")
+
+
+def wait_until(condition: Callable[[], bool], *, deadline: float) -> bool:
+    """条件が成り立つまで期限まで待ち、成り立ったかを返却する。"""
+    while not condition():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(READY_INTERVAL_SECONDS)
+    return True
 
 
 def restart_server() -> str:
-    """常駐サーバーを再起動し、待ち受けを確認してから、読み込んだ commit を返却する。"""
+    """常駐サーバーを停止し（停止中は省く）、起動した後に応答したバージョンを返却する。"""
     run("systemctl", "--user", "daemon-reload")
-    run("systemctl", "--user", "restart", SERVICE)
-    deadline = time.monotonic() + READY_TIMEOUT_SECONDS
-    last = "応答がありません"
-    while time.monotonic() < deadline:
-        if listening():
-            try:
-                return server_commit()
-            except (RuntimeError, OSError, KeyError) as error:
-                last = str(error)
-        time.sleep(READY_INTERVAL_SECONDS)
-    raise RuntimeError(f"{SERVICE_URL} が {READY_TIMEOUT_SECONDS} 秒以内に使用できる状態になりません: {last}")
+    if main_pid() != "0":
+        run("systemctl", "--user", "stop", "--no-block", SERVICE)
+    # 以前のプロセスは、停止の途中も応答する。応答が無くなってから起動し、応答したものを起動した後のプロセスとする
+    stop_deadline = min(time.monotonic() + STOP_TIMEOUT_SECONDS, SCRIPT_DEADLINE)
+    if not wait_until(lambda: main_pid() == "0" and server_version() is None, deadline=stop_deadline):
+        raise RuntimeError(f"{SERVICE} が {STOP_TIMEOUT_SECONDS} 秒以内に停止しません")
+    if run("systemctl", "--user", "show", SERVICE, "-p", "ActiveState", "--value") == "failed":
+        run("systemctl", "--user", "reset-failed", SERVICE)
+    run("systemctl", "--user", "start", SERVICE)
+    started = time.monotonic()
+    if not wait_until(lambda: server_version() is not None, deadline=SCRIPT_DEADLINE):
+        state = run("systemctl", "--user", "show", SERVICE, "-p", "ActiveState,SubState,Result,MainPID")
+        raise RuntimeError(f"{SERVICE_URL} が、起動から {time.monotonic() - started:.0f} 秒以内に応答しません\n{state}")
+    version = server_version()
+    if version is None:
+        raise RuntimeError(f"{SERVICE_URL} が、応答した後に停止しました")
+    return version
