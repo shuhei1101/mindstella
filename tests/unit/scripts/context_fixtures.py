@@ -7,12 +7,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from claude_input import InputTargets
 from home_settings import HomeSettings
 from migration_gate import MigrationGate
 from workspaces import WorkspaceLocks
 
 if TYPE_CHECKING:
-    from server_context import PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
+    from server_context import PaneLocks, PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
 
 
 class UnusedPreviews:
@@ -83,3 +84,5 @@ class FakeContext:
     home: HomeSettings = field(default_factory=lambda: HomeSettings(None, release_on_limit=True))
     # 移し替え待ち（既定は何も待たない移し替え待ち）
     migration_gate: MigrationGate = field(default_factory=MigrationGate)
+    # ペインへの入力の鍵
+    input_targets: PaneLocks = field(default_factory=InputTargets)

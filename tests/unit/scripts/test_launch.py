@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import threading
@@ -271,3 +272,158 @@ def test_run_server_status() -> None:
     assert "v0.12.0" in stdout.getvalue()
     assert "/p/c938" in stdout.getvalue()
     assert failed == 1
+
+
+# 自身の MindStella のセッションを指す環境変数
+OWN_SESSION = {"MINDSTELLA_WORKSPACE": "w", "MINDSTELLA_SESSION": "S-1"}
+
+
+class _Replies:
+    """メソッドごとに決めた応答を返却するか例外を送出し、呼び出しを記録する偽の request。"""
+
+    def __init__(self, **replies: tuple[int, dict[str, object]] | Exception) -> None:
+        """GET・POST の応答か例外を受け取る。"""
+        self.calls: list[tuple[str, str, float]] = []
+        self._replies = replies
+
+    def __call__(
+        self, port: int, method: str, path: str, body: dict[str, object] | None = None, timeout: float = 0
+    ) -> tuple[int, dict[str, object]]:
+        """呼び出しを記録し、メソッドの応答を返却する。"""
+        self.calls.append((method, path, timeout))
+        reply = self._replies[method]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def _run_reconnect(argv: list[str], request: _Replies, environ: dict[str, str]) -> tuple[int, str, str]:
+    """run_reconnect_mcp を呼び、終了コードと標準出力・標準エラーを返却する。"""
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    code = launch.run_reconnect_mcp(argv, environ=environ, stdout=stdout, stderr=stderr, request=request)
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("response", "contained", "absent"),
+    [
+        pytest.param(
+            {"result": "reconnected", "line": "Reconnected 1 of 1 MCP server", "hint": None},
+            ["再接続しました", "Reconnected 1 of 1 MCP server"],
+            "必要な",
+            id="reconnected",
+        ),
+        pytest.param(
+            {"result": "not_needed", "line": "No MCP servers need reconnecting", "hint": "時間をおいて"},
+            ["必要な MCP サーバーはありません", "No MCP servers need reconnecting", "時間をおいて"],
+            "再接続しました",
+            id="not_needed",
+        ),
+    ],
+)
+def test_run_reconnect_mcp(response: dict[str, object], contained: list[str], absent: str) -> None:
+    """環境変数の自身のセッションを対象にする（正常系）。"""
+    # 準備
+    request = _Replies(POST=(200, response))
+    # 実行
+    code, stdout, _stderr = _run_reconnect([], request, OWN_SESSION)
+    # 検証
+    assert code == 0
+    assert request.calls == [("POST", "/workspaces/w/sessions/S-1/reconnect-mcp", 69.0)]
+    assert all(text in stdout for text in contained)
+    assert absent not in stdout
+
+
+@pytest.mark.parametrize("by_folder", [pytest.param(True, id="folder"), pytest.param(False, id="id")])
+def test_run_reconnect_mcp_when_workspace_given(tmp_path: Path, *, by_folder: bool) -> None:
+    """指定したワークスペースの最後のセッションを対象にする（正常系）。"""
+    # 準備
+    (tmp_path / ".mindstella").mkdir()
+    (tmp_path / ".mindstella" / "config.yaml").write_text("id: mindstella-given-1\n", encoding="utf-8")
+    argument = {True: str(tmp_path), False: "mindstella-given-1"}[by_folder]
+    request = _Replies(GET=(200, {"sessions": [{"id": "S-9"}]}), POST=(200, {"result": "reconnected", "line": "x"}))
+    # 実行
+    code, _stdout, _stderr = _run_reconnect([argument], request, OWN_SESSION)
+    # 検証
+    assert code == 0
+    assert [(method, path) for method, path, _timeout in request.calls] == [
+        ("GET", "/workspaces/mindstella-given-1/sessions"),
+        ("POST", "/workspaces/mindstella-given-1/sessions/S-9/reconnect-mcp"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("argv", "replies", "texts"),
+    [
+        pytest.param(
+            [],
+            {"POST": (200, {"result": "failed", "line": "Reconnected 0 of 1 MCP server", "hint": "起動を確認"})},
+            ["Reconnected 0 of 1 MCP server", "起動を確認"],
+            id="failed",
+        ),
+        pytest.param(
+            [],
+            {"POST": (200, {"result": "unconfirmed", "line": None, "hint": "結果を確認できません"})},
+            ["結果を確認できません"],
+            id="unconfirmed",
+        ),
+        pytest.param([], {"POST": (409, {"detail": "書きかけの文字があります"})}, ["書きかけの文字があります"], id="conflict"),
+        pytest.param([], {"POST": (404, {})}, ["404", "mindstella server restart"], id="old_server"),
+        pytest.param([], {"POST": TimeoutError("timed out")}, ["入力済みかを確認できません"], id="timeout"),
+        pytest.param([], {"POST": http.client.IncompleteRead(b"")}, ["入力済みかを確認できません"], id="disconnected"),
+        pytest.param(["w2"], {"GET": (200, {"sessions": []})}, ["MindStella のセッションがありません"], id="no_session"),
+    ],
+)
+def test_run_reconnect_mcp_when_failed(
+    argv: list[str], replies: dict[str, tuple[int, dict[str, object]] | Exception], texts: list[str]
+) -> None:
+    """確認できない場合は理由を出して 1 を返却する（異常系）。"""
+    # 実行
+    code, stdout, stderr = _run_reconnect(argv, _Replies(**replies), OWN_SESSION)
+    # 検証
+    assert code == 1
+    assert stdout == ""
+    assert stderr.startswith("[mindstella] エラー: ")
+    assert all(text in stderr for text in texts)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(TimeoutError("timed out"), id="timeout"),
+        pytest.param(ConnectionRefusedError("refused"), id="refused"),
+        pytest.param(http.client.IncompleteRead(b""), id="disconnected"),
+    ],
+)
+def test_run_reconnect_mcp_when_list_fails(error: Exception) -> None:
+    """セッションの一覧を取得できなければ、再接続を依頼せずに 1 を返却する（異常系）。"""
+    # 準備
+    request = _Replies(GET=error)
+    # 実行
+    code, _stdout, stderr = _run_reconnect(["w2"], request, {})
+    # 検証
+    assert code == 1
+    assert stderr.startswith("[mindstella] エラー: ")
+    assert "入力していません" in stderr
+    assert "もう一度実行" in stderr
+    assert request.calls == [("GET", "/workspaces/w2/sessions", 10.0)]
+
+
+@pytest.mark.parametrize(
+    "environ",
+    [
+        pytest.param({"MINDSTELLA_SESSION": "S-1"}, id="no_workspace"),
+        pytest.param({"MINDSTELLA_WORKSPACE": "w"}, id="no_session"),
+    ],
+)
+def test_run_reconnect_mcp_when_target_missing(environ: dict[str, str]) -> None:
+    """対象が無ければ 2 を返却する（異常系）。"""
+    # 準備
+    request = _Replies()
+    # 実行
+    code, _stdout, stderr = _run_reconnect([], request, environ)
+    # 検証
+    assert code == 2
+    assert "ワークスペースを指定してください" in stderr
+    assert request.calls == []

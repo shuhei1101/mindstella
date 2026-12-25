@@ -1164,3 +1164,50 @@ def test_enter_or_restart(
     # 検証
     assert result == expected
     assert len(calls) == restarter_calls
+
+
+def test_pane_lock() -> None:
+    """ペインごとに 1 つの鍵を返却する（正常系）。"""
+    # 準備
+    targets = claude_input.InputTargets()
+    # 実行
+    pane_lock = targets.pane_lock(SOCKET, PANE)
+    reconnect_lock = targets.reconnect_lock(SOCKET, PANE)
+    # 検証
+    assert targets.pane_lock(SOCKET, PANE) is pane_lock
+    assert targets.reconnect_lock(SOCKET, PANE) is reconnect_lock
+    assert targets.pane_lock(SOCKET, "%5") is not pane_lock
+    assert targets.reconnect_lock(SOCKET, "%5") is not reconnect_lock
+    assert pane_lock is not reconnect_lock
+
+
+def test_read_appended(tmp_path: Path) -> None:
+    """記録した大きさより後ろの完全な行のみを返却する（正常系）。"""
+    # 準備
+    folder = tmp_path / "a"
+    before = '{"n": 0}\n'
+    _write_jsonl(folder / "a.jsonl", before + '{"n": 1}\n読み込めない行\n[1]\n{"n": 2}\n{"n": 3}')
+    _write_jsonl(folder / "b.jsonl", '{"n": 4}\n')
+    sizes = {folder / "a.jsonl": len(before)}
+    # 実行
+    records = list(claude_input.read_appended([folder, tmp_path / "missing"], sizes))
+    # 検証
+    assert sorted(records, key=str) == [{"n": 1}, {"n": 2}, {"n": 4}]
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        pytest.param({"message": {"content": "本文"}}, "本文", id="text"),
+        pytest.param(
+            {"message": {"content": [{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]}}, "ab", id="blocks"
+        ),
+        pytest.param({"type": "queue-operation"}, "", id="no_message"),
+    ],
+)
+def test_message_text(record: dict[str, object], expected: str) -> None:
+    """本文の構造ごとに文字列にする（正常系）。"""
+    # 実行
+    result = claude_input.message_text(record)
+    # 検証
+    assert result == expected

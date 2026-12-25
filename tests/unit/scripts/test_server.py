@@ -35,6 +35,7 @@ import startup
 import stop_after_response
 import store
 from errors import (
+    ApiError,
     ArgumentError,
     NotMindStellaSessionError,
     SchemaMismatchError,
@@ -90,6 +91,7 @@ EXPECTED_TOOL_NAMES = (
     "sessions",
     "stop_session",
     "restart_session",
+    "reconnect_mcp",
     "close_workspace",
     "reopen_workspace",
     "delete_workspace",
@@ -107,6 +109,7 @@ API_TOOL_NAMES = (
     "sessions",
     "stop_session",
     "restart_session",
+    "reconnect_mcp",
     "close_workspace",
     "reopen_workspace",
     "delete_workspace",
@@ -942,6 +945,7 @@ def test_build_server_restart_session_resume(
     result = _run_async(
         mcp_server.call_tool(
             "restart_session",
+    "reconnect_mcp",
             {"workspace_id": "mindstella-ws-000000", "session_id": "S-0123456789ab", **arguments},
         )
     )
@@ -949,6 +953,43 @@ def test_build_server_restart_session_resume(
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
     assert received == [expected]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "is_error"),
+    [
+        pytest.param({"session": "S-0123456789ab", "result": "reconnected"}, False, id="reconnected"),
+        pytest.param({"session": "S-0123456789ab", "result": "failed"}, False, id="failed"),
+        pytest.param(ApiError(409, "screen", "入力できない画面が出ています"), True, id="rejected"),
+    ],
+)
+def test_build_server_reconnect_mcp(
+    monkeypatch: pytest.MonkeyPatch, outcome: dict[str, object] | ApiError, *, is_error: bool
+) -> None:
+    """reconnect_mcp は再接続の結果を返却する（正常系）。"""
+    # 準備
+    received: list[tuple[str, str]] = []
+
+    def _reconnect(workspace_id: str, session_id: str, _ctx: object) -> dict[str, object]:
+        received.append((workspace_id, session_id))
+        if isinstance(outcome, ApiError):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(server.mcp_reconnect, "reconnect_mcp", _reconnect)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "reconnect_mcp", {"workspace_id": "mindstella-ws-000000", "session_id": "S-0123456789ab"}
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is is_error
+    assert received == [("mindstella-ws-000000", "S-0123456789ab")]
+    assert result.structured_content == (None if is_error else outcome)
+    assert _text_of(result).startswith("エラー: ") is is_error
 
 
 def test_build_server_when_relative_workspace(
