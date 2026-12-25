@@ -364,6 +364,26 @@ def test_detect_now(
     assert len(calls) == expected
 
 
+def test_detect_now_when_unreadable(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """読み込めない本文があっても例外を送出せずにログに残す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    _started(root, tmp_path / "state", monkeypatch)
+    (root / "docs" / "A-1.mark.md").write_bytes(b"\x89PNG\r\n")
+    # 実行
+    with caplog.at_level(logging.ERROR):
+        change_detection.detect_now(root)
+    # 検証
+    assert len(caplog.records) == 1
+    assert "detect_failed" in caplog.records[0].getMessage()
+
+
 def test_poll_when_git(
     tmp_path: Path,
     make_workspace: MakeWorkspace,

@@ -644,6 +644,23 @@ def test_is_sole_marker_line(line: str, *, expected: bool) -> None:
 
 
 @pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        pytest.param("docs/a.mark.md", True, id="md"),
+        pytest.param("docs/a.MD", True, id="upper"),
+        pytest.param("files/a.markdown", True, id="markdown"),
+        pytest.param("files/md.txt", False, id="text"),
+    ],
+)
+def test_is_markdown_path(path: str, *, expected: bool) -> None:
+    """拡張子の大文字と小文字を区別しない（正常系）。"""
+    # 実行
+    result = checker.is_markdown_path(path)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
     ("marker_path", "path", "kind", "text"),
     [
         pytest.param("../files/a.txt", "files/a.txt", "ok", "文\n", id="files"),

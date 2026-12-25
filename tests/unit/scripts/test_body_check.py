@@ -361,6 +361,92 @@ def test_inspect_bodies_when_include_not_shown(
     assert result.bodies[0].finished is True
 
 
+@pytest.mark.parametrize(
+    "raw_files",
+    [
+        pytest.param({"docs.yaml": "items: [\n"}, id="yaml"),
+        pytest.param({"docs.yaml": "items: {}\n"}, id="items"),
+        pytest.param({"docs.yaml": "items:\n  - {title: 題}\n"}, id="no-id"),
+        pytest.param({"docs.yaml": "items:\n  - {id: A-1, body: [a]}\n"}, id="body"),
+    ],
+)
+def test_inspect_bodies_when_record_broken(
+    tmp_path: Path, make_workspace: MakeWorkspace, raw_files: dict[str, str]
+) -> None:
+    """本文を参照できない崩れた記録では、理由を持って返却する（異常系）。"""
+    # 準備
+    root = make_workspace(raw_files=raw_files, bodies={"A-1.mark.md": "本文\n"})
+    # 実行
+    result = body_check.inspect_bodies(
+        root, ["A-1"], state_root=tmp_path / "state", resolve=_resolve, prepare=_never_prepare, check=_never_check
+    )
+    # 検証
+    assert (result.waiting, result.bodies) == (("A-1",), ())
+    assert result.failed
+
+
+@pytest.mark.parametrize("name", [pytest.param("docs/A-1.mark.md", id="body"), pytest.param(".mindstella/docs.yaml", id="yaml")])
+def test_inspect_bodies_when_not_utf8(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, name: str
+) -> None:
+    """UTF-8 として読み込めないファイルでも例外を送出しない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    (root / name).write_bytes(b"\x89PNG\r\n")
+    # 実行
+    result = body_check.inspect_bodies(
+        root, ["A-1"], state_root=tmp_path / "state", resolve=_resolve, prepare=_never_prepare, check=_never_check
+    )
+    # 検証
+    assert result.bodies == ()
+    assert result.failed
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param("mdmark: v0.17.2\n", id="mdmark"),
+        pytest.param("mdmark: {version: 1}\n", id="version"),
+        pytest.param("mdmark: {map: [a]}\n", id="map"),
+        pytest.param("mdmark: [\n", id="yaml"),
+    ],
+)
+def test_inspect_bodies_when_settings_broken(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, config: str
+) -> None:
+    """設定の型が合わなければ、取り込み先の点検の結果のみを返却する（異常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        raw_files={"config.yaml": config},
+        bodies={"A-1.mark.md": '<!-- include: {"path": "none.md"} -->\n'},
+    )
+    # 実行
+    result = body_check.inspect_bodies(
+        root, ["A-1"], state_root=tmp_path / "state", resolve=_resolve, prepare=_never_prepare, check=_never_check
+    )
+    # 検証
+    assert _spots(result.bodies[0].warnings) == [("A-1", "docs/A-1.mark.md", 1)]
+    assert result.bodies[0].finished is False
+    assert result.failed
+
+
+def test_inspect_bodies_when_other_item_broken(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """ほかの項目が崩れていても、参照できる本文は点検する（正常系）。"""
+    # 準備
+    raw = "items:\n  - {title: ID の無い項目}\n  - {id: A-1, body: ../docs/A-1.mark.md}\n"
+    root = make_workspace(make_item("D-1"), raw_files={"docs.yaml": raw}, bodies={"A-1.mark.md": "本文\n"})
+    # 実行
+    result = body_check.inspect_bodies(
+        root, ["A-1"], state_root=tmp_path / "state", resolve=_resolve, prepare=_prepare, check=_FakeCheck()
+    )
+    # 検証
+    assert [(body.id, body.finished) for body in result.bodies] == [("A-1", True)]
+    assert result.failed is None
+
+
 def test_preview_features_match_frontend() -> None:
     """機能のオン・オフがプレビューと一致する（正常系）。"""
     # 準備
@@ -490,6 +576,31 @@ def test_settle_inspection_when_incomplete(
     assert outcome.status == status
     assert outcome.reason == (inspection.unavailable or inspection.failed)
     assert outcome.finished == finished
+
+
+@pytest.mark.parametrize("force", [pytest.param(False, id="normal"), pytest.param(True, id="forced")])
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        pytest.param(".mindstella/docs.yaml", b"items: [\n", id="yaml"),
+        pytest.param(".mindstella/docs.yaml", b"items:\n  - {title: a}\n", id="no-id"),
+        pytest.param(".mindstella/docs.yaml", b"\x89PNG\r\n", id="yaml-not-utf8"),
+        pytest.param("docs/A-1.mark.md", b"\x89PNG\r\n", id="body-not-utf8"),
+    ],
+)
+def test_settle_inspection_when_record_broken(
+    make_workspace: MakeWorkspace, make_item: MakeItem, name: str, data: bytes, *, force: bool
+) -> None:
+    """記録を読み込めなければ、強制でも点検待ちに残す（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    (root / name).write_bytes(data)
+    inspection = _inspection(waiting=("A-1",), failed="読み込めません")
+    # 実行
+    outcome = body_check.settle_inspection(root, inspection, ["A-1"], force=force)
+    # 検証
+    assert (outcome.status, outcome.reason) == ("failed", "読み込めません")
+    assert outcome.finished == frozenset()
 
 
 @pytest.mark.parametrize(
