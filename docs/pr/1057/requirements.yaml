@@ -54,6 +54,31 @@ use_cases:
     impact: run_only
     detail: ローカルルールのペインを閉じた後のフォーカスの回帰を確認する
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 既定を変える確認のモーダルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴のモーダルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 保存待ちのパネルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 項目の追加の入力を閉じた後のフォーカスの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定のパネルを閉じた後のフォーカスの回帰を確認する
+    depends_on: []
 docs:
   - page: docs/module/MOD-1054-2.ts.yaml
     new: false
