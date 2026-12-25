@@ -9,6 +9,7 @@ import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { finishVoice, pauseVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
+import { getLibrary } from "@/testing/libraries";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter } from "@/testing/render";
 import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
@@ -58,6 +59,50 @@ describe("ValueText", () => {
     expect(onOpen).toHaveBeenCalledWith("D-1");
     expect(container.querySelector("[data-id='D-99']")).toBeNull();
     expect(container).toHaveTextContent("D-1 と D-99 を比べる");
+  });
+
+  /** mdmark の `mount` を見張り、片付けの回数を記録する */
+  const spyMount = () => {
+    const destroy = vi.fn();
+    const mount = vi.spyOn(getLibrary("mdmark") as { mount: (options: { el: HTMLElement; markdown: string }) => unknown }, "mount").mockImplementation(({ el, markdown }) => {
+      el.innerHTML = markdown;
+      return { destroy };
+    });
+    return { mount, destroy };
+  };
+  const withDecisions = (decisions: { id: string; title: string }[]) => buildIndex({ ...DATA, decisions: decisions.map((item) => ({ ...item, status: "未決定" })) } as unknown as MindmapData);
+
+  // 値が参照しない記録と操作の関数の変更では描き直さない（正常系）
+  test("value_text_when_unrelated_changed", () => {
+    // 準備
+    const { mount } = spyMount();
+    const before = vi.fn();
+    const after = vi.fn();
+    const { container, rerender } = render(<ValueText value="D-1 を確認" index={withDecisions([{ id: "D-1", title: "保存先" }, { id: "D-9", title: "前" }])} selfId="T-1" onOpen={before} threads={() => null} />);
+    const link = container.querySelector<HTMLElement>("[data-id='D-1']");
+    // 実行
+    rerender(<ValueText value="D-1 を確認" index={withDecisions([{ id: "D-1", title: "保存先" }, { id: "D-9", title: "後" }])} selfId="T-1" onOpen={after} threads={() => null} />);
+    link?.click();
+    // 検証
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(link).toBeInTheDocument();
+    expect(before).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledWith("D-1");
+    mount.mockRestore();
+  });
+
+  // 値が参照する項目を追加すると描き直し、前の値を片付ける（正常系）
+  test("value_text_when_reference_added", () => {
+    // 準備
+    const { mount, destroy } = spyMount();
+    const { container, rerender } = render(<ValueText value="D-2 を確認" index={withDecisions([])} selfId="T-1" onOpen={vi.fn()} threads={null} />);
+    expect(container.querySelector("[data-id='D-2']")).toBeNull();
+    // 実行
+    rerender(<ValueText value="D-2 を確認" index={withDecisions([{ id: "D-2", title: "追加" }])} selfId="T-1" onOpen={vi.fn()} threads={null} />);
+    // 検証
+    expect(container.querySelector("[data-id='D-2']")).not.toBeNull();
+    expect(destroy).toHaveBeenCalledTimes(1);
+    mount.mockRestore();
   });
 });
 

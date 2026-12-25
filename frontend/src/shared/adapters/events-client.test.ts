@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { checkVoiceDestination, connectEvents, EVENTS_REOPEN_MS, reconnectEvents } from "@/shared/adapters/events-client";
 import { installReloadLog, RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
@@ -25,6 +25,10 @@ vi.mock("@/shared/adapters/voice-persist", () => ({
   loadPersistedAudio: () => Promise.resolve(new Blob()),
   removePersisted: () => Promise.resolve(),
 }));
+
+// 描いた本文のファイルの再確認の呼び出しを見張る
+const { recheckDrawnFiles } = vi.hoisted(() => ({ recheckDrawnFiles: vi.fn() }));
+vi.mock("@/shared/core/body-links", async (original) => ({ ...(await original<object>()), recheckDrawnFiles }));
 
 /** T-1 のコメントの入力 */
 const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", body: "", selection: { start: 0, end: 0 } };
@@ -69,6 +73,27 @@ describe("connectEvents", () => {
     close();
     // 検証
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["/api/records"] });
+  });
+
+  // 再読み込みを終えた後に、描いた本文のファイルを再確認する（正常系）
+  test("connect_events_when_files_rechecked", async () => {
+    // 準備
+    recheckDrawnFiles.mockClear();
+    const queryClient = new QueryClient();
+    const pending: { reply: (() => void) | null } = { reply: null };
+    vi.spyOn(queryClient, "invalidateQueries").mockImplementation((filters) =>
+      JSON.stringify(filters?.queryKey) === JSON.stringify(["/api/records"]) ? new Promise<void>((resolve) => { pending.reply = resolve; }) : Promise.resolve(),
+    );
+    onTestFinished(connectEvents(queryClient));
+    // 実行
+    FakeEventSource.last?.emit({ type: "changed" });
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    const beforeReply = recheckDrawnFiles.mock.calls.length;
+    pending.reply?.();
+    await vi.waitFor(() => { expect(recheckDrawnFiles).toHaveBeenCalled(); }, WAIT_TIMEOUT_MS);
+    // 検証
+    expect(beforeReply).toBe(0);
+    expect(recheckDrawnFiles).toHaveBeenCalledTimes(1);
   });
 
   // 切れたら offline（正常系）

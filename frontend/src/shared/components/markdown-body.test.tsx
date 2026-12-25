@@ -6,15 +6,16 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import * as fakeLibraries from "@/testing/libraries";
 
-const { useLibrary, useLibraryWait, renderMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), useLibraryWait: vi.fn(), renderMarkdown: vi.fn() }));
+const { useLibrary, useLibraryWait, renderMarkdown, destroyMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), useLibraryWait: vi.fn(), renderMarkdown: vi.fn(), destroyMarkdown: vi.fn() }));
 vi.mock("@/shared/adapters/libraries", () => ({ useLibrary, useLibraryWait }));
-vi.mock("@/shared/core/body-links", async (importOriginal) => ({ ...(await importOriginal<object>()), renderMarkdown }));
+vi.mock("@/shared/core/body-links", async (importOriginal) => ({ ...(await importOriginal<object>()), renderMarkdown, destroyMarkdown }));
 
 describe("MarkdownBody", () => {
   beforeEach(() => {
     useLibrary.mockReset();
     useLibraryWait.mockReset().mockReturnValue(null);
     renderMarkdown.mockReset();
+    destroyMarkdown.mockReset();
   });
 
   // mdmark で描いた本文を配置し、削除すると片付ける（正常系）
@@ -29,11 +30,29 @@ describe("MarkdownBody", () => {
     // 実行
     const { container, unmount } = render(<MarkdownBody source="# 見出し" />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "見出し" })).toBeInTheDocument());
-    const host = container.firstElementChild;
+    const rendered = container.firstElementChild?.firstElementChild;
     unmount();
     // 検証
     expect(renderMarkdown).toHaveBeenCalledWith({ source: "# 見出し", table: true, sideToc: false });
-    expect(host?.childNodes).toHaveLength(0);
+    expect(destroyMarkdown.mock.calls).toEqual([[rendered]]);
+  });
+
+  // 本文が変わると入れ替え、前の本文を片付ける（正常系）
+  test("markdown_body_when_source_changed", () => {
+    // 準備
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    renderMarkdown.mockImplementation(({ source }: { source: string }) => {
+      const root = document.createElement("div");
+      root.textContent = source;
+      return root;
+    });
+    const { container, rerender } = render(<MarkdownBody source="前" />);
+    const before = container.firstElementChild?.firstElementChild;
+    // 実行
+    rerender(<MarkdownBody source="後" />);
+    // 検証
+    expect([...(container.firstElementChild?.childNodes ?? [])].map((node) => node.textContent)).toEqual(["後"]);
+    expect(destroyMarkdown.mock.calls).toEqual([[before]]);
   });
 
   // sideToc を指定したときだけ右側の目次をオンにして描く（正常系）

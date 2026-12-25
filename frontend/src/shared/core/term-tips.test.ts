@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { focusReturned } from "@/shared/core/focus-targets";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
-import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip, scrollToHeading } from "@/shared/core/term-tips";
+import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip, scrollToHeading, type TermTipSources } from "@/shared/core/term-tips";
 
 /** 検討事項 D-3 と用語 G-1 だけを持つ記録 */
 const DATA = {
@@ -29,7 +29,7 @@ const setUp = (): { root: HTMLElement; idref: HTMLElement; term: HTMLElement; na
   const root = document.createElement("div");
   root.innerHTML = '<p><a class="idref" href="#id=D-3" data-id="D-3">D-3</a> と <a class="term" href="#id=G-1" data-id="G-1">ワークスペース</a></p>';
   document.body.append(root);
-  attachTermTips({ root, index: buildIndex(DATA), onOpen: vi.fn() });
+  attachTermTips({ root, latest: () => ({ index: buildIndex(DATA), threads: null }), onOpen: vi.fn() });
   const term = root.querySelector<HTMLElement>("a.term");
   const idref = root.querySelector<HTMLElement>("a.idref");
   if (term === null || idref === null) throw new Error("本文のリンクが描かれていない");
@@ -144,6 +144,41 @@ describe("attachTermTips", () => {
     expect(document.getElementById(TERM_TIP_ID)).toBeNull();
   });
 
+  // 付けた後に索引とスレッドが変わると、次のツールチップに今の値を出す（正常系）
+  test.each([
+    { name: "term", html: '<a class="term" href="#" data-id="G-1">ワークスペース</a>', before: ["記録を置くフォルダ"], after: ["変えた後の意味"] },
+    { name: "item", html: '<a class="idref" href="#" data-id="D-3">D-3</a>', before: ["保存先の決め方", "未決定"], after: ["変えた後の題", "決定済み"] },
+    { name: "thread", html: '<a class="idref" href="#" data-thread="TH-1">TH-1</a>', before: ["前のスレッド", "オープン"], after: ["変えた後のスレッド", "クローズ"] },
+  ])("attach_term_tips_when_index_changed ($name)", ({ html, before, after }) => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = `<p>${html}</p>`;
+    document.body.append(root);
+    const changed = {
+      ...DATA,
+      decisions: [{ id: "D-3", title: "変えた後の題", status: "決定済み" }],
+      terms: [{ id: "G-1", title: "ワークスペース", meaning: "変えた後の意味" }],
+    } as unknown as MindmapData;
+    let sources: TermTipSources = { index: buildIndex(DATA), threads: () => ({ title: "前のスレッド", posts: [], status: "open" }) };
+    attachTermTips({ root, latest: () => sources, onOpen: vi.fn() });
+    const mark = root.querySelector("a");
+    if (mark === null) throw new Error("本文のリンクが描かれていない");
+    pointerDown({ target: mark, pointerType: "mouse" });
+    const hoveredText = (): string => {
+      mark.dispatchEvent(new Event("mouseover", { bubbles: true }));
+      const text = document.getElementById(TERM_TIP_ID)?.textContent ?? "";
+      hideTermTip(true);
+      return text;
+    };
+    const textBefore = hoveredText();
+    // 実行
+    sources = { index: buildIndex(changed), threads: () => ({ title: "変えた後のスレッド", posts: [], status: "closed" }) };
+    const textAfter = hoveredText();
+    // 検証
+    for (const text of before) expect(textBefore).toContain(text);
+    for (const text of after) expect(textAfter).toContain(text);
+  });
+
   // ボタンのツールチップが Esc を受ける間は、本文のマーカーのツールチップを閉じない（正常系）
   test.each([
     { name: "own", escape: "own", kept: true },
@@ -157,7 +192,8 @@ describe("attachTermTips", () => {
     if (escape !== null) layer.setAttribute("data-escape", escape);
     document.body.append(root, layer);
     const data: MindmapData = { ...DATA, terms: [...DATA.terms, { id: "G-2", title: "ワークスペース", meaning: "作業の場所", created: "2026-11-01", updated: "2026-11-01" }] };
-    attachTermTips({ root, index: buildIndex(data), onOpen: vi.fn() });
+    const index = buildIndex(data);
+    attachTermTips({ root, latest: () => ({ index, threads: null }), onOpen: vi.fn() });
     pointerDown({ target: root, pointerType: "mouse" });
     root.querySelector<HTMLElement>("a.term")?.click();
     expect(tipOpen()).toBe(true);

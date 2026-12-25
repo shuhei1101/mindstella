@@ -1,10 +1,12 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { COMMENT_MATCH_IGNORE, SEARCH_SELECTION_ACTION } from "@/shared/adapters/mdmark-elements";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import { TERM_TIP_ID } from "@/shared/core/body-links";
+import { hideTermTip } from "@/shared/core/term-tips";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
 
 import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
@@ -73,8 +75,9 @@ const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (options: Mount
 /** mdmark の配布物の `render` で本文を描く（図と右側の目次は描かない）。配布物は大きいため、使用するテストの中で読み込む */
 const useRenderedMdmark = async () => {
   const { renderedMdmark } = await import("@/testing/mdmark-render");
-  const library = getLibrary("mdmark") as { mount: (options: MountOptions) => unknown; render?: unknown };
+  const library = getLibrary("mdmark") as { mount: (options: MountOptions) => unknown; render?: unknown; collectMatches?: unknown };
   library.render = renderedMdmark.render;
+  library.collectMatches = renderedMdmark.collectMatches;
   return vi.spyOn(library, "mount").mockImplementation(renderedMdmark.mount);
 };
 
@@ -577,5 +580,119 @@ describe("BodyView", () => {
     // 検証
     expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", expanded);
     expect(mount.mock.lastCall?.[0].documentKey).toBe(documentKey);
+  });
+});
+
+describe("BodyView の再描画の条件", () => {
+  const MARKDOWN_BODY = "D-1 と D-2 と 下書き箱 を確認\n";
+  const DECISION = { id: "D-1", title: "前の題", status: "未決定" };
+  /** 本文を持つ資料 A-1 と検討事項を持つ記録 */
+  const markdownRecords = (patch: Record<string, unknown> = {}): Record<string, unknown> => ({
+    docs: [{ id: "A-1", title: "A-1の題", status: "下書き", body: "../docs/A-1.mark.md" }],
+    decisions: [DECISION, { id: "D-9", title: "別の項目", status: "未決定" }],
+    bodies: { "../docs/A-1.mark.md": MARKDOWN_BODY },
+    ...patch,
+  });
+  const htmlRecords = (patch: Record<string, unknown> = {}): Record<string, unknown> => ({
+    docs: [{ id: "A-1", title: "A-1の題", status: "下書き", body: "docs/A-1.html" }],
+    decisions: [DECISION, { id: "D-9", title: "別の項目", status: "未決定" }],
+    bodies: { "docs/A-1.html": "<p>本文</p>" },
+    marked_bodies: { "docs/A-1.html": '<p data-line="1">本文</p>' },
+    ...patch,
+  });
+  /** 描いた本文の片付けの回数を記録する mdmark */
+  const spyDestroy = async () => {
+    const mount = await useRenderedMdmark();
+    const { renderedMdmark } = await import("@/testing/mdmark-render");
+    const destroy = vi.fn();
+    mount.mockImplementation((options) => {
+      renderedMdmark.mount(options);
+      return { destroy };
+    });
+    return { mount, destroy };
+  };
+  /** 資料 A-1 を開き、本文の要素が描かれるまで待つ */
+  const open = async (selector: string) => {
+    const view = renderRoute("/?tab=docs&id=A-1");
+    const element = await waitFor(() => {
+      const found = view.container.querySelector<HTMLElement>(`[data-body-view] ${selector}`);
+      if (found === null) throw new Error("本文がまだ無い");
+      return found;
+    });
+    return { ...view, element };
+  };
+
+  // 本文が参照しない記録・スレッド・操作の関数の変更では描き直さない（正常系）
+  test.each([
+    { name: "markdown", records: markdownRecords, selector: "a[data-id='D-1']" },
+    { name: "html", records: htmlRecords, selector: "iframe" },
+  ])("body_view_when_unrelated_changed ($name)", async ({ name, records, selector }) => {
+    // 準備
+    const { mount } = await spyDestroy();
+    stubRecords(records());
+    const { queryClient, element } = await open(selector);
+    const drawn = mount.mock.calls.length;
+    // 実行
+    stubRecords(records({ decisions: [DECISION, { id: "D-9", title: "変えた後の別の項目", status: "決定済み" }] }));
+    server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [{ id: "TH-9", summary: "別のスレッド", status: "open", posts: [{ id: "TH-9-1", at: "2026-11-01T00:00:00+00:00", from: "ai", body: "書き込み" }] }] })));
+    await act(() => invalidatePreview(queryClient));
+    // 検証
+    expect(element).toBeInTheDocument();
+    expect(mount.mock.calls).toHaveLength(drawn);
+    if (name === "markdown") {
+      await userEvent.click(element);
+      await waitFor(() => { expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"); });
+    }
+  });
+
+  // 本文が参照するものが変わると描き直し、前の本文を片付ける（正常系）
+  test.each([
+    { name: "item_added", records: markdownRecords, patch: { decisions: [DECISION, { id: "D-2", title: "追加", status: "未決定" }] }, first: "p", changed: "a[data-id='D-2']", destroyed: 1 },
+    { name: "term_added", records: markdownRecords, patch: { terms: [{ id: "G-1", title: "下書き箱", meaning: "意味" }] }, first: "p", changed: "a.term", destroyed: 1 },
+    { name: "html_marked", records: htmlRecords, patch: { marked_bodies: { "docs/A-1.html": '<p data-line="2">本文</p>' } }, first: "iframe", changed: "iframe[srcdoc*='data-line=\"2\"']", destroyed: 0 },
+  ])("body_view_when_reference_changed ($name)", async ({ records, patch, first, changed, destroyed }) => {
+    // 準備
+    const { destroy } = await spyDestroy();
+    stubRecords(records());
+    const { container, queryClient, element } = await open(first);
+    destroy.mockClear();
+    // 実行
+    stubRecords(records(patch));
+    await act(() => invalidatePreview(queryClient));
+    // 検証
+    await waitFor(() => { expect(container.querySelector(`[data-body-view] ${changed}`)).not.toBeNull(); });
+    expect(element).not.toBeInTheDocument();
+    expect(destroy).toHaveBeenCalledTimes(destroyed);
+  });
+
+  // タイトルのみの変更はツールチップに出す（正常系）
+  test("body_view_when_title_changed", async () => {
+    // 準備
+    const { mount } = await spyDestroy();
+    stubRecords(markdownRecords());
+    const { queryClient, element } = await open("a[data-id='D-1']");
+    const drawn = mount.mock.calls.length;
+    // 実行
+    stubRecords(markdownRecords({ decisions: [{ ...DECISION, title: "変えた後の題" }] }));
+    await act(() => invalidatePreview(queryClient));
+    fireEvent.mouseOver(element);
+    const tip = document.getElementById(TERM_TIP_ID)?.textContent;
+    hideTermTip(true);
+    // 検証
+    expect(mount.mock.calls).toHaveLength(drawn);
+    expect(tip).toContain("変えた後の題");
+  });
+
+  // 閉じると本文を片付ける（正常系）
+  test("body_view_when_closed", async () => {
+    // 準備
+    const { destroy } = await spyDestroy();
+    stubRecords(markdownRecords());
+    const { unmount } = await open("p");
+    destroy.mockClear();
+    // 実行
+    unmount();
+    // 検証
+    expect(destroy).toHaveBeenCalledTimes(1);
   });
 });

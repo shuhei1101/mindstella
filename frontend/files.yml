@@ -5920,6 +5920,36 @@ files:
   related:
   - to: frontend/src/shared/hooks/use-thread-links.ts
     type: tests
+- path: src/shared/hooks/use-drawn-node.test.tsx
+  name: 組み立てた要素を入れ替えるフックの単体テスト
+  description: 入れ替えと片付けの順・画面から削除する時の片付けを確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1054-1
+    type: tests
+- path: src/shared/hooks/use-latest.test.ts
+  name: 最新の値を参照するフックの単体テスト
+  description: 同じ ref が最後の値を持つことを確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1054-2
+    type: tests
+- path: src/shared/core/body-render.test.ts
+  name: 本文の差分の描画の単体テスト
+  description: 比較元として描いた本文の片付けを確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:差分
+  related:
+  - to: MOD-489-103
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

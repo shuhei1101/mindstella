@@ -1,12 +1,15 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { PostBody } from "@/shared/components/post-body";
 import classes from "@/shared/components/post-body.module.css";
+import { TERM_TIP_ID } from "@/shared/core/body-links";
+import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { hideTermTip } from "@/shared/core/term-tips";
 
-const { useLibrary, renderMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), renderMarkdown: vi.fn() }));
+const { useLibrary, renderMarkdown, destroyMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), renderMarkdown: vi.fn(), destroyMarkdown: vi.fn() }));
 vi.mock("@/shared/adapters/libraries", () => ({ useLibrary }));
-vi.mock("@/shared/core/body-links", async (importOriginal) => ({ ...(await importOriginal<object>()), renderMarkdown, renderDiagrams: vi.fn() }));
+vi.mock("@/shared/core/body-links", async (importOriginal) => ({ ...(await importOriginal<object>()), renderMarkdown, destroyMarkdown, renderDiagrams: vi.fn() }));
 
 describe("PostBody", () => {
   // 表を横スクロールの入れ物で包み、本文の入れ物は幅を詰められる（正常系）
@@ -75,5 +78,63 @@ describe("PostBody", () => {
     expect(button).toBeInTheDocument();
     expect(before).not.toHaveBeenCalled();
     expect(after).toHaveBeenCalledWith("D-1");
+  });
+
+  /** 本文が参照する記録とスレッド */
+  type Records = { titles: Record<string, string>; changeSets: Record<string, string>; posts: string[] };
+  const RECORDS: Records = { titles: { "D-1": "前の題" }, changeSets: { "C-1": "1 回目" }, posts: ["TH-1-1"] };
+  /** 記録とスレッドから新規に作った検索の関数と索引（索引が変わるたびに替わる props） */
+  const propsOf = ({ titles, changeSets, posts }: Records) => ({
+    titles: (id: string) => titles[id] ?? null,
+    changeSets: (id: string) => changeSets[id] ?? null,
+    threadTitles: (id: string) => (id === "TH-1" ? { title: "スレッド", posts } : null),
+    index: buildIndex({ decisions: Object.entries(titles).map(([id, title]) => ({ id, title, status: "未決定" })), tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData),
+  });
+  /** 本文を段落の中の HTML として描く */
+  const drawBody = (html: string): void => {
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    destroyMarkdown.mockReset();
+    renderMarkdown.mockReset();
+    renderMarkdown.mockImplementation(() => {
+      const root = document.createElement("div");
+      root.innerHTML = `<p>${html}</p>`;
+      return root;
+    });
+  };
+
+  // 本文が参照しない記録とスレッドの変更では描き直さない（正常系）
+  test("post_body_when_unrelated_changed", () => {
+    // 準備
+    drawBody('D-1 と TH-1 と <a href="#diff=C-1">まとまり</a>');
+    const body = "D-1 と TH-1 と [まとまり](#diff=C-1)";
+    const { container, rerender } = render(<PostBody body={body} {...propsOf(RECORDS)} />);
+    const button = container.querySelector<HTMLElement>("button[data-id='D-1']");
+    // 実行
+    rerender(<PostBody body={body} {...propsOf({ ...RECORDS, titles: { "D-1": "変えた後の題", "D-9": "別の項目" } })} />);
+    if (button !== null) fireEvent.mouseOver(button);
+    const tip = document.getElementById(TERM_TIP_ID)?.textContent;
+    hideTermTip(true);
+    // 検証
+    expect(renderMarkdown).toHaveBeenCalledTimes(1);
+    expect(button).toBeInTheDocument();
+    expect(tip).toContain("変えた後の題");
+  });
+
+  // 本文が参照するものが変わると描き直し、前の本文を片付ける（正常系）
+  test.each([
+    { name: "item_added", body: "D-2 を確認", html: "D-2 を確認", patch: { titles: { "D-1": "前の題", "D-2": "追加" } }, selector: "button[data-id='D-2']" },
+    { name: "post_added", body: "TH-1-2 を確認", html: "TH-1-2 を確認", patch: { posts: ["TH-1-1", "TH-1-2"] }, selector: "button[data-post='TH-1-2']" },
+    { name: "summary_changed", body: "[まとまり](#diff=C-1)", html: '<a href="#diff=C-1">まとまり</a>', patch: { changeSets: { "C-1": "変えた後" } }, selector: "a[title='変えた後']" },
+  ])("post_body_when_reference_changed ($name)", ({ body, html, patch, selector }) => {
+    // 準備
+    drawBody(html);
+    const { container, rerender } = render(<PostBody body={body} {...propsOf(RECORDS)} />);
+    const before = container.querySelector("[data-part=body]")?.firstElementChild;
+    expect(container.querySelector(selector)).toBeNull();
+    // 実行
+    rerender(<PostBody body={body} {...propsOf({ ...RECORDS, ...patch })} />);
+    // 検証
+    expect(container.querySelector(selector)).not.toBeNull();
+    expect(destroyMarkdown.mock.calls).toEqual([[before]]);
   });
 });
