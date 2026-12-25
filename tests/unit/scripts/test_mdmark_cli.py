@@ -308,7 +308,7 @@ def test_run_cli_check(
         pytest.param(_raising(OSError("起動できません")), "起動できません", id="os-error"),
         pytest.param(_returning(_completed(returncode=2, stderr="壊れています\n")), "壊れています", id="exit-2"),
         pytest.param(
-            _returning(_completed(returncode=1, stdout="mdmark.config.yaml:build: schema: 誤り\n")),
+            _returning(_completed(returncode=1, stdout="mdmark.config.yaml:build: schema: 誤り\nずれ 1 件\n")),
             "schema: 誤り",
             id="no-line",
         ),

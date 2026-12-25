@@ -37,7 +37,6 @@ from json_values import as_dict, as_dicts, as_list, as_str
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
-from store import now_utc
 from workspace_fixtures import RECORD_DIR
 from workspaces import WorkspaceLocks
 
@@ -834,9 +833,13 @@ def _record_commits(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         "run_pending",
         ignoring_args(lambda: {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []}),
     )
-    monkeypatch.setattr(
-        commands, "run_commit", fake_like(commands.run_commit)(lambda root, summary, now=now_utc, *, hand_back=False, complete_docs=False: summaries.append(summary) or {})
-    )
+
+    def _commit(_root: Path, summary: str, **_kwargs: object) -> dict[str, object]:
+        """説明を記録する。"""
+        summaries.append(summary)
+        return {}
+
+    monkeypatch.setattr(commands, "run_commit", _commit)
     return summaries
 
 

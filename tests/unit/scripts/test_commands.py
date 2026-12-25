@@ -1089,12 +1089,6 @@ def _changes_yaml(changed: str, waiting: str, *, by: str = "ai") -> str:
     )
 
 
-def _read_changes(root: Path) -> dict[str, object]:
-    """changes.yaml を読み込む。"""
-    text = (root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8")
-    return as_dict(cast("object", yaml.safe_load(text)))
-
-
 @pytest.mark.parametrize("hand_back", [pytest.param(False, id="commit"), pytest.param(True, id="hand-back")])
 def test_run_commit_when_body_warnings(
     make_workspace: MakeWorkspace,
@@ -1112,7 +1106,7 @@ def test_run_commit_when_body_warnings(
         bodies={"A-1.mark.md": "本文\n"},
         raw_files={"changes.yaml": _changes_yaml("A-1", "{id: A-1}", by="external")},
     )
-    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", seen=False, published=False)))
     names = ("changes.yaml", "threads.yaml")
     before = [(root / RECORD_DIR / name).read_bytes() for name in names]
     # 実行・検証
@@ -1596,7 +1590,13 @@ def test_run_commit_when_docs_completed(
     )
     _write_open_decisions(root, "D-1")
     # 実行
-    payload = commands.run_commit(root, "D-1 を決める", now=_fixed_now, **flags)
+    payload = commands.run_commit(
+        root,
+        "D-1 を決める",
+        now=_fixed_now,
+        hand_back=flags.get("hand_back", False),
+        complete_docs=flags.get("complete_docs", False),
+    )
     # 検証
     assert payload["completed_docs"] == completed
     assert ("A-1" in as_list(payload["changed"])) is doc_in_set

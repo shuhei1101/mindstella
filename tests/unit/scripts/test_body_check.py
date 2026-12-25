@@ -181,7 +181,10 @@ def test_inspect_bodies(
     assert len(check.configs) == 3
     assert [config["features"] for config in check.configs] == [body_check.PREVIEW_FEATURES] * 3
     assert [config["map"] for config in check.configs] == [MAP_SETTINGS] * 3
-    assert as_dict(check.configs[0]["build"])["include"] == ["docs/A-1.mark.md", "docs/A-2.mark.md"]
+    assert check.configs[0]["build"] == {
+        "include": ["docs/A-1.mark.md", "docs/A-2.mark.md"],
+        "out": "out.html",
+    }
     assert not any(folder.exists() for folder in check.folders)
 
 
@@ -365,7 +368,8 @@ def test_preview_features_match_frontend() -> None:
     block = re.search(r"const MDMARK_FEATURES[^{]*\{(.*?)\n\};", source, re.DOTALL)
     assert block is not None
     # 実行
-    features = {name: value == "true" for name, value in re.findall(r'"?([a-z-]+)"?: (true|false),', block[1])}
+    found = cast("list[tuple[str, str]]", re.findall(r'"?([a-z-]+)"?: (true|false),', block[1]))
+    features = {name: value == "true" for name, value in found}
     # 検証
     assert {**features, "table": True} == body_check.PREVIEW_FEATURES
 
