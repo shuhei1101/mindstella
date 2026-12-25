@@ -148,19 +148,27 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: commit の引数・出力・結果に、本文の点検と強制を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
   - page: docs/guide/エージェントフロー.md
     new: false
     change: commit を拒否された場合の手順を、起動と再開・コメントの取り込み・記録の使い分けに追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: changes.yaml に追加したキーを記載
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
   - page: docs/guide/動作環境.mark.md
     new: false
     change: Node.js と通信の条件に、commit の本文の点検を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:48.647434+00:00'
   - page: docs/interface/IF-540-2.yaml
     new: false
     change: AI が Markdown の本文を追加・変更した際に、点検待ちに追加する処理を追加

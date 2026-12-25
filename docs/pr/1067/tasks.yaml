@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T20:02:23.324242+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: ガイドのコマンド・エージェントフロー・ワークスペースの書式・動作環境を修正。反映作業のスクリプトも作成
+    updated_by: planner
+    updated_at: '2026-12-25T20:06:49.288624+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
