@@ -627,7 +627,7 @@ flows:
     summary: 再接続を確認できない場合と、入力しなかった場合は、理由を出して終了コード 1 で終わる
     setup:
     - name: Mock
-      description: '正常系（MCP の再接続）と同じ。`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed`・409（`input_not_empty`）を順に返却する'
+      description: '正常系（MCP の再接続）と同じ。`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed`・409（`input_not_empty`）を順に返却し、最後は応答せずに接続を閉じる'
     - name: 環境変数
       description: 正常系（MCP の再接続）と同じ
     flow: |-
@@ -649,6 +649,7 @@ flows:
     expected:
     - 'どの応答でも終了コードが 1 で、標準エラーに `[mindstella] エラー: ` で始まる行がある'
     - '`failed` では `line` と `hint`、`unconfirmed` では入力済みで結果が未確認であること、409 では `detail` が標準エラーにある'
+    - 応答せずに接続を閉じた場合は、入力済みかを確認できないことと、再実行の案内が標準エラーにあり、`Traceback` が無い
     test: test_error_when_reconnect_mcp_fails
   - name: 異常系（MCP の再接続の対象が無い・引数の誤り）
     summary: ワークスペースを指定せず、環境変数も無い場合は、使い方を出して止まる
@@ -829,8 +830,8 @@ exceptions:
     condition: 『MindStella のセッションの作成』が 409（`closed`）・503・504 を返した
     notes: 終了コード 1。応答の `detail` と画面の URL を標準エラーに出す
   - name: McpReconnectError
-    condition: '`session reconnect-mcp` で、『MindStella のセッションの MCP の再接続』の `result` が `failed`・`unconfirmed` か、応答が 404・409・502 か、指定したワークスペースに MindStella のセッションが無い'
-    notes: 終了コード 1。`failed`・`unconfirmed` は `line` と `hint`、それ以外は `detail` を標準エラーに出す
+    condition: '`session reconnect-mcp` で、『MindStella のセッションの MCP の再接続』の `result` が `failed`・`unconfirmed` か、応答が 404・409・502 か、指定したワークスペースに MindStella のセッションが無い。または、応答を打ち切ったか、常駐サーバーへの接続が失敗した・途中で切れた'
+    notes: 終了コード 1。`failed`・`unconfirmed` は `line` と `hint`、404・409・502 は `detail` を標準エラーに出す。応答の打ち切りと接続の失敗は、入力済みかを確認できないことと、ツールを使用できるかを確認してから再実行する案内を出し、スタックトレースを出さない
   - name: ServerCheckFailedError
     condition: '`server check` で、『常駐サーバーの起動の確認』の `--check` が 0 以外を返した（1: 待ち受けていない・ポートが使われている・古いコード・ユニットが別のプラグインを指す・前提の commit を含まない・判定できない、2: `--repo` だけを渡したなどの引数の誤り）'
     notes: '`--check` の終了コード（1 か 2）をそのまま返却し、『常駐サーバーの起動の確認』の標準出力・標準エラーをそのまま出す'
@@ -862,7 +863,7 @@ constraints:
     notes: '`check` は反映作業の疎通確認が呼ぶ。インストールした今のプラグイン（`installPath`）と比べるため、叩いたスクリプトのバージョンによらず同じ結果になる'
   - item: session のサブコマンド
     constraint: '`reconnect-mcp` は、対象を決めてから、依存 → `claude` → プラグインのフォルダ → 常駐サーバー（『常駐サーバーの起動の確認』。落ちていれば起動し、再起動の途中なら応答を待つ）の順に確認し、『MindStella のセッションの MCP の再接続』を呼ぶ。`tmux` は確認しない。`{ワークスペース}` がフォルダなら、そのフォルダのワークスペースの ID を求める。MindStella のセッションの ID は『MindStella のセッションの一覧』で取得する。応答の打ち切りは、[結果を待つ上限](id:NFR-489-1#requirements[MCP の再接続の結果を待つ上限])と[通知が消えるのを待つ上限](id:NFR-489-1#requirements[MCP の再接続の通知が消えるのを待つ上限])の和に 10 秒を加える'
-    notes: 10 秒は、画面の確認・Esc・貼り付け・移し替えが済むまでの待ちの余裕。Claude Code は有効なプラグインの `bin/` を Bash の `PATH` に加えるため、MindStella のセッションは `mindstella` の名前で実行できる（外部ライブラリ『claude-code』）
+    notes: コマンドの全体は、常駐サーバーの再起動の途中では、ロックの待ち 285 秒・起動の待ち 30 秒・応答の打ち切り 69 秒の計 384 秒まで掛かり得る。Claude Code の Bash のツールは既定の 120 秒で打ち切るため、注入文の案内に、時間切れを 600 秒（384 秒に余裕 50% を加えた 576 秒を切り上げた値）にして実行する旨を入れる。打ち切られた場合は、再実行してよい（冪等）。応答の打ち切りの 10 秒は、画面の確認・Esc・貼り付け・移し替えが済むまでの待ちの余裕。Claude Code は有効なプラグインの `bin/` を Bash の `PATH` に加えるため、MindStella のセッションは `mindstella` の名前で実行できる（外部ライブラリ『claude-code』）
   - item: register のサブコマンド
     constraint: システムの `python3` でプラグインの登録のスクリプトを呼ぶ。依存の確認・常駐サーバーの起動・MindStella の API は呼ばない（『起動スクリプトの登録』の制約「動く Python」）。スクリプトの置き場所はモジュール構成設計で決める
 refs:
