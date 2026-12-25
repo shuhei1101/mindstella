@@ -100,16 +100,16 @@ functions:
       description: JSON の文字列。同じ文字列なら、描いた結果のボタンとリンクが同じになる
     process: |-
       1. 本文の `RECORD_ID_PATTERN` に一致する ID のうち、記録にある項目の ID と、`resolveThreadId` で引けるスレッド・書き込みの ID を集める（タイトル・状態は含めない）
-      2. 本文の `diff=` の値のうち、記録にあるまとまりの ID と説明の組を集める
+      2. 本文の `diff=` の値を、`linkChangeSets` と同じくパーセントエンコードを解除してから検索し、記録にあるまとまりの ID と説明の組を集める
       3. 重なりを除いて並べ、JSON の文字列にする
     container: frontend/src/shared/core/post-links.ts
     unit_tests:
       - name: test_post_reference_key
         case: 正常
         summary: 本文が指すものの有無と、まとまりの説明のみで変わる
-        condition: '`D-1`・`TH-1-2`・`[まとまり](#diff=C-1)` を含む本文。`parametrize`: D-1 のタイトルを変える / 本文に無い D-9 を追加する / D-1 を削除する / 書き込み TH-1-2 を削除する / C-1 の説明を変える / C-1 を削除する'
+        condition: '`D-1`・`TH-1-2`・`[まとまり](#diff=C-1)`・`[次のまとまり](#diff=C%2D2)` を含む本文。`parametrize`: D-1 のタイトルを変える / 本文に無い D-9 を追加する / D-1 を削除する / 書き込み TH-1-2 を削除する / C-1 の説明を変える / C-2 の説明を変える / C-1 と C-2 を削除する'
         mock: なし
-        expected: 変える前と比べて、同じ / 同じ / 異なる / 異なる / 異なる / 異なる
+        expected: 変える前と比べて、同じ / 同じ / 異なる / 異なる / 異なる / 異なる / 異なる
     refs:
       - IF-489-70#constraints[本文を再描画する条件]
       - MOD-988-3#
