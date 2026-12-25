@@ -1094,6 +1094,7 @@ describe("blockMedia", () => {
     // 準備
     const root = document.createElement("div");
     root.innerHTML = '<audio controls src="voice.mp3"></audio>';
+    document.body.append(root);
     const audio = root.querySelector("audio");
     // 実行
     const restore = blockMedia({ root, onBlockedPlay: vi.fn() });
@@ -1105,6 +1106,7 @@ describe("blockMedia", () => {
       seek: wrap?.querySelector('input[type="range"][aria-label="再生位置"]') !== null,
     };
     restore();
+    root.remove();
     // 検証
     expect(blocked).toEqual({ controls: true, wrapped: true, mark: true, seek: true });
     expect(audio?.parentElement).toBe(root);
