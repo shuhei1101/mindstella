@@ -1,0 +1,70 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 開いている文書と関係しない記録・コメントが変わっても、本文と再生中の動画がそのまま残る正常シナリオを追加する。本文にある ID の項目が後から追加された場合は、リンクになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 書き込みの本文を再描画する条件が変わる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 記録の書き換えの後の画面の更新に関わる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 差分の表示で描く本文の片付けが変わる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: run_only
+    detail: 資料に埋め込んだ動画・音声の読み込みに関わる。シナリオの記述は変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 制約「再描画」に、開いている本文を再描画する条件を追加し、結合テストを追加する
+    status: todo
+  - page: docs/module/MOD-489-21.tsx.yaml
+    new: false
+    change: 本文を再描画する条件と片付け、単体テストを追加する
+    status: todo
+  - page: docs/module/MOD-489-102.ts.yaml
+    new: false
+    change: 本文が参照する値の判定と、renderMarkdown の片付けの手段を追加する
+    status: todo
+  - page: docs/module/MOD-489-103.ts.yaml
+    new: false
+    change: 差分の計算のために描いた本文の片付けを追加する
+    status: todo
+  - page: docs/module/MOD-489-68.tsx.yaml
+    new: false
+    change: 再作成の順を、mdmark の destroy を呼んでもスクロール位置を保つ順に修正する
+    status: todo
+  - page: docs/module/MOD-489-31.tsx.yaml
+    new: false
+    change: 値を再描画する条件と片付けを追加する
+    status: todo
+  - page: docs/module/MOD-489-79.tsx.yaml
+    new: false
+    change: 書き込みの本文を再描画する条件と片付けを追加する
+    status: todo
+  - page: docs/module/MOD-489-77.tsx.yaml
+    new: false
+    change: Markdown の本文の片付けを追加する
+    status: todo
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: mount の戻り値 destroy が、保存待ちの状態を書き込んだ後に要素を空にする動作を追加する
+    status: todo
+scope_out:
+  - item: iPad で動画の多い文書の操作が重い件の解消の確認
+    reason: 再描画が原因であることを実機で確認していない。shuhei1101/mdmark#1084 が扱う
+    plan: none
+  - item: 取り除かれたプレーヤーを mdmark が自動で解放する修正
+    reason: mdmark 側の shuhei1101/mdmark#1085 が扱う
+    plan: none
