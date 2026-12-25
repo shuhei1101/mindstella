@@ -1088,6 +1088,31 @@ describe("blockMedia", () => {
     // 検証
     expect([before, blocked, after]).toEqual([true, false, true]);
   });
+
+  // 音声は、再生させない間も再生バーを残してバーの入れ物で包み、戻すと元の位置に戻す（正常系）
+  test("block_media_when_audio", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<audio controls src="voice.mp3"></audio>';
+    document.body.append(root);
+    const audio = root.querySelector("audio");
+    // 実行
+    const restore = blockMedia({ root, onBlockedPlay: vi.fn() });
+    const wrap = audio?.parentElement;
+    const blocked = {
+      controls: audio?.hasAttribute("controls"),
+      wrapped: wrap?.classList.contains("media-blocked-audio"),
+      mark: wrap?.querySelector('button[aria-label="録音中のため再生できません"]') !== null,
+      seek: wrap?.querySelector('input[type="range"][aria-label="再生位置"]') !== null,
+    };
+    restore();
+    root.remove();
+    // 検証
+    expect(blocked).toEqual({ controls: true, wrapped: true, mark: true, seek: true });
+    expect(audio?.parentElement).toBe(root);
+    expect(audio).toHaveAttribute("controls");
+    expect(root.querySelector(".media-blocked")).toBeNull();
+  });
 });
 
 describe("renderDiagrams", () => {

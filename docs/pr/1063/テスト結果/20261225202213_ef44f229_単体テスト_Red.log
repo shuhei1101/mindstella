@@ -1,0 +1,44 @@
+# commit: ef44f229
+$ npx vitest run frontend/src/shared/core/body-links.test.ts -t blockMedia
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-autoplay-while-recording
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/core/body-links.test.ts (85 tests | 1 failed | 83 skipped) 51ms
+   ❯ blockMedia (2)
+     × block_media_when_audio 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > blockMedia > block_media_when_audio
+AssertionError: expected { Object (controls, wrapped, ...) } to deeply equal { controls: true, wrapped: true, …(2) }
+
+- Expected
++ Received
+
+  {
+-   "controls": true,
++   "controls": false,
+    "mark": true,
+    "seek": true,
+    "wrapped": true,
+  }
+
+ ❯ frontend/src/shared/core/body-links.test.ts:1109:21
+    1107|     restore();
+    1108|     // 検証
+    1109|     expect(blocked).toEqual({ controls: true, wrapped: true, mark: tru…
+       |                     ^
+    1110|     expect(audio?.parentElement).toBe(root);
+    1111|     expect(audio).toHaveAttribute("controls");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed | 83 skipped (85)
+   Start at  20:22:13
+   Duration  1.59s (environment 47%, setup 28%, transform 11%, import 10%, tests 3%)
+
+終了コード 1
+# block_media_when_media_autoplay は、作業ブランチに既にある振る舞い（body-links.ts の mediaAutoplay。c7516acd で追加）のため pass する

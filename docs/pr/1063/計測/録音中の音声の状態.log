@@ -1,0 +1,12 @@
+# 録音中の音声の状態（実際の画面。Chromium。資料は test_normal_when_autoplay_media_entered_while_recording の本文）
+# display・h: audio の表示と高さ、ready: readyState、slider: スライダーの max、plays: play のイベントの回数
+
+修正の前（d00a7f1e の画面のビルド）
+  録音開始                         display=none  h=0  ready=0 slider=0 plays=0
+  録音中に音声のバーを画面に入れた後 display=none  h=0  ready=0 slider=0 plays=0
+  「挿入」の後（スクロールなし）     display=block h=54 ready=4 plays=1
+
+試作（音声の controls を残し、visibility: hidden でバーに重ねる）
+  録音開始                         display=block h=24 ready=0 slider=0 plays=0
+  録音中に音声のバーを画面に入れた後 display=block h=24 ready=4 slider=0.235 plays=0
+  「挿入」の後（スクロールなし）     display=block h=54 ready=4 plays=0

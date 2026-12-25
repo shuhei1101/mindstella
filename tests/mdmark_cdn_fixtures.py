@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 FAKE_HOST = "127.0.0.1"
 
 # 配る配布物を取得する mdmark の commit（画面が使用する mount のオプションに対応する commit。画面が mdmark の新しい機能を使用したら進める）
-MDMARK_DIST_COMMIT = "d828f683ff5ecb6eae8bc0cb6889ab1a0b03cf57"
+MDMARK_DIST_COMMIT = "cfa77450a9be5c1d31da133f76f24d2b561948e5"
 
 # 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン（MDMARK_DIST_COMMIT の develop のビルド）
 FAKE_DEVELOP_VERSION = "0.17.2-develop." + MDMARK_DIST_COMMIT[:7]
