@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T16:46:07.785083+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-1065-1 を新規作成し、IF-489-56・IF-489-1・IF-489-32・IF-531-7・NFR-489-1・CFG-489-1・LIB-489-4 を変更
+    updated_by: planner
+    updated_at: '2026-12-25T17:11:46.851406+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
     note: '既存の MCP サーバーへのツール reconnect_mcp の追加（判定フローチャート『機能を呼ぶインターフェースの選び方』）。MCP サーバー全体の設計書の新規作成は #656 で扱う'
