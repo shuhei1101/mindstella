@@ -282,7 +282,6 @@ settings:
     description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るのを待つ秒数を上書きする
     env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     reload: restart
-    status: planned
     visibility: developer
     refs:
       - IF-1065-1#

@@ -10,6 +10,13 @@ classes:
     summary: '`claude plugin list --json` に `PLUGIN_ID` が無い。`main` が標準エラーにインストールの案内を出して終了コード 1 にする'
     kind: クラス
     inherits: Exception
+  - name: _RejectedError
+    title: 要求が断られた
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: 常駐サーバーが要求を断ったか、対象の MindStella のセッションが無い。`run_reconnect_mcp` が標準エラーに理由を出して 1 にする
+    kind: クラス
+    inherits: Exception
 constants:
   - name: PLUGIN_ID
     title: プラグインの識別子
@@ -351,6 +358,101 @@ functions:
         condition: 'ワークスペースの ID を指定する。`parametrize`: `GET /workspaces/{id}/sessions` が `TimeoutError` / `ConnectionRefusedError` / `http.client.IncompleteRead` を送出する'
         mock: '`request`'
         expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、入力していない旨と再実行の案内がある。GET の打ち切りが `SESSION_LIST_TIMEOUT_SEC` で、POST が呼ばれない'
+  - name: _workspace_id_from
+    title: ワークスペースの ID
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: フォルダならそのワークスペースの ID を、フォルダでなければ値を ID として返却する
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: '`{ワークスペース}` の値'
+    returns:
+      type: str
+      description: ワークスペースの ID
+    process: 1. MCP の再接続を依頼するの処理 1 のうち、ID の決定を実行する
+  - name: _last_session
+    title: 最後の MindStella のセッション
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: ワークスペースの最後の MindStella のセッションの ID を返却する
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 常駐サーバーのポート
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: request
+        type: Callable[..., tuple[int, dict]]
+        required: true
+        passing: positional
+        description: MindStella の API を呼ぶ関数
+    returns:
+      type: str
+      description: MindStella のセッションの ID
+    process: |-
+      1. MCP の再接続を依頼するの処理 1 のうち、セッションの一覧の取得を実行する
+         - 200 でないか、`sessions` が空の場合、`_RejectedError` を送出する
+  - name: _detail_of
+    title: 断られた理由
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 応答の `detail` か、無ければ古いバージョンの常駐サーバーの案内を返却する
+    args:
+      - name: status
+        type: int
+        required: true
+        passing: positional
+        description: ステータス
+      - name: body
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 応答の本文
+    returns:
+      type: str
+      description: 理由
+    process: 1. `detail` があれば返却し、無ければステータスと `mindstella server restart` の案内を返却する
+  - name: _print_reconnect_result
+    title: 結果の出力
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 再接続の結果を出し、終了コードを返却する
+    args:
+      - name: body
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 応答の本文
+      - name: stdout
+        type: TextIO
+        required: true
+        passing: positional
+        description: 出力先
+      - name: stderr
+        type: TextIO
+        required: true
+        passing: positional
+        description: エラーの出力先
+    returns:
+      type: int
+      description: 終了コード
+    process: 1. MCP の再接続を依頼するの処理 3 を実行する
 visibility: internal
 lead: 起動スクリプトの処理。プラグインのフォルダを引き当て、MindStella の API でワークスペースと MindStella のセッションを作る。
 data_models:
@@ -380,3 +482,4 @@ notes:
     | --- | --- | --- | --- |
     | `run_reconnect_mcp`・`RECONNECT_REQUEST_TIMEOUT_SEC` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[mcp_reconnect.py](id:MOD-1065-2)』の定数を使用する |
     | `SESSION_LIST_TIMEOUT_SEC` | timeout・打ち切り・一覧・`_STATUS_TIMEOUT_SEC` | `_STATUS_TIMEOUT_SEC`（移し替えを待たない経路の 2 秒）、`_REQUEST_MARGIN_SEC`（移し替えが済むまでの余裕の 10 秒） | 既存を使用する。値は `_REQUEST_MARGIN_SEC` を参照し、用途が分かる名前を付ける |
+    | `_workspace_id_from`・`_last_session`・`_detail_of`・`_print_reconnect_result`・`_RejectedError`（`run_reconnect_mcp` の分割） | ワークスペースの ID・一覧・detail・結果の出力・例外 | 『[workspace_id.py](id:MOD-859-2)』の `workspace_id_of`、このファイルの `PluginNotInstalledError` | 別に新規作成する。フォルダからの ID の取得は `workspace_id_of` を使用する。`PluginNotInstalledError` は意味が違う |

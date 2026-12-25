@@ -235,6 +235,45 @@ functions:
         condition: '`parametrize`: 会話の表示に `MCP servers` の行があり、入力欄が前面にある / `▔` の枠線を持つ別の画面 / 選択を求める画面'
         mock: なし
         expected: '`None`'
+  - name: _blank
+    title: 空白への置き換え
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 改行を残し、ほかの文字を空白に置き換える
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: 描画の一部
+    returns:
+      type: str
+      description: 同じ行数の文字列
+    process: 1. 改行以外の文字を空白に置き換えて返却する
+  - name: _next_faint
+    title: 薄い文字の状態の更新
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: SGR の引数を順に適用した後に、薄い文字かを返却する
+    args:
+      - name: raw
+        type: str
+        required: true
+        passing: positional
+        description: '`;` で区切った SGR の引数'
+      - name: faint
+        type: bool
+        required: true
+        passing: keyword
+        description: 適用する前に薄い文字か
+    returns:
+      type: bool
+      description: 薄い文字か
+    process: 1. 画面の読み込みの処理 2 の SGR の規則を、引数の順に適用する
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -243,6 +282,7 @@ notes:
     | --- | --- | --- | --- |
     | `PaneScreen`・`parse_screen`（ペインの描画の読み込み） | 画面・描画・カーソル・capture-pane・SGR・screen・pane | 『[sessions.py](id:MOD-531-4)』の失敗の `detail` に入れるペインの最後の行の取得（`capture-pane`。文字をそのまま使用する） | 別に新規作成する。候補は描画の中身を判別しない |
     | `input_box`・`typed_text`・`row_above_input`・`mcp_panel` と定数（画面の判別） | 入力欄・枠線・管理画面・通知・prompt・foreground・border | 無い（AI Monitor の `foreground.py` は別のリポジトリのため import できない） | 別に新規作成する |
+    | `_blank`・`_next_faint`（画面の読み込みの分割） | 空白・装飾・SGR・faint | 無い | 別に新規作成する。1 つの関数の中の抽象度をそろえるために分ける |
 
     <!-- /table -->
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 10 に配置し、どのモジュールも import しない

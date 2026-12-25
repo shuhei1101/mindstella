@@ -543,7 +543,7 @@ functions:
     exceptions:
       - name: ApiError
         condition: tmux の失敗（502、`paste`）
-        message: 'ペインの画面を参照できませんでした: {理由}'
+        message: 'ペインの画面を参照できませんでした: {理由} / ペインの画面を操作できませんでした: tmux {サブコマンド}: {理由}'
     unit_tests:
       - name: test_read_screen
         case: 正常
@@ -593,6 +593,165 @@ functions:
         condition: '`parametrize`: 空文字 / `⎿  Reconnected 1 of 1 MCP server` / `command not found` / `ctrl+y to paste deleted text`'
         mock: なし
         expected: '`None`'
+  - name: _enter_when_ready
+    title: 入力できるまで待つ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: MCP の再接続の処理 3 を実行し、入力の前の会話の記録の大きさを返却する
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: run
+        type: Callable[..., subprocess.CompletedProcess]
+        required: false
+        passing: injected
+        description: '`ps`・`tmux` を呼ぶ関数（生存の確認と貼り付けに指定する）'
+        default: subprocess.run
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        description: 今の時刻
+        default: time.monotonic
+      - name: sleep
+        type: Callable[[float], None]
+        required: false
+        passing: injected
+        description: 待つ関数
+        default: time.sleep
+    returns:
+      type: dict[Path, int]
+      description: 会話の記録の大きさ（『claude_input.py』の `snapshot_sizes`）
+    process: 1. MCP の再接続の処理 3 のとおり、画面の準備・前の通知の確認・コマンドの入力を、入力できるまで繰り返す
+  - name: _close_panel
+    title: 管理画面を閉じる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 画面の準備の処理 3 を実行し、管理画面の無い画面を返却する
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: 参照済みの画面
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        description: 今の時刻
+        default: time.monotonic
+      - name: sleep
+        type: Callable[[float], None]
+        required: false
+        passing: injected
+        description: 待つ関数
+        default: time.sleep
+    returns:
+      type: PaneScreen
+      description: 管理画面の無い画面
+    process: 1. 画面の準備の処理 3 のとおり、管理画面が出ている間だけ Esc を 1 回ずつ送信する
+  - name: _find_notice
+    title: 通知の結果
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 入力欄の上の通知から結果を読み込む
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+    returns:
+      type: ReconnectResult | None
+      description: 結果。無いか、画面を参照できなければ `None`
+    process: |-
+      1. 結果を待つの処理 1 のうち、画面の参照を実行する
+         - `ApiError` を捕まえた場合、`None` を返却する
+           - `[INFO]` 入力の後の画面を参照できない（理由）
+  - name: _find_command_output
+    title: 会話の記録の結果
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: 入力の後に追記されたコマンドの出力から結果を読み込む
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: sizes
+        type: dict[Path, int]
+        required: true
+        passing: positional
+        description: 入力の前に控えた会話の記録の大きさ
+    returns:
+      type: ReconnectResult | None
+      description: 結果。無ければ `None`
+    process: 1. 結果を待つの処理 1 のうち、会話の記録の参照を実行する
+  - name: _call_tmux
+    title: 対象の tmux の呼び出し
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    scope: internal
+    summary: '`-S {socket}` を付けて `ctx.tmux.run` を呼び、標準出力を返却する'
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 対象のペインと Claude Code のプロセス
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`settings_file`・`tmux`・`input_targets` を参照する）
+      - name: args
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`-S` より後ろの引数'
+    returns:
+      type: str
+      description: 標準出力
+    process: |-
+      1. `ctx.tmux.run` を呼ぶ
+         - 終了コードが 0 でない・時間切れ・起動できない場合、`ApiError`（502、`paste`）を送出する
+    exceptions:
+      - name: ApiError
+        condition: tmux の失敗（502、`paste`）
+        message: 'ペインの画面を操作できませんでした: tmux {サブコマンド}: {理由}'
 notes:
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する。『[claude_input.py](id:MOD-489-144)』・『[claude_screen.py](id:MOD-1065-1)』・『state.py』・『project_index.py』・『errors.py』を import し、『sessions.py』を import しない
   鍵を取る順: 再接続の鍵 → ペインの入力の鍵 → 貼り付けの鍵の順に取る。コメントの入力（`enter_to_claude`）は再接続の鍵を取らないため、再接続の結果を待つ間もコメントを入力できる
@@ -606,8 +765,30 @@ notes:
     | `_enter_command`（コマンドの入力） | 貼り付け・paste・Enter・入力 | 『[claude_input.py](id:MOD-489-144)』の `paste_to_pane`・`is_session_alive`、『sessions.py』の `_paste` | 既存を使用する。`paste_to_pane` を、鍵と失敗の変換を加えて呼ぶ |
     | `_wait_result`・`parse_result_line`・`ReconnectResult`（結果の取得） | 結果・会話の記録・jsonl・待つ・poll・delivery | 『[claude_input.py](id:MOD-489-144)』の `find_delivery`（入力が会話に入ったかを確認する） | 別に新規作成する。追記の読み込みは、`find_delivery` から `read_appended` に分けて共用する |
     | `RESULT_TIMEOUT_SEC` などの待ちの定数 | timeout・待つ上限・再接続 | 無い | 別に新規作成する |
+    | `ReconnectOutcome`（結果の種類） | 結果・outcome・result・Literal | 無い | 別に新規作成する。`ReconnectResult.result` と `HINTS` のキーが使用する |
+    | `_enter_when_ready`・`_close_panel`・`_find_notice`・`_find_command_output`（処理の分割） | 待つ・閉じる・通知・出力・Esc | 無い | 別に新規作成する。1 つの関数の中の抽象度をそろえるために分ける |
+    | `_call_tmux`（失敗を 502 にする tmux の呼び出し） | tmux・run・-S・ソケット | 『[sessions.py](id:MOD-531-4)』の `TmuxRunner.run`（失敗を変換しない） | 既存の `ctx.tmux.run` を使用し、ソケットの指定と失敗の変換のみを加える |
 
     <!-- /table -->
 refs:
   - IF-1065-1#
   - LIB-489-4#
+enums:
+  - name: ReconnectOutcome
+    title: 再接続の結果の種類
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: '`Literal` の型エイリアス。応答の `result` の値'
+    values:
+      - value: reconnected
+        title: 再接続できた
+        description: 対象の全てに再接続できた
+      - value: not_needed
+        title: 必要なし
+        description: 再接続が必要なサーバーが無かった
+      - value: failed
+        title: 再接続できない
+        description: 再接続できないサーバーがある
+      - value: unconfirmed
+        title: 未確認
+        description: 入力したが、上限までに結果が出なかった
