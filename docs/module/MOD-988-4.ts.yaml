@@ -17,10 +17,11 @@ functions:
       1. スレッドの query を `enabled` を偽にして参照し、プレビューの外枠が読み込んだ結果から `threadLookupOf`（モジュール構成『thread-ids』）で `threads` を作る（スレッドの並びが同じ間は再作成しない）
       2. `onOpenThread` が呼ばれたら、次の順に実行する
          - 書き込みの ID を受けた場合、`requestPost` で記録する
-         - `usePreviewSearch` の最新の `openThread` で、スレッドをコメントの一覧で開く
+         - `usePreviewSearch` の最新の `openThread`（『use-latest』の `useLatest` で参照する）で、スレッドをコメントの一覧で開く
          - 書き込みの ID を受けた場合、次の描画で `revealPost` を呼ぶ
     refs:
       - MOD-988-3#
+      - MOD-1054-2#
     unit_tests:
       - name: test_use_thread_links
         case: 正常

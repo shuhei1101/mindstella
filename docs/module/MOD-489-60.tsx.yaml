@@ -46,6 +46,14 @@ components:
         condition: 'mdmark を読み込みの途中にして描いて 1 秒進め、続けて `parametrize`: 読み込みを終える / 失敗にする'
         mock: 描画のライブラリ（『testing-libraries』の `holdLibraries`・`completeLibrary`・`failLibraries`）・`vi.useFakeTimers`
         expected: 途中は `role="status"` の文字が「ボードを読み込んでいます」で `<mdmark-view>` が無い。その後は `role="status"` が無くなり、`<mdmark-view>` がある / 表示できない理由がある
+      - name: test_board_when_callbacks_changed
+        case: 正常
+        summary: 再描画で列の並びと関数が変わった後は、最新の値で開く
+        condition: '`todo` の T-1・T-3 と保存待ちの編集 E-1 の追加を描き、T-1 を除いた `columns` と別の `onOpen`・`onOpenAdded` で再描画する。`parametrize`: `mdmark-item-click`（`key: T-3`）/（`key: add:E-1`）を送信する'
+        mock: mdmark の差し替え
+        expected: '再描画の後の `onOpen` が `{id: T-3, order: [T-3]}` で 1 回 / 再描画の後の `onOpenAdded` が `E-1` で 1 回呼ばれ、再描画の前の関数は呼ばれない'
+    refs:
+      - MOD-1054-2#
   - name: ItemCard
     title: 項目のカード
     kind: コンポーネント
@@ -61,4 +69,5 @@ notes:
   ボードの高さ: '`<mdmark-view>` に `fill` を指定し、mdmark にボードを要素の高さへ収めさせる。`board.module.css` の `.view` の高さの指定は `flex: 1`・`min-height: 0` のみにし、mdmark の中の要素（`.mdmark`・`.mdmark-view`・`.mdmark-view-board`）へ CSS を指定しない。カードが少ないボードも、カードが多い場合と同じ高さになる。`scrollRef` を付ける要素は、mdmark がスクロールする要素を公開していないため、今のまま `.mdmark-view-board` を `MutationObserver` で探す（mdmark `v0.17.0` の `docs/guide/API.mark.md` で確認）。class 名の変更は、画面設計『タスク』『検討事項』『資料』の「画面の領域」の結合テストで検出する'
   描き直しとフォーカス: '`<mdmark-view>` は、`selected` 以外のプロパティへ代入するとカードを描き直し、カードのフォーカスが失われる（`selected` だけの代入では、選択中の表示のみを書き換える）。React は参照が変わったプロパティを代入するため、中身が同じ間は同じ参照を指定する。`columns` はモジュールの定数、`items`・`order`・`columnEmptyText` は、中身の文字列（`JSON.stringify`）を依存にした `useMemo` の値にする。開く項目だけが変わる移動（↑・↓・`k`・`j`）では、カードを描き直さない'
   読み込み中の表示: '`useLibraryWait(["mdmark"])`（モジュール構成『libraries』）が時刻を返却する間は、`<mdmark-view>` の代わりに `LibraryLoading`（モジュール構成『library-loading』）を `target` を「ボード」にして配置する。入れ物（`board.module.css` の `.loading`）に `flex: 1` を指定し、ボードと同じ領域を占める。読み込めない場合の判定を先にし、待ちの上限を超えたら今の理由の文を出す'
+  項目の押下で使用する値: '`mdmark-item-click` の受け手は、再描画の後も同じ関数にする（`<mdmark-view>` へ代入するプロパティを変えないため）。列の並び・`onOpen`・`onOpenAdded` は 1 つのオブジェクトにまとめて『use-latest』の `useLatest` に指定し、押下を受けた時に最新の値を参照する'
 visibility: internal

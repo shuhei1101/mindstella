@@ -1,6 +1,6 @@
 id: MOD-1054-2
 title: プレビュー / use-latest
-lead: 最後に描いた時の値を、再描画の条件に含めずに後から参照するフック。描いた本文のイベントから props や索引を参照する際に使用する。
+lead: 最後に描いた時の値を、再描画の条件に含めずに後から参照するフック。イベントや購読の中から、最新の props や関数を参照する際に使用する。
 visibility: internal
 functions:
   - name: useLatest
@@ -17,7 +17,7 @@ functions:
         description: 記録する値
     returns:
       type: RefObject<T>
-      description: 最後に描いた時の値を持つ ref。描画の中では参照せず、イベントの中で参照する
+      description: 最後に描いた時の値を持つ ref。描画の中では参照せず、イベント・購読の中か、同じ部品でこの呼び出しより後に記載した `useEffect` の中で参照する
     process: 1. 描いた後（`useEffect`）に、`value` を ref に記録する
     unit_tests:
       - name: test_use_latest
@@ -28,25 +28,11 @@ functions:
         expected: 返却された ref が前と同じで、`current` が変えた後の値
 notes:
   単体テスト: 同じフォルダの `use-latest.test.ts` に配置する（knowledge の規約『フォルダ構成』）
-  使用する側: 『body-view』・『value-text』・『post-body』・『markdown-body』
+  使用する側: 『body-view』・『value-text』・『post-body』・『markdown-body』・『use-thread-links』・『use-voice-input』・『detail-comments』・『use-review-editing』・『board』・『use-focus-return』
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `useLatest` | latest・最新・ref・useEffectEvent・`.current =` | 下の表の 7 か所と、React の `useEffectEvent`（『post-body』が使用） | 既存を広げる（同じ処理が 3 か所を超えるため、共通の配置先へ移す）。`useEffectEvent` は `useEffect` の中からのみ呼べ、`useCallback` で作る `create` からは呼べない |
-
-    値を ref に記録して `useEffect` で更新する既存の箇所:
-
-    | 箇所 | 扱い |
-    | --- | --- |
-    | 『markdown-body』の `blockedPlay` | `useLatest` に置き換える（この変更で書き換える部品のため） |
-    | 『use-thread-links』の `open` | 残す |
-    | 『use-voice-input』の `applyRef` | 残す |
-    | 『detail-comments』の `attach`・`search` | 残す |
-    | 『use-review-editing』の `latest` | 残す |
-    | 『board』の `latest` | 残す |
-    | 『use-focus-return』の `latest` | 残す |
-
-    残す理由: 規約『設計原則』の `scout-01` のとおり、掃除は変更する関数の中のみにする。この変更で触らない関数で、録音・フォーカス・ボードの動作に関わり、置き換えても動作は変わらない。次に該当する関数を変更する際に置き換える
+    | `useLatest` | latest・最新・ref・useEffectEvent・`.current =` | 値を ref に記録して `useEffect` で更新する処理（『markdown-body』・『use-thread-links』・『use-voice-input』・『detail-comments』・『use-review-editing』・『board』・『use-focus-return』）と、React の `useEffectEvent`（『post-body』が使用） | 既存を広げる（同じ処理が 3 か所を超えるため、共通の配置先へ移す）。`useEffectEvent` は `useEffect` の中からのみ呼べ、`useCallback` で作る `create` からは呼べない |
 
     次の 3 か所は、処理が異なるため対象にしない。
 
@@ -55,4 +41,4 @@ notes:
     | 『list-screen』の `latest` | `useLayoutEffect` で更新し、描画の直後の公開より先に反映する |
     | 『use-list-scroll』の `latest` | 記録と同じ `useEffect` の中で、スクロール位置を戻す |
     | 『send-form』の `levelsRef` | 記録と同じ `useEffect` の中で、波形を描く |
-  描画の中での使用: 描いた本文を組み立てる `create` の中では、`useLatest` の値を参照しない。子の `useEffect` が親より先に動き、まだ前の値の場合があるため。参照するのは、イベントを受けた時のみにする
+  描画の中での使用: 描いた本文を組み立てる `create` の中では、`useLatest` の値を参照しない。子の `useEffect` が親より先に動き、まだ前の値の場合があるため。参照するのは、イベントか購読の通知を受けた時と、同じ部品で `useLatest` の呼び出しより後に記載した `useEffect` の中のみにする（1 つの部品の `useEffect` は記載の順に動くため、記録が先に終わる）

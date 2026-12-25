@@ -26,7 +26,7 @@ functions:
       2. `opened` が偽になったか、部品が削除された後の次のタスクで、次を実行する（モーダルの背面の `inert` は、閉じた後の DOM の変化で外れる。左のパネルとドロワーの後ろの `inert` は、閉じる描画と同時に外れている）
          - 再び開いている場合、移さない（開発時の再実行で `useEffect` の片付けが呼ばれた場合を含む）
          - `document.activeElement` が `body` でない場合、移さない（使用する側か、切り替えた先のパネルが別の要素へ移した場合）
-         - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、`body` を除いて先頭から順に『focus-targets』の `focusReturned` を呼んで、真を返却した要素で終える（画面に無い要素と、`display: none` の要素は受けない。`body` を除くのは、押した要素へフォーカスを移さないブラウザで、押した要素として `body` が記録されるため）
+         - 最新の `returnFocusTo`（『use-latest』の `useLatest` で参照する）があればその戻り値の並び、無ければ開く前の要素を候補にし、`body` を除いて先頭から順に『focus-targets』の `focusReturned` を呼んで、真を返却した要素で終える（画面に無い要素と、`display: none` の要素は受けない。`body` を除くのは、押した要素へフォーカスを移さないブラウザで、押した要素として `body` が記録されるため）
          - `returnFocusTo` が無く、開く前の要素が `body` の場合、移さない
          - どの候補も受けなかった場合、画面の `main` に `tabindex` が無ければ `tabindex="-1"` を付け、`focus({ preventScroll: true })` を呼ぶ
     unit_tests:
@@ -42,9 +42,16 @@ functions:
         condition: '候補に A を指定する。`parametrize`: 閉じる処理の中で B へフォーカスを移す / どの要素にもフォーカスが無い状態で、`StrictMode` の中に開いた状態で描く / `opened` を偽にした直後に真へ戻す'
         mock: なし
         expected: B にフォーカスがある / `document.activeElement` が `body` / `document.activeElement` が `body`
+      - name: test_use_focus_return_when_candidates_changed
+        case: 正常
+        summary: 開いている間に候補が変わった場合は、最新の候補へ移す
+        condition: 候補に A を指定して開き、中のボタンにフォーカスする。候補を B に変えて再描画してから、部品を削除する
+        mock: なし
+        expected: B にフォーカスがある
     refs:
       - IF-489-70#constraints[パネルを閉じた後のフォーカス]
       - CMP-943-3#
+      - MOD-1054-2#
 function_types:
   - name: ReturnFocusTo
     title: フォーカスを移す候補の取得

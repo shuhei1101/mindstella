@@ -10,6 +10,7 @@ components:
     refs:
       - SCR-489-32#
       - SCR-489-30#
+      - MOD-1054-2#
     unit_tests:
       - name: test_detail_comments
         case: 正常
@@ -120,4 +121,5 @@ notes:
   修正と削除のボタンの大きさ: '箇所の名前が長い行でも縮まないよう、「削除」の `.iconButton` に `flex-shrink: 0` を指定する（「修正」はテーマの `ActionIcon` が持つ）'
   HTML の本文の枠の中の選択: 枠の中の選択は親の画面の選択（`window.getSelection()`）に現れないため、文書で `FRAME_SELECTION_EVENT`（モジュール構成『html-frame』）を受ける。送信元が本文のスクロール領域の中にある場合のみ、`detail` の `rects` と `loc` で入口を出し、`detail` が `null` の場合は入口を消す
   録音していた書き込みへの切り替え: '書き換えている行は、`useState` の代わりに『use-review-editing』の `useReviewEditing({ view: view, items })` で持つ。行の「修正」は `startEditing`、入力は `changeBody`、「キャンセル」と修正の完了は `stopEditing`、送信の失敗は `failEditing` を呼ぶ。フォーカスの移動は今のまま、この部品が行う。`DetailComments`・`DetailReviewComments` は props `view`（`"panel"` か `"full"`）を受け、`useVoiceInput` の `view` にも指定する（詳細の全画面とローカルルールの全画面で始めた録音を、全画面で開くため）。単体テストに `test_detail_comments_when_full`（`view` が `full` で録音を始めると、`readVoiceState().session.view` が `full`）を追加する'
+  本文のイベントが呼ぶ処理: '`mdmark-comment-quote`・`mdmark-selection-action` の受け手は、再描画で再登録しない。箇所を添える処理と検索を開く処理は、それぞれ『use-latest』の `useLatest` に指定し、イベントを受けた時に最新の処理を参照する'
 visibility: internal
