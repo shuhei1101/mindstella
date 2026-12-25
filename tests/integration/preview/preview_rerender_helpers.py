@@ -7,7 +7,7 @@ import time
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote, urljoin, urlsplit
 
-from playwright.sync_api import Locator, Page, Request, Route, expect
+from playwright.sync_api import APIResponse, Locator, Page, Request, Route, expect
 from preview_spa_helpers import SPA_RENDER_TIMEOUT_MS, open_spa
 
 from record_write_helpers import server_of, write_items
@@ -85,6 +85,9 @@ SETTLE_MS = 500
 # ツールチップの値と、ファイルの要求を待つ上限秒と、確認する間隔ミリ秒（ツールチップが閉じるまでの時間を超える値）
 WAIT_LIMIT_SEC = 10
 POLL_MS = 400
+
+# 画面が再確認の応答を打ち切るまでの秒数（非機能要件『描いた後のファイルの再確認を待つ上限』）
+RECHECK_TIMEOUT_SEC = 7.0
 
 # 描いた要素（HTML の本文の枠は、枠の中の文書を含む）が描き終わったか
 _READY_JS = """selector => {
@@ -273,14 +276,15 @@ def respond_network_error(route: Route) -> None:
 
 
 class HeadGate:
-    """`files/a.mp4` への `HEAD` の応答の差し替え。respond が無ければ、`release` まで応答を保留する。"""
+    """`files/a.mp4` への `HEAD` の応答の差し替え。respond が無ければ、届いた時点の配信の応答を取得し、`release` まで保留する。"""
 
     def __init__(self, page: Page, respond: Callable[[Route], None] | None = None) -> None:
         """差し替えを始める。"""
         self.count = 0
         self._page = page
         self._respond = respond
-        self._held: list[Route] = []
+        self._held: list[tuple[Route, APIResponse]] = []
+        self._held_from = 0.0
         self._released = False
         page.route("**/files/a.mp4*", self._handle)
 
@@ -289,16 +293,17 @@ class HeadGate:
         if route.request.method != "HEAD":
             route.fallback()
             return
-        self.count += 1
         # 応答の差し替えがある: 決めた応答を返却する
         if self._respond is not None:
             self._respond(route)
         # 解除した後: 配信の応答を返却する
         elif self._released:
             route.fallback()
-        # 解除する前: 保留する
+        # 解除する前: 今の応答を取得して保留する（要求を保留すると、解除した後の `ETag` が返る）
         else:
-            self._held.append(route)
+            self._held_from = time.monotonic()
+            self._held.append((route, route.fetch()))
+        self.count += 1
 
     def wait_requested(self) -> None:
         """`HEAD` が届くまで待つ。"""
@@ -308,8 +313,10 @@ class HeadGate:
             self._page.wait_for_timeout(50)
 
     def release(self) -> None:
-        """保留した応答を通し、後から届く `HEAD` も保留しない。"""
+        """保留した応答を返却し、後から届く `HEAD` は保留しない。"""
+        elapsed = time.monotonic() - self._held_from
+        assert elapsed < RECHECK_TIMEOUT_SEC, f"画面が再確認を打ち切る時間を超えて保留した: {elapsed:.1f} 秒"
         self._released = True
-        for route in self._held:
-            route.fallback()
+        for route, response in self._held:
+            route.fulfill(response=response)
         self._held.clear()

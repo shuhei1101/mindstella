@@ -4113,8 +4113,9 @@ def test_normal_when_notified_during_file_recheck(
     expect(thread).to_contain_text("3 回目の題", timeout=UPDATE_TIMEOUT_MS)
     page.wait_for_timeout(SETTLE_MS)
     held = gate.count
+    # 実行（上書きする前の `ETag` を持つ、1 回目の応答を返却する）
     gate.release()
-    # 検証
+    # 検証（上書きした後の `ETag` は、2 回目の応答のみが持つ）
     expect(video).not_to_have_attribute("src", source, timeout=UPDATE_TIMEOUT_MS)
     page.wait_for_timeout(SETTLE_MS)
     assert (held, gate.count) == (1, 2)
