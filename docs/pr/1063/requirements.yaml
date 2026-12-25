@@ -13,7 +13,9 @@ docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: 録音中・一時停止の間に、本文の autoplay の動画・音声が画面に入っても再生を始めない正常系を追加する。制約「録音中の再生」の補足から mdmark の対応待ちの記載を削除し、制約が成り立つ mdmark のバージョンを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T10:47:36.508424+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mediaAutoplay の説明と制限「本文の自動再生」に、本文の autoplay への適用と適用するバージョンを追加し、検証の記録を更新する

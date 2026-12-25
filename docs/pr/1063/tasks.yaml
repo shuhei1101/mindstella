@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T10:45:17.612816+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-489-70 の、録音中の本文の自動再生の正常系の追加と、制約「録音中の再生」の補足の更新
+    updated_by: planner
+    updated_at: '2026-12-25T10:47:37.586649+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・説明文を変えず、エージェントに提供する機能も追加しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』の対象になる機能・手順が無い）
