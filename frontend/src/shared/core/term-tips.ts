@@ -361,10 +361,19 @@ document.addEventListener(
   true,
 );
 
-/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、ポインターかフォーカスが離れると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる */
-export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: HTMLElement; index: RecordIndex; onOpen: (id: string) => void; threads?: LookupThread | null }): void => {
+/** ツールチップに出す項目とスレッドを検索する、今の索引とスレッドの検索 */
+export type TermTipSources = {
+  /** null の間は項目のツールチップを出さない */
+  index: RecordIndex | null;
+  /** null（配る書き出し）ではスレッドのツールチップを出さない */
+  threads: LookupThread | null;
+};
+
+/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、ポインターかフォーカスが離れると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる。本文を描き直さない間に変わった値も出すため、索引とスレッドは出すたびに `latest` から参照する */
+export const attachTermTips = ({ root, latest, onOpen }: { root: HTMLElement; latest: () => TermTipSources; onOpen: (id: string) => void }): void => {
   /** イベントの先のマーカーと、一致した項目（用語 → 資料 → 調査の順）。用語 2 件以上か、資料・調査を含むか */
   const markOf = (event: Event): { mark: HTMLElement; entries: TermTipEntry[]; multi: boolean } | null => {
+    const { index, threads } = latest();
     // 項目の ID のリンク・ボタンは、その項目 1 件のタイトルと状態を出す
     const idMark = (event.target as Partial<Element>).closest?.<HTMLElement>(ITEM_ID_SELECTOR) ?? null;
     // スレッドの ID と書き込みの ID のリンク・ボタンは、そのスレッドのタイトルと状態を出す
@@ -374,14 +383,14 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
       return thread === null ? null : { mark: idMark, entries: [{ kind: "thread", id: threadId, title: thread.title, status: thread.status }], multi: false };
     }
     if (idMark !== null) {
-      const found = index.byId.get(idMark.getAttribute("data-id") ?? idMark.textContent);
+      const found = index?.byId.get(idMark.getAttribute("data-id") ?? idMark.textContent);
       return found === undefined ? null : { mark: idMark, entries: [{ kind: "item", itemKind: found.kind, item: found.item }], multi: false };
     }
     const mark = (event.target as Partial<Element>).closest?.<HTMLElement>("a.term") ?? null;
     if (mark === null) return null;
     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("data-id") ?? "").split(" ");
     const entries = ids.flatMap((id): TermTipEntry[] => {
-      const found = index.byId.get(id);
+      const found = index?.byId.get(id);
       return found === undefined ? [] : [{ kind: found.kind, item: found.item }];
     });
     return entries.length === 0 ? null : { mark, entries, multi: entries.length > 1 || entries.some((entry) => entry.kind === "item" || entry.kind === "thread" || !isDirectLink(entry.kind)) };

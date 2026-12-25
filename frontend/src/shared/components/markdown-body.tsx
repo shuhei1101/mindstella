@@ -1,13 +1,15 @@
 // Markdown の本文（部品設計『Markdownの本文.tsx』）。mdmark で描いた本文（`tables` なら mdmark の表の機能で描く表・図の入れ物つき、`sideToc` なら右側の目次つき）を `useEffect` の中で配置し、見せ方を適用する。`base` を指定すると、選んだ時点の本文と比べた mdmark の差分で描く
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 
 import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
 import { LibraryLoading } from "@/shared/components/library-loading";
-import { blockMedia, renderMarkdown } from "@/shared/core/body-links";
+import { blockMedia, destroyMarkdown, renderMarkdown } from "@/shared/core/body-links";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { decorateMarkdown, BODY_VIEW_DEFAULT, type BodyView } from "@/shared/core/markdown-decorate";
 import { includesQuery } from "@/shared/hooks/preview-queries";
+import { useDrawnNode, type CreateNode } from "@/shared/hooks/use-drawn-node";
+import { useLatest } from "@/shared/hooks/use-latest";
 import { bodySectionMemory } from "@/shared/stores/prefs-store";
 
 import classes from "./markdown-body.module.css";
@@ -66,30 +68,22 @@ const RenderedMarkdownBody = ({
 }: Omit<MarkdownBodyProps, "includes"> & { included?: Record<string, string> }) => {
   const { status } = useLibrary("mdmark");
   const waitingSince = useLibraryWait(showLoading ? ["mdmark"] : []);
-  const host = useRef<HTMLDivElement>(null);
-  const blockedPlay = useRef(onBlockedPlay);
-  useEffect(() => {
-    blockedPlay.current = onBlockedPlay;
-  }, [onBlockedPlay]);
-  useEffect(() => {
-    const root = host.current;
-    if (root === null || status !== "ready") return undefined;
+  const latestBlockedPlay = useLatest(onBlockedPlay);
+  const create = useCallback<CreateNode>(() => {
     // 描いた本文（mdmark が根に付けた見た目の属性ごと）を部品の要素へ配置し、見せ方を適用する
     // 選んだ時点と同じ本文は色を付けずに描く
     const diff = base === undefined || base === source ? {} : diffView === "source" ? { diffSource: { docId: DIFF_DOC_ID, before: base, after: source } } : { base };
     const rendered = renderMarkdown({ source, table: tables, sideToc, ...diff, ...(included === undefined ? {} : { includes: included }), ...(stateKey === undefined ? {} : { stateKey }) });
-    root.replaceChildren(rendered);
     decorateMarkdown({ root: rendered, display, fold, ...(stateKey === undefined ? {} : { memory: bodySectionMemory(stateKey) }) });
-    return () => {
-      root.replaceChildren();
-    };
-  }, [status, source, display, fold, tables, base, diffView, sideToc, included, stateKey]);
+    return { node: rendered, destroy: () => { destroyMarkdown(rendered); } };
+  }, [source, display, fold, tables, base, diffView, sideToc, included, stateKey]);
+  const host = useDrawnNode(status === "ready" ? create : null);
   // 録音中は描いた本文の動画・音声を再生させない（描き直したら当て直す）
   useEffect(() => {
     const root = host.current;
     if (root === null || status !== "ready" || !mediaBlocked) return undefined;
-    return blockMedia({ root, onBlockedPlay: () => blockedPlay.current?.() });
-  }, [status, source, display, fold, tables, base, diffView, sideToc, included, stateKey, mediaBlocked]);
+    return blockMedia({ root, onBlockedPlay: () => latestBlockedPlay.current?.() });
+  }, [host, status, create, mediaBlocked, latestBlockedPlay]);
   if (status === "failed") {
     return (
       <div>

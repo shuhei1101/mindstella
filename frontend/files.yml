@@ -5950,6 +5950,22 @@ files:
   related:
   - to: MOD-489-103
     type: tests
+- path: src/shared/hooks/use-drawn-node.ts
+  name: 組み立てた要素を入れ替えるフック
+  description: React の外で組み立てた要素を入れ物に配置し、入れ替えた後と画面から削除する時に片付け、描いた本文の入れ替えの順を変える際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-1054-1
+    type: implements
+- path: src/shared/hooks/use-latest.ts
+  name: 最新の値を参照するフック
+  description: 最後に描いた時の値を再描画の条件に含めずに参照させ、描いた本文のイベントから props や索引を参照する際に使用する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-1054-2
+    type: implements
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

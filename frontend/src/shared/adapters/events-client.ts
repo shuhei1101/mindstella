@@ -8,6 +8,7 @@ import type { ReviewItem, Thread } from "@/shared/core/comments";
 import { workspacePath } from "@/shared/core/workspace-path";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { voiceDestinationExists } from "@/shared/core/voice";
+import { recheckDrawnFiles } from "@/shared/core/body-links";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
 import { SESSION_QUERY_KEY } from "@/shared/hooks/use-session-status";
 import { useConnectionStore } from "@/shared/stores/connection-store";
@@ -62,7 +63,8 @@ let recreate: (() => void) | null = null;
 export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const { setConnection, setRefreshing } = useConnectionStore.getState();
   const refresh = (): void => {
-    void invalidatePreview(queryClient);
+    // 本文は変わったときだけ描き直すため、本文が指すファイルの上書きと配置は別に確認する
+    void invalidatePreview(queryClient).then(recheckDrawnFiles);
   };
   // 入力中・音声入力中も保留せずに、MindStella のセッションの状態を再取得する
   const refreshSession = (): void => {
