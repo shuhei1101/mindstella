@@ -12,8 +12,8 @@ use_cases:
       - docs/scenario/SC-489-34.yaml
   - kind: single
     scenario: docs/scenario/SC-489-43.yaml
-    impact: following
-    detail: コメントを反映した変更のまとめが拒否された場合に、本文を修正して再度まとめる
+    impact: changed
+    detail: コメントを反映した変更のまとめが拒否された場合に、本文を修正して再度まとめる。修正せずに応答を終えた場合は、自動でまとめて公開し、次のまとめで再度点検する
     depends_on:
       - docs/scenario/SC-489-34.yaml
   - kind: single
