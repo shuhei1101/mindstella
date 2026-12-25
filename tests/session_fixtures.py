@@ -28,6 +28,7 @@ import pytest
 import yaml
 
 from json_values import as_dict, as_dicts, as_int, as_str, as_str_or_none
+from mdmark_cli_fixtures import write_fake_npm
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -697,6 +698,8 @@ def session_world(tmp_path: Path) -> Iterator[SessionWorld]:
         tools_dir / "claude-balancer", FAKE_BALANCER.format(python=python, record=str(record_dir))
     )
     _write_script(tools_dir / "tmux", TMUX_WRAPPER.format(tmux=real_tmux))
+    # `commit` の本文の点検が、実際の npm から mdmark の CLI を取得しないようにする
+    write_fake_npm(tools_dir)
     world = SessionWorld(
         root=tmp_path,
         allowed=allowed,

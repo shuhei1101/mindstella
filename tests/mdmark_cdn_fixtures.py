@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, cast, override
 import pytest
 
 from integration.server.transcriber_helpers import override_sitecustomize
+from mdmark_cli_fixtures import path_with, write_fake_npm
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -134,7 +135,7 @@ class FakeMdmarkCdn:
         )
 
     def override_env(self, hook_dir: Path) -> dict[str, str]:
-        """mdmark_ref.py の 2 つの基点をこのサーバーへ向ける sitecustomize を hook_dir に配置し、常駐サーバーへ指定する環境変数を返却する。"""
+        """mdmark_ref.py の 2 つの基点をこのサーバーへ向ける sitecustomize と、CLI の取得に使用する偽の npm を hook_dir に配置し、常駐サーバーへ指定する環境変数を返却する。"""
         hook_dir.mkdir(parents=True, exist_ok=True)
         overrides: dict[str, dict[str, object]] = {
             "mdmark_ref": {
@@ -146,6 +147,7 @@ class FakeMdmarkCdn:
             override_sitecustomize(overrides), encoding="utf-8"
         )
         return {
+            "PATH": path_with(write_fake_npm(hook_dir / "bin")),
             "PYTHONPATH": os.pathsep.join(
                 path for path in (str(hook_dir), os.environ.get("PYTHONPATH", "")) if path
             ),

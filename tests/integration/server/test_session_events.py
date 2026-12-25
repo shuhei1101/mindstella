@@ -376,3 +376,27 @@ def test_normal_when_undecided_thread_remains(
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "open"
     assert "keep" not in thread
+
+
+def test_normal_when_stopped_with_body_warnings(
+    session_world: SessionWorld, make_post: MakePost, make_thread: MakeThread, write_threads: WriteThreads
+) -> None:
+    """stop では本文を点検せずにまとめて公開し、点検待ちを残す（正常系）。"""
+    # 準備
+    world = session_world
+    server = world.start({MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND})
+    world.create_workspace()
+    root = world.folder()
+    body = '<!-- include: {"path": "../evidence/a.md"} -->\n'
+    add_item(server.call, root, "docs", {"title": "手引き", "doc_type": "文書", "status": "下書き", "body_markdown": body})
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)))
+    # 実行
+    result = _respond(world, {"event": "stop"})
+    sets = wait_until(lambda: _read_changes(world)["sets"])
+    # 検証
+    assert result == (200, {"recorded": True})
+    first = as_dict(as_list(sets)[0])
+    assert first["added"] == ["A-1"]
+    assert "body_check" not in first
+    assert _read_changes(world)["body_check"] == {"waiting": [{"id": "A-1"}]}
+    wait_until(lambda: "published" not in (root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))

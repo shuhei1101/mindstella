@@ -16,6 +16,7 @@ import yaml
 
 from json_values import as_dict, as_dicts, as_int, as_list, as_str, as_strs
 from project_index_fixtures import ProjectIndex, WriteDocsRelay, running_project_index
+from record_write_helpers import write_items
 from workspace_fixtures import (
     LISTEN_HOST,
     MDMARK_COMMAND_ENV,
@@ -827,3 +828,72 @@ def test_normal_when_open_decisions_created(
     # 検証
     assert cast("object", json.loads(created.read_text(encoding="utf-8"))) == {"decisions": ["D-1", "D-3"]}
     assert existing.read_text(encoding="utf-8") == '{"decisions": ["D-2"]}'
+
+
+def _waiting(root: Path) -> list[str]:
+    """`changes.yaml` の点検待ちの ID を、ID の順に返却する（無ければ空）。"""
+    state = as_dict(as_dict(_read(root, "changes.yaml") or {}).get("body_check") or {"waiting": []})
+    return sorted(as_str(entry["id"]) for entry in as_dicts(state["waiting"]))
+
+
+@pytest.mark.parametrize("history_limit", [pytest.param(5, id="history"), pytest.param(0, id="no-history")])
+def test_normal_when_body_check_waiting(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    valid_settings: dict[str, object],
+    start_server: StartServer,
+    history_limit: int,
+) -> None:
+    """AI が本文の中身を変えた項目のみを点検待ちにする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        make_item("A-2"),
+        make_item("A-3", body="../docs/A-3.html"),
+        settings={**valid_settings, "history_limit": history_limit},
+        bodies={"A-1.mark.md": "前\n", "A-2.mark.md": "前\n", "A-3.html": "<!DOCTYPE html><p>前</p>\n"},
+    )
+    server = _start(start_server)
+    # 実行
+    write_items(
+        server.call,
+        str(root),
+        add=[("docs", {"title": "足した資料", "doc_type": "図", "status": "下書き", "body_markdown": "足した本文\n"})],
+        update={
+            "A-1": {"body_markdown": "後\n"},
+            "A-2": {"status": "確認中"},
+            "A-3": {"body_html": "<!DOCTYPE html><p>後</p>\n"},
+        },
+    )
+    _wait(lambda: _waiting(root) == ["A-1", "A-4"])
+    time.sleep(QUIET_SEC)
+    after_write = _waiting(root)
+    write_items(server.call, str(root), remove=["A-4"])
+    # 検証
+    assert after_write == ["A-1", "A-4"]
+    _wait(lambda: _waiting(root) == ["A-1"])
+
+
+def test_normal_when_external_keeps_waiting(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """外部の変更は点検待ちに追加せず、既にある点検待ちも残す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        make_item("A-2"),
+        raw_files={
+            "changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: [A-1], by: ai}\nbody_check: {waiting: [{id: A-1}]}\n"
+        },
+        bodies={"A-1.mark.md": "本文\n", "A-2.mark.md": "前\n"},
+    )
+    server = _start(start_server)
+    _serve(server, root)
+    # 実行
+    _replace(root / "docs" / "A-2.mark.md", "後\n")
+    _wait(lambda: len(as_list(as_dict(_read(root, "changes.yaml"))["sets"])) == 2)
+    # 検証
+    changes = as_dict(_read(root, "changes.yaml"))
+    assert [entry["by"] for entry in as_dicts(changes["sets"])] == ["external", "ai"]
+    assert changes["pending"] == {"added": [], "changed": []}
+    assert _waiting(root) == ["A-1"]

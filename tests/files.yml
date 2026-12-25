@@ -3074,6 +3074,14 @@ files:
   related:
   - to: CMP-775-1
     type: tests
+- path: mdmark_cli_fixtures.py
+  name: mdmark の CLI と npm の代わりを配置する補助
+  description: commit の本文の点検が呼ぶ mdmark の CLI と npm の代わりのスクリプトを配置する関数を持ち、点検の結合テストの準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:mdmark
+  - topic:フィクスチャ
+  - topic:結合テスト
 - path: mdmark_cdn_fixtures.py
   name: mdmark の取得元の代わりに配布物を配る fixture
   description: npm registry と jsDelivr の代わりに mdmark の配布物を配る偽のサーバーを持ち、結合テストが読み込む mdmark を変更する際に参照する。
