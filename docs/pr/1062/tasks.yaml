@@ -99,3 +99,4 @@ tasks:
     updated_at: '2026-12-25T04:34:02.940104+00:00'
   - process: 結合テスト作成
     status: todo
+    note: 既存の結合テストの実行
