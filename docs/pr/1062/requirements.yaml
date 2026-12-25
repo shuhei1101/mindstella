@@ -1,0 +1,23 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: none
+    detail: 設定の画面・ツールチップなど、利用者が使用する画面の動作を変えない。変更はストーリーの待ちの上限・結合テスト・設計書の記載のみ
+    depends_on: []
+docs:
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: ストーリーの待ちの上限を .storybook-react/preview.tsx で指定する決まりと、結合テストの上限との関係を追加する
+    status: todo
+  - page: docs/module/MOD-1051-1.ts.yaml
+    new: false
+    change: ストーリーの待ちの上限の定数を追加し、TOOLTIP_TIMEOUT_MS の扱いを反映する
+    status: todo
+  - page: docs/library/LIB-489-21.yaml
+    new: false
+    change: 使用する API に storybook/test の configure（asyncUtilTimeout）を追加する
+    status: todo
+scope_out:
+  - item: 結合テスト（フロント）の並列数の判定に使用する値の追加
+    reason: 待ちの上限と別の設定で、同じ内容の Issue がある
+    plan: '#1034'
