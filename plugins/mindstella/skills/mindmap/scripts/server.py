@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Annotated, Literal, Protocol, cast
 
 import uvicorn
 from mcp.server.mcpserver import Context, MCPServer
@@ -68,6 +68,9 @@ from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from body_check import BodyInspection
 
 # MCP サーバーの名前（`server_status` の `name`）。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
 SERVER_NAME = "mindstella"
@@ -566,8 +569,9 @@ def build_server(
         create: bool = False,
         require: Callable[[Path], None] = require_workspace,
         tool: str | None = None,
+        prepare: Callable[[Path], None] | None = None,
     ) -> CallToolResult:
-        """ワークスペースを書き換えるツールの処理を、書き換えの鍵を取って呼ぶ。tool を引き渡すと MindStella のセッションに限る。"""
+        """ワークスペースを書き換えるツールの処理を、書き換えの鍵を取って呼ぶ。tool を引き渡すと MindStella のセッションに限る。prepare は鍵を取る前に呼ぶ。"""
         try:
             root = locate(workspace, session)
             # MindStella のセッションに限るツール: 違うセッションの呼び出しは何も書き込まない
@@ -588,6 +592,7 @@ def build_server(
             lock_root=root,
             lock_create=create,
             lock_require=require,
+            before_lock=None if prepare is None else lambda: prepare(root),
         )
 
     @server.tool(
@@ -800,7 +805,10 @@ def build_server(
 
     @server.tool(
         name="commit",
-        description="まだまとめていない書き換えを、日時と一言の説明を付けた 1 つのまとまりにする",
+        description=(
+            "まだまとめていない書き換えを、日時と一言の説明を付けた 1 つのまとまりにする。"
+            "変えた Markdown の本文に、プレビューで記載の警告が出る箇所があれば、まとめずに箇所と修正方法を返す"
+        ),
     )
     def commit(
         workspace: _WorkspaceArg,
@@ -815,12 +823,32 @@ def build_server(
                 description="手番を利用者へ返す直前の commit なら true。成功したら作業の完了を通知する"
             ),
         ] = False,
+        force: Annotated[
+            bool,
+            Field(
+                description=(
+                    "本文の記載の警告を残してまとめるなら true。本文が正しく、点検の誤りと確認できたときだけ指定する。"
+                    "強制したことと残した警告を記録する。タスクとスレッドの確認は省かない"
+                )
+            ),
+        ] = False,
     ) -> CallToolResult:
+        inspections: list[BodyInspection] = []
+
+        def prepare(root: Path) -> None:
+            """鍵を取る前に本文を点検し、結果を鍵の中の処理へ引き渡す。"""
+            inspections.append(
+                commands.prepare_commit(root, summary, state_root=context.state_root)
+            )
+
         result = write(
             workspace,
             session,
-            lambda root: commands.run_commit(root, summary, hand_back=hand_back),
+            lambda root: commands.run_commit(
+                root, summary, hand_back=hand_back, inspection=inspections[0], force=force
+            ),
             tool="commit",
+            prepare=prepare,
         )
         # まとまりにできた: 鍵を放した後に外部の資料を見回り、AI の直コミットを間隔を待たずに画面へ反映する
         if not result.is_error:
@@ -1343,9 +1371,13 @@ def call_tool(
     lock_create: bool = False,
     lock_require: Callable[[Path], None] = require_workspace,
     render: Callable[[dict[str, object]], str] | None = None,
+    before_lock: Callable[[], None] | None = None,
 ) -> CallToolResult:
     """ツールの処理を呼び、結果を構造化の結果（render を引き渡したときは本文だけ）に、エラーをツールのエラーにする。"""
     try:
+        # 時間のかかる確認: ほかの書き込みを止めないよう、鍵を取る前に済ませる
+        if before_lock is not None:
+            before_lock()
         if lock_root is not None:
             # 書き換えるツール: 読み込む前から書き込み終えるまで鍵を持つ
             with workspace_lock(lock_root, write_lock, create=lock_create, require=lock_require):

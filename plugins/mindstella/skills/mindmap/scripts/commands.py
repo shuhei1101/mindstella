@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING, Literal
 
 import yaml
 
+from body_check import inspect_bodies, settle_inspection, warning_lines
 from builder import export_preview, validate_export_out
-from change_detection import accept_written
+from change_detection import accept_written, detect_now
 from checker import check_workspace
 from doc_completion import (
     add_open_decisions,
@@ -20,6 +21,7 @@ from doc_completion import (
 )
 from errors import (
     ArgumentError,
+    BodyWarningsError,
     ConcurrentWriteError,
     HandBackRejectedError,
     ItemNotFoundError,
@@ -36,11 +38,13 @@ from history import (
     ItemHistory,
     changes_since,
     commit_pending,
+    drop_body_waiting,
     flush_pending,
     load_changes,
     load_item_history,
     pending_view,
     removed_items,
+    waiting_bodies,
 )
 from ids import reserve_ids
 from kinds import (
@@ -125,6 +129,8 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
     from pathlib import Path
 
+    from body_check import BodyCheckOutcome, BodyInspection
+    from history import SetBodyCheck
     from record_types import DecisionOption
     from server_context import PreviewStarter, PreviewUrlSource
     from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
@@ -380,13 +386,13 @@ def run_changes_since_read(root: Path) -> dict[str, object]:
     return result
 
 
-def check_hand_back(root: Path) -> None:
-    """未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば HandBackRejectedError を送出する。"""
+def check_hand_back(root: Path, *, warning_lines: Sequence[str] = ()) -> None:
+    """未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば、本文の記載の警告の行も並べて HandBackRejectedError を送出する。"""
     task_lines = open_task_lines(root)
     thread_lines = [f"{thread.id}: {_thread_heading(thread)}" for thread in undecided_threads(root)]
     # どちらかが残っている: 両方をまとめて示して断る
     if task_lines or thread_lines:
-        raise HandBackRejectedError(task_lines, thread_lines)
+        raise HandBackRejectedError(task_lines, thread_lines, warning_lines)
 
 
 def _thread_heading(thread: Thread) -> str:
@@ -429,18 +435,17 @@ def open_task_lines(root: Path) -> list[str]:
     return [f"{item['id']}: {item['status']}: {item['title']}" for item in open_tasks]
 
 
-def run_commit(
-    root: Path,
-    summary: str,
-    now: NowFn = now_utc,
-    *,
-    hand_back: bool = False,
-    complete_docs: bool = False,
-) -> dict[str, object]:
-    """まだまとめていない変更を説明つきの 1 つのまとまりにして書き込み、公開していない AI のスレッドの書き込みを公開する。
+def prepare_commit(root: Path, summary: str, *, state_root: Path) -> BodyInspection:
+    """引数を検証し、書き込み済みの変更を記録してから、点検待ちの本文を点検する（鍵を取らずに呼ぶ）。"""
+    _summary_text(summary)
+    require_workspace(root)
+    # 変更の検知の間隔を待たずに呼ばれた commit でも、直前の書き込みを点検待ちに入れる
+    detect_now(root)
+    return inspect_bodies(root, waiting_bodies(load_changes(root)), state_root=state_root)
 
-    `hand_back` か `complete_docs` が真なら、まとめる前に、検討事項が全て決まった確認中の資料を完成にする。
-    """
+
+def _summary_text(summary: str) -> str:
+    """前後の空白を除いた説明を返却する。"""
     text = summary.strip()
     # 説明が空白だけか、長すぎる
     if not text or len(text) > SUMMARY_MAX_LENGTH:
@@ -448,14 +453,42 @@ def run_commit(
         raise ArgumentError(
             msg, f"前後の空白を除いて 1〜{SUMMARY_MAX_LENGTH} 文字で渡してください"
         )
+    return text
+
+
+def run_commit(
+    root: Path,
+    summary: str,
+    now: NowFn = now_utc,
+    *,
+    hand_back: bool = False,
+    complete_docs: bool = False,
+    inspection: BodyInspection | None = None,
+    force: bool = False,
+) -> dict[str, object]:
+    """まだまとめていない変更を説明つきの 1 つのまとまりにして書き込み、公開していない AI のスレッドの書き込みを公開する。
+
+    `hand_back` か `complete_docs` が真なら、まとめる前に、検討事項が全て決まった確認中の資料を完成にする。
+    `inspection` に記載の警告があれば、`force` が真でない限りまとめずに拒む。
+    """
+    text = _summary_text(summary)
     require_workspace(root)
+    # 点検の結果が無い（常駐サーバーが自動でまとめる）: 拒まず、点検待ちも変えない
+    outcome = (
+        None
+        if inspection is None
+        else settle_inspection(root, inspection, waiting_bodies(load_changes(root)), force=force)
+    )
+    rejected = [] if outcome is None or force else warning_lines(outcome.warnings)
     # 手番を返却する commit: まとめる前にタスクの状態とスレッドの扱いを検証する（外部の変更もまとめない）
     if hand_back:
-        check_hand_back(root)
+        check_hand_back(root, warning_lines=rejected)
+    if rejected:
+        raise BodyWarningsError(rejected)
     judges = hand_back or complete_docs
     # まとまりを読み込む前に完成にし、完成にした資料を同じまとまりに入れる
     completion = complete_settled_docs(root, now, on_written=accept_written) if judges else None
-    result = _commit_changes(root, text, now())
+    result = _commit_changes(root, text, now(), outcome, force=force)
     # 判定した: 判定した時点の決まっていない検討事項で置き換える（書き込めなくても、公開を済ませた commit は失敗にしない）
     if completion is not None:
         try:
@@ -465,16 +498,31 @@ def run_commit(
     # 判定しない呼び出し: 加えるだけにする（判定できなかったときは、次の判定まで残すため書き換えない）
     elif not judges:
         add_open_decisions(root)
-    return {**result, "completed_docs": [] if completion is None else list(completion.completed)}
+    result["completed_docs"] = [] if completion is None else list(completion.completed)
+    if outcome is not None:
+        result["body_check"] = {
+            "status": outcome.status,
+            "reason": outcome.reason,
+            "warnings": list(outcome.warnings),
+        }
+    return result
 
 
-def _commit_changes(root: Path, text: str, at: str) -> dict[str, object]:
-    """まだまとめていない変更を 1 つのまとまりにして書き込み、公開していない書き込みを公開した結果を返却する。"""
+def _commit_changes(
+    root: Path, text: str, at: str, outcome: BodyCheckOutcome | None, *, force: bool
+) -> dict[str, object]:
+    """まだまとめていない変更を 1 つのまとまりにし、点検を終えた本文を点検待ちから削除して書き込み、公開していない書き込みを公開した結果を返却する。"""
     loaded = load_changes(root)
     # 外部の変更が入っていれば、先に外部の変更のまとまりにする
     flushed = flush_pending(loaded, "ai", at)
-    committed, change_set = commit_pending(flushed, text, at, by="ai")
-    # まとめる自分の書き換えが無い: 外部の変更のまとまりだけを書き込む（あれば）
+    recorded: SetBodyCheck | None = None
+    if outcome is not None:
+        flushed = drop_body_waiting(flushed, outcome.finished)
+        # 強制で警告を残した
+        if force and outcome.warnings:
+            recorded = {"forced": True, "warnings": list(outcome.warnings)}
+    committed, change_set = commit_pending(flushed, text, at, by="ai", body_check=recorded)
+    # まとめる自分の書き換えが無い: 外部の変更のまとまりと、点検待ちの変更だけを書き込む（あれば）
     if change_set is None:
         if flushed != loaded:
             _write_changes(root, flushed)

@@ -119,9 +119,12 @@ steps:
       差分のリンクを返信に記載するスレッドは 1 件ごとに、ほかのスレッドはまとめて `commit` する。
       何をしたかを一言の説明（1〜200 文字）にして `commit` を呼び、記録の書き換えと返信・クローズを 1 回で公開する。`hand_back` は指定しない。
       `reply`・`new_thread`・`set_thread_status` で記載したものは、`commit` を呼ぶまで利用者の画面に出ない。
+      本文の記載の警告を返却して拒まれたら、mindstella/record の工程「手番を返す」のとおり修正する。
       取り込み待ちのスレッドが残っていれば、次のスレッドの「コメントを参照する」へ戻る。
     calls:
       - {server: mindstella, tool: commit}
+    refs:
+      - mindstella/record
   - name: 手番を返す前の確認
     body: |-
       mindstella/record の工程「手番を返す前の確認」のとおり確認する。

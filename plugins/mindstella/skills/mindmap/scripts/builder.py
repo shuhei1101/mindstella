@@ -7,7 +7,6 @@ import hashlib
 import http.client
 import json
 import os
-import posixpath
 import random
 import re
 import shutil
@@ -20,11 +19,11 @@ from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 import mdmark_ref
 import store
-from checker import IMAGE_PATH, embedded_paths, include_marker_paths
+from checker import IMAGE_PATH, embedded_paths, include_marker_paths, resolve_include
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
 from favorites import load_favorites
 from files_serve import FILES_DIR, resolve_file
@@ -36,7 +35,6 @@ from mdmark_ref import MDMARK_NPM_PACKAGE, resolve_ref, source_ref
 from presets import preset_counts
 from read_point import load_turn_point
 from store import NowFn, Workspace, now_utc
-from text_serve import read_text, resolve_text
 
 if TYPE_CHECKING:
     from http.client import HTTPResponse
@@ -394,19 +392,15 @@ def collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]:
         if doc_path.startswith("../"):
             continue
         for marker_path in include_marker_paths(markdown):
-            path = posixpath.normpath(posixpath.join(posixpath.dirname(doc_path), marker_path))
-            if path in visited:
+            target = resolve_include(root, doc_path, marker_path)
+            if target.path in visited:
                 continue
-            visited.add(path)
-            resolved = None if path.startswith("../") else resolve_text(root, quote(path))
-            if resolved is None:
+            visited.add(target.path)
+            if target.kind != "ok":
                 continue
-            result = read_text(resolved)
-            if result.kind != "ok":
-                continue
-            texts[path] = result.text
-            if _MARKDOWN_SUFFIX.search(path):
-                pending.append((path, result.text))
+            texts[target.path] = target.text
+            if _MARKDOWN_SUFFIX.search(target.path):
+                pending.append((target.path, target.text))
     return texts
 
 
