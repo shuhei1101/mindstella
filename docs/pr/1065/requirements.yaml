@@ -1,0 +1,73 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: new
+    detail: MindStella のセッションの AI が、使用できなくなった MCP サーバーへの接続を、自身のセッションのみを対象にやり直す。MindStella に接続できない場合と、常駐サーバーが停止している場合も含む
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 起動と再開の後に入る文に、MCP サーバーへの接続をやり直す方法の案内が加わる
+    depends_on:
+      - docs/scenario/SC-1065-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 起動スクリプトにサブコマンドを追加した後も、端末からの起動の動作を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 起動スクリプトにサブコマンドを追加した後も、常駐サーバーの状態の確認・停止・再起動の動作を保つ
+    depends_on: []
+docs:
+  - page: docs/interface/IF-1065-1.yaml
+    new: true
+    change: MindStella のセッションの MCP の再接続（API と MCP ツール）のインターフェース定義を新設
+    status: todo
+  - page: docs/interface/IF-489-56.yaml
+    new: false
+    change: 起動のコマンドにサブコマンド session reconnect-mcp を追加
+    status: todo
+  - page: docs/interface/IF-489-1.yaml
+    new: false
+    change: ツールと API の経路の一覧に、MCP の再接続を追加
+    status: todo
+  - page: docs/interface/IF-489-32.yaml
+    new: false
+    change: 注入文に、MCP サーバーへの接続をやり直す方法の案内を追加
+    status: todo
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 再接続の結果を待つ上限を追加（結果を確認する案に決定した場合）
+    status: todo
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: Claude Code の /mcp reconnect all の動作と結果の表示を追加
+    status: todo
+  - page: docs/interface/index.yaml
+    new: false
+    change: IF-1065-1 の行を追加
+    status: todo
+  - page: docs/scenario/index.yaml
+    new: false
+    change: SC-1065-1 の行を追加
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: サブコマンド session reconnect-mcp とツール reconnect_mcp を追加
+    status: todo
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: ツールが無い場合の手順に、MindStella のセッションが自身で接続をやり直す方法を追加
+    status: todo
+scope_out:
+  - item: 全ての MindStella のセッションへの一斉入力
+    reason: 動いていないセッションや作業中のセッションにも入力されるため、Issue で見送った案
+    plan: none
+  - item: 接続の時間切れを常駐サーバーが検出し、自動で再接続する機能
+    reason: 要望は、セッションの AI が自身で接続をやり直せることで、自動化を含まないため対応しない
+    plan: none
+  - item: MCP サーバー全体の設計書の新規作成
+    reason: 既存の全てのツールが対象の別の Issue で扱う
+    plan: '#656'
