@@ -23,7 +23,13 @@ from urllib.parse import unquote
 
 import mdmark_ref
 import store
-from checker import IMAGE_PATH, embedded_paths, include_marker_paths, resolve_include
+from checker import (
+    IMAGE_PATH,
+    embedded_paths,
+    include_marker_paths,
+    is_markdown_path,
+    resolve_include,
+)
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
 from favorites import load_favorites
 from files_serve import FILES_DIR, resolve_file
@@ -43,9 +49,6 @@ if TYPE_CHECKING:
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 _EMBEDDED_FILE_PREFIX = "../files/"
-
-# 取り込み先の本文のマーカーもたどる Markdown の拡張子
-_MARKDOWN_SUFFIX = re.compile(r"\.(?:md|markdown)$", re.IGNORECASE)
 
 # 配る書き出しで HTML に埋める画像の拡張子と data: URL の MIME（ここに無い拡張子は動画・音声としてコピーする）
 EMBED_IMAGE_TYPES = {
@@ -399,7 +402,7 @@ def collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]:
             if target.kind != "ok":
                 continue
             texts[target.path] = target.text
-            if _MARKDOWN_SUFFIX.search(target.path):
+            if is_markdown_path(target.path):
                 pending.append((target.path, target.text))
     return texts
 

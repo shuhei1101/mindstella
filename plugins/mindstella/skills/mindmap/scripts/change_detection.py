@@ -484,8 +484,13 @@ def detector_of(root: Path) -> ChangeDetector | None:
 def detect_now(root: Path) -> None:
     """そのワークスペースの変更の検知が動いていれば、間隔を待たずに 1 回実行する（鍵を取らずに呼ぶ）。"""
     detector = detector_of(root)
-    if detector is not None:
+    if detector is None:
+        return
+    try:
         detector.detect()
+    except Exception:
+        # 読み込めないファイルがある: 呼び出し元の commit を止めず、検知のスレッドの失敗と同じくログに残す
+        logger.exception("%s %s detect_failed", _LOG_PREFIX, workspace_id_of(root))
 
 
 def rebase_snapshot(root: Path, state_root: Path) -> None:

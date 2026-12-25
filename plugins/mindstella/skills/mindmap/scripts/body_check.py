@@ -12,10 +12,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
-from checker import include_markers, is_sole_marker_line, resolve_include
-from kinds import id_number, workspace_path
+from checker import include_markers, is_markdown_path, is_sole_marker_line, resolve_include
+from kinds import KINDS, SETTINGS_FILE, id_number, kind_of_id, workspace_path
 from mdmark_cli import (
     CliFailedError,
     CliIssue,
@@ -25,7 +25,15 @@ from mdmark_cli import (
     run_cli_check,
 )
 from mdmark_ref import NPM_VERSION, resolve_ref
-from store import body_format, dump_yaml, load_workspace, read_body
+from store import (
+    body_format,
+    dump_yaml,
+    is_dict,
+    is_list,
+    load_workspace,
+    read_body,
+    unchecked_items,
+)
 from text_serve import TEXT_DIRS, TEXT_MAX_BYTES
 from workspace_id import workspace_id_of
 
@@ -105,11 +113,12 @@ _MAP_START = re.compile(r"<!--\s*map\s*(?::|-->)")
 # `features` のマーカー
 _FEATURES_MARKER = re.compile(r"<!--\s*features\s*:")
 
-# 取り込み先をたどる Markdown の拡張子
-_MARKDOWN_SUFFIXES = (".md", ".markdown")
-
 # 点検の間に本文が変わったか、点検待ちが追加された場合の理由
 _CHANGED_REASON = "点検の間に、本文・取り込み先・点検待ちのどれかが変わりました"
+
+
+class _RecordUnreadableError(Exception):
+    """記録か本文を読み込めないか、点検に使用する値の型が合わない。メッセージに理由を持つ。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -175,31 +184,41 @@ def inspect_bodies(
     # 点検待ちが無い: バージョンの解決と CLI の用意をしない
     if not waiting:
         return empty
-    workspace = load_workspace(root)
-    markdowns = _markdown_bodies(workspace, waiting)
-    # Markdown の本文が 1 件も無い
-    if not markdowns:
-        return empty
-    bodies = tuple(
-        _inspect_includes(root, item_id, path, text) for item_id, (path, text) in markdowns.items()
-    )
-    mdmark = workspace.settings.get("mdmark", {})
-    version = resolve(mdmark.get("version"))
-    included = replace(empty, bodies=bodies, version=version)
-    # develop のバージョンを問い合わせられていない: 取得するバージョンが決まらない
-    if NPM_VERSION.fullmatch(version) is None:
-        return replace(included, failed="mdmark のバージョンを解決できません")
     try:
+        workspace = _load_records(root)
+    except _RecordUnreadableError as error:
+        return replace(empty, failed=str(error))
+    markdowns, unreadable = _markdown_bodies(workspace, waiting)
+    inspected: list[InspectedBody] = []
+    for item_id, (path, text) in markdowns.items():
+        try:
+            inspected.append(_inspect_includes(root, item_id, path, text))
+        except OSError as error:
+            # 取り込み先を開けない: この本文のみ点検待ちに残す
+            unreadable[item_id] = str(error)
+    bodies = tuple(inspected)
+    unread = next(iter(unreadable.values()), None)
+    # 点検できる Markdown の本文が 1 件も無い
+    if not bodies:
+        return replace(empty, failed=unread)
+    included = replace(empty, bodies=bodies, failed=unread)
+    try:
+        setting, map_settings = _mdmark_settings(workspace)
+        version = resolve(setting)
+        included = replace(included, version=version)
+        # develop のバージョンを問い合わせられていない: 取得するバージョンが決まらない
+        if NPM_VERSION.fullmatch(version) is None:
+            return replace(included, failed=unread or "mdmark のバージョンを解決できません")
         cli = prepare(state_root, version)
         with tempfile.TemporaryDirectory(prefix="mindstella-body-check-") as name:
             folder = Path(name)
-            _write_config(folder, root, bodies, mdmark.get("map"))
+            _write_config(folder, root, bodies, map_settings)
             texts, include_issues = _run_checks(cli, folder, bodies, check, monotonic)
     except CliUnavailableError as error:
         return replace(included, unavailable=str(error))
-    except (CliFailedError, OSError) as error:
-        # 取得できないか、一時のフォルダを作れない: 取り込み先の点検の結果のみを使用する
-        return replace(included, failed=str(error))
+    except (CliFailedError, _RecordUnreadableError, OSError) as error:
+        # 設定を読み込めない・取得できない・一時のフォルダを作れない: 取り込み先の点検の結果のみを使用する
+        return replace(included, failed=unread or str(error))
     errors = [result for result in (*texts, include_issues) if isinstance(result, CliFailedError)]
     return replace(
         included,
@@ -207,7 +226,7 @@ def inspect_bodies(
             _merge_issues(body, issues, include_issues, version)
             for body, issues in zip(bodies, texts, strict=True)
         ),
-        failed=str(errors[0]) if errors else None,
+        failed=unread or (str(errors[0]) if errors else None),
     )
 
 
@@ -215,7 +234,7 @@ def settle_inspection(
     root: Path, inspection: BodyInspection, waiting: Sequence[str], *, force: bool
 ) -> BodyCheckOutcome:
     """鍵を取った後の本文と点検待ちを、点検した時点と比べて、使用する警告と点検を終えた本文を決める。"""
-    markdowns = _markdown_bodies(load_workspace(root), waiting) if waiting else {}
+    markdowns, unreadable = _read_waiting(root, waiting)
     inspected = {body.id: body for body in inspection.bodies}
     warnings: list[BodyWarning] = []
     finished: set[str] = set()
@@ -224,6 +243,9 @@ def settle_inspection(
         body = inspected.get(item_id)
         # 点検の間に追加された点検待ち
         if item_id not in inspection.waiting:
+            unfinished.add(item_id)
+        elif item_id in unreadable:
+            # 本文を持つかが分からない: 点検しないまま点検待ちから削除しない
             unfinished.add(item_id)
         elif body is None:
             # Markdown の本文を持たなかった項目: 今も持たなければ終え、持つなら次の commit で点検する
@@ -236,7 +258,8 @@ def settle_inspection(
             # 使用できない端末と強制では、点検を終えられなくても残さない
             done = body.finished or inspection.unavailable is not None or force
             (finished if done else unfinished).add(item_id)
-    status, reason = _status_of(inspection, waiting, unfinished)
+    unread = next(iter(unreadable.values()), None)
+    status, reason = _status_of(inspection, waiting, unfinished, unread=unread)
     if reason is not None:
         _logger.warning(
             "mindstella.commit.body_check_incomplete",
@@ -263,21 +286,96 @@ def warning_lines(warnings: Sequence[BodyWarning]) -> list[str]:
     return [*lines, f"ほか {rest} 件"] if rest > 0 else lines
 
 
-def _markdown_bodies(workspace: Workspace, item_ids: Collection[str]) -> dict[str, tuple[str, str]]:
-    """項目のうち Markdown の本文を持つものの、ID → 本文のワークスペースの直下からのパスと中身を、item_ids の順に返却する。"""
-    names = {
-        item["id"]: name
-        for items in workspace.items.values()
-        for item in items
-        if isinstance(name := item.get("body"), str) and body_format(name) == "markdown"
-    }
+def _load_records(root: Path) -> Workspace:
+    """ワークスペースを読み込む。読み込めないファイルがあれば _RecordUnreadableError を送出する（YAML の誤りは読み込んだ結果に持つ）。"""
+    try:
+        return load_workspace(root)
+    except (OSError, UnicodeDecodeError) as error:
+        msg = f"記録を読み込めません: {error}"
+        raise _RecordUnreadableError(msg) from error
+
+
+def _read_waiting(root: Path, waiting: Sequence[str]) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """点検待ちの項目の、Markdown の本文と、読み込めない理由を返却する。"""
+    # 点検待ちが無い: 記録を読み込まない
+    if not waiting:
+        return {}, {}
+    try:
+        return _markdown_bodies(_load_records(root), waiting)
+    except _RecordUnreadableError as error:
+        return {}, dict.fromkeys(waiting, str(error))
+
+
+def _markdown_bodies(
+    workspace: Workspace, item_ids: Collection[str]
+) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """item_ids の順に、Markdown の本文のワークスペースの直下からのパスと中身と、本文を読み込めない項目の理由を返却する。"""
+    items: dict[object, Mapping[str, object]] = {}
+    for kind_items in workspace.items.values():
+        for item in unchecked_items(kind_items):
+            items.setdefault(item.get("id"), item)
     found: dict[str, tuple[str, str]] = {}
+    unreadable: dict[str, str] = {}
     for item_id in item_ids:
-        name = names.get(item_id)
-        text = read_body(workspace, name) if name is not None else None
-        if name is not None and text is not None:
-            found[item_id] = (workspace_path(name), text)
-    return found
+        try:
+            body = _markdown_body(workspace, item_id, items.get(item_id))
+        except _RecordUnreadableError as error:
+            unreadable[item_id] = str(error)
+            continue
+        if body is not None:
+            found[item_id] = body
+    return found, unreadable
+
+
+def _markdown_body(
+    workspace: Workspace, item_id: str, item: Mapping[str, object] | None
+) -> tuple[str, str] | None:
+    """項目の Markdown の本文のパスと中身を返却する（項目が無いか、Markdown の本文を持たなければ None）。"""
+    # 項目が無い: 削除したのか、記録が崩れて見つからないのかを分ける
+    if item is None:
+        _require_readable_kind(workspace, item_id)
+        return None
+    name = item.get("body")
+    if name is not None and not isinstance(name, str):
+        msg = f"{item_id} の body が文字列ではありません"
+        raise _RecordUnreadableError(msg)
+    if name is None or body_format(name) != "markdown":
+        return None
+    try:
+        text = read_body(workspace, name)
+    except (OSError, UnicodeDecodeError) as error:
+        msg = f"{workspace_path(name)} を読み込めません: {error}"
+        raise _RecordUnreadableError(msg) from error
+    return None if text is None else (workspace_path(name), text)
+
+
+def _require_readable_kind(workspace: Workspace, item_id: str) -> None:
+    """項目の種類の YAML を読み込めないか、ID を参照できない項目があれば、_RecordUnreadableError を送出する。"""
+    kind = kind_of_id(item_id)
+    if kind is None:
+        return
+    file_name = KINDS[kind].file
+    value = workspace.raw.get(file_name)
+    rows = value.get("items") if is_dict(value) else None
+    if not is_list(rows) or not all(is_dict(row) and isinstance(row.get("id"), str) for row in rows):
+        msg = f"{file_name} を読み込めないか、ID の無い項目があります"
+        raise _RecordUnreadableError(msg)
+
+
+def _mdmark_settings(workspace: Workspace) -> tuple[str | None, dict[str, object] | None]:
+    """設定の `mdmark` のバージョンと `map` を、型を確認して返却する（無ければ None）。"""
+    settings = workspace.raw.get(SETTINGS_FILE)
+    mdmark = settings.get("mdmark", {}) if is_dict(settings) else None
+    version = mdmark.get("version") if is_dict(mdmark) else None
+    map_settings = mdmark.get("map") if is_dict(mdmark) else None
+    if (
+        not is_dict(mdmark)
+        or not (version is None or isinstance(version, str))
+        or not (map_settings is None or is_dict(map_settings))
+    ):
+        msg = f"{SETTINGS_FILE} の mdmark の設定を読み込めません"
+        raise _RecordUnreadableError(msg)
+    return version, map_settings
 
 
 def _inspect_includes(root: Path, item_id: str, path: str, markdown: str) -> InspectedBody:
@@ -304,7 +402,7 @@ def _inspect_includes(root: Path, item_id: str, path: str, markdown: str) -> Ins
             if target.path in files:
                 continue
             files[target.path] = target.text if target.kind == "ok" else None
-            if target.kind == "ok" and target.path.endswith(_MARKDOWN_SUFFIXES):
+            if target.kind == "ok" and is_markdown_path(target.path):
                 visit(target.path, target.text, (*trail, target.path))
 
     visit(path, markdown, (path,))
@@ -330,6 +428,8 @@ def _include_problem(kind: Literal["ok", "missing", "too_large", "not_text"], pa
             return f"取り込み先が大きすぎます: {path}（{TEXT_MAX_BYTES} バイト以下にしてください）"
         case "not_text":
             return f"取り込み先がテキストのファイルではありません: {path}（UTF-8 のテキストのファイルを指定してください）"
+        case _:
+            assert_never(kind)
 
 
 def _write_config(
@@ -446,19 +546,23 @@ def _is_changed(root: Path, body: InspectedBody, current: tuple[str, str] | None
     for path, text in body.files.items():
         if path == body.path:
             continue
-        target = resolve_include(root, "", path)
+        try:
+            target = resolve_include(root, "", path)
+        except OSError:
+            # 点検の後に開けなくなった
+            return True
         if (target.text if target.kind == "ok" else None) != text:
             return True
     return False
 
 
 def _status_of(
-    inspection: BodyInspection, waiting: Sequence[str], unfinished: Collection[str]
+    inspection: BodyInspection, waiting: Sequence[str], unfinished: Collection[str], *, unread: str | None
 ) -> tuple[Literal["checked", "none", "unavailable", "failed"], str | None]:
     """点検の結果の状態と、終えられなかった理由を返却する。"""
     # 終えられなかった本文があるか、点検に失敗した
     if unfinished or inspection.failed is not None:
-        return "failed", inspection.failed or _CHANGED_REASON
+        return "failed", inspection.failed or unread or _CHANGED_REASON
     # CLI を使用できない端末
     if inspection.unavailable is not None:
         return "unavailable", inspection.unavailable

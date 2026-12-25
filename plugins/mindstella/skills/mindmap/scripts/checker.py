@@ -58,6 +58,9 @@ IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*
 # 取り込みのマーカー `<!-- include: {JSON} -->` の JSON
 _INCLUDE_MARKER = re.compile(r"<!--\s*include:\s*(\{.*?\})\s*-->")
 
+# Markdown の文書の拡張子
+_MARKDOWN_SUFFIX = re.compile(r"\.(?:md|markdown)$", re.IGNORECASE)
+
 # 行の頭にあると、次の空行までを HTML のブロックにするタグの名前（CommonMark の HTML のブロックの種類 6）
 _HTML_BLOCK_TAGS = frozenset(
     {
@@ -476,6 +479,11 @@ def is_sole_marker_line(line: str) -> bool:
     """引用とリストの記号を除いた行が、HTML のコメント 1 つのみかを返却する。"""
     text = _LINE_PREFIX.sub("", line, count=1).strip()
     return text.startswith("<!--") and text.find("-->") == len(text) - len("-->")
+
+
+def is_markdown_path(path: str) -> bool:
+    """取り込み先のパスが、中の取り込みのマーカーもたどる Markdown の文書かを返却する。"""
+    return _MARKDOWN_SUFFIX.search(path) is not None
 
 
 def resolve_include(root: Path, source: str, marker_path: str) -> IncludeTarget:
