@@ -67,7 +67,7 @@ docs:
     updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-31.tsx.yaml
     new: false
-    change: 値を再描画する条件と片付けを追加する
+    change: 値を再描画する条件と片付け、リンクとマーカーのツールチップを追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-25T00:52:23.112571+00:00'
