@@ -824,7 +824,7 @@ tables:
         title: まとまり
         type: array
         not_null: true
-        description: 新しい順。要素は `id`（`V-` + 連番）・`at`（まとめた日時）・`summary`（一言の説明）・`until_seq`（まとめたときの `last_seq`）・`added`（追加した項目の ID）・`changed`（変えた項目の ID。追加した項目は入れない）・`removed`（削除した項目。要素は `pending.removed` と同じ形式。削除した項目が無いまとまりはキーを持たない）・`by`（まとめた変更の書いた元。`commit` は `ai`、画面の保存は `user`、変更の検知が自動でまとめた外部の変更は `external`。このキーを入れる前のまとまりは持たない）
+        description: 新しい順。要素は `id`（`V-` + 連番）・`at`（まとめた日時）・`summary`（一言の説明）・`until_seq`（まとめたときの `last_seq`）・`added`（追加した項目の ID）・`changed`（変えた項目の ID。追加した項目は入れない）・`removed`（削除した項目。要素は `pending.removed` と同じ形式。削除した項目が無いまとまりはキーを持たない）・`by`（まとめた変更の書いた元。`commit` は `ai`、画面の保存は `user`、変更の検知が自動でまとめた外部の変更は `external`。このキーを入れる前のまとまりは持たない）・`body_check`（任意。本文の記載の警告を残して強制でまとめたまとまりのみ持つ。`forced`（常に `true`）と、`warnings`（残した警告。1 件以上。要素は `id`（項目の ID）・`file`（ワークスペースの直下からのパス）・`line`（1 始まりの行）・`message`（内容と修正方法））を持つ）。強制でまとめる際にまだまとめていない変更が無ければ、`added`・`changed` が空のまとまりに記録する
       - name: pending
         title: まだまとめていない変更
         type: object
@@ -837,6 +837,18 @@ tables:
         not_null: false
         description: 前のバージョンで『前回読んだ時点からの変更』を最後に呼んだときの `last_seq`。今は常駐サーバーの状態のフォルダの `read_point.json` に持ち（ER 図『常駐サーバーの状態』）、`read_point.json` が無いときだけこの値を読む
         example: '12'
+      - name: body_check
+        title: 本文の点検
+        type: object
+        not_null: false
+        description: 次の `commit` で点検する本文の記録。`waiting` に、点検待ちの項目を記録した順に持つ（要素は `id`。同じ ID は 1 件のみ）。無ければ点検待ちなしとして扱う。変更の検知が、AI が Markdown の本文を持つ項目を追加したか、Markdown の本文の中身を変更した際に追加する。変更の検知が項目の削除を見つけた際は、書き込んだ元によらずその ID を削除する。`commit` が成功した際（強制を含む）は空にする
+        notes: |-
+          - 空にするのは MCP のツール `commit` のみ。コメントや案の選択の送信・編集の保存・書き込んだ元が異なる変更の検知・応答の終了などの自動のまとめは、`pending` を空にしても `waiting` を変更しない
+          - タイトルや状態のみの変更（資料の自動の完成を含む）は追加しない。その変更と関係の無い本文の警告で `commit` を拒否しないため
+          - `pending` と異なり、保持する回数が 0 の場合も追加する
+          - 外部の変更と利用者の変更は追加しない。点検待ちの本文を後から外部か利用者が変更しても残し、点検する時点の本文を点検する
+          - 点検する時点で Markdown の本文を持たない項目は、点検せずに削除する
+          - 任意のキーの追加のみのため、移し替えの手順は要らない。点検を導入する前の本文は、次に AI が変更した際に対象になる
   - name: project-index.yaml
     title: 記録の配信の設定
     datastore: YAML
