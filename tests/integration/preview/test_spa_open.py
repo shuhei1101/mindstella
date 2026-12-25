@@ -2513,6 +2513,100 @@ def test_normal_when_unloaded_media_approached_while_recording(
         page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
 
 
+# 画面の高さの 3 倍を超える段落を挟んで、autoplay を指定した動画・音声・別の動画を順に持つ資料の本文
+AUTOPLAY_MEDIA_BODY = (
+    "打ち合わせの記録の段落。\n\n" * 120
+    + "![1 つ目](../files/clip.mp4){autoplay}\n\n"
+    + "打ち合わせの記録の段落。\n\n" * 120
+    + "![音声](../files/voice.m4a){autoplay}\n\n"
+    + "打ち合わせの記録の段落。\n\n" * 120
+    + "![2 つ目](../files/after.mp4){autoplay}\n"
+)
+
+# 要素を画面に入れ、画面に入った通知が届いてから 200 ミリ秒後（自動再生が始まる場合は play のイベントが出た後）に終わる
+ENTER_VIEWPORT_JS = """(media) => new Promise((resolve) => {
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    observer.disconnect();
+    setTimeout(resolve, 200);
+  }).observe(media);
+  media.scrollIntoView({ block: "center" });
+})"""
+
+
+def test_normal_when_autoplay_media_entered_while_recording(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """本文に autoplay を記載した動画・音声は、録音中・一時停止の間に初めて画面に入っても再生を始めず、録音を終えた後も止めたままにして、再生バーから再生できる（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": AUTOPLAY_MEDIA_BODY})
+    put_file(root, "clip.mp4", CLIP_4S_MP4)
+    put_file(root, "voice.m4a", CLIP_4S_MP4)
+    put_file(root, "after.mp4", CLIP_4S_MP4)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(PLAY_COUNTER_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=docs&id=A-1")
+    body = page.get_by_role("complementary", name="詳細").locator(".md:not(.md-value)")
+    expect(body.locator("video")).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
+    first, audio, second = body.locator("video").nth(0), body.locator("audio"), body.locator("video").nth(1)
+    form = page.locator("form[data-id='A-1']")
+    # 実行（録音を始め、1 つ目の動画までスクロールする）
+    start_recording(form)
+    expect(body.locator(BLOCKED_MARK)).to_have_count(3)
+    expect(body.locator(SEEK_SLIDER)).to_have_count(3)
+    elapsed = form.locator("span[aria-hidden=true]").filter(has_text=ELAPSED).first
+    before = elapsed.inner_text()
+    first.evaluate(ENTER_VIEWPORT_JS)
+    # 検証（動画を読み込んでも再生を始めず、録音中の表示が消えず、経過の時間が進む）
+    page.wait_for_function("(m) => m.readyState >= 1", arg=first.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    expect(elapsed).not_to_have_text(before, timeout=UPDATE_TIMEOUT_MS)
+    assert cast("object", first.evaluate("(m) => m.paused")) is True
+    assert cast("object", page.evaluate("window.__plays")) == 0
+    expect(page.get_by_role("button", name=VOICE_INDICATOR)).to_be_visible()
+    # 実行（一時停止し、音声までスクロールする）
+    form.get_by_role("button", name="一時停止").click()
+    expect(form.get_by_role("button", name="再開")).to_be_visible()
+    paused_at = elapsed.inner_text()
+    audio.evaluate(ENTER_VIEWPORT_JS)
+    # 検証（音声を読み込んでも再生を始めず、一時停止のまま経過の時間が止まっている）
+    page.wait_for_function("(m) => m.readyState >= 1", arg=audio.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    assert cast("object", audio.evaluate("(m) => m.paused")) is True
+    assert cast("object", page.evaluate("window.__plays")) == 0
+    expect(page.get_by_role("button", name=PAUSED_INDICATOR)).to_be_visible()
+    assert elapsed.inner_text() == paused_at
+    # 実行（再開して「挿入」）
+    form.get_by_role("button", name="再開").click()
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証（1 回の文字起こしで入力欄に結果が入り、再生バーが戻る）
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    assert len(fake.jobs) == 1
+    expect(first).to_have_attribute("controls", "")
+    expect(audio).to_have_attribute("controls", "")
+    expect(body.locator(BLOCKED_MARK)).to_have_count(0)
+    # 実行（1 つ目の動画と音声へ、もう一度順にスクロールする）
+    first.evaluate(ENTER_VIEWPORT_JS)
+    audio.evaluate(ENTER_VIEWPORT_JS)
+    # 検証（どちらも止めたまま）
+    assert cast("object", page.evaluate("window.__plays")) == 0
+    # 実行（1 つ目の動画と音声を再生する）
+    first.evaluate("(m) => { m.muted = true; return m.play(); }")
+    audio.evaluate("(m) => { m.muted = true; return m.play(); }")
+    # 検証（どちらも再生できる）
+    page.wait_for_function("window.__plays === 2", timeout=UPDATE_TIMEOUT_MS)
+    # 実行（2 つ目の動画までスクロールする）
+    second.evaluate(ENTER_VIEWPORT_JS)
+    # 検証（操作しなくても、2 つ目の動画の再生が 1 回始まる）
+    page.wait_for_function("(m) => !m.paused || m.ended", arg=second.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    assert cast("object", page.evaluate("window.__plays")) == 3
+
+
 # 偽の MediaRecorder: window.__voiceStalled を真にした後は、状態を recording のまま区切った音声を届けない
 STALLING_RECORDER_SCRIPT = """
 (() => {
