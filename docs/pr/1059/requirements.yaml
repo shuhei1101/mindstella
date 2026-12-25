@@ -64,6 +64,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-25T03:20:40.326514+00:00'
+  - page: docs/module/MOD-489-117.ts.yaml
+    change: 見出しへ移る前に、表の閉じた行の詳細を開く処理とその単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:35:52.806334+00:00'
 scope_out:
   - item: mdmark.config.yaml の作成
     reason: AI Monitor の配布物への追従で作成する
