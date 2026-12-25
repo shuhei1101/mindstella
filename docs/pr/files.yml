@@ -6065,3 +6065,9 @@ files:
   tags:
   - topic:pr
   - pr:1063
+- path: 1065/README.md
+  name: 'PR #1065 目次と概要'
+  description: 'PR #1065「MindStella のセッションが MCP サーバーへの接続を自身でやり直せるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1065
