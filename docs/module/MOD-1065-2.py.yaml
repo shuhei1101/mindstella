@@ -120,6 +120,12 @@ constants:
         value: 再接続できないサーバーがあります。サーバーの起動を確認してから、もう一度実行してください
       - key: unconfirmed
         value: 入力しましたが、結果を確認できませんでした。ツールを使用できるかを確認し、使用できない場合はもう一度実行してください
+  - name: logger
+    title: 記録を出すロガー
+    container: plugins/mindstella/skills/mindmap/scripts/mcp_reconnect.py
+    usecase: MCP サーバーへの接続をやり直す
+    summary: このモジュールの記録を出すロガー
+    value: logging.getLogger("mindstella.mcp_reconnect")
 functions:
   - name: reconnect_mcp
     title: MCP の再接続
