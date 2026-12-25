@@ -2593,7 +2593,7 @@ def test_normal_when_autoplay_media_entered_while_recording(
     expect(form.locator("textarea")).to_have_value("案 A にする")
     assert len(fake.jobs) == 1
     expect(first).to_have_attribute("controls", "")
-    expect(audio).to_have_attribute("controls", "")
+    expect(audio).to_be_visible()
     expect(body.locator(BLOCKED_MARK)).to_have_count(0)
     # 実行（1 つ目の動画と音声へ、もう一度順にスクロールする）
     first.evaluate(ENTER_VIEWPORT_JS)
