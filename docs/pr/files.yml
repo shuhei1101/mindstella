@@ -5987,3 +5987,15 @@ files:
   tags:
   - topic:pr
   - pr:1057
+- path: 1057/プレビュー.mark.md
+  name: 'PR #1057 プレビューの計画書'
+  description: 'PR #1057「最新の値を ref に記録する 6 か所の実装を、共通のフック useLatest へ置き換える」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1057
+- path: 1057/要件.mark.md
+  name: 'PR #1057 要件と変更箇所の由来'
+  description: 'PR #1057「最新の値を ref に記録する 6 か所の実装を、共通のフック useLatest へ置き換える」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1057
