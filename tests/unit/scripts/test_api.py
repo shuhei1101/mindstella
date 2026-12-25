@@ -229,5 +229,5 @@ def test_build_routes_when_reconnect_mcp(
     )
     # 検証
     assert response.status_code == status
-    assert expected.items() <= as_dict(response.json()).items()
+    assert expected.items() <= as_dict(cast("object", response.json())).items()
     assert received == [(WORKSPACE_A, "S-1")]

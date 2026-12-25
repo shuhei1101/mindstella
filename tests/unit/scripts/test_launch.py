@@ -274,6 +274,10 @@ def test_run_server_status() -> None:
     assert failed == 1
 
 
+# 理由の無い応答の本文と、MindStella のセッションが無い一覧
+EMPTY_BODY: dict[str, object] = {}
+NO_SESSIONS: dict[str, object] = {"sessions": []}
+
 # 自身の MindStella のセッションを指す環境変数
 OWN_SESSION = {"MINDSTELLA_WORKSPACE": "w", "MINDSTELLA_SESSION": "S-1"}
 
@@ -369,10 +373,10 @@ def test_run_reconnect_mcp_when_workspace_given(tmp_path: Path, *, by_folder: bo
             id="unconfirmed",
         ),
         pytest.param([], {"POST": (409, {"detail": "書きかけの文字があります"})}, ["書きかけの文字があります"], id="conflict"),
-        pytest.param([], {"POST": (404, {})}, ["404", "mindstella server restart"], id="old_server"),
+        pytest.param([], {"POST": (404, EMPTY_BODY)}, ["404", "mindstella server restart"], id="old_server"),
         pytest.param([], {"POST": TimeoutError("timed out")}, ["入力済みかを確認できません"], id="timeout"),
         pytest.param([], {"POST": http.client.IncompleteRead(b"")}, ["入力済みかを確認できません"], id="disconnected"),
-        pytest.param(["w2"], {"GET": (200, {"sessions": []})}, ["MindStella のセッションがありません"], id="no_session"),
+        pytest.param(["w2"], {"GET": (200, NO_SESSIONS)}, ["MindStella のセッションがありません"], id="no_session"),
     ],
 )
 def test_run_reconnect_mcp_when_failed(

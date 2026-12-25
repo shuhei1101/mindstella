@@ -13,7 +13,13 @@ from migration_gate import MigrationGate
 from workspaces import WorkspaceLocks
 
 if TYPE_CHECKING:
-    from server_context import PaneLocks, PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
+    from server_context import (
+        PaneLocks,
+        PreviewControl,
+        ProcessStartReader,
+        RequestLocks,
+        TmuxCommandRunner,
+    )
 
 
 class UnusedPreviews:

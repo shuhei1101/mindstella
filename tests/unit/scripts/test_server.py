@@ -987,7 +987,7 @@ def test_build_server_reconnect_mcp(
     assert isinstance(result, CallToolResult)
     assert result.is_error is is_error
     assert received == [("mindstella-ws-000000", "S-0123456789ab")]
-    assert result.structured_content == (None if is_error else outcome)
+    assert cast("object", result.structured_content) == (None if is_error else outcome)
     assert _text_of(result).startswith("エラー: ") is is_error
 
 
