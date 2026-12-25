@@ -57,31 +57,49 @@ use_cases:
 docs:
   - page: docs/module/MOD-1054-2.ts.yaml
     new: false
-    change: 「使用する側」に 6 か所を追加し、判定の表の扱いを「残す」から `useLatest` の使用に合わせる
-    status: todo
+    change: 使用する側に 6 か所を追加し、6 か所を維持するとした判定の表を削除する。参照してよい場面に、購読と後に記載した `useEffect` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
   - page: docs/module/MOD-988-4.ts.yaml
     new: false
     change: 最新の `openThread` を『use-latest』で参照することを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
   - page: docs/module/MOD-489-134.ts.yaml
     new: false
-    change: 結果を適用する処理を『use-latest』で参照することと、呼び出しの位置を追加する
-    status: todo
+    change: 結果を適用する処理を『use-latest』で参照することと呼び出しの位置、入力欄が変わった後の単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
   - page: docs/module/MOD-489-22.tsx.yaml
     new: false
     change: 本文のイベントが呼ぶ処理を『use-latest』で参照することを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
   - page: docs/module/MOD-1017-3.ts.yaml
     new: false
     change: 録音していた入力欄を開く要求の処理を『use-latest』で参照することを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
   - page: docs/module/MOD-489-60.tsx.yaml
     new: false
     change: 項目の押下で使用する値を『use-latest』で参照することと、再描画で関数を替えた後の単体テストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
   - page: docs/module/MOD-1024-1.ts.yaml
     new: false
     change: 候補を返却する関数を『use-latest』で参照することと、再描画で関数を替えた後の単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:20.829202+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: use-latest.ts の行の概要文を、参照してよい場面に合わせる（『実装』の工程で修正する）
     status: todo
 scope_out:
   - item: list-screen・use-list-scroll・send-form の ref の記録の置き換え

@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T02:44:18.069613+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-1054-2 と、置き換える 6 か所のモジュール構成
+    updated_by: planner
+    updated_at: '2026-12-25T02:49:23.143268+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 更新する文書はモジュール構成のみで、モジュール構成設計の工程で修正するため対象外
@@ -89,7 +91,7 @@ tasks:
     updated_at: '2026-12-25T02:44:18.069613+00:00'
   - process: 単体テスト作成
     status: todo
-    note: 再描画で関数を替えた後に最新の関数を呼ぶことを確認するテストを、board と use-focus-return に追加する
+    note: 再描画で関数を替えた後に最新の関数を呼ぶことを確認するテストを、board・use-focus-return・use-voice-input に追加する
   - process: 実装
     status: todo
   - process: 結合テスト作成
