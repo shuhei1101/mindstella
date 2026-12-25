@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T00:17:21.819523+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 再描画の判定の方法と、片付けの順序を確定する
+    status: done
+    note: 再描画の判定は、本文が参照する値を文字列にまとめて比べる方法、片付けは、入れ替えた後に前の destroy を呼ぶ順に確定した
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:24.452640+00:00'
   - process: ドキュメント修正
     status: todo
     note: 外部ライブラリ LIB-489-13 に destroy の動作を追加する

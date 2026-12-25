@@ -14,7 +14,7 @@ components:
         summary: 作り直す間は前の要素を残す
         condition: '`create` を別の関数に変えて描き直し、変えた後の `create` の中で入れ物の子を参照する'
         mock: なし
-        expected: 変えた後の `create` の中で入れ物が前の要素を持ち、描き直した後は変えた後の `create` が返却した要素だけを持ち、前の `destroy` が 1 回呼ばれる
+        expected: 変えた後の `create` の中で入れ物が前の要素を持ち、描き直した後は変えた後の `create` が返却した要素だけを持ち、前の `destroy` が入れ替えた後に 1 回呼ばれる
       - name: test_dom_host_when_host_passed
         case: 正常
         summary: create に入れ物を指定する
@@ -24,4 +24,4 @@ components:
 visibility: internal
 notes:
   単体テスト: 同じフォルダの `dom-host.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  作り直しの順: '`create` が変わったときは、前の `destroy` を呼んだ後、前の要素を入れ物に残したまま変わった後の `create` を呼び、返却した要素と前の要素を 1 回の `replaceChildren` で入れ替える。入れ物を先に空にすると、`create` の中のレイアウトの読み取りで本文のスクロール領域が縮み、`scrollTop` が先頭へ詰められるため（#791）'
+  作り直しの順: '『use-drawn-node』の `useDrawnNode` を使用する。`create` が変わったときは、前の要素を入れ物に残したまま変わった後の `create` を呼び、返却した要素と前の要素を 1 回の `replaceChildren` で入れ替え、最後に前の `destroy` を呼ぶ。入れ物を先に空にするか、前の `destroy`（mdmark の `destroy` は描いた要素を空にする）を先に呼ぶと、`create` の中のレイアウトの読み取りで本文のスクロール領域が縮み、`scrollTop` が先頭へ詰められるため（#791）'

@@ -41,3 +41,12 @@ functions:
 visibility: internal
 notes:
   見出しの階層を下げる: '`lowerHeadings` は、見出しの要素を作り直す際に、元の行のマーカーと同じく『markdown-decorate』の `SECTION_OPEN_ATTR` を引き継ぐ（#925）。引き継がないと、詳細パネルの本文で閉じる指定が失われる。確認は『body-view』の単体テスト `test_body_view_when_section_closed`'
+  比較元の片付け: |-
+    比較元を画面に出さずに描いた `renderMarkdown` の要素は、`destroyMarkdown`（モジュール構成『body-links』）で片付ける。
+
+    | 関数 | 片付ける時 |
+    | --- | --- |
+    | `decorateDiagrams` | 図の原文を集めた後 |
+    | `replaceChangedRanges` | 比較元が範囲を持たない場合と、差分を計算しきれない場合は、その時点。差分へ移した比較元は、移した先の本文の `destroyMarkdown` が一緒に片付ける |
+
+    単体テスト `test_replace_changed_ranges_when_destroyed`（`parametrize`: 差分を作れる / 計算しきれない。比較元の `destroy` が、本文を片付けるまで 0 回で、片付けた後に 1 回 / 呼び出しの中で 1 回）と `test_decorate_diagrams_when_destroyed`（図を持つ本文で呼ぶと、比較元の `destroy` が 1 回、本文の `destroy` が 0 回）を追加する

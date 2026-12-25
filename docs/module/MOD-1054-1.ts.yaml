@@ -1,0 +1,77 @@
+id: MOD-1054-1
+title: プレビュー / use-drawn-node
+lead: React の外で組み立てた要素を入れ物に配置し、組み立て直す時と画面から削除する時に片付けるフック。描いた本文の入れ替えと片付けの順を変える際に参照する。
+visibility: internal
+functions:
+  - name: useDrawnNode
+    title: 組み立てた要素の配置
+    kind: フック
+    container: frontend/src/shared/hooks/use-drawn-node.ts
+    usecase: 共通
+    summary: '`create` が変わるたびに要素を組み立てて入れ替え、入れ替えた後に前の要素を片付ける'
+    args:
+      - name: create
+        type: CreateNode | null
+        required: true
+        passing: positional
+        description: 要素を組み立てる関数。`useCallback` で同じ関数に保つ。`null` の間は入れ物を空にする
+    returns:
+      type: RefObject<HTMLDivElement | null>
+      description: 入れ物の要素に指定する ref
+    process: |-
+      1. `create` が変わった時に、前の要素を入れ物に残したまま `create` を呼ぶ
+      2. 返却された要素と前の要素を、1 回の `replaceChildren` で入れ替える
+      3. 前の要素の `destroy` を呼び、今の `destroy` を ref に記録する
+      4. 画面から削除する時に、今の `destroy` を呼ぶ（`create` の変更では呼ばない）
+    unit_tests:
+      - name: test_use_drawn_node
+        case: 正常
+        summary: 入れ替えた後に前の要素を 1 回のみ片付ける
+        condition: '`create` を別の関数に変えて再描画し、前の `destroy` の中で入れ物の子を参照する'
+        mock: なし
+        expected: 前の `destroy` の時点で、入れ物が新規の要素のみを持つ。前の `destroy` が 1 回、今の `destroy` が 0 回呼ばれる
+      - name: test_use_drawn_node_when_unmounted
+        case: 正常
+        summary: 画面から削除する時に片付ける
+        condition: '`parametrize`: 通常の描画 / `StrictMode` の中の描画。描いた後に画面から削除する'
+        mock: なし
+        expected: 削除する前は、入れ物が最後に組み立てた要素を持つ。削除した後は、組み立てた要素ごとに `destroy` が 1 回ずつ呼ばれている
+      - name: test_use_drawn_node_when_null
+        case: 正常
+        summary: 組み立てる関数が無い間は空にする
+        condition: '`create` を関数から `null` に変えて再描画する'
+        mock: なし
+        expected: 入れ物が子を持たず、前の `destroy` が 1 回呼ばれる
+function_types:
+  - name: CreateNode
+    title: 要素を組み立てる関数
+    container: frontend/src/shared/hooks/use-drawn-node.ts
+    usecase: 共通
+    summary: 入れ物の要素を受け取り、組み立てた要素と片付ける関数を返却する
+    args:
+      - name: host
+        type: HTMLElement
+        required: true
+        passing: positional
+        description: 入れ物の要素（文書に入っている）
+    returns:
+      type: '{ node: Node | null; destroy?: () => void }'
+      description: 入れ物に配置する要素と、片付ける関数
+notes:
+  単体テスト: 同じフォルダの `use-drawn-node.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  使用する側: 『dom-host』・『value-text』・『post-body』・『markdown-body』
+  片付けの順: |-
+    mdmark の `destroy` は、描いた要素を空にする。入れ替える前に呼ぶと、本文のスクロール領域が縮み、`scrollTop` が先頭へ詰められる。
+    Chromium で実際の mdmark（0.17.1-develop.g883a4b6）を使用し、1500px スクロールしてタブを選択した本文を入れ替えて確認した。
+
+    | 前の `destroy` を呼ぶ時 | 入れ替えた後の `scrollTop` | 選択したタブの復元 |
+    | --- | --- | --- |
+    | 入れ替えた後 | 1500 | される |
+    | 入れ替える前 | 0 | される |
+
+    mdmark は状態の変更を同じタスクの終わりに保存し、React の `useEffect` は後のタスクで動くため、新規の本文が復元する前に保存が終わる
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useDrawnNode` | create・destroy・replaceChildren・host・入れ替え・片付け | 『dom-host』の中の `useEffect`、『value-text』『post-body』『markdown-body』の中の `useEffect`（先に入れ物を空にする） | 既存を広げる（『dom-host』の処理を共通の配置先へ移し、4 か所で使用する）。部品 `DomHost` は入れ物の属性に `className` のみを受け取り、`id`・`data-part` を持つ『post-body』で使用できないため、フックにする |
+    | 型 `CreateNode` | create の型 | 『dom-host』の `DomHostProps` の `create` | 既存を広げる（フックと一緒に移す） |

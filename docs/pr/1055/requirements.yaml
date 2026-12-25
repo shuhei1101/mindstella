@@ -44,31 +44,45 @@ docs:
   - page: docs/module/MOD-489-21.tsx.yaml
     new: false
     change: 本文を再描画する条件と片付け、単体テストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-102.ts.yaml
     new: false
     change: 本文が参照する値の判定と、renderMarkdown の片付けの手段と、描いた後のファイルの再確認（変わったファイルの要素のみ ?v= を替える。失敗・後からの配置・通知の重なりを含む）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-103.ts.yaml
     new: false
     change: 差分の計算のために描いた本文の片付けを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-68.tsx.yaml
     new: false
     change: 再作成の順を、mdmark の destroy を呼んでもスクロール位置を保つ順に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-31.tsx.yaml
     new: false
     change: 値を再描画する条件と片付けを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-79.tsx.yaml
     new: false
     change: 書き込みの本文を再描画する条件と片付けを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/module/MOD-489-77.tsx.yaml
     new: false
     change: Markdown の本文の片付けを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mount の戻り値 destroy が、保存待ちの状態を書き込んだ後に要素を空にする動作を追加する
@@ -76,13 +90,40 @@ docs:
   - page: docs/module/MOD-489-123.ts.yaml
     new: false
     change: attachTermTips が、出す時に最新の索引とスレッドを参照する方法と、付けた後に索引が変わった場合の単体テストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 描いた後のファイルの再確認について、100 件での反映までの時間（NFR-50）と、応答を待つ上限（NFR-51）を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-25T00:37:06.755991+00:00'
+  - page: docs/module/MOD-1054-1.ts.yaml
+    change: 描いた要素の入れ替えと片付けの順を持つフック use-drawn-node を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
+  - page: docs/module/MOD-1054-2.ts.yaml
+    change: 最新の値を再描画の条件に含めずに参照するフック use-latest を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
+  - page: docs/module/MOD-489-119.ts.yaml
+    change: 書き込みの本文が参照する値の判定（postReferenceKey）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
+  - page: docs/module/MOD-489-57.ts.yaml
+    change: 再読み込みを終えた後に、描いた後のファイルの再確認を呼ぶ処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    change: フォルダの並びに use-drawn-node・use-latest を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T00:52:23.112571+00:00'
 scope_out:
   - item: iPad で動画の多い文書の操作が重い件の解消の確認
     reason: 再描画が原因であることを実機で確認していない。shuhei1101/mdmark#1084 が扱う

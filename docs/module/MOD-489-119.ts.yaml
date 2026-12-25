@@ -68,6 +68,55 @@ functions:
         expected: 'TH-2・TH-2-3 がボタンで、TH-2-9・TH-99 は文字のまま。押すと `onOpen` が `{threadId: "TH-2", postId: null}`・`{threadId: "TH-2", postId: "TH-2-3"}`'
     refs:
       - MOD-988-3#
+  - name: postReferenceKey
+    title: 書き込みの本文が参照する値
+    kind: 関数
+    usecase: スレッドで話す
+    scope: public
+    summary: 書き込みの本文の再描画の要否を判定するために、本文の中の ID とまとまりのリンクが指すものを 1 つの文字列にまとめる
+    args:
+      - name: body
+        type: string
+        required: true
+        passing: keyword
+        description: 書き込みの本文の Markdown
+      - name: titles
+        type: LookupTitle
+        required: true
+        passing: keyword
+        description: 項目の ID からタイトルを引く
+      - name: changeSets
+        type: LookupTitle
+        required: true
+        passing: keyword
+        description: まとまりの ID から説明を引く
+      - name: threads
+        type: LookupThread | null
+        required: true
+        passing: keyword
+        description: スレッドの引き方
+    returns:
+      type: string
+      description: JSON の文字列。同じ文字列なら、描いた結果のボタンとリンクが同じになる
+    process: |-
+      1. 本文の `RECORD_ID_PATTERN` に一致する ID のうち、記録にある項目の ID と、`resolveThreadId` で引けるスレッド・書き込みの ID を集める（タイトル・状態は含めない）
+      2. 本文の `diff=` の値のうち、記録にあるまとまりの ID と説明の組を集める
+      3. 重なりを除いて並べ、JSON の文字列にする
+    container: frontend/src/shared/core/post-links.ts
+    unit_tests:
+      - name: test_post_reference_key
+        case: 正常
+        summary: 本文が指すものの有無と、まとまりの説明のみで変わる
+        condition: '`D-1`・`TH-1-2`・`[まとまり](#diff=C-1)` を含む本文。`parametrize`: D-1 のタイトルを変える / 本文に無い D-9 を追加する / D-1 を削除する / 書き込み TH-1-2 を削除する / C-1 の説明を変える / C-1 を削除する'
+        mock: なし
+        expected: 変える前と比べて、同じ / 同じ / 異なる / 異なる / 異なる / 異なる
+    refs:
+      - IF-489-70#constraints[本文を再描画する条件]
+      - MOD-988-3#
 notes:
   ID の判定: '`buttonizeItemIds`・`linkThreadIds` が本文の文字から ID を見つける判定は、`record-ids` の `RECORD_ID_PATTERN`・`findRecordIds` を使用する（部品『記録の文字』と同じ判定）。ボタンの付け方は変えない'
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `postReferenceKey` | 参照・key・ID・再描画・findRecordIds | 『record-ids』の `findRecordIds`（索引から項目を引く）、『body-links』の `bodyReferenceKey` | 別に新規作成する。書き込みの本文は、索引ではなく `titles` から引き、用語のマーカーを付けず、まとまりのリンクを持つ。1 つにまとめると、分岐用の引数が増える。ID の判定は `RECORD_ID_PATTERN` と `resolveThreadId` を使用する |
 visibility: internal
