@@ -45,7 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T19:09:44.322554+00:00'
   - process: データ設計
-    status: todo
+    status: done
+    note: ER-489-1 の changes.yaml に body_check を追加。設定は変更しない。SC-489-34 の補足とシナリオも修正
+    updated_by: planner
+    updated_at: '2026-12-25T19:25:06.465676+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
