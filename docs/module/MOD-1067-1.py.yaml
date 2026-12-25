@@ -194,7 +194,7 @@ functions:
       4. 設定の `mdmark.version` を解決し、CLI を用意する
          - 解決した値が完全なバージョン（`NPM_VERSION`）でない場合、`failed` にして、3. の結果のみを返却する
          - `CliUnavailableError` を捕まえた場合、`unavailable` にして、3. の結果のみを返却する
-         - `CliFailedError` を捕まえた場合、`failed` にして、3. の結果のみを返却する
+         - `CliFailedError` を捕まえた場合と、5. の一時のフォルダを作れない場合（`OSError`）、`failed` にして、3. の結果のみを返却する
       5. 設定ファイルと、`docs/`・`files/` へのシンボリックリンクを持つ一時のフォルダを作り、次を同時に始める。どれも、1 回の上限と、`BODY_CHECK_TOTAL_TIMEOUT_SEC` の残りの短い方を上限にし、残りが無ければ始めない
          - 本文ごとの `check --text - --config {設定ファイル}`（同時に `BODY_CHECK_WORKERS` 件）
          - `check --config {設定ファイル}` を 1 回
@@ -209,7 +209,7 @@ functions:
         summary: 2 種類の点検の警告を、本文ごとに集める
         condition: 点検待ちが A-1・A-2。`check --text` が A-1 の `syntax_warning` を、`check --config` が A-1 の単独のマーカーの行の `include_target_missing` を報告する
         mock: '`resolve`・`prepare`・`check`'
-        expected: A-1 の `warnings` が 2 件、A-2 が空で、どちらも `finished` が真。`check` に渡した設定ファイルの `features` が `PREVIEW_FEATURES`、`map` がワークスペースの `mdmark.map`。一時のフォルダが残らない
+        expected: A-1 の `warnings` が 2 件、A-2 が空で、どちらも `finished` が真。`check` に渡した設定ファイルの `features` が `PREVIEW_FEATURES`、`map` がワークスペースの `mdmark.map`、`build` が 2 件の本文のパスと `out.html`。一時のフォルダが残らない
       - name: test_inspect_bodies_when_nothing_to_check
         case: 正常
         summary: 点検する本文が無ければ CLI を用意しない
@@ -451,6 +451,7 @@ notes:
     | `_is_shown`・`SHOWN_KINDS`・`HIDDEN_KINDS` | 警告の種類・kind・unknown_mark | 無い | 別に新規作成する |
     | `PREVIEW_FEATURES` | features・MDMARK_FEATURES | プレビューの『body-links.ts』の `MDMARK_FEATURES`（TypeScript） | 別に新規作成する。Python から参照できないため、一致を単体テストで確認する |
     | `warning_lines` | 行・エラー・lines | 『[commands.py](id:MOD-489-176)』の `open_task_lines` | 別に新規作成する。対象のデータが違う |
+    | 内部関数（`_markdown_bodies`・`_write_config`・`_run_checks`・`_merge_issues`・`_is_changed`・`_status_of`・`_ordered`・`_include_problem`） | markdown・config・merge・changed・order | 無い | 別に新規作成する。`inspect_bodies` と `settle_inspection` の工程を分けたもの |
 
     <!-- /table -->
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する

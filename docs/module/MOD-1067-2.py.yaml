@@ -347,7 +347,7 @@ functions:
       - name: test_run_cli_check_when_failed
         case: 異常
         summary: 点検を終えられない
-        condition: '`parametrize`: `TimeoutExpired` / `OSError` / 終了コード 2 / 終了コード 1 で `mdmark.config.yaml:build: schema: …` のみ'
+        condition: '`parametrize`: `TimeoutExpired` / `OSError` / 終了コード 2 / 終了コード 1 で `mdmark.config.yaml:build: schema: …` と `ずれ 1 件` のみ'
         mock: '`run`'
         expected: '`CliFailedError` のメッセージが理由を持つ'
         exception: CliFailedError
@@ -361,6 +361,7 @@ notes:
     | `run_cli_check`・`CliIssue`・`_ISSUE_LINE`（check の実行） | check・警告・subprocess・点検 | 無い | 別に新規作成する |
     | `CliUnavailableError`・`CliFailedError` | unavailable・failed・使用できない | 『[errors.py](id:MOD-489-190)』の例外（ツールのエラーにするもの） | 別に新規作成する。どちらも `commit` を止めず、ツールのエラーにしない |
     | `CLI_DIR` などの定数 | mdmark-cli・24・86400 | 『mdmark_ref.py』の `MDMARK_NPM_PACKAGE`（パッケージ名） | パッケージ名は既存を使用する。ほかは別に新規作成する |
+    | 内部関数（`_require_command`・`_check_node_version`・`_run_install`・`_last_line` と、例外を作る `_install_failed`・`_check_failed`） | which・version・last line | 『check_env.py』の Python のバージョンの確認 | 別に新規作成する。確認する対象と、失敗の扱いが違う |
 
     <!-- /table -->
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する（`mdmark_ref` のパッケージ名を import するため）

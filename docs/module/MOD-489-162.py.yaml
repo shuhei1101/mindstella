@@ -553,6 +553,7 @@ notes:
     | `include_markers`・`IncludeMarker`（行と、単独かを持つマーカー） | include・マーカー・行 | `include_marker_paths` | 既存を広げる。`include_marker_paths` の取り出しを移し、2 つの関数で共有する |
     | `resolve_include`・`IncludeTarget`（取り込み先の解決） | resolve・取り込み先・相対パス | 『[builder.py](id:MOD-489-152)』の `collect_include_texts` の中の処理 | 既存を広げる。関数に切り出し、書き出しと本文の点検で共有する |
     | `is_sole_marker_line`（単独のマーカーの行か） | sole・単独・マーカーのみ | 無い | 別に新規作成する |
+    | `_html_block_lines`（HTML の要素の範囲の行） | html・block・要素 | `html_body.py` の行のマーカーの追加（HTML の本文を解析する） | 別に新規作成する。Markdown の中の範囲を、行の単位で判定する |
 data_models:
   - name: IncludeMarker
     title: 取り込みのマーカー

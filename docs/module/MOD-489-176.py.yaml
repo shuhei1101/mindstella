@@ -1469,3 +1469,4 @@ notes:
     | `_decision_index` | decision・index・find | `find_item`（種類を問わず検索する） | `find_item` を使用し、検討事項かの確認を加える |
     | `_attach_external_targets` | external・target | `external_target`（1 件を取得する） | `run_thread` から分ける。同じ資料を 1 回だけ取得する処理が加わるため |
     | `_thread_heading` | head・要約・見出し | `list_threads` の `head`（要約の有無によらず返却する） | 別に新規作成する。要約を優先する点が違う |
+    | `_summary_text`（説明の検証） | summary・strip・200 文字 | `run_commit` の中の処理 | `run_commit` から分ける。`prepare_commit` も同じ検証をする |

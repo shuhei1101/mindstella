@@ -205,6 +205,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-25T20:02:10.403597+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    change: 端末の状態のフォルダに残るものに、mdmark の CLI を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T20:25:50.404154+00:00'
 scope_out:
   - item: MCP サーバー全体の設計書の新規作成
     reason: 既存の全てのツールが対象の別の Issue で扱う
