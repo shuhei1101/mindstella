@@ -5981,3 +5981,9 @@ files:
   tags:
   - topic:pr
   - pr:1055
+- path: 1062/README.md
+  name: 'PR #1062 目次と概要'
+  description: 'PR #1062「端末の負荷が高い間も、ストーリーの操作（play）を時間切れで fail させない」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1062
