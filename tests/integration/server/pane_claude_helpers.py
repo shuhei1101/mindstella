@@ -208,7 +208,7 @@ class PaneClaude:
 
     def text(self) -> str:
         """ペインの表示を返却する。"""
-        return self.world.pane_text(self.workspace_id)
+        return self.world.tmux("capture-pane", "-p", "-t", f"={self.workspace_id}:").stdout
 
     def transcript(self) -> Path:
         """偽の Claude Code が追記する会話の記録を返却する。"""
