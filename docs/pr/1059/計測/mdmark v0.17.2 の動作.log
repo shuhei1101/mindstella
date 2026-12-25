@@ -1,0 +1,39 @@
+version()
+  前: "v0.17.1"
+  後: "v0.17.2"
+開いた直後の先頭の動画
+  前: "preload=metadata readyState=4 src=あり"
+  後: "preload=metadata readyState=4 src=あり"
+開いた直後の末尾の動画（画面の外）
+  前: "preload=metadata readyState=4 src=あり"
+  後: "preload=none readyState=0 src=あり"
+先頭の動画を包み直した後
+  前: "preload=metadata readyState=4 src=あり"
+  後: "preload=metadata readyState=4 src=あり"
+末尾の動画に近づいた後
+  前: "preload=metadata readyState=4 src=あり duration=4"
+  後: "preload=metadata readyState=4 src=あり duration=4"
+取り除いた後の先頭の動画
+  前: "preload=metadata readyState=4 src=あり"
+  後: "preload=none readyState=0 src=なし"
+戻した後の先頭の動画
+  前: "preload=metadata readyState=4 src=あり"
+  後: "preload=metadata readyState=4 src=あり"
+mediaAutoplay が false の本文の autoplay（play の回数）
+  前: {"画面に入る前": 1, "画面に入った後": 1}
+  後: {"画面に入る前": 0, "画面に入った後": 1}
+map の図の高さの保存
+  前: {"変更前": 553, "変更後": 713, "描き直した後": 553}
+  後: {"変更前": 553, "変更後": 713, "描き直した後": 713}
+閉じた折りたたみを開いた後の見出し行と表の上端の差（px）
+  前: 1
+  後: 1
+はみ出す表のメニューのボタン
+  前: {"幅": 24, "ボタンの左端と表の区画の右端の差": -50, "表の区画の幅": 800}
+  後: {"幅": 24, "ボタンの左端と表の区画の右端の差": -50, "表の区画の幅": 800}
+<mdmark-table> の既定
+  前: {"fill": "undefined", "行のtabindex": "0"}
+  後: {"fill": "undefined", "行のtabindex": "0"}
+<mdmark-table> の rowpress
+  前: "受け付けない"
+  後: "受け付ける（行の tabindex: なし）"

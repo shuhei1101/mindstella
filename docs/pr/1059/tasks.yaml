@@ -85,16 +85,20 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T03:11:03.573543+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: 外部ライブラリの設計書 LIB-489-13。v0.17.2 の導入の後に内容が確定するため、『実装』と合わせて更新する
+    status: done
+    note: 外部ライブラリの設計書 LIB-489-13。配布物での確認結果を、『実装』と合わせて反映した
+    updated_by: planner
+    updated_at: '2026-12-25T03:40:47.516093+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 単体テストの条件と期待値を変えないため対象外。テスト用の部品の変更後に、既存の単体テストを『実装』で全て実行する
     updated_by: planner
     updated_at: '2026-12-25T03:11:03.573543+00:00'
   - process: 実装
-    status: todo
-    note: バージョンの変更・テスト用の部品・画面の確認・反映作業のスクリプト
+    status: done
+    note: バージョンの変更・テスト用の部品と配布物・v0.17.2 の動作の確認・反映作業のスクリプト
+    updated_by: planner
+    updated_at: '2026-12-25T03:40:47.516093+00:00'
   - process: 結合テスト作成
     status: todo
     note: 読み込み前の動画のスライダーのテストの追加と、v0.17.2 での既存の結合テストの実行

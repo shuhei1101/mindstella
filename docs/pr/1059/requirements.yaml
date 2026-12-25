@@ -43,7 +43,9 @@ docs:
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: 最新のバージョンと検証の記録を v0.17.2 に更新し、documentKey の状態に map の図の変えた高さを、動画・音声の動作に読み込みの時機・取り除いた要素の解放・本文の autoplay の扱いを追加して、制限の各項目の確認結果を反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:40:44.841980+00:00'
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: mdmark が保存する本文の状態に表の列の幅と map の図の変えた高さを追加し、「表の列幅は保存しない」を削除する。動画・音声の読み込みの時機と、録音中の本文の autoplay の扱いと、録音中に読み込み前の動画の再生位置を動かす正常系を追加する

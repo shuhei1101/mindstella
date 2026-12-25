@@ -1,0 +1,3 @@
+$ mdmark check --text -（github:shuhei1101/mdmark#v0.17.2 の CLI。標準入力に Markdown を 1 件ずつ指定）
+commit の Markdown（docs/pr/ と docs/mock/ を除く） 43 件
+終了コード 0 でずれ 0 件: 43
