@@ -5999,3 +5999,33 @@ files:
   tags:
   - topic:pr
   - pr:1057
+- path: 1059/README.md
+  name: 'PR #1059 目次と概要'
+  description: 'PR #1059「mdmark v0.17.2 の配布物へ追従する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1059
+- path: 1059/サーバー.mark.md
+  name: 'PR #1059 サーバーの計画書'
+  description: 'PR #1059「mdmark v0.17.2 の配布物へ追従する」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1059
+- path: 1059/プレビュー.mark.md
+  name: 'PR #1059 プレビューの計画書'
+  description: 'PR #1059「mdmark v0.17.2 の配布物へ追従する」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1059
+- path: 1059/要件.mark.md
+  name: 'PR #1059 要件と変更箇所の由来'
+  description: 'PR #1059「mdmark v0.17.2 の配布物へ追従する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1059
+- path: 1059/反映作業/mdmark の読み込み先の固定/追従バージョン.txt
+  name: 'PR #1059 反映作業/mdmark の読み込み先の固定/追従バージョン.txt'
+  description: 'PR #1059「mdmark v0.17.2 の配布物へ追従する」の反映作業/mdmark の読み込み先の固定/追従バージョン.txtを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1059

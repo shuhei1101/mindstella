@@ -257,6 +257,9 @@ text.df-t-chg { font-weight: 700 !important; }
   .md .h-link { opacity: 1; }
 }
 .md [data-heading] { scroll-margin-top: rem(12px); }
+
+/* 表の行の詳細の中の見出しは、上端に留まる表の見出し行の高さの分も空ける */
+.md .mdmark-row-detail [data-heading] { scroll-margin-top: calc(var(--mdmark-table-head-height, 0rem) + rem(12px)); }
 .md a.term { color: inherit; text-decoration: underline dotted var(--mantine-color-subtle); text-decoration-thickness: rem(1.5px); text-underline-offset: rem(4px); cursor: var(--mantine-cursor-type); }
 .md a.term:hover, .md a.term:focus-visible { text-decoration-color: var(--mantine-color-mark); background: var(--mantine-color-mark-weak); border-radius: rem(2px); }
 .md a.idref { white-space: nowrap; overflow-wrap: normal; font-family: var(--mantine-font-family-monospace); font-size: .92em; color: var(--mantine-color-mark); text-decoration: underline; text-decoration-color: var(--mantine-color-mark-line); text-underline-offset: rem(3px); }

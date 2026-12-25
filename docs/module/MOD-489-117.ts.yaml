@@ -85,6 +85,12 @@ functions:
         condition: '`.panel-body` の中の、閉じる指定の見出しと指定の無い見出しの本文。描いた後に、閉じる指定の見出しのボタンを押す'
         mock: なし（jsdom）
         expected: '`.panel-body` が受けた `scroll` が、描いた直後は 0 回、押した後は 1 回'
+      - name: test_reveal_heading_when_in_row_detail
+        case: 正常
+        summary: 表の閉じた行の詳細の中の見出しは、包む行の詳細を全て開いてから示す
+        condition: 閉じた行の詳細（`tr.mdmark-row-detail`）の中の表が、見出し「経緯」を持つ閉じた行の詳細を持つ本文。見出しを持たない閉じた行の詳細も並べ、それぞれに `aria-controls` で指すボタンを配置する。`revealHeading` を 2 回呼び出す
+        mock: なし（jsdom。ボタンは、押すと指す行の `hidden` を解除する）
+        expected: 見出しを包む 2 つの行の詳細のボタンを 1 回ずつ押し、見出しを持たない行の詳細のボタンは押さない
     process: |-
       1. `fold` と `display.fold` がどちらも真の場合、見出しに開閉のボタンを配置する。`data-tooltip` と `aria-label` は、どちらも「{見出し}を開閉」にする
          - 入れ物は、本文の入れ物（`.mdmark-content`。無ければ `root`）と、その中の取り込み先の入れ物（`.mdmark-include`。埋め込んだ HTML の範囲の中を除く）。入れ物の直下の見出しのみを対象にし、上の階層からセクションの中身を包む
@@ -94,7 +100,7 @@ functions:
          - 中身が `CHANGED_BLOCK_SELECTOR` に該当する要素を持つ場合、開く
          - `memory` の記録があり、記録の `marker` が今のマーカーの指定と同じ場合、記録の `open` にする
          - それ以外の場合、マーカーの指定（`SECTION_OPEN_ATTR` が `false` なら閉じ、無ければ開く）にする
-      3. 開閉のボタン・`beforematch`・`revealHeading` で開閉が変わった場合、`memory` に見出しの名前（`data-heading`。無ければ見出しの文言）ごとに `{open, marker}` を書き込む。同じ時に、本文のスクロール領域（`.panel-body`）へ `scroll` を送信する。描いた直後の開閉では、書き込みも送信もしない（見出しの数だけレイアウトの再計算が繰り返される）。`revealHeading` は、見出しを包むセクションと、閉じている見出し自体のセクションを開く
+      3. 開閉のボタン・`beforematch`・`revealHeading` で開閉が変わった場合、`memory` に見出しの名前（`data-heading`。無ければ見出しの文言）ごとに `{open, marker}` を書き込む。同じ時に、本文のスクロール領域（`.panel-body`）へ `scroll` を送信する。描いた直後の開閉では、書き込みも送信もしない（見出しの数だけレイアウトの再計算が繰り返される）。`revealHeading` は、見出しを包むセクションと、閉じている見出し自体のセクションを開く。見出しが表の閉じた行の詳細（`ROW_DETAIL_SELECTOR`）の中にある場合は、先に `openRowDetails` で、包む行の詳細ごとに、mdmark が配置した開閉のボタンを押して開く
       4. Alert の見出しにアイコンを配置する
 notes:
   コードブロック: '`decorateCodeBlocks`（言語の札・コピーのボタン・`md-code` の入れ物）を削除し、mdmark のコードブロックのバー・行の部品に任せる（#710。『プレビューを開く』の制約「本文の表とセクションの見せ方」）。`body.css` の `md-code`・`code-lang`・`code-copy` の規則も削除する'
@@ -108,6 +114,8 @@ notes:
     | `addFoldButton`・`foldSections`（内部の関数） | fold・section・開閉・包む | `addFoldButtons`・`wrapSection` | 既存の `addFoldButtons` を、本文と取り込み先の両方で使用できるように分けた。`wrapSection` はそのまま使用する |
     | `sectionToggles`（内部の定数） | toggle・WeakMap・開閉 | `setFolded` | 別に新規作成する。`setFolded` は属性のみを設定し、見出しごとの記録先を持たない |
     | `INCLUDE_SELECTOR`・`HEADING_LEVELS`（内部の定数） | mdmark-include・見出しの階層 | なし（`FOLD_LEVELS` は折りたたむ階層の数） | 別に新規作成する |
+    | `openRowDetails`（内部の関数） | row-detail・行の詳細・開閉・包む・reveal・aria-controls | `revealHeading`・`setFolded`・`sectionToggles` | 別に新規作成し、`revealHeading` から呼び出す。`setFolded`・`sectionToggles` は画面が持つセクションの開閉を変え、行の詳細は mdmark が開閉の状態を持つため、意味が違う |
+    | `ROW_DETAIL_SELECTOR`（内部の定数） | mdmark-row-detail・行の詳細 | `INCLUDE_SELECTOR`・`CHANGED_BLOCK_SELECTOR` | 別に新規作成する。どちらも mdmark の別の要素（取り込み先・変更のブロック）を指す |
     | `CHANGED_BLOCK_SELECTOR` | diff-block・data-df・変更 | 『minimap』の `MDMARK_DIFF_BLOCK` とマーカーのセレクタ | 別に新規作成する。ミニマップの一覧は、値の欄と描画の後に付く図のマーカーを含み、開閉の判定の対象と範囲が違う |
 visibility: internal
 constants:

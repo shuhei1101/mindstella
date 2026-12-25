@@ -1,0 +1,23 @@
+# commit: 50870be7
+$ pytest tests/integration/server/test_export.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/t1059/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mdmark-follow-v0-17-2
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 10 items
+
+tests/integration/server/test_export.py::test_normal PASSED              [ 10%]
+tests/integration/server/test_export.py::test_normal_when_html_body PASSED [ 20%]
+tests/integration/server/test_export.py::test_normal_when_includes_embedded PASSED [ 30%]
+tests/integration/server/test_export.py::test_normal_when_media_embedded PASSED [ 40%]
+tests/integration/server/test_export.py::test_error_when_embedded_file_missing PASSED [ 50%]
+tests/integration/server/test_export.py::test_error_when_out_not_html PASSED [ 60%]
+tests/integration/server/test_export.py::test_error_when_workspace_not_found PASSED [ 70%]
+tests/integration/server/test_export.py::test_error_when_schema_mismatch PASSED [ 80%]
+tests/integration/server/test_export.py::test_error_when_out_dir_missing PASSED [ 90%]
+tests/integration/server/test_export.py::test_error_when_download_fails PASSED [100%]
+
+============================= 10 passed in 22.97s ==============================
+終了の状態: 0

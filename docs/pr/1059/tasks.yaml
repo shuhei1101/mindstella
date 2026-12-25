@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しないため対象外。v0.17.2 の動作は『実装』で確認する
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の要素・配置・文言・色を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と、シナリオが定める結果を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の要素・配置・文言・色を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外。mdmark の設定のスキーマにも差分は無い
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70 の、mdmark が保存する本文の状態の一覧・動画と音声の読み込みの時機・録音中の再生の正常系（読み込み前の動画のスライダー）
+    updated_by: planner
+    updated_at: '2026-12-25T03:13:52.932219+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・説明文を変えず、エージェントに提供する機能も追加しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』の対象になる機能・手順が無い）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントに指定する手順と LLM の呼び出しを変えないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』の対象になる機能・手順が無い）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-6 の、mdmark が保存する本文の状態の一覧と、引数 mediaBlocked の説明
+    updated_by: planner
+    updated_at: '2026-12-25T03:26:05.325886+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作を変えないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-25T03:11:03.573543+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:59:48.250630+00:00'
+    note: MOD-489-117 の、見出しへ移る前に表の閉じた行の詳細を開く処理。画面の確認で修正が必要になったため実施した
+  - process: ドキュメント修正
+    status: done
+    note: 外部ライブラリの設計書 LIB-489-13。配布物での確認結果を、『実装』と合わせて反映した
+    updated_by: planner
+    updated_at: '2026-12-25T03:40:47.516093+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:59:48.250630+00:00'
+    note: 表の閉じた行の詳細の中の見出しを示す単体テスト。『結合テスト作成』の工程で、実装と同じ commit に追加した
+  - process: 実装
+    status: done
+    note: バージョンの変更・テスト用の部品と配布物・v0.17.2 の動作の確認・反映作業のスクリプト・表の行の詳細の中の見出しへの移動の修正
+    updated_by: planner
+    updated_at: '2026-12-25T03:40:47.516093+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 読み込み前の動画のスライダーと、表の行の詳細の中の見出しへの移動のテストの追加と、v0.17.2 での既存の結合テストの実行
+    updated_by: planner
+    updated_at: '2026-12-25T04:59:42.380922+00:00'

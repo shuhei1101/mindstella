@@ -1,0 +1,39 @@
+# 追加した単体テスト reveal_heading_when_in_row_detail が、実装の前に fail することの確認
+# テストと実装は同じ commit（58be1dfe）にあるため、markdown-decorate.ts のみを 2a02d09d の内容に一時的に戻し、テストは HEAD（76da2efd）のまま実行した
+# 実行の後、markdown-decorate.ts を HEAD の内容に戻した
+$ npx vitest run frontend/src/shared/core/markdown-decorate.test.ts
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mdmark-follow-v0-17-2
+
+ ❯ |jsdom| frontend/src/shared/core/markdown-decorate.test.ts (15 tests | 1 failed) 162ms
+   ❯ decorateMarkdown (15)
+     × reveal_heading_when_in_row_detail 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/markdown-decorate.test.ts > decorateMarkdown > reveal_heading_when_in_row_detail
+AssertionError: expected [] to have a length of 2 but got +0
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ frontend/src/shared/core/markdown-decorate.test.ts:156:21
+    154|     revealHeading({ root, slug: "経緯" });
+    155|     // 検証
+    156|     expect(pressed).toHaveLength(2);
+       |                     ^
+    157|     expect(new Set(pressed)).toEqual(new Set(["detail-1", "detail-2"])…
+    158|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+   Start at  14:06:03
+   Duration  3.49s (environment 51%, setup 35%, tests 5%, transform 5%, import 4%)
+
+rc=1
