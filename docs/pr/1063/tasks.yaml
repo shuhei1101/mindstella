@@ -85,16 +85,20 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T10:45:17.612816+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 外部ライブラリの設計書 LIB-489-13
+    updated_by: planner
+    updated_at: '2026-12-25T10:57:47.996329+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 画面のコードを変えず、録音中に mediaAutoplay が false を返却することは既存の単体テスト block_media_when_media_autoplay が確認しているため対象外。blockMedia を修正する場合は todo へ戻す
     updated_by: planner
     updated_at: '2026-12-25T10:45:17.612816+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: 結合テストが配る mdmark の配布物（tests/mdmark_cdn_fixtures.py の MDMARK_DIST_COMMIT）の更新
+    updated_by: planner
+    updated_at: '2026-12-25T10:57:47.996329+00:00'
   - process: 結合テスト作成
     status: todo
     note: 録音中・一時停止の間に、本文の autoplay の動画・音声が画面に入っても再生を始めないテストの追加と、更新した配布物での既存の結合テストの実行
