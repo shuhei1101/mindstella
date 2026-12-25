@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T19:09:44.322554+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-1067-1・MOD-1067-2 を新設し、MOD-489-152・156・157・162・176・177・190・MOD-531-4・MOD-540-2 を変更。IF-489-43 と LIB-489-13 も修正
+    updated_by: planner
+    updated_at: '2026-12-25T20:02:23.324242+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
