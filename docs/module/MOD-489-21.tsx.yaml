@@ -199,7 +199,8 @@ notes:
     | Markdown | 本文・取り込み先・`bodyReferenceKey`（モジュール構成『body-links』）が返却する文字列 |
     | HTML | 本文・行のマーカー付きの本文（`markedBodyOf`）の文字列 |
 
-    `bodyReferenceKey` は `useMemo` で、本文・取り込み先・索引・スレッドの引き方・mdmark の状態が変わった場合のみ計算する。
+    `bodyReferenceKey` は `useMemo` で、本文・取り込み先・比較元・索引・スレッドの引き方・mdmark の状態が変わった場合のみ計算する。
     `onOpen`・`onHeading`・`onChangeSet`・`onDiagram` と、ツールチップが参照する索引・スレッドの引き方は、`useLatest`（モジュール構成『use-latest』）で参照する。本文を再描画しない間に使用する側の関数が替わっても、押した時に今の関数を呼ぶため
   片付け: '`create` が返却する `destroy` は、見出しへのスクロールの予約を取り消し、`destroyMarkdown`（モジュール構成『body-links』）を呼ぶ。HTML の本文は mdmark で描かないため、片付けるものが無い'
+  描く時の索引: '`create` の中の `linkBody` には、`create` を作った描画の索引とスレッドの引き方を指定し、`useLatest` の値を使用しない。React は子の `DomHost` の `useEffect` を `BodyView` の `useEffect` より先に実行するため、`useLatest` の値は `create` が動く時点でまだ前の索引である。前の索引で描くと、追加した項目の ID が文字のまま残り、`bodyReferenceKey` が次に変わるまで再描画されない。索引を `create` の依存に含めない理由（`bodyReferenceKey` が代わりに変わる）を、依存の検査を止めるコメントに記載する。比較元の本文は、差分を「描いた結果」で描く場合のみ `bodyReferenceKey` の `base` に指定する。確認は `test_body_view_when_reference_changed`'
 visibility: internal

@@ -131,3 +131,6 @@ scope_out:
   - item: 取り除かれたプレーヤーを mdmark が自動で解放する修正
     reason: mdmark 側の shuhei1101/mdmark#1085 が扱う
     plan: none
+  - item: 最新の値を ref に記録する既存の 6 か所（use-thread-links・use-voice-input・detail-comments・use-review-editing・board・use-focus-return）の useLatest への置き換え
+    reason: この変更で触らない関数で、置き換えても動作が変わらない。次に該当する関数を変更する際に置き換える
+    plan: none

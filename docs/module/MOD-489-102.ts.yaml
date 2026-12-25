@@ -502,7 +502,8 @@ functions:
          - 応答が 2xx で `ETag` を持つ場合、`{パス}?v={encodeURIComponent(ETag)}` にする。今の値と同じ場合は何もしない
          - 取得できず、1 回目の場合、バージョンを付けずにパスをそのまま設定する（無いファイルは `watchEmbedFailures` が警告を配置する）
          - 取得できず、再確認の場合、何もしない
-      4. 再確認で値を替えた要素は、後ろの警告（`.embed-warning`）を削除する。`source` の場合は、親の動画・音声の警告を削除し、`load()` を呼ぶ（`source` の `src` の変更のみでは読み込み直さないため）
+      4. 再確認で `src`・`data-media-src` を替えた要素は、後ろの警告（`.embed-warning`）を削除する。`source` の場合は、親の動画・音声の警告を削除し、`load()` を呼ぶ（`source` の `src` の変更のみでは読み込み直さないため）
+         - `poster`・`data-media-poster` のみを替えた場合、警告を削除しない（動画の読み込みの失敗が再度発生せず、警告が戻らないため）
     unit_tests:
       - name: test_version_file_sources
         case: 正常
@@ -522,6 +523,12 @@ functions:
         condition: '`src` が `?v=` 付きの `video` と、`?v=` が無く後ろに警告を持つ `video` と、`source` を持つ `audio`。`recheck` を真で呼ぶ。`parametrize`: `ETag` が `?v=` と同じ / 異なる / 404 / `ETag` の無い 200 / `TypeError` を送出する'
         mock: '`vi.stubGlobal` の `fetch`、`HTMLMediaElement.prototype.load`'
         expected: 同じ場合は `?v=` 付きの要素への設定が無く（`MutationObserver` で確認する）、`?v=` の無い要素に付いて警告が消える。異なる場合は全ての要素が替わり、`audio` の `load` が 1 回呼ばれる。ほかは `src` も警告も変わらない
+      - name: test_version_file_sources_when_poster_only
+        case: 正常
+        summary: ポスターのみが変わった場合は、動画の警告を残す
+        condition: 後ろに警告を持ち、`src` のファイルが 404 で、`poster` の `ETag` が `?v=` と異なる `video`。`recheck` を真で呼ぶ
+        mock: '`vi.stubGlobal` の `fetch`'
+        expected: '`poster` が新規の `ETag` の URL になり、`src` と警告が変わらない'
   - name: markClosedSections
     title: 閉じる指定の見出しのマーカー
     kind: 関数
@@ -612,13 +619,18 @@ functions:
         required: true
         passing: keyword
         description: スレッドの引き方
+      - name: base
+        type: string
+        required: false
+        passing: keyword
+        description: 比較元の本文（差分の表示で「描いた結果」を描く場合のみ）
     returns:
       type: string
       description: JSON の文字列。同じ文字列なら、`linkBody` が付けるリンクとマーカーが同じになる。mdmark を読み込めていない場合は空文字列
     process: |-
-      1. 本文と取り込み先の本文の `RECORD_ID_PATTERN` に一致する ID のうち、`linkBody` がリンクにするもの（記録にある項目・スレッド・書き込み。開いている項目自身を除く）を集める
+      1. 本文・取り込み先の本文・比較元の本文の `RECORD_ID_PATTERN` に一致する ID のうち、`linkBody` がリンクにするもの（記録にある項目・スレッド・書き込み。開いている項目自身を除く）を集める
       2. 本文の単語の一致ごとに、位置と、一致した用語・資料・調査の ID の並びを集める（`termMatchesOf`。`linkBody` と共用する）
-      3. インラインコードの中身がちょうど単語のものについて、単語と ID の並びを集める
+      3. 本文・取り込み先の本文・比較元の本文のインラインコード（HTML の `code` を含む）のうち、中身がちょうど単語のものについて、単語と ID の並びを集める
       4. 重なりを除いて並べ、JSON の文字列にする。タイトル・状態・意味は含めない（ツールチップが出す時に参照する）
     unit_tests:
       - name: test_body_reference_key
@@ -639,6 +651,18 @@ functions:
         condition: mdmark の読み込みを失敗にする
         mock: 描画のライブラリ（`@/shared/adapters/libraries`）
         expected: 空文字列
+      - name: test_body_reference_key_when_code_in_includes
+        case: 正常
+        summary: 取り込み先のインラインコードの単語も対象にする
+        condition: 取り込み先の本文のみがインラインコードの「送信箱」を含み、「送信箱」の用語を追加する
+        mock: なし（同上）
+        expected: 追加する前と異なる
+      - name: test_body_reference_key_when_base
+        case: 正常
+        summary: 比較元のみにある ID と単語も対象にする
+        condition: '`base` のみが `D-2` とインラインコードの「送信箱」を含む。`parametrize`: D-2 を追加する / 「送信箱」の用語を追加する / `base` を指定せずに D-2 を追加する'
+        mock: なし（同上）
+        expected: 追加する前と比べて、異なる / 異なる / 同じ
     refs:
       - IF-489-70#constraints[本文を再描画する条件]
       - MOD-988-3#
@@ -767,6 +791,15 @@ notes:
     | `destroyMarkdown` | destroy・片付け・unmount | 無し（`destroy` を呼ぶ箇所が無い） | 別に新規作成する |
     | `recheckDrawnFiles` | 再確認・`HEAD`・`ETag`・バージョン | このファイルの `versionFileSources` | 別に新規作成する。1 つの本文の問い合わせは `versionFileSources` を広げて使用し、こちらは描いた本文の全てを対象にして回数を制限する |
     | `FILE_CHECK_TIMEOUT_MS` | 待ちの上限・timeout・7000 | 『thread-ids』の `REVEAL_TIMEOUT_MS` | 別に新規作成する。待つ対象と根拠の実測が異なる |
+  本文が参照する値の範囲: |-
+    `bodyReferenceKey` の対象は、`linkBody` がリンクとマーカーを付ける範囲を全て含める。
+
+    | 本文 | ID のリンク | 単語の一致 | インラインコードの単語 |
+    | --- | --- | --- | --- |
+    | 本文 | 対象 | 対象 | 対象 |
+    | 取り込み先 | 対象 | 対象外（`linkBody` が本文の行のみを照合する） | 対象 |
+    | 比較元 | 対象（`replaceChangedRanges` が変更前の HTML の範囲を本文の中へ配置する） | 対象外（同上） | 対象（削除したブロックの中を含む） |
+  ファイルの確認を待つ上限の配置先: '`FILE_CHECK_TIMEOUT_MS` は、判定フローチャート『設定値の置き場所』で「その場の名前付き変数」になる。使用する関数の近くに名前を付けて配置し、公開しない。秘匿値・実行の記録・環境ごとに変わる値ではない（q0・q3・q4 が NO）。非機能要件の実測から導く値で、実測し直した時にコードと一緒に変えるため、コードを変えずに調整する既定値にも該当しない（q6 が NO）。使用するのはこのファイルの 1 か所のみ（q7・q8・q9 が NO）'
 visibility: internal
 constants:
   - name: CONTEXT_CHARS
