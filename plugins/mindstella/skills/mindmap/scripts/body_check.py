@@ -262,7 +262,12 @@ def settle_inspection(
     status, reason = _status_of(inspection, waiting, unfinished, unread=unread)
     if reason is not None:
         _logger.warning(
-            "mindstella.commit.body_check_incomplete",
+            "mindstella.commit.body_check_incomplete workspace_id=%s status=%s reason=%s mdmark_version=%s unfinished=%d",
+            workspace_id_of(root),
+            status,
+            reason,
+            inspection.version,
+            len(unfinished),
             extra={
                 "workspace_id": workspace_id_of(root),
                 "status": status,
@@ -536,7 +541,9 @@ def _is_shown(issue: CliIssue, lines: Sequence[str], *, version: str) -> bool:
         return is_sole_marker_line(line) or _FEATURES_MARKER.search(line) is not None
     # 表に無い種類: 描いた結果に出るか分からないため、拒否せずに記録する
     _logger.warning(
-        "mindstella.commit.body_check_unknown_kind",
+        "mindstella.commit.body_check_unknown_kind kind=%s mdmark_version=%s",
+        issue.kind,
+        version,
         extra={"kind": issue.kind, "mdmark_version": version},
     )
     return False

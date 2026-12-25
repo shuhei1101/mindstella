@@ -259,7 +259,9 @@ def test_remove_unused(
         mdmark_cli._remove_unused(tmp_path / "mdmark-cli", keep=VERSION, now=NOW)
     # 検証
     assert _names(tmp_path / "mdmark-cli") == ["0.17.0"]
-    assert [record.getMessage() for record in caplog.records] == ["mindstella.mdmark_cli.remove_failed"]
+    assert [record.getMessage() for record in caplog.records] == [
+        "mindstella.mdmark_cli.remove_failed folder=0.17.0 reason=[Errno 13] 権限がありません"
+    ]
 
 
 @pytest.mark.parametrize(

@@ -138,7 +138,7 @@ def _inspection(
 
 def _events(caplog: pytest.LogCaptureFixture, name: str) -> list[logging.LogRecord]:
     """イベント名の記録のみを返却する。"""
-    return [record for record in caplog.records if record.getMessage() == name]
+    return [record for record in caplog.records if record.getMessage().split(" ")[0] == name]
 
 
 def test_inspect_bodies(
@@ -517,7 +517,9 @@ def test_settle_inspection_when_changed(
     # 検証
     assert (outcome.status, outcome.warnings, outcome.finished) == ("failed", (), frozenset())
     assert outcome.reason
-    assert len(_events(caplog, INCOMPLETE_EVENT)) == 1
+    events = _events(caplog, INCOMPLETE_EVENT)
+    assert len(events) == 1
+    assert f"status=failed reason={outcome.reason} mdmark_version=0.17.2 unfinished=1" in events[0].getMessage()
 
 
 @pytest.mark.parametrize(
@@ -730,4 +732,6 @@ def test_is_shown_when_unknown_kind(caplog: pytest.LogCaptureFixture) -> None:
         shown = body_check._is_shown(issue, ["文"], version=VERSION)
     # 検証
     assert shown is False
-    assert len(_events(caplog, "mindstella.commit.body_check_unknown_kind")) == 1
+    assert [record.getMessage() for record in caplog.records] == [
+        "mindstella.commit.body_check_unknown_kind kind=future_kind mdmark_version=0.17.2"
+    ]

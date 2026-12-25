@@ -214,7 +214,9 @@ def _remove_unused(parent: Path, *, keep: str, now: float) -> None:
         except OSError as error:
             # 削除できない: 点検は続け、次に取得したときに再び削除する
             _logger.warning(
-                "mindstella.mdmark_cli.remove_failed",
+                "mindstella.mdmark_cli.remove_failed folder=%s reason=%s",
+                folder.name,
+                error,
                 extra={"folder": folder.name, "reason": str(error)},
             )
 
