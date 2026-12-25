@@ -2426,9 +2426,11 @@ def test_normal_when_unloaded_media_approached_while_recording(
     far.scroll_into_view_if_needed()
     # 検証（動画を読み込み、スライダーの範囲が動画の長さになる）
     page.wait_for_function("(v) => v.readyState >= 1", arg=far.element_handle(), timeout=UPDATE_TIMEOUT_MS)
-    duration = as_float(cast("object", far.evaluate("(v) => v.duration")))
-    assert duration > 3
-    expect(sliders.nth(1)).to_have_attribute("max", re.compile(rf"^{re.escape(f'{duration:g}')}"))
+    page.wait_for_function(
+        "([slider, video]) => video.duration > 3 && Number(slider.max) === video.duration",
+        arg=[sliders.nth(1).element_handle(), far.element_handle()],
+        timeout=UPDATE_TIMEOUT_MS,
+    )
     # 実行（末尾の動画の再生位置を 3 秒へ動かす）
     sliders.nth(1).fill("3")
     # 検証（再生位置だけが 3 秒になり、再生しない）
