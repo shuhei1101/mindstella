@@ -1,3 +1,4 @@
+import { notifyManager, type QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -603,6 +604,12 @@ describe("BodyView の再描画の条件", () => {
     marked_bodies: { "docs/A-1.html": '<p data-line="1">本文</p>' },
     ...patch,
   });
+  /** 記録とスレッドを再取得し、画面に反映されるまで待つ（取得の完了は、`notifyManager` が後から画面に通知するため、先に予約された通知が済むのを待つ） */
+  const refetch = (queryClient: QueryClient) =>
+    act(async () => {
+      await invalidatePreview(queryClient);
+      await new Promise<void>((resolve) => { notifyManager.schedule(resolve); });
+    });
   /** 資料 A-1 を開き、本文の要素が描かれるまで待つ */
   const open = async (selector: string) => {
     const view = renderRoute("/?tab=docs&id=A-1");
@@ -627,7 +634,7 @@ describe("BodyView の再描画の条件", () => {
     // 実行
     stubRecords(records({ decisions: [DECISION, { id: "D-9", title: "変えた後の別の項目", status: "決定済み" }] }));
     server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [{ id: "TH-9", summary: "別のスレッド", status: "open", posts: [{ id: "TH-9-1", at: "2026-11-01T00:00:00+00:00", from: "ai", body: "書き込み" }] }] })));
-    await act(() => invalidatePreview(queryClient));
+    await refetch(queryClient);
     // 検証
     expect(element).toBeInTheDocument();
     expect(mount.mock.calls).toHaveLength(drawn);
@@ -651,7 +658,7 @@ describe("BodyView の再描画の条件", () => {
     destroy.mockClear();
     // 実行
     stubRecords(records(patch));
-    await act(() => invalidatePreview(queryClient));
+    await refetch(queryClient);
     // 検証
     await waitFor(() => { expect(container.querySelector(`[data-body-view] ${changed}`)).not.toBeNull(); });
     expect(element).not.toBeInTheDocument();
@@ -667,7 +674,7 @@ describe("BodyView の再描画の条件", () => {
     const drawn = mount.mock.calls.length;
     // 実行
     stubRecords(markdownRecords({ decisions: [{ ...DECISION, title: "変えた後の題" }] }));
-    await act(() => invalidatePreview(queryClient));
+    await refetch(queryClient);
     fireEvent.mouseOver(element);
     const tip = document.getElementById(TERM_TIP_ID)?.textContent;
     hideTermTip(true);
