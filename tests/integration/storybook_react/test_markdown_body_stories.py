@@ -9,6 +9,8 @@ from playwright.sync_api import Page, ViewportSize, expect
 
 from json_values import as_dict, as_dicts, as_float, as_list
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
@@ -17,9 +19,6 @@ NARROW_SIZE: ViewportSize = {"width": 320, "height": 844}
 
 # 位置の比べで許可する差（px）
 TOLERANCE_PX = 2
-
-# ストーリーが描き終わるまで待つ上限ミリ秒
-STORY_TIMEOUT_MS = 15_000
 
 # 見せ方を適用し終わり、操作の後の描き直しが済むまで待つミリ秒
 SETTLE_MS = 500

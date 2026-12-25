@@ -10,6 +10,8 @@ from playwright.sync_api import Browser, expect
 
 from json_values import as_dict, as_float
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
@@ -140,7 +142,7 @@ def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
     # 準備
     context = browser.new_context(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844})
     page = context.new_page()
-    page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--truncated&viewMode=story")
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--truncated&viewMode=story", timeout=STORY_TIMEOUT_MS)
     button = page.get_by_role("button", name="タイトルの続きを表示")
     # 実行
     rects = as_dict(cast("object", button.evaluate(_AFTER_RECT_JS)))

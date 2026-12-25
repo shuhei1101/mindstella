@@ -18,6 +18,8 @@ from integration.storybook_react.storybook_frame_helpers import (
 )
 from json_values import as_dict, as_float, as_list
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from playwright.sync_api import Page, Route, ViewportSize
 
@@ -26,14 +28,11 @@ if TYPE_CHECKING:
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root iframe"
 
-# 部品が描き終わるまで待つ上限ミリ秒
-READY_TIMEOUT_MS = 20_000
-
 
 def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     """ストーリーを開き、部品が描き終わるまで待つ。"""
     page = open_story(story_id)
-    page.wait_for_selector(READY, state="attached", timeout=READY_TIMEOUT_MS)
+    page.wait_for_selector(READY, state="attached", timeout=STORY_TIMEOUT_MS)
     return page
 
 
@@ -301,7 +300,7 @@ def test_links_while_loading(page: Page, storybook_react_url: str) -> None:
     serve_external_pages(page)
     page.context.route("**/files/slow.png", lambda route: held.append(route))
     # 画像が画面の読み込みの完了を待たせることがあるため、完了を待たずに枠が描き終わるのを待つ
-    page.goto(f"{storybook_react_url}/iframe.html?id=shared-htmlbodyframe--links-while-loading&viewMode=story", wait_until="commit")
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-htmlbodyframe--links-while-loading&viewMode=story", wait_until="commit", timeout=STORY_TIMEOUT_MS)
     wait_frame_rendered(page)
     frame = frame_of(page)
     tabs = opened_tabs(page)
@@ -344,7 +343,7 @@ def test_keep_scroll_position(page: Page, storybook_react_url: str) -> None:
     # 準備（画像の要求は、スクロールした後に返却する）
     held: list[Route] = []
     page.context.route("**/files/late.png", lambda route: held.append(route))
-    page.goto(f"{storybook_react_url}/iframe.html?id=shared-htmlbodyframe--keep-scroll-position&viewMode=story", wait_until="commit")
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-htmlbodyframe--keep-scroll-position&viewMode=story", wait_until="commit", timeout=STORY_TIMEOUT_MS)
     wait_frame_rendered(page)
     before_height = frame_fit(page)["height"]
     page.evaluate("(selector) => { const area = document.querySelector(selector); area.scrollTop = area.scrollHeight; }", STORY_SCROLLER)

@@ -9,6 +9,8 @@ import pytest
 from integration.storybook_react.storybook_frame_helpers import frame_of, wait_frame_rendered
 from json_values import as_dict, as_dicts
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from playwright.sync_api import Page
 
@@ -17,14 +19,11 @@ if TYPE_CHECKING:
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root > div > *"
 
-# 部品が描き終わるまで待つ上限ミリ秒
-READY_TIMEOUT_MS = 20_000
-
 
 def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     """ストーリーを開き、部品が描き終わるまで待つ。"""
     page = open_story(story_id)
-    page.wait_for_selector(READY, state="attached", timeout=READY_TIMEOUT_MS)
+    page.wait_for_selector(READY, state="attached", timeout=STORY_TIMEOUT_MS)
     return page
 
 
@@ -32,9 +31,6 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
 MARKED = ".html-marked"
 RAW = ".df-raw"
 LEGEND = ".df-legend"
-
-# 切り替えを待つ上限ミリ秒
-SWITCH_TIMEOUT_MS = 10_000
 
 # 枠の中の段落ごとの本文とマーカーの種類を返却する
 MARKED_PARAGRAPHS_SCRIPT = """() => [...document.querySelector('.html-marked iframe').contentDocument.querySelectorAll('p')].map((p) => [
@@ -67,7 +63,7 @@ def test_raw_diff(open_story: OpenStory) -> None:
     """原文の差分に切り替えると、削除した行と追加した行を出し、描いた結果と凡例は隠す（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodydiff--raw-diff")
-    page.wait_for_selector(f"{RAW}:not([hidden])", timeout=SWITCH_TIMEOUT_MS)
+    page.wait_for_selector(f"{RAW}:not([hidden])", timeout=STORY_TIMEOUT_MS)
     # 検証
     assert page.locator(MARKED).is_hidden()
     assert page.locator(LEGEND).is_hidden()
@@ -136,7 +132,7 @@ def test_range_raw(open_story: OpenStory) -> None:
     """埋め込んだ HTML の範囲の差分。「埋め込んだ HTML」の名前の後に 3 つの見せ方を並べ、「原文の差分」を選んだ状態で開き、凡例は出さない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodydiff--range-raw")
-    page.wait_for_selector(f"{RAW}:not([hidden])", timeout=SWITCH_TIMEOUT_MS)
+    page.wait_for_selector(f"{RAW}:not([hidden])", timeout=STORY_TIMEOUT_MS)
     # 検証（名前の後に 3 つの見せ方があり、「原文の差分」が押された状態）
     assert page.inner_text(".html-diff-heading") == "埋め込んだ HTML"
     assert page.get_by_role("group", name="埋め込んだ HTMLの差分の見せ方").count() == 1
@@ -158,7 +154,7 @@ def test_range_before(open_story: OpenStory) -> None:
     """範囲の差分で「描いた結果（変更前）」に切り替えた。選んだ時点の範囲を描いた結果をマーカー無しで出し、凡例は出さない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodydiff--range-before")
-    page.wait_for_selector(f"{MARKED}:not([hidden]) .mdmark-html", timeout=SWITCH_TIMEOUT_MS)
+    page.wait_for_selector(f"{MARKED}:not([hidden]) .mdmark-html", timeout=STORY_TIMEOUT_MS)
     # 検証
     assert _range_pressed(page) == ["true", "false", "false"]
     _assert_range_buttons_on_one_line(page)
@@ -173,7 +169,7 @@ def test_range_after(open_story: OpenStory) -> None:
     """範囲の差分で「描いた結果（変更後）」に切り替えた。今の範囲を描いた結果で、書き換えた段落に「変わった」、追加した段落に「追加した」のマーカーを付け、凡例を出す（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodydiff--range-after")
-    page.wait_for_selector(f"{MARKED}:not([hidden]) .mdmark-html", timeout=SWITCH_TIMEOUT_MS)
+    page.wait_for_selector(f"{MARKED}:not([hidden]) .mdmark-html", timeout=STORY_TIMEOUT_MS)
     # 検証
     assert _range_pressed(page) == ["false", "true", "false"]
     _assert_range_buttons_on_one_line(page)

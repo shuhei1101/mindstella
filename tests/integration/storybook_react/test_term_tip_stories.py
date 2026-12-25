@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, TypedDict, cast
 
 import pytest
 
-from .story_settle_helpers import wait_story_settled
+from .story_settle_helpers import STORY_TIMEOUT_MS, wait_story_settled
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page, ViewportSize
@@ -16,14 +16,11 @@ if TYPE_CHECKING:
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root [popover]:popover-open"
 
-# 部品が描き終わるまで待つ上限ミリ秒
-READY_TIMEOUT_MS = 20_000
-
 
 def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     """ストーリーを開き、部品が描き終わるまで待つ。"""
     page = open_story(story_id)
-    page.wait_for_selector(READY, state="attached", timeout=READY_TIMEOUT_MS)
+    page.wait_for_selector(READY, state="attached", timeout=STORY_TIMEOUT_MS)
     return page
 
 

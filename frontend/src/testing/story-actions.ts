@@ -3,9 +3,6 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import breakpoints from "@/shared/styles/breakpoints.json";
 
-/** ツールチップが出るまでの上限（ミリ秒）。出るまでの待ち 500 ミリ秒の 10 倍 */
-const TOOLTIP_TIMEOUT_MS = 5_000;
-
 /** 通知のバーの本文を 1 行に折りたたむ画面の幅 */
 const FOLDED_BAND_QUERY = `(width < ${breakpoints.sm})`;
 
@@ -23,14 +20,11 @@ export const clickWhenEnabled = async ({ canvasElement, name }: { canvasElement:
 export const hoverUntilTooltip = async ({ target, text, options }: { target: HTMLElement; text: string; options?: Parameters<typeof userEvent.hover>[1] }): Promise<HTMLElement> => {
   const layer = document.querySelector<HTMLElement>("[data-tooltip-layer]");
   if (layer === null) throw new Error("ツールチップの要素がありません");
-  await waitFor(
-    async () => {
-      await userEvent.hover(target, options);
-      await expect(layer.matches(":popover-open")).toBe(true);
-      await expect(layer.textContent).toBe(text);
-    },
-    { timeout: TOOLTIP_TIMEOUT_MS },
-  );
+  await waitFor(async () => {
+    await userEvent.hover(target, options);
+    await expect(layer.matches(":popover-open")).toBe(true);
+    await expect(layer.textContent).toBe(text);
+  });
   return layer;
 };
 
