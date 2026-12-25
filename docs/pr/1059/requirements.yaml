@@ -60,7 +60,7 @@ docs:
     updated_at: '2026-12-25T03:26:03.037710+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: 開き直しても残る本文の状態に、表の列の幅を追加する
+    change: 開き直しても残る本文の状態に表の列の幅を、移ると開くものに表の行の詳細を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-25T03:20:40.326514+00:00'
@@ -69,6 +69,7 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-25T04:35:52.806334+00:00'
+    new: false
 scope_out:
   - item: mdmark.config.yaml の作成
     reason: AI Monitor の配布物への追従で作成する
