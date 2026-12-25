@@ -185,3 +185,6 @@ scope_out:
   - item: mdmark の npm の配布物への CLI の依存の宣言
     reason: 別のリポジトリ（shuhei1101/mdmark）の変更で、宣言が無くても依存のバージョンを固定して取得すれば点検できる。宣言されれば、固定の処理を削除できる
     plan: to_file
+  - item: 'map のノードの id: のリンク先の警告の検出'
+    reason: 'mdmark の CLI が id: のリンク先を点検しないためで、別のリポジトリ（shuhei1101/mdmark）の変更が要る。CLI が警告を出すようになれば、追加の変更なしで拒否の対象になる'
+    plan: to_file
