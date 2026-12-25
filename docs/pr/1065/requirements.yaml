@@ -24,31 +24,45 @@ docs:
   - page: docs/interface/IF-1065-1.yaml
     new: true
     change: MindStella のセッションの MCP の再接続（API と MCP ツール）のインターフェース定義を新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/interface/IF-489-56.yaml
     new: false
     change: 起動のコマンドにサブコマンド session reconnect-mcp を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/interface/IF-489-1.yaml
     new: false
     change: ツールと API の経路の一覧に、MCP の再接続を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/interface/IF-489-32.yaml
     new: false
     change: 注入文に、MCP サーバーへの接続をやり直す方法の案内を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 再接続の結果を待つ上限を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: Claude Code の /mcp reconnect all の動作と結果の表示を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/interface/index.yaml
     new: false
     change: IF-1065-1 の行を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
   - page: docs/scenario/index.yaml
     new: false
     change: SC-1065-1 の行を追加
@@ -66,7 +80,15 @@ docs:
   - page: docs/interface/IF-531-7.yaml
     new: false
     change: 決まりも取得できない場合の短い注入文に、接続をやり直すコマンドの案内を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 結果を待つ上限を変更する環境変数を追加し、MINDSTELLA_WORKSPACE・MINDSTELLA_SESSION の参照元に起動のコマンドを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:12:17.573511+00:00'
 scope_out:
   - item: 全ての MindStella のセッションへの一斉入力
     reason: 動いていないセッションや作業中のセッションにも入力されるため、Issue で見送った案

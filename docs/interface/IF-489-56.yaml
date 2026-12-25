@@ -569,7 +569,25 @@ flows:
       description: 正常系と同じ偽の `claude`。テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に今のプラグインの状態、`POST .../reconnect-mcp` に指定した応答を返却し、受けた要求を記録する HTTP のサーバーを待ち受ける
     - name: 環境変数
       description: '`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` を設定する'
-    flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as bin/mindstella\n  participant ES as 常駐サーバーの起動の確認\n  participant API as MindStella の API\n  \n  クライアント->>IF: mindstella session reconnect-mcp\n  IF->>ES: 起動の確認\n  ES-->>IF: 終了コード 0\n  IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp\n  API-->>IF: 200 result: reconnected\n  IF-->>クライアント: 結果、終了コード 0\n```\n\n<!-- /map -->"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant ES as 常駐サーバーの起動の確認
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella session reconnect-mcp
+        IF->>ES: 起動の確認
+        ES-->>IF: 終了コード 0
+        IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp
+        API-->>IF: 200 result: reconnected
+        IF-->>クライアント: 結果、終了コード 0
+      ```
+
+      <!-- /map -->
     expected:
     - 終了コードが 0 で、標準出力に再接続できたことと `line` がある
     - HTTP のサーバーが受けた `id`・`session` が、`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` の値
@@ -583,7 +601,24 @@ flows:
       description: 正常系（MCP の再接続）と同じ。`GET /workspaces/{id}/sessions` に MindStella のセッション 1 件を返却する
     - name: ワークスペースのフォルダ
       description: 作成を済ませたワークスペース
-    flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as bin/mindstella\n  participant API as MindStella の API\n  \n  クライアント->>IF: mindstella session reconnect-mcp {ワークスペース}\n  IF->>API: GET /workspaces/{id}/sessions\n  API-->>IF: session\n  IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp\n  API-->>IF: 200\n  IF-->>クライアント: 結果、終了コード 0\n```\n\n<!-- /map -->"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella session reconnect-mcp {ワークスペース}
+        IF->>API: GET /workspaces/{id}/sessions
+        API-->>IF: session
+        IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp
+        API-->>IF: 200
+        IF-->>クライアント: 結果、終了コード 0
+      ```
+
+      <!-- /map -->
     expected:
     - フォルダを指定した場合も ID を指定した場合も、HTTP のサーバーが受けた `id` がそのワークスペースの ID、`session` が一覧の値
     - 環境変数が別のワークスペースを指していても、指定したワークスペースを対象にする
@@ -595,7 +630,22 @@ flows:
       description: '正常系（MCP の再接続）と同じ。`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed`・409（`input_not_empty`）を順に返却する'
     - name: 環境変数
       description: 正常系（MCP の再接続）と同じ
-    flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as bin/mindstella\n  participant API as MindStella の API\n  \n  クライアント->>IF: mindstella session reconnect-mcp\n  IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp\n  API-->>IF: 200 result: failed\n  IF-->>クライアント: 理由、終了コード 1\n```\n\n<!-- /map -->"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella session reconnect-mcp
+        IF->>API: POST /workspaces/{id}/sessions/{session}/reconnect-mcp
+        API-->>IF: 200 result: failed
+        IF-->>クライアント: 理由、終了コード 1
+      ```
+
+      <!-- /map -->
     expected:
     - 'どの応答でも終了コードが 1 で、標準エラーに `[mindstella] エラー: ` で始まる行がある'
     - '`failed` では `line` と `hint`、`unconfirmed` では入力済みで結果が未確認であること、409 では `detail` が標準エラーにある'
@@ -607,7 +657,19 @@ flows:
       description: 正常系と同じ偽の `claude`
     - name: 環境変数
       description: '`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` を設定しない'
-    flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as bin/mindstella\n  \n  クライアント->>IF: mindstella session reconnect-mcp\n  IF-->>クライアント: 使い方、終了コード 2\n```\n\n<!-- /map -->"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+
+        クライアント->>IF: mindstella session reconnect-mcp
+        IF-->>クライアント: 使い方、終了コード 2
+      ```
+
+      <!-- /map -->
     expected:
     - 終了コードが 2 で、標準エラーにワークスペースを指定する案内がある
     - 偽の `claude` と偽の `systemctl` が起動されていない

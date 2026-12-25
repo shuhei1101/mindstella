@@ -119,7 +119,25 @@ flows:
     description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
   - name: ワークスペース
     description: 『MindStella のセッションの作成』で起動した MindStella のセッションを持つワークスペース 2 つ
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>TM: 画面を参照する（入力欄が空）\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  TM->>CC: 入力\n  API-->>TM: 画面を参照する（結果の通知）\n  API-->>クライアント: 200 result: reconnected\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>TM: 画面を参照する（入力欄が空）
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      TM->>CC: 入力
+      API-->>TM: 画面を参照する（結果の通知）
+      API-->>クライアント: 200 result: reconnected
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200 で、`result` が `reconnected`、`reconnected` が 1、`total` が 1、`line` が `Reconnected 1 of 1 MCP server`
   - 指定したセッションの Mock の Claude Code が、`/mcp reconnect all` を 1 回だけ受けている
@@ -140,7 +158,24 @@ flows:
   - &id003
     name: ワークスペース
     description: 正常系と同じ
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  TM->>CC: 入力\n  API-->>CC: 会話の記録の追記を参照する\n  API-->>クライアント: 200 result: reconnected\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      TM->>CC: 入力
+      API-->>CC: 会話の記録の追記を参照する
+      API-->>クライアント: 200 result: reconnected
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200 で、`result` が `reconnected`
   - 会話の記録に、呼ぶ前から別の結果（`Reconnected 0 of 1 MCP server`）の行があっても、追記された行の結果を返却する
@@ -153,7 +188,23 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  API-->>TM: 画面を参照する（結果の通知）\n  API-->>クライアント: 200 result: not_needed\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      API-->>TM: 画面を参照する（結果の通知）
+      API-->>クライアント: 200 result: not_needed
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200 で、`result` が `not_needed`、`reconnected` と `total` が `null`
   test: test_normal_when_not_needed
@@ -165,7 +216,23 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  API-->>TM: 画面を参照する（結果の通知）\n  API-->>クライアント: 200 result: failed\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      API-->>TM: 画面を参照する（結果の通知）
+      API-->>クライアント: 200 result: failed
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200 で、`result` が `failed`、`reconnected` が 1、`total` が 2
   - 結果の行が `Reconnected` で始まっていても、`result` が `reconnected` にならない
@@ -180,7 +247,23 @@ flows:
   - *id003
   - name: 待つ上限
     description: テスト用の環境変数で 1 秒に短縮する
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  API->>API: 待つ上限まで結果が出ない\n  API-->>クライアント: 200 result: unconfirmed\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      API->>API: 待つ上限まで結果が出ない
+      API-->>クライアント: 200 result: unconfirmed
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200 で、`result` が `unconfirmed`、`line` が `null`
   test: test_normal_when_unconfirmed
@@ -192,7 +275,26 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>TM: 画面を参照する（管理画面）\n  API->>TM: Esc\n  API->>TM: Esc\n  API-->>TM: 画面を参照する（入力欄が空）\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  API-->>クライアント: 200 result: reconnected\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>TM: 画面を参照する（管理画面）
+      API->>TM: Esc
+      API->>TM: Esc
+      API-->>TM: 画面を参照する（入力欄が空）
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      API-->>クライアント: 200 result: reconnected
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200
   - Mock の Claude Code が、Esc を 2 回受けた後に `/mcp reconnect all` を 1 回だけ受けている
@@ -205,7 +307,23 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>TM: 画面を文字の装飾つきで参照する\n  API->>TM: /mcp reconnect all を貼り、Enter で確定する\n  API-->>クライアント: 200 result: reconnected\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>TM: 画面を文字の装飾つきで参照する
+      API->>TM: /mcp reconnect all を貼り、Enter で確定する
+      API-->>クライアント: 200 result: reconnected
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 200 で、Mock の Claude Code が `/mcp reconnect all` を 1 回だけ受けている
   test: test_normal_when_suggestion_shown
@@ -217,7 +335,22 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant MCP as reconnect_mcp\n  participant TM as tmux\n  \n  クライアント->>MCP: workspace_id・session_id\n  MCP->>TM: /mcp reconnect all を貼り、Enter で確定する\n  MCP-->>TM: 画面を参照する（結果の通知）\n  MCP-->>クライアント: 構造化の結果\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant MCP as reconnect_mcp
+      participant TM as tmux
+
+      クライアント->>MCP: workspace_id・session_id
+      MCP->>TM: /mcp reconnect all を貼り、Enter で確定する
+      MCP-->>TM: 画面を参照する（結果の通知）
+      MCP-->>クライアント: 構造化の結果
+    ```
+
+    <!-- /map -->
   expected:
   - 構造化の結果の `result` が `reconnected` で、`isError` が偽
   - '`session_id` に無い ID を指定すると、`isError` が真で、本文が `エラー: ` で始まる'
@@ -230,7 +363,22 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>TM: 画面を参照する（書きかけの文字）\n  API-->>クライアント: 409 stage: input_not_empty\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>TM: 画面を参照する（書きかけの文字）
+      API-->>クライアント: 409 stage: input_not_empty
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 409 で、`stage` が `input_not_empty`
   - Mock の Claude Code が何も受けておらず、入力欄に `書きかけ` が残っている
@@ -243,7 +391,22 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>TM: 画面を参照する（入力欄が無い）\n  API-->>クライアント: 409 stage: screen\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>TM: 画面を参照する（入力欄が無い）
+      API-->>クライアント: 409 stage: screen
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 409 で、`stage` が `screen`
   - Mock の Claude Code が、文字も Enter も Esc も受けていない
@@ -258,7 +421,21 @@ flows:
   - *id003
   - name: 状態
     description: '`status: stopped` の `session.json`'
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>クライアント: 409 stage: not_running\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>クライアント: 409 stage: not_running
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 409 で、`stage` が `not_running`、`status` が `stopped`
   - 別のワークスペースの Mock の Claude Code が、何も受けていない
@@ -273,7 +450,22 @@ flows:
   - *id003
   - name: 状態
     description: '`status: running` で、`pid_started_at` が今のプロセスと違う `session.json`'
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API->>API: 記録したプロセスがペインに無い\n  API-->>クライアント: 409 stage: process_ended\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API->>API: 記録したプロセスがペインに無い
+      API-->>クライアント: 409 stage: process_ended
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 409 で、`stage` が `process_ended`
   - ペインで動く別のプロセスが、何も受けていない
@@ -286,7 +478,21 @@ flows:
   - *id001
   - *id002
   - *id003
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API-->>クライアント: 404 stage: session\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API-->>クライアント: 404 stage: session
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 404 で、どの Mock の Claude Code も、何も受けていない
   test: test_error_when_session_unknown
@@ -300,7 +506,23 @@ flows:
   - *id003
   - name: 偽の tmux
     description: '`paste-buffer` のみ終了コード 1 で終わり、ほかは本物を呼ぶ `tmux` を、常駐サーバーの `PATH` の先頭に置く'
-  flow: "<!-- map -->\n\n```mermaid\nsequenceDiagram\n  participant クライアント\n  participant API as POST .../reconnect-mcp\n  participant TM as tmux\n  participant CC as Claude Code（Mock）\n  \n  クライアント->>API: POST\n  API->>TM: /mcp reconnect all を貼る\n  TM-->>API: 0 以外の終了コード\n  API-->>クライアント: 502 stage: paste\n```\n\n<!-- /map -->"
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant クライアント
+      participant API as POST .../reconnect-mcp
+      participant TM as tmux
+      participant CC as Claude Code（Mock）
+
+      クライアント->>API: POST
+      API->>TM: /mcp reconnect all を貼る
+      TM-->>API: 0 以外の終了コード
+      API-->>クライアント: 502 stage: paste
+    ```
+
+    <!-- /map -->
   expected:
   - 応答が 502 で、`stage` が `paste`、`detail` に失敗した tmux のコマンドがある
   test: test_error_when_paste_fails
