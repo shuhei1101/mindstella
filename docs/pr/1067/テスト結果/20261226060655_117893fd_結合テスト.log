@@ -1,0 +1,266 @@
+結合テスト（バック）（TL-3）。独立した pytest を 5 つ同時に実行した。
+
+$ pytest tests/integration/server/test_commit.py tests/integration/server/test_pending.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 52 items
+
+tests/integration/server/test_commit.py::test_normal PASSED              [  1%]
+tests/integration/server/test_commit.py::test_normal_when_nothing_pending PASSED [  3%]
+tests/integration/server/test_commit.py::test_error_when_summary_empty PASSED [  5%]
+tests/integration/server/test_commit.py::test_error_when_workspace_not_found PASSED [  7%]
+tests/integration/server/test_commit.py::test_error_when_schema_mismatch PASSED [  9%]
+tests/integration/server/test_commit.py::test_error_when_write_fails PASSED [ 11%]
+tests/integration/server/test_commit.py::test_normal_when_item_removed PASSED [ 13%]
+tests/integration/server/test_commit.py::test_normal_when_external_pending PASSED [ 15%]
+tests/integration/server/test_commit.py::test_error_when_not_mindstella_session PASSED [ 17%]
+tests/integration/server/test_commit.py::test_normal_when_hand_back PASSED [ 19%]
+tests/integration/server/test_commit.py::test_normal_when_not_hand_back PASSED [ 21%]
+tests/integration/server/test_commit.py::test_error_when_open_tasks_remain PASSED [ 23%]
+tests/integration/server/test_commit.py::test_error_when_undecided_threads_remain PASSED [ 25%]
+tests/integration/server/test_commit.py::test_error_when_tasks_and_threads_remain PASSED [ 26%]
+tests/integration/server/test_commit.py::test_normal_when_undecided_threads_during_work PASSED [ 28%]
+tests/integration/server/test_commit.py::test_normal_when_publishing_keep PASSED [ 30%]
+tests/integration/server/test_commit.py::test_normal_when_open_tasks_during_work PASSED [ 32%]
+tests/integration/server/test_commit.py::test_error_when_tasks_schema_mismatch_on_hand_back PASSED [ 34%]
+tests/integration/server/test_commit.py::test_normal_when_no_tasks_file_on_hand_back PASSED [ 36%]
+tests/integration/server/test_commit.py::test_normal_when_publishing_threads PASSED [ 38%]
+tests/integration/server/test_commit.py::test_normal_when_only_publishing PASSED [ 40%]
+tests/integration/server/test_commit.py::test_normal_when_external_doc_committed PASSED [ 42%]
+tests/integration/server/test_commit.py::test_normal_when_docs_completed PASSED [ 44%]
+tests/integration/server/test_commit.py::test_normal_when_docs_completed_after_commit_during_work PASSED [ 46%]
+tests/integration/server/test_commit.py::test_normal_when_docs_completion_skipped PASSED [ 48%]
+tests/integration/server/test_commit.py::test_error_when_body_warnings PASSED [ 50%]
+tests/integration/server/test_commit.py::test_error_when_committed_body_has_warnings PASSED [ 51%]
+tests/integration/server/test_commit.py::test_error_when_tasks_remain_and_body_warnings PASSED [ 53%]
+tests/integration/server/test_commit.py::test_normal_when_forced[pending] PASSED [ 55%]
+tests/integration/server/test_commit.py::test_normal_when_forced[committed] PASSED [ 57%]
+tests/integration/server/test_commit.py::test_normal_when_only_ignored_notices[unknown_mark] PASSED [ 59%]
+tests/integration/server/test_commit.py::test_normal_when_only_ignored_notices[unknown_mark_arg] PASSED [ 61%]
+tests/integration/server/test_commit.py::test_normal_when_only_ignored_notices[mark_option_unapplied] PASSED [ 63%]
+tests/integration/server/test_commit.py::test_normal_when_only_ignored_notices[map_unknown_key] PASSED [ 65%]
+tests/integration/server/test_commit.py::test_normal_when_only_ignored_notices[legacy_mark] PASSED [ 67%]
+tests/integration/server/test_commit.py::test_normal_when_only_ignored_notices[future_kind] PASSED [ 69%]
+tests/integration/server/test_commit.py::test_normal_when_cli_unavailable PASSED [ 71%]
+tests/integration/server/test_commit.py::test_normal_when_check_failed[install] PASSED [ 73%]
+tests/integration/server/test_commit.py::test_normal_when_check_failed[exit-2] PASSED [ 75%]
+tests/integration/server/test_commit.py::test_normal_when_check_failed[no-answer] PASSED [ 76%]
+tests/integration/server/test_commit.py::test_normal_when_cli_installed PASSED [ 78%]
+tests/integration/server/test_commit.py::test_error_when_include_heading_missing PASSED [ 80%]
+tests/integration/server/test_commit.py::test_normal_when_body_changed_during_check[normal] PASSED [ 82%]
+tests/integration/server/test_commit.py::test_normal_when_body_changed_during_check[forced] PASSED [ 84%]
+tests/integration/server/test_commit.py::test_normal_when_cli_installed_concurrently PASSED [ 86%]
+tests/integration/server/test_commit.py::test_error_when_body_written_just_before PASSED [ 88%]
+tests/integration/server/test_commit.py::test_normal_when_include_not_shown PASSED [ 90%]
+tests/integration/server/test_pending.py::test_normal PASSED             [ 92%]
+tests/integration/server/test_pending.py::test_normal_when_empty PASSED  [ 94%]
+tests/integration/server/test_pending.py::test_error_when_workspace_not_found PASSED [ 96%]
+tests/integration/server/test_pending.py::test_error_when_schema_mismatch PASSED [ 98%]
+tests/integration/server/test_pending.py::test_normal_when_item_removed PASSED [100%]
+
+============================= 52 passed in 50.29s ==============================
+終了コード 0
+
+$ pytest tests/integration/server/test_change_detection.py tests/integration/server/test_records.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 47 items
+
+tests/integration/server/test_change_detection.py::test_normal PASSED    [  2%]
+tests/integration/server/test_change_detection.py::test_normal_when_responding PASSED [  4%]
+tests/integration/server/test_change_detection.py::test_normal_when_session_crashed PASSED [  6%]
+tests/integration/server/test_change_detection.py::test_normal_when_screen_save PASSED [  8%]
+tests/integration/server/test_change_detection.py::test_normal_when_git_checkout PASSED [ 10%]
+tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids PASSED [ 12%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_exceeded PASSED [ 14%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_zero PASSED [ 17%]
+tests/integration/server/test_change_detection.py::test_normal_when_unread PASSED [ 19%]
+tests/integration/server/test_change_detection.py::test_normal_when_server_was_stopped PASSED [ 21%]
+tests/integration/server/test_change_detection.py::test_normal_when_partial_write PASSED [ 23%]
+tests/integration/server/test_change_detection.py::test_normal_when_files_folder_written PASSED [ 25%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered PASSED [ 27%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed PASSED [ 29%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed PASSED [ 31%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts PASSED [ 34%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing PASSED [ 36%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts PASSED [ 38%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_keeps_failing PASSED [ 40%]
+tests/integration/server/test_change_detection.py::test_normal_when_open_decisions_created PASSED [ 42%]
+tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[history] PASSED [ 44%]
+tests/integration/server/test_change_detection.py::test_normal_when_body_check_waiting[no-history] PASSED [ 46%]
+tests/integration/server/test_change_detection.py::test_normal_when_external_keeps_waiting PASSED [ 48%]
+tests/integration/server/test_records.py::test_normal PASSED             [ 51%]
+tests/integration/server/test_records.py::test_normal_when_file_path PASSED [ 53%]
+tests/integration/server/test_records.py::test_normal_when_history PASSED [ 55%]
+tests/integration/server/test_records.py::test_normal_when_rewritten PASSED [ 57%]
+tests/integration/server/test_records.py::test_error_when_schema_mismatch PASSED [ 59%]
+tests/integration/server/test_records.py::test_normal_when_config_invalid PASSED [ 61%]
+tests/integration/server/test_records.py::test_normal_when_html_body PASSED [ 63%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_ref PASSED [ 65%]
+tests/integration/server/test_records.py::test_normal_when_npm_registry_unreachable PASSED [ 68%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_version_tag PASSED [ 70%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_version_unsupported PASSED [ 72%]
+tests/integration/server/test_records.py::test_normal_when_dist_not_served PASSED [ 74%]
+tests/integration/server/test_records.py::test_normal_when_revalidated PASSED [ 76%]
+tests/integration/server/test_records.py::test_normal_when_cache_invalidated PASSED [ 78%]
+tests/integration/server/test_records.py::test_normal_when_presets PASSED [ 80%]
+tests/integration/server/test_records.py::test_normal_when_turn_point PASSED [ 82%]
+tests/integration/server/test_records.py::test_normal_when_external_doc PASSED [ 85%]
+tests/integration/server/test_records.py::test_normal_when_converted_external_doc PASSED [ 87%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_without_body PASSED [ 89%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_missing PASSED [ 91%]
+tests/integration/server/test_records.py::test_normal_when_project_index_unreachable PASSED [ 93%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_reused PASSED [ 95%]
+tests/integration/server/test_records.py::test_normal_when_unreachable_external_doc_retried PASSED [ 97%]
+tests/integration/server/test_records.py::test_normal_when_concurrent_requests PASSED [100%]
+
+======================== 47 passed in 125.88s (0:02:05) ========================
+終了コード 0
+
+$ pytest tests/integration/server/test_session_events.py tests/integration/server/test_stop_session.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 17 items
+
+tests/integration/server/test_session_events.py::test_normal PASSED      [  5%]
+tests/integration/server/test_session_events.py::test_normal_when_responding PASSED [ 11%]
+tests/integration/server/test_session_events.py::test_normal_when_cleared PASSED [ 17%]
+tests/integration/server/test_session_events.py::test_normal_when_unknown_session PASSED [ 23%]
+tests/integration/server/test_session_events.py::test_normal_when_stopped_without_commit PASSED [ 29%]
+tests/integration/server/test_session_events.py::test_normal_when_docs_completed_after_stop PASSED [ 35%]
+tests/integration/server/test_session_events.py::test_normal_when_stopped_during_work[open_task] PASSED [ 41%]
+tests/integration/server/test_session_events.py::test_normal_when_stopped_during_work[stop_failure] PASSED [ 47%]
+tests/integration/server/test_session_events.py::test_normal_when_docs_completed_after_screen_save PASSED [ 52%]
+tests/integration/server/test_session_events.py::test_normal_when_only_keep_unpublished PASSED [ 58%]
+tests/integration/server/test_session_events.py::test_normal_when_undecided_thread_remains PASSED [ 64%]
+tests/integration/server/test_session_events.py::test_normal_when_stopped_with_body_warnings PASSED [ 70%]
+tests/integration/server/test_stop_session.py::test_normal PASSED        [ 76%]
+tests/integration/server/test_stop_session.py::test_normal_when_waiting_last_write PASSED [ 82%]
+tests/integration/server/test_stop_session.py::test_normal_when_session_crashed PASSED [ 88%]
+tests/integration/server/test_stop_session.py::test_normal_when_forced PASSED [ 94%]
+tests/integration/server/test_stop_session.py::test_error_when_wait_exceeds_limit PASSED [100%]
+
+============================= 17 passed in 39.42s ==============================
+終了コード 0
+
+$ pytest tests/integration/server/test_mcp_server.py tests/integration/server/test_check.py tests/integration/server/test_changes_since_read.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 35 items
+
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [  2%]
+tests/integration/server/test_mcp_server.py::test_normal_when_launch_arguments PASSED [  5%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [  8%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [ 11%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [ 14%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [ 17%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 20%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 22%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm_during_tool PASSED [ 25%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 28%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 31%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [ 34%]
+tests/integration/server/test_check.py::test_normal_when_clean PASSED    [ 37%]
+tests/integration/server/test_check.py::test_normal_when_problems_found PASSED [ 40%]
+tests/integration/server/test_check.py::test_error_when_workspace_not_found PASSED [ 42%]
+tests/integration/server/test_check.py::test_normal_when_history_stale PASSED [ 45%]
+tests/integration/server/test_check.py::test_normal_when_options_and_status_mismatch PASSED [ 48%]
+tests/integration/server/test_check.py::test_normal_when_removed_item_in_change_set PASSED [ 51%]
+tests/integration/server/test_check.py::test_normal_when_html_body_problems_found PASSED [ 54%]
+tests/integration/server/test_check.py::test_normal_when_string_tags PASSED [ 57%]
+tests/integration/server/test_check.py::test_normal_when_duplicate_ids PASSED [ 60%]
+tests/integration/server/test_check.py::test_normal_when_embedded_file_missing PASSED [ 62%]
+tests/integration/server/test_check.py::test_normal_when_preset_matches_nothing PASSED [ 65%]
+tests/integration/server/test_check.py::test_normal_when_user_choice_mismatch PASSED [ 68%]
+tests/integration/server/test_check.py::test_normal_when_glossary_table_column_missing PASSED [ 71%]
+tests/integration/server/test_check.py::test_normal_when_external_doc_missing PASSED [ 74%]
+tests/integration/server/test_check.py::test_normal_when_external_unchecked PASSED [ 77%]
+tests/integration/server/test_check.py::test_normal_when_converted_external_doc PASSED [ 80%]
+tests/integration/server/test_changes_since_read.py::test_normal PASSED  [ 82%]
+tests/integration/server/test_changes_since_read.py::test_normal_when_no_read_point PASSED [ 85%]
+tests/integration/server/test_changes_since_read.py::test_normal_when_history_limit_zero PASSED [ 88%]
+tests/integration/server/test_changes_since_read.py::test_error_when_workspace_not_found PASSED [ 91%]
+tests/integration/server/test_changes_since_read.py::test_error_when_write_fails PASSED [ 94%]
+tests/integration/server/test_changes_since_read.py::test_normal_when_item_removed PASSED [ 97%]
+tests/integration/server/test_changes_since_read.py::test_normal_when_external PASSED [100%]
+
+============================= 35 passed in 30.93s ==============================
+終了コード 0
+
+$ pytest tests/integration/server/test_export.py tests/integration/server/test_work_done_notify.py tests/integration/plugin/test_agent_flows.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 18 items
+
+tests/integration/server/test_export.py::test_normal PASSED              [  5%]
+tests/integration/server/test_export.py::test_normal_when_html_body PASSED [ 11%]
+tests/integration/server/test_export.py::test_normal_when_includes_embedded PASSED [ 16%]
+tests/integration/server/test_export.py::test_normal_when_media_embedded PASSED [ 22%]
+tests/integration/server/test_export.py::test_error_when_embedded_file_missing PASSED [ 27%]
+tests/integration/server/test_export.py::test_error_when_out_not_html PASSED [ 33%]
+tests/integration/server/test_export.py::test_error_when_workspace_not_found PASSED [ 38%]
+tests/integration/server/test_export.py::test_error_when_schema_mismatch PASSED [ 44%]
+tests/integration/server/test_export.py::test_error_when_out_dir_missing PASSED [ 50%]
+tests/integration/server/test_export.py::test_error_when_download_fails PASSED [ 55%]
+tests/integration/server/test_work_done_notify.py::test_normal PASSED    [ 61%]
+tests/integration/server/test_work_done_notify.py::test_normal_when_committed_during_work PASSED [ 66%]
+tests/integration/server/test_work_done_notify.py::test_normal_when_response_stopped PASSED [ 72%]
+tests/integration/server/test_work_done_notify.py::test_normal_when_webhook_not_configured PASSED [ 77%]
+tests/integration/server/test_work_done_notify.py::test_error_when_send_failed PASSED [ 83%]
+tests/integration/server/test_work_done_notify.py::test_error_when_send_timed_out PASSED [ 88%]
+tests/integration/plugin/test_agent_flows.py::test_normal PASSED         [ 94%]
+tests/integration/plugin/test_agent_flows.py::test_normal_when_calls_exist PASSED [100%]
+
+============================= 18 passed in 37.10s ==============================
+終了コード 0
+
+結合テスト（フロント）（TL-4）。並列数 4。
+
+$ (rc=0; pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [465 items]
+
+........................................................................ [ 15%]
+........................................................................ [ 30%]
+........................................................................ [ 46%]
+........................................................................ [ 61%]
+........................................................................ [ 77%]
+........................................................................ [ 92%]
+.................................                                        [100%]
+======================= 465 passed in 459.89s (0:07:39) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 469 items / 465 deselected / 4 selected
+
+tests/integration/preview/test_spa_open.py ....                          [100%]
+
+====================== 4 passed, 465 deselected in 31.72s ======================
+終了コード 0

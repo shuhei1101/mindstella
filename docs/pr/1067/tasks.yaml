@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T20:31:50.230485+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_commit.py・test_change_detection.py・test_session_events.py に 16 のテスト関数を追加し、実行範囲の表の 14 ファイルが全て pass
+    updated_by: planner
+    updated_at: '2026-12-25T21:06:57.974583+00:00'
