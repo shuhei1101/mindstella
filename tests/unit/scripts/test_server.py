@@ -26,6 +26,7 @@ from starlette.testclient import TestClient
 
 import claude_input
 import commands
+import errors
 import external_docs
 import migrator
 import notify
@@ -1186,6 +1187,36 @@ def test_call_tool_when_lock_root(tmp_path: Path) -> None:
     assert (tmp_path / ".mindstella" / ".mindstella.lock").exists()
 
 
+@pytest.mark.parametrize("fails", [pytest.param(False, id="ok"), pytest.param(True, id="error")])
+def test_call_tool_when_before_lock(tmp_path: Path, *, fails: bool) -> None:
+    """鍵を取る前に呼び、失敗したら処理を呼ばない（正常系）。"""
+    # 準備
+    (tmp_path / ".mindstella").mkdir()
+    (tmp_path / ".mindstella" / "config.yaml").write_text("", encoding="utf-8")
+    write_lock = threading.Lock()
+    locked_before: list[bool] = []
+    handled: list[str] = []
+
+    def _before() -> None:
+        """鍵が取られているかを記録し、失敗させる場合は例外を送出する。"""
+        locked_before.append(write_lock.locked())
+        if fails:
+            msg = "ワークスペースがありません"
+            raise WorkspaceNotFoundError(msg)
+
+    def _handler() -> dict[str, object]:
+        """呼ばれたことを記録する。"""
+        handled.append("handler")
+        return {}
+
+    # 実行
+    result = server.call_tool(_handler, write_lock=write_lock, lock_root=tmp_path, before_lock=_before)
+    # 検証
+    assert locked_before == [False]
+    assert result.is_error is fails
+    assert handled == ([] if fails else ["handler"])
+
+
 def test_call_tool_when_lock_require(tmp_path: Path) -> None:
     """引き渡した確認の関数で、前のバージョンの設定ファイルだけのフォルダにも鍵を取る（正常系）。"""
     # 準備
@@ -1595,6 +1626,95 @@ def test_build_server_commit_runs_external_watch(
     _run_async(mcp_server.call_tool("commit", {"workspace": str(root), "summary": "まとめる", "session": session}))
     # 検証
     assert len(runs) == expected_runs
+
+
+@pytest.mark.parametrize(
+    ("arguments", "force"),
+    [pytest.param({}, False, id="default"), pytest.param({"force": True}, True, id="forced")],
+)
+def test_build_server_when_commit_force(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    arguments: dict[str, object],
+    *,
+    force: bool,
+) -> None:
+    """commit は、点検の結果と force を run_commit に指定する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), name="ws")
+    state_root = tmp_path / "state"
+    _write_mindstella_session(state_root, root, "abc")
+    inspection = object()
+    prepared: list[tuple[Path, str, object]] = []
+    committed: list[dict[str, object]] = []
+
+    def _prepare(target: Path, summary: str, *, state_root: Path) -> object:
+        """引数を記録し、目印の結果を返却する。"""
+        prepared.append((target, summary, state_root))
+        return inspection
+
+    def _commit(_root: Path, _summary: str, **kwargs: object) -> dict[str, object]:
+        """キーワード引数を記録する。"""
+        committed.append(kwargs)
+        return {"id": "V-1"}
+
+    monkeypatch.setattr(commands, "prepare_commit", _prepare)
+    monkeypatch.setattr(commands, "run_commit", _commit)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), state_root=state_root)
+    session = {**_session_of(tmp_path), "claude_session_id": "abc"}
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "commit", {"workspace": str(root), "summary": "まとめる", "session": session, **arguments}
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert prepared == [(root, "まとめる", state_root)]
+    assert committed == [{"hand_back": False, "inspection": inspection, "force": force}]
+
+
+def test_build_server_when_body_warnings(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """記載の警告で拒否した commit は通知せず、外部の資料も見回らない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), name="ws")
+    state_root = tmp_path / "state"
+    _write_mindstella_session(state_root, root, "abc")
+    notified: list[str] = []
+    runs: list[Path] = []
+
+    def _commit(*_args: object, **_kwargs: object) -> dict[str, object]:
+        """記載の警告で拒否する。"""
+        raise errors.BodyWarningsError(["A-1: docs/A-1.mark.md:3: 誤り"])
+
+    monkeypatch.setattr(commands, "prepare_commit", ignoring_args(object))
+    monkeypatch.setattr(commands, "run_commit", _commit)
+    monkeypatch.setattr(notify, "notify_work_done", _recording_notify(notified))
+    mcp_server = _build(
+        serve.PreviewRegistry(threading.Lock(), port=8784),
+        state_root=state_root,
+        external_watch=_RecordingExternalWatch(runs),
+    )
+    session = {**_session_of(tmp_path), "claude_session_id": "abc"}
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "commit", {"workspace": str(root), "summary": "返す", "hand_back": True, "session": session}
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is True
+    text = "\n".join(content.text for content in result.content if isinstance(content, TextContent))
+    assert "エラー: 本文に記載の警告があります" in text
+    assert "force" in text
+    assert "A-1: docs/A-1.mark.md:3: 誤り" in text
+    assert (notified, runs) == ([], [])
 
 
 def test_main_when_parent_pid_invalid(caplog: pytest.LogCaptureFixture, free_port: int) -> None:

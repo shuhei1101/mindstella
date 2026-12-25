@@ -2557,6 +2557,27 @@ def test_commit_pending_when_response_end(
     assert notified == []
 
 
+def test_commit_pending_when_body_waiting(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """点検待ちの本文があってもまとめ、点検待ちを残す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        bodies={"A-1.mark.md": '<!-- include: {"path": "../evidence/a.md"} -->\n'},
+        raw_files={
+            "changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: [A-1]}\nbody_check: {waiting: [{id: A-1}]}\n"
+        },
+    )
+    _point_row(ctx, root, monkeypatch)
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    changes = as_dict(_read_record(root, "changes.yaml"))
+    assert as_dict(as_list(changes["sets"])[0])["changed"] == ["A-1"]
+    assert changes["body_check"] == {"waiting": [{"id": "A-1"}]}
+
+
 def _all_published_row(
     ctx: SessionsContext,
     make_workspace: MakeWorkspace,
