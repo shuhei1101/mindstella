@@ -190,8 +190,10 @@ functions:
       1. `waiting` が空なら、空の結果を返却する（バージョンの解決と CLI の用意をしない）
       2. ワークスペースを読み込み（`load_workspace`）、点検待ちの項目のうち Markdown の本文を持つものの本文を読み込む（`body_format`・`read_body`）
          - 1 件も無い場合、3. 以降を実行せずに返却する
+         - 記録か本文を読み込めない・`body` が文字列でない・項目が見つからず、その種類の YAML の `items` が配列でないか `id` の無い項目がある場合、その項目を点検せず、`failed` に理由を入れる。ほかの本文の点検は続ける
       3. 本文ごとに、取り込み先を点検する（取り込み先の点検）
       4. 設定の `mdmark.version` を解決し、CLI を用意する
+         - 設定の `mdmark` か、その `version`・`map` の型が合わない場合、`failed` にして、3. の結果のみを返却する
          - 解決した値が完全なバージョン（`NPM_VERSION`）でない場合、`failed` にして、3. の結果のみを返却する
          - `CliUnavailableError` を捕まえた場合、`unavailable` にして、3. の結果のみを返却する
          - `CliFailedError` を捕まえた場合と、5. の一時のフォルダを作れない場合（`OSError`）、`failed` にして、3. の結果のみを返却する
@@ -246,6 +248,30 @@ functions:
         condition: '`frontend/src/shared/core/body-links.ts` の `MDMARK_FEATURES` を読み込む'
         mock: なし
         expected: '`table` を真に置き換えた値が `PREVIEW_FEATURES` と等しい'
+      - name: test_inspect_bodies_when_record_broken
+        case: 異常
+        summary: 本文を参照できない崩れた記録では、理由を持って返却する
+        condition: '`parametrize`: `docs.yaml` が YAML として読み込めない / `items` が配列でない / `id` の無い項目のみを持つ / A-1 の `body` が配列'
+        mock: '`resolve`・`prepare`・`check`'
+        expected: '`bodies` が空で、`failed` に理由がある。`prepare` が呼ばれない'
+      - name: test_inspect_bodies_when_not_utf8
+        case: 異常
+        summary: UTF-8 として読み込めないファイルでも例外を送出しない
+        condition: '`parametrize`: A-1 の本文 / `docs.yaml` が UTF-8 でない'
+        mock: '`resolve`・`prepare`・`check`'
+        expected: '`bodies` が空で、`failed` に理由がある'
+      - name: test_inspect_bodies_when_settings_broken
+        case: 異常
+        summary: 設定の型が合わなければ、取り込み先の点検の結果のみを返却する
+        condition: 'A-1 が無いファイルを指す単独のマーカーを持つ。`parametrize`: `mdmark` が文字列 / `version` が数値 / `map` が配列 / `config.yaml` が YAML として読み込めない'
+        mock: '`resolve`・`prepare`・`check`'
+        expected: '`warnings` が 1 件で、`finished` が偽。`failed` に理由があり、`prepare` が呼ばれない'
+      - name: test_inspect_bodies_when_other_item_broken
+        case: 正常
+        summary: ほかの項目が崩れていても、参照できる本文は点検する
+        condition: '`docs.yaml` が、`id` の無い項目と A-1 を持つ'
+        mock: '`resolve`・`prepare`・`check`'
+        expected: A-1 の `finished` が真で、`failed` が `None`
   - name: settle_inspection
     title: 点検の結果の確定
     kind: 関数
@@ -283,6 +309,7 @@ functions:
          - 中身が違う場合、警告を使用せず、点検を終えられなかった本文とする
          - 同じ場合、警告を使用する。`finished` が真・`inspection.unavailable` がある・`force` が真のどれかなら、点検を終えた本文とする
       3. `inspection.waiting` のうち Markdown の本文を持たなかった項目は、今も持たなければ点検を終えた本文に入れ、持つなら点検を終えられなかった本文とする
+         - 記録か本文を読み込めず、持つかが分からない場合（`inspect_bodies` の 2. と同じ条件）、`force` が真でも点検を終えられなかった本文とする
       4. 状態を、上から順に決める
          - 点検を終えられなかった本文があるか、`inspection.failed` がある場合、`failed`
          - `inspection.unavailable` がある場合、`unavailable`
@@ -316,6 +343,12 @@ functions:
         condition: '`parametrize`: `unavailable` / `finished` が偽の A-1 / 同じ A-1 で `force` が真 / 点検待ちが空'
         mock: なし
         expected: '`status` が `unavailable` / `failed` / `failed` / `none`。`finished` が A-1 / 空 / A-1 / 空'
+      - name: test_settle_inspection_when_record_broken
+        case: 異常
+        summary: 記録を読み込めなければ、強制でも点検待ちに残す
+        condition: '点検できなかった A-1 が点検待ち。`parametrize`: `docs.yaml` が YAML として読み込めない / `id` の無い項目のみを持つ / UTF-8 でない / 本文が UTF-8 でない。それぞれ `force` が偽と真'
+        mock: なし
+        expected: '`status` が `failed` で、`reason` が `inspection.failed`、`finished` が空'
   - name: warning_lines
     title: エラーに並べる行
     kind: 関数
@@ -451,7 +484,7 @@ notes:
     | `_is_shown`・`SHOWN_KINDS`・`HIDDEN_KINDS` | 警告の種類・kind・unknown_mark | 無い | 別に新規作成する |
     | `PREVIEW_FEATURES` | features・MDMARK_FEATURES | プレビューの『body-links.ts』の `MDMARK_FEATURES`（TypeScript） | 別に新規作成する。Python から参照できないため、一致を単体テストで確認する |
     | `warning_lines` | 行・エラー・lines | 『[commands.py](id:MOD-489-176)』の `open_task_lines` | 別に新規作成する。対象のデータが違う |
-    | 内部関数（`_markdown_bodies`・`_write_config`・`_run_checks`・`_merge_issues`・`_is_changed`・`_status_of`・`_ordered`・`_include_problem`） | markdown・config・merge・changed・order | 無い | 別に新規作成する。`inspect_bodies` と `settle_inspection` の工程を分けたもの |
+    | 内部関数（`_load_records`・`_read_waiting`・`_markdown_body`・`_require_readable_kind`・`_mdmark_settings`・`_markdown_bodies`・`_write_config`・`_run_checks`・`_merge_issues`・`_is_changed`・`_status_of`・`_ordered`・`_include_problem`） | markdown・config・merge・changed・order | 無い | 別に新規作成する。`inspect_bodies` と `settle_inspection` の工程を分けたもの |
 
     <!-- /table -->
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する

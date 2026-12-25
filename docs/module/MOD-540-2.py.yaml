@@ -187,7 +187,7 @@ classes:
              - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残し、重なった ID を求めずに終える（次の回で再記録する）
                - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`
              - 重なった ID を求め（`find_duplicate_ids`）、前に通知したものと違えば `_duplicates` を置き換え、空でない場合のみペインへ貼り付ける（`paste_duplicates`）
-          4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を `None` にする
+          4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を鍵の中で `None` にする（鍵を放した後に `None` にすると、その間に `commit` のスレッドの `detect` が記録した時刻を失い、外部の変更が自動でまとめられないため）
           5. `_glossary_pending` が真で、`_glossary_retry_at` が `None` か過ぎていて、`.git/MERGE_HEAD`・`.git/index.lock` が無く、`_glossary_thread` が動いていなければ、鍵とロックを放した後に照合のデーモンのスレッドを始め、待たずに戻る（スレッドは `sync_glossary` を 1 回呼ぶ。project-index の `write_docs` は `.mindstella.lock` を取らず、待ちの間にツールの書き込みを止めないため。project-index に届かない・応答が遅い間も変更の検知を止めないため）
              - `sync_glossary` が例外を送出した場合、例外の種類によらず `_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする（時刻を過ぎた後の `poll` で照合し直す）。例外の種類と本文が `_glossary_failed_logged` と違うときだけ、スタックトレースつきでログに残してその値にする
                - `[ERROR]` `[change-detection] {ワークスペースの ID} glossary_failed`
@@ -759,6 +759,8 @@ functions:
       1. 動いている変更の検知を取り出す（`detector_of`）
          - 無い場合、何もしない
       2. 書き換えを記録する（`ChangeDetector.detect`）
+         - 例外を送出した場合（UTF-8 として読み込めない本文がある場合など）、送出せずにログに残す（検知の失敗で `commit` を止めない）
+           - `[ERROR]` `[change-detection] {ワークスペースの ID} detect_failed`
     unit_tests:
       - name: test_detect_now
         case: 正常
@@ -766,6 +768,12 @@ functions:
         condition: '`parametrize`: 検知が動いている / 動いていない'
         mock: '`ChangeDetector.detect`'
         expected: 1 回呼ばれる / 呼ばれず、例外も送出しない
+      - name: test_detect_now_when_unreadable
+        case: 正常
+        summary: 読み込めない本文があっても例外を送出せずにログに残す
+        condition: 検知が動いているワークスペースの本文を、UTF-8 でない内容に書き換える
+        mock: なし
+        expected: 例外を送出せず、`detect_failed` の記録が 1 件
 constants:
   - name: POLL_INTERVAL_SEC
     title: 見る間隔
