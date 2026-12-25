@@ -17,7 +17,7 @@ functions:
         description: 記録する値
     returns:
       type: RefObject<T>
-      description: 最後に描いた時の値を持つ ref。描画の中では参照せず、イベント・購読の中か、同じ部品でこの呼び出しより後に記載した `useEffect` の中で参照する
+      description: 最後に描いた時の値を持つ ref。描画の中では参照せず、補足「参照してよい場面」の場面でのみ参照する
     process: 1. 描いた後（`useEffect`）に、`value` を ref に記録する
     unit_tests:
       - name: test_use_latest
@@ -41,4 +41,12 @@ notes:
     | 『list-screen』の `latest` | `useLayoutEffect` で更新し、描画の直後の公開より先に反映する |
     | 『use-list-scroll』の `latest` | 記録と同じ `useEffect` の中で、スクロール位置を戻す |
     | 『send-form』の `levelsRef` | 記録と同じ `useEffect` の中で、波形を描く |
-  描画の中での使用: 描いた本文を組み立てる `create` の中では、`useLatest` の値を参照しない。子の `useEffect` が親より先に動き、まだ前の値の場合があるため。参照するのは、イベントか購読の通知を受けた時と、同じ部品で `useLatest` の呼び出しより後に記載した `useEffect` の中のみにする（1 つの部品の `useEffect` は記載の順に動くため、記録が先に終わる）
+  描画の中での使用: 描いた本文を組み立てる `create` の中では、`useLatest` の値を参照しない。子の `useEffect` が親より先に動き、まだ前の値の場合があるため
+  参照してよい場面: |
+    | 場面 | 最新の値になる理由 |
+    | --- | --- |
+    | イベントか購読の通知を受けた時 | 描画と記録が終わった後に動く |
+    | 同じ部品で `useLatest` の呼び出しより後に記載した `useEffect` の本体 | 1 つの部品の `useEffect` の本体は、記載の順に動く |
+    | `useEffect` の片付けから遅らせて実行する処理（次のタスク） | 次のタスクまでに記録が終わる |
+
+    `useEffect` の片付けの中で同期して参照しない。React は全ての部品の片付けを終えてから、次の `useEffect` の本体を実行するため、記録の前の値になる
