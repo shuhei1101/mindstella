@@ -1101,6 +1101,17 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/check_env.py
     type: tests
+- path: unit/scripts/test_body_check.py
+  name: commit の本文の点検の単体テスト
+  description: body_check.py（点検待ちの本文の点検・警告の選別・結果の確定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:本文
+  - topic:点検
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/body_check.py
+    type: tests
 - path: unit/scripts/test_checker.py
   name: スキーマ違反・ID の重複・参照切れ・本文のずれの点検の単体テスト
   description: checker.py（スキーマ違反・ID の重複・参照切れ・本文のずれの点検）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2704,6 +2715,17 @@ files:
   related:
   - to: MOD-550-1
     type: see_also
+- path: unit/scripts/test_mdmark_cli.py
+  name: mdmark の CLI の取得と実行の単体テスト
+  description: mdmark_cli.py（Node.js の確認・mdmark の CLI の取得と削除・check の実行）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - tool:mdmark
+  - topic:点検
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
+    type: tests
 - path: unit/scripts/test_mdmark_ref.py
   name: mdmark の ref の解決の単体テスト
   description: mdmark_ref.py（mdmark のバージョンの ref への解決と GitHub・jsDelivr への問い合わせ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

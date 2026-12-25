@@ -582,6 +582,16 @@ files:
   related:
   - to: MOD-489-180
     type: implements
+- path: skills/mindmap/scripts/body_check.py
+  name: commit の本文の点検
+  description: `commit` の前に、点検待ちの本文にある記載の警告を集め、拒否する警告と点検を終えた本文を決める。点検の対象・拒否する警告の種類・待つ上限を変更する際に参照する。
+  tags:
+  - tool:mdmark
+  - topic:本文
+  - topic:点検
+  related:
+  - to: MOD-1067-1
+    type: implements
 - path: skills/mindmap/scripts/builder.py
   name: プレビューの記録の組み立てと配る書き出し
   description: ワークスペースの記録を 1 つの JSON にまとめ、プレビューの雛形に差し込み、配る書き出しを書く。プレビューへ渡す記録の構造や配る書き出しを変更するときに読む。
@@ -1102,6 +1112,16 @@ files:
   - topic:設定
   related:
   - to: MOD-616-1
+    type: implements
+- path: skills/mindmap/scripts/mdmark_cli.py
+  name: mdmark の CLI の取得と実行
+  description: mdmark の CLI を npm から状態のフォルダへ取得し、`check` を呼んで報告された行を読み込む。取得の方法・Node.js の条件・CLI の出力の読み込みを変更する際に参照する。
+  tags:
+  - tool:mdmark
+  - topic:バージョン
+  - topic:点検
+  related:
+  - to: MOD-1067-2
     type: implements
 - path: skills/mindmap/scripts/mdmark_ref.py
   name: mdmark の ref の解決
