@@ -58,23 +58,33 @@ docs:
   - page: docs/interface/IF-489-43.yaml
     new: false
     change: 本文の点検・拒否の応答・強制の引数・自動の commit での扱いを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/interface/IF-531-6.yaml
     new: false
     change: 応答の終了時の自動の commit が、本文の点検をせず、点検待ちを残すことを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/interface/IF-565-1.yaml
     new: false
     change: commit を拒否された場合の手順を、エージェントフローの工程の決まりに追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mdmark の CLI の check の呼び出し方・出力・警告の種類を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 点検の待ちの上限と、Node.js・通信の前提を更新
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/module/MOD-1067-1.py.yaml
     new: true
     change: commit の本文の点検のモジュールの設計書を新設
@@ -134,15 +144,31 @@ docs:
   - page: docs/interface/IF-540-2.yaml
     new: false
     change: AI が Markdown の本文を追加・変更した際に、点検待ちに追加する処理を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/interface/IF-489-51.yaml
     new: false
     change: changes.yaml に追加したキーの扱いを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:09.155656+00:00'
   - page: docs/module/MOD-540-2.py.yaml
     new: false
     change: 項目の違いの記録に、点検待ちの本文の追加・削除を追加
     status: todo
+  - page: docs/er/ER-531-1.yaml
+    new: false
+    change: 取得した mdmark の CLI のフォルダを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:20.382696+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: npm registry の用途に、mdmark の CLI の取得を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T19:39:20.382696+00:00'
 scope_out:
   - item: MCP サーバー全体の設計書の新規作成
     reason: 既存の全てのツールが対象の別の Issue で扱う
@@ -156,3 +182,6 @@ scope_out:
   - item: HTML の本文と外部の資料の点検
     reason: HTML の本文は mdmark で描かず、外部の資料は commit ではなく配信元への直コミットで変更するため対応しない
     plan: none
+  - item: mdmark の npm の配布物への CLI の依存の宣言
+    reason: 別のリポジトリ（shuhei1101/mdmark）の変更で、宣言が無くても依存のバージョンを固定して取得すれば点検できる。宣言されれば、固定の処理を削除できる
+    plan: to_file
