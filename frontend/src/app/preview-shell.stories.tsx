@@ -27,9 +27,6 @@ const CHANGED = { id: "E-1", reason: "changed", detail: "保存待ちに溜め�
 /** 保存待ちの編集の応答を遅らせる時間。記録の応答（数十ミリ秒）より長くする */
 const EDITS_DELAY_MS = 300;
 
-/** 遅らせた編集を受けてパネルが出るまで待つ上限（遅らせる時間の 10 倍） */
-const EDITS_TIMEOUT_MS = 3000;
-
 const respond = (items: object[]) => {
   useEditSessionStore.getState().setBlocked([]);
   worker.use(http.get("*/api/edits", () => HttpResponse.json({ items, count: items.length })));
@@ -73,7 +70,7 @@ export const EditsDelayed: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByRole("button", { name: "まとめて保存する" }, { timeout: EDITS_TIMEOUT_MS })).toBeInTheDocument();
+    await expect(await within(canvasElement).findByRole("button", { name: "まとめて保存する" })).toBeInTheDocument();
   },
 };
 

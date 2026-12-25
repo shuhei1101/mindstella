@@ -3,13 +3,6 @@ title: プレビュー / testing-story-actions
 lead: ストーリーの `play` で、操作が有効になるまで待って操作する共通の処理。
 visibility: internal
 constants:
-  - name: TOOLTIP_TIMEOUT_MS
-    title: ツールチップを待つ上限
-    container: frontend/src/testing/story-actions.ts
-    usecase: 共通
-    summary: '`hoverUntilTooltip` が、ツールチップが出るまで待つ上限（ミリ秒）'
-    value: '5_000'
-    reason: ツールチップを出すまでの待ち 500 ミリ秒の 10 倍（規約『資源値の決め方』）
   - name: FOLDED_BAND_QUERY
     title: 本文を折りたたむ幅
     container: frontend/src/testing/story-actions.ts
@@ -76,10 +69,10 @@ functions:
       type: Promise<void>
       description: 開いたことを確認した後に完了する
 notes:
-  使用方法: ストーリーの `play` から呼ぶ。`iframe.html` を直接開くと、ストーリーの `globals.viewport` の幅は適用されないため、画面の幅で出し方が変わる要素は、幅を判定してから操作する。`play` を持つストーリーには `play` を明記する。スプレッド構文で引き継ぐのみでは、Storybook が `play-fn` のタグを付けず、`play` の全件の確認の対象から漏れる
+  使用方法: ストーリーの `play` から呼ぶ。待ちの上限は `.storybook-react/preview.tsx` で全てのストーリーへ指定するため、`play` の中の `findBy*`・`waitFor` に `timeout` を指定しない。`iframe.html` を直接開くと、ストーリーの `globals.viewport` の幅は適用されないため、画面の幅で出し方が変わる要素は、幅を判定してから操作する。`play` を持つストーリーには `play` を明記する。スプレッド構文で引き継ぐのみでは、Storybook が `play-fn` のタグを付けず、`play` の全件の確認の対象から漏れる
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `clickWhenEnabled` | click・enabled・押せるようになる | 無し | 別に新規作成する。`disabled` が解除されるまで待って押す既存が無いため |
-    | `hoverUntilTooltip`・`TOOLTIP_TIMEOUT_MS` | hover・tooltip・ツールチップが出る | 2 つのストーリーのファイルにある、1 回のみ乗せて待つ処理 | 2 つを 1 つにまとめ、繰り返し乗せる操作を加える |
+    | `hoverUntilTooltip` | hover・tooltip・ツールチップが出る | 2 つのストーリーのファイルにある、1 回のみ乗せて待つ処理 | 2 つを 1 つにまとめ、繰り返し乗せる操作を加える |
     | `openBandText`・`FOLDED_BAND_QUERY` | band・expanded・通知の全文を表示 | 4 つのストーリーのファイルにある、同じ操作の `play` | 4 つを 1 つにまとめ、画面の幅の判定を加える |

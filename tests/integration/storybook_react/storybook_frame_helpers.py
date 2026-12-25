@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, TypedDict, cast
 
 from json_values import as_dict, as_float
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from playwright.sync_api import Frame, Page
 
@@ -25,9 +27,6 @@ FRAME_SELECTOR = "iframe.html-frame"
 
 # 枠の描き終わり・高さ合わせが済むまで待つミリ秒
 FRAME_SETTLE_MS = 400
-
-# 枠を描き終えるまで待つ上限ミリ秒
-FRAME_RENDER_TIMEOUT_MS = 15_000
 
 # 枠の高さが伸び続けないかを確認するために、配置する間隔のミリ秒
 FRAME_LATER_MS = 1_500
@@ -70,7 +69,7 @@ def serve_external_pages(page: Page) -> None:
 
 def wait_frame_rendered(page: Page, selector: str = FRAME_SELECTOR) -> None:
     """枠が描き終わり（`data-rendered`）、高さ合わせが済むまで待つ。"""
-    page.wait_for_selector(f"{selector}[data-rendered]", state="attached", timeout=FRAME_RENDER_TIMEOUT_MS)
+    page.wait_for_selector(f"{selector}[data-rendered]", state="attached", timeout=STORY_TIMEOUT_MS)
     page.wait_for_timeout(FRAME_SETTLE_MS)
 
 

@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 from playwright.sync_api import Page, ViewportSize, expect
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
@@ -15,8 +17,6 @@ NARROW_SIZE: ViewportSize = {"width": 320, "height": 720}
 # 確認の中身（モーダルの外枠は確認のダイアログが持つ）
 DIALOG = "#storybook-root"
 
-# 回るマーカーを重ねるまで（1 秒）を待つ上限のミリ秒
-SPINNER_TIMEOUT_MS = 3_000
 
 
 def _open(open_story: OpenStory, state: str) -> Page:
@@ -56,7 +56,7 @@ def test_busy(open_story: OpenStory) -> None:
     # 検証
     buttons = page.locator(f"{DIALOG} [data-part=actions] button")
     assert buttons.evaluate_all("items => items.map(b => b.disabled)") == [True, True]
-    page.wait_for_selector(f"{DIALOG} button .mantine-Button-loader", timeout=SPINNER_TIMEOUT_MS)
+    page.wait_for_selector(f"{DIALOG} button .mantine-Button-loader", timeout=STORY_TIMEOUT_MS)
     assert page.locator(f"{DIALOG} button .mantine-Button-loader").count() == 1
     assert "保存する" in page.inner_text(f"{DIALOG} [data-part=actions]")
     assert "保存しています" not in page.inner_text(f"{DIALOG} [data-part=actions]")

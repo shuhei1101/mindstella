@@ -15,6 +15,8 @@ from integration.voice_button_helpers import (
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
 from json_values import as_dict, as_float
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
@@ -40,8 +42,6 @@ TEXTAREA_SIZES_SCRIPT = """e => ({
 SEND = "button[data-focus='reply-send']"
 MESSAGE = "form [role=status]"
 
-# 回るマーカーを重ねるまで（1 秒）を待つ上限のミリ秒
-SAVING_NOTICE_TIMEOUT_MS = 3_000
 
 
 # 入力欄と「レビューに追加」の位置（同じ行で、ボタンは入力欄の右・下端を合わせる）を読み込む
@@ -112,7 +112,7 @@ def test_saving(open_story: OpenStory) -> None:
     assert page.get_attribute("textarea", "readonly") is not None
     assert page.is_disabled(SEND)
     assert page.inner_text(MESSAGE) == "レビューに追加しています"
-    page.wait_for_selector(f"{SEND} .mantine-Button-loader", timeout=SAVING_NOTICE_TIMEOUT_MS)
+    page.wait_for_selector(f"{SEND} .mantine-Button-loader", timeout=STORY_TIMEOUT_MS)
     assert page.locator(f"{MESSAGE} .mantine-Loader-root").count() == 0
 
 

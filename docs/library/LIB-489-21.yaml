@@ -38,17 +38,21 @@ catalogs:
       - name: play
         kind: 関数
         purpose: ストーリーの中でクリックなどの操作と確かめを書く
+      - name: configure({ asyncUtilTimeout })（storybook/test）
+        kind: 関数
+        purpose: '`play` で使用する `findBy*`・`waitFor` の待ちの上限（ミリ秒）を、preview.tsx で全てのストーリーへ指定する。既定は 1000'
 lead: UI の部品を状態ごとのストーリーとして一覧・操作できる開発用のツール。React の framework（`@storybook/react-vite`）とビルダーの Vite を含む。
 purl: pkg:npm/storybook
 dependency_scope: 開発のみ
 adoption: 採用
 used_in:
   - .storybook-react/main.ts
+  - .storybook-react/preview.tsx
 upstream: storybookjs/storybook
 verification:
   state: 済
-  date: '2026-11-04'
-  detail: PoC 検証（#430）で、storybook 10.6.1・@storybook/react-vite 10.6.1・vite 8.3.2 で React の部品のストーリーをビルドし、MSW の handler でデータを差し込んだストーリーが描けることを確かめた
+  date: '2026-12-25'
+  detail: PoC 検証（#430）で、storybook 10.6.1・@storybook/react-vite 10.6.1・vite 8.3.2 で React の部品のストーリーをビルドし、MSW の handler でデータを差し込んだストーリーが描けることを確かめた。2026-12-25 に、preview.tsx の `configure` で指定した `asyncUtilTimeout` が、`play` の `findBy*`・`waitFor` の待ちの上限に適用されることを、storybook 10.6.1 のビルドを Chromium で開いて確認した
 license: MIT（storybook・@storybook/react-vite・vite。開発用だけで配る物に入らない）
 official_url: https://storybook.js.org/
 docs_url: https://storybook.js.org/docs

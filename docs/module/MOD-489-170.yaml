@@ -187,6 +187,7 @@ notes:
     | `eslint.config.js` の定数 `POSITIONAL_PARAMS_FUNCTION`（位置引数を 2 つ以上受ける関数のセレクタ） | `params.length`・`ArrowFunctionExpression`・セレクタ | `RECORD_TEXT_CHILD`（セレクタの共通の部分を持つ定数） | 別に新規作成する。対象の構文が異なる。同じファイルの 4 つのセレクタが使用するため、ファイル先頭の定数にする |
     | `eslint.config.js` のテーマファイル向けの設定 | `cursorType`・`createTheme`・`no-restricted-syntax`・テーマ | `no-restricted-syntax` を指定する 3 つの設定（全体・テスト・記録の文字） | 別に新規作成する。規約『Mantine のスタイル』の `lint-03` が、テーマファイル向けの設定に記載すると定めている |
     | `frontend/src/shared/styles/theme.lint.test.ts` | `lint.test`・`calculateConfigForFile`・`no-restricted-syntax` | `tooltips.lint.test.ts`・`record-text.lint.test.ts` など、設定ごとの単体テスト | 別に新規作成する。単体テストは検査対象の横に配置する |
+    | `.storybook-react/preview.tsx` の `STORY_WAIT_TIMEOUT_MS` | `WAIT_TIMEOUT`・`TIMEOUT_MS`・`asyncUtilTimeout`・待ちの上限 | 単体テストの `WAIT_TIMEOUT_MS`（モジュール構成『testing-wait-timeout』） | 別に新規作成する。単体テストの値は jsdom の実測と `testTimeout` から、ストーリーの値はブラウザーの実測から決定する。一方の実測が変わっても、他方の値は変わらないため |
     | `.storybook-react/mdmark-ref.d.ts` | `d.ts`・`declare`・`mdmark-ref`・型宣言 | `eslint.config.d.ts` | 別に新規作成する。宣言する対象のファイルが異なる |
   型検査: |-
     tsc と ESLint を、knowledge の規約『TypeScript のスタイル』の「tsconfig と typescript-eslint の設定」で実行する。
@@ -307,4 +308,18 @@ notes:
     | `cursor_type_lint_error` | `createTheme({});`・`createTheme({ cursorType: "default" });`・`createTheme({ components: { cursorType: "pointer" } });` | どれも誤り 1 件 |
     | `cursor_type_lint_ok` | `createTheme({ cursorType: "pointer" });` | 誤り 0 件 |
     | `cursor_type_lint_enum` | `enum A { B }` | 誤り 1 件 |
+  ストーリーの待ちの上限: |-
+    ストーリーの `play` の待ちと、それを確認する結合テスト（`tests/integration/storybook_react/`）の待ちの上限。端末の負荷が高い間も時間切れで fail しないように、負荷が高い間の実測から規約『資源値の決め方』で導く。実測値と導き方は、値の横のコメントに記載する。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 値 | 配置先 | 待つもの | 導き方 |
+    | --- | --- | --- | --- |
+    | `STORY_WAIT_TIMEOUT_MS` | `.storybook-react/preview.tsx` | `play` の中の `findBy*`・`waitFor` の 1 回 | 最も長い待ちの実測の 10 倍 |
+    | `PLAY_TIMEOUT_MS` | `tests/integration/storybook_react/story_play_helpers.py` | `play` の終了 | 1 つの `play` が続けて行う待ちの最大の回数 × `STORY_WAIT_TIMEOUT_MS` + 余裕。余裕は、待ち以外の操作と、`play` の後に Storybook がアニメーションの終了を待つ時間の実測より長くする |
+    | `STORY_TIMEOUT_MS` | `tests/integration/storybook_react/story_settle_helpers.py` | ストーリーのページの読み込みと、部品・枠・切り替えの後の表示・処理中のマーカーの描画 | 最も長い描画の実測の 10 倍 |
+
+    <!-- /table -->
+
+    `STORY_WAIT_TIMEOUT_MS` は、`storybook/test` の `configure` で `asyncUtilTimeout` に指定し、全てのストーリーへ適用する。`STORY_TIMEOUT_MS` は、`conftest.py` と各テストが参照し、テストのファイルごとに描画の待ちの上限を持たない。`play` が続けて行う待ちの回数が最大値を超えるストーリーを追加する場合と、`STORY_WAIT_TIMEOUT_MS` を変更する場合は、`PLAY_TIMEOUT_MS` を再計算する。
 visibility: internal

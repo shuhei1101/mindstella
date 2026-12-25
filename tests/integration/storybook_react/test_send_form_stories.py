@@ -16,6 +16,8 @@ from integration.voice_button_helpers import (
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
 from json_values import as_dict, as_float
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
@@ -24,9 +26,6 @@ NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 確認のモーダルの左右に保つ画面の余白の下限（ピクセル。余白が無く見える 3px を超える）
 MODAL_SIDE_MARGIN_PX = 12
-
-# 溜めているマーカーと文言が出るまで待つ上限ミリ秒（部品は 1 秒を超えたら出す）
-SAVING_NOTICE_TIMEOUT_MS = 3_000
 
 # 入力欄の始めの高さの行数
 MIN_ROWS = 1
@@ -207,7 +206,7 @@ def test_saving(open_story: OpenStory) -> None:
     # 検証
     assert page.get_by_role("button", name="レビューに追加").is_disabled()
     assert page.get_attribute("textarea", "readonly") is not None
-    page.wait_for_selector("button[aria-label='レビューに追加'] .mantine-Button-loader", timeout=SAVING_NOTICE_TIMEOUT_MS)
+    page.wait_for_selector("button[aria-label='レビューに追加'] .mantine-Button-loader", timeout=STORY_TIMEOUT_MS)
     assert page.inner_text("form [role=status]") == "レビューに追加しています"
     assert page.locator("form [role=status] .mantine-Loader-root").count() == 0
 

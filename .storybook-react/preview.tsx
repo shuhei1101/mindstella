@@ -3,6 +3,7 @@ import { MantineProvider } from "@mantine/core";
 import type { Preview } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { configure } from "storybook/test";
 
 import { createQueryClient } from "@/app/query-client";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
@@ -27,6 +28,13 @@ const ThemedProvider = ({ children }: { children: ReactNode }) => {
     </MantineProvider>
   );
 };
+
+/**
+ * ストーリーの操作（`play`）で使用する `findBy*`・`waitFor` の待ちの上限（ミリ秒）。
+ * 負荷が高い間（1 コアあたりの負荷 5.5）に実測した最も長い待ち 3.5 秒の 10 倍を切り上げた値。変更する場合は、結合テストが `play` の終了を待つ `PLAY_TIMEOUT_MS` を再計算する
+ */
+const STORY_WAIT_TIMEOUT_MS = 40_000;
+configure({ asyncUtilTimeout: STORY_WAIT_TIMEOUT_MS });
 
 const preview: Preview = {
   loaders: [

@@ -1,0 +1,32 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: none
+    detail: 設定の画面・ツールチップなど、利用者が使用する画面の動作を変えない。変更はストーリーの待ちの上限・結合テスト・設計書の記載のみ
+    depends_on: []
+docs:
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: ストーリーの待ちの上限を .storybook-react/preview.tsx で指定する決まりと、結合テストの上限との関係を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:16:13.968463+00:00'
+  - page: docs/module/MOD-1051-1.ts.yaml
+    new: false
+    change: TOOLTIP_TIMEOUT_MS を削除し、待ちの上限を preview.tsx で指定するため play に timeout を指定しない決まりを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:16:13.968463+00:00'
+  - page: docs/library/LIB-489-21.yaml
+    new: false
+    change: 使用する API に storybook/test の configure（asyncUtilTimeout）を追加し、動作確認と使用箇所を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:16:13.968463+00:00'
+scope_out:
+  - item: 結合テスト（フロント）の並列数の判定に使用する値の追加
+    reason: 待ちの上限と別の設定で、同じ内容の Issue がある
+    plan: '#1034'
+  - item: Playwright の expect の既定の上限（5 秒）と、操作の既定の上限（30 秒）の変更
+    reason: 描画と読み込みを待った後の検証と操作の上限で、時間切れで fail した記録が無い。expect の上限はプロセス全体に適用され、同じ層のプレビューのテストにも影響するため、対応しない
+    plan: none

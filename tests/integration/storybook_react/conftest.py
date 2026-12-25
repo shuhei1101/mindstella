@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, override
 
 import pytest
 
-from .story_settle_helpers import wait_story_settled
+from .story_settle_helpers import STORY_TIMEOUT_MS, wait_story_settled
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -28,9 +28,6 @@ REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
 # `npm run build-storybook-react` の出力先
 STORYBOOK_REACT_STATIC_DIR = REPO_ROOT / "storybook-react-static"
-
-# ストーリーが描き終わるまで待つ上限ミリ秒
-STORY_TIMEOUT_MS = 15_000
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -71,7 +68,7 @@ def open_story(page: Page, page_errors: list[str], storybook_react_url: str) -> 
 
     def _open(story_id: str) -> Page:
         """ストーリーの画面を開いて、ストーリーの根に中身（MantineProvider が描く style を除く）が入り、書体を読み込み終えるのを待つ。"""
-        page.goto(f"{storybook_react_url}/iframe.html?id={story_id}&viewMode=story")
+        page.goto(f"{storybook_react_url}/iframe.html?id={story_id}&viewMode=story", timeout=STORY_TIMEOUT_MS)
         page.wait_for_selector("#storybook-root > :not(style)", state="attached", timeout=STORY_TIMEOUT_MS)
         # 書体の読み込みの途中で、文字の幅や要素の位置を測らないようにする
         wait_story_settled(page)
