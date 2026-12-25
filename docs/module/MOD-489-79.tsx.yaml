@@ -12,8 +12,23 @@ components:
       - MOD-489-119#
       - MOD-988-3#
     container: frontend/src/shared/components/post-body.tsx
+    unit_tests:
+      - name: test_post_body_when_unrelated_changed
+        case: 正常
+        summary: 本文が参照しない記録とスレッドの変更では再描画しない
+        condition: '`D-1`・`TH-1`・`[まとまり](#diff=C-1)` を含む本文を描いた後、`titles`・`changeSets`・`threadTitles`・`index` を、D-1 のタイトルと D-9 のみが違う値から作った別の関数・索引に替えて再描画し、D-1 のボタンに乗せる'
+        mock: mdmark の差し替え
+        expected: '`mount` が合計 1 回で、描いた要素が同じ。ツールチップが D-1 の替えた後のタイトルを持つ'
+      - name: test_post_body_when_reference_changed
+        case: 正常
+        summary: 本文が参照するものが変わると再描画し、前の本文を片付ける
+        condition: '`parametrize`: 記録に無かった D-2 を追加する / 記録に無かった書き込み TH-1-2 を追加する / まとまり C-1 の説明を変える。それぞれを指す本文を描いた後に再描画する'
+        mock: mdmark の差し替え
+        expected: D-2 がボタンになる / TH-1-2 がボタンになる / リンクの `title` が変えた後の説明になる。どれも前の本文の `destroy` が 1 回呼ばれる
 notes:
   表とコードブロックの横スクロール: '本文は `table: false` で描くため表がスクロールの入れ物を持たない。描いた本文の `table` を `div.post-table-scroll`（`overflow-x: auto; max-width: 100%`）で包む。`pre` は既に `overflow: auto` を持つ。本文の入れ物（`div[data-part=body]`）を `min-width: 0` にし、段落・リストは入れ物の幅で折り返す（#619）。単体テストに、表を含む本文で `table` が `div.post-table-scroll` の中にあることを確かめるテストを追加する'
   ライブラリの読み込み: 本文を描き直す条件に、mermaid の状態を含めない。図は `renderDiagrams`（モジュール構成『body-links』）が読み込みを待って、図の入れ物だけを描く（本文の全体を描き直すと、開いたツールチップが閉じる）。単体テスト `test_post_body_when_diagram_library_loaded`（`useLibrary` の `mermaid` の状態を `loading` から `ready` に変えて再描画しても、`renderMarkdown` が 1 回だけ呼ばれ、描いた段落の要素が文書に残る）を追加する
-  操作の関数: '`onOpenItem`・`onOpenChangeSet`・`onOpenThread` は `useEffectEvent` で参照し、本文を再描画する条件（`useEffect` の依存）に含めない。使用する側が描くたびに関数が替わり、本文を再描画すると、押した項目の ID のボタンが画面から無くなって、詳細パネルを閉じた後にフォーカスを戻せないため。単体テスト `test_post_body_when_callback_changed`（3 つの関数を替えて再描画しても、`renderMarkdown` が 1 回のみ呼ばれ、押すと替えた後の `onOpenItem` が呼ばれる）を追加する'
+  操作の関数: '`onOpenItem`・`onOpenChangeSet`・`onOpenThread` は `useLatest`（モジュール構成『use-latest』）で参照し、本文を再描画する条件（`create` の依存）に含めない。使用する側が描くたびに関数が替わり、本文を再描画すると、押した項目の ID のボタンが画面から無くなって、詳細パネルを閉じた後にフォーカスを戻せないため。単体テスト `test_post_body_when_callback_changed`（3 つの関数を替えて再描画しても、`renderMarkdown` が 1 回のみ呼ばれ、押すと替えた後の `onOpenItem` が呼ばれる）を追加する'
+  再描画の条件: 本文と、`postReferenceKey`（モジュール構成『post-links』）が返却する文字列と、索引の有無が変わった場合のみ再描画する。`titles`・`changeSets`・`threadTitles`・`index` は、索引が変わるたびに替わるため条件に含めない（インターフェース定義『プレビューを開く』の制約「本文を再描画する条件」）。本文を組み立てる `create` を `useDrawnNode`（モジュール構成『use-drawn-node』）に指定し、`destroy` で `destroyMarkdown`（モジュール構成『body-links』）を呼ぶ。ツールチップは、`attachTermTips` の `latest` で今の索引とスレッドを参照する
+  描く時の参照元: '`linkChangeSets`・`buttonizeItemIds`・`linkThreadIds` には、`create` を作った描画の `titles`・`changeSets`・`threadTitles` を指定し、`useLatest` の値を使用しない（理由は『body-view』の補足「描く時の索引」と同じ）。`useLatest` は、押した時の操作の関数と、ツールチップを出す時の索引・スレッドのみに使用する'
 visibility: internal

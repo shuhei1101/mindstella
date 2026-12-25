@@ -1,0 +1,52 @@
+# commit: 3f1b780c
+$ pytest -v tests/integration/preview/test_spa_open.py -n 3 -k "unrelated_records or referenced_records or open_body_rewritten or embedded_file_ or file_recheck"
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 3/3 workers
+3 workers [18 items]
+
+scheduling tests via LoadScheduling
+
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_added[chromium] 
+[gw1] [  5%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_added[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_notified_during_file_recheck[chromium] 
+[gw2] [ 11%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_replaced[chromium] 
+[gw0] [ 16%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-body] 
+[gw2] [ 22%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_replaced[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-full] 
+[gw0] [ 27%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-body] 
+tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-lead] 
+[gw1] [ 33%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_notified_during_file_recheck[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-not_found] 
+[gw0] [ 38%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-lead] 
+tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-server_error] 
+[gw2] [ 44%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w390] 
+[gw1] [ 50%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-not_found] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-html] 
+[gw2] [ 55%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w1280] 
+[gw0] [ 61%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-server_error] 
+tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-post] 
+[gw1] [ 66%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-html] 
+tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-network_error] 
+[gw2] [ 72%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-lead] 
+[gw0] [ 77%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-post] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w390] 
+[gw1] [ 83%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-network_error] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-post] 
+[gw0] [ 88%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w390] 
+[gw2] [ 94%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-lead] 
+[gw1] [100%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-post] 
+
+============================= 18 passed in 19.74s ==============================
+exit 0

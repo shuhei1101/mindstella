@@ -7,10 +7,25 @@ functions:
     kind: 関数
     usecase: 項目の詳細を読む
     summary: 本文のマーカーのツールチップと、見出しへのスクロール・示す箇所。項目の ID のリンク（`a.idref`）と書き込みの項目の ID のボタンにも、乗せる・フォーカスしたときに部品『本文のマーカーのツールチップ』の種類 `item`（タイトル・ID・種類・状態）を出し、出している間だけ `aria-describedby` でツールチップを指す。スレッドの ID・書き込みの ID のリンク（`a.idref[data-thread]`）とボタン（`button.idlink[data-thread]`）の種類 `thread` のツールチップと、本文のマーカーの `aria-describedby`・`aria-details` も同じ。ツールチップを閉じる（`hideTermTip`）と、ツールチップの要素を文書から除き、そのマーカー・リンク・ボタンの属性を解除する。『pointer-input』の `isTouchInput()` が真のときは、`mouseover`・`focusin` でツールチップを出さない（ID のリンク・ボタンは 1 回の押下で移る）。『focus-targets』の `isReturnedFocus` が真のマーカー・リンク・ボタンの `focusin` でも出さない。用語 1 件だけに一致したマーカー（`a.term`）の押下は `root` のキャプチャの段階で受け、`isTouchInput()` が真でそのマーカーのツールチップを押して残していないときは、`preventDefault`・`stopPropagation` で移動を止めて押して残したツールチップを出す。残しているときはツールチップを閉じてそのまま移る
-    args: []
+    args:
+      - name: root
+        type: HTMLElement
+        required: true
+        passing: keyword
+        description: 描いた本文
+      - name: latest
+        type: () => TermTipSources
+        required: true
+        passing: keyword
+        description: 今の索引とスレッドの引き方を返却する関数。ツールチップを出すたびに呼ぶ
+      - name: onOpen
+        type: '(id: string) => void'
+        required: true
+        passing: keyword
+        description: 項目へ移る
     returns:
-      type: unknown
-      description: 処理の結果
+      type: void
+      description: なし
     container: frontend/src/shared/core/term-tips.ts
     unit_tests:
       - name: test_attach_term_tips_when_touch_id
@@ -49,6 +64,12 @@ functions:
         condition: D-3 の `a.idref` を `focusReturned` に指定する。続けてフォーカスを離し、`focus()` で D-3 へ移す
         mock: なし
         expected: '`focusReturned` の後はツールチップが開かず、再度フォーカスした後は開く'
+      - name: test_attach_term_tips_when_index_changed
+        case: 正常
+        summary: 付けた後に索引とスレッドが変わると、次のツールチップに今の値を出す
+        condition: '`parametrize`: 用語 G-1 の意味 / 検討事項 D-3 のタイトルと状態 / スレッド TH-1 のタイトルと状態。`attachTermTips` を付けた後に `latest` が返却する値を変え、マーカー・リンクに乗せる'
+        mock: なし
+        expected: どれも、ツールチップが変えた後の値を持つ
     refs:
       - MOD-988-2#functions[statusMarkElement]
       - MOD-988-3#
@@ -156,3 +177,17 @@ notes:
     | --- | --- | --- | --- |
     | `hasOpenTip` | tip・ツールチップ・open・pinned・開いている | `currentTip`・`isPinned`（どちらも『term-tips』の内部の関数）・`term-tips.test.ts` の `tipOpen` | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。`currentTip` は開いているマーカーの場所を返却せず、`isPinned` は押して残したツールチップだけを対象にする。`tipOpen` はテストのファイルの中の関数で、範囲を指定できない。中では `currentTip` を使用する |
   ボタンのツールチップとの順番: Esc の処理は、モジュールの読み込み時に `document` のキャプチャへ登録するため、『tooltips』の処理より先に動く。`[data-tooltip-layer][data-escape="own"]` がある場合は何もせず、ボタンのツールチップのみを消させる。順番は、画面設計『詳細パネル』の補足「Esc で閉じる順番」に従う
+  最新の索引の参照: 本文は、タイトル・状態のみの変更では再描画しない（インターフェース定義『プレビューを開く』の制約「本文を再描画する条件」）。`attachTermTips` は索引とスレッドの引き方を値で受け取らず、`latest` を呼んで参照し、次に出すツールチップに今の値を出す。開いているツールチップの中身は変えない
+data_models:
+  - name: TermTipSources
+    title: ツールチップの参照元
+    container: frontend/src/shared/core/term-tips.ts
+    usecase: 項目の詳細を読む
+    summary: ツールチップに出す項目とスレッドを引く、今の索引とスレッドの引き方
+    properties:
+      - name: index
+        type: RecordIndex | null
+        description: 記録の索引。`null` の間は項目のツールチップを出さない
+      - name: threads
+        type: LookupThread | null
+        description: スレッドの引き方。`null`（配る書き出し）の場合はスレッドのツールチップを出さない

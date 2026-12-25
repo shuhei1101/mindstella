@@ -9,6 +9,20 @@ const ITEM_ID_SKIPPED = `pre, code, a, button, figure.diagram, .${HTML_BLOCK_CLA
 /** 引いた先の名前（記録に無ければ null） */
 export type LookupTitle = (id: string) => string | null;
 
+/** 本文のリンクの `diff` の引数の値 */
+const DIFF_PARAM = /[#&]diff=([^\s&)"'>]+)/g;
+
+/** 書き込みの本文の再描画の要否を判定するために、本文の中の ID のうち記録にあるものと、まとまりのリンクが指す ID と説明を 1 つの文字列にまとめる。ツールチップが出す時に参照するタイトル・状態は含めない */
+export const postReferenceKey = ({ body, titles, changeSets, threads }: { body: string; titles: LookupTitle; changeSets: LookupTitle; threads: LookupThread | null }): string => {
+  const isLinked = (id: string): boolean => (id.startsWith("TH-") ? threads !== null && resolveThreadId({ id, threads }) !== null : titles(id) !== null);
+  const linked = new Set([...body.matchAll(RECORD_ID_PATTERN)].map(([id]) => id).filter(isLinked));
+  const sets = new Set([...body.matchAll(DIFF_PARAM)].map(([, value]) => new URLSearchParams(`diff=${value ?? ""}`).get("diff") ?? ""));
+  return JSON.stringify([[...linked], [...sets].flatMap((set) => {
+    const summary = changeSets(set);
+    return summary === null ? [] : [[set, summary]];
+  })]);
+};
+
 /** `#` で始まるリンクのうち、記録にあるまとまりを指すものをまとまりのリンクにし、それ以外は中の文字に置き換える */
 export const linkChangeSets = ({ root, changeSets, onChangeSet }: { root: HTMLElement; changeSets: LookupTitle; onChangeSet: (id: string) => void }): void => {
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a")) {

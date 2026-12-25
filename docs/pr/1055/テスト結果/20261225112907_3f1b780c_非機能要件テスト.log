@@ -1,0 +1,15 @@
+# commit: 3f1b780c
+$ pytest -v tests/nfr/test_file_recheck_time.py tests/nfr/test_preview_reflect_time.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-body-rerender-1054
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 2 items
+
+tests/nfr/test_file_recheck_time.py::test_file_recheck_time[chromium] PASSED [ 50%]
+tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium] PASSED [100%]
+
+============================== 2 passed in 10.67s ==============================
+exit 0

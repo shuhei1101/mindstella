@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, libraryNotice, linkBody, linkHeadings, markClosedSections, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
+import { blockMedia, bodyReferenceKey, destroyMarkdown, embedWarning, findQuoteRange, htmlSelectionLocation, libraryNotice, linkBody, linkHeadings, markClosedSections, markExternalLinks, recheckDrawnFiles, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { threadLookupOf } from "@/shared/core/thread-ids";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
 import { renderedMdmark } from "@/testing/mdmark-render";
 import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
@@ -15,18 +16,20 @@ const CODE_BLOCK_HTML = [
   '<div class="mdmark-html"><pre><code>範囲の中のコード</code></pre></div>',
   '<div class="mdmark-map"><pre><code class="language-mermaid">flowchart TB</code></pre></div>',
 ].join("");
-// mdmark の `mount` が投げる例外（null なら投げずに描く）
-const mount = vi.hoisted(() => ({ error: null as Error | null, options: [] as Record<string, unknown>[], connected: [] as { connected: boolean; parent: Element | null }[] }));
+// mdmark の `mount` が投げる例外（null なら投げずに描く）と、描く HTML（null なら `CODE_BLOCK_HTML`）と、片付けた要素
+const mount = vi.hoisted(() => ({ error: null as Error | null, html: null as string | null, destroyed: [] as HTMLElement[], options: [] as Record<string, unknown>[], connected: [] as { connected: boolean; parent: Element | null }[] }));
 // mermaid の代わりに、呼ばれた記法を記録して SVG を返却する
 const mermaidCalls = vi.hoisted(() => [] as string[]);
 // mermaid の読み込みの状態と、読み込みの終了を待つ Promise（既定は読み込み済み）
 const mermaidLoad = vi.hoisted(() => ({ state: "ready", promise: Promise.resolve<unknown>(null) }));
+// mdmark の読み込みの状態
+const mdmarkLoad = vi.hoisted(() => ({ state: "ready" }));
 // mdmark の `render`（テストが本物か見張りを配置する）
 const mdmarkRender = vi.hoisted(() => ({ current: undefined as ((options: { markdown: string }) => string) | undefined }));
 vi.mock("@/shared/adapters/libraries", async (original) => ({
   mdmarkMediaConfig: (await original<typeof import("@/shared/adapters/libraries")>()).mdmarkMediaConfig,
   setMdmarkSettings: (await original<typeof import("@/shared/adapters/libraries")>()).setMdmarkSettings,
-  libraryState: (name: string) => (name === "mermaid" ? mermaidLoad.state : "ready"),
+  libraryState: (name: string) => (name === "mermaid" ? mermaidLoad.state : mdmarkLoad.state),
   loadLibrary: () => mermaidLoad.promise,
   mdmarkMapConfig: () => undefined,
   syntaxUrl: () => "./highlightjs/",
@@ -35,8 +38,10 @@ vi.mock("@/shared/adapters/libraries", async (original) => ({
       mount.options.push(options);
       mount.connected.push({ connected: options.el.isConnected, parent: options.el.parentElement });
       if (mount.error !== null) throw mount.error;
-      options.el.innerHTML = CODE_BLOCK_HTML;
+      options.el.innerHTML = mount.html ?? CODE_BLOCK_HTML;
+      return { destroy: () => { mount.destroyed.push(options.el); } };
     },
+    collectMatches: renderedMdmark.collectMatches,
     initialize: () => undefined,
     // mermaid の `render(id, 記法)` と mdmark の `render({ markdown, ... })` を引数で分ける
     // eslint-disable-next-line local/object-params -- mermaid の API が位置引数で受ける
@@ -477,6 +482,9 @@ describe("resolveFileSources", () => {
 });
 
 describe("versionFileSources", () => {
+  const FILE = "/w/mindstella-x-1/files/a.mp4";
+  const { signal } = new AbortController();
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -494,13 +502,13 @@ describe("versionFileSources", () => {
     vi.stubGlobal("fetch", fetchMock);
     const attr = ({ id, name }: { id: string; name: string }) => root.querySelector(`#${id}`)?.getAttribute(name);
     // 実行
-    await versionFileSources(root);
+    await versionFileSources({ root, signal, isCurrent: () => true, recheck: false });
     // 検証
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/w/mindstella-x-1/files/a.mp4", { method: "HEAD", cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith("/w/mindstella-x-1/files/a.mp4", { method: "HEAD", cache: "no-store", signal });
     const versioned = "/w/mindstella-x-1/files/a.mp4?v=%221a-3e8%22";
     expect([attr({ id: "a", name: "src" }), attr({ id: "b", name: "src" }), attr({ id: "m", name: "data-media-src" })]).toEqual([versioned, versioned, versioned]);
-    expect([attr({ id: "a", name: "data-file-src" }), attr({ id: "b", name: "data-file-src" }), attr({ id: "m", name: "data-file-media-src" })]).toEqual([null, null, null]);
+    expect([attr({ id: "a", name: "data-file-src" }), attr({ id: "b", name: "data-file-src" }), attr({ id: "m", name: "data-file-media-src" })]).toEqual([FILE, FILE, FILE]);
   });
 
   // バージョンを取得できなければパスのまま設定する（異常系）
@@ -514,9 +522,58 @@ describe("versionFileSources", () => {
     root.innerHTML = '<video id="a" data-file-src="/w/mindstella-x-1/files/a.mp4"></video>';
     vi.stubGlobal("fetch", vi.fn(respond));
     // 実行
-    await versionFileSources(root);
+    await versionFileSources({ root, signal, isCurrent: () => true, recheck: false });
     // 検証
     expect(root.querySelector("#a")?.getAttribute("src")).toBe("/w/mindstella-x-1/files/a.mp4");
+  });
+
+  // 再確認では変わったファイルの要素のみ替え、警告を削除する（正常系）
+  test.each([
+    { name: "same", respond: () => Promise.resolve(new Response(null, { headers: { ETag: "v1" } })), replaced: false, added: `${FILE}?v=v1`, warned: false, source: `${FILE}?v=v1`, loads: 0 },
+    { name: "changed", respond: () => Promise.resolve(new Response(null, { headers: { ETag: "v2" } })), replaced: true, added: `${FILE}?v=v2`, warned: false, source: `${FILE}?v=v2`, loads: 1 },
+    { name: "not_found", respond: () => Promise.resolve(new Response(null, { status: 404 })), replaced: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
+    { name: "no_etag", respond: () => Promise.resolve(new Response(null)), replaced: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
+    { name: "network_error", respond: () => Promise.reject(new TypeError("failed")), replaced: false, added: FILE, warned: true, source: `${FILE}?v=v1`, loads: 0 },
+  ])("version_file_sources_when_recheck ($name)", async ({ respond, replaced, added, warned, source, loads }) => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = [
+      `<video id="versioned" data-file-src="${FILE}" src="${FILE}?v=v1"></video>`,
+      `<video id="missing" data-file-src="${FILE}" src="${FILE}"></video><div class="embed-warning"></div>`,
+      `<audio><source data-file-src="${FILE}" src="${FILE}?v=v1"></audio>`,
+    ].join("");
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn(respond));
+    const versioned = root.querySelector("#versioned");
+    if (versioned === null) throw new Error("動画が無い");
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => { changes.push(...records); });
+    observer.observe(versioned, { attributes: true });
+    // 実行
+    await versionFileSources({ root, signal, isCurrent: () => true, recheck: true });
+    // 検証
+    expect([...changes, ...observer.takeRecords()].length > 0).toBe(replaced);
+    expect(root.querySelector("#missing")?.getAttribute("src")).toBe(added);
+    expect(root.querySelector(".embed-warning") !== null).toBe(warned);
+    expect(root.querySelector("source")?.getAttribute("src")).toBe(source);
+    expect(load).toHaveBeenCalledTimes(loads);
+    observer.disconnect();
+    load.mockRestore();
+  });
+
+  // ポスターのみが変わった場合は、動画の警告を残す（正常系）
+  test("version_file_sources_when_poster_only", async () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = `<video data-file-src="${FILE}" src="${FILE}" data-file-poster="/files/a.png" poster="/files/a.png?v=v1"></video><div class="embed-warning"></div>`;
+    vi.stubGlobal("fetch", vi.fn((path: string) => Promise.resolve(path.endsWith(".png") ? new Response(null, { headers: { ETag: "v2" } }) : new Response(null, { status: 404 }))));
+    // 実行
+    await versionFileSources({ root, signal, isCurrent: () => true, recheck: true });
+    // 検証
+    const video = root.querySelector("video");
+    expect(video?.getAttribute("poster")).toBe("/files/a.png?v=v2");
+    expect(video?.getAttribute("src")).toBe(FILE);
+    expect(root.querySelector(".embed-warning")).not.toBeNull();
   });
 });
 
@@ -602,6 +659,287 @@ const rangeOf = ({ root, text }: { root: Node; text: string }): Range => {
   }
   return range;
 };
+
+describe("watchEmbedFailures の読み込み直し", () => {
+  // 理由を決める間に替わった要素へ警告を配置しない（正常系）
+  test("watch_embed_failures_when_source_replaced", async () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<video src="../files/a.mp4"></video>';
+    watchEmbedFailures(root);
+    let reply: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { reply = resolve; })));
+    const video = root.querySelector("video");
+    video?.dispatchEvent(new Event("error"));
+    // 実行
+    video?.setAttribute("src", "../files/a.mp4?v=v2");
+    reply(new Response(null, { status: 404 }));
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    // 検証
+    expect(root.querySelector(".embed-warning")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("bodyReferenceKey", () => {
+  const DATA = {
+    decisions: [{ id: "D-1", title: "保存先", status: "未決定" }],
+    tasks: [],
+    research: [],
+    docs: [],
+    terms: [{ id: "G-1", title: "下書き箱", meaning: "前の意味" }],
+    notes: [],
+    logs: [],
+    derived: { ready: [] },
+  };
+  const POSTS = ["TH-1-1", "TH-1-2"];
+  const SOURCE = "D-1 と D-2 と TH-1-2 と 下書き箱 と `送信箱` を確認\n";
+  type Patch = { data?: Record<string, unknown>; posts?: string[] };
+  const keyOf = ({ patch = {}, source = SOURCE, ...texts }: { patch?: Patch; source?: string; includes?: Record<string, string>; base?: string }): string =>
+    bodyReferenceKey({
+      source,
+      ...texts,
+      index: buildIndex({ ...DATA, ...patch.data } as unknown as MindmapData),
+      selfId: "A-1",
+      threads: threadLookupOf([{ id: "TH-1", summary: "スレッド", status: "open", posts: (patch.posts ?? POSTS).map((id) => ({ id })) }]),
+    });
+  const D2 = { decisions: [...DATA.decisions, { id: "D-2", title: "追加", status: "未決定" }] };
+  const OUTBOX = { terms: [...DATA.terms, { id: "G-2", title: "送信箱", meaning: "送信したもの" }] };
+
+  afterEach(() => {
+    mdmarkLoad.state = "ready";
+  });
+
+  // 本文が参照するものの有無と一致のみで変わる（正常系）
+  test.each([
+    { name: "title_changed", patch: { data: { decisions: [{ id: "D-1", title: "変えた後", status: "決定済み" }] } }, same: true },
+    { name: "meaning_changed", patch: { data: { terms: [{ id: "G-1", title: "下書き箱", meaning: "変えた後" }] } }, same: true },
+    { name: "unrelated_added", patch: { data: { decisions: [...DATA.decisions, { id: "D-9", title: "別", status: "未決定" }], terms: [...DATA.terms, { id: "G-9", title: "本文に無い単語", meaning: "意味" }] } }, same: true },
+    { name: "item_added", patch: { data: D2 }, same: false },
+    { name: "item_removed", patch: { data: { decisions: [] } }, same: false },
+    { name: "post_removed", patch: { posts: ["TH-1-1"] }, same: false },
+    { name: "alias_added", patch: { data: { docs: [{ id: "A-2", title: "資料", aliases: ["下書き箱"] }] } }, same: false },
+    { name: "code_term_added", patch: { data: OUTBOX }, same: false },
+  ])("body_reference_key ($name)", ({ patch, same }) => {
+    // 実行
+    const key = keyOf({ patch });
+    // 検証
+    expect(key === keyOf({})).toBe(same);
+  });
+
+  // 取り込み先の本文の ID も対象にする（正常系）
+  test("body_reference_key_when_includes", () => {
+    // 準備
+    const texts = { source: "本文\n", includes: { "../files/a.md": "D-2 を確認" } };
+    // 実行
+    const key = keyOf({ ...texts, patch: { data: D2 } });
+    // 検証
+    expect(key).not.toBe(keyOf(texts));
+  });
+
+  // 取り込み先のインラインコードの単語も対象にする（正常系）
+  test("body_reference_key_when_code_in_includes", () => {
+    // 準備
+    const texts = { source: "本文\n", includes: { "../files/a.md": "`送信箱` を確認" } };
+    // 実行
+    const key = keyOf({ ...texts, patch: { data: OUTBOX } });
+    // 検証
+    expect(key).not.toBe(keyOf(texts));
+  });
+
+  // 比較元のみにある ID と単語も対象にする（正常系）
+  test.each([
+    { name: "item", base: "D-2 を確認", data: D2, same: false },
+    { name: "code_term", base: "<code>送信箱</code> を確認", data: OUTBOX, same: false },
+    { name: "without_base", base: undefined, data: D2, same: true },
+  ])("body_reference_key_when_base ($name)", ({ base, data, same }) => {
+    // 準備
+    const texts = { source: "本文\n", ...(base === undefined ? {} : { base }) };
+    // 実行
+    const key = keyOf({ ...texts, patch: { data } });
+    // 検証
+    expect(key === keyOf(texts)).toBe(same);
+  });
+
+  // mdmark を読み込めていない（異常系）
+  test("body_reference_key_when_library_missing", () => {
+    // 準備
+    mdmarkLoad.state = "failed";
+    // 実行
+    const key = keyOf({});
+    // 検証
+    expect(key).toBe("");
+  });
+});
+
+describe("destroyMarkdown", () => {
+  afterEach(() => {
+    mount.error = null;
+    mount.html = null;
+    mount.destroyed.length = 0;
+    mdmarkLoad.state = "ready";
+    mdmarkRender.current = undefined;
+  });
+
+  // 描いた要素ごとに 1 回のみ片付ける（正常系）
+  test("destroy_markdown", () => {
+    // 準備
+    mount.html = "<p>本文</p>";
+    const outer = renderMarkdown({ source: "外" });
+    const inner = renderMarkdown({ source: "中" });
+    const other = renderMarkdown({ source: "別" });
+    outer.append(inner);
+    mount.destroyed.length = 0;
+    // 実行
+    destroyMarkdown(outer);
+    destroyMarkdown(outer);
+    // 検証
+    expect(new Set(mount.destroyed)).toEqual(new Set([outer, inner]));
+    expect(mount.destroyed).toHaveLength(2);
+    destroyMarkdown(other);
+  });
+
+  // 原文を出した本文では何もしない（異常系）
+  test.each([
+    { name: "library_missing", destroyed: 0, prepare: () => { mdmarkLoad.state = "failed"; } },
+    { name: "mount_failed", destroyed: 0, prepare: () => { mount.error = new Error("描けない"); } },
+    { name: "after_mount_failed", destroyed: 1, prepare: () => { mdmarkRender.current = () => { throw new Error("閉じる指定を求められない"); }; } },
+  ])("destroy_markdown_when_raw ($name)", ({ destroyed, prepare }) => {
+    // 準備
+    const source = '## 見出し\n<!-- section: {"open": false} -->\n';
+    prepare();
+    const root = renderMarkdown({ source });
+    const afterRender = mount.destroyed.length;
+    // 実行
+    destroyMarkdown(root);
+    // 検証
+    expect(afterRender).toBe(destroyed);
+    expect(mount.destroyed).toHaveLength(destroyed);
+    expect(root.querySelector("pre.md-raw")?.textContent).toBe(source);
+  });
+});
+
+describe("recheckDrawnFiles", () => {
+  /** 文書に配置した本文 */
+  const drawn: HTMLElement[] = [];
+  const draw = (html: string): HTMLElement => {
+    mount.html = html;
+    const root = renderMarkdown({ source: "動画" });
+    drawn.push(root);
+    return root;
+  };
+  const etag = (value: string): Response => new Response(null, { headers: { ETag: value } });
+  const srcOf = ({ root, selector = "video" }: { root: HTMLElement; selector?: string }): string | null | undefined => root.querySelector(selector)?.getAttribute("src");
+  const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const root of drawn.splice(0)) {
+      destroyMarkdown(root);
+      root.remove();
+    }
+    mount.html = null;
+    mount.destroyed.length = 0;
+    vi.unstubAllGlobals();
+  });
+
+  // 画面にある本文のみ再確認する（正常系）
+  test("recheck_drawn_files", async () => {
+    // 準備
+    let version = "v1";
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(etag(version))));
+    const shown = draw('<video src="../files/a.mp4"></video>');
+    const hidden = draw('<video src="../files/a.mp4"></video>');
+    document.body.append(shown);
+    await settle();
+    version = "v2";
+    // 実行
+    recheckDrawnFiles();
+    await settle();
+    // 検証
+    expect(srcOf({ root: shown })).toBe("/files/a.mp4?v=v2");
+    expect(srcOf({ root: hidden })).toBe("/files/a.mp4?v=v1");
+  });
+
+  // 途中の依頼を 1 回にまとめる（正常系）
+  test.each([{ name: "first", rechecking: false }, { name: "recheck", rechecking: true }])("recheck_drawn_files_when_checking ($name)", async ({ rechecking }) => {
+    // 準備
+    const replies: ((response: Response) => void)[] = [];
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => { replies.push(resolve); }));
+    vi.stubGlobal("fetch", fetchMock);
+    document.body.append(draw('<video src="../files/a.mp4"></video>'));
+    if (rechecking) {
+      replies.shift()?.(etag("v1"));
+      await settle();
+      recheckDrawnFiles();
+    }
+    const started = fetchMock.mock.calls.length;
+    // 実行
+    for (let count = 0; count < 3; count += 1) recheckDrawnFiles();
+    const during = fetchMock.mock.calls.length;
+    replies.shift()?.(etag("v1"));
+    await settle();
+    replies.shift()?.(etag("v1"));
+    await settle();
+    // 検証
+    expect(during).toBe(started);
+    expect(fetchMock).toHaveBeenCalledTimes(started + 1);
+  });
+
+  // 片付けた本文へ応答を適用しない（正常系）
+  test("recheck_drawn_files_when_destroyed", async () => {
+    // 準備
+    const requests: { signal: AbortSignal; reply: (response: Response) => void }[] = [];
+    vi.stubGlobal("fetch", vi.fn((...[, init]: [string, { signal: AbortSignal }]) => new Promise<Response>((resolve) => { requests.push({ signal: init.signal, reply: resolve }); })));
+    const root = draw('<video src="../files/a.mp4"></video>');
+    document.body.append(root);
+    requests[0]?.reply(etag("v1"));
+    await settle();
+    recheckDrawnFiles();
+    recheckDrawnFiles();
+    // 実行
+    destroyMarkdown(root);
+    requests[1]?.reply(etag("v2"));
+    await settle();
+    // 検証
+    expect(requests[1]?.signal.aborted).toBe(true);
+    expect(srcOf({ root })).toBe("/files/a.mp4?v=v1");
+    expect(requests).toHaveLength(2);
+  });
+
+  // 応答の無いファイルを打ち切り、受けた応答を適用する（異常系）
+  test("recheck_drawn_files_when_timeout", async () => {
+    // 準備
+    vi.useFakeTimers();
+    let hanging = false;
+    const fetchMock = vi.fn((...[path, init]: [string, { signal: AbortSignal }]) =>
+      hanging && path.endsWith("b.mp4")
+        ? new Promise<Response>((...[, reject]) => { init.signal.addEventListener("abort", () => { reject(new DOMException("中止", "AbortError")); }); })
+        : Promise.resolve(etag(hanging ? "v2" : "v1")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const root = draw('<video id="a" src="../files/a.mp4"></video><video id="b" src="../files/b.mp4"></video>');
+    document.body.append(root);
+    await vi.advanceTimersByTimeAsync(0);
+    hanging = true;
+    const sources = () => [srcOf({ root, selector: "#a" }), srcOf({ root, selector: "#b" })];
+    // 実行
+    recheckDrawnFiles();
+    recheckDrawnFiles();
+    await vi.advanceTimersByTimeAsync(6999);
+    const before = sources();
+    const calls = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
+    // 検証
+    expect(before).toEqual(["/files/a.mp4?v=v1", "/files/b.mp4?v=v1"]);
+    expect(sources()).toEqual(["/files/a.mp4?v=v2", "/files/b.mp4?v=v1"]);
+    expect(fetchMock).toHaveBeenCalledTimes(calls + 2);
+  });
+});
 
 describe("selectionLocation", () => {
   afterEach(() => {

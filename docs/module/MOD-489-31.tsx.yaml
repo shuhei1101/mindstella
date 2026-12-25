@@ -21,12 +21,32 @@ components:
         condition: '`parametrize`: 音声入力の `session.phase` が `recording` / `paused` / `transcribing` / 無い。本文に `video` を含む値を描き、録音中のマーカーがあれば押す'
         mock: mdmark の差し替えと `vi.stubGlobal`
         expected: '`MarkdownBody` に `mediaBlocked` が真で渡り、マーカーを押すと音声入力の `notice` が `playback-blocked` / 同じ / `mediaBlocked` が偽 / 偽'
+      - name: test_value_text_when_unrelated_changed
+        case: 正常
+        summary: 値が参照しない記録と操作の関数の変更では再描画しない
+        condition: '`D-1` を含む値を描いた後、`D-9` のタイトルを変えた索引・別のスレッドの引き方・別の `onOpen` で再描画し、D-1 のリンクを押す'
+        mock: mdmark の差し替え
+        expected: '`mount` が合計 1 回で、描いた要素が同じ。替えた後の `onOpen` が `D-1` で呼ばれる'
+      - name: test_value_text_when_reference_added
+        case: 正常
+        summary: 値が参照する項目を追加すると再描画し、前の値を片付ける
+        condition: 記録に無い `D-2` を含む値を描いた後、D-2 を追加した索引で再描画する
+        mock: mdmark の差し替え
+        expected: D-2 がリンクになり、前の値の `destroy` が 1 回呼ばれる
+      - name: test_value_text_when_tip_source_changed
+        case: 正常
+        summary: リンクとマーカーに乗せる・フォーカスすると、描いた後に変わった値をツールチップに出す
+        condition: '`parametrize`: 項目の ID `D-1`（検討事項のタイトルを変える）/ 用語「保存先」（意味を変える）。値を描いた後、値を変えた索引で再描画し、リンクかマーカーへ `mouseover`・`focusin` をそれぞれ発生させる'
+        mock: mdmark の差し替え
+        expected: どちらの操作でも、ツールチップに変えた後のタイトル / 意味が出る。`mount` は合計 1 回
     refs:
       - MOD-988-1#
       - MOD-988-3#
 notes:
   単体テスト: 同じフォルダの `value-text.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  値の欄のリンク: mdmark で描いた後に、本文と同じ `linkBody`（モジュール構成『body-links』）を描いた要素へ当て、本文のマーカー・項目の ID・スレッドの ID のリンクを付ける（#688）。索引・開く操作・スレッドの参照は本文を描く要素と同じ値を詳細パネルから受け取る。配る書き出しではスレッドの参照を `null` にする
+  値の欄のリンク: mdmark で描いた後に、本文と同じ `linkBody`（モジュール構成『body-links』）を描いた要素へ当て、本文のマーカー・項目の ID・スレッドの ID のリンクを付ける（#688）。続けて `attachTermTips`（モジュール構成『term-tips』）を適用し、本文と同じツールチップを出す（単一ユースケース『項目の詳細を読む』の値の欄のシナリオ）。`latest` には、`useLatest` の索引とスレッドの引き方を指定する。索引・開く操作・スレッドの参照は本文を描く要素と同じ値を詳細パネルから受け取る。配る書き出しではスレッドの参照を `null` にする
   録音中の再生: '`MarkdownBody` の `mediaBlocked` に `useVoiceMediaBlocked()`、`onBlockedPlay` に `blockVoicePlayback`（モジュール構成『voice-store』）を指定する（部品設計『Markdownの本文』の状態 `MediaBlocked`）。リンクを付けて描く値（`LinkedValue`）は、描いた要素へ `blockMedia`（モジュール構成『body-links』）を適用する。配る書き出しでは `mediaBlocked` を偽にする'
   選んだ箇所へのコメント: 差分の表示でなくサーバーの配信で開いたときだけ、描いた値を `CommentScope`（モジュール構成『comment-scope』）で包み、`valueKey` をその値のキーにする。配る書き出しでは包まない。値のキーは詳細パネルが値の欄に付ける `data-key` で、送信元のキーは『detail-comments』が引く。単体テストに `test_value_text_when_comments`（そのキーへのレビュー中のコメントだけが `comments` に指定され、`selectionActions` が `[SEARCH_SELECTION_ACTION]`）を追加する
+  再描画の条件: '`LinkedValue` は、`source`・`selfId` と、`bodyReferenceKey`（モジュール構成『body-links』）が返却する文字列が変わった場合のみ値を再描画する。索引とスレッドの引き方の全体は条件に含めない（インターフェース定義『プレビューを開く』の制約「本文を再描画する条件」）。`onOpen`・`onOpenThread` は、詳細パネルが描くたびに替わるため、`useLatest`（モジュール構成『use-latest』）で参照し、条件に含めない。値を組み立てる `create` を `useDrawnNode`（モジュール構成『use-drawn-node』）に指定し、`destroy` で `destroyMarkdown` を呼ぶ'
+  描く時の索引: '`linkBody` には、`create` を作った描画の索引とスレッドの引き方を指定し、`useLatest` の値を使用しない（理由は『body-view』の補足「描く時の索引」と同じ。`useLatest` を `useDrawnNode` より前に呼ぶ順にも依存させない）'
 visibility: internal

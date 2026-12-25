@@ -7,7 +7,7 @@ import { CommentScope } from "@/features/detail/detail-panel/components/comment-
 import { BodyDiffViewSwitch, type BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { LibraryLoading } from "@/shared/components/library-loading";
 import { DomHost } from "@/shared/components/dom-host";
-import { blockMedia, DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
+import { blockMedia, bodyReferenceKey, destroyMarkdown, DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
 import { BEFORE_SOURCE_ATTR, decorateDiagrams, drawHtmlBlocks, headingShift, HTML_BODY_ATTR, lowerHeadings, noteBox, replaceChangedRanges, withoutLineMarks } from "@/shared/core/body-render";
 import { diffLineParts, type JsDiff, type VersionPair } from "@/shared/core/diff";
 import { h } from "@/shared/core/dom-parts";
@@ -19,6 +19,7 @@ import { decorateMarkdown, type BodyView as BodyDisplay } from "@/shared/core/ma
 import { bodyFormatOf, bodyTextOf, docFormatOf, markedBodyOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { attachTermTips, scrollToHeading } from "@/shared/core/term-tips";
 import { includesQuery } from "@/shared/hooks/preview-queries";
+import { useLatest } from "@/shared/hooks/use-latest";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { bodySectionMemory } from "@/shared/stores/prefs-store";
 import { blockVoicePlayback, useVoiceMediaBlocked } from "@/shared/stores/voice-store";
@@ -30,6 +31,9 @@ const NOTE_BODY_TOO_LARGE = "本文の差分を出せません。書き換えが
 
 /** 本文を描くために読み込みを待つライブラリ */
 const librariesToDraw = ({ html, comparing }: { html: boolean; comparing: boolean }): LibraryName[] => [...(html ? [] : (["mdmark"] as const)), ...(comparing ? (["jsdiff"] as const) : [])];
+
+/** 「描いた結果」の差分で描く、選んだ時点の本文（差分を描かないときと「原文の差分」では undefined） */
+const renderedBaseOf = ({ base, tooLarge, view }: { base: string | null; tooLarge: boolean; view: BodyDiffView }): string | undefined => (base !== null && !tooLarge && view === "rendered" ? base : undefined);
 
 type BodyViewProps = {
   label: string;
@@ -79,6 +83,17 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   // mermaid は `renderDiagrams` が待つ。mdmark を読み込めずに原文を出すときだけ、読み込めなかったライブラリの名前を通知に出すため、状態で描き直す
   const jsdiff = comparing ? jsdiffStatus : null;
   const mermaid = !html && mdmark === "failed" && source.includes("```mermaid") ? mermaidStatus : null;
+  /** 行のマーカー付きの HTML の本文 */
+  const marks = html ? markedBodyOf({ data: index.data, item }) : undefined;
+  /** 「描いた結果」の差分で描く、選んだ時点の本文 */
+  const renderedBase = renderedBaseOf({ base, tooLarge, view });
+  // 本文が参照するものが変わったときだけ描き直す（索引とスレッドの検索は、どの記録・スレッドが変わっても全体が替わる）
+  const referenceKey = useMemo(
+    () => (html || mdmark !== "ready" ? "" : bodyReferenceKey({ source, includes: included, base: renderedBase, index, selfId: id, threads })),
+    [html, mdmark, source, included, renderedBase, index, id, threads],
+  );
+  // 描き直さない間に替わった操作の関数・索引・スレッドを、押したとき・ツールチップを出すときに参照する
+  const latest = useLatest({ index, threads, onOpen, onHeading, onChangeSet, onDiagram });
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
   const create = useCallback((host: HTMLElement) => {
     const wrapper = h({ tag: "div" });
@@ -86,7 +101,6 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     if (comparing && jsdiff !== "ready") notes.push(libraryNotice({ names: ["jsdiff"], what: "本文と図の差分" }));
     else if (comparing && before === null) notes.push(noteBox(NOTE_BODY_UNAVAILABLE));
     if (html) {
-      const marks = markedBodyOf({ data: index.data, item });
       const lined = source === current && marks !== undefined;
       const drawn = lined ? marks : source;
       let content: HTMLElement | null = null;
@@ -110,29 +124,29 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     // 本文の区画（文書に入った入れ物）に配置してから描き、mdmark の右側の目次が区画のスクロールに合わせて位置を決めるようにする
     const root = renderMarkdown({ source, ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }), ...(diffShown ? {} : { stateKey: id }) });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
-    if (base !== null && !tooLarge && view === "rendered") replaceChangedRanges({ root, before: base, after: source });
+    if (renderedBase !== undefined) replaceChangedRanges({ root, before: renderedBase, after: source });
     if (source !== current) withoutLineMarks(root);
     const link = ({ target, text }: { target: HTMLElement; text: string }): void => {
       linkHeadings({
         root: target,
         onHeading: (slug) => {
           scrollToHeading({ root: target, slug });
-          onHeading(slug);
+          latest.current.onHeading(slug);
         },
-        onChangeSet,
+        onChangeSet: (set) => { latest.current.onChangeSet(set); },
       });
       // 本文のマーカーと ID のリンクは、mdmark の単語の照合で付ける
-      if (mdmark === "ready") linkBody({ root: target, index, selfId: id, onOpen, source: text, threads, onOpenThread });
+      if (mdmark === "ready") linkBody({ root: target, index, selfId: id, onOpen: (itemId) => { latest.current.onOpen(itemId); }, source: text, threads, onOpenThread });
       drawHtmlBlocks(target);
     };
     link({ target: root, text: source });
     // 「原文の差分」だけは畳めない。描いた結果の差分は畳め、変更を含むセクションは開いた状態で描く
     decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source"), ...(diffShown ? {} : { memory: bodySectionMemory(id) }) });
-    attachTermTips({ root, index, onOpen, threads });
+    attachTermTips({ root, latest: () => latest.current, onOpen: (itemId) => { latest.current.onOpen(itemId); } });
     const drawn = renderDiagrams(root);
-    if (base !== null && !tooLarge && view === "rendered") {
+    if (renderedBase !== undefined) {
       void drawn.then(() => {
-        if (root.isConnected) decorateDiagrams({ root, before: base });
+        if (root.isConnected) decorateDiagrams({ root, before: renderedBase });
       });
     }
     const onDiagramTool = (event: Event): void => {
@@ -144,7 +158,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
         const svg = figure.querySelector<SVGElement>(".mermaid svg");
         const notes = figure.querySelector(":scope > .df-notes");
         const beforeSource = figure.getAttribute(BEFORE_SOURCE_ATTR);
-        if (svg !== null) onDiagram({ svg, source: figure.querySelector(`[${DIAGRAM_SOURCE_ATTR}]`)?.getAttribute(DIAGRAM_SOURCE_ATTR) ?? null, beforeSource, notes: beforeSource === null || notes === null ? null : notes.outerHTML, framed: beforeSource !== null && figure.classList.contains("df-frame") });
+        if (svg !== null) latest.current.onDiagram({ svg, source: figure.querySelector(`[${DIAGRAM_SOURCE_ATTR}]`)?.getAttribute(DIAGRAM_SOURCE_ATTR) ?? null, beforeSource, notes: beforeSource === null || notes === null ? null : notes.outerHTML, framed: beforeSource !== null && figure.classList.contains("df-frame") });
       } else if (act === "diagram-raw") {
         const pressed = button.getAttribute("aria-pressed") !== "true";
         button.setAttribute("aria-pressed", String(pressed));
@@ -160,17 +174,19 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     const frame = requestAnimationFrame(() => {
       // 「原文の差分」は見出しを描かないため、スクロールせず見出しの指定を残す
       if (heading === undefined || (base !== null && !tooLarge && view === "source")) return;
-      if (!scrollToHeading({ root, slug: heading })) onHeading(undefined);
+      if (!scrollToHeading({ root, slug: heading })) latest.current.onHeading(undefined);
     });
     return {
       node: wrapper,
       destroy: () => {
         cancelAnimationFrame(frame);
+        destroyMarkdown(root);
       },
     };
-    // heading の変更では描き直さない（見出しのリンクがスクロールする）
+    // heading の変更では描き直さない（見出しのリンクがスクロールする）。索引とスレッドの検索は `referenceKey` と `marks` が代わりに変わる。
+    // 描くときは、`referenceKey` が変わった描画の索引とスレッドの検索を使用する（`DomHost` の effect が先に動くため、`latest` はまだ前の値の場合がある）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, tooLarge, diffShown, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
+  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, tooLarge, diffShown, view, renderedBase, viewNonce, display, marks, referenceKey, id, item.id, item.body, onOpenThread, included, latest]);
   // 録音中は本文の動画・音声を再生させない（`DomHost` が描き直したら当て直す）
   const mediaBlocked = useVoiceMediaBlocked();
   const section = useRef<HTMLElement>(null);

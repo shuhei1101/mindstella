@@ -112,7 +112,7 @@ catalogs:
             description: 同じ要素に再描画する
           - name: destroy
             type: () => void
-            description: 描いた中身と受け手を片付ける
+            description: 描いた中身と受け手を片付ける。`documentKey` を指定した場合は、保存待ちの状態を `sessionStorage` に書き込んでから、`el` の中身を空にし、`mount` が追加した class と属性を削除する。2 回目以降の呼び出しは何もしない。表示中の要素で呼ぶと、中身の高さが無くなってスクロール位置が先頭へ戻るため、要素を入れ替えた後に呼ぶ（mdmark の `src/mount.ts`）
         description: 描いたブロックは `data-source-line`（0 始まりのブロックの開始行）を持つ。フェンスのコード・字下げのコードは `pre` に、図（`mermaid`）と `html` のコードブロックは描かずに `pre` の中の `code.language-{言語}` に原文のまま残す。行全体の `<!-- html -->` 〜 `<!-- /html -->` の範囲は、中の HTML を要素のまま `div.mdmark-html` に描き（`data-source-line` を持たない）、範囲の中の図・チャート・`<mdmark-param>` の部品を動かせる。生の HTML の `onerror` の属性・`script` 要素・`javascript:` のリンクを取り除いて描く。GitHub の Alert は `markdown-alert` の囲みに「補足」「ヒント」「重要」「警告」「注意」の見出しで描く
         params_example: |-
           ```ts

@@ -271,7 +271,7 @@ functions:
       1. 本文の `img[src]`・`video[src]`・`audio[src]`・`source[src]` の `src` を、配信のパスに置き換える前に `data-embed-path` へ控える
       2. `root` に捕捉の `error` を付け、`data-embed-path` を持つ要素の失敗だけを受ける
       3. 理由を決める（`Range: bytes=0-0` の GET が 404 なら `missing`、それ以外の応答と問い合わせの失敗は `unsupported`。本文のファイルを読み込んでいるときと同じ `GET` の応答で理由を決めるため）
-      4. 要素のすぐ後ろに警告が無ければ、警告を置く（同じ要素へ 2 つ置かない）
+      4. 要素のすぐ後ろに警告が無ければ、警告を置く（同じ要素へ 2 つ置かない）。理由を決める間に要素の `src`（再生のボタンは `data-media-src`）が替わった場合は配置しない（描いた後の再確認で、読み込み直しているため）
     unit_tests:
       - name: test_watch_embed_failures
         case: 異常
@@ -279,6 +279,12 @@ functions:
         condition: '`video` と `img` を持つ本文。`fetch` が `video` は 404、`img` は 206 を返し、両方に `error` を 2 回ずつ送る'
         mock: '`vi.stubGlobal` の `fetch`'
         expected: '`video` の後ろに `missing`、`img` の後ろに `unsupported` の警告が 1 つずつ。本文のパスは置き換える前の値'
+      - name: test_watch_embed_failures_when_source_replaced
+        case: 正常
+        summary: 理由を決める間に替わった要素へ警告を配置しない
+        condition: '`video` に `error` を送信し、`fetch` の応答の前に `src` を替える'
+        mock: '`vi.stubGlobal` の `fetch`'
+        expected: '`video` の後ろに警告が無い'
   - name: blockMedia
     title: 録音中の再生の禁止
     kind: 関数
@@ -463,35 +469,66 @@ functions:
     container: frontend/src/shared/core/body-links.ts
     usecase: 動画などのファイルを配置して資料に埋め込む
     scope: public
-    summary: '`resolveFileSources` が控えた `data-file-{属性}` のパスごとに `HEAD` で `ETag` を取得し、`{パス}?v={ETag を encodeURIComponent した値}` を元の属性に戻す。`mountMarkdown` が `resolveFileSources` の後に呼ぶ（待たずに描き終える）'
+    summary: '`resolveFileSources` が控えた `data-file-{属性}` のパスごとに `HEAD` で `ETag` を取得し、`{パス}?v={ETag を encodeURIComponent した値}` を元の属性に設定する。`mountMarkdown` が描いた直後に開始し（待たずに描き終える）、`recheckDrawnFiles` が描いた後の再確認で開始する'
     args:
       - name: root
         type: HTMLElement
         required: true
-        passing: positional
+        passing: keyword
         description: mdmark が描いた本文
+      - name: signal
+        type: AbortSignal
+        required: true
+        passing: keyword
+        description: '`HEAD` を中止する合図（待ちの上限と片付け）'
+      - name: isCurrent
+        type: () => boolean
+        required: true
+        passing: keyword
+        description: 本文を片付けていないか。偽の場合は応答を適用しない
+      - name: recheck
+        type: boolean
+        required: true
+        passing: keyword
+        description: 描いた後の再確認か（偽は描いた直後の 1 回目）
     returns:
       type: Promise<void>
-      description: 全ての属性を戻し終えたら解決する
-    side_effects: '`root` の中の要素の `src`・`poster`・`data-media-src`・`data-media-poster` を設定し、`data-file-{属性}` を外す'
+      description: 全ての応答を適用し終えたら解決する
+    side_effects: '`root` の中の要素の `src`・`poster`・`data-media-src`・`data-media-poster` を設定する。`data-file-{属性}` は、次の再確認のために残す'
     process: |-
-      1. `data-file-{属性}` を持つ要素を集め、パスごとに 1 回のみ `fetch(path, { method: "HEAD", cache: "no-store" })` を送信する（同じ本文の同じファイルはまとめる。開き直すたびに問い合わせ、上書きしたファイルを新規バージョンの URL で要求する）
-      2. 応答が 2xx で `ETag` を持つ場合、`{パス}?v={encodeURIComponent(ETag)}` を元の属性に設定する
-         - それ以外の応答・問い合わせの失敗の場合、バージョンを付けずにパスをそのまま設定する（無いファイルは `watchEmbedFailures` が警告を配置する）
-      3. `data-file-{属性}` を外す（描き直しで本文の要素が作り直された場合、外れた要素への設定は何もしない）
+      1. `data-file-{属性}` を持つ要素を集め、パスごとに 1 回のみ `fetch(path, { method: "HEAD", cache: "no-store", signal })` を送信する（同じ本文の同じファイルはまとめる）
+      2. 全ての応答か中止を待つ。`isCurrent` が偽の場合、何もせずに終える
+      3. 要素ごとに属性を設定する
+         - 応答が 2xx で `ETag` を持つ場合、`{パス}?v={encodeURIComponent(ETag)}` にする。今の値と同じ場合は何もしない
+         - 取得できず、1 回目の場合、バージョンを付けずにパスをそのまま設定する（無いファイルは `watchEmbedFailures` が警告を配置する）
+         - 取得できず、再確認の場合、何もしない
+      4. 再確認で `src`・`data-media-src` を替えた要素は、後ろの警告（`.embed-warning`）を削除する。`source` の場合は、親の動画・音声の警告を削除し、`load()` を呼ぶ（`source` の `src` の変更のみでは読み込み直さないため）
+         - `poster`・`data-media-poster` のみを替えた場合、警告を削除しない（動画の読み込みの失敗が再度発生せず、警告が戻らないため）
     unit_tests:
       - name: test_version_file_sources
         case: 正常
         summary: HEAD で取得した ETag をバージョンにした URL を設定する
         condition: '`data-file-src` が `/w/mindstella-x-1/files/a.mp4` の `video` 2 つと、`data-file-media-src` が同じパスの再生のボタン。`fetch` は `ETag: "1a-3e8"` の 200 を返却する'
         mock: '`vi.stubGlobal` の `fetch`'
-        expected: '`fetch` が `HEAD`・`cache: no-store` で 1 回。`video` の `src` とボタンの `data-media-src` が `/w/mindstella-x-1/files/a.mp4?v=%221a-3e8%22` で、`data-file-src`・`data-file-media-src` が無い'
+        expected: '`fetch` が `HEAD`・`cache: no-store` で 1 回。`video` の `src` とボタンの `data-media-src` が `/w/mindstella-x-1/files/a.mp4?v=%221a-3e8%22` で、`data-file-src`・`data-file-media-src` が残る'
       - name: test_version_file_sources_when_failed
         case: 異常
         summary: バージョンを取得できなければパスのまま設定する
         condition: '`parametrize`: `fetch` が 404 / `ETag` の無い 200 / `TypeError` を送出する'
         mock: '`vi.stubGlobal` の `fetch`'
         expected: どれも `src` が `/w/mindstella-x-1/files/a.mp4`（`?v=` 無し）
+      - name: test_version_file_sources_when_recheck
+        case: 正常
+        summary: 再確認では変わったファイルの要素のみ替え、警告を削除する
+        condition: '`src` が `?v=` 付きの `video` と、`?v=` が無く後ろに警告を持つ `video` と、`source` を持つ `audio`。`recheck` を真で呼ぶ。`parametrize`: `ETag` が `?v=` と同じ / 異なる / 404 / `ETag` の無い 200 / `TypeError` を送出する'
+        mock: '`vi.stubGlobal` の `fetch`、`HTMLMediaElement.prototype.load`'
+        expected: 同じ場合は `?v=` 付きの要素への設定が無く（`MutationObserver` で確認する）、`?v=` の無い要素に付いて警告が消える。異なる場合は全ての要素が替わり、`audio` の `load` が 1 回呼ばれる。ほかは `src` も警告も変わらない
+      - name: test_version_file_sources_when_poster_only
+        case: 正常
+        summary: ポスターのみが変わった場合は、動画の警告を残す
+        condition: 後ろに警告を持ち、`src` のファイルが 404 で、`poster` の `ETag` が `?v=` と異なる `video`。`recheck` を真で呼ぶ
+        mock: '`vi.stubGlobal` の `fetch`'
+        expected: '`poster` が新規の `ETag` の URL になり、`src` と警告が変わらない'
   - name: markClosedSections
     title: 閉じる指定の見出しのマーカー
     kind: 関数
@@ -549,6 +586,166 @@ functions:
         condition: '`names` に `mdmark`・`mermaid`、`what` に「本文」を指定する'
         mock: なし
         expected: '`role` が `alert` で、子が 2 つの `div`。文字が「本文を表示できません。読み込めなかったライブラリ: mdmark・mermaid」と「通信を確認して、ページを再読み込みしてください。」'
+  - name: bodyReferenceKey
+    title: 本文が参照する値
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 本文の再描画の要否を判定するために、`linkBody` がリンクとマーカーにするものを 1 つの文字列にまとめる
+    args:
+      - name: source
+        type: string
+        required: true
+        passing: keyword
+        description: 本文の Markdown
+      - name: includes
+        type: Record<string, string>
+        required: false
+        passing: keyword
+        description: 取り込み先の本文
+      - name: index
+        type: RecordIndex
+        required: true
+        passing: keyword
+        description: 索引
+      - name: selfId
+        type: string
+        required: true
+        passing: keyword
+        description: 開いている項目の ID
+      - name: threads
+        type: LookupThread | null
+        required: true
+        passing: keyword
+        description: スレッドの引き方
+      - name: base
+        type: string
+        required: false
+        passing: keyword
+        description: 比較元の本文（差分の表示で「描いた結果」を描く場合のみ）
+    returns:
+      type: string
+      description: JSON の文字列。同じ文字列なら、`linkBody` が付けるリンクとマーカーが同じになる。mdmark を読み込めていない場合は空文字列
+    process: |-
+      1. 本文・取り込み先の本文・比較元の本文の `RECORD_ID_PATTERN` に一致する ID のうち、`linkBody` がリンクにするもの（記録にある項目・スレッド・書き込み。開いている項目自身を除く）を集める
+      2. 本文の単語の一致ごとに、位置と、一致した用語・資料・調査の ID の並びを集める（`termMatchesOf`。`linkBody` と共用する）
+      3. 本文・取り込み先の本文・比較元の本文のインラインコード（HTML の `code` を含む）のうち、中身がちょうど単語のものについて、単語と ID の並びを集める
+      4. 重なりを除いて並べ、JSON の文字列にする。タイトル・状態・意味は含めない（ツールチップが出す時に参照する）
+    unit_tests:
+      - name: test_body_reference_key
+        case: 正常
+        summary: 本文が参照するものの有無と一致のみで変わる
+        condition: '`D-1`・`D-2`・`TH-1-2`・用語「下書き箱」・インラインコードの「送信箱」を含む本文（記録に D-2 と「送信箱」の用語は無い）。`parametrize`: D-1 のタイトルと状態を変える / 用語の意味を変える / 本文に無い D-9 と用語を追加する / D-2 を追加する / D-1 を削除する / 書き込み TH-1-2 を削除する / 「下書き箱」をエイリアスに持つ資料を追加する / 「送信箱」の用語を追加する'
+        mock: なし（mdmark の配布物の `collectMatches` を使用する）
+        expected: 変える前と比べて、同じ / 同じ / 同じ / 異なる / 異なる / 異なる / 異なる / 異なる
+      - name: test_body_reference_key_when_includes
+        case: 正常
+        summary: 取り込み先の本文の ID も対象にする
+        condition: 取り込み先の本文のみが `D-2` を含み、D-2 を追加する
+        mock: なし（同上）
+        expected: 追加する前と異なる
+      - name: test_body_reference_key_when_library_missing
+        case: 異常
+        summary: mdmark を読み込めていない
+        condition: mdmark の読み込みを失敗にする
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`）
+        expected: 空文字列
+      - name: test_body_reference_key_when_code_in_includes
+        case: 正常
+        summary: 取り込み先のインラインコードの単語も対象にする
+        condition: 取り込み先の本文のみがインラインコードの「送信箱」を含み、「送信箱」の用語を追加する
+        mock: なし（同上）
+        expected: 追加する前と異なる
+      - name: test_body_reference_key_when_base
+        case: 正常
+        summary: 比較元のみにある ID と単語も対象にする
+        condition: '`base` のみが `D-2` とインラインコードの「送信箱」を含む。`parametrize`: D-2 を追加する / 「送信箱」の用語を追加する / `base` を指定せずに D-2 を追加する'
+        mock: なし（同上）
+        expected: 追加する前と比べて、異なる / 異なる / 同じ
+    refs:
+      - IF-489-70#constraints[本文を再描画する条件]
+      - MOD-988-3#
+  - name: destroyMarkdown
+    title: 描いた本文の片付け
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: '`renderMarkdown` が描いた要素と、その中へ移した別の描いた要素を、mdmark の `destroy` で片付ける'
+    args:
+      - name: root
+        type: HTMLElement
+        required: true
+        passing: positional
+        description: '`renderMarkdown` が返却した要素'
+    returns:
+      type: void
+      description: なし
+    side_effects: 描いた要素を空にする。途中のファイルの再確認を中止する
+    process: |-
+      1. `drawnBodies` のうち、`root` 自身と `root` の中にある要素を集める
+      2. 要素ごとに記録を削除し、途中の `HEAD` を中止して、mdmark の `destroy` を呼ぶ
+         - 記録の無い要素（原文を出した本文・片付け済みの本文）の場合、何もしない
+    unit_tests:
+      - name: test_destroy_markdown
+        case: 正常
+        summary: 描いた要素ごとに 1 回のみ片付ける
+        condition: 描いた本文 A の中へ、別に描いた本文 B を移す。A を指定して 2 回呼ぶ。別に描いた本文 C も用意する
+        mock: mdmark の `mount`（`destroy` の回数を記録する）
+        expected: A・B の `destroy` が 1 回ずつ、C の `destroy` が 0 回
+      - name: test_destroy_markdown_when_raw
+        case: 異常
+        summary: 原文を出した本文では何もしない
+        condition: '`parametrize`: mdmark を読み込めない / `mount` が例外を投げる / `mount` の後の処理が例外を投げる。`renderMarkdown` の戻り値を指定して呼ぶ'
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`）
+        expected: 例外を投げず、原文が残る。`mount` の後の処理が例外を投げた場合のみ、`renderMarkdown` の中で `destroy` が 1 回呼ばれている
+    refs:
+      - LIB-489-13#
+  - name: recheckDrawnFiles
+    title: 描いた後のファイルの再確認
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    scope: public
+    summary: 画面にある、描いた本文の全てについて、本文が指すファイルの再確認を開始する。書き換えの通知による再読み込みを終えた時に『events-client』が呼ぶ
+    returns:
+      type: void
+      description: 再確認の完了は待たない
+    process: |-
+      1. `drawnBodies` のうち、文書にある要素ごとに次を実行する
+         - 確認の途中の場合、途中に依頼を受けたことを記録する（回数によらず 1 回にまとめる）
+         - それ以外の場合、`versionFileSources` を `recheck: true` で開始し、`FILE_CHECK_TIMEOUT_MS` を過ぎたら `HEAD` を中止する
+      2. 終えた時に、途中に依頼を受けていれば、もう一度 1 回実行する
+    callees:
+      - MOD-489-102#functions[versionFileSources]
+    unit_tests:
+      - name: test_recheck_drawn_files
+        case: 正常
+        summary: 画面にある本文のみ再確認する
+        condition: ファイルを指す本文を 2 つ描き、1 つのみ文書に配置する。`ETag` を変えて呼ぶ
+        mock: mdmark の `mount`、`vi.stubGlobal` の `fetch`
+        expected: 文書にある本文の要素のみ、`?v=` が新規の `ETag` になる
+      - name: test_recheck_drawn_files_when_checking
+        case: 正常
+        summary: 途中の依頼を 1 回にまとめる
+        condition: '`parametrize`: 描いた直後の 1 回目の途中 / 再確認の途中。`HEAD` の応答の前に 3 回呼び、応答を返却する'
+        mock: mdmark の `mount`、`vi.stubGlobal` の `fetch`
+        expected: 応答の前は `HEAD` が増えず、応答の後に 1 回のみ増える
+      - name: test_recheck_drawn_files_when_destroyed
+        case: 正常
+        summary: 片付けた本文へ応答を適用しない
+        condition: '`HEAD` の応答の前に `destroyMarkdown` を呼び、応答を返却する'
+        mock: mdmark の `mount`、`vi.stubGlobal` の `fetch`
+        expected: '`HEAD` の `signal` が中止され、要素の `src` が変わらず、次の `HEAD` が無い'
+      - name: test_recheck_drawn_files_when_timeout
+        case: 異常
+        summary: 応答の無いファイルを打ち切り、受けた応答を適用する
+        condition: 2 件のうち 1 件の `HEAD` に応答せず、途中にもう一度呼ぶ。偽の時計を 6999 ミリ秒・7000 ミリ秒進める
+        mock: mdmark の `mount`、`vi.stubGlobal` の `fetch`（`signal` の中止で例外を投げる）、偽の時計
+        expected: 6999 ミリ秒ではどちらの `src` も変わらない。7000 ミリ秒で応答を受けた要素のみ替わり、次の再確認の `HEAD` が送信される
+    refs:
+      - IF-489-70#constraints[描いた後のファイルの再確認]
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'
@@ -584,6 +781,30 @@ notes:
     | `RANGE_VIEW_ATTR`（変更前・変更後の入れ物の属性）と、内部の `RANGE_BEFORE`・`RANGE_AFTER` | range-view・before・after・変更前 | 無し（入れ物は同じ class `html-marked` を持ち、見分けられない） | 別途新規作成する。付ける側の『html-body-diff』と検索する側で、同じ定数を使用する |
 
     定数は、複数のファイルで使用するため、本文の要素の class と属性の定数を持つこのファイルから公開する（判定フローチャート『設定値の置き場所』）。
+  描いた本文の片付け: '`mountMarkdown` は、`mount` の戻り値の `destroy` を、描いた要素をキーにした内部の `Map`（`drawnBodies`）に記録する。`renderMarkdown` の戻り値は要素のまま変えず、使用する側は `destroyMarkdown` に要素を指定して片付ける。`mount` の後の処理が例外を投げて原文を出す場合は、原文を配置する前に片付ける。`destroy` は要素を空にするため、画面から外した後に呼ぶ（モジュール構成『use-drawn-node』の補足「片付けの順」）'
+  描いた後のファイルの再確認: '`drawnBodies` の値は、`destroy` と、確認の状態（中止の合図・確認の途中か・途中に依頼を受けたか）を持つ。描いた直後の 1 回目も同じ状態で扱い、途中に `recheckDrawnFiles` を受けた場合は、終えた後に 1 回のみ再確認する。1 回目も `FILE_CHECK_TIMEOUT_MS` で打ち切り、バージョンの無い URL で読み込む（応答の無い `HEAD` が 1 件ある場合に、動画が表示されないままになるのを防ぐ）'
+  再利用と新規作成の判定（#1054）: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `bodyReferenceKey` | 参照・key・再描画・`collectMatches`・`findRecordIds` | このファイルの `linkBody`、『record-ids』の `findRecordIds` | 別に新規作成する。`findRecordIds` は ID のみを対象にし、用語のマーカーを扱わない |
+    | `termMatchesOf`（内部の関数。単語の一致と項目の ID） | マーカー・一致・`byWord`・`collectMatches` | このファイルの `linkBody` の前半 | 既存を広げる（`linkBody` から切り出し、`bodyReferenceKey` と共用する。判定と描画で一致の求め方が異なると、再描画が漏れるため） |
+    | `destroyMarkdown` | destroy・片付け・unmount | 無し（`destroy` を呼ぶ箇所が無い） | 別に新規作成する |
+    | `recheckDrawnFiles` | 再確認・`HEAD`・`ETag`・バージョン | このファイルの `versionFileSources` | 別に新規作成する。1 つの本文の問い合わせは `versionFileSources` を広げて使用し、こちらは描いた本文の全てを対象にして回数を制限する |
+    | `startFileCheck`・型 `DrawnBody`（内部。1 つの本文の確認の開始と状態） | 確認・check・flying・1 回にまとめる | 『use-single-flight』の `useSingleFlight` | 別に新規作成する。`useSingleFlight` は React のフックで、途中の依頼を捨てる。こちらは、終えた後に 1 回再実行する |
+    | `embedWarningOf`（内部。要素の後ろの警告） | embed-warning・nextElementSibling | このファイルの `watchEmbedFailures` にある同じ判定 2 か所 | 既存を広げる（3 か所目になるため 1 つにまとめる） |
+    | `reloadEmbed`（内部。警告の削除と読み込み直し） | load・読み込み直し・警告 | 無し | 別に新規作成する |
+    | `FILE_ATTRS`・`MEDIA_SOURCE_ATTRS`（内部の定数） | src・poster・data-media-src | このファイルの `FILE_SOURCE_SELECTORS` | `FILE_ATTRS` は `FILE_SOURCE_SELECTORS` から作成する。`MEDIA_SOURCE_ATTRS` は、警告の対象かという別の意味を持つため別に新規作成する |
+    | `INLINE_CODE`（内部の定数。インラインコードの正規表現） | インラインコード・`code` | このファイルの `linkBody`（描いた `code` の要素を探す）、`includes.ts` と `doc-export.ts` の `INLINE_CODE`（どちらも非公開） | 別に新規作成する。再描画の判定は描く前に実行し、要素を参照できない。2 つの `INLINE_CODE` は、インラインコードを行から除くための正規表現で、中の文字列を取得できず、HTML の `code` を対象にしない |
+    | `FILE_CHECK_TIMEOUT_MS` | 待ちの上限・timeout・7000 | 『thread-ids』の `REVEAL_TIMEOUT_MS` | 別に新規作成する。待つ対象と根拠の実測が異なる |
+  本文が参照する値の範囲: |-
+    `bodyReferenceKey` の対象は、`linkBody` がリンクとマーカーを付ける範囲を全て含める。
+
+    | 本文 | ID のリンク | 単語の一致 | インラインコードの単語 |
+    | --- | --- | --- | --- |
+    | 本文 | 対象 | 対象 | 対象 |
+    | 取り込み先 | 対象 | 対象外（`linkBody` が本文の行のみを照合する） | 対象 |
+    | 比較元 | 対象（`replaceChangedRanges` が変更前の HTML の範囲を本文の中へ配置する） | 対象外（同上） | 対象（削除したブロックの中を含む） |
+  ファイルの確認を待つ上限の配置先: '`FILE_CHECK_TIMEOUT_MS` は、判定フローチャート『設定値の置き場所』で「その場の名前付き変数」になる。使用する関数の近くに名前を付けて配置し、公開しない。秘匿値・実行の記録・環境ごとに変わる値ではない（q0・q3・q4 が NO）。非機能要件の実測から導く値で、実測し直した時にコードと一緒に変えるため、コードを変えずに調整する既定値にも該当しない（q6 が NO）。使用するのはこのファイルの 1 か所のみ（q7・q8・q9 が NO）'
 visibility: internal
 constants:
   - name: CONTEXT_CHARS
@@ -610,3 +831,9 @@ constants:
     usecase: 共通
     summary: 全ての段階の見出しのセレクター
     value: '"h1, h2, h3, h4, h5, h6"'
+  - name: FILE_CHECK_TIMEOUT_MS
+    title: ファイルの確認を待つ上限
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    summary: 1 回の確認の全ての `HEAD` を待つ上限のミリ秒（[非機能要件](id:NFR-489-1#requirements[描いた後のファイルの再確認を待つ上限])）
+    value: '7000'

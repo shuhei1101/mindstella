@@ -1,6 +1,6 @@
 // 本文の差分の描画。mdmark が描いた React の外部の DOM に手を入れる
 import { getLibrary } from "@/shared/adapters/libraries";
-import { CODE_BLOCK_ATTRS, DIAGRAM_SOURCE_ATTR, EMBEDDED_HTML_CLASS, HEADING_SELECTOR, HTML_BLOCK_CLASS, LINE_ATTR, renderDiagramSvg, renderMarkdown } from "@/shared/core/body-links";
+import { CODE_BLOCK_ATTRS, destroyMarkdown, DIAGRAM_SOURCE_ATTR, EMBEDDED_HTML_CLASS, HEADING_SELECTOR, HTML_BLOCK_CLASS, LINE_ATTR, renderDiagramSvg, renderMarkdown } from "@/shared/core/body-links";
 import { childMarks, COLORED_DIAGRAM_TYPES, diffDiagram, diffDiagramFromSource, diffInline, diffLineParts, LINE_DIFF_TIMEOUT_MS, pairedParts, pairEmbeddedHtml, type DiagramDiff, type InlineDiff, type JsDiff, type LinePart } from "@/shared/core/diff";
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { htmlBodyDiff } from "@/shared/core/html-body-diff";
@@ -75,7 +75,10 @@ export const replaceChangedRanges = ({ root, before, after }: { root: HTMLElemen
     // 選んだ時点の範囲を、範囲のマーカーで包んで描く
     const beforeView = renderMarkdown({ source: `<!-- html -->\n${pair.before}\n<!-- /html -->\n` });
     const beforeRange = beforeView.querySelector(`.${EMBEDDED_HTML_CLASS}`);
-    if (beforeRange === null) continue;
+    if (beforeRange === null) {
+      destroyMarkdown(beforeView);
+      continue;
+    }
     const marks = childMarksOf({ before: [...beforeRange.children].map(childSignature), after: [...element.children].map(childSignature) });
     marks?.forEach((mark, position) => {
       if (mark !== null) element.children[position]?.setAttribute("data-df", mark === "added" ? "add" : "chg");
@@ -85,6 +88,8 @@ export const replaceChangedRanges = ({ root, before, after }: { root: HTMLElemen
     element.replaceWith(placeholder);
     const diff = htmlBodyDiff({ before: pair.before, after: pair.after, marked: "", initial: "raw", heading: "埋め込んだ HTML", beforeView, afterView: element });
     placeholder.replaceWith(diff ?? element);
+    // 差分へ移した比較元は、移した先の本文と一緒に片付ける
+    if (diff === null) destroyMarkdown(beforeView);
   }
 };
 
@@ -261,7 +266,9 @@ export const decorateDiagrams = ({ root, before }: { root: HTMLElement; before: 
   const afterFigures = [...root.querySelectorAll<HTMLElement>("figure.diagram")];
   if (afterFigures.length === 0) return;
   const sourceOf = (figure: ParentNode): string => figure.querySelector(`[${DIAGRAM_SOURCE_ATTR}]`)?.getAttribute(DIAGRAM_SOURCE_ATTR) ?? "";
-  const beforeSources = [...renderMarkdown({ source: before }).querySelectorAll("figure.diagram")].map(sourceOf);
+  const beforeView = renderMarkdown({ source: before });
+  const beforeSources = [...beforeView.querySelectorAll("figure.diagram")].map(sourceOf);
+  destroyMarkdown(beforeView);
   const pairs = pairDiagrams({ before: beforeSources, after: afterFigures.map(sourceOf) });
   afterFigures.forEach((figure, position) => {
     const beforeSource = pairs[position];

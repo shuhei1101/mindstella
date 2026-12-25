@@ -338,28 +338,99 @@ const splitHash = (path: string): { file: string; hash: string } => {
   return at < 0 ? { file: path, hash: "" } : { file: path.slice(0, at), hash: path.slice(at) };
 };
 
-/** ファイルの今の `ETag` を `HEAD` で取得する。取得できなければ null */
-const fetchFileVersion = async (file: string): Promise<string | null> => {
+/** ファイルの今の `ETag` を `HEAD` で取得する。取得できなければ（中止を含む）null */
+const fetchFileVersion = async ({ file, signal }: { file: string; signal: AbortSignal }): Promise<string | null> => {
   try {
-    const response = await fetch(file, { method: "HEAD", cache: "no-store" });
+    const response = await fetch(file, { method: "HEAD", cache: "no-store", signal });
     return response.ok ? response.headers.get("ETag") : null;
   } catch {
-    // 問い合わせの失敗: バージョンを付けずに要求させる（無いファイルは watchEmbedFailures が警告を配置する）
+    // 問い合わせの失敗: 使用する側が、バージョンを付けないか、今の URL を保つ
     return null;
   }
 };
 
-/** `resolveFileSources` が控えた `data-file-{属性}` のパスごとに `HEAD` で `ETag` を取得し、`{パス}?v={ETag}` を元の属性に戻す（開き直すたびに問い合わせ、上書きしたファイルを新規バージョンの URL で要求させる） */
-export const versionFileSources = async (root: HTMLElement): Promise<void> => {
-  const targets = FILE_SOURCE_SELECTORS.flatMap(({ attr }) => [...root.querySelectorAll(`[${fileAttrOf(attr)}]`)].map((element) => ({ element, attr, path: element.getAttribute(fileAttrOf(attr)) ?? "" })));
+/** 本文の中でファイルを指す属性 */
+const FILE_ATTRS: readonly string[] = [...new Set(FILE_SOURCE_SELECTORS.map(({ attr }) => attr))];
+
+/** 読み込みの失敗の警告の対象になる属性（`poster` の失敗は警告しない） */
+const MEDIA_SOURCE_ATTRS: ReadonlySet<string> = new Set(["src", "data-media-src"]);
+
+/** 埋め込みの要素の後ろの警告。無ければ null */
+const embedWarningOf = (media: Element): Element | null => (media.nextElementSibling?.classList.contains("embed-warning") === true ? media.nextElementSibling : null);
+
+/** 読み込むファイルを替えた要素の警告を削除する。`source` は `src` を替えても読み込み直さないため、親の動画・音声を読み込み直す */
+const reloadEmbed = (element: Element): void => {
+  const media = element.tagName === "SOURCE" ? element.parentElement : element;
+  if (media === null) return;
+  embedWarningOf(media)?.remove();
+  if (media !== element && media instanceof HTMLMediaElement) media.load();
+};
+
+/** `resolveFileSources` が控えた `data-file-{属性}` のパスごとに `HEAD` で `ETag` を取得し、`{パス}?v={ETag}` を元の属性に設定する（開き直すたびに問い合わせ、上書きしたファイルを新規バージョンの URL で要求させる）。`recheck`（描いた後の再確認）では、値が変わる要素だけを替えて警告を削除し、取得できなければ変えない。`isCurrent` が偽なら応答を適用しない */
+export const versionFileSources = async ({ root, signal, isCurrent, recheck }: { root: HTMLElement; signal: AbortSignal; isCurrent: () => boolean; recheck: boolean }): Promise<void> => {
+  const targets = FILE_ATTRS.flatMap((attr) => [...root.querySelectorAll(`[${fileAttrOf(attr)}]`)].map((element) => ({ element, attr, path: element.getAttribute(fileAttrOf(attr)) ?? "" })));
   // 同じ本文の同じファイルは 1 回のみ問い合わせる
   const files = [...new Set(targets.map(({ path }) => splitHash(path).file))];
-  const versions = new Map(await Promise.all(files.map(async (file) => [file, await fetchFileVersion(file)] as const)));
+  const versions = new Map(await Promise.all(files.map(async (file) => [file, await fetchFileVersion({ file, signal })] as const)));
+  if (!isCurrent()) return;
   for (const { element, attr, path } of targets) {
     const { file, hash } = splitHash(path);
     const version = versions.get(file) ?? null;
-    element.setAttribute(attr, version === null ? path : `${file}?v=${encodeURIComponent(version)}${hash}`);
-    element.removeAttribute(fileAttrOf(attr));
+    if (version === null && recheck) continue;
+    const value = version === null ? path : `${file}?v=${encodeURIComponent(version)}${hash}`;
+    if (element.getAttribute(attr) === value) continue;
+    element.setAttribute(attr, value);
+    if (recheck && MEDIA_SOURCE_ATTRS.has(attr)) reloadEmbed(element);
+  }
+};
+
+/** 描いた本文の片付けと、ファイルの確認の状態 */
+type DrawnBody = {
+  /** mdmark の `destroy` */
+  destroy: () => void;
+  /** 途中の確認を中止する合図。確認していなければ null */
+  checking: AbortController | null;
+  /** 確認の途中に、次の確認の依頼を受けたか */
+  requested: boolean;
+};
+
+/** mdmark で描き、まだ片付けていない本文 */
+const drawnBodies = new Map<HTMLElement, DrawnBody>();
+
+/** 1 回の確認の全ての `HEAD` を待つ上限（ミリ秒）。100 件のファイルを指す本文で実測した最大 694 ミリ秒の 10 倍を切り上げた値 */
+const FILE_CHECK_TIMEOUT_MS = 7000;
+
+/** 描いた本文のファイルを確認し、途中に依頼を受けていれば、終えた後に 1 回だけ再確認する */
+const startFileCheck = ({ root, body, recheck }: { root: HTMLElement; body: DrawnBody; recheck: boolean }): void => {
+  const controller = new AbortController();
+  body.checking = controller;
+  const timer = setTimeout(() => { controller.abort(); }, FILE_CHECK_TIMEOUT_MS);
+  const isCurrent = (): boolean => drawnBodies.get(root) === body;
+  void versionFileSources({ root, signal: controller.signal, isCurrent, recheck }).then(() => {
+    clearTimeout(timer);
+    if (!isCurrent()) return;
+    body.checking = null;
+    if (!body.requested) return;
+    body.requested = false;
+    startFileCheck({ root, body, recheck: true });
+  });
+};
+
+/** 画面にある描いた本文の全てで、本文が指すファイルの再確認を始める（完了は待たない）。確認の途中の本文は、終えた後の 1 回にまとめる */
+export const recheckDrawnFiles = (): void => {
+  for (const [root, body] of drawnBodies) {
+    if (!root.isConnected) continue;
+    if (body.checking === null) startFileCheck({ root, body, recheck: true });
+    else body.requested = true;
+  }
+};
+
+/** `renderMarkdown` が描いた要素と、その中へ移した別の描いた要素を片付ける（要素は空になるため、画面から除いた後に呼ぶ）。原文を出した本文・片付けた本文では何もしない */
+export const destroyMarkdown = (root: HTMLElement): void => {
+  for (const [element, body] of [...drawnBodies].filter(([drawn]) => root.contains(drawn))) {
+    drawnBodies.delete(element);
+    body.checking?.abort();
+    body.destroy();
   }
 };
 
@@ -416,10 +487,12 @@ export const watchEmbedFailures = (root: HTMLElement): void => {
       const source = opener ?? target;
       if (source.dataset["embedPath"] === undefined) return;
       const media = opener ?? (target.tagName === "SOURCE" ? target.parentElement : target);
-      if (media === null || media.nextElementSibling?.classList.contains("embed-warning") === true) return;
+      if (media === null || embedWarningOf(media) !== null) return;
       const path = source.dataset["embedPath"];
-      void failureOf(target.getAttribute("src") ?? "").then((reason) => {
-        if (media.nextElementSibling?.classList.contains("embed-warning") === true) return;
+      const failed = target.getAttribute("src") ?? "";
+      void failureOf(failed).then((reason) => {
+        // 理由を決める間に再確認が URL を替えた要素は、読み込み直している
+        if (embedWarningOf(media) !== null || source.getAttribute(opener === null ? "src" : "data-media-src") !== failed) return;
         media.after(embedWarning({ reason, path }));
       });
     },
@@ -463,18 +536,20 @@ export const markClosedSections = ({ root, source, includes }: { root: HTMLEleme
   }
 };
 
-/** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能、`sideToc` が真なら右側の目次だけオンにする。描き直しは要素ごと作り直すので、返る `update`・`destroy` は使わない） */
+/** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能、`sideToc` が真なら右側の目次だけオンにする）。返る `destroy` は `destroyMarkdown` が呼ぶ */
 const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, diffSource, includes, stateKey }: { root: HTMLElement; markdown: string; table?: boolean; sideToc?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined; includes?: Record<string, string> | undefined; stateKey?: string | undefined }): void => {
   const map = mdmarkMapConfig();
   const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
-  mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, syntax: { url: syntaxUrl() }, media: mdmarkMediaConfig(), ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), ...(stateKey === undefined ? {} : { documentKey: stateKey }), mediaAutoplay: () => !isMediaBlocked(root) });
+  const handle = mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, syntax: { url: syntaxUrl() }, media: mdmarkMediaConfig(), ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), ...(stateKey === undefined ? {} : { documentKey: stateKey }), mediaAutoplay: () => !isMediaBlocked(root) });
+  const body: DrawnBody = { destroy: () => handle?.destroy?.(), checking: null, requested: false };
+  drawnBodies.set(root, body);
   markClosedSections({ root, source: markdown, includes });
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);
   // バージョンを付けた URL を待たずに描き終える
-  void versionFileSources(root);
+  startFileCheck({ root, body, recheck: false });
   trimBreakNewlines(root);
 };
 
@@ -753,6 +828,7 @@ export const renderMarkdown = ({ source, table, sideToc, base, diffSource, inclu
     host?.append(root);
     mountMarkdown({ root, markdown: source, table: table !== false, sideToc: sideToc === true, base, diffSource, includes, stateKey });
   } catch {
+    destroyMarkdown(root);
     return raw(["mdmark"]);
   }
   convertSourceLines({ root, source });
@@ -947,6 +1023,81 @@ const markableTextNodes = (block: Element): Text[] => {
   return nodes;
 };
 
+/** 本文の 1 つの一致。`line` は 1 始まりの行、`start`・`end` は行の中の位置、`ids` は一致した項目の ID（用語 → 資料 → 調査の順） */
+type TermMatch = { line: number; start: number; end: number; ids: string[] };
+
+/** 用語のタイトルと別名・資料と調査のエイリアスの単語ごとの項目の ID と、本文の行での一致を文書の順に返却する。`linkBody` と `bodyReferenceKey` が同じ一致を使用する */
+const termMatchesOf = ({ source, index, selfId }: { source: string; index: RecordIndex; selfId: string }): { byWord: Map<string, string[]>; matches: TermMatch[] } => {
+  // 単語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の単語は対象にしない
+  const byWord = new Map<string, string[]>();
+  for (const { kind, mark } of MARK_KINDS) {
+    for (const item of index.data[kind]) {
+      if (item.id === selfId || (!mark.include_withdrawn && item.withdrawn === true)) continue;
+      const words = mark.words === "title_and_aliases" ? [item.title, ...(item.aliases ?? [])] : (item.aliases ?? []);
+      // 同じ項目の同じ単語（用語のタイトルと同じ別名を含む）は 1 つにまとめる
+      for (const word of new Set(words.map((value) => value.trim()).filter((value) => value !== ""))) {
+        byWord.set(word, [...(byWord.get(word) ?? []), item.id]);
+      }
+    }
+  }
+  // 本文の単語の位置を mdmark に求める。単語ごとの用語（`meaning` が空だと照合しない）と、本文と単語そのものの文書を引き渡す
+  const words = [...byWord.keys()];
+  if (words.length === 0) return { byWord, matches: [] };
+  const documents: Record<string, string> = { "self.md": source };
+  const docs = [{ id: "self", path: "self.md", title: "self" }];
+  words.forEach((word, order) => {
+    documents[`w${String(order)}.md`] = word;
+    docs.push({ id: `w${String(order)}`, path: `w${String(order)}.md`, title: `w${String(order)}` });
+  });
+  const terms = words.map((word, order) => ({ id: `W-${String(order)}`, term: word, meaning: word }));
+  const { byDocument } = mdmarkOf().collectMatches({ index: { docs, terms }, documents });
+  // 正規化の後に同じになる単語は、まとまる先の用語に項目の ID をまとめる（用語 → 資料 → 調査の順）
+  const merged = new Map<string, string[]>();
+  words.forEach((word, order) => {
+    const hit = byDocument[`w${String(order)}`]?.find((match) => match.line === 1 && match.start === 0 && match.end === word.length);
+    if (hit === undefined) return;
+    merged.set(hit.id, [...(merged.get(hit.id) ?? []), ...(byWord.get(word) ?? [])]);
+  });
+  for (const [id, ids] of merged) {
+    const unique = [...new Set(ids)];
+    const rank = (itemId: string): number => MARK_KINDS.findIndex((entry) => entry.kind === index.byId.get(itemId)?.kind);
+    merged.set(id, unique.sort((a, b) => rank(a) - rank(b)));
+  }
+  const matches = (byDocument["self"] ?? []).flatMap(({ id, line, start, end }) => {
+    const ids = merged.get(id);
+    return ids === undefined ? [] : [{ line, start, end, ids }];
+  });
+  return { byWord, matches: matches.sort((a, b) => a.line - b.line || a.start - b.start) };
+};
+
+/** インラインコードと HTML の `code` の中身 */
+const INLINE_CODE = /(?<!`)(`+)(?!`)(?<markdown>.+?)(?<!`)\1(?!`)|<code\b[^>]*>(?<html>[^<]*)<\/code>/g;
+
+/** 再描画の要否を判定するために、`linkBody` がリンクとマーカーにするもの（本文・取り込み先・比較元の ID とインラインコードの単語、本文の単語の一致）を 1 つの文字列にまとめる。ツールチップが出す時に参照するタイトル・状態・意味は含めない。mdmark を読み込めていなければ空文字列 */
+export const bodyReferenceKey = ({
+  source,
+  includes = {},
+  base,
+  index,
+  selfId,
+  threads,
+}: {
+  source: string;
+  includes?: Record<string, string> | undefined;
+  base?: string | undefined;
+  index: RecordIndex;
+  selfId: string;
+  threads: LookupThread | null;
+}): string => {
+  if (missingLibraries(["mdmark"]).length > 0) return "";
+  const text = [source, ...Object.values(includes), ...(base === undefined ? [] : [base])].join("\n");
+  const isLinked = (id: string): boolean => (id.startsWith("TH-") ? threads !== null && resolveThreadId({ id, threads }) !== null : id !== selfId && index.byId.has(id));
+  const linked = new Set([...text.matchAll(RECORD_ID_PATTERN)].map(([id]) => id).filter(isLinked));
+  const { byWord, matches } = termMatchesOf({ source, index, selfId });
+  const codes = new Set([...text.matchAll(INLINE_CODE)].map(({ groups }) => (groups?.["markdown"] ?? groups?.["html"] ?? "").trim()));
+  return JSON.stringify([[...linked], matches, [...codes].flatMap((word) => (byWord.has(word) ? [[word, byWord.get(word)]] : []))]);
+};
+
 /** 描いた本文の文中（埋め込んだ HTML の範囲の中を含む）の、用語集の用語のタイトルと別名、資料・調査のエイリアスをマーカーに、記録にある項目の ID をリンクにする。単語の一致と一致の前の正規化は mdmark の `collectMatches` に任せる。`pre`・図・リンク・見出しの中は飛ばし、インラインコードは中身がちょうど単語か ID のときだけ適用する。押したときは既定の動作を止め、ID のリンクと用語 1 件だけに一致したマーカーはその項目の ID を `onOpen` に通知する（用語 2 件以上か、資料・調査にも一致したマーカーは通知せず、ツールチップを残す使用する側に任せる） */
 export const linkBody = ({
   root,
@@ -966,18 +1117,7 @@ export const linkBody = ({
   onOpenThread?: OpenThread;
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 }): void => {
-  // 単語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の単語は対象にしない
-  const byWord = new Map<string, string[]>();
-  for (const { kind, mark } of MARK_KINDS) {
-    for (const item of index.data[kind]) {
-      if (item.id === selfId || (!mark.include_withdrawn && item.withdrawn === true)) continue;
-      const words = mark.words === "title_and_aliases" ? [item.title, ...(item.aliases ?? [])] : (item.aliases ?? []);
-      // 同じ項目の同じ単語（用語のタイトルと同じ別名を含む）は 1 つにまとめる
-      for (const word of new Set(words.map((value) => value.trim()).filter((value) => value !== ""))) {
-        byWord.set(word, [...(byWord.get(word) ?? []), item.id]);
-      }
-    }
-  }
+  const { byWord, matches } = termMatchesOf({ source, index, selfId });
   // 項目のマーカーと、押したときの動き。用語 2 件以上か、資料・調査にも一致したマーカーは、ツールチップの中のリンクで移る先を選ぶ
   const termMark = ({ text, ids }: { text: string; ids: string[] }): HTMLElement => {
     const multi = ids.length > 1 || ids.some((id) => !isDirectLink(index.byId.get(id)?.kind));
@@ -1023,29 +1163,7 @@ export const linkBody = ({
     node.replaceWith(...parts.filter((part) => part !== ""));
   };
 
-  // 本文の単語の位置を mdmark に求める。単語ごとの用語（`meaning` が空だと照合しない）と、本文と単語そのものの文書を引き渡す
-  const words = [...byWord.keys()];
-  if (words.length > 0) {
-    const documents: Record<string, string> = { "self.md": source };
-    const docs = [{ id: "self", path: "self.md", title: "self" }];
-    words.forEach((word, order) => {
-      documents[`w${String(order)}.md`] = word;
-      docs.push({ id: `w${String(order)}`, path: `w${String(order)}.md`, title: `w${String(order)}` });
-    });
-    const terms = words.map((word, order) => ({ id: `W-${String(order)}`, term: word, meaning: word }));
-    const { byDocument } = mdmarkOf().collectMatches({ index: { docs, terms }, documents });
-    // 正規化の後に同じになる単語は、まとまる先の用語に項目の ID をまとめる（用語 → 資料 → 調査の順）
-    const merged = new Map<string, string[]>();
-    words.forEach((word, order) => {
-      const hit = byDocument[`w${String(order)}`]?.find((match) => match.line === 1 && match.start === 0 && match.end === word.length);
-      if (hit === undefined) return;
-      merged.set(hit.id, [...(merged.get(hit.id) ?? []), ...(byWord.get(word) ?? [])]);
-    });
-    for (const [id, ids] of merged) {
-      const unique = [...new Set(ids)];
-      const rank = (itemId: string): number => MARK_KINDS.findIndex((entry) => entry.kind === index.byId.get(itemId)?.kind);
-      merged.set(id, unique.sort((a, b) => rank(a) - rank(b)));
-    }
+  if (matches.length > 0) {
     // 一致が属するブロック（埋め込んだ HTML の範囲の中の行は範囲、それ以外は行を含む最も後の `data-line-start` の要素）
     const lines = source.split("\n");
     const lineBlocks = [...root.querySelectorAll(`[${LINE_ATTR}]`)];
@@ -1067,11 +1185,9 @@ export const linkBody = ({
     // ブロックごとの、マーカーの対象になる文字のノードと、前の一致の後ろの位置
     const cursors = new Map<Element, { nodes: Text[]; at: number; offset: number }>();
     const planned = new Map<Text, { start: number; end: number; mark: HTMLElement }[]>();
-    const matches = [...(byDocument["self"] ?? [])].sort((a, b) => a.line - b.line || a.start - b.start);
     for (const match of matches) {
-      const ids = merged.get(match.id);
       const block = blockOfLine(match.line);
-      if (ids === undefined || block === null) continue;
+      if (block === null) continue;
       const original = (lines[match.line - 1] ?? "").slice(match.start, match.end);
       let cursor = cursors.get(block);
       if (cursor === undefined) {
@@ -1089,7 +1205,7 @@ export const linkBody = ({
           cursor.at = at;
           cursor.offset = found + original.length;
           const ranges = planned.get(node) ?? [];
-          ranges.push({ start: found, end: found + original.length, mark: termMark({ text: original, ids }) });
+          ranges.push({ start: found, end: found + original.length, mark: termMark({ text: original, ids: match.ids }) });
           planned.set(node, ranges);
           break search;
         }

@@ -9,7 +9,8 @@ describe("DomHost", () => {
     // 準備
     const before = document.createElement("p");
     before.textContent = "前の本文";
-    const destroy = vi.fn();
+    let childrenInDestroy: Node[] = [];
+    const destroy = vi.fn(() => { childrenInDestroy = [...host.childNodes]; });
     const { container, rerender } = render(<DomHost create={() => ({ node: before, destroy })} />);
     const host = container.firstElementChild as HTMLElement;
     const after = document.createElement("p");
@@ -27,6 +28,7 @@ describe("DomHost", () => {
     // 検証
     expect(childrenInCreate).toEqual([before]);
     expect([...host.childNodes]).toEqual([after]);
+    expect(childrenInDestroy).toEqual([after]);
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 

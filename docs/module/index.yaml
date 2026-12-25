@@ -614,3 +614,7 @@ items:
     summary: ストーリーの play で、操作が有効になるまで待って操作する共通の処理
   - page: MOD-1053-1.tsx.yaml
     summary: 画面のストーリーを、URL の search を持つルーターの中で描く
+  - page: MOD-1054-1.ts.yaml
+    summary: プレビュー / use-drawn-node
+  - page: MOD-1054-2.ts.yaml
+    summary: プレビュー / use-latest
