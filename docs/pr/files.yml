@@ -6047,3 +6047,9 @@ files:
   tags:
   - topic:pr
   - pr:1062
+- path: 1063/README.md
+  name: 'PR #1063 目次と概要'
+  description: 'PR #1063「録音中に本文の `{autoplay}` の動画・音声が再生を始めないことを、mdmark の対応後の配布物で確認する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1063
