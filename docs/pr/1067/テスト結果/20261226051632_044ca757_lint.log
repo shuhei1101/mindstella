@@ -1,0 +1,3007 @@
+実装の前の実行。違反は全て、追加したテストが参照する body_check.py・mdmark_cli.py などの実装が無いことによる（import の並びの違反を含む）。import-linter・tsc・ESLint・Stylelint の違反は無い。
+
+$ （テスト実行方法の lint の全件実行）
+(rc=0; ruff check plugins tests tools || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_body_check.py:3:1
+   |
+ 1 |   """body_check.py（点検待ちの本文の点検・プレビューに出る警告の選別・結果の確定）の単体テスト。"""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import logging
+ 6 | | import re
+ 7 | | import threading
+ 8 | | from pathlib import Path
+ 9 | | from typing import TYPE_CHECKING, cast
+10 | |
+11 | | import pytest
+12 | | import yaml
+13 | |
+14 | | import body_check
+15 | | from body_check import BodyInspection, InspectedBody
+16 | | from json_values import as_dict
+17 | | from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
+18 | | from text_serve import TEXT_MAX_BYTES
+   | |_____________________________________^
+19 |
+20 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+   |
+10 |
+11 + import body_check
+12 | import pytest
+13 | import yaml
+14 + from body_check import BodyInspection, InspectedBody
+15 + from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
+16 |
+   - import body_check
+   - from body_check import BodyInspection, InspectedBody
+17 | from json_values import as_dict
+   - from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
+18 | from text_serve import TEXT_MAX_BYTES
+   |
+
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_commands.py:3:1
+   |
+ 1 |   """commands.py（ツールごとの処理）の単体テスト。"""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import json
+ 6 | | import logging
+ 7 | | import os
+ 8 | | from contextlib import AbstractContextManager, contextmanager
+ 9 | | from typing import TYPE_CHECKING, cast
+10 | |
+11 | | import payload_helpers
+12 | | import pytest
+13 | | import yaml
+14 | | from export_helpers import (
+15 | |     make_fetch,
+16 | |     make_responses,
+17 | |     mdmark_url,
+18 | |     write_export_preview_dir,
+19 | | )
+20 | |
+21 | | import body_check
+22 | | import builder
+23 | | import commands
+24 | | import errors
+25 | | import migrator
+26 | | import read_point
+27 | | import readme
+28 | | import state
+29 | | import store
+30 | | from errors import (
+31 | |     ArgumentError,
+32 | |     SchemaMismatchError,
+33 | |     WorkspaceNotFoundError,
+34 | | )
+35 | | from fakes import ignoring_args
+36 | | from json_values import as_dict, as_dicts, as_list
+37 | | from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
+38 | | from versions import parse_release_version
+39 | | from workspace_fixtures import RECORD_DIR, write_yaml
+40 | | from workspace_id import workspace_id_of
+   | |________________________________________^
+41 |
+42 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+   |
+10 |
+11 + import body_check
+12 | import payload_helpers
+--------------------------------------------------------------------------------
+21 |
+   - import body_check
+22 | import builder
+   |
+
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_mdmark_cli.py:3:1
+   |
+ 1 |   """mdmark_cli.py（Node.js の確認・mdmark の CLI の取得と削除・check の実行）の単体テスト。"""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import logging
+ 6 | | import os
+ 7 | | import shutil
+ 8 | | import subprocess
+ 9 | | from pathlib import Path
+10 | | from typing import TYPE_CHECKING, cast
+11 | |
+12 | | import pytest
+13 | |
+14 | | import mdmark_cli
+15 | | from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
+   | |_______________________________________________________________________________^
+16 |
+17 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+   |
+11 |
+   - import pytest
+   -
+12 | import mdmark_cli
+13 + import pytest
+14 | from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
+   |
+
+Found 3 errors.
+[*] 3 fixable with `--fix`.
+updated undefined with 345 errors (went up by 304)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:14:8 - error: Import "body_check" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:15:6 - error: Import "body_check" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:15:24 - error: Type of "BodyInspection" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:15:40 - error: Type of "InspectedBody" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:17:6 - error: Import "mdmark_cli" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:17:24 - error: Type of "CliFailedError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:17:40 - error: Type of "CliIssue" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:17:50 - error: Type of "CliUnavailableError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:17:71 - error: Type of "MdmarkCli" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:25:25 - error: "BodyWarning" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:25:25 - error: Type of "BodyWarning" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:33:1 - error: Type of "CLI" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:47:9 - error: Type of parameter "text" is partially unknown
+    Parameter type is "(str) -> list[Unknown]" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:47:59 - error: Return type of lambda, "list[Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:48:9 - error: Type of parameter "config" is partially unknown
+    Parameter type is "() -> list[Unknown]" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:54:9 - error: Type of "_text" is partially unknown
+    Type of "_text" is "(str) -> list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:55:9 - error: Type of "_config" is partially unknown
+    Type of "_config" is "() -> list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:57:9 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:58:15 - error: Type of parameter "_cli" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:67:16 - error: Type of "_text" is partially unknown
+    Type of "_text" is "(str) -> list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:67:16 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:67:59 - error: Type of "_config" is partially unknown
+    Type of "_config" is "() -> list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:70:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:73:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:81:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:87:5 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:93:12 - error: Type of parameter "warnings" is partially unknown
+    Parameter type is "Sequence[Unknown]" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:95:67 - error: Type of "warning" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:98:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:103:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:107:5 - error: Type of parameter "warnings" is partially unknown
+    Parameter type is "tuple[Unknown, ...]" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:113:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:123:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:124:6 - error: Type of parameter "bodies" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:130:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:131:23 - error: Type of "id" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:131:23 - error: Argument type is partially unknown
+    Argument corresponds to parameter "iterable" in function "__new__"
+    Argument type is "Generator[Unknown, None, None]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:131:35 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:159:31 - error: Return type of lambda, "list[Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:162:24 - error: Return type of lambda, "list[Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:167:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:167:14 - error: Type of "inspect_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:171:5 - error: Type of "first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:171:12 - error: Type of "second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:171:21 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:172:19 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:172:19 - error: Argument type is unknown
+    Argument corresponds to parameter "warnings" in function "_spots" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:173:12 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:174:13 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:174:29 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:175:13 - error: Type of "waiting" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:175:29 - error: Type of "unavailable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:175:49 - error: Type of "failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:175:64 - error: Type of "version" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:182:65 - error: Type of "PREVIEW_FEATURES" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:205:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:205:14 - error: Type of "inspect_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:214:13 - error: Type of "waiting" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:214:29 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:217:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:223:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:232:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(*_args: object) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:233:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(*_args: object) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:234:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(*_args: object) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:241:5 - error: Type of parameter "prepare" is partially unknown
+    Parameter type is "(Path, str) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:253:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:253:14 - error: Type of "inspect_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:257:24 - error: Type of parameter "_" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:262:19 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:262:19 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:262:19 - error: Argument type is unknown
+    Argument corresponds to parameter "warnings" in function "_spots" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:263:12 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:263:12 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:264:18 - error: Type of "unavailable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:264:18 - error: Argument type is unknown
+    Argument corresponds to parameter "o" in function "__new__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:264:44 - error: Type of "failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:264:44 - error: Argument type is unknown
+    Argument corresponds to parameter "o" in function "__new__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:267:5 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:272:12 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:275:5 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:297:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:297:14 - error: Type of "inspect_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:301:13 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:301:31 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:301:39 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:302:12 - error: Type of "failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:317:9 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:320:16 - error: Return type, "list[Unknown]", is partially unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:323:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:323:14 - error: Type of "inspect_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:329:41 - error: Return type of lambda, "list[Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:333:13 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:333:31 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:333:39 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:334:12 - error: Type of "failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:347:24 - error: Return type of lambda, "list[Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:353:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:353:14 - error: Type of "inspect_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:357:12 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:357:12 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:358:12 - error: Type of "bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:358:12 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:368:43 - error: Type of "name" is Any (reportAny)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:368:49 - error: Type of "value" is Any (reportAny)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:370:43 - error: Type of "PREVIEW_FEATURES" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:379:5 - error: Type of "inspection" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:380:9 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:381:9 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:384:5 - error: Type of "outcome" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:384:15 - error: Type of "settle_inspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:386:13 - error: Type of "status" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:386:29 - error: Type of "reason" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:387:50 - error: Type of "warning" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:387:61 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:392:12 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:418:5 - error: Type of "inspection" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:418:30 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:421:9 - error: Type of "outcome" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:421:19 - error: Type of "settle_inspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:423:13 - error: Type of "status" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:423:29 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:423:47 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:424:12 - error: Type of "reason" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:443:5 - error: Type of "inspection" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:443:30 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:445:5 - error: Type of "outcome" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:445:15 - error: Type of "settle_inspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:447:12 - error: Type of "status" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:448:12 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:449:31 - error: Type of "warning" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:449:42 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:456:13 - error: Argument type is unknown
+    Argument corresponds to parameter "values" in function "param" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:456:25 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:463:13 - error: Argument type is unknown
+    Argument corresponds to parameter "values" in function "param" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:463:25 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:466:13 - error: Argument type is unknown
+    Argument corresponds to parameter "values" in function "param" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:466:25 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:468:22 - error: Argument type is unknown
+    Argument corresponds to parameter "values" in function "param" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:474:5 - error: Type of parameter "inspection" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:484:5 - error: Type of "outcome" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:484:15 - error: Type of "settle_inspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:484:67 - error: Type of "waiting" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:484:67 - error: Argument type is unknown
+    Argument corresponds to parameter "iterable" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:486:12 - error: Type of "status" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:487:12 - error: Type of "reason" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:487:31 - error: Type of "unavailable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:487:57 - error: Type of "failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:488:12 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:501:5 - error: Type of "warnings" is partially unknown
+    Type of "warnings" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:503:5 - error: Type of "lines" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:503:13 - error: Type of "warning_lines" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:505:16 - error: Argument type is unknown
+    Argument corresponds to parameter "obj" in function "len" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:536:5 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:536:12 - error: Type of "_inspect_includes" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:538:19 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:538:19 - error: Argument type is unknown
+    Argument corresponds to parameter "warnings" in function "_spots" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:539:39 - error: Type of "markers" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:540:12 - error: Type of "files" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:541:12 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:573:5 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:573:12 - error: Type of "_inspect_includes" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:575:16 - error: Type of "warnings" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:575:16 - error: Argument type is unknown
+    Argument corresponds to parameter "obj" in function "len" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:576:16 - error: Type of "files" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:576:16 - error: Argument type is unknown
+    Argument corresponds to parameter "iterable" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:597:5 - error: Type of "issue" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:599:5 - error: Type of "shown" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:599:13 - error: Type of "_is_shown" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:607:5 - error: Type of "issue" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:610:9 - error: Type of "shown" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_body_check.py:610:17 - error: Type of "_is_shown" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py:332:5 - error: Type of "detect" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py:332:14 - error: Cannot access attribute "detect" for class "ChangeDetector"
+    Attribute "detect" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py:333:5 - error: Type of "detect" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py:333:14 - error: Cannot access attribute "detect" for class "ChangeDetector"
+    Attribute "detect" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py:362:5 - error: Type of "detect_now" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_change_detection.py:362:22 - error: "detect_now" is not a known attribute of module "change_detection" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:621:5 - error: Type of "markers" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:621:15 - error: Type of "include_markers" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:621:23 - error: "include_markers" is not a known attribute of module "checker" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:623:14 - error: Type of "line" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:623:27 - error: Type of "sole" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:623:44 - error: Type of "marker" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:624:13 - error: Type of "path" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:624:29 - error: Type of "marker" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:641:5 - error: Type of "sole" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:641:12 - error: Type of "is_sole_marker_line" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:641:20 - error: "is_sole_marker_line" is not a known attribute of module "checker" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:671:5 - error: Type of "target" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:671:14 - error: Type of "resolve_include" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:671:22 - error: "resolve_include" is not a known attribute of module "checker" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:673:13 - error: Type of "path" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:673:26 - error: Type of "kind" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_checker.py:673:39 - error: Type of "text" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:21:8 - error: Import "body_check" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:58:25 - error: "BodyWarning" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:58:25 - error: Type of "BodyWarning" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:117:5 - error: Function declaration "_read_changes" is obscured by a declaration of the same name (reportRedeclaration)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1055:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1060:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1060:81 - error: Type of "InspectedBody" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1063:12 - error: Type of "InspectedBody" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1063:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1073:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1073:18 - error: Type of parameter "bodies" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1073:26 - error: Type of "InspectedBody" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1073:55 - error: Type of "BodyInspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1075:12 - error: Type of "BodyInspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1075:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1076:23 - error: Type of "id" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1076:23 - error: Argument type is partially unknown
+    Argument corresponds to parameter "iterable" in function "__new__"
+    Argument type is "Generator[Unknown, None, None]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1076:35 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1079:28 - error: Type of "finished" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1079:28 - error: Argument type is partially unknown
+    Argument corresponds to parameter "iterable" in function "all"
+    Argument type is "Generator[Unknown, None, None]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1079:46 - error: Type of "body" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1119:24 - error: Type of "BodyWarningsError" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1119:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1119:31 - error: "BodyWarningsError" is not a known attribute of module "errors" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1119:53 - error: Type of "exc_info" is partially unknown
+    Type of "exc_info" is "ExceptionInfo[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1121:61 - error: No parameter named "inspection" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1121:84 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1123:12 - error: Type of "value" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1123:12 - error: Type of "lines" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1132:41 - error: Type of "BODY_WARNINGS_MESSAGE" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1132:48 - error: "BODY_WARNINGS_MESSAGE" is not a known attribute of module "errors" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1156:13 - error: No parameter named "inspection" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1156:36 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1157:13 - error: No parameter named "force" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1172:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1173:36 - error: No parameter named "inspection" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1173:59 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1173:92 - error: No parameter named "force" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1199:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1200:36 - error: No parameter named "inspection" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1200:59 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1200:78 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1231:36 - error: No parameter named "warning_lines" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1246:9 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1246:76 - error: Type of "BodyInspection" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1249:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1249:28 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1252:53 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(target: Path, waiting: list[str], *, state_root: Path) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1254:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1254:14 - error: Type of "prepare_commit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1254:23 - error: "prepare_commit" is not a known attribute of module "commands" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1257:34 - error: Argument type is unknown
+    Argument corresponds to parameter "bodies" in function "_inspection" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1284:9 - error: Type of "prepare_commit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_commands.py:1284:18 - error: "prepare_commit" is not a known attribute of module "commands" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:877:15 - error: Type of "SetBodyCheck" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:877:23 - error: "SetBodyCheck" is not a known attribute of module "history" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:882:5 - error: Type of "committed" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:882:16 - error: Type of "change_set" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:882:72 - error: No parameter named "body_check" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:885:12 - error: Type of "get" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:899:5 - error: Type of "ids" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:899:11 - error: Type of "waiting_bodies" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:899:19 - error: "waiting_bodies" is not a known attribute of module "history" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:906:33 - error: Type "dict[str, int | list[ChangeSet] | Pending | object | dict[str, list[dict[str, str]]]]" is not assignable to return type "Changes"
+    "body_check" is an undefined item in type "Changes" (reportReturnType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:914:5 - error: Type of "noted" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:914:13 - error: Type of "note_body_waiting" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:914:21 - error: "note_body_waiting" is not a known attribute of module "history" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:914:39 - error: Type of "note_body_waiting" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:914:47 - error: "note_body_waiting" is not a known attribute of module "history" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:931:5 - error: Type of "dropped" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:931:15 - error: Type of "drop_body_waiting" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_history.py:931:23 - error: "drop_body_waiting" is not a known attribute of module "history" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:14:8 - error: Import "mdmark_cli" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:15:6 - error: Import "mdmark_cli" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:15:24 - error: Type of "CliFailedError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:15:40 - error: Type of "CliIssue" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:15:50 - error: Type of "CliUnavailableError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:15:71 - error: Type of "MdmarkCli" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:32:1 - error: Type of "CLI" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:96:5 - error: Type of "cli" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:96:11 - error: Type of "prepare_cli" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:109:5 - error: Type of "cli" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:109:11 - error: Type of "prepare_cli" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:113:12 - error: Type of "script" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:113:12 - error: Type of "is_file" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:140:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:141:9 - error: Type of "prepare_cli" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:178:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:179:9 - error: Type of "prepare_cli" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:188:5 - error: Type of "_install" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:215:5 - error: Type of "_install" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:236:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:237:9 - error: Type of "_install" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:256:25 - error: Type of "shutil" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:256:25 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:259:9 - error: Type of "_remove_unused" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:271:13 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "list[Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:276:13 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "list[Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:282:63 - error: Type of parameter "expected" is partially unknown
+    Parameter type is "list[Unknown]" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:294:5 - error: Type of "issues" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:294:14 - error: Type of "run_cli_check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:322:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:322:57 - error: Type of "exc_info" is partially unknown
+    Type of "exc_info" is "ExceptionInfo[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:323:9 - error: Type of "run_cli_check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_mdmark_cli.py:324:24 - error: Type of "value" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_server.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_server.py:1213:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_server.py:1213:84 - error: No parameter named "before_lock" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_server.py:1216:12 - error: Type of "is_error" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_server.py:1693:15 - error: Type of "BodyWarningsError" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-server-commit-body-check/tests/unit/scripts/test_server.py:1693:22 - error: "BodyWarningsError" is not a known attribute of module "errors" (reportAttributeAccessIssue)
+304 errors, 0 warnings, 0 notes
+--- .basedpyright/baseline.json	2026-12-26 04:08:03.501322645 +0900
++++ /tmp/tmp.d1WzmJcMzt	2026-12-26 05:15:33.053039462 +0900
+@@ -373,6 +373,2452 @@
+                     "lineCount": 1
+                 }
+             }
++        ],
++        "./tests/unit/scripts/test_body_check.py": [
++            {
++                "code": "reportMissingImports",
++                "range": {
++                    "startColumn": 7,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportMissingImports",
++                "range": {
++                    "startColumn": 5,
++                    "endColumn": 15,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 39,
++                    "endColumn": 52,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportMissingImports",
++                "range": {
++                    "startColumn": 5,
++                    "endColumn": 15,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 39,
++                    "endColumn": 47,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 49,
++                    "endColumn": 68,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 70,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 0,
++                    "endColumn": 3,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 12,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownLambdaType",
++                "range": {
++                    "startColumn": 58,
++                    "endColumn": 60,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 18,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 20,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 16,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 18,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 72,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 58,
++                    "endColumn": 70,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 12,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 18,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 16,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 19,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 66,
++                    "endColumn": 73,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 12,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 12,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 5,
++                    "lineCount": 8
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 15,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 5,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 5,
++                    "lineCount": 7
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 29,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 48,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 34,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownLambdaType",
++                "range": {
++                    "startColumn": 30,
++                    "endColumn": 15,
++                    "lineCount": 3
++                }
++            },
++            {
++                "code": "reportUnknownLambdaType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 9,
++                    "lineCount": 3
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 9,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 20,
++                    "endColumn": 33,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 28,
++                    "endColumn": 43,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 28,
++                    "endColumn": 46,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 48,
++                    "endColumn": 61,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 63,
++                    "endColumn": 77,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 64,
++                    "endColumn": 91,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 28,
++                    "endColumn": 41,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 19,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 41,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownLambdaType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 43,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 43,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 17,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 17,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 43,
++                    "endColumn": 56,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 43,
++                    "endColumn": 56,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 20,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 13,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 16,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 30,
++                    "endColumn": 34,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 38,
++                    "endColumn": 51,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 13,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownLambdaType",
++                "range": {
++                    "startColumn": 40,
++                    "endColumn": 47,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 30,
++                    "endColumn": 34,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 38,
++                    "endColumn": 51,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownLambdaType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 9,
++                    "lineCount": 4
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAny",
++                "range": {
++                    "startColumn": 42,
++                    "endColumn": 46,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAny",
++                "range": {
++                    "startColumn": 48,
++                    "endColumn": 53,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 42,
++                    "endColumn": 69,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 57,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 42,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 28,
++                    "endColumn": 42,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 49,
++                    "endColumn": 56,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 60,
++                    "endColumn": 76,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 27,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 29,
++                    "endColumn": 91,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 15,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 46,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 28,
++                    "endColumn": 44,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 46,
++                    "endColumn": 62,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 29,
++                    "endColumn": 78,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 42,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 27,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 30,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 41,
++                    "endColumn": 57,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 87,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 57,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 73,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 57,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 73,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 57,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 34,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 42,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 66,
++                    "endColumn": 84,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 66,
++                    "endColumn": 84,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 30,
++                    "endColumn": 52,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 56,
++                    "endColumn": 73,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 27,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 12,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 9,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 20,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 8,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 39,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 38,
++                    "endColumn": 50,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 21,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 8,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 39,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 28,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 28,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 9,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 9,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 9,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 13,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 16,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            }
++        ],
++        "./tests/unit/scripts/test_change_detection.py": [
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 19,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 19,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 19,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 19,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            }
++        ],
++        "./tests/unit/scripts/test_checker.py": [
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 24,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 26,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 43,
++                    "endColumn": 49,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 23,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 28,
++                    "endColumn": 34,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 8,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 19,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 23,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 25,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 38,
++                    "endColumn": 49,
++                    "lineCount": 1
++                }
++            }
++        ],
++        "./tests/unit/scripts/test_commands.py": [
++            {
++                "code": "reportMissingImports",
++                "range": {
++                    "startColumn": 7,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportRedeclaration",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 14,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 80,
++                    "endColumn": 104,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 35,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 5,
++                    "lineCount": 8
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 15,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 17,
++                    "endColumn": 23,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 25,
++                    "endColumn": 49,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 54,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 5,
++                    "lineCount": 7
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 29,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 48,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 34,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 27,
++                    "endColumn": 40,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 27,
++                    "endColumn": 59,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 45,
++                    "endColumn": 49,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 47,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 47,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 30,
++                    "endColumn": 47,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 52,
++                    "endColumn": 60,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 60,
++                    "endColumn": 70,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 83,
++                    "endColumn": 113,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 40,
++                    "endColumn": 68,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 47,
++                    "endColumn": 68,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 22,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 35,
++                    "endColumn": 65,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 35,
++                    "endColumn": 45,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 58,
++                    "endColumn": 88,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 91,
++                    "endColumn": 96,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 35,
++                    "endColumn": 45,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 58,
++                    "endColumn": 75,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 77,
++                    "endColumn": 110,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 35,
++                    "endColumn": 48,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 16,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 75,
++                    "endColumn": 100,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 45,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 27,
++                    "endColumn": 44,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 52,
++                    "endColumn": 60,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 36,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 33,
++                    "endColumn": 50,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 17,
++                    "endColumn": 31,
++                    "lineCount": 1
++                }
++            }
++        ],
++        "./tests/unit/scripts/test_history.py": [
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 34,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 34,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 13,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 15,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 71,
++                    "endColumn": 81,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 25,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 7,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 10,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 18,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportReturnType",
++                "range": {
++                    "startColumn": 32,
++                    "endColumn": 44,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 9,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 20,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 38,
++                    "endColumn": 63,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 46,
++                    "endColumn": 63,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 11,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 39,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 22,
++                    "endColumn": 39,
++                    "lineCount": 1
++                }
++            }
++        ],
++        "./tests/unit/scripts/test_mdmark_cli.py": [
++            {
++                "code": "reportMissingImports",
++                "range": {
++                    "startColumn": 7,
++                    "endColumn": 17,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportMissingImports",
++                "range": {
++                    "startColumn": 5,
++                    "endColumn": 15,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 39,
++                    "endColumn": 47,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 49,
++                    "endColumn": 68,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 70,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 0,
++                    "endColumn": 3,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 7,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 10,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 7,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 10,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 21,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 29,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 42,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 30,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 30,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 23,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 23,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 27,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 41,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 24,
++                    "endColumn": 41,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 33,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 79,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 12,
++                    "endColumn": 99,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownParameterType",
++                "range": {
++                    "startColumn": 62,
++                    "endColumn": 70,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 13,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownArgumentType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 56,
++                    "endColumn": 64,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 8,
++                    "endColumn": 32,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 23,
++                    "endColumn": 37,
++                    "lineCount": 1
++                }
++            }
++        ],
++        "./tests/unit/scripts/test_server.py": [
++            {
++                "code": "reportUnknownVariableType",
++                "range": {
++                    "startColumn": 4,
++                    "endColumn": 10,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportCallIssue",
++                "range": {
++                    "startColumn": 83,
++                    "endColumn": 94,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 11,
++                    "endColumn": 26,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportUnknownMemberType",
++                "range": {
++                    "startColumn": 14,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            },
++            {
++                "code": "reportAttributeAccessIssue",
++                "range": {
++                    "startColumn": 21,
++                    "endColumn": 38,
++                    "lineCount": 1
++                }
++            }
+         ]
+     }
+ }
+\ No newline at end of file
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 73 files, 344 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード 1
