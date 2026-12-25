@@ -29,6 +29,7 @@ import resume
 import sessions
 import state
 import threads
+from claude_input import InputTargets
 from errors import ApiError, WriteFailedError
 from fakes import fake_like, ignoring_args
 from home_settings import HomeSettings
@@ -163,6 +164,7 @@ class SessionsContext:
     write_lock: threading.Lock = field(default_factory=threading.Lock)
     home: HomeSettings = field(default_factory=lambda: HomeSettings(None, release_on_limit=True))
     migration_gate: MigrationGate = field(default_factory=MigrationGate)
+    input_targets: InputTargets = field(default_factory=InputTargets)
 
 
 class FakeClock:
