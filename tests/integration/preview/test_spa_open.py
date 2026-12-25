@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 import pytest
 import yaml
 from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
+from preview_body_scroll_helpers import SETTLED_SCROLL_TOP_JS, block_web_fonts
 from preview_body_state_helpers import (
     CLOSED_MARKER,
     assert_changed_state,
@@ -85,6 +86,34 @@ from preview_library_helpers import (
     wait_script_drawn,
 )
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
+from preview_rerender_helpers import (
+    BODY_REGION,
+    FILE_BODY,
+    MEDIA_BODY,
+    MEDIA_HTML,
+    REFERENCE_TEXT,
+    SETTLE_MS,
+    VOICE_MP3,
+    HeadGate,
+    RequestLog,
+    assert_kept,
+    assert_tip,
+    file_version,
+    file_video,
+    keep_mark,
+    min_scroll_top,
+    open_drawn,
+    put_file,
+    rename_item,
+    respond_network_error,
+    respond_not_found,
+    respond_server_error,
+    rewritten_body,
+    seek_videos,
+    video_positions,
+    watch_scroll_top,
+    write_kind,
+)
 from preview_review_edit_helpers import (
     FIRST_BODY,
     RECORDING_NAME,
@@ -151,7 +180,7 @@ from workspace_fixtures import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from session_fixtures import SessionWorld
@@ -3850,3 +3879,279 @@ def test_normal_when_raised_local_rule_in_trail(
     page.get_by_role("button", name="コメントの一覧を閉じる").click(trial=True)
     expect(page).to_have_url(re.compile(r"[?&]thread=TH-2"))
     expect(pressed).to_be_focused()
+
+
+# ─── 開いている本文の再描画とファイルの再確認（制約「本文を再描画する条件」「描いた後のファイルの再確認」） ───
+
+# 描いた要素: 詳細の本文・HTML の本文の枠・検討事項の背景・スレッドの書き込み
+DRAWN_BODY = "[data-body-view] .md"
+DRAWN_HTML = "[data-body-view] iframe.html-frame"
+DRAWN_LEAD = "[data-key=lead] .md"
+DRAWN_POST = "[data-side-panel] [data-part=body]"
+
+# 利用者の未読があるときの、トップバーのコメントのボタン
+UNREAD_BUTTON = 'header button[aria-label^="コメント（未読あり"]'
+
+# 詳細の本文を並べ替えた後の、表の 1 列目
+SORTED_CELLS = f"{DRAWN_BODY} .mdmark-table tbody tr > td:first-child"
+
+# 本文の中の、読み込めないことの警告
+EMBED_WARNING = f"{DRAWN_BODY} .embed-warning"
+
+
+@pytest.mark.parametrize(
+    ("search", "selector", "positions"),
+    [
+        pytest.param("?tab=docs&id=A-1", DRAWN_BODY, [2.0], id="panel"),
+        pytest.param("?tab=docs&id=A-1&full=1", DRAWN_BODY, [2.0], id="full"),
+        pytest.param("?tab=docs&id=A-2", DRAWN_HTML, [], id="html"),
+        pytest.param("?tab=decisions&id=D-1", DRAWN_LEAD, [], id="lead"),
+        pytest.param("?tab=decisions&panel=comments&thread=TH-1", f"{DRAWN_POST} > .md", [], id="post"),
+    ],
+)
+def test_normal_when_unrelated_records_changed(
+    page: Page,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    search: str,
+    selector: str,
+    positions: list[float],
+) -> None:
+    """開いている本文が使用しない記録とスレッドを書き換えても、本文の要素と動画を残す（正常系）。"""
+    # 準備
+    thread = make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する"))
+    question = make_post("TH-9-1", body="質問")
+    url, root = write_review_preview(
+        make_item("A-1"),
+        make_item("A-2", body="../docs/A-2.html"),
+        make_item("D-1", lead="A-1 の結論を待つ"),
+        make_item("D-9"),
+        threads=(thread, make_thread("TH-9", question, target="D-9")),
+        bodies={"A-1.mark.md": MEDIA_BODY, "A-2.html": MEDIA_HTML},
+    )
+    put_file(root, "clip.mp4", CLIP_4S_MP4)
+    put_file(root, "voice.mp3", VOICE_MP3)
+    requests = RequestLog(page)
+    drawn = open_drawn(page, url, search, selector)
+    seek_videos(page, selector, 2.0)
+    keep_mark(drawn)
+    gets = requests.gets("clip.mp4", "voice.mp3")
+    # 実行（D-9 のタイトルを書き換え、反映された後に TH-9 へ AI の書き込みを追加する）
+    rename_item(page, call_tool, root, "D-9", "書き換えた題")
+    write_threads(root, thread, make_thread("TH-9", question, make_post("TH-9-2", author="ai", body="答え", seen=False), target="D-9"))
+    # 検証
+    expect(page.locator(UNREAD_BUTTON)).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_timeout(SETTLE_MS)
+    assert_kept(page, selector)
+    assert video_positions(page, selector) == positions
+    assert requests.gets("clip.mp4", "voice.mp3") == gets
+
+
+@pytest.mark.parametrize(
+    ("search", "selector", "terms"),
+    [
+        pytest.param("?tab=docs&id=A-1", DRAWN_BODY, 1, id="body"),
+        pytest.param("?tab=decisions&id=D-5", DRAWN_LEAD, 1, id="lead"),
+        pytest.param("?tab=decisions&panel=comments&thread=TH-1", f"{DRAWN_POST} > .md", 0, id="post"),
+    ],
+)
+def test_normal_when_referenced_records_changed(
+    page: Page,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    search: str,
+    selector: str,
+    terms: int,
+) -> None:
+    """開いている本文の ID と単語が指すものを後から追加するとリンクとマーカーが付き、タイトルのみの書き換えは、本文の要素を残したままツールチップに出る（正常系）。"""
+    # 準備
+    thread = make_thread("TH-1", make_post("TH-1-1", body=REFERENCE_TEXT))
+    first = make_item("D-1", title="変更前")
+    second = make_item("D-2")
+    subject = make_item("D-5", lead=REFERENCE_TEXT)
+    url, root = write_review_preview(make_item("A-1"), first, subject, threads=(thread,), bodies={"A-1.mark.md": f"{REFERENCE_TEXT}\n"})
+    drawn = open_drawn(page, url, search, selector)
+    expect(drawn.locator("[data-id='D-1']")).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    expect(drawn.locator("[data-id='D-2'], [data-thread='TH-2'], a.term")).to_have_count(0)
+    # 実行（D-2 を追加する）
+    write_kind(call_tool, root, first, second, subject)
+    started = time.monotonic()
+    page.wait_for_selector(f"{selector} [data-id='D-2']", timeout=UPDATE_TIMEOUT_MS)
+    item_elapsed = time.monotonic() - started
+    # 実行（TH-2 を追加する）
+    write_threads(root, thread, make_thread("TH-2"))
+    started = time.monotonic()
+    page.wait_for_selector(f"{selector} [data-thread='TH-2']", timeout=UPDATE_TIMEOUT_MS)
+    thread_elapsed = time.monotonic() - started
+    # 実行（用語 G-1 を追加する）
+    with page.expect_response("**/api/records"):
+        write_kind(call_tool, root, make_item("G-1", title="下書き箱"))
+    # 検証
+    assert item_elapsed <= REFLECT_LIMIT_SEC
+    assert thread_elapsed <= REFLECT_LIMIT_SEC
+    expect(drawn.locator("a.term")).to_have_count(terms, timeout=UPDATE_TIMEOUT_MS)
+    # 実行（D-1 のタイトルのみを書き換える）
+    keep_mark(drawn)
+    write_kind(call_tool, root, {**first, "title": "変更後"}, second, subject)
+    # 検証
+    assert_tip(page, drawn.locator("[data-id='D-1']"), "変更後")
+    assert_kept(page, selector)
+    expect(drawn.locator("a.term")).to_have_count(terms)
+
+
+@pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+@pytest.mark.parametrize("search", [pytest.param("?tab=docs&id=A-1", id="panel"), pytest.param("?tab=docs&id=A-1&full=1", id="full")])
+def test_normal_when_open_body_rewritten(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, call_tool: CallTool, search: str, width: int
+) -> None:
+    """スクロールして表を並べ替えた本文を書き換えると、位置と状態を保って再描画する（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": width, "height": 800})
+    block_web_fonts(page)
+    url, root = write_review_preview(make_item("A-1"), bodies={"A-1.mark.md": rewritten_body("前の文")})
+    drawn = open_drawn(page, url, search, DRAWN_BODY)
+    drawn.locator("button.mdmark-sort").first.click()
+    expect(page.locator(SORTED_CELLS)).to_have_text(["う", "い", "あ"])
+    page.locator(BODY_REGION).evaluate("region => { region.scrollTop = region.scrollHeight; }")
+    before = as_float(cast("object", page.evaluate(SETTLED_SCROLL_TOP_JS, BODY_REGION)))
+    watch_scroll_top(page)
+    # 実行
+    call_or_write(call_tool, "update", workspace=str(root), id="A-1", item={"body_markdown": rewritten_body("後の文")})
+    started = time.monotonic()
+    page.wait_for_selector(f"{DRAWN_BODY} p:text-is('後の文')", state="attached", timeout=UPDATE_TIMEOUT_MS)
+    elapsed = time.monotonic() - started
+    # 検証
+    assert elapsed <= REFLECT_LIMIT_SEC
+    expect(page.locator(SORTED_CELLS)).to_have_text(["う", "い", "あ"])
+    assert before > 0
+    assert as_float(cast("object", page.evaluate(SETTLED_SCROLL_TOP_JS, BODY_REGION))) == before
+    assert min_scroll_top(page) > 0
+    expect(page.locator(DRAWN_BODY)).to_have_count(1)
+    expect(page.get_by_text("前の文", exact=True)).to_have_count(0)
+
+
+def test_normal_when_embedded_file_replaced(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, call_tool: CallTool) -> None:
+    """同じパスに上書きした動画は、書き換えの通知の後に新規のバージョンで読み込み、ほかの動画は残す（正常系）。"""
+    # 準備
+    url, root = write_review_preview(
+        make_item("A-1"), make_item("D-9"), bodies={"A-1.mark.md": "![置き換える動画](../files/a.mp4)\n\n![残す動画](../files/b.mp4)\n"}
+    )
+    put_file(root, "a.mp4", CLIP_MP4)
+    put_file(root, "b.mp4", CLIP_MP4)
+    requests = RequestLog(page)
+    open_drawn(page, url, "?tab=docs&id=A-1", DRAWN_BODY)
+    seek_videos(page, DRAWN_BODY, 0.5)
+    replaced = file_video(page, "a.mp4")
+    kept = file_video(page, "b.mp4")
+    keep_mark(kept)
+    replaced_source = as_str(replaced.get_attribute("src"))
+    kept_source = as_str(kept.get_attribute("src"))
+    gets = requests.gets("b.mp4")
+    # 実行
+    put_file(root, "a.mp4", CLIP_4S_MP4)
+    rename_item(page, call_tool, root, "D-9", "書き換えた題")
+    # 検証
+    expect(replaced).not_to_have_attribute("src", replaced_source, timeout=UPDATE_TIMEOUT_MS)
+    version, etag = file_version(page, replaced)
+    assert version == etag
+    page.wait_for_function("video => video.readyState >= 1 && video.duration > 3", arg=replaced.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    expect(kept).to_have_attribute("data-kept", "yes")
+    expect(kept).to_have_attribute("src", kept_source)
+    page.wait_for_timeout(SETTLE_MS)
+    assert requests.gets("b.mp4") == gets
+
+
+def test_normal_when_embedded_file_added(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, call_tool: CallTool) -> None:
+    """開いた時に無かった動画を配置すると、書き換えの通知の後に動画を読み込み、警告を削除する（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("A-1"), make_item("D-9"), bodies={"A-1.mark.md": FILE_BODY})
+    open_drawn(page, url, "?tab=docs&id=A-1", DRAWN_BODY)
+    expect(page.locator(EMBED_WARNING)).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    # 実行
+    put_file(root, "a.mp4", CLIP_MP4)
+    rename_item(page, call_tool, root, "D-9", "書き換えた題")
+    # 検証
+    video = file_video(page, "a.mp4")
+    expect(video).to_have_attribute("src", re.compile(r"\?v="), timeout=UPDATE_TIMEOUT_MS)
+    version, etag = file_version(page, video)
+    assert version == etag
+    page.wait_for_function("video => video.readyState >= 1 && video.duration > 0", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    expect(page.locator(EMBED_WARNING)).to_have_count(0)
+
+
+def test_normal_when_notified_during_file_recheck(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, call_tool: CallTool
+) -> None:
+    """再確認の途中に受けた複数の通知は、終えた後の 1 回の再確認にまとめる（正常系）。"""
+    # 準備
+    url, root = write_review_preview(
+        make_item("A-1"), make_item("D-9"), threads=(make_thread("TH-9", target="D-9"),), bodies={"A-1.mark.md": FILE_BODY}
+    )
+    put_file(root, "a.mp4", CLIP_MP4)
+    open_drawn(page, url, "?tab=docs&id=A-1&panel=comments&thread=TH-9", DRAWN_BODY)
+    seek_videos(page, DRAWN_BODY, 0.5)
+    video = file_video(page, "a.mp4")
+    source = as_str(video.get_attribute("src"))
+    thread = side_panel(page)
+    gate = HeadGate(page)
+    # 実行（応答を保留したまま、3 回書き換える）
+    rename_item(page, call_tool, root, "D-9", "1 回目の題")
+    expect(thread).to_contain_text("1 回目の題", timeout=UPDATE_TIMEOUT_MS)
+    gate.wait_requested()
+    rename_item(page, call_tool, root, "D-9", "2 回目の題")
+    expect(thread).to_contain_text("2 回目の題", timeout=UPDATE_TIMEOUT_MS)
+    put_file(root, "a.mp4", CLIP_4S_MP4)
+    rename_item(page, call_tool, root, "D-9", "3 回目の題")
+    expect(thread).to_contain_text("3 回目の題", timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_timeout(SETTLE_MS)
+    held = gate.count
+    gate.release()
+    # 検証
+    expect(video).not_to_have_attribute("src", source, timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_timeout(SETTLE_MS)
+    assert (held, gate.count) == (1, 2)
+    version, etag = file_version(page, video)
+    assert version == etag
+
+
+@pytest.mark.parametrize(
+    "respond",
+    [
+        pytest.param(respond_not_found, id="not_found"),
+        pytest.param(respond_server_error, id="server_error"),
+        pytest.param(respond_network_error, id="network_error"),
+    ],
+)
+def test_error_when_file_recheck_failed(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, call_tool: CallTool, respond: Callable[[Route], None]
+) -> None:
+    """再確認の `HEAD` が失敗しても、描いた動画と再生位置を変えない（異常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("A-1"), make_item("D-9"), bodies={"A-1.mark.md": FILE_BODY})
+    put_file(root, "a.mp4", CLIP_4S_MP4)
+    requests = RequestLog(page)
+    open_drawn(page, url, "?tab=docs&id=A-1", DRAWN_BODY)
+    seek_videos(page, DRAWN_BODY, 2.0)
+    video = file_video(page, "a.mp4")
+    keep_mark(video)
+    source = as_str(video.get_attribute("src"))
+    gets = requests.gets("a.mp4")
+    gate = HeadGate(page, respond)
+    # 実行
+    rename_item(page, call_tool, root, "D-9", "書き換えた題")
+    gate.wait_requested()
+    page.wait_for_timeout(SETTLE_MS)
+    # 検証
+    expect(video).to_have_attribute("data-kept", "yes")
+    expect(video).to_have_attribute("src", source)
+    assert video_positions(page, DRAWN_BODY) == [2.0]
+    assert requests.gets("a.mp4") == gets
+    expect(page.locator(EMBED_WARNING)).to_have_count(0)
