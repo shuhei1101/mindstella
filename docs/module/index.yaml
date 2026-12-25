@@ -332,6 +332,10 @@ items:
     summary: サーバー / 起動 / reconnect_limits.py
   - page: MOD-489-162.py.yaml
     summary: "ワークスペースのスキーマ違反・ID の重複・参照切れ・本文のずれを問題として洗い出す。読み書きと検証だけに依存し、ファイルを書かない。"
+  - page: MOD-1067-1.py.yaml
+    summary: サーバー / 本文の点検 / body_check.py
+  - page: MOD-1067-2.py.yaml
+    summary: サーバー / 本文の点検 / mdmark_cli.py
   - page: MOD-649-3.py.yaml
     summary: "絞り込みのプリセットのタグの式の検証・件数の計算と、config.yaml の presets の作成・更新・削除"
   - page: MOD-489-144.py.yaml

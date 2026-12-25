@@ -393,14 +393,30 @@ functions:
         default: 'False'
         passing: keyword
         description: '`hand_back` が偽でも資料の自動の完成を判定するか（応答を終えた後のまとめが真にする）'
+      - name: inspection
+        type: BodyInspection | None
+        required: false
+        default: None
+        passing: keyword
+        description: 鍵を取る前の本文の点検の結果（`prepare_commit`）。指定しなければ点検せず、点検待ちも変えない（常駐サーバーが自動でまとめる場合）
+      - name: force
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 記載の警告を残してまとめるか（タスクとスレッドの検証は省かない）
     returns:
       type: dict[str, object]
-      description: '`{id, at, summary, added, changed, removed, published, completed_docs}`（`completed_docs` は完成にした資料の ID。判定しなかったとき・判定できなかったとき・対象が無いときは空。`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
+      description: '`{id, at, summary, added, changed, removed, published, completed_docs}` に、`inspection` を指定した場合は `body_check`（`{status, reason, warnings}`。`warnings` は強制で残した警告）を加えたもの（`completed_docs` は完成にした資料の ID。判定しなかったとき・判定できなかったとき・対象が無いときは空。`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
     process: |-
       1. 前後の空白を除いた `summary` が空か `SUMMARY_MAX_LENGTH` を超えれば `ArgumentError`（`summary`）を送出する
-      2. ワークスペースを確かめる（`require_workspace`）。`hand_back` が真なら、タスクの状態とスレッドの扱いを検証する（`check_hand_back`。送出したら外部の変更もまとめずに終える）。資料の自動の完成を判定する場合（`hand_back` か `complete_docs` が真）、対象の資料を完成にする（『資料の自動の完成』の `complete_settled_docs`。書き込んだ中身は `accept_written` で変更の検知へ渡す）。その後にまとまりを読む（`load_changes`）
-      3. `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`）。その後にまとめる（`commit_pending`。`by` は `ai`）
-         - 自分のまとまりが `None` の場合、外部の変更のまとまりだけを書いて（あれば）、公開して（`publish_threads`。`set_id` は `None`）、空の結果に `published` を添えて返す
+      2. ワークスペースを確かめる（`require_workspace`）。`inspection` があれば、今の点検待ちと比べて点検の結果を確定する（『本文の点検』の `settle_inspection`）。`force` が偽なら、確定した警告を拒否の理由にする
+         - `hand_back` が真の場合、タスクの状態とスレッドの扱いを検証する（`check_hand_back`。警告の行も指定する。送出したら外部の変更もまとめずに終える）
+         - 拒否の理由の警告がある場合、`BodyWarningsError` を送出する
+         
+         続けて、資料の自動の完成を判定する場合（`hand_back` か `complete_docs` が真）、対象の資料を完成にする（『資料の自動の完成』の `complete_settled_docs`。書き込んだ中身は `accept_written` で変更の検知へ渡す）。その後にまとまりを読む（`load_changes`）
+      3. `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`）。その後に、点検を終えた本文を点検待ちから削除し（`drop_body_waiting`）、まとめる（`commit_pending`。`by` は `ai`。`force` が真で警告があれば `body_check` を指定する）
+         - 自分のまとまりが `None` の場合、外部の変更のまとまりと点検待ちの変更だけを書いて（あれば）、公開して（`publish_threads`。`set_id` は `None`）、空の結果に `published` を添えて返す
       4. 新しい記録を `records_root(root) / CHANGES_FILE` に書く（一時ファイルから `os.replace`。`OSError` は一時ファイルを削除して `WriteFailedError`）
       5. 公開する（『スレッド』の `publish_threads`。`set_id` は追加したまとまりの ID）。`changes.yaml` を書いた後に送出された `WriteFailedError` はそのまま送出し、公開していないものは次の呼び出しで公開する（インターフェース定義『書き換えのまとまり』の制約「書き込みの順番」）
       6. 決まっていない検討事項の記録を書き換える（まとまりを追加しなかった場合も行う）。判定した場合は判定の結果の `open_decisions` で置き換え（`save_open_decisions`）、判定しない場合は加える（`add_open_decisions`）。判定できなかった場合は書き換えない
@@ -421,6 +437,9 @@ functions:
       - name: SchemaMismatchError
         condition: '`hand_back` が真で、`tasks.yaml` か `threads.yaml` が YAML として読めないかスキーマに合わない'
         message: スキーマに合いません
+      - name: BodyWarningsError
+        condition: '`force` が偽で、点検待ちの本文に記載の警告がある'
+        message: '`BODY_WARNINGS_MESSAGE`'
     unit_tests:
       - name: test_run_commit
         case: 正常
@@ -498,6 +517,38 @@ functions:
         condition: 利用者が既読の AI の返信で終わるオープンの TH-1 と、追加した直後の D-1。`hand_back=False`
         mock: '`now`'
         expected: '`id` が `V-1`'
+      - name: test_run_commit_when_body_warnings
+        case: 異常
+        summary: 記載の警告があれば、外部の変更もまとめずに拒む
+        condition: '`pending` が `by: external`。警告 1 件の A-1 の `inspection`。`parametrize`: `hand_back` が偽 / 真で、残るタスクは無い'
+        mock: '`now`'
+        expected: '`BodyWarningsError` の `lines` が A-1 の行で、`changes.yaml`・`threads.yaml` が呼ぶ前と同じ'
+        exception: BodyWarningsError
+      - name: test_run_commit_when_hand_back_and_body_warnings
+        case: 異常
+        summary: タスクと警告を 1 回で並べ、強制ではタスクのみで拒む
+        condition: '未着手の T-1 と、警告 1 件の A-1 の `inspection`。`hand_back=True`。`parametrize`: `force` が偽 / 真'
+        mock: '`now`'
+        expected: '`lines` に T-1 と A-1 の行がある / T-1 の行のみがある'
+        exception: HandBackRejectedError
+      - name: test_run_commit_when_forced
+        case: 正常
+        summary: 強制でまとめ、残した警告を記録する
+        condition: '警告 1 件の A-1 の `inspection`。`force=True`。`parametrize`: `pending` が A-1 を持つ / 空'
+        mock: '`now`'
+        expected: '`sets` の先頭の `body_check` が `forced: true` と警告 1 件を持ち、結果の `body_check.warnings` も同じ。最上位の `body_check` が無い'
+      - name: test_run_commit_when_inspected
+        case: 正常
+        summary: 点検を終えた本文のみを点検待ちから削除する
+        condition: '警告の無い A-1 と、点検を終えられなかった A-2 の `inspection`。`parametrize`: `pending` が A-1 を持つ / 空'
+        mock: '`now`'
+        expected: 点検待ちが A-2 のみで、結果の `body_check.status` が `failed`。2 つ目はまとまりが追加されない
+      - name: test_run_commit_without_inspection
+        case: 正常
+        summary: 点検の結果を指定しなければ、点検待ちを残してまとめる
+        condition: '`pending` と点検待ちが A-1 を持つ'
+        mock: '`now`'
+        expected: まとまりが追加され、点検待ちが A-1 のまま。結果に `body_check` が無い
   - name: run_pending
     title: pending の処理
     kind: 関数
@@ -1098,13 +1149,19 @@ functions:
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
+      - name: warning_lines
+        type: Sequence[str]
+        required: false
+        default: ()
+        passing: keyword
+        description: 一緒に並べる、本文の記載の警告の行
     returns:
       type: None
       description: どちらも残っていなければ何も返却しない
     process: |-
       1. 残っているタスクの行を作る（`open_task_lines`）
       2. 残っているスレッド（『スレッド』の `undecided_threads`）の行を `{ID}: {要約}`（要約が無ければ、最初の書き込みの改行を空白にした先頭 `HEAD_CHARS` 文字）にする
-      3. どちらかが 1 件以上あれば、両方の行を渡して `HandBackRejectedError` を送出する
+      3. タスクかスレッドが 1 件以上あれば、両方の行と `warning_lines` を渡して `HandBackRejectedError` を送出する（警告のみの場合は送出しない）
     exceptions:
       - name: SchemaMismatchError
         condition: '`tasks.yaml` か `threads.yaml` が YAML として読めないかスキーマに合わない'
@@ -1132,6 +1189,12 @@ functions:
         mock: なし
         exception: SchemaMismatchError
         expected: '`lines` の先頭が `tasks.yaml: ` / `tasks.yaml: ` / `threads.yaml: ` で始まる'
+      - name: test_check_hand_back_when_only_warnings
+        case: 正常
+        summary: 警告のみでは送出しない
+        condition: タスクもスレッドも残っておらず、`warning_lines` が 1 件
+        mock: なし
+        expected: 例外を送出しない
   - name: run_user_choices
     title: user_choices の処理
     kind: 関数
@@ -1337,6 +1400,57 @@ functions:
     returns:
       type: str
       description: 見出し
+  - name: prepare_commit
+    title: commit の鍵を取る前の処理
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 引数を検証し、書き込み済みの変更を記録してから、点検待ちの本文を点検する（鍵を取らずに呼ぶ）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: '`workspace`（絶対パス）'
+      - name: summary
+        type: str
+        required: true
+        passing: positional
+        description: '`summary`'
+      - name: state_root
+        type: Path
+        required: true
+        passing: keyword
+        description: 常駐サーバーの状態のフォルダ
+    returns:
+      type: BodyInspection
+      description: '`run_commit` の `inspection` に指定する結果'
+    process: |-
+      1. `summary` とワークスペースを、`run_commit` の処理 1.・2. と同じく検証する
+      2. 変更の検知を 1 回実行する（『変更の検知』の `detect_now`）
+      3. 点検待ちを読み込み（`load_changes`・`waiting_bodies`）、点検する（『本文の点検』の `inspect_bodies`）
+    exceptions:
+      - name: ArgumentError
+        condition: '`summary` が空白だけか 200 文字を超える'
+      - name: WorkspaceNotFoundError
+        condition: '`config.yaml` が無い'
+      - name: SchemaMismatchError
+        condition: '`changes.yaml` がスキーマに合わない'
+    unit_tests:
+      - name: test_prepare_commit
+        case: 正常
+        summary: 変更の検知の後の点検待ちを点検する
+        condition: '`detect_now` が A-1 を点検待ちに追加する'
+        mock: '`detect_now`・`inspect_bodies`'
+        expected: '`inspect_bodies` が `[A-1]` で 1 回呼ばれる'
+      - name: test_prepare_commit_when_invalid
+        case: 異常
+        summary: 引数かワークスペースの誤りでは点検しない
+        condition: '`parametrize`: 空白だけの `summary` / `config.yaml` が無い'
+        mock: '`detect_now`・`inspect_bodies`'
+        expected: '`ArgumentError` / `WorkspaceNotFoundError` で、どちらの関数も呼ばれない'
+        exception: 引数かワークスペースの誤り
 visibility: internal
 lead: MCP のツールと起動スクリプトの各コマンド（init・adopt・check など）の処理を、読み書きと検証の関数で組み立てる。
 notes:

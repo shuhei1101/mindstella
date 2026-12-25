@@ -27,6 +27,11 @@ constants:
         value: decisions
       - key: (全ての種類, related.see_also)
         value: 全ての種類
+  - name: _HTML_BLOCK_TAGS
+    title: HTML のブロックを始めるタグ
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: 記録の追加と更新
+    summary: 行の頭にあると、次の空行までを HTML のブロックにするタグの名前（CommonMark の HTML のブロックの種類 6 の一覧）
 functions:
   - name: check_workspace
     title: ワークスペースの点検
@@ -445,12 +450,139 @@ functions:
         condition: A-1（眠気の行の表）と、同じ名前の行を持つ A-2、`meaning.column` が表に無い列 `説明` の A-3 を持つワークスペース
         mock: なし
         expected: '`kind: glossary_table` の問題が 2 件。A-2 は `key: glossary[1]`・`detail` が `眠気 は A-1 の表の行と重なります`、A-3 は `detail` が `列がありません: 説明`'
+  - name: include_markers
+    title: 取り込みのマーカーの取り出し
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: Markdown のコードの外にある取り込みのマーカーを、行の番号と、単独のマーカーかを付けて取り出す
+    args:
+      - name: markdown
+        type: str
+        required: true
+        passing: positional
+        description: 本文の Markdown
+    returns:
+      type: list[IncludeMarker]
+      description: 記載した順のマーカー（重なりを含む）
+    process: |-
+      1. コードの外の行から `<!-- include: {JSON} -->` を探す。JSON として読み込めないか、`path` が空でない文字列でないマーカーは飛ばす（mdmark が記載の警告を出す）
+      2. 行が単独のマーカーの行（単独のマーカーの行か）で、HTML の要素の範囲の外にある場合、`sole` を真にする
+         - HTML の要素の範囲は、CommonMark の HTML のブロックの種類 6・7（ブロックの要素のタグで始まる行か、直前が空行でタグ 1 つのみの行）から、次の空行までとする
+    unit_tests:
+      - name: test_include_markers
+        case: 正常
+        summary: 描いた結果に警告が出る位置のマーカーのみを単独とする
+        condition: '`parametrize`: 行がマーカーのみ / `- ` の後ろ / `> ` の後ろ / 段落の 2 行目 / 文の途中 / 後ろに文字がある / 1 行に 2 つ / `<div>` の次の行 / `<div>` と空行の後 / 表のセル'
+        mock: なし
+        expected: '`sole` が 真 / 真 / 真 / 真 / 偽 / 偽 / 偽（2 件） / 偽 / 真 / 偽。`line` がマーカーの行'
+  - name: is_sole_marker_line
+    title: 単独のマーカーの行か
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 引用とリストの記号を除いた行が、HTML のコメント 1 つのみかを返却する
+    args:
+      - name: line
+        type: str
+        required: true
+        passing: positional
+        description: 本文の 1 行
+    returns:
+      type: bool
+      description: コメント 1 つのみなら真
+    process: |-
+      1. 行の頭の引用とリストの記号・前後の空白を除く
+      2. 残りが `<!--` で始まり、最初の `-->` で終わるかを返却する
+    unit_tests:
+      - name: test_is_sole_marker_line
+        case: 正常
+        summary: コメント 1 つのみの行を見分ける
+        condition: '`parametrize`: `<!-- a -->` / `> 1. <!-- a -->  ` / `<!-- a --> b` / `<!-- a --><!-- b -->` / `<!--` / 空文字'
+        mock: なし
+        expected: 真 / 真 / 偽 / 偽 / 偽 / 偽
+  - name: resolve_include
+    title: 取り込み先の解決
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: マーカーのパスを、記載したファイルのフォルダから解決し、プレビューが取得する本文を返却する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの絶対パス
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: マーカーを記載したファイルの、ワークスペースの直下からのパス
+      - name: marker_path
+        type: str
+        required: true
+        passing: positional
+        description: マーカーの `path`（`#` 以降を除いたもの）
+    returns:
+      type: IncludeTarget
+      description: 解決したパスと本文か、取得できない理由
+    process: |-
+      1. `source` のフォルダと `marker_path` をつないで正規化する
+      2. 『text_serve.py』の `resolve_text`・`read_text` で本文を取得する
+         - ワークスペースの外か、`resolve_text` が `None` の場合、`kind` を `missing` にする
+         - `read_text` の `kind` が `ok` でない場合、その値を `kind` にする
+    unit_tests:
+      - name: test_resolve_include
+        case: 正常
+        summary: プレビューと同じ範囲で取り込み先を解決する
+        condition: '`docs/A-1.mark.md` から、`parametrize`: `../files/a.txt` / `parts/b.mark.md` / `../evidence/a.md` / `../../a.md` / 無いファイル / 画像'
+        mock: なし
+        expected: '`ok` / `ok` / `missing` / `missing` / `missing` / `not_text`。`path` がワークスペースの直下からのパス'
 visibility: internal
 notes:
   ローカルルールへ向けたスレッド: '`_check_thread_targets` は `target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のスレッドを確認せず、`broken_ref` にしない（インターフェース定義『ワークスペースの点検』）。単体テスト `test_check_workspace_when_local_rule_thread`（取り込み待ちの `target: local-rule` のスレッドを持つ。問題が空）を追加する'
-  取り込みのマーカーのパス: '関数 `include_marker_paths(markdown: str) -> list[str]`（公開）を加える。コードの外部の行から `<!-- include: {JSON} -->` を探し、JSON の `path` が文字列のマーカーだけを、`#` 以降を除いて記載した順に重なりを除いて返却する（JSON として読めないマーカーは飛ばす。『includes』の `collectIncludeKeys` と同じ規則）。コードの外部の行を取り出すループは `embedded_paths` から内部関数 `_lines_outside_code(markdown: str) -> Iterator[str]`（フェンス・字下げのコードの行・空行を飛ばし、行内のコードを除いた行を返却する）へ切り出し、`embedded_paths` と `include_marker_paths` が使用する（#830）。単体テスト `test_include_marker_paths`（全体・見出し・行の範囲のマーカーと、同じパスを 2 回。`../files/prompt.txt`・`parts/a.mark.md` の 2 件）と `test_include_marker_paths_when_code`（フェンス・字下げ・行内のコードの中のマーカーと `<!-- include: {path} -->`。空）を追加する'
+  取り込みのマーカーのパス: '関数 `include_marker_paths(markdown: str) -> list[str]`（公開）を加える。コードの外部の行から `<!-- include: {JSON} -->` を探し、JSON の `path` が文字列のマーカーだけを、`#` 以降を除いて記載した順に重なりを除いて返却する（JSON として読めないマーカーは飛ばす。『includes』の `collectIncludeKeys` と同じ規則）。取り出しは `include_markers` に任せ、`path` のみを使用する。コードの外部の行を取り出すループは `embedded_paths` から内部関数 `_lines_outside_code(markdown: str) -> Iterator[tuple[int, str]]`（フェンス・字下げのコードの行・空行を飛ばし、1 始まりの行の番号と、行内のコードを除いた行を返却する）へ切り出し、`embedded_paths` と `include_marker_paths` が使用する（#830）。単体テスト `test_include_marker_paths`（全体・見出し・行の範囲のマーカーと、同じパスを 2 回。`../files/prompt.txt`・`parts/a.mark.md` の 2 件）と `test_include_marker_paths_when_code`（フェンス・字下げ・行内のコードの中のマーカーと `<!-- include: {path} -->`。空）を追加する'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `include_marker_paths` | include・取り込み・マーカー | なし（取り込みのマーカーを読み込むのは『includes』の `collectIncludeKeys` だけで、TypeScript） | 別途新規作成する。規則は `collectIncludeKeys` とそろえる |
     | `_lines_outside_code` | fence・コードブロック・字下げ | このファイルの `embedded_paths` のループ・locations.py・glossary_tables.py の同じ型のループ | 既存を広げる。`embedded_paths` のループを切り出して 2 つの関数で共有する。ほかの 2 ファイルは行の位置も使用するため、今回は変えない |
+    | `include_markers`・`IncludeMarker`（行と、単独かを持つマーカー） | include・マーカー・行 | `include_marker_paths` | 既存を広げる。`include_marker_paths` の取り出しを移し、2 つの関数で共有する |
+    | `resolve_include`・`IncludeTarget`（取り込み先の解決） | resolve・取り込み先・相対パス | 『[builder.py](id:MOD-489-152)』の `collect_include_texts` の中の処理 | 既存を広げる。関数に切り出し、書き出しと本文の点検で共有する |
+    | `is_sole_marker_line`（単独のマーカーの行か） | sole・単独・マーカーのみ | 無い | 別に新規作成する |
+data_models:
+  - name: IncludeMarker
+    title: 取り込みのマーカー
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 本文の中の取り込みのマーカー 1 つ。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: line
+        type: int
+        description: 1 始まりの行
+      - name: path
+        type: str
+        description: マーカーの `path`（`#` 以降を除いたもの）
+      - name: sole
+        type: bool
+        description: 単独のマーカーか（偽なら、プレビューは取り込まず、警告も出さない）
+  - name: IncludeTarget
+    title: 取り込み先
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 解決した取り込み先。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: path
+        type: str
+        description: ワークスペースの直下からの正規化したパス
+      - name: kind
+        type: Literal['ok', 'missing', 'too_large', 'not_text']
+        description: 本文を取得できたかと、できない理由
+      - name: text
+        type: str
+        description: '`ok` の場合の本文（ほかは空文字）'

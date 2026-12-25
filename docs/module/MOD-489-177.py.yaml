@@ -542,7 +542,7 @@ functions:
     process: |-
       1. `MCPServer(SERVER_NAME)` を作る
       2. ツールごとに、インターフェース定義のリクエストと同じ名前・型の引数と、全てのツールに共通の `session: dict[str, object] | None = None` を持つ関数を `@server.tool(name=...)` で登録する（ツールの説明はインターフェース定義の冒頭リード）。`MCPServer` の `instructions` に `INSTRUCTIONS` を渡す
-         - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`HandBackRejectedError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
+         - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する。引数 `force: bool = False` も受け、MindStella のセッションの確認の後に、`call_tool` の `before_lock` で `prepare_commit`（`state_root` は `context.state_root`）を呼び、結果を `run_commit` の `inspection` に、`force` とともに指定する（`HandBackRejectedError`・`BodyWarningsError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
          - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換え（`previews.remember_session`）、そのフォルダの記録の ID（`workspace_id.workspace_id_of`）の移し替えが済むまで待ってから（`context.migration_gate.wait(ID, folder=root)`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を、移し替え待ちが `ApiError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
          - `workspace_id` を受ける関数（`workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`reconnect_mcp`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`）は、`call_tool` に渡す処理の先頭で `context.migration_gate.wait(workspace_id)` を呼ぶ（`ApiError` は `call_tool` がツールのエラーにする）。`create_workspace` はワークスペースの管理の側で待ち、`workspaces`・`server_status`・`server_stop` は待たない（インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）
          - `server_status` は `call_tool(status)`、`server_stop` は、MCP の SDK の `Context` を `ctx` で受け（入力のスキーマには載らない）、`call_tool(lambda: run_server_stop(previews, request_stop=lambda: stop_after_response.request_stop(ctx.request_context.request.scope)))` にする（`session` は受けても使わない）
@@ -734,6 +734,19 @@ functions:
         condition: '`parametrize`: `result` が `reconnected` / `failed` の辞書を返却する / `ApiError(409, "screen", …)` を送出する。`workspace_id` と `session_id` を指定して呼ぶ'
         mock: '`mcp_reconnect.reconnect_mcp`（monkeypatch。受けた引数を記録する）'
         expected: '前の 2 つは `is_error` が偽で、構造化の結果が同じ辞書。最後は `is_error` が真で、本文が `エラー: ` で始まる。受けた ID が指定した値'
+      - name: test_build_server_when_commit_force
+        case: 正常
+        summary: commit は、点検の結果と force を run_commit に指定する
+        condition: 'MindStella のセッションで `commit` を呼ぶ。`parametrize`: `force` を省く / `force: true`'
+        mock: '`commands.prepare_commit`・`commands.run_commit`（受けた引数を記録する）'
+        expected: '`run_commit` の `inspection` が `prepare_commit` の結果で、`force` が偽 / 真'
+      - name: test_build_server_when_body_warnings
+        case: 異常
+        summary: 記載の警告で拒否した commit は通知せず、外部の資料も見回らない
+        condition: '`run_commit` が `BodyWarningsError` を送出する。`hand_back: true`'
+        mock: '`commands.prepare_commit`・`commands.run_commit`・`notify.notify_work_done`・`external_watch`'
+        expected: '`is_error` が真で、本文に `force` がある。`notify_work_done` と `run_now` が呼ばれない'
+        exception: BodyWarningsError
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数
@@ -777,11 +790,17 @@ functions:
         default: None
         passing: keyword
         description: 成功の辞書を本文の文字にする関数。渡したときは `text_result` にする
+      - name: before_lock
+        type: Callable[[], None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 鍵を取る前に呼ぶ処理（`commit` の本文の点検）
     returns:
       type: CallToolResult
       description: 成功は `ok_result`、エラーは `error_result` の結果
     process: |-
-      1. `lock_root` がある場合、ワークスペースの鍵を取ってから（`workspace_lock`、`create=lock_create`、`require=lock_require`）、無い場合はそのまま `handler()` を呼ぶ。鍵を取るときの `WorkspaceNotFoundError` も 2 の `MindmapError` として扱う
+      1. `before_lock` があれば呼ぶ。送出された例外は 2 と同じく扱い、鍵を取らない。`lock_root` がある場合、ワークスペースの鍵を取ってから（`workspace_lock`、`create=lock_create`、`require=lock_require`）、無い場合はそのまま `handler()` を呼ぶ。鍵を取るときの `WorkspaceNotFoundError` も 2 の `MindmapError` として扱う
       2. 結果を分ける
          - 辞書が返った場合、`render` が無ければそれを結果にし（`ok_result`）、あれば `render` で文字にした本文を結果にする（`text_result`）
          - `MindmapError` を捕まえた場合、ツールのエラーにする（`error_result`）
@@ -824,6 +843,12 @@ functions:
         condition: "`handler` が `{\"total\": 1}` を返し、`render` が `lambda r: f\"全 {r['total']} 件\"`"
         mock: なし
         expected: '`is_error` が偽、本文が `全 1 件`、`structured_content` が `None`'
+      - name: test_call_tool_when_before_lock
+        case: 正常
+        summary: 鍵を取る前に呼び、失敗したら処理を呼ばない
+        condition: '`before_lock` が `write_lock.locked()` を控える。`parametrize`: そのまま終わる / `WorkspaceNotFoundError` を送出する'
+        mock: なし
+        expected: 控えた値が偽。1 つ目は `handler` が呼ばれ、2 つ目は `is_error` が真で `handler` が呼ばれない
   - name: ok_result
     title: 成功の結果
     kind: 関数

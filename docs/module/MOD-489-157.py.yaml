@@ -84,6 +84,9 @@ data_models:
       - name: by
         type: NotRequired[Literal["ai", "user", "external"]]
         description: まとめた変更の書いた元（`commit` は `ai`、まとめて保存は `user`、変更の検知が自動でまとめた外部の変更は `external`）
+      - name: body_check
+        type: NotRequired[SetBodyCheck]
+        description: 強制でまとめ、記載の警告を残した場合のみ持つ
   - name: Changes
     title: まとまりの記録
     container: plugins/mindstella/skills/mindmap/scripts/history.py
@@ -104,6 +107,9 @@ data_models:
       - name: read_seq
         type: NotRequired[int]
         description: AI が最後に読んだ時点。`load_changes` が『前回参照した時点』の `read_point.json` の値で入れる（`changes.yaml` の値は `read_point.json` が無いときだけ使う）。無ければキーが無い
+      - name: body_check
+        type: NotRequired[BodyCheckState]
+        description: '点検待ちの本文。点検待ちが無ければキーを持たない'
   - name: RemovedItem
     title: 削除した項目の記録
     container: plugins/mindstella/skills/mindmap/scripts/history.py
@@ -176,6 +182,58 @@ data_models:
       - name: history_dropped_seq
         type: int
         description: 削除した変更履歴の連番の最大
+  - name: BodyWarning
+    title: 本文の記載の警告
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 点検が見つけた警告 1 件。`TypedDict`
+    properties:
+      - name: id
+        type: str
+        description: 項目の ID
+      - name: file
+        type: str
+        description: ワークスペースの直下からのパス
+      - name: line
+        type: int
+        description: 1 始まりの行
+      - name: message
+        type: str
+        description: 内容と修正方法
+  - name: SetBodyCheck
+    title: 強制でまとめた記録
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: まとまりの `body_check`。`TypedDict`
+    properties:
+      - name: forced
+        type: Literal[True]
+        description: 強制でまとめたこと
+      - name: warnings
+        type: list[BodyWarning]
+        description: 残した警告
+  - name: BodyCheckState
+    title: 点検待ちの記録
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: '`changes.yaml` の最上位の `body_check`。`TypedDict`'
+    properties:
+      - name: waiting
+        type: list[WaitingBody]
+        description: 点検待ちの項目（記録した順。`id` のみを持つ `TypedDict` の並び）
+  - name: WaitingBody
+    title: 点検待ちの項目
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: '`body_check.waiting` の 1 要素。`TypedDict`'
+    properties:
+      - name: id
+        type: str
+        description: 項目の ID
 constants:
   - name: CHANGES_SCHEMA
     title: まとまりのスキーマ
@@ -558,13 +616,20 @@ functions:
         default: '"ai"'
         passing: keyword
         description: まとまりの書いた元
+      - name: body_check
+        type: SetBodyCheck | None
+        required: false
+        default: None
+        passing: keyword
+        description: 強制でまとめた記録。警告を残す場合のみ指定する
     returns:
       type: tuple[Changes, ChangeSet | None]
-      description: まだまとめていない変更が空なら `(changes, None)`
+      description: まだまとめていない変更が空で、`body_check` も無ければ `(changes, None)`
     process: |-
-      1. `pending.added`・`pending.changed`・`pending.removed` が全て空なら `(changes, None)` を返す
+      1. `pending.added`・`pending.changed`・`pending.removed` が全て空で、`body_check` も `None` なら `(changes, None)` を返す
       2. ID を `SET_ID_PREFIX` + （`sets` の連番の最大 + 1）にし、`until_seq` を `last_seq` ・`by` を `by` にしたまとまりを `sets` の先頭に置き、`pending` を空にする（`pending.by` も除く）
          - `pending.removed` が空でない場合だけ、まとまりに `removed` として写す
+         - `body_check` が `None` でない場合、まとまりに `body_check` として入れる（`pending` が空なら、`added`・`changed` が空のまとまりになる）
     unit_tests:
       - name: test_commit_pending
         case: 正常
@@ -584,6 +649,12 @@ functions:
         condition: '`pending` が `added: []`・`changed: []`・`removed: [N-2 の記録]`'
         mock: なし
         expected: まとまりの `removed` が N-2 の 1 件、新しい記録の `pending` の `added`・`changed`・`removed` が空
+      - name: test_commit_pending_when_forced
+        case: 正常
+        summary: 強制でまとめた記録をまとまりに入れる
+        condition: '`body_check` に警告 1 件の記録を指定する。`parametrize`: `pending` が D-1 を持つ / 空'
+        mock: なし
+        expected: まとまりの `body_check` が指定した値。2 つ目は `added`・`changed` が空のまとまり
   - name: pending_view
     title: まだまとめていない変更を並べる
     kind: 関数
@@ -1007,4 +1078,90 @@ functions:
         mock: なし
         expected: '`TypeError`。メッセージが `項目の履歴が辞書ではありません: str`・`項目の履歴が辞書ではありません: list`'
         exception: '`value` が辞書でない'
+  - name: waiting_bodies
+    title: 点検待ちの取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 点検待ちの項目の ID を、記録した順に返却する
+    args:
+      - name: changes
+        type: Changes
+        required: true
+        passing: positional
+        description: 今の記録
+    returns:
+      type: list[str]
+      description: 点検待ちの ID（無ければ空）
+    process: 1. `body_check.waiting` の `id` を並べる
+    unit_tests:
+      - name: test_waiting_bodies
+        case: 正常
+        summary: 点検待ちの ID を並べる
+        condition: '`parametrize`: `waiting` が A-2・A-1 / `body_check` が無い'
+        mock: なし
+        expected: '`[A-2, A-1]` / 空'
+  - name: note_body_waiting
+    title: 点検待ちに追加する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 点検待ちの末尾に ID を追加した新規の記録を返却する
+    args:
+      - name: changes
+        type: Changes
+        required: true
+        passing: positional
+        description: 今の記録
+      - name: item_id
+        type: str
+        required: true
+        passing: positional
+        description: 項目の ID
+    returns:
+      type: Changes
+      description: 新規の記録
+    process: |-
+      1. 既にある ID なら、受け取った記録をそのまま返却する
+      2. `body_check.waiting` の末尾に追加する
+    unit_tests:
+      - name: test_note_body_waiting
+        case: 正常
+        summary: 同じ ID を二度追加しない
+        condition: 点検待ちの無い記録に A-1 を 2 回追加する
+        mock: なし
+        expected: '`waiting` が A-1 の 1 件で、渡した記録はそのまま'
+  - name: drop_body_waiting
+    title: 点検待ちから削除する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/history.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 点検待ちから ID を削除した新規の記録を返却する
+    args:
+      - name: changes
+        type: Changes
+        required: true
+        passing: positional
+        description: 今の記録
+      - name: item_ids
+        type: Collection[str]
+        required: true
+        passing: positional
+        description: 削除する ID
+    returns:
+      type: Changes
+      description: 新規の記録
+    process: |-
+      1. `body_check.waiting` から `item_ids` を除く
+         - 空になる場合、`body_check` をキーごと除く
+    unit_tests:
+      - name: test_drop_body_waiting
+        case: 正常
+        summary: 空になればキーごと除く
+        condition: '`waiting` が A-1・A-2。`parametrize`: A-1 を削除 / 両方を削除 / 無い A-9 を削除'
+        mock: なし
+        expected: A-2 の 1 件 / `body_check` が無い / 変わらない
 visibility: internal
