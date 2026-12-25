@@ -1,0 +1,175 @@
+対象: 88ba1365 のコード。asyncUtilTimeout と個別の上限を 123457 ミリ秒に変更した一時のビルド
+条件: 4 コアに固定。空回し 22 個・並列数 2・110 件 × 幅 1280px と 390px
+
+## run1 rc=0,0 sec=510
+220 exc [] err []
+waits n 301 over1s 31
+(3365.5, 'features-detail-detailpanelscreen--header-tabs-with-many-comments', 1280)
+(2719.199999988079, 'features-settings-workspacesettingsscreen--compact-docs-adding', 390)
+(2366.599999964237, 'app-previewshell-localrulepane--fullscreen', 1280)
+(2297, 'features-settings-workspacesettingsscreen--many', 390)
+(2279.900000035763, 'app-previewshell-threadpanel--kept-by-user', 390)
+(2257.5, 'app-previewshell-localrulepane--fullscreen', 390)
+(2102.900000035763, 'features-settings-workspacesettingsscreen--long-text', 390)
+(2074.399999976158, 'features-detail-detailpanelscreen--header-tabs-with-comments', 1280)
+p50 49.59999996423721 p99 2297
+nwaits
+  (7, 'app-previewshell-localrulepane--editing-fullscreen', 1280)
+  (6, 'shared-markdownbody--state-restored', 1280)
+  (6, 'shared-markdownbody--state-restored', 390)
+  (5, 'features-settings-workspacesettingsscreen--over-limit', 1280)
+  (5, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  p50
+  1
+play ms
+  (8356.700000047684, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  (6775.899999976158, 'features-settings-workspacesettingsscreen--over-limit', 1280)
+  (5833.399999976158, 'app-previewshell-localrulepane--fullscreen', 1280)
+  (5357.299999952316, 'app-previewshell-localrulepane--from-adding', 1280)
+  (5355.600000023842, 'features-settings-workspacesettingsscreen--new-conversation-rejected', 390)
+  p50
+  589.8999999761581
+play-nonwait ms
+  (5933.800000011921, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  (4489.299999952316, 'features-settings-workspacesettingsscreen--over-limit', 1280)
+  (4107.199999928474, 'app-previewshell-localrulepane--from-adding', 1280)
+  (3840.300000011921, 'app-previewshell-localrulepane--from-adding', 390)
+  (3567.100000023842, 'shared-markdownbody--file-tree', 390)
+  p50
+  227.29999995231628
+played->finished ms
+  (5018.0, 'shared-markdownbody--media-blocked', 390)
+  (5007.199999988079, 'shared-markdownbody--pinned-columns', 1280)
+  (5005.5, 'shared-markdownbody--opaque-background', 1280)
+  (5004.400000035763, 'shared-markdownbody--state-restored', 1280)
+  (5004.300000011921, 'shared-markdownbody--table-in-diff', 390)
+  p50
+  114.0
+goto
+  (4.3228545359452255, 'shared-table--scrolled-rows', 390)
+  (3.4719726470066234, 'features-settings-workspacesettingsscreen--new-conversation-restarting', 1280)
+  (3.229163323994726, 'shared-topbar--tabs-scrolled-to-current', 390)
+  (3.166203177010175, 'shared-topbar--voice-orphan-discard-confirm', 390)
+  (3.107326600991655, 'app-previewshell-localrulepane--from-adding', 1280)
+  p50
+  1.4601890069898218
+root
+  (11.817077209008858, 'app-previewshell-localrulepane--fullscreen', 390)
+  (11.583058743039146, 'app-previewshell-localrulepane--fullscreen', 1280)
+  (9.850138011970557, 'app-previewshell-localrulepane--from-adding', 1280)
+  (8.044625151960645, 'app-previewshell-localrulepane--comments', 1280)
+  (7.8302951250225306, 'app-previewshell-localrulepane--editing', 390)
+  p50
+  1.654103317996487
+finish
+  (7.239669996022712, 'shared-markdownbody--state-restored', 1280)
+  (6.595293152960949, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  (6.387267499987502, 'features-settings-workspacesettingsscreen--over-limit', 1280)
+  (6.185728982032742, 'shared-markdownbody--pinned-columns', 390)
+  (6.01216557295993, 'shared-markdownbody--state-restored', 390)
+  p50
+  0.26048250595340505
+-- 時刻・load average・完了件数
+12:58:07 32.82 26.69 25.90 49/2677 2
+12:58:36 35.05 27.86 26.32 38/2424 8
+12:59:04 34.75 28.48 26.58 29/2327 17
+12:59:33 33.07 28.66 26.70 33/2256 29
+13:00:02 33.89 29.23 26.95 39/2369 42
+13:00:31 34.04 29.65 27.16 43/2417 54
+13:00:59 35.27 30.36 27.47 34/2306 64
+13:01:28 36.63 31.18 27.84 34/2428 74
+13:01:57 34.78 31.27 27.98 26/2315 96
+13:02:25 35.46 31.80 28.26 37/2397 111
+13:02:54 38.87 33.08 28.81 33/2439 122
+13:03:23 38.37 33.53 29.10 32/2333 138
+13:03:51 35.48 33.31 29.17 34/2323 158
+13:04:20 37.92 34.05 29.54 37/2492 171
+13:04:49 41.35 35.22 30.07 43/2430 181
+13:05:18 39.87 35.50 30.33 31/2295 196
+13:05:47 38.47 35.54 30.51 41/2281 211
+
+## run2 rc=0,0 sec=485
+220 exc [] err []
+waits n 301 over1s 45
+(3522.699999988079, 'app-previewshell-threadpanel--released', 390)
+(3287.7000000476837, 'app-previewshell-threadpanel--kept-by-user', 390)
+(3037.800000011921, 'app-previewshell-threadpanel--kept-by-user', 1280)
+(2911, 'features-detail-detailpanelscreen--header-tabs-with-many-comments', 390)
+(2754.600000023842, 'app-previewshell-threadpanel--released', 1280)
+(2663.2999999523163, 'features-detail-detailpanelscreen--header-tabs-with-comments', 390)
+(2642.7999999523163, 'features-settings-workspacesettingsscreen--switched', 1280)
+(2604.100000023842, 'features-detail-detailpanelscreen--header-tabs-when-scrolled', 1280)
+p50 29.30000001192093 p99 2911
+nwaits
+  (7, 'app-previewshell-localrulepane--editing-fullscreen', 1280)
+  (6, 'shared-markdownbody--state-restored', 1280)
+  (6, 'shared-markdownbody--state-restored', 390)
+  (5, 'features-settings-workspacesettingsscreen--over-limit', 1280)
+  (5, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  p50
+  1
+play ms
+  (9130.100000023842, 'app-previewshell-localrulepane--editing-fullscreen', 1280)
+  (7412.300000011921, 'app-previewshell-threadpanel--kept-by-user', 390)
+  (7282.699999988079, 'app-previewshell-threadpanel--kept-by-user', 1280)
+  (6220.800000011921, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  (5867.300000011921, 'features-settings-workspacesettingsscreen--restarting', 390)
+  p50
+  450.69999998807907
+play-nonwait ms
+  (7732.600000023842, 'app-previewshell-localrulepane--editing-fullscreen', 1280)
+  (3896.9000000953674, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  (3131.9999999403954, 'features-settings-workspacesettingsscreen--restarting', 390)
+  (2782.699999988079, 'app-previewshell-localrulepane--editing-fullscreen', 390)
+  (2762.399999976158, 'features-settings-workspacesettingsscreen--over-limit', 1280)
+  p50
+  171.20000004768372
+played->finished ms
+  (5004.400000035763, 'shared-markdownbody--state-restored', 390)
+  (5003.0, 'shared-markdownbody--media-blocked', 390)
+  (5001.699999988079, 'shared-markdownbody--pinned-columns', 390)
+  (5001.300000011921, 'shared-markdownbody--table-in-diff', 1280)
+  (5001.300000011921, 'shared-markdownbody--table-in-diff', 390)
+  p50
+  111.70000004768372
+goto
+  (7.139668810996227, 'shared-segmentedbuttons--focus-on-other', 390)
+  (3.2816452190163545, 'app-previewshell-threadpanel--keep-pending', 1280)
+  (3.166670144011732, 'app-previewshell-threadpanel--kept-by-user', 1280)
+  (2.9070665629697032, 'app-previewshell-threadpanel--keep-failed', 390)
+  (2.8996230849879794, 'features-settings-workspacesettingsscreen--new-conversation-confirm', 1280)
+  p50
+  1.1309536169865169
+root
+  (12.12966316298116, 'app-previewshell-threadpanel--kept-by-user', 1280)
+  (10.387294107989874, 'app-previewshell-threadpanel--kept-by-user', 390)
+  (9.300884237978607, 'app-previewshell-displaysettingspanel--reordered', 390)
+  (8.987004352035001, 'app-previewshell-threadpanel--released', 390)
+  (8.099750920024235, 'app-previewshell-threadpanel--keep-failed', 1280)
+  p50
+  1.3750568959512748
+finish
+  (6.29617764102295, 'app-previewshell-localrulepane--editing-fullscreen', 1280)
+  (6.118009431986138, 'shared-markdownbody--table-in-diff', 1280)
+  (5.92728923202958, 'shared-markdownbody--opaque-background', 1280)
+  (5.850166774005629, 'features-settings-workspacesettingsscreen--over-limit', 390)
+  (5.8062946909922175, 'shared-markdownbody--state-restored', 390)
+  p50
+  0.2111921479809098
+-- 時刻・load average・完了件数
+13:06:54 31.54 33.85 30.28 37/2243 4
+13:07:23 35.87 34.64 30.65 46/2639 11
+13:07:52 40.51 35.89 31.20 59/2621 15
+13:08:20 43.90 37.21 31.79 48/2555 21
+13:08:49 40.91 37.31 32.03 35/2525 27
+13:09:18 39.50 37.33 32.21 33/2420 38
+13:09:47 36.95 36.87 32.22 48/2481 51
+13:10:15 37.80 37.09 32.44 38/2377 59
+13:10:44 36.04 36.80 32.49 29/2017 73
+13:11:13 34.36 36.33 32.47 41/2115 96
+13:11:41 37.72 36.92 32.79 32/2140 112
+13:12:10 35.03 36.35 32.73 27/2002 123
+13:12:39 33.01 35.73 32.64 32/1989 145
+13:13:07 31.68 35.13 32.54 28/2065 170
+13:13:36 34.14 35.43 32.73 40/2380 188
+13:14:05 37.48 36.08 33.03 45/2391 206

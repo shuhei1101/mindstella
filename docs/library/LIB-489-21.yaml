@@ -38,6 +38,9 @@ catalogs:
       - name: play
         kind: 関数
         purpose: ストーリーの中でクリックなどの操作と確かめを書く
+      - name: configure({ asyncUtilTimeout })（storybook/test）
+        kind: 関数
+        purpose: '`play` で使用する `findBy*`・`waitFor` の待ちの上限（ミリ秒）を、preview.tsx で全てのストーリーへ指定する。既定は 1000'
 lead: UI の部品を状態ごとのストーリーとして一覧・操作できる開発用のツール。React の framework（`@storybook/react-vite`）とビルダーの Vite を含む。
 purl: pkg:npm/storybook
 dependency_scope: 開発のみ

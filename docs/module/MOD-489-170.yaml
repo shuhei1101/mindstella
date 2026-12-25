@@ -307,4 +307,18 @@ notes:
     | `cursor_type_lint_error` | `createTheme({});`・`createTheme({ cursorType: "default" });`・`createTheme({ components: { cursorType: "pointer" } });` | どれも誤り 1 件 |
     | `cursor_type_lint_ok` | `createTheme({ cursorType: "pointer" });` | 誤り 0 件 |
     | `cursor_type_lint_enum` | `enum A { B }` | 誤り 1 件 |
+  ストーリーの待ちの上限: |-
+    ストーリーの `play` の待ちと、それを確認する結合テスト（`tests/integration/storybook_react/`）の待ちの上限。端末の負荷が高い間も時間切れで fail しないように、負荷が高い間の実測から規約『資源値の決め方』で導く。実測値と導き方は、値の横のコメントに記載する。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 値 | 配置先 | 待つもの | 導き方 |
+    | --- | --- | --- | --- |
+    | `STORY_WAIT_TIMEOUT_MS` | `frontend/src/testing/story-actions.ts`（モジュール構成『[testing-story-actions](id:MOD-1051-1)』） | `play` の中の `findBy*`・`waitFor` の 1 回 | 最も長い待ちの実測の 10 倍 |
+    | `PLAY_TIMEOUT_MS` | `tests/integration/storybook_react/story_play_helpers.py` | `play` の終了 | 1 つの `play` が続けて行う待ちの最大の回数 × `STORY_WAIT_TIMEOUT_MS` + 余裕。余裕は、待ち以外の操作と、`play` の後に Storybook がアニメーションの終了を待つ時間の実測より長くする |
+    | `STORY_TIMEOUT_MS` | `tests/integration/storybook_react/conftest.py` | ストーリーのページの読み込みと描画 | 最も長い描画の実測の 10 倍 |
+
+    <!-- /table -->
+
+    `STORY_WAIT_TIMEOUT_MS` は、`.storybook-react/preview.tsx` の `storybook/test` の `configure` で `asyncUtilTimeout` に指定し、全てのストーリーへ適用する。`play` が続けて行う待ちの回数が最大値を超えるストーリーを追加する場合と、`STORY_WAIT_TIMEOUT_MS` を変更する場合は、`PLAY_TIMEOUT_MS` を再計算する。
 visibility: internal

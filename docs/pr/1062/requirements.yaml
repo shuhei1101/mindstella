@@ -8,15 +8,21 @@ docs:
   - page: docs/module/MOD-489-170.yaml
     new: false
     change: ストーリーの待ちの上限を .storybook-react/preview.tsx で指定する決まりと、結合テストの上限との関係を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:16:13.968463+00:00'
   - page: docs/module/MOD-1051-1.ts.yaml
     new: false
     change: ストーリーの待ちの上限の定数を追加し、TOOLTIP_TIMEOUT_MS の扱いを反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:16:13.968463+00:00'
   - page: docs/library/LIB-489-21.yaml
     new: false
     change: 使用する API に storybook/test の configure（asyncUtilTimeout）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T04:16:13.968463+00:00'
 scope_out:
   - item: 結合テスト（フロント）の並列数の判定に使用する値の追加
     reason: 待ちの上限と別の設定で、同じ内容の Issue がある
