@@ -446,7 +446,7 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `inspect_bodies`・`settle_inspection`（本文の点検） | 点検・check・記載の警告・lint | 『[checker.py](id:MOD-489-162)』の `check_workspace`（スキーマ・参照の点検） | 別に新規作成する。`checker.py` は読み書きと検証のみに依存し、子プロセスを呼ばない |
+    | `inspect_bodies`・`settle_inspection`（本文の点検） | 点検・check・記載の警告・lint | 『[checker.py](id:MOD-489-162)』の `check_workspace`（スキーマ・参照の点検） | 別に新規作成する。`checker.py` は読み書きと検証とプレビューのテキストの配信のみに依存し、子プロセスを呼ばない |
     | `_inspect_includes`（取り込み先のたどり） | include・取り込み・再帰・循環 | 『[builder.py](id:MOD-489-152)』の `collect_include_texts`（取得できたものを集める） | 別に新規作成する。マーカーの取り出しと取り込み先の解決は『checker.py』の関数を共有する。候補は警告の行と循環を持たず、広げると分岐用の引数が増える |
     | `_is_shown`・`SHOWN_KINDS`・`HIDDEN_KINDS` | 警告の種類・kind・unknown_mark | 無い | 別に新規作成する |
     | `PREVIEW_FEATURES` | features・MDMARK_FEATURES | プレビューの『body-links.ts』の `MDMARK_FEATURES`（TypeScript） | 別に新規作成する。Python から参照できないため、一致を単体テストで確認する |
