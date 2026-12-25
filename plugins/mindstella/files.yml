@@ -584,7 +584,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/body_check.py
   name: commit の本文の点検
-  description: `commit` の前に、点検待ちの本文にある記載の警告を集め、拒否する警告と点検を終えた本文を決める。点検の対象・拒否する警告の種類・待つ上限を変更する際に参照する。
+  description: '`commit` の前に、点検待ちの本文にある記載の警告を集め、拒否する警告と点検を終えた本文を決める。点検の対象・拒否する警告の種類・待つ上限を変更する際に参照する。'
   tags:
   - tool:mdmark
   - topic:本文
