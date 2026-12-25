@@ -24,6 +24,16 @@ use_cases:
     impact: run_only
     detail: 資料に埋め込んだ動画・音声の読み込みに関わる。シナリオの記述は変わらない
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールの表示を書き換える時に、前の本文の片付けが加わる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中に本文の動画・音声を再生させない指定は、本文の再描画を契機に再適用する。その再描画の条件が変わる。シナリオの記述は変わらない
+    depends_on: []
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
@@ -60,6 +70,10 @@ docs:
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mount の戻り値 destroy が、保存待ちの状態を書き込んだ後に要素を空にする動作を追加する
+    status: todo
+  - page: docs/module/MOD-489-123.ts.yaml
+    new: false
+    change: attachTermTips が、出す時に最新の索引とスレッドを参照する方法と、付けた後に索引が変わった場合の単体テストを追加する
     status: todo
 scope_out:
   - item: iPad で動画の多い文書の操作が重い件の解消の確認
