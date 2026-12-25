@@ -89,6 +89,78 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-25T17:12:17.573511+00:00'
+  - page: docs/module/MOD-1065-1.py.yaml
+    new: true
+    change: Claude Code の画面の判別（claude_screen.py）の設計書を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-1065-2.py.yaml
+    new: true
+    change: MCP の再接続（mcp_reconnect.py）の設計書を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-489-144.py.yaml
+    new: false
+    change: ペインごとの鍵を返却するメソッドと、会話の記録の追記の読み込みを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-863-1.py.yaml
+    new: false
+    change: 常駐サーバーの文脈に、ペインへの入力の鍵の契約を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-489-177.py.yaml
+    new: false
+    change: ツール reconnect_mcp の登録と説明文を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-531-5.py.yaml
+    new: false
+    change: MCP の再接続の経路を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-489-193.py.yaml
+    new: false
+    change: MCP の再接続を依頼する関数を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-489-168.yaml
+    new: false
+    change: 起動スクリプトの流れに、サブコマンド session reconnect-mcp を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-489-156.yaml
+    new: false
+    change: 依存の向きの層と構成図に、新規の 2 モジュールを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-531-6.py.yaml
+    new: false
+    change: 短い注入文に、接続をやり直す案内を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/MOD-565-4.yaml
+    new: false
+    change: 注入文のプロンプトファイルに、接続をやり直す案内を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-1065-1・MOD-1065-2 の行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T17:43:02.273336+00:00'
 scope_out:
   - item: 全ての MindStella のセッションへの一斉入力
     reason: 動いていないセッションや作業中のセッションにも入力されるため、Issue で見送った案
