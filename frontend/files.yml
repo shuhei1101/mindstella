@@ -5960,7 +5960,7 @@ files:
     type: implements
 - path: src/shared/hooks/use-latest.ts
   name: 最新の値を参照するフック
-  description: 最後に描いた時の値を再描画の条件に含めずに参照させ、描いた本文のイベントから props や索引を参照する際に使用する。
+  description: 最後に描いた時の値を再描画の条件に含めずに参照させ、イベントや購読の中から最新の props や関数を参照する際に使用する。
   tags:
   - tool:react
   related:

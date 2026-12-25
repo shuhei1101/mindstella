@@ -26,7 +26,7 @@ functions:
       2. `opened` が偽になったか、部品が削除された後の次のタスクで、次を実行する（モーダルの背面の `inert` は、閉じた後の DOM の変化で外れる。左のパネルとドロワーの後ろの `inert` は、閉じる描画と同時に外れている）
          - 再び開いている場合、移さない（開発時の再実行で `useEffect` の片付けが呼ばれた場合を含む）
          - `document.activeElement` が `body` でない場合、移さない（使用する側か、切り替えた先のパネルが別の要素へ移した場合）
-         - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、`body` を除いて先頭から順に『focus-targets』の `focusReturned` を呼んで、真を返却した要素で終える（画面に無い要素と、`display: none` の要素は受けない。`body` を除くのは、押した要素へフォーカスを移さないブラウザで、押した要素として `body` が記録されるため）
+         - 最新の `returnFocusTo`（『use-latest』の `useLatest` の ref を内部の関数 `returnFocus` に指定し、次のタスクの中で参照する）があればその戻り値の並び、無ければ開く前の要素を候補にし、`body` を除いて先頭から順に『focus-targets』の `focusReturned` を呼んで、真を返却した要素で終える（画面に無い要素と、`display: none` の要素は受けない。`body` を除くのは、押した要素へフォーカスを移さないブラウザで、押した要素として `body` が記録されるため）
          - `returnFocusTo` が無く、開く前の要素が `body` の場合、移さない
          - どの候補も受けなかった場合、画面の `main` に `tabindex` が無ければ `tabindex="-1"` を付け、`focus({ preventScroll: true })` を呼ぶ
     unit_tests:
@@ -42,9 +42,16 @@ functions:
         condition: '候補に A を指定する。`parametrize`: 閉じる処理の中で B へフォーカスを移す / どの要素にもフォーカスが無い状態で、`StrictMode` の中に開いた状態で描く / `opened` を偽にした直後に真へ戻す'
         mock: なし
         expected: B にフォーカスがある / `document.activeElement` が `body` / `document.activeElement` が `body`
+      - name: test_use_focus_return_when_candidates_changed
+        case: 正常
+        summary: 開いている間に候補が変わった場合は、最新の候補へ移す
+        condition: 候補に A を指定して開き、中のボタンにフォーカスする。候補を B に変えて再描画してから、部品を削除する
+        mock: なし
+        expected: B にフォーカスがある
     refs:
       - IF-489-70#constraints[パネルを閉じた後のフォーカス]
       - CMP-943-3#
+      - MOD-1054-2#
 function_types:
   - name: ReturnFocusTo
     title: フォーカスを移す候補の取得
@@ -61,4 +68,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `useFocusReturn` | フォーカスを戻す・戻し先・閉じた後・returnFocus・activeElement・focusFirst | 『modal-frame』の内部のフック `useFocusReturn` と関数 `focusFirst`、『local-rule-panel』の `closing` とトップバーのボタンの検索、Mantine の `useFocusReturn` | 既存を広げる（『modal-frame』から共通の配置先へ移す。判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。『local-rule-panel』の個別の処理は削除する。`focusFirst` はこのファイルの内部の関数にする。Mantine のフックは、開いた状態で描き始める部品では働かないため使用しない |
+    | 内部の関数 `returnFocus`（候補を取得してフォーカスを移す） | フォーカスを移す・focusFirst・focusReturned・returnFocus | このファイルの `focusFirst`、『focus-targets』の `focusReturned` | 別に新規作成する。`focusFirst` は受けた候補を順に試し、`focusReturned` は 1 つの要素へ移す関数で、どちらも候補の取得を含まない。`returnFocus` は最新の候補を取得して `focusFirst` を呼ぶ。`useEffect` の片付けの中で ref の `current` を直接参照すると `react-hooks/exhaustive-deps` が警告するため、フックと別の関数に分けて ref を引数に指定する |
     | 型 `ReturnFocusTo` | returnTo・returnFocus・候補の並びを返却する型 | 『modal-frame』の `ReturnFocusTo` | 既存を広げる（フックと一緒に移す。『settings-confirm-dialog』もこのファイルから参照する） |
