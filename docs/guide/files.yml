@@ -127,7 +127,7 @@ files:
   - topic:移行
 - path: セットアップ手順-毎回守らせる決まりを書く.md
   name: 毎回守らせる決まりの手順
-  description: MindStella のセッションに毎回守らせる決まりのファイル（`rules.yaml` とワークスペースルールの CLAUDE.md）の置き場所・書き方・画面での編集・最初に作られる決まり・反映される時点の手順。決まりを書く・書き換えるときに読む。
+  description: MindStella のセッションに毎回守らせる決まりのファイル（`rules.yaml`・ワークスペースルールの CLAUDE.md・共通の決まりの原本）の置き場所・書き方・画面での編集・最初に作られる決まり・反映される時点の手順。決まりを書く・書き換えるときに読む。
   visibility: public
   category: 使い方
   tags:

@@ -195,19 +195,27 @@ docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: true
     change: プロジェクト固有の呼び名を登録する用語集を新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/glossary/index.yaml
     new: true
     change: 用語集のフォルダの目次を新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/index.yaml
     new: false
     change: 用語集のフォルダの行を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: project-index.yaml
     new: false
     change: 用語集の種類の行・直コミットの対象・画面の並びを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/component/CMP-1076-1.tsx.yaml
     new: true
     change: ページの切り替えの部品設計を新設
@@ -463,35 +471,51 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 一覧のページの切り替えと、設定の画面の検査の項目を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: ツールの引数・手番を返す commit の拒否の条件・端末の設定のキーを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/guide/エージェントフロー.md
     new: false
     change: 工程の変更に追随
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 追加したキーと、ワークスペースルールの書式を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/guide/コアコンセプト-ワークスペース.md
     new: false
     change: 共通の決まりの原本とワークスペースルールの関係を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: 共通の決まりの原本の設定と編集の手順を追加し、書式を 3 つの表に変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: plugins/mindstella/content/workspace-rules.md
     new: true
     change: 全てのワークスペースに共通の決まりの原本を、開発ルール・暫定ルール・用語の 3 つの表で新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: plugins/mindstella/files.yml
     new: false
     change: 共通の決まりの原本の行を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
   - page: docs/interface/IF-531-2.yaml
     new: false
     change: セッションの作成の直前に、共通の原本を取り込む行を追加する動作を追加
