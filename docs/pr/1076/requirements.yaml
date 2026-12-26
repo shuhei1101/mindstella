@@ -422,10 +422,10 @@ docs:
     updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/er/ER-489-1.yaml
     new: false
-    change: スレッドの指摘の登録の指定・検査の設定のキー・ワークスペースルールの書式を変更
-    status: todo
+    change: スレッドの指摘の登録の指定・検査の設定のキーと、ワークスペースルール・ローカルルール・セッションプロンプト・ターンプロンプトのファイルを変更
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:05:49.220160+00:00'
   - page: docs/module/MOD-489-176.py.yaml
     new: false
     change: 手番を返す検査に指摘の登録を追加
@@ -458,10 +458,10 @@ docs:
     updated_at: '2026-12-26T17:55:06.006444+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
-    change: 共通の決まりの原本を参照するクローンのパスのキーを追加
-    status: todo
+    change: ワークスペースルールの原本を参照するリポジトリのパスのキーを追加し、rules.yaml を 2 つのプロンプトのファイルに置き換え
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:05:49.220160+00:00'
   - page: docs/interface/IF-531-1.yaml
     new: false
     change: ワークスペースの作成で共通の原本を参照する動作を追加

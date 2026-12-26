@@ -45,10 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T20:03:53.592480+00:00'
   - process: データ設計
-    status: todo
-    note: '#1074 の決定の変更による、CLAUDE.md・CLAUDE.local.md・rules.yaml・向けた先の値の見直し'
+    status: done
+    note: ER-489-1・ER-531-1・CFG-489-1。#1074 の決定の変更により、リンク・ローカルルール・2 つのプロンプト・向けた先の値を変更
     updated_by: planner
-    updated_at: '2026-12-26T18:27:49.061206+00:00'
+    updated_at: '2026-12-26T20:05:50.957859+00:00'
   - process: インターフェース定義設計
     status: todo
     note: '#1074 の決定の変更による、作成・起動・ルールの読み取り・コメントの向け先・注入・移し替えの見直し'
