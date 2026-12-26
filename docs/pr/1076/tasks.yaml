@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T15:53:14.889386+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-70・IF-489-57・IF-489-43・IF-489-55・IF-489-9・IF-489-10・IF-489-11・IF-489-12・IF-489-14・IF-531-1・IF-531-2・IF-582-1・IF-797-1・IF-565-1・LIB-489-13・NFR-489-1 を変更し、SC-489-5 にシナリオを追加、SC-489-34 の補足を削除
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:38.832824+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: '既存の MCP ツールへの引数の追加で、MCP サーバーの設計書と説明文の YAML が無く、要件が移行を含まないため対象外。引数はインターフェース定義、説明文はモジュール構成で扱う（MCP サーバーの設計書の新規作成は #656）'

@@ -69,6 +69,32 @@ flows:
     expected:
       - ステータスが 500 で、`detail` に CLAUDE.md のパスと UTF-8 として解釈できない旨があり、トレースバックを含まない
     test: test_error_when_not_utf8
+  - name: 正常系（共通の決まりの原本を取り込む CLAUDE.md）
+    summary: 原本を取り込む行を、取り込み先の本文に置き換えずに返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下の `CLAUDE.md` の 1 行目が原本を取り込む行で、続けて決まりの表を持つワークスペース。原本のファイルは R1 を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/workspace-rule
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET
+        IF-->>WS: CLAUDE.md を参照する
+        IF-->>クライアント: 200、JSON（content・path）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`content` が `CLAUDE.md` の中身と一字一句同じ'
+      - '`content` に R1 が無い'
+    test: test_normal_when_shared_rules_imported
 idempotent: true
 side_effects: なし（参照するだけ）
 callers:
@@ -99,7 +125,7 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 参照するファイル
-    constraint: ワークスペースのフォルダの直下の `CLAUDE.md` だけ。`.mindstella/rules.yaml`・全てのワークスペースに共通の決まり（`~/.config/mindstella/rules.yaml`）・親のフォルダの CLAUDE.md・`CLAUDE.local.md` は参照しない
+    constraint: ワークスペースのフォルダの直下の `CLAUDE.md` だけ。`.mindstella/rules.yaml`・全てのワークスペースに共通の決まり（`~/.config/mindstella/rules.yaml`）・親のフォルダの CLAUDE.md・`CLAUDE.local.md` は参照しない。取り込みの行（共通の決まりの原本を取り込む行を含む）は、取り込み先を参照せず、`@` で始まる行のまま返却する
   - item: 配る書き出し
     constraint: 配る書き出しの 1 枚の HTML は呼び出さない（ワークスペースルールを出さない）
   - item: 待ち受け

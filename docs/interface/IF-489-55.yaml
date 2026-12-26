@@ -482,6 +482,66 @@ flows:
       - 結果の `changed` が `["mdmark"]`
       - '`config.yaml` の `mdmark.media` が `max-height` を持たず、`mdmark.version` と `mdmark.map.kinds.llm` が呼ぶ前と同じ'
     test: test_normal_when_media_max_height_cleared
+  - name: 正常系（指摘の登録漏れの確認を切り替える）
+    summary: 確認を有効にし、キーを削除して無効に戻す。ほかのキーは残す
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` が `feedback_check` を持たないワークスペース
+        notes: '`settings` は `{"feedback_check": {"enabled": true}}`、続けて `{"feedback_check": null}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as update_settings（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: update_settings workspace settings.feedback_check（enabled true）
+        IF->>IF: feedback_check を置き換え、スキーマと突き合わせる
+        IF->>WS: config.yaml を書き込む
+        IF-->>クライアント: JSON（changed）
+        クライアント->>IF: update_settings workspace settings.feedback_check（null）
+        IF->>WS: config.yaml から feedback_check を削除する
+        IF-->>クライアント: JSON（changed）
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらもツールのエラーにならず、`changed` が `feedback_check` のみ
+      - '1 回目の後、`config.yaml` の `feedback_check` が `{enabled: true}`'
+      - 2 回目の後、`config.yaml` が `feedback_check` を持たない
+      - '`summary`・`display`・`transcription` が呼ぶ前と同じ'
+    test: test_normal_when_feedback_check
+  - name: 異常系（指摘の登録漏れの確認の値が合わない・SchemaMismatchError）
+    summary: '`enabled` が無い・真偽値でない・知らないキーを持つ値を指定すると、何も書き込まない'
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+        notes: '`parametrize`: `{"feedback_check": true}` / `{"feedback_check": {}}` / `{"feedback_check": {"enabled": "yes"}}` / `{"feedback_check": {"enabled": true, "x": 1}}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as update_settings（MCP のツール）
+
+        クライアント->>IF: update_settings workspace（合わない feedback_check）
+        IF->>IF: スキーマと突き合わせて合わない
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - どれもツールのエラーになる
+      - 'エラーの本文に `config.yaml: feedback_check` で始まる行がある'
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_feedback_check_invalid
 lead: '`settings` で渡した設定のキーを置き換える。削除したキー（ゴール・フェーズ・プレイブック・対象・カテゴリー）は受け付けず、項目を付け替えない。'
 idempotent: false
 side_effects: '`config.yaml` を書き換える。種類ごとの YAML は書き換えない。一時ファイルを書き終えてから `os.replace` で置き換える'
@@ -498,7 +558,7 @@ request:
     required: true
     location: argument
     description: 置き換える設定のキーと値。渡したキーだけを値ごと置き換え（配列・オブジェクトも丸ごと）、値が `null` のキーは削除する。渡さないキーはそのまま
-    constraints: キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs` だけ。`mdmark` は `version`（`latest` か `v0.16.0` より後のタグ。制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、渡したキーだけを置き換えて渡さなかったキーを残す。`media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。`map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。`null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs` だけ。1 つ以上のキーを持つ。削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）は引数の誤り
+    constraints: キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・`feedback_check` だけ。`mdmark` は `version`（`latest` か `v0.16.0` より後のタグ。制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、渡したキーだけを置き換えて渡さなかったキーを残す。`media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。`map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。`null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs`・`feedback_check` だけ。1 つ以上のキーを持つ。削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）は引数の誤り
     example: '{"display": {"visible_kinds": ["decisions", "tasks", "research", "docs", "terms", "notes"]}}'
 request_example: |-
   ```json
@@ -540,7 +600,7 @@ constraints:
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き換えられるキー
-    constraint: '`settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`）。`compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。`display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。`presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える'
+    constraint: '`settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・`feedback_check`）。`compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。`feedback_check`（指摘の登録漏れの確認）は、必須の `enabled`（真偽値）のみを持つオブジェクトを丸ごと置き換え、`null` で削除すると無効になる。`display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。`presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える'
   - item: 検証の範囲
     constraint: 書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `8ba79ec4`（`v0.17.1`）の時点）を複製したもので、通信せずに検証する。mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。`mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。参照先の ID があるかは確かめない（点検が持つ）
   - item: YAML の記載方法

@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces`
 lead: 許可するフォルダの下に、ワークスペースの記録を作るか残っている記録を開き、project-index の配信元に登録して、ワークスペースの ID と画面の URL を返す。MindStella の MCP の `create_workspace` も同じ処理を呼ぶ。
 idempotent: true
-side_effects: 記録が無いフォルダには `.mindstella/` に既定の設定（ワークスペースの ID・進め方の文書）と空の記録と、記録を project-index の配信元として配る設定（`dev-docs.yaml`・`schemas/`）を書き（『ワークスペースの作成』と同じ書き方）、直下に本文のフォルダ `docs/` を作って `README.md` を書く。状態のフォルダに追加の MCP・プラグインを記録し、project-index の配信元の行を追加し、状態のフォルダのワークスペースの ID の一覧に追加する。記録が既にあるフォルダは、記録のバージョンが古ければ『記録の形式の移行』で移し替えてから開き、それ以外はスキーマの複製（『記録の形式の移行』の制約『スキーマの複製』）のほかは書き換えない。スキーマの複製を書き直したときは、project-index にその配信元を読み直させる。そのワークスペースのプレビューの配信を立てる。`claude_md_imports` を指定したときは、どの `result` でも直下の `CLAUDE.md` の先頭へ無い `@{パス}` の行を追加する（無ければ `CLAUDE.md` を作る）
+side_effects: 記録が無いフォルダには `.mindstella/` に既定の設定（ワークスペースの ID・進め方の文書）と空の記録と、記録を project-index の配信元として配る設定（`dev-docs.yaml`・`schemas/`）を書き（『ワークスペースの作成』と同じ書き方）、直下に本文のフォルダ `docs/` を作って `README.md` を書く。状態のフォルダに追加の MCP・プラグインを記録し、project-index の配信元の行を追加し、状態のフォルダのワークスペースの ID の一覧に追加する。記録が既にあるフォルダは、記録のバージョンが古ければ『記録の形式の移行』で移し替えてから開き、それ以外はスキーマの複製（『記録の形式の移行』の制約『スキーマの複製』）のほかは書き換えない。スキーマの複製を書き直したときは、project-index にその配信元を読み直させる。そのワークスペースのプレビューの配信を立てる。`claude_md_imports` を指定したときは、どの `result` でも直下の `CLAUDE.md` の先頭へ無い `@{パス}` の行を追加する（無ければ `CLAUDE.md` を作る）。端末の設定に `repository.path` があれば、どの `result` でも直下の `CLAUDE.md` に、共通の決まりの原本を取り込む行を記載する（制約「共通の決まりの原本の取り込み」）
 request:
   - name: folder
     type: str
@@ -50,7 +50,7 @@ request:
     default: '`[]`（`CLAUDE.md` を作らず、書き換えない）'
     location: body
     description: ワークスペースの直下の `CLAUDE.md` の先頭へ `@{パス}` の行で取り込むファイルのパス
-    constraints: 各要素は `/` で始まる絶対パスか `~/` で始まるパスで、`~` を展開したパスにファイルがある
+    constraints: 各要素は `/` で始まる絶対パスか `~/` で始まるパスで、空白文字と `\` を含まず、`~` を展開したパスにファイルがある
   - name: system_prompt_files
     type: list[str]
     required: false
@@ -82,7 +82,7 @@ status_codes:
   - code: '200'
     condition: '`result` が `opened`・`reopened`・`already_open`'
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`folder` が絶対パスでない・`flow` の形式が違う・`system_prompt_files` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ・`claude_md_imports` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ
+    condition: 本文が JSON のオブジェクトでない・`folder` が絶対パスでない・`flow` の形式が違う・`system_prompt_files` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ・`claude_md_imports` が文字列の並びでないか、`/` でも `~/` でも始まらない要素か、空白文字か `\` を含む要素を持つ
     notes: 何も書かない。`claude_md_imports` のときは `stage` が `claude_md_imports` で、`detail` に受けられないパスと理由
   - code: '403'
     condition: 許可するフォルダの外、または `Host`・`Origin` が受ける値でない
@@ -108,7 +108,7 @@ constraints:
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 確認する順
-    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `system_prompt_files` → `claude_md_imports` の指すファイルと直下の `CLAUDE.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行 → プレビューの配信。どこかで止まったら、それより後は何もしない'
+    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `system_prompt_files` → `claude_md_imports` の指すファイルと直下の `CLAUDE.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行 → 共通の決まりの原本を取り込む行 → プレビューの配信。どこかで止まったら、それより後は何もしない'
   - item: 既定の設定
     constraint: '記録が無いフォルダの `config.yaml` は、`id`（ワークスペースの ID）・`flow`（渡したときだけ）・`summary`（フォルダ名）にする。題名・概要は、作った後に『設定の更新』で書く（ER 図『ワークスペース』の `config.yaml`）'
     notes: 設定のスキーマが `summary` に 1 文字以上を求めるため、空にできない
@@ -144,6 +144,10 @@ constraints:
     constraint: 応答の `url` は『プレビューの URL』の制約「公開 URL」と同じ
   - item: CLAUDE.md への取り込みの行
     constraint: '`claude_md_imports` が 1 件以上なら、`result` によらず、ID の一覧に追加した後（`already_open` は既に開いていると分かった後）にワークスペースの直下の `CLAUDE.md` へ書き込む。無ければ作り、指定の順に `@{パス}` の行を記載する。あれば、前後の空白を除いて `@{パス}` と一致する行が既にあるパスを除き、残りを指定の順に先頭へ追加して、ほかの行は一字一句変えない。パスは受けた文字列のまま記載し、指定の中の同じパスは 1 行にする。空の並びのときは `CLAUDE.md` を作らず、書き換えない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える'
+    notes: 空白文字と `\` を受け付けないのは、Claude Code が取り込みの行のパスを空白で区切るため。受け付けると、別のパスを参照し、エラーにもならない
+  - item: 共通の決まりの原本の取り込み
+    constraint: 端末の設定（mindstella のホームの設定）に `repository.path` があり、`~` を展開した作業ツリーに `plugins/mindstella/content/workspace-rules.md` のファイルがある場合に、`result` によらず、ワークスペースの直下の `CLAUDE.md` へ原本を取り込む行を記載する。行の書式・原本の行の見分け方・場所を変更した場合の置き換えは、ER 図『ワークスペース』の `CLAUDE.md` に従う。無ければ `CLAUDE.md` を作る。`claude_md_imports` の行を追加した後に記載するため、新規に追加する原本の行は先頭になる。変更が無ければ書き込まない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える。`repository.path` が無い場合は、`CLAUDE.md` を参照も変更もしない。原本のファイルが無い・`CLAUDE.md` を UTF-8 として参照できない・書き込めない場合は、`CLAUDE.md` を変更せずに作成を続け、常駐サーバーのログへイベント名 `mindstella.workspace.shared_rules_skipped` で、ワークスペースの ID・原本のパス・理由を 1 行記録する。応答には含めない
+    notes: '『MindStella のセッションの作成』と『MindStella のセッションの再起動』も同じ処理を呼ぶ。`claude_md_imports` の指定の失敗（500・`stage: claude_md_imports`）とは独立に扱う'
 flows:
   - name: 正常系
     summary: 記録が無いフォルダに記録を作り、配信元に登録して ID と URL を返す
@@ -561,8 +565,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 指定
-        description: 相対パス（400）と、ファイルの無い絶対パス（422）を 1 つずつ指定する
-        notes: '`parametrize` で 2 つを分ける'
+        description: 相対パス（400）・空白を含む絶対パス（400）と、ファイルの無い絶対パス（422）を 1 つずつ指定する
+        notes: '`parametrize` で 3 つを分ける'
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
@@ -579,7 +583,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - それぞれ 400・422 で `stage` が `claude_md_imports`、`detail` に受けられないパスがある
+      - それぞれ 400・400・422 で `stage` が `claude_md_imports`、`detail` に受けられないパスがある
       - フォルダに `.mindstella/`・`CLAUDE.md` が無く、状態のフォルダの記録と配信元の行が作られていない
     test: test_error_when_claude_md_import_invalid
   - name: 正常系（追加のシステムプロンプトを指定する）
@@ -680,6 +684,97 @@ flows:
       - project-index の Mock が、`config` をフォルダの `.mindstella/project-index.yaml` にした行の変更を 1 件受け、行の追加を受けていない
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じで、コピーが取られていない
     test: test_normal_when_stale_source_config_retargeted
+  - name: 正常系（共通の決まりの原本を取り込む）
+    summary: 端末の設定に原本の場所があれば、呼ぶ側の指定より前に、原本を取り込む行を記載する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系と同じ。環境変数 `HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダで、`mindstella/settings.yaml` の `repository.path` が、原本を持つ一時フォルダを `~/` で始まるパスで指す
+      - name: 取り込むファイル
+        description: 許可するフォルダに含まれない 1 つのファイルを、`claude_md_imports` に絶対パスで指定する
+      - name: フォルダ
+        description: 許可するフォルダの下の、まだ無いフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+        participant PI as project-index（Mock）
+
+        クライアント->>API: folder・claude_md_imports
+        API->>PI: POST /settings/sources
+        API->>API: CLAUDE.md に、指定のファイルと原本を取り込む行を記載する
+        API-->>クライアント: 201 created
+        クライアント->>API: 同じ folder（claude_md_imports なし）
+        API-->>クライアント: 200 already_open
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の後、直下の `CLAUDE.md` の 1 行目が `@{repository.path}/plugins/mindstella/content/workspace-rules.md`（`~` を展開しない）、2 行目が指定したファイルの行
+      - 2 回目の後、`CLAUDE.md` の中身が 1 回目の後と同じ
+      - 原本のファイルの中身が、呼ぶ前と同じ
+    test: test_normal_when_shared_rules
+  - name: 正常系（共通の決まりの原本の場所を変更した）
+    summary: 変更前の場所の原本を取り込む行を、同じ位置で置き換え、ほかの行は変えない
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系（共通の決まりの原本を取り込む）と同じ。`repository.path` は変更後の場所を指す
+      - name: ワークスペース
+        description: 記録が既にあるフォルダ。直下の `CLAUDE.md` は、呼ぶ側のファイルの行・変更前の場所の原本の行・同じ変更前の場所の原本の行（重複）・決まりの表をこの順に持つ
+        notes: 改行は CRLF にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+
+        クライアント->>API: folder
+        API->>API: 最初の原本の行を変更後の行に置き換え、残りの原本の行を削除する
+        API-->>クライアント: 200 opened
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`CLAUDE.md` の 1 行目が呼ぶ側のファイルの行のまま、2 行目が変更後の場所の原本の行で、変更前の場所の原本の行が無い'
+      - 決まりの表が呼ぶ前と一字一句同じで、全ての行の改行が CRLF のまま
+    test: test_normal_when_shared_rules_path_changed
+  - name: 正常系（共通の決まりの原本を取り込めない）
+    summary: 原本が無いか CLAUDE.md を参照できなければ、変更せずに作成を続け、ログに記録する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系（共通の決まりの原本を取り込む）と同じ
+      - name: 取り込めない条件
+        description: 原本のファイルが無い / 直下の `CLAUDE.md` が UTF-8 でない
+        notes: '`parametrize` で 2 つを分ける。どちらも記録が既にあるフォルダにする'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+
+        クライアント->>API: folder
+        API->>API: 原本を取り込めないことをログに記録する
+        API-->>クライアント: 200 opened
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答が 200 で `result` が `opened`
+      - '`CLAUDE.md` の有無と中身が呼ぶ前と同じ'
+      - 常駐サーバーのログに、`mindstella.workspace.shared_rules_skipped` と原本のパスを含む行がある
+    test: test_normal_when_shared_rules_skipped
 refs:
   - IF-489-1#
   - IF-489-17#
@@ -687,6 +782,7 @@ refs:
   - API-531-1#
   - IF-565-1#
   - IF-489-52#
+  - CFG-489-1#settings[repository.path]
 callers:
   - SC-531-1#
   - SC-489-14#

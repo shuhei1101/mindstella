@@ -51,7 +51,7 @@ flows:
       - TH-1 のタグが `画面`・`調査` で、要約と書き込みは呼ぶ前と同じ
     test: test_normal_when_tags
   - name: 異常系（変えるものが無い・ArgumentError）
-    summary: summary・tags・take のどれも渡さなければ書かない
+    summary: summary・tags・take・feedback のどれも渡さなければ書かない
     setup:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
@@ -229,9 +229,39 @@ flows:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_too_many_items
+  - name: 正常系（取り込んだ後に指摘の登録を指定する）
+    summary: 取り込み済みのスレッドに、返信も要約の変更もせずに指定し、再度の指定で置き換える
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: '`feedback_check.enabled` が真で、保留のタスク T-1・T-2 と、`none` の書き込みと `pending` の書き込みをこの順に持つクローズのスレッド TH-1 を持つワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as update_thread（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: update_thread workspace items [TH-1 feedback T-1]
+        IF->>WS: pending の書き込みに T-1 を記録する
+        IF-->>クライアント: JSON（items: feedback_pending false）
+        クライアント->>IF: update_thread workspace items [TH-1 feedback T-1・T-2]
+        IF->>WS: 最後に取り込んだ書き込みの指定を置き換える
+        IF-->>クライアント: JSON（items: feedback_pending false）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の後、`pending` だった書き込みの `tasks` が `[T-1]` になり、`none` の書き込みは変わらない
+      - 2 回目の後、最後に取り込んだ書き込みの `tasks` が `[T-1, T-2]` になり、`none` の書き込みは変わらない
+      - TH-1 の `summary`・`tags`・`posts` の件数・状態が、呼ぶ前と同じ
+    test: test_normal_when_feedback_given
 lead: スレッドの要約とタグを書き換え、AI が読んだ利用者の書き込みを取り込み済みにする。返信せずに取り込むとき（クローズにしたとき・クローズのまま取り込むとき）に使う。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `summary`・`tags` と利用者の書き込みの `taken` を書く。公開済みのスレッドの要約・タグを書き換えたときは、書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。一時ファイルから `os.replace` で置き換える'
+side_effects: '`threads.yaml` のそのスレッドの `summary`・`tags` と利用者の書き込みの `taken` を書く。`feedback` の指定か、指摘の登録漏れの確認が有効なワークスペースでの取り込みがあれば、利用者の書き込みの `feedback` を記載する。公開済みのスレッドの要約・タグを書き換えたときは、書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。一時ファイルから `os.replace` で置き換える'
 callers:
   - IF-565-1#
 request:
@@ -279,6 +309,13 @@ request:
     location: argument
     description: 呼んだ Claude Code の `session_id`（『セッションの値の注入』が入れる）
     constraints: そのワークスペースの MindStella のセッションの `claude_session_id`（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）
+  - name: items[].feedback
+    type: dict | None
+    required: false
+    default: なし（指定しない）
+    location: argument
+    description: 利用者の書き込みの指摘を、タスクに登録したかの指定。構造は『スレッドへの返信』の `items[].feedback` と同じ。取り込んだ後のスレッドに、返信を追加せずに指定する場合に使用する
+    example: '{"status": "registered", "tasks": ["T-1"]}'
 response:
   - name: items
     type: list[dict]
@@ -292,6 +329,9 @@ response:
   - name: items[].taken
     type: list[str]
     description: 取り込み済みにした利用者の書き込みの ID。無ければ空
+  - name: items[].feedback_pending
+    type: bool
+    description: 呼んだ後に、指摘の登録の指定が無い利用者の書き込みがあるか（『スレッドへの返信』と同じ）
 exceptions:
   - name: なし（正常終了）
     condition: 全ての件を処理した（処理できなかった件があるときも含む）
@@ -312,8 +352,14 @@ exceptions:
     condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: ArgumentError
-    condition: '`items` が空か 100 件を超える。または、件の `summary`・`tags`・`take` のどれも渡さない（`take` が偽）、`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
-    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。件の中の誤りは件ごとのエラー（`引数の誤り: {引数の名前}: {理由}`）で、その件は何も書き換えない。`summary`・`tags`・`take` のどれも渡さないときの引数の名前は `summary` で、理由に 3 つのどれかを渡す案内を入れる'
+    condition: '`items` が空か 100 件を超える。または、件の `summary`・`tags`・`take`・`feedback` のどれも渡さない（`take` が偽）、`feedback` の構造が誤っている、`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
+    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。件の中の誤りは件ごとのエラー（`引数の誤り: {引数の名前}: {理由}`）で、その件は何も書き換えない。`summary`・`tags`・`take`・`feedback` のどれも渡さないときの引数の名前は `summary` で、理由に 4 つのどれかを渡す案内を入れる'
+  - name: FeedbackTaskNotFoundError
+    condition: '`items[].feedback.tasks` に、`tasks.yaml` に無い ID がある'
+    notes: 件ごとのエラー。その件は何も書き換えない
+  - name: FeedbackTargetMissingError
+    condition: '`items[].feedback` を指定したが、適用した後に、取り込み済みの利用者の書き込みがスレッドに 1 件も無い'
+    notes: 件ごとのエラー。その件は何も書き換えない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
@@ -332,7 +378,7 @@ constraints:
   - item: タグ
     constraint: 『スレッドの作成』と同じ
   - item: 公開
-    constraint: 書き換えた要約・タグは『書き換えのまとまり』が公開するまで利用者の画面に出さない（ER 図『ワークスペース』の `threads.yaml` の `published_values`）。取り込み済み（`taken`）は利用者の画面に出さないため、公開の対象にしない
+    constraint: 書き換えた要約・タグは『書き換えのまとまり』が公開するまで利用者の画面に出さない（ER 図『ワークスペース』の `threads.yaml` の `published_values`）。取り込み済み（`taken`）と指摘の登録の指定（`feedback`）は利用者の画面に出さないため、公開の対象にしない
   - item: 複数件の指定
     constraint: '`items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
   - item: 書き込みの回数
@@ -341,6 +387,8 @@ constraints:
     constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
     notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
     decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
+  - item: 指摘の登録の指定
+    constraint: 『スレッドへの返信』の制約「指摘の登録の指定」と同じ。`feedback` のみの指定もできる。クローズのスレッドにも指定できる
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#

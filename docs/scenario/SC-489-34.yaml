@@ -774,8 +774,6 @@ scenarios:
       - 結果に、指定した mdmark のバージョンでは点検できないことと、点検できるバージョンの指定方法がある
       - 次の `commit` で、A-1 を変更していなければ、同じ理由が返却されない
     test: test_normal_when_mdmark_without_dependencies
-    notes:
-      前提にした案: 要件の `未確定` のうち、点検できない端末と同じ扱いにする案（推奨の A）で記載した。インターフェース定義設計で決める
 lead: MindStella のセッションが、会話で出た検討事項・タスク・調査・資料・用語・メモ・会話ログを、MindStella の MCP で ID を取ってから project-index の書き込みでワークスペースに追加し、後から修正する単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション

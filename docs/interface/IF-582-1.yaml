@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces/{id}/sessions/{session}/restart`
 lead: MindStella のセッションを、同じ MindStella のセッションの ID のまま止めて再起動する。外部のアプリの依頼のほか、利用上限・落ちた後のコメントの契機でも、常駐サーバーの中から同じ処理を呼ぶ。MindStella の MCP の `restart_session` も同じ処理を呼ぶ。
 idempotent: false
-side_effects: '`session.json` の `status` を `restarting` にし、`close_pending` を偽にする。起動中なら Claude Code を止めて tmux のペインを閉じ、『MindStella のセッションの作成』と同じ起動のコマンドで tmux のセッションを再作成する。契機が利用上限のときは『停止の通知』を止まった理由 `rate_limited` で、しきい値のときは `usage_threshold` で呼ぶ。要求の `account` があれば、受け付ける前に `account.json` と `session.json` の `specified_account` をその絶対パスにする。指定したアカウントを解除したときは `account.json` と `session.json` の `specified_account` を `null` にする。失敗したときは `status` を `crashed` にし、`last_error` に段階と理由を記録する'
+side_effects: '`session.json` の `status` を `restarting` にし、`close_pending` を偽にする。起動中なら Claude Code を止めて tmux のペインを閉じ、『MindStella のセッションの作成』と同じ起動のコマンドで tmux のセッションを再作成する。端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` に共通の決まりの原本を取り込む行を記載する。契機が利用上限のときは『停止の通知』を止まった理由 `rate_limited` で、しきい値のときは `usage_threshold` で呼ぶ。要求の `account` があれば、受け付ける前に `account.json` と `session.json` の `specified_account` をその絶対パスにする。指定したアカウントを解除したときは `account.json` と `session.json` の `specified_account` を `null` にする。失敗したときは `status` を `crashed` にし、`last_error` に段階と理由を記録する'
 request:
   - name: id
     type: str
@@ -87,7 +87,7 @@ constraints:
   - item: 起動の指定の確認
     constraint: '起動の前に、`launch.json` の `mcp_config` を『ワークスペースの作成』と同じ検査にかけ、`plugin_dirs` の各フォルダに `.claude-plugin/plugin.json` があるかを確かめる。通らなければ `claude-balancer exec` を起動せず、`last_error` を `launch_options: {読めない指定と理由}` にして `crashed` にする。続けて「システムプロンプトを重ねる」を実行し、追加のシステムプロンプトのファイルが参照できないか、重ねた文を保存できなければ `exec` を起動せず、`last_error` を `system_prompt: {ファイルのパスと理由}` にして `crashed` にする（契機が `api` なら『停止の通知』を `restart_failed` で呼ぶ）。`launch.json` が無ければ指定なしで起動し、応答の `warnings` に `launch_record_missing` を入れる'
   - item: 起動
-    constraint: 『MindStella のセッションの作成』の「起動のコマンド」「システムプロンプトを重ねる」「Claude Code の引数」「指定する環境変数」「最初の入力」「準備を待つ上限」と同じ。準備ができたら `status` を `running`、`system_prompt_hash` を今回重ねたもののハッシュにし、`restart_reason`・`last_error` を `null` に戻す。起動に失敗したときは `system_prompt_hash` を変えない
+    constraint: 『MindStella のセッションの作成』の「起動のコマンド」「システムプロンプトを重ねる」「共通の決まりの原本の取り込み」「Claude Code の引数」「指定する環境変数」「最初の入力」「準備を待つ上限」と同じ。準備ができたら `status` を `running`、`system_prompt_hash` を今回重ねたもののハッシュにし、`restart_reason`・`last_error` を `null` に戻す。起動に失敗したときは `system_prompt_hash` を変えない
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 失敗
     constraint: '起動の失敗は『MindStella のセッションの作成』の 503（`account`）・502（`launch`）・504（`ready`）と同じ見分けで、ペインを閉じ、`last_error` を `{stage}: {detail}` にして `crashed` にする。応答は受け付けた時点で返しているので、失敗は一覧で確かめる。`--account` を付けた `exec` が子プロセスを起動せずに終わった（`account` の段階）ときは、要求の `account` で切り替えた再起動なら「切り替え先のアカウント」のとおり扱い、それ以外は標準エラーの理由を問わず、`account.release_on_limit` が真なら `account.json` と `session.json` の `specified_account` を `null` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。それも失敗したときと、偽のときは `crashed` にする'
@@ -614,6 +614,67 @@ flows:
       - '`last_error` が `system_prompt:` で始まり、ファイルのパスを含む'
       - '`system_prompt_hash` が前と同じ'
     test: test_error_when_system_prompt_unreadable
+  - name: 正常系（共通の決まりの原本を取り込む）
+    summary: 前のセッションを止めた後、起動する前に、CLAUDE.md へ原本を取り込む行を追加する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。Claude Code の Mock は、起動した時点の `CLAUDE.md` の中身を記録する
+      - name: 常駐サーバー
+        description: 正常系と同じ。端末の設定の `repository.path` が、原本を持つ一時フォルダを指す
+      - name: ワークスペース
+        description: 正常系と同じ。直下の `CLAUDE.md` が、原本を取り込む行を持たず、決まりの表を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST .../restart
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API-->>クライアント: 202 restarting
+        API->>CC: 止める
+        API->>API: CLAUDE.md の先頭に原本を取り込む行を追加する
+        API->>CC: 前の会話を引き継いで起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再起動した Mock が起動した時点の `CLAUDE.md` の 1 行目が、原本を取り込む行で、2 行目より後ろが呼ぶ前の中身と一字一句同じ
+      - もう一度再起動しても、`CLAUDE.md` の中身が変わらない
+    test: test_normal_when_shared_rules
+  - name: 正常系（共通の決まりの原本を取り込めない）
+    summary: CLAUDE.md を参照できなければ、変更せずに再起動を続け、ログに記録する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系（共通の決まりの原本を取り込む）と同じ
+      - name: ワークスペース
+        description: 正常系と同じ。直下の `CLAUDE.md` が UTF-8 でない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST .../restart
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API-->>クライアント: 202 restarting
+        API->>CC: 止める
+        API->>API: 原本を取り込めないことをログに記録する
+        API->>CC: 前の会話を引き継いで起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`session.json` の `status` が `running` になり、`last_error` が `null` のまま'
+      - '`CLAUDE.md` の中身が呼ぶ前と同じ'
+      - 常駐サーバーのログに、`mindstella.workspace.shared_rules_skipped` と原本のパスを含む行がある
+    test: test_normal_when_shared_rules_skipped
 refs:
   - IF-531-2#
   - IF-531-3#

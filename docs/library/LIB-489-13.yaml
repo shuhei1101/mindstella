@@ -325,6 +325,7 @@ catalogs:
             | `legacy_mark` | マーカーのみの行と、`features` のマーカーは出る。文の途中・HTML の要素の中・1 行に 2 つ以上あるマーカーは出ない |
             | `unknown_mark`・`unknown_mark_arg`・`mark_option_unapplied` | 出ない |
 
+          - 設定ファイルの `check.map.idLinks.mode` に `warn` を指定すると、map のノードのリンク先の `id:` を `map_invalid_value` で報告する。指定しない場合は報告しない（2026-12-27 に `0.17.2-develop.g877e620` で確認）
           - 取り込みのマーカーは、引数の形式のみ点検し、取り込み先は点検しない
       - name: check --config
         kind: コマンド
@@ -395,7 +396,7 @@ limitations:
   - item: 表の行の詳細の中の見出し
     content: '`v0.17.2` 以降は、行の詳細の中の `id` を持つ見出しへ移る場合に、留まる見出し行の高さの分の余白を取る。mindstella の見出しは `id` ではなく `data-heading` で指すため、画面の CSS（`body.css`）が、表の見出し行の高さ `--mdmark-table-head-height` を使用して同じ余白を取る'
   - item: npm の配布物の CLI
-    content: npm のパッケージは `dist/cli.js` を含むが、`bin` と依存を宣言しない。そのまま実行すると `Cannot find package 'yaml'` で失敗する。`yaml` 2.9.1 と `esbuild` 0.28.2 を同じ `node_modules/` に取得すると、`v0.17.0` と `0.17.2-develop.g1ed3a58` のどちらでも `check --text` が動作する（2026-12-26 に確認）。配布物の `package.json` は `type` も持たず、`node` が標準エラーに警告を出すため、`--no-warnings` を付ける。mdmark の CLI の依存が増えると実行できなくなる
+    content: npm のパッケージは、`0.17.2` の後の develop のビルドから、CLI（`bin` の `mdmark`）と依存（`yaml`・`esbuild`）を宣言し、パッケージのみの取得で `check` が起動する（2026-12-27 に `0.17.2-develop.g877e620` で確認）。`0.17.2` の配布物は `dist/cli.js` を含むが、`bin` と依存を宣言せず、パッケージのみの取得では `Cannot find package 'yaml'` で起動しない（同じ日に確認）。`package.json` の `type` も持たず、`node` が標準エラーに警告を出すため、`--no-warnings` を付ける
   - item: map の `id:` のリンク先
-    content: map の範囲の `click {ノード} "id:{ID}"` は、`resolveIdLink` を指定しない `mount` では、使用できないリンク先の警告になる。プレビューは `resolveIdLink` を指定しない。`check --text`・`check --config` は `id:` のリンク先を点検しないため、CLI では検出できない（2026-12-26 に `0.17.2-develop.g1ed3a58` で確認）
+    content: map の範囲の `click {ノード} "id:{ID}"` は、`resolveIdLink` を指定しない `mount` では、使用できないリンク先の警告になる。プレビューは `resolveIdLink` を指定しない。CLI は、設定ファイルの `check.map.idLinks.mode` に `warn` を指定した場合のみ報告する。`0.17.2` は、このキーをエラーにせずに無視し、報告しない（2026-12-26 に確認）
 visibility: internal

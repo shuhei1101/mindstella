@@ -169,6 +169,12 @@ use_cases:
     impact: run_only
     detail: 項目の削除で一覧の件数が減る動作が成り立つ
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スレッドの一覧をページに分けて閲覧するシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
 scope_out:
   - item: aituber の手順書（指摘のタスクを未着手で追加する定め）の変更
     reason: 別のリポジトリ（shuhei1101/aituber）の作業。指摘のタスクを保留で追加させる方法に決定した場合のみ必要で、インターフェース定義設計で決定するまで内容が決定しない
@@ -182,6 +188,9 @@ scope_out:
   - item: 一覧の表で、画面に入らない行に差分のマーカーがあると、ページ全体が縦にスクロールする不具合（frontend/src/shared/components/table.module.css の .scroll）の修正
     reason: 作業の前からある箇所の不具合で、今回の要望に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
     plan: '#1078'
+  - item: 項目が 3,000 件のワークスペースで、記録を書き換えた直後の取得に約 1.1 秒かかり、画面への反映が非機能要件『画面への反映の時間』の 1 秒を超える問題（plugins/mindstella/skills/mindmap/scripts/builder.py の read_records）の改善
+    reason: 作業の前からある箇所の不具合で、要望の対象（タブの切り替え・スクロール・絞り込みの重さ）に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
+    plan: to_file
 docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: true
@@ -210,11 +219,15 @@ docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: ページの URL の状態・一覧の並び・一覧で場所を表示する・前後の移動・差分の表示の制約を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-489-57.yaml
     new: false
     change: 配る書き出しの一覧がページに分かれる動作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/component/CMP-489-48.tsx.yaml
     new: false
     change: 表が今のページの行のみを描く動作に変更
@@ -250,7 +263,9 @@ docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 1,000 件の一覧でのタブの切り替えと絞り込みの時間の上限を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/module/MOD-489-76.tsx.yaml
     new: false
     change: 並びをページに分ける処理を追加
@@ -278,11 +293,15 @@ docs:
   - page: docs/interface/IF-489-43.yaml
     new: false
     change: '本文の点検の id: のリンク先と、手番を返す条件の指摘の登録を追加'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: 'npm の配布物の CLI と map の id: のリンク先の制限を、対応後の配布物に合わせて変更'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/er/ER-531-1.yaml
     new: false
     change: 取得する CLI のフォルダの中身を変更
@@ -300,19 +319,27 @@ docs:
   - page: docs/interface/IF-489-12.yaml
     new: false
     change: 指摘の登録の有無の引数を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-489-10.yaml
     new: false
     change: 指摘の登録の有無の引数を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-489-9.yaml
     new: false
     change: 指摘の登録の有無の引数を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-489-55.yaml
     new: false
     change: 指摘の登録の検査の設定のキーを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/er/ER-489-1.yaml
     new: false
     change: スレッドの指摘の登録の指定・検査の設定のキー・ワークスペースルールの書式を変更
@@ -348,15 +375,21 @@ docs:
   - page: docs/interface/IF-531-1.yaml
     new: false
     change: ワークスペースの作成で共通の原本を参照する動作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-797-1.yaml
     new: false
     change: 共通の原本を参照するワークスペースルールの本文の返却を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-565-1.yaml
     new: false
     change: エージェントフローの工程の変更を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/module/MOD-616-1.py.yaml
     new: false
     change: クローンのパスのキーの読み込みと検証を追加
@@ -408,12 +441,32 @@ docs:
   - page: docs/interface/IF-531-2.yaml
     new: false
     change: セッションの作成の直前に、共通の原本を取り込む行を追加する動作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/interface/IF-582-1.yaml
     new: false
     change: セッションの再起動の直前に、共通の原本を取り込む行を追加する動作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
   - page: docs/module/MOD-531-4.py.yaml
     new: false
     change: セッションの起動の処理から、取り込みの行の追加を呼ぶ処理を追加
+    status: todo
+  - page: docs/interface/IF-489-14.yaml
+    new: false
+    change: スレッドの書き込みの、指摘の登録の指定を返却するフィールドを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:51.236446+00:00'
+  - page: docs/interface/IF-489-11.yaml
+    new: false
+    change: 指摘の登録の指定を画面へ返却しないことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:51.236446+00:00'
+  - page: docs/screen/SCR-489-2.tsx.yaml
+    new: false
+    change: スレッドの一覧のページの切り替えの要素と操作を追加
     status: todo

@@ -271,6 +271,30 @@ flows:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: ids:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_too_many_ids
+  - name: 正常系（指摘の登録の指定を持つスレッド）
+    summary: 利用者の書き込みごとに、指摘の登録の指定を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: '`registered`（T-1）・`pending`・記録なしの利用者の書き込みと、AI の書き込みを 1 件ずつ持つスレッド TH-1 を持つワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as thread（MCP のツール）
+
+        クライアント->>IF: thread workspace ids [TH-1] unread_only false
+        IF-->>クライアント: JSON（items: posts の feedback）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`registered` の書き込みの `feedback` が `threads.yaml` と同じ `status`・`tasks`・`at` を持ち、`pending` の書き込みの `feedback` が `{status: pending}`'
+      - 記録なしの利用者の書き込みと AI の書き込みの `feedback` が `null`
+    test: test_normal_when_feedback_recorded
 lead: 指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
 idempotent: false
 side_effects: '`threads.yaml` の返した書き込みの `read` を `true` にする（未読を返したときだけ書く）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
@@ -392,6 +416,9 @@ response:
   - name: items[].target_external.body_format
     type: Literal['markdown', 'html', 'converted'] | None
     description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）。`markdown`・`html` は AI が `write_docs` の `@body` を書き換えて修正する。`converted` は変換の結果を `@body` に指定せず、AI が変換の結果の行に対応する YAML の項目を `write_docs` の `set`・`text_edits` で書き換えて修正する。取得できなければ `null`
+  - name: items[].posts[].feedback
+    type: dict | None
+    description: 利用者の書き込みの、指摘の登録の指定（`status`・`tasks`・`at`。ER 図『ワークスペース』の `threads.yaml`）。記録の無い書き込みと、AI の書き込みは `null`
 exceptions:
   - name: なし（正常終了）
     condition: 返した（返す書き込みが 0 件のときも、無いスレッドの件があるときも含む）
