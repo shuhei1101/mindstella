@@ -34,7 +34,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T18:28:44.660539+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: 'SC-1082-1 を新設し、SC-489-11・SC-489-31・SC-531-1・SC-531-2・SC-604-1 を変更。PR #1076 と重なる 8 件は、更新ドキュメントの行のとおり、そのマージの後に変更する'
+    updated_by: planner
+    updated_at: '2026-12-26T18:33:48.535961+00:00'
   - process: モック作成
     status: todo
   - process: データ設計
