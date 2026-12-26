@@ -59,7 +59,7 @@ functions:
       - MOD-565-2#functions[load_compact_docs]
       - MOD-565-2#functions[unavailable_context]
     refs:
-      - IF-531-7#constraints[決まりと文書の読み込み]
+      - IF-531-7#constraints[セッションプロンプトと文書の読み込み]
     unit_tests:
       - name: test_main
         case: 正常
@@ -159,7 +159,7 @@ functions:
         exception: 設定を読み込めない
 refs:
   - IF-531-7#
-  - NFR-489-1#requirements[決まりと文書の読み込みの上限]
+  - NFR-489-1#requirements[セッションプロンプトと文書の読み込みの上限]
 notes:
   ログ: '`logging` を使用せず、続けられる失敗の理由は `[mindstella] {理由}` の 1 行を標準エラーへ `print` で出力する。標準出力には注入文のみを出力する（フックがそのまま注入するため）'
   再利用と新規作成の判定: |-

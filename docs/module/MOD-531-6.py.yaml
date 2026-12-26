@@ -36,11 +36,11 @@ constants:
     summary: 『再開の状況』への 1 回の送信を打ち切る上限
     value: 3.0（非機能要件『再開の状況の取得の上限』）
   - name: RULES_TIMEOUT_SEC
-    title: 決まりと文書の読み込みの上限
+    title: セッションプロンプトと文書の読み込みの上限
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     summary: '`render_fallback` の子プロセスを打ち切る上限'
-    value: 9.0（非機能要件『決まりと文書の読み込みの上限』）
+    value: 9.0（非機能要件『セッションプロンプトと文書の読み込みの上限』）
   - name: FALLBACK_SCRIPT
     title: 代替の注入文を作るスクリプト
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
@@ -395,8 +395,8 @@ functions:
       - MOD-489-191#functions[default_venv_dir]
       - MOD-489-191#functions[venv_python_path]
     refs:
-      - IF-531-7#constraints[決まりと文書の読み込み]
-      - NFR-489-1#requirements[決まりと文書の読み込みの上限]
+      - IF-531-7#constraints[セッションプロンプトと文書の読み込み]
+      - NFR-489-1#requirements[セッションプロンプトと文書の読み込みの上限]
     unit_tests:
       - name: test_render_fallback
         case: 正常

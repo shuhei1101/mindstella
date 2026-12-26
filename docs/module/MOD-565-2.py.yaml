@@ -303,7 +303,7 @@ functions:
       - MOD-565-2#functions[fit_compact_docs]
       - MOD-565-2#functions[render_context]
     refs:
-      - IF-531-7#constraints[決まりと文書の読み込み]
+      - IF-531-7#constraints[セッションプロンプトと文書の読み込み]
     unit_tests:
       - name: test_unavailable_context
         case: 正常

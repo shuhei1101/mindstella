@@ -215,7 +215,7 @@ functions:
          - 無い場合、先頭に追加する（`update_workspace_rule_imports(root, [原本のパス])`）
       5. 3.・4. の `OSError`・`WorkspaceRuleUnreadableError` は捕まえ、送出せずにログに記録する
     refs:
-      - IF-531-1#constraints[共通の決まりの原本の取り込み]
+      - IF-531-1#constraints[ワークスペースルールのリンクの配置]
       - ER-489-1#
     unit_tests:
       - name: test_import_shared_rules_when_absent
