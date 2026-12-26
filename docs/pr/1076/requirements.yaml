@@ -286,7 +286,9 @@ docs:
   - page: docs/er/ER-531-1.yaml
     new: false
     change: 取得する CLI のフォルダの中身を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:53:13.084257+00:00'
   - page: docs/module/MOD-1067-1.py.yaml
     new: false
     change: '点検の設定ファイルに id: のリンク先の設定を追加'
@@ -314,7 +316,9 @@ docs:
   - page: docs/er/ER-489-1.yaml
     new: false
     change: スレッドの指摘の登録の指定・検査の設定のキー・ワークスペースルールの書式を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:53:13.084257+00:00'
   - page: docs/module/MOD-489-176.py.yaml
     new: false
     change: 手番を返す検査に指摘の登録を追加
@@ -338,7 +342,9 @@ docs:
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: 共通の決まりの原本を参照するクローンのパスのキーを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:53:13.084257+00:00'
   - page: docs/interface/IF-531-1.yaml
     new: false
     change: ワークスペースの作成で共通の原本を参照する動作を追加

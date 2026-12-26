@@ -507,9 +507,28 @@ settings:
     refs:
       - IF-605-1#constraints[起動元の監視]
     visibility: developer
+  - key: repository.path
+    title: mindstella のリポジトリの作業ツリーのパス
+    file: ~/.config/mindstella/settings.yaml
+    type: str
+    required: false
+    default: なし
+    description: 共通の決まりの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス。指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` に、作業ツリーの `plugins/mindstella/content/workspace-rules.md` を取り込む行を記載する
+    missing: 取り込みの行を追加・変更しない（既にある行は残す）
+    reload: restart
+    allowed: '`/` か `~/` で始まり、改行を含まないパス。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、取り込みの行を記載する時点で確認する'
+    reason: 原本を直コミットで修正するブランチを取り出した作業ツリーを直接指定すると、修正がすぐに反映され、worktree の配置に依存しない。端末ごとに変わる値のため、ホームの設定に配置する
+    status: planned
+    visibility: user
+    refs:
+      - IF-531-1#
+      - IF-531-2#
+      - IF-582-1#
+    introduced:
+      pr: 1076
 files:
   - file: ~/.config/mindstella/settings.yaml
-    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除と、画面の公開 URL の基底
+    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底と、mindstella のリポジトリの作業ツリーのパス
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
   - file: ~/.config/mindstella/rules.yaml
     manages: 全てのワークスペースの MindStella のセッションに毎回守らせる決まり

@@ -45,7 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T15:50:10.864141+00:00'
   - process: データ設計
-    status: todo
+    status: done
+    note: ER-489-1・ER-531-1・CFG-489-1 を変更し、SC-489-14・SC-489-43 の補足を決定に合わせて変更
+    updated_by: planner
+    updated_at: '2026-12-26T15:53:14.889386+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
