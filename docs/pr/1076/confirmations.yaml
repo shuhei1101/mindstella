@@ -94,3 +94,8 @@ confirmations:
     approver: shuhei1101
     commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062215414
+  - topic: rules.yaml の名前・形式と入力の時点
+    decision: rules.yaml を、起動・再開・圧縮の際に入力する session-prompts.md（推奨案 A）と、毎ターン入力するターンプロンプトに分ける。どちらも全てのワークスペース共通とワークスペースごとに設定でき、両方ある場合は結合する。2 つの呼び名をワークスペースルールの用語に登録する。rules.yaml の仕組みの扱い（案 B）の入力の時点を置き換える
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062252925

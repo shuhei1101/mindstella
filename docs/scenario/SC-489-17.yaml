@@ -840,6 +840,35 @@ scenarios:
       - 直下に CLAUDE.md が無い
       - ワークスペースのバージョンが、今のバージョンになる
     test: test_normal_when_claude_md_moved_without_repository_path
+  - name: 正常シナリオ（前のバージョンの決まりのファイルが残っている）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
+      - name: 決まりのファイルを持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。`.mindstella/rules.yaml` に決まり 1 件がある / 決まりが 0 件（`rules` が空の配列）
+        notes: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 記録を移し替え、rules.yaml は変更しない
+        SV-->>CL: ワークスペースの ID と、使用しない決まりが残っていることを持つ移し替えの報告
+        SV->>CC: 起動の注入文で、移し替えの報告を渡す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 決まりが 1 件ある場合のみ、移し替えの報告と、次のセッションの起動の注入文に、`rules.yaml` の決まりを使用しないことと、`session-prompts.md` か `turn-prompts.md` に記載することの案内がある
+      - どちらの場合も、`.mindstella/rules.yaml` の中身が、移し替える前と同じである
+      - '`check` が問題を 0 件で返却する'
+    test: test_normal_when_old_rules_file_remains
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。
 issue: 43
 primary_actor: 常駐サーバー

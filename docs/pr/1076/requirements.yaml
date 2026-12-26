@@ -94,7 +94,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-26.yaml
     impact: changed
-    detail: ローカルルールの保守と指摘の登録の説明を注入文に持たせる
+    detail: セッションプロンプト・ローカルルールの保守・指摘の登録の説明を注入文に持たせる
     depends_on:
       - docs/scenario/SC-489-30.yaml
       - docs/scenario/SC-489-43.yaml
@@ -178,13 +178,13 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-3.yaml
     impact: changed
-    detail: コメント・案の選択が届いた際の入力から、変わらない決まりを除く
+    detail: コメント・案の選択が届いた際の入力に、件数とターンプロンプトを入れる
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
     scenario: docs/scenario/SC-605-1.yaml
     impact: changed
-    detail: 毎回守らせる決まりのファイルを、常駐サーバーが作成・変更しない
+    detail: 前のバージョンの決まりのファイルを使用せず、決まりが残っている場合はログに記録する
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
