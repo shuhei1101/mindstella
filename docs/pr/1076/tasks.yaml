@@ -36,12 +36,14 @@ tasks:
     updated_at: '2026-12-26T13:48:18.869423+00:00'
   - process: 単一ユースケース設計
     status: done
-    note: SC-489-49・SC-489-6・SC-489-40・SC-489-46・SC-489-18・SC-721-1・SC-489-34・SC-489-43・SC-489-36・SC-489-28・SC-489-14・SC-797-1・SC-489-30 にシナリオを追加し、SC-489-11・SC-489-26 の補足を変更
+    note: SC-489-49・SC-489-6・SC-489-40・SC-489-46・SC-489-18・SC-721-1・SC-489-34・SC-489-43・SC-489-36・SC-489-28・SC-489-14・SC-797-1・SC-489-30・SC-531-1・SC-582-1・SC-489-31 にシナリオを追加し、SC-489-11・SC-489-26 の補足を変更
     updated_by: planner
     updated_at: '2026-12-26T13:57:24.608001+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: ページの切り替え（カード・ボード・表）と、設定の画面の検査の項目
+    updated_by: planner
+    updated_at: '2026-12-26T15:50:10.864141+00:00'
   - process: データ設計
     status: todo
   - process: インターフェース定義設計

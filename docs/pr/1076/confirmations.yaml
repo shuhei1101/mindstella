@@ -17,3 +17,39 @@ confirmations:
     approver: shuhei1101
     commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060940792
+  - topic: 一覧のページの切り替えの配置
+    decision: 一覧の下端に留める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061396519
+  - topic: 一覧の 1 ページの件数
+    decision: 50 件に固定する。ボードは状態の列ごとに 50 件。計測で目標の 200 ミリ秒を超える場合は見直して再度確認する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061396933
+  - topic: ボードのページの分け方
+    decision: 状態の列ごとにページを分ける（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061397311
+  - topic: ボードの列にページの番号を表示する方法
+    decision: mdmark へ機能の追加を起票し、公開された後に使用する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061397666
+  - topic: 差分の表示の間の、変更のあるページの示し方
+    decision: 変更のあるページの番号に点のマーカーを付ける。番号が省かれている場合は「…」に付ける（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061398037
+  - topic: 指摘の登録漏れの確認の設定の表示と文言
+    decision: 設定の画面の「コメント」のまとまりに、確認事項に記載した文言で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061398446
