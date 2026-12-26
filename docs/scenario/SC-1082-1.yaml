@@ -1,0 +1,375 @@
+id: SC-1082-1
+title: 適用されている CLAUDE.md を参照する
+lead: 利用者が、プレビューの「CLAUDE.md」タブで、ワークスペースの MindStella のセッションに適用される CLAUDE.md を全て一覧で確認し、選んだファイルの本文を右のペインで参照する単一ユースケース。
+issue: 1080
+test_file: tests/e2e/単一ユースケース/test_applied_claude_md_read.py
+primary_actor: 利用者
+stakeholders:
+  - name: 利用者
+    interest: セッションにどの決まりが適用されているかを、ファイルを探さずに画面で確認できる
+  - name: MindStella のセッション
+    interest: 利用者が参照しても、適用される CLAUDE.md とその配置が変わらない
+trigger: 利用者が、トップバーの「CLAUDE.md」タブを押す
+preconditions:
+  - ワークスペースに記録があり、サーバーがプレビューを配っている
+success_guarantee: Claude Code が起動時に読み込む CLAUDE.md（ユーザー・上のフォルダ・ワークスペースの CLAUDE.md と CLAUDE.local.md、それらが取り込むファイル）が、読み込みの順に全て並び、選んだファイルの本文が表示される。どのファイルも書き換わらない。
+minimal_guarantee: 参照できないファイルがあっても、一覧とほかのファイルの本文を表示し、参照できない理由を示す。一覧に無いファイルの本文とパスは返却しない。
+frequency: セッションの動作の理由を確認する際と、決まりを見直す際
+priority: 高
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: 設定フォルダ
+        description: テストごとの一時のホームの `.claude/CLAUDE.md` に、決まり U1
+        notes: ホームの直下にも、決まり H1 を持つ CLAUDE.md を配置する
+      - name: 上のフォルダ
+        description: ホームの下の制作フォルダと、その下の動画作成フォルダの CLAUDE.md。どちらも、ホームの外の原本（決まり P1・V1）を指すシンボリックリンク
+      - name: make_workspace
+        description: 動画作成フォルダの下に作成したワークスペース。直下の CLAUDE.md は決まり W1 を持つ原本へのシンボリックリンクで、直下の CLAUDE.local.md は決まり L1 を持つ
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant FS as 端末のファイル
+
+        U->>P: トップバーの「CLAUDE.md」タブを押す
+        P->>SV: 適用されている CLAUDE.md の一覧を取得する
+        SV->>FS: 設定フォルダ・上のフォルダ・ワークスペースを検索する
+        SV-->>P: 読み込みの順の 6 件
+        P-->>U: 適用範囲・絶対パス・リンク先の実体のパスを持つ一覧
+        U->>P: 動画作成フォルダの CLAUDE.md を選ぶ
+        P->>SV: 本文を取得する
+        SV-->>P: 本文
+        P-->>U: 本文を描いた右のペイン
+        U->>P: 一覧で CLAUDE.local.md を選ぶ
+        P-->>U: 中身を CLAUDE.local.md に替えたペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - 一覧に、ユーザー・ホームの直下・制作フォルダ・動画作成フォルダ・ワークスペースの直下の CLAUDE.md・CLAUDE.local.md の 6 件が、この順に並ぶ
+      - 各行に、適用範囲（ユーザー・上のフォルダ・ワークスペース）と絶対パスが出る。シンボリックリンクの行には、実体のパスも出る
+      - 「CLAUDE.md」タブの件数が 6 である
+      - 動画作成フォルダの CLAUDE.md を選ぶと、右のペインに V1 を描いた本文が出て、選んだ行が選択中の見た目になる
+      - CLAUDE.local.md を選ぶと、ペインを閉じずに L1 の本文に替わる
+      - 全てのファイルとシンボリックリンクが、開く前と同じである
+    test: test_normal
+  - name: 正常シナリオ（取り込むファイルがある）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: make_workspace
+        description: 直下の CLAUDE.local.md を持つワークスペース。CLAUDE.md を持つ上のフォルダは無い
+      - name: 取り込みの行
+        description: CLAUDE.local.md が `@docs/a.md` を持ち、a.md が同じフォルダの `@b.md` を持ち、b.md が a.md を取り込む
+        notes: CLAUDE.local.md は、コードブロックとインラインコードの中の `@docs/c.md`（c.md は存在する）と、存在しない `@docs/none.md` も持つ
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 「CLAUDE.md」タブを押す
+        P->>SV: 一覧を取得する
+        SV->>SV: 本文の取り込みの行をたどる
+        SV-->>P: 取り込み元との関係を持つ一覧
+        P-->>U: CLAUDE.local.md の下に a.md、a.md の下に b.md
+        U->>P: b.md を選ぶ
+        P-->>U: b.md の本文のペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - CLAUDE.local.md の下に a.md、その下に b.md が、取り込み元との関係が分かる見た目で並ぶ
+      - b.md が取り込む a.md は、重ねて表示されない
+      - コードブロックとインラインコードの中の c.md と、存在しない none.md は、一覧に出ない
+      - b.md を選ぶと、b.md の本文が出る
+    test: test_normal_when_imports
+  - name: 正常シナリオ（同じ実体のファイルが複数の場所に該当する）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: 設定フォルダ
+        description: 起動中のセッションのアカウントの設定フォルダ（`.claude-sub`）の CLAUDE.md が、ホームの `.claude/CLAUDE.md` を指すシンボリックリンク
+        notes: ホームはワークスペースの上のフォルダのため、`.claude/CLAUDE.md` は上のフォルダの CLAUDE.md にも該当する
+      - name: make_workspace
+        description: ホームの下に作成し、設定フォルダが `.claude-sub` のセッションが起動しているワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 「CLAUDE.md」タブを押す
+        P->>SV: 一覧を取得する
+        SV->>SV: 実体のパスが同じファイルを 1 件にまとめる
+        SV-->>P: ユーザーの CLAUDE.md が 1 件の一覧
+        P-->>U: ユーザーの CLAUDE.md の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`.claude/CLAUDE.md` を実体とする行が、適用範囲がユーザーの 1 件のみである'
+      - その行の絶対パスが `.claude-sub/CLAUDE.md` で、実体のパスが `.claude/CLAUDE.md` である
+    test: test_normal_when_same_real_file
+  - name: 正常シナリオ（ワークスペースの直下のファイルが無い）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: 設定フォルダ
+        description: ホームの `.claude/CLAUDE.md` に、決まり U1
+      - name: make_workspace
+        description: 直下に CLAUDE.md も CLAUDE.local.md も持たないワークスペース。セッションは起動していない
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 「CLAUDE.md」タブを押す
+        P->>SV: 一覧を取得する
+        SV-->>P: ユーザーの CLAUDE.md と、ワークスペースの直下に無いファイル
+        P-->>U: ユーザーの行と、「未作成」の CLAUDE.local.md の行
+        U->>P: 「未作成」の行を選ぶ
+        P-->>U: 空の表示と「編集する」を持つペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - セッションが無い場合は `~/.claude` を設定フォルダとして使用し、ユーザーの CLAUDE.md が出る
+      - CLAUDE.local.md の行に「未作成」が出て、タブの件数に含まれない
+      - 「未作成」の行を選ぶと、ファイルが無いことを示す空の表示と「編集する」が出る。選ぶ操作のみでは、ファイルが作成されない
+    test: test_normal_when_workspace_files_missing
+  - name: 正常シナリオ（タブを開いている間にファイルが変わる）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: 上のフォルダ
+        description: 決まり P1 を持つ CLAUDE.md
+      - name: make_workspace
+        description: 上のフォルダの下に作成し、直下に CLAUDE.local.md を持つワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+      - name: 開いている画面
+        description: 「CLAUDE.md」タブと、上のフォルダの CLAUDE.md のペイン
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant FS as 端末のファイル
+
+        FS->>FS: 上のフォルダの CLAUDE.md の P1 が P2 に書き換わる
+        SV-->>P: 書き換えの通知
+        P-->>U: P2 の本文に替えたペイン
+        FS->>FS: CLAUDE.local.md が削除される
+        SV-->>P: 書き換えの通知
+        P-->>U: CLAUDE.local.md を「未作成」にした一覧
+        FS->>FS: 上のフォルダの CLAUDE.md が削除される
+        SV-->>P: 書き換えの通知
+        P-->>U: 上のフォルダの行が無い一覧と、ファイルが無くなったことを示すペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - ワークスペースの外の CLAUDE.md が書き換わると、操作をせずにペインの本文が P2 に替わる
+      - ファイルが削除されると、操作をせずに一覧と件数が変わる
+      - 開いていたファイルが削除されると、ペインに、ファイルが無くなったことが出る
+    test: test_normal_when_file_changed
+  - name: 正常シナリオ（再読み込みと URL の共有で同じファイルを開く）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: 上のフォルダ
+        description: 決まり P1 を持つ CLAUDE.md
+      - name: make_workspace
+        description: 上のフォルダの下に作成したワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant P2 as 別のタブのプレビュー
+
+        U->>P: 「CLAUDE.md」タブで、上のフォルダの CLAUDE.md を選ぶ
+        P-->>U: 上のフォルダの CLAUDE.md のペイン
+        U->>P: ページを再読み込みする
+        P-->>U: 同じタブと同じペイン
+        U->>P2: 同じ URL を別のタブで開く
+        P2-->>U: 同じタブと同じペイン
+        U->>P: ブラウザの戻る操作をする
+        P-->>U: ペインを閉じた「CLAUDE.md」タブの一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再読み込みした後も、「CLAUDE.md」タブが選ばれ、上のフォルダの CLAUDE.md のペインが開いている
+      - 同じ URL を開いた別のタブでも、同じタブとペインが開く
+      - URL に、ファイルの絶対パスが含まれない
+      - 戻る操作の後、「CLAUDE.md」タブの一覧が残り、ペインが閉じる
+    test: test_normal_when_url_restored
+  - name: 正常シナリオ（スマホの幅で参照する）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: 上のフォルダ
+        description: パスが 200 文字を超えるフォルダの CLAUDE.md
+      - name: make_workspace
+        description: 上のフォルダの下に作成したワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー。表示の幅は 390px
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 「CLAUDE.md」タブを押す
+        P-->>U: 長いパスの全文を確認できる一覧
+        U->>P: 上のフォルダの CLAUDE.md を選ぶ
+        P-->>U: 画面全体に重ねたペイン
+        U->>P: ペインを閉じる
+        P-->>U: 「CLAUDE.md」タブの一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 一覧が横にスクロールせず、長いパスの全文を確認できる
+      - ペインが画面全体に重なり、閉じると一覧に戻って、選んだ行にフォーカスがある
+    test: test_normal_when_narrow
+  - name: 異常シナリオ（参照できないファイルがある）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: 上のフォルダ
+        description: UTF-8 として解釈できない CLAUDE.md
+      - name: make_workspace
+        description: 上のフォルダの下に作成し、直下に決まり L1 の CLAUDE.local.md を持つワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 「CLAUDE.md」タブを押す
+        P->>SV: 一覧を取得する
+        SV-->>P: 参照できない理由を持つ行を含む一覧
+        P-->>U: 上のフォルダの行に、参照できない理由
+        U->>P: 上のフォルダの行を選ぶ
+        P-->>U: 参照できない理由のペイン
+        U->>P: CLAUDE.local.md を選ぶ
+        P-->>U: L1 の本文のペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - 上のフォルダの行が一覧に残り、参照できないことと理由が出る
+      - ペインに理由が出て、ファイルが無い場合の空の表示が出ない
+      - CLAUDE.local.md の本文は、通常どおり参照できる
+    test: test_error_when_file_unreadable
+  - name: 異常シナリオ（一覧に無いファイルを指す URL を開く）
+    setup:
+      - name: Mock
+        description: なし（正常シナリオと同じ）
+      - name: make_workspace
+        description: 直下に CLAUDE.local.md を持つワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+      - name: URL
+        description: 「CLAUDE.md」タブと、一覧に無いファイルを指す URL
+        notes: '`parametrize`: 共有された後に削除されたファイルを指す値 / ワークスペースの外のファイルのパスを記載した値'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 一覧に無いファイルを指す URL を開く
+        P->>SV: 本文を取得する
+        SV-->>P: 該当するファイルが無い
+        P-->>U: 「CLAUDE.md」タブの一覧と、ファイルが見つからないことの表示
+      ```
+
+      <!-- /map -->
+    expected:
+      - 「CLAUDE.md」タブの一覧が出て、指したファイルが見つからないことが分かる
+      - どちらの値でも、サーバーがファイルの本文とパスを返却しない
+    test: test_error_when_file_not_listed
+  - name: 異常シナリオ（一覧を取得できない）
+    setup:
+      - name: Mock
+        description: 一覧の取得の応答を、1 回目のみ失敗させる。ほかは正常シナリオと同じ
+      - name: make_workspace
+        description: 直下に CLAUDE.local.md を持つワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 「CLAUDE.md」タブを押す
+        P->>SV: 一覧を取得する
+        SV-->>P: 失敗
+        P-->>U: 取得できないことと、再試行のボタン
+        U->>P: 再試行を押す
+        P->>SV: 一覧を取得する
+        SV-->>P: 一覧
+        P-->>U: CLAUDE.local.md の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 失敗した間は、適用されているファイルが無い場合と区別できる表示と、再試行のボタンが出る
+      - 再試行した後、一覧が出る
+    test: test_error_when_list_failed
+notes:
+  適用されるファイル: Claude Code の公式の資料（https://code.claude.com/docs/en/memory）の読み込みの規則のうち、起動時に読み込む CLAUDE.md と CLAUDE.local.md、それらが取り込むファイルを対象にする。端末の管理者が配置した CLAUDE.md がある場合は、ユーザーの前に並べる。下のフォルダの CLAUDE.md・`.claude/rules/`・AGENTS.md は対象にしない
+  動作中のセッションとの差: 一覧と本文は、今のファイルの内容を表示する。動作中のセッションには、次に読み込む時点（起動・再開・圧縮）から適用される
+  編集とコメント: 一覧から開いたペインでの編集・コメント・パスのコピーは、単一ユースケース『画面でワークスペースルールを編集する』『項目へコメントする』『ファイルのパスをコピーする』が持つ
+  タブの表示: 「CLAUDE.md」タブは記録の種類ではないため、表示する種類の設定によらず表示する。配る書き出しには表示しない（単一ユースケース『プレビューを配る』）
+visibility: internal

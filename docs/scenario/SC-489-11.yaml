@@ -56,6 +56,7 @@ scenarios:
       - 書き出した HTML の埋め込みの記録に、プリセット「画面の設計」と、当たる件数 1 がある
       - A-1 の本文にある `python` のコードブロックの `code` の中に class が `hljs-` で始まる `span` があり、`code` の `textContent` が本文のコードと同じ
       - 書き出した HTML の mdmark のライセンスの表示の入手先（Source）が、GitHub に実在する mdmark の ref（タグ `v{X.Y.Z}` か、develop ビルドのバージョン `{X.Y.Z}-develop.g{短縮 SHA}` の `g` を除いた短縮 SHA）を指す
+      - トップバーに「CLAUDE.md」タブが無く、書き出した HTML に CLAUDE.md の本文とパスが無い
     test: test_normal
   - name: 異常シナリオ（YAML がスキーマに合わない）
     setup:
