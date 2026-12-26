@@ -628,7 +628,7 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `version: v0.14.0` の 7 件で、`remove_discussion_keys`・`markdown_bodies_to_mark_md`・`move_bodies_to_root`・`remove_network_look`・`remove_preview_port`・`remove_confirmed`・`rename_source_config` がどれも `destructive: true`'
+      - '`steps` が v0.14.0 の 1 件目〜18 件目の 18 件で、1〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
       - D-1 の `body` が `../docs/D-1.mark.md` で、直下の `docs/D-1.mark.md` の中身が呼ぶ前の `D-1.md` と同じで、`D-1.md` が残らない
       - '`history.yaml` の D-1 の変更履歴の `before.body` が `../docs/D-1.html` と `../docs/D-1.mark.md` で、変更履歴の並びと D-1 の `updated` が呼ぶ前と同じ'
       - A-1 の `body` が `../docs/A-1.html` で、直下の `docs/A-1.html` の中身が呼ぶ前と同じ
@@ -908,7 +908,7 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `choice_notes_to_threads` の 1 件'
+      - '`steps` が v0.14.0 の 8 件目（`choice_notes_to_threads`）〜18 件目の 11 件で、8〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
       - 'D-1 の `user_choice` が `key: B` と移し替える前の `at` だけを持ち、`threads.yaml` に D-1 を `target` に持つオープンのスレッド TH-2 があり、その書き込みが `id: TH-2-1`・`author: user`・`body: 費用を優先する`・`created` が D-1 の `user_choice.at`・`read: false`・`taken: null`・`seen: true` の 1 件'
       - D-2 の `user_choice` が移し替える前と同じで、D-2 へのスレッドが追加されていない
       - '`comments.yaml` の C-1 が `choice: {key: A}` だけを持ち `body` を持たず、直後に `target: D-3`・`body: 後で決める`・`created` が C-1 と同じで `choice` を持たない C-2 がある'
@@ -932,7 +932,7 @@ flows:
         クライアント->>IF: migrate workspace
         IF-->>WS: バージョンのファイルを参照する（v0.14.0・当て終えた手順 9）
         IF->>WS: コピーを取る
-        IF->>WS: 10 件目（rename_type_keys）・11 件目（removed_kinds_to_plural）を当てる
+        IF->>WS: 10 件目（rename_type_keys）・11 件目（removed_kinds_to_plural）・12〜18 件目を当てる
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを記載する
         IF-->>クライアント: 結果（steps）
       ```
@@ -961,7 +961,7 @@ flows:
         クライアント->>IF: migrate workspace
         IF-->>WS: バージョンのファイルを参照する（v0.14.0・当て終えた手順 10）
         IF->>WS: コピーを取る
-        IF->>WS: 11 件目（removed_kinds_to_plural）を当てる
+        IF->>WS: 11 件目（removed_kinds_to_plural）・12〜18 件目を当てる
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを記載する
         IF-->>クライアント: 結果（steps）
       ```
@@ -977,7 +977,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11（手順 12〜14 が残る）で、`.mindstella/`・`docs/`・`files/` と記録でないフォルダ `poc/`（10 個のファイル）を持つ、git の作業ツリーではないワークスペース'
+        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11（手順 12〜18 が残る）で、`.mindstella/`・`docs/`・`files/` と記録でないフォルダ `poc/`（10 個のファイル）を持つ、git の作業ツリーではないワークスペース'
         notes: YAML を直接記載して作る
     flow: |-
       ```mermaid
@@ -1042,7 +1042,7 @@ flows:
 
         クライアント->>IF: migrate workspace to_version v0.14.0
         IF->>WS: 隣のフォルダへ複製する
-        IF->>WS: v0.14.0 の手順 12（reset_unsupported_mdmark_version）〜手順 14 を当てる
+        IF->>WS: v0.14.0 の手順 12（reset_unsupported_mdmark_version）〜手順 18 を当てる
         IF-->>クライアント: 結果（steps・not_carried）
       ```
     expected:
