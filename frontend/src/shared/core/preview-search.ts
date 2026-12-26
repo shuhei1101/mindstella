@@ -27,8 +27,8 @@ export const PreviewSearchSchema = z.object({
   diff: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   panel: z.enum(["pending", "comments", "display"]).optional().catch(undefined),
-  /** 右のペインにワークスペースルール（CLAUDE.md）を開く */
-  rule: z.enum(["1"]).optional().catch(undefined),
+  /** 右のペインにルールを開く（`local` はローカルルール、`workspace` はワークスペースルール、`1` は切り替えの無い前の表示） */
+  rule: z.enum(["1", "local", "workspace"]).optional().catch(undefined),
   thread: z.string().regex(/^(TH|C)-\d+$/).optional().catch(undefined),
   review: z.enum(["1"]).optional().catch(undefined),
   tstatus: z.enum(["closed", "all"]).optional().catch(undefined),

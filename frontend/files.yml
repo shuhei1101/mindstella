@@ -945,6 +945,16 @@ files:
   related:
   - to: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
     type: tests
+- path: src/app/rule-pane.stories.tsx
+  name: ルールのペインの切り替えのストーリー
+  description: プレビューの外枠の右のペインで、ローカルルールとワークスペースルールを切り替えて表示するストーリー（コメント・編集・ワークスペースルールが配置されていない場合と、データの量の場面）。ルールのペインの状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
+    type: tests
 - path: src/app/workspace-rule-pane.stories.tsx
   name: ワークスペースルールのペインのストーリー
   description: プレビューの外枠の右のペインにワークスペースルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合・ライブラリを読み込む途中と、データの量の場面）。ワークスペースルールのペインの状態を追加・変更するときに参照する。

@@ -12,6 +12,11 @@
   padding: rem(8px);
 }
 
+/* ルールの切り替えの行 */
+.ruleRow {
+  padding: 0 rem(8px) rem(8px);
+}
+
 .icon {
   width: rem(16px);
   height: rem(16px);
@@ -27,6 +32,12 @@
   overflow: hidden;
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;
+
+  /* ルールのファイル名は省略せず、収まらない幅ではボタンの並びを横にスクロールさせる */
+  &[data-whole] {
+    flex-shrink: 0;
+    flex-basis: auto;
+  }
 
   &:focus-visible {
     outline-style: none;

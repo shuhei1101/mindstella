@@ -43,8 +43,14 @@ export const SETTINGS_TARGET = "settings";
 /** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の編集の向け先 */
 export const WORKSPACE_RULE_TARGET = "workspace-rule";
 
-/** コメント・スレッドの向けた先に出す文字（ワークスペースルールは CLAUDE.md、項目は ID） */
-export const targetLabel = (target: string): string => (target === WORKSPACE_RULE_TARGET ? "CLAUDE.md" : target);
+/** ローカルルール（ワークスペースの直下の CLAUDE.local.md）の編集の向け先 */
+export const LOCAL_RULE_TARGET = "local-rule";
+
+/** ルールのファイル名（向けた先の値ごと） */
+const RULE_FILES: Readonly<Record<string, string>> = { [WORKSPACE_RULE_TARGET]: "CLAUDE.md", [LOCAL_RULE_TARGET]: "CLAUDE.local.md" };
+
+/** コメント・スレッドの向けた先に出す文字（ルールはファイル名、項目は ID） */
+export const targetLabel = (target: string): string => RULE_FILES[target] ?? target;
 
 /** 値の入った案（記号と中身）を作る */
 const optionOf = ({ key, value }: { key: string; value: unknown }): Option => {
