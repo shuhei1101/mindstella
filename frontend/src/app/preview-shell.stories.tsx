@@ -7,13 +7,13 @@ import { PreviewShell } from "@/app/preview-shell";
 import { WORKSPACE_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { worker } from "@/testing/msw/browser";
-import { WORKSPACE_RULE } from "@/testing/msw/handlers";
+import { LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { InStoryRouter } from "@/testing/story-router";
 
 const CREATED = "2026-12-04T05:00:00+00:00";
 
-/** ワークスペースルールの編集（決まりを 1 行追加した本文） */
-const WORKSPACE_RULE_EDIT = { id: "E-1", target: WORKSPACE_RULE_TARGET, op: "set", key: "body", value: `${WORKSPACE_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, before: WORKSPACE_RULE, created: CREATED };
+/** CLAUDE.local.md の編集（決まりを 1 行追加した本文） */
+const WORKSPACE_RULE_EDIT = { id: "E-1", target: WORKSPACE_RULE_TARGET, op: "set", key: "body", value: `${LOCAL_CLAUDE_MD}| 検討事項 | 案は 3 つまでに絞る | - |\n`, before: LOCAL_CLAUDE_MD, created: CREATED };
 
 /** 設定の題名の編集 */
 const settingEdit = ({ at, value }: { at: number; value: string }) => ({ id: `E-${String(at + 2)}`, target: SETTINGS_TARGET, op: "setting", key: "summary", value, before: "要件出しのスキル mindmap を設計する", created: CREATED });
@@ -21,8 +21,8 @@ const settingEdit = ({ at, value }: { at: number; value: string }) => ({ id: `E-
 /** 記録の項目の決定内容の編集 */
 const itemEdit = (at: number) => ({ id: `E-${String(at + 2)}`, target: "D-1", op: "set", key: "answer", value: `決定内容の書き換え ${String(at + 1)}`, before: "決定内容", created: CREATED });
 
-/** 溜めた後に CLAUDE.md が書き換わった応答 */
-const CHANGED = { id: "E-1", reason: "changed", detail: "保存待ちに溜めた後に CLAUDE.md が書き換わりました。", refs: [] };
+/** 溜めた後に CLAUDE.local.md が書き換わった応答 */
+const CHANGED = { id: "E-1", reason: "changed", detail: "保存待ちに溜めた後に CLAUDE.local.md が書き換わりました。", refs: [] };
 
 /** 保存待ちの編集の応答を遅らせる時間。記録の応答（数十ミリ秒）より長くする */
 const EDITS_DELAY_MS = 300;
@@ -42,10 +42,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** ワークスペースルールの編集が保存待ちの 1 件として並び、トップバーの件数が 1 になる */
+/** CLAUDE.local.md の編集が保存待ちの 1 件として並び、トップバーの件数が 1 になる */
 export const WorkspaceRuleStaged: Story = { beforeEach: () => { respond([WORKSPACE_RULE_EDIT]); } };
 
-/** 異常: まとめて保存したが、溜めた後に CLAUDE.md が書き換わったため書き込めない */
+/** 異常: まとめて保存したが、溜めた後に CLAUDE.local.md が書き換わったため書き込めない */
 export const WorkspaceRuleBlocked: Story = {
   beforeEach: () => {
     respond([WORKSPACE_RULE_EDIT]);
@@ -74,13 +74,13 @@ export const EditsDelayed: Story = {
   },
 };
 
-/** 長い題名の設定の編集と、ワークスペースルールの編集が並ぶ */
+/** 長い題名の設定の編集と、CLAUDE.local.md の編集が並ぶ */
 export const LongText: Story = { beforeEach: () => { respond([WORKSPACE_RULE_EDIT, settingEdit({ at: 0, value: `要件出しのスキル mindmap を設計し、${"話し合いの記録から資料と検討事項を作る流れを整える".repeat(3)}` })]); } };
 
-/** 記録の項目の編集が多く並び、末尾にワークスペースルールの編集がある */
+/** 記録の項目の編集が多く並び、末尾にCLAUDE.local.md の編集がある */
 export const Many: Story = { beforeEach: () => { respond([...Array.from({ length: 20 }, (_, at) => itemEdit(at)), WORKSPACE_RULE_EDIT]); } };
 
-/** 記録の項目の編集が上限を超えて並び、末尾にワークスペースルールの編集がある */
+/** 記録の項目の編集が上限を超えて並び、末尾にCLAUDE.local.md の編集がある */
 export const OverLimit: Story = { beforeEach: () => { respond([...Array.from({ length: 60 }, (_, at) => itemEdit(at)), WORKSPACE_RULE_EDIT]); } };
 
 /** 保存待ちの編集が無い */

@@ -1,7 +1,7 @@
 // パネルとドロワーを閉じた後にフォーカスを移す要素を画面から検索し、フォーカスを移して記録する
 
 /** パネルかドロワーを開くトップバーのボタンの種類 */
-export type OpenerName = "comments" | "pending" | "display" | "filter" | "rule";
+export type OpenerName = "comments" | "pending" | "display" | "filter";
 
 /** パネルかドロワーを開くトップバーのボタン。画面に無ければ null */
 export const openerButton = (name: OpenerName): HTMLElement | null => document.querySelector<HTMLElement>(`[data-focus="open:${name}"]`);
@@ -21,6 +21,10 @@ export const listedItem = (id: string): HTMLElement | null => {
   // 表は行も指定する（ほかの行の「前提」などの列も、項目の ID を持つボタンを描く）
   return document.querySelector<HTMLElement>(`mdmark-view [data-key="${key}"], tr[data-id="${key}"] button[data-id="${key}"], [data-card="${key}"] button[data-id="${key}"]`);
 };
+
+/** 「CLAUDE.md」タブの一覧で、そのファイルを開く行。一覧に無ければトップバーの「CLAUDE.md」タブ */
+export const claudeMdOpener = (id: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-claude-md="${CSS.escape(id)}"]`) ?? document.querySelector<HTMLElement>('[data-tab="claude-md"]');
 
 /** 閉じた処理がフォーカスを移した要素。フォーカスが離れるまで持つ */
 let returned: Element | null = null;

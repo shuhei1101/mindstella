@@ -6,11 +6,13 @@ import { SettingsPanel } from "@/features/settings/display-settings/components/s
 import { SettingsConfirmDialog } from "@/features/settings/display-settings/settings-confirm-dialog";
 import { LeftPanel } from "@/shared/components/left-panel";
 import { Icon } from "@/shared/components/icon";
+import { appliedCount } from "@/shared/core/claude-md";
 import { displayDefaults, overrideNames, resetPrefs } from "@/shared/core/display";
 import { isEmbedded } from "@/shared/core/embedded";
 import type { BodyView } from "@/shared/core/markdown-decorate";
 import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
 import { isDefaultTabOrder, orderedTabs, type MovableTab } from "@/shared/core/tab-order";
+import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
 import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
@@ -41,6 +43,7 @@ export const DisplaySettingsPanel = () => {
   // 配る書き出しは「ワークスペースの既定にする」と「設定を編集する」を出さない
   const embedded = isEmbedded();
   const { rawIndex } = useRecords();
+  const { files } = useClaudeMdList();
   const prefs = usePrefs();
   const pointerCoarse = usePointerCoarse();
   const visible = useVisibleKinds();
@@ -59,7 +62,7 @@ export const DisplaySettingsPanel = () => {
   // 資料の件数はタブと同じく外部の資料を除き、外部の資料は「外部」の行に出す
   const external = rawIndex?.data.docs.filter((item) => item.external !== undefined).length ?? 0;
   const kindCounts = Object.fromEntries(KIND_KEYS.map((kind) => [kind, rawIndex?.data[kind].length ?? 0])) as Record<Kind, number>;
-  const counts: Record<MovableTab, number> = { ...kindCounts, docs: kindCounts.docs - external, external };
+  const counts: Record<MovableTab, number> = { ...kindCounts, docs: kindCounts.docs - external, external, "claude-md": appliedCount(files) };
   const bodyView: BodyView = { fold: prefs.sectionFold !== false };
   const close = (): void => {
     setPanel(undefined);

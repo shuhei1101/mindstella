@@ -1,30 +1,40 @@
-// 設定の画面の「ワークスペースルール」の区画へ指定する、CLAUDE.md の本文・絶対パス・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼
+// 右のペインに開いた CLAUDE.md の、一覧の行・本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼
 import { useQuery } from "@tanstack/react-query";
 
-import { WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
-import { workspaceRuleQuery } from "@/shared/hooks/preview-queries";
+import { claudeMdTarget, LOCAL_CLAUDE_MD_ID, type ClaudeMdFile } from "@/shared/core/claude-md";
+import { claudeMdBodyQuery } from "@/shared/hooks/preview-queries";
+import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 
-export const useWorkspaceRule = () => {
-  const query = useQuery(workspaceRuleQuery());
+export const useWorkspaceRule = (id: string) => {
+  const list = useClaudeMdList();
+  const file: ClaudeMdFile | null = list.files.find((one) => one.id === id) ?? null;
+  const target = claudeMdTarget(id);
+  const query = useQuery({ ...claudeMdBodyQuery(id), enabled: file?.status === "ok" });
   const { edits } = useRecords();
   const blocked = useEditSessionStore((state) => state.blocked);
   const add = useAddEdit();
   const cancel = useCancelEdit();
-  // 保存待ちのワークスペースルールの編集は 1 件だけ持つ（もう一度溜めると置き換わる）
-  const staged = edits.find((edit) => edit.target === WORKSPACE_RULE_TARGET) ?? null;
+  // 保存待ちの編集は 1 件だけ持つ（もう一度溜めると置き換わる）
+  const staged = edits.find((edit) => edit.target === target) ?? null;
   const refused = staged === null ? undefined : blocked.find((entry) => entry.id === staged.id);
   return {
-    loaded: query.data !== undefined,
-    failed: query.isError,
-    content: query.data?.status === 200 ? query.data.data.content : null,
-    path: query.data?.status === 200 ? query.data.data.path : null,
+    file,
+    target,
+    /** 画面から編集できるか */
+    editable: id === LOCAL_CLAUDE_MD_ID,
+    /** 一覧に無いファイルを指しているか（開いた後に削除された・URL の値が一覧に無い） */
+    notFound: list.loaded && file === null,
+    /** 一覧と本文を読み込み終えたか */
+    loaded: file !== null && (file.status !== "ok" || query.data !== undefined),
+    failed: list.failed || (file?.status === "ok" && query.isError),
+    content: file?.status === "ok" ? (query.data?.data.content ?? null) : null,
     staged: typeof staged?.value === "string" ? staged.value : null,
     blocked: refused?.detail ?? null,
     staging: add.isPending,
-    onStage: ({ text, done }: { text: string; done: () => void }) => { add.mutate({ op: "set", target: WORKSPACE_RULE_TARGET, key: "body", value: text }, { onSuccess: done }); },
+    onStage: ({ text, done }: { text: string; done: () => void }) => { add.mutate({ op: "set", target, key: "body", value: text }, { onSuccess: done }); },
     onDiscard: () => { if (staged !== null) cancel.mutate(staged.id); },
   };
 };

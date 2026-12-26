@@ -5,10 +5,11 @@ import {
   getGetCommentsQueryOptions,
   getGetEditsQueryOptions,
   getGetExternalDocCommitCheckQueryOptions,
-  getGetWorkspaceRuleQueryOptions,
   getGetRecordsQueryOptions,
   getGetThreadsQueryOptions,
 } from "@/shared/api/generated/preview";
+import { apiClient } from "@/shared/adapters/api-client";
+import type { ClaudeMdFile } from "@/shared/core/claude-md";
 import { loadIncludes } from "@/shared/core/includes";
 
 /** 記録の query */
@@ -23,8 +24,22 @@ export const editsQuery = () => getGetEditsQueryOptions();
 /** スレッドの query */
 export const threadsQuery = () => getGetThreadsQueryOptions();
 
-/** ワークスペースの直下の CLAUDE.md（ワークスペースルール）の query。ペインを開いたときだけ取得する */
-export const workspaceRuleQuery = () => getGetWorkspaceRuleQueryOptions();
+/** 適用される CLAUDE.md の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
+const CLAUDE_MD_QUERY_KEY = ["claude-md"] as const;
+
+/** セッションに適用される CLAUDE.md の一覧の query */
+export const claudeMdListQuery = () =>
+  queryOptions({
+    queryKey: [...CLAUDE_MD_QUERY_KEY, "list"] as const,
+    queryFn: ({ signal }) => apiClient<{ data: { files: ClaudeMdFile[] }; status: 200 }>("/api/claude-md", { signal }),
+  });
+
+/** 選んだ CLAUDE.md の本文の query。ペインを開いたときだけ取得する */
+export const claudeMdBodyQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...CLAUDE_MD_QUERY_KEY, "body", id] as const,
+    queryFn: ({ signal }) => apiClient<{ data: { content: string }; status: 200 }>(`/api/claude-md/${encodeURIComponent(id)}`, { signal }),
+  });
 
 /** 外部の資料の直コミットの可否の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
 const EXTERNAL_COMMIT_CHECK_QUERY_KEY = ["external-commit-check"] as const;
@@ -58,10 +73,11 @@ export const prefetchPreview = async (queryClient: QueryClient): Promise<void> =
   ]);
 };
 
-/** 書き換えの通知と編集の後に 4 つの query とワークスペースルールと取り込み先と直コミットの可否を再読み込みする */
+/** 書き換えの通知と編集の後に 4 つの query と適用される CLAUDE.md と取り込み先と直コミットの可否を再読み込みする */
 export const invalidatePreview = async (queryClient: QueryClient): Promise<void> => {
   await Promise.all([
-    ...[...previewQueries(), workspaceRuleQuery()].map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
+    ...previewQueries().map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
+    queryClient.invalidateQueries({ queryKey: CLAUDE_MD_QUERY_KEY }),
     // 本文が変わらず取り込み先のファイルだけが書き換わったときも取り直す
     queryClient.invalidateQueries({ queryKey: INCLUDES_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: EXTERNAL_COMMIT_CHECK_QUERY_KEY }),

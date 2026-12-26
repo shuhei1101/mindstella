@@ -46,7 +46,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 既定の並び。概要の後に検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログを並べる */
+/** 既定の並び。概要の後に検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログを並べる */
 export const DefaultOrder: Story = {};
 
 /** 会話ログのつまみで Home キーを押した。トップバーのタブも概要の次が会話ログになり、変えている項目に「タブの並び順」を出す */

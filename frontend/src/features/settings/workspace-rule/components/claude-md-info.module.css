@@ -1,0 +1,46 @@
+.info {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: rem(4px);
+  margin-bottom: rem(12px);
+  border-bottom: rem(1px) solid var(--mantine-color-border-soft);
+  padding-bottom: rem(12px);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: rem(8px);
+}
+
+.scope,
+.label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+}
+
+.value {
+  min-width: 0;
+  flex: 1;
+}
+
+/* 閉じている間は 4 行に折りたたむ */
+.path:not([data-open]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* 開閉のボタン: 文字の左端をパスにそろえる */
+.more {
+  margin-left: rem(-10px);
+}

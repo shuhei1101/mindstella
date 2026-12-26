@@ -19,7 +19,7 @@ const KIND_OF_TAB: Record<string, Kind> = { external: "docs" };
 const F_PREFIX = "f.";
 
 export const PreviewSearchSchema = z.object({
-  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
+  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "claude-md", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
   view: z.enum(["board", "cards", "table"]).optional().catch(undefined),
   id: z.string().regex(/^[DTRAGNL]-\d+$/).optional().catch(undefined),
   full: z.enum(["1"]).optional().catch(undefined),
@@ -27,8 +27,8 @@ export const PreviewSearchSchema = z.object({
   diff: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   panel: z.enum(["pending", "comments", "display"]).optional().catch(undefined),
-  /** 右のペインにワークスペースルール（CLAUDE.md）を開く */
-  rule: z.enum(["1"]).optional().catch(undefined),
+  /** 右のペインに開く CLAUDE.md（一覧の `id`。絶対パスは持たない） */
+  rule: z.string().regex(/^[a-z0-9-]+$/).optional().catch(undefined),
   thread: z.string().regex(/^(TH|C)-\d+$/).optional().catch(undefined),
   review: z.enum(["1"]).optional().catch(undefined),
   tstatus: z.enum(["closed", "all"]).optional().catch(undefined),
@@ -114,14 +114,14 @@ export const tabOfItem = ({ item, kind }: { item: Item; kind: Kind }): PreviewTa
 export const normalizeSearch = ({ search, context }: { search: PreviewSearch; context: SearchContext }): PreviewSearch => {
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags, tabPicked } = context;
   const next: PreviewSearch = { ...search };
-  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
+  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && next.tab !== "claude-md" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
   if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
   if (next.view !== undefined && !(VIEWS_OF_TAB[next.tab ?? ""] ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;
   // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）。タブを押して選んだ画面は、押したタブのまま残す
   if (!tabPicked && entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
-  // 右のペインは詳細とワークスペースルールのどちらか 1 つ
+  // 右のペインは詳細と CLAUDE.md のどちらか 1 つ
   if (next.id !== undefined) delete next.rule;
   if (next.id === undefined) {
     delete next.full;

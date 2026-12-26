@@ -1,6 +1,8 @@
 // 配信の API の MSW の handler（Storybook・Vitest で共有する）
 import { http, HttpResponse } from "msw";
 
+import { claudeMdHandlers } from "@/testing/msw/claude-md";
+
 // 概要とトップバーが読み込む記録の最小の構造
 export const RECORDS = {
   settings: { summary: "要件出しのスキル mindmap を設計する", links: [] },
@@ -22,15 +24,6 @@ export const RECORDS = {
   settings_problem: null,
   favorites: [],
 };
-
-/** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の本文 */
-export const WORKSPACE_RULE = `# ワークスペースルール
-
-| 対象 | 決まり | 出典 |
-| --- | --- | --- |
-| 図 | 図は左から右へ描く | S-1 |
-| 資料 | 出典の無い数字は資料に入れない | D-1 |
-`;
 
 export const handlers = [
   http.get("*/api/records", () => HttpResponse.json(RECORDS)),
@@ -57,6 +50,6 @@ export const handlers = [
   http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
   http.get("*/api/external-docs/:id/commit-check", () => HttpResponse.json({ uncommittable: null })),
-  http.get("*/api/workspace-rule", () => HttpResponse.json({ content: WORKSPACE_RULE, path: "/home/u/ws/CLAUDE.md" })),
+  ...claudeMdHandlers(),
   http.put("*/api/config/display", async ({ request }) => HttpResponse.json({ display: await request.json() })),
 ];

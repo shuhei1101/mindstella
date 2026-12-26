@@ -40,11 +40,17 @@ export const NEW_ID_PREFIX = "new-";
 /** 設定の編集の向け先 */
 export const SETTINGS_TARGET = "settings";
 
-/** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の編集の向け先 */
+/** ワークスペースの直下の CLAUDE.local.md の編集の向け先 */
 export const WORKSPACE_RULE_TARGET = "workspace-rule";
 
-/** コメント・スレッドの向けた先に出す文字（ワークスペースルールは CLAUDE.md、項目は ID） */
-export const targetLabel = (target: string): string => (target === WORKSPACE_RULE_TARGET ? "CLAUDE.md" : target);
+/** 直下の CLAUDE.local.md のほかの CLAUDE.md へのコメントの向け先の頭（後ろに一覧の `id` が続く） */
+export const CLAUDE_MD_TARGET_PREFIX = "claude-md:";
+
+/** コメント・スレッドの向けた先に出す文字（CLAUDE.md はファイルの種類、項目は ID） */
+export const targetLabel = (target: string): string => {
+  if (target === WORKSPACE_RULE_TARGET) return "CLAUDE.local.md";
+  return target.startsWith(CLAUDE_MD_TARGET_PREFIX) ? "CLAUDE.md" : target;
+};
 
 /** 値の入った案（記号と中身）を作る */
 const optionOf = ({ key, value }: { key: string; value: unknown }): Option => {

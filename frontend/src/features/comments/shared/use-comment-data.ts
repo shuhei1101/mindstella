@@ -7,6 +7,7 @@ import type { Draft, ReviewItem, Thread } from "@/shared/core/comments";
 import type { LookupTitle } from "@/shared/core/post-links";
 import type { RecordIndex } from "@/shared/core/records";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
+import { useClaudeMdTitles } from "@/shared/hooks/use-claude-md";
 import { useRecords } from "@/shared/hooks/use-records";
 
 const NO_ITEMS: readonly ReviewItem[] = [];
@@ -34,7 +35,9 @@ export const useCommentData = (): CommentData => {
   const body = comments.data?.status === 200 ? (comments.data.data as { items?: ReviewItem[]; drafts?: Draft[] }) : undefined;
   const threads = threadsResult.data?.status === 200 ? (threadsResult.data.data.threads as unknown as Thread[]) : undefined;
   const error = threadsResult.error;
-  const titles = useCallback<LookupTitle>((id) => index?.byId.get(id)?.item.title ?? null, [index]);
+  const claudeMdTitles = useClaudeMdTitles();
+  // CLAUDE.md は直上のフォルダを題名にし、同じ名前のファイルを見分けられるようにする
+  const titles: LookupTitle = (id) => index?.byId.get(id)?.item.title ?? claudeMdTitles(id);
   const changeSets = useCallback<LookupTitle>((id) => index?.data.changes.sets.find((set) => set.id === id)?.summary ?? null, [index]);
   return {
     items: body?.items ?? NO_ITEMS,

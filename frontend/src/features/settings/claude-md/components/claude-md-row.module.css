@@ -1,0 +1,101 @@
+.item {
+  &:not(:last-child) {
+    border-bottom: rem(1px) solid var(--mantine-color-border-soft);
+  }
+}
+
+/* 取り込みの深さ（最大 4）ごとに字下げする */
+.row {
+  --indent: 0;
+
+  display: flex;
+  width: 100%;
+  min-height: rem(44px);
+  flex-direction: column;
+  justify-content: center;
+  gap: rem(4px);
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background-color: transparent;
+  padding-block: rem(8px);
+  padding-inline: calc(rem(12px) + var(--indent) * rem(20px)) rem(12px);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: var(--mantine-cursor-type);
+
+  @mixin hover {
+    background-color: var(--mantine-color-row-hover);
+  }
+
+  &[data-depth="1"] {
+    --indent: 1;
+  }
+
+  &[data-depth="2"] {
+    --indent: 2;
+  }
+
+  &[data-depth="3"] {
+    --indent: 3;
+  }
+
+  &[data-depth="4"] {
+    --indent: 4;
+  }
+
+  &[aria-current] {
+    background-color: var(--mantine-color-row-selected);
+    box-shadow: inset 0 0 0 rem(1px) var(--mantine-color-mark);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark);
+    outline-offset: rem(-2px);
+  }
+}
+
+.line {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px) rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.imported,
+.missing {
+  color: var(--mantine-color-dimmed);
+}
+
+.sub {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.reason {
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+}
+
+.alert {
+  width: rem(16px);
+  height: rem(16px);
+  flex: none;
+  margin-top: rem(2px);
+  color: var(--mantine-color-error);
+}

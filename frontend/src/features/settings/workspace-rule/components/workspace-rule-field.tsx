@@ -1,17 +1,18 @@
-// ワークスペースルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
+// CLAUDE.md のペインの本文のタブ。本文を描いて表示し、編集できるファイルは見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { Button, Textarea } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
-import { WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
 import { PendingButton } from "@/shared/components/pending-button";
 
 import classes from "./workspace-rule-field.module.css";
 
 type WorkspaceRuleFieldProps = {
-  /** CLAUDE.md の本文。ファイルが無ければ null */
+  /** コメントの向け先 */
+  target: string;
+  /** 本文。ファイルが無ければ null */
   content: string | null;
   /** 保存待ちに溜めた本文。溜めていなければ null */
   staged: string | null;
@@ -41,7 +42,7 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
   return (
     <div className={classes.editor}>
       <label htmlFor={inputId} className={classes.srOnly}>
-        ワークスペースルールの本文
+        CLAUDE.local.md の本文
       </label>
       <Textarea id={inputId} value={text} rows={12} spellCheck={false} classNames={{ root: classes.textarea, input: classes.textareaInput }} onChange={(event) => {
           onText(event.target.value);
@@ -67,7 +68,7 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
   );
 };
 
-export const WorkspaceRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
+export const WorkspaceRuleField = ({ target, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
   const [ownDraft, setOwnDraft] = useState<string | null>(null);
   const draft = draftProp === undefined ? ownDraft : draftProp;
   const setDraft = onDraftChange ?? setOwnDraft;
@@ -80,7 +81,6 @@ export const WorkspaceRuleField = ({ content, staged, blocked, staging, onStage,
   };
   return (
     <div className={classes.editor}>
-      <p className={classes.note}>ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。</p>
       {blocked === null ? null : (
         <div role="alert" className={classes.view}>
           <p className={classes.error}>
@@ -104,10 +104,10 @@ export const WorkspaceRuleField = ({ content, staged, blocked, staging, onStage,
           onDirtyChange={onDirtyChange}
         />
       ) : shown === null ? (
-        <p className={classes.empty}>CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
+        <p className={classes.empty}>CLAUDE.local.md はまだありません。見出しの「編集する」から記載できます。</p>
       ) : (
         // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
-        <CommentScope id={WORKSPACE_RULE_TARGET} valueKey={null}>
+        <CommentScope id={target} valueKey={null}>
           <MarkdownBody source={shown} fold={false} showLoading />
         </CommentScope>
       )}

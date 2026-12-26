@@ -1,0 +1,45 @@
+// CLAUDE.md のペインの本文の上に出す、適用範囲・絶対パス・リンク先の実体のパスと、画面から編集できない理由
+import { Button } from "@mantine/core";
+import { useId, useRef, useState, type ReactNode } from "react";
+
+import { Icon } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
+import { PathText } from "@/shared/components/path-text";
+import { CLAUDE_MD_SCOPES, type ClaudeMdFile } from "@/shared/core/claude-md";
+import { useOverflows } from "@/shared/hooks/use-overflows";
+
+import classes from "./claude-md-info.module.css";
+
+/** 見出しとパスの 1 行。パスが長い場合は折りたたみ、「続きを表示」で全文を開く */
+const PathLine = ({ head, name, path }: { head: ReactNode; /** 開閉のボタンの読み上げの名前に使用するパスの種類 */ name: string; path: string }) => {
+  const pathId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const exceeds = useOverflows({ box, axis: "block", open });
+  return (
+    <div className={classes.line}>
+      {head}
+      <div className={classes.value}>
+        <div ref={box} id={pathId} data-open={open || undefined} className={classes.path}>
+          <PathText path={path} />
+        </div>
+        {exceeds || open ? (
+          <Button variant="subtle" className={classes.more} aria-expanded={open} aria-controls={pathId} aria-label={open ? `${name}を折りたたむ` : `${name}の続きを表示`} onClick={() => { setOpen((value) => !value); }}>
+            <Icon name={open ? "up" : "down"} />
+            {open ? "折りたたむ" : "続きを表示"}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+type ClaudeMdInfoProps = { file: ClaudeMdFile; editable: boolean };
+
+export const ClaudeMdInfo = ({ file, editable }: ClaudeMdInfoProps) => (
+  <div className={classes.info}>
+    <PathLine head={<OutlineBadge label={CLAUDE_MD_SCOPES.find((scope) => scope.key === file.scope)?.label ?? ""} className={classes.scope} />} name="パス" path={file.path} />
+    {file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
+    {editable ? null : <p className={classes.note}>画面から編集できるのは、ワークスペースの直下の CLAUDE.local.md のみです。</p>}
+  </div>
+);

@@ -32,13 +32,6 @@
   gap: rem(8px);
 }
 
-.note {
-  margin: 0;
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / .75);
-  color: var(--mantine-color-dimmed);
-}
-
 .view {
   display: flex;
   flex-direction: column;

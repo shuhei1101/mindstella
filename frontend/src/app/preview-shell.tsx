@@ -17,6 +17,7 @@ import { RecordsScreen } from "@/features/records/records/records-screen";
 import { SearchDialog, type FilterCandidate } from "@/features/search/search/search-dialog";
 import { useSearchShortcut } from "@/features/search/search/use-search-shortcut";
 import { DisplaySettingsPanel } from "@/features/settings/display-settings/display-settings-panel";
+import { ClaudeMdScreen } from "@/features/settings/claude-md/claude-md-screen";
 import { WorkspaceRulePanel } from "@/features/settings/workspace-rule/workspace-rule-panel";
 import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/workspace-settings-screen";
 import { TasksScreen } from "@/features/tasks/tasks/tasks-screen";
@@ -26,15 +27,17 @@ import { Topbar, type TopbarTab } from "@/shared/components/topbar";
 import { AppError } from "@/shared/core/app-error";
 import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { changedKinds } from "@/shared/core/diff";
-import { WORKSPACE_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
+import { appliedCount, claudeMdIdOf, claudeMdTarget, LOCAL_CLAUDE_MD_ID } from "@/shared/core/claude-md";
+import { pendingMarkOf, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
-import { addItemButton, leftPanelHeading, listedItem, openerButton, raisedPanelHeading } from "@/shared/core/focus-targets";
+import { addItemButton, claudeMdOpener, leftPanelHeading, listedItem, raisedPanelHeading } from "@/shared/core/focus-targets";
 import { normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { orderedTabs } from "@/shared/core/tab-order";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
+import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { useLegacyFavoritesMigration } from "@/shared/hooks/use-favorites";
@@ -81,10 +84,10 @@ const LIST_SCREENS = {
   logs: (props: ListScreenProps) => <RecordsScreen key="logs" kind="logs" {...props} />,
 } satisfies Record<Kind, (props: ListScreenProps) => ReactNode>;
 
-/** ワークスペースルールのペインを開いたときのタブと全画面 */
+/** CLAUDE.mdのペインを開いたときのタブと全画面 */
 const RULE_VIEW: ComponentProps<typeof WorkspaceRulePanel>["view"] = { tab: "main", full: false };
 
-/** 右のパネル（詳細パネル・項目の追加の入力・ワークスペースルールのペイン）を開いた左のパネル */
+/** 右のパネル（詳細パネル・項目の追加の入力・CLAUDE.mdのペイン）を開いた左のパネル */
 type RightOrigin = {
   panel: "comments" | "pending";
   /** 開いたときに押した要素 */
@@ -117,15 +120,15 @@ const rightFocusCandidates = ({ origin, outside }: { origin: RightOrigin | null;
   origin === null ? [outside] : [origin.element instanceof HTMLElement ? origin.element : null, leftPanelHeading()];
 
 /** 右のパネルを閉じた後のフォーカスの移動。詳細パネルは全画面と行き来するたびに画面から削除されるため、閉じたかを外枠で判定する */
-const useRightFocusReturn = ({ id, detailShown, addShown, ruleShown, origin }: { id: string | undefined; detailShown: boolean; addShown: boolean; ruleShown: boolean; /** 閉じた後に中へフォーカスを移す左のパネル */ origin: RightOrigin | null }): void => {
+const useRightFocusReturn = ({ id, rule, detailShown, addShown, ruleShown, origin }: { id: string | undefined; /** 右のペインの CLAUDE.md */ rule: string | undefined; detailShown: boolean; addShown: boolean; ruleShown: boolean; /** 閉じた後に中へフォーカスを移す左のパネル */ origin: RightOrigin | null }): void => {
   // 閉じる直前の値
-  const last = useRef({ id, origin });
+  const last = useRef({ id, rule, origin });
   useEffect(() => {
-    if (detailShown || addShown || ruleShown) last.current = { id, origin };
+    if (detailShown || addShown || ruleShown) last.current = { id, rule, origin };
   });
   useFocusReturn({ opened: detailShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: last.current.id === undefined ? null : listedItem(last.current.id) }) });
   useFocusReturn({ opened: addShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: addItemButton() }) });
-  useFocusReturn({ opened: ruleShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: openerButton("rule") }) });
+  useFocusReturn({ opened: ruleShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: last.current.rule === undefined ? null : claudeMdOpener(last.current.rule) }) });
 };
 
 /** 左のパネルが、前に出した右のパネルの後ろになって操作できなくなったら、左のパネルの中にあったフォーカスを右のパネルの見出しへ移す */
@@ -158,8 +161,9 @@ const RecordsError = ({ error }: { error: Error }) => (
 
 /** 入力欄の向けた先と開く画面から、開く画面を決める */
 const voiceTargetFor = ({ destination, view }: { destination: VoiceDestination; view: VoiceView }): VoiceTarget => {
-  // ワークスペースルールへのコメントの入力と修正の入力は、レビュー中の書き込みの画面で録音したものを除いてペインを開く
-  if ("target" in destination && destination.target === WORKSPACE_RULE_TARGET && (view === "panel" || view === "full")) return { rule: true };
+  const rule = "target" in destination ? claudeMdIdOf(destination.target) : null;
+  // CLAUDE.md へのコメントの入力と修正の入力は、レビュー中の書き込みの画面で録音したものを除いてペインを開く
+  if (rule !== null && (view === "panel" || view === "full")) return { rule };
   // 修正の入力は、録音を始めた画面（レビュー中の書き込み・スレッド・詳細）を開く
   if ("review" in destination) {
     if (view === "review") return { review: true };
@@ -189,7 +193,7 @@ const focusVoiceInput = (): void => {
 };
 
 /** トップバーの音声入力中の表示と通知のバー。記録・スレッドを再読み込みしたら、向けた先が無くなった録音を捨てる。記録を取得し終えた最初の描画で、残っている録音を戻す（restore が真のとき） */
-const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; /** 開く画面と、詳細かワークスペースルールを全画面で開くかを受けて、画面を開く */ onOpenInput: (opened: { target: VoiceTarget; full: boolean }) => void }) => {
+const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; /** 開く画面と、詳細かCLAUDE.mdを全画面で開くかを受けて、画面を開く */ onOpenInput: (opened: { target: VoiceTarget; full: boolean }) => void }) => {
   const session = useVoiceSession();
   const notice = useVoiceNotice();
   const restored = useRef(false);
@@ -335,11 +339,12 @@ export const PreviewShell = () => {
     if (search.panel !== undefined) setDrawerOpen(false);
   }
   const tab = search.tab ?? "overview";
-  const listTab = tab !== "overview" && tab !== "settings";
+  const listTab = tab !== "overview" && tab !== "settings" && tab !== "claude-md";
   // 左のパネルを閉じる URL の書き換えは次の描画に遅れるため、左のパネルが無くなるまで描かない
   const drawerShown = drawerOpen && search.panel === undefined && listTab;
   // 配る書き出しは書き込む操作（コメント・保存待ち・音声入力）と既読を出さない
   const embedded = isEmbedded();
+  const { files: claudeMdFiles, loaded: claudeMdLoaded } = useClaudeMdList();
   const ruleShown = !embedded && search.rule !== undefined && search.id === undefined && adding === null;
   const rightOpen = search.id !== undefined || adding !== null || ruleShown;
   const { origin: rightOrigin, markOrigin } = useRightOrigin({ panel: search.panel, rightOpen });
@@ -347,6 +352,7 @@ export const PreviewShell = () => {
   const rightRaised = rightOpen && rightOrigin !== null && rightOrigin.panel === search.panel;
   useRightFocusReturn({
     id: search.id,
+    rule: search.rule,
     detailShown: search.id !== undefined && index?.byId.has(search.id) === true,
     addShown: index !== null && adding !== null && search.id === undefined,
     ruleShown,
@@ -354,7 +360,7 @@ export const PreviewShell = () => {
   });
   // 詳細パネルと詳細の全画面で選んでいる項目とタブの組。詳細を閉じたら、描いている途中で戻す
   const [detailTab, setDetailTab] = useState<{ id: string; tab: DetailTab } | null>(null);
-  // ワークスペースルールのペインで選んでいるタブと全画面。ペインを閉じたら、描いている途中で戻す
+  // CLAUDE.mdのペインで選んでいるタブと全画面。ペインを閉じたら、描いている途中で戻す
   const [ruleView, setRuleView] = useState<ComponentProps<typeof WorkspaceRulePanel>["view"]>(RULE_VIEW);
   // 閉じたときだけ戻す（閉じた画面を開く前に選んだタブを、画面を移るまで保つ）
   const [shownRight, setShownRight] = useState({ id: search.id, rule: search.rule });
@@ -379,9 +385,10 @@ export const PreviewShell = () => {
   useRaisedPanelFocus(inertScope.left);
   const openItemFromComments = (id: string): void => {
     markOrigin("comments");
-    // ワークスペースルールへ向けたスレッド・コメントの向けた先は、ワークスペースルールのペインを開く
-    if (id === WORKSPACE_RULE_TARGET) {
-      openRule(true);
+    // CLAUDE.mdへ向けたスレッド・コメントの向けた先は、CLAUDE.mdのペインを開く
+    const rule = claudeMdIdOf(id);
+    if (rule !== null) {
+      openRule(rule);
       return;
     }
     openItem({ id, within: true });
@@ -411,9 +418,9 @@ export const PreviewShell = () => {
   const voiceExists = useMemo(() => {
     if (index === null || threads.data?.status !== 200 || comments.data?.status !== 200) return null;
     const threadIds = new Set([...(threads.data.data.threads as unknown as Thread[]).map((thread) => thread.id), ...((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id)]);
-    return voiceDestinationExists({ itemIds: new Set([...index.byId.keys(), WORKSPACE_RULE_TARGET]), threadIds });
-  }, [index, threads.data, comments.data]);
-  // 録音していた入力欄の画面を開く。詳細とワークスペースルールは「コメント」のタブを選ぶ
+    return voiceDestinationExists({ itemIds: new Set([...index.byId.keys(), claudeMdTarget(LOCAL_CLAUDE_MD_ID), ...claudeMdFiles.map((file) => claudeMdTarget(file.id))]), threadIds });
+  }, [index, threads.data, comments.data, claudeMdFiles]);
+  // 録音していた入力欄の画面を開く。詳細とCLAUDE.mdは「コメント」のタブを選ぶ
   const openVoiceScreen = ({ target, full }: { target: VoiceTarget; full: boolean }): void => {
     if ("item" in target) setDetailTab({ id: target.item, tab: "comments" });
     if ("rule" in target) {
@@ -436,13 +443,16 @@ export const PreviewShell = () => {
     ...orderedTabs(prefs.tabOrder).flatMap((key): TopbarTab[] => {
       // 「外部」タブは、資料を隠したときに一緒に隠す
       if (key === "external") return visible.has("docs") ? [{ key, label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [];
+      // 「CLAUDE.md」タブは記録の種類ではないため、表示する種類の設定によらず出す。配る書き出しには出さない
+      if (key === "claude-md") return embedded ? [] : [{ key, label: "CLAUDE.md", icon: "rule", ...(claudeMdLoaded ? { count: appliedCount(claudeMdFiles) } : {}), pending: pendingMarkOf({ edits, blocked: new Set(blocked.map((entry) => entry.id)), target: claudeMdTarget(LOCAL_CLAUDE_MD_ID) }) }];
       return visible.has(key) ? [{ key, label: KIND_SPECS[key].label, icon: KIND_SPECS[key].view.icon, ...countOf(key), marked: markedKinds.has(key) }] : [];
     }),
   ];
-  // 右のペインは詳細・項目追加・ワークスペースルールのうち 1 つだけ。ワークスペースルールを開くときは項目追加を閉じる
-  const openRule = (open: boolean): void => {
-    if (open) closeAdd();
-    setRule({ open });
+  // 右のペインは詳細・項目追加・CLAUDE.mdのうち 1 つだけ。CLAUDE.mdを開くときは項目追加を閉じる
+  const openRule = (rule: string): void => {
+    closeAdd();
+    setRuleView(RULE_VIEW);
+    setRule({ rule });
   };
   useSearchShortcut({ open: search.search !== undefined, onOpen: () => { setSearch({ search: "1" }); } });
   const reachable = !(records.error !== null && !(records.error instanceof AppError));
@@ -458,6 +468,14 @@ export const PreviewShell = () => {
     if (data === undefined) return null;
     if (tab === "overview") return <OverviewScreen />;
     if (tab === "settings") return <WorkspaceSettingsScreen />;
+    if (tab === "claude-md") {
+      return embedded ? <OverviewScreen /> : (
+        <main id="main" className={classes.main}>
+          <h1 className={classes.heading}>CLAUDE.md</h1>
+          <ClaudeMdScreen selectedId={ruleShown ? (search.rule ?? null) : null} onOpen={(id) => { markOrigin(null); openRule(id); }} />
+        </main>
+      );
+    }
     const external = tab === "external";
     const list = external ? <DocsScreen drawerOpen={drawerShown} onCloseDrawer={closeDrawer} scope="external" /> : isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen: drawerShown, onCloseDrawer: closeDrawer }) : null;
     return (
@@ -506,13 +524,6 @@ export const PreviewShell = () => {
           onOpenHistory={() => { setHistoryOpen(true); }}
           onToggleComments={() => { setPanel(search.panel === "comments" ? undefined : "comments"); }}
           onToggleSettings={() => { setPanel(search.panel === "display" ? undefined : "display"); }}
-          ruleOpen={search.rule !== undefined && adding === null}
-          ruleStaged={edits.some((edit) => edit.target === WORKSPACE_RULE_TARGET)}
-          {...(embedded ? {} : { onToggleRule: () => {
-            const open = search.rule === undefined || adding !== null;
-            if (open) markOrigin(null);
-            openRule(open);
-          } })}
           onToggleFilter={toggleDrawer}
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
         />
@@ -529,7 +540,7 @@ export const PreviewShell = () => {
           {screen()}
         </div>
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} selection={detailTab} onSelectTab={setDetailTab} /> : null}
-        {ruleShown ? <WorkspaceRulePanel onClose={() => { setRule({ open: false }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
+        {ruleShown && search.rule !== undefined ? <WorkspaceRulePanel key={search.rule} id={search.rule} onClose={() => { setRule({ rule: null }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}
@@ -544,9 +555,9 @@ export const PreviewShell = () => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
             if (target === SETTINGS_TARGET) openList({ tab: "settings", patch: {} });
-            else if (target === WORKSPACE_RULE_TARGET) {
+            else if (claudeMdIdOf(target) !== null) {
               closeAdd();
-              setRule({ open: true, closePanel: true });
+              setRule({ rule: claudeMdIdOf(target), closePanel: true });
             }
             else if (added === undefined) {
               markOrigin("pending");

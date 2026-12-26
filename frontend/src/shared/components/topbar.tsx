@@ -7,6 +7,8 @@ import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
 import { Icon, type IconName } from "@/shared/components/icon";
+import { PendingMark } from "@/shared/components/pending-mark";
+import type { PendingMarkKind } from "@/shared/core/edits";
 import type { MovableTab } from "@/shared/core/tab-order";
 import { formatElapsed } from "@/shared/core/voice";
 import type { Connection } from "@/shared/stores/connection-store";
@@ -29,6 +31,8 @@ export type TopbarTab = {
   count?: number;
   /** 差分の表示の間、その種類に新規・変更・削除した項目があるか */
   marked?: boolean;
+  /** そのタブに保存待ちの編集があるか（書き込めない編集は `blocked`） */
+  pending?: PendingMarkKind | null;
 };
 
 /** 音声入力中の入力欄 */
@@ -82,12 +86,6 @@ export type TopbarProps = {
   onToggleComments?: () => void;
   /** 引き渡さないと表示の設定のボタンを出さない */
   onToggleSettings?: () => void;
-  /** ワークスペースルールのペインを開いているか */
-  ruleOpen?: boolean;
-  /** ワークスペースルールに保存待ちの編集があるか */
-  ruleStaged?: boolean;
-  /** ワークスペースルールのペインを開閉する。省くとボタンを出さない */
-  onToggleRule?: () => void;
   onToggleFilter?: () => void;
   onTogglePending?: () => void;
   /** 音声入力中の表示とバーの「入力欄を開く」を押したとき */
@@ -156,7 +154,7 @@ const TabLink = ({
   current,
   onNavigate,
 }: {
-  tab: { key: TopbarCurrent; label: string; icon: IconName; count?: number | undefined; marked?: boolean | undefined };
+  tab: { key: TopbarCurrent; label: string; icon: IconName; count?: number | undefined; marked?: boolean | undefined; pending?: PendingMarkKind | null | undefined };
   current: TopbarCurrent;
   onNavigate: ((key: TopbarCurrent) => void) | undefined;
 }) => {
@@ -181,6 +179,7 @@ const TabLink = ({
           <VisuallyHidden>新規・変更・削除した項目があります</VisuallyHidden>
         </span>
       ) : null}
+      {tab.pending === undefined || tab.pending === null ? null : <PendingMark kind={tab.pending} compact />}
     </a>
   );
 };
@@ -281,22 +280,6 @@ const HistoryButton = ({ active, unread, onClick }: { active: boolean; unread: n
       </span>
     ) : null}
   </button>
-);
-
-/** ワークスペースルール（CLAUDE.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
-const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean; onClick: () => void }) => (
-  <Button
-    data-focus="open:rule"
-    data-tooltip="ワークスペースルール（CLAUDE.md）"
-    variant="subtle"
-    aria-label={staged ? "ワークスペースルール（CLAUDE.md・保存待ちの編集あり）" : "ワークスペースルール（CLAUDE.md）"}
-    aria-expanded={open}
-    onClick={onClick}
-    className={`${classes.panelButton} ${classes.ruleButton}`}
-  >
-    <Icon name="rule" />
-    {staged ? <span aria-hidden="true" className={classes.ruleStaged} /> : null}
-  </Button>
 );
 
 /** 表示の設定のボタン */
@@ -592,9 +575,6 @@ export const Topbar = (props: TopbarProps) => {
     duplicateIds = [],
     onOpenHistory,
     onToggleSettings,
-    ruleOpen = false,
-    ruleStaged = false,
-    onToggleRule,
   } = props;
   const fit = fitOf(props);
   return (
@@ -619,7 +599,6 @@ export const Topbar = (props: TopbarProps) => {
         <SearchButton onClick={props.onOpenSearch} />
         {onOpenHistory === undefined ? null : <HistoryButton active={diffPoint !== null} unread={props.historyUnread ?? 0} onClick={onOpenHistory} />}
         {comments ? <span className={classes.spacer2} /> : null}
-        {onToggleRule === undefined ? null : <RuleButton open={ruleOpen} staged={ruleStaged} onClick={onToggleRule} />}
         {onToggleSettings === undefined ? null : <SettingsButton open={settingsOpen} onClick={onToggleSettings} />}
         {filter ? <FilterButton count={filterCount} open={filterOpen} onClick={props.onToggleFilter} /> : null}
         {fit.pending ? (

@@ -18,10 +18,12 @@
   flex: none;
 }
 
+/* ファイル名は見出しの半分の幅まで縮めない。操作の並びが収まらない場合は、操作の並びの中を横にスクロールさせる */
 .title {
   margin: 0;
   min-width: 0;
-  flex: 1;
+  max-width: 50%;
+  flex: 1 0 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -33,8 +35,20 @@
   }
 }
 
+/* ファイルの種類のアイコン: 狭い幅ではファイル名に幅を譲る */
+.titleIcon {
+  width: rem(16px);
+  height: rem(16px);
+  flex: none;
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+}
+
 .headerActions {
   display: flex;
+  margin-left: auto;
   min-width: 0;
   flex-shrink: 1;
   align-items: center;
@@ -70,7 +84,11 @@
   align-items: flex-start;
   gap: rem(4px);
   font-size: var(--mantine-font-size-sm);
-  color: var(--mantine-color-error);
+
+  & .icon {
+    margin-top: rem(2px);
+    color: var(--mantine-color-error);
+  }
 }
 
 .panel {

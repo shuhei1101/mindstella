@@ -87,7 +87,7 @@ const groupEdits = (edits: readonly PendingEdit[]): { target: string; edits: Pen
 
 const describeTarget = ({ target, edits, index }: { target: string; edits: readonly PendingEdit[]; index: RecordIndex }): { kind: string; id: string | null; title: string } => {
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
-  if (target === WORKSPACE_RULE_TARGET) return { kind: "ワークスペースルール", id: null, title: "CLAUDE.md" };
+  if (target === WORKSPACE_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.local.md" };
   const added = edits.find((edit) => edit.op === "item-add");
   if (added !== undefined) return { kind: `${KIND_SPECS[(added.key ?? "") as Kind].label}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
   const entry = index.byId.get(target);
