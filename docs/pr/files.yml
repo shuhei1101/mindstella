@@ -6143,3 +6143,9 @@ files:
   tags:
   - topic:pr
   - pr:1070
+- path: 1076/README.md
+  name: 'PR #1076 目次と概要'
+  description: 'PR #1076「現在の Sprint の 5 件の束（プレビューの一覧のページネーション・mdmark の CLI の依存と map の `id:` のリンク先の点検・用語集の新設・指摘の登録漏れの検査・ワークスペースルールの共通の原本）」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1076
