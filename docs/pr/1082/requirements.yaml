@@ -1,0 +1,131 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: new
+    detail: 利用者が CLAUDE.md のタブで、セッションに適用されている CLAUDE.md を全て一覧で確認し、選んだファイルの本文を参照する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: ワークスペースルールを開く操作を、トップバーのボタンから CLAUDE.md のタブに変更する。編集・保存・前後の移動は維持する
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: changed
+    detail: CLAUDE.md のタブで開いたファイルの絶対パスをコピーする
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 並び順を変更できるタブに CLAUDE.md を追加する
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: ワークスペースの直下の CLAUDE.md 以外へのコメントを、対象のファイルの管理方法に沿って取り込む
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: following
+    detail: CLAUDE.md の本文の文を選んでコメントする際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: following
+    detail: CLAUDE.md へ音声でコメントする際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: following
+    detail: CLAUDE.md へコメントする際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: following
+    detail: CLAUDE.md へのコメントを送信する際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: following
+    detail: スレッドの向け先の CLAUDE.md を開く先の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しに CLAUDE.md のタブと本文を含めない
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: changed
+    detail: 複数のセッションの停止を同時に依頼しても、全て停止する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: changed
+    detail: セッションの作成が、ほかのセッションの停止・再起動と重なっても、自身の最初の入力のみを受け取って起動する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: changed
+    detail: 複数のセッションの再起動を同時に依頼しても、全て再起動する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 自動の再起動が、変更した貼り付けの処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 重なった ID の通知が、変更した貼り付けの処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: run_only
+    detail: MCP の再接続の入力が、変更した貼り付けの処理を使用する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: CLAUDE.md のタブの説明を追加し、ワークスペースルールのボタンの説明をタブの説明に変更
+    status: todo
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: ワークスペースルールを画面で編集する手順と確認の手順の、開く操作を CLAUDE.md のタブに変更
+    status: todo
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 適用されている CLAUDE.md を画面で確認する方法を追記
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: コメント・下書き・編集・スレッドの target の説明を、データ設計で決定した向け先に合わせて変更
+    status: todo
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: コメントの取り込みとワークスペースルールの保守の工程の説明を、向け先の変更に合わせて変更
+    status: todo
+  - page: docs/guide/files.yml
+    new: false
+    change: 変更したガイドの概要文を、中身に合わせて変更
+    status: todo
+scope_out:
+  - item: '`.claude/rules/` のルールと AGENTS.md の表示'
+    reason: 要望の対象は CLAUDE.md で、対象のワークスペースではどちらも使用していないため対応しない
+    plan: none
+  - item: ワークスペースの下のフォルダの CLAUDE.md の表示
+    reason: 起動時ではなく、そのフォルダのファイルを扱う時点で読み込まれ、常に適用されているファイルではないため対応しない
+    plan: none
+  - item: aituber のスクリプトの、セッションの停止・再起動を 1 件ずつに変更する対応
+    reason: 'aituber 側で対応し、この作業の完了を待たないと Issue #1077 に記載されているため対応しない'
+    plan: none
