@@ -121,35 +121,35 @@ docs:
     status: todo
   - page: docs/scenario/SC-797-1.yaml
     new: false
-    change: 'PR #1076 のマージの後に、ペインを開く操作を CLAUDE.md のタブに変更し、以前の URL を開くシナリオを追加'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、ペインを開く操作を CLAUDE.md のタブに変更し、以前の URL を開くシナリオを追加'
     status: todo
   - page: docs/scenario/SC-825-1.yaml
     new: false
-    change: 'PR #1076 のマージの後に、CLAUDE.md のタブで開いたファイルのパスをコピーするシナリオに変更'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md のタブで開いたファイルのパスをコピーするシナリオに変更'
     status: todo
   - page: docs/scenario/SC-489-43.yaml
     new: false
-    change: 'PR #1076 のマージの後に、上のフォルダとユーザーの CLAUDE.md へのコメントを取り込むシナリオを追加'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、上のフォルダとユーザーの CLAUDE.md へのコメントを取り込むシナリオを追加'
     status: todo
   - page: docs/scenario/SC-489-47.yaml
     new: false
-    change: 'PR #1076 のマージの後に、編集できない CLAUDE.md へコメントするシナリオを追加'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、編集できない CLAUDE.md へコメントするシナリオを追加'
     status: todo
   - page: docs/scenario/SC-489-44.yaml
     new: false
-    change: 'PR #1076 のマージの後に、CLAUDE.md を開く操作の変更に追随'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
     status: todo
   - page: docs/scenario/SC-489-45.yaml
     new: false
-    change: 'PR #1076 のマージの後に、CLAUDE.md を開く操作の変更に追随'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
     status: todo
   - page: docs/scenario/SC-489-3.yaml
     new: false
-    change: 'PR #1076 のマージの後に、CLAUDE.md を開く操作の変更に追随'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
     status: todo
   - page: docs/scenario/SC-489-5.yaml
     new: false
-    change: 'PR #1076 のマージの後に、スレッドから CLAUDE.md を開く先の変更に追随'
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、スレッドから CLAUDE.md を開く先の変更に追随'
     status: todo
 scope_out:
   - item: '`.claude/rules/` のルールと AGENTS.md の表示'
