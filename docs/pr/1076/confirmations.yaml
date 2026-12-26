@@ -53,3 +53,15 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061398446
+  - topic: 一覧の表示が 200 ミリ秒以内かの判定に使用する時間
+    decision: ブラウザの主スレッドの処理時間で判定する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c95c5265dfb61276903519ce789ba5e5ba9fcb35
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061658733
+  - topic: コメントのスレッドの一覧のページ分け
+    decision: スレッドの一覧も 50 件ずつのページに分ける。見た目は画面設計で作成し、改めて確認する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c95c5265dfb61276903519ce789ba5e5ba9fcb35
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061659135
