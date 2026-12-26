@@ -70,15 +70,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T13:48:18.869423+00:00'
   - process: 部品設計
-    status: todo
+    status: done
     note: '#1074 の決定の変更による、ルールのペインに関わる部品の見直し'
     updated_by: planner
-    updated_at: '2026-12-26T18:27:49.061206+00:00'
+    updated_at: '2026-12-26T20:33:22.912920+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: '#1074 の決定の変更による、ルールのペイン（SCR-797-1）と呼び名の見直し'
     updated_by: planner
-    updated_at: '2026-12-26T18:27:49.061206+00:00'
+    updated_at: '2026-12-26T20:33:22.912920+00:00'
   - process: モジュール構成設計
     status: todo
     note: '#1074 の決定の変更による、リンクの配置・ルールの読み取り・セッションプロンプト・ターンプロンプトの見直し'
