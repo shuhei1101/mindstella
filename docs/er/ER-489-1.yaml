@@ -379,7 +379,7 @@ tables:
         type: object
         description: 任意。利用者の書き込みを取り込んだスレッドごとに、指摘をタスクに登録したかの指定を求めるかの設定。`enabled`（真偽値。真の場合、指定の無い書き込みが残る間は、手番を返す `commit` を拒否する）を持つ。キーが無ければ無効として扱う。『ワークスペースの作成』は書き込まず、`update_settings` と設定の画面が書き込む
         example: '{enabled: true}'
-        notes: 任意のキーの追加のみのため、移し替えの手順は要らない
+        notes: 任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `config.yaml` は、キーを追加する前のバージョンのスキーマに合わない（前のバージョンへ戻す場合は、先にキーを削除する）
   - name: plugins/mindstella/skills/mindmap/schemas/common.schema.json
     title: 共通のキー
     datastore: JSON

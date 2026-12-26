@@ -516,7 +516,7 @@ settings:
     description: 共通の決まりの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス。指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` に、作業ツリーの `plugins/mindstella/content/workspace-rules.md` を取り込む行を記載する
     missing: 取り込みの行を追加・変更しない（既にある行は残す）
     reload: restart
-    allowed: '`/` か `~/` で始まり、改行を含まないパス。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、取り込みの行を記載する時点で確認する'
+    allowed: '`/` か `~/` で始まり、空白文字（改行を含む）と `\` を含まないパス（Claude Code の取り込みの行は、空白でパスが途切れるため）。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、取り込みの行を記載する時点で確認する'
     reason: 原本を直コミットで修正するブランチを取り出した作業ツリーを直接指定すると、修正がすぐに反映され、worktree の配置に依存しない。端末ごとに変わる値のため、ホームの設定に配置する
     status: planned
     visibility: user
