@@ -259,10 +259,10 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         )}
         <ul className={classes.threads}>
           {pending.map((item) => (
-            <ThreadRow key={item.id} pending={item} lookup={record.lookup} onOpen={(id) => { setComments({ thread: id }); }} onTag={() => undefined} />
+            <ThreadRow key={item.id} pending={item} lookup={record.lookup} nameOf={data.nameOf} folderOf={data.folderOf} onOpen={(id) => { setComments({ thread: id }); }} onTag={() => undefined} />
           ))}
           {rows.map((thread) => (
-            <ThreadRow key={thread.id} thread={thread} hasPendingReply={repliesOf.has(thread.id)} activeTag={tag} lookup={record.lookup} onOpen={(id) => { setComments({ thread: id }); }} onTag={(next) => { setComments({ ttag: next === tag ? undefined : next }); }} />
+            <ThreadRow key={thread.id} thread={thread} hasPendingReply={repliesOf.has(thread.id)} activeTag={tag} lookup={record.lookup} nameOf={data.nameOf} folderOf={data.folderOf} onOpen={(id) => { setComments({ thread: id }); }} onTag={(next) => { setComments({ ttag: next === tag ? undefined : next }); }} />
           ))}
         </ul>
         {pending.length === 0 && rows.length === 0 && data.threadsError === null ? (

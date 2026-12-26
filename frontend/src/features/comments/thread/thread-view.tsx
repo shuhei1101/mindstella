@@ -11,9 +11,8 @@ import { useMarkThreadSeen, useSetThreadStatus } from "@/features/comments/share
 import { Icon } from "@/shared/components/icon";
 import { focusAfterAdded } from "@/shared/components/send-form";
 import { AppError } from "@/shared/core/app-error";
-import { commentNumber, hasUnseen, reviewLabel, threadTimeline, threadTitle, type ReviewItem } from "@/shared/core/comments";
+import { commentNumber, hasUnseen, reviewLabelOf, threadTimeline, threadTitle, type ReviewItem } from "@/shared/core/comments";
 import { claudeMdIdOf } from "@/shared/core/claude-md";
-import { targetLabel } from "@/shared/core/edits";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
@@ -45,7 +44,7 @@ const detailOf = (error: unknown): string | null => (error instanceof AppError ?
 
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChangeSet }: ThreadViewProps) => {
-  const { threads, items, drafts, titles, changeSets, index } = data;
+  const { threads, items, drafts, titles, nameOf, changeSets, index } = data;
   const thread = threads.find((one) => one.id === id) ?? null;
   const pendingNew = thread === null ? (items.find((item) => item.id === id && item.thread === null) ?? null) : null;
   const replies = items.filter((item) => item.thread === id);
@@ -117,7 +116,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: editingItem?.thread ?? null, target: editingItem?.target ?? null },
     view: "thread",
-    label: editingItem === null ? "" : `${reviewLabel(editingItem)}の修正`,
+    label: editingItem === null ? "" : `${reviewLabelOf(nameOf)(editingItem)}の修正`,
     body: editing?.body ?? "",
     onBodyChange: changeBody,
     getSelection: () => {
@@ -261,6 +260,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       <ThreadPost
         pending={item}
         titles={titles}
+        nameOf={nameOf}
         index={index}
         changeSets={changeSets}
         editing={editing?.id === item.id}
@@ -346,8 +346,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         </h2>
         {thread?.target === null || thread?.target === undefined ? null : (
           <button type="button" className={classes.target} disabled={titles(thread.target) === null && claudeMdIdOf(thread.target) === null} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
-            <span className={classes.targetId}>{targetLabel(thread.target)}</span>
-            <span className={classes.targetTitle}>{titles(thread.target) ?? ""}</span>
+            <span className={classes.targetId}>{nameOf(thread.target)}</span>
+            <span title={titles(thread.target) ?? ""} className={classes.targetTitle}>{titles(thread.target) ?? ""}</span>
           </button>
         )}
         {thread === null || thread.tags.length === 0 ? null : (

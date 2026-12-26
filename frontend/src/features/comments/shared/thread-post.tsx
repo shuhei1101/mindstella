@@ -9,7 +9,8 @@ import { PostBody } from "@/shared/components/post-body";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import type { VoiceProps } from "@/shared/components/send-form";
 import type { VoiceFinish } from "@/shared/core/voice";
-import { reviewLabel, type ReviewItem, type ThreadEvent, type ThreadPostData } from "@/shared/core/comments";
+import { targetLabel } from "@/shared/core/edits";
+import { reviewLabelOf, type ReviewItem, type ThreadEvent, type ThreadPostData } from "@/shared/core/comments";
 import { formatJst } from "@/shared/core/format";
 import type { LookupTitle } from "@/shared/core/post-links";
 import type { RecordIndex } from "@/shared/core/records";
@@ -34,6 +35,8 @@ type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "l
   event?: TimelineRecord | null;
   pending?: ReviewItem | null;
   titles?: LookupTitle;
+  /** 書き込みの向け先の名前。省くと、一覧を参照しない名前にする */
+  nameOf?: (target: string) => string;
   changeSets?: LookupTitle;
   /** 記録にあるスレッドの引き方（本文のスレッドの ID と書き込みの ID のボタン） */
   threadTitles?: LookupThread | null;
@@ -104,6 +107,7 @@ export const ThreadPost = ({
   post = null,
   event = null,
   pending = null,
+  nameOf = targetLabel,
   titles,
   changeSets,
   threadTitles = null,
@@ -144,7 +148,7 @@ export const ThreadPost = ({
     return <EventItem event={event} fold={{ titles, index, changeSets, threadTitles, onOpenThread, onOpenItem, onOpenChangeSet, open: postOpen, onToggle: ({ id, open: next }) => { setPostOpen(next); onToggle({ id, open: next }); } }} />;
   }
   if (pending !== null) {
-    const label = reviewLabel(pending);
+    const label = reviewLabelOf(nameOf)(pending);
     return (
       <article data-author="user" data-comment={pending.id} className={classes.pending}>
         <div className={classes.head}>

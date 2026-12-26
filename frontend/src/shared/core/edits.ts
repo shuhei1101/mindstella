@@ -46,7 +46,7 @@ export const WORKSPACE_RULE_TARGET = "workspace-rule";
 /** 直下の CLAUDE.local.md のほかの CLAUDE.md へのコメントの向け先の頭（後ろに一覧の `id` が続く） */
 export const CLAUDE_MD_TARGET_PREFIX = "claude-md:";
 
-/** コメント・スレッドの向けた先に出す文字（CLAUDE.md はファイルの種類、項目は ID） */
+/** コメント・スレッドの向けた先に出す文字（項目は ID。CLAUDE.md は、一覧を参照できない場合の名前） */
 export const targetLabel = (target: string): string => {
   if (target === WORKSPACE_RULE_TARGET) return "CLAUDE.local.md";
   return target.startsWith(CLAUDE_MD_TARGET_PREFIX) ? "CLAUDE.md" : target;

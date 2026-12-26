@@ -34,12 +34,17 @@ const PathLine = ({ head, name, path }: { head: ReactNode; /** 開閉のボタ�
   );
 };
 
-type ClaudeMdInfoProps = { file: ClaudeMdFile; editable: boolean };
+type ClaudeMdInfoProps = {
+  file: ClaudeMdFile;
+  editable: boolean;
+  /** 適用範囲とパスだけを出すか（「コメント」のタブ） */
+  brief?: boolean;
+};
 
-export const ClaudeMdInfo = ({ file, editable }: ClaudeMdInfoProps) => (
+export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProps) => (
   <div className={classes.info}>
     <PathLine head={<OutlineBadge label={CLAUDE_MD_SCOPES.find((scope) => scope.key === file.scope)?.label ?? ""} className={classes.scope} />} name="パス" path={file.path} />
-    {file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
-    {editable ? null : <p className={classes.note}>画面から編集できるのは、ワークスペースの直下の CLAUDE.local.md のみです。</p>}
+    {brief || file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
+    {brief || editable ? null : <p className={classes.note}>画面から編集できるのは、ワークスペースの直下の CLAUDE.local.md のみです。</p>}
   </div>
 );

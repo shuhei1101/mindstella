@@ -53,16 +53,20 @@ const openFullscreen = async (canvasElement: HTMLElement): Promise<boolean> => {
   return true;
 };
 
-type RespondOptions = { content?: string; files?: readonly ClaudeMdFile[]; /** CLAUDE.local.md のほかのファイルの本文 */ others?: Record<string, string>; edits?: object[]; blocked?: BlockedEdit[]; comments?: object[] };
+type RespondOptions = { content?: string; files?: readonly ClaudeMdFile[]; /** CLAUDE.local.md のほかのファイルの本文 */ others?: Record<string, string>; edits?: object[]; blocked?: BlockedEdit[]; comments?: object[]; threads?: object[] };
 
-const respond = ({ content = LOCAL_CLAUDE_MD, files = CLAUDE_MD_FILES, others = {}, edits = [], blocked = [], comments = [] }: RespondOptions = {}) => {
+const respond = ({ content = LOCAL_CLAUDE_MD, files = CLAUDE_MD_FILES, others = {}, edits = [], blocked = [], comments = [], threads = [] }: RespondOptions = {}) => {
   useEditSessionStore.getState().setBlocked(blocked);
   worker.use(
     ...claudeMdHandlers({ files, contents: { ...others, local: content } }),
     http.get("*/api/edits", () => HttpResponse.json({ items: edits, count: edits.length })),
     http.get("*/api/comments", () => HttpResponse.json({ items: comments, drafts: [] })),
+    http.get("*/api/threads", () => HttpResponse.json({ threads })),
   );
 };
+
+/** 切れ目の無い長いパスの決まりを 120 行持つ本文と、上限に近い長さのパスを持つ一覧 */
+const respondOverLimit = () => { respond({ content: bodyWithRows({ count: 120, rule: `${OVER_PATH} の決まり` }), files: claudeMdFilesOf({ count: 12, folder: OVER_FOLDER, imports: 40 }) }); };
 
 const meta = {
   title: "App/PreviewShell/WorkspaceRulePane",
@@ -215,7 +219,61 @@ export const LongText: Story = { beforeEach: () => { respond({ content: bodyWith
 export const Many: Story = { beforeEach: () => { respond({ content: bodyWithRows({ count: 40, rule: "決まり" }), files: claudeMdFilesOf({ count: 20, folder: "folder-", imports: 10 }) }); } };
 
 /** 上限を超える: 切れ目の無い長いパスの決まりを 120 行持つ */
-export const OverLimit: Story = { beforeEach: () => { respond({ content: bodyWithRows({ count: 120, rule: `${OVER_PATH} の決まり` }), files: claudeMdFilesOf({ count: 12, folder: OVER_FOLDER, imports: 40 }) }); } };
+export const OverLimit: Story = { beforeEach: respondOverLimit };
 
 /** 空: CLAUDE.local.md がまだ無い。一覧に「未作成」の行、ペインに空の表示を出し、見出しの「編集する」から記載できる */
 export const Empty: Story = { beforeEach: () => { respond({ files: CLAUDE_MD_MISSING }); } };
+
+/** 直上のフォルダの名前が上限（255 バイト）に近いファイル */
+const LONG_TARGET = claudeMdTarget("ancestor-1");
+
+/** 直上のフォルダの名前が上限に近い CLAUDE.md へ向けたスレッド */
+const LONG_TARGET_THREAD = { id: "TH-1", status: "open", summary: "字幕の長さの決まりの相談", tags: [], target: LONG_TARGET, target_title: null, loc: null, posts: [{ id: "P-1", author: "user", body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00", seen: true }], events: [], keep: null };
+
+const overLimitFiles = (): ClaudeMdFile[] => claudeMdFilesOf({ count: 1, folder: OVER_FOLDER });
+
+/** 上限を超える: レビュー中の書き込みの向け先。直上のフォルダの名前を 1 行で省略し、全文をツールチップに出す */
+export const ReviewTargetOverLimit: Story = {
+  args: { path: "/?tab=claude-md&panel=comments&review=1" },
+  beforeEach: () => { respond({ files: overLimitFiles(), comments: [{ id: "C-3", target: LONG_TARGET, loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
+};
+
+/** 上限を超える: スレッドの一覧の行の向け先 */
+export const ThreadListTargetOverLimit: Story = {
+  args: { path: "/?tab=claude-md&panel=comments" },
+  beforeEach: () => { respond({ files: overLimitFiles(), threads: [LONG_TARGET_THREAD, { ...LONG_TARGET_THREAD, id: "TH-2", target: claudeMdTarget("user") }, { ...LONG_TARGET_THREAD, id: "TH-3", target: WORKSPACE_RULE_TARGET }] }); },
+};
+
+/** 上限を超える: スレッドの画面の向け先 */
+export const ThreadTargetOverLimit: Story = {
+  args: { path: "/?tab=claude-md&panel=comments&thread=TH-1" },
+  beforeEach: () => { respond({ files: overLimitFiles(), threads: [LONG_TARGET_THREAD] }); },
+};
+
+/** 上限を超える: 本文の入力欄 */
+export const EditingOverLimit: Story = {
+  beforeEach: respondOverLimit,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "編集する" }));
+    await expect(await within(canvasElement).findByLabelText("CLAUDE.local.md の本文")).toBeInTheDocument();
+  },
+};
+
+/** 上限を超える: 全画面の本文 */
+export const FullscreenOverLimit: Story = {
+  beforeEach: respondOverLimit,
+  play: async ({ canvasElement }) => {
+    await openFullscreen(canvasElement);
+  },
+};
+
+/** 上のフォルダの CLAUDE.md の「コメント」のタブ。どのファイルへのコメントかを、適用範囲とパスで示す */
+export const ReadOnlyFileComments: Story = {
+  args: { path: "/?tab=claude-md&rule=video" },
+  beforeEach: () => { respond({ comments: [{ id: "C-3", target: claudeMdTarget("video"), loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "コメント（1 件）" }));
+    await canvas.findByText("字幕の長さの決まりも追加してほしい");
+  },
+};

@@ -10,9 +10,8 @@ import { Icon } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import { AppError } from "@/shared/core/app-error";
-import { commentNumber, isBlockedReply, isChoice, reviewLabel, threadTitle, type ReviewItem } from "@/shared/core/comments";
+import { commentNumber, isBlockedReply, isChoice, reviewLabelOf, threadTitle, type ReviewItem } from "@/shared/core/comments";
 import { claudeMdIdOf } from "@/shared/core/claude-md";
-import { targetLabel } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import { locationLabel } from "@/shared/core/records";
 import { useAddComment, useRemoveComment, useSendComments, useUpdateComment } from "@/shared/hooks/use-comments";
@@ -86,7 +85,7 @@ const OutcomeText = ({ outcome }: { outcome: SendOutcome }) => {
 };
 
 export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, onOpenChangeSet }: ReviewViewProps) => {
-  const { items, threads, titles, changeSets } = data;
+  const { items, threads, titles, nameOf, changeSets } = data;
   const { index } = useRecords();
   /** 案の選択の行に出す、選んだ案の中身（記録に案が無ければ null） */
   const optionContent = (item: ReviewItem): string | null => {
@@ -113,7 +112,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: editingItem?.thread ?? null, target: editingItem?.target ?? null },
     view: "review",
-    label: editingItem === null ? "" : `${reviewLabel(editingItem)}の修正`,
+    label: editingItem === null ? "" : `${reviewLabelOf(nameOf)(editingItem)}の修正`,
     body: editing?.body ?? "",
     onBodyChange: changeBody,
     getSelection: () => {
@@ -215,7 +214,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
           <ul className={classes.list}>
             {/* eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ */}
             {rows.map((item) => {
-              const label = reviewLabel(item);
+              const label = reviewLabelOf(nameOf)(item);
               const choice = isChoice(item);
               if (item.gone === true) {
                 return (
@@ -243,7 +242,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
               return (
                 <li key={item.id} data-comment={item.id} data-highlight={highlight !== null && (item.thread === highlight || item.id === highlight) ? "" : undefined} data-stale={staleReason !== undefined || undefined} className={classes.entry}>
                   <div className={classes.box3}>
-                    <Checkbox aria-label={choice ? `${label}を送信する` : item.thread === null ? `${item.target === null ? "項目を指さない" : targetLabel(item.target)}${item.target === null ? "コメントを送信する" : " へのコメントを送信する"}` : `${item.thread} への返信を送信する`} checked={!blocked && !unchecked.has(item.id)} disabled={blocked} onChange={() => { toggle(item.id); }} />
+                    <Checkbox aria-label={choice ? `${label}を送信する` : item.thread === null ? `${item.target === null ? "項目を指さない" : nameOf(item.target)}${item.target === null ? "コメントを送信する" : " へのコメントを送信する"}` : `${item.thread} への返信を送信する`} checked={!blocked && !unchecked.has(item.id)} disabled={blocked} onChange={() => { toggle(item.id); }} />
                     <OutlineBadge label={choice ? "案の選択" : item.thread === null ? "新規スレッド" : "返信"} size="md" className={classes.kind} dataAttributes={{ "data-part": "kind" }} />
                     {replyTo === null ? null : (
                       <button type="button" className={classes.button} onClick={() => { onOpenThread(replyTo.id); }}>
@@ -253,7 +252,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                     )}
                     {item.thread === null && item.target !== null ? (
                       <button type="button" className={classes.button} disabled={titles(item.target) === null && claudeMdIdOf(item.target) === null} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
-                        <span className={classes.label4}>{targetLabel(item.target)}</span>
+                        <span className={classes.label4}>{nameOf(item.target)}</span>
                         <span title={titles(item.target) ?? ""} className={classes.label3}>{titles(item.target) ?? ""}</span>
                       </button>
                     ) : null}

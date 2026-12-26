@@ -29,7 +29,7 @@ export const useWorkspaceRule = (id: string) => {
     notFound: list.loaded && file === null,
     /** 一覧と本文を読み込み終えたか */
     loaded: file !== null && (file.status !== "ok" || query.data !== undefined),
-    failed: list.failed || (file?.status === "ok" && query.isError),
+    failed: list.failed || (file?.status === "ok" && query.isLoadingError),
     content: file?.status === "ok" ? (query.data?.data.content ?? null) : null,
     staged: typeof staged?.value === "string" ? staged.value : null,
     blocked: refused?.detail ?? null,

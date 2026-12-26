@@ -1,10 +1,10 @@
 // 「CLAUDE.md」タブの画面。セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、読み込みの順に並べる
-import { Button } from "@mantine/core";
 import { useState } from "react";
 
 import { ClaudeMdRow } from "@/features/settings/claude-md/components/claude-md-row";
 import { Icon } from "@/shared/components/icon";
 import { LibraryLoading } from "@/shared/components/library-loading";
+import { PendingButton } from "@/shared/components/pending-button";
 import { claudeMdSections, claudeMdTarget } from "@/shared/core/claude-md";
 import { pendingMarkOf } from "@/shared/core/edits";
 import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
@@ -31,9 +31,9 @@ export const ClaudeMdScreen = ({ selectedId, onOpen }: ClaudeMdScreenProps) => {
           <Icon name="alert" className={classes.icon} />
           CLAUDE.md の一覧を読み込めませんでした。
         </p>
-        <Button variant="default" loading={retrying} onClick={retry}>
+        <PendingButton variant="default" pending={retrying} onClick={retry}>
           再試行
-        </Button>
+        </PendingButton>
       </div>
     );
   }

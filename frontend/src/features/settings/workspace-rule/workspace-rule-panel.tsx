@@ -161,7 +161,7 @@ const WorkspaceRuleContent = ({ id, onDirtyChange, draft, onDraftChange, ...head
     <>
       <WorkspaceRuleHeader {...header} editing={editing} pending={workspaceRule.staged === null ? null : workspaceRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === target).length} name={file === null ? "CLAUDE.md" : splitPath(file.path).name} editable={workspaceRule.editable} path={file === null || file.status === "missing" ? null : file.path} />
       <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
-        {file === null || tab === "comments" ? null : <ClaudeMdInfo file={file} editable={workspaceRule.editable} />}
+        {file === null ? null : <ClaudeMdInfo file={file} editable={workspaceRule.editable} brief={tab === "comments"} />}
         <RuleNotice text={noticeOf(workspaceRule)} />
         {tab === "comments" && index !== null ? (
           <DetailReviewComments id={target} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />

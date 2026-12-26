@@ -13,10 +13,11 @@ import { AppError } from "@/shared/core/app-error";
 import { SEARCH_SELECTION_ACTION, type MdmarkCommentQuote, type MdmarkSelectionActionDetail } from "@/shared/adapters/mdmark-elements";
 import { selectionLocation, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { FRAME_SELECTION_EVENT, type HtmlFrameSelection } from "@/shared/core/html-frame";
-import { isChoice, commentNumber, reviewLabel, type Draft, type ReviewItem } from "@/shared/core/comments";
+import { isChoice, commentNumber, reviewLabelOf, type Draft, type ReviewItem } from "@/shared/core/comments";
 import { locationLabel, type Location, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
+import { useTargetNames } from "@/shared/hooks/use-claude-md";
 import { useLatest } from "@/shared/hooks/use-latest";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useReviewEditing } from "@/shared/hooks/use-review-editing";
@@ -24,7 +25,6 @@ import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import type { VoiceView } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
-import { targetLabel } from "@/shared/core/edits";
 import { PendingButton } from "@/shared/components/pending-button";
 
 import classes from "./detail-comments.module.css";
@@ -141,6 +141,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
     };
   }, [scroller]);
 
+  const { nameOf } = useTargetNames();
   // 書き換えを描き終えてから、箇所を添えた入力欄へフォーカスを移す
   const focusAfter = ({ update, selector }: { update: () => void; selector: string }): void => {
     flushSync(update);
@@ -207,7 +208,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
     key: `${id}#${loc === null ? "" : JSON.stringify(loc)}`,
     destination: { target: id, loc },
     view,
-    label: `${targetLabel(id)} へのコメント`,
+    label: `${nameOf(id)} へのコメント`,
     body: text,
     onBodyChange: (next) => {
       setForm({ body: next, status: "idle", count: null, detail: null });
@@ -227,6 +228,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
       <SendForm
         formRef={sendForm}
         target={id}
+        targetName={nameOf(id)}
         loc={loc}
         body={text}
         status={voice.status === "idle" ? form.status : voice.status}
@@ -288,6 +290,7 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
   const items = (body?.items ?? NO_ITEMS).filter((item) => item.target === id && item.thread === null && !isChoice(item));
   const host = useRef<HTMLDivElement>(null);
   const prefs = usePrefs();
+  const { nameOf } = useTargetNames();
   const order = prefs.reviewOrder === "oldest" ? "oldest" : "newest";
   const add = useAddComment();
   const update = useUpdateComment();
@@ -309,7 +312,7 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: null, target: id },
     view,
-    label: `${targetLabel(id)} へのコメントの修正`,
+    label: `${nameOf(id)} へのコメントの修正`,
     body: editing?.body ?? "",
     onBodyChange: changeBody,
     getSelection: () => {
@@ -342,7 +345,7 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
           </div>
           <ul className={classes.list}>
             {shown.map((item) => {
-              const label = reviewLabel(item);
+              const label = reviewLabelOf(nameOf)(item);
               if ("gone" in item) {
                 return (
                   <li key={item.id} className={classes.item}>

@@ -1,5 +1,5 @@
 // セッションに適用される CLAUDE.md の一覧の構造と、URL・コメントの向け先の値との変換
-import { CLAUDE_MD_TARGET_PREFIX, WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
+import { CLAUDE_MD_TARGET_PREFIX, targetLabel, WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
 
 /** 適用範囲（端末の管理者・ユーザー・上のフォルダ・ワークスペース） */
 export type ClaudeMdScope = "managed" | "user" | "ancestor" | "workspace";
@@ -47,11 +47,23 @@ export const splitPath = (path: string): { folder: string; name: string } => {
   return { folder: path.slice(0, at), name: path.slice(at) };
 };
 
-/** コメントの向け先の名前（「CLAUDE.md」など）の横に出す題名。同じ名前のファイルを直上のフォルダで見分け、直下の CLAUDE.local.md は 1 件だけのため出さない */
-export const claudeMdTitle = ({ id, path }: ClaudeMdFile): string => {
-  if (id === LOCAL_CLAUDE_MD_ID) return "";
-  const [folder = "", name = ""] = path.split("/").slice(-2);
-  return name === "CLAUDE.md" ? folder : `${folder}/${name}`;
+/** コメントの向け先のファイル。CLAUDE.md へ向けていないか、一覧に無ければ undefined */
+const fileOfTarget = ({ files, target }: { files: readonly ClaudeMdFile[]; target: string }): ClaudeMdFile | undefined => {
+  const id = claudeMdIdOf(target);
+  return id === null ? undefined : files.find((one) => one.id === id);
+};
+
+/** コメントの向け先に出す名前。CLAUDE.md は実際のファイル名、項目は ID */
+export const targetNameOf = ({ files, target }: { files: readonly ClaudeMdFile[]; target: string }): string => {
+  const file = fileOfTarget({ files, target });
+  return file === undefined ? targetLabel(target) : splitPath(file.path).name;
+};
+
+/** 名前が同じファイルを見分けるために、向け先の名前の後ろに出す直上のフォルダの名前。直下の CLAUDE.local.md は 1 件だけのため出さない */
+export const targetFolderOf = ({ files, target }: { files: readonly ClaudeMdFile[]; target: string }): string | null => {
+  const file = fileOfTarget({ files, target });
+  if (file === undefined || file.id === LOCAL_CLAUDE_MD_ID) return null;
+  return file.path.split("/").at(-2) ?? null;
 };
 
 /** 一覧に並べる 1 行 */

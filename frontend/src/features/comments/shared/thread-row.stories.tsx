@@ -40,6 +40,12 @@ export const NoSummary: Story = { args: { thread: {"id": "TH-3", "status": "open
 /** CLAUDE.local.md へ向けたスレッド。2 行目の向けた先に「CLAUDE.local.md」を出す */
 export const ToWorkspaceRule: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.md の資料の決まりに出典の書き方を足す相談", "target": "workspace-rule", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null} } };
 
+/** 上のフォルダの CLAUDE.md へ向けたスレッド。名前が同じファイルを見分けられるよう、向けた先の後ろに直上のフォルダの名前を出す */
+export const ToAncestorClaudeMd: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.md の資料の決まりに出典の書き方を足す相談", "target": "claude-md:video", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null}, nameOf: () => "CLAUDE.md", folderOf: () => "video_creation" } };
+
+/** 直上のフォルダの名前が上限（255 バイト）に近い。1 行で省略し、全文をツールチップに出す */
+export const ToLongFolderClaudeMd: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.md の資料の決まりに出典の書き方を足す相談", "target": "claude-md:video", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null}, nameOf: () => "CLAUDE.md", folderOf: () => "very-long-folder-name-without-any-breaks-".repeat(6) } };
+
 /** まだ送信していない、項目へ向けた新規スレッド。状態の札の代わりに鉛筆のアイコンと「レビュー中」の札、行の枠線を破線にする。タイトルは最初の書き込みの 1 行目、作成者は「あなた」、日時は溜めた日時。タグは出さない */
 export const PendingNewToItem: Story = { args: { pending: {"id": "C-41", "target": "D-5", "thread": null, "body": "写しは git のコミットで取るほうが戻しやすいと思う", "created": "2026-10-12T05:10:00+00:00", "loc": null} } };
 
