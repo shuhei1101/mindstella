@@ -117,7 +117,7 @@ er:
           name: id
           key: FK
           comment: '参照: 検討事項.id'
-    - name: ローカルルール
+    - name: ワークスペースルール
       columns:
         - type: string
           name: (本文)
@@ -240,12 +240,12 @@ er:
       to_cardinality: 0..1
       label: target が settings
     - from: 保存待ちの編集
-      to: ローカルルール
+      to: ワークスペースルール
       from_column: target
       to_column: (本文)
       from_cardinality: 0..n
       to_cardinality: 0..1
-      label: target が local-rule
+      label: target が workspace-rule
     - from: お気に入り
       to: 検討事項
       from_column: id
@@ -261,26 +261,26 @@ er:
       to_cardinality: 0..n
       label: 用語集の表から登録した用語
     - from: レビュー中のコメント
-      to: ローカルルール
+      to: ワークスペースルール
       from_column: target
       to_column: (本文)
       from_cardinality: 0..n
       to_cardinality: 0..1
-      label: target が local-rule
+      label: target が workspace-rule
     - from: 下書き
-      to: ローカルルール
+      to: ワークスペースルール
       from_column: target
       to_column: (本文)
       from_cardinality: 0..n
       to_cardinality: 0..1
-      label: target が local-rule
+      label: target が workspace-rule
     - from: 送信
-      to: ローカルルール
+      to: ワークスペースルール
       from_column: target
       to_column: (本文)
       from_cardinality: 0..n
       to_cardinality: 0..1
-      label: target が local-rule
+      label: target が workspace-rule
     - from: 外部の文書
       to: 資料
       from_column: source・ref・path
@@ -924,13 +924,13 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: コメントを向けた項目の ID（どの種類でもよい）か、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.md）。項目の ID は `{記号}-{連番}` のため `local-rule` と重ならない。項目に紐づかないコメントはキーを持たない
+        description: コメントを向けた項目の ID（どの種類でもよい）か、ワークスペースルール（`workspace-rule`。ワークスペースの直下の CLAUDE.md）。項目の ID は `{記号}-{連番}` のため `workspace-rule` と重ならない。項目に紐づかないコメントはキーを持たない。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
         example: D-22
       - name: loc
         title: 箇所
         type: object
         not_null: false
-        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が `local-rule` のときは `kind` が `body` で、選んだ文字は CLAUDE.md の描いた本文の文字
+        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が `workspace-rule` のときは `kind` が `body` で、選んだ文字は CLAUDE.md の描いた本文の文字
       - name: loc.kind
         title: 箇所の種類
         type: string
@@ -1006,7 +1006,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 入力欄が向ける項目の ID か、ローカルルール（`local-rule`）。項目に紐づかないコメントの入力欄はキーを持たない
+        description: 入力欄が向ける項目の ID か、ワークスペースルール（`workspace-rule`）。項目に紐づかないコメントの入力欄はキーを持たない。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
         example: D-22
       - name: loc
         title: 箇所
@@ -1084,7 +1084,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）か、ローカルルール（`local-rule`）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない
+        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）か、ワークスペースルール（`workspace-rule`）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
         example: D-22
       - name: loc
         title: 箇所
@@ -1251,7 +1251,7 @@ tables:
         title: 編集するもの
         type: string
         not_null: true
-        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、またはローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.md の本文全体を `key` が `body` の編集で書き換える）
+        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、またはワークスペースルール（`workspace-rule`。ワークスペースの直下の CLAUDE.md の本文全体を `key` が `body` の編集で書き換える）。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
         example: D-17
       - name: op
         title: 編集の種類
@@ -1273,12 +1273,12 @@ tables:
       - name: before
         title: 元の値
         type: string / number / boolean / object / array
-        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・ローカルルールの編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
+        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・ワークスペースルールの編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
         example: '-'
       - name: base
         title: 溜めたときの更新日時
         type: string
-        description: 項目への編集（`item-add`・`setting`・`local-rule` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
+        description: 項目への編集（`item-add`・`setting`・`workspace-rule` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
         example: '2026-10-07T01:18:00+00:00'
       - name: created
         title: 溜めた日時
@@ -1353,14 +1353,14 @@ tables:
         not_null: false
         description: 内容を守るときの前提や例。省ける
   - name: CLAUDE.md
-    title: ローカルルール
+    title: ワークスペースルール
     datastore: ファイル
     summary: AI に覚えておかせる、このワークスペースだけの決まりを持つ Markdown
     scale: ~100 行
-    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのローカルルールのペインで書き換える。ワークスペースの作成が、取り込むファイルの指定で先頭へ `@{パス}` の行を追加する
+    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのワークスペースルールのペインで書き換える。ワークスペースの作成が、取り込むファイルの指定で先頭へ `@{パス}` の行を追加する
     deletion: 実態に合わなくなった決まりと、仕組みに入った決まりの行を削除する
     access: 全文
-    description: '`.mindstella/` の外の、ワークスペースの直下に置く。MindStella のセッションはワークスペースを作業場所に起動するので、Claude Code が起動・再開のときに読み込む。常駐サーバーは、『ワークスペースの作成』で取り込むファイルを指定されたときだけ作り、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』と、『ワークスペースの作成』（先頭への取り込みの行の追加だけ）。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』だけが監視する'
+    description: '`.mindstella/` の外の、ワークスペースの直下に置く。MindStella のセッションはワークスペースを作業場所に起動するので、Claude Code が起動・再開のときに読み込む。常駐サーバーは、『ワークスペースの作成』で取り込むファイルを指定されたときだけ作り、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』と、『ワークスペースの作成』（先頭への取り込みの行の追加だけ）。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』だけが監視する。`.mindstella/rules.yaml` の決まりとは別のファイル'
     columns:
       - name: (本文)
         title: 本文

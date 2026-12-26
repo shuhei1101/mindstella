@@ -692,6 +692,33 @@ scenarios:
       - 状態の取得の `migration` に、mdmark のバージョンの書き換える前のタグがある
       - '`check` が問題を 0 件で返す'
     test: test_normal_when_unsupported_mdmark_tag_reset
+  - name: 正常シナリオ（ワークスペースルールの向け先を今の値へ書き換える）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
+      - name: 前の値の向け先を持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。レビュー中のコメント・下書き・保存待ちの編集・スレッドを 2 件ずつ持ち、それぞれの 1 件の `target` が前の値 `local-rule`、もう 1 件の `target` が検討事項 D-1。直下の CLAUDE.md の見出しが `# ローカルルール`
+        notes: YAML と CLAUDE.md を直接記載して作る
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: コピーを取り、4 つの記録の向け先の前の値を今の値へ書き換える
+        SV-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` の `local-rule` だった `target` が `workspace-rule` で、D-1 の `target` とほかのキーは移し替える前と同じ'
+      - 直下の CLAUDE.md の中身が、移し替える前と同じ
+      - '`check` が問題を 0 件で返却する'
+    test: test_normal_when_workspace_rule_target_renamed
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。
 issue: 43
 primary_actor: 常駐サーバー
