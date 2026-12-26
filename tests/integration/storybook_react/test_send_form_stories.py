@@ -171,10 +171,10 @@ def test_with_body_location(open_story: OpenStory) -> None:
 
 
 
-def test_local_rule(open_story: OpenStory) -> None:
-    """ローカルルールへのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.md へのコメント」で、箇所は項目の本文と同じく出す（正常系）。"""
+def test_workspace_rule(open_story: OpenStory) -> None:
+    """ワークスペースルールへのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.md へのコメント」で、箇所は項目の本文と同じく出す（正常系）。"""
     # 準備・実行
-    page = open_story("shared-sendform--local-rule")
+    page = open_story("shared-sendform--workspace-rule")
     # 検証
     assert page.inner_text("form label") == "CLAUDE.md へのコメント"
     assert page.inner_text("[id$='-loc'] span") == "本文"

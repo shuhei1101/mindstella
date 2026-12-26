@@ -1,4 +1,4 @@
-"""ローカルルールの読み取り（GET /api/local-rule）の結合テスト。"""
+"""ワークスペースルールの読み取り（GET /api/workspace-rule）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ if TYPE_CHECKING:
     from .fixture_types import MakeWorkspace, SnapshotTree
 
 # 読み取りのパス
-LOCAL_RULE_PATH = "/api/local-rule"
+WORKSPACE_RULE_PATH = "/api/workspace-rule"
 
 # 決まり R1・R2 の 2 行の表を持つ CLAUDE.md
-LOCAL_RULE_R1_R2 = (
-    "# ローカルルール\n\n"
+WORKSPACE_RULE_R1_R2 = (
+    "# ワークスペースルール\n\n"
     "| 対象 | 決まり | 出典 |\n"
     "| --- | --- | --- |\n"
     "| 検討事項 | 案は 3 つまで | D-1 |\n"
@@ -35,14 +35,14 @@ def test_normal(
     """CLAUDE.md の本文をそのまま返却し、CLAUDE.md の絶対パスを返却する（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.md").write_text(LOCAL_RULE_R1_R2, encoding="utf-8")
+    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1_R2, encoding="utf-8")
     url = serve_preview(root)
     before = snapshot_tree(root)
     # 実行
-    result = http_request(url, LOCAL_RULE_PATH)
+    result = http_request(url, WORKSPACE_RULE_PATH)
     # 検証
     assert result.status == 200
-    assert result.json() == {"content": LOCAL_RULE_R1_R2, "path": f"{root}/CLAUDE.md"}
+    assert result.json() == {"content": WORKSPACE_RULE_R1_R2, "path": f"{root}/CLAUDE.md"}
     assert snapshot_tree(root) == before
 
 
@@ -55,7 +55,7 @@ def test_normal_when_missing(
     root = make_workspace()
     url = serve_preview(root)
     # 実行
-    result = http_request(url, LOCAL_RULE_PATH)
+    result = http_request(url, WORKSPACE_RULE_PATH)
     # 検証
     assert result.status == 200
     assert result.json() == {"content": None, "path": f"{root}/CLAUDE.md"}
@@ -72,7 +72,7 @@ def test_error_when_not_utf8(
     (root / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
     url = serve_preview(root)
     # 実行
-    result = http_request(url, LOCAL_RULE_PATH)
+    result = http_request(url, WORKSPACE_RULE_PATH)
     # 検証
     assert result.status == 500
     assert result.headers["content-type"].startswith("application/problem+json")

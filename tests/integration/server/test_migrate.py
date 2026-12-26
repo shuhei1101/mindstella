@@ -1122,6 +1122,10 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 12, "call", True),
         ("v0.14.0", 13, "call", True),
         ("v0.14.0", 14, "call", True),
+        ("v0.14.0", 15, "map_values", False),
+        ("v0.14.0", 16, "map_values", False),
+        ("v0.14.0", 17, "map_values", False),
+        ("v0.14.0", 18, "map_values", False),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1520,6 +1524,14 @@ REMOVE_TRANSCRIPTION_ACTION_INDEX = 13
 # v0.14.0 の steps.yaml の raise_mdmark_version_with_fill の番号（1 始まり）
 RAISE_MDMARK_VERSION_WITH_FILL_INDEX = 14
 
+# v0.14.0 の steps.yaml の、ワークスペースルールの向け先の値を書き換える 4 つの手順の番号（1 始まり）
+RENAME_WORKSPACE_RULE_TARGET_INDEXES = (15, 16, 17, 18)
+
+# 上の 4 つの手順の、バージョン・番号・操作
+WORKSPACE_RULE_TARGET_STEPS = tuple(
+    (PLUGIN_VERSION, index, "map_values") for index in RENAME_WORKSPACE_RULE_TARGET_INDEXES
+)
+
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
@@ -1545,7 +1557,7 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜14 つ目の手順を当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜18 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in as_dicts(result.data["steps"])] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
@@ -1555,6 +1567,7 @@ def test_normal_when_source_config_renamed(
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
         (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
+        *WORKSPACE_RULE_TARGET_STEPS,
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1642,6 +1655,7 @@ def test_normal_when_choice_notes_moved_to_threads(
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
         (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
+        *WORKSPACE_RULE_TARGET_STEPS,
     ]
     decisions = {item["id"]: item for item in _read_decisions(root)}
     assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}
@@ -1738,6 +1752,7 @@ def test_normal_when_type_keys_renamed(
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
         (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
+        *((*step, False) for step in WORKSPACE_RULE_TARGET_STEPS),
     ]
     [saved_task] = _read_items(root, "tasks.yaml")
     [saved_doc] = _read_docs(root)
@@ -1819,6 +1834,7 @@ def test_normal_when_removed_kinds_plural(
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
         (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
+        *((*step, False) for step in WORKSPACE_RULE_TARGET_STEPS),
     ]
     changes = as_dict(cast("object", yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))))
     removed = [*as_dicts(as_dict(changes["pending"])["removed"]), *as_dicts(as_dicts(changes["sets"])[0]["removed"])]
@@ -1919,6 +1935,7 @@ def test_normal_when_unsupported_mdmark_tag_reset(
         ("v0.14.0", RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
         ("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
         ("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
+        *WORKSPACE_RULE_TARGET_STEPS,
     ]
     after = as_dict(cast("object", yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))))
     assert after["mdmark"] == {"version": "latest", "map": mdmark_map}
@@ -1953,7 +1970,10 @@ def test_normal_when_mdmark_tag_without_fill_raised(
     assert [
         (step["version"], step["index"], step["op"], step["destructive"])
         for step in as_dicts(result.data["steps"])
-    ] == [("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True)]
+    ] == [
+        ("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
+        *((*step, False) for step in WORKSPACE_RULE_TARGET_STEPS),
+    ]
     assert after == {**before, "mdmark": {"version": "v0.17.0", "map": mdmark_map}}
     assert result.data["not_carried"] == [{"item": "config.yaml", "key": "mdmark.version", "value": "v0.16.0"}]
     # 検証（もう一度当てても変わらない）
@@ -1984,7 +2004,7 @@ def _read_record(root: Path, file_name: str) -> dict[str, object]:
 
 
 def _assert_transcription_action_step(result: MigrateResult) -> None:
-    """当てた手順が、v0.14.0 の 13 件目・14 件目の 2 件であることを確認する。"""
+    """当てた手順が、v0.14.0 の 13〜18 件目の 6 件であることを確認する。"""
     assert result.error is None, result.text
     assert result.data is not None
     assert [
@@ -1993,6 +2013,7 @@ def _assert_transcription_action_step(result: MigrateResult) -> None:
     ] == [
         ("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
         ("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
+        *((*step, False) for step in WORKSPACE_RULE_TARGET_STEPS),
     ]
 
 
@@ -2054,3 +2075,81 @@ def test_normal_when_transcription_action_removed(
     # 検証
     assert saved.status == 200, saved.text
     assert _read_record(with_preset, SETTINGS)["transcription"] == {"preset": "一般"}
+
+
+def test_normal_when_workspace_rule_target_renamed(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    make_draft: MakeDraft,
+    make_edit: MakeEdit,
+    make_thread: MakeThread,
+    write_comments: WriteComments,
+    write_drafts: WriteDrafts,
+    write_edits: WriteEdits,
+    write_threads: WriteThreads,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """v0.14.0 の手順 map_values の 4 件で、コメント・下書き・保存待ちの編集・スレッドの target の local-rule を workspace-rule へ書き換える（正常系）。"""
+    # 準備（A: 4 つのファイルに、前の値の 1 件と D-1 の 1 件を持つ。B: 4 つのファイルを持たない）
+    with_records = make_workspace(make_item("D-1"), name="with-records")
+    write_comments(with_records, make_comment("C-1", target="local-rule"), make_comment("C-2"))
+    write_drafts(with_records, make_draft(target="local-rule"), make_draft())
+    write_edits(
+        with_records,
+        make_edit("E-1", target="local-rule", key="body", value="# 新しい本文\n", before="# ローカルルール\n", base=None),
+        make_edit("E-2"),
+    )
+    write_threads(with_records, make_thread("TH-1", target="local-rule"), make_thread("TH-2", target="D-1"))
+    (with_records / "CLAUDE.md").write_text("# ローカルルール\n", encoding="utf-8")
+    without_records = make_workspace(make_item("D-1"), name="without-records")
+    for root in (with_records, without_records):
+        (root / RECORD_DIR / VERSION_FILE).write_text(
+            f"v0.14.0\n{RAISE_MDMARK_VERSION_WITH_FILL_INDEX}\n", encoding="utf-8"
+        )
+    names = ("comments.yaml", "drafts.yaml", "edits.yaml", "threads.yaml")
+    assert [name for name in names if (without_records / RECORD_DIR / name).exists()] == []
+    before = {name: _read_record(with_records, name) for name in names}
+    # 実行
+    results = (_migrate(with_records, "v0.14.0"), _migrate(without_records, "v0.14.0"))
+    # 検証（当てた手順）
+    assert [_step_rows(result) for result in results] == [
+        [(*step, False) for step in WORKSPACE_RULE_TARGET_STEPS],
+        [(*step, False) for step in WORKSPACE_RULE_TARGET_STEPS],
+    ]
+    # 検証（A は前の値の target だけが変わり、D-1 の target とほかのキーは変わらない）
+    after = {name: _read_record(with_records, name) for name in names}
+    assert {name: [item["target"] for item in as_dicts(after[name]["items"])] for name in names} == {
+        "comments.yaml": ["workspace-rule", "D-1"],
+        "drafts.yaml": ["workspace-rule", "D-1"],
+        "edits.yaml": ["workspace-rule", "D-1"],
+        "threads.yaml": ["workspace-rule", "D-1"],
+    }
+    assert {name: _without_targets(after[name]) for name in names} == {
+        name: _without_targets(before[name]) for name in names
+    }
+    assert (with_records / "CLAUDE.md").read_text(encoding="utf-8") == "# ローカルルール\n"
+    # 検証（B に 4 つのファイルを作らない）
+    assert [name for name in names if (without_records / RECORD_DIR / name).exists()] == []
+    # 実行（もう一度当てる）
+    migrated = (snapshot_tree(with_records), snapshot_tree(without_records))
+    again = (_migrate(with_records, "v0.14.0"), _migrate(without_records, "v0.14.0"))
+    # 検証（どちらのワークスペースも変わらない）
+    assert [result.error for result in again] == [None, None]
+    assert (snapshot_tree(with_records), snapshot_tree(without_records)) == migrated
+
+
+def _step_rows(result: MigrateResult) -> list[tuple[object, ...]]:
+    """当てた手順の、バージョン・番号・操作・破壊的かを返却する。"""
+    assert result.error is None, result.text
+    assert result.data is not None
+    return [
+        (step["version"], step["index"], step["op"], step["destructive"])
+        for step in as_dicts(result.data["steps"])
+    ]
+
+
+def _without_targets(record: dict[str, object]) -> dict[str, object]:
+    """記録の YAML から、項目の target を除いた内容を返却する。"""
+    items = [{key: value for key, value in item.items() if key != "target"} for item in as_dicts(record["items"])]
+    return {**record, "items": items}

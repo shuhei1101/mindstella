@@ -447,33 +447,33 @@ def test_error_when_choice_exists(
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
-# ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
-LOCAL_RULE_BODY = "# 決まり\n\n- 資料には出典を書く\n"
+# ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
+WORKSPACE_RULE_BODY = "# 決まり\n\n- 資料には出典を書く\n"
 
 
-def test_normal_when_local_rule(
+def test_normal_when_workspace_rule(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """ローカルルールの選んだ箇所と全体へのコメントを、項目と同じく溜める（正常系）。"""
+    """ワークスペースルールの選んだ箇所と全体へのコメントを、項目と同じく溜める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
     url = serve_preview(root)
     loc = {"kind": "body", "quote": "出典を書く", "prefix": "資料には", "suffix": ""}
     # 実行
-    located = post_json(url, COMMENTS_PATH, {"target": "local-rule", "loc": loc, "body": "出典の書き方も決める"})
-    whole = post_json(url, COMMENTS_PATH, {"target": "local-rule", "body": "全体を短くする"})
+    located = post_json(url, COMMENTS_PATH, {"target": "workspace-rule", "loc": loc, "body": "出典の書き方も決める"})
+    whole = post_json(url, COMMENTS_PATH, {"target": "workspace-rule", "body": "全体を短くする"})
     # 検証
     assert (located.status, located.json()["count"]) == (201, 1)
     assert (whole.status, whole.json()["count"]) == (201, 2)
     items = as_dicts(_read_comments(root)["items"])
-    assert [(item["target"], item.get("loc")) for item in items] == [("local-rule", loc), ("local-rule", None)]
+    assert [(item["target"], item.get("loc")) for item in items] == [("workspace-rule", loc), ("workspace-rule", None)]
     # 実行（CLAUDE.md に無い文・本文でない箇所）
-    stale = post_json(url, COMMENTS_PATH, {"target": "local-rule", "loc": {**loc, "quote": "CLAUDE.md に無い文"}, "body": "本文"})
+    stale = post_json(url, COMMENTS_PATH, {"target": "workspace-rule", "loc": {**loc, "quote": "CLAUDE.md に無い文"}, "body": "本文"})
     by_value = post_json(
-        url, COMMENTS_PATH, {"target": "local-rule", "loc": {"kind": "value", "key": "title", "text": "出典"}, "body": "本文"}
+        url, COMMENTS_PATH, {"target": "workspace-rule", "loc": {"kind": "value", "key": "title", "text": "出典"}, "body": "本文"}
     )
     # 検証
     assert stale.status == 409

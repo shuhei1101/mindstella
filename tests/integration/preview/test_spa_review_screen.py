@@ -667,24 +667,24 @@ def test_remove_and_undo_when_choice(page: Page, choice_preview: tuple[str, Path
     assert "body" not in items["C-52"]
 
 
-def test_row_target_when_local_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
-    """ローカルルールへ向けた新規スレッドの行は、向けた先に「CLAUDE.md」を出し、押すと画面を開いたまま右にローカルルールのペインを開く（正常系）。"""
+def test_row_target_when_workspace_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
+    """ワークスペースルールへ向けた新規スレッドの行は、向けた先に「CLAUDE.md」を出し、押すと画面を開いたまま右にワークスペースルールのペインを開く（正常系）。"""
     # 準備
-    url, root = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target="local-rule", body="出典の書き方も決める"),))
+    url, root = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target="workspace-rule", body="出典の書き方も決める"),))
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
     open_spa(page, url, "?tab=decisions&panel=comments&review=1")
     # 実行
     _row(page, "C-61").get_by_role("button", name="CLAUDE.md", exact=True).click()
     # 検証
     page.wait_for_url("**rule=1**")
-    expect(page.get_by_role("complementary", name="ローカルルール")).to_be_visible()
+    expect(page.get_by_role("complementary", name="ワークスペースルール")).to_be_visible()
     expect(_panel(page).get_by_role("heading", level=2, name="レビュー中の書き込み（1）")).to_be_visible()
 
 
-def test_row_buttons_label_when_local_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
-    """ローカルルールへ向けた新規スレッドの行の「修正」「削除」と修正の入力欄の読み上げの名前は、「CLAUDE.md へのコメント」で始める（正常系）。"""
+def test_row_buttons_label_when_workspace_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
+    """ワークスペースルールへ向けた新規スレッドの行の「修正」「削除」と修正の入力欄の読み上げの名前は、「CLAUDE.md へのコメント」で始める（正常系）。"""
     # 準備・実行
-    url, _ = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target="local-rule", body="出典の書き方も決める"), make_comment("C-62", target="D-1")))
+    url, _ = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target="workspace-rule", body="出典の書き方も決める"), make_comment("C-62", target="D-1")))
     open_spa(page, url, "?tab=decisions&panel=comments&review=1")
     # 検証
     expect(_row(page, "C-61").get_by_role("button", name="CLAUDE.md へのコメントを修正", exact=True)).to_be_visible()
