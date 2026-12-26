@@ -73,6 +73,8 @@ scenarios:
         notes: CLAUDE.local.md は、コードブロックとインラインコードの中の `@docs/c.md`（c.md は存在する）と、存在しない `@docs/none.md` も持つ
       - name: 配信
         description: 記録を配っているサーバー
+      - name: 設定フォルダ
+        description: CLAUDE.md を持たない
     flow: |-
       <!-- map -->
 
@@ -97,6 +99,7 @@ scenarios:
       - b.md が取り込む a.md は、重ねて表示されない
       - コードブロックとインラインコードの中の c.md と、存在しない none.md は、一覧に出ない
       - b.md を選ぶと、b.md の本文が出る
+      - 「CLAUDE.md」タブの件数が、CLAUDE.local.md と取り込むファイルを数えた 3 である
     test: test_normal_when_imports
   - name: 正常シナリオ（同じ実体のファイルが複数の場所に該当する）
     setup:
@@ -274,7 +277,7 @@ scenarios:
       - name: Mock
         description: なし（正常シナリオと同じ）
       - name: 上のフォルダ
-        description: UTF-8 として解釈できない CLAUDE.md
+        description: '参照できない CLAUDE.md。`parametrize`: UTF-8 として解釈できない / リンク先が無いシンボリックリンク'
       - name: make_workspace
         description: 上のフォルダの下に作成し、直下に決まり L1 の CLAUDE.local.md を持つワークスペース
       - name: 配信
@@ -373,3 +376,8 @@ notes:
   編集とコメント: 一覧から開いたペインでの編集・コメント・パスのコピーは、単一ユースケース『画面でワークスペースルールを編集する』『項目へコメントする』『ファイルのパスをコピーする』が持つ
   タブの表示: 「CLAUDE.md」タブは記録の種類ではないため、表示する種類の設定によらず表示する。配る書き出しには表示しない（単一ユースケース『プレビューを配る』）
 visibility: internal
+refs:
+  - SC-797-1#
+  - SC-489-47#
+  - SC-825-1#
+  - SC-489-11#
