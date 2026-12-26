@@ -6143,3 +6143,9 @@ files:
   tags:
   - topic:pr
   - pr:1070
+- path: 1082/README.md
+  name: 'PR #1082 目次と概要'
+  description: 'PR #1082「現在の Sprint の 2 件の束（適用されている CLAUDE.md を全て表示するタブ・tmux の貼り付け用のバッファーの衝突）」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1082
