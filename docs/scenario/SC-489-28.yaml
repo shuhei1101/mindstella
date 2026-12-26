@@ -576,6 +576,42 @@ scenarios:
       - 続けて Enter を押すのみで、マウスを使用せずに 3 件を全て取り消せる
       - '`edits.yaml` に編集が残っていない'
     test: test_normal_when_cancelled_by_key
+  - name: 正常シナリオ（指摘の登録の検査を有効にする）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` が指摘の登録の検査を持たないワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        U->>P: 設定の画面を開く
+        P-->>U: 指摘の登録の検査（無効）
+        U->>P: 有効に切り替える
+        P->>SV: 設定の編集を保存待ちに溜める
+        U->>P: 保存待ちのパネルを開き、まとめて保存する
+        P->>SV: 保存する
+        SV->>WS: `config.yaml` に書き込み、保存待ちの編集を空にする
+        SV-->>P: 受け付けた
+      ```
+
+      <!-- /map -->
+    expected:
+      - 設定の画面を開いた時点で、指摘の登録の検査が無効と表示される
+      - 保存する前は、`config.yaml` が変わらず、設定の名前に保存待ちのマーカーが付く
+      - 保存した後、`config.yaml` の指摘の登録の検査が有効で、保存待ちの編集が 0 件である
+    test: test_normal_when_feedback_check_enabled
+    notes:
+      前提にした案: 要件の `未確定` のうち、設定の画面に項目を出す案（推奨の A）で記載した。見た目と文言はモック作成でユーザーが決定する
 lead: 利用者が、サーバーが配るプレビューの詳細パネルと設定の画面で、項目のキー・本文・案・状態と設定を書き換えて保存待ちに溜め、変えた箇所のバッジを見ながら 1 件ずつ取り消し、保存待ちのパネルからまとめて保存する単一ユースケース。保存で書いた項目は、編集した人が利用者として残る。項目を追加する・削除する操作は単一ユースケース『画面で項目を追加する』『画面で項目を削除する』が持つ。
 issue: 48
 primary_actor: 利用者

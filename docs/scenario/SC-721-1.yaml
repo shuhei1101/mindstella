@@ -288,6 +288,37 @@ scenarios:
       - W1 のお気に入りに A-3 が残り、W2 のお気に入りは空のまま
       - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md`・`content/scripts/s2.mark.md` の本文が、開く前と同じ
     test: test_normal_when_external_doc
+  - name: 正常シナリオ（別のページの項目をお気に入りにする）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 2 ページになる件数の資料。2 ページ目に A-x が並ぶ
+      - name: 配信
+        description: 記録を配っているサーバーと、資料の画面（カード）の URL。ワークスペースのお気に入りは空
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant S as サーバー
+
+        U->>P: 資料の 2 ページ目へ切り替え、A-x のカードの星を押す
+        P->>S: A-x をお気に入りに登録する
+        P-->>U: A-x の無い 2 ページ目のカード
+        U->>P: 1 ページ目へ切り替える
+        P-->>U: 先頭に A-x（星）を並べた 1 ページ目のカード
+      ```
+
+      <!-- /map -->
+    expected:
+      - 星を押した後も 2 ページ目のままで、A-x のカードが 2 ページ目から無くなる
+      - 1 ページ目の先頭に、星を塗った A-x のカードがある
+    test: test_normal_when_favorite_on_other_page
 notes:
   E2E の範囲: サーバーが配るプレビューを実際のブラウザで開き、星の操作と画面・ワークスペースのお気に入りの状態を確認する。「お気に入りを一番上にする」「お気に入りだけを表示する」の切り替えは単一ユースケース『表示の設定を変える』で、AI からの登録・解除は単一ユースケース『AI が項目をお気に入りにする』で確認する
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する

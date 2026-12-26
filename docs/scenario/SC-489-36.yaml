@@ -376,6 +376,35 @@ scenarios:
       - '`config.yaml` の mdmark のバージョンと図の種類が呼ぶ前と同じである'
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_media_max_height_changed
+  - name: 正常シナリオ（指摘の登録の検査を有効にする）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` が指摘の登録の検査を持たないワークスペース
+      - name: 書き換える設定
+        description: 指摘の登録の検査を有効にする値
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        CC->>SV: 指摘の登録の検査を有効にする
+        SV->>SV: 指定したキーを置き換え、スキーマと突き合わせる
+        SV->>WS: config.yaml を書き込む
+        SV-->>CC: 書き換えた後の設定
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`config.yaml` の指摘の登録の検査が有効になる'
+      - ほかの設定のキーが、呼ぶ前と同じである
+      - 常駐サーバーを再起動せずに、次の手番を返す直前の commit から検査が適用される
+    test: test_normal_when_feedback_check_enabled
 lead: MindStella のセッションが、話し合いの途中でワークスペースの設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こしの設定・画面が読み込む mdmark のバージョンと図の種類・圧縮の後に注入する文書）を書き換える単一ユースケース。
 issue: 44
 primary_actor: MindStella のセッション

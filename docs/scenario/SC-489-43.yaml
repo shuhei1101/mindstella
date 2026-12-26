@@ -948,6 +948,124 @@ scenarios:
       - 続く `commit` が、A-1 の警告を返却して拒否する
       - A-1 の本文を修正した後の `commit` が成功する
     test: test_error_when_comment_sent_before_commit
+  - name: 正常シナリオ（指摘を登録して手番を返す）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、取り込み待ちのスレッドの一覧・スレッドの取得・`next_id`・project-index の `write_docs`・返信・状態の書き換え・手番を返す直前の commit を、決めた引数で順に再生する
+      - name: 作成済みのワークスペース
+        description: 指摘の登録の検査を有効にし、取り込み待ちのオープンのスレッド TH-1・TH-2 を持つ
+        notes: TH-1 の書き込みは `字幕はもっと短くして。ほかの動画でも同じにして`、TH-2 の書き込みは `了解`
+      - name: 再生する書き込み
+        description: TH-1 の指摘を、着手できる条件を `reason` に持つ保留のタスク T-1 で登録し、TH-1 への返信で T-1 を、TH-2 のクローズで登録する指摘が無いことを指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: 取り込み待ちのスレッドの一覧と取得
+        SV-->>CC: TH-1・TH-2 の書き込み
+        CC->>PI: write_docs（指摘のタスク T-1・会話ログ）
+        CC->>SV: TH-1 へ返信する（登録したタスクは T-1）
+        CC->>SV: TH-2 を取り込んでクローズにする（登録する指摘は無い）
+        CC->>SV: 手番を返す直前の commit
+        SV->>WS: まとまりを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 手番を返す直前の commit が 1 回で成功する
+      - T-1 が保留のまま残り、TH-1 から登録先のタスク T-1 をたどれる
+      - TH-2 に、登録する指摘が無いと指定したことが残る
+    test: test_normal_when_feedback_registered
+  - name: 異常シナリオ（指摘の登録を指定せずに手番を返す）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、返信・要約の書き換え・手番を返す直前の commit・`write_docs`・要約の書き換え・手番を返す直前の commit を、決めた引数で順に再生する
+      - name: 作成済みのワークスペース
+        description: 指摘の登録の検査を有効にし、取り込み待ちのオープンのスレッド TH-1・TH-2 と、前の手番で指定を済ませたスレッド TH-3 を持つ
+        notes: 再生では、TH-1・TH-2 を指定なしで取り込み、拒否された後に TH-1 へ登録先のタスク T-1、TH-2 へ登録する指摘が無いことを指定する。未着手・進行中のタスクも 1 件残し、2 つの検査の結果を同時に発生させる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: TH-1 へ返信し、TH-2 を取り込み済みにする（指定なし）
+        CC->>SV: 手番を返す直前の commit
+        SV-->>CC: エラー（指摘の登録の指定が無い TH-1・TH-2 と、残っているタスク）
+        CC->>PI: write_docs（指摘のタスク T-1 の追加と、残っているタスクの状態）
+        CC->>SV: TH-1 に T-1、TH-2 に登録する指摘が無いことを指定する
+        CC->>SV: 手番を返す直前の commit
+        SV->>WS: まとまりを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の手番を返す直前の commit がエラーになり、本文に、TH-1・TH-2 の ID と要約、指定の方法、残っているタスクがあり、TH-3 が無い
+      - 1 回目の後、まとまりが増えていない
+      - 取り込み済みにした後のスレッドにも、返信を追加せずに指定できる
+      - 呼び直した手番を返す直前の commit が成功する
+    test: test_error_when_feedback_unspecified
+  - name: 異常シナリオ（指摘の登録先のタスクが記録に無い）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーを起動し、返信（1 回の呼び出しで 2 件）を、決めた引数で再生する
+      - name: 作成済みのワークスペース
+        description: 指摘の登録の検査を有効にし、取り込み待ちのオープンのスレッド TH-1・TH-2 と、保留のタスク T-1 を持つ
+        notes: TH-1 に記録に無い T-9、TH-2 に T-1 を指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: TH-1（登録先は T-9）と TH-2（登録先は T-1）へ返信する
+        SV->>WS: TH-2 の返信と指定のみを書き込む
+        SV-->>CC: TH-1 のエラー（T-9 が記録に無い）と、TH-2 の成功
+      ```
+
+      <!-- /map -->
+    expected:
+      - TH-1 の件にのみ、T-9 が記録に無いことのエラーがある
+      - TH-1 に返信が追加されず、取り込み待ちのまま残る
+      - TH-2 が取り込み済みで、登録先のタスク T-1 をたどれる
+    test: test_error_when_feedback_task_missing
+  - name: 正常シナリオ（指摘の登録の検査が無効）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーを起動し、返信・手番を返す直前の commit を、決めた引数で順に再生する
+      - name: 作成済みのワークスペース
+        description: 設定に指摘の登録の検査を持たず、取り込み待ちのオープンのスレッド TH-1 を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: TH-1 へ返信する（指定なし）
+        CC->>SV: 手番を返す直前の commit
+        SV->>WS: まとまりを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 手番を返す直前の commit が、指摘の登録の指定を求めずに成功する
+    test: test_normal_when_feedback_check_disabled
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を まとめて読み込み、記録に反映し、返信するか取り込み済みにし、話が済んだスレッドをクローズにしてから commit し、手番を返す前に、その回にしたことと利用者が次にすることのうち返信で伝えていないものがあれば、新規の報告のスレッド 1 件で伝える単一ユースケース。'
 issue: 67
 primary_actor: MindStella のセッション
@@ -978,5 +1096,6 @@ notes:
   複数件の指定: スレッドの取得・取り込み・クローズ・返信と、案の採用は、1 回の呼び出しで複数件を指定する。処理できない件があっても、ほかの件は処理し、処理できない件は件ごとに理由を返却する。返信の要らないスレッドと、返信に差分のリンクを記載しないスレッドは、まとめて処理して 1 つのまとまりに commit する。返信に差分のリンクを記載するスレッドは、リンクがそのスレッドのまとまりを指すように、1 件ごとに commit する
   スレッドを残す: 手番を返す直前の commit は、オープンで、最後の書き込みが AI で、利用者が全ての AI の書き込みを既読にしたスレッドがあれば、そのスレッドを返却して拒む。自動ではクローズにしない。MindStella のセッションは 1 件ずつ、クローズにするか、理由つきで残すかを決める。残したスレッドと、利用者が画面で残したスレッド（単一ユースケース『スレッドで話す』）は、次の書き込みがあるまで対象にしない。作業の途中の commit では確認しない
   記載の警告で拒否された commit: 資料の本文の記載の警告で commit が拒否された場合は、返却された箇所を修正してから再度呼ぶ。本文が正しく、点検の誤りと確認できた場合のみ強制を指定し、理由を会話ログに残す。修正せずに応答を終えた場合、常駐サーバーは点検で止めずにまとめて公開する。その本文は、成功する commit で点検するまで、変更していなくても次の commit の点検の対象に残る。利用者のコメントの送信などが、commit の前に AI の変更をまとめた場合も同じ。点検の中身は単一ユースケース『記録の追加と更新』の補足「本文の点検」が持つ
+  指摘の登録の検査: ワークスペースの設定で検査を有効にした場合のみ、手番を返す直前の commit が、前に手番を返した後に取り込み済みにした利用者の書き込みを持つスレッドごとに、指摘の登録の指定があるかを確認し、指定の無いスレッドがあれば返却して拒否する。指定は、書き込みを取り込み済みにする返信・状態の書き換え・要約の書き換えのどれでもでき、指摘を登録したタスクの ID か、登録する指摘が無いことのどちらかを指定する。記録に無いタスクの ID は受け付けない。案の選択のみで、書き込みを取り込んでいない手番は対象にしない。指定した後に同じスレッドへ届いた書き込みを取り込んだ場合は、改めて指定する。指摘を登録するタスクは、着手できない条件があるタスクと同じく保留にし、`reason` に反映に着手できる条件を記載する。どの書き込みを指摘とするかは、進め方の文書が決める
 test_file: tests/e2e/単一ユースケース/test_comment_intake.py
 visibility: internal
