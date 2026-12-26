@@ -45,14 +45,14 @@ describe("PendingEditsPanel", () => {
     expect(await screen.findByText("溜めた後に書き換わりました")).toBeInTheDocument();
   });
 
-  // ローカルルールの編集の行（正常系）
-  test("pending_edits_panel_when_local_rule", async () => {
+  // ワークスペースルールの編集の行（正常系）
+  test("pending_edits_panel_when_workspace_rule", async () => {
     // 準備
-    stubEdits([{ id: "E-1", target: "local-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
+    stubEdits([{ id: "E-1", target: "workspace-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
     // 実行
     renderRoute("/?tab=decisions&panel=pending");
     // 検証
-    expect(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "ワークスペースルール「CLAUDE.md」を開く" })).toBeInTheDocument();
   });
 
   // 値が数値の設定の行（正常系）
@@ -112,7 +112,7 @@ describe("PendingEditsPanel focus", () => {
     stubEdits([EDIT]);
     server.use(http.post("/api/edits/save", () => {
       stubEdits([]);
-      return HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], local_rule: false });
+      return HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], workspace_rule: false });
     }));
     await renderInPreviewRouter({ path: "/?panel=pending", ui: <PanelHost /> });
     await screen.findByRole("button", { name: "保存待ちを開く" });

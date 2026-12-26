@@ -1,6 +1,6 @@
 id: CMP-825-1
 title: パスのコピーのボタン
-lead: 開いている項目のファイルか CLAUDE.md の絶対パスをクリップボードへコピーする、アイコンだけのボタン。詳細パネル・詳細の全画面・ローカルルールのペインの見出しに配置する。
+lead: 開いている項目のファイルか CLAUDE.md の絶対パスをクリップボードへコピーする、アイコンだけのボタン。詳細パネル・詳細の全画面・ワークスペースルールのペインの見出しに配置する。
 implementation: frontend/src/shared/components/copy-path-button.tsx#CopyPathButton
 story: Shared/CopyPathButton
 test_file: tests/integration/storybook_react/test_copy_path_button_stories.py
@@ -8,7 +8,7 @@ args:
   - name: path
     type: string
     required: true
-    description: コピーする絶対パス。項目は記録の取得の `file_path`、ローカルルールはローカルルールの読み取りの `path` を使用する側が指定する。部品の中でパスを組み立てない
+    description: コピーする絶対パス。項目は記録の取得の `file_path`、ワークスペースルールはワークスペースルールの読み取りの `path` を使用する側が指定する。部品の中でパスを組み立てない
   - name: label
     type: string
     required: true
@@ -60,7 +60,7 @@ refs:
     when: 項目の `file_path` を確認するとき
   - to: IF-797-1
     type: references
-    when: ローカルルールの `path` を確認するとき
+    when: ワークスペースルールの `path` を確認するとき
 visibility: internal
 uses:
   - component: CMP-1001-1#

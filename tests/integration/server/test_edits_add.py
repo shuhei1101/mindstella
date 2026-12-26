@@ -495,20 +495,20 @@ def test_normal_when_main_tag_edited(
     assert decisions_path.read_text(encoding="utf-8") == decisions_before
 
 
-def test_normal_when_local_rule(
+def test_normal_when_workspace_rule(
     make_workspace: MakeWorkspace,
     serve_preview: Callable[[Path], str],
 ) -> None:
     """ワークスペースの直下の CLAUDE.md の本文の編集を溜め、CLAUDE.md は書き換えない（正常系）。"""
     # 準備
     root = make_workspace()
-    local_rule = (
-        "# ローカルルール\n\n"
+    workspace_rule = (
+        "# ワークスペースルール\n\n"
         "| 対象 | 決まり | 出典 |\n"
         "| --- | --- | --- |\n"
         "| 検討事項 | 案は 3 つまで | D-1 |\n"
     )
-    (root / "CLAUDE.md").write_text(local_rule, encoding="utf-8")
+    (root / "CLAUDE.md").write_text(workspace_rule, encoding="utf-8")
     url = serve_preview(root)
     # 実行
     result = post_json(
@@ -516,19 +516,19 @@ def test_normal_when_local_rule(
         EDITS_PATH,
         {
             "op": "set",
-            "target": "local-rule",
+            "target": "workspace-rule",
             "key": "body",
-            "value": local_rule + "| 図 | 図は左から右へ描く | S-1 |\n",
+            "value": workspace_rule + "| 図 | 図は左から右へ描く | S-1 |\n",
         },
     )
     # 検証
     assert result.status == 201
     payload = result.json()
-    assert (payload["target"], payload["count"]) == ("local-rule", 1)
+    assert (payload["target"], payload["count"]) == ("workspace-rule", 1)
     edit = as_dict(as_list(_read_edits(root)["items"])[0])
-    assert edit["before"] == local_rule
+    assert edit["before"] == workspace_rule
     assert edit["base"] is None
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == local_rule
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == workspace_rule
 
 
 def test_error_when_external_doc(make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]) -> None:

@@ -1,14 +1,14 @@
 // search の読み書き。履歴に追加するかをインターフェース定義『SPAを開く』の制約「履歴」のとおりに分ける
 import { getRouteApi, useRouter, useRouterState, type HistoryState } from "@tanstack/react-router";
 
-import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
+import { WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { useRightEntryStore } from "@/shared/stores/right-entry-store";
 
 const route = getRouteApi("/");
 
-/** 詳細パネルと全画面の中で閲覧した項目（ローカルルールのペインは `LOCAL_RULE_TARGET`）と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
+/** 詳細パネルと全画面の中で閲覧した項目（ワークスペースルールのペインは `WORKSPACE_RULE_TARGET`）と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
 type DetailTrail = { items: string[]; position: number; seqs?: number[] };
 
 const EMPTY_TRAIL: DetailTrail = { items: [], position: -1, seqs: [] };
@@ -30,7 +30,7 @@ declare module "@tanstack/react-router" {
 /** search の変更 */
 type Patch = Partial<PreviewSearch>;
 
-/** 音声入力の入力欄の画面（詳細パネル・詳細の全画面の項目か、ローカルルールのペインか、コメントの一覧のスレッドか新規スレッド） */
+/** 音声入力の入力欄の画面（詳細パネル・詳細の全画面の項目か、ワークスペースルールのペインか、コメントの一覧のスレッドか新規スレッド） */
 export type VoiceTarget = { item: string; full: boolean } | { rule: true } | { thread: string | null } | { review: true };
 
 /** search と操作 */
@@ -50,7 +50,7 @@ type PreviewSearchApi = {
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
   backItem: () => void;
   forwardItem: () => void;
-  /** 右のペインの詳細とローカルルールを閉じる（置き換える） */
+  /** 右のペインの詳細とワークスペースルールを閉じる（置き換える） */
   closeItem: () => void;
   /** タブを押して画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外し、タブを押して選んだマーカーを付ける */
   setTab: (tab: PreviewTab) => void;
@@ -78,7 +78,7 @@ type PreviewSearchApi = {
   setDiff: (diff: string | undefined) => void;
   /** 左のパネルを開閉する（置き換える）。コメントの一覧でないときは `thread`・`review`・`tstatus`・`ttag` を除外する */
   setPanel: (panel: PreviewSearch["panel"]) => void;
-  /** 右のペインのローカルルールを開閉する（置き換える）。開くときは詳細を閉じ、`closePanel` を引き渡すと左のパネルも閉じる */
+  /** 右のペインのワークスペースルールを開閉する（置き換える）。開くときは詳細を閉じ、`closePanel` を引き渡すと左のパネルも閉じる */
   setRule: (input: { open: boolean; closePanel?: boolean }) => void;
   /** コメントの一覧の中の画面と絞り込みを移る（置き換える） */
   setComments: (patch: Pick<Patch, "thread" | "review" | "tstatus" | "ttag">) => void;
@@ -102,8 +102,8 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const router = useRouter();
   const location = useRouterState({ select: (state) => state.location.state });
   const seq = location.seq ?? 0;
-  // 詳細の履歴を持たない行（URL を直接開いた）は、開いている項目かローカルルールだけの履歴にする
-  const opened = search.id ?? (search.rule === undefined ? undefined : LOCAL_RULE_TARGET);
+  // 詳細の履歴を持たない行（URL を直接開いた）は、開いている項目かワークスペースルールだけの履歴にする
+  const opened = search.id ?? (search.rule === undefined ? undefined : WORKSPACE_RULE_TARGET);
   const trail: DetailTrail = location.trail ?? (opened === undefined ? EMPTY_TRAIL : { items: [opened], position: 0, seqs: [seq] });
   const tabPicked = location.tabPicked === true;
   // 項目を変えない移動では、閲覧した項目の履歴と、一覧から開いたマーカー・タブを押して選んだマーカーを引き継ぎ、追加するときは連番を 1 増やす
@@ -226,7 +226,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         return;
       }
       const panel: Patch = closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
-      pushTrail({ entry: LOCAL_RULE_TARGET, patch: { ...panel, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
+      pushTrail({ entry: WORKSPACE_RULE_TARGET, patch: { ...panel, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
     },
     setComments: (patch) => {
       apply({ patch, replace: true });
@@ -259,7 +259,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         const closed: Patch = { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined };
         // ペインを開いていれば左のパネルだけを閉じ、開いていなければ詳細を閉じて履歴に追加する
         if (search.rule !== undefined && search.id === undefined) apply({ patch: closed, replace: true });
-        else pushTrail({ entry: LOCAL_RULE_TARGET, patch: { ...closed, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
+        else pushTrail({ entry: WORKSPACE_RULE_TARGET, patch: { ...closed, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
         return;
       }
       const full = target.full ? "1" : undefined;

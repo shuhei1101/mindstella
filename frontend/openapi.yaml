@@ -537,17 +537,17 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-  /api/local-rule:
+  /api/workspace-rule:
     get:
-      operationId: getLocalRule
-      summary: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+      operationId: getWorkspaceRule
+      summary: ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
       responses:
         "200":
           description: 本文（CLAUDE.md が無ければ content が null）
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LocalRuleReply"
+                $ref: "#/components/schemas/WorkspaceRuleReply"
         "500":
           description: CLAUDE.md を参照できない
           content:
@@ -954,7 +954,7 @@ components:
         uncommittable:
           type: [string, "null"]
           description: AI が直コミットで修正できない理由。修正できれば null
-    LocalRuleReply:
+    WorkspaceRuleReply:
       type: object
       required: [content, path]
       properties:
@@ -962,7 +962,7 @@ components:
         path: { type: string }
     SaveReply:
       type: object
-      required: [set, at, added, changed, removed, settings, local_rule]
+      required: [set, at, added, changed, removed, settings, workspace_rule]
       properties:
         set: { type: [string, "null"] }
         at: { type: string }
@@ -983,7 +983,7 @@ components:
         settings:
           type: array
           items: { type: string }
-        local_rule: { type: boolean }
+        workspace_rule: { type: boolean }
     TranscriptionStatus:
       type: object
       required: [available, reason, detail, presets, preset]

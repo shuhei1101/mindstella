@@ -1,35 +1,35 @@
 id: MOD-797-1
-title: サーバー / ローカルルール / local_rule.py
-lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照し、取り込みの行を先頭へ追加する。保存待ちの編集と配信がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
+title: サーバー / ワークスペースルール / workspace_rule.py
+lead: ワークスペースの直下の CLAUDE.md（ワークスペースルール）の場所を決め、本文を参照し、取り込みの行を先頭へ追加する。保存待ちの編集と配信がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
 test_files:
-  - tests/unit/scripts/test_local_rule.py
+  - tests/unit/scripts/test_workspace_rule.py
 constants:
-  - name: LOCAL_RULE_FILE
-    title: ローカルルールのファイル名
-    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
-    usecase: 画面でローカルルールを編集する
+  - name: WORKSPACE_RULE_FILE
+    title: ワークスペースルールのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 画面でワークスペースルールを編集する
     summary: ワークスペースのフォルダの直下に置くファイル名（記録のフォルダの下ではない）
     value: '"CLAUDE.md"'
-  - name: LOCAL_RULE_TARGET
-    title: ローカルルールの編集の向け先
-    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
-    usecase: 画面でローカルルールを編集する
+  - name: WORKSPACE_RULE_TARGET
+    title: ワークスペースルールの編集の向け先
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 画面でワークスペースルールを編集する
     summary: 保存待ちの編集の `target`（インターフェース定義『保存待ちの編集の追加』）
-    value: '"local-rule"'
-  - name: LOCAL_RULE_KEY
-    title: ローカルルールの編集のキー
-    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
-    usecase: 画面でローカルルールを編集する
-    summary: '`target` が `LOCAL_RULE_TARGET` の編集の `key`（CLAUDE.md の本文全体）'
+    value: '"workspace-rule"'
+  - name: WORKSPACE_RULE_KEY
+    title: ワークスペースルールの編集のキー
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 画面でワークスペースルールを編集する
+    summary: '`target` が `WORKSPACE_RULE_TARGET` の編集の `key`（CLAUDE.md の本文全体）'
     value: '"body"'
 functions:
-  - name: local_rule_path
-    title: ローカルルールの場所
+  - name: workspace_rule_path
+    title: ワークスペースルールの場所
     kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
-    usecase: 画面でローカルルールを編集する
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 画面でワークスペースルールを編集する
     scope: public
-    summary: '`root / LOCAL_RULE_FILE` を返す。ファイルは作らない'
+    summary: '`root / WORKSPACE_RULE_FILE` を返す。ファイルは作らない'
     args:
       - name: root
         type: Path
@@ -39,11 +39,11 @@ functions:
     returns:
       type: Path
       description: ワークスペースの直下の CLAUDE.md のパス
-  - name: read_local_rule
-    title: ローカルルールの参照
+  - name: read_workspace_rule
+    title: ワークスペースルールの参照
     kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
-    usecase: 画面でローカルルールを編集する
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 画面でワークスペースルールを編集する
     scope: public
     summary: CLAUDE.md の本文を UTF-8 で読み、改行も変えずに返す。無ければ `None`
     args:
@@ -56,37 +56,37 @@ functions:
       type: str | None
       description: CLAUDE.md の本文。ファイルが無ければ `None`
     process: |-
-      1. `local_rule_path(root)` が無ければ `None` を返す（ファイルは作らない）
+      1. `workspace_rule_path(root)` が無ければ `None` を返す（ファイルは作らない）
       2. バイト列を読み、`utf-8` で解釈して返す（`newline` を変換しない）
-         - `OSError`（ファイルでない・権限が無い など）か `UnicodeDecodeError` の場合、`LocalRuleUnreadableError` を送出する（`raise ... from` で元の例外をつなぐ）
+         - `OSError`（ファイルでない・権限が無い など）か `UnicodeDecodeError` の場合、`WorkspaceRuleUnreadableError` を送出する（`raise ... from` で元の例外をつなぐ）
     exceptions:
-      - name: LocalRuleUnreadableError
+      - name: WorkspaceRuleUnreadableError
         condition: CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない
         message: 'CLAUDE.md を参照できません: {パス}（{理由}）'
     unit_tests:
-      - name: test_read_local_rule
+      - name: test_read_workspace_rule
         case: 正常
         summary: 本文を一字一句そのまま返す
         condition: 直下の CLAUDE.md に `\r\n` の改行と日本語を含む表
         mock: なし
         expected: ファイルの中身と同じ文字列
-      - name: test_read_local_rule_when_missing
+      - name: test_read_workspace_rule_when_missing
         case: 正常
         summary: 無ければ None で、ファイルを作らない
         condition: 直下に CLAUDE.md を持たないワークスペース
         mock: なし
         expected: '`None`。直下に CLAUDE.md が無いまま'
-      - name: test_read_local_rule_when_unreadable
+      - name: test_read_workspace_rule_when_unreadable
         case: 異常
         summary: 読めない CLAUDE.md は返さない
         condition: '`parametrize`: UTF-8 でないバイト列の CLAUDE.md / CLAUDE.md という名前のフォルダ'
         mock: なし
-        expected: '`LocalRuleUnreadableError`（メッセージに CLAUDE.md のパス）'
+        expected: '`WorkspaceRuleUnreadableError`（メッセージに CLAUDE.md のパス）'
         exception: 読めない
-  - name: update_local_rule_imports
+  - name: update_workspace_rule_imports
     title: 取り込みの行の追加
     kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     usecase: 外部のアプリから起動する
     scope: public
     summary: CLAUDE.md の先頭へ、まだ無い `@{パス}` の行を指定の順に追加する。無ければ作る
@@ -107,40 +107,40 @@ functions:
       description: 追加した行のパス（指定の順）。追加が無ければ空の並びで、ファイルに触れない
     process: |-
       1. `paths` の同じパスを最初の 1 つだけ残す
-      2. `read_local_rule(root)` で今の本文を参照する（`LocalRuleUnreadableError` はそのまま送出する）
+      2. `read_workspace_rule(root)` で今の本文を参照する（`WorkspaceRuleUnreadableError` はそのまま送出する）
       3. 本文の各行の前後の空白を除いた値が `@{パス}` と一致するパスを除く。残りが無ければ空の並びを返却する
       4. 残りのパスを `@{パス}` の行にして本文の先頭へ追加する。行の改行は、本文の最初の改行が `\r\n` なら `\r\n`、それ以外（本文が無い・改行を持たないときを含む）は `\n` にする。追加した行より後ろは本文を一字一句変えない
-      5. 同じフォルダの一時ファイルへ UTF-8 で記載し（`newline` を変換しない）、`os.replace` で `local_rule_path(root)` へ差し替えて、追加したパスを返却する。差し替えに失敗したら一時ファイルを削除して `OSError` を送出する
+      5. 同じフォルダの一時ファイルへ UTF-8 で記載し（`newline` を変換しない）、`os.replace` で `workspace_rule_path(root)` へ差し替えて、追加したパスを返却する。差し替えに失敗したら一時ファイルを削除して `OSError` を送出する
     exceptions:
-      - name: LocalRuleUnreadableError
+      - name: WorkspaceRuleUnreadableError
         condition: 既にある CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない
     unit_tests:
-      - name: test_update_local_rule_imports_when_missing
+      - name: test_update_workspace_rule_imports_when_missing
         case: 正常
         summary: CLAUDE.md が無ければ、指定の順の行だけを持つファイルを作る
         condition: 直下に CLAUDE.md が無く、`["~/a.md", "/b.md", "~/a.md"]` を渡す
         mock: なし
         expected: 戻り値が `["~/a.md", "/b.md"]`。CLAUDE.md が `@~/a.md\n@/b.md\n`
-      - name: test_update_local_rule_imports_prepends_missing
+      - name: test_update_workspace_rule_imports_prepends_missing
         case: 正常
         summary: 無い行だけを先頭へ追加し、ほかの行は変えない
         condition: CLAUDE.md が `# 決まり\r\n  @/b.md  \r\n本文\r\n`、`["/a.md", "/b.md"]` を渡す
         mock: なし
         expected: 戻り値が `["/a.md"]`。CLAUDE.md が `@/a.md\r\n# 決まり\r\n  @/b.md  \r\n本文\r\n`
-      - name: test_update_local_rule_imports_when_all_present
+      - name: test_update_workspace_rule_imports_when_all_present
         case: 正常
         summary: 全ての行が既にあれば書き換えない
         condition: CLAUDE.md が `@/a.md\n本文\n`、`["/a.md"]` を渡す
         mock: なし
         expected: 戻り値が空の並び。CLAUDE.md の中身と更新時刻が呼ぶ前と同じ
-      - name: test_update_local_rule_imports_when_unreadable
+      - name: test_update_workspace_rule_imports_when_unreadable
         case: 異常
         summary: 読めない CLAUDE.md は書き換えない
         condition: UTF-8 でないバイト列の CLAUDE.md
         mock: なし
-        expected: '`LocalRuleUnreadableError`。CLAUDE.md のバイト列が呼ぶ前と同じ'
+        expected: '`WorkspaceRuleUnreadableError`。CLAUDE.md のバイト列が呼ぶ前と同じ'
         exception: 読めない
-      - name: test_update_local_rule_imports_replace_failed
+      - name: test_update_workspace_rule_imports_replace_failed
         case: 異常
         summary: 差し替えに失敗したら一時ファイルを残さない
         condition: '`os.replace` が `OSError`'

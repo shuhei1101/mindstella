@@ -345,13 +345,13 @@ def test_error_when_write_fails(
     assert snapshot_tree(root) == before
 
 
-def test_normal_when_local_rule(
+def test_normal_when_workspace_rule(
     make_workspace: MakeWorkspace,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """ローカルルールの編集を CLAUDE.md に書き込み、書き換えのまとまりと変更履歴には記録しない（正常系）。"""
+    """ワークスペースルールの編集を CLAUDE.md に書き込み、書き換えのまとまりと変更履歴には記録しない（正常系）。"""
     # 準備
     root = make_workspace()
     (root / "CLAUDE.md").write_text(
@@ -362,7 +362,7 @@ def test_normal_when_local_rule(
         root,
         make_edit(
             "E-1",
-            target="local-rule",
+            target="workspace-rule",
             key="body",
             value="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 用語 | 用語は英語で書く | T-1 |\n",
             before="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
@@ -376,7 +376,7 @@ def test_normal_when_local_rule(
     # 検証
     assert result.status == 200
     payload = result.json()
-    assert (payload["set"], payload["local_rule"], payload["changed"]) == (None, True, [])
+    assert (payload["set"], payload["workspace_rule"], payload["changed"]) == (None, True, [])
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
         "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 用語 | 用語は英語で書く | T-1 |\n"
     )
@@ -386,7 +386,7 @@ def test_normal_when_local_rule(
     assert _read_edits(root)["items"] == []
 
 
-def test_error_when_local_rule_changed(
+def test_error_when_workspace_rule_changed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
@@ -400,7 +400,7 @@ def test_error_when_local_rule_changed(
         root,
         make_edit(
             "E-1",
-            target="local-rule",
+            target="workspace-rule",
             key="body",
             value="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 2 つまで | D-1 |\n",
             before="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",

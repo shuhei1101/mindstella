@@ -23,8 +23,8 @@ export const RECORDS = {
   favorites: [],
 };
 
-/** ローカルルール（ワークスペースの直下の CLAUDE.md）の本文 */
-export const LOCAL_RULE = `# ローカルルール
+/** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の本文 */
+export const WORKSPACE_RULE = `# ワークスペースルール
 
 | 対象 | 決まり | 出典 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ export const handlers = [
   }),
   http.post("*/api/edits", () => HttpResponse.json({ id: "E-1", target: "D-1", count: 1 }, { status: 201 })),
   http.delete("*/api/edits/:id", ({ params }) => HttpResponse.json({ removed: [params["id"]], count: 0 })),
-  http.post("*/api/edits/save", () => HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], local_rule: false })),
+  http.post("*/api/edits/save", () => HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], workspace_rule: false })),
   http.post("*/api/comments", () => HttpResponse.json({ id: "C-3", created: "2026-11-04T02:21:00+00:00", count: 3 }, { status: 201 })),
   http.patch("*/api/comments/:id", async ({ params, request }) => HttpResponse.json({ id: params["id"], body: "", loc: null, ...((await request.json()) as object) })),
   http.delete("*/api/comments/:id", ({ params }) => HttpResponse.json({ id: params["id"], target: null, loc: null, thread: null, body: "", created: "2026-11-04T02:21:00+00:00", count: 1 })),
@@ -57,6 +57,6 @@ export const handlers = [
   http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
   http.get("*/api/external-docs/:id/commit-check", () => HttpResponse.json({ uncommittable: null })),
-  http.get("*/api/local-rule", () => HttpResponse.json({ content: LOCAL_RULE, path: "/home/u/ws/CLAUDE.md" })),
+  http.get("*/api/workspace-rule", () => HttpResponse.json({ content: WORKSPACE_RULE, path: "/home/u/ws/CLAUDE.md" })),
   http.put("*/api/config/display", async ({ request }) => HttpResponse.json({ display: await request.json() })),
 ];

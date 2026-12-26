@@ -78,13 +78,13 @@ describe("ThreadRow", () => {
     expect(screen.getByRole("button", { name: /09:00、保持中、レビュー中の返信あり$/ })).toBeInTheDocument();
   });
 
-  // ローカルルールへ向けたスレッドの向けた先は CLAUDE.md にする（正常系）
-  test("thread_row_when_local_rule", () => {
+  // ワークスペースルールへ向けたスレッドの向けた先は CLAUDE.md にする（正常系）
+  test("thread_row_when_workspace_rule", () => {
     // 準備と実行
-    render(<ThreadRow thread={{ ...thread({ seen: false }), target: "local-rule" }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    render(<ThreadRow thread={{ ...thread({ seen: false }), target: "workspace-rule" }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
     // 検証
     expect(screen.getByText("CLAUDE.md")).toBeInTheDocument();
-    expect(screen.queryByText("local-rule")).toBeNull();
+    expect(screen.queryByText("workspace-rule")).toBeNull();
     expect(screen.getByRole("button", { name: /CLAUDE\.md/ })).toBeInTheDocument();
   });
 });

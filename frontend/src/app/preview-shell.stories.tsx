@@ -4,16 +4,16 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
-import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
+import { WORKSPACE_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { worker } from "@/testing/msw/browser";
-import { LOCAL_RULE } from "@/testing/msw/handlers";
+import { WORKSPACE_RULE } from "@/testing/msw/handlers";
 import { InStoryRouter } from "@/testing/story-router";
 
 const CREATED = "2026-12-04T05:00:00+00:00";
 
-/** ローカルルールの編集（決まりを 1 行追加した本文） */
-const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: `${LOCAL_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, before: LOCAL_RULE, created: CREATED };
+/** ワークスペースルールの編集（決まりを 1 行追加した本文） */
+const WORKSPACE_RULE_EDIT = { id: "E-1", target: WORKSPACE_RULE_TARGET, op: "set", key: "body", value: `${WORKSPACE_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, before: WORKSPACE_RULE, created: CREATED };
 
 /** 設定の題名の編集 */
 const settingEdit = ({ at, value }: { at: number; value: string }) => ({ id: `E-${String(at + 2)}`, target: SETTINGS_TARGET, op: "setting", key: "summary", value, before: "要件出しのスキル mindmap を設計する", created: CREATED });
@@ -42,13 +42,13 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** ローカルルールの編集が保存待ちの 1 件として並び、トップバーの件数が 1 になる */
-export const LocalRuleStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT]); } };
+/** ワークスペースルールの編集が保存待ちの 1 件として並び、トップバーの件数が 1 になる */
+export const WorkspaceRuleStaged: Story = { beforeEach: () => { respond([WORKSPACE_RULE_EDIT]); } };
 
 /** 異常: まとめて保存したが、溜めた後に CLAUDE.md が書き換わったため書き込めない */
-export const LocalRuleBlocked: Story = {
+export const WorkspaceRuleBlocked: Story = {
   beforeEach: () => {
-    respond([LOCAL_RULE_EDIT]);
+    respond([WORKSPACE_RULE_EDIT]);
     worker.use(http.post("*/api/edits/save", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "書き込めません", blocked: [CHANGED] }, { status: 409, headers: { "Content-Type": "application/problem+json" } })));
   },
   play: async ({ canvasElement }) => {
@@ -61,11 +61,11 @@ export const LocalRuleBlocked: Story = {
 /** 保存待ちの編集の応答が、記録の応答より遅い。応答の順番によらず、URL のとおりパネルを開いた表示になる */
 export const EditsDelayed: Story = {
   beforeEach: () => {
-    respond([LOCAL_RULE_EDIT]);
+    respond([WORKSPACE_RULE_EDIT]);
     worker.use(
       http.get("*/api/edits", async () => {
         await delay(EDITS_DELAY_MS);
-        return HttpResponse.json({ items: [LOCAL_RULE_EDIT], count: 1 });
+        return HttpResponse.json({ items: [WORKSPACE_RULE_EDIT], count: 1 });
       }),
     );
   },
@@ -74,14 +74,14 @@ export const EditsDelayed: Story = {
   },
 };
 
-/** 長い題名の設定の編集と、ローカルルールの編集が並ぶ */
-export const LongText: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, settingEdit({ at: 0, value: `要件出しのスキル mindmap を設計し、${"話し合いの記録から資料と検討事項を作る流れを整える".repeat(3)}` })]); } };
+/** 長い題名の設定の編集と、ワークスペースルールの編集が並ぶ */
+export const LongText: Story = { beforeEach: () => { respond([WORKSPACE_RULE_EDIT, settingEdit({ at: 0, value: `要件出しのスキル mindmap を設計し、${"話し合いの記録から資料と検討事項を作る流れを整える".repeat(3)}` })]); } };
 
-/** 記録の項目の編集が多く並び、末尾にローカルルールの編集がある */
-export const Many: Story = { beforeEach: () => { respond([...Array.from({ length: 20 }, (_, at) => itemEdit(at)), LOCAL_RULE_EDIT]); } };
+/** 記録の項目の編集が多く並び、末尾にワークスペースルールの編集がある */
+export const Many: Story = { beforeEach: () => { respond([...Array.from({ length: 20 }, (_, at) => itemEdit(at)), WORKSPACE_RULE_EDIT]); } };
 
-/** 記録の項目の編集が上限を超えて並び、末尾にローカルルールの編集がある */
-export const OverLimit: Story = { beforeEach: () => { respond([...Array.from({ length: 60 }, (_, at) => itemEdit(at)), LOCAL_RULE_EDIT]); } };
+/** 記録の項目の編集が上限を超えて並び、末尾にワークスペースルールの編集がある */
+export const OverLimit: Story = { beforeEach: () => { respond([...Array.from({ length: 60 }, (_, at) => itemEdit(at)), WORKSPACE_RULE_EDIT]); } };
 
 /** 保存待ちの編集が無い */
 export const Empty: Story = { beforeEach: () => { respond([]); } };

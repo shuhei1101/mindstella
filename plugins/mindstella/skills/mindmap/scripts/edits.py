@@ -32,7 +32,6 @@ from history import (
 )
 from ids import reserve_ids
 from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
-from local_rule import LOCAL_RULE_KEY, LOCAL_RULE_TARGET, read_local_rule
 from settings_update import (
     EDITABLE_KEYS,
     REMOVABLE_KEYS,
@@ -80,6 +79,7 @@ from store import (
     write_temp,
 )
 from tag_text import duplicate_tag_indexes
+from workspace_rule import WORKSPACE_RULE_KEY, WORKSPACE_RULE_TARGET, read_workspace_rule
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -176,16 +176,16 @@ class PendingEdit:
     """`edits.yaml` の 1 件。"""
 
     id: str
-    # 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`・ローカルルール（`LOCAL_RULE_TARGET`）
+    # 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`・ワークスペースルール（`WORKSPACE_RULE_TARGET`）
     target: str
     op: _EditOp
     # 項目のキー・案の記号・種類・設定のキー。`item-remove` は None
     key: str | None
     # 編集した後の値
     value: object
-    # 最初に溜めたときの元の値。`option-add`・`item-add` は None。ローカルルールは溜めたときの CLAUDE.md の本文
+    # 最初に溜めたときの元の値。`option-add`・`item-add` は None。ワークスペースルールは溜めたときの CLAUDE.md の本文
     before: object
-    # 項目への編集で、最初に溜めた時点のその項目の `updated`。`item-add`・`setting`・ローカルルールは None
+    # 項目への編集で、最初に溜めた時点のその項目の `updated`。`item-add`・`setting`・ワークスペースルールは None
     base: str | None
     # 最初に溜めた日時
     created: str
@@ -266,9 +266,9 @@ def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tu
     workspace = load_workspace(root)
     edit_file = load_edits(root)
     pending = edit_file.items
-    # 向け先と、溜めた編集との食い違いを確認する（ローカルルールは項目のスキーマと突き合わせない）
-    if target == LOCAL_RULE_TARGET:
-        _check_local_rule(op, key, value)
+    # 向け先と、溜めた編集との食い違いを確認する（ワークスペースルールは項目のスキーマと突き合わせない）
+    if target == WORKSPACE_RULE_TARGET:
+        _check_workspace_rule(op, key, value)
     else:
         kind = _check_target(workspace, pending, op, target, key, value)
         if op in ("set", "item-add"):
@@ -370,17 +370,17 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
         edit for edit in edit_file.items if edit.op == "item-remove" or edit.target not in removing
     ]
     blocked = _find_blocked(workspace, live)
-    # ローカルルールの編集は項目へ適用せず、CLAUDE.md に書き込む本文として記録する
-    local_rule = next(
+    # ワークスペースルールの編集は項目へ適用せず、CLAUDE.md に書き込む本文として記録する
+    workspace_rule = next(
         (
             edit.value
             for edit in live
-            if edit.target == LOCAL_RULE_TARGET and isinstance(edit.value, str)
+            if edit.target == WORKSPACE_RULE_TARGET and isinstance(edit.value, str)
         ),
         None,
     )
-    live = [edit for edit in live if edit.target != LOCAL_RULE_TARGET]
-    # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ローカルルールだけならまとめない）
+    live = [edit for edit in live if edit.target != WORKSPACE_RULE_TARGET]
+    # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ワークスペースルールだけならまとめない）
     loaded = load_changes(root)
     pending_by = loaded["pending"].get("by", "ai")
     record = loaded
@@ -415,7 +415,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
         raise EditsBlockedError(
             msg, blocked=ordered
         )
-    # 利用者の変更を 1 つのまとまりにする（ローカルルールだけなら changes.yaml を書き込まない）
+    # 利用者の変更を 1 つのまとまりにする（ワークスペースルールだけなら changes.yaml を書き込まない）
     at = now()
     change_set = None
     if live:
@@ -435,7 +435,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
             removed_bodies=list(staged.removed_bodies),
             settings=settings_stage.settings if settings_written and settings_stage else None,
             edits=_edit_dict(EditFile(seq=edit_file.seq, new_seq=edit_file.new_seq, items=[])),
-            local_rule=local_rule,
+            workspace_rule=workspace_rule,
         ),
     )
     accept_written(workspace.root, written)
@@ -446,7 +446,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
         "changed": list(change_set["changed"]) if change_set is not None else [],
         "removed": [entry["id"] for entry in (change_set.get("removed", []) if change_set else [])],
         "settings": list(settings_stage.changed) if settings_stage is not None else [],
-        "local_rule": local_rule is not None,
+        "workspace_rule": workspace_rule is not None,
     }
 
 
@@ -632,13 +632,13 @@ def _check_tag_names(tags: object) -> None:
         raise EditInvalidError(msg)
 
 
-def _check_local_rule(op: _EditOp, key: str | None, value: object) -> None:
-    """ローカルルールの編集が、CLAUDE.md の本文全体を文字列で書き換える `set` かを確認する。"""
+def _check_workspace_rule(op: _EditOp, key: str | None, value: object) -> None:
+    """ワークスペースルールの編集が、CLAUDE.md の本文全体を文字列で書き換える `set` かを確認する。"""
     if op != "set":
-        msg = f"op: {LOCAL_RULE_TARGET} には set を渡してください"
+        msg = f"op: {WORKSPACE_RULE_TARGET} には set を渡してください"
         raise EditInvalidError(msg)
-    if key != LOCAL_RULE_KEY:
-        msg = f"key: {LOCAL_RULE_TARGET} には {LOCAL_RULE_KEY} を渡してください"
+    if key != WORKSPACE_RULE_KEY:
+        msg = f"key: {WORKSPACE_RULE_TARGET} には {WORKSPACE_RULE_KEY} を渡してください"
         raise EditInvalidError(msg)
     if not isinstance(value, str):
         msg = "value: CLAUDE.md の本文を文字列で渡してください"
@@ -676,8 +676,8 @@ def _is_current(op: str, value: object, current: object) -> bool:
 
 def _current_value(workspace: Workspace, edit: PendingEdit) -> object:
     """編集の向け先の今のワークスペースの値を返却する（元の値の記録と、元に戻したかの判定に使用する）。"""
-    if edit.target == LOCAL_RULE_TARGET:
-        return read_local_rule(workspace.root)
+    if edit.target == WORKSPACE_RULE_TARGET:
+        return read_workspace_rule(workspace.root)
     if edit.op == "setting":
         return workspace.settings.get(str(edit.key))
     if edit.op not in ("set", "option-edit", "adopt"):
@@ -704,7 +704,7 @@ def _current_value(workspace: Workspace, edit: PendingEdit) -> object:
 
 def _base_of(workspace: Workspace, op: str, target: str) -> str | None:
     """項目への編集のとき、`history.yaml` のその項目の今の `updated` を返却する（`item-add`・`setting` は None）。"""
-    if op in ("item-add", "setting") or target == LOCAL_RULE_TARGET:
+    if op in ("item-add", "setting") or target == WORKSPACE_RULE_TARGET:
         return None
     find_item(workspace, target)
     updated = load_item_history(workspace.root).get(target, {}).get("updated")
@@ -718,9 +718,9 @@ def _find_blocked(workspace: Workspace, edits: list[PendingEdit]) -> list[Blocke
     for edit in edits:
         if edit.op == "item-add":
             continue
-        if edit.target == LOCAL_RULE_TARGET:
+        if edit.target == WORKSPACE_RULE_TARGET:
             # 溜めたときの CLAUDE.md の本文と、今の本文が違う
-            if read_local_rule(workspace.root) != edit.before:
+            if read_workspace_rule(workspace.root) != edit.before:
                 blocked.append(
                     BlockedEdit(
                         id=edit.id,

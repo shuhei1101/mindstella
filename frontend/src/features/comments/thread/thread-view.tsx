@@ -12,7 +12,7 @@ import { Icon } from "@/shared/components/icon";
 import { focusAfterAdded } from "@/shared/components/send-form";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, hasUnseen, reviewLabel, threadTimeline, threadTitle, type ReviewItem } from "@/shared/core/comments";
-import { LOCAL_RULE_TARGET, targetLabel } from "@/shared/core/edits";
+import { WORKSPACE_RULE_TARGET, targetLabel } from "@/shared/core/edits";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
@@ -344,7 +344,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           <ThreadTitle title={title} lookup={record.lookup} onOpen={record.onOpen} />
         </h2>
         {thread?.target === null || thread?.target === undefined ? null : (
-          <button type="button" className={classes.target} disabled={titles(thread.target) === null && thread.target !== LOCAL_RULE_TARGET} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
+          <button type="button" className={classes.target} disabled={titles(thread.target) === null && thread.target !== WORKSPACE_RULE_TARGET} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
             <span className={classes.targetId}>{targetLabel(thread.target)}</span>
             <span className={classes.targetTitle}>{titles(thread.target) ?? ""}</span>
           </button>

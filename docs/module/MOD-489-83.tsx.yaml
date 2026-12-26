@@ -137,7 +137,7 @@ notes:
     | `finishLook`（終え方のボタンの見た目） | 押したボタン・回るマーカー・busy・pending | `PendingButton`（処理中のボタン） | `PendingButton` は文字のボタンの処理中のみを扱い、アイコンと読み上げの名前を替えないため、部品の中に新規作成する |
     | `voiceEndFocus`（録音・文字起こしを終えた時点のフォーカスの扱い） | フォーカス・focus・終え方・録音前 | `focusAfterAdded`（溜めた後の移動先）・`fieldLocked`（入力欄の状態の判定） | 判定の材料（前後の `voice`・終え方・結果）と結果が違うため、`useVoiceFocus` のみが使用する部品内の関数として新規作成する |
     | `VoiceWave` のキャンバスの大きさの追従 | ResizeObserver・大きさ | `shared/hooks/use-overflows.ts`（はみ出しの検出） | 入力・出力と意味が違うため、部品の中で `ResizeObserver` を購読する |
-  ローカルルールの向け先: 入力の見出しの向けた先は `targetLabel(target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md へのコメント」にする。単体テスト `test_send_form_when_local_rule`（`target` が `local-rule`。見出しが「CLAUDE.md へのコメント」）を追加する
+  ワークスペースルールの向け先: 入力の見出しの向けた先は `targetLabel(target)`（モジュール構成『edits』）で出し、`workspace-rule` は「CLAUDE.md へのコメント」にする。単体テスト `test_send_form_when_workspace_rule`（`target` が `workspace-rule`。見出しが「CLAUDE.md へのコメント」）を追加する
 visibility: internal
 functions:
   - name: voiceProgressShown

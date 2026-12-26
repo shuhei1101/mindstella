@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 呼び名と識別子の変更で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えず、複合ユースケースに対象の呼び名が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-797-1・SC-489-26・SC-489-30・SC-489-43 と、追随する 6 件のシナリオ・目次を変更
+    updated_by: planner
+    updated_at: '2026-12-26T11:29:31.123920+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 変わるのは表示名のみで、文言が依頼で決まっており、見た目を決める余地が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1 の呼び名と target の保存値を変更し、SC-489-17 に移し替えのシナリオを追加。設定・状態遷移は変更しない
+    updated_by: planner
+    updated_at: '2026-12-26T11:39:38.183571+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-797-1 の API のパス・IF-489-31 の応答のキー・target の値・呼び名を変更し、IF-489-52 に移し替えの 4 手順とフロー、IF-489-70 に端末に残した録音の扱いを追加
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:03.819132+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツールと引数を変えず、MCP サーバーの設計書と説明文の YAML も無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローを追加しないため対象外（既存の record・on-comment の工程の名前と文の変更は、単一ユースケース設計と実装で扱う）
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-26T11:27:10.182196+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-20 のボタンの表示名・CMP-489-8 の状態の名前を変更し、追随する 5 件の呼び名を変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:55.558133+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-797-1 の題名・読み上げ名・実装のパスと、SCR-489-11 の保存待ちの種類を変更し、追随する 6 件と目次の呼び名を変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:55.558133+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-797-1〜4 の題名・識別子・ファイルのパスと、追随する 35 件・目次の呼び名を変更し、MOD-489-164 に移し替えの手順 15〜18 を追加
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:20.711164+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: ガイド 7 件の呼び名・target の値・見出しの書式・移し替えの説明と、files.yml の概要文・タグを変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:20.474930+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 既存の単体テストの名前と期待値を変更し、移し替えの手順の数の期待値を 18 に変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:46:49.656466+00:00'
+  - process: 実装
+    status: done
+    note: 識別子・API のパス・表示名・注入文・エージェントフローを変更し、移し替えの手順 15〜18 と反映作業のスクリプトを追加
+    updated_by: planner
+    updated_at: '2026-12-26T12:46:49.656466+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 既存の結合テストの名前と期待値を変更し、向け先の値の移し替えのテストを追加。実行範囲の表の範囲で全て pass
+    updated_by: planner
+    updated_at: '2026-12-26T13:29:21.951474+00:00'

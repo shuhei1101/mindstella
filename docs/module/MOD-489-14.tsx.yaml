@@ -117,7 +117,7 @@ notes:
   見出しのタイトルの幅と開いた直後の位置: '見出しの `h2` は grid の子のため `min-width: 0` にする（しないと、1 行で省略するタイトルが全文の 1 行の幅を最小の幅にして列が広がり、末尾を「…」にせず右端を超える）。状態の札はタイトルの 1 行目と同じ高さに配置する（`align-items: flex-start`。全文を開いて複数行になったときと、下の行に「続きを表示」を出したときも、札を 1 行目にそろえる）。開いた直後に最新の書き込みへ移すとき、最新の書き込みが最初の書き込みなら `scrollTop` を 0 にし、並びの一番上のままにする'
   カードを重ねない: 削除した後の行（「コメントを削除しました。」と「元に戻す」）も、`rounded-card` と全周の枠線と背景色の組を持たせず、レビュー中の書き込みと同じ破線の左の線で示す（画面設計『スレッド』）
   向けた項目の行: '見出しの向けた項目のボタンを `min-width: 0`・`max-width: 100%` にしてパネルの幅を超えないようにし、ID の `span` は縮めず折り返さず（`flex-shrink: 0`・`white-space: nowrap`）、タイトルの `span` は 1 行で省略する（`min-width: 0`・`text-overflow: ellipsis`）（画面設計『スレッド』の要素「向けた項目」。#764）。単体テスト `test_thread_view_when_long_target`（長いタイトルの D-9 を向けた TH-1 を開くと、ボタン・ID の `span`・タイトルの `span` が、それぞれ CSS Modules の `target`・`targetId`・`targetTitle` のクラスを持つ）を追加する'
-  ローカルルールの向け先: 向けた項目の行の ID の文字は `targetLabel(thread.target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md」にする。タイトルを参照できなくても `local-rule` のときは押せるようにし、押したら `onOpenItem("local-rule")` を呼ぶ（外枠がローカルルールのペインを開く）。単体テスト `test_thread_view_when_local_rule`（`target` が `local-rule` の TH-7 で向けた先を押す。「CLAUDE.md」が出て押せ、`onOpenItem` が `local-rule` で呼ばれる）を追加する
+  ワークスペースルールの向け先: 向けた項目の行の ID の文字は `targetLabel(thread.target)`（モジュール構成『edits』）で出し、`workspace-rule` は「CLAUDE.md」にする。タイトルを参照できなくても `workspace-rule` のときは押せるようにし、押したら `onOpenItem("workspace-rule")` を呼ぶ（外枠がワークスペースルールのペインを開く）。単体テスト `test_thread_view_when_workspace_rule`（`target` が `workspace-rule` の TH-7 で向けた先を押す。「CLAUDE.md」が出て押せ、`onOpenItem` が `workspace-rule` で呼ばれる）を追加する
   保持: |-
     - 「保持」は `useSetThreadStatus` を「状態を変える」とは別に 1 つ呼んで持ち、待つ間の表示（`isPending`）をボタンごとに分ける。片方の応答を待つ間は、もう片方を `disabled` にする
     - 保持しているかは `thread.keep` だけで決め、画面の状態を持たない。押した後の表示は、再読み込みした値で変わる

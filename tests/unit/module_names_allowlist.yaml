@@ -407,7 +407,7 @@ mismatches:
     name: BlockedEdit
     kind: missing_in_doc
   - file: frontend/src/shared/core/edits.ts
-    name: LOCAL_RULE_TARGET
+    name: WORKSPACE_RULE_TARGET
     kind: missing_in_doc
   - file: frontend/src/shared/core/edits.ts
     name: NEW_ID_PREFIX
@@ -602,7 +602,7 @@ mismatches:
     name: editsQuery
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/preview-queries.ts
-    name: localRuleQuery
+    name: workspaceRuleQuery
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/preview-queries.ts
     name: recordsQuery
@@ -752,7 +752,7 @@ mismatches:
     name: stubRecords
     kind: missing_in_doc
   - file: frontend/src/testing/msw/handlers.ts
-    name: LOCAL_RULE
+    name: WORKSPACE_RULE
     kind: missing_in_doc
   - file: frontend/src/testing/msw/handlers.ts
     name: RECORDS

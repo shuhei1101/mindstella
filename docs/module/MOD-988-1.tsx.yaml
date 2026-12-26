@@ -17,7 +17,7 @@ components:
       - name: id
         type: string
         required: true
-        description: 開いている項目の ID。ローカルルールでは `local-rule`
+        description: 開いている項目の ID。ワークスペースルールでは `workspace-rule`
       - name: valueKey
         type: string | null
         required: true

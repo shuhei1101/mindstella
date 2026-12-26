@@ -285,7 +285,7 @@ describe("useEscapeClose", () => {
     expect(onEscape).toHaveBeenCalledExactlyOnceWith(layer);
   });
 
-  // 左のパネルから開いたローカルルールのペインが前にある間は、何も閉じない（正常系）
+  // 左のパネルから開いたワークスペースルールのペインが前にある間は、何も閉じない（正常系）
   test.each([
     { name: "wide_front", width: 1440, raised: true, front: "detail" as const, closed: false },
     { name: "wide_back", width: 1440, raised: true, front: "left" as const, closed: true },

@@ -2674,9 +2674,9 @@ def test_error_when_recording_stalled(
     expect(band).to_have_count(0)
 
 
-# ローカルルールのペイン・トップバーのローカルルールのボタン
-RULE_PANE_NAME = "ローカルルール"
-RULE_BUTTON = 'header button[aria-label^="ローカルルール（CLAUDE.md"]'
+# ワークスペースルールのペイン・トップバーのワークスペースルールのボタン
+RULE_PANE_NAME = "ワークスペースルール"
+RULE_BUTTON = 'header button[aria-label^="ワークスペースルール（CLAUDE.md"]'
 
 # 幅を確かめる画面の大きさ
 WIDTH_VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
@@ -2718,7 +2718,7 @@ def _assert_widths(page: Page, left: int, detail: int) -> None:
 
 
 def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、ローカルルールのペインも同じ幅で開く（正常系）。"""
+    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、ワークスペースルールのペインも同じ幅で開く（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
@@ -2745,7 +2745,7 @@ def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_it
     open_spa(other, as_str(served.data["url"]), search)
     # 検証
     _assert_widths(other, left, detail)
-    # 実行（ローカルルールを開き、再読み込みする）
+    # 実行（ワークスペースルールを開き、再読み込みする）
     other.locator(RULE_BUTTON).click()
     pane = other.get_by_role("complementary", name=RULE_PANE_NAME)
     # 検証
@@ -2805,8 +2805,8 @@ def test_normal_when_choice_in_diff(make_workspace: MakeWorkspace, make_item: Ma
     expect(page.get_by_role("complementary", name="詳細").get_by_role("button", name=re.compile(r"^案 . を選"))).to_have_count(0)
 
 
-def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """ローカルルールを開いた回を詳細の履歴に積み、「← →」とブラウザの戻る・進むで項目と行き来する（正常系）。"""
+def test_normal_when_workspace_rule_in_trail(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """ワークスペースルールを開いた回を詳細の履歴に積み、「← →」とブラウザの戻る・進むで項目と行き来する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
@@ -2816,7 +2816,7 @@ def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_ite
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_be_visible()
     before = _history_length(page)
-    # 実行（トップバーのローカルルールを押す）
+    # 実行（トップバーのワークスペースルールを押す）
     page.locator(RULE_BUTTON).click()
     pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
     # 検証
@@ -2847,15 +2847,15 @@ def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_ite
     page.go_forward()
     expect(pane).to_be_visible()
     length = _history_length(page)
-    pane.get_by_role("button", name="ローカルルールを閉じる").click()
+    pane.get_by_role("button", name="ワークスペースルールを閉じる").click()
     # 検証
     expect(pane).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"rule="))
     assert _history_length(page) == length
 
 
-def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """ローカルルールの本文の選んだ箇所へコメントを溜め、コメントの一覧の「CLAUDE.md」からペインを開く（正常系）。"""
+def test_normal_when_workspace_rule_comment(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """ワークスペースルールの本文の選んだ箇所へコメントを溜め、コメントの一覧の「CLAUDE.md」からペインを開く（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
@@ -2872,11 +2872,11 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     # 検証
     expect(pane.locator(".md mark.mdmark-comment-mark")).to_have_text("出典を書く")
     items = as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])
-    assert [(item["target"], as_dict(item["loc"])["quote"]) for item in items] == [("local-rule", "出典を書く")]
+    assert [(item["target"], as_dict(item["loc"])["quote"]) for item in items] == [("workspace-rule", "出典を書く")]
     pane.get_by_role("button", name="コメント（1 件）").click()
     expect(pane.locator("li[data-comment]")).to_have_count(1)
     # 実行（ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.md」を押す）
-    pane.get_by_role("button", name="ローカルルールを閉じる").click()
+    pane.get_by_role("button", name="ワークスペースルールを閉じる").click()
     expect(pane).to_have_count(0)
     page.locator(COMMENTS_BUTTON).click()
     page.wait_for_url("**panel=comments**")
@@ -3769,8 +3769,8 @@ ITEM_FROM_PANEL = {
     "review": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-1'] button:has-text('A-1の題')", "詳細", "詳細を閉じる", ("panel=comments", "review=1")),
     "edited": ("?tab=docs&panel=pending", "h3 button:has-text('A-1')", "詳細", "詳細を閉じる", ("panel=pending",)),
     "added": ("?tab=docs&panel=pending", "h3 button:has-text('足すタスク')", "タスクを追加", "追加の入力を閉じる", ("panel=pending",)),
-    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.md')", "ローカルルール", "ローカルルールを閉じる", ("panel=comments", "thread=TH-2")),
-    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.md')", "ローカルルール", "ローカルルールを閉じる", ("panel=comments", "review=1")),
+    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.md')", "ワークスペースルール", "ワークスペースルールを閉じる", ("panel=comments", "thread=TH-2")),
+    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.md')", "ワークスペースルール", "ワークスペースルールを閉じる", ("panel=comments", "review=1")),
 }
 
 # 左のパネルの中から右のパネルを開いている間と、閉じた後に、Tab でフォーカスが移る区画
@@ -3806,7 +3806,7 @@ def test_normal_when_item_from_panel_closed(
     focus: OpenedFocus,
     escape: EscapeCheck,
 ) -> None:
-    """左のパネルの中から開いた詳細パネル・項目の追加の入力・ローカルルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
+    """左のパネルの中から開いた詳細パネル・項目の追加の入力・ワークスペースルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": width, "height": 800})
     url, root = write_panels_preview(
@@ -3815,8 +3815,8 @@ def test_normal_when_item_from_panel_closed(
             make_edit("E-1", target="A-1", key="description", value="後の説明"),
             make_edit("E-2", target="new-1", op="item-add", key="tasks", value={"title": "足すタスク", "task_type": "作業", "status": "未着手"}, before=None, base=None),
         ),
-        comments=(make_comment("C-1", target="A-1"), make_comment("C-2", target="local-rule")),
-        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")), make_thread("TH-2", target="local-rule")),
+        comments=(make_comment("C-1", target="A-1"), make_comment("C-2", target="workspace-rule")),
+        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")), make_thread("TH-2", target="workspace-rule")),
     )
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
     search, pressed_selector, opened_name, close_name, kept = ITEM_FROM_PANEL[source]
@@ -3828,7 +3828,7 @@ def test_normal_when_item_from_panel_closed(
     # 検証
     expect(opened).to_be_visible()
     assert_opened_focus(opened, pressed, focus)
-    # 実行・検証（ローカルルールのペインが前面にある間は、Esc で何も閉じない）
+    # 実行・検証（ワークスペースルールのペインが前面にある間は、Esc で何も閉じない）
     assert_escape_kept(page, opened, escape)
     # 検証（操作できるパネルにのみ、Tab でフォーカスが移る）
     assert tabbed_regions(page) == RAISED_REGIONS[width]
@@ -4073,13 +4073,13 @@ def test_normal_when_panel_opened_without_drawer_screen(page: Page, write_panels
 
 
 @pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
-def test_normal_when_raised_local_rule_in_trail(
+def test_normal_when_raised_workspace_rule_in_trail(
     page: Page, write_panels_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, width: int
 ) -> None:
-    """コメントの一覧から開いた右のパネルを前面に重ねたまま、ローカルルールのペインと詳細パネルの間を移る（正常系）。"""
+    """コメントの一覧から開いた右のパネルを前面に重ねたまま、ワークスペースルールのペインと詳細パネルの間を移る（正常系）。"""
     # 準備
     page.set_viewport_size(WIDE_SIZE)
-    url, root = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1", target="D-1"), make_thread("TH-2", target="local-rule")))
+    url, root = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1", target="D-1"), make_thread("TH-2", target="workspace-rule")))
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
     detail = page.get_by_role("complementary", name="詳細")
@@ -4096,7 +4096,7 @@ def test_normal_when_raised_local_rule_in_trail(
     expect(pane).to_be_visible()
     page.set_viewport_size({"width": width, "height": 800})
     # 検証
-    pane.get_by_role("button", name="ローカルルールを閉じる").click(trial=True)
+    pane.get_by_role("button", name="ワークスペースルールを閉じる").click(trial=True)
     # 実行（前の項目へ戻る）
     pane.get_by_role("button", name="前の項目へ戻る").click()
     # 検証
@@ -4107,7 +4107,7 @@ def test_normal_when_raised_local_rule_in_trail(
     # 検証
     expect(detail).to_have_count(0)
     # 実行（ペインを閉じる）
-    pane.get_by_role("button", name="ローカルルールを閉じる").click()
+    pane.get_by_role("button", name="ワークスペースルールを閉じる").click()
     # 検証
     expect(pane).to_have_count(0)
     page.get_by_role("button", name="コメントの一覧を閉じる").click(trial=True)

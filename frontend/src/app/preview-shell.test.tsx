@@ -718,16 +718,16 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
 
-  /** D-1 とローカルルールへのレビュー中の書き込みを返却する */
+  /** D-1 とワークスペースルールへのレビュー中の書き込みを返却する */
   const stubReviewItems = (): void => {
     const created = "2026-11-01T00:01:00+00:00";
     const items = [
       { id: "C-1", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "確認: ", created },
-      { id: "C-2", thread: null, target: "local-rule", target_title: "CLAUDE.md", loc: null, body: "表の列: ", created },
+      { id: "C-2", thread: null, target: "workspace-rule", target_title: "CLAUDE.md", loc: null, body: "表の列: ", created },
     ];
     server.use(
       http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
-      http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })),
+      http.get("/api/workspace-rule", () => HttpResponse.json({ content: "| 対象 |\n" })),
     );
   };
   /** 名前のボタンを押す */
@@ -748,14 +748,14 @@ describe("PreviewShell", () => {
   const D1_LABEL = "D-1 へのコメント";
   const RULE_LABEL = "CLAUDE.md へのコメント";
   const DETAIL = { role: "complementary" as const, name: "詳細" };
-  const RULE = { role: "complementary" as const, name: "ローカルルール" };
+  const RULE = { role: "complementary" as const, name: "ワークスペースルール" };
 
   // 録音を始めた画面の「コメント」のタブで、修正の入力を開く（正常系）
   test.each([
     { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: press("詳細を閉じる") },
     { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, leave: press("元の大きさに戻す") },
     { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: () => clickCard("D-3") },
-    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, leave: press("ローカルルールを閉じる") },
+    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, leave: press("ワークスペースルールを閉じる") },
     { name: "rule_full", path: "/?rule=1", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: RULE_LABEL, leave: press("元の大きさに戻す") },
   ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, leave }) => {
     // 準備
@@ -790,43 +790,43 @@ describe("PreviewShell", () => {
     await waitFor(() => { expect(within(panel).getByRole("button", { name: "挿入" })).toHaveFocus(); });
   });
 
-  // ボタンでローカルルールのペインを開閉し、保存待ちのパネルのローカルルールの行で開く（正常系）
+  // ボタンでワークスペースルールのペインを開閉し、保存待ちのパネルのワークスペースルールの行で開く（正常系）
   test("preview_shell_when_rule", async () => {
     // 準備
-    stubEdits([{ id: "E-1", target: "local-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
+    stubEdits([{ id: "E-1", target: "workspace-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
     renderRoute("/?tab=tasks");
-    const button = await screen.findByRole("button", { name: "ローカルルール（CLAUDE.md・保存待ちの編集あり）" });
+    const button = await screen.findByRole("button", { name: "ワークスペースルール（CLAUDE.md・保存待ちの編集あり）" });
     // 実行
     await userEvent.click(button);
     // 検証
-    expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    expect(await screen.findByRole("complementary", { name: "ワークスペースルール" })).toBeInTheDocument();
     await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
     // 実行（閉じる）
     await userEvent.click(button);
     // 検証
-    await waitFor(() => { expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull(); });
+    await waitFor(() => { expect(screen.queryByRole("complementary", { name: "ワークスペースルール" })).toBeNull(); });
     // 実行（保存待ちのパネルの行で開く）
     await userEvent.click(screen.getByRole("button", { name: /^保存待ち（1 件/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" }));
+    await userEvent.click(await screen.findByRole("button", { name: "ワークスペースルール「CLAUDE.md」を開く" }));
     // 検証
-    expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    expect(await screen.findByRole("complementary", { name: "ワークスペースルール" })).toBeInTheDocument();
   });
 
-  // ローカルルールへ向けたスレッドの向けた先を押すと、ローカルルールのペインを開く（正常系）
-  test("preview_shell_when_local_rule_target", async () => {
+  // ワークスペースルールへ向けたスレッドの向けた先を押すと、ワークスペースルールのペインを開く（正常系）
+  test("preview_shell_when_workspace_rule_target", async () => {
     // 準備
     const threads = {
       threads: [
-        { id: "TH-7", status: "open", summary: "表の列", tags: [], target: "local-rule", target_title: "CLAUDE.md", loc: null, events: [], keep: null, posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] },
+        { id: "TH-7", status: "open", summary: "表の列", tags: [], target: "workspace-rule", target_title: "CLAUDE.md", loc: null, events: [], keep: null, posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] },
       ],
     };
-    server.use(http.get("/api/threads", () => HttpResponse.json(threads)), http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));
+    server.use(http.get("/api/threads", () => HttpResponse.json(threads)), http.get("/api/workspace-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));
     renderRoute("/?tab=decisions&id=D-1&panel=comments&thread=TH-7");
     await screen.findByText("表を 3 列にしました");
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: /^CLAUDE\.md/ }));
     // 検証
-    expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    expect(await screen.findByRole("complementary", { name: "ワークスペースルール" })).toBeInTheDocument();
     await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
     expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
   });
@@ -941,22 +941,22 @@ describe("PreviewShell Esc", () => {
     await waitFor(() => { expect(search().has("panel")).toBe(false); });
   });
 
-  // ローカルルールのペインは Esc で閉じない（正常系）
+  // ワークスペースルールのペインは Esc で閉じない（正常系）
   test.each([
     { name: "only", panel: "" },
     { name: "display", panel: "&panel=display" },
-  ])("preview_shell_when_escape_local_rule ($name)", async ({ panel }) => {
+  ])("preview_shell_when_escape_workspace_rule ($name)", async ({ panel }) => {
     // 準備
-    server.use(http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));
+    server.use(http.get("/api/workspace-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));
     renderRoute(`/?tab=tasks&rule=1${panel}`);
-    await screen.findByRole("complementary", { name: "ローカルルール" });
+    await screen.findByRole("complementary", { name: "ワークスペースルール" });
     if (panel !== "") await screen.findByRole("dialog", { name: "表示の設定" });
     // 実行
     await press();
     // 検証
     await waitFor(() => { expect(search().has("panel")).toBe(false); });
     expect(search().get("rule")).toBe("1");
-    expect(screen.getByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "ワークスペースルール" })).toBeInTheDocument();
   });
 });
 
@@ -1133,24 +1133,24 @@ describe("PreviewShell focus", () => {
     expect(document.body).toHaveFocus();
   });
 
-  const RULE_THREAD = { ...THREAD, id: "TH-7", summary: "表の列", target: "local-rule", target_title: "CLAUDE.md", posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+  const RULE_THREAD = { ...THREAD, id: "TH-7", summary: "表の列", target: "workspace-rule", target_title: "CLAUDE.md", posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] };
   const RULE_OPEN = `${TABLE}&panel=comments&thread=TH-7`;
   const stubRuleThread = (): void => {
     server.use(
       http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD, RULE_THREAD] })),
-      http.get("*/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })),
+      http.get("*/api/workspace-rule", () => HttpResponse.json({ content: "| 対象 |\n" })),
     );
   };
-  const rulePane = (): HTMLElement => screen.getByRole("complementary", { name: "ローカルルール" });
+  const rulePane = (): HTMLElement => screen.getByRole("complementary", { name: "ワークスペースルール" });
   const ruleTarget = (): HTMLElement => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("button", { name: /^CLAUDE\.md/ });
   const pressRuleTarget = async (): Promise<void> => {
     await waitFor(() => { expect(ruleTarget()).toBeInTheDocument(); });
     await userEvent.click(ruleTarget());
-    await screen.findByRole("complementary", { name: "ローカルルール" });
+    await screen.findByRole("complementary", { name: "ワークスペースルール" });
   };
-  const RULE_BUTTON = "ローカルルール（CLAUDE.md）";
+  const RULE_BUTTON = "ワークスペースルール（CLAUDE.md）";
 
-  // コメントの一覧から開いたローカルルールのペインのみを前に出す（正常系）
+  // コメントの一覧から開いたワークスペースルールのペインのみを前に出す（正常系）
   test.each<{ name: string; steps: (() => Promise<void>)[]; raised: boolean }>([
     { name: "thread", steps: [], raised: true },
     {
@@ -1175,12 +1175,12 @@ describe("PreviewShell focus", () => {
     await pressRuleTarget();
     for (const step of steps) await step();
     // 検証
-    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    const pane = await screen.findByRole("complementary", { name: "ワークスペースルール" });
     await waitFor(() => { expect(pane.hasAttribute("data-raised")).toBe(raised); });
     expect(screen.getByRole("dialog", { name: "コメント" }).getAttribute("aria-modal")).toBe(raised ? "false" : "true");
   });
 
-  // ローカルルールのペインを閉じた後に、開いた場所へフォーカスを移す（正常系）
+  // ワークスペースルールのペインを閉じた後に、開いた場所へフォーカスを移す（正常系）
   test.each<{ name: string; path: string; steps: (() => Promise<void>)[]; close?: () => Promise<void>; focused: () => HTMLElement }>([
     { name: "button", path: TABLE, steps: [() => press(RULE_BUTTON)], focused: () => screen.getByRole("button", { name: RULE_BUTTON }) },
     {
@@ -1215,10 +1215,10 @@ describe("PreviewShell focus", () => {
     const disconnect = connectEvents(queryClient);
     for (const step of steps) await step();
     // 実行
-    await (close === undefined ? press("ローカルルールを閉じる") : close());
+    await (close === undefined ? press("ワークスペースルールを閉じる") : close());
     // 検証
     await waitFor(() => {
-      expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull();
+      expect(screen.queryByRole("complementary", { name: "ワークスペースルール" })).toBeNull();
       expect(focused()).toHaveFocus();
     });
     disconnect();
@@ -1230,10 +1230,10 @@ describe("PreviewShell focus", () => {
     stubRuleThread();
     renderRoute(TABLE);
     await press(RULE_BUTTON);
-    await userEvent.click(within(await screen.findByRole("complementary", { name: "ローカルルール" })).getByRole("button", { name: "編集する" }));
-    await userEvent.type(await screen.findByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    await userEvent.click(within(await screen.findByRole("complementary", { name: "ワークスペースルール" })).getByRole("button", { name: "編集する" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "ワークスペースルールの本文" }), "|");
     // 実行
-    await press("ローカルルールを閉じる");
+    await press("ワークスペースルールを閉じる");
     await userEvent.click(within(await screen.findByRole("dialog", { name: "適用していない入力を破棄しますか" })).getByRole("button", { name: "キャンセル" }));
     // 検証
     await waitFor(() => {

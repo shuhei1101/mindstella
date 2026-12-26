@@ -1,11 +1,11 @@
 id: MOD-797-3
-title: プレビュー / local-rule-field
-lead: 画面設計『ローカルルールのペイン』の本文の区画を描く。CLAUDE.md の本文（保存待ちがあればその本文）を Markdown で描き、編集で入力欄に切り替えて保存待ちに溜める。
+title: プレビュー / workspace-rule-field
+lead: 画面設計『ワークスペースルールのペイン』の本文の区画を描く。CLAUDE.md の本文（保存待ちがあればその本文）を Markdown で描き、編集で入力欄に切り替えて保存待ちに溜める。
 components:
-  - name: LocalRuleField
-    title: ローカルルールの本文
+  - name: WorkspaceRuleField
+    title: ワークスペースルールの本文
     kind: コンポーネント
-    usecase: 画面でローカルルールを編集する
+    usecase: 画面でワークスペースルールを編集する
     summary: '表示は `staged ?? content` を `MarkdownBody`（`fold={false}`・`showLoading`）で描き、どちらも `null` なら空の表示「CLAUDE.md はありません。見出しの「編集する」から記載できます。」を描く。`editing` が真の間は同じ本文を初期値にした入力欄を描き、入力中の本文は `draft`・`onDraftChange`（省くとこの部品の `useState`）に持つ。適用で `onStage` を呼んで溜め終えたら `onLeave` を呼び、本文を変えていなければ溜めずに `onLeave` を呼ぶ。キャンセルは溜めずに `onLeave` を呼ぶ。表示に戻るときは入力中の本文を `null` にする。`blocked` があれば書き込めない理由と「編集を取り消す」（`onDiscard`）を描く'
     refs:
       - SCR-797-1#
@@ -59,50 +59,50 @@ components:
         default: この部品の `useState` の更新
         description: 入力中の本文が変わったとき（本文の表示へ戻るときは null）
     unit_tests:
-      - name: test_local_rule_field
+      - name: test_workspace_rule_field
         case: 正常
         summary: 保存待ちがあればその本文を描く
         condition: '`parametrize`: `content` が R1・`staged` が null / `content` が R1・`staged` が R2 / どちらも null'
         mock: なし
         expected: R1 / R2 / 「CLAUDE.md はありません。見出しの「編集する」から記載できます。」が描かれる
-      - name: test_local_rule_field_when_stage
+      - name: test_workspace_rule_field_when_stage
         case: 正常
         summary: 編集した本文を溜めて表示へ戻す
         condition: '`editing` を真で描き、入力欄の末尾に R3 の行を足して適用を押し、`onStage` の `done` を呼ぶ'
         mock: なし
         expected: '`onStage` が R1 と R3 の行の本文で呼ばれ、`done` の後に `onLeave` が 1 回呼ばれる'
-      - name: test_local_rule_field_when_unchanged
+      - name: test_workspace_rule_field_when_unchanged
         case: 正常
         summary: 変えずに適用すると溜めない
         condition: '`parametrize`: `editing` が真で何も変えずに適用を押す / 入力してからキャンセルを押す'
         mock: なし
         expected: '`onStage` が呼ばれず、`onLeave` が 1 回呼ばれる'
-      - name: test_local_rule_field_when_blocked
+      - name: test_workspace_rule_field_when_blocked
         case: 正常
         summary: 書き込めない理由と取り消しを出す
         condition: '`blocked` が「溜めた後に CLAUDE.md が書き換わりました」で、「編集を取り消す」を押す'
         mock: なし
         expected: '`role="alert"` に理由が出て、`onDiscard` が 1 回呼ばれる'
-      - name: test_local_rule_field_when_dirty
+      - name: test_workspace_rule_field_when_dirty
         case: 正常
         summary: 適用していない入力があるかを通知する
         condition: '`editing` が真で入力欄に 1 文字入れてからキャンセルを押す'
         mock: なし
         expected: '`onDirtyChange` が `true`・`false` の順に呼ばれる'
-      - name: test_local_rule_field_when_draft
+      - name: test_workspace_rule_field_when_draft
         case: 正常
         summary: 入力中の本文を使用する側が持つ
         condition: '`editing` が真で `draft` に R2 を指定して描き、入力欄に 1 文字入れてからキャンセルを押す'
         mock: なし
         expected: 入力欄の値が R2。`onDraftChange` が R2 に 1 文字を加えた本文、`null` の順に呼ばれる
-      - name: test_local_rule_field_when_library_loading
+      - name: test_workspace_rule_field_when_library_loading
         case: 正常
         summary: mdmark を待つ間は読み込み中の表示を出し、編集もできる
         condition: mdmark を読み込みの途中にして `editing` を偽で描き、続けて `editing` を真にして描き直す
         mock: 描画のライブラリ（『testing-libraries』の `holdLibraries`）
         expected: '`editing` が偽の間は `role="status"` の要素があり、R1 の本文が無い。真にすると、入力欄の値が R1 で、`role="status"` の要素が無い'
-    container: frontend/src/features/settings/local-rule/components/local-rule-field.tsx
+    container: frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
 notes:
-  単体テスト: 同じフォルダの `local-rule-field.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  入力欄の高さ: 画面設計『ローカルルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄に `rows={12}` を指定し、残りはペインの高さいっぱいに広げる（`flex-1`）
+  単体テスト: 同じフォルダの `workspace-rule-field.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  入力欄の高さ: 画面設計『ワークスペースルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄に `rows={12}` を指定し、残りはペインの高さいっぱいに広げる（`flex-1`）
 visibility: internal

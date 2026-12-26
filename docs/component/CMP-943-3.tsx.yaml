@@ -132,8 +132,8 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | モーダルの土台 `ModalFrame` | モーダル・ダイアログ・Modal・Dialog・見出し・閉じる | 変更履歴・既定の保存の確認・全体の検索・ローカルルールの全画面・詳細の全画面・図の拡大・録音の取り消しの確認のモーダル、Mantine の `Modal` | 新規作成し、これらの `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` の組み立てと、見出しを読み上げにのみ残すスタイルをここへ移す。Mantine の `Modal` は中身を `Modal.Body` で包み、`aria-describedby` が中身の全てを指して読み上げが変わるため、直接は使用しない |
-    | 閉じた後にフォーカスを移す処理と、引数 `returnFocusTo` | フォーカスを戻す・戻し先・開いた元の要素・returnFocus・FocusReturn | 図の拡大・全体の検索・ローカルルールの全画面が個別に持つ処理、Mantine の `Modal.Root` の `returnFocus` | 個別の処理は役割が同じため、この部品へ移して広げる。Mantine の `returnFocus` は、開いた状態で描き始めるモーダルと、元のボタンを描き直す画面では元の要素へ戻せないため、使用しない |
+    | モーダルの土台 `ModalFrame` | モーダル・ダイアログ・Modal・Dialog・見出し・閉じる | 変更履歴・既定の保存の確認・全体の検索・ワークスペースルールの全画面・詳細の全画面・図の拡大・録音の取り消しの確認のモーダル、Mantine の `Modal` | 新規作成し、これらの `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` の組み立てと、見出しを読み上げにのみ残すスタイルをここへ移す。Mantine の `Modal` は中身を `Modal.Body` で包み、`aria-describedby` が中身の全てを指して読み上げが変わるため、直接は使用しない |
+    | 閉じた後にフォーカスを移す処理と、引数 `returnFocusTo` | フォーカスを戻す・戻し先・開いた元の要素・returnFocus・FocusReturn | 図の拡大・全体の検索・ワークスペースルールの全画面が個別に持つ処理、Mantine の `Modal.Root` の `returnFocus` | 個別の処理は役割が同じため、この部品へ移して広げる。Mantine の `returnFocus` は、開いた状態で描き始めるモーダルと、元のボタンを描き直す画面では元の要素へ戻せないため、使用しない |
 visibility: internal
 uses:
   - component: CMP-923-1#

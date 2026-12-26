@@ -14,5 +14,5 @@ export interface SaveReply {
   changed: string[];
   removed: string[];
   settings: string[];
-  local_rule: boolean;
+  workspace_rule: boolean;
 }

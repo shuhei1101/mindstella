@@ -41,3 +41,23 @@ steps:
   - op: call
     script: raise_mdmark_version_with_fill
     destructive: true
+  - op: map_values
+    file: .mindstella/comments.yaml
+    each_item: true
+    key: target
+    map: {local-rule: workspace-rule}
+  - op: map_values
+    file: .mindstella/drafts.yaml
+    each_item: true
+    key: target
+    map: {local-rule: workspace-rule}
+  - op: map_values
+    file: .mindstella/edits.yaml
+    each_item: true
+    key: target
+    map: {local-rule: workspace-rule}
+  - op: map_values
+    file: .mindstella/threads.yaml
+    each_item: true
+    key: target
+    map: {local-rule: workspace-rule}

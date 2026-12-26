@@ -1,0 +1,590 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: ペイン・ボタン・保存待ちの種類の呼び名をワークスペースルールに変更する。操作と結果は変更しない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: changed
+    detail: 決まりを追記する工程の呼び名と、新規に記載する見出しをワークスペースルールに変更する。既存の見出しは変更しない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 起動と再開で受け取る、毎ターン保守する決まりの呼び名を変更する
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: ワークスペースルールへ向けたコメントの取り込みの呼び名を変更する
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: following
+    detail: ワークスペースルールへのコメントを送信するシナリオの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: following
+    detail: ワークスペースルールの本文の文を選んでコメントするシナリオの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: following
+    detail: ペインで音声でコメントするシナリオの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: following
+    detail: ワークスペースルールへコメントするシナリオの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: following
+    detail: コメントの一覧からワークスペースルールを開くシナリオの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: following
+    detail: ペインの見出しからパスをコピーするシナリオの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: run_only
+    detail: ワークスペースの作成で、CLAUDE.md の先頭に取り込みの行を追加する動作を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 既存の記録の、ワークスペースルールへの向け先を前の値から今の値へ書き換えるシナリオを追加する
+    depends_on: []
+scope_out:
+  - item: マージ済みの PR の記録（docs/pr/）の「ローカルルール」の書き換え
+    reason: その時点の作業の記録で、起点 Issue が挙げる対象（画面・注入文・エージェントフロー・設計書・ガイド）に含まれないため対応しない
+    plan: none
+  - item: 既存のワークスペースの CLAUDE.md の見出し `# ローカルルール` の一括の書き換え
+    reason: 利用者が編集するファイルで、見出しを参照する処理が無く、残っても動作に影響しないため対応しない
+    plan: none
+  - item: aituber の配信元 aituber-node-docs の「ローカルルール」の書き換え
+    reason: 別のリポジトリ（shuhei1101/aituber）の後続の作業のため、この作業 PR では変更しない。マージの後の反映作業で、aituber の計画 Issue へ着手できる旨を連絡し、起票は aituber の task-planner が行う
+    plan: none
+  - item: 用語集の新設と「ワークスペースルール」の用語の登録
+    reason: 用語としての登録が要るが、登録先の用語集がこのリポジトリに無い。用語集の新設は起点 Issue の要望に含まれない
+    plan: '#1071'
+  - item: ワークスペースルールの共通の決まりの原本を mindstella のリポジトリで持ち、全てのワークスペースに反映する仕組みと、表の構成の変更
+    plan: '#1074'
+    reason: 利用者がこの作業 PR のマージの後の作業として依頼した別の機能の追加で、起点 Issue の要望（呼び名の統一）に含まれない
+docs:
+  - page: docs/er/ER-489-1.yaml
+    new: false
+    change: エンティティの名前と target の値を変更し、前の値の移し替えを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:39:29.209536+00:00'
+  - page: docs/interface/IF-797-1.yaml
+    new: false
+    change: 題名・API のパス・応答の名前・エラーの説明を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-6.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-8.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-11.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-13.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-14.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-23.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-24.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-26.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-29.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-30.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-31.yaml
+    new: false
+    change: 応答のキー local_rule と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-42.yaml
+    new: false
+    change: target の値と呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-44.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: ペインの呼び名・識別子を変更し、前の値を持つ録音の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/interface/index.yaml
+    new: false
+    change: ローカルルールの読み取りの行の概要を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/component/CMP-489-6.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/component/CMP-489-8.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/component/CMP-489-20.tsx.yaml
+    new: false
+    change: ボタンの表示名・読み上げ名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/component/CMP-489-46.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/component/CMP-825-1.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/component/CMP-943-3.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/component/CMP-986-1.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: 題名・読み上げ名・呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-2.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-4.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-9.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-11.tsx.yaml
+    new: false
+    change: 保存待ちの行の種類の表示名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-30.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/screen/index.yaml
+    new: false
+    change: ペインの行の概要を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
+  - page: docs/scenario/index.yaml
+    new: false
+    change: SC-797-1・SC-825-1 の行の概要を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:29:31.851982+00:00'
+  - page: docs/module/MOD-797-1.py.yaml
+    new: false
+    change: 題名・ファイルのパス・関数・定数の名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: 題名・ファイルのパス・部品の名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-797-3.tsx.yaml
+    new: false
+    change: 題名・ファイルのパス・部品の名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-797-4.ts.yaml
+    new: false
+    change: 題名・ファイルのパス・フックの名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-2.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-5.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-6.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-10.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-14.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-22.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-24.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-37.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-74.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-77.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-83.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-88.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-104.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-109.ts.yaml
+    new: false
+    change: 定数と向け先の表示の名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-120.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-125.ts.yaml
+    new: false
+    change: query の名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-129.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-147.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-149.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-155.py.yaml
+    new: false
+    change: 呼び名・識別子・応答のキーを変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-156.yaml
+    new: false
+    change: 構成図のモジュール名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-162.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-165.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-169.py.yaml
+    new: false
+    change: API のパスと識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: ファイルの並びのフォルダ名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-189.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-489-190.py.yaml
+    new: false
+    change: エラーの名前を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-817-1.py.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-943-3.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-988-1.tsx.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-991-1.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-1024-1.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-1024-2.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/MOD-1031-1.ts.yaml
+    new: false
+    change: 呼び名と識別子を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-797-1・MOD-797-2・MOD-797-4 の行の概要を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: record の工程の名前と説明を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: claude_md_imports の説明の呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: 呼び名・見出しの書式・画面での編集の手順を変更し、rules.yaml の決まりとの区別を明記
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: ペイン・ボタン・保存待ちの種類の呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: target の値・見出しの書式・呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 概要文とタグの呼び名を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    new: false
+    change: v0.14.0 の手順に target の値の書き換えを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: v0.14.0 の手順 15〜18（target の値の書き換え）とフローを追加し、既存のフローの手順の件数を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: v0.14.0 の手順の説明に target の値の書き換えを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'

@@ -755,14 +755,14 @@ def test_save_batch_when_replace_fails(
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_batch_with_local_rule(make_workspace: MakeWorkspace) -> None:
+def test_save_batch_with_workspace_rule(make_workspace: MakeWorkspace) -> None:
     """CLAUDE.md を一緒に書き込み、返り値には含めない（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
     change = store.BatchChange(
         items={},
-        local_rule="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
+        workspace_rule="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
         edits={"seq": 1, "new_seq": 0, "items": []},
     )
     # 実行
@@ -780,7 +780,7 @@ def test_save_batch_with_local_rule(make_workspace: MakeWorkspace) -> None:
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_batch_when_local_rule_write_failed(
+def test_save_batch_when_workspace_rule_write_failed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -795,7 +795,7 @@ def test_save_batch_when_local_rule_write_failed(
     before = snapshot_tree(root)
     change = store.BatchChange(
         items={"decisions": [store.as_item(make_item("D-1", answer="a"))]},
-        local_rule="| 対象 | 決まり |\n",
+        workspace_rule="| 対象 | 決まり |\n",
     )
     # store モジュールの参照を、CLAUDE.md への置き換えだけ失敗するものに差し替える
     monkeypatch.setattr(store.os, "replace", failing_replace("CLAUDE.md"))

@@ -58,7 +58,6 @@ from errors import (
     EditNotFoundError,
     EditsBlockedError,
     ItemNotFoundError,
-    LocalRuleUnreadableError,
     MindmapError,
     PresetNameTakenError,
     SchemaMismatchError,
@@ -67,6 +66,7 @@ from errors import (
     ThreadNotFoundError,
     WorkspaceIdConflictError,
     WorkspaceNotFoundError,
+    WorkspaceRuleUnreadableError,
     WriteFailedError,
 )
 from external_docs import (
@@ -88,7 +88,6 @@ from files_serve import (
     resolve_file,
 )
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
-from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
 from presets import create_preset_from_preview
@@ -135,6 +134,7 @@ from transcriber import (
     check_availability,
 )
 from workspace_id import workspace_id_of
+from workspace_rule import WORKSPACE_RULE_FILE, read_workspace_rule, workspace_rule_path
 
 if TYPE_CHECKING:
     import subprocess
@@ -234,8 +234,8 @@ _RECORDS_PATH = "/api/records"
 _EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
-# ワークスペースの直下の CLAUDE.md（ローカルルール）の読み取り
-LOCAL_RULE_PATH = "/api/local-rule"
+# ワークスペースの直下の CLAUDE.md（ワークスペースルール）の読み取り
+WORKSPACE_RULE_PATH = "/api/workspace-rule"
 # 外部の資料の直コミットの可否の読み取りのパスの、資料の ID の前と後ろ
 _EXTERNAL_DOCS_PREFIX = "/api/external-docs/"
 _COMMIT_CHECK_SUFFIX = "/commit-check"
@@ -908,8 +908,8 @@ class PreviewEndpoint:
             return await self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
-        if path == LOCAL_RULE_PATH:
-            return await _call(lambda: local_rule_response(context.root, given_root=context.given_root))
+        if path == WORKSPACE_RULE_PATH:
+            return await _call(lambda: workspace_rule_response(context.root, given_root=context.given_root))
         simple = {
             _RECORDS_PATH: lambda: records_response(
                 context,
@@ -1417,17 +1417,17 @@ def session_response(context: ServeContext) -> Response:
     )
 
 
-def local_rule_response(root: Path, *, given_root: Path | None = None) -> Response:
+def workspace_rule_response(root: Path, *, given_root: Path | None = None) -> Response:
     """ワークスペースの直下の CLAUDE.md の本文（無ければ null）と、受け取ったフォルダからの絶対パスを返却する。書き換えの鍵は取らない。"""
     try:
-        content = read_local_rule(root)
-    except LocalRuleUnreadableError as error:
+        content = read_workspace_rule(root)
+    except WorkspaceRuleUnreadableError as error:
         return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
     return Response(
         status=HTTPStatus.OK,
         content_type=_JSON_TYPE,
         body=json.dumps(
-            {"content": content, "path": str(local_rule_path(given_root or root))}, ensure_ascii=False
+            {"content": content, "path": str(workspace_rule_path(given_root or root))}, ensure_ascii=False
         ).encode("utf-8"),
     )
 
@@ -1887,12 +1887,12 @@ def workspace_signature(root: Path) -> str:
             parts.append(f"{name}:-")
             continue
         parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
-    # ワークスペースの直下の CLAUDE.md（ローカルルール）は、記録のフォルダの外なので末尾に加える
+    # ワークスペースの直下の CLAUDE.md（ワークスペースルール）は、記録のフォルダの外なので末尾に加える
     try:
-        stat = local_rule_path(root).stat()
-        parts.append(f"{LOCAL_RULE_FILE}:{stat.st_mtime_ns}:{stat.st_size}")
+        stat = workspace_rule_path(root).stat()
+        parts.append(f"{WORKSPACE_RULE_FILE}:{stat.st_mtime_ns}:{stat.st_size}")
     except OSError:
-        parts.append(f"{LOCAL_RULE_FILE}:-")
+        parts.append(f"{WORKSPACE_RULE_FILE}:-")
     return "|".join(parts)
 
 
@@ -2175,7 +2175,7 @@ def error_response(error: MindmapError) -> Response:
     if isinstance(error, (WorkspaceNotFoundError, SchemaMismatchError)):
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join([detail, *error.lines]))
     # 書き込めなかった・引き渡された種類のないエラー
-    if not isinstance(error, (WriteFailedError, LocalRuleUnreadableError)):
+    if not isinstance(error, (WriteFailedError, WorkspaceRuleUnreadableError)):
         logger.error("渡された種類のないエラー: %s %s", type(error).__name__, detail)
     return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, detail)
 

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from workspace_fixtures import MakeComment, MakeItem, MakeThread, WriteComments
 
-# 修正の入力を開く画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面・ローカルルールのペイン）
+# 修正の入力を開く画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面・ワークスペースルールのペイン）
 type EditScreen = Literal["review", "thread", "panel", "full", "rule"]
 
 # 画面ごとの search params
@@ -52,7 +52,7 @@ def screen_area(page: Page, screen: EditScreen) -> Locator:
         case "full":
             return page.get_by_role("dialog", name="D-1の題")
         case "rule":
-            return page.get_by_role("complementary", name="ローカルルール")
+            return page.get_by_role("complementary", name="ワークスペースルール")
 
 
 def comments_tab(page: Page, screen: EditScreen) -> Locator:
@@ -96,7 +96,7 @@ def write_edit_workspace(
             comments = [free_comment(make_comment(comment_id, body=body, thread="TH-1")) for comment_id, body in bodies]
         case "rule":
             (root / "CLAUDE.md").write_text("# 決まり\n", encoding="utf-8")
-            comments = [make_comment(comment_id, body=body, target="local-rule") for comment_id, body in bodies]
+            comments = [make_comment(comment_id, body=body, target="workspace-rule") for comment_id, body in bodies]
         case "review" | "panel" | "full":
             comments = [make_comment(comment_id, body=body) for comment_id, body in bodies]
     write_comments(root, *comments)

@@ -34,9 +34,9 @@ describe("pendingMarkOf", () => {
 });
 
 describe("targetLabel", () => {
-  // ローカルルールは CLAUDE.md にする（正常系）
+  // ワークスペースルールは CLAUDE.md にする（正常系）
   test.each([
-    ["local-rule", "CLAUDE.md"],
+    ["workspace-rule", "CLAUDE.md"],
     ["D-1", "D-1"],
   ])("target_label(%s)", (target, expected) => {
     // 実行・検証

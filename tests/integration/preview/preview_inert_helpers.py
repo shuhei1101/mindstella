@@ -119,7 +119,7 @@ def open_behind_panel(page: Page, url: str, panel: BehindPanel) -> None:
             expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
         case "rule":
             open_spa(page, url, "?tab=decisions&rule=1")
-            expect(page.get_by_role("complementary", name="ローカルルール")).to_be_visible()
+            expect(page.get_by_role("complementary", name="ワークスペースルール")).to_be_visible()
         case "add":
             open_spa(page, url, "?tab=decisions")
             page.get_by_role("button", name="検討事項の項目を追加").click()
@@ -141,7 +141,7 @@ def assert_opened_focus(opened: Locator, pressed: Locator, focus: OpenedFocus) -
 
 
 def assert_escape_kept(page: Page, opened: Locator, check: EscapeCheck) -> None:
-    """前面のローカルルールのペインを開いている間は、Esc でペインも左のパネルも変わらないことを確認する。"""
+    """前面のワークスペースルールのペインを開いている間は、Esc でペインも左のパネルも変わらないことを確認する。"""
     if check == "unchecked":
         return
     url = page.url
@@ -153,7 +153,7 @@ def assert_escape_kept(page: Page, opened: Locator, check: EscapeCheck) -> None:
 
 
 def assert_escape_left_back(page: Page, opened: Locator, pressed: Locator, check: EscapeCheck) -> None:
-    """ローカルルールのペインを再度開き、左のパネルの中を押してから Esc を押すと、左のパネルが前の画面へ戻ることを確認する。"""
+    """ワークスペースルールのペインを再度開き、左のパネルの中を押してから Esc を押すと、左のパネルが前の画面へ戻ることを確認する。"""
     if check != "kept_then_left_back":
         return
     # Tab で 1 周した後のフォーカスが出したツールチップに重ならないように、キーボードで開く

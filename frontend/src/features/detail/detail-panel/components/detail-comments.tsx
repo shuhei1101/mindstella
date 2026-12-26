@@ -29,7 +29,7 @@ import { PendingButton } from "@/shared/components/pending-button";
 
 import classes from "./detail-comments.module.css";
 
-/** 開く画面（詳細パネル・ローカルルールのペインか、その全画面） */
+/** 開く画面（詳細パネル・ワークスペースルールのペインか、その全画面） */
 type DetailVoiceView = Extract<VoiceView, "panel" | "full">;
 
 type DetailCommentsProps = {

@@ -107,7 +107,7 @@ describe("normalizeSearch", () => {
     expect(normalizeSearch({ search: search({ panel: "comments", thread: "TH-99" }), context: context() })).toEqual(search({ panel: "comments" }));
   });
 
-  // 詳細とローカルルールの両方がある（正常系）
+  // 詳細とワークスペースルールの両方がある（正常系）
   test("normalize_search_when_rule", () => {
     expect(normalizeSearch({ search: search({ id: "D-1", rule: "1" }), context: context() }).rule).toBeUndefined();
     expect(normalizeSearch({ search: search({ rule: "1" }), context: context() }).rule).toBe("1");

@@ -142,9 +142,9 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `externalCommitCheckQuery` | query・external・uncommittable | `localRuleQuery`・`includesQuery` | 別に新規作成する。queryKey の頭を定数で持って無効化する形は `includesQuery` と同じで、取得する対象が違う（同じ見た目のコードは 2 か所目） |
+    | `externalCommitCheckQuery` | query・external・uncommittable | `workspaceRuleQuery`・`includesQuery` | 別に新規作成する。queryKey の頭を定数で持って無効化する形は `includesQuery` と同じで、取得する対象が違う（同じ見た目のコードは 2 か所目） |
     | `prefetchPreview` | prefetch・preload・ensureQueryData・先読み | `previewQueries`・ルートの `loader` の中の処理 | ルートの `loader` の中の処理を移し、ルートとストーリーのルーターの両方から呼ぶ。`previewQueries` は query の一覧を返却するのみで、取得しない |
   単体テスト: 同じフォルダの `preview-queries.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  ローカルルール: '`localRuleQuery`（orval で生成した `getGetLocalRuleQueryOptions`）を足す。ローカルルールのペインを開いたときだけ取得するため、`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に `localRuleQuery` の queryKey も再読み込みする（書き換えの通知と保存の後に CLAUDE.md の本文を取り直す）。単体テスト `test_invalidate_preview` の期待を 5 つの queryKey にする'
+  ワークスペースルール: '`workspaceRuleQuery`（orval で生成した `getGetWorkspaceRuleQueryOptions`）を足す。ワークスペースルールのペインを開いたときだけ取得するため、`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に `workspaceRuleQuery` の queryKey も再読み込みする（書き換えの通知と保存の後に CLAUDE.md の本文を取り直す）。単体テスト `test_invalidate_preview` の期待を 5 つの queryKey にする'
   取り込み先: '`invalidatePreview` は 5 つの queryKey に加え、取り込み先の query を頭 `["includes"]`（内部の定数 `INCLUDES_QUERY_KEY`。`includesQuery` の queryKey の頭と同じ知識なので 1 か所に持つ）でまとめて再読み込みする（本文が変わらず取り込み先のファイルだけが書き換わったときも、書き換えの通知で取り直すため）。通知が取り込み先の書き換えで届く範囲はインターフェース定義『書き換えの通知』の制約「監視するファイル」'
 visibility: internal

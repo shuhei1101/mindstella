@@ -27,7 +27,7 @@ export const PreviewSearchSchema = z.object({
   diff: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   panel: z.enum(["pending", "comments", "display"]).optional().catch(undefined),
-  /** 右のペインにローカルルール（CLAUDE.md）を開く */
+  /** 右のペインにワークスペースルール（CLAUDE.md）を開く */
   rule: z.enum(["1"]).optional().catch(undefined),
   thread: z.string().regex(/^(TH|C)-\d+$/).optional().catch(undefined),
   review: z.enum(["1"]).optional().catch(undefined),
@@ -121,7 +121,7 @@ export const normalizeSearch = ({ search, context }: { search: PreviewSearch; co
   if (entry === undefined) delete next.id;
   // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）。タブを押して選んだ画面は、押したタブのまま残す
   if (!tabPicked && entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
-  // 右のペインは詳細とローカルルールのどちらか 1 つ
+  // 右のペインは詳細とワークスペースルールのどちらか 1 つ
   if (next.id !== undefined) delete next.rule;
   if (next.id === undefined) {
     delete next.full;

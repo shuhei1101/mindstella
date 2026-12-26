@@ -260,13 +260,13 @@ describe("SendForm", () => {
     expect(onVoiceDone.mock.calls).toEqual(done);
   });
 
-  // ローカルルールへの入力の見出しは CLAUDE.md へのコメントにする（正常系）
-  test("send_form_when_local_rule", () => {
+  // ワークスペースルールへの入力の見出しは CLAUDE.md へのコメントにする（正常系）
+  test("send_form_when_workspace_rule", () => {
     // 準備と実行
-    render(<SendForm target="local-rule" loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
+    render(<SendForm target="workspace-rule" loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
     // 検証
     expect(document.body).toHaveTextContent("CLAUDE.md へのコメント");
-    expect(document.body).not.toHaveTextContent("local-rule");
+    expect(document.body).not.toHaveTextContent("workspace-rule");
   });
 });
 
