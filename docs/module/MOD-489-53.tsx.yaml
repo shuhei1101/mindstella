@@ -22,9 +22,15 @@ components:
         condition: '`item-add` の保存待ち'
         mock: MSW
         expected: ID の無いカードに保存待ちのマーカー
+      - name: test_tasks_screen_when_paged
+        case: 正常
+        summary: ボードの列をページに分ける
+        condition: '`完了` 51 件の記録で `?tab=tasks&page.完了=2`'
+        mock: MSW・mdmark の差し替え
+        expected: '`完了` の列に 51 件目のカードのみがあり、列の末尾に「完了の列のページ」がある'
     container: frontend/src/features/tasks/tasks/tasks-screen.tsx
 notes:
   単体テスト: 同じフォルダの `tasks-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   お気に入り: 一覧の画面の枠から受けた `favorites`・`onToggleFavorite` で、ボードの `ItemCard` に `favorite` を指定する
-  ボード: ボードの表示は `Board`（モジュール構成『board』）に `onOpen` と、保存待ちの追加を開く `onOpenAdded` を指定する。`ItemCard` に `selected`・`onOpen` を指定しない
+  ボード: ボードの表示は `Board`（モジュール構成『board』）に `onOpen` と、保存待ちの追加を開く `onOpenAdded` と、一覧の画面の枠の `content` から受けた `paging`（モジュール構成『list-screen』の補足「ページに分ける」）を指定する。`ItemCard` に `selected`・`onOpen` を指定しない
 visibility: internal

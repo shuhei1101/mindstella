@@ -331,5 +331,6 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `defaultViewOf` | view・default・既定・VIEWS・表示形式 | 『list-screen』の `search.view ?? views?.[0]?.key ?? "table"`・このファイルの `VIEWS_OF_TAB`（画面が持つ表示形式） | 意味が同じ知識のため、既存を広げて `VIEWS_OF_TAB` を持つこのファイルへ移し、『list-screen』の式を置き換える。既定の表示形式は `VIEWS_OF_TAB` の先頭のみで決める |
     | `tabOfItem` | tab・kind・種類・画面・of | 『kinds』の `kindOfId`（ID から種類）・このファイルの `KIND_OF_TAB`（画面から種類） | 別に新規作成する。`kindOfId` は種類を返し、外部の資料を見分けない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。「外部」タブが資料のうち `external` を持つ項目を並べる知識は `KIND_OF_TAB` と同じファイルに置き、1 か所にまとめる |
 visibility: internal

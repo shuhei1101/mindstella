@@ -139,7 +139,16 @@ notes:
   一覧で場所を表示する: "`PreviewSearchApi` に `locateItem: (tab: PreviewTab) => void` を持つ。`tab` が今の画面（`search.tab`。無ければ `overview`）と異なるときは `setTab(tab)` と同じ patch（`id`・`diff` を残し、`view`・`f.{列}`・`tagmatch`・`tx`・`sort` を除外する）にし、同じときは search を変えない。どちらの場合も履歴の行を置き換え、`history.state` の `fromList` を真にする（`trail`・`seq`・`tabPicked` は引き継ぐ）。一覧から開いた場合と同じく、前後の項目へ移れるようにする（インターフェース定義『プレビューを開く』の制約「一覧で場所を表示する」「一覧の並び」）。単体テスト `test_use_preview_search_when_locate_item`（`parametrize`: `tab=decisions&view=table&f.status=保留&id=A-3` で `locateItem('docs')` / `tab=docs&view=board&id=A-3` で `locateItem('docs')`。どちらも履歴の数が変わらず `fromList` が偽から真になり、`tab=docs`・`id=A-3` で `view`・`f.status` が無い / search が変わらない）を持つ"
   ワークスペースルールのペイン: '`setRule({open, closePanel?})` を足す。閉じるときは `rule` を外し（置き換える）、開くときは `rule: "1"` を書いて `id`・`full`・`h` を除外し、`openItem` と同じく履歴に追加して、詳細の履歴（`trail`）の今の位置の後ろに `WORKSPACE_RULE_TARGET` を追加する。`closePanel` が真なら左のパネル（`panel`・`thread`・`review`・`tstatus`・`ttag`）も外す。`closeItem` は `rule` も外す（項目の追加を始めるときに一覧の画面が呼び、ワークスペースルールのペインも閉じる）。単体テスト `test_use_preview_search_when_set_rule`（開くと履歴が 1 増え `id` が外れ `rule` が `"1"`、閉じると `rule` が無い、`closePanel` で `panel` も外れる）を追加する'
   ワークスペースルールの詳細の履歴: "`openItem` は `rule` も除外する。`trail` を持たない履歴の行は、`id` があればその ID、`rule` があれば `WORKSPACE_RULE_TARGET` だけの詳細の履歴にする（`?rule=1` を直接開いたとき）。`backItem`・`forwardItem` は移る先が `WORKSPACE_RULE_TARGET` の行でも同じく `history.go(delta)` で移る（その行の URL が `rule=1` を持つ）。単体テスト `test_use_preview_search_when_rule_in_trail`（`openItem({id: 'D-1'})` の後に `setRule({open: true})`、`backItem()`、`forwardItem()`。`setRule` の後は履歴が 1 増え `rule=1` で `id` が無く、`canBack` が真・`canForward` が偽 / `backItem` の後は `id=D-1` で `rule` が無く `canForward` が真 / `forwardItem` の後は `rule=1` で `id` が無い）を追加する"
-  再利用と新規作成の判定: '`openItem` のうち詳細の履歴へ追加して履歴に追加する処理をファイルの中の関数（`pushTrail({entry, patch, fromList})`）に切り出し、`openItem` と `setRule({open: true})` が共用する。探した単語は `trail`・`openItem`・`setRule`'
+  再利用と新規作成の判定: '`openItem` のうち詳細の履歴へ追加して履歴に追加する処理をファイルの中の関数（`pushTrail({entry, patch, fromList})`）に切り出し、`openItem` と `setRule({open: true})` が共用する。探した単語は `trail`・`openItem`・`setRule`
+
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+
+    | --- | --- | --- | --- |
+
+    | `turnPage`・`showPage`・`replacePages` | page・ページ・setPage・replace・push | `setView`・`setSort`・`setComments`（ほかの値を書き換え、条件に合わせてページを除く） | 別に新規作成する。ページのみを書き換える操作が無い。履歴に積むか置き換えるかと、1 件か全体かの違いは、既存の `setFilters`・`pushFilters` と同じく、引数でなく関数の名前で分ける |
+
+    | `COMMENTS_CLOSED` | thread・review・tstatus・ttag・閉じる | このファイルの 5 か所の、除く値の組 | 既存の 5 か所を置き換える。同じ知識のため 1 か所にまとめる |'
   タブを押して選んだマーカー: |-
     `history.state` に `tabPicked?: boolean` を持ち、今の行の値を `tabPicked: boolean`（無ければ偽）で返却する（インターフェース定義『プレビューを開く』の制約「タブを押して選んだマーカー」）。操作ごとの扱いは次のとおり。
 

@@ -74,7 +74,12 @@ functions:
         expected: '`{page: 1}` / `{page: 2}` / `null` / `{page: 2, status: 保留}` / `{page: 1, status: 完了}`'
 notes:
   単体テスト: 同じフォルダの `list-order-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  使用する側: '検討事項・タスク・資料・記録の表の画面が、表・ボード・カードの描いた並びを `setOrders` し、項目を開くときは `usePreviewSearch` の `openItem({id, fromList: true})` を呼ぶ。詳細パネルは `fromList` が真のときだけ `siblingOf` の結果を `DetailHeader` の `sibling` に渡し、前後は `openSibling` で開く'
+  使用する側: '検討事項・タスク・資料・記録の表の画面が、表・ボード・カードの全てのページの並びと、ボードの列の状態を `setOrders({orders, statuses})` し、項目を開くときは `usePreviewSearch` の `openItem({id, fromList: true})` を呼ぶ。詳細パネルは `fromList` が真のときだけ `siblingOf` の結果を `DetailHeader` の `sibling` に渡し、前後は `openSibling` で開く'
   一覧で場所を表示する: "`useListOrderStore` の state に `locating: {id: string; tab: PreviewTab} | null`（初期は `null`。一覧で、画面に入る位置までスクロールしてフォーカスを移す項目の ID と、その項目を描く画面。依頼するのは、詳細パネルの「一覧で場所を表示する」と、一覧の行・カードにフォーカスがある間の前後の移動（↑・↓・`k`・`j`。モジュール構成『list-screen』『detail-panel』））と、`requestLocate({id, tab})`（`locating` を `{id, tab}` にする）・`finishLocate()`（`null` にする）を加える。`tab` を持たせるのは、別の種類の画面へ移るときに、移る前の一覧がまだ描かれていても依頼を終えないようにするため（モジュール構成『list-screen』）。URL と履歴には持たせない（履歴をたどって戻った一覧でスクロールし直さない）。`clear` は `locating` を変えない（画面を移るときに前の一覧が `clear` を呼んでも、移った先の一覧へ指定する ID を削除しない）。単体テスト `test_list_order_store_when_locate`（`requestLocate({id: 'A-3', tab: 'docs'})` の後に `clear()` しても `locating` が `{id: A-3, tab: docs}` で、`finishLocate()` の後に `null`）を追加する（#759）"
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `pageTurnOf` | page・ページ・並び・position・of | このファイルの `siblingOf`（並びの中の位置と前後）・『paging』の `pageOf`（番号から項目を求める）・`pagesHaving`（ID の集まりからページの番号の並びを求める） | 別に新規作成する。ボードの列の状態を含めた 1 件のページが要り、`orders`・`statuses` の構造の知識はこのファイルが持つ。1 ページの件数は『paging』の `PAGE_SIZE` を使用する |
+    | `statuses` | status・状態・列 | `orders`（列ごとの並び） | 既存を広げる。`orders` のみでは、並びがどの列かを求められない |
 id: MOD-695-5
 visibility: internal

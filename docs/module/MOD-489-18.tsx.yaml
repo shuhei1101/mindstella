@@ -28,9 +28,15 @@ components:
         condition: '`diff=V-2`'
         mock: MSW
         expected: 帯に削除した項目
+      - name: test_decisions_screen_when_paged
+        case: 正常
+        summary: ボードの列をページに分ける
+        condition: '`決定済み` 51 件の記録で `?tab=decisions&page.決定済み=2`'
+        mock: MSW・mdmark の差し替え
+        expected: '`決定済み` の列に 51 件目のカードのみがあり、列の末尾に「決定済みの列のページ」がある'
     container: frontend/src/features/decisions/decisions/decisions-screen.tsx
 notes:
   単体テスト: 同じフォルダの `decisions-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   お気に入り: 一覧の画面の枠から受けた `favorites`・`onToggleFavorite` で、ボードの `ItemCard` に `favorite` を指定する
-  ボード: ボードの表示は `Board`（モジュール構成『board』）に `onOpen` と、保存待ちの追加を開く `onOpenAdded` を指定する。`ItemCard` に `selected`・`onOpen` を指定しない
+  ボード: ボードの表示は `Board`（モジュール構成『board』）に `onOpen` と、保存待ちの追加を開く `onOpenAdded` と、一覧の画面の枠の `content` から受けた `paging`（モジュール構成『list-screen』の補足「ページに分ける」）を指定する。`ItemCard` に `selected`・`onOpen` を指定しない
 visibility: internal

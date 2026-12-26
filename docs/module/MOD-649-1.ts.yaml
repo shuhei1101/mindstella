@@ -246,4 +246,11 @@ functions:
         expected: '`tasks:board` のみが残る / 1 つも残らない'
 notes:
   単体テスト: 同じフォルダの `screen-state-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `readListPages`・`writeListPages` | page・ページ・保持・sessionStorage・read・write | このファイルの `readListScroll`・`writeListScroll`（`{画面}:{表示形式}` ごとの位置） | 別に新規作成する。スクロール位置と、保存する値・削除する条件（絞り込みの変更・並べ替え）が違う。保存領域のキーの作り方と、使えない環境でメモリに持つ処理は既存を共有する |
+    | `dropListPages` | drop・削除・clear・reset | このファイルの `dropLegacyScreenState`（端末の保存領域に残った旧の条件を削除する） | 別に新規作成する。対象の保存領域とキーが違う |
+
+    保持先は、判定フローチャート『画面状態の保持先』で `sessionStorage` に決める。`persist` のストアを新設せず、同じ保存領域を持つこのファイルを広げる。
 visibility: internal

@@ -491,6 +491,7 @@ notes:
     | `_inspect_includes`（取り込み先のたどり） | include・取り込み・再帰・循環 | 『[builder.py](id:MOD-489-152)』の `collect_include_texts`（取得できたものを集める） | 別に新規作成する。マーカーの取り出しと取り込み先の解決は『checker.py』の関数を共有する。候補は警告の行と循環を持たず、広げると分岐用の引数が増える |
     | `_is_shown`・`SHOWN_KINDS`・`HIDDEN_KINDS` | 警告の種類・kind・unknown_mark | 無い | 別に新規作成する |
     | `PREVIEW_FEATURES` | features・MDMARK_FEATURES | プレビューの『body-links.ts』の `MDMARK_FEATURES`（TypeScript） | 別に新規作成する。Python から参照できないため、一致を単体テストで確認する |
+    | `CHECK_SETTINGS` | check・idLinks・warn・点検の設定 | このファイルの `PREVIEW_FEATURES`（プレビューと一致させる `features`） | 別に新規作成する。プレビューに無い、点検のみの設定のため、`PREVIEW_FEATURES` には含めない |
     | `warning_lines` | 行・エラー・lines | 『[commands.py](id:MOD-489-176)』の `open_task_lines` | 別に新規作成する。対象のデータが違う |
     | 内部関数（`_load_records`・`_read_waiting`・`_markdown_body`・`_require_readable_kind`・`_mdmark_settings`・`_markdown_bodies`・`_write_config`・`_run_checks`・`_merge_issues`・`_is_changed`・`_status_of`・`_ordered`・`_include_problem`） | markdown・config・merge・changed・order | 無い | 別に新規作成する。`inspect_bodies` と `settle_inspection` の工程を分けたもの |
 

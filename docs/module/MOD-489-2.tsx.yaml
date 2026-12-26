@@ -247,7 +247,7 @@ components:
       - name: test_preview_shell_when_favorite_prefs_changed
         case: 正常
         summary: お気に入りの指定を変えると、全ての画面のページを 1 ページ目に戻す
-        condition: '`docs:cards` と `tasks:board` の 2 ページ目を保持する。`parametrize`: 51 件の資料を `page=2` で開き `favoritesFirst: false` にする / 同じく `favoritesOnly: true` にする / 概要で `favoritesOnly: true` にする / `page=2` で開いて何も変えない / `page=2` で `minimap: false` にする'
+        condition: '`docs:cards` と `tasks:board` の 2 ページ目を保持する。`parametrize`: 101 件（お気に入り 51 件）の資料を `page=3` で開き `favoritesFirst: false` にする / 同じく `favoritesOnly: true` にする / 概要で `favoritesOnly: true` にする / 同じ資料を `page=2` で開いて何も変えない / 同じく `minimap: false` にする'
         mock: MSW・`localStorage`・`sessionStorage`
         expected: 前の 2 つは `page` が無く履歴の数が同じで、保持しているページが無い / 保持しているページが無い / 後の 2 つは `page=2` と保持しているページが残る
     container: frontend/src/app/preview-shell.tsx
@@ -388,6 +388,6 @@ notes:
     | ドロワーを開いて概要のタブへ移り、コメントの一覧を開いて閉じ、タスクのタブへ戻る | ドロワーは開かない |
     | コメントの一覧を開いてスレッドの向けた項目を押し、詳細パネルと一覧を閉じてドロワーを開き、ブラウザの「戻る」を押す | コメントの一覧が開き、ドロワーが無い |
   後ろになった左のパネルのフォーカス: 内部のフック `useRaisedPanelFocus(leftInert)` に、`inertScopeOf` の `left` を指定する。`leftInert` が真になった後の `useEffect` で、フォーカスが `body` か `inert` の要素の中にある場合のみ、`raisedPanelHeading()`（モジュール構成『focus-targets』）へスクロールさせずに移す。ワークスペースルールのペインと詳細の全画面のように、中身が自分でフォーカスを移した場合は動かさない。左のパネルを操作できる幅（901px 以上）では、押した要素に残す
-  一覧のページとお気に入りの指定: '`SearchNormalizer` は、`usePrefs` の `favoritesFirst`・`favoritesOnly` が前の描画と異なる場合に、`dropListPages(null)`（『screen-state-store』）で全ての画面の保持しているページを削除し、URL に `page` か `pages` があれば `replacePages({})` で 1 ページ目に戻す（インターフェース定義『プレビューを開く』の制約「一覧のページ」「一覧のページの保持」）。表示の設定は一覧を持たない画面でも変えられるため、常に描く外枠が受け持つ。最初の描画では何もしない'
+  一覧のページとお気に入りの指定: '`SearchNormalizer` は、`usePrefs` の `favoritesFirst`・`favoritesOnly` が前の描画と異なる場合に、`dropListPages(null)`（『screen-state-store』）で全ての画面の保持しているページを削除する（インターフェース定義『プレビューを開く』の制約「一覧のページの保持」）。表示の設定は一覧を持たない画面でも変えられるため、常に描く外枠が受け持つ。最初の描画では何もしない。URL の `page`・`pages` は書き換えない。今の画面を 1 ページ目に戻す処理は、範囲を超えたページの置き換えと競合しないよう、『list-screen』の 1 つの `useEffect` が受け持つ'
   通知とページの切り替えの位置: '画面の下の通知（`.status`・`.alert`）の下端は、一覧のページの切り替えがある間のみ、切り替えの上にする（`preview-shell.module.css` の `:has([data-list-pager])`）。コメントの一覧が画面の幅いっぱいに出る幅（lg 未満）では、一覧の中の切り替え（`data-narrow`）の上端から 16px 上にする。新規スレッドの入力の高さが変わるため、位置は CSS の anchor positioning（`anchor-name: --narrow-list-pager`）で求め、対応しないブラウザでは 144px に固定する。jsdom はレイアウトを持たないため、重ならないことは結合テストで確認する'
 visibility: internal

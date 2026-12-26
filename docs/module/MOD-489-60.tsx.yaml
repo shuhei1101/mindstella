@@ -80,7 +80,7 @@ components:
     container: frontend/src/shared/components/board.tsx
 notes:
   単体テスト: 同じフォルダの `board.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  日時と並べ替え: '`ItemCard` は種類・状態の行の次に `ItemDates`（モジュール構成『item-dates』）を描く。`Board` は `sort` を受け、各列の中を `sortRows` で並べる。カードを押して開くときは、開いたカードの列の描いた並びの ID を `onOpen({id, order})` で使用する側へ知らせる（#186・#364）。単体テストに `test_board_when_sorted`（`sort=-updated` で列の中が更新日時の新しい順）・`test_board_when_open_order`（カードを押すとその列の並びが渡る）を追加する'
+  日時と並べ替え: '`ItemCard` は種類・状態の行の次に `ItemDates`（モジュール構成『item-dates』）を描く。`Board` は `sort` を受け、各列の中を `sortRows` で並べる。カードを押して開くときは、開いたカードの列の、全てのページの並びの ID を `onOpen({id, order})` で使用する側へ知らせる（#186・#364）。単体テストに `test_board_when_sorted`（`sort=-updated` で列の中が更新日時の新しい順）・`test_board_when_open_order`（カードを押すとその列の並びが渡る）を追加する'
   お気に入りの星: '`ItemCard` は `favorite`（`{on, onToggle, disabled}`。`disabled` はそのまま部品へ指定する）を受け、指定されたときだけ部品『お気に入りの星』をカードの右上に配置し（タイトルの `::after` より前面）、カードの右の余白を星の分だけ広げる。タイトルは長い英単語でも折り返す（`overflow-wrap: anywhere`）。ストーリーに部品設計の `FavoriteOff`・`FavoriteOn`・`FavoriteLongTitle` を追加し、単体テスト `test_item_card_when_favorite`（星を押すと `onToggle` だけが呼ばれ `onOpen` は呼ばれない）を追加する'
   案の選択のマーカー: '`Board`・`ItemCard` は `chosen`（`ReadonlySet<string>`、省略可）を受け、項目の ID を含むときカードの一番下の行のコメントのマーカーの前に部品『案の選択のマーカー』（`ChoiceMark`）を配置する。ストーリーに部品設計の `Chosen`・`ChosenWithComments` を追加し、単体テスト `test_item_card_when_chosen`（`chosen` に含むカードだけに読み上げ名「案を選択済み」があり、コメントのマーカーより前に並ぶ）を追加する'
   mdmark のビュー: '`Board` の背景のドラッグを `<mdmark-view>` の `dragScroll` に任せ、単体テスト `test_board_when_drag_background`・`test_board_when_drag_starts_on_card` を削除する。`Board` は `onOpen` に加えて `onOpenAdded` を受ける。`ItemCard` から `selected`・`onOpen` とタイトルのボタンを削除し、`addedCards({edit, statuses})` は `onOpen` を持たない行を返却する。`AddedCard` はボードの中ではボタンを持たない。単体テスト `test_item_card_when_favorite` は、星を押すと `onToggle` だけが呼ばれ `click` がカードの外へ伝わらないことを確かめる'
@@ -94,4 +94,9 @@ notes:
     列の末尾には `ListPager`（`compact`）を配置し、見出しの件数は、全てのページの件数に保存待ちの追加の件数を加えた値にする。`<mdmark-view>` はどちらの機能も持たないため、機能が公開されるまでは、ファイルの中のフック `useColumnFooters` が、描かれた列（`.mdmark-view-column`）を `MutationObserver` で見つけて、状態ごとの要素を末尾に追加し、件数（`.mdmark-view-column-count`）を書き換える。mdmark が列の末尾と件数の機能を公開したら、この作業のマージの前に置き換え、`useColumnFooters` を削除する。
 
     ページを切り替えると `items` が変わり、mdmark が列を描き直す。描き直しの後の次の描画（`requestAnimationFrame`。ルーターが一覧のスクロール位置を戻した後）に、前の描画とページが異なる列の先頭をボードの上端に合わせ、押したボタンにフォーカスを戻す。押した番号が省かれた場合は、今のページの番号へ移す。`useListOrderStore` の `locating` が `null` でない間は、項目への移動がスクロールを受け持つため、先頭へ合わせない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `BoardPaging` | paging・page・ページ・PageTurn | 『paging』の `ListPages`（URL のページの値）・`PageTurn`（1 回の切り替え） | 別に新規作成する。列ごとの取得と切り替えの関数をまとめた props の型で、値の型ではない |
+    | `useColumnFooters` | footer・列・件数・MutationObserver | このファイルの `scrollRef` を付ける処理（`.mdmark-view-board` を `MutationObserver` で見つける） | 別に新規作成する。候補は 1 つの要素に ref を付けるのみで、列ごとの要素の追加と件数の書き換えを持たない。mdmark の機能が公開されたら削除する |
 visibility: internal

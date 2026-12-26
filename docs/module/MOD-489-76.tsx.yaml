@@ -117,6 +117,18 @@ components:
         condition: 101 件の表で、R-51 を変更した時点の差分を表示し、表示から抜ける
         mock: MSW
         expected: 2 ページ目の読み上げの名前が「2 ページ（変更あり）」で、抜けると「2 ページ」になる。今のページは変わらない
+      - name: test_list_screen_when_favorite_prefs_changed
+        case: 正常
+        summary: お気に入りの指定を変えると、範囲を超えるページでも 1 ページ目に戻す
+        condition: '資料 101 件（お気に入り 51 件）のカードを `page=3` で開く。`parametrize`: `favoritesOnly: true` にする / `favoritesFirst` を変える / お気に入りの星を 1 つ押す'
+        mock: MSW・`localStorage`・ルーターのメモリの履歴
+        expected: '`page` が無く、先頭の 50 件が並ぶ / 同じ / `page=3` のまま。どれも履歴の数が変わらない'
+      - name: test_list_screen_when_default_view
+        case: 正常
+        summary: 既定の表示形式を、切り替えのボタンの並びによらずに決める
+        condition: '`tab=tasks` で `view` が無く、`views` を表・ボードの順に指定する'
+        mock: MSW・mdmark の差し替え
+        expected: ボードを描き、「ボード」のボタンが押された状態
 notes:
   プリセットの保存と絞り込みの候補: "ドロワーの `presetSave` に、`hasOtherConditions`（`filters` に `tags` 以外の条件か文字の条件があるか）と `onSave`（`usePresetSave(tagExpr)`）を渡す（配る書き出しでは渡さない）。描いている間は、ドロワーに渡す `drawerGroups` の結果（タグの条件の `key` は `tags`）と、`apply({key, value})`（値を `filters[key]` に加えて `setFilters({filters: …, push: true})`。既にあれば何もしない。`tags` は `addTag`）を、後片付けつきの `useEffect` で `useFilterCandidatesStore` の `publish` に渡し、外したときに `clear` を呼ぶ。単体テスト `test_list_screen_when_candidates`（描いた後にストアの `groups` がドロワーと同じで、`apply({key: 'status', value: '保留'})` で URL に `f.status=保留` が入り履歴が 1 つ増える。外すと `groups` が空）を追加する"
   お気に入り: '`useFavorites`（モジュール構成『use-favorites』）を使用し、表の列の先頭に `favoriteColumn({favorites: ids, onToggle: toggle})` を加える。`only` が真なら絞り込みの後の行を `favoritesOnly` で絞り（カード・ボード・表のどれでも）、条件のチップと表に `onClearFavoritesOnly`（`clearOnly`）を指定する。表示形式がカードで `first` が真のときだけ、並べ替えたカードを `favoritesFirst` で先頭に並べ（ボードは並びを変えない）、その並びを `shown` と詳細の一覧の並びに使用する。`content` に `favorites`（`ids`）・`favoritesFirst`（`first`）・`onToggleFavorite`（`toggle`）を指定する。`disabled` を表の列（`favoriteColumn({favorites: ids, onToggle: toggle, disabled})`）・ボードのカードの `favorite.disabled`・資料のカードの `favoritesDisabled` に指定する。単体テスト `test_list_screen_when_favorites`（カードでお気に入りが先頭、`favoritesOnly: true` でお気に入りだけとチップ「お気に入りのみ」が出る）を追加する'
@@ -137,6 +149,8 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 行・カードの ↑・↓ の処理（ファイルの中のフック `useArrowSiblings`） | ArrowUp・前後・sibling・shortcut | `useShortcut`（画面全体のキー）、`tab-order-list` のつまみの ↑・↓（並べ替え）、`<mdmark-view>` のカードの ↑・↓（フォーカスの移動のみ） | 別に新規作成する。フォーカスがある行に限るキーで、画面全体のショートカットとは範囲が異なる。前後は `siblingOf`、移動は `openSibling`・`requestLocate` を使用する |
+    | `isDefaultSort` | sort・default・initial・既定・並べ替え | 『card-sort』の `cardSortFromParam`・`cardSortToParam`（URL の値とカードの並べ替えを変換する） | 別に新規作成し、カードとボードの判定は `cardSortToParam` を使用する。表の並べ替えを含めた真偽値が要り、既存を広げると表示形式で分ける引数が増える |
+    | 既定の表示形式 | view・default・既定・VIEWS | このファイルの `views?.[0]?.key`・『preview-search』の `defaultViewOf` | `defaultViewOf` を使用し、このファイルの式を置き換える |
     | 狭い幅の判定 | 幅・901・900・breakpoint・resizableFrom | `DETAIL_PANEL_WIDTH.resizableFrom`（幅の区切りを出す幅。それより狭いと詳細パネルが画面いっぱいに重なる） | 既存を使用する |
   項目追加のボタンの属性: 項目追加のボタン（`AddItemButton`）に `data-focus="add-item"` を付ける（モジュール構成『focus-targets』の `addItemButton` が検索する）
   項目追加で開いた経路の記録: 項目の追加の入力を開くときに、`useRightEntryStore`（モジュール構成『right-entry-store』）の `enter(false)` を呼ぶ
@@ -151,7 +165,7 @@ notes:
     | 詳細の一覧の並び | 全てのページの並びと、ボードの列の状態を `setOrders({orders, statuses})` に指定する |
     | 件数 | ドロワーの件数は、今までどおり全ての行から数える |
     | 差分の表示 | 追加・変更のマーカーを持つ ID を `pagesHaving` に指定し、`ListPager` の `changedPages` にする。ボードには `paging.changed` で指定する |
-    | 範囲を超えたページ | 記録を読み込んだ後に『paging』の `fitPages` で判定し、`null` でなければ `replacePages` で置き換える。置き換える前の描画でも、`pageOf` が最後のページの項目を返却する |
+    | お気に入りの指定の変更と、範囲を超えたページ | 記録を読み込んだ後の 1 つの `useEffect` で、次の順に 1 つだけ実行する。`favoritesFirst`・`favoritesOnly` が前の描画と異なれば（最初の描画を除く）、`page` か `pages` がある場合に `replacePages({})` で 1 ページ目に戻す。同じなら、『paging』の `fitPages` で判定し、`null` でなければ `replacePages` で置き換える。URL を置き換える箇所を分けると、変更前の search で判定した置き換えが後に残り、1 ページ目に戻らない。置き換える前の描画でも、`pageOf` が最後のページの項目を返却する |
   ページの保持: |-
     今のページを、`writeListPages({tab, view, pages})`（『screen-state-store』）で画面と表示形式の組ごとに保持する（制約「一覧のページの保持」）。
 
@@ -159,4 +173,5 @@ notes:
     - 並べ替えが、その表示形式の既定と異なる間は、空の値を書いてその組のページを削除する。表は `sort` が無い場合、カードとボードは `sort` が無い・受け付けない値・`INITIAL_CARD_SORT` と同じ場合を既定とする（ファイルの中の関数 `isDefaultSort({view, sort, initial})`）
     - 表示形式の切り替えは、切り替える先で並べ替えが既定の場合のみ `readListPages` の値を、それ以外は空の値を、`setView({view, pages})` に指定する
   ページを切り替えた後のスクロール: 画面と表示形式が同じまま今のページが変わった場合（切り替え・戻る・進む・条件の変更・範囲を超えたページの置き換え）、次の描画（`requestAnimationFrame`）でカード・表の縦のスクロール位置を 0 にする。横の位置は変えない。ルーターの `scrollRestoration` が、描画の後に一覧の位置を移る前の位置へ戻すため、待たないと先頭から表示されない。`locating` が `null` でない間は、項目へのスクロールを優先して何もしない。ボードは『board』が列ごとに扱う。画面か表示形式を移った場合は、`useListScroll` に今のページを指定して位置を戻す
+  既定の表示形式: '`search.view` が無い場合の表示形式は、`views` の先頭ではなく、『preview-search』の `defaultViewOf(tab)` で決める（`null` は一覧を持たない画面のため、この部品では返却されない）。画面を移る際に付ける保持しているページと、一覧が描く表示形式を、同じ値から決めるため。`views` は、切り替えのボタンの並びと文言のみに使用する'
 visibility: internal
