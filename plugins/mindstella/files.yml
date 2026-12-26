@@ -1389,6 +1389,14 @@ files:
   tags:
   - tool:yaml
   - topic:決まり
+- path: content/workspace-rules.md
+  name: 共通の決まりの原本
+  description: 全てのワークスペースの CLAUDE.md が取り込む共通の決まりを、開発ルール・暫定ルール・用語の表で持ち、全てのワークスペースに適用する決まりを追記・修正する際に参照する。
+  tags:
+  - topic:決まり
+  - topic:ワークスペースルール
+  - topic:ワークスペース
+  - tool:claude-code
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

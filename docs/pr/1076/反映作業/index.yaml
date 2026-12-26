@@ -1,5 +1,5 @@
 端末の設定の追加:
-  説明: "端末の設定 ~/.config/mindstella/settings.yaml（今は無い）へ、共通の決まりの原本を参照する作業ツリーのパスを追加する。キーは repository.path、値は develop の worktree の絶対パス /home/shuhei2441/repo/mindstella/.claude/worktrees/develop にする。既にファイルがある場合は、同じ場所へバックアップを取ってから追加し、ほかのキーは変更しない"
+  説明: "端末の設定 ~/.config/mindstella/settings.yaml（2026-12-27 の時点で preview.public_url を持つ）へ、共通の決まりの原本を参照する作業ツリーのパスを追加する。キーは repository.path、値は develop の worktree の絶対パス /home/shuhei2441/repo/mindstella/.claude/worktrees/develop にする。既にファイルがある場合は、同じ場所へバックアップを取ってから追加し、ほかのキーは変更しない"
   タグ: [設定]
   実行者: planner
   時期: マージの後

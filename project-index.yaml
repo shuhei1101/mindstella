@@ -25,6 +25,7 @@ direct_commit:
     - api
     - library
     - test_procedure
+    - glossary
     - index
     - files_guide
     - files_root
@@ -161,6 +162,16 @@ documents:
     metadata:
       name: title
       visibility: visibility
+  - id: glossary
+    title: 用語集
+    paths: ["docs/glossary/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/glossary.schema.yaml
+      ref: design-schemas/v14.1.0
+    records: terms
+    alias_type: term
   - id: index
     title: 目次
     paths: ["docs/**/index.yaml"]
@@ -337,6 +348,9 @@ nav:
     - title: リファレンス
       items:
         - auto: {document: files_guide, filter: {field: category, op: eq, values: [リファレンス]}}
+        - group: 用語集
+          items:
+            - auto: {document: glossary}
     - title: PR ドキュメント
       items:
         - group: '#800〜'

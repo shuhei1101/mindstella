@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/design/glossary.schema.yaml
+id: GLO-1076-1
+visibility: internal
+title: 用語集
+lead: MindStella のワークスペース・記録・セッション・決まり・設定の用語。
+terms:
+  - id: mindstella-workspace
+    name: MindStella のワークスペース
+    description: 1 つの話し合いの記録を持つフォルダ。`.mindstella/config.yaml` を持ち、検討事項・タスク・調査・資料・用語集・メモ・会話ログの YAML と本文を配置する。
+  - id: mindstella-session
+    name: MindStella のセッション
+    description: MindStella が tmux のペインの中で起動する Claude Code。1 つのワークスペースに 1 つのみで、プレビューから送信したコメントを受け取る。
+  - id: mindstella-preview
+    name: MindStella のプレビュー
+    description: 常駐サーバーがワークスペースの記録を配信する画面。利用者が記録を参照し、コメント・案の選択・編集を送信する。
+  - id: workspace-rule
+    name: ワークスペースルール
+    description: ワークスペースの直下の `CLAUDE.md`。そのワークスペースの MindStella のセッションに守らせる決まりを、開発ルール・暫定ルール・用語の表で持ち、先頭で共通の決まりの原本を取り込む。
+  - id: shared-rules
+    name: 共通の決まりの原本
+    description: 全てのワークスペースに共通の決まりを持つ、mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md`。ワークスペースルールの先頭の取り込みの行が参照し、直コミットで修正すると全てのワークスペースに反映される。
+  - id: always-rules
+    name: 毎回守らせる決まり
+    description: '`rules.yaml` に記載し、起動・再開の注入文と、コメント・案の選択が届いた際の入力に毎回含める決まり。全てのワークスペースに適用するファイルと、1 つのワークスペースのみに適用するファイルがある。'
+  - id: base-system-prompt
+    name: 土台のシステムプロンプト
+    description: 全ての MindStella のセッションに、作成・再起動の際に指定する、プラグインが持つシステムプロンプト。ワークスペースごとの追加のシステムプロンプトを後ろに重ねる。
+  - id: flow-document
+    name: 進め方の文書
+    description: ワークスペースの設定の `flow` が指す、話し合いの工程を定めた project-index の文書。MindStella のセッションが起動のたびに参照する。
+  - id: awaiting-thread
+    name: 取り込み待ち
+    description: AI が取り込み済みにしていない利用者の書き込みを持つスレッドの状態。スレッドがオープンかクローズかは問わない。
+  - id: thread-keep
+    name: スレッドの残す指定
+    description: 話が済んだスレッドを、クローズにせずオープンのまま残すと決めた記録。次の書き込みまで、手番を返す `commit` の検査の対象から除外する。
+  - id: feedback-check
+    name: 指摘の登録漏れの確認
+    description: 取り込んだ利用者の書き込みごとに、指摘をタスクに登録したかの指定を求め、指定が無い間は手番を返す `commit` を拒否する、ワークスペースの設定（`feedback_check`）。
+    aliases:
+      - 指摘の登録の検査
+  - id: change-set
+    name: 書き換えのまとまり
+    description: '`commit` が、最後のまとまりより後の記録の変更に、日時と一言の説明を付けて 1 つにまとめた記録。ID は `V-` で始まり、プレビューの変更履歴に並ぶ。'
+  - id: pending-edit
+    name: 保存待ちの編集
+    description: プレビューで利用者が変更し、まだ記録に書き込んでいない項目・設定・ワークスペースルールの編集。`edits.yaml` に保存する。
+  - id: review-comment
+    name: レビュー中のコメント
+    description: プレビューで利用者が記載し、まだ送信していないコメント。`comments.yaml` に保存し、まとめて送信するとスレッドになる。
+  - id: recommended-marker
+    name: 推奨のマーカー
+    description: 検討事項の案のうち、AI が推奨する 1 つに付けるマーカー（`options[].recommended`）。採用した案（`adopted`）とは別に持つ。
+  - id: external-doc
+    name: 外部の資料
+    description: ほかの project-index の配信元の文書を、本文を複製せずにワークスペースの資料として登録したもの。資料の `external` が配信元・ブランチ・パスを持つ。
+  - id: filter-preset
+    name: 絞り込みのプリセット
+    description: タグの条件に名前を付けてワークスペースの設定に保存したもの。プレビューの絞り込みのドロワーの先頭に並ぶ。
+  - id: distributed-export
+    name: 配る書き出し
+    description: ワークスペースの記録とプレビューの画面を、常駐サーバーなしで開ける 1 つの HTML にまとめたもの。書き込む操作は表示しない。
+  - id: home-settings
+    name: mindstella のホームの設定
+    description: 端末ごとに 1 つの `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml`。claude-balancer の接続先・プレビューの公開 URL の基底・共通の決まりの原本を参照する作業ツリーのパスなどを持ち、常駐サーバーが起動時に参照する。
