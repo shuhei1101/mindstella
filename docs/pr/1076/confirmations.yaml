@@ -1,0 +1,19 @@
+confirmations:
+  - topic: 共通の決まりの原本を参照する方法
+    decision: CLAUDE.md の先頭に、原本を取り込む行を追加する（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060939934
+  - topic: 作成済みのワークスペースの CLAUDE.md の扱い
+    decision: 次に MindStella のセッションを起動する直前に、取り込みの行のみを追加し、今の決まりと表は書き換えない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060940364
+  - topic: 共通の決まりの原本の公開
+    decision: 公開のリポジトリに配置し、公開できない内容は原本に記載せず、各ワークスペースの CLAUDE.md に記載する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060940792

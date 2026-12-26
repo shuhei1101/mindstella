@@ -257,8 +257,6 @@ scenarios:
       - 原本のファイルの中身が、作成を呼ぶ前と同じである
       - 同じフォルダでもう一度作成を呼んでも、取り込みの行が増えない
     test: test_normal_when_shared_rules_configured
-    notes:
-      前提にした案: 要件の `未確定` のうち、`CLAUDE.md` の先頭で原本を取り込む案（推奨の B）で記載した。ユーザーへの確認の後に確定する
   - name: 正常シナリオ（記録が既にあるワークスペースに共通の決まりの原本を取り込む）
     setup:
       - name: Mock
@@ -285,8 +283,6 @@ scenarios:
       - '`CLAUDE.md` の 1 行目が原本を取り込む行である'
       - '`CLAUDE.md` の追加した行より後ろが、開く前の中身と一字一句同じである'
     test: test_normal_when_shared_rules_added_to_existing
-    notes:
-      前提にした案: 要件の `未確定` のうち、既存の `CLAUDE.md` に取り込みの行のみを追加する案（推奨の A）で記載した。ユーザーへの確認の後に確定する
   - name: 正常シナリオ（共通の決まりの原本が無い）
     setup:
       - name: Mock
