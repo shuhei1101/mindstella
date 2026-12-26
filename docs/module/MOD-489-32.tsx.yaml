@@ -131,6 +131,12 @@ components:
         condition: '`parametrize`: `inert` が真 / 偽'
         mock: MSW
         expected: '`aside` が `inert` を持つ / 持たない'
+      - name: test_detail_panel_when_sibling_on_other_page
+        case: 正常
+        summary: 別のページの前後の項目へ移ると、ページも書き換える
+        condition: 'R-1〜R-51 の並びをストアに持ち、一覧から開いた R-50 の詳細パネルで、`parametrize`: 次の項目へ移るボタン / `j`。続けて前の項目へ移る'
+        mock: MSW・ルーターのメモリの履歴
+        expected: 位置が「50 / 51」。移ると `id=R-51`・`page=2`、戻ると `id=R-50` で `page` が無い。履歴は 1 つずつ増える
     container: frontend/src/features/detail/detail-panel/detail-panel.tsx
 notes:
   単体テスト: 同じフォルダの `detail-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -158,4 +164,5 @@ notes:
   詳細の中からの移動: '`DetailContent` の中のリンクと、一覧の並びの前後への移動では、`openItem`・`openSibling` に `within: true` を指定する（モジュール構成『use-preview-search』の「右のパネルを開いた経路の記録」）。詳細の全画面も同じ'
   後ろの画面の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `right`）を加え、`aside` の `inert` に指定する'
   後ろになった左のパネルのフォーカス: タイトルの `h2` に `tabIndex={-1}` を指定し、外枠がフォーカスを移せるようにする（モジュール構成『preview-shell』の補足「後ろになった左のパネルのフォーカス」）
+  前後の項目のページ: '前後の項目へ移るときは、`useListOrderStore` の `orders`・`statuses` と『list-order-store』の `pageTurnOf` で移る先の項目のあるページを求め、`openSibling({id, within: true, turn})` に指定する。フォーカスが詳細パネルにある場合も、後ろの一覧はそのページに切り替わる。「一覧で場所を表示する」は、`locateItem` と `requestLocate` を呼ぶのみにし、ページは依頼を受けた『list-screen』が切り替える（別の画面へ移る場合は、移った先の並びを描くまでページを求められないため）'
 visibility: internal
