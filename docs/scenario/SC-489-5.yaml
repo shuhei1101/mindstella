@@ -1208,7 +1208,7 @@ scenarios:
       - ペインを閉じると、TH-1 を開いたままのコメントの一覧が前面に戻り、フォーカスが押した「CLAUDE.local.md」にある
       - 幅 390px では、ペインが画面全体を覆うコメントの一覧より前面に出て、閉じると TH-1 を開いたままのコメントの一覧へ戻る
       - 幅 390px でペインが前面に出ている間は、Tab を押しても後ろのコメントの一覧の部品にフォーカスが移らない
-    test: test_normal_when_workspace_rule_opened_from_comments
+    test: test_normal_when_local_rule_opened_from_comments
   - name: 正常シナリオ（スレッドの一覧のページを切り替える）
     setup:
       - name: Mock

@@ -434,7 +434,7 @@ scenarios:
       - 再読み込みした後と、同じ URL を開いた別のタブで、ワークスペースルールを選んだペインが開く
       - ローカルルールに切り替えると、R2 の表が出て、「編集する」が出る
       - 原本の中身が、ペインを開く前と同じである
-    test: test_normal_when_shared_rule_read
+    test: test_normal_when_workspace_rule_read
   - name: 正常シナリオ（ワークスペースルールが配置されていない）
     setup:
       - name: Mock
@@ -465,7 +465,7 @@ scenarios:
       - 通常のファイルの場合は、その本文と、原本へのリンクでないため、ほかのワークスペースの修正が反映されないことが出る
       - 参照先の無いリンクの場合は、原本のファイルが無いことと、リンクの向き先のパスが出る
       - どの場合も、ローカルルールに切り替えると、ローカルルールを参照・編集できる
-    test: test_normal_when_shared_rule_not_linked
+    test: test_normal_when_workspace_rule_not_linked
 test_file: tests/e2e/単一ユースケース/test_workspace_rule_edit.py
 notes:
   E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、CLAUDE.local.md を読み込んで確認する。MindStella のセッションが CLAUDE.local.md を読み込むことは Claude Code の仕組みで、確認しない

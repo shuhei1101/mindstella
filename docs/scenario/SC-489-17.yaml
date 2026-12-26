@@ -697,8 +697,8 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ。端末の設定が、ワークスペースルールの原本を持つ一時フォルダの作業ツリーを指す
       - name: 直下に CLAUDE.md を持つワークスペース
-        description: この移し替えの手順を実行していないワークスペース。直下に通常のファイルの CLAUDE.md を持ち、CLAUDE.local.md を持たない。レビュー中のコメント・下書き・保存待ちの編集・スレッドを 2 件ずつ持ち、それぞれの 1 件の向けた先が CLAUDE.md、もう 1 件の向けた先が検討事項 D-1
-        notes: YAML と CLAUDE.md を直接記載して作る。CLAUDE.md を向けた値は、`workspace-rule` と、その前の値 `local-rule` を `parametrize` で分ける。CLAUDE.md は、見出し `# ワークスペースルール` と、対象・決まり・出典の 1 つの表を持つ
+        description: この移し替えの手順を実行していないワークスペース。直下に MindStella の決まりのファイルの CLAUDE.md を持ち、CLAUDE.local.md を持たない。レビュー中のコメント・下書き・保存待ちの編集・スレッドを 2 件ずつ持ち、それぞれの 1 件の向けた先が CLAUDE.md、もう 1 件の向けた先が検討事項 D-1
+        notes: YAML と CLAUDE.md を直接記載して作る。CLAUDE.md を向けた値は、`workspace-rule` と、その前の値 `local-rule` を `parametrize` で分ける。CLAUDE.md の中身は、見出し `# ワークスペースルール` の表 / 先頭の取り込みの行と見出し `# ローカルルール` の表 / 取り込みの行のみ を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -728,7 +728,8 @@ scenarios:
       - name: Mock
         description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
       - name: 両方のファイルを持つワークスペース
-        description: この移し替えの手順を実行していないワークスペース。直下に通常のファイルの CLAUDE.md と、決まりを持つ CLAUDE.local.md の両方を持つ
+        description: この移し替えの手順を実行していないワークスペース。直下に見出し `# ワークスペースルール` を持つ CLAUDE.md と、決まりを持つ CLAUDE.local.md の両方を持つ。CLAUDE.md の本文の文を選んだレビュー中のコメントと、CLAUDE.md の保存待ちの編集を 1 件ずつ持つ
+        notes: 選んだ文は、CLAUDE.local.md の本文に無い
     flow: |-
       <!-- map -->
 
@@ -748,9 +749,97 @@ scenarios:
       <!-- /map -->
     expected:
       - CLAUDE.md と CLAUDE.local.md が、どちらも移し替える前と同じ通常のファイルと中身である
-      - 移し替えの報告と、次のセッションの起動の注入文に、CLAUDE.md の決まりを移していないことがある
+      - 移し替えの報告と、次のセッションの起動の注入文に、CLAUDE.md の決まりを移していないことと、その理由がある
+      - コメントと編集の `target` が、どちらもローカルルールの値である
+      - コメントを送信すると、選んだ文が CLAUDE.local.md の本文に無い理由で断られ、コメントは残る
+      - 編集を保存すると、溜めた後に中身が書き換わっている理由で断られ、CLAUDE.local.md の中身は変わらない
       - ワークスペースのバージョンが、今のバージョンになる
     test: test_normal_when_both_rule_files_exist
+  - name: 正常シナリオ（直下の CLAUDE.md が利用者のファイル）
+    setup:
+      - name: Mock
+        description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
+      - name: 利用者の CLAUDE.md を持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。直下の CLAUDE.md が、MindStella の決まりのファイルでない。CLAUDE.local.md は無い。CLAUDE.md に向けたスレッドを 1 件持つ
+        notes: CLAUDE.md は、リポジトリの説明の見出しと本文 / リポジトリの説明の後ろに見出し `# ワークスペースルール` の表 / ほかのファイルを指すリンク を `parametrize` で分ける
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 記録を移し替え、CLAUDE.md は変更しない
+        SV-->>CL: ワークスペースの ID と、CLAUDE.md を移していないことを持つ移し替えの報告
+        SV->>CC: 起動の注入文で、移し替えの報告を渡す
+      ```
+
+      <!-- /map -->
+    expected:
+      - CLAUDE.md が、移し替える前と同じ種類（通常のファイルかリンク）と中身である
+      - CLAUDE.local.md が作成されていない
+      - 移し替えの報告と、次のセッションの起動の注入文に、CLAUDE.md を移していないことと、その理由がある
+      - スレッドの `target` がローカルルールの値である
+      - ワークスペースのバージョンが、今のバージョンになる
+    test: test_normal_when_claude_md_owned_by_user
+  - name: 正常シナリオ（直下に CLAUDE.local.md のみがある）
+    setup:
+      - name: Mock
+        description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
+      - name: CLAUDE.local.md のみを持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。直下に、決まりを持つ CLAUDE.local.md を持ち、CLAUDE.md を持たない。レビュー中のコメント・下書き・保存待ちの編集・スレッドを 1 件ずつ持ち、`target` が全て `workspace-rule`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 4 つの記録の前の値を、ローカルルールの値へ書き換える
+        SV->>WS: CLAUDE.md を、ワークスペースルールの原本へのシンボリックリンクとして配置する
+        SV-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - CLAUDE.local.md の中身が、移し替える前と同じである
+      - CLAUDE.md が、ワークスペースルールの原本を指すシンボリックリンクである
+      - 4 つの記録の `target` が、全てローカルルールの値である
+      - '`check` が問題を 0 件で返却する'
+    test: test_normal_when_only_local_rule_file_exists
+  - name: 正常シナリオ（原本の場所の設定が無い端末で CLAUDE.md を移す）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ。端末の設定が、ワークスペースルールの原本の場所を持たない
+      - name: 直下に CLAUDE.md を持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。直下に見出し `# ワークスペースルール` を持つ CLAUDE.md を持ち、CLAUDE.local.md を持たない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 直下の CLAUDE.md を CLAUDE.local.md へ改名する
+        SV-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - 直下の CLAUDE.local.md の中身が、移し替える前の CLAUDE.md と一字一句同じである
+      - 直下に CLAUDE.md が無い
+      - ワークスペースのバージョンが、今のバージョンになる
+    test: test_normal_when_claude_md_moved_without_repository_path
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。
 issue: 43
 primary_actor: 常駐サーバー
@@ -770,6 +859,7 @@ notes:
   対応テストファイル: '`tests/e2e/単一ユースケース/test_workspace_upgrade.py`。E2E テスト作成でファイルを作ったときに `test_file` と各シナリオの `test` へ移す'
   値が要る補正: 移し替えは利用者に確かめずに手順を適用する。利用者の判断が要る補正（案を持たない未決定の検討事項・案と状態の合わない検討事項など）は移し替えでは行わず、点検が問題として返し、MindStella のセッションが記録の使い分けで検討事項に挙げる。値が要るキー（題名など）は、フォルダの名前を仮の値として入れる
   削除するキーの値の残し方: 対象・カテゴリーの値は、その名前のタグ（`topic:{値}`）として項目に追加する。属性（`attrs`）・調査の観点（`angles`）と確かさ（`confidence`）は、本文の末尾の表として残す。フェーズ・重み・納品物のマーカー・プレイブック・ゴールは残さずに削除する。`.mindstella/release/` は、本文を直下へ移す手順で削除する
+  直下の決まりのファイルの移し替え: 改名の対象は MindStella の決まりのファイルのみで、先頭の取り込みの行を除いた最初の行が見出し `# ワークスペースルール` か `# ローカルルール` の CLAUDE.md と、取り込みの行のみの CLAUDE.md を指す。それ以外の CLAUDE.md は利用者のファイルのため変更しない。改名は、端末の設定に原本の場所が無い場合も実行する。コメント・下書き・編集・スレッドの `target` の前の値は、1 つのワークスペースのみの決まりを指していたため、ファイルの有無と改名の有無によらずローカルルールの値に書き換える
 test_file: tests/e2e/単一ユースケース/test_workspace_upgrade.py
 visibility: internal
 refs:

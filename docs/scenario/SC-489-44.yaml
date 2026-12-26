@@ -182,7 +182,7 @@ scenarios:
       - CLAUDE.local.md の中身が、溜める前と同じである
       - 詳細の全画面のローカルルールの本文でも、文を選ぶと同じ入口が出る
       - ワークスペースルールの本文でも、文を選ぶと同じ入口が出て、溜めたコメントの向けた先がワークスペースルールになる
-    test: test_normal_when_workspace_rule_text
+    test: test_normal_when_local_rule_text
     notes:
       向けた先の値: ローカルルールを表すキーと値は、データ設計で決める
   - name: 正常シナリオ（外部の資料の本文の文を選ぶ）

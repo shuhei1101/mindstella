@@ -140,7 +140,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml
     impact: changed
-    detail: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオを追加する
+    detail: MindStella の決まりの CLAUDE.md をローカルルールへ移し、利用者の CLAUDE.md を変更しないシナリオを追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-582-1.yaml

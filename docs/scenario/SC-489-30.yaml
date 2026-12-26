@@ -657,7 +657,7 @@ scenarios:
       - W1・W2 の CLAUDE.md が原本を指すリンクのままで、どちらから読み込んでも R1 がある
       - 検討事項が増えていない
       - S-1 の最後の書き込みが、R1 と commit を示す AI の返信である
-    test: test_normal_when_shared_rule_added
+    test: test_normal_when_workspace_rule_added
 lead: MindStella のセッションが、記録の使い分けのエージェントフロー（`mindstella/record`）に従い、利用者の発言・コメントを内容ごとに記録の種類へ振り分け、AI が利用者に聞くことは方針も含めて AI の理解・案・推奨を持つ未決定の検討事項にし、細部は AI が決めて決定済みにし、話題のタグを付けて記録に書き込む単一ユースケース。
 issue: 4
 primary_actor: MindStella のセッション

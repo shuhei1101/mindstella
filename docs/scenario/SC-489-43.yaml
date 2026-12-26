@@ -1096,7 +1096,7 @@ scenarios:
       - 原本の R1 の決まりが「資料は表を先に置く」になり、原本のリポジトリの直コミットのブランチに commit が 1 つ増える
       - ワークスペースの直下の CLAUDE.md が、原本を指すシンボリックリンクのままである
       - TH-1 の最後の書き込みが、書き換えた決まりと commit を示す AI の返信で、TH-1 が取り込み済みである
-    test: test_normal_when_shared_rule_comment
+    test: test_normal_when_workspace_rule_comment
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を まとめて読み込み、記録に反映し、返信するか取り込み済みにし、話が済んだスレッドをクローズにしてから commit し、手番を返す前に、その回にしたことと利用者が次にすることのうち返信で伝えていないものがあれば、新規の報告のスレッド 1 件で伝える単一ユースケース。'
 issue: 67
 primary_actor: MindStella のセッション
