@@ -786,6 +786,44 @@ scenarios:
   - 外部のアプリが、読めない追加のシステムプロンプトのファイルを示すエラーを受け取っている
   - 指定したフォルダにワークスペースの記録が無く、グローバルの設定のファイルにワークスペースの行が無い
   test: test_error_when_system_prompt_file_unreadable
+- name: 正常シナリオ（作成済みのワークスペースのセッションの作成で共通の決まりの原本を取り込む）
+  setup:
+  - name: Mock
+    description: 正常シナリオと同じ
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ。端末の設定が、共通の決まりの原本を持つ一時フォルダの作業ツリーを指す
+  - name: project-index
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 原本の場所を設定する前に作成し、クローズしたワークスペース。直下の `CLAUDE.md` は、原本を取り込む行を持たず、決まりの表を持つ
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant MGR as セッションの管理
+      participant WS as ワークスペース
+      participant CC as MindStella のセッション
+
+      APP->>API: 再オープンを依頼する（POST /workspaces/{id}/reopen）
+      API-->>APP: 再度開いた
+      APP->>API: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
+      API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>WS: CLAUDE.md の先頭に、原本を取り込む行のみを追加する
+      MGR->>CC: Claude Code を起動する
+      CC->>MGR: 状態に登録した（SessionStart のフック）
+      API-->>APP: MindStella のセッションの ID・画面の URL・起動したアカウント
+    ```
+
+    <!-- /map -->
+  expected:
+  - ワークスペースの作成を呼ばずに、Mock のセッションが起動した時点で、`CLAUDE.md` の 1 行目が原本を取り込む行である
+  - '`CLAUDE.md` の追加した行より後ろが、再オープンの前の中身と一字一句同じである'
+  test: test_normal_when_shared_rules_added_on_session_create
+  notes:
+    前提にした案: 要件の `未確定` のうち、既存の `CLAUDE.md` に取り込みの行のみを追加する案（推奨の A）で記載した。ユーザーへの確認の後に確定する
 lead: 外部のアプリがフォルダ・進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、続けて MindStella のセッションの作成を依頼し、MindStella のセッションの準備ができてから画面の URL と MindStella のセッションの ID を受け取る単一ユースケース。
 issue: 516
 primary_actor: 外部のアプリ（aituber など）

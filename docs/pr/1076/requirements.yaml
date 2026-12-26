@@ -88,15 +88,16 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-30.yaml
     impact: changed
-    detail: 指摘の登録の指定を確認して手番を返す。決まりを共通の原本とワークスペースルールに振り分け、3 つの表の構成で記載する
+    detail: 決まりを共通の原本とワークスペースルールに振り分け、3 つの表の構成で記載する（指摘の登録の指定は SC-489-43 が持つ）
     depends_on:
-      - docs/scenario/SC-489-43.yaml
+      - docs/scenario/SC-489-14.yaml
   - kind: single
     scenario: docs/scenario/SC-489-26.yaml
     impact: following
     detail: 起動と再開で受け取る、指摘の登録と決まりの保守の説明に追随する
     depends_on:
       - docs/scenario/SC-489-30.yaml
+      - docs/scenario/SC-489-43.yaml
   - kind: single
     scenario: docs/scenario/SC-489-36.yaml
     impact: changed
@@ -127,9 +128,10 @@ use_cases:
       - docs/scenario/SC-489-14.yaml
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
-    impact: run_only
-    detail: 外部のアプリが取り込むファイルを指定した場合も、共通の決まりの原本と両方を参照する
-    depends_on: []
+    impact: changed
+    detail: 作成済みのワークスペースのセッションの作成で、共通の決まりの原本を参照する状態にするシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
   - kind: single
     scenario: docs/scenario/SC-489-41.yaml
     impact: run_only
@@ -139,6 +141,33 @@ use_cases:
     scenario: docs/scenario/SC-489-17.yaml
     impact: run_only
     detail: 記録のキーを追加しても、更新前の記録を移し替えて開ける
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: セッションの再起動で、共通の決まりの原本を参照する状態にするシナリオと、参照を追加できない場合のシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-601-1.yaml
+    impact: run_only
+    detail: 再オープンの後に作成するセッションが、クローズの前と同じ指定で起動する動作が変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 表示の設定でお気に入りの並びと絞り込みを変えると、1 ページ目に戻るシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-727-1.yaml
+    impact: run_only
+    detail: AI のお気に入りの登録で、開いている一覧の並びが変わる動作が成り立つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-27.yaml
+    impact: run_only
+    detail: 項目の削除で一覧の件数が減る動作が成り立つ
     depends_on: []
 scope_out:
   - item: aituber の手順書（指摘のタスクを未着手で追加する定め）の変更
@@ -358,4 +387,24 @@ docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: 共通の決まりの原本の設定と編集の手順を追加し、書式を 3 つの表に変更
+    status: todo
+  - page: plugins/mindstella/content/workspace-rules.md
+    new: true
+    change: 全てのワークスペースに共通の決まりの原本を、開発ルール・暫定ルール・用語の 3 つの表で新設
+    status: todo
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: 共通の決まりの原本の行を追加
+    status: todo
+  - page: docs/interface/IF-531-2.yaml
+    new: false
+    change: セッションの作成の直前に、共通の原本を取り込む行を追加する動作を追加
+    status: todo
+  - page: docs/interface/IF-582-1.yaml
+    new: false
+    change: セッションの再起動の直前に、共通の原本を取り込む行を追加する動作を追加
+    status: todo
+  - page: docs/module/MOD-531-4.py.yaml
+    new: false
+    change: セッションの起動の処理から、取り込みの行の追加を呼ぶ処理を追加
     status: todo

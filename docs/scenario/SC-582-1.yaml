@@ -947,6 +947,74 @@ scenarios:
       - 2 回目に起動した Claude Code の `--append-system-prompt-file` のファイルの中身が土台のシステムプロンプトを持つ
       - 状態に重ね直したシステムプロンプトのハッシュが記録されている
     test: test_normal_when_system_prompt_hash_missing
+  - name: 正常シナリオ（再起動で共通の決まりの原本を取り込む）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（再起動の依頼）と同じ
+      - name: 常駐サーバー
+        description: 正常シナリオ（利用上限）と同じ。端末の設定が、共通の決まりの原本を持つ一時フォルダの作業ツリーを指す
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、直下の `CLAUDE.md` が、原本を取り込む行を持たず、決まりの表を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant API as MindStella の API
+        participant MGR as セッションの管理
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+
+        APP->>API: 再起動を依頼する（POST /workspaces/{id}/sessions/{session}/restart）
+        API-->>APP: 受け付けた
+        MGR->>CC: 止めて tmux のペインを閉じる
+        MGR->>WS: CLAUDE.md の先頭に、原本を取り込む行のみを追加する
+        MGR->>CC: 前の会話を引き継いで起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再起動した Claude Code が起動した時点で、`CLAUDE.md` の 1 行目が原本を取り込む行である
+      - '`CLAUDE.md` の追加した行より後ろが、再起動の前の中身と一字一句同じである'
+      - もう一度再起動しても、取り込みの行が増えない
+    test: test_normal_when_shared_rules_added_on_restart
+  - name: 正常シナリオ（共通の決まりの原本を取り込む行を書き込めない）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（再起動の依頼）と同じ
+      - name: 常駐サーバー
+        description: 正常シナリオ（利用上限）と同じ。端末の設定が、共通の決まりの原本を持つ一時フォルダの作業ツリーを指す
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、直下の `CLAUDE.md` が UTF-8 として読み込めない
+        notes: 取り込みの行の有無を確認できず、追加に失敗する状態にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant API as MindStella の API
+        participant MGR as セッションの管理
+        participant CC as MindStella のセッション
+
+        APP->>API: 再起動を依頼する
+        API-->>APP: 受け付けた
+        MGR->>CC: 止めて tmux のペインを閉じる
+        MGR->>MGR: 取り込みの行を追加できないことをログに記録する
+        MGR->>CC: 前の会話を引き継いで起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - MindStella のセッションが起動中に戻る
+      - '`CLAUDE.md` の中身が再起動の前と同じである'
+      - 常駐サーバーのログに、追加できなかった理由が残る
+    test: test_normal_when_shared_rules_not_writable
 refs:
   - SC-531-1#
   - SC-531-2#
