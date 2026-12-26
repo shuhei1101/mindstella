@@ -438,13 +438,17 @@ export const PreviewShell = () => {
   // 資料のタブはワークスペースで作った資料、「外部」タブは外部の資料の件数を出す
   const externalCount = data === undefined ? undefined : data.docs.filter((item) => item["external"] !== undefined).length;
   const countOf = (kind: Kind): { count?: number } => (data === undefined ? {} : { count: kind === "docs" ? data.docs.length - (externalCount ?? 0) : data[kind].length });
+  // CLAUDE.md のどれかに保存待ちの編集があれば、タブにマーカーを出す。書き込めない編集があればそれを優先する
+  const blockedIds = new Set(blocked.map((entry) => entry.id));
+  const claudeMdMarks = edits.filter((edit) => claudeMdIdOf(edit.target) !== null).map((edit) => pendingMarkOf({ edits, blocked: blockedIds, target: edit.target }));
+  const claudeMdPending = claudeMdMarks.includes("blocked") ? "blocked" : (claudeMdMarks[0] ?? null);
   const tabs: TopbarTab[] = [
     { key: "overview", label: "概要", icon: OVERVIEW_ICON },
     ...orderedTabs(prefs.tabOrder).flatMap((key): TopbarTab[] => {
       // 「外部」タブは、資料を隠したときに一緒に隠す
       if (key === "external") return visible.has("docs") ? [{ key, label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [];
       // 「CLAUDE.md」タブは記録の種類ではないため、表示する種類の設定によらず出す。配る書き出しには出さない
-      if (key === "claude-md") return embedded ? [] : [{ key, label: "CLAUDE.md", icon: "rule", ...(claudeMdLoaded ? { count: appliedCount(claudeMdFiles) } : {}), pending: pendingMarkOf({ edits, blocked: new Set(blocked.map((entry) => entry.id)), target: claudeMdTarget(LOCAL_CLAUDE_MD_ID) }) }];
+      if (key === "claude-md") return embedded ? [] : [{ key, label: "CLAUDE.md", icon: "rule", ...(claudeMdLoaded ? { count: appliedCount(claudeMdFiles) } : {}), pending: claudeMdPending }];
       return visible.has(key) ? [{ key, label: KIND_SPECS[key].label, icon: KIND_SPECS[key].view.icon, ...countOf(key), marked: markedKinds.has(key) }] : [];
     }),
   ];

@@ -152,6 +152,7 @@ const WorkspaceRuleContent = ({ id, onDirtyChange, draft, onDraftChange, ...head
   const screen = full ? "full" : "panel";
   const workspaceRule = useWorkspaceRule(id);
   const { file, target } = workspaceRule;
+  const name = file === null ? "CLAUDE.md" : splitPath(file.path).name;
   const { index } = useRecords();
   const { openItem, setDiff } = usePreviewSearch();
   const comments = useQuery(commentsQuery());
@@ -159,14 +160,14 @@ const WorkspaceRuleContent = ({ id, onDirtyChange, draft, onDraftChange, ...head
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <>
-      <WorkspaceRuleHeader {...header} editing={editing} pending={workspaceRule.staged === null ? null : workspaceRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === target).length} name={file === null ? "CLAUDE.md" : splitPath(file.path).name} editable={workspaceRule.editable} path={file === null || file.status === "missing" ? null : file.path} />
+      <WorkspaceRuleHeader {...header} editing={editing} pending={workspaceRule.staged === null ? null : workspaceRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === target).length} name={name} editable={workspaceRule.editable} path={file === null || file.status === "missing" ? null : file.path} />
       <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
         {file === null ? null : <ClaudeMdInfo file={file} editable={workspaceRule.editable} brief={tab === "comments"} />}
         <RuleNotice text={noticeOf(workspaceRule)} />
         {tab === "comments" && index !== null ? (
           <DetailReviewComments id={target} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
         ) : workspaceRule.loaded && file?.status !== "unreadable" ? (
-          <WorkspaceRuleField target={target} content={workspaceRule.content} staged={workspaceRule.staged} blocked={workspaceRule.blocked} staging={workspaceRule.staging} onStage={workspaceRule.onStage} onDiscard={workspaceRule.onDiscard} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
+          <WorkspaceRuleField target={target} name={name} content={workspaceRule.content} staged={workspaceRule.staged} blocked={workspaceRule.blocked} staging={workspaceRule.staging} onStage={workspaceRule.onStage} onDiscard={workspaceRule.onDiscard} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
       {editing || file === null ? null : <DetailComments id={target} view={screen} scroller={() => scroller.current} />}

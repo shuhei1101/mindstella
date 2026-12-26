@@ -1,7 +1,7 @@
 // 右のペインに開いた CLAUDE.md の、一覧の行・本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼
 import { useQuery } from "@tanstack/react-query";
 
-import { claudeMdTarget, LOCAL_CLAUDE_MD_ID, type ClaudeMdFile } from "@/shared/core/claude-md";
+import { claudeMdTarget, type ClaudeMdFile } from "@/shared/core/claude-md";
 import { claudeMdBodyQuery } from "@/shared/hooks/preview-queries";
 import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
@@ -24,7 +24,7 @@ export const useWorkspaceRule = (id: string) => {
     file,
     target,
     /** 画面から編集できるか */
-    editable: id === LOCAL_CLAUDE_MD_ID,
+    editable: file !== null && file.writable && file.status !== "unreadable",
     /** 一覧に無いファイルを指しているか（開いた後に削除された・URL の値が一覧に無い） */
     notFound: list.loaded && file === null,
     /** 一覧と本文を読み込み終えたか */

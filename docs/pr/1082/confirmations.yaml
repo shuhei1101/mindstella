@@ -5,3 +5,21 @@ confirmations:
     approver: shuhei1101
     commit: 30c4a62c5bb773fb961a9843f5258308936e124e
     thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062132000
+  - topic: 「CLAUDE.md」タブの一覧の表示形式と並び
+    decision: 適用範囲ごとの見出しで区切り、1 件ずつ行で並べる（推奨案 A）。並びは読み込みの順から、カレントディレクトリに近いものを上にする順に変更する
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062448694
+  - topic: 画面からの編集とコメントの対象にするファイル
+    decision: 編集もコメントも、全てのファイルを対象にする（別案 C）
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062449629
+  - topic: コメントの向け先の表示
+    decision: ファイル名の後ろに、直上のフォルダの名前を表示する。CLAUDE.local.md はファイル名のみ表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062450166

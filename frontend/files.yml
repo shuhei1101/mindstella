@@ -833,7 +833,7 @@ files:
     type: implements
 - path: src/features/settings/claude-md/claude-md-screen.tsx
   name: 「CLAUDE.md」タブの画面
-  description: セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、読み込みの順に並べる画面。一覧の並び・見出し・読み込みの失敗の表示を変更する際に参照する。
+  description: セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、作業フォルダに近い順に並べる画面。一覧の並び・見出し・読み込みの失敗の表示を変更する際に参照する。
   tags:
   - tool:react
   related:
@@ -878,7 +878,7 @@ files:
     type: see_also
 - path: src/features/settings/workspace-rule/components/claude-md-info.tsx
   name: CLAUDE.md のペインのファイルの情報
-  description: ペインの本文の上に、適用範囲・絶対パス・リンク先と、画面から編集できない理由を出す部品。ペインに出すファイルの情報を変更する際に参照する。
+  description: ペインの本文の上に、適用範囲・絶対パス・リンク先と、画面から編集できない理由か編集の影響の範囲を出す部品。ペインに出すファイルの情報を変更する際に参照する。
   tags:
   - tool:react
   related:

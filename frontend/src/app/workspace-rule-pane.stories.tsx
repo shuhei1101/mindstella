@@ -9,7 +9,7 @@ import { WORKSPACE_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
-import { CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MISSING, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
+import { CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { RECORDS } from "@/testing/msw/handlers";
 import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
@@ -17,6 +17,9 @@ import { InStoryRouter } from "@/testing/story-router";
 /** 決まりを n 行持つ本文 */
 const bodyWithRows = ({ count, rule }: { count: number; rule: string }) =>
   ["# ローカルルール", "", "| 区分 | ルール | 削除条件 |", "| --- | --- | --- |", ...Array.from({ length: count }, (_, at) => `| 対象${String(at + 1)} | ${rule}${String(at + 1)} | S-${String(at + 1)} |`), ""].join("\n");
+
+/** 上のフォルダの CLAUDE.md の本文 */
+const VIDEO_CLAUDE_MD = "# 動画作成ルール\n\n| 区分 | ルール | 備考 |\n| --- | --- | --- |\n| 字幕 | 1 行は 20 文字までにする | - |\n";
 
 /** 溜めた本文（決まりを 1 行置き換えた） */
 const STAGED_RULE = LOCAL_CLAUDE_MD.replace("| 資料 | 出典の無い数字は資料に入れない | - |\n", "| 検討事項 | 案は 3 つまでに絞る | - |\n");
@@ -166,10 +169,27 @@ export const Closed: Story = {
   },
 };
 
-/** 一覧で上のフォルダの CLAUDE.md を選んだ。「編集する」を出さず、編集できない理由を本文の上に出す。コメントは入力できる */
-export const ReadOnlyFile: Story = {
+/** 一覧で上のフォルダの CLAUDE.md を選んだ。「編集する」を出し、変更がほかのワークスペースにも適用されることを本文の上に出す */
+export const SharedFile: Story = {
   args: { path: "/?tab=claude-md&rule=video" },
   beforeEach: () => { respond(); },
+};
+
+/** 上のフォルダの CLAUDE.md で「編集する」を押した */
+export const EditingSharedFile: Story = {
+  args: { path: "/?tab=claude-md&rule=video" },
+  beforeEach: () => { respond({ others: { video: VIDEO_CLAUDE_MD } }); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
+    await expect(await canvas.findByLabelText("CLAUDE.md の本文")).toHaveValue(VIDEO_CLAUDE_MD);
+  },
+};
+
+/** 書き込む権限の無いファイルを選んだ。「編集する」を出さず、編集できない理由を本文の上に出す。コメントは入力できる */
+export const ReadOnlyFile: Story = {
+  args: { path: "/?tab=claude-md&rule=managed" },
+  beforeEach: () => { respond({ files: CLAUDE_MD_MANAGED }); },
 };
 
 /** 一覧で、CLAUDE.local.md が取り込んだファイルを選んだ */
@@ -268,7 +288,7 @@ export const FullscreenOverLimit: Story = {
 };
 
 /** 上のフォルダの CLAUDE.md の「コメント」のタブ。どのファイルへのコメントかを、適用範囲とパスで示す */
-export const ReadOnlyFileComments: Story = {
+export const SharedFileComments: Story = {
   args: { path: "/?tab=claude-md&rule=video" },
   beforeEach: () => { respond({ comments: [{ id: "C-3", target: claudeMdTarget("video"), loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
   play: async ({ canvasElement }) => {

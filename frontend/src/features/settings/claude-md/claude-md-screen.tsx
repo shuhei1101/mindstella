@@ -1,4 +1,4 @@
-// 「CLAUDE.md」タブの画面。セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、読み込みの順に並べる
+// 「CLAUDE.md」タブの画面。セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、作業フォルダに近い順に並べる
 import { useState } from "react";
 
 import { ClaudeMdRow } from "@/features/settings/claude-md/components/claude-md-row";

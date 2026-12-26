@@ -1,11 +1,11 @@
-// CLAUDE.md のペインの本文の上に出す、適用範囲・絶対パス・リンク先の実体のパスと、画面から編集できない理由
+// CLAUDE.md のペインの本文の上に出す、適用範囲・絶対パス・リンク先の実体のパスと、画面から編集できない理由か編集の影響の範囲
 import { Button } from "@mantine/core";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 import { PathText } from "@/shared/components/path-text";
-import { CLAUDE_MD_SCOPES, type ClaudeMdFile } from "@/shared/core/claude-md";
+import { affectsOthers, CLAUDE_MD_SCOPES, type ClaudeMdFile } from "@/shared/core/claude-md";
 import { useOverflows } from "@/shared/hooks/use-overflows";
 
 import classes from "./claude-md-info.module.css";
@@ -41,10 +41,20 @@ type ClaudeMdInfoProps = {
   brief?: boolean;
 };
 
-export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProps) => (
-  <div className={classes.info}>
-    <PathLine head={<OutlineBadge label={CLAUDE_MD_SCOPES.find((scope) => scope.key === file.scope)?.label ?? ""} className={classes.scope} />} name="パス" path={file.path} />
-    {brief || file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
-    {brief || editable ? null : <p className={classes.note}>画面から編集できるのは、ワークスペースの直下の CLAUDE.local.md のみです。</p>}
-  </div>
-);
+/** 編集に関する補足。参照できないファイルは理由を本文に出すため、ここでは出さない */
+const noteOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }): string | null => {
+  if (file.status === "unreadable") return null;
+  if (!editable) return "書き込む権限がないため、画面から編集できません。";
+  return affectsOthers(file) ? "変更は、ほかのワークスペースにも適用されます。" : null;
+};
+
+export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProps) => {
+  const note = noteOf({ file, editable });
+  return (
+    <div className={classes.info}>
+      <PathLine head={<OutlineBadge label={CLAUDE_MD_SCOPES.find((scope) => scope.key === file.scope)?.label ?? ""} className={classes.scope} />} name="パス" path={file.path} />
+      {brief || file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
+      {brief || note === null ? null : <p className={classes.note}>{note}</p>}
+    </div>
+  );
+};

@@ -7,7 +7,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
     impact: changed
-    detail: ワークスペースルールを開く操作を、トップバーのボタンから CLAUDE.md のタブに変更する。編集・保存・前後の移動は維持する
+    detail: 開く操作をトップバーのボタンから CLAUDE.md のタブに変更し、上のフォルダ・ユーザー・取り込むファイルを含む全てのファイルを編集・保存できる（書き込む権限が無い場合と、リンクを残して実体に書き込む場合を含む）。前後の移動は維持する
     depends_on:
       - docs/scenario/SC-1082-1.yaml
   - kind: single
@@ -43,7 +43,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-47.yaml
     impact: changed
-    detail: 編集できない CLAUDE.md（上のフォルダ・ユーザーなど）にも、タブから開いてコメントできる
+    detail: 上のフォルダ・ユーザーなどの CLAUDE.md にも、タブから開いてコメントできる
     depends_on:
       - docs/scenario/SC-797-1.yaml
   - kind: single

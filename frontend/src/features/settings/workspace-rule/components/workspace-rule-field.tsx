@@ -1,4 +1,4 @@
-// CLAUDE.md のペインの本文のタブ。本文を描いて表示し、編集できるファイルは見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
+// CLAUDE.md のペインの本文のタブ。本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { Button, Textarea } from "@mantine/core";
 import { useId, useState } from "react";
 
@@ -12,6 +12,8 @@ import classes from "./workspace-rule-field.module.css";
 type WorkspaceRuleFieldProps = {
   /** コメントの向け先 */
   target: string;
+  /** ファイル名（入力欄の名前） */
+  name: string;
   /** 本文。ファイルが無ければ null */
   content: string | null;
   /** 保存待ちに溜めた本文。溜めていなければ null */
@@ -37,12 +39,12 @@ type WorkspaceRuleFieldProps = {
 };
 
 /** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる。入力中の本文は使用する側が持つ（ペインと全画面を行き来しても残す） */
-const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChange }: { initial: string; text: string; staging: boolean; onText: (text: string) => void; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
+const Editor = ({ name, initial, text, staging, onText, onStage, onCancel, onDirtyChange }: { name: string; initial: string; text: string; staging: boolean; onText: (text: string) => void; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
   const inputId = useId();
   return (
     <div className={classes.editor}>
       <label htmlFor={inputId} className={classes.srOnly}>
-        CLAUDE.local.md の本文
+        {`${name} の本文`}
       </label>
       <Textarea id={inputId} value={text} rows={12} spellCheck={false} classNames={{ root: classes.textarea, input: classes.textareaInput }} onChange={(event) => {
           onText(event.target.value);
@@ -68,7 +70,7 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
   );
 };
 
-export const WorkspaceRuleField = ({ target, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
+export const WorkspaceRuleField = ({ target, name, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
   const [ownDraft, setOwnDraft] = useState<string | null>(null);
   const draft = draftProp === undefined ? ownDraft : draftProp;
   const setDraft = onDraftChange ?? setOwnDraft;
@@ -95,6 +97,7 @@ export const WorkspaceRuleField = ({ target, content, staged, blocked, staging, 
       )}
       {editing ? (
         <Editor
+          name={name}
           initial={shown ?? ""}
           text={draft ?? shown ?? ""}
           staging={staging}

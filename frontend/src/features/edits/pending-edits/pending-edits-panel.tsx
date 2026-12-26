@@ -10,10 +10,12 @@ import { Icon } from "@/shared/components/icon";
 import { BlockedNote } from "@/shared/components/blocked-note";
 import { TagList } from "@/shared/components/tag-list";
 import { AppError } from "@/shared/core/app-error";
+import { claudeMdIdOf, targetFolderOf, targetNameOf, targetScopeOf, type ClaudeMdFile } from "@/shared/core/claude-md";
 import { WORKSPACE_RULE_TARGET, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
 import { ITEM_KEY_LABELS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
+import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
 import { useCancelEdit, useSaveEdits } from "@/shared/hooks/use-edits";
 import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
@@ -85,9 +87,10 @@ const groupEdits = (edits: readonly PendingEdit[]): { target: string; edits: Pen
   return groups;
 };
 
-const describeTarget = ({ target, edits, index }: { target: string; edits: readonly PendingEdit[]; index: RecordIndex }): { kind: string; id: string | null; title: string } => {
+const describeTarget = ({ target, edits, index, files }: { target: string; edits: readonly PendingEdit[]; index: RecordIndex; files: readonly ClaudeMdFile[] }): { kind: string; id: string | null; title: string } => {
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
   if (target === WORKSPACE_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.local.md" };
+  if (claudeMdIdOf(target) !== null) return { kind: targetScopeOf({ files, target }) ?? "CLAUDE.md", id: null, title: [targetFolderOf({ files, target }), targetNameOf({ files, target })].filter((part) => part !== null).join("/") };
   const added = edits.find((edit) => edit.op === "item-add");
   if (added !== undefined) return { kind: `${KIND_SPECS[(added.key ?? "") as Kind].label}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
   const entry = index.byId.get(target);
@@ -115,6 +118,7 @@ type PendingEditsPanelProps = {
 
 export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert = false }: PendingEditsPanelProps) => {
   useEscapeLayer({ layer: "left", onEscape: onClose });
+  const { files } = useClaudeMdList();
   const save = useSaveEdits();
   const cancel = useCancelEdit();
   const flight = useSingleFlight();
@@ -128,8 +132,9 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
   const blockedBy = new Map(blocked.map((entry) => [entry.id, entry]));
   const blockedEdits = edits.filter((edit) => blockedBy.has(edit.id));
   const nameOf = (edit: PendingEdit): string => {
-    const who = describeTarget({ target: edit.target, edits: edits.filter((other) => other.target === edit.target), index });
-    return `${who.id ?? who.kind} の${rowText(edit).what}`;
+    const who = describeTarget({ target: edit.target, edits: edits.filter((other) => other.target === edit.target), index, files });
+    // CLAUDE.md は複数のファイルが並ぶため、ファイルを見分けられる題名を使用する
+    return `${who.id ?? (claudeMdIdOf(edit.target) === null ? who.kind : who.title)} の${rowText(edit).what}`;
   };
   // 開いたときに見出しへフォーカスを移す
   useEffect(() => {
@@ -213,7 +218,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
         ) : null}
         {edits.length === 0 ? <p className={classes.text4}>保存待ちの編集はありません。</p> : null}
         {groups.map((group) => {
-          const who = describeTarget({ target: group.target, edits: group.edits, index });
+          const who = describeTarget({ target: group.target, edits: group.edits, index, files });
           return (
             <section key={group.target} className={classes.section}>
               <h3 className={classes.text2}>

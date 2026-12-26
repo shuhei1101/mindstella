@@ -19,17 +19,19 @@ export type ClaudeMdFile = {
   status: "ok" | "missing" | "unreadable";
   /** 参照できない理由。参照できる場合は null */
   reason: string | null;
+  /** 画面から書き換えられるか（書き込む権限が無いファイルは false） */
+  writable: boolean;
 };
 
-/** ワークスペースの直下の CLAUDE.local.md の `id`（画面から編集できるただ 1 つのファイル） */
+/** ワークスペースの直下の CLAUDE.local.md の `id` */
 export const LOCAL_CLAUDE_MD_ID = "local";
 
-/** 適用範囲の並び（読み込みの順）と表示名 */
+/** 適用範囲の並び（作業フォルダに近い順）と表示名 */
 export const CLAUDE_MD_SCOPES = [
-  { key: "managed", label: "端末の管理者" },
-  { key: "user", label: "ユーザー" },
-  { key: "ancestor", label: "上のフォルダ" },
   { key: "workspace", label: "ワークスペース" },
+  { key: "ancestor", label: "上のフォルダ" },
+  { key: "user", label: "ユーザー" },
+  { key: "managed", label: "端末の管理者" },
 ] as const satisfies readonly { key: ClaudeMdScope; label: string }[];
 
 /** ファイルへ向けるコメント・編集の向け先 */
@@ -66,10 +68,16 @@ export const targetFolderOf = ({ files, target }: { files: readonly ClaudeMdFile
   return file.path.split("/").at(-2) ?? null;
 };
 
+/** 向け先の CLAUDE.md の適用範囲の表示名。一覧に無ければ null */
+export const targetScopeOf = ({ files, target }: { files: readonly ClaudeMdFile[]; target: string }): string | null => {
+  const file = fileOfTarget({ files, target });
+  return CLAUDE_MD_SCOPES.find((scope) => scope.key === file?.scope)?.label ?? null;
+};
+
 /** 一覧に並べる 1 行 */
 export type ClaudeMdRow = { file: ClaudeMdFile; /** 取り込みの深さ。取り込みでなければ 0 */ depth: number };
 
-/** 適用範囲ごとの行。取り込んだファイルは取り込み元のすぐ下に並べる */
+/** 適用範囲ごとの行。読み込みの順で受けた一覧を逆にし、作業フォルダに近いファイルを上に並べる。取り込んだファイルは取り込み元のすぐ下に、取り込みの順に並べる */
 export const claudeMdSections = (files: readonly ClaudeMdFile[]): { key: ClaudeMdScope; label: string; rows: ClaudeMdRow[] }[] => {
   const rowsOf = ({ file, depth }: ClaudeMdRow): ClaudeMdRow[] => [
     { file, depth },
@@ -78,9 +86,12 @@ export const claudeMdSections = (files: readonly ClaudeMdFile[]): { key: ClaudeM
   return CLAUDE_MD_SCOPES.map(({ key, label }) => ({
     key,
     label,
-    rows: files.filter((file) => file.scope === key && file.imported_by === null).flatMap((file) => rowsOf({ file, depth: 0 })),
+    rows: files.filter((file) => file.scope === key && file.imported_by === null).reverse().flatMap((file) => rowsOf({ file, depth: 0 })),
   })).filter(({ rows }) => rows.length > 0);
 };
+
+/** 書き換えが、ほかのワークスペースにも適用されるか（ワークスペースの外にあるファイルと、外の実体を指すリンク） */
+export const affectsOthers = ({ scope, real_path }: ClaudeMdFile): boolean => scope !== "workspace" || real_path !== null;
 
 /** 適用されているファイルの件数（まだ無いファイルを除く） */
 export const appliedCount = (files: readonly ClaudeMdFile[]): number => files.filter((file) => file.status !== "missing").length;

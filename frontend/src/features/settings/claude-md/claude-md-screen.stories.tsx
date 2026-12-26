@@ -35,7 +35,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 動画作成のワークスペース。適用範囲ごとの見出しで区切り、読み込みの順に 6 件を並べる。シンボリックリンクの行には実体のパスも出す */
+/** 動画作成のワークスペース。適用範囲ごとの見出しで区切り、作業フォルダに近いものから 6 件を並べる。シンボリックリンクの行には実体のパスも出す */
 export const Default: Story = { beforeEach: respond(CLAUDE_MD_FILES) };
 
 /** 1 件を選んでいる。選んだ行をマーカーの色の薄い面と枠で示す */

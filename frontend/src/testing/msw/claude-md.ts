@@ -15,7 +15,7 @@ export const LOCAL_CLAUDE_MD = `# ローカルルール
 const WORKSPACES = "/home/u/.local/share/aituber/workspaces";
 const ORIGINALS = "/home/u/repo/aituber/.claude/worktrees/develop/content/node-docs/claude-md";
 
-const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, ...file });
+const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, writable: true, ...file });
 
 /** 動画作成のワークスペースの CLAUDE.local.md */
 const LOCAL = fileOf({ id: "local", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.local.md` });
@@ -43,11 +43,14 @@ export const CLAUDE_MD_MISSING: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((f
 /** 適用されるファイルが 1 件も無い（まだ無い CLAUDE.local.md の行だけを出す） */
 export const CLAUDE_MD_EMPTY: readonly ClaudeMdFile[] = [{ ...LOCAL, status: "missing" }];
 
+/** 書き込む権限の無い、端末の管理者の CLAUDE.md を含む */
+export const CLAUDE_MD_MANAGED: readonly ClaudeMdFile[] = [fileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }), ...CLAUDE_MD_FILES];
+
 /** 参照できないファイルを含む */
 export const CLAUDE_MD_UNREADABLE: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((file) => {
-  if (file.id === "home") return { ...file, status: "unreadable", reason: "文字コードが UTF-8 ではないため、読み込めません。" };
-  if (file.id === "production") return { ...file, status: "unreadable", reason: "リンク先のファイルがありません。" };
-  if (file.id === "video") return { ...file, status: "unreadable", reason: "ファイルを参照する権限がありません。" };
+  if (file.id === "home") return { ...file, status: "unreadable", writable: false, reason: "文字コードが UTF-8 ではないため、読み込めません。" };
+  if (file.id === "production") return { ...file, status: "unreadable", writable: false, reason: "リンク先のファイルがありません。" };
+  if (file.id === "video") return { ...file, status: "unreadable", writable: false, reason: "ファイルを参照する権限がありません。" };
   return file;
 });
 
@@ -55,7 +58,7 @@ export const CLAUDE_MD_UNREADABLE: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map
 export const claudeMdFilesOf = ({ count, folder, imports = 0 }: { count: number; folder: string; imports?: number }): ClaudeMdFile[] => {
   const folderAt = (depth: number): string => `/home/u/${Array.from({ length: depth }, (_, at) => `${folder}${String(at + 1)}`).join("/")}`;
   return [
-    fileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md" }),
+    fileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }),
     fileOf({ id: "user", scope: "user", path: "/home/u/.claude/CLAUDE.md" }),
     ...Array.from({ length: count }, (_, at) => fileOf({ id: `ancestor-${String(at + 1)}`, scope: "ancestor", path: `${folderAt(at + 1)}/CLAUDE.md`, real_path: at % 2 === 0 ? `/home/u/originals/${folder}${String(at + 1)}/rules.md` : null })),
     fileOf({ id: "local", scope: "workspace", path: `${folderAt(count + 1)}/CLAUDE.local.md` }),
