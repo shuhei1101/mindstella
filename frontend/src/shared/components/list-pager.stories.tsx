@@ -35,6 +35,16 @@ export const Many: Story = { args: { total: 1000, page: 10 } };
 /** 上限を超える: 12,345 件（247 ページ）の途中 */
 export const OverLimit: Story = { args: { total: 12_345, page: 123, changedPages: new Set([60, 123, 200]) } };
 
+/** 左のパネルを最も狭めた幅 320px の中。画面の幅が広くても、隣の番号を省いてはみ出さない */
+export const NarrowArea: Story = {
+  args: { label: "スレッドの一覧", narrow: true, total: 1000, page: 10 },
+  render: (args) => (
+    <div style={{ width: "18.5rem" }}>
+      <ListPager {...args} />
+    </div>
+  ),
+};
+
 /** 1 ページに収まる。何も出さない */
 export const OnePage: Story = { args: { total: 50, page: 1 } };
 

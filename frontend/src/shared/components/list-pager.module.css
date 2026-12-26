@@ -12,7 +12,8 @@
     justify-content: center;
   }
 
-  &[data-compact] {
+  &[data-compact],
+  &[data-narrow] {
     justify-content: center;
   }
 }

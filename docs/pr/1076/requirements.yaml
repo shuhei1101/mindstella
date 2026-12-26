@@ -211,11 +211,15 @@ docs:
   - page: docs/component/CMP-1076-1.tsx.yaml
     new: true
     change: ページの切り替えの部品設計を新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/component/index.yaml
     new: false
     change: ページの切り替えの行を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: ページの URL の状態・一覧の並び・一覧で場所を表示する・前後の移動・差分の表示の制約を変更
@@ -231,35 +235,51 @@ docs:
   - page: docs/component/CMP-489-48.tsx.yaml
     new: false
     change: 表が今のページの行のみを描く動作に変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/component/CMP-695-1.tsx.yaml
     new: false
     change: 並びの中の位置と前後が全ページを対象にすることを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/screen/SCR-489-6.tsx.yaml
     new: false
     change: ページの切り替えの要素と操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/screen/SCR-489-20.tsx.yaml
     new: false
     change: ページの切り替えの要素と操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/screen/SCR-489-26.tsx.yaml
     new: false
     change: ページの切り替えの要素と操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/screen/SCR-489-34.tsx.yaml
     new: false
     change: ページの切り替えの要素と操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/screen/SCR-869-1.tsx.yaml
     new: false
     change: ページの切り替えの要素と操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/screen/SCR-489-28.tsx.yaml
     new: false
     change: 指摘の登録の検査の項目を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 1,000 件の一覧でのタブの切り替えと絞り込みの時間の上限を追加
@@ -469,7 +489,9 @@ docs:
   - page: docs/screen/SCR-489-2.tsx.yaml
     new: false
     change: スレッドの一覧のページの切り替えの要素と操作を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
   - page: docs/module/MOD-649-1.ts.yaml
     new: false
     change: 一覧のページの保持と、スクロール位置と一緒に持つページを追加
@@ -482,3 +504,8 @@ docs:
     new: false
     change: スレッドの一覧をページに分ける処理を追加
     status: todo
+  - page: docs/library/LIB-892-1.yaml
+    change: ページの切り替えに使用する Mantine の Pagination・usePagination を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'

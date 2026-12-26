@@ -1,0 +1,152 @@
+id: CMP-1076-1
+title: 一覧のページの切り替え
+lead: 一覧の全体の件数と今の範囲、ページの番号を並べ、前後のページと選んだページへ切り替える。差分の表示の間は、変更のある項目を含むページにマーカーを出す。
+implementation: frontend/src/shared/components/list-pager.tsx#ListPager
+story: Shared/ListPager
+test_file: tests/integration/storybook_react/test_list_pager_stories.py
+args:
+  - name: label
+    type: string
+    required: true
+    description: 切り替える一覧の名前（「資料の一覧」「完了の列」など）。読み上げの名前「{label}のページ」に使用する
+  - name: total
+    type: integer
+    required: true
+    choices: 0 以上
+    description: 全てのページの項目の件数。1 ページの件数（50 件）以下の場合は何も出さない
+  - name: page
+    type: integer
+    required: true
+    choices: 1 以上、最後のページ以下
+    description: 今のページ。範囲を超えた値の置き換えは、使用する側が済ませる
+  - name: changedPages
+    type: array
+    required: false
+    default: なし（マーカーを出さない）
+    description: 差分の表示の間、変更のある項目を含むページの番号の集合（`Set`）
+  - name: compact
+    type: boolean
+    required: false
+    default: 'false'
+    description: ボードの列に配置する小さい表示にするか。件数の文字を読み上げのみにし、今のページの隣の番号を省く
+  - name: narrow
+    type: boolean
+    required: false
+    default: 'false'
+    description: 画面の幅によらず幅の狭い領域（左のパネル）に配置するか。今のページの隣の番号を省き、中央に並べる
+events:
+  - name: ページの切り替え
+    when: 今のページと異なる番号・「前のページ」・「次のページ」を押した場合。今のページの番号と、端のページで押せない側のボタンでは通知しない
+    value: '`onChange(page)`（引数は切り替える先のページ）'
+    description: 使用する側が今のページを変え、一覧を先頭から表示する
+states:
+  - name: Middle
+    description: 240 件の 2 ページ目。左に「240 件中 51〜100 件」、右に前後のボタンと 1〜5 の番号を並べ、今のページを塗る
+    args:
+      - name: total
+        value: '240'
+      - name: page
+        value: '2'
+  - name: First
+    description: 先頭のページ。「前のページ」を押せない見た目にする
+    args:
+      - name: page
+        value: '1'
+  - name: Last
+    description: 末尾のページ。「次のページ」を押せない見た目にする
+    args:
+      - name: page
+        value: '5'
+  - name: Changed
+    description: 差分の表示の間。変更のある項目を含む 1・4 ページの番号の右上に点のマーカーを出す
+    args:
+      - name: changedPages
+        value: Set（1・4）
+  - name: ChangedOmitted
+    description: 変更のある 11 ページの番号が省かれている。省いた範囲の「…」にマーカーを出す
+    args:
+      - name: total
+        value: '1000'
+      - name: page
+        value: '2'
+      - name: changedPages
+        value: Set（2・11）
+  - name: Many
+    description: 1,000 件の途中。離れた番号を「…」にまとめる
+    args:
+      - name: total
+        value: '1000'
+      - name: page
+        value: '10'
+  - name: OverLimit
+    description: 12,345 件の途中。件数を桁区切りで出し、3 桁の番号でも領域からはみ出さない
+    args:
+      - name: total
+        value: '12345'
+      - name: page
+        value: '123'
+      - name: changedPages
+        value: Set（60・123・200）
+  - name: OnePage
+    description: 50 件で 1 ページに収まる。何も出さない
+    args:
+      - name: total
+        value: '50'
+      - name: page
+        value: '1'
+  - name: Compact
+    description: ボードの状態の列。件数の文字を出さず、小さい番号のみを中央に並べる
+    args:
+      - name: label
+        value: 完了の列
+      - name: compact
+        value: 'true'
+      - name: page
+        value: '3'
+  - name: CompactMany
+    description: ボードの状態の列に 1,000 件。幅 290px の列に 1 行で収まる
+    args:
+      - name: label
+        value: 完了の列
+      - name: compact
+        value: 'true'
+      - name: total
+        value: '1000'
+      - name: page
+        value: '10'
+      - name: changedPages
+        value: Set（4）
+  - name: NarrowArea
+    description: 左のパネルを最も狭めた幅の中に 1,000 件。件数と番号を 2 行に分け、はみ出さない
+    args:
+      - name: label
+        value: スレッドの一覧
+      - name: narrow
+        value: 'true'
+      - name: total
+        value: '1000'
+      - name: page
+        value: '10'
+accessibility:
+  rules:
+    - 外枠は `nav` で、読み上げの名前を「{label}のページ」にする
+    - 今のページの番号に `aria-current="page"` を付ける。番号の読み上げの名前は「{番号} ページ」で、変更のある項目を含む場合は「{番号} ページ（変更あり）」にする
+    - 件数と範囲の文字は `role="status"` で、ページを切り替えると読み上げる
+    - 前後のボタンに「前のページ」「次のページ」の読み上げの名前とツールチップを付ける。端のページでは、フォーカスを失わないように `disabled` にせず `aria-disabled="true"` にする
+    - 変更のある項目を含む「…」は `role="img"` で、読み上げの名前とツールチップを「{始め}〜{終わり} ページに変更あり」にする
+    - 番号とボタンの大きさは 32px、`compact` は 28px にする
+uses:
+  - component: CMP-1001-1#
+    how: 前後のボタン・変更のある番号・変更のある「…」に `data-tooltip` を付ける
+refs:
+  - to: IF-489-70
+    type: references
+    when: ページの分け方と、切り替えた後の動作を確認する場合
+notes:
+  組み方: Mantine の `Pagination.Root`・`Pagination.Control`・`Pagination.Previous`・`Pagination.Next`・`Pagination.Dots` を使用し、番号の並びは `@mantine/hooks` の `usePagination` で求める。先頭と末尾の番号を 1 つずつ残す。今のページの隣の番号は 1 つずつ出し、画面の幅が sm 未満の場合と、`compact`・`narrow` の場合は省く
+  折り返し: 件数と番号が 1 行に収まらない場合は、件数・番号の順に 2 行へ折り返す。画面の幅が sm 未満の場合は中央に並べる
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 一覧のページの切り替え（`ListPager`） | `pager`・`Pagination`・`ページの切り替え`・`前後` | Mantine の `Pagination`（番号の並びと前後のボタン）・部品『一覧の並びの前後』（詳細パネルで前後の項目へ移る） | 役割が似た既存は、扱うもの（ページ・項目）と意味が異なるため、別に新規作成する。番号の並びは Mantine の `Pagination` を使用し、件数・変更のマーカー・幅の狭い領域の表示のみを加える |
+visibility: internal

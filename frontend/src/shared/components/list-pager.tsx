@@ -17,6 +17,8 @@ type ListPagerProps = {
   changedPages?: ReadonlySet<number>;
   /** ボードの列に配置する小さい表示。件数は列の見出しが持つため出さない */
   compact?: boolean;
+  /** 画面の幅によらず幅の狭い領域（左のパネル）に配置する。今のページの隣の番号を省く */
+  narrow?: boolean;
 };
 
 const NO_PAGES: ReadonlySet<number> = new Set();
@@ -31,17 +33,17 @@ const hasBetween = ({ pages, first, last }: { pages: ReadonlySet<number>; first:
 /** 変更のある項目を含むページのマーカー */
 const ChangedDot = () => <span aria-hidden="true" className={classes.dot} />;
 
-export const ListPager = ({ label, total, page, onChange, changedPages = NO_PAGES, compact = false }: ListPagerProps) => {
+export const ListPager = ({ label, total, page, onChange, changedPages = NO_PAGES, compact = false, narrow = false }: ListPagerProps) => {
   const pages = pageCountOf(total);
   // 狭い幅では、桁の多い番号でも 1 行に収まるように、今のページの隣の番号を省く
-  const siblings = useMatches({ base: 0, sm: compact ? 0 : 1 });
+  const siblings = useMatches({ base: 0, sm: compact || narrow ? 0 : 1 });
   const { range } = usePagination({ total: pages, page, siblings, boundaries: 1 });
   if (pages === 1) return null;
   const first = (page - 1) * PAGE_SIZE + 1;
   const last = Math.min(total, page * PAGE_SIZE);
   const rangeText = `${countText(total)} 件中 ${countText(first)}〜${countText(last)} 件`;
   return (
-    <nav aria-label={`${label}のページ`} data-list-pager data-compact={compact || undefined} className={classes.pager}>
+    <nav aria-label={`${label}のページ`} data-list-pager data-compact={compact || undefined} data-narrow={narrow || undefined} className={classes.pager}>
       {compact ? <VisuallyHidden role="status">{rangeText}</VisuallyHidden> : <p role="status" className={classes.range}>{rangeText}</p>}
       <Pagination.Root total={pages} value={page} siblings={siblings} boundaries={1} onChange={onChange} classNames={{ control: classes.control, dots: classes.dots }}>
         <div className={classes.controls}>

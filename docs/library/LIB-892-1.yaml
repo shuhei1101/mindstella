@@ -30,6 +30,12 @@ catalogs:
       - name: useDrag
         kind: フック
         purpose: '`@mantine/hooks` のフック。要素のドラッグをポインターで追跡し、位置・終了・取り消し（`canceled`）と、追跡を停止する `cancel` を受け取る'
+      - name: Pagination
+        kind: コンポーネント
+        purpose: 一覧のページの番号と前後のボタンを描く
+      - name: usePagination
+        kind: フック
+        purpose: '`@mantine/hooks` のフック。ページの数と今のページから、番号と省略の並びを求める'
 purl: pkg:npm/%40mantine/core
 dependency_scope: 必須
 adoption: 採用

@@ -8,12 +8,12 @@ args:
     type: integer
     required: true
     choices: 1 以上 `total` 以下
-    description: 開いている項目の並びの中の位置（1 始まり）
+    description: 開いている項目の、全てのページの並びの中の位置（1 始まり）
   - name: total
     type: integer
     required: true
     choices: 1 以上
-    description: 並びの件数
+    description: 全てのページの並びの件数
   - name: keys
     type: object
     required: false

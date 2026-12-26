@@ -8,11 +8,13 @@ import { ThreadRow } from "@/features/comments/shared/thread-row";
 import { useCommentData } from "@/features/comments/shared/use-comment-data";
 import { ThreadView } from "@/features/comments/thread/thread-view";
 import { LeftPanel } from "@/shared/components/left-panel";
+import { ListPager } from "@/shared/components/list-pager";
 import { Icon } from "@/shared/components/icon";
 import { SegmentedButtons } from "@/shared/components/segmented-buttons";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
 import { AppError } from "@/shared/core/app-error";
 import { pendingThreads, threadCounts, visibleThreads, type ThreadFilter } from "@/shared/core/comments";
+import { pageOf } from "@/shared/core/paging";
 import { useAddComment, useSaveDraft } from "@/shared/hooks/use-comments";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
@@ -160,6 +162,11 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   const counts = threadCounts({ threads: data.threads, tag });
   const rows = visibleThreads({ threads: data.threads, filter, tag });
   const pending = pendingThreads({ items: data.items, filter, tag });
+  // 今のページ。絞り込みを変えると 1 ページ目に戻す
+  const condition = JSON.stringify([filter, tag]);
+  const [turned, setTurned] = useState<{ condition: string; page: number }>({ condition, page: 1 });
+  const { page, items: pageRows } = pageOf({ items: rows, page: turned.condition === condition ? turned.page : 1 });
+  const list = useRef<HTMLUListElement>(null);
   // 一覧に並ぶスレッドの ID の順（開いているスレッドが一覧から消えた後も、消える前の順を保つ）
   const order = [...pending.map((item) => item.id), ...rows.map((thread) => thread.id)];
   const lastOrder = useRef(order);
@@ -257,11 +264,11 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
             <span>{`スレッドを読めませんでした。${data.threadsError.detail ?? "サーバーが止まっています。再起動してから開いてください。"}`}</span>
           </p>
         )}
-        <ul className={classes.threads}>
+        <ul ref={list} className={classes.threads}>
           {pending.map((item) => (
             <ThreadRow key={item.id} pending={item} lookup={record.lookup} onOpen={(id) => { setComments({ thread: id }); }} onTag={() => undefined} />
           ))}
-          {rows.map((thread) => (
+          {pageRows.map((thread) => (
             <ThreadRow key={thread.id} thread={thread} hasPendingReply={repliesOf.has(thread.id)} activeTag={tag} lookup={record.lookup} onOpen={(id) => { setComments({ thread: id }); }} onTag={(next) => { setComments({ ttag: next === tag ? undefined : next }); }} />
           ))}
         </ul>
@@ -271,6 +278,18 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
             {emptyText({ filter, tag })}
           </p>
         ) : null}
+        <div className={classes.pager}>
+          <ListPager
+            narrow
+            label="スレッドの一覧"
+            total={rows.length}
+            page={page}
+            onChange={(next) => {
+              setTurned({ condition, page: next });
+              list.current?.scrollTo({ top: 0 });
+            }}
+          />
+        </div>
         {composing ? (
           <div ref={composer} className={classes.composer}>
             <div className={classes.composerHead}>

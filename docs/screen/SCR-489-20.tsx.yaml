@@ -113,13 +113,27 @@ elements:
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まったとき
         restore_on: タブを移って戻ったとき
-        reset_when: 絞り込み・並べ替えを変えたとき
+        reset_when: 絞り込み・並べ替え・ページを変えたとき
+      - what: 今のページ
+        store: url_query
+        key: page.{状態}
+        precedence: URL の値を使用する。タブの帯・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+      - what: 画面を移る前のページ
+        store: session_storage
+        key: mindmap-list-page:{ワークスペース}
+        save_on: ページを切り替えたとき
+        restore_on: タブの帯・全体の検索の結果・表示形式の切り替えで戻ったとき
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
     io: output
     source: 記録の取得.decisions
     overflow:
       type: wrap
       unbounded: true
     visible_when: 表示形式がボード
+    count_limit:
+      max_count: 50
+      type: paginate
   - name: 表
     kind: table
     component: CMP-489-48#
@@ -146,7 +160,7 @@ elements:
         value: タグの条件を解除する（tx を外す）
       - name: lookup
         value: 記録の項目・スレッドから ID を検索する関数（記録に無い ID と、配る書き出しのスレッドの ID は `null`）
-    description: 検討事項の表。列の末尾に作成日時（`created`）・更新日時（`updated`）を並べ、見出しで並べ替えられる。行のタイトルを押して開くと、その履歴の行に一覧から開いたマーカーを持たせ、表の今の並び（絞り込み・並べ替えを適用した順）を詳細の一覧の並びにする。列「着手可否」は、`derived.ready` にある未決定は「着手可能」、それ以外の未決定は「前提待ち」、未決定以外は「なし」。詳細パネルで開いている検討事項の行は選択中の面で示し（部品設計『表』の `selectedId`）、詳細パネルの「一覧で場所を表示する」で移ったときはその行を画面に入る位置までスクロールし、フォーカスをその行のタイトルのボタンへ移す。開いている項目の行のタイトルのボタンにフォーカスがある間は、↑・↓ で前後の行の項目を開く（『プレビューを開く』の制約「一覧の並び」）
+    description: 検討事項の表。列の末尾に作成日時（`created`）・更新日時（`updated`）を並べ、見出しで並べ替えられる。行のタイトルを押して開くと、その履歴の行に一覧から開いたマーカーを持たせ、表の全てのページの並び（絞り込み・並べ替えを適用した順）を詳細の一覧の並びにする。列「着手可否」は、`derived.ready` にある未決定は「着手可能」、それ以外の未決定は「前提待ち」、未決定以外は「なし」。詳細パネルで開いている検討事項の行は選択中の面で示し（部品設計『表』の `selectedId`）、詳細パネルの「一覧で場所を表示する」で移ったときはその行を画面に入る位置までスクロールし、フォーカスをその行のタイトルのボタンへ移す。開いている項目の行のタイトルのボタンにフォーカスがある間は、↑・↓ で前後の行の項目を開く（『プレビューを開く』の制約「一覧の並び」）
     table:
       default_sort: 連番の昇順。見出しを押すと昇順 → 降順 → 既定で巡回する
       filter: 絞り込みのドロワーの条件で絞り込み、条件のチップの行に絞った後の件数を出す
@@ -173,8 +187,22 @@ elements:
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まったとき
         restore_on: タブを移って戻ったとき
-        reset_when: 絞り込み・並べ替えを変えたとき
+        reset_when: 絞り込み・並べ替え・ページを変えたとき
+      - what: 今のページ
+        store: url_query
+        key: page
+        precedence: URL の値を使用する。タブの帯・全体の検索の結果・表示形式の切り替えで移った場合のみ、sessionStorage の値を URL に付ける
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
+      - what: 画面を移る前のページ
+        store: session_storage
+        key: mindmap-list-page:{ワークスペース}
+        save_on: ページを切り替えたとき
+        restore_on: タブの帯・全体の検索の結果・表示形式の切り替えで戻ったとき
+        reset_when: 絞り込み・並べ替え・お気に入りの指定を変えたとき
     visible_when: 表示形式が表
+    count_limit:
+      max_count: 50
+      type: paginate
   - name: ボードの差分のマーカー
     kind: label
     component: CMP-489-32#
@@ -229,7 +257,7 @@ elements:
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まったとき
         restore_on: タブを移って戻ったとき
-        reset_when: 絞り込み・並べ替えを変えたとき
+        reset_when: 絞り込み・並べ替え・ページを変えたとき
     visible_when: 常時
     action: 表・ボードの上でホイールを回すと、表・ボードの中のみが縦・横に動き、最後の行・カードまで届く。トップバーとタブの帯は動かない。縦のスクロール位置によらず、表・ボードの下端（横のスクロールバーの位置）が画面の中にある。ボードの下端の位置は、カードの件数によらず同じにする
   - name: ボードのコメントのマーカー
@@ -418,6 +446,44 @@ elements:
     description: ボードの代わりに出す
     io: output
     visible_when: 表示形式がボードで、mdmark を読み込めなかったとき（待ちの上限を超えたときを含む）
+  - name: 一覧のページの切り替え
+    kind: nav
+    component: CMP-1076-1#
+    args:
+      - name: label
+        value: 検討事項の一覧
+      - name: total
+        value: 絞り込みを適用した、全てのページの検討事項の件数
+      - name: page
+        value: プレビューを開く.page（無ければ 1）
+      - name: changedPages
+        value: 差分の表示の間、選んだ時点で追加した・変えた検討事項を含むページ
+    position: 画面の領域の下端
+    fixed_area: true
+    description: 表の下に配置し、行が少ないページでも画面の領域の下端に留める。押すとページを切り替え、表の縦のスクロール位置を先頭にする。画面の下の通知は、この要素がある間はその上に出す
+    history: push
+    visible_when: 表示形式が表で、検討事項が 51 件以上
+    action: 今のページを変え、履歴に 1 つ積む（『プレビューを開く』の制約「一覧のページ」）
+  - name: ボードの列のページの切り替え
+    kind: nav
+    component: CMP-1076-1#
+    args:
+      - name: label
+        value: '{状態}の列'
+      - name: compact
+        value: 'true'
+      - name: total
+        value: その状態の、絞り込みを適用した全てのページの検討事項の件数
+      - name: page
+        value: プレビューを開く.page.{状態}（無ければ 1）
+      - name: changedPages
+        value: 差分の表示の間、その状態の追加した・変えた検討事項を含むページ
+    position: ボード > 状態の列の末尾
+    fixed_area: true
+    description: 状態の列ごとに、列の末尾へ配置する。列が画面の領域より長い間は、列のカードの上に重ねてボードの下端に留める。押すとその列のみを切り替え、列の先頭をボードの上端に合わせて、押したボタンのフォーカスを保つ。列の見出しの件数は、全てのページの件数（追加する項目を含む）にする。画面の下の通知は、この要素がある間はその上に出す
+    history: push
+    visible_when: 表示形式がボードで、その状態の検討事項が 51 件以上
+    action: その列の今のページを変え、履歴に 1 つ積む（『プレビューを開く』の制約「一覧のページ」）
 lead: 検討事項をボード（既定）・表で見る画面。
 notes:
   コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/decisions/121/standard/index.html`
