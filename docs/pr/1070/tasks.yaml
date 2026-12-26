@@ -90,8 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T12:10:20.474930+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: 既存の単体テストの名前と期待値を変更し、移し替えの手順の数の期待値を 18 に変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:46:49.656466+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 識別子・API のパス・表示名・注入文・エージェントフローを変更し、移し替えの手順 15〜18 と反映作業のスクリプトを追加
+    updated_by: planner
+    updated_at: '2026-12-26T12:46:49.656466+00:00'
   - process: 結合テスト作成
     status: todo
