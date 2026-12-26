@@ -1,5 +1,5 @@
 // 設定の画面（画面設計『設定の画面.tsx』）。ワークスペースの設定をキーごとの入力で書き換え、保存待ちに溜める
-import { ActionIcon, Button, Input, rem, Textarea, TextInput } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, Input, rem, Textarea, TextInput } from "@mantine/core";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -39,6 +39,9 @@ const TABLES: Record<"links", { label: string; columns: ColumnDef[] }> = {
 };
 
 type Commit = (input: { key: string; value: unknown }) => void;
+
+/** 指摘の登録漏れを確認するかの設定のキー */
+const FEEDBACK_CHECK_KEY = "feedback_check";
 
 /** 削除のボタンの列のキー */
 const REMOVE_COLUMN = "remove";
@@ -298,6 +301,18 @@ export const WorkspaceSettingsScreen = () => {
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>会話の圧縮</legend>
             {field({ key: "compact_docs", name: "圧縮の後に注入する文書", children: <PathListField settingKey="compact_docs" label="圧縮の後に注入する文書" paths={(record["compact_docs"] ?? []) as string[]} commit={commit} /> })}
+          </fieldset>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>コメント</legend>
+            {field({ key: FEEDBACK_CHECK_KEY, name: "指摘の登録漏れの確認", children: <>
+              <Checkbox
+                label="AI が作業を終える前に確認する"
+                checked={record[FEEDBACK_CHECK_KEY] === true}
+                aria-describedby="pe-ws-feedback-check-hint"
+                onChange={(event) => { commit({ key: FEEDBACK_CHECK_KEY, value: event.target.checked }); }}
+              />
+              <p id="pe-ws-feedback-check-hint" className={classes.text2}>取り込んだコメントごとに、指摘をタスクに登録したかを AI に指定させます。指定の無いコメントがある間は、AI は作業を終えられません。</p>
+            </> })}
           </fieldset>
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>変更履歴</legend>

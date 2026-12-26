@@ -11,6 +11,13 @@ import { PREFS_KEY } from "@/shared/stores/theme-store";
 
 const Screen = () => <DocsScreen drawerOpen={false} onCloseDrawer={() => undefined} />;
 
+/** 画面の外枠と同じく窓の高さに収めた画面。ページの切り替えが下端に留まる場面に使用する */
+const FramedScreen = () => (
+  <div style={{ display: "flex", flexDirection: "column", height: "100dvh" }}>
+    <Screen />
+  </div>
+);
+
 /** 「外部」タブの画面（外部の資料のみを並べる） */
 const ExternalScreen = () => <DocsScreen drawerOpen={false} onCloseDrawer={() => undefined} scope="external" />;
 
@@ -29,6 +36,12 @@ const LONG_DOCS = [
 ];
 
 const MANY_DOCS = Array.from({ length: 40 }, (_, index) => doc({ n: index + 1, title: `資料 ${String(index + 1)} の比較`, status: index % 3 === 0 ? "完成" : "確認中" }));
+
+/** ページに分かれる件数の資料。3 件に 1 件が完成 */
+const pagedDocs = (count: number) => Array.from({ length: count }, (_, index) => doc({ n: index + 1, title: `資料 ${String(index + 1)} の比較`, status: index % 3 === 0 ? "完成" : "確認中" }));
+
+/** 60 番目と 230 番目の資料を変えたまとまり */
+const PAGED_CHANGES = { ...RECORDS.changes, last_seq: 1, sets: [{ id: "V-1", at: "2026-12-26T00:00:00+00:00", summary: "資料を修正", until_seq: 1, added: [], changed: ["A-60", "A-230"], removed: [] }] };
 
 /** ほかの配信元のブランチの文書を登録した外部の資料 */
 const externalDoc = ({ n, title, source, ref, path }: { n: number; title: string; source: string; ref: string; path: string }) => ({
@@ -113,6 +126,55 @@ export const LongText: Story = { beforeEach: prepare({ docs: LONG_DOCS, prefs: {
 
 /** 資料 40 件のうち 3 件がお気に入り。お気に入りが先頭の 3 枚に並ぶ */
 export const Many: Story = { beforeEach: prepare({ docs: MANY_DOCS, prefs: { favorites: ["A-7", "A-20", "A-33"] } }) };
+
+/** 240 件のカードの 1 ページ目。一覧の下に件数とページの番号を留める */
+export const Paged: Story = { beforeEach: prepare({ docs: pagedDocs(240), prefs: { favorites: [] } }), args: { screen: FramedScreen } };
+
+/** 202 件のカードの最後のページ。件数が少なくても、ページの切り替えは画面の下端に留まる */
+export const PagedLast: Story = {
+  beforeEach: prepare({ docs: pagedDocs(202), prefs: { favorites: [] } }),
+  args: { screen: FramedScreen },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "5 ページ" }));
+    await expect(await canvas.findByText("202 件中 201〜202 件")).toBeVisible();
+  },
+};
+
+/** 240 件の表の 2 ページ目 */
+export const PagedTable: Story = {
+  beforeEach: prepare({ docs: pagedDocs(240), prefs: { favorites: [] } }),
+  args: { screen: FramedScreen, path: "/?tab=docs&view=table&sort=id" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "次のページ" }));
+    await expect(await canvas.findByText("240 件中 51〜100 件")).toBeVisible();
+  },
+};
+
+/** 240 件の表の差分の表示。変更のある資料を含む 2・5 ページの番号にマーカーを付ける */
+export const PagedTableDiff: Story = {
+  beforeEach: () => {
+    const restore = prepare({ docs: pagedDocs(240), prefs: { favorites: [] } })();
+    worker.use(http.get("*/api/records", () => HttpResponse.json({ ...RECORDS, docs: pagedDocs(240), changes: PAGED_CHANGES })));
+    return restore;
+  },
+  args: { screen: FramedScreen, path: "/?tab=docs&view=table&sort=id&diff=V-1" },
+};
+
+/** 240 件のボード。状態の列ごとにページに分け、列の下に番号を留める */
+export const PagedBoard: Story = { beforeEach: prepare({ docs: pagedDocs(240), prefs: { favorites: [] } }), args: { screen: FramedScreen, path: "/?tab=docs&view=board&sort=id" } };
+
+/** 上限を超える: 1,000 件の表の 2 ページ目 */
+export const OverLimit: Story = {
+  beforeEach: prepare({ docs: pagedDocs(1000), prefs: { favorites: [] } }),
+  args: { screen: FramedScreen, path: "/?tab=docs&view=table&sort=id" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "次のページ" }));
+    await expect(await canvas.findByText("1,000 件中 51〜100 件")).toBeVisible();
+  },
+};
 
 /** 資料が 0 件 */
 export const Empty: Story = { beforeEach: prepare({ docs: [], prefs: { favorites: ["A-1"] } }) };

@@ -213,6 +213,25 @@ export const SwitchFailed: Story = {
   },
 };
 
+/** 指摘の登録漏れの確認が無効（既定）。「コメント」のまとまりにチェックボックスを出す */
+export const FeedbackCheckOff: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("checkbox", { name: "AI が作業を終える前に確認する" })).not.toBeChecked();
+  },
+};
+
+/** 指摘の登録漏れの確認を有効にして、保存待ちに溜めた。設定の名前の右に保存待ちのマーカーを出す */
+export const FeedbackCheckPending: Story = {
+  beforeEach: () => {
+    respond({ records: { ...RECORDS, settings: { ...RECORDS.settings, feedback_check: true } } });
+    worker.use(http.get("*/api/edits", () => HttpResponse.json({ items: [{ id: "E-1", op: "setting", target: "settings", key: "feedback_check", value: true, created: "2026-12-26T00:00:00+00:00" }] })));
+  },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("checkbox", { name: "AI が作業を終える前に確認する" })).toBeChecked();
+  },
+};
+
 /** 長い: 使用中のアカウントと切り替え先の入力に、切れ目の無い長いパスを入れる */
 export const LongText: Story = {
   beforeEach: () => { respond({ session: { ...RUNNING, account: LONG_ACCOUNT, specified_account: LONG_ACCOUNT }, records: recordsWithLinks({ count: 3, title: "長い表示名の関連する場所", compactDocs: [LONG_PATH, "docs/M2.md"] }) }); },

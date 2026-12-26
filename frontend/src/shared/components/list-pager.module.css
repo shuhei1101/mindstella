@@ -1,0 +1,79 @@
+/* 一覧の下に留める行。左に件数、右にページの番号 */
+.pager {
+  container-type: inline-size;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: rem(4px) rem(12px);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    justify-content: center;
+  }
+
+  &[data-compact] {
+    justify-content: center;
+  }
+}
+
+.range {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.control {
+  --pagination-control-size: var(--mantine-size-control);
+  --pagination-control-fz: var(--mantine-font-size-sm);
+  --pagination-active-color: var(--mantine-primary-color-contrast);
+
+  position: relative;
+  padding-inline: rem(6px);
+  border-color: transparent;
+  background-color: transparent;
+  font-variant-numeric: tabular-nums;
+
+  @mixin hover {
+    border-color: var(--mantine-color-default-border);
+    background-color: var(--mantine-color-default);
+  }
+
+  &[data-active] {
+    border-color: var(--pagination-active-bg);
+    background-color: var(--pagination-active-bg);
+  }
+
+  [data-compact] & {
+    --pagination-control-size: rem(28px);
+  }
+}
+
+.omitted {
+  position: relative;
+  color: var(--mantine-color-dimmed);
+}
+
+.dots {
+  --pagination-control-size: rem(24px);
+}
+
+/* 変更のあるページのマーカー。選んでいるページの塗りの上でも見えるよう、面の色で縁取る */
+.dot {
+  position: absolute;
+  top: rem(-2px);
+  right: rem(-2px);
+  width: rem(10px);
+  height: rem(10px);
+  border: rem(2px) solid var(--mantine-color-body);
+  border-radius: 50%;
+  background-color: var(--mantine-color-diff-changed);
+}
