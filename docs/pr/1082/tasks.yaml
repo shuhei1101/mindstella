@@ -30,7 +30,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T18:12:55.538889+00:00'
   - process: 画面一覧・画面遷移
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:28:44.660539+00:00'
   - process: 単一ユースケース設計
     status: todo
   - process: モック作成

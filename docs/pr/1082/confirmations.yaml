@@ -1,0 +1,7 @@
+confirmations:
+  - topic: CLAUDE.md のタブの画面構成と画面遷移
+    decision: 「外部」の後ろに「CLAUDE.md」タブを追加し、一覧から選んだファイルを今のワークスペースルールと同じ右のペインに表示する。トップバーのボタンは削除し、直下の CLAUDE.md が無い場合は「未作成」の行を表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 30c4a62c5bb773fb961a9843f5258308936e124e
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062132000
