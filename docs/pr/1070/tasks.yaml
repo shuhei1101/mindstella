@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T12:46:49.656466+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: 既存の結合テストの名前と期待値を変更し、向け先の値の移し替えのテストを追加。実行範囲の表の範囲で全て pass
+    updated_by: planner
+    updated_at: '2026-12-26T13:29:21.951474+00:00'
