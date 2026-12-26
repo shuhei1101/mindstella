@@ -76,3 +76,21 @@ confirmations:
     decided_by: comment
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1076#issuecomment-8099826468
+  - topic: 画面でのワークスペースルールの編集
+    decision: 編集はローカルルールのみにし、ワークスペースルールの変更はコメントで AI に依頼する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062214619
+  - topic: 作成済みのワークスペースの CLAUDE.md の改名
+    decision: MindStella の決まりの CLAUDE.md のみを CLAUDE.local.md に改名し、CLAUDE.md を原本へのリンクにする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062215006
+  - topic: rules.yaml の仕組みの扱い
+    decision: 仕組みを残し、起動と再開の時のみ入力する（案 B）。今後使用する可能性があるため
+    decided_by: reply
+    approver: shuhei1101
+    commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062215414

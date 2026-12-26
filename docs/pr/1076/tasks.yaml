@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: モジュール構成設計
     status: todo
-    note: '#1074 の決定の変更による、リンクの配置・ルールの読み取り・rules.yaml の廃止の見直し'
+    note: '#1074 の決定の変更による、リンクの配置・ルールの読み取り・rules.yaml の使用箇所の見直し'
     updated_by: planner
     updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: ドキュメント修正

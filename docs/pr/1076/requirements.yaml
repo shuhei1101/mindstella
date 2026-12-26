@@ -94,7 +94,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-26.yaml
     impact: changed
-    detail: 注入文から変わらない決まりを除き、ローカルルールの保守と指摘の登録の説明を持たせる
+    detail: ローカルルールの保守と指摘の登録の説明を注入文に持たせる
     depends_on:
       - docs/scenario/SC-489-30.yaml
       - docs/scenario/SC-489-43.yaml
@@ -184,7 +184,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-605-1.yaml
     impact: changed
-    detail: 毎回守らせる決まりのファイルを作成せず、残っているファイルをログに記録する
+    detail: 毎回守らせる決まりのファイルを、常駐サーバーが作成・変更しない
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
