@@ -24,7 +24,9 @@ aituber の配信元 `aituber-node-docs` にある「ローカルルール」を
 対象のファイル（2026-12-26 の develop で確認）:
 
 - `content/node-docs/shared/procedures/production-rules.md`
+- `content/node-docs/shared/procedures/files.yml`（概要文とタグ `topic:ローカルルール`）
 - `content/node-docs/shared/templates/feedback-reflection.mark.md`
+- `content/node-docs/shared/templates/files.yml`（概要文）
 - `content/node-docs/script-creation/procedures/layered-flow.mark.md`
 - `content/node-docs/video-creation/feedback.yaml`
 """
