@@ -692,13 +692,13 @@ scenarios:
       - 状態の取得の `migration` に、mdmark のバージョンの書き換える前のタグがある
       - '`check` が問題を 0 件で返す'
     test: test_normal_when_unsupported_mdmark_tag_reset
-  - name: 正常シナリオ（ワークスペースルールの向け先を今の値へ書き換える）
+  - name: 正常シナリオ（直下の CLAUDE.md の決まりをローカルルールへ移す）
     setup:
       - name: Mock
-        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
-      - name: 前の値の向け先を持つワークスペース
-        description: この移し替えの手順を実行していないワークスペース。レビュー中のコメント・下書き・保存待ちの編集・スレッドを 2 件ずつ持ち、それぞれの 1 件の `target` が前の値 `local-rule`、もう 1 件の `target` が検討事項 D-1。直下の CLAUDE.md の見出しが `# ローカルルール`
-        notes: YAML と CLAUDE.md を直接記載して作る
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ。端末の設定が、ワークスペースルールの原本を持つ一時フォルダの作業ツリーを指す
+      - name: 直下に CLAUDE.md を持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。直下に通常のファイルの CLAUDE.md を持ち、CLAUDE.local.md を持たない。レビュー中のコメント・下書き・保存待ちの編集・スレッドを 2 件ずつ持ち、それぞれの 1 件の向けた先が CLAUDE.md、もう 1 件の向けた先が検討事項 D-1
+        notes: YAML と CLAUDE.md を直接記載して作る。CLAUDE.md を向けた値は、`workspace-rule` と、その前の値 `local-rule` を `parametrize` で分ける。CLAUDE.md は、見出し `# ワークスペースルール` と、対象・決まり・出典の 1 つの表を持つ
     flow: |-
       <!-- map -->
 
@@ -709,16 +709,48 @@ scenarios:
         participant WS as ワークスペース
 
         CL->>SV: ワークスペースを作成する
-        SV->>WS: コピーを取り、4 つの記録の向け先の前の値を今の値へ書き換える
+        SV->>WS: コピーを取り、直下の CLAUDE.md を CLAUDE.local.md へ改名する
+        SV->>WS: 4 つの記録の、CLAUDE.md を向けた値をローカルルールの値へ書き換える
+        SV->>WS: CLAUDE.md を、ワークスペースルールの原本へのシンボリックリンクとして配置する
         SV-->>CL: ワークスペースの ID と画面の URL
       ```
 
       <!-- /map -->
     expected:
-      - '`comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` の `local-rule` だった `target` が `workspace-rule` で、D-1 の `target` とほかのキーは移し替える前と同じ'
-      - 直下の CLAUDE.md の中身が、移し替える前と同じ
+      - 直下の CLAUDE.local.md の中身が、移し替える前の CLAUDE.md と一字一句同じである
+      - 直下の CLAUDE.md が、ワークスペースルールの原本を指すシンボリックリンクである
+      - '`comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` の、CLAUDE.md を向けていた `target` がローカルルールの値で、D-1 の `target` とほかのキーは移し替える前と同じ'
+      - 移し替える前のコピーに、CLAUDE.md が残っている
       - '`check` が問題を 0 件で返却する'
-    test: test_normal_when_workspace_rule_target_renamed
+    test: test_normal_when_claude_md_moved_to_local_rule
+  - name: 正常シナリオ（直下に CLAUDE.md と CLAUDE.local.md の両方がある）
+    setup:
+      - name: Mock
+        description: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオと同じ
+      - name: 両方のファイルを持つワークスペース
+        description: この移し替えの手順を実行していないワークスペース。直下に通常のファイルの CLAUDE.md と、決まりを持つ CLAUDE.local.md の両方を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 記録を移し替え、2 つのファイルは変更しない
+        SV-->>CL: ワークスペースの ID と、CLAUDE.md を移していないことを持つ移し替えの報告
+        SV->>CC: 起動の注入文で、移し替えの報告を渡す
+      ```
+
+      <!-- /map -->
+    expected:
+      - CLAUDE.md と CLAUDE.local.md が、どちらも移し替える前と同じ通常のファイルと中身である
+      - 移し替えの報告と、次のセッションの起動の注入文に、CLAUDE.md の決まりを移していないことがある
+      - ワークスペースのバージョンが、今のバージョンになる
+    test: test_normal_when_both_rule_files_exist
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。
 issue: 43
 primary_actor: 常駐サーバー

@@ -11,7 +11,7 @@ scenarios:
         description: 項目に紐づかない利用者の書き込み 1 件だけを持つオープンのスレッド TH-1 を持つ
         notes: 書き込みの本文は `ログインはメールとパスワードにする。SSO をいつ入れるかは決めていない`。AI の未読で、取り込んでいない。記録の使い分けでは決定済みの検討事項 D-1・案 A・B と推奨のマーカー A を持つ未決定の検討事項 D-2・会話ログを 1 回で書き込む
       - name: 入力された文字列
-        description: 単一ユースケース『コメントを選んで送信する』でサーバーが MindStella のセッションへ入力した、`[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。` に続けて「必ず守ること」と最初の決まりを持つ文字列
+        description: 単一ユースケース『コメントを選んで送信する』でサーバーが MindStella のセッションへ入力した、`[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。` の 1 行
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -517,14 +517,14 @@ scenarios:
       - TH-1 の AI の返信と取り込み済みが D-1 と同じまとまりで公開されている
       - AI の返信の差分のリンクが、D-1 を追加したまとまりを指す
     test: test_error_when_commit_not_called
-  - name: 正常シナリオ（ワークスペースルールへのコメントを取り込む）
+  - name: 正常シナリオ（ローカルルールへのコメントを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを立て、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・CLAUDE.md のファイルの編集・`reply`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する
+        description: モデルを呼ばない。MindStella の MCP サーバーを立て、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・CLAUDE.local.md のファイルの編集・`reply`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: 直下の CLAUDE.md に、決まり「資料は図を先に置く」の R1 と R2 の 2 行の表。向けた先がワークスペースルールのオープンのスレッド TH-1 を持つ
+        description: 直下の CLAUDE.local.md に、決まり「資料は図を先に置く」の R1 と R2 の 2 行の表。向けた先がローカルルールのオープンのスレッド TH-1 を持つ
         notes: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
       - name: 入力された文字列
         description: 単一ユースケース『コメントを選んで送信する』でサーバーが MindStella のセッションへ入力した、`[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。` で始まる文字列
@@ -541,8 +541,8 @@ scenarios:
         CC->>SV: 取り込み待ちのスレッドの一覧
         SV-->>CC: TH-1
         CC->>SV: スレッドの取得
-        SV-->>CC: 向けた先がワークスペースルールで箇所を持つ書き込み
-        CC->>WS: CLAUDE.md の R1 の決まりを書き換える
+        SV-->>CC: 向けた先がローカルルールで箇所を持つ書き込み
+        CC->>WS: CLAUDE.local.md の R1 の決まりを書き換える
         CC->>SV: 返信する（書き換えた決まり）
         CC->>SV: commit
         CC->>SV: 手番を返す直前の commit
@@ -550,13 +550,13 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - CLAUDE.md の R1 の決まりが「資料は表を先に置く」になり、R2 の行は変わらない
+      - CLAUDE.local.md の R1 の決まりが「資料は表を先に置く」になり、R2 の行は変わらない
       - 記録の項目と会話ログが、取り込む前と同じである
       - TH-1 の最後の書き込みが、書き換えた決まりを示す AI の返信で、TH-1 がオープンで取り込み済みである
       - 取り込み待ちのスレッドの一覧が 0 件を返す
       - 最後の呼び出しが手番を返す直前の commit である
       - 報告のスレッドが作成されていない
-    test: test_normal_when_workspace_rule_comment
+    test: test_normal_when_local_rule_comment
   - name: 正常シナリオ（外部の資料へのコメントを取り込む）
     setup:
       - name: Mock
@@ -1066,6 +1066,37 @@ scenarios:
     expected:
       - 手番を返す直前の commit が、指摘の登録の指定を求めずに成功する
     test: test_normal_when_feedback_check_disabled
+  - name: 正常シナリオ（ワークスペースルールへのコメントを取り込む）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、取り込み待ちのスレッドの一覧・スレッドの取得・原本の直コミット・`reply`・手番を返す直前の commit を、決めた引数で順に再生する。原本のリポジトリは、一時のフォルダに作った Git の配信元にする
+      - name: 作成済みのワークスペース
+        description: 直下の CLAUDE.md が、決まり R1「資料は図を先に置く」を持つワークスペースルールの原本を指すリンク。向けた先がワークスペースルールのオープンのスレッド TH-1 を持つ
+        notes: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+        participant PI as project-index
+        participant RP as 原本のリポジトリ
+
+        CC->>SV: スレッドの取得
+        SV-->>CC: 向けた先がワークスペースルールで箇所を持つ書き込み
+        CC->>PI: 原本の R1 を書き換える（直コミット）
+        PI->>RP: 原本を commit する
+        CC->>SV: 返信する（書き換えた決まりと commit）
+        CC->>SV: 手番を返す直前の commit
+      ```
+
+      <!-- /map -->
+    expected:
+      - 原本の R1 の決まりが「資料は表を先に置く」になり、原本のリポジトリの直コミットのブランチに commit が 1 つ増える
+      - ワークスペースの直下の CLAUDE.md が、原本を指すシンボリックリンクのままである
+      - TH-1 の最後の書き込みが、書き換えた決まりと commit を示す AI の返信で、TH-1 が取り込み済みである
+    test: test_normal_when_shared_rule_comment
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を まとめて読み込み、記録に反映し、返信するか取り込み済みにし、話が済んだスレッドをクローズにしてから commit し、手番を返す前に、その回にしたことと利用者が次にすることのうち返信で伝えていないものがあれば、新規の報告のスレッド 1 件で伝える単一ユースケース。'
 issue: 67
 primary_actor: MindStella のセッション

@@ -88,13 +88,13 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-30.yaml
     impact: changed
-    detail: 決まりを共通の原本とワークスペースルールに振り分け、3 つの表の構成で記載する（指摘の登録の指定は SC-489-43 が持つ）
+    detail: 決まりをワークスペースルールの原本とローカルルールに振り分ける（指摘の登録の指定は SC-489-43 が持つ）
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
     scenario: docs/scenario/SC-489-26.yaml
-    impact: following
-    detail: 起動と再開で受け取る、指摘の登録と決まりの保守の説明に追随する
+    impact: changed
+    detail: 注入文から変わらない決まりを除き、ローカルルールの保守と指摘の登録の説明を持たせる
     depends_on:
       - docs/scenario/SC-489-30.yaml
       - docs/scenario/SC-489-43.yaml
@@ -118,18 +118,18 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-14.yaml
     impact: changed
-    detail: 作成したワークスペースが共通の決まりの原本を参照する。原本の場所が未設定の場合も作成できる
+    detail: 作成したワークスペースの CLAUDE.md を、ワークスペースルールの原本へのリンクにする。取り込むファイルの行はローカルルールに追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
     impact: changed
-    detail: 共通の決まりの原本を参照するワークスペースルールを表示・編集しても、原本への参照を保つ
+    detail: ワークスペースルールとローカルルールを画面で切り替えて参照し、ローカルルールを編集する
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
     impact: changed
-    detail: 作成済みのワークスペースのセッションの作成で、共通の決まりの原本を参照する状態にするシナリオを追加する
+    detail: 作成済みのワークスペースのセッションの作成で、ワークスペースルールのリンクを配置するシナリオを追加する
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
@@ -139,13 +139,13 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml
-    impact: run_only
-    detail: 記録のキーを追加しても、更新前の記録を移し替えて開ける
+    impact: changed
+    detail: 直下の CLAUDE.md の決まりをローカルルールへ移すシナリオを追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-582-1.yaml
     impact: changed
-    detail: セッションの再起動で、共通の決まりの原本を参照する状態にするシナリオと、参照を追加できない場合のシナリオを追加する
+    detail: セッションの再起動で、ワークスペースルールのリンクを配置するシナリオと、配置できない場合のシナリオを追加する
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single
@@ -175,6 +175,42 @@ use_cases:
     detail: スレッドの一覧をページに分けて閲覧するシナリオを追加する
     depends_on:
       - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: changed
+    detail: コメント・案の選択が届いた際の入力から、変わらない決まりを除く
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 毎回守らせる決まりのファイルを作成せず、残っているファイルをログに記録する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: ワークスペースルールとローカルルールのどちらにもコメントできる
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: changed
+    detail: ワークスペースルールとローカルルールの本文の文を選んでコメントできる
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: changed
+    detail: ワークスペースルールでは、原本のパスをコピーする
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: following
+    detail: ルールのペインの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
 scope_out:
   - item: aituber の手順書（指摘のタスクを未着手で追加する定め）の変更
     reason: 別のリポジトリ（shuhei1101/aituber）の作業。指摘のタスクを保留で追加させる方法に決定したため、aituber の手順書の変更が必要。未着手のままだと、検査を有効にしたワークスペースで、未完了のタスクの検査が commit を拒否する。今回の検査の追加を前提にするため、マージ提案の前に起票する

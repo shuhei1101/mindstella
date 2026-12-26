@@ -71,3 +71,8 @@ confirmations:
     approver: shuhei1101
     commit: 0039935060299e19b45a3e9e250025727067a3be
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061872150
+  - topic: ワークスペースルールの原本を参照する方法（再決定）
+    decision: 直下の CLAUDE.md 全体を原本へのシンボリックリンクにし、1 つのワークスペースのみの決まりは CLAUDE.local.md（ローカルルール）に記載する。先頭に取り込みの行を追加する案 B と、作成済みのワークスペースに取り込みの行のみを追加する案 A の合意を置き換える
+    decided_by: comment
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#issuecomment-8099826468

@@ -36,24 +36,24 @@ tasks:
     updated_at: '2026-12-26T13:48:18.869423+00:00'
   - process: 単一ユースケース設計
     status: done
-    note: SC-489-49・SC-489-6・SC-489-40・SC-489-46・SC-489-18・SC-721-1・SC-489-34・SC-489-43・SC-489-36・SC-489-28・SC-489-14・SC-797-1・SC-489-30・SC-531-1・SC-582-1・SC-489-31 にシナリオを追加し、SC-489-11・SC-489-26 の補足を変更
+    note: ページネーション・点検・指摘の登録のシナリオは合格済み。#1074 の決定の変更により、SC-489-14・SC-489-17・SC-489-3・SC-489-26・SC-489-30・SC-489-43・SC-489-44・SC-489-47・SC-531-1・SC-582-1・SC-605-1・SC-797-1・SC-825-1 を修正し、SC-489-5・SC-489-45 の呼び名を変更
     updated_by: planner
     updated_at: '2026-12-26T13:57:24.608001+00:00'
   - process: モック作成
-    status: done
-    note: ページの切り替え（カード・ボード・表）と、設定の画面の検査の項目
+    status: todo
+    note: ページの切り替えと設定の画面は合意済み。残りはルールのペイン（#1074 の決定の変更）
     updated_by: planner
-    updated_at: '2026-12-26T15:50:10.864141+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: データ設計
-    status: done
-    note: ER-489-1・ER-531-1・CFG-489-1 を変更し、SC-489-14・SC-489-43 の補足を決定に合わせて変更
+    status: todo
+    note: '#1074 の決定の変更による、CLAUDE.md・CLAUDE.local.md・rules.yaml・向けた先の値の見直し'
     updated_by: planner
-    updated_at: '2026-12-26T15:53:14.889386+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: インターフェース定義設計
-    status: done
-    note: IF-489-70・IF-489-57・IF-489-43・IF-489-55・IF-489-9・IF-489-10・IF-489-11・IF-489-12・IF-489-14・IF-531-1・IF-531-2・IF-582-1・IF-797-1・IF-565-1・LIB-489-13・NFR-489-1 を変更し、SC-489-5 にシナリオを追加、SC-489-34 の補足を削除
+    status: todo
+    note: '#1074 の決定の変更による、作成・起動・ルールの読み取り・コメントの向け先・注入・移し替えの見直し'
     updated_by: planner
-    updated_at: '2026-12-26T16:30:38.832824+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: '既存の MCP ツールへの引数の追加で、MCP サーバーの設計書と説明文の YAML が無く、要件が移行を含まないため対象外。引数はインターフェース定義、説明文はモジュール構成で扱う（MCP サーバーの設計書の新規作成は #656）'
@@ -70,25 +70,25 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T13:48:18.869423+00:00'
   - process: 部品設計
-    status: done
-    note: CMP-1076-1 を新設し、CMP-489-48・CMP-695-1・LIB-892-1 を変更
+    status: todo
+    note: '#1074 の決定の変更による、ルールのペインに関わる部品の見直し'
     updated_by: planner
-    updated_at: '2026-12-26T17:02:47.592987+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: 画面設計
-    status: done
-    note: SCR-489-34・SCR-869-1・SCR-489-20・SCR-489-6・SCR-489-26・SCR-489-2・SCR-489-28 を変更し、SC-489-5 に再読み込みの操作を追加、スレッドの一覧のモックを作成
+    status: todo
+    note: '#1074 の決定の変更による、ルールのペイン（SCR-797-1）と呼び名の見直し'
     updated_by: planner
-    updated_at: '2026-12-26T17:02:47.592987+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: モジュール構成設計
-    status: done
-    note: MOD-1076-1・MOD-1076-2 を新設し、プレビューの MOD 13 件・サーバーの MOD 14 件と目次を変更
+    status: todo
+    note: '#1074 の決定の変更による、リンクの配置・ルールの読み取り・rules.yaml の廃止の見直し'
     updated_by: planner
-    updated_at: '2026-12-26T17:55:07.183952+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: ドキュメント修正
-    status: done
-    note: 用語集・project-index.yaml・公開ドキュメント・共通の決まりの原本
+    status: todo
+    note: '#1074 の設計が合格した後に、用語集・公開ドキュメント・ワークスペースルールの原本を修正する'
     updated_by: planner
-    updated_at: '2026-12-26T18:14:36.682229+00:00'
+    updated_at: '2026-12-26T18:27:49.061206+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
