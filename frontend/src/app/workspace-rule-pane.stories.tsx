@@ -53,7 +53,7 @@ type RespondOptions = { content?: string | null; edits?: object[]; blocked?: Blo
 const respond = ({ content = WORKSPACE_RULE, edits = [], blocked = [], comments = [] }: RespondOptions = {}) => {
   useEditSessionStore.getState().setBlocked(blocked);
   worker.use(
-    http.get("*/api/workspace-rule", () => HttpResponse.json({ content })),
+    http.get("*/api/workspace-rule", () => HttpResponse.json({ content, path: "/home/u/ws/CLAUDE.md" })),
     http.get("*/api/edits", () => HttpResponse.json({ items: edits, count: edits.length })),
     http.get("*/api/comments", () => HttpResponse.json({ items: comments, drafts: [] })),
   );
