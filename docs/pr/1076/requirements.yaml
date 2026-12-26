@@ -177,7 +177,7 @@ use_cases:
       - docs/scenario/SC-489-49.yaml
 scope_out:
   - item: aituber の手順書（指摘のタスクを未着手で追加する定め）の変更
-    reason: 別のリポジトリ（shuhei1101/aituber）の作業。指摘のタスクを保留で追加させる方法に決定した場合のみ必要で、インターフェース定義設計で決定するまで内容が決定しない
+    reason: 別のリポジトリ（shuhei1101/aituber）の作業。指摘のタスクを保留で追加させる方法に決定したため、aituber の手順書の変更が必要。未着手のままだと、検査を有効にしたワークスペースで、未完了のタスクの検査が commit を拒否する。今回の検査の追加を前提にするため、マージ提案の前に起票する
     plan: to_file
   - item: MCP サーバーの設計書と説明文の YAML の新規作成
     reason: 既存の MCP ツールへの引数の追加のみで、要望に移行を含まない
@@ -190,7 +190,7 @@ scope_out:
     plan: '#1078'
   - item: 項目が 3,000 件のワークスペースで、記録を書き換えた直後の取得に約 1.1 秒かかり、画面への反映が非機能要件『画面への反映の時間』の 1 秒を超える問題（plugins/mindstella/skills/mindmap/scripts/builder.py の read_records）の改善
     reason: 作業の前からある箇所の不具合で、要望の対象（タブの切り替え・スクロール・絞り込みの重さ）に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
-    plan: to_file
+    plan: '#1079'
 docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: true
@@ -469,4 +469,16 @@ docs:
   - page: docs/screen/SCR-489-2.tsx.yaml
     new: false
     change: スレッドの一覧のページの切り替えの要素と操作を追加
+    status: todo
+  - page: docs/module/MOD-649-1.ts.yaml
+    new: false
+    change: 一覧のページの保持と、スクロール位置と一緒に持つページを追加
+    status: todo
+  - page: docs/module/MOD-649-2.ts.yaml
+    new: false
+    change: 保存した時点のページと異なる場合に、先頭から表示する処理を追加
+    status: todo
+  - page: docs/module/MOD-489-5.tsx.yaml
+    new: false
+    change: スレッドの一覧をページに分ける処理を追加
     status: todo
