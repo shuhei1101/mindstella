@@ -528,31 +528,45 @@ docs:
   - page: docs/guide/エージェントフロー.md
     new: false
     change: record の工程の名前と説明を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/guide/コアコンセプト-ワークスペース.md
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: claude_md_imports の説明の呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: 呼び名・見出しの書式・画面での編集の手順を変更し、rules.yaml の決まりとの区別を明記
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: ペイン・ボタン・保存待ちの種類の呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: target の値・見出しの書式・呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/guide/files.yml
     new: false
     change: 概要文とタグの呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'
   - page: docs/module/MOD-489-164.yaml
     new: false
     change: v0.14.0 の手順に target の値の書き換えを追加
@@ -568,4 +582,6 @@ docs:
   - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
     new: false
     change: v0.14.0 の手順の説明に target の値の書き換えを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:19.413716+00:00'

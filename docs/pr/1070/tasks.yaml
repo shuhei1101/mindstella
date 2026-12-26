@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T12:07:20.711164+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: ガイド 7 件の呼び名・target の値・見出しの書式・移し替えの説明と、files.yml の概要文・タグを変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:10:20.474930+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
