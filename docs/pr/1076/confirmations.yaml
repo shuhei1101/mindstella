@@ -65,3 +65,9 @@ confirmations:
     approver: shuhei1101
     commit: c95c5265dfb61276903519ce789ba5e5ba9fcb35
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061659135
+  - topic: コメントの一覧のページの切り替えの見た目
+    decision: 一覧と「新規スレッド」の間に留め、件数と番号を上下 2 行で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 0039935060299e19b45a3e9e250025727067a3be
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061872150
