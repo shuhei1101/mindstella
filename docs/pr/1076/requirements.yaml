@@ -464,22 +464,22 @@ docs:
     updated_at: '2026-12-26T20:05:49.220160+00:00'
   - page: docs/interface/IF-531-1.yaml
     new: false
-    change: ワークスペースの作成で共通の原本を参照する動作を追加
-    status: todo
+    change: ワークスペースルールの原本へのリンクの配置と、取り込みの行を CLAUDE.local.md に記載する動作に変更
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
   - page: docs/interface/IF-797-1.yaml
     new: false
-    change: 共通の原本を参照するワークスペースルールの本文の返却を追加
-    status: todo
+    change: ローカルルールとワークスペースルールの本文と状態を返却する操作に変更
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
   - page: docs/interface/IF-565-1.yaml
     new: false
-    change: エージェントフローの工程の変更を追加
-    status: todo
+    change: 決まりの配置先とルールへのコメントの取り込みの工程を変更
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
   - page: docs/module/MOD-616-1.py.yaml
     new: false
     change: クローンのパスのキーの読み込みと検証を追加
@@ -554,16 +554,16 @@ docs:
     updated_at: '2026-12-26T18:28:29.358541+00:00'
   - page: docs/interface/IF-531-2.yaml
     new: false
-    change: セッションの作成の直前に、共通の原本を取り込む行を追加する動作を追加
-    status: todo
+    change: セッションの作成の直前に、ワークスペースルールのリンクを配置する動作を追加
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
   - page: docs/interface/IF-582-1.yaml
     new: false
-    change: セッションの再起動の直前に、共通の原本を取り込む行を追加する動作を追加
-    status: todo
+    change: セッションの再起動の直前に、ワークスペースルールのリンクを配置する動作を追加
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
   - page: docs/module/MOD-531-4.py.yaml
     new: false
     change: セッションの起動の処理から、取り込みの行の追加を呼ぶ処理を追加
@@ -700,3 +700,57 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-26T18:28:30.075633+00:00'
+  - page: docs/interface/IF-489-32.yaml
+    new: false
+    change: 毎回守らせる決まりをセッションプロンプトに置き換え、上限に収まらない場合の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-531-7.yaml
+    new: false
+    change: 再開の状況を取得できない場合に、セッションプロンプトを読み込む動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-6.yaml
+    new: false
+    change: 件数の行の後にターンプロンプトを入力する動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-605-1.yaml
+    new: false
+    change: 決まりのファイルの作成を削除し、前のバージョンのファイルが残っていることのログを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: CLAUDE.md の改名・向けた先の値の変更・使用しない決まりの報告の手順を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-24.yaml
+    new: false
+    change: コメントの向けた先にローカルルールを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-30.yaml
+    new: false
+    change: 編集の対象をローカルルールに変更し、ワークスペースルールの編集を拒否する動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-31.yaml
+    new: false
+    change: 保存先を CLAUDE.local.md に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-44.yaml
+    new: false
+    change: 監視するファイルに CLAUDE.local.md とリンクの向き先を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'

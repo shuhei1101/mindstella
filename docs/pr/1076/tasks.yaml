@@ -50,10 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T20:05:50.957859+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: '#1074 の決定の変更による、作成・起動・ルールの読み取り・コメントの向け先・注入・移し替えの見直し'
     updated_by: planner
-    updated_at: '2026-12-26T18:27:49.061206+00:00'
+    updated_at: '2026-12-26T20:20:27.371046+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: '既存の MCP ツールへの引数の追加で、MCP サーバーの設計書と説明文の YAML が無く、要件が移行を含まないため対象外。引数はインターフェース定義、説明文はモジュール構成で扱う（MCP サーバーの設計書の新規作成は #656）'
