@@ -1,21 +1,21 @@
 id: SCR-797-1
-title: ローカルルールのペイン
-screen: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+title: ワークスペースルールのペイン
+screen: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
 impl_files:
-  - frontend/src/features/settings/local-rule/components/local-rule-field.tsx
-  - frontend/src/features/settings/local-rule/use-local-rule.ts
+  - frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
+  - frontend/src/features/settings/workspace-rule/use-workspace-rule.ts
 screen_type: edit
 leave_guard: unsaved
 elements:
   - name: ペイン
     kind: pane
     position: 本文の右（詳細パネルと同じ場所）
-    description: 読み上げの名前「ローカルルール」の `aside`。幅は詳細パネルと共用し、左端の幅の区切りで変える。幅 900px 以下は画面いっぱいに重ねる。開いているかは URL の search params の `rule=1` に持ち、項目の ID（`id`）を開くと `rule` を消して詳細パネルに替える。開いた回は詳細パネルの「← →」の履歴に項目と同じく積み、項目との間を「← →」とブラウザの戻る・進むで行き来する（『プレビューを開く』の制約「履歴」）。開いたときに見出しへフォーカスを移し、閉じたときにトップバーのローカルルールのボタンへフォーカスを戻す（コメントの一覧から開いた場合は、補足「コメントの一覧から開いた場合」に従う）。適用していない本文の入力があるまま閉じる・別の項目を開くときは入力を破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
+    description: 読み上げの名前「ワークスペースルール」の `aside`。幅は詳細パネルと共用し、左端の幅の区切りで変える。幅 900px 以下は画面いっぱいに重ねる。開いているかは URL の search params の `rule=1` に持ち、項目の ID（`id`）を開くと `rule` を消して詳細パネルに替える。開いた回は詳細パネルの「← →」の履歴に項目と同じく積み、項目との間を「← →」とブラウザの戻る・進むで行き来する（『プレビューを開く』の制約「履歴」）。開いたときに見出しへフォーカスを移し、閉じたときにトップバーのワークスペースルールのボタンへフォーカスを戻す（コメントの一覧から開いた場合は、補足「コメントの一覧から開いた場合」に従う）。適用していない本文の入力があるまま閉じる・別の項目を開くときは入力を破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
     retained_state:
       - what: 開いているか
         store: url_query
         key: rule
-        save_on: トップバーのローカルルールのボタンで開いたとき（履歴に積む）・閉じるボタンで閉じたとき（履歴に積まない）
+        save_on: トップバーのワークスペースルールのボタンで開いたとき（履歴に積む）・閉じるボタンで閉じたとき（履歴に積まない）
         restore_on: 再読み込み・戻る・進む・「← →」・URL の共有で開いたとき
       - what: ペインの幅
         store: local_storage
@@ -35,7 +35,7 @@ elements:
       - name: side
         value: left
       - name: label
-        value: ローカルルールのペインの幅
+        value: ワークスペースルールのペインの幅
   - name: 見出し
     kind: heading
     position: ペイン > 見出しのバー > 左
@@ -45,14 +45,14 @@ elements:
     kind: label
     position: ペイン > 見出しのバー > 見出しの右
     description: 部品『保存待ちのマーカー』。書き込めない理由があれば警告の見た目にする
-    visible_when: ローカルルールの保存待ちの編集がある
+    visible_when: ワークスペースルールの保存待ちの編集がある
   - name: 閉じる
     kind: button
     position: ペイン > 見出しのバー > 右端
     description: ペインを閉じ、URL の search params の `rule` を消す（履歴に積まない）。保存待ちの編集は残る
     confirm: none
     tooltip: 閉じる
-    accessible_name: ローカルルールを閉じる
+    accessible_name: ワークスペースルールを閉じる
     icon: x
     label_display: icon_only
     visible_when: 全画面でないとき（全画面では「元の大きさに戻す」と幕・Esc で戻る）
@@ -67,21 +67,21 @@ elements:
     position: ペイン > 本文のタブ > 先頭
     description: '`role="alert"`。警告のアイコンと文言を出す'
     label: CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。
-    visible_when: 『ローカルルールの読み取り』が 500 を返却したか、サーバーに届かなかった
+    visible_when: 『ワークスペースルールの読み取り』が 500 を返却したか、サーバーに届かなかった
   - name: 書き込めない理由
     kind: alert
     position: ペイン > 本文のタブ > 説明の下
     description: '`role="alert"` の赤い枠に、警告のアイコンと書き込めない理由を出す'
     io: output
-    visible_when: 直前の保存で、ローカルルールの編集が `blocked` に入った
-    source: 保存待ちの編集をまとめて保存.blocked[].detail（ローカルルールの編集）
+    visible_when: 直前の保存で、ワークスペースルールの編集が `blocked` に入った
+    source: 保存待ちの編集をまとめて保存.blocked[].detail（ワークスペースルールの編集）
     overflow:
       type: wrap
       unbounded: true
   - name: 編集を取り消す
     kind: button
     position: 書き込めない理由 > 下
-    description: ローカルルールの保存待ちの編集を外し、今の CLAUDE.md の本文の表示に戻す
+    description: ワークスペースルールの保存待ちの編集を外し、今の CLAUDE.md の本文の表示に戻す
     visible_when: 書き込めない理由を出している
     confirm: none
     icon: undo
@@ -107,7 +107,7 @@ elements:
     description: 溜めた本文があればそれ、無ければ今の CLAUDE.md の本文を Markdown で描く（セクションを畳まない）。ペインの中で縦にスクロールし、横にはみ出す表は表の中で横にスクロールする。mdmark を読み込む間は描かず、「本文の読み込み中の表示」を出す。mdmark を読み込めないとき（待ちの上限を超えたときを含む）は、「mdmark を読み込めないため、本文を原文のまま出しています。」と原文を出す
     io: output
     visible_when: 「本文」のタブを選び、本文の入力を開いておらず、本文がある
-    source: ローカルルールの読み取り.content、または保存待ちの編集の読み取り.items[].value（target が local-rule）
+    source: ワークスペースルールの読み取り.content、または保存待ちの編集の読み取り.items[].value（target が workspace-rule）
     overflow:
       type: wrap
       unbounded: true
@@ -120,7 +120,7 @@ elements:
   - name: 本文の入力
     kind: textarea
     position: ペイン > 本文のタブ
-    description: Markdown のまま本文全体を編集する、等幅の文字の入力。ペインの高さいっぱいに広げ（最低 12 行分）、スペルチェックをしない。読み上げの名前は「ローカルルールの本文」
+    description: Markdown のまま本文全体を編集する、等幅の文字の入力。ペインの高さいっぱいに広げ（最低 12 行分）、スペルチェックをしない。読み上げの名前は「ワークスペースルールの本文」
     retained_state:
       - what: 入力した値
         store: memory
@@ -128,7 +128,7 @@ elements:
     visible_when: 「編集する」を押した
     io: input
     required: false
-    target: 保存待ちの編集の追加.value（target が local-rule、key が body）
+    target: 保存待ちの編集の追加.value（target が workspace-rule、key が body）
   - name: 適用
     kind: button
     position: 本文の入力 > 下
@@ -178,18 +178,18 @@ elements:
   - name: 戻る・進む
     kind: button
     position: ペイン > 見出しのバー > パスのコピーの右
-    description: 詳細パネルの「戻る・進む」と同じ。詳細の履歴（ローカルルールを開いた回を含む）の 1 つ前・後へ戻り・進み、項目なら詳細パネル、ローカルルールならこのペインを開く
+    description: 詳細パネルの「戻る・進む」と同じ。詳細の履歴（ワークスペースルールを開いた回を含む）の 1 つ前・後へ戻り・進み、項目なら詳細パネル、ワークスペースルールならこのペインを開く
     disabled_reason: 履歴の端の向きのボタンは、`disabled` ではなく `aria-disabled` にしてフォーカスを受け、押せない見た目にしてツールチップを「前の項目はありません」「次の項目はありません」にする。理由は `aria-describedby` でも伝える
     confirm: none
     tooltip: 前の項目へ戻る / 次の項目へ進む
     accessible_name: 前の項目へ戻る / 次の項目へ進む
     icon: back / chev
     label_display: icon_only
-    enabled_when: 詳細の履歴のその向きに項目かローカルルールがある
+    enabled_when: 詳細の履歴のその向きに項目かワークスペースルールがある
   - name: 本文とコメントの切り替え
     kind: button
     position: ペイン > 見出しのバー > 見出しの右
-    description: 詳細パネルの「見出しの切り替えのボタン」から「関連」を除いた、本文・コメントのアイコンだけのボタン。押すとそのタブを選び、「本文」は本文のタブ、「コメント」はレビュー中のコメントを出す。トップバーの音声入力中の表示と「入力欄を開く」で開いたときは「コメント」を選ぶ（『プレビューを開く』の制約「録音していた入力欄を開く」）。今のタブのボタンは押した状態（`aria-pressed`）。コメントのボタンはローカルルールへのレビュー中のコメントの件数のバッジを重ねる。タブの切り替えは URL を変えず、履歴に積まない。読み上げの名前は「本文」「コメント」（コメントが 1 件以上あるときは「コメント（{件数} 件）」）
+    description: 詳細パネルの「見出しの切り替えのボタン」から「関連」を除いた、本文・コメントのアイコンだけのボタン。押すとそのタブを選び、「本文」は本文のタブ、「コメント」はレビュー中のコメントを出す。トップバーの音声入力中の表示と「入力欄を開く」で開いたときは「コメント」を選ぶ（『プレビューを開く』の制約「録音していた入力欄を開く」）。今のタブのボタンは押した状態（`aria-pressed`）。コメントのボタンはワークスペースルールへのレビュー中のコメントの件数のバッジを重ねる。タブの切り替えは URL を変えず、履歴に積まない。読み上げの名前は「本文」「コメント」（コメントが 1 件以上あるときは「コメント（{件数} 件）」）
     toggle_state: pressed
     confirm: none
     tooltip: 本文 / コメント
@@ -202,7 +202,7 @@ elements:
   - name: 全画面表示
     kind: button
     position: ペイン > 見出しのバー > 戻る・進むの右（全画面の中の「元の大きさに戻す」は、横にスクロールするボタンの並びの外の右端）
-    description: ローカルルールの全画面を開く（履歴に積まない）。全画面の中では「元の大きさに戻す」（縮小のアイコン）に替わり、押す・幕を押す・Esc でペインに戻して、ペインの「全画面表示」へフォーカスを戻す
+    description: ワークスペースルールの全画面を開く（履歴に積まない）。全画面の中では「元の大きさに戻す」（縮小のアイコン）に替わり、押す・幕を押す・Esc でペインに戻して、ペインの「全画面表示」へフォーカスを戻す
     confirm: none
     tooltip: 全画面表示 / 元の大きさに戻す（Esc）
     accessible_name: 全画面表示 / 元の大きさに戻す
@@ -233,14 +233,14 @@ elements:
   - name: レビュー中のコメント
     kind: list
     position: ペイン > 本文（「コメント」のタブを選んだとき）
-    description: 詳細パネルの「レビュー中のコメント」と同じ。ローカルルールへのレビュー中のコメントを並べ、行ごとに箇所（本文と選んだ文）と本文、「修正」「削除」を出す。読み上げの名前は「CLAUDE.md へのコメントを修正」「CLAUDE.md へのコメントを削除」にする。トップバーの音声入力中の表示と「入力欄を開く」は、録音していた行を修正の入力で開く。0 件のときは「レビュー中のコメントはありません。」
+    description: 詳細パネルの「レビュー中のコメント」と同じ。ワークスペースルールへのレビュー中のコメントを並べ、行ごとに箇所（本文と選んだ文）と本文、「修正」「削除」を出す。読み上げの名前は「CLAUDE.md へのコメントを修正」「CLAUDE.md へのコメントを削除」にする。トップバーの音声入力中の表示と「入力欄を開く」は、録音していた行を修正の入力で開く。0 件のときは「レビュー中のコメントはありません。」
     retained_state:
       - what: 並び（古い順）
         store: local_storage
         key: mindmap-preview:{ワークスペース}
         save_on: 並びを切り替えたとき（詳細パネルのレビュー中のコメントと共用する）
     io: output
-    source: レビュー中のコメントの読み取り.items（target が local-rule のもの）
+    source: レビュー中のコメントの読み取り.items（target が workspace-rule のもの）
     overflow:
       type: wrap
       unbounded: true
@@ -249,28 +249,28 @@ elements:
     kind: textarea
     component: CMP-489-8#
     position: ペイン > 下端
-    description: ローカルルールへのコメントをレビュー中に溜める。本文のスクロール領域の外の下端に留め、本文と線で区切る。ラベルは「CLAUDE.md へのコメント」。本文の表示で選んだ箇所の入口を押すと、選んだ文を本文の箇所として添える。溜めた後の振る舞い・下書き・開閉は詳細パネルの「コメントの入力」と同じ
+    description: ワークスペースルールへのコメントをレビュー中に溜める。本文のスクロール領域の外の下端に留め、本文と線で区切る。ラベルは「CLAUDE.md へのコメント」。本文の表示で選んだ箇所の入口を押すと、選んだ文を本文の箇所として添える。溜めた後の振る舞い・下書き・開閉は詳細パネルの「コメントの入力」と同じ
     args:
       - name: target
-        value: local-rule
+        value: workspace-rule
     retained_state:
       - what: コメントの下書き
         store: server
         save_on: 入力が止まったときとペインを閉じたとき
-        restore_on: ローカルルールを開き直したとき
+        restore_on: ワークスペースルールを開き直したとき
       - what: 入力の開閉
         store: local_storage
         key: mindmap-preview:{ワークスペース}
         save_on: 開閉したとき
     io: input
-    target: レビュー中のコメントの追加（target が local-rule）
+    target: レビュー中のコメントの追加（target が workspace-rule）
     visible_when: 本文の入力を開いていないとき
   - name: パスのコピー
     kind: button
     component: CMP-825-1#
     args:
       - name: path
-        value: ローカルルールの読み取りの `path`
+        value: ワークスペースルールの読み取りの `path`
       - name: label
         value: パスをコピー
     position: ペイン > 見出しのバー > 編集するの右
@@ -280,7 +280,7 @@ elements:
     accessible_name: パスをコピー
     icon: copy
     label_display: icon_only
-    visible_when: 『ローカルルールの読み取り』が `path` を返却したとき（読み込めない知らせを出している間は出さない）
+    visible_when: 『ワークスペースルールの読み取り』が `path` を返却したとき（読み込めない知らせを出している間は出さない）
   - name: 選んだ文字列の検索のボタン
     kind: button
     position: ペイン > 本文の表示 > mdmark のコメントのボタンの右
@@ -302,15 +302,15 @@ elements:
     position: ペイン > 本文のタブ > 説明の下
     description: 部品設計『Markdownの本文』の `showLoading` で、本文の代わりに出す。見出しのバーとコメントの入力は、待つ間も使用できる。本文の入力から戻った場合も、1 秒と 10 秒を数え直さない
     visible_when: 「本文」のタブを選び、本文の入力を開いておらず、本文があり、mdmark を読み込む間。文言は、読み込みを始めてから 1 秒以上で出す
-lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文とコメントを、詳細パネルと同じ見出し（← →・タイトル・本文とコメントの切り替え・編集する・全画面表示・閉じる）で出す右のペイン。本文は描いて表示し、Markdown のまま編集して保存待ちに溜め、本文の選んだ箇所とローカルルール全体へのコメントをレビュー中に溜める。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。お気に入り・エクスポート・関連は出さない。配る書き出しには無い。
-test_file: tests/integration/preview/test_spa_local_rule_screen.py
+lead: ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文とコメントを、詳細パネルと同じ見出し（← →・タイトル・本文とコメントの切り替え・編集する・全画面表示・閉じる）で出す右のペイン。本文は描いて表示し、Markdown のまま編集して保存待ちに溜め、本文の選んだ箇所とワークスペースルール全体へのコメントをレビュー中に溜める。トップバーのワークスペースルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。お気に入り・エクスポート・関連は出さない。配る書き出しには無い。
+test_file: tests/integration/preview/test_spa_workspace_rule_screen.py
 refs:
   - to: IF-489-70
     type: references
     when: 『プレビューを開く』の仕様を確かめるとき
   - to: IF-797-1
     type: references
-    when: 『ローカルルールの読み取り』の仕様を確かめるとき
+    when: 『ワークスペースルールの読み取り』の仕様を確かめるとき
 visibility: internal
 notes:
   読み込みの途中の確認: |-
