@@ -560,7 +560,7 @@ scenarios:
       - name: 共通の決まり
         description: MindStella の設定のフォルダの決まりのファイルを、内容と補足を持つ決まり R1 の 1 件に書き換える
       - name: ワークスペースの決まり
-        description: ワークスペースの記録のフォルダの決まりのファイルに、内容だけの決まり R2 の 1 件
+        description: ワークスペースの記録のフォルダの決まりのファイル（`.mindstella/rules.yaml`）に、内容だけの決まり R2 の 1 件
       - name: レビュー中の書き込み
         description: 項目に紐づかない「全体に目を通した」の 1 件
     flow: |-
