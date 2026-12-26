@@ -64,8 +64,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml
-    impact: run_only
-    detail: 記録の保存値を変更する場合に、既存の記録の移し替えが途中で止まらずに終わる
+    impact: changed
+    detail: 既存の記録の、ワークスペースルールへの向け先を前の値から今の値へ書き換えるシナリオを追加する
     depends_on: []
 scope_out:
   - item: マージ済みの PR の記録（docs/pr/）の「ローカルルール」の書き換え
@@ -83,8 +83,10 @@ scope_out:
 docs:
   - page: docs/er/ER-489-1.yaml
     new: false
-    change: エンティティの名前と target の値の説明を変更
-    status: todo
+    change: エンティティの名前と target の値を変更し、前の値の移し替えを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:39:29.209536+00:00'
   - page: docs/interface/IF-797-1.yaml
     new: false
     change: 題名・API のパス・応答の名前・エラーの説明を変更
@@ -406,4 +408,16 @@ docs:
   - page: docs/guide/files.yml
     new: false
     change: 概要文とタグの呼び名を変更
+    status: todo
+  - page: docs/module/MOD-489-164.yaml
+    new: false
+    change: v0.14.0 の手順に target の値の書き換えを追加
+    status: todo
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: target の値の書き換えのフローを追加
+    status: todo
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: v0.14.0 の手順の説明に target の値の書き換えを追加
     status: todo
