@@ -351,13 +351,13 @@ def test_normalize_source(markdown: str, expected: str) -> None:
     ("claude_md", "location", "expected"),
     [
         pytest.param(
-            "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+            "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
             locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
             None,
             id="matched",
         ),
         pytest.param(
-            "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+            "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
             locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
             "選んだ文が CLAUDE.md の本文にありません",
             id="stale",
@@ -370,7 +370,7 @@ def test_normalize_source(markdown: str, expected: str) -> None:
         ),
     ],
 )
-def test_check_local_rule_location(
+def test_check_workspace_rule_location(
     tmp_path: Path,
     claude_md: str | None,
     location: locations.Location,
@@ -381,7 +381,7 @@ def test_check_local_rule_location(
     if claude_md is not None:
         (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
     # 実行
-    result = locations.check_local_rule_location(tmp_path, location)
+    result = locations.check_workspace_rule_location(tmp_path, location)
     # 検証
     assert result == expected
 

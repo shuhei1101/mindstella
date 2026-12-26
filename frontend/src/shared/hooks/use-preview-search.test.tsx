@@ -205,7 +205,7 @@ describe("usePreviewSearch", () => {
     expect(history.length).toBe(before);
   });
 
-  // ローカルルールのペインを開閉する（正常系）
+  // ワークスペースルールのペインを開閉する（正常系）
   test("use_preview_search_when_set_rule", async () => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions&id=D-1&panel=comments", useHook: usePreviewSearch });
@@ -228,7 +228,7 @@ describe("usePreviewSearch", () => {
     expect(result.current.search.panel).toBeUndefined();
   });
 
-  // ローカルルールのペインを詳細の履歴に積み、戻る・進むで項目と行き来する（正常系）
+  // ワークスペースルールのペインを詳細の履歴に積み、戻る・進むで項目と行き来する（正常系）
   test("use_preview_search_when_rule_in_trail", async () => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
@@ -282,7 +282,7 @@ describe("usePreviewSearch", () => {
     expect(history.location.search).not.toContain("tabPicked");
   });
 
-  // ローカルルールの入力欄を開く（正常系）
+  // ワークスペースルールの入力欄を開く（正常系）
   test.each([
     { path: "/?id=D-1&panel=comments", added: 1 },
     { path: "/?rule=1&panel=comments", added: 0 },

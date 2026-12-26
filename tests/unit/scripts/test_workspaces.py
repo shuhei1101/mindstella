@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
 import pytest
+import workspace_rule
 import yaml
 from context_fixtures import FakeContext, UnusedPreviews
 
-import local_rule
 import migrator
 import project_index
 import read_point
@@ -651,7 +651,7 @@ def test_create_workspace_claude_md_imports_already_open(
     first = _write_rule_file(tmp_path, "共通1.md")
     second = _write_rule_file(tmp_path, "共通2.md")
     _status, created = workspaces.create_workspace(_request(folder), ctx)
-    (folder / "CLAUDE.md").write_text(f"@{first}\n# ローカルルール\n", encoding="utf-8")
+    (folder / "CLAUDE.md").write_text(f"@{first}\n# ワークスペースルール\n", encoding="utf-8")
     # 実行
     status, body = workspaces.create_workspace(
         _request(folder, mcp_config=None, claude_md_imports=[str(first), str(second)]), ctx
@@ -659,7 +659,7 @@ def test_create_workspace_claude_md_imports_already_open(
     # 検証
     assert (status, body["result"]) == (200, "already_open")
     assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == (
-        f"@{second}\n@{first}\n# ローカルルール\n"
+        f"@{second}\n@{first}\n# ワークスペースルール\n"
     )
     assert state.read_launch(ctx.state_root, as_str(created["id"])) == LaunchOptions(
         mcp_config=MCP_CONFIG, plugin_dirs=[]
@@ -673,7 +673,7 @@ def _prepare_new(folder: Path, ctx: FakeContext) -> None:
 def _prepare_open_with_rule(folder: Path, ctx: FakeContext) -> None:
     """ワークスペースを作り、直下に CLAUDE.md を書き込む。"""
     workspaces.create_workspace(_request(folder), ctx)
-    (folder / "CLAUDE.md").write_bytes("# ローカルルール\r\n".encode())
+    (folder / "CLAUDE.md").write_bytes("# ワークスペースルール\r\n".encode())
 
 
 @pytest.mark.parametrize(
@@ -687,7 +687,7 @@ def _prepare_open_with_rule(folder: Path, ctx: FakeContext) -> None:
     ("prepare", "expected"),
     [
         pytest.param(_prepare_new, None, id="new"),
-        pytest.param(_prepare_open_with_rule, "# ローカルルール\r\n".encode(), id="already_open"),
+        pytest.param(_prepare_open_with_rule, "# ワークスペースルール\r\n".encode(), id="already_open"),
     ],
 )
 def test_create_workspace_without_claude_md_imports(
@@ -763,7 +763,7 @@ def test_create_workspace_claude_md_imports_write_failed(
         msg = "書き込めません"
         raise OSError(msg)
 
-    monkeypatch.setattr(local_rule, "update_local_rule_imports", fail)
+    monkeypatch.setattr(workspace_rule, "update_workspace_rule_imports", fail)
     # 実行
     with pytest.raises(ApiError) as caught:
         workspaces.create_workspace(_request(folder, claude_md_imports=[str(rule)]), ctx)
@@ -784,7 +784,7 @@ def _no_rule(folder: Path) -> None:
 
 def _readable_rule(folder: Path) -> None:
     """直下に参照できる CLAUDE.md を作る。"""
-    (folder / "CLAUDE.md").write_text("# ローカルルール\n", encoding="utf-8")
+    (folder / "CLAUDE.md").write_text("# ワークスペースルール\n", encoding="utf-8")
 
 
 @pytest.mark.parametrize(

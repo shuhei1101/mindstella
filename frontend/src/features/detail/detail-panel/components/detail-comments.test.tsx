@@ -519,27 +519,27 @@ describe("DetailComments の修正の音声入力", () => {
     removeFakeMedia();
   });
 
-  // ローカルルールへの入力の読み上げの名前は CLAUDE.md へのコメントにする（正常系）
-  test("detail_comments_when_local_rule", async () => {
+  // ワークスペースルールへの入力の読み上げの名前は CLAUDE.md へのコメントにする（正常系）
+  test("detail_comments_when_workspace_rule", async () => {
     // 準備
     server.use(
-      http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n" })),
+      http.get("/api/workspace-rule", () => HttpResponse.json({ content: "| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n" })),
       http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
     );
     // 実行
     renderRoute("/?rule=1");
     // 検証
-    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    const pane = await screen.findByRole("complementary", { name: "ワークスペースルール" });
     expect(await within(pane).findByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeInTheDocument();
   });
 
-  // ローカルルールへのレビュー中の書き込みのボタンの名前は CLAUDE.md へのコメントで始まる（正常系）
-  test("detail_comments_when_local_rule (review)", async () => {
+  // ワークスペースルールへのレビュー中の書き込みのボタンの名前は CLAUDE.md へのコメントで始まる（正常系）
+  test("detail_comments_when_workspace_rule (review)", async () => {
     // 準備
-    const items = [{ id: "C-1", target: "local-rule", target_title: "CLAUDE.md", loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
+    const items = [{ id: "C-1", target: "workspace-rule", target_title: "CLAUDE.md", loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
     renderRoute("/?rule=1");
-    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    const pane = await screen.findByRole("complementary", { name: "ワークスペースルール" });
     // 実行
     await userEvent.click(within(await within(pane).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ }));
     // 検証

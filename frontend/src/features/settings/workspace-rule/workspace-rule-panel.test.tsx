@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { useEffect, useState, type ComponentProps } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { LocalRulePanel as Panel } from "@/features/settings/local-rule/local-rule-panel";
+import { WorkspaceRulePanel as Panel } from "@/features/settings/workspace-rule/workspace-rule-panel";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { server } from "@/testing/msw/server";
@@ -16,7 +16,7 @@ vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original
 type PanelProps = ComponentProps<typeof Panel>;
 
 /** 選んだタブと全画面を持つ、使用する側の代わり */
-const LocalRulePanel = (props: Omit<PanelProps, "view" | "onView">) => {
+const WorkspaceRulePanel = (props: Omit<PanelProps, "view" | "onView">) => {
   const [view, setView] = useState<PanelProps["view"]>({ tab: "main", full: false });
   return (
     <>
@@ -28,24 +28,24 @@ const LocalRulePanel = (props: Omit<PanelProps, "view" | "onView">) => {
 
 const R1 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n";
 
-describe("LocalRulePanel", () => {
+describe("WorkspaceRulePanel", () => {
   // CLAUDE.md の本文を描き、見出しへフォーカスを移す（正常系）
-  test("local_rule_panel", async () => {
+  test("workspace_rule_panel", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
     // 実行
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
     // 検証
-    await waitFor(() => { expect(screen.getByRole("complementary", { name: "ローカルルール" })).toHaveTextContent("案は 3 つまで"); });
+    await waitFor(() => { expect(screen.getByRole("complementary", { name: "ワークスペースルール" })).toHaveTextContent("案は 3 つまで"); });
     expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus();
   });
 
   // 見出しの「編集する」の右にパスのコピーのボタンを描く（正常系）
-  test("local_rule_panel_when_copy_path", async () => {
+  test("workspace_rule_panel_when_copy_path", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1, path: "/home/u/ws/CLAUDE.md" })));
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1, path: "/home/u/ws/CLAUDE.md" })));
     // 実行
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
     // 検証
     const copy = await screen.findByRole("button", { name: "パスをコピー" });
     const edit = screen.getByRole("button", { name: "編集する" });
@@ -53,48 +53,48 @@ describe("LocalRulePanel", () => {
   });
 
   // 読み込めなければ知らせを出す（異常系）
-  test("local_rule_panel_when_failed", async () => {
+  test("workspace_rule_panel_when_failed", async () => {
     // 準備
     server.use(
-      http.get("*/api/local-rule", () =>
+      http.get("*/api/workspace-rule", () =>
         HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "CLAUDE.md を参照できません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } }),
       ),
     );
     // 実行
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
     // 検証
     expect(await screen.findByRole("alert")).toHaveTextContent("CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。");
-    expect(screen.queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "ワークスペースルールの本文" })).toBeNull();
   });
 
   // 閉じるボタンで onClose を呼ぶ（正常系）
-  test("local_rule_panel_when_close", async () => {
+  test("workspace_rule_panel_when_close", async () => {
     // 準備
     const onClose = vi.fn();
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={onClose} /> });
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={onClose} /> });
     // 実行
-    await userEvent.click(await screen.findByRole("button", { name: "ローカルルールを閉じる" }));
+    await userEvent.click(await screen.findByRole("button", { name: "ワークスペースルールを閉じる" }));
     // 検証
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  // 本文とコメントのタブを切り替え、コメントはローカルルールへのものだけを出す（正常系）
-  test("local_rule_panel_when_tabs", async () => {
+  // 本文とコメントのタブを切り替え、コメントはワークスペースルールへのものだけを出す（正常系）
+  test("workspace_rule_panel_when_tabs", async () => {
     // 準備
     server.use(
-      http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })),
+      http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })),
       http.get("*/api/comments", () =>
         HttpResponse.json({
           items: [
-            { id: "C-1", thread: null, target: "local-rule", target_title: "CLAUDE.md", loc: null, body: "表の列を見直したい", created: "2026-11-01T00:01:00+00:00" },
+            { id: "C-1", thread: null, target: "workspace-rule", target_title: "CLAUDE.md", loc: null, body: "表の列を見直したい", created: "2026-11-01T00:01:00+00:00" },
             { id: "C-2", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "案 A にする", created: "2026-11-01T00:02:00+00:00" },
           ],
           drafts: [],
         }),
       ),
     );
-    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
-    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    const pane = screen.getByRole("complementary", { name: "ワークスペースルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     // 実行
     await userEvent.click(await within(pane).findByRole("button", { name: "コメント（1 件）" }));
@@ -106,11 +106,11 @@ describe("LocalRulePanel", () => {
   });
 
   // 見出しの「編集する」で入力を切り替える（正常系）
-  test("local_rule_panel_when_edit", async () => {
+  test("workspace_rule_panel_when_edit", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
-    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    const pane = screen.getByRole("complementary", { name: "ワークスペースルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     await userEvent.click(within(pane).getByRole("button", { name: "コメント" }));
     const edit = within(pane).getByRole("button", { name: "編集する" });
@@ -118,25 +118,25 @@ describe("LocalRulePanel", () => {
     await userEvent.click(edit);
     // 検証
     expect(edit).toHaveAttribute("aria-pressed", "true");
-    expect(within(pane).getByRole("textbox", { name: "ローカルルールの本文" })).toBeInTheDocument();
+    expect(within(pane).getByRole("textbox", { name: "ワークスペースルールの本文" })).toBeInTheDocument();
     expect(within(pane).queryByRole("group", { name: "詳細の表示" })).toBeNull();
     expect(within(pane).queryByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeNull();
     // 実行（2 回目）
     await userEvent.click(edit);
     // 検証
-    expect(within(pane).queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
+    expect(within(pane).queryByRole("textbox", { name: "ワークスペースルールの本文" })).toBeNull();
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
   });
 
   // 本文の入力の途中で「コメント」のタブを選んでも、入力を残す（正常系）
-  test("local_rule_panel_when_comments_while_editing", async () => {
+  test("workspace_rule_panel_when_comments_while_editing", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
-    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    const pane = screen.getByRole("complementary", { name: "ワークスペースルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
-    await userEvent.type(within(pane).getByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    await userEvent.type(within(pane).getByRole("textbox", { name: "ワークスペースルールの本文" }), "|");
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "トップバーから開く" }));
     // 検証
@@ -146,41 +146,41 @@ describe("LocalRulePanel", () => {
     // 実行
     await userEvent.click(within(tabs).getByRole("button", { name: "本文" }));
     // 検証
-    expect(within(pane).getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(`${R1}|`);
+    expect(within(pane).getByRole("textbox", { name: "ワークスペースルールの本文" })).toHaveValue(`${R1}|`);
   });
 
   // 全画面でも入力を残し、閉じたら全画面表示のボタンへ戻る（正常系）
-  test("local_rule_panel_when_full", async () => {
+  test("workspace_rule_panel_when_full", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
-    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    const pane = screen.getByRole("complementary", { name: "ワークスペースルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
-    await userEvent.type(within(pane).getByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    await userEvent.type(within(pane).getByRole("textbox", { name: "ワークスペースルールの本文" }), "|");
     // 実行（全画面を開く）
     await userEvent.click(within(pane).getByRole("button", { name: "全画面表示" }));
     // 検証
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(`${R1}|`);
-    expect(within(dialog).queryByRole("button", { name: "ローカルルールを閉じる" })).toBeNull();
+    expect(within(dialog).getByRole("textbox", { name: "ワークスペースルールの本文" })).toHaveValue(`${R1}|`);
+    expect(within(dialog).queryByRole("button", { name: "ワークスペースルールを閉じる" })).toBeNull();
     // 実行（元の大きさに戻す）
     await userEvent.click(within(dialog).getByRole("button", { name: "元の大きさに戻す" }));
     // 検証
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
-    expect(within(pane).getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(`${R1}|`);
+    expect(within(pane).getByRole("textbox", { name: "ワークスペースルールの本文" })).toHaveValue(`${R1}|`);
     await waitFor(() => { expect(within(pane).getByRole("button", { name: "全画面表示" })).toHaveFocus(); });
   });
 
   // 戻る・進むで項目と行き来する（正常系）
-  test("local_rule_panel_when_history", async () => {
+  test("workspace_rule_panel_when_history", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
     const onApi = vi.fn<(api: ReturnType<typeof usePreviewSearch>) => void>();
     const Host = () => {
       const api = usePreviewSearch();
       useEffect(() => { onApi(api); });
-      return api.search.rule === "1" ? <LocalRulePanel onClose={vi.fn()} /> : null;
+      return api.search.rule === "1" ? <WorkspaceRulePanel onClose={vi.fn()} /> : null;
     };
     const { router } = await renderInPreviewRouter({ path: "/?tab=decisions", ui: <Host /> });
     act(() => { onApi.mock.lastCall?.[0].openItem({ id: "D-1" }); });
@@ -188,7 +188,7 @@ describe("LocalRulePanel", () => {
     // 実行（開く）
     act(() => { onApi.mock.lastCall?.[0].setRule({ open: true }); });
     // 検証
-    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    const pane = await screen.findByRole("complementary", { name: "ワークスペースルール" });
     expect(within(pane).getByRole("button", { name: "前の項目へ戻る" })).not.toHaveAttribute("aria-disabled");
     expect(within(pane).getByRole("button", { name: "次の項目へ進む" })).toHaveAttribute("aria-disabled", "true");
     // 実行（戻る）
@@ -199,14 +199,14 @@ describe("LocalRulePanel", () => {
   });
 });
 
-describe("LocalRulePanel header and scope", () => {
+describe("WorkspaceRulePanel header and scope", () => {
   // 右端のボタンのツールチップ（正常系）
-  test("local_rule_panel_when_close_title", async () => {
+  test("workspace_rule_panel_when_close_title", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
     // 検証（ペイン）
-    expect(await screen.findByRole("button", { name: "ローカルルールを閉じる" })).toHaveAttribute("data-tooltip", "閉じる");
+    expect(await screen.findByRole("button", { name: "ワークスペースルールを閉じる" })).toHaveAttribute("data-tooltip", "閉じる");
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "全画面表示" }));
     // 検証（全画面）
@@ -215,11 +215,11 @@ describe("LocalRulePanel header and scope", () => {
   });
 
   // 入口を閉じた後にフォーカスを受ける領域を示す（正常系）
-  test("local_rule_panel_selection_scope", async () => {
+  test("workspace_rule_panel_selection_scope", async () => {
     // 準備
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    const { container } = await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
-    await waitFor(() => { expect(screen.getByRole("complementary", { name: "ローカルルール" })).toHaveTextContent("案は 3 つまで"); });
+    server.use(http.get("*/api/workspace-rule", () => HttpResponse.json({ content: R1 })));
+    const { container } = await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    await waitFor(() => { expect(screen.getByRole("complementary", { name: "ワークスペースルール" })).toHaveTextContent("案は 3 つまで"); });
     const scope = container.querySelector<HTMLElement>("[data-selection-scope]");
     // 実行
     scope?.focus();
@@ -229,10 +229,10 @@ describe("LocalRulePanel header and scope", () => {
   });
 });
 
-describe("LocalRulePanel stacking", () => {
+describe("WorkspaceRulePanel stacking", () => {
   afterEach(() => { usePanelFrontStore.setState({ front: "left" }); });
 
-  const paneOf = (): HTMLElement => screen.getByRole("complementary", { name: "ローカルルール" });
+  const paneOf = (): HTMLElement => screen.getByRole("complementary", { name: "ワークスペースルール" });
 
   // 前に出している間のみ、重なり順の属性を持つ（正常系）
   test.each([
@@ -253,14 +253,14 @@ describe("LocalRulePanel stacking", () => {
       raised: true,
       operate: () => {
         usePanelFrontStore.getState().bringToFront("left");
-        screen.getByRole("button", { name: "ローカルルールを閉じる" }).focus();
+        screen.getByRole("button", { name: "ワークスペースルールを閉じる" }).focus();
       },
       layer: "front",
     },
-  ])("local_rule_panel_when_raised ($name)", async ({ raised, operate, layer }) => {
+  ])("workspace_rule_panel_when_raised ($name)", async ({ raised, operate, layer }) => {
     // 準備
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} raised={raised} /> });
-    await screen.findByRole("complementary", { name: "ローカルルール" });
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} raised={raised} /> });
+    await screen.findByRole("complementary", { name: "ワークスペースルール" });
     // 実行
     act(operate);
     // 検証
@@ -274,16 +274,16 @@ describe("LocalRulePanel stacking", () => {
     return (
       <>
         <button type="button" onClick={() => { setRaised(!raised); }}>切り替える</button>
-        <LocalRulePanel onClose={vi.fn()} raised={raised} />
+        <WorkspaceRulePanel onClose={vi.fn()} raised={raised} />
       </>
     );
   };
 
   // 開いたままコメントの一覧から開くと、見出しへフォーカスを移して前に出す（正常系）
-  test("local_rule_panel_when_raised_later", async () => {
+  test("workspace_rule_panel_when_raised_later", async () => {
     // 準備
     await renderInPreviewRouter({ path: "/", ui: <RaisedHost /> });
-    await screen.findByRole("complementary", { name: "ローカルルール" });
+    await screen.findByRole("complementary", { name: "ワークスペースルール" });
     const button = screen.getByRole("button", { name: "切り替える" });
     act(() => {
       button.focus();
@@ -303,10 +303,10 @@ describe("LocalRulePanel stacking", () => {
   });
 
   // 後ろの画面の間は操作できない（正常系）
-  test.each([true, false])("local_rule_panel_when_inert (%s)", async (inert) => {
+  test.each([true, false])("workspace_rule_panel_when_inert (%s)", async (inert) => {
     // 実行
-    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} inert={inert} /> });
+    await renderInPreviewRouter({ path: "/", ui: <WorkspaceRulePanel onClose={vi.fn()} inert={inert} /> });
     // 検証
-    expect((await screen.findByRole("complementary", { name: "ローカルルール" })).hasAttribute("inert")).toBe(inert);
+    expect((await screen.findByRole("complementary", { name: "ワークスペースルール" })).hasAttribute("inert")).toBe(inert);
   });
 });

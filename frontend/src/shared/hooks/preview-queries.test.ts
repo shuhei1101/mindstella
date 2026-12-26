@@ -47,7 +47,7 @@ describe("prefetchPreview", () => {
 });
 
 describe("invalidatePreview", () => {
-  // 4 つとローカルルールと取り込み先と直コミットの可否を再読み込みする（正常系）
+  // 4 つとワークスペースルールと取り込み先と直コミットの可否を再読み込みする（正常系）
   test("invalidate_preview", async () => {
     // 準備
     const queryClient = new QueryClient();
@@ -55,7 +55,7 @@ describe("invalidatePreview", () => {
     // 実行
     await invalidatePreview(queryClient);
     // 検証
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([...KEYS, ["/api/local-rule"], ["includes"], ["external-commit-check"]]);
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([...KEYS, ["/api/workspace-rule"], ["includes"], ["external-commit-check"]]);
   });
 
   // 取り込み先の query も再読み込みする（正常系）

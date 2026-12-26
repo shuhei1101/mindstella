@@ -104,9 +104,9 @@ describe("reviewLabel", () => {
 
   // 向けた先と返信の名前（正常系）
   test.each([
-    { name: "local_rule", patch: { target: "local-rule" }, expected: "CLAUDE.md へのコメント" },
+    { name: "workspace_rule", patch: { target: "workspace-rule" }, expected: "CLAUDE.md へのコメント" },
     { name: "item", patch: { target: "D-1" }, expected: "D-1 へのコメント" },
-    { name: "reply", patch: { target: "local-rule", thread: "TH-1" }, expected: "TH-1 への返信" },
+    { name: "reply", patch: { target: "workspace-rule", thread: "TH-1" }, expected: "TH-1 への返信" },
   ])("review_label_when_target ($name)", ({ patch, expected }) => {
     // 実行と検証
     expect(reviewLabel(item(patch))).toBe(expected);
