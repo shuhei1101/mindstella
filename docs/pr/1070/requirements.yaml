@@ -77,6 +77,9 @@ scope_out:
   - item: aituber の配信元 aituber-node-docs の「ローカルルール」の書き換え
     reason: 別のリポジトリ（shuhei1101/aituber）の後続の作業のため、この作業 PR では変更しない。マージの後の反映作業で、aituber の計画 Issue へ着手できる旨を連絡し、起票は aituber の task-planner が行う
     plan: none
+  - item: 用語集の新設と「ワークスペースルール」の用語の登録
+    reason: 用語としての登録が要るが、登録先の用語集がこのリポジトリに無い。用語集の新設は起点 Issue の要望に含まれない
+    plan: '#1071'
 docs:
   - page: docs/er/ER-489-1.yaml
     new: false
