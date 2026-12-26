@@ -1,0 +1,2230 @@
+# Red の確認（c76eb74b）
+# fail と error は全て、実装が改名前の名前・パス・値のままであること、移し替えの手順 15〜18 が無いことによる
+# 名前を変更したテストのうち実装の前から pass したものは、履歴と URL の rule の扱い・右のパネルの開閉など、向け先の名前によらない振る舞い（origin/develop の 3f2ccc0c に既にある）を確認する
+# 画面側は fail 1 件ごとに待ちの上限（50 秒）を使い切り、全件実行は 580 秒で打ち切った。続けて、変更したテストファイルを実行し、残った preview-shell.test.tsx のみ --testTimeout=6000 で実行した
+
+$ pytest tests/unit --continue-on-collection-errors -n 3 -q -p no:cacheprovider
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  2%]
+.....................F.................................................. [  4%]
+.......................................................................F [  6%]
+.....F...........................................F..........F.........F. [  8%]
+........F......F...F.................................................... [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+...........................................F..................F......... [ 17%]
+.......F.......F............F..........F............F..............F.... [ 20%]
+..F..................................................................... [ 22%]
+........................................................................ [ 24%]
+..............................FFF....................................... [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+......................F................................................. [ 46%]
+........................................................................ [ 49%]
+..........................................................F.F......F.... [ 51%]
+............F.......................................s................... [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+.........................................................F....F......... [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+...............FFF.................................F.................... [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+.........................FF............................................. [ 98%]
+..........................................................               [100%]
+==================================== ERRORS ====================================
+__________ ERROR collecting tests/unit/scripts/test_workspace_rule.py __________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/tests/unit/scripts/test_workspace_rule.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_workspace_rule.py:9: in <module>
+    import workspace_rule
+E   ModuleNotFoundError: No module named 'workspace_rule'
+____________ ERROR collecting tests/unit/scripts/test_workspaces.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/tests/unit/scripts/test_workspaces.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_workspaces.py:15: in <module>
+    import workspace_rule
+E   ModuleNotFoundError: No module named 'workspace_rule'
+=================================== FAILURES ===================================
+_______________ test_check_workspace_when_workspace_rule_thread ________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x70ac725a1d20>
+make_item = <function make_item.<locals>._make at 0x70ac725a1bc0>
+make_post = <function make_post.<locals>._make at 0x70ac725a2400>
+make_thread = <function make_thread.<locals>._make at 0x70ac725a19b0>
+write_threads = <function write_threads.<locals>._write at 0x70ac725a1900>
+
+    def test_check_workspace_when_workspace_rule_thread(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_post: MakePost,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """取り込み待ちのワークスペースルールへ向けたスレッドは壊れた参照にしない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=False), target="workspace-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        problems = checker.check_workspace(workspace)
+        # 検証
+>       assert problems == []
+E       AssertionError: assert [Problem(kind...kspace-rule')] == []
+E         
+E         Left contains one more item: Problem(kind='broken_ref', file='.mindstella/threads.yaml', id='TH-1', key='target', detail='存在しない ID: workspace-rule')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_checker.py:730: AssertionError
+________________ test_add_comment_when_workspace_rule[location] ________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1ffd6140>
+make_item = <function make_item.<locals>._make at 0x7b2f1ffd5f30>
+data = {'target': 'workspace-rule', 'loc': {'kind': 'body', 'quote': '表は 2 列にする', 'prefix': '', 'suffix': ''}, 'body': '3 列にしたい'}
+expected_loc = {'kind': 'body', 'quote': '表は 2 列にする', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("data", "expected_loc"),
+        [
+            pytest.param(
+                {"target": "workspace-rule", "loc": WORKSPACE_RULE_LOC, "body": "3 列にしたい"},
+                WORKSPACE_RULE_LOC,
+                id="location",
+            ),
+            pytest.param({"target": "workspace-rule", "body": "全体を見直したい"}, None, id="whole"),
+        ],
+    )
+    def test_add_comment_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, object],
+        expected_loc: dict[str, object] | None,
+    ) -> None:
+        """項目を検索せずにワークスペースルールへのコメントを溜める（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+        # 実行
+>       comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1560: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:301: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_comment_when_workspac0/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+_________________ test_add_comment_when_workspace_rule[whole] __________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fe1a820>
+make_item = <function make_item.<locals>._make at 0x7b2f1fe409e0>
+data = {'target': 'workspace-rule', 'body': '全体を見直したい'}, expected_loc = None
+
+    @pytest.mark.parametrize(
+        ("data", "expected_loc"),
+        [
+            pytest.param(
+                {"target": "workspace-rule", "loc": WORKSPACE_RULE_LOC, "body": "3 列にしたい"},
+                WORKSPACE_RULE_LOC,
+                id="location",
+            ),
+            pytest.param({"target": "workspace-rule", "body": "全体を見直したい"}, None, id="whole"),
+        ],
+    )
+    def test_add_comment_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, object],
+        expected_loc: dict[str, object] | None,
+    ) -> None:
+        """項目を検索せずにワークスペースルールへのコメントを溜める（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+        # 実行
+>       comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1560: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:301: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_comment_when_workspac1/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+_________ test_add_comment_when_workspace_rule_invalid[value_location] _________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fe437f0>
+make_item = <function make_item.<locals>._make at 0x7b2f1fe64eb0>
+data = {'target': 'workspace-rule', 'loc': {'kind': 'value', 'key': 'title', 'quote': '表', 'prefix': '', ...}, 'body': 'x'}
+expected_key = 'loc'
+
+    @pytest.mark.parametrize(
+        ("data", "expected_key"),
+        [
+            pytest.param(
+                {
+                    "target": "workspace-rule",
+                    "loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""},
+                    "body": "x",
+                },
+                "loc",
+                id="value_location",
+            ),
+            pytest.param({"target": "workspace-rule", "choice": {"key": "B"}}, "choice", id="choice"),
+        ],
+    )
+    def test_add_comment_when_workspace_rule_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, object],
+        expected_key: str,
+    ) -> None:
+        """ワークスペースルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+        # 実行・検証
+        with pytest.raises(CommentInvalidError) as exc_info:
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1593: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:301: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_comment_when_workspac2/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+_____________ test_add_comment_when_workspace_rule_invalid[choice] _____________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fe64d50>
+make_item = <function make_item.<locals>._make at 0x7b2f1fe652d0>
+data = {'target': 'workspace-rule', 'choice': {'key': 'B'}}
+expected_key = 'choice'
+
+    @pytest.mark.parametrize(
+        ("data", "expected_key"),
+        [
+            pytest.param(
+                {
+                    "target": "workspace-rule",
+                    "loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""},
+                    "body": "x",
+                },
+                "loc",
+                id="value_location",
+            ),
+            pytest.param({"target": "workspace-rule", "choice": {"key": "B"}}, "choice", id="choice"),
+        ],
+    )
+    def test_add_comment_when_workspace_rule_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, object],
+        expected_key: str,
+    ) -> None:
+        """ワークスペースルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+        # 実行・検証
+        with pytest.raises(CommentInvalidError) as exc_info:
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1593: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:301: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_comment_when_workspac3/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+__________________ test_add_comment_when_workspace_rule_stale __________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fea1b10>
+make_item = <function make_item.<locals>._make at 0x7b2f1fea03b0>
+
+    def test_add_comment_when_workspace_rule_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+    ) -> None:
+        """CLAUDE.md に無い文を選んだ箇所は溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+        data = {"target": "workspace-rule", "loc": MISSING_LOC, "body": "x"}
+        # 実行・検証
+        with pytest.raises(CommentConflictError):
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1609: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:301: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_comment_when_workspac4/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+_____________________ test_save_draft_when_workspace_rule ______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fee6980>
+make_item = <function make_item.<locals>._make at 0x7b2f1fee5900>
+
+    def test_save_draft_when_workspace_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """項目を検索せずにワークスペースルールへの下書きを保つ（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        # 実行
+>       comments.save_draft(root, {"target": "workspace-rule", "body": "表の列を見直す"}, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1618: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:453: in save_draft
+    find_item(load_workspace(root), target)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_save_draft_when_workspace0/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+____________________ test_send_comments_when_workspace_rule ____________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fee5bc0>
+make_item = <function make_item.<locals>._make at 0x7b2f1fee5e80>
+make_comment = <function make_comment.<locals>._make at 0x7b2f1fd4bb60>
+write_comments = <function write_comments.<locals>._write at 0x7b2f1fd4b270>
+
+    def test_send_comments_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+    ) -> None:
+        """ワークスペースルールへのコメントは向けた先を workspace-rule のまま新規スレッドにする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+        write_comments(root, make_comment("C-1", target="workspace-rule", loc=WORKSPACE_RULE_LOC))
+        # 実行
+>       comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1637: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_send_comments_when_worksp0/workspace')
+data = {'ids': ['C-1']}, now = <function _fixed_now at 0x7b2f205583b0>
+external_body = None
+
+    def send_comments(
+        root: Path,
+        data: Mapping[str, object],
+        now: NowFn = now_utc,
+        *,
+        external_body: ExternalBodyFn | None = None,
+    ) -> tuple[str, list[SentItem]]:
+        """引き渡した ID のコメントを全て確認してから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ追加し、レビュー中から除外する。1 件でも合わなければ何も書き換えない。"""
+        raw_ids = data.get("ids")
+        # ids が 1 件以上の文字列の配列でない、または重なりがある
+        if not is_list(raw_ids) or not raw_ids or not all(isinstance(entry, str) for entry in raw_ids):
+            msg = "ids: 1 件以上の文字列の配列で渡してください"
+            raise CommentInvalidError(msg)
+        ids = [entry for entry in raw_ids if isinstance(entry, str)]
+        if len(set(ids)) != len(ids):
+            msg = "ids: 重ならないように渡してください"
+            raise CommentInvalidError(msg)
+    
+        current = load_comments(root)
+        known = {comment.id for comment in current.items}
+        missing = [comment_id for comment_id in ids if comment_id not in known]
+        # レビュー中に無い ID がある
+        if missing:
+            msg = f"コメントがありません: {'、'.join(missing)}"
+            raise CommentNotFoundError(msg)
+        chosen = [comment for comment in current.items if comment.id in set(ids)]
+    
+        workspace = load_workspace(root)
+        threads = load_threads(root)
+        # 同じコメントの書き込みが既にあるものは確認しない（追加せずに除外するだけ）
+        sent_already = {post.comment for thread in threads for post in thread.posts}
+        stale = [
+            (comment.id, reason)
+            for comment in chosen
+            if comment.id not in sent_already
+            and (reason := _stale_reason(workspace, threads, comment, external_body)) is not None
+        ]
+        # 向けた項目が消えた・箇所が合わない・返信先が無いかクローズのコメントがある
+        if stale:
+            msg = f"送信できない書き込みが {len(stale)} 件あります"
+>           raise CommentConflictError(msg, stale=stale)
+E           errors.CommentConflictError: 送信できない書き込みが 1 件あります
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:509: CommentConflictError
+_____________________ test_list_review_when_workspace_rule _____________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fd4b480>
+make_item = <function make_item.<locals>._make at 0x7b2f1fd4ba00>
+make_comment = <function make_comment.<locals>._make at 0x7b2f1fd4b950>
+write_comments = <function write_comments.<locals>._write at 0x7b2f1fd4c5c0>
+
+    def test_list_review_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+    ) -> None:
+        """ワークスペースルールへのコメントのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_comments(root, make_comment("C-1", target="workspace-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        result = comments.list_review(workspace)
+        # 検証
+>       assert [(item["id"], item["target_title"]) for item in payload_helpers.rows(result["items"])] == [
+            ("C-1", "CLAUDE.md")
+        ]
+E       AssertionError: assert [('C-1', None)] == [('C-1', 'CLAUDE.md')]
+E         
+E         At index 0 diff: ('C-1', None) != ('C-1', 'CLAUDE.md')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_comments.py:1659: AssertionError
+______________________ test_add_edit_when_workspace_rule _______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r0/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'set', target = 'workspace-rule', key = 'body'
+value = '# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| タスク | 完了の前に結果を記載する | D-2 |\n'
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+>           ref = find_item(workspace, target)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r0/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fc16e50>
+
+    def test_add_edit_when_workspace_rule(make_workspace: MakeWorkspace) -> None:
+        """ワークスペースルールの編集を、今の CLAUDE.md の本文を控えて溜める（正常系）。"""
+        # 準備
+        root = make_workspace()
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+        data = {"op": "set", "target": "workspace-rule", "key": "body", "value": WORKSPACE_RULE_R1_R2}
+        # 実行
+>       body, created = edits.add_edit(root, data, now=_fixed_now)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_edits.py:916: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:273: in add_edit
+    kind = _check_target(workspace, pending, op, target, key, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r0/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'set', target = 'workspace-rule', key = 'body'
+value = '# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| タスク | 完了の前に結果を記載する | D-2 |\n'
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+            ref = find_item(workspace, target)
+        except ItemNotFoundError as error:
+>           raise EditNotFoundError(str(error)) from error
+E           errors.EditNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:527: EditNotFoundError
+__________________ test_add_edit_when_workspace_rule_reverted __________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r1/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [PendingEdit(id='E-1', target='workspace-rule', op='set', key='body', value='# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- ...n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n', base=None, created='2026-10-01T00:00:00+00:00')]
+op = 'set', target = 'workspace-rule', key = 'body'
+value = '# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n'
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+>           ref = find_item(workspace, target)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r1/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fc9b110>
+make_edit = <function make_edit.<locals>._make at 0x7b2f1fc9a560>
+write_edits = <function write_edits.<locals>._write at 0x7b2f1fc9a770>
+
+    def test_add_edit_when_workspace_rule_reverted(
+        make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits
+    ) -> None:
+        """今の CLAUDE.md と同じ本文に戻すと除外する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+        write_edits(
+            root,
+            make_edit(
+                "E-1",
+                target="workspace-rule",
+                key="body",
+                value=WORKSPACE_RULE_R1_R2,
+                before=WORKSPACE_RULE_R1,
+                base=None,
+            ),
+        )
+        data = {"op": "set", "target": "workspace-rule", "key": "body", "value": WORKSPACE_RULE_R1}
+        # 実行
+>       body, created = edits.add_edit(root, data, now=_fixed_now)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_edits.py:945: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:273: in add_edit
+    kind = _check_target(workspace, pending, op, target, key, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r1/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [PendingEdit(id='E-1', target='workspace-rule', op='set', key='body', value='# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- ...n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n', base=None, created='2026-10-01T00:00:00+00:00')]
+op = 'set', target = 'workspace-rule', key = 'body'
+value = '# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n'
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+            ref = find_item(workspace, target)
+        except ItemNotFoundError as error:
+>           raise EditNotFoundError(str(error)) from error
+E           errors.EditNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:527: EditNotFoundError
+________________ test_add_edit_when_workspace_rule_invalid[key] ________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r3/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'set', target = 'workspace-rule', key = 'title', value = '本文'
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+>           ref = find_item(workspace, target)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r3/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fcb2c40>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7b2f1fcb3950>
+data = {'op': 'set', 'target': 'workspace-rule', 'key': 'title', 'value': '本文'}
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            pytest.param(
+                {"op": "setting", "target": "workspace-rule", "key": "body", "value": "本文"},
+                id="setting",
+            ),
+            pytest.param(
+                {"op": "set", "target": "workspace-rule", "key": "title", "value": "本文"}, id="key"
+            ),
+            pytest.param({"op": "set", "target": "workspace-rule", "key": "body", "value": 1}, id="value"),
+            pytest.param(
+                {"op": "item-remove", "target": "workspace-rule", "key": None, "value": None},
+                id="item_remove",
+            ),
+        ],
+    )
+    def test_add_edit_when_workspace_rule_invalid(
+        make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, object]
+    ) -> None:
+        """ワークスペースルールに合わない編集は溜めない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        before = snapshot_tree(root)
+        # 実行・検証
+        with pytest.raises(EditInvalidError):
+>           edits.add_edit(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_edits.py:977: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:273: in add_edit
+    kind = _check_target(workspace, pending, op, target, key, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r3/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'set', target = 'workspace-rule', key = 'title', value = '本文'
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+            ref = find_item(workspace, target)
+        except ItemNotFoundError as error:
+>           raise EditNotFoundError(str(error)) from error
+E           errors.EditNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:527: EditNotFoundError
+_______________ test_add_edit_when_workspace_rule_invalid[value] _______________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r4/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'set', target = 'workspace-rule', key = 'body', value = 1
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+>           ref = find_item(workspace, target)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r4/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fcb09e0>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7b2f1fcb3530>
+data = {'op': 'set', 'target': 'workspace-rule', 'key': 'body', 'value': 1}
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            pytest.param(
+                {"op": "setting", "target": "workspace-rule", "key": "body", "value": "本文"},
+                id="setting",
+            ),
+            pytest.param(
+                {"op": "set", "target": "workspace-rule", "key": "title", "value": "本文"}, id="key"
+            ),
+            pytest.param({"op": "set", "target": "workspace-rule", "key": "body", "value": 1}, id="value"),
+            pytest.param(
+                {"op": "item-remove", "target": "workspace-rule", "key": None, "value": None},
+                id="item_remove",
+            ),
+        ],
+    )
+    def test_add_edit_when_workspace_rule_invalid(
+        make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, object]
+    ) -> None:
+        """ワークスペースルールに合わない編集は溜めない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        before = snapshot_tree(root)
+        # 実行・検証
+        with pytest.raises(EditInvalidError):
+>           edits.add_edit(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_edits.py:977: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:273: in add_edit
+    kind = _check_target(workspace, pending, op, target, key, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r4/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'set', target = 'workspace-rule', key = 'body', value = 1
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+            ref = find_item(workspace, target)
+        except ItemNotFoundError as error:
+>           raise EditNotFoundError(str(error)) from error
+E           errors.EditNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:527: EditNotFoundError
+____________ test_add_edit_when_workspace_rule_invalid[item_remove] ____________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r5/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'item-remove', target = 'workspace-rule', key = None
+value = None
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+>           ref = find_item(workspace, target)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r5/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fcb22a0>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7b2f1fcb1850>
+data = {'op': 'item-remove', 'target': 'workspace-rule', 'key': None, 'value': None}
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            pytest.param(
+                {"op": "setting", "target": "workspace-rule", "key": "body", "value": "本文"},
+                id="setting",
+            ),
+            pytest.param(
+                {"op": "set", "target": "workspace-rule", "key": "title", "value": "本文"}, id="key"
+            ),
+            pytest.param({"op": "set", "target": "workspace-rule", "key": "body", "value": 1}, id="value"),
+            pytest.param(
+                {"op": "item-remove", "target": "workspace-rule", "key": None, "value": None},
+                id="item_remove",
+            ),
+        ],
+    )
+    def test_add_edit_when_workspace_rule_invalid(
+        make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, object]
+    ) -> None:
+        """ワークスペースルールに合わない編集は溜めない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        before = snapshot_tree(root)
+        # 実行・検証
+        with pytest.raises(EditInvalidError):
+>           edits.add_edit(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_edits.py:977: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:273: in add_edit
+    kind = _check_target(workspace, pending, op, target, key, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_add_edit_when_workspace_r5/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+pending = [], op = 'item-remove', target = 'workspace-rule', key = None
+value = None
+
+    def _check_target(
+        workspace: Workspace,
+        pending: list[PendingEdit],
+        op: _EditOp,
+        target: str | None,
+        key: str | None,
+        value: object,
+    ) -> Kind | None:
+        """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
+        if op == "setting":
+            return None
+        if op == "item-add":
+            # 種類（YAML のファイル名の頭）
+            if key not in _KIND_BY_STEM:
+                msg = f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください"
+                raise EditInvalidError(msg)
+            if target is not None and not any(
+                edit.op == "item-add" and edit.target == target for edit in pending
+            ):
+                msg = f"追加する項目がありません: {target}"
+                raise EditNotFoundError(msg)
+            return _KIND_BY_STEM[key]
+        if target is None:
+            msg = "target: 項目の ID を渡してください"
+            raise EditInvalidError(msg)
+        if target.startswith(f"{NEW_ID_PREFIX}-"):
+            msg = f"target: 追加する項目 {target} は item-add の value を書き換えてください"
+            raise EditInvalidError(msg)
+        try:
+            ref = find_item(workspace, target)
+        except ItemNotFoundError as error:
+>           raise EditNotFoundError(str(error)) from error
+E           errors.EditNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:527: EditNotFoundError
+_____________________ test_save_edits_when_workspace_rule ______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fcb1bc0>
+make_item = <function make_item.<locals>._make at 0x7b2f1fcb2980>
+make_edit = <function make_edit.<locals>._make at 0x7b2f1fcb3480>
+write_edits = <function write_edits.<locals>._write at 0x7b2f1fccd900>
+
+    def test_save_edits_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_edit: MakeEdit,
+        write_edits: WriteEdits,
+    ) -> None:
+        """ワークスペースルールだけを CLAUDE.md に書き込み、まとまりを作らない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1_R2, encoding="utf-8")
+        write_edits(
+            root,
+            make_edit(
+                "E-1",
+                target="workspace-rule",
+                key="body",
+                value=WORKSPACE_RULE_R1_R3,
+                before=WORKSPACE_RULE_R1_R2,
+                base=None,
+            ),
+        )
+        records = root / RECORD_DIR
+        before = {
+            name: (records / name).read_bytes() if (records / name).exists() else None
+            for name in ["changes.yaml", "history.yaml", "rules.yaml"]
+        }
+        # 実行
+>       result = edits.save_edits(root, now=_fixed_now)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_edits.py:1008: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:355: in save_edits
+    return _save_edits_once(root, now)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_save_edits_when_workspace0/workspace')
+now = <function _fixed_now at 0x7b2f2043ceb0>
+
+    def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
+        """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
+        workspace = load_workspace(root)
+        edit_file = load_edits(root)
+        if not edit_file.items:
+            msg = "保存待ちの編集がありません"
+            raise EditInvalidError(msg)
+        # 削除を溜めた項目へのほかの編集は適用せずに捨てる（確認もしない）
+        removing = {edit.target for edit in edit_file.items if edit.op == "item-remove"}
+        live = [
+            edit for edit in edit_file.items if edit.op == "item-remove" or edit.target not in removing
+        ]
+        blocked = _find_blocked(workspace, live)
+        # ローカルルールの編集は項目へ適用せず、CLAUDE.md に書き込む本文として記録する
+        local_rule = next(
+            (
+                edit.value
+                for edit in live
+                if edit.target == LOCAL_RULE_TARGET and isinstance(edit.value, str)
+            ),
+            None,
+        )
+        live = [edit for edit in live if edit.target != LOCAL_RULE_TARGET]
+        # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ローカルルールだけならまとめない）
+        loaded = load_changes(root)
+        pending_by = loaded["pending"].get("by", "ai")
+        record = loaded
+        if live:
+            record, _ = commit_pending(
+                loaded,
+                EXTERNAL_SUMMARY if pending_by == "external" else AI_PENDING_SUMMARY,
+                now(),
+                by=pending_by,
+            )
+        staged = Staged(
+            workspace=workspace,
+            items=workspace.items,
+            touched=frozenset(),
+            bodies={},
+            history=load_item_history(root),
+            changes=record,
+        )
+        blocked_ids = {entry.id for entry in blocked}
+        runnable = [edit for edit in live if edit.id not in blocked_ids]
+        staged, settings_stage, mapping, invalid = _apply_edits(staged, runnable, now=now)
+        blocked = [*blocked, *invalid]
+        staged, referenced = _remove_items(staged, runnable)
+        blocked = [*blocked, *referenced]
+        blocked = [*blocked, *_validation_blocked(staged, settings_stage, runnable, mapping)]
+        if blocked:
+            order = {edit.id: index for index, edit in enumerate(edit_file.items)}
+            ordered = sorted(
+                {entry.id: entry for entry in blocked}.values(), key=lambda entry: order[entry.id]
+            )
+            msg = f"{len(ordered)} 件の編集を書き込めないため、何も保存していません。"
+>           raise EditsBlockedError(
+                msg, blocked=ordered
+            )
+E           errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:415: EditsBlockedError
+_____________ test_save_edits_when_workspace_rule_with_ai_pending ______________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fcccb40>
+make_item = <function make_item.<locals>._make at 0x7b2f1fccd850>
+make_edit = <function make_edit.<locals>._make at 0x7b2f1fcce560>
+write_edits = <function write_edits.<locals>._write at 0x7b2f1fccd380>
+
+    def test_save_edits_when_workspace_rule_with_ai_pending(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_edit: MakeEdit,
+        write_edits: WriteEdits,
+    ) -> None:
+        """ワークスペースルールだけの保存では AI のまだまとめていない変更をまとめない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+        ai_update(root, "D-1", {"answer": "AI の答え"}, now=_fixed_now)
+        write_edits(
+            root,
+            make_edit(
+                "E-1",
+                target="workspace-rule",
+                key="body",
+                value=WORKSPACE_RULE_R1_R2,
+                before=WORKSPACE_RULE_R1,
+                base=None,
+            ),
+        )
+        changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+        # 実行
+>       result = edits.save_edits(root, now=_fixed_now)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_edits.py:1045: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:355: in save_edits
+    return _save_edits_once(root, now)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_save_edits_when_workspace1/workspace')
+now = <function _fixed_now at 0x7b2f2043ceb0>
+
+    def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
+        """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
+        workspace = load_workspace(root)
+        edit_file = load_edits(root)
+        if not edit_file.items:
+            msg = "保存待ちの編集がありません"
+            raise EditInvalidError(msg)
+        # 削除を溜めた項目へのほかの編集は適用せずに捨てる（確認もしない）
+        removing = {edit.target for edit in edit_file.items if edit.op == "item-remove"}
+        live = [
+            edit for edit in edit_file.items if edit.op == "item-remove" or edit.target not in removing
+        ]
+        blocked = _find_blocked(workspace, live)
+        # ローカルルールの編集は項目へ適用せず、CLAUDE.md に書き込む本文として記録する
+        local_rule = next(
+            (
+                edit.value
+                for edit in live
+                if edit.target == LOCAL_RULE_TARGET and isinstance(edit.value, str)
+            ),
+            None,
+        )
+        live = [edit for edit in live if edit.target != LOCAL_RULE_TARGET]
+        # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ローカルルールだけならまとめない）
+        loaded = load_changes(root)
+        pending_by = loaded["pending"].get("by", "ai")
+        record = loaded
+        if live:
+            record, _ = commit_pending(
+                loaded,
+                EXTERNAL_SUMMARY if pending_by == "external" else AI_PENDING_SUMMARY,
+                now(),
+                by=pending_by,
+            )
+        staged = Staged(
+            workspace=workspace,
+            items=workspace.items,
+            touched=frozenset(),
+            bodies={},
+            history=load_item_history(root),
+            changes=record,
+        )
+        blocked_ids = {entry.id for entry in blocked}
+        runnable = [edit for edit in live if edit.id not in blocked_ids]
+        staged, settings_stage, mapping, invalid = _apply_edits(staged, runnable, now=now)
+        blocked = [*blocked, *invalid]
+        staged, referenced = _remove_items(staged, runnable)
+        blocked = [*blocked, *referenced]
+        blocked = [*blocked, *_validation_blocked(staged, settings_stage, runnable, mapping)]
+        if blocked:
+            order = {edit.id: index for index, edit in enumerate(edit_file.items)}
+            ordered = sorted(
+                {entry.id: entry for entry in blocked}.values(), key=lambda entry: order[entry.id]
+            )
+            msg = f"{len(ordered)} 件の編集を書き込めないため、何も保存していません。"
+>           raise EditsBlockedError(
+                msg, blocked=ordered
+            )
+E           errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:415: EditsBlockedError
+________________ test_save_edits_when_workspace_rule_with_items ________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fccc7d0>
+make_item = <function make_item.<locals>._make at 0x7b2f1fccc250>
+make_edit = <function make_edit.<locals>._make at 0x7b2f1fb0e2a0>
+write_edits = <function write_edits.<locals>._write at 0x7b2f1fb0e4b0>
+
+    def test_save_edits_when_workspace_rule_with_items(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_edit: MakeEdit,
+        write_edits: WriteEdits,
+    ) -> None:
+        """ワークスペースルールと項目の編集を一緒に書き込む（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_edits(
+            root,
+            make_edit(
+                "E-1", target="workspace-rule", key="body", value=WORKSPACE_RULE_R1, before=None, base=None
+            ),
+            make_edit("E-2", value="答え"),
+        )
+        # 実行
+>       result = edits.save_edits(root, now=_fixed_now)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_edits.py:1071: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/edits.py:355: in save_edits
+    return _save_edits_once(root, now)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_save_edits_when_workspace2/workspace')
+now = <function _fixed_now at 0x7b2f2043ceb0>
+
+    def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
+        """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
+        workspace = load_workspace(root)
+        edit_file = load_edits(root)
+        if not edit_file.items:
+            msg = "保存待ちの編集がありません"
+            raise EditInvalidError(msg)
+        # 削除を溜めた項目へのほかの編集は適用せずに捨てる（確認もしない）
+        removing = {edit.target for edit in edit_file.items if edit.op == "item-remove"}
+        live = [
+            edit for edit in edit_file.items if edit.op == "item-remove" or edit.target not in removing
+        ]
+        blocked = _find_blocked(workspace, live)
+        # ローカルルールの編集は項目へ適用せず、CLAUDE.md に書き込む本文として記録する
+        local_rule = next(
+            (
+                edit.value
+                for edit in live
+                if edit.target == LOCAL_RULE_TARGET and isinstance(edit.value, str)
+            ),
+            None,
+        )
+        live = [edit for edit in live if edit.target != LOCAL_RULE_TARGET]
+        # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ローカルルールだけならまとめない）
+        loaded = load_changes(root)
+        pending_by = loaded["pending"].get("by", "ai")
+        record = loaded
+        if live:
+            record, _ = commit_pending(
+                loaded,
+                EXTERNAL_SUMMARY if pending_by == "external" else AI_PENDING_SUMMARY,
+                now(),
+                by=pending_by,
+            )
+        staged = Staged(
+            workspace=workspace,
+            items=workspace.items,
+            touched=frozenset(),
+            bodies={},
+            history=load_item_history(root),
+            changes=record,
+        )
+        blocked_ids = {entry.id for entry in blocked}
+        runnable = [edit for edit in live if edit.id not in blocked_ids]
+        staged, settings_stage, mapping, invalid = _apply_edits(staged, runnable, now=now)
+        blocked = [*blocked, *invalid]
+        staged, referenced = _remove_items(staged, runnable)
+        blocked = [*blocked, *referenced]
+        blocked = [*blocked, *_validation_blocked(staged, settings_stage, runnable, mapping)]
+        if blocked:
+            order = {edit.id: index for index, edit in enumerate(edit_file.items)}
+            ordered = sorted(
+                {entry.id: entry for entry in blocked}.values(), key=lambda entry: order[entry.id]
+            )
+            msg = f"{len(ordered)} 件の編集を書き込めないため、何も保存していません。"
+>           raise EditsBlockedError(
+                msg, blocked=ordered
+            )
+E           errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+
+plugins/mindstella/skills/mindmap/scripts/edits.py:415: EditsBlockedError
+_________________ test_save_edits_when_workspace_rule_changed __________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f1fb0db10>
+make_item = <function make_item.<locals>._make at 0x7b2f1fb0d7a0>
+make_edit = <function make_edit.<locals>._make at 0x7b2f1fb0c5c0>
+write_edits = <function write_edits.<locals>._write at 0x7b2f1fb0d6f0>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7b2f1fb0c9e0>
+
+    def test_save_edits_when_workspace_rule_changed(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_edit: MakeEdit,
+        write_edits: WriteEdits,
+        snapshot_tree: SnapshotTree,
+    ) -> None:
+        """溜めた後に CLAUDE.md が書き換わっていれば、どの編集も当てない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+        write_edits(
+            root,
+            make_edit(
+                "E-1",
+                target="workspace-rule",
+                key="body",
+                value=WORKSPACE_RULE_R1_R3,
+                before=WORKSPACE_RULE_R1,
+                base=None,
+            ),
+            make_edit("E-2", value="答え"),
+        )
+        (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1_R2, encoding="utf-8")
+        before = snapshot_tree(root)
+        # 実行・検証
+        with pytest.raises(EditsBlockedError) as raised:
+            edits.save_edits(root, now=_fixed_now)
+>       assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", "changed")]
+E       AssertionError: assert [('E-1', 'missing')] == [('E-1', 'changed')]
+E         
+E         At index 0 diff: ('E-1', 'missing') != ('E-1', 'changed')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_edits.py:1108: AssertionError
+_________________ test_check_workspace_rule_location[matched] __________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw1/test_check_workspace_rule_loca0')
+claude_md = '# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n'
+location = Location(kind='body', key=None, quote='表は 2 列にする', prefix='', suffix='')
+expected = None
+
+    @pytest.mark.parametrize(
+        ("claude_md", "location", "expected"),
+        [
+            pytest.param(
+                "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                None,
+                id="matched",
+            ),
+            pytest.param(
+                "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+                "選んだ文が CLAUDE.md の本文にありません",
+                id="stale",
+            ),
+            pytest.param(
+                None,
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                "CLAUDE.md がありません",
+                id="missing",
+            ),
+        ],
+    )
+    def test_check_workspace_rule_location(
+        tmp_path: Path,
+        claude_md: str | None,
+        location: locations.Location,
+        expected: str | None,
+    ) -> None:
+        """今の CLAUDE.md に合うかを確認する（正常系）。"""
+        # 準備
+        if claude_md is not None:
+            (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+        # 実行
+>       result = locations.check_workspace_rule_location(tmp_path, location)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'locations' has no attribute 'check_workspace_rule_location'. Did you mean: 'check_local_rule_location'?
+
+tests/unit/scripts/test_locations.py:384: AttributeError
+__________________ test_check_workspace_rule_location[stale] ___________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw1/test_check_workspace_rule_loca1')
+claude_md = '# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n'
+location = Location(kind='body', key=None, quote='本文に無い文', prefix='', suffix='')
+expected = '選んだ文が CLAUDE.md の本文にありません'
+
+    @pytest.mark.parametrize(
+        ("claude_md", "location", "expected"),
+        [
+            pytest.param(
+                "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                None,
+                id="matched",
+            ),
+            pytest.param(
+                "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+                "選んだ文が CLAUDE.md の本文にありません",
+                id="stale",
+            ),
+            pytest.param(
+                None,
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                "CLAUDE.md がありません",
+                id="missing",
+            ),
+        ],
+    )
+    def test_check_workspace_rule_location(
+        tmp_path: Path,
+        claude_md: str | None,
+        location: locations.Location,
+        expected: str | None,
+    ) -> None:
+        """今の CLAUDE.md に合うかを確認する（正常系）。"""
+        # 準備
+        if claude_md is not None:
+            (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+        # 実行
+>       result = locations.check_workspace_rule_location(tmp_path, location)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'locations' has no attribute 'check_workspace_rule_location'. Did you mean: 'check_local_rule_location'?
+
+tests/unit/scripts/test_locations.py:384: AttributeError
+_________________ test_check_workspace_rule_location[missing] __________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw1/test_check_workspace_rule_loca2')
+claude_md = None
+location = Location(kind='body', key=None, quote='表は 2 列にする', prefix='', suffix='')
+expected = 'CLAUDE.md がありません'
+
+    @pytest.mark.parametrize(
+        ("claude_md", "location", "expected"),
+        [
+            pytest.param(
+                "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                None,
+                id="matched",
+            ),
+            pytest.param(
+                "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+                "選んだ文が CLAUDE.md の本文にありません",
+                id="stale",
+            ),
+            pytest.param(
+                None,
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                "CLAUDE.md がありません",
+                id="missing",
+            ),
+        ],
+    )
+    def test_check_workspace_rule_location(
+        tmp_path: Path,
+        claude_md: str | None,
+        location: locations.Location,
+        expected: str | None,
+    ) -> None:
+        """今の CLAUDE.md に合うかを確認する（正常系）。"""
+        # 準備
+        if claude_md is not None:
+            (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+        # 実行
+>       result = locations.check_workspace_rule_location(tmp_path, location)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'locations' has no attribute 'check_workspace_rule_location'. Did you mean: 'check_local_rule_location'?
+
+tests/unit/scripts/test_locations.py:384: AttributeError
+______________________ test_record_version_writes_applied ______________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x78f6772b1b10>
+make_item = <function make_item.<locals>._make at 0x78f6772b2da0>
+
+    def test_record_version_writes_applied(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """バージョンのフォルダの手順の数を 2 行目に書き込む（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        expected = migrator.count_steps(Version(0, 14, 0))
+        missing = make_workspace(make_item("D-1"), name="missing")
+        # 実行
+        migrator.record_version(root, to_version=Version(0, 14, 0))
+        migrator.record_version(missing, to_version=Version(99, 0, 0))
+        # 検証
+        lines = (root / RECORD_DIR / VERSION_FILE).read_text(encoding="utf-8").splitlines()
+        assert lines == ["v0.14.0", str(expected)]
+>       assert expected == 18
+E       assert 14 == 18
+
+tests/unit/scripts/test_migrator.py:844: AssertionError
+_____________________ test_workspace_rule_response[exists] _____________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x78f6772643b0>
+prepare = <function _write_workspace_rule_r1 at 0x78f676871c70>
+expected = {'content': '| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n'}
+exists = True
+
+    @pytest.mark.parametrize(
+        ("prepare", "expected", "exists"),
+        [
+            pytest.param(
+                _write_workspace_rule_r1,
+                {"content": "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"},
+                True,
+                id="exists",
+            ),
+            pytest.param(_no_workspace_rule, {"content": None}, False, id="missing"),
+        ],
+    )
+    def test_workspace_rule_response(
+        make_workspace: MakeWorkspace,
+        prepare: Callable[[Path], None],
+        expected: dict[str, object],
+        *,
+        exists: bool,
+    ) -> None:
+        """CLAUDE.md の本文か null を返却する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        prepare(root)
+        # 実行
+>       response = serve.workspace_rule_response(root)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'workspace_rule_response'. Did you mean: 'local_rule_response'?
+
+tests/unit/scripts/test_serve.py:1532: AttributeError
+____________________ test_workspace_rule_response[missing] _____________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x78f6772b17a0>
+prepare = <function _no_workspace_rule at 0x78f676871590>
+expected = {'content': None}, exists = False
+
+    @pytest.mark.parametrize(
+        ("prepare", "expected", "exists"),
+        [
+            pytest.param(
+                _write_workspace_rule_r1,
+                {"content": "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"},
+                True,
+                id="exists",
+            ),
+            pytest.param(_no_workspace_rule, {"content": None}, False, id="missing"),
+        ],
+    )
+    def test_workspace_rule_response(
+        make_workspace: MakeWorkspace,
+        prepare: Callable[[Path], None],
+        expected: dict[str, object],
+        *,
+        exists: bool,
+    ) -> None:
+        """CLAUDE.md の本文か null を返却する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        prepare(root)
+        # 実行
+>       response = serve.workspace_rule_response(root)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'workspace_rule_response'. Did you mean: 'local_rule_response'?
+
+tests/unit/scripts/test_serve.py:1532: AttributeError
+____________________ test_workspace_rule_response_when_path ____________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x78f677266a30>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw0/test_workspace_rule_response_w0')
+
+    def test_workspace_rule_response_when_path(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
+        """path に受け取ったフォルダの直下の CLAUDE.md の絶対パスを返却する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        link = tmp_path / "link"
+        link.symlink_to(root, target_is_directory=True)
+        # 実行
+>       response = serve.workspace_rule_response(root, given_root=link)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'workspace_rule_response'. Did you mean: 'local_rule_response'?
+
+tests/unit/scripts/test_serve.py:1546: AttributeError
+_________________ test_workspace_rule_response_when_unreadable _________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x78f677220670>
+
+    def test_workspace_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:
+        """参照できない CLAUDE.md は 500（異常系）。"""
+        # 準備
+        root = make_workspace()
+        (root / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
+        # 実行
+>       response = serve.workspace_rule_response(root)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'workspace_rule_response'. Did you mean: 'local_rule_response'?
+
+tests/unit/scripts/test_serve.py:1558: AttributeError
+_____________________ test_save_batch_with_workspace_rule ______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f0fcda770>
+
+    def test_save_batch_with_workspace_rule(make_workspace: MakeWorkspace) -> None:
+        """CLAUDE.md を一緒に書き込み、返り値には含めない（正常系）。"""
+        # 準備
+        root = make_workspace()
+        workspace = store.load_workspace(root)
+>       change = store.BatchChange(
+            items={},
+            workspace_rule="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
+            edits={"seq": 1, "new_seq": 0, "items": []},
+        )
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'workspace_rule'
+
+tests/unit/scripts/test_store.py:763: TypeError
+_______________ test_save_batch_when_workspace_rule_write_failed _______________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f0fbe2ae0>
+make_item = <function make_item.<locals>._make at 0x7b2f0fbe1010>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7b2f0fbe1220>
+failing_replace = <function failing_replace.<locals>._build at 0x7b2f0fbe1430>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b2f0fbd3cb0>
+
+    def test_save_batch_when_workspace_rule_write_failed(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        snapshot_tree: SnapshotTree,
+        failing_replace: FailingReplace,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """CLAUDE.md を置き換えられなければ、置き換えたファイルを戻す（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text("| 対象 |\n", encoding="utf-8")
+        workspace = store.load_workspace(root)
+        before = snapshot_tree(root)
+>       change = store.BatchChange(
+            items={"decisions": [store.as_item(make_item("D-1", answer="a"))]},
+            workspace_rule="| 対象 | 決まり |\n",
+        )
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'workspace_rule'
+
+tests/unit/scripts/test_store.py:796: TypeError
+_____________________ test_new_thread_when_workspace_rule ______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f0f866fb0>
+make_item = <function make_item.<locals>._make at 0x7b2f0f867320>
+
+    def test_new_thread_when_workspace_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """ワークスペースルールへ向けたスレッドは項目を検索せずに立てる（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        workspace = store.load_workspace(root)
+        # 実行
+>       thread_id, _, _ = threads.create_thread(
+            workspace, body="表を 3 列にしました", summary="ワークスペースルールの表", target="workspace-rule", now=_fixed_now
+        )
+
+tests/unit/scripts/test_threads.py:1834: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/threads.py:499: in create_thread
+    find_item(workspace, target)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-4192/popen-gw2/test_new_thread_when_workspace0/workspace'),...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'workspace-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+            msg = f"項目がありません: {item_id}"
+>           raise ItemNotFoundError(msg)
+E           errors.ItemNotFoundError: 項目がありません: workspace-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:695: ItemNotFoundError
+____________________ test_list_threads_when_workspace_rule _____________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f0f83a820>
+make_item = <function make_item.<locals>._make at 0x7b2f0f83a610>
+make_thread = <function make_thread.<locals>._make at 0x7b2f0f83a350>
+write_threads = <function write_threads.<locals>._write at 0x7b2f0f839bc0>
+
+    def test_list_threads_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """ワークスペースルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-7", target="workspace-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        result = threads.list_threads(workspace)
+        # 検証
+>       assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", "CLAUDE.md")]
+E       AssertionError: assert [('TH-7', None)] == [('TH-7', 'CLAUDE.md')]
+E         
+E         At index 0 diff: ('TH-7', None) != ('TH-7', 'CLAUDE.md')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_threads.py:1855: AssertionError
+_________________ test_threads_for_preview_when_workspace_rule _________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f0f839c70>
+make_item = <function make_item.<locals>._make at 0x7b2f0f838250>
+make_thread = <function make_thread.<locals>._make at 0x7b2f0f838720>
+write_threads = <function write_threads.<locals>._write at 0x7b2f0f8383b0>
+
+    def test_threads_for_preview_when_workspace_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """ワークスペースルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-7", target="workspace-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        result = threads.threads_for_preview(workspace)
+        # 検証
+>       assert [(thread["id"], thread["target_title"]) for thread in payload_helpers.rows(result["threads"])] == [
+            ("TH-7", "CLAUDE.md")
+        ]
+E       AssertionError: assert [('TH-7', None)] == [('TH-7', 'CLAUDE.md')]
+E         
+E         At index 0 diff: ('TH-7', None) != ('TH-7', 'CLAUDE.md')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_threads.py:1872: AssertionError
+________________________________ test_titles_in ________________________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b2f0fbf1630>
+make_workspace = <function make_workspace.<locals>._make at 0x7b2f0fcd8e00>
+make_item = <function make_item.<locals>._make at 0x7b2f0fcda400>
+
+    def test_titles_in(
+        monkeypatch: pytest.MonkeyPatch, make_workspace: MakeWorkspace, make_item: MakeItem
+    ) -> None:
+        """必要な種類だけを 1 回ずつ読み込む（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", title="問い"),
+            make_item("D-2", title="別"),
+            raw_files={"docs.yaml": "items: [unclosed"},
+        )
+        calls: list[object] = []
+        original = threads.read_kind_items
+    
+        def _read_kind_items(folder: Path, kind: Kind) -> object:
+            """読み込んだ種類を記録して、元の関数を呼ぶ。"""
+            calls.append(kind)
+            return original(folder, kind)
+    
+        monkeypatch.setattr(threads, "read_kind_items", _read_kind_items)
+        # 実行
+        result = threads.titles_in(root, ["D-1", "D-2", "D-9", "X-1", "workspace-rule"])
+        # 検証
+>       assert result == {"D-1": "問い", "D-2": "別", "D-9": None, "X-1": None, "workspace-rule": "CLAUDE.md"}
+E       AssertionError: assert {'D-1': '問い',...1': None, ...} == {'D-1': '問い',...1': None, ...}
+E         
+E         Omitting 4 identical items, use -vv to show
+E         Differing items:
+E         {'workspace-rule': None} != {'workspace-rule': 'CLAUDE.md'}
+E         Use -v to get more diff
+
+tests/unit/scripts/test_threads.py:2313: AssertionError
+___________________ test_module_names_when_not_in_allowlist ____________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+mismatches = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind=<Kind.MISSING_IN_DOC: ...il/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>), ...}
+allowlist = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind='missing_in_doc'), Mis...ntend/src/features/detail/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind='missing_in_doc'), ...}
+
+    def test_module_names_when_not_in_allowlist(
+        mismatches: set[Mismatch], allowlist: set[Mismatch]
+    ) -> None:
+        """許可リストに無いずれが、設計書とコードの間に無い（異常系）。"""
+        # 実行
+        unexpected = sorted(mismatches - allowlist)
+        # 検証
+>       assert unexpected == []
+E       AssertionError: assert [Mismatch(fil..._code'>), ...] == []
+E         
+E         Left contains 29 more items, first extra item: Mismatch(file='frontend/src/features/settings/local-rule/components/local-rule-field.tsx', name='LocalRuleField', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>)
+E         Use -v to get more diff
+
+tests/unit/test_module_names.py:209: AssertionError
+_____________________ test_module_names_when_in_allowlist ______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/bin/python
+
+mismatches = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind=<Kind.MISSING_IN_DOC: ...il/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>), ...}
+allowlist = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind='missing_in_doc'), Mis...ntend/src/features/detail/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind='missing_in_doc'), ...}
+
+    def test_module_names_when_in_allowlist(
+        mismatches: set[Mismatch], allowlist: set[Mismatch]
+    ) -> None:
+        """許可リストの行が全て、まだ残っているずれである（異常系）。"""
+        # 実行
+        stale = sorted(allowlist - mismatches)
+        # 検証
+>       assert stale == []
+E       AssertionError: assert [Mismatch(fil...sing_in_doc')] == []
+E         
+E         Left contains 3 more items, first extra item: Mismatch(file='frontend/src/shared/core/edits.ts', name='WORKSPACE_RULE_TARGET', kind='missing_in_doc')
+E         Use -v to get more diff
+
+tests/unit/test_module_names.py:219: AssertionError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule/.venv/lib/python3.14/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_checker.py::test_check_workspace_when_workspace_rule_thread
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_workspace_rule[location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_workspace_rule[whole]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_workspace_rule_invalid[value_location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_workspace_rule_invalid[choice]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_workspace_rule_stale
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_workspace_rule
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_workspace_rule
+FAILED tests/unit/scripts/test_comments.py::test_list_review_when_workspace_rule
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_workspace_rule - ...
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_workspace_rule_reverted
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_workspace_rule_invalid[key]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_workspace_rule_invalid[value]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_workspace_rule_invalid[item_remove]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_workspace_rule
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_workspace_rule_with_ai_pending
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_workspace_rule_with_items
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_workspace_rule_changed
+FAILED tests/unit/scripts/test_locations.py::test_check_workspace_rule_location[matched]
+FAILED tests/unit/scripts/test_locations.py::test_check_workspace_rule_location[stale]
+FAILED tests/unit/scripts/test_locations.py::test_check_workspace_rule_location[missing]
+FAILED tests/unit/scripts/test_migrator.py::test_record_version_writes_applied
+FAILED tests/unit/scripts/test_serve.py::test_workspace_rule_response[exists]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_rule_response[missing]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_rule_response_when_path
+FAILED tests/unit/scripts/test_serve.py::test_workspace_rule_response_when_unreadable
+FAILED tests/unit/scripts/test_store.py::test_save_batch_with_workspace_rule
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_workspace_rule_write_failed
+FAILED tests/unit/scripts/test_threads.py::test_new_thread_when_workspace_rule
+FAILED tests/unit/scripts/test_threads.py::test_list_threads_when_workspace_rule
+FAILED tests/unit/scripts/test_threads.py::test_threads_for_preview_when_workspace_rule
+FAILED tests/unit/scripts/test_threads.py::test_titles_in - AssertionError: a...
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+FAILED tests/unit/test_module_names.py::test_module_names_when_in_allowlist
+ERROR tests/unit/scripts/test_workspace_rule.py - ImportError while importing...
+ERROR tests/unit/scripts/test_workspaces.py - ImportError while importing tes...
+34 failed, 3191 passed, 1 skipped, 5 warnings, 2 errors in 30.08s
+
+$ npx vitest run --project jsdom {変更したテストファイル}（560 秒で打ち切り）
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-workspace-rename-local-rule
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/components/send-form.test.tsx (31 tests | 1 failed) 1177ms
+   ❯ SendForm (26)
+     × send_form_when_workspace_rule 10ms
+ ❯ |jsdom| frontend/src/shared/components/topbar.test.tsx (24 tests | 2 failed) 1292ms
+   ❯ Topbar (19)
+     × topbar_when_rule 40ms
+   ❯ Topbar opener (5)
+     × topbar_when_opener (rule) 77ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx (0 test)
+stderr | frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_workspace_rule
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_workspace_rule
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+ ❯ |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx (31 tests | 1 failed) 55844ms
+   ❯ ThreadView の修正の音声入力 (12)
+     × thread_view_when_workspace_rule 50046ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_workspace_rule
+ ❯ |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx (18 tests | 1 failed) 51834ms
+   ❯ PendingEditsPanel (4)
+     × pending_edits_panel_when_workspace_rule 50018ms
+ ❯ |jsdom| frontend/src/shared/core/comments.test.ts (18 tests | 1 failed) 34ms
+   ❯ reviewLabel (5)
+     × review_label_when_target (workspace_rule) 4ms
+ ❯ |jsdom| frontend/src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx (0 test)
+stderr | frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_workspace_rule (review)
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx (25 tests | 2 failed) 105738ms
+   ❯ DetailComments の修正の音声入力 (4)
+     × detail_comments_when_workspace_rule 50013ms
+     × detail_comments_when_workspace_rule (review) 50010ms
+ ❯ |jsdom| frontend/src/shared/hooks/preview-queries.test.ts (8 tests | 1 failed) 110ms
+   ❯ invalidatePreview (3)
+     × invalidate_preview 6ms
+ ❯ |jsdom| frontend/src/features/comments/shared/thread-row.test.tsx (8 tests | 1 failed) 203ms
+   ❯ ThreadRow (8)
+     × thread_row_when_workspace_rule 7ms
+ ❯ |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx (0 test)
+stderr | frontend/src/features/comments/review/review-view.test.tsx > ReviewView の修正の音声入力 > review_view_when_workspace_rule
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+ ❯ |jsdom| frontend/src/features/comments/review/review-view.test.tsx (6 tests | 1 failed) 50978ms
+   ❯ ReviewView の修正の音声入力 (3)
+     × review_view_when_workspace_rule 50009ms
+ ❯ |jsdom| frontend/src/shared/core/edits.test.ts (6 tests | 1 failed) 17ms
+   ❯ targetLabel (2)
+     × target_label(workspace-rule) 4ms
+ ❯ |jsdom| frontend/src/shared/hooks/use-edits.test.tsx (7 tests | 1 failed) 50658ms
+   ❯ useSaveEdits (3)
+     × use_save_edits 50074ms
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_workspace_rule_target
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_workspace_rule (only)
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_workspace_rule (only)
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_workspace_rule (display)
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (thread)
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (thread)
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (item_and_back)
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (item_and_back)
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (reopened)
+[MSW] Error: intercepted a request without a matching request handler:
+  • GET /api/transcription
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (reopened)
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (button)
+
+$ npx vitest run --project jsdom --testTimeout=6000 frontend/src/app/preview-shell.test.tsx
+     × preview_shell_when_voice_opened (rule) 6004ms
+     × preview_shell_when_voice_opened (rule_full) 6005ms
+     × preview_shell_when_rule 6003ms
+     × preview_shell_when_workspace_rule_target 6005ms
+     × preview_shell_when_escape_workspace_rule (only) 6007ms
+     × preview_shell_when_escape_workspace_rule (display) 6011ms
+     × preview_shell_when_rule_from_comments (thread) 6058ms
+     × preview_shell_when_rule_from_comments (item_and_back) 6062ms
+     × preview_shell_when_rule_from_comments (reopened) 6045ms
+     × preview_shell_when_rule_closed_focus (button) 6017ms
+     × preview_shell_when_rule_closed_focus (navigated) 6011ms
+     × preview_shell_when_rule_closed_focus (thread) 6054ms
+     × preview_shell_when_rule_closed_focus (thread_removed) 6057ms
+     × preview_shell_when_rule_closed_focus (thread_closed) 6056ms
+     × preview_shell_when_rule_closed_focus (canceled) 6019ms
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule_full)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_workspace_rule_target
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_workspace_rule (only)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_workspace_rule (display)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (thread)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (item_and_back)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (reopened)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (button)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (navigated)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (thread)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (thread_removed)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (thread_closed)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (canceled)
+ Test Files  1 failed (1)
+      Tests  15 failed | 95 passed (110)
+   Duration  122.98s (tests 99%)
