@@ -190,14 +190,14 @@ response:
     type: str
     description: ワークスペースの直下のルールのファイルの絶対パス（ワークスペースのフォルダの絶対パスにファイル名をつなぎ、シンボリックリンクを解決しない）。ファイルが無くても返却する
     example: /home/user/家計簿アプリ/CLAUDE.local.md
-    notes: 画面のパスのコピーのボタンがコピーする
+    notes: 画面のパスのコピーのボタンがコピーする（ワークスペースルールがリンクの場合は `link_to` をコピーする）
   - name: state
     type: Literal['file', 'linked', 'missing', 'broken']
     description: ルールのファイルの状態。`linked` はワークスペースルールの原本を指すリンク（`workspace` のみ）、`file` はそのほかの参照できるファイル（ほかのファイルを指すリンクを含む）、`missing` はファイルが無い、`broken` は向き先のファイルが無いリンク
     notes: 画面は、`workspace` で `linked` 以外の場合に、全てのワークスペースに共通の決まりが適用されない理由を状態ごとに表示する。原本を指すリンクの見分け方は、ER 図『ワークスペース』の `CLAUDE.md` に従う
   - name: link_to
     type: str | None
-    description: ルールのファイルがリンクの場合の、リンクに記録された向き先のパス。リンクでなければ `null`
+    description: ルールのファイルがリンクの場合の、リンクに記録された向き先の絶対パス（相対パスで記録されている場合は、ワークスペースのフォルダから求める）。リンクでなければ `null`
     example: /home/user/mindstella/plugins/mindstella/content/workspace-rules.md
 status_codes:
   - code: '200'
