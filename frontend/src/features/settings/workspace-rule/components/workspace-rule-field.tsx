@@ -18,7 +18,7 @@ const RULE_TEXTS = {
   workspace: { note: "全てのワークスペースに適用する決まりです。変更は、コメントで AI に依頼してください。", label: "ワークスペースルールの本文", file: "CLAUDE.md" },
 } as const satisfies Record<RuleKey, { note: string; label: string; file: string }>;
 
-/** 切り替えの無い前の表示の説明 */
+/** `rule=1` の前の表示の説明 */
 const SINGLE_TEXTS = { note: "ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。", label: "ワークスペースルールの本文", file: "CLAUDE.md" } as const;
 
 /** ワークスペースルールが原本へのリンクでない場合に出す説明 */
@@ -29,7 +29,7 @@ const StateNote = ({ state, path }: { state: ReturnType<typeof useWorkspaceRule>
 };
 
 type WorkspaceRuleFieldProps = {
-  /** 表示するルール。null は切り替えの無い前の表示 */
+  /** 表示するルール。null は`rule=1` の前の表示 */
   rule?: RuleKey | null;
   /** コメントの向けた先 */
   target?: string;

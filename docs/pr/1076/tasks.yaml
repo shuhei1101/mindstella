@@ -40,10 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T13:57:24.608001+00:00'
   - process: モック作成
-    status: todo
-    note: ページの切り替えと設定の画面は合意済み。残りはルールのペイン（#1074 の決定の変更）
+    status: done
+    note: ページの切り替え・設定の画面・ルールのペイン。ルールのペインの切り替えのボタンは、ユーザーの回答により作成しない
     updated_by: planner
-    updated_at: '2026-12-26T18:27:49.061206+00:00'
+    updated_at: '2026-12-26T20:03:53.592480+00:00'
   - process: データ設計
     status: todo
     note: '#1074 の決定の変更による、CLAUDE.md・CLAUDE.local.md・rules.yaml・向けた先の値の見直し'

@@ -99,3 +99,8 @@ confirmations:
     decided_by: reply
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062252925
+  - topic: ルールのペインの切り替えのボタン
+    decision: '2 つのルールを切り替えるボタンは、PR #1082 の「CLAUDE.md」タブで不要になるため作成しない。編集している間の切り替えの論点も不要になる'
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062524072

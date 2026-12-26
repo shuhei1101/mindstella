@@ -80,8 +80,6 @@ type PreviewSearchApi = {
   setPanel: (panel: PreviewSearch["panel"]) => void;
   /** 右のペインのワークスペースルールを開閉する（置き換える）。開くときは詳細を閉じ、`closePanel` を引き渡すと左のパネルも閉じる */
   setRule: (input: { open: boolean; closePanel?: boolean }) => void;
-  /** 開いているルールのペインで、表示するルールを切り替える（置き換える） */
-  switchRule: (rule: "local" | "workspace") => void;
   /** コメントの一覧の中の画面と絞り込みを移る（置き換える） */
   setComments: (patch: Pick<Patch, "thread" | "review" | "tstatus" | "ttag">) => void;
   /** 別の画面の項目か一覧を開く（履歴に追加する） */
@@ -229,9 +227,6 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       }
       const panel: Patch = closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
       pushTrail({ entry: WORKSPACE_RULE_TARGET, patch: { ...panel, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
-    },
-    switchRule: (rule) => {
-      apply({ patch: { rule }, replace: true });
     },
     setComments: (patch) => {
       apply({ patch, replace: true });

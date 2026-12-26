@@ -14,7 +14,6 @@ import { Icon } from "@/shared/components/icon";
 import { ModalFrame } from "@/shared/components/modal-frame";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
-import { SegmentedButtons } from "@/shared/components/segmented-buttons";
 import type { ReviewItem } from "@/shared/core/comments";
 import { targetLabel, type PendingMarkKind } from "@/shared/core/edits";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
@@ -48,12 +47,6 @@ const DISCARD_CONFIRM = { title: "適用していない入力を破棄します�
 /** 全画面を閉じた後にフォーカスを戻す、ペインの見出しの「全画面表示」のボタン */
 const FULL_BUTTON_SELECTOR = 'button[aria-label="全画面表示"]';
 
-/** ペインで切り替えるルール */
-const RULES = [
-  { value: "local", label: "ローカルルール" },
-  { value: "workspace", label: "ワークスペースルール" },
-] as const satisfies readonly { value: RuleKey; label: string }[];
-
 const NO_ITEMS: readonly ReviewItem[] = [];
 
 type ContentProps = {
@@ -72,10 +65,10 @@ type ContentProps = {
   headingRef?: Ref<HTMLHeadingElement>;
 };
 
-type HeaderProps = Pick<ContentProps, "full" | "tab" | "onTab" | "editing" | "onEditingChange" | "onToggleFull" | "onClose" | "headingRef"> & { pending: PendingMarkKind | null; commentCount: number; /** CLAUDE.md の絶対パス（読み込む前は null） */ path: string | null; /** 表示しているルール。null は切り替えの無い前の表示 */ rule: RuleKey | null; /** 表示しているルールのファイル名 */ file: string; /** ルールを切り替える。本文の入力を開いている間は null（入力を別のルールに引き継がない） */ onRule: ((rule: RuleKey) => void) | null };
+type HeaderProps = Pick<ContentProps, "full" | "tab" | "onTab" | "editing" | "onEditingChange" | "onToggleFull" | "onClose" | "headingRef"> & { pending: PendingMarkKind | null; commentCount: number; /** CLAUDE.md の絶対パス（読み込む前は null） */ path: string | null; /** 表示しているルール。null は`rule=1` の前の表示 */ rule: RuleKey | null; /** 表示しているルールのファイル名 */ file: string };
 
 /** 見出し。詳細パネルの見出しと同じ並び（タイトル・本文とコメントの切り替え・編集する・パスのコピー・← →・全画面表示・閉じる） */
-const WorkspaceRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount, path, rule, file, onRule }: HeaderProps) => {
+const WorkspaceRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount, path, rule, file }: HeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   return (
     <div className={classes.header}>
@@ -126,11 +119,6 @@ const WorkspaceRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onTog
           </ActionIcon>
         )}
       </div>
-      {rule === null || onRule === null ? null : (
-        <div className={classes.ruleRow}>
-          <SegmentedButtons label="表示するルール" items={RULES} value={rule} onChange={onRule} />
-        </div>
-      )}
     </div>
   );
 };
@@ -147,7 +135,7 @@ const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }
   // 本文の入力を開いたまま「コメント」のタブを選んでいる間は、入力を残してコメントを出す
   const editing = header.editing && tab === "main";
   const screen = full ? "full" : "panel";
-  const { search, openItem, setDiff, switchRule } = usePreviewSearch();
+  const { search, openItem, setDiff } = usePreviewSearch();
   const rule = ruleKeyOf(search.rule);
   const workspaceRule = useWorkspaceRule(rule);
   const { target } = workspaceRule;
@@ -157,7 +145,7 @@ const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <>
-      <WorkspaceRuleHeader {...header} editing={editing} pending={pendingKind(workspaceRule)} commentCount={items.filter((item) => item.target === target).length} path={workspaceRule.state === "missing" ? null : workspaceRule.path} rule={rule} file={targetLabel(target)} onRule={header.editing ? null : switchRule} />
+      <WorkspaceRuleHeader {...header} editing={editing} pending={pendingKind(workspaceRule)} commentCount={items.filter((item) => item.target === target).length} path={workspaceRule.state === "missing" ? null : workspaceRule.path} rule={rule} file={targetLabel(target)} />
       <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
         {workspaceRule.failed ? (
           <p role="alert" className={classes.error}>
@@ -171,7 +159,7 @@ const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }
           <WorkspaceRuleField key={target} rule={rule} {...workspaceRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
-      {/* 書きかけのコメントを、切り替えた先のルールの入力欄に引き継がない */}
+      {/* 書きかけのコメントを、別のルールの入力欄に引き継がない */}
       {editing ? null : <DetailComments key={target} id={target} view={screen} scroller={() => scroller.current} />}
     </>
   );
@@ -180,7 +168,7 @@ const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }
 export const WorkspaceRulePanel = ({ onClose, view, onView, raised = false, inert = false }: WorkspaceRulePanelProps) => {
   const { tab, full } = view;
   const { search } = usePreviewSearch();
-  const switchable = ruleKeyOf(search.rule) !== null;
+  const keyed = ruleKeyOf(search.rule) !== null;
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
@@ -233,7 +221,7 @@ export const WorkspaceRulePanel = ({ onClose, view, onView, raised = false, iner
   return (
     <aside
       ref={pane}
-      aria-label={switchable ? "ルール" : "ワークスペースルール"}
+      aria-label={keyed ? "ルール" : "ワークスペースルール"}
       inert={inert}
       data-raised={raised || undefined}
       data-layer={raised ? (front ? "front" : "back") : undefined}
@@ -248,7 +236,7 @@ export const WorkspaceRulePanel = ({ onClose, view, onView, raised = false, iner
         min={DETAIL_PANEL_WIDTH.min}
         max={max}
         step={DETAIL_PANEL_WIDTH.step}
-        label={switchable ? "ルールのペインの幅" : "ワークスペースルールのペインの幅"}
+        label={keyed ? "ルールのペインの幅" : "ワークスペースルールのペインの幅"}
         onChange={(next) => {
           bringToFront("detail");
           setDetailWidth(next);
@@ -259,7 +247,7 @@ export const WorkspaceRulePanel = ({ onClose, view, onView, raised = false, iner
       {full ? (
         // 閉じるとペインの見出しを描き直すため、描き直した「全画面表示」のボタンへフォーカスを戻す。ボタンを出さない幅では見出しへ移す
         <ModalFrame
-          title={switchable ? "ルール" : "CLAUDE.md"}
+          title={keyed ? "ルール" : "CLAUDE.md"}
           titleHidden
           contentClassName={classes.fullContent}
           modalProps={{ size: "90%" }}

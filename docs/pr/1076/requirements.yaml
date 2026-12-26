@@ -123,7 +123,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
     impact: changed
-    detail: ワークスペースルールとローカルルールを画面で切り替えて参照し、ローカルルールを編集する
+    detail: ワークスペースルールとローカルルールを画面で参照し、ローカルルールを編集する
     depends_on:
       - docs/scenario/SC-489-14.yaml
   - kind: single

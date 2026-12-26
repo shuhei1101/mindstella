@@ -40,7 +40,7 @@ describe("WorkspaceRulePanel", () => {
     expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus();
   });
 
-  // 書きかけのコメントを切り替えた先のルールに引き継がず、元のルールに戻すと下書きから表示する（正常系）
+  // 書きかけのコメントを別のルールの入力欄に引き継がず、元のルールを開き直すと下書きから表示する（正常系）
   test("workspace_rule_panel_when_rule_switched_with_draft", async () => {
     // 準備
     const drafts: { target: string; body: string }[] = [];
@@ -52,14 +52,15 @@ describe("WorkspaceRulePanel", () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    await renderInPreviewRouter({ path: "/?rule=local", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    const { router } = await renderInPreviewRouter({ path: "/?rule=local", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
     // 実行
     await userEvent.type(await screen.findByRole("textbox", { name: "CLAUDE.local.md へのコメント" }), "ローカルへの書きかけ");
-    await userEvent.click(screen.getByRole("button", { name: "ワークスペースルール" }));
+    await userEvent.tab();
+    await act(async () => { await router.navigate({ to: ".", search: { rule: "workspace" } }); });
     // 検証
     expect(await screen.findByRole("textbox", { name: "CLAUDE.md へのコメント" })).toHaveValue("");
-    expect(drafts).toMatchObject([{ target: "local-rule", body: "ローカルへの書きかけ" }]);
-    await userEvent.click(screen.getByRole("button", { name: "ローカルルール" }));
+    await waitFor(() => { expect(drafts).toMatchObject([{ target: "local-rule", body: "ローカルへの書きかけ" }]); });
+    await act(async () => { await router.navigate({ to: ".", search: { rule: "local" } }); });
     await waitFor(() => { expect(screen.getByRole("textbox", { name: "CLAUDE.local.md へのコメント" })).toHaveValue("ローカルへの書きかけ"); });
   });
 

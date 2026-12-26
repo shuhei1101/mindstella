@@ -7,16 +7,16 @@ import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 
-/** ペインで切り替えるルール（`local` はローカルルール、`workspace` はワークスペースルール） */
+/** ペインに表示するルール（`local` はローカルルール、`workspace` はワークスペースルール） */
 export type RuleKey = "local" | "workspace";
 
 /** ルール 1 つの本文・絶対パスと、ワークスペースルールが原本へのリンクでない場合の状態 */
 type RuleReply = { content: string | null; path: string | null; state?: "linked" | "missing" | "file" | "broken" };
 
-/** URL の `rule` から、ペインで表示するルールを求める。切り替えの無い前の表示は null */
+/** URL の `rule` から、ペインで表示するルールを求める。`rule=1` の前の表示は null */
 export const ruleKeyOf = (value: string | undefined): RuleKey | null => (value === "local" || value === "workspace" ? value : null);
 
-/** `rule` が null の場合は、切り替えの無い前の表示（CLAUDE.md のみ） */
+/** `rule` が null の場合は、`rule=1` の前の表示（CLAUDE.md のみ） */
 export const useWorkspaceRule = (rule: RuleKey | null = null) => {
   const query = useQuery(workspaceRuleQuery());
   const { edits } = useRecords();

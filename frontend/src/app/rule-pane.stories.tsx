@@ -1,4 +1,4 @@
-// ルールのペインのモック（#1074）。右のペインで、ローカルルール（CLAUDE.local.md）とワークスペースルール（CLAUDE.md。原本へのリンク）を切り替えて表示する。2 つのルールの応答は MSW が返却する
+// ルールのペインのモック（#1074）。右のペインで、ローカルルール（CLAUDE.local.md）とワークスペースルール（CLAUDE.md。原本へのリンク）のうち、URL の `rule` が指すものを表示する。2 つのルールの応答は MSW が返却する
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
@@ -90,15 +90,15 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 開いた直後。ローカルルールを選び、「編集する」を出す */
+/** ローカルルールを開いた。「編集する」を出す */
 export const Local: Story = { beforeEach: () => { respond(); } };
 
-/** ワークスペースルールに切り替えた。原本の本文を出し、「編集する」は出さない */
+/** ワークスペースルールを開いた。原本の本文を出し、「編集する」は出さない */
 export const Workspace: Story = {
+  args: { path: WORKSPACE_PATH },
   beforeEach: () => { respond(); },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "ワークスペースルール" }));
     await expect(await canvas.findByRole("heading", { name: "CLAUDE.md", level: 2 })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "編集する" })).toBeNull();
   },
@@ -114,14 +114,13 @@ export const WorkspaceComments: Story = {
   },
 };
 
-/** ローカルルールを編集している。切り替えは出さない */
+/** ローカルルールを編集している */
 export const Editing: Story = {
   beforeEach: () => { respond(); },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
     await expect(await canvas.findByLabelText("ローカルルールの本文")).toHaveValue(LOCAL_RULE);
-    await expect(canvas.queryByRole("group", { name: "表示するルール" })).toBeNull();
   },
 };
 
