@@ -1,4 +1,4 @@
-/* 一覧の下に留める行。左に件数、右にページの番号 */
+/* 一覧の下に留める行。左に件数、右にページの番号。狭い幅では、ページによって行数が変わらないよう、件数と番号を常に 2 行に分ける */
 .pager {
   container-type: inline-size;
   display: flex;
@@ -9,12 +9,16 @@
   gap: rem(4px) rem(12px);
 
   @mixin smaller-than $mantine-breakpoint-sm {
+    flex-flow: column nowrap;
+  }
+
+  &[data-compact] {
     justify-content: center;
   }
 
-  &[data-compact],
   &[data-narrow] {
-    justify-content: center;
+    anchor-name: --narrow-list-pager;
+    flex-flow: column nowrap;
   }
 }
 

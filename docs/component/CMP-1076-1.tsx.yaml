@@ -33,7 +33,7 @@ args:
     type: boolean
     required: false
     default: 'false'
-    description: 画面の幅によらず幅の狭い領域（左のパネル）に配置するか。今のページの隣の番号を省き、中央に並べる
+    description: 画面の幅によらず幅の狭い領域（左のパネル）に配置するか。今のページの隣の番号を省き、件数と番号を常に 2 行に分けて中央に並べる
 events:
   - name: ページの切り替え
     when: 今のページと異なる番号・「前のページ」・「次のページ」を押した場合。今のページの番号と、端のページで押せない側のボタンでは通知しない
@@ -127,6 +127,14 @@ states:
         value: '1000'
       - name: page
         value: '10'
+  - name: Mobile
+    description: 幅 390px、1,000 件の途中。今のページの隣の番号を省き、件数と番号を 2 行に分けて中央に並べる
+    viewport: mobile
+    args:
+      - name: total
+        value: '1000'
+      - name: page
+        value: '10'
 accessibility:
   rules:
     - 外枠は `nav` で、読み上げの名前を「{label}のページ」にする
@@ -144,7 +152,7 @@ refs:
     when: ページの分け方と、切り替えた後の動作を確認する場合
 notes:
   組み方: Mantine の `Pagination.Root`・`Pagination.Control`・`Pagination.Previous`・`Pagination.Next`・`Pagination.Dots` を使用し、番号の並びは `@mantine/hooks` の `usePagination` で求める。先頭と末尾の番号を 1 つずつ残す。今のページの隣の番号は 1 つずつ出し、画面の幅が sm 未満の場合と、`compact`・`narrow` の場合は省く
-  折り返し: 件数と番号が 1 行に収まらない場合は、件数・番号の順に 2 行へ折り返す。画面の幅が sm 未満の場合は中央に並べる
+  折り返し: 画面の幅が sm 未満の場合と `narrow` の場合は、ページによって高さとボタンの位置が変わらないよう、1 行に収まる件数でも、件数・番号の順に常に 2 行に分けて中央に並べる。それ以外の場合は 1 行にし、収まらない場合のみ 2 行へ折り返す
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

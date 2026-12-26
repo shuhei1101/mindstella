@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
+import type { Thread } from "@/shared/core/comments";
 import { worker } from "@/testing/msw/browser";
 import { RECORDS } from "@/testing/msw/handlers";
 import { InStoryRouter } from "@/testing/story-router";
@@ -39,8 +40,40 @@ const failFavorite: NonNullable<Story["play"]> = async ({ canvasElement }) => {
   await expect(await canvas.findByRole("alert")).toHaveTextContent("お気に入りを変更できませんでした。");
 };
 
+const THREADS: Thread[] = Array.from({ length: 120 }, (_, at) => ({ id: `TH-${String(at + 1)}`, status: "open", summary: `${String(at + 1)} 件目のスレッドの要約`, tags: [], target: null, target_title: null, loc: null, posts: [{ id: `TH-${String(at + 1)}-1`, author: "ai", body: "確認しました", created: CREATED, seen: true }], events: [], keep: null }));
+
+/** 通知を出してから、コメントの一覧を開く */
+const failFavoriteThenOpenComments: NonNullable<Story["play"]> = async (context) => {
+  await failFavorite(context);
+  const canvas = within(context.canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: /^コメント/ }));
+  await expect(await canvas.findByRole("navigation", { name: "スレッドの一覧のページ" })).toBeVisible();
+};
+
 /** カードの一覧。通知はページの切り替えの上に出し、番号と重ねない */
 export const NoticeOnCards: Story = { play: failFavorite };
 
 /** ボード。通知は状態の列のページの切り替えの上に出す */
 export const NoticeOnBoard: Story = { args: { path: "/?tab=docs&view=board&sort=id" }, play: failFavorite };
+
+const NARROW = {
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+const serveThreads: NonNullable<Story["beforeEach"]> = () => {
+  worker.use(http.get("*/api/comments", () => HttpResponse.json({ items: [], drafts: [] })), http.get("*/api/threads", () => HttpResponse.json({ threads: THREADS })));
+};
+
+/** 幅 390px のコメントの一覧。通知はスレッドの一覧のページの切り替えの上に出す */
+export const NoticeOnThreads: Story = { ...NARROW, beforeEach: serveThreads, play: failFavoriteThenOpenComments };
+
+/** 幅 390px で新規スレッドの入力を開いている。入力の高さによらず、通知はページの切り替えの上に出す */
+export const NoticeOnThreadsComposing: Story = {
+  ...NARROW,
+  beforeEach: serveThreads,
+  play: async (context) => {
+    await failFavoriteThenOpenComments(context);
+    await userEvent.click(within(context.canvasElement).getByRole("button", { name: "新規スレッド" }));
+  },
+};

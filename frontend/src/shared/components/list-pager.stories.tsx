@@ -35,7 +35,7 @@ export const Many: Story = { args: { total: 1000, page: 10 } };
 /** 上限を超える: 12,345 件（247 ページ）の途中 */
 export const OverLimit: Story = { args: { total: 12_345, page: 123, changedPages: new Set([60, 123, 200]) } };
 
-/** 左のパネルを最も狭めた幅 320px の中。画面の幅が広くても、隣の番号を省いてはみ出さない */
+/** 左のパネルを最も狭めた幅 320px の中。画面の幅が広くても、隣の番号を省き、件数と番号を 2 行に分けてはみ出さない */
 export const NarrowArea: Story = {
   args: { label: "スレッドの一覧", narrow: true, total: 1000, page: 10 },
   render: (args) => (
@@ -43,6 +43,13 @@ export const NarrowArea: Story = {
       <ListPager {...args} />
     </div>
   ),
+};
+
+/** 幅 390px。1,000 件の途中。今のページの隣の番号を省き、件数と番号を 2 行に分けて中央に並べる */
+export const Mobile: Story = {
+  args: { total: 1000, page: 10 },
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
 /** 1 ページに収まる。何も出さない */
