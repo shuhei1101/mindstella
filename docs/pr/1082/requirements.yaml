@@ -129,3 +129,6 @@ scope_out:
   - item: aituber のスクリプトの、セッションの停止・再起動を 1 件ずつに変更する対応
     reason: 'aituber 側で対応し、この作業の完了を待たないと Issue #1077 に記載されているため対応しない'
     plan: none
+  - item: Claude Code の設定（`claudeMdExcludes`・読み込む指示のファイルを選ぶ設定）で除外された CLAUDE.md を、一覧から除外する対応
+    reason: 端末の設定と、対象のワークスペースの設定で使用していないため対応しない。使用する端末では、除外されたファイルも一覧に表示される
+    plan: none
