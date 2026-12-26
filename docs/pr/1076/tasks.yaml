@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T17:02:47.592987+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-1076-1・MOD-1076-2 を新設し、プレビューの MOD 13 件・サーバーの MOD 14 件と目次を変更
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:07.183952+00:00'
   - process: ドキュメント修正
     status: todo
     note: 用語集・project-index.yaml・公開ドキュメント・共通の決まりの原本
