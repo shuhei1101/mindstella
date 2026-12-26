@@ -52,6 +52,17 @@
     background-color: var(--pagination-active-bg);
   }
 
+  /* 押しても切り替わらない、端のページの「前のページ」「次のページ」 */
+  &[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.4;
+
+    @mixin hover {
+      border-color: transparent;
+      background-color: transparent;
+    }
+  }
+
   [data-compact] & {
     --pagination-control-size: rem(28px);
   }

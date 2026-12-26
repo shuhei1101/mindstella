@@ -152,7 +152,8 @@ const useListPages = ({ signature, scrollRef }: { signature: string; scrollRef: 
     pageOf: (key) => pages[key] ?? 1,
     turn: ({ key, page }) => {
       setState({ signature, pages: { ...pages, [key]: page } });
-      scroller.current?.scrollTo({ top: 0 });
+      // ボードは、切り替えた列の先頭へボードがスクロールする
+      if (key === LIST_PAGE_KEY) scroller.current?.scrollTo({ top: 0 });
     },
   };
 };

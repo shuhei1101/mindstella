@@ -41,11 +41,12 @@ export const ListPager = ({ label, total, page, onChange, changedPages = NO_PAGE
   const last = Math.min(total, page * PAGE_SIZE);
   const rangeText = `${countText(total)} 件中 ${countText(first)}〜${countText(last)} 件`;
   return (
-    <nav aria-label={`${label}のページ`} data-compact={compact || undefined} className={classes.pager}>
+    <nav aria-label={`${label}のページ`} data-list-pager data-compact={compact || undefined} className={classes.pager}>
       {compact ? <VisuallyHidden role="status">{rangeText}</VisuallyHidden> : <p role="status" className={classes.range}>{rangeText}</p>}
       <Pagination.Root total={pages} value={page} siblings={siblings} boundaries={1} onChange={onChange} classNames={{ control: classes.control, dots: classes.dots }}>
         <div className={classes.controls}>
-          <Pagination.Previous aria-label="前のページ" data-tooltip="前のページ" />
+          {/* 端のページでもフォーカスを失わないよう、無効のボタンにせず `aria-disabled` で示す */}
+          <Pagination.Previous disabled={false} aria-disabled={page === 1} aria-label="前のページ" data-tooltip="前のページ" onClick={() => { if (page > 1) onChange(page - 1); }} />
           {range.map((entry, at) => {
             if (entry === "dots") {
               const omitted = omittedOf({ range, at });
@@ -65,7 +66,7 @@ export const ListPager = ({ label, total, page, onChange, changedPages = NO_PAGE
               </Pagination.Control>
             );
           })}
-          <Pagination.Next aria-label="次のページ" data-tooltip="次のページ" />
+          <Pagination.Next disabled={false} aria-disabled={page === pages} aria-label="次のページ" data-tooltip="次のページ" onClick={() => { if (page < pages) onChange(page + 1); }} />
         </div>
       </Pagination.Root>
     </nav>

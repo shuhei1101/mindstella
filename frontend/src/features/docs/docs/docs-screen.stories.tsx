@@ -165,6 +165,17 @@ export const PagedTableDiff: Story = {
 /** 240 件のボード。状態の列ごとにページに分け、列の下に番号を留める */
 export const PagedBoard: Story = { beforeEach: prepare({ docs: pagedDocs(240), prefs: { favorites: [] } }), args: { screen: FramedScreen, path: "/?tab=docs&view=board&sort=id" } };
 
+/** 240 件のボードで、最後の列（完成）を 2 ページ目に切り替えた。狭い幅でも、切り替えた列の先頭が見える */
+export const PagedBoardTurned: Story = {
+  beforeEach: prepare({ docs: pagedDocs(240), prefs: { favorites: [] } }),
+  args: { screen: FramedScreen, path: "/?tab=docs&view=board&sort=id" },
+  play: async ({ canvasElement }) => {
+    const pager = within(await within(canvasElement).findByRole("navigation", { name: "完成の列のページ" }));
+    await userEvent.click(await pager.findByRole("button", { name: "次のページ" }));
+    await expect(await within(canvasElement).findByText("資料 151 の比較")).toBeInTheDocument();
+  },
+};
+
 /** 上限を超える: 1,000 件の表の 2 ページ目 */
 export const OverLimit: Story = {
   beforeEach: prepare({ docs: pagedDocs(1000), prefs: { favorites: [] } }),

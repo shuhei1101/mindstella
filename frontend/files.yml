@@ -5779,6 +5779,13 @@ files:
   related:
   - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
     type: see_also
+- path: src/app/preview-shell-pager.stories.tsx
+  name: 外枠の中の一覧のページの切り替えのストーリー
+  description: プレビューの外枠の中で、一覧のページの切り替えと画面の下の通知を同時に出すストーリーで、通知とページの切り替えの位置を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
 - path: src/app/preview-shell-thread.stories.tsx
   name: スレッドのパネルのストーリー
   description: プレビューの外枠の上にスレッドとコメントの一覧のパネルを開いたストーリー（保持の状態と、データの量の場面）。スレッドの画面の状態を追加・変更するときに参照する。

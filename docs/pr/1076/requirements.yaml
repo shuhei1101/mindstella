@@ -179,6 +179,9 @@ scope_out:
   - item: 話し合いの記録の用語集（terms.yaml）の変更
     reason: '#1071 が対象外と定めた MindStella の製品機能で、開発ドキュメントの用語集とは別のため対応しない'
     plan: none
+  - item: 一覧の表で、画面に入らない行に差分のマーカーがあると、ページ全体が縦にスクロールする不具合（frontend/src/shared/components/table.module.css の .scroll）の修正
+    reason: 作業の前からある箇所の不具合で、今回の要望に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
+    plan: '#1078'
 docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: true
