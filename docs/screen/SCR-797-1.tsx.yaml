@@ -61,7 +61,7 @@ elements:
     position: ペイン > 本文のタブ > 先頭
     description: 決まりを適用する範囲と、変更の方法を示す。左がローカルルール、右がワークスペースルールの文言
     label: このワークスペースのみに適用する決まりです。AI も毎ターン追記・修正します。 / 全てのワークスペースに適用する決まりです。変更は、コメントで AI に依頼してください。
-    visible_when: 「本文」のタブを選び、ワークスペースルールの状態が `file` でない
+    visible_when: 「本文」のタブを選び、ローカルルールを表示しているか、ワークスペースルールを表示して『ルールの読み取り』の `state` が `file` でない
   - name: 読み込めない知らせ
     kind: alert
     position: ペイン > 本文のタブ > 先頭
@@ -81,6 +81,16 @@ elements:
     io: output
     source: ルールの読み取り.link_to
     visible_when: ワークスペースルールを表示し、『ルールの読み取り』の `state` が `broken`
+    overflow:
+      type: wrap
+      unbounded: true
+  - name: リンクの向き先が無い知らせ
+    kind: alert
+    position: ペイン > 本文のタブ > 説明の下
+    description: '`role="alert"`。警告のアイコンと、「リンクの向き先のファイルがありません: 」に続けてリンクの向き先のパスを出す。本文と空の表示は出さない。溜めた本文があれば、下に本文の表示で出す'
+    io: output
+    source: ルールの読み取り.link_to
+    visible_when: ローカルルールを表示し、『ルールの読み取り』の `state` が `broken`
     overflow:
       type: wrap
       unbounded: true
