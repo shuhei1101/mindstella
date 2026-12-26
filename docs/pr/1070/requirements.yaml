@@ -213,7 +213,9 @@ docs:
   - page: docs/scenario/index.yaml
     new: false
     change: SC-797-1・SC-825-1 の行の概要を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:29:31.851982+00:00'
   - page: docs/module/MOD-797-1.py.yaml
     new: false
     change: 題名・ファイルのパス・関数・定数の名前を変更

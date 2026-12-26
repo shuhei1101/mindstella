@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T11:27:10.182196+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-797-1・SC-489-26・SC-489-30・SC-489-43 と、追随する 6 件のシナリオ・目次を変更
+    updated_by: planner
+    updated_at: '2026-12-26T11:29:31.123920+00:00'
   - process: モック作成
     status: skipped
     reason: 変わるのは表示名のみで、文言が依頼で決まっており、見た目を決める余地が無いため対象外（判定フローチャート『モック要否』）
