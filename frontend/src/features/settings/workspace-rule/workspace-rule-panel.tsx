@@ -166,12 +166,13 @@ const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }
           </p>
         ) : null}
         {tab === "comments" && index !== null ? (
-          <DetailReviewComments id={target} view={screen} index={index} titles={(id) => index.byId.get(id)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
+          <DetailReviewComments key={target} id={target} view={screen} index={index} titles={(id) => index.byId.get(id)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
         ) : workspaceRule.loaded ? (
           <WorkspaceRuleField key={target} rule={rule} {...workspaceRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
-      {editing ? null : <DetailComments id={target} view={screen} scroller={() => scroller.current} />}
+      {/* 書きかけのコメントを、切り替えた先のルールの入力欄に引き継がない */}
+      {editing ? null : <DetailComments key={target} id={target} view={screen} scroller={() => scroller.current} />}
     </>
   );
 };

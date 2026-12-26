@@ -23,7 +23,7 @@ const SINGLE_TEXTS = { note: "ワークスペースの直下の CLAUDE.md です
 
 /** ワークスペースルールが原本へのリンクでない場合に出す説明 */
 const StateNote = ({ state, path }: { state: ReturnType<typeof useWorkspaceRule>["state"]; path: string | null }) => {
-  if (state === "file") return <p className={classes.notice}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>原本へのリンクではないファイルです。ほかのワークスペースの修正は反映されません。</span></p>;
+  if (state === "file") return <p className={classes.notice}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>原本へのリンクではないファイルです。内容はこのワークスペースのみに適用され、全てのワークスペースに共通の決まりは適用されません。</span></p>;
   if (state === "broken") return <p role="alert" className={`${classes.notice} ${classes.problem}`}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>原本のファイルがありません: {path}</span></p>;
   return null;
 };
@@ -107,7 +107,8 @@ export const WorkspaceRuleField = ({ rule = null, target = WORKSPACE_RULE_TARGET
   };
   return (
     <div className={classes.editor}>
-      <p className={classes.note}>{texts.note}</p>
+      {/* 通常のファイルは全てのワークスペースに適用されないため、適用の範囲は下の説明で示す */}
+      {state === "file" ? null : <p className={classes.note}>{texts.note}</p>}
       <StateNote state={state} path={path} />
       {blocked === null ? null : (
         <div role="alert" className={classes.view}>

@@ -40,6 +40,29 @@ describe("WorkspaceRulePanel", () => {
     expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus();
   });
 
+  // 書きかけのコメントを切り替えた先のルールに引き継がず、元のルールに戻すと下書きから表示する（正常系）
+  test("workspace_rule_panel_when_rule_switched_with_draft", async () => {
+    // 準備
+    const drafts: { target: string; body: string }[] = [];
+    server.use(
+      http.get("*/api/workspace-rule", () => HttpResponse.json({ content: null, path: null, rules: { local: { content: R1, path: "/home/u/ws/CLAUDE.local.md" }, workspace: { content: R1, path: "/home/u/repo/workspace-rules.md", state: "linked" } } })),
+      http.get("*/api/comments", () => HttpResponse.json({ items: [], drafts })),
+      http.put("*/api/drafts", async ({ request }) => {
+        drafts.push((await request.json()) as { target: string; body: string });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await renderInPreviewRouter({ path: "/?rule=local", ui: <WorkspaceRulePanel onClose={vi.fn()} /> });
+    // 実行
+    await userEvent.type(await screen.findByRole("textbox", { name: "CLAUDE.local.md へのコメント" }), "ローカルへの書きかけ");
+    await userEvent.click(screen.getByRole("button", { name: "ワークスペースルール" }));
+    // 検証
+    expect(await screen.findByRole("textbox", { name: "CLAUDE.md へのコメント" })).toHaveValue("");
+    expect(drafts).toMatchObject([{ target: "local-rule", body: "ローカルへの書きかけ" }]);
+    await userEvent.click(screen.getByRole("button", { name: "ローカルルール" }));
+    await waitFor(() => { expect(screen.getByRole("textbox", { name: "CLAUDE.local.md へのコメント" })).toHaveValue("ローカルへの書きかけ"); });
+  });
+
   // 見出しの「編集する」の右にパスのコピーのボタンを描く（正常系）
   test("workspace_rule_panel_when_copy_path", async () => {
     // 準備
