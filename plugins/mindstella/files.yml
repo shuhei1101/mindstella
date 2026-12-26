@@ -796,11 +796,11 @@ files:
   related:
   - to: MOD-489-165
     type: implements
-- path: skills/mindmap/scripts/local_rule.py
-  name: ローカルルールの読み込みと取り込みの行の追加
-  description: ワークスペースの直下にある CLAUDE.md の場所と本文の読み込み・取り込みの行の追加を受け持ち、ローカルルールの読み書きを変更する際に参照する。
+- path: skills/mindmap/scripts/workspace_rule.py
+  name: ワークスペースルールの読み込みと取り込みの行の追加
+  description: ワークスペースの直下にある CLAUDE.md の場所と本文の読み込み・取り込みの行の追加を受け持ち、ワークスペースルールの読み書きを変更する際に参照する。
   tags:
-  - topic:ローカルルール
+  - topic:ワークスペースルール
   - topic:ワークスペース
   related:
   - to: MOD-797-1

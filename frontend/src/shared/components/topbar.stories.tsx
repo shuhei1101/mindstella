@@ -208,13 +208,13 @@ export const CommentsUnreadNarrow: Story = {
 /** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま */
 export const SettingsOpen: Story = { args: { comments: true, commentCount: 3, settingsOpen: true } };
 
-/** ローカルルールのボタンを出す。押すと右のペインに CLAUDE.md を開く */
+/** ワークスペースルールのボタンを出す。押すと右のペインに CLAUDE.md を開く */
 export const Rule: Story = { args: { comments: true, commentCount: 3, onToggleRule: fn() } };
 
-/** ローカルルールのペインを開き、保存待ちの編集がある。ボタンを選んだ見た目にし、右上に点を重ねる */
+/** ワークスペースルールのペインを開き、保存待ちの編集がある。ボタンを選んだ見た目にし、右上に点を重ねる */
 export const RuleStagedOpen: Story = { args: { comments: true, commentCount: 3, onToggleRule: fn(), ruleOpen: true, ruleStaged: true } };
 
-/** 幅 390px でローカルルールのボタンと保存待ちの編集がある。ボタンを 390px の中に収める */
+/** 幅 390px でワークスペースルールのボタンと保存待ちの編集がある。ボタンを 390px の中に収める */
 export const RuleNarrow: Story = {
   args: { comments: true, commentCount: 3, pending: true, pendingCount: 1, onToggleRule: fn(), ruleStaged: true },
   parameters: {

@@ -10,10 +10,10 @@ from typing import TYPE_CHECKING, Literal
 
 from errors import CommentInvalidError
 from html_body import text_of_lines
-from local_rule import LOCAL_RULE_FILE, read_local_rule
 from record_types import Item, LocationRecord
 from store import Workspace, body_format, is_dict, is_list, read_body
 from threads import MAX_BODY_CHARS
+from workspace_rule import WORKSPACE_RULE_FILE, read_workspace_rule
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -165,15 +165,15 @@ def check_location(
     return f"選んだ文が {item_id} の {where} にありません"
 
 
-def check_local_rule_location(root: Path, location: Location) -> str | None:
-    """ローカルルールへ向けた本文の箇所が今の CLAUDE.md に合うかを確認し、合わなければ理由を返却する。"""
-    text = read_local_rule(root)
+def check_workspace_rule_location(root: Path, location: Location) -> str | None:
+    """ワークスペースルールへ向けた本文の箇所が今の CLAUDE.md に合うかを確認し、合わなければ理由を返却する。"""
+    text = read_workspace_rule(root)
     # CLAUDE.md が無い
     if text is None:
-        return f"{LOCAL_RULE_FILE} がありません"
+        return f"{WORKSPACE_RULE_FILE} がありません"
     if _match_quote(normalize_source(text), location):
         return None
-    return f"選んだ文が {LOCAL_RULE_FILE} の本文にありません"
+    return f"選んだ文が {WORKSPACE_RULE_FILE} の本文にありません"
 
 
 def _match_quote(source: str, location: Location) -> bool:

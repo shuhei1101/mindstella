@@ -1,4 +1,4 @@
-// ローカルルールのペイン。トップバーのボタンで右のペイン（詳細パネルと同じ場所・幅）に開き、詳細パネルと同じ見出し（← →・タイトル・本文とコメントのタブ・編集する・全画面表示・閉じる）で CLAUDE.md の本文とコメントを切り替える
+// ワークスペースルールのペイン。トップバーのボタンで右のペイン（詳細パネルと同じ場所・幅）に開き、詳細パネルと同じ見出し（← →・タイトル・本文とコメントのタブ・編集する・全画面表示・閉じる）で CLAUDE.md の本文とコメントを切り替える
 import { ActionIcon } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type Ref } from "react";
 
 import { DetailComments, DetailReviewComments } from "@/features/detail/detail-panel/components/detail-comments";
 import { HistoryButton, TabSwitch } from "@/features/detail/detail-panel/components/detail-header";
-import { LocalRuleField } from "@/features/settings/local-rule/components/local-rule-field";
-import { useLocalRule } from "@/features/settings/local-rule/use-local-rule";
+import { WorkspaceRuleField } from "@/features/settings/workspace-rule/components/workspace-rule-field";
+import { useWorkspaceRule } from "@/features/settings/workspace-rule/use-workspace-rule";
 import { useConfirmDialog } from "@/shared/components/confirm-dialog";
 import { CopyPathButton } from "@/shared/components/copy-path-button";
 import { Icon } from "@/shared/components/icon";
@@ -15,7 +15,7 @@ import { ModalFrame } from "@/shared/components/modal-frame";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
 import type { ReviewItem } from "@/shared/core/comments";
-import { LOCAL_RULE_TARGET, type PendingMarkKind } from "@/shared/core/edits";
+import { WORKSPACE_RULE_TARGET, type PendingMarkKind } from "@/shared/core/edits";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
@@ -23,23 +23,23 @@ import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
-import classes from "./local-rule-panel.module.css";
+import classes from "./workspace-rule-panel.module.css";
 
-/** ローカルルールのペインのタブ（関連は持たない） */
-type LocalRuleTab = "main" | "comments";
+/** ワークスペースルールのペインのタブ（関連は持たない） */
+type WorkspaceRuleTab = "main" | "comments";
 
-type LocalRulePanelProps = {
+type WorkspaceRulePanelProps = {
   onClose: () => void;
   /** 選んだタブと、全画面で開いているか（トップバーからも選ぶため、使用する側が持つ） */
-  view: { tab: LocalRuleTab; full: boolean };
-  onView: (view: { tab: LocalRuleTab; full: boolean }) => void;
+  view: { tab: WorkspaceRuleTab; full: boolean };
+  onView: (view: { tab: WorkspaceRuleTab; full: boolean }) => void;
   /** コメントの一覧から開き、画面の幅によらず左のパネルより前に出すか */
   raised?: boolean;
   /** 後ろの画面として操作できなくするか */
   inert?: boolean;
 };
 
-const LOCAL_RULE_TABS = ["main", "comments"] as const;
+const WORKSPACE_RULE_TABS = ["main", "comments"] as const;
 
 /** 適用していない本文の入力があるままペインを閉じるときの確認 */
 const DISCARD_CONFIRM = { title: "適用していない入力を破棄しますか", confirmText: "入力を破棄", variant: "destructive" } as const;
@@ -51,8 +51,8 @@ const NO_ITEMS: readonly ReviewItem[] = [];
 
 type ContentProps = {
   full: boolean;
-  tab: LocalRuleTab;
-  onTab: (tab: LocalRuleTab) => void;
+  tab: WorkspaceRuleTab;
+  onTab: (tab: WorkspaceRuleTab) => void;
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
   onDirtyChange: (dirty: boolean) => void;
@@ -68,7 +68,7 @@ type ContentProps = {
 type HeaderProps = Pick<ContentProps, "full" | "tab" | "onTab" | "editing" | "onEditingChange" | "onToggleFull" | "onClose" | "headingRef"> & { pending: PendingMarkKind | null; commentCount: number; /** CLAUDE.md の絶対パス（読み込む前は null） */ path: string | null };
 
 /** 見出し。詳細パネルの見出しと同じ並び（タイトル・本文とコメントの切り替え・編集する・パスのコピー・← →・全画面表示・閉じる） */
-const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount, path }: HeaderProps) => {
+const WorkspaceRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount, path }: HeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   return (
     <div className={classes.header}>
@@ -80,7 +80,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
         {pending === null ? null : <PendingMark kind={pending} compact />}
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる（詳細パネルの見出しと同じ） */}
         <div className={classes.headerActions}>
-          {editing ? null : <TabSwitch tab={tab} onTab={(next) => { if (next !== "related") onTab(next); }} comments commentCount={commentCount} keys={LOCAL_RULE_TABS} />}
+          {editing ? null : <TabSwitch tab={tab} onTab={(next) => { if (next !== "related") onTab(next); }} comments commentCount={commentCount} keys={WORKSPACE_RULE_TABS} />}
           <ActionIcon
             variant="subtle"
             className={classes.editToggle}
@@ -113,7 +113,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
             <Icon name="shrink" />
           </ActionIcon>
         ) : (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" data-tooltip="閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="ワークスペースルールを閉じる" data-tooltip="閉じる" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>
         )}
@@ -123,12 +123,12 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
 };
 
 /** 見出しと、選んだタブの中身。ペインと全画面が共通で使用する */
-const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: ContentProps) => {
+const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: ContentProps) => {
   const { full, tab, onEditingChange } = header;
   // 本文の入力を開いたまま「コメント」のタブを選んでいる間は、入力を残してコメントを出す
   const editing = header.editing && tab === "main";
   const screen = full ? "full" : "panel";
-  const localRule = useLocalRule();
+  const workspaceRule = useWorkspaceRule();
   const { index } = useRecords();
   const { openItem, setDiff } = usePreviewSearch();
   const comments = useQuery(commentsQuery());
@@ -136,26 +136,26 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <>
-      <LocalRuleHeader {...header} editing={editing} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} path={localRule.path} />
+      <WorkspaceRuleHeader {...header} editing={editing} pending={workspaceRule.staged === null ? null : workspaceRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === WORKSPACE_RULE_TARGET).length} path={workspaceRule.path} />
       <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
-        {localRule.failed ? (
+        {workspaceRule.failed ? (
           <p role="alert" className={classes.error}>
             <Icon name="alert" className={classes.icon} />
             CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。
           </p>
         ) : null}
         {tab === "comments" && index !== null ? (
-          <DetailReviewComments id={LOCAL_RULE_TARGET} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
-        ) : localRule.loaded ? (
-          <LocalRuleField {...localRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
+          <DetailReviewComments id={WORKSPACE_RULE_TARGET} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
+        ) : workspaceRule.loaded ? (
+          <WorkspaceRuleField {...workspaceRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
-      {editing ? null : <DetailComments id={LOCAL_RULE_TARGET} view={screen} scroller={() => scroller.current} />}
+      {editing ? null : <DetailComments id={WORKSPACE_RULE_TARGET} view={screen} scroller={() => scroller.current} />}
     </>
   );
 };
 
-export const LocalRulePanel = ({ onClose, view, onView, raised = false, inert = false }: LocalRulePanelProps) => {
+export const WorkspaceRulePanel = ({ onClose, view, onView, raised = false, inert = false }: WorkspaceRulePanelProps) => {
   const { tab, full } = view;
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
@@ -190,7 +190,7 @@ export const LocalRulePanel = ({ onClose, view, onView, raised = false, inert = 
     bringToFront("detail");
   }, [raised, bringToFront]);
   const content = (isFull: boolean) => (
-    <LocalRuleContent
+    <WorkspaceRuleContent
       full={isFull}
       tab={tab}
       onTab={(next) => { onView({ tab: next, full }); }}
@@ -209,7 +209,7 @@ export const LocalRulePanel = ({ onClose, view, onView, raised = false, inert = 
   return (
     <aside
       ref={pane}
-      aria-label="ローカルルール"
+      aria-label="ワークスペースルール"
       inert={inert}
       data-raised={raised || undefined}
       data-layer={raised ? (front ? "front" : "back") : undefined}
@@ -224,7 +224,7 @@ export const LocalRulePanel = ({ onClose, view, onView, raised = false, inert = 
         min={DETAIL_PANEL_WIDTH.min}
         max={max}
         step={DETAIL_PANEL_WIDTH.step}
-        label="ローカルルールのペインの幅"
+        label="ワークスペースルールのペインの幅"
         onChange={(next) => {
           bringToFront("detail");
           setDetailWidth(next);

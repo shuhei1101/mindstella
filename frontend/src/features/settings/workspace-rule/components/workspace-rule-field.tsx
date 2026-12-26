@@ -1,16 +1,16 @@
-// ローカルルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
+// ワークスペースルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { Button, Textarea } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
-import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
+import { WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
 import { PendingButton } from "@/shared/components/pending-button";
 
-import classes from "./local-rule-field.module.css";
+import classes from "./workspace-rule-field.module.css";
 
-type LocalRuleFieldProps = {
+type WorkspaceRuleFieldProps = {
   /** CLAUDE.md の本文。ファイルが無ければ null */
   content: string | null;
   /** 保存待ちに溜めた本文。溜めていなければ null */
@@ -41,7 +41,7 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
   return (
     <div className={classes.editor}>
       <label htmlFor={inputId} className={classes.srOnly}>
-        ローカルルールの本文
+        ワークスペースルールの本文
       </label>
       <Textarea id={inputId} value={text} rows={12} spellCheck={false} classNames={{ root: classes.textarea, input: classes.textareaInput }} onChange={(event) => {
           onText(event.target.value);
@@ -67,7 +67,7 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
   );
 };
 
-export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: LocalRuleFieldProps) => {
+export const WorkspaceRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
   const [ownDraft, setOwnDraft] = useState<string | null>(null);
   const draft = draftProp === undefined ? ownDraft : draftProp;
   const setDraft = onDraftChange ?? setOwnDraft;
@@ -107,7 +107,7 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
         <p className={classes.empty}>CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
       ) : (
         // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
-        <CommentScope id={LOCAL_RULE_TARGET} valueKey={null}>
+        <CommentScope id={WORKSPACE_RULE_TARGET} valueKey={null}>
           <MarkdownBody source={shown} fold={false} showLoading />
         </CommentScope>
       )}

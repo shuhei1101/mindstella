@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export interface LocalRuleReply {
+export interface WorkspaceRuleReply {
   /** @nullable */
   content: string | null;
   path: string;

@@ -8,7 +8,7 @@ export type InertScopeInput = {
   left: "none" | "open" | "pinned";
   /** 絞り込みのドロワーを描いているか */
   drawer: boolean;
-  /** 右のパネル（詳細パネル・項目の追加の入力・ローカルルールのペイン）を開いているか */
+  /** 右のパネル（詳細パネル・項目の追加の入力・ワークスペースルールのペイン）を開いているか */
   right: boolean;
   /** 右のパネルを左のパネルより前に出しているか */
   raised: boolean;

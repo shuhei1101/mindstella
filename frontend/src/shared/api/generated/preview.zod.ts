@@ -162,7 +162,7 @@ export const SaveEditsResponse = zod.object({
   "changed": zod.array(zod.string()),
   "removed": zod.array(zod.string()),
   "settings": zod.array(zod.string()),
-  "local_rule": zod.boolean()
+  "workspace_rule": zod.boolean()
 })
 
 
@@ -395,9 +395,9 @@ export const GetSessionResponse = zod.object({
 
 
 /**
- * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+ * @summary ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
  */
-export const GetLocalRuleResponse = zod.object({
+export const GetWorkspaceRuleResponse = zod.object({
   "content": zod.string().nullable(),
   "path": zod.string()
 })

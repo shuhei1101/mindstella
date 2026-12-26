@@ -36,7 +36,6 @@ import type {
   ExternalDocCommitCheckReply,
   FavoriteInput,
   Favorites,
-  LocalRuleReply,
   PresetCreated,
   PresetInput,
   Problem,
@@ -56,7 +55,8 @@ import type {
   Threads,
   TranscriptionReply,
   TranscriptionStatus,
-  UnavailableProblem
+  UnavailableProblem,
+  WorkspaceRuleReply
 } from './model';
 
 import { apiClient } from '../../adapters/api-client';
@@ -2717,39 +2717,39 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
 
 
 
-export type getLocalRuleResponse200 = {
-  data: LocalRuleReply
+export type getWorkspaceRuleResponse200 = {
+  data: WorkspaceRuleReply
   status: 200
 }
 
-export type getLocalRuleResponse500 = {
+export type getWorkspaceRuleResponse500 = {
   data: Problem
   status: 500
 }
 
-export type getLocalRuleResponseSuccess = (getLocalRuleResponse200) & {
+export type getWorkspaceRuleResponseSuccess = (getWorkspaceRuleResponse200) & {
   headers: Headers;
 };
-export type getLocalRuleResponseError = (getLocalRuleResponse500) & {
+export type getWorkspaceRuleResponseError = (getWorkspaceRuleResponse500) & {
   headers: Headers;
 };
 
-export type getLocalRuleResponse = (getLocalRuleResponseSuccess | getLocalRuleResponseError)
+export type getWorkspaceRuleResponse = (getWorkspaceRuleResponseSuccess | getWorkspaceRuleResponseError)
 
-export const getGetLocalRuleUrl = () => {
-
-
+export const getGetWorkspaceRuleUrl = () => {
 
 
-  return `/api/local-rule`
+
+
+  return `/api/workspace-rule`
 }
 
 /**
- * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+ * @summary ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
  */
-export const getLocalRule = async ( options?: Parameters<typeof apiClient>[1]): Promise<getLocalRuleResponse> => {
+export const getWorkspaceRule = async ( options?: Parameters<typeof apiClient>[1]): Promise<getWorkspaceRuleResponse> => {
 
-  return apiClient<getLocalRuleResponse>(getGetLocalRuleUrl(),
+  return apiClient<getWorkspaceRuleResponse>(getGetWorkspaceRuleUrl(),
   {
     ...options,
     method: 'GET'
@@ -2762,69 +2762,69 @@ export const getLocalRule = async ( options?: Parameters<typeof apiClient>[1]): 
 
 
 
-export const getGetLocalRuleQueryKey = () => {
+export const getGetWorkspaceRuleQueryKey = () => {
     return [
-    `/api/local-rule`
+    `/api/workspace-rule`
     ] as const;
     }
 
 
-export const getGetLocalRuleQueryOptions = <TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export const getGetWorkspaceRuleQueryOptions = <TData = Awaited<ReturnType<typeof getWorkspaceRule>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetLocalRuleQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkspaceRuleQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLocalRule>>> = ({ signal }) => getLocalRule({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkspaceRule>>> = ({ signal }) => getWorkspaceRule({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceRule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetLocalRuleQueryResult = NonNullable<Awaited<ReturnType<typeof getLocalRule>>>
-export type GetLocalRuleQueryError = Problem
+export type GetWorkspaceRuleQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkspaceRule>>>
+export type GetWorkspaceRuleQueryError = Problem
 
 
-export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>> & Pick<
+export function useGetWorkspaceRule<TData = Awaited<ReturnType<typeof getWorkspaceRule>>, TError = Problem>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceRule>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getLocalRule>>,
+          Awaited<ReturnType<typeof getWorkspaceRule>>,
           TError,
-          Awaited<ReturnType<typeof getLocalRule>>
+          Awaited<ReturnType<typeof getWorkspaceRule>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>> & Pick<
+export function useGetWorkspaceRule<TData = Awaited<ReturnType<typeof getWorkspaceRule>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceRule>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getLocalRule>>,
+          Awaited<ReturnType<typeof getWorkspaceRule>>,
           TError,
-          Awaited<ReturnType<typeof getLocalRule>>
+          Awaited<ReturnType<typeof getWorkspaceRule>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export function useGetWorkspaceRule<TData = Awaited<ReturnType<typeof getWorkspaceRule>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+ * @summary ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
  */
 
-export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export function useGetWorkspaceRule<TData = Awaited<ReturnType<typeof getWorkspaceRule>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkspaceRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetLocalRuleQueryOptions(options)
+  const queryOptions = getGetWorkspaceRuleQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

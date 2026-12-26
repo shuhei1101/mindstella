@@ -14,7 +14,6 @@ import yaml
 import change_detection
 import commands
 import history
-import local_rule
 import migrator
 import project_index
 import read_point
@@ -22,14 +21,15 @@ import sessions
 import settings_update
 import state
 import threads
+import workspace_rule
 from errors import (
     ApiError,
-    LocalRuleUnreadableError,
     MindmapError,
     RootFolderExistsError,
     SchemaMismatchError,
     StepFailedError,
     WorkspaceNewerError,
+    WorkspaceRuleUnreadableError,
 )
 from kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import describe_step
@@ -226,20 +226,20 @@ def check_claude_md_imports(folder: Path, imports: list[str]) -> None:
         if not Path(os.path.expanduser(path)).is_file():
             raise ApiError(422, "claude_md_imports", f"{path}: ファイルがありません")
     try:
-        local_rule.read_local_rule(folder)
-    except LocalRuleUnreadableError as error:
+        workspace_rule.read_workspace_rule(folder)
+    except WorkspaceRuleUnreadableError as error:
         raise ApiError(422, "claude_md_imports", str(error)) from error
 
 
 def _add_claude_md_imports(folder: Path, imports: list[str]) -> None:
     """CLAUDE.md へ取り込みの行を追加する。書き込めなければ記録を残したまま 500。"""
     try:
-        local_rule.update_local_rule_imports(folder, imports)
-    except (OSError, LocalRuleUnreadableError) as error:
+        workspace_rule.update_workspace_rule_imports(folder, imports)
+    except (OSError, WorkspaceRuleUnreadableError) as error:
         raise ApiError(
             500,
             "claude_md_imports",
-            f"{local_rule.local_rule_path(folder)} に取り込みの行を書き込めません（{error}）。"
+            f"{workspace_rule.workspace_rule_path(folder)} に取り込みの行を書き込めません（{error}）。"
             "同じ指定でもう一度作成を呼ぶと、取り込みの行を追加します",
         ) from error
 

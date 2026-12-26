@@ -22,7 +22,6 @@ from errors import (
     ThreadNotFoundError,
 )
 from kinds import Kind, kind_of_id, records_root
-from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
 from store import (
     SCHEMA_DIR,
     THREADS_FILE,
@@ -47,6 +46,7 @@ from store import (
     write_failed,
     write_temp,
 )
+from workspace_rule import WORKSPACE_RULE_FILE, WORKSPACE_RULE_TARGET
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
@@ -362,10 +362,10 @@ def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
     """向けた項目の ID からタイトルへの対応を、必要な種類の YAML だけを 1 回ずつ読み込んで作る。"""
     # 種類が決まらない ID と、消えた項目はタイトルを持たない
     titles: dict[str, str | None] = dict.fromkeys(targets)
-    # ローカルルールは記録の項目でないため、ファイルの名前をタイトルにする
-    if LOCAL_RULE_TARGET in titles:
-        titles[LOCAL_RULE_TARGET] = LOCAL_RULE_FILE
-    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target != LOCAL_RULE_TARGET}
+    # ワークスペースルールは記録の項目でないため、ファイルの名前をタイトルにする
+    if WORKSPACE_RULE_TARGET in titles:
+        titles[WORKSPACE_RULE_TARGET] = WORKSPACE_RULE_FILE
+    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target != WORKSPACE_RULE_TARGET}
     for kind in kinds:
         # ID の形式が種類に該当しない
         if kind is None:
@@ -494,8 +494,8 @@ def create_thread(
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = _check_tags([] if tags is None else tags)
-    # 向ける項目がある: 無ければ ItemNotFoundError にする（ローカルルールは項目でないため検索しない）
-    if target is not None and target != LOCAL_RULE_TARGET:
+    # 向ける項目がある: 無ければ ItemNotFoundError にする（ワークスペースルールは項目でないため検索しない）
+    if target is not None and target != WORKSPACE_RULE_TARGET:
         find_item(workspace, target)
 
     root = workspace.root
@@ -1029,12 +1029,12 @@ def _recency_key(thread: Thread) -> tuple[str, int]:
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。ローカルルールは CLAUDE.md）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。ワークスペースルールは CLAUDE.md）。"""
     # 項目に紐づかない
     if item_id is None:
         return None
-    if item_id == LOCAL_RULE_TARGET:
-        return LOCAL_RULE_FILE
+    if item_id == WORKSPACE_RULE_TARGET:
+        return WORKSPACE_RULE_FILE
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:

@@ -11,7 +11,7 @@ import { OutlineBadge } from "@/shared/components/outline-badge";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, isBlockedReply, isChoice, reviewLabel, threadTitle, type ReviewItem } from "@/shared/core/comments";
-import { LOCAL_RULE_TARGET, targetLabel } from "@/shared/core/edits";
+import { WORKSPACE_RULE_TARGET, targetLabel } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import { locationLabel } from "@/shared/core/records";
 import { useAddComment, useRemoveComment, useSendComments, useUpdateComment } from "@/shared/hooks/use-comments";
@@ -251,7 +251,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       </button>
                     )}
                     {item.thread === null && item.target !== null ? (
-                      <button type="button" className={classes.button} disabled={titles(item.target) === null && item.target !== LOCAL_RULE_TARGET} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
+                      <button type="button" className={classes.button} disabled={titles(item.target) === null && item.target !== WORKSPACE_RULE_TARGET} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
                         <span className={classes.label4}>{targetLabel(item.target)}</span>
                         <span title={titles(item.target) ?? ""} className={classes.label3}>{titles(item.target) ?? ""}</span>
                       </button>
