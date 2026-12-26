@@ -1,12 +1,12 @@
 id: MOD-797-2
-title: プレビュー / local-rule-panel
-lead: 画面設計『ローカルルールのペイン』の外枠を描く。詳細パネルと同じ場所・幅の右のペインとその全画面に、詳細パネルと同じ並びの見出しと、本文とコメントのタブの中身を並べる。
+title: プレビュー / workspace-rule-panel
+lead: 画面設計『ワークスペースルールのペイン』の外枠を描く。詳細パネルと同じ場所・幅の右のペインとその全画面に、詳細パネルと同じ並びの見出しと、本文とコメントのタブの中身を並べる。
 components:
-  - name: LocalRulePanel
-    title: ローカルルールのペイン
+  - name: WorkspaceRulePanel
+    title: ワークスペースルールのペイン
     kind: 画面
-    usecase: 画面でローカルルールを編集する
-    summary: '`useLocalRule`（モジュール構成『use-local-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 900px 以下では画面全体に重ねる。見出しと中身はファイルの中の `LocalRuleContent` が描き、ペインと全画面（`Dialog`）が同じ state を共有する。見出し（`LocalRuleHeader`）はアイコン・タイトル「CLAUDE.md」・保存待ちのマーカー・本文とコメントの切り替え（『detail-header』の `TabSwitch` に `keys` を `main`・`comments`。件数はレビュー中のコメントのうち `target` が `LOCAL_RULE_TARGET` のもの。入力の間は描かない）・編集する（`aria-pressed`。押すと本文のタブを選び、入力を切り替える）・戻る・進む（『detail-header』の `HistoryButton` に `usePreviewSearch` の `canBack`・`canForward`・`backItem`・`forwardItem`）・全画面表示（全画面でないときだけ描き、幅 900px 以下で CSS により非表示にする）を横にスクロールする並びに置き、並びの外の右端に、全画面でないときは閉じる、全画面のときは元の大きさに戻すを描く。中身は、読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、本文のタブで `LocalRuleField`、コメントのタブで `DetailReviewComments`（`id` は `LOCAL_RULE_TARGET`）を描き、入力していない間は下端に `DetailComments`（`id` は `LOCAL_RULE_TARGET`）を描く。`LocalRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない入力を破棄しますか」（確定のボタンは「入力を破棄」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。ペインを閉じた後のフォーカスは『preview-shell』が移す（補足「閉じた後のフォーカス」）。全画面を閉じたときは、`ModalFrame` がペインの「全画面表示」へフォーカスを戻す'
+    usecase: 画面でワークスペースルールを編集する
+    summary: '`useWorkspaceRule`（モジュール構成『use-workspace-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 900px 以下では画面全体に重ねる。見出しと中身はファイルの中の `WorkspaceRuleContent` が描き、ペインと全画面（`Dialog`）が同じ state を共有する。見出し（`WorkspaceRuleHeader`）はアイコン・タイトル「CLAUDE.md」・保存待ちのマーカー・本文とコメントの切り替え（『detail-header』の `TabSwitch` に `keys` を `main`・`comments`。件数はレビュー中のコメントのうち `target` が `WORKSPACE_RULE_TARGET` のもの。入力の間は描かない）・編集する（`aria-pressed`。押すと本文のタブを選び、入力を切り替える）・戻る・進む（『detail-header』の `HistoryButton` に `usePreviewSearch` の `canBack`・`canForward`・`backItem`・`forwardItem`）・全画面表示（全画面でないときだけ描き、幅 900px 以下で CSS により非表示にする）を横にスクロールする並びに置き、並びの外の右端に、全画面でないときは閉じる、全画面のときは元の大きさに戻すを描く。中身は、読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、本文のタブで `WorkspaceRuleField`、コメントのタブで `DetailReviewComments`（`id` は `WORKSPACE_RULE_TARGET`）を描き、入力していない間は下端に `DetailComments`（`id` は `WORKSPACE_RULE_TARGET`）を描く。`WorkspaceRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない入力を破棄しますか」（確定のボタンは「入力を破棄」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。ペインを閉じた後のフォーカスは『preview-shell』が移す（補足「閉じた後のフォーカス」）。全画面を閉じたときは、`ModalFrame` がペインの「全画面表示」へフォーカスを戻す'
     refs:
       - SCR-797-1#
     props:
@@ -56,89 +56,89 @@ components:
         description: '`useBlocker` と離脱の確認の条件'
         notes: '`useState`'
     unit_tests:
-      - name: test_local_rule_panel
+      - name: test_workspace_rule_panel
         case: 正常
         summary: CLAUDE.md の本文を描き、見出しへフォーカスを移す
-        condition: '`GET /api/local-rule` が R1 の表を返す'
+        condition: '`GET /api/workspace-rule` が R1 の表を返す'
         mock: MSW
         expected: 見出し「CLAUDE.md」にフォーカスがあり、R1 の表が描かれる
-      - name: test_local_rule_panel_when_failed
+      - name: test_workspace_rule_panel_when_failed
         case: 異常
         summary: 読み込めなければ知らせを出す
-        condition: '`GET /api/local-rule` が 500 を返す'
+        condition: '`GET /api/workspace-rule` が 500 を返す'
         mock: MSW
         expected: '`role="alert"` に「CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。」が出て、本文の入力が無い'
-      - name: test_local_rule_panel_when_close
+      - name: test_workspace_rule_panel_when_close
         case: 正常
         summary: 閉じるボタンで onClose を呼ぶ
         condition: 閉じるボタンを押す
         mock: MSW
         expected: '`onClose` が 1 回呼ばれる'
-      - name: test_local_rule_panel_when_tabs
+      - name: test_workspace_rule_panel_when_tabs
         case: 正常
-        summary: 本文とコメントのタブを切り替え、コメントはローカルルールへのものだけを出す
-        condition: 'レビュー中のコメントが `target: local-rule` の C-1 と `target: D-1` の C-2。見出しのコメントのボタンを押す'
+        summary: 本文とコメントのタブを切り替え、コメントはワークスペースルールへのものだけを出す
+        condition: 'レビュー中のコメントが `target: workspace-rule` の C-1 と `target: D-1` の C-2。見出しのコメントのボタンを押す'
         mock: MSW
         expected: 見出しに「関連」のボタンが無く、コメントのボタンの名前が「コメント（1 件）」。押した後は C-1 だけが出て R1 の表が無い
-      - name: test_local_rule_panel_when_edit
+      - name: test_workspace_rule_panel_when_edit
         case: 正常
         summary: 見出しの「編集する」で入力を切り替える
         condition: コメントのタブを選んだまま「編集する」を押し、もう一度押す
         mock: MSW
-        expected: 1 回目の後は `aria-pressed` が `true` で、入力欄「ローカルルールの本文」があり、タブの切り替えと下端のコメントの入力が無い。2 回目の後は入力欄が無く R1 の表が描かれる
-      - name: test_local_rule_panel_when_full
+        expected: 1 回目の後は `aria-pressed` が `true` で、入力欄「ワークスペースルールの本文」があり、タブの切り替えと下端のコメントの入力が無い。2 回目の後は入力欄が無く R1 の表が描かれる
+      - name: test_workspace_rule_panel_when_full
         case: 正常
         summary: 全画面でも入力を残し、閉じたら全画面表示のボタンへ戻る
         condition: 「編集する」を押して 1 文字入れ、「全画面表示」を押し、全画面の「元の大きさに戻す」を押す
         mock: MSW
         expected: 全画面の入力欄に入れた 1 文字が残り、閉じるボタンが無い。戻した後もペインの入力欄に 1 文字が残り、「全画面表示」にフォーカスがある
-      - name: test_local_rule_panel_when_history
+      - name: test_workspace_rule_panel_when_history
         case: 正常
         summary: 戻る・進むで項目と行き来する
         condition: "`openItem({id: 'D-1'})` の後に `setRule({open: true})` で開き、「前の項目へ戻る」を押す"
         mock: MSW・ルーターのメモリの履歴
         expected: 開いた後は「前の項目へ戻る」が `aria-disabled` を持たず、「次の項目へ進む」が `aria-disabled="true"`。押した後は URL が `id=D-1` で `rule` が無い
-      - name: test_local_rule_panel_when_close_title
+      - name: test_workspace_rule_panel_when_close_title
         case: 正常
         summary: 右端のボタンのツールチップ
         condition: '`parametrize`: ペイン / 全画面'
         mock: MSW
         expected: 閉じるボタンの `data-tooltip` が「閉じる」 / 「元の大きさに戻す」の `data-tooltip` が「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）
-      - name: test_local_rule_panel_selection_scope
+      - name: test_workspace_rule_panel_selection_scope
         case: 正常
         summary: 入口を閉じた後にフォーカスを受ける領域を示す
         condition: 本文のタブを描く
         mock: MSW
         expected: スクロール領域が `data-selection-scope` を持ち、`focus()` でフォーカスを受ける
-      - name: test_local_rule_panel_when_comments_while_editing
+      - name: test_workspace_rule_panel_when_comments_while_editing
         case: 正常
         summary: 本文の入力の途中で「コメント」のタブを選んでも、入力を残す
         condition: 「編集する」を押して文字を入力し、`view.tab` を `comments` にして描き直し、「本文」を押す
         mock: MSW
         expected: 「コメント」の間は切り替えのボタンがあり、「本文」に戻ると入力していた文字がある
-      - name: test_local_rule_panel_when_raised
+      - name: test_workspace_rule_panel_when_raised
         case: 正常
         summary: 前に出している間のみ、重なり順の属性を持つ
         condition: '`parametrize`: `raised` が偽 / 真 / 真で `bringToFront("left")` を呼ぶ / 真で `bringToFront("left")` の後にペインの中を押す / 真で `bringToFront("left")` の後にペインの中へフォーカスを移す'
         mock: MSW
         expected: '`data-raised`・`data-layer` が無い / `data-raised` があり `data-layer` が `front` / `back` / `front` / `front`'
-      - name: test_local_rule_panel_when_raised_later
+      - name: test_workspace_rule_panel_when_raised_later
         case: 正常
         summary: 開いたままコメントの一覧から開くと、見出しへフォーカスを移して前に出す
         condition: '`raised` を偽で描き、外のボタンにフォーカスして `bringToFront("left")` を呼ぶ。`parametrize`: `raised` を真にして描き直す / 真にして描き直した後、外のボタンへフォーカスを移し、偽にして描き直す'
         mock: MSW
         expected: 見出しにフォーカスがあり `data-layer` が `front` / 外のボタンにフォーカスが残る
-      - name: test_local_rule_panel_when_inert
+      - name: test_workspace_rule_panel_when_inert
         case: 正常
         summary: 後ろの画面の間は操作できない
         condition: '`parametrize`: `inert` が真 / 偽'
         mock: MSW
         expected: '`aside` が `inert` を持つ / 持たない'
-    container: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+    container: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
 notes:
-  単体テスト: 同じフォルダの `local-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  再利用と新規作成の判定: 新規作成するのはファイルの中の `LocalRuleHeader`・`LocalRuleContent`。見出しの戻る・進むと切り替えは『detail-header』の `HistoryButton`・`TabSwitch` を export して使用し（`TabSwitch` は出すタブの `keys` を広げる）、コメントは『detail-comments』の `DetailComments`・`DetailReviewComments` を `id` に `LOCAL_RULE_TARGET` を指定して使用する。`DetailHeader` そのものは項目（`Item`）を前提にした ID・お気に入り・エクスポート・一覧の並びの前後を持ち、ローカルルールに当てはまらないため使用しない。探した単語は `DetailHeader`・`HistoryButton`・`TabSwitch`・`DetailComments`・`Dialog`
-  パスのコピー: '`LocalRuleHeader` の props に `path: string | null` を加え、`LocalRulePanel` から『use-local-rule』の `path` を指定する。`path` が null でないときだけ、「編集する」の右に部品『パスのコピーのボタン』（`CopyPathButton`。`label` は「パスをコピー」）を描く（部品設計『パスのコピーのボタン』。#825）。単体テスト `test_local_rule_panel_when_copy_path`（`GET /api/local-rule` の `path` が `/home/u/ws/CLAUDE.md`。見出しの「編集する」の右に「パスをコピー」のボタンがある）を追加する'
+  単体テスト: 同じフォルダの `workspace-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: 新規作成するのはファイルの中の `WorkspaceRuleHeader`・`WorkspaceRuleContent`。見出しの戻る・進むと切り替えは『detail-header』の `HistoryButton`・`TabSwitch` を export して使用し（`TabSwitch` は出すタブの `keys` を広げる）、コメントは『detail-comments』の `DetailComments`・`DetailReviewComments` を `id` に `WORKSPACE_RULE_TARGET` を指定して使用する。`DetailHeader` そのものは項目（`Item`）を前提にした ID・お気に入り・エクスポート・一覧の並びの前後を持ち、ワークスペースルールに当てはまらないため使用しない。探した単語は `DetailHeader`・`HistoryButton`・`TabSwitch`・`DetailComments`・`Dialog`
+  パスのコピー: '`WorkspaceRuleHeader` の props に `path: string | null` を加え、`WorkspaceRulePanel` から『use-workspace-rule』の `path` を指定する。`path` が null でないときだけ、「編集する」の右に部品『パスのコピーのボタン』（`CopyPathButton`。`label` は「パスをコピー」）を描く（部品設計『パスのコピーのボタン』。#825）。単体テスト `test_workspace_rule_panel_when_copy_path`（`GET /api/workspace-rule` の `path` が `/home/u/ws/CLAUDE.md`。見出しの「編集する」の右に「パスをコピー」のボタンがある）を追加する'
   全画面のモーダルの描き方: '部品『モーダルの土台』（`ModalFrame`）の `titleHidden` と、`modalProps` の `size`（90%）と、`returnFocusTo`（描き直したペインの「全画面表示」のボタン、見出しの順で返却する関数）を指定する。ボタンは狭い幅で `display: none` になりフォーカスを受けないため、その場合は見出しへ移る'
   ツールチップ: 閉じるの `data-tooltip` は「閉じる」にする。ペインは Esc で閉じないため「（Esc）」を付けず、『use-escape-close』にも登録しない。元の大きさに戻すの `data-tooltip` は「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）にする
   選んだ箇所の入口を閉じた後のフォーカス: 本文とコメントのタブのスクロール領域に `data-selection-scope` と `tabIndex={-1}` を付ける。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする

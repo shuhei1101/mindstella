@@ -1657,13 +1657,13 @@ functions:
       type: dict[str, str | None]
       description: ID からタイトルへの対応。種類が決まらないか、項目が無ければ `None`
     process: |-
-      1. `LOCAL_RULE_TARGET` は `LOCAL_RULE_FILE` にする
+      1. `WORKSPACE_RULE_TARGET` は `WORKSPACE_RULE_FILE` にする
       2. 残りを種類で分け（`kind_of_id`）、種類ごとに 1 回だけ読む（`read_kind_items`）
     unit_tests:
       - name: test_titles_in
         case: 正常
         summary: 必要な種類だけを 1 回ずつ読む
-        condition: タイトル `問い` の D-1・`別` の D-2 を持つ `decisions.yaml` と、YAML として読み込めない `docs.yaml`。`[D-1, D-2, D-9, X-1, local-rule]`
+        condition: タイトル `問い` の D-1・`別` の D-2 を持つ `decisions.yaml` と、YAML として読み込めない `docs.yaml`。`[D-1, D-2, D-9, X-1, workspace-rule]`
         mock: '`read_kind_items`（回数を数えて元の関数を呼ぶ）'
         expected: '`問い` / `別` / `None` / `None` / `CLAUDE.md`。`read_kind_items` が 1 回'
   - name: _awaiting_lines
@@ -1857,6 +1857,6 @@ notes:
     | `_seen_keep`・`_with_keep` | keep・public_view | `valid_keep`・`public_view` | 2 つを組み合わせる処理を分ける。書き手による範囲の違いを 1 か所にまとめる |
     | `_check_status` | check・reason・status | `_check_reason`（理由の構造だけを確認する） | `_check_reason` を使用し、状態との組み合わせの確認を加える |
     | `_keep_of`・`_keep_dict` | _of・_dict | `_thread_of`・`_event_dict` | 別に新規作成する。残す指定の型の変換が無い |
-  ローカルルールへ向けたスレッド: '`target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のスレッドは、`_title_of`・`titles_in` が `LOCAL_RULE_FILE`（`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。`test_new_thread_when_local_rule`（`target` が `local-rule`。スレッドの `target` が `local-rule`）、`test_list_threads_when_local_rule`・`test_view_thread_when_local_rule`・`test_threads_for_preview_when_local_rule`（`target` が `local-rule` の TH-7。`target_title` が `CLAUDE.md`）'
+  ワークスペースルールへ向けたスレッド: '`target` が `WORKSPACE_RULE_TARGET`（モジュール構成『workspace_rule.py』）のスレッドは、`_title_of`・`titles_in` が `WORKSPACE_RULE_FILE`（`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。`test_new_thread_when_workspace_rule`（`target` が `workspace-rule`。スレッドの `target` が `workspace-rule`）、`test_list_threads_when_workspace_rule`・`test_view_thread_when_workspace_rule`・`test_threads_for_preview_when_workspace_rule`（`target` が `workspace-rule` の TH-7。`target_title` が `CLAUDE.md`）'
   書き換えの分担: '`set_thread_status`・`reply_thread`・`update_thread` はスレッド 1 件を受けて返すだけで、読み書きと、適用できない件の扱いは `edit_threads` が持つ。`_replace_thread`・`_find_thread` は、使用する箇所が無くなれば削除する'
   スキーマの変更: '`schemas/threads.schema.json` のスレッドに、任意のキー `keep`（ER 図『ワークスペース』の `threads.yaml` の `keep`）を追加する。キーの無い今の `threads.yaml` はそのまま読めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` に `threads.schema.json` の行を追加する'

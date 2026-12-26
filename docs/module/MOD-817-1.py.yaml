@@ -156,7 +156,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `resolve_text`（テキストのパスの解決） | 解決・resolve・フォルダの配下 | `files_serve.py` の `resolve_file`（フォルダ 1 つの配下への解決） | 既存を使用する。フォルダの名前で `TEXT_DIRS` を選んだ後の解決は `resolve_file` を呼ぶ |
-    | `read_text`（上限と UTF-8 の確認） | 読み込み・read_text・UTF-8・上限 | `local_rule_response`（CLAUDE.md を読む）・`files_serve.py` の `plan_file` | 別途新規作成する。前者はファイル 1 つに固定で上限を持たず、後者はバイト列の範囲の計画で文字列を読まない |
+    | `read_text`（上限と UTF-8 の確認） | 読み込み・read_text・UTF-8・上限 | `workspace_rule_response`（CLAUDE.md を読む）・`files_serve.py` の `plan_file` | 別途新規作成する。前者はファイル 1 つに固定で上限を持たず、後者はバイト列の範囲の計画で文字列を読まない |
     | `TEXT_HEADERS` | ヘッダー・sandbox・nosniff | `FILE_SECURITY_HEADERS`・`FILE_HEADERS` | 既存を広げずに使用する。`FILE_HEADERS` は `Accept-Ranges` を持ち範囲の要求を受けないテキストに合わないため、`FILE_SECURITY_HEADERS` に `Cache-Control` を重ねた定数にする |
 visibility: internal
 id: MOD-817-1

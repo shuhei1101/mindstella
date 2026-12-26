@@ -115,7 +115,7 @@ components:
 notes:
   単体テスト: 同じフォルダの `modal-frame.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   スタイル: 横の `modal-frame.module.css` に、見出しの行・見出し・説明・読み上げのみの見出しのクラスを持たせる。`confirm-dialog` は `@mantine/modals` が土台を描くため、このファイルの見出しの行・見出し・説明のクラスを指定して見た目を共有する
-  使用する側: '`history-dialog`・`settings-confirm-dialog`・`voice-cancel-dialog`・`search-dialog`・`local-rule-panel`・`detail-fullscreen`・`diagram-viewer`。それぞれの CSS Modules から、見出しと読み上げのみの見出しのクラスを削除する'
+  使用する側: '`history-dialog`・`settings-confirm-dialog`・`voice-cancel-dialog`・`search-dialog`・`workspace-rule-panel`・`detail-fullscreen`・`diagram-viewer`。それぞれの CSS Modules から、見出しと読み上げのみの見出しのクラスを削除する'
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

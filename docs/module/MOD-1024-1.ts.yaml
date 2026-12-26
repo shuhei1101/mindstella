@@ -63,10 +63,10 @@ function_types:
       description: 候補の並び。画面に無い候補は `null`
 notes:
   単体テスト: 同じフォルダの `use-focus-return.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
-  使用する側: 『modal-frame』・『left-panel』・『filter-drawer』・『local-rule-panel』・『preview-shell』（詳細パネルと項目の追加の入力）。移動先の要素はモジュール構成『focus-targets』で検索する
+  使用する側: 『modal-frame』・『left-panel』・『filter-drawer』・『workspace-rule-panel』・『preview-shell』（詳細パネルと項目の追加の入力）。移動先の要素はモジュール構成『focus-targets』で検索する
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `useFocusReturn` | フォーカスを戻す・戻し先・閉じた後・returnFocus・activeElement・focusFirst | 『modal-frame』の内部のフック `useFocusReturn` と関数 `focusFirst`、『local-rule-panel』の `closing` とトップバーのボタンの検索、Mantine の `useFocusReturn` | 既存を広げる（『modal-frame』から共通の配置先へ移す。判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。『local-rule-panel』の個別の処理は削除する。`focusFirst` はこのファイルの内部の関数にする。Mantine のフックは、開いた状態で描き始める部品では働かないため使用しない |
+    | `useFocusReturn` | フォーカスを戻す・戻し先・閉じた後・returnFocus・activeElement・focusFirst | 『modal-frame』の内部のフック `useFocusReturn` と関数 `focusFirst`、『workspace-rule-panel』の `closing` とトップバーのボタンの検索、Mantine の `useFocusReturn` | 既存を広げる（『modal-frame』から共通の配置先へ移す。判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。『workspace-rule-panel』の個別の処理は削除する。`focusFirst` はこのファイルの内部の関数にする。Mantine のフックは、開いた状態で描き始める部品では働かないため使用しない |
     | 内部の関数 `returnFocus`（候補を取得してフォーカスを移す） | フォーカスを移す・focusFirst・focusReturned・returnFocus | このファイルの `focusFirst`、『focus-targets』の `focusReturned` | 別に新規作成する。`focusFirst` は受けた候補を順に試し、`focusReturned` は 1 つの要素へ移す関数で、どちらも候補の取得を含まない。`returnFocus` は最新の候補を取得して `focusFirst` を呼ぶ。`useEffect` の片付けの中で ref の `current` を直接参照すると `react-hooks/exhaustive-deps` が警告するため、フックと別の関数に分けて ref を引数に指定する |
     | 型 `ReturnFocusTo` | returnTo・returnFocus・候補の並びを返却する型 | 『modal-frame』の `ReturnFocusTo` | 既存を広げる（フックと一緒に移す。『settings-confirm-dialog』もこのファイルから参照する） |
