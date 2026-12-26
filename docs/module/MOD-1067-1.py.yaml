@@ -50,7 +50,7 @@ data_models:
         description: 点検した本文（Markdown の本文を持たない項目は入らない）
       - name: unavailable
         type: str | None
-        description: CLI を使用できない端末の理由
+        description: CLI を使用できない理由（端末の状態か、CLI を宣言しないバージョン）
       - name: failed
         type: str | None
         description: mdmark の点検を終えられなかった理由（最初の 1 件）
@@ -135,6 +135,14 @@ constants:
     usecase: 記録の追加と更新
     summary: 超えた分は件数のみを最後の行に出す
     value: '50'
+  - name: CHECK_SETTINGS
+    title: 点検のみの設定
+    container: plugins/mindstella/skills/mindmap/scripts/body_check.py
+    usecase: 記録の追加と更新
+    summary: CLI の設定の `check`。map のノードの、プレビューで使用できない `id:` のリンク先を報告させる。このキーを持たないバージョンは無視するため、バージョンで分けない
+    value: '{"map": {"idLinks": {"mode": "warn"}}}'
+    refs:
+      - LIB-489-13#
 functions:
   - name: inspect_bodies
     title: 点検待ちの本文の点検
@@ -197,7 +205,7 @@ functions:
          - 解決した値が完全なバージョン（`NPM_VERSION`）でない場合、`failed` にして、3. の結果のみを返却する
          - `CliUnavailableError` を捕まえた場合、`unavailable` にして、3. の結果のみを返却する
          - `CliFailedError` を捕まえた場合と、5. の一時のフォルダを作れない場合（`OSError`）、`failed` にして、3. の結果のみを返却する
-      5. 設定ファイルと、`docs/`・`files/` へのシンボリックリンクを持つ一時のフォルダを作り、次を同時に始める。どれも、1 回の上限と、`BODY_CHECK_TOTAL_TIMEOUT_SEC` の残りの短い方を上限にし、残りが無ければ始めない
+      5. 設定ファイル（`features` は `PREVIEW_FEATURES`、`check` は `CHECK_SETTINGS`、`map` は設定の `mdmark.map`、`build` は対象の本文）と、`docs/`・`files/` へのシンボリックリンクを持つ一時のフォルダを作り、次を同時に始める。どれも、1 回の上限と、`BODY_CHECK_TOTAL_TIMEOUT_SEC` の残りの短い方を上限にし、残りが無ければ始めない
          - 本文ごとの `check --text - --config {設定ファイル}`（同時に `BODY_CHECK_WORKERS` 件）
          - `check --config {設定ファイル}` を 1 回
       6. 報告された行を選ぶ
@@ -211,7 +219,7 @@ functions:
         summary: 2 種類の点検の警告を、本文ごとに集める
         condition: 点検待ちが A-1・A-2。`check --text` が A-1 の `syntax_warning` を、`check --config` が A-1 の単独のマーカーの行の `include_target_missing` を報告する
         mock: '`resolve`・`prepare`・`check`'
-        expected: A-1 の `warnings` が 2 件、A-2 が空で、どちらも `finished` が真。`check` に渡した設定ファイルの `features` が `PREVIEW_FEATURES`、`map` がワークスペースの `mdmark.map`、`build` が 2 件の本文のパスと `out.html`。一時のフォルダが残らない
+        expected: A-1 の `warnings` が 2 件、A-2 が空で、どちらも `finished` が真。`check` に渡した設定ファイルの `features` が `PREVIEW_FEATURES`、`check` が `CHECK_SETTINGS`、`map` がワークスペースの `mdmark.map`、`build` が 2 件の本文のパスと `out.html`。一時のフォルダが残らない
       - name: test_inspect_bodies_when_nothing_to_check
         case: 正常
         summary: 点検する本文が無ければ CLI を用意しない

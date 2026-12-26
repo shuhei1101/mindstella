@@ -715,7 +715,7 @@ functions:
         summary: 複数件を受けるツールの入力のスキーマが、件ごとのキーと説明を持つ
         condition: '`list_tools()` の `adopt`・`reply`・`set_thread_status`・`update_thread`・`thread`・`threads`'
         mock: なし
-        expected: 4 つのツールの `required` に `items` があり、`id` を引数に持たず、件のスキーマの全てのキーに `description` がある。`thread` が `ids` を、`threads` が `ai_unread` を持つ
+        expected: 4 つのツールの `required` に `items` があり、`id` を引数に持たず、件のスキーマの全てのキー（`reply`・`set_thread_status`・`update_thread` の `feedback` と、その中の `status`・`tasks` を含む）に `description` がある。`thread` が `ids` を、`threads` が `ai_unread` を持つ
       - name: test_build_server_when_items_partially_rejected
         case: 正常
         summary: 件ごとのエラーがあっても、ツールのエラーにしない
@@ -1097,4 +1097,4 @@ data_models:
 visibility: internal
 lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。
 notes:
-  update_settings の説明: ツール `update_settings` の引数 `settings` の説明の、`null` で削除できるキーの並びは『settings_update.py』の `REMOVABLE_KEYS`（`compact_docs` を含む）と同じにする
+  update_settings の説明: ツール `update_settings` の引数 `settings` の説明の、`null` で削除できるキーの並びは『settings_update.py』の `REMOVABLE_KEYS`（`compact_docs`・`feedback_check` を含む）と同じにする

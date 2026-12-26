@@ -518,6 +518,9 @@ data_models:
       - name: compact_docs
         type: NotRequired[list[str]]
         description: 圧縮の後に注入する文書のパスの並び（相対パスはワークスペースの直下から）
+      - name: feedback_check
+        type: NotRequired[FeedbackCheckSettings]
+        description: 指摘の登録漏れの確認の設定
   - name: LocationRecord
     title: 指した箇所の記録
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py
@@ -737,6 +740,17 @@ data_models:
       - name: published
         type: NotRequired[bool]
         description: 公開したか。公開していないときだけ偽を持つ
+  - name: FeedbackCheckSettings
+    title: 指摘の登録漏れの確認の設定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 設定の `feedback_check`
+    description: '`TypedDict`。'
+    properties:
+      - name: enabled
+        type: bool
+        description: 確認が有効か
 notes:
   スキーマとのずれの確認: |-
     各 `TypedDict` のキーと、`NotRequired` でないキーの組は、スキーマの `properties` と `required` に一致させる。

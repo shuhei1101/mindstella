@@ -284,7 +284,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/server_context.py
     usecase: 共通
     role: インターフェース
-    summary: セッションの管理と利用枠の見回りが参照する mindstella のホームの設定の契約。読み取り専用の属性と、問い合わせの URL を返却するメソッドを持つ
+    summary: ワークスペースの管理・セッションの管理・利用枠の見回りが参照する mindstella のホームの設定の契約。読み取り専用の属性と、問い合わせの URL を返却するメソッドを持つ
     properties:
       - name: balancer_url
         type: str | None
@@ -292,6 +292,9 @@ classes:
       - name: release_on_limit
         type: bool
         description: 利用上限で止まったときにアカウントを返却するか
+      - name: repository_path
+        type: str | None
+        description: mindstella のリポジトリの作業ツリーのパス（`~` を展開しない）。無ければ `None`
     methods:
       - name: query_url
         title: 問い合わせの URL

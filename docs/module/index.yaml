@@ -71,7 +71,7 @@ items:
   - page: MOD-489-49.ts.yaml
     summary: "ワークスペースの既定の書き換えの mutation"
   - page: MOD-489-5.tsx.yaml
-    summary: "画面設計『コメントの一覧.tsx』の要素と操作を描く。search の `thread`・`review` でスレッド・レビュー中の書き込みの画面に切り替え、`tstatus`・`ttag` で絞る"
+    summary: "画面設計『コメントの一覧.tsx』の要素と操作を描く。search の `thread`・`review` でスレッド・レビュー中の書き込みの画面に切り替え、`tstatus`・`ttag` で絞り、`tpage` のページを出す"
   - page: MOD-489-6.tsx.yaml
     summary: "画面設計『レビュー中の書き込み.tsx』の要素と操作を描く。チェックの状態は画面が持つ"
   - page: MOD-489-7.tsx.yaml
@@ -628,3 +628,7 @@ items:
     summary: プレビュー / use-drawn-node
   - page: MOD-1054-2.ts.yaml
     summary: プレビュー / use-latest
+  - page: MOD-1076-1.ts.yaml
+    summary: 一覧をページに分ける計算（件数・今のページ・変更のあるページ・範囲を超えたページの置き換え）
+  - page: MOD-1076-2.tsx.yaml
+    summary: 部品設計『一覧のページの切り替え』の props・イベント・状態を持つ

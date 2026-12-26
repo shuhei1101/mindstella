@@ -411,7 +411,8 @@ functions:
     process: |-
       1. 前後の空白を除いた `summary` が空か `SUMMARY_MAX_LENGTH` を超えれば `ArgumentError`（`summary`）を送出する
       2. ワークスペースを確かめる（`require_workspace`）。`inspection` があれば、今の点検待ちと比べて点検の結果を確定する（『本文の点検』の `settle_inspection`）。`force` が偽なら、確定した警告を拒否の理由にする
-         - `hand_back` が真の場合、タスクの状態とスレッドの扱いを検証する（`check_hand_back`。警告の行も指定する。送出したら外部の変更もまとめずに終える）
+         - `hand_back` が真の場合、指摘の登録漏れの確認が有効かを参照する（`_read_feedback_check`）。`SchemaMismatchError` を捕まえた場合、確認を省いて、`[WARNING]` `mindstella.commit.feedback_check_invalid`（ワークスペースのパス・理由）を出す
+         - `hand_back` が真の場合、タスクの状態・スレッドの扱い・指摘の登録の指定を検証する（`check_hand_back`。確認が有効かと、警告の行も指定する。送出したら外部の変更もまとめずに終える）
          - 拒否の理由の警告がある場合、`BodyWarningsError` を送出する
          
          続けて、資料の自動の完成を判定する場合（`hand_back` か `complete_docs` が真）、対象の資料を完成にする（『資料の自動の完成』の `complete_settled_docs`。書き込んだ中身は `accept_written` で変更の検知へ渡す）。その後にまとまりを読む（`load_changes`）
@@ -419,6 +420,7 @@ functions:
          - 自分のまとまりが `None` の場合、外部の変更のまとまりと点検待ちの変更だけを書いて（あれば）、公開して（`publish_threads`。`set_id` は `None`）、空の結果に `published` を添えて返す
       4. 新しい記録を `records_root(root) / CHANGES_FILE` に書く（一時ファイルから `os.replace`。`OSError` は一時ファイルを削除して `WriteFailedError`）
       5. 公開する（『スレッド』の `publish_threads`。`set_id` は追加したまとまりの ID）。`changes.yaml` を書いた後に送出された `WriteFailedError` はそのまま送出し、公開していないものは次の呼び出しで公開する（インターフェース定義『書き換えのまとまり』の制約「書き込みの順番」）
+         - `hand_back` が真で確認が無効の場合、続けて未指定の記録を削除する（『スレッド』の `drop_pending_feedback`。まとまりを追加しなかった場合も行い、`feedback_check` の構造が合わない場合は行わない）。`WriteFailedError` はそのまま送出し、次の呼び出しで削除する
       6. 決まっていない検討事項の記録を書き換える（まとまりを追加しなかった場合も行う）。判定した場合は判定の結果の `open_decisions` で置き換え（`save_open_decisions`）、判定しない場合は加える（`add_open_decisions`）。判定できなかった場合は書き換えない
          - `save_open_decisions` の `WriteFailedError` を捕まえた場合、送出せずに `[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）を出す（公開を済ませた `commit` を失敗にしない）
     exceptions:
@@ -432,7 +434,7 @@ functions:
         condition: '`changes.yaml` を書けない'
         message: '書き込めませんでした: {パス}（{理由}）'
       - name: HandBackRejectedError
-        condition: '`hand_back` が真で、未着手・進行中のタスクか、扱いを決めていないスレッドがある'
+        condition: '`hand_back` が真で、未着手・進行中のタスクか、扱いを決めていないスレッドか、指摘の登録の指定が無いスレッドがある'
         message: '`check_hand_back` が送出するもの'
       - name: SchemaMismatchError
         condition: '`hand_back` が真で、`tasks.yaml` か `threads.yaml` が YAML として読めないかスキーマに合わない'
@@ -549,6 +551,12 @@ functions:
         condition: '`pending` と点検待ちが A-1 を持つ'
         mock: '`now`'
         expected: まとまりが追加され、点検待ちが A-1 のまま。結果に `body_check` が無い
+      - name: test_run_commit_when_feedback_check_off
+        case: 正常
+        summary: 確認が無効な場合のみ、手番を返す commit が未指定の記録を削除する
+        condition: '`pending` の書き込みを持つ TH-1。`parametrize`: `feedback_check` が無く `hand_back` が真 / 無く `hand_back` が偽 / 構造が合わず `hand_back` が真'
+        mock: '`now`・`caplog`'
+        expected: どれも送出しない。TH-1 の `feedback` が無くなる / `pending` のまま / `pending` のままで、`mindstella.commit.feedback_check_invalid` の警告が 1 件
   - name: run_pending
     title: pending の処理
     kind: 関数
@@ -966,11 +974,12 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{items: [{id, error, post, created, taken, published}]}`（`published` は常に偽）'
+      description: '`{items: [{id, error, post, created, taken, feedback_pending, published}]}`（`published` は常に偽）'
     process: |-
       1. 件数を確かめ（`_check_count`）、ワークスペースを確かめる（`require_workspace`）
-      2. 今の日時を 1 回取り、件ごとに `reply_thread` を指定した書き換えを作って 1 回で適用する（`edit_threads`）
-      3. 結果の行を返す（`_result_rows`）
+      2. 今の日時を 1 回取り、件ごとに、`reply_thread` の後に指摘の登録の指定を記録する（`_feedback_recorder`）書き換えを作って 1 回で適用する（`edit_threads`）
+         - どちらかが例外を送出した件は、何も書き換えない
+      3. 結果の行を返す（`_result_rows`。`feedback_pending` は、書き換えた後のスレッドの `has_pending_feedback`）
     exceptions:
       - name: ArgumentError
         condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
@@ -978,7 +987,7 @@ functions:
       - name: WorkspaceNotFoundError
         condition: '`config.yaml` が無い'
       - name: SchemaMismatchError
-        condition: '`threads.yaml` が崩れている'
+        condition: '`threads.yaml` が崩れているか、登録先のタスクの指定があり `tasks.yaml` が崩れている'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
     unit_tests:
@@ -988,6 +997,19 @@ functions:
         condition: オープンの TH-1・クローズの TH-2 に返信する
         mock: '`now`'
         expected: '1 件目が `{id: TH-1, error: None, post, created, taken, published: false}`、2 件目が `id` と `error`（`set_thread_status` を含む）だけ'
+      - name: test_run_reply_when_feedback
+        case: 正常
+        summary: 件ごとの指定を記録し、未指定の書き込みが残るかを返却する
+        condition: '既読で取り込んでいない書き込みを 1 件ずつ持つ TH-1〜TH-4 と、保留の T-1。指定が、T-1 / なし / T-1 と T-9 / `registered` のみ。`parametrize`: 確認が有効 / 無効 / `feedback_check` の構造が合わない'
+        mock: '`now`'
+        expected: '`feedback_pending` が、1 件目は偽、2 件目は、有効の場合のみ真。3 件目の `error` に `T-9` があり `T-1` が無く、4 件目の `error` が `引数の誤り: feedback` で始まる。TH-3・TH-4 が呼ぶ前と同じ'
+      - name: test_run_reply_when_tasks_broken
+        case: 異常
+        summary: タスクは、登録先の指定がある場合のみ参照する
+        condition: 'YAML として読み込めない `tasks.yaml` を持つワークスペース。`parametrize`: 指定が `none` / T-1'
+        mock: '`now`'
+        expected: 返信が追加される / `SchemaMismatchError` で、`threads.yaml` が呼ぶ前と同じ
+        exception: '`tasks.yaml` が崩れている'
   - name: run_set_thread_status
     title: set_thread_status の処理
     kind: 関数
@@ -1014,11 +1036,12 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{items: [{id, error, status, changed, kept, taken, published}]}`（`status` は呼んだ後の状態で、`keep` を指定した件は `open`。`published` は `changed` の否定）'
+      description: '`{items: [{id, error, status, changed, kept, taken, feedback_pending, published}]}`（`status` は呼んだ後の状態で、`keep` を指定した件は `open`。`published` は `changed` の否定）'
     process: |-
       1. 件数を確かめ（`_check_count`）、ワークスペースを確かめる（`require_workspace`）
-      2. 今の日時を 1 回取り、件ごとに `set_thread_status`（`author="ai"`） を指定した書き換えを作って 1 回で適用する（`edit_threads`）
-      3. 結果の行を返す（`_result_rows`）
+      2. 今の日時を 1 回取り、件ごとに、`set_thread_status`（`author="ai"`）の後に指摘の登録の指定を記録する（`_feedback_recorder`）書き換えを作って 1 回で適用する（`edit_threads`）
+         - どちらかが例外を送出した件は、何も書き換えない
+      3. 結果の行を返す（`_result_rows`。`feedback_pending` は、書き換えた後のスレッドの `has_pending_feedback`）
     unit_tests:
       - name: test_run_set_thread_status
         case: 正常
@@ -1026,6 +1049,12 @@ functions:
         condition: 取り込み済みの利用者の書き込みと利用者の既読の AI の書き込みを持つオープンの TH-1・TH-2 と、利用者の未読を持つ TH-3。`[TH-1 closed, TH-2 keep（理由あり）, TH-3 closed]`
         mock: '`now`'
         expected: '`{id: TH-1, error: None, status: closed, changed: true, kept: false, taken: [], published: false}` / `status: open`・`kept: true` / `id` と、`TH-3` の書き込みの ID を含む複数行の `error` だけ。TH-1 の `events` の末尾の `author` が `ai`'
+      - name: test_run_set_thread_status_when_feedback
+        case: 正常
+        summary: 状態を変えない件にも指定を記録し、拒否した件には記録しない
+        condition: '`pending` の書き込みを持つクローズの TH-1 と、`pending` の書き込みと利用者の未読を持つオープンの TH-2 を、どちらも `closed`・`none` で指定する'
+        mock: '`now`'
+        expected: '1 件目が `changed: false`・`published: true`・`feedback_pending: false` で、書き込みの `feedback.status` が `none`。2 件目が `id` と `error` のみで、TH-2 が呼ぶ前と同じ'
     exceptions:
       - name: ArgumentError
         condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
@@ -1033,7 +1062,7 @@ functions:
       - name: WorkspaceNotFoundError
         condition: '`config.yaml` が無い'
       - name: SchemaMismatchError
-        condition: '`threads.yaml` が崩れている'
+        condition: '`threads.yaml` が崩れているか、登録先のタスクの指定があり `tasks.yaml` が崩れている'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
   - name: run_update_thread
@@ -1062,11 +1091,13 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{items: [{id, error, taken}]}`'
+      description: '`{items: [{id, error, taken, feedback_pending}]}`'
     process: |-
       1. 件数を確かめ（`_check_count`）、ワークスペースを確かめる（`require_workspace`）
-      2. 今の日時を 1 回取り、件ごとに `update_thread` を指定した書き換えを作って 1 回で適用する（`edit_threads`）
-      3. 結果の行を返す（`_result_rows`）
+      2. 今の日時を 1 回取り、件ごとに、`update_thread` の後に指摘の登録の指定を記録する（`_feedback_recorder`）書き換えを作って 1 回で適用する（`edit_threads`）
+         - `feedback` のみの件は、`update_thread` を呼ばない
+         - どちらかが例外を送出した件は、何も書き換えない
+      3. 結果の行を返す（`_result_rows`。`feedback_pending` は、書き換えた後のスレッドの `has_pending_feedback`）
     unit_tests:
       - name: test_run_update_thread
         case: 正常
@@ -1074,6 +1105,12 @@ functions:
         condition: 既読で取り込んでいない書き込みを持つ TH-1 に `take`、TH-2 に何も指定しない件
         mock: '`now`'
         expected: '1 件目の `taken` が 1 件、2 件目が `id` と `error`（`引数の誤り: summary:` で始まる）だけ'
+      - name: test_run_update_thread_when_feedback_only
+        case: 正常
+        summary: 指定のみの件は、要約とタグを変えずに記録する
+        condition: 公開済みで `pending` の書き込みを持つ TH-1 に、`none` のみを指定する
+        mock: '`now`'
+        expected: '`{id: TH-1, error: None, taken: [], feedback_pending: false}`。`summary`・`tags` が呼ぶ前と同じで、`published_values` のキーが無い'
     exceptions:
       - name: ArgumentError
         condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
@@ -1081,7 +1118,7 @@ functions:
       - name: WorkspaceNotFoundError
         condition: '`config.yaml` が無い'
       - name: SchemaMismatchError
-        condition: '`threads.yaml` が崩れている'
+        condition: '`threads.yaml` が崩れているか、登録先のタスクの指定があり `tasks.yaml` が崩れている'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
   - name: run_next_id
@@ -1142,7 +1179,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 記録の追加と更新
     scope: public
-    summary: '`run_commit` が `hand_back` のときに呼ぶ。未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば `HandBackRejectedError` を送出する'
+    summary: '`run_commit` が `hand_back` のときに呼ぶ。未着手・進行中のタスクか、扱いを決めていないスレッドか、指摘の登録の指定が無いスレッドが残っていれば `HandBackRejectedError` を送出する'
     args:
       - name: root
         type: Path
@@ -1155,19 +1192,26 @@ functions:
         default: ()
         passing: keyword
         description: 一緒に並べる、本文の記載の警告の行
+      - name: feedback_check
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 指摘の登録漏れの確認が有効か
     returns:
       type: None
-      description: どちらも残っていなければ何も返却しない
+      description: どれも残っていなければ何も返却しない
     process: |-
       1. 残っているタスクの行を作る（`open_task_lines`）
       2. 残っているスレッド（『スレッド』の `undecided_threads`）の行を `{ID}: {要約}`（要約が無ければ、最初の書き込みの改行を空白にした先頭 `HEAD_CHARS` 文字）にする
-      3. タスクかスレッドが 1 件以上あれば、両方の行と `warning_lines` を渡して `HandBackRejectedError` を送出する（警告のみの場合は送出しない）
+      3. `feedback_check` が真の場合、未指定の書き込みを持つスレッド（`has_pending_feedback`。状態と公開の有無を問わない）を ID の番号の順に並べ、2. と同じ行にする
+      4. 1.〜3. のどれかが 1 件以上あれば、全ての行と `warning_lines` を指定して `HandBackRejectedError` を送出する（警告のみの場合は送出しない）
     exceptions:
       - name: SchemaMismatchError
         condition: '`tasks.yaml` か `threads.yaml` が YAML として読めないかスキーマに合わない'
         message: スキーマに合いません
       - name: HandBackRejectedError
-        condition: タスクかスレッドが 1 件以上残っている
+        condition: タスクか、扱いを決めていないスレッドか、指摘の登録の指定が無いスレッドが 1 件以上残っている
     unit_tests:
       - name: test_check_hand_back
         case: 正常
@@ -1193,6 +1237,19 @@ functions:
         case: 正常
         summary: 警告のみでは送出しない
         condition: タスクもスレッドも残っておらず、`warning_lines` が 1 件
+        mock: なし
+        expected: 例外を送出しない
+      - name: test_check_hand_back_when_feedback_pending
+        case: 異常
+        summary: 未指定の書き込みを持つスレッドを並べて拒む
+        condition: '`pending` の書き込みを持つオープンの TH-10（要約あり）・クローズの TH-2（要約なし）と、`registered` の TH-3。`feedback_check` が真。`parametrize`: タスクが無い / 進行中の T-1 がある'
+        mock: なし
+        exception: HandBackRejectedError
+        expected: 'メッセージが指摘の登録の見出しで、`lines` が TH-2・TH-10 の順の行 / メッセージがタスクの見出しで、`lines` が T-1 の行・`エラー: ` を付けた指摘の登録の見出し・TH-2・TH-10 の行の順'
+      - name: test_check_hand_back_when_feedback_check_disabled
+        case: 正常
+        summary: 確認が無効なら、未指定の書き込みがあっても送出しない
+        condition: '`pending` の書き込みを持つクローズの TH-1。`feedback_check` が偽'
         mock: なし
         expected: 例外を送出しない
   - name: run_user_choices
@@ -1263,7 +1320,7 @@ functions:
       type: list[str]
       description: '`{ID}: {状態}: {タイトル}` の行（ID の番号の順）。無ければ空'
     process: |-
-      1. `records_root(root) / KINDS["tasks"].file` が無ければ、空を返す
+      1. タスクを読み込む（`_load_tasks`）。`records_root(root) / KINDS["tasks"].file` が無ければ、空を返す
       2. YAML として読めなければ `SchemaMismatchError`（`tasks.yaml: (全体): YAML として読めません: {理由}`）を送出する
       3. タスクのスキーマ（`load_validators()`）と突き合わせ、合わない箇所があれば `SchemaMismatchError`（箇所ごとの `tasks.yaml: {キーのパス}: {理由}`）を送出する
       4. `status` が `statuses_with("tasks", "open")`（未着手・進行中）の項目を ID の番号の順に並べ、行にする
@@ -1451,6 +1508,133 @@ functions:
         mock: '`detect_now`・`inspect_bodies`'
         expected: '`ArgumentError` / `WorkspaceNotFoundError` で、どちらの関数も呼ばれない'
         exception: 引数かワークスペースの誤り
+  - name: _read_feedback_check
+    title: 指摘の登録漏れの確認の参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 記録の追加と更新
+    scope: internal
+    summary: '`config.yaml` の `feedback_check.enabled` を返却する。キーが無ければ偽'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: '`workspace`（絶対パス）'
+    returns:
+      type: bool
+      description: 確認が有効か
+    process: |-
+      1. `config.yaml` を読み込む（`load_yaml_text`）
+         - YAML として読み込めないか、最上位がマッピングでない場合、`SchemaMismatchError` を送出する
+      2. 設定のスキーマ（`load_validators()`）と突き合わせ、パスが `feedback_check` で始まる問題があれば、その行を持つ `SchemaMismatchError` を送出する。ほかのキーの問題では送出しない
+      3. `feedback_check.enabled` を返却する（`feedback_check` が無ければ偽）
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`feedback_check` の構造が合わないか、`config.yaml` を参照できない'
+    unit_tests:
+      - name: test_read_feedback_check
+        case: 正常
+        summary: キーの有無と値で決定する
+        condition: '`parametrize`: `{enabled: true}` / `{enabled: false}` / キーが無い / `{enabled: true}` と、スキーマに合わない `history_limit`'
+        mock: なし
+        expected: 真 / 偽 / 偽 / 真
+      - name: test_read_feedback_check_when_invalid
+        case: 異常
+        summary: 構造が合わなければスキーマの誤り
+        condition: '`parametrize`: `feedback_check` が `true` / `{}` / `{enabled: "yes"}`、`config.yaml` が YAML として読み込めない'
+        mock: なし
+        expected: '`SchemaMismatchError`'
+        exception: スキーマに合わない
+  - name: _feedback_recorder
+    title: 指摘の登録の指定を適用する処理
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 送信の取り込み
+    scope: internal
+    summary: 設定とタスクの ID を 1 回のみ参照し、件ごとの指定を確認してスレッドに記録する関数を作る（`run_reply`・`run_set_thread_status`・`run_update_thread` が使用する。単体テストは 3 つの関数が持つ）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: '`workspace`（絶対パス）'
+      - name: feedbacks
+        type: Sequence[FeedbackItem | None]
+        required: true
+        passing: positional
+        description: 全ての件の `feedback`
+      - name: at
+        type: str
+        required: true
+        passing: keyword
+        description: 指定した日時（UTC）
+    returns:
+      type: Callable[[Thread, FeedbackItem | None, Sequence[str]], Thread]
+      description: 書き換えた後のスレッド・件の指定・取り込み済みにした書き込みの ID を受け、記録したスレッドを返却する関数
+    process: |-
+      1. 確認が有効かを参照する（`_read_feedback_check`）
+         - `SchemaMismatchError` の場合、無効として扱う
+      2. `tasks` を持つ指定があれば、`tasks.yaml` の全てのタスクの ID を取得する（`_load_tasks`）。無ければ `tasks.yaml` を参照しない
+      3. 次の処理をする関数を返却する
+         - 指定があれば、`status` と `tasks` の組を確認し（`_check_feedback`）、`PostFeedback` にする。`tasks` に、タスクの ID に無いものがあれば、無い ID を全て持つ `FeedbackTaskNotFoundError` を送出する
+         - スレッドに記録する（『スレッド』の `record_feedback`）
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`tasks` を持つ指定があり、`tasks.yaml` が YAML として読み込めないかスキーマに合わない（ツールのエラー）'
+  - name: _check_feedback
+    title: 指摘の登録の指定の確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 送信の取り込み
+    scope: internal
+    summary: '`registered` では 1 件以上の重ならない `tasks` があり、`none` では `tasks` が無いことを確認する'
+    args:
+      - name: feedback
+        type: FeedbackItem
+        required: true
+        passing: positional
+        description: 件の指定
+    returns:
+      type: None
+      description: 何も返却しない
+    exceptions:
+      - name: ArgumentError
+        condition: '`status` と `tasks` の組が合わない'
+        message: '引数の誤り: feedback: {理由}'
+    unit_tests:
+      - name: test_check_feedback
+        case: 正常
+        summary: 合う組は通す
+        condition: '`parametrize`: `registered` と `[T-1, T-2]` / `none` のみ'
+        mock: なし
+        expected: 例外を送出しない
+      - name: test_check_feedback_when_invalid
+        case: 異常
+        summary: 合わない組は引数の誤り
+        condition: '`parametrize`: `registered` のみ / `registered` と空の並び / `registered` と `[T-1, T-1]` / `none` と `[T-1]` / `none` と空の並び'
+        mock: なし
+        expected: '`ArgumentError`（`argument` が `feedback`）'
+        exception: 合わない組
+  - name: _load_tasks
+    title: タスクの読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 記録の追加と更新
+    scope: internal
+    summary: '`tasks.yaml` を読み込み、スキーマと突き合わせて項目の並びを返却する。ファイルが無ければ空（単体テストは `open_task_lines` が持つ）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: '`workspace`（絶対パス）'
+    returns:
+      type: list[dict[str, object]]
+      description: ファイルの並びの順のタスク
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`tasks.yaml` が YAML として読み込めないかスキーマに合わない'
 visibility: internal
 lead: MCP のツールと起動スクリプトの各コマンド（init・adopt・check など）の処理を、読み書きと検証の関数で組み立てる。
 notes:
@@ -1469,4 +1653,7 @@ notes:
     | `_decision_index` | decision・index・find | `find_item`（種類を問わず検索する） | `find_item` を使用し、検討事項かの確認を加える |
     | `_attach_external_targets` | external・target | `external_target`（1 件を取得する） | `run_thread` から分ける。同じ資料を 1 回だけ取得する処理が加わるため |
     | `_thread_heading` | head・要約・見出し | `list_threads` の `head`（要約の有無によらず返却する） | 別に新規作成する。要約を優先する点が違う |
+    | `_load_tasks` | tasks・read_kind_items・load_validators | `open_task_lines` の中の処理・『store.py』の `read_kind_items`（スキーマと突き合わせない） | `open_task_lines` から分け、登録先のタスクの確認と共有する |
+    | `_read_feedback_check` | check_settings・settings・enabled | 『store.py』の `check_settings`（全てのキーの問題を返却し、YAML として読み込めない場合は空の設定にする） | 別に新規作成し、読み込みと突き合わせは既存の関数を使用する。ほかのキーの問題で確認を止めず、読み込めない場合とキーが無い場合を分けるため |
+    | `_feedback_recorder`・`_check_feedback` | feedback・指摘・登録 | 『threads.py』の `record_feedback`（1 件のスレッドに記録する） | 別に新規作成する。設定とタスクの参照を 3 つのツールで共有する |
     | `_summary_text`（説明の検証） | summary・strip・200 文字 | `run_commit` の中の処理 | `run_commit` から分ける。`prepare_commit` も同じ検証をする |
