@@ -14,15 +14,15 @@
   確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、mindstella.service の ExecStart が同じフォルダを指し、Environment の変数の名前と値が、MINDSTELLA_LOG_FILE と PATH を除いて再起動の前と一致し、再起動の前に配信していたワークスペースに、target が local-rule の記録が残っていない
   状態: skipped
 aituber の計画 Issue への連絡:
-  説明: aituber の計画 Issue（shuhei1101/aituber#1）に、aituber-node-docs の「ローカルルール」を「ワークスペースルール」へ書き換える作業に着手できる旨を task-planner 宛てにコメントし、確認:task-planner を付ける。切り戻しのスクリプトは持たない。誤った場合は、コメントの削除とラベルの除去で戻す
+  説明: 依頼元（planner）が、MCP comment と add_labels を target_project に aituber を指定して呼び、aituber の計画 Issue（shuhei1101/aituber#1）へ、aituber-node-docs の「ローカルルール」を「ワークスペースルール」へ書き換える作業に着手できる旨を task-planner 宛てにコメントし、確認:task-planner を付ける。対象のファイルは、content/node-docs の shared/procedures/production-rules.md・shared/procedures/files.yml（概要文とタグ topic:ローカルルール）・shared/templates/feedback-reflection.mark.md・shared/templates/files.yml（概要文）・script-creation/procedures/layered-flow.mark.md・video-creation/feedback.yaml（2026-12-26 の develop で確認）。他のエージェントへ依頼するのみの作業のため、スクリプトを持たない
   タグ: [連絡]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: aituber の計画 Issue への連絡/疎通確認.py
-  実行: aituber の計画 Issue への連絡/実行.py
-  確認: aituber の計画 Issue への連絡/確認.py
+  疎通確認: null
+  実行: null
+  確認: null
   切り戻し: null
   失敗時: コメントの投稿かラベルの付与をやり直し、できなければ理由を起点 Issue へ記載する
   確認方法: aituber の計画 Issue に、書き換えに着手できる旨のコメントが載り、確認:task-planner のラベルが付いている
