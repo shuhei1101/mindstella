@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
 import pytest
-import workspace_rule
 import yaml
 from context_fixtures import FakeContext, UnusedPreviews
 
@@ -22,6 +21,7 @@ import read_point
 import sessions
 import settings_update
 import state
+import workspace_rule
 import workspaces
 from errors import ApiError, StepFailedError
 from fakes import fake_like, ignoring_args

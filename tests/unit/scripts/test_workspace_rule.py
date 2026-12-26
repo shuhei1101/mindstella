@@ -6,8 +6,8 @@ import os
 from typing import TYPE_CHECKING
 
 import pytest
-import workspace_rule
 
+import workspace_rule
 from errors import WorkspaceRuleUnreadableError
 
 if TYPE_CHECKING:
