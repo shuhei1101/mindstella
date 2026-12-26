@@ -21,6 +21,10 @@ export type ClaudeMdFile = {
   reason: string | null;
   /** 画面から書き換えられるか（書き込む権限が無いファイルは false） */
   writable: boolean;
+  /** ファイル（リンクの場合は実体）が、ワークスペースのフォルダの外にあるか */
+  outside_workspace: boolean;
+  /** ファイル（リンクの場合は実体）を Git で管理しているか */
+  git_tracked: boolean;
 };
 
 /** ワークスペースの直下の CLAUDE.local.md の `id` */
@@ -89,9 +93,6 @@ export const claudeMdSections = (files: readonly ClaudeMdFile[]): { key: ClaudeM
     rows: files.filter((file) => file.scope === key && file.imported_by === null).reverse().flatMap((file) => rowsOf({ file, depth: 0 })),
   })).filter(({ rows }) => rows.length > 0);
 };
-
-/** 書き換えが、ほかのワークスペースにも適用されるか（ワークスペースの外にあるファイルと、外の実体を指すリンク） */
-export const affectsOthers = ({ scope, real_path }: ClaudeMdFile): boolean => scope !== "workspace" || real_path !== null;
 
 /** 適用されているファイルの件数（まだ無いファイルを除く） */
 export const appliedCount = (files: readonly ClaudeMdFile[]): number => files.filter((file) => file.status !== "missing").length;

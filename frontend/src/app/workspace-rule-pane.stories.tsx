@@ -9,7 +9,7 @@ import { WORKSPACE_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
-import { CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
+import { CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { RECORDS } from "@/testing/msw/handlers";
 import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
@@ -169,7 +169,7 @@ export const Closed: Story = {
   },
 };
 
-/** 一覧で上のフォルダの CLAUDE.md を選んだ。「編集する」を出し、変更がほかのワークスペースにも適用されることを本文の上に出す */
+/** 一覧で上のフォルダの CLAUDE.md を選んだ。「編集する」を出し、変更がほかのワークスペースにも適用されることと、Git にコミットされないことを本文の上に出す */
 export const SharedFile: Story = {
   args: { path: "/?tab=claude-md&rule=video" },
   beforeEach: () => { respond(); },
@@ -196,6 +196,12 @@ export const ReadOnlyFile: Story = {
 export const ImportedFile: Story = {
   args: { path: "/?tab=claude-md&rule=import-b" },
   beforeEach: () => { respond({ files: CLAUDE_MD_IMPORTS }); },
+};
+
+/** 一覧で、CLAUDE.local.md が取り込んだワークスペースの外のファイルを選んだ。適用範囲はワークスペースでも、変更がほかのワークスペースにも適用されることを本文の上に出す */
+export const OutsideImportedFile: Story = {
+  args: { path: "/?tab=claude-md&rule=import-outside" },
+  beforeEach: () => { respond({ files: CLAUDE_MD_OUTSIDE_IMPORT }); },
 };
 
 /** 異常: 参照できないファイルを選んだ。本文の代わりに理由を出す */

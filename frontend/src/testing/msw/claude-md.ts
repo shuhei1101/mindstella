@@ -15,7 +15,7 @@ export const LOCAL_CLAUDE_MD = `# ローカルルール
 const WORKSPACES = "/home/u/.local/share/aituber/workspaces";
 const ORIGINALS = "/home/u/repo/aituber/.claude/worktrees/develop/content/node-docs/claude-md";
 
-const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, writable: true, ...file });
+const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, writable: true, outside_workspace: file.scope !== "workspace", git_tracked: false, ...file });
 
 /** 動画作成のワークスペースの CLAUDE.local.md */
 const LOCAL = fileOf({ id: "local", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.local.md` });
@@ -24,9 +24,9 @@ const LOCAL = fileOf({ id: "local", scope: "workspace", path: `${WORKSPACES}/vid
 export const CLAUDE_MD_FILES: readonly ClaudeMdFile[] = [
   fileOf({ id: "user", scope: "user", path: "/home/u/.claude-sub/CLAUDE.md", real_path: "/home/u/.claude/CLAUDE.md" }),
   fileOf({ id: "home", scope: "ancestor", path: "/home/u/CLAUDE.md" }),
-  fileOf({ id: "production", scope: "ancestor", path: `${WORKSPACES}/CLAUDE.md`, real_path: `${ORIGINALS}/production.md` }),
-  fileOf({ id: "video", scope: "ancestor", path: `${WORKSPACES}/video_creation/CLAUDE.md`, real_path: `${ORIGINALS}/video-creation.md` }),
-  fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md`, real_path: "/home/u/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md" }),
+  fileOf({ id: "production", scope: "ancestor", path: `${WORKSPACES}/CLAUDE.md`, real_path: `${ORIGINALS}/production.md`, git_tracked: true }),
+  fileOf({ id: "video", scope: "ancestor", path: `${WORKSPACES}/video_creation/CLAUDE.md`, real_path: `${ORIGINALS}/video-creation.md`, git_tracked: true }),
+  fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md`, real_path: "/home/u/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md", outside_workspace: true, git_tracked: true }),
   LOCAL,
 ];
 
@@ -36,6 +36,9 @@ export const CLAUDE_MD_IMPORTS: readonly ClaudeMdFile[] = [
   fileOf({ id: "import-a", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/docs/script-rules.md`, imported_by: "local" }),
   fileOf({ id: "import-b", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/docs/words.md`, imported_by: "import-a" }),
 ];
+
+/** CLAUDE.local.md が、ワークスペースの外のファイルを取り込んでいる */
+export const CLAUDE_MD_OUTSIDE_IMPORT: readonly ClaudeMdFile[] = [...CLAUDE_MD_FILES, fileOf({ id: "import-outside", scope: "workspace", path: "/home/u/rules/writing.md", imported_by: "local", outside_workspace: true })];
 
 /** CLAUDE.local.md がまだ無い */
 export const CLAUDE_MD_MISSING: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((file) => (file.id === "local" ? { ...file, status: "missing" } : file));

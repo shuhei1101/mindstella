@@ -5,7 +5,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 import { PathText } from "@/shared/components/path-text";
-import { affectsOthers, CLAUDE_MD_SCOPES, type ClaudeMdFile } from "@/shared/core/claude-md";
+import { CLAUDE_MD_SCOPES, type ClaudeMdFile } from "@/shared/core/claude-md";
 import { useOverflows } from "@/shared/hooks/use-overflows";
 
 import classes from "./claude-md-info.module.css";
@@ -42,19 +42,22 @@ type ClaudeMdInfoProps = {
 };
 
 /** 編集に関する補足。参照できないファイルは理由を本文に出すため、ここでは出さない */
-const noteOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }): string | null => {
-  if (file.status === "unreadable") return null;
-  if (!editable) return "書き込む権限がないため、画面から編集できません。";
-  return affectsOthers(file) ? "変更は、ほかのワークスペースにも適用されます。" : null;
+const notesOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }): string[] => {
+  if (file.status === "unreadable") return [];
+  if (!editable) return ["書き込む権限がないため、画面から編集できません。"];
+  return [
+    ...(file.outside_workspace ? ["変更は、ほかのワークスペースにも適用されます。"] : []),
+    ...(file.git_tracked ? ["保存した変更は、Git にコミットされません。"] : []),
+  ];
 };
 
 export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProps) => {
-  const note = noteOf({ file, editable });
+  const notes = brief ? [] : notesOf({ file, editable });
   return (
     <div className={classes.info}>
       <PathLine head={<OutlineBadge label={CLAUDE_MD_SCOPES.find((scope) => scope.key === file.scope)?.label ?? ""} className={classes.scope} />} name="パス" path={file.path} />
       {brief || file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
-      {brief || note === null ? null : <p className={classes.note}>{note}</p>}
+      {notes.map((note) => <p key={note} className={classes.note}>{note}</p>)}
     </div>
   );
 };
