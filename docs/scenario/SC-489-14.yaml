@@ -226,6 +226,116 @@ scenarios:
       - まだ無いフォルダに作ったワークスペースの直下に `CLAUDE.md` が無い
       - '`CLAUDE.md` を持つフォルダの `CLAUDE.md` の中身が、作成を呼ぶ前と同じである'
     test: test_normal_when_claude_md_imports_omitted
+  - name: 正常シナリオ（共通の決まりの原本を取り込む）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。端末の設定のみ、共通の決まりの原本を持つ一時フォルダの作業ツリーを指す
+      - name: 取り込むファイル
+        description: 呼ぶ側が `CLAUDE.md` へ取り込むファイルとして指定する、一時フォルダの 1 つのファイル
+      - name: ワークスペースの場所
+        description: 許可するフォルダの下の、まだ無いフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MindStella の API を呼ぶ側
+        participant WSM as ワークスペースの管理
+        participant WS as ワークスペース
+
+        CL->>WSM: フォルダと取り込むファイルを指定してワークスペースを作る
+        WSM->>WSM: 端末の設定から共通の決まりの原本の場所を決める
+        WSM->>WS: 正常シナリオと同じ記録・設定・docs/・README.md を作る
+        WSM->>WS: 直下に CLAUDE.md を作り、原本と、指定されたファイルを取り込む行を記載する
+        WSM-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - ワークスペースの直下の `CLAUDE.md` の 1 行目が原本を取り込む行で、2 行目が指定したファイルを取り込む行である
+      - '`CLAUDE.md` に、原本の本文が複製されていない'
+      - 原本のファイルの中身が、作成を呼ぶ前と同じである
+      - 同じフォルダでもう一度作成を呼んでも、取り込みの行が増えない
+    test: test_normal_when_shared_rules_configured
+  - name: 正常シナリオ（記録が既にあるワークスペースに共通の決まりの原本を取り込む）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。端末の設定のみ、共通の決まりの原本を持つ一時フォルダの作業ツリーを指す
+      - name: 作成済みのワークスペース
+        description: 原本を取り込む行の無い `CLAUDE.md` を直下に持つワークスペース
+        notes: '`CLAUDE.md` は、見出し `# ローカルルール` と、対象・決まり・出典の表を持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MindStella の API を呼ぶ側
+        participant WSM as ワークスペースの管理
+        participant WS as ワークスペース
+
+        CL->>WSM: 記録が既にあるフォルダを指定してワークスペースを開く
+        WSM->>WS: CLAUDE.md の先頭に、原本を取り込む行のみを追加する
+        WSM-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`CLAUDE.md` の 1 行目が原本を取り込む行である'
+      - '`CLAUDE.md` の追加した行より後ろが、開く前の中身と一字一句同じである'
+    test: test_normal_when_shared_rules_added_to_existing
+  - name: 正常シナリオ（共通の決まりの原本が無い）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。端末の設定のみ、共通の決まりの原本を持たない一時フォルダを指す
+      - name: ワークスペースの場所
+        description: 許可するフォルダの下の、まだ無いフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MindStella の API を呼ぶ側
+        participant WSM as ワークスペースの管理
+        participant WS as ワークスペース
+
+        CL->>WSM: フォルダを指定してワークスペースを作る
+        WSM->>WSM: 原本のファイルが無いことをログに記録する
+        WSM->>WS: 正常シナリオと同じ記録・設定・docs/・README.md を作る
+        WSM-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作成のツールがエラーを返却せず、正常シナリオの期待値を全て満たす
+      - ワークスペースの直下に `CLAUDE.md` が無い
+      - 常駐サーバーのログに、参照した原本のパスと、ファイルが無いことが残る
+    test: test_normal_when_shared_rules_missing
+  - name: 正常シナリオ（共通の決まりの原本の場所を変更した後に開く）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。端末の設定のみ、共通の決まりの原本を持つ一時フォルダの作業ツリーを指す
+      - name: 作成済みのワークスペース
+        description: 変更前の場所の原本を取り込む行と、呼ぶ側が指定したファイルを取り込む行と、決まりの表を持つ `CLAUDE.md` を直下に持つワークスペース
+        notes: 端末の設定が変更前の場所を指す状態で作成し、作成の後に設定を変更後の場所へ書き換える。変更前の場所の原本は残す
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MindStella の API を呼ぶ側
+        participant WSM as ワークスペースの管理
+        participant WS as ワークスペース
+
+        CL->>WSM: 記録が既にあるフォルダを指定してワークスペースを開く
+        WSM->>WS: 変更前の原本を取り込む行を、変更後の原本を取り込む行に置き換える
+        WSM-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`CLAUDE.md` の 1 行目が変更後の原本を取り込む行で、変更前の原本を取り込む行が無い'
+      - 呼ぶ側が指定したファイルを取り込む行と、決まりの表が、開く前と同じである
+    test: test_normal_when_shared_rules_path_changed
 lead: MindStella の API のワークスペースの作成が、許可するフォルダの下に、1 つの話し合いのフォルダ（ワークスペース）の記録を既定の設定で新しく作る単一ユースケース。題名・プレイブックなどの設定は、作った後に設定の更新で書く。
 issue: 3
 primary_actor: MindStella の API を呼ぶ側（外部のアプリ・起動のコマンド・`create_workspace` を呼ぶセッション）
@@ -237,7 +347,7 @@ preconditions:
   - プラグイン mindstella がインストールされている
   - 常駐サーバーが起動している
   - 渡すフォルダが、設定で許可するフォルダの下にある
-success_guarantee: 指定したフォルダの直下に本文のフォルダ `docs/` があり、`.mindstella/` に、既定の設定とワークスペースの ID を持つ `config.yaml` と、空の種類ごとの YAML・プラグインのバージョンを書いた `mindstella-version.ini`・記録を project-index で配信する設定があり、全ての YAML がスキーマに合う。
+success_guarantee: 指定したフォルダの直下に本文のフォルダ `docs/` があり、`.mindstella/` に、既定の設定とワークスペースの ID を持つ `config.yaml` と、空の種類ごとの YAML・プラグインのバージョンを書いた `mindstella-version.ini`・記録を project-index で配信する設定があり、全ての YAML がスキーマに合う。端末の設定に共通の決まりの原本の場所があれば、直下の `CLAUDE.md` が原本を取り込む。
 minimal_guarantee: 移す前の構造のワークスペースがあるときと、記録の無いフォルダの直下に `docs/`・`files/` が既にあるときは、フォルダの中身を書き換えない。記録が既にあるフォルダは再作成せずに開く（単一ユースケース『外部のアプリから起動する』）。
 test_file: tests/e2e/単一ユースケース/test_workspace_create.py
 refs:
@@ -245,4 +355,5 @@ refs:
 notes:
   既定の設定: 既定の設定の値は、インターフェース定義で決める
   画面の URL: ホームの設定に画面の公開 URL の基底があれば、返却する画面の URL はその基底にワークスペースのプレビューのパス（`/w/{workspace}/`）を付けた URL にする（単一ユースケース『作業の完了を通知する』の通知の URL と同じ）。無ければ `127.0.0.1` の URL にする
+  共通の決まりの原本: 全てのワークスペースに共通の決まりは、mindstella のリポジトリにある原本 1 つで持つ。端末の設定に、原本を参照する作業ツリーのパスがあれば、ワークスペースの直下の `CLAUDE.md` の先頭に、原本を取り込む行を追加する。原本の本文は複製しないため、原本を修正すると、次に Claude Code が `CLAUDE.md` を読み込む時点（起動・再開）から全てのワークスペースに反映される。原本の配置先は、リポジトリの `plugins/mindstella/content/workspace-rules.md` とする。取り込みの行は、ワークスペースの作成と、MindStella のセッションの起動（作成・再起動）の直前に、無ければ追加し、ほかの行は変更しない。作成済みのワークスペースは、次にセッションを起動した時点から原本を取り込む。端末の設定のパスを変更した場合は、変更前の原本を取り込む行を、変更後の行に置き換える。呼ぶ側や利用者が記載した取り込みの行は置き換えない。原本の行は、パスの末尾が原本の配置先と一致する取り込みの行として見分ける。設定が無い場合と原本が無い場合は、取り込みの行を変更せずに作成・起動を続ける。呼ぶ側が指定する取り込むファイルとは独立に動作する。原本の指定を必要としないシナリオでは、端末の設定に原本の場所を持たせない
 visibility: internal

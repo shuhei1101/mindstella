@@ -1,0 +1,83 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 'mdmark の依存の宣言と id: のリンク先の報告は、公開済みの配布物で実行して確認済み。CLAUDE.md の取り込みは #821 で確認済みで、未検証の技術機構に依存しないため対象外'
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、変更が見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無く、変わる画面のモックのみを作るため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-49・SC-489-6・SC-489-40・SC-489-46・SC-489-18・SC-721-1・SC-489-34・SC-489-43・SC-489-36・SC-489-28・SC-489-14・SC-797-1・SC-489-30・SC-531-1・SC-582-1・SC-489-31 にシナリオを追加し、SC-489-11・SC-489-26 の補足を変更
+    updated_by: planner
+    updated_at: '2026-12-26T13:57:24.608001+00:00'
+  - process: モック作成
+    status: done
+    note: ページの切り替え（カード・ボード・表）と、設定の画面の検査の項目
+    updated_by: planner
+    updated_at: '2026-12-26T15:50:10.864141+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1・ER-531-1・CFG-489-1 を変更し、SC-489-14・SC-489-43 の補足を決定に合わせて変更
+    updated_by: planner
+    updated_at: '2026-12-26T15:53:14.889386+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: '既存の MCP ツールへの引数の追加で、MCP サーバーの設計書と説明文の YAML が無く、要件が移行を含まないため対象外。引数はインターフェース定義、説明文はモジュール構成で扱う（MCP サーバーの設計書の新規作成は #656）'
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローを追加しないため対象外（既存の record・on-comment の工程の変更は、単一ユースケースとインターフェース定義『エージェントフローの参照』で扱う）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 部品設計
+    status: todo
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: 用語集・project-index.yaml・公開ドキュメント・共通の決まりの原本
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

@@ -699,6 +699,83 @@ scenarios:
       - '`commit` が成功し、まとまりが A-2 を追加した項目に、A-1 を変えた項目に持つ'
       - 結果に、A-1 の警告が無い
     test: test_normal_when_unchanged_body_has_warnings
+  - name: 正常シナリオ（図のノードの使用できないリンク先を修正してまとめる）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を起動し、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、設定に mdmark のバージョンを持たないワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した、応答の途中の MindStella のセッションの `session_id` で呼ぶ
+      - name: 資料の本文
+        description: ノードのリンク先に `id:` で始まる値を 1 か所持つ mdmark の図の Markdown
+        notes: プレビューは `id:` のリンク先を解決しないため、描いた図に警告が出る
+      - name: mdmark の点検
+        description: mdmark の点検を実行できる状態の環境
+        notes: 取得する mdmark は、CLI の依存を宣言するバージョンにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant MS as MindStella の MCP
+        participant PI as project-index
+        participant WS as ワークスペース
+
+        CC->>PI: 図を持つ資料 A-1 を書き込む
+        PI->>WS: docs.yaml と A-1 の本文を書き込む
+        CC->>MS: commit
+        MS->>MS: 変更した本文を点検する
+        MS-->>CC: 拒否（図のノードのリンク先の警告）
+        CC->>PI: A-1 の図のリンク先を URL に修正する
+        CC->>MS: commit
+        MS->>WS: まとまりを書き込む
+        MS-->>CC: まとまりの ID
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `commit` がエラーを返却し、本文に、A-1 の ID・ファイル・行と、使用できないリンク先を持つノードと、使用できるリンク先がある
+      - 1 回目の `commit` の後、まとまりが増えていない
+      - 2 回目の `commit` が成功し、まとまりが A-1 を追加した項目に持つ
+    test: test_normal_when_map_id_link_fixed
+  - name: 正常シナリオ（指定した mdmark のバージョンが依存を宣言しない）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を起動し、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、設定の mdmark のバージョンに、CLI の依存を宣言しないタグを指定したワークスペース
+        notes: '`v0.17.2` を指定する'
+      - name: MindStella のセッション
+        description: 状態に登録した、応答の途中の MindStella のセッションの `session_id` で呼ぶ
+      - name: mdmark の点検
+        description: 24 以上の Node.js と `npm` が常駐サーバーの `PATH` にあり、npm のレジストリに届く環境
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant MS as MindStella の MCP
+        participant PI as project-index
+        participant WS as ワークスペース
+
+        CC->>PI: 資料 A-1 を書き込む
+        CC->>MS: commit
+        MS->>MS: 指定したバージョンの mdmark では点検できないと判定する
+        MS->>WS: まとまりを書き込む
+        MS-->>CC: まとまりの ID と、点検できない理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`commit` が成功し、まとまりが A-1 を追加した項目に持つ'
+      - 結果に、指定した mdmark のバージョンでは点検できないことと、点検できるバージョンの指定方法がある
+      - 次の `commit` で、A-1 を変更していなければ、同じ理由が返却されない
+    test: test_normal_when_mdmark_without_dependencies
+    notes:
+      前提にした案: 要件の `未確定` のうち、点検できない端末と同じ扱いにする案（推奨の A）で記載した。インターフェース定義設計で決める
 lead: MindStella のセッションが、会話で出た検討事項・タスク・調査・資料・用語・メモ・会話ログを、MindStella の MCP で ID を取ってから project-index の書き込みでワークスペースに追加し、後から修正する単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション

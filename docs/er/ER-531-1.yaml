@@ -444,7 +444,7 @@ tables:
         title: 配布物と依存
         type: object
         not_null: true
-        description: '`@shuhei_nishikawa/mdmark`・`yaml`・`esbuild`。CLI の本体は `@shuhei_nishikawa/mdmark/dist/cli.js`'
+        description: '`@shuhei_nishikawa/mdmark` と、そのパッケージが宣言する依存（`yaml`・`esbuild`）。CLI の本体は `@shuhei_nishikawa/mdmark/dist/cli.js`'
       - name: (フォルダの更新時刻)
         title: 最後の使用
         type: string

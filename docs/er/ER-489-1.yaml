@@ -34,6 +34,9 @@ er:
           name: body
           key: FK
           comment: '参照: 本文.ファイル名'
+        - type: string
+          name: id
+          key: PK
     - name: 調査
       columns:
         - type: string
@@ -126,6 +129,15 @@ er:
         - type: string
           name: source・ref・path
           key: PK
+    - name: スレッド
+      columns:
+        - type: string
+          name: id
+          key: PK
+        - type: array
+          name: posts（feedback）
+          key: FK
+          comment: '参照: タスク.id'
   relations:
     - from: 検討事項
       to: 検討事項
@@ -288,11 +300,18 @@ er:
       from_cardinality: 0..1
       to_cardinality: 0..n
       label: ほかの配信元のブランチの文書。複数のワークスペースの資料が指せる
+    - from: タスク
+      to: スレッド
+      from_column: id
+      to_column: posts（feedback）
+      from_cardinality: 0..n
+      to_cardinality: 0..n
+      label: 指摘の登録先
 tables:
   - name: config.yaml
     title: 設定
     datastore: YAML
-    summary: ワークスペースの ID・進め方の文書・題名・話し合いの概要・関連する場所・変更履歴を保持する回数・表示の既定・絞り込みのプリセット・プレビューの配信のポート・圧縮の後に注入する文書
+    summary: ワークスペースの ID・進め方の文書・題名・話し合いの概要・関連する場所・変更履歴を保持する回数・表示の既定・絞り込みのプリセット・プレビューの配信のポート・圧縮の後に注入する文書・指摘の登録漏れの確認
     scale: 1 件
     access: 全件
     columns:
@@ -355,6 +374,12 @@ tables:
         type: array
         description: 任意。MindStella のセッションの会話が圧縮された後に、SessionStart のフックが注入文へ本文を入れる Markdown の文書のパスの並び。要素は 1 字以上で改行を含まない重ならない文字列で、相対パスはワークスペースの直下から、絶対パスはそのまま指す。並びの順に入れ、無いか空の並びなら文書を入れない。`update_settings` が書き換え、書き換えた後の次の圧縮から入る。ファイルがあるかは書き換えるときに確認せず、注入するときに読み込めなければパスと理由を注入文に示す
         example: '[docs/進め方.md, /home/user/notes/決まり.md]'
+      - name: feedback_check
+        title: 指摘の登録漏れの確認
+        type: object
+        description: 任意。利用者の書き込みを取り込んだスレッドごとに、指摘をタスクに登録したかの指定を求めるかの設定。`enabled`（真偽値。真の場合、指定の無い書き込みが残る間は、手番を返す `commit` を拒否する）を持つ。キーが無ければ無効として扱う。『ワークスペースの作成』は書き込まず、`update_settings` と設定の画面が書き込む
+        example: '{enabled: true}'
+        notes: 任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `config.yaml` は、キーを追加する前のバージョンのスキーマに合わない（前のバージョンへ戻す場合は、先にキーを削除する）
   - name: plugins/mindstella/skills/mindmap/schemas/common.schema.json
     title: 共通のキー
     datastore: JSON
@@ -1045,7 +1070,7 @@ tables:
   - name: threads.yaml
     title: スレッド
     datastore: YAML
-    summary: 利用者と AI が書き込みを積むスレッド。状態・タグ・要約・クローズとオープンへの戻しの記録・残す指定を持つ
+    summary: 利用者と AI が書き込みを積むスレッド。状態・タグ・要約・クローズとオープンへの戻しの記録・残す指定・指摘の登録の指定を持つ
     primary_key: id
     scale: ~1000
     growth: まとめて送信した新規スレッドの分と、AI が立てるたびに 1 件追加する。書き込みは返信のたびに追加する
@@ -1228,6 +1253,48 @@ tables:
         type: boolean
         not_null: false
         description: AI の残す指定を利用者の画面に出したか。`set_thread_status` が `false` で書き、`commit` がキーを削除する。キーが無ければ公開済み。利用者の指定はキーを持たない。`false` の間、利用者の画面は残す指定の無いスレッドとして出す
+      - name: posts[].feedback
+        title: 指摘の登録
+        type: object
+        not_null: false
+        description: 利用者の書き込みのみが持つ。取り込んだ書き込みの指摘を、タスクに登録したかの指定。指摘の登録漏れの確認（`config.yaml` の `feedback_check`）が無効な間に、指定なしで取り込んだ書き込みはキーを持たない
+        example: "{status: registered, tasks: [T-1], at: '2026-10-12T03:00:00+00:00'}"
+        notes: |-
+          - 書き込むのは、`reply`・`set_thread_status`・`update_thread` と、手番を返す `commit` のみ
+          - 指定は、同じ呼び出しで取り込んだ書き込みと、同じスレッドの未指定（`pending`）の書き込みの全てに記録する。どちらも無ければ、最後に取り込んだ書き込みの指定を置き換える。取り込んだ書き込みが 1 件も無いスレッドには指定できない
+          - 確認が有効な間に、指定なしで取り込んだ書き込みは `pending` にする。確認を有効にする前に取り込んだ書き込みは対象にしない
+          - 手番を返す `commit` は、確認が有効な場合、`pending` の書き込みを持つスレッドがあれば拒否する。無効な場合は拒否せず、成功した際に `pending` のキーを削除する
+          - 指定は、確認が無効な場合も記録する
+          - 利用者の画面には出さず、公開の対象にしない
+          - 任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `threads.yaml` は、キーを追加する前のバージョンでは読み込めない（前のバージョンへ戻す場合は、先にキーを削除する）
+      - name: posts[].feedback.status
+        title: 指定の状態
+        type: string
+        not_null: true
+        description: 指摘の登録を指定したか
+        enum_values: "'pending'（未指定） / 'registered'（タスクに登録した） / 'none'（登録する指摘が無い）"
+        notes: |-
+          遷移は次の表のとおり。取り込んだ書き込みの最初の状態は、`posts[].feedback` のキー無し。
+
+          | 元 | 先 | きっかけ |
+          | --- | --- | --- |
+          | キー無し | `pending` | 確認が有効な間に、指定なしで取り込む |
+          | キー無し・`pending` | `registered`・`none` | 指定する |
+          | `registered`・`none` | `registered`・`none` | 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ） |
+          | `pending` | キー無し | 確認が無効な間に、手番を返す `commit` が成功する |
+      - name: posts[].feedback.tasks
+        title: 登録先のタスク
+        type: array
+        not_null: false
+        description: 指摘を登録したタスクの ID。重複しない 1 件以上。`status` が `registered` の場合のみ持つ
+        example: '[T-1]'
+        notes: 指定する時点で `tasks.yaml` にある ID のみを受け付ける。後で削除されたタスクの ID は残し、再確認しない
+      - name: posts[].feedback.at
+        title: 指定した日時
+        type: string
+        not_null: false
+        description: UTC のタイムゾーン付き ISO 8601。`status` が `pending` の場合は持たない
+        example: '2026-10-12T03:00:00+00:00'
   - name: edits.yaml
     title: 保存待ちの編集
     datastore: YAML
@@ -1355,17 +1422,22 @@ tables:
   - name: CLAUDE.md
     title: ワークスペースルール
     datastore: ファイル
-    summary: AI に覚えておかせる、このワークスペースだけの決まりを持つ Markdown
+    summary: AI に覚えておかせる、このワークスペースだけの決まりを持ち、共通の決まりの原本を取り込む Markdown
     scale: ~100 行
-    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのワークスペースルールのペインで書き換える。ワークスペースの作成が、取り込むファイルの指定で先頭へ `@{パス}` の行を追加する
+    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのワークスペースルールのペインで書き換える。ワークスペースの作成が、取り込むファイルの指定で先頭へ `@{パス}` の行を追加する。ワークスペースの作成とセッションの起動が、共通の決まりの原本を取り込む行を追加する
     deletion: 実態に合わなくなった決まりと、仕組みに入った決まりの行を削除する
     access: 全文
-    description: '`.mindstella/` の外の、ワークスペースの直下に置く。MindStella のセッションはワークスペースを作業場所に起動するので、Claude Code が起動・再開のときに読み込む。常駐サーバーは、『ワークスペースの作成』で取り込むファイルを指定されたときだけ作り、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』と、『ワークスペースの作成』（先頭への取り込みの行の追加だけ）。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』だけが監視する。`.mindstella/rules.yaml` の決まりとは別のファイル'
+    description: '`.mindstella/` の外の、ワークスペースの直下に置く。MindStella のセッションはワークスペースを作業場所に起動するので、Claude Code が起動・再開のときに読み込む。常駐サーバーは、『ワークスペースの作成』で取り込むファイルを指定されたときと、共通の決まりの原本を取り込むときだけ作り、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』と、『ワークスペースの作成』とセッションの起動（取り込みの行の追加と、原本を取り込む行の置き換えだけ）。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』だけが監視する。`.mindstella/rules.yaml` の決まりとは別のファイル'
     columns:
       - name: (本文)
         title: 本文
         type: string
-        description: 決まりを、対象（決まりを適用する場面）・決まり（守らせる内容）・出典（決まりが生まれた場所）の表で持つ Markdown。決まりだけが必須で、対象・出典は空にできる。先頭に、ほかのファイルを取り込む `@{パス}` の行（パスは `/` で始まる絶対パスか `~/` で始まるパス。1 行 1 ファイルで重ならない）を持てる
+        description: 決まりを、「開発ルール」（区分・ルール・備考）・「暫定ルール」（区分・ルール・削除条件）・「用語」（区分・用語・説明）の 3 つの表で持つ Markdown。ルール・削除条件・用語・説明が必須で、区分・備考は空にできる。前の書式（対象・決まり・出典の 1 つの表）も、書き換えずにそのまま使用する。先頭に、ほかのファイルを取り込む `@{パス}` の行（パスは `/` で始まる絶対パスか `~/` で始まるパス。1 行 1 ファイルで重ならない）を持てる
+        notes: |-
+          - 共通の決まりの原本を取り込む行は `@{repository.path}/plugins/mindstella/content/workspace-rules.md`（`repository.path` は設定『サーバー』のキー。設定の文字列のまま記載し、末尾の `/` は除く）
+          - 原本を取り込む行は、`@` で始まり、パスの末尾が `/plugins/mindstella/content/workspace-rules.md` の行で見分ける。ほかの場所には記録しない
+          - `~` を展開したパスが今の設定と同じ行があれば変更しない。異なる行のみがあれば、最初の行を同じ位置で今の設定の行に置き換え、残りの該当する行を削除する。該当する行が無ければ先頭に追加する
+          - 末尾が該当しない取り込みの行は、呼ぶ側か利用者が記載した行として変更しない
     refs:
       - IF-797-1#
       - IF-489-30#

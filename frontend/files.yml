@@ -214,6 +214,27 @@ files:
   related:
   - to: frontend/src/shared/components/confirm-dialog.tsx
     type: tests
+- path: src/shared/components/list-pager.module.css
+  name: 一覧のページの切り替えのスタイル
+  description: 一覧のページの切り替えの件数・番号・マーカーのスタイルを受け持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - topic:ページ
+- path: src/shared/components/list-pager.stories.tsx
+  name: 一覧のページの切り替えのストーリー
+  description: 一覧のページの切り替えの状態（先頭・途中・末尾・変更のあるページ・小さい表示・件数の多い場面）を並べたストーリーで、見た目を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ページ
+- path: src/shared/components/list-pager.tsx
+  name: 一覧のページの切り替え
+  description: 一覧の件数・今の範囲・ページの番号と、変更のある項目を含むページのマーカーを描く部品で、ページの切り替えの見た目と操作を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  - topic:ページ
+  - topic:一覧
 - path: src/shared/components/modal-background-inert.test.tsx
   name: モーダルの背面の inert の単体テスト
   description: モーダルを開いている間に背面へ inert を付ける部品の振る舞いを確認する単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -328,6 +349,12 @@ files:
   related:
   - to: MOD-489-101
     type: implements
+- path: src/shared/core/paging.ts
+  name: 一覧をページに分ける計算
+  description: 1 ページの件数と、並びから 1 ページの項目を取り出す計算・項目を含むページの計算を受け持ち、ページの分け方を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - topic:ページ
 - path: src/shared/core/status-marks.ts
   name: 状態のマーカーの形状
   description: 状態ごとのマーカーの SVG の中身と、React の外で組む本文のツールチップに置く SVG の要素を返す関数。状態のマーカーの形状を変えるときに読む。
@@ -5752,6 +5779,13 @@ files:
   related:
   - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
     type: see_also
+- path: src/app/preview-shell-pager.stories.tsx
+  name: 外枠の中の一覧のページの切り替えのストーリー
+  description: プレビューの外枠の中で、一覧のページの切り替えと画面の下の通知を同時に出すストーリーで、通知とページの切り替えの位置を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
 - path: src/app/preview-shell-thread.stories.tsx
   name: スレッドのパネルのストーリー
   description: プレビューの外枠の上にスレッドとコメントの一覧のパネルを開いたストーリー（保持の状態と、データの量の場面）。スレッドの画面の状態を追加・変更するときに参照する。

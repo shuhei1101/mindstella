@@ -22,3 +22,12 @@
 .addItemButton {
   margin-left: auto;
 }
+
+/* 一覧の行が少ないページでも、画面の下端に留める */
+.pager {
+  margin-top: auto;
+
+  &:empty {
+    display: none;
+  }
+}

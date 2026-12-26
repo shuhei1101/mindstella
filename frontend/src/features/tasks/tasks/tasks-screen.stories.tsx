@@ -12,6 +12,13 @@ import { InStoryRouter } from "@/testing/story-router";
 const WithDrawer = () => <TasksScreen drawerOpen onCloseDrawer={() => undefined} />;
 const WithoutDrawer = () => <TasksScreen drawerOpen={false} onCloseDrawer={() => undefined} />;
 
+/** 画面の外枠と同じく窓の高さに収めたボード。ページの切り替えが下端に留まる場面に使用する */
+const FramedBoard = () => (
+  <div style={{ display: "flex", flexDirection: "column", height: "100dvh" }}>
+    <WithoutDrawer />
+  </div>
+);
+
 const respond = () => { worker.use(http.get("*/api/records", () => HttpResponse.json(STORY_RECORDS))); };
 
 /** 除外を含む「画面の設計」の式 */
@@ -74,6 +81,29 @@ export const DrawerExprNarrow: Story = { ...NARROW, args: { path: `/?tab=tasks&t
 
 /** ボード */
 export const Board: Story = { args: { screen: WithoutDrawer } };
+
+/** 完了のタスク 120 件と未着手のタスク 2 件。完了の列のみをページに分け、未着手の列にはページの切り替えを出さない */
+const pagedTasks = [
+  ...Array.from({ length: 120 }, (_, at) => ({ id: `T-${String(at + 1)}`, title: `完了した作業 ${String(at + 1)}`, status: "完了", task_type: "作業", tags: [], created: "2026-11-21T00:00:00+00:00", updated: "2026-11-21T00:00:00+00:00" })),
+  ...[121, 122].map((n) => ({ id: `T-${String(n)}`, title: `これから着手する作業 ${String(n)}`, status: "未着手", task_type: "作業", tags: [], created: "2026-11-21T00:00:00+00:00", updated: "2026-11-21T00:00:00+00:00" })),
+];
+
+const respondPaged = () => { worker.use(http.get("*/api/records", () => HttpResponse.json({ ...STORY_RECORDS, tasks: pagedTasks }))); };
+
+/** 状態の列ごとのページ。列の見出しは全てのページの件数を出し、番号は完了の列の下端に留まる */
+export const BoardPaged: Story = { args: { screen: FramedBoard }, beforeEach: respondPaged };
+
+/** 完了の列を 3 ページ目に切り替えた。未着手の列は変わらない */
+export const BoardPagedTurned: Story = {
+  args: { screen: FramedBoard },
+  beforeEach: respondPaged,
+  play: async ({ canvasElement }) => {
+    const pager = within(await within(canvasElement).findByRole("navigation", { name: "完了の列のページ" }));
+    await userEvent.click(await pager.findByRole("button", { name: "3 ページ" }));
+    await expect(await within(canvasElement).findByText("完了した作業 120")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("これから着手する作業 121")).toBeInTheDocument();
+  },
+};
 
 /** mdmark を待つ間（1 秒以上）。ボードの位置に読み込み中の表示を出す。表示形式の切り替えと絞り込みは使用できる */
 export const BoardLibraryLoading: Story = {
