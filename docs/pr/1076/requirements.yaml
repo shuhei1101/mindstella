@@ -40,8 +40,8 @@ use_cases:
       - docs/scenario/SC-489-49.yaml
   - kind: single
     scenario: docs/scenario/SC-721-1.yaml
-    impact: following
-    detail: お気に入りを先頭に並べてからページに分ける動作に追随する
+    impact: changed
+    detail: 別のページの項目をお気に入りにすると、1 ページ目の先頭に並ぶシナリオを追加する
     depends_on:
       - docs/scenario/SC-489-49.yaml
   - kind: single
