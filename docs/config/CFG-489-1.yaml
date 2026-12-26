@@ -8,7 +8,7 @@ settings:
     type: str
     required: false
     default: ~/.mindmap/venv
-    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python で決まりと文書を読み込む。MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
+    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python でセッションプロンプトと文書を読み込む。MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
     env_var: MINDSTELLA_VENV
     reload: restart
     status: implemented
@@ -423,42 +423,6 @@ settings:
       - IF-531-1#
     introduced:
       pr: 733
-  - key: rules
-    title: 毎回守らせる決まりの並び
-    file: ~/.config/mindstella/rules.yaml
-    type: list
-    required: true
-    description: MindStella のセッションに毎回守らせる決まり。並びの順に注入文と入力の「必ず守ること」に並べる。空の並びにすると共通の決まりを入れない
-    missing: ファイルが無いときは常駐サーバーが起動時に最初の決まり 5 件で作る。中身が空（YAML が `null`）のときはログに残さず 0 件として扱う。中身があってキーが無いときはスキーマに合わないとしてログに残し、0 件として扱う
-    reload: immediate
-    visibility: user
-    refs:
-      - SC-489-26#
-      - SC-489-3#
-      - SC-605-1#
-    reason: 毎回守らせる決まりを利用者が YAML で書き換えられるようにする。全てのワークスペースに共通の決まりは端末ごとの値なので MindStella の設定のフォルダに置く（#734）
-  - key: rules[].content
-    title: 決まりの内容
-    file: ~/.config/mindstella/rules.yaml
-    type: str
-    required: true
-    description: 守らせることを 1 つの文で記載する。空の文字列はスキーマに合わない
-    reload: immediate
-    visibility: user
-    refs:
-      - SC-489-26#
-  - key: rules[].note
-    title: 決まりの補足
-    file: ~/.config/mindstella/rules.yaml
-    type: str
-    required: false
-    default: なし
-    description: 内容を守るときの前提や例。注入文と入力では、内容の下に並べる
-    missing: 内容だけを並べる
-    reload: immediate
-    visibility: user
-    refs:
-      - SC-489-26#
   - key: MINDSTELLA_LOG_FILE
     title: ログのファイル
     file: 環境変数
@@ -513,10 +477,10 @@ settings:
     type: str
     required: false
     default: なし
-    description: 共通の決まりの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス。指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` に、作業ツリーの `plugins/mindstella/content/workspace-rules.md` を取り込む行を記載する
-    missing: 取り込みの行を追加・変更しない（既にある行は残す）
+    description: ワークスペースルールの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス。指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` を、作業ツリーの `plugins/mindstella/content/workspace-rules.md` を指すシンボリックリンクとして配置する
+    missing: リンクを配置・変更しない（既にあるリンクは残す）
     reload: restart
-    allowed: '`/` か `~/` で始まり、空白文字（改行を含む）と `\` を含まないパス（Claude Code の取り込みの行は、空白でパスが途切れるため）。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、取り込みの行を記載する時点で確認する'
+    allowed: '`/` か `~/` で始まるパス。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、リンクを配置する時点で確認する'
     reason: 原本を直コミットで修正するブランチを取り出した作業ツリーを直接指定すると、修正がすぐに反映され、worktree の配置に依存しない。端末ごとに変わる値のため、ホームの設定に配置する
     status: planned
     visibility: user
@@ -530,9 +494,15 @@ files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底と、mindstella のリポジトリの作業ツリーのパス
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+  - file: ~/.config/mindstella/session-prompts.md
+    manages: 全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）
+    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。ワークスペースのセッションプロンプト（ER 図『ワークスペース』の `session-prompts.md`）の前に、空行を 1 行挟んで結合する。ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+  - file: ~/.config/mindstella/turn-prompts.md
+    manages: 全てのワークスペースの MindStella のセッションに、コメント・案の選択が届くたびに入力する文書（ターンプロンプト）
+    notes: コメント・案の選択が届いたときの入力のたびに読む（書き換えたら次の入力から入る）。場所・形式・結合の順・無いときと読み込めないときの扱いは、`session-prompts.md` と同じ
   - file: ~/.config/mindstella/rules.yaml
-    manages: 全てのワークスペースの MindStella のセッションに毎回守らせる決まり
-    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/rules.yaml`。SessionStart の注入と、コメント・案の選択が届いたときの入力のたびに読む（決まりを書き換えたら次の注入・入力から入る）。常駐サーバーが起動時に、無ければプラグインが持つ最初の決まりで作り、あれば書き換えない。YAML として読めないときとスキーマ（プラグインの `skills/mindmap/schemas/rules.schema.json`）に合わないときは、常駐サーバーのログに残してこのファイルの決まりを 0 件として扱う。ワークスペースだけの決まり（ER 図『ワークスペース』の `rules.yaml`）の前に並べる。Git の外に置き、利用者が書き換える'
+    manages: なし（前のバージョンの、毎回守らせる決まりのファイル。使用しない）
+    notes: 常駐サーバーは、起動時に有無と中身のみを確かめ、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。YAML として読み込めないときも、決まりが残っているものとして扱う。書き換えず、削除しない
 visibility: internal
 notes:
   環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。`mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
