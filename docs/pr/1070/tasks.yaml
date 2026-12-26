@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T12:01:55.558133+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-797-1〜4 の題名・識別子・ファイルのパスと、追随する 35 件・目次の呼び名を変更し、MOD-489-164 に移し替えの手順 15〜18 を追加
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:20.711164+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成

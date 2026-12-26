@@ -288,163 +288,243 @@ docs:
   - page: docs/module/MOD-797-1.py.yaml
     new: false
     change: 題名・ファイルのパス・関数・定数の名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-797-2.tsx.yaml
     new: false
     change: 題名・ファイルのパス・部品の名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-797-3.tsx.yaml
     new: false
     change: 題名・ファイルのパス・部品の名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-797-4.ts.yaml
     new: false
     change: 題名・ファイルのパス・フックの名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-2.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-5.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-6.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-10.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-14.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-22.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-24.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-37.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-74.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-77.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-83.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-88.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-104.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-109.ts.yaml
     new: false
     change: 定数と向け先の表示の名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-120.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-125.ts.yaml
     new: false
     change: query の名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-129.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-147.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-149.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-155.py.yaml
     new: false
     change: 呼び名・識別子・応答のキーを変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-156.yaml
     new: false
     change: 構成図のモジュール名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-162.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-165.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-169.py.yaml
     new: false
     change: API のパスと識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-170.yaml
     new: false
     change: ファイルの並びのフォルダ名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-189.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-489-190.py.yaml
     new: false
     change: エラーの名前を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-531-3.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-817-1.py.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-943-3.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-988-1.tsx.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-991-1.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-1024-1.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-1024-2.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/MOD-1031-1.ts.yaml
     new: false
     change: 呼び名と識別子を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/module/index.yaml
     new: false
     change: MOD-797-1・MOD-797-2・MOD-797-4 の行の概要を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/guide/エージェントフロー.md
     new: false
     change: record の工程の名前と説明を変更
@@ -476,7 +556,9 @@ docs:
   - page: docs/module/MOD-489-164.yaml
     new: false
     change: v0.14.0 の手順に target の値の書き換えを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:07:19.202331+00:00'
   - page: docs/interface/IF-489-52.yaml
     new: false
     change: v0.14.0 の手順 15〜18（target の値の書き換え）とフローを追加し、既存のフローの手順の件数を変更
