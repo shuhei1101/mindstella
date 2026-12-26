@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 記録の保存値 `local-rule` の移し替え
+    decision: 記録の `target` の保存値を `workspace-rule` に変更し、既存の記録は常駐サーバーがワークスペースを読み込む際に自動で書き換える（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: d7cc9e55
+    thread: https://github.com/shuhei1101/mindstella/pull/1070#discussion_r5060319035

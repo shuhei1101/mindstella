@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T11:39:38.183571+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-797-1 の API のパス・IF-489-31 の応答のキー・target の値・呼び名を変更し、IF-489-52 に移し替えの 4 手順とフロー、IF-489-70 に端末に残した録音の扱いを追加
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:03.819132+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツールと引数を変えず、MCP サーバーの設計書と説明文の YAML も無いため対象外

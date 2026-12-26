@@ -90,67 +90,99 @@ docs:
   - page: docs/interface/IF-797-1.yaml
     new: false
     change: 題名・API のパス・応答の名前・エラーの説明を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-6.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-8.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-11.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-13.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-14.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-23.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-24.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-26.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-29.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-30.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-31.yaml
     new: false
     change: 応答のキー local_rule と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-42.yaml
     new: false
     change: target の値と呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-44.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: ペインの呼び名と識別子を変更
-    status: todo
+    change: ペインの呼び名・識別子を変更し、前の値を持つ録音の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/interface/index.yaml
     new: false
     change: ローカルルールの読み取りの行の概要を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/component/CMP-489-6.tsx.yaml
     new: false
     change: 呼び名を変更
@@ -415,8 +447,10 @@ docs:
     status: todo
   - page: docs/interface/IF-489-52.yaml
     new: false
-    change: target の値の書き換えのフローを追加
-    status: todo
+    change: v0.14.0 の手順 15〜18（target の値の書き換え）とフローを追加し、既存のフローの手順の件数を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T11:56:10.519053+00:00'
   - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
     new: false
     change: v0.14.0 の手順の説明に target の値の書き換えを追加
