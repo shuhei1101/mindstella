@@ -60,7 +60,7 @@ export const ListPager = ({ label, total, page, onChange, changedPages = NO_PAGE
             }
             const changed = changedPages.has(entry);
             return (
-              <Pagination.Control key={entry} active={entry === page} aria-current={entry === page ? "page" : undefined} aria-label={`${String(entry)} ページ${changed ? "（変更あり）" : ""}`} {...(changed ? { "data-tooltip": "変更あり" } : {})} onClick={() => { onChange(entry); }}>
+              <Pagination.Control key={entry} active={entry === page} aria-current={entry === page ? "page" : undefined} aria-label={`${String(entry)} ページ${changed ? "（変更あり）" : ""}`} {...(changed ? { "data-tooltip": "変更あり" } : {})} onClick={() => { if (entry !== page) onChange(entry); }}>
                 {entry}
                 {changed ? <ChangedDot /> : null}
               </Pagination.Control>
