@@ -129,6 +129,12 @@
   font-weight: 500;
 }
 
+/* 種類: 題名が長い場合も折り返さない */
+.kind {
+  flex: none;
+  white-space: nowrap;
+}
+
 .label2 {
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);

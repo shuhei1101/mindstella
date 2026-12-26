@@ -223,7 +223,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
             <section key={group.target} className={classes.section}>
               <h3 className={classes.text2}>
                 <button type="button" aria-label={`${who.id ?? who.kind}「${who.title}」を開く`} aria-describedby={`pending-ids-${group.target}`} className={classes.button2} onClick={() => { onOpen(group.target); }}>
-                  <span className={classes.label}>{who.kind}</span>
+                  <span className={`${classes.label} ${classes.kind}`}>{who.kind}</span>
                   {who.id === null ? null : <span className={classes.label2}>{who.id}</span>}
                   <span>
                     <RecordText text={who.title} mode="marker" lookup={lookup} descriptionId={`pending-ids-${group.target}`} />
@@ -273,7 +273,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
         })}
       </div>
       <div className={classes.box6}>
-        {edits.length === 0 ? null : <p className={classes.text5}>{`${String(edits.length)} 件${removals > 0 ? `（うち削除 ${String(removals)} 件）` : ""}をワークスペースに書き込みます`}</p>}
+        {edits.length === 0 ? null : <p className={classes.text5}>{`${String(edits.length)} 件${removals > 0 ? `（うち削除 ${String(removals)} 件）` : ""}を書き込みます`}</p>}
         <PendingButton
           pending={save.isPending}
           disabled={edits.length === 0 || flight.running}
