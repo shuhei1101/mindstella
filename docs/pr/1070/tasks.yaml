@@ -70,9 +70,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T11:27:10.182196+00:00'
   - process: 部品設計
-    status: todo
+    status: done
+    note: CMP-489-20 のボタンの表示名・CMP-489-8 の状態の名前を変更し、追随する 5 件の呼び名を変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:55.558133+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-797-1 の題名・読み上げ名・実装のパスと、SCR-489-11 の保存待ちの種類を変更し、追随する 6 件と目次の呼び名を変更
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:55.558133+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正

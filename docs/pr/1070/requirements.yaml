@@ -186,67 +186,99 @@ docs:
   - page: docs/component/CMP-489-6.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/component/CMP-489-8.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/component/CMP-489-20.tsx.yaml
     new: false
     change: ボタンの表示名・読み上げ名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/component/CMP-489-46.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/component/CMP-825-1.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/component/CMP-943-3.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/component/CMP-986-1.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-797-1.tsx.yaml
     new: false
     change: 題名・読み上げ名・呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-2.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-4.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-9.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-11.tsx.yaml
     new: false
     change: 保存待ちの行の種類の表示名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-20.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-30.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 呼び名を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/screen/index.yaml
     new: false
     change: ペインの行の概要を変更
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T12:01:59.981876+00:00'
   - page: docs/scenario/index.yaml
     new: false
     change: SC-797-1・SC-825-1 の行の概要を変更
