@@ -389,6 +389,36 @@ flows:
       - '`context` が共通のファイルの絶対パスと Read で参照する指示を持ち、その本文を持たない'
       - '`context` が S2 と M1 の本文を持ち、8,000 文字以下'
     test: test_normal_when_session_prompts_over_limit
+  - name: 正常系（移し替えでそのまま残したファイルがある）
+    summary: 状態のフォルダに残った移し替えの報告を返却し、注入文にファイルごとのパスと理由を入れる
+    setup:
+      - name: Mock
+        description: なし（HTTP のクライアントで送信する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: make_workspace
+        description: ワークスペースと MindStella のセッション。状態のフォルダの `migration.json` の `kept_files` が、`CLAUDE.md` と `.mindstella/rules.yaml` の 2 件 / `kept_files` のキーを持たない（前のバージョンが残した報告）
+        notes: '`parametrize` で 2 つを分ける。どちらも `not_carried` に 1 件、`provisional` は空にする'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/resume
+        participant ST as 状態のフォルダ
+
+        クライアント->>API: source: startup
+        API-->>ST: migration.json を参照する
+        API-->>クライアント: 200 状況・migration・context
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 件を持つ場合は、`migration.kept_files` が 2 件で、`context` がファイルごとのパスと理由を 1 行ずつ持つ
+      - キーを持たない場合は、`migration.kept_files` が空で、`context` が `not_carried` の値のみを持つ
+      - どちらの場合も、`migration.json` が変わらず、再度呼ぶと同じ報告を返却する
+    test: test_normal_when_migration_kept_files
 callers:
   - IF-531-7#
 refs:

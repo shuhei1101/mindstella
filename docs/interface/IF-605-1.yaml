@@ -541,6 +541,42 @@ flows:
       - B の `.mindstella/` のファイルのうち `schemas/`・`project-index.yaml` のほかの中身が起動の前と同じ
       - project-index の Mock が `PATCH` を受けていない
     test: test_normal_when_steps_added
+  - name: 正常系（起動時の移し替えの報告を次の再開の状況で通知する）
+    summary: 起動時の移し替えでそのまま残したファイルの報告を状態のフォルダに残し、『再開の状況』が返却する
+    setup:
+      - name: Mock
+        description: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ project-index
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: 状態
+        description: '`workspaces.yaml` の `ids` が A。A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`、2 行目が `18` で、直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と、決まり 1 件を持つ `.mindstella/rules.yaml` を持つ。A の停止済みの MindStella のセッションの `session.json` がある'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant WS as ワークスペース A
+        participant ST as 状態のフォルダ
+        participant RS as 再開の状況
+
+        クライアント->>IF: 常駐サーバーを起動する
+        IF-->>クライアント: 待ち受けを始める
+        IF->>WS: 残りの手順を適用する（2 つのファイルは変更しない）
+        IF->>ST: migration.json に報告を残す
+        IF->>WS: A を配り始める
+        クライアント->>RS: POST /_admin/sessions/{session}/resume
+        RS-->>クライアント: 200 migration.kept_files
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`migration.json` の `kept_files` が `CLAUDE.md` と `.mindstella/rules.yaml` の 2 件で、それぞれ理由を持つ'
+      - 『再開の状況』の応答の `migration.kept_files` が同じ 2 件で、`context` がファイルごとのパスと理由を持つ
+      - 2 つのファイルの中身が、起動の前と同じ
+      - 常駐サーバーを再度起動しても、`migration.json` の件数が増えない
+    test: test_normal_when_startup_migration_reported
   - name: 異常系（移し替えが失敗する・なし）
     summary: 移し替えに失敗したワークスペースを配り始めずに通知し、ほかのワークスペースは配り始める
     setup:

@@ -787,6 +787,38 @@ flows:
       - '`CLAUDE.md` の有無・種類・リンクの向き先・中身が呼ぶ前と同じ'
       - 常駐サーバーのログに、`mindstella.workspace.workspace_rule_link_skipped` と原本のパスと、条件ごとの理由（`original_missing` / `user_file` / `other_link`）を含む行がある
     test: test_normal_when_workspace_rule_not_linkable
+  - name: 正常系（移し替えでそのまま残したファイルを報告する）
+    summary: 改名しなかった CLAUDE.md と残っている rules.yaml を、応答と状態のフォルダの報告に載せる
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系と同じ。端末の設定に `repository.path` が無い
+      - name: ワークスペース
+        description: v0.14.0 の手順を 18 個当て終えた記録があるフォルダ。直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と、決まり 1 件を持つ `.mindstella/rules.yaml` を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+        participant WS as ワークスペース
+        participant ST as 状態のフォルダ
+
+        クライアント->>API: folder
+        API->>WS: 残りの手順を適用する（2 つのファイルは変更しない）
+        API->>ST: migration.json に報告を残す
+        API-->>クライアント: 200 opened・migration.kept_files
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答の `migration.kept_files` が `CLAUDE.md` と `.mindstella/rules.yaml` の 2 件で、それぞれ理由を持つ
+      - 状態のフォルダの `workspaces/{id}/migration.json` の `kept_files` が、応答と同じ 2 件
+      - 2 つのファイルの中身が、呼ぶ前と同じ
+      - 同じ指定で再度呼ぶと、`migration` が `null` で、`migration.json` が変わらない
+    test: test_normal_when_migration_kept_files
 refs:
   - IF-489-1#
   - IF-489-17#

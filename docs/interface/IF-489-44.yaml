@@ -159,6 +159,34 @@ flows:
       - 'それぞれ書き換えてから 1 秒以内に `event: changed` が届く'
       - '両方を書き換えた後に `files/clip.mp4` を書き換えても、そこから 2 秒の間に `event: changed` が届かない'
     test: test_normal_when_include_target_rewritten
+  - name: 正常系（ルールのファイルが変わる）
+    summary: ローカルルールの中身・ワークスペースルールの原本の中身・リンクの向き先のどれが変わっても通知する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントで接続する）
+      - name: make_workspace
+        description: 直下に CLAUDE.local.md を持ち、直下の CLAUDE.md が、ワークスペースの外の原本 1 を指すリンクのワークスペース
+        notes: '`parametrize` で、応答を受け取った後の変更を分ける。CLAUDE.local.md の中身を書き換える / CLAUDE.local.md を削除する / 原本 1 の中身を書き換える / CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/events
+        participant WS as ワークスペース・原本
+
+        クライアント->>IF: GET /w/{workspace}/api/events
+        IF-->>クライアント: 200（接続したまま）
+        クライアント->>WS: ルールのファイルを変更する
+        IF-->>クライアント: event: changed
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どの変更でも、変更してから 1 秒以内に `event: changed` が届く'
+      - 続けて『ルールの読み取り』を呼ぶと、変更した後の本文・状態・リンクの向き先が返る
+    test: test_normal_when_rule_file_changed
   - name: 正常系（接続の時点で重なりが無い）
     summary: 重なった ID が無くても、接続ごとに空の集まりを 1 回通知する
     setup:
@@ -218,7 +246,7 @@ response:
     description: '`text/event-stream`'
   - name: event changed
     type: Server-Sent Events のイベント
-    description: '`event: changed` と `data: {書き換えの印}`。書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさをつないだ文字列で、画面は中身を読まない'
+    description: '`event: changed` と `data: {書き換えの印}`。書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさ（リンクの `CLAUDE.md`・`CLAUDE.local.md` は、向き先のファイルの更新日時・大きさと、リンクの向き先のパス）をつないだ文字列で、画面は中身を読まない'
   - name: event duplicate_ids
     type: Server-Sent Events のイベント
     description: '`event: duplicate_ids` と `data: {重なった ID の JSON の配列}`。変更の検知が求めた重なった ID の集まり（『変更の検知』）を、接続ごとに 1 回送信し、以後は集まりが前と変わった場合に送信する。重なりが無い場合は空の配列を送信する（接続ごとの 1 回も同じ）'
