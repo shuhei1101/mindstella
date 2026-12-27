@@ -1,0 +1,320 @@
+$ npx vitest run frontend/src/{app/preview-shell,features/overview/overview/overview-screen,features/settings/workspace-settings/workspace-settings-screen,features/settings/workspace-rule/workspace-rule-panel,features/comments/thread/thread-view,features/detail/detail-panel/detail-panel,shared/components/diff-minimap}.test.tsx frontend/src/shared/hooks/use-list-scroll.test.ts
+# Red（実装前）。追加したテストのうち diff_minimap_when_scroll_id (omitted) は、識別子を指定しない場合に属性を付けない既存の動作（frontend/src/shared/components/diff-minimap.tsx。b482e3aa の時点から同じ）を確認するため pass する
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (local, full: false)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (local, full: true)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (local, full: true)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (workspace, full: false)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (workspace, full: true)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (workspace, full: true)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_scroll_id
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx (29 tests | 4 failed) 6508ms
+   ❯ WorkspaceRulePanel (19)
+     × workspace_rule_panel_when_scroll_id (local, full: false) 58ms
+     × workspace_rule_panel_when_scroll_id (local, full: true) 79ms
+     × workspace_rule_panel_when_scroll_id (workspace, full: false) 35ms
+     × workspace_rule_panel_when_scroll_id (workspace, full: true) 58ms
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView > thread_view_when_scroll_id
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx (33 tests | 1 failed) 9084ms
+   ❯ ThreadView (20)
+     × thread_view_when_scroll_id 57ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_scroll_id
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/overview/overview/overview-screen.test.tsx (5 tests | 1 failed) 1325ms
+   ❯ OverviewScreen (5)
+     × overview_screen_when_scroll_id 80ms
+ ❯ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx (12 tests | 1 failed) 4567ms
+   ❯ WorkspaceSettingsScreen (5)
+     × workspace_settings_screen_when_scroll_id 66ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/components/diff-minimap.test.tsx (6 tests | 1 failed) 213ms
+   ❯ DiffMinimap scroll id (2)
+     × diff_minimap_when_scroll_id (given) 16ms
+ ❯ |jsdom| frontend/src/shared/hooks/use-list-scroll.test.ts (5 tests | 1 failed) 42ms
+   ❯ useListScroll (5)
+     × use_list_scroll_when_scroll_id 9ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/detail-panel.test.tsx (59 tests | 1 failed) 15974ms
+   ❯ DetailPanel (59)
+     × detail_panel_when_scroll_id 86ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/app/preview-shell.test.tsx (119 tests | 1 failed) 31502ms
+   ❯ PreviewShell (59)
+     × preview_shell_when_docs_to_external 127ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_docs_to_external
+AssertionError: expected <div class="_cards_4a66e9">…(1)</div> not to be <div class="_cards_4a66e9">…(1)</div> // Object.is equality
+ ❯ frontend/src/app/preview-shell.test.tsx:325:37
+    323|     await userEvent.click(within(screen.getByRole("navigation", { name…
+    324|     // 検証
+    325|     expect(await listOf("A-2")).not.toBe(docsList);
+       |                                     ^
+    326|   });
+    327|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/diff-minimap.test.tsx > DiffMinimap scroll id > diff_minimap_when_scroll_id (given)
+AssertionError: expected null to be 'detail:A-1:main' // Object.is equality
+
+- Expected:
+"detail:A-1:main"
+
++ Received:
+null
+
+ ❯ frontend/src/shared/components/diff-minimap.test.tsx:108:102
+    106|     render(<DiffMinimap shown={false} {...props}><p>本文</p></DiffMinima…
+    107|     // 検証
+    108|     expect(screen.getByRole("region", { name: "詳細の本文" }).getAttribute(…
+       |                                                                                                      ^
+    109|   });
+    110| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-list-scroll.test.ts > useListScroll > use_list_scroll_when_scroll_id
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "list:tasks:board") // element.getAttribute("data-scroll-restoration-id") === "list:tasks:board"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="list:tasks:board"
+Received:
+  null
+ ❯ frontend/src/shared/hooks/use-list-scroll.test.ts:85:19
+     83|     const table = attach(view.result.current);
+     84|     // 検証
+     85|     expect(board).toHaveAttribute("data-scroll-restoration-id", "list:…
+       |                   ^
+     86|     expect(table).toHaveAttribute("data-scroll-restoration-id", "list:…
+     87|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView > thread_view_when_scroll_id
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "thread:TH-1") // element.getAttribute("data-scroll-restoration-id") === "thread:TH-1"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="thread:TH-1"
+Received:
+  null
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx:443:32
+    441|     // 検証
+    442|     const post = await screen.findByText("どちらにしますか");
+    443|     expect(post.closest("ol")).toHaveAttribute("data-scroll-restoratio…
+       |                                ^
+    444|   });
+    445| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_scroll_id
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "detail:D-1:main") // element.getAttribute("data-scroll-restoration-id") === "detail:D-1:main"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="detail:D-1:main"
+Received:
+  null
+ ❯ frontend/src/features/detail/detail-panel/detail-panel.test.tsx:250:24
+    248|     const scroller = (): HTMLElement => within(panel).getByRole("regio…
+    249|     // 検証（開いたとき）
+    250|     expect(scroller()).toHaveAttribute("data-scroll-restoration-id", "…
+       |                        ^
+    251|     // 実行
+    252|     await userEvent.click(headerTab({ panel, name: "関連" }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  |jsdom| frontend/src/features/overview/overview/overview-screen.test.tsx > OverviewScreen > overview_screen_when_scroll_id
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "screen:overview") // element.getAttribute("data-scroll-restoration-id") === "screen:overview"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="screen:overview"
+Received:
+  null
+ ❯ frontend/src/features/overview/overview/overview-screen.test.tsx:91:38
+     89|     await screen.findByRole("region", { name: "要見直し" });
+     90|     // 検証
+     91|     expect(screen.getByRole("main")).toHaveAttribute("data-scroll-rest…
+       |                                      ^
+     92|   });
+     93| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (local, full: false)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (local, full: true)
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "rule:local") // element.getAttribute("data-scroll-restoration-id") === "rule:local"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="rule:local"
+Received:
+  null
+ ❯ frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx:292:59
+    290|     const shown = full ? await screen.findByRole("dialog") : pane;
+    291|     // 検証
+    292|     expect(shown.querySelector("[data-selection-scope]")).toHaveAttrib…
+       |                                                           ^
+    293|   });
+    294| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (workspace, full: false)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_scroll_id (workspace, full: true)
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "rule:workspace") // element.getAttribute("data-scroll-restoration-id") === "rule:workspace"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="rule:workspace"
+Received:
+  null
+ ❯ frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx:292:59
+    290|     const shown = full ? await screen.findByRole("dialog") : pane;
+    291|     // 検証
+    292|     expect(shown.querySelector("[data-selection-scope]")).toHaveAttrib…
+       |                                                           ^
+    293|   });
+    294| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_scroll_id
+Error: expect(element).toHaveAttribute("data-scroll-restoration-id", "screen:settings") // element.getAttribute("data-scroll-restoration-id") === "screen:settings"
+
+Expected the element to have attribute:
+  data-scroll-restoration-id="screen:settings"
+Received:
+  null
+ ❯ frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx:120:38
+    118|     await screen.findByRole("textbox", { name: "題名" });
+    119|     // 検証
+    120|     expect(screen.getByRole("main")).toHaveAttribute("data-scroll-rest…
+       |                                      ^
+    121|   });
+    122| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+
+ Test Files  8 failed (8)
+      Tests  11 failed | 257 passed (268)
+   Start at  23:23:07
+   Duration  34.55s (tests 78%, environment 7%, setup 6%, import 5%, transform 4%)
+
+exit 1
