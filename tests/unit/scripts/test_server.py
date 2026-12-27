@@ -1882,7 +1882,8 @@ def test_build_server_create_workspace_claude_md_imports_description() -> None:
     # 実行
     schemas = {tool.name: tool.input_schema for tool in _run_async(mcp_server.list_tools())}
     # 検証
-    assert "CLAUDE.local.md" in str(as_dict(schemas["create_workspace"]["properties"]["claude_md_imports"])["description"])
+    properties = as_dict(cast("object", schemas["create_workspace"]["properties"]))
+    assert "CLAUDE.local.md" in str(as_dict(properties["claude_md_imports"])["description"])
 
 
 def test_build_server_when_items_partially_rejected(

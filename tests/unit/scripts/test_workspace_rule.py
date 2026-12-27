@@ -140,7 +140,7 @@ def test_read_rule_when_unreadable(tmp_path: Path, prepare: Callable[[Path], Non
         pytest.param("local-rule", "CLAUDE.local.md", None, None, "missing", id="missing"),
     ],
 )
-def test_view_rule(tmp_path: Path, target: str, file: str, link: str | None, body: str | None, state: str) -> None:
+def test_view_rule(tmp_path: Path, target: str, file: str, link: str | None, body: str | None, state: workspace_rule.RuleState) -> None:
     """本文・パス・状態・向き先を返却する（正常系）。"""
     # 準備
     root = _root(tmp_path)

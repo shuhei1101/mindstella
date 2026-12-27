@@ -153,7 +153,7 @@ def test_take_backup_when_not_git_limited(
     assert (copied / "docs").is_dir()
     assert not (copied / "files").exists()
     assert not (copied / "poc").exists()
-    assert result.absent == ()
+    assert result.absent == ("CLAUDE.local.md",)
 
 
 def _restore_after_record_change(root: Path, snapshot_tree: SnapshotTree) -> tuple[backup.Backup, dict[str, bytes]]:

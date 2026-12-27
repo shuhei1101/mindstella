@@ -919,9 +919,6 @@ mismatches:
   - file: plugins/mindstella/skills/mindmap/scripts/readme.py
     name: TEMP_SUFFIX
     kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/rules.py
-    name: logger
-    kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/serve.py
     name: COMMENTS_PATH
     kind: missing_in_doc

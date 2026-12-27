@@ -1673,8 +1673,7 @@ def test_restart_session_when_rule_source_configured(
     # 検証
     assert seen == [str(original)]
     assert _session(ctx).status == "running"
-    with ctx.locks.hold(folder, timeout_sec=0):
-        pass
+    assert ctx.locks.for_workspace(WORKSPACE_ID).locked() is False
 
 
 @pytest.mark.parametrize(

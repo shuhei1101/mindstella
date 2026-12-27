@@ -8,10 +8,10 @@ import jinja2
 import payload_helpers
 import pytest
 import yaml
-from prompt_files import TextFile
 
 import read_point
 import resume
+from prompt_files import TextFile
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -314,7 +314,7 @@ def test_render_context_when_kept_files() -> None:
     # 実行
     result = resume.render_context(status)
     # 検証
-    lines = [line for line in result.splitlines() if "CLAUDE.md" in line or "rules.yaml" in line]
+    lines = [line for line in result.splitlines() if line.startswith(("- CLAUDE.md: ", "- .mindstella/rules.yaml: "))]
     assert ["リンクのため" in line or "決まりが残っている" in line for line in lines] == [True, True]
     assert "移せなかった値" not in result
     assert "仮の値" not in result
