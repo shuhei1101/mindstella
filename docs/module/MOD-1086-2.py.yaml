@@ -2,6 +2,8 @@ id: MOD-1086-2
 title: サーバー / ClaudeCodeへの入力 / response_state.py
 lead: MindStella のセッションごとに、入力を確定した時刻と、応答中の表示が無くなった時刻をメモリに持ち、応答の途中かを判定する。停止・再起動・見回りが同じものを使用する。入力の結果の値も持つ。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_response_state.py
 constants:
   - name: RESPONSE_START_TIMEOUT_SEC
     title: 応答の始まりを待つ上限

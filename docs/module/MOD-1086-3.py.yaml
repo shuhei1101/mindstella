@@ -2,6 +2,8 @@ id: MOD-1086-3
 title: サーバー / セッションの管理 / input_watch.py
 lead: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、通知を入力し直し、動かせなければ利用者へ通知する。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_input_watch.py
 diagrams:
   - name: 全体
     diagram: |-

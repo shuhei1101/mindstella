@@ -2,6 +2,8 @@ id: MOD-1086-1
 title: サーバー / ClaudeCodeへの入力 / input_records.py
 lead: 取り込んでいない送信を記録から求め、MindStella のセッションへ入力した状況（`input-watch.json`）を読み書きする。時刻と画面は扱わない。
 visibility: internal
+test_files:
+  - tests/unit/scripts/test_input_records.py
 directory: |-
   ```
   plugins/mindstella/skills/mindmap/scripts/
