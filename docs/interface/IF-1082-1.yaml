@@ -56,10 +56,14 @@ response:
     description: 実体のファイル（リンクでなければ `path`）が、ワークスペースのフォルダの外にあるか
   - name: files[].git_tracked
     type: bool
-    description: 実体のファイルを Git で管理しているか（索引にあるか）。Git のリポジトリの外・`git` が無い・判定に失敗した場合は偽
+    description: 実体のファイルを Git で管理しているか（索引にあるか）。Git のリポジトリの外・`git` が無い・判定に失敗したか、制約「Git の判定の上限」を超えた場合は偽
   - name: files[].shared_original
     type: bool
     description: ワークスペースルールの原本を指すリンクか。真になるのは直下の CLAUDE.md のみ。見分け方は ER 図『ワークスペース』の `CLAUDE.md` に従う
+  - name: files[].write_blocked
+    type: Literal['permission', 'too_large'] | None
+    description: '`status` が `ok` で、`writable` が偽の理由。`permission` は書き込む権限が無い、`too_large` は画面から保存できる大きさを超える（両方に該当する場合は `permission`）。ほかは `null`'
+    notes: 画面に表示する文は、画面が理由ごとに持つ
 response_example: |-
   ```json
   {
@@ -74,6 +78,7 @@ response_example: |-
         "status": "ok",
         "reason": null,
         "writable": true,
+        "write_blocked": null,
         "outside_workspace": true,
         "git_tracked": false,
         "shared_original": false
@@ -116,8 +121,8 @@ constraints:
   - item: 並び
     constraint: 「検索する場所」の順。取り込むファイルは、取り込み元のすぐ後ろに、記載の順で並べる（深さ優先）。画面は、適用範囲の中を逆順にして表示する
   - item: 編集できるファイル
-    constraint: '`status` が `ok` で、実体のファイルへの書き込みと、そのフォルダへのファイルの作成の権限がある場合に真。直下の `CLAUDE.local.md` が `missing` の場合は、ワークスペースのフォルダへのファイルの作成の権限があれば真。直下の `CLAUDE.md` が `missing` の場合は偽'
-    notes: 保存は、同じフォルダの一時ファイルから置き換えるため、フォルダの権限も要る
+    constraint: '`status` が `ok` で、実体のファイルへの書き込みと、そのフォルダへのファイルの作成の権限があり、本文を JSON の文字列にした大きさ（UTF-8）が 120 KiB 以下の場合に真。直下の `CLAUDE.local.md` が `missing` の場合は、ワークスペースのフォルダへのファイルの作成の権限があれば真。直下の `CLAUDE.md` が `missing` の場合は偽'
+    notes: 保存は、同じフォルダの一時ファイルから置き換えるため、フォルダの権限も要る。120 KiB は、『保存待ちの編集の追加』の本文の上限 128 KiB から、`target` のパスの最大（4 KiB）と、編集で追記する分（4 KiB）を引いた値。編集で上限を超えた場合は、同じ操作が 400 を返却する
   - item: 返却する範囲
     constraint: 画面が指定したパスは受け取らず、上の規則で検索したファイルのみを返却する
   - item: 検索の時間
@@ -128,6 +133,9 @@ constraints:
   - item: 待ち受け
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
+  - item: Git の判定の上限
+    constraint: '`git ls-files` は、1 回の検索の全てのフォルダの合計で 5 秒まで待つ。超えた場合は、実行中の `git` を終了し、判定を終えていないフォルダのファイルの `git_tracked` を偽にして、検索の結果を返却する。`git` の失敗（Git のリポジトリの外を除く）と打ち切りは、理由とフォルダを標準エラーに記録する。判定するのは `git_tracked` を返却する要求（この一覧・『CLAUDE.md の本文の読み取り』・『スレッドの取得』）のみで、編集・保存・コメント・下書きの向け先の確認では `git` を実行しない'
+    notes: 応答しない `git` を検知するための値。50 フォルダの判定を含む検索の試作の最大は 0.14 秒で、10 倍は 1.4 秒になる。変更の検知が `git` を待つ上限と同じ 5 秒に合わせる
 flows:
   - name: 正常系
     summary: セッションが起動時に読み込むファイルを、適用範囲とパスを付けて、読み込みの順に返却する
@@ -257,7 +265,7 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: ファイル
-        description: '`parametrize`: 直下の CLAUDE.md が、Git で管理しているワークスペースルールの原本を指すリンク / 直下の CLAUDE.md が、Git の管理外の、原本ではないファイルを指すリンク / 上のフォルダの CLAUDE.md に書き込む権限が無い / 上のフォルダの CLAUDE.md のフォルダに書き込む権限が無い / 直下の CLAUDE.local.md が通常のファイル'
+        description: '`parametrize`: 直下の CLAUDE.md が、Git で管理しているワークスペースルールの原本を指すリンク / 直下の CLAUDE.md が、Git の管理外の、原本ではないファイルを指すリンク / 上のフォルダの CLAUDE.md に書き込む権限が無い / 上のフォルダの CLAUDE.md のフォルダに書き込む権限が無い / 上のフォルダの CLAUDE.md の本文が、JSON の文字列にして 120 KiB ちょうど / 同じく 120 KiB を 1 バイト超える / 直下の CLAUDE.local.md が通常のファイル'
       - name: make_workspace
         description: Git の管理外のフォルダに作成したワークスペース
     flow: |-
@@ -278,7 +286,7 @@ flows:
     expected:
       - 原本へのリンクは、`shared_original`・`git_tracked`・`outside_workspace`・`writable` が全て真
       - 原本ではないファイルへのリンクは、`outside_workspace` が真、`shared_original`・`git_tracked` が偽
-      - ファイルかフォルダに書き込む権限が無い場合は、`status` が `ok` のまま `writable` が偽
+      - ファイルかフォルダに書き込む権限が無い場合は、`status` が `ok` のまま `writable` が偽で、`write_blocked` が `permission`。大きさが 120 KiB ちょうどの場合は `writable` が真、超える場合は偽で `write_blocked` が `too_large`
       - 通常の CLAUDE.local.md は、`outside_workspace`・`git_tracked` が偽、`writable` が真
     test: test_normal_when_file_attributes
   - name: 異常系（参照できないファイルがある）
@@ -310,6 +318,35 @@ flows:
       - リンク先の無いリンクは、`real_path` がリンク先のパス
       - 直下の CLAUDE.local.md の `status` が `ok`
     test: test_error_when_unreadable
+  - name: 異常系（git が終了しない）
+    summary: '`git` が応答しなくても、上限で打ち切り、Git の管理を偽にした一覧を返却する'
+    setup:
+      - name: Mock
+        description: '`ls-files` のみ終了せず、ほかは本物を呼ぶ `git` を、常駐サーバーの `PATH` の先頭に配置する'
+      - name: make_workspace
+        description: 直下に CLAUDE.local.md、上のフォルダの 2 つに CLAUDE.md を持ち、どのフォルダも Git で管理しているワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+        participant G as git
+
+        クライアント->>IF: GET
+        IF->>G: git ls-files
+        G-->>IF: 上限まで応答が無い
+        IF->>G: 終了させる
+        IF-->>クライアント: 200、JSON（git_tracked が偽の files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、要求してから 6 秒以内に返却される（フォルダの数に比例して待たない）
+      - '`files` に全てのファイルがあり、`git_tracked` が全て偽で、`status`・`writable` は `git` が応答する場合と同じ'
+      - 常駐サーバーの標準エラーに、打ち切った理由の行があり、`ls-files` のプロセスが残っていない
+    test: test_error_when_git_hangs
 refs:
   - ER-489-1#
   - ER-531-1#
