@@ -1,0 +1,51 @@
+$ npx vitest run frontend/src/shared/components/board.test.tsx
+# Red（実装前）。追加した board_when_scroll_ref_shared のみが fail する。ほかの 20 件は既存のテスト
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll
+
+ ❯ |jsdom| frontend/src/shared/components/board.test.tsx (21 tests | 1 failed) 481ms
+   ❯ Board (13)
+     × board_when_scroll_ref_shared 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_scroll_ref_shared
+AssertionError: expected [ [ <div …(1)>…(1)</div> ], …(2) ] to deeply equal [ [ <div …(1)>…(1)</div> ], …(2) ]
+
+- Expected
++ Received
+
+@@ -27,13 +27,13 @@
+          />
+        </section>
+      </div>,
+    ],
+    [
+-     null,
+-   ],
+-   [
+      <div
+        data-testid="table"
+      />,
++   ],
++   [
++     null,
+    ],
+  ]
+
+ ❯ frontend/src/shared/components/board.test.tsx:115:34
+    113|     // 検証
+    114|     expect(board).not.toBeNull();
+    115|     expect(scrollRef.mock.calls).toEqual([[board], [null], [screen.get…
+       |                                  ^
+    116|   });
+    117|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 passed (21)
+   Start at  01:36:16
+   Duration  2.88s (transform 27%, environment 26%, setup 19%, tests 17%, import 11%)
+
