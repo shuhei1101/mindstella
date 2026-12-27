@@ -1834,3 +1834,52 @@ def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory, page: P
     # 検証
     expect(page.locator(VOICE_BAND).get_by_role("button", name="通知の全文を表示")).to_have_attribute("aria-expanded", "false")
     assert _band_folded(page)
+
+
+def test_rule(open_story: OpenStory) -> None:
+    """表示の設定のボタンの左隣に本のアイコンだけを出し、「ローカルルール（CLAUDE.local.md）」をツールチップと読み上げに持つ（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--rule")
+    rule = page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）", exact=True)
+    settings = page.get_by_role("button", name="表示の設定")
+    # 検証
+    expect(rule).to_have_text("")
+    expect(rule).to_have_attribute("data-tooltip", "ローカルルール（CLAUDE.local.md）")
+    expect(rule).to_have_attribute("aria-expanded", "false")
+    rule_box = rule.bounding_box()
+    settings_box = settings.bounding_box()
+    assert rule_box is not None
+    assert settings_box is not None
+    assert rule_box["x"] + rule_box["width"] <= settings_box["x"]
+
+
+def test_rule_staged_open(open_story: OpenStory) -> None:
+    """保存待ちの編集がある間は読み上げの名前で伝え、開いているボタンを選んだ見た目にする。ボタンの幅は変えない（正常系）。"""
+    # 準備
+    page = open_story("shared-topbar--rule")
+    closed = page.get_by_role("button", name=re.compile("^ローカルルール"))
+    closed_look = (closed.bounding_box(), cast("object", closed.evaluate(BACKGROUND_SCRIPT)))
+    # 実行
+    page = open_story("shared-topbar--rule-staged-open")
+    opened = page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）", exact=True)
+    # 検証
+    expect(opened).to_have_attribute("aria-expanded", "true")
+    box = opened.bounding_box()
+    assert box is not None
+    assert closed_look[0] is not None
+    assert box["width"] == closed_look[0]["width"]
+    assert cast("object", opened.evaluate(BACKGROUND_SCRIPT)) != closed_look[1]
+
+
+def test_rule_narrow(open_story: OpenStory) -> None:
+    """幅 390px で、ルールのボタンと保存待ちのボタンを含む全てのボタンを画面の中に出し、横にはみ出さない（正常系）。"""
+    # 準備
+    page = open_story("shared-topbar--rule-narrow")
+    # 実行
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    # 検証
+    expect(page.get_by_role("button", name=re.compile("^ローカルルール"))).to_be_in_viewport(ratio=1)
+    expect(page.get_by_role("button", name=re.compile("^保存待ち"))).to_be_in_viewport(ratio=1)
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
+    assert cast("object", page.get_by_role("banner").evaluate("(element) => element.scrollWidth <= element.clientWidth")) is True

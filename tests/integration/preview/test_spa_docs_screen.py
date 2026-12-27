@@ -44,6 +44,18 @@ from preview_locate_helpers import (
     WIDE_SIZE,
     assert_moves_from_located,
 )
+from preview_pager_helpers import (
+    CARDS,
+    PAGE_SIZE,
+    PAGER_SIZE,
+    TABLE_ROWS,
+    TWO_PAGES,
+    assert_board_pager_turns,
+    assert_pager_kept_at_bottom,
+    assert_pager_turns,
+    many_items,
+    numbered_ids,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 
@@ -773,3 +785,61 @@ def test_filter_focus_after_close(page: Page, write_preview: WritePreview, make_
     open_spa(page, write_preview(make_item("A-1")), "?tab=docs")
     # 実行・検証
     assert_filter_focus_returns(page, way)
+
+
+# ─── 一覧のページ（#1072） ───
+
+
+@pytest.mark.parametrize(
+    ("view", "rows", "area"),
+    [pytest.param("cards", CARDS, CARDS_AREA, id="cards"), pytest.param("table", TABLE_ROWS, TABLE_AREA, id="table")],
+)
+def test_pager_action(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, rows: str, area: str) -> None:
+    """カード・表は 1 ページに 50 件を並べ、ページの切り替えを押すと、次のページを先頭から並べて履歴を 1 つ積む（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "A", TWO_PAGES))
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, url, f"?tab=docs&view={view}&sort=id")
+    # 実行・検証
+    assert_pager_turns(page, "資料の一覧", rows, area, "A")
+
+
+@pytest.mark.parametrize("view", ["cards", "table"])
+def test_pager_position(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str) -> None:
+    """ページの切り替えを、一覧の行が少ないページでも画面の下端に留める（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "A", TWO_PAGES))
+    page.set_viewport_size(PAGER_SIZE)
+    # 実行
+    open_spa(page, url, f"?tab=docs&view={view}&sort=id")
+    # 検証
+    assert_pager_kept_at_bottom(page, "資料の一覧")
+
+
+@pytest.mark.parametrize("view", ["cards", "table", "board"])
+def test_pager_hidden_when_one_page(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str) -> None:
+    """資料が 50 件なら、どの表示形式でもページの切り替えを出さない（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(*many_items(make_item, "A", PAGE_SIZE, status="下書き")), f"?tab=docs&view={view}&sort=id")
+    # 検証
+    expect(page.locator("main [data-id='A-50']").first).to_be_attached()
+    expect(page.locator("[data-list-pager]")).to_have_count(0)
+
+
+def test_board_pager_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ボードは 51 件以上の状態の列にのみページの切り替えを出し、押すとその列のみを切り替える（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "A", TWO_PAGES, status="下書き"), make_item("A-52", status="完成"))
+    # 実行・検証
+    assert_board_pager_turns(page, url, "docs", "A", many="下書き", few="完成")
+
+
+def test_external_pager_action(page: Page, write_preview: WritePreview) -> None:
+    """外部の資料の表も 1 ページに 50 件を並べ、ページを切り替えるとスクロールの位置を先頭にする（正常系）。"""
+    # 準備
+    items = [external_item(item_id, f"content/scripts/{item_id}.mark.md") for item_id in numbered_ids("A", 1, TWO_PAGES)]
+    url = write_preview(*items)
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, url, "?tab=external&view=table&sort=id")
+    # 実行・検証
+    assert_pager_turns(page, "資料の一覧", TABLE_ROWS, TABLE_AREA, "A")

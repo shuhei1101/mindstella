@@ -11,6 +11,16 @@ from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_comment_helpers import read_workspace_yaml
 from preview_escape_helpers import blur_focus
 from preview_focus_helpers import assert_focused_without_tooltip, topbar_button
+from preview_pager_helpers import (
+    PAGER_SIZE,
+    TWO_PAGES,
+    expect_ids,
+    expect_page_params,
+    history_length,
+    numbered_ids,
+    pager,
+    wait_scrolled_to_top,
+)
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_described
 from preview_spa_helpers import assert_below_topbar, open_spa
@@ -34,7 +44,7 @@ from preview_width_helpers import (
 
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_str, as_str_or_none
-from workspace_fixtures import RECORD_DIR, MakePost, MakeThread
+from workspace_fixtures import RECORD_DIR, MakeComment, MakePost, MakeThread
 from workspace_fixtures import MakeItem as _MakeItem
 
 if TYPE_CHECKING:
@@ -838,3 +848,107 @@ def test_focus_when_switched(page: Page, spa_preview: str, opener: str) -> None:
     panel = page.get_by_role("dialog", name="コメント")
     expect(panel).to_be_visible()
     assert_focused_without_tooltip(page, panel.get_by_role("heading", name="コメント", exact=True))
+
+
+# ─── スレッドの一覧のページ（#1072） ───
+
+# スレッドの一覧のスクロール領域
+THREAD_LIST = "[data-side-panel] ul:has(> li[data-thread])"
+
+
+def _many_threads(make_post: MakePost, make_thread: MakeThread, count: int) -> tuple[dict[str, object], ...]:
+    """最後の書き込みが TH-1 から順に古くなる、オープンのスレッドを count 件作る。"""
+    return tuple(
+        make_thread(f"TH-{number}", make_post(f"TH-{number}-1", created=f"2026-10-12T{(60 * 24 - number) // 60:02d}:{(60 * 24 - number) % 60:02d}:00+00:00"))
+        for number in range(1, count + 1)
+    )
+
+
+def test_thread_pager_action(page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """スレッドを 50 件ずつ並べ、ページの切り替えを押すと、履歴に積まずに次のページを先頭から並べる（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    url, _ = write_review_preview(make_item("D-1"), threads=_many_threads(make_post, make_thread, TWO_PAGES))
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    rows = _panel(page).locator("li[data-thread]")
+    nav = pager(page, "スレッドの一覧")
+    expect_ids(rows, numbered_ids("TH", 1, 50))
+    expect(nav.get_by_role("status")).to_have_text("51 件中 1〜50 件")
+    page.locator(THREAD_LIST).evaluate("(node) => { node.scrollTop = node.scrollHeight; }")
+    before = history_length(page)
+    # 実行
+    nav.get_by_role("button", name="次のページ").click()
+    # 検証
+    expect_page_params(page, {"tpage": "2"})
+    expect_ids(rows, ["TH-51"])
+    wait_scrolled_to_top(page, THREAD_LIST)
+    expect(nav.get_by_role("button", name="次のページ")).to_be_focused()
+    assert history_length(page) == before
+
+
+def test_thread_pager_position(page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """ページの切り替えを一覧の外の、新規スレッドの起点の上に留め、ページを切り替えても高さと位置を変えない（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    url, _ = write_review_preview(make_item("D-1"), threads=_many_threads(make_post, make_thread, TWO_PAGES))
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    nav = pager(page, "スレッドの一覧")
+    expect(nav).to_be_visible()
+    first = nav.bounding_box()
+    list_box = page.locator(THREAD_LIST).bounding_box()
+    entry_box = _panel(page).get_by_role("button", name="新規スレッド").bounding_box()
+    # 実行
+    nav.get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"tpage": "2"})
+    # 検証
+    assert first is not None
+    assert list_box is not None
+    assert entry_box is not None
+    assert list_box["y"] + list_box["height"] <= first["y"] + 1
+    assert first["y"] + first["height"] <= entry_box["y"] + 1
+    assert nav.bounding_box() == first
+
+
+def test_thread_pager_hidden(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_comment: MakeComment, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """まだ送信していない新規スレッドを件数に含めず、スレッドが 50 件ならページの切り替えを出さない（正常系）。"""
+    # 準備・実行
+    url, _ = write_review_preview(
+        make_item("D-1"), comments=(make_comment("C-1", target="D-1"),), threads=_many_threads(make_post, make_thread, 50)
+    )
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    # 検証
+    expect(_rows(page)).to_have_count(51)
+    expect(_panel(page).locator("[data-list-pager]")).to_have_count(0)
+
+
+def test_pending_threads_on_every_page(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_comment: MakeComment, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """まだ送信していない新規スレッドを、2 ページ目でも先頭へ並べる（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(
+        make_item("D-1"), comments=(make_comment("C-1", target="D-1"),), threads=_many_threads(make_post, make_thread, TWO_PAGES)
+    )
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments&tpage=2")
+    # 検証
+    expect(_rows(page)).to_have_count(2)
+    expect(_rows(page).first).to_have_attribute("data-pending", "C-1")
+    expect(_rows(page).last).to_have_attribute("data-thread", "TH-51")
+
+
+@pytest.mark.parametrize(
+    ("target", "file_name"),
+    [pytest.param("local-rule", "CLAUDE.local.md", id="local"), pytest.param("workspace-rule", "CLAUDE.md", id="workspace")],
+)
+def test_row_target_when_rule(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_thread: MakeThread, target: str, file_name: str
+) -> None:
+    """ルールへ向けたスレッドの行は、向けた先にルールのファイル名を出す（正常系）。"""
+    # 準備・実行
+    url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", summary="決まりの相談", target=target),))
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    # 検証
+    expect(_rows(page).locator("[data-part=target]")).to_have_text(file_name)

@@ -118,8 +118,8 @@ def open_behind_panel(page: Page, url: str, panel: BehindPanel) -> None:
             open_spa(page, url, "?tab=decisions&id=D-1")
             expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
         case "rule":
-            open_spa(page, url, "?tab=decisions&rule=1")
-            expect(page.get_by_role("complementary", name="ワークスペースルール")).to_be_visible()
+            open_spa(page, url, "?tab=decisions&rule=local")
+            expect(page.get_by_role("complementary", name="ルール", exact=True)).to_be_visible()
         case "add":
             open_spa(page, url, "?tab=decisions")
             page.get_by_role("button", name="検討事項の項目を追加").click()
@@ -141,7 +141,7 @@ def assert_opened_focus(opened: Locator, pressed: Locator, focus: OpenedFocus) -
 
 
 def assert_escape_kept(page: Page, opened: Locator, check: EscapeCheck) -> None:
-    """前面のワークスペースルールのペインを開いている間は、Esc でペインも左のパネルも変わらないことを確認する。"""
+    """前面のルールのペインを開いている間は、Esc でペインも左のパネルも変わらないことを確認する。"""
     if check == "unchecked":
         return
     url = page.url

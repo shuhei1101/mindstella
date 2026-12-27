@@ -297,11 +297,12 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/test_spa_workspace_rule_screen.py
-  name: ワークスペースルールのペインの結合テスト
-  description: 画面設計『ワークスペースルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: ルールのペインの結合テスト
+  description: 画面設計『ルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:ワークスペースルール
+  - topic:ローカルルール
   - topic:結合テスト
 - path: integration/preview/test_spa_open.py
   name: インターフェース定義『プレビューを開く』の結合テスト
@@ -567,11 +568,12 @@ files:
   - topic:結合テスト
   - topic:起動
 - path: integration/server/test_workspace_rule_read.py
-  name: GET /api/workspace-ruleの結合テスト
-  description: ワークスペースルールの読み取り（GET /api/workspace-rule）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: ルールの読み取りの結合テスト
+  description: ルールの読み取り（GET /api/rules/{rule}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:ワークスペースルール
+  - topic:ローカルルール
   - topic:結合テスト
 - path: integration/server/test_mcp_server.py
   name: 常駐の MCP サーバーの結合テスト
@@ -3189,6 +3191,50 @@ files:
   related:
   - to: SCR-489-28
     type: see_also
+- path: rule_file_helpers.py
+  name: 2 つのルールのファイルを配置する結合テストの補助
+  description: ワークスペースの直下の CLAUDE.md・CLAUDE.local.md と、ワークスペースルールの原本へのリンクを配置する共通の関数。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/preview_pager_helpers.py
+  name: ページの切り替えの結合テストの補助
+  description: 一覧・ボードの列・スレッドの一覧のページの切り替えの結合テストが共有する操作と検証。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ページ
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/storybook_react/test_list_pager_stories.py
+  name: 部品設計『一覧のページの切り替え.tsx』の状態の結合テスト
+  description: 部品設計『一覧のページの切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:ページ
+  - topic:結合テスト
+  related:
+  - to: CMP-1076-1
+    type: see_also
+- path: nfr/test_list_render_time.py
+  name: 一覧の表示の時間の非機能要件テスト
+  description: NFR-60（一覧の表示の時間）を、1,000 件の一覧とスレッドの一覧の操作ごとに、主スレッドの処理時間を 9 回計測して確かめる非機能要件テスト。決定値や測り方を変えるときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:非機能要件
+  - topic:性能
+  - topic:ページ
+  related:
+  - to: NFR-489-1
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
