@@ -765,7 +765,10 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         # 子の Claude の出来事: 応答の始まりを待つ記録を含めて、何も変えずに終える
         if _is_child_claude(ctx, workspace_id, current, event):
             logger.info(
-                "mindstella.session.child_claude_ignored",
+                "mindstella.session.child_claude_ignored event=%s registered_pid=%s pid=%s",
+                kind,
+                current.pid,
+                event.get("pid"),
                 extra={
                     "workspace_id": workspace_id,
                     "session_id": session_id,

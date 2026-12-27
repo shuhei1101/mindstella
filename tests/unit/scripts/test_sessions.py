@@ -4019,15 +4019,15 @@ def test_record_event_when_child_claude(
     assert _observe(ctx) == "responding"
     assert started == []
     assert stopped_notices == []
-    ignored = [
-        record
-        for record in caplog.records
-        if record.getMessage() == "mindstella.session.child_claude_ignored"
-    ]
+    ignored = [record for record in caplog.records if "child_claude_ignored" in record.getMessage()]
     assert [
         (getattr(record, "event", None), getattr(record, "registered_pid", None), getattr(record, "pid", None))
         for record in ignored
-    ] == [(event["event"], PID, CHILD_PID)]
+    ] == [(event["event"], 4242, 5151)]
+    # 記録のファイルへ書き込む行は extra を含まないため、行の中の値も確認する
+    assert [record.getMessage() for record in ignored] == [
+        f"mindstella.session.child_claude_ignored event={event['event']} registered_pid=4242 pid=5151"
+    ]
 
 
 def test_record_event_when_child_claude_started_while_idle(
