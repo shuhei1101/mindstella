@@ -76,7 +76,7 @@ tasks:
     updated_at: '2026-12-27T20:31:03.429763+00:00'
   - process: 画面設計
     status: done
-    note: axe の確認結果に基づき、SCR-797-1・SCR-489-4・SCR-489-32 を変更
+    note: axe の確認結果に基づき、SCR-797-1・SCR-489-4・SCR-489-32・SCR-489-22 と、IF-489-70（記録を参照できない場合の画面）を変更
     updated_by: planner
     updated_at: '2026-12-27T20:31:03.429763+00:00'
   - process: モジュール構成設計
