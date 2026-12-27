@@ -107,6 +107,34 @@ describe("useScreenFilters", () => {
     expect(result.current.filters).toEqual({});
   });
 
+  // 戻って URL の条件が無くなった直後は、保存した条件を除くまで、条件が URL と揃っていないことを返却する（正常系）
+  test("use_screen_filters_when_settled", async () => {
+    // 準備
+    const drawn: boolean[] = [];
+    const { result, router } = await renderPreviewHook({
+      path: "/?tab=tasks",
+      useHook: () => {
+        const state = useScreenFilters("tasks");
+        drawn.push(state.settled);
+        return state;
+      },
+    });
+    act(() => {
+      result.current.addTag({ tag: "画面" });
+    });
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { tags: "画面" } }); });
+    expect(result.current.settled).toBe(true);
+    drawn.length = 0;
+    // 実行
+    act(() => {
+      router.history.back();
+    });
+    // 検証
+    await waitFor(() => { expect(readScreenState().filters?.["tasks"]).toBeUndefined(); });
+    expect(drawn).toContain(false);
+    expect(result.current.settled).toBe(true);
+  });
+
   // 概要から加えるとその種類の画面へ移る（正常系）
   test("use_screen_filters_when_overview", async () => {
     // 準備

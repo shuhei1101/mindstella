@@ -13,6 +13,17 @@ export type MdmarkViewItem = {
   values: Record<string, string>;
 };
 
+/** `<mdmark-view>` の `boardColumns` の、ボードの 1 列の指定 */
+export type MdmarkViewBoardColumn = {
+  /** 列の見出しに、カードの数の代わりに出す件数 */
+  count: number;
+  /** 列の、カードの一覧か 0 件の文言の後に配置する要素。描き直しても同じ要素を配置し、中のフォーカスを保つ */
+  footer: HTMLElement;
+};
+
+/** 読み込んだ mdmark の `<mdmark-view>` が `boardColumns` を持つか（`v0.17.2` までのタグは持たない） */
+export const supportsBoardColumns = (): boolean => "boardColumns" in (customElements.get("mdmark-view")?.prototype ?? {});
+
 /** `<mdmark-view>` に指定するプロパティとイベントの受け取り */
 export type MdmarkViewAttributes = {
   columns: string[];
@@ -23,6 +34,8 @@ export type MdmarkViewAttributes = {
   order: string[];
   /** 列の値をキーにした、0 件の列に出す文言 */
   columnEmptyText: Record<string, string>;
+  /** 列の値をキーにした、列ごとの件数と末尾の要素 */
+  boardColumns: Record<string, MdmarkViewBoardColumn> | undefined;
   viewSwitch: boolean;
   filterDrawer: boolean;
   /** 要素の幅がこの値（px）以下のとき、列を縦に並べる */

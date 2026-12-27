@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
+import type { MdmarkViewBoardColumn, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 import { Board, ItemCard } from "@/shared/components/board";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
@@ -22,10 +22,10 @@ vi.mock("@/shared/adapters/libraries", async (original) => {
 const item = ({ id, status, updated = "2026-11-01T00:00:00+00:00" }: { id: string; status: string; updated?: string }): Item => ({ id, title: `${id}の題`, status, created: "2026-11-01T00:00:00+00:00", updated });
 
 /** 描いた `<mdmark-view>` */
-const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean } => {
+const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; boardColumns: Record<string, MdmarkViewBoardColumn> | undefined; fill: boolean } => {
   const view = document.querySelector<HTMLElement>("mdmark-view");
   if (view === null) throw new Error("mdmark-view が無い");
-  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean };
+  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; boardColumns: Record<string, MdmarkViewBoardColumn> | undefined; fill: boolean };
 };
 
 /** `<mdmark-view>` から項目の押下を送信する */
@@ -227,6 +227,21 @@ describe("Board のページ", () => {
     expect(await within(column("todo")).findByRole("navigation", { name: "todoの列のページ" })).toBeInTheDocument();
     expect(within(column("todo")).getByRole("heading")).toHaveTextContent("todo 52");
     expect(within(column("doing")).queryByRole("navigation")).toBeNull();
+    expect(viewElement().boardColumns?.["todo"]?.count).toBe(52);
+  });
+
+  // 列の末尾の要素を指定できない mdmark では、ページに分けずに全ての項目を描く（正常系）
+  test("board_when_board_columns_unsupported", () => {
+    // 準備
+    libraryStatus.current = "ready";
+    const get = vi.spyOn(customElements, "get").mockReturnValue(class extends HTMLElement {});
+    // 実行
+    render(pagedBoard({ page: 2 }));
+    // 検証
+    expect(viewElement().items).toHaveLength(52);
+    expect(viewElement().boardColumns).toBeUndefined();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    get.mockRestore();
   });
 
   // 切り替えた列の先頭を出し、フォーカスを保つ（正常系）
