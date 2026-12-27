@@ -170,6 +170,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: '`workspaces/{ID}/` の下の、ペインのコマンドを包んだシェルが書き出す終了コード（ER 図『常駐サーバーの状態』の `pane-exit`）'
     value: '"pane-exit"'
+  - name: INPUT_WATCH_FILE
+    title: 入力の状況のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 動いていないセッションを見回りで動かす
+    summary: ワークスペースごとのフォルダの下のファイル名（ER 図『常駐サーバーの状態』）
+    value: '"input-watch.json"'
 functions:
   - name: state_root
     title: 状態のフォルダ
@@ -741,6 +747,67 @@ functions:
         condition: '`a` を保存した後に `b` を保存する'
         mock: なし
         expected: 返却したパスが `workspaces/{ID}/system-prompt.md` で、中身が `b`。同じフォルダに一時ファイルが残らない
+  - name: read_input_watch
+    title: 入力の状況のファイルを読み込む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 動いていないセッションを見回りで動かす
+    scope: public
+    summary: '`input-watch.json` を辞書で返却する。無ければ `None`。型への変換は『[input_records.py](id:MOD-1086-1)』が行う'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: dict[str, object] | None
+      description: ファイルの中身
+  - name: update_input_watch
+    title: 入力の状況のファイルを書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 動いていないセッションを見回りで動かす
+    scope: public
+    summary: '`session.json` の鍵を取り、今の中身を引き渡した関数の結果に置き換える。`None` が返ればファイルを削除する'
+    side_effects: '`input-watch.json` を書き込むか削除する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: change
+        type: Callable[[dict[str, object] | None], dict[str, object] | None]
+        required: true
+        passing: positional
+        description: 今の中身を受けて、書き換えた中身を返却する関数
+    returns:
+      type: dict[str, object] | None
+      description: 書き換えた後の中身
+    unit_tests:
+      - name: test_update_input_watch
+        case: 正常
+        summary: 鍵の中で書き換え、None で削除する
+        condition: '`parametrize`: ファイルが無く辞書を返却する / 中身があり `None` を返却する / 中身が無く `None` を返却する'
+        mock: なし
+        expected: 書かれる / 無くなる / 作られない。`session.json` は変わらない
+      - name: test_update_input_watch_when_concurrent
+        case: 正常
+        summary: 同時の書き換えを失わない
+        condition: 2 つのスレッドが、それぞれ別のキーを 50 回ずつ書き換える
+        mock: なし
+        expected: 両方の最後の値が残る
 notes:
   書き方: どのファイルも同じフォルダの一時ファイルに書いてから `os.replace` で置き換える。JSON は標準の `json`、`workspaces.yaml` は PyYAML で読み書きする
   ログ: |

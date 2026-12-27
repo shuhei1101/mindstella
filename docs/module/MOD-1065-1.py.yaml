@@ -7,7 +7,7 @@ test_files:
 directory: |-
   ```
   plugins/mindstella/skills/mindmap/scripts/
-    claude_screen.py   ペインの描画の読み込み・入力欄の範囲・書きかけの文字・入力欄の上の行・管理画面の判別
+    claude_screen.py   ペインの描画の読み込み・入力欄の範囲・書きかけの文字・入力欄の上の行・管理画面・応答中の表示・省略された貼り付けの判別
   ```
 data_models:
   - name: PaneScreen
@@ -32,6 +32,25 @@ data_models:
       - name: in_mode
         type: bool
         description: ペインが tmux のコピーモードなどのモードの途中か
+enums:
+  - name: BoxState
+    title: 入力欄の状態
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: コメントを選んで送信する
+    summary: 画面を分類した結果。`Literal` の型エイリアス
+    values:
+      - value: empty
+        title: 空
+        description: 何も入力されていない
+      - value: notice
+        title: 前の通知
+        description: 確定されずに残ったか、割り込みで戻った通知がある
+      - value: draft
+        title: 書きかけの文
+        description: 利用者の文がある
+      - value: dialog
+        title: 入力欄が無い
+        description: 選択を待つ画面などが開いている
 constants:
   - name: PANE_STATE_FORMAT
     title: ペインの状態の書式
@@ -53,6 +72,12 @@ constants:
     value: ("MCP servers", "MCP server")
     refs:
       - LIB-489-4#
+  - name: INTERRUPT_HINT
+    title: 応答中の案内
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: 共通
+    summary: 入力欄より下に、応答中だけ出る案内の文
+    value: '"esc to interrupt"'
 functions:
   - name: parse_screen
     title: 画面の読み込み
@@ -274,6 +299,56 @@ functions:
       type: bool
       description: 薄い文字か
     process: 1. 画面の読み込みの処理 2 の SGR の規則を、引数の順に適用する
+  - name: is_responding
+    title: 応答中の表示があるか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: 共通
+    scope: public
+    summary: インターフェース定義『MindStella のセッションの停止』の制約「応答中の表示の判別」で判定する
+    args:
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: ペインの画面
+    returns:
+      type: bool | None
+      description: 応答中の表示があれば真、無ければ偽。入力欄が無ければ `None`
+    process: |-
+      1. 入力欄が無ければ `None` を返却する
+      2. 入力欄より下の行に `INTERRUPT_HINT` があれば真を返却する
+      3. 上の枠線から上へたどり、空行と空白で始まる行を除いた最初の 1 行が、装飾の文字と空白で始まり、`…` で終わるか `… (` を含むかを返却する
+    unit_tests:
+      - name: test_is_responding
+        case: 正常
+        summary: 応答中と、終わった後を見分ける
+        condition: '`parametrize`（2.1.358 の画面）: `✻ Mustering… (5s · …)` / `✶ Mustering…` / 間にタスクの一覧がある / 入力欄に文字がある（下の案内なし） / 下の案内だけがある / `✻ Worked for 5s · done 5:42 PM` / 本文に `  * 確認中…` がある / 選択を待つ画面'
+        mock: なし
+        expected: 真 / 真 / 真 / 真 / 真 / 偽 / 偽 / `None`
+  - name: pasted_newlines
+    title: 省略された貼り付けの改行の数
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_screen.py
+    usecase: コメントを選んで送信する
+    scope: public
+    summary: 入力欄の文字が、省略された貼り付けの表示 1 つのみなら、改行の数を返却する
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: '`typed_text` の結果'
+    returns:
+      type: int | None
+      description: '`[Pasted text #{番号} +{行数} lines]` のみなら `{行数}`、違えば `None`'
+    unit_tests:
+      - name: test_pasted_newlines
+        case: 正常
+        summary: 表示が 1 つだけの場合に返却する
+        condition: '`parametrize`: `[Pasted text #1 +4 lines]` / `[Pasted text #12 +63 lines]` / 前に文字がある / 2 つ続く / 空文字'
+        mock: なし
+        expected: 4 / 63 / `None` / `None` / `None`
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -289,3 +364,5 @@ notes:
 refs:
   - LIB-489-4#
   - IF-1065-1#
+  - IF-531-4#
+  - IF-489-6#

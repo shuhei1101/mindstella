@@ -401,6 +401,19 @@ classes:
         returns:
           type: None
           description: なし
+      - name: is_ready
+        title: 移し替えを終えているか
+        kind: メソッド
+        summary: 待たずに、ID が移し替え待ちでも失敗でもないかを返却する。見回りが、記録を参照してよいかの判定に使用する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: bool
+          description: 終えていれば真
     implementations:
       - target: '[MigrationGate](id:MOD-877-1#classes[MigrationGate])'
         notes: 常駐サーバーの `main` が 1 つ作る
@@ -410,11 +423,19 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/server_context.py
     usecase: MCP サーバーへの接続をやり直す
     role: インターフェース
-    summary: MCP の再接続が使用する、ペインごとの鍵と貼り付けの鍵の契約
+    summary: MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵と貼り付けの鍵の契約
     properties:
       - name: paste_lock
         type: threading.Lock
         description: プロセスの中の 1 本の貼り付けの鍵
+      - name: responses
+        type: ResponseTracker
+        access: public
+        description: 応答の途中の判定（『[response_state.py](id:MOD-1086-2)』）
+      - name: paste_timeout
+        type: float
+        access: public
+        description: 貼り付けの上限の秒数
     methods:
       - name: pane_lock
         title: ペインの入力の鍵
@@ -452,6 +473,32 @@ classes:
         returns:
           type: threading.Lock
           description: 鍵
+      - name: retry
+        title: 取り込んでいない送信の通知を入力し直す
+        kind: メソッド
+        summary: 取り込んでいない送信の通知を入力し直す
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースの絶対パス
+        returns:
+          type: InputOutcome
+          description: 結果
+      - name: resolve_prompt_id
+        title: 通知の応答の ID を記録する
+        kind: メソッド
+        summary: 通知の応答の ID を記録する
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースの絶対パス
+        returns:
+          type: None
+          description: 結果
     implementations:
       - target: '[InputTargets](id:MOD-489-144#classes[InputTargets])'
         notes: 常駐サーバーの `main` が 1 つ作る
