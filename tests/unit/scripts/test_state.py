@@ -170,6 +170,31 @@ def test_read_session(tmp_path: Path) -> None:
     assert state.read_session(tmp_path, WORKSPACE_ID) == written
 
 
+@pytest.mark.parametrize(
+    ("sessions", "expected"),
+    [
+        pytest.param([_session(responding=True)], True, id="responding"),
+        pytest.param([_session(responding=False)], False, id="not-responding"),
+        pytest.param([_session(session="S-other", responding=True)], False, id="other-session"),
+        pytest.param([], False, id="no-session"),
+    ],
+)
+def test_is_responding(tmp_path: Path, sessions: list[SessionState], *, expected: bool) -> None:
+    """指定したセッションの、応答の途中の記録だけを真にする（正常系）。"""
+    # 準備
+    _write_sessions(tmp_path, sessions)
+    # 実行
+    result = state.is_responding(tmp_path, WORKSPACE_ID, _session().session)
+    # 検証
+    assert result is expected
+
+
+def _write_sessions(root: Path, sessions: list[SessionState]) -> None:
+    """セッションの状態を順に書き込む（空なら書き込まない）。"""
+    for session in sessions:
+        state.update_session(root, WORKSPACE_ID, lambda _current, value=session: value)
+
+
 def test_update_session(tmp_path: Path) -> None:
     """引き渡した関数で書き換え、None を返却するとファイルを削除する。"""
     state.update_session(tmp_path, WORKSPACE_ID, lambda _current: _session())

@@ -3658,7 +3658,7 @@ def _observe(ctx: SessionsContext) -> str:
     """応答していない画面での、起動した MindStella のセッションの応答の段階を返却する。"""
     current = state.read_session(ctx.state_root, WORKSPACE_ID)
     session_id = SESSION_ID if current is None else current.session
-    return ctx.input_targets.responses.observe(session_id, recorded=False, showing=False)
+    return ctx.input_targets.responses.observe(session_id, recorded=lambda: False, showing=False)
 
 
 @pytest.mark.parametrize(
@@ -3745,6 +3745,28 @@ def test_check_response(
     # 検証
     assert result.phase == expected
     assert result.alive is True
+
+
+def test_check_response_when_started_during_check(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """画面を参照している間に応答が始まっても、応答の途中と判定する（正常系）。"""
+    # 準備（画面を参照している間に、入力の応答の始まりが届く）
+    _write_session(ctx)
+    ctx.input_targets.responses.input_confirmed(SESSION_ID, "other")
+
+    def _start_while_reading() -> PaneScreen:
+        """応答の始まりを記録してから、応答中の表示がまだ無い画面を返却する。"""
+        sessions.record_event(
+            SESSION_ID, {"event": "prompt_submit", "claude_session_id": "c1"}, ctx
+        )
+        return IDLE_SCREEN
+
+    monkeypatch.setattr(claude_input, "read_screen", ignoring_args(_start_while_reading))
+    # 実行
+    result = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    # 検証
+    assert result.phase == "responding"
 
 
 def test_check_response_when_end_missed(ctx: SessionsContext) -> None:

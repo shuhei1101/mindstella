@@ -76,7 +76,7 @@ def test_input_cancelled(cancelled: list[str], expected: ResponsePhase) -> None:
     # 実行
     _each(tracker.input_cancelled, cancelled)
     # 検証
-    assert tracker.observe(SESSION, recorded=False, showing=False) == expected
+    assert tracker.observe(SESSION, recorded=lambda: False, showing=False) == expected
 
 
 @pytest.mark.parametrize(
@@ -113,7 +113,7 @@ def test_observe(*, recorded: bool, showing: bool | None, expected: ResponsePhas
     # 準備
     tracker = _tracker(_Clock())
     # 実行
-    phase = tracker.observe(SESSION, recorded=recorded, showing=showing)
+    phase = tracker.observe(SESSION, recorded=lambda: recorded, showing=showing)
     # 検証
     assert phase == expected
 
@@ -135,7 +135,7 @@ def test_observe_when_awaiting(elapsed: float, started: list[str], expected: Res
     clock.now = elapsed
     _each(tracker.response_started, started)
     # 実行
-    phase = tracker.observe(SESSION, recorded=False, showing=False)
+    phase = tracker.observe(SESSION, recorded=lambda: False, showing=False)
     # 検証
     assert phase == expected
 
@@ -152,12 +152,49 @@ def test_observe_when_end_missed(*, between: bool, expected: ResponsePhase) -> N
     # 準備
     clock = _Clock()
     tracker = _tracker(clock)
-    first = tracker.observe(SESSION, recorded=True, showing=False)
+    first = tracker.observe(SESSION, recorded=lambda: True, showing=False)
     clock.now = 40.0
-    tracker.observe(SESSION, recorded=True, showing=between)
+    tracker.observe(SESSION, recorded=lambda: True, showing=between)
     clock.now = 71.0
     # 実行
-    phase = tracker.observe(SESSION, recorded=True, showing=False)
+    phase = tracker.observe(SESSION, recorded=lambda: True, showing=False)
     # 検証
     assert first == "responding"
     assert phase == expected
+
+
+def test_observe_when_started_during_read() -> None:
+    """記録を参照する直前に応答が始まっても、応答の途中にする（正常系）。"""
+    # 準備（記録を参照する間に、待ちが削除される）
+    tracker = _tracker(_Clock())
+    tracker.input_confirmed(SESSION, "notice")
+
+    def _start_while_reading() -> bool:
+        """応答の始まりを受けてから、書き換わる前の記録を返却する。"""
+        tracker.response_started(SESSION)
+        return False
+
+    # 実行
+    phase = tracker.observe(SESSION, recorded=_start_while_reading, showing=False)
+    # 検証
+    assert phase == "responding"
+
+
+def test_observe_when_confirmed_during_read() -> None:
+    """記録を参照する間に新しい入力を確定したら、その待ちを残す（正常系）。"""
+    # 準備（前の入力の待ちは、上限を過ぎている）
+    clock = _Clock()
+    tracker = _tracker(clock)
+    tracker.input_confirmed(SESSION, "notice")
+    clock.now = START_TIMEOUT + 1.0
+
+    def _confirm_while_reading() -> bool:
+        """新しい入力を確定してから、応答していない記録を返却する。"""
+        tracker.input_confirmed(SESSION, "other")
+        return False
+
+    # 実行
+    tracker.observe(SESSION, recorded=_confirm_while_reading, showing=False)
+    phase = tracker.observe(SESSION, recorded=lambda: False, showing=False)
+    # 検証
+    assert phase == "responding"

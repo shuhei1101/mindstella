@@ -1557,7 +1557,7 @@ class _Managed:
     def observe(self) -> str:
         """応答していない画面での、応答の段階を返却する。"""
         return self.targets.responses.observe(
-            SESSION_ID, recorded=self.session().responding, showing=False
+            SESSION_ID, recorded=lambda: self.session().responding, showing=False
         )
 
 
