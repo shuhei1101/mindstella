@@ -483,21 +483,21 @@ docs:
   - page: docs/module/MOD-616-1.py.yaml
     new: false
     change: クローンのパスのキーの読み込みと検証を追加
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
   - page: docs/module/MOD-531-3.py.yaml
     new: false
-    change: 共通の原本の参照を追加する処理を追加
-    status: todo
+    change: ワークスペースルールのリンクの配置・取り込みの行を CLAUDE.local.md に追加する変更・移し替えの報告の kept_files を追加
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
   - page: docs/module/MOD-797-1.py.yaml
     new: false
-    change: 共通の原本の参照を扱う関数を追加
-    status: todo
+    change: 2 つのルールの本文と状態の参照・原本へのリンクの配置・ローカルルールの取り込みの行の追加に見直し
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
   - page: docs/module/index.yaml
     new: false
     change: 変更したモジュールの行の概要を変更
@@ -566,10 +566,10 @@ docs:
     updated_at: '2026-12-26T20:20:27.123625+00:00'
   - page: docs/module/MOD-531-4.py.yaml
     new: false
-    change: セッションの起動の処理から、取り込みの行の追加を呼ぶ処理を追加
-    status: todo
+    change: セッションの起動の直前に、ワークスペースルールのリンクを配置する処理を追加
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
   - page: docs/interface/IF-489-14.yaml
     new: false
     change: スレッドの書き込みの、指摘の登録の指定を返却するフィールドを追加
@@ -663,9 +663,9 @@ docs:
   - page: docs/module/MOD-863-1.py.yaml
     new: false
     change: ホームの設定の契約に、リポジトリの作業ツリーのパスを追加
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
   - page: docs/module/MOD-489-18.tsx.yaml
     new: false
     change: ボードにページの指定を追加
@@ -796,3 +796,147 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/module/MOD-752-2.py.yaml
+    new: false
+    change: rules.py を、セッションプロンプトとターンプロンプトを読み込む prompt_files.py に置き換え
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-565-1.py.yaml
+    new: false
+    change: 移し替えの報告に kept_files を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-565-2.py.yaml
+    new: false
+    change: 注入文にセッションプロンプトを入れ、全ての契機で上限に収める処理に見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-565-4.yaml
+    new: false
+    change: 注入文の部品とワークスペースルールの原本の配置先を見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-1043-1.py.yaml
+    new: false
+    change: 代替の注入文にセッションプロンプトを使用する変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-144.py.yaml
+    new: false
+    change: コメントが届いた際の入力にターンプロンプトを続ける変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-605-1.py.yaml
+    new: false
+    change: 共通の決まりのファイルの作成を削除し、残っている rules.yaml の記録を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-179.py.yaml
+    new: false
+    change: そのまま残したファイルの報告 kept_files を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-180.py.yaml
+    new: false
+    change: コピーと戻しの範囲に CLAUDE.md・CLAUDE.local.md を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    new: false
+    change: v0.14.0 の 19〜24 つ目の手順を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-1076-3.py.yaml
+    new: true
+    change: 直下の CLAUDE.md を CLAUDE.local.md へ改名する変換の設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-1076-4.py.yaml
+    new: true
+    change: 残っている rules.yaml を報告する変換の設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-169.py.yaml
+    new: false
+    change: ルールの読み取りの API と、2 つのルールの書き換えの監視に見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-147.py.yaml
+    new: false
+    change: コメントの向け先を 2 つのルールに拡張
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-155.py.yaml
+    new: false
+    change: 編集の向け先をローカルルールに変更し、ワークスペースルールの編集を拒否
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-165.py.yaml
+    new: false
+    change: 箇所の確認を 2 つのルールに拡張
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-189.py.yaml
+    new: false
+    change: まとめて書き込むファイルを CLAUDE.local.md に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: URL の rule が指すルール 1 つを表示するペインに見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-797-3.tsx.yaml
+    new: false
+    change: ルールと状態ごとの説明・通知・空の表示を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-797-4.ts.yaml
+    new: false
+    change: ルールを指定して本文・状態・コピーするパスを返却するフックに見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-109.ts.yaml
+    new: false
+    change: ルールの名前・向け先・ファイル名の対応表を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-255.ts.yaml
+    new: false
+    change: 残す録音に保存形式のバージョンを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-254.ts.yaml
+    new: false
+    change: 前のバージョンのルールへの録音を行き先なしとして扱う変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: ルールの読み取りの API の定義に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
