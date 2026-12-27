@@ -137,5 +137,8 @@ notes:
     - フォーカスが離れた場合と Esc を押した場合は、今までどおり契機によらず閉じる。このため、契機が `focus` の間は必ずフォーカスがあり、`document.activeElement` は判定しない
 
     値は表示中のツールチップと同時に変わるため、別の state に分けず、既存の `useState` の値に含める。
+  再利用と新規作成の判定: |-
+    `:focus-visible` から契機を求める関数（`focusCause`）を、ファイルの中に新規作成する。探した単語は `focus-visible`・契機・`cause`。候補は『term-tips』の内部の関数 `focusCause`。
+    1 行の式の重複で、2 か所のみのため、共通にしない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。
 id: MOD-701-1
 visibility: internal

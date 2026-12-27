@@ -144,6 +144,18 @@ export const LinkHover: Story = {
   },
 };
 
+/** 見出しのタイトルの D-1 のリンクに Tab でフォーカスし、ポインターを乗せて離した。D-1 のツールチップが残り、フォーカスもリンクに残る */
+export const LinkFocusPointerLeft: Story = {
+  ...HeadingLinks,
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    const link = canvasElement.querySelector<HTMLElement>('[data-record-id="D-1"]');
+    if (link === null) return;
+    await userEvent.hover(link);
+    await userEvent.unhover(link);
+  },
+};
+
 /** 指で見出しのタイトルの D-1 のリンクを押した。ツールチップを出さず、1 回で onOpen("D-1") を呼ぶ */
 export const TouchLinkTap: Story = {
   args: { text: "D-1 の比較（TH-1 の続き、D-99 は除く）", mode: "link" },
@@ -168,6 +180,19 @@ export const MarkerRowFocus: Story = {
   ...CardTitleMarkers,
   play: async () => {
     await userEvent.tab();
+  },
+};
+
+/** カードのタイトルのボタンに Tab でフォーカスし、2 件目の TH-1 のマーカーにポインターを乗せて離した。始めの D-1 のツールチップが、差し替わらずに残る */
+export const MarkerRowFocusOtherIdHovered: Story = {
+  ...CardTitleMarkers,
+  args: { text: "D-1 の比較（TH-1 の続き）", mode: "marker", descriptionId: "card-a1-ids" },
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    const other = canvasElement.querySelector<HTMLElement>('[data-record-id="TH-1"]');
+    if (other === null) return;
+    await userEvent.hover(other);
+    await userEvent.unhover(other);
   },
 };
 
