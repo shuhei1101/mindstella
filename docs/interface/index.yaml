@@ -164,6 +164,8 @@ items:
     summary: MindStella のセッション 1 件へ /mcp reconnect all を入力し、MCP サーバーへの再接続の結果を返却する（API・MCP のツール）
   - page: IF-582-2.yaml
     summary: 起動中の MindStella のセッションを一定の間隔で見回り、落ちていれば記録して通知する
+  - page: IF-1086-1.yaml
+    summary: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、通知を入力し直し、動かせなければ Discord へ通知する
   - page: IF-652-1.yaml
     summary: 配信のフックが起動できない・0 以外の終了コードで終了する・上限まで終了しないとき、ログに記録して Discord へ通知する
   - page: IF-937-2.yaml

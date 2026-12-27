@@ -1,0 +1,262 @@
+id: MOD-1086-2
+title: サーバー / ClaudeCodeへの入力 / response_state.py
+lead: MindStella のセッションごとに、入力を確定した時刻と、応答中の表示が無くなった時刻をメモリに持ち、応答の途中かを判定する。停止・再起動・見回りが同じものを使用する。入力の結果の値も持つ。
+visibility: internal
+test_files:
+  - tests/unit/scripts/test_response_state.py
+constants:
+  - name: RESPONSE_START_TIMEOUT_SEC
+    title: 応答の始まりを待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: 共通
+    summary: 非機能要件『応答の始まりを待つ上限』。環境変数 `MINDSTELLA_RESPONSE_START_TIMEOUT` で上書きする
+    value: '30.0'
+  - name: INPUT_STALL_TIMEOUT_SEC
+    title: 動いていないと判定するまでの時間
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: 共通
+    summary: 非機能要件『動いていないと判定するまでの時間』。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きする
+    value: '70.0'
+enums:
+  - name: ResponsePhase
+    title: 応答の段階
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: 共通
+    summary: '`Literal` の型エイリアス'
+    values:
+      - value: responding
+        title: 応答の途中
+        description: 応答の途中か、応答の始まりを待っている
+      - value: idle
+        title: 応答していない
+        description: 応答の途中でない
+      - value: end_missed
+        title: 終わりのフックが届かなかった
+        description: '`responding` の記録が残っているが、応答中の表示が無い画面が続いた'
+  - name: InputOutcome
+    title: 入力の結果
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: コメントを選んで送信する
+    summary: '`Literal` の型エイリアス'
+    values:
+      - value: delivered
+        title: 届いた
+        description: 会話の記録に入ったことを確認した
+      - value: unconfirmed
+        title: 未確認
+        description: '`Enter` を送信したが、上限までに確認できない'
+      - value: failed
+        title: 失敗
+        description: 貼り付けか `Enter` に失敗したか、画面を参照できない
+      - value: draft
+        title: 書きかけの文
+        description: 入力しなかった
+      - value: dialog
+        title: 入力欄が無い
+        description: 入力しなかった
+      - value: ended
+        title: 終わっている
+        description: 宛先が無いか、Claude Code が終わっている
+      - value: skipped
+        title: 見送り
+        description: 入力の順番を待つ間に状況が変わったため、入力しなかった
+  - name: InputKind
+    title: 確定した入力の種類
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: 共通
+    summary: '`Literal` の型エイリアス'
+    values:
+      - value: notice
+        title: 通知
+        description: 取り込んでいない送信の件数の通知
+      - value: other
+        title: ほかの入力
+        description: 重なった ID の文と、起動の最初の入力
+classes:
+  - name: ResponseTracker
+    title: 応答の途中の判定
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: 共通
+    role: 長期保持のランタイム状態
+    summary: プロセスに 1 つだけ作り、`InputTargets` が持つ。内部の鍵を取って読み書きする
+    kind: クラス
+    properties:
+      - name: stall_timeout
+        type: float
+        access: public
+        description: 動いていないと判定するまでの秒数（見回りも参照する）
+      - name: _awaiting
+        type: dict[str, tuple[float, InputKind]]
+        access: 内部 (_)
+        description: MindStella のセッションの ID → 最後に確定した入力の時刻と種類
+      - name: _quiet_since
+        type: dict[str, float]
+        access: 内部 (_)
+        description: MindStella のセッションの ID → `responding` の記録があるのに、応答中の表示が無い画面を最初に見つけた時刻
+    methods:
+      - name: __init__
+        title: 作成
+        kind: メソッド
+        summary: 待つ上限と時計を受ける。上限を省いた場合は、環境変数か定数の値を使用する
+        args:
+          - name: start_timeout
+            type: float | None
+            required: false
+            default: None
+            passing: keyword
+            description: 応答の始まりを待つ上限の秒数
+          - name: stall_timeout
+            type: float | None
+            required: false
+            default: None
+            passing: keyword
+            description: 動いていないと判定するまでの秒数
+          - name: clock
+            type: Callable[[], float]
+            required: false
+            default: time.monotonic
+            passing: injected
+            description: 今の時刻
+        returns:
+          type: None
+          description: なし
+        unit_tests:
+          - name: test_response_tracker_timeouts
+            case: 正常
+            summary: 環境変数で上書きする
+            condition: '`parametrize`: 環境変数が無い / `MINDSTELLA_INPUT_STALL_TIMEOUT` が `2`'
+            mock: 環境変数
+            expected: '`stall_timeout` が 70 / 2'
+      - name: input_confirmed
+        title: 入力の確定を記録する
+        kind: メソッド
+        summary: 応答を始める入力の `Enter` を送信する直前に、時刻と種類を記録する。前の記録があれば置き換える
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+          - name: kind
+            type: InputKind
+            required: true
+            passing: positional
+            description: 入力の種類
+        returns:
+          type: None
+          description: なし
+      - name: input_cancelled
+        title: 入力の確定の記録を取り消す
+        kind: メソッド
+        summary: '`Enter` を送信できなかった場合に、入力の確定の記録を削除する'
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+        returns:
+          type: None
+          description: なし
+        unit_tests:
+          - name: test_input_cancelled
+            case: 正常
+            summary: 取り消すと応答していない状態に戻る
+            condition: '`input_confirmed` の後。`parametrize`: 取り消さない / 取り消す'
+            mock: '`clock`'
+            expected: '`observe` が `responding` / `idle`'
+      - name: response_started
+        title: 応答の始まりを記録する
+        kind: メソッド
+        summary: '`prompt_submit`・`session_start`・`session_end` を受けたときに、入力の確定の記録を削除する'
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+        returns:
+          type: InputKind | None
+          description: 削除した記録の種類。記録が無ければ `None`（`notice` の場合に、通知が届いたことを記録する）
+        unit_tests:
+          - name: test_response_started
+            case: 正常
+            summary: 確定した入力の種類を返却する
+            condition: '`parametrize`: `notice` の後 / `other` の後 / 記録が無い / `notice` の後に 2 回続けて呼ぶ'
+            mock: なし
+            expected: '`notice` / `other` / `None` / 2 回目が `None`'
+      - name: observe
+        title: 応答の段階を判定する
+        kind: メソッド
+        summary: 記録と画面から、応答の段階を返却する
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+          - name: recorded
+            type: Callable[[], bool]
+            required: true
+            passing: keyword
+            description: '今の `session.json` の `responding` を参照する関数'
+          - name: showing
+            type: bool | None
+            required: true
+            passing: keyword
+            description: 応答中の表示があるか。入力欄が無いか、画面を参照できなければ `None`
+        returns:
+          type: ResponsePhase
+          description: 応答の段階
+        process: |-
+          1. 入力の確定の記録を参照してから、`recorded` を呼ぶ。応答の始まりは、`responding` を真にした後に確定の記録を削除するため、この順に参照すればどちらかに必ず現れる
+          2. `recorded` の戻り値が真の場合
+             - `showing` が偽でなければ、`_quiet_since` の記録を削除して `responding` を返却する
+             - 偽なら、最初に見つけた時刻を `_quiet_since` に記録し、`stall_timeout` が過ぎていれば記録を削除して `end_missed`、過ぎていなければ `responding` を返却する
+          3. `recorded` の戻り値が偽の場合、`_quiet_since` の記録を削除する
+             - `showing` が真なら `responding` を返却する
+             - 入力の確定から `start_timeout` が過ぎていなければ `responding`、過ぎていれば記録を削除して `idle` を返却する。確定の記録は 1 で参照した値で判定し、その後に新しい入力が確定していれば削除しない
+        unit_tests:
+          - name: test_observe
+            case: 正常
+            summary: 記録と画面から判定する
+            condition: '`parametrize`: 記録が真で表示あり / 記録が真で画面が `None` / 記録が偽で表示あり / 記録が偽で表示なし'
+            mock: なし
+            expected: '`responding` / `responding` / `responding` / `idle`'
+          - name: test_observe_when_awaiting
+            case: 正常
+            summary: 応答の始まりを待つ間は応答の途中にする
+            condition: '`input_confirmed` の後、`parametrize`: 上限の前 / 上限の後 / `response_started` の後'
+            mock: '`clock`'
+            expected: '`responding` / `idle` / `idle`'
+          - name: test_observe_when_end_missed
+            case: 正常
+            summary: 表示の無い画面が続いたら終わったとする
+            condition: '記録が真で表示なしを、`stall_timeout` の前・後に観測する。`parametrize`: 続けて観測する / 途中に表示ありを 1 回挟む'
+            mock: '`clock`'
+            expected: 2 回目が `end_missed` / `responding`
+          - name: test_observe_when_started_during_read
+            case: 正常
+            summary: 記録を参照する直前に応答が始まっても、応答の途中にする
+            condition: '`input_confirmed` の後。`recorded` が、`response_started` を呼んでから偽を返却する'
+            mock: なし
+            expected: '`responding`'
+          - name: test_observe_when_confirmed_during_read
+            case: 正常
+            summary: 記録を参照する間に新しい入力を確定したら、その待ちを残す
+            condition: 前の確定から `start_timeout` が過ぎた後。`recorded` が、`input_confirmed` を呼んでから偽を返却する
+            mock: '`clock`'
+            expected: 次の `observe` が `responding`
+refs:
+  - IF-531-4#
+  - NFR-489-1#
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ResponseTracker` | responding・応答の途中・待つ・monotonic・tracker | 『sessions.py』の `_wait_last_write`、`session.json` の `responding` | 別に新規作成する。時刻をメモリに持つ既存は無い。`session.json` に時刻を持つと、端末の時計の巻き戻りの影響を受ける |
+    | `RESPONSE_START_TIMEOUT_SEC`・`INPUT_STALL_TIMEOUT_SEC` | TIMEOUT・秒・上限 | 『sessions.py』の `STOP_WAIT_SEC`・`READY_TIMEOUT_SEC` | 別に新規作成する。待つ対象が違う |
+
+    <!-- /table -->

@@ -1,4 +1,4 @@
-"""Claude Code の画面を描く偽の Claude Code と、その画面を決めて受けた入力を参照する操作（MCP の再接続の結合テストの補助）。
+"""Claude Code の画面を描く偽の Claude Code と、その画面を決めて受けた入力を参照する操作（MCP の再接続・コメントの入力・見回りの結合テストの補助）。
 
 偽の Claude Code は、画面の指定のファイルが書き換わるたびに描き直し、受けた貼り付け・Enter・Esc・文字を記録する。
 """
@@ -8,14 +8,23 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 from session_fixtures import HOOK_SCRIPT, SYSTEM_PATH, SessionWorld, wait_until
 
 # ペインへ入力される Claude Code のコマンド
 RECONNECT_COMMAND = "/mcp reconnect all"
+
+# 偽の Claude Code が起動の最初の入力に応答する秒数
+FIRST_ANSWER_SEC = 0.1
+
+# 入力を確定したときの偽の Claude Code の動き。
+# queue は待ち行列に入れ、respond は会話の記録に書き込んで応答の始まりと終わりのフックを叩き、
+# record は会話の記録に書き込むだけでフックを叩かず、swallow は何もしない
+type Answer = Literal["queue", "respond", "record", "swallow"]
 
 # 再接続できた結果の行
 RECONNECTED_LINE = "Reconnected 1 of 1 MCP server"
@@ -42,8 +51,15 @@ def write(path, text):
 
 
 def note(kind, text=""):
+    # 時刻は、端末の時計の巻き戻りの影響を受けない時計で記録する
     with open(base + ".events", "a") as stream:
-        stream.write(json.dumps([kind, text]) + "\\n")
+        stream.write(json.dumps([kind, text, time.monotonic()]) + "\\n")
+
+
+def send(event, **extra):
+    body = {{"session_id": "c-%d" % pid}}
+    body.update(extra)
+    subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False)
 
 
 def append(row):
@@ -59,6 +75,9 @@ def command_output(text):
 def draw(screen):
     width = os.get_terminal_size(0).columns
     rows = ["会話の表示"]
+    # 応答中の表示
+    if screen["working"] or stop_due is not None:
+        rows += ["✻ Mustering… (5s)", ""]
     cursor = None
     if screen["panel_depth"]:
         # 管理画面: 1 はサーバーの一覧、2 はサーバーの詳細
@@ -78,13 +97,38 @@ def draw(screen):
 
 
 def confirm(screen):
-    text, screen["typed"] = screen["typed"], ""
+    global stop_due, answers
+    text = screen["pasted"] or screen["typed"]
+    screen["typed"] = screen["pasted"] = ""
     note("enter", text)
+    if text == "/exit":
+        send("session-end", reason="prompt_input_exit")
+        sys.exit(0)
     if text == {command!r}:
         return None if screen["result"] is None else time.monotonic() + screen["result_delay"]
-    # 応答の途中の入力は、待ち行列に入る
-    append({{"type": "queue-operation", "operation": "enqueue"}})
+    if screen["answer"] == "queue":
+        # 応答の途中の入力は、待ち行列に入る
+        append({{"type": "queue-operation", "operation": "enqueue"}})
+    elif screen["answer"] != "swallow":
+        answers += 1
+        prompt_id = "p-%d" % answers
+        append({{"type": "user", "cwd": os.getcwd(), "promptId": prompt_id, "message": {{"role": "user", "content": text}}}})
+        if screen["answer"] == "respond":
+            send("prompt-submit", prompt_id=prompt_id)
+            stop_due = time.monotonic() + screen["answer_sec"]
     return None
+
+
+def insert(screen, text):
+    # 複数行の貼り付けは、改行の数だけを出す表示に省略する
+    lines = text.count("\\n")
+    if lines:
+        screen["pasted"] = screen["typed"] + text
+        screen["typed"] += "[Pasted text #1 +%d lines]" % lines
+    else:
+        screen["typed"] += text
+        if screen["pasted"]:
+            screen["pasted"] += text
 
 
 def take(buffer, waited):
@@ -93,7 +137,7 @@ def take(buffer, waited):
         end = buffer.find(PASTE_END)
         if end < 0:
             return None
-        return "paste", buffer[len(PASTE_START):end].decode("utf-8"), buffer[end + len(PASTE_END):]
+        return "paste", buffer[len(PASTE_START):end].decode("utf-8").replace("\\r", "\\n"), buffer[end + len(PASTE_END):]
     if PASTE_START.startswith(buffer) and not waited:
         return None
     if buffer[:1] == b"\\x1b":
@@ -106,9 +150,11 @@ def take(buffer, waited):
 
 tty.setraw(0)
 os.write(1, b"\\x1b[?2004h")
-subprocess.run([sys.executable, hook, "session-start"], input=json.dumps({{"session_id": "c-%d" % pid, "source": "startup"}}), text=True, check=False)
+send("session-start", source="startup")
 write(base + ".transcript", transcript)
 screen, version, width, buffer, due = {view!r}, 0, 0, b"", None
+# 応答を終える時刻（応答していなければ None）と、応答した回数
+stop_due, answers = None, 0
 while True:
     # 画面の指定が書き換わった: 指定のとおりに置き換える
     if os.path.exists(base + ".json"):
@@ -123,6 +169,11 @@ while True:
             screen["notice"] = screen["result"]
         else:
             command_output(screen["result"])
+    # 応答を終える時刻になった
+    if stop_due is not None and time.monotonic() >= stop_due:
+        stop_due, width = None, 0
+        send("stop")
+        note("stop")
     if width != os.get_terminal_size(0).columns:
         width = draw(screen)
         write(base + ".drawn", "%d %d" % (version, width))
@@ -146,13 +197,13 @@ while True:
             if kind == "escape" and screen["panel_depth"]:
                 screen["panel_depth"] -= 1
             elif kind in ("paste", "key") and accepts:
-                screen["typed"] += text
+                insert(screen, text)
 """
 
 
 @dataclass(frozen=True, kw_only=True)
 class PaneView:
-    """偽の Claude Code が描く画面と、`/mcp reconnect all` を受けたときの動き。"""
+    """偽の Claude Code が描く画面と、入力を確定したときの動き。"""
 
     # 応答の途中か（途中なら結果を入力欄の上の通知に、途中でなければ会話の記録に出す）
     responding: bool = True
@@ -169,6 +220,17 @@ class PaneView:
     panel_depth: int = 0
     # 選択を求める画面を出しているか
     selection: bool = False
+    # 応答中の表示を出すか
+    working: bool = False
+    # typed が省略された貼り付けの表示の場合の、元の文字列
+    pasted: str = ""
+    # `/mcp reconnect all` のほかの入力を確定したときの動きと、respond が応答する秒数
+    answer: Answer = "queue"
+    answer_sec: float = 0.2
+
+
+# 起動の最初の入力に、すぐ応答し終える画面
+FIRST_ANSWER_VIEW = PaneView(answer="respond", answer_sec=FIRST_ANSWER_SEC)
 
 
 @dataclass
@@ -199,12 +261,39 @@ class PaneClaude:
 
     def events(self) -> list[tuple[str, str]]:
         """受けた入力（paste・enter・escape・key）と文字列を、受けた順に返却する。"""
-        path = self._path("events")
-        if not path.exists():
-            return []
-        lines = path.read_text(encoding="utf-8").splitlines()
-        rows = [cast("list[str]", json.loads(line)) for line in lines]
-        return [(kind, text) for kind, text in rows]
+        return [(kind, text) for kind, text, _at in self._events() if kind != "stop"]
+
+    def entered(self) -> list[tuple[str, float]]:
+        """確定した入力の文字列と、確定した時刻（巻き戻らない時計の秒）を、受けた順に返却する。"""
+        return [(text, at) for kind, text, at in self._events() if kind == "enter"]
+
+    def send_hook(self, event: str, **extra: str) -> None:
+        """Claude Code と同じく、MindStella のセッションのフックを叩く（戻った時点で、常駐サーバーが記録し終えている）。"""
+        python = shutil.which("python3", path=SYSTEM_PATH)
+        assert python is not None
+        session = self.world.read_session(self.workspace_id)
+        assert session is not None
+        completed = subprocess.run(
+            [python, str(HOOK_SCRIPT), event],
+            input=json.dumps({"session_id": session["claude_session_id"], **extra}),
+            env={"PATH": SYSTEM_PATH, "MINDSTELLA_SESSION": self.session_id, "MINDSTELLA_PORT": str(self.world.port)},
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        # 送信できない場合も終了コードは 0 のため、標準エラーで確認する
+        assert completed.stderr == ""
+
+    def append_transcript(self, row: dict[str, object]) -> None:
+        """会話の記録に 1 行を追記する。"""
+        with self.transcript().open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    def in_mode(self) -> bool:
+        """ペインが tmux のコピーモードなどのモードの途中かを返却する。"""
+        shown = self.world.tmux("display-message", "-p", "-t", f"={self.workspace_id}:", "#{pane_in_mode}")
+        return shown.stdout.strip() == "1"
 
     def text(self) -> str:
         """ペインの表示を返却する。"""
@@ -216,8 +305,22 @@ class PaneClaude:
 
     def wait_first_input(self) -> None:
         """常駐サーバーが起動の後に貼る最初の入力を受けるまで待ち、受けた入力の記録を空にする。"""
-        wait_until(lambda: any(kind == "enter" for kind, _ in self.events()))
+        wait_until(lambda: self.entered())
         self._path("events").unlink()
+
+    def wait_first_answer(self) -> None:
+        """起動の後に貼る最初の入力に応答し終えるまで待ち、受けた入力の記録を空にする。"""
+        wait_until(lambda: any(kind == "stop" for kind, _text, _at in self._events()))
+        self._path("events").unlink()
+
+    def _events(self) -> list[tuple[str, str, float]]:
+        """受けた入力と、応答を終えた時点の記録を返却する。"""
+        path = self._path("events")
+        if not path.exists():
+            return []
+        # 書き込みかけの最後の行は参照しない
+        lines = path.read_text(encoding="utf-8").split("\n")[:-1]
+        return [cast("tuple[str, str, float]", tuple(cast("list[object]", json.loads(line)))) for line in lines]
 
     def _path(self, suffix: str) -> Path:
         """偽の Claude Code と受け渡すファイルを返却する。"""
@@ -229,14 +332,15 @@ class PaneClaude:
         return path.read_text(encoding="utf-8").split() if path.exists() else []
 
 
-def install_screen_claude(world: SessionWorld) -> None:
-    """`PATH` の先頭の claude を、画面を描く偽の Claude Code に置き換える。"""
+def install_screen_claude(world: SessionWorld, view: PaneView | None = None) -> None:
+    """`PATH` の先頭の claude を、画面を描く偽の Claude Code に置き換える。view は、起動した時点の画面と動き。"""
+    world.waits_first_answer = False
     python = shutil.which("python3", path=SYSTEM_PATH)
     assert python is not None
     path = world.tools_dir / "claude"
     path.write_text(
         SCREEN_CLAUDE.format(
-            python=python, record=str(world.record_dir), hook=str(HOOK_SCRIPT), command=RECONNECT_COMMAND, view=asdict(PaneView())
+            python=python, record=str(world.record_dir), hook=str(HOOK_SCRIPT), command=RECONNECT_COMMAND, view=asdict(view or PaneView())
         ),
         encoding="utf-8",
     )
@@ -251,4 +355,18 @@ def start_pane_claude(world: SessionWorld, name: str, view: PaneView | None = No
     claude = PaneClaude(world=world, workspace_id=workspace_id, session_id=str(body["session"]))
     claude.wait_first_input()
     claude.show(view or PaneView())
+    return claude
+
+
+def start_answering_claude(world: SessionWorld, name: str, view: PaneView) -> PaneClaude:
+    """起動の最初の入力に応答し終えた MindStella のセッションを起動し、view の画面を出して返却する。
+
+    `install_screen_claude` に `FIRST_ANSWER_VIEW` を指定しておく。
+    """
+    workspace_id = str(world.create_workspace(name)["id"])
+    status, body = world.create_session(workspace_id)
+    assert status == 201, body
+    claude = PaneClaude(world=world, workspace_id=workspace_id, session_id=str(body["session"]))
+    claude.wait_first_answer()
+    claude.show(view)
     return claude

@@ -205,6 +205,26 @@ classes:
             mock: なし
             expected: '`ApiError`（409、`stage: migration`、`detail` が `記録の移し替えに失敗しています: 手順 9 に失敗しました`）'
             exception: '409（`stage: migration`）。移し替えに失敗したワークスペース'
+      - name: is_ready
+        title: 移し替えを終えているか
+        kind: メソッド
+        summary: 待たずに、ID が移し替え待ちでも失敗でもないかを返却する。見回りが、記録を参照してよいかの判定に使用する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: bool
+          description: 終えていれば真
+        unit_tests:
+          - name: test_is_ready
+            case: 正常
+            summary: 待たずに状態を返却する
+            condition: '`parametrize`: `arm` の後 / `finish` の後 / `fail` の後 / 渡していない ID'
+            mock: なし
+            expected: 偽 / 真 / 偽 / 真
     refs:
       - IF-605-1#constraints[移し替えが済むまでの待ち]
       - IF-489-1#constraints[移し替え待ち]

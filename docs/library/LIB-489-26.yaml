@@ -34,6 +34,12 @@ catalogs:
         name: tmux delete-buffer -b {バッファ}
         purpose: 貼り付けに失敗した場合に残るバッファーを削除する
         description: 成功すると終了コード 0、その名前のバッファーが無ければ 1 を返却する。`paste-buffer -d` は、貼り付けに成功した場合のみバッファーを削除する
+      - name: tmux capture-pane -e -p -t {ペイン}
+        kind: コマンド
+        purpose: ペインの描画を装飾つきで出力し、入力欄・書きかけの文・応答中の表示を判別する
+      - name: tmux copy-mode -q -t {ペイン}
+        kind: コマンド
+        purpose: コピーモードなどのモードを解除する。モードの途中は、貼った文字列は届くが `Enter` が届かない
 lead: 1 つの端末の中に複数のセッションを立て、端末を閉じても動かし続けられる端末多重化の CLI。
 supplier: tmux プロジェクト
 dependency_scope: 必須

@@ -622,7 +622,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/claude_input.py
   name: Claude Code のペインへの入力
-  description: ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、まとめて送信した後にそのペインへ 1 行の文字列を貼る。まとめて送信した後に Claude Code のペインへ貼る処理を変更するときに読む。
+  description: ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、ペインの画面を確認してからコメントの通知を入力し、届いたかを確認する。Claude Code のペインへ入力する処理を変更する際に参照する。
   tags:
   - tool:tmux
   - topic:コメント
@@ -802,6 +802,35 @@ files:
   - topic:入力
   related:
   - to: MOD-1065-1
+    type: implements
+- path: skills/mindmap/scripts/input_records.py
+  name: 入力の状況の記録
+  description: 取り込んでいない送信を記録から求め、MindStella のセッションへ通知を入力した状況を読み書きする。入力の状況の項目や、割り込みの判定を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:入力
+  related:
+  - to: MOD-1086-1
+    type: implements
+- path: skills/mindmap/scripts/input_watch.py
+  name: 動いていないセッションの見回り
+  description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、通知の入力のやり直しと、動かせないことの通知をする。見回りの条件・間隔・回数を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:入力
+  - topic:セッション
+  - topic:通知
+  related:
+  - to: MOD-1086-3
+    type: implements
+- path: skills/mindmap/scripts/response_state.py
+  name: 応答の途中の判定
+  description: 入力を確定した時刻と、応答中の表示の有無から、MindStella のセッションが応答の途中かを判定する。応答を待つ上限や、判定の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  related:
+  - to: MOD-1086-2
     type: implements
 - path: skills/mindmap/scripts/mcp_reconnect.py
   name: MCP の再接続
@@ -1123,7 +1152,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/notify.py
   name: Discord への通知
-  description: Discord の Webhook へ作業の完了・停止・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
+  description: Discord の Webhook へ作業の完了・停止・動かせないこと・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
   tags:
   - tool:discord
   - topic:通知

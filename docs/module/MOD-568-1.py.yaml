@@ -528,6 +528,85 @@ functions:
         condition: 空の `environ`
         mock: '`send`'
         expected: None を返却し、`send` が呼ばれない
+  - name: build_blocked_content
+    title: 動かせないことの本文の組み立て
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 動いていないセッションを見回りで動かす
+    scope: public
+    summary: '`{名前}: 送信したコメントを処理できません（{理由の文言}）` と画面の URL の 2 行を、`CONTENT_LIMIT` 文字以内で組み立てる'
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの名前
+      - name: reason
+        type: BlockedReason
+        required: true
+        passing: positional
+        description: 動かせない理由
+      - name: url
+        type: str | None
+        required: true
+        passing: positional
+        description: 画面の URL。配信が無い場合は `None`
+    returns:
+      type: str
+      description: 本文
+    unit_tests:
+      - name: test_build_blocked_content
+        case: 正常
+        summary: 理由ごとの文言と URL の 2 行
+        condition: '`parametrize`: 全ての `BlockedReason`'
+        mock: なし
+        expected: '`家計簿: 送信したコメントを処理できません（{文言}）` と URL の 2 行'
+  - name: notify_blocked
+    title: 動かせないことの通知
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 動いていないセッションを見回りで動かす
+    scope: public
+    summary: Webhook の設定があれば、`daemon` のスレッドで本文を組み立てて送信する。設定が無ければ、理由を記録するのみ
+    side_effects: スレッドを 1 つ起動する
+    args:
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: reason
+        type: BlockedReason
+        required: true
+        passing: positional
+        description: 動かせない理由
+      - name: describe
+        type: Callable[[], tuple[str, str | None] | None]
+        required: true
+        passing: positional
+        description: ワークスペースの名前と画面の URL を返却する関数
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 環境変数
+      - name: send
+        type: Callable[[str, str], bool]
+        required: false
+        default: send_webhook
+        passing: injected
+        description: 送信する関数
+    returns:
+      type: threading.Thread | None
+      description: 起動したスレッド。送信しない場合は `None`
+    unit_tests:
+      - name: test_notify_blocked
+        case: 正常
+        summary: 設定があれば 1 回送信する
+        condition: '`parametrize`: 設定がある / 無い'
+        mock: '`send`'
+        expected: '`send` が 1 回 / `None` を返却し、`send` が呼ばれず、理由の記録が 1 行'
 constants:
   - name: WEBHOOK_FILE_ENV
     title: Webhook の設定のファイルの環境変数
@@ -623,11 +702,24 @@ constants:
     value: '"記録の移し替えに失敗したため、プレビューを配り始めませんでした"'
     refs:
       - IF-605-1#constraints[移し替えの失敗の通知]
+  - name: BLOCKED_TEXT
+    title: 動かせないことの文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 動いていないセッションを見回りで動かす
+    summary: 本文の 1 行目の名前の後ろの文言
+    value: '"送信したコメントを処理できません"'
+  - name: BLOCKED_REASON_TEXTS
+    title: 動かせない理由の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 動いていないセッションを見回りで動かす
+    summary: '`BlockedReason` ごとの本文の文言'
+    value: '{"draft": "入力欄に書きかけの文がある", "dialog": "入力できない画面が開いている", "input_failed": "端末へ入力できない", "not_taken": "入力してもコメントを取り込まない"}'
 refs:
   - IF-568-1#
   - API-568-1#
   - IF-570-1#
   - IF-652-1#
+  - IF-1086-1#
 enums:
   - name: StopReason
     title: 止まった理由
@@ -686,4 +778,22 @@ enums:
       - value: timeout
         title: 時間切れ
         description: 終了を待つ上限まで終了しなかった
+  - name: BlockedReason
+    title: 動かせない理由
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 動いていないセッションを見回りで動かす
+    summary: 動かせないことの通知に指定する理由（`Literal` の型エイリアス）
+    values:
+      - value: draft
+        title: 入力欄に書きかけの文がある
+        description: 利用者の書きかけの文が残っている
+      - value: dialog
+        title: 入力できない画面が開いている
+        description: 選択を待つ画面などが開いている
+      - value: input_failed
+        title: 端末へ入力できない
+        description: 入力の失敗か、到達を確認できない状態が続いている
+      - value: not_taken
+        title: 入力してもコメントを取り込まない
+        description: 上限の回数に達した
 visibility: internal

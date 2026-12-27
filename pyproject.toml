@@ -150,6 +150,8 @@ root_packages = [
     "html_body",
     "ids",
     "inject_session",
+    "input_records",
+    "input_watch",
     "kinds",
     "launch",
     "workspace_rule",
@@ -173,6 +175,7 @@ root_packages = [
     "reflection_restart",
     "register",
     "reset_unread",
+    "response_state",
     "resume",
     "resume_fallback",
     "serve",
@@ -206,17 +209,19 @@ root_packages = [
 [[tool.importlinter.contracts]]
 name = "scripts の層"
 type = "layers"
+# 文脈の契約が、引数の型の注釈にだけ使用する（実行時は import しない）
+ignore_imports = ["server_context -> input_records"]
 layers = [
     "temp_server | reflection_restart",
     "server | launch",
-    "api : startup : usage_watch",
+    "api : input_watch : startup : usage_watch",
     "workspaces",
     "sessions",
     "commands",
-    "backup : body_check : builder : change_detection : checker : claude_input : comments : doc_completion : edits : external_docs : favorites : glossary_tables : graph : history : home_settings : ids : locations : mcp_reconnect : mdmark_cli : migration_gate : migration_ops : migrator : presets : preview_hooks : project_index : prompt_files : read_point : reset_unread : resume : resume_fallback : serve : settings_update : staging : state : threads : transcriber_registry : versions : voice_paste",
+    "backup : body_check : builder : change_detection : checker : claude_input : comments : doc_completion : edits : external_docs : favorites : glossary_tables : graph : history : home_settings : ids : input_records : locations : mcp_reconnect : mdmark_cli : migration_gate : migration_ops : migrator : presets : preview_hooks : project_index : prompt_files : read_point : reset_unread : resume : resume_fallback : serve : settings_update : staging : state : threads : transcriber_registry : versions : voice_paste",
     "store",
     "kinds : errors : record_types : server_context : tag_text : workspace_rule : readme : workspace_id : tool_inputs",
     "register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body | claude_screen",
-    "check_env | inject_session | files_serve | server_log | single_flight | stop_after_response",
+    "check_env | inject_session | files_serve | response_state | server_log | single_flight | stop_after_response",
     "ports | reconnect_limits",
 ]

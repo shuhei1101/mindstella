@@ -21,16 +21,25 @@ logger = logging.getLogger("mindstella.home_settings")
 # claude_balancer.url が無いときに利用枠の見回りがつなぐ claude-balancer の常駐の待ち受け先
 DEFAULT_BALANCER_URL = "http://127.0.0.1:8770"
 
+# claude_input.paste.timeout_sec が無いときの、Claude Code への貼り付けの上限の秒数
+DEFAULT_PASTE_TIMEOUT_SEC = 5.0
+
+# claude_input.paste.timeout_sec に受ける最小と最大の秒数
+PASTE_TIMEOUT_RANGE_SEC = (0.2, 20.0)
+
 # 設定のファイルのフォルダとファイル名
 _SETTINGS_DIR = "mindstella"
 _SETTINGS_FILE = "settings.yaml"
 
-# 知っているキー（最上位のキーごとに、その下に持つキー）
+# 知っているキー（マッピングを持つキーの、ドットでつないだ場所ごとに、その下に持つキー）
 _KNOWN_KEYS: dict[str, tuple[str, ...]] = {
+    "": ("claude_balancer", "account", "preview", "repository", "claude_input"),
     "claude_balancer": ("url",),
     "account": ("release_on_limit",),
     "preview": ("public_url",),
     "repository": ("path",),
+    "claude_input": ("paste",),
+    "claude_input.paste": ("timeout_sec",),
 }
 
 # claude_balancer.url に受けるスキーム
@@ -53,6 +62,8 @@ class HomeSettings:
     public_url: str | None = None
     # repository.path の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ None（ワークスペースルールのリンクを配置しない）
     repository_path: str | None = None
+    # claude_input.paste.timeout_sec。Claude Code への貼り付けを打ち切るまでの秒数
+    paste_timeout_sec: float = DEFAULT_PASTE_TIMEOUT_SEC
 
     def public_host(self) -> str | None:
         """公開 URL のホスト名（ポートを除き小文字）を返却する。公開 URL が無ければ None。"""
@@ -95,23 +106,30 @@ def load_home_settings(path: Path) -> HomeSettings:
     account = _section(path, data, "account")
     preview = _section(path, data, "preview")
     repository = _section(path, data, "repository")
+    paste = _section(path, _section(path, data, "claude_input"), "paste", parent="claude_input")
     return HomeSettings(
         balancer_url=_balancer_url(path, balancer.get("url")),
         release_on_limit=_release_on_limit(path, account.get("release_on_limit", True)),
         public_url=_public_url(path, preview.get("public_url")),
         repository_path=_repository_path(path, repository.get("path")),
+        paste_timeout_sec=_paste_timeout(path, paste.get("timeout_sec", DEFAULT_PASTE_TIMEOUT_SEC)),
     )
 
 
-def _section(path: Path, data: dict[str, object], key: str) -> dict[str, object]:
-    """最上位のキーの下のマッピングを返却する。無ければ空のマッピング。"""
+def _section(path: Path, data: dict[str, object], key: str, *, parent: str = "") -> dict[str, object]:
+    """キーの下のマッピングを返却する。無ければ空のマッピング。`parent` は、エラーに記載する上のキー。"""
     value = data.get(key)
     if value is None:
         return {}
     if not is_dict(value):
-        msg = f"{path}: {key} はキーと値のマッピングにしてください"
+        msg = f"{path}: {_joined(parent, key)} はキーと値のマッピングにしてください"
         raise InvalidSettingsError(msg)
     return value
+
+
+def _joined(parent: str, key: str) -> str:
+    """上のキーとキーをドットでつなぐ。"""
+    return f"{parent}.{key}" if parent else key
 
 
 def _balancer_url(path: Path, value: object) -> str | None:
@@ -158,15 +176,23 @@ def _release_on_limit(path: Path, value: object) -> bool:
     return value
 
 
-def _report_unknown(path: Path, data: dict[str, object]) -> None:
+def _paste_timeout(path: Path, value: object) -> float:
+    """claude_input.paste.timeout_sec を検証して返却する。"""
+    minimum, maximum = PASTE_TIMEOUT_RANGE_SEC
+    # bool は int の仲間なので除く。NaN はどの範囲にも入らない
+    if isinstance(value, bool) or not isinstance(value, int | float) or not minimum <= value <= maximum:
+        msg = f"{path}: claude_input.paste.timeout_sec は {minimum:g} から {maximum:g} までの秒数にしてください"
+        raise InvalidSettingsError(msg)
+    return float(value)
+
+
+def _report_unknown(path: Path, data: dict[str, object], parent: str = "") -> None:
     """知らないキーを 1 行ずつ警告で記録する。"""
     for key, value in data.items():
-        # 最上位の知らないキー（ドットを含む 1 つのキーを含む）
-        if key not in _KNOWN_KEYS:
-            logger.warning("%s: 知らないキーを読み飛ばします: %s", path, key)
-            continue
-        # 知っている最上位のキーの下の知らないキー
-        if is_dict(value):
-            for child in value:
-                if child not in _KNOWN_KEYS[key]:
-                    logger.warning("%s: 知らないキーを読み飛ばします: %s.%s", path, key, child)
+        place = _joined(parent, key)
+        # 知らないキー（ドットを含む 1 つのキーを含む）
+        if key not in _KNOWN_KEYS[parent]:
+            logger.warning("%s: 知らないキーを読み飛ばします: %s", path, place)
+        # 知っているキーの下のマッピングも確認する
+        elif is_dict(value) and place in _KNOWN_KEYS:
+            _report_unknown(path, value, place)

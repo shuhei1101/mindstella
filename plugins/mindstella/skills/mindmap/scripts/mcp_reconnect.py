@@ -217,7 +217,7 @@ def _prepare_screen(
 ) -> PaneScreen:
     """入力できる画面にして返却する。入力できない場合は理由を ApiError で送出する。"""
     ended = claude_input.is_session_alive(
-        target, deadline=clock() + claude_input.PASTE_DEADLINE_SEC, run=run, clock=clock
+        target, deadline=clock() + ctx.input_targets.paste_timeout, run=run, clock=clock
     )
     # 時間切れ: 終わったかどうかが分からない
     if ended == claude_input.TIMEOUT_REASON:
@@ -276,11 +276,14 @@ def _enter_command(
     clock: Callable[[], float],
 ) -> None:
     """`/mcp reconnect all` を貼り、Enter で確定する。"""
-    # 名前の付いたバッファを共有するため、ほかのペインへの貼り付けと重ねない
-    with ctx.input_targets.paste_lock:
-        reason = claude_input.paste_to_pane(
-            target, RECONNECT_COMMAND, deadline=clock() + claude_input.PASTE_DEADLINE_SEC, run=run, clock=clock
-        )
+    reason = claude_input.paste_to_pane(
+        target,
+        RECONNECT_COMMAND,
+        deadline=clock() + ctx.input_targets.paste_timeout,
+        paste_lock=ctx.input_targets.paste_lock,
+        run=run,
+        clock=clock,
+    )
     if reason is not None:
         raise ApiError(
             502,

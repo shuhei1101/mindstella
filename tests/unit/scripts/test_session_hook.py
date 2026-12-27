@@ -420,6 +420,28 @@ def test_main_when_rate_limit() -> None:
     assert stdout.getvalue() == ""
 
 
+def test_main_when_interrupt() -> None:
+    """interrupt で止めた応答の ID を送信する（正常系）。"""
+    # 準備
+    sent: list[dict[str, object]] = []
+    stdout = io.StringIO()
+    hook_input = {"session_id": "c1", "source": "user", "reason": "stop", "prompt_id": "p1"}
+    # 実行
+    code = session_hook.main(
+        ["interrupt"],
+        environ=ENVIRON,
+        stdin=io.StringIO(json.dumps(hook_input)),
+        stdout=stdout,
+        post=lambda _port, _session, body: sent.append(body),
+    )
+    # 検証
+    assert code == 0
+    assert [
+        (body["event"], body.get("source"), body.get("reason"), body.get("prompt_id")) for body in sent
+    ] == [("interrupt", "user", "stop", "p1")]
+    assert stdout.getvalue() == ""
+
+
 def test_main_when_pre_compact(capsys: pytest.CaptureFixture[str]) -> None:
     """前のバージョンが登録した pre-compact は送信せず、0 で終えて圧縮を止めない（異常系）。"""
     # 準備

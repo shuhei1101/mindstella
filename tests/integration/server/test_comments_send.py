@@ -24,6 +24,13 @@ from workspace_fixtures import (
 
 from .history_helpers import DECISION_ITEM, add_item, commit, read_changes, update_item
 from .http_helpers import HttpResult, http_request, post_json
+from .pane_claude_helpers import (
+    FIRST_ANSWER_VIEW,
+    PaneClaude,
+    PaneView,
+    install_screen_claude,
+    start_answering_claude,
+)
 from .thread_helpers import read_threads, threads_path
 
 if TYPE_CHECKING:
@@ -31,6 +38,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from claude_pane_fixtures import StartClaudePane
+    from session_fixtures import SessionWorld
 
     from .fixture_types import (
         CallTool,
@@ -837,3 +845,154 @@ def test_normal_when_turn_prompts(
     assert len(logged) == unreadable_count
     assert all(f"path={common} reason=UnicodeDecodeError" in row for row in logged)
     assert (snapshot_tree(config_home), [(root / RECORD_DIR / name).read_bytes() for name in PROMPT_FILES]) == prompts_before
+
+
+# 起動の最初の入力の後に、偽の Claude Code が受ける通知
+NOTICE_LINE = "[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。"
+
+# ターンプロンプト 1 行を続けた通知（改行が 4 つ）と、入力欄に省略される表示
+LONG_NOTICE = f"{NOTICE_LINE}\n\n## ターンプロンプト\n\n一行目"
+COLLAPSED_NOTICE = "[Pasted text #1 +4 lines]"
+
+# 貼り付けの上限の秒数と、代わりの tmux が貼った後に待つ秒数
+PASTE_LIMIT_SEC = 1
+SLOW_PASTE_SEC = 1.5
+
+# `paste-buffer` を本物の tmux で実行した後に、貼り付けの上限を超えて待ってから終わる tmux
+SLOW_PASTE_TMUX = """#!/bin/sh
+unset TMUX TMUX_PANE
+case " $* " in
+  *" paste-buffer "*) {tmux} -u "$@"; code=$?; sleep {seconds}; exit $code ;;
+esac
+exec {tmux} -u "$@"
+"""
+
+
+def _start_screen_claude(world: SessionWorld, view: PaneView) -> PaneClaude:
+    """入力欄を描く偽の Claude Code で MindStella のセッションを起動し、最初の入力に応答し終えた後に view の画面を出す。"""
+    install_screen_claude(world, FIRST_ANSWER_VIEW)
+    world.start({"CLAUDE_CONFIG_DIR": str(world.root / "account")})
+    return start_answering_claude(world, "家計簿", view)
+
+
+def _send_comment(
+    world: SessionWorld, claude: PaneClaude, write_comments: WriteComments, make_comment: MakeComment
+) -> tuple[int, object]:
+    """向けた項目の無いコメント C-1 をレビュー中に溜め、まとめて送信して、ステータスと `entered` を返却する。"""
+    comment = make_comment("C-1", body="全体に目を通した")
+    del comment["target"]
+    write_comments(world.folder(), comment)
+    status, body = world.api("POST", f"/w/{claude.workspace_id}{SEND_PATH}", {"ids": ["C-1"]})
+    return status, body.get("entered")
+
+
+def _input_watch(world: SessionWorld, claude: PaneClaude) -> Path:
+    """取り込んでいない送信の入力の状況のファイルを返却する。"""
+    return world.session_file(claude.workspace_id).with_name("input-watch.json")
+
+
+def test_normal_when_copy_mode(
+    session_world: SessionWorld, make_comment: MakeComment, write_comments: WriteComments
+) -> None:
+    """端末の画面をさかのぼっている間も、解除してから入力して確定する（正常系）。"""
+    # 準備
+    claude = _start_screen_claude(session_world, PaneView(answer="respond"))
+    session_world.tmux("copy-mode", "-t", f"={claude.workspace_id}:")
+    before = claude.in_mode()
+    # 実行
+    result = _send_comment(session_world, claude, write_comments, make_comment)
+    # 検証
+    assert before is True
+    assert result == (201, True)
+    assert claude.events() == [("paste", NOTICE_LINE), ("enter", NOTICE_LINE)]
+    assert claude.in_mode() is False
+
+
+def test_normal_when_paste_exceeds_limit(
+    session_world: SessionWorld, make_comment: MakeComment, write_comments: WriteComments
+) -> None:
+    """paste-buffer の後に貼り付けの上限を過ぎても、Enter を送信して確定する（正常系）。"""
+    # 準備
+    world = session_world
+    world.write_home_settings(f"claude_input:\n  paste:\n    timeout_sec: {PASTE_LIMIT_SEC}\n")
+    claude = _start_screen_claude(world, PaneView(answer="respond"))
+    (world.tools_dir / "tmux").write_text(
+        SLOW_PASTE_TMUX.format(tmux=world.real_tmux, seconds=SLOW_PASTE_SEC), encoding="utf-8"
+    )
+    # 実行
+    result = _send_comment(world, claude, write_comments, make_comment)
+    # 検証
+    assert result == (201, True)
+    assert claude.events() == [("paste", NOTICE_LINE), ("enter", NOTICE_LINE)]
+
+
+@pytest.mark.parametrize(
+    ("typed", "pasted", "newlines", "delivered", "interrupt"),
+    [
+        pytest.param(NOTICE_LINE, "", 0, False, None, id="line"),
+        pytest.param(COLLAPSED_NOTICE, LONG_NOTICE, 4, False, None, id="collapsed-not-entered"),
+        pytest.param(COLLAPSED_NOTICE, LONG_NOTICE, 4, True, {"prompt_id": "p1"}, id="collapsed-interrupted"),
+    ],
+)
+def test_normal_when_previous_notice_remains(
+    session_world: SessionWorld,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    typed: str,
+    pasted: str,
+    newlines: int,
+    *,
+    delivered: bool,
+    interrupt: dict[str, str] | None,
+) -> None:
+    """入力欄に前の通知が残っていれば、貼らずに Enter のみを送信する（正常系）。"""
+    # 準備（前の通知を入力した後に、ターンプロンプトの行数が変わっている）
+    claude = _start_screen_claude(session_world, PaneView(typed=typed, pasted=pasted, answer="respond"))
+    prompt = session_world.folder() / RECORD_DIR / "turn-prompts.md"
+    prompt.write_text("一行目\n二行目\n三行目\n", encoding="utf-8")
+    session = session_world.read_session(claude.workspace_id)
+    assert session is not None
+    record: dict[str, object] = {
+        "session": claude.session_id,
+        "last_input": {
+            "claude_session_id": session["claude_session_id"],
+            "sends": [{"type": "comment", "comment": {"id": "TH-0-1"}}],
+            "newlines": newlines,
+            "delivered": delivered,
+            "prompt_id": "p1",
+        },
+        "last_interrupt": interrupt,
+        "not_taken": {"count": 0},
+        "notifications": [],
+    }
+    _input_watch(session_world, claude).write_text(json.dumps(record), encoding="utf-8")
+    # 実行
+    result = _send_comment(session_world, claude, write_comments, make_comment)
+    # 検証
+    assert result == (201, True)
+    assert claude.events() == [("enter", pasted or typed)]
+
+
+@pytest.mark.parametrize(
+    "view",
+    [
+        pytest.param(PaneView(typed="あとで書く"), id="draft"),
+        pytest.param(PaneView(typed="[Pasted text #1 +9 lines]"), id="other-paste"),
+        pytest.param(PaneView(selection=True), id="selection"),
+    ],
+)
+def test_normal_when_input_not_available(
+    session_world: SessionWorld, make_comment: MakeComment, write_comments: WriteComments, view: PaneView
+) -> None:
+    """書きかけの文があるか、選択を待つ画面が開いていれば、何も入力せずに入力できなかったと返却する（正常系）。"""
+    # 準備
+    claude = _start_screen_claude(session_world, view)
+    # 実行
+    result = _send_comment(session_world, claude, write_comments, make_comment)
+    # 検証
+    assert result == (201, False)
+    assert claude.events() == []
+    threads = read_threads(session_world.folder())
+    assert [as_dicts(item["posts"])[0]["taken"] for item in threads] == [None]
+    record = as_dict(cast("object", json.loads(_input_watch(session_world, claude).read_text(encoding="utf-8"))))
+    assert as_dict(record["last_input"])["delivered"] is False

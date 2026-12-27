@@ -1,0 +1,51 @@
+# lint（テスト実行方法の TL-7）。Python の検査は Python 3.14 の仮想環境で実行し、独立した検査を並行して実行した
+$ ruff check plugins tests tools
+$ basedpyright --writebaseline --baselinefile {ベースラインのコピー}; diff -u .basedpyright/baseline.json {ベースラインのコピー}
+$ python tools/lint_imports.py
+All checks passed!
+ruff rc=0
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+basedpyright rc=0
+baseline diff rc=0
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 78 files, 379 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+import-linter rc=0
+
+$ npm run typecheck
+$ npm run lint
+$ npm run lint:css
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+typecheck rc=0
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+eslint rc=0
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+stylelint rc=0

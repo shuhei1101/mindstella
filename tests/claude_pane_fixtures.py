@@ -1,6 +1,6 @@
 """Claude Code の代わりに偽のコマンドを動かす tmux のペインを、専用のサーバーで起動する共通の fixture と関数。
 
-偽のコマンドは、貼られて確定した文字列を会話の記録（jsonl）へ追記する（または書き込まない）。
+偽のコマンドは、Claude Code と同じく枠線で挟んだ入力欄を描き、貼られて確定した文字列を会話の記録（jsonl）へ追記する（または書き込まない）。
 tmux は専用のソケット（`-L`）と一時フォルダで動かし、利用者の tmux のセッションに触れない。
 fixture は `tests/conftest.py` が読み込む。
 """
@@ -37,7 +37,7 @@ POLL_INTERVAL_SEC = 0.05
 # 偽のコマンドが貼られた文字列を受けたときの動き。user は user の行を、queue は待ち行列に入った行を、silent は何も書き込まない
 type PaneMode = str
 
-# 偽のコマンド（ブラケットペーストを受け付けるマーカーを出して貼った文字列を読み込み、モードに応じた行を会話の記録へ追記する）
+# 偽のコマンド（空の入力欄を描き、ブラケットペーストを受け付けるマーカーを出して貼った文字列を読み込み、モードに応じた行を会話の記録へ追記する）
 FAKE_CLAUDE_SCRIPT = """\
 import json
 import os
@@ -47,6 +47,9 @@ import time
 mode, transcript, ready, cwd = sys.argv[1:5]
 # ブラケットペーストを受け付ける（tmux は貼る文字列を ESC[200~ と ESC[201~ で包む）
 sys.stdout.write("\\x1b[?2004h")
+# 空の入力欄を枠線で挟んで描き、カーソルを入力欄に配置する
+border = "─" * 40
+sys.stdout.write("\\x1b[2J\\x1b[H会話の表示\\n" + border + "\\n❯\\xa0\\n" + border + "\\x1b[3;3H")
 sys.stdout.flush()
 # 自分の PID を書いてから、入力を待つ状態になったことを知らせる
 with open(ready + ".tmp", "w") as stream:

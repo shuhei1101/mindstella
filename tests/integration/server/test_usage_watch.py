@@ -76,7 +76,7 @@ def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> N
     )
     # 検証
     assert "/accounts" in balancer_api.requests
-    assert world.noted("exit") is not None
+    assert world.noted("exit") != {}
     assert as_dict(session)["status"] == "running"
 
 
@@ -93,7 +93,7 @@ def test_normal_when_no_other_account(
     # 実行
     wait_until(lambda: len(balancer_api.requests) >= NO_RESTART_ROUNDS)
     # 検証
-    assert world.noted("exit") is None
+    assert world.noted("exit") == {}
     assert len(world.balancer_calls()) == 1
     assert _status(world, workspace_id) == "running"
 
@@ -112,7 +112,7 @@ def test_normal_when_release_off(
     # 実行
     wait_until(lambda: len(balancer_api.requests) >= NO_RESTART_ROUNDS)
     # 検証
-    assert world.noted("exit") is None
+    assert world.noted("exit") == {}
     assert len(world.balancer_calls()) == 1
     session = world.read_session(workspace_id)
     assert session is not None

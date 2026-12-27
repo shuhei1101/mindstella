@@ -529,7 +529,7 @@ functions:
       type: bool
       description: ペインとプロセスがあれば真
     process: |-
-      1. `pane`・`socket` が無い、または `tmux -S {socket} display-message -p -t {pane} '#{pane_pid}'` が失敗するか、出力が数字でなければ偽
+      1. `pane`・`socket` が無い、または `tmux -S {socket} display-message -p -t {pane} '#{pane_pid}'` が失敗するか `PANE_CHECK_TIMEOUT_SEC` で終わらないか、出力が数字でなければ偽
       2. `pid` のプロセスの起動時刻（『セッションの値の注入』の `process_started_at`）が `pid_started_at` と違えば偽。それ以外は真
     unit_tests:
       - name: test_session_alive
@@ -663,15 +663,15 @@ functions:
       description: 何も返さない
     process: |-
       1. `duplicates` が空か、宛先が無ければ何もしない
-      2. `DUPLICATE_MESSAGE` に ID と項目のファイル名を入れた文を、宛先のペインへ貼り付ける（『Claude Code への入力』の貼り付け）
-         - 貼り付けに失敗した場合、ログに残して続ける
-           - `[WARNING]` `[change-detection] {ワークスペースの ID} paste_failed: {ペイン}`
+      2. `DUPLICATE_MESSAGE` に ID と項目のファイル名を入れた文を、宛先のペインへ入力する（『Claude Code への入力』の `InputTargets.enter_text`）
+         - 結果が `delivered`・`unconfirmed` でない場合、ログに残して続ける
+           - `[WARNING]` `[change-detection] {ワークスペースの ID} paste_failed: {ペイン}（{結果}）`
     unit_tests:
       - name: test_paste_duplicates
         case: 正常
         summary: 宛先があれば 1 回貼り、無ければ貼らない
         condition: '`("D-1",)` で、宛先がある台帳 / 宛先が無い台帳'
-        mock: 貼り付けの関数
+        mock: '`InputTargets.enter_text`'
         expected: '前は `[mindstella] 同じ ID の項目が 2 件あります: D-1（decisions.yaml）` で始まる文で 1 回、後は呼ばれない'
   - name: rebase_snapshot
     title: 移し替えの後に前回の中身を再作成する
@@ -816,5 +816,11 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/change_detection.py
     usecase: 書き込みを履歴に残す
     summary: ワークスペースで git を 1 回呼び出す処理を打ち切るまでの秒数
+    value: '5.0'
+  - name: PANE_CHECK_TIMEOUT_SEC
+    title: ペインの確認の上限
+    container: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    usecase: 書き込みを履歴に残す
+    summary: '`session_alive` が tmux の `display-message` を打ち切るまでの秒数。貼り付けの上限とは別に持つ'
     value: '5.0'
 visibility: internal

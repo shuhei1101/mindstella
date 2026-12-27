@@ -170,6 +170,31 @@ def test_read_session(tmp_path: Path) -> None:
     assert state.read_session(tmp_path, WORKSPACE_ID) == written
 
 
+@pytest.mark.parametrize(
+    ("sessions", "expected"),
+    [
+        pytest.param([_session(responding=True)], True, id="responding"),
+        pytest.param([_session(responding=False)], False, id="not-responding"),
+        pytest.param([_session(session="S-other", responding=True)], False, id="other-session"),
+        pytest.param([], False, id="no-session"),
+    ],
+)
+def test_is_responding(tmp_path: Path, sessions: list[SessionState], *, expected: bool) -> None:
+    """指定したセッションの、応答の途中の記録だけを真にする（正常系）。"""
+    # 準備
+    _write_sessions(tmp_path, sessions)
+    # 実行
+    result = state.is_responding(tmp_path, WORKSPACE_ID, _session().session)
+    # 検証
+    assert result is expected
+
+
+def _write_sessions(root: Path, sessions: list[SessionState]) -> None:
+    """セッションの状態を順に書き込む（空なら書き込まない）。"""
+    for session in sessions:
+        state.update_session(root, WORKSPACE_ID, lambda _current, value=session: value)
+
+
 def test_update_session(tmp_path: Path) -> None:
     """引き渡した関数で書き換え、None を返却するとファイルを削除する。"""
     state.update_session(tmp_path, WORKSPACE_ID, lambda _current: _session())
@@ -510,3 +535,61 @@ def test_write_system_prompt(tmp_path: Path) -> None:
     assert path == state.workspace_dir(tmp_path, WORKSPACE_ID) / "system-prompt.md"
     assert path.read_text(encoding="utf-8") == "b"
     assert sorted(entry.name for entry in path.parent.iterdir()) == ["system-prompt.md"]
+
+
+def _write_watch(root: Path, before: dict[str, object] | None) -> None:
+    """入力の状況を書き込む（None なら作らない）。"""
+    state.update_input_watch(root, WORKSPACE_ID, lambda _current: before)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        pytest.param(None, {"session": "S-1"}, id="created"),
+        pytest.param({"session": "S-1"}, None, id="removed"),
+        pytest.param(None, None, id="kept_missing"),
+    ],
+)
+def test_update_input_watch(
+    tmp_path: Path, before: dict[str, object] | None, after: dict[str, object] | None
+) -> None:
+    """鍵の中で書き換え、None で削除する（正常系）。"""
+    # 準備
+    state.update_session(tmp_path, WORKSPACE_ID, lambda _current: _session())
+    _write_watch(tmp_path, before)
+    seen: list[dict[str, object] | None] = []
+
+    def _change(current: dict[str, object] | None) -> dict[str, object] | None:
+        """引き渡された今の中身を記録し、決めた中身を返却する。"""
+        seen.append(current)
+        return after
+
+    # 実行
+    result = state.update_input_watch(tmp_path, WORKSPACE_ID, _change)
+    # 検証
+    assert result == after
+    assert seen == [before]
+    assert state.read_input_watch(tmp_path, WORKSPACE_ID) == after
+    path = state.workspace_dir(tmp_path, WORKSPACE_ID) / "input-watch.json"
+    assert path.exists() is (after is not None)
+    assert state.read_session(tmp_path, WORKSPACE_ID) == _session()
+
+
+def test_update_input_watch_when_concurrent(tmp_path: Path) -> None:
+    """同時の書き換えを失わない（正常系）。"""
+    # 準備
+    def _write(key: str) -> None:
+        """key の値だけを 1 から 50 まで書き換える。"""
+        for value in range(1, 51):
+            state.update_input_watch(
+                tmp_path, WORKSPACE_ID, lambda current, value=value: {**(current or {}), key: value}
+            )
+
+    threads = [threading.Thread(target=_write, args=(key,)) for key in ("a", "b")]
+    # 実行
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    # 検証
+    assert state.read_input_watch(tmp_path, WORKSPACE_ID) == {"a": 50, "b": 50}
