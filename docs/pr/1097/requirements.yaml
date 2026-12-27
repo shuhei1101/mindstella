@@ -7,8 +7,10 @@ use_cases:
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: スクロール位置が離れる前の位置に戻る場面に、表示形式の切り替えを追加する
-    status: todo
+    change: スクロール位置が離れる前の位置に戻る場面に、表示形式の切り替えと再読み込みを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T16:33:44.616250+00:00'
 scope_out:
   - item: CLAUDE.md の画面とペインのスクロール位置の引き継ぎ
     reason: '要望に含まれず、原因が異なる（別の画面・項目への引き継ぎ）。対象の画面は PR #1082 が追加し、develop にまだ無い'
