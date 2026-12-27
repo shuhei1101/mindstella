@@ -655,7 +655,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: ほかの処理より先に `_is_child_claude` で判定し、子の Claude の出来事なら、何も変えずにログに記録して `child_claude` を返却する。それ以外は、IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ `unknown_session`（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ。`interrupt` は `responding` を偽にし、`source` が `user` なら、入力の状況があるときに `interrupted_prompt_id` を入れる（『[input_records.py](id:MOD-1086-1)』の `update_input_record`）。`prompt_submit` は、`response_started` が `notice` を返却したときに `last_input.delivered` を真にする。`prompt_submit`・`session_end` と、起動でない `session_start` で、応答の始まりを `ctx.input_targets.responses` に記録する。起動の `session_start`（`source` が `startup`・`resume`）では、`session.json` を書き換える前に `input_confirmed` を `other` で呼び、最初の入力の応答を待つ（IF-531-4 の制約の ②）。`interrupt` では `_commit_pending` を呼ばない
+    summary: ほかの処理より先に `_is_child_claude` で判定し、子の Claude の出来事なら、何も変えずにログに記録して `child_claude` を返却する。判定で参照した `claude_session_id`・`pid`・`pid_started_at` と、`session.json` の鍵の中で読み込んだ値が異なる場合は、書き換えずに判定からやり直す（起動の出来事で始めた応答の始まりを待つ記録は、やり直す前に `input_cancelled` で削除する）。それ以外は、IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ `unknown_session`（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ。`interrupt` は `responding` を偽にし、`source` が `user` なら、入力の状況があるときに `interrupted_prompt_id` を入れる（『[input_records.py](id:MOD-1086-1)』の `update_input_record`）。`prompt_submit` は、`response_started` が `notice` を返却したときに `last_input.delivered` を真にする。`prompt_submit`・`session_end` と、起動でない `session_start` で、応答の始まりを `ctx.input_targets.responses` に記録する。起動の `session_start`（`source` が `startup`・`resume`）では、`session.json` を書き換える前に `input_confirmed` を `other` で呼び、最初の入力の応答を待つ（IF-531-4 の制約の ②）。`interrupt` では `_commit_pending` を呼ばない
     side_effects: '`session.json` を書く。`session_end` では停止の通知のスレッドを起動することがある'
     args:
       - name: session_id
@@ -705,6 +705,12 @@ functions:
         condition: '`_is_child_claude` が真。応答の始まりを待つ記録が無い。`source` が `startup` の `session_start`'
         mock: '`_is_child_claude`'
         expected: 応答の段階が `idle` のまま
+      - name: test_record_event_when_registration_changed
+        case: 正常
+        summary: 判定の後に登録が変わった場合は、書き換えずに判定からやり直す
+        condition: '前の起動元を登録済み。`source` が `startup` の `session_start` を、1 回目の判定（偽）の間に登録を空にし、2 回目の判定を真にする'
+        mock: '`_is_child_claude`'
+        expected: '`child_claude` を返却し、判定が 2 回呼ばれる。登録が空のままで、応答の段階が `idle`'
       - name: test_record_event_when_session_ended
         case: 正常
         summary: running からの session_end だけ Claude Code の終了を通知する
@@ -799,7 +805,7 @@ functions:
       description: 子の Claude の出来事なら真
     process: |-
       1. `claude_session_id` と `pid` がどちらも無い（登録を待つ間）場合
-         - `ctx.tmux` で `display-message -p -t {_window(workspace_id)} #{pane_id}` を呼ぶ。時間切れ（`subprocess.TimeoutExpired`）の場合、`mindstella.session.pane_check_timeout` を記録して偽を返却する
+         - `ctx.tmux` で `display-message -p -t {_window(workspace_id)} #{pane_id}` を呼ぶ。`subprocess.TimeoutExpired` か `OSError` の場合、`[WARNING]` `mindstella.session.pane_check_failed`（ワークスペースの ID・例外の種類）を記録して偽を返却する
          - 終了コードが 0 以外か、出力が空か、出力が `event` の `pane` と異なる場合に真、それ以外は偽を返却する
       2. 登録済みの `pid`・`pid_started_at` か、`event` の `pid`・`pid_started_at` のどれかが無い場合、偽を返却する
       3. 2 つの組が同じ場合、偽を返却する
@@ -817,9 +823,9 @@ functions:
       - name: test_is_child_claude_when_registration_pending
         case: 正常
         summary: 登録を待つ間は、今のペインの出来事のみを起動元とみなす
-        condition: '`claude_session_id` と `pid` が無い。`parametrize`: 今のペインの ID と同じ `pane` / 異なる `pane` / 出来事に `pane` が無い / tmux の終了コードが 1 / tmux の出力が空 / tmux が時間切れ'
+        condition: '`claude_session_id` と `pid` が無い。`parametrize`: 今のペインの ID と同じ `pane` / 異なる `pane` / 出来事に `pane` が無い / tmux の終了コードが 1 / tmux の出力が空 / tmux が `subprocess.TimeoutExpired` / tmux が `OSError`'
         mock: '`ctx.tmux`'
-        expected: 偽 / 真 / 真 / 真 / 真 / 偽。時間切れの場合のみ `mindstella.session.pane_check_timeout` のログが 1 行ある
+        expected: 偽 / 真 / 真 / 真 / 真 / 偽 / 偽。例外の場合のみ `mindstella.session.pane_check_failed` のログが 1 行ある
   - name: notify_stopped
     title: 停止を通知する
     kind: 関数
@@ -1997,7 +2003,6 @@ notes:
     | `mindstella.session.stop_failed` | ERROR | 停止の別のスレッドで例外を捕まえた（`logger.exception`） | ワークスペースの ID・MindStella のセッションの ID・段階（`wait`・`exit`・`term`・`commit`・`state`） |
     | `mindstella.session.event_unknown` | WARN | `record_event` が状態に無い MindStella のセッションの出来事を受けた | MindStella のセッションの ID・出来事 |
     | `mindstella.session.child_claude_ignored` | INFO | `record_event` が子の Claude の出来事を記録しなかった | ワークスペースの ID・MindStella のセッションの ID・出来事・登録済みの PID・要求の PID・要求のペイン |
-    | `mindstella.session.pane_check_timeout` | WARN | `_is_child_claude` の tmux の呼び出しが時間切れになった | ワークスペースの ID・MindStella のセッションの ID |
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
