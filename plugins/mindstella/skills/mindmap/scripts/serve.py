@@ -1898,11 +1898,13 @@ def workspace_signature(root: Path) -> str:
 
 def _rule_signature(path: Path) -> str:
     """ルールのファイルの、リンクに記録された向き先（リンクでなければ空文字）と、向き先のファイルの更新日時・大きさをつなぐ。"""
-    link_to = os.readlink(path) if path.is_symlink() else ""
+    link_to = ""
     try:
+        if path.is_symlink():
+            link_to = os.readlink(path)
         stat = path.stat()
     except OSError:
-        # ファイルか、リンクの向き先が無い
+        # ファイルか、リンクの向き先が無い（確認の途中で削除・置き換えられた場合を含む）
         return f"{path.name}:{link_to}:-"
     return f"{path.name}:{link_to}:{stat.st_mtime_ns}:{stat.st_size}"
 
