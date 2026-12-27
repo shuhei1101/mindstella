@@ -33,3 +33,18 @@ confirmations:
     decided_by: thumbs_up
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062648223
+  - topic: 直下の CLAUDE.md が無い場合の「未作成」の行
+    decision: 無い場合も「未作成」の行を表示し、開くと設定方法を案内する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065430984
+  - topic: ワークスペースの直下の 2 つのファイルで、本文の上に表示する文言 4 件
+    decision: 4 件とも提示した文言で表示する。原本ではないファイルを指すリンクの文言を追加する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065431995
+  - topic: リンク先のファイルが無い場合の画面
+    decision: リンク先のパスと理由を表示し、保存待ちの編集があれば、その本文も表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065432491
