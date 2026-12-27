@@ -43,7 +43,7 @@ constraints:
     constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
   - item: 入力する文字列
-    constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数
+    constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数。通知を貼る前に、`last_input` の `claude_session_id`・`sends`・`newlines` を今回の入力の値、`delivered` を偽、`prompt_id` を `null` に書き換える。Enter のみを送信する場合は `newlines` を変えない
   - item: やり直しの回数
     constraint: '`last_input.delivered` が真のまま判定の順の 7・8 に進んだ場合は、取り込まれなかった 1 回として `not_taken.count` に 1 を足す。非機能要件『取り込まれない通知を入力する回数』に達したら入力せず、`not_taken` を通知する。`delivered` が偽の場合は数えず、上限なしでやり直す。数えた時点で `last_input.delivered` を偽に戻し、1 回の入力を 2 回以上数えない'
     decided_by: NFR-489-1#requirements[取り込まれない通知を入力する回数]
