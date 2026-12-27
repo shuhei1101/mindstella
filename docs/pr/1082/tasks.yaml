@@ -43,8 +43,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T02:21:23.948036+00:00'
   - process: データ設計
-    status: todo
-    note: '着手の条件: PR #1076 がマージされ、base を取り込んだ後に、先送りした 8 件のシナリオの変更がレビューに合格している'
+    status: done
+    note: ER-489-1（コメント・下書き・スレッド・保存待ちの編集の target と、ワークスペースの直下以外の CLAUDE.md）。設定・状態遷移・データフローの変更は無い
+    updated_by: planner
+    updated_at: '2026-12-27T09:19:15.559116+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
