@@ -811,4 +811,10 @@ constants:
     usecase: 記録の追加と更新
     summary: 前回の中身のうち、用語集の照合に使用する種類の YAML（このほかに直下の `docs/` の `*.md`）
     value: '`frozenset({"docs.yaml", "terms.yaml"})`'
+  - name: GIT_TIMEOUT_SEC
+    title: git の呼び出しの上限
+    container: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    usecase: 書き込みを履歴に残す
+    summary: ワークスペースで git を 1 回呼び出す処理を打ち切るまでの秒数
+    value: '5.0'
 visibility: internal
