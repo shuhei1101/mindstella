@@ -14,7 +14,7 @@ export const createAppRouter = (queryClient: QueryClient) =>
     context: { queryClient },
     parseSearch: parseSearchString,
     stringifySearch: stringifySearchString,
-    // ページ全体のスクロール位置を履歴の項目ごとに戻す
+    // ページ全体と画面の中のスクロール領域の位置を、履歴の項目ごとに戻す（スクロール領域は `data-scroll-restoration-id` で見分ける）
     scrollRestoration: true,
   });
 

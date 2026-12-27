@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type RefCallback } from "react";
 import type { ListPages } from "@/shared/core/paging";
 import { readListScroll, writeListScroll } from "@/shared/stores/screen-state-store";
 
-/** `key`（`{画面}:{表示形式}`）のスクロール位置を今のページと一緒に残し、行を描き終えたら 1 度だけ戻す ref を返却する。残したページと今のページが異なれば戻さない */
+/** `key`（`{画面}:{表示形式}`）のスクロール位置を今のページと一緒に残し、行を描き終えたら 1 度だけ戻す ref を返却する。残したページと今のページが異なれば戻さない。`key` ごとに別の ref を返却し、要素に `key` の識別子を付ける */
 export const useListScroll = ({ key, pages, ready }: { key: string; pages: ListPages; ready: boolean }): RefCallback<HTMLElement> => {
   const element = useRef<HTMLElement | null>(null);
   // 最新の key・ページ・ready（ref と scroll の処理から参照する）
@@ -51,9 +51,11 @@ export const useListScroll = ({ key, pages, ready }: { key: string; pages: ListP
       element.current?.removeEventListener("scroll", onScroll);
       element.current = node;
       if (node === null) return;
+      // ルーターが、前の画面・表示形式の位置を引き継がないようにする
+      node.dataset["scrollRestorationId"] = `list:${key}`;
       node.addEventListener("scroll", onScroll, { passive: true });
       restore();
     },
-    [onScroll, restore],
+    [key, onScroll, restore],
   );
 };

@@ -122,7 +122,7 @@ export const OverviewScreen = () => {
   const threadList = threads.data?.status === 200 ? threads.data.data.threads : [];
   return (
     // タイルの並び・文字の大きさ・余白は、詳細パネルで狭くなる領域の幅で切り替える
-    <main id="main" className={classes.main}>
+    <main id="main" data-scroll-restoration-id="screen:overview" className={classes.main}>
       <div className={classes.tiles}>{data === undefined ? null : <Tiles records={data} threads={threadList} visible={visible} />}</div>
     </main>
   );

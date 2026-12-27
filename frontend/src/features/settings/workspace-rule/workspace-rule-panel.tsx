@@ -148,7 +148,7 @@ const WorkspaceRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }
   return (
     <>
       <WorkspaceRuleHeader {...header} editing={editing} pending={pendingKind(workspaceRule)} commentCount={items.filter((item) => item.target === target).length} path={workspaceRule.copyPath} />
-      <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
+      <div ref={scroller} data-scroll-restoration-id={`rule:${rule}`} data-selection-scope tabIndex={-1} className={classes.body}>
         {workspaceRule.failed ? (
           <p role="alert" className={classes.error}>
             <Icon name="alert" className={classes.icon} />
