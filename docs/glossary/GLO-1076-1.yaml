@@ -15,18 +15,18 @@ terms:
     description: 常駐サーバーがワークスペースの記録を配信する画面。利用者が記録を参照し、コメント・案の選択・編集を送信する。
   - id: workspace-rule
     name: ワークスペースルール
-    description: MindStella の全てのワークスペースのセッションに守らせる決まり。mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md` に原本を 1 つ持ち、各ワークスペースの直下の `CLAUDE.md` がシンボリックリンクで指す。直コミットで修正すると、全てのワークスペースに反映される。
+    description: mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md` に原本を 1 つ持ち、各ワークスペースの直下の `CLAUDE.md` がシンボリックリンクで指す、全てのワークスペースのセッションに守らせる決まり。
     avoid:
       - 共通の決まりの原本
   - id: local-rule
     name: ローカルルール
-    description: 1 つのワークスペースのみに適用する決まり。ワークスペースの直下の `CLAUDE.local.md` に「暫定ルール」の表で記載し、利用者がプレビューで編集するほか、MindStella のセッションが毎ターン見直す。
+    description: ワークスペースの直下の `CLAUDE.local.md` に「暫定ルール」の表で記載し、利用者と MindStella のセッションが書き換える、1 つのワークスペースのみに適用する決まり。
   - id: session-prompt
     name: セッションプロンプト
-    description: 利用者が `session-prompts.md` に記載し、MindStella のセッションの起動・再開・圧縮の注入文に入れる文。全てのワークスペースに共通のファイルの後に、ワークスペースのファイルを結合する。
+    description: 利用者が `session-prompts.md` に記載し、MindStella のセッションの起動・再開・圧縮の注入文に入れる、共通とワークスペースのファイルを結合した文。
   - id: turn-prompt
     name: MindStella のターンプロンプト
-    description: 利用者が `turn-prompts.md` に記載し、コメント・案の選択が届くたびに、MindStella のセッションへの入力の件数の行に続ける文。全てのワークスペースに共通のファイルの後に、ワークスペースのファイルを結合する。
+    description: 利用者が `turn-prompts.md` に記載し、コメント・案の選択が届くたびに、MindStella のセッションへの入力の件数の行に続ける、共通とワークスペースのファイルを結合した文。
   - id: base-system-prompt
     name: 土台のシステムプロンプト
     description: 全ての MindStella のセッションに、作成・再起動の際に指定する、プラグインが持つシステムプロンプト。ワークスペースごとの追加のシステムプロンプトを後ろに重ねる。
