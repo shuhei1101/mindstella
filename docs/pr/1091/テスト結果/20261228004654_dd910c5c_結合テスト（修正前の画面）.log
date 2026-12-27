@@ -1,0 +1,924 @@
+# 修正前の画面（develop d017d1c3 のビルドの出力）に、この PR の結合テストを適用した結果
+# 1 回目: 追加したテストと、既存の test_region_retained_state（設定の画面）
+$ pytest -v -n 3 {追加したテスト}
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/base1091
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 3/3 workers
+3 workers [23 items]
+
+scheduling tests via LoadScheduling
+
+tests/integration/preview/test_spa_overview_screen.py::test_region_retained_state[chromium-back] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-panel] 
+[gw2] [  4%] PASSED tests/integration/preview/test_spa_overview_screen.py::test_region_retained_state[chromium-back] 
+tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-tab] 
+[gw1] [  8%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_post_link_to_other_thread[chromium] 
+[gw0] [ 13%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_back_to_scrolled_screen[chromium] 
+[gw2] [ 17%] FAILED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-tab] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_retained_state[chromium] 
+[gw0] [ 21%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_back_to_scrolled_screen[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_reset[chromium-display-settings] 
+[gw2] [ 26%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_retained_state[chromium] 
+tests/integration/preview/test_spa_workspace_rule_screen.py::test_body_at_top_when_back_to_other_rule[chromium] 
+[gw0] [ 30%] FAILED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_reset[chromium-display-settings] 
+tests/integration/preview/test_spa_thread_screen.py::test_post_thread_id_link_when_scrolled[chromium] 
+[gw2] [ 34%] FAILED tests/integration/preview/test_spa_workspace_rule_screen.py::test_body_at_top_when_back_to_other_rule[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_scroll_id[chromium] 
+[gw0] [ 39%] PASSED tests/integration/preview/test_spa_thread_screen.py::test_post_thread_id_link_when_scrolled[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-overview] 
+[gw0] [ 43%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-overview] 
+tests/integration/preview/test_spa_overview_screen.py::test_region_retained_state[chromium-close] 
+[gw2] [ 47%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_scroll_id[chromium] 
+[gw0] [ 52%] PASSED tests/integration/preview/test_spa_overview_screen.py::test_region_retained_state[chromium-close] 
+tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-close-opened-by-url] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-full] 
+[gw0] [ 56%] PASSED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-close-opened-by-url] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_reset[chromium-pending] 
+[gw2] [ 60%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-research-settings] 
+[gw1] [ 65%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_post_link_to_other_thread[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_retained_state_when_history[chromium] 
+[gw0] [ 69%] FAILED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_reset[chromium-pending] 
+[gw2] [ 73%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-research-settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-panel] 
+tests/integration/preview/test_spa_overview_screen.py::test_region_retained_state[chromium-reload] 
+[gw1] [ 78%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_retained_state_when_history[chromium] 
+[gw2] [ 82%] PASSED tests/integration/preview/test_spa_overview_screen.py::test_region_retained_state[chromium-reload] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-docs-external] 
+[gw0] [ 86%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-research-terms] 
+[gw0] [ 91%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-full] 
+[gw2] [ 95%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-research-terms] 
+[gw1] [100%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-docs-external] 
+
+=================================== FAILURES ===================================
+________ test_normal_when_other_body_from_scrolled[chromium-item-panel] ________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:25564/w/mindstella-workspace-103e91/?tab=docs&view=table&id=A-2'>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-5789/popen-gw1/test_normal_when_other_body_fr0')
+write_review_preview = <function write_review_preview.<locals>._write at 0x7a07d9160f60>
+make_item = <function make_item.<locals>._make at 0x7a07d9161170>
+case = BodyMove(search='?tab=docs&view=table', area='aside .panel-body', prepare=<function _open_first_doc at 0x7a07d83bd850>, move=<function _press_next_item.<locals>.<lambda> at 0x7a07d83bda60>, opened='資料 1 番目')
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
+            pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
+        ],
+    )
+    def test_normal_when_other_body_from_scrolled(
+        page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: BodyMove
+    ) -> None:
+        """スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 520})
+        block_web_fonts(page)
+        url, root = write_review_preview(
+            make_item("A-1"),
+            make_item("A-2"),
+            bodies={"A-1.mark.md": LONG_BODY, "A-2.mark.md": _long_lines("資料")},
+        )
+        link_original(root, tmp_path / "repository", _long_lines("共通"))
+        (root / LOCAL_RULE_FILE).write_text(_long_lines("ローカル"), encoding="utf-8")
+        open_spa(page, url, case.search)
+        case.prepare(page)
+        page.wait_for_function("(selector) => document.querySelectorAll(`${selector} p`).length >= 120", arg=case.area)
+        scroll_area_to(page, case.area, 400)
+        # 実行
+        case.move(page)
+        # 検証
+        expect(page.locator(case.area).get_by_text(case.opened, exact=True)).to_be_visible()
+>       assert_scrollable_at_top(page, case.area, 400)
+
+tests/integration/preview/test_spa_open.py:5128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:25564/w/mindstella-workspace-103e91/?tab=docs&view=table&id=A-2'>
+selector = 'aside .panel-body', top = 400, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+___ test_normal_when_other_screen_from_scrolled[chromium-overview-settings] ____
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23342/w/mindstella-workspace-4c36ec/?tab=settings'>
+write_preview = <function write_preview.<locals>._write at 0x716791816140>
+make_item = <function make_item.<locals>._make at 0x716791816350>
+case = ScreenMove(search='', source='main#main', target='main#main', top=60, left=0, move=<function open_settings_screen at 0x7167927f7060>)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, open_settings_screen), id="overview-settings"),
+            pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
+            pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+            pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
+        ],
+    )
+    def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+        """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size(MOVE_SIZE)
+        url = write_preview(
+            *many_items(make_item, "D", 40),
+            *many_items(make_item, "R", 40),
+            *many_items(make_item, "G", 40),
+            *many_items(make_item, "A", 40),
+            *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
+        )
+        open_spa(page, url, case.search)
+        scroll_area_to(page, case.source, case.top, case.left)
+        # 実行
+        case.move(page)
+        # 検証
+>       assert_scrollable_at_top(page, case.target, case.top, case.left)
+
+tests/integration/preview/test_spa_open.py:4996: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:23342/w/mindstella-workspace-4c36ec/?tab=settings'>
+selector = 'main#main', top = 60, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_______________________ test_region_reset[chromium-tab] ________________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28897/w/mindstella-workspace-46344d/?tab=overview'>
+spa_preview = 'http://127.0.0.1:28897/w/mindstella-workspace-46344d/'
+move = <function _press_overview_tab at 0x76241a8c3b60>
+
+    @pytest.mark.parametrize("move", [pytest.param(_press_overview_tab, id="tab"), pytest.param(_press_close, id="close-opened-by-url")])
+    def test_region_reset(page: Page, spa_preview: str, move: Callable[[Page], None]) -> None:
+        """設定の画面の URL を直接開いてスクロールした後に、タブのバーか「閉じる」で概要を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 420})
+        open_spa(page, spa_preview, "?tab=settings")
+        scroll_area_to(page, MAIN_AREA, 60)
+        # 実行
+        move(page)
+        # 検証
+        expect(page.locator("#tile-open")).to_be_visible()
+>       assert_scrollable_at_top(page, MAIN_AREA, 60)
+
+tests/integration/preview/test_spa_overview_screen.py:596: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:28897/w/mindstella-workspace-46344d/?tab=overview'>
+selector = 'main#main', top = 60, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_________________ test_region_reset[chromium-display-settings] _________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23343/w/mindstella-workspace-b6869d/?tab=settings'>
+write_edit_preview = <function write_edit_preview.<locals>._write at 0x71679233dfe0>
+make_item = <function make_item.<locals>._make at 0x71679233dd20>
+make_edit = <function make_edit.<locals>._make at 0x71679233dbc0>
+open_screen = <function open_settings_screen at 0x7167927f7060>
+
+    @pytest.mark.parametrize("open_screen", [pytest.param(open_settings_screen, id="display-settings"), pytest.param(_open_from_pending, id="pending")])
+    def test_region_reset(
+        page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, open_screen: Callable[[Page], None]
+    ) -> None:
+        """スクロールした概要から「設定を編集する」か保存待ちのパネルで設定の画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 420})
+        url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="settings", op="setting", key="feedback_check", value={"enabled": True}),))
+        open_spa(page, url)
+        scroll_area_to(page, MAIN_AREA, 60)
+        # 実行
+        open_screen(page)
+        # 検証
+>       assert_scrollable_at_top(page, MAIN_AREA, 60)
+
+tests/integration/preview/test_spa_workspace_settings_screen.py:831: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:23343/w/mindstella-workspace-b6869d/?tab=settings'>
+selector = 'main#main', top = 60, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+______________ test_body_at_top_when_back_to_other_rule[chromium] ______________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28899/w/mindstella-workspace-cf7b04/?tab=decisions&rule=workspace'>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-5789/popen-gw2/test_body_at_top_when_back_to_0')
+write_review_preview = <function write_review_preview.<locals>._write at 0x76241b2b5bc0>
+make_item = <function make_item.<locals>._make at 0x76241b2b5dd0>
+
+    def test_body_at_top_when_back_to_other_rule(page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+        """スクロールしたローカルルールから「前の項目へ戻る」でワークスペースルールに戻ると、本文を先頭から表示する（正常系）。"""
+        # 準備（ワークスペースルールから、トップバーのボタンでローカルルールを開く）
+        page.set_viewport_size({"width": 1280, "height": 520})
+        block_web_fonts(page)
+        url, root = write_review_preview(make_item("D-1"))
+        link_original(root, tmp_path / "repository", "ワークスペースルールの先頭\n\n" + LONG_BODY)
+        (root / LOCAL_RULE_FILE).write_text("ローカルルールの先頭\n\n" + LONG_BODY, encoding="utf-8")
+        open_spa(page, url, WORKSPACE_RULE_SEARCH)
+        expect(_pane(page).get_by_text("ワークスペースルールの先頭", exact=True)).to_be_visible()
+        page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+        expect(_pane(page).get_by_text("ローカルルールの先頭", exact=True)).to_be_visible()
+        scroll_area_to(page, RULE_AREA, 400)
+        # 実行
+        _pane(page).get_by_role("button", name="前の項目へ戻る").click()
+        # 検証
+        expect(_pane(page).get_by_text("ワークスペースルールの先頭", exact=True)).to_be_visible()
+>       assert_scrollable_at_top(page, RULE_AREA, 400)
+
+tests/integration/preview/test_spa_workspace_rule_screen.py:1000: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:28899/w/mindstella-workspace-cf7b04/?tab=decisions&rule=workspace'>
+selector = "aside[aria-label='ルール'] [data-selection-scope]", top = 400, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+___ test_normal_when_other_screen_from_scrolled[chromium-settings-overview] ____
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23345/w/mindstella-workspace-881100/?tab=overview'>
+write_preview = <function write_preview.<locals>._write at 0x71679184b950>
+make_item = <function make_item.<locals>._make at 0x71679184bb60>
+case = ScreenMove(search='?tab=settings', source='main#main', target='main#main', top=60, left=0, move=<function _tab_step.<locals>._open_tab at 0x716790fd9430>)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, open_settings_screen), id="overview-settings"),
+            pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
+            pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+            pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
+        ],
+    )
+    def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+        """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size(MOVE_SIZE)
+        url = write_preview(
+            *many_items(make_item, "D", 40),
+            *many_items(make_item, "R", 40),
+            *many_items(make_item, "G", 40),
+            *many_items(make_item, "A", 40),
+            *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
+        )
+        open_spa(page, url, case.search)
+        scroll_area_to(page, case.source, case.top, case.left)
+        # 実行
+        case.move(page)
+        # 検証
+>       assert_scrollable_at_top(page, case.target, case.top, case.left)
+
+tests/integration/preview/test_spa_open.py:4996: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:23345/w/mindstella-workspace-881100/?tab=overview'>
+selector = 'main#main', top = 60, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+________________________ test_body_scroll_id[chromium] _________________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28900/w/mindstella-workspace-2b9a51/?tab=decisions&id=D-1'>
+spa_preview = 'http://127.0.0.1:28900/w/mindstella-workspace-2b9a51/'
+
+    def test_body_scroll_id(page: Page, spa_preview: str) -> None:
+        """本文のスクロール領域に、項目の ID と選んでいるタブを並べた識別子を付ける（正常系）。"""
+        # 準備・実行
+        open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+        panel = _panel(page)
+        region = panel.get_by_role("region", name="詳細の本文")
+        # 検証
+>       expect(region).to_have_attribute("data-scroll-restoration-id", "detail:D-1:main")
+E       AssertionError: Locator expected to have attribute 'detail:D-1:main'
+E       Actual value: None 
+E       Call log:
+E         - Expect "to_have_attribute" get_by_role("complementary", name="詳細").get_by_role("region", name="詳細の本文") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_role("region", name="詳細の本文")
+E           12 × locator resolved to <div tabindex="0" role="region" aria-label="詳細の本文" data-selection-scope="true" class="_body_sc0cq_1 panel-body">…</div>
+E              - unexpected value "null"
+E       
+E       Aria snapshot:
+E       - region "詳細の本文":
+E         - text: 未決定
+E         - heading "記録の形" [level=2]
+E         - term: 更新日
+E         - definition: 2026-10-01T00:00:00+00:00
+E         - heading "案" [level=3]
+E         - text: 案 A
+E         - paragraph: 案 A
+E         - button "案 A を選ぶ": 選択
+E         - heading "本文" [level=3]
+E         - heading "決め方を開閉 決め方 見出し「決め方」へのリンク" [level=4]
+E         - paragraph: 本文の段落
+E         - 'table "表: 決め方"'
+E         - complementary
+
+tests/integration/preview/test_spa_detail_panel_screen.py:4444: AssertionError
+________ test_normal_when_other_body_from_scrolled[chromium-item-full] _________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28901/w/mindstella-workspace-0f9568/?tab=docs&view=table&id=A-2&full=1'>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-5789/popen-gw2/test_normal_when_other_body_fr0')
+write_review_preview = <function write_review_preview.<locals>._write at 0x76241bb20880>
+make_item = <function make_item.<locals>._make at 0x76241bb20a90>
+case = BodyMove(search='?tab=docs&view=table', area='[role=dialog] .panel-body', prepare=<function _open_first_doc_full at 0x76241a91d9b0>, move=<function _press_next_item.<locals>.<lambda> at 0x76241a91db10>, opened='資料 1 番目')
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
+            pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
+        ],
+    )
+    def test_normal_when_other_body_from_scrolled(
+        page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: BodyMove
+    ) -> None:
+        """スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 520})
+        block_web_fonts(page)
+        url, root = write_review_preview(
+            make_item("A-1"),
+            make_item("A-2"),
+            bodies={"A-1.mark.md": LONG_BODY, "A-2.mark.md": _long_lines("資料")},
+        )
+        link_original(root, tmp_path / "repository", _long_lines("共通"))
+        (root / LOCAL_RULE_FILE).write_text(_long_lines("ローカル"), encoding="utf-8")
+        open_spa(page, url, case.search)
+        case.prepare(page)
+        page.wait_for_function("(selector) => document.querySelectorAll(`${selector} p`).length >= 120", arg=case.area)
+        scroll_area_to(page, case.area, 400)
+        # 実行
+        case.move(page)
+        # 検証
+        expect(page.locator(case.area).get_by_text(case.opened, exact=True)).to_be_visible()
+>       assert_scrollable_at_top(page, case.area, 400)
+
+tests/integration/preview/test_spa_open.py:5128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:28901/w/mindstella-workspace-0f9568/?tab=docs&view=table&id=A-2&full=1'>
+selector = '[role=dialog] .panel-body', top = 400, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_____________ test_normal_when_post_link_to_other_thread[chromium] _____________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:25564/w/mindstella-workspace-086ba5/?panel=comments&thread=TH-2'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7a07d8725c70>
+make_item = <function make_item.<locals>._make at 0x7a07d8725e80>
+make_thread = <function make_thread.<locals>._make at 0x7a07d87262a0>
+make_post = <function make_post.<locals>._make at 0x7a07d8726090>
+
+    def test_normal_when_post_link_to_other_thread(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_post: MakePost
+    ) -> None:
+        """スクロールしたスレッドから書き込みの ID のリンクで別のスレッドを開くと、指した書き込みの先頭を表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 700})
+        url, _ = write_review_preview(
+            make_item("D-1"),
+            threads=(
+                make_thread("TH-1", make_post("TH-1-1", author="ai", body=_long_lines("質問") + "\nTH-2-1")),
+                make_thread("TH-2", make_post("TH-2-1", author="ai", body=_long_lines("答え"))),
+            ),
+        )
+        open_spa(page, url, "?panel=comments&thread=TH-1")
+        link = page.locator("[data-post-id='TH-1-1'] button.idlink[data-post='TH-2-1']")
+        link.scroll_into_view_if_needed()
+        page.evaluate(SETTLED_SCROLL_TOP_JS, POSTS_AREA)
+        # 実行
+        link.click()
+        # 検証
+        post = page.locator("[data-post-id='TH-2-1']")
+        expect(post).to_be_focused()
+        assert parse_qs(urlsplit(page.url).query)["thread"] == ["TH-2"]
+>       page.wait_for_function(
+            "(post) => { const list = post.closest('ol'); return list.scrollHeight - list.clientHeight > 1000"
+            " && post.getBoundingClientRect().top >= list.getBoundingClientRect().top; }",
+            arg=post.element_handle(),
+        )
+
+tests/integration/preview/test_spa_open.py:5158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7a07d98fe7b0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7a07d91bab90>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_____________________ test_region_reset[chromium-pending] ______________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23347/w/mindstella-workspace-442ffb/?tab=settings'>
+write_edit_preview = <function write_edit_preview.<locals>._write at 0x716791f85a60>
+make_item = <function make_item.<locals>._make at 0x716791f281a0>
+make_edit = <function make_edit.<locals>._make at 0x716791f283b0>
+open_screen = <function _open_from_pending at 0x716792303480>
+
+    @pytest.mark.parametrize("open_screen", [pytest.param(open_settings_screen, id="display-settings"), pytest.param(_open_from_pending, id="pending")])
+    def test_region_reset(
+        page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, open_screen: Callable[[Page], None]
+    ) -> None:
+        """スクロールした概要から「設定を編集する」か保存待ちのパネルで設定の画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 420})
+        url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="settings", op="setting", key="feedback_check", value={"enabled": True}),))
+        open_spa(page, url)
+        scroll_area_to(page, MAIN_AREA, 60)
+        # 実行
+        open_screen(page)
+        # 検証
+>       assert_scrollable_at_top(page, MAIN_AREA, 60)
+
+tests/integration/preview/test_spa_workspace_settings_screen.py:831: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:23347/w/mindstella-workspace-442ffb/?tab=settings'>
+selector = 'main#main', top = 60, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_ test_normal_when_other_screen_from_scrolled[chromium-overview-research-settings] _
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28901/w/mindstella-workspace-5c19f5/?tab=settings'>
+write_preview = <function write_preview.<locals>._write at 0x7624185f4eb0>
+make_item = <function make_item.<locals>._make at 0x7624185f50c0>
+case = ScreenMove(search='', source='main#main', target='main#main', top=60, left=0, move=<function _open_settings_via_research at 0x76241a91c250>)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, open_settings_screen), id="overview-settings"),
+            pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
+            pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+            pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
+        ],
+    )
+    def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+        """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size(MOVE_SIZE)
+        url = write_preview(
+            *many_items(make_item, "D", 40),
+            *many_items(make_item, "R", 40),
+            *many_items(make_item, "G", 40),
+            *many_items(make_item, "A", 40),
+            *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
+        )
+        open_spa(page, url, case.search)
+        scroll_area_to(page, case.source, case.top, case.left)
+        # 実行
+        case.move(page)
+        # 検証
+>       assert_scrollable_at_top(page, case.target, case.top, case.left)
+
+tests/integration/preview/test_spa_open.py:4996: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:28901/w/mindstella-workspace-5c19f5/?tab=settings'>
+selector = 'main#main', top = 60, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+________ test_normal_when_other_body_from_scrolled[chromium-rule-panel] ________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23348/w/mindstella-workspace-401835/?tab=docs&rule=local'>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-5789/popen-gw0/test_normal_when_other_body_fr0')
+write_review_preview = <function write_review_preview.<locals>._write at 0x7167919a7a00>
+make_item = <function make_item.<locals>._make at 0x7167919a7c10>
+case = BodyMove(search='?tab=docs&rule=workspace', area="aside[aria-label='ルール'] [data-selection-scope]", prepare=<function _..._both_rules at 0x716790fda610>, move=<function _press_forward.<locals>.<lambda> at 0x716790fdac40>, opened='ローカル 1 番目')
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
+            pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
+        ],
+    )
+    def test_normal_when_other_body_from_scrolled(
+        page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: BodyMove
+    ) -> None:
+        """スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 520})
+        block_web_fonts(page)
+        url, root = write_review_preview(
+            make_item("A-1"),
+            make_item("A-2"),
+            bodies={"A-1.mark.md": LONG_BODY, "A-2.mark.md": _long_lines("資料")},
+        )
+        link_original(root, tmp_path / "repository", _long_lines("共通"))
+        (root / LOCAL_RULE_FILE).write_text(_long_lines("ローカル"), encoding="utf-8")
+        open_spa(page, url, case.search)
+        case.prepare(page)
+        page.wait_for_function("(selector) => document.querySelectorAll(`${selector} p`).length >= 120", arg=case.area)
+        scroll_area_to(page, case.area, 400)
+        # 実行
+        case.move(page)
+        # 検証
+        expect(page.locator(case.area).get_by_text(case.opened, exact=True)).to_be_visible()
+>       assert_scrollable_at_top(page, case.area, 400)
+
+tests/integration/preview/test_spa_open.py:5128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:23348/w/mindstella-workspace-401835/?tab=docs&rule=local'>
+selector = "aside[aria-label='ルール'] [data-selection-scope]", top = 400, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+________ test_normal_when_other_body_from_scrolled[chromium-rule-full] _________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23348/w/mindstella-workspace-b669b2/?tab=docs&rule=local'>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-5789/popen-gw0/test_normal_when_other_body_fr1')
+write_review_preview = <function write_review_preview.<locals>._write at 0x71679190f270>
+make_item = <function make_item.<locals>._make at 0x71679190cf60>
+case = BodyMove(search='?tab=docs&rule=workspace', area='[role=dialog] [data-selection-scope]', prepare=<function _load_both_rules_full at 0x716790fda770>, move=<function _press_forward.<locals>.<lambda> at 0x716790fdacf0>, opened='ローカル 1 番目')
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
+            pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
+            pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
+        ],
+    )
+    def test_normal_when_other_body_from_scrolled(
+        page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: BodyMove
+    ) -> None:
+        """スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size({"width": 1280, "height": 520})
+        block_web_fonts(page)
+        url, root = write_review_preview(
+            make_item("A-1"),
+            make_item("A-2"),
+            bodies={"A-1.mark.md": LONG_BODY, "A-2.mark.md": _long_lines("資料")},
+        )
+        link_original(root, tmp_path / "repository", _long_lines("共通"))
+        (root / LOCAL_RULE_FILE).write_text(_long_lines("ローカル"), encoding="utf-8")
+        open_spa(page, url, case.search)
+        case.prepare(page)
+        page.wait_for_function("(selector) => document.querySelectorAll(`${selector} p`).length >= 120", arg=case.area)
+        scroll_area_to(page, case.area, 400)
+        # 実行
+        case.move(page)
+        # 検証
+        expect(page.locator(case.area).get_by_text(case.opened, exact=True)).to_be_visible()
+>       assert_scrollable_at_top(page, case.area, 400)
+
+tests/integration/preview/test_spa_open.py:5128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:23348/w/mindstella-workspace-b669b2/?tab=docs&rule=local'>
+selector = '[role=dialog] [data-selection-scope]', top = 400, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_____ test_normal_when_other_screen_from_scrolled[chromium-research-terms] _____
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28903/w/mindstella-workspace-7dfa33/?tab=terms'>
+write_preview = <function write_preview.<locals>._write at 0x7624182e77f0>
+make_item = <function make_item.<locals>._make at 0x7624182e7d70>
+case = ScreenMove(search='?tab=research', source='main div:has(> table)', target='main div:has(> table)', top=300, left=40, move=<function _tab_step.<locals>._open_tab at 0x76241a91c670>)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, open_settings_screen), id="overview-settings"),
+            pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
+            pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+            pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
+        ],
+    )
+    def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+        """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size(MOVE_SIZE)
+        url = write_preview(
+            *many_items(make_item, "D", 40),
+            *many_items(make_item, "R", 40),
+            *many_items(make_item, "G", 40),
+            *many_items(make_item, "A", 40),
+            *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
+        )
+        open_spa(page, url, case.search)
+        scroll_area_to(page, case.source, case.top, case.left)
+        # 実行
+        case.move(page)
+        # 検証
+>       assert_scrollable_at_top(page, case.target, case.top, case.left)
+
+tests/integration/preview/test_spa_open.py:4996: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:28903/w/mindstella-workspace-7dfa33/?tab=terms'>
+selector = 'main div:has(> table)', top = 300, left = 40
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_____ test_normal_when_other_screen_from_scrolled[chromium-docs-external] ______
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:25566/w/mindstella-workspace-6eb507/?tab=external'>
+write_preview = <function write_preview.<locals>._write at 0x7a07d97424b0>
+make_item = <function make_item.<locals>._make at 0x7a07d9742610>
+case = ScreenMove(search='?tab=docs', source='main div:has(> [data-card])', target='main div:has(> [data-card])', top=300, left=0, move=<function _tab_step.<locals>._open_tab at 0x7a07d83bc510>)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, open_settings_screen), id="overview-settings"),
+            pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
+            pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
+            pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+            pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
+        ],
+    )
+    def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+        """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
+        # 準備
+        page.set_viewport_size(MOVE_SIZE)
+        url = write_preview(
+            *many_items(make_item, "D", 40),
+            *many_items(make_item, "R", 40),
+            *many_items(make_item, "G", 40),
+            *many_items(make_item, "A", 40),
+            *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
+        )
+        open_spa(page, url, case.search)
+        scroll_area_to(page, case.source, case.top, case.left)
+        # 実行
+        case.move(page)
+        # 検証
+>       assert_scrollable_at_top(page, case.target, case.top, case.left)
+
+tests/integration/preview/test_spa_open.py:4996: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:25566/w/mindstella-workspace-6eb507/?tab=external'>
+selector = 'main div:has(> [data-card])', top = 300, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-panel]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-settings]
+FAILED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-tab]
+FAILED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_reset[chromium-display-settings]
+FAILED tests/integration/preview/test_spa_workspace_rule_screen.py::test_body_at_top_when_back_to_other_rule[chromium]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-overview]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_scroll_id[chromium]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-full]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_post_link_to_other_thread[chromium]
+FAILED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_reset[chromium-pending]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-research-settings]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-panel]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-full]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-research-terms]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-docs-external]
+=================== 15 failed, 8 passed in 68.83s (0:01:08) ====================
+
+# 2 回目: test_spa_overview_screen.py の test_region_reset のみ、移動元の位置を 60px から 20px に変えた後の結果。60px では「閉じる」が画面の外に出て、クリックの前に先頭へスクロールするため、close-opened-by-url は引き継ぐ位置が無く pass した
+$ pytest -v -n 2 tests/integration/preview/test_spa_overview_screen.py::test_region_reset
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/base1091
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 2/2 workers
+2 workers [2 items]
+
+scheduling tests via LoadScheduling
+
+tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-close-opened-by-url] 
+tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-tab] 
+[gw1] [ 50%] FAILED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-tab] 
+[gw0] [100%] FAILED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-close-opened-by-url] 
+
+=================================== FAILURES ===================================
+_______________________ test_region_reset[chromium-tab] ________________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:27357/w/mindstella-workspace-2bd913/?tab=overview'>
+spa_preview = 'http://127.0.0.1:27357/w/mindstella-workspace-2bd913/'
+move = <function _press_overview_tab at 0x7a75989feb90>
+
+    @pytest.mark.parametrize("move", [pytest.param(_press_overview_tab, id="tab"), pytest.param(_press_close, id="close-opened-by-url")])
+    def test_region_reset(page: Page, spa_preview: str, move: Callable[[Page], None]) -> None:
+        """設定の画面の URL を直接開いてスクロールした後に、タブのバーか「閉じる」で概要を開くと、先頭から表示する（正常系）。"""
+        # 準備（「閉じる」が画面に入ったままの位置にし、クリックの前に画面を動かさせない）
+        page.set_viewport_size({"width": 1280, "height": 420})
+        open_spa(page, spa_preview, "?tab=settings")
+        scroll_area_to(page, MAIN_AREA, 20)
+        # 実行
+        move(page)
+        # 検証
+        expect(page.locator("#tile-open")).to_be_visible()
+>       assert_scrollable_at_top(page, MAIN_AREA, 20)
+
+tests/integration/preview/test_spa_overview_screen.py:596: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:27357/w/mindstella-workspace-2bd913/?tab=overview'>
+selector = 'main#main', top = 20, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+_______________ test_region_reset[chromium-close-opened-by-url] ________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-settings-scroll-top/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:26953/w/mindstella-workspace-08cea1/?tab=overview'>
+spa_preview = 'http://127.0.0.1:26953/w/mindstella-workspace-08cea1/'
+move = <function _press_close at 0x716f008ea2a0>
+
+    @pytest.mark.parametrize("move", [pytest.param(_press_overview_tab, id="tab"), pytest.param(_press_close, id="close-opened-by-url")])
+    def test_region_reset(page: Page, spa_preview: str, move: Callable[[Page], None]) -> None:
+        """設定の画面の URL を直接開いてスクロールした後に、タブのバーか「閉じる」で概要を開くと、先頭から表示する（正常系）。"""
+        # 準備（「閉じる」が画面に入ったままの位置にし、クリックの前に画面を動かさせない）
+        page.set_viewport_size({"width": 1280, "height": 420})
+        open_spa(page, spa_preview, "?tab=settings")
+        scroll_area_to(page, MAIN_AREA, 20)
+        # 実行
+        move(page)
+        # 検証
+        expect(page.locator("#tile-open")).to_be_visible()
+>       assert_scrollable_at_top(page, MAIN_AREA, 20)
+
+tests/integration/preview/test_spa_overview_screen.py:596: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:26953/w/mindstella-workspace-08cea1/?tab=overview'>
+selector = 'main#main', top = 20, left = 0
+
+    def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+        """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+        _wait_scrollable(page, selector, top, left)
+        _settled_top(page, selector)
+>       assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_body_scroll_helpers.py:153: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-tab]
+FAILED tests/integration/preview/test_spa_overview_screen.py::test_region_reset[chromium-close-opened-by-url]
+============================== 2 failed in 12.13s ==============================

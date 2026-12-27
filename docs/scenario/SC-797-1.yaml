@@ -664,6 +664,39 @@ scenarios:
       - ペインに、リンク先のファイルが無いことと、リンク先のパスが出る
       - 理由の下に、溜めた本文が出て、「編集する」は無い
     test: test_error_when_link_broken_after_staged
+  - name: 正常シナリオ（スクロールしたルールから別のルールを開く）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ルール
+        description: CLAUDE.md が原本を指すリンクと、CLAUDE.local.md
+        notes: どちらの本文も、ペインと全画面の本文のスクロール領域の高さの 3 倍以上にする
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 「CLAUDE.md」タブの一覧で CLAUDE.local.md を選び、ローカルルールのペインを開く
+        U->>P: 一覧で直下の CLAUDE.md を選び、本文を下へスクロールする
+        U->>P: 一覧で CLAUDE.local.md を選ぶ
+        P-->>U: 本文を先頭から表示したローカルルールのペイン
+        U->>P: 「全画面表示」を押し、本文を下へスクロールする
+        U->>P: ヘッダーの「前の項目へ戻る」を押す
+        P-->>U: 本文を先頭から表示したワークスペースルールの全画面
+      ```
+
+      <!-- /map -->
+    expected:
+      - スクロールしたワークスペースルールからローカルルールを開くと、ローカルルールの本文が先頭から表示される
+      - 全画面でスクロールしたローカルルールからワークスペースルールへ移ると、ワークスペースルールの本文が先頭から表示される
+    test: test_normal_when_other_rule_opened_from_scrolled_rule
 test_file: tests/e2e/単一ユースケース/test_workspace_rule_edit.py
 notes:
   E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、CLAUDE.local.md を読み込んで確認する。MindStella のセッションが CLAUDE.local.md を読み込むことは Claude Code の仕組みで、確認しない

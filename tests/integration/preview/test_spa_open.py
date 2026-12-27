@@ -6,14 +6,26 @@ import json
 import re
 import threading
 import time
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, cast, override
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
 from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
-from preview_body_scroll_helpers import SETTLED_SCROLL_TOP_JS, block_web_fonts
+from preview_body_scroll_helpers import (
+    BODY_AREA,
+    LONG_BODY,
+    MAIN_AREA,
+    SETTLED_SCROLL_TOP_JS,
+    assert_kept_at,
+    assert_scrollable_at_top,
+    block_web_fonts,
+    open_settings_screen,
+    scroll_area_to,
+    wait_area_scrolled,
+)
 from preview_body_state_helpers import (
     CLOSED_MARKER,
     assert_changed_state,
@@ -86,6 +98,7 @@ from preview_library_helpers import (
     wait_mdmark_drawn,
     wait_script_drawn,
 )
+from preview_list_scroll_helpers import CARDS_AREA, TABLE_AREA
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
 from preview_pager_helpers import (
     CARDS,
@@ -4914,3 +4927,238 @@ def test_normal_when_page_disappears(make_workspace: MakeWorkspace, make_item: M
     expect_page_params(page, {})
     expect(pager(page, "調査の一覧")).to_have_count(0)
     assert _history_length(page) == before
+
+
+# 概要・設定の画面・一覧がどれも縦にスクロールし、一覧の表が横にもスクロールする窓
+MOVE_SIZE: ViewportSize = {"width": 800, "height": 420}
+
+
+@dataclass(frozen=True)
+class ScreenMove:
+    """スクロールした画面から別の画面へ移る組。"""
+
+    # 移動元の画面を開く search
+    search: str
+    # 移動元と移動先のスクロール領域
+    source: str
+    target: str
+    # 移動元でスクロールする位置（縦・横）
+    top: int
+    left: int
+    # 移動先の画面を開く操作
+    move: Callable[[Page], None]
+
+
+def _tab_step(tab: str) -> Callable[[Page], None]:
+    """タブのバーから種類の画面を開く操作を返却する。"""
+
+    def _open_tab(page: Page) -> None:
+        """タブを押し、選んだタブになるのを待つ。"""
+        button = page.get_by_role("navigation", name="項目の種類").locator(f"[data-tab={tab}]")
+        button.click()
+        expect(button).to_have_attribute("aria-current", "page")
+
+    return _open_tab
+
+
+def _open_settings_via_research(page: Page) -> None:
+    """調査の一覧を間に開いてから、設定の画面を開く。"""
+    _tab_step("research")(page)
+    open_settings_screen(page)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, open_settings_screen), id="overview-settings"),
+        pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
+        pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
+        pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+        pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
+    ],
+)
+def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+    """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
+    # 準備
+    page.set_viewport_size(MOVE_SIZE)
+    url = write_preview(
+        *many_items(make_item, "D", 40),
+        *many_items(make_item, "R", 40),
+        *many_items(make_item, "G", 40),
+        *many_items(make_item, "A", 40),
+        *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
+    )
+    open_spa(page, url, case.search)
+    scroll_area_to(page, case.source, case.top, case.left)
+    # 実行
+    case.move(page)
+    # 検証
+    assert_scrollable_at_top(page, case.target, case.top, case.left)
+
+
+def test_normal_when_back_to_scrolled_screen(page: Page, spa_preview: str) -> None:
+    """スクロールした概要と設定の画面を戻る・進むで行き来すると離れる前の位置に戻し、同じ画面のままパネルを開閉しても位置を変えない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 420})
+    open_spa(page, spa_preview)
+    scroll_area_to(page, MAIN_AREA, 60)
+    open_settings_screen(page)
+    scroll_area_to(page, MAIN_AREA, 150)
+    # 実行（戻る）
+    page.go_back()
+    # 検証
+    expect(page.locator("#tile-open")).to_be_visible()
+    wait_area_scrolled(page, MAIN_AREA, 60)
+    # 実行・検証（コメントの一覧を開いて閉じる）
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント")).click()
+    panel = page.get_by_role("dialog", name="コメント")
+    expect(panel).to_be_visible()
+    assert_kept_at(page, MAIN_AREA, 60)
+    panel.get_by_role("button", name="コメントの一覧を閉じる").click()
+    expect(panel).to_have_count(0)
+    assert_kept_at(page, MAIN_AREA, 60)
+    # 実行（進む）
+    page.go_forward()
+    # 検証
+    expect(page.get_by_role("heading", name="設定", level=1)).to_be_visible()
+    wait_area_scrolled(page, MAIN_AREA, 150)
+
+
+def _long_lines(name: str) -> str:
+    """スクロール領域に収まらない、`{name} {番号} 番目` の段落を並べた本文を返却する。"""
+    return "\n\n".join(f"{name} {number} 番目" for number in range(1, 121)) + "\n"
+
+
+# 全画面の本文のスクロール領域
+FULL_BODY_AREA = "[role=dialog] .panel-body"
+
+# ルールのペインと、その全画面の本文のスクロール領域
+RULE_AREA = "aside[aria-label='ルール'] [data-selection-scope]"
+FULL_RULE_AREA = "[role=dialog] [data-selection-scope]"
+
+
+@dataclass(frozen=True)
+class BodyMove:
+    """スクロールした本文から別の項目・ルールの本文へ移る組。"""
+
+    # 移動元の本文を開く search
+    search: str
+    # 本文のスクロール領域
+    area: str
+    # 移動元の本文を表示するまでの操作と、移動先の本文を開く操作
+    prepare: Callable[[Page], None]
+    move: Callable[[Page], None]
+    # 移動先の本文の最初の行
+    opened: str
+
+
+def _press_full(page: Page) -> None:
+    """全画面表示を押す。"""
+    page.get_by_role("button", name="全画面表示").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+
+
+def _press_next_item(frame: str) -> Callable[[Page], None]:
+    """frame（詳細パネルか全画面）の中の見出しのボタンで、一覧の次の項目へ移る操作を返却する。"""
+    return lambda page: page.locator(frame).get_by_role("button", name=re.compile("^一覧の次の項目")).click()
+
+
+def _press_forward(frame: str) -> Callable[[Page], None]:
+    """frame（ルールのペインか全画面）の中の見出しの → で、次に閲覧したルールへ進む操作を返却する。"""
+    return lambda page: page.locator(frame).get_by_role("button", name="次の項目へ進む").click()
+
+
+def _load_both_rules(page: Page) -> None:
+    """ローカルルールを開いてからワークスペースルールへ戻り、両方の本文を読み込む。"""
+    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+    page.locator(RULE_AREA).get_by_text("ローカル 1 番目", exact=True).wait_for()
+    page.get_by_role("button", name="前の項目へ戻る").click()
+    page.locator(RULE_AREA).get_by_text("共通 1 番目", exact=True).wait_for()
+
+
+def _load_both_rules_full(page: Page) -> None:
+    """両方のルールの本文を読み込んでから、ワークスペースルールを全画面にする。"""
+    _load_both_rules(page)
+    _press_full(page)
+
+
+def _open_first_doc(page: Page) -> None:
+    """資料の表から A-1 を開く（一覧の並びの前後へ移るボタンは、一覧から開いた場合のみ出る）。"""
+    page.locator("tbody button[data-id='A-1']").first.click()
+    expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+
+
+def _open_first_doc_full(page: Page) -> None:
+    """資料の表から A-1 を開き、全画面にする。"""
+    _open_first_doc(page)
+    _press_full(page)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
+        pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
+        pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
+        pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
+    ],
+)
+def test_normal_when_other_body_from_scrolled(
+    page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: BodyMove
+) -> None:
+    """スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 520})
+    block_web_fonts(page)
+    url, root = write_review_preview(
+        make_item("A-1"),
+        make_item("A-2"),
+        bodies={"A-1.mark.md": LONG_BODY, "A-2.mark.md": _long_lines("資料")},
+    )
+    link_original(root, tmp_path / "repository", _long_lines("共通"))
+    (root / LOCAL_RULE_FILE).write_text(_long_lines("ローカル"), encoding="utf-8")
+    open_spa(page, url, case.search)
+    case.prepare(page)
+    page.wait_for_function("(selector) => document.querySelectorAll(`${selector} p`).length >= 120", arg=case.area)
+    scroll_area_to(page, case.area, 400)
+    # 実行
+    case.move(page)
+    # 検証
+    expect(page.locator(case.area).get_by_text(case.opened, exact=True)).to_be_visible()
+    assert_scrollable_at_top(page, case.area, 400)
+
+
+# スレッドの書き込みの並びのスクロール領域
+POSTS_AREA = "ol:has([data-post-id])"
+
+
+def test_normal_when_post_link_to_other_thread(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_post: MakePost
+) -> None:
+    """スクロールしたスレッドから書き込みの ID のリンクで別のスレッドを開くと、指した書き込みの先頭を表示する（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 700})
+    url, _ = write_review_preview(
+        make_item("D-1"),
+        threads=(
+            make_thread("TH-1", make_post("TH-1-1", author="ai", body=_long_lines("質問") + "\nTH-2-1")),
+            make_thread("TH-2", make_post("TH-2-1", author="ai", body=_long_lines("答え"))),
+        ),
+    )
+    open_spa(page, url, "?panel=comments&thread=TH-1")
+    link = page.locator("[data-post-id='TH-1-1'] button.idlink[data-post='TH-2-1']")
+    link.scroll_into_view_if_needed()
+    page.evaluate(SETTLED_SCROLL_TOP_JS, POSTS_AREA)
+    # 実行
+    link.click()
+    # 検証
+    post = page.locator("[data-post-id='TH-2-1']")
+    expect(post).to_be_focused()
+    assert parse_qs(urlsplit(page.url).query)["thread"] == ["TH-2"]
+    page.wait_for_function(
+        "(post) => { const list = post.closest('ol'); return list.scrollHeight - list.clientHeight > 1000"
+        " && post.getBoundingClientRect().top >= list.getBoundingClientRect().top; }",
+        arg=post.element_handle(),
+    )
+    page.evaluate(SETTLED_SCROLL_TOP_JS, POSTS_AREA)
+    expect(post.get_by_text("答え 1 番目", exact=True)).to_be_in_viewport()

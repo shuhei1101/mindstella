@@ -363,7 +363,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           </span>
         )}
       </div>
-      <ol ref={list} className={classes.list}>
+      <ol ref={list} data-scroll-restoration-id={`thread:${id}`} className={classes.list}>
         {thread === null
           ? pendingNew === null
             ? null

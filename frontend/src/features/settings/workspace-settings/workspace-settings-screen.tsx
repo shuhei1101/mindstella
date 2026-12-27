@@ -278,7 +278,7 @@ export const WorkspaceSettingsScreen = () => {
   const record = settings as unknown as Record<string, unknown>;
   const rowsOf = (key: string) => (record[key] ?? []) as Record<string, string>[];
   return (
-    <main id="main" className={classes.main}>
+    <main id="main" data-scroll-restoration-id="screen:settings" className={classes.main}>
       <div className={classes.box3}>
         <div className={classes.box4}>
           <h1 ref={heading} tabIndex={-1} className={classes.title}>設定</h1>

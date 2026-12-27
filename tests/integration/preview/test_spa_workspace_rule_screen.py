@@ -7,6 +7,12 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
+from preview_body_scroll_helpers import (
+    LONG_BODY,
+    assert_scrollable_at_top,
+    block_web_fonts,
+    scroll_area_to,
+)
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_escape_helpers import blur_focus
@@ -968,3 +974,27 @@ def test_discard_confirm_when_opening_workspace(
     expect(page).to_have_url(re.compile(r"rule=workspace"))
     expect(_pane(page).get_by_role("heading", level=2)).to_have_text("CLAUDE.md")
     expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
+
+
+# ペインの本文のスクロール領域
+RULE_AREA = "aside[aria-label='ルール'] [data-selection-scope]"
+
+
+def test_body_at_top_when_back_to_other_rule(page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """スクロールしたローカルルールから「前の項目へ戻る」でワークスペースルールに戻ると、本文を先頭から表示する（正常系）。"""
+    # 準備（ワークスペースルールから、トップバーのボタンでローカルルールを開く）
+    page.set_viewport_size({"width": 1280, "height": 520})
+    block_web_fonts(page)
+    url, root = write_review_preview(make_item("D-1"))
+    link_original(root, tmp_path / "repository", "ワークスペースルールの先頭\n\n" + LONG_BODY)
+    (root / LOCAL_RULE_FILE).write_text("ローカルルールの先頭\n\n" + LONG_BODY, encoding="utf-8")
+    open_spa(page, url, WORKSPACE_RULE_SEARCH)
+    expect(_pane(page).get_by_text("ワークスペースルールの先頭", exact=True)).to_be_visible()
+    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+    expect(_pane(page).get_by_text("ローカルルールの先頭", exact=True)).to_be_visible()
+    scroll_area_to(page, RULE_AREA, 400)
+    # 実行
+    _pane(page).get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    expect(_pane(page).get_by_text("ワークスペースルールの先頭", exact=True)).to_be_visible()
+    assert_scrollable_at_top(page, RULE_AREA, 400)

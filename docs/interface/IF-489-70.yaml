@@ -3205,6 +3205,111 @@ flows:
       - 1 回目の「入力欄を開く」の後、「CLAUDE.md」タブが開いて「再試行」にフォーカスがあり、残っている録音の帯が出たまま
       - 再試行の後の「入力欄を開く」で、上のフォルダの CLAUDE.md のペインの「コメント」が開き、「挿入」にフォーカスがある
     test: test_error_when_claude_md_list_fails_with_recording
+  - name: 正常系（スクロールした画面から別の画面を開く）
+    summary: スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: 概要・設定の画面・資料と外部の資料のカード・調査と用語集の表・「CLAUDE.md」タブの一覧が、どれも画面に収まらない件数の項目を持つワークスペース
+        notes: '`parametrize` で、移動元と移動先の組（概要と設定の画面 / 設定の画面と概要 / 調査を間に開いた概要と設定の画面 / 資料と外部のカード / 調査と用語集の表 / 設定の画面と「CLAUDE.md」タブの一覧）を分ける。表は横にもスクロールできる幅にする'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: 移動元の画面を開き、スクロールする
+        ユーザー->>IF: 移動先の画面を開く
+        IF-->>ユーザー: 先頭から表示した移動先の画面
+      ```
+
+      <!-- /map -->
+    expected:
+      - 移動先の画面のスクロール領域の `scrollTop` と `scrollLeft` が 0 になる
+    test: test_normal_when_other_screen_from_scrolled
+  - name: 正常系（スクロールした画面へ戻る）
+    summary: スクロールした概要と設定の画面を戻る・進むで行き来すると離れる前の位置に戻し、同じ画面のままパネルを開閉しても位置を変えない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: 概要と設定の画面が画面に収まらないワークスペース
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: 概要をスクロールし、「設定を編集する」を押す
+        ユーザー->>IF: 設定の画面をスクロールし、ブラウザで戻る
+        IF-->>ユーザー: 離れる前の位置の概要
+        ユーザー->>IF: コメントの一覧を開いて閉じる
+        IF-->>ユーザー: 位置が変わらない概要
+        ユーザー->>IF: ブラウザで進む
+        IF-->>ユーザー: 離れる前の位置の設定の画面
+      ```
+
+      <!-- /map -->
+    expected:
+      - 戻ると概要の、進むと設定の画面の `scrollTop` が、それぞれ離れる前の値になる
+      - コメントの一覧を開いた後と閉じた後に、概要の `scrollTop` が変わらない
+    test: test_normal_when_back_to_scrolled_screen
+  - name: 正常系（スクロールした本文から別の項目・ルールを開く）
+    summary: スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: 本文がスクロール領域に収まらない資料 A-1・A-2 と、CLAUDE.local.md・原本を指すリンクの CLAUDE.md を持つワークスペース
+        notes: '`parametrize` で、移動元と移動先（A-1 と A-2 / ワークスペースルールとローカルルール）と、開く場所（右のパネル / 全画面）を分ける。ルールの組は、移動の前に両方の本文を読み込む'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: 移動元の本文を開き、下へスクロールする
+        ユーザー->>IF: 移動先の本文を開く
+        IF-->>ユーザー: 先頭から表示した移動先の本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 移動先の本文のスクロール領域の `scrollTop` が 0 になる
+    test: test_normal_when_other_body_from_scrolled
+  - name: 正常系（書き込みの ID のリンクで別のスレッドを開く）
+    summary: スクロールしたスレッドから書き込みの ID のリンクで別のスレッドを開くと、指した書き込みの先頭を表示する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: AI の書き込みを 1 件ずつ持つスレッド TH-1・TH-2 のワークスペース
+        notes: どちらの書き込みもスクロール領域に収まらない長さで、TH-1 の書き込みの末尾に `TH-2-1` がある。`?panel=comments&thread=TH-1` を開く
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: TH-1 の書き込みの末尾までスクロールする
+        ユーザー->>IF: 書き込みの中の「TH-2-1」を押す
+        IF-->>ユーザー: TH-2-1 の先頭を表示した TH-2（URL は thread=TH-2）
+      ```
+
+      <!-- /map -->
+    expected:
+      - URL の `thread` が `TH-2` になり、書き込み TH-2-1 の上端が書き込みの並びのスクロール領域に入る
+      - 書き込み TH-2-1 にフォーカスがある
+    test: test_normal_when_post_link_to_other_thread
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く。書き換えの通知を受けると記録を再読み込みして再描画する。
 callers:
   - SC-489-12#
@@ -3466,7 +3571,24 @@ constraints:
   - item: タグを押して絞り込む
     constraint: 表・ボード・カード・詳細パネルのタグを押すと、詳細を開かずに、そのタグを開いている画面の `f.tags` に加え、履歴に 1 つ積む。詳細パネルから押したときも、後ろの画面の `f.tags` に加えて同じく履歴に 1 つ積む。後ろの画面が概要（絞り込みを持たない）ときは、その項目の種類の画面へ移り、その画面の `f.tags` にタグを加えて開き、履歴に 1 つ積む。既に `f.tags` にあるタグを押したときは条件も履歴も変えない。タグの組み合わせ方は変えない。`tx` で絞っているときは `f.tags` に加えず、今の式と押したタグの「含む」の条件を `and` の束でまとめた式を `tx` に書く（式の最上位が `and` の束ならその子に条件を加える。最上位の子に同じタグの「含む」だけの条件があれば条件も履歴も変えない）
   - item: スクロール位置の復元
-    constraint: TanStack Router の `scrollRestoration` を有効にし、ページ全体のスクロール位置を履歴の項目ごとに戻す。一覧（表・ボード・カードと、「CLAUDE.md」タブの一覧）のスクロール領域は、画面と表示形式を含むキー（表示形式を持たない「CLAUDE.md」タブは `claude-md`）でそのタブの `sessionStorage`（`mindmap-list-scroll`）に位置を持ち、画面（タブ）の切り替えと戻る・進むで戻ったときに、描画の後に離れたときの位置へ戻す。位置と一緒に、位置を持った時点のページ（ボードは状態の列ごとのページ）を持ち、今のページと異なる場合は戻さずに先頭から表示する。記録の再読み込みの再描画では位置を変えない
+    constraint: |-
+      TanStack Router の `scrollRestoration` を有効にし、ページ全体と、画面の中のスクロール領域の位置を、履歴の項目ごとに戻す。
+      画面・項目を切り替えて開いた先に戻す位置が無い場合は、前の画面・項目の位置を引き継がずに先頭から表示する（スレッドは最新の書き込みか、指した書き込みから表示する）。
+      ルーターは、移動元と識別子が同じスクロール領域へ位置を引き継ぐため、次のスクロール領域に、画面・項目ごとに異なる識別子を `data-scroll-restoration-id` で付ける。
+
+      | スクロール領域 | 識別子 | 識別子の例 |
+      | --- | --- | --- |
+      | 概要・設定の画面 | `screen:{画面}` | `screen:overview`・`screen:settings` |
+      | 一覧（表・ボード・カード） | `list:{画面}:{表示形式}` | `list:docs:cards` |
+      | 「CLAUDE.md」タブの一覧 | `list:claude-md`（表示形式を持たないため、画面のみ） | `list:claude-md` |
+      | 詳細パネル・詳細の全画面の本文 | `detail:{項目の ID}:{タブ}` | `detail:A-1:main` |
+      | CLAUDE.md のペイン・その全画面の本文 | `rule:{一覧の id}` | `rule:local` |
+      | スレッドの書き込みの並び | `thread:{スレッドの ID}` | `thread:TH-1` |
+
+      同じ画面・項目のまま search params を変える移動（詳細パネル・左のパネルの開閉など）では、識別子が変わらないため位置を保つ。
+      一覧（「CLAUDE.md」タブの一覧を含む）のスクロール領域は、画面と表示形式を含むキー（表示形式を持たない「CLAUDE.md」タブは `claude-md`）でそのタブの `sessionStorage`（`mindmap-list-scroll`）にも位置を持ち、画面（タブ）の切り替えと戻る・進むで戻ったときに、描画の後に離れたときの位置へ戻す。
+      位置と一緒に、位置を持った時点のページ（ボードは状態の列ごとのページ）を持ち、今のページと異なる場合は戻さずに先頭から表示する。
+      記録の再読み込みの再描画では位置を変えない
   - item: ファビコン
     constraint: HTML の `<head>` に、トップバーの brand-mark と同じ図柄の SVG を `data:image/svg+xml` の URL で持つ `<link rel="icon" type="image/svg+xml">` を配置する。SVG の中の `prefers-color-scheme` のメディアクエリで線の色を切り替え、ライト・ダークのどちらのタブでも図柄が見える。配る書き出しも同じ HTML から作るため同じファビコンを持ち、ファビコンのために通信しない
   - item: 一覧の並び

@@ -7,6 +7,14 @@ from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
+from preview_body_scroll_helpers import (
+    MAIN_AREA,
+    assert_scrollable_at_top,
+    block_web_fonts,
+    open_settings_screen,
+    scroll_area_to,
+    wait_area_scrolled,
+)
 from preview_edit_helpers import edit_edits, edit_items
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa, wcag_violations
@@ -15,6 +23,8 @@ from json_values import as_strs
 from workspace_fixtures import ADOPTED_OPTIONS, MakeEdit, MakeItem, MakePost, MakeThread
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
 
 # 概要のタイルの項目 ID
@@ -521,3 +531,66 @@ def test_topbar_history_unread(write_history_preview: WriteReviewPreview, page: 
     history = page.locator("header button[aria-label^=変更履歴]")
     expect(history).to_have_attribute("aria-label", "変更履歴（未読 2 件）")
     expect(history).to_have_text("2")
+
+
+def _open_settings_and_back(page: Page) -> None:
+    """設定の画面を開き、ブラウザの戻るで概要へ戻る。"""
+    open_settings_screen(page)
+    page.go_back()
+
+
+def _open_settings_and_close(page: Page) -> None:
+    """設定の画面を開き、「閉じる」で概要へ戻る。"""
+    open_settings_screen(page)
+    page.get_by_role("button", name="閉じる", exact=True).click()
+
+
+def _reload(page: Page) -> None:
+    """画面を再読み込みする。"""
+    page.reload()
+
+
+@pytest.mark.parametrize(
+    "leave_and_return",
+    [
+        pytest.param(_open_settings_and_back, id="back"),
+        pytest.param(_open_settings_and_close, id="close"),
+        pytest.param(_reload, id="reload"),
+    ],
+)
+def test_region_retained_state(page: Page, spa_preview: str, leave_and_return: Callable[[Page], None]) -> None:
+    """画面の領域のスクロール位置を、戻る・設定の画面の「閉じる」・再読み込みの後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 420})
+    block_web_fonts(page)
+    open_spa(page, spa_preview)
+    scroll_area_to(page, MAIN_AREA, 60)
+    # 実行
+    leave_and_return(page)
+    # 検証
+    expect(page.locator("#tile-open")).to_be_visible()
+    wait_area_scrolled(page, MAIN_AREA, 60)
+
+
+def _press_overview_tab(page: Page) -> None:
+    """タブのバーから概要を開く。"""
+    page.locator(TABBAR).locator("[data-tab=overview]").click()
+
+
+def _press_close(page: Page) -> None:
+    """設定の画面の「閉じる」を押す。"""
+    page.get_by_role("button", name="閉じる", exact=True).click()
+
+
+@pytest.mark.parametrize("move", [pytest.param(_press_overview_tab, id="tab"), pytest.param(_press_close, id="close-opened-by-url")])
+def test_region_reset(page: Page, spa_preview: str, move: Callable[[Page], None]) -> None:
+    """設定の画面の URL を直接開いてスクロールした後に、タブのバーか「閉じる」で概要を開くと、先頭から表示する（正常系）。"""
+    # 準備（「閉じる」が画面に入ったままの位置にし、クリックの前に画面を動かさせない）
+    page.set_viewport_size({"width": 1280, "height": 420})
+    open_spa(page, spa_preview, "?tab=settings")
+    scroll_area_to(page, MAIN_AREA, 20)
+    # 実行
+    move(page)
+    # 検証
+    expect(page.locator("#tile-open")).to_be_visible()
+    assert_scrollable_at_top(page, MAIN_AREA, 20)

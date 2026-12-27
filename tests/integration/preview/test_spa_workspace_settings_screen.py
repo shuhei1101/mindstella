@@ -8,6 +8,13 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
+from preview_body_scroll_helpers import (
+    MAIN_AREA,
+    assert_scrollable_at_top,
+    open_settings_screen,
+    scroll_area_to,
+    wait_area_scrolled,
+)
 from preview_edit_helpers import wait_edits_match, wait_saved_edit
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
@@ -25,6 +32,8 @@ from preview_spa_helpers import open_spa
 from preview_voice_helpers import wait_transcription_status
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from preview_fixture_types import StartFakeTranscriber, WritePreview, WriteReviewPreview
     from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 
@@ -781,3 +790,42 @@ def test_region_retained_state(page: Page, spa_preview: str) -> None:
     # 検証
     page.wait_for_function("document.querySelector('main#main')?.scrollTop === 200")
     assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
+
+
+def test_region_retained_state_when_history(page: Page, spa_preview: str) -> None:
+    """画面の領域のスクロール位置を、戻る・進むで設定の画面に戻った後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 420})
+    open_spa(page, spa_preview)
+    open_settings_screen(page)
+    scroll_area_to(page, MAIN_AREA, 150)
+    # 実行（戻ってから進む）
+    page.go_back()
+    expect(page.locator("#tile-open")).to_be_visible()
+    page.go_forward()
+    # 検証
+    expect(page.get_by_role("heading", name="設定", level=1)).to_be_visible()
+    wait_area_scrolled(page, MAIN_AREA, 150)
+
+
+def _open_from_pending(page: Page) -> None:
+    """保存待ちのパネルから、設定の編集を開く。"""
+    page.get_by_role("button", name=re.compile("^保存待ち")).first.click()
+    page.get_by_role("complementary", name="保存待ちの編集").get_by_role("button", name="を開く").click()
+    expect(page.get_by_role("heading", name="設定", level=1)).to_be_visible()
+
+
+@pytest.mark.parametrize("open_screen", [pytest.param(open_settings_screen, id="display-settings"), pytest.param(_open_from_pending, id="pending")])
+def test_region_reset(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, open_screen: Callable[[Page], None]
+) -> None:
+    """スクロールした概要から「設定を編集する」か保存待ちのパネルで設定の画面を開くと、先頭から表示する（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 420})
+    url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="settings", op="setting", key="feedback_check", value={"enabled": True}),))
+    open_spa(page, url)
+    scroll_area_to(page, MAIN_AREA, 60)
+    # 実行
+    open_screen(page)
+    # 検証
+    assert_scrollable_at_top(page, MAIN_AREA, 60)

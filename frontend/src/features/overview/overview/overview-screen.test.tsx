@@ -81,4 +81,13 @@ describe("OverviewScreen", () => {
     await waitFor(() => { expect(window.location.search).toContain("panel=comments"); });
     expect(window.location.search).toContain("thread=TH-1");
   });
+
+  // スクロール領域に画面の識別子を付ける（正常系）
+  test("overview_screen_when_scroll_id", async () => {
+    // 実行
+    renderRoute("/");
+    await screen.findByRole("region", { name: "要見直し" });
+    // 検証
+    expect(screen.getByRole("main")).toHaveAttribute("data-scroll-restoration-id", "screen:overview");
+  });
 });

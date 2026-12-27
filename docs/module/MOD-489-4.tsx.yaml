@@ -7,7 +7,7 @@ functions:
     kind: 関数
     container: frontend/src/app/router.tsx
     usecase: 共通
-    summary: 生成したルートのツリーでルーターを作る。配る書き出し（`isEmbedded()` が真）はハッシュの履歴（`createHashHistory`）と頭 `/`、サーバーの配信は開いた画面のワークスペースのパスの頭（`workspacePath()`）を頭にする。`scrollRestoration` を有効にし、ページ全体のスクロール位置を履歴の項目ごとに戻す
+    summary: 生成したルートのツリーでルーターを作る。配る書き出し（`isEmbedded()` が真）はハッシュの履歴（`createHashHistory`）と頭 `/`、サーバーの配信は開いた画面のワークスペースのパスの頭（`workspacePath()`）を頭にする。`scrollRestoration` を有効にし、ページ全体と画面の中のスクロール領域の位置を、履歴の項目ごとに戻す（別の画面・項目への引き継ぎは、スクロール領域を描く側が `data-scroll-restoration-id` で止める。インターフェース定義『プレビューを開く』の制約「スクロール位置の復元」）
     args:
       - name: queryClient
         type: QueryClient

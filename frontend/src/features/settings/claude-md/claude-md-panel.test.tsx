@@ -320,6 +320,27 @@ describe("ClaudeMdPanel", () => {
     await waitFor(() => { expect(router.state.location.search).toMatchObject({ id: "D-1" }); });
     expect(router.state.location.search).not.toHaveProperty("rule");
   });
+
+  // 本文のスクロール領域にファイルごとの識別子を付ける（正常系）
+  test.each([
+    { id: "local", full: false },
+    { id: "local", full: true },
+    { id: "workspace", full: false },
+    { id: "workspace", full: true },
+    { id: ANCESTOR, full: false },
+    { id: ANCESTOR, full: true },
+  ])("claude_md_panel_when_scroll_id ($id, full: $full)", async ({ id, full }) => {
+    // 準備
+    stubFiles();
+    await renderInPreviewRouter({ path: `/?rule=${id}`, ui: <ClaudeMdPanel id={id} onClose={vi.fn()} /> });
+    const pane = screen.getByRole("complementary", { name: "CLAUDE.md のペイン" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    // 実行
+    if (full) await userEvent.click(within(pane).getByRole("button", { name: "全画面表示" }));
+    const shown = full ? await screen.findByRole("dialog") : pane;
+    // 検証
+    expect(shown.querySelector("[data-selection-scope]")).toHaveAttribute("data-scroll-restoration-id", `rule:${id}`);
+  });
 });
 
 describe("ClaudeMdPanel header and scope", () => {

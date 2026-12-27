@@ -1188,3 +1188,28 @@ def test_escape_back_when_detail_open(page: Page, spa_comments_preview: tuple[st
     expect(page).not_to_have_url(re.compile(r"thread="))
     expect(_panel(page)).to_be_visible()
     expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+
+
+def test_post_thread_id_link_when_scrolled(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """スクロールしたスレッドの書き込みの ID のリンクで開くと、前のスレッドの位置を引き継がず、指した書き込みを並びの見える範囲に入れてフォーカスを移す（正常系）。"""
+    # 準備（リンクを持つ最新の書き込みまで下がった TH-1 から、TH-2 の古い書き込みを指す）
+    linking = _long_thread(make_post, make_thread)
+    linking["posts"] = [*as_dicts(linking["posts"])[:-1], make_post("TH-1-7", author="ai", body="比較は TH-2-1 にあります。", created="2026-11-07T00:00:00+00:00")]
+    page.set_viewport_size({"width": 1280, "height": 700})
+    url, _ = write_review_preview(
+        make_item("D-1"),
+        threads=(linking, make_thread("TH-2", *(make_post(f"TH-2-{index}", author="ai", body=EIGHT_LINES) for index in range(1, 8)))),
+    )
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+    expect(latest).to_be_focused()
+    assert_at_latest(page, latest)
+    # 実行
+    latest.locator("button.idlink[data-post='TH-2-1']").click()
+    # 検証
+    target = _panel(page).locator("[data-post-id='TH-2-1']")
+    expect(target).to_be_focused()
+    expect(target).to_be_in_viewport()
+    assert "thread=TH-2" in page.url

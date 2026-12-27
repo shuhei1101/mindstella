@@ -177,7 +177,7 @@ const ClaudeMdContent = ({ id, onDirtyChange, draft, onDraftChange, ...header }:
   return (
     <>
       <ClaudeMdHeader {...header} editing={editing} pending={pendingOf(opened)} commentCount={commentCountOf({ items, file })} name={name} editable={opened.editable} path={file === null ? null : copyPathOf(file)} />
-      <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
+      <div ref={scroller} data-scroll-restoration-id={`rule:${id}`} data-selection-scope tabIndex={-1} className={classes.body}>
         {file === null ? null : <ClaudeMdInfo file={file} editable={opened.editable} brief={tab === "comments"} />}
         <RuleNotice text={noticeOf(opened)} />
         {file === null ? null : tab === "comments" && index !== null ? (

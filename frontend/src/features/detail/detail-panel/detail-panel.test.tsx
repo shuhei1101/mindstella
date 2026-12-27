@@ -239,6 +239,21 @@ describe("DetailPanel", () => {
     rects.mockRestore();
   });
 
+  // 本文のスクロール領域に項目とタブごとの識別子を付ける（正常系）
+  test("detail_panel_when_scroll_id", async () => {
+    // 準備
+    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
+    renderRoute("/?tab=decisions&id=D-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const scroller = (): HTMLElement => within(panel).getByRole("region", { name: "詳細の本文" });
+    // 検証（開いたとき）
+    expect(scroller()).toHaveAttribute("data-scroll-restoration-id", "detail:D-1:main");
+    // 実行
+    await userEvent.click(headerTab({ panel, name: "関連" }));
+    // 検証
+    expect(scroller()).toHaveAttribute("data-scroll-restoration-id", "detail:D-1:related");
+  });
+
   // 上限は表示の幅から余白を引いた幅で、左のパネルの幅によらない（正常系）
   test("detail_panel_when_over_max", async () => {
     // 準備

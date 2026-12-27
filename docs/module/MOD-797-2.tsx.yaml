@@ -162,6 +162,12 @@ components:
         condition: '`parametrize`: リンク / 通常のファイル / `missing` の `workspace`。「パスをコピー」を押す'
         mock: MSW・`navigator.clipboard`
         expected: '`real_path` / `path` をコピーする / ボタンが無い'
+      - name: test_claude_md_panel_when_scroll_id
+        case: 正常
+        summary: 本文のスクロール領域にファイルごとの識別子を付ける
+        condition: '`parametrize`: `id` が `local` / `workspace` / 上のフォルダのファイル、右のペイン / 全画面'
+        mock: MSW
+        expected: スクロール領域の `data-scroll-restoration-id` が、右のペインと全画面のどちらでも `rule:{id}`
     container: frontend/src/features/settings/claude-md/claude-md-panel.tsx
 notes:
   単体テスト: 同じフォルダの `claude-md-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -178,4 +184,5 @@ notes:
     『detail-panel』の `overlapsLeft` に該当する props は持たない。コメントの一覧をピン止めしている間に「CLAUDE.md」タブの一覧から開いたペインは、重なり順を競わないため
   中のリンク: 'コメントのタブの書き込みから項目を開く `onOpenItem` は、『detail-panel』と同じく `openItem({ id, within: true })` を呼ぶ。コメントの一覧から開いた後に項目へ移っても、閉じた後のフォーカスを一覧の押した要素へ戻すため'
   モックからの変更: 一覧に無いファイル（`notFound`）では、コメントの入力と「コメント」の件数を描かない。向け先は `id` から組み立てず、一覧の 1 件の `target` を使用する。参照できない理由は `UNREADABLE_TEXTS`（モジュール構成『claude-md』）の文にする
+  スクロール位置の識別子: 本文とコメントのタブのスクロール領域に `data-scroll-restoration-id`（`rule:{id}`）を付ける。ルーターが、前に開いていたファイルの位置を引き継がないようにする
 visibility: internal

@@ -1,0 +1,94 @@
+$ ruff check plugins tests tools
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_change_detection.py:29:5
+   |
+28 |   if TYPE_CHECKING:
+29 | /     from collections.abc import Callable
+30 | |
+31 | |     from fixture_types import MakeItem, MakeWorkspace
+32 | |     from response_state import InputOutcome
+   | |___________________________________________^
+33 |
+34 |   # 記録した日時
+   |
+help: Organize imports
+   |
+31 |     from fixture_types import MakeItem, MakeWorkspace
+32 +
+33 |     from response_state import InputOutcome
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+終了コード: 1
+
+$ t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t"; diff -u .basedpyright/baseline.json "$t"
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード: 0
+差分の終了コード: 0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 78 files, 379 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+終了コード: 0
+
+$ npm run typecheck; npm run lint; npm run lint:css
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+終了コード: 0
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+終了コード: 0
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0
+
+# develop（d017d1c3）で同じ検査を実行した結果（残る違反は同じ 1 件）
+$ ruff check plugins tests tools
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_change_detection.py:29:5
+   |
+28 |   if TYPE_CHECKING:
+29 | /     from collections.abc import Callable
+30 | |
+31 | |     from fixture_types import MakeItem, MakeWorkspace
+32 | |     from response_state import InputOutcome
+   | |___________________________________________^
+33 |
+34 |   # 記録した日時
+   |
+help: Organize imports
+   |
+31 |     from fixture_types import MakeItem, MakeWorkspace
+32 +
+33 |     from response_state import InputOutcome
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.

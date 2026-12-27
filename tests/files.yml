@@ -121,7 +121,7 @@ files:
   - topic:結合テスト
 - path: integration/preview/preview_body_scroll_helpers.py
   name: 本文のスクロール領域の結合テストの補助
-  description: 詳細パネルと詳細の全画面の、本文のスクロール領域の結合テストが共有する値。テストの準備や共有の操作を追加・変更するときに読む。
+  description: 詳細パネルと詳細の全画面の本文と、画面の中のスクロール領域の位置の結合テストが共有する値と検証。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest
