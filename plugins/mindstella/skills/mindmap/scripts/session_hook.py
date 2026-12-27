@@ -97,7 +97,7 @@ def main(
     environ: Mapping[str, str] | None = None,
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
-    post: Callable[[int, str, dict[str, object]], None] | None = None,
+    post: Callable[[int, str, dict[str, object]], dict[str, object]] | None = None,
     resume: Callable[[int, str, str], dict[str, object]] | None = None,
     advance: Callable[[int, str, int], None] | None = None,
     render: Callable[[str, Mapping[str, str]], str] | None = None,
@@ -132,18 +132,24 @@ def main(
 
     body = _build_body(EVENTS[args.event], hook_input, env)
     port = _read_port(env)
+    # 出来事の応答（取得できなければ None）
+    received: dict[str, object] | None = None
     try:
-        send(port, session_id, body)
+        received = send(port, session_id, body)
     except (OSError, ValueError) as error:
         # 常駐サーバーへ送信できない: 会話を止めずに 1 行だけ残す
         print(
             f"[mindstella] 常駐サーバーへ出来事を送信できません（{body['event']}）: {error}",
             file=sys.stderr,
         )
+    # 子の Claude（起動元の環境変数を引き継いだ別の Claude Code）: 起動元向けの状況を注入しない
+    if received is not None and received.get("child_claude"):
+        return 0
     source = str(hook_input.get("source") or "")
     # SessionStart で fork でない: 再開の状況を注入する
     if body["event"] == "session_start" and source != "fork":
-        _inject(out, port, session_id, source, env, fetch, move, draw)
+        # 応答を取得できない: 子の Claude かが分からないため、起動元の前回参照した時点を進めない
+        _inject(out, port, session_id, source, env, fetch, None if received is None else move, draw)
     return 0
 
 
@@ -154,10 +160,10 @@ def _inject(
     source: str,
     environ: Mapping[str, str],
     fetch: Callable[[int, str, str], dict[str, object]],
-    move: Callable[[int, str, int], None],
+    move: Callable[[int, str, int], None] | None,
     draw: Callable[[str, Mapping[str, str]], str],
 ) -> None:
-    """再開の状況の注入文を書き込み、収まる状況のときだけ前回参照した時点を進める。"""
+    """再開の状況の注入文を書き込み、収まる状況のときだけ前回参照した時点を進める（`move` が None なら進めない）。"""
     status: dict[str, object] | None
     try:
         status = fetch(port, session_id, source)
@@ -179,7 +185,12 @@ def _inject(
     )
     out.flush()
     # 収まらない変更が無い: 注入を書き込み終えた後に前回参照した時点を進める
-    if status is not None and not status.get("changed_more") and not status.get("removed_more"):
+    if (
+        move is not None
+        and status is not None
+        and not status.get("changed_more")
+        and not status.get("removed_more")
+    ):
         try:
             move(port, session_id, int(str(status["until_seq"])))
         except (OSError, ValueError) as error:
@@ -219,9 +230,15 @@ def render_fallback(source: str, environ: Mapping[str, str]) -> str:
     return context
 
 
-def post_event(port: int, session_id: str, body: dict[str, object]) -> None:
-    """`POST /_admin/sessions/{session}/events` に JSON を送信する（`POST_TIMEOUT_SEC` で打ち切る）。"""
-    _post_json(port, f"/_admin/sessions/{session_id}/events", body)
+def post_event(port: int, session_id: str, body: dict[str, object]) -> dict[str, object]:
+    """`POST /_admin/sessions/{session}/events` に JSON を送信し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る）。"""
+    result = _post_json(port, f"/_admin/sessions/{session_id}/events", body)
+    # オブジェクトでない応答では、記録されたかが分からない
+    if not isinstance(result, dict):
+        msg = "出来事の受け取りの応答が JSON のオブジェクトではありません"
+        raise ValueError(msg)
+    # JSON のオブジェクトのキーは文字列
+    return cast("dict[str, object]", result)
 
 
 def request_resume(port: int, session_id: str, source: str) -> dict[str, object]:
@@ -288,11 +305,12 @@ def _build_body(
     socket = (environ.get("TMUX") or "").split(",", 1)[0]
     if socket:
         body["socket"] = socket
-    # SessionStart だけ、ペインのコメントを貼る先の Claude Code のプロセスを探す
+    # 出来事を発生させた Claude Code のプロセス（常駐サーバーが、起動元か子の Claude かの判定に使用する）
+    found = find_claude_process(os.getppid())
+    if found is not None:
+        body["pid"], body["pid_started_at"] = found
+    # SessionStart だけ、起動したアカウントを送信する
     if event == "session_start":
-        found = find_claude_process(os.getppid())
-        if found is not None:
-            body["pid"], body["pid_started_at"] = found
         # 起動したアカウント: Claude Code が使用する設定のフォルダの絶対パス（無ければ既定の ~/.claude）
         config_dir = environ.get("CLAUDE_CONFIG_DIR") or os.path.join("~", ".claude")
         body["claude_config_dir"] = os.path.abspath(os.path.expanduser(config_dir))
