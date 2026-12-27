@@ -55,6 +55,9 @@ export const CLAUDE_MD_NOT_PLACED = withWorkspaceFile({ ...PLAIN_WORKSPACE, stat
 /** 直下の CLAUDE.md が、利用者の記載した通常のファイル */
 export const CLAUDE_MD_DETACHED = withWorkspaceFile(PLAIN_WORKSPACE);
 
+/** 直下の CLAUDE.md が、ワークスペースの外にある、原本ではないファイルを指すリンク */
+export const CLAUDE_MD_OTHER_LINK = withWorkspaceFile({ ...PLAIN_WORKSPACE, real_path: "/home/u/rules/shared.md", outside_workspace: true });
+
 const BROKEN = { status: "unreadable", writable: false, reason: "リンク先のファイルがありません。" } as const satisfies Partial<ClaudeMdFile>;
 
 /** 直下の CLAUDE.md のリンク先が無い。`realPath` でリンク先のパスを替える */

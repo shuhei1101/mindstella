@@ -9,7 +9,7 @@ import { LOCAL_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
-import { CLAUDE_MD_DETACHED, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_LOCAL_BROKEN, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_NOT_PLACED, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdBrokenLink, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
+import { CLAUDE_MD_DETACHED, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_LOCAL_BROKEN, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_NOT_PLACED, CLAUDE_MD_OTHER_LINK, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdBrokenLink, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { RECORDS } from "@/testing/msw/handlers";
 import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
@@ -220,6 +220,9 @@ export const WorkspaceMissing: Story = { args: { path: WORKSPACE_PATH }, beforeE
 
 /** 異常: 直下の CLAUDE.md が、利用者の記載した通常のファイル。共通の決まりが適用されないことを本文の上に出す */
 export const WorkspaceFile: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: CLAUDE_MD_DETACHED, others: { workspace: "# 私のリポジトリ\n\nこのリポジトリの説明と、作業の決まり。\n" } }); } };
+
+/** 異常: 直下の CLAUDE.md が、原本ではないファイルを指すリンク。共通の決まりが適用されないことと、変更がほかのワークスペースにも適用されることを出す */
+export const WorkspaceOtherLink: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: CLAUDE_MD_OTHER_LINK }); } };
 
 /** 異常: 直下の CLAUDE.md のリンク先が無い。リンク先のパスと理由を出す */
 export const WorkspaceBroken: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: claudeMdBrokenLink() }); } };

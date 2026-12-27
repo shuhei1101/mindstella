@@ -62,6 +62,12 @@ const notesOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }):
 /** 直下の CLAUDE.md が原本へのリンクではなく、共通の決まりが適用されない状態か */
 const isDetached = (file: ClaudeMdFile): boolean => file.id === WORKSPACE_CLAUDE_MD_ID && file.status === "ok" && !file.shared_original;
 
+/** 共通の決まりが適用されないことの知らせ。実体がワークスペースの外にあるリンクは、ほかのワークスペースにも適用されうるため、適用する範囲を書かない */
+const detachedTextOf = (file: ClaudeMdFile): string =>
+  file.outside_workspace
+    ? "原本ではないファイルを指すリンクです。全てのワークスペースに共通の決まりは適用されません。"
+    : "原本へのリンクではないファイルです。内容はこのワークスペースのみに適用され、全てのワークスペースに共通の決まりは適用されません。";
+
 export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProps) => {
   const notes = brief ? [] : notesOf({ file, editable });
   return (
@@ -71,7 +77,7 @@ export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProp
       {!brief && isDetached(file) ? (
         <p className={classes.alert}>
           <Icon name="alert" className={classes.icon} />
-          <span>原本へのリンクではないファイルです。内容はこのワークスペースのみに適用され、全てのワークスペースに共通の決まりは適用されません。</span>
+          <span>{detachedTextOf(file)}</span>
         </p>
       ) : null}
       {notes.map((note) => <p key={note} className={classes.note}>{note}</p>)}
