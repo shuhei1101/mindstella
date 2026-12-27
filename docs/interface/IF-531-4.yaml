@@ -53,7 +53,7 @@ constraints:
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
-    constraint: ペインへ `/exit` を貼り、10 秒以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
+    constraint: ペインへ `/exit` を貼り付け（『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ）、10 秒以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
     notes: claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
     constraint: 『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる
@@ -184,6 +184,40 @@ flows:
     expected:
       - Mock の Claude Code が動いたまま、`session.json` の `pending_write` が真で `status` が `running`
     test: test_error_when_wait_exceeds_limit
+  - name: 正常系（複数のセッションを同時に停止する）
+    summary: 5 件のセッションの停止を同時に依頼しても、全て停止し、それぞれのペインに `/exit` のみを入力する
+    setup:
+      - name: Mock
+        description: 正常系と同じ Claude Code。貼り付けられた文字列をワークスペースごとに記録する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動し、応答の途中でない W1〜W5
+        notes: 5 件の停止を同時に依頼する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+        participant HK as フックのエンドポイント
+
+        par W1〜W5
+          クライアント->>API: DELETE
+          API-->>クライアント: 202 stopping
+          API->>CC: /exit を貼り付ける
+          CC->>HK: SessionEnd
+        end
+      ```
+
+      <!-- /map -->
+    expected:
+      - 5 件とも応答が 202 で、`session.json` の `status` が `stopped` になり、tmux のセッションが無い
+      - 5 件とも、Claude Code が受けた文字列が `/exit` の 1 回のみで、SIGTERM を受けていない
+      - tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
+    test: test_normal_when_stopped_concurrently
 refs:
   - IF-531-3#
   - IF-489-4#

@@ -675,6 +675,41 @@ flows:
       - '`CLAUDE.md` が通常のファイルのままで、中身が呼ぶ前と同じ'
       - 常駐サーバーのログに、`mindstella.workspace.workspace_rule_link_skipped` と原本のパスと理由 `user_file` を含む行がある
     test: test_normal_when_workspace_rule_not_linkable
+  - name: 正常系（複数のセッションを同時に再起動する）
+    summary: 5 件のセッションの再起動を同時に依頼しても、全て再起動し、それぞれのペインに自身の文字列のみを入力する
+    setup:
+      - name: Mock
+        description: 正常系と同じ claude-balancer・Claude Code。Claude Code は、貼り付けられた文字列をワークスペースごとに記録する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: tmux
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 『MindStella のセッションの作成』で起動し、応答の途中でない W1〜W5
+        notes: 5 件の再起動を同時に依頼する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions/{session}/restart
+        participant CC as Claude Code（Mock）
+
+        par W1〜W5
+          クライアント->>API: POST
+          API-->>クライアント: 202 status: restarting
+          API->>CC: /exit を貼り付ける
+          API->>CC: 前の会話を引き継いで起動し、最初の入力を貼り付ける
+        end
+      ```
+
+      <!-- /map -->
+    expected:
+      - 5 件とも応答が 202 で、`session.json` の `status` が `running` になり、`session` が変わらない
+      - 5 件とも、Claude Code が受けた文字列が、再起動する前は `/exit` のみ、再起動した後は最初の入力のみ
+      - tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
+    test: test_normal_when_restarted_concurrently
 refs:
   - IF-531-2#
   - IF-531-3#
