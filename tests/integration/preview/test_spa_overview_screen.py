@@ -10,6 +10,7 @@ from playwright.sync_api import Page, expect
 from preview_body_scroll_helpers import (
     MAIN_AREA,
     assert_scrollable_at_top,
+    block_web_fonts,
     open_settings_screen,
     scroll_area_to,
     wait_area_scrolled,
@@ -561,6 +562,7 @@ def test_region_retained_state(page: Page, spa_preview: str, leave_and_return: C
     """画面の領域のスクロール位置を、戻る・設定の画面の「閉じる」・再読み込みの後に戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": 1280, "height": 420})
+    block_web_fonts(page)
     open_spa(page, spa_preview)
     scroll_area_to(page, MAIN_AREA, 60)
     # 実行
@@ -583,12 +585,12 @@ def _press_close(page: Page) -> None:
 @pytest.mark.parametrize("move", [pytest.param(_press_overview_tab, id="tab"), pytest.param(_press_close, id="close-opened-by-url")])
 def test_region_reset(page: Page, spa_preview: str, move: Callable[[Page], None]) -> None:
     """設定の画面の URL を直接開いてスクロールした後に、タブのバーか「閉じる」で概要を開くと、先頭から表示する（正常系）。"""
-    # 準備
+    # 準備（「閉じる」が画面に入ったままの位置にし、クリックの前に画面を動かさせない）
     page.set_viewport_size({"width": 1280, "height": 420})
     open_spa(page, spa_preview, "?tab=settings")
-    scroll_area_to(page, MAIN_AREA, 60)
+    scroll_area_to(page, MAIN_AREA, 20)
     # 実行
     move(page)
     # 検証
     expect(page.locator("#tile-open")).to_be_visible()
-    assert_scrollable_at_top(page, MAIN_AREA, 60)
+    assert_scrollable_at_top(page, MAIN_AREA, 20)

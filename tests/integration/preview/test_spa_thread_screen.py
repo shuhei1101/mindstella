@@ -1196,7 +1196,7 @@ def test_post_thread_id_link_when_scrolled(
     """スクロールしたスレッドの書き込みの ID のリンクで開くと、前のスレッドの位置を引き継がず、指した書き込みを並びの見える範囲に入れてフォーカスを移す（正常系）。"""
     # 準備（リンクを持つ最新の書き込みまで下がった TH-1 から、TH-2 の古い書き込みを指す）
     linking = _long_thread(make_post, make_thread)
-    as_dicts(linking["posts"])[-1].update(author="ai", body="比較は TH-2-1 にあります。")
+    linking["posts"] = [*as_dicts(linking["posts"])[:-1], make_post("TH-1-7", author="ai", body="比較は TH-2-1 にあります。", created="2026-11-07T00:00:00+00:00")]
     page.set_viewport_size({"width": 1280, "height": 700})
     url, _ = write_review_preview(
         make_item("D-1"),

@@ -5082,16 +5082,23 @@ def _load_both_rules_full(page: Page) -> None:
     _press_full(page)
 
 
-def _wait_detail(page: Page) -> None:
-    """詳細パネルが出るのを待つ。"""
+def _open_first_doc(page: Page) -> None:
+    """資料の表から A-1 を開く（一覧の並びの前後へ移るボタンは、一覧から開いた場合のみ出る）。"""
+    page.locator("tbody button[data-id='A-1']").first.click()
     expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+
+
+def _open_first_doc_full(page: Page) -> None:
+    """資料の表から A-1 を開き、全画面にする。"""
+    _open_first_doc(page)
+    _press_full(page)
 
 
 @pytest.mark.parametrize(
     "case",
     [
-        pytest.param(BodyMove("?tab=docs&view=table&id=A-1", BODY_AREA, _wait_detail, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
-        pytest.param(BodyMove("?tab=docs&view=table&id=A-1", FULL_BODY_AREA, _press_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
+        pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
+        pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
         pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
         pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
     ],

@@ -123,13 +123,24 @@ BODY_AREA = "aside .panel-body"
 _POSITION_JS = "(area) => [area.scrollTop, area.scrollLeft]"
 
 
+def _wait_scrollable(page: Page, selector: str, top: int, left: int) -> None:
+    """スクロール領域が、指定した位置までスクロールできる大きさになるのを待つ。"""
+    page.wait_for_function(
+        "([selector, top, left]) => { const area = document.querySelector(selector);"
+        " return area && area.scrollHeight - area.clientHeight >= top && area.scrollWidth - area.clientWidth >= left; }",
+        arg=[selector, top, left],
+    )
+
+
 def _settled_top(page: Page, selector: str) -> object:
     """スクロールが止まるのを待ち、縦の位置を返却する。"""
     return cast("object", page.evaluate(SETTLED_SCROLL_TOP_JS, selector))
 
 
 def scroll_area_to(page: Page, selector: str, top: int, left: int = 0) -> None:
-    """スクロール領域を指定した位置へ動かし、止まるのを待つ（ルーターが位置を読み取る間隔より長く待つ）。"""
+    """描き終えたスクロール領域を指定した位置へ動かし、止まるのを待つ（ルーターが位置を読み取る間隔より長く待つ）。"""
+    _wait_scrollable(page, selector, top, left)
+    _settled_top(page, selector)
     page.eval_on_selector(selector, "(area, [top, left]) => { area.scrollTop = top; area.scrollLeft = left; }", [top, left])
     _settled_top(page, selector)
     assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [top, left]
@@ -137,11 +148,7 @@ def scroll_area_to(page: Page, selector: str, top: int, left: int = 0) -> None:
 
 def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
     """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
-    page.wait_for_function(
-        "([selector, top, left]) => { const area = document.querySelector(selector);"
-        " return area && area.scrollHeight - area.clientHeight >= top && area.scrollWidth - area.clientWidth >= left; }",
-        arg=[selector, top, left],
-    )
+    _wait_scrollable(page, selector, top, left)
     _settled_top(page, selector)
     assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
 
