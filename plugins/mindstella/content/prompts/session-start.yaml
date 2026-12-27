@@ -7,7 +7,11 @@ description: MindStella のセッションの SessionStart のフックが注入
 tags:
   - topic:プロンプト
   - topic:フック
+  - topic:セッション
+  - topic:エージェントフロー
   - action:注入
+  - action:起動
+  - action:再開
 x-related:
   - to: MOD-565-4
     type: implements

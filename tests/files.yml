@@ -1299,6 +1299,8 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:ワークスペースルール
+  - topic:ワークスペースルール
+  - topic:ローカルルール
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     type: tests
@@ -2850,6 +2852,8 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+  - topic:プロンプト
+  - topic:セッション
   related:
   - to: MOD-752-2
     type: see_also
@@ -2862,6 +2866,8 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:移行
+  - topic:決まり
+  - topic:ローカルルール
   related:
   - to: MOD-1076-3
     type: see_also
@@ -2874,6 +2880,7 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:移行
+  - topic:決まり
   related:
   - to: MOD-1076-4
     type: see_also

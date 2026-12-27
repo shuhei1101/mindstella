@@ -863,6 +863,8 @@ files:
   description: 右のペインに開き、ローカルルールかワークスペースルールの本文とコメントを切り替えて表示する。ペインの見出し・配置・閉じる操作を変更する際に参照する。
   tags:
   - tool:react
+  - topic:ワークスペースルール
+  - topic:ローカルルール
   related:
   - to: SC-797-1
     type: implements
@@ -881,6 +883,8 @@ files:
   description: ルールの説明・状態の知らせ・本文を描いて表示し、ローカルルールを Markdown のまま編集して保存待ちに溜める部品。ルールの表示や編集の操作を変更する際に参照する。
   tags:
   - tool:react
+  - topic:ワークスペースルール
+  - topic:ローカルルール
   related:
   - to: SC-797-1
     type: implements
@@ -900,6 +904,8 @@ files:
   tags:
   - tool:react
   - tool:tanstack-query
+  - topic:ワークスペースルール
+  - topic:ローカルルール
   related:
   - to: SC-797-1
     type: implements
@@ -952,6 +958,8 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:ワークスペースルール
+  - topic:ローカルルール
   related:
   - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
     type: tests
