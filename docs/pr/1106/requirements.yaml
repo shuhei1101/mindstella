@@ -17,7 +17,17 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-5.yaml
     impact: run_only
-    detail: 書き込みの中の ID のツールチップを閉じる条件が変わる。録音中の入力欄へ戻った後の、「次の項目へ進む」の動作が変わる可能性がある
+    detail: 書き込みの中の ID のツールチップを閉じる条件が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中にほかの項目へ移り、録音中の入力欄へ戻る操作の、詳細の履歴への追加の方法が変わる可能性がある
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 本文と埋め込んだ HTML の中の用語のマーカーに乗せて表示するツールチップの、閉じる条件が変わる
     depends_on: []
 docs:
   - page: docs/guide/プレビューを見る.mark.md
