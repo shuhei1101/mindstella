@@ -184,6 +184,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/コマンド.mark.md
+    change: ホームの設定の claude_md.git.timeout_sec・thread の target_file・new_thread の target の値を追記
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:59.318270+00:00'
 scope_out:
   - item: '`.claude/rules/` のルールと AGENTS.md の表示'
     reason: 要望の対象は CLAUDE.md で、対象のワークスペースではどちらも使用していないため対応しない
