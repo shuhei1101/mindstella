@@ -70,9 +70,13 @@ class FakeView extends HTMLElement {
     for (const value of this.order) {
       const items = this.#items.filter((item) => item.values[this.group] === value);
       const column = document.createElement("section");
+      column.className = "mdmark-view-column";
       column.setAttribute("aria-label", value);
       const heading = document.createElement("h2");
-      heading.textContent = `${value} ${String(items.length)}`;
+      const count = document.createElement("span");
+      count.className = "mdmark-view-column-count";
+      count.textContent = String(items.length);
+      heading.append(`${value} `, count);
       column.append(heading);
       if (items.length === 0) column.append(this.columnEmptyText[value] ?? "");
       for (const item of items) column.append(this.#card({ item, render }));

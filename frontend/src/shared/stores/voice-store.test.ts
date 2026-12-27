@@ -53,7 +53,7 @@ const C1 = { key: "review:C-1", destination: { review: "C-1", thread: "TH-1", ta
 
 // 録音を端末に残すモジュール（テストごとに既定の振る舞いへ戻す）
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn() }));
-vi.mock("@/shared/adapters/voice-persist", () => persist);
+vi.mock("@/shared/adapters/voice-persist", async (original) => ({ ...(await original<object>()), ...persist }));
 
 beforeEach(() => {
   persist.beginPersist.mockReset().mockImplementation(() => Promise.resolve(fakePersistHandle()));
@@ -789,14 +789,20 @@ describe("finishVoice の残っている録音", () => {
 
 describe("restoreVoice", () => {
   // 行き先の有無で通知を分ける（正常系）
-  test.each([true, false])("restore_voice (exists: %s)", async (exists) => {
+  test.each([
+    { name: "exists", recording: {}, exists: true, restorable: true },
+    { name: "missing", recording: {}, exists: false, restorable: false },
+    { name: "outdated_rule", recording: { key: "local-rule#", destination: { target: "local-rule", loc: null } }, exists: true, restorable: false },
+  ])("restore_voice ($name)", async ({ recording, exists, restorable }) => {
+    // 準備
+    persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(recording), release: vi.fn() }]);
     // 実行
-    await restoreD1({ exists });
+    await restoreVoice({ workspace: "W-1", exists: () => exists });
     // 検証
     const { session, notice } = readVoiceState();
     expect(session?.phase).toBe("restored");
     expect(session?.elapsed).toBe(42);
-    if (exists) {
+    if (restorable) {
       expect(notice).toMatchObject({ kind: "restorable", key: "D-1#" });
       return;
     }

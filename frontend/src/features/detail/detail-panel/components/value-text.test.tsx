@@ -19,7 +19,8 @@ import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 // 録音を端末に残すモジュール（残せない状態にする）
-vi.mock("@/shared/adapters/voice-persist", () => ({
+vi.mock("@/shared/adapters/voice-persist", async (original) => ({
+  ...(await original<object>()),
   beginPersist: () => Promise.resolve(null),
   listPersisted: () => Promise.resolve([]),
   loadPersistedAudio: () => Promise.resolve(new Blob()),

@@ -260,13 +260,16 @@ describe("SendForm", () => {
     expect(onVoiceDone.mock.calls).toEqual(done);
   });
 
-  // ワークスペースルールへの入力の見出しは CLAUDE.md へのコメントにする（正常系）
-  test("send_form_when_workspace_rule", () => {
+  // ルールへの入力の見出しはファイル名へのコメントにする（正常系）
+  test.each([
+    { target: "local-rule", file: "CLAUDE.local.md" },
+    { target: "workspace-rule", file: "CLAUDE.md" },
+  ])("send_form_when_rule ($target)", ({ target, file }) => {
     // 準備と実行
-    render(<SendForm target="workspace-rule" loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
+    render(<SendForm target={target} loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
     // 検証
-    expect(document.body).toHaveTextContent("CLAUDE.md へのコメント");
-    expect(document.body).not.toHaveTextContent("workspace-rule");
+    expect(document.body).toHaveTextContent(`${file} へのコメント`);
+    expect(document.body).not.toHaveTextContent(target);
   });
 });
 

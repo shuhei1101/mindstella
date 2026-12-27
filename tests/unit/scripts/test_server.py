@@ -463,7 +463,7 @@ def test_main_when_server_raises(monkeypatch: pytest.MonkeyPatch, free_port: int
     assert stopped == [spy.previews]
 
 
-def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
+def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int, tmp_path: Path) -> None:
     """環境変数の外から閲覧する設定を台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
@@ -472,6 +472,7 @@ def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_por
     environ = {
         "MINDSTELLA_PORT": str(free_port),
         "MINDSTELLA_ALLOWED_HOSTS": "preview.example.test",
+        "XDG_CONFIG_HOME": str(tmp_path),
     }
     # 実行
     server.main(build=spy.build, make_server=spy.make_server, environ=environ)

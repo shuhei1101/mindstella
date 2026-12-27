@@ -298,17 +298,17 @@ describe("Topbar", () => {
     expect(onOpenVoice).toHaveBeenCalledTimes(1);
   });
 
-  // ワークスペースルールのボタンを押すと onToggleRule（正常系）
+  // ルールのボタンを押すと onToggleRule（正常系）
   test("topbar_when_rule", async () => {
     // 準備
     const onToggleRule = vi.fn();
     const { rerender } = render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" onToggleRule={onToggleRule} />);
     // 実行
-    await userEvent.click(screen.getByRole("button", { name: "ワークスペースルール（CLAUDE.md）" }));
+    await userEvent.click(screen.getByRole("button", { name: "ローカルルール（CLAUDE.local.md）" }));
     // 検証
     expect(onToggleRule).toHaveBeenCalledTimes(1);
     rerender(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" />);
-    expect(screen.queryByRole("button", { name: /ワークスペースルール/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /ルール/ })).toBeNull();
   });
 
   // 開いている画面のタブがバーの外にあれば、バーの中のみをスクロールして見える位置へ移す（正常系）
@@ -340,7 +340,7 @@ describe("Topbar opener", () => {
     { name: "pending" as const, label: "保存待ち（1 件）" },
     { name: "display" as const, label: "表示の設定" },
     { name: "filter" as const, label: "絞り込み" },
-    { name: "rule" as const, label: "ワークスペースルール（CLAUDE.md）" },
+    { name: "rule" as const, label: "ローカルルール（CLAUDE.local.md）" },
   ])("topbar_when_opener ($name)", ({ name, label }) => {
     // 実行
     render(<Topbar title="話し合い" tabs={[...TABS]} current="decisions" theme="light" comments pending pendingCount={1} filter onToggleRule={vi.fn()} onToggleSettings={vi.fn()} />);

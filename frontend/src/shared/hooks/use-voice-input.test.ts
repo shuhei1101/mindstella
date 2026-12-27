@@ -18,7 +18,7 @@ import { renderPreviewHook } from "@/testing/render";
 
 // 録音を端末に残すモジュール
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(() => Promise.resolve(null)), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn(() => Promise.resolve()) }));
-vi.mock("@/shared/adapters/voice-persist", () => persist);
+vi.mock("@/shared/adapters/voice-persist", async (original) => ({ ...(await original<object>()), ...persist }));
 
 const AVAILABLE = { available: true, reason: null, detail: null, presets: [], preset: null };
 

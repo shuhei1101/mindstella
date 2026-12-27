@@ -175,4 +175,23 @@ describe("WorkspaceSettingsScreen library loading", () => {
     expect(description).not.toHaveAttribute("required");
     expect(markersOf(description)).toEqual([]);
   });
+
+  // 指摘の登録漏れの確認を切り替える（正常系）
+  test.each([
+    { name: "missing", settings: {}, checked: false },
+    { name: "off", settings: { feedback_check: { enabled: false } }, checked: false },
+    { name: "on", settings: { feedback_check: { enabled: true } }, checked: true },
+  ])("workspace_settings_screen_when_feedback_check ($name)", async ({ settings, checked }) => {
+    // 準備
+    const posted = vi.fn<(body: unknown) => Response>(() => HttpResponse.json({ id: "E-1", target: "settings", count: 1 }, { status: 201 }));
+    server.use(http.post("/api/edits", async ({ request }) => posted(await request.json())));
+    stubRecords({ settings: { ...RECORDS.settings, ...settings } });
+    renderRoute("/?tab=settings");
+    const checkbox = await screen.findByRole("checkbox", { name: "AI が作業を終える前に確認する" });
+    expect((checkbox as HTMLInputElement).checked).toBe(checked);
+    // 実行
+    await userEvent.click(checkbox);
+    // 検証
+    await waitFor(() => { expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "feedback_check", value: { enabled: !checked } }); });
+  });
 });
