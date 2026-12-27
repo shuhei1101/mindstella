@@ -198,12 +198,12 @@ classes:
           - name: recorded
             type: bool
             required: true
-            passing: positional
+            passing: keyword
             description: '`session.json` の `responding`'
           - name: showing
             type: bool | None
             required: true
-            passing: positional
+            passing: keyword
             description: 応答中の表示があるか。入力欄が無いか、画面を参照できなければ `None`
         returns:
           type: ResponsePhase
