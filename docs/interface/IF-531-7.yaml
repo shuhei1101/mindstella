@@ -2,7 +2,7 @@ id: IF-531-7
 title: MindStella のセッションのフック
 entry:
   kind: trigger
-  value: '`session_hook.py`（SessionStart・SessionEnd・UserPromptSubmit・Stop・StopFailure）'
+  value: '`session_hook.py`（SessionStart・SessionEnd・UserPromptSubmit・Stop・StopFailure・Interrupt）'
 lead: プラグインのフックが全てのセッションで呼び、環境変数 `MINDSTELLA_SESSION` を持つ MindStella のセッションでだけ、出来事を常駐サーバーへ送信し、SessionStart では起動の契機・再開の状況・進め方の文書の場所と、起動と再開のエージェントフローを先に進める案内を注入する。
 idempotent: true
 side_effects: 『MindStella のセッションの出来事の受け取り』へ送信する。SessionStart では『再開の状況』を呼び、応答の `changed_more`・`removed_more` がどちらも 0 のときだけ、注入文を標準出力に書き終えた後に『前回参照した時点の更新』へ『再開の状況』の `until_seq` を送信する。ほかは書かない
@@ -11,7 +11,7 @@ request:
   type: str
   required: true
   location: argument
-  description: コマンドの最初の引数。`session-start`・`session-end`・`prompt-submit`・`stop`・`stop-failure`
+  description: コマンドの最初の引数。`session-start`・`session-end`・`prompt-submit`・`stop`・`stop-failure`・`interrupt`
 - name: 標準入力
   type: JSON
   required: true
@@ -75,7 +75,7 @@ exceptions:
   notes: 終了コード 0。常駐サーバーへつながらない・応答が 200 でないときは標準エラーに 1 行書いて終わり、会話を止めない
 constraints:
 - item: 契機
-  constraint: プラグインの `hooks/hooks.json` の `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`（`matcher` なし）に、`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py" {出来事}` を置く
+  constraint: プラグインの `hooks/hooks.json` の `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`（`matcher` なし）に、`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py" {出来事}` を置く
 - item: 動く Python
   constraint: システムの `python3` の標準ライブラリのみ（『常駐サーバーの起動の確認』と同じ）。制約「セッションプロンプトと文書の読み込み」の子プロセスは、スキル専用の仮想環境の Python で動かす
 - item: 送信する時間の上限
@@ -106,6 +106,9 @@ constraints:
   notes: 記録を読み込まないのは、記録の量と破損が『再開の状況』の失敗の原因になる場合にも注入するため
 - item: ワークスペースのフォルダの特定
   constraint: 子プロセスは常駐サーバーと project-index を呼ばず、project-index の端末の設定のファイル（`PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `sources` から `MINDSTELLA_WORKSPACE` の ID の行を探し、行の `config` からフォルダを決める。ファイルを読み込めない・行が無い・`config.yaml` を読み込めない場合は、標準エラーに理由を 1 行書き、読み込めたセッションプロンプトと `MINDSTELLA_FLOW` の進め方の文書の場所で注入文を作る
+- item: 割り込み
+  constraint: '`interrupt` で、標準入力の `source` と `reason` を『MindStella のセッションの出来事の受け取り』へ送信する'
+  notes: Interrupt が無い Claude Code（2.1.335 より前）では、`Interrupt` の登録だけが無視され、起動とほかのフックは変わらない（2.1.287 で確認した）。割り込みは『MindStella のセッションの停止』の制約「応答の途中の判定」の画面の確認で補う
 flows:
 - name: 正常系
   summary: SessionStart で出来事を送信し、『再開の状況』の注入文を注入する
@@ -353,6 +356,31 @@ flows:
   - '`additionalContext` が起動の契機 `圧縮`・`MINDSTELLA_FLOW` の値・`mindstella/startup` を参照する案内・`mindstella session reconnect-mcp` の案内・参照し直す指示の行を持ち、「セッションプロンプト」の見出しを持たない'
   - 標準エラーに、注入文を作れない理由の行があり、終了コードが 0
   test: test_error_when_session_prompts_unavailable
+- name: 正常系（割り込み）
+  summary: Interrupt の source と reason を送信する
+  setup:
+    - name: Mock
+      description: 正常系と同じ
+    - name: 標準入力
+      description: '`source` が `user`、`reason` が `stop` の Interrupt の入力'
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as Claude Code
+      participant HK as session_hook.py
+      participant API as POST /_admin/sessions/{session}/events
+      CC->>HK: interrupt
+      HK->>API: event: interrupt・source: user・reason: stop
+      HK-->>CC: 何も出さない
+    ```
+
+    <!-- /map -->
+  expected:
+    - 'Mock が `event: interrupt`・`source: user`・`reason: stop` の要求を 1 件受けている'
+    - 標準出力が空で、終了コードが 0
+  test: test_normal_when_interrupted
 refs:
 - IF-531-6#
 - IF-489-68#

@@ -48,12 +48,12 @@ constraints:
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 最後の書き込みの判定
-    constraint: 状態の `responding` が偽なら終わったとみなす。真の間は 1 秒ごとに状態を読み、上限まで待つ。待つ間はコメントの貼り付けをしない（`close_pending` が真のため）
+    constraint: 制約「応答の途中の判定」で、応答の途中でなければ終わったとみなす。応答の途中の間は 1 秒ごとに判定し直し、上限まで待つ。待つ間はコメントの貼り付けをしない（`close_pending` が真のため）
   - item: 最後の書き込みを待つ上限
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
-    constraint: ペインへ `/exit` を貼り、10 秒以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
+    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」と同じ貼り方で貼り、10 秒以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
     notes: claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
     constraint: 『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる
@@ -64,6 +64,13 @@ constraints:
     constraint: '`stop_session` は `workspace_id`・`session_id`・`force` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
     constraint: 止めるスレッドが停止済みを記録したとき、書き換える前が `stopping`・`stopped`（SessionEnd が先に記録した）・`crashed`（停止の途中に落ちたことの検知が先に記録した）なら『停止の通知』を `force` が偽なら `stop_requested`、真なら `force_stopped` で呼ぶ。止める間に失敗して `crashed` に戻したときは、戻す前の生死の判定が `stopping` から `crashed` にしていても `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
+  - item: 応答の途中の判定
+    constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどちらかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）を確定してから、`prompt_submit` か `session_start`・`session_end` が届くまでの間。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
+    decided_by: NFR-489-1#requirements[応答の始まりを待つ上限]
+    notes: ② は常駐サーバーのメモリに `time.monotonic()` の時刻で持つ。端末の時計は巻き戻ることがある。`/mcp reconnect all` と `/exit` は応答を始めないため、② に含めない
+  - item: 応答中の表示の判別
+    constraint: 次のどちらかがあれば、応答中の表示とする。① 入力欄より上の、行頭が `·`・`✢`・`✳`・`✶`・`✻`・`✽`・`*` のどれかと空白で始まり、続く語が `…` で終わって、その後ろが行末か ` (` の行。② 入力欄より下の、`esc to interrupt` を含む行。入力欄が無い画面は、応答が終わったとみなさない
+    notes: 応答の終了の行（`✻ Worked for 5s · done 5:42 PM`）は `…` を持たない。② は、入力欄に文字がある間と幅が狭い場合に出ないため、① と併用する（2.1.358 の画面を、幅 120 と 60 で確認した）。ツールの実行中も ① が出る
 flows:
   - name: 正常系
     summary: すぐに 202 を返し、応答の途中でなければ止めて停止済みにする
@@ -184,6 +191,32 @@ flows:
     expected:
       - Mock の Claude Code が動いたまま、`session.json` の `pending_write` が真で `status` が `running`
     test: test_error_when_wait_exceeds_limit
+  - name: 正常系（応答の終わりのフックが届かない）
+    summary: 応答中の表示が無い画面が続けば、応答が終わったとみなして止める
+    setup:
+      - name: Mock
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。UserPromptSubmit を叩いた後、応答中の表示を出さず、Stop を叩かない
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）。`MINDSTELLA_INPUT_STALL_TIMEOUT` は 2
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+        クライアント->>API: DELETE
+        API-->>クライアント: 202
+        API-->>CC: 画面を参照する（応答中の表示が無い状態が続く）
+        API->>CC: /exit を貼る
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`status` が `stopped` で、`pending_write` が偽'
+      - 応答中の表示を出し続ける場合は、同じ時間が過ぎても `/exit` が貼られていない
+    test: test_normal_when_end_hook_lost
 refs:
   - IF-531-3#
   - IF-489-4#

@@ -520,7 +520,7 @@ tables:
         title: 通知が届いたか
         type: boolean
         not_null: true
-        description: 入力した通知が、会話の記録に入ったか。偽の間は、上限なしで入力をやり直す。ただし、`last_input.interrupted` が真の場合と、`not_taken.count` が上限の回数に達した場合は、この値より先に判定し、やり直さない
+        description: 入力した通知が会話の記録に入ったか、確定した後に UserPromptSubmit が届いたか。取り込まれなかった 1 回として数えた時点で偽に戻す。偽の間は、上限なしで入力をやり直す。ただし、`last_input.interrupted` が真の場合と、`not_taken.count` が上限の回数に達した場合は、この値より先に判定し、やり直さない
       - name: last_input.interrupted
         title: 利用者が割り込みで止めたか
         type: boolean

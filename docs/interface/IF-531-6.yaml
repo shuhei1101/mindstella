@@ -5,7 +5,7 @@ entry:
   value: POST `/_admin/sessions/{session}/events`
 lead: MindStella のセッションのフックが送信する出来事（起動・終了・応答の始まりと終わり）を受け、状態のフォルダの MindStella のセッションに記録する。
 idempotent: true
-side_effects: '`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する'
+side_effects: '`interrupt` と `prompt_submit` で、`input-watch.json` の `last_input` を書き換える。`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する'
 request:
   - name: session
     type: str
@@ -13,7 +13,7 @@ request:
     location: path
     description: MindStella のセッションの ID（フックが `MINDSTELLA_SESSION` から入れる）
   - name: event
-    type: Literal['session_start', 'session_end', 'prompt_submit', 'stop', 'stop_failure']
+    type: Literal['session_start', 'session_end', 'prompt_submit', 'stop', 'stop_failure', 'interrupt']
     required: true
     location: body
     description: 出来事
@@ -27,13 +27,13 @@ request:
     required: false
     default: なし
     location: body
-    description: SessionStart の `source`（`startup`・`resume`・`clear`・`compact`・`fork`）
+    description: SessionStart の `source`（`startup`・`resume`・`clear`・`compact`・`fork`）か、Interrupt の `source`（`user`・`session`・`system`）
   - name: reason
     type: str | None
     required: false
     default: なし
     location: body
-    description: SessionEnd の `reason`
+    description: SessionEnd か Interrupt の `reason`
   - name: pane
     type: str | None
     required: false
@@ -97,7 +97,7 @@ constraints:
   - item: 受ける Host
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
   - item: 記録する中身
-    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後は新しい `claude_session_id` で再入力する）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする。`prompt_submit`: `responding` を真。`stop`・`stop_failure`: `responding` を偽'
+    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後は新しい `claude_session_id` で再入力する）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする。`prompt_submit`: `responding` を真。`stop`・`stop_failure`・`interrupt`: `responding` を偽'
   - item: 同時の依頼
     constraint: '`session.json` ごとの書き込みの鍵だけを取って読み・書く。ワークスペースごとの順番の鍵は取らない（『MindStella のセッションの作成』が鍵を持ったまま SessionStart の登録を待つため）'
   - item: 作業の完了の通知
@@ -114,6 +114,12 @@ constraints:
   - item: 応答を終えた後の資料の判定
     constraint: '`stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。未着手・進行中のタスクが残っているとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、判定せずに `open_decisions.json` へ ID を加えるだけにする。判定の条件にするのはタスクだけで、クローズにするか残すかを決めていないスレッド（『書き換えのまとまり』の制約「手番を返す条件」）が残っていても判定する'
     notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。利用者が画面の編集で決めた検討事項は、保存の時点では判定せず、次に手番を返すか応答を終えたときに判定する（「修正する」の案を採用した場合に、AI が資料を修正する機会を残すため）。スレッドの検査は、手番を返す前に AI に扱いを決めさせるためのもので、資料が決まったかには関係しない。応答の終わりには拒む相手がいないため、条件に加えると資料が確認中のまま残る'
+  - item: 入力の状況の記録
+    constraint: '`input-watch.json` があるときだけ、`session.json` の鍵の中で書き換える。`prompt_submit`: 常駐サーバーが通知を確定した後の最初の 1 件なら `last_input.delivered` を真にする。`interrupt`: `source` が `user` で `last_input.delivered` が真なら `last_input.interrupted` を真にする'
+    notes: 取り込んでいない送信が残っているかは、『動いていないセッションの見回り』が判定する
+  - item: 割り込み
+    constraint: '`interrupt` では、公開していない書き込みとまとめていない書き換えをまとめない（次の `stop` か `commit` でまとめる）。『停止の通知』も呼ばない'
+    notes: Interrupt のフックは Claude Code 2.1.335 以降にのみある。Claude Code の終了の途中と、待ち行列の入力を Ctrl+Enter で送信して応答を止めた場合は届かない
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -398,6 +404,34 @@ flows:
       - '`body_check.waiting` が A-1 を持つ'
       - TH-1 の AI の書き込みが `published` のキーを持たない
     test: test_normal_when_stopped_with_body_warnings
+  - name: 正常系（割り込み）
+    summary: interrupt で responding を偽にし、届いた通知の応答を利用者が止めたことを記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: 状態
+        description: '`last_input.delivered` が真 / 偽の `input-watch.json`'
+        notes: '`source` の `user`・`system` と合わせ、`parametrize` で分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        クライアント->>API: prompt_submit
+        クライアント->>API: interrupt・source: user
+        API-->>クライアント: 200 recorded: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`responding` が偽'
+      - '`last_input.interrupted` が、`delivered` が真で `source` が `user` の場合のみ真'
+      - '`changes.yaml` が変わっていない'
+    test: test_normal_when_interrupted
 refs:
   - IF-531-7#
   - IF-568-1#
