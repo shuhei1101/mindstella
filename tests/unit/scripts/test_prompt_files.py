@@ -6,8 +6,9 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-import prompt_files
 import pytest
+
+import prompt_files
 from prompt_files import TextFile
 
 if TYPE_CHECKING:
