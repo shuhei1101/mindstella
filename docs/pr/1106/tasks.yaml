@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T23:15:34.592359+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-129・MOD-489-123・MOD-701-1 に処理の方法と単体テストを追加し、MOD-489-2 の単体テストを変更
+    updated_by: planner
+    updated_at: '2026-12-27T23:24:22.195122+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
