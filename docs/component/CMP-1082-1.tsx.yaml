@@ -31,7 +31,7 @@ states:
     description: 切れ目の無い長いフォルダ名が続く。枠の中で折り返して全文を表示し、横にはみ出さない
     args:
       - name: path
-        value: /home/u/ の後ろに、切れ目の無い 252 文字のフォルダ名を 12 階層続けた CLAUDE.md
+        value: /home/u/ の後ろに、切れ目の無い 246 文字のフォルダ名を 12 階層続けた CLAUDE.md
       - name: emphasizeName
         value: 'true'
 accessibility:
