@@ -1,0 +1,8 @@
+# 単体テストの工程の lint（commit dcfee0f04）
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+$ npx eslint {変更したテスト 4 件}
+exit status: 0
