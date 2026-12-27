@@ -192,7 +192,7 @@ classes:
           type: str
           description: 設定のフォルダと、確認した場所ごとの `{path}:{マーカー}` を結合した文字列
         process: |-
-          1. `session.json` のマーカー（`_mark_of`）が変わった場合のみ、`config_dir_of` で設定のフォルダを求め直す。記録が壊れていて参照できなければ、`mindstella.claude_md.session_unreadable` を記録し、前回の値（無ければ `~/.claude`）のままにする
+          1. `session.json` のマーカー（`_mark_of`）が変わった場合のみ、`config_dir_of` で設定のフォルダを求め直す。記録が壊れているか、権限などの理由で参照できなければ、`mindstella.claude_md.session_unreadable` を記録し、前回の値（無ければ `~/.claude`）のままにする
           2. 前回の検索の `marks` の全ての場所のマーカーを取得し直す（`_mark_of`。本文は参照しない）
           3. 前回の検索が無い、設定のフォルダが変わった、マーカーがどれか 1 つでも変わった場合のみ、`scan_claude_md` で検索し直す
           4. 設定のフォルダと、保持している `marks` を文字列にして返却する
@@ -217,8 +217,8 @@ classes:
             expected: 2 回目の値が 1 回目と違う
           - name: test_claude_md_watch_signature_when_session_broken
             case: 異常
-            summary: session.json が壊れている間は前回の設定のフォルダのまま返却し、記録は 1 回のみにする
-            condition: '1 回呼んだ後に `session.json` を書き換えて、2 回呼ぶ。`parametrize`: 必須のキーが無い / JSON として参照できない / オブジェクトでない'
+            summary: session.json を参照できない間は前回の設定のフォルダのまま返却し、記録は 1 回のみにする
+            condition: '1 回呼んだ後に `session.json` を変更して、2 回呼ぶ。`parametrize`: 必須のキーが無い / JSON として参照できない / オブジェクトでない / フォルダに置き換える（`OSError`）'
             mock: なし（一時ディレクトリ）
             expected: 2 回とも前回と同じ値で、`mindstella.claude_md.session_unreadable` の記録が 1 件
 functions:
