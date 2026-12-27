@@ -622,7 +622,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/claude_input.py
   name: Claude Code のペインへの入力
-  description: ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、まとめて送信した後にそのペインへ 1 行の文字列を貼る。まとめて送信した後に Claude Code のペインへ貼る処理を変更するときに読む。
+  description: ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、ペインの画面を確認してからコメントの通知を入力し、届いたかを確認する。Claude Code のペインへ入力する処理を変更する際に参照する。
   tags:
   - tool:tmux
   - topic:コメント
@@ -1152,7 +1152,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/notify.py
   name: Discord への通知
-  description: Discord の Webhook へ作業の完了・停止・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
+  description: Discord の Webhook へ作業の完了・停止・動かせないこと・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
   tags:
   - tool:discord
   - topic:通知
