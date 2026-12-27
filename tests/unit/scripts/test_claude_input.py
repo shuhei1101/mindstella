@@ -1037,7 +1037,7 @@ def test_read_screen(
     run = _Runner(outcomes=outcomes, screens=[screen])
     # 実行
     result = claude_input.read_screen(
-        SOCKET, PANE, deadline=DEADLINE, run=run, clock=lambda: CLOCK_BEFORE
+        SOCKET, PANE, deadline=DEADLINE, run=run.text, clock=lambda: CLOCK_BEFORE
     )
     # 検証
     assert _screen_state(result) == expected
@@ -1160,20 +1160,28 @@ def _enter(
     fake: _FakeTime,
     *,
     text: str = INPUT_TEXT_2,
-    **options: object,
+    pane_lock: threading.Lock | None = None,
+    paste_lock: threading.Lock | None = None,
+    sleep: Callable[[float], None] | None = None,
+    on_judged: Callable[[BoxState], None] | None = None,
+    on_entering: Callable[[dict[Path, int]], None] | None = None,
+    on_enter_failed: Callable[[], None] | None = None,
 ) -> InputOutcome:
-    """偽のコマンドと時計で enter_to_claude を呼ぶ。options は既定の引数を置き換える。"""
-    values: dict[str, object] = {
-        "pane_lock": None if target is None else threading.Lock(),
-        "paste_lock": threading.Lock(),
-        "paste_timeout": PASTE_TIMEOUT,
-        "run": run,
-        "clock": fake.clock,
-        "sleep": fake.sleep,
-        "proc_dir": NO_PROC_DIR,
-    }
-    values.update(options)
-    return claude_input.enter_to_claude(target, _plan(text), **values)
+    """偽のコマンドと時計で enter_to_claude を呼ぶ。省いた鍵は新規に作る。"""
+    return claude_input.enter_to_claude(
+        target,
+        _plan(text),
+        pane_lock=pane_lock or threading.Lock(),
+        paste_lock=paste_lock or threading.Lock(),
+        paste_timeout=PASTE_TIMEOUT,
+        on_judged=on_judged,
+        on_entering=on_entering,
+        on_enter_failed=on_enter_failed,
+        run=run,
+        clock=fake.clock,
+        sleep=sleep or fake.sleep,
+        proc_dir=NO_PROC_DIR,
+    )
 
 
 def _deliver_on_enter(tmp_path: Path, content: str) -> Callable[[list[str]], None]:
@@ -1307,7 +1315,8 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
     """同時の入力を重ねない（正常系）。"""
     # 準備（ペインで直に Claude Code を動かした宛先にして、1 回の入力の呼び出しを 6 つにする）
     target = _target(tmp_path)
-    locks = {"pane_lock": threading.Lock(), "paste_lock": threading.Lock()}
+    pane_lock = threading.Lock()
+    paste_lock = threading.Lock()
     fake = _FakeTime()
     owners: list[int] = []
     first_call_started = threading.Event()
@@ -1328,10 +1337,10 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
         """先の入力が始まった後に入力する。"""
         first_call_started.wait(timeout=5)
         second_about_to_call.set()
-        _enter(target, run, fake, **locks)
+        _enter(target, run, fake, pane_lock=pane_lock, paste_lock=paste_lock)
 
     threads = [
-        threading.Thread(target=lambda: _enter(target, run, fake, **locks)),
+        threading.Thread(target=lambda: _enter(target, run, fake, pane_lock=pane_lock, paste_lock=paste_lock)),
         threading.Thread(target=_second),
     ]
     # 実行
@@ -1466,6 +1475,10 @@ def test_enter_to_claude_when_entering(
     # 準備
     events: list[str] = []
 
+    def _on_entering(_sizes: dict[Path, int]) -> None:
+        """Enter を送信する直前に呼ばれた順を記録する。"""
+        events.append("entering")
+
     def _on_call(command: list[str]) -> None:
         """`send-keys` を受けた順を記録する。"""
         if command[0] == "tmux" and command[3] == "send-keys":
@@ -1477,7 +1490,7 @@ def test_enter_to_claude_when_entering(
         _target(tmp_path),
         run,
         _FakeTime(),
-        on_entering=lambda _sizes: events.append("entering"),
+        on_entering=_on_entering,
         on_enter_failed=lambda: events.append("failed"),
     )
     # 検証
@@ -1561,7 +1574,7 @@ def managed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Managed:
         ),
     )
     prepared.write_session()
-    monkeypatch.setattr(input_records, "pending_sends", lambda _folder: prepared.sends)
+    monkeypatch.setattr(input_records, "pending_sends", ignoring_args(lambda: prepared.sends))
     monkeypatch.setattr(claude_input, "is_session_alive", ignoring_args(lambda: None))
     monkeypatch.setattr(claude_input, "CONFIRM_DEADLINE_SEC", 0.0)
     return prepared

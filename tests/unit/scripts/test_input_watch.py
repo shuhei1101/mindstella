@@ -6,7 +6,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 import pytest
 import yaml
@@ -28,6 +28,7 @@ from sessions import ResponseCheck
 from state import SessionState
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from input_records import Send
@@ -94,8 +95,12 @@ class _Watch:
         """常駐サーバーが起動し直したことにする（時刻の記録を持たない見回りにする）。"""
         self.watcher = InputWatcher(self.ctx, clock=lambda: self.now)
 
-    def write_session(self, workspace_id: str = WORKSPACE, **changes: object) -> None:
-        """起動中の MindStella のセッションを書き込む。"""
+    def write_session(self, **changes: object) -> None:
+        """見回るワークスペースの、起動中の MindStella のセッションを書き込む。"""
+        self.write_session_of(WORKSPACE, **changes)
+
+    def write_session_of(self, workspace_id: str, /, **changes: object) -> None:
+        """ワークスペースを決めて、起動中の MindStella のセッションを書き込む。"""
         written = SessionState(
             session=SESSION,
             status="running",
@@ -139,9 +144,11 @@ class _Targets(InputTargets):
         self._watch = watch
         self.responses = ResponseTracker(stall_timeout=STALL_TIMEOUT)
 
+    @override
     def resolve_prompt_id(self, root: Path) -> None:
         """会話の記録を参照しない。"""
 
+    @override
     def retry(self, root: Path, expected: InputRecord) -> InputOutcome:
         """入力した時刻を記録し、決めた結果（無ければ delivered）を返却する。"""
         watch = self._watch
@@ -221,7 +228,7 @@ def test_watch_once_when_one_fails(
     # 準備
     other = _workspace(tmp_path, "旅行")
     _settings(tmp_path, **{WORKSPACE: watch.folder, OTHER_WORKSPACE: other})
-    watch.write_session(OTHER_WORKSPACE)
+    watch.write_session_of(OTHER_WORKSPACE)
 
     def _pending_sends(folder: Path) -> tuple[Send, ...]:
         """1 つ目のワークスペースの記録だけを、参照できないことにする。"""
@@ -430,8 +437,8 @@ def test_report_when_notified(
 @pytest.mark.parametrize(
     ("notified", "seen", "expected", "writes"),
     [
-        pytest.param(frozenset({"draft", "dialog"}), DRAFT, frozenset({"dialog"}), 1, id="notified"),
-        pytest.param(frozenset({"dialog"}), DRAFT, frozenset({"dialog"}), 0, id="only_time"),
+        pytest.param(frozenset({"draft", "input_failed"}), DRAFT, frozenset({"input_failed"}), 1, id="notified"),
+        pytest.param(frozenset({"input_failed"}), DRAFT, frozenset({"input_failed"}), 0, id="only_time"),
         pytest.param(frozenset({"dialog"}), RESPONDING_UNREADABLE, frozenset({"dialog"}), 0, id="none"),
     ],
 )
@@ -450,7 +457,12 @@ def test_clear(
     update = input_records.update_input_record
     written: list[object] = []
 
-    def _update(root: Path, workspace_id: str, current: SessionState, change: object) -> object:
+    def _update(
+        root: Path,
+        workspace_id: str,
+        current: SessionState,
+        change: Callable[[InputRecord | None], InputRecord | None],
+    ) -> InputRecord | None:
         """書き込みを記録して、本物を呼ぶ。"""
         written.append(change)
         return update(root, workspace_id, current, change)

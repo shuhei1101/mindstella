@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+
     from response_state import InputKind
     from server_context import ResidentContext
 
@@ -588,6 +589,7 @@ def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
         "set-option",
         "respawn-pane",
         "set-option",
+        "copy-mode",
         "load-buffer",
         "paste-buffer",
         "send-keys",

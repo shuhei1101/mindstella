@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+
     from input_records import Send
 
 # ワークスペースと MindStella のセッションの ID
@@ -132,7 +133,7 @@ def test_pending_sends_when_threads_broken(make_workspace: MakeWorkspace) -> Non
     root = make_workspace()
     (root / RECORD_DIR / "threads.yaml").write_text("items: [", encoding="utf-8")
     # 実行・検証
-    with pytest.raises(SchemaMismatchError, match=r"threads\.yaml"):
+    with pytest.raises(SchemaMismatchError, match="スキーマに合いません"):
         input_records.pending_sends(root)
 
 
