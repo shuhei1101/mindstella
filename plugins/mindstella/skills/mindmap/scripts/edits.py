@@ -271,7 +271,7 @@ def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tu
     op, target, key, value = _parse_edit_input(data)
     # ワークスペースルールの変更は、画面で編集せずに AI へ依頼する
     if target == WORKSPACE_RULE_TARGET:
-        msg = f"target: {WORKSPACE_RULE_TARGET} は画面から編集できません。コメントで AI に依頼してください"
+        msg = f"target: ワークスペースルール（{WORKSPACE_RULE_TARGET}）は画面から編集できません。変更は、コメントで AI に依頼してください"
         raise EditInvalidError(msg)
     workspace = load_workspace(root)
     edit_file = load_edits(root)
