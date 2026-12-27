@@ -47,6 +47,11 @@ use_cases:
     impact: run_only
     detail: 送信したコメントの取り込みが、変更する入力の処理から始まる
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: changed
+    detail: プラグインが登録するフックに割り込みが加わる。登録した全てのフックが、インストールの後に有効であることを確認する
+    depends_on: []
 docs:
   - page: docs/guide/コマンド.mark.md
     new: false
