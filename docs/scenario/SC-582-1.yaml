@@ -1051,6 +1051,41 @@ scenarios:
       - 1 回目に起動した Claude Code が、Stop のフックを呼んだ後に `/exit` を受けている（同じプロセスの記録で比べる）
       - 『MindStella のセッションの一覧』が、1 回目と同じ MindStella のセッションの ID を `running` で返し、アカウントが B である
     test: test_normal_when_usage_over_threshold_before_response
+  - name: 正常シナリオ（子の Claude が利用上限に達する）
+    setup:
+      - name: Mock
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（起動元と、起動元の子の Claude の 2 つのプロセス。どちらも同じ環境変数を持ち、子の Claude は StopFailure（`rate_limit`）のフックを呼ぶ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: 正常シナリオ（利用上限）と同じ
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウント A で起動中で、応答の途中
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant CH as 子の Claude
+        participant HK as フック
+        participant APP as 外部のアプリ
+        participant MGR as セッションの管理
+
+        CC->>CH: Bash から起動する
+        CH->>HK: StopFailure（rate_limit）
+        HK-->>CH: 何も出力しない
+        APP->>MGR: MindStella のセッションの一覧を取得する
+        MGR-->>APP: 起動中（アカウント A）
+      ```
+
+      <!-- /map -->
+    expected:
+      - Mock の claude-balancer が `exec` を、起動元の起動の 1 回のみ受けている
+      - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返却し、アカウントが A のままで、応答の途中のままである
+      - 起動元の Claude Code のプロセスと tmux のペインが残っている
+      - Webhook の Mock が要求を受けていない
+    test: test_normal_when_child_claude_rate_limited
 refs:
   - SC-531-1#
   - SC-531-2#
@@ -1075,4 +1110,5 @@ notes:
   応答の途中: 入力を貼って確定してから、応答の終わり（Stop・StopFailure・Interrupt のフック）が届くまでの間。応答の始まり（UserPromptSubmit のフック）がまだ届いていない間も含める。応答の始まりが上限の時間までに届かない場合は、応答していないものとして扱う。応答の始まりが届いた後に、応答の終わりのフックが届かない場合に備えて、ペインの表示でも応答中かを確認し、応答中の表示も選択を待つ画面も無い状態が続いた場合は、応答が終わったものとして扱う。再起動・停止・見回りで、同じ判定を使用する
   再起動しないとき: クローズ待ち（API で停止を受けた）とクローズの後は、コメントが届いても再起動しない（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』）。
   利用上限の通知: 利用上限の到達の claude-balancer への通知は、子プロセスが利用上限で終わったときに `claude-balancer exec` が自分で行う。常駐サーバーは `exec` が終わるのを待ってから再起動し、`report-limit` を呼ばない。
+  子の Claude の利用上限: 子の Claude が利用上限に達しても、起動元の MindStella のセッションを再起動しない。起動元も利用上限に達した場合は、起動元の StopFailure のフックを契機に再起動する
 visibility: internal
