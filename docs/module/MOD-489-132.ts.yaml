@@ -14,7 +14,7 @@ functions:
         description: 画面
     returns:
       type: ScreenFilters
-      description: 条件・タグの組み合わせ方・タグの条件の式と、`setFilters`・`setTagMatch`・`addTag`・`setTagExpr`
+      description: 条件・条件が URL と揃っているか（`settled`）・タグの組み合わせ方・タグの条件の式と、`setFilters`・`setTagMatch`・`addTag`・`setTagExpr`
     unit_tests:
       - name: test_use_screen_filters
         case: 正常
@@ -92,5 +92,5 @@ functions:
 notes:
   単体テスト: 同じフォルダの `use-screen-filters.test.ts` に置く（knowledge の規約『フォルダ構成』）
   ドロワーの履歴: "ドロワーからの変更は変えるたびに履歴に 1 つ積む（インターフェース定義『プレビューを開く』の制約「履歴」）。`setFilters({filters, push: true})` は `pushFilters`、`setTagExpr({expr, push: true})` は `pushTagCondition`、`setTagMatch` は `pushTagMatch` で書く（`push` を渡さない `setFilters`・`setTagExpr` は今と同じく置き換える。条件のチップと画面へ入ったときの復元が使う）。`clearAll` はタグの条件と列の条件をまとめて外し、`pushTagCondition` の 1 回で積む。列の文字の条件は `setTextFilter({key, text})` で書き、打ち終えた単位の最初の変更だけを積み、続く変更は置き換える。`commitTextFilter()` で単位を終え（入力が 500ms 止まったとき・Enter・入力欄からフォーカスが離れたとき。ドロワーが呼ぶ）、次の変更でまた 1 つ積む。単位の中かは `useRef` で持ち、画面を移ったら終える。単体テストに次を追加する: `test_use_screen_filters_when_push`（`setFilters({filters: {status: ['保留']}, push: true})` と `setTagMatch('any')` で履歴が 1 つずつ増える）・`test_use_screen_filters_when_clear_all`（タグと状態で絞った画面で `clearAll()` を呼ぶと、`f`・`tagmatch`・`tx` が無くなり履歴が 1 つだけ増える）・`test_use_screen_filters_when_text_filter`（`setTextFilter({key: 'title', text: '画'})`・`setTextFilter({key: 'title', text: '画面'})` の後に `commitTextFilter()`、続けて `setTextFilter({key: 'title', text: '画面の'})` を呼ぶと、履歴が計 2 増え、1 つ戻ると `画面`、2 つ戻ると文字の条件が無い）"
-  一覧のページ: '画面へ入ったときの復元は、`setTagCondition` に `keepPages: true` を指定し、移るときに付けたページを残す。ほかの書き換えは、『use-preview-search』が同じ移動で 1 ページ目に戻す。保持しているページの削除は `writeScreenState`（『screen-state-store』）が受け持つ'
+  一覧のページ: '`settled` は、URL に条件が無いのに保存した条件が残る間（画面へ入った・戻る・進むで URL の条件が無くなった直後）のみ偽にする。この間の `filters` は変更前の条件のため、一覧の件数で判定する処理は待つ。画面へ入ったときの復元は、`setTagCondition` に `keepPages: true` を指定し、移るときに付けたページを残す。ほかの書き換えは、『use-preview-search』が同じ移動で 1 ページ目に戻す。保持しているページの削除は `writeScreenState`（『screen-state-store』）が受け持つ'
 visibility: internal

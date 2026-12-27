@@ -93,6 +93,12 @@ components:
         condition: '`parametrize`: 51 件の表を `page=9` で開く / 51 件の表の `page=2` で、記録が 50 件に減る / 保留が 51 件のボードを `page.保留=5` で開く'
         mock: MSW・mdmark の差し替え
         expected: '`page=2` で 1 行 / `page` が無く 50 行 / `page.保留=2`。どれも履歴の数が変わらない'
+      - name: test_list_screen_when_back_from_filter
+        case: 正常
+        summary: 絞り込んだ後に戻ると、絞り込む前のページに戻る
+        condition: 101 件の表の `page=3` で、A-101 のみが持つタグを押して絞り込み、履歴を戻る
+        mock: MSW・ルーターのメモリの履歴・`sessionStorage`
+        expected: 絞り込んだ後は `page` が無い。戻った後は `f.tags` が無く、`page=3` のまま A-101 の 1 行が並ぶ
       - name: test_list_screen_when_page_kept
         case: 正常
         summary: 画面と表示形式ごとにページを保持し、並べ替えの間は保持しない
@@ -166,7 +172,7 @@ notes:
     | 詳細の一覧の並び | 全てのページの並びと、ボードの列の状態を `setOrders({orders, statuses})` に指定する |
     | 件数 | ドロワーの件数は、今までどおり全ての行から数える |
     | 差分の表示 | 追加・変更のマーカーを持つ ID を `pagesHaving` に指定し、`ListPager` の `changedPages` にする。ボードには `paging.changed` で指定する |
-    | お気に入りの指定の変更と、範囲を超えたページ | 記録を読み込んだ後の 1 つの `useEffect` で、次の順に 1 つだけ実行する。`favoritesFirst`・`favoritesOnly` が前の描画と異なれば（最初の描画を除く）、`page` か `pages` がある場合に `replacePages({})` で 1 ページ目に戻す。同じなら、『paging』の `fitPages` で判定し、`null` でなければ `replacePages` で置き換える。URL を置き換える箇所を分けると、変更前の search で判定した置き換えが後に残り、1 ページ目に戻らない。置き換える前の描画でも、`pageOf` が最後のページの項目を返却する |
+    | お気に入りの指定の変更と、範囲を超えたページ | 記録を読み込んだ後の 1 つの `useEffect` で、次の順に 1 つだけ実行する。`useScreenFilters` の `settled` が偽の間は実行しない（戻った直後に変更前の条件の件数で判定すると、戻った先のページを範囲外と扱う）。`favoritesFirst`・`favoritesOnly` が前の描画と異なれば（最初の描画を除く）、`page` か `pages` がある場合に `replacePages({})` で 1 ページ目に戻す。同じなら、『paging』の `fitPages` で判定し、`null` でなければ `replacePages` で置き換える。URL を置き換える箇所を分けると、変更前の search で判定した置き換えが後に残り、1 ページ目に戻らない。置き換える前の描画でも、`pageOf` が最後のページの項目を返却する |
   ページの保持: |-
     今のページを、`writeListPages({tab, view, pages})`（『screen-state-store』）で画面と表示形式の組ごとに保持する（制約「一覧のページの保持」）。
 
