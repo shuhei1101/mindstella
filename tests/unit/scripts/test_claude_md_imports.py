@@ -46,6 +46,7 @@ def test_import_paths(text: str, expected: list[str]) -> None:
         pytest.param("1. a\n\n       @a.md", id="indented_in_ordered"),
         pytest.param("<!--\na\n\n@a.md\n-->", id="html_comment"),
         pytest.param("@", id="only_mark"),
+        pytest.param("- 決まり\n", id="no_mark"),
     ],
 )
 def test_import_paths_when_ignored(text: str) -> None:

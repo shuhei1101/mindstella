@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, ViewportSize, expect
-from preview_body_scroll_helpers import scroll_area_to, wait_area_scrolled
+from preview_body_scroll_helpers import open_settings_screen, scroll_area_to, wait_area_scrolled
 from preview_library_helpers import loading_text
+from preview_pending_helpers import assert_waiting, hold_requests, settled_width
 from preview_spa_helpers import open_spa
 
 from integration.server.applied_claude_md_helpers import (
@@ -263,11 +264,13 @@ def test_unreadable_reason(
 
 
 def test_scroll_restored(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """縦のスクロール位置を、タブを移って戻った場合と再読み込みした場合に戻す（正常系）。"""
+    """縦のスクロール位置を、タブを移って戻った場合・戻る・進むで戻った場合・再読み込みした場合に戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": 1280, "height": 420})
     url, root = write_review_preview(make_item("D-1"))
     write_imports(root, 30)
+    # 「進む」で一覧に戻れるよう、概要を開いてから一覧を開く
+    open_spa(page, url)
     open_spa(page, url, LIST_SEARCH)
     scroll_area_to(page, LIST_AREA, 300)
     tabs = page.get_by_role("navigation", name="項目の種類")
@@ -275,6 +278,17 @@ def test_scroll_restored(page: Page, write_review_preview: WriteReviewPreview, m
     tabs.locator("[data-tab=decisions]").click()
     expect(page.locator("main#main")).to_contain_text("D-1の題")
     tabs.locator("[data-tab=claude-md]").click()
+    # 検証
+    wait_area_scrolled(page, LIST_AREA, 300)
+    # 実行（設定の画面を開いて、ブラウザの戻るで戻る）
+    open_settings_screen(page)
+    page.go_back()
+    # 検証
+    wait_area_scrolled(page, LIST_AREA, 300)
+    # 実行（概要まで戻り、ブラウザの進むで戻る）
+    page.go_back()
+    expect(page.locator("#tile-open")).to_be_visible()
+    page.go_forward()
     # 検証
     wait_area_scrolled(page, LIST_AREA, 300)
     # 実行（再読み込みする）
@@ -322,7 +336,7 @@ def test_loading_visible(page: Page, write_review_preview: WriteReviewPreview, m
 
 
 def test_retry(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """一覧を取得できなければ知らせと「再試行」を出し、応答を待つ間は知らせを残したまま押せなくする（異常系）。"""
+    """一覧を取得できなければ知らせと「再試行」を出し、応答を待つ間は知らせを残したまま押せなくし、1 秒を超えたら回るマーカーを出す（異常系）。"""
     # 準備
     url, root = write_review_preview(make_item("D-1"))
     write_file(root / "CLAUDE.local.md")
@@ -336,16 +350,16 @@ def test_retry(page: Page, write_review_preview: WriteReviewPreview, make_item: 
     notice = page.locator("main#main").get_by_role("alert")
     expect(notice).to_contain_text(LIST_FAILED_TEXT, timeout=WAIT_MS)
     # 実行（応答を止めて再試行する）
-    held: list[Route] = []
-    page.unroute(LIST_URL, _fail)
-    page.route(LIST_URL, held.append)
     retry = page.locator(RETRY_BUTTON)
+    width = settled_width(retry)
+    page.unroute(LIST_URL, _fail)
+    held = hold_requests(page, LIST_URL, "GET")
     retry.click()
     # 検証
-    expect(retry).to_be_disabled()
+    assert_waiting(page, retry, held, width)
     expect(notice).to_contain_text(LIST_FAILED_TEXT)
     # 実行（要求をサーバーへ引き渡す）
-    _release(page, held)
+    held.release()
     # 検証
     expect(_row(page, "local")).to_be_visible()
     expect(notice).to_have_count(0)

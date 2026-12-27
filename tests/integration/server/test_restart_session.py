@@ -11,7 +11,7 @@ import pytest
 
 from json_values import as_dict, as_dicts, as_list, as_str
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
-from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
 
@@ -21,9 +21,6 @@ if TYPE_CHECKING:
 
 # 再起動が終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
-
-# 起動の後に貼る最初の入力
-FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
 # 状態に書き込む MindStella のセッションの ID（落ちていることにする）
 CRASHED_SESSION_ID = "S-0123456789ab"

@@ -58,6 +58,9 @@ SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin"
 # 常駐サーバーが貼り付けに使用する tmux のバッファーの名前の先頭
 PASTE_BUFFER_PREFIX = "mindstella-"
 
+# 起動の後に常駐サーバーが貼る最初の入力
+FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
+
 # 待つ上限秒数と確認する間隔
 WAIT_SEC = 30.0
 POLL_SEC = 0.1

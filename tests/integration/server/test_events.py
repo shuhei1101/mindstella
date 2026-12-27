@@ -292,23 +292,23 @@ CHANGED_BODY = "- 書き換えた決まり\n"
 
 
 @pytest.mark.parametrize(
-    ("change", "place_shared", "changed_file", "content", "real_of"),
+    ("change", "place_shared", "changed_file", "content", "real_of", "shared_listed"),
     [
-        pytest.param(_rewrite_local, write_file, "upper/ws/CLAUDE.local.md", CHANGED_BODY, None, id="local-rewritten"),
-        pytest.param(_delete_local, write_file, "upper/ws/CLAUDE.local.md", None, None, id="local-deleted"),
+        pytest.param(_rewrite_local, write_file, "upper/ws/CLAUDE.local.md", CHANGED_BODY, None, True, id="local-rewritten"),
+        pytest.param(_delete_local, write_file, "upper/ws/CLAUDE.local.md", None, None, True, id="local-deleted"),
         pytest.param(
-            _rewrite_original, write_file, "upper/ws/CLAUDE.md", CHANGED_BODY, 0, id="original-rewritten"
+            _rewrite_original, write_file, "upper/ws/CLAUDE.md", CHANGED_BODY, 0, True, id="original-rewritten"
         ),
-        pytest.param(_switch_original, write_file, "upper/ws/CLAUDE.md", ORIGINAL_BODY, 1, id="link-switched"),
-        pytest.param(_rewrite_upper, write_file, "upper/CLAUDE.md", CHANGED_BODY, None, id="ancestor-rewritten"),
-        pytest.param(_rewrite_shared, write_file, "upper/shared.md", CHANGED_BODY, None, id="import-rewritten"),
-        pytest.param(_delete_shared, write_file, "upper/CLAUDE.md", "@shared.md\n", None, id="import-deleted"),
-        pytest.param(_rewrite_shared, _leave_missing, "upper/shared.md", CHANGED_BODY, None, id="import-created"),
+        pytest.param(_switch_original, write_file, "upper/ws/CLAUDE.md", ORIGINAL_BODY, 1, True, id="link-switched"),
+        pytest.param(_rewrite_upper, write_file, "upper/CLAUDE.md", CHANGED_BODY, None, False, id="ancestor-rewritten"),
+        pytest.param(_rewrite_shared, write_file, "upper/shared.md", CHANGED_BODY, None, True, id="import-rewritten"),
+        pytest.param(_delete_shared, write_file, "upper/CLAUDE.md", "@shared.md\n", None, False, id="import-deleted"),
+        pytest.param(_rewrite_shared, _leave_missing, "upper/shared.md", CHANGED_BODY, None, True, id="import-created"),
         pytest.param(
-            _create_upper_local, write_file, "upper/CLAUDE.local.md", CHANGED_BODY, None, id="ancestor-created"
+            _create_upper_local, write_file, "upper/CLAUDE.local.md", CHANGED_BODY, None, True, id="ancestor-created"
         ),
-        pytest.param(_rewrite_account, write_file, ".claude-sub/CLAUDE.md", CHANGED_BODY, None, id="user-rewritten"),
-        pytest.param(_switch_account, write_file, ".claude-other/CLAUDE.md", "- 別の設定\n", None, id="user-switched"),
+        pytest.param(_rewrite_account, write_file, ".claude-sub/CLAUDE.md", CHANGED_BODY, None, True, id="user-rewritten"),
+        pytest.param(_switch_account, write_file, ".claude-other/CLAUDE.md", "- 別の設定\n", None, True, id="user-switched"),
     ],
 )
 def test_normal_when_claude_md_changed(
@@ -321,6 +321,8 @@ def test_normal_when_claude_md_changed(
     changed_file: str,
     content: str | None,
     real_of: int | None,
+    *,
+    shared_listed: bool,
 ) -> None:
     """適用されている CLAUDE.md の中身・有無・リンクの向き先のどれが変わっても通知する（正常系）。"""
     # 準備
@@ -351,5 +353,5 @@ def test_normal_when_claude_md_changed(
     reals = {None: None, 0: str(files.originals[0]), 1: str(files.originals[1])}
     assert file["real_path"] == reals[real_of]
     assert http_request(url, f"{CLAUDE_MD_PATH}/{file['id']}").json()["content"] == content
-    # 適用されているファイルは一覧にあり、削除した取り込み先は一覧に無い
-    assert (str(files.shared) in [row["path"] for row in listed]) is files.shared.exists()
+    # 取り込みの行かファイルが無くなると、一覧から除外される
+    assert (str(files.shared) in [row["path"] for row in listed]) is shared_listed

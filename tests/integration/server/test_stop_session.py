@@ -10,7 +10,7 @@ import yaml
 
 from json_values import as_dict, as_dicts
 from record_write_helpers import write_items
-from session_fixtures import SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 
 from .pane_claude_helpers import (
     FIRST_ANSWER_VIEW,
@@ -25,9 +25,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from workspace_fixtures import McpServer
-
-# 起動の後に貼る最初の入力
-FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
 # 待つ上限（テストで短くする）
 STOP_WAIT_SEC = 2

@@ -15,13 +15,10 @@ import yaml
 from json_values import as_dict, as_list, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
-from session_fixtures import SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 
 # 進め方の文書
 FLOW = {"source": "aituber", "doc": "flow-script"}
-
-# 最初の入力
-FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
 # 土台のシステムプロンプトのプロンプトファイル
 BASE_PROMPT_FILE = PLUGIN_DIR / "content" / "prompts" / "session-system-prompt.yaml"
