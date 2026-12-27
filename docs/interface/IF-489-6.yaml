@@ -594,7 +594,7 @@ flows:
       - name: 状態
         description: 正常系（MindStella のセッションへ入力する・クローズ待ち）の 1 回目と同じ
       - name: ホームの設定
-        description: '`claude_input.paste.timeout_sec` を範囲の下限にする'
+        description: '`claude_input.paste.timeout_sec` を 1 にする（負荷の高い端末でも、貼るまでの確認が上限を過ぎない値）'
     flow: |-
       <!-- map -->
 
