@@ -1866,9 +1866,22 @@ def test_build_server_when_items_schema() -> None:
         as_dict(as_dict(cast("object", schemas[name]["$defs"]))[item_type])
         for name, item_type in zip(names, item_types, strict=True)
     ]
+    rows.append(as_dict(as_dict(cast("object", schemas["reply"]["$defs"]))["FeedbackItem"]))
     assert all("description" in as_dict(key) for row in rows for key in as_dict(row["properties"]).values())
+    assert ["feedback" in as_dict(row["properties"]) for row in rows[:4]] == [False, True, True, True]
+    assert sorted(as_dict(rows[4]["properties"])) == ["status", "tasks"]
     assert "ids" in schemas["thread"]["required"]
     assert "ai_unread" in schemas["threads"]["properties"]
+
+
+def test_build_server_create_workspace_claude_md_imports_description() -> None:
+    """create_workspace の claude_md_imports の説明が、ローカルルールのファイルを指す（正常系）。"""
+    # 準備
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    schemas = {tool.name: tool.input_schema for tool in _run_async(mcp_server.list_tools())}
+    # 検証
+    assert "CLAUDE.local.md" in str(as_dict(schemas["create_workspace"]["properties"]["claude_md_imports"])["description"])
 
 
 def test_build_server_when_items_partially_rejected(

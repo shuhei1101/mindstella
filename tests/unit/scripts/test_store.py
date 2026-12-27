@@ -755,22 +755,26 @@ def test_save_batch_when_replace_fails(
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_batch_with_workspace_rule(make_workspace: MakeWorkspace) -> None:
-    """CLAUDE.md を一緒に書き込み、返り値には含めない（正常系）。"""
+# 直下の CLAUDE.local.md に書き込む R1 の表
+LOCAL_RULE_R1 = "| 区分 | ルール |\n| --- | --- |\n| 検討事項 | 案は 3 つまで |\n"
+
+
+def test_save_batch_when_local_rule(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
+    """CLAUDE.local.md を一緒に書き込み、返り値には含めない（正常系）。"""
     # 準備
     root = make_workspace()
+    original = tmp_path / "original.md"
+    original.write_text("原本\n", encoding="utf-8")
+    (root / "CLAUDE.md").symlink_to(original)
     workspace = store.load_workspace(root)
     change = store.BatchChange(
-        items={},
-        workspace_rule="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
-        edits={"seq": 1, "new_seq": 0, "items": []},
+        items={}, local_rule=LOCAL_RULE_R1, edits={"seq": 1, "new_seq": 0, "items": []}
     )
     # 実行
     result = store.save_batch(workspace, change)
     # 検証
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
-        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
-    )
+    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
+    assert ((root / "CLAUDE.md").readlink(), original.read_text(encoding="utf-8")) == (original, "原本\n")
     assert cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))) == {
         "seq": 1,
         "new_seq": 0,
@@ -780,27 +784,81 @@ def test_save_batch_with_workspace_rule(make_workspace: MakeWorkspace) -> None:
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_batch_when_workspace_rule_write_failed(
+@pytest.mark.parametrize("body", [pytest.param("前の本文\n", id="file"), pytest.param(None, id="missing_file")])
+def test_save_batch_when_local_rule_linked(make_workspace: MakeWorkspace, tmp_path: Path, body: str | None) -> None:
+    """CLAUDE.local.md がリンクの場合は、向き先に書き込み、リンクを残す（正常系）。"""
+    # 準備
+    root = make_workspace()
+    linked = tmp_path / "other" / "a.md"
+    linked.parent.mkdir()
+    if body is not None:
+        linked.write_text(body, encoding="utf-8")
+    (root / "CLAUDE.local.md").symlink_to(linked)
+    # 実行
+    store.save_batch(store.load_workspace(root), store.BatchChange(items={}, local_rule=LOCAL_RULE_R1))
+    # 検証
+    assert (root / "CLAUDE.local.md").readlink() == linked
+    assert linked.read_text(encoding="utf-8") == LOCAL_RULE_R1
+    assert list(tmp_path.rglob("*.tmp")) == []
+
+
+@pytest.mark.parametrize(
+    ("folder", "failing"),
+    [pytest.param("none", None, id="missing_folder"), pytest.param("other", "edits.yaml", id="replace_failed")],
+)
+def test_save_batch_when_local_rule_link_failed(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    failing_replace: FailingReplace,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    folder: str,
+    failing: str | None,
+) -> None:
+    """リンクの向き先に書き込めなければ、どのファイルも変えない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "a.md").write_text("前の本文\n", encoding="utf-8")
+    (root / "CLAUDE.local.md").symlink_to(tmp_path / folder / "a.md")
+    workspace = store.load_workspace(root)
+    before = snapshot_tree(tmp_path)
+    change = store.BatchChange(
+        items={"decisions": [store.as_item(make_item("D-1", answer="a"))]},
+        local_rule=LOCAL_RULE_R1,
+        edits={"seq": 1, "new_seq": 0, "items": []},
+    )
+    if failing is not None:
+        monkeypatch.setattr(store.os, "replace", failing_replace(failing))
+    # 実行・検証
+    with pytest.raises(WriteFailedError):
+        store.save_batch(workspace, change)
+    assert snapshot_tree(tmp_path) == before
+    assert (root / "CLAUDE.local.md").readlink() == tmp_path / folder / "a.md"
+    assert not (tmp_path / "none").exists()
+
+
+def test_save_batch_when_local_rule_write_failed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
     failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """CLAUDE.md を置き換えられなければ、置き換えたファイルを戻す（異常系）。"""
+    """CLAUDE.local.md を置き換えられなければ、置き換えたファイルを戻す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text("| 対象 |\n", encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text("| 区分 |\n", encoding="utf-8")
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.BatchChange(
-        items={"decisions": [store.as_item(make_item("D-1", answer="a"))]},
-        workspace_rule="| 対象 | 決まり |\n",
+        items={"decisions": [store.as_item(make_item("D-1", answer="a"))]}, local_rule=LOCAL_RULE_R1
     )
-    # store モジュールの参照を、CLAUDE.md への置き換えだけ失敗するものに差し替える
-    monkeypatch.setattr(store.os, "replace", failing_replace("CLAUDE.md"))
+    # store モジュールの参照を、CLAUDE.local.md への置き換えだけ失敗するものに差し替える
+    monkeypatch.setattr(store.os, "replace", failing_replace("CLAUDE.local.md"))
     # 実行・検証
-    with pytest.raises(WriteFailedError, match=r"CLAUDE\.md"):
+    with pytest.raises(WriteFailedError, match=r"CLAUDE\.local\.md"):
         store.save_batch(workspace, change)
     assert snapshot_tree(root) == before
 

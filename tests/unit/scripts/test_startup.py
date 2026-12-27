@@ -77,16 +77,53 @@ def _skipped(caplog: pytest.LogCaptureFixture, step: str) -> list[logging.LogRec
 
 
 def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """決まりのファイルの用意・作り直しの後に照合する（正常系）。"""
+    """決まりの確認・再作成の後に照合する（正常系）。"""
     # 準備
     called: list[str] = []
-    monkeypatch.setattr(startup.rules, "ensure_common_rules", ignoring_args(lambda: called.append("rules") or False))
+    monkeypatch.setattr(startup.prompt_files, "has_old_rules", ignoring_args(lambda: called.append("rules") or False))
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: called.append("rebuild")))
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: called.append("watch") or 0))
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
     assert called == ["rules", "rebuild", "watch"]
+
+
+@pytest.mark.parametrize(
+    ("content", "count"),
+    [
+        pytest.param("rules:\n  - content: a\n", 1, id="one_rule"),
+        pytest.param("rules: []\n", 0, id="no_rules"),
+        pytest.param(None, 0, id="missing"),
+    ],
+)
+def test_reconcile_before_listen_when_old_rules_remain(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    snapshot_tree: SnapshotTree,
+    content: str | None,
+    count: int,
+) -> None:
+    """前のバージョンの決まりが残っていれば記録し、ファイルを作らない・変えない（正常系）。"""
+    # 準備
+    config_home = tmp_path / "config"
+    path = config_home / "mindstella" / "rules.yaml"
+    path.parent.mkdir(parents=True)
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    before = snapshot_tree(config_home)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: None))
+    monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: 0))
+    # 実行
+    startup.reconcile_before_listen(_context(tmp_path))
+    # 検証
+    messages = [record.getMessage() for record in _errors(caplog, logging.WARNING)]
+    remains = [message for message in messages if message.startswith("mindstella.startup.old_rules_remain")]
+    assert len(remains) == count
+    assert all(word in message for message in remains for word in (str(path), "session-prompts.md", "turn-prompts.md"))
+    assert snapshot_tree(config_home) == before
 
 
 @pytest.mark.parametrize(
@@ -108,7 +145,7 @@ def test_reconcile_before_listen_when_isolated(
     # 準備
     monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
     called: list[str] = []
-    monkeypatch.setattr(startup.rules, "ensure_common_rules", ignoring_args(lambda: called.append("rules") or False))
+    monkeypatch.setattr(startup.prompt_files, "has_old_rules", ignoring_args(lambda: called.append("rules") or False))
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: called.append("rebuild")))
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: called.append("watch") or 0))
     caplog.set_level(logging.INFO)
@@ -143,7 +180,7 @@ def test_reconcile_before_listen_when_ids_unreadable_log(
     """ID の一覧を読めない記録は traceback を付けずに 1 件（正常系）。"""
     # 準備
     (tmp_path / state.IDS_FILE).write_text("ids: [a, b\n", encoding="utf-8")
-    monkeypatch.setattr(startup.rules, "ensure_common_rules", ignoring_args(lambda: False))
+    monkeypatch.setattr(startup.prompt_files, "has_old_rules", ignoring_args(lambda: False))
     caplog.set_level(logging.INFO)
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))

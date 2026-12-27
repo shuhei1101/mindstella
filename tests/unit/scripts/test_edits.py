@@ -900,51 +900,51 @@ def test_save_edits_when_user_choice(
     assert decision["status"] == expected_status
 
 
-# ワークスペースルール（CLAUDE.md）の本文。R1・R2・R3 は表の行
-WORKSPACE_RULE_R1 = "# ワークスペースルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
-WORKSPACE_RULE_R1_R2 = WORKSPACE_RULE_R1 + "| タスク | 完了の前に結果を記載する | D-2 |\n"
-WORKSPACE_RULE_R1_R3 = WORKSPACE_RULE_R1 + "| 資料 | 出典の URL を添える | D-3 |\n"
+# ローカルルール（CLAUDE.local.md）の本文。R1・R2・R3 は表の行
+LOCAL_RULE_R1 = "# ローカルルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
+LOCAL_RULE_R1_R2 = LOCAL_RULE_R1 + "| タスク | 完了の前に結果を記載する | D-2 |\n"
+LOCAL_RULE_R1_R3 = LOCAL_RULE_R1 + "| 資料 | 出典の URL を添える | D-3 |\n"
 
 
-def test_add_edit_when_workspace_rule(make_workspace: MakeWorkspace) -> None:
-    """ワークスペースルールの編集を、今の CLAUDE.md の本文を控えて溜める（正常系）。"""
+def test_add_edit_when_local_rule(make_workspace: MakeWorkspace) -> None:
+    """ローカルルールの編集を、今の CLAUDE.local.md の本文を控えて溜める（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
-    data = {"op": "set", "target": "workspace-rule", "key": "body", "value": WORKSPACE_RULE_R1_R2}
+    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
+    data = {"op": "set", "target": "local-rule", "key": "body", "value": LOCAL_RULE_R1_R2}
     # 実行
     body, created = edits.add_edit(root, data, now=_fixed_now)
     # 検証
-    assert (body, created) == ({"id": "E-1", "target": "workspace-rule", "count": 1}, True)
+    assert (body, created) == ({"id": "E-1", "target": "local-rule", "count": 1}, True)
     saved = _read_edits(root)
-    assert as_dicts(saved["items"])[0]["before"] == WORKSPACE_RULE_R1
+    assert as_dicts(saved["items"])[0]["before"] == LOCAL_RULE_R1
     assert as_dicts(saved["items"])[0]["base"] is None
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == WORKSPACE_RULE_R1
+    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
 
 
-def test_add_edit_when_workspace_rule_reverted(
+def test_add_edit_when_local_rule_reverted(
     make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits
 ) -> None:
-    """今の CLAUDE.md と同じ本文に戻すと除外する（正常系）。"""
+    """今の CLAUDE.local.md と同じ本文に戻すと除外する（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
     write_edits(
         root,
         make_edit(
             "E-1",
-            target="workspace-rule",
+            target="local-rule",
             key="body",
-            value=WORKSPACE_RULE_R1_R2,
-            before=WORKSPACE_RULE_R1,
+            value=LOCAL_RULE_R1_R2,
+            before=LOCAL_RULE_R1,
             base=None,
         ),
     )
-    data = {"op": "set", "target": "workspace-rule", "key": "body", "value": WORKSPACE_RULE_R1}
+    data = {"op": "set", "target": "local-rule", "key": "body", "value": LOCAL_RULE_R1}
     # 実行
     body, created = edits.add_edit(root, data, now=_fixed_now)
     # 検証
-    assert (body, created) == ({"id": None, "target": "workspace-rule", "count": 0}, False)
+    assert (body, created) == ({"id": None, "target": "local-rule", "count": 0}, False)
     assert _read_edits(root)["items"] == []
 
 
@@ -952,23 +952,26 @@ def test_add_edit_when_workspace_rule_reverted(
     "data",
     [
         pytest.param(
-            {"op": "setting", "target": "workspace-rule", "key": "body", "value": "本文"},
+            {"op": "setting", "target": "local-rule", "key": "body", "value": "本文"},
             id="setting",
         ),
         pytest.param(
-            {"op": "set", "target": "workspace-rule", "key": "title", "value": "本文"}, id="key"
+            {"op": "set", "target": "local-rule", "key": "title", "value": "本文"}, id="key"
         ),
-        pytest.param({"op": "set", "target": "workspace-rule", "key": "body", "value": 1}, id="value"),
+        pytest.param({"op": "set", "target": "local-rule", "key": "body", "value": 1}, id="value"),
         pytest.param(
-            {"op": "item-remove", "target": "workspace-rule", "key": None, "value": None},
+            {"op": "item-remove", "target": "local-rule", "key": None, "value": None},
             id="item_remove",
+        ),
+        pytest.param(
+            {"op": "set", "target": "workspace-rule", "key": "body", "value": LOCAL_RULE_R1}, id="workspace_rule"
         ),
     ],
 )
-def test_add_edit_when_workspace_rule_invalid(
+def test_add_edit_when_local_rule_invalid(
     make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, object]
 ) -> None:
-    """ワークスペースルールに合わない編集は溜めない（異常系）。"""
+    """ローカルルールに合わない編集は溜めない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
@@ -978,65 +981,65 @@ def test_add_edit_when_workspace_rule_invalid(
     assert snapshot_tree(root) == before
 
 
-def test_save_edits_when_workspace_rule(
+def test_save_edits_when_local_rule(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """ワークスペースルールだけを CLAUDE.md に書き込み、まとまりを作らない（正常系）。"""
+    """ローカルルールだけを CLAUDE.local.md に書き込み、まとまりを作らない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1_R2, encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1_R2, encoding="utf-8")
     write_edits(
         root,
         make_edit(
             "E-1",
-            target="workspace-rule",
+            target="local-rule",
             key="body",
-            value=WORKSPACE_RULE_R1_R3,
-            before=WORKSPACE_RULE_R1_R2,
+            value=LOCAL_RULE_R1_R3,
+            before=LOCAL_RULE_R1_R2,
             base=None,
         ),
     )
     records = root / RECORD_DIR
     before = {
         name: (records / name).read_bytes() if (records / name).exists() else None
-        for name in ["changes.yaml", "history.yaml", "rules.yaml"]
+        for name in ["changes.yaml", "history.yaml"]
     }
     # 実行
     result = edits.save_edits(root, now=_fixed_now)
     # 検証
     assert result["set"] is None
-    assert result["workspace_rule"] is True
+    assert result["local_rule"] is True
     assert result["changed"] == []
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == WORKSPACE_RULE_R1_R3
+    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R3
     assert {
         name: (records / name).read_bytes() if (records / name).exists() else None
-        for name in ["changes.yaml", "history.yaml", "rules.yaml"]
+        for name in ["changes.yaml", "history.yaml"]
     } == before
     assert _read_edits(root)["items"] == []
 
 
-def test_save_edits_when_workspace_rule_with_ai_pending(
+def test_save_edits_when_local_rule_with_ai_pending(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """ワークスペースルールだけの保存では AI のまだまとめていない変更をまとめない（正常系）。"""
+    """ローカルルールだけの保存では AI のまだまとめていない変更をまとめない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
     ai_update(root, "D-1", {"answer": "AI の答え"}, now=_fixed_now)
     write_edits(
         root,
         make_edit(
             "E-1",
-            target="workspace-rule",
+            target="local-rule",
             key="body",
-            value=WORKSPACE_RULE_R1_R2,
-            before=WORKSPACE_RULE_R1,
+            value=LOCAL_RULE_R1_R2,
+            before=LOCAL_RULE_R1,
             base=None,
         ),
     )
@@ -1045,25 +1048,25 @@ def test_save_edits_when_workspace_rule_with_ai_pending(
     result = edits.save_edits(root, now=_fixed_now)
     # 検証
     assert result["set"] is None
-    assert result["workspace_rule"] is True
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == WORKSPACE_RULE_R1_R2
+    assert result["local_rule"] is True
+    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
     assert as_dict(_read_changes(root)["pending"])["changed"] == ["D-1"]
 
 
-def test_save_edits_when_workspace_rule_with_items(
+def test_save_edits_when_local_rule_with_items(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """ワークスペースルールと項目の編集を一緒に書き込む（正常系）。"""
+    """ローカルルールと項目の編集を一緒に書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(
         root,
         make_edit(
-            "E-1", target="workspace-rule", key="body", value=WORKSPACE_RULE_R1, before=None, base=None
+            "E-1", target="local-rule", key="body", value=LOCAL_RULE_R1, before=None, base=None
         ),
         make_edit("E-2", value="答え"),
     )
@@ -1072,42 +1075,42 @@ def test_save_edits_when_workspace_rule_with_items(
     # 検証
     assert result["set"] == "V-1"
     assert result["changed"] == ["D-1"]
-    assert result["workspace_rule"] is True
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == WORKSPACE_RULE_R1
+    assert result["local_rule"] is True
+    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
     assert _find(_read_items(root, "decisions.yaml"), "D-1")["answer"] == "答え"
 
 
-def test_save_edits_when_workspace_rule_changed(
+def test_save_edits_when_local_rule_changed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """溜めた後に CLAUDE.md が書き換わっていれば、どの編集も当てない（異常系）。"""
+    """溜めた後に CLAUDE.local.md が書き換わっていれば、どの編集も当てない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1, encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
     write_edits(
         root,
         make_edit(
             "E-1",
-            target="workspace-rule",
+            target="local-rule",
             key="body",
-            value=WORKSPACE_RULE_R1_R3,
-            before=WORKSPACE_RULE_R1,
+            value=LOCAL_RULE_R1_R3,
+            before=LOCAL_RULE_R1,
             base=None,
         ),
         make_edit("E-2", value="答え"),
     )
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_R1_R2, encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1_R2, encoding="utf-8")
     before = snapshot_tree(root)
     # 実行・検証
     with pytest.raises(EditsBlockedError) as raised:
         edits.save_edits(root, now=_fixed_now)
     assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", "changed")]
     assert snapshot_tree(root) == before
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == WORKSPACE_RULE_R1_R2
+    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
 
 
 def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:

@@ -17,7 +17,6 @@ import pytest
 import claude_input
 import state
 from fakes import ignoring_args
-from rules import Rule
 from state import SessionState
 
 if TYPE_CHECKING:
@@ -319,6 +318,12 @@ def test_remember() -> None:
     assert targets.target_of(root) is None
 
 
+def _write_prompt(path: Path, text: str) -> None:
+    """フォルダを作って、プロンプトのファイルに書き込む。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{text}\n", encoding="utf-8")
+
+
 def test_enter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """セッションを受けていないワークスペースには入力しない（正常系）。"""
     # 準備
@@ -332,6 +337,63 @@ def test_enter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert run.commands == []
 
 
+@pytest.mark.parametrize(
+    ("files", "changed", "first", "second"),
+    [
+        pytest.param(
+            {"config/mindstella/turn-prompts.md": "共通"},
+            "config/mindstella/turn-prompts.md",
+            "共通",
+            "書き換え",
+            id="common",
+        ),
+        pytest.param(
+            {"config/mindstella/turn-prompts.md": "共通", "ws/.mindstella/turn-prompts.md": "固有"},
+            "ws/.mindstella/turn-prompts.md",
+            "共通\n\n固有",
+            "共通\n\n書き換え",
+            id="both",
+        ),
+        pytest.param(
+            {"config/mindstella/session-prompts.md": "起動"},
+            "ws/.mindstella/turn-prompts.md",
+            "",
+            "書き換え",
+            id="session_only",
+        ),
+    ],
+)
+def test_enter_when_turn_prompt(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    files: dict[str, str],
+    changed: str,
+    first: str,
+    second: str,
+) -> None:
+    """呼ぶたびに、共通とワークスペースのターンプロンプトを読み込んで指定する（正常系）。"""
+    # 準備
+    passed: list[object] = []
+
+    def _enter_to_claude(*_args: object, **kwargs: object) -> bool:
+        """引き渡されたターンプロンプトを記録して真を返却する。"""
+        passed.append(kwargs["turn_prompt"])
+        return True
+
+    monkeypatch.setattr(claude_input, "enter_to_claude", _enter_to_claude)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    for name, text in files.items():
+        _write_prompt(tmp_path / name, text)
+    targets = claude_input.InputTargets()
+    targets.remember(tmp_path / "ws", _tmux_session("%3"))
+    # 実行
+    targets.enter(tmp_path / "ws", 1)
+    _write_prompt(tmp_path / changed, "書き換え")
+    targets.enter(tmp_path / "ws", 1)
+    # 検証
+    assert passed == [first, second]
+
+
 def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
     """同じペインには同じ入力の鍵、別のペインには別の入力の鍵を引き渡し、貼り付けの鍵は 1 本（正常系）。"""
     # 準備
@@ -342,7 +404,7 @@ def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
         count: int,
         *,
         choices: int = 0,
-        rules: object = (),
+        turn_prompt: str = "",
         pane_lock: threading.Lock | None,
         paste_lock: threading.Lock,
     ) -> bool:
@@ -648,22 +710,19 @@ def test_input_text_when_choices(count: int, choices: int, expected: str) -> Non
     assert result == expected
 
 
-def test_input_text_with_rules() -> None:
-    """決まりがあれば件数の 1 行に続けて並べる（正常系）。"""
-    # 準備
-    rules = [
-        Rule(content="返信で聞かない", note="検討事項に挙げる"),
-        Rule(content="スレッドをクローズする", note=None),
-    ]
-    # 実行
-    result = claude_input.input_text(2, rules=rules)
+def test_input_text_when_turn_prompt() -> None:
+    """ターンプロンプトがあれば、件数の 1 行に見出しと本文を続ける（正常系）。"""
+    # 準備・実行
+    result = claude_input.input_text(2, turn_prompt="返信で聞かない\n\n{count} はそのまま")
     # 検証
     assert result == (
         "[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。\n"
-        "必ず守ること:\n"
-        "- 返信で聞かない\n"
-        "  検討事項に挙げる\n"
-        "- スレッドをクローズする"
+        "\n"
+        "## ターンプロンプト\n"
+        "\n"
+        "返信で聞かない\n"
+        "\n"
+        "{count} はそのまま"
     )
 
 
@@ -844,6 +903,40 @@ def test_enter_to_claude(tmp_path: Path) -> None:
     # 検証
     assert result is True
     assert run.kwargs_of("load-buffer")["input"] == INPUT_BYTES_2
+
+
+def test_enter_to_claude_when_turn_prompt(tmp_path: Path) -> None:
+    """ターンプロンプトを含む入力を 1 回で貼り、件数の行で届いたかを判定する（正常系）。"""
+    # 準備
+    transcript = _work_folder(tmp_path) / "session.jsonl"
+    count_line = "[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。"
+    line = json.dumps(
+        {"type": "user", "cwd": "/work/ws", "message": {"role": "user", "content": count_line}}, ensure_ascii=False
+    )
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けたら、件数の行のみを含む user の行を会話の記録へ追記する。"""
+        if command[0] == "tmux" and command[3] == "send-keys":
+            _append_jsonl(transcript, f"{line}\n")
+
+    run = _Runner(on_call=_on_call)
+    fake = _FakeTime()
+    # 実行
+    result = claude_input.enter_to_claude(
+        _target(tmp_path),
+        2,
+        turn_prompt="一行目\n二行目",
+        pane_lock=threading.Lock(),
+        paste_lock=threading.Lock(),
+        run=run,
+        clock=fake.clock,
+        sleep=fake.sleep,
+        proc_dir=NO_PROC_DIR,
+    )
+    # 検証
+    assert result is True
+    assert run.tmux_subcommands().count("load-buffer") == 1
+    assert run.kwargs_of("load-buffer")["input"] == f"{count_line}\n\n## ターンプロンプト\n\n一行目\n二行目".encode()
 
 
 def test_enter_to_claude_when_outside_tmux() -> None:

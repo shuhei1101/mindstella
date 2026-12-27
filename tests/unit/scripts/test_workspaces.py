@@ -25,6 +25,7 @@ import workspace_rule
 import workspaces
 from errors import ApiError, StepFailedError
 from fakes import fake_like, ignoring_args
+from home_settings import HomeSettings
 from json_values import as_dict, as_dicts, as_str
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
@@ -33,7 +34,7 @@ from workspace_id import workspace_id_for, workspace_id_of
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from fixture_types import PatchPluginVersion, SnapshotTree
+    from fixture_types import MakeWorkspace, PatchPluginVersion, SnapshotTree
 
     from record_types import Settings
     from store import Workspace
@@ -628,7 +629,7 @@ def _bytes_or_none(path: Path) -> bytes | None:
 def test_create_workspace_claude_md_imports(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, tmp_path: Path
 ) -> None:
-    """作成の後に CLAUDE.md へ取り込みの行を記載する（正常系）。"""
+    """作成の後に CLAUDE.local.md へ取り込みの行を記載する（正常系）。"""
     # 準備
     folder = allowed / "家計簿"
     first = _write_rule_file(tmp_path, "共通1.md")
@@ -639,7 +640,8 @@ def test_create_workspace_claude_md_imports(
     )
     # 検証
     assert (status, body["result"]) == (201, "created")
-    assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == f"@{first}\n@{second}\n"
+    assert (folder / "CLAUDE.local.md").read_text(encoding="utf-8") == f"@{first}\n@{second}\n"
+    assert not (folder / "CLAUDE.md").exists()
 
 
 def test_create_workspace_claude_md_imports_already_open(
@@ -651,15 +653,15 @@ def test_create_workspace_claude_md_imports_already_open(
     first = _write_rule_file(tmp_path, "共通1.md")
     second = _write_rule_file(tmp_path, "共通2.md")
     _status, created = workspaces.create_workspace(_request(folder), ctx)
-    (folder / "CLAUDE.md").write_text(f"@{first}\n# ワークスペースルール\n", encoding="utf-8")
+    (folder / "CLAUDE.local.md").write_text(f"@{first}\n# ローカルルール\n", encoding="utf-8")
     # 実行
     status, body = workspaces.create_workspace(
         _request(folder, mcp_config=None, claude_md_imports=[str(first), str(second)]), ctx
     )
     # 検証
     assert (status, body["result"]) == (200, "already_open")
-    assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == (
-        f"@{second}\n@{first}\n# ワークスペースルール\n"
+    assert (folder / "CLAUDE.local.md").read_text(encoding="utf-8") == (
+        f"@{second}\n@{first}\n# ローカルルール\n"
     )
     assert state.read_launch(ctx.state_root, as_str(created["id"])) == LaunchOptions(
         mcp_config=MCP_CONFIG, plugin_dirs=[]
@@ -671,9 +673,9 @@ def _prepare_new(folder: Path, ctx: FakeContext) -> None:
 
 
 def _prepare_open_with_rule(folder: Path, ctx: FakeContext) -> None:
-    """ワークスペースを作り、直下に CLAUDE.md を書き込む。"""
+    """ワークスペースを作り、直下に CLAUDE.local.md を書き込む。"""
     workspaces.create_workspace(_request(folder), ctx)
-    (folder / "CLAUDE.md").write_bytes("# ワークスペースルール\r\n".encode())
+    (folder / "CLAUDE.local.md").write_bytes("# ローカルルール\r\n".encode())
 
 
 @pytest.mark.parametrize(
@@ -687,7 +689,7 @@ def _prepare_open_with_rule(folder: Path, ctx: FakeContext) -> None:
     ("prepare", "expected"),
     [
         pytest.param(_prepare_new, None, id="new"),
-        pytest.param(_prepare_open_with_rule, "# ワークスペースルール\r\n".encode(), id="already_open"),
+        pytest.param(_prepare_open_with_rule, "# ローカルルール\r\n".encode(), id="already_open"),
     ],
 )
 def test_create_workspace_without_claude_md_imports(
@@ -698,14 +700,14 @@ def test_create_workspace_without_claude_md_imports(
     prepare: Callable[[Path, FakeContext], None],
     expected: bytes | None,
 ) -> None:
-    """省略と空の並びでは CLAUDE.md に触れない（正常系）。"""
+    """省略と空の並びでは CLAUDE.local.md に触れない（正常系）。"""
     # 準備
     folder = allowed / "家計簿"
     prepare(folder, ctx)
     # 実行
     workspaces.create_workspace(_request(folder, **changes), ctx)
     # 検証
-    assert _bytes_or_none(folder / "CLAUDE.md") == expected
+    assert _bytes_or_none(folder / "CLAUDE.local.md") == expected
 
 
 @pytest.mark.parametrize(
@@ -714,6 +716,7 @@ def test_create_workspace_without_claude_md_imports(
         pytest.param("/a.md", 400, "/a.md", id="not_list"),
         pytest.param(["a.md"], 400, "a.md", id="relative"),
         pytest.param([1], 400, "1", id="not_string"),
+        pytest.param(["/a b.md"], 400, "/a b.md", id="blank"),
         pytest.param(
             ["/nonexistent-mindstella/無いファイル.md"],
             422,
@@ -740,7 +743,7 @@ def test_create_workspace_claude_md_imports_invalid(
     assert (caught.value.status, caught.value.stage) == (status, "claude_md_imports")
     assert received in caught.value.detail
     assert not (folder / ".mindstella").exists()
-    assert not (folder / "CLAUDE.md").exists()
+    assert not (folder / "CLAUDE.local.md").exists()
     assert state.read_launch(ctx.state_root, workspace_id_of(folder.resolve())) is None
     assert fake_pi.added == []
     assert state.read_ids(ctx.state_root) == []
@@ -753,7 +756,7 @@ def test_create_workspace_claude_md_imports_write_failed(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """CLAUDE.md への書き込みに失敗したら 500 で、作った記録は残す（異常系）。"""
+    """CLAUDE.local.md への書き込みに失敗したら 500 で、作った記録は残す（異常系）。"""
     # 準備
     folder = allowed / "家計簿"
     rule = _write_rule_file(tmp_path, "共通.md")
@@ -763,14 +766,14 @@ def test_create_workspace_claude_md_imports_write_failed(
         msg = "書き込めません"
         raise OSError(msg)
 
-    monkeypatch.setattr(workspace_rule, "update_workspace_rule_imports", fail)
+    monkeypatch.setattr(workspace_rule, "update_local_rule_imports", fail)
     # 実行
     with pytest.raises(ApiError) as caught:
         workspaces.create_workspace(_request(folder, claude_md_imports=[str(rule)]), ctx)
     # 検証
     workspace_id = workspace_id_of(folder.resolve())
     assert (caught.value.status, caught.value.stage) == (500, "claude_md_imports")
-    assert str(folder.resolve() / "CLAUDE.md") in caught.value.detail
+    assert str(folder.resolve() / "CLAUDE.local.md") in caught.value.detail
     assert "もう一度" in caught.value.detail
     assert (folder / ".mindstella" / "config.yaml").is_file()
     assert state.read_launch(ctx.state_root, workspace_id) is not None
@@ -779,19 +782,19 @@ def test_create_workspace_claude_md_imports_write_failed(
 
 
 def _no_rule(folder: Path) -> None:
-    """直下に CLAUDE.md を作らない。"""
+    """直下に CLAUDE.local.md を作らない。"""
 
 
 def _readable_rule(folder: Path) -> None:
-    """直下に参照できる CLAUDE.md を作る。"""
-    (folder / "CLAUDE.md").write_text("# ワークスペースルール\n", encoding="utf-8")
+    """直下に参照できる CLAUDE.local.md を作る。"""
+    (folder / "CLAUDE.local.md").write_text("# ローカルルール\n", encoding="utf-8")
 
 
 @pytest.mark.parametrize(
     "prepare",
     [
-        pytest.param(_no_rule, id="no_claude_md"),
-        pytest.param(_readable_rule, id="readable_claude_md"),
+        pytest.param(_no_rule, id="no_local_rule"),
+        pytest.param(_readable_rule, id="readable_local_rule"),
     ],
 )
 def test_check_claude_md_imports(
@@ -825,8 +828,8 @@ def _folder_path(base: Path, folder: Path) -> list[str]:
 
 
 def _unreadable_rule(base: Path, folder: Path) -> list[str]:
-    """参照できるファイルのパスを返却し、直下に UTF-8 でない CLAUDE.md を作る。"""
-    (folder / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
+    """参照できるファイルのパスを返却し、直下に UTF-8 でない CLAUDE.local.md を作る。"""
+    (folder / "CLAUDE.local.md").write_bytes(b"\xff\xfe\x00broken")
     return [str(_write_rule_file(base, "共通.md"))]
 
 
@@ -835,13 +838,13 @@ def _unreadable_rule(base: Path, folder: Path) -> list[str]:
     [
         pytest.param(_missing_file, id="missing_file"),
         pytest.param(_folder_path, id="folder"),
-        pytest.param(_unreadable_rule, id="unreadable_claude_md"),
+        pytest.param(_unreadable_rule, id="unreadable_local_rule"),
     ],
 )
 def test_check_claude_md_imports_error(
     tmp_path: Path, prepare: Callable[[Path, Path], list[str]]
 ) -> None:
-    """無いファイルと参照できない CLAUDE.md は 422（異常系）。"""
+    """無いファイルと参照できない CLAUDE.local.md は 422（異常系）。"""
     # 準備
     folder = tmp_path / "w"
     folder.mkdir()
@@ -851,6 +854,98 @@ def test_check_claude_md_imports_error(
         workspaces.check_claude_md_imports(folder, imports)
     # 検証
     assert (caught.value.status, caught.value.stage) == (422, "claude_md_imports")
+
+
+# 原本の、mindstella のリポジトリの作業ツリーからのパス
+RULE_SOURCE = "plugins/mindstella/content/workspace-rules.md"
+
+
+def _repository(base: Path, *, with_original: bool = True) -> Path:
+    """原本を持つリポジトリのフォルダを作り、原本のパスを返却する。"""
+    original = base / "ms" / RULE_SOURCE
+    original.parent.mkdir(parents=True)
+    if with_original:
+        original.write_text("原本\n", encoding="utf-8")
+    return original
+
+
+def _link_or_text(path: Path) -> str | None:
+    """リンクなら向き先、ファイルなら中身を返却する。無ければ None。"""
+    if path.is_symlink():
+        return str(path.readlink())
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+def _prepare_open(folder: Path, ctx: FakeContext) -> None:
+    """ワークスペースを作り、CLAUDE.md を持たない状態にする。"""
+    workspaces.create_workspace(_request(folder), ctx)
+
+
+def _prepare_user_file(folder: Path, ctx: FakeContext) -> None:
+    """直下に、利用者の CLAUDE.md を書き込む。"""
+    folder.mkdir()
+    (folder / "CLAUDE.md").write_text("利用者の文\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("prepare", "with_import", "with_original", "expected"),
+    [
+        pytest.param(_prepare_new, True, True, ("created", "{original}", "@{rule}\n"), id="created"),
+        pytest.param(_prepare_open, False, True, ("already_open", "{original}", None), id="already_open"),
+        pytest.param(_prepare_new, False, False, ("created", None, None), id="original_missing"),
+        pytest.param(_prepare_user_file, False, True, ("created", "利用者の文\n", None), id="user_file"),
+    ],
+)
+def test_create_workspace_when_rule_source_configured(
+    allowed: Path,
+    fake_pi: FakeProjectIndex,
+    ctx: FakeContext,
+    tmp_path: Path,
+    prepare: Callable[[Path, FakeContext], None],
+    expected: tuple[str, str | None, str | None],
+    *,
+    with_import: bool,
+    with_original: bool,
+) -> None:
+    """どの結果でも、直下の CLAUDE.md を原本へのリンクにし、配置できなくても作成を続ける（正常系）。"""
+    # 準備
+    folder = allowed / "家計簿"
+    rule = _write_rule_file(tmp_path, "共通.md")
+    original = _repository(tmp_path, with_original=with_original)
+    prepare(folder, ctx)
+    ctx.home = HomeSettings(None, release_on_limit=True, repository_path=str(tmp_path / "ms"))
+    imports = {"claude_md_imports": [str(rule)]} if with_import else {}
+    # 実行
+    _status, body = workspaces.create_workspace(_request(folder, **imports), ctx)
+    # 検証
+    result, claude, local = expected
+    assert body["result"] == result
+    assert _link_or_text(folder / "CLAUDE.md") == (claude and claude.format(original=original))
+    assert _link_or_text(folder / "CLAUDE.local.md") == (local and local.format(rule=rule))
+    assert not any("rule" in key or "link" in key for key in body)
+
+
+def test_create_workspace_when_migrated_with_rule_source(
+    allowed: Path,
+    fake_pi: FakeProjectIndex,
+    ctx: FakeContext,
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    patch_plugin_version: PatchPluginVersion,
+) -> None:
+    """移し替えで CLAUDE.local.md へ改名した後に、CLAUDE.md を原本へのリンクにする（正常系）。"""
+    # 準備
+    patch_plugin_version("v0.14.0")
+    folder = make_workspace(name="allowed/家計簿", raw_files={"mindstella-version.ini": "v0.14.0\n18\n"})
+    (folder / "CLAUDE.md").write_text("# ワークスペースルール\n\n本文\n", encoding="utf-8")
+    original = _repository(tmp_path)
+    ctx.home = HomeSettings(None, release_on_limit=True, repository_path=str(tmp_path / "ms"))
+    # 実行
+    _status, body = workspaces.create_workspace(_request(folder), ctx)
+    # 検証
+    assert _link_or_text(folder / "CLAUDE.local.md") == "# ワークスペースルール\n\n本文\n"
+    assert _link_or_text(folder / "CLAUDE.md") == str(original)
+    assert as_dict(body["migration"])["kept_files"] == []
 
 
 def test_create_workspace_rollback_failed(

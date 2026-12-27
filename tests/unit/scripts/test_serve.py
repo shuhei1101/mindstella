@@ -1452,40 +1452,89 @@ def test_workspace_signature_with_favorites(make_workspace: MakeWorkspace, make_
     assert after != before
 
 
-def _no_workspace_rule(root: Path) -> None:
-    """直下に CLAUDE.md を配置しない。"""
+# 直下のルールのファイルの本文
+RULE_R1 = "| 区分 | ルール |\n| --- | --- |\n| 検討事項 | 案は 3 つまで |\n"
+
+# 原本の、mindstella のリポジトリの作業ツリーからのパス
+RULE_SOURCE = "plugins/mindstella/content/workspace-rules.md"
 
 
-def _add_workspace_rule(root: Path) -> None:
-    """直下に CLAUDE.md を追加する。"""
-    (root / "CLAUDE.md").write_text("| 対象 | 決まり | 出典 |\n", encoding="utf-8")
+def _nothing(_root: Path) -> None:
+    """何も配置しない。"""
 
 
-def _rewrite_workspace_rule(root: Path) -> None:
-    """直下の CLAUDE.md の本文を書き換える。"""
-    (root / "CLAUDE.md").write_text("| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n", encoding="utf-8")
+def _write_file(path: Path, text: str) -> None:
+    """フォルダを作り、更新日時を決めた時刻にしてファイルへ書き込む。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    os.utime(path, (1_000_000_000, 1_000_000_000))
 
 
-def _remove_workspace_rule(root: Path) -> None:
-    """直下の CLAUDE.md を削除する。"""
+def _local_rule(root: Path) -> None:
+    """直下の CLAUDE.local.md に R1 の表を書き込む。"""
+    _write_file(root / "CLAUDE.local.md", RULE_R1)
+
+
+def _rewrite_local_rule(root: Path) -> None:
+    """直下の CLAUDE.local.md の本文を書き換える。"""
+    _write_file(root / "CLAUDE.local.md", f"{RULE_R1}| 資料 | 表は 2 列 |\n")
+
+
+def _remove_local_rule(root: Path) -> None:
+    """直下の CLAUDE.local.md を削除する。"""
+    (root / "CLAUDE.local.md").unlink()
+
+
+def _workspace_file(root: Path) -> None:
+    """直下の CLAUDE.md を、リンクの向き先と同じ中身の通常のファイルにする。"""
+    _write_file(root / "CLAUDE.md", RULE_R1)
+
+
+def _workspace_link(root: Path) -> None:
+    """直下の CLAUDE.md を、原本を指すリンクにする。"""
+    original = root.parent / "ms" / RULE_SOURCE
+    _write_file(original, RULE_R1)
+    (root / "CLAUDE.md").unlink(missing_ok=True)
+    (root / "CLAUDE.md").symlink_to(original)
+
+
+def _workspace_other_link(root: Path) -> None:
+    """直下の CLAUDE.md を、更新日時と大きさが同じ別のファイルを指すリンクにする。"""
+    other = root.parent / "other" / "a.md"
+    _write_file(other, RULE_R1)
     (root / "CLAUDE.md").unlink()
+    (root / "CLAUDE.md").symlink_to(other)
+
+
+def _rewrite_original(root: Path) -> None:
+    """リンクの向き先のファイルを書き換える。"""
+    _write_file(root.parent / "ms" / RULE_SOURCE, "書き換えた\n")
+
+
+def _remove_original(root: Path) -> None:
+    """リンクの向き先のファイルを削除する。"""
+    (root.parent / "ms" / RULE_SOURCE).unlink()
 
 
 @pytest.mark.parametrize(
     ("prepare", "change"),
     [
-        pytest.param(_no_workspace_rule, _add_workspace_rule, id="add"),
-        pytest.param(_add_workspace_rule, _rewrite_workspace_rule, id="rewrite"),
-        pytest.param(_add_workspace_rule, _remove_workspace_rule, id="remove"),
+        pytest.param(_nothing, _local_rule, id="add"),
+        pytest.param(_local_rule, _rewrite_local_rule, id="rewrite"),
+        pytest.param(_local_rule, _remove_local_rule, id="remove"),
+        pytest.param(_workspace_file, _workspace_link, id="file_to_link"),
+        pytest.param(_workspace_link, _workspace_other_link, id="link_target"),
+        pytest.param(_workspace_link, _rewrite_original, id="rewrite_linked_file"),
+        pytest.param(_workspace_link, _remove_original, id="remove_linked_file"),
     ],
 )
-def test_workspace_signature_with_workspace_rule(
+def test_workspace_signature_when_rules_changed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     prepare: Callable[[Path], None],
     change: Callable[[Path], None],
 ) -> None:
-    """ワークスペースの直下の CLAUDE.md の書き換えでもマーカーが変わる（正常系）。"""
+    """直下のルールのファイルと、リンクの向き先の書き換えでもマーカーが変わる（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     prepare(root)
@@ -1497,70 +1546,83 @@ def test_workspace_signature_with_workspace_rule(
     assert after != before
 
 
-def _write_workspace_rule_r1(root: Path) -> None:
-    """直下の CLAUDE.md に R1 の表を書き込む。"""
-    (root / "CLAUDE.md").write_text(
-        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
-        encoding="utf-8",
-    )
-
-
 @pytest.mark.parametrize(
-    ("prepare", "expected", "exists"),
+    ("rule", "prepare", "file", "expected"),
     [
-        pytest.param(
-            _write_workspace_rule_r1,
-            {"content": "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"},
-            True,
-            id="exists",
-        ),
-        pytest.param(_no_workspace_rule, {"content": None}, False, id="missing"),
+        pytest.param("local", _local_rule, "CLAUDE.local.md", (RULE_R1, "file", None), id="file"),
+        pytest.param("workspace", _workspace_link, "CLAUDE.md", (RULE_R1, "linked", RULE_SOURCE), id="linked"),
+        pytest.param("local", _nothing, "CLAUDE.local.md", (None, "missing", None), id="missing"),
     ],
 )
-def test_workspace_rule_response(
+def test_rule_response(
     make_workspace: MakeWorkspace,
+    rule: str,
     prepare: Callable[[Path], None],
-    expected: dict[str, object],
-    *,
-    exists: bool,
+    file: str,
+    expected: tuple[str | None, str, str | None],
 ) -> None:
-    """CLAUDE.md の本文か null を返却する（正常系）。"""
+    """値が指すルールの本文・パス・状態・向き先を返却する（正常系）。"""
     # 準備
     root = make_workspace()
     prepare(root)
+    before = sorted(path.name for path in root.iterdir())
+    content, state_value, source = expected
     # 実行
-    response = serve.workspace_rule_response(root)
+    response = serve.rule_response(root, rule)
     # 検証
     assert response.status == 200
-    assert cast("object", json.loads(response.body)) == {**expected, "path": str(root / "CLAUDE.md")}
-    assert (root / "CLAUDE.md").exists() is exists
+    assert cast("object", json.loads(response.body)) == {
+        "content": content,
+        "path": str(root / file),
+        "state": state_value,
+        "link_to": None if source is None else str(root.parent / "ms" / source),
+    }
+    assert sorted(path.name for path in root.iterdir()) == before
 
 
-def test_workspace_rule_response_when_path(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """path に受け取ったフォルダの直下の CLAUDE.md の絶対パスを返却する（正常系）。"""
+def test_rule_response_when_linked_root(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
+    """リンクのフォルダで配る場合は、受け取ったフォルダのパスで返却する（正常系）。"""
     # 準備
-    root = make_workspace()
     link = tmp_path / "link"
-    link.symlink_to(root, target_is_directory=True)
+    link.symlink_to(make_workspace(), target_is_directory=True)
     # 実行
-    response = serve.workspace_rule_response(root, given_root=link)
+    response = serve.rule_response(link, "local")
     # 検証
-    assert response.status == 200
-    assert as_dict(cast("object", json.loads(response.body)))["path"] == str(tmp_path / "link" / "CLAUDE.md")
+    assert as_dict(cast("object", json.loads(response.body)))["path"] == str(tmp_path / "link" / "CLAUDE.local.md")
 
 
-def test_workspace_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:
-    """参照できない CLAUDE.md は 500（異常系）。"""
+@pytest.mark.parametrize(
+    "rule",
+    [
+        pytest.param("unknown", id="unknown"),
+        pytest.param("", id="empty"),
+        pytest.param("local/x", id="nested"),
+        pytest.param("../CLAUDE.md", id="parent"),
+    ],
+)
+def test_rule_response_when_unknown(make_workspace: MakeWorkspace, rule: str) -> None:
+    """知らないルールは 404（異常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
     # 実行
-    response = serve.workspace_rule_response(root)
+    response = serve.rule_response(root, rule)
     # 検証
-    assert response.status == 500
-    assert response.content_type == "application/problem+json; charset=utf-8"
+    assert (response.status, response.content_type) == (404, "application/problem+json; charset=utf-8")
     detail = as_str(as_dict(cast("object", json.loads(response.body)))["detail"])
-    assert str(root / "CLAUDE.md") in detail
+    assert detail == f"知らないルールです: {rule}"
+
+
+def test_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:
+    """読み込めないファイルは 500（異常系）。"""
+    # 準備
+    root = make_workspace()
+    (root / "CLAUDE.local.md").write_bytes(b"\xff\xfe\x00broken")
+    # 実行
+    response = serve.rule_response(root, "local")
+    # 検証
+    assert (response.status, response.content_type) == (500, "application/problem+json; charset=utf-8")
+    detail = as_str(as_dict(cast("object", json.loads(response.body)))["detail"])
+    assert str(root / "CLAUDE.local.md") in detail
     assert "Traceback" not in detail
 
 

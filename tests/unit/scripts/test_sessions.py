@@ -580,6 +580,60 @@ def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
     )
 
 
+# 原本の、mindstella のリポジトリの作業ツリーからのパス
+RULE_SOURCE = "plugins/mindstella/content/workspace-rules.md"
+
+
+def _record_rule_link(ctx: SessionsContext, folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
+    """`new-session` を受けた時点の、直下の CLAUDE.md のリンクの向き先を記録する。"""
+    seen: list[str | None] = []
+    original = ctx.tmux.run
+
+    def run(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+        """向き先を記録してから、元の偽へ指定する。"""
+        if args[0] == "new-session":
+            link = folder / "CLAUDE.md"
+            seen.append(str(link.readlink()) if link.is_symlink() else None)
+        return original(args, stdin)
+
+    monkeypatch.setattr(ctx.tmux, "run", run)
+    return seen
+
+
+def _rule_original(base: Path) -> Path:
+    """原本を持つリポジトリのフォルダを作り、原本のパスを返却する。"""
+    path = base / "ms" / RULE_SOURCE
+    path.parent.mkdir(parents=True)
+    path.write_text("原本\n", encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(
+    ("repository", "linked"), [pytest.param("ms", True, id="original"), pytest.param("none", False, id="missing")]
+)
+def test_create_session_when_rule_source_configured(
+    ctx: SessionsContext,
+    clock: FakeClock,
+    tmp_path: Path,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    repository: str,
+    *,
+    linked: bool,
+) -> None:
+    """ペインを作る前に、CLAUDE.md を原本へのリンクにする（正常系）。"""
+    # 準備
+    original = _rule_original(tmp_path)
+    ctx.home = HomeSettings(None, release_on_limit=True, repository_path=str(tmp_path / repository))
+    seen = _record_rule_link(ctx, folder, monkeypatch)
+    _register_on_sleep(ctx, clock)
+    # 実行
+    status, body = sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert (status, body["warnings"]) == (201, [])
+    assert seen == [str(original) if linked else None]
+
+
 @pytest.mark.parametrize(
     "status", [pytest.param("stopped", id="stopped"), pytest.param("crashed", id="crashed")]
 )
@@ -1594,6 +1648,33 @@ def test_restart_session(
         SESSION_ID,
         None,
     )
+
+
+def test_restart_session_when_rule_source_configured(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    tmp_path: Path,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """再起動でも、ペインを作る前に CLAUDE.md を原本へのリンクにする（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    original = _rule_original(tmp_path)
+    ctx.home = HomeSettings(None, release_on_limit=True, repository_path=str(tmp_path / "ms"))
+    seen = _record_rule_link(ctx, folder, monkeypatch)
+    config_dir = tmp_path / "config"
+    _transcript(config_dir, folder, "c1")
+    _write_session(ctx, claude_config_dir=str(config_dir))
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    assert seen == [str(original)]
+    assert _session(ctx).status == "running"
+    with ctx.locks.hold(folder, timeout_sec=0):
+        pass
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import shutil
@@ -26,6 +27,9 @@ DAY_SEC = 86400
 # 取得したフォルダの中の、CLI の本体のパス
 CLI_SCRIPT = Path("node_modules/@shuhei_nishikawa/mdmark/dist/cli.js")
 
+# 取得したフォルダの中の、mdmark の package.json のパス
+PACKAGE_JSON = Path("node_modules/@shuhei_nishikawa/mdmark/package.json")
+
 VERSION = "0.17.2"
 
 # 実行しない CLI（run を差し替えるため、パスは存在しなくてよい）
@@ -37,11 +41,19 @@ def _completed(returncode: int = 0, stdout: str = "", stderr: str = "") -> subpr
     return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout, stderr=stderr)
 
 
+def _place_package(folder: Path, package: object) -> None:
+    """フォルダに mdmark の package.json を配置する（文字列はそのまま書き込む）。"""
+    path = folder / PACKAGE_JSON
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(package if isinstance(package, str) else json.dumps(package), encoding="utf-8")
+
+
 def _place_cli(folder: Path, text: str = "cli") -> None:
-    """フォルダに CLI の本体を配置する。"""
+    """フォルダに CLI の本体と、CLI を宣言する package.json を配置する。"""
     script = folder / CLI_SCRIPT
     script.parent.mkdir(parents=True)
     script.write_text(text, encoding="utf-8")
+    _place_package(folder, {"bin": {"mdmark": "dist/cli.js"}})
 
 
 def _place_version(state_root: Path, version: str, *, age_sec: int) -> Path:
@@ -79,6 +91,12 @@ class _FakeRun:
 def _install_cli(folder: Path) -> subprocess.CompletedProcess[str]:
     """一時のフォルダに CLI の本体を配置して成功する。"""
     _place_cli(folder)
+    return _completed()
+
+
+def _install_package_only(folder: Path) -> subprocess.CompletedProcess[str]:
+    """CLI を宣言する package.json のみを配置し、CLI の本体は配置しない。"""
+    _place_package(folder, {"bin": {"mdmark": "dist/cli.js"}})
     return _completed()
 
 
@@ -142,6 +160,28 @@ def test_prepare_cli_when_unavailable(
     assert not (tmp_path / "mdmark-cli").exists()
 
 
+def test_prepare_cli_when_not_declared(tmp_path: Path) -> None:
+    """CLI を宣言しないバージョンは、取得し直さずに理由を返却する（異常系）。"""
+
+    # 準備
+    def install(folder: Path) -> subprocess.CompletedProcess[str]:
+        """bin を持たない package.json を配置する。"""
+        _place_package(folder, {"name": "@shuhei_nishikawa/mdmark"})
+        return _completed()
+
+    run = _FakeRun(install)
+    # 実行
+    with pytest.raises(CliUnavailableError) as first:
+        mdmark_cli.prepare_cli(tmp_path, VERSION, which=_which, run=run, now=lambda: NOW)
+    with pytest.raises(CliUnavailableError) as second:
+        mdmark_cli.prepare_cli(tmp_path, VERSION, which=_which, run=run, now=lambda: NOW)
+    # 検証
+    messages = [str(first.value), str(second.value)]
+    assert [("v0.17.2" in message, "latest" in message) for message in messages] == [(True, True)] * 2
+    assert [args[0] for args in run.calls].count("/bin/npm") == 1
+    assert _names(tmp_path / "mdmark-cli") == [VERSION]
+
+
 def _raising(error: Exception) -> Callable[..., subprocess.CompletedProcess[str]]:
     """呼ばれたら例外を送出する関数を作る。"""
 
@@ -182,7 +222,7 @@ def test_prepare_cli_when_version_unreadable(
 def test_install(tmp_path: Path) -> None:
     """バージョンを固定し、スクリプトを実行せずに取得する（正常系）。"""
     # 準備
-    target = tmp_path / "mdmark-cli" / VERSION
+    target = tmp_path / "mdmark-cli" / "0.17.3"
     run = _FakeRun(_install_cli)
     # 実行
     mdmark_cli._install(target, "/bin/npm", run=run)
@@ -190,13 +230,9 @@ def test_install(tmp_path: Path) -> None:
     args = run.calls[0]
     assert args[:2] == ["/bin/npm", "install"]
     assert "--ignore-scripts" in args
-    assert args[args.index("--") + 1 :] == [
-        "@shuhei_nishikawa/mdmark@0.17.2",
-        "yaml@2.9.1",
-        "esbuild@0.28.2",
-    ]
+    assert args[args.index("--") + 1 :] == ["@shuhei_nishikawa/mdmark@0.17.3"]
     assert run.timeouts == [30]
-    assert _names(target.parent) == [VERSION]
+    assert _names(target.parent) == ["0.17.3"]
     assert (target / CLI_SCRIPT).is_file()
 
 
@@ -223,7 +259,8 @@ def test_install_when_target_exists(tmp_path: Path) -> None:
     [
         pytest.param(_returning(_completed(returncode=1, stderr="npm error a\nnpm error b\n")), "npm error b", id="exit-1"),
         pytest.param(_raising(subprocess.TimeoutExpired("npm", 30)), "30", id="timeout"),
-        pytest.param(_returning(_completed()), "cli.js", id="no-script"),
+        pytest.param(_returning(_completed()), "package.json", id="no-package"),
+        pytest.param(_FakeRun(_install_package_only), "cli.js", id="no-script"),
     ],
 )
 def test_install_when_failed(
@@ -324,3 +361,32 @@ def test_run_cli_check_when_failed(
     with pytest.raises(CliFailedError, match=reason) as exc_info:
         mdmark_cli.run_cli_check(CLI, ["--text", "-"], cwd=tmp_path, timeout_sec=2, run=run)
     assert cast("str", exc_info.value.args[0]).startswith("mdmark の点検に失敗しました: ")
+
+
+@pytest.mark.parametrize(
+    ("package", "expected"),
+    [
+        pytest.param({"bin": {"mdmark": "dist/cli.js"}}, True, id="declared"),
+        pytest.param({"bin": {"other": "a.js"}}, False, id="other"),
+        pytest.param({"bin": "a.js"}, False, id="text"),
+        pytest.param({}, False, id="missing"),
+    ],
+)
+def test_declares_cli(tmp_path: Path, package: dict[str, object], *, expected: bool) -> None:
+    """bin の mdmark の有無で決まる（正常系）。"""
+    # 準備
+    _place_package(tmp_path, package)
+    # 実行
+    result = mdmark_cli._declares_cli(tmp_path)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize("package", [pytest.param("{", id="syntax"), pytest.param([], id="list")])
+def test_declares_cli_when_unreadable(tmp_path: Path, package: object) -> None:
+    """参照できない package.json は失敗にする（異常系）。"""
+    # 準備
+    _place_package(tmp_path, package)
+    # 実行・検証
+    with pytest.raises(CliFailedError, match=r"package\.json"):
+        mdmark_cli._declares_cli(tmp_path)

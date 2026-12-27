@@ -14,6 +14,7 @@ import store
 import threads
 from errors import (
     ArgumentError,
+    FeedbackTargetMissingError,
     ItemNotFoundError,
     SchemaMismatchError,
     ThreadClosedError,
@@ -1825,52 +1826,73 @@ def test_has_unpublished(
     assert result is expected
 
 
-def test_new_thread_when_workspace_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """ワークスペースルールへ向けたスレッドは項目を検索せずに立てる（正常系）。"""
+RULE_PARAMS = [
+    pytest.param("local-rule", "CLAUDE.local.md", id="local"),
+    pytest.param("workspace-rule", "CLAUDE.md", id="workspace"),
+]
+
+
+@pytest.mark.parametrize(("target", "_file"), RULE_PARAMS)
+def test_new_thread_when_rule(make_workspace: MakeWorkspace, make_item: MakeItem, target: str, _file: str) -> None:
+    """ルールへ向けたスレッドは項目を検索せずに立てる（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    workspace = store.load_workspace(root)
+    workspace = store.load_workspace(make_workspace(make_item("D-1")))
     # 実行
     thread_id, _, _ = threads.create_thread(
-        workspace, body="表を 3 列にしました", summary="ワークスペースルールの表", target="workspace-rule", now=_fixed_now
+        workspace, body="表を 3 列にしました", summary="ルールの表", target=target, now=_fixed_now
     )
     # 検証
-    assert _find(_read_threads(root), thread_id)["target"] == "workspace-rule"
+    assert _find(_read_threads(workspace.root), thread_id)["target"] == target
 
 
-def test_list_threads_when_workspace_rule(
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_list_threads_when_rule(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_thread: MakeThread,
     write_threads: WriteThreads,
+    target: str,
+    file: str,
 ) -> None:
-    """ワークスペースルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+    """ルールへ向けたスレッドのタイトルはファイル名にする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-7", target="workspace-rule"))
-    workspace = store.load_workspace(root)
+    write_threads(root, make_thread("TH-7", target=target))
     # 実行
-    result = threads.list_threads(workspace)
+    result = threads.list_threads(store.load_workspace(root))
     # 検証
-    assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", "CLAUDE.md")]
+    assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", file)]
 
 
-def test_threads_for_preview_when_workspace_rule(
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_view_thread_when_rule(target: str, file: str) -> None:
+    """ルールへ向けたスレッドのタイトルはファイル名にする（正常系）。"""
+    # 準備
+    thread = _thread(target=target)
+    # 実行
+    result, _ = threads.view_thread(thread, titles={target: file})
+    # 検証
+    assert (result["target"], result["target_title"]) == (target, file)
+
+
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_threads_for_preview_when_rule(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_thread: MakeThread,
     write_threads: WriteThreads,
+    target: str,
+    file: str,
 ) -> None:
-    """ワークスペースルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+    """ルールへ向けたスレッドのタイトルはファイル名にする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-7", target="workspace-rule"))
-    workspace = store.load_workspace(root)
+    write_threads(root, make_thread("TH-7", target=target))
     # 実行
-    result = threads.threads_for_preview(workspace)
+    result = threads.threads_for_preview(store.load_workspace(root))
     # 検証
     assert [(thread["id"], thread["target_title"]) for thread in payload_helpers.rows(result["threads"])] == [
-        ("TH-7", "CLAUDE.md")
+        ("TH-7", file)
     ]
 
 
@@ -2308,9 +2330,16 @@ def test_titles_in(
 
     monkeypatch.setattr(threads, "read_kind_items", _read_kind_items)
     # 実行
-    result = threads.titles_in(root, ["D-1", "D-2", "D-9", "X-1", "workspace-rule"])
+    result = threads.titles_in(root, ["D-1", "D-2", "D-9", "X-1", "local-rule", "workspace-rule"])
     # 検証
-    assert result == {"D-1": "問い", "D-2": "別", "D-9": None, "X-1": None, "workspace-rule": "CLAUDE.md"}
+    assert result == {
+        "D-1": "問い",
+        "D-2": "別",
+        "D-9": None,
+        "X-1": None,
+        "local-rule": "CLAUDE.local.md",
+        "workspace-rule": "CLAUDE.md",
+    }
     assert calls == ["decisions"]
 
 
@@ -2382,3 +2411,216 @@ def test_threads_for_preview_when_keep(
     # 検証
     row = payload_helpers.rows(result["threads"])[0]
     assert row["keep"] == {True: {"author": "ai", "reason": "一覧", "created": T_0200}, False: None}[expected]
+
+
+def _feedback(status: Literal["pending", "registered", "none"], *tasks: str) -> threads.PostFeedback:
+    """指摘の登録の指定を作る（未指定は日時を持たない）。"""
+    return threads.PostFeedback(
+        status=status, tasks=list(tasks) or None, at=None if status == "pending" else T_0200
+    )
+
+
+@pytest.mark.parametrize(
+    "feedback",
+    [
+        pytest.param({"status": "registered"}, id="registered_only"),
+        pytest.param({"status": "registered", "tasks": [], "at": T_0200}, id="empty_tasks"),
+        pytest.param({"status": "none", "tasks": ["T-1"], "at": T_0200}, id="none_with_tasks"),
+        pytest.param({"status": "none"}, id="none_without_at"),
+        pytest.param({"status": "pending", "at": T_0200}, id="pending_with_at"),
+        pytest.param({"status": "done"}, id="unknown"),
+    ],
+)
+def test_load_threads_when_feedback_invalid(
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    feedback: dict[str, object],
+) -> None:
+    """状態と合わない指摘の登録の指定は受け付けない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    write_threads(root, make_thread("TH-1", {**make_post("TH-1-1"), "feedback": feedback}))
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError) as exc_info:
+        threads.load_threads(root)
+    assert exc_info.value.lines[0].startswith("threads.yaml: items[0].posts[0].feedback")
+
+
+@pytest.mark.parametrize(
+    ("status", "tasks", "expected"),
+    [
+        pytest.param("registered", ["T-1"], {"status": "registered", "tasks": ["T-1"], "at": T_0200}, id="registered"),
+        pytest.param("none", [], {"status": "none", "at": T_0200}, id="none"),
+        pytest.param("pending", [], {"status": "pending"}, id="pending"),
+        pytest.param(None, [], None, id="missing"),
+    ],
+)
+def test_write_threads_when_feedback(
+    make_workspace: MakeWorkspace,
+    status: Literal["pending", "registered", "none"] | None,
+    tasks: list[str],
+    expected: dict[str, object] | None,
+) -> None:
+    """指摘の登録の指定を記載して読み戻す（正常系）。"""
+    # 準備
+    root = make_workspace()
+    feedback = None if status is None else _feedback(status, *tasks)
+    written = [_thread(posts=[_post("TH-1-1", read=True, taken=T_0200, feedback=feedback)])]
+    # 実行
+    threads._write_threads(root, written)
+    # 検証
+    assert threads.load_threads(root) == written
+    assert as_dicts(_read_threads(root)[0]["posts"])[0].get("feedback") == expected
+
+
+def test_view_thread_when_feedback() -> None:
+    """指摘の登録の指定を書き込みごとに返却する（正常系）。"""
+    # 準備
+    thread = _thread(
+        posts=[
+            _post("TH-1-1", feedback=_feedback("registered", "T-1")),
+            _post("TH-1-2", feedback=_feedback("pending")),
+            _post("TH-1-3"),
+            _post("TH-1-4", author="ai"),
+        ]
+    )
+    # 実行
+    result, _ = threads.view_thread(thread, titles={}, unread_only=False)
+    # 検証
+    assert [post["feedback"] for post in payload_helpers.rows(result["posts"])] == [
+        {"status": "registered", "tasks": ["T-1"], "at": T_0200},
+        {"status": "pending"},
+        None,
+        None,
+    ]
+
+
+@pytest.mark.parametrize("enabled", [pytest.param(True, id="enabled"), pytest.param(False, id="disabled")])
+def test_record_feedback(*, enabled: bool) -> None:
+    """取り込んだ書き込みと未指定の書き込みの全てに記録する（正常系）。"""
+    # 準備
+    kept, registered = _feedback("none"), _feedback("registered", "T-1")
+    thread = _thread(
+        posts=[
+            _post("TH-1-1", read=True, taken=T_0100, feedback=kept),
+            _post("TH-1-2", read=True, taken=T_0100, feedback=_feedback("pending")),
+            _post("TH-1-3", read=True, taken=T_0200),
+            _post("TH-1-4"),
+        ]
+    )
+    # 実行
+    result = threads.record_feedback(thread, registered, taken=["TH-1-3"], enabled=enabled)
+    # 検証
+    assert [post.feedback for post in result.posts] == [kept, registered, registered, None]
+
+
+@pytest.mark.parametrize(
+    ("taken_at", "expected"),
+    [
+        pytest.param([T_0200, T_0100], [True, False], id="first_is_newer"),
+        pytest.param([T_0100, T_0100], [False, True], id="same"),
+        pytest.param([T_0100], [True], id="single"),
+    ],
+)
+def test_record_feedback_when_replaced(taken_at: list[str], expected: list[bool]) -> None:
+    """取り込みも未指定も無ければ、最後に取り込んだ書き込みの指定を置き換える（正常系）。"""
+    # 準備
+    thread = _thread(
+        posts=[_post(f"TH-1-{number}", read=True, taken=at) for number, at in enumerate(taken_at, start=1)]
+    )
+    # 実行
+    result = threads.record_feedback(thread, _feedback("none"), taken=[], enabled=True)
+    # 検証
+    assert [post.feedback is not None for post in result.posts] == expected
+
+
+@pytest.mark.parametrize(
+    ("enabled", "taken", "changed"),
+    [
+        pytest.param(True, ["TH-1-1"], True, id="enabled"),
+        pytest.param(False, ["TH-1-1"], False, id="disabled"),
+        pytest.param(True, [], False, id="nothing_taken"),
+    ],
+)
+def test_record_feedback_when_not_given(*, enabled: bool, taken: list[str], changed: bool) -> None:
+    """指定が無ければ、確認が有効な場合のみ未指定にする（正常系）。"""
+    # 準備
+    none = _feedback("none")
+    thread = _thread(
+        posts=[
+            _post("TH-1-1", read=True, taken=T_0200),
+            _post("TH-1-2", read=True, taken=T_0100, feedback=none),
+        ]
+    )
+    # 実行
+    result = threads.record_feedback(thread, None, taken=taken, enabled=enabled)
+    # 検証
+    assert (result is not thread) is changed
+    assert [post.feedback for post in result.posts] == [_feedback("pending") if changed else None, none]
+
+
+@pytest.mark.parametrize("author", [pytest.param("user", id="unread_user"), pytest.param("ai", id="ai")])
+def test_record_feedback_when_target_missing(author: Literal["user", "ai"]) -> None:
+    """取り込み済みの書き込みが無ければ断る（異常系）。"""
+    # 準備
+    thread = _thread(posts=[_post("TH-1-1", author=author)])
+    # 実行・検証
+    with pytest.raises(FeedbackTargetMissingError, match=r"TH-1.*take"):
+        threads.record_feedback(thread, _feedback("none"), taken=[], enabled=True)
+
+
+@pytest.mark.parametrize(
+    ("feedbacks", "expected", "changed"),
+    [
+        pytest.param(
+            [["pending", "registered"], ["pending"]], [[None, "registered"], [None]], True, id="pending"
+        ),
+        pytest.param([["registered", "none"]], [["registered", "none"]], False, id="no_pending"),
+        pytest.param([], [], False, id="no_file"),
+    ],
+)
+def test_drop_pending_feedback(
+    make_workspace: MakeWorkspace,
+    make_thread: MakeThread,
+    make_post: MakePost,
+    write_threads: WriteThreads,
+    feedbacks: list[list[str]],
+    expected: list[list[str | None]],
+    *,
+    changed: bool,
+) -> None:
+    """未指定のみを削除し、無ければ書き込まない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    values: dict[str, dict[str, object]] = {
+        "pending": {"status": "pending"},
+        "registered": {"status": "registered", "tasks": ["T-1"], "at": T_0200},
+        "none": {"status": "none", "at": T_0200},
+    }
+    path = root / RECORD_DIR / "threads.yaml"
+    if feedbacks:
+        write_threads(
+            root,
+            *(
+                make_thread(
+                    f"TH-{number}",
+                    *(
+                        make_post(f"TH-{number}-{index}", read=True, taken=T_0100, feedback=values[status])
+                        for index, status in enumerate(statuses, start=1)
+                    ),
+                    status="open" if number == 1 else "closed",
+                )
+                for number, statuses in enumerate(feedbacks, start=1)
+            ),
+        )
+    before = _age(path)
+    # 実行
+    threads.drop_pending_feedback(root)
+    # 検証
+    assert [
+        [None if post.feedback is None else post.feedback.status for post in thread.posts]
+        for thread in threads.load_threads(root)
+    ] == expected
+    assert (_mtime(path) != before) is changed

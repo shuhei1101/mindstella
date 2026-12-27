@@ -712,17 +712,21 @@ def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeIte
     ]
 
 
-def test_check_workspace_when_workspace_rule_thread(
+def test_check_workspace_when_rule_thread(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_post: MakePost,
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """取り込み待ちのワークスペースルールへ向けたスレッドは壊れた参照にしない（正常系）。"""
+    """取り込み待ちのルールへ向けたスレッドは壊れた参照にしない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=False), target="workspace-rule"))
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", read=False), target="local-rule"),
+        make_thread("TH-2", make_post("TH-2-1", read=False), target="workspace-rule"),
+    )
     workspace = store.load_workspace(root)
     # 実行
     problems = checker.check_workspace(workspace)

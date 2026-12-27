@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
@@ -12,8 +13,10 @@ import read_point
 import state
 import workspace_id
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
+from json_values import as_dict
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from fixture_types import MakeWorkspace
@@ -154,17 +157,49 @@ def test_advance_read_seq_when_out_of_range(
     assert read_point.load_read_seq(root, state_root=state_root) == 3
 
 
-def test_save_migration_report_appends(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
+def _drop_kept_files(path: Path) -> None:
+    """報告から `kept_files` のキーを削除し、前のバージョンの形式にする。"""
+    report = as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))
+    path.write_text(json.dumps({key: value for key, value in report.items() if key != "kept_files"}), encoding="utf-8")
+
+
+def _keep_report(_path: Path) -> None:
+    """報告を変えない。"""
+
+
+KEPT_CLAUDE = {"path": "CLAUDE.md", "reason": "ほかのファイルを指すリンク"}
+KEPT_RULES = {"path": ".mindstella/rules.yaml", "reason": "決まりが残っている"}
+
+
+@pytest.mark.parametrize(
+    ("prepare", "expected_kept"),
+    [
+        pytest.param(_keep_report, [KEPT_CLAUDE, KEPT_RULES], id="with_kept_files"),
+        pytest.param(_drop_kept_files, [KEPT_CLAUDE, KEPT_RULES], id="old_format"),
+    ],
+)
+def test_save_migration_report_appends(
+    make_workspace: MakeWorkspace,
+    tmp_path: Path,
+    prepare: Callable[[Path], None],
+    expected_kept: list[dict[str, str]],
+) -> None:
     """通知していない報告に追加する（正常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
-    first: dict[str, object] = {"not_carried": [{"item": "D-1", "key": "attrs", "value": "a"}], "provisional": []}
+    first: dict[str, object] = {
+        "not_carried": [{"item": "D-1", "key": "attrs", "value": "a"}],
+        "provisional": [],
+        "kept_files": [KEPT_CLAUDE],
+    }
     second: dict[str, object] = {
         "not_carried": [{"item": "R-1", "key": "angles", "value": "b"}],
         "provisional": [{"file": ".mindstella/config.yaml", "key": "summary", "value": "workspace"}],
+        "kept_files": [KEPT_CLAUDE, KEPT_RULES],
     }
     read_point.save_migration_report(root, first, state_root=state_root)
+    prepare(state.workspace_dir(state_root, workspace_id.workspace_id_of(root)) / "migration.json")
     # 実行
     read_point.save_migration_report(root, second, state_root=state_root)
     # 検証
@@ -174,6 +209,7 @@ def test_save_migration_report_appends(make_workspace: MakeWorkspace, tmp_path: 
             {"item": "R-1", "key": "angles", "value": "b"},
         ],
         "provisional": [{"file": ".mindstella/config.yaml", "key": "summary", "value": "workspace"}],
+        "kept_files": expected_kept,
     }
 
 
