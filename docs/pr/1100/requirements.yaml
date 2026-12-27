@@ -33,23 +33,33 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 「ファイル構成」の表の mindstella-version.ini と project-index.yaml の行のリンク先を、移し替えの手順のページに変更し、文の主語を今の動作（常駐サーバーがワークスペースを開く際と再起動の際に移し替える）に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T21:00:36.131502+00:00'
   - page: docs/guide/変更履歴.mark.md
     new: false
     change: 'v0.2.0 の PR #21 の行のリンク先を、移し替えの手順のページに変更する。当時のコマンドの説明は変更しない'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T21:00:36.131502+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: スレッドの書き込みの並びと CLAUDE.md の本文へ Tab で移動し、矢印キーでスクロールできることを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T21:00:36.131502+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint の層の全件実行と個別実行の ruff のコマンドに --no-cache を付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T21:00:36.131502+00:00'
   - page: frontend/files.yml
     new: false
     change: tsconfig.json の行を追加し、type-check.lint.test.ts の関連の指す先を解決する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T21:00:36.131502+00:00'
 scope_out:
   - item: CLAUDE.md の画面とペインのスクロール位置の復元の確認
     reason: 同じペインの本文の要素が対象だが、目的が異なる
