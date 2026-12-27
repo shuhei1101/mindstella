@@ -85,10 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T02:28:45.489384+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: '#1074 の設計が合格した後に、用語集・公開ドキュメント・ワークスペースルールの原本を修正する'
+    status: done
+    note: 用語集・公開ドキュメント・ワークスペースルールの原本。plugins/mindstella/files.yml の実装のファイルの行は、実装の工程で修正する
     updated_by: planner
-    updated_at: '2026-12-26T18:27:49.061206+00:00'
+    updated_at: '2026-12-27T02:43:39.857746+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
