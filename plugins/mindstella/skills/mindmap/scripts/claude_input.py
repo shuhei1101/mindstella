@@ -44,7 +44,8 @@ CHOICE_INPUT_TEMPLATE = (
 )
 
 # 貼り付けの鍵を取ってから、生きているかの確認と tmux の 3 つのコマンドを打ち切るまでの秒数
-PASTE_DEADLINE_SEC = 0.5
+# 端末の負荷が高いと 0.5 秒を超え、貼った文字列が確定されずに残ったため、大きく取る（#1083 で見直すまでの暫定の値）
+PASTE_DEADLINE_SEC = 10.0
 
 # tmux の 3 つのコマンドを終えてから、届いたかの確認を打ち切るまでの秒数
 CONFIRM_DEADLINE_SEC = 5.0
