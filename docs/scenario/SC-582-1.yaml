@@ -1054,7 +1054,7 @@ scenarios:
   - name: 正常シナリオ（子の Claude が利用上限に達する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（起動元と、起動元の子の Claude の 2 つのプロセス。どちらも同じ環境変数を持ち、子の Claude は StopFailure（`rate_limit`）のフックを呼ぶ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（起動元と、起動元の子の Claude の 2 つのプロセス。どちらも同じ環境変数を持ち、子の Claude は StopFailure（`rate_limit`）のフックを、起動元はその後に Stop のフックを呼ぶ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -1076,15 +1076,19 @@ scenarios:
         CH->>HK: StopFailure（rate_limit）
         HK-->>CH: 何も出力しない
         APP->>MGR: MindStella のセッションの一覧を取得する
+        MGR-->>APP: 起動中（アカウント A・応答の途中）
+        CC->>HK: Stop
+        HK->>MGR: 応答の終わりを送信する
+        APP->>MGR: MindStella のセッションの一覧を取得する
         MGR-->>APP: 起動中（アカウント A）
       ```
 
       <!-- /map -->
     expected:
-      - Mock の claude-balancer が `exec` を、起動元の起動の 1 回のみ受けている
-      - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返却し、アカウントが A のままで、応答の途中のままである
-      - 起動元の Claude Code のプロセスと tmux のペインが残っている
-      - Webhook の Mock が要求を受けていない
+      - 子の Claude のフックが終わった時点で、『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返却し、アカウントが A のままで、応答の途中のままである
+      - 起動元が応答を終えた（Stop のフック）後も、『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返却し、アカウントが A のままである
+      - 起動元が応答を終えた後も、Mock の claude-balancer が `exec` を、起動元の起動の 1 回のみ受けている
+      - 起動元が応答を終えた後も、起動元の Claude Code のプロセスと tmux のペインが残っていて、Webhook の Mock が要求を受けていない
     test: test_normal_when_child_claude_rate_limited
 refs:
   - SC-531-1#
