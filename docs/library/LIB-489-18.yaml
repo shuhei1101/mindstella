@@ -30,7 +30,17 @@ upstream: facebook/react
 verification:
   state: 済
   date: '2026-11-04'
-  detail: vite build で frontend/ を束ね、Storybook（react-vite）でトップバーの 47 の状態と概要の画面がコンソールのエラー無く描かれること、Vitest + Testing Library の 22 件が通ることを確かめた
+  detail: |-
+    vite build で frontend/ を束ね、Storybook（react-vite）でトップバーの 47 の状態と概要の画面がコンソールのエラー無く描かれること、Vitest + Testing Library の 22 件が通ることを確かめた。
+
+    2026-12-28 に、後片付けと ref の実行順を 19.3.1 の開発用のビルドと jsdom で測定した。後片付けで共有の ref を `null` で呼ぶ部品 A から、同じ ref を要素に指定した部品 B へ切り替えた。
+
+    | 部品 A の後片付け | 切り替えの実行順 |
+    | --- | --- |
+    | `useEffect` | `ref(B の要素)` → 後片付けの `ref(null)` |
+    | `useLayoutEffect` | 後片付けの `ref(null)` → `ref(B の要素)` |
+
+    再現コードは、1 つの親が A と B を `useState` で切り替え、`act` の中で更新する最小の構成とした。実際の画面との差は、StrictMode・ルーター・`<mdmark-view>` を使用しない点
 license: MIT
 official_url: https://react.dev/
 docs_url: https://react.dev/reference/react
