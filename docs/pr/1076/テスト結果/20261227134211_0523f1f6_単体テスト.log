@@ -1,4 +1,4 @@
-$ pytest -v tests/unit （b39714c7）
+$ pytest -v tests/unit （0523f1f6）
 ============================= test session starts ==============================
 platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/.venv/bin/python
 cachedir: .pytest_cache
@@ -3571,10 +3571,10 @@ tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refus
     super().__init__(match=match, check=check)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-============ 3552 passed, 1 skipped, 5 warnings in 74.55s (0:01:14) ============
+============ 3552 passed, 1 skipped, 5 warnings in 71.36s (0:01:11) ============
 exit 0
 
-$ npx vitest run （b39714c7）
+$ npx vitest run （0523f1f6）
 
  RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075
 
@@ -3653,24 +3653,10 @@ Not implemented: HTMLCanvasElement's getContext() method: without installing the
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
 
  Test Files  185 passed (185)
       Tests  2276 passed (2276)
-   Start at  13:38:17
-   Duration  94.23s (tests 44%, environment 23%, setup 21%, import 9%, transform 3%, worker 1%)
+   Start at  13:42:11
+   Duration  83.31s (tests 41%, environment 24%, setup 21%, import 9%, transform 3%, worker 1%)
 
 exit 0
