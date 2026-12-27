@@ -1544,6 +1544,7 @@ def test_term_tip_closed_when_focus_lost(page: Page, write_preview: WritePreview
     assert main is not None
     page.mouse.click(main["x"] + 20, main["y"] + main["height"] - 20)
     # 検証
+    assert cast("object", page.evaluate("document.activeElement === document.body")) is True
     expect(_shown_tip(page)).to_have_count(0)
     expect(panel).to_be_visible()
 

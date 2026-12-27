@@ -892,9 +892,16 @@ def test_normal_when_search(make_workspace: MakeWorkspace, call_tool: CallTool, 
     assert page.get_attribute(CURRENT_TAB, "data-tab") == "tasks"
 
 
+# URL の search params のキーと値の組が、指定した search params と過不足なく一致するか
+SAME_SEARCH_PARAMS_JS = """(params) => {
+    const sorted = (search) => JSON.stringify([...new URLSearchParams(search)].sort());
+    return sorted(location.search) === sorted(params);
+}"""
+
+
 def _wait_search_params(page: Page, params: str) -> None:
-    """URL の search params（復号した値）が params になるまで待つ。"""
-    page.wait_for_function("(params) => decodeURIComponent(location.search) === params", arg=params)
+    """URL の search params のキーと値の組が params と一致するまで待つ（並びは比べない）。"""
+    page.wait_for_function(SAME_SEARCH_PARAMS_JS, arg=params)
 
 
 def _search_and_open(page: Page, item: str) -> None:
@@ -1024,7 +1031,7 @@ def test_normal_when_voice_item_in_trail(
     form = page.locator("form[data-id='D-1']")
     start_recording(form)
     detail = page.get_by_role("complementary", name="詳細")
-    page.locator("main mdmark-view [data-key='D-2']").click()
+    page.locator("main .mdmark-view-card[data-key='D-2']").click()
     expect(detail).to_contain_text("画面の分け方")
     before = _history_length(page)
     # 実行（音声入力中の表示を押す）
