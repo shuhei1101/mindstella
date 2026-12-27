@@ -355,7 +355,7 @@ classes:
                   - `[ERROR]` `mindstella.input_record.read_failed`
              3. 見回りの場合、次のどれかなら `None` を返却する。該当しなければ、今の送信の件数の文字列を返却する
                 - `status` が `running` でない・クローズ待ち・取り込んでいない送信が無い
-                - `responding` が真・応答の始まりを待っている（`responses.observe` が `idle` でない）
+                - `responding` が真・応答の始まりを待っている（`responses.observe` が `idle` でない。`recorded` には『state.py』の `is_responding` を呼ぶ関数を指定する）
                 - `read_input_record` の値が `retry_from` と違う（待つ間に別の入力が行われた）
           2. `on_judged` で、このセッションの `_positions` を削除してから `update_input_record` を呼ぶ
              - 利用者の送信なら、`reset_for_sends` を適用する

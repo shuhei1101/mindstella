@@ -639,7 +639,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ偽（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ。`interrupt` は `responding` を偽にし、`source` が `user` なら、入力の状況があるときに `interrupted_prompt_id` を入れる（『[input_records.py](id:MOD-1086-1)』の `update_input_record`）。`prompt_submit` は、`response_started` が `notice` を返却したときに `last_input.delivered` を真にする。`prompt_submit`・`session_start`・`session_end` で、応答の始まりを `ctx.input_targets.responses` に記録する。`interrupt` では `_commit_pending` を呼ばない
+    summary: IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ偽（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ。`interrupt` は `responding` を偽にし、`source` が `user` なら、入力の状況があるときに `interrupted_prompt_id` を入れる（『[input_records.py](id:MOD-1086-1)』の `update_input_record`）。`prompt_submit` は、`response_started` が `notice` を返却したときに `last_input.delivered` を真にする。`prompt_submit`・`session_end` と、起動でない `session_start` で、応答の始まりを `ctx.input_targets.responses` に記録する。起動の `session_start`（`source` が `startup`・`resume`）では、`session.json` を書き換える前に `input_confirmed` を `other` で呼び、最初の入力の応答を待つ（IF-531-4 の制約の ②）。`interrupt` では `_commit_pending` を呼ばない
     side_effects: '`session.json` を書く。`session_end` では停止の通知のスレッドを起動することがある'
     args:
       - name: session_id
@@ -727,6 +727,12 @@ functions:
         condition: '`delivered` が偽の入力の状況。`parametrize`: 通知の確定の後の `prompt_submit` / ほかの入力の確定の後の `prompt_submit` / 確定の記録が無い `prompt_submit`'
         mock: なし
         expected: '`delivered` が真 / 偽 / 偽'
+      - name: test_record_event_when_launched
+        case: 正常
+        summary: 起動の登録が見える前から、最初の入力の応答を待つ
+        condition: '`parametrize`: `source` が `startup` / `resume` / `clear` の `session_start`'
+        mock: '`state.update_session` を、呼ばれた時点の応答の段階を記録してから本物を呼ぶ関数にする'
+        expected: '`session.json` を書き換える直前と、記録し終えた後の応答の段階が、どちらも `responding` / `responding` / `idle`'
   - name: notify_stopped
     title: 停止を通知する
     kind: 関数
@@ -1726,7 +1732,7 @@ functions:
          - 確認が `subprocess.TimeoutExpired`・`OSError` で終わった場合は、終わっていると断定できないため、`alive` を真、画面を `None` として 3 へ進む
            - `[WARNING]` `mindstella.session.pane_check_failed`（ワークスペースの ID・例外の種類）
       2. ペインの画面を参照する（『claude_input.py』の `read_screen`。打ち切りは `ctx.input_targets.paste_timeout`）。ペインの記録が無いか参照できなければ `None` とする
-      3. 応答中の表示を判別し（『claude_screen.py』の `is_responding`）、`ctx.input_targets.responses.observe` で段階を求める
+      3. 応答中の表示を判別し（『claude_screen.py』の `is_responding`）、`ctx.input_targets.responses.observe` で段階を求める。`recorded` には、今の `session.json` を参照する関数（『state.py』の `is_responding`）を指定する（`current` は、画面を参照している間に応答が始まると更新前の値になる）
       4. `end_missed` なら、`session.json` の `responding` を偽に書き換え、`idle` とする。`session` が変わっていれば書き換えない
          - `[WARNING]` `mindstella.session.end_hook_missed`（ワークスペースの ID・MindStella のセッションの ID）
     unit_tests:
@@ -1755,6 +1761,12 @@ functions:
         mock: '`TmuxCommandRunner`'
         expected: 例外を送出せず、`alive` が真、`screen` が `None`。`phase` が `idle` / `responding`
         exception: tmux の時間切れか起動の失敗
+      - name: test_check_response_when_started_during_check
+        case: 正常
+        summary: 画面を参照している間に応答が始まっても、応答の途中と判定する
+        condition: '`input_confirmed` の後。画面を参照している間に `prompt_submit` を記録し、応答中の表示が無い画面を返却する'
+        mock: '`claude_input.read_screen`'
+        expected: '`phase` が `responding`'
   - name: _wait_last_write
     title: 応答の終了を待つ
     kind: 関数

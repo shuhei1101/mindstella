@@ -196,10 +196,10 @@ classes:
             passing: positional
             description: MindStella のセッションの ID
           - name: recorded
-            type: bool
+            type: Callable[[], bool]
             required: true
             passing: keyword
-            description: '`session.json` の `responding`'
+            description: '今の `session.json` の `responding` を参照する関数'
           - name: showing
             type: bool | None
             required: true
@@ -209,12 +209,13 @@ classes:
           type: ResponsePhase
           description: 応答の段階
         process: |-
-          1. `recorded` が真の場合
+          1. 入力の確定の記録を参照してから、`recorded` を呼ぶ。応答の始まりは、`responding` を真にした後に確定の記録を削除するため、この順に参照すればどちらかに必ず現れる
+          2. `recorded` の戻り値が真の場合
              - `showing` が偽でなければ、`_quiet_since` の記録を削除して `responding` を返却する
              - 偽なら、最初に見つけた時刻を `_quiet_since` に記録し、`stall_timeout` が過ぎていれば記録を削除して `end_missed`、過ぎていなければ `responding` を返却する
-          2. `recorded` が偽の場合、`_quiet_since` の記録を削除する
+          3. `recorded` の戻り値が偽の場合、`_quiet_since` の記録を削除する
              - `showing` が真なら `responding` を返却する
-             - 入力の確定から `start_timeout` が過ぎていなければ `responding`、過ぎていれば記録を削除して `idle` を返却する
+             - 入力の確定から `start_timeout` が過ぎていなければ `responding`、過ぎていれば記録を削除して `idle` を返却する。確定の記録は 1 で参照した値で判定し、その後に新しい入力が確定していれば削除しない
         unit_tests:
           - name: test_observe
             case: 正常
@@ -234,6 +235,18 @@ classes:
             condition: '記録が真で表示なしを、`stall_timeout` の前・後に観測する。`parametrize`: 続けて観測する / 途中に表示ありを 1 回挟む'
             mock: '`clock`'
             expected: 2 回目が `end_missed` / `responding`
+          - name: test_observe_when_started_during_read
+            case: 正常
+            summary: 記録を参照する直前に応答が始まっても、応答の途中にする
+            condition: '`input_confirmed` の後。`recorded` が、`response_started` を呼んでから偽を返却する'
+            mock: なし
+            expected: '`responding`'
+          - name: test_observe_when_confirmed_during_read
+            case: 正常
+            summary: 記録を参照する間に新しい入力を確定したら、その待ちを残す
+            condition: 前の確定から `start_timeout` が過ぎた後。`recorded` が、`input_confirmed` を呼んでから偽を返却する
+            mock: '`clock`'
+            expected: 次の `observe` が `responding`
 refs:
   - IF-531-4#
   - NFR-489-1#

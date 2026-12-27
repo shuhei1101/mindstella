@@ -808,6 +808,39 @@ functions:
         condition: 2 つのスレッドが、それぞれ別のキーを 50 回ずつ書き換える
         mock: なし
         expected: 両方の最後の値が残る
+  - name: is_responding
+    title: 応答の途中の記録があるかを参照する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: MindStella のセッションを再起動する
+    scope: public
+    summary: 今の `session.json` に、指定した MindStella のセッションの応答の途中の記録（`responding`）があるかを返却する。セッションが変わったか、`session.json` が無ければ偽
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: MindStella のセッションの ID
+    returns:
+      type: bool
+      description: 応答の途中の記録があるか
+    unit_tests:
+      - name: test_is_responding
+        case: 正常
+        summary: 指定したセッションの、応答の途中の記録だけを真にする
+        condition: '`parametrize`: `responding` が真 / 偽 / 別のセッションで真 / `session.json` が無い'
+        mock: なし
+        expected: '`True` / `False` / `False` / `False`'
 notes:
   書き方: どのファイルも同じフォルダの一時ファイルに書いてから `os.replace` で置き換える。JSON は標準の `json`、`workspaces.yaml` は PyYAML で読み書きする
   ログ: |
