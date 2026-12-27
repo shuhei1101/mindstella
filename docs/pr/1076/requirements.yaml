@@ -957,3 +957,9 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-27T02:43:41.934322+00:00'
+  - page: docs/module/MOD-540-2.py.yaml
+    new: false
+    change: develop から取り込んだ定数 GIT_TIMEOUT_SEC の行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T06:46:53.335617+00:00'
