@@ -1,6 +1,6 @@
 id: MOD-489-144
 title: サーバー / ClaudeCodeへの入力 / claude_input.py
-lead: ツールの呼び出しが運んだセッションの値を読み、ワークスペースごとに宛先を持つ。まとめて送信した後に、そのワークスペースを指して最後にツールを呼んだセッションが生きているかを確かめてからペインへ 1 行の文字列を貼り、Claude Code の会話の記録に入ったかを確かめる。tmux と ps を子プロセスで呼び、会話の記録（jsonl）を読む。
+lead: ツールの呼び出しが運んだセッションの値を読み、ワークスペースごとに宛先を持つ。まとめて送信した後に、そのワークスペースを指して最後にツールを呼んだセッションが生きているかを確かめてからペインへ件数の 1 行（ターンプロンプトがあれば、その本文を続けた文字列）を貼り、Claude Code の会話の記録に入ったかを確かめる。tmux と ps を子プロセスで呼び、会話の記録（jsonl）を読む。
 test_files:
   - tests/unit/scripts/test_claude_input.py
 directory: |-
@@ -164,7 +164,7 @@ classes:
       - name: enter
         title: 宛先へ入力する
         kind: メソッド
-        summary: そのワークスペースの宛先へ、届いた件数の 1 行を入力する
+        summary: そのワークスペースの宛先へ、届いた件数の 1 行と、あればターンプロンプトを入力する
         args:
           - name: root
             type: Path
@@ -186,9 +186,9 @@ classes:
           type: bool
           description: 会話の記録に入ったと確かめたか（応答の `entered`）
         process: |-
-          1. 毎回守らせる決まりを参照する（『rules.py』の `load_rules(root)`。入力するたびに参照する）。`target_of(root)` を引く。`None` なら `enter_to_claude(None, count, choices=choices, rules=決まり, pane_lock=None, paste_lock=_paste_lock)` を返す
+          1. ターンプロンプトを参照する（『prompt_files.py』の `load_prompts(TURN_PROMPTS_FILE, root)` を `join_prompts` でつなぐ。入力するたびに参照する）。`target_of(root)` を引く。`None` なら `enter_to_claude(None, count, choices=choices, turn_prompt=つないだ本文, pane_lock=None, paste_lock=_paste_lock)` を返す
           2. ペインの入力の鍵を引く（`pane_lock(target.socket, target.pane)`）
-          3. `enter_to_claude(target, count, choices=choices, rules=決まり, pane_lock=その鍵, paste_lock=_paste_lock)` を返す
+          3. `enter_to_claude(target, count, choices=choices, turn_prompt=つないだ本文, pane_lock=その鍵, paste_lock=_paste_lock)` を返す
         unit_tests:
           - name: test_enter
             case: 正常
@@ -196,6 +196,12 @@ classes:
             condition: 空の台帳で `enter(tmp_path, 1)`
             mock: '`subprocess.run`（`claude_input` モジュールの参照を monkeypatch し、呼ばれたかを記録する）'
             expected: 偽を返し、`subprocess.run` が呼ばれない
+          - name: test_enter_with_turn_prompt
+            case: 正常
+            summary: 呼ぶたびに、共通とワークスペースのターンプロンプトを読み込んで指定する
+            condition: '`parametrize`: 共通の `turn-prompts.md` のみ / 共通とワークスペースの両方 / どちらも無く `session-prompts.md` のみ。`remember` した宛先へ `enter` した後、ファイルを書き換えてもう一度 `enter` する'
+            mock: '`enter_to_claude`（渡された `turn_prompt` を控える）'
+            expected: 共通の本文 / 共通・空行・ワークスペースの本文 / 空文字。2 回目は書き換えた後の本文
           - name: test_enter_when_pane_lock
             case: 正常
             summary: 同じペインには同じ入力の鍵、別のペインには別の入力の鍵を渡し、貼り付けの鍵は 1 本
@@ -346,12 +352,12 @@ constants:
     usecase: コメントを選んで送信する
     summary: '案の選択だけを送信したときに貼る 1 行（PR #723 の確認ログ）'
     value: '"[mindstella] ユーザーからの案の選択が {choices} 件届きました。再読み込みしてください。"'
-  - name: RULES_HEADING
-    title: 決まりの見出しの行
+  - name: TURN_PROMPT_HEADING
+    title: ターンプロンプトの見出しの行
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     usecase: コメントを選んで送信する
-    summary: 入力の件数の 1 行の後ろに続ける、毎回守らせる決まりの見出しの行（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
-    value: '"必ず守ること:"'
+    summary: 入力の件数の 1 行の後ろに空行を挟んで続ける、ターンプロンプトの見出しの行（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
+    value: '"## ターンプロンプト"'
   - name: TIMEOUT_REASON
     title: 時間切れの理由
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
@@ -532,7 +538,7 @@ functions:
     title: 入力する文字列
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     usecase: コメントを選んで送信する
-    summary: 件数を入れた入力の 1 行と、毎回守らせる決まりがあれば続けて「必ず守ること」の行を返却する（案の選択が無ければ `INPUT_TEMPLATE`、コメントと案の選択があれば `MIXED_INPUT_TEMPLATE`、案の選択だけなら `CHOICE_INPUT_TEMPLATE`）
+    summary: 件数を入れた入力の 1 行と、ターンプロンプトがあれば見出しと本文を続けた文字列を返却する（案の選択が無ければ `INPUT_TEMPLATE`、コメントと案の選択があれば `MIXED_INPUT_TEMPLATE`、案の選択だけなら `CHOICE_INPUT_TEMPLATE`）
     kind: 関数
     scope: public
     args:
@@ -547,19 +553,19 @@ functions:
         default: '0'
         passing: keyword
         description: 届いた案の選択の件数（まとめて送信した応答の `items` のうち `decision` を持つ件数）
-      - name: rules
-        type: Sequence[Rule]
+      - name: turn_prompt
+        type: str
         required: false
-        default: ()
+        default: "''"
         passing: keyword
-        description: 毎回守らせる決まり（『rules.py』の `load_rules` の結果）
+        description: ターンプロンプトの本文（『prompt_files.py』の `join_prompts` の結果）。無ければ空文字
     returns:
       type: str
-      description: 決まりが無ければ改行を含まない 1 行。あれば件数の 1 行に `\n` で決まりの行を続けた文字列（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
+      description: 1 行目が件数の行の文字列。ターンプロンプトが無ければ改行を含まない 1 行（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
     process: |-
       1. 件数の 1 行を決める。`choices` が 0 なら `INPUT_TEMPLATE.format(count=count)`、`count` が 0 なら `CHOICE_INPUT_TEMPLATE.format(choices=choices)`、それ以外は `MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)`
-      2. `rules` が空なら 1. の 1 行を返す
-      3. 1. の 1 行に、`RULES_HEADING` の行と、決まりごとに `- {content}` の行（`note` があれば続けて `  {note}` の行）を `\n` でつないで返す
+      2. `turn_prompt` が空文字なら 1. の 1 行を返却する
+      3. 1. の 1 行・`TURN_PROMPT_HEADING`・`turn_prompt` を `\n\n` でつないで返却する
     unit_tests:
       - name: test_input_text
         case: 正常
@@ -573,12 +579,12 @@ functions:
         condition: '`parametrize`: `count=2, choices=3` / `count=0, choices=3`'
         mock: なし
         expected: '`[mindstella] ユーザーからのコメントが 2 件と案の選択が 3 件届きました。再読み込みしてください。` / `[mindstella] ユーザーからの案の選択が 3 件届きました。再読み込みしてください。`'
-      - name: test_input_text_with_rules
+      - name: test_input_text_with_turn_prompt
         case: 正常
-        summary: 決まりがあれば件数の 1 行に続けて並べる
-        condition: '`count=2`、`rules` が「返信で聞かない」（補足「検討事項に挙げる」）・「スレッドをクローズする」の 2 件'
+        summary: ターンプロンプトがあれば、件数の 1 行に見出しと本文を続ける
+        condition: '`count=2`、`turn_prompt` が `返信で聞かない\n\n{count} はそのまま`'
         mock: なし
-        expected: '`[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。\n必ず守ること:\n- 返信で聞かない\n  検討事項に挙げる\n- スレッドをクローズする`'
+        expected: '`[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。\n\n## ターンプロンプト\n\n返信で聞かない\n\n{count} はそのまま`'
   - name: snapshot_sizes
     title: 会話の記録の大きさの控え
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
@@ -722,7 +728,7 @@ functions:
     title: Claude Code への入力
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     usecase: コメントを選んで送信する
-    summary: 宛先が生きていれば届いた件数（コメントと案の選択）の 1 行をペインへ貼り、上限までに会話の記録に入ったかを返す。入力できなかった理由を記録する
+    summary: 宛先が生きていれば、届いた件数（コメントと案の選択）の 1 行と、あればターンプロンプトを 1 回でペインへ貼り、上限までに会話の記録に入ったかを返す。入力できなかった理由を記録する
     kind: 関数
     scope: public
     thread_safe: true
@@ -778,12 +784,12 @@ functions:
         default: '0'
         passing: keyword
         description: 届いた案の選択の件数（`input_text` へ渡す）
-      - name: rules
-        type: Sequence[Rule]
+      - name: turn_prompt
+        type: str
         required: false
-        default: ()
+        default: "''"
         passing: keyword
-        description: 毎回守らせる決まり（`input_text` へ指定する）
+        description: ターンプロンプトの本文（`input_text` へ指定する）
     returns:
       type: bool
       description: 会話の記録に入った（または待ち行列に入った）と確かめたか（応答の `entered`）
@@ -796,11 +802,11 @@ functions:
          1. 宛先が生きているかを確かめる（`is_session_alive(target, deadline=deadline, proc_dir=proc_dir)`）
             - 理由が返った場合、tmux へ貼らずに偽を返す
               - `[WARNING]` 宛先のセッションが終わったため Claude Code へ入力しない（理由）
-         2. `paste_to_pane(target, input_text(count, choices=choices, rules=rules), deadline=deadline)` を呼ぶ
+         2. `paste_to_pane(target, input_text(count, choices=choices, turn_prompt=turn_prompt), deadline=deadline)` を呼ぶ
             - 理由が返った場合、偽を返す
               - `[WARNING]` Claude Code へ入力できない（理由）
       5. `paste_lock` を離してから、`confirm_deadline` を `clock() + CONFIRM_DEADLINE_SEC` にする
-      6. `confirm_deadline` まで、`transcript_dirs` を再取得して `find_delivery` を呼び、真なら真を返し、偽なら `min(DELIVERY_POLL_SEC, 残り)` 待って再読み込みする（名前が上限を超えるとき、新しい会話のフォルダが貼った後に作られても拾う）。待った秒の合計も `CONFIRM_DEADLINE_SEC` を超えない
+      6. `confirm_deadline` まで、`transcript_dirs` を再取得して、入力した文字列の 1 行目（件数の行）を `text` に指定した `find_delivery` を呼び、真なら真を返し、偽なら `min(DELIVERY_POLL_SEC, 残り)` 待って再読み込みする（名前が上限を超えるとき、新しい会話のフォルダが貼った後に作られても拾う）。待った秒の合計も `CONFIRM_DEADLINE_SEC` を超えない
       7. 偽を返す
          - `[WARNING]` Claude Code の会話の記録に入力が入らない（`CONFIRM_DEADLINE_SEC` 秒）
     unit_tests:
@@ -810,6 +816,12 @@ functions:
         condition: '`proc_dir` は無いフォルダ。送信先。`run` は `ps`・`display-message` に生きている宛先の値を返し、tmux の 3 つのコマンドに終了コード 0 を返し、`send-keys` を受けたときに会話の記録のフォルダの jsonl へ `cwd` が一致し本文が入力の文字列の user の行を追記する'
         mock: '`run`・`clock`・`sleep`'
         expected: 真を返し、`load-buffer` の標準入力が `input_text(2)`（`count=2`）
+      - name: test_enter_to_claude_with_turn_prompt
+        case: 正常
+        summary: ターンプロンプトを含む入力を 1 回で貼り、件数の行で届いたかを判定する
+        condition: '`turn_prompt` が 2 行の文。ほかは `test_enter_to_claude` と同じで、会話の記録へ追記する本文は件数の行のみを含む'
+        mock: '`run`・`clock`・`sleep`'
+        expected: 真を返却し、`load-buffer` が 1 回で、標準入力が件数の行・見出し・2 行の文を持つ
       - name: test_enter_to_claude_when_outside_tmux
         case: 正常
         summary: 送信先が無ければ ps・tmux を呼ばずに偽

@@ -1,0 +1,114 @@
+id: MOD-1076-3
+title: サーバー / 移行 / move_workspace_rule_to_local.py
+lead: v0.14.0 の 19 手順目の変換。直下の CLAUDE.md のうち、MindStella の決まりのファイルのみを、中身を変えずに CLAUDE.local.md へ改名する。改名しないファイルは、理由を移し替えの報告に返却する。標準ライブラリのみを使用する。
+visibility: internal
+constants:
+  - name: SOURCE_FILE
+    title: 改名する前のファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    summary: ワークスペースの直下のファイル名
+    value: '"CLAUDE.md"'
+  - name: LOCAL_FILE
+    title: 改名した後のファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    summary: ワークスペースの直下のファイル名
+    value: '"CLAUDE.local.md"'
+  - name: ORIGINAL_SUFFIX
+    title: 原本のパスの末尾
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    summary: リンクに記録された向き先の末尾がこの値と一致するリンクを、原本を指すリンクとして扱う（『workspace_rule.py』の `WORKSPACE_RULE_SOURCE` と同じ値）
+    value: '"/plugins/mindstella/content/workspace-rules.md"'
+  - name: RULE_HEADINGS
+    title: 決まりのファイルの見出し
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    summary: 取り込みの行と空行を除いた最初の行がこのどちらかなら、MindStella の決まりのファイルとして扱う
+    value: '("# ワークスペースルール", "# ローカルルール")'
+  - name: KEPT_FILE_PREFIX
+    title: 残したファイルの報告の行の先頭
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    summary: 『migrator.py』の `KEPT_FILE_PREFIX` と同じ値
+    value: '"kept_file: "'
+functions:
+  - name: move_workspace_rule_to_local.migrate
+    title: 直下の CLAUDE.md の改名
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: 直下の CLAUDE.md が MindStella の決まりのファイルで、CLAUDE.local.md が無ければ改名する。そのほかは変えずに、理由を報告の行にする
+    side_effects: 直下の CLAUDE.md を CLAUDE.local.md へ改名する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: tuple[list[str], list[str]]
+      description: '変えたファイル（改名した場合のみ `["CLAUDE.md", "CLAUDE.local.md"]`）と、報告の行（改名しなかったファイルがある場合のみ `["kept_file: CLAUDE.md: {理由}"]`。移行が `kept_files` にする）'
+    process: |-
+      1. CLAUDE.md が無い場合（`os.path.lexists`）と、原本を指すリンクの場合、空の組を返却する
+      2. 次の順で最初に該当した理由の報告の行を返却し、どちらのファイルも変えない
+
+      | 場合 | 理由 |
+      | --- | --- |
+      | リンク | ほかのファイルを指すリンクのため、CLAUDE.local.md へ改名しませんでした |
+      | ファイルでない | ファイルでないため、CLAUDE.local.md へ改名しませんでした |
+      | UTF-8 として参照できない | 参照できないため、CLAUDE.local.md へ改名しませんでした（{例外のメッセージ}） |
+      | 決まりのファイルでない（`_is_rule_file`） | MindStella の決まりのファイルでないため、CLAUDE.local.md へ改名しませんでした |
+      | CLAUDE.local.md がある（`os.path.lexists`） | CLAUDE.local.md が既にあるため、改名しませんでした |
+
+      3. `os.rename` で CLAUDE.local.md へ改名し、変えたファイルを返却する
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: 決まりのファイルを、中身を変えずに改名する
+        condition: '改行が CRLF の CLAUDE.md。`parametrize`: 見出し `# ワークスペースルール` の表 / 取り込みの行と空行の後に見出し `# ローカルルール` の表 / 取り込みの行のみ / 先頭に BOM を持つ見出し `# ワークスペースルール` の表'
+        mock: なし（`tmp_path`）
+        expected: CLAUDE.local.md のバイト列が呼ぶ前の CLAUDE.md と同じで、CLAUDE.md が無い。戻り値が `(["CLAUDE.md", "CLAUDE.local.md"], [])`
+      - name: test_migrate_when_kept
+        case: 正常
+        summary: 改名しないファイルは変えずに理由を報告する
+        condition: '`parametrize`: 見出しで始まらない説明の CLAUDE.md / 説明の後ろに見出し `# ワークスペースルール` / 空のファイル / UTF-8 でないバイト列 / フォルダ / 見出し `# ワークスペースルール` のほかのファイルを指すリンク / 向き先の無いほかのファイルへのリンク / 決まりのファイルと、通常のファイルの CLAUDE.local.md / 決まりのファイルと、向き先の無いリンクの CLAUDE.local.md'
+        mock: なし
+        expected: '直下が呼ぶ前と同じ。変えたファイルが空で、報告が `kept_file: CLAUDE.md: ` で始まり、表の理由を持つ 1 行'
+      - name: test_migrate_when_nothing
+        case: 正常
+        summary: 対象が無ければ何もせず、もう一度当てても変わらない
+        condition: '`parametrize`: CLAUDE.md が無い / 原本を指すリンク / 向き先の無い原本を指すリンク / `test_migrate` の後にもう一度当てる'
+        mock: なし
+        expected: 戻り値が `([], [])` で、直下が呼ぶ前と同じ
+  - name: _is_rule_file
+    title: MindStella の決まりのファイルか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    usecase: 記録の形式の移行
+    scope: internal
+    summary: 先頭の取り込みの行（`@` で始まる行）と空行を除いた最初の行が `RULE_HEADINGS` のどれかと一致するか、取り込みの行のみのファイルかを返却する。空行のみのファイルは偽にする（単体テストは `migrate` が持つ）
+    args:
+      - name: body
+        type: str
+        required: true
+        passing: positional
+        description: 本文（先頭の BOM を除いた文字列）
+    returns:
+      type: bool
+      description: 決まりのファイルなら真
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+  - ER-489-1#
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `move_workspace_rule_to_local.migrate` | migrate・rename・改名・CLAUDE.md | 操作 `rename_file`、『rename_source_config.py』（中身を変えずに改名する） | 別途新規作成する。`rename_file` は中身とリンクを見分けず、改名先があると失敗にする。ファイルごとに見分け方が異なるため、既存の変換を広げない |
+    | `_is_rule_file`・`RULE_HEADINGS` | 見出し・取り込みの行・`@` | 『workspace_rule.py』の `update_local_rule_imports` の行の判定 | 別途新規作成する。変換はプラグインのモジュールを import しない（規約『移し替えの手順の追加』） |
+    | `ORIGINAL_SUFFIX`・`KEPT_FILE_PREFIX` | workspace-rules・kept_file | 『workspace_rule.py』・『migrator.py』の同じ値の定数 | 別途新規作成する。上の行と同じ理由で、値を自分で持つ |
+test_files:
+  - tests/unit/scripts/test_move_workspace_rule_to_local.py

@@ -64,8 +64,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: 共通の決まりのファイルが無ければ作り、ID の一覧が無ければ再作成し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない
-    side_effects: '共通の決まりのファイル（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）と `workspaces.yaml` を作ることがある（隔てた起動では作らない）。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
+    summary: 前のバージョンの決まりが残っていればログに記録し、ID の一覧が無ければ再作成し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない
+    side_effects: '`workspaces.yaml` を作ることがある（隔てた起動では作らない）。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
     args:
       - name: ctx
         type: ResidentContext
@@ -76,7 +76,9 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る（『rules.py』の `ensure_common_rules(os.environ)`。作れないときは関数が記録して偽を返し、例外を送出しない）
+      1. 『prompt_files.py』の `has_old_rules` で、共通の `rules.yaml`（`common_file_path(os.environ, OLD_RULES_FILE)`）に決まりが残っているかを判定する。ファイルは変えない
+         - 残っている場合
+           - `[WARNING]` `mindstella.startup.old_rules_remain`: 使用しない決まりが残っている（パス・同じフォルダの `session-prompts.md` か `turn-prompts.md` に記載する案内）
       2. 状態のフォルダに ID の一覧が無ければ再作成する（`rebuild_ids_if_missing`）
          - 隔てた起動（`is_isolated(os.environ)`）の場合、再作成を飛ばして 3 へ進む
            - `[INFO]` 隔てた起動のため処理を飛ばした（処理 `rebuild_ids`）
@@ -94,13 +96,20 @@ functions:
            - `[ERROR]` ID の一覧を読めず移し替え待ちにしなかった（例外の種類・理由）
     callees:
       - MOD-531-4#functions[watch_crashes_once]
+      - MOD-752-2#functions[has_old_rules]
     unit_tests:
       - name: test_reconcile_before_listen
         case: 正常
         summary: 再作成の後に照合する
-        condition: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える'
-        mock: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
-        expected: 決まりのファイル → 再作成 → 照合の順に 1 回ずつ呼ばれる
+        condition: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える'
+        mock: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
+        expected: 決まりの確認 → 再作成 → 照合の順に 1 回ずつ呼ばれる
+      - name: test_reconcile_before_listen_when_old_rules_remain
+        case: 正常
+        summary: 前のバージョンの決まりが残っていれば記録し、ファイルを作らない・変えない
+        condition: '`XDG_CONFIG_HOME` を一時フォルダにする。`parametrize`: `mindstella/rules.yaml` に決まり 1 件 / `rules` が空の並び / 無い'
+        mock: '`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）・`caplog`'
+        expected: '`mindstella.startup.old_rules_remain` の `WARNING` の記録が 1 件で、パス・`session-prompts.md`・`turn-prompts.md` を含む / 0 件 / 0 件。`mindstella/` の下のファイルが呼ぶ前と同じ'
       - name: test_reconcile_before_listen_when_ids_unreadable
         case: 正常
         summary: ID の一覧が読めなければ照合を飛ばして戻る
@@ -122,9 +131,9 @@ functions:
       - name: test_reconcile_before_listen_when_isolated
         case: 正常
         summary: 隔てた起動では再作成を飛ばして照合する
-        condition: 環境変数 `MINDSTELLA_ISOLATED` が `1`。`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える
-        mock: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
-        expected: 決まりのファイル → 照合の順に 1 回ずつ呼ばれ、`rebuild_ids_if_missing` は呼ばれない。処理 `rebuild_ids` の `INFO` の記録が 1 件ある
+        condition: 環境変数 `MINDSTELLA_ISOLATED` が `1`。`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える
+        mock: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
+        expected: 決まりの確認 → 照合の順に 1 回ずつ呼ばれ、`rebuild_ids_if_missing` は呼ばれない。処理 `rebuild_ids` の `INFO` の記録が 1 件ある
       - name: test_reconcile_before_listen_when_arms_gate
         case: 正常
         summary: ID の一覧の全ての ID を移し替え待ちにする
@@ -135,7 +144,7 @@ functions:
         case: 正常
         summary: ID の一覧を読めない記録は traceback を付けずに 1 件
         condition: '`workspaces.yaml` が `ids: [a, b`'
-        mock: '`rules.ensure_common_rules`（monkeypatch）'
+        mock: '`prompt_files.has_old_rules`（monkeypatch）'
         expected: イベント名 `mindstella.startup.ids_unreadable` の `ERROR` の記録が 1 件で、`exc_info` を持たず、理由に `line 1, column 6` を含む
   - name: rebuild_ids_if_missing
     title: ID の一覧の再作成

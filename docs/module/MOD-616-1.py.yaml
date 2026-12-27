@@ -35,7 +35,7 @@ data_models:
       - name: repository_path
         type: str | None
         default: None
-        description: '`repository.path` の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ `None`（共通の決まりの原本を取り込まない）'
+        description: '`repository.path` の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ `None`（ワークスペースルールのリンクを配置しない）'
     methods:
       - name: query_url
         title: 問い合わせ先

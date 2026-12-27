@@ -87,6 +87,10 @@ data_models:
         type: list[dict[str, str]]
         default: '[]'
         description: 移せずに記録から消えた値（`{item, key, value}`。`reports` の行から作る）
+      - name: kept_files
+        type: list[dict[str, str]]
+        default: '[]'
+        description: 移し替えの対象にせずにそのまま残したファイル（`{path, reason}`。`reports` の行から作る）
       - name: source_files
         type: list[str]
         default: '[]'
@@ -104,6 +108,12 @@ constants:
     usecase: 記録の形式の移行
     summary: '`schemas/migration-steps.schema.json`'
     value: SCHEMA_DIR / "migration-steps.schema.json"
+  - name: KEPT_FILE_PREFIX
+    title: 残したファイルの報告の行の先頭
+    container: plugins/mindstella/skills/mindmap/scripts/migrator.py
+    usecase: 記録の形式の移行
+    summary: '変換のスクリプトが、そのまま残したファイルを `{KEPT_FILE_PREFIX}{パス}: {理由}` の行で報告する際の先頭の文字列。変換はこのモジュールを import しないため、同じ値を自分で持つ'
+    value: '"kept_file: "'
   - name: UNTRACKED_STEPS_FROM
     title: 当て終えた数を持たないバージョンの手順を再適用するバージョンの下限
     container: plugins/mindstella/skills/mindmap/scripts/migrator.py
@@ -581,7 +591,7 @@ functions:
       3. バージョンを書く（`record_version`）
          - `SchemaMismatchError`・`WriteFailedError` の場合、コピーから戻し（`restore_backup`）てそのまま送出する
       4. スキーマの複製と配信の設定をそろえ（`sync_source_schemas`・`add_write_dates`）、書き直したパスを `source_files` にする（`WriteFailedError` はそのまま送出する。バージョンは書いた後なのでコピーから戻さない）
-      5. `reports` の行を `not_carried` にする。`{項目の ID}: {キー}: {値}` の行と `config.yaml: {キー}: {値}` の行（設定の値。v0.14.0 の `reset_unsupported_mdmark_version`・`raise_mdmark_version_with_fill` の報告）は 3 つに分け、それ以外の行は `item`・`key` を空にして行を `value` にする
+      5. `reports` の行のうち、`KEPT_FILE_PREFIX` で始まる行を、最初の `: ` で分けて `kept_files` の `{path, reason}` にする（v0.14.0 の `move_workspace_rule_to_local`・`report_old_rules` の報告）。残りの行を `not_carried` にする。`{項目の ID}: {キー}: {値}` の行と `config.yaml: {キー}: {値}` の行（設定の値。v0.14.0 の `reset_unsupported_mdmark_version`・`raise_mdmark_version_with_fill` の報告）は 3 つに分け、それ以外の行は `item`・`key` を空にして行を `value` にする
       6. 結果を返す
     exceptions:
       - name: WorkspaceNotFoundError
@@ -618,6 +628,12 @@ functions:
         condition: '`D-1: scope: 社内` と `その他の行` を報告する `call` の手順を持つバージョンのフォルダ'
         mock: '`read_plugin_version`'
         expected: '`not_carried` が `[{item: D-1, key: scope, value: 社内}, {item: "", key: "", value: その他の行}]`'
+      - name: test_migrate_when_kept_files
+        case: 正常
+        summary: 残したファイルの報告の行を `kept_files` にし、移せなかった値と混ぜない
+        condition: '`kept_file: CLAUDE.md: 理由: 補足` と `D-1: scope: 社内` を報告する `call` の手順を持つバージョンのフォルダ'
+        mock: '`read_plugin_version`'
+        expected: '`kept_files` が `[{path: CLAUDE.md, reason: "理由: 補足"}]`、`not_carried` が D-1 の 1 件'
       - name: test_migrate_when_to_version_before_plugin
         case: 正常
         summary: プラグインのバージョンより前までの手順だけを当て、バージョンを書かない

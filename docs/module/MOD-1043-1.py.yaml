@@ -1,6 +1,6 @@
 id: MOD-1043-1
 title: サーバー / 再開の状況 / resume_fallback.py
-lead: 『再開の状況』を取得できない場合に、MindStella のセッションのフックが仮想環境の Python で起動する子プロセス。決まりと、圧縮の後に注入する文書のみから注入文を作り、標準出力へ返却する。フックの代替の注入文を変更する際に参照する。
+lead: 『再開の状況』を取得できない場合に、MindStella のセッションのフックが仮想環境の Python で起動する子プロセス。セッションプロンプトと、圧縮の後に注入する文書のみから注入文を作り、標準出力へ返却する。フックの代替の注入文を変更する際に参照する。
 visibility: internal
 data_models:
   - name: _CliArgs
@@ -22,7 +22,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/resume_fallback.py
     usecase: 起動と再開
     scope: public
-    summary: ワークスペースのフォルダを特定し、決まりと文書を読み込んで描いた注入文を標準出力へ出力する。ワークスペースを特定できない場合も、共通の決まりのみで続ける
+    summary: ワークスペースのフォルダを特定し、セッションプロンプトと文書を読み込んで描いた注入文を標準出力へ出力する。ワークスペースを特定できない場合も、共通のセッションプロンプトのみで続ける
     description: 常駐サーバーと project-index を呼ばず、記録・スレッド・変更の履歴を読み込まない。ファイルは書き換えない
     args:
       - name: argv
@@ -48,14 +48,14 @@ functions:
       description: 0。注入文を描けない例外は捕まえず、終了コード 1 で終わる（フックが短い文に切り替える）
     process: |-
       1. `find_root` でワークスペースのフォルダを特定する（特定できなければ `None`）
-      2. 決まりを読み込む（『rules.py』の `load_rules(root, environ=environ)`。`root` が `None` なら共通の決まりのみ）
+      2. セッションプロンプトを読み込む（『prompt_files.py』の `load_prompts(SESSION_PROMPTS_FILE, root, environ=environ)`。`root` が `None` なら共通のファイルのみ）
       3. `source` が `compact` で `root` がある場合、`compact_paths` のパスの文書を読み込む（『resume.py』の `load_compact_docs`）。それ以外は空の並び
       4. `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）を最初の `#` で分け、`{source, doc}` にする（無いか空なら `None`）
       5. 『resume.py』の `unavailable_context` で注入文を描き、標準出力へ出力して 0 を返却する
     callees:
       - MOD-1043-1#functions[find_root]
       - MOD-1043-1#functions[compact_paths]
-      - MOD-752-2#functions[load_rules]
+      - MOD-752-2#functions[load_prompts]
       - MOD-565-2#functions[load_compact_docs]
       - MOD-565-2#functions[unavailable_context]
     refs:
@@ -63,8 +63,8 @@ functions:
     unit_tests:
       - name: test_main
         case: 正常
-        summary: 圧縮では、決まり・文書・進め方の文書の場所を持つ注入文を出力する
-        condition: '`[compact]`。共通の決まり R1、ワークスペースのみの決まり R2 と `compact_docs: [docs/M1.md]` を持つワークスペース。その ID の行を持つ端末の設定のファイル。`MINDSTELLA_FLOW` が `src#doc`'
+        summary: 圧縮では、セッションプロンプト・文書・進め方の文書の場所を持つ注入文を出力する
+        condition: '`[compact]`。共通のセッションプロンプト R1、ワークスペースのセッションプロンプト R2 と `compact_docs: [docs/M1.md]` を持つワークスペース。その ID の行を持つ端末の設定のファイル。`MINDSTELLA_FLOW` が `src#doc`'
         mock: なし（一時フォルダ）
         expected: 0 を返却し、標準出力が `圧縮`・R1・R2（この順）・M1 の本文・`src`・`doc` を持つ。ワークスペースの全てのファイルの中身が呼ぶ前と同じ
       - name: test_main_when_resume
@@ -75,7 +75,7 @@ functions:
         expected: '`再開` / `起動` と R1・R2 を持ち、M1 の本文と参照し直す指示の行を持たない'
       - name: test_main_when_workspace_unresolved
         case: 異常
-        summary: ワークスペースを特定できなければ共通の決まりのみで続ける
+        summary: ワークスペースを特定できなければ共通のセッションプロンプトのみで続ける
         condition: '`[compact]`。`parametrize`: 端末の設定のファイルが無い / 端末の設定のファイルが UTF-8 でない / ID の行が無い / `MINDSTELLA_WORKSPACE` が無い'
         mock: なし（一時フォルダ）
         expected: 0 を返却し、R1 と `src`・`doc` を持ち、R2 と M1 を持たない。標準エラーに `[mindstella]` の行がある

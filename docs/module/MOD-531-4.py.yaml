@@ -479,12 +479,12 @@ functions:
         condition: 'ペインの状態がずっと `1::` で、`state.PANE_EXIT_FILE` が `parametrize`: `125` / `1` / `137`。`respawn-pane` の前に前回の `PANE_EXIT_FILE`（`0`）を置く'
         mock: tmux・時計
         expected: 503 `account` / 502 `launch` で本文に `終了コード 1` / 502 `launch` で本文に `シグナル 9`。どれも時計が進まない。`respawn-pane` のコマンドが `sh -c` で始まり、前回のファイルは `respawn-pane` の前に削除されている
-      - name: test_create_session_shared_rules
+      - name: test_create_session_link_workspace_rule
         case: 正常
-        summary: ペインを作る前に、原本を取り込む行を記載する
-        condition: '`parametrize`: `ctx.home.repository_path` が原本を持つフォルダ / 原本のファイルが無いフォルダ。`TmuxRunner` の偽は、`new-session` を受けた時点の CLAUDE.md の中身を記録し、SessionStart を登録する'
+        summary: ペインを作る前に、CLAUDE.md を原本へのリンクにする
+        condition: '`parametrize`: `ctx.home.repository_path` が原本を持つフォルダ / 原本のファイルが無いフォルダ。`TmuxRunner` の偽は、`new-session` を受けた時点の CLAUDE.md のリンクの向き先（無ければ `None`）を記録し、SessionStart を登録する'
         mock: '`TmuxRunner`・`time.monotonic`・`time.sleep`'
-        expected: 記録した中身の 1 行目が原本を取り込む行 / 呼ぶ前と同じ。どちらも 201 で、`warnings` が空
+        expected: 記録した向き先が原本のパス / `None`。どちらも 201 で、`warnings` が空
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
@@ -1041,12 +1041,12 @@ functions:
         condition: 契機 `api`。`launch.json` の `system_prompt_files` が無いファイルを指し、`session.json` の `system_prompt_hash` が `h0`
         mock: '`TmuxRunner`・`notify.notify_stopped`'
         expected: '`respawn-pane` を呼ばず、`crashed`・`last_error` が `system_prompt:` で始まり、`system_prompt_hash` が `h0` のまま。`notify_stopped` を `restart_failed` で 1 回'
-      - name: test_restart_session_shared_rules
+      - name: test_restart_session_link_workspace_rule
         case: 正常
-        summary: 再起動でも、ペインを作る前に原本を取り込む行を記載する
-        condition: '`ctx.home.repository_path` が原本を持つフォルダ。`session.json` が `running`。`TmuxRunner` の偽は、`new-session` を受けた時点の CLAUDE.md の中身を記録する。別のスレッドの終わりを待つ'
+        summary: 再起動でも、ペインを作る前に CLAUDE.md を原本へのリンクにする
+        condition: '`ctx.home.repository_path` が原本を持つフォルダ。`session.json` が `running`。`TmuxRunner` の偽は、`new-session` を受けた時点の CLAUDE.md のリンクの向き先を記録する。別のスレッドの終わりを待つ'
         mock: '`TmuxRunner`・`ProcessInspector`・`time.monotonic`・`time.sleep`'
-        expected: 記録した中身の 1 行目が原本を取り込む行。終わった後の `session.json` が `running` で、ワークスペースごとの鍵が空いている
+        expected: 記録した向き先が原本のパス。終わった後の `session.json` が `running` で、ワークスペースごとの鍵が空いている
   - name: request_restart
     title: 内部の契機で再起動する
     kind: 関数
@@ -1699,7 +1699,7 @@ notes:
     | `prepare_system_prompt` | sha256・hash・ハッシュ・保存・write | `_write_mcp_config`（追加の MCP を状態のフォルダへ保存）・`workspace_id.py` の `hashlib.sha256` | 対象のファイルと意味が違うため広げず、保存は『常駐サーバーの状態』の `write_system_prompt` を使用して新規作成する |
     | `_expand_account` | expanduser・展開・絶対パス | `create_session` の中の `os.path.abspath(os.path.expanduser(...))` | 既存と意味が同じ知識のため、既存を広げて共通の関数へ移す |
   配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_workspace_row` で検索する。`screen_session_status` を除き、`ProjectIndexError` は内部の 1 つの処理で `ApiError`（502、`stage: source`、`detail` に `ProjectIndexError` の理由）にする'
-  共通の決まりの原本の取り込み: '`create_session` と、`restart_session` の別のスレッドの起動の工程は、ペインを作る処理（`_launch`）の直前に、『[workspace_rule.py](id:MOD-797-1)』の `import_shared_rules` を、`ctx.home.repository_path` とワークスペースの ID を指定して呼ぶ。Claude Code が起動時に CLAUDE.md を読み込むため。`create_session` は既にワークスペースごとの鍵を持ち、再起動は `import_shared_rules` を呼ぶ間のみ鍵を取る。取り込めない場合のログは `import_shared_rules` が記録し、起動を続ける。起動に失敗しても、記載した行は戻さない'
+  ワークスペースルールのリンクの配置: '`create_session` と、`restart_session` の別のスレッドの起動の工程は、ペインを作る処理（`_launch`）の直前に、『[workspace_rule.py](id:MOD-797-1)』の `link_workspace_rule` を、`ctx.home.repository_path` とワークスペースの ID を指定して呼ぶ。Claude Code が起動時に CLAUDE.md を読み込むため。`create_session` は既にワークスペースごとの鍵を持ち、再起動は `link_workspace_rule` を呼ぶ間のみ鍵を取る。配置できない場合のログは `link_workspace_rule` が記録し、起動を続ける。起動に失敗しても、作ったリンクは戻さない'
 refs:
   - IF-570-1#
 visibility: internal

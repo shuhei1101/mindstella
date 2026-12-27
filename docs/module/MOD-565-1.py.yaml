@@ -12,7 +12,7 @@ constants:
     title: 移し替えの報告のファイル
     container: plugins/mindstella/skills/mindmap/scripts/read_point.py
     usecase: 起動と再開
-    summary: '`workspaces/{ID}/` の下の、まだ知らせていない移し替えの報告（`{not_carried, provisional}`）'
+    summary: '`workspaces/{ID}/` の下の、まだ知らせていない移し替えの報告（`{not_carried, provisional, kept_files}`）'
     value: '"migration.json"'
   - name: TURN_POINT_FILE
     title: 今回の差分の始まりのファイル
@@ -190,15 +190,15 @@ functions:
         description: 状態のフォルダ
     returns:
       type: dict[str, object] | None
-      description: '`{not_carried, provisional}`'
-    process: 1. `workspaces/{ID}/` の `MIGRATION_REPORT_FILE` を JSON で読む。無ければ `None`
+      description: '`{not_carried, provisional, kept_files}`'
+    process: 1. `workspaces/{ID}/` の `MIGRATION_REPORT_FILE` を JSON で読む。無ければ `None`。`kept_files` を持たない前のバージョンの報告は、空の並びを補う
   - name: save_migration_report
     title: 移し替えの報告を書く
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/read_point.py
     usecase: 起動と再開
     scope: public
-    summary: 『ワークスペースの作成』が移し替えた後に、報告を `migration.json` へ一時ファイルから置き換えて書く。既にあれば `not_carried`・`provisional` を末尾に追加する
+    summary: 『ワークスペースの作成』が移し替えた後に、報告を `migration.json` へ一時ファイルから置き換えて書く。既にあれば `not_carried`・`provisional`・`kept_files` を末尾に追加する
     args:
       - name: root
         type: Path
@@ -209,7 +209,7 @@ functions:
         type: dict[str, object]
         required: true
         passing: positional
-        description: '`{not_carried, provisional}`'
+        description: '`{not_carried, provisional, kept_files}`'
       - name: state_root
         type: Path | None
         required: false
@@ -220,7 +220,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 今の報告を読み（`load_migration_report`）、あれば並びを追加合わせる
+      1. 今の報告を読み（`load_migration_report`）、あれば 3 つの並びの末尾に追加する。`kept_files` は、`path` と `reason` が同じ件を重ねない
       2. `save_read_seq` と同じ書き方で置き換える
     exceptions:
       - name: WriteFailedError
@@ -229,9 +229,9 @@ functions:
       - name: test_save_migration_report_appends
         case: 正常
         summary: 知らせていない報告に追加する
-        condition: '`not_carried` 1 件の報告を書いた後に、`not_carried` 1 件・`provisional` 1 件を書く'
+        condition: '`not_carried` 1 件・`kept_files` 1 件の報告を書いた後に、`not_carried` 1 件・`provisional` 1 件・`kept_files` 2 件（1 件は前と同じ）を書く。`parametrize`: 1 回目の報告が `kept_files` を持つ / `migration.json` から `kept_files` のキーを削除した前のバージョンの形式'
         mock: なし
-        expected: '`load_migration_report` が `not_carried` 2 件・`provisional` 1 件'
+        expected: '`load_migration_report` が `not_carried` 2 件・`provisional` 1 件・`kept_files` 2 件'
   - name: clear_migration_report
     title: 移し替えの報告を削除する
     kind: 関数
