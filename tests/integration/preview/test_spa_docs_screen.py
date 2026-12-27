@@ -54,8 +54,10 @@ from preview_pager_helpers import (
     assert_page_retained,
     assert_pager_kept_at_bottom,
     assert_pager_turns,
+    expect_page_params,
     many_items,
     numbered_ids,
+    pager,
 )
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
@@ -835,15 +837,71 @@ def test_board_pager_action(page: Page, write_preview: WritePreview, make_item: 
     assert_board_pager_turns(page, url, "docs", "A", many="下書き", few="完成")
 
 
-def test_external_pager_action(page: Page, write_preview: WritePreview) -> None:
-    """外部の資料の表も 1 ページに 50 件を並べ、ページを切り替えるとスクロールの位置を先頭にする（正常系）。"""
+def _external_docs(status: str = "下書き") -> list[dict[str, object]]:
+    """2 ページになる件数の、同じ状態の外部の資料を作る。"""
+    return [{**external_item(item_id, f"content/scripts/{item_id}.mark.md"), "status": status} for item_id in numbered_ids("A", 1, TWO_PAGES)]
+
+
+@pytest.mark.parametrize(
+    ("view", "rows", "area"),
+    [pytest.param("cards", CARDS, CARDS_AREA, id="cards"), pytest.param("table", TABLE_ROWS, TABLE_AREA, id="table")],
+)
+def test_external_pager_action(page: Page, write_preview: WritePreview, view: str, rows: str, area: str) -> None:
+    """外部の資料のカード・表も 1 ページに 50 件を並べ、ページの切り替えを押すと、次のページを先頭から並べて履歴を 1 つ積む（正常系）。"""
     # 準備
-    items = [external_item(item_id, f"content/scripts/{item_id}.mark.md") for item_id in numbered_ids("A", 1, TWO_PAGES)]
-    url = write_preview(*items)
     page.set_viewport_size(PAGER_SIZE)
-    open_spa(page, url, "?tab=external&view=table&sort=id")
+    open_spa(page, write_preview(*_external_docs()), f"?tab=external&view={view}&sort=id")
     # 実行・検証
-    assert_pager_turns(page, "資料の一覧", TABLE_ROWS, TABLE_AREA, "A")
+    assert_pager_turns(page, "外部の一覧", rows, area, "A")
+
+
+def test_external_board_pager_action(page: Page, write_preview: WritePreview) -> None:
+    """外部の資料のボードも、51 件以上の状態の列にのみページの切り替えを出し、押すとその列のみを切り替える（正常系）。"""
+    # 準備
+    done = {**external_item("A-52", "content/scripts/A-52.mark.md"), "status": "完成"}
+    url = write_preview(*_external_docs(), done)
+    # 実行・検証
+    assert_board_pager_turns(page, url, "external", "A", many="下書き", few="完成")
+
+
+@pytest.mark.parametrize(
+    ("view", "view_name", "label", "params"),
+    [
+        pytest.param("cards", "カード", "外部の一覧", {"page": "2"}, id="cards"),
+        pytest.param("table", "表", "外部の一覧", {"page": "2"}, id="table"),
+        pytest.param("board", "ボード", "下書きの列", {"page.下書き": "2"}, id="board"),
+    ],
+)
+def test_external_page_retained_state(
+    page: Page, write_preview: WritePreview, view: str, view_name: str, label: str, params: dict[str, str]
+) -> None:
+    """外部の表示形式ごとの今のページを、再読み込みとほかのタブからの移動の後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, write_preview(*_external_docs()), f"?tab=external&view={view}")
+    # 実行・検証
+    assert_page_retained(page, label, params, tab="external", view=view_name)
+
+
+def test_external_page_separated_from_docs(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """外部を 2 ページ目にしてから資料を開くと 1 ページ目で、外部へ戻ると 2 ページ目を開く（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    docs = [make_item(item_id) for item_id in numbered_ids("A", 101, 151)]
+    open_spa(page, write_preview(*_external_docs(), *docs), "?tab=external")
+    tabs = page.get_by_role("navigation", name="項目の種類")
+    pager(page, "外部の一覧").get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"page": "2"})
+    # 実行（資料のタブを開く）
+    tabs.locator("[data-tab=docs]").click()
+    # 検証
+    expect(pager(page, "資料の一覧").get_by_role("status")).to_have_text("51 件中 1〜50 件")
+    expect_page_params(page, {})
+    # 実行（外部のタブへ戻る）
+    tabs.locator("[data-tab=external]").click()
+    # 検証
+    expect(pager(page, "外部の一覧").get_by_role("status")).to_have_text("51 件中 51〜51 件")
+    expect_page_params(page, {"page": "2"})
 
 
 @pytest.mark.parametrize(

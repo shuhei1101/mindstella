@@ -357,5 +357,5 @@ def test_normal_when_feedback_recorded(
     feedbacks = [post["feedback"] for post in as_dicts(only_item(result)["posts"])]
     assert feedbacks[0] == posts_of(root, "TH-1")[0]["feedback"]
     assert feedbacks[0] == registered
-    assert as_dict(feedbacks[1])["status"] == "pending"
+    assert feedbacks[1] == {"status": "pending"}
     assert feedbacks[2:] == [None, None]

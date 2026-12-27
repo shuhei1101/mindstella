@@ -62,6 +62,9 @@ NOT_ENTERED_RESPONSE_SEC = 6.0
 TRANSCRIPT_WAIT_SEC = 5
 POLL_INTERVAL_SEC = 0.05
 
+# 応答の後に、標準エラーの行が届くまで待つ秒数
+LOG_SETTLE_SEC = 1.0
+
 
 def _read(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの YAML を読み込む。"""
@@ -828,6 +831,8 @@ def test_normal_when_turn_prompts(
     assert prompts == expected_prompts
     assert "S1" not in entered
     assert "S2" not in entered
+    # 標準エラーの読み取りは別のスレッドなので、応答の後に行が届くまで少し待つ
+    time.sleep(LOG_SETTLE_SEC)
     logged = [row for row in server.stderr_text().splitlines() if "mindstella.prompt_files.unreadable" in row]
     assert len(logged) == unreadable_count
     assert all(f"path={common} reason=UnicodeDecodeError" in row for row in logged)

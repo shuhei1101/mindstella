@@ -447,6 +447,3 @@ def test_error_when_local_rule_changed(
     assert _find(read_items(root, "decisions.yaml"), "D-1")["answer"] == ""
     assert not (root / RECORD_DIR / "changes.yaml").exists()
     assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]
-
-
-
