@@ -521,7 +521,8 @@ def test_result_scroll_when_rerendered(make_workspace: MakeWorkspace, make_item:
     open_spa(page, as_str(served.data["url"]), OVERFLOW_SEARCH)
     expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
     assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, 900))) == 900
-    # 実行
+    # 実行（入力欄にフォーカスがある間は再描画を保留するため、入力欄から離れて記録を書き換える）
+    page.get_by_role("button", name="検索を閉じる").focus()
     updated = write_tool(call_tool, "update", workspace=str(root), id="T-59", item={"title": "保存先の整理（書き換え後）"})
     assert updated.is_error is False, updated.text
     # 検証
