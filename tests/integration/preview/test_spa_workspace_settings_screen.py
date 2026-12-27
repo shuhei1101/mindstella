@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
@@ -20,6 +20,7 @@ from preview_library_helpers import (
     wait_mdmark_drawn,
     watch_loading,
 )
+from preview_list_scroll_helpers import assert_scrolls_to_last
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import wait_transcription_status
 
@@ -750,3 +751,21 @@ def test_feedback_check_initial_value(page: Page, write_preview: WritePreview, m
     open_spa(page, url, "?tab=settings")
     # 検証
     expect(page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL)).to_be_checked()
+
+
+def test_region_action(page: Page, spa_preview: str) -> None:
+    """画面に入らない設定に保存待ちのマーカーが付いても、画面の領域の中のみが縦にスクロールし、ページ全体の高さは画面の高さを超えない（正常系）。"""
+    # 準備（指摘の登録漏れの確認が、開いた直後の画面に入らない高さにする）
+    page.set_viewport_size({"width": 1280, "height": 520})
+    open_spa(page, spa_preview, "?tab=settings")
+    page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL).click()
+    wait_saved_edit(page, "feedback_check", {"enabled": True}, op="setting")
+    mark = page.locator("[data-key=feedback_check] [title=保存待ち]")
+    # 実行（画面を開き直し、先頭から表示する）
+    page.reload()
+    # 検証（マーカーは画面に入らず、ページ全体の高さは画面の高さを超えない）
+    expect(mark).to_have_count(1)
+    expect(mark).not_to_be_in_viewport()
+    assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
+    # 実行・検証（領域の中のみが動き、最後の操作まで届く。トップバーとタブのバーは動かない）
+    assert_scrolls_to_last(page, "main#main", "main#main button:has-text('新規の会話で再起動')")
