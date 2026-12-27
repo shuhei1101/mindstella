@@ -34,8 +34,11 @@ constraints:
       | 7 | 入力欄に前の通知が残っている | Enter のみを送信する |
       | 8 | 入力欄が空 | 通知を入力して確定する |
 
-      新規の送信が届いていれば、2 の前に `last_interrupt` を `null`、`not_taken.count` を 0 にし、`notifications` から `not_taken` を取り除く。7・8 で到達を確認できなかった場合は `input_failed` として扱う
+      新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。7・8 で到達を確認できなかった場合は `input_failed` として扱う
     notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ
+  - item: 新規の送信が届いたときの初期化
+    constraint: 『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。`last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` に、`not_taken.count` を 0 にし、`notifications` から `not_taken` を取り除く。`last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない
+    notes: '`sends` のみを書き換えると、割り込みで止めた後か、上限の回数に達した後の送信を、見回りが新規の送信と判定できず、やり直しも通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる'
   - item: 動いていない時間
     constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
@@ -452,6 +455,38 @@ flows:
       - 1 回目と 2 回目の通知の間隔が、判定するまでの時間以上
       - 理由「端末へ入力できない」の要求が 1 件だけ
     test: test_error_when_delivery_unconfirmed
+  - name: 正常系（割り込みの後の送信が入力されなかった）
+    summary: 割り込みで止めた後、書きかけの文がある間に届いた送信も、文が消えた後に入力する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。入力欄に「あとで書く」を表示し、テストの指示で消す
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件・レビュー中のコメント 1 件を持つワークスペース。`last_input.delivered` が真で、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ / `not_taken.count` が上限の回数。`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        クライアント->>ST: コメントを送信する（entered: false・初期化）
+        WT-->>CC: 画面を参照する（書きかけの文）
+        WT->>DC: POST（1 件）
+        Note over CC: 書きかけの文が消える
+        WT->>CC: 通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 送信の応答の `entered` が偽で、`last_interrupt` が `null`、`not_taken.count` が 0
+      - 理由「入力欄に書きかけの文がある」の要求が 1 件だけ
+      - 文が消えた後に、件数 2 の通知を 1 回だけ受けている
+    test: test_normal_when_sent_with_draft_after_interrupt
 refs:
   - IF-489-6#
   - IF-531-4#
