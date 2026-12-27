@@ -482,7 +482,6 @@ settings:
     reload: restart
     allowed: '`/` か `~/` で始まるパス。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、リンクを配置する時点で確認する'
     reason: 原本を直コミットで修正するブランチを取り出した作業ツリーを直接指定すると、修正がすぐに反映され、worktree の配置に依存しない。端末ごとに変わる値のため、ホームの設定に配置する
-    status: planned
     visibility: user
     refs:
       - IF-531-1#

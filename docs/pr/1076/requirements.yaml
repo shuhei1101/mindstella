@@ -549,9 +549,9 @@ docs:
   - page: plugins/mindstella/files.yml
     new: false
     change: ワークスペースルールの原本の行を追加し、実装で追加・削除するファイルの行を修正
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-26T18:28:29.358541+00:00'
+    updated_at: '2026-12-27T04:00:04.455460+00:00'
   - page: docs/interface/IF-531-2.yaml
     new: false
     change: セッションの作成の直前に、ワークスペースルールのリンクを配置する動作を追加
