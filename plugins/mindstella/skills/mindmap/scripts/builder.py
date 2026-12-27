@@ -37,7 +37,13 @@ from graph import list_ready
 from history import load_changes, load_item_history, merge_item_history
 from html_body import mark_lines
 from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
-from mdmark_ref import MDMARK_NPM_PACKAGE, resolve_ref, source_ref
+from mdmark_ref import (
+    MDMARK_LATEST,
+    MDMARK_NPM_PACKAGE,
+    is_supported_tag,
+    resolve_ref,
+    source_ref,
+)
 from presets import preset_counts
 from read_point import load_turn_point
 from store import NowFn, Workspace, now_utc
@@ -335,12 +341,13 @@ def collect_preview_data(
     # 項目の body が指す本文だけを集める（読み込めないものは入れない）
     bodies: dict[str, str] = {}
     marked_bodies: dict[str, str] = {}
+    read_body = store.body_reader(workspace)
     for kind in KINDS:
         for item in workspace.items[kind]:
             body = item.get("body")
             if not isinstance(body, str):
                 continue
-            text = store.read_body(workspace, body)
+            text = read_body(body)
             if text is not None:
                 bodies[body] = text
                 # HTML の本文は、開きタグに原文の行のマーカーを追加したものも引き渡す
@@ -416,7 +423,8 @@ def read_records(
 ) -> dict[str, object]:
     """ワークスペースをその場で読み込んで検証し、記録の取得の辞書にして返却する。config.yaml だけが合わないときは last_settings で返却する。"""
     workspace = store.load_workspace(root)
-    problems = store.validate_workspace(workspace)
+    # 中身が前回と同じファイルは、前回の検証の結果を使用する
+    problems = store.validate_workspace(workspace, unchanged=workspace.raw)
     # config.yaml の問題とそれ以外に分ける
     settings_problems = [problem for problem in problems if problem.file == SETTINGS_FILE]
     other_problems = [problem for problem in problems if problem.file != SETTINGS_FILE]
@@ -442,6 +450,16 @@ def read_records(
     return collect_preview_data(
         workspace, built_at=now(), mdmark_ref=resolve(_mdmark_version(workspace.settings))
     )
+
+
+def prepare_mdmark_ref(settings: Settings, resolve: Callable[[str | None], str] = resolve_ref) -> None:
+    """設定の mdmark のバージョンが問い合わせを要する場合のみ、ref を問い合わせて結果を解決器に保持させる（記録の応答の組み立てを始める前に呼ぶ）。"""
+    version = _mdmark_version(settings)
+    # 受け付けるタグ: 問い合わせずに ref が決まる
+    if version is not None and is_supported_tag(version):
+        return
+    # 受け付けないタグをそのまま渡すと、組み立ての分と合わせて警告が 2 行出る
+    resolve(MDMARK_LATEST)
 
 
 def _mdmark_version(settings: Settings) -> str | None:

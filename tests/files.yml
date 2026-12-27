@@ -3154,6 +3154,24 @@ files:
   related:
   - to: MOD-531-3
     type: see_also
+- path: unit/scripts/test_build_gate.py
+  name: 組み立てと変更の検知の排他の単体テスト
+  description: build_gate.py（組み立てと変更の検知の排他）の動作を検証し、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/build_gate.py
+    type: tests
+- path: unit/scripts/test_yaml_cache.py
+  name: 読み込んだ YAML の保持の単体テスト
+  description: yaml_cache.py（読み込んだ YAML の保持）の動作を検証し、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/yaml_cache.py
+    type: tests
 - path: unit/scripts/test_single_flight.py
   name: 重なった処理の 1 回化の単体テスト
   description: single_flight.py（重なった処理の 1 回化）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

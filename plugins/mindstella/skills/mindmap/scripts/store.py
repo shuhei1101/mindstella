@@ -49,6 +49,7 @@ from kinds import (
 from readme import README_FILE, write_readme
 from tag_text import duplicate_tag_indexes
 from workspace_id import workspace_id_for
+from yaml_cache import YamlCache
 
 if TYPE_CHECKING:
     import threading
@@ -134,6 +135,9 @@ MISSING_DIGEST = "(無い)"
 
 # (ワークスペースのフォルダ, ファイル名) → (バイト列の要約, そのファイルの問題)。常駐サーバーのプロセスの間だけ持つ
 _VALIDATION_CACHE: dict[tuple[str, str], tuple[str, tuple[Problem, ...]]] = {}
+
+# 読み込んだ YAML の保持（配信しているワークスペースの記録のフォルダのみを対象にする）
+_YAML_CACHE = YamlCache()
 
 # 案（`options`）を持たなくてよい検討事項の状態
 OPTIONS_OPTIONAL_STATUSES = statuses_with("decisions", "options_optional")
@@ -1279,15 +1283,40 @@ _RELEASE_SUFFIXES = (".md", ".html")
 
 def read_body(workspace: Workspace, name: str) -> str | None:
     """項目の `body` が指す本文を読み込む。ファイルが無いか、パスが直下の `docs/` の外を指すときは None を返却する。"""
-    records = records_root(workspace.root)
+    return body_reader(workspace)(name)
+
+
+def body_reader(workspace: Workspace) -> Callable[[str], str | None]:
+    """`docs/` の実体のパスを 1 回のみ解決し、項目の `body` の値から本文を読み込む関数を返却する。"""
+    records = records_root(workspace.root).resolve()
     body_dir = body_root(workspace.root).resolve()
-    path = _body_path_of(records, name).resolve()
-    # 直下の docs/ の外を指す名前は読み込まない
-    if not path.is_relative_to(body_dir):
-        return None
-    if not path.is_file():
-        return None
-    return path.read_text(encoding="utf-8")
+
+    def _read(name: str) -> str | None:
+        """本文を読み込む。ファイルが無いか、直下の `docs/` の外を指す場合は None を返却する。"""
+        path = Path(os.path.normpath(_body_path_of(records, name)))
+        # 直下のファイルそのもの: パスを解決しなくても docs/ の中にあると分かる。それ以外は、解決した先が docs/ の中かを確認する
+        if path.parent != body_dir or path.is_symlink():
+            path = _body_path_of(records, name).resolve()
+            if not path.is_relative_to(body_dir):
+                return None
+        if not path.is_file():
+            return None
+        return path.read_text(encoding="utf-8")
+
+    return _read
+
+
+def hold_workspace(root: Path) -> None:
+    """ワークスペースの記録のフォルダを、読み込んだ YAML の保持の対象にする（配信を始める際に呼ぶ）。"""
+    _YAML_CACHE.hold(records_root(root))
+
+
+def release_workspace(root: Path) -> None:
+    """ワークスペースの、読み込んだ YAML と検証の結果を破棄する（配信を終える際に呼ぶ）。"""
+    _YAML_CACHE.release(records_root(root))
+    # ほかのスレッドが行を追加するため、辞書を走査せずにキーを指定して削除する
+    for file_name in [SETTINGS_FILE, *(spec.file for spec in KINDS.values())]:
+        _VALIDATION_CACHE.pop((str(root), file_name), None)
 
 
 def body_format(name: str | None) -> Literal["markdown", "html"] | None:
@@ -1425,8 +1454,13 @@ def dump_yaml(data: object) -> str:
     return yaml.dump(data, Dumper=YAML_DUMPER, allow_unicode=True, sort_keys=False)
 
 
-def load_yaml_text(text: str) -> object:
-    """ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む（空の文字列は None）。"""
+def load_yaml_text(text: str, *, path: Path | None = None) -> object:
+    """ワークスペースの YAML の文字列を読み込む（空の文字列は None）。同じ中身の値を保持していれば読み込まずに返却し、`path` が配信しているワークスペースの記録なら保持する。"""
+    return _YAML_CACHE.load(text, _parse_yaml, path=path)
+
+
+def _parse_yaml(text: str) -> object:
+    """YAML の文字列を `YAML_LOADER` で読み込む。"""
     # YAML_LOADER は CSafeLoader か SafeLoader（コードを動かすタグを読み込まない）
     return cast("object", yaml.load(text, Loader=YAML_LOADER))  # noqa: S506
 
@@ -1453,7 +1487,7 @@ def _digest(data: bytes) -> str:
 def _read_yaml(path: Path) -> tuple[object, str]:
     """1 ファイルを読み込み、値（空のファイルは None）とバイト列の要約を返却する。"""
     data = path.read_bytes()
-    return load_yaml_text(data.decode("utf-8")), _digest(data)
+    return load_yaml_text(data.decode("utf-8"), path=path), _digest(data)
 
 
 def _extract_items(value: object) -> list[Item]:

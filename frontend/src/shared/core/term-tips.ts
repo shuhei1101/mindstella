@@ -119,8 +119,8 @@ const threadContent = ({ id, title, status }: { id: string; title: string; statu
   ];
 };
 
-/** ツールチップを返却する。使用する側が文書に入れて `showPopover()` で開く。開くとマーカーの上に配置し、上に収まらなければ下に、どちらにも収まらなければ広い側の高さに縮める */
-export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): HTMLElement => {
+/** ツールチップと、出す位置と高さを決める関数を返却する */
+const createTip = ({ entries, anchor, pinned = false, on }: TermTipProps): { tip: HTMLElement; place: () => void } => {
   // 用語 2 件以上か、資料・調査を含むときは、種類ごとの見出しとリンクで並べる（項目の ID の 1 件はリンクを持たない）
   const first = entries[0]!;
   const multi = first.kind !== "item" && first.kind !== "thread" && (entries.length > 1 || entries.some((entry) => entry.kind === "item" || entry.kind === "thread" || !isDirectLink(entry.kind)));
@@ -129,7 +129,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     attrs: {
       id: TERM_TIP_ID,
       class: multi ? "term-tip is-multi" : "term-tip",
-      // リンクを持たない用語 1 件だけのツールチップは tooltip の役割にし、リンクを持つ方はマーカーの aria-details で指す
+      // リンクを持たないツールチップは tooltip の役割にし（開いた後に中身が収まらなければ region に変える）、リンクを持つ方はマーカーの aria-details で指す
       role: multi ? null : "tooltip",
       popover: "manual",
     },
@@ -149,6 +149,26 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     );
   }
 
+  // リンクを持たないツールチップの読み上げの名前にするタイトル
+  const label = first.kind === "thread" ? first.title : first.item.title;
+
+  /** リンクを持たないツールチップの役割と、マーカーの参照を決める。中身が高さに収まらない場合は、フォーカスしてキーボードでスクロールできる領域にする */
+  const applyRole = (): void => {
+    // 中にフォーカスがある間は、フォーカスを失わないよう役割を変えない
+    if (multi || tip.contains(document.activeElement)) return;
+    const overflows = tip.scrollHeight > tip.clientHeight;
+    tip.setAttribute("role", overflows ? "region" : "tooltip");
+    if (overflows) {
+      tip.setAttribute("tabindex", "0");
+      tip.setAttribute("aria-label", label);
+    } else {
+      tip.removeAttribute("tabindex");
+      tip.removeAttribute("aria-label");
+    }
+    anchor.setAttribute(overflows ? "aria-details" : "aria-describedby", TERM_TIP_ID);
+    anchor.removeAttribute(overflows ? "aria-describedby" : "aria-details");
+  };
+
   /** マーカーの上に 6px 空けて下端を留める。上に収まらなければ下に出し、どちらにも収まらなければ広い側の余白（マーカーとの 6px と画面の端の 8px を除く）の高さに縮めて固定する */
   const place = (): void => {
     const rect = anchor.getBoundingClientRect();
@@ -165,6 +185,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     tip.style.left = `${String(Math.max(SCREEN_EDGE, Math.min(rect.left, innerWidth - tip.offsetWidth - SCREEN_EDGE)))}px`;
     if (above) tip.style.bottom = `${String(innerHeight - rect.top + TIP_GAP)}px`;
     else tip.style.top = `${String(rect.bottom + TIP_GAP)}px`;
+    applyRole();
   };
 
   /** 押して残した状態で、ツールチップとマーカーの外を押したら閉じる */
@@ -209,8 +230,9 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
       return;
     }
     if (event.key !== "Tab") return;
-    // 最初のリンクの Shift+Tab はマーカーへ、最後のリンクの次は本文のマーカーの次の要素へ移す
-    const inside = focusablesIn(tip);
+    // 最初のリンクの Shift+Tab はマーカーへ、最後のリンクの次は本文のマーカーの次の要素へ移す（リンクが無ければツールチップ自身から移す）
+    const links = focusablesIn(tip);
+    const inside = links.length === 0 ? [tip] : links;
     const edge = event.shiftKey ? inside[0] : inside.at(-1);
     if (document.activeElement !== edge) return;
     event.preventDefault();
@@ -218,7 +240,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
       anchor.focus();
       return;
     }
-    const after = focusablesIn(anchor.closest(".md") ?? document.body);
+    const after = focusablesIn(anchor.closest(".md") ?? document.body).filter((node) => !tip.contains(node));
     const next = after[after.indexOf(anchor) + 1] ?? anchor;
     next.focus();
     // マーカーへ戻るときは focusout で閉じないため、ここで閉じる
@@ -231,9 +253,11 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     if (to instanceof Node && !tip.contains(to) && to !== anchor) on.close();
   });
 
-  return tip;
+  return { tip, place };
 };
 
+/** ツールチップを返却する。使用する側が文書に入れて `showPopover()` で開く。開くとマーカーの上に配置し、上に収まらなければ下に、どちらにも収まらなければ広い側の高さに縮める */
+export const termTip = (props: TermTipProps): HTMLElement => createTip(props).tip;
 
 /** 本文の見出しを、本文のスクロール領域の上端までスクロールする（名前の見出しが無ければ false）。埋め込んだ HTML の差分の、選んでいない見せ方にのみある見出しは、見せ方を変えずに範囲の差分の上端までスクロールする */
 export const scrollToHeading = ({ root, slug }: { root: ParentNode; slug: string }): boolean => {
@@ -277,7 +301,7 @@ const isPinned = (): boolean => {
   return tipState?.pinned === true && currentTip()?.matches(":popover-open") === true;
 };
 
-/** マーカーがツールチップを指す属性（リンクを持つツールチップは `aria-details`、tooltip の役割のものは `aria-describedby`） */
+/** マーカーがツールチップを指す属性（リンクを持つツールチップと中身が収まらないツールチップは `aria-details`、tooltip の役割のものは `aria-describedby`） */
 const TIP_REF_ATTRS = ["aria-describedby", "aria-details"] as const;
 
 /** ツールチップを文書から除き、指していたマーカーの属性を解除する */
@@ -318,7 +342,7 @@ const showTermTip = ({
   // 同じマーカーを同じ出し方で出しているときは出し直さない（中のスクロールを保つ）
   if (tipState?.mark === mark && tipState.pinned === pinned && previous?.matches(":popover-open") === true) return;
   removeTip();
-  const tip = termTip({
+  const { tip, place } = createTip({
     entries,
     anchor: mark,
     pinned,
@@ -337,7 +361,10 @@ const showTermTip = ({
   });
   (mark.closest("dialog, aside") ?? document.body).append(tip);
   tip.showPopover();
-  mark.setAttribute(tip.getAttribute("role") === "tooltip" ? "aria-describedby" : "aria-details", TERM_TIP_ID);
+  // 種類ごとに並べるツールチップはリンクを持つため、常に aria-details で指す
+  if (tip.classList.contains("is-multi")) mark.setAttribute("aria-details", TERM_TIP_ID);
+  // toggle のイベントを待たずに、開いた時点から位置と役割を決める
+  place();
   tipState = { mark, pinned };
 };
 
@@ -417,12 +444,12 @@ export const attachTermTips = ({ root, latest, onOpen }: { root: HTMLElement; la
     if (to === null && isPinned()) return;
     hideTermTip(true);
   });
-  // 用語 2 件以上か、資料・調査にも一致したマーカーから Tab で、ツールチップの中の最初のリンクへ移る
+  // Tab で、ツールチップの中の最初のリンクか、中身が収まらないツールチップへ移る
   root.addEventListener("keydown", (event) => {
     const found = markOf(event);
     const tip = currentTip();
-    if (event.key !== "Tab" || event.shiftKey || found === null || !found.multi || tip?.matches(":popover-open") !== true) return;
-    const first = tip.querySelector<HTMLElement>("a[href]");
+    if (event.key !== "Tab" || event.shiftKey || found === null || tip?.matches(":popover-open") !== true) return;
+    const first = found.multi ? tip.querySelector<HTMLElement>("a[href]") : tip.matches("[tabindex='0']") ? tip : null;
     if (first === null) return;
     event.preventDefault();
     first.focus();

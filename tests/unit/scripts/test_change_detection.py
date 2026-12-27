@@ -384,11 +384,21 @@ def test_detect_when_building(
     assert entries["updated_by"] == "external"
 
 
+def _poll(detector: ChangeDetector, _root: Path) -> None:
+    """間隔ごとの確認を 1 回実行する。"""
+    detector.poll()
+
+
+def _detect_now(_detector: ChangeDetector, root: Path) -> None:
+    """ツールが呼ぶ検知を 1 回実行する。"""
+    change_detection.detect_now(root)
+
+
 @pytest.mark.parametrize(
     ("run", "expected"),
     [
-        pytest.param(lambda detector, _root: detector.poll(), True, id="poll"),
-        pytest.param(lambda _detector, root: change_detection.detect_now(root), False, id="detect_now"),
+        pytest.param(_poll, True, id="poll"),
+        pytest.param(_detect_now, False, id="detect_now"),
     ],
 )
 def test_detect_wait_build(

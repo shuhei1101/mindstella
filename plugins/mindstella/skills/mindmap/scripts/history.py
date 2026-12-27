@@ -265,7 +265,7 @@ def load_changes(root: Path) -> Changes:
 def _read_changes_file(path: Path) -> Changes:
     """`changes.yaml` を読み込んでスキーマと突き合わせる。"""
     try:
-        value: object = load_yaml_text(path.read_text(encoding="utf-8"))
+        value: object = load_yaml_text(path.read_text(encoding="utf-8"), path=path)
     except yaml.YAMLError as error:
         # YAML として読み込めない: 全体の問題として例外を送出する
         reason = " ".join(str(error).split())
@@ -295,7 +295,7 @@ def load_item_history(root: Path) -> dict[str, ItemHistory]:
     if not path.is_file():
         return {}
     try:
-        value = load_yaml_text(path.read_text(encoding="utf-8"))
+        value = load_yaml_text(path.read_text(encoding="utf-8"), path=path)
     except yaml.YAMLError as error:
         raise SchemaMismatchError([f"{HISTORY_FILE}: items"]) from error
     rows = value.get("items") if is_dict(value) else None

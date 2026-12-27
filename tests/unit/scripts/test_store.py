@@ -32,6 +32,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
@@ -280,7 +281,7 @@ def test_load_yaml_text_when_unsafe_tag() -> None:
 @pytest.mark.parametrize(
     ("between", "expected_calls"),
     [
-        pytest.param(lambda _root: None, 1, id="held"),
+        pytest.param(ignoring_args(lambda: None), 1, id="held"),
         pytest.param(store.release_workspace, 2, id="released"),
     ],
 )

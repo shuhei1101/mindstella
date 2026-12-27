@@ -45,7 +45,7 @@ classes:
         thread_safe: true
         summary: 組み立ての間、比較を待たせるコンテキストマネージャー
         returns:
-          type: Iterator[None]
+          type: Generator[None]
           description: '`contextlib.contextmanager` で使用する'
         process: |-
           1. どちらも動いていない状態になるまで待つ
@@ -71,7 +71,7 @@ classes:
         thread_safe: true
         summary: 組み立ての中で、project-index へ問い合わせる間のみ排他を解除するコンテキストマネージャー。`building` の中で、組み立てているスレッドが呼ぶ
         returns:
-          type: Iterator[None]
+          type: Generator[None]
           description: '`contextlib.contextmanager` で使用する'
         process: |-
           1. どちらも動いていない状態にし、待っている側を起こす
@@ -101,7 +101,7 @@ classes:
             passing: keyword
             description: 画面がつながっている場合に、組み立てが始まるのを待つか（検知の間隔で見つけた書き換えは真、ツールが呼ぶ検知と検知の開始は偽）
         returns:
-          type: Iterator[None]
+          type: Generator[None]
           description: '`contextlib.contextmanager` で使用する'
         process: |-
           1. `wait_build` が真で、接続が 1 本以上あり、組み立てが動いていない場合、組み立てを始めた回数が変わるまで、上限 `_wait_sec` 秒まで待つ（上限を過ぎたら、そのまま次へ進む）
@@ -138,7 +138,7 @@ classes:
         thread_safe: true
         summary: 書き換えの通知の接続がある間、接続の数を 1 増やすコンテキストマネージャー
         returns:
-          type: Iterator[None]
+          type: Generator[None]
           description: '`contextlib.contextmanager` で使用する。抜ける際に（例外の場合も）1 減らす'
 notes:
   依存: 標準ライブラリのみを使用し、ほかのスクリプトを import しない。import-linter の層は `single_flight` と同じ段に追加する

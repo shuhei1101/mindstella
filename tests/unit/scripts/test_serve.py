@@ -751,8 +751,8 @@ def test_stop_workspace_releases_results(
     # 準備
     held: list[str] = []
     released: list[str] = []
-    monkeypatch.setattr(serve, "hold_workspace", lambda root: held.append(root.name))
-    monkeypatch.setattr(serve, "release_workspace", lambda root: released.append(root.name))
+    monkeypatch.setattr(serve, "hold_workspace", fake_like(serve.hold_workspace)(lambda root: held.append(root.name)))
+    monkeypatch.setattr(serve, "release_workspace", fake_like(serve.release_workspace)(lambda root: released.append(root.name)))
     root = make_workspace(settings={**valid_settings, "id": "mindstella-first-3f2a9c"}, name="first")
     detected_registry.start(root)
     # 実行

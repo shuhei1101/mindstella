@@ -43,6 +43,10 @@
   overscroll-behavior: contain;
   padding-top: rem(28px);
   padding-bottom: rem(64px);
+
+  &:focus-visible {
+    outline-offset: rem(-2px);
+  }
 }
 
 .tiles {

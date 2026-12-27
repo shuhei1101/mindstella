@@ -124,6 +124,17 @@ export const LinkFocus: Story = {
   },
 };
 
+/** 用語 1 件のみに一致し、意味が最大の高さ（360px）に収まらないマーカー。ツールチップへ移った。マーカーの色の輪でフォーカスを示し、キーボードで中をスクロールして末尾まで参照できる */
+export const LongTerm: Story = {
+  args: { entries: [{ kind: "terms", item: item({ id: "G-3", title: "特殊効果", extra: { meaning: "画面に重ねる演出。配信の途中で視聴者の反応に合わせて強さを変え、複数を重ねる場合は前後の順を決める。".repeat(20) } }) }] },
+  play: async ({ canvasElement }) => {
+    const tip = await opened(canvasElement);
+    // 開いた後に高さが決まり、中身が収まらないと分かるまで待つ
+    await waitFor(() => { if (!tip.matches("[tabindex='0']")) throw new Error("ツールチップがまだフォーカスを受けません"); });
+    tip.focus();
+  },
+};
+
 /** 長いタイトル・説明を幅 390px で出す。折り返し、画面の端から 8px の内側に収める */
 export const LongNarrow: Story = {
   args: {

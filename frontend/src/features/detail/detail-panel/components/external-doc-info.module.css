@@ -42,4 +42,8 @@
   word-break: break-all;
   white-space: pre-wrap;
   color: var(--mantine-color-dimmed);
+
+  &:focus-visible {
+    outline-offset: rem(-2px);
+  }
 }

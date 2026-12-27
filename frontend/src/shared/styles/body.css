@@ -271,6 +271,7 @@ text.df-t-chg { font-weight: 700 !important; }
 .md a.setlink { color: var(--mantine-color-mark); text-decoration: underline; cursor: var(--mantine-cursor-type); }
 .md code a.idref { font-size: inherit; }
 .term-tip { position: fixed; inset: auto; margin: 0; max-width: min(rem(360px), calc(100vw - rem(16px))); padding: rem(8px) rem(10px); border: rem(1px) solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default); color: var(--mantine-color-text); font-size: var(--mantine-font-size-sm); line-height: 1.55; box-sizing: border-box; max-height: min(rem(360px), calc(100vh - rem(16px))); overflow-y: auto; overscroll-behavior: contain; }
+.term-tip:focus-visible { outline: rem(2px) solid var(--mantine-color-mark); outline-offset: rem(-2px); }
 .term-tip .tt-head { display: flex; align-items: baseline; gap: rem(8px); margin-bottom: rem(2px); font-weight: 700; }
 .term-tip .tt-head .mono { color: var(--mantine-color-subtle); font-weight: 400; font-size: var(--mantine-font-size-xs); }
 .term-tip .tt-body { display: block; color: var(--mantine-color-dimmed); }

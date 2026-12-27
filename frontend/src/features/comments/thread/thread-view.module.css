@@ -139,6 +139,10 @@
   gap: rem(8px);
   overflow-y: auto;
   padding: rem(12px);
+
+  &:focus-visible {
+    outline-offset: rem(-2px);
+  }
 }
 
 .item {

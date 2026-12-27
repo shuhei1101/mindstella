@@ -363,7 +363,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           </span>
         )}
       </div>
-      <ol ref={list} data-scroll-restoration-id={`thread:${id}`} className={classes.list}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- キーボードでスクロールできるようにする */}
+      <ol ref={list} data-scroll-restoration-id={`thread:${id}`} tabIndex={0} aria-label="スレッドの書き込み" className={classes.list}>
         {thread === null
           ? pendingNew === null
             ? null

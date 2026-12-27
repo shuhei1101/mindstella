@@ -44,7 +44,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Sequence
     from pathlib import Path
 
-    from claude_md import ClaudeMdFile
     from fixture_types import (
         FailingReplace,
         MakeItem,
@@ -56,6 +55,7 @@ if TYPE_CHECKING:
         WriteThreads,
     )
 
+    from claude_md import ClaudeMdFile
     from external_docs import ExternalRef
     from history import BodyWarning
 
