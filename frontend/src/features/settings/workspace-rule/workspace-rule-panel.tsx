@@ -16,7 +16,7 @@ import { ModalFrame } from "@/shared/components/modal-frame";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
 import type { ReviewItem } from "@/shared/core/comments";
-import { splitPath } from "@/shared/core/claude-md";
+import { copyPathOf, LOCAL_CLAUDE_MD_ID, splitPath, type ClaudeMdFile } from "@/shared/core/claude-md";
 import type { PendingMarkKind } from "@/shared/core/edits";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
@@ -136,6 +136,14 @@ const noticeOf = ({ failed, notFound, file }: Pick<ReturnType<typeof useWorkspac
   return file?.reason ?? null;
 };
 
+/** 本文が無い場合に出す文。参照できない場合は、理由を上に出すため null */
+const emptyTextOf = (file: ClaudeMdFile | null): string | null => {
+  if (file === null || file.status === "unreadable") return null;
+  return file.id === LOCAL_CLAUDE_MD_ID
+    ? "CLAUDE.local.md はまだありません。見出しの「編集する」から記載できます。"
+    : "まだ配置されていません。設定ファイル ~/.config/mindstella/settings.yaml の repository.path に、MindStella のリポジトリの場所を指定してください。";
+};
+
 const RuleNotice = ({ text }: { text: string | null }) =>
   text === null ? null : (
     <p role="alert" className={classes.error}>
@@ -160,14 +168,14 @@ const WorkspaceRuleContent = ({ id, onDirtyChange, draft, onDraftChange, ...head
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <>
-      <WorkspaceRuleHeader {...header} editing={editing} pending={workspaceRule.staged === null ? null : workspaceRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === target).length} name={name} editable={workspaceRule.editable} path={file === null || file.status === "missing" ? null : file.path} />
+      <WorkspaceRuleHeader {...header} editing={editing} pending={workspaceRule.staged === null ? null : workspaceRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === target).length} name={name} editable={workspaceRule.editable} path={file === null ? null : copyPathOf(file)} />
       <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
         {file === null ? null : <ClaudeMdInfo file={file} editable={workspaceRule.editable} brief={tab === "comments"} />}
         <RuleNotice text={noticeOf(workspaceRule)} />
         {tab === "comments" && index !== null ? (
           <DetailReviewComments id={target} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
-        ) : workspaceRule.loaded && file?.status !== "unreadable" ? (
-          <WorkspaceRuleField target={target} name={name} content={workspaceRule.content} staged={workspaceRule.staged} blocked={workspaceRule.blocked} staging={workspaceRule.staging} onStage={workspaceRule.onStage} onDiscard={workspaceRule.onDiscard} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
+        ) : workspaceRule.loaded ? (
+          <WorkspaceRuleField emptyText={emptyTextOf(file)} target={target} name={name} content={workspaceRule.content} staged={workspaceRule.staged} blocked={workspaceRule.blocked} staging={workspaceRule.staging} onStage={workspaceRule.onStage} onDiscard={workspaceRule.onDiscard} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
       {editing || file === null ? null : <DetailComments id={target} view={screen} scroller={() => scroller.current} />}

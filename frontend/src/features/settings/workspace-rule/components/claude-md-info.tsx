@@ -5,7 +5,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 import { PathText } from "@/shared/components/path-text";
-import { CLAUDE_MD_SCOPES, type ClaudeMdFile } from "@/shared/core/claude-md";
+import { CLAUDE_MD_SCOPES, LOCAL_CLAUDE_MD_ID, WORKSPACE_CLAUDE_MD_ID, type ClaudeMdFile } from "@/shared/core/claude-md";
 import { useOverflows } from "@/shared/hooks/use-overflows";
 
 import classes from "./claude-md-info.module.css";
@@ -41,15 +41,26 @@ type ClaudeMdInfoProps = {
   brief?: boolean;
 };
 
-/** 編集に関する補足。参照できないファイルは理由を本文に出すため、ここでは出さない */
+/** 決まりを適用する範囲の説明。無ければ null */
+const rangeOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }): string | null => {
+  if (file.shared_original || (file.id === WORKSPACE_CLAUDE_MD_ID && file.status === "missing")) return "全てのワークスペースに適用する決まりです。";
+  if (file.id === LOCAL_CLAUDE_MD_ID && !file.outside_workspace) return "このワークスペースのみに適用する決まりです。AI も毎ターン追記・修正します。";
+  return editable && file.outside_workspace ? "変更は、ほかのワークスペースにも適用されます。" : null;
+};
+
+/** 適用する範囲の説明と、編集に関する補足。参照できないファイルは理由を本文に出すため、ここでは出さない */
 const notesOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }): string[] => {
   if (file.status === "unreadable") return [];
-  if (!editable) return ["書き込む権限がないため、画面から編集できません。"];
+  const range = rangeOf({ file, editable });
   return [
-    ...(file.outside_workspace ? ["変更は、ほかのワークスペースにも適用されます。"] : []),
-    ...(file.git_tracked ? ["保存した変更は、Git にコミットされません。"] : []),
+    ...(range === null ? [] : [range]),
+    ...(file.status === "ok" && !editable ? ["書き込む権限がないため、画面から編集できません。"] : []),
+    ...(editable && file.git_tracked ? ["保存した変更は、Git にコミットされません。"] : []),
   ];
 };
+
+/** 直下の CLAUDE.md が原本へのリンクではなく、共通の決まりが適用されない状態か */
+const isDetached = (file: ClaudeMdFile): boolean => file.id === WORKSPACE_CLAUDE_MD_ID && file.status === "ok" && !file.shared_original;
 
 export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProps) => {
   const notes = brief ? [] : notesOf({ file, editable });
@@ -57,6 +68,12 @@ export const ClaudeMdInfo = ({ file, editable, brief = false }: ClaudeMdInfoProp
     <div className={classes.info}>
       <PathLine head={<OutlineBadge label={CLAUDE_MD_SCOPES.find((scope) => scope.key === file.scope)?.label ?? ""} className={classes.scope} />} name="パス" path={file.path} />
       {brief || file.real_path === null ? null : <PathLine head={<span className={classes.label}>リンク先</span>} name="リンク先のパス" path={file.real_path} />}
+      {!brief && isDetached(file) ? (
+        <p className={classes.alert}>
+          <Icon name="alert" className={classes.icon} />
+          <span>原本へのリンクではないファイルです。内容はこのワークスペースのみに適用され、全てのワークスペースに共通の決まりは適用されません。</span>
+        </p>
+      ) : null}
       {notes.map((note) => <p key={note} className={classes.note}>{note}</p>)}
     </div>
   );

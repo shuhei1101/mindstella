@@ -9,7 +9,7 @@ import { LOCAL_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
-import { CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
+import { CLAUDE_MD_DETACHED, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_LOCAL_BROKEN, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_NOT_PLACED, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdBrokenLink, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { RECORDS } from "@/testing/msw/handlers";
 import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
@@ -209,6 +209,26 @@ export const UnreadableFile: Story = {
   args: { path: "/?tab=claude-md&rule=production" },
   beforeEach: () => { respond({ files: CLAUDE_MD_UNREADABLE }); },
 };
+
+const WORKSPACE_PATH = "/?tab=claude-md&rule=workspace";
+
+/** ワークスペースの直下の CLAUDE.md（ワークスペースルール）を選んだ。全てのワークスペースに適用する決まりであることを本文の上に出し、「編集する」も出す */
+export const Workspace: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond(); } };
+
+/** 異常: 直下の CLAUDE.md が配置されていない。一覧に「未作成」の行、ペインに設定の方法を出し、「編集する」は出さない */
+export const WorkspaceMissing: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: CLAUDE_MD_NOT_PLACED }); } };
+
+/** 異常: 直下の CLAUDE.md が、利用者の記載した通常のファイル。共通の決まりが適用されないことを本文の上に出す */
+export const WorkspaceFile: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: CLAUDE_MD_DETACHED, others: { workspace: "# 私のリポジトリ\n\nこのリポジトリの説明と、作業の決まり。\n" } }); } };
+
+/** 異常: 直下の CLAUDE.md のリンク先が無い。リンク先のパスと理由を出す */
+export const WorkspaceBroken: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: claudeMdBrokenLink() }); } };
+
+/** 異常: 直下の CLAUDE.md のリンク先が無く、パスが長い */
+export const WorkspaceBrokenLongPath: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ files: claudeMdBrokenLink(`/home/u/${OVER_PATH}`) }); } };
+
+/** 異常: 編集を保存待ちに溜めた後に、CLAUDE.local.md のリンク先が無くなった。理由の下に、溜めた本文を出す */
+export const LocalBrokenStaged: Story = { beforeEach: () => { respond({ files: CLAUDE_MD_LOCAL_BROKEN, edits: [LOCAL_RULE_EDIT] }); } };
 
 /** 異常: 一覧に無いファイルを指す URL を開いた。一覧は出し、ペインにファイルが見つからないことを出す */
 export const NotListedFile: Story = {

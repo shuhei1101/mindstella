@@ -15,7 +15,7 @@ export type ClaudeMdFile = {
   real_path: string | null;
   /** `@` で取り込んだファイルの `id`。取り込みでなければ null */
   imported_by: string | null;
-  /** 参照できるか（`missing` は、ワークスペースの直下のまだ無い CLAUDE.local.md だけが持つ） */
+  /** 参照できるか（`missing` は、ワークスペースの直下のまだ無い CLAUDE.local.md と CLAUDE.md だけが持つ） */
   status: "ok" | "missing" | "unreadable";
   /** 参照できない理由。参照できる場合は null */
   reason: string | null;
@@ -25,10 +25,15 @@ export type ClaudeMdFile = {
   outside_workspace: boolean;
   /** ファイル（リンクの場合は実体）を Git で管理しているか */
   git_tracked: boolean;
+  /** ワークスペースルールの原本を指すリンクか（真になるのは、ワークスペースの直下の CLAUDE.md だけ） */
+  shared_original: boolean;
 };
 
 /** ワークスペースの直下の CLAUDE.local.md の `id` */
 export const LOCAL_CLAUDE_MD_ID = "local" satisfies RuleKey;
+
+/** ワークスペースの直下の CLAUDE.md の `id` */
+export const WORKSPACE_CLAUDE_MD_ID = "workspace" satisfies RuleKey;
 
 /** 適用範囲の並び（作業フォルダに近い順）と表示名 */
 export const CLAUDE_MD_SCOPES = [
@@ -95,6 +100,12 @@ export const claudeMdSections = (files: readonly ClaudeMdFile[]): { key: ClaudeM
     label,
     rows: files.filter((file) => file.scope === key && file.imported_by === null).reverse().flatMap((file) => rowsOf({ file, depth: 0 })),
   })).filter(({ rows }) => rows.length > 0);
+};
+
+/** 「パスをコピー」でコピーするパス。リンクは実体のパス、まだ無い CLAUDE.local.md は作成する場所のパス。配置されていない CLAUDE.md は null */
+export const copyPathOf = (file: ClaudeMdFile): string | null => {
+  if (file.status === "missing" && file.id !== LOCAL_CLAUDE_MD_ID) return null;
+  return file.real_path ?? file.path;
 };
 
 /** 適用されているファイルの件数（まだ無いファイルを除く） */

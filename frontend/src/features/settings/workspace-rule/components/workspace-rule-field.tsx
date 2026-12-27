@@ -10,6 +10,8 @@ import { PendingButton } from "@/shared/components/pending-button";
 import classes from "./workspace-rule-field.module.css";
 
 type WorkspaceRuleFieldProps = {
+  /** 本文が無い場合に出す文。null なら何も出さない（参照できない理由を上に出している） */
+  emptyText: string | null;
   /** コメントの向け先 */
   target: string;
   /** ファイル名（入力欄の名前） */
@@ -70,7 +72,7 @@ const Editor = ({ name, initial, text, staging, onText, onStage, onCancel, onDir
   );
 };
 
-export const WorkspaceRuleField = ({ target, name, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
+export const WorkspaceRuleField = ({ emptyText, target, name, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
   const [ownDraft, setOwnDraft] = useState<string | null>(null);
   const draft = draftProp === undefined ? ownDraft : draftProp;
   const setDraft = onDraftChange ?? setOwnDraft;
@@ -107,7 +109,7 @@ export const WorkspaceRuleField = ({ target, name, content, staged, blocked, sta
           onDirtyChange={onDirtyChange}
         />
       ) : shown === null ? (
-        <p className={classes.empty}>CLAUDE.local.md はまだありません。見出しの「編集する」から記載できます。</p>
+        emptyText === null ? null : <p className={classes.empty}>{emptyText}</p>
       ) : (
         // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
         <CommentScope id={target} valueKey={null}>

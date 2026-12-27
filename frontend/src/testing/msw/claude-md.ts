@@ -15,7 +15,7 @@ export const LOCAL_CLAUDE_MD = `# ローカルルール
 const WORKSPACES = "/home/u/.local/share/aituber/workspaces";
 const ORIGINALS = "/home/u/repo/aituber/.claude/worktrees/develop/content/node-docs/claude-md";
 
-const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, writable: true, outside_workspace: file.scope !== "workspace", git_tracked: false, ...file });
+const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, writable: true, outside_workspace: file.scope !== "workspace", git_tracked: false, shared_original: false, ...file });
 
 /** 動画作成のワークスペースの CLAUDE.local.md */
 const LOCAL = fileOf({ id: "local", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.local.md` });
@@ -26,7 +26,7 @@ export const CLAUDE_MD_FILES: readonly ClaudeMdFile[] = [
   fileOf({ id: "home", scope: "ancestor", path: "/home/u/CLAUDE.md" }),
   fileOf({ id: "production", scope: "ancestor", path: `${WORKSPACES}/CLAUDE.md`, real_path: `${ORIGINALS}/production.md`, git_tracked: true }),
   fileOf({ id: "video", scope: "ancestor", path: `${WORKSPACES}/video_creation/CLAUDE.md`, real_path: `${ORIGINALS}/video-creation.md`, git_tracked: true }),
-  fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md`, real_path: "/home/u/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md", outside_workspace: true, git_tracked: true }),
+  fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md`, real_path: "/home/u/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md", outside_workspace: true, git_tracked: true, shared_original: true }),
   LOCAL,
 ];
 
@@ -43,8 +43,28 @@ export const CLAUDE_MD_OUTSIDE_IMPORT: readonly ClaudeMdFile[] = [...CLAUDE_MD_F
 /** CLAUDE.local.md がまだ無い */
 export const CLAUDE_MD_MISSING: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((file) => (file.id === "local" ? { ...file, status: "missing" } : file));
 
-/** 適用されるファイルが 1 件も無い（まだ無い CLAUDE.local.md の行だけを出す） */
-export const CLAUDE_MD_EMPTY: readonly ClaudeMdFile[] = [{ ...LOCAL, status: "missing" }];
+/** 原本を指すリンクでない、ワークスペースの直下の CLAUDE.md */
+const PLAIN_WORKSPACE = fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md` });
+
+/** 直下の CLAUDE.md だけを `file` に替えた一覧 */
+const withWorkspaceFile = (file: ClaudeMdFile): readonly ClaudeMdFile[] => CLAUDE_MD_FILES.map((one) => (one.id === file.id ? file : one));
+
+/** 直下の CLAUDE.md が配置されていない */
+export const CLAUDE_MD_NOT_PLACED = withWorkspaceFile({ ...PLAIN_WORKSPACE, status: "missing", writable: false });
+
+/** 直下の CLAUDE.md が、利用者の記載した通常のファイル */
+export const CLAUDE_MD_DETACHED = withWorkspaceFile(PLAIN_WORKSPACE);
+
+const BROKEN = { status: "unreadable", writable: false, reason: "リンク先のファイルがありません。" } as const satisfies Partial<ClaudeMdFile>;
+
+/** 直下の CLAUDE.md のリンク先が無い。`realPath` でリンク先のパスを替える */
+export const claudeMdBrokenLink = (realPath = "/home/u/repo/mindstella/plugins/mindstella/content/workspace-rules.md"): readonly ClaudeMdFile[] => withWorkspaceFile({ ...PLAIN_WORKSPACE, ...BROKEN, real_path: realPath, outside_workspace: true, shared_original: true });
+
+/** CLAUDE.local.md のリンク先が無い */
+export const CLAUDE_MD_LOCAL_BROKEN: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((file) => (file.id === "local" ? { ...file, ...BROKEN, real_path: "/home/u/rules/local.md", outside_workspace: true } : file));
+
+/** 適用されるファイルが 1 件も無い（まだ無い直下の 2 つのファイルの行だけを出す） */
+export const CLAUDE_MD_EMPTY: readonly ClaudeMdFile[] = [{ ...PLAIN_WORKSPACE, status: "missing", writable: false }, { ...LOCAL, status: "missing" }];
 
 /** 書き込む権限の無い、端末の管理者の CLAUDE.md を含む */
 export const CLAUDE_MD_MANAGED: readonly ClaudeMdFile[] = [fileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }), ...CLAUDE_MD_FILES];
