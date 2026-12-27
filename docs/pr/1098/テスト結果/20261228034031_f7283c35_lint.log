@@ -1,0 +1,78 @@
+$ ruff check plugins tests tools
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_change_detection.py:29:5
+   |
+28 |   if TYPE_CHECKING:
+29 | /     from collections.abc import Callable
+30 | |
+31 | |     from fixture_types import MakeItem, MakeWorkspace
+32 | |     from response_state import InputOutcome
+   | |___________________________________________^
+33 |
+34 |   # 記録した日時
+   |
+help: Organize imports
+   |
+31 |     from fixture_types import MakeItem, MakeWorkspace
+32 +
+33 |     from response_state import InputOutcome
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+終了コード: 1
+
+$ basedpyright --writebaseline（ベースラインのコピーと比較）
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード: 0
+差分の終了コード: 0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 78 files, 379 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+終了コード: 0
+
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+終了コード: 0
+
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+終了コード: 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0
+
+ruff の違反 1 件は、作業 PR が変更していないファイルのもの。origin/develop のファイルの検査結果:
+All checks passed!
+終了コード: 0
