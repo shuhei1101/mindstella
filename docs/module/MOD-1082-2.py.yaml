@@ -58,26 +58,9 @@ functions:
         condition: '`parametrize`: `- ` の項目の次の行に、空行を挟まずに空白 4 つと `@a.md` / `- ` の項目と空行の後に、空白 4 つと `@a.md` / `1. ` の項目と空行の後に、空白 4 つと `@a.md`'
         mock: なし
         expected: 'どれも `{folder}/a.md`'
-  - name: _plain_lines
-    title: コードとコメントを除いた行
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/claude_md_imports.py
-    usecase: 適用されている CLAUDE.md を参照する
-    scope: internal
-    summary: フェンスと字下げのコードブロック・行内のコード（始まりと同じ数のバッククォートまで）・HTML コメントを除いた行を返却する
-    args:
-      - name: text
-        type: str
-        required: true
-        passing: positional
-        description: 本文
-    returns:
-      type: Iterator[str]
-      description: 残りの行
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `import_paths` | @・import・取り込み・include | 『workspace_rule.py』の `is_import_path`（指定されたパスの形式の確認）・『checker.py』の `include_marker_paths`（`<!-- include: -->` のマーカー） | 別に新規作成する。記載の形式と、対象から除く範囲が違う。コードを除く処理は、両方が『markdown_code.py』の `lines_outside_code` を使用する |
-  字下げのコードブロックの判定: 空行の後の、空白 4 つかタブで始まる行をコードブロックとする簡易な判定にする。リストの中の空行の後に続く字下げの段落も、コードブロックとして扱う。この場合、画面の一覧にその取り込みが出ない
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 10 に配置する（層 11 の『markdown_code.py』を import するため）
