@@ -104,3 +104,15 @@ confirmations:
     decided_by: reply
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062524072
+  - topic: トップバーのルールのボタンの名前
+    decision: 'ボタンは PR #1082 の「CLAUDE.md」タブで削除するため、名前の確認は不要。PR #1082 がマージされるまでの間のみ「ローカルルール（CLAUDE.local.md）」の名前でボタンを残す'
+    decided_by: reply
+    approver: shuhei1101
+    commit: 4126912459f15b182da7675d6a21fb5dc51512fd
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062695823
+  - topic: ルールのペインに表示する通知の文面
+    decision: 原本へのリンクでない場合・原本が無い場合・リンクの向き先が無い場合の 3 つを、確認事項の表の文面で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 4126912459f15b182da7675d6a21fb5dc51512fd
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062696266
