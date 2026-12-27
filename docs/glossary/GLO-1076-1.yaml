@@ -15,13 +15,18 @@ terms:
     description: 常駐サーバーがワークスペースの記録を配信する画面。利用者が記録を参照し、コメント・案の選択・編集を送信する。
   - id: workspace-rule
     name: ワークスペースルール
-    description: ワークスペースの直下の `CLAUDE.md`。そのワークスペースの MindStella のセッションに守らせる決まりを、開発ルール・暫定ルール・用語の表で持ち、先頭で共通の決まりの原本を取り込む。
-  - id: shared-rules
-    name: 共通の決まりの原本
-    description: 全てのワークスペースに共通の決まりを持つ、mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md`。ワークスペースルールの先頭の取り込みの行が参照し、直コミットで修正すると全てのワークスペースに反映される。
-  - id: always-rules
-    name: 毎回守らせる決まり
-    description: '`rules.yaml` に記載し、起動・再開の注入文と、コメント・案の選択が届いた際の入力に毎回含める決まり。全てのワークスペースに適用するファイルと、1 つのワークスペースのみに適用するファイルがある。'
+    description: MindStella の全てのワークスペースのセッションに守らせる決まり。mindstella のリポジトリの `plugins/mindstella/content/workspace-rules.md` に原本を 1 つ持ち、各ワークスペースの直下の `CLAUDE.md` がシンボリックリンクで指す。直コミットで修正すると、全てのワークスペースに反映される。
+    avoid:
+      - 共通の決まりの原本
+  - id: local-rule
+    name: ローカルルール
+    description: 1 つのワークスペースのみに適用する決まり。ワークスペースの直下の `CLAUDE.local.md` に「暫定ルール」の表で記載し、利用者がプレビューで編集するほか、MindStella のセッションが毎ターン見直す。
+  - id: session-prompt
+    name: セッションプロンプト
+    description: 利用者が `session-prompts.md` に記載し、MindStella のセッションの起動・再開・圧縮の注入文に入れる文。全てのワークスペースに共通のファイルの後に、ワークスペースのファイルを結合する。
+  - id: turn-prompt
+    name: MindStella のターンプロンプト
+    description: 利用者が `turn-prompts.md` に記載し、コメント・案の選択が届くたびに、MindStella のセッションへの入力の件数の行に続ける文。全てのワークスペースに共通のファイルの後に、ワークスペースのファイルを結合する。
   - id: base-system-prompt
     name: 土台のシステムプロンプト
     description: 全ての MindStella のセッションに、作成・再起動の際に指定する、プラグインが持つシステムプロンプト。ワークスペースごとの追加のシステムプロンプトを後ろに重ねる。
@@ -44,7 +49,7 @@ terms:
     description: '`commit` が、最後のまとまりより後の記録の変更に、日時と一言の説明を付けて 1 つにまとめた記録。ID は `V-` で始まり、プレビューの変更履歴に並ぶ。'
   - id: pending-edit
     name: 保存待ちの編集
-    description: プレビューで利用者が変更し、まだ記録に書き込んでいない項目・設定・ワークスペースルールの編集。`edits.yaml` に保存する。
+    description: プレビューで利用者が変更し、まだ記録に書き込んでいない項目・設定・ローカルルールの編集。`edits.yaml` に保存する。
   - id: review-comment
     name: レビュー中のコメント
     description: プレビューで利用者が記載し、まだ送信していないコメント。`comments.yaml` に保存し、まとめて送信するとスレッドになる。
@@ -62,4 +67,4 @@ terms:
     description: ワークスペースの記録とプレビューの画面を、常駐サーバーなしで開ける 1 つの HTML にまとめたもの。書き込む操作は表示しない。
   - id: home-settings
     name: mindstella のホームの設定
-    description: 端末ごとに 1 つの `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml`。claude-balancer の接続先・プレビューの公開 URL の基底・共通の決まりの原本を参照する作業ツリーのパスなどを持ち、常駐サーバーが起動時に参照する。
+    description: 端末ごとに 1 つの `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml`。claude-balancer の接続先・プレビューの公開 URL の基底・ワークスペースルールの原本を参照する作業ツリーのパスなどを持ち、常駐サーバーが起動時に参照する。
