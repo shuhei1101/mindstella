@@ -78,7 +78,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T10:55:15.803145+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-1082-1〜MOD-1082-8 を新設し、CLAUDE.md の検索・編集・コメント・配信・画面と、tmux の貼り付けの設計書を変更
+    updated_by: planner
+    updated_at: '2026-12-27T14:38:55.075040+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
