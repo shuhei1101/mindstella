@@ -34,9 +34,10 @@ export const TasksScreen = ({ drawerOpen, onCloseDrawer }: TasksScreenProps) => 
     columnsOf={taskColumns}
     drawerOpen={drawerOpen}
     onCloseDrawer={onCloseDrawer}
-    content={({ index, lookup, shown, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, sort, favorites, onToggleFavorite, favoritesDisabled }) => (
+    content={({ index, lookup, shown, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, paging, sort, favorites, onToggleFavorite, favoritesDisabled }) => (
       <Board
         scrollRef={scrollRef}
+        paging={paging}
         columns={boardColumns({ items: shown, statuses: statusesOf("tasks"), statusFilter: filters["status"] ?? [] })}
         sort={sort}
         emptyText="タスクはありません。"

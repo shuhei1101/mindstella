@@ -8,6 +8,7 @@ import yaml
 
 from external_source_fixtures import external_item
 from json_values import as_dict, as_dicts, as_list, as_str
+from rule_file_helpers import LOCAL_RULE_FILE, ORIGINAL_BODY, link_original
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 
 from .http_helpers import http_request, post_json
@@ -495,20 +496,20 @@ def test_normal_when_main_tag_edited(
     assert decisions_path.read_text(encoding="utf-8") == decisions_before
 
 
-def test_normal_when_workspace_rule(
+def test_normal_when_local_rule(
     make_workspace: MakeWorkspace,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """ワークスペースの直下の CLAUDE.md の本文の編集を溜め、CLAUDE.md は書き換えない（正常系）。"""
+    """ワークスペースの直下の CLAUDE.local.md の本文の編集を溜め、CLAUDE.local.md は書き換えない（正常系）。"""
     # 準備
     root = make_workspace()
-    workspace_rule = (
-        "# ワークスペースルール\n\n"
-        "| 対象 | 決まり | 出典 |\n"
+    local_rule = (
+        "# ローカルルール\n\n"
+        "| 区分 | ルール | 削除条件 |\n"
         "| --- | --- | --- |\n"
-        "| 検討事項 | 案は 3 つまで | D-1 |\n"
+        "| 検討事項 | 案は 3 つまで | D-1 を決めた |\n"
     )
-    (root / "CLAUDE.md").write_text(workspace_rule, encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text(local_rule, encoding="utf-8")
     url = serve_preview(root)
     # 実行
     result = post_json(
@@ -516,19 +517,40 @@ def test_normal_when_workspace_rule(
         EDITS_PATH,
         {
             "op": "set",
-            "target": "workspace-rule",
+            "target": "local-rule",
             "key": "body",
-            "value": workspace_rule + "| 図 | 図は左から右へ描く | S-1 |\n",
+            "value": local_rule + "| 図 | 図は左から右へ描く | S-1 を終えた |\n",
         },
     )
     # 検証
     assert result.status == 201
     payload = result.json()
-    assert (payload["target"], payload["count"]) == ("workspace-rule", 1)
+    assert (payload["target"], payload["count"]) == ("local-rule", 1)
     edit = as_dict(as_list(_read_edits(root)["items"])[0])
-    assert edit["before"] == workspace_rule
+    assert edit["before"] == local_rule
     assert edit["base"] is None
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == workspace_rule
+    assert (root / LOCAL_RULE_FILE).read_text(encoding="utf-8") == local_rule
+
+
+def test_error_when_workspace_rule(
+    tmp_path: Path, make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
+) -> None:
+    """ワークスペースルールへの編集は受け付けず、何も溜めない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    original = link_original(root, tmp_path / "repository")
+    url = serve_preview(root)
+    # 実行
+    result = post_json(
+        url, EDITS_PATH, {"op": "set", "target": "workspace-rule", "key": "body", "value": "# 書き換えた本文\n"}
+    )
+    # 検証
+    assert result.status == 400
+    detail = as_str(result.json()["detail"])
+    assert "ワークスペースルール" in detail
+    assert "コメント" in detail
+    assert not _edits_path(root).exists()
+    assert original.read_text(encoding="utf-8") == ORIGINAL_BODY
 
 
 def test_error_when_external_doc(make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]) -> None:

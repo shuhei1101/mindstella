@@ -1,20 +1,32 @@
 id: MOD-797-3
 title: プレビュー / workspace-rule-field
-lead: 画面設計『ワークスペースルールのペイン』の本文の区画を描く。CLAUDE.md の本文（保存待ちがあればその本文）を Markdown で描き、編集で入力欄に切り替えて保存待ちに溜める。
+lead: 画面設計『ルールのペイン』の本文の区画を描く。ルールの説明・状態の知らせ・本文（保存待ちがあればその本文）を描き、ローカルルールは編集で入力欄に切り替えて保存待ちに溜める。
 components:
   - name: WorkspaceRuleField
-    title: ワークスペースルールの本文
+    title: ルールの本文
     kind: コンポーネント
-    usecase: 画面でワークスペースルールを編集する
-    summary: '表示は `staged ?? content` を `MarkdownBody`（`fold={false}`・`showLoading`）で描き、どちらも `null` なら空の表示「CLAUDE.md はありません。見出しの「編集する」から記載できます。」を描く。`editing` が真の間は同じ本文を初期値にした入力欄を描き、入力中の本文は `draft`・`onDraftChange`（省くとこの部品の `useState`）に持つ。適用で `onStage` を呼んで溜め終えたら `onLeave` を呼び、本文を変えていなければ溜めずに `onLeave` を呼ぶ。キャンセルは溜めずに `onLeave` を呼ぶ。表示に戻るときは入力中の本文を `null` にする。`blocked` があれば書き込めない理由と「編集を取り消す」（`onDiscard`）を描く'
+    usecase: 画面でルールを参照・編集する
+    summary: '先頭に、画面設計の表示条件のとおり、説明と、`state` に応じた知らせ（原本へのリンクでない・原本が無い・リンクの向き先が無い）を描く。文言はファイルの中の表 `RULE_TEXTS`（`RuleKey` ごと）が持つ。表示は `staged ?? content` を `MarkdownBody`（`fold={false}`・`showLoading`）で描き、どちらも `null` で `state` が `missing` なら空の表示を描く（`broken` では描かない）。`editing` が真の間は同じ本文を初期値にした入力欄を描き、入力中の本文は `draft`・`onDraftChange`（省くとこの部品の `useState`）に持つ。適用で `onStage` を呼んで溜め終えたら `onLeave` を呼び、本文を変えていなければ溜めずに `onLeave` を呼ぶ。キャンセルは溜めずに `onLeave` を呼ぶ。表示に戻るときは入力中の本文を `null` にする。`blocked` があれば書き込めない理由と「編集を取り消す」（`onDiscard`）を描く'
     refs:
       - SCR-797-1#
       - MOD-988-1#
     props:
+      - name: rule
+        type: RuleKey
+        required: true
+        description: 表示するルール（モジュール構成『edits』の `RuleKey`）
+      - name: state
+        type: RuleState
+        required: true
+        description: ルールのファイルの状態（生成した `RuleReply` の `state`）
+      - name: linkTo
+        type: string | null
+        required: true
+        description: リンクの向き先の絶対パス。リンクでなければ null
       - name: content
         type: string | null
         required: true
-        description: CLAUDE.md の本文。ファイルが無ければ null
+        description: ルールのファイルの本文。ファイルか向き先が無ければ null
       - name: staged
         type: string | null
         required: true
@@ -62,9 +74,15 @@ components:
       - name: test_workspace_rule_field
         case: 正常
         summary: 保存待ちがあればその本文を描く
-        condition: '`parametrize`: `content` が R1・`staged` が null / `content` が R1・`staged` が R2 / どちらも null'
+        condition: '`rule` が `local`。`parametrize`: `content` が R1・`staged` が null / `content` が R1・`staged` が R2 / どちらも null で `state` が `missing`'
         mock: なし
-        expected: R1 / R2 / 「CLAUDE.md はありません。見出しの「編集する」から記載できます。」が描かれる
+        expected: R1 / R2 / 「CLAUDE.local.md はありません。見出しの「編集する」から記載できます。」が描かれる
+      - name: test_workspace_rule_field_when_state
+        case: 正常
+        summary: ルールと状態ごとに、説明・知らせ・空の表示を出す
+        condition: '`parametrize`: `workspace` の `linked` / `workspace` の `file` / `workspace` の `broken` / `workspace` の `missing` / `local` の `file` / `local` の `broken`（`staged` が無い）/ `local` の `broken`（`staged` が R2）。`broken` の `linkTo` は `/x/rules.md`'
+        mock: なし
+        expected: '説明と本文 / 「原本へのリンクではないファイルです。」で始まる知らせと本文があり、説明が無い / 説明と、`role="alert"` の「原本のファイルがありません: /x/rules.md」があり、本文と空の表示が無い / 説明と「まだ配置されていません。」で始まる空の表示 / 説明と本文があり、知らせが無い / 説明と、`role="alert"` の「リンクの向き先のファイルがありません: /x/rules.md」があり、本文と空の表示が無い / 6 つ目に加えて R2 が描かれる'
       - name: test_workspace_rule_field_when_stage
         case: 正常
         summary: 編集した本文を溜めて表示へ戻す
@@ -80,7 +98,7 @@ components:
       - name: test_workspace_rule_field_when_blocked
         case: 正常
         summary: 書き込めない理由と取り消しを出す
-        condition: '`blocked` が「溜めた後に CLAUDE.md が書き換わりました」で、「編集を取り消す」を押す'
+        condition: '`blocked` が「溜めた後に CLAUDE.local.md が書き換わりました」で、「編集を取り消す」を押す'
         mock: なし
         expected: '`role="alert"` に理由が出て、`onDiscard` が 1 回呼ばれる'
       - name: test_workspace_rule_field_when_dirty
@@ -104,5 +122,5 @@ components:
     container: frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
 notes:
   単体テスト: 同じフォルダの `workspace-rule-field.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  入力欄の高さ: 画面設計『ワークスペースルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄に `rows={12}` を指定し、残りはペインの高さいっぱいに広げる（`flex-1`）
+  入力欄の高さ: 画面設計『ルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄に `rows={12}` を指定し、残りはペインの高さいっぱいに広げる（`flex-1`）
 visibility: internal

@@ -28,13 +28,13 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/settings_update.py
     usecase: 設定の更新
     summary: '`update_settings` の `settings` に渡せるキー'
-    value: ("summary", "description", "links", "history_limit", "display", "transcription", "mdmark", "compact_docs")
+    value: ("summary", "description", "links", "history_limit", "display", "transcription", "mdmark", "compact_docs", "feedback_check")
   - name: REMOVABLE_KEYS
     title: null で削除できる設定のキー
     container: plugins/mindstella/skills/mindmap/scripts/settings_update.py
     usecase: 設定の更新
     summary: 値が `null` のときに削除してよい任意のキー
-    value: ("description", "links", "history_limit", "display", "transcription", "compact_docs")
+    value: ("description", "links", "history_limit", "display", "transcription", "compact_docs", "feedback_check")
   - name: REMOVED_KEYS
     title: 削除した設定のキー
     container: plugins/mindstella/skills/mindmap/scripts/settings_update.py
@@ -159,6 +159,12 @@ functions:
         condition: '今の `mdmark` が `version: v0.17.0`・`map.kinds.llm`・`media.max-height: 60%` を持つ設定。`parametrize`: `{"mdmark": {"media": {"max-height": "30%"}}}` / `{"mdmark": {"media": {}}}`'
         mock: なし
         expected: '`media` が `{"max-height": "30%"}` / `{}`。どちらも `version` と `map` が前と同じで、変わったキーが `[mdmark]`'
+      - name: test_merge_settings_when_feedback_check
+        case: 正常
+        summary: 指摘の登録漏れの確認を丸ごと置き換え、null で削除する
+        condition: '`parametrize`: `feedback_check` が無い設定に `{"feedback_check": {"enabled": true}}` / `{enabled: true}` の設定に `{"feedback_check": {"enabled": false}}` / 同じ設定に `{"feedback_check": null}`'
+        mock: なし
+        expected: '`{enabled: true}` / `{enabled: false}` / キーが無い。どれも変わったキーが `[feedback_check]`'
   - name: save_settings
     title: 設定の書き込み
     kind: 関数
@@ -247,6 +253,13 @@ functions:
         condition: '`parametrize`: `mdmark.media` が `{"max-height": "0%"}` / `{"max-height": "101%"}` / `{"max-height": "400px"}` / `{"max-height": 40}` / `{"width": "50%"}` の設定'
         mock: なし
         expected: '`SchemaMismatchError`（`lines` に `config.yaml: mdmark.media` で始まる行）。`config.yaml` が呼ぶ前と同じ'
+        exception: スキーマに合わない
+      - name: test_save_settings_when_feedback_check_invalid
+        case: 異常
+        summary: 指摘の登録漏れの確認の値がスキーマに合わなければ書き込まない
+        condition: '`parametrize`: `feedback_check` が `true` / `{}` / `{"enabled": "yes"}` / `{"enabled": true, "x": 1}` の設定'
+        mock: なし
+        expected: '`SchemaMismatchError`（`lines` に `config.yaml: feedback_check` で始まる行）。`config.yaml` が呼ぶ前と同じ'
         exception: スキーマに合わない
   - name: update_settings
     title: 設定の更新
@@ -409,3 +422,5 @@ functions:
         mock: なし
         expected: '`changed` が `[summary]`、`settings` の `summary` が新しい題名。`config.yaml` が呼ぶ前と同じ'
 visibility: internal
+notes:
+  スキーマの変更: '`schemas/settings.schema.json` に、任意のキー `feedback_check`（必須の `enabled` のみを持つオブジェクト。ER 図『ワークスペース』の `config.yaml`）を追加する。キーの無い `config.yaml` はそのまま参照できるため、移し替えの手順は作らず、`migrations/no-steps.yaml` の `settings.schema.json` の行を、変更後のハッシュと理由に変更する'

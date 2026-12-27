@@ -11,7 +11,7 @@ import { BlockedNote } from "@/shared/components/blocked-note";
 import { TagList } from "@/shared/components/tag-list";
 import { AppError } from "@/shared/core/app-error";
 import { claudeMdIdOf, targetFolderOf, targetNameOf, targetScopeOf, type ClaudeMdFile } from "@/shared/core/claude-md";
-import { WORKSPACE_RULE_TARGET, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
+import { LOCAL_RULE_TARGET, RULES, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
 import { ITEM_KEY_LABELS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
@@ -89,7 +89,7 @@ const groupEdits = (edits: readonly PendingEdit[]): { target: string; edits: Pen
 
 const describeTarget = ({ target, edits, index, files }: { target: string; edits: readonly PendingEdit[]; index: RecordIndex; files: readonly ClaudeMdFile[] }): { kind: string; id: string | null; title: string } => {
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
-  if (target === WORKSPACE_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.local.md" };
+  if (target === LOCAL_RULE_TARGET) return { kind: RULES.local.title, id: null, title: RULES.local.file };
   if (claudeMdIdOf(target) !== null) return { kind: targetScopeOf({ files, target }) ?? "CLAUDE.md", id: null, title: [targetFolderOf({ files, target }), targetNameOf({ files, target })].filter((part) => part !== null).join("/") };
   const added = edits.find((edit) => edit.op === "item-add");
   if (added !== undefined) return { kind: `${KIND_SPECS[(added.key ?? "") as Kind].label}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };

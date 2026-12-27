@@ -179,11 +179,11 @@ def _context(completed: subprocess.CompletedProcess[str]) -> str:
     return as_str(as_dict(as_dict(cast("object", json.loads(completed.stdout)))["hookSpecificOutput"])["additionalContext"])
 
 
-def _write_common_rule(tmp_path: Path) -> None:
-    """共通の決まりのファイルに R1 を書き込む。"""
-    path = tmp_path / "xdg" / "mindstella" / "rules.yaml"
+def _write_common_prompt(tmp_path: Path) -> None:
+    """共通のセッションプロンプトのファイルに本文 S1 を書き込む。"""
+    path = tmp_path / "xdg" / "mindstella" / "session-prompts.md"
     path.parent.mkdir(parents=True)
-    path.write_text("rules:\n  - content: 決まり R1\n", encoding="utf-8")
+    path.write_text("- 共通の S1\n", encoding="utf-8")
 
 
 def _write_sources(tmp_path: Path, folders: dict[str, Path]) -> None:
@@ -194,7 +194,7 @@ def _write_sources(tmp_path: Path, folders: dict[str, Path]) -> None:
 
 
 def _fallback_env(tmp_path: Path, *, venv: str = sys.prefix) -> dict[str, str]:
-    """決まりと文書をファイルから読み込むための環境変数を返却する。"""
+    """セッションプロンプトと文書をファイルから読み込むための環境変数を返却する。"""
     return {"MINDSTELLA_WORKSPACE": WORKSPACE_ID, "XDG_CONFIG_HOME": str(tmp_path / "xdg"), "MINDSTELLA_VENV": venv}
 
 
@@ -263,12 +263,12 @@ def test_normal_when_resumed(recorder: _Recorder) -> None:
 
 
 def test_normal_when_resume_unavailable(recorder: _Recorder, tmp_path: Path, make_workspace: MakeWorkspace) -> None:
-    """再開の状況が 200 でないと、決まりをファイルから読み込んで注入し、前回参照した時点を進めない（正常系）。"""
+    """再開の状況が 200 でないと、セッションプロンプトをファイルから読み込んで注入し、前回参照した時点を進めない（正常系）。"""
     # 準備
     recorder.resume_status = 500
     recorder.resume_body = {"detail": "描けません"}
-    _write_common_rule(tmp_path)
-    root = make_workspace(raw_files={"rules.yaml": "rules:\n  - content: 決まり R2\n"})
+    _write_common_prompt(tmp_path)
+    root = make_workspace(raw_files={"session-prompts.md": "- ワークスペースの S2\n"})
     _write_sources(tmp_path, {WORKSPACE_ID: root})
     # 実行
     completed = _run("session-start", recorder.port, source="resume", home=str(tmp_path), extra_env=_fallback_env(tmp_path))
@@ -276,7 +276,7 @@ def test_normal_when_resume_unavailable(recorder: _Recorder, tmp_path: Path, mak
     assert completed.returncode == 0
     context = _context(completed)
     assert "再開しました" in context
-    assert context.index("必ず守ること") < context.index("決まり R1") < context.index("決まり R2")
+    assert context.index("セッションプロンプト") < context.index("- 共通の S1") < context.index("- ワークスペースの S2")
     assert "mindstella/startup" in context
     assert "配信元 aituber の flow-script" in context
     assert "再開の状況を取得できなかった" in context
@@ -287,10 +287,10 @@ def test_normal_when_resume_unavailable(recorder: _Recorder, tmp_path: Path, mak
 
 
 def test_error_when_resume_timeout(recorder: _Recorder, tmp_path: Path, make_workspace: MakeWorkspace, valid_settings: dict[str, object]) -> None:
-    """再開の状況の応答が上限を超えると打ち切り、決まりと圧縮の後に注入する文書をファイルから読み込んで注入する（異常系）。"""
+    """再開の状況の応答が上限を超えると打ち切り、セッションプロンプトと圧縮の後に注入する文書をファイルから読み込んで注入する（異常系）。"""
     # 準備
     recorder.resume_delay_sec = SLOW_RESUME_SEC
-    _write_common_rule(tmp_path)
+    _write_common_prompt(tmp_path)
     root = make_workspace(settings={**valid_settings, "compact_docs": ["docs/M1.md"]}, bodies={"M1.md": "M1 の本文"})
     _write_sources(tmp_path, {WORKSPACE_ID: root})
     # 実行
@@ -299,7 +299,7 @@ def test_error_when_resume_timeout(recorder: _Recorder, tmp_path: Path, make_wor
     assert completed.returncode == 0
     context = _context(completed)
     assert "圧縮しました" in context
-    assert context.index("必ず守ること") < context.index("決まり R1")
+    assert context.index("セッションプロンプト") < context.index("- 共通の S1")
     assert COMPACT_REREAD_LINE in context
     assert "## docs/M1.md" in context
     assert "M1 の本文" in context
@@ -309,9 +309,9 @@ def test_error_when_resume_timeout(recorder: _Recorder, tmp_path: Path, make_wor
 
 
 def test_error_when_workspace_unresolved(tmp_path: Path) -> None:
-    """project-index の端末の設定のファイルに行が無いと、共通の決まりと進め方の文書の場所を注入する（異常系）。"""
+    """project-index の端末の設定のファイルに行が無いと、共通のセッションプロンプトと進め方の文書の場所を注入する（異常系）。"""
     # 準備
-    _write_common_rule(tmp_path)
+    _write_common_prompt(tmp_path)
     _write_sources(tmp_path, {})
     # 実行
     completed = _run("session-start", free_port(), source="compact", home=str(tmp_path), extra_env=_fallback_env(tmp_path))
@@ -319,16 +319,16 @@ def test_error_when_workspace_unresolved(tmp_path: Path) -> None:
     assert completed.returncode == 0
     context = _context(completed)
     assert "圧縮しました" in context
-    assert context.index("必ず守ること") < context.index("決まり R1")
+    assert context.index("セッションプロンプト") < context.index("- 共通の S1")
     assert COMPACT_REREAD_LINE in context
     assert "配信元 aituber の flow-script" in context
     assert f"ワークスペースの行がありません: {WORKSPACE_ID}" in completed.stderr
 
 
-def test_error_when_rules_unavailable(tmp_path: Path) -> None:
+def test_error_when_session_prompts_unavailable(tmp_path: Path) -> None:
     """仮想環境が無く子プロセスを起動できないと、フックが持つ短い文のみを注入する（異常系）。"""
     # 準備
-    _write_common_rule(tmp_path)
+    _write_common_prompt(tmp_path)
     # 実行
     completed = _run("session-start", free_port(), source="compact", home=str(tmp_path), extra_env=_fallback_env(tmp_path, venv=str(tmp_path / "missing")))
     # 検証
@@ -338,7 +338,7 @@ def test_error_when_rules_unavailable(tmp_path: Path) -> None:
     assert FLOW in context
     assert "mindstella/startup" in context
     assert COMPACT_REREAD_LINE in context
-    assert "必ず守ること" not in context
+    assert "セッションプロンプト" not in context
     assert "[mindstella] 決まりと文書の注入文を作れません" in completed.stderr
 
 

@@ -1,9 +1,10 @@
 import { act, waitFor } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRightEntryStore } from "@/shared/stores/right-entry-store";
+import { writeListPages } from "@/shared/stores/screen-state-store";
 import { renderPreviewHook } from "@/testing/render";
 
 type Api = ReturnType<typeof usePreviewSearch>;
@@ -15,6 +16,10 @@ const open = (id: string): Step => ({ act: (api) => { api.openItem({ id }); }, d
 const pick = (tab: PreviewTab): Step => ({ act: (api) => { api.setTab(tab); }, done: (search) => search.tab === tab });
 const back = (id: string): Step => ({ act: (api) => { api.backItem(); }, done: (search) => search.id === id });
 const forward = (id: string): Step => ({ act: (api) => { api.forwardItem(); }, done: (search) => search.id === id });
+
+afterEach(() => {
+  sessionStorage.clear();
+});
 
 describe("usePreviewSearch", () => {
   // 項目の移動は追加する（正常系）
@@ -205,55 +210,60 @@ describe("usePreviewSearch", () => {
     expect(history.length).toBe(before);
   });
 
-  // ワークスペースルールのペインを開閉する（正常系）
-  test("use_preview_search_when_set_rule", async () => {
+  // ルールのペインを開閉する（正常系）
+  test.each(["local", "workspace"] as const)("use_preview_search_when_set_rule (%s)", async (rule) => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions&id=D-1&panel=comments", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => { result.current.setRule({ open: true }); });
+    act(() => { result.current.setRule({ rule }); });
     // 検証
-    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
+    await waitFor(() => { expect(result.current.search.rule).toBe(rule); });
     expect(history.length).toBe(before + 1);
     expect(result.current.search.id).toBeUndefined();
     expect(result.current.search.panel).toBe("comments");
+    // 実行（同じルールをもう一度開く）
+    act(() => { result.current.setRule({ rule }); });
+    await act(() => Promise.resolve());
+    // 検証
+    expect(history.length).toBe(before + 1);
     // 実行（閉じる）
-    act(() => { result.current.setRule({ open: false }); });
+    act(() => { result.current.setRule({ rule: null }); });
     // 検証
     await waitFor(() => { expect(result.current.search.rule).toBeUndefined(); });
     // 実行（左のパネルも閉じて開く）
-    act(() => { result.current.setRule({ open: true, closePanel: true }); });
+    act(() => { result.current.setRule({ rule, closePanel: true }); });
     // 検証
-    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
+    await waitFor(() => { expect(result.current.search.rule).toBe(rule); });
     expect(result.current.search.panel).toBeUndefined();
   });
 
-  // ワークスペースルールのペインを詳細の履歴に積み、戻る・進むで項目と行き来する（正常系）
+  // ルールのペインを詳細の履歴に積み、戻る・進むで項目と行き来する（正常系）
   test("use_preview_search_when_rule_in_trail", async () => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
     act(() => { result.current.openItem({ id: "D-1" }); });
     await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
     const before = history.length;
+    const at = (): (string | undefined)[] => [result.current.search.rule, result.current.search.id];
     // 実行（開く）
-    act(() => { result.current.setRule({ open: true }); });
+    act(() => { result.current.setRule({ rule: "local" }); });
+    await waitFor(() => { expect(at()).toEqual(["local", undefined]); });
+    act(() => { result.current.setRule({ rule: "workspace" }); });
     // 検証
-    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
-    expect(history.length).toBe(before + 1);
-    expect(result.current.search.id).toBeUndefined();
-    expect(result.current.canBack).toBe(true);
-    expect(result.current.canForward).toBe(false);
-    // 実行（戻る）
+    await waitFor(() => { expect(at()).toEqual(["workspace", undefined]); });
+    expect(history.length).toBe(before + 2);
+    expect([result.current.canBack, result.current.canForward]).toEqual([true, false]);
+    // 実行・検証（戻る）
     act(() => { result.current.backItem(); });
-    // 検証
-    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
-    expect(result.current.search.rule).toBeUndefined();
-    expect(result.current.canForward).toBe(true);
-    // 実行（進む）
+    await waitFor(() => { expect(at()).toEqual(["local", undefined]); });
+    act(() => { result.current.backItem(); });
+    await waitFor(() => { expect(at()).toEqual([undefined, "D-1"]); });
+    // 実行・検証（進む）
     act(() => { result.current.forwardItem(); });
-    // 検証
-    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
-    expect(result.current.search.id).toBeUndefined();
+    await waitFor(() => { expect(at()).toEqual(["local", undefined]); });
+    act(() => { result.current.forwardItem(); });
+    await waitFor(() => { expect(at()).toEqual(["workspace", undefined]); });
   });
 
   // タブを押した行がマーカーを持ち、項目を変えない操作で保ち、項目を開く操作で削除する（正常系）
@@ -265,7 +275,7 @@ describe("usePreviewSearch", () => {
     { name: "locateItem", act: (api) => { api.locateItem("docs"); }, done: (search) => search.tab === "docs", expected: true },
     { name: "replaceSearch", act: (api) => { api.replaceSearch({ ...api.search, view: "table" }); }, done: (search) => search.view === "table", expected: true },
     { name: "openItem", act: (api) => { api.openItem({ id: "A-2" }); }, done: (search) => search.id === "A-2", expected: false },
-    { name: "setRule", act: (api) => { api.setRule({ open: true }); }, done: (search) => search.rule === "1", expected: false },
+    { name: "setRule", act: (api) => { api.setRule({ rule: "local" }); }, done: (search) => search.rule === "local", expected: false },
     { name: "openList", act: (api) => { api.openList({ tab: "docs", patch: { id: "A-2" } }); }, done: (search) => search.id === "A-2", expected: false },
     { name: "openFromSearch", act: (api) => { api.openFromSearch({ tab: "docs", id: "A-2" }); }, done: (search) => search.id === "A-2", expected: false },
     { name: "openVoiceInput", act: (api) => { api.openVoiceInput({ item: "A-2", full: false }); }, done: (search) => search.id === "A-2", expected: false },
@@ -282,19 +292,20 @@ describe("usePreviewSearch", () => {
     expect(history.location.search).not.toContain("tabPicked");
   });
 
-  // ワークスペースルールの入力欄を開く（正常系）
+  // 録音を始めたルールの入力欄を開く（正常系）
   test.each([
-    { path: "/?id=D-1&panel=comments", added: 1 },
-    { path: "/?rule=1&panel=comments", added: 0 },
-  ])("use_preview_search_when_open_voice_rule ($path)", async ({ path, added }) => {
+    { path: "/?id=D-1&panel=comments", rule: "local" as const, added: 1 },
+    { path: "/?rule=workspace&panel=comments", rule: "workspace" as const, added: 0 },
+    { path: "/?rule=workspace&panel=comments", rule: "local" as const, added: 1 },
+  ])("use_preview_search_when_open_voice_rule ($path, $rule)", async ({ path, rule, added }) => {
     // 準備
     const { result, history } = await renderPreviewHook({ path, useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => { result.current.openVoiceInput({ rule: true }); });
+    act(() => { result.current.openVoiceInput({ rule }); });
     // 検証
     await waitFor(() => { expect(result.current.search.panel).toBeUndefined(); });
-    expect(result.current.search.rule).toBe("1");
+    expect(result.current.search.rule).toBe(rule);
     expect(result.current.search.id).toBeUndefined();
     expect(history.length).toBe(before + added);
   });
@@ -337,5 +348,124 @@ describe("usePreviewSearch", () => {
     // 検証
     expect(useRightEntryStore.getState().entry).toEqual({ within });
     await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
+  });
+
+  // ページの切り替えは積み、開いている項目とマーカーを残す（正常系）
+  test.each<{ name: string; tab: PreviewTab; steps: ((api: Api) => void)[]; added: number; expected: Pick<PreviewSearch, "page" | "pages"> }>([
+    { name: "turn", tab: "docs", steps: [(api) => { api.turnPage({ page: 2 }); }], added: 1, expected: { page: 2 } },
+    { name: "turn_first", tab: "docs", steps: [(api) => { api.turnPage({ page: 2 }); }, (api) => { api.turnPage({ page: 1 }); }], added: 2, expected: {} },
+    { name: "column", tab: "tasks", steps: [(api) => { api.turnPage({ page: 2, status: "完了" }); }], added: 1, expected: { pages: { 完了: 2 } } },
+    { name: "show", tab: "docs", steps: [(api) => { api.showPage({ page: 2 }); }], added: 0, expected: { page: 2 } },
+  ])("use_preview_search_when_turn_page ($name)", async ({ tab, steps, added, expected }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook({ path: `/?tab=${tab}`, useHook: usePreviewSearch });
+    act(() => { result.current.openItem({ id: "A-1", fromList: true }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("A-1"); });
+    const before = history.length;
+    // 実行
+    for (const [at, step] of steps.entries()) {
+      act(() => { step(result.current); });
+      await waitFor(() => { expect(history.length).toBe(before + Math.min(at + 1, added)); });
+    }
+    // 検証
+    await waitFor(() => { expect({ page: result.current.search.page, pages: result.current.search.pages }).toEqual(expected); });
+    expect(history.length).toBe(before + added);
+    expect([result.current.search.id, result.current.fromList, result.current.canBack]).toEqual(["A-1", true, false]);
+  });
+
+  // 条件を変えると、同じ移動で 1 ページ目に戻す（正常系）
+  test.each<{ name: string; run: (api: Api) => void; done: (search: PreviewSearch) => boolean; added: number; page: number | undefined }>([
+    { name: "setFilters", run: (api) => { api.setFilters({ filters: { status: "完成" } }); }, done: (search) => search.f["status"] === "完成", added: 0, page: undefined },
+    { name: "pushFilters", run: (api) => { api.pushFilters({ status: "完成" }); }, done: (search) => search.f["status"] === "完成", added: 1, page: undefined },
+    { name: "setTagMatch", run: (api) => { api.setTagMatch("any"); }, done: (search) => search.tagmatch === "any", added: 0, page: undefined },
+    { name: "pushTagMatch", run: (api) => { api.pushTagMatch("any"); }, done: (search) => search.tagmatch === "any", added: 1, page: undefined },
+    { name: "setTagCondition", run: (api) => { api.setTagCondition({ f: { tags: "画面" }, tagmatch: undefined, tx: undefined }); }, done: (search) => search.f["tags"] === "画面", added: 0, page: undefined },
+    { name: "pushTagCondition", run: (api) => { api.pushTagCondition({ f: { tags: "画面" }, tagmatch: undefined, tx: undefined }); }, done: (search) => search.f["tags"] === "画面", added: 1, page: undefined },
+    { name: "pushTagExpr", run: (api) => { api.pushTagExpr("{}"); }, done: (search) => search.tx === "{}", added: 1, page: undefined },
+    { name: "setSort", run: (api) => { api.setSort({ sort: "id" }); }, done: (search) => search.sort === "id", added: 1, page: undefined },
+    { name: "setTagCondition_keep", run: (api) => { api.setTagCondition({ f: { tags: "画面" }, tagmatch: undefined, tx: undefined, keepPages: true }); }, done: (search) => search.f["tags"] === "画面", added: 0, page: 2 },
+    { name: "setSort_keep", run: (api) => { api.setSort({ sort: "id", replace: true, keepPages: true }); }, done: (search) => search.sort === "id", added: 0, page: 2 },
+  ])("use_preview_search_when_conditions_reset_page ($name)", async ({ run, done, added, page }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook({ path: "/?tab=docs&page=2", useHook: usePreviewSearch });
+    const before = history.length;
+    // 実行
+    act(() => { run(result.current); });
+    // 検証
+    await waitFor(() => { expect(done(result.current.search)).toBe(true); });
+    expect(result.current.search.page).toBe(page);
+    expect(history.length).toBe(before + added);
+  });
+
+  // 画面と表示形式を移ると、移る先のページを付ける（正常系）
+  test.each<{ name: string; path?: string; run: (api: Api) => void; tab: PreviewTab; expected: Pick<PreviewSearch, "page" | "pages"> }>([
+    { name: "setTab_docs", run: (api) => { api.setTab("docs"); }, tab: "docs", expected: { page: 2 } },
+    { name: "setTab_tasks", run: (api) => { api.setTab("tasks"); }, tab: "tasks", expected: { pages: { 完了: 3 } } },
+    { name: "setTab_settings", run: (api) => { api.setTab("settings"); }, tab: "settings", expected: {} },
+    { name: "openFromSearch", run: (api) => { api.openFromSearch({ tab: "docs", id: "A-1" }); }, tab: "docs", expected: { page: 2 } },
+    { name: "locateItem", run: (api) => { api.locateItem("docs"); }, tab: "docs", expected: { page: 2 } },
+    { name: "openList", run: (api) => { api.openList({ tab: "docs", patch: {} }); }, tab: "docs", expected: {} },
+    { name: "setView", path: "/?tab=docs&page=2", run: (api) => { api.setView({ view: "table", pages: { page: 3 } }); }, tab: "docs", expected: { page: 3 } },
+  ])("use_preview_search_when_page_restored ($name)", async ({ path = "/?tab=research&page=4", run, tab, expected }) => {
+    // 準備
+    writeListPages({ tab: "docs", view: "cards", pages: { page: 2 } });
+    writeListPages({ tab: "tasks", view: "board", pages: { pages: { 完了: 3 } } });
+    const { result } = await renderPreviewHook({ path, useHook: usePreviewSearch });
+    // 実行
+    act(() => { run(result.current); });
+    // 検証
+    await waitFor(() => { expect({ tab: result.current.search.tab, page: result.current.search.page, pages: result.current.search.pages }).toEqual({ tab, ...expected }); });
+  });
+
+  // 別のページの前後の項目へ、履歴 1 つで移る（正常系）
+  test("use_preview_search_when_sibling_on_other_page", async () => {
+    // 準備
+    const { result, history } = await renderPreviewHook({ path: "/?tab=research&page=2&id=R-51", useHook: usePreviewSearch });
+    const before = history.length;
+    // 実行
+    act(() => { result.current.openSibling({ id: "R-50", turn: { page: 1 } }); });
+    // 検証
+    await waitFor(() => { expect(result.current.search.id).toBe("R-50"); });
+    expect(result.current.search.page).toBeUndefined();
+    expect(result.current.fromList).toBe(true);
+    expect(history.length).toBe(before + 1);
+  });
+
+  // 詳細の戻るはページの履歴を飛ばして残す（正常系）
+  test("use_preview_search_when_back_item_keeps_page", async () => {
+    // 準備
+    const { result } = await renderPreviewHook({ path: "/?tab=research", useHook: usePreviewSearch });
+    act(() => { result.current.openItem({ id: "R-1" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("R-1"); });
+    act(() => { result.current.turnPage({ page: 2 }); });
+    await waitFor(() => { expect(result.current.search.page).toBe(2); });
+    act(() => { result.current.openItem({ id: "R-51" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("R-51"); });
+    // 実行
+    act(() => { result.current.backItem(); });
+    // 検証
+    await waitFor(() => { expect([result.current.search.id, result.current.search.page]).toEqual(["R-1", 2]); });
+  });
+
+  // tpage を残す操作と除く操作（正常系）
+  test.each<{ name: string; run: (api: Api) => void; done: (search: PreviewSearch) => boolean; expected: number | undefined }>([
+    { name: "thread", run: (api) => { api.setComments({ thread: "TH-1" }); }, done: (search) => search.thread === "TH-1", expected: 2 },
+    { name: "tpage", run: (api) => { api.setComments({ tpage: 3 }); }, done: (search) => search.tpage === 3, expected: 3 },
+    { name: "openFromSearch", run: (api) => { api.openFromSearch({ tab: "docs", id: "A-1" }); }, done: (search) => search.id === "A-1", expected: 2 },
+    { name: "tstatus", run: (api) => { api.setComments({ tstatus: "all" }); }, done: (search) => search.tstatus === "all", expected: undefined },
+    { name: "ttag", run: (api) => { api.setComments({ ttag: "画面" }); }, done: (search) => search.ttag === "画面", expected: undefined },
+    { name: "close", run: (api) => { api.setPanel(undefined); }, done: (search) => search.panel === undefined, expected: undefined },
+    { name: "display", run: (api) => { api.setPanel("display"); }, done: (search) => search.panel === "display", expected: undefined },
+    { name: "setRule", run: (api) => { api.setRule({ rule: "local", closePanel: true }); }, done: (search) => search.rule === "local", expected: undefined },
+  ])("use_preview_search_when_thread_page ($name)", async ({ run, done, expected }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook({ path: "/?tab=docs&panel=comments&tpage=2", useHook: usePreviewSearch });
+    const before = history.length;
+    // 実行
+    act(() => { run(result.current); });
+    // 検証
+    await waitFor(() => { expect(done(result.current.search)).toBe(true); });
+    expect(result.current.search.tpage).toBe(expected);
+    if (expected === 3) expect(history.length).toBe(before);
   });
 });

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+import pytest
 import yaml
 
 from json_values import as_dict, as_dicts, as_list, as_str
+from rule_file_helpers import LOCAL_RULE_FILE, ORIGINAL_BODY, WORKSPACE_RULE_FILE, link_original
 from workspace_fixtures import RECORD_DIR
 
 from .history_helpers import read_changes, read_history, read_items, update_item
@@ -52,6 +54,12 @@ os.replace = _failing_replace
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
+
+
+def _write_if_given(path: Path, body: str | None) -> None:
+    """本文を引き渡したときだけファイルを書き込む。"""
+    if body is not None:
+        path.write_text(body, encoding="utf-8")
 
 
 def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
@@ -345,30 +353,25 @@ def test_error_when_write_fails(
     assert snapshot_tree(root) == before
 
 
-def test_normal_when_workspace_rule(
+# 決まり R1 の表と、R1・R2 の表と、R1・R3 の表
+RULE_R1 = "| 区分 | ルール | 削除条件 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 を決めた |\n"
+RULE_R1_R2 = RULE_R1 + "| 図 | 図は左から右へ描く | S-1 を終えた |\n"
+RULE_R1_R3 = RULE_R1 + "| 用語 | 用語は英語で書く | T-1 を終えた |\n"
+
+
+def test_normal_when_local_rule(
+    tmp_path: Path,
     make_workspace: MakeWorkspace,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """ワークスペースルールの編集を CLAUDE.md に書き込み、書き換えのまとまりと変更履歴には記録しない（正常系）。"""
+    """ローカルルールの編集を CLAUDE.local.md に書き込み、書き換えのまとまりと変更履歴には記録しない（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.md").write_text(
-        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
-        encoding="utf-8",
-    )
-    write_edits(
-        root,
-        make_edit(
-            "E-1",
-            target="workspace-rule",
-            key="body",
-            value="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 用語 | 用語は英語で書く | T-1 |\n",
-            before="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
-            base=None,
-        ),
-    )
+    (root / LOCAL_RULE_FILE).write_text(RULE_R1_R2, encoding="utf-8")
+    original = link_original(root, tmp_path / "repository")
+    write_edits(root, make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R3, before=RULE_R1_R2, base=None))
     url = serve_preview(root)
     history_before = read_history(root)
     # 実行
@@ -376,42 +379,63 @@ def test_normal_when_workspace_rule(
     # 検証
     assert result.status == 200
     payload = result.json()
-    assert (payload["set"], payload["workspace_rule"], payload["changed"]) == (None, True, [])
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
-        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 用語 | 用語は英語で書く | T-1 |\n"
-    )
+    assert (payload["set"], payload["local_rule"], payload["changed"]) == (None, True, [])
+    assert (root / LOCAL_RULE_FILE).read_text(encoding="utf-8") == RULE_R1_R3
     assert not (root / RECORD_DIR / "changes.yaml").exists()
     assert read_history(root) == history_before
-    assert not (root / RECORD_DIR / "rules.yaml").exists()
+    assert (root / WORKSPACE_RULE_FILE).readlink() == original
+    assert original.read_text(encoding="utf-8") == ORIGINAL_BODY
     assert _read_edits(root)["items"] == []
 
 
-def test_error_when_workspace_rule_changed(
+@pytest.mark.parametrize(
+    ("current", "before"),
+    [pytest.param(RULE_R1, RULE_R1, id="target-exists"), pytest.param(None, None, id="target-missing")],
+)
+def test_normal_when_local_rule_linked(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_edit: MakeEdit,
+    write_edits: WriteEdits,
+    serve_preview: Callable[[Path], str],
+    current: str | None,
+    before: str | None,
+) -> None:
+    """CLAUDE.local.md がほかのファイルを指すリンクなら、リンクを残して向き先に書き込む（正常系）。"""
+    # 準備
+    root = make_workspace()
+    outside = tmp_path / "outside" / "local.md"
+    outside.parent.mkdir()
+    _write_if_given(outside, current)
+    (root / LOCAL_RULE_FILE).symlink_to(outside)
+    write_edits(root, make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R3, before=before, base=None))
+    url = serve_preview(root)
+    # 実行
+    result = post_json(url, SAVE_PATH, {})
+    # 検証
+    assert result.status == 200
+    assert result.json()["local_rule"] is True
+    assert (root / LOCAL_RULE_FILE).is_symlink()
+    assert (root / LOCAL_RULE_FILE).readlink() == outside
+    assert outside.read_text(encoding="utf-8") == RULE_R1_R3
+
+
+def test_error_when_local_rule_changed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """溜めた後に CLAUDE.md が書き換わっていれば、どの編集も適用しない（異常系）。"""
+    """溜めた後に CLAUDE.local.md が書き換わっていれば、どの編集も適用しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", answer=""))
     write_edits(
         root,
-        make_edit(
-            "E-1",
-            target="workspace-rule",
-            key="body",
-            value="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 2 つまで | D-1 |\n",
-            before="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
-            base=None,
-        ),
+        make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R3, before=RULE_R1, base=None),
         make_edit("E-2", value="案 A にする", before=""),
     )
-    (root / "CLAUDE.md").write_text(
-        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
-        encoding="utf-8",
-    )
+    (root / LOCAL_RULE_FILE).write_text(RULE_R1_R2, encoding="utf-8")
     url = serve_preview(root)
     # 実行
     result = post_json(url, SAVE_PATH, {})
@@ -419,9 +443,7 @@ def test_error_when_workspace_rule_changed(
     assert result.status == 409
     blocked = as_dicts(result.json()["blocked"])
     assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "changed")]
-    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
-        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n"
-    )
+    assert (root / LOCAL_RULE_FILE).read_text(encoding="utf-8") == RULE_R1_R2
     assert _find(read_items(root, "decisions.yaml"), "D-1")["answer"] == ""
     assert not (root / RECORD_DIR / "changes.yaml").exists()
     assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]

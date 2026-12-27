@@ -879,7 +879,7 @@ classes:
              - `GET {TEXT_PATH}...`（`/text/`）の場合、`_send_text` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
-             - `GET {WORKSPACE_RULE_PATH}` の場合、`workspace_rule_response` へ渡す
+             - `GET {RULE_PATH_PREFIX}{rule}` の場合、`rule_response(context.given_root or context.root, rule)` へ指定する
              - `GET /api/external-docs/{ID}/commit-check` の場合、ID を `commit_check_response` へ指定する（内部の `_commit_check_id_of` がパスから ID を引く）
              - `POST {SESSION_RESTART_PATH}` の場合、`MAX_REQUEST_BYTES` までの本文を取得して `session_restart_response` へ指定する（`Origin` も指定する。`Content-Length` が 0 か無いときは空の本文）
              - `POST {REOPEN_PATH}` の場合、`reopen_response` へ指定する（`Origin` も指定する。本文は受信しない）
@@ -1319,12 +1319,12 @@ constants:
     usecase: 画面で項目を編集して保存する
     summary: GET（読み取り）・POST（追加）と、DELETE `/api/edits/{id}`（取り消し）の頭
     value: '"/api/edits"'
-  - name: WORKSPACE_RULE_PATH
-    title: ワークスペースルールの読み取りのパス
+  - name: RULE_PATH_PREFIX
+    title: ルールの読み取りのパスの先頭
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 画面でワークスペースルールを編集する
-    summary: GET でワークスペースの直下の CLAUDE.md を返す（インターフェース定義『ワークスペースルールの読み取り』）
-    value: '"/api/workspace-rule"'
+    usecase: 画面でルールを参照・編集する
+    summary: 後ろに `rule` の値（`local`・`workspace`）を続けたパスの GET で、直下のルールのファイルを返却する（インターフェース定義『ルールの読み取り』）
+    value: '"/api/rules/"'
   - name: EDITS_SAVE_PATH
     title: まとめて保存のパス
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -1648,7 +1648,7 @@ functions:
     process: |-
       1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の下（入れ子を含む）の全てのファイルと、`files/` の下（入れ子を含む）の拡張子が `WATCHED_FILE_SUFFIXES` のファイルを名前の順に並べる（本文と取り込み先は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
-      3. 末尾にワークスペースの直下の CLAUDE.md（『ワークスペースルール』の `workspace_rule_path`）の `{WORKSPACE_RULE_FILE}:{st_mtime_ns}:{st_size}`（無ければ `{WORKSPACE_RULE_FILE}:-`）を `|` でつなぐ
+      3. 末尾に、直下の 2 つのルールのファイル（『workspace_rule.py』の `RULE_FILES` の順）の `{ファイル名}:{リンクに記録された向き先。リンクでなければ空文字}:{st_mtime_ns}:{st_size}` を `|` でつなぐ。更新日時と大きさはリンクの向き先のファイルの値（`Path.stat`）で、ファイルか向き先が無ければ `{ファイル名}:{向き先}:-` にする
     unit_tests:
       - name: test_workspace_signature
         case: 正常
@@ -1668,12 +1668,18 @@ functions:
         condition: '`docs/A-1.html` を持つワークスペース。`parametrize`: `docs/A-1.html` を書き換える / `docs/A-2.html` を追加する'
         expected: どちらも書き換えの前と後でマーカーが違う
         mock: なし
-      - name: test_workspace_signature_with_workspace_rule
+      - name: test_workspace_signature_when_rules_changed
         case: 正常
-        summary: ワークスペースの直下の CLAUDE.md の書き換えでもマーカーが変わる
-        condition: '`parametrize`: 直下の CLAUDE.md を追加する / 書き換える / 削除する'
+        summary: 直下のルールのファイルと、リンクの向き先の書き換えでもマーカーが変わる
+        condition: '`parametrize`: 直下の CLAUDE.local.md を追加する / 書き換える / 削除する / CLAUDE.md を通常のファイルからリンクに替える / CLAUDE.md のリンクの向き先を、更新日時と大きさが同じ別のファイルに替える / リンクの向き先のファイルを書き換える / 向き先のファイルを削除する'
         mock: なし
         expected: どれも書き換えの前と後でマーカーが違う
+      - name: test_workspace_signature_when_rule_link_removed
+        case: 異常
+        summary: リンクの向き先の取得の途中でルールのファイルが削除されても、例外を送出しない
+        condition: '直下の CLAUDE.md が原本を指すリンク。向き先の取得が `FileNotFoundError` を送出する'
+        mock: '`os.readlink`'
+        expected: 直下の CLAUDE.md が無いワークスペースと同じマーカーを返却する
       - name: test_workspace_signature_with_edits
         case: 正常
         summary: 保存待ちの編集の書き換えでもマーカーが変わる
@@ -2610,38 +2616,61 @@ functions:
         condition: '`parametrize`: `status` が `{status: crashed, last_error: x, waiting: 2, warnings: []}` を返す操作 / 操作が `None`'
         mock: '`SessionAccess.status`'
         expected: '200。本文が操作の応答 / `{status: none, last_error: null, waiting: 0, warnings: [], closed: false}`'
-  - name: workspace_rule_response
-    title: ワークスペースルールの応答
+  - name: rule_response
+    title: ルールの応答
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 画面でワークスペースルールを編集する
+    usecase: 画面でルールを参照・編集する
     scope: public
-    summary: インターフェース定義『ワークスペースルールの読み取り』の応答を返す
+    summary: インターフェース定義『ルールの読み取り』の応答を返却する
     args:
       - name: root
         type: Path
         required: true
         passing: positional
-        description: 配っているワークスペース
+        description: 配っているワークスペース（受け取ったフォルダのパス。シンボリックリンクを解決しない）
+      - name: rule
+        type: str
+        required: true
+        passing: positional
+        description: パスの `rule` の値
     returns:
       type: Response
-      description: 200 の `{content}`
+      description: 200 の `{content, path, state, link_to}`
     process: |-
-      1. 『ワークスペースルール』の `read_workspace_rule(root)` を `{content}` の JSON にして 200 で返す（`Cache-Control: no-store`）。書き換えの鍵は取らない
-         - `WorkspaceRuleUnreadableError` の場合、500 の `problem_response`（`detail` はエラーのメッセージ）を返す
+      1. `rule` が『workspace_rule.py』の `RULE_TARGETS` に無い場合、ファイルを参照せずに 404 の `problem_response`（`detail` は `知らないルールです: {rule}`）を返却する
+      2. `view_rule(root, RULE_TARGETS[rule])` を JSON にして 200 で返却する（`Cache-Control: no-store`）。書き換えの鍵は取らない
+         - `RuleUnreadableError` の場合、500 の `problem_response`（`detail` はエラーのメッセージ）を返却する
+    callees:
+      - MOD-797-1#functions[view_rule]
+    refs:
+      - IF-797-1#
     unit_tests:
-      - name: test_workspace_rule_response
+      - name: test_rule_response
         case: 正常
-        summary: CLAUDE.md の本文か null を返す
-        condition: '`parametrize`: 直下の CLAUDE.md に R1 の表 / 直下に CLAUDE.md が無い'
+        summary: 値が指すルールの本文・パス・状態・向き先を返却する
+        condition: '`parametrize`: `local` で直下の CLAUDE.local.md に R1 の表 / `workspace` で直下の CLAUDE.md が原本へのリンク / `local` でどちらも無い'
         mock: なし
-        expected: '200。本文が `{content: R1 の表}` / `{content: null}` で、直下に CLAUDE.md が作られていない'
-      - name: test_workspace_rule_response_when_unreadable
+        expected: '200。`{content: R1 の表, state: file, link_to: null}` / `{content: 原本の中身, state: linked, link_to: 原本のパス}` / `{content: null, state: missing, link_to: null}`。`path` は直下のそのファイルのパスで、ファイルが作られていない'
+      - name: test_rule_response_when_linked_root
+        case: 正常
+        summary: リンクのフォルダで配る場合は、受け取ったフォルダのパスで返却する
+        condition: ワークスペースのフォルダを指すシンボリックリンクを `root` に指定する
+        mock: なし
+        expected: '`path` が `{シンボリックリンクのパス}/CLAUDE.local.md`'
+      - name: test_rule_response_when_unknown
         case: 異常
-        summary: 読めない CLAUDE.md は 500
-        condition: 直下に UTF-8 でないバイト列の CLAUDE.md
+        summary: 知らないルールは 404
+        condition: '`parametrize`: `unknown` / 空文字 / `local/x` / `../CLAUDE.md`'
         mock: なし
-        expected: 500 の `application/problem+json`。`detail` に CLAUDE.md のパスがあり、トレースバックを含まない
+        expected: 404 の `application/problem+json`。`detail` に受けた値がある
+        exception: 知らないルール
+      - name: test_rule_response_when_unreadable
+        case: 異常
+        summary: 読み込めないファイルは 500
+        condition: 直下に UTF-8 でないバイト列の CLAUDE.local.md
+        mock: なし
+        expected: 500 の `application/problem+json`。`detail` に CLAUDE.local.md のパスがあり、トレースバックを含まない
   - name: session_restart_response
     title: 画面からのセッションの再起動
     kind: 関数
@@ -2824,17 +2853,17 @@ functions:
 notes:
   プリセットの保存: 定数 `PRESETS_PATH = "/api/presets"` を足し、`_post` で `PRESETS_PATH` の要求を `_write(request, context, create_preset_from_preview, HTTPStatus.CREATED)` へ振り分ける（『画面からのプリセットの作成』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめる）。`error_response` は `PresetNameTakenError` を 409 にする（`detail` はエラーのメッセージ。重なった名前を含む）。`config.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と記録の取得の保持した応答の破棄は既存の経路のまま動く。結合テストはインターフェース定義『画面からのプリセットの作成』の `tests/integration/server/test_preset_create_endpoint.py` が確かめる
   お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する
-  ワークスペースルール: 定数 `WORKSPACE_RULE_PATH` を足し、`GET {WORKSPACE_RULE_PATH}` を `workspace_rule_response(context.root)` へ振り分ける。保存の `POST {EDITS_SAVE_PATH}` の応答は `save_edits` の返り値のまま（`workspace_rule` を含む）。CLAUDE.md の書き換えは `workspace_signature` の 3. で書き換えの通知に乗り、変更の検知は比べない。結合テストはインターフェース定義『ワークスペースルールの読み取り』の `tests/integration/server/test_workspace_rule_read.py` が確かめる
+  ルールの書き換えの通知: 保存の `POST {EDITS_SAVE_PATH}` の応答は `save_edits` の返り値のまま（`local_rule` を含む）。直下のルールのファイルの書き換えは `workspace_signature` の 3. で書き換えの通知に含め、変更の検知は比べない。結合テストはインターフェース定義『ルールの読み取り』の `tests/integration/server/test_workspace_rule_read.py` が確かめる
   再利用と新規作成の判定（テキストの配信）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_typed_problem`（`type` を持つ問題の応答） | problem・type・about:blank | `problem_response`（`type` は常に `about:blank`）・api.py の問題の応答 | 別途新規作成する。`problem_response` の本文を作り、`type` だけを置き換える。`problem_response` に引数を足すと、呼ぶ側の全てに関わらない引数が増える |
     | `_TEXT_NOT_FOUND_TYPE`・`_TEXT_NOT_TEXT_TYPE`（404 の `type` の値） | type・urn・problem | 無し | 別途新規作成する。テキストの配信の 404 の理由を分ける値（`urn:mindstella:problem:file-not-found`・`urn:mindstella:problem:not-text`） |
-  受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。`workspace_rule_response` は `content` に加えて `path`（`str(workspace_rule_path(given_root))`、『workspace_rule.py』）を返却する（インターフェース定義『記録の取得』『ワークスペースルールの読み取り』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）と `test_workspace_rule_response_when_path`（`path` が `{given_root}/CLAUDE.md`）を追加する'
+  受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。`rule_response` にも `context.given_root or context.root` を指定する（インターフェース定義『記録の取得』『ルールの読み取り』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）を追加する'
   再利用と新規作成の判定（直コミットの可否の応答）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `commit_check_response` | external・uncommittable・response | `records_response`・`workspace_rule_response` | 別に新規作成する。応答の中身と失敗のステータスが違う |
+    | `commit_check_response` | external・uncommittable・response | `records_response`・`rule_response` | 別に新規作成する。応答の中身と失敗のステータスが違う |
     | `_commit_check_id_of` | `_id_of`・path | `_seen_thread_id_of`（既読のパスからスレッドの ID を引く） | 別に新規作成する。パスの形と ID の種類が違う。同じ見た目のコードは 2 か所目 |
     | 重なった組み立ての 1 回化 | 同時・generation | `RecordsCache` の捨てた回数の比較 | 既存を広げる。実行の 1 回化は『single_flight.py』を使用する |
   再利用と新規作成の判定（隔てた起動のフック）: |-

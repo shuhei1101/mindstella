@@ -5,7 +5,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { ClaudeMdScreen } from "@/features/settings/claude-md/claude-md-screen";
 import type { ClaudeMdFile } from "@/shared/core/claude-md";
-import { WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
+import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 import { worker } from "@/testing/msw/browser";
 import { CLAUDE_MD_EMPTY, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MISSING, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 
@@ -60,7 +60,7 @@ export const Unreadable: Story = { beforeEach: respond(CLAUDE_MD_UNREADABLE) };
 export const Pending: Story = {
   beforeEach: () => {
     respond(CLAUDE_MD_FILES)();
-    worker.use(http.get("*/api/edits", () => HttpResponse.json({ items: [{ id: "E-1", target: WORKSPACE_RULE_TARGET, op: "set", key: "body", value: "# ローカルルール\n", before: LOCAL_CLAUDE_MD, created: "2026-12-04T05:00:00+00:00" }], count: 1 })));
+    worker.use(http.get("*/api/edits", () => HttpResponse.json({ items: [{ id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: "# ローカルルール\n", before: LOCAL_CLAUDE_MD, created: "2026-12-04T05:00:00+00:00" }], count: 1 })));
   },
 };
 

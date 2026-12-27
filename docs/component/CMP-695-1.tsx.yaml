@@ -1,5 +1,5 @@
 title: 一覧の並びの前後
-lead: 詳細パネル・詳細の全画面のヘッダーに配置する、開いた元の一覧の今の並びで前後の項目へ移る 2 つのボタンと、並びの中の位置（`{何件目} / {件数}`）。
+lead: 詳細パネル・詳細の全画面のヘッダーに配置する、開いた元の一覧の全てのページの並びで前後の項目へ移る 2 つのボタンと、並びの中の位置（`{何件目} / {件数}`）。
 implementation: frontend/src/shared/components/sibling-nav.tsx#SiblingNav
 story: Shared/SiblingNav
 test_file: tests/integration/storybook_react/test_sibling_nav_stories.py
@@ -8,12 +8,12 @@ args:
     type: integer
     required: true
     choices: 1 以上 `total` 以下
-    description: 開いている項目の並びの中の位置（1 始まり）
+    description: 開いている項目の、全てのページの並びの中の位置（1 始まり）
   - name: total
     type: integer
     required: true
     choices: 1 以上
-    description: 並びの件数
+    description: 全てのページの並びの件数
   - name: keys
     type: object
     required: false

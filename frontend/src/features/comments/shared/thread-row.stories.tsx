@@ -38,7 +38,7 @@ export const Asking: Story = { args: { thread: {"id": "TH-2", "status": "open", 
 export const NoSummary: Story = { args: { thread: {"id": "TH-3", "status": "open", "tags": ["資料"], "summary": null, "target": "A-1", "posts": [{"id": "P-6", "author": "user", "body": "A-1 の背景の節が長いので、3 行にまとめてほしい。経緯は会話ログへのリンクで足りる", "created": "2026-10-12T05:01:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null} } };
 
 /** CLAUDE.local.md へ向けたスレッド。2 行目の向けた先に「CLAUDE.local.md」を出す */
-export const ToWorkspaceRule: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.md の資料の決まりに出典の書き方を足す相談", "target": "workspace-rule", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null} } };
+export const ToLocalRule: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.local.md の資料の決まりに出典の書き方を足す相談", "target": "local-rule", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null} } };
 
 /** 上のフォルダの CLAUDE.md へ向けたスレッド。名前が同じファイルを見分けられるよう、向けた先の後ろに直上のフォルダの名前を出す */
 export const ToAncestorClaudeMd: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.md の資料の決まりに出典の書き方を足す相談", "target": "claude-md:video", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "keep": null, "loc": null}, nameOf: () => "CLAUDE.md", folderOf: () => "video_creation" } };

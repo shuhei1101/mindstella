@@ -340,7 +340,7 @@ stores:
         title: 残っている録音を戻す
         kind: メソッド
         is_async: true
-        summary: '記録を取得し終えた後に呼ぶ。`session` が無いときだけ、`listPersisted({workspace})` の先頭を `session`（`phase: restored`・`recording: null`・`elapsed` は残した値・`restored`）に入れ、残りのロックは `release` で解く。行き先が `exists` にあれば `notice` を `restorable`（`key` を持つ）、無ければ `orphan` を真にして `notice` を `orphan` にする'
+        summary: '記録を取得し終えた後に呼ぶ。`session` が無いときだけ、`listPersisted({workspace})` の先頭を `session`（`phase: restored`・`recording: null`・`elapsed` は残した値・`restored`）に入れ、残りのロックは `release` で解く。`isOutdatedRuleRecording`（『voice-persist』）が偽で、行き先が `exists` にあれば `notice` を `restorable`（`key` を持つ）、無ければ `orphan` を真にして `notice` を `orphan` にする'
         args:
           - name: workspace
             type: string
@@ -357,9 +357,9 @@ stores:
           - name: test_restore_voice
             case: 正常
             summary: 行き先の有無で通知を分ける
-            condition: '`listPersisted` を D-1 への録音 1 件で返却する差し替え。`parametrize`: `exists` が真 / 偽'
+            condition: '`listPersisted` を録音 1 件で返却する差し替え。`parametrize`: D-1 への録音で `exists` が真 / D-1 への録音で `exists` が偽 / `local-rule` への録音で `version` が無く `exists` が真'
             mock: モジュール構成『voice-persist』（`vi.mock`）
-            expected: '`session.phase` が `restored`、`notice.kind` が `restorable` で `key` を持つ / `restored.orphan` が真で `notice.kind` が `orphan`'
+            expected: '`session.phase` が `restored`、`notice.kind` が `restorable` で `key` を持つ / `restored.orphan` が真で `notice.kind` が `orphan` / 2 つ目と同じ'
           - name: test_restore_voice_when_busy
             case: 正常
             summary: 録音中は戻さず、取ったロックを解く

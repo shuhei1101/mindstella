@@ -647,6 +647,32 @@ def test_migrate_when_not_carried(
     ]
 
 
+# 残したファイルと、移せなかった値を報告する変換
+KEPT_SCRIPT = """
+def migrate(root):
+    return [], ["kept_file: CLAUDE.md: 理由: 補足", "D-1: scope: 社内"]
+"""
+
+
+def test_migrate_when_kept_files(
+    make_workspace: MakeWorkspace,
+    patch_plugin_version: PatchPluginVersion,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """残したファイルの報告の行を `kept_files` にし、移せなかった値と混ぜない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    migrations = _migrations_dir(tmp_path, REPORT_STEPS, {"report_lines.py": KEPT_SCRIPT})
+    monkeypatch.setattr(migrator, "MIGRATIONS_DIR", migrations)
+    patch_plugin_version(V0140)
+    # 実行
+    report = migrator.migrate(root)
+    # 検証
+    assert report.kept_files == [{"path": "CLAUDE.md", "reason": "理由: 補足"}]
+    assert report.not_carried == [{"item": "D-1", "key": "scope", "value": "社内"}]
+
+
 def test_migrate_when_settings_value_not_carried(
     make_workspace: MakeWorkspace,
     valid_settings: dict[str, object],
@@ -841,6 +867,6 @@ def test_record_version_writes_applied(make_workspace: MakeWorkspace, make_item:
     # 検証
     lines = (root / RECORD_DIR / VERSION_FILE).read_text(encoding="utf-8").splitlines()
     assert lines == ["v0.14.0", str(expected)]
-    assert expected == 18
+    assert expected == 24
     missing_lines = (missing / RECORD_DIR / VERSION_FILE).read_text(encoding="utf-8").splitlines()
     assert missing_lines == ["v99.0.0", "0"]

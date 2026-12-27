@@ -26,10 +26,10 @@ from errors import (
     ApiError,
     MindmapError,
     RootFolderExistsError,
+    RuleUnreadableError,
     SchemaMismatchError,
     StepFailedError,
     WorkspaceNewerError,
-    WorkspaceRuleUnreadableError,
 )
 from kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import describe_step
@@ -194,9 +194,13 @@ def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[
                 )
                 raise ApiError(502, "source", detail) from error
             state.add_id(ctx.state_root, workspace_id)
-            # 取り込むファイルの指定がある: result によらず CLAUDE.md の先頭へ無い行だけを追加する
+            # 取り込むファイルの指定がある: result によらず CLAUDE.local.md の先頭へ無い行だけを追加する
             if claude_md_imports:
                 _add_claude_md_imports(folder, claude_md_imports)
+            # 移し替えが CLAUDE.md を改名した後に、原本へのリンクにする
+            workspace_rule.link_workspace_rule(
+                folder, workspace_id=workspace_id, repository=ctx.home.repository_path
+            )
             ensure_agent_flows_source(ctx, allowed)
     url = commands.run_preview_url(folder, ctx.previews)["url"]
     if result != "already_open":
@@ -219,27 +223,27 @@ def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[
 
 
 def check_claude_md_imports(folder: Path, imports: list[str]) -> None:
-    """取り込むファイルがあるかと、指定があるときに直下の CLAUDE.md を参照できるかを確認する。"""
+    """取り込むファイルがあるかと、指定があるときに直下の CLAUDE.local.md を参照できるかを確認する。"""
     if not imports:
         return
     for path in imports:
         if not Path(os.path.expanduser(path)).is_file():
             raise ApiError(422, "claude_md_imports", f"{path}: ファイルがありません")
     try:
-        workspace_rule.read_workspace_rule(folder)
-    except WorkspaceRuleUnreadableError as error:
+        workspace_rule.read_rule(folder, workspace_rule.LOCAL_RULE_TARGET)
+    except RuleUnreadableError as error:
         raise ApiError(422, "claude_md_imports", str(error)) from error
 
 
 def _add_claude_md_imports(folder: Path, imports: list[str]) -> None:
-    """CLAUDE.md へ取り込みの行を追加する。書き込めなければ記録を残したまま 500。"""
+    """CLAUDE.local.md へ取り込みの行を追加する。書き込めなければ記録を残したまま 500。"""
     try:
-        workspace_rule.update_workspace_rule_imports(folder, imports)
-    except (OSError, WorkspaceRuleUnreadableError) as error:
+        workspace_rule.update_local_rule_imports(folder, imports)
+    except (OSError, RuleUnreadableError) as error:
         raise ApiError(
             500,
             "claude_md_imports",
-            f"{workspace_rule.workspace_rule_path(folder)} に取り込みの行を書き込めません（{error}）。"
+            f"{workspace_rule.rule_path(folder, workspace_rule.LOCAL_RULE_TARGET)} に取り込みの行を書き込めません（{error}）。"
             "同じ指定でもう一度作成を呼ぶと、取り込みの行を追加します",
         ) from error
 
@@ -285,7 +289,11 @@ def migrate_workspace(ctx: ResidentContext, folder: Path) -> tuple[dict[str, obj
         return None, report.source_files
     read_point.save_migration_report(
         folder,
-        {"not_carried": report.not_carried, "provisional": report.provisional},
+        {
+            "not_carried": report.not_carried,
+            "provisional": report.provisional,
+            "kept_files": report.kept_files,
+        },
         state_root=ctx.state_root,
     )
     response: dict[str, object] = {
@@ -293,6 +301,7 @@ def migrate_workspace(ctx: ResidentContext, folder: Path) -> tuple[dict[str, obj
         "to_version": str(report.recorded or report.plugin_version),
         "steps": [f"{step.version} #{step.index}: {describe_step(step)}" for step in report.steps],
         "not_carried": report.not_carried,
+        "kept_files": report.kept_files,
     }
     return response, report.source_files
 
@@ -740,17 +749,17 @@ def _parse_system_prompt_files(raw: object) -> list[str]:
 
 
 def _parse_claude_md_imports(raw: object) -> list[str]:
-    """claude_md_imports を取り出す。省略は空の並び。文字列の並びでないか / でも ~/ でも始まらない要素があれば 400。"""
+    """claude_md_imports を取り出す。省略は空の並び。文字列の並びでないか、取り込みの行に使用できない要素があれば 400。"""
     if raw is None:
         return []
     if not is_list(raw):
         raise ApiError(400, "claude_md_imports", f"{raw}: claude_md_imports はパスの並びにしてください")
     for path in raw:
-        if not isinstance(path, str) or not path.startswith(("/", "~/")):
+        if not isinstance(path, str) or not workspace_rule.is_import_path(path):
             raise ApiError(
                 400,
                 "claude_md_imports",
-                f"{path}: / で始まる絶対パスか ~/ で始まるパスにしてください",
+                f"{path}: / か ~/ で始まり、空白と \\ を含まないパスにしてください",
             )
     return [as_str(path) for path in raw]
 

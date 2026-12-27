@@ -311,14 +311,14 @@ functions:
         description: 記録の項目の ID と、スレッドとレビュー中の新規スレッドの ID
     returns:
       type: '(destination: VoiceDestination) => boolean'
-      description: 行き先がスレッドなら `threadIds` に、項目なら `target` が null か `itemIds` にあれば true
+      description: 行き先がスレッドなら `threadIds` に、項目なら `target` が null か `itemIds` にあれば true。`target` がルールの値（『edits』の `ruleKeyOf` が null でない）なら、記録の項目ではないため `itemIds` を参照せずに true
     unit_tests:
       - name: test_voice_destination_exists
         case: 正常
         summary: 行き先の有無
-        condition: '`itemIds` に T-1、`threadIds` に TH-1 を渡し、`{target: T-1}`・`{target: T-9}`・`{target: null}`・`{thread: TH-1}`・`{thread: TH-9}` を確かめる'
+        condition: '`itemIds` に T-1、`threadIds` に TH-1 を渡し、`{target: T-1}`・`{target: T-9}`・`{target: null}`・`{thread: TH-1}`・`{thread: TH-9}`・`{target: local-rule}`・`{target: workspace-rule}` を確かめる'
         mock: なし
-        expected: true・false・true・true・false
+        expected: true・false・true・true・false・true・true
   - name: drawWave
     title: 波形を描く
     kind: 関数

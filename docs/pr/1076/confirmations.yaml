@@ -1,0 +1,118 @@
+confirmations:
+  - topic: 共通の決まりの原本を参照する方法
+    decision: CLAUDE.md の先頭に、原本を取り込む行を追加する（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060939934
+  - topic: 作成済みのワークスペースの CLAUDE.md の扱い
+    decision: 次に MindStella のセッションを起動する直前に、取り込みの行のみを追加し、今の決まりと表は書き換えない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060940364
+  - topic: 共通の決まりの原本の公開
+    decision: 公開のリポジトリに配置し、公開できない内容は原本に記載せず、各ワークスペースの CLAUDE.md に記載する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 65c31c41fb1808f520aca8eae5e3fcc6d5d9c6ff
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5060940792
+  - topic: 一覧のページの切り替えの配置
+    decision: 一覧の下端に留める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061396519
+  - topic: 一覧の 1 ページの件数
+    decision: 50 件に固定する。ボードは状態の列ごとに 50 件。計測で目標の 200 ミリ秒を超える場合は見直して再度確認する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061396933
+  - topic: ボードのページの分け方
+    decision: 状態の列ごとにページを分ける（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061397311
+  - topic: ボードの列にページの番号を表示する方法
+    decision: mdmark へ機能の追加を起票し、公開された後に使用する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061397666
+  - topic: 差分の表示の間の、変更のあるページの示し方
+    decision: 変更のあるページの番号に点のマーカーを付ける。番号が省かれている場合は「…」に付ける（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061398037
+  - topic: 指摘の登録漏れの確認の設定の表示と文言
+    decision: 設定の画面の「コメント」のまとまりに、確認事項に記載した文言で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061398446
+  - topic: 一覧の表示が 200 ミリ秒以内かの判定に使用する時間
+    decision: ブラウザの主スレッドの処理時間で判定する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c95c5265dfb61276903519ce789ba5e5ba9fcb35
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061658733
+  - topic: コメントのスレッドの一覧のページ分け
+    decision: スレッドの一覧も 50 件ずつのページに分ける。見た目は画面設計で作成し、改めて確認する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c95c5265dfb61276903519ce789ba5e5ba9fcb35
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061659135
+  - topic: コメントの一覧のページの切り替えの見た目
+    decision: 一覧と「新規スレッド」の間に留め、件数と番号を上下 2 行で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 0039935060299e19b45a3e9e250025727067a3be
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5061872150
+  - topic: ワークスペースルールの原本を参照する方法（再決定）
+    decision: 直下の CLAUDE.md 全体を原本へのシンボリックリンクにし、1 つのワークスペースのみの決まりは CLAUDE.local.md（ローカルルール）に記載する。先頭に取り込みの行を追加する案 B と、作成済みのワークスペースに取り込みの行のみを追加する案 A の合意を置き換える
+    decided_by: comment
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#issuecomment-8099826468
+  - topic: 画面でのワークスペースルールの編集
+    decision: 編集はローカルルールのみにし、ワークスペースルールの変更はコメントで AI に依頼する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062214619
+  - topic: 作成済みのワークスペースの CLAUDE.md の改名
+    decision: MindStella の決まりの CLAUDE.md のみを CLAUDE.local.md に改名し、CLAUDE.md を原本へのリンクにする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062215006
+  - topic: rules.yaml の仕組みの扱い
+    decision: 仕組みを残し、起動と再開の時のみ入力する（案 B）。今後使用する可能性があるため
+    decided_by: reply
+    approver: shuhei1101
+    commit: db8b7b2d5ff58e79b262a7fa10c9272da2292596
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062215414
+  - topic: rules.yaml の名前・形式と入力の時点
+    decision: rules.yaml を、起動・再開・圧縮の際に入力する session-prompts.md（推奨案 A）と、毎ターン入力するターンプロンプトに分ける。どちらも全てのワークスペース共通とワークスペースごとに設定でき、両方ある場合は結合する。2 つの呼び名をワークスペースルールの用語に登録する。rules.yaml の仕組みの扱い（案 B）の入力の時点を置き換える
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062252925
+  - topic: ルールのペインの切り替えのボタン
+    decision: '2 つのルールを切り替えるボタンは、PR #1082 の「CLAUDE.md」タブで不要になるため作成しない。編集している間の切り替えの論点も不要になる'
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062524072
+  - topic: トップバーのルールのボタンの名前
+    decision: 'ボタンは PR #1082 の「CLAUDE.md」タブで削除するため、名前の確認は不要。PR #1082 がマージされるまでの間のみ「ローカルルール（CLAUDE.local.md）」の名前でボタンを残す'
+    decided_by: reply
+    approver: shuhei1101
+    commit: 4126912459f15b182da7675d6a21fb5dc51512fd
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062695823
+  - topic: ルールのペインに表示する通知の文面
+    decision: 原本へのリンクでない場合・原本が無い場合・リンクの向き先が無い場合の 3 つを、確認事項の表の文面で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 4126912459f15b182da7675d6a21fb5dc51512fd
+    thread: https://github.com/shuhei1101/mindstella/pull/1076#discussion_r5062696266

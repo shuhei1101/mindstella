@@ -27,7 +27,7 @@ flows:
       - TH-1 の `target_title` が D-1 のタイトルで、書き込みの本文を含む
       - 'TH-2 の `events` が `author: ai` と理由を持つ'
       - ワークスペースの全てのファイルの中身が、読む前と同じ（AI の既読にしない）
-      - 書き込みごとに `threads.yaml` と同じ `seen` を返し、`read`・`taken` は返さない
+      - 書き込みごとに `threads.yaml` と同じ `seen` を返し、`read`・`taken`・`feedback` は返却しない
     test: test_normal
   - name: 正常系（スレッドが無い）
     summary: threads.yaml が無ければ空を返す
@@ -146,7 +146,7 @@ response:
     description: 向けた項目の ID
   - name: threads[].target_title
     type: str | None
-    description: その項目のタイトル。`target` が `workspace-rule` なら `CLAUDE.md`。項目が消えていれば `null`
+    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`。項目が消えていれば `null`
   - name: threads[].loc
     type: dict | None
     description: 最初の書き込みに添えた箇所
@@ -181,7 +181,7 @@ response:
     type: dict | None
     description: 有効な残す指定（`author`・`reason`・`created`）。無いか、次の書き込みかクローズで無効になったときは `null`
     notes: 利用者の指定では `reason` が `null`
-response_notes: AI の既読（`read`）と取り込み済み（`taken`）は画面に出さないため返さない。
+response_notes: AI の既読（`read`）・取り込み済み（`taken`）・指摘の登録の指定（`feedback`）は、画面に出さないため返却しない。
 status_codes:
   - code: '200'
     condition: 読めた（`threads.yaml` が無いときは空）

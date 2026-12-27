@@ -1,4 +1,4 @@
-"""再開の状況を取得できない場合の注入文を、決まりと圧縮の後に注入する文書だけから作り、標準出力へ出力する。
+"""再開の状況を取得できない場合の注入文を、セッションプロンプトと圧縮の後に注入する文書だけから作り、標準出力へ出力する。
 
 session_hook.py が、スキル専用の仮想環境の Python で子プロセスとして起動する。常駐サーバーと project-index は呼ばず、記録も読み込まない。
 使用方法（source は SessionStart の契機）:
@@ -20,8 +20,8 @@ from project_index import (
     settings_file,
     workspace_folder,
 )
+from prompt_files import SESSION_PROMPTS_FILE, load_prompts
 from resume import load_compact_docs, unavailable_context
-from rules import load_rules
 from store import check_settings, is_list
 
 if TYPE_CHECKING:
@@ -41,15 +41,17 @@ def main(
     environ: Mapping[str, str] = os.environ,
     stdout: TextIO | None = None,
 ) -> int:
-    """ワークスペースの決まりと文書を読み込み、注入文を標準出力へ出力する。特定できなければ共通の決まりだけで続ける。"""
+    """セッションプロンプトと文書を読み込み、注入文を標準出力へ出力する。ワークスペースを特定できなければ共通のセッションプロンプトだけで続ける。"""
     parser = argparse.ArgumentParser(description="再開の状況を持たない注入文を出力する")
     parser.add_argument("source")
     args = parser.parse_args(argv, namespace=_CliArgs())
     root = find_root(environ)
-    rows = load_rules(root, environ=environ)
+    session_prompts = load_prompts(SESSION_PROMPTS_FILE, root, environ=environ)
     # 圧縮の後だけ、設定の文書を読み込む
     docs = load_compact_docs(root, compact_paths(root)) if root is not None and args.source == "compact" else []
-    context = unavailable_context(args.source, rows=rows, docs=docs, flow=_flow_of(environ))
+    context = unavailable_context(
+        args.source, session_prompts=session_prompts, compact_docs=docs, flow=_flow_of(environ)
+    )
     print(context, file=sys.stdout if stdout is None else stdout)
     return 0
 

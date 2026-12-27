@@ -908,18 +908,31 @@ def test_target_row_fits_panel(
     assert_no_horizontal_scroll(page, _panel(page))
 
 
-def test_target_when_workspace_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
-    """ワークスペースルールへ向けたスレッドは、向けた先に「CLAUDE.md」を出し、押すとパネルを開いたまま右にワークスペースルールのペインを開く（正常系）。"""
+@pytest.mark.parametrize(
+    ("target_value", "file_name", "rule"),
+    [pytest.param("local-rule", "CLAUDE.local.md", "local", id="local"), pytest.param("workspace-rule", "CLAUDE.md", "workspace", id="workspace")],
+)
+def test_target_when_rule(
+    page: Page,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    target_value: str,
+    file_name: str,
+    rule: str,
+) -> None:
+    """ルールへ向けたスレッドは、向けた先にルールのファイル名を出し、押すとパネルを開いたまま右にそのルールのペインを開く（正常系）。"""
     # 準備
-    url, root = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1"), summary="出典の書き方の相談", target="workspace-rule"),))
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    url, root = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1"), summary="出典の書き方の相談", target=target_value),))
+    (root / file_name).write_text("- 資料には出典を書く\n", encoding="utf-8")
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
-    target = _panel(page).get_by_role("button", name="CLAUDE.md")
+    target = _panel(page).get_by_role("button", name=file_name, exact=True)
     # 実行
     target.click()
     # 検証
-    page.wait_for_url("**rule=1**")
-    expect(page.get_by_role("complementary", name="ワークスペースルール")).to_be_visible()
+    page.wait_for_url(f"**rule={rule}**")
+    expect(page.get_by_role("complementary", name="ルール", exact=True).get_by_role("heading", level=2)).to_have_text(file_name)
     expect(_panel(page)).to_be_visible()
 
 

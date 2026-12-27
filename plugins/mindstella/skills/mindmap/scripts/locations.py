@@ -13,7 +13,7 @@ from html_body import text_of_lines
 from record_types import Item, LocationRecord
 from store import Workspace, body_format, is_dict, is_list, read_body
 from threads import MAX_BODY_CHARS
-from workspace_rule import WORKSPACE_RULE_FILE, read_workspace_rule
+from workspace_rule import RULE_FILES, read_rule
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -165,15 +165,15 @@ def check_location(
     return f"選んだ文が {item_id} の {where} にありません"
 
 
-def check_workspace_rule_location(root: Path, location: Location) -> str | None:
-    """ワークスペースルールへ向けた本文の箇所が今の CLAUDE.md に合うかを確認し、合わなければ理由を返却する。"""
-    text = read_workspace_rule(root)
-    # CLAUDE.md が無い
+def check_rule_location(root: Path, target: str, location: Location) -> str | None:
+    """ルールへ向けた本文の箇所が、今のそのファイルに合うかを確認し、合わなければ理由を返却する。"""
+    text = read_rule(root, target)
+    # ファイルか、リンクの向き先が無い
     if text is None:
-        return f"{WORKSPACE_RULE_FILE} がありません"
+        return f"{RULE_FILES[target]} がありません"
     if _match_quote(normalize_source(text), location):
         return None
-    return f"選んだ文が {WORKSPACE_RULE_FILE} の本文にありません"
+    return f"選んだ文が {RULE_FILES[target]} の本文にありません"
 
 
 def _match_quote(source: str, location: Location) -> bool:

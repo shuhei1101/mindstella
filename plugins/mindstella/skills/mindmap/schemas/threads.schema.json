@@ -182,6 +182,83 @@
                 "published": {
                   "type": "boolean",
                   "description": "書き込みを利用者の画面に公開したか。公開していないときだけ false を書き、公開したらキーを書かない"
+                },
+                "feedback": {
+                  "type": "object",
+                  "description": "利用者の書き込みの指摘を、タスクに登録したかの指定。`pending` は未指定、`registered` は `tasks` のタスクに登録した、`none` は登録する指摘が無い。記録が無ければキーを書かない",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "registered",
+                        "none"
+                      ]
+                    },
+                    "tasks": {
+                      "type": "array",
+                      "description": "登録したタスクの ID",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "at": {
+                      "type": "string",
+                      "description": "指定した日時（UTC）",
+                      "minLength": 1
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "status": {
+                            "const": "registered"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "tasks",
+                          "at"
+                        ]
+                      },
+                      "else": {
+                        "not": {
+                          "required": [
+                            "tasks"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "status": {
+                            "const": "pending"
+                          }
+                        }
+                      },
+                      "then": {
+                        "not": {
+                          "required": [
+                            "at"
+                          ]
+                        }
+                      },
+                      "else": {
+                        "required": [
+                          "at"
+                        ]
+                      }
+                    }
+                  ]
                 }
               },
               "allOf": [
@@ -200,8 +277,17 @@
                   },
                   "else": {
                     "not": {
-                      "required": [
-                        "taken"
+                      "anyOf": [
+                        {
+                          "required": [
+                            "taken"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "feedback"
+                          ]
+                        }
                       ]
                     }
                   }

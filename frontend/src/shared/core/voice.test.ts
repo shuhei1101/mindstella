@@ -223,9 +223,9 @@ describe("voiceDestinationExists", () => {
     // 準備
     const exists = voiceDestinationExists({ itemIds: new Set(["T-1"]), threadIds: new Set(["TH-1"]) });
     // 実行
-    const results = [{ target: "T-1", loc: null }, { target: "T-9", loc: null }, { target: null, loc: null }, { thread: "TH-1" }, { thread: "TH-9" }].map((destination) => exists(destination));
+    const results = [{ target: "T-1", loc: null }, { target: "T-9", loc: null }, { target: null, loc: null }, { thread: "TH-1" }, { thread: "TH-9" }, { target: "local-rule", loc: null }, { target: "workspace-rule", loc: null }].map((destination) => exists(destination));
     // 検証
-    expect(results).toEqual([true, false, true, true, false]);
+    expect(results).toEqual([true, false, true, true, false, true, true]);
   });
 });
 

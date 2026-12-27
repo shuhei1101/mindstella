@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import TYPE_CHECKING, cast
 
 import payload_helpers
@@ -34,7 +34,7 @@ from errors import (
 )
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list
-from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
+from tool_inputs import AdoptItem, FeedbackItem, ReplyItem, StatusItem, UpdateItem
 from versions import parse_release_version
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
@@ -776,7 +776,13 @@ def test_run_set_thread_status(
     )
     # 検証
     closed, kept, rejected = payload_helpers.rows(payload["items"])
-    common: dict[str, object] = {"error": None, "changed": True, "taken": [], "published": False}
+    common: dict[str, object] = {
+        "error": None,
+        "changed": True,
+        "taken": [],
+        "feedback_pending": False,
+        "published": False,
+    }
     assert closed == {"id": "TH-1", "status": "closed", "kept": False, **common}
     assert kept == {"id": "TH-2", "status": "open", "kept": True, **common}
     assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-3")
@@ -1870,6 +1876,7 @@ def test_run_reply(
         "post": "TH-1-2",
         "created": THREAD_NOW,
         "taken": [],
+        "feedback_pending": False,
         "published": False,
     }
     assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-2")
@@ -1893,7 +1900,7 @@ def test_run_update_thread(
     )
     # 検証
     updated, rejected = payload_helpers.rows(payload["items"])
-    assert updated == {"id": "TH-1", "error": None, "taken": ["TH-1-1"]}
+    assert updated == {"id": "TH-1", "error": None, "taken": ["TH-1-1"], "feedback_pending": False}
     assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-2")
     assert str(rejected["error"]).startswith("引数の誤り: summary:")
 
@@ -2001,3 +2008,299 @@ def test_run_commit_when_threads_undecided_without_hand_back(
     payload = commands.run_commit(root, "途中", now=_fixed_now)
     # 検証
     assert payload["id"] == "V-1"
+
+
+# 指摘の登録の指定が無いスレッドの見出し
+FEEDBACK_HEADING = (
+    "指摘の登録の指定が無いスレッドが残っています"
+    "（reply・set_thread_status・update_thread の feedback で、登録先のタスクか、登録する指摘が無いことを"
+    "指定してから呼び直してください）"
+)
+
+TAKEN_AT = "2026-10-12T01:00:00+00:00"
+
+
+def _config(text: str) -> dict[str, str]:
+    """`summary` に、引き渡した行を続けた config.yaml を返却する。"""
+    return {"config.yaml": f"summary: 題名\nlinks: []\n{text}"}
+
+
+def _taken_post(make_post: MakePost, post_id: str, feedback: dict[str, object]) -> dict[str, object]:
+    """取り込み済みで、指摘の登録の指定を持つ利用者の書き込みを作る。"""
+    return {**make_post(post_id, read=True, taken=TAKEN_AT), "feedback": feedback}
+
+
+@pytest.mark.parametrize(
+    ("config", "hand_back", "expected", "warnings"),
+    [
+        pytest.param("", True, None, 0, id="hand_back"),
+        pytest.param("", False, {"status": "pending"}, 0, id="keep_hand"),
+        pytest.param("feedback_check: true\n", True, {"status": "pending"}, 1, id="invalid"),
+    ],
+)
+def test_run_commit_when_feedback_check_off(
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    caplog: pytest.LogCaptureFixture,
+    config: str,
+    expected: dict[str, object] | None,
+    warnings: int,
+    *,
+    hand_back: bool,
+) -> None:
+    """確認が無効な場合のみ、手番を返す commit が未指定の記録を削除する（正常系）。"""
+    # 準備
+    root = make_workspace(raw_files=_config(config))
+    write_threads(root, make_thread("TH-1", _taken_post(make_post, "TH-1-1", {"status": "pending"})))
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        commands.run_commit(root, "a", now=_fixed_now, hand_back=hand_back)
+    # 検証
+    assert as_dicts(_read_threads(root)[0]["posts"])[0].get("feedback") == expected
+    messages = [record.getMessage() for record in caplog.records]
+    assert sum(message.startswith("mindstella.commit.feedback_check_invalid") for message in messages) == warnings
+
+
+@pytest.mark.parametrize(
+    ("config", "pending"),
+    [
+        pytest.param("feedback_check: {enabled: true}\n", True, id="enabled"),
+        pytest.param("feedback_check: {enabled: false}\n", False, id="disabled"),
+        pytest.param("feedback_check: true\n", False, id="invalid"),
+    ],
+)
+def test_run_reply_when_feedback(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    config: str,
+    *,
+    pending: bool,
+) -> None:
+    """件ごとの指定を記録し、未指定の書き込みが残るかを返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("T-1", status="保留", reason="素材待ち"), raw_files=_config(config))
+    write_threads(root, *(make_thread(f"TH-{n}", make_post(f"TH-{n}-1", read=True)) for n in range(1, 5)))
+    before = _read_threads(root)
+    feedbacks = [
+        FeedbackItem(status="registered", tasks=["T-1"]),
+        None,
+        FeedbackItem(status="registered", tasks=["T-1", "T-9"]),
+        FeedbackItem(status="registered"),
+    ]
+    items = [
+        ReplyItem(id=f"TH-{n}", body="返信です", summary="要約", take=True, feedback=feedback)
+        for n, feedback in enumerate(feedbacks, start=1)
+    ]
+    # 実行
+    payload = commands.run_reply(root, items, now=_thread_now)
+    # 検証
+    first, second, missing, invalid = payload_helpers.rows(payload["items"])
+    assert (first["feedback_pending"], second["feedback_pending"]) == (False, pending)
+    assert ("T-9" in str(missing["error"]), "T-1" in str(missing["error"])) == (True, False)
+    assert str(invalid["error"]).startswith("引数の誤り: feedback")
+    after = _read_threads(root)
+    assert as_dicts(after[0]["posts"])[0]["feedback"] == {"status": "registered", "tasks": ["T-1"], "at": THREAD_NOW}
+    assert after[2:] == before[2:]
+
+
+@pytest.mark.parametrize(
+    ("feedback", "expectation", "posts"),
+    [
+        pytest.param(FeedbackItem(status="none"), nullcontext(), 2, id="none"),
+        pytest.param(
+            FeedbackItem(status="registered", tasks=["T-1"]), pytest.raises(SchemaMismatchError), 1, id="registered"
+        ),
+    ],
+)
+def test_run_reply_when_tasks_broken(
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    feedback: FeedbackItem,
+    expectation: AbstractContextManager[object],
+    posts: int,
+) -> None:
+    """タスクは、登録先の指定がある場合のみ参照する（異常系）。"""
+    # 準備
+    root = make_workspace(raw_files={"tasks.yaml": "items: [\n"})
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
+    item = ReplyItem(id="TH-1", body="返信です", summary="要約", take=True, feedback=feedback)
+    # 実行・検証
+    with expectation:
+        commands.run_reply(root, [item], now=_thread_now)
+    assert len(as_dicts(_read_threads(root)[0]["posts"])) == posts
+
+
+def test_run_set_thread_status_when_feedback(
+    make_workspace: MakeWorkspace, make_post: MakePost, make_thread: MakeThread, write_threads: WriteThreads
+) -> None:
+    """状態を変えない件にも指定を記録し、拒否した件には記録しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    write_threads(
+        root,
+        make_thread("TH-1", _taken_post(make_post, "TH-1-1", {"status": "pending"}), status="closed"),
+        make_thread(
+            "TH-2",
+            _taken_post(make_post, "TH-2-1", {"status": "pending"}),
+            make_post("TH-2-2", author="ai", seen=False),
+        ),
+    )
+    before = _read_threads(root)
+    none = FeedbackItem(status="none")
+    # 実行
+    payload = commands.run_set_thread_status(
+        root, [StatusItem(id=thread_id, status="closed", feedback=none) for thread_id in ("TH-1", "TH-2")], now=_thread_now
+    )
+    # 検証
+    recorded, rejected = payload_helpers.rows(payload["items"])
+    assert (recorded["changed"], recorded["published"], recorded["feedback_pending"]) == (False, True, False)
+    assert sorted(rejected) == ["error", "id"]
+    after = _read_threads(root)
+    assert as_dict(as_dicts(after[0]["posts"])[0]["feedback"])["status"] == "none"
+    assert after[1] == before[1]
+
+
+def test_run_update_thread_when_feedback_only(
+    make_workspace: MakeWorkspace, make_post: MakePost, make_thread: MakeThread, write_threads: WriteThreads
+) -> None:
+    """指定のみの件は、要約とタグを変えずに記録する（正常系）。"""
+    # 準備
+    root = make_workspace()
+    write_threads(root, make_thread("TH-1", _taken_post(make_post, "TH-1-1", {"status": "pending"})))
+    before = _read_threads(root)[0]
+    # 実行
+    payload = commands.run_update_thread(
+        root, [UpdateItem(id="TH-1", feedback=FeedbackItem(status="none"))], now=_thread_now
+    )
+    # 検証
+    assert payload_helpers.rows(payload["items"]) == [
+        {"id": "TH-1", "error": None, "taken": [], "feedback_pending": False}
+    ]
+    after = _read_threads(root)[0]
+    assert (after["summary"], after["tags"], "published_values" in after) == (before["summary"], before["tags"], False)
+
+
+@pytest.mark.parametrize(
+    ("with_task", "expected_message", "expected_lines"),
+    [
+        pytest.param(False, FEEDBACK_HEADING, ["TH-2: 本文", "TH-10: 要約 10"], id="feedback"),
+        pytest.param(
+            True,
+            TASK_HEADING,
+            ["T-1: 進行中: T-1の題", f"エラー: {FEEDBACK_HEADING}", "TH-2: 本文", "TH-10: 要約 10"],
+            id="with_task",
+        ),
+    ],
+)
+def test_check_hand_back_when_feedback_pending(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    expected_message: str,
+    expected_lines: list[str],
+    *,
+    with_task: bool,
+) -> None:
+    """未指定の書き込みを持つスレッドを並べて拒む（異常系）。"""
+    # 準備
+    root = make_workspace(*([make_item("T-1", status="進行中")] if with_task else []))
+    pending: dict[str, object] = {"status": "pending"}
+    registered: dict[str, object] = {"status": "registered", "tasks": ["T-1"], "at": TAKEN_AT}
+    write_threads(
+        root,
+        make_thread("TH-10", _taken_post(make_post, "TH-10-1", pending), summary="要約 10"),
+        make_thread(
+            "TH-2", {**_taken_post(make_post, "TH-2-1", pending), "body": "本文"}, status="closed", summary=None
+        ),
+        make_thread("TH-3", _taken_post(make_post, "TH-3-1", registered)),
+    )
+    # 実行・検証
+    with pytest.raises(errors.HandBackRejectedError) as exc_info:
+        commands.check_hand_back(root, feedback_check=True)
+    assert exc_info.value.args[0] == expected_message
+    assert exc_info.value.lines == expected_lines
+
+
+def test_check_hand_back_when_feedback_check_disabled(
+    make_workspace: MakeWorkspace, make_post: MakePost, make_thread: MakeThread, write_threads: WriteThreads
+) -> None:
+    """確認が無効なら、未指定の書き込みがあっても送出しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    write_threads(root, make_thread("TH-1", _taken_post(make_post, "TH-1-1", {"status": "pending"}), status="closed"))
+    # 実行・検証（例外を送出しない）
+    commands.check_hand_back(root, feedback_check=False)
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        pytest.param("feedback_check: {enabled: true}\n", True, id="enabled"),
+        pytest.param("feedback_check: {enabled: false}\n", False, id="disabled"),
+        pytest.param("", False, id="missing"),
+        pytest.param("feedback_check: {enabled: true}\nhistory_limit: -1\n", True, id="other_key_invalid"),
+    ],
+)
+def test_read_feedback_check(make_workspace: MakeWorkspace, config: str, *, expected: bool) -> None:
+    """キーの有無と値で決定する（正常系）。"""
+    # 準備
+    root = make_workspace(raw_files=_config(config))
+    # 実行
+    result = commands._read_feedback_check(root)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param("feedback_check: true\n", id="bool"),
+        pytest.param("feedback_check: {}\n", id="empty"),
+        pytest.param("feedback_check: {enabled: 'yes'}\n", id="text"),
+        pytest.param("x: [\n", id="not_yaml"),
+    ],
+)
+def test_read_feedback_check_when_invalid(make_workspace: MakeWorkspace, config: str) -> None:
+    """構造が合わなければスキーマの誤り（異常系）。"""
+    # 準備
+    root = make_workspace(raw_files=_config(config))
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError):
+        commands._read_feedback_check(root)
+
+
+@pytest.mark.parametrize(
+    ("status", "tasks"),
+    [pytest.param("registered", ["T-1", "T-2"], id="registered"), pytest.param("none", None, id="none")],
+)
+def test_check_feedback(status: str, tasks: list[str] | None) -> None:
+    """合う組は通す（正常系）。"""
+    # 実行・検証（例外を送出しない）
+    commands._check_feedback(FeedbackItem.model_validate({"status": status, "tasks": tasks}))
+
+
+@pytest.mark.parametrize(
+    ("status", "tasks"),
+    [
+        pytest.param("registered", None, id="registered_only"),
+        pytest.param("registered", [], id="registered_empty"),
+        pytest.param("registered", ["T-1", "T-1"], id="duplicated"),
+        pytest.param("none", ["T-1"], id="none_with_tasks"),
+        pytest.param("none", [], id="none_empty"),
+    ],
+)
+def test_check_feedback_when_invalid(status: str, tasks: list[str] | None) -> None:
+    """合わない組は引数の誤り（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ArgumentError) as exc_info:
+        commands._check_feedback(FeedbackItem.model_validate({"status": status, "tasks": tasks}))
+    assert exc_info.value.argument == "feedback"

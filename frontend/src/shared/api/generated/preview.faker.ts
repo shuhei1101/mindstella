@@ -9,7 +9,8 @@ import {
 } from '@faker-js/faker';
 
 import {
-  Kind
+  Kind,
+  RuleState
 } from './model';
 import type {
   CancelEdit200,
@@ -27,6 +28,7 @@ import type {
   Records,
   RemovedComment,
   ReopenReply,
+  RuleReply,
   SaveReply,
   SeenReply,
   SendReply,
@@ -35,8 +37,7 @@ import type {
   ThreadStatusReply,
   Threads,
   TranscriptionReply,
-  TranscriptionStatus,
-  WorkspaceRuleReply
+  TranscriptionStatus
 } from './model';
 
 
@@ -52,7 +53,7 @@ export const getAddEditResponseMock = (overrideResponse: Partial<Extract<EditRep
 
 export const getCancelEditResponseMock = (overrideResponse: Partial<Extract<CancelEdit200, object>> = {}): CancelEdit200 => ({removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), count: faker.number.int(), ...overrideResponse})
 
-export const getSaveEditsResponseMock = (overrideResponse: Partial<Extract<SaveReply, object>> = {}): SaveReply => ({set: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), at: faker.string.alpha({length: {min: 10, max: 20}}), added: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({temp: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.alpha({length: {min: 10, max: 20}})})), changed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), settings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), workspace_rule: faker.datatype.boolean(), ...overrideResponse})
+export const getSaveEditsResponseMock = (overrideResponse: Partial<Extract<SaveReply, object>> = {}): SaveReply => ({set: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), at: faker.string.alpha({length: {min: 10, max: 20}}), added: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({temp: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.alpha({length: {min: 10, max: 20}})})), changed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), settings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), local_rule: faker.datatype.boolean(), ...overrideResponse})
 
 export const getGetThreadsResponseMock = (overrideResponse: Partial<Extract<Threads, object>> = {}): Threads => ({threads: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['open','closed'] as const), posts: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({seen: faker.datatype.boolean()}))})), ...overrideResponse})
 
@@ -86,7 +87,7 @@ export const getPostTranscriptionResponseMock = (overrideResponse: Partial<Extra
 
 export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), ...overrideResponse})
 
-export const getGetWorkspaceRuleResponseMock = (overrideResponse: Partial<Extract<WorkspaceRuleReply, object>> = {}): WorkspaceRuleReply => ({content: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), path: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getGetRuleResponseMock = (overrideResponse: Partial<Extract<RuleReply, object>> = {}): RuleReply => ({content: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), path: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.helpers.arrayElement(Object.values(RuleState)), link_to: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
 
 export const getGetExternalDocCommitCheckResponseMock = (overrideResponse: Partial<Extract<ExternalDocCommitCheckReply, object>> = {}): ExternalDocCommitCheckReply => ({uncommittable: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
 

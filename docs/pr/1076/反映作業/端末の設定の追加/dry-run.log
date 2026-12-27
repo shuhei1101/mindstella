@@ -1,0 +1,11 @@
+ワークスペースルールの原本: missing（/home/shuhei2441/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md）
+前提確認: ok
+--- /home/shuhei2441/.config/mindstella/settings.yaml
++++ /home/shuhei2441/.config/mindstella/settings.yaml
+@@ -1,2 +1,5 @@
+ preview:
+   public_url: https://mindstella-app.shuhdev.com
++repository:
++  # ワークスペースルールの原本を参照する作業ツリー
++  path: /home/shuhei2441/repo/mindstella/.claude/worktrees/develop
+設定の追加: changed

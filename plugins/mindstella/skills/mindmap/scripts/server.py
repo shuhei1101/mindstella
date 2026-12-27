@@ -619,7 +619,7 @@ def build_server(
         settings: Annotated[
             dict[str, object],
             Field(
-                description="置き換える設定のキーと値。description・links・history_limit・display・transcription・compact_docs は null で消す"
+                description="置き換える設定のキーと値。description・links・history_limit・display・transcription・compact_docs・feedback_check は null で消す"
             ),
         ],
         session: _SessionArg = None,
@@ -1099,7 +1099,7 @@ def build_server(
             list[str] | None,
             Field(
                 description=(
-                    "直下の CLAUDE.md の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス）。"
+                    "直下の CLAUDE.local.md（ローカルルール）の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス。空白と \\ は使用できない）。"
                     "まだ無い行だけを追加し、ほかの行は変えない"
                 )
             ),

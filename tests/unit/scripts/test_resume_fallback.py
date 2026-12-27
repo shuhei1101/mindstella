@@ -58,12 +58,12 @@ def _environ(tmp_path: Path) -> dict[str, str]:
 
 
 def _make_ready(tmp_path: Path, make_workspace: MakeWorkspace, *, raw_files: dict[str, str] | None = None) -> Path:
-    """共通の決まり R1、決まり R2 と compact_docs を持つワークスペース、その行を持つ端末の設定のファイルを作る。"""
-    common = _config_home(tmp_path) / "mindstella" / "rules.yaml"
+    """共通のセッションプロンプト R1、ワークスペースのセッションプロンプト R2 と compact_docs を持つワークスペース、その行を持つ端末の設定のファイルを作る。"""
+    common = _config_home(tmp_path) / "mindstella" / "session-prompts.md"
     common.parent.mkdir(parents=True)
-    common.write_text("rules:\n  - content: 決まり R1\n", encoding="utf-8")
+    common.write_text("共通 R1\n", encoding="utf-8")
     root = make_workspace(
-        raw_files={"rules.yaml": "rules:\n  - content: 決まり R2\n", **(raw_files or {})},
+        raw_files={"session-prompts.md": "固有 R2\n", **(raw_files or {})},
         bodies={"M1.md": "M1 の本文"},
     )
     config = root / ".mindstella" / "config.yaml"
@@ -78,7 +78,7 @@ def _contents(root: Path) -> dict[Path, bytes]:
 
 
 def test_main(tmp_path: Path, make_workspace: MakeWorkspace) -> None:
-    """圧縮では、決まり・文書・進め方の文書の場所を持つ注入文を出力する（正常系）。"""
+    """圧縮では、セッションプロンプト・文書・進め方の文書の場所を持つ注入文を出力する（正常系）。"""
     # 準備
     root = _make_ready(tmp_path, make_workspace)
     before = _contents(root)
@@ -89,7 +89,7 @@ def test_main(tmp_path: Path, make_workspace: MakeWorkspace) -> None:
     text = stdout.getvalue()
     assert code == 0
     assert "圧縮しました" in text
-    assert text.index("決まり R1") < text.index("決まり R2")
+    assert text.index("共通 R1") < text.index("固有 R2")
     assert "M1 の本文" in text
     assert "配信元 src の doc" in text
     assert _contents(root) == before
@@ -112,7 +112,7 @@ def test_main_when_resume(tmp_path: Path, make_workspace: MakeWorkspace, source:
     # 検証
     text = stdout.getvalue()
     assert code == 0
-    assert all(part in text for part in (word, "決まり R1", "決まり R2"))
+    assert all(part in text for part in (word, "共通 R1", "固有 R2"))
     assert "M1 の本文" not in text
     assert COMPACT_REREAD_LINE not in text
 
@@ -152,7 +152,7 @@ def test_main_when_workspace_unresolved(
     capsys: pytest.CaptureFixture[str],
     change: Callable[[Path, dict[str, str]], None],
 ) -> None:
-    """ワークスペースを特定できなければ共通の決まりのみで続ける（異常系）。"""
+    """ワークスペースを特定できなければ共通のセッションプロンプトのみで続ける（異常系）。"""
     # 準備
     _make_ready(tmp_path, make_workspace)
     environ = _environ(tmp_path)
@@ -163,9 +163,9 @@ def test_main_when_workspace_unresolved(
     # 検証
     text = stdout.getvalue()
     assert code == 0
-    assert "決まり R1" in text
+    assert "共通 R1" in text
     assert "配信元 src の doc" in text
-    assert "決まり R2" not in text
+    assert "固有 R2" not in text
     assert "M1" not in text
     assert "[mindstella]" in capsys.readouterr().err
 
@@ -184,7 +184,7 @@ def test_main_when_records_broken(tmp_path: Path, make_workspace: MakeWorkspace)
     code = resume_fallback.main(["compact"], environ=_environ(tmp_path), stdout=stdout)
     # 検証
     assert code == 0
-    assert all(part in stdout.getvalue() for part in ("決まり R1", "決まり R2", "M1 の本文"))
+    assert all(part in stdout.getvalue() for part in ("共通 R1", "固有 R2", "M1 の本文"))
 
 
 def test_find_root(tmp_path: Path) -> None:

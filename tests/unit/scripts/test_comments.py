@@ -1528,137 +1528,126 @@ def test_send_comments_when_unpublished_thread(
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
 
 
-# ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
-WORKSPACE_RULE_BODY = "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n"
+# ルールの向け先と、直下のファイル名の組
+RULE_PARAMS = [
+    pytest.param("local-rule", "CLAUDE.local.md", id="local"),
+    pytest.param("workspace-rule", "CLAUDE.md", id="workspace"),
+]
 
-# CLAUDE.md の表の行の文を指す箇所
-WORKSPACE_RULE_LOC = {"kind": "body", "quote": "表は 2 列にする", "prefix": "", "suffix": ""}
+# 2 つのルールのファイルにある文と、その文を指す箇所
+RULE_BODY = "# ルール\n\n| 区分 | ルール |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n"
+RULE_LOC = {"kind": "body", "quote": "表は 2 列にする", "prefix": "", "suffix": ""}
 
 
-@pytest.mark.parametrize(
-    ("data", "expected_loc"),
-    [
-        pytest.param(
-            {"target": "workspace-rule", "loc": WORKSPACE_RULE_LOC, "body": "3 列にしたい"},
-            WORKSPACE_RULE_LOC,
-            id="location",
-        ),
-        pytest.param({"target": "workspace-rule", "body": "全体を見直したい"}, None, id="whole"),
-    ],
-)
-def test_add_comment_when_workspace_rule(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    data: dict[str, object],
-    expected_loc: dict[str, object] | None,
+@pytest.mark.parametrize("loc", [pytest.param(RULE_LOC, id="location"), pytest.param(None, id="whole")])
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_add_comment_when_rule(
+    make_workspace: MakeWorkspace, target: str, file: str, loc: dict[str, object] | None
 ) -> None:
-    """項目を検索せずにワークスペースルールへのコメントを溜める（正常系）。"""
+    """項目を検索せずにルールへのコメントを溜める（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+    root = make_workspace()
+    (root / file).write_text(RULE_BODY, encoding="utf-8")
+    location: dict[str, object] = {} if loc is None else {"loc": loc}
     # 実行
-    comments.add_comment(root, data, now=_fixed_now)
+    comments.add_comment(root, {"target": target, "body": "3 列にしたい", **location}, now=_fixed_now)
     # 検証
     saved = as_dicts(_read_comments(root)["items"])
-    assert [(item["target"], item.get("loc")) for item in saved] == [("workspace-rule", expected_loc)]
+    assert [(item["target"], item.get("loc")) for item in saved] == [(target, loc)]
 
 
 @pytest.mark.parametrize(
     ("data", "expected_key"),
     [
         pytest.param(
-            {
-                "target": "workspace-rule",
-                "loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""},
-                "body": "x",
-            },
+            {"loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""}, "body": "x"},
             "loc",
             id="value_location",
         ),
-        pytest.param({"target": "workspace-rule", "choice": {"key": "B"}}, "choice", id="choice"),
+        pytest.param({"choice": {"key": "B"}}, "choice", id="choice"),
     ],
 )
-def test_add_comment_when_workspace_rule_invalid(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    data: dict[str, object],
-    expected_key: str,
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_add_comment_when_rule_invalid(
+    make_workspace: MakeWorkspace, target: str, file: str, data: dict[str, object], expected_key: str
 ) -> None:
-    """ワークスペースルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+    """ルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+    root = make_workspace()
+    (root / file).write_text(RULE_BODY, encoding="utf-8")
     # 実行・検証
-    with pytest.raises(CommentInvalidError) as exc_info:
-        comments.add_comment(root, data, now=_fixed_now)
-    assert str(exc_info.value).startswith(expected_key)
+    with pytest.raises(CommentInvalidError, match=rf"^{expected_key}: {target} "):
+        comments.add_comment(root, {"target": target, **data}, now=_fixed_now)
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
-def test_add_comment_when_workspace_rule_stale(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-) -> None:
-    """CLAUDE.md に無い文を選んだ箇所は溜めない（異常系）。"""
+@pytest.mark.parametrize(
+    ("target", "other_file", "file"),
+    [
+        pytest.param("local-rule", "CLAUDE.md", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace-rule", "CLAUDE.local.md", "CLAUDE.md", id="workspace"),
+    ],
+)
+def test_add_comment_when_rule_stale(make_workspace: MakeWorkspace, target: str, other_file: str, file: str) -> None:
+    """もう片方のルールのファイルのみにある文を選んだ箇所は溜めない（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
-    data = {"target": "workspace-rule", "loc": MISSING_LOC, "body": "x"}
+    root = make_workspace()
+    (root / file).write_text("# ルール\n", encoding="utf-8")
+    (root / other_file).write_text(RULE_BODY, encoding="utf-8")
     # 実行・検証
     with pytest.raises(CommentConflictError):
-        comments.add_comment(root, data, now=_fixed_now)
+        comments.add_comment(root, {"target": target, "loc": RULE_LOC, "body": "x"}, now=_fixed_now)
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
-def test_save_draft_when_workspace_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """項目を検索せずにワークスペースルールへの下書きを保つ（正常系）。"""
+@pytest.mark.parametrize(
+    ("target", "other"),
+    [
+        pytest.param("local-rule", "workspace-rule", id="local"),
+        pytest.param("workspace-rule", "local-rule", id="workspace"),
+    ],
+)
+def test_save_draft_when_rule(make_workspace: MakeWorkspace, target: str, other: str) -> None:
+    """下書きをルールごとに保つ（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
+    root = make_workspace()
+    comments.save_draft(root, {"target": other, "body": "もう片方"}, now=_fixed_now)
     # 実行
-    comments.save_draft(root, {"target": "workspace-rule", "body": "表の列を見直す"}, now=_fixed_now)
+    comments.save_draft(root, {"target": target, "body": "表の列を見直す"}, now=_fixed_now)
     # 検証
     assert _read_drafts(root) == [
-        {"target": "workspace-rule", "body": "表の列を見直す", "updated": FIXED_NOW}
+        {"target": other, "body": "もう片方", "updated": FIXED_NOW},
+        {"target": target, "body": "表の列を見直す", "updated": FIXED_NOW},
     ]
 
 
-def test_send_comments_when_workspace_rule(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_comment: MakeComment,
-    write_comments: WriteComments,
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_send_comments_when_rule(
+    make_workspace: MakeWorkspace, make_comment: MakeComment, write_comments: WriteComments, target: str, file: str
 ) -> None:
-    """ワークスペースルールへのコメントは向けた先を workspace-rule のまま新規スレッドにする（正常系）。"""
+    """ルールへのコメントは、向け先を変えずに新規スレッドにする（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
-    write_comments(root, make_comment("C-1", target="workspace-rule", loc=WORKSPACE_RULE_LOC))
+    root = make_workspace()
+    (root / file).write_text(RULE_BODY, encoding="utf-8")
+    write_comments(root, make_comment("C-1", target=target, loc=RULE_LOC))
     # 実行
     comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
     # 検証
-    saved = _read_threads(root)
-    assert [(thread["target"], thread["loc"]) for thread in saved] == [
-        ("workspace-rule", WORKSPACE_RULE_LOC)
-    ]
+    assert [(thread["target"], thread["loc"]) for thread in _read_threads(root)] == [(target, RULE_LOC)]
 
 
-def test_list_review_when_workspace_rule(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_comment: MakeComment,
-    write_comments: WriteComments,
+@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
+def test_list_review_when_rule(
+    make_workspace: MakeWorkspace, make_comment: MakeComment, write_comments: WriteComments, target: str, file: str
 ) -> None:
-    """ワークスペースルールへのコメントのタイトルは CLAUDE.md にする（正常系）。"""
+    """ルールへのコメントのタイトルはファイル名にする（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_comments(root, make_comment("C-1", target="workspace-rule"))
-    workspace = store.load_workspace(root)
+    root = make_workspace()
+    write_comments(root, make_comment("C-1", target=target))
     # 実行
-    result = comments.list_review(workspace)
+    result = comments.list_review(store.load_workspace(root))
     # 検証
-    assert [(item["id"], item["target_title"]) for item in payload_helpers.rows(result["items"])] == [
-        ("C-1", "CLAUDE.md")
-    ]
+    assert [(item["id"], item["target_title"]) for item in payload_helpers.rows(result["items"])] == [("C-1", file)]
 
 
 def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:

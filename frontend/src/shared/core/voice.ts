@@ -1,4 +1,6 @@
 // コメント・返信の入力の録音と、カーソルの位置への挿入
+import { claudeMdIdOf } from "@/shared/core/claude-md";
+import { ruleKeyOf } from "@/shared/core/edits";
 import type { VoiceDestination } from "@/shared/stores/voice-store";
 
 /** `MediaRecorder.isTypeSupported` が真の最初の形式で録る */
@@ -244,11 +246,16 @@ export const acquireWakeLock = async (): Promise<() => void> => {
   }
 };
 
-/** 項目の ID とスレッドの ID（レビュー中の書き込みの ID を含む）の集まりから、録音の行き先があるかを返却する関数を作る */
+/** 項目の ID・CLAUDE.md の向け先（一覧を取得するまでは null）・スレッドの ID（レビュー中の書き込みの ID を含む）の集まりから、録音の行き先があるかを返却する関数を作る */
 export const voiceDestinationExists =
-  ({ itemIds, threadIds }: { itemIds: ReadonlySet<string>; threadIds: ReadonlySet<string> }) =>
+  ({ itemIds, claudeMdTargets = null, threadIds }: { itemIds: ReadonlySet<string>; claudeMdTargets?: ReadonlySet<string> | null; threadIds: ReadonlySet<string> }) =>
   (destination: VoiceDestination): boolean => {
     // 修正の入力はレビュー中の書き込みがあるか
     if ("review" in destination) return threadIds.has(destination.review);
-    return "thread" in destination ? threadIds.has(destination.thread) : destination.target === null || itemIds.has(destination.target);
+    if ("thread" in destination) return threadIds.has(destination.thread);
+    // 項目を指さない入力と、ワークスペースの直下の 2 つのファイルは、常にある
+    if (destination.target === null || ruleKeyOf(destination.target) !== null) return true;
+    // ほかの CLAUDE.md は、一覧を取得するまで（取得に失敗した間を含む）はあるものとする
+    if (claudeMdIdOf(destination.target) !== null) return claudeMdTargets === null || claudeMdTargets.has(destination.target);
+    return itemIds.has(destination.target);
   };

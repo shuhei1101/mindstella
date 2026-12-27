@@ -1,6 +1,6 @@
 id: MOD-649-1
 title: プレビュー / screen-state-store
-lead: 画面ごとの絞り込みの条件・タグの組み合わせ方・変更履歴で選んだ時点と、一覧のスクロール位置を、そのタブの `sessionStorage` で読み書きする（制約「保存した絞り込みの条件」「スクロール位置の復元」。キーは `workspaceKey` で末尾に `:{workspace}` を付ける）。
+lead: 画面ごとの絞り込みの条件・タグの組み合わせ方・変更履歴で選んだ時点と、一覧のスクロール位置・今のページを、そのタブの `sessionStorage` で読み書きする（制約「保存した絞り込みの条件」「スクロール位置の復元」。キーは `workspaceKey` で末尾に `:{workspace}` を付ける）。
 data_models:
   - name: ScreenState
     title: 画面の一時的な状態
@@ -41,7 +41,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/stores/screen-state-store.ts
     usecase: 項目を表で絞り込む
-    summary: 変えた項目だけを書き、ほかの項目を残して購読へ知らせる。配る書き出し（`isEmbedded()` が真）では `filters`・`tagMatch`・`diffSel` を保存領域に書かず、開いている間だけメモリに持つ（制約「端末の保存領域」の「配る書き出しは絞り込みの条件を保存しない」）
+    summary: 変えた項目だけを書き、ほかの項目を残して購読へ知らせる。`filters`・`tagMatch`・`tagExpr` のどれかが今の値と異なる画面は、`dropListPages(画面)` で保持しているページを削除する（`tagMatch` を持たないことと `all` は同じ値として比べる）。絞り込みの変更は、操作・戻る・進む・URL の指定のどれでもこの関数を通るため、ここで 1 度に扱う。配る書き出し（`isEmbedded()` が真）では `filters`・`tagMatch`・`diffSel` を保存領域に書かず、開いている間だけメモリに持つ（制約「端末の保存領域」の「配る書き出しは絞り込みの条件を保存しない」）
     args:
       - name: patch
         type: Partial<ScreenState>
@@ -63,6 +63,12 @@ functions:
         condition: '`document.body` に記録の `mindmap-data` の要素を配置し、`filters` を書く'
         mock: なし
         expected: '`sessionStorage` に書かれず、`readScreenState` は書いた `filters` を返す'
+      - name: test_write_screen_state_when_filters_changed
+        case: 正常
+        summary: 絞り込みを変えた画面のページのみを削除する
+        condition: '`docs:cards`・`docs:table`・`tasks:board` のページを書いてから、`parametrize`: `docs` の `filters` を変える / `docs` の `tagMatch` を `any` にする / `docs` の `tagExpr` を加える / `docs` を今と同じ `filters` と `tagMatch: all` にする / `diffSel` のみを変える'
+        mock: なし
+        expected: 前の 3 つは `docs` の 2 つのページが無く、`tasks:board` は残る / 後の 2 つは 3 つとも残る
   - name: useScreenState
     title: 画面の一時的な状態の購読
     kind: フック
@@ -95,12 +101,17 @@ functions:
     kind: 関数
     container: frontend/src/shared/stores/screen-state-store.ts
     usecase: 項目を表で絞り込む
-    summary: "`sessionStorage` の `workspaceKey({key: 'mindmap-list-scroll'})` から、`{画面}:{表示形式}` のキーの縦・横の位置を読む"
+    summary: "`sessionStorage` の `workspaceKey({key: 'mindmap-list-scroll'})` から、`{画面}:{表示形式}` のキーの縦・横の位置を読む。位置と一緒に残したページ（`pages`）が、指定した今のページと異なる場合は null"
     args:
       - name: key
         type: string
         required: true
         description: '`{画面}:{表示形式}`（記録の表は `{種類}:table`）'
+      - name: pages
+        type: ListPages
+        required: true
+        passing: keyword
+        description: 今のページ
     returns:
       type: '{ top: number; left: number } | null'
       description: 位置。無い・読めないときは null
@@ -111,12 +122,18 @@ functions:
         condition: 負の数・文字・読めない JSON
         mock: なし
         expected: 'null'
+      - name: test_read_list_scroll_when_page_differs
+        case: 正常
+        summary: 別のページの位置は返却しない
+        condition: '`docs:table` に `{page: 2}` の位置を書き、`parametrize`: `{page: 2}` / `{page: 3}` / `{}` で読む。続けて、ページを持たない旧の構造の値を `{}` / `{page: 2}` で読む'
+        mock: なし
+        expected: 位置 / null / null / 位置 / null
   - name: writeListScroll
     title: 一覧のスクロール位置の書き込み
     kind: 関数
     container: frontend/src/shared/stores/screen-state-store.ts
     usecase: 項目を表で絞り込む
-    summary: '`{画面}:{表示形式}` のキーの縦・横の位置を残し、ほかのキーの位置を残す。書けない保存領域では何もしない'
+    summary: '`{画面}:{表示形式}` のキーの縦・横の位置と、その時点のページを残し、ほかのキーの位置を残す。書けない保存領域では何もしない'
     args:
       - name: key
         type: string
@@ -126,6 +143,11 @@ functions:
         type: '{ top: number; left: number }'
         required: true
         description: 縦・横の位置
+      - name: pages
+        type: ListPages
+        required: true
+        passing: keyword
+        description: 位置を持つ時点のページ
     returns:
       type: void
       description: なし
@@ -136,6 +158,99 @@ functions:
         condition: '`tasks:board` と `decisions:table` の位置を書く'
         mock: なし
         expected: それぞれの位置を読める
+  - name: readListPages
+    title: 保持しているページの読み取り
+    kind: 関数
+    container: frontend/src/shared/stores/screen-state-store.ts
+    usecase: 項目を表で絞り込む
+    summary: "`sessionStorage` の `workspaceKey({key: 'mindmap-list-page'})` から、`{画面}:{表示形式}` のキーのページを読む。2 以上の整数でない値は状態ごとに除く。保存領域を使えない環境と配る書き出しでは、開いている間だけメモリに持つ値を読む"
+    args:
+      - name: tab
+        type: PreviewTab
+        required: true
+        passing: keyword
+        description: 画面
+      - name: view
+        type: "'board' | 'cards' | 'table' | null"
+        required: true
+        passing: keyword
+        description: 表示形式。`null`（一覧を持たない画面）は常に空
+    returns:
+      type: ListPages
+      description: ページ。無い・読めないときは空の値
+    unit_tests:
+      - name: test_read_list_pages_when_broken
+        case: 異常
+        summary: 壊れた値は読まない
+        condition: '`parametrize`: 読めない JSON / `page` が 1 / `page` が文字 / `pages` が `{完了: 2, 保留: 0}`'
+        mock: なし
+        expected: '空 / 空 / 空 / `pages` が `{完了: 2}`'
+  - name: writeListPages
+    title: ページの保持
+    kind: 関数
+    container: frontend/src/shared/stores/screen-state-store.ts
+    usecase: 項目を表で絞り込む
+    summary: '`{画面}:{表示形式}` のキーのページを書き、ほかのキーを残す。1 ページ目のみなら、そのキーを削除する。書けない保存領域と配る書き出しでは、メモリに持つ'
+    args:
+      - name: tab
+        type: PreviewTab
+        required: true
+        passing: keyword
+        description: 画面
+      - name: view
+        type: "'board' | 'cards' | 'table'"
+        required: true
+        passing: keyword
+        description: 表示形式
+      - name: pages
+        type: ListPages
+        required: true
+        passing: keyword
+        description: 今のページ
+    returns:
+      type: void
+      description: なし
+    unit_tests:
+      - name: test_write_list_pages
+        case: 正常
+        summary: 画面と表示形式の組ごとに持つ
+        condition: '`docs:cards` に `{page: 2}`、`docs:table` に `{page: 3}`、`tasks:board` に `{pages: {完了: 2}}` を書き、`docs:cards` に `{}` を書く'
+        mock: なし
+        expected: '`docs:cards` が空、`docs:table` が 3、`tasks:board` の完了が 2'
+      - name: test_write_list_pages_when_memory
+        case: 正常
+        summary: 保存領域を使えない環境では、開いている間だけ持つ
+        condition: '`parametrize`: `sessionStorage.setItem` が例外を送出する / 配る書き出し'
+        mock: '`Storage.prototype.setItem` / 記録の埋め込みの要素'
+        expected: どちらも `readListPages` が書いた値を返却し、`sessionStorage` に `mindmap-list-page` が無い
+  - name: dropListPages
+    title: 保持しているページの削除
+    kind: 関数
+    container: frontend/src/shared/stores/screen-state-store.ts
+    usecase: 項目を表で絞り込む
+    summary: 指定した画面の全ての表示形式のページを削除する。`null` なら全ての画面のページを削除する
+    args:
+      - name: tab
+        type: PreviewTab | null
+        required: true
+        description: 画面
+    returns:
+      type: void
+      description: なし
+    unit_tests:
+      - name: test_drop_list_pages
+        case: 正常
+        summary: 画面ごとか全ての画面を削除する
+        condition: '`docs:cards`・`docs:table`・`tasks:board` を書き、`parametrize`: `docs` / `null`'
+        mock: なし
+        expected: '`tasks:board` のみが残る / 1 つも残らない'
 notes:
   単体テスト: 同じフォルダの `screen-state-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `readListPages`・`writeListPages` | page・ページ・保持・sessionStorage・read・write | このファイルの `readListScroll`・`writeListScroll`（`{画面}:{表示形式}` ごとの位置） | 別に新規作成する。スクロール位置と、保存する値・削除する条件（絞り込みの変更・並べ替え）が違う。保存領域のキーの作り方と、使えない環境でメモリに持つ処理は既存を共有する |
+    | `dropListPages` | drop・削除・clear・reset | このファイルの `dropLegacyScreenState`（端末の保存領域に残った旧の条件を削除する） | 別に新規作成する。対象の保存領域とキーが違う |
+
+    保持先は、判定フローチャート『画面状態の保持先』で `sessionStorage` に決める。`persist` のストアを新設せず、同じ保存領域を持つこのファイルを広げる。
 visibility: internal

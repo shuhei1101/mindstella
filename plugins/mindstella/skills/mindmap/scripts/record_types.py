@@ -197,6 +197,13 @@ class MdmarkSettings(TypedDict):
     media: NotRequired[MdmarkMediaSettings]
 
 
+class FeedbackCheckSettings(TypedDict):
+    """設定の feedback_check。"""
+
+    # 指摘の登録漏れの確認が有効か
+    enabled: bool
+
+
 class PresetCondition(TypedDict):
     """プリセットの条件の 1 件。"""
 
@@ -240,6 +247,7 @@ class Settings(TypedDict):
     presets: NotRequired[list[Preset]]
     # 圧縮の後に注入する文書のパスの並び（相対パスはワークスペースの直下から）
     compact_docs: NotRequired[list[str]]
+    feedback_check: NotRequired[FeedbackCheckSettings]
 
 
 # --- スレッド（threads.schema.json） ---
@@ -262,6 +270,17 @@ class PublishedValuesRecord(TypedDict):
     tags: list[str]
 
 
+class PostFeedbackRecord(TypedDict):
+    """スレッドの posts[].feedback。"""
+
+    # 未指定・タスクに登録した・登録する指摘が無い
+    status: Literal["pending", "registered", "none"]
+    # 登録したタスクの ID（registered のみ）
+    tasks: NotRequired[list[str]]
+    # 指定した日時（pending は持たない）
+    at: NotRequired[str]
+
+
 class ThreadPostRecord(TypedDict):
     """スレッドの posts[] の 1 件。"""
 
@@ -274,6 +293,7 @@ class ThreadPostRecord(TypedDict):
     taken: NotRequired[str | None]
     comment: NotRequired[str]
     published: NotRequired[bool]
+    feedback: NotRequired[PostFeedbackRecord]
 
 
 class ThreadEventRecord(TypedDict):

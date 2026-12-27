@@ -1,0 +1,6 @@
+$ python3 docs/pr/1076/反映作業/用語の説明の追加の確認/確認.py
+alias-inject の設定: ok
+用語集の配信: failed
+/home/shuhei2441/repo/mindstella/.claude/worktrees/develop/project-index.yaml に alias_type が term の行がありません
+終了コード: 1
+

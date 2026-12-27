@@ -463,7 +463,7 @@ def test_main_when_server_raises(monkeypatch: pytest.MonkeyPatch, free_port: int
     assert stopped == [spy.previews]
 
 
-def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
+def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int, tmp_path: Path) -> None:
     """環境変数の外から閲覧する設定を台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
@@ -472,6 +472,7 @@ def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_por
     environ = {
         "MINDSTELLA_PORT": str(free_port),
         "MINDSTELLA_ALLOWED_HOSTS": "preview.example.test",
+        "XDG_CONFIG_HOME": str(tmp_path),
     }
     # 実行
     server.main(build=spy.build, make_server=spy.make_server, environ=environ)
@@ -1866,9 +1867,23 @@ def test_build_server_when_items_schema() -> None:
         as_dict(as_dict(cast("object", schemas[name]["$defs"]))[item_type])
         for name, item_type in zip(names, item_types, strict=True)
     ]
+    rows.append(as_dict(as_dict(cast("object", schemas["reply"]["$defs"]))["FeedbackItem"]))
     assert all("description" in as_dict(key) for row in rows for key in as_dict(row["properties"]).values())
+    assert ["feedback" in as_dict(row["properties"]) for row in rows[:4]] == [False, True, True, True]
+    assert sorted(as_dict(rows[4]["properties"])) == ["status", "tasks"]
     assert "ids" in schemas["thread"]["required"]
     assert "ai_unread" in schemas["threads"]["properties"]
+
+
+def test_build_server_create_workspace_claude_md_imports_description() -> None:
+    """create_workspace の claude_md_imports の説明が、ローカルルールのファイルを指す（正常系）。"""
+    # 準備
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    schemas = {tool.name: tool.input_schema for tool in _run_async(mcp_server.list_tools())}
+    # 検証
+    properties = as_dict(cast("object", schemas["create_workspace"]["properties"]))
+    assert "CLAUDE.local.md" in str(as_dict(properties["claude_md_imports"])["description"])
 
 
 def test_build_server_when_items_partially_rejected(

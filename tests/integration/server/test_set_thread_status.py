@@ -13,6 +13,7 @@ from .thread_helpers import (
     find_thread,
     only_error,
     only_item,
+    posts_of,
     result_items,
     threads_path,
 )
@@ -79,6 +80,7 @@ def test_normal(
         "kept": False,
         "taken": [],
         "published": False,
+        "feedback_pending": False,
     }
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "closed"
@@ -521,3 +523,75 @@ def test_error_when_too_many_items(
     assert "エラー: 引数の誤り: items:" in result.text
     assert "100" in result.text
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_feedback_given(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    valid_settings: dict[str, object],
+) -> None:
+    """取り込み・クローズ・登録する指摘が無いことの指定を、1 回の呼び出しで終える（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), settings={**valid_settings, "feedback_check": {"enabled": True}})
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", body="了解", read=True)),
+        make_thread(
+            "TH-2",
+            make_post("TH-2-1", read=True, taken=TAKEN_AT, feedback={"status": "pending"}),
+            status="closed",
+            events=[USER_CLOSED],
+        ),
+    )
+    # 実行
+    result = call_tool(
+        "set_thread_status",
+        workspace=str(root),
+        items=[
+            {"id": thread_id, "status": "closed", "reason": "了解を受けた", "take": True, "feedback": {"status": "none"}}
+            for thread_id in ("TH-1", "TH-2")
+        ],
+    )
+    # 検証
+    items = result_items(result)
+    assert [(item["error"], item["changed"], item["feedback_pending"]) for item in items] == [
+        (None, True, False),
+        (None, False, False),
+    ]
+    assert find_thread(root, "TH-1")["status"] == "closed"
+    assert [as_dict(posts_of(root, thread_id)[0]["feedback"])["status"] for thread_id in ("TH-1", "TH-2")] == ["none"] * 2
+
+
+def test_error_when_close_rejected_with_feedback(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """クローズを拒否する件は、指定も記録しない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=TAKEN_AT, feedback={"status": "pending"}),
+            make_post("TH-1-2", author="ai", seen=False),
+        ),
+    )
+    before = threads_path(root).read_bytes()
+    # 実行
+    result = call_tool(
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed", "reason": "了解を受けた", "feedback": {"status": "none"}}],
+    )
+    # 検証
+    assert "TH-1-2" in only_error(result)
+    assert threads_path(root).read_bytes() == before

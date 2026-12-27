@@ -1,0 +1,977 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: 一覧をページに分けても、記録を探して参照する連鎖が成り立つ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 指摘の登録の検査が無効のワークスペースで、コメントの取り込みから手番を返すまでの連鎖が変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 絞り込みと並べ替えを全ての項目に適用してからページに分け、ページを切り替えて閲覧する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: changed
+    detail: ボードの項目をページに分けて閲覧する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: changed
+    detail: 資料と外部の資料の一覧をページに分けて閲覧する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 別のページの項目へ前後に移動し、一覧で場所を表示すると項目のあるページへ切り替わる
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 変更のある項目が別のページにある場合の見つけ方を追加する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: changed
+    detail: 別のページの項目をお気に入りにすると、1 ページ目の先頭に並ぶシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: following
+    detail: 配る書き出しの一覧もページに分かれる動作に追随する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: URL が指す画面を開く動作が、ページの条件の追加で変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-25.yaml
+    impact: run_only
+    detail: 概要のタイルから開いた一覧が、ページに分かれても条件どおりに並ぶ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 追加した項目が、保存の前に一覧の先頭に並ぶ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索から開いた項目の表示が変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-649-1.yaml
+    impact: run_only
+    detail: プリセットで絞り込んだ一覧が、ページに分かれても条件どおりに並ぶ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: changed
+    detail: プレビューで使用できない図のリンク先を持つ本文を、まとめる前に検出するシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: 取り込んだスレッドごとに指摘の登録の有無を指定し、未指定の場合は手番を返せないシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: changed
+    detail: 決まりをワークスペースルールの原本とローカルルールに振り分ける（指摘の登録の指定は SC-489-43 が持つ）
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: セッションプロンプト・ローカルルールの保守・指摘の登録の説明を注入文に持たせる
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
+      - docs/scenario/SC-489-43.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: changed
+    detail: 指摘の登録の検査を有効・無効にする
+    depends_on:
+      - docs/scenario/SC-489-43.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 設定の画面で、指摘の登録の検査を有効・無効にして保存する
+    depends_on:
+      - docs/scenario/SC-489-36.yaml
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: run_only
+    detail: 手番を返せた場合のみ、作業の完了を通知する動作が変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: changed
+    detail: 作成したワークスペースの CLAUDE.md を、ワークスペースルールの原本へのリンクにする。取り込むファイルの行はローカルルールに追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: ワークスペースルールとローカルルールを画面で参照し、ローカルルールを編集する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: changed
+    detail: 作成済みのワークスペースのセッションの作成で、ワークスペースルールのリンクを配置するシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 端末から起動したワークスペースでも、作成と起動が成り立つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: MindStella の決まりの CLAUDE.md をローカルルールへ移し、利用者の CLAUDE.md を変更しないシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: セッションの再起動で、ワークスペースルールのリンクを配置するシナリオと、配置できない場合のシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-601-1.yaml
+    impact: run_only
+    detail: 再オープンの後に作成するセッションが、クローズの前と同じ指定で起動する動作が変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 表示の設定でお気に入りの並びと絞り込みを変えると、1 ページ目に戻るシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-727-1.yaml
+    impact: run_only
+    detail: AI のお気に入りの登録で、開いている一覧の並びが変わる動作が成り立つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-27.yaml
+    impact: run_only
+    detail: 項目の削除で一覧の件数が減る動作が成り立つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スレッドの一覧をページに分けて閲覧するシナリオを追加する
+    depends_on:
+      - docs/scenario/SC-489-49.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: changed
+    detail: コメント・案の選択が届いた際の入力に、件数とターンプロンプトを入れる
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 前のバージョンの決まりのファイルを使用せず、決まりが残っている場合はログに記録する
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: ワークスペースルールとローカルルールのどちらにもコメントできる
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: changed
+    detail: ワークスペースルールとローカルルールの本文の文を選んでコメントできる
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: changed
+    detail: ワークスペースルールでは、原本のパスをコピーする
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: following
+    detail: ルールのペインの呼び名に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+scope_out:
+  - item: aituber の手順書（指摘のタスクを未着手で追加する定め）の変更
+    reason: 別のリポジトリ（shuhei1101/aituber）の作業。指摘のタスクを保留で追加させる方法に決定したため、aituber の手順書の変更が必要。未着手のままだと、検査を有効にしたワークスペースで、未完了のタスクの検査が commit を拒否する。今回の検査の追加を前提にするため、マージ提案の前に起票する
+    plan: shuhei1101/aituber#849
+  - item: MCP サーバーの設計書と説明文の YAML の新規作成
+    reason: 既存の MCP ツールへの引数の追加のみで、要望に移行を含まない
+    plan: '#656'
+  - item: 話し合いの記録の用語集（terms.yaml）の変更
+    reason: '#1071 が対象外と定めた MindStella の製品機能で、開発ドキュメントの用語集とは別のため対応しない'
+    plan: none
+  - item: 一覧の表で、画面に入らない行に差分のマーカーがあると、ページ全体が縦にスクロールする不具合（frontend/src/shared/components/table.module.css の .scroll）の修正
+    reason: 作業の前からある箇所の不具合で、今回の要望に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
+    plan: '#1078'
+  - item: 項目が 3,000 件のワークスペースで、記録を書き換えた直後の取得に約 1.1 秒かかり、画面への反映が非機能要件『画面への反映の時間』の 1 秒を超える問題（plugins/mindstella/skills/mindmap/scripts/builder.py の read_records）の改善
+    reason: 作業の前からある箇所の不具合で、要望の対象（タブの切り替え・スクロール・絞り込みの重さ）に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
+    plan: '#1079'
+  - item: 結合テスト test_normal_when_usage_over_threshold（tests/integration/server/test_restart_session.py）が、応答の終了と再起動の競合でまれに fail する不具合の修正
+    reason: develop でも 8 回中 1 回 fail する作業の前からある不具合で、今回の要望に含まれない。この作業の変更（リンクの配置）は、停止と再起動の待ち方を変えていない
+    plan: '#1084'
+docs:
+  - page: docs/glossary/GLO-1076-1.yaml
+    new: true
+    change: プロジェクト固有の呼び名を登録する用語集を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/glossary/index.yaml
+    new: true
+    change: 用語集のフォルダの目次を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: 用語集のフォルダの行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
+  - page: project-index.yaml
+    new: false
+    change: 用語集の種類の行・直コミットの対象・画面の並びを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:14:33.645715+00:00'
+  - page: docs/component/CMP-1076-1.tsx.yaml
+    new: true
+    change: ページの切り替えの部品設計を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/component/index.yaml
+    new: false
+    change: ページの切り替えの行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: ページの URL の状態・一覧の並び・一覧で場所を表示する・前後の移動・差分の表示の制約を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/interface/IF-489-57.yaml
+    new: false
+    change: 配る書き出しの一覧がページに分かれる動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/component/CMP-489-48.tsx.yaml
+    new: false
+    change: 表が今のページの行のみを描く動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/component/CMP-695-1.tsx.yaml
+    new: false
+    change: 並びの中の位置と前後が全ページを対象にすることを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/screen/SCR-489-6.tsx.yaml
+    new: false
+    change: ページの切り替えの要素と操作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: ページの切り替えの要素と操作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/screen/SCR-489-26.tsx.yaml
+    new: false
+    change: ページの切り替えの要素と操作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/screen/SCR-489-34.tsx.yaml
+    new: false
+    change: ページの切り替えの要素と操作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/screen/SCR-869-1.tsx.yaml
+    new: false
+    change: ページの切り替えの要素と操作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/screen/SCR-489-28.tsx.yaml
+    new: false
+    change: 指摘の登録の検査の項目を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 1,000 件の一覧でのタブの切り替えと絞り込みの時間の上限を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/module/MOD-489-76.tsx.yaml
+    new: false
+    change: 並びをページに分ける処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-120.ts.yaml
+    new: false
+    change: ページの条件を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-129.ts.yaml
+    new: false
+    change: ページの読み書きと、条件の変更で 1 ページ目に戻す処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-695-5.ts.yaml
+    new: false
+    change: 全ページの並びから前後を求める動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-60.tsx.yaml
+    new: false
+    change: ボードがページの項目のみを描く動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-85.tsx.yaml
+    new: false
+    change: 表がページの行のみを描く動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/interface/IF-489-43.yaml
+    new: false
+    change: '本文の点検の id: のリンク先と、手番を返す条件の指摘の登録を追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: 'npm の配布物の CLI と map の id: のリンク先の制限を、対応後の配布物に合わせて変更'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/er/ER-531-1.yaml
+    new: false
+    change: 取得する CLI のフォルダの中身を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:53:13.084257+00:00'
+  - page: docs/module/MOD-1067-1.py.yaml
+    new: false
+    change: '点検の設定ファイルに id: のリンク先の設定を追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-1067-2.py.yaml
+    new: false
+    change: 依存を固定する定数を削除し、依存の宣言が無いバージョンの扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/interface/IF-489-12.yaml
+    new: false
+    change: 指摘の登録の有無の引数を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/interface/IF-489-10.yaml
+    new: false
+    change: 指摘の登録の有無の引数を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/interface/IF-489-9.yaml
+    new: false
+    change: 指摘の登録の有無の引数を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/interface/IF-489-55.yaml
+    new: false
+    change: 指摘の登録の検査の設定のキーを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:46.518750+00:00'
+  - page: docs/er/ER-489-1.yaml
+    new: false
+    change: スレッドの指摘の登録の指定・検査の設定のキーと、ワークスペースルール・ローカルルール・セッションプロンプト・ターンプロンプトのファイルを変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:05:49.220160+00:00'
+  - page: docs/module/MOD-489-176.py.yaml
+    new: false
+    change: 手番を返す検査に指摘の登録を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-177.py.yaml
+    new: false
+    change: ツールの引数と説明文を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-149.py.yaml
+    new: false
+    change: 指摘の登録の指定の書き込みと、未指定のスレッドの取得を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-958-1.py.yaml
+    new: false
+    change: ツールの入力に指摘の登録の指定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-166.py.yaml
+    new: false
+    change: 検査の設定のキーの更新を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: ワークスペースルールの原本を参照するリポジトリのパスのキーを追加し、rules.yaml を 2 つのプロンプトのファイルに置き換え
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:05:49.220160+00:00'
+  - page: docs/interface/IF-531-1.yaml
+    new: false
+    change: ワークスペースルールの原本へのリンクの配置と、取り込みの行を CLAUDE.local.md に記載する動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
+  - page: docs/interface/IF-797-1.yaml
+    new: false
+    change: ローカルルールとワークスペースルールの本文と状態を返却する操作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
+  - page: docs/interface/IF-565-1.yaml
+    new: false
+    change: 決まりの配置先とルールへのコメントの取り込みの工程を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
+  - page: docs/module/MOD-616-1.py.yaml
+    new: false
+    change: クローンのパスのキーの読み込みと検証を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    new: false
+    change: ワークスペースルールのリンクの配置・取り込みの行を CLAUDE.local.md に追加する変更・移し替えの報告の kept_files を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
+  - page: docs/module/MOD-797-1.py.yaml
+    new: false
+    change: 2 つのルールの本文と状態の参照・原本へのリンクの配置・ローカルルールの取り込みの行の追加に見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 変更したモジュールの行の概要を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 一覧のページの切り替えと、設定の画面の検査の項目と、ルールのペインを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: ツールの引数・手番を返す commit の拒否の条件・端末の設定のキーを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: 工程の変更に追随
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 追加したキーと、ワークスペースルール・ローカルルールの書式を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: ワークスペースルールとローカルルールの関係を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: ワークスペースルールの原本の設定と編集の手順、ローカルルールの書式に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: plugins/mindstella/content/workspace-rules.md
+    new: true
+    change: ワークスペースルールの原本を、開発ルール・暫定ルール・用語の 3 つの表で新設し、修正手順と変わらない決まりを記載
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: ワークスペースルールの原本の行を追加し、実装で追加・削除するファイルの行を修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T04:00:04.455460+00:00'
+  - page: docs/interface/IF-531-2.yaml
+    new: false
+    change: セッションの作成の直前に、ワークスペースルールのリンクを配置する動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
+  - page: docs/interface/IF-582-1.yaml
+    new: false
+    change: セッションの再起動の直前に、ワークスペースルールのリンクを配置する動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:27.123625+00:00'
+  - page: docs/module/MOD-531-4.py.yaml
+    new: false
+    change: セッションの起動の直前に、ワークスペースルールのリンクを配置する処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:16.717297+00:00'
+  - page: docs/interface/IF-489-14.yaml
+    new: false
+    change: スレッドの書き込みの、指摘の登録の指定を返却するフィールドを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:51.236446+00:00'
+  - page: docs/interface/IF-489-11.yaml
+    new: false
+    change: 指摘の登録の指定を画面へ返却しないことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:30:51.236446+00:00'
+  - page: docs/screen/SCR-489-2.tsx.yaml
+    new: false
+    change: スレッドの一覧のページの切り替えの要素と操作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+  - page: docs/module/MOD-649-1.ts.yaml
+    new: false
+    change: 一覧のページの保持と、スクロール位置と一緒に持つページを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-649-2.ts.yaml
+    new: false
+    change: 保存した時点のページと異なる場合に、先頭から表示する処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-5.tsx.yaml
+    new: false
+    change: スレッドの一覧をページに分ける処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/library/LIB-892-1.yaml
+    change: ページの切り替えに使用する Mantine の Pagination・usePagination を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:02:46.360594+00:00'
+    new: false
+  - page: docs/module/MOD-1076-1.ts.yaml
+    new: true
+    change: 一覧をページに分ける計算を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-1076-2.tsx.yaml
+    new: true
+    change: 一覧のページの切り替えの部品を新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-132.ts.yaml
+    new: false
+    change: 保存した条件の復元でページを保つ動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-32.tsx.yaml
+    new: false
+    change: 前後の項目へ移る際に、項目のあるページも指定する処理を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-2.tsx.yaml
+    new: false
+    change: お気に入りの指定の変更で 1 ページ目に戻す処理と、通知の位置を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-51.tsx.yaml
+    new: false
+    change: 指摘の登録漏れの確認のチェックボックスを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-489-190.py.yaml
+    new: false
+    change: 指摘の登録のエラーを追加し、手番を返せないエラーの種類を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-848-1.py.yaml
+    new: false
+    change: 設定の型に指摘の登録漏れの確認を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T17:55:06.006444+00:00'
+  - page: docs/module/MOD-863-1.py.yaml
+    new: false
+    change: ホームの設定の契約に、リポジトリの作業ツリーのパスを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-18.tsx.yaml
+    new: false
+    change: ボードにページの指定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:03:33.072766+00:00'
+  - page: docs/module/MOD-489-35.tsx.yaml
+    new: false
+    change: 資料のカードが今のページのみを描くことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:03:33.072766+00:00'
+  - page: docs/module/MOD-489-36.tsx.yaml
+    new: false
+    change: ボードにページの指定を追加し、一覧の並びを全ページに変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:03:33.072766+00:00'
+  - page: docs/module/MOD-489-53.tsx.yaml
+    new: false
+    change: ボードにページの指定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:03:33.072766+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 毎回守らせる決まりの手順の行の概要文を、ワークスペースルールとローカルルールの内容に合わせて変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:28.289265+00:00'
+  - page: docs/component/CMP-986-1.tsx.yaml
+    new: false
+    change: 参照するシナリオの名前の変更に追随
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:28:30.075633+00:00'
+  - page: docs/interface/IF-489-32.yaml
+    new: false
+    change: 毎回守らせる決まりをセッションプロンプトに置き換え、上限に収まらない場合の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-531-7.yaml
+    new: false
+    change: 再開の状況を取得できない場合に、セッションプロンプトを読み込む動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-6.yaml
+    new: false
+    change: 件数の行の後にターンプロンプトを入力する動作に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-605-1.yaml
+    new: false
+    change: 決まりのファイルの作成を削除し、前のバージョンのファイルが残っていることのログを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: CLAUDE.md の改名・向けた先の値の変更・使用しない決まりの報告の手順を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-24.yaml
+    new: false
+    change: コメントの向けた先にローカルルールを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-30.yaml
+    new: false
+    change: 編集の対象をローカルルールに変更し、ワークスペースルールの編集を拒否する動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-31.yaml
+    new: false
+    change: 保存先を CLAUDE.local.md に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/interface/IF-489-44.yaml
+    new: false
+    change: 監視するファイルに CLAUDE.local.md とリンクの向き先を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:34.126942+00:00'
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: ルール 1 つを表示するペインに変更し、状態ごとの通知を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/component/CMP-489-20.tsx.yaml
+    new: false
+    change: トップバーのボタンをローカルルールを開く動作と名前に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/component/CMP-489-8.tsx.yaml
+    new: false
+    change: ローカルルールへのコメントのラベルとストーリーを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/component/CMP-825-1.tsx.yaml
+    new: false
+    change: ルールのコピーするパスの説明を変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/screen/SCR-489-4.tsx.yaml
+    new: false
+    change: 向けた先に「CLAUDE.local.md」を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/screen/SCR-489-9.tsx.yaml
+    new: false
+    change: 向けた先と読み上げの名前に「CLAUDE.local.md」を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/screen/SCR-489-11.tsx.yaml
+    new: false
+    change: 保存待ちの編集の種類の名前をローカルルールに変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:30.542823+00:00'
+  - page: docs/module/MOD-752-2.py.yaml
+    new: false
+    change: rules.py を、セッションプロンプトとターンプロンプトを読み込む prompt_files.py に置き換え
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-565-1.py.yaml
+    new: false
+    change: 移し替えの報告に kept_files を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-565-2.py.yaml
+    new: false
+    change: 注入文にセッションプロンプトを入れ、全ての契機で上限に収める処理に見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-565-4.yaml
+    new: false
+    change: 注入文の部品とワークスペースルールの原本の配置先を見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-1043-1.py.yaml
+    new: false
+    change: 代替の注入文にセッションプロンプトを使用する変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-144.py.yaml
+    new: false
+    change: コメントが届いた際の入力にターンプロンプトを続ける変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-605-1.py.yaml
+    new: false
+    change: 共通の決まりのファイルの作成を削除し、残っている rules.yaml の記録を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-179.py.yaml
+    new: false
+    change: そのまま残したファイルの報告 kept_files を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-180.py.yaml
+    new: false
+    change: コピーと戻しの範囲に CLAUDE.md・CLAUDE.local.md を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    new: false
+    change: v0.14.0 の 19〜24 つ目の手順を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-1076-3.py.yaml
+    new: true
+    change: 直下の CLAUDE.md を CLAUDE.local.md へ改名する変換の設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-1076-4.py.yaml
+    new: true
+    change: 残っている rules.yaml を報告する変換の設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-169.py.yaml
+    new: false
+    change: ルールの読み取りの API と、2 つのルールの書き換えの監視に見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-147.py.yaml
+    new: false
+    change: コメントの向け先を 2 つのルールに拡張
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-155.py.yaml
+    new: false
+    change: 編集の向け先をローカルルールに変更し、ワークスペースルールの編集を拒否
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-165.py.yaml
+    new: false
+    change: 箇所の確認を 2 つのルールに拡張
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-189.py.yaml
+    new: false
+    change: まとめて書き込むファイルを CLAUDE.local.md に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: URL の rule が指すルール 1 つを表示するペインに見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-797-3.tsx.yaml
+    new: false
+    change: ルールと状態ごとの説明・通知・空の表示を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-797-4.ts.yaml
+    new: false
+    change: ルールを指定して本文・状態・コピーするパスを返却するフックに見直し
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-109.ts.yaml
+    new: false
+    change: ルールの名前・向け先・ファイル名の対応表を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-255.ts.yaml
+    new: false
+    change: 残す録音に保存形式のバージョンを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-254.ts.yaml
+    new: false
+    change: 前のバージョンのルールへの録音を行き先なしとして扱う変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: ルールの読み取りの API の定義に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:29:27.355097+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: CLAUDE.md の改名と、使用しなくなる rules.yaml の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:41.934322+00:00'
+  - page: docs/guide/話し合い-続きを再開する.md
+    new: false
+    change: 注入される状況にセッションプロンプトと、そのまま残したファイルを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:41.934322+00:00'
+  - page: docs/module/MOD-540-2.py.yaml
+    new: false
+    change: develop から取り込んだ定数 GIT_TIMEOUT_SEC の行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T06:46:53.335617+00:00'
+  - page: docs/module/MOD-737-1.ts.yaml
+    new: false
+    change: ボードの列の指定の型と、対応するかの判定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T07:03:17.590489+00:00'
+  - page: docs/module/MOD-965-2.ts.yaml
+    new: false
+    change: 差し替えのビューに、ボードの列の指定の動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T07:03:17.590489+00:00'

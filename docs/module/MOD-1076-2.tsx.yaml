@@ -1,0 +1,47 @@
+id: MOD-1076-2
+title: プレビュー / list-pager
+lead: 部品設計『一覧のページの切り替え』の props・イベント・状態を持つ。
+components:
+  - name: ListPager
+    title: 一覧のページの切り替え
+    kind: コンポーネント
+    container: frontend/src/shared/components/list-pager.tsx
+    usecase: 項目を表で絞り込む
+    summary: 部品設計『一覧のページの切り替え』の props・イベント・状態を持つ。ページの数は『paging』の `pageCountOf`、番号の並びは `@mantine/hooks` の `usePagination` で求め、1 ページのときは何も描かない
+    refs:
+      - CMP-1076-1#
+    unit_tests:
+      - name: test_list_pager
+        case: 正常
+        summary: 番号と前後のボタンで切り替える
+        condition: '240 件の 2 ページ目で、`parametrize`: 「次のページ」 / 「前のページ」 / 「5 ページ」 / 今のページの「2 ページ」を押す'
+        mock: なし
+        expected: '`onChange` が 3 / 1 / 5 で 1 回呼ばれる / 呼ばれない。件数の `role="status"` が「240 件中 51〜100 件」'
+      - name: test_list_pager_when_edge
+        case: 正常
+        summary: 端のページのボタンは、押しても通知しない
+        condition: '240 件で、`parametrize`: 1 ページ目の「前のページ」 / 5 ページ目の「次のページ」を押す'
+        mock: なし
+        expected: 押したボタンが `aria-disabled="true"` でフォーカスを持ち、`onChange` が呼ばれない
+      - name: test_list_pager_when_changed
+        case: 正常
+        summary: 変更のあるページにマーカーを出す
+        condition: 1,000 件の 2 ページ目で `changedPages` が 2・11
+        mock: なし
+        expected: 読み上げの名前が「2 ページ（変更あり）」の番号と、省かれた範囲と変更があることを含む `role="img"` がある
+      - name: test_list_pager_when_one_page
+        case: 正常
+        summary: 1 ページに収まる一覧では何も描かない
+        condition: '`parametrize`: 0 件 / 50 件'
+        mock: なし
+        expected: '`nav` が無い'
+      - name: test_list_pager_when_compact
+        case: 正常
+        summary: 小さい表示と狭い領域の表示
+        condition: '1,000 件の 10 ページ目で、`parametrize`: `compact` / `narrow`'
+        mock: '`matchMedia`（sm 以上）'
+        expected: どちらも番号が 1・10・20 のみ。件数の文字は、`compact` が読み上げのみ、`narrow` が画面にも出る
+notes:
+  単体テスト: 同じフォルダの `list-pager.test.tsx` に置く（knowledge の規約『フォルダ構成』）。jsdom はレイアウトを持たないため、2 行に分ける表示と幅に収まることは、部品設計の結合テストで確認する
+  再利用と新規作成の判定: 部品設計『一覧のページの切り替え』の同じ名前の補足に記載する
+visibility: internal

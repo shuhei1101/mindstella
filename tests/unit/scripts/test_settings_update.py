@@ -142,6 +142,52 @@ def test_merge_settings_when_mdmark_media(media: dict[str, object]) -> None:
     assert changed == ["mdmark"]
 
 
+@pytest.mark.parametrize(
+    ("current", "given", "expected"),
+    [
+        pytest.param(None, {"enabled": True}, {"enabled": True}, id="added"),
+        pytest.param({"enabled": True}, {"enabled": False}, {"enabled": False}, id="replaced"),
+        pytest.param({"enabled": True}, None, None, id="removed"),
+    ],
+)
+def test_merge_settings_when_feedback_check(
+    current: dict[str, object] | None, given: dict[str, object] | None, expected: dict[str, object] | None
+) -> None:
+    """指摘の登録漏れの確認を丸ごと置き換え、null で削除する（正常系）。"""
+    # 準備
+    settings: dict[str, object] = {"summary": "題名", **({} if current is None else {"feedback_check": current})}
+    # 実行
+    merged, changed = settings_update.merge_settings(store.as_settings(settings), {"feedback_check": given})
+    # 検証
+    assert merged.get("feedback_check") == expected
+    assert changed == ["feedback_check"]
+
+
+@pytest.mark.parametrize(
+    "feedback_check",
+    [
+        pytest.param(True, id="bool"),
+        pytest.param({}, id="empty"),
+        pytest.param({"enabled": "yes"}, id="text"),
+        pytest.param({"enabled": True, "x": 1}, id="unknown_key"),
+    ],
+)
+def test_save_settings_when_feedback_check_invalid(
+    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, feedback_check: object
+) -> None:
+    """指摘の登録漏れの確認の値がスキーマに合わなければ書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = store.load_workspace(root)
+    before = snapshot_tree(root)
+    settings: dict[str, object] = {**workspace.settings, "feedback_check": feedback_check}
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError) as raised:
+        settings_update.save_settings(workspace, store.as_settings(settings))
+    assert any(line.startswith("config.yaml: feedback_check") for line in raised.value.lines)
+    assert snapshot_tree(root) == before
+
+
 def test_save_settings(make_workspace: MakeWorkspace) -> None:
     """設定を書き込み、一時ファイルを残さない（正常系）。"""
     # 準備

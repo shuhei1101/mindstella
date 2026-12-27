@@ -22,6 +22,7 @@ from .thread_helpers import (
     find_thread,
     only_error,
     only_item,
+    posts_of,
     result_items,
     threads_path,
 )
@@ -326,3 +327,35 @@ def test_error_when_too_many_ids(
     assert "エラー: 引数の誤り: ids:" in result.text
     assert "100" in result.text
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_feedback_recorded(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """利用者の書き込みごとに、指摘の登録の指定を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    registered = {"status": "registered", "tasks": ["T-1"], "at": TAKEN_AT}
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=TAKEN_AT, feedback=registered),
+            make_post("TH-1-2", read=True, taken=TAKEN_AT, feedback={"status": "pending"}),
+            make_post("TH-1-3", read=True, taken=TAKEN_AT),
+            make_post("TH-1-4", author="ai"),
+        ),
+    )
+    # 実行
+    result = call_tool("thread", workspace=str(root), ids=["TH-1"], unread_only=False)
+    # 検証
+    feedbacks = [post["feedback"] for post in as_dicts(only_item(result)["posts"])]
+    assert feedbacks[0] == posts_of(root, "TH-1")[0]["feedback"]
+    assert feedbacks[0] == registered
+    assert feedbacks[1] == {"status": "pending"}
+    assert feedbacks[2:] == [None, None]

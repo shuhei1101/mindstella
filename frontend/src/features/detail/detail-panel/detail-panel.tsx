@@ -51,7 +51,7 @@ import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { RecordText } from "@/shared/components/record-text";
 import type { SiblingNavProps } from "@/shared/components/sibling-nav";
-import { siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
+import { pageTurnOf, siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 
 import classes from "./detail-panel.module.css";
@@ -213,6 +213,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   // 詳細の中のリンクから移る
   const openItem = (target: string): void => { openTarget({ id: target, within: true }); };
   const orders = useListOrderStore((state) => state.orders);
+  const statuses = useListOrderStore((state) => state.statuses);
   const requestLocate = useListOrderStore((state) => state.requestLocate);
   const visibleKinds = useVisibleKinds();
   const threadLinks = useThreadLinks();
@@ -220,13 +221,13 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const record = useRecordLookup({ index, onOpenItem: openItem });
   // 一覧から開いた項目で、後ろの画面の今の並びにあるときだけ、前後の項目へ移る
   const found = fromList ? siblingOf({ orders, id }) : null;
-  // 前後の項目へ移る。後ろの一覧の、開いている項目の行・カードにフォーカスがあるときと、その一覧へフォーカスを移し終えていないときは、移った先の行・カードへフォーカスを移す
+  // 前後の項目へ移り、後ろの一覧をその項目のあるページにする。後ろの一覧の、開いている項目の行・カードにフォーカスがあるときと、その一覧へフォーカスを移し終えていないときは、移った先の行・カードへフォーカスを移す
   const moveTo = (next: string | null): void => {
     if (next === null) return;
     const tab = search.tab ?? "overview";
     const fromRow = document.activeElement?.matches(OPENED_ROW_SELECTOR) === true;
     const moving = useListOrderStore.getState().locating?.tab === tab;
-    openSibling({ id: next, within: true });
+    openSibling({ id: next, within: true, turn: pageTurnOf({ orders, statuses, id: next }) });
     if (fromRow || moving) requestLocate({ id: next, tab });
   };
   const sibling: SiblingNavProps | null =

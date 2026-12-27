@@ -40,16 +40,17 @@ constraints:
     notes: 行の追加は『ワークスペースの作成』（『エージェントフローの参照』の制約「配信元の登録」）
   - item: ログ
     constraint: 処理ごとの失敗と、再作成した ID の数・`crashed` にした MindStella のセッションの数・書き換えた配信元の行・移し替えたワークスペースと適用した手順の数・移し替えに失敗したワークスペースを、常駐サーバーのログに 1 行ずつ記録する。project-index への書き込みの再試行は、処理ごとに、始めたときにイベント名 `mindstella.startup.project_index_waiting`（処理の名前・理由）、通ったときに `mindstella.startup.project_index_responded`（処理の名前・待った秒数）で 1 行ずつ記録し、試行ごとの失敗は記録しない
-  - item: 共通の決まりのファイル
-    constraint: ID の一覧の再作成の前に、設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` が無ければ、プラグインが持つ最初の決まり（置き場所はモジュール構成で決める）を同じフォルダの一時ファイルから `os.replace` で置き換えて作る（フォルダが無ければ作る）。あるときは中身（空や読めない中身を含む）を問わず書き換えない。作れないときはログに記録して続ける。ワークスペースだけの決まりは作らない
+  - item: 前のバージョンの決まりのファイル
+    constraint: ID の一覧の再作成の前に、`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` の有無と中身を確認する。決まりが残っていれば、イベント名 `mindstella.startup.old_rules_remain` で、ファイルのパスと、使用しない決まりが残っていることと、同じフォルダの `session-prompts.md`（起動・再開・圧縮の際の入力）か `turn-prompts.md`（コメント・案の選択が届くたびの入力）に記載する案内を 1 行記録する。ファイルが無い・中身が無い（YAML が `null`）・`rules` が空の並びの場合は記録しない。YAML として読み込めない場合は、決まりが残っているものとして扱う。ファイルは変更も削除もせず、`session-prompts.md`・`turn-prompts.md` も作成しない
+    notes: ワークスペースの `.mindstella/rules.yaml` は、『記録の形式の移行』が確認する
   - item: 隔てた起動
-    constraint: 環境変数 `MINDSTELLA_ISOLATED` が `1` のときは、ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの移し替えと配り始めを行わず、project-index を呼ばない。飛ばした処理を常駐サーバーのログに 1 行ずつ記録する。配信の開始・終了のフック（`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`）は、環境変数にあっても呼ばず、呼ぶはずだったワークスペースごとにイベント名 `mindstella.preview.hook_skipped` でフックの種類（`start` / `stop`）・ワークスペースのフォルダの名前を 1 行記録する（『プレビューの URL』の制約「起動時のフック」・『MCP サーバーの起動』の制約「終わり方」）。外の入口の登録の見回りもしない（『外の入口の登録の見回り』の制約「見回りをしない条件」）。呼ばないので『配信のフックの失敗の通知』も呼ばない。共通の決まりのファイルの作成と状態の照合は普段の起動と同じに行う。未指定・`1` 以外の値は普段の起動
+    constraint: 環境変数 `MINDSTELLA_ISOLATED` が `1` のときは、ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの移し替えと配り始めを行わず、project-index を呼ばない。飛ばした処理を常駐サーバーのログに 1 行ずつ記録する。配信の開始・終了のフック（`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`）は、環境変数にあっても呼ばず、呼ぶはずだったワークスペースごとにイベント名 `mindstella.preview.hook_skipped` でフックの種類（`start` / `stop`）・ワークスペースのフォルダの名前を 1 行記録する（『プレビューの URL』の制約「起動時のフック」・『MCP サーバーの起動』の制約「終わり方」）。外の入口の登録の見回りもしない（『外の入口の登録の見回り』の制約「見回りをしない条件」）。呼ばないので『配信のフックの失敗の通知』も呼ばない。前のバージョンの決まりのファイルの確認と状態の照合は普段の起動と同じに行う。未指定・`1` 以外の値は普段の起動
     notes: 反映作業・検証のスクリプトが一時の状態のフォルダで起動した常駐サーバーが、本物の project-index の配信元の行（`mindstella-agent-flows` の `config`）を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐ（#840）
   - item: 起動元の監視
     constraint: 隔てた起動では、待ち受けを始めた後に 1 本の `daemon` のスレッドで 1 秒ごとに起動元が動いているかを確認する。起動元は、環境変数 `MINDSTELLA_PARENT_PID` があればその ID のプロセスで、`os.kill({ID}, 0)` が `ProcessLookupError` になったら止まったと判定する。無ければ常駐サーバーが起動したときの親プロセス（起動したときの `os.getppid()`）で、`os.getppid()` がその値から変わったら止まったと判定する。起動したときの `os.getppid()` が 1 なら監視しない。止まったと判定したら、イベント名 `mindstella.startup.parent_exited` で起動元のプロセスの ID と起動元の決め方（`env` / `ppid`）を 1 行記録し、SIGTERM を受けたときと同じ『MCP サーバーの起動』の終わり方で常駐サーバーを終える（隔てた起動なので終了時のフックは呼ばない）。`PermissionError` は動いているとみなす。普段の起動では `MINDSTELLA_PARENT_PID` を参照しない。値が 1 以上の整数でないときは、イベント名 `mindstella.startup.parent_pid_invalid` で値を 1 行記録し、待ち受けを始めずに終了コード 1 で終わる
     notes: 起動・停止の手段の終了処理とシグナルの受け取りは、起動元が強制終了（SIGKILL）されると動かない（#876）。起動・停止の手段を経ずに `server.py` を直接起動した場合も残さないため、親プロセスを既定の起動元にする。`MINDSTELLA_PARENT_PID` は、親プロセスが起動元でない起動の仕方（`uv run` などを挟む）で明示する値。親プロセスは ID でなく `os.getppid()` の変化で判定し、止まった親の ID が再利用されても取り違えない。確認の間隔 1 秒は、起動元が止まってから常駐サーバーが終わるまで（確認の間隔 + フックと Webhook を待たない終わり方）を『常駐サーバーの停止』と同じ 5 秒に収める値。1 回の確認はシステムコール 1 回で、負荷にならない
   - item: ID の一覧のワークスペースの移し替え
-    constraint: ID の一覧のワークスペースの配り始め（待ち受けを始めた後の 1 本の `daemon` のスレッド）で、配信元の行からワークスペースのフォルダを参照した後、配り始める前に、ワークスペースごとに 1 本の `daemon` のスレッドを起動し、そのスレッドで『記録の形式の移行』（`migrate`）を適用してからそのワークスペースを配り始める。ワークスペースどうしは、互いの移し替えと配り始めを待たない（同じ git リポジトリのワークスペースは、『記録の形式の移行』の排他のとおり git のコピーを取る区間のみを待ち合う）。配り始めの `daemon` のスレッドは、全てのワークスペースのスレッドが終わるのを待ってから制約「移し替えの後の配信元の再読み込み」へ進む。クローズしたワークスペースにも適用する。待ち受けの前には適用しない。手順を適用したら、イベント名 `mindstella.startup.migrated` でワークスペースの ID と適用した手順の数を 1 行記録する。`WorkspaceNotFoundError`（フォルダが無い・ワークスペースでない）は移し替えの失敗にせず、今までどおり配り始めの失敗としてログに記録する（通知しない）。そのほかの例外（`WorkspaceNewerError`・`StepFailedError`・`SchemaMismatchError`・`WriteFailedError`）になったワークスペースは、配り始めず（直下の README も書き換えない）、配信元の行を変えず、イベント名 `mindstella.startup.migration_failed` でワークスペースの ID・フォルダ・例外の名前・例外のメッセージ（失敗したバージョン・手順の番号を含む）を 1 行記録し、制約「移し替えの失敗の通知」で送信して、そのワークスペースのスレッドを終える
+    constraint: ID の一覧のワークスペースの配り始め（待ち受けを始めた後の 1 本の `daemon` のスレッド）で、配信元の行からワークスペースのフォルダを参照した後、配り始める前に、ワークスペースごとに 1 本の `daemon` のスレッドを起動し、そのスレッドで『記録の形式の移行』（`migrate`）を適用してからそのワークスペースを配り始める。ワークスペースどうしは、互いの移し替えと配り始めを待たない（同じ git リポジトリのワークスペースは、『記録の形式の移行』の排他のとおり git のコピーを取る区間のみを待ち合う）。配り始めの `daemon` のスレッドは、全てのワークスペースのスレッドが終わるのを待ってから制約「移し替えの後の配信元の再読み込み」へ進む。クローズしたワークスペースにも適用する。待ち受けの前には適用しない。移し替えの報告（移せなかった値・仮の値・そのまま残したファイル）は、『ワークスペースの作成』と同じく状態のフォルダに残し、次の『再開の状況』で通知する。手順を適用したら、イベント名 `mindstella.startup.migrated` でワークスペースの ID と適用した手順の数を 1 行記録する。`WorkspaceNotFoundError`（フォルダが無い・ワークスペースでない）は移し替えの失敗にせず、今までどおり配り始めの失敗としてログに記録する（通知しない）。そのほかの例外（`WorkspaceNewerError`・`StepFailedError`・`SchemaMismatchError`・`WriteFailedError`）になったワークスペースは、配り始めず（直下の README も書き換えない）、配信元の行を変えず、イベント名 `mindstella.startup.migration_failed` でワークスペースの ID・フォルダ・例外の名前・例外のメッセージ（失敗したバージョン・手順の番号を含む）を 1 行記録し、制約「移し替えの失敗の通知」で送信して、そのワークスペースのスレッドを終える
     notes: MindStella のセッションの作成では適用しない。手順は常駐サーバーが起動したときのプラグインのものを使用し、プラグインを上げた後は常駐サーバーを起動し直すまで変わらないため。待ち受けの前に適用しないのは、ワークスペースの数と手順の数に比例する移し替えの時間が、外側の『常駐サーバーの起動の確認』が待ち受けを待つ上限 10 秒に収まらないため（内側の待ちを外側の待ちに収める）。待ち受けを始めてから移し替えるまでの間の呼び出しは、制約「移し替えが済むまでの待ち」で待たせる
   - item: 移し替えの後の配信元の再読み込み
     constraint: 移し替えた結果の `source_files` が 1 件以上のワークスペースがあれば、全てのワークスペースの配り始めと、改名前の配信の設定を指す行の付け替えの後に 1 回だけ、『ワークスペースの作成』の制約「記録の移し替え」と同じく `GET /settings/sources` で `version` と `settingsPath` を参照し、`settingsPath` の端末の設定の `sources` の行から `direct_commit.on_conflict` だけを除き、ほかは書き換えずに `expectedVersion` とともに `PUT /settings/sources` へ送信して、全ての配信元を再読み込みさせる。409 なら 1 回だけ再取得して再送信する。それでも通らないときと失敗したときは制約「project-index への書き込みの再試行」に従い、再試行しない失敗は、イベント名 `mindstella.startup.source_reload_failed` で理由（project-index の応答のステータスと本文、または例外の名前とメッセージ）を 1 行記録して続ける
@@ -312,46 +313,33 @@ flows:
       - '`workspaces.yaml` が起動の前と同じ'
       - 常駐サーバーのログに、ID の一覧が読めず状態の照合を飛ばしたことが記録されている
     test: test_error_when_ids_unreadable
-  - name: 正常系（共通の決まりのファイルが無い）
-    summary: MindStella の設定のフォルダに決まりのファイルが無ければ、最初の決まりで作る
+  - name: 正常系（前のバージョンの決まりのファイルがある）
+    summary: 使用しない決まりが残っている場合のみログに記録し、どのファイルも変更しない
     setup:
       - name: Mock
         description: project-index（正常系と同じ）
       - name: XDG_CONFIG_HOME
-        description: テストごとの一時フォルダ。`mindstella/rules.yaml` が無い
+        description: テストごとの一時フォルダ。`mindstella/rules.yaml` が、決まり 1 件 / YAML として読み込めない中身 / `rules` が空の並び / 空のファイル / 無い
+        notes: '`parametrize` で 5 つを分ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant SV as 常駐サーバー
         participant CF as MindStella の設定のフォルダ
 
-        SV->>CF: rules.yaml が無い
-        SV->>CF: 最初の決まりで rules.yaml を作る
+        SV-->>CF: rules.yaml を参照する
+        SV->>SV: 決まりが残っていればログに記録する
         SV->>SV: ID の一覧の再作成と状態の照合へ進む
       ```
+
+      <!-- /map -->
     expected:
-      - '`mindstella/rules.yaml` があり、スキーマに合い、プラグインが持つ最初の決まり 5 件と同じ内容を持ち、補足を持たない'
+      - 決まり 1 件と、YAML として読み込めない中身の場合のみ、常駐サーバーのログに、`rules.yaml` のパス・`session-prompts.md`・`turn-prompts.md` を含む `mindstella.startup.old_rules_remain` の行が 1 行ある
+      - '`mindstella/rules.yaml` の有無と中身が起動の前と同じで、`session-prompts.md`・`turn-prompts.md` が作られていない'
       - 待ち受けを始めている
-    test: test_normal_when_session_rules_missing
-  - name: 正常系（共通の決まりのファイルがある）
-    summary: 決まりのファイルがあれば、中身が空でも書き換えない
-    setup:
-      - name: Mock
-        description: project-index（正常系と同じ）
-      - name: XDG_CONFIG_HOME
-        description: テストごとの一時フォルダ。`mindstella/rules.yaml` が空のファイル
-    flow: |-
-      ```mermaid
-      sequenceDiagram
-        participant SV as 常駐サーバー
-        participant CF as MindStella の設定のフォルダ
-
-        SV->>CF: rules.yaml がある
-        SV->>SV: ID の一覧の再作成と状態の照合へ進む
-      ```
-    expected:
-      - '`mindstella/rules.yaml` の中身と更新日時が起動の前と同じ'
-    test: test_normal_when_session_rules_exist
+    test: test_normal_when_old_rules_remain
   - name: 正常系（隔てた起動）
     summary: ID の一覧が無くても再作成せず、project-index を呼ばずに待ち受ける
     setup:
@@ -553,6 +541,42 @@ flows:
       - B の `.mindstella/` のファイルのうち `schemas/`・`project-index.yaml` のほかの中身が起動の前と同じ
       - project-index の Mock が `PATCH` を受けていない
     test: test_normal_when_steps_added
+  - name: 正常系（起動時の移し替えの報告を次の再開の状況で通知する）
+    summary: 起動時の移し替えでそのまま残したファイルの報告を状態のフォルダに残し、『再開の状況』が返却する
+    setup:
+      - name: Mock
+        description: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ project-index
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: 状態
+        description: '`workspaces.yaml` の `ids` が A。A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`、2 行目が `18` で、直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と、決まり 1 件を持つ `.mindstella/rules.yaml` を持つ。A の停止済みの MindStella のセッションの `session.json` がある'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant WS as ワークスペース A
+        participant ST as 状態のフォルダ
+        participant RS as 再開の状況
+
+        クライアント->>IF: 常駐サーバーを起動する
+        IF-->>クライアント: 待ち受けを始める
+        IF->>WS: 残りの手順を適用する（2 つのファイルは変更しない）
+        IF->>ST: migration.json に報告を残す
+        IF->>WS: A を配り始める
+        クライアント->>RS: POST /_admin/sessions/{session}/resume
+        RS-->>クライアント: 200 migration.kept_files
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`migration.json` の `kept_files` が `CLAUDE.md` と `.mindstella/rules.yaml` の 2 件で、それぞれ理由を持つ'
+      - 『再開の状況』の応答の `migration.kept_files` が同じ 2 件で、`context` がファイルごとのパスと理由を持つ
+      - 2 つのファイルの中身が、起動の前と同じ
+      - 常駐サーバーを再度起動しても、`migration.json` の件数が増えない
+    test: test_normal_when_startup_migration_reported
   - name: 異常系（移し替えが失敗する・なし）
     summary: 移し替えに失敗したワークスペースを配り始めずに通知し、ほかのワークスペースは配り始める
     setup:

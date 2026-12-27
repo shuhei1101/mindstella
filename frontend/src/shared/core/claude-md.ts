@@ -1,5 +1,5 @@
 // セッションに適用される CLAUDE.md の一覧の構造と、URL・コメントの向け先の値との変換
-import { CLAUDE_MD_TARGET_PREFIX, targetLabel, WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
+import { CLAUDE_MD_TARGET_PREFIX, ruleKeyOf, RULES, targetLabel, type RuleKey } from "@/shared/core/edits";
 
 /** 適用範囲（端末の管理者・ユーザー・上のフォルダ・ワークスペース） */
 export type ClaudeMdScope = "managed" | "user" | "ancestor" | "workspace";
@@ -28,7 +28,7 @@ export type ClaudeMdFile = {
 };
 
 /** ワークスペースの直下の CLAUDE.local.md の `id` */
-export const LOCAL_CLAUDE_MD_ID = "local";
+export const LOCAL_CLAUDE_MD_ID = "local" satisfies RuleKey;
 
 /** 適用範囲の並び（作業フォルダに近い順）と表示名 */
 export const CLAUDE_MD_SCOPES = [
@@ -38,13 +38,16 @@ export const CLAUDE_MD_SCOPES = [
   { key: "managed", label: "端末の管理者" },
 ] as const satisfies readonly { key: ClaudeMdScope; label: string }[];
 
+/** 一覧の `id` がワークスペースの直下の 2 つのファイルを指すか */
+const isRuleKey = (id: string): id is RuleKey => Object.hasOwn(RULES, id);
+
 /** ファイルへ向けるコメント・編集の向け先 */
-export const claudeMdTarget = (id: string): string => (id === LOCAL_CLAUDE_MD_ID ? WORKSPACE_RULE_TARGET : `${CLAUDE_MD_TARGET_PREFIX}${id}`);
+export const claudeMdTarget = (id: string): string => (isRuleKey(id) ? RULES[id].target : `${CLAUDE_MD_TARGET_PREFIX}${id}`);
 
 /** コメント・編集の向け先が CLAUDE.md なら、そのファイルの `id`。ほかの向け先は null */
 export const claudeMdIdOf = (target: string | null): string | null => {
-  if (target === WORKSPACE_RULE_TARGET) return LOCAL_CLAUDE_MD_ID;
-  return target?.startsWith(CLAUDE_MD_TARGET_PREFIX) === true ? target.slice(CLAUDE_MD_TARGET_PREFIX.length) : null;
+  if (target === null) return null;
+  return ruleKeyOf(target) ?? (target.startsWith(CLAUDE_MD_TARGET_PREFIX) ? target.slice(CLAUDE_MD_TARGET_PREFIX.length) : null);
 };
 
 /** 絶対パスを、フォルダ（末尾の `/` を含む）とファイル名に分ける */

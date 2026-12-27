@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import TYPE_CHECKING, cast
 
+import pytest
 import yaml
 
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -34,6 +36,10 @@ M2_BODY = "# 用語の補足\n\nM2 の本文です。\n"
 LONG_BODY = "ぬ" * 9000
 SHORT_BODY = "S の本文" + "ね" * 95
 
+# 読み込めないプロンプトのログのイベント名と、標準エラーの行が届くまで待つ秒数
+UNREADABLE_EVENT = "mindstella.prompt_files.unreadable"
+LOG_SETTLE_SEC = 1.0
+
 # 前回参照した時点より前に追加する項目（要見直しの D-1・進行中の T-1・未決定の D-2）
 ITEMS = [
     ("decisions", {"title": "見直す問い", "status": "要見直し", "options": [{"key": "A", "content": "案 A"}]}),
@@ -62,6 +68,12 @@ def _start_with_compact_docs(world: SessionWorld, docs: dict[str, str]) -> tuple
         (root / path).write_text(body, encoding="utf-8")
     contents = {path: (root / path).read_bytes() for path in [*docs, f"{RECORD_DIR}/config.yaml"]}
     return root, contents
+
+
+def _write_bytes_if_given(path: Path, body: bytes | None) -> None:
+    """中身を引き渡したときだけファイルを書き込む。"""
+    if body is not None:
+        path.write_bytes(body)
 
 
 def _resume(world: SessionWorld, source: str, session_id: str = TEST_SESSION_ID) -> tuple[int, dict[str, object]]:
@@ -257,3 +269,156 @@ def test_normal_when_resume_without_compact_docs(session_world: SessionWorld) ->
     assert M1_BODY.strip() not in context
     assert M2_BODY.strip() not in context
     assert COMPACT_REREAD_LINE not in context
+
+
+# 共通とワークスペースのセッションプロンプト・共通のターンプロンプトの本文
+S1_BODY = "## 起動の後\n\n- `{{ x }}` をそのまま表示する\n- 共通の S1\n"
+S2_BODY = "- ワークスペースの S2\n"
+T1_BODY = "- 共通の T1\n"
+
+# 注入文のセッションプロンプトのセクションの見出し
+SESSION_PROMPTS_HEADING = "セッションプロンプト"
+
+
+def _common_file(world: SessionWorld, name: str) -> Path:
+    """常駐サーバーに引き渡す `XDG_CONFIG_HOME` の下の、共通のプロンプトのファイル。フォルダが無ければ作る。"""
+    path = world.root / "config" / "mindstella" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+@pytest.mark.parametrize("source", ["startup", "resume", "compact"])
+def test_normal_when_session_prompts(session_world: SessionWorld, snapshot_tree: SnapshotTree, source: str) -> None:
+    """共通とワークスペースのセッションプロンプトを、この順に、記載したまま注入文に入れる（正常系）。"""
+    # 準備
+    world = session_world
+    common = _common_file(world, "session-prompts.md")
+    common.write_text(S1_BODY, encoding="utf-8")
+    _common_file(world, "turn-prompts.md").write_text(T1_BODY, encoding="utf-8")
+    root, _state = _start(world)
+    own = root / RECORD_DIR / "session-prompts.md"
+    own.write_text(S2_BODY, encoding="utf-8")
+    before = (snapshot_tree(common.parent), snapshot_tree(root))
+    # 実行
+    status, body = _resume(world, source)
+    after = (snapshot_tree(common.parent), snapshot_tree(root))
+    common.write_text("- 書き換えた S1\n", encoding="utf-8")
+    _again_status, again = _resume(world, source)
+    # 検証
+    assert status == 200
+    context = as_str(body["context"])
+    positions = [context.index(text) for text in (SESSION_PROMPTS_HEADING, S1_BODY.strip(), S2_BODY.strip())]
+    assert positions == sorted(positions)
+    assert T1_BODY.strip() not in context
+    assert body["session_prompts"] == [
+        {"path": str(common), "status": "inlined", "reason": None},
+        {"path": str(own), "status": "inlined", "reason": None},
+    ]
+    assert after == before
+    assert "- 書き換えた S1" in as_str(again["context"])
+
+
+@pytest.mark.parametrize(
+    ("common_body", "unreadable_count"),
+    [
+        pytest.param(None, 0, id="missing"),
+        pytest.param(b" \n\n", 0, id="blank"),
+        pytest.param(b"\xff\xfe\x00broken", 1, id="not-utf8"),
+    ],
+)
+def test_normal_when_session_prompts_missing_or_unreadable(
+    session_world: SessionWorld, common_body: bytes | None, unreadable_count: int
+) -> None:
+    """無いか空白のみのファイルは無いものとして扱い、読み込めないファイルはログに残して、残りを入れる（正常系）。"""
+    # 準備
+    world = session_world
+    common = _common_file(world, "session-prompts.md")
+    _write_bytes_if_given(common, common_body)
+    root, _state = _start(world)
+    (root / RECORD_DIR / "session-prompts.md").write_text(S2_BODY, encoding="utf-8")
+    without_id = str(world.create_workspace("旅行")["id"])
+    world.write_session(without_id, session="S-111111111111")
+    # 実行
+    status, body = _resume(world, "resume")
+    without_status, without = _resume(world, "resume", session_id="S-111111111111")
+    # 検証
+    assert (status, without_status) == (200, 200)
+    assert S2_BODY.strip() in as_str(body["context"])
+    assert SESSION_PROMPTS_HEADING not in as_str(without["context"])
+    entries = [entry for entry in as_dicts(body["session_prompts"]) if entry["status"] == "unreadable"]
+    assert len(entries) == unreadable_count
+    assert all(entry["path"] == str(common) and entry["reason"] for entry in entries)
+    # 標準エラーの読み取りは別のスレッドなので、応答の後に出る起動の行と合わせて少し待つ
+    time.sleep(LOG_SETTLE_SEC)
+    logged = [line for line in world.servers[0].stderr_text().splitlines() if UNREADABLE_EVENT in line]
+    # 2 つのワークスペースの再開の状況が、共通のファイルを 1 回ずつ読み込む
+    assert len([line for line in logged if f"path={common} reason=UnicodeDecodeError" in line]) == len(logged)
+    assert len(logged) == unreadable_count * 2
+    assert common.exists() is (common_body is not None)
+
+
+def test_normal_when_session_prompts_over_limit(session_world: SessionWorld) -> None:
+    """上限に収まらないファイルはパスと Read で参照する指示にし、収まるものは本文を入れる（正常系）。"""
+    # 準備
+    world = session_world
+    common = _common_file(world, "session-prompts.md")
+    common.write_text(LONG_BODY, encoding="utf-8")
+    root, _before = _start_with_compact_docs(world, {"docs/M1.md": SHORT_BODY})
+    own_body = "S2 の本文" + "の" * 94
+    (root / RECORD_DIR / "session-prompts.md").write_text(own_body, encoding="utf-8")
+    # 実行
+    status, body = _resume(world, "compact")
+    # 検証
+    assert status == 200
+    assert [entry["status"] for entry in as_dicts(body["session_prompts"])] == ["referenced", "inlined"]
+    assert body["compact_docs"] == [{"path": "docs/M1.md", "status": "inlined", "reason": None}]
+    context = as_str(body["context"])
+    [reference] = [line for line in context.splitlines() if str(common) in line]
+    assert "Read で参照" in reference
+    assert "ぬぬぬぬぬぬぬぬぬぬ" not in context
+    assert own_body in context
+    assert SHORT_BODY in context
+    assert len(context) <= 8000
+
+
+# 移し替えの報告に残った、変更しなかった 2 つのファイル
+KEPT_FILES = [
+    {"path": "CLAUDE.md", "reason": "決まりのファイルでないため残しました"},
+    {"path": ".mindstella/rules.yaml", "reason": "前のバージョンの決まりが残っています"},
+]
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        pytest.param({"kept_files": KEPT_FILES}, KEPT_FILES, id="kept"),
+        pytest.param({}, [], id="old-report"),
+    ],
+)
+def test_normal_when_migration_kept_files(
+    session_world: SessionWorld, extra: dict[str, object], expected: list[dict[str, str]]
+) -> None:
+    """状態のフォルダに残った移し替えの報告を返却し、注入文にファイルごとのパスと理由を入れる（正常系）。"""
+    # 準備
+    world = session_world
+    _root, state = _start(world)
+    report = state / "migration.json"
+    not_carried = [{"item": "D-1", "key": "attrs", "value": "社内"}]
+    report.write_text(
+        json.dumps({"not_carried": not_carried, "provisional": [], **extra}, ensure_ascii=False), encoding="utf-8"
+    )
+    before = report.read_bytes()
+    # 実行
+    status, body = _resume(world, "startup")
+    _again_status, again = _resume(world, "startup")
+    # 検証
+    assert status == 200
+    migration = as_dict(body["migration"])
+    assert (migration["kept_files"], migration["not_carried"]) == (expected, not_carried)
+    lines = as_str(body["context"]).splitlines()
+    assert any("社内" in line for line in lines)
+    assert [
+        len([line for line in lines if entry["path"] in line and entry["reason"] in line]) for entry in KEPT_FILES
+    ] == [len(expected) // 2] * 2
+    assert report.read_bytes() == before
+    assert again["migration"] == body["migration"]

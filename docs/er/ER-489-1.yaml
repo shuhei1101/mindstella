@@ -34,6 +34,9 @@ er:
           name: body
           key: FK
           comment: '参照: 本文.ファイル名'
+        - type: string
+          name: id
+          key: PK
     - name: 調査
       columns:
         - type: string
@@ -121,11 +124,24 @@ er:
       columns:
         - type: string
           name: (本文)
+    - name: ローカルルール
+      columns:
+        - type: string
+          name: (本文)
     - name: 外部の文書
       columns:
         - type: string
           name: source・ref・path
           key: PK
+    - name: スレッド
+      columns:
+        - type: string
+          name: id
+          key: PK
+        - type: array
+          name: posts（feedback）
+          key: FK
+          comment: '参照: タスク.id'
   relations:
     - from: 検討事項
       to: 検討事項
@@ -240,12 +256,12 @@ er:
       to_cardinality: 0..1
       label: target が settings
     - from: 保存待ちの編集
-      to: ワークスペースルール
+      to: ローカルルール
       from_column: target
       to_column: (本文)
       from_cardinality: 0..n
       to_cardinality: 0..1
-      label: target が workspace-rule
+      label: target が local-rule
     - from: お気に入り
       to: 検討事項
       from_column: id
@@ -267,6 +283,13 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..1
       label: target が workspace-rule
+    - from: レビュー中のコメント
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
     - from: 下書き
       to: ワークスペースルール
       from_column: target
@@ -274,6 +297,13 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..1
       label: target が workspace-rule
+    - from: 下書き
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
     - from: 送信
       to: ワークスペースルール
       from_column: target
@@ -281,6 +311,13 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..1
       label: target が workspace-rule
+    - from: 送信
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
     - from: 外部の文書
       to: 資料
       from_column: source・ref・path
@@ -288,11 +325,18 @@ er:
       from_cardinality: 0..1
       to_cardinality: 0..n
       label: ほかの配信元のブランチの文書。複数のワークスペースの資料が指せる
+    - from: タスク
+      to: スレッド
+      from_column: id
+      to_column: posts（feedback）
+      from_cardinality: 0..n
+      to_cardinality: 0..n
+      label: 指摘の登録先
 tables:
   - name: config.yaml
     title: 設定
     datastore: YAML
-    summary: ワークスペースの ID・進め方の文書・題名・話し合いの概要・関連する場所・変更履歴を保持する回数・表示の既定・絞り込みのプリセット・プレビューの配信のポート・圧縮の後に注入する文書
+    summary: ワークスペースの ID・進め方の文書・題名・話し合いの概要・関連する場所・変更履歴を保持する回数・表示の既定・絞り込みのプリセット・プレビューの配信のポート・圧縮の後に注入する文書・指摘の登録漏れの確認
     scale: 1 件
     access: 全件
     columns:
@@ -355,6 +399,12 @@ tables:
         type: array
         description: 任意。MindStella のセッションの会話が圧縮された後に、SessionStart のフックが注入文へ本文を入れる Markdown の文書のパスの並び。要素は 1 字以上で改行を含まない重ならない文字列で、相対パスはワークスペースの直下から、絶対パスはそのまま指す。並びの順に入れ、無いか空の並びなら文書を入れない。`update_settings` が書き換え、書き換えた後の次の圧縮から入る。ファイルがあるかは書き換えるときに確認せず、注入するときに読み込めなければパスと理由を注入文に示す
         example: '[docs/進め方.md, /home/user/notes/決まり.md]'
+      - name: feedback_check
+        title: 指摘の登録漏れの確認
+        type: object
+        description: 任意。利用者の書き込みを取り込んだスレッドごとに、指摘をタスクに登録したかの指定を求めるかの設定。`enabled`（真偽値。真の場合、指定の無い書き込みが残る間は、手番を返す `commit` を拒否する）を持つ。キーが無ければ無効として扱う。『ワークスペースの作成』は書き込まず、`update_settings` と設定の画面が書き込む
+        example: '{enabled: true}'
+        notes: 任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `config.yaml` は、キーを追加する前のバージョンのスキーマに合わない（前のバージョンへ戻す場合は、先にキーを削除する）
   - name: plugins/mindstella/skills/mindmap/schemas/common.schema.json
     title: 共通のキー
     datastore: JSON
@@ -924,13 +974,13 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: コメントを向けた項目の ID（どの種類でもよい）か、ワークスペースルール（`workspace-rule`。ワークスペースの直下の CLAUDE.md）。項目の ID は `{記号}-{連番}` のため `workspace-rule` と重ならない。項目に紐づかないコメントはキーを持たない。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
+        description: コメントを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md）か、ワークスペースルール（`workspace-rule`。直下の CLAUDE.md が指す原本）。項目の ID は `{記号}-{連番}` のため、ルールの値と重ならない。ルールの値は、向けられるファイルを増やす場合に追加できる。項目に紐づかないコメントはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-22
       - name: loc
         title: 箇所
         type: object
         not_null: false
-        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が `workspace-rule` のときは `kind` が `body` で、選んだ文字は CLAUDE.md の描いた本文の文字
+        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が `local-rule`・`workspace-rule` のときは `kind` が `body` で、選んだ文字は、そのルールの描いた本文の文字
       - name: loc.kind
         title: 箇所の種類
         type: string
@@ -1006,7 +1056,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 入力欄が向ける項目の ID か、ワークスペースルール（`workspace-rule`）。項目に紐づかないコメントの入力欄はキーを持たない。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
+        description: 入力欄が向ける項目の ID、ローカルルール（`local-rule`）か、ワークスペースルール（`workspace-rule`）。項目に紐づかないコメントの入力欄はキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-22
       - name: loc
         title: 箇所
@@ -1045,7 +1095,7 @@ tables:
   - name: threads.yaml
     title: スレッド
     datastore: YAML
-    summary: 利用者と AI が書き込みを積むスレッド。状態・タグ・要約・クローズとオープンへの戻しの記録・残す指定を持つ
+    summary: 利用者と AI が書き込みを積むスレッド。状態・タグ・要約・クローズとオープンへの戻しの記録・残す指定・指摘の登録の指定を持つ
     primary_key: id
     scale: ~1000
     growth: まとめて送信した新規スレッドの分と、AI が立てるたびに 1 件追加する。書き込みは返信のたびに追加する
@@ -1084,7 +1134,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）か、ワークスペースルール（`workspace-rule`）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
+        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`）か、ワークスペースルール（`workspace-rule`）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-22
       - name: loc
         title: 箇所
@@ -1228,6 +1278,48 @@ tables:
         type: boolean
         not_null: false
         description: AI の残す指定を利用者の画面に出したか。`set_thread_status` が `false` で書き、`commit` がキーを削除する。キーが無ければ公開済み。利用者の指定はキーを持たない。`false` の間、利用者の画面は残す指定の無いスレッドとして出す
+      - name: posts[].feedback
+        title: 指摘の登録
+        type: object
+        not_null: false
+        description: 利用者の書き込みのみが持つ。取り込んだ書き込みの指摘を、タスクに登録したかの指定。指摘の登録漏れの確認（`config.yaml` の `feedback_check`）が無効な間に、指定なしで取り込んだ書き込みはキーを持たない
+        example: "{status: registered, tasks: [T-1], at: '2026-10-12T03:00:00+00:00'}"
+        notes: |-
+          - 書き込むのは、`reply`・`set_thread_status`・`update_thread` と、手番を返す `commit` のみ
+          - 指定は、同じ呼び出しで取り込んだ書き込みと、同じスレッドの未指定（`pending`）の書き込みの全てに記録する。どちらも無ければ、最後に取り込んだ書き込みの指定を置き換える。取り込んだ書き込みが 1 件も無いスレッドには指定できない
+          - 確認が有効な間に、指定なしで取り込んだ書き込みは `pending` にする。確認を有効にする前に取り込んだ書き込みは対象にしない
+          - 手番を返す `commit` は、確認が有効な場合、`pending` の書き込みを持つスレッドがあれば拒否する。無効な場合は拒否せず、成功した際に `pending` のキーを削除する
+          - 指定は、確認が無効な場合も記録する
+          - 利用者の画面には出さず、公開の対象にしない
+          - 任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `threads.yaml` は、キーを追加する前のバージョンでは読み込めない（前のバージョンへ戻す場合は、先にキーを削除する）
+      - name: posts[].feedback.status
+        title: 指定の状態
+        type: string
+        not_null: true
+        description: 指摘の登録を指定したか
+        enum_values: "'pending'（未指定） / 'registered'（タスクに登録した） / 'none'（登録する指摘が無い）"
+        notes: |-
+          遷移は次の表のとおり。取り込んだ書き込みの最初の状態は、`posts[].feedback` のキー無し。
+
+          | 元 | 先 | きっかけ |
+          | --- | --- | --- |
+          | キー無し | `pending` | 確認が有効な間に、指定なしで取り込む |
+          | キー無し・`pending` | `registered`・`none` | 指定する |
+          | `registered`・`none` | `registered`・`none` | 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ） |
+          | `pending` | キー無し | 確認が無効な間に、手番を返す `commit` が成功する |
+      - name: posts[].feedback.tasks
+        title: 登録先のタスク
+        type: array
+        not_null: false
+        description: 指摘を登録したタスクの ID。重複しない 1 件以上。`status` が `registered` の場合のみ持つ
+        example: '[T-1]'
+        notes: 指定する時点で `tasks.yaml` にある ID のみを受け付ける。後で削除されたタスクの ID は残し、再確認しない
+      - name: posts[].feedback.at
+        title: 指定した日時
+        type: string
+        not_null: false
+        description: UTC のタイムゾーン付き ISO 8601。`status` が `pending` の場合は持たない
+        example: '2026-10-12T03:00:00+00:00'
   - name: edits.yaml
     title: 保存待ちの編集
     datastore: YAML
@@ -1251,7 +1343,7 @@ tables:
         title: 編集するもの
         type: string
         not_null: true
-        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、またはワークスペースルール（`workspace-rule`。ワークスペースの直下の CLAUDE.md の本文全体を `key` が `body` の編集で書き換える）。前のバージョンの値 `local-rule` は、移し替えの手順（v0.14.0 の `map_values`）が `workspace-rule` へ書き換える
+        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、またはローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md の本文全体を `key` が `body` の編集で書き換える）。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-17
       - name: op
         title: 編集の種類
@@ -1273,12 +1365,12 @@ tables:
       - name: before
         title: 元の値
         type: string / number / boolean / object / array
-        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・ワークスペースルールの編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
+        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・ローカルルールの編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
         example: '-'
       - name: base
         title: 溜めたときの更新日時
         type: string
-        description: 項目への編集（`item-add`・`setting`・`workspace-rule` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
+        description: 項目への編集（`item-add`・`setting`・`local-rule` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
         example: '2026-10-07T01:18:00+00:00'
       - name: created
         title: 溜めた日時
@@ -1328,47 +1420,86 @@ tables:
         auto: 作成日時
         description: UTC のタイムゾーン付き ISO 8601
         example: '2026-11-28T03:00:00+00:00'
-  - name: rules.yaml
-    title: ワークスペースだけの毎回守らせる決まり
-    datastore: YAML
-    summary: このワークスペースの MindStella のセッションにだけ毎回守らせる決まり
-    scale: ~10
-    access: 全件
-    description: 利用者が作り、書き換える。常駐サーバーは作らず、無ければ 0 件として扱う。スキーマはプラグインの `skills/mindmap/schemas/rules.schema.json` で、設定『サーバー』の `~/.config/mindstella/rules.yaml`（全てのワークスペースに共通の決まり）と同じ。注入文と入力では共通の決まりの後に並べる。SessionStart の注入と、コメント・案の選択が届いたときの入力のたびに読む。読めないときとスキーマに合わないときは、常駐サーバーのログに残して 0 件として扱う。project-index の配信の対象にしない。変更の検知の監視するファイルに含めない
-    columns:
-      - name: rules
-        title: 決まりの並び
-        type: array
-        not_null: true
-        description: 1 要素 = 1 件の決まり。並びの順に並べる
-      - name: rules[].content
-        title: 内容
-        type: string
-        not_null: true
-        description: 守らせること。1 つの文で記載する
-        example: 話が済んだスレッドはクローズにする
-      - name: rules[].note
-        title: 補足
-        type: string
-        not_null: false
-        description: 内容を守るときの前提や例。省ける
-  - name: CLAUDE.md
-    title: ワークスペースルール
+  - name: session-prompts.md
+    title: ワークスペースのセッションプロンプト
     datastore: ファイル
-    summary: AI に覚えておかせる、このワークスペースだけの決まりを持つ Markdown
-    scale: ~100 行
-    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのワークスペースルールのペインで書き換える。ワークスペースの作成が、取り込むファイルの指定で先頭へ `@{パス}` の行を追加する
-    deletion: 実態に合わなくなった決まりと、仕組みに入った決まりの行を削除する
+    summary: このワークスペースの MindStella のセッションにのみ、起動・再開・圧縮の際に入力する文書
+    scale: ~50 行
+    growth: 利用者が作成し、書き換える
+    deletion: 利用者が削除する
     access: 全文
-    description: '`.mindstella/` の外の、ワークスペースの直下に置く。MindStella のセッションはワークスペースを作業場所に起動するので、Claude Code が起動・再開のときに読み込む。常駐サーバーは、『ワークスペースの作成』で取り込むファイルを指定されたときだけ作り、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』と、『ワークスペースの作成』（先頭への取り込みの行の追加だけ）。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』だけが監視する。`.mindstella/rules.yaml` の決まりとは別のファイル'
+    description: UTF-8 の Markdown。常駐サーバーは作成も変更もせず、SessionStart の注入のたびに参照する。設定『サーバー』の `~/.config/mindstella/session-prompts.md`（全てのワークスペースに共通）の後に、空行を 1 行挟んで結合する。ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないとき（UTF-8 でない・権限が無い）は、常駐サーバーのログに記録して無いものとして扱う。project-index の配信の対象にしない。変更の検知の監視するファイルに含めない
     columns:
       - name: (本文)
         title: 本文
         type: string
-        description: 決まりを、対象（決まりを適用する場面）・決まり（守らせる内容）・出典（決まりが生まれた場所）の表で持つ Markdown。決まりだけが必須で、対象・出典は空にできる。先頭に、ほかのファイルを取り込む `@{パス}` の行（パスは `/` で始まる絶対パスか `~/` で始まるパス。1 行 1 ファイルで重ならない）を持てる
+        description: 入力する文。見出し・表などの Markdown を、記載したまま入力する
+    refs:
+      - SC-489-26#
+  - name: turn-prompts.md
+    title: ワークスペースのターンプロンプト
+    datastore: ファイル
+    summary: このワークスペースの MindStella のセッションにのみ、コメント・案の選択が届くたびに入力する文書
+    scale: ~20 行
+    growth: 利用者が作成し、書き換える
+    deletion: 利用者が削除する
+    access: 全文
+    description: 形式・結合の順・無いときと読み込めないときの扱い・配信と監視の対象外は、`session-prompts.md` と同じ。共通のファイルは設定『サーバー』の `~/.config/mindstella/turn-prompts.md`。コメント・案の選択が届いたときの入力のたびに参照する
+    columns:
+      - name: (本文)
+        title: 本文
+        type: string
+        description: 入力する文。届いた件数の行の後に、改行を含めて記載したまま入力する
+    refs:
+      - SC-489-3#
+  - name: CLAUDE.md
+    title: ワークスペースルール
+    datastore: ファイル
+    summary: MindStella の全てのワークスペースに適用する決まりの原本を指すシンボリックリンク
+    scale: 1 ファイル
+    growth: ワークスペースの作成と、MindStella のセッションの起動（作成・再起動）の直前に、無ければ配置する
+    deletion: 削除しない
+    access: 全文
+    description: '`.mindstella/` の外の、ワークスペースの直下に置く。向き先は `{repository.path}/plugins/mindstella/content/workspace-rules.md` の絶対パス（`repository.path` は設定『サーバー』のキーで、`~` を展開し、末尾の `/` を除く）。Claude Code が起動・再開のときに読み込む。決まりの中身は原本が持ち、ワークスペースには複製しない。通常のファイルと、原本でないファイルを指すリンクは利用者のファイルで、常駐サーバーは変更しない。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』のみが監視する'
+    columns:
+      - name: (本文)
+        title: 本文
+        type: string
+        description: リンクの向き先の原本の本文。「開発ルール」（区分・ルール・備考）・「暫定ルール」（区分・ルール・削除条件）・「用語」（区分・用語・説明）の 3 つの表を持つ Markdown。ルール・削除条件・用語・説明が必須で、区分・備考は空にできる
+        notes: |-
+          - 原本を指すリンクは、リンクに記録されたパスの末尾が `/plugins/mindstella/content/workspace-rules.md` と一致するかで見分ける。向き先のファイルの有無は問わない。ほかの場所には記録しない
+          - 原本を指すリンクで、パスが今の設定と異なる場合は、今の設定のパスへのリンクに置き換える。今の設定に原本が無い場合は置き換えない
+          - 原本の修正は、原本を直接コミットして行う。画面の保存では書き込まない
+    refs:
+      - IF-797-1#
+      - IF-531-1#
+      - IF-531-2#
+      - IF-582-1#
+  - name: CLAUDE.local.md
+    title: ローカルルール
+    datastore: ファイル
+    summary: AI に覚えておかせる、このワークスペースのみの決まりを持つ Markdown
+    scale: ~100 行
+    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのルールのペインで書き換える。ワークスペースの作成が、取り込むファイルの指定で先頭へ `@{パス}` の行を追加する
+    deletion: 実態に合わなくなった決まりと、削除条件に該当した決まりの行を削除する
+    access: 全文
+    description: '`.mindstella/` の外の、ワークスペースの直下に置く。Claude Code が、同じフォルダの `CLAUDE.md` の後に読み込む。常駐サーバーは、『ワークスペースの作成』で取り込むファイルを指定されたときと、移し替えで前のバージョンの `CLAUDE.md` を改名するときのみ作り、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』と、『ワークスペースの作成』（取り込みの行の追加のみ）と、移し替え。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』のみが監視する'
+    columns:
+      - name: (本文)
+        title: 本文
+        type: string
+        description: 決まりを、見出し `# ローカルルール` と「暫定ルール」（区分・ルール・削除条件）の表 1 つで持つ Markdown。ルール・削除条件が必須で、区分は空にできる。前の書式（対象・決まり・出典の 1 つの表など）も、書き換えずにそのまま使用する。先頭に、ほかのファイルを取り込む `@{パス}` の行（パスは `/` で始まる絶対パスか `~/` で始まるパス。1 行 1 ファイルで重ならない）を持てる
+        notes: |-
+          - ほかのファイルを指すリンクの場合、常駐サーバーはリンクを残し、向き先のファイルに書き込む。向き先のファイルが無ければ、向き先に作る
+          - 移し替えが改名するのは、通常のファイルの `CLAUDE.md` に限る。`CLAUDE.md` がリンクの場合は、向き先と中身によらず改名しない
+          - 通常のファイルの `CLAUDE.md` のうち、先頭の取り込みの行と空行を除いた最初の行が `# ワークスペースルール` か `# ローカルルール` のファイルと、取り込みの行のみのファイルを、MindStella の決まりのファイルとして扱い、移し替えがこのファイルへ改名する。中身は変更しない
+          - 直下にこのファイルが既にある場合と、`CLAUDE.md` が上に該当しない場合は、移し替えはどちらのファイルも変更しない
     refs:
       - IF-797-1#
       - IF-489-30#
       - IF-489-31#
       - IF-531-1#
+      - SC-489-17#
+notes:
+  前のバージョンの決まりのファイル: 前のバージョンの `.mindstella/rules.yaml`（毎回守らせる決まり）は使用せず、スキーマの検査の対象にもしない。移し替えは、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることを移し替えの報告に入れる。YAML として読み込めない場合も、決まりが残っているものとして扱う。ファイルは変更しない
 visibility: internal

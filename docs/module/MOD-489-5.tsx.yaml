@@ -1,6 +1,6 @@
 id: MOD-489-5
 title: プレビュー / comments-panel
-lead: 画面設計『コメントの一覧.tsx』の要素と操作を描く。search の `thread`・`review` でスレッド・レビュー中の書き込みの画面に切り替え、`tstatus`・`ttag` で絞る。
+lead: 画面設計『コメントの一覧.tsx』の要素と操作を描く。search の `thread`・`review` でスレッド・レビュー中の書き込みの画面に切り替え、`tstatus`・`ttag` で絞り、`tpage` のページを出す。
 components:
   - name: CommentsPanel
     title: コメントの一覧
@@ -88,6 +88,24 @@ components:
         condition: '新規スレッドの入力でマイクを押して「レビューに追加」。`POST /api/transcriptions` が `{text: x}`、`POST /api/comments` が 201・`count: 3`。`parametrize`: `useFocusAfterAddTarget` が `input` / `submit`'
         mock: MSW と `vi.stubGlobal`
         expected: '`POST /api/comments` が `body: x` で 1 回呼ばれ、入力欄が空で「レビューに追加しました（レビュー中 3 件）。」。フォーカスが入力欄 / 「レビューに追加」にあり、`submit` では「レビューに追加」を押した後に入力欄が `focus` を受けない'
+      - name: test_comments_panel_when_paged
+        case: 正常
+        summary: 50 件ずつに分け、未送信の新規スレッドはどのページでも先頭に並べる
+        condition: オープン 51 件と未送信の新規スレッド 1 件で、「次のページ」を押す
+        mock: MSW・`Element.prototype.scrollTo`・`requestAnimationFrame`
+        expected: 押す前は、未送信の 1 行と 50 行で、件数が「51 件中 1〜50 件」。押した後は、未送信の 1 行と残りの 1 行で、`tpage=2`、履歴の数が同じで、一覧が先頭へスクロールする
+      - name: test_comments_panel_when_page_out_of_range
+        case: 正常
+        summary: 読み込んだ後に、範囲を超えた tpage を置き換える
+        condition: 'オープン 51 件。`parametrize`: `tpage=9` で、スレッドを読み込めていない間 / 読み込めた後 / `tpage=2` で、再読み込みの応答が 50 件になった後'
+        mock: MSW
+        expected: '`tpage=9` のまま / `tpage=2` / `tpage` が無い。履歴の数は変わらない'
+      - name: test_comments_panel_when_last_page_closed
+        case: 正常
+        summary: 最後のページの行をクローズにすると、前のページの末尾へ移る
+        condition: オープン 51 件の `tpage=2` で、並んだ 1 件を開いてクローズにする
+        mock: MSW
+        expected: '`tpage` が無く 50 行が並び、フォーカスが 50 行目にある'
     container: frontend/src/features/comments/comments-panel/comments-panel.tsx
 notes:
   単体テスト: 同じフォルダの `comments-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -97,5 +115,11 @@ notes:
   ツールチップ: 見出しの閉じるボタンの `data-tooltip` は、search に `thread` も `review` も無いときは「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）、どちらかがあるときは「閉じる」にする。新規スレッドの入力の × は「閉じる」、タグの絞り込みの × は `aria-label` と同じ文言にする
   Esc で閉じる: 'パネルの `onKeyDown` を削除し、同じ処理（`review` があれば外す、`thread` があれば `backToList`、どちらも無ければ `close`）を `useEscapeLayer({layer: "left", onEscape: …})`（モジュール構成『use-escape-close』）に指定する'
   閉じた後のフォーカス: 部品『左のパネル』の `opener` に `comments` を指定する
-  後ろになった間の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `left`）を加え、部品『左のパネル』へそのまま指定する。幅 900px 以下で、パネルの中から開いた右のパネルを前に出している間のみ真になる。`detailRaised` は、ワークスペースルールのペインを前に出している間も真になる'
+  後ろになった間の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `left`）を加え、部品『左のパネル』へそのまま指定する。幅 900px 以下で、パネルの中から開いた右のパネルを前に出している間のみ真になる。`detailRaised` は、ルールのペインを前に出している間も真になる'
+  一覧のページ: |-
+    `visibleThreads` の結果を『paging』の `pageOf` で `search.tpage` のページに分けて描く。`pendingThreads` は今のページによらず先頭に全件を並べ、ページの件数に含めない。一覧と下端の「新規スレッド」の間に `ListPager`（`narrow`）を配置する。
+
+    - 切り替えは `setComments({tpage})`（1 ページ目は `undefined`）で行い、次の描画（`requestAnimationFrame`）で一覧を先頭へスクロールする
+    - `threadsLoaded` が真で、`pageOf` が返却したページが `search.tpage` と異なる場合は、返却したページで `tpage` を置き換える。読み込む前は置き換えない
+    - 一覧へ戻った後にフォーカスを移す候補の順は、全てのページの並びから求める。描かれていない行は候補から外れるため、クローズで最後のページの行が無くなった場合は、前のページの末尾の行へ移る
 visibility: internal

@@ -13,6 +13,7 @@ from jsonschema import Draft202012Validator
 
 from errors import (
     ArgumentError,
+    FeedbackTargetMissingError,
     ItemNotFoundError,
     MindmapError,
     SchemaMismatchError,
@@ -46,7 +47,7 @@ from store import (
     write_failed,
     write_temp,
 )
-from workspace_rule import WORKSPACE_RULE_FILE, WORKSPACE_RULE_TARGET
+from workspace_rule import RULE_FILES
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
@@ -79,6 +80,18 @@ _EVENT_KINDS: dict[str, Literal["closed", "reopened"]] = {"closed": "closed", "o
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PostFeedback:
+    """利用者の書き込みの、指摘をタスクに登録したかの指定。"""
+
+    # pending は未指定、registered はタスクに登録した、none は登録する指摘が無い
+    status: Literal["pending", "registered", "none"]
+    # 登録したタスクの ID（registered 以外は None で、キーを書き込まない）
+    tasks: list[str] | None = None
+    # 指定した日時（pending では None で、キーを書き込まない）
+    at: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Post:
     """スレッドの書き込み 1 件。"""
 
@@ -98,6 +111,8 @@ class Post:
     comment: str | None = None
     # 利用者の画面に公開したか（AI の書き込みは偽で追加し、commit で真にする。真はキーを書き込まない）
     published: bool = True
+    # 利用者の書き込みの、指摘の登録の指定（記録が無ければ None で、キーを書き込まない。AI の書き込みは常に None）
+    feedback: PostFeedback | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -294,7 +309,7 @@ def undecided_threads(root: Path) -> list[Thread]:
         and _all_seen(thread)
         and valid_keep(thread) is None
     ]
-    return sorted(found, key=_number_of)
+    return sorted(found, key=thread_number)
 
 
 def status_counts(root: Path) -> tuple[int, int, str | None]:
@@ -362,10 +377,9 @@ def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
     """向けた項目の ID からタイトルへの対応を、必要な種類の YAML だけを 1 回ずつ読み込んで作る。"""
     # 種類が決まらない ID と、消えた項目はタイトルを持たない
     titles: dict[str, str | None] = dict.fromkeys(targets)
-    # ワークスペースルールは記録の項目でないため、ファイルの名前をタイトルにする
-    if WORKSPACE_RULE_TARGET in titles:
-        titles[WORKSPACE_RULE_TARGET] = WORKSPACE_RULE_FILE
-    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target != WORKSPACE_RULE_TARGET}
+    # ルールは記録の項目でないため、ファイルの名前をタイトルにする
+    titles.update({target: file for target, file in RULE_FILES.items() if target in titles})
+    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target not in RULE_FILES}
     for kind in kinds:
         # ID の形式が種類に該当しない
         if kind is None:
@@ -401,6 +415,7 @@ def view_thread(
                 "read": post.read,
                 "taken": post.taken,
                 "published": post.published,
+                "feedback": _feedback_dict(post.feedback),
             }
             for post in shown
         ],
@@ -494,8 +509,8 @@ def create_thread(
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = _check_tags([] if tags is None else tags)
-    # 向ける項目がある: 無ければ ItemNotFoundError にする（ワークスペースルールは項目でないため検索しない）
-    if target is not None and target != WORKSPACE_RULE_TARGET:
+    # 向ける項目がある: 無ければ ItemNotFoundError にする（ルールは項目でないため検索しない）
+    if target is not None and target not in RULE_FILES:
         find_item(workspace, target)
 
     root = workspace.root
@@ -625,7 +640,7 @@ def update_thread(
     # 変えるものを何も引き渡していない
     if summary is None and tags is None and not take:
         msg = "summary"
-        raise ArgumentError(msg, "summary・tags・take のどれかを渡してください")
+        raise ArgumentError(msg, "summary・tags・take・feedback のどれかを渡してください")
     summary_text = None if summary is None else _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = None if tags is None else _check_tags(tags)
     base, taken = _take_read(thread, at) if take else (thread, [])
@@ -788,6 +803,58 @@ def reset_unread(root: Path) -> int:
         ],
     )
     return count
+
+
+def record_feedback(
+    thread: Thread, feedback: PostFeedback | None, *, taken: Sequence[str], enabled: bool
+) -> Thread:
+    """取り込んだ書き込みと未指定の書き込みに、指摘の登録の指定を入れる。指定が無く確認が有効なら、取り込んだ書き込みを未指定にする。"""
+    # 指定が無い: 確認が有効な場合のみ、取り込んだ書き込みを未指定にする
+    if feedback is None:
+        return _with_feedback(thread, taken, PostFeedback(status="pending")) if enabled else thread
+    targets = [
+        post.id
+        for post in thread.posts
+        if post.id in taken or (post.feedback is not None and post.feedback.status == "pending")
+    ]
+    # 取り込みも未指定も無い: 最後に取り込んだ書き込み（同じ日時なら後ろのもの）の指定を置き換える
+    if not targets:
+        done = [(post.taken, at, post.id) for at, post in enumerate(thread.posts) if post.taken is not None]
+        if not done:
+            raise FeedbackTargetMissingError(thread.id)
+        targets = [max(done)[2]]
+    return _with_feedback(thread, targets, feedback)
+
+
+def has_pending_feedback(thread: Thread) -> bool:
+    """指摘の登録の指定が無いまま残っている書き込みを持つかを返却する。"""
+    return any(post.feedback is not None and post.feedback.status == "pending" for post in thread.posts)
+
+
+def drop_pending_feedback(root: Path) -> None:
+    """全てのスレッドの、未指定の記録を削除する。無ければ書き込まない。"""
+    current = load_threads(root)
+    if not any(has_pending_feedback(thread) for thread in current):
+        return
+    _write_threads(
+        root,
+        [
+            _with_feedback(
+                thread,
+                [post.id for post in thread.posts if post.feedback is not None and post.feedback.status == "pending"],
+                None,
+            )
+            for thread in current
+        ],
+    )
+
+
+def _with_feedback(thread: Thread, post_ids: Collection[str], feedback: PostFeedback | None) -> Thread:
+    """ID の書き込みの指定を置き換えたスレッドを返却する。該当する書き込みが無ければ、受けたスレッドを返却する。"""
+    if not post_ids:
+        return thread
+    posts = [replace(post, feedback=feedback) if post.id in post_ids else post for post in thread.posts]
+    return replace(thread, posts=posts)
 
 
 def _take_read(thread: Thread, at: str) -> tuple[Thread, list[str]]:
@@ -1015,26 +1082,26 @@ def _find_published_thread(threads: list[Thread], thread_id: str) -> Thread:
 
 def _next_number(threads: Iterable[Thread]) -> int:
     """次に振るスレッドの連番（最大 + 1。削除した番号を再利用しない）を返却する。"""
-    return max((_number_of(thread) for thread in threads), default=0) + 1
+    return max((thread_number(thread) for thread in threads), default=0) + 1
 
 
-def _number_of(thread: Thread) -> int:
+def thread_number(thread: Thread) -> int:
     """スレッドの ID の連番を返却する。"""
     return int(thread.id.removeprefix(f"{THREAD_ID_PREFIX}-"))
 
 
 def _recency_key(thread: Thread) -> tuple[str, int]:
     """最後の書き込みの日時、同じ日時は連番で並べるためのキーを返却する。"""
-    return thread.posts[-1].created, _number_of(thread)
+    return thread.posts[-1].created, thread_number(thread)
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。ワークスペースルールは CLAUDE.md）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。ルールはファイル名）。"""
     # 項目に紐づかない
     if item_id is None:
         return None
-    if item_id == WORKSPACE_RULE_TARGET:
-        return WORKSPACE_RULE_FILE
+    if item_id in RULE_FILES:
+        return RULE_FILES[item_id]
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:
@@ -1095,6 +1162,7 @@ def _thread_of(item: dict[str, object]) -> Thread:
                 taken=as_str_or_none(post.get("taken")),
                 comment=as_str_or_none(post.get("comment")),
                 published=_as_bool(post.get("published", True)),
+                feedback=None if post.get("feedback") is None else _feedback_of(as_dict(post["feedback"])),
             )
             for post in as_dicts(item["posts"])
         ],
@@ -1116,6 +1184,16 @@ def _thread_of(item: dict[str, object]) -> Thread:
             tags=[as_str(tag) for tag in as_list(as_dict(published_values)["tags"])],
         ),
         keep=None if keep is None else _keep_of(as_dict(keep)),
+    )
+
+
+def _feedback_of(value: dict[str, object]) -> PostFeedback:
+    """検証を通った `feedback` を指摘の登録の指定にする。"""
+    tasks = value.get("tasks")
+    return PostFeedback(
+        status=_as_choice(value["status"], ("pending", "registered", "none")),
+        tasks=None if tasks is None else [as_str(task) for task in as_list(tasks)],
+        at=as_str_or_none(value.get("at")),
     )
 
 
@@ -1184,12 +1262,24 @@ def _thread_dict(thread: Thread) -> dict[str, object]:
 
 def _post_dict(post: Post) -> dict[str, object]:
     """書き込みを YAML に書き込む辞書にする（利用者の書き込みの `taken` は `null` のまま書き込み、AI の書き込みと `comment` が無いものは書き込まない）。"""
-    return {
+    result = {
         name: value
         for name, value in cast("dict[str, object]", asdict(post)).items()
         if (name == "taken" and post.author == "user")
         or (name == "published" and not value)
-        or (name not in ("taken", "published") and value is not None)
+        or (name not in ("taken", "published", "feedback") and value is not None)
+    }
+    if post.feedback is not None:
+        result["feedback"] = _feedback_dict(post.feedback)
+    return result
+
+
+def _feedback_dict(feedback: PostFeedback | None) -> dict[str, object] | None:
+    """指摘の登録の指定を、値の無い `tasks`・`at` を除いた辞書にする。指定が無ければ None。"""
+    if feedback is None:
+        return None
+    return {
+        name: value for name, value in cast("dict[str, object]", asdict(feedback)).items() if value is not None
     }
 
 

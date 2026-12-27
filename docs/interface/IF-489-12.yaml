@@ -254,9 +254,146 @@ flows:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_too_many_items
+  - name: 正常系（指摘の登録を指定する）
+    summary: 返信と一緒に登録先のタスクを指定し、取り込んだ書き込みと未指定の書き込みに記録する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: '`feedback_check.enabled` が真で、保留のタスク T-1 と、オープンのスレッド TH-1・TH-2 を持つワークスペース。TH-1 は `pending` の書き込みと、既読で取り込んでいない利用者の書き込みを 1 件ずつ持つ。TH-2 は既読で取り込んでいない利用者の書き込みを 1 件持つ'
+        notes: '`items` は TH-1（`feedback` は `registered`・`[T-1]`）と、TH-2（`feedback` なし）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as reply（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: reply workspace items [TH-1 feedback T-1, TH-2]
+        IF-->>WS: threads.yaml・tasks.yaml・config.yaml を読み込む
+        IF->>WS: 返信と取り込みと、指摘の登録の指定を書き込む
+        IF-->>クライアント: JSON（items: feedback_pending）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'TH-1 の 2 件の利用者の書き込みの `feedback` が、どちらも `status: registered`・`tasks: [T-1]` で、`at` を持つ'
+      - 'TH-2 の取り込んだ書き込みの `feedback` が `{status: pending}`'
+      - '`items[0].feedback_pending` が偽、`items[1].feedback_pending` が真'
+    test: test_normal_when_feedback_given
+  - name: 正常系（確認が無効なワークスペースで取り込む）
+    summary: 確認が無効なら、指定なしの取り込みで未指定の記録を残さず、指定は記録する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: '`feedback_check` を持たず、既読で取り込んでいない利用者の書き込みを 1 件ずつ持つオープンのスレッド TH-1・TH-2 を持つワークスペース'
+        notes: '`items` は TH-1（`feedback` なし）と、TH-2（`feedback` は `none`）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as reply（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: reply workspace items [TH-1, TH-2 feedback none]
+        IF->>WS: 返信と取り込みと、TH-2 の指定を書き込む
+        IF-->>クライアント: JSON（items: feedback_pending）
+      ```
+
+      <!-- /map -->
+    expected:
+      - TH-1 の書き込みが `feedback` を持たない
+      - TH-2 の書き込みの `feedback.status` が `none` で、`tasks` を持たない
+      - どちらの `feedback_pending` も偽
+    test: test_normal_when_feedback_check_disabled
+  - name: 異常系（登録先のタスクが無い・FeedbackTaskNotFoundError）
+    summary: 登録先のタスクが記録に無い件のみをエラーにし、ほかの件は適用する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 保留のタスク T-1 と、既読で取り込んでいない利用者の書き込みを 1 件ずつ持つオープンのスレッド TH-1・TH-2 を持つワークスペース
+        notes: '`items` は TH-1（`tasks` は `[T-1, T-9]`）と、TH-2（`tasks` は `[T-1]`）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as reply（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: reply workspace items [TH-1 feedback T-1・T-9, TH-2 feedback T-1]
+        IF-->>WS: tasks.yaml を読み込む
+        IF->>WS: TH-2 のみを書き込む
+        IF-->>クライアント: JSON（items: TH-1 の error）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`items[0].error` に `T-9` があり、`T-1` が無い
+      - TH-1 に返信が無く、書き込みの `taken` が `null` のまま
+      - TH-2 の返信・取り込み・指定が書き込まれる
+    test: test_error_when_feedback_task_not_found
+  - name: 異常系（指定する書き込みが無い・FeedbackTargetMissingError）
+    summary: 取り込んだ利用者の書き込みが無いスレッドへの指定は、件ごとのエラーにする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: AI の未読の利用者の書き込みを 1 件持つオープンのスレッド TH-1 を持つワークスペース
+        notes: '`feedback` は `none`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as reply（MCP のツール）
+
+        クライアント->>IF: reply workspace items [TH-1 feedback none]
+        IF->>IF: 取り込み済みの利用者の書き込みが無い
+        IF-->>クライアント: JSON（items: error）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`items[0].error` に `thread` で読み込む案内がある
+      - '`threads.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_feedback_target_missing
+  - name: 異常系（指摘の登録の指定の構造が誤っている・ArgumentError）
+    summary: '`status` と `tasks` の組が誤っている件は、何も書き換えない'
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: タスク T-1 と、既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 を持つワークスペース
+        notes: '`parametrize`: `{status: registered}` / `{status: registered, tasks: []}` / `{status: registered, tasks: [T-1, T-1]}` / `{status: none, tasks: [T-1]}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as reply（MCP のツール）
+
+        クライアント->>IF: reply workspace items [TH-1 誤った feedback]
+        IF-->>クライアント: JSON（items: error）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どれもツールのエラーにならず、`items[0].error` が `引数の誤り: feedback` で始まる'
+      - '`threads.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_feedback_invalid
 lead: オープンのスレッドの末尾に AI の返信を追加し、同じ呼び出しで要約を書き直して、AI が読んだ利用者の書き込みを取り込み済みにする。
 idempotent: false
-side_effects: '`threads.yaml` の件ごとに、指定したスレッドへ書き込みを 1 件追加し、`summary` と利用者の書き込みの `taken` を書く。一時ファイルから `os.replace` で置き換える。追加した書き込みは `published: false` で書き、公開済みのスレッドの要約を書き換えたときは書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。ほかのファイルは書き換えない'
+side_effects: '`threads.yaml` の件ごとに、指定したスレッドへ書き込みを 1 件追加し、`summary` と利用者の書き込みの `taken` を書く。`feedback` の指定か、指摘の登録漏れの確認が有効なワークスペースでの取り込みがあれば、利用者の書き込みの `feedback` を記載する（制約「指摘の登録の指定」）。一時ファイルから `os.replace` で置き換える。追加した書き込みは `published: false` で書き、公開済みのスレッドの要約を書き換えたときは書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。ほかのファイルは書き換えない'
 callers:
   - IF-565-1#
 request:
@@ -302,6 +439,26 @@ request:
     location: argument
     description: 呼んだ Claude Code の `session_id`（『セッションの値の注入』が入れる）
     constraints: そのワークスペースの MindStella のセッションの `claude_session_id`（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）
+  - name: items[].feedback
+    type: dict | None
+    required: false
+    default: なし（指定しない）
+    location: argument
+    description: 利用者の書き込みの指摘を、タスクに登録したかの指定（制約「指摘の登録の指定」）
+    example: '{"status": "registered", "tasks": ["T-1"]}'
+  - name: items[].feedback.status
+    type: Literal['registered', 'none']
+    required: true
+    location: argument
+    description: '`registered` 指摘をタスクに登録した / `none` 登録する指摘が無い'
+  - name: items[].feedback.tasks
+    type: list[str]
+    required: false
+    default: なし
+    location: argument
+    description: 指摘を登録したタスクの ID の並び。`status` が `registered` の場合は必須で、`none` の場合は指定できない
+    constraints: 1 件以上で重ならない。どれも `tasks.yaml` にある ID
+    example: '["T-1"]'
 response:
   - name: items
     type: list[dict]
@@ -325,6 +482,9 @@ response:
   - name: items[].published
     type: bool
     description: 常に偽。『書き換えのまとまり』（`commit`）を呼ぶまで、追加した書き込みと書き直した要約は利用者の画面に出ない
+  - name: items[].feedback_pending
+    type: bool
+    description: 呼んだ後に、指摘の登録の指定が無い（`feedback.status` が `pending`）利用者の書き込みがあるか。確認が有効な場合、真の間は『書き換えのまとまり』が手番の返却を拒否する
 exceptions:
   - name: なし（正常終了）
     condition: 全ての件を処理した（処理できなかった件があるときも含む）
@@ -348,8 +508,14 @@ exceptions:
     condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: ArgumentError
-    condition: '`items` が空か 100 件を超える。または、件の `body`・`summary` が空か上限を超える'
+    condition: '`items` が空か 100 件を超える。または、件の `body`・`summary` が空か上限を超えるか、`feedback` の構造が誤っている（`registered` で `tasks` が無い・空・重なる、`none` で `tasks` がある）'
     notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。件の中の誤りは件ごとのエラー（`引数の誤り: {引数の名前}: {理由}`）で、その件は何も書き換えない'
+  - name: FeedbackTaskNotFoundError
+    condition: '`items[].feedback.tasks` に、`tasks.yaml` に無い ID がある'
+    notes: 件ごとのエラー（`items[].error`）。無い ID を全て含める。その件は、返信・取り込みを含めて何も書き換えない
+  - name: FeedbackTargetMissingError
+    condition: '`items[].feedback` を指定したが、適用した後に、取り込み済みの利用者の書き込みがスレッドに 1 件も無い'
+    notes: 件ごとのエラー（`items[].error`）。`thread` で読み込み、`take` を真にして取り込む案内を含める。その件は何も書き換えない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
@@ -380,6 +546,9 @@ constraints:
     constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
     notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
     decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
+  - item: 指摘の登録の指定
+    constraint: '`feedback` は、この呼び出しで取り込んだ利用者の書き込みと、同じスレッドの `pending` の書き込みの全てに記録する。どちらも無ければ、最後に取り込んだ書き込みの指定を置き換える。`take` が偽でも指定できる。`feedback` を指定せずに取り込んだ書き込みは、`config.yaml` の `feedback_check.enabled` が真の場合のみ `pending` にする。`feedback` の指定は、確認が無効な場合も記録する。`tasks.yaml` は `tasks` を指定した件がある場合のみ読み込み、スキーマに合わなければ SchemaMismatchError にする。指定した時点で ID の有無のみを確認し、タスクの状態は問わない'
+    notes: 記録する値と遷移は ER 図『ワークスペース』の `threads.yaml` の `posts[].feedback`。検査は『書き換えのまとまり』の制約「指摘の登録の検査」。`feedback_check` の構造がスキーマに合わない場合は、無効として扱う
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#

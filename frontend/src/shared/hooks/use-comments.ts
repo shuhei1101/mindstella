@@ -1,5 +1,5 @@
 // レビュー中の書き込みを溜める・書き換える・削除する・まとめて送信する mutation と、下書きの保存
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { addComment, removeComment, saveDraft, sendComments, updateComment } from "@/shared/api/generated/preview";
@@ -17,8 +17,19 @@ const draftKey = ({ target, loc, thread }: Pick<DraftInput, "target" | "loc" | "
 /** 向けた先ごとの、予約した下書きの保存 */
 const draftTimers = new Map<string, number>();
 
+/** 読み込み済みの下書きを、保存する中身に置き換える。書き換えの通知を待たずに、同じ向けた先の入力欄を開き直したときに表示する */
+const cacheDraft = ({ queryClient, draft }: { queryClient: QueryClient; draft: DraftInput }): void => {
+  queryClient.setQueryData(commentsQuery().queryKey, (current) => {
+    if (current?.status !== 200) return current;
+    const { drafts = [] } = current.data as { drafts?: DraftInput[] };
+    const others = drafts.filter((one) => draftKey(one) !== draftKey(draft));
+    return { ...current, data: { ...current.data, drafts: draft.body === "" ? others : [...others, draft] } };
+  });
+};
+
 /** 下書きを送信する。保てなかったときは画面に出さない（入力欄の中身は残り、次の入力か溜めたときに再送信する） */
-const sendDraft = (draft: DraftInput): void => {
+const sendDraft = ({ queryClient, draft }: { queryClient: QueryClient; draft: DraftInput }): void => {
+  cacheDraft({ queryClient, draft });
   saveDraft(draft).catch(() => undefined);
 };
 
@@ -75,19 +86,21 @@ export const useSendComments = () => {
 };
 
 /** 下書きの保存を予約する関数（入力が止まって 500ms 後に `PUT /api/drafts`。向けた先ごとに待ちを分ける）。入力欄を離れたときは `now` を真にしてすぐ送信する */
-export const useSaveDraft = () =>
-  useCallback(({ draft, now = false }: { draft: DraftInput; now?: boolean }) => {
+export const useSaveDraft = () => {
+  const queryClient = useQueryClient();
+  return useCallback(({ draft, now = false }: { draft: DraftInput; now?: boolean }) => {
     const key = draftKey(draft);
     cancelDraft(key);
     if (now) {
-      sendDraft(draft);
+      sendDraft({ queryClient, draft });
       return;
     }
     draftTimers.set(
       key,
       window.setTimeout(() => {
         draftTimers.delete(key);
-        sendDraft(draft);
+        sendDraft({ queryClient, draft });
       }, DRAFT_SAVE_DELAY_MS),
     );
-  }, []);
+  }, [queryClient]);
+};

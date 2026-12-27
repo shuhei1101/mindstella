@@ -44,6 +44,17 @@ from preview_locate_helpers import (
     WIDE_SIZE,
     assert_moves_from_located,
 )
+from preview_pager_helpers import (
+    PAGE_SIZE,
+    PAGER_SIZE,
+    TABLE_ROWS,
+    TWO_PAGES,
+    assert_board_pager_turns,
+    assert_page_retained,
+    assert_pager_kept_at_bottom,
+    assert_pager_turns,
+    many_items,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import AXE_SCRIPT, assert_below_topbar, open_spa
 
@@ -600,3 +611,63 @@ def test_filter_focus_after_close(page: Page, write_preview: WritePreview, make_
     open_spa(page, write_preview(make_item("D-1")), "?tab=decisions")
     # 実行・検証
     assert_filter_focus_returns(page, way)
+
+
+# ─── 一覧のページ（#1072） ───
+
+
+def test_pager_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """表は 1 ページに 50 件を並べ、ページの切り替えを押すと、次のページを先頭から並べて履歴を 1 つ積む（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "D", TWO_PAGES))
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, url, "?tab=decisions&view=table&sort=id")
+    # 実行・検証
+    assert_pager_turns(page, "検討事項の一覧", TABLE_ROWS, TABLE_AREA, "D")
+
+
+def test_pager_position(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ページの切り替えを、行が少ないページでも画面の下端に留める（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "D", TWO_PAGES))
+    page.set_viewport_size(PAGER_SIZE)
+    # 実行
+    open_spa(page, url, "?tab=decisions&view=table")
+    # 検証
+    assert_pager_kept_at_bottom(page, "検討事項の一覧")
+
+
+@pytest.mark.parametrize("view", ["board", "table"])
+def test_pager_hidden_when_one_page(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str) -> None:
+    """検討事項が 50 件なら、どちらの表示形式でもページの切り替えを出さない（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(*many_items(make_item, "D", PAGE_SIZE, status="未決定")), f"?tab=decisions&view={view}")
+    # 検証
+    expect(page.locator("main [data-id='D-50']").first).to_be_attached()
+    expect(page.locator("[data-list-pager]")).to_have_count(0)
+
+
+def test_board_pager_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ボードは 51 件以上の状態の列にのみページの切り替えを出し、押すとその列のみを切り替える（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "D", TWO_PAGES, status="未決定"), make_item("D-52", status="保留"))
+    # 実行・検証
+    assert_board_pager_turns(page, url, "decisions", "D", many="未決定", few="保留")
+
+
+@pytest.mark.parametrize(
+    ("view", "view_name", "label", "params"),
+    [
+        pytest.param("table", "表", "検討事項の一覧", {"page": "2"}, id="table"),
+        pytest.param("board", "ボード", "未決定の列", {"page.未決定": "2"}, id="board"),
+    ],
+)
+def test_page_retained_state(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, view_name: str, label: str, params: dict[str, str]
+) -> None:
+    """表示形式ごとの今のページを、再読み込みとほかのタブからの移動の後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, write_preview(*many_items(make_item, "D", TWO_PAGES, status="未決定")), f"?tab=decisions&view={view}")
+    # 実行・検証
+    assert_page_retained(page, label, params, tab="decisions", view=view_name)

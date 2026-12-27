@@ -15,6 +15,14 @@ import yaml
 
 from json_values import as_dict, as_dicts, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
+from rule_file_helpers import (
+    LOCAL_RULE_FILE,
+    ORIGINAL_BODY,
+    ORIGINAL_PATH,
+    WORKSPACE_RULE_FILE,
+    link_original,
+    write_original,
+)
 from session_fixtures import HTTP_TIMEOUT_SEC, SessionWorld, wait_until
 from workspace_fixtures import LISTEN_HOST
 
@@ -149,8 +157,9 @@ def test_normal(session_world: SessionWorld) -> None:
             "outside_read": True,
         },
     ]
-    # 取り込むファイルを指定していないので CLAUDE.md を作らない
-    assert not (folder / "CLAUDE.md").exists()
+    # 取り込むファイルも原本の場所も指定していないので、2 つのルールのファイルを作らない
+    assert not (folder / WORKSPACE_RULE_FILE).exists()
+    assert not (folder / LOCAL_RULE_FILE).exists()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with cast("HTTPResponse", opener.open(as_str(body["url"]), timeout=10)) as response:
         assert response.status == 200
@@ -736,7 +745,7 @@ def _import_files(world: SessionWorld) -> tuple[Path, list[str]]:
 
 
 def test_normal_when_claude_md_imports_given(session_world: SessionWorld) -> None:
-    """記録を作った後に CLAUDE.md を作り、指定の順に @{パス} の行を記載する（正常系）。"""
+    """記録を作った後に CLAUDE.local.md を作り、指定の順に @{パス} の行を記載する（正常系）。"""
     # 準備
     world = session_world
     home, imports = _import_files(world)
@@ -748,13 +757,13 @@ def test_normal_when_claude_md_imports_given(session_world: SessionWorld) -> Non
     )
     # 検証
     assert (status, body["result"]) == (201, "created"), body
-    assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == "".join(
+    assert (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8") == "".join(
         f"@{path}\n" for path in imports
     )
 
 
 def test_normal_when_already_open_with_claude_md_imports(session_world: SessionWorld) -> None:
-    """記録・配信元の行・状態のフォルダの記録を変えずに、CLAUDE.md に無い @{パス} の行だけを先頭へ追加する（正常系）。"""
+    """記録・配信元の行・状態のフォルダの記録を変えずに、CLAUDE.local.md に無い @{パス} の行だけを先頭へ追加する（正常系）。"""
     # 準備
     world = session_world
     home, imports = _import_files(world)
@@ -762,7 +771,7 @@ def test_normal_when_already_open_with_claude_md_imports(session_world: SessionW
     created = world.create_workspace(mcp_config=MCP_CONFIG)
     folder = world.folder()
     rest = f"@{imports[0]}\n# 決まり\n\n本文\n"
-    (folder / "CLAUDE.md").write_text(rest, encoding="utf-8")
+    (folder / LOCAL_RULE_FILE).write_text(rest, encoding="utf-8")
     config_path = folder / ".mindstella" / "config.yaml"
     before = (config_path.read_bytes(), _launch_json(world, as_str(created["id"])))
     world.pi.requests.clear()
@@ -772,7 +781,7 @@ def test_normal_when_already_open_with_claude_md_imports(session_world: SessionW
     )
     # 検証
     assert (status, body["result"]) == (200, "already_open"), body
-    text = (folder / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8")
     assert text == f"@{imports[1]}\n" + rest
     assert text.splitlines().count(f"@{imports[0]}") == 1
     assert (config_path.read_bytes(), _launch_json(world, as_str(created["id"]))) == before
@@ -784,6 +793,11 @@ def _relative_import(_root: Path) -> str:
     return "rules.md"
 
 
+def _import_with_space(root: Path) -> str:
+    """空白を含む絶対パスを返却する。"""
+    return str(root / "my rules.md")
+
+
 def _missing_import(root: Path) -> str:
     """無いファイルの絶対パスを返却する。"""
     return str(root / "no-such.md")
@@ -793,6 +807,7 @@ def _missing_import(root: Path) -> str:
     ("make_path", "expected_status"),
     [
         pytest.param(_relative_import, 400, id="relative"),
+        pytest.param(_import_with_space, 400, id="with-space"),
         pytest.param(_missing_import, 422, id="missing-file"),
     ],
 )
@@ -813,6 +828,199 @@ def test_error_when_claude_md_import_invalid(
     assert (status, body["stage"]) == (expected_status, "claude_md_imports"), body
     assert path in as_str(body["detail"])
     assert not (folder / ".mindstella").exists()
-    assert not (folder / "CLAUDE.md").exists()
+    assert not (folder / LOCAL_RULE_FILE).exists()
     assert not (world.state_root / "workspaces").exists()
     assert world.pi.changes() == []
+
+
+def test_normal_when_local_rule_linked_with_claude_md_imports(session_world: SessionWorld) -> None:
+    """CLAUDE.local.md がほかのファイルを指すリンクなら、リンクを残して向き先に取り込みの行を追加する（正常系）。"""
+    # 準備
+    world = session_world
+    home, imports = _import_files(world)
+    world.start({"HOME": str(home)})
+    world.create_workspace()
+    folder = world.folder()
+    outside = world.root / "outside.md"
+    rest = "# 決まり\n\n本文\n"
+    outside.write_text(rest, encoding="utf-8")
+    (folder / LOCAL_RULE_FILE).symlink_to(outside)
+    # 実行
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder), "claude_md_imports": imports})
+    # 検証
+    assert (status, body["result"]) == (200, "already_open"), body
+    assert (folder / LOCAL_RULE_FILE).readlink() == outside
+    assert outside.read_text(encoding="utf-8") == f"@{imports[0]}\n@{imports[1]}\n{rest}"
+
+
+# 端末の設定の repository.path に記載する、HOME から始まる場所と、HOME からの相対パス
+REPOSITORY_SETTING = "repository:\n  path: ~/repo/mindstella\n"
+REPOSITORY_FOLDER = Path("repo/mindstella")
+
+# 原本へのリンクを配置しなかったときのログのイベント名
+LINK_SKIPPED_EVENT = "mindstella.workspace.workspace_rule_link_skipped"
+
+
+def _start_with_repository(world: SessionWorld) -> Path:
+    """端末の設定に原本の場所を記載し、HOME を一時フォルダにして常駐サーバーを起動して、リポジトリの代わりのフォルダを返却する。"""
+    home = world.root / "home"
+    home.mkdir(exist_ok=True)
+    world.write_home_settings(REPOSITORY_SETTING)
+    world.start({"HOME": str(home)})
+    return home / REPOSITORY_FOLDER
+
+
+def _closed_workspace(world: SessionWorld) -> Path:
+    """記録があり、開いていないワークスペースを作り、そのフォルダを返却する。"""
+    workspace_id = as_str(world.create_workspace()["id"])
+    closed_status, closed = world.api("POST", f"/workspaces/{workspace_id}/close")
+    assert closed_status == 200, closed
+    status, body = world.api("DELETE", f"/workspaces/{workspace_id}")
+    assert status == 200, body
+    return world.folder()
+
+
+def test_normal_when_workspace_rule_linked(session_world: SessionWorld) -> None:
+    """端末の設定に原本の場所があれば、CLAUDE.md を原本へのリンクとして配置し、呼ぶ側の指定は CLAUDE.local.md に記載する（正常系）。"""
+    # 準備
+    world = session_world
+    original = write_original(_start_with_repository(world))
+    shared = world.root / "rules.md"
+    shared.write_text("# 共有の決まり\n", encoding="utf-8")
+    folder = world.folder()
+    # 実行
+    created_status, created = world.api("POST", "/workspaces", {"folder": str(folder), "claude_md_imports": [str(shared)]})
+    first = ((folder / WORKSPACE_RULE_FILE).readlink(), (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8"))
+    opened_status, opened = world.api("POST", "/workspaces", {"folder": str(folder)})
+    second = ((folder / WORKSPACE_RULE_FILE).readlink(), (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8"))
+    # 検証
+    assert (created_status, created["result"]) == (201, "created"), created
+    assert (opened_status, opened["result"]) == (200, "already_open"), opened
+    assert first == (original, f"@{shared}\n")
+    assert second == first
+    assert original.read_text(encoding="utf-8") == ORIGINAL_BODY
+
+
+def _keep_old_original(_original: Path) -> None:
+    """変更前の場所の原本を残す。"""
+
+
+def _delete_old_original(original: Path) -> None:
+    """変更前の場所の原本を削除する。"""
+    original.unlink()
+
+
+@pytest.mark.parametrize(
+    ("prepare_old", "old_body"),
+    [
+        pytest.param(_keep_old_original, "# 変更前の原本\n", id="old-exists"),
+        pytest.param(_delete_old_original, None, id="old-missing"),
+    ],
+)
+def test_normal_when_workspace_rule_path_changed(
+    session_world: SessionWorld, prepare_old: Callable[[Path], None], old_body: str | None
+) -> None:
+    """変更前の場所の原本を指すリンクを、変更後の原本へのリンクに置き換える（正常系）。"""
+    # 準備
+    world = session_world
+    repository = _start_with_repository(world)
+    folder = _closed_workspace(world)
+    old_original = link_original(folder, world.root / "old", "# 変更前の原本\n")
+    prepare_old(old_original)
+    original = write_original(repository)
+    (folder / LOCAL_RULE_FILE).write_text("- 決まり\n", encoding="utf-8")
+    # 実行
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
+    # 検証
+    assert (status, body["result"]) == (200, "opened"), body
+    assert (folder / WORKSPACE_RULE_FILE).readlink() == original
+    assert (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8") == "- 決まり\n"
+    assert _text_or_none(old_original) == old_body
+
+
+def _text_or_none(path: Path) -> str | None:
+    """ファイルの中身を返却する。無ければ None。"""
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+def _original_missing(_folder: Path, _repository: Path) -> None:
+    """原本のファイルを作らない。"""
+
+
+def _user_file(folder: Path, repository: Path) -> None:
+    """直下の CLAUDE.md を通常のファイルにする。"""
+    write_original(repository)
+    (folder / WORKSPACE_RULE_FILE).write_text("# 家計簿アプリ\n", encoding="utf-8")
+
+
+def _other_link(folder: Path, repository: Path) -> None:
+    """直下の CLAUDE.md を、ほかのファイルを指すリンクにする。"""
+    write_original(repository)
+    (repository / "other.md").write_text("# 別の決まり\n", encoding="utf-8")
+    (folder / WORKSPACE_RULE_FILE).symlink_to(repository / "other.md")
+
+
+def _claude_md_state(folder: Path) -> tuple[bool, Path | None, str | None]:
+    """直下の CLAUDE.md の有無・リンクの向き先・中身を返却する。"""
+    path = folder / WORKSPACE_RULE_FILE
+    return path.exists(), path.readlink() if path.is_symlink() else None, _text_or_none(path)
+
+
+@pytest.mark.parametrize(
+    ("place", "reason"),
+    [
+        pytest.param(_original_missing, "original_missing", id="original-missing"),
+        pytest.param(_user_file, "user_file", id="user-file"),
+        pytest.param(_other_link, "other_link", id="other-link"),
+    ],
+)
+def test_normal_when_workspace_rule_not_linkable(
+    session_world: SessionWorld, place: Callable[[Path, Path], None], reason: str
+) -> None:
+    """原本が無いか、CLAUDE.md が利用者のファイルなら、変更せずに作成を続け、ログに記録する（正常系）。"""
+    # 準備
+    world = session_world
+    repository = _start_with_repository(world)
+    folder = _closed_workspace(world)
+    place(folder, repository)
+    before = _claude_md_state(folder)
+    # 実行
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
+    # 検証
+    assert (status, body["result"]) == (200, "opened"), body
+    assert _claude_md_state(folder) == before
+    original = repository / ORIGINAL_PATH
+    wait_until(
+        lambda: [
+            line
+            for line in world.servers[0].stderr_text().splitlines()
+            if LINK_SKIPPED_EVENT in line and f"original={original} reason={reason}" in line
+        ]
+    )
+
+
+def test_normal_when_migration_kept_files(session_world: SessionWorld) -> None:
+    """改名しなかった CLAUDE.md と残っている rules.yaml を、応答と状態のフォルダの報告に載せる（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    folder = _closed_workspace(world)
+    records = folder / ".mindstella"
+    (records / "mindstella-version.ini").write_text("v0.14.0\n18\n", encoding="utf-8")
+    kept = {folder / WORKSPACE_RULE_FILE: "# 家計簿アプリ\n", records / "rules.yaml": "rules:\n  - content: 案は 3 つまで\n"}
+    for path, text in kept.items():
+        path.write_text(text, encoding="utf-8")
+    # 実行
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
+    report_path = world.state_root / "workspaces" / as_str(body["id"]) / "migration.json"
+    report = report_path.read_bytes()
+    again_status, again = world.api("POST", "/workspaces", {"folder": str(folder)})
+    # 検証
+    assert (status, body["result"]) == (200, "opened"), body
+    files = as_dicts(as_dict(body["migration"])["kept_files"])
+    assert [entry["path"] for entry in files] == ["CLAUDE.md", ".mindstella/rules.yaml"]
+    assert all(entry["reason"] for entry in files)
+    assert as_dict(cast("object", json.loads(report)))["kept_files"] == files
+    assert {path: path.read_text(encoding="utf-8") for path in kept} == kept
+    assert (again_status, again["migration"]) == (200, None), again
+    assert report_path.read_bytes() == report

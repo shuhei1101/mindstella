@@ -40,15 +40,34 @@ export const NEW_ID_PREFIX = "new-";
 /** 設定の編集の向け先 */
 export const SETTINGS_TARGET = "settings";
 
-/** ワークスペースの直下の CLAUDE.local.md の編集の向け先 */
+/** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の編集とコメントの向け先 */
 export const WORKSPACE_RULE_TARGET = "workspace-rule";
 
-/** 直下の CLAUDE.local.md のほかの CLAUDE.md へのコメントの向け先の頭（後ろに一覧の `id` が続く） */
+/** ローカルルール（ワークスペースの直下の CLAUDE.local.md）の編集とコメントの向け先 */
+export const LOCAL_RULE_TARGET = "local-rule";
+
+/** 直下の 2 つのほかの CLAUDE.md の編集とコメントの向け先の頭（後ろに一覧の `id` が続く） */
 export const CLAUDE_MD_TARGET_PREFIX = "claude-md:";
 
-/** コメント・スレッドの向けた先に出す文字（項目は ID。CLAUDE.md は、一覧を参照できない場合の名前） */
+/** ワークスペースの直下の 2 つのファイル（`local` はローカルルール、`workspace` はワークスペースルール）。一覧の `id` と同じ値 */
+export type RuleKey = "local" | "workspace";
+
+/** 直下のファイルごとの、編集・コメントの向け先と、ファイル名と、呼び名 */
+export const RULES = {
+  local: { target: LOCAL_RULE_TARGET, file: "CLAUDE.local.md", title: "ローカルルール" },
+  workspace: { target: WORKSPACE_RULE_TARGET, file: "CLAUDE.md", title: "ワークスペースルール" },
+} as const satisfies Record<RuleKey, { target: string; file: string; title: string }>;
+
+/** 全てのルール */
+export const RULE_KEYS = Object.keys(RULES) as RuleKey[];
+
+/** 向けた先の値が指すルール。項目の ID なら null */
+export const ruleKeyOf = (target: string): RuleKey | null => RULE_KEYS.find((rule) => RULES[rule].target === target) ?? null;
+
+/** コメント・スレッドの向けた先に出す文字（直下の 2 つはファイル名、項目は ID。ほかの CLAUDE.md は、一覧を参照できない場合の名前） */
 export const targetLabel = (target: string): string => {
-  if (target === WORKSPACE_RULE_TARGET) return "CLAUDE.local.md";
+  const rule = ruleKeyOf(target);
+  if (rule !== null) return RULES[rule].file;
   return target.startsWith(CLAUDE_MD_TARGET_PREFIX) ? "CLAUDE.md" : target;
 };
 

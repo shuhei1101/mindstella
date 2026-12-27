@@ -1,0 +1,1236 @@
+# 単体テスト（Red）
+
+対象の commit: 7c02a634f46c3a6178ab4975e2b682e48bd23849
+実行した時点のテストコードは、この commit から `tests/files.yml`・`frontend/files.yml` の行の追加と、
+`test_main_when_external_access_set` の設定のフォルダの隔離（利用者の端末の設定を参照していた。origin/develop でも同じ理由で失敗する）を除いたもの。
+フロントは、実装が無いことによる待ちの時間切れを短くするため、--testTimeout=4000 を付けて実行した。
+
+## fail の理由
+
+全て、実装が無いこと（関数・モジュール・引数・URL の値が無い、前の値を返却する）による。
+
+## 実装の前から pass したテスト
+
+作業ブランチに既にある振る舞い（モックとして実装した画面）を確認しているもの:
+
+- 『paging』の test_page_count_of・test_page_of・test_pages_having: frontend/src/shared/core/paging.ts（commit 2276fad9）
+- 『list-pager』の全て: frontend/src/shared/components/list-pager.tsx（commit 2276fad9・6b84db9e・5fb6606e・48d7b74e）
+- 『board』の test_board_when_paged・test_board_when_page_turned（no_request）・test_board_when_open_from_other_page: frontend/src/shared/components/board.tsx（commit 2276fad9・6b84db9e）
+- 『comments』の test_review_label_when_target・『edits』の test_target_label・thread-row / send-form の when_rule: frontend/src/shared/core/edits.ts の targetLabel（commit 291483a0）
+- 『settings_update.py』の test_merge_settings_when_feedback_check: 設定のキーを丸ごと置き換える既存の処理（origin/develop）
+- 『workspaces.py』『edits.py』などの、値の名前のみが異なる確認: 既存の処理（origin/develop）
+
+## pytest tests/unit --continue-on-collection-errors -v
+
+============================= test session starts ==============================
+tests/unit/scripts/test_backup.py::test_take_backup_when_workspace_rule[file] FAILED [  0%]
+tests/unit/scripts/test_backup.py::test_take_backup_when_workspace_rule[link] FAILED [  0%]
+tests/unit/scripts/test_backup.py::test_take_backup_when_workspace_rule[broken_link] FAILED [  0%]
+tests/unit/scripts/test_backup.py::test_restore_backup_when_rule_moved[copy] FAILED [  0%]
+tests/unit/scripts/test_backup.py::test_restore_backup_when_rule_moved[git_ignored] FAILED [  1%]
+tests/unit/scripts/test_body_check.py::test_inspect_bodies FAILED        [  1%]
+tests/unit/scripts/test_checker.py::test_check_workspace_when_rule_thread FAILED [  9%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[common] FAILED [ 10%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[both] FAILED [ 10%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[session_only] FAILED [ 10%]
+tests/unit/scripts/test_claude_input.py::test_enter_when_pane_lock FAILED [ 10%]
+tests/unit/scripts/test_claude_input.py::test_input_text_when_turn_prompt FAILED [ 11%]
+tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_turn_prompt FAILED [ 12%]
+tests/unit/scripts/test_comments.py::test_add_comment_when_rule[local-location] FAILED [ 16%]
+tests/unit/scripts/test_comments.py::test_add_comment_when_rule[local-whole] FAILED [ 16%]
+tests/unit/scripts/test_comments.py::test_add_comment_when_rule_invalid[local-value_location] FAILED [ 16%]
+tests/unit/scripts/test_comments.py::test_add_comment_when_rule_invalid[local-choice] FAILED [ 16%]
+tests/unit/scripts/test_comments.py::test_add_comment_when_rule_stale[local] FAILED [ 16%]
+tests/unit/scripts/test_comments.py::test_save_draft_when_rule[local] FAILED [ 17%]
+tests/unit/scripts/test_comments.py::test_save_draft_when_rule[workspace] FAILED [ 17%]
+tests/unit/scripts/test_comments.py::test_send_comments_when_rule[local] FAILED [ 17%]
+tests/unit/scripts/test_comments.py::test_list_review_when_rule[local] FAILED [ 17%]
+tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule FAILED   [ 19%]
+tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_reverted FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[key] FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[value] FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[item_remove] FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[workspace_rule] FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_with_ai_pending FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_with_items FAILED [ 19%]
+tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_changed FAILED [ 19%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[trailing_slash] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[absolute] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[missing] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[empty] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[relative] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[blank] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[backslash] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[number] FAILED [ 31%]
+tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[not_mapping] FAILED [ 31%]
+tests/unit/scripts/test_locations.py::test_check_rule_location[local] FAILED [ 36%]
+tests/unit/scripts/test_locations.py::test_check_rule_location[workspace] FAILED [ 36%]
+tests/unit/scripts/test_locations.py::test_check_rule_location[other_file] FAILED [ 36%]
+tests/unit/scripts/test_locations.py::test_check_rule_location_when_missing FAILED [ 36%]
+tests/unit/scripts/test_mdmark_cli.py::test_prepare_cli_when_not_declared FAILED [ 38%]
+tests/unit/scripts/test_mdmark_cli.py::test_install FAILED               [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_install_when_failed[no-package] FAILED [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[declared] FAILED [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[other] FAILED   [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[text] FAILED    [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[missing] FAILED [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_declares_cli_when_unreadable[syntax] FAILED [ 39%]
+tests/unit/scripts/test_mdmark_cli.py::test_declares_cli_when_unreadable[list] FAILED [ 39%]
+tests/unit/scripts/test_migrator.py::test_migrate_when_kept_files FAILED [ 43%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[workspace_heading] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[imports_and_local_heading] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[imports_only] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[bom] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[description] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[heading_after_description] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[agents_only] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[relative_import] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[empty] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[not_utf8] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[folder] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[other_link] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[other_broken_link] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[local_file] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[local_broken_link] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[missing] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[original] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[original_missing] ERROR [ 44%]
+tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[again] ERROR [ 44%]
+tests/unit/scripts/test_read_point.py::test_save_migration_report_appends[with_kept_files] FAILED [ 50%]
+tests/unit/scripts/test_read_point.py::test_save_migration_report_appends[old_format] FAILED [ 50%]
+tests/unit/scripts/test_register.py::test_render_shell[zsh] SKIPPED      [ 54%]
+tests/unit/scripts/test_report_old_rules.py::test_migrate[one_rule] ERROR [ 56%]
+tests/unit/scripts/test_report_old_rules.py::test_migrate[not_yaml] ERROR [ 56%]
+tests/unit/scripts/test_report_old_rules.py::test_migrate[not_utf8] ERROR [ 56%]
+tests/unit/scripts/test_report_old_rules.py::test_migrate[no_rules] ERROR [ 56%]
+tests/unit/scripts/test_report_old_rules.py::test_migrate[empty] ERROR   [ 56%]
+tests/unit/scripts/test_report_old_rules.py::test_migrate[missing] ERROR [ 56%]
+tests/unit/scripts/test_resume_fallback.py::test_main FAILED             [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_resume[resume] FAILED [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_resume[startup] FAILED [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[no-settings] FAILED [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[settings-not-utf8] FAILED [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[no-row] FAILED [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[no-environ] FAILED [ 57%]
+tests/unit/scripts/test_resume_fallback.py::test_main_when_records_broken FAILED [ 57%]
+tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[add] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[rewrite] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[remove] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[file_to_link] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[link_target] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response[file] FAILED        [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response[linked] FAILED      [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response[missing] FAILED     [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response_when_linked_root FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[unknown] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[empty] FAILED [ 60%]
+tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[nested] FAILED [ 61%]
+tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[parent] FAILED [ 61%]
+tests/unit/scripts/test_serve.py::test_rule_response_when_unreadable FAILED [ 61%]
+tests/unit/scripts/test_server.py::test_main_when_external_access_set FAILED [ 66%]
+tests/unit/scripts/test_server.py::test_build_server_when_items_schema FAILED [ 68%]
+tests/unit/scripts/test_server.py::test_build_server_create_workspace_claude_md_imports_description FAILED [ 68%]
+tests/unit/scripts/test_sessions.py::test_create_session_when_rule_source_configured[original] FAILED [ 71%]
+tests/unit/scripts/test_sessions.py::test_create_session_when_rule_source_configured[missing] FAILED [ 71%]
+tests/unit/scripts/test_sessions.py::test_restart_session_when_rule_source_configured FAILED [ 73%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[bool] FAILED [ 77%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[empty] FAILED [ 77%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[text] FAILED [ 77%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[unknown_key] FAILED [ 77%]
+tests/unit/scripts/test_startup.py::test_reconcile_before_listen FAILED  [ 79%]
+tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_old_rules_remain[one_rule] FAILED [ 79%]
+tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_old_rules_remain[missing] FAILED [ 80%]
+tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_isolated FAILED [ 80%]
+tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_ids_unreadable_log FAILED [ 80%]
+tests/unit/scripts/test_store.py::test_save_batch_when_local_rule FAILED [ 86%]
+tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_linked[file] FAILED [ 86%]
+tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_linked[missing_file] FAILED [ 86%]
+tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_link_failed[missing_folder] FAILED [ 86%]
+tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_link_failed[replace_failed] FAILED [ 86%]
+tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_write_failed FAILED [ 86%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports FAILED [ 95%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_already_open FAILED [ 95%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_invalid[blank] FAILED [ 95%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_write_failed FAILED [ 95%]
+tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports_error[unreadable_local_rule] FAILED [ 96%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[created] FAILED [ 96%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[already_open] FAILED [ 96%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[original_missing] FAILED [ 96%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[user_file] FAILED [ 96%]
+tests/unit/scripts/test_workspaces.py::test_create_workspace_when_migrated_with_rule_source FAILED [ 96%]
+tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist FAILED [ 98%]
+==================================== ERRORS ====================================
+_____________ ERROR collecting tests/unit/scripts/test_commands.py _____________
+E   ImportError: cannot import name 'FeedbackItem' from 'tool_inputs' (/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/scripts/tool_inputs.py)
+___________ ERROR collecting tests/unit/scripts/test_prompt_files.py ___________
+E   ModuleNotFoundError: No module named 'prompt_files'
+______________ ERROR collecting tests/unit/scripts/test_resume.py ______________
+E   ModuleNotFoundError: No module named 'prompt_files'
+_____________ ERROR collecting tests/unit/scripts/test_threads.py ______________
+E   ImportError: cannot import name 'FeedbackTargetMissingError' from 'errors' (/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/scripts/errors.py)
+__________ ERROR collecting tests/unit/scripts/test_workspace_rule.py __________
+E   ImportError: cannot import name 'RuleUnreadableError' from 'errors' (/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/scripts/errors.py)
+______________ ERROR at setup of test_migrate[workspace_heading] _______________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+__________ ERROR at setup of test_migrate[imports_and_local_heading] ___________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_________________ ERROR at setup of test_migrate[imports_only] _________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_____________________ ERROR at setup of test_migrate[bom] ______________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+____________ ERROR at setup of test_migrate_when_kept[description] _____________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_____ ERROR at setup of test_migrate_when_kept[heading_after_description] ______
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+____________ ERROR at setup of test_migrate_when_kept[agents_only] _____________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+__________ ERROR at setup of test_migrate_when_kept[relative_import] ___________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_______________ ERROR at setup of test_migrate_when_kept[empty] ________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+______________ ERROR at setup of test_migrate_when_kept[not_utf8] ______________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_______________ ERROR at setup of test_migrate_when_kept[folder] _______________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_____________ ERROR at setup of test_migrate_when_kept[other_link] _____________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_________ ERROR at setup of test_migrate_when_kept[other_broken_link] __________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_____________ ERROR at setup of test_migrate_when_kept[local_file] _____________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_________ ERROR at setup of test_migrate_when_kept[local_broken_link] __________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+_____________ ERROR at setup of test_migrate_when_nothing[missing] _____________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+____________ ERROR at setup of test_migrate_when_nothing[original] _____________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+________ ERROR at setup of test_migrate_when_nothing[original_missing] _________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+______________ ERROR at setup of test_migrate_when_nothing[again] ______________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py'
+___________________ ERROR at setup of test_migrate[one_rule] ___________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py'
+___________________ ERROR at setup of test_migrate[not_yaml] ___________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py'
+___________________ ERROR at setup of test_migrate[not_utf8] ___________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py'
+___________________ ERROR at setup of test_migrate[no_rules] ___________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py'
+____________________ ERROR at setup of test_migrate[empty] _____________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py'
+___________________ ERROR at setup of test_migrate[missing] ____________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py'
+=================================== FAILURES ===================================
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-4599/test_take_backup_when_workspac0/workspace.before-v0.3.0/CLAUDE.md'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-4599/test_take_backup_when_workspac1/workspace.before-v0.3.0/CLAUDE.md'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-4599/test_take_backup_when_workspac2/workspace.before-v0.3.0/CLAUDE.md'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-4599/test_restore_backup_when_rule_0/repo/ws/CLAUDE.md'
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = (PosixPath('/tmp/pytest-of-shuhei2441/pytest-4599/test_restore_backup_when_rule_2/repo/ws') / 'CLAUDE.local.md').exists
+E       KeyError: 'check'
+E       AssertionError: assert [Problem(kind... local-rule')] == []
+E         
+E         Left contains one more item: Problem(kind='broken_ref', file='.mindstella/threads.yaml', id='TH-1', key='target', detail='存在しない ID: local-rule')
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     Problem(...
+E         
+E         ...Full output truncated (7 lines hidden), use '-vv' to show
+E       KeyError: 'turn_prompt'
+E       KeyError: 'turn_prompt'
+E       KeyError: 'turn_prompt'
+E       TypeError: test_enter_when_pane_lock.<locals>._enter_to_claude() got an unexpected keyword argument 'rules'
+E       TypeError: input_text() got an unexpected keyword argument 'turn_prompt'
+E       TypeError: enter_to_claude() got an unexpected keyword argument 'turn_prompt'
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.CommentConflictError: 送信できない書き込みが 1 件あります
+E       AssertionError: assert [('C-1', None)] == [('C-1', 'CLAUDE.local.md')]
+E         
+E         At index 0 diff: ('C-1', None) != ('C-1', 'CLAUDE.local.md')
+E         
+E         Full diff:
+E           [
+E               (
+E                   'C-1',...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.EditNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.EditNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.EditNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.EditNotFoundError: 項目がありません: local-rule
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+E           errors.EditNotFoundError: 項目がありません: local-rule
+E       Failed: DID NOT RAISE EditInvalidError
+E           errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+E           errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+E           errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+E       AssertionError: assert [('E-1', 'missing')] == [('E-1', 'changed')]
+E         
+E         At index 0 diff: ('E-1', 'missing') != ('E-1', 'changed')
+E         
+E         Full diff:
+E           [
+E               (
+E                   'E-1',...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+E       AttributeError: 'HomeSettings' object has no attribute 'repository_path'
+E       AttributeError: 'HomeSettings' object has no attribute 'repository_path'
+E       AttributeError: 'HomeSettings' object has no attribute 'repository_path'
+E       AttributeError: 'HomeSettings' object has no attribute 'repository_path'
+E       Failed: DID NOT RAISE InvalidSettingsError
+E       Failed: DID NOT RAISE InvalidSettingsError
+E       Failed: DID NOT RAISE InvalidSettingsError
+E       Failed: DID NOT RAISE InvalidSettingsError
+E       Failed: DID NOT RAISE InvalidSettingsError
+E       AttributeError: module 'locations' has no attribute 'check_rule_location'. Did you mean: 'check_location'?
+E       AttributeError: module 'locations' has no attribute 'check_rule_location'. Did you mean: 'check_location'?
+E       AttributeError: module 'locations' has no attribute 'check_rule_location'. Did you mean: 'check_location'?
+E       AttributeError: module 'locations' has no attribute 'check_rule_location'. Did you mean: 'check_location'?
+E           mdmark_cli.CliFailedError: mdmark の CLI を取得できません: node_modules/@shuhei_nishikawa/mdmark/dist/cli.js がありません
+E       AssertionError: assert ['@shuhei_nis...build@0.28.2'] == ['@shuhei_nis...dmark@0.17.3']
+E         
+E         Left contains 2 more items, first extra item: 'yaml@2.9.1'
+E         
+E         Full diff:
+E           [
+E               '@shuhei_nishikawa/mdmark@0.17.3',
+E         +     'yaml@2.9.1',
+E         +     'esbuild@0.28.2',
+E           ]
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'package.json'
+E         Actual message: 'mdmark の CLI を取得できません: node_modules/@shuhei_nishikawa/mdmark/dist/cli.js がありません'
+E       AttributeError: module 'mdmark_cli' has no attribute '_declares_cli'
+E       AttributeError: module 'mdmark_cli' has no attribute '_declares_cli'
+E       AttributeError: module 'mdmark_cli' has no attribute '_declares_cli'
+E       AttributeError: module 'mdmark_cli' has no attribute '_declares_cli'
+E           AttributeError: module 'mdmark_cli' has no attribute '_declares_cli'
+E           AttributeError: module 'mdmark_cli' has no attribute '_declares_cli'
+E       AttributeError: 'MigrationReport' object has no attribute 'kept_files'
+E       AssertionError: assert {'not_carried...'workspace'}]} == {'not_carried...'決まりが残っている'}]}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'kept_files': [{'path': 'CLAUDE.md', 'reason': 'ほかのファイルを指すリンク'},
+E                         {'path': '.mindstella/rules.yaml', 'reason': '決まりが残っている'}]}
+E         
+E         Full diff:...
+E         
+E         ...Full output truncated (31 lines hidden), use '-vv' to show
+E       AssertionError: assert {'not_carried...'workspace'}]} == {'not_carried...'決まりが残っている'}]}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'kept_files': [{'path': 'CLAUDE.md', 'reason': 'ほかのファイルを指すリンク'},
+E                         {'path': '.mindstella/rules.yaml', 'reason': '決まりが残っている'}]}
+E         
+E         Full diff:...
+E         
+E         ...Full output truncated (31 lines hidden), use '-vv' to show
+E       ValueError: substring not found
+E       assert False
+E        +  where False = all(<generator object test_main_when_resume.<locals>.<genexpr> at 0x74b08b3b6c00>)
+E       assert False
+E        +  where False = all(<generator object test_main_when_resume.<locals>.<genexpr> at 0x74b08b3b7ae0>)
+E       AssertionError: assert '共通 R1' in 'これは MindStella のセッションです。利用者はこのセッションのターミナルを見ず、質問・確認・知らせは記録とプレビューのスレッドで受け取ります。\n記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローにあります。次は mindstella/startup を参照して先に進めます。\n手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにし、利用者が既読で返信のないオープンのスレッドを 1 件ずつクローズにするか理由つきで残すか（`set_thread_status`）を決めてから呼びます。どちらかが残っていると拒まれます。\n毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.md（ワークスペースルール）を mindstella/record の工程「ワークスペースルールを保守する」のとおり見直し、決まりを追記・修正・削除します。\nMCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。\n\n圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。\n\n圧縮しました。\n\n常駐サーバーから再開の状況を取得できなかったため、取り込み待ちのコメントや変わった項目は含みません。\n取り込み待ちのコメントのスレッドは threads、利用者が案を選んだ検討事項は user_choices、前回参照した後に変わった項目は changes_since_read で取得してください。\n\n進め方の文書は、project-index の配信元 src の doc です。\n'
+E       AssertionError: assert '共通 R1' in 'これは MindStella のセッションです。利用者はこのセッションのターミナルを見ず、質問・確認・知らせは記録とプレビューのスレッドで受け取ります。\n記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローにあります。次は mindstella/startup を参照して先に進めます。\n手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにし、利用者が既読で返信のないオープンのスレッドを 1 件ずつクローズにするか理由つきで残すか（`set_thread_status`）を決めてから呼びます。どちらかが残っていると拒まれます。\n毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.md（ワークスペースルール）を mindstella/record の工程「ワークスペースルールを保守する」のとおり見直し、決まりを追記・修正・削除します。\nMCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。\n\n圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。\n\n圧縮しました。\n\n常駐サーバーから再開の状況を取得できなかったため、取り込み待ちのコメントや変わった項目は含みません。\n取り込み待ちのコメントのスレッドは threads、利用者が案を選んだ検討事項は user_choices、前回参照した後に変わった項目は changes_since_read で取得してください。\n\n進め方の文書は、project-index の配信元 src の doc です。\n'
+E       AssertionError: assert '共通 R1' in 'これは MindStella のセッションです。利用者はこのセッションのターミナルを見ず、質問・確認・知らせは記録とプレビューのスレッドで受け取ります。\n記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローにあります。次は mindstella/startup を参照して先に進めます。\n手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにし、利用者が既読で返信のないオープンのスレッドを 1 件ずつクローズにするか理由つきで残すか（`set_thread_status`）を決めてから呼びます。どちらかが残っていると拒まれます。\n毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.md（ワークスペースルール）を mindstella/record の工程「ワークスペースルールを保守する」のとおり見直し、決まりを追記・修正・削除します。\nMCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。\n\n圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。\n\n圧縮しました。\n\n常駐サーバーから再開の状況を取得できなかったため、取り込み待ちのコメントや変わった項目は含みません。\n取り込み待ちのコメントのスレッドは threads、利用者が案を選んだ検討事項は user_choices、前回参照した後に変わった項目は changes_since_read で取得してください。\n\n進め方の文書は、project-index の配信元 src の doc です。\n'
+E       AssertionError: assert '共通 R1' in 'これは MindStella のセッションです。利用者はこのセッションのターミナルを見ず、質問・確認・知らせは記録とプレビューのスレッドで受け取ります。\n記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローにあります。次は mindstella/startup を参照して先に進めます。\n手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにし、利用者が既読で返信のないオープンのスレッドを 1 件ずつクローズにするか理由つきで残すか（`set_thread_status`）を決めてから呼びます。どちらかが残っていると拒まれます。\n毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.md（ワークスペースルール）を mindstella/record の工程「ワークスペースルールを保守する」のとおり見直し、決まりを追記・修正・削除します。\nMCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。\n\n圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。\n\n圧縮しました。\n\n常駐サーバーから再開の状況を取得できなかったため、取り込み待ちのコメントや変わった項目は含みません。\n取り込み待ちのコメントのスレッドは threads、利用者が案を選んだ検討事項は user_choices、前回参照した後に変わった項目は changes_since_read で取得してください。\n\n進め方の文書は、project-index の配信元 src の doc です。\n'
+E       assert False
+E        +  where False = all(<generator object test_main_when_records_broken.<locals>.<genexpr> at 0x74b08b1cfca0>)
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1798341024868020702:68|decisions.yaml:1798341024868020702:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-' != 'changes.yaml:-|config.yaml:1798341024868020702:68|decisions.yaml:1798341024868020702:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-'
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1798341024905966307:68|decisions.yaml:1798341024905966307:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-' != 'changes.yaml:-|config.yaml:1798341024905966307:68|decisions.yaml:1798341024905966307:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-'
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1798341024939695731:68|decisions.yaml:1798341024939695731:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-' != 'changes.yaml:-|config.yaml:1798341024939695731:68|decisions.yaml:1798341024939695731:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-'
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1798341024969208980:68|decisions.yaml:1798341024969208980:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:1000000000000000000:75' != 'changes.yaml:-|config.yaml:1798341024969208980:68|decisions.yaml:1798341024969208980:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:1000000000000000000:75'
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1798341024998722228:68|decisions.yaml:1798341024998722228:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:1000000000000000000:75' != 'changes.yaml:-|config.yaml:1798341024998722228:68|decisions.yaml:1798341024998722228:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:1000000000000000000:75'
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AttributeError: module 'serve' has no attribute 'rule_response'. Did you mean: 'write_response'?
+E       AssertionError: assert frozenset({'m...xample.test'}) == frozenset({'p...xample.test'})
+E         
+E         Extra items in the left set:
+E         'mindstella-app.shuhdev.com'
+E         
+E         Full diff:
+E           frozenset({
+E         +     'mindstella-app.shuhdev.com',
+E               'preview.example.test',
+E           })
+E       KeyError: 'FeedbackItem'
+E       AssertionError: assert 'CLAUDE.local.md' in '直下の CLAUDE.md の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス）。まだ無い行だけを追加し、ほかの行は変えない'
+E        +  where '直下の CLAUDE.md の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス）。まだ無い行だけを追加し、ほかの行は変えない' = str('直下の CLAUDE.md の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス）。まだ無い行だけを追加し、ほかの行は変えない')
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       assert False
+E        +  where False = any(<generator object test_save_settings_when_feedback_check_invalid.<locals>.<genexpr> at 0x74b0829d43c0>)
+E       assert False
+E        +  where False = any(<generator object test_save_settings_when_feedback_check_invalid.<locals>.<genexpr> at 0x74b0829d44a0>)
+E       assert False
+E        +  where False = any(<generator object test_save_settings_when_feedback_check_invalid.<locals>.<genexpr> at 0x74b0829d4c80>)
+E       assert False
+E        +  where False = any(<generator object test_save_settings_when_feedback_check_invalid.<locals>.<genexpr> at 0x74b0829d5000>)
+E       AttributeError: module 'startup' has no attribute 'prompt_files'
+E       assert 0 == 1
+E        +  where 0 = len([])
+E       AssertionError: assert {'mindstella/...e3\x82\x8b\n'} == {}
+E         
+E         Left contains 1 more item:
+E         {'mindstella/rules.yaml': b'rules:\n  - content: \xe5\x88\xa9\xe7'
+E                                   b'\x94\xa8\xe8\x80\x85\xe3\x81\x8c\xe6\xb1\xba\xe3'
+E                                   b'\x82\x81\xe3\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3'
+E                                   b'\x83\xbb\xe7\xa2\xba\xe8\xaa\x8d\xe3\x81\x99\xe3'
+E                                   b'\x82\x8b\xe3\x81\x93\xe3\x81\xa8\xe3\x81\xaf\xe3'...
+E         
+E         ...Full output truncated (142 lines hidden), use '-vv' to show
+E       AttributeError: module 'startup' has no attribute 'prompt_files'
+E       AttributeError: module 'startup' has no attribute 'prompt_files'
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+E       TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-4599/test_create_workspace_claude_m0/allowed/家計簿/CLAUDE.local.md'
+E       AssertionError: assert '@/tmp/pytest...\n# ローカルルール\n' == '@/tmp/pytest...\n# ローカルルール\n'
+E         
+E         - @/tmp/pytest-of-shuhei2441/pytest-4599/test_create_workspace_claude_m1/共通2.md
+E           @/tmp/pytest-of-shuhei2441/pytest-4599/test_create_workspace_claude_m1/共通1.md
+E           # ローカルルール
+E       AssertionError: assert (422, 'claude_md_imports') == (400, 'claude_md_imports')
+E         
+E         At index 0 diff: 422 != 400
+E         
+E         Full diff:
+E           (
+E         -     400,
+E         ?      ^^...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+E       AttributeError: <module 'workspace_rule' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/plugins/mindstella/skills/mindmap/scripts/workspace_rule.py'> has no attribute 'update_local_rule_imports'
+E       Failed: DID NOT RAISE ApiError
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       TypeError: HomeSettings.__init__() got an unexpected keyword argument 'repository_path'
+E       AssertionError: assert [Mismatch(fil...n_doc'>), ...] == []
+E         
+E         Left contains 98 more items, first extra item: Mismatch(file='frontend/src/features/settings/workspace-rule/use-workspace-rule.ts', name='RuleKey', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>)
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     Mismatch(file='frontend/src/features/settings/workspace-rule/use-workspace-rule.ts', name='RuleKey', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>),...
+E         
+E         ...Full output truncated (98 lines hidden), use '-vv' to show
+=============================== warnings summary ===============================
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_backup.py::test_take_backup_when_workspace_rule[file]
+FAILED tests/unit/scripts/test_backup.py::test_take_backup_when_workspace_rule[link]
+FAILED tests/unit/scripts/test_backup.py::test_take_backup_when_workspace_rule[broken_link]
+FAILED tests/unit/scripts/test_backup.py::test_restore_backup_when_rule_moved[copy]
+FAILED tests/unit/scripts/test_backup.py::test_restore_backup_when_rule_moved[git_ignored]
+FAILED tests/unit/scripts/test_body_check.py::test_inspect_bodies - KeyError:...
+FAILED tests/unit/scripts/test_checker.py::test_check_workspace_when_rule_thread
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[common]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[both]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_turn_prompt[session_only]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_when_pane_lock - T...
+FAILED tests/unit/scripts/test_claude_input.py::test_input_text_when_turn_prompt
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_turn_prompt
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_rule[local-location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_rule[local-whole]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_rule_invalid[local-value_location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_rule_invalid[local-choice]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_rule_stale[local]
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_rule[local]
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_rule[workspace]
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_rule[local]
+FAILED tests/unit/scripts/test_comments.py::test_list_review_when_rule[local]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule - erro...
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_reverted
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[key]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[value]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[item_remove]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[workspace_rule]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule - er...
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_with_ai_pending
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_with_items
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_changed
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[trailing_slash]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[absolute]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[missing]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_repository_path[empty]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[relative]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[blank]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[backslash]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[number]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_repository_path_invalid[not_mapping]
+FAILED tests/unit/scripts/test_locations.py::test_check_rule_location[local]
+FAILED tests/unit/scripts/test_locations.py::test_check_rule_location[workspace]
+FAILED tests/unit/scripts/test_locations.py::test_check_rule_location[other_file]
+FAILED tests/unit/scripts/test_locations.py::test_check_rule_location_when_missing
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_prepare_cli_when_not_declared
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_install - AssertionError: ...
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_install_when_failed[no-package]
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[declared] - A...
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[other] - Attr...
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[text] - Attri...
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_declares_cli[missing] - At...
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_declares_cli_when_unreadable[syntax]
+FAILED tests/unit/scripts/test_mdmark_cli.py::test_declares_cli_when_unreadable[list]
+FAILED tests/unit/scripts/test_migrator.py::test_migrate_when_kept_files - At...
+FAILED tests/unit/scripts/test_read_point.py::test_save_migration_report_appends[with_kept_files]
+FAILED tests/unit/scripts/test_read_point.py::test_save_migration_report_appends[old_format]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main - ValueError: su...
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_resume[resume]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_resume[startup]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[no-settings]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[settings-not-utf8]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[no-row]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_workspace_unresolved[no-environ]
+FAILED tests/unit/scripts/test_resume_fallback.py::test_main_when_records_broken
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[add]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[rewrite]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[remove]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[file_to_link]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_when_rules_changed[link_target]
+FAILED tests/unit/scripts/test_serve.py::test_rule_response[file] - Attribute...
+FAILED tests/unit/scripts/test_serve.py::test_rule_response[linked] - Attribu...
+FAILED tests/unit/scripts/test_serve.py::test_rule_response[missing] - Attrib...
+FAILED tests/unit/scripts/test_serve.py::test_rule_response_when_linked_root
+FAILED tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[unknown]
+FAILED tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[empty]
+FAILED tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[nested]
+FAILED tests/unit/scripts/test_serve.py::test_rule_response_when_unknown[parent]
+FAILED tests/unit/scripts/test_serve.py::test_rule_response_when_unreadable
+FAILED tests/unit/scripts/test_server.py::test_main_when_external_access_set
+FAILED tests/unit/scripts/test_server.py::test_build_server_when_items_schema
+FAILED tests/unit/scripts/test_server.py::test_build_server_create_workspace_claude_md_imports_description
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_when_rule_source_configured[original]
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_when_rule_source_configured[missing]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_rule_source_configured
+FAILED tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[bool]
+FAILED tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[empty]
+FAILED tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[text]
+FAILED tests/unit/scripts/test_settings_update.py::test_save_settings_when_feedback_check_invalid[unknown_key]
+FAILED tests/unit/scripts/test_startup.py::test_reconcile_before_listen - Att...
+FAILED tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_old_rules_remain[one_rule]
+FAILED tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_old_rules_remain[missing]
+FAILED tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_isolated
+FAILED tests/unit/scripts/test_startup.py::test_reconcile_before_listen_when_ids_unreadable_log
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule - Ty...
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_linked[file]
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_linked[missing_file]
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_link_failed[missing_folder]
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_link_failed[replace_failed]
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_write_failed
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_already_open
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_invalid[blank]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_write_failed
+FAILED tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports_error[unreadable_local_rule]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[created]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[already_open]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[original_missing]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_when_rule_source_configured[user_file]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_when_migrated_with_rule_source
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+ERROR tests/unit/scripts/test_commands.py
+ERROR tests/unit/scripts/test_prompt_files.py
+ERROR tests/unit/scripts/test_resume.py
+ERROR tests/unit/scripts/test_threads.py
+ERROR tests/unit/scripts/test_workspace_rule.py
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[workspace_heading]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[imports_and_local_heading]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[imports_only]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate[bom]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[description]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[heading_after_description]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[agents_only]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[relative_import]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[empty]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[not_utf8]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[folder]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[other_link]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[other_broken_link]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[local_file]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_kept[local_broken_link]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[missing]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[original]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[original_missing]
+ERROR tests/unit/scripts/test_move_workspace_rule_to_local.py::test_migrate_when_nothing[again]
+ERROR tests/unit/scripts/test_report_old_rules.py::test_migrate[one_rule] - F...
+ERROR tests/unit/scripts/test_report_old_rules.py::test_migrate[not_yaml] - F...
+ERROR tests/unit/scripts/test_report_old_rules.py::test_migrate[not_utf8] - F...
+ERROR tests/unit/scripts/test_report_old_rules.py::test_migrate[no_rules] - F...
+ERROR tests/unit/scripts/test_report_old_rules.py::test_migrate[empty] - File...
+ERROR tests/unit/scripts/test_report_old_rules.py::test_migrate[missing] - Fi...
+= 111 failed, 2993 passed, 1 skipped, 5 warnings, 30 errors in 61.85s (0:01:01) =
+
+## npx vitest run --testTimeout=4000
+
+     × invalidate_preview 24ms
+     × parse_preview_search_when_page (2) 11ms
+     × parse_preview_search_when_page (2) 3ms
+     × parse_preview_search_when_page (pages) 4ms
+     × parse_search_string_when_pages 2ms
+     × default_view_of (tasks) 2ms
+     × default_view_of (docs) 2ms
+     × default_view_of (external) 2ms
+     × default_view_of (research) 1ms
+     × default_view_of (settings) 2ms
+     × default_view_of (undefined) 2ms
+     × normalize_search_when_page_mismatched (overview) 2ms
+     × normalize_search_when_page_mismatched (settings) 2ms
+     × normalize_search_when_page_mismatched (board) 2ms
+     × normalize_search_when_page_mismatched (table) 2ms
+     × normalize_search_when_page_mismatched (unknown_status) 2ms
+     × normalize_search_when_thread_page (closed) 2ms
+     × normalize_search_when_thread_page (pending) 2ms
+     × normalize_search_when_rule (old_value) 2ms
+     × normalize_search_when_rule (embedded) 3ms
+     × restore_voice (outdated_rule) 13ms
+     × use_screen_filters_when_saved_page (restored) 4ms
+     × use_screen_filters_when_saved_page (changed) 4ms
+     × check_voice_destination (local-rule) 10ms
+     × check_voice_destination (workspace-rule) 9ms
+     × board_when_page_turned (locating) 97ms
+     × read_screen_state_when_invalid 2ms
+     × write_screen_state 12ms
+     × write_screen_state_when_embedded 5ms
+     × write_screen_state_when_filters_changed (filters) 0ms
+     × write_screen_state_when_filters_changed (tag_match) 1ms
+     × write_screen_state_when_filters_changed (tag_expr) 0ms
+     × write_screen_state_when_filters_changed (same) 1ms
+     × write_screen_state_when_filters_changed (diff) 0ms
+     × drop_legacy_screen_state 3ms
+     × read_list_scroll_when_broken 1ms
+     × read_list_scroll_when_page_differs (same) 1ms
+     × read_list_scroll_when_page_differs (other) 0ms
+     × read_list_scroll_when_page_differs (first) 0ms
+     × read_list_scroll_when_page_differs (old_first) 1ms
+     × read_list_scroll_when_page_differs (old_second) 0ms
+     × write_list_scroll 1ms
+     × read_list_pages_when_broken (not_json) 0ms
+     × read_list_pages_when_broken (first_page) 0ms
+     × read_list_pages_when_broken (text) 0ms
+     × read_list_pages_when_broken (zero) 0ms
+     × write_list_pages 1ms
+     × write_list_pages_when_memory (storage_error) 1ms
+     × write_list_pages_when_memory (embedded) 1ms
+     × drop_list_pages (docs) 0ms
+     × drop_list_pages (null) 0ms
+     × page_patch_of (list) 3ms
+     × page_patch_of (list_first) 2ms
+     × page_patch_of (column) 1ms
+     × page_patch_of (column_first) 2ms
+     × fit_pages (over) 3ms
+     × fit_pages (to_first) 1ms
+     × fit_pages (fits) 1ms
+     × fit_pages (columns) 3ms
+     × use_list_scroll_when_page_differs (first) 6ms
+     × voice_destination_exists 7ms
+     × rule_key_of (local-rule) 3ms
+     × rule_key_of (workspace-rule) 2ms
+     × rule_key_of (D-1) 2ms
+     × rule_key_of (local) 2ms
+     × page_turn_of (R-50) 3ms
+     × page_turn_of (R-51) 2ms
+     × page_turn_of (R-99) 1ms
+     × page_turn_of (T-51) 2ms
+     × page_turn_of (T-60) 2ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × detail_panel_when_sibling_on_other_page (button) 4009ms
+     × detail_panel_when_sibling_on_other_page (key) 4007ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × thread_view_when_rule (local-rule) 65ms
+     × thread_view_when_rule (workspace-rule) 4004ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × use_preview_search_when_set_rule (local) 4015ms
+     × use_preview_search_when_set_rule (workspace) 4003ms
+     × use_preview_search_when_rule_in_trail 4002ms
+     × use_preview_search_when_tab_picked (setRule) 4003ms
+     × use_preview_search_when_open_voice_rule (/?id=D-1&panel=comments, local) 110ms
+     × use_preview_search_when_open_voice_rule (/?rule=workspace&panel=comments, local) 109ms
+     × use_preview_search_when_turn_page (turn) 107ms
+     × use_preview_search_when_turn_page (turn_first) 109ms
+     × use_preview_search_when_turn_page (column) 107ms
+     × use_preview_search_when_turn_page (show) 107ms
+     × use_preview_search_when_conditions_reset_page (setFilters) 108ms
+     × use_preview_search_when_conditions_reset_page (pushFilters) 109ms
+     × use_preview_search_when_conditions_reset_page (setTagMatch) 107ms
+     × use_preview_search_when_conditions_reset_page (pushTagMatch) 107ms
+     × use_preview_search_when_conditions_reset_page (setTagCondition) 107ms
+     × use_preview_search_when_conditions_reset_page (pushTagCondition) 107ms
+     × use_preview_search_when_conditions_reset_page (pushTagExpr) 108ms
+     × use_preview_search_when_conditions_reset_page (setSort) 107ms
+     × use_preview_search_when_conditions_reset_page (setTagCondition_keep) 107ms
+     × use_preview_search_when_conditions_reset_page (setSort_keep) 109ms
+     × use_preview_search_when_page_restored (setTab_docs) 2ms
+     × use_preview_search_when_page_restored (setTab_tasks) 2ms
+     × use_preview_search_when_page_restored (setTab_settings) 1ms
+     × use_preview_search_when_page_restored (openFromSearch) 2ms
+     × use_preview_search_when_page_restored (locateItem) 2ms
+     × use_preview_search_when_page_restored (openList) 1ms
+     × use_preview_search_when_page_restored (setView) 1ms
+     × use_preview_search_when_sibling_on_other_page 108ms
+     × use_preview_search_when_back_item_keeps_page 108ms
+     × use_preview_search_when_thread_page (thread) 110ms
+     × use_preview_search_when_thread_page (tpage) 4003ms
+     × use_preview_search_when_thread_page (openFromSearch) 107ms
+     × use_preview_search_when_thread_page (tstatus) 107ms
+     × use_preview_search_when_thread_page (ttag) 108ms
+     × use_preview_search_when_thread_page (close) 108ms
+     × use_preview_search_when_thread_page (display) 109ms
+     × use_preview_search_when_thread_page (setRule) 4004ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × review_view_when_rule (local-rule) 60ms
+     × review_view_when_rule (workspace-rule) 4007ms
+     × comments_panel_when_paged 4005ms
+     × comments_panel_when_page_out_of_range 4004ms
+     × comments_panel_when_last_page_closed 4019ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × workspace_settings_screen_when_feedback_check (missing) 4005ms
+     × workspace_settings_screen_when_feedback_check (off) 4003ms
+     × workspace_settings_screen_when_feedback_check (on) 53ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × docs_screen_when_paged (cards) 4009ms
+     × docs_screen_when_paged (board) 4018ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × pending_edits_panel_when_local_rule 4019ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × list_screen_when_paged (cards) 4008ms
+     × list_screen_when_paged (table) 203ms
+     × list_screen_when_page_turned 4009ms
+     × list_screen_when_page_out_of_range (over) 4007ms
+     × list_screen_when_page_out_of_range (reduced) 4009ms
+     × list_screen_when_page_out_of_range (board) 4006ms
+     × list_screen_when_page_kept 4012ms
+     × list_screen_when_page_kept (sorted) 4008ms
+     × list_screen_when_page_kept (unsupported_sort) 2ms
+     × list_screen_when_page_kept (filtered) 4007ms
+     × list_screen_when_locate_other_page (table) 4008ms
+     × list_screen_when_locate_other_page (board) 4008ms
+     × list_screen_when_locate_other_page (other_tab) 4007ms
+     × list_screen_when_arrow_key_other_page 4007ms
+     × list_screen_when_favorite_prefs_changed (only) 4005ms
+     × list_screen_when_favorite_prefs_changed (first) 4006ms
+     × list_screen_when_favorite_prefs_changed (star) 4009ms
+     × list_screen_when_default_view 4005ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × topbar_when_rule 23ms
+     × topbar_when_opener (rule) 30ms
+     × decisions_screen_when_paged 4009ms
+     × preview_shell_when_voice_opened (local_rule) 4011ms
+     × preview_shell_when_voice_opened (workspace_rule) 4019ms
+     × preview_shell_when_rule 4004ms
+     × preview_shell_when_rule (workspace) 169ms
+     × preview_shell_when_rule_target (local-rule) 4005ms
+     × preview_shell_when_rule_target (workspace-rule) 4010ms
+     × preview_shell_when_favorite_prefs_changed (first) 3ms
+     × preview_shell_when_favorite_prefs_changed (only) 2ms
+     × preview_shell_when_favorite_prefs_changed (overview) 2ms
+     × preview_shell_when_favorite_prefs_changed (none) 2ms
+     × preview_shell_when_favorite_prefs_changed (minimap) 2ms
+     × preview_shell_when_rule_from_comments (thread) 4059ms
+     × preview_shell_when_rule_from_comments (item_and_back) 4070ms
+     × preview_shell_when_rule_from_comments (reopened) 4083ms
+     × preview_shell_when_rule_closed_focus (button) 4016ms
+     × preview_shell_when_rule_closed_focus (navigated) 4013ms
+     × preview_shell_when_rule_closed_focus (thread) 4071ms
+     × preview_shell_when_rule_closed_focus (thread_removed) 4081ms
+     × preview_shell_when_rule_closed_focus (thread_closed) 4134ms
+     × preview_shell_when_rule_closed_focus (canceled) 4033ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × tasks_screen_when_paged 4011ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × workspace_rule_field_when_state (workspace_broken) 84ms
+     × workspace_rule_field_when_state (local_file) 4005ms
+     × workspace_rule_field_when_state (local_broken) 4006ms
+     × workspace_rule_field_when_state (local_broken_staged) 18ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × use_save_edits 4004ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × workspace_rule_panel (local) 4007ms
+     × workspace_rule_panel (workspace) 4003ms
+     × workspace_rule_panel_when_other_rule (canceled) 4006ms
+     × workspace_rule_panel_when_other_rule (discarded) 4005ms
+     × workspace_rule_panel_when_rule_switched_with_draft 4003ms
+     × workspace_rule_panel_when_copy_path (local) 4003ms
+     × workspace_rule_panel_when_copy_path (linked) 4004ms
+     × workspace_rule_panel_when_copy_path (missing) 4005ms
+     × workspace_rule_panel_when_failed 73ms
+     × workspace_rule_panel_when_close 4024ms
+     × workspace_rule_panel_when_tabs 4004ms
+     × workspace_rule_panel_when_edit 4004ms
+     × workspace_rule_panel_when_comments_while_editing 4005ms
+     × workspace_rule_panel_when_full 4005ms
+     × workspace_rule_panel_when_history 4003ms
+     × workspace_rule_panel_when_close_title 4004ms
+     × workspace_rule_panel_selection_scope 4005ms
+     × workspace_rule_panel_when_raised (not_raised) 4008ms
+     × workspace_rule_panel_when_raised (raised) 4023ms
+     × workspace_rule_panel_when_raised (left_operated) 4040ms
+     × workspace_rule_panel_when_raised (pressed) 4042ms
+     × workspace_rule_panel_when_raised (focused) 4032ms
+     × workspace_rule_panel_when_raised_later 4010ms
+     × workspace_rule_panel_when_inert (true) 4008ms
+     × workspace_rule_panel_when_inert (false) 4012ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × use_workspace_rule (local) 4009ms
+     × use_workspace_rule (workspace) 4003ms
+     × use_workspace_rule_when_copy_path (local_file) 4003ms
+     × use_workspace_rule_when_copy_path (local_missing) 4003ms
+     × use_workspace_rule_when_copy_path (workspace_linked) 4007ms
+     × use_workspace_rule_when_copy_path (workspace_file) 4004ms
+     × use_workspace_rule_when_copy_path (workspace_other_link) 4003ms
+     × use_workspace_rule_when_copy_path (workspace_broken) 4003ms
+     × use_workspace_rule_when_copy_path (workspace_missing) 4003ms
+ FAIL  |browser (chromium)| frontend/src/shared/adapters/voice-persist.browser.test.ts [ frontend/src/shared/adapters/voice-persist.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/frontend/src/shared/adapters/voice-persist.browser.test.ts
+Caused by: SyntaxError: The requested module '/frontend/src/shared/adapters/voice-persist.ts' does not provide an export named 'isOutdatedRuleRecording'
+ FAIL  |browser (webkit)| frontend/src/shared/adapters/voice-persist.browser.test.ts [ frontend/src/shared/adapters/voice-persist.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/frontend/src/shared/adapters/voice-persist.browser.test.ts
+Caused by: SyntaxError: Importing binding name 'isOutdatedRuleRecording' is not found.
+⎯⎯⎯⎯⎯⎯ Failed Tests 203 ⎯⎯⎯⎯⎯⎯
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (local_rule)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (workspace_rule)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule (workspace)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "ローカルルール（CLAUDE.local.md）"
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule_target (local-rule)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule_target (workspace-rule)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell pages > preview_shell_when_favorite_prefs_changed (first)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell pages > preview_shell_when_favorite_prefs_changed (only)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell pages > preview_shell_when_favorite_prefs_changed (overview)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell pages > preview_shell_when_favorite_prefs_changed (none)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell pages > preview_shell_when_favorite_prefs_changed (minimap)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (thread)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (item_and_back)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_from_comments (reopened)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (button)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (navigated)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (thread)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (thread_removed)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (thread_closed)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell focus > preview_shell_when_rule_closed_focus (canceled)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/adapters/events-client.test.ts > checkVoiceDestination > check_voice_destination (local-rule)
+AssertionError: expected undefined to be 'local-rule#' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/adapters/events-client.test.ts > checkVoiceDestination > check_voice_destination (workspace-rule)
+AssertionError: expected undefined to be 'workspace-rule#' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/components/board.test.tsx > Board のページ > board_when_page_turned (locating)
+AssertionError: expected "vi.fn()" to be called +0 times, but got 1 times
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_paged (cards)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_paged (table)
+AssertionError: expected 'A-1' to be 'A-51' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_turned
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_out_of_range (over)
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_out_of_range (reduced)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_out_of_range (board)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_kept
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_kept (sorted)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_kept (unsupported_sort)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_page_kept (filtered)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_locate_other_page (table)
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_locate_other_page (board)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_locate_other_page (other_tab)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_arrow_key_other_page
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_favorite_prefs_changed (only)
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_favorite_prefs_changed (first)
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_favorite_prefs_changed (star)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/list-screen.test.tsx > ListScreen pages > list_screen_when_default_view
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_rule
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "ローカルルール（CLAUDE.local.md）"
+ FAIL  |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar opener > topbar_when_opener (rule)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "ローカルルール（CLAUDE.local.md）"
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > ruleKeyOf > rule_key_of (local-rule)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > ruleKeyOf > rule_key_of (workspace-rule)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > ruleKeyOf > rule_key_of (D-1)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > ruleKeyOf > rule_key_of (local)
+TypeError: ruleKeyOf is not a function
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > pagePatchOf > page_patch_of (list)
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > pagePatchOf > page_patch_of (list_first)
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > pagePatchOf > page_patch_of (column)
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > pagePatchOf > page_patch_of (column_first)
+TypeError: pagePatchOf is not a function
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > fitPages > fit_pages (over)
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > fitPages > fit_pages (to_first)
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > fitPages > fit_pages (fits)
+ FAIL  |jsdom| frontend/src/shared/core/paging.test.ts > fitPages > fit_pages (columns)
+TypeError: fitPages is not a function
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > parsePreviewSearch > parse_preview_search_when_page (2)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > parsePreviewSearch > parse_preview_search_when_page (2)
+AssertionError: expected [ undefined, undefined ] to deeply equal [ 2, 2 ]
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > parsePreviewSearch > parse_preview_search_when_page (pages)
+AssertionError: expected undefined to deeply equal { '完了': 2 }
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > parseSearchString と stringifySearchString > parse_search_string_when_pages
+AssertionError: expected undefined to deeply equal { '完了': 2 }
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > defaultViewOf > default_view_of (tasks)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > defaultViewOf > default_view_of (docs)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > defaultViewOf > default_view_of (external)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > defaultViewOf > default_view_of (research)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > defaultViewOf > default_view_of (settings)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > defaultViewOf > default_view_of (undefined)
+TypeError: defaultViewOf is not a function
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_page_mismatched (overview)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_page_mismatched (settings)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_page_mismatched (board)
+AssertionError: expected { page: 2, pages: undefined } to deeply equal {}
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_page_mismatched (table)
+AssertionError: expected { page: 2, pages: { '完了': 2 } } to deeply equal { page: 2 }
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_page_mismatched (unknown_status)
+AssertionError: expected { page: undefined, …(1) } to deeply equal { pages: { '完了': 2 } }
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_thread_page (closed)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_thread_page (pending)
+AssertionError: expected 2 to be undefined // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_rule (old_value)
+AssertionError: expected '1' to be undefined // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_rule (embedded)
+AssertionError: expected 'local' to be undefined
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > voiceDestinationExists > voice_destination_exists
+AssertionError: expected [ Array(7) ] to deeply equal [ Array(7) ]
+ FAIL  |jsdom| frontend/src/shared/hooks/preview-queries.test.ts > invalidatePreview > invalidate_preview
+AssertionError: expected [ [ '/api/records' ], …(6) ] to deeply equal [ [ '/api/records' ], …(7) ]
+ FAIL  |jsdom| frontend/src/shared/hooks/use-edits.test.tsx > useSaveEdits > use_save_edits
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/hooks/use-list-scroll.test.ts > useListScroll > use_list_scroll_when_page_differs (first)
+AssertionError: expected 400 to be +0 // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_rule (local)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_rule (workspace)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_rule_in_trail
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (setRule)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_rule (/?id=D-1&panel=comments, local)
+AssertionError: expected '1' to be 'local' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_rule (/?rule=workspace&panel=comments, local)
+AssertionError: expected 'workspace' to be 'local' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_turn_page (turn)
+TypeError: api.turnPage is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_turn_page (turn_first)
+TypeError: api.turnPage is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_turn_page (column)
+TypeError: api.turnPage is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_turn_page (show)
+TypeError: api.showPage is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (setFilters)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (pushFilters)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (setTagMatch)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (pushTagMatch)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (setTagCondition)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (pushTagCondition)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (pushTagExpr)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (setSort)
+AssertionError: expected '2' to be undefined // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (setTagCondition_keep)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_conditions_reset_page (setSort_keep)
+AssertionError: expected '2' to be 2 // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (setTab_docs)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (setTab_tasks)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (setTab_settings)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (openFromSearch)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (locateItem)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (openList)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_page_restored (setView)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_sibling_on_other_page
+AssertionError: expected '2' to be undefined
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_keeps_page
+TypeError: result.current.turnPage is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (thread)
+AssertionError: expected '2' to be 2 // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (tpage)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (setRule)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (openFromSearch)
+AssertionError: expected undefined to be 2 // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (tstatus)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (ttag)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (close)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_thread_page (display)
+AssertionError: expected '2' to be undefined // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-screen-filters.test.tsx > useScreenFilters > use_screen_filters_when_saved_page (restored)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-screen-filters.test.tsx > useScreenFilters > use_screen_filters_when_saved_page (changed)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/list-order-store.test.ts > pageTurnOf > page_turn_of (R-50)
+ FAIL  |jsdom| frontend/src/shared/stores/list-order-store.test.ts > pageTurnOf > page_turn_of (R-51)
+ FAIL  |jsdom| frontend/src/shared/stores/list-order-store.test.ts > pageTurnOf > page_turn_of (R-99)
+ FAIL  |jsdom| frontend/src/shared/stores/list-order-store.test.ts > pageTurnOf > page_turn_of (T-51)
+ FAIL  |jsdom| frontend/src/shared/stores/list-order-store.test.ts > pageTurnOf > page_turn_of (T-60)
+TypeError: pageTurnOf is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readScreenState > read_screen_state_when_invalid
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState > write_screen_state
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState > write_screen_state_when_embedded
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (filters)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (tag_match)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (tag_expr)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (same)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (diff)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > dropLegacyScreenState > drop_legacy_screen_state
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll > read_list_scroll_when_broken
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (same)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (other)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (first)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (old_first)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (old_second)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListScroll > write_list_scroll
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (not_json)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (first_page)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (text)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (zero)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListPages > write_list_pages
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListPages > write_list_pages_when_memory (storage_error)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListPages > write_list_pages_when_memory (embedded)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > dropListPages > drop_list_pages (docs)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > dropListPages > drop_list_pages (null)
+TypeError: dropListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState > write_screen_state_when_embedded
+AssertionError: expected 2 to be +0 // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (filters)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (tag_match)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (tag_expr)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (same)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeScreenState とページ > write_screen_state_when_filters_changed (diff)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > dropLegacyScreenState > drop_legacy_screen_state
+AssertionError: expected { filters: { tasks: { …(1) } }, …(3) } to deeply equal { theme: 'dark', columns: { …(1) } }
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (same)
+AssertionError: expected null to deeply equal { top: 400, left: +0 }
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListScroll とページ > read_list_scroll_when_page_differs (old_first)
+AssertionError: expected null to deeply equal { top: 400, left: +0 }
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListScroll > write_list_scroll
+AssertionError: expected null to deeply equal { top: 400, left: 20 }
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (not_json)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (first_page)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (text)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > readListPages > read_list_pages_when_broken (zero)
+TypeError: readListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListPages > write_list_pages
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListPages > write_list_pages_when_memory (storage_error)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > writeListPages > write_list_pages_when_memory (embedded)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > dropListPages > drop_list_pages (docs)
+ FAIL  |jsdom| frontend/src/shared/stores/screen-state-store.test.ts > dropListPages > drop_list_pages (null)
+TypeError: writeListPages is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice (outdated_rule)
+AssertionError: expected false to be true // Object.is equality
+ FAIL  |jsdom| frontend/src/features/comments/comments-panel/comments-panel.test.tsx > CommentsPanel focus > comments_panel_when_paged
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/comments/comments-panel/comments-panel.test.tsx > CommentsPanel focus > comments_panel_when_page_out_of_range
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/comments/comments-panel/comments-panel.test.tsx > CommentsPanel focus > comments_panel_when_last_page_closed
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/comments/review/review-view.test.tsx > ReviewView の修正の音声入力 > review_view_when_rule (local-rule)
+Error: expect(element).toBeEnabled()
+ FAIL  |jsdom| frontend/src/features/comments/review/review-view.test.tsx > ReviewView の修正の音声入力 > review_view_when_rule (workspace-rule)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_rule (local-rule)
+Error: expect(element).toBeEnabled()
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_rule (workspace-rule)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/decisions/decisions/decisions-screen.test.tsx > DecisionsScreen > decisions_screen_when_paged
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_sibling_on_other_page (button)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_sibling_on_other_page (key)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/docs/docs/docs-screen.test.tsx > DocsScreen > docs_screen_when_paged (cards)
+ FAIL  |jsdom| frontend/src/features/docs/docs/docs-screen.test.tsx > DocsScreen > docs_screen_when_paged (board)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_local_rule
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule (local)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule (workspace)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (local_file)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (local_missing)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (workspace_linked)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (workspace_file)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (workspace_other_link)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (workspace_broken)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/use-workspace-rule.test.tsx > useWorkspaceRule > use_workspace_rule_when_copy_path (workspace_missing)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel (local)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel (workspace)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_other_rule (canceled)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_other_rule (discarded)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_rule_switched_with_draft
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_copy_path (local)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_copy_path (linked)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_copy_path (missing)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_failed
+Error: expect(element).toHaveTextContent()
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_close
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_tabs
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_edit
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_comments_while_editing
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_full
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel > workspace_rule_panel_when_history
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel header and scope > workspace_rule_panel_when_close_title
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel header and scope > workspace_rule_panel_selection_scope
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_raised (not_raised)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_raised (raised)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_raised (left_operated)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_raised (pressed)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_raised (focused)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_raised_later
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_inert (true)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/workspace-rule-panel.test.tsx > WorkspaceRulePanel stacking > workspace_rule_panel_when_inert (false)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_feedback_check (missing)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_feedback_check (off)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_feedback_check (on)
+AssertionError: expected false to be true // Object.is equality
+ FAIL  |jsdom| frontend/src/features/tasks/tasks/tasks-screen.test.tsx > TasksScreen > tasks_screen_when_paged
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx > WorkspaceRuleField > workspace_rule_field_when_state (workspace_broken)
+AssertionError: expected '原本のファイルがありません: ' to be '原本のファイルがありません: /x/rules.md' // Object.is equality
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx > WorkspaceRuleField > workspace_rule_field_when_state (local_file)
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx > WorkspaceRuleField > workspace_rule_field_when_state (local_broken)
+Error: Test timed out in 4000ms.
+ FAIL  |jsdom| frontend/src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx > WorkspaceRuleField > workspace_rule_field_when_state (local_broken_staged)
+AssertionError: expected '原本のファイルがありません: ' to be 'リンクの向き先のファイルがありません: /x/rules.md' // Object.is equality
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+TypeError: scroller.current?.scrollTo is not a function
+TypeError: scroller.current?.scrollTo is not a function
+TypeError: scroller.current?.scrollTo is not a function
+ Test Files  31 failed | 154 passed (185)
+      Tests  203 failed | 2040 passed (2243)
+     Errors  3 errors
+   Duration  180.32s (tests 72%, environment 11%, setup 10%, import 4%, transform 2%)

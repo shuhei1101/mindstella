@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from store import is_dict
+from workspace_rule import is_import_path
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -29,6 +30,7 @@ _KNOWN_KEYS: dict[str, tuple[str, ...]] = {
     "claude_balancer": ("url",),
     "account": ("release_on_limit",),
     "preview": ("public_url",),
+    "repository": ("path",),
 }
 
 # claude_balancer.url に受けるスキーム
@@ -49,6 +51,8 @@ class HomeSettings:
     release_on_limit: bool = True
     # preview.public_url の末尾の `/` を除いた値。キーが無ければ None（画面の URL はローカルのまま）
     public_url: str | None = None
+    # repository.path の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ None（ワークスペースルールのリンクを配置しない）
+    repository_path: str | None = None
 
     def public_host(self) -> str | None:
         """公開 URL のホスト名（ポートを除き小文字）を返却する。公開 URL が無ければ None。"""
@@ -90,10 +94,12 @@ def load_home_settings(path: Path) -> HomeSettings:
     balancer = _section(path, data, "claude_balancer")
     account = _section(path, data, "account")
     preview = _section(path, data, "preview")
+    repository = _section(path, data, "repository")
     return HomeSettings(
         balancer_url=_balancer_url(path, balancer.get("url")),
         release_on_limit=_release_on_limit(path, account.get("release_on_limit", True)),
         public_url=_public_url(path, preview.get("public_url")),
+        repository_path=_repository_path(path, repository.get("path")),
     )
 
 
@@ -132,6 +138,16 @@ def _public_url(path: Path, value: object) -> str | None:
     if parts.path or parts.query or parts.fragment or not parts.hostname:
         raise InvalidSettingsError(message)
     return base
+
+
+def _repository_path(path: Path, value: object) -> str | None:
+    """repository.path を検証し、末尾の `/` を除いて返却する。"""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not is_import_path(value):
+        msg = f"{path}: repository.path は / か ~/ で始まり、空白と \\ を含まないパスにしてください"
+        raise InvalidSettingsError(msg)
+    return value.rstrip("/")
 
 
 def _release_on_limit(path: Path, value: object) -> bool:

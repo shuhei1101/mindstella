@@ -31,7 +31,10 @@ export const Typing: Story = {
 /** 本文の箇所を添えた。入力欄の上に「本文」と選んだ文を出し、× で解除できる */
 export const WithBodyLocation: Story = { args: { target: "A-005", loc: { kind: "body", quote: "受け取る人へ渡す構造", prefix: "箇所を", suffix: "にする。" } } };
 
-/** CLAUDE.local.md へのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.local.md へのコメント」 */
+/** ローカルルールへのコメント。ラベルは「CLAUDE.local.md へのコメント」 */
+export const LocalRule: Story = { args: { target: "local-rule" } };
+
+/** ワークスペースルールへのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.md へのコメント」 */
 export const WorkspaceRule: Story = { args: { target: "workspace-rule", loc: { kind: "body", quote: "ID は等幅で出す", prefix: "", suffix: "。" } } };
 
 /** 値の箇所を添えた。箇所の名前にキーの名前を出し、選んだ文は 3 行までにして末尾を省く */

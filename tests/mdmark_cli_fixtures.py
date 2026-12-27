@@ -17,6 +17,11 @@ from json_values import as_strs
 # 取得したフォルダの中の、CLI の本体のパス
 CLI_SCRIPT = Path("node_modules/@shuhei_nishikawa/mdmark/dist/cli.js")
 
+# 取得したフォルダの中の、mdmark の package.json のパスと、CLI を宣言する中身・宣言しない中身
+PACKAGE_JSON = Path("node_modules/@shuhei_nishikawa/mdmark/package.json")
+DECLARED_PACKAGE = json.dumps({"name": "@shuhei_nishikawa/mdmark", "bin": {"mdmark": "dist/cli.js"}})
+UNDECLARED_PACKAGE = json.dumps({"name": "@shuhei_nishikawa/mdmark"})
+
 # 状態のフォルダの環境変数が指すフォルダからの、CLI をバージョンごとに配置するフォルダ
 CLI_DIR = Path("mindstella/mdmark-cli")
 
@@ -55,6 +60,7 @@ for folder in [args[args.index("--prefix") + 1], *{also!r}]:
     script = Path(folder) / {script!r}
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text({source!r}, encoding="utf-8")
+    (Path(folder) / {package_json!r}).write_text({package!r}, encoding="utf-8")
 """
 
 
@@ -69,11 +75,14 @@ def place_cli(state_home: Path, version: str, source: str) -> Path:
     script = folder / CLI_SCRIPT
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text(source, encoding="utf-8")
+    (folder / PACKAGE_JSON).write_text(DECLARED_PACKAGE, encoding="utf-8")
     return folder
 
 
-def write_fake_npm(folder: Path, *, exit_code: int = 0, also: tuple[Path, ...] = ()) -> Path:
-    """警告を出さない CLI を配置する偽の npm を folder に作り、folder を返却する。also は、一時のフォルダのほかに CLI を配置するフォルダ。"""
+def write_fake_npm(
+    folder: Path, *, exit_code: int = 0, also: tuple[Path, ...] = (), package: str = DECLARED_PACKAGE, source: str = ""
+) -> Path:
+    """CLI を配置する偽の npm を folder に作り、folder を返却する。also は、一時のフォルダのほかに CLI を配置するフォルダ、source は CLI の中身（省けば警告を出さない）。"""
     folder.mkdir(parents=True, exist_ok=True)
     npm = folder / "npm"
     npm.write_text(
@@ -83,7 +92,9 @@ def write_fake_npm(folder: Path, *, exit_code: int = 0, also: tuple[Path, ...] =
             exit_code=exit_code,
             also=[str(path) for path in also],
             script=CLI_SCRIPT.as_posix(),
-            source=cli_source(),
+            source=source or cli_source(),
+            package_json=PACKAGE_JSON.as_posix(),
+            package=package,
         ),
         encoding="utf-8",
     )

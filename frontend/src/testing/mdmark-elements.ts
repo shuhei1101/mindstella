@@ -1,5 +1,5 @@
 // mdmark の部品のカスタム要素の差し替え。React がプロパティとして代入できるように要素を登録し、ビューはカードを描いて押下を `mdmark-item-click` で送信する
-import type { MdmarkComment, MdmarkMapOptions, MdmarkSelectionAction, MdmarkTableColumn, MdmarkTableRow, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
+import type { MdmarkComment, MdmarkViewBoardColumn, MdmarkMapOptions, MdmarkSelectionAction, MdmarkTableColumn, MdmarkTableRow, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
 /** ビューのカードを、値を受け取った後の別のタスクで描くか（本物は読み込みを終えた後の描画で描く） */
 export const fakeViewTiming = { delayed: false };
@@ -19,6 +19,16 @@ class FakeView extends HTMLElement {
   #renderCard: ((item: MdmarkViewItem) => Node) | null = null;
   #cards = new Map<string, HTMLElement>();
   #timer = 0;
+  #boardColumns: Record<string, MdmarkViewBoardColumn> | undefined = undefined;
+
+  get boardColumns(): Record<string, MdmarkViewBoardColumn> | undefined {
+    return this.#boardColumns;
+  }
+
+  set boardColumns(value: Record<string, MdmarkViewBoardColumn> | undefined) {
+    this.#boardColumns = value;
+    this.#draw();
+  }
 
   get selected(): string | undefined {
     return this.#selected;
@@ -61,24 +71,33 @@ class FakeView extends HTMLElement {
     else card.removeAttribute("aria-current");
   }
 
-  /** 列ごとに見出し（状態と件数）とカードを並べ、押下で `mdmark-item-click` を送信する */
+  /** 列ごとに見出し（状態と件数）・カード・末尾の要素を並べ、押下で `mdmark-item-click` を送信する。末尾の要素の中のフォーカスは、描き直しの後も保つ */
   #paint(): void {
     const render = this.#renderCard;
     if (render === null) return;
+    const focused = document.activeElement;
     const board = document.createElement("div");
     board.className = "mdmark-view-board";
     for (const value of this.order) {
       const items = this.#items.filter((item) => item.values[this.group] === value);
       const column = document.createElement("section");
+      column.className = "mdmark-view-column";
       column.setAttribute("aria-label", value);
       const heading = document.createElement("h2");
-      heading.textContent = `${value} ${String(items.length)}`;
+      const count = document.createElement("span");
+      count.className = "mdmark-view-column-count";
+      count.textContent = String(this.#boardColumns?.[value]?.count ?? items.length);
+      heading.append(`${value} `, count);
       column.append(heading);
       if (items.length === 0) column.append(this.columnEmptyText[value] ?? "");
       for (const item of items) column.append(this.#card({ item, render }));
+      const footer = this.#boardColumns?.[value]?.footer;
+      if (footer !== undefined) column.append(footer);
       board.append(column);
     }
     this.replaceChildren(board);
+    const inFooter = Object.values(this.#boardColumns ?? {}).some(({ footer }) => footer.contains(focused));
+    if (inFooter && focused instanceof HTMLElement) focused.focus();
   }
 
   /** 1 件のカード。押下で `mdmark-item-click` を送信する */

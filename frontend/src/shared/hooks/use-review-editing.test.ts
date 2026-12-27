@@ -10,7 +10,7 @@ import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-loc
 
 // 録音を端末に残すモジュール
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn() }));
-vi.mock("@/shared/adapters/voice-persist", () => persist);
+vi.mock("@/shared/adapters/voice-persist", async (original) => ({ ...(await original<object>()), ...persist }));
 
 /** D-1 へのレビュー中の書き込みを作る */
 const item = ({ id, body }: { id: string; body: string }): ReviewItem => ({ id, thread: null, target: "D-1", loc: null, body, created: "2026-11-01T00:01:00+00:00" });

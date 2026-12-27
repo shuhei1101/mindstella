@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { beginPersist, listPersisted, loadPersistedAudio, removePersisted, VOICE_LOCK_PREFIX, type PersistedRecording } from "@/shared/adapters/voice-persist";
+import { beginPersist, isOutdatedRuleRecording, listPersisted, loadPersistedAudio, removePersisted, VOICE_LOCK_PREFIX, type PersistedRecording } from "@/shared/adapters/voice-persist";
 
 /** テストごとに一意のデータベースの名前 */
 const uniqueDatabase = (): string => `mindstella-voice-test-${crypto.randomUUID()}`;
@@ -106,7 +106,7 @@ describe("beginPersist", () => {
     // 検証
     expect([first, second]).toEqual(["saved", "saved"]);
     const [recording] = await rawRecordings(database);
-    expect(recording).toMatchObject({ id: handle.id, chunks: 2, bytes: 6, phase: "paused", elapsed: 2, view: "panel" });
+    expect(recording).toMatchObject({ id: handle.id, chunks: 2, bytes: 6, phase: "paused", elapsed: 2, view: "panel", version: 2 });
     if (recording === undefined) throw new Error("録音が無い");
     const audio = await loadPersistedAudio({ recording, database });
     expect(audio.size).toBe(6);
@@ -215,5 +215,25 @@ describe("removePersisted", () => {
     // 検証
     expect((await rawRecordings(database)).map((recording) => recording.id)).toEqual(["B"]);
     expect((await rawChunks(database)).map((chunk) => chunk.id)).toEqual(["B"]);
+  });
+});
+
+describe("isOutdatedRuleRecording", () => {
+  // ルールへの録音のみ、バージョンで判定する（正常系）
+  test.each([
+    { target: "local-rule", version: undefined, expected: true },
+    { target: "local-rule", version: 1, expected: true },
+    { target: "local-rule", version: 2, expected: false },
+    { target: "workspace-rule", version: undefined, expected: true },
+    { target: "workspace-rule", version: 1, expected: true },
+    { target: "workspace-rule", version: 2, expected: false },
+    { target: "D-1", version: undefined, expected: false },
+    { target: "D-1", version: 1, expected: false },
+    { target: "D-1", version: 2, expected: false },
+  ])("is_outdated_rule_recording ($target, $version)", ({ target, version, expected }) => {
+    // 準備
+    const recording = recordingOf({ destination: { target, loc: null }, ...(version === undefined ? {} : { version }) });
+    // 実行・検証
+    expect(isOutdatedRuleRecording(recording)).toBe(expected);
   });
 });

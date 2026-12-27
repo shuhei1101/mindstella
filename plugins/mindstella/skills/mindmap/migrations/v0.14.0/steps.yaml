@@ -61,3 +61,28 @@ steps:
     each_item: true
     key: target
     map: {local-rule: workspace-rule}
+  - op: call
+    script: move_workspace_rule_to_local
+    destructive: true
+  - op: map_values
+    file: .mindstella/comments.yaml
+    each_item: true
+    key: target
+    map: {workspace-rule: local-rule}
+  - op: map_values
+    file: .mindstella/drafts.yaml
+    each_item: true
+    key: target
+    map: {workspace-rule: local-rule}
+  - op: map_values
+    file: .mindstella/edits.yaml
+    each_item: true
+    key: target
+    map: {workspace-rule: local-rule}
+  - op: map_values
+    file: .mindstella/threads.yaml
+    each_item: true
+    key: target
+    map: {workspace-rule: local-rule}
+  - op: call
+    script: report_old_rules

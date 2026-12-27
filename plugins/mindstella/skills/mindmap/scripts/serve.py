@@ -60,13 +60,13 @@ from errors import (
     ItemNotFoundError,
     MindmapError,
     PresetNameTakenError,
+    RuleUnreadableError,
     SchemaMismatchError,
     SettingsInvalidError,
     ThreadKeepRejectedError,
     ThreadNotFoundError,
     WorkspaceIdConflictError,
     WorkspaceNotFoundError,
-    WorkspaceRuleUnreadableError,
     WriteFailedError,
 )
 from external_docs import (
@@ -134,7 +134,7 @@ from transcriber import (
     check_availability,
 )
 from workspace_id import workspace_id_of
-from workspace_rule import WORKSPACE_RULE_FILE, read_workspace_rule, workspace_rule_path
+from workspace_rule import RULE_FILES, RULE_TARGETS, view_rule
 
 if TYPE_CHECKING:
     import subprocess
@@ -234,8 +234,8 @@ _RECORDS_PATH = "/api/records"
 _EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
-# ワークスペースの直下の CLAUDE.md（ワークスペースルール）の読み取り
-WORKSPACE_RULE_PATH = "/api/workspace-rule"
+# 後ろにルールの値（local・workspace）を続けた、直下のルールのファイルの読み取り
+RULE_PATH_PREFIX = "/api/rules/"
 # 外部の資料の直コミットの可否の読み取りのパスの、資料の ID の前と後ろ
 _EXTERNAL_DOCS_PREFIX = "/api/external-docs/"
 _COMMIT_CHECK_SUFFIX = "/commit-check"
@@ -908,8 +908,10 @@ class PreviewEndpoint:
             return await self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
-        if path == WORKSPACE_RULE_PATH:
-            return await _call(lambda: workspace_rule_response(context.root, given_root=context.given_root))
+        if path.startswith(RULE_PATH_PREFIX):
+            return await _call(
+                lambda: rule_response(context.given_root or context.root, path.removeprefix(RULE_PATH_PREFIX))
+            )
         simple = {
             _RECORDS_PATH: lambda: records_response(
                 context,
@@ -1417,18 +1419,20 @@ def session_response(context: ServeContext) -> Response:
     )
 
 
-def workspace_rule_response(root: Path, *, given_root: Path | None = None) -> Response:
-    """ワークスペースの直下の CLAUDE.md の本文（無ければ null）と、受け取ったフォルダからの絶対パスを返却する。書き換えの鍵は取らない。"""
+def rule_response(root: Path, rule: str) -> Response:
+    """直下のルールのファイルの本文（無ければ null）・絶対パス・状態・リンクの向き先を返却する。書き換えの鍵は取らない。"""
+    target = RULE_TARGETS.get(rule)
+    # 知らないルール: ファイルを参照しない
+    if target is None:
+        return problem_response(HTTPStatus.NOT_FOUND, f"知らないルールです: {rule}")
     try:
-        content = read_workspace_rule(root)
-    except WorkspaceRuleUnreadableError as error:
+        view = view_rule(root, target)
+    except RuleUnreadableError as error:
         return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
     return Response(
         status=HTTPStatus.OK,
         content_type=_JSON_TYPE,
-        body=json.dumps(
-            {"content": content, "path": str(workspace_rule_path(given_root or root))}, ensure_ascii=False
-        ).encode("utf-8"),
+        body=json.dumps(asdict(view), ensure_ascii=False).encode("utf-8"),
     )
 
 
@@ -1887,13 +1891,22 @@ def workspace_signature(root: Path) -> str:
             parts.append(f"{name}:-")
             continue
         parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
-    # ワークスペースの直下の CLAUDE.md（ワークスペースルール）は、記録のフォルダの外なので末尾に加える
-    try:
-        stat = workspace_rule_path(root).stat()
-        parts.append(f"{WORKSPACE_RULE_FILE}:{stat.st_mtime_ns}:{stat.st_size}")
-    except OSError:
-        parts.append(f"{WORKSPACE_RULE_FILE}:-")
+    # 直下の 2 つのルールのファイルは、記録のフォルダの外なので末尾に加える
+    parts.extend(_rule_signature(root / file) for file in RULE_FILES.values())
     return "|".join(parts)
+
+
+def _rule_signature(path: Path) -> str:
+    """ルールのファイルの、リンクに記録された向き先（リンクでなければ空文字）と、向き先のファイルの更新日時・大きさをつなぐ。"""
+    link_to = ""
+    try:
+        if path.is_symlink():
+            link_to = os.readlink(path)
+        stat = path.stat()
+    except OSError:
+        # ファイルか、リンクの向き先が無い（確認の途中で削除・置き換えられた場合を含む）
+        return f"{path.name}:{link_to}:-"
+    return f"{path.name}:{link_to}:{stat.st_mtime_ns}:{stat.st_size}"
 
 
 def stream_events(
@@ -2175,7 +2188,7 @@ def error_response(error: MindmapError) -> Response:
     if isinstance(error, (WorkspaceNotFoundError, SchemaMismatchError)):
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join([detail, *error.lines]))
     # 書き込めなかった・引き渡された種類のないエラー
-    if not isinstance(error, (WriteFailedError, WorkspaceRuleUnreadableError)):
+    if not isinstance(error, (WriteFailedError, RuleUnreadableError)):
         logger.error("渡された種類のないエラー: %s %s", type(error).__name__, detail)
     return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, detail)
 

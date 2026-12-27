@@ -1,36 +1,48 @@
 id: MOD-797-4
 title: プレビュー / use-workspace-rule
-lead: ワークスペースルールのペインへ渡す CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼をまとめる。
+lead: ルールのペインへ渡す、1 つのルールの本文・状態・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼をまとめる。
 functions:
   - name: useWorkspaceRule
-    title: ワークスペースルールの値と依頼
+    title: ルールの値と依頼
     kind: フック
-    usecase: 画面でワークスペースルールを編集する
-    summary: '`workspaceRuleQuery`（モジュール構成『preview-queries』）で CLAUDE.md を取得し、保存待ちの編集のうち `target` が `WORKSPACE_RULE_TARGET` の 1 件と、`useEditSessionStore` の `blocked` のうちその編集の理由を組み合わせる'
+    usecase: 画面でルールを参照・編集する
+    summary: '`ruleQuery(rule)`（モジュール構成『preview-queries』）で 1 つのルールを取得し、保存待ちの編集のうち `target` が `RULES[rule].target` の 1 件と、`useEditSessionStore` の `blocked` のうちその編集の理由を組み合わせる'
+    args:
+      - name: rule
+        type: RuleKey
+        required: true
+        description: 表示するルール（モジュール構成『edits』の `RuleKey`）
     returns:
-      type: '{loaded, failed, content, staged, blocked, staging, onStage, onDiscard}'
-      description: '`loaded`・`failed` は取得の状態、`content` は CLAUDE.md の本文（無ければ null）、`staged` は保存待ちの本文、`blocked` は書き込めない理由。`onStage` は `useAddEdit` で `{op: set, target: workspace-rule, key: body, value}` を溜め、`onDiscard` は `useCancelEdit` で保存待ちの編集を取り消す'
+      type: '{loaded, failed, content, state, linkTo, copyPath, staged, blocked, staging, onStage, onDiscard}'
+      description: '`loaded`・`failed` は取得の状態。`content`・`state`・`linkTo` は応答の値（取得する前は null）。`copyPath` はパスのコピーのボタンがコピーするパスで、`workspace` は、`missing` なら null、リンクなら `link_to`、それ以外は `path`。`local` は常に `path`。`staged` は保存待ちの本文、`blocked` は書き込めない理由。`onStage` は `useAddEdit` で `{op: set, target: local-rule, key: body, value}` を溜め、`onDiscard` は `useCancelEdit` で保存待ちの編集を取り消す。ワークスペースルールは編集を持たないため、`staged`・`blocked` が null のまま'
+    refs:
+      - IF-797-1#
     unit_tests:
       - name: test_use_workspace_rule
         case: 正常
-        summary: 本文と保存待ちの本文を返す
-        condition: '`GET /api/workspace-rule` が R1 を返し、保存待ちの編集に E-1（ワークスペースルールを R2）'
+        summary: 指定したルールの本文・状態と、保存待ちの本文を返却する
+        condition: '`GET /api/rules/local` が R1、`GET /api/rules/workspace` が R2（`linked`）を返却し、保存待ちの編集に E-1（ローカルルールを R3）。`parametrize`: `local` / `workspace`'
         mock: MSW
-        expected: '`content` が R1、`staged` が R2、`blocked` が null'
+        expected: '`content` が R1・`state` が `file`・`staged` が R3 / `content` が R2・`state` が `linked`・`staged` が null。もう片方の URL を呼ばない'
+      - name: test_use_workspace_rule_when_copy_path
+        case: 正常
+        summary: 状態ごとにコピーするパスを決める
+        condition: '`parametrize`: `local` の `file` / `local` の `missing` / `workspace` の `linked` / `workspace` の `file`（リンクでない）/ `workspace` の `file`（ほかのファイルへのリンク）/ `workspace` の `broken` / `workspace` の `missing`'
+        mock: MSW
+        expected: '`copyPath` が `path` / `path` / `link_to` / `path` / `link_to` / `link_to` / null'
       - name: test_use_workspace_rule_when_stage
         case: 正常
-        summary: ワークスペースルールの編集を溜める
-        condition: '`onStage` を R2 の本文で呼ぶ'
+        summary: ローカルルールの編集を溜める
+        condition: '`local` で `onStage` を R2 の本文で呼ぶ'
         mock: MSW
-        expected: '`POST /api/edits` の本文が `{op: set, target: workspace-rule, key: body, value: R2}` で、成功の後に `done` が呼ばれる'
+        expected: '`POST /api/edits` の本文が `{op: set, target: local-rule, key: body, value: R2}` で、成功の後に `done` が呼ばれる'
       - name: test_use_workspace_rule_when_blocked
         case: 正常
-        summary: 保存で書き込めなかった理由を返す
-        condition: '`blocked` に E-1 の `changed`（`detail` あり）を持つ'
+        summary: 保存で書き込めなかった理由を返却する
+        condition: '`local` で、`blocked` に E-1 の `changed`（`detail` あり）を持つ'
         mock: MSW
         expected: '`blocked` が E-1 の `detail`'
     container: frontend/src/features/settings/workspace-rule/use-workspace-rule.ts
 notes:
   単体テスト: 同じフォルダの `use-workspace-rule.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  ワークスペースルールのパス: 戻り値に `path`（`workspaceRuleQuery()` の応答が 200 ならその `path`、それ以外は null）を加える（インターフェース定義『ワークスペースルールの読み取り』の `path`。#825）
 visibility: internal

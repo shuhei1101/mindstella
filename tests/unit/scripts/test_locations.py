@@ -348,42 +348,39 @@ def test_normalize_source(markdown: str, expected: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("claude_md", "location", "expected"),
+    ("target", "quote", "expected"),
     [
-        pytest.param(
-            "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
-            locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
-            None,
-            id="matched",
-        ),
-        pytest.param(
-            "# ワークスペースルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
-            locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
-            "選んだ文が CLAUDE.md の本文にありません",
-            id="stale",
-        ),
-        pytest.param(
-            None,
-            locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
-            "CLAUDE.md がありません",
-            id="missing",
-        ),
+        pytest.param("local-rule", "表は 2 列にする", None, id="local"),
+        pytest.param("workspace-rule", "案は 3 つまで", None, id="workspace"),
+        pytest.param("local-rule", "案は 3 つまで", "選んだ文が CLAUDE.local.md の本文にありません", id="other_file"),
     ],
 )
-def test_check_workspace_rule_location(
-    tmp_path: Path,
-    claude_md: str | None,
-    location: locations.Location,
-    expected: str | None,
-) -> None:
-    """今の CLAUDE.md に合うかを確認する（正常系）。"""
+def test_check_rule_location(tmp_path: Path, target: str, quote: str, expected: str | None) -> None:
+    """今のそのルールのファイルに合うかを確認する（正常系）。"""
     # 準備
-    if claude_md is not None:
-        (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+    original = tmp_path / "workspace-rules.md"
+    original.write_text("| 区分 | ルール |\n| --- | --- |\n| 検討事項 | 案は 3 つまで |\n", encoding="utf-8")
+    root = tmp_path / "ws"
+    root.mkdir()
+    (root / "CLAUDE.md").symlink_to(original)
+    (root / "CLAUDE.local.md").write_text(
+        "| 区分 | ルール |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n", encoding="utf-8"
+    )
+    location = locations.Location(kind="body", key=None, quote=quote, prefix="", suffix="")
     # 実行
-    result = locations.check_workspace_rule_location(tmp_path, location)
+    result = locations.check_rule_location(root, target, location)
     # 検証
     assert result == expected
+
+
+def test_check_rule_location_when_missing(tmp_path: Path) -> None:
+    """ルールのファイルが無ければ理由を返却する（正常系）。"""
+    # 準備
+    location = locations.Location(kind="body", key=None, quote="案は 3 つまで", prefix="", suffix="")
+    # 実行
+    result = locations.check_rule_location(tmp_path, "workspace-rule", location)
+    # 検証
+    assert result == "CLAUDE.md がありません"
 
 
 def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:

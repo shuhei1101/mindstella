@@ -1,4 +1,4 @@
-"""ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、まとめて送信した後にそのペインへ 1 行の文字列を貼る。
+"""ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、まとめて送信した後にそのペインへ件数の 1 行（ターンプロンプトがあれば、その本文を続けた文字列）を貼る。
 
 貼る前に宛先の Claude Code が生きているかを確認し、貼った後に Claude Code の会話の記録に入ったかを確認する。
 tmux と ps を子プロセスで呼び、会話の記録（jsonl）を読み込む。
@@ -20,11 +20,11 @@ from typing import TYPE_CHECKING, Any, cast
 
 import state
 from inject_session import PROC_DIR, process_started_at
-from rules import Rule, load_rules
+from prompt_files import TURN_PROMPTS_FILE, join_prompts, load_prompts
 from store import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -36,15 +36,16 @@ MIXED_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからのコメントが {count} 件と案の選択が {choices} 件届きました。"
     "再読み込みしてください。"
 )
-# 入力の件数の 1 行の後ろに続ける、毎回守らせる決まりの見出しの行
-RULES_HEADING = "必ず守ること:"
+# 入力の件数の 1 行の後ろに空行を挟んで続ける、ターンプロンプトの見出しの行
+TURN_PROMPT_HEADING = "## ターンプロンプト"
 
 CHOICE_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからの案の選択が {choices} 件届きました。再読み込みしてください。"
 )
 
 # 貼り付けの鍵を取ってから、生きているかの確認と tmux の 3 つのコマンドを打ち切るまでの秒数
-PASTE_DEADLINE_SEC = 0.5
+# 端末の負荷が高いと 0.5 秒を超え、貼った文字列が確定されずに残ったため、大きく取る（#1083 で見直すまでの暫定の値）
+PASTE_DEADLINE_SEC = 10.0
 
 # tmux の 3 つのコマンドを終えてから、届いたかの確認を打ち切るまでの秒数
 CONFIRM_DEADLINE_SEC = 5.0
@@ -185,7 +186,7 @@ class InputTargets:
             return self._targets.get(resolved)
 
     def enter(self, root: Path, count: int, *, choices: int = 0) -> bool:
-        """そのワークスペースの宛先へ、届いた件数の 1 行を入力し、会話の記録に入ったかを返却する。"""
+        """そのワークスペースの宛先へ、届いた件数の 1 行と、あればターンプロンプトを入力し、会話の記録に入ったかを返却する。"""
         target = self.target_of(root)
         # MindStella のセッションがクローズ待ちか止まっている: 貼らない
         if target == BLOCKED:
@@ -193,16 +194,21 @@ class InputTargets:
                 "MindStella のセッションがクローズ待ちか止まっているため、Claude Code へ入力しません"
             )
             return False
-        # 毎回守らせる決まり（入力するたびに読み直す）
-        rules = load_rules(root)
+        # ターンプロンプト（入力するたびに読み直す）
+        turn_prompt = join_prompts(load_prompts(TURN_PROMPTS_FILE, root))
         # 宛先が無い: ペインの鍵を作らない
         if target is None or isinstance(target, str):
             return enter_to_claude(
-                None, count, choices=choices, rules=rules, pane_lock=None, paste_lock=self._paste_lock
+                None, count, choices=choices, turn_prompt=turn_prompt, pane_lock=None, paste_lock=self._paste_lock
             )
         pane_lock = self.pane_lock(target.socket, target.pane)
         return enter_to_claude(
-            target, count, choices=choices, rules=rules, pane_lock=pane_lock, paste_lock=self._paste_lock
+            target,
+            count,
+            choices=choices,
+            turn_prompt=turn_prompt,
+            pane_lock=pane_lock,
+            paste_lock=self._paste_lock,
         )
 
     def enter_or_restart(self, root: Path, count: int, *, choices: int = 0) -> tuple[bool, bool]:
@@ -412,8 +418,8 @@ def transcript_dirs(target: InputTarget) -> list[Path]:
     return [path for path in projects.iterdir() if path.name.startswith(prefix)]
 
 
-def input_text(count: int, *, choices: int = 0, rules: Sequence[Rule] = ()) -> str:
-    """件数を入れた入力の 1 行を返却する。毎回守らせる決まりがあれば、続けて「必ず守ること」の行を並べる。"""
+def input_text(count: int, *, choices: int = 0, turn_prompt: str = "") -> str:
+    """件数を入れた入力の 1 行を返却する。ターンプロンプトがあれば、見出しと本文を空行を挟んで続ける。"""
     # 案の選択が無い
     if choices == 0:
         line = INPUT_TEMPLATE.format(count=count)
@@ -422,16 +428,10 @@ def input_text(count: int, *, choices: int = 0, rules: Sequence[Rule] = ()) -> s
         line = CHOICE_INPUT_TEMPLATE.format(choices=choices)
     else:
         line = MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)
-    # 決まりが無い: 件数の 1 行だけ（改行を含まない）
-    if not rules:
+    # ターンプロンプトが無い: 件数の 1 行だけ（改行を含まない）
+    if not turn_prompt:
         return line
-    lines = [line, RULES_HEADING]
-    for rule in rules:
-        lines.append(f"- {rule.content}")
-        # 補足は次の行に字下げして続ける
-        if rule.note:
-            lines.append(f"  {rule.note}")
-    return "\n".join(lines)
+    return f"{line}\n\n{TURN_PROMPT_HEADING}\n\n{turn_prompt}"
 
 
 def snapshot_sizes(folders: list[Path]) -> dict[Path, int]:
@@ -540,7 +540,7 @@ def enter_to_claude(
     count: int,
     *,
     choices: int = 0,
-    rules: Sequence[Rule] = (),
+    turn_prompt: str = "",
     pane_lock: threading.Lock | None,
     paste_lock: threading.Lock,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
@@ -555,7 +555,9 @@ def enter_to_claude(
         return False
     # 同じペインへ同時に送信された入力と確認を重ねない
     with pane_lock:
-        text = input_text(count, choices=choices, rules=rules)
+        text = input_text(count, choices=choices, turn_prompt=turn_prompt)
+        # 届いたかは、利用者の記載によらない件数の行で判定する
+        count_line = text.partition("\n")[0]
         sizes = snapshot_sizes(transcript_dirs(target))
         # 名前の付いたバッファを共有するため、生きているかの確認と貼り付けだけを貼り付けの鍵の中で行う
         with paste_lock:
@@ -579,7 +581,7 @@ def enter_to_claude(
         confirm_deadline = clock() + CONFIRM_DEADLINE_SEC
         waited: list[float] = []
         while True:
-            if find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=text):
+            if find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=count_line):
                 return True
             remaining = min(confirm_deadline - clock(), CONFIRM_DEADLINE_SEC - math.fsum(waited))
             if remaining <= 0:

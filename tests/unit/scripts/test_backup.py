@@ -153,7 +153,7 @@ def test_take_backup_when_not_git_limited(
     assert (copied / "docs").is_dir()
     assert not (copied / "files").exists()
     assert not (copied / "poc").exists()
-    assert result.absent == ()
+    assert result.absent == ("CLAUDE.local.md",)
 
 
 def _restore_after_record_change(root: Path, snapshot_tree: SnapshotTree) -> tuple[backup.Backup, dict[str, bytes]]:
@@ -246,3 +246,84 @@ def test_take_backup_when_same_repository_parallel(
     assert not list(repo.glob("*.before-*"))
     assert run_git(repo, "diff", "--cached", "--name-only").strip() == ""
 
+
+def _rule_file(root: Path) -> None:
+    """CLAUDE.md を通常のファイルにする。"""
+    (root / "CLAUDE.md").write_text("# ワークスペースルール\n", encoding="utf-8")
+
+
+def _rule_link(root: Path) -> None:
+    """CLAUDE.md を、ほかのファイルを指すリンクにする。"""
+    other = root.parent / "other.md"
+    other.write_text("ほか\n", encoding="utf-8")
+    (root / "CLAUDE.md").symlink_to(other)
+
+
+def _rule_broken_link(root: Path) -> None:
+    """CLAUDE.md を、向き先の無いリンクにする。"""
+    (root / "CLAUDE.md").symlink_to(root.parent / "none.md")
+
+
+def _entry(path: Path) -> tuple[str, str]:
+    """リンクなら向き先、ファイルなら中身を、種類と一緒に返却する。"""
+    if path.is_symlink():
+        return ("link", str(path.readlink()))
+    return ("file", path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "prepare",
+    [
+        pytest.param(_rule_file, id="file"),
+        pytest.param(_rule_link, id="link"),
+        pytest.param(_rule_broken_link, id="broken_link"),
+    ],
+)
+def test_take_backup_when_workspace_rule(
+    make_workspace: MakeWorkspace, make_item: MakeItem, prepare: Callable[[Path], None]
+) -> None:
+    """直下のルールのファイルも複製し、リンクはリンクのまま複製する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"))
+    prepare(root)
+    # 実行
+    result = backup.take_backup(root, TARGET_VERSION)
+    # 検証
+    assert _entry(Path(result.ref) / "CLAUDE.md") == _entry(root / "CLAUDE.md")
+    assert "CLAUDE.local.md" in result.absent
+
+
+def _no_repository(_parent: Path) -> None:
+    """git の作業ツリーにしない。"""
+
+
+def _ignoring_repository(parent: Path) -> None:
+    """CLAUDE.local.md を ignore する作業ツリーにする。"""
+    init_git_repo(parent)
+    (parent / ".gitignore").write_text("CLAUDE.local.md\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("prepare", "kind"),
+    [
+        pytest.param(_no_repository, "copy", id="copy"),
+        pytest.param(init_git_repo, "git", id="git"),
+        pytest.param(_ignoring_repository, "git", id="git_ignored"),
+    ],
+)
+def test_restore_backup_when_rule_moved(
+    make_workspace: MakeWorkspace, make_item: MakeItem, prepare: Callable[[Path], None], kind: str
+) -> None:
+    """改名したルールのファイルを元に戻す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), name="repo/ws")
+    prepare(root.parent)
+    _rule_file(root)
+    taken = backup.take_backup(root, TARGET_VERSION)
+    (root / "CLAUDE.md").rename(root / "CLAUDE.local.md")
+    # 実行
+    backup.restore_backup(root, taken)
+    # 検証
+    assert taken.kind == kind
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == "# ワークスペースルール\n"
+    assert not (root / "CLAUDE.local.md").exists()

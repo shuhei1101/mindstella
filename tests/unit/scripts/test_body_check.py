@@ -180,6 +180,7 @@ def test_inspect_bodies(
     )
     assert len(check.configs) == 3
     assert [config["features"] for config in check.configs] == [body_check.PREVIEW_FEATURES] * 3
+    assert [config["check"] for config in check.configs] == [{"map": {"idLinks": {"mode": "warn"}}}] * 3
     assert [config["map"] for config in check.configs] == [MAP_SETTINGS] * 3
     assert check.configs[0]["build"] == {
         "include": ["docs/A-1.mark.md", "docs/A-2.mark.md"],

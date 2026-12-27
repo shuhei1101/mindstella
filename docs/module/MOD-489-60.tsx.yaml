@@ -1,12 +1,29 @@
 id: MOD-489-60
 title: プレビュー / board
 lead: 状態ごとの列にカードを並べたボードと項目のカード。
+data_models:
+  - name: BoardPaging
+    title: ボードの列のページ
+    container: frontend/src/shared/components/board.tsx
+    usecase: 項目を表で絞り込む
+    role: DTO
+    summary: 状態の列ごとの今のページと、切り替えの受け取り（補足「列のページ」）
+    properties:
+      - name: pageOf
+        type: '(status: string) => number'
+        description: 状態の列の今のページ
+      - name: onChange
+        type: '(turn: PageTurn) => void'
+        description: 列のページを切り替えた
+      - name: changed
+        type: ReadonlySet<string>
+        description: 差分の表示の間の、変更のある項目の ID
 components:
   - name: Board
     title: ボード
     kind: コンポーネント
     usecase: タスクをボードで見る
-    summary: '状態ごとの列にカードを並べたボード。`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-view>`（モジュール構成『mdmark-elements』）を描き、`columns` に `["状態"]`、`group` に `状態`、`order` に `statuses`、`columnEmptyText` に状態ごとの 0 件の文言（状態の条件で除外した状態は「状態の条件で外しています。」、それ以外は `emptyText`）、`viewSwitch`・`filterDrawer` に `false`、`stackMaxWidth` に 720、`dragScroll`・`fill` に `true` を指定し、列の幅を `--mdmark-view-column-width: 290px` にする。`items` は保存待ちの追加（`key` は `add:{保存待ちの編集の ID}`）を列の先頭に、続けて列ごとに `sortRows` で並べた項目を並べ、`renderCard` は `key` ごとに `useRef` の `Map` で覚えた `div` を返却して、その中へ `createPortal` で `card({item, order})` か `AddedCard` を描く。`selected` に `selectedId` を指定する。`mdmark-item-click` の `key` が `add:` で始まるときは `onOpenAdded(保存待ちの編集の ID)`、それ以外は `onOpen({id: ID, order: その列の描いた並びの ID})` を呼ぶ。読み込めなかったときは理由を出す。`scrollRef`（`useListScroll`）は `<mdmark-view>` の中の `.mdmark-view-board` を `MutationObserver` で見つけて付ける'
+    summary: '状態ごとの列にカードを並べたボード。`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-view>`（モジュール構成『mdmark-elements』）を描き、`columns` に `["状態"]`、`group` に `状態`、`order` に `statuses`、`columnEmptyText` に状態ごとの 0 件の文言（状態の条件で除外した状態は「状態の条件で外しています。」、それ以外は `emptyText`）、`viewSwitch`・`filterDrawer` に `false`、`stackMaxWidth` に 720、`dragScroll`・`fill` に `true` を指定し、列の幅を `--mdmark-view-column-width: 290px` にする。`items` は保存待ちの追加（`key` は `add:{保存待ちの編集の ID}`）を列の先頭に、続けて列ごとに `sortRows` で並べた項目のうち今のページのもの（補足「列のページ」）を並べ、`renderCard` は `key` ごとに `useRef` の `Map` で覚えた `div` を返却して、その中へ `createPortal` で `card({item, order})` か `AddedCard` を描く。`selected` に `selectedId` を指定する。`mdmark-item-click` の `key` が `add:` で始まるときは `onOpenAdded(保存待ちの編集の ID)`、それ以外は `onOpen({id: ID, order: その列の全てのページの並びの ID})` を呼ぶ。読み込めなかったときは理由を出す。`scrollRef`（`useListScroll`）は `<mdmark-view>` の中の `.mdmark-view-board` を `MutationObserver` で見つけて付ける'
     container: frontend/src/shared/components/board.tsx
     unit_tests:
       - name: test_board
@@ -52,6 +69,30 @@ components:
         condition: '`todo` の T-1・T-3 と保存待ちの編集 E-1 の追加を描き、T-1 を除いた `columns` と別の `onOpen`・`onOpenAdded` で再描画する。`parametrize`: `mdmark-item-click`（`key: T-3`）/（`key: add:E-1`）を送信する'
         mock: mdmark の差し替え
         expected: '再描画の後の `onOpen` が `{id: T-3, order: [T-3]}` で 1 回 / 再描画の後の `onOpenAdded` が `E-1` で 1 回呼ばれ、再描画の前の関数は呼ばれない'
+      - name: test_board_when_paged
+        case: 正常
+        summary: 列ごとに今のページのみを描く
+        condition: '`todo` 51 件（T-1〜T-51）と `doing` 1 件で、`todo` に保存待ちの追加が 1 件ある。`pageOf` が `todo` は 2、ほかは 1'
+        mock: mdmark の差し替え（列と件数の要素を描く）
+        expected: '`items` が、追加・T-51・`doing` の 1 件。`todo` の列の件数が 52 で末尾に「todoの列のページ」があり、`doing` の列には無い'
+      - name: test_board_when_page_turned
+        case: 正常
+        summary: 切り替えた列の先頭を出し、フォーカスを保つ
+        condition: '`todo` 51 件の列の「次のページ」を押し、新しい `pageOf` で描き直す。`parametrize`: `locating` が `null` / `T-51` の依頼が残っている'
+        mock: mdmark の差し替え・`Element.prototype.scrollTo`・`requestAnimationFrame`
+        expected: '`onChange` が `{status: todo, page: 2}` で 1 回呼ばれる。描き直した後は「次のページ」にフォーカスがあり、ボードの `scrollTo` が 1 回呼ばれる / `scrollTo` が呼ばれない'
+      - name: test_board_when_open_from_other_page
+        case: 正常
+        summary: 開いた並びは全てのページになる
+        condition: '`todo` 51 件の 2 ページ目で、`mdmark-item-click`（`key: T-51`）を送信する'
+        mock: mdmark の差し替え
+        expected: '`onOpen` の `order` が T-1〜T-51 の 51 件'
+      - name: test_board_when_board_columns_unsupported
+        case: 正常
+        summary: 列の末尾の要素を指定できない mdmark では、ページに分けずに全ての項目を描く
+        condition: '`todo` 51 件と `doing` 1 件で、`todo` のページが 2。`<mdmark-view>` が `boardColumns` を持たない'
+        mock: mdmark の差し替え・`customElements.get`
+        expected: '`items` が 52 件で、`boardColumns` が `undefined`。ページの切り替えが無い'
     refs:
       - MOD-1054-2#
   - name: ItemCard
@@ -62,7 +103,7 @@ components:
     container: frontend/src/shared/components/board.tsx
 notes:
   単体テスト: 同じフォルダの `board.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  日時と並べ替え: '`ItemCard` は種類・状態の行の次に `ItemDates`（モジュール構成『item-dates』）を描く。`Board` は `sort` を受け、各列の中を `sortRows` で並べる。カードを押して開くときは、開いたカードの列の描いた並びの ID を `onOpen({id, order})` で使用する側へ知らせる（#186・#364）。単体テストに `test_board_when_sorted`（`sort=-updated` で列の中が更新日時の新しい順）・`test_board_when_open_order`（カードを押すとその列の並びが渡る）を追加する'
+  日時と並べ替え: '`ItemCard` は種類・状態の行の次に `ItemDates`（モジュール構成『item-dates』）を描く。`Board` は `sort` を受け、各列の中を `sortRows` で並べる。カードを押して開くときは、開いたカードの列の、全てのページの並びの ID を `onOpen({id, order})` で使用する側へ知らせる（#186・#364）。単体テストに `test_board_when_sorted`（`sort=-updated` で列の中が更新日時の新しい順）・`test_board_when_open_order`（カードを押すとその列の並びが渡る）を追加する'
   お気に入りの星: '`ItemCard` は `favorite`（`{on, onToggle, disabled}`。`disabled` はそのまま部品へ指定する）を受け、指定されたときだけ部品『お気に入りの星』をカードの右上に配置し（タイトルの `::after` より前面）、カードの右の余白を星の分だけ広げる。タイトルは長い英単語でも折り返す（`overflow-wrap: anywhere`）。ストーリーに部品設計の `FavoriteOff`・`FavoriteOn`・`FavoriteLongTitle` を追加し、単体テスト `test_item_card_when_favorite`（星を押すと `onToggle` だけが呼ばれ `onOpen` は呼ばれない）を追加する'
   案の選択のマーカー: '`Board`・`ItemCard` は `chosen`（`ReadonlySet<string>`、省略可）を受け、項目の ID を含むときカードの一番下の行のコメントのマーカーの前に部品『案の選択のマーカー』（`ChoiceMark`）を配置する。ストーリーに部品設計の `Chosen`・`ChosenWithComments` を追加し、単体テスト `test_item_card_when_chosen`（`chosen` に含むカードだけに読み上げ名「案を選択済み」があり、コメントのマーカーより前に並ぶ）を追加する'
   mdmark のビュー: '`Board` の背景のドラッグを `<mdmark-view>` の `dragScroll` に任せ、単体テスト `test_board_when_drag_background`・`test_board_when_drag_starts_on_card` を削除する。`Board` は `onOpen` に加えて `onOpenAdded` を受ける。`ItemCard` から `selected`・`onOpen` とタイトルのボタンを削除し、`addedCards({edit, statuses})` は `onOpen` を持たない行を返却する。`AddedCard` はボードの中ではボタンを持たない。単体テスト `test_item_card_when_favorite` は、星を押すと `onToggle` だけが呼ばれ `click` がカードの外へ伝わらないことを確かめる'
@@ -70,4 +111,18 @@ notes:
   描き直しとフォーカス: '`<mdmark-view>` は、`selected` 以外のプロパティへ代入するとカードを描き直し、カードのフォーカスが失われる（`selected` だけの代入では、選択中の表示のみを書き換える）。React は参照が変わったプロパティを代入するため、中身が同じ間は同じ参照を指定する。`columns` はモジュールの定数、`items`・`order`・`columnEmptyText` は、中身の文字列（`JSON.stringify`）を依存にした `useMemo` の値にする。開く項目だけが変わる移動（↑・↓・`k`・`j`）では、カードを描き直さない'
   読み込み中の表示: '`useLibraryWait(["mdmark"])`（モジュール構成『libraries』）が時刻を返却する間は、`<mdmark-view>` の代わりに `LibraryLoading`（モジュール構成『library-loading』）を `target` を「ボード」にして配置する。入れ物（`board.module.css` の `.loading`）に `flex: 1` を指定し、ボードと同じ領域を占める。読み込めない場合の判定を先にし、待ちの上限を超えたら今の理由の文を出す'
   項目の押下で使用する値: '`mdmark-item-click` の受け手は、再描画の後も同じ関数にする（`<mdmark-view>` へ代入するプロパティを変えないため）。列の並び・`onOpen`・`onOpenAdded` は 1 つのオブジェクトにまとめて『use-latest』の `useLatest` に指定し、押下を受けた時に最新の値を参照する'
+  列のページ: |-
+    `Board` は `paging: BoardPaging`（`pageOf(status)`・`onChange({status, page})`・`changed`。`changed` は差分の表示の間の、変更のある項目の ID）を受ける。列ごとに、並べ替えた項目を『paging』の `pageOf` で分けて今のページのみを描き、保存待ちの追加は今のページによらず先頭に全件を並べる。`card` と `onOpen` の `order` には、その列の全てのページの並びを指定する。
+
+    列の末尾には `ListPager`（`compact`）を配置し、見出しの件数は、全てのページの件数に保存待ちの追加の件数を加えた値にする。どちらも `<mdmark-view>` の `boardColumns`（列の値ごとの `footer`・`count`）で指定する。`footer` は状態ごとに 1 つの `div` を保持し、その中へ `createPortal` で `ListPager` を描く。値はフック `useBoardColumns` が作り、件数が同じ間は同じ参照にする（補足「描き直しとフォーカス」）。
+
+    読み込んだ mdmark が `boardColumns` を持たない場合（『mdmark-elements』の `supportsBoardColumns` が偽。`v0.17.2` までのタグを指定したワークスペース）は、ページの切り替えを配置できず、2 ページ目からの項目を表示できなくなるため、列をページに分けずに全ての項目を描く。
+
+    ページを切り替えると `items` が変わり、mdmark が列を描き直す。描き直しの後の次の描画（`requestAnimationFrame`。ルーターが一覧のスクロール位置を戻した後）に、前の描画とページが異なる列の先頭をボードの上端に合わせる。押したボタンのフォーカスは、mdmark が描き直しの後も保つ。押した番号が省かれてフォーカスが失われた場合は、今のページの番号へ移す。`useListOrderStore` の `locating` が `null` でない間は、項目への移動がスクロールを受け持つため、先頭へ合わせない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `BoardPaging` | paging・page・ページ・PageTurn | 『paging』の `ListPages`（URL のページの値）・`PageTurn`（1 回の切り替え） | 別に新規作成する。列ごとの取得と切り替えの関数をまとめた props の型で、値の型ではない |
+    | `useBoardColumns` | footer・列・件数・boardColumns | このファイルの `useSameWhileEqual`（中身の文字列が同じ間は同じ参照を返却する） | 別に新規作成する。候補は JSON の文字列から値を作り直すため、DOM の要素を持つ値に使用できない |
+    | `useColumnTop` | scroll・先頭・フォーカス・page | 『list-screen』の `usePageTop`（一覧全体のスクロール位置を 0 にする） | 別に新規作成する。列の先頭の位置の計算と、押した番号が省かれた場合にフォーカスを移す処理が要り、入力と出力が違う |
 visibility: internal

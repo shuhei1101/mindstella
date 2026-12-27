@@ -1,0 +1,68 @@
+# 実際の Claude Code での確認（2026-12-27。Claude Code 2.1.358・WSL2）
+
+## 1. リンクの CLAUDE.md の読み込み（35f0793d）
+
+直下の CLAUDE.md を原本（plugins/mindstella/content/workspace-rules.md）へのリンクにし、CLAUDE.local.md を持つ一時フォルダで `claude -p "/context all"` を実行した。
+
+| Type | Path | Tokens |
+|------|------|--------|
+| Project | /tmp/ms1076/real/ws/CLAUDE.md | 641 |
+| Local | /tmp/ms1076/real/ws/CLAUDE.local.md | 68 |
+
+## 2. ターンプロンプトを含む入力の到達（35f0793d）
+
+`claude-balancer exec --client mindstella -- claude --model haiku` を専用の tmux のソケットで起動し、claude_input.py の enter_to_claude を、下の計測スクリプトから呼び出した。
+
+entered True 0.99 秒
+
+ペインに出た入力と応答:
+
+❯ [mindstella] ユーザーからのコメントが 2 件と案の選択が 1 件届きました。再読み込みしてください。
+  ターンプロンプト
+  - 確認用のターンプロンプト。
+  - ツールは使用しない。
+  「合言葉」と、ワークスペースルールの表の名前を 1 行で返答する。
+● 合言葉は「青いりんご」。ワークスペースルールの表の名前は「開発ルール」「暫定ルール」「用語」の 3 …
+
+「合言葉」は CLAUDE.local.md、表の名前はリンク先の原本にのみある。
+
+## 3. 読み込みの時間（35f0793d）
+
+$ python3 読み込みの時間.py {scripts}（80 回）
+80 回 中央値 1.0 最大 1.31 load (20.24072265625, 25.162109375, 25.1826171875)
+
+$ python3 cmp.py {develop の scripts} {scripts}（交互に 40 回ずつ）
+develop 0.97 1.29
+PR 1.09 1.37
+(21.0830078125, 23.72265625, 24.64013671875)
+
+## ターンプロンプトの確認に使用したスクリプト
+
+"""実際の Claude Code のペインへ、複数行のターンプロンプトを含む入力を送信し、到達の判定を確認する。"""
+import logging, os, pathlib, subprocess, sys, threading, time
+S, WS, SOCK = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
+sys.path.insert(0, S)
+import claude_input as ci
+from inject_session import process_started_at
+logging.basicConfig(level=logging.INFO)
+def tmux(*a): return subprocess.run(["tmux", "-S", SOCK, *a], capture_output=True, text=True).stdout.strip()
+pane = tmux("display-message", "-p", "-t", "real", "#{pane_id}"); shell = int(tmux("display-message", "-p", "-t", "real", "#{pane_pid}"))
+pid = shell
+while pathlib.Path(f"/proc/{pid}/comm").read_text().strip() != "claude":
+    pid = int(subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()[0])
+conf = next(e[18:].decode() for e in pathlib.Path(f"/proc/{pid}/environ").read_bytes().split(b"\0") if e.startswith(b"CLAUDE_CONFIG_DIR="))
+print(pane, shell, pid, pathlib.Path(f"/proc/{pid}/comm").read_text().strip())
+t = ci.InputTarget(socket=SOCK, pane=pane, config_dir=pathlib.Path(conf), cwd=WS, claude_pid=pid, claude_started_at=process_started_at(pid))
+prompt = "- 確認用のターンプロンプト。\n- ツールは使用しない。\n\n「合言葉」と、ワークスペースルールの表の名前を 1 行で返答する。"
+s = time.monotonic(); entered = ci.enter_to_claude(t, 2, choices=1, turn_prompt=prompt, pane_lock=threading.Lock(), paste_lock=threading.Lock())
+print("entered", entered, round(time.monotonic() - s, 2), "秒"); print(ci.input_text(2, choices=1, turn_prompt=prompt))
+
+## 読み込みの時間の計測に使用したスクリプト
+
+import statistics as st,subprocess,sys,time,os
+py=os.path.expanduser('~/.mindmap/venv/bin/python'); r={a:[] for a in sys.argv[1:]}
+for _ in range(40):
+    for a in r:
+        s=time.monotonic(); subprocess.run([py,a+'/resume_fallback.py','compact'],capture_output=True); r[a].append(time.monotonic()-s)
+for a,t in r.items(): print('develop' if a.endswith(sys.argv[1][-20:]) and 'worktrees/develop' in a else 'PR', round(st.median(t),2), round(max(t),2))
+print(os.getloadavg())

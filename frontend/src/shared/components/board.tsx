@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { createPortal } from "react-dom";
 
 import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
-import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
+import { supportsBoardColumns, type MdmarkViewBoardColumn, type MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
 import { LibraryLoading } from "@/shared/components/library-loading";
 import { ChoiceMark } from "@/shared/components/choice-mark";
@@ -11,15 +11,18 @@ import { CommentMark } from "@/shared/components/comment-mark";
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
 import { FavoriteToggle } from "@/shared/components/favorite-toggle";
 import { ItemDates } from "@/shared/components/item-dates";
+import { ListPager } from "@/shared/components/list-pager";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { RecordText } from "@/shared/components/record-text";
 import { sortItems } from "@/shared/components/card-sort";
 import { addedTitle } from "@/shared/components/table";
 import { TagList } from "@/shared/components/tag-list";
 import type { PendingMarkKind, ScreenEdit } from "@/shared/core/edits";
+import { pageOf, pagesHaving, type PageTurn } from "@/shared/core/paging";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { compareIds, titleOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { useLatest } from "@/shared/hooks/use-latest";
+import { useListOrderStore } from "@/shared/stores/list-order-store";
 
 import classes from "./board.module.css";
 
@@ -33,12 +36,22 @@ export const boardColumns = ({ items, statuses, statusFilter = [] }: { items: re
     items: items.filter((item) => item.status === status).sort((a, b) => compareIds(a.id, b.id)),
     excluded: statusFilter.length > 0 && !statusFilter.includes(status),
   }));
+
+/** 状態の列ごとのページ */
+export type BoardPaging = {
+  /** 状態の列の今のページ */
+  pageOf: (status: string) => number;
+  onChange: (turn: PageTurn) => void;
+  /** 差分の表示の間、変更のある項目の ID */
+  changed: ReadonlySet<string>;
+};
+
 /** ボードの列の先頭に配置する保存待ちの追加の項目と、そのマーカー */
 type AddedRow = { item: Item; mark: PendingMarkKind };
 
 type BoardProps = {
   columns: BoardColumn[];
-  /** カードの中身を描く。`order` はそのカードの列の描いた並びの ID */
+  /** カードの中身を描く。`order` はそのカードの列の、全てのページの並びの ID */
   card: (input: { item: Item; order: string[] }) => ReactNode;
   /** 列の中の並び（`sortRows` の `sort`）。無ければ引き渡した列の順 */
   sort?: string;
@@ -47,12 +60,14 @@ type BoardProps = {
   added?: (status: string) => AddedRow[];
   /** 詳細パネルで開いている項目の ID */
   selectedId?: string | null | undefined;
-  /** カードを押した。`order` はそのカードの列の描いた並びの ID */
+  /** カードを押した。`order` はそのカードの列の、全てのページの並びの ID */
   onOpen: (input: { id: string; order: string[] }) => void;
   /** 保存待ちの追加のカードを押した（保存待ちの編集の ID） */
   onOpenAdded: (id: string) => void;
   /** ボードのスクロール領域に付ける ref（スクロール位置の復元） */
   scrollRef?: RefCallback<HTMLElement>;
+  /** 状態の列ごとのページ（省くと 1 ページ目のみを描く） */
+  paging?: BoardPaging;
 };
 
 /** ボードの列の名前（`<mdmark-view>` の `columns`・`group`） */
@@ -79,26 +94,93 @@ const useSameWhileEqual = <T,>(value: T): T => {
   return useMemo(() => JSON.parse(text) as T, [text]);
 };
 
+const FIRST_PAGES: BoardPaging = { pageOf: () => 1, onChange: () => undefined, changed: new Set() };
+
+/** 列の先頭を、ボードのスクロール領域の上端に合わせる（狭い幅では、全ての列が 1 つのスクロール領域に縦に並ぶ） */
+const revealColumn = (host: HTMLElement): void => {
+  const column = host.closest(".mdmark-view-column");
+  const board = host.closest(".mdmark-view-board");
+  if (column === null || board === null) return;
+  board.scrollTo({ top: board.scrollTop + column.getBoundingClientRect().top - board.getBoundingClientRect().top });
+};
+
+/** 状態の列ごとの、見出しの件数（全てのページの件数に保存待ちの追加の件数を加えた値）とページの切り替えを描く要素。件数が同じ間は、前と同じ参照を返却する */
+const useBoardColumns = ({ footers, totals }: { footers: Map<string, HTMLDivElement>; totals: readonly { status: string; total: number }[] }): Record<string, MdmarkViewBoardColumn> => {
+  const signature = JSON.stringify(totals);
+  return useMemo(() => Object.fromEntries((JSON.parse(signature) as { status: string; total: number }[]).flatMap(({ status, total }) => {
+    const footer = footers.get(status);
+    return footer === undefined ? [] : [[status, { count: total, footer }]];
+  })), [footers, signature]);
+};
+
+/** 列のページが変わったら、描き直しの後にその列の先頭を表示する。返却する関数をページの切り替えで呼ぶと、押した番号が省かれた場合に、フォーカスを今のページの番号へ移す */
+const useColumnTop = ({ hosts, pages }: { hosts: Map<string, HTMLDivElement>; pages: readonly { status: string; page: number }[] }): ((host: HTMLElement) => void) => {
+  const drawn = useRef<readonly { status: string; page: number }[] | null>(null);
+  // フォーカスを持つボタンを押した列の、ページの切り替えを描く要素
+  const pressed = useRef<HTMLElement | null>(null);
+  const signature = JSON.stringify(pages);
+  useEffect(() => {
+    const before = drawn.current;
+    const now = JSON.parse(signature) as { status: string; page: number }[];
+    drawn.current = now;
+    const turned = before === null ? undefined : now.find(({ status, page }) => (before.find((entry) => entry.status === status)?.page ?? page) !== page);
+    if (turned === undefined) return undefined;
+    // 項目への移動は、その項目までスクロールする
+    const locating = useListOrderStore.getState().locating !== null;
+    // `<mdmark-view>` の描き直しと、ルーターがスクロール位置を戻した後の描画で移す
+    const frame = requestAnimationFrame(() => {
+      const top = hosts.get(turned.status);
+      if (!locating && top !== undefined) revealColumn(top);
+      const host = pressed.current;
+      pressed.current = null;
+      if (host === null || host.contains(document.activeElement)) return;
+      const current = host.querySelector('[aria-current="page"]');
+      if (current instanceof HTMLElement) current.focus({ preventScroll: true });
+    });
+    return () => { cancelAnimationFrame(frame); };
+  }, [hosts, signature]);
+  return (host) => { pressed.current = host.contains(document.activeElement) ? host : null; };
+};
+
+/** 状態の列ごとに、ページの切り替えを描く要素を作る */
+const footerHosts = (statuses: readonly string[]): Map<string, HTMLDivElement> =>
+  new Map(statuses.map((status) => {
+    const host = document.createElement("div");
+    host.className = classes.columnFooter;
+    return [status, host];
+  }));
+
 /** `<mdmark-view>` の 1 項目と、その中身 */
 type Entry = { key: string; status: string; node: ReactNode };
 
-export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpen, onOpenAdded, scrollRef }: BoardProps) => {
+export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpen, onOpenAdded, scrollRef, paging = FIRST_PAGES }: BoardProps) => {
   const { status } = useLibrary("mdmark");
   const waitingSince = useLibraryWait(["mdmark"]);
   const view = useRef<HTMLElement>(null);
   // 項目の key ごとの、カードの中身を描く要素（描き直しても同じ要素を mdmark へ返却する）
   const [hosts] = useState(() => new Map<string, HTMLDivElement>());
-  // 項目の key ごとの、その列の描いた並びの ID
+  const [footers] = useState(() => footerHosts(columns.map((column) => column.status)));
+  // ページの切り替えを配置できないバージョンの mdmark では、列をページに分けずに全ての項目を描く
+  const divided = status !== "ready" || supportsBoardColumns();
+  // 状態の列ごとの、全てのページの並びと今のページ
+  const pagers: { status: string; order: string[]; page: number; addedCount: number }[] = [];
+  // 項目の key ごとの、その列の全てのページの並びの ID
   const orders = new Map<string, string[]>();
   const entries: Entry[] = [];
   for (const { status: columnStatus, items: columnItems, excluded } of columns) {
-    if (excluded) continue;
-    for (const { item, mark } of added?.(columnStatus) ?? []) {
+    if (excluded) {
+      pagers.push({ status: columnStatus, order: [], page: 1, addedCount: 0 });
+      continue;
+    }
+    const addedRows = added?.(columnStatus) ?? [];
+    for (const { item, mark } of addedRows) {
       entries.push({ key: `${ADDED_KEY_PREFIX}${item.id}`, status: columnStatus, node: <AddedCard item={item} mark={mark} /> });
     }
     const items = sort === undefined ? columnItems : sortItems({ items: columnItems, sort });
     const order = items.map((item) => item.id);
-    for (const item of items) {
+    const paged = divided ? pageOf({ items, page: paging.pageOf(columnStatus) }) : { items, page: 1 };
+    pagers.push({ status: columnStatus, order, page: paged.page, addedCount: addedRows.length });
+    for (const item of paged.items) {
       orders.set(item.id, order);
       entries.push({ key: item.id, status: columnStatus, node: card({ item, order }) });
     }
@@ -145,6 +227,8 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
       scrollRef(null);
     };
   }, [status, scrollRef]);
+  const boardColumns = useBoardColumns({ footers, totals: pagers.map((pager) => ({ status: pager.status, total: pager.order.length + pager.addedCount })) });
+  const keepFocus = useColumnTop({ hosts: footers, pages: pagers.map((pager) => ({ status: pager.status, page: pager.page })) });
   // `selected` 以外を代入するとカードを描き直してフォーカスが失われるため、中身が同じ間は同じ参照を指定する
   const order = useSameWhileEqual(columns.map((column) => column.status));
   const items = useSameWhileEqual(entries.map(({ key, status: entryStatus }) => ({ key, values: { [STATUS_COLUMN]: entryStatus } })));
@@ -168,6 +252,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
         group={STATUS_COLUMN}
         order={order}
         columnEmptyText={columnEmptyText}
+        boardColumns={divided ? boardColumns : undefined}
         viewSwitch={false}
         filterDrawer={false}
         stackMaxWidth={STACK_MAX_WIDTH}
@@ -179,6 +264,13 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
         onmdmark-item-click={onItemClick}
       />
       {entries.map(({ key, node }) => createPortal(node, hostOf(key), key))}
+      {!divided ? null : pagers.map(({ status: columnStatus, order: ids, page }) => {
+        const host = footers.get(columnStatus);
+        return host === undefined ? null : createPortal(<ListPager compact label={`${columnStatus}の列`} total={ids.length} page={page} changedPages={pagesHaving({ order: ids, ids: paging.changed })} onChange={(next) => {
+          keepFocus(host);
+          paging.onChange({ status: columnStatus, page: next });
+        }} />, host, columnStatus);
+      })}
     </>
   );
 };

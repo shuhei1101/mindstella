@@ -34,6 +34,16 @@ from preview_locate_helpers import (
     WIDE_SIZE,
     assert_moves_from_located,
 )
+from preview_pager_helpers import (
+    PAGE_SIZE,
+    PAGER_SIZE,
+    TABLE_ROWS,
+    TWO_PAGES,
+    assert_page_retained,
+    assert_pager_kept_at_bottom,
+    assert_pager_turns,
+    many_items,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 
@@ -320,3 +330,54 @@ def test_filter_focus_after_close(page: Page, write_preview: WritePreview, make_
     open_spa(page, write_preview(make_item("R-1")), "?tab=research")
     # 実行・検証
     assert_filter_focus_returns(page, way)
+
+
+# ─── 一覧のページ（#1072） ───
+
+
+@pytest.mark.parametrize(
+    ("tab", "prefix", "label"),
+    [
+        pytest.param("research", "R", "調査の一覧", id="research"),
+        pytest.param("terms", "G", "用語集の一覧", id="terms"),
+        pytest.param("notes", "N", "メモの一覧", id="notes"),
+        pytest.param("logs", "L", "会話ログの一覧", id="logs"),
+    ],
+)
+def test_pager_action(page: Page, write_preview: WritePreview, make_item: MakeItem, tab: str, prefix: str, label: str) -> None:
+    """記録の表は 1 ページに 50 件を並べ、ページの切り替えを押すと、次のページを先頭から並べて履歴を 1 つ積む（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, prefix, TWO_PAGES))
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, url, f"?tab={tab}&sort=id")
+    # 実行・検証
+    assert_pager_turns(page, label, TABLE_ROWS, TABLE_AREA, prefix)
+
+
+def test_pager_position(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ページの切り替えを、行が少ないページでも画面の下端に留める（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "R", TWO_PAGES))
+    page.set_viewport_size(PAGER_SIZE)
+    # 実行
+    open_spa(page, url, "?tab=research")
+    # 検証
+    assert_pager_kept_at_bottom(page, "調査の一覧")
+
+
+def test_pager_hidden_when_one_page(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """項目が 50 件なら、ページの切り替えを出さない（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(*many_items(make_item, "R", PAGE_SIZE)), "?tab=research")
+    # 検証
+    expect(page.locator(TABLE_ROWS)).to_have_count(PAGE_SIZE)
+    expect(page.locator("[data-list-pager]")).to_have_count(0)
+
+
+def test_page_retained_state(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """表の今のページを、再読み込みとほかのタブからの移動の後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, write_preview(*many_items(make_item, "R", TWO_PAGES)), "?tab=research")
+    # 実行・検証
+    assert_page_retained(page, "調査の一覧", {"page": "2"}, tab="research", view=None)

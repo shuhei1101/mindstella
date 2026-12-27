@@ -27,11 +27,11 @@ import { Topbar, type TopbarTab } from "@/shared/components/topbar";
 import { AppError } from "@/shared/core/app-error";
 import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { changedKinds } from "@/shared/core/diff";
-import { appliedCount, claudeMdIdOf, claudeMdTarget, LOCAL_CLAUDE_MD_ID } from "@/shared/core/claude-md";
+import { appliedCount, claudeMdIdOf, claudeMdTarget } from "@/shared/core/claude-md";
 import { pendingMarkOf, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { addItemButton, claudeMdOpener, leftPanelHeading, listedItem, raisedPanelHeading } from "@/shared/core/focus-targets";
-import { normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
+import { isListlessTab, normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { orderedTabs } from "@/shared/core/tab-order";
 import { voiceDestinationExists } from "@/shared/core/voice";
@@ -41,6 +41,7 @@ import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { useLegacyFavoritesMigration } from "@/shared/hooks/use-favorites";
+import { useFavorites } from "@/shared/hooks/use-favorites";
 import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { usePreviewSearch, type VoiceTarget } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
@@ -59,7 +60,7 @@ import { usePrefs, writePrefs, type DetailTab } from "@/shared/stores/prefs-stor
 import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-store";
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
 import { useRightEntryStore } from "@/shared/stores/right-entry-store";
-import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-state-store";
+import { dropLegacyScreenState, dropListPages, writeScreenState } from "@/shared/stores/screen-state-store";
 import { useThemeStore } from "@/shared/stores/theme-store";
 import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, openVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, type VoiceDestination, type VoiceView } from "@/shared/stores/voice-store";
 
@@ -236,13 +237,20 @@ const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destinatio
 
 type SearchNormalizerProps = Omit<SearchContext, "index" | "sortColumns" | "tabPicked"> & { index: SearchContext["index"] | null };
 
-/** 記録に合わない search の値を除外する（何も描かない）。移動のたびに変わるルーターの状態を購読するため、外枠を描き直さないように分ける */
+/** 記録に合わない search の値を除外し、お気に入りの指定が変わったら全ての画面で保持しているページを削除する（何も描かない）。移動のたびに変わるルーターの状態を購読するため、外枠を描き直さないように分ける */
 const SearchNormalizer = ({ index, pendingCount, visibleKinds, diffActive, threadIds, threadTags }: SearchNormalizerProps) => {
   const { search, tabPicked, replaceSearch } = usePreviewSearch();
   // 移動の途中は、マーカーが移った後の行、search が移る前の行の値になるため、移り終えてから確認する
   const settled = useRouterState({ select: (state) => state.status === "idle" });
   // 開いたときに確認し終えたか（開いている間に取り消して保存待ちが 0 件になっても、保存待ちのパネルは開いたまま空の状態を出す）
   const opened = useRef(false);
+  // お気に入りの指定は一覧を持たない画面でも変えられるため、一覧の画面でなくここで削除する。今の画面の URL は一覧の画面が 1 ページ目に戻す
+  const { first, only } = useFavorites();
+  const favorites = useRef({ first, only });
+  useEffect(() => {
+    if (favorites.current.first !== first || favorites.current.only !== only) dropListPages(null);
+    favorites.current = { first, only };
+  }, [first, only]);
   // 並べ替えの列は一覧の画面が確認する
   useEffect(() => {
     if (index === null || !settled) return;
@@ -339,13 +347,14 @@ export const PreviewShell = () => {
     if (search.panel !== undefined) setDrawerOpen(false);
   }
   const tab = search.tab ?? "overview";
-  const listTab = tab !== "overview" && tab !== "settings" && tab !== "claude-md";
+  const listTab = !isListlessTab(tab);
   // 左のパネルを閉じる URL の書き換えは次の描画に遅れるため、左のパネルが無くなるまで描かない
   const drawerShown = drawerOpen && search.panel === undefined && listTab;
   // 配る書き出しは書き込む操作（コメント・保存待ち・音声入力）と既読を出さない
   const embedded = isEmbedded();
   const { files: claudeMdFiles, loaded: claudeMdLoaded } = useClaudeMdList();
-  const ruleShown = !embedded && search.rule !== undefined && search.id === undefined && adding === null;
+  const shownRule = !embedded && search.id === undefined && adding === null ? search.rule : undefined;
+  const ruleShown = shownRule !== undefined;
   const rightOpen = search.id !== undefined || adding !== null || ruleShown;
   const { origin: rightOrigin, markOrigin } = useRightOrigin({ panel: search.panel, rightOpen });
   // 左のパネルから開いた右のパネルは、左のパネルより前に出す
@@ -418,8 +427,9 @@ export const PreviewShell = () => {
   const voiceExists = useMemo(() => {
     if (index === null || threads.data?.status !== 200 || comments.data?.status !== 200) return null;
     const threadIds = new Set([...(threads.data.data.threads as unknown as Thread[]).map((thread) => thread.id), ...((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id)]);
-    return voiceDestinationExists({ itemIds: new Set([...index.byId.keys(), claudeMdTarget(LOCAL_CLAUDE_MD_ID), ...claudeMdFiles.map((file) => claudeMdTarget(file.id))]), threadIds });
-  }, [index, threads.data, comments.data, claudeMdFiles]);
+    const claudeMdTargets = claudeMdLoaded ? new Set(claudeMdFiles.map((file) => claudeMdTarget(file.id))) : null;
+    return voiceDestinationExists({ itemIds: new Set(index.byId.keys()), claudeMdTargets, threadIds });
+  }, [index, threads.data, comments.data, claudeMdFiles, claudeMdLoaded]);
   // 録音していた入力欄の画面を開く。詳細とCLAUDE.mdは「コメント」のタブを選ぶ
   const openVoiceScreen = ({ target, full }: { target: VoiceTarget; full: boolean }): void => {
     if ("item" in target) setDetailTab({ id: target.item, tab: "comments" });
@@ -476,7 +486,7 @@ export const PreviewShell = () => {
       return embedded ? <OverviewScreen /> : (
         <main id="main" className={classes.main}>
           <h1 className={classes.heading}>CLAUDE.md</h1>
-          <ClaudeMdScreen selectedId={ruleShown ? (search.rule ?? null) : null} onOpen={(id) => { markOrigin(null); openRule(id); }} />
+          <ClaudeMdScreen selectedId={shownRule ?? null} onOpen={(id) => { markOrigin(null); openRule(id); }} />
         </main>
       );
     }
@@ -544,7 +554,7 @@ export const PreviewShell = () => {
           {screen()}
         </div>
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} selection={detailTab} onSelectTab={setDetailTab} /> : null}
-        {ruleShown && search.rule !== undefined ? <WorkspaceRulePanel key={search.rule} id={search.rule} onClose={() => { setRule({ rule: null }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
+        {shownRule !== undefined ? <WorkspaceRulePanel key={shownRule} id={shownRule} onClose={() => { setRule({ rule: null }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}

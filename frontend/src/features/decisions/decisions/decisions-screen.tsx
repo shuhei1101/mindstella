@@ -39,9 +39,10 @@ export const DecisionsScreen = ({ drawerOpen, onCloseDrawer }: DecisionsScreenPr
       columnsOf={decisionColumns}
       drawerOpen={drawerOpen}
       onCloseDrawer={onCloseDrawer}
-      content={({ index, lookup, shown, filters, marks, comments, chosen, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, sort, favorites, onToggleFavorite, favoritesDisabled }) => (
+      content={({ index, lookup, shown, filters, marks, comments, chosen, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, paging, sort, favorites, onToggleFavorite, favoritesDisabled }) => (
         <Board
         scrollRef={scrollRef}
+        paging={paging}
           columns={boardColumns({ items: shown, statuses: statusesOf("decisions"), statusFilter: filters["status"] ?? [] })}
           sort={sort}
           emptyText="検討事項はありません。"

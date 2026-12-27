@@ -97,6 +97,9 @@ GLOSSARY_FILES = frozenset({"docs.yaml", "terms.yaml"})
 # 書き換えのマーカーを作り直す間隔（秒。書き換えの通知と同じ）
 POLL_INTERVAL_SEC = 0.25
 
+# ワークスペースで git を呼ぶ 1 回の上限の秒数
+GIT_TIMEOUT_SEC = 5.0
+
 # 外部の変更を最後に記録してから、まとめるまで待つ秒数
 EXTERNAL_COMMIT_DELAY_SEC = 60
 
@@ -826,7 +829,7 @@ def _git_output(
             capture_output=True,
             text=True,
             check=False,
-            timeout=PASTE_DEADLINE_SEC * 10,
+            timeout=GIT_TIMEOUT_SEC,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

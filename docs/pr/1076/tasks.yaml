@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 'mdmark の依存の宣言と id: のリンク先の報告は、公開済みの配布物で実行して確認済み。CLAUDE.md の取り込みは #821 で確認済みで、未検証の技術機構に依存しないため対象外'
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、変更が見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無く、変わる画面のモックのみを作るため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: ページネーション・点検・指摘の登録のシナリオは合格済み。#1074 の決定の変更により、SC-489-14・SC-489-17・SC-489-3・SC-489-26・SC-489-30・SC-489-43・SC-489-44・SC-489-47・SC-531-1・SC-582-1・SC-605-1・SC-797-1・SC-825-1 を修正し、SC-489-5・SC-489-45 の呼び名を変更
+    updated_by: planner
+    updated_at: '2026-12-26T13:57:24.608001+00:00'
+  - process: モック作成
+    status: done
+    note: ページの切り替え・設定の画面・ルールのペイン。ルールのペインの切り替えのボタンは、ユーザーの回答により作成しない
+    updated_by: planner
+    updated_at: '2026-12-26T20:03:53.592480+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1・ER-531-1・CFG-489-1。#1074 の決定の変更により、リンク・ローカルルール・2 つのプロンプト・向けた先の値を変更
+    updated_by: planner
+    updated_at: '2026-12-26T20:05:50.957859+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: '#1074 の決定の変更による、作成・起動・ルールの読み取り・コメントの向け先・注入・移し替えの見直し'
+    updated_by: planner
+    updated_at: '2026-12-26T20:20:27.371046+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: '既存の MCP ツールへの引数の追加で、MCP サーバーの設計書と説明文の YAML が無く、要件が移行を含まないため対象外。引数はインターフェース定義、説明文はモジュール構成で扱う（MCP サーバーの設計書の新規作成は #656）'
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローを追加しないため対象外（既存の record・on-comment の工程の変更は、単一ユースケースとインターフェース定義『エージェントフローの参照』で扱う）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:48:18.869423+00:00'
+  - process: 部品設計
+    status: done
+    note: '#1074 の決定の変更による、ルールのペインに関わる部品の見直し'
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:22.912920+00:00'
+  - process: 画面設計
+    status: done
+    note: '#1074 の決定の変更による、ルールのペイン（SCR-797-1）と呼び名の見直し'
+    updated_by: planner
+    updated_at: '2026-12-26T20:33:22.912920+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: '#1074 の決定の変更による、リンクの配置・ルールの読み取り・セッションプロンプト・ターンプロンプト・移し替え・ルールのペインの見直し'
+    updated_by: planner
+    updated_at: '2026-12-27T02:28:45.489384+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 用語集・公開ドキュメント・ワークスペースルールの原本。plugins/mindstella/files.yml の実装のファイルの行は、実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-27T02:43:39.857746+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T03:11:50.786111+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T04:00:05.195802+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T06:46:54.009602+00:00'

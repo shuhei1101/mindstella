@@ -1,10 +1,13 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
+
+// ボードは mdmark の `<mdmark-view>` で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 const DOCS = [
   { id: "A-10", title: "後の資料", status: "完成", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-20T00:00:00+00:00" },
@@ -102,5 +105,22 @@ describe("DocsScreen", () => {
     // 検証
     const row = (await screen.findByRole("cell", { name: "プロンプト 1" })).closest("tr");
     expect(row).toHaveTextContent("MD");
+  });
+
+  // カードの一覧とボードの列をページに分ける（正常系）
+  test.each([
+    { name: "cards", query: "&page=2", card: "[data-card]", pager: "資料の一覧のページ" },
+    { name: "board", query: `&view=board&page.${encodeURIComponent("完成")}=2`, card: ".mdmark-view-card", pager: "完成の列のページ" },
+  ])("docs_screen_when_paged ($name)", async ({ query, card, pager }) => {
+    // 準備
+    sessionStorage.clear();
+    stubRecords({ docs: Array.from({ length: 51 }, (_, at) => ({ id: `A-${String(at + 1)}`, title: `${String(at + 1)} 件目の題`, status: "完成", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" })) });
+    // 実行
+    renderRoute(`/?tab=docs&sort=id${query}`);
+    // 検証
+    expect(await screen.findByText("51 件目の題")).toBeInTheDocument();
+    expect(screen.getByRole("main").querySelectorAll(card)).toHaveLength(1);
+    expect(await screen.findByRole("navigation", { name: pager })).toBeInTheDocument();
+    await waitFor(() => { expect(Math.max(...useListOrderStore.getState().orders.map((order) => order.length))).toBe(51); });
   });
 });

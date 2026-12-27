@@ -51,6 +51,28 @@ def find_thread(root: Path, thread_id: str) -> dict[str, object]:
     return next(thread for thread in read_threads(root) if thread["id"] == thread_id)
 
 
+def posts_of(root: Path, thread_id: str) -> list[dict[str, object]]:
+    """ワークスペースの threads.yaml から、スレッドの書き込みの並びを返却する。"""
+    return as_dicts(find_thread(root, thread_id)["posts"])
+
+
+def write_tasks(root: Path, *task_ids: str) -> None:
+    """着手できない条件を持つ保留のタスクを、ワークスペースの tasks.yaml に書き込む。"""
+    items = [
+        {
+            "id": task_id,
+            "title": f"{task_id} の指摘を反映する",
+            "task_type": "作業",
+            "status": "保留",
+            "reason": "利用者の確認を待っている",
+        }
+        for task_id in task_ids
+    ]
+    (root / RECORD_DIR / "tasks.yaml").write_text(
+        yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+
+
 def drop_thread_key(root: Path, key: str) -> None:
     """threads.yaml の 1 件目のスレッドからキーを削除して、スキーマに合わない構造にする。"""
     data = as_dict(cast("object", yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))))
