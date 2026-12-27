@@ -20,6 +20,12 @@ constants:
     usecase: 音声でコメントする
     summary: 1 つの録音の断片の合計の上限（バイト。非機能要件 NFR-37）
     value: '80000000'
+  - name: RECORDING_FORMAT_VERSION
+    title: 残す録音の保存形式のバージョン
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: 残す録音の `version` に書き込む整数。向けた先の値の意味を変える場合に上げる（インターフェース定義『プレビューを開く』の制約「録音の端末への保存と戻し」）。IndexedDB のバージョンとは別に持つ
+    value: '2'
 data_models:
   - name: PersistedRecording
     title: 残した録音
@@ -66,6 +72,9 @@ data_models:
       - name: view
         type: VoiceView
         description: 入力欄を開く画面（voice-store の `session.view`）。戻した録音の入力欄を開くときに使用する
+      - name: version
+        type: number | undefined
+        description: 書き込んだときの `RECORDING_FORMAT_VERSION`。前のバージョンで残した録音は持たない
   - name: PersistedChunk
     title: 残した断片
     container: frontend/src/shared/adapters/voice-persist.ts
@@ -122,7 +131,7 @@ functions:
     container: frontend/src/shared/adapters/voice-persist.ts
     usecase: 音声でコメントする
     is_async: true
-    summary: '録音の ID を振り、`navigator.locks.request(ロックの名前, () => 解くまで待つ Promise)` でロックを持ってから、`recordings` に入力欄と `phase: recording`・`elapsed: 0`・`bytes: 0`・`chunks: 0` を書き込む。開けない・書き込めない・`navigator.locks` が無いときはロックを解いて null を返却する'
+    summary: '録音の ID を振り、`navigator.locks.request(ロックの名前, () => 解くまで待つ Promise)` でロックを持ってから、`recordings` に入力欄と `phase: recording`・`elapsed: 0`・`bytes: 0`・`chunks: 0`・`version: RECORDING_FORMAT_VERSION` を書き込む。開けない・書き込めない・`navigator.locks` が無いときはロックを解いて null を返却する'
     args:
       - name: meta
         type: '{workspace, key, destination, view, label, selection, mimeType}'
@@ -147,7 +156,7 @@ functions:
         summary: 断片を連番で残し、進みを書き換える
         condition: '一意の名前のデータベース。`beginPersist` の後に 3 バイトの断片を 2 つ `append` し、`update({phase: paused, elapsed: 2})` を呼ぶ'
         mock: なし（実ブラウザーの IndexedDB と Web Locks）
-        expected: '`append` が 2 回とも `saved`、ロックを解いた後の `listPersisted` の 1 件が `chunks: 2`・`bytes: 6`・`phase: paused`・`elapsed: 2`、`loadPersistedAudio` の音声が 6 バイトで `mimeType` の型'
+        expected: '`append` が 2 回とも `saved`、ロックを解いた後の `listPersisted` の 1 件が `chunks: 2`・`bytes: 6`・`phase: paused`・`elapsed: 2`・`version: 2`、`loadPersistedAudio` の音声が 6 バイトで `mimeType` の型'
       - name: test_begin_persist_when_over_limit
         case: 異常
         summary: 上限を超える断片から残さない
@@ -220,6 +229,27 @@ functions:
         condition: '`abc`・`def` の断片を順に残した録音'
         mock: なし
         expected: '`text()` が `abcdef`、`type` が `mimeType`'
+  - name: isOutdatedRuleRecording
+    title: 前のバージョンのルールへの録音か
+    kind: 関数
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: 向けた先がルールで、保存形式のバージョンが今の値でない録音かを返却する。前のバージョンでは同じ値が別のファイルを指すため、行き先が無いものとして扱う
+    args:
+      - name: recording
+        type: PersistedRecording
+        required: true
+        description: 残した録音
+    returns:
+      type: boolean
+      description: 該当すれば真
+    unit_tests:
+      - name: test_is_outdated_rule_recording
+        case: 正常
+        summary: ルールへの録音のみ、バージョンで判定する
+        condition: '`parametrize`: 向けた先が `local-rule` / `workspace-rule` / D-1 と、`version` が無い / `1` / `2` の 9 つの組'
+        mock: なし
+        expected: ルールの 2 つで `version` が無いか `1` の 4 つの組のみ真
   - name: removePersisted
     title: 残した録音を削除する
     kind: 関数
@@ -255,5 +285,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 録音を IndexedDB に残すモジュール（`voice-persist.ts`） | IndexedDB・indexedDB・persist・保存・storage・localStorage | 端末の保存領域へ書き込むストア（`prefs-store.ts`・`panel-width-store.ts` など、localStorage） | 既存は localStorage の小さい値だけで、音声の断片とトランザクションを扱えないため別途新規作成する。IndexedDB を使用する既存のコードは無い |
+    | `RECORDING_FORMAT_VERSION`・`isOutdatedRuleRecording` | version・バージョン・形式・migrate | このファイルの IndexedDB のバージョン（1） | 別途新規作成する。IndexedDB のバージョンを上げると、開いているほかのタブの録音が閉じるまで開けず、値の意味の変更に使用できない |
     | 録音中のタブのロック | navigator.locks・lock・ロック・BroadcastChannel | なし | 新規作成する |
 visibility: internal

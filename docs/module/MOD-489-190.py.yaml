@@ -202,7 +202,7 @@ classes:
   - name: RuleUnreadableError
     title: ルールを参照できない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py
-    usecase: 画面でワークスペースルールを編集する
+    usecase: 画面でルールを参照・編集する
     summary: ワークスペースの直下のルールのファイル（CLAUDE.local.md・CLAUDE.md）がファイルでない・読めない・UTF-8 として解釈できない。配信は 500 にする。メッセージはファイルのパスと理由（`raise ... from` で元の例外をつなぐ）
     kind: クラス
     inherits: MindmapError

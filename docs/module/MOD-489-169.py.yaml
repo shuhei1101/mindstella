@@ -1322,7 +1322,7 @@ constants:
   - name: RULE_PATH_PREFIX
     title: ルールの読み取りのパスの先頭
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 画面でワークスペースルールを編集する
+    usecase: 画面でルールを参照・編集する
     summary: 後ろに `rule` の値（`local`・`workspace`）を続けたパスの GET で、直下のルールのファイルを返却する（インターフェース定義『ルールの読み取り』）
     value: '"/api/rules/"'
   - name: EDITS_SAVE_PATH
