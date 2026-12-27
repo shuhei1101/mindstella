@@ -45,6 +45,11 @@ ENVIRON = {
 # 再開の状況として返却する注入文
 CONTEXT = "再開しました。取り込み待ちのコメントが 1 件あります。mindstella/startup を参照して先に進めてください。"
 
+# 出来事の受け取りの応答（起動元・子の Claude・child_claude を持たない前のバージョン）
+RECORDED: dict[str, object] = {"recorded": True, "child_claude": False}
+CHILD_CLAUDE: dict[str, object] = {"recorded": False, "child_claude": True}
+OLD_SERVER: dict[str, object] = {"recorded": True}
+
 type ServeJson = Callable[[dict[str, object] | list[object] | None], tuple[int, list[tuple[str, object]]]]
 
 
@@ -231,7 +236,7 @@ def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> Non
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
-        post=ignoring_args(lambda: {"recorded": True, "child_claude": False}),
+        post=ignoring_args(lambda: RECORDED),
         resume=_unavailable,
         advance=lambda port, session, until_seq: advanced.append(until_seq),
         render=render,
@@ -269,7 +274,7 @@ def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Ex
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
-        post=ignoring_args(lambda: {"recorded": True, "child_claude": False}),
+        post=ignoring_args(lambda: RECORDED),
         resume=_unavailable,
         advance=lambda port, session, until_seq: advanced.append(until_seq),
         render=fail,
@@ -292,7 +297,7 @@ def test_main_when_changes_overflow() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
-        post=ignoring_args(lambda: {"recorded": True, "child_claude": False}),
+        post=ignoring_args(lambda: RECORDED),
         resume=ignoring_args(lambda: _resume_status(changed_more=5)),
         advance=lambda port, session, until_seq: advanced.append(until_seq),
     )
@@ -582,7 +587,7 @@ def test_main_when_child_claude() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c2", "source": "startup"})),
         stdout=stdout,
-        post=ignoring_args(lambda: {"recorded": False, "child_claude": True}),
+        post=ignoring_args(lambda: CHILD_CLAUDE),
         resume=ignoring_args(lambda: calls.append("resume") or _resume_status()),
         advance=ignoring_args(lambda: calls.append("advance")),
         render=ignoring_args(lambda: calls.append("render") or ""),
@@ -604,7 +609,7 @@ def test_main_when_old_server() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "resume"})),
         stdout=stdout,
-        post=ignoring_args(lambda: {"recorded": True}),
+        post=ignoring_args(lambda: OLD_SERVER),
         resume=ignoring_args(_resume_status),
         advance=lambda port, session, until_seq: advanced.append(until_seq),
     )
