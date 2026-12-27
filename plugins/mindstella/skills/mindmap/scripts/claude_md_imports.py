@@ -19,6 +19,9 @@ _IMPORT = re.compile(r"(?:^|(?<=[\s*_]))@((?:\\ |\S)+)", re.MULTILINE)
 
 def import_paths(text: str, *, folder: Path, home: Path) -> list[Path]:
     """本文の `@{パス}` を記載の順に、絶対パスにして返却する。同じパスは最初の 1 つのみにする。"""
+    # 取り込みを持ち得ない本文は、時間が掛かる行の解析を省略する
+    if "@" not in text:
+        return []
     outside = "\n".join(line for _, line in lines_outside_code(text))
     paths: dict[Path, None] = {}
     for matched in _IMPORT.finditer(_HTML_COMMENT.sub("", outside)):
