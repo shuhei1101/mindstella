@@ -153,9 +153,16 @@ classes:
       - name: _scan
         type: ClaudeMdScan | None
         description: 前回の検索の結果
-      - name: _config_dir
+      - name: _scanned_dir
         type: Path | None
         description: 前回の検索で使用した設定のフォルダ
+      - name: _config_dir
+        type: Path
+        default: '`~/.claude`'
+        description: 最後に参照できた設定のフォルダ
+      - name: _session_mark
+        type: str | None
+        description: '`_config_dir` を求めた時点の `session.json` のマーカー'
     methods:
       - name: __init__
         title: 初期化
@@ -185,7 +192,7 @@ classes:
           type: str
           description: 設定のフォルダと、確認した場所ごとの `{path}:{マーカー}` を結合した文字列
         process: |-
-          1. `config_dir_of` で設定のフォルダを求める
+          1. `session.json` のマーカー（`_mark_of`）が変わった場合のみ、`config_dir_of` で設定のフォルダを求め直す。記録が壊れていて参照できなければ、`mindstella.claude_md.session_unreadable` を記録し、前回の値（無ければ `~/.claude`）のままにする
           2. 前回の検索の `marks` の全ての場所のマーカーを取得し直す（`_mark_of`。本文は参照しない）
           3. 前回の検索が無い、設定のフォルダが変わった、マーカーがどれか 1 つでも変わった場合のみ、`scan_claude_md` で検索し直す
           4. 設定のフォルダと、保持している `marks` を文字列にして返却する
@@ -208,6 +215,12 @@ classes:
             condition: 1 回目の検索で本文を参照した直後にファイルを書き換え、もう 1 回呼ぶ
             mock: '`Path.read_bytes`（1 回目のみ、参照の後に書き換える）'
             expected: 2 回目の値が 1 回目と違う
+          - name: test_claude_md_watch_signature_when_session_broken
+            case: 異常
+            summary: session.json が壊れている間は前回の設定のフォルダのまま返却し、記録は 1 回のみにする
+            condition: '1 回呼んだ後に `session.json` を書き換えて、2 回呼ぶ。`parametrize`: 必須のキーが無い / JSON として参照できない / オブジェクトでない'
+            mock: なし（一時ディレクトリ）
+            expected: 2 回とも前回と同じ値で、`mindstella.claude_md.session_unreadable` の記録が 1 件
 functions:
   - name: scan_claude_md
     title: 適用されている CLAUDE.md の検索

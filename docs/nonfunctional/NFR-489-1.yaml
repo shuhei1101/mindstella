@@ -1124,7 +1124,7 @@ requirements:
     tests:
       - name: test_claude_md_search_time
         summary: 適用される CLAUDE.md が 100 件でも、一覧と本文を 0.5 秒以内に返却する
-        condition: 取り込みを含めて 100 件（1 件 50 KB、50 フォルダ、Git で管理）の CLAUDE.md が適用されるワークスペース。一覧と本文を 20 回ずつ要求する
+        condition: 取り込みを含めて 100 件（1 件 50 KB、50 フォルダ、Git で管理。取り込み元を除く本文は `@` を含まない）の CLAUDE.md が適用されるワークスペース。一覧と本文を 20 回ずつ要求する
         measurement: HTTP のクライアントで要求してから応答を受け取るまでの時間（`time.perf_counter`）
         expected: 一覧も本文も、20 回の最大が 0.5 秒以下で、一覧の件数が 100 件
     refs:
