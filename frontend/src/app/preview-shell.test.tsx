@@ -309,6 +309,22 @@ describe("PreviewShell", () => {
     await waitFor(() => { expect(window.location.search).toBe("?tab=external&id=A-2"); });
   });
 
+  // 資料と外部の画面を移ると、一覧の要素を作り直す（正常系）
+  test("preview_shell_when_docs_to_external", async () => {
+    // 準備
+    stubRecords({ docs: [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] });
+    renderRoute("/?tab=docs");
+    const listOf = async (id: string): Promise<HTMLElement | null> => {
+      await waitFor(() => { expect(document.querySelector(`[data-card="${id}"]`)).not.toBeNull(); });
+      return document.querySelector<HTMLElement>(`[data-card="${id}"]`)?.parentElement ?? null;
+    };
+    const docsList = await listOf("A-1");
+    // 実行
+    await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /^外部/ }));
+    // 検証
+    expect(await listOf("A-2")).not.toBe(docsList);
+  });
+
   // タブを既定か上書きの順に並べる（正常系）
   test.each([
     { name: "default", prefs: {}, expected: ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"] },

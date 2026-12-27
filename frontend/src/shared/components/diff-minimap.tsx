@@ -7,6 +7,8 @@ import classes from "./diff-minimap.module.css";
 
 type DiffMinimapProps = {
   shown: boolean;
+  /** 本文のスクロール領域を見分ける識別子。項目とタブごとに異なる値にすると、前の項目の位置を引き継がない */
+  scrollId?: string | undefined;
   children: ReactNode;
   /** 開いたときに戻す本文のスクロール位置 */
   initialScrollTop?: number | undefined;
@@ -14,7 +16,7 @@ type DiffMinimapProps = {
   onBodyScroll?: ((top: number) => void) | undefined;
 };
 
-export const DiffMinimap = ({ shown, children, initialScrollTop, onBodyScroll }: DiffMinimapProps) => {
+export const DiffMinimap = ({ shown, scrollId, children, initialScrollTop, onBodyScroll }: DiffMinimapProps) => {
   const frame = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -67,7 +69,7 @@ export const DiffMinimap = ({ shown, children, initialScrollTop, onBodyScroll }:
     <div ref={frame} className="panel-scroll">
       {/* 本文のスクロール領域。中にフォーカスできる要素が無くてもキーボードでスクロールできるようにする */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div ref={body} tabIndex={0} role="region" aria-label="詳細の本文" data-selection-scope className={`${classes.body} panel-body`} onScroll={(event) => {
+      <div ref={body} data-scroll-restoration-id={scrollId} tabIndex={0} role="region" aria-label="詳細の本文" data-selection-scope className={`${classes.body} panel-body`} onScroll={(event) => {
           const { scrollTop } = event.currentTarget;
           // 戻した位置と違う: wheel・pointerdown・keydown を伴わずに動かされたので、位置を戻すのをやめる（#791）
           if (restoring.current && restored.current !== null && scrollTop !== restored.current) stopRestoring.current();

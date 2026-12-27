@@ -34,6 +34,12 @@ components:
         condition: 本文を描く
         mock: なし
         expected: 「詳細の本文」の領域が `data-selection-scope` を持ち、`focus()` でフォーカスを受ける
+      - name: test_diff_minimap_when_scroll_id
+        case: 正常
+        summary: 受け取った識別子を本文のスクロール領域に付ける
+        condition: '`parametrize`: `scrollId` が `detail:A-1:main` / なし'
+        mock: なし
+        expected: 「詳細の本文」の領域の `data-scroll-restoration-id` が `detail:A-1:main` / 属性が無い
     container: frontend/src/shared/components/diff-minimap.tsx
 notes:
   単体テスト: 同じフォルダの `diff-minimap.test.tsx` に置く（knowledge の規約『フォルダ構成』）

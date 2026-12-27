@@ -431,6 +431,17 @@ describe("ThreadView", () => {
     const focused = target === "submit" ? () => within(panel).getByRole("button", { name: "レビューに追加" }) : () => within(panel).getByRole("textbox");
     await waitFor(() => expect(focused()).toHaveFocus());
   });
+
+  // 書き込みの並びにスレッドごとの識別子を付ける（正常系）
+  test("thread_view_when_scroll_id", async () => {
+    // 準備
+    server.use(http.get("/api/threads", () => HttpResponse.json(unseen)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })));
+    // 実行
+    renderRoute("/?panel=comments&thread=TH-1");
+    // 検証
+    const post = await screen.findByText("どちらにしますか");
+    expect(post.closest("ol")).toHaveAttribute("data-scroll-restoration-id", "thread:TH-1");
+  });
 });
 
 describe("ThreadView の修正の音声入力", () => {

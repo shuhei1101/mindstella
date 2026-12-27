@@ -76,7 +76,7 @@ const LIST_SCREENS = {
   decisions: (props: ListScreenProps) => <DecisionsScreen {...props} />,
   tasks: (props: ListScreenProps) => <TasksScreen {...props} />,
   research: (props: ListScreenProps) => <RecordsScreen key="research" kind="research" {...props} />,
-  docs: (props: ListScreenProps) => <DocsScreen {...props} />,
+  docs: (props: ListScreenProps) => <DocsScreen key="docs" {...props} />,
   terms: (props: ListScreenProps) => <RecordsScreen key="terms" kind="terms" {...props} />,
   notes: (props: ListScreenProps) => <RecordsScreen key="notes" kind="notes" {...props} />,
   logs: (props: ListScreenProps) => <RecordsScreen key="logs" kind="logs" {...props} />,
@@ -471,7 +471,7 @@ export const PreviewShell = () => {
     if (tab === "overview") return <OverviewScreen />;
     if (tab === "settings") return <WorkspaceSettingsScreen />;
     const external = tab === "external";
-    const list = external ? <DocsScreen drawerOpen={drawerShown} onCloseDrawer={closeDrawer} scope="external" /> : isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen: drawerShown, onCloseDrawer: closeDrawer }) : null;
+    const list = external ? <DocsScreen key="external" drawerOpen={drawerShown} onCloseDrawer={closeDrawer} scope="external" /> : isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen: drawerShown, onCloseDrawer: closeDrawer }) : null;
     return (
       <main id="main" className={classes.main}>
         <h1 className={classes.heading} inert={drawerShown}>{external ? "外部" : isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>

@@ -4432,3 +4432,17 @@ def test_focus_after_close_when_not_listed(page: Page, write_preview: WritePrevi
     # 検証
     expect(_panel(page)).to_have_count(0)
     expect(page.get_by_role("main")).to_be_focused()
+
+
+def test_body_scroll_id(page: Page, spa_preview: str) -> None:
+    """本文のスクロール領域に、項目の ID と選んでいるタブを並べた識別子を付ける（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    panel = _panel(page)
+    region = panel.get_by_role("region", name="詳細の本文")
+    # 検証
+    expect(region).to_have_attribute("data-scroll-restoration-id", "detail:D-1:main")
+    # 実行（関連へ切り替える）
+    _header_tab(panel, "関連").click()
+    # 検証
+    expect(region).to_have_attribute("data-scroll-restoration-id", "detail:D-1:related")

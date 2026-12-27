@@ -7,7 +7,7 @@ functions:
     kind: フック
     container: frontend/src/shared/hooks/use-list-scroll.ts
     usecase: 項目を表で絞り込む
-    summary: 返した ref の要素のスクロールを `requestAnimationFrame` で間引いて `writeListScroll` に残し、`key` が変わったときと行が描けたとき（`ready` が真になったとき）に `readListScroll` の位置へ 1 度だけ戻す。位置は今のページと一緒に読み書きし、残したページと今のページが異なる場合は戻さずに先頭のままにする。同じ `key` のままページが変わったときは戻さない（先頭へのスクロールは『list-screen』『board』が受け持つ）。記録の再読み込みの再描画では戻さない
+    summary: 返した ref の要素のスクロールを `requestAnimationFrame` で間引いて `writeListScroll` に残し、`key` が変わったときと行が描けたとき（`ready` が真になったとき）に `readListScroll` の位置へ 1 度だけ戻す。位置は今のページと一緒に読み書きし、残したページと今のページが異なる場合は戻さずに先頭のままにする。同じ `key` のままページが変わったときは戻さない（先頭へのスクロールは『list-screen』『board』が受け持つ）。記録の再読み込みの再描画では戻さない。返した ref は、受け取った要素に `data-scroll-restoration-id`（`list:{key}`）を付ける。`key` が変わると別の ref を返し、表示形式を切り替えて描いた要素に、前の `key` の値を付けない
     args:
       - name: key
         type: string
@@ -44,6 +44,12 @@ functions:
         condition: '`docs:table` の 2 ページ目で縦 400 までスクロールしてアンマウントし、同じキーで再びマウントする。`parametrize`: 2 ページ目 / 1 ページ目'
         mock: '`requestAnimationFrame`'
         expected: '`scrollTop` が 400 / 0'
+      - name: test_use_list_scroll_when_scroll_id
+        case: 正常
+        summary: 画面と表示形式ごとの識別子を付ける
+        condition: '`tasks:board` で ref に要素を指定し、`tasks:table` に変えて再描画した後の ref に別の要素を指定する'
+        mock: '`requestAnimationFrame`'
+        expected: '`data-scroll-restoration-id` が、前の要素は `list:tasks:board`、後の要素は `list:tasks:table`'
     callees:
       - MOD-649-1#functions[readListScroll]
       - MOD-649-1#functions[writeListScroll]

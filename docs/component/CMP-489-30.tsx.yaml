@@ -55,6 +55,11 @@ args:
     required: false
     default: なし（位置を戻さない）
     description: 開いたときに戻す本文のスクロール位置（px）。利用者が動かすまで、本文の高さが変わっても同じ位置へ戻し続ける
+  - name: scrollId
+    type: string
+    required: false
+    default: なし（識別子を付けない）
+    description: 本文のスクロール領域の `data-scroll-restoration-id` に付ける識別子（インターフェース定義『プレビューを開く』の制約「スクロール位置の復元」）。使用する側が、項目とタブごとに異なる値を指定する
 slots:
   - name: children
     description: 詳細パネル・詳細の全画面の本文のスクロール領域（`.panel-body`）。部品はこの中の差分のマーカー（キーの差分の行・本文の追加した / 削除した塊・箇条書きの項目・表の行・図の差分の枠・Raw の追加した / 削除した行・HTML の本文の枠の中のマーカー）を文書の順に集め、中身と高さが変わるたびにマーカーを再配置する。Markdown の本文の追加した / 削除した塊は、mdmark が比較元の Markdown で色分けした差分のブロックを集める

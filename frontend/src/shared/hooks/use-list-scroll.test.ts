@@ -72,4 +72,17 @@ describe("useListScroll", () => {
     // 検証
     expect(after.scrollTop).toBe(expected);
   });
+
+  // 画面と表示形式ごとの識別子を付ける（正常系）
+  test("use_list_scroll_when_scroll_id", () => {
+    // 準備
+    const view = renderHook(({ key }) => useListScroll({ key, pages: {}, ready: true }), { initialProps: { key: "tasks:board" } });
+    const board = attach(view.result.current);
+    // 実行
+    view.rerender({ key: "tasks:table" });
+    const table = attach(view.result.current);
+    // 検証
+    expect(board).toHaveAttribute("data-scroll-restoration-id", "list:tasks:board");
+    expect(table).toHaveAttribute("data-scroll-restoration-id", "list:tasks:table");
+  });
 });

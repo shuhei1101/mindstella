@@ -108,6 +108,12 @@ components:
         condition: '`PATCH` の応答を遅らせる。`parametrize`: 「保持」/「クローズにする」を押す'
         mock: MSW
         expected: 応答までもう片方が押せず、もう片方の送信が無い
+      - name: test_thread_view_when_scroll_id
+        case: 正常
+        summary: 書き込みの並びにスレッドごとの識別子を付ける
+        condition: TH-1 を開く
+        mock: MSW
+        expected: 書き込みの並びの `data-scroll-restoration-id` が `thread:TH-1`
     container: frontend/src/features/comments/thread/thread-view.tsx
 notes:
   単体テスト: 同じフォルダの `thread-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -134,4 +140,5 @@ notes:
       - 並びの中のツールチップ: 監視を始めた後に `document` の `pointermove` を受けていて、大きさの変化の通知を受けた時点で `hasOpenTip`（モジュール構成『term-tips』）が真。カーソルを動かしていない間に、並びが動いてカーソルの下に来たマーカーのツールチップは数えない（一覧の行を押した後にカーソルが残る場合に、合わせ直しを止めないため）。通知を受ける前に閉じたツールチップも数えない
     - 最新の書き込みが変わったときと、画面を閉じたときは、監視とイベントの受け取りを解除する
   録音していた書き込みへの切り替え: '書き換えている行は、`useState` の代わりに『use-review-editing』の `useReviewEditing({ view: "thread", items })` で持つ。行の「修正」は `startEditing`、入力は `changeBody`、「キャンセル」と修正の完了は `stopEditing`、送信の失敗は `failEditing` を呼ぶ。フォーカスの移動は今のまま、この部品が行う'
+  スクロール位置の識別子: 書き込みの並びに `data-scroll-restoration-id`（`thread:{id}`）を付ける。書き込みの ID のリンクで別のスレッドを開いた場合に、ルーターが前のスレッドの位置を引き継がず、`revealPost`（モジュール構成『thread-ids』）が指した書き込みの先頭を表示する
 visibility: internal

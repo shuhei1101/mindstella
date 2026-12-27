@@ -1,0 +1,7 @@
+confirmations:
+  - topic: スクロール位置の修正対象を、起点 Issue に無い一覧・詳細の本文・ルールのペイン・スレッドまで広げるか
+    decision: 4 つの画面も、この PR で修正する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 132a5c55
+    thread: https://github.com/shuhei1101/mindstella/pull/1091#discussion_r5066414018

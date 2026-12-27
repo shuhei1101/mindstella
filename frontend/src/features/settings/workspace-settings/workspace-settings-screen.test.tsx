@@ -110,6 +110,15 @@ describe("WorkspaceSettingsScreen", () => {
     // 検証
     await waitFor(() => { expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md"] }); });
   });
+
+  // スクロール領域に画面の識別子を付ける（正常系）
+  test("workspace_settings_screen_when_scroll_id", async () => {
+    // 実行
+    renderRoute("/?tab=settings");
+    await screen.findByRole("textbox", { name: "題名" });
+    // 検証
+    expect(screen.getByRole("main")).toHaveAttribute("data-scroll-restoration-id", "screen:settings");
+  });
 });
 
 describe("WorkspaceSettingsScreen tooltips", () => {

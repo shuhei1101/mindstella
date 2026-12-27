@@ -96,6 +96,19 @@ describe("DiffMinimap", () => {
   });
 });
 
+describe("DiffMinimap scroll id", () => {
+  // 受け取った識別子を本文のスクロール領域に付ける（正常系）
+  test.each([
+    { name: "given", props: { scrollId: "detail:A-1:main" }, expected: "detail:A-1:main" },
+    { name: "omitted", props: {}, expected: null },
+  ])("diff_minimap_when_scroll_id ($name)", ({ props, expected }) => {
+    // 実行
+    render(<DiffMinimap shown={false} {...props}><p>本文</p></DiffMinimap>);
+    // 検証
+    expect(screen.getByRole("region", { name: "詳細の本文" }).getAttribute("data-scroll-restoration-id")).toBe(expected);
+  });
+});
+
 describe("DiffMinimap selection scope", () => {
   // 入口を閉じた後にフォーカスを受ける領域を示す（正常系）
   test("diff_minimap_selection_scope", () => {
