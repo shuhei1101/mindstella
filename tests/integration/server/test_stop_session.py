@@ -184,15 +184,30 @@ def _stop(world: SessionWorld, claude: PaneClaude) -> int:
     return world.api("DELETE", f"/workspaces/{claude.workspace_id}/sessions/{claude.session_id}")[0]
 
 
+def _wait_stopped(world: SessionWorld, workspace_id: str) -> None:
+    """停止済みになるまで待つ。"""
+    wait_until(lambda: _status(world, workspace_id) == "stopped")
+
+
+def _wait_past_stall(_world: SessionWorld, _workspace_id: str) -> None:
+    """応答の終わりのフックが届かなかったと判定するまでの時間が、十分に過ぎるまで待つ。"""
+    time.sleep(STALL_TIMEOUT_SEC + STOPPED_WAIT_SEC)
+
+
 @pytest.mark.parametrize(
-    ("working", "status", "entered"),
+    ("working", "wait", "status", "entered"),
     [
-        pytest.param(False, "stopped", ["/exit"], id="no-display"),
-        pytest.param(True, "stopping", [], id="working"),
+        pytest.param(False, _wait_stopped, "stopped", ["/exit"], id="no-display"),
+        pytest.param(True, _wait_past_stall, "stopping", [], id="working"),
     ],
 )
 def test_normal_when_end_hook_lost(
-    session_world: SessionWorld, *, working: bool, status: str, entered: list[str]
+    session_world: SessionWorld,
+    *,
+    working: bool,
+    wait: Callable[[SessionWorld, str], None],
+    status: str,
+    entered: list[str],
 ) -> None:
     """応答中の表示が無い画面が続けば、応答が終わったとみなして止める（正常系）。"""
     # 準備（UserPromptSubmit の後に、Stop のフックが届かない）
@@ -201,7 +216,7 @@ def test_normal_when_end_hook_lost(
     claude.send_hook("prompt-submit")
     # 実行
     accepted = _stop(world, claude)
-    time.sleep(STALL_TIMEOUT_SEC + STOPPED_WAIT_SEC)
+    wait(world, claude.workspace_id)
     # 検証
     assert accepted == 202
     session = world.read_session(claude.workspace_id)

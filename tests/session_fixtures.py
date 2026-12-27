@@ -81,8 +81,11 @@ def send(event, **extra):
     subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False)
 
 def note(name):
-    with open(os.path.join(record, "%s-%d" % (name, pid)), "w") as stream:
+    # 書き込みの途中の空のファイルを参照させないよう、別の名前で書き込んでから置き換える
+    waiting = os.path.join(record, "writing-%s-%d" % (name, pid))
+    with open(waiting, "w") as stream:
         stream.write(repr(time.monotonic()))
+    os.replace(waiting, os.path.join(record, "%s-%d" % (name, pid)))
 
 if mode.startswith("exit:"):
     sys.exit(int(mode.split(":", 1)[1]))
@@ -609,7 +612,7 @@ class SessionWorld:
     def noted(self, name: str) -> dict[int, float]:
         """偽の Claude Code が記録した時刻（stop・exit。巻き戻らない時計の秒）を、プロセスの PID ごとに返却する。"""
         return {
-            int(path.name.rsplit("-", 1)[1]): float(path.read_text(encoding="utf-8") or "nan")
+            int(path.name.rsplit("-", 1)[1]): float(path.read_text(encoding="utf-8"))
             for path in self.record_dir.glob(f"{name}-*")
         }
 

@@ -549,6 +549,7 @@ def test_normal_when_interrupted_while_queued(
     claude = watched.claude
     claude.send_hook("prompt-submit", prompt_id="p0")
     entered = _send_comment(watched, make_comment, write_comments)
+    # 待ち行列に入った時点で、UserPromptSubmit が実行中の応答の ID で届く（通知が届いたことの記録に使用される）
     claude.send_hook("prompt-submit", prompt_id="p0")
     # 実行（応答 p0 を止めると、待ち行列の通知の応答 p1 が、始まりのフックが届かずに始まる）
     claude.send_hook("interrupt", source="user", reason="stop", prompt_id="p0")
