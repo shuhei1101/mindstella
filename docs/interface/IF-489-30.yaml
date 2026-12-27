@@ -184,7 +184,7 @@ flows:
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクのワークスペース。`edits.yaml` を持たない
-        notes: '`parametrize` で `target` を分ける。`workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}`。本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
+        notes: '`parametrize` で `target` を分ける。`workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}` / 本文が 1 MiB の上のフォルダのファイルの `claude-md:{実体の絶対パス}`。本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
     flow: |-
       <!-- map -->
 
@@ -604,7 +604,7 @@ status_codes:
   - code: '200'
     condition: 同じ項目の同じキー・案への編集を書き換えた、または元の値に戻したため外した
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`op` が無いか合わない・`op` に要る `target`・`key`・`value` が無い・編集できないキー・値がキーの型に合わない・`title` が空・`item-add` の `options` の記号が重なる・`tags` に同じ名前のタグが重なる・`map` を渡せない `op`・`key` に渡したか値の型が合わない・`target` が CLAUDE.md を指し、`op` が `set` でないか `key` が `body` でないか `value` が文字列でない・`target` が外部の資料（`external` を持つ資料）・リクエストの本文が 128KiB を超える
+    condition: 本文が JSON のオブジェクトでない・`op` が無いか合わない・`op` に要る `target`・`key`・`value` が無い・編集できないキー・値がキーの型に合わない・`title` が空・`item-add` の `options` の記号が重なる・`tags` に同じ名前のタグが重なる・`map` を渡せない `op`・`key` に渡したか値の型が合わない・`target` が CLAUDE.md を指し、`op` が `set` でないか `key` が `body` でないか `value` が文字列でない・`target` が外部の資料（`external` を持つ資料）
     notes: 何も書かない。`detail` に合わないキーと理由
   - code: '403'
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
@@ -639,8 +639,7 @@ constraints:
   - item: 値の確認
     constraint: 溜めるときは、キー 1 つの値をその種類のスキーマのそのキーの型で確かめる。`item-add` の `options` は、スキーマの型に加えて、記号が重ならないかを確かめる。`tags`（`set` の値と `item-add` の `value` の `tags`）は、スキーマの型（`{name, main?}` の並び）に加えて、NFKC と小文字にそろえた名前が重ならないかを確かめる。参照のキーの指す先・項目全体のスキーマは、保存のときに確かめる（『保存待ちの編集をまとめて保存』）
   - item: 本文の上限
-    constraint: リクエストの本文は 128KiB まで読み、超えたら読まずに 400
-    decided_by: NFR-489-1#requirements[送信の本文の長さ]
+    constraint: 制限なし。大きい CLAUDE.md も編集できるよう、ほかの送信の API が持つ 128KiB の上限を適用しない
   - item: 件数の上限
     constraint: 設けない（溜めるのは利用者 1 人が話し合いの合間に変更する分で、保存すると 0 件に戻る）
   - item: 送信元の確認

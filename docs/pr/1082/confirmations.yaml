@@ -48,3 +48,8 @@ confirmations:
     decided_by: thumbs_up
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065432491
+  - topic: 大きい CLAUDE.md の画面からの編集
+    decision: 大きさの上限を設けない。大きさによらず、全てのファイルを表示・編集できるようにする（提示した案 A・B の上限は、どちらも設けない）
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065629709

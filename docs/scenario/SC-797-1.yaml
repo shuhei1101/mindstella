@@ -572,13 +572,12 @@ scenarios:
       - '`rule=local` では R2、`rule=workspace` では R1 の本文が出る'
       - ペインを閉じると、概要の画面が残る
     test: test_normal_when_opened_by_rule_only_url
-  - name: 異常シナリオ（編集できないファイルを開く）
+  - name: 異常シナリオ（書き込む権限が無いファイルを開く）
     setup:
       - name: Mock
         description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: 上のフォルダ
-        description: 参照できるが編集できない、決まり P1 の CLAUDE.md
-        notes: '`parametrize`: 書き込む権限が無い / 本文が画面から保存できる大きさを超える'
+        description: 参照できるが、書き込む権限が無い、決まり P1 の CLAUDE.md
       - name: make_workspace
         description: 上のフォルダの下に作成したワークスペース
       - name: 配信
@@ -597,7 +596,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - P1 の本文が出て、「編集する」が無く、編集できない理由（書き込む権限が無い、または大きさが画面から保存できる上限を超える）が出る
+      - P1 の本文が出て、「編集する」が無く、書き込む権限が無いため編集できないことが出る
       - コメントの入力と、パスのコピーは使用できる
     test: test_error_when_file_not_writable
   - name: 異常シナリオ（溜めた後にワークスペースの外のファイルが変わる）
