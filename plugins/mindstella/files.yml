@@ -798,6 +798,8 @@ files:
   name: 適用されている CLAUDE.md の検索
   description: セッションに適用されている CLAUDE.md の検索・編集の可否・Git の管理の判定・書き換えの検知を受け持ち、検索の規則や一覧の値を変更する際に参照する。
   tags:
+  - tool:claude-code
+  - tool:git
   - topic:ワークスペースルール
   - topic:ローカルルール
   related:
@@ -807,6 +809,7 @@ files:
   name: CLAUDE.md の取り込みの記載の取得
   description: 'CLAUDE.md の本文から @{パス} の取り込みの記載を取得し、取り込みの判定を変更する際に参照する。'
   tags:
+  - tool:claude-code
   - topic:ワークスペースルール
   - topic:ローカルルール
   related:
@@ -816,7 +819,8 @@ files:
   name: 本文からコードを除いた行の取得
   description: Markdown の本文からコードブロックと行内のコードを除いた行を取得し、コードの判定を変更する際に参照する。
   tags:
-  - topic:ワークスペースルール
+  - topic:markdown
+  - topic:コード
   related:
   - to: MOD-1082-9
     type: implements

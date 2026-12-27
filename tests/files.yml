@@ -1377,8 +1377,8 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
-  - topic:ワークスペースルール
-  - topic:ローカルルール
+  - topic:markdown
+  - topic:コード
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/markdown_code.py
     type: tests

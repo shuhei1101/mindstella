@@ -279,9 +279,9 @@ functions:
       - name: test_scan_claude_md_when_import_skipped
         case: 正常
         summary: 無い取り込みは含めず、権限の無いものは含める
-        condition: '取り込む対象を `parametrize`: 無い / フォルダ / UTF-8 でない / 向け先の無いリンク / 参照の権限が無い / `a.md.`（`a.md` のみがある）'
+        condition: '取り込む対象を `parametrize`: 無い / フォルダ / UTF-8 でない / 向け先の無いリンク / 参照の権限が無い / 検索の権限が無いフォルダの中のファイル / `a.md.`（`a.md` のみがある）'
         mock: '`MANAGED_FILE`'
-        expected: 含まない / 含まない / 含まない / `broken_link` / `permission` / `a.md` を含む。どれも候補のパスが `marks` にある
+        expected: 含まない / 含まない / 含まない / `broken_link` / `permission` / `permission` / `a.md` を含む。どれも候補のパスが `marks` にある
       - name: test_scan_claude_md_when_same_file
         case: 正常
         summary: 同じ実体は 1 件にし、直下の 2 つを優先する
