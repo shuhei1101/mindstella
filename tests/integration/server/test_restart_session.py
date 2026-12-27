@@ -35,6 +35,9 @@ WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 USAGE_WATCH_INTERVAL_SEC = 1
 
+# 応答の始まりが届く前に見回らせる間隔（秒）
+SHORT_USAGE_WATCH_INTERVAL_SEC = 0.5
+
 # 停止の通知の本文の止まった理由の文言
 USAGE_THRESHOLD_TEXT = "利用枠の残りが少ないため切り替え"
 RATE_LIMITED_TEXT = "（利用上限）"
@@ -158,11 +161,10 @@ def test_normal_when_responding(session_world: SessionWorld) -> None:
     # 実行
     status, _body = _restart(world, workspace_id, session_id)
     listed_status, listed = world.api("GET", f"/workspaces/{workspace_id}/sessions")
-    exited = wait_until(lambda: world.noted("exit"), timeout=RESTARTED_WAIT_SEC)
+    stopped, exited = world.wait_exit_after_stop()
     # 検証
     assert status == 202
     assert (listed_status, as_dicts(listed["sessions"])[0]["status"]) == (200, "restarting"), listed
-    stopped = world.noted("stop")
     assert stopped is not None
     assert exited > stopped
 
@@ -293,16 +295,40 @@ def test_normal_when_usage_over_threshold(
         timeout=RESTARTED_WAIT_SEC,
     )
     # 検証
-    stopped = world.noted("stop")
-    exited = world.noted("exit")
+    stopped, exited = world.wait_exit_after_stop()
     assert stopped is not None
-    assert exited is not None
     assert exited > stopped
     contents = _contents(webhook)
     assert len([content for content in contents if USAGE_THRESHOLD_TEXT in content]) == 1, contents
     second = world.balancer_calls()[1]
     assert "--resume" in second
     assert "--account" not in second
+
+
+def test_normal_when_usage_over_threshold_before_response(
+    session_world: SessionWorld, balancer_api: FakeBalancerApi
+) -> None:
+    """入力を確定してから応答の始まりが届くまでの間も、応答の終わりを待って止める（正常系）。"""
+    # 準備（最初の入力から 3 秒後に応答を始め、その 1 秒後に終える。再起動した後はしきい値の下のアカウント B を借りる）
+    world = session_world
+    world.set_claude_mode("responding_late:3:1")
+    world.set_balancer_accounts("A", "B")
+    balancer_api.accounts = [
+        {"account": "A", "unavailableReason": "five_hour_over_threshold"},
+        {"account": "B", "unavailableReason": None},
+    ]
+    world.write_home_settings(f"claude_balancer:\n  url: {balancer_api.url}\n")
+    world.start({USAGE_WATCH_INTERVAL_ENV: str(SHORT_USAGE_WATCH_INTERVAL_SEC)})
+    # 実行（見回りが、応答の始まりが届く前に、契機 usage_threshold で再起動する）
+    workspace_id, _session_id, _claude = _running(world)
+    during = wait_until(
+        lambda: (current := _session(world, workspace_id))["status"] == "restarting" and current
+    )
+    stopped, exited = world.wait_exit_after_stop()
+    # 検証
+    assert as_dict(during)["responding"] is False
+    assert stopped is not None
+    assert exited > stopped
 
 
 def test_normal_with_specified_account(session_world: SessionWorld) -> None:
@@ -481,7 +507,7 @@ def test_error_when_account_missing(session_world: SessionWorld) -> None:
     # 検証
     assert (status, body.get("stage")) == (422, "account"), body
     assert len(world.balancer_calls()) == 1
-    assert world.noted("exit") is None
+    assert world.noted("exit") == {}
     session = _session(world, workspace_id)
     assert (session["status"], session["specified_account"]) == ("running", str(account_a))
     assert world.read_account(workspace_id) == str(account_a)

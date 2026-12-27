@@ -553,6 +553,18 @@ files:
   - tool:pytest
   - topic:プレビュー
   - topic:結合テスト
+- path: integration/server/test_input_watch.py
+  name: 動いていないセッションの見回りの結合テスト
+  description: 動いていないセッションの見回り（取り込んでいない送信の通知の入力のやり直しと、動かせないことの通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:入力
+  - topic:セッション
+  - topic:通知
+  related:
+  - to: IF-1086-1
+    type: see_also
 - path: integration/server/test_inject_session.py
   name: PreToolUse のフックの inject_session.pyの結合テスト
   description: セッションの値の注入（PreToolUse のフックの inject_session.py）の結合テスト。テストの期待値や準備を確認・修正するときに読む。

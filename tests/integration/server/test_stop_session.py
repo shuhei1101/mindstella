@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING, cast
 
+import pytest
 import yaml
 
 from json_values import as_dict, as_dicts
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld, wait_until
+
+from .pane_claude_helpers import (
+    FIRST_ANSWER_VIEW,
+    PaneClaude,
+    PaneView,
+    install_screen_claude,
+    start_answering_claude,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,6 +31,12 @@ STOP_WAIT_SEC = 2
 
 # 停止して状態に記録されるまで待つ秒数
 STOPPED_WAIT_SEC = 5
+
+# 応答の終わりのフックが届かなかったと判定するまでの秒数（テストで短くする）
+STALL_TIMEOUT_SEC = 2
+
+# 応答中の表示を出し続ける秒数
+WORKING_SEC = 3.0
 
 
 def _running(
@@ -89,8 +105,7 @@ def test_normal_when_waiting_last_write(session_world: SessionWorld) -> None:
     status, _body = world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
     # 検証
     assert status == 202
-    exited = wait_until(lambda: world.noted("exit"), timeout=15)
-    stopped = world.noted("stop")
+    stopped, exited = world.wait_exit_after_stop(timeout=15)
     assert stopped is not None
     assert exited > stopped
 
@@ -126,7 +141,7 @@ def test_normal_when_forced(session_world: SessionWorld) -> None:
     # 検証
     assert status == 202
     wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC + 10)
-    assert world.noted("stop") is None
+    assert world.noted("stop") == {}
     wait_until(lambda: world.alive_claude_pids() == [], timeout=STOPPED_WAIT_SEC)
     assert any("強制" in summary for summary in _summaries(world.folder()))
 
@@ -150,3 +165,70 @@ def test_error_when_wait_exceeds_limit(session_world: SessionWorld) -> None:
     )
     assert as_dict(session)["status"] == "running"
     assert world.alive_claude_pids() != []
+
+
+def _start_screen_claude(world: SessionWorld, view: PaneView) -> PaneClaude:
+    """画面を描く偽の Claude Code で MindStella のセッションを起動し、最初の入力に応答し終えた後に view の画面を出す。"""
+    install_screen_claude(world, FIRST_ANSWER_VIEW)
+    world.start(
+        {
+            "CLAUDE_CONFIG_DIR": str(world.root / "account"),
+            "MINDSTELLA_INPUT_STALL_TIMEOUT": str(STALL_TIMEOUT_SEC),
+        }
+    )
+    return start_answering_claude(world, "家計簿", view)
+
+
+def _stop(world: SessionWorld, claude: PaneClaude) -> int:
+    """MindStella のセッションの停止を依頼し、ステータスを返却する。"""
+    return world.api("DELETE", f"/workspaces/{claude.workspace_id}/sessions/{claude.session_id}")[0]
+
+
+@pytest.mark.parametrize(
+    ("working", "status", "entered"),
+    [
+        pytest.param(False, "stopped", ["/exit"], id="no-display"),
+        pytest.param(True, "stopping", [], id="working"),
+    ],
+)
+def test_normal_when_end_hook_lost(
+    session_world: SessionWorld, *, working: bool, status: str, entered: list[str]
+) -> None:
+    """応答中の表示が無い画面が続けば、応答が終わったとみなして止める（正常系）。"""
+    # 準備（UserPromptSubmit の後に、Stop のフックが届かない）
+    world = session_world
+    claude = _start_screen_claude(world, PaneView(working=working))
+    claude.send_hook("prompt-submit")
+    # 実行
+    accepted = _stop(world, claude)
+    time.sleep(STALL_TIMEOUT_SEC + STOPPED_WAIT_SEC)
+    # 検証
+    assert accepted == 202
+    session = world.read_session(claude.workspace_id)
+    assert session is not None
+    assert (session["status"], session["pending_write"]) == (status, False)
+    assert [text for text, _at in claude.entered()] == entered
+
+
+def test_normal_when_start_hook_missing(session_world: SessionWorld) -> None:
+    """割り込みの後に待ち行列の入力の応答が始まった場合は、応答中の表示がある間は止めない（正常系）。"""
+    # 準備（割り込みで responding が偽になった後も、応答中の表示が続く）
+    world = session_world
+    claude = _start_screen_claude(world, PaneView(working=True))
+    claude.send_hook("prompt-submit", prompt_id="p0")
+    claude.send_hook("interrupt", source="user", reason="stop", prompt_id="p0")
+    interrupted = world.read_session(claude.workspace_id)
+    # 実行
+    accepted = _stop(world, claude)
+    time.sleep(WORKING_SEC)
+    finished_at = time.monotonic()
+    claude.send_hook("stop")
+    claude.show(PaneView())
+    entered = wait_until(claude.entered, timeout=STOPPED_WAIT_SEC + 10)
+    # 検証
+    assert interrupted is not None
+    assert interrupted["responding"] is False
+    assert accepted == 202
+    [(text, at)] = entered
+    assert text == "/exit"
+    assert at > finished_at

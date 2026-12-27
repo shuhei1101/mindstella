@@ -125,6 +125,79 @@ def test_normal_when_unknown_session(session_world: SessionWorld) -> None:
     assert world.session_file(workspace_id).read_bytes() == before
 
 
+def _input_watch_file(world: SessionWorld, workspace_id: str) -> Path:
+    """取り込んでいない送信の入力の状況のファイルを返却する。"""
+    return world.session_file(workspace_id).with_name("input-watch.json")
+
+
+# 通知が届き、応答 p1 が始まった入力の状況
+INPUT_WATCH: dict[str, object] = {
+    "session": SESSION_ID,
+    "last_input": {
+        "claude_session_id": "c-1",
+        "sends": [{"type": "comment", "comment": {"id": "TH-1-1"}}],
+        "newlines": 0,
+        "delivered": True,
+        "prompt_id": "p1",
+    },
+    "last_interrupt": None,
+    "not_taken": {"count": 0},
+    "notifications": [],
+}
+
+
+@pytest.mark.parametrize(
+    ("before", "source", "expected"),
+    [
+        pytest.param(INPUT_WATCH, "user", {**INPUT_WATCH, "last_interrupt": {"prompt_id": "p1"}}, id="user"),
+        pytest.param(INPUT_WATCH, "system", INPUT_WATCH, id="system"),
+        pytest.param(None, "user", None, id="no-file"),
+    ],
+)
+def test_normal_when_interrupted(
+    session_world: SessionWorld,
+    before: dict[str, object] | None,
+    source: str,
+    expected: dict[str, object] | None,
+) -> None:
+    """interrupt で responding を偽にし、利用者が止めた応答の ID を記録する（正常系）。"""
+    # 準備
+    world = session_world
+    workspace_id = _prepare(world)
+    path = _input_watch_file(world, workspace_id)
+    _write_json(path, before)
+    changes = world.folder() / RECORD_DIR / "changes.yaml"
+    changes_before = changes.read_bytes() if changes.exists() else None
+    # 実行
+    _send(world, {"event": "prompt_submit", "claude_session_id": "c-1"})
+    during = world.read_session(workspace_id)
+    status, body = _send(
+        world,
+        {"event": "interrupt", "claude_session_id": "c-1", "source": source, "reason": "stop", "prompt_id": "p1"},
+    )
+    after = world.read_session(workspace_id)
+    # 検証
+    assert (status, body) == (200, {"recorded": True})
+    assert during is not None
+    assert after is not None
+    assert (during["responding"], after["responding"]) == (True, False)
+    assert _read_json(path) == expected
+    # 応答の終わりのまとめをしない
+    time.sleep(NO_SEND_WAIT_SEC)
+    assert (changes.read_bytes() if changes.exists() else None) == changes_before
+
+
+def _write_json(path: Path, value: dict[str, object] | None) -> None:
+    """JSON を書き込む（None なら作らない）。"""
+    if value is not None:
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+
+def _read_json(path: Path) -> object:
+    """JSON を読み込む（無ければ None）。"""
+    return cast("object", json.loads(path.read_text(encoding="utf-8"))) if path.exists() else None
+
+
 @pytest.fixture
 def webhook() -> Iterator[FakeWebhook]:
     """200 を返却する Webhook の Mock を起動し、テストの後で閉じる。"""
