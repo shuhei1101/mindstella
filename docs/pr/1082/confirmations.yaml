@@ -53,3 +53,15 @@ confirmations:
     decided_by: reply
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065629709
+  - topic: 通常のファイルではない CLAUDE.md を参照できない理由の文言
+    decision: 「通常のファイルではないため、読み込めません。」と表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 30c4a62c5bb773fb961a9843f5258308936e124e
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065944854
+  - topic: 削除された CLAUDE.md へのコメントと編集の表示
+    decision: 向け先のファイル名と保存待ちのパネルの見出しを、押せない文字で表示する。保存待ちの編集の「取り消す」は使用できる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 30c4a62c5bb773fb961a9843f5258308936e124e
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065945228
