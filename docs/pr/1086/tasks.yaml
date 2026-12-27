@@ -49,7 +49,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T08:33:10.997271+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:52:18.281665+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツールと引数を変更せず、説明文の YAML も変更しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』）
