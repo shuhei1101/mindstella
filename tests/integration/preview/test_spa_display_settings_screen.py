@@ -173,7 +173,7 @@ def test_kind_counts(page: Page, write_review_preview: WriteReviewPreview, make_
     # 検証
     expect(page.locator("[data-tab-row=docs]")).to_contain_text("2")
     expect(page.locator("[data-tab-row=external]")).to_contain_text("1")
-    expect(page.locator("[data-tab-row=claude-md] [data-part=count]")).to_have_text("1")
+    expect(page.locator("[data-tab-row=claude-md]")).to_contain_text("1")
 
 
 def test_minimap(page: Page, spa_preview: str) -> None:

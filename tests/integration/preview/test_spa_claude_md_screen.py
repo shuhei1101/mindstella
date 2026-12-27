@@ -66,13 +66,6 @@ def _pane(page: Page) -> Locator:
     return page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True)
 
 
-def _release(page: Page, held: list[Route]) -> None:
-    """止めていた一覧の取得を、サーバーへ引き渡す。"""
-    page.unroute(LIST_URL, held.append)
-    for route in held:
-        route.continue_()
-
-
 def test_heading_label(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
     """画面の見出し（h1）を「CLAUDE.md」にし、タブを開いている見た目にする（正常系）。"""
     # 準備
@@ -320,8 +313,7 @@ def test_loading_visible(page: Page, write_review_preview: WriteReviewPreview, m
     # 準備
     url, root = write_review_preview(make_item("D-1"))
     write_file(root / "CLAUDE.local.md")
-    held: list[Route] = []
-    page.route(LIST_URL, held.append)
+    held = hold_requests(page, LIST_URL, "GET")
     # 実行
     open_spa(page, url, LIST_SEARCH)
     # 検証
@@ -329,7 +321,7 @@ def test_loading_visible(page: Page, write_review_preview: WriteReviewPreview, m
     expect(loading).to_be_visible()
     expect(page.locator(ROWS)).to_have_count(0)
     # 実行（止めていた要求を、サーバーへ引き渡す）
-    _release(page, held)
+    held.release()
     # 検証
     expect(_row(page, "local")).to_be_visible()
     expect(loading).to_have_count(0)
