@@ -42,6 +42,7 @@ STATES = (
     "shared-table--scrolled-rows",
     "shared-table--scrolled-columns",
     "shared-table--pinned-resized",
+    "shared-table--marked-out-of-view",
 )
 
 # 位置の比べで許可する差（px）
@@ -467,6 +468,26 @@ def test_pinned_resized(open_story: OpenStory) -> None:
     assert all(as_float(as_dict(row)["gap"]) < PIN_TOLERANCE_PX for row in gaps), gaps
     # 検証（後ろへ隠れたタグが固定した列の上に出ない）
     assert as_dict(cast("object", page.evaluate(_OVERLAP_JS)))["over"] == 0
+
+
+def test_marked_out_of_view(open_story: OpenStory) -> None:
+    """表の高さに収まらない行にマーカーがある表。表の中のみが縦にスクロールし、ページ全体の高さは画面の高さを超えない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-table--marked-out-of-view")
+    area = page.locator("#storybook-root div:has(> table)")
+    last = page.locator("tr[data-id='D-80']")
+    # 検証（マーカーのある行は、開いた直後の表に入らない）
+    assert _title_marks(page, "D-78") == ["変更"]
+    assert _title_marks(page, "D-79") == ["コメント 2 件"]
+    assert _title_marks(page, "D-80") == ["案を選択済み"]
+    expect(last).not_to_be_in_viewport()
+    # 検証（ページ全体の高さ）
+    assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
+    # 実行（表を最後までスクロールする）
+    area.evaluate("(node) => { node.scrollTop = node.scrollHeight; }")
+    # 検証
+    expect(last).to_be_in_viewport()
+    assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
 
 
 @pytest.mark.parametrize(

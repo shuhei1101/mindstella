@@ -26,7 +26,9 @@
   gap: rem(4px);
 }
 
+/* 中のマーカーの読み上げ専用の文字（絶対位置）を領域の中に収め、ページ全体の高さを伸ばさない */
 .scroll {
+  position: relative;
   min-height: 0;
   overflow: auto;
   border-radius: var(--mantine-radius-sm);

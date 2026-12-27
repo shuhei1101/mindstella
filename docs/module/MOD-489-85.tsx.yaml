@@ -63,4 +63,5 @@ notes:
   固定した列の位置: '`pinLefts` は、固定する列の見出しのセルを `useLayoutEffect` の中で測り、同じセルを `ResizeObserver` で監視して、幅が変わるたびに測り直す（部品設計『表』の補足「固定した列の位置」）。測り直した値が前と同じなら状態を変えない。監視は、固定する位置（`pinIndex`）か表示する列のキーの並びが変わったときに解除して登録し直し、行の数は条件にしない。ストーリーに部品設計の `PinnedResized` を追加する'
   ツールチップ: 列の固定のボタンの `data-tooltip` は `aria-label` と同じ文言にする
   ページ: 表は、使用する側（『list-screen』）が今のページに分けた `rows` を受けて、そのまま描く。表の中ではページに分けない。`onOpenItem` の `order` は描いた行（今のページ）の ID になるため、使用する側は、全てのページの並びを `useListOrderStore` に渡し、`order` を詳細の一覧の並びに使用しない
+  スクロール領域: '部品設計『表』の `notes` の「スクロール領域」を `table.module.css` で実装する。`.scroll` に `position: relative` を指定する。`z-index` は指定せず、見出し行と固定した列の `position: sticky`・`z-index` も変えない。ストーリーに部品設計の `MarkedOutOfView` を追加する。jsdom はレイアウトを持たないため、ページ全体の高さは結合テスト（部品設計『表』）で確認する'
 visibility: internal
