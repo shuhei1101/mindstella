@@ -87,6 +87,12 @@ components:
         condition: '`todo` 51 件の 2 ページ目で、`mdmark-item-click`（`key: T-51`）を送信する'
         mock: mdmark の差し替え
         expected: '`onOpen` の `order` が T-1〜T-51 の 51 件'
+      - name: test_board_when_board_columns_unsupported
+        case: 正常
+        summary: 列の末尾の要素を指定できない mdmark では、ページに分けずに全ての項目を描く
+        condition: '`todo` 51 件と `doing` 1 件で、`todo` のページが 2。`<mdmark-view>` が `boardColumns` を持たない'
+        mock: mdmark の差し替え・`customElements.get`
+        expected: '`items` が 52 件で、`boardColumns` が `undefined`。ページの切り替えが無い'
     refs:
       - MOD-1054-2#
   - name: ItemCard
@@ -108,13 +114,15 @@ notes:
   列のページ: |-
     `Board` は `paging: BoardPaging`（`pageOf(status)`・`onChange({status, page})`・`changed`。`changed` は差分の表示の間の、変更のある項目の ID）を受ける。列ごとに、並べ替えた項目を『paging』の `pageOf` で分けて今のページのみを描き、保存待ちの追加は今のページによらず先頭に全件を並べる。`card` と `onOpen` の `order` には、その列の全てのページの並びを指定する。
 
-    列の末尾には `ListPager`（`compact`）を配置し、見出しの件数は、全てのページの件数に保存待ちの追加の件数を加えた値にする。`<mdmark-view>` はどちらの機能も持たないため、機能が公開されるまでは、ファイルの中のフック `useColumnFooters` が、描かれた列（`.mdmark-view-column`）を `MutationObserver` で見つけて、状態ごとの要素を末尾に追加し、件数（`.mdmark-view-column-count`）を書き換える。mdmark が列の末尾と件数の機能を公開したら、この作業のマージの前に置き換え、`useColumnFooters` を削除する。
+    列の末尾には `ListPager`（`compact`）を配置し、見出しの件数は、全てのページの件数に保存待ちの追加の件数を加えた値にする。どちらも `<mdmark-view>` の `boardColumns`（列の値ごとの `footer`・`count`）で指定する。`footer` は状態ごとに 1 つの `div` を保持し、その中へ `createPortal` で `ListPager` を描く。値はフック `useBoardColumns` が作り、件数が同じ間は同じ参照にする（補足「描き直しとフォーカス」）。
 
-    ページを切り替えると `items` が変わり、mdmark が列を描き直す。描き直しの後の次の描画（`requestAnimationFrame`。ルーターが一覧のスクロール位置を戻した後）に、前の描画とページが異なる列の先頭をボードの上端に合わせ、押したボタンにフォーカスを戻す。押した番号が省かれた場合は、今のページの番号へ移す。`useListOrderStore` の `locating` が `null` でない間は、項目への移動がスクロールを受け持つため、先頭へ合わせない
+    読み込んだ mdmark が `boardColumns` を持たない場合（『mdmark-elements』の `supportsBoardColumns` が偽。`v0.17.2` までのタグを指定したワークスペース）は、ページの切り替えを配置できず、2 ページ目からの項目を表示できなくなるため、列をページに分けずに全ての項目を描く。
+
+    ページを切り替えると `items` が変わり、mdmark が列を描き直す。描き直しの後の次の描画（`requestAnimationFrame`。ルーターが一覧のスクロール位置を戻した後）に、前の描画とページが異なる列の先頭をボードの上端に合わせる。押したボタンのフォーカスは、mdmark が描き直しの後も保つ。押した番号が省かれてフォーカスが失われた場合は、今のページの番号へ移す。`useListOrderStore` の `locating` が `null` でない間は、項目への移動がスクロールを受け持つため、先頭へ合わせない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `BoardPaging` | paging・page・ページ・PageTurn | 『paging』の `ListPages`（URL のページの値）・`PageTurn`（1 回の切り替え） | 別に新規作成する。列ごとの取得と切り替えの関数をまとめた props の型で、値の型ではない |
-    | `useColumnFooters` | footer・列・件数・MutationObserver | このファイルの `scrollRef` を付ける処理（`.mdmark-view-board` を `MutationObserver` で見つける） | 別に新規作成する。候補は 1 つの要素に ref を付けるのみで、列ごとの要素の追加と件数の書き換えを持たない。mdmark の機能が公開されたら削除する |
-    | `useColumnTop` | scroll・先頭・フォーカス・page | 『list-screen』の `usePageTop`（一覧全体のスクロール位置を 0 にする） | 別に新規作成する。列の先頭の位置の計算と、描き直しで失われたフォーカスを戻す処理が要り、入力と出力が違う |
+    | `useBoardColumns` | footer・列・件数・boardColumns | このファイルの `useSameWhileEqual`（中身の文字列が同じ間は同じ参照を返却する） | 別に新規作成する。候補は JSON の文字列から値を作り直すため、DOM の要素を持つ値に使用できない |
+    | `useColumnTop` | scroll・先頭・フォーカス・page | 『list-screen』の `usePageTop`（一覧全体のスクロール位置を 0 にする） | 別に新規作成する。列の先頭の位置の計算と、押した番号が省かれた場合にフォーカスを移す処理が要り、入力と出力が違う |
 visibility: internal

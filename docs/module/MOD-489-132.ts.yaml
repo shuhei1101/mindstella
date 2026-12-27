@@ -88,6 +88,12 @@ functions:
         condition: "保存領域に資料の `status=完成` と `docs:cards` の 2 ページ目を持ち、`tab=docs&page=2` で開く。`parametrize`: 何もしない / `setFilters({filters: {status: ['確認中']}, push: true})`"
         mock: ルーターのメモリの履歴・`sessionStorage`
         expected: '`f.status=完成` と `page=2` があり、`readListPages` が 2 / `page` が無く、`readListPages` が空'
+      - name: test_use_screen_filters_when_settled
+        case: 正常
+        summary: 戻って URL の条件が無くなった直後は、保存した条件を除くまで、条件が URL と揃っていないことを返却する
+        condition: "`addTag({tag: '画面'})` の後に履歴を 1 つ戻り、描画ごとの `settled` を記録する"
+        mock: ルーターのメモリの履歴
+        expected: 戻る前の `settled` が真。戻った後の描画に偽が含まれ、保存した条件が無くなった後は真
     container: frontend/src/shared/hooks/use-screen-filters.ts
 notes:
   単体テスト: 同じフォルダの `use-screen-filters.test.ts` に置く（knowledge の規約『フォルダ構成』）
