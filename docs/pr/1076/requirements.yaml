@@ -227,6 +227,9 @@ scope_out:
   - item: 項目が 3,000 件のワークスペースで、記録を書き換えた直後の取得に約 1.1 秒かかり、画面への反映が非機能要件『画面への反映の時間』の 1 秒を超える問題（plugins/mindstella/skills/mindmap/scripts/builder.py の read_records）の改善
     reason: 作業の前からある箇所の不具合で、要望の対象（タブの切り替え・スクロール・絞り込みの重さ）に含まれない。ページに分ける変更がなくても同じ内容で成り立つ
     plan: '#1079'
+  - item: 結合テスト test_normal_when_usage_over_threshold（tests/integration/server/test_restart_session.py）が、応答の終了と再起動の競合でまれに fail する不具合の修正
+    reason: develop でも 8 回中 1 回 fail する作業の前からある不具合で、今回の要望に含まれない。この作業の変更（リンクの配置）は、停止と再起動の待ち方を変えていない
+    plan: '#1084'
 docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: true
