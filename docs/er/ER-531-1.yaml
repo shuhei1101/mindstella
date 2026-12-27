@@ -491,7 +491,7 @@ tables:
       - name: last_input.claude_session_id
         title: 入力した会話
         type: string | null
-        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input.sends`・`last_input.interrupted`・`not_taken.count`・`notifications` は維持する
+        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input` のほかの値・`last_interrupt`・`not_taken.count`・`notifications` は維持する
       - name: last_input.sends
         title: 入力した時点の取り込んでいない送信
         type: array
@@ -520,12 +520,26 @@ tables:
         title: 通知が届いたか
         type: boolean
         not_null: true
-        description: 入力した通知が会話の記録に入ったか、確定した後に UserPromptSubmit が届いたか。取り込まれなかった 1 回として数えた時点で偽に戻す。偽の間は、上限なしで入力をやり直す。ただし、`last_input.interrupted` が真の場合と、`not_taken.count` が上限の回数に達した場合は、この値より先に判定し、やり直さない
-      - name: last_input.interrupted
-        title: 利用者が割り込みで止めたか
-        type: boolean
+        description: 入力した通知が会話の記録に入ったか、確定した後に UserPromptSubmit が届いたか。取り込まれなかった 1 回として数えた時点で偽に戻す。偽の間は、上限なしで入力をやり直す。ただし、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ場合（通知の応答を利用者が割り込みで止めた）と、`not_taken.count` が上限の回数に達した場合は、この値より先に判定し、やり直さない
+      - name: last_input.newlines
+        title: 入力した通知の改行の数
+        type: number
         not_null: true
-        description: 通知が届いた後の応答を、利用者が割り込みで止めたか（Interrupt のフックが届いた場合のみ真）。真の間は、新しい送信が届くまで、入力のやり直しと通知をしない。偽に戻すのは、新しい送信が届いた場合のみ
+        description: '最後に貼った通知の文字列の改行の数。入力欄に省略されて残った通知（`[Pasted text #{番号} +{行数} lines]`）を、利用者の書きかけの文と見分ける'
+        example: '4'
+      - name: last_input.prompt_id
+        title: 通知を処理した応答の ID
+        type: string | null
+        description: 会話の記録から求めた、通知を処理した Claude Code の応答の `promptId`。応答が始まっていない（待ち行列にある）か、求められない場合は `null`
+      - name: last_interrupt
+        title: 最後の割り込み
+        type: object | null
+        description: 最後に利用者が割り込みで止めた応答。新規の送信が届いたら `null` に戻す
+      - name: last_interrupt.prompt_id
+        title: 割り込みで止めた応答の ID
+        type: string
+        not_null: true
+        description: Interrupt のフックの `prompt_id`。`last_input.prompt_id` と同じなら、通知の応答を利用者が止めたとし、新規の送信が届くまで、入力のやり直しと通知をしない。違う場合は、別の応答を止めたものとする
       - name: not_taken
         title: 取り込まれなかった入力
         type: object

@@ -107,7 +107,7 @@ constraints:
 - item: ワークスペースのフォルダの特定
   constraint: 子プロセスは常駐サーバーと project-index を呼ばず、project-index の端末の設定のファイル（`PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `sources` から `MINDSTELLA_WORKSPACE` の ID の行を探し、行の `config` からフォルダを決める。ファイルを読み込めない・行が無い・`config.yaml` を読み込めない場合は、標準エラーに理由を 1 行書き、読み込めたセッションプロンプトと `MINDSTELLA_FLOW` の進め方の文書の場所で注入文を作る
 - item: 割り込み
-  constraint: '`interrupt` で、標準入力の `source` と `reason` を『MindStella のセッションの出来事の受け取り』へ送信する'
+  constraint: '`interrupt` で、標準入力の `source`・`reason`・`prompt_id` を『MindStella のセッションの出来事の受け取り』へ送信する'
   notes: Interrupt が無い Claude Code（2.1.335 より前）では、`Interrupt` の登録だけが無視され、起動とほかのフックは変わらない（2.1.287 で確認した）。割り込みは『MindStella のセッションの停止』の制約「応答の途中の判定」の画面の確認で補う
 flows:
 - name: 正常系
@@ -357,12 +357,12 @@ flows:
   - 標準エラーに、注入文を作れない理由の行があり、終了コードが 0
   test: test_error_when_session_prompts_unavailable
 - name: 正常系（割り込み）
-  summary: Interrupt の source と reason を送信する
+  summary: Interrupt の source・reason・prompt_id を送信する
   setup:
     - name: Mock
       description: 正常系と同じ
     - name: 標準入力
-      description: '`source` が `user`、`reason` が `stop` の Interrupt の入力'
+      description: '`source` が `user`、`reason` が `stop` で、`prompt_id` を持つ Interrupt の入力'
   flow: |-
     <!-- map -->
 
@@ -378,7 +378,7 @@ flows:
 
     <!-- /map -->
   expected:
-    - 'Mock が `event: interrupt`・`source: user`・`reason: stop` の要求を 1 件受けている'
+    - 'Mock が `event: interrupt`・`source: user`・`reason: stop` と `prompt_id` の要求を 1 件受けている'
     - 標準出力が空で、終了コードが 0
   test: test_normal_when_interrupted
 refs:

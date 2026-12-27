@@ -65,9 +65,9 @@ constraints:
   - item: 停止の通知
     constraint: 止めるスレッドが停止済みを記録したとき、書き換える前が `stopping`・`stopped`（SessionEnd が先に記録した）・`crashed`（停止の途中に落ちたことの検知が先に記録した）なら『停止の通知』を `force` が偽なら `stop_requested`、真なら `force_stopped` で呼ぶ。止める間に失敗して `crashed` に戻したときは、戻す前の生死の判定が `stopping` から `crashed` にしていても `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
   - item: 応答の途中の判定
-    constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどちらかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）を確定してから、`prompt_submit` か `session_start`・`session_end` が届くまでの間。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
+    constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）を確定してから、`prompt_submit` か `session_start`・`session_end` が届くまでの間。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
     decided_by: NFR-489-1#requirements[応答の始まりを待つ上限]
-    notes: ② は常駐サーバーのメモリに `time.monotonic()` の時刻で持つ。端末の時計は巻き戻ることがある。`/mcp reconnect all` と `/exit` は応答を始めないため、② に含めない
+    notes: ② は常駐サーバーのメモリに `time.monotonic()` の時刻で持つ。端末の時計は巻き戻ることがある。`/mcp reconnect all` と `/exit` は応答を始めないため、② に含めない。③ は、応答の途中に送信して待ち行列に入った入力の応答のため。利用者が前の応答を割り込みで止めると、待ち行列の入力の応答が始まるが、UserPromptSubmit は待ち行列に入った時点で実行済みで、始まりのフックが届かない。この間、応答中の表示は途切れない（2.1.358 で確認した）
   - item: 応答中の表示の判別
     constraint: 次のどちらかがあれば、応答中の表示とする。① 入力欄より上の、行頭が `·`・`✢`・`✳`・`✶`・`✻`・`✽`・`*` のどれかと空白で始まり、続く語が `…` で終わって、その後ろが行末か ` (` の行。② 入力欄より下の、`esc to interrupt` を含む行。入力欄が無い画面は、応答が終わったとみなさない
     notes: 応答の終了の行（`✻ Worked for 5s · done 5:42 PM`）は `…` を持たない。② は、入力欄に文字がある間と幅が狭い場合に出ないため、① と併用する（2.1.358 の画面を、幅 120 と 60 で確認した）。ツールの実行中も ① が出る
@@ -217,6 +217,32 @@ flows:
       - '`status` が `stopped` で、`pending_write` が偽'
       - 応答中の表示を出し続ける場合は、同じ時間が過ぎても `/exit` が貼られていない
     test: test_normal_when_end_hook_lost
+  - name: 正常系（始まりのフックが届かない応答）
+    summary: 割り込みの後に待ち行列の入力の応答が始まった場合は、応答中の表示がある間は止めない
+    setup:
+      - name: Mock
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。UserPromptSubmit と Interrupt を叩いた後、応答中の表示を 3 秒出し続け、Stop を叩く
+      - name: 常駐サーバー
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+        CC->>API: UserPromptSubmit・Interrupt（responding が偽）
+        クライアント->>API: DELETE
+        API-->>CC: 画面を参照する（応答中の表示がある）
+        CC->>API: Stop
+        API->>CC: /exit を貼る
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`/exit` が Stop の後に貼られている'
+    test: test_normal_when_start_hook_missing
 refs:
   - IF-531-3#
   - IF-489-4#

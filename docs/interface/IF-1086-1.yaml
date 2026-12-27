@@ -26,27 +26,30 @@ constraints:
       | 順 | 条件 | 動作 |
       | --- | --- | --- |
       | 1 | 応答の途中（『MindStella のセッションの停止』の制約「応答の途中の判定」） | 入力しない。入力欄の無い画面なら `dialog` として扱う |
-      | 2 | 新規の送信が無く、`last_input.interrupted` が真 | 入力も通知もしない |
+      | 2 | 新規の送信が無く、通知の応答を利用者が割り込みで止めた（制約「割り込みで止めたかの判定」） | 入力も通知もしない |
       | 3 | 新規の送信が無く、`not_taken.count` が上限の回数に達している | 入力しない。`not_taken` を通知する |
-      | 4 | 動いていない時間が、判定するまでの時間に満たない | 何もしない |
-      | 5 | 入力欄が無い | 入力しない。`dialog` として扱う |
-      | 6 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
+      | 4 | 入力欄が無い | 入力しない。`dialog` として扱う |
+      | 5 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
+      | 6 | 動いていない時間が、判定するまでの時間に満たない | 何もしない |
       | 7 | 入力欄に前の通知が残っている | Enter のみを送信する |
       | 8 | 入力欄が空 | 通知を入力して確定する |
 
-      新規の送信が届いていれば、2 の前に `last_input.interrupted` を偽、`not_taken.count` を 0 にし、`notifications` から `not_taken` を取り除く。7・8 で失敗した場合は `input_failed` として扱う
+      新規の送信が届いていれば、2 の前に `last_interrupt` を `null`、`not_taken.count` を 0 にし、`notifications` から `not_taken` を取り除く。7・8 で到達を確認できなかった場合は `input_failed` として扱う
     notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ
   - item: 動いていない時間
-    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、通知を確定した時点で測定し直す。入力に失敗した場合と画面で入力できない場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
+    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
   - item: 入力する文字列
     constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数
   - item: やり直しの回数
-    constraint: '`last_input.delivered` が真のまま判定の順の 5 以降に進んだ場合は、取り込まれなかった 1 回として `not_taken.count` に 1 を足す。非機能要件『取り込まれない通知を入力する回数』に達したら入力せず、`not_taken` を通知する。`delivered` が偽の場合は数えず、上限なしでやり直す。数えた時点で `last_input.delivered` を偽に戻し、1 回の入力を 2 回以上数えない'
+    constraint: '`last_input.delivered` が真のまま判定の順の 7・8 に進んだ場合は、取り込まれなかった 1 回として `not_taken.count` に 1 を足す。非機能要件『取り込まれない通知を入力する回数』に達したら入力せず、`not_taken` を通知する。`delivered` が偽の場合は数えず、上限なしでやり直す。数えた時点で `last_input.delivered` を偽に戻し、1 回の入力を 2 回以上数えない'
     decided_by: NFR-489-1#requirements[取り込まれない通知を入力する回数]
+  - item: 割り込みで止めたかの判定
+    constraint: '`last_input.prompt_id` と `last_interrupt.prompt_id` が、どちらも `null` でなく、同じ値なら、通知の応答を利用者が割り込みで止めたとする。`last_input.prompt_id` は通知を処理した応答の ID で、見回りと次の送信が判定する前に、会話の記録のうち入力より後ろへ追記された行から求める。① 件数の行を含む `type: user` の行の `promptId`。② 件数の行を含む `queued_command` の `attachment` の行がある場合は（実行中の応答が、待ち行列の通知を途中で取り込んだ）、その前にある最後の `promptId`。どちらも無ければ `null` のまま（待ち行列に残っている）とする'
+    notes: 待ち行列に入った通知は、前の応答が割り込みで止まると、別の `promptId` の応答として始まる。前の応答の Interrupt は、前の応答の `prompt_id` を持つ（2.1.358 で確認した）。会話の記録の位置はメモリに持つため、`prompt_id` を求める前に常駐サーバーが再起動した場合は `null` のままになり、取り込まれなかった 1 回に数える
   - item: 動かせないことの通知
-    constraint: '`dialog`・`draft`・`input_failed` は、その状態を最初に見つけてから非機能要件『動いていないと判定するまでの時間』が過ぎた時点で、`not_taken` は上限の回数に達した時点で通知する。`notifications` に同じ理由があれば通知しない。`notifications` へ記録してから送信する。`dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く'
-    notes: 送信に失敗しても再送信しない
+    constraint: '`dialog`・`draft`・`input_failed` は、その状態を見つけた見回りから、非機能要件『動いていないと判定するまでの時間』が過ぎても続いている場合に通知する。`dialog`・`draft` は、動いていない時間を待たずに、最初に見つけた見回りで時刻を記録する。`input_failed` は、貼り付けか `Enter` に失敗した場合と、到達を確認できなかった場合に、最初の失敗の時刻を記録し、到達を確認するまで続いているものとする。通知の判定は、入力を試みて再び失敗した後に行う。`not_taken` は上限の回数に達した時点で通知する。`notifications` に同じ理由があれば通知しない。`notifications` へ記録してから送信する。`dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く'
+    notes: 時刻はメモリに `time.monotonic()` で持ち、常駐サーバーが再起動したら測定し直す。通知の送信に失敗しても再送信しない
   - item: 通知の本文
     constraint: '`{ワークスペースの名前}: 送信したコメントを処理できません（{理由の文言}）` と `{画面の URL}` の 2 行。理由の文言は、`draft` が「入力欄に書きかけの文がある」、`dialog` が「入力できない画面が開いている」、`input_failed` が「端末へ入力できない」、`not_taken` が「入力してもコメントを取り込まない」。名前・URL・2000 文字を超える場合の扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。Webhook の設定が無ければ送信せず、理由を標準エラーに 1 行記録する'
 flows:
@@ -168,7 +171,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input` が `delivered: true`・`interrupted: true` で、`claude_session_id` が `session.json` と同じ / 違う。`parametrize` で 2 つを分ける'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ。`claude_session_id` が `session.json` と同じ / 違う。`parametrize` で 2 つを分ける'
     flow: |-
       <!-- map -->
 
@@ -391,6 +394,64 @@ flows:
       - 壊れていないワークスペースの偽の Claude Code が、通知を 1 回だけ受けている
       - 標準エラーに失敗の行がある
     test: test_error_when_records_unreadable
+  - name: 正常系（待ち行列にある間に前の応答を止めた）
+    summary: 通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければやり直す
+    setup:
+      - name: Mock
+        description: 正常系と同じ。別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩いた後、別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まずに Stop を叩く
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        CC->>ST: interrupt（前の応答の prompt_id）
+        WT-->>CC: 応答中の表示があるため入力しない
+        CC->>ST: stop（スレッドは取り込み待ちのまま）
+        WT->>WT: 止めた応答と通知の応答の ID が違う
+        WT->>CC: 通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答中の表示がある間は、入力を受けていない
+      - Stop の後に通知を受け、`not_taken.count` が 1
+    test: test_normal_when_interrupted_while_queued
+  - name: 異常系（到達を確認できない・なし）
+    summary: Enter は送信できたが会話の記録に入らない場合は、間隔を空けてやり直し、続けば 1 件だけ通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。確定された通知を消すのみで、会話の記録に書き込まず、フックも叩かない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT->>CC: 通知を貼って Enter
+        CC--xWT: 会話の記録に入らない
+        WT->>WT: 判定するまでの時間を測定し直す
+        WT->>CC: 通知を貼って Enter
+        WT->>DC: POST（1 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目と 2 回目の通知の間隔が、判定するまでの時間以上
+      - 理由「端末へ入力できない」の要求が 1 件だけ
+    test: test_error_when_delivery_unconfirmed
 refs:
   - IF-489-6#
   - IF-531-4#
