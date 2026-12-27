@@ -107,7 +107,7 @@ functions:
         summary: 複製のコピーは手順が書き換える範囲のみを持つ
         condition: git の作業ツリーの外の、`.mindstella/`・`docs/`・`files/`・`poc/` を持つワークスペース
         mock: なし
-        expected: '`ref` が `.mindstella/`・`docs/` を持ち `files/`・`poc/` を持たず、`absent` が空'
+        expected: '`ref` が `.mindstella/`・`docs/` を持ち `files/`・`poc/` を持たず、`absent` が `CLAUDE.local.md` のみを持つ'
       - name: test_take_backup_when_workspace_rule
         case: 正常
         summary: 直下のルールのファイルも複製し、リンクはリンクのまま複製する
