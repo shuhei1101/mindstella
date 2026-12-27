@@ -1,4 +1,5 @@
 // コメント・返信の入力の録音と、カーソルの位置への挿入
+import { ruleKeyOf } from "@/shared/core/edits";
 import type { VoiceDestination } from "@/shared/stores/voice-store";
 
 /** `MediaRecorder.isTypeSupported` が真の最初の形式で録る */
@@ -250,5 +251,7 @@ export const voiceDestinationExists =
   (destination: VoiceDestination): boolean => {
     // 修正の入力はレビュー中の書き込みがあるか
     if ("review" in destination) return threadIds.has(destination.review);
-    return "thread" in destination ? threadIds.has(destination.thread) : destination.target === null || itemIds.has(destination.target);
+    if ("thread" in destination) return threadIds.has(destination.thread);
+    // ルールは記録の項目でないため、常にある
+    return destination.target === null || ruleKeyOf(destination.target) !== null || itemIds.has(destination.target);
   };

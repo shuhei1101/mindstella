@@ -307,9 +307,9 @@ export const WorkspaceSettingsScreen = () => {
             {field({ key: FEEDBACK_CHECK_KEY, name: "指摘の登録漏れの確認", children: <>
               <Checkbox
                 label="AI が作業を終える前に確認する"
-                checked={record[FEEDBACK_CHECK_KEY] === true}
+                checked={(record[FEEDBACK_CHECK_KEY] as { enabled?: boolean } | undefined)?.enabled === true}
                 aria-describedby="pe-ws-feedback-check-hint"
-                onChange={(event) => { commit({ key: FEEDBACK_CHECK_KEY, value: event.target.checked }); }}
+                onChange={(event) => { commit({ key: FEEDBACK_CHECK_KEY, value: { enabled: event.target.checked } }); }}
               />
               <p id="pe-ws-feedback-check-hint" className={classes.text2}>取り込んだコメントごとに、指摘をタスクに登録したかを AI に指定させます。指定の無いコメントがある間は、AI は作業を終えられません。</p>
             </> })}

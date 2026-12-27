@@ -386,26 +386,21 @@ describe("CommentsPanel focus", () => {
   // 読み込んだ後に、範囲を超えた tpage を置き換える（正常系）
   test("comments_panel_when_page_out_of_range", async () => {
     // 準備
-    let respond: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => { respond = resolve; });
-    let count = 51;
-    server.use(http.get("/api/threads", async () => {
-      await held;
-      return HttpResponse.json({ threads: threadsOf(count) });
-    }));
+    server.use(http.get("/api/threads", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "threads.yaml を読み込めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })));
     const { queryClient } = renderRoute("/?panel=comments&tpage=9");
     const panel = await screen.findByRole("dialog", { name: "コメント" });
     const before = window.history.length;
     const tpage = (): string | null => new URLSearchParams(window.location.search).get("tpage");
-    // 検証（応答を待っている間）
-    await new Promise((resolve) => { window.setTimeout(resolve, 50); });
+    // 検証（読み込めていない間）
+    await within(panel).findByText(/スレッドを読めませんでした/);
     expect(tpage()).toBe("9");
-    // 実行・検証（応答が届いた後）
-    respond();
+    // 実行・検証（読み込めた後）
+    server.use(http.get("/api/threads", () => HttpResponse.json({ threads: threadsOf(51) })));
+    await act(() => queryClient.invalidateQueries());
     await waitFor(() => { expect(tpage()).toBe("2"); });
     await waitFor(() => { expect(rowsIn(panel)).toBe(1); });
     // 実行・検証（再読み込みの応答が 50 件になった後）
-    count = 50;
+    server.use(http.get("/api/threads", () => HttpResponse.json({ threads: threadsOf(50) })));
     await act(() => queryClient.invalidateQueries());
     await waitFor(() => { expect(tpage()).toBeNull(); });
     expect(window.history.length).toBe(before);

@@ -1877,6 +1877,22 @@ functions:
     returns:
       type: dict[str, object] | None
       description: 辞書。`None` は `None`
+  - name: thread_number
+    title: スレッドの連番
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 共通
+    scope: public
+    summary: スレッドの ID の連番を返却する。ID の連番の順に並べるキーとして使用する
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+    returns:
+      type: int
+      description: '`TH-12` なら 12'
   - name: record_feedback
     title: 指摘の登録の指定の記録
     kind: 関数
@@ -2012,6 +2028,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `thread_number` | 連番・number・並べ替え・sorted | このファイルの内部の関数 `_number_of` | 既存を公開して使用する。手番を返す確認（『commands』）が、返却するスレッドを ID の連番の順に並べる |
     | `public_view` | 公開・published・画面に出す・スレッドの読み取り | `threads_for_preview`（画面へ返す構造を作る。入力が全てのスレッドで出力が辞書） | 別に新規作成する。`threads_for_preview`・`mark_seen`・`status_counts`・『コメント』の返信先の確かめが 1 件のスレッドの公開した範囲を使うため、スレッド 1 件を受けてスレッドを返す関数に分ける |
     | `publish_threads` | 公開・publish・commit・取り込み済み | `_take_read`（書き込みに日時を入れる。1 件のスレッドの利用者の書き込みだけが対象）・`reset_unread`（全てのスレッドの `read` を偽にする） | 別に新規作成する。対象のキーと差分のリンクの書き換えが違い、`reset_unread` を広げると分岐用の引数が増える |
     | `has_unpublished` | 公開・未公開・有無・status_counts | `status_counts`（未読と取り込み待ちの数） | 別に新規作成する。数える対象が違い、`status_counts` の戻り値を広げると呼ぶ側（状態の取得）の構造が変わる |

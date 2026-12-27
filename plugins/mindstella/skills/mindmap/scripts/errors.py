@@ -12,12 +12,12 @@ if TYPE_CHECKING:
 _EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
 
 # 手番を返却できない理由ごとのメッセージ
-OPEN_TASKS_MESSAGE = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
-UNDECIDED_THREADS_MESSAGE = (
+_OPEN_TASKS_MESSAGE = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
+_UNDECIDED_THREADS_MESSAGE = (
     "利用者が既読で返信のないスレッドが残っています"
     "（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）"
 )
-PENDING_FEEDBACK_MESSAGE = (
+_PENDING_FEEDBACK_MESSAGE = (
     "指摘の登録の指定が無いスレッドが残っています"
     "（reply・set_thread_status・update_thread の feedback で、登録先のタスクか、登録する指摘が無いことを"
     "指定してから呼び直してください）"
@@ -167,9 +167,9 @@ class HandBackRejectedError(MindmapError):
         sections = [
             (message, lines)
             for message, lines in (
-                (OPEN_TASKS_MESSAGE, task_lines),
-                (UNDECIDED_THREADS_MESSAGE, thread_lines),
-                (PENDING_FEEDBACK_MESSAGE, feedback_lines),
+                (_OPEN_TASKS_MESSAGE, task_lines),
+                (_UNDECIDED_THREADS_MESSAGE, thread_lines),
+                (_PENDING_FEEDBACK_MESSAGE, feedback_lines),
                 (BODY_WARNINGS_MESSAGE, warning_lines),
             )
             if lines

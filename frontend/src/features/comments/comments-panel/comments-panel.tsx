@@ -162,11 +162,15 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   const counts = threadCounts({ threads: data.threads, tag });
   const rows = visibleThreads({ threads: data.threads, filter, tag });
   const pending = pendingThreads({ items: data.items, filter, tag });
-  // 今のページ。絞り込みを変えると 1 ページ目に戻す
-  const condition = JSON.stringify([filter, tag]);
-  const [turned, setTurned] = useState<{ condition: string; page: number }>({ condition, page: 1 });
-  const { page, items: pageRows } = pageOf({ items: rows, page: turned.condition === condition ? turned.page : 1 });
+  const shownPage = search.tpage ?? 1;
+  const { page, items: pageRows } = pageOf({ items: rows, page: shownPage });
   const list = useRef<HTMLUListElement>(null);
+  const setPage = (next: number): void => { setComments({ tpage: next === 1 ? undefined : next }); };
+  // スレッドを読み込んだ後に、最後のページを超えた URL のページを収める
+  useEffect(() => {
+    if (data.threadsLoaded && page !== shownPage) setPage(page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setPage は描画ごとに作り直される
+  }, [data.threadsLoaded, page, shownPage]);
   // 一覧に並ぶスレッドの ID の順（開いているスレッドが一覧から消えた後も、消える前の順を保つ）
   const order = [...pending.map((item) => item.id), ...rows.map((thread) => thread.id)];
   const lastOrder = useRef(order);
@@ -285,8 +289,9 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
             total={rows.length}
             page={page}
             onChange={(next) => {
-              setTurned({ condition, page: next });
-              list.current?.scrollTo({ top: 0 });
+              setPage(next);
+              // 切り替えたページを描いた後に先頭から表示する
+              requestAnimationFrame(() => { list.current?.scrollTo({ top: 0 }); });
             }}
           />
         </div>

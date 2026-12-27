@@ -558,6 +558,23 @@ data_models:
       - name: tags
         type: list[str]
         description: タグ
+  - name: PostFeedbackRecord
+    title: 指摘の登録の指定の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `posts[].feedback`
+    description: '`TypedDict`。'
+    properties:
+      - name: status
+        type: Literal["pending", "registered", "none"]
+        description: 未指定・タスクに登録した・登録する指摘が無い
+      - name: tasks
+        type: NotRequired[list[str]]
+        description: 登録したタスクの ID（`registered` のみ）
+      - name: at
+        type: NotRequired[str]
+        description: 指定した日時（`pending` は持たない）
   - name: ThreadPostRecord
     title: スレッドの書き込みの記録
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py
@@ -593,6 +610,9 @@ data_models:
       - name: published
         type: NotRequired[bool]
         description: 公開したか
+      - name: feedback
+        type: NotRequired[PostFeedbackRecord]
+        description: 指摘の登録の指定
   - name: ThreadEventRecord
     title: スレッドの出来事の記録
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py
@@ -762,6 +782,7 @@ notes:
     | 項目・設定の `TypedDict` | `store.py` の `Workspace`・`ItemRef`、`history.py` の `TypedDict` | 別に新規作成する | 既存は読み込んだ結果・変更履歴の型で、項目と設定のキーを表す型は無い |
     | `ExternalSource` | `external_docs.py` の `ExternalRef` | 別に新規作成する | `ExternalRef` は値を確認した後の内部の DTO（dataclass）で、YAML のままの辞書を表す `ExternalSource` と入力・出力が違う |
     | `FeedbackCheckSettings` | このファイルの `DisplaySettings`・`TranscriptionSettings`・`MdmarkSettings`（探した単語: feedback・check・enabled・Settings） | 別に新規作成する | 設定のキーごとに型を持ち、`enabled` のみを持つ既存の型は無い |
+    | `PostFeedbackRecord` | `threads.py` の `PostFeedback`（探した単語: feedback・status・tasks） | 別に新規作成する | `PostFeedback` は値を確認した後の dataclass で、YAML の辞書のまま扱う型と入力・出力が異なる |
     | `PresetFilter` | `presets.py` の `validate_preset_filter` | 別に新規作成する | `validate_preset_filter` は式を確認する処理で、型を持たない。確認した後の式の型として使用する |
     | `ThreadRecord`・`EditRecord`・`LocationRecord` などスレッドと保存待ちの編集の記録 | `threads.py` の `Thread`・`Post`・`ThreadEvent`・`PublishedValues`、`edits.py` の `PendingEdit`・`EditFile`、`locations.py` の `Location` | 別に新規作成する | 既存は値を確認した後の dataclass で、YAML の辞書のまま扱う型と入力・出力が異なる。名前が重ならないよう末尾に `Record` を付ける |
     | 配置先 | `kinds.py`（種類の定義）・`store.py` | 別に新規作成する | `kinds.py` は種類とファイル名の対応だけを持ち、`store.py` は読み書きを持つ。型だけのモジュールにすると、どのモジュールからも循環せずに import できる |

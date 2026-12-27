@@ -554,7 +554,7 @@ describe("ListScreen pages", () => {
     stubRecords({ docs: docsOf({ count: 101 }) });
     renderRoute("/?tab=docs&view=table");
     const next = within(await pager()).getByRole("button", { name: "次のページ" });
-    const scroller = main().querySelector<HTMLElement>(`.${tableClasses["scroll"] ?? ""}`);
+    const scroller = main().querySelector<HTMLElement>(`.${tableClasses["scroll"]}`);
     if (scroller === null) throw new Error("スクロール領域が無い");
     scroller.scrollTop = 400;
     scroller.scrollLeft = 40;

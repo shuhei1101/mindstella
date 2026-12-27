@@ -40,17 +40,32 @@ export const NEW_ID_PREFIX = "new-";
 /** 設定の編集の向け先 */
 export const SETTINGS_TARGET = "settings";
 
-/** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の編集の向け先 */
+/** ワークスペースルール（ワークスペースの直下の CLAUDE.md が指す原本）へのコメントの向け先 */
 export const WORKSPACE_RULE_TARGET = "workspace-rule";
 
-/** ローカルルール（ワークスペースの直下の CLAUDE.local.md）の編集の向け先 */
+/** ローカルルール（ワークスペースの直下の CLAUDE.local.md）の編集とコメントの向け先 */
 export const LOCAL_RULE_TARGET = "local-rule";
 
-/** ルールのファイル名（向けた先の値ごと） */
-const RULE_FILES: Readonly<Record<string, string>> = { [WORKSPACE_RULE_TARGET]: "CLAUDE.md", [LOCAL_RULE_TARGET]: "CLAUDE.local.md" };
+/** 画面で扱うルール（`local` はローカルルール、`workspace` はワークスペースルール）。URL の `rule` の値 */
+export type RuleKey = "local" | "workspace";
+
+/** ルールごとの、編集・コメントの向け先と、ファイル名と、呼び名 */
+export const RULES = {
+  local: { target: LOCAL_RULE_TARGET, file: "CLAUDE.local.md", title: "ローカルルール" },
+  workspace: { target: WORKSPACE_RULE_TARGET, file: "CLAUDE.md", title: "ワークスペースルール" },
+} as const satisfies Record<RuleKey, { target: string; file: string; title: string }>;
+
+/** 全てのルール */
+export const RULE_KEYS = Object.keys(RULES) as RuleKey[];
+
+/** 向けた先の値が指すルール。項目の ID なら null */
+export const ruleKeyOf = (target: string): RuleKey | null => RULE_KEYS.find((rule) => RULES[rule].target === target) ?? null;
 
 /** コメント・スレッドの向けた先に出す文字（ルールはファイル名、項目は ID） */
-export const targetLabel = (target: string): string => RULE_FILES[target] ?? target;
+export const targetLabel = (target: string): string => {
+  const rule = ruleKeyOf(target);
+  return rule === null ? target : RULES[rule].file;
+};
 
 /** 値の入った案（記号と中身）を作る */
 const optionOf = ({ key, value }: { key: string; value: unknown }): Option => {

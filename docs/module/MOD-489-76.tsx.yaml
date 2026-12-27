@@ -150,6 +150,7 @@ notes:
     | --- | --- | --- | --- |
     | 行・カードの ↑・↓ の処理（ファイルの中のフック `useArrowSiblings`） | ArrowUp・前後・sibling・shortcut | `useShortcut`（画面全体のキー）、`tab-order-list` のつまみの ↑・↓（並べ替え）、`<mdmark-view>` のカードの ↑・↓（フォーカスの移動のみ） | 別に新規作成する。フォーカスがある行に限るキーで、画面全体のショートカットとは範囲が異なる。前後は `siblingOf`、移動は `openSibling`・`requestLocate` を使用する |
     | `isDefaultSort` | sort・default・initial・既定・並べ替え | 『card-sort』の `cardSortFromParam`・`cardSortToParam`（URL の値とカードの並べ替えを変換する） | 別に新規作成し、カードとボードの判定は `cardSortToParam` を使用する。表の並べ替えを含めた真偽値が要り、既存を広げると表示形式で分ける引数が増える |
+    | `useKeepPages`・`usePageTop`・`PageFitter`（ファイルの中のフック・部品） | page・keep・top・fit・scrollTop | 『use-list-scroll』の `useListScroll`（位置の保存と復元）・このファイルの `PublishOrders`（並びの引き渡し） | 別に新規作成する。順に、ページの保持・切り替えた後の先頭へのスクロール・範囲を超えたページの置き換えを受け持ち（補足「ページの保持」「ページを切り替えた後のスクロール」「ページに分ける」）、候補と処理の契機が違う |
     | 既定の表示形式 | view・default・既定・VIEWS | このファイルの `views?.[0]?.key`・『preview-search』の `defaultViewOf` | `defaultViewOf` を使用し、このファイルの式を置き換える |
     | 狭い幅の判定 | 幅・901・900・breakpoint・resizableFrom | `DETAIL_PANEL_WIDTH.resizableFrom`（幅の区切りを出す幅。それより狭いと詳細パネルが画面いっぱいに重なる） | 既存を使用する |
   項目追加のボタンの属性: 項目追加のボタン（`AddItemButton`）に `data-focus="add-item"` を付ける（モジュール構成『focus-targets』の `addItemButton` が検索する）

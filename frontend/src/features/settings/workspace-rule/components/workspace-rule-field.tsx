@@ -1,47 +1,51 @@
-// ワークスペースルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
+// ルールのペインの本文のタブ。ルールの説明・状態の知らせ・本文を描いて表示し、ローカルルールは見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { Button, Textarea } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
-import { WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
 import { PendingButton } from "@/shared/components/pending-button";
-
-import type { RuleKey, useWorkspaceRule } from "../use-workspace-rule";
+import type { RuleState } from "@/shared/api/generated/model";
+import { RULES, type RuleKey } from "@/shared/core/edits";
 
 import classes from "./workspace-rule-field.module.css";
 
-/** ルールごとの説明と、入力欄の名前・ファイル名 */
+/** ルールごとの、説明と、向き先の無いリンクの知らせの頭と、配置されていないときの文 */
 const RULE_TEXTS = {
-  local: { note: "このワークスペースのみに適用する決まりです。AI も毎ターン追記・修正します。", label: "ローカルルールの本文", file: "CLAUDE.local.md" },
-  workspace: { note: "全てのワークスペースに適用する決まりです。変更は、コメントで AI に依頼してください。", label: "ワークスペースルールの本文", file: "CLAUDE.md" },
-} as const satisfies Record<RuleKey, { note: string; label: string; file: string }>;
+  local: {
+    note: "このワークスペースのみに適用する決まりです。AI も毎ターン追記・修正します。",
+    broken: "リンクの向き先のファイルがありません",
+    missing: "CLAUDE.local.md はありません。見出しの「編集する」から記載できます。",
+  },
+  workspace: {
+    note: "全てのワークスペースに適用する決まりです。変更は、コメントで AI に依頼してください。",
+    broken: "原本のファイルがありません",
+    missing: "まだ配置されていません。設定ファイル ~/.config/mindstella/settings.yaml の repository.path に、MindStella のリポジトリの場所を指定してください。",
+  },
+} as const satisfies Record<RuleKey, { note: string; broken: string; missing: string }>;
 
-/** `rule=1` の前の表示の説明 */
-const SINGLE_TEXTS = { note: "ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。", label: "ワークスペースルールの本文", file: "CLAUDE.md" } as const;
+type StateNoteProps = { rule: RuleKey; state: RuleState | null; linkTo: string | null };
 
-/** ワークスペースルールが原本へのリンクでない場合に出す説明 */
-const StateNote = ({ state, path }: { state: ReturnType<typeof useWorkspaceRule>["state"]; path: string | null }) => {
-  if (state === "file") return <p className={classes.notice}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>原本へのリンクではないファイルです。内容はこのワークスペースのみに適用され、全てのワークスペースに共通の決まりは適用されません。</span></p>;
-  if (state === "broken") return <p role="alert" className={`${classes.notice} ${classes.problem}`}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>原本のファイルがありません: {path}</span></p>;
-  return null;
+/** ルールのファイルが本来の状態でない場合に出す知らせ。ローカルルールは通常のファイルのため、向き先の無いリンクだけを知らせる */
+const StateNote = ({ rule, state, linkTo }: StateNoteProps) => {
+  if (state === "broken") return <p role="alert" className={`${classes.notice} ${classes.problem}`}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>{RULE_TEXTS[rule].broken}: {linkTo}</span></p>;
+  if (state !== "file" || rule === "local") return null;
+  return <p className={classes.notice}><Icon name="alert" className={classes.icon} /><span className={classes.errorText}>原本へのリンクではないファイルです。内容はこのワークスペースのみに適用され、全てのワークスペースに共通の決まりは適用されません。</span></p>;
 };
 
 type WorkspaceRuleFieldProps = {
-  /** 表示するルール。null は`rule=1` の前の表示 */
-  rule?: RuleKey | null;
-  /** コメントの向けた先 */
-  target?: string;
-  /** ワークスペースルールの配置の状態 */
-  state?: ReturnType<typeof useWorkspaceRule>["state"];
-  /** 表示しているファイルの絶対パス */
-  path?: string | null;
-  /** CLAUDE.md の本文。ファイルが無ければ null */
+  /** 表示するルール */
+  rule: RuleKey;
+  /** ルールのファイルの状態。読み込む前は null */
+  state: RuleState | null;
+  /** リンクの向き先の絶対パス。リンクでなければ null */
+  linkTo: string | null;
+  /** ルールのファイルの本文。ファイルか向き先が無ければ null */
   content: string | null;
   /** 保存待ちに溜めた本文。溜めていなければ null */
   staged: string | null;
-  /** 溜めた編集を書き込めない理由（溜めた後に CLAUDE.md が書き換わった 等）。無ければ null */
+  /** 溜めた編集を書き込めない理由（溜めた後にファイルが書き換わった 等）。無ければ null */
   blocked: string | null;
   /** 溜める依頼の応答を待っているか */
   staging: boolean;
@@ -93,12 +97,12 @@ const Editor = ({ label, initial, text, staging, onText, onStage, onCancel, onDi
   );
 };
 
-export const WorkspaceRuleField = ({ rule = null, target = WORKSPACE_RULE_TARGET, state = "linked", path = null, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
+export const WorkspaceRuleField = ({ rule, state, linkTo, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
   const [ownDraft, setOwnDraft] = useState<string | null>(null);
   const draft = draftProp === undefined ? ownDraft : draftProp;
   const setDraft = onDraftChange ?? setOwnDraft;
   const shown = staged ?? content;
-  const texts = rule === null ? SINGLE_TEXTS : RULE_TEXTS[rule];
+  const texts = RULE_TEXTS[rule];
   // 本文の表示に戻ったら、適用していない入力は無くなる
   const leave = (): void => {
     setDraft(null);
@@ -107,9 +111,9 @@ export const WorkspaceRuleField = ({ rule = null, target = WORKSPACE_RULE_TARGET
   };
   return (
     <div className={classes.editor}>
-      {/* 通常のファイルは全てのワークスペースに適用されないため、適用の範囲は下の説明で示す */}
-      {state === "file" ? null : <p className={classes.note}>{texts.note}</p>}
-      <StateNote state={state} path={path} />
+      {/* 原本へのリンクでないファイルは全てのワークスペースに適用されないため、適用の範囲は下の知らせで示す */}
+      {state === "file" && rule === "workspace" ? null : <p className={classes.note}>{texts.note}</p>}
+      <StateNote rule={rule} state={state} linkTo={linkTo} />
       {blocked === null ? null : (
         <div role="alert" className={classes.view}>
           <p className={classes.error}>
@@ -124,7 +128,7 @@ export const WorkspaceRuleField = ({ rule = null, target = WORKSPACE_RULE_TARGET
       )}
       {editing ? (
         <Editor
-          label={texts.label}
+          label={`${RULES[rule].title}の本文`}
           initial={shown ?? ""}
           text={draft ?? shown ?? ""}
           staging={staging}
@@ -133,14 +137,12 @@ export const WorkspaceRuleField = ({ rule = null, target = WORKSPACE_RULE_TARGET
           onCancel={leave}
           onDirtyChange={onDirtyChange}
         />
-      ) : shown === null && rule === "workspace" ? (
-        // 参照先の無いリンクは、上の理由のみを出す
-        state === "missing" ? <p className={classes.empty}>まだ配置されていません。設定ファイル ~/.config/mindstella/settings.yaml の repository.path に、MindStella のリポジトリの場所を指定してください。</p> : null
       ) : shown === null ? (
-        <p className={classes.empty}>{texts.file} はありません。見出しの「編集する」から記載できます。</p>
+        // 向き先の無いリンクは、上の知らせだけを出す
+        state === "missing" ? <p className={classes.empty}>{texts.missing}</p> : null
       ) : (
         // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
-        <CommentScope id={target} valueKey={null}>
+        <CommentScope id={RULES[rule].target} valueKey={null}>
           <MarkdownBody source={shown} fold={false} showLoading />
         </CommentScope>
       )}

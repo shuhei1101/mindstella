@@ -97,7 +97,7 @@ components:
       - name: test_comments_panel_when_page_out_of_range
         case: 正常
         summary: 読み込んだ後に、範囲を超えた tpage を置き換える
-        condition: 'オープン 51 件。`parametrize`: `tpage=9` で、スレッドの応答を待っている間 / 応答が届いた後 / `tpage=2` で、再読み込みの応答が 50 件になった後'
+        condition: 'オープン 51 件。`parametrize`: `tpage=9` で、スレッドを読み込めていない間 / 読み込めた後 / `tpage=2` で、再読み込みの応答が 50 件になった後'
         mock: MSW
         expected: '`tpage=9` のまま / `tpage=2` / `tpage` が無い。履歴の数は変わらない'
       - name: test_comments_panel_when_last_page_closed

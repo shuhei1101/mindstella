@@ -85,7 +85,7 @@
   color: var(--mantine-color-dimmed);
 }
 
-/* ワークスペースルールの配置の状態の説明 */
+/* ルールのファイルの状態の知らせ */
 .notice {
   margin: 0;
   display: flex;

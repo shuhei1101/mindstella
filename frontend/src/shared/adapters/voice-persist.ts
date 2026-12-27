@@ -1,4 +1,5 @@
 // 録音の断片と録音を始めた入力欄をブラウザの IndexedDB に残し、読み込み直した後に戻す。録音中のタブは Web Locks API で録音の ID のロックを持つ
+import { ruleKeyOf } from "@/shared/core/edits";
 import type { VoiceDestination, VoiceView } from "@/shared/stores/voice-store";
 
 /** IndexedDB のデータベースの名前 */
@@ -9,6 +10,9 @@ export const VOICE_LOCK_PREFIX = "mindstella-voice:";
 
 /** 1 つの録音の断片の合計の上限（バイト） */
 export const RECORDING_PERSIST_SIZE_LIMIT = 80_000_000;
+
+/** 残す録音の保存形式のバージョン。向けた先の値の意味を変える場合に上げる */
+export const RECORDING_FORMAT_VERSION = 2;
 
 const RECORDINGS = "recordings";
 const CHUNKS = "chunks";
@@ -28,6 +32,8 @@ export type PersistedRecording = {
   bytes: number;
   chunks: number;
   startedAt: number;
+  /** 書き込んだときの `RECORDING_FORMAT_VERSION`。1 は持たない */
+  version?: number;
 };
 
 /** 残した断片（`chunks` の 1 件） */
@@ -128,7 +134,7 @@ export const beginPersist = async ({ meta, database = VOICE_DB_NAME, limit = REC
   const id = crypto.randomUUID();
   const lock = await acquireLock({ id, ifAvailable: false });
   if (lock === null) return null;
-  let recording: PersistedRecording = { ...meta, id, phase: "recording", elapsed: 0, bytes: 0, chunks: 0, startedAt: Date.now() };
+  let recording: PersistedRecording = { ...meta, id, phase: "recording", elapsed: 0, bytes: 0, chunks: 0, startedAt: Date.now(), version: RECORDING_FORMAT_VERSION };
   let db: IDBDatabase;
   try {
     db = await openDatabase(database);
@@ -235,3 +241,7 @@ export const loadPersistedAudio = ({ recording, database = VOICE_DB_NAME }: { re
       { type: recording.mimeType },
     );
   } });
+
+/** 向けた先がルールで、保存形式のバージョンが今の値でない録音か。同じ値が別のファイルを指すため、行き先が無いものとして扱う */
+export const isOutdatedRuleRecording = ({ destination, version }: PersistedRecording): boolean =>
+  "target" in destination && destination.target !== null && ruleKeyOf(destination.target) !== null && version !== RECORDING_FORMAT_VERSION;

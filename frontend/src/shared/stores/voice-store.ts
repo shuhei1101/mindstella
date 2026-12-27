@@ -2,7 +2,7 @@
 import { create } from "zustand";
 
 import { logReload, type ReloadLogContext } from "@/shared/adapters/reload-log";
-import { beginPersist, listPersisted, loadPersistedAudio, removePersisted, type PersistedRecording, type PersistHandle, type PersistProgress } from "@/shared/adapters/voice-persist";
+import { beginPersist, isOutdatedRuleRecording, listPersisted, loadPersistedAudio, removePersisted, type PersistedRecording, type PersistHandle, type PersistProgress } from "@/shared/adapters/voice-persist";
 import { addComment, postTranscription, saveDraft, updateComment } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
 import type { Location } from "@/shared/core/records";
@@ -637,7 +637,8 @@ export const restoreVoice = async ({ workspace, exists }: { workspace: string; e
   if (useVoiceStore.getState().session !== null || starting) return;
   const listed = await listPersisted({ workspace });
   const [first, ...rest] = useVoiceStore.getState().session === null ? listed : [];
-  logReload({ event: "restore_check", detail: { count: listed.length, orphan: first === undefined ? null : !exists(first.recording.destination) } });
+  const orphan = first !== undefined && (isOutdatedRuleRecording(first.recording) || !exists(first.recording.destination));
+  logReload({ event: "restore_check", detail: { count: listed.length, orphan: first === undefined ? null : orphan } });
   for (const other of useVoiceStore.getState().session === null ? rest : listed) other.release();
   if (first === undefined) return;
   const { recording: kept } = first;
@@ -658,7 +659,7 @@ export const restoreVoice = async ({ workspace, exists }: { workspace: string; e
     restored: { recording: kept, release: first.release, orphan: false },
     stalledAudio: null,
   };
-  if (!exists(kept.destination)) {
+  if (orphan) {
     markOrphan({ session, restored: { recording: kept, release: first.release, orphan: false } });
     return;
   }

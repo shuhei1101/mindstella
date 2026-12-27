@@ -5,10 +5,11 @@ import {
   getGetCommentsQueryOptions,
   getGetEditsQueryOptions,
   getGetExternalDocCommitCheckQueryOptions,
-  getGetWorkspaceRuleQueryOptions,
   getGetRecordsQueryOptions,
+  getGetRuleQueryOptions,
   getGetThreadsQueryOptions,
 } from "@/shared/api/generated/preview";
+import { RULE_KEYS, type RuleKey } from "@/shared/core/edits";
 import { loadIncludes } from "@/shared/core/includes";
 
 /** 記録の query */
@@ -23,8 +24,8 @@ export const editsQuery = () => getGetEditsQueryOptions();
 /** スレッドの query */
 export const threadsQuery = () => getGetThreadsQueryOptions();
 
-/** ワークスペースの直下の CLAUDE.md（ワークスペースルール）の query。ペインを開いたときだけ取得する */
-export const workspaceRuleQuery = () => getGetWorkspaceRuleQueryOptions();
+/** ルールの本文と状態の query。ペインを開いたときだけ取得する */
+export const ruleQuery = (rule: RuleKey) => getGetRuleQueryOptions(rule);
 
 /** 外部の資料の直コミットの可否の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
 const EXTERNAL_COMMIT_CHECK_QUERY_KEY = ["external-commit-check"] as const;
@@ -58,10 +59,10 @@ export const prefetchPreview = async (queryClient: QueryClient): Promise<void> =
   ]);
 };
 
-/** 書き換えの通知と編集の後に 4 つの query とワークスペースルールと取り込み先と直コミットの可否を再読み込みする */
+/** 書き換えの通知と編集の後に 4 つの query と全てのルールと取り込み先と直コミットの可否を再読み込みする */
 export const invalidatePreview = async (queryClient: QueryClient): Promise<void> => {
   await Promise.all([
-    ...[...previewQueries(), workspaceRuleQuery()].map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
+    ...[...previewQueries(), ...RULE_KEYS.map(ruleQuery)].map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
     // 本文が変わらず取り込み先のファイルだけが書き換わったときも取り直す
     queryClient.invalidateQueries({ queryKey: INCLUDES_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: EXTERNAL_COMMIT_CHECK_QUERY_KEY }),

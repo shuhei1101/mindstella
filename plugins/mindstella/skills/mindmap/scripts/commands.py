@@ -158,7 +158,7 @@ NEXT_ID_MAX_COUNT = 50
 MAX_ITEMS = 100
 
 # 指摘の登録漏れの確認の設定のキー
-FEEDBACK_CHECK_KEY = "feedback_check"
+_FEEDBACK_CHECK_KEY = "feedback_check"
 
 # 検討事項の ID の頭（`edit_option` が受ける ID）
 _DECISION_PREFIX = "D-"
@@ -425,11 +425,11 @@ def _read_feedback_check(root: Path) -> bool:
     lines = [
         f"{SETTINGS_FILE}: {format_path(error.absolute_path)}: {error.message}"
         for error in schema_errors(load_validators()[SETTINGS_SCHEMA], value)
-        if list(error.absolute_path)[:1] == [FEEDBACK_CHECK_KEY]
+        if list(error.absolute_path)[:1] == [_FEEDBACK_CHECK_KEY]
     ]
     if lines:
         raise SchemaMismatchError(lines)
-    setting = value.get(FEEDBACK_CHECK_KEY)
+    setting = value.get(_FEEDBACK_CHECK_KEY)
     return is_dict(setting) and setting.get("enabled") is True
 
 

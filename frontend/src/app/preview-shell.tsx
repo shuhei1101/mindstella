@@ -26,7 +26,7 @@ import { Topbar, type TopbarTab } from "@/shared/components/topbar";
 import { AppError } from "@/shared/core/app-error";
 import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { changedKinds } from "@/shared/core/diff";
-import { WORKSPACE_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
+import { LOCAL_RULE_TARGET, ruleKeyOf, SETTINGS_TARGET, type RuleKey } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { addItemButton, leftPanelHeading, listedItem, openerButton, raisedPanelHeading } from "@/shared/core/focus-targets";
 import { normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
@@ -38,6 +38,7 @@ import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/previe
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { useLegacyFavoritesMigration } from "@/shared/hooks/use-favorites";
+import { useFavorites } from "@/shared/hooks/use-favorites";
 import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { usePreviewSearch, type VoiceTarget } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
@@ -56,7 +57,7 @@ import { usePrefs, writePrefs, type DetailTab } from "@/shared/stores/prefs-stor
 import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-store";
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
 import { useRightEntryStore } from "@/shared/stores/right-entry-store";
-import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-state-store";
+import { dropLegacyScreenState, dropListPages, writeScreenState } from "@/shared/stores/screen-state-store";
 import { useThemeStore } from "@/shared/stores/theme-store";
 import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, openVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, type VoiceDestination, type VoiceView } from "@/shared/stores/voice-store";
 
@@ -81,10 +82,10 @@ const LIST_SCREENS = {
   logs: (props: ListScreenProps) => <RecordsScreen key="logs" kind="logs" {...props} />,
 } satisfies Record<Kind, (props: ListScreenProps) => ReactNode>;
 
-/** ワークスペースルールのペインを開いたときのタブと全画面 */
+/** ルールのペインを開いたときのタブと全画面 */
 const RULE_VIEW: ComponentProps<typeof WorkspaceRulePanel>["view"] = { tab: "main", full: false };
 
-/** 右のパネル（詳細パネル・項目の追加の入力・ワークスペースルールのペイン）を開いた左のパネル */
+/** 右のパネル（詳細パネル・項目の追加の入力・ルールのペイン）を開いた左のパネル */
 type RightOrigin = {
   panel: "comments" | "pending";
   /** 開いたときに押した要素 */
@@ -158,8 +159,9 @@ const RecordsError = ({ error }: { error: Error }) => (
 
 /** 入力欄の向けた先と開く画面から、開く画面を決める */
 const voiceTargetFor = ({ destination, view }: { destination: VoiceDestination; view: VoiceView }): VoiceTarget => {
-  // ワークスペースルールへのコメントの入力と修正の入力は、レビュー中の書き込みの画面で録音したものを除いてペインを開く
-  if ("target" in destination && destination.target === WORKSPACE_RULE_TARGET && (view === "panel" || view === "full")) return { rule: true };
+  // ルールへのコメントの入力と修正の入力は、レビュー中の書き込みの画面で録音したものを除いて、そのルールのペインを開く
+  const rule = "target" in destination && destination.target !== null ? ruleKeyOf(destination.target) : null;
+  if (rule !== null && (view === "panel" || view === "full")) return { rule };
   // 修正の入力は、録音を始めた画面（レビュー中の書き込み・スレッド・詳細）を開く
   if ("review" in destination) {
     if (view === "review") return { review: true };
@@ -189,7 +191,7 @@ const focusVoiceInput = (): void => {
 };
 
 /** トップバーの音声入力中の表示と通知のバー。記録・スレッドを再読み込みしたら、向けた先が無くなった録音を捨てる。記録を取得し終えた最初の描画で、残っている録音を戻す（restore が真のとき） */
-const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; /** 開く画面と、詳細かワークスペースルールを全画面で開くかを受けて、画面を開く */ onOpenInput: (opened: { target: VoiceTarget; full: boolean }) => void }) => {
+const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; /** 開く画面と、詳細かルールを全画面で開くかを受けて、画面を開く */ onOpenInput: (opened: { target: VoiceTarget; full: boolean }) => void }) => {
   const session = useVoiceSession();
   const notice = useVoiceNotice();
   const restored = useRef(false);
@@ -232,13 +234,20 @@ const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destinatio
 
 type SearchNormalizerProps = Omit<SearchContext, "index" | "sortColumns" | "tabPicked"> & { index: SearchContext["index"] | null };
 
-/** 記録に合わない search の値を除外する（何も描かない）。移動のたびに変わるルーターの状態を購読するため、外枠を描き直さないように分ける */
+/** 記録に合わない search の値を除外し、お気に入りの指定が変わったら全ての画面で保持しているページを削除する（何も描かない）。移動のたびに変わるルーターの状態を購読するため、外枠を描き直さないように分ける */
 const SearchNormalizer = ({ index, pendingCount, visibleKinds, diffActive, threadIds, threadTags }: SearchNormalizerProps) => {
   const { search, tabPicked, replaceSearch } = usePreviewSearch();
   // 移動の途中は、マーカーが移った後の行、search が移る前の行の値になるため、移り終えてから確認する
   const settled = useRouterState({ select: (state) => state.status === "idle" });
   // 開いたときに確認し終えたか（開いている間に取り消して保存待ちが 0 件になっても、保存待ちのパネルは開いたまま空の状態を出す）
   const opened = useRef(false);
+  // お気に入りの指定は一覧を持たない画面でも変えられるため、一覧の画面でなくここで削除する。今の画面の URL は一覧の画面が 1 ページ目に戻す
+  const { first, only } = useFavorites();
+  const favorites = useRef({ first, only });
+  useEffect(() => {
+    if (favorites.current.first !== first || favorites.current.only !== only) dropListPages(null);
+    favorites.current = { first, only };
+  }, [first, only]);
   // 並べ替えの列は一覧の画面が確認する
   useEffect(() => {
     if (index === null || !settled) return;
@@ -340,7 +349,8 @@ export const PreviewShell = () => {
   const drawerShown = drawerOpen && search.panel === undefined && listTab;
   // 配る書き出しは書き込む操作（コメント・保存待ち・音声入力）と既読を出さない
   const embedded = isEmbedded();
-  const ruleShown = !embedded && search.rule !== undefined && search.id === undefined && adding === null;
+  const shownRule = !embedded && search.id === undefined && adding === null ? search.rule : undefined;
+  const ruleShown = shownRule !== undefined;
   const rightOpen = search.id !== undefined || adding !== null || ruleShown;
   const { origin: rightOrigin, markOrigin } = useRightOrigin({ panel: search.panel, rightOpen });
   // 左のパネルから開いた右のパネルは、左のパネルより前に出す
@@ -354,7 +364,7 @@ export const PreviewShell = () => {
   });
   // 詳細パネルと詳細の全画面で選んでいる項目とタブの組。詳細を閉じたら、描いている途中で戻す
   const [detailTab, setDetailTab] = useState<{ id: string; tab: DetailTab } | null>(null);
-  // ワークスペースルールのペインで選んでいるタブと全画面。ペインを閉じたら、描いている途中で戻す
+  // ルールのペインで選んでいるタブと全画面。ペインを閉じたら、描いている途中で戻す
   const [ruleView, setRuleView] = useState<ComponentProps<typeof WorkspaceRulePanel>["view"]>(RULE_VIEW);
   // 閉じたときだけ戻す（閉じた画面を開く前に選んだタブを、画面を移るまで保つ）
   const [shownRight, setShownRight] = useState({ id: search.id, rule: search.rule });
@@ -379,9 +389,10 @@ export const PreviewShell = () => {
   useRaisedPanelFocus(inertScope.left);
   const openItemFromComments = (id: string): void => {
     markOrigin("comments");
-    // ワークスペースルールへ向けたスレッド・コメントの向けた先は、ワークスペースルールのペインを開く
-    if (id === WORKSPACE_RULE_TARGET) {
-      openRule(true);
+    // ルールへ向けたスレッド・コメントの向けた先は、そのルールのペインを開く
+    const rule = ruleKeyOf(id);
+    if (rule !== null) {
+      openRule(rule);
       return;
     }
     openItem({ id, within: true });
@@ -411,9 +422,9 @@ export const PreviewShell = () => {
   const voiceExists = useMemo(() => {
     if (index === null || threads.data?.status !== 200 || comments.data?.status !== 200) return null;
     const threadIds = new Set([...(threads.data.data.threads as unknown as Thread[]).map((thread) => thread.id), ...((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id)]);
-    return voiceDestinationExists({ itemIds: new Set([...index.byId.keys(), WORKSPACE_RULE_TARGET]), threadIds });
+    return voiceDestinationExists({ itemIds: new Set(index.byId.keys()), threadIds });
   }, [index, threads.data, comments.data]);
-  // 録音していた入力欄の画面を開く。詳細とワークスペースルールは「コメント」のタブを選ぶ
+  // 録音していた入力欄の画面を開く。詳細とルールは「コメント」のタブを選ぶ
   const openVoiceScreen = ({ target, full }: { target: VoiceTarget; full: boolean }): void => {
     if ("item" in target) setDetailTab({ id: target.item, tab: "comments" });
     if ("rule" in target) {
@@ -439,11 +450,12 @@ export const PreviewShell = () => {
       return visible.has(key) ? [{ key, label: KIND_SPECS[key].label, icon: KIND_SPECS[key].view.icon, ...countOf(key), marked: markedKinds.has(key) }] : [];
     }),
   ];
-  // 右のペインは詳細・項目追加・ワークスペースルールのうち 1 つだけ。ワークスペースルールを開くときは項目追加を閉じる
-  const openRule = (open: boolean): void => {
-    if (open) closeAdd();
-    setRule({ open });
+  // 右のペインは詳細・項目追加・ルールのうち 1 つだけ。ルールを開くときは項目追加を閉じる
+  const openRule = (rule: RuleKey): void => {
+    closeAdd();
+    setRule({ rule });
   };
+  const localRuleOpen = search.rule === "local" && adding === null;
   useSearchShortcut({ open: search.search !== undefined, onOpen: () => { setSearch({ search: "1" }); } });
   const reachable = !(records.error !== null && !(records.error instanceof AppError));
   const closeDrawer = (): void => {
@@ -506,12 +518,15 @@ export const PreviewShell = () => {
           onOpenHistory={() => { setHistoryOpen(true); }}
           onToggleComments={() => { setPanel(search.panel === "comments" ? undefined : "comments"); }}
           onToggleSettings={() => { setPanel(search.panel === "display" ? undefined : "display"); }}
-          ruleOpen={search.rule !== undefined && adding === null}
-          ruleStaged={edits.some((edit) => edit.target === WORKSPACE_RULE_TARGET)}
+          ruleOpen={localRuleOpen}
+          ruleStaged={edits.some((edit) => edit.target === LOCAL_RULE_TARGET)}
           {...(embedded ? {} : { onToggleRule: () => {
-            const open = search.rule === undefined || adding !== null;
-            if (open) markOrigin(null);
-            openRule(open);
+            if (localRuleOpen) {
+              setRule({ rule: null });
+              return;
+            }
+            markOrigin(null);
+            openRule("local");
           } })}
           onToggleFilter={toggleDrawer}
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
@@ -529,7 +544,7 @@ export const PreviewShell = () => {
           {screen()}
         </div>
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} selection={detailTab} onSelectTab={setDetailTab} /> : null}
-        {ruleShown ? <WorkspaceRulePanel onClose={() => { setRule({ open: false }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
+        {shownRule !== undefined ? <WorkspaceRulePanel key={shownRule} rule={shownRule} onClose={() => { setRule({ rule: null }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}
@@ -544,9 +559,9 @@ export const PreviewShell = () => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
             if (target === SETTINGS_TARGET) openList({ tab: "settings", patch: {} });
-            else if (target === WORKSPACE_RULE_TARGET) {
+            else if (target === LOCAL_RULE_TARGET) {
               closeAdd();
-              setRule({ open: true, closePanel: true });
+              setRule({ rule: "local", closePanel: true });
             }
             else if (added === undefined) {
               markOrigin("pending");

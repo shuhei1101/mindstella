@@ -66,8 +66,8 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
         tagExpr: search.tx === undefined ? tagExprs : { ...tagExprs, [tab]: search.tx },
       });
     } else if (entering && ((saved !== undefined && Object.keys(saved).length > 0) || savedTagExpr !== undefined)) {
-      // 画面へ入ったときに URL に無く保存した条件がある: 条件・組み合わせ方・式を 1 回の移動で URL に記載する
-      setTagCondition({ f: filtersToSearch(saved ?? {}), tagmatch: savedTagMatch === "any" ? "any" : undefined, tx: savedTagExpr });
+      // 画面へ入ったときに URL に無く保存した条件がある: 条件・組み合わせ方・式を 1 回の移動で URL に記載し、移るときに付けたページを残す
+      setTagCondition({ f: filtersToSearch(saved ?? {}), tagmatch: savedTagMatch === "any" ? "any" : undefined, tx: savedTagExpr, keepPages: true });
     } else if (!entering && (saved !== undefined || savedTagExpr !== undefined)) {
       // 同じ画面で URL の条件が無くなった（戻る・進む）: 保存した条件を除き、画面の既定の条件に戻す
       writeScreenState({

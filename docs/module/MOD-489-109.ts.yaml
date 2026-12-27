@@ -1,6 +1,38 @@
 id: MOD-489-109
 title: プレビュー / edits
 lead: 保存待ちの編集を記録に重ねる計算。
+enums:
+  - name: RuleKey
+    title: ルールの名前
+    container: frontend/src/shared/core/edits.ts
+    usecase: 画面でルールを参照・編集する
+    summary: 画面で扱うルール。URL の `rule` と、インターフェース定義『ルールの読み取り』の `rule` の値
+    values:
+      - value: local
+        title: ローカルルール
+        description: ワークスペースの直下の CLAUDE.local.md
+      - value: workspace
+        title: ワークスペースルール
+        description: ワークスペースの直下の CLAUDE.md が指す原本
+constants:
+  - name: LOCAL_RULE_TARGET
+    title: ローカルルールの向け先
+    container: frontend/src/shared/core/edits.ts
+    usecase: 画面でルールを参照・編集する
+    summary: ローカルルールの編集とコメントの `target`
+    value: '"local-rule"'
+  - name: RULES
+    title: ルールごとの向け先・ファイル名・呼び名
+    container: frontend/src/shared/core/edits.ts
+    usecase: 画面でルールを参照・編集する
+    summary: '`RuleKey` ごとの `{target, file, title}`（補足「ルールの向け先」）'
+    value: '`local`: `local-rule`・`CLAUDE.local.md`・「ローカルルール」、`workspace`: `workspace-rule`・`CLAUDE.md`・「ワークスペースルール」'
+  - name: RULE_KEYS
+    title: 全てのルールの名前
+    container: frontend/src/shared/core/edits.ts
+    usecase: 画面でルールを参照・編集する
+    summary: '`RULES` のキーの並び。全てのルールを順に処理する場合に使用する（`ruleKeyOf` と『preview-queries』の `invalidatePreview`）'
+    value: '`["local", "workspace"]`'
 functions:
   - name: applyEdits
     title: 編集の重ね合わせ
@@ -123,5 +155,6 @@ notes:
     | --- | --- | --- | --- |
     | `targetLabel` | `CLAUDE.md`・`WORKSPACE_RULE_TARGET`・`label` | 保存待ちのパネル（『pending-edits-panel』）の行の組み立て | 別途新規作成する。保存待ちの行の種類・ID・タイトルを返却する役割で、出力が違う |
     | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-workspace-rule』のモックの `RuleKey` | 既存を広げる。向け先・ファイル名・呼び名の対応を 1 つの表にまとめ、URL・見出し・保存待ちの行で共有する |
+    | `RULE_KEYS` | rule・keys・一覧 | このファイルの `RULES` | 別途新規作成する。`Object.keys` は文字列の並びを返却するため、`RuleKey` の並びへの変換を 1 か所にまとめる |
     | `ruleKeyOf` | rule・key・target | 『use-workspace-rule』のモックの `ruleKeyOf`（URL の値から求める） | 別途新規作成し、モックの関数は削除する。URL の値は『preview-search』の検証で `RuleKey` になるため、変換が要るのは向けた先からの 1 方向のみ |
 visibility: internal

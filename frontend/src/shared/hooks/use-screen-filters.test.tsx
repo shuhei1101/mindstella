@@ -242,8 +242,8 @@ describe("useScreenFilters", () => {
 
   // 画面へ入ったときの復元ではページを残し、変えたときは外す（正常系）
   test.each([
-    { name: "restored", change: false, page: 2, saved: { page: 2 } },
-    { name: "changed", change: true, page: undefined, saved: {} },
+    { name: "restored", change: false, page: "2", saved: { page: 2 } },
+    { name: "changed", change: true, page: "", saved: {} },
   ])("use_screen_filters_when_saved_page ($name)", async ({ change, page, saved }) => {
     // 準備
     writeScreenState({ filters: { docs: { status: ["完成"] } } });
@@ -254,7 +254,7 @@ describe("useScreenFilters", () => {
     act(() => { if (change) result.current.setFilters({ filters: { status: ["確認中"] }, push: true }); });
     // 検証
     await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { status: change ? "確認中" : "完成" } }); });
-    expect((router.state.location.search as { page?: number }).page).toBe(page);
+    expect(String(router.state.location.search.page ?? "")).toBe(page);
     await waitFor(() => { expect(readListPages({ tab: "docs", view: "cards" })).toEqual(saved); });
   });
 });

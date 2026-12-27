@@ -23,7 +23,7 @@ RULE_HEADINGS = ("# ワークスペースルール", "# ローカルルール")
 KEPT_FILE_PREFIX = "kept_file: "
 
 # 取り込みの行（相対パスの `@AGENTS.md` などは含めない）
-IMPORT_LINE = re.compile(r"@(?:/|~/)[^\s\\]*")
+_IMPORT_LINE = re.compile(r"@(?:/|~/)[^\s\\]*")
 
 
 def migrate(root: Path) -> tuple[list[str], list[str]]:
@@ -59,7 +59,7 @@ def _reason_to_keep(source: Path, local: Path) -> str | None:
 def _is_rule_file(body: str) -> bool:
     """先頭の取り込みの行と空行を除いた最初の行が決まりの見出しか、取り込みの行のみのファイルかを返却する。"""
     lines = [line.strip() for line in body.splitlines() if line.strip()]
-    rest = [line for line in lines if IMPORT_LINE.fullmatch(line) is None]
+    rest = [line for line in lines if _IMPORT_LINE.fullmatch(line) is None]
     # 空行のみのファイルは、決まりのファイルとして扱わない
     if not rest:
         return bool(lines)

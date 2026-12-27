@@ -1,6 +1,23 @@
 id: MOD-489-60
 title: プレビュー / board
 lead: 状態ごとの列にカードを並べたボードと項目のカード。
+data_models:
+  - name: BoardPaging
+    title: ボードの列のページ
+    container: frontend/src/shared/components/board.tsx
+    usecase: 項目を表で絞り込む
+    role: DTO
+    summary: 状態の列ごとの今のページと、切り替えの受け取り（補足「列のページ」）
+    properties:
+      - name: pageOf
+        type: '(status: string) => number'
+        description: 状態の列の今のページ
+      - name: onChange
+        type: '(turn: PageTurn) => void'
+        description: 列のページを切り替えた
+      - name: changed
+        type: ReadonlySet<string>
+        description: 差分の表示の間の、変更のある項目の ID
 components:
   - name: Board
     title: ボード
@@ -99,4 +116,5 @@ notes:
     | --- | --- | --- | --- |
     | `BoardPaging` | paging・page・ページ・PageTurn | 『paging』の `ListPages`（URL のページの値）・`PageTurn`（1 回の切り替え） | 別に新規作成する。列ごとの取得と切り替えの関数をまとめた props の型で、値の型ではない |
     | `useColumnFooters` | footer・列・件数・MutationObserver | このファイルの `scrollRef` を付ける処理（`.mdmark-view-board` を `MutationObserver` で見つける） | 別に新規作成する。候補は 1 つの要素に ref を付けるのみで、列ごとの要素の追加と件数の書き換えを持たない。mdmark の機能が公開されたら削除する |
+    | `useColumnTop` | scroll・先頭・フォーカス・page | 『list-screen』の `usePageTop`（一覧全体のスクロール位置を 0 にする） | 別に新規作成する。列の先頭の位置の計算と、描き直しで失われたフォーカスを戻す処理が要り、入力と出力が違う |
 visibility: internal

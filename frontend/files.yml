@@ -351,7 +351,7 @@ files:
     type: implements
 - path: src/shared/core/paging.ts
   name: 一覧をページに分ける計算
-  description: 1 ページの件数と、並びから 1 ページの項目を取り出す計算・項目を含むページの計算を受け持ち、ページの分け方を変更する際に参照する。
+  description: 1 ページの件数と、並びから 1 ページの項目を取り出す計算・ページの書き換え・範囲に収める計算を受け持ち、ページの分け方を変更する際に参照する。
   tags:
   - scope:typescript
   - topic:ページ
@@ -859,16 +859,16 @@ files:
   - to: MOD-489-50
     type: implements
 - path: src/features/settings/workspace-rule/workspace-rule-panel.tsx
-  name: ワークスペースルールのペイン
-  description: トップバーのボタンで右のペインに開き、ワークスペースの直下の CLAUDE.md の本文の表示と編集を持つペイン。ペインの配置や幅・閉じる操作を変更するときに参照する。
+  name: ルールのペイン
+  description: 右のペインに開き、ローカルルールかワークスペースルールの本文とコメントを切り替えて表示する。ペインの見出し・配置・閉じる操作を変更する際に参照する。
   tags:
   - tool:react
   related:
   - to: SC-797-1
     type: implements
 - path: src/features/settings/workspace-rule/workspace-rule-panel.test.tsx
-  name: ワークスペースルールのペインの単体テスト
-  description: ワークスペースルールのペインを開閉する操作・フォーカス・パスのコピーを Vitest で確認し、期待値や準備を修正する際に参照する。
+  name: ルールのペインの単体テスト
+  description: ルールのペインを開閉する操作・フォーカス・破棄の確認・パスのコピーを Vitest で確認し、期待値や準備を修正する際に参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -877,16 +877,16 @@ files:
   - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
     type: tests
 - path: src/features/settings/workspace-rule/components/workspace-rule-field.tsx
-  name: ワークスペースルールのペインの中身
-  description: ワークスペースルールのペインで、CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品。ワークスペースルールの表示や編集の操作を変更するときに参照する。
+  name: ルールのペインの本文
+  description: ルールの説明・状態の知らせ・本文を描いて表示し、ローカルルールを Markdown のまま編集して保存待ちに溜める部品。ルールの表示や編集の操作を変更する際に参照する。
   tags:
   - tool:react
   related:
   - to: SC-797-1
     type: implements
 - path: src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx
-  name: ワークスペースルール本文の表示と編集の単体テスト
-  description: ワークスペースルールの本文を描く表示と、編集を保存待ちに溜める振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  name: ルールの本文の表示と編集の単体テスト
+  description: ルールと状態ごとの表示と、ローカルルールの編集を保存待ちに溜める振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -895,8 +895,8 @@ files:
   - to: frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
     type: tests
 - path: src/features/settings/workspace-rule/use-workspace-rule.ts
-  name: ワークスペースルールの取得と保存待ちへの溜め
-  description: ワークスペースルールのペインへ、CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を指定する。ワークスペースルールの取得や溜める依頼を変更するときに参照する。
+  name: ルールの取得と保存待ちへの溜め
+  description: ルールのペインへ、1 つのルールの本文・状態・コピーするパス・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を引き渡す。ルールの取得や溜める依頼を変更する際に参照する。
   tags:
   - tool:react
   - tool:tanstack-query
@@ -904,8 +904,8 @@ files:
   - to: SC-797-1
     type: implements
 - path: src/features/settings/workspace-rule/use-workspace-rule.test.tsx
-  name: ワークスペースルールを取得するフックの単体テスト
-  description: ワークスペースルールの本文と保存待ちの編集を取得し、編集を溜めるフックの振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  name: ルールを取得するフックの単体テスト
+  description: ルールの本文・状態と保存待ちの編集を取得し、編集を溜めるフックの振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -938,7 +938,7 @@ files:
     type: tests
 - path: src/app/preview-shell.stories.tsx
   name: 保存待ちのパネルのストーリー
-  description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ワークスペースルールの編集・書き込めない編集・応答の遅い編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
+  description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ローカルルールの編集・書き込めない編集・応答の遅い編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
   tags:
   - tool:react
   - tool:storybook
@@ -947,21 +947,11 @@ files:
     type: tests
 - path: src/app/rule-pane.stories.tsx
   name: ルールのペインのストーリー
-  description: プレビューの外枠の右のペインで、ローカルルールかワークスペースルールを表示するストーリー（コメント・編集・ワークスペースルールが配置されていない場合と、データの量の場面）。ルールのペインの状態を追加・変更する際に参照する。
+  description: プレビューの外枠の右のペインで、ローカルルールかワークスペースルールを表示するストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合・原本が無い場合と、データの量の場面）。ルールのペインの状態を追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
   - topic:ストーリー
-  related:
-  - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
-    type: tests
-- path: src/app/workspace-rule-pane.stories.tsx
-  name: ワークスペースルールのペインのストーリー
-  description: プレビューの外枠の右のペインにワークスペースルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合・ライブラリを読み込む途中と、データの量の場面）。ワークスペースルールのペインの状態を追加・変更するときに参照する。
-  tags:
-  - tool:react
-  - tool:storybook
-  - topic:項目
   related:
   - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
     type: tests
@@ -2774,7 +2764,7 @@ files:
   - tool:react
 - path: src/shared/components/copy-path-button.tsx
   name: パスのコピーのボタン
-  description: 絶対パスをクリップボードへコピーし、結果をボタンの上で示すボタン。詳細とワークスペースルールの見出しのパスのコピーを変更するときに参照する。
+  description: 絶対パスをクリップボードへコピーし、結果をボタンの上で示すボタン。詳細とルールの見出しのパスのコピーを変更するときに参照する。
   tags:
   - tool:react
   - topic:詳細
@@ -5369,8 +5359,8 @@ files:
   - to: frontend/src/features/settings/display-settings/components/settings-panel.stories.tsx
     type: see_also
 - path: src/features/settings/workspace-rule/workspace-rule-panel.module.css
-  name: ワークスペースルールのペインのスタイル
-  description: ワークスペースルールのペインの見た目を CSS Modules で持つ。ワークスペースルールのペインの見た目を変更するときに参照する。
+  name: ルールのペインのスタイル
+  description: ルールのペインの見た目を CSS Modules で持つ。ルールのペインの見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -5379,8 +5369,8 @@ files:
   - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
     type: see_also
 - path: src/features/settings/workspace-rule/components/workspace-rule-field.module.css
-  name: ワークスペースルールのペインの中身のスタイル
-  description: ワークスペースルールのペインの中身の見た目を CSS Modules で持つ。ワークスペースルールのペインの中身の見た目を変更するときに参照する。
+  name: ルールのペインの本文のスタイル
+  description: ルールのペインの本文の見た目を CSS Modules で持つ。ルールのペインの本文の見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -5911,9 +5901,21 @@ files:
   tags:
   - tool:orval
   - topic:api
-- path: src/shared/api/generated/model/workspaceRuleReply.ts
-  name: API の生成した型 workspaceRuleReply
-  description: orval が OpenAPI の定義から生成した `workspaceRuleReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+- path: src/shared/api/generated/model/ruleKey.ts
+  name: API の生成した型 ruleKey
+  description: orval が OpenAPI の定義から生成した `ruleKey`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/ruleReply.ts
+  name: API の生成した型 ruleReply
+  description: orval が OpenAPI の定義から生成した `ruleReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/ruleState.ts
+  name: API の生成した型 ruleState
+  description: orval が OpenAPI の定義から生成した `ruleState`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
   tags:
   - tool:orval
   - topic:api

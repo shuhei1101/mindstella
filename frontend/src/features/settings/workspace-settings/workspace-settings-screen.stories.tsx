@@ -224,8 +224,8 @@ export const FeedbackCheckOff: Story = {
 /** 指摘の登録漏れの確認を有効にして、保存待ちに溜めた。設定の名前の右に保存待ちのマーカーを出す */
 export const FeedbackCheckPending: Story = {
   beforeEach: () => {
-    respond({ records: { ...RECORDS, settings: { ...RECORDS.settings, feedback_check: true } } });
-    worker.use(http.get("*/api/edits", () => HttpResponse.json({ items: [{ id: "E-1", op: "setting", target: "settings", key: "feedback_check", value: true, created: "2026-12-26T00:00:00+00:00" }] })));
+    respond({ records: { ...RECORDS, settings: { ...RECORDS.settings, feedback_check: { enabled: true } } } });
+    worker.use(http.get("*/api/edits", () => HttpResponse.json({ items: [{ id: "E-1", op: "setting", target: "settings", key: "feedback_check", value: { enabled: true }, created: "2026-12-26T00:00:00+00:00" }] })));
   },
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByRole("checkbox", { name: "AI が作業を終える前に確認する" })).toBeChecked();

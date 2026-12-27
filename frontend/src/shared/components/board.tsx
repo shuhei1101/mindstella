@@ -18,10 +18,11 @@ import { sortItems } from "@/shared/components/card-sort";
 import { addedTitle } from "@/shared/components/table";
 import { TagList } from "@/shared/components/tag-list";
 import type { PendingMarkKind, ScreenEdit } from "@/shared/core/edits";
-import { pageOf, pagesHaving } from "@/shared/core/paging";
+import { pageOf, pagesHaving, type PageTurn } from "@/shared/core/paging";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { compareIds, titleOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { useLatest } from "@/shared/hooks/use-latest";
+import { useListOrderStore } from "@/shared/stores/list-order-store";
 
 import classes from "./board.module.css";
 
@@ -35,11 +36,12 @@ export const boardColumns = ({ items, statuses, statusFilter = [] }: { items: re
     items: items.filter((item) => item.status === status).sort((a, b) => compareIds(a.id, b.id)),
     excluded: statusFilter.length > 0 && !statusFilter.includes(status),
   }));
+
 /** 状態の列ごとのページ */
 export type BoardPaging = {
   /** 状態の列の今のページ */
   pageOf: (status: string) => number;
-  onChange: (input: { status: string; page: number }) => void;
+  onChange: (turn: PageTurn) => void;
   /** 差分の表示の間、変更のある項目の ID */
   changed: ReadonlySet<string>;
 };
@@ -49,7 +51,7 @@ type AddedRow = { item: Item; mark: PendingMarkKind };
 
 type BoardProps = {
   columns: BoardColumn[];
-  /** カードの中身を描く。`order` はそのカードの列の描いた並びの ID */
+  /** カードの中身を描く。`order` はそのカードの列の、全てのページの並びの ID */
   card: (input: { item: Item; order: string[] }) => ReactNode;
   /** 列の中の並び（`sortRows` の `sort`）。無ければ引き渡した列の順 */
   sort?: string;
@@ -58,7 +60,7 @@ type BoardProps = {
   added?: (status: string) => AddedRow[];
   /** 詳細パネルで開いている項目の ID */
   selectedId?: string | null | undefined;
-  /** カードを押した。`order` はそのカードの列の描いた並びの ID */
+  /** カードを押した。`order` はそのカードの列の、全てのページの並びの ID */
   onOpen: (input: { id: string; order: string[] }) => void;
   /** 保存待ちの追加のカードを押した（保存待ちの編集の ID） */
   onOpenAdded: (id: string) => void;
@@ -110,44 +112,59 @@ type ColumnFootersOptions = {
   ready: boolean;
 };
 
-/** `<mdmark-view>` が描いた列の末尾へ、ページの切り替えを描く要素を配置し、見出しの件数を全てのページの件数にする。返却する関数を切り替える前に呼ぶと、描き直しの後に、その列の先頭とフォーカスを戻す */
-const useColumnFooters = ({ view, hosts, columns, ready }: ColumnFootersOptions): ((host: HTMLElement) => void) => {
-  // 切り替えた列の番号の要素と、押したボタン
-  const turned = useRef<{ host: HTMLElement; button: Element | null } | null>(null);
+/** `<mdmark-view>` が描いた列の末尾へ、ページの切り替えを描く要素を配置し、見出しの件数を全てのページの件数にする */
+const useColumnFooters = ({ view, hosts, columns, ready }: ColumnFootersOptions): void => {
   const signature = JSON.stringify(columns);
   useEffect(() => {
     const root = view.current;
     if (root === null || !ready) return undefined;
     const entries = JSON.parse(signature) as { status: string; total: number }[];
     const place = (): void => {
-      let redrawn = false;
       for (const [at, column] of [...root.querySelectorAll(".mdmark-view-column")].entries()) {
         const entry = entries[at];
         const host = entry === undefined ? undefined : hosts.get(entry.status);
         if (entry === undefined || host === undefined) continue;
-        if (column.lastElementChild !== host) {
-          column.append(host);
-          redrawn = true;
-        }
+        if (column.lastElementChild !== host) column.append(host);
         const count = column.querySelector(".mdmark-view-column-count");
         const text = entry.total.toLocaleString("ja-JP");
         if (count !== null && count.textContent !== text) count.textContent = text;
       }
-      if (!redrawn || turned.current === null) return;
-      const { host, button } = turned.current;
-      turned.current = null;
-      revealColumn(host);
-      // 押した番号が省かれたときは、今のページの番号へ移す
-      const target = button?.isConnected === true ? button : host.querySelector('[aria-current="page"]');
-      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
     };
     place();
     const observer = new MutationObserver(place);
     observer.observe(root, { childList: true, subtree: true });
     return () => { observer.disconnect(); };
   }, [view, hosts, signature, ready]);
+};
+
+/** 列のページが変わったら、描き直しの後にその列の先頭を表示する。返却する関数をページの切り替えで呼ぶと、押したボタンのフォーカスも戻す */
+const useColumnTop = ({ hosts, pages }: { hosts: Map<string, HTMLDivElement>; pages: readonly { status: string; page: number }[] }): ((host: HTMLElement) => void) => {
+  const drawn = useRef<readonly { status: string; page: number }[] | null>(null);
+  const pressed = useRef<{ host: HTMLElement; button: Element | null } | null>(null);
+  const signature = JSON.stringify(pages);
+  useEffect(() => {
+    const before = drawn.current;
+    const now = JSON.parse(signature) as { status: string; page: number }[];
+    drawn.current = now;
+    const turned = before === null ? undefined : now.find(({ status, page }) => (before.find((entry) => entry.status === status)?.page ?? page) !== page);
+    if (turned === undefined) return undefined;
+    // 項目への移動は、その項目までスクロールする
+    const locating = useListOrderStore.getState().locating !== null;
+    // `<mdmark-view>` の描き直しと、ルーターがスクロール位置を戻した後の描画で移す
+    const frame = requestAnimationFrame(() => {
+      const top = hosts.get(turned.status);
+      if (!locating && top !== undefined) revealColumn(top);
+      const press = pressed.current;
+      pressed.current = null;
+      if (press === null) return;
+      // 押した番号が省かれたときは、今のページの番号へ移す
+      const target = press.button?.isConnected === true ? press.button : press.host.querySelector('[aria-current="page"]');
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+    });
+    return () => { cancelAnimationFrame(frame); };
+  }, [hosts, signature]);
   return (host) => {
-    turned.current = { host, button: host.contains(document.activeElement) ? document.activeElement : null };
+    pressed.current = { host, button: host.contains(document.activeElement) ? document.activeElement : null };
   };
 };
 
@@ -171,7 +188,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
   const [footers] = useState(() => footerHosts(columns.map((column) => column.status)));
   // 状態の列ごとの、全てのページの並びと今のページ
   const pagers: { status: string; order: string[]; page: number; addedCount: number }[] = [];
-  // 項目の key ごとの、その列の描いた並びの ID
+  // 項目の key ごとの、その列の全てのページの並びの ID
   const orders = new Map<string, string[]>();
   const entries: Entry[] = [];
   for (const { status: columnStatus, items: columnItems, excluded } of columns) {
@@ -234,7 +251,8 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
       scrollRef(null);
     };
   }, [status, scrollRef]);
-  const keepColumn = useColumnFooters({ view, hosts: footers, columns: pagers.map((pager) => ({ status: pager.status, total: pager.order.length + pager.addedCount })), ready: status === "ready" && waitingSince === null });
+  useColumnFooters({ view, hosts: footers, columns: pagers.map((pager) => ({ status: pager.status, total: pager.order.length + pager.addedCount })), ready: status === "ready" && waitingSince === null });
+  const keepFocus = useColumnTop({ hosts: footers, pages: pagers.map((pager) => ({ status: pager.status, page: pager.page })) });
   // `selected` 以外を代入するとカードを描き直してフォーカスが失われるため、中身が同じ間は同じ参照を指定する
   const order = useSameWhileEqual(columns.map((column) => column.status));
   const items = useSameWhileEqual(entries.map(({ key, status: entryStatus }) => ({ key, values: { [STATUS_COLUMN]: entryStatus } })));
@@ -272,7 +290,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
       {pagers.map(({ status: columnStatus, order: ids, page }) => {
         const host = footers.get(columnStatus);
         return host === undefined ? null : createPortal(<ListPager compact label={`${columnStatus}の列`} total={ids.length} page={page} changedPages={pagesHaving({ order: ids, ids: paging.changed })} onChange={(next) => {
-          keepColumn(host);
+          keepFocus(host);
           paging.onChange({ status: columnStatus, page: next });
         }} />, host, columnStatus);
       })}

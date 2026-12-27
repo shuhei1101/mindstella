@@ -1,12 +1,15 @@
-// ルールのペインのモック（#1074）。右のペインで、ローカルルール（CLAUDE.local.md）とワークスペースルール（CLAUDE.md。原本へのリンク）のうち、URL の `rule` が指すものを表示する。2 つのルールの応答は MSW が返却する
+// ルールのペインのストーリー。右のペインに、ローカルルール（CLAUDE.local.md）とワークスペースルール（CLAUDE.md。原本へのリンク）のうち URL の `rule` が指すものを出し、詳細パネルと同じ見出しで本文とコメントを切り替える。ルール・保存待ちの編集・レビュー中のコメントは MSW が返却する
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
-import { LOCAL_RULE_TARGET, WORKSPACE_RULE_TARGET } from "@/shared/core/edits";
+import type { RuleReply } from "@/shared/api/generated/model";
+import { LOCAL_RULE_TARGET, WORKSPACE_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
+import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 const LOCAL_RULE = `# ローカルルール
@@ -44,7 +47,7 @@ const WORKSPACE_RULE = `# ワークスペースルール
 
 /** 原本の絶対パス */
 const SOURCE_PATH = "/home/u/repo/mindstella/plugins/mindstella/content/workspace-rules.md";
-/** ワークスペースの直下の CLAUDE.md の絶対パス（通常のファイルの場合） */
+/** ワークスペースの直下の CLAUDE.md の絶対パス */
 const FILE_PATH = "/home/u/ws/CLAUDE.md";
 /** 切れ目の無い長いパス */
 const LONG_PATH = `/home/u/${"very-long-folder-name-without-any-breaks-".repeat(8)}/plugins/mindstella/content/workspace-rules.md`;
@@ -63,15 +66,37 @@ const RULE_COMMENTS = [
   comment({ id: "C-3", target: WORKSPACE_RULE_TARGET, body: "サブエージェントの決まりに、同時に動かす数も書いてほしい" }),
 ];
 
-type WorkspaceReply = { content: string | null; path: string | null; state: "linked" | "missing" | "file" | "broken" };
-const LINKED: WorkspaceReply = { content: WORKSPACE_RULE, path: SOURCE_PATH, state: "linked" };
+/** 溜めた本文（決まりを 1 行加えた） */
+const STAGED_RULE = `${LOCAL_RULE}| 返信 | 返信は 5 行までにする | 返信の長さを規約に追加した（TH-15） |\n`;
 
-type RespondOptions = { local?: string | null; workspace?: WorkspaceReply; comments?: object[]; edits?: object[] };
+/** ローカルルールの保存待ちの編集 */
+const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: STAGED_RULE, before: LOCAL_RULE, created: "2026-12-27T05:00:00+00:00" };
 
-const respond = ({ local = LOCAL_RULE, workspace = LINKED, comments = RULE_COMMENTS, edits = [] }: RespondOptions = {}) => {
-  useEditSessionStore.getState().setBlocked([]);
+/** ペインの見出しに「全画面表示」のボタンを出す画面の幅。狭い幅では、ペインが最初から画面いっぱいに出る */
+const FULL_BUTTON_QUERY = `(width >= ${breakpoints.lg})`;
+
+/** 「全画面表示」のボタンを押し、全画面に替わったかを返却する。ボタンを出さない幅では、ボタンが無いことを確認する */
+const openFullscreen = async (canvasElement: HTMLElement): Promise<boolean> => {
+  const canvas = within(canvasElement);
+  if (!window.matchMedia(FULL_BUTTON_QUERY).matches) {
+    await expect(await canvas.findByRole("complementary", { name: "ルール" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "全画面表示" })).toBeNull();
+    return false;
+  }
+  await userEvent.click(await canvas.findByRole("button", { name: "全画面表示" }));
+  await expect(await within(document.body).findByRole("button", { name: "元の大きさに戻す" })).toBeInTheDocument();
+  return true;
+};
+
+const LINKED: RuleReply = { content: WORKSPACE_RULE, path: FILE_PATH, state: "linked", link_to: SOURCE_PATH };
+
+type RespondOptions = { local?: string | null; workspace?: RuleReply; comments?: object[]; edits?: object[]; blocked?: BlockedEdit[] };
+
+const respond = ({ local = LOCAL_RULE, workspace = LINKED, comments = RULE_COMMENTS, edits = [], blocked = [] }: RespondOptions = {}) => {
+  useEditSessionStore.getState().setBlocked(blocked);
   worker.use(
-    http.get("*/api/workspace-rule", () => HttpResponse.json({ content: null, path: null, rules: { local: { content: local, path: "/home/u/ws/CLAUDE.local.md" }, workspace } })),
+    http.get("*/api/rules/local", () => HttpResponse.json({ content: local, path: "/home/u/ws/CLAUDE.local.md", state: local === null ? "missing" : "file", link_to: null } satisfies RuleReply)),
+    http.get("*/api/rules/workspace", () => HttpResponse.json(workspace)),
     http.get("*/api/edits", () => HttpResponse.json({ items: edits, count: edits.length })),
     http.get("*/api/comments", () => HttpResponse.json({ items: comments, drafts: [] })),
   );
@@ -124,17 +149,93 @@ export const Editing: Story = {
   },
 };
 
+/** 見出しの「全画面表示」を押した。ルールの中身を詳細の全画面と同じモーダルで大きく出す */
+export const Fullscreen: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    await openFullscreen(canvasElement);
+  },
+};
+
+/** ペインを閉じている。トップバーのルールのボタンを押すと、ローカルルールを開く */
+export const Closed: Story = {
+  args: { path: "/?tab=decisions" },
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "ローカルルール（CLAUDE.local.md）" }));
+    await expect(await canvas.findByRole("complementary", { name: "ルール" })).toBeInTheDocument();
+  },
+};
+
+/** 項目追加のパネルに替わった右のペインで、トップバーのルールのボタンを 1 回押すと、項目追加を閉じてローカルルールを開く */
+export const FromAdding: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "検討事項の項目を追加" }));
+    await expect(await canvas.findByRole("complementary", { name: "検討事項を追加" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("complementary", { name: "ルール" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "ローカルルール（CLAUDE.local.md）" }));
+    await expect(await canvas.findByRole("complementary", { name: "ルール" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("complementary", { name: "検討事項を追加" })).not.toBeInTheDocument();
+  },
+};
+
+/** 編集中に入力してから「全画面表示」を押し、全画面でも入力が残る。「元の大きさに戻す」でペインへ戻っても入力は残り、フォーカスはペインの「全画面表示」のボタンへ戻る */
+export const EditingFullscreen: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    const added = "| 返信 | 返信は 5 行までにする | - |";
+    await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
+    await userEvent.type(await canvas.findByLabelText("ローカルルールの本文"), added);
+    if (!(await openFullscreen(canvasElement))) return;
+    await expect(await page.findByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}${added}`);
+    await userEvent.click(page.getByRole("button", { name: "元の大きさに戻す" }));
+    await expect(await canvas.findByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}${added}`);
+    await waitFor(async () => { await expect(canvas.getByRole("button", { name: "全画面表示" })).toHaveFocus(); });
+  },
+};
+
+/** 編集を保存待ちに溜めた。溜めた本文を描き、ペインの見出しとトップバーのボタンに保存待ちのマーカーを出す */
+export const Staged: Story = { beforeEach: () => { respond({ edits: [LOCAL_RULE_EDIT] }); } };
+
+/** 異常: 溜めた後に CLAUDE.local.md が書き換わった。書き込めない理由と、編集を取り消すボタンを出す */
+export const Blocked: Story = {
+  beforeEach: () => {
+    respond({ edits: [LOCAL_RULE_EDIT], blocked: [{ id: "E-1", reason: "changed", detail: "保存待ちに溜めた後に CLAUDE.local.md が書き換わったため、書き込めません。編集を取り消して、今の本文から編集してください。", refs: [] }] });
+  },
+};
+
+/** 異常: ルールのファイルを読み込めない */
+export const LoadFailed: Story = {
+  beforeEach: () => {
+    respond();
+    worker.use(http.get("*/api/rules/local", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "CLAUDE.local.md を読み込めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })));
+  },
+};
+
+/** mdmark を待つ間（1 秒以上）。説明の下に、詳細パネルの本文と同じ読み込み中の表示を出す */
+export const BodyLibraryLoading: Story = {
+  beforeEach: () => {
+    respond();
+    return stallLibrary({ name: "mdmark", elapsed: 2000 });
+  },
+};
+
 /** 異常: 端末の設定に原本の場所が無く、CLAUDE.md が配置されていない */
-export const WorkspaceMissing: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: null, path: null, state: "missing" }, comments: [] }); } };
+export const WorkspaceMissing: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: null, path: FILE_PATH, state: "missing", link_to: null }, comments: [] }); } };
 
 /** 異常: CLAUDE.md が、利用者の記載した通常のファイル */
-export const WorkspaceFile: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: "# 私のリポジトリ\n\nこのリポジトリの説明と、作業の決まり。\n", path: FILE_PATH, state: "file" }, comments: [] }); } };
+export const WorkspaceFile: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: "# 私のリポジトリ\n\nこのリポジトリの説明と、作業の決まり。\n", path: FILE_PATH, state: "file", link_to: null }, comments: [] }); } };
 
 /** 異常: リンクの向き先の原本が無い */
-export const WorkspaceBroken: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: null, path: SOURCE_PATH, state: "broken" }, comments: [] }); } };
+export const WorkspaceBroken: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: null, path: FILE_PATH, state: "broken", link_to: SOURCE_PATH }, comments: [] }); } };
 
 /** 異常: リンクの向き先の原本が無く、パスが長い */
-export const WorkspaceBrokenLongPath: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: null, path: LONG_PATH, state: "broken" }, comments: [] }); } };
+export const WorkspaceBrokenLongPath: Story = { args: { path: WORKSPACE_PATH }, beforeEach: () => { respond({ workspace: { content: null, path: FILE_PATH, state: "broken", link_to: LONG_PATH }, comments: [] }); } };
 
 /** 長い: 切れ目の無い長い決まりを持つ */
 export const LongText: Story = { beforeEach: () => { respond({ local: ruleWithRows({ title: "ローカルルール", count: 3, rule: LONG_RULE }) }); } };

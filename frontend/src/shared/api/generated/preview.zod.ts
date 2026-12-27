@@ -162,7 +162,7 @@ export const SaveEditsResponse = zod.object({
   "changed": zod.array(zod.string()),
   "removed": zod.array(zod.string()),
   "settings": zod.array(zod.string()),
-  "workspace_rule": zod.boolean()
+  "local_rule": zod.boolean()
 })
 
 
@@ -395,11 +395,17 @@ export const GetSessionResponse = zod.object({
 
 
 /**
- * @summary ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
+ * @summary ルール（local はワークスペースの直下の CLAUDE.local.md、workspace は直下の CLAUDE.md）の本文と状態
  */
-export const GetWorkspaceRuleResponse = zod.object({
+export const GetRuleParams = zod.object({
+  "rule": zod.enum(['local', 'workspace'])
+})
+
+export const GetRuleResponse = zod.object({
   "content": zod.string().nullable(),
-  "path": zod.string()
+  "path": zod.string(),
+  "state": zod.enum(['linked', 'file', 'broken', 'missing']).describe('linked は原本を指すリンク、file は通常のファイルかほかのファイルを指すリンク、broken は向き先の無いリンク、missing はファイルが無い'),
+  "link_to": zod.string().nullable().describe('リンクの向き先の絶対パス。リンクでなければ null')
 })
 
 
