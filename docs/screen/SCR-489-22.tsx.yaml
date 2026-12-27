@@ -102,8 +102,8 @@ elements:
         store: session_storage
         key: tsr-scroll-restoration-v1_3
         save_on: ほかの画面へ移る際と再読み込みの際（TanStack Router の `scrollRestoration` が履歴の項目ごとに残す）
-        restore_on: 戻る・進むか設定の画面の「閉じる」で戻った際と、再読み込みした際
-        reset_when: タブのバーから開いた場合（先頭から表示する）
+        restore_on: 戻る・進むか、戻る先の履歴がある場合の設定の画面の「閉じる」で戻った際と、再読み込みした際
+        reset_when: タブのバーから開いた場合と、設定の画面の URL を直接開いて「閉じる」を押した場合（先頭から表示する）
     visible_when: 常時
   - name: 未読の AI の書き込み
     id: tile-unread
