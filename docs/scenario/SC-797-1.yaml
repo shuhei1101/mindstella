@@ -465,6 +465,41 @@ scenarios:
       - 参照先の無いリンクの場合は、原本のファイルが無いことと、リンクの向き先のパスが出る
       - どの場合も、トップバーのボタンで開き直すと、ローカルルールを参照・編集できる
     test: test_normal_when_workspace_rule_not_linked
+  - name: 正常シナリオ（スクロールしたルールから別のルールを開く）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ルール
+        description: CLAUDE.md が原本を指すリンクと、CLAUDE.local.md
+        notes: どちらの本文も、ペインと全画面の本文のスクロール領域の高さの 3 倍以上にする
+      - name: 配信
+        description: 記録を配っているサーバー
+      - name: レビュー中のコメント
+        description: ワークスペースルールに向けた 1 件。コメントの一覧からワークスペースルールのペインを開くために使用する
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: トップバーのルールのボタンで、ローカルルールのペインを開く
+        U->>P: ワークスペースルールへのコメントの「CLAUDE.md」を押し、本文のタブで下へスクロールする
+        U->>P: トップバーのルールのボタンを押す
+        P-->>U: 本文を先頭から表示したローカルルールのペイン
+        U->>P: 「全画面表示」を押し、本文を下へスクロールする
+        U->>P: ヘッダーの「前の項目へ戻る」を押す
+        P-->>U: 本文を先頭から表示したワークスペースルールの全画面
+      ```
+
+      <!-- /map -->
+    expected:
+      - スクロールしたワークスペースルールからローカルルールを開くと、ローカルルールの本文が先頭から表示される
+      - 全画面でスクロールしたローカルルールからワークスペースルールへ移ると、ワークスペースルールの本文が先頭から表示される
+    test: test_normal_when_other_rule_opened_from_scrolled_rule
 test_file: tests/e2e/単一ユースケース/test_workspace_rule_edit.py
 notes:
   E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、CLAUDE.local.md を読み込んで確認する。MindStella のセッションが CLAUDE.local.md を読み込むことは Claude Code の仕組みで、確認しない

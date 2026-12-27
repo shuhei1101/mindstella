@@ -36,8 +36,8 @@ used_in:
 upstream: TanStack/router
 verification:
   state: 済
-  date: '2026-11-21'
-  detail: '/spa/?tab=unknown が /spa/ に再送信され概要が開くこと、Vitest で createAppRouter の basepath と context を確かめた。2026-11-21 に 1.170.46 で、`scrollRestoration: true` を渡したルーターの `options.scrollRestoration` が真で、jsdom では移動のたびに `window.scrollTo` を呼ぶ（jsdom が持たないため単体テストの準備で空の実装を置く）ことを確かめた'
+  date: '2026-12-27'
+  detail: '/spa/?tab=unknown が /spa/ に再送信され概要が開くこと、Vitest で createAppRouter の basepath と context を確かめた。2026-11-21 に 1.170.46 で、`scrollRestoration: true` を渡したルーターの `options.scrollRestoration` が真で、jsdom では移動のたびに `window.scrollTo` を呼ぶ（jsdom が持たないため単体テストの準備で空の実装を置く）ことを確かめた。2026-12-27 に 1.170.46（`@tanstack/router-core` 1.171.39）と Chromium 151 で、`scrollRestoration: true` のルーターが search params の `tab` で 2 つの `main`（同じ位置に描き、高さ 300px で縦にスクロールする）を切り替える最小の構成をビルドし、移動先の `scrollTop` を測定した。`data-scroll-restoration-id` を指定しない場合は、100px までスクロールした画面から初めて開いた画面が 100px になる（移動元の位置を引き継ぐ）。画面ごとに異なる値を指定した場合は 0 になる。異なる値を指定した場合も、戻るは離れる前の 100px、進むは離れる前の 60px、再読み込みは 60px に復元し、同じ画面のままほかの search params を変える移動では 60px のまま変わらない。実際の画面との差は、ルートが 1 つで、中身を同期で描き、`history.state` を書き換えないこと'
 license: MIT
 official_url: https://tanstack.com/router
 docs_url: https://tanstack.com/router/latest/docs/framework/react/api/router
