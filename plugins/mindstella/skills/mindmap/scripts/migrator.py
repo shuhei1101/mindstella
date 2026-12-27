@@ -11,9 +11,9 @@ from typing import Literal, cast
 
 import yaml
 from jsonschema import Draft202012Validator
-from jsonschema.exceptions import (  # pyright: ignore[reportUnknownVariableType] jsonschema の型スタブが best_match の key の引数の型を持たない
+from jsonschema.exceptions import (
     ValidationError,
-    best_match,
+    best_match,  # pyright: ignore[reportUnknownVariableType] 型スタブが key の引数の型を持たない
 )
 
 from backup import Backup, restore_backup, take_backup

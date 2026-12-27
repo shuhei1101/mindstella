@@ -1,0 +1,26 @@
+==> 置き換えた箇所
+/home/shuhei2441/.config/mindstella -> /tmp/ms1076-rep-w6focv5y/conf
+/home/shuhei2441/repo/mindstella/.claude/worktrees/develop -> /tmp/ms1076-rep-w6focv5y/orig（作業ブランチの原本を配置）
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000-pr9999（preview.public_url が別の値）
+==> 実行
+前提確認: ok
+--- /tmp/ms1076-rep-w6focv5y/conf/settings.yaml
++++ /tmp/ms1076-rep-w6focv5y/conf/settings.yaml
+@@ -1,2 +1,5 @@
+ preview:
+   public_url: https://mindstella-app.shuhdev.com
++repository:
++  # ワークスペースルールの原本を参照する作業ツリー
++  path: /tmp/ms1076-rep-w6focv5y/orig
+検証: ok
+バックアップ: changed（/tmp/ms1076-rep-w6focv5y/conf/bk/settings.yaml.bak-20261227-125504-pr1076）
+設定の追加: changed
+==> 確認
+repository.path: ok（/tmp/ms1076-rep-w6focv5y/orig）
+ワークスペースルールの原本: ok
+==> 切り戻し
+バックアップ: ok（/tmp/ms1076-rep-w6focv5y/conf/bk/settings.yaml.bak-20261227-125504-pr1076）
+設定の書き戻し: changed
+==> 切り戻しの後の比較
+設定の内容: ok（元の内容と一致）
