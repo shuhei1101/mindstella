@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T18:44:46.946285+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: 記録の取得の内訳を計測し、IF-489-51・IF-540-2 と NFR-489-1（NFR-16・NFR-50）を変更
+    updated_by: planner
+    updated_at: '2026-12-27T19:45:39.767726+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変更しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』）
