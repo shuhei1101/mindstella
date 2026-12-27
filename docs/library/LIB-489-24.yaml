@@ -25,7 +25,10 @@ catalogs:
         purpose: routes/ から route-tree.gen.ts を生成する
       - name: createRouter の scrollRestoration
         kind: オプション
-        purpose: ページ全体のスクロール位置を履歴の項目ごとに残し、戻る・進むで戻す
+        purpose: ページ全体と、画面の中のスクロール領域の位置を履歴の項目ごとに残し、戻る・進むで戻す。移動先に残した位置が無い場合は、移動元と識別子が同じスクロール領域の位置を引き継ぐ
+      - name: data-scroll-restoration-id
+        kind: 属性
+        purpose: スクロール領域の識別子を決める（省くと DOM の並びから作られる）。画面・項目ごとに異なる値を指定し、別の画面・項目の位置の引き継ぎを止める
 lead: 型の付いたルートと search params の検証を持つ React のルーター。
 purl: pkg:npm/@tanstack/react-router
 dependency_scope: 必須
