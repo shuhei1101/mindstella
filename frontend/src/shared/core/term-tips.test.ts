@@ -61,6 +61,46 @@ const stubTipHeight = ({ overflow }: { overflow: boolean }): void => {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(overflow ? 358 : 100);
 };
 
+/** 用語 2 件に一致したマーカーと D-3 の ID のリンクを描き、ツールチップを付ける */
+const setUpMulti = (): { mark: HTMLElement; idref: HTMLElement } => {
+  const root = document.createElement("div");
+  root.innerHTML = '<p><a class="term" href="#id=G-1" data-id="G-1 G-2">ワークスペース</a> と <a class="idref" href="#id=D-3" data-id="D-3">D-3</a></p>';
+  document.body.append(root);
+  const data: MindmapData = { ...DATA, terms: [...DATA.terms, { id: "G-2", title: "ワークスペース", meaning: "作業の場所", created: "2026-11-01", updated: "2026-11-01" }] };
+  const index = buildIndex(data);
+  attachTermTips({ root, latest: () => ({ index, threads: null }), onOpen: vi.fn() });
+  const mark = root.querySelector<HTMLElement>("a.term");
+  const idref = root.querySelector<HTMLElement>("a.idref");
+  if (mark === null || idref === null) throw new Error("本文のリンクが描かれていない");
+  pointerDown({ target: root, pointerType: "mouse" });
+  return { mark, idref };
+};
+
+/** 出しているツールチップ */
+const tipOf = (): HTMLElement => {
+  const tip = document.getElementById(TERM_TIP_ID);
+  if (tip === null) throw new Error("ツールチップが出ていない");
+  return tip;
+};
+
+/** ツールチップの中の最初のリンク */
+const tipLink = (): HTMLElement => {
+  const link = tipOf().querySelector<HTMLElement>("a[href]");
+  if (link === null) throw new Error("ツールチップにリンクが無い");
+  return link;
+};
+
+/** ポインターのイベントを送信する（`mouseleave` は伝わらない） */
+const pointer = ({ target, type }: { target: Element; type: "mouseover" | "mouseout" | "mouseleave" }): void => {
+  target.dispatchEvent(new Event(type, { bubbles: type !== "mouseleave" }));
+};
+
+/** ポインターが離れてから隠すまでの待ちより長く、時間を進める */
+const waitHide = (): void => { vi.advanceTimersByTime(200); };
+
+/** jsdom が判定できない疑似クラスの、テストごとの判定（`:focus-visible`・`:hover`） */
+const pseudoClasses = new Map<string, (element: Element) => boolean>();
+
 /** ツールチップが開いているか */
 const tipOpen = (): boolean => document.getElementById(TERM_TIP_ID)?.hasAttribute("data-test-open") === true;
 
@@ -76,6 +116,8 @@ describe("attachTermTips", () => {
     // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
     const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
     vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      const pseudo = pseudoClasses.get(selector);
+      if (pseudo !== undefined) return pseudo(this);
       return selector === ":popover-open" ? this.hasAttribute("data-test-open") : matches.call(this, selector);
     });
   });
@@ -83,6 +125,8 @@ describe("attachTermTips", () => {
   afterEach(() => {
     hideTermTip(true);
     document.body.replaceChildren();
+    pseudoClasses.clear();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -294,6 +338,143 @@ describe("attachTermTips", () => {
     press();
     // 検証
     expect(tipOpen()).toBe(false);
+  });
+
+  // キーボードのフォーカスがある間は、ポインターが離れても閉じない（正常系）
+  test.each<{ name: string; run: (mark: HTMLElement) => void }>([
+    { name: "mark", run: (mark) => { mark.focus(); pointer({ target: mark, type: "mouseout" }); } },
+    { name: "link_mark_left", run: (mark) => { mark.focus(); tipLink().focus(); pointer({ target: mark, type: "mouseout" }); } },
+    { name: "link_tip_left", run: (mark) => { mark.focus(); tipLink().focus(); pointer({ target: tipOf(), type: "mouseleave" }); } },
+    {
+      name: "focused_while_waiting",
+      run: (mark) => {
+        pointer({ target: mark, type: "mouseover" });
+        pointer({ target: mark, type: "mouseout" });
+        vi.advanceTimersByTime(100);
+        mark.focus();
+      },
+    },
+  ])("attach_term_tips_when_keyboard_focus_pointer_left ($name)", ({ run }) => {
+    // 準備
+    vi.useFakeTimers();
+    pseudoClasses.set(":focus-visible", () => true);
+    const { mark } = setUpMulti();
+    // 実行
+    run(mark);
+    const focused = document.activeElement;
+    waitHide();
+    // 検証
+    expect(tipOpen()).toBe(true);
+    expect(focused).not.toBe(document.body);
+    expect(document.activeElement).toBe(focused);
+  });
+
+  // キーボードのフォーカスがある間は、別のマーカーに乗せても差し替えない（正常系）
+  test("attach_term_tips_when_keyboard_focus_other_mark_hovered", () => {
+    // 準備
+    pseudoClasses.set(":focus-visible", () => true);
+    const { mark, idref } = setUpMulti();
+    mark.focus();
+    const tip = tipOf();
+    const link = tipLink();
+    link.focus();
+    // 実行
+    pointer({ target: idref, type: "mouseover" });
+    // 検証
+    expect(document.getElementById(TERM_TIP_ID)).toBe(tip);
+    expect(tipOpen()).toBe(true);
+    expect(document.activeElement).toBe(link);
+  });
+
+  // Esc で閉じた後にポインターで表示すると、離れた場合に閉じる（正常系）
+  test("attach_term_tips_when_hovered_after_escape", () => {
+    // 準備
+    vi.useFakeTimers();
+    pseudoClasses.set(":focus-visible", () => true);
+    const { mark } = setUpMulti();
+    mark.focus();
+    mark.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    const closedByEscape = !tipOpen();
+    // 実行
+    pointer({ target: mark, type: "mouseover" });
+    const opened = tipOpen();
+    pointer({ target: mark, type: "mouseout" });
+    waitHide();
+    // 検証
+    expect(closedByEscape).toBe(true);
+    expect(opened).toBe(true);
+    expect(tipOpen()).toBe(false);
+    expect(document.activeElement).toBe(mark);
+  });
+
+  // ポインターの押下で移ったフォーカスでは、離れた場合に閉じる（正常系）
+  test("attach_term_tips_when_pointer_focus_left", () => {
+    // 準備
+    vi.useFakeTimers();
+    stubTipHeight({ overflow: true });
+    pseudoClasses.set(":focus-visible", () => false);
+    const { mark } = setUpMark('<a class="term" href="#" data-id="G-1">ワークスペース</a>');
+    pointer({ target: mark, type: "mouseover" });
+    const tip = tipOf();
+    tip.focus();
+    const focused = document.activeElement;
+    // 実行
+    pointer({ target: tip, type: "mouseleave" });
+    waitHide();
+    // 検証
+    expect(focused).toBe(tip);
+    expect(tipOpen()).toBe(false);
+  });
+
+  // 中のフォーカスが行き先の無いまま失われた場合は、ポインターが乗っていなければ閉じる（正常系）
+  test.each([
+    { name: "pointer_outside", hovered: false, lost: true, keptBeforeLeave: false },
+    { name: "pointer_on_tip", hovered: true, lost: true, keptBeforeLeave: true },
+    { name: "window_switched", hovered: false, lost: false, keptBeforeLeave: true },
+  ])("attach_term_tips_when_focus_lost ($name)", ({ hovered, lost, keptBeforeLeave }) => {
+    // 準備
+    vi.useFakeTimers();
+    pseudoClasses.set(":focus-visible", () => true);
+    pseudoClasses.set(":hover", (element) => hovered && element.id === TERM_TIP_ID);
+    const { mark } = setUpMulti();
+    mark.focus();
+    const link = tipLink();
+    link.focus();
+    // 実行
+    if (lost) link.blur();
+    else link.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    waitHide();
+    // 検証
+    expect(tipOpen()).toBe(keptBeforeLeave);
+    if (!hovered) return;
+    // 実行（ツールチップから離れる）
+    pointer({ target: tipOf(), type: "mouseleave" });
+    waitHide();
+    // 検証
+    expect(tipOpen()).toBe(false);
+  });
+
+  // キーボードのフォーカスで表示中のマーカーを指で押すと、移らずに押して残す（正常系）
+  test("attach_term_tips_when_touch_after_keyboard_focus", () => {
+    // 準備
+    pseudoClasses.set(":focus-visible", () => true);
+    const { root, term, navigate } = setUp();
+    pointerDown({ target: root, pointerType: "mouse" });
+    term.focus();
+    const openedByFocus = tipOpen();
+    // 実行（1 回目）
+    pointerDown({ target: term, pointerType: "touch" });
+    term.click();
+    // 検証（1 回目）
+    expect(openedByFocus).toBe(true);
+    expect(tipOpen()).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+    // 実行（2 回目）
+    pointerDown({ target: term, pointerType: "touch" });
+    term.click();
+    // 検証（2 回目）
+    expect(tipOpen()).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });
 

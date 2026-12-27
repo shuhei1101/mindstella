@@ -487,4 +487,124 @@ describe("usePreviewSearch", () => {
     expect(result.current.search.tpage).toBe(expected);
     if (expected === 3) expect(history.length).toBe(before);
   });
+
+  // 今の画面と同じ種類の項目を検索から開いても、履歴に追加する（正常系）
+  test("use_preview_search_when_open_from_search_same_tab", async () => {
+    // 準備
+    const { result, history } = await renderPreviewHook({ path: "/?tab=tasks&id=T-1&search=1&q=%E7%94%BB%E9%9D%A2", useHook: usePreviewSearch });
+    const before = history.length;
+    // 実行
+    act(() => { result.current.openFromSearch({ tab: "tasks", id: "T-2" }); });
+    // 検証
+    await waitFor(() => { expect(result.current.search.id).toBe("T-2"); });
+    expect(history.length).toBe(before + 1);
+    expect(result.current.search.tab).toBe("tasks");
+    expect(result.current.search.search).toBeUndefined();
+    expect(result.current.search.q).toBeUndefined();
+    expect(result.current.canBack).toBe(true);
+    // 実行（ブラウザの戻る操作）
+    act(() => { history.back(); });
+    // 検証
+    await waitFor(() => { expect(result.current.search.id).toBe("T-1"); });
+    expect(result.current.search).toMatchObject({ search: "1", q: "画面" });
+    expect(result.current.canForward).toBe(true);
+  });
+
+  // 別の画面の項目を開いても、詳細の履歴を作り直さない（正常系）
+  test.each<{ name: string; run: (api: Api) => void; tab: PreviewTab }>([
+    { name: "openFromSearch", run: (api) => { api.openFromSearch({ tab: "decisions", id: "D-1" }); }, tab: "decisions" },
+    { name: "openList", run: (api) => { api.openList({ tab: "decisions", patch: { id: "D-1" } }); }, tab: "decisions" },
+    { name: "openVoiceInput", run: (api) => { api.openVoiceInput({ item: "D-1", full: false }); }, tab: "tasks" },
+  ])("use_preview_search_when_open_in_other_tab_keeps_trail ($name)", async ({ run, tab }) => {
+    // 準備
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks&id=T-1", useHook: usePreviewSearch });
+    // 実行
+    act(() => { run(result.current); });
+    // 検証
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
+    expect(router.state.location.state.trail?.items).toEqual(["T-1", "D-1"]);
+    // 実行
+    act(() => { result.current.backItem(); });
+    // 検証
+    await waitFor(() => { expect(result.current.search).toMatchObject({ id: "T-1", tab }); });
+    expect(result.current.canForward).toBe(true);
+    // 実行
+    act(() => { result.current.forwardItem(); });
+    // 検証
+    await waitFor(() => { expect(result.current.search).toMatchObject({ id: "D-1", tab }); });
+    expect(result.current.canForward).toBe(false);
+  });
+
+  // 詳細の戻るは、移った先の行の検索の値を除外する（正常系）
+  test("use_preview_search_when_back_item_clears_search", async () => {
+    // 準備
+    const { result } = await renderPreviewHook({ path: "/?tab=tasks&id=T-1&search=1&q=%E7%94%BB%E9%9D%A2", useHook: usePreviewSearch });
+    act(() => { result.current.openFromSearch({ tab: "tasks", id: "T-2" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("T-2"); });
+    // 実行
+    act(() => { result.current.backItem(); });
+    // 検証
+    await waitFor(() => {
+      expect(result.current.search.id).toBe("T-1");
+      expect(result.current.search.search).toBeUndefined();
+    });
+    expect(result.current.search.q).toBeUndefined();
+  });
+
+  // 今の位置と同じ項目は、履歴に追加し、詳細の履歴に重ねない（正常系）
+  test.each<{ name: string; run: (api: Api) => void; full: PreviewSearch["full"] }>([
+    { name: "openItem", run: (api) => { api.openItem({ id: "T-2" }); }, full: undefined },
+    { name: "openFromSearch", run: (api) => { api.openFromSearch({ tab: "tasks", id: "T-2" }); }, full: undefined },
+    { name: "openVoiceInput", run: (api) => { api.openVoiceInput({ item: "T-2", full: true }); }, full: "1" },
+  ])("use_preview_search_when_same_item_reopened ($name)", async ({ run, full }) => {
+    // 準備
+    const { result, router, history } = await renderPreviewHook({ path: "/?tab=tasks", useHook: usePreviewSearch });
+    for (const { act: operate, done } of [open("T-1"), open("T-2")]) {
+      act(() => { operate(result.current); });
+      await waitFor(() => { expect(done(result.current.search)).toBe(true); });
+    }
+    const before = history.length;
+    // 実行（同じ項目を開く）
+    act(() => { run(result.current); });
+    // 検証
+    await waitFor(() => { expect(history.length).toBe(before + 1); });
+    // 実行（次の項目を開く）
+    act(() => { result.current.openItem({ id: "T-3" }); });
+    // 検証
+    await waitFor(() => { expect(result.current.search.id).toBe("T-3"); });
+    expect(router.state.location.state.trail?.items).toEqual(["T-1", "T-2", "T-3"]);
+    // 実行・検証（戻る・進むを 2 回ずつ）
+    for (const { act: operate, done } of [back("T-2"), back("T-1"), forward("T-2"), forward("T-3")]) {
+      act(() => { operate(result.current); });
+      await waitFor(() => { expect(done(result.current.search)).toBe(true); });
+      if (result.current.search.id === "T-2") expect(result.current.search.full).toBe(full);
+    }
+  });
+
+  // 同じ項目を開き直すと、移動前の行からも後ろの項目を切り捨てる（正常系）
+  test("use_preview_search_when_same_item_reopened_after_browser_back", async () => {
+    // 準備
+    const { result, router, history } = await renderPreviewHook({ path: "/?tab=tasks", useHook: usePreviewSearch });
+    for (const { act: operate, done } of [open("T-1"), open("T-2"), { ...back("T-1"), act: () => { history.back(); } }]) {
+      act(() => { operate(result.current); });
+      await waitFor(() => { expect(done(result.current.search)).toBe(true); });
+    }
+    const row = (): { id: string | undefined; items: string[] | undefined; canForward: boolean } => ({
+      id: result.current.search.id,
+      items: router.state.location.state.trail?.items,
+      canForward: result.current.canForward,
+    });
+    const seq = router.state.location.state.seq ?? 0;
+    const expected = { id: "T-1", items: ["T-1"], canForward: false };
+    // 実行
+    act(() => { result.current.openItem({ id: "T-1" }); });
+    // 検証
+    await waitFor(() => { expect(router.state.location.state.seq).toBe(seq + 1); });
+    expect(row()).toEqual(expected);
+    // 実行（ブラウザの戻る操作）
+    act(() => { history.back(); });
+    // 検証
+    await waitFor(() => { expect(router.state.location.state.seq).toBe(seq); });
+    expect(row()).toEqual(expected);
+  });
 });
