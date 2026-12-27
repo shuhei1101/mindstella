@@ -753,19 +753,31 @@ def test_feedback_check_initial_value(page: Page, write_preview: WritePreview, m
     expect(page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL)).to_be_checked()
 
 
-def test_region_action(page: Page, spa_preview: str) -> None:
+def test_region_action(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
     """画面に入らない設定に保存待ちのマーカーが付いても、画面の領域の中のみが縦にスクロールし、ページ全体の高さは画面の高さを超えない（正常系）。"""
     # 準備（指摘の登録漏れの確認が、開いた直後の画面に入らない高さにする）
+    url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="settings", op="setting", key="feedback_check", value={"enabled": True}),))
     page.set_viewport_size({"width": 1280, "height": 520})
-    open_spa(page, spa_preview, "?tab=settings")
-    page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL).click()
-    wait_saved_edit(page, "feedback_check", {"enabled": True}, op="setting")
+    # 実行
+    open_spa(page, url, "?tab=settings")
     mark = page.locator("[data-key=feedback_check] [title=保存待ち]")
-    # 実行（画面を開き直し、先頭から表示する）
-    page.reload()
     # 検証（マーカーは画面に入らず、ページ全体の高さは画面の高さを超えない）
     expect(mark).to_have_count(1)
     expect(mark).not_to_be_in_viewport()
     assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
     # 実行・検証（領域の中のみが動き、最後の操作まで届く。トップバーとタブのバーは動かない）
     assert_scrolls_to_last(page, "main#main", "main#main button:has-text('新規の会話で再起動')")
+
+
+def test_region_retained_state(page: Page, spa_preview: str) -> None:
+    """画面の領域のスクロール位置を、再読み込みした後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 520})
+    open_spa(page, spa_preview, "?tab=settings")
+    region = page.locator("main#main")
+    region.evaluate("(node) => { node.scrollTop = 200; }")
+    # 実行
+    page.reload()
+    # 検証
+    page.wait_for_function("document.querySelector('main#main')?.scrollTop === 200")
+    assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
