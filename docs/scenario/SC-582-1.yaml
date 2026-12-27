@@ -1014,6 +1014,43 @@ scenarios:
       - '`CLAUDE.md` が通常のファイルのままで、中身が再起動の前と同じである'
       - 常駐サーバーのログに、リンクを配置しなかった理由が残る
     test: test_normal_when_workspace_rule_not_linkable
+  - name: 正常シナリオ（応答が始まる前にしきい値以上になる）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（しきい値以上）と同じ。ただし、Claude Code は、入力を受けてから UserPromptSubmit のフックを呼ぶまでに、利用枠を見回る間隔より長い時間をかける
+      - name: 常駐サーバー
+        description: 正常シナリオ（しきい値以上）と同じ
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウント A で起動中で、入力を受けた直後である。応答の始まりは、まだ常駐サーバーに届いていない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant MGR as セッションの管理
+        participant CBA as claude-balancer の常駐
+        participant CC as MindStella のセッション
+        participant CB as claude-balancer
+
+        MGR->>CC: 入力を貼って確定する
+        MGR->>CBA: 一定の間隔で、使用中のアカウントの利用枠を確認する
+        CBA-->>MGR: アカウント A はしきい値以上・アカウント B は貸せる
+        MGR->>MGR: 状態を再起動の途中にし、応答の始まりを待つ
+        CC->>MGR: 応答の始まり（UserPromptSubmit のフック）
+        MGR->>MGR: 応答の終わりを待つ
+        CC->>MGR: 応答の終わり（Stop のフック）
+        MGR->>CC: 止めて tmux のペインを閉じる
+        MGR->>CB: exec を起動する（claude --resume {前の session_id}）
+        CB->>CC: アカウント B で前の会話を引き継いで起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目に起動した Claude Code が、Stop のフックを呼んだ後に `/exit` を受けている（同じプロセスの記録で比べる）
+      - 『MindStella のセッションの一覧』が、1 回目と同じ MindStella のセッションの ID を `running` で返し、アカウントが B である
+    test: test_normal_when_usage_over_threshold_before_response
 refs:
   - SC-531-1#
   - SC-531-2#
@@ -1035,6 +1072,7 @@ notes:
 
     アカウントを指定して起動した MindStella のセッションは、どの契機でも指定したアカウントを `--account` で借りる。ただし、利用上限・しきい値の契機では、mindstella のホームの設定の指定の解除がオン（既定）なら指定を解除して上の表のとおりに借り、以降はアカウントを指定しない MindStella のセッションとして扱う。指定の解除がオフなら、しきい値では再起動せず、利用上限では止めたまま再起動しない。
     それ以外の契機で、指定したアカウントがしきい値以上か利用上限で `exec --account` が借りられず `125` で終わったときは、指定の解除がオンなら指定を解除してアカウントを指定せずに 1 回だけ再度借りること、オフなら落ちた状態と理由を記録する。
+  応答の途中: 入力を貼って確定してから、応答の終わり（Stop・StopFailure のフック）が届くまでの間。応答の始まり（UserPromptSubmit のフック）がまだ届いていない間も含める。応答の始まりが上限の時間までに届かない場合は、応答していないものとして扱う。再起動・停止・見回りで、同じ判定を使用する
   再起動しないとき: クローズ待ち（API で停止を受けた）とクローズの後は、コメントが届いても再起動しない（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』）。
   利用上限の通知: 利用上限の到達の claude-balancer への通知は、子プロセスが利用上限で終わったときに `claude-balancer exec` が自分で行う。常駐サーバーは `exec` が終わるのを待ってから再起動し、`report-limit` を呼ばない。
 visibility: internal
