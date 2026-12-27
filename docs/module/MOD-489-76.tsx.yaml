@@ -78,9 +78,9 @@ components:
       - name: test_list_screen_when_paged
         case: 正常
         summary: 今のページの項目のみを描き、並びと件数は全てのページを対象にする
-        condition: '101 件の記録で、`parametrize`: `?tab=docs&sort=id&page=3` のカード / `?tab=docs&view=table&page=2` の表 / 50 件の記録の表'
+        condition: '101 件の記録で、`parametrize`: `?tab=docs&sort=id&page=3` のカード / `?tab=docs&view=table&page=2` の表 / 外部の資料 101 件の `?tab=external&view=table&page=2` の表 / 50 件の記録の表'
         mock: MSW
-        expected: 末尾の 1 枚 / 51 件目から 50 行 / 50 行でページの切り替えが無い。前の 2 つは、件数が「101 件中 …」、`useListOrderStore` の並びが 101 件、ドロワーの状態ごとの件数の合計が 101
+        expected: 末尾の 1 枚 / 51 件目から 50 行 / 51 件目から 50 行 / 50 行でページの切り替えが無い。前の 3 つは、ページの切り替えの名前が「資料の一覧のページ」（外部の資料は「外部の一覧のページ」）で、件数が「101 件中 …」、`useListOrderStore` の並びが 101 件、ドロワーの状態ごとの件数の合計が 101
       - name: test_list_screen_when_page_turned
         case: 正常
         summary: ページを切り替えると、先頭から表示してフォーカスを保つ
@@ -161,7 +161,7 @@ notes:
 
     | 対象 | 処理 |
     | --- | --- |
-    | カード・表 | 並べた後の項目・行を『paging』の `pageOf` で分け、今のページのものを `content` の `shown`・表の `rows` に指定する。一覧の下に `ListPager` を配置し、`onChange` で `turnPage({page})` を呼ぶ |
+    | カード・表 | 並べた後の項目・行を『paging』の `pageOf` で分け、今のページのものを `content` の `shown`・表の `rows` に指定する。一覧の下に `ListPager` を配置し、`onChange` で `turnPage({page})` を呼ぶ。`label` は「{種類の名前}の一覧」で、`tab` が `external` の場合は「外部の一覧」にする |
     | ボード | 全件を `shown` に指定し、列ごとに分ける処理は『board』が持つ。`content` の `paging` に、`pages` を参照する `pageOf` と、`turnPage({page, status})` を呼ぶ `onChange` を指定する |
     | 詳細の一覧の並び | 全てのページの並びと、ボードの列の状態を `setOrders({orders, statuses})` に指定する |
     | 件数 | ドロワーの件数は、今までどおり全ての行から数える |
