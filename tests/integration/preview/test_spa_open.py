@@ -844,7 +844,7 @@ def test_normal_when_search(make_workspace: MakeWorkspace, call_tool: CallTool, 
     before = _history_length(page)
     # 実行（Ctrl+K を押す）
     page.keyboard.press("Control+k")
-    search_box = page.get_by_role("textbox", name="検索キーワード")
+    search_box = page.get_by_role("combobox", name="検索キーワード")
     expect(search_box).to_be_focused()
     opened = (cast('object', page.evaluate("location.search")), _history_length(page))
     # 実行（「画面」と入力する）
@@ -881,7 +881,7 @@ def test_normal_when_search_filter_candidate(write_preview: WritePreview, make_i
     before = _history_length(page)
     # 実行（Ctrl+K を押して「廃」と入力する）
     page.keyboard.press("Control+k")
-    page.get_by_role("textbox", name="検索キーワード").fill("廃")
+    page.get_by_role("combobox", name="検索キーワード").fill("廃")
     page.wait_for_url(re.compile("q="))
     candidate = page.get_by_role("group", name="絞り込みをオンにする").get_by_role("option")
     expect(candidate).to_have_count(1)
@@ -4097,7 +4097,7 @@ def test_normal_when_behind_panel_inert(
     assert tabbed_regions(page) == regions
     # 実行（全体の検索の結果から D-2 を開く）
     page.keyboard.press("Control+k")
-    page.get_by_role("textbox", name="検索キーワード").fill("D-2")
+    page.get_by_role("combobox", name="検索キーワード").fill("D-2")
     page.get_by_role("option").filter(has_text="D-2の題").click()
     # 検証
     expect(search_dialog).to_be_hidden()
@@ -5164,7 +5164,7 @@ def test_normal_when_thread_page_turned(
     expect_ids(rows, ["TH-51"])
     # 実行（全体の検索の結果から R-1 を開く）
     page.keyboard.press("Control+k")
-    page.get_by_role("textbox", name="検索キーワード").fill("R-1")
+    page.get_by_role("combobox", name="検索キーワード").fill("R-1")
     page.get_by_role("option").filter(has_text="R-1の題").click()
     # 検証
     expect(page.get_by_role("complementary", name="詳細")).to_contain_text("R-1の題")

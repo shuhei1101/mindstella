@@ -1,0 +1,2585 @@
+$ npx vitest run frontend/src/features/search/search/search-dialog.test.tsx
+# Red（実装前）。追加したテストのうち、次の 2 件は既存の動作を確認するため pass する
+# - search_dialog_when_arrow_without_option・search_dialog_when_rerendered: scrollIntoView を呼ぶ処理が無く、再描画で位置を変えない（frontend/src/features/search/search/search-dialog.tsx の onKeyDown。8354ede5 から同じ）
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection
+
+ ❯ |jsdom| frontend/src/features/search/search/search-dialog.test.tsx (24 tests | 14 failed) 559ms
+   ❯ SearchDialog (20)
+     × search_dialog 144ms
+     × search_dialog_when_composing 21ms
+     × search_dialog_when_combobox () 19ms
+     × search_dialog_when_combobox (無い言葉) 18ms
+     × search_dialog_when_combobox (画面) 34ms
+     × search_dialog_when_arrow ([ '{ArrowUp}' ]) 20ms
+     × search_dialog_when_arrow ([ '{ArrowDown}' ]) 21ms
+     × search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowDown}' ]) 22ms
+     × search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowUp}' ]) 20ms
+     × search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowDown}', …(1) ]) 24ms
+     × search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowDown}', …(2) ]) 27ms
+     × search_dialog_when_query_changed (input) 32ms
+     × search_dialog_when_query_changed (composition) 31ms
+     × search_dialog_when_shortcut 23ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-yvp8x0kv7-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-yvp8x0kv7-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-c9necqa6s"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value=""
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-yvp8x0kv7"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-yvp8x0kv7-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-yvp8x0kv7-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-c9necqa6s"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value=""
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            >
+              ID・タイトル・本文で、すべての項目を検索します。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:40:26
+     38|     expect(screen.getByRole("status")).toHaveTextContent("ID・タイトル・本文で、…
+     39|     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+     40|     const input = screen.getByRole("combobox", { name: "検索キーワード" });
+       |                          ^
+     41|     expect(input).not.toHaveAttribute("aria-controls");
+     42|     expect(input).not.toHaveAttribute("aria-activedescendant");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_composing
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-ivrdsfsj5-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-ivrdsfsj5-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-eiwfxl2rb"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value=""
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-ivrdsfsj5"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-ivrdsfsj5-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-ivrdsfsj5-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-eiwfxl2rb"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value=""
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            >
+              ID・タイトル・本文で、すべての項目を検索します。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:50:26
+     48|     const onQueryChange = vi.fn();
+     49|     const { rerender } = render(<SearchDialog {...props({ onQueryChang…
+     50|     const input = screen.getByRole("combobox", { name: "検索キーワード" });
+       |                          ^
+     51|     // 実行（変換中の入力と、変換中の親の再描画）
+     52|     fireEvent.compositionStart(input);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_combobox ()
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-g1oi48e6s-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-g1oi48e6s-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-2p9lltd2t"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value=""
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-g1oi48e6s"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-g1oi48e6s-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-g1oi48e6s-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-2p9lltd2t"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value=""
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            >
+              ID・タイトル・本文で、すべての項目を検索します。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:98:26
+     96|     render(<SearchDialog {...props({ query })} />);
+     97|     // 検証
+     98|     const input = screen.getByRole("combobox", { name: "検索キーワード" });
+       |                          ^
+     99|     expect(input).toHaveAttribute("aria-autocomplete", "list");
+    100|     expect(input).toHaveAttribute("aria-expanded", expanded);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_combobox (無い言葉)
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-vzk3ekqs3-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-vzk3ekqs3-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-51j174jvy"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value="無い言葉"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-vzk3ekqs3"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-vzk3ekqs3-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-vzk3ekqs3-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-51j174jvy"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value="無い言葉"
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            >
+              該当する項目はありません。別の条件を試してください。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:98:26
+     96|     render(<SearchDialog {...props({ query })} />);
+     97|     // 検証
+     98|     const input = screen.getByRole("combobox", { name: "検索キーワード" });
+       |                          ^
+     99|     expect(input).toHaveAttribute("aria-autocomplete", "list");
+    100|     expect(input).toHaveAttribute("aria-expanded", expanded);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_combobox (画面)
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-w5i0goffe-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-w5i0goffe-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-activedescendant="search-hit-D-1"
+    aria-controls="search-results"
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-y44ao5d5e"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value="画面"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  <div
+    aria-label="検索の結果"
+    class="_results_4bbb56"
+    id="search-results"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "完全に一致":
+  <div
+    aria-label="完全に一致"
+    role="group"
+  />
+
+  Name "タイトルに一致":
+  <div
+    aria-label="タイトルに一致"
+    role="group"
+  />
+
+  Name "ほかの所に一致":
+  <div
+    aria-label="ほかの所に一致"
+    role="group"
+  />
+
+  --------------------------------------------------
+  option:
+
+  Name "D-1画面 検討事項":
+  <div
+    aria-describedby="search-hit-D-1-ids"
+    aria-selected="true"
+    class="_hit_4bbb56"
+    data-selected="true"
+    id="search-hit-D-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "D-2画面の分け方 検討事項":
+  <div
+    aria-describedby="search-hit-D-2-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-D-2"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "T-1作業 タスク":
+  <div
+    aria-describedby="search-hit-T-1-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-T-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-w5i0goffe"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-w5i0goffe-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-w5i0goffe-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-activedescendant="search-hit-D-1"
+                    aria-controls="search-results"
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-y44ao5d5e"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value="画面"
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            />
+            <div
+              aria-label="検索の結果"
+              class="_results_4bbb56"
+              id="search-results"
+              role="listbox"
+            >
+              <div
+                aria-label="完全に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  完全に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-1-ids"
+                  aria-selected="true"
+                  class="_hit_4bbb56"
+                  data-selected="true"
+                  id="search-hit-D-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面
+                      <span
+                        hidden=""
+                        id="search-hit-D-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="タイトルに一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  タイトルに一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-2-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-D-2"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-2
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面の分け方
+                      <span
+                        hidden=""
+                        id="search-hit-D-2-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="ほかの所に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  ほかの所に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-T-1-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-T-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    T-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      作業
+                      <span
+                        hidden=""
+                        id="search-hit-T-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        タスク
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:98:26
+     96|     render(<SearchDialog {...props({ query })} />);
+     97|     // 検証
+     98|     const input = screen.getByRole("combobox", { name: "検索キーワード" });
+       |                          ^
+     99|     expect(input).toHaveAttribute("aria-autocomplete", "list");
+    100|     expect(input).toHaveAttribute("aria-expanded", expanded);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_arrow ([ '{ArrowUp}' ])
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_arrow ([ '{ArrowDown}' ])
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:120:22
+    118|     const option = screen.getByRole("option", { selected: true });
+    119|     expect(option).toHaveTextContent(selected);
+    120|     expect(scrolled).toHaveBeenCalledTimes(keys.length);
+       |                      ^
+    121|     expect(scrolled).toHaveBeenLastCalledWith(option, { block: "neares…
+    122|     expect(scrolled.mock.calls.map(([, options]) => options)).toEqual(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowDown}' ])
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowUp}' ])
+AssertionError: expected "vi.fn()" to be called 2 times, but got 0 times
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:120:22
+    118|     const option = screen.getByRole("option", { selected: true });
+    119|     expect(option).toHaveTextContent(selected);
+    120|     expect(scrolled).toHaveBeenCalledTimes(keys.length);
+       |                      ^
+    121|     expect(scrolled).toHaveBeenLastCalledWith(option, { block: "neares…
+    122|     expect(scrolled.mock.calls.map(([, options]) => options)).toEqual(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowDown}', …(1) ])
+AssertionError: expected "vi.fn()" to be called 3 times, but got 0 times
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:120:22
+    118|     const option = screen.getByRole("option", { selected: true });
+    119|     expect(option).toHaveTextContent(selected);
+    120|     expect(scrolled).toHaveBeenCalledTimes(keys.length);
+       |                      ^
+    121|     expect(scrolled).toHaveBeenLastCalledWith(option, { block: "neares…
+    122|     expect(scrolled.mock.calls.map(([, options]) => options)).toEqual(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_arrow ([ '{ArrowDown}', '{ArrowDown}', …(2) ])
+AssertionError: expected "vi.fn()" to be called 4 times, but got 0 times
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:120:22
+    118|     const option = screen.getByRole("option", { selected: true });
+    119|     expect(option).toHaveTextContent(selected);
+    120|     expect(scrolled).toHaveBeenCalledTimes(keys.length);
+       |                      ^
+    121|     expect(scrolled).toHaveBeenLastCalledWith(option, { block: "neares…
+    122|     expect(scrolled.mock.calls.map(([, options]) => options)).toEqual(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_query_changed (input)
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-o0xc7v8at-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-o0xc7v8at-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-activedescendant="search-hit-D-2"
+    aria-controls="search-results"
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-ahj98twbr"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value="画面"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  <div
+    aria-label="検索の結果"
+    class="_results_4bbb56"
+    id="search-results"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "完全に一致":
+  <div
+    aria-label="完全に一致"
+    role="group"
+  />
+
+  Name "タイトルに一致":
+  <div
+    aria-label="タイトルに一致"
+    role="group"
+  />
+
+  Name "ほかの所に一致":
+  <div
+    aria-label="ほかの所に一致"
+    role="group"
+  />
+
+  --------------------------------------------------
+  option:
+
+  Name "D-1画面 検討事項":
+  <div
+    aria-describedby="search-hit-D-1-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-D-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "D-2画面の分け方 検討事項":
+  <div
+    aria-describedby="search-hit-D-2-ids"
+    aria-selected="true"
+    class="_hit_4bbb56"
+    data-selected="true"
+    id="search-hit-D-2"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "T-1作業 タスク":
+  <div
+    aria-describedby="search-hit-T-1-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-T-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-o0xc7v8at"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-o0xc7v8at-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-o0xc7v8at-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-activedescendant="search-hit-D-2"
+                    aria-controls="search-results"
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-ahj98twbr"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value="画面"
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            />
+            <div
+              aria-label="検索の結果"
+              class="_results_4bbb56"
+              id="search-results"
+              role="listbox"
+            >
+              <div
+                aria-label="完全に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  完全に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-1-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-D-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面
+                      <span
+                        hidden=""
+                        id="search-hit-D-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="タイトルに一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  タイトルに一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-2-ids"
+                  aria-selected="true"
+                  class="_hit_4bbb56"
+                  data-selected="true"
+                  id="search-hit-D-2"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-2
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面の分け方
+                      <span
+                        hidden=""
+                        id="search-hit-D-2-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="ほかの所に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  ほかの所に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-T-1-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-T-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    T-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      作業
+                      <span
+                        hidden=""
+                        id="search-hit-T-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        タスク
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:159:19
+    157|     screen.getByRole("listbox").scrollTop = 900;
+    158|     // 実行
+    159|     change(screen.getByRole("combobox", { name: "検索キーワード" }));
+       |                   ^
+    160|     rerender(<SearchDialog {...props({ query: "画面の", onQueryChange })}…
+    161|     // 検証
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_query_changed (composition)
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-v5qje1vwc-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-v5qje1vwc-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-activedescendant="search-hit-D-2"
+    aria-controls="search-results"
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-9cgckpq30"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value="画面"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  <div
+    aria-label="検索の結果"
+    class="_results_4bbb56"
+    id="search-results"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "完全に一致":
+  <div
+    aria-label="完全に一致"
+    role="group"
+  />
+
+  Name "タイトルに一致":
+  <div
+    aria-label="タイトルに一致"
+    role="group"
+  />
+
+  Name "ほかの所に一致":
+  <div
+    aria-label="ほかの所に一致"
+    role="group"
+  />
+
+  --------------------------------------------------
+  option:
+
+  Name "D-1画面 検討事項":
+  <div
+    aria-describedby="search-hit-D-1-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-D-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "D-2画面の分け方 検討事項":
+  <div
+    aria-describedby="search-hit-D-2-ids"
+    aria-selected="true"
+    class="_hit_4bbb56"
+    data-selected="true"
+    id="search-hit-D-2"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "T-1作業 タスク":
+  <div
+    aria-describedby="search-hit-T-1-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-T-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-v5qje1vwc"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-v5qje1vwc-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-v5qje1vwc-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-activedescendant="search-hit-D-2"
+                    aria-controls="search-results"
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-9cgckpq30"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value="画面"
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            />
+            <div
+              aria-label="検索の結果"
+              class="_results_4bbb56"
+              id="search-results"
+              role="listbox"
+            >
+              <div
+                aria-label="完全に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  完全に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-1-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-D-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面
+                      <span
+                        hidden=""
+                        id="search-hit-D-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="タイトルに一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  タイトルに一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-2-ids"
+                  aria-selected="true"
+                  class="_hit_4bbb56"
+                  data-selected="true"
+                  id="search-hit-D-2"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-2
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面の分け方
+                      <span
+                        hidden=""
+                        id="search-hit-D-2-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="ほかの所に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  ほかの所に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-T-1-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-T-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    T-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      作業
+                      <span
+                        hidden=""
+                        id="search-hit-T-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        タスク
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:159:19
+    157|     screen.getByRole("listbox").scrollTop = 900;
+    158|     // 実行
+    159|     change(screen.getByRole("combobox", { name: "検索キーワード" }));
+       |                   ^
+    160|     rerender(<SearchDialog {...props({ query: "画面の", onQueryChange })}…
+    161|     // 検証
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_shortcut
+TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "検索キーワード"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  <section
+    aria-labelledby="mantine-dpvdy86x2-title"
+    aria-modal="true"
+    class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+    data-modal-content="true"
+    role="dialog"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  <h2
+    class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+    id="mantine-dpvdy86x2-title"
+  />
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  <input
+    aria-activedescendant="search-hit-D-1"
+    aria-controls="search-results"
+    aria-label="検索キーワード"
+    autocomplete="off"
+    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+    data-autofocus="true"
+    data-variant="default"
+    id="mantine-2iojn4bt9"
+    placeholder="ID・タイトル・本文で検索"
+    type="text"
+    value="画面"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  <button
+    aria-keyshortcuts="Escape"
+    aria-label="検索を閉じる"
+    class="_close_4bbb56"
+    data-tooltip="閉じる（Esc）"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <p
+    aria-live="polite"
+    class="_status_4bbb56"
+    role="status"
+  />
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  <div
+    aria-label="検索の結果"
+    class="_results_4bbb56"
+    id="search-results"
+    role="listbox"
+  />
+
+  --------------------------------------------------
+  group:
+
+  Name "完全に一致":
+  <div
+    aria-label="完全に一致"
+    role="group"
+  />
+
+  Name "タイトルに一致":
+  <div
+    aria-label="タイトルに一致"
+    role="group"
+  />
+
+  Name "ほかの所に一致":
+  <div
+    aria-label="ほかの所に一致"
+    role="group"
+  />
+
+  --------------------------------------------------
+  option:
+
+  Name "D-1画面 検討事項":
+  <div
+    aria-describedby="search-hit-D-1-ids"
+    aria-selected="true"
+    class="_hit_4bbb56"
+    data-selected="true"
+    id="search-hit-D-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "D-2画面の分け方 検討事項":
+  <div
+    aria-describedby="search-hit-D-2-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-D-2"
+    role="option"
+    tabindex="-1"
+  />
+
+  Name "T-1作業 タスク":
+  <div
+    aria-describedby="search-hit-T-1-ids"
+    aria-selected="false"
+    class="_hit_4bbb56"
+    id="search-hit-T-1"
+    role="option"
+    tabindex="-1"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body
+  data-scroll-locked="1"
+>
+  <div>
+    <div>
+      <div
+        class="m_9df02822 mantine-Modal-root"
+        id="mantine-dpvdy86x2"
+        style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: calc(4rem * var(--mantine-scale)); --modal-x-offset: 0rem; --mb-z-index: 200; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+      >
+        <div
+          class="_modalOverlay_639f28 mantine-Modal-overlay m_9814e45f mantine-Overlay-root"
+          data-fixed="true"
+          style="--overlay-z-index: 200;"
+        />
+        <div
+          class="m_60c222c7 _modalInner_639f28 m_1f958f16 mantine-Modal-inner"
+        >
+          <section
+            aria-labelledby="mantine-dpvdy86x2-title"
+            aria-modal="true"
+            class="m_fd1ab0aa _modalContent_639f28 _content_4bbb56 m_54c44539 mantine-Modal-content m_1b7284a3 mantine-Paper-root"
+            data-modal-content="true"
+            role="dialog"
+            tabindex="-1"
+          >
+            <h2
+              class="m_615af6c9 _modalTitle_639f28 mantine-Modal-title _hiddenTitle_eccb50"
+              id="mantine-dpvdy86x2-title"
+            >
+              すべての項目を検索
+            </h2>
+            <div
+              class="_searchRow_4bbb56"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-search _icon_d02e65 _searchIcon_4bbb56"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="m21 21-4.34-4.34"
+                />
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8"
+                />
+              </svg>
+              <div
+                class="_field_4bbb56 m_46b77525 mantine-InputWrapper-root mantine-TextInput-root"
+                data-size="sm"
+              >
+                <div
+                  class="_inputWrapper_639f28 m_6c018570 mantine-Input-wrapper mantine-TextInput-wrapper"
+                  data-size="sm"
+                  data-variant="default"
+                  style="--input-height: var(--mantine-size-control); --input-fz: var(--mantine-font-size-sm); --input-radius: var(--mantine-radius-sm);"
+                >
+                  <input
+                    aria-activedescendant="search-hit-D-1"
+                    aria-controls="search-results"
+                    aria-label="検索キーワード"
+                    autocomplete="off"
+                    class="_input_639f28 m_8fb7ebe7 mantine-Input-input mantine-TextInput-input"
+                    data-autofocus="true"
+                    data-variant="default"
+                    id="mantine-2iojn4bt9"
+                    placeholder="ID・タイトル・本文で検索"
+                    type="text"
+                    value="画面"
+                  />
+                </div>
+              </div>
+              <button
+                aria-keyshortcuts="Escape"
+                aria-label="検索を閉じる"
+                class="_close_4bbb56"
+                data-tooltip="閉じる（Esc）"
+                type="button"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-x _icon_d02e65"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M18 6 6 18"
+                  />
+                  <path
+                    d="m6 6 12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p
+              aria-live="polite"
+              class="_status_4bbb56"
+              role="status"
+            />
+            <div
+              aria-label="検索の結果"
+              class="_results_4bbb56"
+              id="search-results"
+              role="listbox"
+            >
+              <div
+                aria-label="完全に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  完全に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-1-ids"
+                  aria-selected="true"
+                  class="_hit_4bbb56"
+                  data-selected="true"
+                  id="search-hit-D-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面
+                      <span
+                        hidden=""
+                        id="search-hit-D-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="タイトルに一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  タイトルに一致
+                </div>
+                <div
+                  aria-describedby="search-hit-D-2-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-D-2"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    D-2
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      画面の分け方
+                      <span
+                        hidden=""
+                        id="search-hit-D-2-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        検討事項
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+              <div
+                aria-label="ほかの所に一致"
+                role="group"
+              >
+                <div
+                  aria-hidden="true"
+                  class="_groupLabel_4bbb56"
+                  role="presentation"
+                >
+                  ほかの所に一致
+                </div>
+                <div
+                  aria-describedby="search-hit-T-1-ids"
+                  aria-selected="false"
+                  class="_hit_4bbb56"
+                  id="search-hit-T-1"
+                  role="option"
+                  tabindex="-1"
+                >
+                  <span
+                    class="_hitId_4bbb56"
+                  >
+                    T-1
+                  </span>
+                  <span
+                    class="_hitBody_4bbb56"
+                  >
+                    <span
+                      class="_hitHead_4bbb56"
+                    >
+                      作業
+                      <span
+                        hidden=""
+                        id="search-hit-T-1-ids"
+                      />
+                      <span
+                        class="_kind_4bbb56"
+                      >
+                        タスク
+                      </span>
+                    </span>
+                    <br />
+                    <span
+                      class="_summary_4bbb56"
+                    />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:192:26
+    190|     // 準備
+    191|     render(<SearchDialog {...props({ query: "画面" })} />);
+    192|     const input = screen.getByRole<HTMLInputElement>("combobox", { nam…
+       |                          ^
+    193|     input.setSelectionRange(input.value.length, input.value.length);
+    194|     // 実行
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  14 failed | 10 passed (24)
+   Start at  06:06:14
+   Duration  1.49s (tests 40%, environment 24%, setup 19%, import 10%, transform 6%, worker 1%)
+
