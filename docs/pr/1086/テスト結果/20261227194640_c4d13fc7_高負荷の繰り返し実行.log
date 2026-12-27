@@ -1,0 +1,329 @@
+# 負荷用のプロセス 20 本と同時に、対象のテストを 8 並列で実行する（8 コアの端末）
+$ cat run.sh
+#!/bin/bash
+# 負荷用のプロセス 20 本と同時に、対象のテストを 8 並列で、計 150 回（100 回 + 50 回）実行する
+cd ~/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-1085
+L=/tmp/claude-repro-1086/t/load; rm -f $L/r-*.log; P=/tmp/claude-repro-1086/venv/bin/python
+export PYTHONDONTWRITEBYTECODE=1 P L
+for i in $(seq 20); do timeout 1500 sh -c 'while :; do :; done' & B="$B $!"; done
+trap 'kill $B 2>/dev/null' EXIT
+sleep 20
+one() { l=$(cut -d' ' -f1 /proc/loadavg); s=$(date +%s); timeout -k 30 240 $P -m pytest -v -p no:cacheprovider "tests/integration/server/test_restart_session.py::$2" > $L/r-$1.log 2>&1; rc=$?
+echo "$1 $2 rc=$rc load=$l sec=$(( $(date +%s)-s ))"; }
+export -f one
+{ for i in $(seq 1 150); do [ $((i%3)) = 0 ] && t=_before_response || t=; echo "$i test_normal_when_usage_over_threshold$t"; done; } | xargs -P 8 -L 1 bash -c 'one $0 $1' > $L/result.txt
+echo done >> $L/result.txt
+
+# 1. 修正の前（2dca3e5f。途中で止めた）
+2 test_normal_when_usage_over_threshold rc=0 load=15.03 sec=20
+6 test_normal_when_usage_over_threshold_before_response rc=0 load=15.03 sec=21
+1 test_normal_when_usage_over_threshold rc=0 load=15.03 sec=21
+7 test_normal_when_usage_over_threshold rc=0 load=15.03 sec=21
+3 test_normal_when_usage_over_threshold_before_response rc=0 load=15.03 sec=24
+8 test_normal_when_usage_over_threshold rc=0 load=15.03 sec=24
+4 test_normal_when_usage_over_threshold rc=0 load=15.03 sec=26
+5 test_normal_when_usage_over_threshold rc=0 load=15.03 sec=29
+10 test_normal_when_usage_over_threshold rc=1 load=21.00 sec=10
+9 test_normal_when_usage_over_threshold_before_response rc=0 load=21.00 sec=12
+13 test_normal_when_usage_over_threshold rc=0 load=21.00 sec=19
+14 test_normal_when_usage_over_threshold rc=0 load=21.00 sec=21
+12 test_normal_when_usage_over_threshold_before_response rc=0 load=21.00 sec=24
+11 test_normal_when_usage_over_threshold rc=0 load=21.00 sec=24
+18 test_normal_when_usage_over_threshold_before_response rc=0 load=25.59 sec=17
+16 test_normal_when_usage_over_threshold rc=0 load=22.60 sec=20
+17 test_normal_when_usage_over_threshold rc=0 load=25.59 sec=19
+15 test_normal_when_usage_over_threshold_before_response rc=0 load=22.60 sec=25
+20 test_normal_when_usage_over_threshold rc=0 load=29.91 sec=12
+22 test_normal_when_usage_over_threshold rc=0 load=29.91 sec=13
+19 test_normal_when_usage_over_threshold rc=0 load=29.56 sec=15
+24 test_normal_when_usage_over_threshold_before_response rc=0 load=29.91 sec=12
+23 test_normal_when_usage_over_threshold rc=0 load=29.91 sec=12
+21 test_normal_when_usage_over_threshold_before_response rc=0 load=29.91 sec=17
+25 test_normal_when_usage_over_threshold rc=0 load=30.96 sec=15
+26 test_normal_when_usage_over_threshold rc=0 load=30.96 sec=16
+27 test_normal_when_usage_over_threshold_before_response rc=0 load=30.88 sec=12
+28 test_normal_when_usage_over_threshold rc=0 load=30.88 sec=14
+29 test_normal_when_usage_over_threshold rc=0 load=30.88 sec=16
+31 test_normal_when_usage_over_threshold rc=0 load=30.81 sec=17
+30 test_normal_when_usage_over_threshold_before_response rc=0 load=30.81 sec=19
+33 test_normal_when_usage_over_threshold_before_response rc=0 load=30.81 sec=16
+34 test_normal_when_usage_over_threshold rc=0 load=31.39 sec=15
+32 test_normal_when_usage_over_threshold rc=0 load=30.81 sec=22
+35 test_normal_when_usage_over_threshold rc=0 load=31.39 sec=17
+36 test_normal_when_usage_over_threshold_before_response rc=0 load=31.28 sec=16
+37 test_normal_when_usage_over_threshold rc=0 load=31.74 sec=16
+38 test_normal_when_usage_over_threshold rc=0 load=31.74 sec=15
+40 test_normal_when_usage_over_threshold rc=0 load=32.24 sec=18
+39 test_normal_when_usage_over_threshold_before_response rc=0 load=31.74 sec=22
+43 test_normal_when_usage_over_threshold rc=0 load=32.78 sec=16
+42 test_normal_when_usage_over_threshold_before_response rc=0 load=32.24 sec=21
+45 test_normal_when_usage_over_threshold_before_response rc=1 load=32.80 sec=14
+41 test_normal_when_usage_over_threshold rc=0 load=32.24 sec=23
+44 test_normal_when_usage_over_threshold rc=1 load=32.78 sec=18
+
+# 2. 起動の登録の競合だけを修正した後（43be1cff。途中で止めた）
+4 test_normal_when_usage_over_threshold rc=0 load=19.11 sec=14
+7 test_normal_when_usage_over_threshold rc=0 load=19.11 sec=15
+3 test_normal_when_usage_over_threshold_before_response rc=0 load=19.11 sec=15
+6 test_normal_when_usage_over_threshold_before_response rc=0 load=19.11 sec=16
+2 test_normal_when_usage_over_threshold rc=0 load=19.11 sec=16
+5 test_normal_when_usage_over_threshold rc=0 load=19.11 sec=16
+1 test_normal_when_usage_over_threshold rc=0 load=19.11 sec=17
+8 test_normal_when_usage_over_threshold rc=0 load=19.11 sec=21
+11 test_normal_when_usage_over_threshold rc=0 load=22.59 sec=12
+9 test_normal_when_usage_over_threshold_before_response rc=0 load=21.60 sec=14
+15 test_normal_when_usage_over_threshold_before_response rc=1 load=22.59 sec=13
+10 test_normal_when_usage_over_threshold rc=0 load=22.59 sec=16
+12 test_normal_when_usage_over_threshold_before_response rc=0 load=22.59 sec=17
+14 test_normal_when_usage_over_threshold rc=0 load=22.59 sec=17
+13 test_normal_when_usage_over_threshold rc=0 load=22.59 sec=18
+16 test_normal_when_usage_over_threshold rc=0 load=23.59 sec=14
+17 test_normal_when_usage_over_threshold rc=0 load=24.66 sec=10
+18 test_normal_when_usage_over_threshold_before_response rc=0 load=24.66 sec=12
+23 test_normal_when_usage_over_threshold rc=1 load=25.25 sec=9
+19 test_normal_when_usage_over_threshold rc=0 load=25.25 sec=13
+20 test_normal_when_usage_over_threshold rc=0 load=25.25 sec=14
+22 test_normal_when_usage_over_threshold rc=1 load=25.25 sec=13
+21 test_normal_when_usage_over_threshold_before_response rc=1 load=25.25 sec=15
+24 test_normal_when_usage_over_threshold_before_response rc=0 load=25.55 sec=13
+25 test_normal_when_usage_over_threshold rc=0 load=25.55 sec=15
+28 test_normal_when_usage_over_threshold rc=0 load=26.07 sec=13
+27 test_normal_when_usage_over_threshold_before_response rc=0 load=26.07 sec=13
+26 test_normal_when_usage_over_threshold rc=0 load=26.07 sec=16
+29 test_normal_when_usage_over_threshold rc=0 load=26.62 sec=17
+31 test_normal_when_usage_over_threshold rc=0 load=26.62 sec=15
+30 test_normal_when_usage_over_threshold_before_response rc=0 load=26.62 sec=18
+32 test_normal_when_usage_over_threshold rc=0 load=26.62 sec=16
+34 test_normal_when_usage_over_threshold rc=0 load=28.38 sec=12
+36 test_normal_when_usage_over_threshold_before_response rc=0 load=28.38 sec=14
+33 test_normal_when_usage_over_threshold_before_response rc=0 load=27.37 sec=18
+35 test_normal_when_usage_over_threshold rc=0 load=28.38 sec=16
+37 test_normal_when_usage_over_threshold rc=0 load=29.31 sec=14
+40 test_normal_when_usage_over_threshold rc=1 load=29.29 sec=13
+38 test_normal_when_usage_over_threshold rc=0 load=29.31 sec=17
+39 test_normal_when_usage_over_threshold_before_response rc=1 load=29.31 sec=17
+42 test_normal_when_usage_over_threshold_before_response rc=1 load=29.29 sec=17
+45 test_normal_when_usage_over_threshold_before_response rc=0 load=30.03 sec=12
+41 test_normal_when_usage_over_threshold rc=0 load=29.29 sec=20
+46 test_normal_when_usage_over_threshold rc=0 load=30.03 sec=12
+44 test_normal_when_usage_over_threshold rc=0 load=29.43 sec=19
+43 test_normal_when_usage_over_threshold rc=0 load=29.43 sec=23
+47 test_normal_when_usage_over_threshold rc=0 load=30.35 sec=14
+48 test_normal_when_usage_over_threshold_before_response rc=0 load=30.35 sec=14
+53 test_normal_when_usage_over_threshold rc=1 load=31.35 sec=11
+54 test_normal_when_usage_over_threshold_before_response rc=1 load=31.35 sec=9
+49 test_normal_when_usage_over_threshold rc=0 load=31.12 sec=16
+50 test_normal_when_usage_over_threshold rc=0 load=31.12 sec=16
+
+# 3. 応答の始まりと判定の競合も修正した後（e7f9bead。以後の commit は docs のみ）
+1 test_normal_when_usage_over_threshold rc=0 load=21.10 sec=17
+3 test_normal_when_usage_over_threshold_before_response rc=0 load=21.10 sec=17
+7 test_normal_when_usage_over_threshold rc=0 load=21.10 sec=20
+2 test_normal_when_usage_over_threshold rc=0 load=21.10 sec=21
+5 test_normal_when_usage_over_threshold rc=0 load=21.10 sec=21
+8 test_normal_when_usage_over_threshold rc=0 load=21.10 sec=24
+6 test_normal_when_usage_over_threshold_before_response rc=0 load=21.10 sec=25
+4 test_normal_when_usage_over_threshold rc=0 load=21.10 sec=31
+9 test_normal_when_usage_over_threshold_before_response rc=0 load=26.45 sec=21
+11 test_normal_when_usage_over_threshold rc=0 load=26.45 sec=19
+10 test_normal_when_usage_over_threshold rc=0 load=26.45 sec=24
+12 test_normal_when_usage_over_threshold_before_response rc=0 load=27.85 sec=22
+13 test_normal_when_usage_over_threshold rc=0 load=27.85 sec=22
+14 test_normal_when_usage_over_threshold rc=0 load=27.85 sec=21
+15 test_normal_when_usage_over_threshold_before_response rc=0 load=27.85 sec=22
+19 test_normal_when_usage_over_threshold rc=0 load=30.61 sec=17
+18 test_normal_when_usage_over_threshold_before_response rc=0 load=30.61 sec=20
+17 test_normal_when_usage_over_threshold rc=0 load=30.61 sec=21
+16 test_normal_when_usage_over_threshold rc=0 load=29.97 sec=31
+20 test_normal_when_usage_over_threshold rc=0 load=31.36 sec=19
+21 test_normal_when_usage_over_threshold_before_response rc=0 load=31.36 sec=22
+23 test_normal_when_usage_over_threshold rc=0 load=31.81 sec=22
+22 test_normal_when_usage_over_threshold rc=0 load=31.36 sec=25
+25 test_normal_when_usage_over_threshold rc=0 load=32.51 sec=20
+24 test_normal_when_usage_over_threshold_before_response rc=0 load=32.51 sec=22
+27 test_normal_when_usage_over_threshold_before_response rc=0 load=33.35 sec=24
+26 test_normal_when_usage_over_threshold rc=0 load=32.51 sec=29
+30 test_normal_when_usage_over_threshold_before_response rc=0 load=33.88 sec=24
+29 test_normal_when_usage_over_threshold rc=0 load=33.35 sec=28
+28 test_normal_when_usage_over_threshold rc=0 load=33.35 sec=35
+31 test_normal_when_usage_over_threshold rc=0 load=33.88 sec=31
+33 test_normal_when_usage_over_threshold_before_response rc=0 load=35.22 sec=28
+32 test_normal_when_usage_over_threshold rc=0 load=35.22 sec=33
+35 test_normal_when_usage_over_threshold rc=0 load=38.46 sec=28
+34 test_normal_when_usage_over_threshold rc=0 load=36.32 sec=30
+36 test_normal_when_usage_over_threshold_before_response rc=0 load=39.86 sec=30
+37 test_normal_when_usage_over_threshold rc=0 load=39.86 sec=34
+38 test_normal_when_usage_over_threshold rc=0 load=41.07 sec=33
+39 test_normal_when_usage_over_threshold_before_response rc=0 load=41.07 sec=29
+40 test_normal_when_usage_over_threshold rc=0 load=41.85 sec=35
+41 test_normal_when_usage_over_threshold rc=0 load=42.50 sec=37
+43 test_normal_when_usage_over_threshold rc=0 load=43.99 sec=37
+42 test_normal_when_usage_over_threshold_before_response rc=0 load=42.50 sec=40
+46 test_normal_when_usage_over_threshold rc=0 load=48.05 sec=26
+45 test_normal_when_usage_over_threshold_before_response rc=0 load=48.05 sec=31
+44 test_normal_when_usage_over_threshold rc=0 load=46.31 sec=38
+47 test_normal_when_usage_over_threshold rc=0 load=48.05 sec=34
+48 test_normal_when_usage_over_threshold_before_response rc=0 load=52.98 sec=32
+49 test_normal_when_usage_over_threshold rc=0 load=53.54 sec=31
+52 test_normal_when_usage_over_threshold rc=0 load=54.99 sec=27
+51 test_normal_when_usage_over_threshold_before_response rc=0 load=54.38 sec=28
+50 test_normal_when_usage_over_threshold rc=0 load=54.38 sec=36
+53 test_normal_when_usage_over_threshold rc=0 load=54.99 sec=34
+54 test_normal_when_usage_over_threshold_before_response rc=0 load=54.99 sec=34
+59 test_normal_when_usage_over_threshold rc=0 load=56.41 sec=19
+55 test_normal_when_usage_over_threshold rc=0 load=55.15 sec=39
+56 test_normal_when_usage_over_threshold rc=0 load=56.49 sec=31
+57 test_normal_when_usage_over_threshold_before_response rc=0 load=56.61 sec=31
+58 test_normal_when_usage_over_threshold rc=0 load=56.41 sec=33
+60 test_normal_when_usage_over_threshold_before_response rc=0 load=57.09 sec=28
+62 test_normal_when_usage_over_threshold rc=0 load=56.85 sec=22
+61 test_normal_when_usage_over_threshold rc=0 load=56.85 sec=28
+64 test_normal_when_usage_over_threshold rc=0 load=57.29 sec=23
+65 test_normal_when_usage_over_threshold rc=0 load=57.29 sec=28
+67 test_normal_when_usage_over_threshold rc=0 load=57.62 sec=23
+69 test_normal_when_usage_over_threshold_before_response rc=0 load=57.62 sec=24
+63 test_normal_when_usage_over_threshold_before_response rc=0 load=57.29 sec=44
+66 test_normal_when_usage_over_threshold_before_response rc=0 load=57.42 sec=36
+70 test_normal_when_usage_over_threshold rc=0 load=57.62 sec=28
+68 test_normal_when_usage_over_threshold rc=0 load=57.62 sec=38
+73 test_normal_when_usage_over_threshold rc=0 load=55.39 sec=19
+71 test_normal_when_usage_over_threshold rc=0 load=57.01 sec=34
+75 test_normal_when_usage_over_threshold_before_response rc=0 load=55.42 sec=16
+72 test_normal_when_usage_over_threshold_before_response rc=0 load=55.77 sec=31
+74 test_normal_when_usage_over_threshold rc=0 load=55.20 sec=30
+77 test_normal_when_usage_over_threshold rc=0 load=55.42 sec=25
+80 test_normal_when_usage_over_threshold rc=0 load=54.82 sec=18
+78 test_normal_when_usage_over_threshold_before_response rc=0 load=55.07 sec=24
+76 test_normal_when_usage_over_threshold rc=0 load=55.42 sec=35
+79 test_normal_when_usage_over_threshold rc=0 load=54.82 sec=29
+82 test_normal_when_usage_over_threshold rc=0 load=54.04 sec=23
+86 test_normal_when_usage_over_threshold rc=0 load=52.96 sec=18
+83 test_normal_when_usage_over_threshold rc=0 load=53.13 sec=28
+81 test_normal_when_usage_over_threshold_before_response rc=0 load=54.04 sec=38
+87 test_normal_when_usage_over_threshold_before_response rc=0 load=53.37 sec=19
+84 test_normal_when_usage_over_threshold_before_response rc=0 load=53.13 sec=33
+85 test_normal_when_usage_over_threshold rc=0 load=52.96 sec=30
+89 test_normal_when_usage_over_threshold rc=0 load=52.70 sec=20
+88 test_normal_when_usage_over_threshold rc=0 load=52.70 sec=27
+93 test_normal_when_usage_over_threshold_before_response rc=0 load=52.31 sec=16
+90 test_normal_when_usage_over_threshold_before_response rc=0 load=52.34 sec=21
+91 test_normal_when_usage_over_threshold rc=0 load=52.34 sec=26
+95 test_normal_when_usage_over_threshold rc=0 load=52.05 sec=19
+94 test_normal_when_usage_over_threshold rc=0 load=52.05 sec=26
+92 test_normal_when_usage_over_threshold rc=0 load=52.34 sec=32
+96 test_normal_when_usage_over_threshold_before_response rc=0 load=52.05 sec=28
+97 test_normal_when_usage_over_threshold rc=0 load=53.65 sec=30
+100 test_normal_when_usage_over_threshold rc=0 load=54.71 sec=21
+98 test_normal_when_usage_over_threshold rc=0 load=52.47 sec=30
+102 test_normal_when_usage_over_threshold_before_response rc=0 load=54.33 sec=17
+99 test_normal_when_usage_over_threshold_before_response rc=0 load=52.47 sec=34
+101 test_normal_when_usage_over_threshold rc=0 load=54.71 sec=26
+103 test_normal_when_usage_over_threshold rc=0 load=54.33 sec=24
+105 test_normal_when_usage_over_threshold_before_response rc=0 load=52.78 sec=24
+104 test_normal_when_usage_over_threshold rc=0 load=53.98 sec=34
+108 test_normal_when_usage_over_threshold_before_response rc=0 load=52.48 sec=26
+107 test_normal_when_usage_over_threshold rc=0 load=52.48 sec=28
+111 test_normal_when_usage_over_threshold_before_response rc=0 load=51.26 sec=21
+106 test_normal_when_usage_over_threshold rc=0 load=52.48 sec=32
+109 test_normal_when_usage_over_threshold rc=0 load=51.80 sec=27
+110 test_normal_when_usage_over_threshold rc=0 load=51.80 sec=29
+112 test_normal_when_usage_over_threshold rc=0 load=50.80 sec=19
+113 test_normal_when_usage_over_threshold rc=0 load=50.80 sec=33
+119 test_normal_when_usage_over_threshold rc=0 load=51.53 sec=26
+118 test_normal_when_usage_over_threshold rc=0 load=52.28 sec=28
+115 test_normal_when_usage_over_threshold rc=0 load=52.28 sec=33
+120 test_normal_when_usage_over_threshold_before_response rc=0 load=50.85 sec=23
+114 test_normal_when_usage_over_threshold_before_response rc=0 load=50.73 sec=37
+116 test_normal_when_usage_over_threshold rc=0 load=52.28 sec=35
+117 test_normal_when_usage_over_threshold_before_response rc=0 load=52.28 sec=34
+122 test_normal_when_usage_over_threshold rc=0 load=49.22 sec=15
+124 test_normal_when_usage_over_threshold rc=0 load=49.22 sec=19
+127 test_normal_when_usage_over_threshold rc=0 load=49.44 sec=16
+121 test_normal_when_usage_over_threshold rc=0 load=49.41 sec=26
+126 test_normal_when_usage_over_threshold_before_response rc=0 load=49.44 sec=22
+128 test_normal_when_usage_over_threshold rc=0 load=49.44 sec=21
+123 test_normal_when_usage_over_threshold_before_response rc=0 load=49.22 sec=26
+125 test_normal_when_usage_over_threshold rc=0 load=49.22 sec=27
+129 test_normal_when_usage_over_threshold_before_response rc=0 load=49.31 sec=17
+130 test_normal_when_usage_over_threshold rc=0 load=48.57 sec=17
+132 test_normal_when_usage_over_threshold_before_response rc=0 load=48.57 sec=21
+133 test_normal_when_usage_over_threshold rc=0 load=47.56 sec=16
+134 test_normal_when_usage_over_threshold rc=0 load=47.56 sec=21
+131 test_normal_when_usage_over_threshold rc=0 load=48.57 sec=26
+141 test_normal_when_usage_over_threshold_before_response rc=0 load=45.65 sec=17
+135 test_normal_when_usage_over_threshold_before_response rc=0 load=47.56 sec=37
+139 test_normal_when_usage_over_threshold rc=0 load=46.49 sec=22
+137 test_normal_when_usage_over_threshold rc=0 load=46.71 sec=35
+142 test_normal_when_usage_over_threshold rc=0 load=45.12 sec=20
+138 test_normal_when_usage_over_threshold_before_response rc=0 load=46.10 sec=31
+140 test_normal_when_usage_over_threshold rc=0 load=46.49 sec=27
+136 test_normal_when_usage_over_threshold rc=0 load=46.71 sec=41
+145 test_normal_when_usage_over_threshold rc=0 load=44.38 sec=13
+144 test_normal_when_usage_over_threshold_before_response rc=0 load=44.38 sec=14
+143 test_normal_when_usage_over_threshold rc=0 load=44.38 sec=18
+147 test_normal_when_usage_over_threshold_before_response rc=0 load=44.02 sec=16
+148 test_normal_when_usage_over_threshold rc=0 load=44.02 sec=22
+146 test_normal_when_usage_over_threshold rc=0 load=44.38 sec=25
+149 test_normal_when_usage_over_threshold rc=0 load=44.02 sec=24
+150 test_normal_when_usage_over_threshold_before_response rc=0 load=44.02 sec=26
+done
+
+# 修正の前の fail の出力（1 の 10 回目）
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/claude-repro-1086/venv/bin/python
+rootdir: ~/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-1085
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 1 item
+
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_normal_when_usage_over_threshold _____________________
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-5297/test_normal_when_usage_over_th0'), allowed=PosixPat...x7b09a1af10d0>, servers=[<workspace_fixtures.McpServer object at 0x7b09a1af1040>], port=27592, waits_first_answer=True)
+balancer_api = FakeBalancerApi(accounts=[{'account': 'A', 'unavailableReason': 'five_hour_over_threshold'}, {'account': 'B', 'unavailableReason': None}], requests=['/accounts'], server=<http.server.ThreadingHTTPServer object at 0x7b09a1ae9dc0>)
+webhook = FakeWebhook(status=200, delay_sec=0.0, requests=[{'query': {'wait': ['true']}, 'body': {'content': '家計簿: 停止しました（利用枠の残り... (https://github.com/shuhei1101/mindstella, 1.0)'}], server=<http.server.ThreadingHTTPServer object at 0x7b09a1ae9550>)
+
+    def test_normal_when_usage_over_threshold(
+        session_world: SessionWorld, balancer_api: FakeBalancerApi, webhook: FakeWebhook
+    ) -> None:
+        """応答の終了を待って止め、usage_threshold で通知してから前の会話を引き継いで再起動する（正常系）。"""
+        # 準備（応答の途中で、再起動した後はしきい値の下のアカウント B を借りる）
+        world = session_world
+        config_dir = world.root / "account"
+        world.set_claude_mode("responding:2")
+        world.set_balancer_accounts("A", "B")
+        balancer_api.accounts = [
+            {"account": "A", "unavailableReason": "five_hour_over_threshold"},
+            {"account": "B", "unavailableReason": None},
+        ]
+        world.write_home_settings(f"claude_balancer:\n  url: {balancer_api.url}\n")
+        world.start(
+            {
+                "CLAUDE_CONFIG_DIR": str(config_dir),
+                USAGE_WATCH_INTERVAL_ENV: str(USAGE_WATCH_INTERVAL_SEC),
+                **_webhook_env(world, webhook),
+            }
+        )
+        workspace_id, _session_id, first_claude = _running(world)
+        _transcript(config_dir, world.folder(), first_claude)
+        # 実行（見回りが契機 usage_threshold で再起動する）
+        wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
+        wait_until(
+            lambda: (
+                (current := world.read_session(workspace_id))
+                and current["status"] == "running"
+                and current["balancer_account"] == "B"
+            ),
+            timeout=RESTARTED_WAIT_SEC,
+        )
+        # 検証
+        stopped, exited = world.wait_exit_after_stop()
+>       assert stopped is not None
+E       assert None is not None
+
+tests/integration/server/test_restart_session.py:299: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold
+============================== 1 failed in 8.91s ===============================
