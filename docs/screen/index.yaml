@@ -37,4 +37,6 @@ items:
   - page: SCR-489-28.tsx.yaml
     summary: "ワークスペースの設定（題名・説明・関連する場所・保持する回数・音声入力）を書き換える別の画面"
   - page: SCR-797-1.tsx.yaml
-    summary: "ローカルルール（CLAUDE.local.md）を表示・編集し、ワークスペースルール（CLAUDE.md）を表示する右のペイン"
+    summary: "適用されている CLAUDE.md 1 件の本文とコメントを表示・編集する右のペイン"
+  - page: SCR-1082-1.tsx.yaml
+    summary: セッションに適用される CLAUDE.md を適用範囲ごとに並べる「CLAUDE.md」タブの画面

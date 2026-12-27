@@ -376,6 +376,13 @@ states:
         value: voice-failed
       - name: detail
         value: 文字起こしできませんでした。もう一度お試しください。
+  - name: ImportedClaudeMd
+    description: CLAUDE.md が取り込むファイルへのコメント。ラベルは「coding-rules.md へのコメント」
+    args:
+      - name: target
+        value: claude-md:/home/u/repo/docs/coding-rules.md
+      - name: targetName
+        value: coding-rules.md
 lead: 詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に置く、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン。選んだ箇所を添えられ、溜めた結果を入力の近くに出す。
 test_file: tests/integration/storybook_react/test_send_form_stories.py
 args:
@@ -383,7 +390,7 @@ args:
     type: string
     required: false
     default: なし（項目を指さないコメント）
-    description: コメントを向ける項目の ID か、ローカルルールを指す `local-rule`・ワークスペースルールを指す `workspace-rule`。ラベル「{ID} へのコメント」に等幅で出し、`local-rule` は「CLAUDE.local.md へのコメント」、`workspace-rule` は「CLAUDE.md へのコメント」にする。無いときはラベルを見せず、読み上げの名前「項目を指さないコメント」だけを持つ
+    description: コメントを向ける項目の ID か、ローカルルールを指す `local-rule`・ワークスペースルールを指す `workspace-rule`・ほかの CLAUDE.md を指す `claude-md:{実体の絶対パス}`。ラベル「{ID} へのコメント」に等幅で出し、`local-rule` は「CLAUDE.local.md へのコメント」、`workspace-rule` は「CLAUDE.md へのコメント」、ほかの CLAUDE.md は `targetName` を使用して「{ファイル名} へのコメント」にする。無いときはラベルを見せず、読み上げの名前「項目を指さないコメント」だけを持つ
   - name: loc
     type: object
     required: false
@@ -467,6 +474,12 @@ args:
     required: false
     default: なし（要素を参照させない）
     description: 部品の `form` 要素の ref。使用する側が、レビューに追加した後のフォーカスを `focusAfterAdded` で移動するのに使用する
+  - name: targetName
+    type: string
+    required: false
+    default: なし（`target` から決める）
+    enabled_when: '`target` を指定した場合'
+    description: ラベルに出す向け先の名前。CLAUDE.md へ向ける場合に、使用する側が一覧の `path` のファイル名を指定する
 events:
   - name: 溜める
     when: 「レビューに追加」を押したときと、入力欄で Ctrl+Enter（macOS は Cmd+Enter）を押したとき。`status` が `saving` の間は発火しない
