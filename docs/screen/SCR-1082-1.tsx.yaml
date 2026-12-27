@@ -33,7 +33,7 @@ elements:
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まった際
-        restore_on: タブを移って戻った際・戻る・進むで戻った際
+        restore_on: タブを移って戻った際・戻る・進むで戻った際・再読み込みした際
     visible_when: 常時
   - name: 適用範囲の見出し
     kind: heading
