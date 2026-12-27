@@ -25,3 +25,9 @@ confirmations:
     decided_by: thumbs_up
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065297510
+  - topic: 通知が届かなかった場合に入力をやり直すまでの時間
+    decision: 最大で約 2 分にする（30 秒ごとに見回る。推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: bff2079b64889e77b373be3f409f911e48fba2da
+    thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065453151

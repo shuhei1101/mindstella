@@ -78,7 +78,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T08:00:35.222395+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T09:20:44.875800+00:00'
   - process: ドキュメント修正
     status: todo
     note: コマンド.mark.md・プレビューを見る.mark.md・セットアップ手順-Discordに通知する.md
