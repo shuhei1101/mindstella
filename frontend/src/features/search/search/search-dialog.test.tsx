@@ -20,12 +20,12 @@ const index = buildIndex({
 const props = (patch: Partial<Parameters<typeof SearchDialog>[0]> = {}) => ({ index, lookup: sampleRecordLookup, query: "", onQueryChange: vi.fn(), onOpen: vi.fn(), onClose: vi.fn(), ...patch });
 
 /** scrollIntoView を呼ばれた要素と引数。jsdom は scrollIntoView を持たないため、呼び出しのみを受ける */
-const scrolled = vi.fn<(target: Element, options: unknown) => void>();
+const scrolled = vi.fn<(call: { target: Element; options: unknown }) => void>();
 
 beforeEach(() => {
   scrolled.mockClear();
   Element.prototype.scrollIntoView = function scrollIntoView(this: Element, options?: unknown) {
-    scrolled(this, options);
+    scrolled({ target: this, options });
   };
 });
 
@@ -118,8 +118,8 @@ describe("SearchDialog", () => {
     const option = screen.getByRole("option", { selected: true });
     expect(option).toHaveTextContent(selected);
     expect(scrolled).toHaveBeenCalledTimes(keys.length);
-    expect(scrolled).toHaveBeenLastCalledWith(option, { block: "nearest" });
-    expect(scrolled.mock.calls.map(([, options]) => options)).toEqual(keys.map(() => ({ block: "nearest" })));
+    expect(scrolled).toHaveBeenLastCalledWith({ target: option, options: { block: "nearest" } });
+    expect(scrolled.mock.calls.map(([call]) => call.options)).toEqual(keys.map(() => ({ block: "nearest" })));
   });
 
   // 候補も結果も無い場合の矢印（正常系）

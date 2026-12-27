@@ -2,7 +2,7 @@
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { rem, TextInput } from "@mantine/core";
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon, StatusMark } from "@/shared/components/icon";
 import { ModalFrame } from "@/shared/components/modal-frame";
@@ -54,9 +54,11 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     setSeenQuery(query);
     setDraft(query);
   }
-  /** 確定した検索の言葉を通知する */
+  const resultsRef = useRef<HTMLDivElement>(null);
+  /** 確定した検索の言葉を通知し、選択と一覧を先頭に戻す */
   const changeQuery = (value: string): void => {
     setActive(0);
+    if (resultsRef.current !== null) resultsRef.current.scrollTop = 0;
     onQueryChange(value);
   };
   // 検索の言葉は、ポータルの中に付いた時点でフォーカスを配置する（画面設計の autofocus）
@@ -86,7 +88,10 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((current) => Math.max(0, Math.min(total - 1, current + (event.key === "ArrowDown" ? 1 : -1))));
+      const next = Math.max(0, Math.min(total - 1, position + (event.key === "ArrowDown" ? 1 : -1)));
+      setActive(next);
+      // 端の行で選択が変わらない場合も、選択中の行を表示範囲に入れる
+      resultsRef.current?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && selectedFilter !== undefined) {
       event.preventDefault();
       applyFilter(selectedFilter);
@@ -108,6 +113,9 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
           aria-label="検索キーワード"
           placeholder="ID・タイトル・本文で検索"
           autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={total > 0}
           aria-controls={total === 0 ? undefined : "search-results"}
           aria-activedescendant={selectedFilter !== undefined ? filterOptionId(selectedFilter) : selected === undefined ? undefined : optionId(selected)}
           className={classes.field}
@@ -136,7 +144,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
         {query.trim() === "" ? "ID・タイトル・本文で、すべての項目を検索します。" : total === 0 ? "該当する項目はありません。別の条件を試してください。" : ""}
       </p>
       {total === 0 ? null : (
-        <div id="search-results" role="listbox" aria-label="検索の結果" className={classes.results}>
+        <div ref={resultsRef} id="search-results" role="listbox" aria-label="検索の結果" className={classes.results}>
           {filters.length === 0 ? null : (
             <div role="group" aria-label="絞り込みをオンにする">
               <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
