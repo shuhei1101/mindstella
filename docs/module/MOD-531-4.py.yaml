@@ -698,7 +698,7 @@ functions:
         summary: 子の Claude の出来事は、どの状態も変えずに記録する処理を終える
         condition: '`_is_child_claude` が真。応答の始まりを待つ記録と入力の状況がある。`parametrize`: `session_start`（`source: startup`）/ `session_end`（`reason: other`）/ `prompt_submit` / `stop` / `stop_failure`（`error: rate_limit`）/ `interrupt`（`source: user`）'
         mock: '`_is_child_claude`・`_start_thread`・`notify.notify_stopped`'
-        expected: どれも `child_claude` を返却する。`session.json` と入力の状況の中身が呼ぶ前と同じで、応答の段階が `responding` のまま。`_start_thread` と `notify_stopped` が呼ばれず、`mindstella.session.child_claude_ignored` のログが 11 行あり、その行が出来事と、登録済み・要求の PID を持つ
+        expected: どれも `child_claude` を返却する。`session.json` と入力の状況の中身が呼ぶ前と同じで、応答の段階が `responding` のまま。`_start_thread` と `notify_stopped` が呼ばれず、`mindstella.session.child_claude_ignored` のログが 1 行あり、その行が出来事と、登録済み・要求の PID を持つ
       - name: test_record_event_when_child_claude_started_while_idle
         case: 正常
         summary: 子の Claude の起動では、応答の始まりを待ち始めない
