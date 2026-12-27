@@ -6257,3 +6257,15 @@ files:
   tags:
   - topic:pr
   - pr:1098
+- path: 1098/サーバー.mark.md
+  name: 'PR #1098 サーバーの計画書'
+  description: 'PR #1098「MindStella のセッションの中で起動した別の Claude が、起動元のセッションの記録と処理に影響しないようにする」のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1098
+- path: 1098/要件.mark.md
+  name: 'PR #1098 要件と変更箇所の由来'
+  description: 'PR #1098「MindStella のセッションの中で起動した別の Claude が、起動元のセッションの記録と処理に影響しないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1098

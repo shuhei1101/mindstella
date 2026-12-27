@@ -1,0 +1,49 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: MindStella のセッションの中で起動した別の Claude には、起動元向けの再開の状況を注入せず、起動元の記録と前回参照した時点も変えない場面を追加
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: changed
+    detail: MindStella のセッションの中で起動した別の Claude が終了しても、起動元は起動中のままで、停止の通知を送信しない場面を追加
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: MindStella のセッションの中で起動した別の Claude が利用上限に達しても、起動元のセッションを再起動しない場面を追加
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 起動したセッションの登録が、変更する記録の処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 端末から起動したセッションの登録が、変更する記録の処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: 停止の途中の終了の記録が、変更する記録の処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 動いていないセッションの判定が、応答の途中かの記録と入力の状況を参照する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 起動と再開の注入と、応答の記録が、変更する処理を使用する
+    depends_on: []
+scope_out:
+  - item: tmux の貼り付け用のバッファーの衝突の解消
+    reason: '事象が異なり、PR #1082 で対応中。同じ設計書と sessions.py を変更するため、後にマージする側が先の側に合わせる'
+    plan: '#1077'
+  - item: 過去に書き換わった session.json の自動の復旧
+    reason: 発生した 1 件は手動で復旧済みであり、修正の後は同じ書き換えが発生しないため対応しない
+    plan: none
+docs: []
