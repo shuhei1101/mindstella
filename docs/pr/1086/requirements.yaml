@@ -1,0 +1,76 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: new
+    detail: 取り込んでいないコメントがあるのに動いていないセッションを常駐サーバーが見つけて動かし、動かせない場合は利用者に通知する
+    depends_on:
+      - docs/scenario/SC-489-3.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: changed
+    detail: 端末の負荷が高い場合や、端末の画面をさかのぼって表示している場合も、送信したコメントの通知が届く。届かなかった場合は後で入力がやり直される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: コメントを入力した直後で、応答がまだ始まっていない場合も、応答の終了を待ってから再起動する（原因の特定の結果、実装を修正する場合）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: following
+    detail: 停止の前に応答の終了を待つ条件を、再起動と合わせる
+    depends_on:
+      - docs/scenario/SC-582-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: following
+    detail: 動いているのに動かせないセッションの通知を、停止の通知と区別する
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: run_only
+    detail: 再接続のコマンドの入力が、変更する入力の処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 起動の最初の入力が、変更する入力の処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 重なった ID の通知の入力が、変更する入力の処理を使用する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 送信したコメントの取り込みが、変更する入力の処理から始まる
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: ホームの設定に貼り付けの上限を追加し、応答の終了を待つ条件と見回りの説明を合わせる
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 入力できなかった場合に、常駐サーバーが入力をやり直すことを追加する
+    status: todo
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: セッションを動かせない場合に届く通知を追加する
+    status: todo
+  - page: docs/scenario/index.yaml
+    new: false
+    change: 新設する単一ユースケースの行を追加する
+    status: todo
+scope_out:
+  - item: tmux の貼り付け用のバッファーの衝突の解消
+    reason: 'PR #1082 で対応中。同じ関数を変更するため、後にマージする側が先の側に合わせる'
+    plan: '#1077'
+  - item: 別の結合テストの間欠的な fail
+    reason: 対象のテストと事象が異なる
+    plan: '#575'
+  - item: LLM のエージェントによる止まったセッションの救助
+    reason: 記録と画面の条件で判定でき、LLM の判断を必要としないため対応しない
+    plan: none
