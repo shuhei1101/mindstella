@@ -122,35 +122,51 @@ docs:
   - page: docs/scenario/SC-797-1.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、ペインを開く操作を CLAUDE.md のタブに変更し、以前の URL を開くシナリオと、上のフォルダなどの CLAUDE.md を編集・保存するシナリオ（権限が無い場合と、リンクを残して実体に書き込む場合を含む）を追加'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-825-1.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md のタブで開いたファイルのパスをコピーするシナリオに変更'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-489-43.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、上のフォルダとユーザーの CLAUDE.md へのコメントを取り込むシナリオを追加'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-489-47.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、上のフォルダ・ユーザーなどの CLAUDE.md へコメントするシナリオを追加'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-489-44.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-489-45.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-489-3.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/scenario/SC-489-5.yaml
     new: false
     change: 'PR #1076 のマージの後、データ設計の着手の前に、スレッドから CLAUDE.md を開く先の変更に追随'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     change: 許可するホスト名から受け付ける操作に編集の保存を追記し、端末全体の Claude Code に影響する CLAUDE.md も編集できるため、外部のエンドポイントの認証が必要なことを追記
     status: todo

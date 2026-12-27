@@ -1097,6 +1097,66 @@ scenarios:
       - ワークスペースの直下の CLAUDE.md が、原本を指すシンボリックリンクのままである
       - TH-1 の最後の書き込みが、書き換えた決まりと commit を示す AI の返信で、TH-1 が取り込み済みである
     test: test_normal_when_workspace_rule_comment
+  - name: 正常シナリオ（上のフォルダとユーザーの CLAUDE.md へのコメントを取り込む）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、取り込み待ちのスレッドの一覧・スレッドの取得・ファイルの書き換え・`reply`・手番を返す直前の commit を、決めた引数で順に再生する。原本のリポジトリは、一時のフォルダに作った Git の配信元にする
+      - name: CLAUDE.md
+        description: 決まり R1「資料は図を先に置く」を持つファイル
+        notes: '`parametrize`: 原本のリポジトリの文書を指すリンクの、上のフォルダの CLAUDE.md / Git で管理していない、ユーザーの CLAUDE.md'
+      - name: 作成済みのワークスペース
+        description: CLAUDE.md が適用されるワークスペース。向けた先がその CLAUDE.md のオープンのスレッド TH-1 を持つ
+        notes: TH-1 の書き込みは、箇所が R1 の「図を先に置く」で本文が `表を先にする` の 1 件。AI の未読で、取り込んでいない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+        participant FS as 向けた先のファイルの実体
+
+        CC->>SV: スレッドの取得
+        SV-->>CC: 向けた先のファイルの絶対パスと実体のパスと、箇所を持つ書き込み
+        CC->>FS: 管理方法に沿って R1 を書き換える（原本は直コミット、Git の管理外は直接の書き換え）
+        CC->>SV: 返信する（書き換えたファイルと決まり）
+        CC->>SV: 手番を返す直前の commit
+      ```
+
+      <!-- /map -->
+    expected:
+      - スレッドの取得の応答から、向けた先のファイルの絶対パスと、リンクの場合は実体のパスが分かる
+      - 実体のファイルの R1 の決まりが「資料は表を先に置く」になる。原本の場合は、原本のリポジトリの直コミットのブランチに commit が 1 つ増える
+      - シンボリックリンクだった CLAUDE.md が、同じ実体を指すリンクのままである
+      - ワークスペースの直下の CLAUDE.md と CLAUDE.local.md が、取り込む前と同じである
+      - TH-1 の最後の書き込みが、書き換えたファイルと決まりを示す AI の返信で、TH-1 が取り込み済みである
+    test: test_normal_when_outside_claude_md_comment
+  - name: 異常シナリオ（向けた先の CLAUDE.md が無くなった後にコメントを取り込む）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーを起動し、取り込み待ちのスレッドの一覧・スレッドの取得・`reply`・手番を返す直前の commit を、決めた引数で順に再生する
+      - name: 作成済みのワークスペース
+        description: 向けた先が上のフォルダの CLAUDE.md のオープンのスレッド TH-1 を持つ
+        notes: TH-1 を送信した後に、その CLAUDE.md が削除されている
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+
+        CC->>SV: スレッドの取得
+        SV-->>CC: 書き込みと、向けた先のファイルが見つからないこと
+        CC->>SV: 返信する（ファイルが見つからないこと）
+        CC->>SV: 手番を返す直前の commit
+      ```
+
+      <!-- /map -->
+    expected:
+      - スレッドの取得が失敗せず、書き込みの本文と、向けた先のファイルが見つからないことが分かる
+      - ファイルが作成されず、TH-1 の最後の書き込みが、ファイルが見つからないことを伝える AI の返信である
+    test: test_error_when_target_claude_md_missing
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を まとめて読み込み、記録に反映し、返信するか取り込み済みにし、話が済んだスレッドをクローズにしてから commit し、手番を返す前に、その回にしたことと利用者が次にすることのうち返信で伝えていないものがあれば、新規の報告のスレッド 1 件で伝える単一ユースケース。'
 issue: 67
 primary_actor: MindStella のセッション
