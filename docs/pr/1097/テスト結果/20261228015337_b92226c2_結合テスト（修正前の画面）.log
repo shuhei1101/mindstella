@@ -1,0 +1,485 @@
+$ pytest tests/integration/preview/test_spa_open.py -k view_switched -v -n 3 -p no:cacheprovider
+# このコミットのコピーの preview/spa/ を、develop（eef2448b）のビルドの出力に置き換えて実行した
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+rootdir: /tmp/before1097
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 3/3 workers
+3 workers [6 items]
+
+scheduling tests via LoadScheduling
+
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-tasks-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-table] 
+[gw0] [ 16%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-tasks-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-decisions-table] 
+[gw2] [ 33%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-cards] 
+[gw1] [ 50%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-cards] 
+[gw0] [ 66%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-decisions-table] 
+[gw2] [ 83%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-cards] 
+[gw1] [100%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-cards] 
+
+=================================== FAILURES ===================================
+_______ test_normal_when_view_switched_with_board[chromium-tasks-table] ________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23506/w/mindstella-workspace-5e652c/?tab=tasks&view=table'>
+write_preview = <function write_preview.<locals>._write at 0x7eeda2831f30>
+make_item = <function make_item.<locals>._make at 0x7eeda2832140>
+case = SwitchedList(tab='tasks', label='タスク', view='table', view_name='表', area='main div:has(> table)', items=<function <lambda> at 0x7eeda12bf5e0>, left=40, next_left=20)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(
+                SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+            ),
+            pytest.param(
+                SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+                id="decisions-table",
+            ),
+            pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+            pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+            pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+            pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+        ],
+    )
+    def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+        """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+        # 準備
+        block_web_fonts(page)
+        page.set_viewport_size(MOVE_SIZE)
+        open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+        scroll_area_to(page, case.area, 300, case.left)
+        _switch_view(page, "ボード")
+        scroll_area_to(page, BOARD_AREA, 150, 60)
+        # 実行・検証（元の表示形式に戻す）
+        _switch_view(page, case.view_name)
+>       wait_area_position(page, case.area, 300, case.left)
+
+tests/integration/preview/test_spa_open.py:5090: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/preview_body_scroll_helpers.py:164: in wait_area_position
+    page.wait_for_function(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7eeda12530e0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7eeda1577ed0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+________ test_normal_when_view_switched_with_board[chromium-docs-table] ________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:25627/w/mindstella-workspace-cf6c55/?tab=docs&view=table'>
+write_preview = <function write_preview.<locals>._write at 0x703c44e9cf60>
+make_item = <function make_item.<locals>._make at 0x703c44e9d170>
+case = SwitchedList(tab='docs', label='資料', view='table', view_name='表', area='main div:has(> table)', items=<function <lambda> at 0x703c44baecf0>, left=40, next_left=20)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(
+                SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+            ),
+            pytest.param(
+                SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+                id="decisions-table",
+            ),
+            pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+            pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+            pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+            pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+        ],
+    )
+    def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+        """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+        # 準備
+        block_web_fonts(page)
+        page.set_viewport_size(MOVE_SIZE)
+        open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+        scroll_area_to(page, case.area, 300, case.left)
+        _switch_view(page, "ボード")
+        scroll_area_to(page, BOARD_AREA, 150, 60)
+        # 実行・検証（元の表示形式に戻す）
+        _switch_view(page, case.view_name)
+>       wait_area_position(page, case.area, 300, case.left)
+
+tests/integration/preview/test_spa_open.py:5090: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/preview_body_scroll_helpers.py:164: in wait_area_position
+    page.wait_for_function(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x703c44b4f230>
+cb = <function Channel.send.<locals>.<lambda> at 0x703c4c082f00>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+______ test_normal_when_view_switched_with_board[chromium-external-table] ______
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:24516/w/mindstella-workspace-f59139/?tab=external&view=table'>
+write_preview = <function write_preview.<locals>._write at 0x790277fcce00>
+make_item = <function make_item.<locals>._make at 0x790277fcd010>
+case = SwitchedList(tab='external', label='外部', view='table', view_name='表', area='main div:has(> table)', items=<function <lambda> at 0x790277baada0>, left=40, next_left=20)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(
+                SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+            ),
+            pytest.param(
+                SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+                id="decisions-table",
+            ),
+            pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+            pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+            pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+            pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+        ],
+    )
+    def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+        """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+        # 準備
+        block_web_fonts(page)
+        page.set_viewport_size(MOVE_SIZE)
+        open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+        scroll_area_to(page, case.area, 300, case.left)
+        _switch_view(page, "ボード")
+        scroll_area_to(page, BOARD_AREA, 150, 60)
+        # 実行・検証（元の表示形式に戻す）
+        _switch_view(page, case.view_name)
+>       wait_area_position(page, case.area, 300, case.left)
+
+tests/integration/preview/test_spa_open.py:5090: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/preview_body_scroll_helpers.py:164: in wait_area_position
+    page.wait_for_function(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x790277b3b230>
+cb = <function Channel.send.<locals>.<lambda> at 0x79027b072f00>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_____ test_normal_when_view_switched_with_board[chromium-decisions-table] ______
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:23506/w/mindstella-workspace-ecaf7a/?tab=decisions&view=table'>
+write_preview = <function write_preview.<locals>._write at 0x7eeda27b4510>
+make_item = <function make_item.<locals>._make at 0x7eeda27b4720>
+case = SwitchedList(tab='decisions', label='検討事項', view='table', view_name='表', area='main div:has(> table)', items=<function <lambda> at 0x7eeda12bfc10>, left=40, next_left=20)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(
+                SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+            ),
+            pytest.param(
+                SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+                id="decisions-table",
+            ),
+            pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+            pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+            pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+            pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+        ],
+    )
+    def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+        """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+        # 準備
+        block_web_fonts(page)
+        page.set_viewport_size(MOVE_SIZE)
+        open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+        scroll_area_to(page, case.area, 300, case.left)
+        _switch_view(page, "ボード")
+        scroll_area_to(page, BOARD_AREA, 150, 60)
+        # 実行・検証（元の表示形式に戻す）
+        _switch_view(page, case.view_name)
+>       wait_area_position(page, case.area, 300, case.left)
+
+tests/integration/preview/test_spa_open.py:5090: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/preview_body_scroll_helpers.py:164: in wait_area_position
+    page.wait_for_function(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7eeda12530e0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7eeda28d9640>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+________ test_normal_when_view_switched_with_board[chromium-docs-cards] ________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:25627/w/mindstella-workspace-0215e4/?tab=docs&view=cards'>
+write_preview = <function write_preview.<locals>._write at 0x703c450ceae0>
+make_item = <function make_item.<locals>._make at 0x703c450cee50>
+case = SwitchedList(tab='docs', label='資料', view='cards', view_name='カード', area='main div:has(> [data-card])', items=<function <lambda> at 0x703c44baeda0>, left=0, next_left=0)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(
+                SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+            ),
+            pytest.param(
+                SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+                id="decisions-table",
+            ),
+            pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+            pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+            pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+            pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+        ],
+    )
+    def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+        """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+        # 準備
+        block_web_fonts(page)
+        page.set_viewport_size(MOVE_SIZE)
+        open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+        scroll_area_to(page, case.area, 300, case.left)
+        _switch_view(page, "ボード")
+        scroll_area_to(page, BOARD_AREA, 150, 60)
+        # 実行・検証（元の表示形式に戻す）
+        _switch_view(page, case.view_name)
+>       wait_area_position(page, case.area, 300, case.left)
+
+tests/integration/preview/test_spa_open.py:5090: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/preview_body_scroll_helpers.py:164: in wait_area_position
+    page.wait_for_function(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x703c44b4f230>
+cb = <function Channel.send.<locals>.<lambda> at 0x703c44ef4670>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+______ test_normal_when_view_switched_with_board[chromium-external-cards] ______
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:24516/w/mindstella-workspace-9e474c/?tab=external&view=cards'>
+write_preview = <function write_preview.<locals>._write at 0x790277eea4b0>
+make_item = <function make_item.<locals>._make at 0x790277eea980>
+case = SwitchedList(tab='external', label='外部', view='cards', view_name='カード', area='main div:has(> [data-card])', items=<function <lambda> at 0x790277baae50>, left=0, next_left=0)
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            pytest.param(
+                SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+            ),
+            pytest.param(
+                SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+                id="decisions-table",
+            ),
+            pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+            pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+            pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+            pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+        ],
+    )
+    def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+        """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+        # 準備
+        block_web_fonts(page)
+        page.set_viewport_size(MOVE_SIZE)
+        open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+        scroll_area_to(page, case.area, 300, case.left)
+        _switch_view(page, "ボード")
+        scroll_area_to(page, BOARD_AREA, 150, 60)
+        # 実行・検証（元の表示形式に戻す）
+        _switch_view(page, case.view_name)
+>       wait_area_position(page, case.area, 300, case.left)
+
+tests/integration/preview/test_spa_open.py:5090: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/preview_body_scroll_helpers.py:164: in wait_area_position
+    page.wait_for_function(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x790277b3b230>
+cb = <function Channel.send.<locals>.<lambda> at 0x790277eeb270>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-board-to-table-scroll/.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-tasks-table]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-table]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-table]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-decisions-table]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-cards]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-cards]
+========================= 6 failed in 69.61s (0:01:09) =========================
+exit 1
