@@ -342,9 +342,11 @@ def test_close_tooltip(page: Page, spa_preview: str) -> None:
 # 一覧の高さに収まらない件数の検索の結果を開く URL の search（タスクの画面で「保存先」を検索する）
 OVERFLOW_SEARCH = "?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88"
 
-# 一覧の高さに収まらない件数の行の数（絞り込みの候補 30 件・項目 59 件）
+# 一覧の高さに収まらない件数の行の数（絞り込みの候補 30 件・項目 59 件・合計 89 件）と、先頭の行から最後の行まで移る回数
 FILTER_COUNT = 30
 HIT_COUNT = 59
+OPTION_COUNT = 89
+MOVES_TO_LAST = 88
 
 # 記録の書き換えの通知での再描画を待つ上限ミリ秒
 RERENDER_TIMEOUT_MS = 15_000
@@ -449,12 +451,12 @@ def test_result_scroll_when_arrow(write_preview: WritePreview, make_item: MakeIt
     """上下の矢印を押すたびに、選択中の候補・項目の全体と、見出しの直後の行ではその見出しを、一覧の表示範囲に入れる（正常系）。"""
     # 準備
     open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
-    expect(_dialog(page).get_by_role("option")).to_have_count(FILTER_COUNT + HIT_COUNT)
+    expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
     # 実行（最後の項目まで下へ移る）
-    hidden_down = _press_and_list_hidden(page, "ArrowDown", FILTER_COUNT + HIT_COUNT - 1)
+    hidden_down = _press_and_list_hidden(page, "ArrowDown", MOVES_TO_LAST)
     last, _ = _selected_overflow(page)
     # 実行（先頭の候補まで上へ戻る）
-    hidden_up = _press_and_list_hidden(page, "ArrowUp", FILTER_COUNT + HIT_COUNT - 1)
+    hidden_up = _press_and_list_hidden(page, "ArrowUp", MOVES_TO_LAST)
     first, _ = _selected_overflow(page)
     # 検証
     assert (hidden_down, hidden_up) == ([], [])
@@ -467,7 +469,7 @@ def test_result_scroll_when_arrow(write_preview: WritePreview, make_item: MakeIt
     ("moves", "scrolled_top", "key", "selected"),
     [
         pytest.param(0, 900, "ArrowUp", "search-filter-tags-保存先1", id="first"),
-        pytest.param(FILTER_COUNT + HIT_COUNT - 1, 0, "ArrowDown", "search-hit-T-59", id="last"),
+        pytest.param(MOVES_TO_LAST, 0, "ArrowDown", "search-hit-T-59", id="last"),
     ],
 )
 def test_result_scroll_when_edge(
@@ -482,7 +484,7 @@ def test_result_scroll_when_edge(
     """端の行が見えない位置へスクロールした後に、選択が変わらない向きの矢印を押しても、選択中の行を表示範囲に入れる（正常系）。"""
     # 準備（端の行を選択し、その行が見えない位置へスクロールする）
     open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
-    expect(_dialog(page).get_by_role("option")).to_have_count(FILTER_COUNT + HIT_COUNT)
+    expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
     _press_and_list_hidden(page, "ArrowDown", moves)
     assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, scrolled_top))) == scrolled_top
     assert _selected_overflow(page)[1] > SCROLL_TOLERANCE_PX
@@ -497,8 +499,8 @@ def test_result_scroll_when_query_changed(write_preview: WritePreview, make_item
     """一覧をスクロールした後に検索の言葉を変えると、選択を先頭の行に戻し、見出しと先頭の行を表示範囲に入れる（正常系）。"""
     # 準備
     open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
-    expect(_dialog(page).get_by_role("option")).to_have_count(FILTER_COUNT + HIT_COUNT)
-    _press_and_list_hidden(page, "ArrowDown", FILTER_COUNT + 10)
+    expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
+    _press_and_list_hidden(page, "ArrowDown", 40)
     assert as_float(cast("object", page.evaluate(SCROLL_TOP_SCRIPT))) > 0
     # 実行（候補が無くなり、項目のみが残る言葉に変える）
     page.keyboard.type("の")
@@ -517,7 +519,7 @@ def test_result_scroll_when_rerendered(make_workspace: MakeWorkspace, make_item:
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     open_spa(page, as_str(served.data["url"]), OVERFLOW_SEARCH)
-    expect(_dialog(page).get_by_role("option")).to_have_count(FILTER_COUNT + HIT_COUNT)
+    expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
     assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, 900))) == 900
     # 実行
     updated = write_tool(call_tool, "update", workspace=str(root), id="T-59", item={"title": "保存先の整理（書き換え後）"})
@@ -531,7 +533,7 @@ def test_result_scrollable_region(write_preview: WritePreview, make_item: MakeIt
     """一覧の高さに収まらない件数の結果でも、キーボードで移動できないスクロール領域の違反を出さない（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
-    expect(_dialog(page).get_by_role("option")).to_have_count(FILTER_COUNT + HIT_COUNT)
+    expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
     # 検証（一覧がスクロールできる状態で確認する）
     assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, 900))) == 900
     assert axe_rule_results(page, '[role="dialog"]', "scrollable-region-focusable")["violations"] == []
