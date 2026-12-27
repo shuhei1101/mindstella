@@ -1428,6 +1428,161 @@ def test_term_tip_keyboard_scroll_when_long(page: Page, write_preview: WritePrev
     expect(_panel(page).locator(".md a.idref")).to_be_focused()
 
 
+def _tip_marks(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Locator:
+    """用語 2 件に一致した「保存先」・中身が収まらない用語 1 件の「AI」・D-3 の ID のリンクを持つ資料 A-1 を開き、本文の領域にフォーカスを置いて詳細パネルを返却する。"""
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(
+        make_item("A-1"),
+        make_item("D-3", title="保存先の決め方"),
+        make_item("G-1", title="保存先", meaning="記録を置く場所"),
+        make_item("G-2", title="保存先", meaning="書き出しを置く場所"),
+        make_item("G-3", title="AI", meaning="人工知能。" * 300),
+        bodies={"A-1.mark.md": "保存先と AI と D-3\n"},
+    )
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = _panel(page)
+    expect(panel.locator(".md a.term")).to_have_count(2)
+    panel.get_by_role("region", name="詳細の本文").focus()
+    return panel
+
+
+def _shown_tip(page: Page) -> Locator:
+    """出している本文のマーカーのツールチップを返却する。"""
+    return page.locator("#term-tip:popover-open")
+
+
+# ツールチップを確認する本文の要素（用語 2 件に一致したマーカー・中身が収まらない用語 1 件のマーカー・項目の ID のリンク）
+MULTI_MARK = ".md a.term >> nth=0"
+LONG_MARK = ".md a.term >> nth=1"
+ID_LINK = ".md a.idref"
+
+# ツールチップの中の最初のリンクと、ツールチップ自身
+TIP_LINK = "#term-tip a[href] >> nth=0"
+TIP_SELF = "#term-tip"
+
+
+@pytest.mark.parametrize(
+    ("mark", "inner", "left", "text"),
+    [
+        pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+        pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+        pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+        pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+        pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+        pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+        pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+        pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+    ],
+)
+def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+    """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+    # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+    panel = _tip_marks(page, write_preview, make_item)
+    focused = panel.locator(mark)
+    tab_to(page, focused)
+    expect(_shown_tip(page)).to_contain_text(text)
+    if inner is not None:
+        page.keyboard.press("Tab")
+        focused = page.locator(inner)
+    expect(focused).to_be_focused()
+    # 実行（ポインターを乗せて離す）
+    page.locator(left).hover()
+    page.mouse.move(0, 0)
+    wait_tip_kept(page)
+    # 検証
+    expect(_shown_tip(page)).to_contain_text(text)
+    expect(focused).to_be_focused()
+
+
+def test_term_tip_kept_when_other_mark_hovered(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ツールチップの中のリンクにフォーカスがある間に、別のマーカーへポインターを乗せても、ツールチップが差し替わらず、フォーカスが残る（正常系）。"""
+    # 準備
+    panel = _tip_marks(page, write_preview, make_item)
+    tab_to(page, panel.locator(MULTI_MARK))
+    page.keyboard.press("Tab")
+    link = page.locator(TIP_LINK)
+    expect(link).to_be_focused()
+    # 実行
+    panel.locator(ID_LINK).hover()
+    wait_tip_kept(page)
+    # 検証
+    expect(_shown_tip(page)).to_contain_text("記録を置く場所")
+    expect(_shown_tip(page)).not_to_contain_text("D-3")
+    expect(link).to_be_focused()
+
+
+def test_term_tip_closed_when_hovered_after_escape(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """Esc で閉じた後、フォーカスの残るマーカーにポインターを乗せるとツールチップが出て、離すと閉じる（正常系）。"""
+    # 準備
+    panel = _tip_marks(page, write_preview, make_item)
+    mark = panel.locator(MULTI_MARK)
+    tab_to(page, mark)
+    expect(_shown_tip(page)).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(_shown_tip(page)).to_have_count(0)
+    expect(mark).to_be_focused()
+    # 実行（乗せる）
+    mark.hover()
+    # 検証
+    expect(_shown_tip(page)).to_contain_text("記録を置く場所")
+    # 実行（離す）
+    page.mouse.move(0, 0)
+    # 検証
+    expect(_shown_tip(page)).to_have_count(0)
+    expect(mark).to_be_focused()
+
+
+def test_term_tip_closed_when_focus_lost(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """中のリンクにフォーカスがある状態で、フォーカスを受けない余白を押すと、ツールチップが閉じる（正常系）。"""
+    # 準備
+    panel = _tip_marks(page, write_preview, make_item)
+    tab_to(page, panel.locator(MULTI_MARK))
+    page.keyboard.press("Tab")
+    expect(page.locator(TIP_LINK)).to_be_focused()
+    # 実行（一覧の下の余白を押す）
+    main = page.locator("main").bounding_box()
+    assert main is not None
+    page.mouse.click(main["x"] + 20, main["y"] + main["height"] - 20)
+    # 検証
+    expect(_shown_tip(page)).to_have_count(0)
+    expect(panel).to_be_visible()
+
+
+def test_term_tip_closed_when_focused_by_press(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """中身が収まらない用語 1 件のツールチップをポインターで表示し、中を押してフォーカスを移した後、ポインターを離すと閉じる（正常系）。"""
+    # 準備
+    panel = _tip_marks(page, write_preview, make_item)
+    panel.locator(LONG_MARK).hover()
+    tip = _shown_tip(page)
+    expect(tip).to_have_role("region")
+    tip.click()
+    expect(tip).to_be_focused()
+    # 実行
+    page.mouse.move(0, 0)
+    # 検証
+    expect(tip).to_have_count(0)
+
+
+def test_id_tip_closed_when_row_pressed(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """資料の表の行のボタンをポインターで押した後、行のタイトルの中の ID に乗せて離すと、ID のツールチップが閉じる（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(make_item("D-1", title=TARGET_TITLE), make_item("A-1", title=LINKED_TITLE))
+    open_spa(page, url, "?tab=docs&view=table")
+    row = page.locator("tr[data-id='A-1'] button[data-id='A-1']")
+    row.click()
+    expect(_panel(page)).to_be_visible()
+    expect(row).to_be_focused()
+    # 実行（乗せる）
+    page.locator("tr[data-id='A-1'] [data-record-id='D-1']").hover()
+    # 検証
+    assert_tip(page)
+    # 実行（離す）
+    page.mouse.move(0, 0)
+    # 検証
+    expect(page.locator(".term-tip")).to_have_count(0)
+
+
 def test_id_link_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """本文に記録にある項目の ID が出てくるときだけリンクにし、記録に無い ID・開いている項目自身はリンクにしない（正常系）。"""
     # 準備・実行

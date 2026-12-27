@@ -15,11 +15,13 @@ if TYPE_CHECKING:
 STATES = (
     "shared-recordtext--heading-links",
     "shared-recordtext--link-hover",
+    "shared-recordtext--link-focus-pointer-left",
     "shared-recordtext--related-title-links",
     "shared-recordtext--card-title-markers",
     "shared-recordtext--marker-hover",
     "shared-recordtext--marker-row-focus",
     "shared-recordtext--marker-row-escape",
+    "shared-recordtext--marker-row-focus-other-id-hovered",
     "shared-recordtext--marker-no-tooltip",
     "shared-recordtext--card-link-row-markers",
     "shared-recordtext--search-result-markers",
@@ -81,6 +83,15 @@ def test_link_focus(open_story: OpenStory) -> None:
     _assert_d1_tip(page)
 
 
+def test_link_focus_pointer_left(open_story: OpenStory) -> None:
+    """D-1 のリンクに Tab でフォーカスし、ポインターを乗せて離しても、D-1 のツールチップとフォーカスが残る（正常系）。"""
+    # 準備・実行（ストーリーの play で Tab を押し、D-1 に乗せて離す）
+    page = open_story("shared-recordtext--link-focus-pointer-left")
+    # 検証
+    expect(page.get_by_role("link", name="D-1")).to_be_focused()
+    _assert_d1_tip(page)
+
+
 def test_related_title_links(open_story: OpenStory) -> None:
     """ID のボタンの外側のタイトルの中の D-1 をリンクにする（正常系）。"""
     # 準備・実行
@@ -132,6 +143,15 @@ def test_marker_row_escape(open_story: OpenStory) -> None:
     # 検証
     expect(page.locator("#storybook-root button")).to_be_focused()
     expect(page.locator(".term-tip")).to_have_count(0)
+
+
+def test_marker_row_focus_other_id_hovered(open_story: OpenStory) -> None:
+    """カードのタイトルのボタンに Tab でフォーカスし、2 件目の TH-1 に乗せて離しても、始めの D-1 のツールチップが差し替わらずに残る（正常系）。"""
+    # 準備・実行（ストーリーの play でボタンにフォーカスし、TH-1 に乗せて離す）
+    page = open_story("shared-recordtext--marker-row-focus-other-id-hovered")
+    # 検証
+    expect(page.locator("#storybook-root button")).to_be_focused()
+    _assert_d1_tip(page)
 
 
 def test_marker_no_tooltip(open_story: OpenStory) -> None:
