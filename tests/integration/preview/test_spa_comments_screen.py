@@ -676,7 +676,9 @@ def test_no_horizontal_scroll(
     if narrowed:
         narrow_left_panel(page)
         expect(_resizer(page)).to_have_attribute("aria-valuenow", "320")
-    expect(_rows(page)).to_have_count(100)
+    # 1 ページの 50 件と、ページの切り替えを並べる
+    expect(_rows(page)).to_have_count(50)
+    expect(pager(page, "スレッドの一覧")).to_be_visible()
     # 検証
     assert_no_horizontal_scroll(page, _panel(page))
 

@@ -41,6 +41,9 @@ TASK_STATUSES = ("未着手", "進行中", "保留", "完了", "中止")
 # 画面を描き終えるのを待つ上限（ミリ秒）
 RENDER_TIMEOUT_MS = 30_000
 
+# 読み込みを終えた後に、残りの描画を終えるまで待つ時間（ミリ秒）
+SETTLE_MS = 1_000
+
 # 次のフレームを出すまで待つ
 NEXT_FRAME_JS = "() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
 
@@ -68,6 +71,12 @@ def _page_url(preview_url: str, query: str) -> str:
     """配信の URL に search params を付ける。"""
     parts = urlsplit(preview_url)
     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+
+
+def _wait_loaded(page: Page) -> None:
+    """書体を読み込み終え、その後の描画を終えるのを待つ（書き換えの通知の接続が続くため、通信の終了では待てない）。"""
+    page.wait_for_function("document.fonts.status === 'loaded'", timeout=RENDER_TIMEOUT_MS)
+    page.wait_for_timeout(SETTLE_MS)
 
 
 def _task_ms(session: CDPSession) -> float:
@@ -160,15 +169,15 @@ def _measure_list(case: ListCase, page: Page, url: str) -> dict[str, float]:
     page.goto(_page_url(url, f"tab={case.tab}"))
     items = page.locator(case.items_selector)
     expect(items).to_have_count(case.page_items, timeout=RENDER_TIMEOUT_MS)
-    page.wait_for_load_state("networkidle")
+    _wait_loaded(page)
     tabs = page.get_by_role("navigation", name="項目の種類")
     tab_button = tabs.locator(f"[data-tab={case.tab}]")
     nav = page.get_by_role("navigation", name=f"{case.pager_label}のページ", exact=True)
     session = _start_metrics(page)
 
     def _open_other_tab() -> None:
-        """検討事項のタブを開く。"""
-        tabs.locator("[data-tab=decisions]").click()
+        """項目の無いメモのタブを開く。"""
+        tabs.locator("[data-tab=notes]").click()
         expect(items).to_have_count(0)
 
     # タブの切り替え
@@ -192,7 +201,7 @@ def _measure_threads(page: Page, url: str) -> dict[str, float]:
     page.goto(_page_url(url, "tab=decisions"))
     opener = page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント"))
     expect(opener).to_be_visible(timeout=RENDER_TIMEOUT_MS)
-    page.wait_for_load_state("networkidle")
+    _wait_loaded(page)
     panel = page.get_by_role("dialog", name="コメント", exact=True)
     rows = panel.locator("li[data-thread]")
     session = _start_metrics(page)

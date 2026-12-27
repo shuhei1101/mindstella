@@ -39,6 +39,13 @@ _SCROLLED_TOP_JS = """(selector) => {
   return Math.max(...tops);
 }"""
 
+# 画面の領域（main の直下の要素）の、下の余白を除いた下端の位置。画面の下端まで広がっていなければ -1
+_REGION_BOTTOM_JS = """() => {
+  const region = document.querySelector("main#main > div");
+  const { bottom } = region.getBoundingClientRect();
+  return Math.round(bottom) === innerHeight ? bottom - Number.parseFloat(getComputedStyle(region).paddingBottom) : -1;
+}"""
+
 # 要素の下端の位置を比べるときに許可するずれ（px。小数の丸め）
 _EDGE_TOLERANCE = 1
 
@@ -113,17 +120,18 @@ def assert_pager_turns(page: Page, label: str, rows_selector: str, area_selector
 
 
 def assert_pager_kept_at_bottom(page: Page, label: str) -> None:
-    """行が 50 件のページでも 1 件のページでも、ページの切り替えの下端が画面の下端にあることを確認する。"""
+    """行が 50 件のページでも 1 件のページでも、ページの切り替えが同じ位置にあり、下端が画面の領域の下端（余白の内側）にあることを確認する。"""
     nav = pager(page, label)
-    height = cast("int", page.evaluate("innerHeight"))
     full = nav.bounding_box()
+    region_bottom = cast("float", page.evaluate(_REGION_BOTTOM_JS))
     nav.get_by_role("button", name="次のページ").click()
     expect_page_params(page, {"page": "2"})
+    expect(nav.get_by_role("status")).to_have_text("51 件中 51〜51 件")
     few = nav.bounding_box()
     assert full is not None
     assert few is not None
-    assert abs(full["y"] + full["height"] - height) <= _EDGE_TOLERANCE
-    assert abs(few["y"] + few["height"] - height) <= _EDGE_TOLERANCE
+    assert abs(full["y"] + full["height"] - region_bottom) <= _EDGE_TOLERANCE
+    assert abs(few["y"] + few["height"] - region_bottom) <= _EDGE_TOLERANCE
 
 
 def board_column(page: Page, status: str) -> Locator:

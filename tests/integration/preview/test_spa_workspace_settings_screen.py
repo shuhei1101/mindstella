@@ -726,8 +726,8 @@ def test_feedback_check_action(page: Page, spa_preview: str) -> None:
     # 準備
     open_spa(page, spa_preview, "?tab=settings")
     check = page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL)
-    # 実行（オンにする）
-    check.check()
+    # 実行（オンにする。保存待ちに溜めた値を描くため、押した直後の状態は確認しない）
+    check.click()
     # 検証
     wait_saved_edit(page, "feedback_check", {"enabled": True}, op="setting")
     expect(page.locator("[data-key=feedback_check] [title=保存待ち]")).to_have_count(1)
@@ -736,7 +736,7 @@ def test_feedback_check_action(page: Page, spa_preview: str) -> None:
     # 検証
     expect(check).to_be_checked()
     # 実行（オフにする）
-    check.uncheck()
+    check.click()
     # 検証
     wait_saved_edit(page, "feedback_check", {"enabled": False}, op="setting")
     expect(check).not_to_be_checked()

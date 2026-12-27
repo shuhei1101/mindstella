@@ -339,7 +339,7 @@ def test_filter_focus_after_close(page: Page, write_preview: WritePreview, make_
     ("tab", "prefix", "label"),
     [
         pytest.param("research", "R", "調査の一覧", id="research"),
-        pytest.param("terms", "G", "用語の一覧", id="terms"),
+        pytest.param("terms", "G", "用語集の一覧", id="terms"),
         pytest.param("notes", "N", "メモの一覧", id="notes"),
         pytest.param("logs", "L", "会話ログの一覧", id="logs"),
     ],
