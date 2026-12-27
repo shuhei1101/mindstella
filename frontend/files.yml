@@ -20,6 +20,16 @@ files:
   related:
   - to: MOD-489-170
     type: implements
+- path: tsconfig.json
+  name: React のプレビューの TypeScript の設定
+  description: React のプレビューと Storybook・Vite の設定を型検査する TypeScript のコンパイラのオプションと対象のファイルを持ち、型検査の厳しさや対象を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - topic:型
+  - topic:設定
+  related:
+  - to: MOD-489-170
+    type: implements
 - path: src/app/app.test.tsx
   name: React のプレビューのアプリの組み立ての単体テスト
   description: React のプレビューのアプリの組み立ての振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。

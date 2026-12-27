@@ -151,13 +151,13 @@ layers:
       - basedpyright は、記録より違反が減った場合と、字下げなどで既存の違反の列が変わった場合も失敗する。差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める
     run_all: |-
       ```bash
-      (rc=0; ruff check plugins tests tools || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+      (rc=0; ruff check plugins tests tools --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        (rc=0; ruff check {Pythonファイルパス} || rc=1; basedpyright --baselinemode=discard {Pythonファイルパス} || rc=1; exit $rc)
+        (rc=0; ruff check {Pythonファイルパス} --no-cache || rc=1; basedpyright --baselinemode=discard {Pythonファイルパス} || rc=1; exit $rc)
         ```
   - id: TL-8
     name: 非機能要件テスト
