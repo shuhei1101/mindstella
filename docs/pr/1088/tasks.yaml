@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T11:13:47.134387+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-49
+    updated_by: planner
+    updated_at: '2026-12-27T11:17:24.090510+00:00'
   - process: モック作成
     status: skipped
     reason: 要素・配置・文言・色が変わらないため対象外（判定フローチャート『モック要否』）
