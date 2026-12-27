@@ -129,6 +129,9 @@ _SERVER_ENV_PREFIX = "MINDSTELLA_"
 # 1 回の tmux のコマンドを打ち切る秒数
 TMUX_TIMEOUT_SEC = 5.0
 
+# SessionStart の source のうち、Claude Code を起動したもの
+_LAUNCH_SOURCES = ("startup", "resume")
+
 # SessionEnd の reason のうち、MindStella のセッションを続けるもの
 _CONTINUING_END_REASONS = ("clear", "resume")
 
@@ -786,9 +789,13 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         # 応答の始まりと終わり
         return current.replace(responding=kind == "prompt_submit")
 
+    # 起動した: 登録を見た見回りが止めないよう、登録を書き込む前から、続けて貼る最初の入力の応答を待つ
+    launched = kind == "session_start" and event.get("source") in _LAUNCH_SOURCES
+    if launched:
+        ctx.input_targets.responses.input_confirmed(session_id, "other")
     updated = state.update_session(ctx.state_root, workspace_id, change)
     if updated is not None and updated.session == session_id:
-        _record_response(ctx, workspace_id, updated, kind, event)
+        _record_response(ctx, workspace_id, updated, kind, event, launched=launched)
     # 停止の依頼なしに running から止まった: Claude Code の終了を通知する
     # （stopping からは止めるスレッドが通知する）
     if (
@@ -815,10 +822,12 @@ def _record_response(
     current: SessionState,
     kind: str,
     event: dict[str, object],
+    *,
+    launched: bool,
 ) -> None:
     """応答の始まりと割り込みを、応答の途中の判定と入力の状況に記録する（`session.json` を書き換えた後に呼ぶ）。"""
-    # 応答の始まり（起動・終了も、入力した応答を待つのをやめる）
-    if kind in ("prompt_submit", "session_start", "session_end"):
+    # 応答の始まり（会話の切り替え・終了も、入力した応答を待つのをやめる。起動は、最初の入力の応答を待ち続ける）
+    if kind in ("prompt_submit", "session_start", "session_end") and not launched:
         started = ctx.input_targets.responses.response_started(current.session)
         # 通知を確定した後の始まり: 通知が届いた
         if kind == "prompt_submit" and started == "notice":
