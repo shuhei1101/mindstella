@@ -129,8 +129,9 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: Git の判定の上限
-    constraint: '`git ls-files` は、1 回の検索の全てのフォルダの合計で 5 秒まで待つ。超えた場合は、実行中の `git` を終了し、判定を終えていないフォルダのファイルの `git_tracked` を偽にして、検索の結果を返却する。`git` の失敗（Git のリポジトリの外を除く）と打ち切りは、理由とフォルダを標準エラーに記録する。判定するのは `git_tracked` を返却する要求（この一覧・『CLAUDE.md の本文の読み取り』・『スレッドの取得』）のみで、編集・保存・コメント・下書きの向け先の確認では `git` を実行しない'
-    notes: 応答しない `git` を検知するための値。50 フォルダの判定を含む検索の試作の最大は 0.14 秒で、10 倍は 1.4 秒になる。変更の検知が `git` を待つ上限と同じ 5 秒に合わせる
+    constraint: '`git ls-files` は、1 回の検索の全てのフォルダの合計で、ホームの設定の `claude_md.git.timeout_sec` の秒数まで待つ。超えた場合は、実行中の `git` を終了し、判定を終えていないフォルダのファイルの `git_tracked` を偽にして、検索の結果を返却する。`git` の失敗（Git のリポジトリの外を除く）と打ち切りは、理由とフォルダを標準エラーに記録する。判定するのは `git_tracked` を返却する要求（この一覧・『CLAUDE.md の本文の読み取り』・『スレッドの取得』）のみで、編集・保存・コメント・下書きの向け先の確認では `git` を実行しない'
+    notes: 応答しない `git` を検知するための値。既定値と範囲は、設定『サーバー』の `claude_md.git.timeout_sec` が指す
+    decided_by: CFG-489-1#settings[claude_md.git.timeout_sec]
 flows:
   - name: 正常系
     summary: セッションが起動時に読み込むファイルを、適用範囲とパスを付けて、読み込みの順に返却する
@@ -317,7 +318,7 @@ flows:
     summary: '`git` が応答しなくても、上限で打ち切り、Git の管理を偽にした一覧を返却する'
     setup:
       - name: Mock
-        description: '`ls-files` のみ終了せず、ほかは本物を呼ぶ `git` を、常駐サーバーの `PATH` の先頭に配置する'
+        description: '`ls-files` のみ終了せず、ほかは本物を呼ぶ `git` を、常駐サーバーの `PATH` の先頭に配置する。ホームの設定の `claude_md.git.timeout_sec` を 2 にする'
       - name: make_workspace
         description: 直下に CLAUDE.local.md、上のフォルダの 2 つに CLAUDE.md を持ち、どのフォルダも Git で管理しているワークスペース
     flow: |-
@@ -338,7 +339,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - ステータスが 200 で、要求してから 6 秒以内に返却される（フォルダの数に比例して待たない）
+      - ステータスが 200 で、要求してから 3 秒以内に返却される（フォルダの数に比例して待たない）
       - '`files` に全てのファイルがあり、`git_tracked` が全て偽で、`status`・`writable` は `git` が応答する場合と同じ'
       - 常駐サーバーの標準エラーに、打ち切った理由の行があり、`ls-files` のプロセスが残っていない
     test: test_error_when_git_hangs

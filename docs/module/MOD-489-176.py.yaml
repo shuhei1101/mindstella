@@ -859,6 +859,12 @@ functions:
         default: None
         passing: keyword
         description: 適用されている CLAUDE.md を検索する関数（モジュール構成『claude_md.py』）。CLAUDE.md へのスレッドがある場合のみ 1 回呼ぶ
+      - name: git_timeout
+        type: float
+        required: false
+        default: DEFAULT_GIT_TIMEOUT_SEC
+        passing: keyword
+        description: CLAUDE.md の Git の判定の上限の秒数（『home_settings.py』の `DEFAULT_GIT_TIMEOUT_SEC`）
     returns:
       type: dict[str, object]
       description: '`{items: [{id, error, status, tags, summary, target, target_title, target_external, target_file, loc, posts, omitted_posts, events, published}]}`（渡した順。無いスレッドの件は `id` と `error` だけ）'
@@ -867,7 +873,7 @@ functions:
       2. 並びの順に読む構造と未読の ID を作る（`view_thread`）。同じ ID が重なるときは、前の件で返した書き込みを既読として扱う。無い ID は `ThreadNotFoundError` をその件の `error` にする
       3. 未読の ID があれば、`lock()` の中で 1 回で既読にする（`mark_read`）
       4. 向けた資料が `external` を持つ件に、鍵の外で `target_external` を追加する（『外部の資料』の `external_target(ExternalRef.of(item), port=port, cwd=root)`）。資料の一覧は 1 回だけ読み、同じ資料への取得は 1 回にして同じ値を使用する。それ以外は `target_external: None`
-      5. 向け先が CLAUDE.md（`is_claude_md_target`）の件に、鍵の外で `target_file` を追加する（`target_file_of`）。検索（`find_claude_md`）と Git の判定（`with_git_tracked`）は、該当する件がある場合のみ 1 回ずつ実行する。それ以外は `target_file: None`
+      5. 向け先が CLAUDE.md（`is_claude_md_target`）の件に、鍵の外で `target_file` を追加する（`target_file_of`）。検索（`find_claude_md`）と Git の判定（`with_git_tracked`。`timeout` は `git_timeout`）は、該当する件がある場合のみ 1 回ずつ実行する。それ以外は `target_file: None`
       6. 結果の行を返す（`posts[].read` は読む前の値のまま）
     exceptions:
       - name: ArgumentError

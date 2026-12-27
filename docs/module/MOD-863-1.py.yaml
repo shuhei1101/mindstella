@@ -301,6 +301,9 @@ classes:
       - name: repository_path
         type: str | None
         description: mindstella のリポジトリの作業ツリーのパス（`~` を展開しない）。無ければ `None`
+      - name: git_timeout_sec
+        type: float
+        description: CLAUDE.md の Git の判定の上限の秒数
     methods:
       - name: query_url
         title: 問い合わせの URL

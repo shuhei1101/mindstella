@@ -101,6 +101,10 @@ data_models:
         type: Revision
         default: Revision()
         description: 外部の資料のブランチが変わった回数（`field(default_factory=Revision)`）。書き換えの通知のマーカーに混ぜ、ワークスペースが変わらない外部の資料の変更でも通知する
+      - name: git_timeout
+        type: float
+        default: DEFAULT_GIT_TIMEOUT_SEC
+        description: CLAUDE.md の Git の判定の上限の秒数（『home_settings.py』の `DEFAULT_GIT_TIMEOUT_SEC`）
   - name: Response
     title: 応答
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -246,6 +250,10 @@ classes:
         type: PreviewHooks
         access: 内部 (_)
         description: 外の入口の登録の管理（『preview_hooks.py』）。`_port` と、`_external` の起動時のフックと確認用のフックで作る（`skip_hooks` が真ならどちらも空）
+      - name: _git_timeout
+        type: float
+        access: 内部 (_)
+        description: CLAUDE.md の Git の判定の上限の秒数（キーワード引数 `git_timeout` で受け、立てる配信の文脈へ渡す。既定は `DEFAULT_GIT_TIMEOUT_SEC`）
     methods:
       - name: remember_session
         title: 宛先を書き換える
@@ -2805,7 +2813,7 @@ functions:
       type: Response
       description: 200 の `{files}`。本文を含まない
     process: |-
-      1. `claude_md_finder` で検索し、`with_git_tracked` で Git の管理を判定する
+      1. `claude_md_finder` で検索し、`with_git_tracked` で Git の管理を判定する（`timeout` は `context.git_timeout`）
       2. `claude_md_record` の並びを JSON にして 200 で返却する（`Cache-Control: no-store`）
     callees:
       - MOD-1082-1#functions[claude_md_finder]
@@ -2844,7 +2852,7 @@ functions:
     process: |-
       1. 検索し直し、`id` が一致する 1 件を取得する。指定された値からパスを組み立てない
          - 無い場合、404 の `problem_response`（`detail` にパスを含めない）を返却する
-      2. その 1 件のみ `with_git_tracked` で判定し、`claude_md_record` と `text` を 200 で返却する（`Cache-Control: no-store`）
+      2. その 1 件のみ `with_git_tracked` で判定し（`timeout` は `context.git_timeout`）、`claude_md_record` と `text` を 200 で返却する（`Cache-Control: no-store`）
     callees:
       - MOD-1082-1#functions[claude_md_finder]
       - MOD-1082-1#functions[with_git_tracked]

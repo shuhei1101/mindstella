@@ -57,14 +57,6 @@ constants:
     value: '4'
     refs:
       - LIB-489-4#
-  - name: GIT_TIMEOUT_SEC
-    title: Git の管理の判定の上限
-    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
-    usecase: 適用されている CLAUDE.md を参照する
-    summary: 1 回の判定で、全ての `git ls-files` を合わせて待つ秒数
-    value: '5.0'
-    refs:
-      - IF-1082-1#
 function_types:
   - name: FindClaudeMd
     title: 検索を呼ぶ関数の型
@@ -355,6 +347,11 @@ functions:
         passing: injected
         default: time.monotonic
         description: 今の時刻
+      - name: timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 全ての `git` を合わせて待つ上限の秒数（ホームの設定の `claude_md.git.timeout_sec`）
     returns:
       type: tuple[ClaudeMdFile, ...]
       description: 同じ並びの一覧
@@ -362,7 +359,7 @@ functions:
       1. `ok` のファイルを、実体のフォルダごとにまとめる
       2. フォルダごとに `git --literal-pathspecs -C {フォルダ} ls-files -z -- {ファイル名…}` を呼び、出力にある名前のファイルを真にする
          - 環境変数から `GIT_` で始まるものを除き、`LC_ALL` を `C` にする
-         - `timeout` は、`GIT_TIMEOUT_SEC` から経過した時間を引いた値にする。残りが無ければ呼ばずに偽にする
+         - `git` を待つ上限は、`timeout` から経過した時間を引いた値にする。残りが無ければ呼ばずに偽にする
       3. 失敗した場合は、そのフォルダのファイルを偽にする
          - Git のリポジトリの外部（標準エラーが `fatal: not a git repository` で始まる）の場合、記録しない
          - `[WARNING]` `mindstella.claude_md.git_failed`（フォルダ・理由。ほかの失敗・時間切れ・`git` が無い場合）
@@ -383,7 +380,7 @@ functions:
       - name: test_with_git_tracked_when_deadline
         case: 異常
         summary: 全体の上限を超えたら残りを呼ばない
-        condition: フォルダ 3 つ。1 回目の後に時刻が `GIT_TIMEOUT_SEC` を超える
+        condition: フォルダ 3 つ。1 回目の後に時刻が `timeout` を超える
         mock: '`run`・`clock`'
         expected: '`run` が 1 回のみで、残りの 2 つが偽'
         exception: 上限を超えた
@@ -544,4 +541,4 @@ notes:
     | `find_target`・`claude_md_record`・`target_file_of`・`claude_md_finder`・`FindClaudeMd` | target・finder・record | 『workspace_rule.py』の `RULE_FILES`（直下の 2 つの対応表） | 別に新規作成する。検索の一覧から向け先を求める処理が無い |
   検索を呼ぶ関数を引数で渡す理由: 編集・コメント・スレッドの関数は、CLAUDE.md を向け先にした場合のみ検索を必要とする。`FindClaudeMd` を受けて必要な場合のみ 1 回呼ぶことで、項目のみを扱う処理では検索せず、状態のフォルダの引数も増やさない。`None` を受けた場合は、空の一覧と同じ扱いにする
   記録: '`logging.getLogger("mindstella.claude_md")` で記録する。本文は記録に含めない'
-  定数の配置先: 判定フローチャート『設定値の置き場所』で判定した。どの定数も、秘匿値・環境ごとに変わる値・利用者が調整する値・言語をまたぐ値のどれでもなく、このファイルと、その単体テストのみが参照するため、ファイル先頭の定数にする。`GIT_TIMEOUT_SEC` は、1 回の検索の合計を待つ値で、『change_detection.py』の同名の定数（1 回の `git` を待つ値）と意味が違うため、共有しない
+  定数の配置先: 判定フローチャート『設定値の置き場所』で判定した。このファイルの定数は、秘匿値・環境ごとに変わる値・利用者が調整する値・言語をまたぐ値のどれでもなく、このファイルと、その単体テストのみが参照するため、ファイル先頭の定数にする。Git の判定の上限は端末ごとに適した値が変わるため、ホームの設定に配置し、引数で受ける（モジュール構成『[home_settings.py](id:MOD-616-1)』）
