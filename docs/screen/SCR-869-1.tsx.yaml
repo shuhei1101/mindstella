@@ -166,7 +166,7 @@ elements:
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まった際
-        restore_on: タブを移って戻った際
+        restore_on: タブを移って戻った際・表示形式を切り替えて戻った際・再読み込みした際
         reset_when: 絞り込み・並べ替え・ページを変えた際
     visible_when: 常時
   - name: 一覧のページの切り替え
