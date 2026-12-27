@@ -1,23 +1,33 @@
-"""詳細パネルと詳細の全画面の、本文のスクロール領域の結合テストが共有する値。"""
+"""詳細パネルと詳細の全画面の本文と、画面の中のスクロール領域の位置の結合テストが共有する値と検証。"""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
+
+from playwright.sync_api import expect
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
 
 __all__ = [
+    "BODY_AREA",
     "HANGING_LINES_JS",
     "LONG_BODY",
     "LONG_LINE",
     "LONG_LINES_BODY",
+    "MAIN_AREA",
     "NEW_DECISION",
     "SCROLLABLE_REGION_RULE",
     "SETTLED_SCROLL_TOP_JS",
     "TALL_DIAGRAM_BODY",
+    "assert_kept_at",
+    "assert_scrollable_at_top",
     "block_web_fonts",
+    "open_settings_screen",
     "overflows_horizontally",
+    "scroll_area_to",
+    "wait_area_scrolled",
 ]
 
 # 画面が読み込む Web フォントの配信元（CSS とフォントのファイル）
@@ -101,3 +111,53 @@ def block_web_fonts(page: Page) -> None:
     """
     for pattern in WEB_FONTS_URL_PATTERNS:
         page.route(pattern, lambda route: route.abort())
+
+
+# 概要と設定の画面のスクロール領域
+MAIN_AREA = "main#main"
+
+# 詳細パネルの本文のスクロール領域
+BODY_AREA = "aside .panel-body"
+
+# スクロール領域の今の位置（縦・横）を返却する
+_POSITION_JS = "(area) => [area.scrollTop, area.scrollLeft]"
+
+
+def _settled_top(page: Page, selector: str) -> object:
+    """スクロールが止まるのを待ち、縦の位置を返却する。"""
+    return cast("object", page.evaluate(SETTLED_SCROLL_TOP_JS, selector))
+
+
+def scroll_area_to(page: Page, selector: str, top: int, left: int = 0) -> None:
+    """スクロール領域を指定した位置へ動かし、止まるのを待つ（ルーターが位置を読み取る間隔より長く待つ）。"""
+    page.eval_on_selector(selector, "(area, [top, left]) => { area.scrollTop = top; area.scrollLeft = left; }", [top, left])
+    _settled_top(page, selector)
+    assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [top, left]
+
+
+def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0) -> None:
+    """移動元の位置（top・left）までスクロールできる領域が、先頭から表示されていることを確認する。"""
+    page.wait_for_function(
+        "([selector, top, left]) => { const area = document.querySelector(selector);"
+        " return area && area.scrollHeight - area.clientHeight >= top && area.scrollWidth - area.clientWidth >= left; }",
+        arg=[selector, top, left],
+    )
+    _settled_top(page, selector)
+    assert cast("object", page.eval_on_selector(selector, _POSITION_JS)) == [0, 0]
+
+
+def wait_area_scrolled(page: Page, selector: str, top: int) -> None:
+    """スクロール領域が、指定した縦の位置に戻るのを待つ。"""
+    page.wait_for_function("([selector, top]) => document.querySelector(selector)?.scrollTop === top", arg=[selector, top])
+
+
+def assert_kept_at(page: Page, selector: str, top: int) -> None:
+    """スクロールが止まった後も、縦の位置が変わっていないことを確認する。"""
+    assert _settled_top(page, selector) == top
+
+
+def open_settings_screen(page: Page) -> None:
+    """表示の設定のパネルの「設定を編集する」で、設定の画面を開く。"""
+    page.get_by_role("button", name=re.compile("^表示の設定")).first.click()
+    page.get_by_role("button", name="設定を編集する").click()
+    expect(page.get_by_role("heading", name="設定", level=1)).to_be_visible()
