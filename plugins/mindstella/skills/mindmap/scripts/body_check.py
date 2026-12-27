@@ -75,6 +75,9 @@ PREVIEW_FEATURES: dict[str, bool] = {
     "lightbox": False,
 }
 
+# CLI の設定の check。map のノードの、プレビューで使用できない `id:` のリンク先を報告させる（このキーを持たないバージョンは無視する）
+CHECK_SETTINGS: dict[str, object] = {"map": {"idLinks": {"mode": "warn"}}}
+
 # 描いた結果に、条件なしに警告が出る種類
 SHOWN_KINDS = frozenset(
     {
@@ -449,6 +452,8 @@ def _write_config(
             (folder / name).symlink_to((root / name).resolve(), target_is_directory=True)
     config: dict[str, object] = {
         "features": dict(PREVIEW_FEATURES),
+        # プレビューに無い、点検のみの設定
+        "check": CHECK_SETTINGS,
         # out は点検では書き出さないが、拡張子が .html のパスを必須とする
         "build": {"include": [body.path for body in bodies], "out": "out.html"},
     }

@@ -78,13 +78,16 @@ describe("ThreadRow", () => {
     expect(screen.getByRole("button", { name: /09:00、保持中、レビュー中の返信あり$/ })).toBeInTheDocument();
   });
 
-  // ワークスペースルールへ向けたスレッドの向けた先は CLAUDE.md にする（正常系）
-  test("thread_row_when_workspace_rule", () => {
+  // ルールへ向けたスレッドの向けた先はファイル名にする（正常系）
+  test.each([
+    { target: "local-rule", file: "CLAUDE.local.md" },
+    { target: "workspace-rule", file: "CLAUDE.md" },
+  ])("thread_row_when_rule ($target)", ({ target, file }) => {
     // 準備と実行
-    render(<ThreadRow thread={{ ...thread({ seen: false }), target: "workspace-rule" }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    render(<ThreadRow thread={{ ...thread({ seen: false }), target }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
     // 検証
-    expect(screen.getByText("CLAUDE.md")).toBeInTheDocument();
-    expect(screen.queryByText("workspace-rule")).toBeNull();
-    expect(screen.getByRole("button", { name: /CLAUDE\.md/ })).toBeInTheDocument();
+    expect(screen.getByText(file)).toBeInTheDocument();
+    expect(screen.queryByText(target)).toBeNull();
+    expect(screen.getByRole("button", { name: new RegExp(file) })).toBeInTheDocument();
   });
 });

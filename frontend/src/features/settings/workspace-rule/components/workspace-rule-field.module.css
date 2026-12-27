@@ -84,3 +84,16 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-dimmed);
 }
+
+/* ルールのファイルの状態の知らせ */
+.notice {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.problem {
+  color: var(--mantine-color-error);
+}

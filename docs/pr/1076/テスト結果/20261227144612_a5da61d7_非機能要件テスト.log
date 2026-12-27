@@ -1,0 +1,21 @@
+# 非機能要件テスト（TL-8。NFR-60）
+commit: a5da61d7
+$ pytest -v -s tests/nfr/test_list_render_time.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1075
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 4 items
+
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-docs] 処理時間の中央値（ミリ秒）: {'タブの切り替え': 37.79600000000002, 'ページの切り替え': 42.62300000000005, '絞り込み': 30.80600000000004}
+PASSED
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-tasks] 処理時間の中央値（ミリ秒）: {'タブの切り替え': 155.6959999999999, 'ページの切り替え': 136.98199999999997, '絞り込み': 77.14299999999912}
+PASSED
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-research] 処理時間の中央値（ミリ秒）: {'タブの切り替え': 51.03, 'ページの切り替え': 42.84899999999993, '絞り込み': 43.345000000000255}
+PASSED
+tests/nfr/test_list_render_time.py::test_list_render_time[chromium-threads] 処理時間の中央値（ミリ秒）: {'表示': 27.174000000000007, 'ページの切り替え': 23.781999999999925, '絞り込み': 14.541999999999916}
+PASSED
+
+============================== 4 passed in 42.94s ==============================

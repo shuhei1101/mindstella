@@ -1,13 +1,15 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
+import type { MdmarkViewBoardColumn, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 import { Board, ItemCard } from "@/shared/components/board";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
+import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { RECORDS } from "@/testing/msw/handlers";
 import { completeLibrary, failLibraries, getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
 import { sampleRecordLookup } from "@/testing/record-lookup";
+import { TestProviders } from "@/testing/test-providers";
 
 // 読み込みの結果（テストごとに書き換える。null のときは、描画のライブラリの差し替えの状態に従う）
 const libraryStatus = vi.hoisted((): { current: "ready" | "failed" | null } => ({ current: "ready" }));
@@ -20,10 +22,10 @@ vi.mock("@/shared/adapters/libraries", async (original) => {
 const item = ({ id, status, updated = "2026-11-01T00:00:00+00:00" }: { id: string; status: string; updated?: string }): Item => ({ id, title: `${id}の題`, status, created: "2026-11-01T00:00:00+00:00", updated });
 
 /** 描いた `<mdmark-view>` */
-const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean } => {
+const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; boardColumns: Record<string, MdmarkViewBoardColumn> | undefined; fill: boolean } => {
   const view = document.querySelector<HTMLElement>("mdmark-view");
   if (view === null) throw new Error("mdmark-view が無い");
-  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean };
+  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; boardColumns: Record<string, MdmarkViewBoardColumn> | undefined; fill: boolean };
 };
 
 /** `<mdmark-view>` から項目の押下を送信する */
@@ -190,6 +192,90 @@ describe("Board", () => {
     await userEvent.click(await screen.findByText("T-3の題"));
     // 検証
     await waitFor(() => { expect(onOpen).toHaveBeenCalledWith({ id: "T-3", order: ["T-2", "T-3"] }); });
+  });
+});
+
+describe("Board のページ", () => {
+  /** T-1〜T-51 の 51 件の `todo` と、T-60 の `doing` */
+  const COLUMNS = [
+    { status: "todo", items: Array.from({ length: 51 }, (_, at) => item({ id: `T-${String(at + 1)}`, status: "todo" })), excluded: false },
+    { status: "doing", items: [item({ id: "T-60", status: "doing" })], excluded: false },
+  ];
+
+  /** `todo` のページを指定したボード */
+  const pagedBoard = ({ page, onChange = vi.fn(), onOpen = vi.fn(), added = [] }: { page: number; onChange?: () => void; onOpen?: () => void; added?: string[] }) => (
+    <TestProviders>
+      <Board columns={COLUMNS} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" added={(status) => (status === "todo" ? added.map((id) => ({ item: item({ id, status }), mark: "pending" as const })) : [])} paging={{ pageOf: (status) => (status === "todo" ? page : 1), onChange, changed: new Set() }} onOpen={onOpen} onOpenAdded={vi.fn()} />
+    </TestProviders>
+  );
+
+  /** 描かれた列 */
+  const column = (status: string): HTMLElement => screen.getByRole("region", { name: status });
+
+  afterEach(() => {
+    useListOrderStore.getState().finishLocate();
+  });
+
+  // 列ごとに今のページのみを描く（正常系）
+  test("board_when_paged", async () => {
+    // 準備
+    libraryStatus.current = "ready";
+    // 実行
+    render(pagedBoard({ page: 2, added: ["E-1"] }));
+    // 検証
+    expect(viewElement().items.map((entry) => entry.key)).toEqual(["add:E-1", "T-51", "T-60"]);
+    expect(await within(column("todo")).findByRole("navigation", { name: "todoの列のページ" })).toBeInTheDocument();
+    expect(within(column("todo")).getByRole("heading")).toHaveTextContent("todo 52");
+    expect(within(column("doing")).queryByRole("navigation")).toBeNull();
+    expect(viewElement().boardColumns?.["todo"]?.count).toBe(52);
+  });
+
+  // 列の末尾の要素を指定できない mdmark では、ページに分けずに全ての項目を描く（正常系）
+  test("board_when_board_columns_unsupported", () => {
+    // 準備
+    libraryStatus.current = "ready";
+    const get = vi.spyOn(customElements, "get").mockReturnValue(class extends HTMLElement {});
+    // 実行
+    render(pagedBoard({ page: 2 }));
+    // 検証
+    expect(viewElement().items).toHaveLength(52);
+    expect(viewElement().boardColumns).toBeUndefined();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    get.mockRestore();
+  });
+
+  // 切り替えた列の先頭を出し、フォーカスを保つ（正常系）
+  test.each([
+    { name: "no_request", locating: false, scrolled: 1 },
+    { name: "locating", locating: true, scrolled: 0 },
+  ])("board_when_page_turned ($name)", async ({ locating, scrolled }) => {
+    // 準備
+    libraryStatus.current = "ready";
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    const onChange = vi.fn();
+    const { rerender } = render(pagedBoard({ page: 1, onChange }));
+    await userEvent.click(await screen.findByRole("button", { name: "次のページ" }));
+    if (locating) act(() => { useListOrderStore.getState().requestLocate({ id: "T-51", tab: "tasks" }); });
+    // 実行
+    rerender(pagedBoard({ page: 2, onChange }));
+    // 検証
+    expect(onChange.mock.calls).toEqual([[{ status: "todo", page: 2 }]]);
+    await waitFor(() => { expect(screen.getByRole("button", { name: "次のページ" })).toHaveFocus(); });
+    await new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); });
+    expect(scrollTo).toHaveBeenCalledTimes(scrolled);
+  });
+
+  // 開いた並びは全てのページになる（正常系）
+  test("board_when_open_from_other_page", () => {
+    // 準備
+    libraryStatus.current = "ready";
+    const onOpen = vi.fn();
+    render(pagedBoard({ page: 2, onOpen }));
+    // 実行
+    clickItem("T-51");
+    // 検証
+    expect(onOpen.mock.calls).toEqual([[{ id: "T-51", order: Array.from({ length: 51 }, (_, at) => `T-${String(at + 1)}`) }]]);
   });
 });
 

@@ -1,0 +1,64 @@
+id: MOD-1076-4
+title: サーバー / 移行 / report_old_rules.py
+lead: v0.14.0 の 24 手順目の変換。使用しなくなった `.mindstella/rules.yaml` に決まりが残っていれば、記載先の案内を移し替えの報告に返却する。ファイルは変えない。PyYAML と標準ライブラリのみを使用する。
+visibility: internal
+constants:
+  - name: OLD_RULES_FILE
+    title: 確認するファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+    usecase: 記録の形式の移行
+    summary: ワークスペースの直下からの相対パス
+    value: '".mindstella/rules.yaml"'
+  - name: REASON
+    title: 残した理由
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+    usecase: 記録の形式の移行
+    summary: 報告の行に入れる理由
+    value: '"前のバージョンの決まりが残っています。使用されないため、.mindstella/ の session-prompts.md（起動・再開・圧縮の際の入力）か turn-prompts.md（コメント・案の選択が届くたびの入力）に記載してください"'
+  - name: KEPT_FILE_PREFIX
+    title: 残したファイルの報告の行の先頭
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+    usecase: 記録の形式の移行
+    summary: 『migrator.py』の `KEPT_FILE_PREFIX` と同じ値
+    value: '"kept_file: "'
+functions:
+  - name: report_old_rules.migrate
+    title: 使用しない決まりの報告
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: 決まりが残っていれば、パスと案内の報告の行を返却する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: tuple[list[str], list[str]]
+      description: '変えたファイル（常に空）と、報告の行（残っている場合のみ `["kept_file: .mindstella/rules.yaml: {REASON}"]`。移行が `kept_files` にする）'
+    process: |-
+      1. ファイルが無い場合、空の組を返却する
+      2. YAML として読み込む
+         - `OSError`・`UnicodeDecodeError`・`yaml.YAMLError` の場合、残っているものとして報告の行を返却する（手順の失敗にしない）
+      3. 中身が `null` の場合と、`rules` が空の並びのマッピングの場合は空の組、それ以外は報告の行を返却する
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: 決まりが残っている場合のみ報告し、ファイルを変えない
+        condition: '`parametrize`: `rules` に 1 件 / `rules: [`（YAML として読み込めない）/ UTF-8 でない / `rules: []` / 空のファイル / 無い'
+        mock: なし（`tmp_path`）
+        expected: 前の 3 つは報告が 1 行で、`.mindstella/rules.yaml`・`session-prompts.md`・`turn-prompts.md` を含む。後の 3 つは `([], [])`。どれもファイルの有無と中身が呼ぶ前と同じで、もう一度当てても同じ戻り値
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+  - ER-489-1#
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `report_old_rules.migrate` | rules.yaml・残っている・報告・not_carried | 『prompt_files.py』の `has_old_rules`、『reset_unsupported_mdmark_version.py』の報告の行 | 別途新規作成する。変換はプラグインのモジュールを import しない（規約『移し替えの手順の追加』）ため、同じ判定を自分で持つ |
+    | `OLD_RULES_FILE`・`REASON`・`KEPT_FILE_PREFIX` | rules.yaml・kept_file・案内 | 『prompt_files.py』の `OLD_RULES_FILE`、『migrator.py』の `KEPT_FILE_PREFIX` | 別途新規作成する。上の行と同じ理由で、値を自分で持つ |
+test_files:
+  - tests/unit/scripts/test_report_old_rules.py

@@ -91,11 +91,12 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: D
     {...(scope === "external" ? { emptyContent: <p className={classes.empty}>{NO_EXTERNAL_TEXT}</p> } : {})}
     drawerOpen={drawerOpen}
     onCloseDrawer={onCloseDrawer}
-    content={({ view, lookup, shown, sort, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, favorites, favoritesFirst, onToggleFavorite, favoritesDisabled }) => {
+    content={({ view, lookup, shown, sort, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, paging, favorites, favoritesFirst, onToggleFavorite, favoritesDisabled }) => {
       if (view === "board") {
         return (
           <Board
             scrollRef={scrollRef}
+            paging={paging}
             columns={boardColumns({ items: shown, statuses: statusesOf("docs"), statusFilter: filters["status"] ?? [] })}
             sort={sort}
             emptyText="資料はありません。"

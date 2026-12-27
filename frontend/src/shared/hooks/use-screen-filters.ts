@@ -13,6 +13,8 @@ const FILTERLESS_TABS: readonly PreviewTab[] = ["overview", "settings"];
 /** 画面の絞り込みの条件・タグの組み合わせ方と操作 */
 type ScreenFilters = {
   filters: Filters;
+  /** `filters` が URL と揃っているか。画面へ入った・戻った・進んだ直後の、保存した条件を URL に戻すか除くまでの間は偽 */
+  settled: boolean;
   tagMatch: TagMatch;
   /** 絞り込みの条件を書き換える。`push` を引き渡すと履歴に追加し、引き渡さなければ置き換える（条件のチップ・画面へ入ったときの復元） */
   setFilters: (input: { filters: Filters; push?: boolean }) => void;
@@ -45,6 +47,8 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
   const tagMatch: TagMatch = inUrl ? (search.tagmatch ?? "all") : savedTagMatch;
   // 式は URL の tx、無ければチェックの条件から作る
   const tagExpr: PresetFilter | null = search.tx === undefined ? ((filters[TAG_FILTER_KEY] ?? []).length > 0 ? tagExprOf({ tags: filters[TAG_FILTER_KEY] ?? [], match: tagMatch }) : null) : parseTagExpr(search.tx);
+  // URL に条件が無いのに保存した条件が残る間は、下の同期がどちらかに揃えるのを待つ
+  const settled = inUrl || (Object.keys(saved ?? {}).length === 0 && savedTagExpr === undefined);
   // 保存した条件を URL に戻し終えた画面（画面へ入ったときに 1 度だけ戻す）
   const entered = useRef<PreviewTab | null>(null);
   // 列の文字の条件を打っている途中か（打ち終えた単位の 2 つ目からの変更は履歴に追加しない）
@@ -66,8 +70,8 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
         tagExpr: search.tx === undefined ? tagExprs : { ...tagExprs, [tab]: search.tx },
       });
     } else if (entering && ((saved !== undefined && Object.keys(saved).length > 0) || savedTagExpr !== undefined)) {
-      // 画面へ入ったときに URL に無く保存した条件がある: 条件・組み合わせ方・式を 1 回の移動で URL に記載する
-      setTagCondition({ f: filtersToSearch(saved ?? {}), tagmatch: savedTagMatch === "any" ? "any" : undefined, tx: savedTagExpr });
+      // 画面へ入ったときに URL に無く保存した条件がある: 条件・組み合わせ方・式を 1 回の移動で URL に記載し、移るときに付けたページを残す
+      setTagCondition({ f: filtersToSearch(saved ?? {}), tagmatch: savedTagMatch === "any" ? "any" : undefined, tx: savedTagExpr, keepPages: true });
     } else if (!entering && (saved !== undefined || savedTagExpr !== undefined)) {
       // 同じ画面で URL の条件が無くなった（戻る・進む）: 保存した条件を除き、画面の既定の条件に戻す
       writeScreenState({
@@ -80,6 +84,7 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
   }, [tab, inUrl, JSON.stringify(search.f), search.tagmatch, search.tx]);
   return {
     filters,
+    settled,
     tagMatch,
     setFilters: ({ filters: next, push }) => {
       writeScreenState({ filters: { ...readScreenState().filters, [tab]: next } });

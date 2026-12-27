@@ -297,11 +297,12 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/test_spa_workspace_rule_screen.py
-  name: ワークスペースルールのペインの結合テスト
-  description: 画面設計『ワークスペースルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: ルールのペインの結合テスト
+  description: 画面設計『ルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:ワークスペースルール
+  - topic:ローカルルール
   - topic:結合テスト
 - path: integration/preview/test_spa_open.py
   name: インターフェース定義『プレビューを開く』の結合テスト
@@ -567,11 +568,12 @@ files:
   - topic:結合テスト
   - topic:起動
 - path: integration/server/test_workspace_rule_read.py
-  name: GET /api/workspace-ruleの結合テスト
-  description: ワークスペースルールの読み取り（GET /api/workspace-rule）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: ルールの読み取りの結合テスト
+  description: ルールの読み取り（GET /api/rules/{rule}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:ワークスペースルール
+  - topic:ローカルルール
   - topic:結合テスト
 - path: integration/server/test_mcp_server.py
   name: 常駐の MCP サーバーの結合テスト
@@ -1293,12 +1295,13 @@ files:
   - to: plugins/mindstella/skills/mindmap/scripts/launch.py
     type: tests
 - path: unit/scripts/test_workspace_rule.py
-  name: ワークスペースルールの参照の単体テスト
-  description: workspace_rule.py（ワークスペースの直下の CLAUDE.md の参照）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: ルールの参照とリンクの配置の単体テスト
+  description: workspace_rule.py（ワークスペースの直下の 2 つのルールの参照・取り込みの行の追加・リンクの配置）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   - topic:ワークスペースルール
+  - topic:ローカルルール
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     type: tests
@@ -2844,15 +2847,46 @@ files:
   related:
   - to: MOD-1043-1
     type: see_also
-- path: unit/scripts/test_rules.py
-  name: 毎回守らせる決まりの単体テスト
-  description: rules.py（毎回守らせる決まりの読み込みと最初の決まりのファイルの用意）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: unit/scripts/test_prompt_files.py
+  name: セッションプロンプトとターンプロンプトの読み込みの単体テスト
+  description: prompt_files.py（セッションプロンプトとターンプロンプトの読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
+  - topic:プロンプト
+  - topic:セッション
   related:
   - to: MOD-752-2
     type: see_also
+  - to: plugins/mindstella/skills/mindmap/scripts/prompt_files.py
+    type: tests
+- path: unit/scripts/test_move_workspace_rule_to_local.py
+  name: 直下の決まりのファイルをローカルルールへ改名する変換の単体テスト
+  description: migrations/v0.14.0/scripts/move_workspace_rule_to_local.py（直下の決まりのファイルを CLAUDE.local.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  - topic:決まり
+  - topic:ローカルルール
+  related:
+  - to: MOD-1076-3
+    type: see_also
+  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    type: tests
+- path: unit/scripts/test_report_old_rules.py
+  name: 残っている前のバージョンの決まりを報告する変換の単体テスト
+  description: migrations/v0.14.0/scripts/report_old_rules.py（残っている前のバージョンの決まりを報告する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  - topic:決まり
+  related:
+  - to: MOD-1076-4
+    type: see_also
+  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+    type: tests
 - path: unit/scripts/test_remove_discussion_keys.py
   name: migrations/v0.14.0/scripts/rの単体テスト
   description: migrations/v0.14.0/scripts/remove_discussion_keys.py（議論のキーを消す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3157,6 +3191,50 @@ files:
   related:
   - to: SCR-489-28
     type: see_also
+- path: rule_file_helpers.py
+  name: 2 つのルールのファイルを配置する結合テストの補助
+  description: ワークスペースの直下の CLAUDE.md・CLAUDE.local.md と、ワークスペースルールの原本へのリンクを配置する共通の関数。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/preview_pager_helpers.py
+  name: ページの切り替えの結合テストの補助
+  description: 一覧・ボードの列・スレッドの一覧のページの切り替えの結合テストが共有する操作と検証。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ページ
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/storybook_react/test_list_pager_stories.py
+  name: 部品設計『一覧のページの切り替え.tsx』の状態の結合テスト
+  description: 部品設計『一覧のページの切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:ページ
+  - topic:結合テスト
+  related:
+  - to: CMP-1076-1
+    type: see_also
+- path: nfr/test_list_render_time.py
+  name: 一覧の表示の時間の非機能要件テスト
+  description: NFR-60（一覧の表示の時間）を、1,000 件の一覧とスレッドの一覧の操作ごとに、主スレッドの処理時間を 9 回計測して確かめる非機能要件テスト。決定値や測り方を変えるときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:非機能要件
+  - topic:性能
+  - topic:ページ
+  related:
+  - to: NFR-489-1
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

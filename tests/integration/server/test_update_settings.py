@@ -447,3 +447,50 @@ def test_error_when_compact_docs_invalid(
     assert result.is_error is True
     assert any(line.startswith("config.yaml: compact_docs") for line in result.text.splitlines()), result.text
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_feedback_check(
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
+) -> None:
+    """確認を有効にし、キーを削除して無効に戻す。ほかのキーは残す（正常系）。"""
+    # 準備
+    others = {"display": DISPLAY, "transcription": {"preset": "faster-whisper-large-v3-turbo"}}
+    root = make_workspace(settings={**valid_settings, **others})
+    # 実行
+    enabled = call_tool("update_settings", workspace=str(root), settings={"feedback_check": {"enabled": True}})
+    after_enabled = as_dict(_read_yaml(root, "config.yaml"))
+    disabled = call_tool("update_settings", workspace=str(root), settings={"feedback_check": None})
+    after_disabled = as_dict(_read_yaml(root, "config.yaml"))
+    # 検証
+    for result in (enabled, disabled):
+        assert result.is_error is False, result.text
+        assert result.data is not None
+        assert result.data["changed"] == ["feedback_check"]
+    assert after_enabled["feedback_check"] == {"enabled": True}
+    assert "feedback_check" not in after_disabled
+    for settings in (after_enabled, after_disabled):
+        assert {key: settings[key] for key in ("summary", *others)} == {"summary": valid_settings["summary"], **others}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param(True, id="not_mapping"),
+        pytest.param({}, id="enabled_missing"),
+        pytest.param({"enabled": "yes"}, id="enabled_not_boolean"),
+        pytest.param({"enabled": True, "x": 1}, id="unknown_key"),
+    ],
+)
+def test_error_when_feedback_check_invalid(
+    make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree, value: object
+) -> None:
+    """`enabled` が無い・真偽値でない・知らないキーを持つ値を指定すると、何も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    before = snapshot_tree(root)
+    # 実行
+    result = call_tool("update_settings", workspace=str(root), settings={"feedback_check": value})
+    # 検証
+    assert result.is_error is True
+    assert any(line.startswith("config.yaml: feedback_check") for line in result.text.splitlines())
+    assert snapshot_tree(root) == before

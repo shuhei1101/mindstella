@@ -106,26 +106,29 @@ def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = No
 
 
 def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict[str, object] | None:
-    """`migration.json` を返却する。無ければ `None`。"""
+    """`migration.json` を返却する。無ければ `None`。`kept_files` を持たない前のバージョンの報告は、空の並びを補う。"""
     path = workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE
     try:
-        return cast("dict[str, object]", json.loads(path.read_text(encoding="utf-8")))
+        report = cast("dict[str, object]", json.loads(path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return None
+    return {"kept_files": [], **report}
 
 
 def save_migration_report(
     root: Path, report: dict[str, object], *, state_root: Path | None = None
 ) -> None:
-    """移し替えの報告を `migration.json` に書き込む。既にあれば `not_carried`・`provisional` を末尾に追加する。"""
-    current = load_migration_report(root, state_root=state_root) or {
-        "not_carried": [],
-        "provisional": [],
-    }
+    """移し替えの報告を `migration.json` に書き込む。既にあれば `not_carried`・`provisional`・`kept_files` を末尾に追加する（残したファイルは同じ件を重ねない）。"""
+    current = load_migration_report(root, state_root=state_root) or {}
     merged: dict[str, object] = {
         key: [*as_list(current.get(key, [])), *as_list(report.get(key, []))]
         for key in ("not_carried", "provisional")
     }
+    kept: list[object] = []
+    for entry in [*as_list(current.get("kept_files", [])), *as_list(report.get("kept_files", []))]:
+        if entry not in kept:
+            kept.append(entry)
+    merged["kept_files"] = kept
     replace_json(workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE, merged)
 
 

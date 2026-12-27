@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -350,5 +350,85 @@ describe("CommentsPanel focus", () => {
     // 検証
     await waitFor(() => { expect(screen.getByRole("button", { name: "コメントを開く" })).toHaveFocus(); });
     expect(screen.queryByRole("dialog", { name: "コメント" })).toBeNull();
+  });
+
+  /** オープンのスレッド TH-1〜TH-51 */
+  const threadsOf = (count: number) => Array.from({ length: count }, (_, at) => thread({ id: `TH-${String(at + 1)}`, status: "open", summary: `${String(at + 1)} 件目の話` }));
+  /** 一覧に並んだスレッドの行の数 */
+  const rowsIn = (panel: HTMLElement): number => panel.querySelectorAll('[data-focus^="thread:"]').length;
+
+  // 50 件ずつに分け、未送信の新規スレッドはどのページでも先頭に並べる（正常系）
+  test("comments_panel_when_paged", async () => {
+    // 準備
+    const scrollTo = vi.fn();
+    Element.prototype.scrollTo = scrollTo;
+    server.use(
+      http.get("/api/threads", () => HttpResponse.json({ threads: threadsOf(51) })),
+      http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", target: null, target_title: null, loc: null, thread: null, body: "未送信の話", created: "2026-11-02T00:00:00+00:00" }], drafts: [] })),
+    );
+    renderRoute("/?panel=comments");
+    const panel = await screen.findByRole("dialog", { name: "コメント" });
+    const pager = await within(panel).findByRole("navigation", { name: "スレッドの一覧のページ" });
+    await within(panel).findByText("未送信の話");
+    const before = window.history.length;
+    expect(rowsIn(panel)).toBe(51);
+    expect(within(pager).getByRole("status")).toHaveTextContent("51 件中 1〜50 件");
+    // 実行
+    await userEvent.click(within(pager).getByRole("button", { name: "次のページ" }));
+    // 検証
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("tpage")).toBe("2"); });
+    await waitFor(() => { expect(rowsIn(panel)).toBe(2); });
+    expect(within(panel).getByText("未送信の話")).toBeInTheDocument();
+    expect(window.history.length).toBe(before);
+    await waitFor(() => { expect(scrollTo).toHaveBeenCalledWith({ top: 0 }); });
+  });
+
+  // 読み込んだ後に、範囲を超えた tpage を置き換える（正常系）
+  test("comments_panel_when_page_out_of_range", async () => {
+    // 準備
+    server.use(http.get("/api/threads", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "threads.yaml を読み込めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })));
+    const { queryClient } = renderRoute("/?panel=comments&tpage=9");
+    const panel = await screen.findByRole("dialog", { name: "コメント" });
+    const before = window.history.length;
+    const tpage = (): string | null => new URLSearchParams(window.location.search).get("tpage");
+    // 検証（読み込めていない間）
+    await within(panel).findByText(/スレッドを読めませんでした/);
+    expect(tpage()).toBe("9");
+    // 実行・検証（読み込めた後）
+    server.use(http.get("/api/threads", () => HttpResponse.json({ threads: threadsOf(51) })));
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() => { expect(tpage()).toBe("2"); });
+    await waitFor(() => { expect(rowsIn(panel)).toBe(1); });
+    // 実行・検証（再読み込みの応答が 50 件になった後）
+    server.use(http.get("/api/threads", () => HttpResponse.json({ threads: threadsOf(50) })));
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() => { expect(tpage()).toBeNull(); });
+    expect(window.history.length).toBe(before);
+  });
+
+  // 最後のページの行をクローズにすると、前のページの末尾へ移る（正常系）
+  test("comments_panel_when_last_page_closed", async () => {
+    // 準備
+    const threads = threadsOf(51);
+    const closed = new Set<string>();
+    server.use(
+      transcription,
+      http.get("/api/threads", () => HttpResponse.json({ threads: threads.map((entry) => ({ ...entry, status: closed.has(entry.id) ? "closed" : "open" })) })),
+      http.post("/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
+      http.patch("/api/threads/:id", ({ params }) => {
+        closed.add(String(params["id"]));
+        return HttpResponse.json({ id: params["id"], status: "closed", changed: true });
+      }),
+    );
+    renderRoute("/?panel=comments&tpage=2");
+    const panel = await screen.findByRole("dialog", { name: "コメント" });
+    await waitFor(() => { expect(rowsIn(panel)).toBe(1); });
+    await userEvent.click(panel.querySelector<HTMLElement>('[data-focus^="thread:"]') ?? panel);
+    // 実行
+    await userEvent.click(await within(panel).findByRole("button", { name: "クローズにする" }));
+    // 検証
+    await waitFor(() => { expect(rowsIn(panel)).toBe(50); });
+    expect(new URLSearchParams(window.location.search).has("tpage")).toBe(false);
+    await waitFor(() => { expect([...panel.querySelectorAll('[data-focus^="thread:"]')].at(-1)).toHaveFocus(); });
   });
 });

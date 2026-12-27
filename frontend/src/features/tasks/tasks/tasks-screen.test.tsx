@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
-import { stubEdits } from "@/testing/msw/fixtures";
+import { stubEdits, stubRecords } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
 
 // ボードは mdmark の `<mdmark-view>` で描く
@@ -26,5 +26,18 @@ describe("TasksScreen", () => {
     // 検証
     expect(await screen.findByText("足すタスク")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "未着手" })).getByText("保存待ち")).toBeInTheDocument();
+  });
+
+  // ボードの列をページに分ける（正常系）
+  test("tasks_screen_when_paged", async () => {
+    // 準備
+    stubRecords({ tasks: Array.from({ length: 51 }, (_, at) => ({ id: `T-${String(at + 1)}`, title: `${String(at + 1)} 件目の題`, status: "完了" })) });
+    // 実行
+    renderRoute(`/?tab=tasks&sort=id&page.${encodeURIComponent("完了")}=2`);
+    // 検証
+    const column = await screen.findByRole("region", { name: "完了" });
+    expect(await within(column).findByText("51 件目の題")).toBeInTheDocument();
+    expect(column.querySelectorAll(".mdmark-view-card")).toHaveLength(1);
+    expect(await within(column).findByRole("navigation", { name: "完了の列のページ" })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 id: MOD-565-2
 title: サーバー / 再開の状況 / resume.py
-lead: MindStella のセッションの SessionStart のフックが呼ぶ『再開の状況』を組み立てる。取り込み待ちのスレッド・前回参照した後の変更・要見直し・進行中・移し替えの報告を読むだけで、何も書かない。『読み書きと検証』・『変更履歴』・『スレッド』・『前回参照した時点』に依存する。
+lead: MindStella のセッションの SessionStart のフックが呼ぶ『再開の状況』を組み立てる。取り込み待ちのスレッド・前回参照した後の変更・要見直し・進行中・移し替えの報告を読むだけで、何も書かない。『読み書きと検証』・『変更履歴』・『スレッド』・『前回参照した時点』・『セッションプロンプトとターンプロンプト』に依存する。
 constants:
   - name: SUMMARY_LIMIT
     title: 状況の件数の上限
@@ -18,7 +18,7 @@ constants:
     title: 注入文の長さの上限
     container: plugins/mindstella/skills/mindmap/scripts/resume.py
     usecase: 起動と再開
-    summary: 圧縮の後に注入する文書を追加した後の `context` の文字数（`len`）の上限
+    summary: セッションプロンプトと、圧縮の後に注入する文書を追加した後の `context` の文字数（`len`）の上限
     value: '8000'
     refs:
       - IF-489-32#constraints[注入文の長さの上限]
@@ -50,17 +50,17 @@ functions:
         description: 状態のフォルダ
     returns:
       type: dict[str, object]
-      description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, rules, compact_docs, context}`'
+      description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, session_prompts, compact_docs, context}`'
     process: |-
       1. ワークスペースとまとまりを読む（`load_workspace`、『変更履歴』の `load_changes`。`read_seq` は『前回参照した時点』の値）
       2. 前回参照した時点より後に追加した項目（`added_seq` が大きい）を種類の順に、続けて変えた項目（`seq` が大きい）を種類の順に `{id, kind, title, updated_by}` で並べて `changed` にする（前の値は組み立てない。`seq`・`added_seq` は『変更履歴』の `merge_item_history` で引く）。`removed` はまとまりの削除した項目のうち、前回参照した時点にあって後で削除したもの（`removed_items`）を `{id, kind, title}` にする。前回参照した時点が無ければどちらも空
       3. 状態が `statuses_with("decisions", "needs_review")`（要見直し）の検討事項と `statuses_with("tasks", "in_progress")`（進行中）のタスクを `{id, title}` で連番の順に拾う
       4. 2.・3. の 4 つの並びを `SUMMARY_LIMIT` 件で切り、超えた件数を `{キー}_more` に入れる（超えなければ 0）
       5. スレッドを読み（`load_threads`）、取り込み待ちの書き込みを持つスレッドを数える（`awaiting_posts`）。`user_choice` を持つ検討事項を数えて `user_choices` に入れる
-      6. 設定の `flow`（無ければ `None`）、移し替えの報告（`load_migration_report`）、`until_seq`（まとまりの `last_seq`）、毎回守らせる決まり（『rules.py』の `load_rules(root)` の各件を `to_dict()` にした並び）を `rules` に入れる
+      6. 設定の `flow`（無ければ `None`）、移し替えの報告（`load_migration_report`）、`until_seq`（まとまりの `last_seq`）を入れる
       7. `source` が `startup` なら `trigger` を `startup`、`compact` なら `compact`、それ以外は `resume` にする
-      8. `trigger` が `compact` の場合、設定の `compact_docs`（無ければ空の並び）の文書を読み込み（`load_compact_docs`）、上限に収めて描いた注入文と文書ごとの扱いを `context`・`compact_docs` に入れて返却する（`fit_compact_docs`）
-      9. それ以外の場合、`compact_docs` を空の並びにし、ここまでの辞書で注入文を描いて（`render_context`）`context` に入れて返却する
+      8. セッションプロンプトを読み込む（『prompt_files.py』の `load_prompts(SESSION_PROMPTS_FILE, root)`）。`trigger` が `compact` の場合は、設定の `compact_docs`（無ければ空の並び）の文書も読み込み（`load_compact_docs`）、それ以外の場合は空の並びにする
+      9. 上限に収めて描いた注入文と、ファイルごとの扱いを `context`・`session_prompts`・`compact_docs` に入れて返却する（`fit_context`）
     exceptions:
       - name: SchemaMismatchError
         condition: '`changes.yaml`・`read_point.json` が壊れている（読む関数から伝わる）'
@@ -95,18 +95,18 @@ functions:
         condition: '`user_choice` を持つ未決定の D-1・D-2 と持たない D-3、取り込み待ちのスレッド 0 件で `source` が `resume`'
         mock: なし
         expected: '`user_choices` が 2、`awaiting_threads` が 0。`context` が件数 2 を持ち、`D-1`・`D-2` を持たない。`decisions.yaml` が呼ぶ前と同じ'
-      - name: test_summarize_resume_with_rules
+      - name: test_summarize_resume_when_session_prompts
         case: 正常
-        summary: 共通の決まりの後にワークスペースだけの決まりを入れ、注入文に「必ず守ること」を描く
-        condition: '`rules.load_rules` を共通の 1 件・ワークスペースの 1 件（補足あり）を返す関数に差し替える'
-        mock: '`rules.load_rules`（monkeypatch）'
-        expected: '`rules` が 2 件で共通の決まりが先。`context` が「必ず守ること」と 2 件の内容・補足を持つ'
-      - name: test_summarize_resume_without_rules
+        summary: どの契機でも、共通の後にワークスペースのセッションプロンプトを注入文に入れる
+        condition: '共通の `session-prompts.md` に R1、ワークスペースに R2。`parametrize`: `source` が `startup` / `resume` / `clear` / `compact`'
+        mock: なし（`XDG_CONFIG_HOME` を一時フォルダにする）
+        expected: '`session_prompts` が共通・ワークスペースの順の 2 件で、どちらも `inlined`。`context` が見出し「セッションプロンプト」の後に R1・空行・R2 をこの順に持つ'
+      - name: test_summarize_resume_when_no_session_prompts
         case: 正常
-        summary: 決まりが無ければ「必ず守ること」を描かない
-        condition: '`rules.load_rules` が空を返す'
-        mock: '`rules.load_rules`（monkeypatch）'
-        expected: '`rules` が空で、`context` が「必ず守ること」を持たない'
+        summary: 入れる本文も参照の行も無ければ、セクションを持たない
+        condition: '`parametrize`: どちらのファイルも無い / 共通のファイルが UTF-8 でなく、ワークスペースのファイルが無い'
+        mock: なし（`XDG_CONFIG_HOME` を一時フォルダにする）
+        expected: '`context` が「セッションプロンプト」を持たない。`session_prompts` が空 / `unreadable` で `reason` を持つ 1 件'
   - name: render_context
     title: 注入文を描く
     kind: 関数
@@ -119,7 +119,7 @@ functions:
         type: dict[str, object]
         required: true
         passing: positional
-        description: '`summarize_resume` の 7. までの辞書（`unavailable_context` では状況を持たない同じキーの辞書）と `compact_docs`（プロンプトファイルの `vars` に当てる）'
+        description: '`summarize_resume` の 7. までの辞書（`unavailable_context` では状況を持たない同じキーの辞書）に、本文を持つ `session_prompts`・`compact_docs` を加えた値（プロンプトファイルの `vars` に当てる）'
       - name: prompt_file
         type: Path
         required: false
@@ -151,6 +151,18 @@ functions:
         condition: '同梱のプロンプトファイル。`trigger: startup`、`changed_more` 5、`migration` の `not_carried` 1 件、`flow` が `None`'
         mock: なし
         expected: '`起動`・`5`・`changes_since_read`・移せなかった値の行を含み、進め方の文書の行を含まない'
+      - name: test_render_context_when_kept_files
+        case: 正常
+        summary: そのまま残したファイルのパスと理由を 1 件ずつ描く
+        condition: '同梱のプロンプトファイル。`migration` が `kept_files` のみを 2 件持つ（`CLAUDE.md` と `.mindstella/rules.yaml`）'
+        mock: なし
+        expected: 2 件のパスと理由の行を持ち、移せなかった値と仮の値の行を持たない
+      - name: test_render_context_when_session_prompts
+        case: 正常
+        summary: セッションプロンプトの本文をテンプレートとして解釈しない
+        condition: '同梱のプロンプトファイル。`session_prompts` に、本文 `{{ x }} {% if %}` の `inlined`・`referenced`・`unreadable` の 3 件'
+        mock: なし
+        expected: 見出し「セッションプロンプト」の後に、記載したままの本文と、パスと Read で参照する指示の行を持ち、`unreadable` のパスを持たない
       - name: test_render_context_when_undefined
         case: 異常
         summary: 変数が足りなければ描かない
@@ -183,12 +195,13 @@ functions:
         passing: positional
         description: 設定の `compact_docs`（無ければ空の並び）
     returns:
-      type: list[CompactDoc]
-      description: '`paths` と同じ並びの文書'
+      type: list[TextFile]
+      description: '`paths` と同じ並びの文書（『prompt_files.py』の `TextFile`）'
     process: |-
-      1. パスごとに、相対パスならワークスペースの直下（`root`）から、絶対パスならそのまま解決し、UTF-8 で読み込んで `CompactDoc(path=設定のパス, body=本文, reason=None)` にする
-         - `OSError`（無い・ファイルでない・権限が無い）・`UnicodeDecodeError`（UTF-8 で読み込めない）を捕まえた場合、`CompactDoc(path=設定のパス, body=None, reason="{例外の種類}: {メッセージ}")` にして次の文書へ続ける
+      1. パスごとに、相対パスならワークスペースの直下（`root`）から、絶対パスならそのまま解決し、『prompt_files.py』の `read_text_file(ファイル, path=設定のパス)` で読み込む（読み込めない文書は理由を持つ）
       2. 並びを返却する
+    callees:
+      - MOD-752-2#functions[read_text_file]
     refs:
       - IF-489-32#constraints[圧縮の後に注入する文書]
     unit_tests:
@@ -204,24 +217,29 @@ functions:
         condition: '`parametrize`: 無いファイル / フォルダ / UTF-8 でないバイト列のファイル。その後ろに読み込める `docs/M1.md`'
         mock: なし（一時フォルダ）
         expected: 1 件目の `body` が `None` で `reason` が例外の種類を含み、2 件目の `body` が M1 の本文
-  - name: fit_compact_docs
-    title: 圧縮の後に注入する文書を上限に収める
+  - name: fit_context
+    title: 注入文を上限に収める
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/resume.py
     usecase: 起動と再開
     scope: public
-    summary: 全ての文書を参照の行にした注入文から始め、並びの順に本文へ置き換えて描き直し、`CONTEXT_CHAR_LIMIT` を超える文書は参照の行に戻す。注入文と文書ごとの扱いを返却する
+    summary: 全てのセッションプロンプトと文書を参照の行にした注入文から始め、並びの順に本文へ置き換えて描き直し、`CONTEXT_CHAR_LIMIT` を超えるものは参照の行に戻す。注入文とファイルごとの扱いを返却する
     args:
       - name: status
         type: dict[str, object]
         required: true
         passing: positional
         description: '`summarize_resume` の 7. までの辞書'
-      - name: docs
-        type: list[CompactDoc]
+      - name: session_prompts
+        type: list[TextFile]
         required: true
-        passing: positional
-        description: '`load_compact_docs` の並び'
+        passing: keyword
+        description: 『prompt_files.py』の `load_prompts` の並び
+      - name: compact_docs
+        type: list[TextFile]
+        required: true
+        passing: keyword
+        description: '`load_compact_docs` の並び。圧縮でない契機では空'
       - name: prompt_file
         type: Path
         required: false
@@ -229,61 +247,67 @@ functions:
         passing: keyword
         description: プロンプトファイル
     returns:
-      type: tuple[str, list[dict[str, str | None]]]
-      description: 注入文と、文書ごとの `{path, status, reason}`（`status` は `inlined`・`referenced`・`unreadable`）
+      type: FittedContext
+      description: 注入文と、セッションプロンプト・文書ごとの扱い
     process: |-
-      1. 読み込めた文書を `referenced`、読み込めない文書を `unreadable` にした扱いの並びを作る
-      2. 並びの順に、読み込めた文書を 1 件ずつ `inlined` に置き換えて注入文を描き（`render_context` に `status` と、扱いに本文を加えた `compact_docs` を指定する）、`len` が `CONTEXT_CHAR_LIMIT` 以下ならその扱いを残し、超えたら `referenced` に戻して次の文書へ続ける
+      1. 読み込めたものを `referenced`、読み込めないものを `unreadable` にした扱いの並びを、セッションプロンプト・文書のそれぞれに作る
+      2. セッションプロンプト → 文書の順に、読み込めたものを 1 件ずつ `inlined` に置き換えて注入文を描き（`render_context` に `status` と、扱いに本文を加えた `session_prompts`・`compact_docs` を指定する）、`len` が `CONTEXT_CHAR_LIMIT` 以下ならその扱いを残し、超えたら `referenced` に戻して次へ続ける
       3. 最後に残した扱いで描いた注入文と、扱いの並びから本文を除いた `{path, status, reason}` を返却する
     callees:
       - MOD-565-2#functions[render_context]
     refs:
       - IF-489-32#constraints[注入文の長さの上限]
     unit_tests:
-      - name: test_fit_compact_docs
+      - name: test_fit_context
         case: 正常
-        summary: 上限に収まる文書は全て本文にする
-        condition: '同梱のプロンプトファイル。`trigger: compact`、M1（100 文字）・M2（100 文字）'
+        summary: 上限に収まるものは全て本文にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、セッションプロンプト S1（100 文字）、文書 M1（100 文字）・M2（100 文字）'
         mock: なし
-        expected: どちらも `inlined` で、注入文が M1・M2 の本文をこの順に持ち、8,000 文字以下
-      - name: test_fit_compact_docs_when_over_limit
+        expected: 全て `inlined` で、注入文が S1・M1・M2 の本文をこの順に持ち、8,000 文字以下
+      - name: test_fit_context_when_over_limit
         case: 正常
-        summary: 収まらない文書は参照の行にし、後ろの文書が収まれば本文にする
-        condition: '同梱のプロンプトファイル。`trigger: compact`、M1（9,000 文字）・M2（100 文字）'
+        summary: 収まらないものは参照の行にし、後ろのものが収まれば本文にする
+        condition: '同梱のプロンプトファイル。`parametrize`: 共通のセッションプロンプト S1（9,000 文字）・ワークスペースの S2（100 文字）・M1（100 文字） / S1（100 文字）・M1（9,000 文字）・M2（100 文字）'
         mock: なし
-        expected: M1 が `referenced`・M2 が `inlined`。注入文が M1 のパスと Read で参照する指示の行と M2 の本文を持ち、M1 の本文を持たず、8,000 文字以下
-      - name: test_fit_compact_docs_when_base_over_limit
+        expected: '9,000 文字のもののみ `referenced` で、ほかは `inlined`。注入文がそのパスと Read で参照する指示の行を持ち、その本文を持たず、8,000 文字以下'
+      - name: test_fit_context_when_prompt_first
         case: 正常
-        summary: 共通の文と参照の行だけで上限を超えるときは全ての文書を参照の行にする
-        condition: '同梱のプロンプトファイル。`trigger: compact`、`rules` に 8,000 文字の決まり 1 件、M1（10 文字）'
+        summary: 両方は収まらない場合、セッションプロンプトを先に本文にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、S1（4,000 文字）、M1（4,000 文字）'
         mock: なし
-        expected: M1 が `referenced` で、注入文が M1 の本文を持たない
-      - name: test_fit_compact_docs_when_unreadable
+        expected: S1 が `inlined`、M1 が `referenced`
+      - name: test_fit_context_when_base_over_limit
         case: 正常
-        summary: 読み込めない文書はパスと理由の行にする
-        condition: '同梱のプロンプトファイル。`trigger: compact`、M1（`body` が `None`・`reason` が `FileNotFoundError: ...`）・M2（10 文字）'
+        summary: 共通の文と参照の行だけで上限を超えるときは、全てを参照の行にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、`changed` に 8,000 文字のタイトルの項目 1 件、S1（10 文字）、M1（10 文字）'
         mock: なし
-        expected: M1 が `unreadable` で `reason` を持ち、M2 が `inlined`。注入文が M1 のパスと理由の行を持つ
+        expected: S1・M1 が `referenced` で、注入文がどちらの本文も持たない
+      - name: test_fit_context_when_unreadable
+        case: 正常
+        summary: 読み込めない文書はパスと理由の行にし、読み込めないセッションプロンプトは入れない
+        condition: '同梱のプロンプトファイル。`trigger: compact`、S1 と M1（どちらも `body` が `None`・`reason` が `UnicodeDecodeError: ...`）、M2（10 文字）'
+        mock: なし
+        expected: S1・M1 が `unreadable` で `reason` を持ち、M2 が `inlined`。注入文が M1 のパスと理由の行を持ち、S1 のパスと見出し「セッションプロンプト」を持たない
   - name: unavailable_context
     title: 状況を取得できない場合の注入文を描く
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/resume.py
     usecase: 起動と再開
     scope: public
-    summary: 再開の状況を持たず、決まり・圧縮の後に注入する文書・進め方の文書の場所のみを持つ注入文を、同じプロンプトファイルから描く。モジュール構成『resume_fallback.py』が呼ぶ
+    summary: 再開の状況を持たず、セッションプロンプト・圧縮の後に注入する文書・進め方の文書の場所のみを持つ注入文を、同じプロンプトファイルから描く。モジュール構成『resume_fallback.py』が呼ぶ
     args:
       - name: source
         type: str
         required: true
         passing: positional
         description: SessionStart の `source`
-      - name: rows
-        type: list[Rule]
+      - name: session_prompts
+        type: list[TextFile]
         required: true
         passing: keyword
-        description: 毎回守らせる決まり（『rules.py』の `load_rules`）
-      - name: docs
-        type: list[CompactDoc]
+        description: セッションプロンプト（『prompt_files.py』の `load_prompts`）
+      - name: compact_docs
+        type: list[TextFile]
         required: true
         passing: keyword
         description: '`load_compact_docs` の並び。圧縮でない契機では参照しない'
@@ -296,56 +320,57 @@ functions:
       type: str
       description: 注入文
     process: |-
-      1. `summarize_resume` の 7. までと同じキーの辞書を作る。`awaiting_threads` は `None`（取得できなかった）、`changed`・`removed`・`needs_review`・`in_progress` は空の並び、件数は 0、`migration` は `None`、`until_seq` は 0、`flow` と決まりは引数の値、`trigger` は `source` から決める（`_trigger_of`）
-      2. `trigger` が `compact` の場合、`fit_compact_docs` の注入文を返却する
-      3. それ以外の場合、`compact_docs` を空の並びにして `render_context` の注入文を返却する
+      1. `summarize_resume` の 7. までと同じキーの辞書を作る。`awaiting_threads` は `None`（取得できなかった）、`changed`・`removed`・`needs_review`・`in_progress` は空の並び、件数は 0、`migration` は `None`、`until_seq` は 0、`flow` は引数の値、`trigger` は `source` から決める（`_trigger_of`）
+      2. `trigger` が `compact` でない場合は `compact_docs` を空の並びにして、`fit_context` の注入文を返却する
     callees:
-      - MOD-565-2#functions[fit_compact_docs]
-      - MOD-565-2#functions[render_context]
+      - MOD-565-2#functions[fit_context]
     refs:
-      - IF-531-7#constraints[決まりと文書の読み込み]
+      - IF-531-7#constraints[セッションプロンプトと文書の読み込み]
     unit_tests:
       - name: test_unavailable_context
         case: 正常
         summary: 契機ごとに、状況の代わりに取得する案内を持つ注入文を描く
-        condition: '`parametrize`: `source` が `compact` / `resume` / `startup`。決まり 1 件（補足あり）、M1（100 文字）、`flow` が `{source: src, doc: doc}`'
+        condition: '`parametrize`: `source` が `compact` / `resume` / `startup`。セッションプロンプト 1 件、M1（100 文字）、`flow` が `{source: src, doc: doc}`'
         mock: なし
-        expected: どれも契機の単語（`圧縮` / `再開` / `起動`）・決まりの内容と補足・`src`・`doc`・`mindstella/startup`・`threads`・`user_choices`・`changes_since_read` を持ち、`取り込み待ちのコメントのスレッドは {件数} 件` の文を持たない。M1 の本文と参照し直す指示の行は `compact` のみが持つ
+        expected: どれも契機の単語（`圧縮` / `再開` / `起動`）・セッションプロンプトの本文・`src`・`doc`・`mindstella/startup`・`threads`・`user_choices`・`changes_since_read` を持ち、`取り込み待ちのコメントのスレッドは {件数} 件` の文を持たない。M1 の本文と参照し直す指示の行は `compact` のみが持つ
       - name: test_unavailable_context_when_over_limit
         case: 正常
         summary: 長い文書は参照の行にして上限に収める
-        condition: '`source` が `compact`、M1（9,000 文字）、`flow` が `None`、決まりが 0 件'
+        condition: '`source` が `compact`、M1（9,000 文字）、`flow` が `None`、セッションプロンプトが 0 件'
         mock: なし
-        expected: 8,000 文字以下で、M1 のパスと Read で参照する指示を持ち、「必ず守ること」と進め方の文書の行を持たない
+        expected: 8,000 文字以下で、M1 のパスと Read で参照する指示を持ち、「セッションプロンプト」と進め方の文書の行を持たない
 refs:
   - IF-489-32#
   - MOD-565-1#
   - MOD-489-157#
   - MOD-489-149#
+  - MOD-752-2#
   - LIB-565-1#
 test_files:
   - tests/unit/scripts/test_resume.py
 visibility: internal
 data_models:
-  - name: CompactDoc
-    title: 圧縮の後に注入する文書
+  - name: FittedContext
+    title: 上限に収めた注入文
     container: plugins/mindstella/skills/mindmap/scripts/resume.py
     usecase: 起動と再開
-    summary: 圧縮の後に注入する文書 1 件の、設定に記載したパスと、読み込んだ本文か読み込めない理由。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    role: DTO
+    summary: '`fit_context` の結果。`@dataclass(frozen=True, slots=True, kw_only=True)`'
     properties:
-      - name: path
+      - name: context
         type: str
-        description: 設定の `compact_docs` に記載したままのパス
-      - name: body
-        type: str | None
-        description: UTF-8 で読み込んだ本文。読み込めないとき `None`
-      - name: reason
-        type: str | None
-        description: '読み込めない理由（`{例外の種類}: {メッセージ}`）。読み込めたとき `None`'
+        description: 注入文
+      - name: session_prompts
+        type: list[dict[str, str | None]]
+        description: セッションプロンプトごとの `{path, status, reason}`（`status` は `inlined`・`referenced`・`unreadable`）
+      - name: compact_docs
+        type: list[dict[str, str | None]]
+        description: 圧縮の後に注入する文書ごとの `{path, status, reason}`
     refs:
-      - IF-489-32#constraints[圧縮の後に注入する文書]
+      - IF-489-32#
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `unavailable_context` | context・注入・fallback・unavailable・代替 | このファイルの `summarize_resume`・`fit_compact_docs`・`render_context`、『session_hook.py』の `fallback_context` | 別に新規作成し、`fit_compact_docs`・`render_context` を呼ぶ。`summarize_resume` は記録・スレッド・履歴の読み込みが役割で、広げると読み込むかを切り替える引数が増える。`fallback_context` は標準ライブラリのみで動く短い文で、決まりを持たない |
+    | `unavailable_context` | context・注入・fallback・unavailable・代替 | このファイルの `summarize_resume`・`fit_context`・`render_context`、『session_hook.py』の `fallback_context` | 別に新規作成し、`fit_context` を呼ぶ。`summarize_resume` は記録・スレッド・履歴の読み込みが役割で、広げると読み込むかを切り替える引数が増える。`fallback_context` は標準ライブラリのみで動く短い文で、セッションプロンプトを持たない |
+    | `fit_context`・`FittedContext` | 上限・CONTEXT_CHAR_LIMIT・収める・referenced・inlined | 変更前の `fit_compact_docs` | 既存を広げる。上限に収める方法が同じため、セッションプロンプトを文書の前に加え、全ての契機で使用する。戻り値が 3 つになるため、名前を持つ型にする |

@@ -19,7 +19,8 @@ import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 import { http, HttpResponse } from "msw";
 
 // 録音を端末に残すモジュール（端末に残せる状態にする）
-vi.mock("@/shared/adapters/voice-persist", () => ({
+vi.mock("@/shared/adapters/voice-persist", async (original) => ({
+  ...(await original<object>()),
   beginPersist: () => Promise.resolve(fakePersistHandle()),
   listPersisted: () => Promise.resolve([]),
   loadPersistedAudio: () => Promise.resolve(new Blob()),
@@ -33,11 +34,11 @@ vi.mock("@/shared/core/body-links", async (original) => ({ ...(await original<ob
 /** T-1 のコメントの入力 */
 const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", body: "", selection: { start: 0, end: 0 } };
 
-/** T-1 へ録音を始める */
-const startRecording = async (): Promise<void> => {
+/** 向けた先（省くと T-1）へ録音を始める */
+const startRecording = async (target = "T-1"): Promise<void> => {
   installFakeMedia();
   installFakeWakeLock();
-  await startVoice(T1);
+  await startVoice({ ...T1, key: `${target}#`, destination: { target, loc: null } });
 };
 
 /** 記録の query の再読み込みの回数 */
@@ -276,13 +277,13 @@ describe("connectEvents", () => {
 
 describe("checkVoiceDestination", () => {
   // 行き先があれば何もしない（正常系）
-  test("check_voice_destination", async () => {
+  test.each(["T-1", "local-rule", "workspace-rule"])("check_voice_destination (%s)", async (target) => {
     // 準備
-    await startRecording();
+    await startRecording(target);
     // 実行
     await checkVoiceDestination();
     // 検証
-    expect(readVoiceState().session?.key).toBe("T-1#");
+    expect(readVoiceState().session?.key).toBe(`${target}#`);
     expect(readVoiceState().notice).toBeNull();
   });
 

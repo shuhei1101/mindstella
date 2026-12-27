@@ -300,7 +300,7 @@ tables:
   - name: workspaces/{ID}/migration.json
     title: 移し替えの報告
     datastore: JSON
-    summary: 『ワークスペースの作成』が記録を移し替えた報告のうち、まだ『再開の状況』で知らせていないもの。『前回参照した時点の更新』が削除する
+    summary: 『ワークスペースの作成』と『常駐サーバーの起動時の照合』が記録を移し替えた報告のうち、まだ『再開の状況』で知らせていないもの。『前回参照した時点の更新』が削除する
     scale: ワークスペースごとに 0〜1 件
     access: キー（ワークスペースの ID）
     columns:
@@ -314,6 +314,11 @@ tables:
         type: array
         not_null: true
         description: '`{item, key, value}`。移せずに記録から消えた値'
+      - name: kept_files
+        title: そのまま残したファイル
+        type: array
+        not_null: false
+        description: '`{path, reason}`。移し替えの対象にせずにそのまま残したファイルのパスと理由。無ければ空の並びとして扱う'
   - name: workspaces/{ID}/turn_point.json
     title: 今回の差分の始まり
     datastore: JSON
@@ -444,7 +449,7 @@ tables:
         title: 配布物と依存
         type: object
         not_null: true
-        description: '`@shuhei_nishikawa/mdmark`・`yaml`・`esbuild`。CLI の本体は `@shuhei_nishikawa/mdmark/dist/cli.js`'
+        description: '`@shuhei_nishikawa/mdmark` と、そのパッケージが宣言する依存（`yaml`・`esbuild`）。CLI の本体は `@shuhei_nishikawa/mdmark/dist/cli.js`'
       - name: (フォルダの更新時刻)
         title: 最後の使用
         type: string

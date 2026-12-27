@@ -40,7 +40,7 @@ args:
   - name: rows
     type: array
     required: true
-    description: 行にする項目（埋め込みのデータの項目そのもの）。`withdrawn` が真の行は、差分の表示によらずタイトルの右、差分のマーカーより前に部品『取り下げの札』を置き、行の文字を薄くする
+    description: 行にする項目（埋め込みのデータの項目そのもの）。使用する側が、絞り込み・並べ替えを適用した並びから今のページの項目のみを指定する（部品『一覧のページの切り替え』）。`withdrawn` が真の行は、差分の表示によらずタイトルの右、差分のマーカーより前に部品『取り下げの札』を置き、行の文字を薄くする
   - name: sort
     type: object
     required: false
@@ -174,7 +174,7 @@ events:
   - name: 詳細を開く
     when: 行のタイトルを押したとき
     value: '`onOpenItem({id, order})`（`id` は押した行の ID、`order` は絞り込み・並べ替えを適用した行の ID の並び）'
-    description: 使う側が詳細パネルを開く
+    description: 使う側が詳細パネルを開く。`order` は今のページの行のみのため、詳細の一覧の並びには、使用する側が持つ全てのページの並びを使用する
   - name: タグの選択
     when: タグの列のセルのタグを押したとき（`onSelectTag` を指定したときだけタグをボタンにする）
     value: '`onSelectTag(name)`（引数はタグの名前）'

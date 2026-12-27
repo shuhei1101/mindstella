@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces/{id}/sessions`
 lead: ワークスペースの MindStella のセッションを tmux のペインの中で起動し、SessionStart のフックが状態に登録するのを待ってから、MindStella のセッションの ID・tmux のペイン・画面の URL を返す。MindStella の MCP の `create_session` も同じ処理を呼ぶ。
 idempotent: false
-side_effects: tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す。既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
+side_effects: tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する。状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す。既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
 request:
   - name: id
     type: str
@@ -75,7 +75,7 @@ constraints:
   - item: Claude Code の引数
     constraint: '`launch.json` の `mcp_config` が空でなければ一時ファイルに書いて `--mcp-config {ファイル}`、`plugin_dirs` の各フォルダに `--plugin-dir {フォルダ}`。「システムプロンプトを重ねる」で書き出した `system-prompt.md` を、どの起動でも `--append-system-prompt-file {ファイル}` で 1 つだけ指定する。起動の指示は SessionStart の注入（『MindStella のセッションのフック』）で渡す。引数ごとに分けて渡し、シェルで解釈させない'
   - item: 指定する環境変数
-    constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダの絶対パス。『MindStella のセッションのフック』が決まりと文書の読み込みに使用する）、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
+    constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダの絶対パス。『MindStella のセッションのフック』がセッションプロンプトと文書の読み込みに使用する）、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
     decided_by: CFG-489-1#
   - item: 最初の入力
     constraint: SessionStart のフックが登録した後、SessionStart のフックが登録したペイン（`TMUX_PANE`）へ 1 行の文字列（`[mindstella] MindStella のセッションを起動しました`）を『コメントをまとめて送信する』と同じ貼り方で入れる
@@ -104,6 +104,9 @@ constraints:
   - item: システムプロンプトを重ねる
     constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を求める（`session.json` へは「状態」で記録する）。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）、保存できなければペインを作らずに 502（`stage: system_prompt`）'
     notes: ファイルは起動のたびに読み込むので、書き換えれば次の起動から入る。`--append-system-prompt-file` の文は `/clear`・圧縮の後も保たれ、`--resume` では書き換えた文が入らない
+  - item: ワークスペースルールのリンクの配置
+    constraint: ペインを作る前に、『ワークスペースの作成』の制約「ワークスペースルールのリンクの配置」と同じ処理を呼ぶ。配置できない場合も、ログに記録して起動を続け、応答の `warnings` には含めない
+    notes: '`CLAUDE.md` は Claude Code が起動時に読み込むため、その前に配置する。起動に失敗した場合も、配置したリンクは戻さない'
 flows:
   - name: 正常系
     summary: claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返す
@@ -477,6 +480,36 @@ flows:
       - Mock の Claude Code を起動しない
       - tmux のセッションと `session.json` が残らない
     test: test_error_when_system_prompt_file_missing
+  - name: 正常系（ワークスペースルールのリンクを配置する）
+    summary: Claude Code を起動する前に、作成済みのワークスペースの CLAUDE.md を原本へのリンクとして配置する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。Claude Code の Mock は、起動した時点の `CLAUDE.md` のリンクの向き先を記録する
+      - name: 常駐サーバー
+        description: 正常系と同じ。端末の設定の `repository.path` が、原本を持つ一時フォルダを指す
+      - name: ワークスペース
+        description: 正常系と同じ。直下に `CLAUDE.md` を持たず、決まりを持つ `CLAUDE.local.md` を持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API->>API: CLAUDE.md を、原本へのリンクとして配置する
+        API->>CC: 起動する
+        CC->>API: SessionStart のフックが登録する
+        API-->>クライアント: 201
+      ```
+
+      <!-- /map -->
+    expected:
+      - Mock が起動した時点の `CLAUDE.md` が、原本を指すシンボリックリンク
+      - '`CLAUDE.local.md` の中身が、呼ぶ前と同じ'
+    test: test_normal_when_workspace_rule_linked
 refs:
   - IF-531-6#
   - IF-531-7#
@@ -484,6 +517,7 @@ refs:
   - LIB-531-1#
   - IF-570-1#
   - IF-582-1#
+  - IF-531-1#constraints[ワークスペースルールのリンクの配置]
 callers:
   - SC-531-1#
   - SC-489-41#

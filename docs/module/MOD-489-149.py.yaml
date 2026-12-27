@@ -47,6 +47,10 @@ data_models:
         type: bool
         default: 'True'
         description: 利用者の画面に公開したか。AI の書き込みは `create_thread`・`reply_thread` が `False` で追加し、`publish_threads` が `True` にする。利用者の書き込みは常に `True`。`True` はキーを書かない（ER 図『ワークスペース』の `threads.yaml` の `posts[].published`）
+      - name: feedback
+        type: PostFeedback | None
+        default: None
+        description: 利用者の書き込みの、指摘の登録の指定。記録が無ければ `None`（キーを記載しない）。AI の書き込みは常に `None`
   - name: ThreadEvent
     title: 状態の記録
     container: plugins/mindstella/skills/mindmap/scripts/threads.py
@@ -221,6 +225,24 @@ data_models:
       - name: taken
         type: list[str]
         description: 取り込み済みにした書き込みの ID
+  - name: PostFeedback
+    title: 指摘の登録の指定
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 送信の取り込み
+    role: DTO
+    summary: 書き込みの `feedback`（ER 図『ワークスペース』の `threads.yaml` の `posts[].feedback`）。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: status
+        type: Literal['pending', 'registered', 'none']
+        description: '`pending` 未指定 / `registered` タスクに登録した / `none` 登録する指摘が無い'
+      - name: tasks
+        type: list[str] | None
+        default: None
+        description: 登録したタスクの ID。`registered` 以外は `None`（キーを記載しない）
+      - name: at
+        type: str | None
+        default: None
+        description: 指定した日時（UTC）。`pending` では `None`（キーを記載しない）
 constants:
   - name: THREADS_SCHEMA
     title: スレッドのスキーマ
@@ -279,7 +301,7 @@ functions:
       1. ファイルが無ければ空を返す
       2. 読み込み（モジュール構成『読み書きと検証』の `load_yaml_text`）、`THREADS_SCHEMA` と突き合わせる
          - 読めないか合わない場合、合わない箇所ごとの `threads.yaml: {キーのパス}: {理由}` を持った `SchemaMismatchError` を送出する
-      3. `items` の要素を `Thread`（`posts` は `Post`、`events` は `ThreadEvent`）にして返す。`published` のキーが無ければ真、`published_values`・`keep` のキーが無ければ `None` にする
+      3. `items` の要素を `Thread`（`posts` は `Post`、`events` は `ThreadEvent`）にして返す。`published` のキーが無ければ真、`published_values`・`keep`・`posts[].feedback` のキーが無ければ `None` にする
     exceptions:
       - name: SchemaMismatchError
         condition: '`threads.yaml` が YAML として読めないか、スキーマに合わない'
@@ -303,6 +325,13 @@ functions:
         mock: なし
         expected: '`SchemaMismatchError`（`lines` が `threads.yaml: ` で始まる）'
         exception: 読めないかスキーマに合わない
+      - name: test_load_threads_when_feedback_invalid
+        case: 異常
+        summary: 状態と合わない指摘の登録の指定は受け付けない
+        condition: '`parametrize`: 利用者の書き込みの `feedback` が `{status: registered}` / `{status: registered, tasks: [], at}` / `{status: none, tasks: [T-1], at}` / `{status: none}` / `{status: pending, at}` / `{status: done}`'
+        mock: なし
+        expected: '`SchemaMismatchError`（`lines` が `threads.yaml: items[0].posts[0].feedback` で始まる）'
+        exception: スキーマに合わない
   - name: _write_threads
     title: スレッドの書き込み
     kind: 関数
@@ -326,7 +355,7 @@ functions:
       type: None
       description: '-'
     process: |-
-      1. `{"items": [...]}` を `dump_yaml` し、一時ファイルに書いて（`write_temp`）`os.replace` で置き換える。`None` の `target`・`loc`・`comment` と、AI の書き込みの `taken` はキーを書かない。`summary`・`reason` と利用者の書き込みの `taken` は `None` を `null` で書く。`published` は偽のときだけ `published: false` を書き、`published_values` は `None` でなければ `{summary, tags}` を、`keep` は `None` でなければ `{author, reason, created, last_post}`（`reason` の `None` は `null`）を書く
+      1. `{"items": [...]}` を `dump_yaml` し、一時ファイルに書いて（`write_temp`）`os.replace` で置き換える。`None` の `target`・`loc`・`comment` と、AI の書き込みの `taken` はキーを書かない。`summary`・`reason` と利用者の書き込みの `taken` は `None` を `null` で書く。`published` は偽のときだけ `published: false` を書き、`published_values` は `None` でなければ `{summary, tags}` を、`keep` は `None` でなければ `{author, reason, created, last_post}`（`reason` の `None` は `null`）を書く。書き込みの `feedback` は、`None` でなければ `_feedback_dict` の辞書を記載する
          - `OSError` の場合、一時ファイルを削除して `WriteFailedError` を送出する（前の `threads.yaml` は残る）
     exceptions:
       - name: WriteFailedError
@@ -352,6 +381,12 @@ functions:
         condition: '`parametrize`: AI の公開していない指定 / 利用者の指定（`reason` が `None`） / 指定なし'
         mock: なし
         expected: '読み戻した並びが書いた並びと等しい。`published: false` のキーがある / `reason: null` があり `published` のキーが無い / `keep` のキーが無い'
+      - name: test_write_threads_when_feedback
+        case: 正常
+        summary: 指摘の登録の指定を記載して読み戻す
+        condition: '`parametrize`: `registered`（T-1）/ `none` / `pending` / 指定なしの利用者の書き込み'
+        mock: なし
+        expected: 読み戻した並びが、記載した並びと等しい。`feedback` のキーが `status`・`tasks`・`at` / `status`・`at` / `status` のみ / `feedback` が無い
   - name: awaiting_posts
     title: 取り込み待ちの書き込み
     kind: 関数
@@ -489,7 +524,7 @@ functions:
       description: '`{id, status, tags, summary, target, target_title, loc, published, posts, omitted_posts, events}` と、返した書き込みのうち未読の ID'
     process: |-
       1. `target_title` を `titles` から引く（無ければ `None`）
-      2. `posts` を、`unread_only` が真なら `read` が偽のものだけ、偽なら全て、書いた順に `{id, author, body, created, read, taken, published}` にする（`read` は読む前の値。AI の書き込みの `taken` は `None`）。省いた件数を `omitted_posts` にする
+      2. `posts` を、`unread_only` が真なら `read` が偽のものだけ、偽なら全て、書いた順に `{id, author, body, created, read, taken, published, feedback}` にする（`read` は読む前の値。AI の書き込みの `taken` は `None`。`feedback` は `_feedback_dict` の辞書で、記録が無ければ `None`）。省いた件数を `omitted_posts` にする
       3. `events` は全ての記録を書いた順に `{kind, author, reason, created, published}` にする。`status`・`summary`・`tags` は公開していないものを含めた値にする
     unit_tests:
       - name: test_view_thread_when_target
@@ -510,6 +545,12 @@ functions:
         condition: '`published: false` の AI の書き込み TH-1-2 と `published: false` の AI のクローズの記録を持つ TH-1。`unread_only=False`'
         mock: なし
         expected: '`published` が真、TH-1-1 の `published` が真、TH-1-2 の `published` が偽、`events` の記録の `published` が偽、`status` が `closed`'
+      - name: test_view_thread_when_feedback
+        case: 正常
+        summary: 指摘の登録の指定を書き込みごとに返却する
+        condition: '`registered`（T-1）・`pending`・指定なしの利用者の書き込みと、AI の書き込みを持つ TH-1。`unread_only=False`'
+        mock: なし
+        expected: '`feedback` が `{status: registered, tasks: [T-1], at}` / `{status: pending}` / `None` / `None`'
   - name: mark_read
     title: 既読にする
     kind: 関数
@@ -928,7 +969,7 @@ functions:
       type: tuple[Thread, list[str]]
       description: 書き換えたスレッドと、取り込み済みにした書き込みの ID（無ければ空）
     process: |-
-      1. `summary`・`tags` が `None` で `take` が偽なら `ArgumentError`（`argument` は `summary`、理由は `summary・tags・take のどれかを渡してください`）。渡した `summary`・`tags` を確かめる（`_check_text`、`_check_tags`）
+      1. `summary`・`tags` が `None` で `take` が偽なら `ArgumentError`（`argument` は `summary`、理由は `summary・tags・take・feedback のどれかを渡してください`。`feedback` のみの件は、呼ぶ側がこの関数を呼ばない）。渡した `summary`・`tags` を確かめる（`_check_text`、`_check_tags`）
       2. 渡した `summary`・`tags` を置き換える（スレッドの `published` が真で `published_values` が `None` なら、置き換える前の `summary`・`tags` を `published_values` に入れる）。`take` が真なら取り込み済みにする（`_take_read`）
     exceptions:
       - name: ArgumentError
@@ -1657,15 +1698,15 @@ functions:
       type: dict[str, str | None]
       description: ID からタイトルへの対応。種類が決まらないか、項目が無ければ `None`
     process: |-
-      1. `WORKSPACE_RULE_TARGET` は `WORKSPACE_RULE_FILE` にする
+      1. 『workspace_rule.py』の `RULE_FILES` にある向け先は、そのファイル名にする
       2. 残りを種類で分け（`kind_of_id`）、種類ごとに 1 回だけ読む（`read_kind_items`）
     unit_tests:
       - name: test_titles_in
         case: 正常
         summary: 必要な種類だけを 1 回ずつ読む
-        condition: タイトル `問い` の D-1・`別` の D-2 を持つ `decisions.yaml` と、YAML として読み込めない `docs.yaml`。`[D-1, D-2, D-9, X-1, workspace-rule]`
+        condition: タイトル `問い` の D-1・`別` の D-2 を持つ `decisions.yaml` と、YAML として読み込めない `docs.yaml`。`[D-1, D-2, D-9, X-1, local-rule, workspace-rule]`
         mock: '`read_kind_items`（回数を数えて元の関数を呼ぶ）'
-        expected: '`問い` / `別` / `None` / `None` / `CLAUDE.md`。`read_kind_items` が 1 回'
+        expected: '`問い` / `別` / `None` / `None` / `CLAUDE.local.md` / `CLAUDE.md`。`read_kind_items` が 1 回'
   - name: _awaiting_lines
     title: 取り込み待ちの案内
     kind: 関数
@@ -1836,11 +1877,158 @@ functions:
     returns:
       type: dict[str, object] | None
       description: 辞書。`None` は `None`
+  - name: thread_number
+    title: スレッドの連番
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 共通
+    scope: public
+    summary: スレッドの ID の連番を返却する。ID の連番の順に並べるキーとして使用する
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+    returns:
+      type: int
+      description: '`TH-12` なら 12'
+  - name: record_feedback
+    title: 指摘の登録の指定の記録
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 送信の取り込み
+    scope: public
+    summary: 取り込んだ書き込みと未指定の書き込みに指定を入れるか、指定が無ければ取り込んだ書き込みを未指定にしたスレッドを返却する（ファイルは読み書きしない）
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: 取り込みを適用した後のスレッド
+      - name: feedback
+        type: PostFeedback | None
+        required: true
+        passing: keyword
+        description: 記録する指定（`registered` か `none`）。指定しなければ `None`
+      - name: taken
+        type: Sequence[str]
+        required: true
+        passing: keyword
+        description: 同じ呼び出しで取り込み済みにした書き込みの ID
+      - name: enabled
+        type: bool
+        required: true
+        passing: keyword
+        description: 指摘の登録漏れの確認が有効か
+    returns:
+      type: Thread
+      description: 書き換えたスレッド。変えるものが無ければ、受けたスレッド
+    process: |-
+      1. `feedback` が `None` の場合、`enabled` が真なら `taken` の書き込みの `feedback` を `pending` にして返却する。偽なら、受けたスレッドを返却する
+      2. 対象を、`taken` の書き込みと、`feedback.status` が `pending` の書き込みの全てにする
+         - 1 件も無い場合、取り込み済みの利用者の書き込みのうち、`taken` が最も新しいもの（同じ日時なら後ろのもの）を対象にする
+         - それも無い場合、`FeedbackTargetMissingError` を送出する
+      3. 対象の書き込みの `feedback` を、受けた指定で置き換えて返却する
+    exceptions:
+      - name: FeedbackTargetMissingError
+        condition: '`feedback` を受けたが、取り込み済みの利用者の書き込みが無い'
+    refs:
+      - IF-489-12#constraints[指摘の登録の指定]
+      - ER-489-1#
+    unit_tests:
+      - name: test_record_feedback
+        case: 正常
+        summary: 取り込んだ書き込みと未指定の書き込みの全てに記録する
+        condition: '`none` の TH-1-1・`pending` の TH-1-2・今回取り込んだ TH-1-3・未読の TH-1-4 を持つ TH-1 に、`registered`（T-1）を指定する。`parametrize`: `enabled` が真 / 偽'
+        mock: なし
+        expected: どちらも TH-1-2・TH-1-3 のみが指定した値になり、TH-1-1・TH-1-4 が変わらない
+      - name: test_record_feedback_when_replaced
+        case: 正常
+        summary: 取り込みも未指定も無ければ、最後に取り込んだ書き込みの指定を置き換える
+        condition: '`parametrize`: 前の書き込みの方が取り込んだ日時の新しい 2 件 / 同じ日時の 2 件 / 記録の無い取り込み済みの 1 件。どれも `taken` が空'
+        mock: なし
+        expected: 前の書き込みのみ / 後ろの書き込みのみ / その 1 件が、指定した値になる
+      - name: test_record_feedback_when_not_given
+        case: 正常
+        summary: 指定が無ければ、確認が有効な場合のみ未指定にする
+        condition: '今回取り込んだ TH-1-1 と、`none` の TH-1-2。`feedback` が `None`。`parametrize`: `enabled` が真 / 偽 / 真で `taken` が空'
+        mock: なし
+        expected: TH-1-1 のみ `pending` / 受けたスレッドと同じオブジェクト / 受けたスレッドと同じオブジェクト
+      - name: test_record_feedback_when_target_missing
+        case: 異常
+        summary: 取り込み済みの書き込みが無ければ断る
+        condition: '`parametrize`: 未読の利用者の書き込みのみ / AI の書き込みのみを持つ TH-1 に `none` を指定する'
+        mock: なし
+        expected: '`FeedbackTargetMissingError`（メッセージに `TH-1` と `take`）'
+        exception: 取り込み済みの書き込みが無い
+  - name: has_pending_feedback
+    title: 未指定の書き込みの有無
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 送信の取り込み
+    scope: public
+    summary: '`feedback.status` が `pending` の書き込みを持つかを返却する（単体テストは『commands.py』の `run_reply`・`check_hand_back` が持つ）'
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+    returns:
+      type: bool
+      description: 持てば真
+  - name: drop_pending_feedback
+    title: 未指定の記録の削除
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 全てのスレッドの、`pending` の `feedback` を削除する
+    side_effects: '`threads.yaml` を置き換える（対象が無ければ書き込まない）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペース
+    returns:
+      type: None
+      description: 何も返却しない
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`threads.yaml` がスキーマに合わない'
+      - name: WriteFailedError
+        condition: '`threads.yaml` に書き込めない'
+    unit_tests:
+      - name: test_drop_pending_feedback
+        case: 正常
+        summary: 未指定のみを削除し、無ければ書き込まない
+        condition: '`parametrize`: `pending`・`registered` の書き込みを持つ TH-1 と、クローズで `pending` の TH-2 / `registered`・`none` のみ / `threads.yaml` が無い'
+        mock: なし
+        expected: '`pending` だった書き込みが `feedback` を持たず、`registered` が残る / ファイルの更新日時が呼ぶ前と同じ / ファイルを作らない'
+  - name: _feedback_dict
+    title: 指摘の登録の指定の辞書
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 送信の取り込み
+    scope: internal
+    summary: '`None` の `tasks`・`at` を除いた辞書にする。指定が無ければ `None`（`view_thread` と `_write_threads` が使用する。単体テストは両方が持つ）'
+    args:
+      - name: feedback
+        type: PostFeedback | None
+        required: true
+        passing: positional
+        description: 指定
+    returns:
+      type: dict[str, object] | None
+      description: YAML と `thread` の結果に入れる辞書
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `thread_number` | 連番・number・並べ替え・sorted | このファイルの内部の関数 `_number_of` | 既存を公開して使用する。手番を返す確認（『commands』）が、返却するスレッドを ID の連番の順に並べる |
     | `public_view` | 公開・published・画面に出す・スレッドの読み取り | `threads_for_preview`（画面へ返す構造を作る。入力が全てのスレッドで出力が辞書） | 別に新規作成する。`threads_for_preview`・`mark_seen`・`status_counts`・『コメント』の返信先の確かめが 1 件のスレッドの公開した範囲を使うため、スレッド 1 件を受けてスレッドを返す関数に分ける |
     | `publish_threads` | 公開・publish・commit・取り込み済み | `_take_read`（書き込みに日時を入れる。1 件のスレッドの利用者の書き込みだけが対象）・`reset_unread`（全てのスレッドの `read` を偽にする） | 別に新規作成する。対象のキーと差分のリンクの書き換えが違い、`reset_unread` を広げると分岐用の引数が増える |
     | `has_unpublished` | 公開・未公開・有無・status_counts | `status_counts`（未読と取り込み待ちの数） | 別に新規作成する。数える対象が違い、`status_counts` の戻り値を広げると呼ぶ側（状態の取得）の構造が変わる |
@@ -1856,7 +2044,10 @@ notes:
     | `_all_seen` | seen・既読・all | `_check_ai_close`（未読の ID の並びを作る）・画面の `hasUnseen` | 別に新規作成する。一覧と手番を返す検査の 2 か所で、真偽値だけが要る |
     | `_seen_keep`・`_with_keep` | keep・public_view | `valid_keep`・`public_view` | 2 つを組み合わせる処理を分ける。書き手による範囲の違いを 1 か所にまとめる |
     | `_check_status` | check・reason・status | `_check_reason`（理由の構造だけを確認する） | `_check_reason` を使用し、状態との組み合わせの確認を加える |
+    | `PostFeedback`・`record_feedback`・`_feedback_dict` | feedback・指摘・登録・taken | `_take_read`（取り込んだ日時を入れる） | 別に新規作成する。取り込みと別の記録で、取り込みが無い呼び出しでも記録する |
+    | `has_pending_feedback`・`drop_pending_feedback` | pending・未指定・reset | `awaiting_posts`（取り込み待ち）・`reset_unread`（全ての `read` を偽にする） | 別に新規作成する。対象のキーが違い、広げると分岐用の引数が増える |
     | `_keep_of`・`_keep_dict` | _of・_dict | `_thread_of`・`_event_dict` | 別に新規作成する。残す指定の型の変換が無い |
-  ワークスペースルールへ向けたスレッド: '`target` が `WORKSPACE_RULE_TARGET`（モジュール構成『workspace_rule.py』）のスレッドは、`_title_of`・`titles_in` が `WORKSPACE_RULE_FILE`（`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。`test_new_thread_when_workspace_rule`（`target` が `workspace-rule`。スレッドの `target` が `workspace-rule`）、`test_list_threads_when_workspace_rule`・`test_view_thread_when_workspace_rule`・`test_threads_for_preview_when_workspace_rule`（`target` が `workspace-rule` の TH-7。`target_title` が `CLAUDE.md`）'
+  ルールへ向けたスレッド: '`target` が『workspace_rule.py』の `RULE_FILES` にあるスレッドは、`_title_of`・`titles_in` が `RULE_FILES[target]`（`CLAUDE.local.md`・`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。どれも `parametrize` で `local-rule`・`workspace-rule` を分ける。`test_new_thread_when_rule`（スレッドの `target` が同じ値）、`test_list_threads_when_rule`・`test_view_thread_when_rule`・`test_threads_for_preview_when_rule`（TH-7 の `target_title` がそのファイル名）'
   書き換えの分担: '`set_thread_status`・`reply_thread`・`update_thread` はスレッド 1 件を受けて返すだけで、読み書きと、適用できない件の扱いは `edit_threads` が持つ。`_replace_thread`・`_find_thread` は、使用する箇所が無くなれば削除する'
-  スキーマの変更: '`schemas/threads.schema.json` のスレッドに、任意のキー `keep`（ER 図『ワークスペース』の `threads.yaml` の `keep`）を追加する。キーの無い今の `threads.yaml` はそのまま読めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` に `threads.schema.json` の行を追加する'
+  スキーマの変更: '`schemas/threads.schema.json` のスレッドに、任意のキー `keep`（ER 図『ワークスペース』の `threads.yaml` の `keep`）を追加する。書き込みに、任意のキー `feedback`（同じ ER 図の `posts[].feedback`。`status` の値ごとに `tasks`・`at` の有無を定める）を追加する。どちらも、キーの無い今の `threads.yaml` はそのまま読めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` の `threads.schema.json` の行を、変更後のハッシュと理由に変更する'
+  指摘の登録の指定: '`reply_thread`・`set_thread_status`・`update_thread` は指定を受けず、呼ぶ側（『commands.py』）が、書き換えた後のスレッドと取り込み済みにした書き込みの ID を `record_feedback` に指定する。3 つの関数の引数を増やさず、画面からの状態の変更（`author` が `user`）に影響させないため。指定は利用者の画面に出さないため、`_fully_published`・`public_view`・`threads_for_preview` は参照しない'

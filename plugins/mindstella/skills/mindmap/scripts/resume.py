@@ -9,14 +9,15 @@ from typing import TYPE_CHECKING, Literal, cast
 import jinja2
 import yaml
 
-import rules
 from history import Changes, load_changes, load_item_history, removed_items
 from kinds import KINDS, id_number, status_with
+from prompt_files import SESSION_PROMPTS_FILE, load_prompts, read_text_file
 from read_point import load_migration_report, load_read_seq
 from store import Workspace, as_dict, as_dicts, as_str, as_str_or_none, load_workspace
 from threads import awaiting_posts, load_threads
 
 if TYPE_CHECKING:
+    from prompt_files import TextFile
     from record_types import Item
 
 # `changed`・`removed`・`needs_review`・`in_progress` のそれぞれの上限
@@ -25,23 +26,23 @@ SUMMARY_LIMIT = 20
 # SessionStart の注入文のプロンプトファイル
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
 
-# 圧縮の後に注入する文書を追加した後の注入文の文字数（len）の上限
+# セッションプロンプトと、圧縮の後に注入する文書を追加した後の注入文の文字数（len）の上限
 # （フックの additionalContext の上限 10,000 文字から安全率 20% を引いた値）
 CONTEXT_CHAR_LIMIT = 8000
 
-# 文書の扱い: 本文を入れた・パスと Read で参照する指示にした・読み込めずパスと理由にした
-_CompactDocStatus = Literal["inlined", "referenced", "unreadable"]
+# ファイルの扱い: 本文を入れた・パスと Read で参照する指示にした・読み込めなかった
+_TextStatus = Literal["inlined", "referenced", "unreadable"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CompactDoc:
-    """圧縮の後に注入する文書 1 件の、設定に記載したパスと、読み込んだ本文か読み込めない理由。"""
+class FittedContext:
+    """上限に収めた注入文と、ファイルごとの扱い。"""
 
-    path: str
-    # UTF-8 で読み込んだ本文。読み込めないとき None
-    body: str | None
-    # 読み込めない理由（{例外の種類}: {メッセージ}）。読み込めたとき None
-    reason: str | None
+    context: str
+    # セッションプロンプトごとの `{path, status, reason}`
+    session_prompts: list[dict[str, str | None]]
+    # 圧縮の後に注入する文書ごとの `{path, status, reason}`
+    compact_docs: list[dict[str, str | None]]
 
 
 def summarize_resume(
@@ -73,24 +74,29 @@ def summarize_resume(
     status["flow"] = workspace.settings.get("flow")
     status["migration"] = load_migration_report(root, state_root=state_root)
     status["until_seq"] = record["last_seq"]
-    # 毎回守らせる決まり（共通の決まりの後にワークスペースだけの決まり。呼ばれるたびに読み直す）
-    status["rules"] = [rule.to_dict() for rule in rules.load_rules(root)]
-    # 圧縮の後: 設定の文書を読み込み、上限に収めて注入文の後ろに入れる
-    if status["trigger"] == "compact":
-        docs = load_compact_docs(root, list(workspace.settings.get("compact_docs") or []))
-        context, handled = fit_compact_docs(status, docs)
-        status["compact_docs"] = handled
-        status["context"] = context
-        return status
-    status["compact_docs"] = []
-    status["context"] = render_context(status)
+    # セッションプロンプト（共通の後にワークスペース。呼ばれるたびに読み直す）は、どの契機でも入れる
+    session_prompts = load_prompts(SESSION_PROMPTS_FILE, root)
+    # 圧縮の後だけ、設定の文書を読み込む
+    docs = (
+        load_compact_docs(root, list(workspace.settings.get("compact_docs") or []))
+        if status["trigger"] == "compact"
+        else []
+    )
+    fitted = fit_context(status, session_prompts=session_prompts, compact_docs=docs)
+    status["session_prompts"] = fitted.session_prompts
+    status["compact_docs"] = fitted.compact_docs
+    status["context"] = fitted.context
     return status
 
 
 def unavailable_context(
-    source: str, *, rows: list[rules.Rule], docs: list[CompactDoc], flow: dict[str, str] | None
+    source: str,
+    *,
+    session_prompts: list[TextFile],
+    compact_docs: list[TextFile],
+    flow: dict[str, str] | None,
 ) -> str:
-    """再開の状況を取得できない場合の、決まり・圧縮の後の文書・進め方の文書の場所のみを持つ注入文を描く。"""
+    """再開の状況を取得できない場合の、セッションプロンプト・圧縮の後の文書・進め方の文書の場所のみを持つ注入文を描く。"""
     trigger = _trigger_of(source)
     # 取得できなかった状況は、件数 0 と空の並びにして描かない（awaiting_threads の None が、取得できなかったことを表す）
     status: dict[str, object] = {
@@ -100,17 +106,13 @@ def unavailable_context(
         "flow": flow,
         "migration": None,
         "until_seq": 0,
-        "rules": [rule.to_dict() for rule in rows],
-        "compact_docs": [],
     }
     for key in ("changed", "removed", "needs_review", "in_progress"):
         status[key] = []
         status[f"{key}_more"] = 0
-    # 圧縮の後: 文書を上限に収めて入れる
-    if trigger == "compact":
-        context, _handled = fit_compact_docs(status, docs)
-        return context
-    return render_context(status)
+    # 文書は圧縮の後だけ入れる
+    docs = compact_docs if trigger == "compact" else []
+    return fit_context(status, session_prompts=session_prompts, compact_docs=docs).context
 
 
 def _trigger_of(source: str) -> Literal["startup", "resume", "compact"]:
@@ -122,67 +124,60 @@ def _trigger_of(source: str) -> Literal["startup", "resume", "compact"]:
     return "resume"
 
 
-def load_compact_docs(root: Path, paths: list[str]) -> list[CompactDoc]:
+def load_compact_docs(root: Path, paths: list[str]) -> list[TextFile]:
     """設定の compact_docs の文書を並びの順に UTF-8 で読み込み、読み込めない文書は理由を持たせて続ける。"""
-    docs: list[CompactDoc] = []
-    for path in paths:
-        # 相対パスはワークスペースの直下から、絶対パスはそのまま解決する
-        target = Path(path) if Path(path).is_absolute() else root / path
-        try:
-            body = target.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as error:
-            # 無い・ファイルでない・権限が無い・UTF-8 でない: 理由を持たせて次の文書へ続ける
-            docs.append(CompactDoc(path=path, body=None, reason=f"{type(error).__name__}: {error}"))
-            continue
-        docs.append(CompactDoc(path=path, body=body, reason=None))
-    return docs
+    # 相対パスはワークスペースの直下から、絶対パスはそのまま解決する（絶対パスは root を無視する）
+    return [read_text_file(root / path, path=path) for path in paths]
 
 
-def fit_compact_docs(
-    status: dict[str, object], docs: list[CompactDoc], *, prompt_file: Path = PROMPT_FILE
-) -> tuple[str, list[dict[str, str | None]]]:
-    """全ての文書を参照の行にした注入文から始め、並びの順に本文へ置き換えて上限に収め、注入文と文書ごとの扱いを返却する。"""
-    # 読み込めた文書は参照の行、読み込めない文書はパスと理由の行から始める
-    statuses: list[_CompactDocStatus] = [
-        "referenced" if doc.body is not None else "unreadable" for doc in docs
-    ]
-    context = _render_compact(status, docs, statuses, prompt_file)
-    for index, doc in enumerate(docs):
-        # 読み込めない文書: 本文にできない
-        if doc.body is None:
+def fit_context(
+    status: dict[str, object],
+    *,
+    session_prompts: list[TextFile],
+    compact_docs: list[TextFile],
+    prompt_file: Path = PROMPT_FILE,
+) -> FittedContext:
+    """全てのファイルを参照の行にした注入文から始め、セッションプロンプト → 文書の順に本文へ置き換えて上限に収める。"""
+    files = [*session_prompts, *compact_docs]
+    # 読み込めたファイルは参照の行、読み込めないファイルは読み込めなかった扱いから始める
+    statuses: list[_TextStatus] = ["referenced" if file.body is not None else "unreadable" for file in files]
+
+    def _render() -> str:
+        """今の扱いで注入文を描く。"""
+        rows = [
+            {**row, "body": file.body if row["status"] == "inlined" else None}
+            for file, row in zip(files, _handled(files, statuses), strict=True)
+        ]
+        texts = {"session_prompts": rows[: len(session_prompts)], "compact_docs": rows[len(session_prompts) :]}
+        return render_context({**status, **texts}, prompt_file=prompt_file)
+
+    context = _render()
+    for index, file in enumerate(files):
+        # 読み込めない: 本文にできない
+        if file.body is None:
             continue
         statuses[index] = "inlined"
-        candidate = _render_compact(status, docs, statuses, prompt_file)
+        candidate = _render()
         # 上限に収まる: 本文のまま残す
         if len(candidate) <= CONTEXT_CHAR_LIMIT:
             context = candidate
             continue
-        # 収まらない: 参照の行に戻して次の文書へ続ける
+        # 収まらない: 参照の行に戻して次へ続ける
         statuses[index] = "referenced"
-    handled: list[dict[str, str | None]] = [
-        {"path": doc.path, "status": state, "reason": doc.reason}
-        for doc, state in zip(docs, statuses, strict=True)
-    ]
-    return context, handled
+    handled = _handled(files, statuses)
+    return FittedContext(
+        context=context,
+        session_prompts=handled[: len(session_prompts)],
+        compact_docs=handled[len(session_prompts) :],
+    )
 
 
-def _render_compact(
-    status: dict[str, object],
-    docs: list[CompactDoc],
-    statuses: list[_CompactDocStatus],
-    prompt_file: Path,
-) -> str:
-    """文書ごとの扱いで、圧縮の後の注入文を描く（本文は inlined の文書だけに入れる）。"""
-    compact_docs = [
-        {
-            "path": doc.path,
-            "status": state,
-            "reason": doc.reason,
-            "body": doc.body if state == "inlined" else None,
-        }
-        for doc, state in zip(docs, statuses, strict=True)
+def _handled(files: list[TextFile], statuses: list[_TextStatus]) -> list[dict[str, str | None]]:
+    """ファイルごとの扱いを `{path, status, reason}` にする。"""
+    return [
+        {"path": file.path, "status": status, "reason": file.reason}
+        for file, status in zip(files, statuses, strict=True)
     ]
-    return render_context({**status, "compact_docs": compact_docs}, prompt_file=prompt_file)
 
 
 def render_context(status: dict[str, object], *, prompt_file: Path = PROMPT_FILE) -> str:

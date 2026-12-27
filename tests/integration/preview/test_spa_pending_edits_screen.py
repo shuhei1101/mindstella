@@ -467,3 +467,21 @@ def test_focus_when_heading_removed(page: Page, write_edit_preview: WriteReviewP
     # 検証
     expect(detail).to_have_count(0)
     assert_focused_without_tooltip(page, _panel(page).get_by_role("heading", name="保存待ち", exact=True))
+
+
+def test_local_rule_group_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """ローカルルールの編集は「ローカルルール」のまとまりに「本文」の行で出し、見出しを押すとルールのペインを開く（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    url, root = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="local-rule", key="body", value="- 新しい決まり\n", before="- 決まり\n", base=None),))
+    (root / "CLAUDE.local.md").write_text("- 決まり\n", encoding="utf-8")
+    open_spa(page, url, "?tab=decisions&panel=pending")
+    heading = _panel(page).get_by_role("heading", level=3).filter(has_text="ローカルルール")
+    # 検証
+    expect(heading).to_be_visible()
+    expect(_panel(page).locator("#pe-row-E-1")).to_contain_text("本文")
+    # 実行
+    heading.get_by_role("button").click()
+    # 検証
+    page.wait_for_url("**rule=local**")
+    expect(page.get_by_role("complementary", name="ルール", exact=True)).to_be_visible()

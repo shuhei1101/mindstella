@@ -36,7 +36,7 @@ from store import (
 )
 from text_serve import read_text, resolve_text
 from threads import THREADS_FILE, awaiting_posts, load_threads, raw_thread_targets
-from workspace_rule import WORKSPACE_RULE_TARGET
+from workspace_rule import RULE_FILES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -534,8 +534,8 @@ def _check_thread_targets(
         # 取り込み待ちでないスレッドが削除した項目を指す: 記録として残るので取得しない
         if not waiting and target in removed_ids:
             continue
-        # ワークスペースルールへ向けたスレッドは項目を指さない
-        if target == WORKSPACE_RULE_TARGET:
+        # ルールへ向けたスレッドは項目を指さない
+        if target in RULE_FILES:
             continue
         try:
             find_item(workspace, target)

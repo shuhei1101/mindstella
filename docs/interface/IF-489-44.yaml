@@ -159,6 +159,34 @@ flows:
       - 'それぞれ書き換えてから 1 秒以内に `event: changed` が届く'
       - '両方を書き換えた後に `files/clip.mp4` を書き換えても、そこから 2 秒の間に `event: changed` が届かない'
     test: test_normal_when_include_target_rewritten
+  - name: 正常系（ルールのファイルが変わる）
+    summary: ローカルルールの中身・ワークスペースルールの原本の中身・リンクの向き先のどれが変わっても通知する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントで接続する）
+      - name: make_workspace
+        description: 直下に CLAUDE.local.md を持ち、直下の CLAUDE.md が、ワークスペースの外の原本 1 を指すリンクのワークスペース
+        notes: '`parametrize` で、応答を受け取った後の変更を分ける。CLAUDE.local.md の中身を書き換える / CLAUDE.local.md を削除する / 原本 1 の中身を書き換える / CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/events
+        participant WS as ワークスペース・原本
+
+        クライアント->>IF: GET /w/{workspace}/api/events
+        IF-->>クライアント: 200（接続したまま）
+        クライアント->>WS: ルールのファイルを変更する
+        IF-->>クライアント: event: changed
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どの変更でも、変更してから 1 秒以内に `event: changed` が届く'
+      - 続けて『ルールの読み取り』を呼ぶと、変更した後の本文・状態・リンクの向き先が返る
+    test: test_normal_when_rule_file_changed
   - name: 正常系（接続の時点で重なりが無い）
     summary: 重なった ID が無くても、接続ごとに空の集まりを 1 回通知する
     setup:
@@ -218,7 +246,7 @@ response:
     description: '`text/event-stream`'
   - name: event changed
     type: Server-Sent Events のイベント
-    description: '`event: changed` と `data: {書き換えの印}`。書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさをつないだ文字列で、画面は中身を読まない'
+    description: '`event: changed` と `data: {書き換えの印}`。書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさ（リンクの `CLAUDE.md`・`CLAUDE.local.md` は、向き先のファイルの更新日時・大きさと、リンクの向き先のパス）をつないだ文字列で、画面は中身を読まない'
   - name: event duplicate_ids
     type: Server-Sent Events のイベント
     description: '`event: duplicate_ids` と `data: {重なった ID の JSON の配列}`。変更の検知が求めた重なった ID の集まり（『変更の検知』）を、接続ごとに 1 回送信し、以後は集まりが前と変わった場合に送信する。重なりが無い場合は空の配列を送信する（接続ごとの 1 回も同じ）'
@@ -236,7 +264,7 @@ response_notes: |-
   > つながりが切れたら、ブラウザの EventSource が自分で再接続する。サーバーが止まっている間は画面に「サーバーにつながりません」と出し、前に読んだ記録で描き続ける（『プレビューを開く』）。
 constraints:
   - item: 監視するファイル
-    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/` の下（入れ子を含む）の全てのファイルと `files/` の下（入れ子を含む）の `.md`・`.markdown`・`.txt` のファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する。`files/` の動画・音声・画像は書き出しの間に大きさが変わり続けるため監視しない。それ以外の拡張子の取り込み先は、書き換えてもその場では描き直さない）・ワークスペースの直下の `CLAUDE.md`（ワークスペースルール。AI の保守と利用者の保存を開いているワークスペースルールのペインへ届けるために監視する。変更の検知は比べない）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
+    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/` の下（入れ子を含む）の全てのファイルと `files/` の下（入れ子を含む）の `.md`・`.markdown`・`.txt` のファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する。`files/` の動画・音声・画像は書き出しの間に大きさが変わり続けるため監視しない。それ以外の拡張子の取り込み先は、書き換えてもその場では描き直さない）・ワークスペースの直下の `CLAUDE.local.md`（ローカルルール）と `CLAUDE.md`（ワークスペースルール。リンクの場合は、リンクの向き先の変更と、向き先のファイルの中身の変更の両方。AI の保守・利用者の保存・原本の修正を、開いているルールのペインへ届けるために監視する。変更の検知は比べない）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
   - item: 監視する間隔
     constraint: 250ms ごとに書き換えのマーカーを再作成し、前と違えば知らせる
     decided_by: NFR-489-1#requirements[画面への反映の時間]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import threading
@@ -18,11 +19,13 @@ if TYPE_CHECKING:
 # git のコピーのコミットのメッセージ（`{version}` は移し替える先のバージョン）
 BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前のコピー"
 
-# 複製のコピーの範囲（移し替えの手順が書き換える直下の名前。.mindstella・docs と、v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ）
+# 複製のコピーの範囲（移し替えの手順が書き換える直下の名前。.mindstella・docs・CLAUDE.md・CLAUDE.local.md と、v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ）
 # 直下の files/ を書き換える手順を追加する場合は、ここに files を加える
 BACKUP_TARGETS = (
     ".mindstella",
     "docs",
+    "CLAUDE.md",
+    "CLAUDE.local.md",
     "mindmap.yaml",
     "config.yaml",
     "decisions.yaml",
@@ -43,8 +46,9 @@ BACKUP_TARGETS = (
     ".mindstella.lock",
 )
 
-# コピーを取った時点で無ければ、戻す際に削除する直下のフォルダ（v0.14.0 の手順 move_bodies_to_root が .mindstella/ から移す先）
-CREATED_BY_STEPS = ("docs", "files")
+# コピーを取った時点で無ければ、戻す際に削除する直下のファイル・フォルダ
+# （v0.14.0 の手順 move_bodies_to_root が .mindstella/ から移す先と、move_workspace_rule_to_local が改名する先）
+CREATED_BY_STEPS = ("docs", "files", "CLAUDE.local.md")
 
 # git リポジトリの最上位フォルダごとの鍵（同じリポジトリの別のワークスペースの git 操作と .git/index.lock を取り合わない）
 _REPOSITORY_LOCKS: dict[Path, threading.Lock] = {}
@@ -62,16 +66,18 @@ class Backup:
 
     kind: Literal["git", "copy"]
     ref: str
-    # 複製のコピーを取った時点で無かった CREATED_BY_STEPS の名前（戻す際に削除する。git のコピーは空）
+    # コピーを取った時点で無かった CREATED_BY_STEPS の名前（戻す際に削除する）
     absent: tuple[str, ...] = ()
 
 
 def take_backup(root: Path, version: Version) -> Backup:
     """git の作業ツリーの中で ignore されたファイルが無ければワークスペースのパスだけをコミットし、そうでなければ隣のフォルダへ複製する。"""
+    # 向き先の無いリンクも、あるものとして扱う
+    absent = tuple(name for name in CREATED_BY_STEPS if not os.path.lexists(root / name))
     committed = _commit_workspace(root, version)
     if committed is not None:
-        return Backup(kind="git", ref=committed)
-    return _copy_workspace(root, version)
+        return Backup(kind="git", ref=committed, absent=absent)
+    return Backup(kind="copy", ref=_copy_workspace(root, version), absent=absent)
 
 
 def restore_backup(root: Path, backup: Backup) -> None:
@@ -81,15 +87,22 @@ def restore_backup(root: Path, backup: Backup) -> None:
         with _repository_lock(Path(_run_git(root, "rev-parse", "--show-toplevel").strip()).resolve()):
             _run_git(root, "checkout", backup.ref, "--", ".")
             _run_git(root, "clean", "-fdq", "--", ".")
+        # ignore の対象は git clean が削除しないため、手順が作ったものを削除する
+        _remove_children(root, backup.absent)
         return
-    # 複製の範囲と手順が作った直下のフォルダのみを削除してから、複製の中身を書き戻す
-    for name in (*BACKUP_TARGETS, *backup.absent):
+    # 複製の範囲と、手順が作った直下のファイル・フォルダのみを削除してから、複製の中身を書き戻す
+    _remove_children(root, (*BACKUP_TARGETS, *backup.absent))
+    shutil.copytree(backup.ref, root, dirs_exist_ok=True, symlinks=True)
+
+
+def _remove_children(root: Path, names: tuple[str, ...]) -> None:
+    """直下のファイル・フォルダ・リンクを削除する（無い名前は飛ばし、リンクの向き先には触れない）。"""
+    for name in names:
         child = root / name
         if child.is_dir() and not child.is_symlink():
             shutil.rmtree(child)
-        elif child.exists() or child.is_symlink():
+        elif os.path.lexists(child):
             child.unlink()
-    shutil.copytree(backup.ref, root, dirs_exist_ok=True)
 
 
 def _commit_workspace(root: Path, version: Version) -> str | None:
@@ -126,8 +139,8 @@ def _commit_inside(root: Path, version: Version) -> str | None:
     return _run_git(root, "rev-parse", "HEAD").strip()
 
 
-def _copy_workspace(root: Path, version: Version) -> Backup:
-    """ワークスペースの隣のフォルダへ複製する。同じ名前があれば末尾に日時を追加する。"""
+def _copy_workspace(root: Path, version: Version) -> str:
+    """ワークスペースの隣のフォルダへ複製し、その絶対パスを返却する。同じ名前があれば末尾に日時を追加する。"""
     destination = root.parent / f"{root.name}.before-{version}"
     # 同じ名前のコピーがある
     if destination.exists():
@@ -138,16 +151,16 @@ def _copy_workspace(root: Path, version: Version) -> Backup:
         # 手順が書き換える範囲のみを複製する（直下の files/ と記録でないファイル・フォルダは複製しない）
         for name in BACKUP_TARGETS:
             source = root / name
-            if source.is_dir():
+            # フォルダを指すリンクも、向き先を複製せずにリンクのまま複製する
+            if source.is_dir() and not source.is_symlink():
                 shutil.copytree(source, destination / name, symlinks=True)
-            elif source.exists():
-                shutil.copy2(source, destination / name)
+            elif os.path.lexists(source):
+                shutil.copy2(source, destination / name, follow_symlinks=False)
     except OSError as error:
         # 作りかけの複製は残さない
         shutil.rmtree(destination, ignore_errors=True)
         raise write_failed(destination, error) from error
-    absent = tuple(name for name in CREATED_BY_STEPS if not (root / name).exists())
-    return Backup(kind="copy", ref=str(destination.absolute()), absent=absent)
+    return str(destination.absolute())
 
 
 def _repository_lock(toplevel: Path) -> threading.Lock:

@@ -602,7 +602,7 @@ mismatches:
     name: editsQuery
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/preview-queries.ts
-    name: workspaceRuleQuery
+    name: ruleQuery
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/preview-queries.ts
     name: recordsQuery
@@ -751,6 +751,9 @@ mismatches:
   - file: frontend/src/testing/msw/fixtures.ts
     name: stubRecords
     kind: missing_in_doc
+  - file: frontend/src/testing/msw/fixtures.ts
+    name: stubRule
+    kind: missing_in_doc
   - file: frontend/src/testing/msw/handlers.ts
     name: WORKSPACE_RULE
     kind: missing_in_doc
@@ -759,6 +762,12 @@ mismatches:
     kind: missing_in_doc
   - file: frontend/src/testing/msw/handlers.ts
     name: handlers
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/handlers.ts
+    name: LOCAL_RULE
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/handlers.ts
+    name: ruleReply
     kind: missing_in_doc
   - file: frontend/src/testing/msw/server.ts
     name: server
@@ -916,11 +925,11 @@ mismatches:
   - file: plugins/mindstella/skills/mindmap/scripts/project_index.py
     name: logger
     kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/prompt_files.py
+    name: logger
+    kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/readme.py
     name: TEMP_SUFFIX
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/rules.py
-    name: logger
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/serve.py
     name: COMMENTS_PATH
@@ -1022,5 +1031,8 @@ mismatches:
     name: logger
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     name: logger
     kind: missing_in_doc

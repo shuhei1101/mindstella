@@ -11,8 +11,7 @@ import yaml
 
 import read_point
 import resume
-import rules
-from fakes import ignoring_args
+from prompt_files import TextFile
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,7 +44,7 @@ def _status(**changes: object) -> dict[str, object]:
         "flow": None,
         "migration": None,
         "until_seq": 0,
-        "rules": [],
+        "session_prompts": [],
         "compact_docs": [],
     }
     status.update(changes)
@@ -118,45 +117,70 @@ def test_summarize_resume_when_user_choices(
     assert (root / ".mindstella" / "decisions.yaml").read_bytes() == decisions_before
 
 
-def test_summarize_resume_with_rules(
-    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def _write_common_prompts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes) -> Path:
+    """`XDG_CONFIG_HOME` を一時フォルダにし、共通のセッションプロンプトを書き込む。"""
+    path = tmp_path / "config" / "mindstella" / "session-prompts.md"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(content)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    return path
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("startup", id="startup"),
+        pytest.param("resume", id="resume"),
+        pytest.param("clear", id="clear"),
+        pytest.param("compact", id="compact"),
+    ],
+)
+def test_summarize_resume_when_session_prompts(
+    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str
 ) -> None:
-    """共通の決まりの後にワークスペースだけの決まりを入れ、注入文に「必ず守ること」を描く（正常系）。"""
+    """どの契機でも、共通の後にワークスペースのセッションプロンプトを注入文に入れる（正常系）。"""
     # 準備
-    root = make_workspace()
+    common = _write_common_prompts(tmp_path, monkeypatch, "共通 R1\n".encode())
+    root = make_workspace(raw_files={"session-prompts.md": "固有 R2\n"})
     _write_last_seq(root, 0)
-    loaded = [
-        rules.Rule(content="共通の決まり", note=None),
-        rules.Rule(content="ワークスペースの決まり", note="ワークスペースの補足"),
-    ]
-    monkeypatch.setattr(rules, "load_rules", ignoring_args(lambda: loaded))
     # 実行
-    result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
+    result = resume.summarize_resume(root, source, state_root=tmp_path / "state")
     # 検証
-    assert result["rules"] == [
-        {"content": "共通の決まり", "note": None},
-        {"content": "ワークスペースの決まり", "note": "ワークスペースの補足"},
+    assert result["session_prompts"] == [
+        {"path": str(common), "status": "inlined", "reason": None},
+        {"path": str(root / ".mindstella" / "session-prompts.md"), "status": "inlined", "reason": None},
     ]
     context = str(result["context"])
-    assert "必ず守ること" in context
-    assert "共通の決まり" in context
-    assert "ワークスペースの決まり" in context
-    assert "ワークスペースの補足" in context
+    assert "共通 R1\n\n固有 R2" in context[context.index("セッションプロンプト") :]
 
 
-def test_summarize_resume_without_rules(
-    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param(None, [], id="missing"),
+        pytest.param(b"\xff\xfe", [("unreadable", "UnicodeDecodeError")], id="unreadable"),
+    ],
+)
+def test_summarize_resume_when_no_session_prompts(
+    make_workspace: MakeWorkspace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    content: bytes | None,
+    expected: list[tuple[str, str]],
 ) -> None:
-    """決まりが無ければ「必ず守ること」を描かない（正常系）。"""
+    """入れる本文も参照の行も無ければ、セクションを持たない（正常系）。"""
     # 準備
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    if content is not None:
+        _write_common_prompts(tmp_path, monkeypatch, content)
     root = make_workspace()
     _write_last_seq(root, 0)
-    monkeypatch.setattr(rules, "load_rules", ignoring_args(lambda: []))
     # 実行
     result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
     # 検証
-    assert result["rules"] == []
-    assert "必ず守ること" not in str(result["context"])
+    rows = payload_helpers.rows(result["session_prompts"])
+    assert [(row["status"], str(row["reason"]).split(":")[0]) for row in rows] == expected
+    assert "セッションプロンプト" not in str(result["context"])
 
 
 def test_summarize_resume_when_no_read_point(
@@ -274,6 +298,44 @@ def test_render_context_when_user_choices(count: int, *, expected: bool) -> None
         assert "user_choices" in result
 
 
+def test_render_context_when_kept_files() -> None:
+    """そのまま残したファイルのパスと理由を 1 件ずつ描く（正常系）。"""
+    # 準備
+    status = _status(
+        migration={
+            "not_carried": [],
+            "provisional": [],
+            "kept_files": [
+                {"path": "CLAUDE.md", "reason": "リンクのため"},
+                {"path": ".mindstella/rules.yaml", "reason": "決まりが残っている"},
+            ],
+        }
+    )
+    # 実行
+    result = resume.render_context(status)
+    # 検証
+    lines = [line for line in result.splitlines() if line.startswith(("- CLAUDE.md: ", "- .mindstella/rules.yaml: "))]
+    assert ["リンクのため" in line or "決まりが残っている" in line for line in lines] == [True, True]
+    assert "移せなかった値" not in result
+    assert "仮の値" not in result
+
+
+def test_render_context_when_session_prompts() -> None:
+    """セッションプロンプトの本文をテンプレートとして解釈しない（正常系）。"""
+    # 準備
+    prompts = [
+        {"path": "/a.md", "status": "inlined", "reason": None, "body": "{{ x }} {% if %}"},
+        {"path": "/b.md", "status": "referenced", "reason": None, "body": None},
+        {"path": "/c.md", "status": "unreadable", "reason": "理由", "body": None},
+    ]
+    # 実行
+    result = resume.render_context(_status(session_prompts=prompts))
+    # 検証
+    section = result[result.index("セッションプロンプト") :]
+    assert all(word in section for word in ("{{ x }} {% if %}", "/b.md", "Read"))
+    assert "/c.md" not in result
+
+
 def test_render_context_when_undefined(tmp_path: Path) -> None:
     """変数が足りなければ描かない（異常系）。"""
     # 準備
@@ -304,8 +366,8 @@ def test_load_compact_docs(tmp_path: Path) -> None:
     result = resume.load_compact_docs(tmp_path, ["docs/M2.md", "docs/M1.md"])
     # 検証
     assert result == [
-        resume.CompactDoc(path="docs/M2.md", body="M2 の本文", reason=None),
-        resume.CompactDoc(path="docs/M1.md", body="M1 の本文", reason=None),
+        TextFile(path="docs/M2.md", body="M2 の本文", reason=None),
+        TextFile(path="docs/M1.md", body="M1 の本文", reason=None),
     ]
 
 
@@ -344,86 +406,117 @@ def test_load_compact_docs_when_unreadable(tmp_path: Path, make_target: Callable
     assert result[0].body is None
     assert result[0].reason is not None
     assert reason in result[0].reason
-    assert result[1] == resume.CompactDoc(path="docs/M1.md", body="M1 の本文", reason=None)
+    assert result[1] == TextFile(path="docs/M1.md", body="M1 の本文", reason=None)
 
 
-def test_fit_compact_docs() -> None:
-    """上限に収まる文書は全て本文にする（正常系）。"""
+def _text(path: str, body: str | None, reason: str | None = None) -> TextFile:
+    """読み込んだファイル 1 件を作る。"""
+    return TextFile(path=path, body=body, reason=reason)
+
+
+def _statuses(rows: list[dict[str, str | None]]) -> list[str | None]:
+    """ファイルごとの扱いの値を返却する。"""
+    return [row["status"] for row in rows]
+
+
+def test_fit_context() -> None:
+    """上限に収まるものは全て本文にする（正常系）。"""
     # 準備
-    first = "一" * 100
-    second = "二" * 100
-    docs = [
-        resume.CompactDoc(path="docs/M1.md", body=first, reason=None),
-        resume.CompactDoc(path="docs/M2.md", body=second, reason=None),
-    ]
+    prompt, first, second = "零" * 100, "一" * 100, "二" * 100
     # 実行
-    context, handled = resume.fit_compact_docs(_status(trigger="compact"), docs)
+    result = resume.fit_context(
+        _status(trigger="compact"),
+        session_prompts=[_text("/S1.md", prompt)],
+        compact_docs=[_text("docs/M1.md", first), _text("docs/M2.md", second)],
+    )
     # 検証
-    assert handled == [
+    assert result.session_prompts == [{"path": "/S1.md", "status": "inlined", "reason": None}]
+    assert result.compact_docs == [
         {"path": "docs/M1.md", "status": "inlined", "reason": None},
         {"path": "docs/M2.md", "status": "inlined", "reason": None},
     ]
-    assert first in context
-    assert second in context
-    assert context.index(first) < context.index(second)
-    assert len(context) <= 8000
+    assert result.context.index(prompt) < result.context.index(first) < result.context.index(second)
+    assert len(result.context) <= 8000
 
 
-def test_fit_compact_docs_when_over_limit() -> None:
-    """収まらない文書は参照の行にし、後ろの文書が収まれば本文にする（正常系）。"""
-    # 準備
-    first = "一" * 9000
-    second = "二" * 100
-    docs = [
-        resume.CompactDoc(path="docs/M1.md", body=first, reason=None),
-        resume.CompactDoc(path="docs/M2.md", body=second, reason=None),
-    ]
+@pytest.mark.parametrize(
+    ("prompts", "docs", "expected", "path"),
+    [
+        pytest.param(
+            [_text("/S1.md", "長" * 9000), _text("/S2.md", "二" * 100)],
+            [_text("docs/M1.md", "一" * 100)],
+            (["referenced", "inlined"], ["inlined"]),
+            "/S1.md",
+            id="prompt",
+        ),
+        pytest.param(
+            [_text("/S1.md", "二" * 100)],
+            [_text("docs/M1.md", "長" * 9000), _text("docs/M2.md", "一" * 100)],
+            (["inlined"], ["referenced", "inlined"]),
+            "docs/M1.md",
+            id="doc",
+        ),
+    ],
+)
+def test_fit_context_when_over_limit(
+    prompts: list[TextFile], docs: list[TextFile], expected: tuple[list[str], list[str]], path: str
+) -> None:
+    """収まらないものは参照の行にし、後ろのものが収まれば本文にする（正常系）。"""
     # 実行
-    context, handled = resume.fit_compact_docs(_status(trigger="compact"), docs)
+    result = resume.fit_context(_status(trigger="compact"), session_prompts=prompts, compact_docs=docs)
     # 検証
-    assert handled == [
-        {"path": "docs/M1.md", "status": "referenced", "reason": None},
-        {"path": "docs/M2.md", "status": "inlined", "reason": None},
-    ]
-    assert "docs/M1.md" in context
-    assert "Read" in context
-    assert second in context
-    assert first not in context
-    assert len(context) <= 8000
+    assert (_statuses(result.session_prompts), _statuses(result.compact_docs)) == expected
+    assert all(word in result.context for word in (path, "Read", "一" * 100, "二" * 100))
+    assert "長" * 9000 not in result.context
+    assert len(result.context) <= 8000
 
 
-def test_fit_compact_docs_when_base_over_limit() -> None:
-    """共通の文と参照の行だけで上限を超えるときは全ての文書を参照の行にする（正常系）。"""
-    # 準備
-    status = _status(trigger="compact", rules=[{"content": "守" * 8000, "note": None}])
-    body = "一" * 10
-    docs = [resume.CompactDoc(path="docs/M1.md", body=body, reason=None)]
+def test_fit_context_when_prompt_first() -> None:
+    """両方は収まらない場合、セッションプロンプトを先に本文にする（正常系）。"""
     # 実行
-    context, handled = resume.fit_compact_docs(status, docs)
+    result = resume.fit_context(
+        _status(trigger="compact"),
+        session_prompts=[_text("/S1.md", "零" * 4000)],
+        compact_docs=[_text("docs/M1.md", "一" * 4000)],
+    )
     # 検証
-    assert handled == [{"path": "docs/M1.md", "status": "referenced", "reason": None}]
-    assert body not in context
+    assert (_statuses(result.session_prompts), _statuses(result.compact_docs)) == (["inlined"], ["referenced"])
 
 
-def test_fit_compact_docs_when_unreadable() -> None:
-    """読み込めない文書はパスと理由の行にする（正常系）。"""
+def test_fit_context_when_base_over_limit() -> None:
+    """共通の文と参照の行だけで上限を超えるときは、全てを参照の行にする（正常系）。"""
     # 準備
-    reason = "FileNotFoundError: [Errno 2] No such file or directory: 'docs/M1.md'"
-    body = "二" * 10
-    docs = [
-        resume.CompactDoc(path="docs/M1.md", body=None, reason=reason),
-        resume.CompactDoc(path="docs/M2.md", body=body, reason=None),
-    ]
+    changed = [{"id": "N-1", "kind": "notes", "title": "題" * 8000, "updated_by": "ai"}]
     # 実行
-    context, handled = resume.fit_compact_docs(_status(trigger="compact"), docs)
+    result = resume.fit_context(
+        _status(trigger="compact", changed=changed),
+        session_prompts=[_text("/S1.md", "零" * 10)],
+        compact_docs=[_text("docs/M1.md", "一" * 10)],
+    )
     # 検証
-    assert handled == [
+    assert (_statuses(result.session_prompts), _statuses(result.compact_docs)) == (["referenced"], ["referenced"])
+    assert ("零" * 10 in result.context, "一" * 10 in result.context) == (False, False)
+
+
+def test_fit_context_when_unreadable() -> None:
+    """読み込めない文書はパスと理由の行にし、読み込めないセッションプロンプトは入れない（正常系）。"""
+    # 準備
+    reason = "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff"
+    # 実行
+    result = resume.fit_context(
+        _status(trigger="compact"),
+        session_prompts=[_text("/S1.md", None, reason)],
+        compact_docs=[_text("docs/M1.md", None, reason), _text("docs/M2.md", "二" * 10)],
+    )
+    # 検証
+    assert result.session_prompts == [{"path": "/S1.md", "status": "unreadable", "reason": reason}]
+    assert result.compact_docs == [
         {"path": "docs/M1.md", "status": "unreadable", "reason": reason},
         {"path": "docs/M2.md", "status": "inlined", "reason": None},
     ]
-    assert "docs/M1.md" in context
-    assert reason in context
-    assert body in context
+    assert all(word in result.context for word in ("docs/M1.md", reason))
+    assert "/S1.md" not in result.context
+    assert "セッションプロンプト" not in result.context
 
 
 @pytest.mark.parametrize(
@@ -441,13 +534,13 @@ def test_unavailable_context(source: str, word: str, *, has_docs: bool) -> None:
     # 実行
     result = resume.unavailable_context(
         source,
-        rows=[rules.Rule(content="決まりの内容", note="決まりの補足")],
-        docs=[resume.CompactDoc(path="docs/M1.md", body=body, reason=None)],
+        session_prompts=[_text("/S1.md", "セッションの指示")],
+        compact_docs=[TextFile(path="docs/M1.md", body=body, reason=None)],
         flow={"source": "src", "doc": "doc"},
     )
     # 検証
     tools = ("threads", "user_choices", "changes_since_read")
-    assert all(part in result for part in (word, "決まりの内容", "決まりの補足", "配信元 src の doc", "mindstella/startup", *tools))
+    assert all(part in result for part in (word, "セッションの指示", "配信元 src の doc", "mindstella/startup", *tools))
     assert "件です" not in result
     assert (body in result) is has_docs
     assert ("参照し直してから作業を続けてください" in result) is has_docs
@@ -456,12 +549,12 @@ def test_unavailable_context(source: str, word: str, *, has_docs: bool) -> None:
 def test_unavailable_context_when_over_limit() -> None:
     """長い文書は参照の行にして上限に収める（正常系）。"""
     # 準備
-    docs = [resume.CompactDoc(path="docs/M1.md", body="一" * 9000, reason=None)]
+    docs = [TextFile(path="docs/M1.md", body="一" * 9000, reason=None)]
     # 実行
-    result = resume.unavailable_context("compact", rows=[], docs=docs, flow=None)
+    result = resume.unavailable_context("compact", session_prompts=[], compact_docs=docs, flow=None)
     # 検証
     assert len(result) <= 8000
     assert "- docs/M1.md" in result
     assert "Read" in result
-    assert "必ず守ること" not in result
+    assert "セッションプロンプト" not in result
     assert "進め方の文書は、" not in result

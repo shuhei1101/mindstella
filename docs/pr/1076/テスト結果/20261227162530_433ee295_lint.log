@@ -1,0 +1,44 @@
+# lint（TL-7。433ee295）
+All checks passed!
+ruff exit 0
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+basedpyright exit 0
+baseline diff exit 0
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 75 files, 355 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+lint_imports exit 0
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+typecheck exit 0
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+eslint exit 0
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+stylelint exit 0

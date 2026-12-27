@@ -34,7 +34,7 @@ from locations import (
     ExternalBodyFn,
     Location,
     check_location,
-    check_workspace_rule_location,
+    check_rule_location,
     location_to_dict,
     parse_location,
 )
@@ -76,7 +76,7 @@ from threads import (
     load_threads,
     public_view,
 )
-from workspace_rule import WORKSPACE_RULE_FILE, WORKSPACE_RULE_TARGET
+from workspace_rule import RULE_FILES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -291,9 +291,9 @@ def add_comment(
     target, loc, thread, body = parsed.target, parsed.loc, parsed.thread, parsed.body
     comment_id, created, choice = parsed.id, parsed.created, parsed.choice
     workspace = load_workspace(root)
-    if target == WORKSPACE_RULE_TARGET:
-        # ワークスペースルール: 項目を検索せず、箇所は今の CLAUDE.md で確認する
-        reason = None if loc is None else check_workspace_rule_location(root, loc)
+    if target in RULE_FILES:
+        # ルール: 項目を検索せず、箇所は今のそのファイルで確認する
+        reason = None if loc is None else check_rule_location(root, target, loc)
         if reason is not None:
             raise CommentConflictError(reason)
     else:
@@ -448,8 +448,8 @@ def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> Non
     target, loc, thread = _parse_destination(data)
     # 空でない本文は、向けた項目・スレッドがあるかを確認する（無ければ ItemNotFoundError・ThreadNotFoundError）
     if body != "":
-        # ワークスペースルールは項目でないため検索しない
-        if target is not None and target != WORKSPACE_RULE_TARGET:
+        # ルールは項目でないため検索しない
+        if target is not None and target not in RULE_FILES:
             find_item(load_workspace(root), target)
         # 返信先のスレッドはクローズでも保つ
         if thread is not None and _find_thread(load_threads(root), thread) is None:
@@ -600,9 +600,9 @@ def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
         if loc is not None or thread is not None:
             msg = "choice: loc・thread と一緒には渡せません"
             raise CommentInvalidError(msg)
-        # ワークスペースルールは案を持たない
-        if target == WORKSPACE_RULE_TARGET:
-            msg = f"choice: {WORKSPACE_RULE_TARGET} には案を選べません"
+        # ルールは案を持たない
+        if target in RULE_FILES:
+            msg = f"choice: {target} には案を選べません"
             raise CommentInvalidError(msg)
     comment_id, created = data.get("id"), data.get("created")
     if comment_id is not None:
@@ -652,9 +652,9 @@ def _parse_destination(data: Mapping[str, object]) -> tuple[str | None, Location
             msg = "target: loc を渡すときは target も渡してください"
             raise CommentInvalidError(msg)
         loc = parse_location(data["loc"])
-        # ワークスペースルールは値のキーを持たない
-        if target == WORKSPACE_RULE_TARGET and loc.kind != "body":
-            msg = f"loc: {WORKSPACE_RULE_TARGET} には本文の箇所だけを指定できます"
+        # ルールは値のキーを持たない
+        if target in RULE_FILES and loc.kind != "body":
+            msg = f"loc: {target} には本文の箇所だけを指定できます"
             raise CommentInvalidError(msg)
     thread = data.get("thread")
     if thread is not None:
@@ -827,9 +827,9 @@ def _destination_reason(
     # 項目に紐づかないコメントは確認するものが無い
     if target is None:
         return None
-    # ワークスペースルール: 項目を検索せず、箇所は今の CLAUDE.md で確認する
-    if target == WORKSPACE_RULE_TARGET:
-        return None if loc is None else check_workspace_rule_location(workspace.root, loc)
+    # ルール: 項目を検索せず、箇所は今のそのファイルで確認する
+    if target in RULE_FILES:
+        return None if loc is None else check_rule_location(workspace.root, target, loc)
     try:
         item = find_item(workspace, target).item
     except ItemNotFoundError:
@@ -853,11 +853,11 @@ def _closed_reason(thread: Thread) -> str | None:
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None。ワークスペースルールは CLAUDE.md）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None。ルールはファイル名）。"""
     if item_id is None:
         return None
-    if item_id == WORKSPACE_RULE_TARGET:
-        return WORKSPACE_RULE_FILE
+    if item_id in RULE_FILES:
+        return RULE_FILES[item_id]
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:

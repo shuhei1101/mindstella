@@ -15,7 +15,7 @@ import yaml
 
 import notify
 import project_index
-import rules
+import prompt_files
 import sessions
 import state
 from errors import (
@@ -191,9 +191,16 @@ def start_parent_watch(
 
 
 def reconcile_before_listen(ctx: ResidentContext) -> None:
-    """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない。"""
-    # 1. 共通の決まりのファイルの用意（作れないときは関数が記録して続ける）
-    rules.ensure_common_rules(os.environ)
+    """前のバージョンの決まりが残っていれば記録し、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない。"""
+    # 1. 使用しなくなった決まりが共通のファイルに残っていれば、記載先を案内する（ファイルは変えない）
+    old_rules = prompt_files.common_file_path(os.environ, prompt_files.OLD_RULES_FILE)
+    if prompt_files.has_old_rules(old_rules):
+        logger.warning(
+            "mindstella.startup.old_rules_remain path=%s guide=%s",
+            old_rules,
+            f"使用されないため、同じフォルダの {prompt_files.SESSION_PROMPTS_FILE} か {prompt_files.TURN_PROMPTS_FILE} に記載してください",
+            extra={"path": str(old_rules)},
+        )
     # 2. ID の一覧の作り直し（失敗しても照合へ進む。隔てた起動では project-index を呼ばないよう飛ばす）
     if is_isolated(os.environ):
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "rebuild_ids"})

@@ -36,6 +36,22 @@
   padding-bottom: rem(8px);
 }
 
+/* 状態の列のページの切り替え。列が長い間は、ボードの下端に留める */
+.columnFooter {
+  /* カードの星とタグ（z-index: 10）より前に描く */
+  z-index: 11;
+  position: sticky;
+
+  /* `<mdmark-view>` のボードの下の余白まで覆い、後ろのカードを見せない */
+  bottom: rem(-4px);
+  background-color: var(--mantine-color-body);
+  padding-block: rem(4px) rem(8px);
+
+  &:empty {
+    display: none;
+  }
+}
+
 .addedTitle {
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;

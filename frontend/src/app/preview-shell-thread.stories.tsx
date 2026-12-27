@@ -213,5 +213,30 @@ export const OverLimit: Story = { beforeEach: serve([longThread(30), ...manyThre
 /** 500 件の一覧に「保持中」のマーカーが混ざる */
 export const OverLimitList: Story = { args: { path: LIST_PATH }, beforeEach: serve([longThread(30), ...manyThreads(500).slice(1)]) };
 
+/** 120 件の一覧の 1 ページ目。一覧と「新規スレッド」の間に、件数とページの番号を留める */
+export const PagedList: Story = { args: { path: LIST_PATH }, beforeEach: serve(manyThreads(120)) };
+
+/** 120 件の一覧を最後のページに切り替えた。行が少なくても、ページの切り替えの位置は変わらない */
+export const PagedListLast: Story = {
+  args: { path: LIST_PATH },
+  beforeEach: serve(manyThreads(120)),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "3 ページ" }));
+    await expect(await canvas.findByText("120 件中 101〜120 件")).toBeVisible();
+  },
+};
+
+/** 新規スレッドの入力を開いた。ページの切り替えは、一覧と入力の間に留まる */
+export const PagedListComposing: Story = {
+  args: { path: LIST_PATH },
+  beforeEach: serve(manyThreads(120)),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "新規スレッド" }));
+    await expect(await canvas.findByRole("textbox", { name: "新規スレッド" })).toHaveFocus();
+  },
+};
+
 /** スレッドが 1 件も無い一覧 */
 export const Empty: Story = { args: { path: LIST_PATH }, beforeEach: serve([]) };

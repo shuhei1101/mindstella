@@ -556,6 +556,35 @@ describe("DetailPanel", () => {
     }
   });
 
+  // 別のページの前後の項目へ移ると、ページも書き換える（正常系）
+  test.each([
+    { name: "button", next: () => userEvent.click(screen.getByRole("button", { name: "一覧の次の項目" })), prev: () => userEvent.click(screen.getByRole("button", { name: "一覧の前の項目" })) },
+    { name: "key", next: () => userEvent.keyboard("j"), prev: () => userEvent.keyboard("k") },
+  ])("detail_panel_when_sibling_on_other_page ($name)", async ({ next, prev }) => {
+    // 準備
+    useListOrderStore.getState().finishLocate();
+    Element.prototype.scrollIntoView = vi.fn();
+    stubRecords({ research: Array.from({ length: 51 }, (_, at) => ({ id: `R-${String(at + 1)}`, title: `R-${String(at + 1)}の題`, status: "調査中" })) });
+    renderRoute("/?tab=research&sort=id");
+    const main = await screen.findByRole("main");
+    await waitFor(() => { expect(main.querySelector('button[data-id="R-50"]')).not.toBeNull(); });
+    await userEvent.click(main.querySelector<HTMLElement>('button[data-id="R-50"]') ?? main);
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const search = (): (string | null)[] => ["id", "page"].map((key) => new URLSearchParams(window.location.search).get(key));
+    expect(panel).toHaveTextContent("50 / 51");
+    const before = window.history.length;
+    // 実行
+    await next();
+    // 検証
+    await waitFor(() => { expect(search()).toEqual(["R-51", "2"]); });
+    expect(window.history.length).toBe(before + 1);
+    // 実行
+    await prev();
+    // 検証
+    await waitFor(() => { expect(search()).toEqual(["R-50", null]); });
+    expect(window.history.length).toBe(before + 2);
+  });
+
   // フォーカスを移し終える前に続けて押しても、最後の項目の行へフォーカスを移す（正常系）
   test("detail_panel_when_sibling_from_row (twice)", async () => {
     // 準備

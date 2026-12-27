@@ -49,7 +49,7 @@ from kinds import (
 from readme import README_FILE, write_readme
 from tag_text import duplicate_tag_indexes
 from workspace_id import workspace_id_for
-from workspace_rule import workspace_rule_path
+from workspace_rule import LOCAL_RULE_TARGET, rule_write_path
 
 if TYPE_CHECKING:
     import threading
@@ -250,8 +250,8 @@ class BatchChange:
     threads: list[ThreadRecord] | None = None
     # 最後に書き込む `edits.yaml` の新規の中身。変えないときは None（まとめて保存が編集を空にする）
     edits: EditsFileRecord | None = None
-    # 一緒に書き込むワークスペースの直下の CLAUDE.md の本文。変えないときは None（まとめて保存がワークスペースルールの編集を当てる）
-    workspace_rule: str | None = None
+    # 一緒に書き込むワークスペースの直下の CLAUDE.local.md の本文。変えないときは None（まとめて保存がローカルルールの編集を当てる）
+    local_rule: str | None = None
 
 
 def load_workspace(root: Path) -> Workspace:
@@ -949,11 +949,12 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     targets.extend(
         (records / KINDS[kind].file, dump_yaml({"items": change.items[kind]})) for kind in kinds
     )
-    # 設定 → CLAUDE.md → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
+    # 設定 → CLAUDE.local.md → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
     if change.settings is not None:
         targets.append((records / SETTINGS_FILE, dump_yaml(change.settings)))
-    if change.workspace_rule is not None:
-        targets.append((workspace_rule_path(workspace.root), change.workspace_rule))
+    if change.local_rule is not None:
+        # リンクの場合は、リンクを残して向き先のファイルに書き込む
+        targets.append((rule_write_path(workspace.root, LOCAL_RULE_TARGET), change.local_rule))
     if change.threads is not None:
         targets.append((records / THREADS_FILE, dump_yaml({"items": change.threads})))
     if change.history is not None:

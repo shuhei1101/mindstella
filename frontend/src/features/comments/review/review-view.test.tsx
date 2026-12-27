@@ -151,20 +151,23 @@ describe("ReviewView の修正の音声入力", () => {
     await waitFor(() => expect(after).toHaveFocus());
   });
 
-  // ワークスペースルールへのコメントの向けた先は CLAUDE.md にして押せる（正常系）
-  test("review_view_when_workspace_rule", async () => {
+  // ルールへのコメントの向けた先はファイル名にして押せる（正常系）
+  test.each([
+    { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
+    { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
+  ])("review_view_when_rule ($target)", async ({ target, file, rule }) => {
     // 準備
-    const local = [{ id: "C-1", target: "workspace-rule", target_title: "CLAUDE.md", loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
+    const local = [{ id: "C-1", target, target_title: file, loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: local, drafts: [] })));
     renderRoute("/?panel=comments&review=1");
     // 実行
-    expect(await screen.findByRole("checkbox", { name: "CLAUDE.md へのコメントを送信する" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "CLAUDE.md へのコメントを修正" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "CLAUDE.md へのコメントを削除" })).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: /^CLAUDE\.md(?! へのコメント)/ });
+    expect(await screen.findByRole("checkbox", { name: `${file} へのコメントを送信する` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${file} へのコメントを修正` })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${file} へのコメントを削除` })).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: new RegExp(`^${file}(?! へのコメント)`) });
     expect(button).toBeEnabled();
     await userEvent.click(button);
     // 検証
-    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe(rule); });
   });
 });

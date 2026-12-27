@@ -32,6 +32,10 @@ data_models:
         type: str | None
         default: None
         description: '`preview.public_url` の末尾の `/` を除いた値（`https://{名前}.{domain}`）。キーが無ければ `None`（画面の URL はローカルの URL のまま）'
+      - name: repository_path
+        type: str | None
+        default: None
+        description: '`repository.path` の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ `None`（ワークスペースルールのリンクを配置しない）'
     methods:
       - name: query_url
         title: 問い合わせ先
@@ -77,7 +81,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: 設定『サーバー』のファイル一覧の扱いで読む。キーは入れ子のマッピングとして読み（`claude_balancer:` の下の `url:`、`account:` の下の `release_on_limit:`、`preview:` の下の `public_url:`）、ドットを含む 1 つのキーは知らないキーとして扱う。ファイルが無ければ既定値の `HomeSettings` を返し、知らないキーは `logger.warning` で 1 行ずつ記録して読み飛ばす
+    summary: 設定『サーバー』のファイル一覧の扱いで読む。キーは入れ子のマッピングとして読み（`claude_balancer:` の下の `url:`、`account:` の下の `release_on_limit:`、`preview:` の下の `public_url:`、`repository:` の下の `path:`）、ドットを含む 1 つのキーは知らないキーとして扱う。ファイルが無ければ既定値の `HomeSettings` を返し、知らないキーは `logger.warning` で 1 行ずつ記録して読み飛ばす
     args:
       - name: path
         type: Path
@@ -89,7 +93,7 @@ functions:
       description: 読んだ設定
     exceptions:
       - name: InvalidSettingsError
-        condition: YAML として読めない・最上位・`claude_balancer`・`account` がマッピングでない・`claude_balancer.url` が `http://` か `https://` で始まる文字列でない・`account.release_on_limit` が真偽値でない・`preview` がマッピングでない・`preview.public_url` が `http://` か `https://` で始まりパスを持たない（末尾の `/` だけは受ける）文字列でない
+        condition: YAML として読めない・最上位・`claude_balancer`・`account` がマッピングでない・`claude_balancer.url` が `http://` か `https://` で始まる文字列でない・`account.release_on_limit` が真偽値でない・`preview` がマッピングでない・`preview.public_url` が `http://` か `https://` で始まりパスを持たない（末尾の `/` だけは受ける）文字列でない・`repository` がマッピングでない・`repository.path` が、『workspace_rule.py』の `is_import_path` が真になる文字列でない
     unit_tests:
       - name: test_load_home_settings
         case: 正常
@@ -121,6 +125,18 @@ functions:
         condition: '`parametrize`: `{preview: {public_url: https://x.test/w/}}` / `{preview: {public_url: ftp://x.test}}` / `{preview: {public_url: 1}}` / `{preview: 1}`'
         mock: なし
         expected: 全て `InvalidSettingsError`（メッセージに `preview.public_url` か `preview`）
+      - name: test_load_home_settings_repository_path
+        case: 正常
+        summary: mindstella のリポジトリの作業ツリーのパスを、末尾の / を除いて返却する
+        condition: '`parametrize`: `{repository: {path: ~/repo/mindstella/}}` / `{repository: {path: /srv/mindstella}}` / `repository` のキーが無い / `{repository: {}}`'
+        mock: なし（`tmp_path`）
+        expected: '`repository_path` が `~/repo/mindstella` / `/srv/mindstella` / `None` / `None`'
+      - name: test_load_home_settings_when_repository_path_invalid
+        case: 異常
+        summary: 取り込みの行に使用できないパスは断る
+        condition: '`parametrize`: `repository.path` が `repo/mindstella` / `/a b` / `\` を含むパス / 数値、`{repository: 1}`'
+        mock: なし
+        expected: 全て `InvalidSettingsError`（メッセージに `repository.path` か `repository`）
 classes:
   - name: InvalidSettingsError
     title: ホームの設定が読めない

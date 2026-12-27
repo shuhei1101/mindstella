@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, cast
@@ -17,6 +18,7 @@ from json_values import as_dict, as_dicts, as_int, as_list, as_str
 from mdmark_cli_fixtures import (
     CLI_DIR,
     CLI_SCRIPT,
+    UNDECLARED_PACKAGE,
     WARN_LINES,
     cli_source,
     npm_calls,
@@ -49,7 +51,7 @@ from .history_helpers import (
 )
 from .http_helpers import EventStream, http_request, post_json
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
-from .thread_helpers import find_thread, only_item, threads_path
+from .thread_helpers import find_thread, only_item, posts_of, threads_path
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -1112,7 +1114,7 @@ def test_normal_when_cli_installed(
     assert len(calls) == 1
     assert calls[0][0] == "install"
     assert "--ignore-scripts" in calls[0]
-    assert f"@shuhei_nishikawa/mdmark@{MDMARK_VERSION}" in calls[0]
+    assert [arg for arg in calls[0] if "@" in arg] == [f"@shuhei_nishikawa/mdmark@{MDMARK_VERSION}"]
     assert _versions(_state_home(server)) == ["0.17.1", MDMARK_VERSION]
 
 
@@ -1238,3 +1240,209 @@ def test_normal_when_include_not_shown(
     # 検証
     assert result.is_error is False, result.text
     assert _body_check(result.data) == {"status": "checked", "reason": None, "warnings": []}
+
+
+# 指摘の登録漏れの確認を有効にした設定
+FEEDBACK_CHECK_ON = {"feedback_check": {"enabled": True}}
+
+
+def test_error_when_feedback_unspecified(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """確認が有効なワークスペースで、指定なしで取り込んだスレッドが残っていれば、ほかの検査の結果とまとめて返却して拒む（異常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    write_settings(root, **FEEDBACK_CHECK_ON)
+    _add_task(server, root, "API を作る", "進行中")
+    closed: dict[str, object] = {
+        "status": "closed",
+        "events": [{"kind": "closed", "author": "user", "reason": None, "created": TAKEN_AT}],
+    }
+    feedbacks: dict[str, dict[str, object]] = {
+        "TH-1": {"status": "pending"},
+        "TH-2": {"status": "pending"},
+        "TH-3": {"status": "registered", "tasks": ["T-1"], "at": TAKEN_AT},
+        "TH-4": {"status": "none", "at": TAKEN_AT},
+    }
+    overrides = {"TH-1": {"summary": "一覧の相談"}, "TH-2": closed}
+    write_threads(
+        root,
+        *(
+            make_thread(
+                thread_id,
+                make_post(f"{thread_id}-1", body=f"{thread_id} の質問\n2 行目", read=True, taken=TAKEN_AT, feedback=feedback),
+                **overrides.get(thread_id, {}),
+            )
+            for thread_id, feedback in feedbacks.items()
+        ),
+        make_thread("TH-5", make_post("TH-5-1", read=True, taken=TAKEN_AT)),
+    )
+    before = [path.read_bytes() for path in (root / RECORD_DIR / "changes.yaml", threads_path(root))]
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="a", hand_back=True)
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert result.is_error is True
+    lines = result.text.splitlines()
+    heads = [line for line in lines if line.startswith("エラー: ")]
+    assert heads[0].startswith("エラー: 未着手・進行中のタスクが残っています")
+    assert heads[1].startswith("エラー: 指摘の登録の指定が無いスレッドが残っています")
+    rows = lines[lines.index(heads[1]) + 1 :]
+    assert [row.split(": ")[0] for row in rows if row.startswith("TH-")] == ["TH-1", "TH-2"]
+    assert rows[0].startswith("TH-1: 一覧の相談")
+    assert rows[1].startswith("TH-2: TH-2 の質問")
+    assert [path.read_bytes() for path in (root / RECORD_DIR / "changes.yaml", threads_path(root))] == before
+    assert webhook.requests == []
+
+
+def test_normal_when_feedback_specified(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """確認が有効なワークスペースで、取り込んだ書き込みの全てに指定があれば、手番を返す（正常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    write_settings(root, **FEEDBACK_CHECK_ON)
+    task_id = add_item(
+        server.call,
+        root,
+        "tasks",
+        {"title": "指摘を反映する", "task_type": "作業", "status": "保留", "reason": "確認を待っている"},
+    )
+    feedbacks: list[dict[str, object]] = [
+        {"status": "registered", "tasks": [task_id], "at": TAKEN_AT},
+        {"status": "none", "at": TAKEN_AT},
+    ]
+    write_threads(
+        root,
+        *(
+            make_thread(f"TH-{number}", make_post(f"TH-{number}-1", read=True, taken=TAKEN_AT, feedback=feedback))
+            for number, feedback in enumerate(feedbacks, start=1)
+        ),
+    )
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="a", hand_back=True)
+    # 検証
+    assert result.is_error is False, result.text
+    assert [posts_of(root, thread_id)[0]["feedback"] for thread_id in ("TH-1", "TH-2")] == feedbacks
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        pytest.param({}, id="missing"),
+        pytest.param({"feedback_check": {"enabled": False}}, id="disabled"),
+    ],
+)
+def test_normal_when_feedback_check_disabled(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    settings: dict[str, object],
+) -> None:
+    """確認が無効なら検査せず、残っている未指定の記録を削除する（正常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    write_settings(root, **settings)
+    registered = {"status": "registered", "tasks": ["T-1"], "at": TAKEN_AT}
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", read=True, taken=TAKEN_AT, feedback={"status": "pending"})),
+        make_thread("TH-2", make_post("TH-2-1", read=True, taken=TAKEN_AT, feedback=registered)),
+    )
+    # 実行
+    during = server.call("commit", workspace=str(root), summary="a", hand_back=False)
+    after_during = posts_of(root, "TH-1")[0]
+    handed = server.call("commit", workspace=str(root), summary="b", hand_back=True)
+    # 検証
+    assert (during.is_error, handed.is_error) == (False, False), handed.text
+    assert after_during["feedback"] == {"status": "pending"}
+    assert "feedback" not in posts_of(root, "TH-1")[0]
+    assert posts_of(root, "TH-2")[0]["feedback"] == registered
+
+
+# npm registry の応答を待つ秒数
+NPM_PING_TIMEOUT_SEC = 10
+
+
+def _skip_without_published_cli() -> None:
+    """公開されている mdmark の CLI を取得できる環境でなければ、その場でテストを skip する。"""
+    npm = shutil.which("npm")
+    if npm is None or shutil.which("node") is None:
+        pytest.skip("node か npm が無い")
+    try:
+        subprocess.run([npm, "ping"], check=True, capture_output=True, timeout=NPM_PING_TIMEOUT_SEC)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        pytest.skip("npm registry へ通信できない")
+
+
+def test_error_when_map_id_link(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """map のノードのリンク先に、プレビューで使用できない `id:` があれば拒む（異常系）。"""
+    # 準備: 偽の npm と偽の配信元を外し、公開されている CLI を取得させる
+    _skip_without_published_cli()
+    server = start_server(extra_env={"PATH": os.environ["PATH"], "PYTHONPATH": ""})
+    lines = [
+        "# 流れ",
+        "",
+        "<!-- map -->",
+        "",
+        "```mermaid",
+        "flowchart LR",
+        '  a["検討事項"] --> b["資料"]',
+        '  click a "id:D-1"',
+        "```",
+        "",
+        "<!-- /map -->",
+        "",
+    ]
+    body = "\n".join(lines)
+    root = make_workspace(
+        make_item("A-1"), raw_files={"changes.yaml": WAITING_PENDING}, bodies={"A-1.mark.md": body}
+    )
+    # 実行
+    refused = server.call("commit", workspace=str(root), summary="a")
+    after_refused = read_changes(root)["sets"]
+    update_item(server.call, root, "A-1", {"body_markdown": body.replace("id:D-1", "https://example.com/")})
+    accepted = server.call("commit", workspace=str(root), summary="b")
+    # 検証
+    assert refused.is_error is True
+    assert any(line.startswith("A-1: docs/A-1.mark.md:") and "id:D-1" in line for line in refused.text.splitlines())
+    assert after_refused == []
+    assert accepted.is_error is False, accepted.text
+    assert _body_check(accepted.data)["status"] == "checked"
+
+
+def test_normal_when_cli_not_declared(
+    tmp_path: Path, make_checked_workspace: Callable[..., Path], start_server: StartServer
+) -> None:
+    """設定の mdmark のバージョンが CLI を宣言しなければ、mdmark の点検をせずにまとめ、理由を返却する（正常系）。"""
+    # 準備
+    ran = tmp_path / "cli-ran"
+    source = f'require("node:fs").writeFileSync({json.dumps(str(ran))}, "");'
+    npm = write_fake_npm(tmp_path / "npm", package=UNDECLARED_PACKAGE, source=source)
+    server = start_server(extra_env={"PATH": path_with(npm)})
+    root = make_checked_workspace({"A-1": '<!-- table: {"kind": "data"} -->\n\n| 列 |\n| --- |\n| 値 |\n'})
+    # 実行
+    first = server.call("commit", workspace=str(root), summary="a")
+    after_first = read_changes(root)
+    second = server.call("commit", workspace=str(root), summary="b")
+    # 検証
+    assert first.is_error is False, first.text
+    checked = _body_check(first.data)
+    assert checked["status"] == "unavailable"
+    assert MDMARK_VERSION in as_str(checked["reason"])
+    assert "latest" in as_str(checked["reason"])
+    assert "body_check" not in after_first
+    assert _body_check(second.data)["status"] == "none"
+    assert not ran.exists()

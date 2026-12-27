@@ -537,19 +537,30 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-  /api/workspace-rule:
+  /api/rules/{rule}:
     get:
-      operationId: getWorkspaceRule
-      summary: ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
+      operationId: getRule
+      summary: ルール（local はワークスペースの直下の CLAUDE.local.md、workspace は直下の CLAUDE.md）の本文と状態
+      parameters:
+        - name: rule
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/RuleKey" }
       responses:
         "200":
-          description: 本文（CLAUDE.md が無ければ content が null）
+          description: 本文と状態（ファイルが無ければ content が null）
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/WorkspaceRuleReply"
+                $ref: "#/components/schemas/RuleReply"
+        "404":
+          description: 知らないルール
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "500":
-          description: CLAUDE.md を参照できない
+          description: ルールのファイルを参照できない
           content:
             application/problem+json:
               schema:
@@ -954,15 +965,26 @@ components:
         uncommittable:
           type: [string, "null"]
           description: AI が直コミットで修正できない理由。修正できれば null
-    WorkspaceRuleReply:
+    RuleKey:
+      type: string
+      enum: [local, workspace]
+    RuleState:
+      type: string
+      enum: [linked, file, broken, missing]
+      description: linked は原本を指すリンク、file は通常のファイルかほかのファイルを指すリンク、broken は向き先の無いリンク、missing はファイルが無い
+    RuleReply:
       type: object
-      required: [content, path]
+      required: [content, path, state, link_to]
       properties:
         content: { type: [string, "null"] }
         path: { type: string }
+        state: { $ref: "#/components/schemas/RuleState" }
+        link_to:
+          type: [string, "null"]
+          description: リンクの向き先の絶対パス。リンクでなければ null
     SaveReply:
       type: object
-      required: [set, at, added, changed, removed, settings, workspace_rule]
+      required: [set, at, added, changed, removed, settings, local_rule]
       properties:
         set: { type: [string, "null"] }
         at: { type: string }
@@ -983,7 +1005,7 @@ components:
         settings:
           type: array
           items: { type: string }
-        workspace_rule: { type: boolean }
+        local_rule: { type: boolean }
     TranscriptionStatus:
       type: object
       required: [available, reason, detail, presets, preset]

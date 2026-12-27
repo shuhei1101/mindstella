@@ -25,6 +25,8 @@ items:
     summary: 採用済みの外部ライブラリ / 外部ツールのリファレンス
   - page: test-procedure/
     summary: プロジェクト固有のテスト起動コマンドと前提条件
+  - page: glossary/
+    summary: MindStella のワークスペース・記録・セッション・決まり・設定の用語
   - page: rule/
     summary: mindstella だけが持つ作業の規約
   - page: design-policy.mark.md

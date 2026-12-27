@@ -22,8 +22,8 @@ enums:
         title: 絞り込み
         description: 絞り込みのドロワーを開くボタン
       - value: rule
-        title: ワークスペースルール
-        description: ワークスペースルールのペインを開くボタン
+        title: ルール
+        description: ローカルルールのペインを開くボタン
 functions:
   - name: openerButton
     title: パネルを開くボタンの検索

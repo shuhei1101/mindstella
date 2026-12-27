@@ -11,6 +11,18 @@ if TYPE_CHECKING:
 # 外部の資料で見つからないもの → メッセージの呼び名
 _EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
 
+# 手番を返却できない理由ごとのメッセージ
+_OPEN_TASKS_MESSAGE = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
+_UNDECIDED_THREADS_MESSAGE = (
+    "利用者が既読で返信のないスレッドが残っています"
+    "（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）"
+)
+_PENDING_FEEDBACK_MESSAGE = (
+    "指摘の登録の指定が無いスレッドが残っています"
+    "（reply・set_thread_status・update_thread の feedback で、登録先のタスクか、登録する指摘が無いことを"
+    "指定してから呼び直してください）"
+)
+
 # 本文に記載の警告がある `commit` を拒否するメッセージ
 BODY_WARNINGS_MESSAGE = (
     "本文に記載の警告があります（修正してから呼び直してください。"
@@ -141,31 +153,31 @@ class ArgumentError(MindmapError):
 
 
 class HandBackRejectedError(MindmapError):
-    """手番を返却する `commit` で、未着手・進行中のタスクか、扱いを決めていないスレッドが残っている。"""
+    """手番を返却する `commit` で、未着手・進行中のタスクか、扱いを決めていないスレッドか、指摘の登録の指定が無いスレッドが残っている。"""
 
     def __init__(
-        self, task_lines: list[str], thread_lines: list[str], warning_lines: Sequence[str] = ()
+        self,
+        task_lines: Sequence[str] = (),
+        thread_lines: Sequence[str] = (),
+        warning_lines: Sequence[str] = (),
+        *,
+        feedback_lines: Sequence[str] = (),
     ) -> None:
-        """残っているタスクとスレッドの行を持つ。両方なら、スレッドのメッセージも `lines` に並べる。本文の記載の警告の行も受けたら、メッセージと一緒に後ろに並べる。"""
-        tasks = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
-        threads = (
-            "利用者が既読で返信のないスレッドが残っています"
-            "（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）"
-        )
-        warnings = [f"エラー: {BODY_WARNINGS_MESSAGE}", *warning_lines] if warning_lines else []
-        # スレッドだけが残っている
-        if not task_lines:
-            super().__init__(threads, [*thread_lines, *warnings])
-        # タスクだけか、両方が残っている
-        else:
-            super().__init__(
-                tasks,
-                [
-                    *task_lines,
-                    *([f"エラー: {threads}", *thread_lines] if thread_lines else []),
-                    *warnings,
-                ],
+        """残っている種類ごとに、メッセージと行を並べる。最初の種類のメッセージを例外のメッセージにし、本文の記載の警告の行は最後に続ける。"""
+        sections = [
+            (message, lines)
+            for message, lines in (
+                (_OPEN_TASKS_MESSAGE, task_lines),
+                (_UNDECIDED_THREADS_MESSAGE, thread_lines),
+                (_PENDING_FEEDBACK_MESSAGE, feedback_lines),
+                (BODY_WARNINGS_MESSAGE, warning_lines),
             )
+            if lines
+        ]
+        (first, first_lines), *rest = sections
+        super().__init__(
+            first, [*first_lines, *(line for message, lines in rest for line in (f"エラー: {message}", *lines))]
+        )
 
 
 class BodyWarningsError(MindmapError):
@@ -204,8 +216,27 @@ class ThreadClosedError(MindmapError):
     """クローズのスレッドへ返信しようとした。メッセージにオープンに戻す手段を持つ。"""
 
 
-class WorkspaceRuleUnreadableError(MindmapError):
-    """ワークスペースの直下の CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない。配信は 500 にする。"""
+class RuleUnreadableError(MindmapError):
+    """ワークスペースの直下のルールのファイル（CLAUDE.local.md・CLAUDE.md）がファイルでない・読めない・UTF-8 として解釈できない。配信は 500 にする。"""
+
+
+class FeedbackTaskNotFoundError(MindmapError):
+    """指摘の登録の指定に、`tasks.yaml` に無い ID がある。"""
+
+    def __init__(self, task_ids: Sequence[str]) -> None:
+        """無い ID を全て持つ。"""
+        super().__init__(f"指摘の登録先のタスクがありません: {'、'.join(task_ids)}")
+
+
+class FeedbackTargetMissingError(MindmapError):
+    """指摘の登録を指定したスレッドに、取り込み済みの利用者の書き込みが無い。"""
+
+    def __init__(self, thread_id: str) -> None:
+        """スレッドの ID と、取り込む手段を持つ。"""
+        super().__init__(
+            f"スレッド {thread_id} に取り込み済みの利用者の書き込みがありません。"
+            "thread で読み込み、take を true にして取り込んでください"
+        )
 
 
 class ThreadCloseRejectedError(MindmapError):

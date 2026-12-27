@@ -44,12 +44,12 @@ data_models:
         description: 内容と修正方法
 classes:
   - name: CliUnavailableError
-    title: CLI を使用できない端末
+    title: CLI を使用できない
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
     usecase: 記録の追加と更新
     kind: クラス
     inherits: Exception
-    summary: '`node`・`npm` のどちらかが無いか、Node.js が `NODE_MIN_MAJOR` より古い。メッセージに理由を持つ'
+    summary: '`node`・`npm` のどちらかが無いか、Node.js が `NODE_MIN_MAJOR` より古いか、取得したバージョンが CLI を宣言しない。メッセージに理由を持つ'
   - name: CliFailedError
     title: CLI の失敗
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
@@ -66,14 +66,6 @@ constants:
     value: '"mdmark-cli"'
     refs:
       - ER-531-1#
-  - name: CLI_DEPENDENCIES
-    title: CLI の依存
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
-    usecase: 記録の追加と更新
-    summary: npm の配布物が宣言しない、CLI の実行に要るパッケージ
-    value: ("yaml@2.9.1", "esbuild@0.28.2")
-    refs:
-      - LIB-489-13#
   - name: NODE_MIN_MAJOR
     title: Node.js のメジャーバージョンの下限
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
@@ -154,27 +146,28 @@ functions:
       1. `node` と `npm` のパスを探し、`node --version` のメジャーバージョンを確認する
          - どちらかが無いか、`NODE_MIN_MAJOR` より古い場合、`CliUnavailableError` を送出する
          - `node --version` が失敗・時間切れ・読み込めない出力の場合、`CliFailedError` を送出する
-      2. `{state_root}/{CLI_DIR}/{version}/` に CLI の本体があれば、フォルダの更新日時を今にして 4. へ進む（更新日時を最後の使用とする）
+      2. `{state_root}/{CLI_DIR}/{version}/` に mdmark の `package.json` があれば、フォルダの更新日時を今にして 4. へ進む（更新日時を最後の使用とする）
       3. 取得する（CLI の取得）。続けて、使用していないバージョンを削除する（古いバージョンの削除）
-      4. `MdmarkCli` を返却する
+      4. 取得したパッケージが CLI を宣言するかを確認し（`_declares_cli`）、`MdmarkCli` を返却する
+         - 宣言しない場合、`CliUnavailableError` を送出する。取得したフォルダは残し、次の呼び出しで取得し直さない
     exceptions:
       - name: CliUnavailableError
-        condition: '`node`・`npm` のどちらかが無いか、Node.js が古い'
-        message: node が見つかりません / npm が見つかりません / Node.js {バージョン} は {NODE_MIN_MAJOR} より古いため使用できません
+        condition: '`node`・`npm` のどちらかが無いか、Node.js が古いか、取得したバージョンが CLI を宣言しない'
+        message: node が見つかりません / npm が見つかりません / Node.js {バージョン} は {NODE_MIN_MAJOR} より古いため使用できません / mdmark v{バージョン} は CLI を宣言していないため点検できません（設定の mdmark.version に latest を指定すると点検できます）
       - name: CliFailedError
-        condition: Node.js の確認か取得に失敗した
+        condition: Node.js の確認か取得に失敗したか、取得した `package.json` を参照できない
     unit_tests:
       - name: test_prepare_cli
         case: 正常
         summary: 取得済みなら取得せず、最後の使用を更新する
-        condition: '`mdmark-cli/0.17.2/` に CLI の本体があり、更新日時が 2 日前'
+        condition: '`mdmark-cli/0.17.2/` に CLI の本体と、`bin` の `mdmark` を持つ `package.json` があり、更新日時が 2 日前'
         mock: '`which`・`run`（`v24.14.0` を返却する）・`now`'
         expected: '`run` が `node --version` の 1 回のみ呼ばれ、フォルダの更新日時が `now` の値'
       - name: test_prepare_cli_when_not_installed
         case: 正常
         summary: 取得して、使用していない古いバージョンのみを削除する
         condition: '`mdmark-cli/` に、2 日前と 1 時間前のバージョンを持つ'
-        mock: '`which`・`run`（`npm` の呼び出しで一時のフォルダに CLI の本体を配置する）・`now`'
+        mock: '`which`・`run`（`npm` の呼び出しで一時のフォルダに CLI の本体と `package.json` を配置する）・`now`'
         expected: 取得したバージョンと 1 時間前のバージョンのみが残る
       - name: test_prepare_cli_when_unavailable
         case: 異常
@@ -190,6 +183,13 @@ functions:
         mock: '`which`・`run`'
         expected: '`CliFailedError`'
         exception: CliFailedError
+      - name: test_prepare_cli_when_not_declared
+        case: 異常
+        summary: CLI を宣言しないバージョンは、取得し直さずに理由を返却する
+        condition: '`0.17.2` を 2 回続けて用意する'
+        mock: '`which`・`run`（`npm` の呼び出しで、`bin` を持たない `package.json` を配置する）'
+        expected: どちらもメッセージが `v0.17.2` と `latest` を含む。`npm` の呼び出しが 1 回で、`mdmark-cli/0.17.2/` が残る
+        exception: CliUnavailableError
   - name: _install
     title: CLI の取得
     kind: 関数
@@ -218,8 +218,8 @@ functions:
       description: 何も返却しない
     process: |-
       1. `target` と同じ親に、呼び出しごとの一時のフォルダを作る（`tempfile.mkdtemp`）
-      2. 一時のフォルダで `npm install --prefix {一時のフォルダ} --ignore-scripts --no-audit --no-fund -- {MDMARK_NPM_PACKAGE}@{version} {CLI_DEPENDENCIES}` を、上限 `INSTALL_TIMEOUT_SEC` 秒で呼ぶ
-         - 終了コードが 0 でない・時間切れ・CLI の本体が無い場合、`CliFailedError` を送出する
+      2. 一時のフォルダで `npm install --prefix {一時のフォルダ} --ignore-scripts --no-audit --no-fund -- {MDMARK_NPM_PACKAGE}@{version}` を、上限 `INSTALL_TIMEOUT_SEC` 秒で呼ぶ
+         - 終了コードが 0 でない・時間切れ・mdmark の `package.json` が無い・CLI を宣言するが本体が無い場合、`CliFailedError` を送出する
       3. 一時のフォルダを `target` へ改名する
          - `target` が既にある場合、ほかの呼び出しが取得したものを使用する
       4. 残った一時のフォルダを削除する（失敗した場合も削除する）
@@ -231,9 +231,9 @@ functions:
       - name: test_install
         case: 正常
         summary: バージョンを固定し、スクリプトを実行せずに取得する
-        condition: '`0.17.2` を取得する'
-        mock: '`run`（一時のフォルダに CLI の本体を配置する）'
-        expected: 引数に `--ignore-scripts`・`@shuhei_nishikawa/mdmark@0.17.2` と `CLI_DEPENDENCIES` があり、`timeout` が `INSTALL_TIMEOUT_SEC`。`mdmark-cli/` に `0.17.2/` のみがある
+        condition: '`0.17.3` を取得する'
+        mock: '`run`（一時のフォルダに CLI の本体と `package.json` を配置する）'
+        expected: 引数に `--ignore-scripts` があり、`--` の後ろが `@shuhei_nishikawa/mdmark@0.17.3` のみで、`timeout` が `INSTALL_TIMEOUT_SEC`。`mdmark-cli/` に `0.17.3/` のみがある
       - name: test_install_when_target_exists
         case: 正常
         summary: 取得の間に配置されたフォルダを使用する
@@ -243,7 +243,7 @@ functions:
       - name: test_install_when_failed
         case: 異常
         summary: 失敗しても一時のフォルダを残さない
-        condition: '`parametrize`: 終了コード 1 / `TimeoutExpired` / CLI の本体が無い'
+        condition: '`parametrize`: 終了コード 1 / `TimeoutExpired` / `package.json` が無い / `bin` の `mdmark` を持つ `package.json` のみで、CLI の本体が無い'
         mock: '`run`'
         expected: '`mdmark-cli/` が空'
         exception: CliFailedError
@@ -351,6 +351,40 @@ functions:
         mock: '`run`'
         expected: '`CliFailedError` のメッセージが理由を持つ'
         exception: CliFailedError
+  - name: _declares_cli
+    title: CLI を宣言するかの確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
+    usecase: 記録の追加と更新
+    scope: internal
+    summary: 取得したフォルダの mdmark の `package.json` の `bin` が、`mdmark` のキーを持つかを返却する
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: '`npm install` の `--prefix` に指定したフォルダか、改名した後のフォルダ'
+    returns:
+      type: bool
+      description: 宣言すれば真（`bin` が無い・オブジェクトでない場合は偽）
+    exceptions:
+      - name: CliFailedError
+        condition: '`package.json` を参照できないか、JSON のオブジェクトでない'
+        message: 'mdmark の CLI を取得できません: package.json を参照できません（{理由}）'
+    unit_tests:
+      - name: test_declares_cli
+        case: 正常
+        summary: bin の mdmark の有無で決まる
+        condition: '`parametrize`: `{"bin": {"mdmark": "dist/cli.js"}}` / `{"bin": {"other": "a.js"}}` / `{"bin": "a.js"}` / `{}`'
+        mock: なし
+        expected: 真 / 偽 / 偽 / 偽
+      - name: test_declares_cli_when_unreadable
+        case: 異常
+        summary: 参照できない package.json は失敗にする
+        condition: '`parametrize`: JSON の構文の誤り / 最上位が配列'
+        mock: なし
+        expected: '`CliFailedError`（メッセージに `package.json`）'
+        exception: CliFailedError
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -360,6 +394,7 @@ notes:
     | `prepare_cli`・`_install`・`_remove_unused`（CLI の取得） | npm・npx・node・install・CLI・取得 | v0.13.0 の移し替えの『[mdmark_documents.py](id:MOD-550-1)』の `_run_upgrade`（`npx` で GitHub から取得して `upgrade` を呼ぶ） | 別に新規作成する。候補は公開済みの手順で書き換えられず、取得に約 100 秒かかる方式のため使用しない |
     | `run_cli_check`・`CliIssue`・`_ISSUE_LINE`（check の実行） | check・警告・subprocess・点検 | 無い | 別に新規作成する |
     | `CliUnavailableError`・`CliFailedError` | unavailable・failed・使用できない | 『[errors.py](id:MOD-489-190)』の例外（ツールのエラーにするもの） | 別に新規作成する。どちらも `commit` を止めず、ツールのエラーにしない |
+    | `_declares_cli` | package.json・bin・宣言 | 無い | 別に新規作成する。取得の後の確認と、CLI の用意の 2 か所で使用する |
     | `CLI_DIR` などの定数 | mdmark-cli・24・86400 | 『mdmark_ref.py』の `MDMARK_NPM_PACKAGE`（パッケージ名） | パッケージ名は既存を使用する。ほかは別に新規作成する |
     | 内部関数（`_require_command`・`_check_node_version`・`_run_install`・`_last_line` と、例外を作る `_install_failed`・`_check_failed`） | which・version・last line | 『check_env.py』の Python のバージョンの確認 | 別に新規作成する。確認する対象と、失敗の扱いが違う |
 

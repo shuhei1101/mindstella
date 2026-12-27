@@ -1,12 +1,18 @@
 // SPA の search params（インターフェース定義『SPAを開く』の request）の Zod スキーマと、記録に合わない値を除外する処理
 import { z } from "zod";
 
-import { type Kind } from "@/shared/core/kinds";
+import type { RuleKey } from "@/shared/core/edits";
+import { isEmbedded } from "@/shared/core/embedded";
+import { statusesOf, type Kind } from "@/shared/core/kinds";
 import { docFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
+import type { ListPages } from "@/shared/core/paging";
 import { parseTagExpr } from "@/shared/core/presets";
 
-/** 画面が持つ表示形式 */
-const VIEWS_OF_TAB: Record<string, readonly string[]> = {
+/** 一覧の表示形式 */
+type ListView = "board" | "cards" | "table";
+
+/** 画面が持つ表示形式。先頭が既定 */
+const VIEWS_OF_TAB: Partial<Record<PreviewTab, readonly ListView[]>> = {
   decisions: ["board", "table"],
   tasks: ["board", "table"],
   docs: ["cards", "board", "table"],
@@ -17,6 +23,13 @@ const VIEWS_OF_TAB: Record<string, readonly string[]> = {
 const KIND_OF_TAB: Record<string, Kind> = { external: "docs" };
 
 const F_PREFIX = "f.";
+const PAGE_PREFIX = "page.";
+
+/** URL に持つルールの値 */
+const RULE_VALUES = ["local", "workspace"] as const satisfies readonly RuleKey[];
+
+/** 今のページ。2 以上の整数以外は無いものとして扱う */
+const PageSchema = z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).pipe(z.int().min(2)).optional().catch(undefined);
 
 export const PreviewSearchSchema = z.object({
   tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
@@ -27,17 +40,23 @@ export const PreviewSearchSchema = z.object({
   diff: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   panel: z.enum(["pending", "comments", "display"]).optional().catch(undefined),
-  /** 右のペインにワークスペースルール（CLAUDE.md）を開く */
-  rule: z.enum(["1"]).optional().catch(undefined),
+  /** 右のペインに開くルール */
+  rule: z.enum(RULE_VALUES).optional().catch(undefined),
   thread: z.string().regex(/^(TH|C)-\d+$/).optional().catch(undefined),
   review: z.enum(["1"]).optional().catch(undefined),
   tstatus: z.enum(["closed", "all"]).optional().catch(undefined),
   ttag: z.string().optional().catch(undefined),
+  /** スレッドの一覧の今のページ */
+  tpage: PageSchema,
   search: z.enum(["1"]).optional().catch(undefined),
   q: z.string().optional().catch(undefined),
   tagmatch: z.enum(["any"]).optional().catch(undefined),
   /** チェックで表せないタグの式（JSON） */
   tx: z.string().optional().catch(undefined),
+  /** カード・表の今のページ */
+  page: PageSchema,
+  /** ボードの、状態ごとの今のページ */
+  pages: z.record(z.string(), z.number()).optional().catch(undefined),
   f: z.record(z.string(), z.string()).catch({}),
 });
 
@@ -61,40 +80,68 @@ export type SearchContext = {
   tabPicked: boolean;
 };
 
-/** `f.` で始まるキーを `f` に集める */
-const collectFilters = (search: Record<string, unknown>): { f: Record<string, string>; rest: Record<string, unknown> } => {
-  const f: Record<string, string> = {};
-  const rest: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(search)) {
-    if (key.startsWith(F_PREFIX)) f[key.slice(F_PREFIX.length)] = String(value);
-    else rest[key] = value;
-  }
-  return { f, rest };
-};
+/** 頭が `prefix` のキーを、頭を除いたキーで集める */
+const collectPrefixed = ({ search, prefix }: { search: Record<string, unknown>; prefix: string }): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(search).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]));
 
-/** `f.` で始まるキーを `f` に集めて検証する */
-export const parsePreviewSearch = (search: Record<string, unknown>): PreviewSearch => {
-  const { f, rest } = collectFilters(search);
-  return PreviewSearchSchema.parse({ ...rest, f: { ...f, ...(rest["f"] as Record<string, string> | undefined) } });
-};
-
-/** search を URL の引数の構造にする（`f` を `f.{列}` に展開する） */
-const flattenSearch = ({ f, ...rest }: PreviewSearch): Record<string, string | undefined> => ({
-  ...rest,
-  ...Object.fromEntries(Object.entries(f).map(([key, value]) => [`${F_PREFIX}${key}`, value])),
+/** `f.` で始まるキーを `f`、`page.` で始まるキーを `pages` に集め、ほかのキーと分ける */
+const collectPrefixes = (search: Record<string, unknown>): { f: Record<string, string>; pages: Record<string, unknown>; rest: Record<string, unknown> } => ({
+  f: Object.fromEntries(Object.entries(collectPrefixed({ search, prefix: F_PREFIX })).map(([key, value]) => [key, String(value)])),
+  pages: collectPrefixed({ search, prefix: PAGE_PREFIX }),
+  rest: Object.fromEntries(Object.entries(search).filter(([key]) => !key.startsWith(F_PREFIX) && !key.startsWith(PAGE_PREFIX))),
 });
 
-/** URL の search の文字列を読み込む。値は全て文字列のまま扱う（JSON として読み込まない）。`f.{列}` は `f` に集め、`f` の置き換えで除外できるようにする */
+/** 状態ごとのページのうち、2 以上の整数だけを残す。1 つも残らなければ undefined */
+const parsePages = (values: Record<string, unknown>): Record<string, number> | undefined => {
+  const pages = Object.entries(values).flatMap(([status, value]): [string, number][] => {
+    const page = PageSchema.parse(value);
+    return page === undefined ? [] : [[status, page]];
+  });
+  return pages.length === 0 ? undefined : Object.fromEntries(pages);
+};
+
+/** `f.` と `page.` で始まるキーを `f`・`pages` に集めて検証する */
+export const parsePreviewSearch = (search: Record<string, unknown>): PreviewSearch => {
+  const { f, pages, rest } = collectPrefixes(search);
+  const held = typeof rest["pages"] === "object" && rest["pages"] !== null ? (rest["pages"] as Record<string, unknown>) : {};
+  return PreviewSearchSchema.parse({ ...rest, f: { ...f, ...(rest["f"] as Record<string, string> | undefined) }, pages: parsePages({ ...pages, ...held }) });
+};
+
+/** search を URL の引数の構造にする（`f` を `f.{列}`、`pages` を `page.{状態}` に展開する） */
+const flattenSearch = ({ f, pages, ...rest }: Partial<PreviewSearch>): Record<string, string | number | undefined> => ({
+  ...rest,
+  ...Object.fromEntries(Object.entries(f ?? {}).map(([key, value]) => [`${F_PREFIX}${key}`, value])),
+  ...Object.fromEntries(Object.entries(pages ?? {}).map(([status, page]) => [`${PAGE_PREFIX}${status}`, page])),
+});
+
+/** URL の search の文字列を読み込む。値は全て文字列のまま扱う（JSON として読み込まない）。`f.{列}` と `page.{状態}` は `f`・`pages` に集め、まとめての置き換えで除外できるようにする */
 export const parseSearchString = (text: string): Record<string, unknown> => {
-  const { f, rest } = collectFilters(Object.fromEntries(new URLSearchParams(text)));
-  return Object.keys(f).length === 0 ? rest : { ...rest, f };
+  const { f, pages, rest } = collectPrefixes(Object.fromEntries(new URLSearchParams(text)));
+  return { ...rest, ...(Object.keys(f).length === 0 ? {} : { f }), ...(Object.keys(pages).length === 0 ? {} : { pages }) };
 };
 
 /** search を URL の search の文字列にする。値の無い引数は書き込まない */
 export const stringifySearchString = (search: Record<string, unknown>): string => {
-  const flat = "f" in search ? flattenSearch(search as PreviewSearch) : (search as Record<string, string | undefined>);
-  const text = new URLSearchParams(Object.entries(flat).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+  const flat = flattenSearch(search);
+  const text = new URLSearchParams(Object.entries(flat).flatMap(([key, value]): [string, string][] => (value === undefined ? [] : [[key, String(value)]]))).toString();
   return text === "" ? "" : `?${text}`;
+};
+
+/** 画面の既定の表示形式。表示形式を切り替えない一覧は表、一覧を持たない画面は null */
+export const defaultViewOf = (tab: PreviewTab | undefined): ListView | null => {
+  if (tab === undefined || tab === "overview" || tab === "settings") return null;
+  return VIEWS_OF_TAB[tab]?.[0] ?? "table";
+};
+
+/** 画面と表示形式に合わないページを除外した値 */
+const listPagesOf = ({ tab, view, page, pages }: Pick<PreviewSearch, "tab" | "view" | "page" | "pages">): ListPages => {
+  const shown = view ?? defaultViewOf(tab);
+  if (tab === undefined || shown === null) return {};
+  if (shown !== "board") return page === undefined ? {} : { page };
+  // ボードに列の無い状態は除外する
+  const statuses = statusesOf(KIND_OF_TAB[tab] ?? (tab as Kind));
+  const columns = Object.entries(pages ?? {}).filter(([status]) => statuses.includes(status));
+  return columns.length === 0 ? {} : { pages: Object.fromEntries(columns) };
 };
 
 /** その時点の差分を出せるか */
@@ -116,13 +163,13 @@ export const normalizeSearch = ({ search, context }: { search: PreviewSearch; co
   const next: PreviewSearch = { ...search };
   const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
   if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
-  if (next.view !== undefined && !(VIEWS_OF_TAB[next.tab ?? ""] ?? ["table"]).includes(next.view)) delete next.view;
+  if (next.view !== undefined && !((next.tab === undefined ? undefined : VIEWS_OF_TAB[next.tab]) ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;
   // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）。タブを押して選んだ画面は、押したタブのまま残す
   if (!tabPicked && entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
-  // 右のペインは詳細とワークスペースルールのどちらか 1 つ
-  if (next.id !== undefined) delete next.rule;
+  // 右のペインは詳細とルールのどちらか 1 つ。配る書き出しはルールを持たない
+  if (next.id !== undefined || isEmbedded()) delete next.rule;
   if (next.id === undefined) {
     delete next.full;
     delete next.h;
@@ -140,7 +187,12 @@ export const normalizeSearch = ({ search, context }: { search: PreviewSearch; co
     delete next.review;
     delete next.tstatus;
     delete next.ttag;
+    delete next.tpage;
   }
+  const { page, pages } = listPagesOf(next);
+  if (page === undefined) delete next.page;
+  if (pages === undefined) delete next.pages;
+  else next.pages = pages;
   if (next.search === undefined || next.q?.trim() === "") delete next.q;
   // タグの条件が無い: 組み合わせ方を除外する
   if (next.f["tags"] === undefined) delete next.tagmatch;

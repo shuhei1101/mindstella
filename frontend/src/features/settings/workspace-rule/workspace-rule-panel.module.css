@@ -28,6 +28,12 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;
 
+  /* ルールのファイル名は省略せず、収まらない幅ではボタンの並びを横にスクロールさせる */
+  &[data-whole] {
+    flex-shrink: 0;
+    flex-basis: auto;
+  }
+
   &:focus-visible {
     outline-style: none;
   }

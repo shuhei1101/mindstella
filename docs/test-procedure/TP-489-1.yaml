@@ -55,12 +55,12 @@ layers:
       - 'サーバーのテストは利用者の端末の 8784 に触れない。常駐サーバーを起動する全ての流れで空きポートを `MINDSTELLA_PORT` で渡し、テストの後に立てた常駐サーバーを止める'
       - '起動スクリプトのテスト（`tests/integration/server/test_launch.py`）: tmux が PATH にある。tmux は専用のソケットと一時フォルダで動かし、利用者の tmux のセッションに触れない（テストの後に、その専用のソケットのサーバーだけを `kill-server` で止める）'
       - '`export` のテスト（`tests/integration/server/test_export.py`）: jsDelivr へ HTTPS で届く（書き出すときに配布ファイルとライセンスの本文を取る）。`test_error_when_download_fails` は `HTTPS_PROXY` に接続をすぐ拒否する宛先を入れて起動し、取り直しの間隔だけ待つ'
-      - 'サーバーのテストで、条件が揃わなければ skip する流れ: 手元に Python 3.8〜3.11 が無い（依存の確認の古い Python の 2 流れ）/ PyPI へ通信できない（依存の確認が返すそろえるコマンドを流す部分）/ root か Windows で書き込みの権限を外せない（各ツールの書き込めない流れ）'
+      - 'サーバーのテストで、条件が揃わなければ skip する流れ: 手元に Python 3.8〜3.11 が無い（依存の確認の古い Python の 2 流れ）/ PyPI へ通信できない（依存の確認が返すそろえるコマンドを流す部分）/ root か Windows で書き込みの権限を外せない（各ツールの書き込めない流れ）/ `node`・`npm` が無いか、npm のレジストリへ通信できない（`commit` の `test_error_when_map_id_link`）'
       - 実行はリポジトリの直下で行う。設定のフォルダは conftest が `CLAUDE_CONFIG_DIR` にテストごとの空の一時フォルダを渡して差し替えるため、利用者の環境を汚さない
       - '`pytest tests/unit tests/integration` を 1 回で流せる。`tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにし、`server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている'
       - 'エージェントフローのテスト（`tests/integration/plugin/test_agent_flows.py`）: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。クローンは `MINDSTELLA_TEST_PROJECT_INDEX_CLONE` で指し、無ければ利用者の端末の設定（`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `clone` を読む（どちらも無ければ skip する）。project-index はテストごとの一時フォルダの端末の設定と空きポートで起動し、利用者の端末の設定を書き換えない。常駐サーバーは git の外へ複製したプラグインのフォルダで動かす（git の作業ツリーの中の配信元は project-index が `develop` から読むため）'
       - 独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。20000 から OS の一時ポートの範囲の手前までの番号を、`/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルで全ての pytest のプロセスが分け合い、プロセスが終わるとロックが解放される。起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
-      - '`commit` の本文の点検のテスト（`tests/integration/server/test_commit.py`）: Node 24 以上の `node` が PATH にある。mdmark の CLI と `npm` は代わりのスクリプト（`tests/mdmark_cli_fixtures.py`）を使用し、実際の npm のレジストリへ通信しない。常駐サーバーを起動するほかのテストも、同じ代わりの `npm` を先に見つける `PATH` で起動する'
+      - '`commit` の本文の点検のテスト（`tests/integration/server/test_commit.py`）: Node 24 以上の `node` が PATH にある。mdmark の CLI と `npm` は代わりのスクリプト（`tests/mdmark_cli_fixtures.py`）を使用し、実際の npm のレジストリへ通信しない。`test_error_when_map_id_link` のみは、公開されている mdmark の CLI を実際の npm のレジストリから取得して実行する（課金は無い）。常駐サーバーを起動するほかのテストも、同じ代わりの `npm` を先に見つける `PATH` で起動する'
     run_one:
       label: ファイル
       command: |-

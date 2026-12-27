@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
+import shutil
 from typing import TYPE_CHECKING
 
+import pytest
 import yaml
 
 from record_write_helpers import write_tool
+from rule_file_helpers import (
+    LOCAL_RULE_FILE,
+    ORIGINAL_BODY,
+    ORIGINAL_PATH,
+    WORKSPACE_RULE_FILE,
+    link_original,
+    write_original,
+)
 from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
+
+from .http_helpers import http_request
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -204,3 +216,72 @@ def test_normal_when_session_changed(
     events = stream.collect(CHANGED_WITHIN_SEC)
     # 検証
     assert "session" in [name for name, _data in events], events
+
+
+# ルールの読み取りのパス
+LOCAL_RULE_API = "/api/rules/local"
+WORKSPACE_RULE_API = "/api/rules/workspace"
+
+
+def _rewrite_local(root: Path, _repositories: tuple[Path, Path]) -> None:
+    """CLAUDE.local.md の中身を書き換える。"""
+    (root / LOCAL_RULE_FILE).write_text("- 書き換えた決まり\n", encoding="utf-8")
+
+
+def _delete_local(root: Path, _repositories: tuple[Path, Path]) -> None:
+    """CLAUDE.local.md を削除する。"""
+    (root / LOCAL_RULE_FILE).unlink()
+
+
+def _rewrite_original(_root: Path, repositories: tuple[Path, Path]) -> None:
+    """原本 1 の中身を書き換える。"""
+    write_original(repositories[0], "- 書き換えた決まり\n")
+
+
+def _switch_original(root: Path, repositories: tuple[Path, Path]) -> None:
+    """CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える。"""
+    first = repositories[0] / ORIGINAL_PATH
+    second = write_original(repositories[1])
+    shutil.copystat(first, second)
+    (root / "new-link").symlink_to(second)
+    (root / "new-link").replace(root / WORKSPACE_RULE_FILE)
+
+
+@pytest.mark.parametrize(
+    ("change", "path", "state", "content", "link_repository"),
+    [
+        pytest.param(_rewrite_local, LOCAL_RULE_API, "file", "- 書き換えた決まり\n", None, id="local-rewritten"),
+        pytest.param(_delete_local, LOCAL_RULE_API, "missing", None, None, id="local-deleted"),
+        pytest.param(_rewrite_original, WORKSPACE_RULE_API, "linked", "- 書き換えた決まり\n", 0, id="original-rewritten"),
+        pytest.param(_switch_original, WORKSPACE_RULE_API, "linked", ORIGINAL_BODY, 1, id="link-switched"),
+    ],
+)
+def test_normal_when_rule_file_changed(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    serve_preview: Callable[[Path], str],
+    open_events: Callable[[str], EventStream],
+    change: Callable[[Path, tuple[Path, Path]], None],
+    path: str,
+    state: str,
+    content: str | None,
+    link_repository: int | None,
+) -> None:
+    """ローカルルールの中身・ワークスペースルールの原本の中身・リンクの向き先のどれが変わっても通知する（正常系）。"""
+    # 準備
+    repositories = (tmp_path / "repository-1", tmp_path / "repository-2")
+    links = {None: None, 0: str(repositories[0] / ORIGINAL_PATH), 1: str(repositories[1] / ORIGINAL_PATH)}
+    root = make_workspace(make_item("D-1"))
+    (root / LOCAL_RULE_FILE).write_text("- 決まり\n", encoding="utf-8")
+    link_original(root, repositories[0])
+    url = serve_preview(root)
+    stream = open_events(url)
+    # 実行
+    change(root, repositories)
+    changed = stream.wait_for_changed(CHANGED_WITHIN_SEC)
+    rule = http_request(url, path)
+    # 検証
+    assert changed is True
+    assert rule.status == 200
+    assert (rule.json()["state"], rule.json()["content"], rule.json()["link_to"]) == (state, content, links[link_repository])

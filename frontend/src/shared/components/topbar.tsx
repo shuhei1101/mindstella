@@ -82,11 +82,11 @@ export type TopbarProps = {
   onToggleComments?: () => void;
   /** 引き渡さないと表示の設定のボタンを出さない */
   onToggleSettings?: () => void;
-  /** ワークスペースルールのペインを開いているか */
+  /** ローカルルールのペインを開いているか */
   ruleOpen?: boolean;
-  /** ワークスペースルールに保存待ちの編集があるか */
+  /** ローカルルールに保存待ちの編集があるか */
   ruleStaged?: boolean;
-  /** ワークスペースルールのペインを開閉する。省くとボタンを出さない */
+  /** ローカルルールのペインを開閉する。省くとボタンを出さない */
   onToggleRule?: () => void;
   onToggleFilter?: () => void;
   onTogglePending?: () => void;
@@ -283,13 +283,13 @@ const HistoryButton = ({ active, unread, onClick }: { active: boolean; unread: n
   </button>
 );
 
-/** ワークスペースルール（CLAUDE.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
+/** ローカルルール（CLAUDE.local.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
 const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean; onClick: () => void }) => (
   <Button
     data-focus="open:rule"
-    data-tooltip="ワークスペースルール（CLAUDE.md）"
+    data-tooltip="ローカルルール（CLAUDE.local.md）"
     variant="subtle"
-    aria-label={staged ? "ワークスペースルール（CLAUDE.md・保存待ちの編集あり）" : "ワークスペースルール（CLAUDE.md）"}
+    aria-label={staged ? "ローカルルール（CLAUDE.local.md・保存待ちの編集あり）" : "ローカルルール（CLAUDE.local.md）"}
     aria-expanded={open}
     onClick={onClick}
     className={`${classes.panelButton} ${classes.ruleButton}`}

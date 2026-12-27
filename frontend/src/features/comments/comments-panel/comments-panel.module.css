@@ -86,6 +86,15 @@
   }
 }
 
+/* 一覧と下端の入口の間に留める、ページの切り替え。1 ページに収まる間は高さを取らない */
+.pager:not(:empty) {
+  border-top-style: solid;
+  border-top-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding-inline: rem(12px);
+  padding-block: rem(8px);
+}
+
 .composer {
   display: grid;
   border-top-style: solid;

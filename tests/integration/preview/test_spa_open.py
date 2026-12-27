@@ -32,6 +32,7 @@ from preview_embedded_files_helpers import (
     put_shape_file,
     put_tall_files,
 )
+from preview_favorites_helpers import seed_favorites
 from preview_fixture_types import (
     BODY_WITH_DIAGRAM,
     StartFakeTranscriber,
@@ -86,6 +87,20 @@ from preview_library_helpers import (
     wait_script_drawn,
 )
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
+from preview_pager_helpers import (
+    CARDS,
+    PAGER_SIZE,
+    TABLE_ROWS,
+    TWO_PAGES,
+    board_cards,
+    board_count,
+    expect_ids,
+    expect_page_params,
+    many_items,
+    numbered_ids,
+    pager,
+    wait_scrolled_to_top,
+)
 from preview_rerender_helpers import (
     BODY_REGION,
     FILE_BODY,
@@ -161,6 +176,7 @@ from integration.browser_tab_helpers import new_tab_after, opened_tabs
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_float, as_int, as_list, as_str, as_str_or_none
 from record_write_helpers import call_or_write, write_tool
+from rule_file_helpers import LOCAL_RULE_FILE, link_original
 from workspace_fixtures import (
     PORT_ENV,
     RECORD_DIR,
@@ -2674,9 +2690,10 @@ def test_error_when_recording_stalled(
     expect(band).to_have_count(0)
 
 
-# ワークスペースルールのペイン・トップバーのワークスペースルールのボタン
-RULE_PANE_NAME = "ワークスペースルール"
-RULE_BUTTON = 'header button[aria-label^="ワークスペースルール（CLAUDE.md"]'
+# ルールのペインと、その閉じるボタンの読み上げの名前・トップバーのルールのボタン
+RULE_PANE_NAME = "ルール"
+RULE_CLOSE_NAME = "ルールを閉じる"
+RULE_BUTTON = 'header button[aria-label^="ローカルルール（CLAUDE.local.md"]'
 
 # 幅を確かめる画面の大きさ
 WIDTH_VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
@@ -2718,10 +2735,10 @@ def _assert_widths(page: Page, left: int, detail: int) -> None:
 
 
 def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、ワークスペースルールのペインも同じ幅で開く（正常系）。"""
+    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、ルールのペインも同じ幅で開く（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     search = "?tab=decisions&id=D-1&panel=comments"
@@ -2745,9 +2762,9 @@ def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_it
     open_spa(other, as_str(served.data["url"]), search)
     # 検証
     _assert_widths(other, left, detail)
-    # 実行（ワークスペースルールを開き、再読み込みする）
+    # 実行（ローカルルールを開き、再読み込みする）
     other.locator(RULE_BUTTON).click()
-    pane = other.get_by_role("complementary", name=RULE_PANE_NAME)
+    pane = other.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
     # 検証
     expect(pane).to_be_visible()
     assert _width(pane) == detail
@@ -2805,23 +2822,24 @@ def test_normal_when_choice_in_diff(make_workspace: MakeWorkspace, make_item: Ma
     expect(page.get_by_role("complementary", name="詳細").get_by_role("button", name=re.compile(r"^案 . を選"))).to_have_count(0)
 
 
-def test_normal_when_workspace_rule_in_trail(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """ワークスペースルールを開いた回を詳細の履歴に積み、「← →」とブラウザの戻る・進むで項目と行き来する（正常系）。"""
+def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """ローカルルールを開いた回を詳細の履歴に積み、「← →」とブラウザの戻る・進むで項目と行き来する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions")
+    page.locator("[data-id='D-1']").first.click()
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_be_visible()
     before = _history_length(page)
-    # 実行（トップバーのワークスペースルールを押す）
+    # 実行（トップバーのルールのボタンを押す）
     page.locator(RULE_BUTTON).click()
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
     # 検証
     expect(pane).to_be_visible()
-    expect(page).to_have_url(re.compile(r"rule=1"))
+    expect(page).to_have_url(re.compile(r"rule=local"))
     expect(page).not_to_have_url(re.compile(r"[?&]id="))
     assert _history_length(page) == before + 1
     expect(pane.get_by_role("button", name="前の項目へ戻る")).not_to_have_attribute("aria-disabled", "true")
@@ -2837,7 +2855,7 @@ def test_normal_when_workspace_rule_in_trail(make_workspace: MakeWorkspace, make
     detail.get_by_role("button", name="次の項目へ進む").click()
     # 検証
     expect(pane).to_be_visible()
-    expect(page).to_have_url(re.compile(r"rule=1"))
+    expect(page).to_have_url(re.compile(r"rule=local"))
     # 実行（ブラウザの戻る）
     page.go_back()
     # 検証
@@ -2847,45 +2865,45 @@ def test_normal_when_workspace_rule_in_trail(make_workspace: MakeWorkspace, make
     page.go_forward()
     expect(pane).to_be_visible()
     length = _history_length(page)
-    pane.get_by_role("button", name="ワークスペースルールを閉じる").click()
+    pane.get_by_role("button", name=RULE_CLOSE_NAME).click()
     # 検証
     expect(pane).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"rule="))
     assert _history_length(page) == length
 
 
-def test_normal_when_workspace_rule_comment(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """ワークスペースルールの本文の選んだ箇所へコメントを溜め、コメントの一覧の「CLAUDE.md」からペインを開く（正常系）。"""
+def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """ローカルルールの本文の選んだ箇所へコメントを溜め、コメントの一覧の「CLAUDE.local.md」からペインを開く（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, as_str(served.data["url"]), "?rule=1")
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
+    open_spa(page, as_str(served.data["url"]), "?rule=local")
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
     expect(pane.locator(".md")).to_contain_text("出典を書く")
     # 実行（本文の「出典を書く」を選んでコメントし、レビューに追加）
     press_comment_add(pane, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, "出典を書く")))
-    field = pane.get_by_role("textbox", name="CLAUDE.md へのコメント")
+    field = pane.get_by_role("textbox", name="CLAUDE.local.md へのコメント")
     field.fill("出典の書き方も決める")
     field.press("Control+Enter")
     # 検証
     expect(pane.locator(".md mark.mdmark-comment-mark")).to_have_text("出典を書く")
     items = as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])
-    assert [(item["target"], as_dict(item["loc"])["quote"]) for item in items] == [("workspace-rule", "出典を書く")]
+    assert [(item["target"], as_dict(item["loc"])["quote"]) for item in items] == [("local-rule", "出典を書く")]
     pane.get_by_role("button", name="コメント（1 件）").click()
     expect(pane.locator("li[data-comment]")).to_have_count(1)
-    # 実行（ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.md」を押す）
-    pane.get_by_role("button", name="ワークスペースルールを閉じる").click()
+    # 実行（ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.local.md」を押す）
+    pane.get_by_role("button", name=RULE_CLOSE_NAME).click()
     expect(pane).to_have_count(0)
     page.locator(COMMENTS_BUTTON).click()
     page.wait_for_url("**panel=comments**")
     page.get_by_role("dialog", name="コメント").get_by_role("button", name="レビュー中の書き込みを確かめる（1 件）").click()
     before = _history_length(page)
-    page.get_by_role("button", name=re.compile(r"CLAUDE\.md")).first.click()
+    page.get_by_role("button", name="CLAUDE.local.md", exact=True).first.click()
     # 検証
     expect(pane).to_be_visible()
-    expect(page).to_have_url(re.compile(r"rule=1"))
+    expect(page).to_have_url(re.compile(r"rule=local"))
     assert _history_length(page) == before + 1
 
 
@@ -3769,8 +3787,8 @@ ITEM_FROM_PANEL = {
     "review": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-1'] button:has-text('A-1の題')", "詳細", "詳細を閉じる", ("panel=comments", "review=1")),
     "edited": ("?tab=docs&panel=pending", "h3 button:has-text('A-1')", "詳細", "詳細を閉じる", ("panel=pending",)),
     "added": ("?tab=docs&panel=pending", "h3 button:has-text('足すタスク')", "タスクを追加", "追加の入力を閉じる", ("panel=pending",)),
-    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.md')", "ワークスペースルール", "ワークスペースルールを閉じる", ("panel=comments", "thread=TH-2")),
-    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.md')", "ワークスペースルール", "ワークスペースルールを閉じる", ("panel=comments", "review=1")),
+    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.local.md')", RULE_PANE_NAME, RULE_CLOSE_NAME, ("panel=comments", "thread=TH-2")),
+    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.local.md')", RULE_PANE_NAME, RULE_CLOSE_NAME, ("panel=comments", "review=1")),
 }
 
 # 左のパネルの中から右のパネルを開いている間と、閉じた後に、Tab でフォーカスが移る区画
@@ -3806,7 +3824,7 @@ def test_normal_when_item_from_panel_closed(
     focus: OpenedFocus,
     escape: EscapeCheck,
 ) -> None:
-    """左のパネルの中から開いた詳細パネル・項目の追加の入力・ワークスペースルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
+    """左のパネルの中から開いた詳細パネル・項目の追加の入力・ルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": width, "height": 800})
     url, root = write_panels_preview(
@@ -3815,20 +3833,20 @@ def test_normal_when_item_from_panel_closed(
             make_edit("E-1", target="A-1", key="description", value="後の説明"),
             make_edit("E-2", target="new-1", op="item-add", key="tasks", value={"title": "足すタスク", "task_type": "作業", "status": "未着手"}, before=None, base=None),
         ),
-        comments=(make_comment("C-1", target="A-1"), make_comment("C-2", target="workspace-rule")),
-        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")), make_thread("TH-2", target="workspace-rule")),
+        comments=(make_comment("C-1", target="A-1"), make_comment("C-2", target="local-rule")),
+        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")), make_thread("TH-2", target="local-rule")),
     )
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     search, pressed_selector, opened_name, close_name, kept = ITEM_FROM_PANEL[source]
     open_spa(page, url, search)
     pressed = page.locator("[data-side-panel]").locator(pressed_selector)
-    opened = page.get_by_role("complementary", name=opened_name)
+    opened = page.get_by_role("complementary", name=opened_name, exact=True)
     # 実行
     pressed.click()
     # 検証
     expect(opened).to_be_visible()
     assert_opened_focus(opened, pressed, focus)
-    # 実行・検証（ワークスペースルールのペインが前面にある間は、Esc で何も閉じない）
+    # 実行・検証（ルールのペインが前面にある間は、Esc で何も閉じない）
     assert_escape_kept(page, opened, escape)
     # 検証（操作できるパネルにのみ、Tab でフォーカスが移る）
     assert tabbed_regions(page) == RAISED_REGIONS[width]
@@ -4005,7 +4023,7 @@ def test_normal_when_behind_panel_inert(
     # 準備（幅 1280px で両方を開いてから、確認する幅にする）
     page.set_viewport_size(WIDE_SIZE)
     url, root = write_panels_preview(make_item("D-1"), make_item("D-2"), edits=(make_edit("E-1"),), threads=(make_thread("TH-1"),))
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     open_behind_panel(page, url, behind)
     front = open_front_layer(page, layer)
     page.set_viewport_size({"width": width, "height": 800})
@@ -4073,30 +4091,30 @@ def test_normal_when_panel_opened_without_drawer_screen(page: Page, write_panels
 
 
 @pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
-def test_normal_when_raised_workspace_rule_in_trail(
+def test_normal_when_raised_local_rule_in_trail(
     page: Page, write_panels_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, width: int
 ) -> None:
-    """コメントの一覧から開いた右のパネルを前面に重ねたまま、ワークスペースルールのペインと詳細パネルの間を移る（正常系）。"""
+    """コメントの一覧から開いた右のパネルを前面に重ねたまま、ルールのペインと詳細パネルの間を移る（正常系）。"""
     # 準備
     page.set_viewport_size(WIDE_SIZE)
-    url, root = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1", target="D-1"), make_thread("TH-2", target="workspace-rule")))
-    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    url, root = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1", target="D-1"), make_thread("TH-2", target="local-rule")))
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
     detail = page.get_by_role("complementary", name="詳細")
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
     # 実行（TH-1 の向けた先の「D-1」を押す）
     side_panel(page).locator("button", has_text="D-1の題").click()
     # 検証
     detail.get_by_role("button", name="詳細を閉じる").click(trial=True)
-    # 実行（一覧へ戻って TH-2 を開き、向けた先の「CLAUDE.md」を押してから、確認する幅にする）
+    # 実行（一覧へ戻って TH-2 を開き、向けた先の「CLAUDE.local.md」を押してから、確認する幅にする）
     side_panel(page).get_by_role("button", name="一覧へ戻る").click()
     side_panel(page).locator("[data-focus='thread:TH-2']").click()
-    pressed = side_panel(page).locator("button", has_text="CLAUDE.md")
+    pressed = side_panel(page).locator("button", has_text="CLAUDE.local.md")
     pressed.click()
     expect(pane).to_be_visible()
     page.set_viewport_size({"width": width, "height": 800})
     # 検証
-    pane.get_by_role("button", name="ワークスペースルールを閉じる").click(trial=True)
+    pane.get_by_role("button", name=RULE_CLOSE_NAME).click(trial=True)
     # 実行（前の項目へ戻る）
     pane.get_by_role("button", name="前の項目へ戻る").click()
     # 検証
@@ -4107,7 +4125,7 @@ def test_normal_when_raised_workspace_rule_in_trail(
     # 検証
     expect(detail).to_have_count(0)
     # 実行（ペインを閉じる）
-    pane.get_by_role("button", name="ワークスペースルールを閉じる").click()
+    pane.get_by_role("button", name=RULE_CLOSE_NAME).click()
     # 検証
     expect(pane).to_have_count(0)
     page.get_by_role("button", name="コメントの一覧を閉じる").click(trial=True)
@@ -4390,3 +4408,509 @@ def test_error_when_file_recheck_failed(
     assert video_positions(page, DRAWN_BODY) == [2.0]
     assert requests.gets("a.mp4") == gets
     expect(page.locator(EMBED_WARNING)).to_have_count(0)
+
+
+# ─── ワークスペースルールと、向けた先の値の意味を変更する前の録音 ───
+
+
+def test_normal_when_workspace_rule_opened_from_comment(
+    page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment
+) -> None:
+    """コメントの一覧の「CLAUDE.md」から、編集のできないワークスペースルールのペインを開き、コメントを溜める（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDTH_VIEWPORT)
+    url, root = write_review_preview(make_item("D-1"), comments=(make_comment("C-1", target="workspace-rule", body="図の向きの相談"),))
+    link_original(root, tmp_path / "repository", "- 図は左から右へ描く\n")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
+    open_spa(page, url, "?panel=comments&review=1")
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    # 実行（レビュー中の行の「CLAUDE.md」を押す）
+    page.locator("li[data-comment='C-1']").get_by_role("button", name="CLAUDE.md", exact=True).click()
+    # 検証
+    expect(page).to_have_url(re.compile(r"rule=workspace"))
+    expect(pane.get_by_role("heading", level=2)).to_have_text("CLAUDE.md")
+    expect(pane.locator(".md")).to_contain_text("図は左から右へ描く")
+    expect(pane.get_by_role("button", name="編集する")).to_have_count(0)
+    # 実行（本文の「左から右」を選んでコメントし、レビューに追加）
+    press_comment_add(pane, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, "左から右")))
+    field = pane.get_by_role("textbox", name="CLAUDE.md へのコメント")
+    field.fill("上から下も許可する")
+    field.press("Control+Enter")
+    # 検証
+    expect(pane.get_by_role("button", name="コメント（2 件）")).to_be_visible()
+    added = as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])[1]
+    assert (added["target"], as_dict(added["loc"])["quote"]) == ("workspace-rule", "左から右")
+    # 実行（トップバーのルールのボタンを押す）
+    page.locator(RULE_BUTTON).click()
+    # 検証
+    expect(page).to_have_url(re.compile(r"rule=local"))
+    expect(pane.locator(".md")).to_contain_text("資料には出典を書く")
+    expect(pane.get_by_role("button", name="編集する")).to_be_visible()
+    # 実行（コメントの一覧を閉じ、ペインのコメントのタブを開く）
+    page.get_by_role("button", name="コメントの一覧を閉じる").click()
+    pane.get_by_role("button", name="コメント", exact=True).click()
+    # 検証
+    expect(pane.get_by_text("レビュー中のコメントはありません。")).to_be_visible()
+    # 実行（rule を受け付けない値にして開く）
+    open_spa(page, url, "?tab=decisions&rule=1")
+    # 検証
+    expect(page).not_to_have_url(re.compile(r"rule="))
+    expect(pane).to_have_count(0)
+
+
+# 端末に残った録音の 1 件と断片 1 件を書き込む（version が null なら、保存形式のバージョンのキーを持たせない）
+SEED_RECORDING_JS = """async ([target, label, version]) => {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("mindstella-voice", 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("recordings", { keyPath: "id" });
+      request.result.createObjectStore("chunks", { keyPath: ["id", "seq"] });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const recording = {
+    id: "old-recording", workspace: decodeURIComponent(location.pathname.split("/")[2]), key: `${target}#`,
+    destination: { target, loc: null }, view: "panel", label, selection: { start: 0, end: 0 },
+    mimeType: "audio/webm", phase: "recording", elapsed: 5, bytes: 4, chunks: 1, startedAt: 1,
+    ...(version === null ? {} : { version }),
+  };
+  const transaction = db.transaction(["recordings", "chunks"], "readwrite");
+  transaction.objectStore("recordings").put(recording);
+  transaction.objectStore("chunks").put({ id: recording.id, seq: 0, data: new Uint8Array([1, 2, 3, 4]).buffer });
+  await new Promise((resolve, reject) => { transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error); });
+  db.close();
+}"""
+
+# 文字起こしの応答の文字
+OLD_RECORDING_TEXT = "図を先に置く"
+
+
+def _assert_transcribed_in_band(page: Page, root: Path, _rule: str) -> None:
+    """行き先が無い録音の帯で文字起こしし、結果とコピーのボタンを帯に出して、書き込みを追加しないことを確認する。"""
+    band = page.get_by_role("status").filter(has_text="を入れる入力欄がありません").locator("xpath=..")
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    expect(band.get_by_role("button", name="破棄", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="入力欄を開く")).to_have_count(0)
+    band.get_by_role("button", name="文字起こし", exact=True).click()
+    result = page.get_by_role("status").filter(has_text="残っていた録音を文字起こししました。").locator("xpath=..")
+    expect(result).to_contain_text(OLD_RECORDING_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(result.get_by_role("button", name="文字起こしの結果をコピー")).to_be_visible()
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
+
+
+def _assert_opened_in_pane(page: Page, _root: Path, rule: str) -> None:
+    """残っている録音の帯の「入力欄を開く」で、向けた先のルールのペインのコメントの入力が開くことを確認する。"""
+    page.get_by_role("button", name="入力欄を開く").click(timeout=VOICE_TIMEOUT_MS)
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    expect(page).to_have_url(re.compile(rf"rule={rule}(&|$)"))
+    expect(pane.get_by_role("button", name="コメント", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(pane.get_by_role("button", name="挿入", exact=True)).to_be_focused()
+
+
+@pytest.mark.parametrize(
+    ("target", "file_name", "rule"),
+    [pytest.param("local-rule", LOCAL_RULE_FILE, "local", id="local"), pytest.param("workspace-rule", "CLAUDE.md", "workspace", id="workspace")],
+)
+@pytest.mark.parametrize(
+    ("version", "check"),
+    [pytest.param(None, _assert_transcribed_in_band, id="without-version"), pytest.param(2, _assert_opened_in_pane, id="version-2")],
+)
+def test_normal_when_old_rule_recording_kept(
+    page: Page,
+    tmp_path: Path,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+    target: str,
+    file_name: str,
+    rule: str,
+    version: int | None,
+    check: Callable[[Page, Path, str], None],
+) -> None:
+    """向けた先の値の意味を変更する前に残した録音は、行き先が無い録音として扱い、今の値の録音は入力欄へ戻す（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    link_original(root, tmp_path / "repository")
+    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.route("**/api/transcriptions", lambda route: route.fulfill(json={"text": OLD_RECORDING_TEXT}))
+    open_spa(page, url, "?tab=decisions")
+    page.evaluate(SEED_RECORDING_JS, [target, f"{file_name} へのコメント", version])
+    # 実行
+    page.reload()
+    # 検証
+    check(page, root, rule)
+
+
+# ─── 一覧のページ（制約「一覧のページ」「スレッドの一覧のページ」） ───
+
+
+def test_normal_when_page_turned(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ページを切り替えると URL の `page` と履歴が変わり、今のページの項目のみを描く（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    url = write_preview(*many_items(make_item, "R", 101))
+    # 実行
+    open_spa(page, url, "?tab=research")
+    rows = page.locator(TABLE_ROWS)
+    nav = pager(page, "調査の一覧")
+    # 検証
+    expect_ids(rows, numbered_ids("R", 1, 50))
+    expect_page_params(page, {})
+    expect(nav.get_by_role("status")).to_have_text("101 件中 1〜50 件")
+    expect(nav.get_by_role("button", name="前のページ")).to_have_attribute("aria-disabled", "true")
+    # 実行（表を下へスクロールし、「次のページ」を押す）
+    before = _history_length(page)
+    rows.last.scroll_into_view_if_needed()
+    nav.get_by_role("button", name="次のページ").click()
+    # 検証
+    expect_page_params(page, {"page": "2"})
+    expect_ids(rows, numbered_ids("R", 51, 100))
+    wait_scrolled_to_top(page, TABLE_ROWS)
+    assert _history_length(page) == before + 1
+    expect(nav.get_by_role("button", name="次のページ")).to_be_focused()
+    # 実行（「3 ページ」を押す）
+    nav.get_by_role("button", name="3 ページ").click()
+    # 検証
+    expect_ids(rows, ["R-101"])
+    expect(nav.get_by_role("button", name="次のページ")).to_have_attribute("aria-disabled", "true")
+    # 実行（ブラウザで戻る）
+    page.go_back()
+    # 検証
+    expect_page_params(page, {"page": "2"})
+    expect_ids(rows, numbered_ids("R", 51, 100))
+    # 実行（再読み込みする）
+    page.reload()
+    # 検証
+    expect_page_params(page, {"page": "2"})
+    expect_ids(rows, numbered_ids("R", 51, 100))
+
+
+@pytest.mark.parametrize(
+    ("search", "params", "shown", "count", "first"),
+    [
+        pytest.param("tab=research&page=9", {"page": "2"}, TABLE_ROWS, 1, "R-51", id="over-last"),
+        pytest.param("tab=research&page=0", {}, TABLE_ROWS, 50, "R-1", id="zero"),
+        pytest.param("tab=research&page=x", {}, TABLE_ROWS, 50, "R-1", id="not-number"),
+        pytest.param("tab=research&page.完了=2", {}, TABLE_ROWS, 50, "R-1", id="column-in-table"),
+        pytest.param("tab=tasks&page.無い状態=2", {}, "main .mdmark-view-column [data-card]", 1, "T-1", id="unknown-status"),
+        pytest.param("tab=tasks&page=2", {}, "main .mdmark-view-column [data-card]", 1, "T-1", id="page-in-board"),
+        pytest.param("page=2", {}, "#tile-open", 1, "", id="overview"),
+    ],
+)
+def test_normal_when_page_out_of_range(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, search: str, params: dict[str, str], shown: str, count: int, first: str
+) -> None:
+    """範囲を超えたページは最後のページに置き換え、形式と画面に合わない値は URL から外す（正常系）。"""
+    # 準備
+    url = write_preview(*many_items(make_item, "R", TWO_PAGES), make_item("T-1", status="未着手"))
+    open_spa(page, url, "?tab=notes")
+    before = _history_length(page)
+    # 実行
+    open_spa(page, url, f"?{search}")
+    # 検証
+    expect_page_params(page, params)
+    expect(page.locator(shown)).to_have_count(count)
+    expect(page.locator(shown).first).to_contain_text(first)
+    # 開いた 1 回分のみ増え、URL の書き換えでは増えない
+    assert _history_length(page) == before + 1
+
+
+def _filter_by_tag(page: Page) -> None:
+    """絞り込みのドロワーでタグ「仕様」を選ぶ。"""
+    topbar_button(page, "絞り込み").click()
+    filter_drawer(page).get_by_role("checkbox", name="仕様").check()
+
+
+def _sort_by_number(page: Page) -> None:
+    """並べ替えを連番に変更する。"""
+    page.get_by_role("group", name="並べ替え").get_by_role("button", name="連番").click()
+
+
+def _show_favorites_only(page: Page) -> None:
+    """表示の設定でお気に入りだけを表示する。"""
+    topbar_button(page, "表示の設定").click()
+    page.get_by_role("dialog", name="表示の設定").get_by_role("checkbox", name="お気に入りだけを表示する").check()
+
+
+def _assert_restored_by_back(page: Page, before: int, ids: list[str]) -> None:
+    """履歴が 1 つだけ増え、戻ると変える前の条件の 2 ページ目が並ぶことを確認する。"""
+    assert _history_length(page) == before + 1
+    page.go_back()
+    expect_page_params(page, {"page": "2"})
+    expect_ids(page.locator(CARDS), ids)
+
+
+def _skip_back_check(_page: Page, _before: int, _ids: list[str]) -> None:
+    """端末の設定の変更は URL に持たないため、戻る操作を確認しない。"""
+
+
+@pytest.mark.parametrize(
+    ("change", "expected", "check_back"),
+    [
+        pytest.param(_filter_by_tag, ["A-101"], _assert_restored_by_back, id="filter"),
+        pytest.param(_sort_by_number, numbered_ids("A", 1, 50), _assert_restored_by_back, id="sort"),
+        pytest.param(_show_favorites_only, ["A-1"], _skip_back_check, id="favorites-only"),
+    ],
+)
+def test_normal_when_page_reset(
+    page: Page,
+    write_preview: WritePreview,
+    make_item: MakeItem,
+    change: Callable[[Page], None],
+    expected: list[str],
+    check_back: Callable[[Page, int, list[str]], None],
+) -> None:
+    """絞り込み・並べ替え・お気に入りの指定を変えると、変更と同じ書き換えで `page` を外す（正常系）。"""
+    # 準備（更新日時は A-101 が最も新しく、お気に入りの A-1 が先頭に並ぶ）
+    page.set_viewport_size(PAGER_SIZE)
+    docs = [make_item(f"A-{number}", updated=f"2026-10-12T{number // 60:02d}:{number % 60:02d}:00+00:00") for number in range(1, 101)]
+    url = write_preview(*docs, make_item("A-101", updated="2026-10-12T03:00:00+00:00", tags=[{"name": "仕様"}]))
+    seed_favorites(url, ["A-1"])
+    open_spa(page, url, "?tab=docs&page=2")
+    cards = page.locator(CARDS)
+    second_page = numbered_ids("A", 52, 3)
+    expect_ids(cards, second_page)
+    before = _history_length(page)
+    # 実行
+    change(page)
+    # 検証
+    expect_page_params(page, {})
+    expect_ids(cards, expected)
+    check_back(page, before, second_page)
+
+
+def test_normal_when_board_column_page(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ボードは状態の列ごとに `page.{状態}` を持ち、ほかの列のページを変えない（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    done = [make_item(item_id, status="完了") for item_id in numbered_ids("T", 1, 51)]
+    held = [make_item(item_id, status="保留") for item_id in numbered_ids("T", 52, 102)]
+    url = write_preview(*done, *held, make_item("T-103", status="未着手"))
+    # 実行
+    open_spa(page, url, "?tab=tasks&page.保留=2")
+    # 検証
+    expect(board_cards(page, "保留")).to_have_count(1)
+    expect(board_cards(page, "保留")).to_have_attribute("data-card", "T-102")
+    expect(board_cards(page, "完了")).to_have_count(50)
+    expect(board_cards(page, "未着手")).to_have_count(1)
+    expect(board_count(page, "保留")).to_have_text("51")
+    expect(board_count(page, "完了")).to_have_text("51")
+    expect(board_count(page, "未着手")).to_have_text("1")
+    expect(pager(page, "未着手の列")).to_have_count(0)
+    # 実行（完了の列の「次のページ」を押す）
+    pager(page, "完了の列").get_by_role("button", name="次のページ").click()
+    # 検証
+    expect_page_params(page, {"page.保留": "2", "page.完了": "2"})
+    expect(board_cards(page, "完了")).to_have_count(1)
+    expect(board_cards(page, "完了")).to_have_attribute("data-card", "T-51")
+    expect(board_cards(page, "保留")).to_have_count(1)
+    expect(board_cards(page, "保留")).to_have_attribute("data-card", "T-102")
+
+
+def test_normal_when_page_restored(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """タブの帯と表示形式の切り替えで戻ると、保持しているページを search params に付ける（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    url = write_preview(*many_items(make_item, "A", 101), make_item("D-1"))
+    open_spa(page, url, "?tab=docs")
+    tabs = page.get_by_role("navigation", name="項目の種類")
+    views = page.get_by_role("group", name="表示形式")
+    nav = pager(page, "資料の一覧")
+    cards = page.locator(CARDS)
+    rows = page.locator(TABLE_ROWS)
+    # 実行（カードを 2 ページ目に切り替え、表示形式を表にする）
+    nav.get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"page": "2"})
+    views.get_by_role("button", name="表").click()
+    # 検証
+    expect_page_params(page, {})
+    expect(rows).to_have_count(50)
+    # 実行（表を 3 ページ目に切り替え、検討事項のタブを開いて資料のタブへ戻る）
+    nav.get_by_role("button", name="3 ページ").click()
+    expect_page_params(page, {"page": "3"})
+    tabs.locator("[data-tab=decisions]").click()
+    expect(page.locator("main#main")).to_contain_text("D-1の題")
+    expect_page_params(page, {})
+    tabs.locator("[data-tab=docs]").click()
+    # 検証
+    expect_page_params(page, {"page": "2"})
+    expect(cards).to_have_count(50)
+    # 実行（表示形式を表にする）
+    views.get_by_role("button", name="表").click()
+    # 検証
+    expect_page_params(page, {"page": "3"})
+    expect(rows).to_have_count(1)
+    # 実行（並べ替えを変えて 2 ページ目に切り替え、検討事項のタブを開いて資料の表へ戻る）
+    page.get_by_role("columnheader", name="タイトル").locator("button[data-sort]").click()
+    expect_page_params(page, {})
+    nav.get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"page": "2"})
+    tabs.locator("[data-tab=decisions]").click()
+    expect(page.locator("main#main")).to_contain_text("D-1の題")
+    tabs.locator("[data-tab=docs]").click()
+    views.get_by_role("button", name="表").click()
+    # 検証
+    expect(rows).to_have_count(50)
+    expect_page_params(page, {})
+    expect(page).not_to_have_url(re.compile(r"[?&]sort="))
+
+
+def test_normal_when_located_on_another_page(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """「一覧で場所を表示する」と前後の項目への移動は、項目のあるページへ切り替えてからスクロールする（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(*many_items(make_item, "R", TWO_PAGES))
+    # 実行
+    open_spa(page, url, "?tab=research&id=R-51")
+    detail = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect_ids(page.locator(TABLE_ROWS), numbered_ids("R", 1, 50))
+    expect_page_params(page, {})
+    before = _history_length(page)
+    # 実行（「一覧で場所を表示する」を押す）
+    detail.get_by_role("button", name=LOCATE_NAME).click()
+    # 検証
+    expect_page_params(page, {"page": "2"})
+    expect(located_row(page, "R-51")).to_be_focused()
+    expect(located_row(page, "R-51")).to_be_in_viewport()
+    expect(detail.get_by_role("group", name="一覧の並び")).to_have_text("51 / 51")
+    assert _history_length(page) == before
+    # 実行（↑ を押す）
+    page.keyboard.press("ArrowUp")
+    # 検証
+    expect(page).to_have_url(re.compile(r"[?&]id=R-50(&|$)"))
+    expect_page_params(page, {})
+    expect(located_row(page, "R-50")).to_be_focused()
+    expect(located_row(page, "R-50")).to_be_in_viewport()
+    assert _history_length(page) == before + 1
+
+
+def test_normal_when_changed_page_marked(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """差分の表示の間、変更のある項目を含むページの番号か「…」にマーカーを出す（正常系）。"""
+    # 準備（V-1 で R-1 を、V-2 で R-51 と R-300 を変更する）
+    page.set_viewport_size(PAGER_SIZE)
+    root = make_workspace(*many_items(make_item, "R", 500))
+    workspace = str(root)
+    call_or_write(call_tool, "update", workspace=workspace, id="R-1", item={"title": "先に変えた題"})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="1 つ目")
+    call_or_write(call_tool, "update", workspace=workspace, id="R-51", item={"title": "変えた題 51"})
+    call_or_write(call_tool, "update", workspace=workspace, id="R-300", item={"title": "変えた題 300"})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="2 つ目")
+    served = call_tool("preview_url", workspace=workspace)
+    assert served.data is not None
+    # 実行
+    open_spa(page, as_str(served.data["url"]), "?tab=research&diff=V-2")
+    nav = pager(page, "調査の一覧")
+    # 検証
+    expect(nav.get_by_role("button", name="2 ページ（変更あり）", exact=True)).to_be_visible()
+    omitted = nav.get_by_role("img", name="6〜9 ページに変更あり", exact=True)
+    expect(omitted).to_be_visible()
+    expect(nav.get_by_role("button", name="1 ページ", exact=True)).to_be_visible()
+    expect(nav.get_by_role("button", name="10 ページ", exact=True)).to_be_visible()
+    # 実行（差分の表示から抜ける）
+    page.locator("header button[aria-label^=変更履歴]").click()
+    page.get_by_role("dialog", name="変更履歴").locator("button[data-sel='']").click()
+    # 検証
+    expect(page).not_to_have_url(re.compile(r"diff="))
+    expect_page_params(page, {})
+    expect(nav.get_by_role("button", name="2 ページ", exact=True)).to_be_visible()
+    expect(omitted).to_have_count(0)
+
+
+def test_normal_when_thread_page_turned(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """スレッドの一覧を `tpage` でページに分け、履歴に積まずに切り替える（正常系）。"""
+    # 準備（最後の書き込みが TH-1 から順に古くなる）
+    page.set_viewport_size(PAGER_SIZE)
+    opened = [make_thread(f"TH-{number}", make_post(f"TH-{number}-1", created=f"2026-10-{12 + (60 - number) // 60}T10:{(60 - number) % 60:02d}:00+00:00")) for number in range(1, 52)]
+    closed_at = "2026-10-11T00:00:00+00:00"
+    closed = make_thread(
+        "TH-52",
+        make_post("TH-52-1", created=closed_at),
+        status="closed",
+        events=[{"kind": "closed", "author": "user", "reason": None, "created": closed_at}],
+    )
+    url, _ = write_review_preview(make_item("R-1"), threads=(*opened, closed))
+    open_spa(page, url, "?panel=comments")
+    panel = page.get_by_role("dialog", name="コメント", exact=True)
+    rows = panel.locator("li[data-thread]")
+    nav = pager(page, "スレッドの一覧")
+    expect_ids(rows, numbered_ids("TH", 1, 50))
+    before = _history_length(page)
+    # 実行（「次のページ」を押し、並んだスレッドを開いて一覧へ戻る）
+    nav.get_by_role("button", name="次のページ").click()
+    # 検証
+    expect_page_params(page, {"tpage": "2"})
+    expect_ids(rows, ["TH-51"])
+    assert _history_length(page) == before
+    panel.locator("[data-focus='thread:TH-51']").click()
+    panel.get_by_role("button", name="一覧へ戻る").click()
+    expect_page_params(page, {"tpage": "2"})
+    expect_ids(rows, ["TH-51"])
+    # 実行（全体の検索の結果から R-1 を開く）
+    page.keyboard.press("Control+k")
+    page.get_by_role("textbox", name="検索キーワード").fill("R-1")
+    page.get_by_role("option").filter(has_text="R-1の題").click()
+    # 検証
+    expect(page.get_by_role("complementary", name="詳細")).to_contain_text("R-1の題")
+    expect_page_params(page, {"tpage": "2"})
+    expect_ids(rows, ["TH-51"])
+    # 実行（状態の絞り込みを「すべて」にする）
+    panel.get_by_role("group", name="スレッドの状態で絞る").get_by_role("button", name="すべて").click()
+    # 検証
+    expect_page_params(page, {})
+    expect_ids(rows, numbered_ids("TH", 1, 50))
+    # 実行（2 ページ目でコメントの一覧を閉じる）
+    nav.get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"tpage": "2"})
+    panel.get_by_role("button", name="コメントの一覧を閉じる").click()
+    # 検証
+    expect(panel).to_have_count(0)
+    expect_page_params(page, {})
+
+
+def test_normal_when_favorites_changed_on_other_screen(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """お気に入りの指定を変えると、全ての画面の保持しているページを削除し、戻った画面を 1 ページ目で開く（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    url = write_preview(*many_items(make_item, "A", 101), make_item("T-1"))
+    seed_favorites(url, numbered_ids("A", 1, 51))
+    open_spa(page, url, "?tab=docs")
+    tabs = page.get_by_role("navigation", name="項目の種類")
+    nav = pager(page, "資料の一覧")
+    nav.get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"page": "2"})
+    tabs.locator("[data-tab=tasks]").click()
+    expect_page_params(page, {})
+    # 実行（表示の設定でお気に入りだけを表示し、資料のタブを開く）
+    _show_favorites_only(page)
+    tabs.locator("[data-tab=docs]").click()
+    # 検証
+    expect(nav.get_by_role("status")).to_have_text("51 件中 1〜50 件")
+    expect_page_params(page, {})
+    expect_ids(page.locator(CARDS), numbered_ids("A", 1, 50))
+
+
+def test_normal_when_page_disappears(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """開いている間に項目が減って今のページが無くなると、再読み込みの操作なしで最後のページに置き換える（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    root = make_workspace(*many_items(make_item, "R", TWO_PAGES))
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, as_str(served.data["url"]), "?tab=research&page=2")
+    rows = page.locator(TABLE_ROWS)
+    expect_ids(rows, ["R-51"])
+    before = _history_length(page)
+    # 実行
+    call_or_write(call_tool, "remove", workspace=str(root), id="R-51")
+    # 検証
+    expect(rows).to_have_count(50, timeout=UPDATE_TIMEOUT_MS)
+    expect_ids(rows, numbered_ids("R", 1, 50))
+    expect_page_params(page, {})
+    expect(pager(page, "調査の一覧")).to_have_count(0)
+    assert _history_length(page) == before

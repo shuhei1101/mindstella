@@ -32,7 +32,7 @@ POST_TIMEOUT_SEC = 2.0
 RESUME_TIMEOUT_SEC = 3.0
 
 # 再開の状況を取れないときに、決まりと文書の注入文を作る子プロセスを待つ上限の秒数
-RULES_TIMEOUT_SEC = 9.0
+RULES_TIMEOUT_SEC = 14.0
 
 # 再開の状況を取れないときに、決まりと文書の注入文を作るスクリプト（仮想環境の Python で起動する）
 FALLBACK_SCRIPT = Path(__file__).resolve().parent / "resume_fallback.py"

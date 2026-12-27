@@ -342,7 +342,7 @@ constraints:
   - item: 読み込むファイル
     constraint: 書き出した HTML は外のファイルも URL も指さない（`script`・`link`・`img` に `src`・`href` を持たず、import map は `data:` の URL のみに割り当てる）。文字は端末の文字で描く
   - item: 閲覧のみ
-    constraint: 画面は、サーバーが配るものと同じ React の画面のソースから作る。記録を埋め込みのデータから読み、書き込む操作と書き換えの通知の購読を出さない（『プレビューを開く』の制約「配る書き出しで開く」）
+    constraint: 画面は、サーバーが配るものと同じ React の画面のソースから作る。記録を埋め込みのデータから読み、書き込む操作と書き換えの通知の購読を出さない（『プレビューを開く』の制約「配る書き出しで開く」）。一覧は、サーバーの配信と同じくページに分かれる（『プレビューを開く』の制約「一覧のページ」）
   - item: 通信
     constraint: ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、highlight.js の本体と言語定義の URL（`preview/libraries.json` の highlight.js の行。制約「埋める色分け」）と、ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、その ref を解決するために npm registry へ問い合わせて jsDelivr に配布物を確かめるときだけ通信する。mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
   - item: 待ちの上限

@@ -4,12 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefCallback } from "react";
 
 import { libraryState } from "@/shared/adapters/libraries";
-import { CardSort, cardSortFromParam, cardSortToParam, cardSortToRowSort, INITIAL_CARD_SORT, isCardSortParam, sortItems } from "@/shared/components/card-sort";
+import { CardSort, cardSortFromParam, cardSortToParam, cardSortToRowSort, INITIAL_CARD_SORT, isCardSortParam, sortItems, type CardSortValue } from "@/shared/components/card-sort";
 import type { DiffMarks } from "@/shared/components/diff-mark";
 import { favoriteColumn } from "@/shared/components/list-columns";
 import { FilterChips } from "@/shared/components/filter-chips";
 import { FilterDrawer, type FilterGroup } from "@/shared/components/filter-drawer";
 import { Icon } from "@/shared/components/icon";
+import type { BoardPaging } from "@/shared/components/board";
+import { ListPager } from "@/shared/components/list-pager";
 import type { PresetSaveProps, PresetSaveResult } from "@/shared/components/preset-save";
 import { RemovedBand } from "@/shared/components/removed-band";
 import { Table, type Row, type TableColumn } from "@/shared/components/table";
@@ -22,16 +24,17 @@ import { isEmbedded } from "@/shared/core/embedded";
 import { TAG_FILTER_KEY, TEXT_FILTER_PREFIX, withoutKey, type Filters, type TagMatch } from "@/shared/core/filters";
 import { changedColumn, CHANGED_FILTER_KEY, drawerGroups, filterRows, nextSort, sortRows, type ListColumn } from "@/shared/core/list-rows";
 import { describeTagExpr, matchesTagExpr, presetChoicesOf, simpleTagsOf } from "@/shared/core/presets";
+import { fitPages, pageOf, pagesHaving, type ListPages, type PageTurn } from "@/shared/core/paging";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
-import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { KIND_SPECS, statusesOf, type Kind } from "@/shared/core/kinds";
 import { tagNames, type Item, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useFavorites } from "@/shared/hooks/use-favorites";
 import { useListScroll } from "@/shared/hooks/use-list-scroll";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
-import type { PreviewTab } from "@/shared/core/preview-search";
+import { defaultViewOf, type PreviewTab } from "@/shared/core/preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useScreenEdit } from "@/shared/hooks/use-screen-edit";
@@ -39,11 +42,12 @@ import { usePresetSave } from "@/shared/hooks/use-preset-save";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
-import { siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
+import { pageTurnOf, siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
 import { DETAIL_PANEL_WIDTH } from "@/shared/stores/panel-width-store";
 import { readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
 import { useRightEntryStore } from "@/shared/stores/right-entry-store";
+import { readListPages, writeListPages } from "@/shared/stores/screen-state-store";
 
 import classes from "./list-screen.module.css";
 
@@ -77,6 +81,8 @@ type ListContext = {
   favorites: ReadonlySet<string>;
   /** カードの一覧でお気に入りを先頭に並べるか（`shown` は並べた後の順） */
   favoritesFirst: boolean;
+  /** ボードの状態の列ごとのページ */
+  paging: BoardPaging;
   /** 項目をお気に入りに登録・解除する */
   onToggleFavorite: (id: string) => void;
   /** 星を押せないか（配る書き出し） */
@@ -123,6 +129,75 @@ const addValue = ({ filters, key, value, setFilters, addTag }: { filters: Filter
   if (!current.includes(value)) setFilters({ filters: { ...filters, [key]: [...current, value] }, push: true });
 };
 
+/** 並べ替えが、その表示形式の既定か。表は列の並べ替えが無い場合、カードとボードは受け付けない値と初期の並びも含む */
+const isDefaultSort = ({ view, sort, initial }: { view: View; sort: string | undefined; initial: CardSortValue }): boolean =>
+  view === "table" ? sort === undefined : cardSortToParam({ value: cardSortFromParam({ sort, initial }), initial }) === undefined;
+
+/** 表示形式が使用するページだけを残す（ボードは状態の列ごと、カードと表は 1 つ） */
+const pagesOfView = ({ view, page, pages }: ListPages & { view: View }): ListPages => (view === "board" ? { pages } : { page });
+
+/** 今のページを画面と表示形式の組ごとに保持する。並べ替えが既定と異なる間は、その組のページを削除する */
+const useKeepPages = ({ shown, tab, view, pages, sorted }: { /** URL がこの一覧の画面を指しているか */ shown: boolean; tab: PreviewTab; view: View; pages: ListPages; sorted: boolean }): void => {
+  const pagesText = JSON.stringify(pages);
+  useEffect(() => {
+    if (shown) writeListPages({ tab, view, pages: sorted ? {} : (JSON.parse(pagesText) as ListPages) });
+  }, [shown, tab, view, pagesText, sorted]);
+};
+
+/** 画面と表示形式が同じまま今のページが変わったら、カード・表を先頭から表示する ref を返却する */
+const usePageTop = ({ view, listKey, pages, scrollRef }: { view: View; listKey: string; pages: ListPages; scrollRef: RefCallback<HTMLElement> }): RefCallback<HTMLElement> => {
+  const scroller = useRef<HTMLElement | null>(null);
+  const drawn = useRef<{ listKey: string; pagesText: string } | null>(null);
+  const pagesText = JSON.stringify(pages);
+  useEffect(() => {
+    const before = drawn.current;
+    drawn.current = { listKey, pagesText };
+    if (before === null || before.listKey !== listKey || before.pagesText === pagesText) return undefined;
+    // ボードは列ごとに、項目への移動はその項目までスクロールする
+    if (view === "board" || useListOrderStore.getState().locating !== null) return undefined;
+    // ルーターは描画の後に、一覧のスクロール位置を移る前の位置へ戻す。その後の描画で先頭にする
+    const frame = requestAnimationFrame(() => {
+      if (scroller.current !== null) scroller.current.scrollTop = 0;
+    });
+    return () => { cancelAnimationFrame(frame); };
+  }, [view, listKey, pagesText]);
+  return useCallback((node: HTMLElement | null): void => {
+    scroller.current = node;
+    scrollRef(node);
+  }, [scrollRef]);
+};
+
+type PageFitterProps = { /** URL がこの一覧の画面を指し、絞り込みが URL と揃っているか */ shown: boolean; pages: ListPages; totals: readonly { status: string | null; total: number }[]; favorites: { first: boolean; only: boolean }; onReplace: (pages: ListPages) => void };
+
+/** お気に入りの指定が変わったら 1 ページ目に戻し、変わっていなければ最後のページを超えたページを収める（どちらも履歴に追加しない） */
+const PageFitter = ({ shown, pages, totals, favorites: { first, only }, onReplace }: PageFitterProps) => {
+  const drawn = useRef({ first, only });
+  const fit = useEffectEvent(() => {
+    const changed = drawn.current.first !== first || drawn.current.only !== only;
+    drawn.current = { first, only };
+    if (!shown) return;
+    const fitted = changed ? {} : fitPages({ current: pages, totals });
+    if (fitted !== null && JSON.stringify(fitted) !== JSON.stringify(pages)) onReplace(fitted);
+  });
+  const signature = JSON.stringify([shown, pages, totals, first, only]);
+  useEffect(() => {
+    fit();
+  }, [signature]);
+  return null;
+};
+
+/** 一覧全体（カード・表）の並びから今のページを取り出す。ボードは状態の列ごとに分けるため、全件のまま引き渡す */
+const pagedList = ({ view, sorted, cards, orders, page }: { view: View; sorted: Row[]; cards: Item[]; orders: readonly (readonly string[])[]; page: number }): { rows: Row[]; cards: Item[]; order: readonly string[]; page: number } => {
+  if (view === "board") return { rows: [], cards, order: [], page: 1 };
+  const order = orders[0] ?? [];
+  if (view === "table") {
+    const rows = pageOf({ items: sorted, page });
+    return { rows: rows.items, cards: [], order, page: rows.page };
+  }
+  const shown = pageOf({ items: cards, page });
+  return { rows: [], cards: shown.items, order, page: shown.page };
+};
+
 /** 描いている間、絞り込みの値と値を加える処理を全体の検索へ引き渡す。中身が変わったときだけ再登録する */
 const PublishCandidates = ({ groups, apply }: { groups: readonly FilterGroup[]; apply: (input: { key: string; value: string }) => void }) => {
   const latest = useRef(apply);
@@ -140,11 +215,14 @@ const PublishCandidates = ({ groups, apply }: { groups: readonly FilterGroup[]; 
   return null;
 };
 
-/** 描いた並びを一覧の並びとして置き換え、画面を離れたら空にする */
-const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) => {
-  const signature = JSON.stringify(orders);
+/** 一覧の全てのページの並び。`statuses` は、ボードの `orders` と同じ位置の並びの状態 */
+type ListOrders = { orders: readonly (readonly string[])[]; statuses: readonly string[] };
+
+/** 描いた一覧の並びで置き換え、画面を離れたら空にする */
+const PublishOrders = ({ orders, statuses }: ListOrders) => {
+  const signature = JSON.stringify([orders, statuses]);
   const publish = useEffectEvent(() => {
-    useListOrderStore.getState().setOrders(orders);
+    useListOrderStore.getState().setOrders({ orders, statuses });
   });
   useEffect(() => {
     publish();
@@ -153,10 +231,10 @@ const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) =
   return null;
 };
 
-type ArrowSiblingsOptions = { root: { current: HTMLElement | null }; tab: PreviewTab; id: string | undefined; orders: readonly (readonly string[])[] };
+type ArrowSiblingsOptions = ListOrders & { root: { current: HTMLElement | null }; tab: PreviewTab; id: string | undefined };
 
 /** 開いている項目の行・カードにフォーカスがある間の ↑・↓ で、一覧の並びの前後の項目を開く */
-const useArrowSiblings = ({ root, tab, id, orders }: ArrowSiblingsOptions): void => {
+const useArrowSiblings = ({ root, tab, id, orders, statuses }: ArrowSiblingsOptions): void => {
   const { fromList, openSibling } = usePreviewSearch();
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
@@ -170,7 +248,7 @@ const useArrowSiblings = ({ root, tab, id, orders }: ArrowSiblingsOptions): void
     const next = event.key === "ArrowUp" ? sibling?.prev : sibling?.next;
     if (next === undefined || next === null) return;
     event.preventDefault();
-    openSibling({ id: next });
+    openSibling({ id: next, turn: pageTurnOf({ orders, statuses, id: next }) });
     requestLocate({ id: next, tab });
   });
   useEffect(() => {
@@ -189,12 +267,17 @@ const locatedElement = ({ root, view, id }: { root: HTMLElement; view: View; id:
 };
 
 /** 「一覧で場所を表示する」の依頼を受け、開いている項目の行・カードを画面に入れてフォーカスを移す。開いている項目の前後への ↑・↓ の移動も扱う */
-const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { view: View }) => {
-  useArrowSiblings({ root, tab, id, orders });
+const LocatedItem = ({ root, tab, view, id, orders, statuses, isShownPage, onShowPage }: ArrowSiblingsOptions & { view: View; /** 今描いているページか */ isShownPage: (turn: PageTurn) => boolean; /** 別のページを表示する（履歴に追加しない） */ onShowPage: (turn: PageTurn) => void }) => {
+  useArrowSiblings({ root, tab, id, orders, statuses });
   const locating = useListOrderStore((state) => state.locating);
   // 今の依頼の項目を描いて受けた時の表示形式
   const received = useRef<{ request: typeof locating; view: View } | null>(null);
-  const listed = id !== undefined && orders.some((order) => order.includes(id));
+  const turn = id === undefined ? null : pageTurnOf({ orders, statuses, id });
+  const listed = turn !== null;
+  const drawn = turn !== null && isShownPage(turn);
+  const showPage = useEffectEvent(() => {
+    if (turn !== null) onShowPage(turn);
+  });
   useEffect(() => {
     if (root.current === null || locating === null) return undefined;
     const list = root.current;
@@ -212,6 +295,11 @@ const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { v
       return undefined;
     }
     received.current = { request: locating, view };
+    // 別のページにある: そのページを描いてから続ける
+    if (!drawn) {
+      showPage();
+      return undefined;
+    }
     const reveal = (): boolean => {
       const target = locatedElement({ root: list, view, id });
       if (target === null) {
@@ -239,18 +327,18 @@ const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { v
       // 待つ間に一覧が画面から削除された（別の種類の画面へ移った）
       if (!list.isConnected && useListOrderStore.getState().locating === locating) finishLocate();
     };
-  }, [locating, tab, view, id, listed, root]);
+  }, [locating, tab, view, id, listed, drawn, root]);
   return null;
 };
 
-/** ボードの並び。項目を状態ごとにまとめ、まとめの中は引き渡した順 */
-const boardOrders = (items: readonly Item[]): string[][] => {
+/** ボードの並びと、その状態。項目を状態ごとにまとめ、まとめの中は引き渡した順 */
+const boardOrders = (items: readonly Item[]): ListOrders => {
   const byStatus = new Map<string, string[]>();
   for (const item of items) {
     const key = item.status ?? "";
     byStatus.set(key, [...(byStatus.get(key) ?? []), item.id]);
   }
-  return [...byStatus.values()];
+  return { orders: [...byStatus.values()], statuses: [...byStatus.keys()] };
 };
 
 /** 「お気に入りだけを表示する」がオンならお気に入りの行だけにする */
@@ -259,10 +347,10 @@ const onlyFavoritesIfSet = <T extends { id: string }>({ rows, favorites }: { row
 /** 「お気に入りだけを表示する」の間だけ、絞り込みのチップに「お気に入りのみ」を出す引数 */
 const favoritesChipOf = (favorites: { only: boolean; clearOnly: () => void }): { onClearFavoritesOnly?: () => void } => (favorites.only ? { onClearFavoritesOnly: favorites.clearOnly } : {});
 
-/** カード・ボードの表示で受け付けない `sort`（表の列の並べ替え）は、無いものとして URL から除外する（置き換える） */
-const useDropCardSort = ({ view, sort, setSort }: { view: View; sort: string | undefined; setSort: (input: { sort: string | undefined; replace: boolean }) => void }): void => {
+/** カード・ボードの表示で受け付けない `sort`（表の列の並べ替え）は、無いものとして URL から除外する（置き換える）。並びは変わらないため、ページを残す */
+const useDropCardSort = ({ view, sort, setSort }: { view: View; sort: string | undefined; setSort: (input: { sort: string | undefined; replace: boolean; keepPages: boolean }) => void }): void => {
   useEffect(() => {
-    if (view !== "table" && sort !== undefined && !isCardSortParam(sort)) setSort({ sort: undefined, replace: true });
+    if (view !== "table" && sort !== undefined && !isCardSortParam(sort)) setSort({ sort: undefined, replace: true, keepPages: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 表示形式と並べ替えが変わったときだけ確認する
   }, [view, sort]);
 };
@@ -270,7 +358,7 @@ const useDropCardSort = ({ view, sort, setSort }: { view: View; sort: string | u
 /** カード・ボードの表示のときだけ「並べ替え」を出す */
 const CardSortControl = ({ shown, ...props }: { shown: boolean } & ComponentProps<typeof CardSort>) => (shown ? <CardSort {...props} /> : null);
 
-/** カード・ボードの「並べ替え」の並び（資料は更新日時の新しい順、ほかは連番が既定）と、詳細の一覧の並びの前後に使用する描いた並び */
+/** カード・ボードの「並べ替え」の並び（資料は更新日時の新しい順、ほかは連番が既定）と、詳細の一覧の並びの前後に使用する全てのページの並び */
 const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: Kind; view: View; sort: string | undefined; filtered: Item[]; sorted: Row[]; favorites: { ids: ReadonlySet<string>; first: boolean } }) => {
   const initialCardSort = INITIAL_CARD_SORT[kind];
   const cardSort = cardSortFromParam({ sort, initial: initialCardSort });
@@ -278,8 +366,8 @@ const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: K
   const sortedCards = view === "table" ? [] : sortItems({ items: filtered, sort: cardRowSort });
   // カードの一覧だけお気に入りを先頭に並べる（ボードは並びを変えない）
   const cards = view === "cards" && favorites.first ? favoritesFirst({ items: sortedCards, favorites: favorites.ids }) : sortedCards;
-  const orders = view === "table" ? [sorted.map((row) => row.id)] : view === "board" ? boardOrders(cards) : [cards.map((item) => item.id)];
-  return { initialCardSort, cardSort, cardRowSort, cards, orders };
+  const listed: ListOrders = view === "board" ? boardOrders(cards) : { orders: [(view === "table" ? sorted : cards).map((item) => item.id)], statuses: [] };
+  return { cardSort, cardRowSort, cards, listed };
 };
 
 /** 未読のまとまりで追加・変更された項目に絞る「変更」の列（表には出さず、絞り込みとドロワーの条件だけに使用する。配る書き出しでは出さない） */
@@ -294,24 +382,34 @@ const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: Scr
     </ActionIcon>
   );
 
+/** ページの切り替えの読み上げの名前。「外部」は資料の種類の項目を並べるため、画面の名前にする */
+const pagerLabelOf = ({ kind, tab }: Required<Pick<ListScreenProps, "kind" | "tab">>): string => `${tab === "external" ? "外部" : KIND_SPECS[kind].label}の一覧`;
+
 export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter, addable = true, emptyContent }: ListScreenProps) => {
-  const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
+  const { search, openItem, closeItem, setSort, setView, turnPage, showPage, replacePages } = usePreviewSearch();
   const { index } = useRecords();
   // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
   const unreadSets = useUnreadSetIds({ workspace: workspaceIdOf(), setIds: index?.data.changes.sets.map((set) => set.id) ?? [] });
   const record = useRecordLookup({ index, onOpenItem: (id) => { openItem({ id }); } });
   const { point } = useDiffView();
-  const { filters, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(tab);
-  const view = search.view ?? views?.[0]?.key ?? "table";
+  const { filters, settled, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(tab);
+  const view = search.view ?? defaultViewOf(tab) ?? "table";
+  const pages = pagesOfView({ view, page: search.page, pages: search.pages });
+  // 画面を移る途中は、移った先の URL で移る前の一覧が描き直される
+  const shown = search.tab === tab;
+  const initialCardSort = INITIAL_CARD_SORT[kind];
   // 一覧のスクロール位置は画面と表示形式ごとに残し、記録を読み込み終えて行を描いたら戻す
-  const scrollRef = useListScroll({ key: `${tab}:${view}`, ready: index !== null });
+  const scrollRef = useListScroll({ key: `${tab}:${view}`, pages, ready: index !== null });
   const listRef = useRef<HTMLDivElement>(null);
+  const favorites = useFavorites();
+  const attach = usePageTop({ view, listKey: `${tab}:${view}`, pages, scrollRef });
+  // 絞り込みの変更で保持しているページを削除した後に書き込む（`useScreenFilters` より後ろに配置する）
+  useKeepPages({ shown, tab, view, pages, sorted: !isDefaultSort({ view, sort: search.sort, initial: initialCardSort }) });
   useDropCardSort({ view, sort: search.sort, setSort });
   const onSelectTag = (name: string): void => {
     addTag({ tag: name });
   };
   const savePreset = usePresetSave(tagExpr);
-  const favorites = useFavorites();
   const comments = useQuery(commentsQuery());
   // スレッドは外枠が読み込む。配る書き出しでは数えない
   const threads = useQuery({ ...threadsQuery(), enabled: !isEmbedded() });
@@ -358,7 +456,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   const columnKeys = index === null ? null : columnsWithFavorite(index).map((column) => column.key);
   // 記録に合わない並べ替えの列は URL から除外する
   useEffect(() => {
-    if (search.sort !== undefined && columnKeys !== null && !columnKeys.includes(search.sort.replace(/^-/, ""))) setSort({ sort: undefined, replace: true });
+    if (search.sort !== undefined && columnKeys !== null && !columnKeys.includes(search.sort.replace(/^-/, ""))) setSort({ sort: undefined, replace: true, keepPages: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 列の並びと並べ替えが変わったときだけ確認する
   }, [search.sort, columnKeys?.join()]);
   if (index === null) return null;
@@ -377,8 +475,14 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   // 「お気に入りだけを表示する」の間は、絞り込みのチップの先頭に「お気に入りのみ」を出す
   const favoritesChip = favoritesChipOf(favorites);
   const sorted = sortRows({ rows: filtered, columns: list, sort: search.sort });
-  const { initialCardSort, cardSort, cardRowSort, cards, orders } = listOrders({ kind, view, sort: search.sort, filtered: filtered as unknown as Item[], sorted, favorites });
+  const { cardSort, cardRowSort, cards, listed } = listOrders({ kind, view, sort: search.sort, filtered: filtered as unknown as Item[], sorted, favorites });
   const marks: DiffMarks | undefined = point === null ? undefined : Object.fromEntries([...[...point.added].map((id) => [id, "new"] as const), ...[...point.changed].map((id) => [id, "changed"] as const)]);
+  const changedIds = new Set(Object.keys(marks ?? {}));
+  const { rows: pagedRows, cards: shownCards, order: listOrder, page: listPage } = pagedList({ view, sorted, cards, orders: listed.orders, page: pages.page ?? 1 });
+  const boardPageOf = (status: string): number => pages.pages?.[status] ?? 1;
+  const boardPaging: BoardPaging = { pageOf: boardPageOf, onChange: turnPage, changed: changedIds };
+  // 項目の無い列のページも除外できるよう、全ての列の件数を数える
+  const totals = view === "board" ? statusesOf(kind).map((status) => ({ status, total: listed.orders[listed.statuses.indexOf(status)]?.length ?? 0 })) : [{ status: null, total: listOrder.length }];
   const hidden = saved?.hidden ?? columns.filter((column) => column.hidden === true).map((column) => column.key);
   const pinTo = saved?.pinTo ?? null;
   const store = (next: { hidden: string[]; pinTo: string | null } | undefined): void => {
@@ -395,7 +499,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
       kind={kind}
       lookup={record.lookup}
       columns={columns}
-      rows={sorted}
+      rows={pagedRows}
       sort={search.sort === undefined ? null : { key: search.sort.replace(/^-/, ""), dir: search.sort.startsWith("-") ? "desc" : "asc" }}
       filters={filters}
       pinTo={pinTo}
@@ -418,7 +522,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
       onOpenAdded={onOpenAdded}
       tagMatch={tagMatch}
       onSelectTag={onSelectTag}
-      scrollRef={view === "table" ? scrollRef : undefined}
+      scrollRef={view === "table" ? attach : undefined}
       {...exprChip}
       {...favoritesChip}
     />
@@ -433,15 +537,19 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
       {/* ドロワーの後ろは操作できなくする */}
       <div className={classes.behind} inert={drawerOpen}>
         <div className={classes.toolbar}>
-          {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
+          {views === null ? null : <ViewSwitch views={views} current={view} onChange={(next) => { setView({ view: next, pages: isDefaultSort({ view: next, sort: search.sort, initial: initialCardSort }) ? readListPages({ tab, view: next }) : {} }); }} />}
           <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort({ sort: cardSortToParam({ value: next, initial: initialCardSort }) }); }} />
           <AddItemButton kind={kind} edit={edit} shown={addable && view !== "table"} className={classes.addItemButton} />
         </div>
         {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={(next) => { setFilters({ filters: next }); }} {...exprChip} {...favoritesChip} />}
         <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
-        {emptyOf({ emptyContent, count: rows.length }) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
-        <PublishOrders orders={orders} />
-        <LocatedItem root={listRef} tab={tab} view={view} id={search.id} orders={orders} />
+        {emptyOf({ emptyContent, count: rows.length }) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: shownCards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef: attach, table, paging: boardPaging, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
+        <div className={classes.pager}>
+          <ListPager label={pagerLabelOf({ kind, tab })} total={listOrder.length} page={listPage} changedPages={pagesHaving({ order: listOrder, ids: changedIds })} onChange={(page) => { turnPage({ page }); }} />
+        </div>
+        <PublishOrders {...listed} />
+        <PageFitter shown={shown && settled} pages={pages} totals={totals} favorites={favorites} onReplace={replacePages} />
+        <LocatedItem root={listRef} tab={tab} view={view} id={search.id} {...listed} isShownPage={({ page, status }) => page === (status === undefined ? listPage : pageOf({ items: listed.orders[listed.statuses.indexOf(status)] ?? [], page: boardPageOf(status) }).page)} onShowPage={showPage} />
         <PublishCandidates groups={groups} apply={applyCandidate} />
       </div>
       {drawerOpen ? (

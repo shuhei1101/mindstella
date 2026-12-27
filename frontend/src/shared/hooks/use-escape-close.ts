@@ -15,7 +15,7 @@ type PanelStacking = {
   raised: boolean;
   /** 右のパネルがグレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft: boolean;
-  /** 右のパネルとして、Esc で閉じないワークスペースルールのペインを描いているか */
+  /** 右のパネルとして、Esc で閉じないルールのペインを描いているか */
   ruleShown: boolean;
 };
 
@@ -66,7 +66,7 @@ const closeTopLayer = (stacking: PanelStacking): boolean => {
     active.blur();
     return true;
   }
-  // 左のパネルから開いたワークスペースルールのペインが手前にある間は、後ろの左のパネルを閉じない
+  // 左のパネルから開いたルールのペインが手前にある間は、後ろの左のパネルを閉じない
   if (stacking.ruleShown && stacking.raised && frontSide(stacking) === "right") return false;
   const left = layers.get("left");
   const right = layers.get("right");

@@ -519,31 +519,34 @@ describe("DetailComments の修正の音声入力", () => {
     removeFakeMedia();
   });
 
-  // ワークスペースルールへの入力の読み上げの名前は CLAUDE.md へのコメントにする（正常系）
-  test("detail_comments_when_workspace_rule", async () => {
+  // ルールへの入力の読み上げの名前はファイル名へのコメントにする（正常系）
+  test.each([
+    { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
+    { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
+  ])("detail_comments_when_rule ($target)", async ({ file, rule }) => {
     // 準備
-    server.use(
-      http.get("/api/workspace-rule", () => HttpResponse.json({ content: "| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n" })),
-      http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
-    );
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     // 実行
-    renderRoute("/?rule=1");
+    renderRoute(`/?rule=${rule}`);
     // 検証
-    const pane = await screen.findByRole("complementary", { name: "ワークスペースルール" });
-    expect(await within(pane).findByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeInTheDocument();
+    const pane = await screen.findByRole("complementary", { name: "ルール" });
+    expect(await within(pane).findByRole("textbox", { name: `${file} へのコメント` })).toBeInTheDocument();
   });
 
-  // ワークスペースルールへのレビュー中の書き込みのボタンの名前は CLAUDE.md へのコメントで始まる（正常系）
-  test("detail_comments_when_workspace_rule (review)", async () => {
+  // ルールへのレビュー中の書き込みのボタンの名前はファイル名へのコメントで始まる（正常系）
+  test.each([
+    { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
+    { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
+  ])("detail_comments_when_rule (review, $target)", async ({ target, file, rule }) => {
     // 準備
-    const items = [{ id: "C-1", target: "workspace-rule", target_title: "CLAUDE.md", loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
+    const items = [{ id: "C-1", target, target_title: file, loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
-    renderRoute("/?rule=1");
-    const pane = await screen.findByRole("complementary", { name: "ワークスペースルール" });
+    renderRoute(`/?rule=${rule}`);
+    const pane = await screen.findByRole("complementary", { name: "ルール" });
     // 実行
     await userEvent.click(within(await within(pane).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ }));
     // 検証
-    expect(await within(pane).findByRole("button", { name: "CLAUDE.md へのコメントを修正" })).toBeInTheDocument();
-    expect(within(pane).getByRole("button", { name: "CLAUDE.md へのコメントを削除" })).toBeInTheDocument();
+    expect(await within(pane).findByRole("button", { name: `${file} へのコメントを修正` })).toBeInTheDocument();
+    expect(within(pane).getByRole("button", { name: `${file} へのコメントを削除` })).toBeInTheDocument();
   });
 });

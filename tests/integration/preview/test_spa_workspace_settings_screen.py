@@ -699,3 +699,54 @@ def test_table_unavailable_visible_when_timed_out(page: Page, write_preview: Wri
     # 検証
     for text in TABLE_UNAVAILABLE_TEXTS:
         expect(page.get_by_text(text)).to_be_visible()
+
+
+# 指摘の登録漏れの確認の、チェックボックスのラベルとヒント
+FEEDBACK_CHECK_LABEL = "AI が作業を終える前に確認する"
+FEEDBACK_CHECK_HINT = (
+    "取り込んだコメントごとに、指摘をタスクに登録したかを AI に指定させます。"
+    "指定の無いコメントがある間は、AI は作業を終えられません。"
+)
+
+
+def test_feedback_check_label(page: Page, spa_preview: str) -> None:
+    """「コメント」のまとまりに「指摘の登録漏れの確認」のチェックボックスとヒントを出し、設定が無ければオフ（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=settings")
+    group = page.get_by_role("group", name="コメント", exact=True)
+    check = group.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL)
+    # 検証
+    expect(group).to_contain_text("指摘の登録漏れの確認")
+    expect(check).not_to_be_checked()
+    expect(check).to_have_accessible_description(FEEDBACK_CHECK_HINT)
+
+
+def test_feedback_check_action(page: Page, spa_preview: str) -> None:
+    """オンにすると enabled が真、オフにすると偽の設定の編集を 1 件溜め、開き直しても選んだ値を戻す（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=settings")
+    check = page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL)
+    # 実行（オンにする。保存待ちに溜めた値を描くため、押した直後の状態は確認しない）
+    check.click()
+    # 検証
+    wait_saved_edit(page, "feedback_check", {"enabled": True}, op="setting")
+    expect(page.locator("[data-key=feedback_check] [title=保存待ち]")).to_have_count(1)
+    # 実行（画面を開き直す）
+    page.reload()
+    # 検証
+    expect(check).to_be_checked()
+    # 実行（オフにする）
+    check.click()
+    # 検証
+    wait_saved_edit(page, "feedback_check", {"enabled": False}, op="setting")
+    expect(check).not_to_be_checked()
+
+
+def test_feedback_check_initial_value(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """設定の enabled が真なら、オンで開く（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1"), settings={**valid_settings, "feedback_check": {"enabled": True}})
+    # 実行
+    open_spa(page, url, "?tab=settings")
+    # 検証
+    expect(page.get_by_role("checkbox", name=FEEDBACK_CHECK_LABEL)).to_be_checked()

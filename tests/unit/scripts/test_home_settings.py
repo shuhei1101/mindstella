@@ -151,3 +151,37 @@ def test_load_home_settings_when_public_url_invalid(content: str, tmp_path: Path
     # 実行・検証
     with pytest.raises(InvalidSettingsError, match="preview"):
         home_settings.load_home_settings(path)
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param("repository:\n  path: ~/repo/mindstella/\n", "~/repo/mindstella", id="trailing_slash"),
+        pytest.param("repository:\n  path: /srv/mindstella\n", "/srv/mindstella", id="absolute"),
+        pytest.param("", None, id="missing"),
+        pytest.param("repository: {}\n", None, id="empty"),
+    ],
+)
+def test_load_home_settings_repository_path(content: str, expected: str | None, tmp_path: Path) -> None:
+    """mindstella のリポジトリの作業ツリーのパスを、末尾の / を除いて返却する（正常系）。"""
+    # 実行
+    result = home_settings.load_home_settings(_settings_file(tmp_path, content))
+    # 検証
+    assert result.repository_path == expected
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("repository:\n  path: repo/mindstella\n", id="relative"),
+        pytest.param("repository:\n  path: /a b\n", id="blank"),
+        pytest.param("repository:\n  path: '/a\\b'\n", id="backslash"),
+        pytest.param("repository:\n  path: 1\n", id="number"),
+        pytest.param("repository: 1\n", id="not_mapping"),
+    ],
+)
+def test_load_home_settings_when_repository_path_invalid(content: str, tmp_path: Path) -> None:
+    """取り込みの行に使用できないパスは断る（異常系）。"""
+    # 実行・検証
+    with pytest.raises(InvalidSettingsError, match="repository"):
+        home_settings.load_home_settings(_settings_file(tmp_path, content))

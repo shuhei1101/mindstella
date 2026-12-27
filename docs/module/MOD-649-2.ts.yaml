@@ -7,7 +7,7 @@ functions:
     kind: フック
     container: frontend/src/shared/hooks/use-list-scroll.ts
     usecase: 項目を表で絞り込む
-    summary: 返した ref の要素のスクロールを `requestAnimationFrame` で間引いて `writeListScroll` に残し、`key` が変わったときと行が描けたとき（`ready` が真になったとき）に `readListScroll` の位置へ 1 度だけ戻す。記録の再読み込みの再描画では戻さない
+    summary: 返した ref の要素のスクロールを `requestAnimationFrame` で間引いて `writeListScroll` に残し、`key` が変わったときと行が描けたとき（`ready` が真になったとき）に `readListScroll` の位置へ 1 度だけ戻す。位置は今のページと一緒に読み書きし、残したページと今のページが異なる場合は戻さずに先頭のままにする。同じ `key` のままページが変わったときは戻さない（先頭へのスクロールは『list-screen』『board』が受け持つ）。記録の再読み込みの再描画では戻さない
     args:
       - name: key
         type: string
@@ -17,6 +17,11 @@ functions:
         type: boolean
         required: true
         description: 行を描き終えたか（記録を読み終えて行が 1 つ以上ある、か該当なしを出した）
+      - name: pages
+        type: ListPages
+        required: true
+        passing: keyword
+        description: 今のページ
     returns:
       type: RefCallback<HTMLElement>
       description: スクロール領域の要素に付ける ref
@@ -33,6 +38,12 @@ functions:
         condition: 位置を戻した後に縦 120 までスクロールし、同じキーと `ready` のまま再描画する
         mock: '`requestAnimationFrame`'
         expected: '`scrollTop` が 120 のまま'
+      - name: test_use_list_scroll_when_page_differs
+        case: 正常
+        summary: 残したページと異なるページでは戻さない
+        condition: '`docs:table` の 2 ページ目で縦 400 までスクロールしてアンマウントし、同じキーで再びマウントする。`parametrize`: 2 ページ目 / 1 ページ目'
+        mock: '`requestAnimationFrame`'
+        expected: '`scrollTop` が 400 / 0'
     callees:
       - MOD-649-1#functions[readListScroll]
       - MOD-649-1#functions[writeListScroll]

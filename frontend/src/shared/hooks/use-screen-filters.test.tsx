@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import type { PresetFilter } from "@/shared/core/presets";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
-import { readScreenState } from "@/shared/stores/screen-state-store";
+import { readListPages, readScreenState, writeListPages, writeScreenState } from "@/shared/stores/screen-state-store";
 import { renderPreviewHook } from "@/testing/render";
 
 const INCLUDE_EXCLUDE = { and: [{ field: "tags", op: "eq", values: ["画面"] }, { field: "tags", op: "ne", values: ["廃止"] }] } satisfies PresetFilter;
@@ -105,6 +105,34 @@ describe("useScreenFilters", () => {
     await waitFor(() => { expect(router.state.location.search).toEqual({ tab: "tasks" }); });
     await waitFor(() => { expect(readScreenState().filters?.["tasks"]).toBeUndefined(); });
     expect(result.current.filters).toEqual({});
+  });
+
+  // 戻って URL の条件が無くなった直後は、保存した条件を除くまで、条件が URL と揃っていないことを返却する（正常系）
+  test("use_screen_filters_when_settled", async () => {
+    // 準備
+    const drawn: boolean[] = [];
+    const { result, router } = await renderPreviewHook({
+      path: "/?tab=tasks",
+      useHook: () => {
+        const state = useScreenFilters("tasks");
+        drawn.push(state.settled);
+        return state;
+      },
+    });
+    act(() => {
+      result.current.addTag({ tag: "画面" });
+    });
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { tags: "画面" } }); });
+    expect(result.current.settled).toBe(true);
+    drawn.length = 0;
+    // 実行
+    act(() => {
+      router.history.back();
+    });
+    // 検証
+    await waitFor(() => { expect(readScreenState().filters?.["tasks"]).toBeUndefined(); });
+    expect(drawn).toContain(false);
+    expect(result.current.settled).toBe(true);
   });
 
   // 概要から加えるとその種類の画面へ移る（正常系）
@@ -238,5 +266,23 @@ describe("useScreenFilters", () => {
       router.history.back();
     });
     await waitFor(() => { expect(result.current.filters).not.toHaveProperty("~title"); });
+  });
+
+  // 画面へ入ったときの復元ではページを残し、変えたときは外す（正常系）
+  test.each([
+    { name: "restored", change: false, page: "2", saved: { page: 2 } },
+    { name: "changed", change: true, page: "", saved: {} },
+  ])("use_screen_filters_when_saved_page ($name)", async ({ change, page, saved }) => {
+    // 準備
+    writeScreenState({ filters: { docs: { status: ["完成"] } } });
+    writeListPages({ tab: "docs", view: "cards", pages: { page: 2 } });
+    const { result, router } = await renderPreviewHook({ path: "/?tab=docs&page=2", useHook: () => useScreenFilters("docs") });
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { status: "完成" } }); });
+    // 実行
+    act(() => { if (change) result.current.setFilters({ filters: { status: ["確認中"] }, push: true }); });
+    // 検証
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { status: change ? "確認中" : "完成" } }); });
+    expect(String(router.state.location.search.page ?? "")).toBe(page);
+    await waitFor(() => { expect(readListPages({ tab: "docs", view: "cards" })).toEqual(saved); });
   });
 });

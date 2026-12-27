@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+import pytest
 import yaml
 
 from external_source_fixtures import MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str
+from rule_file_helpers import LOCAL_RULE_FILE, link_original
 from workspace_fixtures import RECORD_DIR
 
 from .http_helpers import http_request, post_json
@@ -447,33 +449,50 @@ def test_error_when_choice_exists(
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
-# ワークスペースの直下の CLAUDE.md（ワークスペースルール）の本文
-WORKSPACE_RULE_BODY = "# 決まり\n\n- 資料には出典を書く\n"
-
-
-def test_normal_when_workspace_rule(
+@pytest.mark.parametrize(
+    ("target", "loc", "other_quote"),
+    [
+        pytest.param(
+            "local-rule",
+            {"kind": "body", "quote": "出典を書く", "prefix": "資料には", "suffix": ""},
+            "左から右へ",
+            id="local-rule",
+        ),
+        pytest.param(
+            "workspace-rule",
+            {"kind": "body", "quote": "左から右へ", "prefix": "図は", "suffix": "描く"},
+            "出典を書く",
+            id="workspace-rule",
+        ),
+    ],
+)
+def test_normal_when_rule_target(
+    tmp_path: Path,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
+    target: str,
+    loc: dict[str, object],
+    other_quote: str,
 ) -> None:
-    """ワークスペースルールの選んだ箇所と全体へのコメントを、項目と同じく溜める（正常系）。"""
+    """ローカルルールとワークスペースルールの選んだ箇所と全体へのコメントを、項目と同じく溜める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.md").write_text(WORKSPACE_RULE_BODY, encoding="utf-8")
+    (root / LOCAL_RULE_FILE).write_text("# 決まり\n\n- 資料には出典を書く\n", encoding="utf-8")
+    link_original(root, tmp_path / "repository")
     url = serve_preview(root)
-    loc = {"kind": "body", "quote": "出典を書く", "prefix": "資料には", "suffix": ""}
     # 実行
-    located = post_json(url, COMMENTS_PATH, {"target": "workspace-rule", "loc": loc, "body": "出典の書き方も決める"})
-    whole = post_json(url, COMMENTS_PATH, {"target": "workspace-rule", "body": "全体を短くする"})
+    located = post_json(url, COMMENTS_PATH, {"target": target, "loc": loc, "body": "書き方も決める"})
+    whole = post_json(url, COMMENTS_PATH, {"target": target, "body": "全体を短くする"})
     # 検証
     assert (located.status, located.json()["count"]) == (201, 1)
     assert (whole.status, whole.json()["count"]) == (201, 2)
     items = as_dicts(_read_comments(root)["items"])
-    assert [(item["target"], item.get("loc")) for item in items] == [("workspace-rule", loc), ("workspace-rule", None)]
-    # 実行（CLAUDE.md に無い文・本文でない箇所）
-    stale = post_json(url, COMMENTS_PATH, {"target": "workspace-rule", "loc": {**loc, "quote": "CLAUDE.md に無い文"}, "body": "本文"})
+    assert [(item["target"], item.get("loc")) for item in items] == [(target, loc), (target, None)]
+    # 実行（もう一方のルールのみにある文・本文でない箇所）
+    stale = post_json(url, COMMENTS_PATH, {"target": target, "loc": {**loc, "quote": other_quote}, "body": "本文"})
     by_value = post_json(
-        url, COMMENTS_PATH, {"target": "workspace-rule", "loc": {"kind": "value", "key": "title", "text": "出典"}, "body": "本文"}
+        url, COMMENTS_PATH, {"target": target, "loc": {"kind": "value", "key": "title", "text": "出典"}, "body": "本文"}
     )
     # 検証
     assert stale.status == 409

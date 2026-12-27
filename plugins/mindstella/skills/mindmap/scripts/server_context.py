@@ -80,7 +80,7 @@ class PreviewControl(PreviewStarter, PreviewUrlSource, Protocol):
 
 
 class HomeView(Protocol):
-    """セッションの管理と利用枠の見回りが参照する mindstella のホームの設定（home_settings の HomeSettings が満たす）。"""
+    """ワークスペースの管理・セッションの管理・利用枠の見回りが参照する mindstella のホームの設定（home_settings の HomeSettings が満たす）。"""
 
     @property
     def balancer_url(self) -> str | None:
@@ -90,6 +90,11 @@ class HomeView(Protocol):
     @property
     def release_on_limit(self) -> bool:
         """利用上限で止まったときにアカウントを返却するか。"""
+        ...
+
+    @property
+    def repository_path(self) -> str | None:
+        """mindstella のリポジトリの作業ツリーのパス（`~` を展開しない）。無ければ None。"""
         ...
 
     def query_url(self) -> str:

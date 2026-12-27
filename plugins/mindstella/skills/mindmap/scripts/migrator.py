@@ -11,7 +11,10 @@ from typing import Literal, cast
 
 import yaml
 from jsonschema import Draft202012Validator
-from jsonschema.exceptions import ValidationError, best_match  # pyright: ignore[reportUnknownVariableType] jsonschema の型スタブが best_match の key の引数の型を持たない
+from jsonschema.exceptions import (
+    ValidationError,
+    best_match,  # pyright: ignore[reportUnknownVariableType] 型スタブが key の引数の型を持たない
+)
 
 from backup import Backup, restore_backup, take_backup
 from errors import (
@@ -49,6 +52,9 @@ from versions import (
     read_workspace_version,
     write_workspace_version,
 )
+
+# 変換のスクリプトが、そのまま残したファイルを報告する行の頭（変換は同じ値を自分で持つ）
+KEPT_FILE_PREFIX = "kept_file: "
 
 # 手順の報告の行の頭（手順のバージョンと番号）
 _REPORT_PREFIX = re.compile(r"^v\d+\.\d+\.\d+ #\d+: ")
@@ -117,6 +123,8 @@ class MigrationReport:
     provisional: list[dict[str, str]] = field(default_factory=list)
     # 移せずに記録から消えた値（`{item, key, value}`）
     not_carried: list[dict[str, str]] = field(default_factory=list)
+    # 移し替えの対象にせずにそのまま残したファイル（`{path, reason}`）
+    kept_files: list[dict[str, str]] = field(default_factory=list)
     # 書き直したスキーマの複製と配信の設定のワークスペースからのパス
     source_files: list[str] = field(default_factory=list)
 
@@ -282,11 +290,14 @@ def migrate(root: Path, *, to_version: Version | None = None) -> MigrationReport
         raise
     # バージョンを書き込んだ後なので、スキーマの複製・配信の設定が書き込めなくてもコピーから戻さない
     source_files = _sync_source_files(root)
+    # 手順のバージョンと番号の頭（`v0.14.0 #1: `）を除外する
+    lines = [_REPORT_PREFIX.sub("", line, count=1) for line in report.reports]
     return replace(
         report,
         recorded=recorded,
         provisional=provisional,
-        not_carried=[_not_carried_of(line) for line in report.reports],
+        not_carried=[_not_carried_of(line) for line in lines if not line.startswith(KEPT_FILE_PREFIX)],
+        kept_files=[_kept_file_of(line) for line in lines if line.startswith(KEPT_FILE_PREFIX)],
         source_files=source_files,
     )
 
@@ -296,15 +307,19 @@ def _sync_source_files(root: Path) -> list[str]:
     return [*sync_source_schemas(root), *add_write_dates(root)]
 
 
+def _kept_file_of(line: str) -> dict[str, str]:
+    """そのまま残したファイルの報告の 1 行を `{path, reason}` にする。"""
+    path, _, reason = line.removeprefix(KEPT_FILE_PREFIX).partition(": ")
+    return {"path": path, "reason": reason}
+
+
 def _not_carried_of(line: str) -> dict[str, str]:
     """手順の報告の 1 行を `{item, key, value}` にする（`{ID}: {キー}: {値}`・`config.yaml: {キー}: {値}` でない行は値だけにする）。"""
-    # 手順のバージョンと番号の頭（`v0.14.0 #1: `）を除外する
-    body = _REPORT_PREFIX.sub("", line, count=1)
-    parts = body.split(": ", _REPORT_FIELDS - 1)
+    parts = line.split(": ", _REPORT_FIELDS - 1)
     # 項目の ID か設定のファイル・キー・値の 3 つに分かれる
     if len(parts) == _REPORT_FIELDS and (ID_PATTERN.match(parts[0]) or parts[0] == SETTINGS_FILE):
         return {"item": parts[0], "key": parts[1], "value": parts[2]}
-    return {"item": "", "key": "", "value": body}
+    return {"item": "", "key": "", "value": line}
 
 
 def set_values(root: Path, assignments: list[tuple[str, str, str]]) -> None:

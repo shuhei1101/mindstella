@@ -60,6 +60,9 @@ data_models:
       - name: fill
         type: boolean
         description: '`true` でボードを要素の高さに収め、中で縦・横にスクロールさせる（mdmark の shuhei1101/mdmark#1008。`v0.17.0` 以降）'
+      - name: boardColumns
+        type: Record<string, MdmarkViewBoardColumn> | undefined
+        description: 列の値をキーにした、列ごとの件数と末尾の要素（mdmark の shuhei1101/mdmark#1133。`v0.17.2` より後）
   - name: MdmarkCommentQuote
     title: 選んだ箇所
     container: frontend/src/shared/adapters/mdmark-elements.ts
@@ -239,6 +242,18 @@ data_models:
     container: frontend/src/shared/adapters/mdmark-elements.ts
     role: 関数型
     summary: '`(args: unknown, legacyRow?: MdmarkTableRow) => Node`。`<mdmark-table>` が列の `render` を呼ぶ引数は、v0.15.0 までは `(値, 行)`、それより後は `{ value, row }` のため、どちらの呼ばれ方も受ける型にする（ワークスペースは mdmark のバージョンを固定できるため）'
+  - name: MdmarkViewBoardColumn
+    title: ボードの列の指定
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-view>` の `boardColumns` の、ボードの 1 列の指定'
+    properties:
+      - name: count
+        type: number
+        description: 列の見出しに、カードの数の代わりに出す件数
+      - name: footer
+        type: HTMLElement
+        description: 列の、カードの一覧か 0 件の文言の後に配置する要素。描き直しても同じ要素を配置し、中のフォーカスを保つ
 notes:
   JSX の要素: '`declare module "react"` の `JSX.IntrinsicElements` に、`mdmark-view`・`mdmark-comments`・`mdmark-map`・`mdmark-table` を各属性の型に `ref`・`className`・`style`・`key` を加えた型で加える'
   型の出どころ: mdmark は配信の URL から実行時に読み込み、npm の依存に無いため、mindstella が指定するプロパティとイベントだけを mdmark の『API』の「部品をカスタム要素で描く」の型に合わせて記載する
@@ -285,3 +300,13 @@ functions:
         condition: '`parametrize`: `render("a", row)` / `render({ value: "a", row })`'
         mock: なし
         expected: どちらも `draw` が `row` で 1 回呼ばれ、その戻り値を返却する
+  - name: supportsBoardColumns
+    title: ボードの列の指定に対応するかの判定
+    kind: 関数
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    usecase: タスクをボードで見る
+    scope: public
+    summary: 読み込んだ mdmark の `<mdmark-view>` が `boardColumns` を持つかを、登録された要素のクラスの `prototype` で判定する。要素が登録されていない場合は偽。単体テストは『board』の `test_board_when_board_columns_unsupported` が受け持つ
+    returns:
+      type: boolean
+      description: '`boardColumns` を持つ場合のみ真'

@@ -55,6 +55,8 @@ directory: |-
             reset_unsupported_mdmark_version.py 受け付けない mdmark のタグを latest へ戻す変換
             remove_transcription_action.py 設定と保存待ちの編集から文字起こし後の挙動を削除する変換
             raise_mdmark_version_with_fill.py fill を持たない mdmark のタグを v0.17.0 へ書き換える変換
+            move_workspace_rule_to_local.py MindStella の決まりの CLAUDE.md を CLAUDE.local.md へ改名する変換
+            report_old_rules.py        使用しない rules.yaml に残った決まりを報告する変換
       schemas/
         migration-steps.schema.json    steps.yaml の構造
       scripts/
@@ -112,4 +114,7 @@ notes:
   文字起こし後の挙動を削除する手順: '`migrations/v0.14.0/steps.yaml` の 13 つ目に `call`（`script: remove_transcription_action`、`destructive: true`）を並べる。`scripts/remove_transcription_action.py` が `migrate(root)` を持ち（モジュール構成『remove_transcription_action.py』）、単体テストは `tests/unit/scripts/test_remove_transcription_action.py` に配置する。`schemas/settings.schema.json` の `transcription` から `action` を削除する。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）。変換はプラグインの `edits.py` を import せず、このバージョンの形式を自分で組み立てる'
   fill を持たない mdmark のタグを書き換える手順: '`migrations/v0.14.0/steps.yaml` の 14 つ目に `call`（`script: raise_mdmark_version_with_fill`、`destructive: true`）を並べる。`scripts/raise_mdmark_version_with_fill.py` が `migrate(root)` を持ち（モジュール構成『raise_mdmark_version_with_fill.py』）、単体テストは `tests/unit/scripts/test_raise_mdmark_version_with_fill.py` に配置する。書き換える前のタグは、12 つ目の手順と同じ形式の報告の行で返却する。設定のスキーマは変えない。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）'
   ワークスペースルールの向け先の値を書き換える手順: '`migrations/v0.14.0/steps.yaml` の 15〜18 つ目に `map_values`（`each_item: true`・`key: target`・`map: {local-rule: workspace-rule}`）を、`file` が `.mindstella/comments.yaml`・`.mindstella/drafts.yaml`・`.mindstella/edits.yaml`・`.mindstella/threads.yaml` の順に 1 つずつ配置する。`destructive` は指定しない。`scripts/` には変換を追加しない。スキーマは変更しない。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）'
+  直下の CLAUDE.md を改名する手順: '`migrations/v0.14.0/steps.yaml` の 19 つ目に `call`（`script: move_workspace_rule_to_local`、`destructive: true`）を並べる。`scripts/move_workspace_rule_to_local.py` が `migrate(root)` を持ち（モジュール構成『move_workspace_rule_to_local.py』）、単体テストは `tests/unit/scripts/test_move_workspace_rule_to_local.py` に配置する。改名しなかったファイルは、報告の行 `kept_file: {パス}: {理由}` で返却し、『migrator.py』の `migrate` が `kept_files` にする。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）'
+  ルールの向け先をローカルルールの値へ書き換える手順: '`migrations/v0.14.0/steps.yaml` の 20〜23 つ目に `map_values`（`each_item: true`・`key: target`・`map: {workspace-rule: local-rule}`）を、15〜18 つ目と同じ 4 つの `file` の順に 1 つずつ配置する。15〜18 つ目は書き換えない。`destructive` は指定しない。4 つのスキーマの `target` は文字列のままで変更しない'
+  使用しない決まりを報告する手順: '`migrations/v0.14.0/steps.yaml` の 24 つ目に `call`（`script: report_old_rules`）を並べる。`destructive` は指定しない。`scripts/report_old_rules.py` が `migrate(root)` を持ち（モジュール構成『report_old_rules.py』）、単体テストは `tests/unit/scripts/test_report_old_rules.py` に配置する。`schemas/rules.schema.json` は削除する'
 visibility: internal

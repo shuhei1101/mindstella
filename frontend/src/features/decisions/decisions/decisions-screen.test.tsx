@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { stubRecords } from "@/testing/msw/fixtures";
@@ -33,5 +33,18 @@ describe("DecisionsScreen", () => {
     renderRoute("/?tab=decisions&diff=V-2");
     // 検証
     expect(await screen.findByText("消した検討事項")).toBeInTheDocument();
+  });
+
+  // ボードの列をページに分ける（正常系）
+  test("decisions_screen_when_paged", async () => {
+    // 準備
+    stubRecords({ decisions: Array.from({ length: 51 }, (_, at) => ({ id: `D-${String(at + 1)}`, title: `${String(at + 1)} 件目の題`, status: "決定済み" })) });
+    // 実行
+    renderRoute(`/?tab=decisions&sort=id&f.status=${encodeURIComponent("決定済み")}&page.${encodeURIComponent("決定済み")}=2`);
+    // 検証
+    const column = await screen.findByRole("region", { name: "決定済み" });
+    expect(await within(column).findByText("51 件目の題")).toBeInTheDocument();
+    expect(column.querySelectorAll(".mdmark-view-card")).toHaveLength(1);
+    expect(await within(column).findByRole("navigation", { name: "決定済みの列のページ" })).toBeInTheDocument();
   });
 });

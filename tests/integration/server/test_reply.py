@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR, mindstella_session
 
@@ -13,8 +15,10 @@ from .thread_helpers import (
     find_thread,
     only_error,
     only_item,
+    posts_of,
     result_items,
     threads_path,
+    write_tasks,
 )
 
 if TYPE_CHECKING:
@@ -31,6 +35,10 @@ if TYPE_CHECKING:
         SnapshotTree,
         WriteThreads,
     )
+
+
+# 取り込んだ日時
+TAKEN_AT = "2026-10-12T00:30:00+00:00"
 
 
 def _write_open_thread(
@@ -342,3 +350,166 @@ def test_error_when_too_many_items(
     assert "エラー: 引数の誤り: items:" in result.text
     assert "100" in result.text
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_feedback_given(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    valid_settings: dict[str, object],
+) -> None:
+    """返信と一緒に登録先のタスクを指定し、取り込んだ書き込みと未指定の書き込みに記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), settings={**valid_settings, "feedback_check": {"enabled": True}})
+    write_tasks(root, "T-1")
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=TAKEN_AT, feedback={"status": "pending"}),
+            make_post("TH-1-2", read=True),
+        ),
+        make_thread("TH-2", make_post("TH-2-1", read=True)),
+    )
+    # 実行
+    result = call_tool(
+        "reply",
+        workspace=str(root),
+        items=[
+            {"id": "TH-1", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": {"status": "registered", "tasks": ["T-1"]}},
+            {"id": "TH-2", "body": "確認しました", "summary": "指摘の登録の相談"},
+        ],
+    )
+    # 検証
+    assert [item["feedback_pending"] for item in result_items(result)] == [False, True]
+    recorded = [as_dict(post["feedback"]) for post in posts_of(root, "TH-1") if post["author"] == "user"]
+    assert [(entry["status"], entry["tasks"]) for entry in recorded] == [("registered", ["T-1"])] * 2
+    assert all(entry["at"] for entry in recorded)
+    assert posts_of(root, "TH-2")[0]["feedback"] == {"status": "pending"}
+
+
+def test_normal_when_feedback_check_disabled(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """確認が無効なら、指定なしの取り込みで未指定の記録を残さず、指定は記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", read=True)),
+        make_thread("TH-2", make_post("TH-2-1", read=True)),
+    )
+    # 実行
+    result = call_tool(
+        "reply",
+        workspace=str(root),
+        items=[
+            {"id": "TH-1", "body": "確認しました", "summary": "指摘の登録の相談"},
+            {"id": "TH-2", "body": "確認しました", "summary": "指摘の登録の相談", "feedback": {"status": "none"}},
+        ],
+    )
+    # 検証
+    assert [item["feedback_pending"] for item in result_items(result)] == [False, False]
+    assert "feedback" not in posts_of(root, "TH-1")[0]
+    recorded = as_dict(posts_of(root, "TH-2")[0]["feedback"])
+    assert recorded["status"] == "none"
+    assert "tasks" not in recorded
+
+
+def test_error_when_feedback_task_not_found(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """登録先のタスクが記録に無い件のみをエラーにし、ほかの件は適用する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_tasks(root, "T-1")
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", read=True)),
+        make_thread("TH-2", make_post("TH-2-1", read=True)),
+    )
+    # 実行
+    result = call_tool(
+        "reply",
+        workspace=str(root),
+        items=[
+            {"id": "TH-1", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": {"status": "registered", "tasks": ["T-1", "T-9"]}},
+            {"id": "TH-2", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": {"status": "registered", "tasks": ["T-1"]}},
+        ],
+    )
+    # 検証
+    refused, applied = result_items(result)
+    assert "T-9" in as_str(refused["error"])
+    assert "T-1" not in as_str(refused["error"])
+    assert [(post["id"], post["taken"]) for post in posts_of(root, "TH-1")] == [("TH-1-1", None)]
+    assert applied["error"] is None
+    taken, reply = posts_of(root, "TH-2")
+    assert taken["taken"] is not None
+    assert as_dict(taken["feedback"])["tasks"] == ["T-1"]
+    assert reply["body"] == "登録しました"
+
+
+def test_error_when_feedback_target_missing(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """取り込んだ利用者の書き込みが無いスレッドへの指定は、件ごとのエラーにする（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=False)))
+    before = threads_path(root).read_bytes()
+    # 実行
+    result = call_tool(
+        "reply", workspace=str(root), items=[{"id": "TH-1", "body": "見ました", "summary": "指摘の登録の相談", "feedback": {"status": "none"}}]
+    )
+    # 検証
+    assert "thread" in only_error(result)
+    assert threads_path(root).read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "feedback",
+    [
+        pytest.param({"status": "registered"}, id="tasks_missing"),
+        pytest.param({"status": "registered", "tasks": []}, id="tasks_empty"),
+        pytest.param({"status": "registered", "tasks": ["T-1", "T-1"]}, id="tasks_duplicated"),
+        pytest.param({"status": "none", "tasks": ["T-1"]}, id="tasks_with_none"),
+    ],
+)
+def test_error_when_feedback_invalid(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    feedback: dict[str, object],
+) -> None:
+    """status と tasks の組が誤っている件は、何も書き換えない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_tasks(root, "T-1")
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
+    before = threads_path(root).read_bytes()
+    # 実行
+    result = call_tool("reply", workspace=str(root), items=[{"id": "TH-1", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": feedback}])
+    # 検証
+    assert only_error(result).startswith("引数の誤り: feedback")
+    assert threads_path(root).read_bytes() == before
