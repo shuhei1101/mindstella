@@ -61,7 +61,8 @@ POLL_SEC = 0.1
 # HTTP の 1 回を打ち切る秒数（MindStella のセッションの準備を待つ上限より長く）
 HTTP_TIMEOUT_SEC = 60.0
 
-# 偽の Claude Code（引数と環境変数と、起動した時点の CLAUDE.md のリンクの向き先を記録し、モードに応じて MindStella のセッションのフックを叩いて入力を待つ）
+# 偽の Claude Code（引数と環境変数と、起動した時点の CLAUDE.md のリンクの向き先を記録し、入力を受けるたびに、モードに応じて応答の始まりと終わりのフックを叩く）
+# 時刻は、端末の時計の巻き戻りの影響を受けない `time.monotonic()` で記録する
 FAKE_CLAUDE = """#!{python}
 import json, os, subprocess, sys, threading, time
 record = {record!r}
@@ -80,34 +81,51 @@ def send(event, **extra):
     subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False)
 
 def note(name):
-    with open(os.path.join(record, "%s-%d" % (name, pid)), "w") as stream:
-        stream.write(str(time.time()))
+    # 書き込みの途中の空のファイルを参照させないよう、別の名前で書き込んでから置き換える
+    waiting = os.path.join(record, "writing-%s-%d" % (name, pid))
+    with open(waiting, "w") as stream:
+        stream.write(repr(time.monotonic()))
+    os.replace(waiting, os.path.join(record, "%s-%d" % (name, pid)))
 
 if mode.startswith("exit:"):
     sys.exit(int(mode.split(":", 1)[1]))
 if mode != "no_hook":
     send("session-start", source="startup")
-if mode.startswith("responding"):
+
+def respond():
+    # 応答の秒数を決めた動き。`/exit` を受けた時刻を遅らせないよう、別のスレッドで動かす
+    seconds = [float(value) for value in mode.split(":")[1:]]
+    if mode.startswith("responding_late"):
+        time.sleep(seconds.pop(0))
     send("prompt-submit")
-    seconds = mode.split(":", 1)[1] if ":" in mode else ""
-    if seconds:
-        def finish():
-            time.sleep(float(seconds))
-            note("stop")
-            send("stop")
-            # 応答を終えた直後に SessionEnd を送らずにプロセスが無くなる
-            if mode.startswith("responding_then_exit"):
-                os._exit(0)
-        threading.Thread(target=finish, daemon=True).start()
+    if not seconds:
+        return
+    time.sleep(seconds[0])
+    note("stop")
+    send("stop")
+    # 応答を終えた直後に SessionEnd を送らずにプロセスが無くなる
+    if mode.startswith("responding_then_exit"):
+        os._exit(0)
+
+responded = False
 for line in sys.stdin:
     with open(os.path.join(record, "input-%d.log" % pid), "a") as stream:
-        stream.write("%r %s\\n" % (time.time(), line.rstrip("\\n")))
+        stream.write("%r %s\\n" % (time.monotonic(), line.rstrip("\\n")))
     if line.strip() == "/exit":
         note("exit")
         # SessionEnd のフックが届かないまま終わる
         if mode != "exit_without_end":
             send("session-end", reason="prompt_input_exit")
         sys.exit(0)
+    if mode.startswith("responding"):
+        if not responded:
+            responded = True
+            threading.Thread(target=respond, daemon=True).start()
+    elif mode != "no_hook":
+        # 入力にすぐ応答し終える
+        send("prompt-submit")
+        send("stop")
+        note("answered")
 """
 
 # 偽の claude-balancer（受けた引数を記録し、`claude-balancer-exit` があれば理由を書き込んでその終了コードで終わる。
@@ -380,6 +398,8 @@ class SessionWorld:
     pi: FakeProjectIndex
     servers: list[McpServer] = field(default_factory=list)
     port: int = 0
+    # MindStella のセッションを作った後に、偽の Claude Code が最初の入力に応答し終えるまで待つか
+    waits_first_answer: bool = True
 
     def server_env(self, extra: dict[str, str] | None = None) -> dict[str, str]:
         """常駐サーバーに引き渡す環境変数（呼び出し元の `TMUX` を引き渡さない）。"""
@@ -449,8 +469,14 @@ class SessionWorld:
         return payload
 
     def create_session(self, workspace_id: str, **body: object) -> tuple[int, dict[str, object]]:
-        """MindStella のセッションを作る。"""
-        return self.api("POST", f"/workspaces/{workspace_id}/sessions", body or None)
+        """MindStella のセッションを作る。応答の途中にしないモードなら、最初の入力に応答し終えるまで待つ。"""
+        status, created = self.api("POST", f"/workspaces/{workspace_id}/sessions", body or None)
+        if status == 201 and self.waits_first_answer and not self._claude_mode().startswith("responding"):
+            session = self.read_session(workspace_id)
+            assert session is not None
+            pid = as_str(session["claude_session_id"]).removeprefix("c-")
+            wait_until(lambda: (self.record_dir / f"answered-{pid}").exists())
+        return status, created
 
     def tmux(self, *args: str) -> subprocess.CompletedProcess[str]:
         """テストの tmux のサーバーを呼ぶ。"""
@@ -503,8 +529,18 @@ class SessionWorld:
         path.write_text(json.dumps(data), encoding="utf-8")
         return data
 
+    def _claude_mode(self) -> str:
+        """偽の Claude Code の動きを返却する（決めていなければ normal）。"""
+        path = self.record_dir / "claude-mode"
+        return path.read_text(encoding="utf-8") if path.exists() else "normal"
+
     def set_claude_mode(self, mode: str) -> None:
-        """偽の Claude Code の動き（normal・no_hook・exit:{N}・responding・responding:{秒}・responding_then_exit:{秒}・exit_without_end）を決める。"""
+        """偽の Claude Code の動きを決める。
+
+        normal・no_hook・exit:{N}・exit_without_end は、入力にすぐ応答し終える（no_hook はフックを叩かない）。
+        responding・responding:{秒}・responding_then_exit:{秒} は、最初の入力から応答の途中になり、秒があればその後に終える。
+        responding_late:{秒}:{秒} は、最初の入力から 1 つ目の秒の後に応答を始め、2 つ目の秒の後に終える。
+        """
         (self.record_dir / "claude-mode").write_text(mode, encoding="utf-8")
 
     def set_balancer_exit(self, code: int) -> None:
@@ -573,10 +609,18 @@ class SessionWorld:
             ]
         return lines
 
-    def noted(self, name: str) -> float | None:
-        """偽の Claude Code が記録した時刻（stop・exit）のうち最も早い時刻（起動し直した後の Claude Code の記録を取得しない）。"""
-        times = [float(path.read_text(encoding="utf-8")) for path in self.record_dir.glob(f"{name}-*")]
-        return min(times) if times else None
+    def noted(self, name: str) -> dict[int, float]:
+        """偽の Claude Code が記録した時刻（stop・exit。巻き戻らない時計の秒）を、プロセスの PID ごとに返却する。"""
+        return {
+            int(path.name.rsplit("-", 1)[1]): float(path.read_text(encoding="utf-8"))
+            for path in self.record_dir.glob(f"{name}-*")
+        }
+
+    def wait_exit_after_stop(self, timeout: float = WAIT_SEC) -> tuple[float | None, float]:
+        """最初に `/exit` を受けた偽の Claude Code の、応答を終えた時刻（終えていなければ None）と、`/exit` を受けた時刻を返却する。"""
+        exits = wait_until(lambda: self.noted("exit"), timeout=timeout)
+        pid = min(exits, key=lambda key: exits[key])
+        return self.noted("stop").get(pid), exits[pid]
 
     def alive_claude_pids(self) -> list[int]:
         """記録した偽の Claude Code のうち、動いているプロセスの PID。"""

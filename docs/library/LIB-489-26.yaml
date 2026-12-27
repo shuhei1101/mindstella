@@ -30,6 +30,12 @@ catalogs:
       - name: 'tmux -S {ソケット} display-message -p -t {ペイン} "#{pane_pid}"'
         kind: コマンド
         purpose: 貼る前に、ペインで動くシェルの PID を読み、Claude Code のプロセスがその子孫かを確かめる
+      - name: tmux capture-pane -e -p -t {ペイン}
+        kind: コマンド
+        purpose: ペインの描画を装飾つきで出力し、入力欄・書きかけの文・応答中の表示を判別する
+      - name: tmux copy-mode -q -t {ペイン}
+        kind: コマンド
+        purpose: コピーモードなどのモードを解除する。モードの途中は、貼った文字列は届くが `Enter` が届かない
 lead: 1 つの端末の中に複数のセッションを立て、端末を閉じても動かし続けられる端末多重化の CLI。
 supplier: tmux プロジェクト
 dependency_scope: 必須

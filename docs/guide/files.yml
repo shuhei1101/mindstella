@@ -48,6 +48,7 @@ files:
   tags:
   - topic:プレビュー
   - topic:使い方
+  - topic:コメント
   - action:取り込み
 - path: セットアップ手順-プラグインをインストールする.md
   name: プラグインのインストールの手順
@@ -108,12 +109,13 @@ files:
   - topic:フック
 - path: セットアップ手順-Discordに通知する.md
   name: Discord に通知する手順
-  description: MindStella のセッションに依頼した作業が完了したことと、MindStella のセッションが停止したことを、Discord のチャンネルで受け取りたいときに実行する。作業の完了と停止と移し替えの失敗の通知の設定と、届かないときの確認方法を調べるときに参照する。
+  description: MindStella のセッションに依頼した作業が完了したことと、MindStella のセッションが停止したことと、送信したコメントを処理できないことを、Discord のチャンネルで受け取りたいときに実行する。作業の完了・停止・コメントを処理できないこと・移し替えの失敗の通知の設定と、届かないときの確認方法を調べるときに参照する。
   visibility: public
   category: 使い方
   tags:
   - topic:セットアップ手順
   - topic:通知
+  - topic:コメント
   - tool:discord
   - topic:移行
 - path: セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md

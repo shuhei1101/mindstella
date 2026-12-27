@@ -489,9 +489,75 @@ settings:
       - IF-582-1#
     introduced:
       pr: 1076
+  - key: claude_input.paste.timeout_sec
+    title: Claude Code への貼り付けの上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『ClaudeCodeへの貼り付けの上限』の値
+    description: コメントの通知などを Claude Code のペインへ貼り終えるまでの上限の秒数。端末の負荷が高く、入力できなかった結果が続く場合に、利用者が延ばす。貼り付けた文字列の確定（Enter の送信）は、この上限を過ぎていても行う
+    missing: 非機能要件の値を使用する
+    reload: restart
+    allowed: 0.2〜20 の数値。非機能要件『ClaudeCodeへの貼り付けの上限』の範囲（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。範囲の下限は端末の負荷が高い状態の実測から、上限は、貼り付けの間に待つ見回りの間隔から導く
+    visibility: user
+    refs:
+      - IF-489-6#
+    introduced:
+      pr: 1086
+  - key: MINDSTELLA_INPUT_WATCH_INTERVAL
+    title: 動いていないセッションを見回る間隔の秒数
+    file: 環境変数
+    type: str
+    required: false
+    default: 非機能要件『動いていないセッションを見回る間隔』の値
+    description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回る間隔の秒数を上書きする
+    env_var: MINDSTELLA_INPUT_WATCH_INTERVAL
+    refs:
+      - IF-1086-1#
+    reload: restart
+    visibility: developer
+    introduced:
+      pr: 1086
+    notes:
+      補足: 結合テストが短くするために使用する
+  - key: MINDSTELLA_INPUT_STALL_TIMEOUT
+    title: 動いていないと判定するまでの秒数
+    file: 環境変数
+    type: str
+    required: false
+    default: 非機能要件『動いていないと判定するまでの時間』の値
+    description: 取り込んでいない送信がある MindStella のセッションを、動いていないと判定するまでの秒数を上書きする
+    env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
+    refs:
+      - IF-1086-1#
+      - IF-531-4#
+    reload: restart
+    visibility: developer
+    introduced:
+      pr: 1086
+    notes:
+      補足: 結合テストが短くするために使用する
+  - key: MINDSTELLA_RESPONSE_START_TIMEOUT
+    title: 応答の始まりを待つ上限の秒数
+    file: 環境変数
+    type: str
+    required: false
+    default: 非機能要件『応答の始まりを待つ上限』の値
+    description: 入力を確定してから応答の始まりが届くまでの間を、応答の途中として扱う上限の秒数を上書きする
+    env_var: MINDSTELLA_RESPONSE_START_TIMEOUT
+    refs:
+      - IF-531-4#
+      - IF-1086-1#
+    reload: restart
+    visibility: developer
+    introduced:
+      pr: 1086
+    notes:
+      補足: 結合テストが短くするために使用する
 files:
   - file: ~/.config/mindstella/settings.yaml
-    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底と、mindstella のリポジトリの作業ツリーのパス
+    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパスと、Claude Code への貼り付けの上限
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
   - file: ~/.config/mindstella/session-prompts.md
     manages: 全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）

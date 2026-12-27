@@ -33,6 +33,9 @@ IDS_FILE = "workspaces.yaml"
 # `workspaces/{ID}/` の下の MindStella のセッション
 SESSION_FILE = "session.json"
 
+# `workspaces/{ID}/` の下の、取り込んでいない送信の入力の状況
+INPUT_WATCH_FILE = "input-watch.json"
+
 # `workspaces/{ID}/` の下の追加の MCP・プラグイン・追加のシステムプロンプト
 LAUNCH_FILE = "launch.json"
 
@@ -220,6 +223,12 @@ def read_session(root: Path, workspace_id: str) -> SessionState | None:
     return _session_of(data)
 
 
+def is_responding(root: Path, workspace_id: str, session_id: str) -> bool:
+    """今の `session.json` に、指定した MindStella のセッションの応答の途中の記録があるかを返却する。"""
+    current = read_session(root, workspace_id)
+    return current is not None and current.session == session_id and current.responding
+
+
 def _session_of(data: dict[str, object]) -> SessionState:
     """`session.json` の値から状態を作る。持たないキーか値の型の違うキーがあれば TypeError を送出する。"""
     unknown = sorted(set(data) - {item.name for item in dataclasses.fields(SessionState)})
@@ -268,6 +277,29 @@ def update_session(
             path.unlink(missing_ok=True)
             return None
         _replace_text(path, json.dumps(dataclasses.asdict(updated), ensure_ascii=False, indent=2))
+        return updated
+
+
+def read_input_watch(root: Path, workspace_id: str) -> dict[str, object] | None:
+    """`input-watch.json` を読み込む。無ければ `None`。"""
+    return _read_json(workspace_dir(root, workspace_id) / INPUT_WATCH_FILE)
+
+
+def update_input_watch(
+    root: Path,
+    workspace_id: str,
+    change: Callable[[dict[str, object] | None], dict[str, object] | None],
+) -> dict[str, object] | None:
+    """`session.json` の鍵を取り、`input-watch.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
+    folder = workspace_dir(root, workspace_id)
+    path = folder / INPUT_WATCH_FILE
+    with _file_lock(folder / SESSION_FILE):
+        updated = change(_read_json(path))
+        # 取り込んでいない送信が無くなった
+        if updated is None:
+            path.unlink(missing_ok=True)
+            return None
+        _replace_text(path, json.dumps(updated, ensure_ascii=False, indent=2))
         return updated
 
 

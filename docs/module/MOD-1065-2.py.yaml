@@ -335,7 +335,7 @@ functions:
       type: PaneScreen
       description: 書きかけの文字が無い入力欄を持つ画面
     process: |-
-      1. Claude Code が生きているかを確認する（『claude_input.py』の `is_session_alive`。打ち切りは `PASTE_DEADLINE_SEC`）
+      1. Claude Code が生きているかを確認する（『claude_input.py』の `is_session_alive`。打ち切りは `ctx.input_targets.paste_timeout`）
          - 理由が `TIMEOUT_REASON` の場合、`ApiError`（502、`paste`）を送出する
          - ほかの理由の場合、`ApiError`（409、`process_ended`）を送出する
       2. 画面を参照する（画面の参照）
@@ -421,8 +421,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 貼り付けの鍵（`ctx.input_targets.paste_lock`）を取る
-      2. `RECONNECT_COMMAND` を貼って確定する（『claude_input.py』の `paste_to_pane`。打ち切りは `PASTE_DEADLINE_SEC`）
+      1. `RECONNECT_COMMAND` を貼って確定する（『claude_input.py』の `paste_to_pane`。貼り付けの鍵は `ctx.input_targets.paste_lock`、打ち切りは `ctx.input_targets.paste_timeout`）
          - 失敗の理由が返却された場合、`ApiError`（502、`paste`）を送出する
     exceptions:
       - name: ApiError

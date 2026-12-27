@@ -3,7 +3,7 @@
 依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 環境変数 `MINDSTELLA_SESSION` が無い通常のセッションでは何もしない。
 使用方法（Claude Code がフックの入力の JSON を標準入力へ引き渡す）:
-python3 session_hook.py {session-start | session-end | prompt-submit | stop | stop-failure}
+python3 session_hook.py {session-start | session-end | prompt-submit | stop | stop-failure | interrupt}
 """
 
 from __future__ import annotations
@@ -50,10 +50,11 @@ EVENTS = {
     "prompt-submit": "prompt_submit",
     "stop": "stop",
     "stop-failure": "stop_failure",
+    "interrupt": "interrupt",
 }
 
 # フックの入力から本文へコピーするキー
-_FORWARDED_KEYS = ("source", "reason", "error")
+_FORWARDED_KEYS = ("source", "reason", "error", "prompt_id")
 
 # SessionStart の出力のフックの名前
 _SESSION_START_HOOK = "SessionStart"

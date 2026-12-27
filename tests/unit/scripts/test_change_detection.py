@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fixture_types import MakeItem, MakeWorkspace
+    from response_state import InputOutcome
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"
@@ -84,11 +85,19 @@ class _FixedTargets(InputTargets):
         """返却する宛先を持つ。"""
         super().__init__()
         self._fixed = target
+        # 入力した文
+        self.texts: list[str] = []
 
     @override
     def target_of(self, root: Path) -> InputTarget | str | None:
         """持っている宛先を返却する。"""
         return self._fixed
+
+    @override
+    def enter_text(self, root: Path, text: str) -> InputOutcome:
+        """入力した文を記録し、届いたことにする。"""
+        self.texts.append(text)
+        return "delivered"
 
 
 def _records(root: Path) -> Path:
@@ -897,21 +906,16 @@ def test_find_duplicate_ids(make_item: MakeItem) -> None:
     ],
 )
 def test_paste_duplicates(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: InputTarget | None, expected_count: int
+    tmp_path: Path, target: InputTarget | None, expected_count: int
 ) -> None:
     """宛先があれば 1 回貼り、無ければ貼らない（正常系）。"""
     # 準備
-    texts: list[str] = []
-
-    def _paste(target: InputTarget, text: str, **_kwargs: object) -> None:
-        texts.append(text)
-
-    monkeypatch.setattr(change_detection, "paste_to_pane", _paste)
+    targets = _FixedTargets(target)
     # 実行
-    change_detection.paste_duplicates(tmp_path, ("D-1",), _FixedTargets(target))
+    change_detection.paste_duplicates(tmp_path, ("D-1",), targets)
     # 検証
-    assert len(texts) == expected_count
-    assert all(text.startswith(DUPLICATE_PREFIX) for text in texts)
+    assert len(targets.texts) == expected_count
+    assert all(text.startswith(DUPLICATE_PREFIX) for text in targets.texts)
 
 
 def _glossary_detector(

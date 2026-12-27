@@ -45,6 +45,20 @@ STOP_REASON_TEXTS: dict[StopReason, str] = {
 # 停止の本文の 1 行目の名前の後ろの文言
 STOPPED_TEXT = "停止しました"
 
+# MindStella のセッションを動かせない理由
+BlockedReason = Literal["draft", "dialog", "input_failed", "not_taken"]
+
+# 動かせないことの本文の 1 行目の名前の後ろの文言
+BLOCKED_TEXT = "送信したコメントを処理できません"
+
+# 動かせない理由ごとの本文の括弧の中の文言
+BLOCKED_REASON_TEXTS: dict[BlockedReason, str] = {
+    "draft": "入力欄に書きかけの文がある",
+    "dialog": "入力できない画面が開いている",
+    "input_failed": "端末へ入力できない",
+    "not_taken": "入力してもコメントを取り込まない",
+}
+
 # 失敗した配信のフックの種類
 HookKind = Literal["start", "stop"]
 
@@ -117,6 +131,11 @@ def build_content(name: str, url: str | None) -> str:
 def build_stopped_content(name: str, reason: StopReason, url: str | None) -> str:
     """`{名前}: 停止しました（{止まった理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
     return _fit_content(name, f": {STOPPED_TEXT}（{STOP_REASON_TEXTS[reason]}）", url)
+
+
+def build_blocked_content(name: str, reason: BlockedReason, url: str | None) -> str:
+    """`{名前}: 送信したコメントを処理できません（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
+    return _fit_content(name, f": {BLOCKED_TEXT}（{BLOCKED_REASON_TEXTS[reason]}）", url)
 
 
 def build_hook_failed_content(
@@ -221,6 +240,26 @@ def notify_stopped(
     logger.info("停止を通知する: %s（%s）", workspace_id, reason)
     return _start_send(
         url, describe, lambda name, page_url: build_stopped_content(name, reason, page_url), send
+    )
+
+
+def notify_blocked(
+    workspace_id: str,
+    reason: BlockedReason,
+    describe: Callable[[], tuple[str, str | None] | None],
+    *,
+    environ: Mapping[str, str] = os.environ,
+    send: Callable[[str, str], bool] = send_webhook,
+) -> threading.Thread | None:
+    """Webhook の設定があれば、daemon のスレッドで動かせないことの本文を組み立てて送信する。無ければ理由だけを記録する。"""
+    url = read_webhook_url(environ)
+    # Webhook の設定が無い: 利用者が記録から気づけるようにする
+    if url is None:
+        logger.warning("Webhook の設定が無いため、動かせないことを通知しない: %s（%s）", workspace_id, reason)
+        return None
+    logger.info("動かせないことを通知する: %s（%s）", workspace_id, reason)
+    return _start_send(
+        url, describe, lambda name, page_url: build_blocked_content(name, reason, page_url), send
     )
 
 

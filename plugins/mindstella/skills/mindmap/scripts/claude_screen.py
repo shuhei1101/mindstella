@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Literal
 
 # 描画の前に `display-message -p` で出力する 1 行の書式（カーソルの表示・カーソルの行・モードの途中か）
 PANE_STATE_FORMAT = "#{cursor_flag} #{cursor_y} #{pane_in_mode}"
@@ -16,6 +17,18 @@ BORDER_MIN_RUN = 10
 
 # `/mcp` の管理画面が持つ見出しの行（サーバーの一覧と、サーバーの詳細）
 MCP_SCREEN_TITLES = ("MCP servers", "MCP server")
+
+# 応答中だけ、入力欄より下に出る案内の文
+INTERRUPT_HINT = "esc to interrupt"
+
+# 入力欄の状態（空・前の通知が残っている・利用者の書きかけの文がある・入力欄が無い）
+BoxState = Literal["empty", "notice", "draft", "dialog"]
+
+# 応答中の行（`✻ Mustering… (5s)`。応答が終わった後の行は `…` を持たない）
+_RESPONDING_ROW = re.compile(r"^[·✢✳✶✻✽*] .*?…(?:\s*$| \()")
+
+# 複数行の貼り付けを省略した表示（改行の数を持つ）
+_PASTED_TEXT = re.compile(r"\[Pasted text #\d+ \+(\d+) lines\]")
 
 # 状態の行が持つ値の数
 _STATE_VALUES = 3
@@ -150,3 +163,25 @@ def mcp_panel(screen: PaneScreen) -> tuple[str, ...] | None:
         return None
     panel = tuple(text.strip() for text in screen.rows[borders[-1] + 1 :])
     return panel if any(title in panel for title in MCP_SCREEN_TITLES) else None
+
+
+def is_responding(screen: PaneScreen) -> bool | None:
+    """応答中の表示があるかを返却する。入力欄が無ければ None。"""
+    box = input_box(screen)
+    if box is None:
+        return None
+    top, bottom = box
+    # 入力欄より下の案内（入力欄に文字がある間と、幅が狭い場合は出ない）
+    if any(INTERRUPT_HINT in row for row in screen.rows[bottom + 1 :]):
+        return True
+    # 入力欄の上の枠線から上へたどる。会話の本文・タスクの一覧・ヒントは空白で始まる
+    for row in reversed(screen.rows[: top - 1]):
+        if row and not row[0].isspace():
+            return _RESPONDING_ROW.match(row) is not None
+    return False
+
+
+def pasted_newlines(text: str) -> int | None:
+    """入力欄の文字が、省略された貼り付けの表示 1 つだけなら、貼った文字列の改行の数を返却する。"""
+    match = _PASTED_TEXT.fullmatch(text)
+    return None if match is None else int(match[1])

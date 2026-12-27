@@ -185,3 +185,52 @@ def test_load_home_settings_when_repository_path_invalid(content: str, tmp_path:
     # 実行・検証
     with pytest.raises(InvalidSettingsError, match="repository"):
         home_settings.load_home_settings(_settings_file(tmp_path, content))
+
+
+@pytest.mark.parametrize(
+    ("content", "expected", "unknown"),
+    [
+        pytest.param("", 5.0, [], id="missing"),
+        pytest.param("claude_input: {}\n", 5.0, [], id="empty"),
+        pytest.param("claude_input:\n  paste:\n    timeout_sec: 0.2\n", 0.2, [], id="minimum"),
+        pytest.param("claude_input:\n  paste:\n    timeout_sec: 20\n", 20.0, [], id="maximum"),
+        pytest.param(
+            "claude_input:\n  paste:\n    timeout_sec: 3\n    foo: 1\n",
+            3.0,
+            ["claude_input.paste.foo"],
+            id="unknown_key",
+        ),
+    ],
+)
+def test_load_home_settings_paste_timeout(
+    content: str,
+    expected: float,
+    unknown: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """貼り付けの上限を読み込む（正常系）。"""
+    # 実行
+    result = home_settings.load_home_settings(_settings_file(tmp_path, content))
+    # 検証
+    assert result.paste_timeout_sec == expected
+    assert [record.getMessage().split(": ")[-1] for record in caplog.records] == unknown
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("claude_input:\n  paste:\n    timeout_sec: 0.1\n", id="too_small"),
+        pytest.param("claude_input:\n  paste:\n    timeout_sec: 20.1\n", id="too_large"),
+        pytest.param('claude_input:\n  paste:\n    timeout_sec: "5"\n', id="string"),
+        pytest.param("claude_input:\n  paste:\n    timeout_sec: true\n", id="bool"),
+        pytest.param("claude_input:\n  paste:\n    timeout_sec: .nan\n", id="nan"),
+        pytest.param("claude_input: 1\n", id="section_not_mapping"),
+        pytest.param("claude_input:\n  paste: 1\n", id="paste_not_mapping"),
+    ],
+)
+def test_load_home_settings_when_paste_timeout_invalid(content: str, tmp_path: Path) -> None:
+    """範囲の外と型の違う値は断る（異常系）。"""
+    # 実行・検証
+    with pytest.raises(InvalidSettingsError, match="claude_input"):
+        home_settings.load_home_settings(_settings_file(tmp_path, content))

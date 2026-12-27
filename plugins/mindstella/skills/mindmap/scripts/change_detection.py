@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
-from claude_input import PASTE_DEADLINE_SEC, InputTarget, InputTargets, paste_to_pane
+from claude_input import InputTarget, InputTargets
 from doc_completion import ensure_open_decisions
 from errors import WriteFailedError
 from glossary_tables import TermRecord, collect_glossary_tables, plan_glossary
@@ -99,6 +99,9 @@ POLL_INTERVAL_SEC = 0.25
 
 # ワークスペースで git を呼ぶ 1 回の上限の秒数
 GIT_TIMEOUT_SEC = 5.0
+
+# MindStella のセッションのペインを tmux で確認する 1 回の上限の秒数
+PANE_CHECK_TIMEOUT_SEC = 5.0
 
 # 外部の変更を最後に記録してから、まとめるまで待つ秒数
 EXTERNAL_COMMIT_DELAY_SEC = 60
@@ -628,7 +631,7 @@ def session_alive(
             capture_output=True,
             text=True,
             check=False,
-            timeout=PASTE_DEADLINE_SEC,
+            timeout=PANE_CHECK_TIMEOUT_SEC,
         )
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -738,14 +741,11 @@ def paste_duplicates(root: Path, duplicates: tuple[str, ...], targets: InputTarg
     if not isinstance(target, InputTarget):
         return
     entries = _DUPLICATE_SEPARATOR.join(f"{item_id}（{_file_of(item_id)}）" for item_id in duplicates)
-    reason = paste_to_pane(
-        target,
-        DUPLICATE_MESSAGE.format(entries=entries),
-        deadline=time.monotonic() + PASTE_DEADLINE_SEC,
-    )
-    if reason is not None:
+    outcome = targets.enter_text(root, DUPLICATE_MESSAGE.format(entries=entries))
+    # 貼れなかったか、入力できる画面でない
+    if outcome not in ("delivered", "unconfirmed"):
         logger.warning(
-            "%s %s paste_failed: %s（%s）", _LOG_PREFIX, workspace_id_of(root), target.pane, reason
+            "%s %s paste_failed: %s（%s）", _LOG_PREFIX, workspace_id_of(root), target.pane, outcome
         )
 
 

@@ -31,6 +31,7 @@ import api
 import commands
 import external_docs
 import favorites
+import input_watch
 import mcp_reconnect
 import notify
 import presets
@@ -323,6 +324,7 @@ def main(
         restarter=lambda root: _restart_for_comment(root, context),
         # 再起動の途中に届いたコメントは、準備ができるのを待ってから入力する
         waiter=lambda root: sessions.wait_until_running(workspace_id_of(root), context),
+        paste_timeout=home.paste_timeout_sec,
     )
     previews = PreviewRegistry(
         write_lock,
@@ -400,6 +402,8 @@ def main(
     sessions.start_crash_watch(context, stop_watch)
     # 使用中のアカウントの利用枠を見回る（claude-balancer が無ければ始めない）
     usage_watch.start_usage_watch(context, stop_watch)
+    # 取り込んでいない送信があるのに動いていない MindStella のセッションを見回る
+    input_watch.start_input_watch(context, stop_watch)
     # 待ち受けと並行して、エージェントフローの配信元の行を今のプラグインへ向け直す
     startup.start_agent_flows_check(context, stop_watch)
     # 待ち受けと並行して、ID の一覧のワークスペースを配り始める

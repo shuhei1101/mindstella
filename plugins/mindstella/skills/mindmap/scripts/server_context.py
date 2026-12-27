@@ -14,6 +14,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
+    from input_records import InputRecord
+    from response_state import InputOutcome, ResponseTracker
+
 
 class RequestLocks(Protocol):
     """ワークスペースごと・フォルダごとの依頼の順番の鍵（workspaces の WorkspaceLocks が満たす）。"""
@@ -125,13 +128,27 @@ class MigrationGateControl(Protocol):
         """全ての移し替え待ちを解く。"""
         ...
 
+    def is_ready(self, workspace_id: str) -> bool:
+        """待たずに、ID が移し替え待ちでも移し替えの失敗でもないかを返却する。"""
+        ...
+
     def wait(self, workspace_id: str, folder: Path | None = None) -> None:
         """ID が移し替え待ちなら終わるまで待ち、失敗していればエラーを送出する。"""
         ...
 
 
 class PaneLocks(Protocol):
-    """MCP の再接続が使用する、ペインごとの鍵と貼り付けの鍵（claude_input の InputTargets が満たす）。"""
+    """MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵と貼り付けの鍵と、入力のやり直し（claude_input の InputTargets が満たす）。"""
+
+    @property
+    def responses(self) -> ResponseTracker:
+        """応答の途中の判定。"""
+        ...
+
+    @property
+    def paste_timeout(self) -> float:
+        """貼り付けの上限の秒数。"""
+        ...
 
     @property
     def paste_lock(self) -> threading.Lock:
@@ -144,6 +161,14 @@ class PaneLocks(Protocol):
 
     def reconnect_lock(self, socket: str, pane: str) -> threading.Lock:
         """同じペインへの MCP の再接続を同時に 1 件にするための鍵を返却する。"""
+        ...
+
+    def retry(self, root: Path, expected: InputRecord) -> InputOutcome:
+        """取り込んでいない送信の通知を入力し直す。"""
+        ...
+
+    def resolve_prompt_id(self, root: Path) -> None:
+        """通知を処理した応答の ID を入力の状況に記録する。"""
         ...
 
 

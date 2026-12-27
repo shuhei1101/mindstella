@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -15,13 +16,15 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, Literal, cast, override
 
 import pytest
 import yaml
 from context_fixtures import UnusedPreviews
 
+import claude_input
 import commands
+import input_records
 import notify
 import project_index
 import read_point
@@ -30,12 +33,16 @@ import sessions
 import state
 import threads
 from claude_input import InputTargets
+from claude_screen import PaneScreen
 from errors import ApiError, WriteFailedError
 from fakes import fake_like, ignoring_args
 from home_settings import HomeSettings
+from input_records import CommentSend, InputRecord, LastInput
 from json_values import as_dict, as_dicts, as_list, as_str
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError
+from response_state import ResponseTracker
+from sessions import ResponseCheck
 from state import LaunchOptions, SessionState
 from workspace_fixtures import RECORD_DIR
 from workspaces import WorkspaceLocks
@@ -44,6 +51,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+
+    from response_state import InputKind
+    from server_context import ResidentContext
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
@@ -220,6 +230,30 @@ def stopped_notices(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
 
     monkeypatch.setattr(notify, "notify_stopped", _notify_stopped, raising=False)
     return notices
+
+
+def _screen(first_row: str = "会話") -> PaneScreen:
+    """1 行目に first_row があり、空の入力欄を持つ画面を作る。"""
+    rows = (first_row, "", "─" * 40, "❯\xa0", "─" * 40)
+    return PaneScreen(rows=rows, typed_rows=rows, cursor_visible=True, cursor_row=3, in_mode=False)
+
+
+# 応答していない画面と、応答中の画面
+IDLE_SCREEN = _screen()
+RESPONDING_SCREEN = _screen("✻ Mustering… (5s)")
+
+
+@pytest.fixture(autouse=True)
+def screens(monkeypatch: pytest.MonkeyPatch) -> list[PaneScreen | str]:
+    """ペインの画面の代わりに返却する並び（最後の画面は繰り返し返却する）。既定は応答していない画面。"""
+    shown: list[PaneScreen | str] = [IDLE_SCREEN]
+    monkeypatch.setattr(
+        claude_input,
+        "read_screen",
+        ignoring_args(lambda: shown.pop(0) if len(shown) > 1 else shown[0]),
+        raising=False,
+    )
+    return shown
 
 
 @pytest.fixture
@@ -555,6 +589,7 @@ def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
         "set-option",
         "respawn-pane",
         "set-option",
+        "copy-mode",
         "load-buffer",
         "paste-buffer",
         "send-keys",
@@ -3474,3 +3509,472 @@ def test_commit_pending_when_keep_unpublished(
     thread = as_dicts(as_dict(_read_record(root, "threads.yaml"))["items"])[0]
     assert "published" not in as_dict(thread["keep"])
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
+
+
+def _write_input_record(ctx: SessionsContext, *, delivered: bool = True) -> None:
+    """通知を入力した後の入力の状況を書き込む。"""
+    record = InputRecord(
+        session=SESSION_ID,
+        last_input=LastInput(
+            claude_session_id="c1",
+            sends=(CommentSend(id="TH-1-1"),),
+            newlines=0,
+            delivered=delivered,
+            prompt_id="p1",
+        ),
+        interrupted_prompt_id=None,
+        not_taken_count=0,
+        notified=frozenset(),
+    )
+    input_records.update_input_record(
+        ctx.state_root, WORKSPACE_ID, _session(ctx), lambda _record: record
+    )
+
+
+def _input_record(ctx: SessionsContext) -> InputRecord | None:
+    """今の入力の状況を返却する。"""
+    return input_records.read_input_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+
+
+def _no_record(_ctx: SessionsContext) -> None:
+    """入力の状況を作らない。"""
+
+
+@pytest.mark.parametrize(
+    ("prepare", "source", "expected"),
+    [
+        pytest.param(_write_input_record, "user", ["p1"], id="user"),
+        pytest.param(_write_input_record, "system", [None], id="system"),
+        pytest.param(_no_record, "user", [], id="no_record"),
+    ],
+)
+def test_record_event_when_interrupted(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    prepare: Callable[[SessionsContext], None],
+    source: str,
+    expected: list[str | None],
+) -> None:
+    """止めた応答の ID を記録する（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=True)
+    prepare(ctx)
+    started: list[object] = []
+    monkeypatch.setattr(sessions, "_start_thread", started.append)
+    event: dict[str, object] = {
+        "event": "interrupt",
+        "claude_session_id": "c1",
+        "source": source,
+        "reason": "stop",
+        "prompt_id": "p1",
+    }
+    # 実行
+    recorded = sessions.record_event(SESSION_ID, event, ctx)
+    # 検証
+    assert recorded is True
+    assert _session(ctx).responding is False
+    record = _input_record(ctx)
+    assert [item.interrupted_prompt_id for item in [record] if item is not None] == expected
+    assert started == []
+
+
+@pytest.mark.parametrize(
+    ("confirmed", "expected"),
+    [
+        pytest.param(["notice"], True, id="notice"),
+        pytest.param(["other"], False, id="other"),
+        pytest.param([], False, id="no_input"),
+    ],
+)
+def test_record_event_when_notice_submitted(
+    ctx: SessionsContext, confirmed: list[InputKind], *, expected: bool
+) -> None:
+    """通知の後の応答の始まりだけ、届いたことを記録する（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    _write_input_record(ctx, delivered=False)
+    for kind in confirmed:
+        ctx.input_targets.responses.input_confirmed(SESSION_ID, kind)
+    # 実行
+    sessions.record_event(SESSION_ID, {"event": "prompt_submit", "claude_session_id": "c1"}, ctx)
+    # 検証
+    record = _input_record(ctx)
+    assert record is not None
+    assert record.last_input.delivered is expected
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("startup", "responding", id="startup"),
+        pytest.param("resume", "responding", id="resume"),
+        pytest.param("clear", "idle", id="clear"),
+    ],
+)
+def test_record_event_when_launched(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, source: str, expected: str
+) -> None:
+    """起動の登録が見える前から、最初の入力の応答を待つ（正常系）。"""
+    # 準備（登録を書き込む直前の段階を記録する）
+    _write_session(ctx)
+    observed: list[str] = []
+    update = state.update_session
+
+    def _observing_update(
+        root: Path, workspace_id: str, change: Callable[[SessionState | None], SessionState | None]
+    ) -> SessionState | None:
+        """応答の段階を記録してから、本物の書き換えを呼ぶ。"""
+        observed.append(_observe(ctx))
+        return update(root, workspace_id, change)
+
+    monkeypatch.setattr(state, "update_session", _observing_update)
+    # 実行
+    sessions.record_event(
+        SESSION_ID, {"event": "session_start", "claude_session_id": "c2", "source": source}, ctx
+    )
+    # 検証
+    assert observed == [expected]
+    assert _observe(ctx) == expected
+
+
+def _observing_paste(
+    ctx: SessionsContext, observed: list[str], errors: list[ApiError]
+) -> Callable[[object, str, str], None]:
+    """最初の入力の時点の応答の段階を記録し、errors があれば送出する `_paste` の偽を作る。"""
+
+    def _paste(_tmux: object, _pane: str, text: str) -> None:
+        """/exit は記録せずに、貼ったことにする。"""
+        if text != sessions.FIRST_INPUT:
+            ctx.tmux.run(["load-buffer"], text.encode())
+            return
+        observed.append(_observe(ctx))
+        for error in errors:
+            raise error
+
+    return _paste
+
+
+def _observe(ctx: SessionsContext) -> str:
+    """応答していない画面での、起動した MindStella のセッションの応答の段階を返却する。"""
+    current = state.read_session(ctx.state_root, WORKSPACE_ID)
+    session_id = SESSION_ID if current is None else current.session
+    return ctx.input_targets.responses.observe(session_id, recorded=lambda: False, showing=False)
+
+
+@pytest.mark.parametrize(
+    ("errors", "after"),
+    [
+        pytest.param([], "responding", id="success"),
+        pytest.param([ApiError(502, "launch", "tmux の失敗")], "idle", id="failed"),
+    ],
+)
+def test_create_session_first_input_recorded(
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    errors: list[ApiError],
+    after: str,
+) -> None:
+    """最初の入力の途中も応答の途中と判定する（正常系）。"""
+    # 準備
+    _register_on_sleep(ctx, clock)
+    observed: list[str] = []
+    monkeypatch.setattr(sessions, "new_session_id", lambda: SESSION_ID)
+    monkeypatch.setattr(sessions, "_paste", _observing_paste(ctx, observed, errors))
+    # 実行
+    with contextlib.suppress(ApiError):
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert observed == ["responding"]
+    assert _observe(ctx) == after
+
+
+@pytest.mark.parametrize(
+    ("errors", "after"),
+    [
+        pytest.param([], "responding", id="success"),
+        pytest.param([ApiError(502, "launch", "tmux の失敗")], "idle", id="failed"),
+    ],
+)
+def test_restart_session_first_input_recorded(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    fixed_prompt_hash: None,
+    errors: list[ApiError],
+    after: str,
+) -> None:
+    """最初の入力の途中も応答の途中と判定する（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    observed: list[str] = []
+    monkeypatch.setattr(sessions, "_paste", _observing_paste(ctx, observed, errors))
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    assert observed == ["responding"]
+    assert _observe(ctx) == after
+
+
+@pytest.mark.parametrize(
+    ("responding", "screen", "expected"),
+    [
+        pytest.param(True, IDLE_SCREEN, "responding", id="recorded"),
+        pytest.param(False, RESPONDING_SCREEN, "responding", id="showing"),
+        pytest.param(False, IDLE_SCREEN, "idle", id="idle"),
+        pytest.param(False, "時間切れ", "idle", id="unreadable"),
+    ],
+)
+def test_check_response(
+    ctx: SessionsContext,
+    screens: list[PaneScreen | str],
+    *,
+    responding: bool,
+    screen: PaneScreen | str,
+    expected: str,
+) -> None:
+    """記録と画面から判定する（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=responding)
+    screens[:] = [screen]
+    # 実行
+    result = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    # 検証
+    assert result.phase == expected
+    assert result.alive is True
+
+
+def test_check_response_when_started_during_check(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """画面を参照している間に応答が始まっても、応答の途中と判定する（正常系）。"""
+    # 準備（画面を参照している間に、入力の応答の始まりが届く）
+    _write_session(ctx)
+    ctx.input_targets.responses.input_confirmed(SESSION_ID, "other")
+
+    def _start_while_reading() -> PaneScreen:
+        """応答の始まりを記録してから、応答中の表示がまだ無い画面を返却する。"""
+        sessions.record_event(
+            SESSION_ID, {"event": "prompt_submit", "claude_session_id": "c1"}, ctx
+        )
+        return IDLE_SCREEN
+
+    monkeypatch.setattr(claude_input, "read_screen", ignoring_args(_start_while_reading))
+    # 実行
+    result = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    # 検証
+    assert result.phase == "responding"
+
+
+def test_check_response_when_end_missed(ctx: SessionsContext) -> None:
+    """終わりのフックが届かなかった記録を修正する（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=True)
+    now = [0.0]
+    ctx.input_targets.responses = ResponseTracker(stall_timeout=70.0, clock=lambda: now[0])
+    first = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    now[0] = 71.0
+    # 実行
+    second = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    # 検証
+    assert (first.phase, second.phase) == ("responding", "idle")
+    assert _session(ctx).responding is False
+
+
+@pytest.mark.parametrize(
+    ("dead_reason", "alive"),
+    [
+        pytest.param(None, True, id="screen_timeout"),
+        pytest.param("pane_missing", False, id="no_pane"),
+        pytest.param("process_missing", False, id="no_process"),
+    ],
+)
+def test_check_response_when_unreadable(
+    ctx: SessionsContext,
+    screens: list[PaneScreen | str],
+    monkeypatch: pytest.MonkeyPatch,
+    dead_reason: str | None,
+    *,
+    alive: bool,
+) -> None:
+    """画面を参照できないことと、終わっていることを区別する（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=True)
+    before = _session(ctx)
+    screens[:] = ["時間切れ"]
+    monkeypatch.setattr(sessions, "_dead_reason", ignoring_args(lambda: dead_reason))
+    # 実行
+    result = sessions.check_response(ctx, WORKSPACE_ID, before)
+    # 検証
+    assert (result.screen, result.alive) == (None, alive)
+    assert _session(ctx) == before
+
+
+class FailingTmux(FakeTmux):
+    """決めた回数だけ例外を送出し、その後は FakeTmux と同じく回答する tmux の偽。"""
+
+    def __init__(self, log: list[tuple[object, ...]], errors: list[Exception]) -> None:
+        """送出する例外を順に持つ。"""
+        super().__init__(log)
+        self.errors = errors
+
+    @override
+    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+        """例外が残っていれば送出する。"""
+        if self.errors:
+            self.log.append(("tmux", list(args), stdin))
+            raise self.errors.pop(0)
+        return super().run(args, stdin)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(subprocess.TimeoutExpired(cmd="tmux", timeout=5), id="timeout"),
+        pytest.param(OSError("tmux が見つかりません"), id="os_error"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("responding", "expected"),
+    [pytest.param(False, "idle", id="idle"), pytest.param(True, "responding", id="responding")],
+)
+def test_check_response_when_tmux_timeout(
+    ctx: SessionsContext,
+    log: list[tuple[object, ...]],
+    error: Exception,
+    *,
+    responding: bool,
+    expected: str,
+) -> None:
+    """tmux の時間切れで例外を送出しない（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=responding)
+    ctx.tmux = FailingTmux(log, [error])
+    # 実行
+    result = sessions.check_response(ctx, WORKSPACE_ID, _session(ctx))
+    # 検証
+    assert (result.phase, result.screen, result.alive) == (expected, None, True)
+
+
+def _checks(
+    monkeypatch: pytest.MonkeyPatch, *phases: Literal["responding", "idle"]
+) -> list[SessionState]:
+    """`check_response` を、段階を順に返却する偽にし、呼ばれた時点の状態を記録する（最後の段階は繰り返す）。"""
+    remaining = list(phases)
+    called: list[SessionState] = []
+
+    def _check_response(
+        _ctx: ResidentContext, _workspace_id: str, current: SessionState
+    ) -> ResponseCheck:
+        """次の段階を返却する。"""
+        called.append(current)
+        phase = remaining.pop(0) if len(remaining) > 1 else remaining[0]
+        return ResponseCheck(phase=phase, screen=IDLE_SCREEN, alive=True)
+
+    monkeypatch.setattr(sessions, "check_response", _check_response)
+    return called
+
+
+def test_wait_last_write(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """応答の途中の間は待つ（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    called = _checks(monkeypatch, "responding", "responding", "idle")
+    # 実行
+    result = sessions._wait_last_write(ctx, WORKSPACE_ID, SESSION_ID)
+    # 検証
+    assert result is True
+    assert len(called) == 3
+
+
+def test_wait_last_write_when_exceeded(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """上限を過ぎたら running に戻す（正常系）。"""
+    # 準備
+    monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "0")
+    _write_session(ctx, status="stopping")
+    _checks(monkeypatch, "responding")
+    # 実行
+    result = sessions._wait_last_write(ctx, WORKSPACE_ID, SESSION_ID)
+    # 検証
+    assert result is False
+    current = _session(ctx)
+    assert (current.pending_write, current.status) == (True, "running")
+
+
+def test_wait_last_write_when_tmux_timeout(
+    ctx: SessionsContext, clock: FakeClock, log: list[tuple[object, ...]]
+) -> None:
+    """画面を参照できない間は待ちを続ける（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    ctx.tmux = FailingTmux(
+        log, [subprocess.TimeoutExpired(cmd="tmux", timeout=5), subprocess.TimeoutExpired(cmd="tmux", timeout=5)]
+    )
+    # 実行
+    result = sessions._wait_last_write(ctx, WORKSPACE_ID, SESSION_ID)
+    # 検証
+    assert result is True
+    assert clock.sleeps == 2
+
+
+class PasteTmux:
+    """貼り付けのコマンドの順を記録し、決めた結果を返却する tmux の偽。"""
+
+    def __init__(self, outcomes: dict[str, int | Exception]) -> None:
+        """サブコマンドごとの結果（既定 0）を持つ。"""
+        self.outcomes = outcomes
+        self.commands: list[list[str]] = []
+
+    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+        """サブコマンドを記録し、決めた結果を返却する。"""
+        del stdin
+        self.commands.append(args)
+        outcome = self.outcomes.get(args[0], 0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome, ""
+
+
+def test_paste() -> None:
+    """モードを解除してから貼って確定する（正常系）。"""
+    # 準備
+    tmux = PasteTmux({})
+    # 実行
+    sessions._paste(tmux, "%3", "本文")
+    # 検証
+    assert [args[0] for args in tmux.commands] == [
+        "copy-mode",
+        "load-buffer",
+        "paste-buffer",
+        "send-keys",
+    ]
+    assert tmux.commands[0] == ["copy-mode", "-q", "-t", "%3"]
+
+
+def test_paste_when_paste_buffer_timeout() -> None:
+    """貼り付けの時間切れの後も確定する（正常系）。"""
+    # 準備
+    tmux = PasteTmux({"paste-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=5)})
+    # 実行
+    sessions._paste(tmux, "%3", "本文")
+    # 検証
+    assert tmux.commands[-1] == ["send-keys", "-t", "%3", "Enter"]
+
+
+def test_paste_when_failed() -> None:
+    """失敗したら残りを呼ばない（異常系）。"""
+    # 準備
+    tmux = PasteTmux({"load-buffer": 1})
+    # 実行
+    with pytest.raises(ApiError, match="load-buffer") as caught:
+        sessions._paste(tmux, "%3", "本文")
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert [args[0] for args in tmux.commands] == ["copy-mode", "load-buffer"]

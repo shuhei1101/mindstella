@@ -143,8 +143,9 @@ def _run(
     home: str | None = None,
     config_dir: str | None = None,
     extra_env: dict[str, str] | None = None,
+    extra_input: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """システムの python3 でフックを呼ぶ。"""
+    """システムの python3 でフックを呼ぶ。extra_input は、フックの入力に加える値。"""
     python = shutil.which("python3", path=SYSTEM_PATH)
     assert python is not None
     env = {
@@ -164,7 +165,7 @@ def _run(
     env.update(extra_env or {})
     return subprocess.run(
         [python, str(HOOK_SCRIPT), event],
-        input=json.dumps({"session_id": "c-1", "source": source}),
+        input=json.dumps({"session_id": "c-1", "source": source, **(extra_input or {})}),
         env=env,
         capture_output=True,
         text=True,
@@ -352,3 +353,22 @@ def test_normal_when_changes_overflow(recorder: _Recorder) -> None:
     assert completed.returncode == 0, completed.stderr
     assert _context(completed) == OVERFLOW_RESUME["context"]
     assert "read_point" not in recorder.paths()
+
+
+def test_normal_when_interrupted(recorder: _Recorder) -> None:
+    """Interrupt の source・reason・prompt_id を送信する（正常系）。"""
+    # 実行
+    completed = _run(
+        "interrupt", recorder.port, source="user", extra_input={"reason": "stop", "prompt_id": "p1"}
+    )
+    # 検証
+    assert (completed.returncode, completed.stdout) == (0, "")
+    [(path, received)] = recorder.received
+    assert path == f"/_admin/sessions/{SESSION_ID}/events"
+    body = as_dict(received)
+    assert (body["event"], body["source"], body["reason"], body["prompt_id"]) == (
+        "interrupt",
+        "user",
+        "stop",
+        "p1",
+    )

@@ -8,19 +8,29 @@ import math
 import subprocess
 import threading
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 import claude_input
+import input_records
 import state
+from claude_input import InputPlan
+from claude_screen import PaneScreen, parse_screen
+from errors import SchemaMismatchError
 from fakes import ignoring_args
+from input_records import ChoiceSend, CommentSend, InputRecord, LastInput
 from state import SessionState
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from claude_screen import BoxState
+    from input_records import Send
+    from response_state import InputOutcome
 
 # 会話の記録の user の行に入る作業フォルダと、そのフォルダに該当する会話の記録のフォルダ名
 WORK_DIR = Path("/work/ws")
@@ -119,6 +129,48 @@ ENQUEUE_LINE = json.dumps({"type": "queue-operation", "operation": "enqueue"}) +
 DEQUEUE_LINE = json.dumps({"type": "queue-operation", "operation": "dequeue"}) + "\n"
 PARTIAL_USER_LINE = USER_LINE.rstrip("\n")
 
+# 入力欄の枠線
+BORDER = "─" * 40
+
+# 貼り付けの上限の秒数
+PASTE_TIMEOUT = 5.0
+
+
+def _screen(typed: str = "", *, visible: bool = True, in_mode: int = 0) -> str:
+    """入力欄に typed がある画面の、状態の行と描画を作る。visible が偽なら、入力欄の無い画面になる。"""
+    return f"{int(visible)} 2 {in_mode}\n会話\n{BORDER}\n❯\xa0{typed}\n{BORDER}\n  状態"
+
+
+def _screen_state(screen: PaneScreen | str) -> tuple[bool, int, bool] | None:
+    """画面のカーソルとモードの状態を返却する。理由の文字列なら None。"""
+    if isinstance(screen, str):
+        return None
+    return screen.cursor_visible, screen.cursor_row, screen.in_mode
+
+
+def _plan(text: str) -> Callable[[], InputPlan | None]:
+    """text を、記録なしで入力する内容を返却する関数を作る。"""
+    return lambda: InputPlan(text=text, record=None)
+
+
+def _record(
+    *, newlines: int, delivered: bool = False, prompt_id: str | None = None, interrupted: str | None = None
+) -> InputRecord:
+    """最後の入力の結果を決めた入力の状況を作る。"""
+    return InputRecord(
+        session="S-0123456789ab",
+        last_input=LastInput(
+            claude_session_id="c1",
+            sends=(CommentSend(id="TH-0-1"),),
+            newlines=newlines,
+            delivered=delivered,
+            prompt_id=prompt_id,
+        ),
+        interrupted_prompt_id=interrupted,
+        not_taken_count=0,
+        notified=frozenset(),
+    )
+
 
 def _target(tmp_path: Path) -> claude_input.InputTarget:
     """作業フォルダが `/work/ws`・設定のフォルダが tmp_path の下の送信先を作る。"""
@@ -190,13 +242,15 @@ class _Runner:
         responses: dict[tuple[str, ...], tuple[int, str]] | None = None,
         outcomes: dict[str, int | Exception] | None = None,
         on_call: Callable[[list[str]], None] | None = None,
+        screens: list[str] | None = None,
     ) -> None:
-        """コマンドごとの応答・tmux のサブコマンドごとの結果・呼ばれたときに動かす処理を受け取る。"""
+        """コマンドごとの応答・tmux のサブコマンドごとの結果・呼ばれたときに動かす処理・順に返却する画面を受け取る。"""
         self.commands: list[list[str]] = []
         self.kwargs: list[dict[str, object]] = []
         self._responses = ALIVE_RESPONSES if responses is None else responses
         self._outcomes = {} if outcomes is None else outcomes
         self._on_call = on_call
+        self._screens = [_screen()] if screens is None else list(screens)
 
     def __call__(self, command: list[str], **kwargs: object) -> subprocess.CompletedProcess[object]:
         """呼ばれた引数を記録し、決めた結果（終了コードと標準出力・例外）を返却する。"""
@@ -237,6 +291,9 @@ class _Runner:
         outcome = self._outcomes.get(command[3], 0)
         if isinstance(outcome, Exception):
             raise outcome
+        # 画面の参照: 次の画面（最後の画面は繰り返し返却する）
+        if "capture-pane" in command:
+            return outcome, self._screens.pop(0) if len(self._screens) > 1 else self._screens[0]
         return outcome, ""
 
     def tmux_subcommands(self) -> list[str]:
@@ -375,10 +432,14 @@ def test_enter_when_turn_prompt(
     # 準備
     passed: list[object] = []
 
-    def _enter_to_claude(*_args: object, **kwargs: object) -> bool:
-        """引き渡されたターンプロンプトを記録して真を返却する。"""
-        passed.append(kwargs["turn_prompt"])
-        return True
+    def _enter_to_claude(
+        _target: object, plan: Callable[[], InputPlan | None], **_kwargs: object
+    ) -> InputOutcome:
+        """引き渡された入力の文字列のうち、件数の行と見出しの後ろを記録する。"""
+        planned = plan()
+        assert planned is not None
+        passed.append(planned.text.partition("\n\n## ターンプロンプト\n\n")[2])
+        return "delivered"
 
     monkeypatch.setattr(claude_input, "enter_to_claude", _enter_to_claude)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
@@ -400,17 +461,16 @@ def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
     passed: list[tuple[threading.Lock | None, threading.Lock]] = []
 
     def _enter_to_claude(
-        target: claude_input.InputTarget | None,
-        count: int,
+        _target: object,
+        _plan: object,
         *,
-        choices: int = 0,
-        turn_prompt: str = "",
         pane_lock: threading.Lock | None,
         paste_lock: threading.Lock,
-    ) -> bool:
-        """引き渡された鍵を記録して偽を返却する。"""
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された鍵を記録して unconfirmed を返却する。"""
         passed.append((pane_lock, paste_lock))
-        return False
+        return "unconfirmed"
 
     monkeypatch.setattr(claude_input, "enter_to_claude", _enter_to_claude)
     targets = claude_input.InputTargets()
@@ -807,7 +867,12 @@ def test_paste_to_pane(tmp_path: Path) -> None:
     run = _Runner()
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=lambda: CLOCK_BEFORE
+        _target(tmp_path),
+        "x",
+        deadline=DEADLINE,
+        paste_lock=threading.Lock(),
+        run=run.binary,
+        clock=lambda: CLOCK_BEFORE,
     )
     # 検証
     assert result is None
@@ -858,7 +923,12 @@ def test_paste_to_pane_when_failed(
     run = _Runner(outcomes=outcomes)
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=lambda: clock_now
+        _target(tmp_path),
+        "x",
+        deadline=DEADLINE,
+        paste_lock=threading.Lock(),
+        run=run.binary,
+        clock=lambda: clock_now,
     )
     # 検証
     assert result is not None
@@ -866,97 +936,301 @@ def test_paste_to_pane_when_failed(
     assert run.tmux_subcommands() == expected_called
 
 
+@pytest.mark.parametrize(
+    "outcomes",
+    [
+        pytest.param({}, id="deadline_passed"),
+        pytest.param(
+            {"paste-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)}, id="paste_timeout"
+        ),
+    ],
+)
+def test_paste_to_pane_when_deadline_passed_after_paste(
+    tmp_path: Path, outcomes: dict[str, int | Exception]
+) -> None:
+    """貼った後に上限を過ぎても Enter を送信する（正常系）。"""
+    # 準備
+    fake = _FakeTime()
+
+    def _on_call(command: list[str]) -> None:
+        """`paste-buffer` を受けたら、打ち切りの時刻を過ぎる。"""
+        if command[3] == "paste-buffer":
+            fake.now = CLOCK_AFTER
+
+    run = _Runner(outcomes=outcomes, on_call=_on_call)
+    # 実行
+    result = claude_input.paste_to_pane(
+        _target(tmp_path),
+        "x",
+        deadline=DEADLINE,
+        paste_lock=threading.Lock(),
+        run=run.binary,
+        clock=fake.clock,
+    )
+    # 検証
+    assert result is None
+    assert run.tmux_subcommands() == ["load-buffer", "paste-buffer", "send-keys"]
+    assert run.kwargs_of("send-keys")["timeout"] == claude_input.ENTER_DEADLINE_SEC
+
+
+def test_paste_to_pane_lock(tmp_path: Path) -> None:
+    """Enter の送信では貼り付けの鍵を持たない（正常系）。"""
+    # 準備
+    paste_lock = threading.Lock()
+    held: list[tuple[str, bool]] = []
+    run = _Runner(on_call=lambda command: held.append((command[3], paste_lock.locked())))
+    # 実行
+    claude_input.paste_to_pane(
+        _target(tmp_path),
+        "x",
+        deadline=DEADLINE,
+        paste_lock=paste_lock,
+        run=run.binary,
+        clock=lambda: CLOCK_BEFORE,
+    )
+    # 検証
+    assert held == [("load-buffer", True), ("paste-buffer", True), ("send-keys", False)]
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "expected"),
+    [
+        pytest.param({}, None, id="success"),
+        pytest.param({"send-keys": 1}, "tmux send-keys: 終了コード 1", id="exit_code"),
+        pytest.param(
+            {"send-keys": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)}, "時間切れ", id="timeout"
+        ),
+    ],
+)
+def test_press_enter(
+    tmp_path: Path, outcomes: dict[str, int | Exception], expected: str | None
+) -> None:
+    """Enter だけを送信する（正常系）。"""
+    # 準備
+    run = _Runner(outcomes=outcomes)
+    # 実行
+    result = claude_input.press_enter(_target(tmp_path), run=run.binary)
+    # 検証
+    assert result == expected
+    assert run.commands == [["tmux", "-S", "/s", "send-keys", "-t", "%3", "Enter"]]
+
+
+@pytest.mark.parametrize(
+    ("screen", "outcomes", "expected"),
+    [
+        pytest.param(_screen(), {}, (True, 2, False), id="success"),
+        pytest.param(_screen(), {"display-message": 1}, None, id="exit_code"),
+        pytest.param(
+            _screen(),
+            {"display-message": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)},
+            None,
+            id="timeout",
+        ),
+        pytest.param("壊れた行\n", {}, None, id="broken"),
+    ],
+)
+def test_read_screen(
+    screen: str, outcomes: dict[str, int | Exception], expected: tuple[bool, int, bool] | None
+) -> None:
+    """1 回の呼び出しで参照する（正常系）。"""
+    # 準備
+    run = _Runner(outcomes=outcomes, screens=[screen])
+    # 実行
+    result = claude_input.read_screen(
+        SOCKET, PANE, deadline=DEADLINE, run=run.text, clock=lambda: CLOCK_BEFORE
+    )
+    # 検証
+    assert _screen_state(result) == expected
+    assert len(run.commands) == 1
+
+
+@pytest.mark.parametrize(
+    ("screen", "expected"),
+    [
+        pytest.param(_screen(), "empty", id="empty"),
+        pytest.param(_screen("\x1b[2mTry something\x1b[0m"), "empty", id="faint_hint"),
+        pytest.param(_screen(INPUT_TEXT_2), "notice", id="comments"),
+        pytest.param(
+            _screen("[mindstella] ユーザーからの案の選択が 1 件届きました。再読み込みしてください。"),
+            "notice",
+            id="choices",
+        ),
+        pytest.param(
+            _screen(
+                "[mindstella] ユーザーからのコメントが 2 件と案の選択が 1 件届きました。再読み込みしてください。"
+            ),
+            "notice",
+            id="mixed",
+        ),
+        pytest.param(
+            _screen("[mindstella] ユーザーからのコメントが 2 件\n  届きました。再読み込みしてください。"),
+            "notice",
+            id="wrapped",
+        ),
+        pytest.param(_screen(f"{INPUT_TEXT_2} 追記"), "draft", id="notice_with_text"),
+        pytest.param(_screen("あとで書く"), "draft", id="draft"),
+        pytest.param(_screen(visible=False), "dialog", id="dialog"),
+    ],
+)
+def test_classify_input(screen: str, expected: BoxState) -> None:
+    """画面と記録から分類する（正常系）。"""
+    # 実行
+    result = claude_input.classify_input(parse_screen(screen), None)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        pytest.param(None, "draft", id="no_record"),
+        pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+        pytest.param(
+            _record(newlines=4, delivered=True, prompt_id="p1", interrupted="p1"), "notice", id="interrupted"
+        ),
+        pytest.param(_record(newlines=4, delivered=True), "draft", id="delivered"),
+        pytest.param(_record(newlines=5), "draft", id="other_lines"),
+    ],
+)
+def test_classify_input_when_collapsed(record: InputRecord | None, expected: BoxState) -> None:
+    """省略された通知を記録で見分ける（正常系）。"""
+    # 準備
+    screen = parse_screen(_screen("[Pasted text #1 +4 lines]"))
+    # 実行
+    result = claude_input.classify_input(screen, record)
+    # 検証
+    assert result == expected
+
+
+def _user_row(prompt_id: str, content: object) -> dict[str, object]:
+    """応答の ID を持つ、会話の記録の user の行を作る。"""
+    return {"type": "user", "promptId": prompt_id, "message": {"role": "user", "content": content}}
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        pytest.param([_user_row("p1", INPUT_TEXT_2)], "p1", id="waiting"),
+        pytest.param(
+            [
+                _user_row("p0", "前の依頼"),
+                {"type": "queue-operation", "operation": "enqueue", "content": INPUT_TEXT_2},
+                {"type": "queue-operation", "operation": "dequeue"},
+                _user_row("p1", INPUT_TEXT_2),
+            ],
+            "p1",
+            id="dequeued",
+        ),
+        pytest.param(
+            [
+                {"type": "queue-operation", "operation": "enqueue", "content": INPUT_TEXT_2},
+                _user_row("p0", [{"type": "tool_result", "content": "結果"}]),
+                {"type": "queue-operation", "operation": "remove"},
+                {"type": "attachment", "attachment": {"type": "queued_command", "prompt": INPUT_TEXT_2}},
+            ],
+            "p0",
+            id="taken_while_responding",
+        ),
+        pytest.param(
+            [
+                _user_row("p0", [{"type": "tool_result", "content": "結果"}]),
+                {"type": "queue-operation", "operation": "enqueue", "content": INPUT_TEXT_2},
+            ],
+            None,
+            id="queued",
+        ),
+        pytest.param(
+            [_user_row("p1", f'<pasted_content id="a1">\n{INPUT_TEXT_2}\n\n本文\n</pasted_content>')],
+            "p1",
+            id="pasted_content",
+        ),
+    ],
+)
+def test_find_notice_prompt_id(rows: list[dict[str, object]], expected: str | None) -> None:
+    """応答の始まり方ごとに求める（正常系）。"""
+    # 実行
+    result = claude_input.find_notice_prompt_id(rows)
+    # 検証
+    assert result == expected
+
+
+def _enter(
+    target: claude_input.InputTarget | None,
+    run: _Runner,
+    fake: _FakeTime,
+    *,
+    text: str = INPUT_TEXT_2,
+    pane_lock: threading.Lock | None = None,
+    paste_lock: threading.Lock | None = None,
+    sleep: Callable[[float], None] | None = None,
+    on_judged: Callable[[BoxState], None] | None = None,
+    on_entering: Callable[[dict[Path, int]], None] | None = None,
+    on_enter_failed: Callable[[], None] | None = None,
+) -> InputOutcome:
+    """偽のコマンドと時計で enter_to_claude を呼ぶ。省いた鍵は新規に作る。"""
+    return claude_input.enter_to_claude(
+        target,
+        _plan(text),
+        pane_lock=pane_lock or threading.Lock(),
+        paste_lock=paste_lock or threading.Lock(),
+        paste_timeout=PASTE_TIMEOUT,
+        on_judged=on_judged,
+        on_entering=on_entering,
+        on_enter_failed=on_enter_failed,
+        run=run,
+        clock=fake.clock,
+        sleep=sleep or fake.sleep,
+        proc_dir=NO_PROC_DIR,
+    )
+
+
+def _deliver_on_enter(tmp_path: Path, content: str) -> Callable[[list[str]], None]:
+    """`send-keys` を受けたら、content を本文に持つ user の行を会話の記録へ追記する関数を返却する。"""
+    line = json.dumps(
+        {"type": "user", "cwd": "/work/ws", "message": {"role": "user", "content": content}},
+        ensure_ascii=False,
+    )
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` のときだけ追記する。"""
+        if command[0] == "tmux" and command[3] == "send-keys":
+            _append_jsonl(_work_folder(tmp_path) / "session.jsonl", f"{line}\n")
+
+    return _on_call
+
+
 def test_enter_to_claude(tmp_path: Path) -> None:
     """貼った後に会話の記録に入れば真（正常系）。"""
     # 準備
-    transcript = _work_folder(tmp_path) / "session.jsonl"
-
-    def _on_call(command: list[str]) -> None:
-        """`send-keys` を受けたら、入力した文字列の user の行を会話の記録へ追記する。"""
-        if command[0] == "tmux" and command[3] == "send-keys":
-            _append_jsonl(
-                transcript,
-                json.dumps(
-                    {
-                        "type": "user",
-                        "cwd": "/work/ws",
-                        "message": {"role": "user", "content": INPUT_TEXT_2},
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n",
-            )
-
-    run = _Runner(on_call=_on_call)
-    fake = _FakeTime()
+    run = _Runner(on_call=_deliver_on_enter(tmp_path, INPUT_TEXT_2))
     # 実行
-    result = claude_input.enter_to_claude(
-        _target(tmp_path),
-        2,
-        pane_lock=threading.Lock(),
-        paste_lock=threading.Lock(),
-        run=run,
-        clock=fake.clock,
-        sleep=fake.sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(_target(tmp_path), run, _FakeTime())
     # 検証
-    assert result is True
+    assert result == "delivered"
     assert run.kwargs_of("load-buffer")["input"] == INPUT_BYTES_2
 
 
 def test_enter_to_claude_when_turn_prompt(tmp_path: Path) -> None:
     """ターンプロンプトを含む入力を 1 回で貼り、件数の行で届いたかを判定する（正常系）。"""
     # 準備
-    transcript = _work_folder(tmp_path) / "session.jsonl"
-    count_line = "[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。"
-    line = json.dumps(
-        {"type": "user", "cwd": "/work/ws", "message": {"role": "user", "content": count_line}}, ensure_ascii=False
-    )
-
-    def _on_call(command: list[str]) -> None:
-        """`send-keys` を受けたら、件数の行のみを含む user の行を会話の記録へ追記する。"""
-        if command[0] == "tmux" and command[3] == "send-keys":
-            _append_jsonl(transcript, f"{line}\n")
-
-    run = _Runner(on_call=_on_call)
-    fake = _FakeTime()
+    text = f"{INPUT_TEXT_2}\n\n## ターンプロンプト\n\n一行目\n二行目"
+    run = _Runner(on_call=_deliver_on_enter(tmp_path, INPUT_TEXT_2))
     # 実行
-    result = claude_input.enter_to_claude(
-        _target(tmp_path),
-        2,
-        turn_prompt="一行目\n二行目",
-        pane_lock=threading.Lock(),
-        paste_lock=threading.Lock(),
-        run=run,
-        clock=fake.clock,
-        sleep=fake.sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(_target(tmp_path), run, _FakeTime(), text=text)
     # 検証
-    assert result is True
+    assert result == "delivered"
     assert run.tmux_subcommands().count("load-buffer") == 1
-    assert run.kwargs_of("load-buffer")["input"] == f"{count_line}\n\n## ターンプロンプト\n\n一行目\n二行目".encode()
+    assert run.kwargs_of("load-buffer")["input"] == text.encode()
 
 
 def test_enter_to_claude_when_outside_tmux() -> None:
     """送信先が無ければ ps・tmux を呼ばずに偽（正常系）。"""
     # 準備
     run = _Runner()
-    fake = _FakeTime()
     # 実行
-    result = claude_input.enter_to_claude(
-        None,
-        2,
-        pane_lock=None,
-        paste_lock=threading.Lock(),
-        run=run,
-        clock=fake.clock,
-        sleep=fake.sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(None, run, _FakeTime())
     # 検証
-    assert result is False
+    assert result == "ended"
     assert run.commands == []
 
 
@@ -966,21 +1240,11 @@ def test_enter_to_claude_when_session_ended(
     """宛先のセッションが終わっていれば貼らずに偽（異常系）。"""
     # 準備
     run = _Runner(responses={**ALIVE_RESPONSES, LSTART_KEY: (1, "")})
-    fake = _FakeTime()
     caplog.set_level(logging.WARNING)
     # 実行
-    result = claude_input.enter_to_claude(
-        _target(tmp_path),
-        2,
-        pane_lock=threading.Lock(),
-        paste_lock=threading.Lock(),
-        run=run,
-        clock=fake.clock,
-        sleep=fake.sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(_target(tmp_path), run, _FakeTime())
     # 検証
-    assert result is False
+    assert result == "ended"
     assert "WARNING" in caplog.text
     assert "Claude Code のプロセス" in caplog.text
     assert "load-buffer" not in run.tmux_subcommands()
@@ -995,18 +1259,9 @@ def test_enter_to_claude_when_paste_failed(
     fake = _FakeTime()
     caplog.set_level(logging.WARNING)
     # 実行
-    result = claude_input.enter_to_claude(
-        _target(tmp_path),
-        2,
-        pane_lock=threading.Lock(),
-        paste_lock=threading.Lock(),
-        run=run,
-        clock=fake.clock,
-        sleep=fake.sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(_target(tmp_path), run, fake)
     # 検証
-    assert result is False
+    assert result == "failed"
     assert "WARNING" in caplog.text
     assert "paste-buffer" in caplog.text
     assert fake.sleeps == []
@@ -1029,18 +1284,9 @@ def test_enter_to_claude_when_not_delivered(
 
     caplog.set_level(logging.WARNING)
     # 実行
-    result = claude_input.enter_to_claude(
-        _target(tmp_path),
-        2,
-        pane_lock=threading.Lock(),
-        paste_lock=paste_lock,
-        run=run,
-        clock=fake.clock,
-        sleep=_sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(_target(tmp_path), run, fake, paste_lock=paste_lock, sleep=_sleep)
     # 検証
-    assert result is False
+    assert result == "unconfirmed"
     assert sum(fake.sleeps) <= claude_input.CONFIRM_DEADLINE_SEC
     assert "WARNING" in caplog.text
     assert held_while_sleeping
@@ -1059,26 +1305,17 @@ def test_enter_to_claude_when_paste_slow(tmp_path: Path) -> None:
 
     run = _Runner(on_call=_on_call)
     # 実行
-    result = claude_input.enter_to_claude(
-        _target(tmp_path),
-        2,
-        pane_lock=threading.Lock(),
-        paste_lock=threading.Lock(),
-        run=run,
-        clock=fake.clock,
-        sleep=fake.sleep,
-        proc_dir=NO_PROC_DIR,
-    )
+    result = _enter(_target(tmp_path), run, fake)
     # 検証
-    assert result is False
+    assert result == "unconfirmed"
     assert math.isclose(math.fsum(fake.sleeps), claude_input.CONFIRM_DEADLINE_SEC)
 
 
 def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
     """同時の入力を重ねない（正常系）。"""
-    # 準備（ペインで直に Claude Code を動かした宛先にして、1 回の入力の呼び出しを 5 つにする）
+    # 準備（ペインで直に Claude Code を動かした宛先にして、1 回の入力の呼び出しを 6 つにする）
     target = _target(tmp_path)
-    lock = threading.Lock()
+    pane_lock = threading.Lock()
     paste_lock = threading.Lock()
     fake = _FakeTime()
     owners: list[int] = []
@@ -1096,49 +1333,633 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
 
     run = _Runner(responses=DIRECT_RESPONSES, on_call=_on_call)
 
-    def _first() -> None:
-        """先に入力する。"""
-        claude_input.enter_to_claude(
-            target,
-            2,
-            pane_lock=lock,
-            paste_lock=paste_lock,
-            run=run,
-            clock=fake.clock,
-            sleep=fake.sleep,
-            proc_dir=NO_PROC_DIR,
-        )
-
     def _second() -> None:
         """先の入力が始まった後に入力する。"""
         first_call_started.wait(timeout=5)
         second_about_to_call.set()
-        claude_input.enter_to_claude(
-            target,
-            2,
-            pane_lock=lock,
-            paste_lock=paste_lock,
-            run=run,
-            clock=fake.clock,
-            sleep=fake.sleep,
-            proc_dir=NO_PROC_DIR,
-        )
+        _enter(target, run, fake, pane_lock=pane_lock, paste_lock=paste_lock)
 
-    threads = [threading.Thread(target=_first), threading.Thread(target=_second)]
+    threads = [
+        threading.Thread(target=lambda: _enter(target, run, fake, pane_lock=pane_lock, paste_lock=paste_lock)),
+        threading.Thread(target=_second),
+    ]
     # 実行
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join(timeout=10)
-    # 検証（ps・display-message・3 つの tmux のコマンドの 5 つずつが、スレッドごとにまとまる）
-    assert len(owners) == 10
-    assert len(set(owners[:5])) == 1
-    assert len(set(owners[5:])) == 1
-    assert owners[0] != owners[5]
+    # 検証（ps・display-message・画面の参照・3 つの tmux のコマンドの 6 つずつが、スレッドごとにまとまる）
+    assert len(owners) == 12
+    assert len(set(owners[:6])) == 1
+    assert len(set(owners[6:])) == 1
+    assert owners[0] != owners[6]
+
+
+def test_enter_to_claude_when_in_mode(tmp_path: Path) -> None:
+    """モードを解除してから貼る（正常系）。"""
+    # 準備
+    run = _Runner(
+        screens=[_screen(in_mode=1), _screen()], on_call=_deliver_on_enter(tmp_path, INPUT_TEXT_2)
+    )
+    # 実行
+    result = _enter(_target(tmp_path), run, _FakeTime())
+    # 検証
+    assert result == "delivered"
+    called = run.tmux_subcommands()
+    assert called.count("copy-mode") == 1
+    assert called.index("copy-mode") < called.index("load-buffer")
+    assert ["tmux", "-S", "/s", "copy-mode", "-q", "-t", "%3"] in run.commands
+
+
+def test_enter_to_claude_when_notice_remains(tmp_path: Path) -> None:
+    """残った通知は Enter だけで確定する（正常系）。"""
+    # 準備
+    remaining = "[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。"
+    run = _Runner(screens=[_screen(remaining)], on_call=_deliver_on_enter(tmp_path, remaining))
+    # 実行
+    result = _enter(_target(tmp_path), run, _FakeTime())
+    # 検証
+    assert result == "delivered"
+    called = run.tmux_subcommands()
+    assert "load-buffer" not in called
+    assert called.count("send-keys") == 1
+
+
+@pytest.mark.parametrize(
+    ("screen", "outcomes", "expected", "judged"),
+    [
+        pytest.param(_screen("あとで書く"), {}, "draft", ["draft"], id="draft"),
+        pytest.param(_screen(visible=False), {}, "dialog", ["dialog"], id="dialog"),
+        pytest.param(_screen(), {"display-message": 1}, "failed", [], id="unreadable"),
+    ],
+)
+def test_enter_to_claude_when_blocked(
+    tmp_path: Path,
+    screen: str,
+    outcomes: dict[str, int | Exception],
+    expected: InputOutcome,
+    judged: list[str],
+) -> None:
+    """入力できない画面では何も送信しない（正常系）。"""
+    # 準備
+    run = _Runner(screens=[screen], outcomes=outcomes)
+    states: list[str] = []
+    entering: list[object] = []
+    # 実行
+    result = _enter(
+        _target(tmp_path), run, _FakeTime(), on_judged=states.append, on_entering=entering.append
+    )
+    # 検証
+    assert result == expected
+    assert states == judged
+    assert entering == []
+    assert "load-buffer" not in run.tmux_subcommands()
+    assert "send-keys" not in run.tmux_subcommands()
+
+
+def test_enter_to_claude_when_plan_changed(tmp_path: Path) -> None:
+    """鍵を待つ間に状況が変われば入力しない（正常系）。"""
+    # 準備
+    run = _Runner()
+    pane_lock = threading.Lock()
+    planned: list[bool] = []
+    results: list[InputOutcome] = []
+
+    def _changed_plan() -> None:
+        """入力しないと決め、呼ばれた時点で鍵を持っているかを記録する。"""
+        planned.append(pane_lock.locked())
+
+    def _call() -> None:
+        """鍵を待ってから入力する。"""
+        results.append(
+            claude_input.enter_to_claude(
+                _target(tmp_path),
+                _changed_plan,
+                pane_lock=pane_lock,
+                paste_lock=threading.Lock(),
+                paste_timeout=PASTE_TIMEOUT,
+                run=run,
+            )
+        )
+
+    thread = threading.Thread(target=_call)
+    # 実行
+    with pane_lock:
+        thread.start()
+        time.sleep(0.1)
+        before = list(planned)
+    thread.join(timeout=5)
+    # 検証
+    assert before == []
+    assert planned == [True]
+    assert results == ["skipped"]
+    assert run.commands == []
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "expected"),
+    [
+        pytest.param({}, ["entering", "send-keys"], id="success"),
+        pytest.param({"send-keys": 1}, ["entering", "send-keys", "failed"], id="exit_code"),
+        pytest.param(
+            {"send-keys": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)},
+            ["entering", "send-keys"],
+            id="timeout",
+        ),
+    ],
+)
+def test_enter_to_claude_when_entering(
+    tmp_path: Path, outcomes: dict[str, int | Exception], expected: list[str]
+) -> None:
+    """Enter の送信の直前に記録し、失敗したら取り消す（正常系）。"""
+    # 準備
+    events: list[str] = []
+
+    def _on_entering(_sizes: dict[Path, int]) -> None:
+        """Enter を送信する直前に呼ばれた順を記録する。"""
+        events.append("entering")
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けた順を記録する。"""
+        if command[0] == "tmux" and command[3] == "send-keys":
+            events.append("send-keys")
+
+    run = _Runner(outcomes=outcomes, on_call=_on_call)
+    # 実行
+    _enter(
+        _target(tmp_path),
+        run,
+        _FakeTime(),
+        on_entering=_on_entering,
+        on_enter_failed=lambda: events.append("failed"),
+    )
+    # 検証
+    assert events == expected
 
 
 # MindStella のセッションのワークスペースの ID
 MINDSTELLA_WORKSPACE = "mindstella-家計簿-3f2a9c"
+
+# MindStella のセッションの ID
+SESSION_ID = "S-0123456789ab"
+
+# 取り込んでいない送信（コメント 2 件と案の選択 1 件）
+SENDS: tuple[Send, ...] = (
+    CommentSend(id="TH-1-1"),
+    CommentSend(id="TH-2-1"),
+    ChoiceSend(decision="D-1", at="2026-12-27T04:23:00+00:00"),
+)
+
+
+@dataclass
+class _Managed:
+    """状態のフォルダに起動中の MindStella のセッションを持つワークスペースと、宛先の台帳。"""
+
+    state_root: Path
+    folder: Path
+    targets: claude_input.InputTargets
+    sends: tuple[Send, ...] = SENDS
+
+    def write_session(self, **changes: object) -> None:
+        """MindStella のセッションを書き込む。"""
+        written = SessionState(
+            session=SESSION_ID,
+            status="running",
+            pane=PANE,
+            pid=CLAUDE_PID,
+            pid_started_at=STARTED_AT,
+            socket=SOCKET,
+            started_at="2026-11-15T00:00:00+00:00",
+            claude_session_id="c1",
+        ).replace(**changes)
+        state.update_session(self.state_root, MINDSTELLA_WORKSPACE, lambda _current: written)
+
+    def session(self) -> SessionState:
+        """今の MindStella のセッションを返却する。"""
+        current = state.read_session(self.state_root, MINDSTELLA_WORKSPACE)
+        assert current is not None
+        return current
+
+    def record(self) -> InputRecord | None:
+        """今の入力の状況を返却する。"""
+        return input_records.read_input_record(self.state_root, MINDSTELLA_WORKSPACE, self.session())
+
+    def write_record(self, *records: InputRecord) -> None:
+        """入力の状況を順に書き込む（無ければ書き込まない）。"""
+        for record in records:
+            input_records.update_input_record(
+                self.state_root,
+                MINDSTELLA_WORKSPACE,
+                self.session(),
+                lambda _record, value=record: value,
+            )
+
+    def observe(self) -> str:
+        """応答していない画面での、応答の段階を返却する。"""
+        return self.targets.responses.observe(
+            SESSION_ID, recorded=lambda: self.session().responding, showing=False
+        )
+
+
+@pytest.fixture
+def managed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Managed:
+    """取り込んでいない送信が 3 件ある、起動中の MindStella のセッション。"""
+    folder = tmp_path / "ws"
+    folder.mkdir()
+    prepared = _Managed(
+        state_root=tmp_path / "state",
+        folder=folder,
+        targets=claude_input.InputTargets(
+            state_root=tmp_path / "state", workspace_id=lambda _root: MINDSTELLA_WORKSPACE
+        ),
+    )
+    prepared.write_session()
+    monkeypatch.setattr(input_records, "pending_sends", ignoring_args(lambda: prepared.sends))
+    monkeypatch.setattr(claude_input, "is_session_alive", ignoring_args(lambda: None))
+    monkeypatch.setattr(claude_input, "CONFIRM_DEADLINE_SEC", 0.0)
+    return prepared
+
+
+def _use_runner(monkeypatch: pytest.MonkeyPatch, run: _Runner) -> None:
+    """claude_input の関数が既定で使用する `subprocess.run` を、偽に差し替える。"""
+    original = claude_input.enter_to_claude
+    monkeypatch.setattr(claude_input, "enter_to_claude", partial(original, run=run))
+
+
+def _entering(
+    outcome: InputOutcome, judged: BoxState | None = "empty", *, enters: bool = True
+) -> Callable[..., InputOutcome]:
+    """画面の分類・Enter の送信の直前の関数を呼び、決めた結果を返却する enter_to_claude の偽を作る。"""
+
+    def _enter_to_claude(
+        _target: object,
+        plan: Callable[[], object],
+        *,
+        on_judged: Callable[[BoxState], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        **_kwargs: object,
+    ) -> InputOutcome:
+        """引き渡された関数を、入力の順に呼ぶ。"""
+        plan()
+        if on_judged is not None and judged is not None:
+            on_judged(judged)
+        if on_entering is not None and enters:
+            on_entering({})
+        return outcome
+
+    return _enter_to_claude
+
+
+@pytest.mark.parametrize(
+    ("is_managed", "recorded"), [pytest.param(True, True, id="managed"), pytest.param(False, False, id="remembered")]
+)
+def test_enter_when_mindstella_session(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, *, is_managed: bool, recorded: bool
+) -> None:
+    """MindStella のセッションでは入力の状況を記録する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    other = claude_input.InputTargets()
+    other.remember(managed.folder, _tmux_session(PANE))
+    targets = {True: managed.targets, False: other}[is_managed]
+    # 実行
+    result = targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert result is True
+    assert (managed.record() is not None) is recorded
+
+
+@pytest.mark.parametrize(
+    ("name", "error"),
+    [
+        pytest.param("pending_sends", SchemaMismatchError(["threads.yaml: 壊れている"]), id="sends"),
+        pytest.param("read_input_record", ValueError("壊れている"), id="record"),
+    ],
+)
+def test_enter_when_records_unreadable(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+    error: Exception,
+) -> None:
+    """記録を参照できなくても入力を続ける（異常系）。"""
+    # 準備
+    def _raise(*_args: object) -> None:
+        """記録を参照できない。"""
+        raise error
+
+    managed.write_record(_record(newlines=9))
+    before = state.read_input_watch(managed.state_root, MINDSTELLA_WORKSPACE)
+    monkeypatch.setattr(input_records, name, _raise)
+    run = _Runner()
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert result is False
+    assert "send-keys" in run.tmux_subcommands()
+    assert "mindstella.input_record.read_failed" in caplog.text
+    assert state.read_input_watch(managed.state_root, MINDSTELLA_WORKSPACE) == before
+
+
+def test_retry(managed: _Managed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """件数を数え直して入力する（正常系）。"""
+    # 準備
+    run = _Runner()
+    _use_runner(monkeypatch, run)
+    record = input_records.reset_for_sends(None, managed.session(), SENDS)
+    managed.write_record(record)
+    # 実行
+    result = managed.targets.retry(managed.folder, record)
+    # 検証
+    assert result == "unconfirmed"
+    assert run.kwargs_of("load-buffer")["input"] == (
+        "[mindstella] ユーザーからのコメントが 2 件と案の選択が 1 件届きました。再読み込みしてください。"
+    ).encode()
+
+
+def _delivered(managed: _Managed) -> None:
+    """待つ間に、別の入力が通知を届ける。"""
+    record = managed.record()
+    assert record is not None
+    managed.write_record(replace(record, last_input=replace(record.last_input, delivered=True)))
+
+
+def _taken(managed: _Managed) -> None:
+    """待つ間に、送信が取り込まれる。"""
+    managed.sends = ()
+
+
+def _responding(managed: _Managed) -> None:
+    """待つ間に、応答が始まる。"""
+    managed.write_session(responding=True)
+
+
+def _confirmed(managed: _Managed) -> None:
+    """待つ間に、別の入力が確定される。"""
+    managed.targets.responses.input_confirmed(SESSION_ID, "notice")
+
+
+def _closing(managed: _Managed) -> None:
+    """待つ間に、クローズ待ちになる。"""
+    managed.write_session(close_pending=True)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(_delivered, id="delivered"),
+        pytest.param(_taken, id="taken"),
+        pytest.param(_responding, id="responding"),
+        pytest.param(_confirmed, id="confirmed"),
+        pytest.param(_closing, id="closing"),
+    ],
+)
+def test_retry_when_changed_while_waiting(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, change: Callable[[_Managed], None]
+) -> None:
+    """鍵を待つ間に状況が変われば入力しない（正常系）。"""
+    # 準備
+    run = _Runner()
+    _use_runner(monkeypatch, run)
+    record = input_records.reset_for_sends(None, managed.session(), SENDS)
+    managed.write_record(record)
+    results: list[InputOutcome] = []
+    thread = threading.Thread(
+        target=lambda: results.append(managed.targets.retry(managed.folder, record))
+    )
+    # 実行
+    with managed.targets.pane_lock(SOCKET, PANE):
+        thread.start()
+        # 見回りのスレッドが鍵を待ち始める猶予
+        time.sleep(0.1)
+        change(managed)
+    thread.join(timeout=5)
+    # 検証
+    assert results == ["skipped"]
+    assert run.tmux_subcommands() == []
+
+
+@pytest.mark.parametrize(
+    ("screen", "expected", "keys"),
+    [
+        pytest.param(_screen(), "unconfirmed", 1, id="empty"),
+        pytest.param(_screen(INPUT_TEXT_2), "draft", 0, id="notice"),
+    ],
+)
+def test_enter_text(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    screen: str,
+    expected: InputOutcome,
+    keys: int,
+) -> None:
+    """空の入力欄にだけ入力する（正常系）。"""
+    # 準備
+    run = _Runner(screens=[screen])
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.enter_text(managed.folder, "同じ ID の項目")
+    # 検証
+    assert result == expected
+    assert run.tmux_subcommands().count("send-keys") == keys
+    assert managed.record() is None
+    # ほかの入力として記録するため、通知が届いた扱いにならない
+    assert managed.targets.responses.response_started(SESSION_ID) == {1: "other", 0: None}[keys]
+
+
+@pytest.mark.parametrize(
+    ("judged", "outcome", "enters", "newlines", "delivered", "started"),
+    [
+        pytest.param("empty", "delivered", True, 4, True, "notice", id="empty"),
+        pytest.param("notice", "unconfirmed", True, 9, False, "notice", id="notice"),
+        pytest.param("draft", "draft", False, 9, False, None, id="draft"),
+    ],
+)
+def test_enter_recorded(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    judged: BoxState,
+    outcome: InputOutcome,
+    *,
+    enters: bool,
+    newlines: int,
+    delivered: bool,
+    started: str | None,
+) -> None:
+    """画面の状態ごとに記録する（正常系）。"""
+    # 準備（ターンプロンプト 1 行で、改行が 4 つの文字列になる）
+    _write_prompt(managed.folder / ".mindstella" / "turn-prompts.md", "一行目")
+    managed.write_record(_record(newlines=9, delivered=True))
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=enters))
+    # 実行
+    managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    record = managed.record()
+    assert record is not None
+    assert record.last_input.newlines == newlines
+    assert record.last_input.delivered is delivered
+    assert record.last_input.sends == SENDS
+    assert managed.targets.responses.response_started(SESSION_ID) == started
+
+
+def test_enter_recorded_when_write_failed(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """記録の失敗で入力を止めない（異常系）。"""
+    # 準備
+    def _raise(*_args: object) -> None:
+        """記録を書き込めない。"""
+        msg = "書き込めません"
+        raise OSError(msg)
+
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    monkeypatch.setattr(input_records, "update_input_record", _raise)
+    # 実行
+    result = managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert result is True
+    assert "mindstella.input_record.write_failed" in caplog.text
+
+
+def _keep(_managed: _Managed) -> None:
+    """Enter の送信中に、何も起きない。"""
+
+
+def _start_response(managed: _Managed) -> None:
+    """Enter の送信中に、応答の始まりが届く。"""
+    managed.targets.responses.response_started(SESSION_ID)
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "during", "after"),
+    [
+        pytest.param({}, _keep, "responding", id="success"),
+        pytest.param({"send-keys": 1}, _keep, "idle", id="exit_code"),
+        pytest.param({}, _start_response, "idle", id="started_while_entering"),
+    ],
+)
+def test_enter_recorded_when_entering(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    outcomes: dict[str, int | Exception],
+    during: Callable[[_Managed], None],
+    after: str,
+) -> None:
+    """Enter の送信中も応答の途中と判定する（正常系）。"""
+    # 準備
+    observed: list[str] = []
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けた時点の応答の段階を記録する。"""
+        if command[3] == "send-keys":
+            observed.append(managed.observe())
+            during(managed)
+
+    _use_runner(monkeypatch, _Runner(outcomes=outcomes, on_call=_on_call))
+    # 実行
+    managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert observed == ["responding"]
+    assert managed.observe() == after
+
+
+@pytest.mark.parametrize(
+    ("enters", "known", "expected", "reads"),
+    [
+        pytest.param(True, None, "p1", 1, id="position"),
+        pytest.param(False, None, None, 0, id="no_position"),
+        pytest.param(True, "p0", "p0", 0, id="known"),
+    ],
+)
+def test_resolve_prompt_id(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    enters: bool,
+    known: str | None,
+    expected: str | None,
+    reads: int,
+) -> None:
+    """位置がある場合だけ求める（正常系）。"""
+    # 準備
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered", enters=enters))
+    managed.targets.enter(managed.folder, 2, choices=1)
+    record = managed.record()
+    assert record is not None
+    managed.write_record(replace(record, last_input=replace(record.last_input, prompt_id=known)))
+    read: list[object] = []
+
+    def _read_appended(folders: list[Path], _sizes: object) -> list[dict[str, object]]:
+        """参照したことを記録し、通知を処理した応答の行を返却する。"""
+        read.append(folders)
+        return [_user_row("p1", INPUT_TEXT_2)]
+
+    monkeypatch.setattr(claude_input, "read_appended", _read_appended)
+    # 実行
+    managed.targets.resolve_prompt_id(managed.folder)
+    # 検証
+    resolved = managed.record()
+    assert resolved is not None
+    assert resolved.last_input.prompt_id == expected
+    assert len(read) == reads
+
+
+@pytest.mark.parametrize(
+    ("judged", "outcome"),
+    [
+        pytest.param("draft", "draft", id="draft"),
+        pytest.param("dialog", "dialog", id="dialog"),
+        pytest.param("empty", "failed", id="failed"),
+    ],
+)
+def test_resolve_prompt_id_when_not_entered(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, judged: BoxState, outcome: InputOutcome
+) -> None:
+    """前の通知の応答の ID を、入力しなかった新規の送信に使用しない（正常系）。"""
+    # 準備（前の通知は届き、応答 p1 が始まっている。新規の送信は Enter を送信しない）
+    monkeypatch.setattr(
+        claude_input, "read_appended", ignoring_args(lambda: [_user_row("p1", INPUT_TEXT_2)])
+    )
+    managed.sends = SENDS[:1]
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    managed.targets.enter(managed.folder, 1)
+    managed.targets.resolve_prompt_id(managed.folder)
+    first = managed.record()
+    managed.sends = SENDS
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=False))
+    managed.targets.enter(managed.folder, 1, choices=1)
+    # 実行
+    managed.targets.resolve_prompt_id(managed.folder)
+    # 検証
+    assert first is not None
+    assert first.last_input.prompt_id == "p1"
+    record = managed.record()
+    assert record is not None
+    assert (record.last_input.sends, record.last_input.prompt_id) == (SENDS, None)
+
+
+def test_resolve_prompt_id_when_record_changed(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """会話の記録の参照中に最後の入力が変われば書き込まない（正常系）。"""
+    # 準備
+    managed.sends = SENDS[:1]
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    managed.targets.enter(managed.folder, 1)
+    changed = input_records.reset_for_sends(managed.record(), managed.session(), SENDS)
+
+    def _read_appended(*_args: object) -> list[dict[str, object]]:
+        """参照している間に、新規の送信が入力の状況を初期化する。"""
+        managed.write_record(changed)
+        return [_user_row("p1", INPUT_TEXT_2)]
+
+    monkeypatch.setattr(claude_input, "read_appended", _read_appended)
+    # 実行
+    managed.targets.resolve_prompt_id(managed.folder)
+    # 検証
+    assert managed.record() == changed
 
 
 @pytest.mark.parametrize(
@@ -1222,7 +2043,7 @@ def test_enter_or_restart(
     calls: list[Path] = []
     # running のまま落ちている: 再起動するまで貼れない
     monkeypatch.setattr(
-        claude_input, "enter_to_claude", ignoring_args(lambda: not dead or bool(calls))
+        claude_input, "enter_to_claude", ignoring_args(lambda: "delivered" if not dead or calls else "ended")
     )
 
     def _restarter(root: Path) -> bool:

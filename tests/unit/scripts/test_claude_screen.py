@@ -186,3 +186,77 @@ def test_mcp_panel_when_other_screen(screen: PaneScreen) -> None:
     panel = claude_screen.mcp_panel(screen)
     # 検証
     assert panel is None
+
+
+@pytest.mark.parametrize(
+    ("screen", "expected"),
+    [
+        pytest.param(
+            _screen("本文", "", "✻ Mustering… (5s · ↓ 12 tokens)", "", BORDER, "❯\xa0", BORDER, cursor_row=5),
+            True,
+            id="with_elapsed",
+        ),
+        pytest.param(
+            _screen("本文", "", "✶ Mustering…", "", BORDER, "❯\xa0", BORDER, cursor_row=5), True, id="without_elapsed"
+        ),
+        pytest.param(
+            _screen(
+                "✽ 調査する… (1m 2s)",
+                "  ⎿  ◼ 調査する",
+                "     ◻ 修正する",
+                "",
+                BORDER,
+                "❯\xa0",
+                BORDER,
+                cursor_row=5,
+            ),
+            True,
+            id="with_tasks",
+        ),
+        pytest.param(
+            _screen("✻ Mustering… (5s)", "", BORDER, "❯\xa0書きかけ", BORDER, "  状態", cursor_row=3),
+            True,
+            id="typed",
+        ),
+        pytest.param(
+            _screen("本文", BORDER, "❯\xa0", BORDER, "  esc to interrupt", cursor_row=2), True, id="hint_only"
+        ),
+        pytest.param(
+            _screen("✻ Worked for 5s · done 5:42 PM", "", BORDER, "❯\xa0", BORDER, cursor_row=3),
+            False,
+            id="finished",
+        ),
+        pytest.param(
+            _screen("● 結果", "  * 確認中…", "", BORDER, "❯\xa0", BORDER, cursor_row=4), False, id="text_in_body"
+        ),
+        pytest.param(
+            _screen("✻ Mustering… (5s)", BORDER, " ❯ 1. Yes", BORDER, cursor_row=2, visible=False),
+            None,
+            id="selection",
+        ),
+    ],
+)
+def test_is_responding(screen: PaneScreen, *, expected: bool | None) -> None:
+    """応答中と、終わった後を見分ける（正常系）。"""
+    # 実行
+    result = claude_screen.is_responding(screen)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("[Pasted text #1 +4 lines]", 4, id="one"),
+        pytest.param("[Pasted text #12 +63 lines]", 63, id="two_digits"),
+        pytest.param("前の文 [Pasted text #1 +4 lines]", None, id="text_before"),
+        pytest.param("[Pasted text #1 +4 lines][Pasted text #2 +5 lines]", None, id="two_displays"),
+        pytest.param("", None, id="empty"),
+    ],
+)
+def test_pasted_newlines(text: str, expected: int | None) -> None:
+    """表示が 1 つだけの場合に返却する（正常系）。"""
+    # 実行
+    result = claude_screen.pasted_newlines(text)
+    # 検証
+    assert result == expected
