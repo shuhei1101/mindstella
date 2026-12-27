@@ -65,6 +65,11 @@ class MigrationGate:
             self._pending.clear()
             self._condition.notify_all()
 
+    def is_ready(self, workspace_id: str) -> bool:
+        """待たずに、ID が移し替え待ちでも移し替えの失敗でもないかを返却する。"""
+        with self._condition:
+            return workspace_id not in self._pending and workspace_id not in self._failed
+
     def wait(self, workspace_id: str, folder: Path | None = None) -> None:
         """ID が移し替え待ちなら終わるまで待ち、失敗していればエラーを送出する。"""
         with self._condition:

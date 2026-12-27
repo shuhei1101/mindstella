@@ -15,13 +15,16 @@ import sys
 import tempfile
 import threading
 import time
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import yaml
 
 import claude_input
+import claude_screen
 import commands
+import input_records
 import notify
 import project_index
 import read_point
@@ -40,6 +43,9 @@ from workspace_rule import link_workspace_rule
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from claude_screen import PaneScreen
+    from input_records import InputRecord
+    from response_state import ResponsePhase
     from server_context import ProcessStartReader, ResidentContext, TmuxCommandRunner
 
 logger = logging.getLogger("mindstella.sessions")
@@ -133,6 +139,7 @@ _EVENT_NAMES = (
     "prompt_submit",
     "stop",
     "stop_failure",
+    "interrupt",
 )
 
 # 再起動で /exit を貼ってから tmux のセッションが閉じるまで待つ秒数（非機能要件『再起動で exec の終了を待つ上限』）
@@ -178,6 +185,18 @@ _COMMIT_SUMMARIES = {
     "forced": "MindStella のセッションを強制で止めたため、まとめていない変更を記録する",
     "response_end": "commit を呼ばずに終えた応答の書き換え",
 }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ResponseCheck:
+    """MindStella のセッションの、応答の途中の判定とペインの画面。"""
+
+    # 応答の段階（終わりのフックが届かなかった場合は idle にした後の値）
+    phase: ResponsePhase
+    # ペインの画面。参照できなければ None
+    screen: PaneScreen | None
+    # ペインと Claude Code のプロセスがあるか（確認できない場合は、終わったと断定しない）
+    alive: bool
 
 
 class TmuxRunner:
@@ -573,10 +592,8 @@ def create_session(
             )
             account = registered.claude_config_dir if registered else None
             # フックが登録したペイン（`TMUX_PANE`）へ貼る。無ければセッションの今のペイン
-            _paste(
-                ctx.tmux,
-                (registered.pane if registered else None) or _window(workspace_id),
-                FIRST_INPUT,
+            _paste_first_input(
+                ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
             )
         except ApiError as error:
             # 起動できなかった: ペインを閉じて session.json を作る前に戻す
@@ -769,7 +786,9 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         # 応答の始まりと終わり
         return current.replace(responding=kind == "prompt_submit")
 
-    state.update_session(ctx.state_root, workspace_id, change)
+    updated = state.update_session(ctx.state_root, workspace_id, change)
+    if updated is not None and updated.session == session_id:
+        _record_response(ctx, workspace_id, updated, kind, event)
     # 停止の依頼なしに running から止まった: Claude Code の終了を通知する
     # （stopping からは止めるスレッドが通知する）
     if (
@@ -788,6 +807,51 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         judges = kind == "stop"
         _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end", complete_docs=judges))
     return True
+
+
+def _record_response(
+    ctx: ResidentContext,
+    workspace_id: str,
+    current: SessionState,
+    kind: str,
+    event: dict[str, object],
+) -> None:
+    """応答の始まりと割り込みを、応答の途中の判定と入力の状況に記録する（`session.json` を書き換えた後に呼ぶ）。"""
+    # 応答の始まり（起動・終了も、入力した応答を待つのをやめる）
+    if kind in ("prompt_submit", "session_start", "session_end"):
+        started = ctx.input_targets.responses.response_started(current.session)
+        # 通知を確定した後の始まり: 通知が届いた
+        if kind == "prompt_submit" and started == "notice":
+            _change_input_record(
+                ctx,
+                workspace_id,
+                current,
+                lambda record: replace(record, last_input=replace(record.last_input, delivered=True)),
+            )
+    # 利用者の割り込み: 止めた応答の ID を残す（通知の応答を止めたかの判定に使用する）
+    prompt_id = event.get("prompt_id")
+    if kind == "interrupt" and event.get("source") == "user" and isinstance(prompt_id, str):
+        _change_input_record(
+            ctx,
+            workspace_id,
+            current,
+            lambda record: replace(record, interrupted_prompt_id=prompt_id),
+        )
+
+
+def _change_input_record(
+    ctx: ResidentContext,
+    workspace_id: str,
+    current: SessionState,
+    change: Callable[[InputRecord], InputRecord],
+) -> None:
+    """入力の状況があれば書き換える。無ければ作らない。"""
+    input_records.update_input_record(
+        ctx.state_root,
+        workspace_id,
+        current,
+        lambda record: None if record is None else change(record),
+    )
 
 
 def _restart_reason_of(kind: str, event: dict[str, object]) -> str | None:
@@ -1100,10 +1164,8 @@ def _relaunch(
             )
         ),
     )
-    _paste(
-        ctx.tmux,
-        (registered.pane if registered else None) or _window(workspace_id),
-        FIRST_INPUT,
+    _paste_first_input(
+        ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
     )
 
 
@@ -1485,15 +1547,78 @@ def _wait_ready(ctx: ResidentContext, workspace_id: str) -> None:
         time.sleep(READY_POLL_SEC)
 
 
+def check_response(ctx: ResidentContext, workspace_id: str, current: SessionState) -> ResponseCheck:
+    """記録と画面から、応答の途中かを判定する。応答の終わりのフックが届かなかった場合は、記録を修正する。"""
+    screen: PaneScreen | None = None
+    try:
+        alive = readable = _dead_reason(current, ctx.tmux, ctx.proc) is None
+    except (subprocess.TimeoutExpired, OSError) as error:
+        # 確認できない: 終わったと断定せずに、画面を参照できないものとして扱う
+        alive, readable = True, False
+        logger.warning(
+            "mindstella.session.pane_check_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
+    if readable and current.pane is not None:
+        found = claude_input.read_screen(
+            current.socket or claude_input.default_socket(),
+            current.pane,
+            deadline=time.monotonic() + ctx.input_targets.paste_timeout,
+        )
+        screen = None if isinstance(found, str) else found
+    phase = ctx.input_targets.responses.observe(
+        current.session,
+        recorded=current.responding,
+        showing=None if screen is None else claude_screen.is_responding(screen),
+    )
+    if phase != "end_missed":
+        return ResponseCheck(phase=phase, screen=screen, alive=alive)
+    logger.warning(
+        "mindstella.session.end_hook_missed",
+        extra={"workspace_id": workspace_id, "session_id": current.session},
+    )
+    state.update_session(
+        ctx.state_root,
+        workspace_id,
+        lambda latest: (
+            latest
+            if latest is None or latest.session != current.session
+            else latest.replace(responding=False)
+        ),
+    )
+    return ResponseCheck(phase="idle", screen=screen, alive=alive)
+
+
+def _paste_first_input(ctx: ResidentContext, session_id: str, pane: str) -> None:
+    """起動の最初の入力を貼る。応答の始まりが届くまでを、応答の途中と判定させる。"""
+    responses = ctx.input_targets.responses
+    responses.input_confirmed(session_id, "other")
+    try:
+        _paste(ctx.tmux, pane, FIRST_INPUT)
+    except BaseException:
+        # 入力できなかった: 応答は始まらない
+        responses.input_cancelled(session_id)
+        raise
+
+
 def _paste(tmux: TmuxCommandRunner, pane: str, text: str) -> None:
-    """文字列をブラケットペーストでペインへ貼り、Enter で確定する。"""
+    """tmux のモードを解除してから、文字列をブラケットペーストでペインへ貼り、Enter で確定する。"""
     steps: list[tuple[list[str], bytes | None]] = [
+        # モードの途中は Enter が届かない（途中でなければ何も起きない）
+        (["copy-mode", "-q", "-t", pane], None),
         (["load-buffer", "-b", _PASTE_BUFFER, "-"], text.encode("utf-8")),
         (["paste-buffer", "-p", "-d", "-b", _PASTE_BUFFER, "-t", pane], None),
         (["send-keys", "-t", pane, "Enter"], None),
     ]
     for args, stdin in steps:
-        code, out = tmux.run(args, stdin)
+        try:
+            code, out = tmux.run(args, stdin)
+        except subprocess.TimeoutExpired as error:
+            # 貼られた可能性がある: 確定されない文字列を残さないよう、Enter へ進む
+            if args[0] == "paste-buffer":
+                logger.warning("mindstella.session.paste_timeout", extra={"pane": pane})
+                continue
+            raise ApiError(502, "launch", f"tmux {args[0]} が時間内に終わりません") from error
         if code != 0:
             raise ApiError(
                 502, "launch", f"tmux {args[0]} が終了コード {code} で終わりました: {out}"
@@ -1555,7 +1680,9 @@ def _wait_last_write(ctx: ResidentContext, workspace_id: str, session_id: str) -
         # 別の MindStella のセッションに変わった・消えた: 止めない
         if current is None or current.session != session_id:
             return False
-        if not current.responding:
+        check = check_response(ctx, workspace_id, current)
+        # 画面を参照できない間は、応答中の表示が無いことを確認できていないため待つ（終わっていれば待たない）
+        if check.phase == "idle" and (check.screen is not None or not check.alive):
             return True
         if time.monotonic() - started >= limit:
             state.update_session(

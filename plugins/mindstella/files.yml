@@ -803,6 +803,35 @@ files:
   related:
   - to: MOD-1065-1
     type: implements
+- path: skills/mindmap/scripts/input_records.py
+  name: 入力の状況の記録
+  description: 取り込んでいない送信を記録から求め、MindStella のセッションへ通知を入力した状況を読み書きする。入力の状況の項目や、割り込みの判定を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:入力
+  related:
+  - to: MOD-1086-1
+    type: implements
+- path: skills/mindmap/scripts/input_watch.py
+  name: 動いていないセッションの見回り
+  description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、通知の入力のやり直しと、動かせないことの通知をする。見回りの条件・間隔・回数を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:入力
+  - topic:セッション
+  - topic:通知
+  related:
+  - to: MOD-1086-3
+    type: implements
+- path: skills/mindmap/scripts/response_state.py
+  name: 応答の途中の判定
+  description: 入力を確定した時刻と、応答中の表示の有無から、MindStella のセッションが応答の途中かを判定する。応答を待つ上限や、判定の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  related:
+  - to: MOD-1086-2
+    type: implements
 - path: skills/mindmap/scripts/mcp_reconnect.py
   name: MCP の再接続
   description: 指定した MindStella のセッションの端末へ MCP の再接続のコマンドを入力し、結果を返却する。再接続の手順・待つ上限・結果の判定を変更する際に参照する。

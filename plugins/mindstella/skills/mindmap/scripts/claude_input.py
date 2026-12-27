@@ -14,17 +14,27 @@ import re
 import subprocess
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+import claude_screen
+import input_records
 import state
+from errors import MindmapError
+from home_settings import DEFAULT_PASTE_TIMEOUT_SEC
 from inject_session import PROC_DIR, process_started_at
 from prompt_files import TURN_PROMPTS_FILE, join_prompts, load_prompts
+from response_state import ResponseTracker
 from store import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
+
+    from claude_screen import BoxState, PaneScreen
+    from input_records import InputRecord, Send
+    from response_state import InputKind, InputOutcome
+    from state import SessionState
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +53,26 @@ CHOICE_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからの案の選択が {choices} 件届きました。再読み込みしてください。"
 )
 
-# 貼り付けの鍵を取ってから、生きているかの確認と tmux の 3 つのコマンドを打ち切るまでの秒数
-# 端末の負荷が高いと 0.5 秒を超え、貼った文字列が確定されずに残ったため、大きく取る（#1083 で見直すまでの暫定の値）
-PASTE_DEADLINE_SEC = 10.0
+# 3 種類の件数の行に共通する先頭の文字列（件数と送信の種類によらずに通知を見分ける）
+_NOTICE_PREFIX = "[mindstella] ユーザーからの"
+
+
+def _notice_pattern() -> re.Pattern[str]:
+    """空白を除いた件数の行（3 種類の文面のどれか）の全体に一致する正規表現を作る。"""
+    templates = (INPUT_TEMPLATE, MIXED_INPUT_TEMPLATE, CHOICE_INPUT_TEMPLATE)
+    # 件数を入れる場所を、数字の並びに置き換える
+    lines = (
+        re.sub(r"\\\{\w+\\\}", r"\\d+", re.escape(re.sub(r"\s", "", template)))
+        for template in templates
+    )
+    return re.compile("|".join(lines))
+
+
+# 空白を除いた件数の行（件数は問わない）に全体が一致する正規表現
+NOTICE_LINE = _notice_pattern()
+
+# `send-keys Enter` を打ち切るまでの秒数（貼った後は、貼り付けの上限を過ぎていても送信する）
+ENTER_DEADLINE_SEC = 5.0
 
 # tmux の 3 つのコマンドを終えてから、届いたかの確認を打ち切るまでの秒数
 CONFIRM_DEADLINE_SEC = 5.0
@@ -119,6 +146,26 @@ class InputTarget:
     claude_started_at: str
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InputPlan:
+    """ペインの入力の鍵を取った後に決める、今回の入力の内容。"""
+
+    # 入力する文字列
+    text: str
+    # 書き換える前の入力の状況（残っている通知を見分ける。記録しない入力では None）
+    record: InputRecord | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _PlannedInput:
+    """入力の状況に記録する、入力の時点の値。"""
+
+    current: SessionState
+    sends: tuple[Send, ...]
+    # 入力する文字列の改行の数
+    newlines: int
+
+
 class InputTargets:
     """ワークスペースの絶対パスごとに、最後にツールを呼んだセッションの宛先を 1 つ持つ台帳。"""
 
@@ -129,6 +176,7 @@ class InputTargets:
         workspace_id: Callable[[Path], str] | None = None,
         restarter: Callable[[Path], bool] | None = None,
         waiter: Callable[[Path], bool] | None = None,
+        paste_timeout: float = DEFAULT_PASTE_TIMEOUT_SEC,
     ) -> None:
         """空の台帳と、台帳の鍵・ペインごとの入力の鍵・貼り付けの鍵を作る。
 
@@ -150,6 +198,12 @@ class InputTargets:
         self._reconnect_locks: dict[tuple[str, str], threading.Lock] = {}
         # プロセスの中の 1 本の貼り付けの鍵（名前の付いたバッファを共有するため、貼り付けを重ねない）
         self._paste_lock = threading.Lock()
+        # 貼り付けを打ち切るまでの秒数
+        self.paste_timeout: float = paste_timeout
+        # 応答の途中の判定（停止・再起動・見回り・出来事の受け取りが同じものを参照する）
+        self.responses: ResponseTracker = ResponseTracker()
+        # MindStella のセッションの ID → 最後の入力の前の会話の記録の大きさ
+        self._positions: dict[str, dict[Path, int]] = {}
 
     @property
     def paste_lock(self) -> threading.Lock:
@@ -194,22 +248,198 @@ class InputTargets:
                 "MindStella のセッションがクローズ待ちか止まっているため、Claude Code へ入力しません"
             )
             return False
-        # ターンプロンプト（入力するたびに読み直す）
-        turn_prompt = join_prompts(load_prompts(TURN_PROMPTS_FILE, root))
-        # 宛先が無い: ペインの鍵を作らない
-        if target is None or isinstance(target, str):
-            return enter_to_claude(
-                None, count, choices=choices, turn_prompt=turn_prompt, pane_lock=None, paste_lock=self._paste_lock
-            )
-        pane_lock = self.pane_lock(target.socket, target.pane)
+        # 宛先が無い
+        if not isinstance(target, InputTarget):
+            return self._enter(None, lambda: None) == "delivered"
+        # MindStella のセッション: 入力の状況を記録する
+        if self._managed(root) is not None:
+            return self._enter_recorded(root, target, count=count, choices=choices) == "delivered"
+        text = input_text(count, choices=choices, turn_prompt=_turn_prompt(root))
+        return self._enter(target, lambda: InputPlan(text=text, record=None)) == "delivered"
+
+    def retry(self, root: Path, expected: InputRecord) -> InputOutcome:
+        """今の取り込んでいない送信の件数の通知を入力する。待つ間に、`expected` から状況が変わっていれば入力しない。"""
+        target = self.target_of(root)
+        if not isinstance(target, InputTarget) or self._managed(root) is None:
+            return "ended"
+        return self._enter_recorded(root, target, retry_from=expected)
+
+    def enter_text(self, root: Path, text: str) -> InputOutcome:
+        """通知でない文を、空の入力欄にだけ入力する。入力の状況には記録しない。"""
+        target = self.target_of(root)
+        if not isinstance(target, InputTarget):
+            return "ended"
+
+        def plan() -> InputPlan:
+            """引き渡された文をそのまま入力する。"""
+            return InputPlan(text=text, record=None)
+
+        managed = self._managed(root)
+        # MindStella のセッションでない: 応答の途中の判定に使用しない
+        if managed is None:
+            return self._enter(target, plan, accepts_notice=False)
+        session_id = managed[2].session
+        return self._enter(
+            target,
+            plan,
+            accepts_notice=False,
+            on_entering=lambda _sizes: self._confirm_input(session_id, "other", sizes=None),
+            on_enter_failed=lambda: self.responses.input_cancelled(session_id),
+        )
+
+    def resolve_prompt_id(self, root: Path) -> None:
+        """通知を処理した応答の ID を会話の記録から求めて、入力の状況に書き込む。求めてあれば何もしない。"""
+        managed = self._managed(root)
+        if managed is None:
+            return
+        state_root, workspace_id, current = managed
+        record = input_records.read_input_record(state_root, workspace_id, current)
+        with self._guard:
+            sizes = self._positions.get(current.session)
+        # 入力していないか、求めてあるか、入力の前の位置が分からない（常駐サーバーが起動し直した）
+        if record is None or record.last_input.prompt_id is not None or sizes is None:
+            return
+        target = self.target_of(root)
+        if not isinstance(target, InputTarget):
+            return
+        prompt_id = find_notice_prompt_id(read_appended(transcript_dirs(target), sizes))
+        # 応答がまだ始まっていない
+        if prompt_id is None:
+            return
+
+        def change(latest: InputRecord | None) -> InputRecord | None:
+            """求めた ID を入れる。"""
+            if latest is None:
+                return None
+            return replace(latest, last_input=replace(latest.last_input, prompt_id=prompt_id))
+
+        input_records.update_input_record(state_root, workspace_id, current, change)
+
+    def _managed(self, root: Path) -> tuple[Path, str, SessionState] | None:
+        """状態のフォルダ・ワークスペースの ID・MindStella のセッションを返却する。MindStella のセッションが無ければ None。"""
+        if self._state_root is None or self._workspace_id is None:
+            return None
+        workspace_id = self._workspace_id(root.resolve())
+        current = state.read_session(self._state_root, workspace_id)
+        return None if current is None else (self._state_root, workspace_id, current)
+
+    def _enter(
+        self,
+        target: InputTarget | None,
+        plan: Callable[[], InputPlan | None],
+        *,
+        accepts_notice: bool = True,
+        on_judged: Callable[[BoxState], None] | None = None,
+        on_entering: Callable[[dict[Path, int]], None] | None = None,
+        on_enter_failed: Callable[[], None] | None = None,
+    ) -> InputOutcome:
+        """宛先のペインの鍵・貼り付けの鍵・貼り付けの上限を指定して、入力する。"""
         return enter_to_claude(
             target,
-            count,
-            choices=choices,
-            turn_prompt=turn_prompt,
-            pane_lock=pane_lock,
+            plan,
+            pane_lock=None if target is None else self.pane_lock(target.socket, target.pane),
             paste_lock=self._paste_lock,
+            paste_timeout=self.paste_timeout,
+            accepts_notice=accepts_notice,
+            on_judged=on_judged,
+            on_entering=on_entering,
+            on_enter_failed=on_enter_failed,
         )
+
+    def _confirm_input(self, session_id: str, kind: InputKind, *, sizes: dict[Path, int] | None) -> None:
+        """`Enter` を送信する直前に、応答の始まりを待つことを記録する。通知なら、会話の記録の位置も持つ。"""
+        if sizes is not None:
+            with self._guard:
+                self._positions[session_id] = sizes
+        self.responses.input_confirmed(session_id, kind)
+
+    def _enter_recorded(
+        self,
+        root: Path,
+        target: InputTarget,
+        *,
+        count: int = 0,
+        choices: int = 0,
+        retry_from: InputRecord | None = None,
+    ) -> InputOutcome:
+        """MindStella のセッションへ通知を入力し、入力の状況を記録する。`retry_from` は、見回りが判定に使用した状況。"""
+        managed = self._managed(root)
+        if managed is None:
+            return "ended"
+        state_root, workspace_id, first = managed
+        session_id = first.session
+        turn_prompt = _turn_prompt(root)
+        # 鍵の中で決めた、記録する値（入力しないか、記録を参照できなければ空のまま）
+        planned: list[_PlannedInput] = []
+
+        def plan() -> InputPlan | None:
+            """入力の時点の記録から、入力する文字列を決める。見回りで状況が変わっていれば None。"""
+            current = state.read_session(state_root, workspace_id)
+            if current is None or current.session != session_id:
+                return None
+            # 見回り: 件数を数え直す
+            if retry_from is not None:
+                sends = input_records.pending_sends(root)
+                record = input_records.read_input_record(state_root, workspace_id, current)
+                if self._is_changed(current, sends, record, retry_from):
+                    return None
+                text = _notice_text(sends, turn_prompt)
+                planned.append(_PlannedInput(current=current, sends=sends, newlines=text.count("\n")))
+                return InputPlan(text=text, record=record)
+            text = input_text(count, choices=choices, turn_prompt=turn_prompt)
+            try:
+                sends = input_records.pending_sends(root)
+                self.resolve_prompt_id(root)
+                record = input_records.read_input_record(state_root, workspace_id, current)
+            except (MindmapError, OSError, ValueError, TypeError, KeyError):
+                # 記録を参照できない: 利用者の送信を止めないため、記録せずに入力を続ける
+                logger.exception("mindstella.input_record.read_failed", extra={"workspace_id": workspace_id})
+                return InputPlan(text=text, record=None)
+            planned.append(_PlannedInput(current=current, sends=sends, newlines=text.count("\n")))
+            return InputPlan(text=text, record=record)
+
+        def write(change: Callable[[InputRecord | None, _PlannedInput], InputRecord | None]) -> None:
+            """入力の状況を書き換える。失敗は記録して、入力を続ける。"""
+            for item in planned:
+                try:
+                    input_records.update_input_record(
+                        state_root, workspace_id, item.current, lambda record, item=item: change(record, item)
+                    )
+                except (OSError, ValueError, TypeError, KeyError):
+                    logger.exception(
+                        "mindstella.input_record.write_failed", extra={"workspace_id": workspace_id}
+                    )
+
+        def on_judged(box: BoxState) -> None:
+            """画面の状態に合わせて、今回の入力を記録する。"""
+            write(lambda record, item: _judged_record(record, item, box, is_retry=retry_from is not None))
+
+        outcome = self._enter(
+            target,
+            plan,
+            on_judged=on_judged,
+            on_entering=lambda sizes: self._confirm_input(session_id, "notice", sizes=sizes),
+            on_enter_failed=lambda: self.responses.input_cancelled(session_id),
+        )
+        if outcome == "delivered":
+            write(lambda record, item: _mark_delivered(record, item.sends))
+        return outcome
+
+    def _is_changed(
+        self,
+        current: SessionState,
+        sends: tuple[Send, ...],
+        record: InputRecord | None,
+        expected: InputRecord,
+    ) -> bool:
+        """鍵を待つ間に、見回りが入力しなくてよい状況に変わったかを返却する。"""
+        # 止める予定か、送信が取り込まれた
+        if current.status != _DELIVERABLE_STATUS or current.close_pending or not sends:
+            return True
+        # 応答が始まったか、応答の始まりを待っている（画面は、入力の前に別に確認する）
+        phase = self.responses.observe(current.session, recorded=current.responding, showing=None)
+        # 別の入力が行われた
+        return phase != "idle" or record != expected
 
     def enter_or_restart(self, root: Path, count: int, *, choices: int = 0) -> tuple[bool, bool]:
         """宛先へ入力し、MindStella のセッションが落ちていれば再起動してから入力する。
@@ -240,6 +470,38 @@ class InputTargets:
         return self.enter(root, count, choices=choices), True
 
 
+def _turn_prompt(root: Path) -> str:
+    """共通とワークスペースのターンプロンプトを返却する（入力するたびに読み直す）。"""
+    return join_prompts(load_prompts(TURN_PROMPTS_FILE, root))
+
+
+def _notice_text(sends: tuple[Send, ...], turn_prompt: str) -> str:
+    """取り込んでいない送信の件数の通知の文字列を返却する。"""
+    comments = sum(1 for send in sends if isinstance(send, input_records.CommentSend))
+    return input_text(comments, choices=len(sends) - comments, turn_prompt=turn_prompt)
+
+
+def _judged_record(
+    record: InputRecord | None, planned: _PlannedInput, box: BoxState, *, is_retry: bool
+) -> InputRecord:
+    """画面を分類した時点の入力の状況を作る。利用者の送信なら初期化し、入力するなら最後の入力を今回の値にする。"""
+    reset = input_records.reset_for_sends(record, planned.current, planned.sends)
+    base = record if is_retry and record is not None else reset
+    # 入力しない
+    if box not in ("empty", "notice"):
+        return base
+    # 残っている通知は貼り直さないため、改行の数を変えない
+    newlines = planned.newlines if box == "empty" else reset.last_input.newlines
+    return replace(base, last_input=replace(reset.last_input, newlines=newlines))
+
+
+def _mark_delivered(record: InputRecord | None, sends: tuple[Send, ...]) -> InputRecord | None:
+    """通知が届いたことを記録する。その後に別の入力が行われていれば変えない。"""
+    if record is None or record.last_input.sends != sends:
+        return record
+    return replace(record, last_input=replace(record.last_input, delivered=True))
+
+
 def mindstella_session_target(
     state_root: Path, workspace_id: str, *, cwd: Path, proc_dir: Path = PROC_DIR
 ) -> InputTarget | str | None:
@@ -260,7 +522,7 @@ def mindstella_session_target(
     ):
         return BLOCKED
     return InputTarget(
-        socket=current.socket or _default_socket(),
+        socket=current.socket or default_socket(),
         pane=current.pane,
         config_dir=_process_config_dir(current.pid, proc_dir),
         cwd=cwd,
@@ -269,7 +531,7 @@ def mindstella_session_target(
     )
 
 
-def _default_socket() -> str:
+def default_socket() -> str:
     """利用者の既定の tmux のソケットのパスを返却する。"""
     return str(Path(os.environ.get("TMUX_TMPDIR") or "/tmp") / f"tmux-{os.getuid()}" / "default")
 
@@ -488,7 +750,11 @@ def _is_delivery(record: dict[str, object], *, cwd: Path, text: str) -> bool:
 def message_text(record: dict[str, object]) -> str:
     """user の行の本文（`message.content` の文字列か、`text` の要素の文字列）を 1 つの文字列にして返却する。"""
     message = record.get("message")
-    content = message.get("content") if is_dict(message) else None
+    return _content_text(message.get("content") if is_dict(message) else None)
+
+
+def _content_text(content: object) -> str:
+    """文字列か、要素の並びの本文を 1 つの文字列にして返却する。"""
     # 本文が文字列
     if isinstance(content, str):
         return content
@@ -498,96 +764,287 @@ def message_text(record: dict[str, object]) -> str:
     return ""
 
 
+def find_notice_prompt_id(rows: Iterable[dict[str, object]]) -> str | None:
+    """追記された会話の記録の行から、通知を処理した応答の ID を求める。応答が始まっていなければ None。"""
+    latest: str | None = None
+    for row in rows:
+        if row.get("type") == "user":
+            latest = _text_or_none(row.get("promptId")) or latest
+            # 通知で始まった応答
+            if _has_notice(message_text(row)):
+                return latest
+        attachment = row.get("attachment")
+        # 実行中の応答が、待ち行列の通知を途中で取り込んだ
+        if (
+            is_dict(attachment)
+            and attachment.get("type") == "queued_command"
+            and _has_notice(_content_text(attachment.get("prompt")))
+        ):
+            return latest
+    return None
+
+
+def _has_notice(text: str) -> bool:
+    """件数の行を含むかを返却する。"""
+    return any(line.startswith(_NOTICE_PREFIX) for line in text.splitlines())
+
+
+def read_screen(
+    socket: str,
+    pane: str,
+    *,
+    deadline: float,
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    clock: Callable[[], float] = time.monotonic,
+) -> PaneScreen | str:
+    """ペインの状態と装飾つきの描画を、1 回の tmux の呼び出しで参照する（カーソルと描画の時点をそろえる）。参照できなければ理由を返却する。"""
+    remaining = deadline - clock()
+    if remaining <= 0:
+        return TIMEOUT_REASON
+    command = [
+        *("tmux", "-S", socket, "display-message", "-p", "-t", pane, claude_screen.PANE_STATE_FORMAT),
+        ";",
+        *("capture-pane", "-p", "-e", "-t", pane),
+    ]
+    try:
+        completed = run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=remaining, check=False)
+    except subprocess.TimeoutExpired:
+        return TIMEOUT_REASON
+    except OSError as error:
+        return f"tmux capture-pane: {error}"
+    if completed.returncode != 0:
+        return f"tmux capture-pane: 終了コード {completed.returncode}"
+    try:
+        return claude_screen.parse_screen(completed.stdout)
+    except ValueError as error:
+        return str(error)
+
+
+def classify_input(screen: PaneScreen, record: InputRecord | None) -> BoxState:
+    """画面の入力欄を、空・前の通知が残っている・利用者の書きかけの文がある・入力欄が無いに分ける。"""
+    box = claude_screen.input_box(screen)
+    if box is None:
+        return "dialog"
+    text = claude_screen.typed_text(screen, box)
+    if not text:
+        return "empty"
+    # 確定されずに残った件数の行（幅で折り返した行をつなぐため、空白を除いて比べる）
+    if NOTICE_LINE.fullmatch(re.sub(r"\s", "", text)):
+        return "notice"
+    # 省略された通知: 届いていないか、割り込みで入力欄に戻った、改行の数が同じ貼り付け
+    if (
+        record is not None
+        and claude_screen.pasted_newlines(text) == record.last_input.newlines
+        and (not record.last_input.delivered or input_records.is_interrupted(record))
+    ):
+        return "notice"
+    return "draft"
+
+
 def paste_to_pane(
     target: InputTarget,
     text: str,
     *,
     deadline: float,
+    paste_lock: threading.Lock,
+    on_entering: Callable[[], None] | None = None,
     run: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run,
     clock: Callable[[], float] = time.monotonic,
 ) -> str | None:
-    """文字列をブラケットペーストでペインへ貼り、`Enter` で確定する。失敗の理由を返却する（成功なら None）。"""
+    """文字列をブラケットペーストでペインへ貼り、`Enter` で確定する。失敗の理由を返却する（成功なら None）。
+
+    貼った後は、`deadline` を過ぎていても `Enter` を送信する（確定されない文字列を入力欄に残さない）。
+    """
     # どのコマンドもソケットを `-S` で指し、環境変数 `TMUX` に頼らない
     tmux = ["tmux", "-S", target.socket]
-    pane = target.pane
-    commands: list[tuple[list[str], bytes | None]] = [
-        ([*tmux, "load-buffer", "-b", PASTE_BUFFER, "-"], text.encode("utf-8")),
-        ([*tmux, "paste-buffer", "-p", "-d", "-b", PASTE_BUFFER, "-t", pane], None),
-        ([*tmux, "send-keys", "-t", pane, "Enter"], None),
-    ]
-    for command, stdin in commands:
-        name = f"tmux {command[3]}"
-        remaining = deadline - clock()
-        # 打ち切りの時刻を過ぎた: 残りを呼ばない
-        if remaining <= 0:
-            return TIMEOUT_REASON
+    load = [*tmux, "load-buffer", "-b", PASTE_BUFFER, "-"]
+    paste = [*tmux, "paste-buffer", "-p", "-d", "-b", PASTE_BUFFER, "-t", target.pane]
+    # 名前の付いたバッファを共有するため、ほかのペインへの貼り付けと重ねない
+    with paste_lock:
+        reason = _call_before(load, deadline=deadline, stdin=text.encode("utf-8"), run=run, clock=clock)
+        if reason is not None:
+            return reason
         try:
-            completed = run(
-                command, input=stdin, timeout=remaining, check=False, capture_output=True
-            )
+            reason = _call_before(paste, deadline=deadline, stdin=None, run=run, clock=clock, raises_timeout=True)
         except subprocess.TimeoutExpired:
-            return f"{name}: 時間内に終わらない"
-        except OSError as error:
-            return f"{name}: {error}"
-        # 終了コードが 0 以外: 残りを呼ばない
-        if completed.returncode != 0:
-            return f"{name}: 終了コード {completed.returncode}"
-    return None
+            # 貼られた可能性がある: 確定へ進む
+            logger.warning("paste-buffer が時間内に終わらないため、貼られたものとして確定します")
+    if reason is not None:
+        return reason
+    if on_entering is not None:
+        on_entering()
+    return press_enter(target, run=run)
+
+
+def _call_before(
+    command: list[str],
+    *,
+    deadline: float,
+    stdin: bytes | None,
+    run: Callable[..., subprocess.CompletedProcess[bytes]],
+    clock: Callable[[], float],
+    raises_timeout: bool = False,
+) -> str | None:
+    """打ち切りの時刻までに tmux のコマンドを呼び、失敗の理由を返却する（成功なら None）。"""
+    remaining = deadline - clock()
+    # 打ち切りの時刻を過ぎた: 呼ばない
+    if remaining <= 0:
+        return TIMEOUT_REASON
+    name = f"tmux {command[3]}"
+    try:
+        completed = run(command, input=stdin, timeout=remaining, check=False, capture_output=True)
+    except subprocess.TimeoutExpired:
+        if raises_timeout:
+            raise
+        return f"{name}: 時間内に終わらない"
+    except OSError as error:
+        return f"{name}: {error}"
+    return None if completed.returncode == 0 else f"{name}: 終了コード {completed.returncode}"
+
+
+def press_enter(
+    target: InputTarget,
+    *,
+    run: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run,
+) -> str | None:
+    """ペインへ `Enter` を送信する。失敗の理由を返却する（成功なら None）。時間切れは、送信された可能性がある。"""
+    command = ["tmux", "-S", target.socket, "send-keys", "-t", target.pane, "Enter"]
+    try:
+        completed = run(command, timeout=ENTER_DEADLINE_SEC, check=False, capture_output=True)
+    except subprocess.TimeoutExpired:
+        return TIMEOUT_REASON
+    except OSError as error:
+        return f"tmux send-keys: {error}"
+    return None if completed.returncode == 0 else f"tmux send-keys: 終了コード {completed.returncode}"
 
 
 def enter_to_claude(
     target: InputTarget | None,
-    count: int,
+    plan: Callable[[], InputPlan | None],
     *,
-    choices: int = 0,
-    turn_prompt: str = "",
     pane_lock: threading.Lock | None,
     paste_lock: threading.Lock,
+    paste_timeout: float,
+    accepts_notice: bool = True,
+    on_judged: Callable[[BoxState], None] | None = None,
+    on_entering: Callable[[dict[Path, int]], None] | None = None,
+    on_enter_failed: Callable[[], None] | None = None,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
     proc_dir: Path = PROC_DIR,
-) -> bool:
-    """宛先が生きていれば届いた件数の 1 行をペインへ貼り、上限までに会話の記録に入ったかを返却する。入力できなかった理由は記録する。"""
+) -> InputOutcome:
+    """宛先が生きていて入力できる画面なら、文字列を貼るか、残っている通知を確定し、会話の記録に入ったかまでの結果を返却する。
+
+    `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
+    `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
+    """
     # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
     if target is None or pane_lock is None:
         logger.info("宛先のセッションが無いか tmux の外のため、Claude Code へ入力しません")
-        return False
+        return "ended"
     # 同じペインへ同時に送信された入力と確認を重ねない
     with pane_lock:
-        text = input_text(count, choices=choices, turn_prompt=turn_prompt)
-        # 届いたかは、利用者の記載によらない件数の行で判定する
-        count_line = text.partition("\n")[0]
-        sizes = snapshot_sizes(transcript_dirs(target))
-        # 名前の付いたバッファを共有するため、生きているかの確認と貼り付けだけを貼り付けの鍵の中で行う
-        with paste_lock:
-            deadline = clock() + PASTE_DEADLINE_SEC
-            ended = is_session_alive(
-                target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir
+        planned = plan()
+        # 鍵を待つ間に、入力しなくてよい状況に変わった
+        if planned is None:
+            return "skipped"
+        deadline = clock() + paste_timeout
+        ended = is_session_alive(target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir)
+        # 宛先のセッションが終わったか、確認できない: 別のプロセスへ貼らない
+        if ended is not None:
+            logger.warning(
+                "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）", ended
             )
-            # 宛先のセッションが終わった: 別のプロセスへ貼らない
-            if ended is not None:
-                logger.warning(
-                    "宛先のセッションが終わったため、Claude Code へ入力しません（%s）", ended
-                )
-                return False
-            reason = paste_to_pane(target, text, deadline=deadline, run=run, clock=clock)
-        # 貼れなかった: 会話の記録は再読み込みしない
+            return "failed" if ended == TIMEOUT_REASON else "ended"
+        screen = _input_screen(target, deadline=deadline, run=run, clock=clock)
+        if isinstance(screen, str):
+            logger.warning("Claude Code へ入力できません（%s）", screen)
+            return "failed"
+        box = classify_input(screen, planned.record)
+        # 通知でない文を、残っている通知と一緒に確定しない
+        if box == "notice" and not accepts_notice:
+            box = "draft"
+        if on_judged is not None:
+            on_judged(box)
+        if box in ("draft", "dialog"):
+            logger.info("入力できる画面でないため、Claude Code へ入力しません（%s）", box)
+            return box
+        sizes = snapshot_sizes(transcript_dirs(target))
+        entered: list[bool] = []
+
+        def entering() -> None:
+            """`Enter` を送信する直前であることを伝える。"""
+            entered.append(True)
+            if on_entering is not None:
+                on_entering(sizes)
+
+        # 残っている通知は、貼らずに確定だけをする
+        if box == "notice":
+            entering()
+            reason = press_enter(target, run=run)
+        else:
+            reason = paste_to_pane(
+                target,
+                planned.text,
+                deadline=deadline,
+                paste_lock=paste_lock,
+                on_entering=entering,
+                run=run,
+                clock=clock,
+            )
+        # 貼れなかったか、確定できなかった: 会話の記録は再読み込みしない
         if reason is not None:
+            # 時間切れの Enter は、送信された可能性がある
+            if entered and reason != TIMEOUT_REASON and on_enter_failed is not None:
+                on_enter_failed()
             logger.warning("Claude Code へ入力できません（%s）", reason)
-            return False
-        # 貼り終えてから上限まで、追記された行を再読み込みする（新規の会話のフォルダが貼った後に作られても検出するため、毎回引き直す）
-        # 待った秒の合計も上限を越えないよう、待った秒を誤差なく合計して残りを出す
-        confirm_deadline = clock() + CONFIRM_DEADLINE_SEC
-        waited: list[float] = []
-        while True:
-            if find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=count_line):
-                return True
-            remaining = min(confirm_deadline - clock(), CONFIRM_DEADLINE_SEC - math.fsum(waited))
-            if remaining <= 0:
-                break
-            wait = min(DELIVERY_POLL_SEC, remaining)
-            sleep(wait)
-            waited.append(wait)
-        logger.warning("Claude Code の会話の記録に入力が入りません（%s 秒）", CONFIRM_DEADLINE_SEC)
-        return False
+            return "failed"
+        # 届いたかは、利用者の記載によらない件数の行で判定する。残っていた通知の件数は、今回の件数と違うことがある
+        expected = _NOTICE_PREFIX if box == "notice" else planned.text.partition("\n")[0]
+        return _wait_delivery(target, sizes, expected, clock=clock, sleep=sleep)
+
+
+def _input_screen(
+    target: InputTarget,
+    *,
+    deadline: float,
+    run: Callable[..., subprocess.CompletedProcess[Any]],  # pyright: ignore[reportExplicitAny] enter_to_claude の run をそのまま受ける
+    clock: Callable[[], float],
+) -> PaneScreen | str:
+    """入力の前の画面を参照する。tmux のモードの途中なら解除する。参照できなければ理由を返却する。"""
+    screen = read_screen(target.socket, target.pane, deadline=deadline, run=run, clock=clock)
+    if isinstance(screen, str) or not screen.in_mode:
+        return screen
+    # モードの途中: 貼った文字列だけが届き、Enter が届かないため解除する
+    command = ["tmux", "-S", target.socket, "copy-mode", "-q", "-t", target.pane]
+    reason = _call_before(command, deadline=deadline, stdin=None, run=run, clock=clock)
+    if reason is not None:
+        return reason
+    return read_screen(target.socket, target.pane, deadline=deadline, run=run, clock=clock)
+
+
+def _wait_delivery(
+    target: InputTarget,
+    sizes: dict[Path, int],
+    text: str,
+    *,
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+) -> InputOutcome:
+    """上限まで、会話の記録に入力が入ったかを確認する。"""
+    # 新規の会話のフォルダが貼った後に作られても検出するため、毎回引き直す
+    # 待った秒の合計も上限を越えないよう、待った秒を誤差なく合計して残りを出す
+    confirm_deadline = clock() + CONFIRM_DEADLINE_SEC
+    waited: list[float] = []
+    while True:
+        if find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=text):
+            return "delivered"
+        remaining = min(confirm_deadline - clock(), CONFIRM_DEADLINE_SEC - math.fsum(waited))
+        if remaining <= 0:
+            break
+        wait = min(DELIVERY_POLL_SEC, remaining)
+        sleep(wait)
+        waited.append(wait)
+    logger.warning("Claude Code の会話の記録に入力が入りません（%s 秒）", CONFIRM_DEADLINE_SEC)
+    return "unconfirmed"
