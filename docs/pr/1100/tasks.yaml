@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T20:31:03.429763+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: 新規の yaml_cache.py（MOD-1100-1）・build_gate.py（MOD-1100-2）と、サーバーの 5 ファイル・画面の 6 ファイルの設計書を変更
+    updated_by: planner
+    updated_at: '2026-12-27T20:52:01.776481+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
