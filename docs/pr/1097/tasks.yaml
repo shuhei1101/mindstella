@@ -77,7 +77,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T16:23:58.132285+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T16:29:35.918990+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/プレビューを見る.mark.md のスクロール位置の説明に、表示形式の切り替えを追加する
