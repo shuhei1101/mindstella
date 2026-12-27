@@ -11,6 +11,7 @@ from preview_a11y_checks import axe_rule_results
 from preview_body_scroll_helpers import (
     MAIN_AREA,
     SCROLLABLE_REGION_RULE,
+    assert_focus_outline_inside,
     assert_scrollable_at_top,
     assert_scrolls_to_end,
     block_web_fonts,
@@ -441,6 +442,7 @@ def test_region_keyboard_when_empty(write_preview: WritePreview, page: Page) -> 
     # 実行
     tab_to(page, region)
     # 検証
+    assert_focus_outline_inside(region)
     assert_scrolls_to_end(page, region)
     assert axe_rule_results(page, MAIN_AREA, SCROLLABLE_REGION_RULE)["violations"] == []
     # 実行（1 つ前の要素へ戻る）

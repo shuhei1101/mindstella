@@ -221,9 +221,9 @@ def test_normal_when_external_doc_slow(
     with ThreadPoolExecutor(max_workers=1) as pool:
         fetching = pool.submit(http_request, url, "/api/records")
         _wait(lambda: fake.doc_requests == 1 and bool(_history_of(root, "D-1").get("history")))
-        recorded_while_waiting = not fetching.done()
+        responses_when_recorded = fake.doc_responses
     # 検証
-    assert recorded_while_waiting is True
+    assert responses_when_recorded == 0
     assert [entry["by"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == ["external"]
     assert fetching.result().status == 200
 

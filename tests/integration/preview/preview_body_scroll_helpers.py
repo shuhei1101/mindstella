@@ -21,6 +21,7 @@ __all__ = [
     "SCROLLABLE_REGION_RULE",
     "SETTLED_SCROLL_TOP_JS",
     "TALL_DIAGRAM_BODY",
+    "assert_focus_outline_inside",
     "assert_kept_at",
     "assert_scrollable_at_top",
     "assert_scrolls_to_end",
@@ -187,6 +188,14 @@ def tab_to(page: Page, target: Locator) -> None:
             return
     msg = "Tab でスクロール領域へ移れませんでした"
     raise AssertionError(msg)
+
+
+def assert_focus_outline_inside(area: Locator) -> None:
+    """キーボードで移ったフォーカスの輪郭を、全画面で共通の太さで領域の内側に描くことを確認する。"""
+    expect(area).to_be_focused()
+    expect(area).to_have_css("outline-style", "solid")
+    expect(area).to_have_css("outline-width", "2px")
+    expect(area).to_have_css("outline-offset", "-2px")
 
 
 def assert_scrolls_to_end(page: Page, area: Locator) -> None:

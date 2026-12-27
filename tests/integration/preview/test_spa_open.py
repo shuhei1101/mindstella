@@ -21,6 +21,7 @@ from preview_body_scroll_helpers import (
     MAIN_AREA,
     SCROLLABLE_REGION_RULE,
     SETTLED_SCROLL_TOP_JS,
+    assert_focus_outline_inside,
     assert_kept_at,
     assert_scrollable_at_top,
     assert_scrolls_to_end,
@@ -481,6 +482,7 @@ def test_error_when_invalid_records_overflow(write_preview: WritePreview, make_i
     # 実行
     tab_to(page, region)
     # 検証
+    assert_focus_outline_inside(region)
     assert_scrolls_to_end(page, region)
     expect(last_line).to_be_in_viewport()
     assert axe_rule_results(page, MAIN_AREA, SCROLLABLE_REGION_RULE)["violations"] == []

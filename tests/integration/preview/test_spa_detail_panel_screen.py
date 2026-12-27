@@ -14,6 +14,7 @@ from preview_body_link_helpers import build_body_link_workspace
 from preview_body_scroll_helpers import (
     LONG_LINES_BODY,
     SCROLLABLE_REGION_RULE,
+    assert_focus_outline_inside,
     assert_scrolls_to_end,
     tab_to,
 )
@@ -1412,6 +1413,7 @@ def test_term_tip_keyboard_scroll_when_long(page: Page, write_preview: WritePrev
     # 実行（ツールチップへ移る）
     page.keyboard.press("Tab")
     # 検証
+    assert_focus_outline_inside(tip)
     assert_scrolls_to_end(page, tip)
     assert axe_rule_results(page, "#term-tip", SCROLLABLE_REGION_RULE)["violations"] == []
     # 実行（マーカーへ戻る）
@@ -3852,6 +3854,7 @@ def test_external_conversion_error_keyboard_scroll(page: Page, write_external_pr
     # 実行
     tab_to(page, reason)
     # 検証
+    assert_focus_outline_inside(reason)
     assert_scrolls_to_end(page, reason)
     assert axe_rule_results(page, "pre[aria-label='変換の失敗の理由']", SCROLLABLE_REGION_RULE)["violations"] == []
 

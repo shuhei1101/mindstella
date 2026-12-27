@@ -11,6 +11,7 @@ from preview_a11y_checks import axe_rule_results
 from preview_body_scroll_helpers import (
     LONG_BODY,
     SCROLLABLE_REGION_RULE,
+    assert_focus_outline_inside,
     assert_scrollable_at_top,
     assert_scrolls_to_end,
     block_web_fonts,
@@ -1256,6 +1257,7 @@ def test_body_keyboard_scroll(page: Page, write_edit_preview: WriteReviewPreview
     # 実行
     tab_to(page, region)
     # 検証
+    assert_focus_outline_inside(region)
     assert_scrolls_to_end(page, region)
     expect(region.get_by_text("120 番目の段落", exact=True)).to_be_in_viewport()
     assert axe_rule_results(page, RULE_AREA, SCROLLABLE_REGION_RULE)["violations"] == []
@@ -1264,5 +1266,6 @@ def test_body_keyboard_scroll(page: Page, write_edit_preview: WriteReviewPreview
     full_region = _full(page).get_by_role("region", name="CLAUDE.md のペインの本文")
     tab_to(page, full_region)
     # 検証
+    assert_focus_outline_inside(full_region)
     assert_scrolls_to_end(page, full_region)
     assert axe_rule_results(page, "[role=dialog] [data-selection-scope]", SCROLLABLE_REGION_RULE)["violations"] == []

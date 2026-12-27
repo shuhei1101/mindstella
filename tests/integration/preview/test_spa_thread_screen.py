@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize, expect
 from preview_a11y_checks import axe_rule_results
-from preview_body_scroll_helpers import SCROLLABLE_REGION_RULE, assert_scrolls_to_end, tab_to
+from preview_body_scroll_helpers import (
+    SCROLLABLE_REGION_RULE,
+    assert_focus_outline_inside,
+    assert_scrolls_to_end,
+    tab_to,
+)
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_library_helpers import (
     FONT_URL,
@@ -754,6 +759,7 @@ def test_posts_keyboard_scroll(page: Page, write_review_preview: WriteReviewPrev
     # 実行
     tab_to(page, rows)
     # 検証
+    assert_focus_outline_inside(rows)
     assert_scrolls_to_end(page, rows)
     assert axe_rule_results(page, "ol[aria-label='スレッドの書き込み']", SCROLLABLE_REGION_RULE)["violations"] == []
 

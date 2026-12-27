@@ -237,7 +237,7 @@ def test_long_term(open_story: OpenStory) -> None:
     page.wait_for_function("document.activeElement?.id === 'term-tip'")
     box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
     shape = cast("object", page.evaluate(
-        "() => { const t = document.activeElement; const s = getComputedStyle(t); return [t.getAttribute('role'), t.getAttribute('aria-label'), s.outlineStyle, s.outlineWidth]; }"
+        "() => { const t = document.activeElement; const s = getComputedStyle(t); return [t.getAttribute('role'), t.getAttribute('aria-label'), s.outlineStyle, s.outlineWidth, s.outlineOffset]; }"
     ))
     # 実行
     page.keyboard.press("End")
@@ -245,7 +245,7 @@ def test_long_term(open_story: OpenStory) -> None:
     page.wait_for_function("() => { const t = document.getElementById('term-tip'); return t.scrollTop > 0 && t.scrollTop + t.clientHeight >= t.scrollHeight - 1; }")
     assert box["height"] == pytest.approx(TIP_MAX_HEIGHT_PX, abs=POSITION_TOLERANCE_PX)
     assert box["scrollable"] is True
-    assert shape == ["region", "特殊効果", "solid", "2px"]
+    assert shape == ["region", "特殊効果", "solid", "2px", "-2px"]
 
 
 def test_long_narrow(page: Page, open_story: OpenStory) -> None:
