@@ -16,7 +16,7 @@ export type PendingEdit = {
 /** まとめて保存の 409 の `blocked[]` の 1 件 */
 export type BlockedEdit = {
   id: string;
-  reason: "changed" | "missing" | "referenced" | "invalid";
+  reason: "changed" | "missing" | "referenced" | "unwritable" | "invalid";
   detail: string;
   refs: string[];
 };
@@ -40,32 +40,32 @@ export const NEW_ID_PREFIX = "new-";
 /** 設定の編集の向け先 */
 export const SETTINGS_TARGET = "settings";
 
-/** ワークスペースルール（ワークスペースの直下の CLAUDE.md が指す原本）へのコメントの向け先 */
+/** ワークスペースルール（ワークスペースの直下の CLAUDE.md）の編集とコメントの向け先 */
 export const WORKSPACE_RULE_TARGET = "workspace-rule";
 
 /** ローカルルール（ワークスペースの直下の CLAUDE.local.md）の編集とコメントの向け先 */
 export const LOCAL_RULE_TARGET = "local-rule";
 
-/** 画面で扱うルール（`local` はローカルルール、`workspace` はワークスペースルール）。URL の `rule` の値 */
+/** 直下の 2 つのほかの CLAUDE.md の編集とコメントの向け先の接頭辞（後ろに実体の絶対パスが続く） */
+export const CLAUDE_MD_TARGET_PREFIX = "claude-md:";
+
+/** ワークスペースの直下の 2 つのファイル（`local` はローカルルール、`workspace` はワークスペースルール）。一覧の `id` と同じ値 */
 export type RuleKey = "local" | "workspace";
 
-/** ルールごとの、編集・コメントの向け先と、ファイル名と、呼び名 */
+/** 直下のファイルごとの、編集・コメントの向け先とファイル名 */
 export const RULES = {
-  local: { target: LOCAL_RULE_TARGET, file: "CLAUDE.local.md", title: "ローカルルール" },
-  workspace: { target: WORKSPACE_RULE_TARGET, file: "CLAUDE.md", title: "ワークスペースルール" },
-} as const satisfies Record<RuleKey, { target: string; file: string; title: string }>;
+  local: { target: LOCAL_RULE_TARGET, file: "CLAUDE.local.md" },
+  workspace: { target: WORKSPACE_RULE_TARGET, file: "CLAUDE.md" },
+} as const satisfies Record<RuleKey, { target: string; file: string }>;
 
-/** 全てのルール */
-export const RULE_KEYS = Object.keys(RULES) as RuleKey[];
+/** 直下の 2 つのファイルのうち、向け先が一致するもの */
+const directRuleOf = (target: string | null) => Object.values(RULES).find((rule) => rule.target === target);
 
-/** 向けた先の値が指すルール。項目の ID なら null */
-export const ruleKeyOf = (target: string): RuleKey | null => RULE_KEYS.find((rule) => RULES[rule].target === target) ?? null;
+/** 向け先が CLAUDE.md か。適用されている一覧にあるかは確認しない */
+export const isClaudeMdTarget = (target: string | null): boolean => directRuleOf(target) !== undefined || target?.startsWith(CLAUDE_MD_TARGET_PREFIX) === true;
 
-/** コメント・スレッドの向けた先に出す文字（ルールはファイル名、項目は ID） */
-export const targetLabel = (target: string): string => {
-  const rule = ruleKeyOf(target);
-  return rule === null ? target : RULES[rule].file;
-};
+/** コメント・スレッドの向けた先の表示名（CLAUDE.md はファイル名、項目は ID）。一覧を参照しない箇所と、一覧に無い向け先に使用する */
+export const targetLabel = (target: string): string => directRuleOf(target)?.file ?? (target.startsWith(CLAUDE_MD_TARGET_PREFIX) ? target.slice(target.lastIndexOf("/") + 1) : target);
 
 /** 値の入った案（記号と中身）を作る */
 const optionOf = ({ key, value }: { key: string; value: unknown }): Option => {

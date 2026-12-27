@@ -81,8 +81,8 @@ constraints:
   - item: 決まりの書式と配置先
     constraint: '`mindstella/record` の工程「ローカルルールを保守する」は、ローカルルールの書式（見出し `# ローカルルール` と「暫定ルール」の表）と、決まりを、このワークスペースのみの決まりは `CLAUDE.local.md`、全てのワークスペースに当てはまる決まりはワークスペースルールの原本、利用者が起動のたびの入力を指示した決まりはセッションプロンプト、ターンごとの入力を指示した決まりはターンプロンプトへ振り分ける判定の表を持つ。原本への追記は、リンクの `CLAUDE.md` でなく原本のパスに対し、project-index の `write_docs` か Git の直コミットで実施する'
     notes: 判定の中身は、単一ユースケース『記録の使い分け』の補足「ローカルルール」「決まりの配置先」。リンクへの書き込みは Claude Code が拒否する
-  - item: ルールへのコメントの取り込み
-    constraint: '`mindstella/on-comment` は、`target` が `local-rule` のスレッドを `CLAUDE.local.md` への意見、`workspace-rule` のスレッドを `CLAUDE.md` が指すワークスペースルールの原本への意見として扱い、「決まりの書式と配置先」の書き込み方で反映する。`CLAUDE.md` が原本を指すリンクでない場合は、`CLAUDE.md` を変更せず、原本が適用されていないことを返信で伝える'
+  - item: CLAUDE.md へのコメントの取り込み
+    constraint: '`mindstella/on-comment` は、`target` が `local-rule` のスレッドを `CLAUDE.local.md` への意見、`workspace-rule` のスレッドを `CLAUDE.md` が指すワークスペースルールの原本への意見として扱い、「決まりの書式と配置先」の書き込み方で反映する。`CLAUDE.md` が原本を指すリンクでない場合は、`CLAUDE.md` を変更せず、原本が適用されていないことを返信で伝える。`claude-md:` のスレッドは、`thread` が返却した `target_file` の `real_path` のファイルへの意見として扱い、そのファイルの管理方法に沿って反映する。project-index の配信元の文書は `write_docs` の直コミット、ほかの Git で管理しているファイルはそのリポジトリの直コミット、Git の管理外のファイルは直接の書き換えにする。`status` が `not_applied`・`unreadable` の場合は、ファイルを作成・変更せず、理由を返信で伝える'
 flows:
   - name: 正常系
     summary: MindStella のセッションが、起動と再開のエージェントフローを ID で参照する

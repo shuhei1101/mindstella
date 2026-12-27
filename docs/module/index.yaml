@@ -351,11 +351,11 @@ items:
   - page: MOD-489-147.py.yaml
     summary: "レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。"
   - page: MOD-797-2.tsx.yaml
-    summary: "画面設計『ルールのペイン』の外枠を、詳細パネルと同じ場所・幅の右のペインに描く"
+    summary: "画面設計『CLAUDE.md のペイン』の外枠を、詳細パネルと同じ場所・幅の右のペインに描く"
   - page: MOD-797-3.tsx.yaml
-    summary: "ルールの本文と状態の知らせを描き、ローカルルールは編集で入力欄に切り替えて保存待ちに溜める"
+    summary: "CLAUDE.md の本文を描き、編集で入力欄に切り替えて保存待ちに溜める"
   - page: MOD-797-4.ts.yaml
-    summary: "ルールのペインへ渡す本文・状態・保存待ちの本文・書き込めない理由と依頼をまとめる"
+    summary: "CLAUDE.md のペインへ渡す本文・状態・保存待ちの本文・書き込めない理由と依頼をまとめる"
   - page: MOD-797-5.tsx.yaml
     summary: "`await confirm({ ... })` で開いて確定か取り消しかを返却する確認ダイアログと、配下の部品に使用させる Provider"
   - page: MOD-797-1.py.yaml
@@ -642,3 +642,23 @@ items:
     summary: サーバー / 移行 / move_workspace_rule_to_local.py
   - page: MOD-1076-4.py.yaml
     summary: サーバー / 移行 / report_old_rules.py
+  - page: MOD-1082-1.py.yaml
+    summary: サーバー / ルール / claude_md.py（適用されている CLAUDE.md の検索と書き換えの検知）
+  - page: MOD-1082-2.py.yaml
+    summary: サーバー / ルール / claude_md_imports.py（本文からの取り込みの記載の取得）
+  - page: MOD-1082-3.ts.yaml
+    summary: 適用されている CLAUDE.md の一覧から、画面の並び・コピーするパス・向け先の表示を求める純粋関数
+  - page: MOD-1082-4.ts.yaml
+    summary: 適用されている CLAUDE.md の一覧と、向け先の名前のフック
+  - page: MOD-1082-5.tsx.yaml
+    summary: 画面設計『CLAUDE.md の一覧』の要素と操作を描く
+  - page: MOD-1082-6.tsx.yaml
+    summary: 画面設計『CLAUDE.md の一覧』の 1 行を描く
+  - page: MOD-1082-7.tsx.yaml
+    summary: 画面設計『CLAUDE.md のペイン』の適用範囲・パス・編集に関する補足を描く
+  - page: MOD-1082-8.tsx.yaml
+    summary: 部品設計『絶対パスの表示』の props・状態を持つ
+  - page: MOD-1082-9.py.yaml
+    summary: サーバー / 本文 / markdown_code.py（コードを除いた行の取得）
+  - page: MOD-1082-10.ts.yaml
+    summary: 適用されている CLAUDE.md の一覧と本文の見本と、それを返却する MSW の handler

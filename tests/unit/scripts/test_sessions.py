@@ -101,8 +101,11 @@ class FakeTmux:
         """記録した tmux の呼び出し。"""
         return [[str(arg) for arg in as_list(entry[1])] for entry in self.log if entry[0] == "tmux"]
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """呼び出しを記録して回答する。"""
+        del timeout
         self.log.append(("tmux", list(args), stdin))
         command = args[0]
         if command == "load-buffer" and stdin == b"/exit":
@@ -631,12 +634,14 @@ def _record_rule_link(ctx: SessionsContext, folder: Path, monkeypatch: pytest.Mo
     seen: list[str | None] = []
     original = ctx.tmux.run
 
-    def run(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """向き先を記録してから、元の偽へ指定する。"""
         if args[0] == "new-session":
             link = folder / "CLAUDE.md"
             seen.append(str(link.readlink()) if link.is_symlink() else None)
-        return original(args, stdin)
+        return original(args, stdin, timeout=timeout)
 
     monkeypatch.setattr(ctx.tmux, "run", run)
     return seen
@@ -775,12 +780,14 @@ def test_create_session_launch_exit_recorded(
     respawned: list[tuple[list[str], bool]] = []
     run = ctx.tmux.run
 
-    def run_and_record(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run_and_record(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """respawn-pane の時点で前回のファイルが残っていないかを記録し、ペインのシェルの代わりに終了コードを書き出す。"""
         if args[0] == "respawn-pane":
             respawned.append(([str(arg) for arg in args], exit_file.exists()))
             exit_file.write_text(f"{code}\n", encoding="utf-8")
-        return run(args, stdin)
+        return run(args, stdin, timeout=timeout)
 
     ctx.tmux.run = run_and_record
     # 実行
@@ -1605,9 +1612,11 @@ class RestartTmux(FakeTmux):
         self.close_on_exit = True
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """/exit で閉じ、kill-session・new-session でセッションの有無を変える。"""
-        result = super().run(args, stdin)
+        result = super().run(args, stdin, timeout=timeout)
         if args[0] == "load-buffer" and stdin == b"/exit" and self.close_on_exit:
             self.session_exists = False
         if args[0] == "kill-session":
@@ -1936,11 +1945,13 @@ def test_watch_crashes_once(ctx: SessionsContext, stopped_notices: list[tuple[st
     )
     original = ctx.tmux.run
 
-    def run(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """%dead のペインだけ無いことにする。"""
         if args[0] == "display-message" and "%dead" in args:
             return 1, ""
-        return original(args, stdin)
+        return original(args, stdin, timeout=timeout)
 
     ctx.tmux.run = run
     # 実行
@@ -2174,11 +2185,13 @@ class AccountTmux(RestartTmux):
     """--account を付けた起動は 125 で終わる tmux の偽。"""
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":
             self.pane_dead = "1:125:" if "--account" in args else "0::"
-        return super().run(args, stdin)
+        return super().run(args, stdin, timeout=timeout)
 
 
 @pytest.mark.parametrize(
@@ -2297,12 +2310,14 @@ class SwitchTmux(RestartTmux):
     """--account に切り替え先（account-b）を付けた起動だけ 125 で終わる tmux の偽。"""
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":
             switched = any(arg.endswith("account-b") for arg in args)
             self.pane_dead = "1:125:" if switched else "0::"
-        return super().run(args, stdin)
+        return super().run(args, stdin, timeout=timeout)
 
 
 @pytest.mark.parametrize(
@@ -3820,12 +3835,14 @@ class FailingTmux(FakeTmux):
         self.errors = errors
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """例外が残っていれば送出する。"""
         if self.errors:
             self.log.append(("tmux", list(args), stdin))
             raise self.errors.pop(0)
-        return super().run(args, stdin)
+        return super().run(args, stdin, timeout=timeout)
 
 
 @pytest.mark.parametrize(
@@ -3930,14 +3947,22 @@ class PasteTmux:
         self.outcomes = outcomes
         self.commands: list[list[str]] = []
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(self, args: list[str], stdin: bytes | None = None, timeout: float | None = None) -> tuple[int, str]:
         """サブコマンドを記録し、決めた結果を返却する。"""
-        del stdin
+        del stdin, timeout
         self.commands.append(args)
         outcome = self.outcomes.get(args[0], 0)
         if isinstance(outcome, Exception):
             raise outcome
         return outcome, ""
+
+    def names(self) -> list[str]:
+        """呼ばれたサブコマンドの名前を順に返却する。"""
+        return [args[0] for args in self.commands]
+
+    def buffers(self) -> set[str]:
+        """`-b` で指定されたバッファの名前。"""
+        return {args[args.index("-b") + 1] for args in self.commands if "-b" in args}
 
 
 def test_paste() -> None:
@@ -3947,13 +3972,9 @@ def test_paste() -> None:
     # 実行
     sessions._paste(tmux, "%3", "本文")
     # 検証
-    assert [args[0] for args in tmux.commands] == [
-        "copy-mode",
-        "load-buffer",
-        "paste-buffer",
-        "send-keys",
-    ]
+    assert tmux.names() == ["copy-mode", "load-buffer", "paste-buffer", "send-keys"]
     assert tmux.commands[0] == ["copy-mode", "-q", "-t", "%3"]
+    assert len(tmux.buffers()) == 1
 
 
 def test_paste_when_paste_buffer_timeout() -> None:
@@ -3963,19 +3984,67 @@ def test_paste_when_paste_buffer_timeout() -> None:
     # 実行
     sessions._paste(tmux, "%3", "本文")
     # 検証
-    assert tmux.commands[-1] == ["send-keys", "-t", "%3", "Enter"]
+    assert tmux.names() == ["copy-mode", "load-buffer", "paste-buffer", "send-keys", "delete-buffer"]
+    assert tmux.commands[3] == ["send-keys", "-t", "%3", "Enter"]
+    assert len(tmux.buffers()) == 1
 
 
-def test_paste_when_failed() -> None:
+@pytest.mark.parametrize(
+    ("outcomes", "called"),
+    [
+        pytest.param({"load-buffer": 1}, ["load-buffer"], id="load"),
+        pytest.param({"paste-buffer": 1}, ["load-buffer", "paste-buffer"], id="paste"),
+        pytest.param({"paste-buffer": 1, "delete-buffer": 1}, ["load-buffer", "paste-buffer"], id="paste_and_delete"),
+    ],
+)
+def test_paste_when_failed(outcomes: dict[str, int | Exception], called: list[str]) -> None:
     """失敗したら残りを呼ばない（異常系）。"""
     # 準備
-    tmux = PasteTmux({"load-buffer": 1})
+    tmux = PasteTmux(outcomes)
     # 実行
-    with pytest.raises(ApiError, match="load-buffer") as caught:
+    with pytest.raises(ApiError, match=called[-1]) as caught:
         sessions._paste(tmux, "%3", "本文")
     # 検証
     assert (caught.value.status, caught.value.stage) == (502, "launch")
-    assert [args[0] for args in tmux.commands] == ["copy-mode", "load-buffer"]
+    assert tmux.names() == ["copy-mode", *called, "delete-buffer"]
+    assert len(tmux.buffers()) == 1
+
+
+class SharedBufferTmux:
+    """名前ごとの中身を保持し、2 つの `load-buffer` が終わるまで `paste-buffer` を待たせる tmux の偽。"""
+
+    def __init__(self) -> None:
+        """バッファの中身と、ペインごとに貼った中身を持つ。"""
+        self.loaded = threading.Barrier(2, timeout=5)
+        self.buffers: dict[str, bytes | None] = {}
+        self.pasted: dict[str, bytes | None] = {}
+
+    def run(self, args: list[str], stdin: bytes | None = None, timeout: float | None = None) -> tuple[int, str]:
+        """読み込みと貼り付けを、名前の付いたバッファで行う。"""
+        del timeout
+        if args[0] == "load-buffer":
+            self.buffers[args[2]] = stdin
+        if args[0] == "paste-buffer":
+            self.loaded.wait()
+            self.pasted[args[-1]] = self.buffers[args[args.index("-b") + 1]]
+        return 0, ""
+
+
+def test_paste_when_concurrent() -> None:
+    """同時の貼り付けでも、それぞれの文字列を貼る（正常系）。"""
+    # 準備
+    tmux = SharedBufferTmux()
+    pastes = [
+        threading.Thread(target=sessions._paste, args=(tmux, pane, text))
+        for pane, text in (("%3", "/exit"), ("%5", sessions.FIRST_INPUT))
+    ]
+    # 実行
+    for thread in pastes:
+        thread.start()
+    for thread in pastes:
+        thread.join(timeout=10)
+    # 検証
+    assert tmux.pasted == {"%3": b"/exit", "%5": sessions.FIRST_INPUT.encode()}
 
 
 # 起動元と異なる Claude Code のプロセスの PID

@@ -2,13 +2,10 @@
 import { useEffect, useRef } from "react";
 
 import { defaultFilters, filtersFromSearch, filtersToSearch, TAG_FILTER_KEY, TEXT_FILTER_PREFIX, type Filters, type TagMatch } from "@/shared/core/filters";
-import type { PreviewTab } from "@/shared/core/preview-search";
+import { isListlessTab, type PreviewTab } from "@/shared/core/preview-search";
 import { parseTagExpr, simpleTagsOf, tagExprOf, type PresetFilter } from "@/shared/core/presets";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { readScreenState, useScreenState, writeScreenState } from "@/shared/stores/screen-state-store";
-
-/** 絞り込みを持たない画面 */
-const FILTERLESS_TABS: readonly PreviewTab[] = ["overview", "settings"];
 
 /** 画面の絞り込みの条件・タグの組み合わせ方と操作 */
 type ScreenFilters = {
@@ -36,7 +33,7 @@ type ScreenFilters = {
 
 export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
   const { search, setFilters: writeSearch, pushFilters, pushTagExpr, pushTagMatch, setTagCondition, pushTagCondition, openList } = usePreviewSearch();
-  const filterless = FILTERLESS_TABS.includes(tab);
+  const filterless = isListlessTab(tab);
   const inUrl = Object.keys(search.f).length > 0 || search.tx !== undefined;
   const state = useScreenState();
   const saved = state.filters?.[tab];

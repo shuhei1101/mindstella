@@ -1,0 +1,192 @@
+id: MOD-1082-10
+title: プレビュー / testing-msw-claude-md
+lead: 適用されている CLAUDE.md の一覧と本文の見本と、それを返却する MSW の handler。ストーリーと単体テストで共有する。
+visibility: internal
+constants:
+  - name: LOCAL_CLAUDE_MD
+    title: CLAUDE.local.md の本文の見本
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: ローカルルールの表を持つ本文
+    value: 見出し `# ローカルルール` と「暫定ルール」の表
+  - name: CLAUDE_MD_FILES
+    title: 一覧の見本
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: ユーザー・上のフォルダ・ワークスペースのファイルを持つ、既定の一覧
+    value: '`user`・`home`・`production`・`video`・`workspace`・`local` の 6 件（読み込みの順）'
+  - name: CLAUDE_MD_IMPORTS
+    title: 取り込みを持つ一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: CLAUDE.local.md が 2 階層のファイルを取り込んでいる一覧
+    value: '`CLAUDE_MD_FILES` と、`import-a`・`import-b`'
+  - name: CLAUDE_MD_OUTSIDE_IMPORT
+    title: 外部のファイルを取り込む一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: CLAUDE.local.md が、ワークスペースの外部のファイルを取り込んでいる一覧
+    value: '`CLAUDE_MD_FILES` と、`import-outside`'
+  - name: CLAUDE_MD_MISSING
+    title: CLAUDE.local.md が無い一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: '`local` の状態が `missing` の一覧'
+    value: '`local` のみを変えた `CLAUDE_MD_FILES`'
+  - name: CLAUDE_MD_NOT_PLACED
+    title: CLAUDE.md が無い一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: '`workspace` の状態が `missing` の一覧'
+    value: '`workspace` のみを変えた `CLAUDE_MD_FILES`'
+  - name: CLAUDE_MD_DETACHED
+    title: CLAUDE.md が通常のファイルの一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: 直下の CLAUDE.md が、利用者の記載した通常のファイルである一覧
+    value: '`workspace` のみを変えた `CLAUDE_MD_FILES`'
+  - name: CLAUDE_MD_OTHER_LINK
+    title: CLAUDE.md が原本以外を指す一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: 直下の CLAUDE.md が、原本ではないファイルを指すリンクである一覧
+    value: '`workspace` のみを変えた `CLAUDE_MD_FILES`'
+  - name: CLAUDE_MD_LOCAL_BROKEN
+    title: CLAUDE.local.md のリンク先が無い一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: '`local` が `unreadable`（`broken_link`）の一覧'
+    value: '`local` のみを変えた `CLAUDE_MD_FILES`'
+  - name: CLAUDE_MD_EMPTY
+    title: 適用されるファイルが無い一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: まだ無い直下の 2 つのファイルのみを持つ一覧
+    value: 状態が `missing` の `workspace`・`local`
+  - name: CLAUDE_MD_MANAGED
+    title: 端末の管理者のファイルを持つ一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: 書き込む権限の無い、端末の管理者の CLAUDE.md を持つ一覧
+    value: '`managed` と `CLAUDE_MD_FILES`'
+  - name: CLAUDE_MD_UNREADABLE
+    title: 参照できないファイルを持つ一覧
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    summary: 参照できない理由（`not_utf8`・`broken_link`・`permission`）ごとに 1 件を持つ一覧
+    value: '`home`・`production`・`video` を変えた `CLAUDE_MD_FILES`'
+functions:
+  - name: claudeMdFileOf
+    title: 一覧の 1 件の作成
+    kind: 関数
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    scope: public
+    summary: 省いた値を、参照も編集もできる通常のファイルの値で補完する
+    args:
+      - name: file
+        type: Pick<ClaudeMdFile, 'id' | 'scope' | 'path'> & Partial<ClaudeMdFile>
+        required: true
+        passing: positional
+        description: 指定する値
+    returns:
+      type: ClaudeMdFile
+      description: 全てのキーを持つ 1 件。`target` を省けば、`id` と実体のパスから求める
+  - name: claudeMdBrokenLink
+    title: CLAUDE.md のリンク先が無い一覧の作成
+    kind: 関数
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    scope: public
+    summary: 直下の CLAUDE.md が `unreadable`（`broken_link`）の一覧を作る
+    args:
+      - name: realPath
+        type: string
+        required: false
+        default: ワークスペースルールの原本のパス
+        passing: positional
+        description: リンク先のパス
+    returns:
+      type: readonly ClaudeMdFile[]
+      description: 一覧
+  - name: claudeMdFilesOf
+    title: 件数と名前の長さを指定した一覧の作成
+    kind: 関数
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    scope: public
+    summary: データの量の場面で使用する、全ての適用範囲のファイルを持つ一覧を作る
+    args:
+      - name: count
+        type: number
+        required: true
+        passing: keyword
+        description: 上のフォルダの階層の数
+      - name: folder
+        type: string
+        required: true
+        passing: keyword
+        description: フォルダの名前
+      - name: imports
+        type: number
+        required: false
+        default: '0'
+        passing: keyword
+        description: 取り込むファイルの数
+    returns:
+      type: ClaudeMdFile[]
+      description: 一覧
+  - name: claudeMdTargetOf
+    title: 一覧の ID から向け先の取得
+    kind: 関数
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    scope: public
+    summary: ストーリーのコメント・スレッド・編集の `target` に使用する値を求める
+    args:
+      - name: id
+        type: string
+        required: true
+        passing: keyword
+        description: 一覧の `id`
+      - name: files
+        type: readonly ClaudeMdFile[]
+        required: false
+        default: CLAUDE_MD_FILES
+        passing: keyword
+        description: 一覧
+    returns:
+      type: string
+      description: 向け先
+    exceptions:
+      - name: Error
+        condition: '`id` のファイルが一覧に無い'
+  - name: claudeMdHandlers
+    title: MSW の handler の作成
+    kind: 関数
+    container: frontend/src/testing/msw/claude-md.ts
+    usecase: 共通
+    scope: public
+    summary: 一覧と本文の読み取りに応答する 2 つの handler を作る。一覧に無い `id` は 404 を返却する
+    args:
+      - name: files
+        type: readonly ClaudeMdFile[]
+        required: false
+        default: CLAUDE_MD_FILES
+        passing: keyword
+        description: 返却する一覧
+      - name: contents
+        type: Record<string, string>
+        required: false
+        default: '{}'
+        passing: keyword
+        description: '`id` ごとの本文。無いファイルは短い本文にする'
+    returns:
+      type: HttpHandler[]
+      description: '`GET /api/claude-md` と `GET /api/claude-md/{id}` の handler'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | このファイルの見本と handler | msw・handlers・stub・claude-md | `handlers.ts` の `RECORDS`・`handlers`（記録の見本と既定の handler） | 別に新規作成する。一覧の状態ごとの見本が多く、`handlers.ts` は既定の応答としてこのファイルを使用する |
+    | `claudeMdTargetOf` | target・claudeMdTarget・向け先 | 『[claude-md](id:MOD-1082-3)』の `claudeMdFileOf`（向け先から一覧の 1 件を求める） | 別に新規作成する。求める向きが逆で、見本のみで使用する |

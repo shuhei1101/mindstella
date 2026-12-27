@@ -166,6 +166,7 @@ class _RecordingRegistry(serve.PreviewRegistry):
         public_url: str | None = None,
         sessions: serve.SessionAccess | None = None,
         project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+        git_timeout: float = 5.0,
     ) -> None:
         """受け取った値を記録し、台帳を作る。"""
         super().__init__(
@@ -178,6 +179,7 @@ class _RecordingRegistry(serve.PreviewRegistry):
             public_url=public_url,
             sessions=sessions,
             project_index_port=project_index_port,
+            git_timeout=git_timeout,
         )
         self.received_external = external
         self.received_transcriber = transcriber

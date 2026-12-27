@@ -1,0 +1,67 @@
+confirmations:
+  - topic: CLAUDE.md のタブの画面構成と画面遷移
+    decision: 「外部」の後ろに「CLAUDE.md」タブを追加し、一覧から選んだファイルを今のワークスペースルールと同じ右のペインに表示する。トップバーのボタンは削除し、直下の CLAUDE.md が無い場合は「未作成」の行を表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 30c4a62c5bb773fb961a9843f5258308936e124e
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062132000
+  - topic: 「CLAUDE.md」タブの一覧の表示形式と並び
+    decision: 適用範囲ごとの見出しで区切り、1 件ずつ行で並べる（推奨案 A）。並びは読み込みの順から、カレントディレクトリに近いものを上にする順に変更する
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062448694
+  - topic: 画面からの編集とコメントの対象にするファイル
+    decision: 編集もコメントも、全てのファイルを対象にする（別案 C）
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062449629
+  - topic: コメントの向け先の表示
+    decision: ファイル名の後ろに、直上のフォルダの名前を表示する。CLAUDE.local.md はファイル名のみ表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062450166
+  - topic: 端末の外部から開いた画面での、ワークスペースの外部にある CLAUDE.md の編集
+    decision: 端末の外部から開いた画面でも、全てのファイルを編集できる。使い方のページに、認証が必要なことと理由を記載する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062647201
+  - topic: 全てのファイルを編集の対象にしたことに伴う、画面の文言 4 件
+    decision: ほかのワークスペースへの影響・Git にコミットされないこと・書き込む権限が無いこと・保存待ちの件数の 4 件を、提示した文言で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062648223
+  - topic: 直下の CLAUDE.md が無い場合の「未作成」の行
+    decision: 無い場合も「未作成」の行を表示し、開くと設定方法を案内する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065430984
+  - topic: ワークスペースの直下の 2 つのファイルで、本文の上に表示する文言 4 件
+    decision: 4 件とも提示した文言で表示する。原本ではないファイルを指すリンクの文言を追加する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065431995
+  - topic: リンク先のファイルが無い場合の画面
+    decision: リンク先のパスと理由を表示し、保存待ちの編集があれば、その本文も表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065432491
+  - topic: 大きい CLAUDE.md の画面からの編集
+    decision: 大きさの上限を設けない。大きさによらず、全てのファイルを表示・編集できるようにする（提示した案 A・B の上限は、どちらも設けない）
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065629709
+  - topic: 通常のファイルではない CLAUDE.md を参照できない理由の文言
+    decision: 「通常のファイルではないため、読み込めません。」と表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 30c4a62c5bb773fb961a9843f5258308936e124e
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065944854
+  - topic: 削除された CLAUDE.md へのコメントと編集の表示
+    decision: 向け先のファイル名と保存待ちのパネルの見出しを、押せない文字で表示する。保存待ちの編集の「取り消す」は使用できる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 30c4a62c5bb773fb961a9843f5258308936e124e
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5065945228

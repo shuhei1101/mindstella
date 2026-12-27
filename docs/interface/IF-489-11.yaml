@@ -146,7 +146,7 @@ response:
     description: 向けた項目の ID
   - name: threads[].target_title
     type: str | None
-    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`。項目が消えていれば `null`
+    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、値のパスのファイル名（CLAUDE.md の検索はしない。画面は一覧の `path` から名前を表示する）。項目が消えていれば `null`
   - name: threads[].loc
     type: dict | None
     description: 最初の書き込みに添えた箇所

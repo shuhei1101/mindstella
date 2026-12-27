@@ -221,11 +221,23 @@ describe("voiceDestinationExists", () => {
   // 行き先の有無（正常系）
   test("voice_destination_exists", () => {
     // 準備
-    const exists = voiceDestinationExists({ itemIds: new Set(["T-1"]), threadIds: new Set(["TH-1"]) });
+    const ids = { itemIds: new Set(["T-1"]), threadIds: new Set(["TH-1"]) };
+    const exists = voiceDestinationExists({ ...ids, claudeMdTargets: new Set(["local-rule", "claude-md:/a/CLAUDE.md"]) });
+    const other = { target: "claude-md:/b/CLAUDE.md", loc: null };
     // 実行
-    const results = [{ target: "T-1", loc: null }, { target: "T-9", loc: null }, { target: null, loc: null }, { thread: "TH-1" }, { thread: "TH-9" }, { target: "local-rule", loc: null }, { target: "workspace-rule", loc: null }].map((destination) => exists(destination));
+    const results = [
+      { target: "T-1", loc: null },
+      { target: "T-9", loc: null },
+      { target: null, loc: null },
+      { thread: "TH-1" },
+      { thread: "TH-9" },
+      { target: "local-rule", loc: null },
+      { target: "claude-md:/a/CLAUDE.md", loc: null },
+      other,
+    ].map((destination) => exists(destination));
     // 検証
-    expect(results).toEqual([true, false, true, true, false, true, true]);
+    expect(results).toEqual([true, false, true, true, false, true, true, false]);
+    expect(voiceDestinationExists({ ...ids, claudeMdTargets: null })(other)).toBe(true);
   });
 });
 

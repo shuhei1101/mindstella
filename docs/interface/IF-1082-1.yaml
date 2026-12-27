@@ -1,0 +1,352 @@
+id: IF-1082-1
+title: 適用されている CLAUDE.md の一覧
+entry:
+  kind: endpoint
+  value: GET /w/{workspace}/api/claude-md
+lead: ワークスペースの MindStella のセッションが起動時に読み込む CLAUDE.md を検索し、適用範囲・パス・状態を持つ一覧を返却する。プレビューの画面が、開いたときと書き換えの通知を受けたときに取得し、「CLAUDE.md」タブの一覧と件数、コメント・編集の向け先の名前に使用する。
+idempotent: true
+side_effects: なし（参照するだけ）
+callers:
+  - IF-489-70#
+request:
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: ブラウザが付ける接続先
+    constraints: 『プレビューの配信』の制約「接続先の確認」に合うもの
+response:
+  - name: files
+    type: list[dict]
+    description: 適用される CLAUDE.md。並びは制約「並び」
+  - name: files[].id
+    type: str
+    description: 一覧の中で一意の値。画面の URL の `rule` と、『CLAUDE.md の本文の読み取り』の `id` に使用する。直下の CLAUDE.local.md は `local`、直下の CLAUDE.md は `workspace`、ほかは実体の絶対パスの SHA-256 の先頭 12 桁（16 進数の小文字）
+    example: 3f9a1c0b7e42
+    notes: パスを含まない。同じ実体のファイルは、セッションのアカウントが変わっても同じ値になる
+  - name: files[].target
+    type: str
+    description: コメント・下書き・編集の向け先の値。ER 図『ワークスペース』の `comments.yaml` の `target`（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）
+    example: claude-md:/home/user/.claude/CLAUDE.md
+  - name: files[].scope
+    type: Literal['managed', 'user', 'ancestor', 'workspace']
+    description: 適用範囲。`managed` は端末の管理者、`user` はユーザー、`ancestor` は上のフォルダ、`workspace` はワークスペース。取り込むファイルは、取り込み元と同じ値
+  - name: files[].path
+    type: str
+    description: 見つけた場所の絶対パス。そのファイルのリンクは解決しない
+    example: /home/user/.claude-sub/CLAUDE.md
+  - name: files[].real_path
+    type: str | None
+    description: '`path` のファイルがシンボリックリンクの場合の、実体の絶対パス（リンク先のファイルが無い場合は、リンク先のパス）。リンクでなければ `null`'
+  - name: files[].imported_by
+    type: str | None
+    description: '`@` で取り込むファイルの、取り込み元の `id`。取り込みでなければ `null`'
+  - name: files[].status
+    type: Literal['ok', 'missing', 'unreadable']
+    description: '`ok` は参照できる、`missing` はファイルが無い（直下の 2 つのファイルのみ）、`unreadable` は参照できない'
+  - name: files[].reason
+    type: Literal['broken_link', 'permission', 'not_utf8', 'not_file'] | None
+    description: '`unreadable` の理由。`broken_link` はリンク先のファイルが無い、`permission` は参照する権限が無い、`not_utf8` は UTF-8 として解釈できない、`not_file` は通常のファイルでない。ほかの `status` では `null`'
+    notes: 画面に表示する文は、画面が理由ごとに持つ
+  - name: files[].writable
+    type: bool
+    description: 画面から編集できるか。制約「編集できるファイル」
+  - name: files[].outside_workspace
+    type: bool
+    description: 実体のファイル（リンクでなければ `path`）が、ワークスペースのフォルダの外にあるか
+  - name: files[].git_tracked
+    type: bool
+    description: 実体のファイルを Git で管理しているか（索引にあるか）。Git のリポジトリの外・`git` が無い・判定に失敗したか、制約「Git の判定の上限」を超えた場合は偽
+  - name: files[].shared_original
+    type: bool
+    description: ワークスペースルールの原本を指すリンクか。真になるのは直下の CLAUDE.md のみ。見分け方は ER 図『ワークスペース』の `CLAUDE.md` に従う
+response_example: |-
+  ```json
+  {
+    "files": [
+      {
+        "id": "3f9a1c0b7e42",
+        "target": "claude-md:/home/user/.claude/CLAUDE.md",
+        "scope": "user",
+        "path": "/home/user/.claude-sub/CLAUDE.md",
+        "real_path": "/home/user/.claude/CLAUDE.md",
+        "imported_by": null,
+        "status": "ok",
+        "reason": null,
+        "writable": true,
+        "outside_workspace": true,
+        "git_tracked": false,
+        "shared_original": false
+      }
+    ]
+  }
+  ```
+status_codes:
+  - code: '200'
+    condition: 検索した（参照できないファイルがある場合を含む）
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。1 つのファイルを参照できないことでは、応答全体を失敗にしない
+constraints:
+  - item: 検索する場所
+    constraint: |-
+      Claude Code が起動時に読み込む次の場所。`~` は常駐サーバーを起動した利用者のホーム。ワークスペースのフォルダは、シンボリックリンクを解決した絶対パス（Claude Code の作業フォルダと同じ）を起点にする。
+
+      | 順 | 適用範囲 | ファイル |
+      | --- | --- | --- |
+      | 1 | `managed` | `/etc/claude-code/CLAUDE.md` |
+      | 2 | `user` | アカウントの設定フォルダの `CLAUDE.md` |
+      | 3 | `ancestor` | `/` を除く、ワークスペースの上のフォルダの `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md`。最も上のフォルダから順 |
+      | 4 | `workspace` | 直下の `CLAUDE.md`・`.claude/CLAUDE.md`・`CLAUDE.local.md` |
+
+      ファイルもリンクも無い場所は一覧に入れない。例外として、直下の `CLAUDE.md` と `CLAUDE.local.md` は、無い場合も `missing` で返却する
+    notes: 順は、Claude Code 2.1.358 で確認した（外部ライブラリ『claude-code』）
+  - item: アカウントの設定フォルダ
+    constraint: 状態のフォルダの `session.json` の `claude_config_dir`。`session.json` が無いか、値が `null` の場合は `~/.claude`
+  - item: 取り込むファイル
+    constraint: |-
+      参照できるファイルの本文の `@{パス}` をたどる。取り込み元から数えて最大 4 階層までにする。
+
+      - 行頭・空白・強調の記号（`*`・`_`）の直後の `@` のみを対象にする。`(`・引用符・文字に続く `@` は対象にしない
+      - パスは次の空白までで、`\ ` は空白として扱う。`#` から後ろは除く。そのパスのファイルが無く、末尾が `.` の場合は、`.` を除いたパスも確認する
+      - 相対パスは、`@` を記載したファイルの実体のフォルダを基準にし、`~/` はホームに展開する
+      - コードブロック（フェンス・字下げ）・インラインコード・HTML コメントの中は対象にしない。字下げのコードブロックかは、CommonMark と同じく、リスト項目の内容の開始位置から数えて判定する（リスト項目の中の段落は対象にする）
+      - 指すファイルが無い・フォルダを指す・UTF-8 として解釈できない（画像など）場合は、一覧に入れない。リンク先の無いリンク・参照する権限が無いファイルは、`unreadable` で入れる。上のフォルダを検索する権限が無く、ファイルの有無を判別できない場合も、`permission` の `unreadable` で入れる
+    notes: 規則は、Claude Code 2.1.358 で確認した（外部ライブラリ『claude-code』）
+  - item: 同じ実体のファイル
+    constraint: 実体のパスが同じファイルは、検索の順で最初に見つけた 1 件のみを返却する（取り込みの循環も、これで止まる）。直下の `CLAUDE.md`・`CLAUDE.local.md` と同じ実体のファイルは、見つけた順によらず直下のファイルのみを返却する。直下の 2 つの実体が互いに同じ場合は、2 件とも返却する
+  - item: 並び
+    constraint: 「検索する場所」の順。取り込むファイルは、取り込み元のすぐ後ろに、記載の順で並べる（深さ優先）。画面は、適用範囲の中を逆順にして表示する
+  - item: 編集できるファイル
+    constraint: '`status` が `ok` で、実体のファイルへの書き込みと、そのフォルダへのファイルの作成の権限がある場合に真。大きさでは制限しない。直下の `CLAUDE.local.md` が `missing` の場合は、ワークスペースのフォルダへのファイルの作成の権限があれば真。直下の `CLAUDE.md` が `missing` の場合は偽'
+    notes: 保存は、同じフォルダの一時ファイルから置き換えるため、フォルダの権限も要る
+  - item: 返却する範囲
+    constraint: 画面が指定したパスは受け取らず、上の規則で検索したファイルのみを返却する
+  - item: 検索の時間
+    constraint: Git の判定は、フォルダごとに 1 回の `git ls-files` にまとめる。検索の結果は要求ごとに求め、保存しない
+    decided_by: NFR-489-1#requirements[CLAUDE.md の検索の時間]
+  - item: 配る書き出し
+    constraint: 配る書き出しの 1 枚の HTML は呼び出さない
+  - item: 待ち受け
+    constraint: '`127.0.0.1` だけ'
+    decided_by: NFR-489-1#requirements[待ち受けの範囲]
+  - item: Git の判定の上限
+    constraint: '`git ls-files` は、1 回の検索の全てのフォルダの合計で、ホームの設定の `claude_md.git.timeout_sec` の秒数まで待つ。超えた場合は、実行中の `git` を終了し、判定を終えていないフォルダのファイルの `git_tracked` を偽にして、検索の結果を返却する。`git` の失敗（Git のリポジトリの外を除く）と打ち切りは、理由とフォルダを標準エラーに記録する。判定するのは `git_tracked` を返却する要求（この一覧・『CLAUDE.md の本文の読み取り』・『スレッドの取得』）のみで、編集・保存・コメント・下書きの向け先の確認では `git` を実行しない'
+    notes: 応答しない `git` を検知するための値。既定値と範囲は、設定『サーバー』の `claude_md.git.timeout_sec` が指す
+    decided_by: CFG-489-1#settings[claude_md.git.timeout_sec]
+flows:
+  - name: 正常系
+    summary: セッションが起動時に読み込むファイルを、適用範囲とパスを付けて、読み込みの順に返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する。`HOME` はテストごとの一時フォルダ）
+      - name: make_workspace
+        description: ホームの下の 2 階層のフォルダの下に作成したワークスペース。直下の CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md を持つ
+      - name: 上のフォルダ
+        description: 上の階層は、別のフォルダの原本を指すリンクの CLAUDE.md。下の階層は、CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md
+      - name: session.json
+        description: '`claude_config_dir` がホームの `.claude-sub`。`.claude-sub/CLAUDE.md` は通常のファイル'
+        notes: '`parametrize` で、`session.json` が無く、`~/.claude/CLAUDE.md` を持つ場合を分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+        participant ST as 状態のフォルダ
+        participant FS as 端末のファイル
+
+        クライアント->>IF: GET
+        IF-->>ST: session.json の claude_config_dir を参照する
+        IF-->>FS: 設定フォルダ・上のフォルダ・ワークスペースを検索する
+        IF-->>クライアント: 200、JSON（files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、`files` がユーザー → 上の階層 → 下の階層 → 直下の順に並び、同じフォルダの中は CLAUDE.md → `.claude/CLAUDE.md` → CLAUDE.local.md の順
+      - '`scope` が、設定フォルダのファイルは `user`、上のフォルダのファイルは `ancestor`、直下のファイルは `workspace`'
+      - 上の階層の CLAUDE.md の `real_path` が原本の絶対パスで、ほかの `real_path` は `null`
+      - 直下の CLAUDE.md・CLAUDE.local.md の `id` が `workspace`・`local`、`target` が `workspace-rule`・`local-rule`。ほかの `target` は `claude-md:` に実体の絶対パスを続けた値で、`id` にパスが含まれない
+      - '`session.json` が無い場合は、`~/.claude/CLAUDE.md` が `user` で返る'
+      - 全てのファイルが、参照する前と同じ
+    test: test_normal
+  - name: 正常系（取り込むファイル）
+    summary: '`@` の取り込みを 4 階層までたどり、取り込みと解釈しない記載は一覧に入れない'
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: make_workspace
+        description: 直下の CLAUDE.local.md が、取り込む記載と、取り込まない記載を持つワークスペース
+      - name: 取り込む記載
+        description: 行頭・文の途中・強調の中の `@docs/{名前}.md`、`- ` と `1. ` のリスト項目の中の、空行を挟んで空白 4 つで始まる段落、`\ ` で空白を含むパス、`#` の付いたパス、`~/` のパス、`.json` のファイル、別のフォルダのファイルを指すリンク（その中に相対パスの取り込みを持つ）、循環する 2 つのファイル、5 階層続くファイル
+      - name: 取り込まない記載
+        description: インラインコード・フェンスのコードブロック・字下げのコードブロック（リスト項目の中のものを含む）・HTML コメントの中、`(` と引用符とメールアドレスに続く `@`、無いファイル、フォルダ、画像
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+        participant FS as 端末のファイル
+
+        クライアント->>IF: GET
+        IF-->>FS: CLAUDE.local.md を参照し、取り込みをたどる
+        IF-->>クライアント: 200、JSON（imported_by を持つ files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 取り込む記載のファイルが、CLAUDE.local.md のすぐ後ろに記載の順で並び、`imported_by` が取り込み元の `id`、`scope` が `workspace`
+      - リンクの中の相対パスの取り込みは、リンク先のフォルダを基準にしたファイルが返る
+      - 取り込まない記載が指すファイルが、`files` に無い
+      - 循環する 2 つのファイルが 1 件ずつで、5 階層のうち 4 階層目までが返る
+    test: test_normal_when_imports
+  - name: 正常系（同じ実体のファイル）
+    summary: 実体が同じファイルを 1 件にまとめ、直下のファイルを優先する
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: ファイル
+        description: '`parametrize`: 設定フォルダの CLAUDE.md が、上のフォルダに該当する `~/.claude/CLAUDE.md` を指すリンク / 直下の CLAUDE.md が、上のフォルダの CLAUDE.md を指すリンク / 直下の CLAUDE.local.md が、直下の CLAUDE.md を指すリンク'
+      - name: make_workspace
+        description: ホームの下に作成したワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+
+        クライアント->>IF: GET
+        IF->>IF: 実体のパスが同じファイルをまとめる
+        IF-->>クライアント: 200、JSON（files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 設定フォルダのリンクの場合は、`scope` が `user` の 1 件のみで、`path` が設定フォルダ、`real_path` が `~/.claude/CLAUDE.md`
+      - 上のフォルダを指すリンクの場合は、直下の CLAUDE.md（`id` が `workspace`）のみで、上のフォルダの行が無い
+      - 直下の 2 つが同じ実体の場合は、`workspace` と `local` の 2 件
+    test: test_normal_when_same_real_file
+  - name: 正常系（直下のファイルが無い）
+    summary: 直下の 2 つのファイルは、無くても `missing` で返却し、ファイルを作らない
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: make_workspace
+        description: 直下に CLAUDE.md も CLAUDE.local.md も持たず、上のフォルダにも CLAUDE.md が無いワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+
+        クライアント->>IF: GET
+        IF-->>クライアント: 200、JSON（missing の 2 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`files` が `workspace`・`local` の 2 件で、どちらも `status` が `missing`、`path` が配置する場所の絶対パス'
+      - '`writable` が、`local` は真、`workspace` は偽'
+      - 直下に CLAUDE.md と CLAUDE.local.md が作られていない
+    test: test_normal_when_workspace_files_missing
+  - name: 正常系（編集の可否と影響の範囲）
+    summary: 書き込みの権限・ワークスペースの外か・Git の管理・原本へのリンクかを、実体のファイルで判定する
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: ファイル
+        description: '`parametrize`: 直下の CLAUDE.md が、Git で管理しているワークスペースルールの原本を指すリンク / 直下の CLAUDE.md が、Git の管理外の、原本ではないファイルを指すリンク / 上のフォルダの CLAUDE.md に書き込む権限が無い / 上のフォルダの CLAUDE.md のフォルダに書き込む権限が無い / 直下の CLAUDE.local.md が通常のファイル'
+      - name: make_workspace
+        description: Git の管理外のフォルダに作成したワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+        participant G as git
+
+        クライアント->>IF: GET
+        IF->>G: git ls-files（フォルダごとに 1 回）
+        IF-->>クライアント: 200、JSON（files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 原本へのリンクは、`shared_original`・`git_tracked`・`outside_workspace`・`writable` が全て真
+      - 原本ではないファイルへのリンクは、`outside_workspace` が真、`shared_original`・`git_tracked` が偽
+      - ファイルかフォルダに書き込む権限が無い場合は、`status` が `ok` のまま `writable` が偽
+      - 通常の CLAUDE.local.md は、`outside_workspace`・`git_tracked` が偽、`writable` が真
+    test: test_normal_when_file_attributes
+  - name: 異常系（参照できないファイルがある）
+    summary: 参照できないファイルを理由つきで返却し、ほかのファイルも返却する
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: ファイル
+        description: '上のフォルダの CLAUDE.md が、`parametrize`: リンク先の無いリンク / 参照する権限が無い / UTF-8 でないバイト列 / フォルダ'
+      - name: make_workspace
+        description: 上のフォルダの下に作成し、直下に CLAUDE.local.md を持つワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+
+        クライアント->>IF: GET
+        IF->>IF: 上のフォルダの CLAUDE.md を参照できない
+        IF-->>クライアント: 200、JSON（unreadable を含む files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、上のフォルダの行の `status` が `unreadable`、`writable` が偽
+      - '`reason` が、順に `broken_link`・`permission`・`not_utf8`・`not_file`'
+      - リンク先の無いリンクは、`real_path` がリンク先のパス
+      - 直下の CLAUDE.local.md の `status` が `ok`
+    test: test_error_when_unreadable
+  - name: 異常系（git が終了しない）
+    summary: '`git` が応答しなくても、上限で打ち切り、Git の管理を偽にした一覧を返却する'
+    setup:
+      - name: Mock
+        description: '`ls-files` のみ終了せず、ほかは本物を呼ぶ `git` を、常駐サーバーの `PATH` の先頭に配置する。ホームの設定の `claude_md.git.timeout_sec` を 2 にする'
+      - name: make_workspace
+        description: 直下に CLAUDE.local.md、上のフォルダの 2 つに CLAUDE.md を持ち、どのフォルダも Git で管理しているワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/claude-md
+        participant G as git
+
+        クライアント->>IF: GET
+        IF->>G: git ls-files
+        G-->>IF: 上限まで応答が無い
+        IF->>G: 終了させる
+        IF-->>クライアント: 200、JSON（git_tracked が偽の files）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、要求してから 5 秒以内に返却される（フォルダの数に比例して待たない）
+      - '`files` に全てのファイルがあり、`git_tracked` が全て偽で、`status`・`writable` は `git` が応答する場合と同じ'
+      - 常駐サーバーの標準エラーに、打ち切った理由の行があり、`ls-files` のプロセスが残っていない
+    test: test_error_when_git_hangs
+refs:
+  - ER-489-1#
+  - ER-531-1#
+  - SC-1082-1#
+  - LIB-489-4#
+test_file: tests/integration/server/test_claude_md_list.py
+visibility: internal

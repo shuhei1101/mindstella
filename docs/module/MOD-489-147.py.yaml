@@ -355,6 +355,12 @@ functions:
         default: None
         passing: keyword
         description: 外部の資料の本文を返却する関数（`check_location` に指定する）
+      - name: find_claude_md
+        type: FindClaudeMd | None
+        required: false
+        default: None
+        passing: keyword
+        description: 適用されている CLAUDE.md を検索する関数（モジュール構成『claude_md.py』）
     returns:
       type: tuple[ReviewComment, int]
       description: 溜めたコメントと、溜めた後の件数
@@ -615,6 +621,12 @@ functions:
         default: now_utc
         passing: injected
         description: 今の日時を返す関数
+      - name: find_claude_md
+        type: FindClaudeMd | None
+        required: false
+        default: None
+        passing: keyword
+        description: 適用されている CLAUDE.md を検索する関数
     returns:
       type: None
       description: '-'
@@ -695,6 +707,12 @@ functions:
         default: None
         passing: keyword
         description: 外部の資料の本文を返却する関数（`check_location` に指定する）
+      - name: find_claude_md
+        type: FindClaudeMd | None
+        required: false
+        default: None
+        passing: keyword
+        description: 適用されている CLAUDE.md を検索する関数
     returns:
       type: tuple[str, list[SentItem]]
       description: 送信した日時と、溜めた順の送信したコメント・スレッド・書き込み・検討事項の ID（`SentItem`）
@@ -1050,15 +1068,31 @@ functions:
 visibility: internal
 notes:
   ルールへのコメント: |-
-    `target` が『workspace_rule.py』の `RULE_FILES` にある（ローカルルールかワークスペースルール）コメント・下書きは、`find_item` を呼ばずに次のように扱う。箇所の確認は `check_rule_location`（モジュール構成『locations.py』）を使用する。
+    `target` が CLAUDE.md（『workspace_rule.py』の `is_claude_md_target`）のコメント・下書きは、`find_item` を呼ばずに次のとおり扱う。箇所の確認は `check_claude_md_location`（モジュール構成『locations.py』）に、`find_claude_md` の一覧から `find_target` で取得したファイルを指定する。
 
     | 関数 | 扱い |
     | --- | --- |
     | `_parse_destination` | `loc.kind` が `value` なら `CommentInvalidError`（`loc: {target} には本文の箇所だけを指定できます`） |
     | `_parse_comment_input` | `choice` を指定したら `CommentInvalidError`（`choice: {target} には案を選べません`） |
-    | `add_comment` | 項目の有無を確認せず、`loc` があれば `check_rule_location` で確認し、合わなければ `CommentConflictError` |
-    | `save_draft` | 空でない本文でも項目の有無を確認しない |
-    | `_destination_reason`（`send_comments`） | 項目の有無を確認せず、`loc` があれば `check_rule_location` の理由を返却する。新規スレッドの `target` は、指定された値のままコピーする |
-    | `_title_of`（`list_review`） | `RULE_FILES[target]`（`CLAUDE.local.md`・`CLAUDE.md`）を返却する |
+    | `add_comment` | `claude-md:` の向け先が一覧に無ければ `ItemNotFoundError`。直下の 2 つはファイルの有無を確認しない。`loc` が合わなければ `CommentConflictError` |
+    | `save_draft` | 空でない本文の場合のみ、`claude-md:` の向け先が一覧に無ければ `ItemNotFoundError`。空の本文（下書きの削除）は一覧に無くても受け付ける |
+    | `_destination_reason`（`send_comments`） | 一覧に無くても送信できる。`loc` があれば `check_claude_md_location` の理由を返却する。`loc` を持つ件がある場合のみ、検索を 1 回呼ぶ。新規スレッドの `target` は、指定された値のままコピーする |
+    | `_title_of`（`list_review`） | `claude_md_name(target)` を返却する。検索しない |
 
-    単体テストを追加する。どれも `parametrize` で `target` の `local-rule`・`workspace-rule` を分ける。`test_add_comment_when_rule`（そのルールのファイルの R1 の文を選んだ `loc` / `loc` なし。`comments.yaml` に同じ `target` の 1 件）、`test_add_comment_when_rule_invalid`（`loc.kind` が `value` / `choice` を指定。`CommentInvalidError`）、`test_add_comment_when_rule_stale`（もう片方のルールのファイルのみにある文を選んだ `loc`。`CommentConflictError`）、`test_save_draft_when_rule`（空でない本文。`drafts.yaml` に `target` ごとの 1 件で、もう片方の下書きが呼ぶ前と同じ）、`test_send_comments_when_rule`（C-1 を送信。新規スレッドの `target` が同じ値）、`test_list_review_when_rule`（C-1 の `target_title` が `CLAUDE.local.md` / `CLAUDE.md`）
+    次の単体テストを追加する。最後の 2 つを除き、`parametrize` で `target` を `local-rule`・`workspace-rule`・`claude-md:{上のフォルダの CLAUDE.md}` に分ける。
+
+    | 単体テスト | 条件 | 期待値 |
+    | --- | --- | --- |
+    | `test_add_comment_when_claude_md` | 向け先の本文の文を選んだ `loc` / `loc` なし | `comments.yaml` に同じ `target` の 1 件 |
+    | `test_add_comment_when_claude_md_invalid` | `loc.kind` が `value` / `choice` を指定 | `CommentInvalidError` |
+    | `test_add_comment_when_claude_md_stale` | ほかの CLAUDE.md のみにある文を選んだ `loc` | `CommentConflictError` |
+    | `test_save_draft_when_claude_md` | 空でない本文 | `drafts.yaml` に `target` ごとの 1 件で、ほかの向け先の下書きが呼ぶ前と同じ |
+    | `test_send_comments_when_claude_md` | C-1 を送信 | 新規スレッドの `target` が同じ値 |
+    | `test_list_review_when_claude_md` | C-1 を持つ | `target_title` がファイル名 |
+    | `test_claude_md_not_applied` | 一覧に無い `claude-md:`。`add_comment` / `save_draft`（空でない本文）/ `save_draft`（空の本文）/ `send_comments`（`loc` なし）/ `send_comments`（`loc` あり） | `ItemNotFoundError` / `ItemNotFoundError` / 下書きを削除する / スレッドを作る / 送信せず `CLAUDE.md がありません` |
+    | `test_find_claude_md_called_once` | 項目へのコメントのみの送信 / `loc` を持つ CLAUDE.md への 2 件の送信 | `find_claude_md` が 0 回 / 1 回 |
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_ClaudeMdLookup` | find・lookup・cache・一覧 | 『[claude_md.py](id:MOD-1082-1)』の `claude_md_finder`（呼ぶたびに確認する） | 別に新規作成する。1 回の送信で検索を 1 回のみにし、使用しない送信では検索しないため |
+    | `_check_claude_md` | check・loc・claude_md | `add_comment` の中の処理・『[threads.py](id:MOD-489-149)』の `require_claude_md`・『locations.py』の `check_claude_md_location` | 2 つの既存を使用し、箇所の有無との組み合わせを、追加と下書きの保存で共有する |

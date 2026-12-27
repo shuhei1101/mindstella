@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pytest
@@ -12,19 +13,20 @@ from record_write_helpers import write_tool
 from rule_file_helpers import (
     LOCAL_RULE_FILE,
     ORIGINAL_BODY,
-    ORIGINAL_PATH,
     WORKSPACE_RULE_FILE,
     link_original,
     write_original,
 )
 from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
 
+from .applied_claude_md_helpers import CLAUDE_MD_PATH, file_at, link_file, list_files, write_file
 from .http_helpers import http_request
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from .applied_claude_md_helpers import HomeServer
     from .fixture_types import MakeItem, MakeWorkspace, StartServer
     from .http_helpers import EventStream
 
@@ -218,70 +220,138 @@ def test_normal_when_session_changed(
     assert "session" in [name for name, _data in events], events
 
 
-# ルールの読み取りのパス
-LOCAL_RULE_API = "/api/rules/local"
-WORKSPACE_RULE_API = "/api/rules/workspace"
+@dataclass(frozen=True)
+class RuleFiles:
+    """通知を確認する CLAUDE.md の配置。"""
+
+    root: Path
+    upper: Path
+    shared: Path
+    originals: tuple[Path, Path]
+    accounts: tuple[Path, Path]
+    server: HomeServer
 
 
-def _rewrite_local(root: Path, _repositories: tuple[Path, Path]) -> None:
+def _rewrite_local(files: RuleFiles) -> None:
     """CLAUDE.local.md の中身を書き換える。"""
-    (root / LOCAL_RULE_FILE).write_text("- 書き換えた決まり\n", encoding="utf-8")
+    write_file(files.root / LOCAL_RULE_FILE, CHANGED_BODY)
 
 
-def _delete_local(root: Path, _repositories: tuple[Path, Path]) -> None:
+def _delete_local(files: RuleFiles) -> None:
     """CLAUDE.local.md を削除する。"""
-    (root / LOCAL_RULE_FILE).unlink()
+    (files.root / LOCAL_RULE_FILE).unlink()
 
 
-def _rewrite_original(_root: Path, repositories: tuple[Path, Path]) -> None:
+def _rewrite_original(files: RuleFiles) -> None:
     """原本 1 の中身を書き換える。"""
-    write_original(repositories[0], "- 書き換えた決まり\n")
+    write_file(files.originals[0], CHANGED_BODY)
 
 
-def _switch_original(root: Path, repositories: tuple[Path, Path]) -> None:
+def _switch_original(files: RuleFiles) -> None:
     """CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える。"""
-    first = repositories[0] / ORIGINAL_PATH
-    second = write_original(repositories[1])
-    shutil.copystat(first, second)
-    (root / "new-link").symlink_to(second)
-    (root / "new-link").replace(root / WORKSPACE_RULE_FILE)
+    shutil.copystat(*files.originals)
+    link_file(files.root / "new-link", files.originals[1]).replace(files.root / WORKSPACE_RULE_FILE)
+
+
+def _rewrite_upper(files: RuleFiles) -> None:
+    """上のフォルダの CLAUDE.md の中身を書き換える。"""
+    write_file(files.upper, CHANGED_BODY)
+
+
+def _rewrite_shared(files: RuleFiles) -> None:
+    """取り込むファイルの中身を書き換える（無ければ作成する）。"""
+    write_file(files.shared, CHANGED_BODY)
+
+
+def _delete_shared(files: RuleFiles) -> None:
+    """取り込むファイルを削除する。"""
+    files.shared.unlink()
+
+
+def _create_upper_local(files: RuleFiles) -> None:
+    """上のフォルダに CLAUDE.local.md を作成する。"""
+    write_file(files.upper.with_name(LOCAL_RULE_FILE), CHANGED_BODY)
+
+
+def _rewrite_account(files: RuleFiles) -> None:
+    """アカウントの設定フォルダの CLAUDE.md の中身を書き換える。"""
+    write_file(files.accounts[0] / "CLAUDE.md", CHANGED_BODY)
+
+
+def _switch_account(files: RuleFiles) -> None:
+    """セッションの記録の設定フォルダを、CLAUDE.md を持つ別のフォルダに変更する。"""
+    files.server.record_config_dir(files.root, files.accounts[1])
+
+
+def _leave_missing(_path: Path) -> None:
+    """接続する前に、取り込むファイルを配置しない。"""
+
+
+# 変更した後の本文
+CHANGED_BODY = "- 書き換えた決まり\n"
 
 
 @pytest.mark.parametrize(
-    ("change", "path", "state", "content", "link_repository"),
+    ("change", "place_shared", "changed_file", "content", "real_of", "shared_listed"),
     [
-        pytest.param(_rewrite_local, LOCAL_RULE_API, "file", "- 書き換えた決まり\n", None, id="local-rewritten"),
-        pytest.param(_delete_local, LOCAL_RULE_API, "missing", None, None, id="local-deleted"),
-        pytest.param(_rewrite_original, WORKSPACE_RULE_API, "linked", "- 書き換えた決まり\n", 0, id="original-rewritten"),
-        pytest.param(_switch_original, WORKSPACE_RULE_API, "linked", ORIGINAL_BODY, 1, id="link-switched"),
+        pytest.param(_rewrite_local, write_file, "upper/ws/CLAUDE.local.md", CHANGED_BODY, None, True, id="local-rewritten"),
+        pytest.param(_delete_local, write_file, "upper/ws/CLAUDE.local.md", None, None, True, id="local-deleted"),
+        pytest.param(
+            _rewrite_original, write_file, "upper/ws/CLAUDE.md", CHANGED_BODY, 0, True, id="original-rewritten"
+        ),
+        pytest.param(_switch_original, write_file, "upper/ws/CLAUDE.md", ORIGINAL_BODY, 1, True, id="link-switched"),
+        pytest.param(_rewrite_upper, write_file, "upper/CLAUDE.md", CHANGED_BODY, None, False, id="ancestor-rewritten"),
+        pytest.param(_rewrite_shared, write_file, "upper/shared.md", CHANGED_BODY, None, True, id="import-rewritten"),
+        pytest.param(_delete_shared, write_file, "upper/CLAUDE.md", "@shared.md\n", None, False, id="import-deleted"),
+        pytest.param(_rewrite_shared, _leave_missing, "upper/shared.md", CHANGED_BODY, None, True, id="import-created"),
+        pytest.param(
+            _create_upper_local, write_file, "upper/CLAUDE.local.md", CHANGED_BODY, None, True, id="ancestor-created"
+        ),
+        pytest.param(_rewrite_account, write_file, ".claude-sub/CLAUDE.md", CHANGED_BODY, None, True, id="user-rewritten"),
+        pytest.param(_switch_account, write_file, ".claude-other/CLAUDE.md", "- 別の設定\n", None, True, id="user-switched"),
     ],
 )
-def test_normal_when_rule_file_changed(
+def test_normal_when_claude_md_changed(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    serve_preview: Callable[[Path], str],
+    home_server: HomeServer,
     open_events: Callable[[str], EventStream],
-    change: Callable[[Path, tuple[Path, Path]], None],
-    path: str,
-    state: str,
+    change: Callable[[RuleFiles], None],
+    place_shared: Callable[[Path], object],
+    changed_file: str,
     content: str | None,
-    link_repository: int | None,
+    real_of: int | None,
+    *,
+    shared_listed: bool,
 ) -> None:
-    """ローカルルールの中身・ワークスペースルールの原本の中身・リンクの向き先のどれが変わっても通知する（正常系）。"""
+    """適用されている CLAUDE.md の中身・有無・リンクの向き先のどれが変わっても通知する（正常系）。"""
     # 準備
-    repositories = (tmp_path / "repository-1", tmp_path / "repository-2")
-    links = {None: None, 0: str(repositories[0] / ORIGINAL_PATH), 1: str(repositories[1] / ORIGINAL_PATH)}
-    root = make_workspace(make_item("D-1"))
-    (root / LOCAL_RULE_FILE).write_text("- 決まり\n", encoding="utf-8")
-    link_original(root, repositories[0])
-    url = serve_preview(root)
+    home = home_server.home
+    root = make_workspace(name="home/upper/ws")
+    files = RuleFiles(
+        root=root,
+        upper=write_file(root.parent / "CLAUDE.md", "@shared.md\n"),
+        shared=root.parent / "shared.md",
+        originals=(link_original(root, tmp_path / "repository-1"), write_original(tmp_path / "repository-2")),
+        accounts=(home / ".claude-sub", home / ".claude-other"),
+        server=home_server,
+    )
+    write_file(root / LOCAL_RULE_FILE)
+    place_shared(files.shared)
+    write_file(files.accounts[0] / "CLAUDE.md")
+    write_file(files.accounts[1] / "CLAUDE.md", "- 別の設定\n")
+    home_server.record_config_dir(root, files.accounts[0])
+    url = home_server.serve(root)
     stream = open_events(url)
     # 実行
-    change(root, repositories)
+    change(files)
     changed = stream.wait_for_changed(CHANGED_WITHIN_SEC)
-    rule = http_request(url, path)
+    listed = list_files(url)
     # 検証
     assert changed is True
-    assert rule.status == 200
-    assert (rule.json()["state"], rule.json()["content"], rule.json()["link_to"]) == (state, content, links[link_repository])
+    file = file_at(listed, home / changed_file)
+    reals = {None: None, 0: str(files.originals[0]), 1: str(files.originals[1])}
+    assert file["real_path"] == reals[real_of]
+    assert http_request(url, f"{CLAUDE_MD_PATH}/{file['id']}").json()["content"] == content
+    # 取り込みの行かファイルが無くなると、一覧から除外される
+    assert (str(files.shared) in [row["path"] for row in listed]) is shared_listed

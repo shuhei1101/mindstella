@@ -1,4 +1,4 @@
-"""画面設計『ルールのペイン』の結合テスト。"""
+"""画面設計『CLAUDE.md のペイン』の結合テスト。"""
 
 from __future__ import annotations
 
@@ -34,17 +34,40 @@ from preview_review_edit_helpers import (
 from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
 from preview_voice_helpers import start_recording
 
+from integration.server.applied_claude_md_helpers import (
+    commit_all,
+    file_at,
+    link_file,
+    list_files,
+    write_file,
+)
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, link_original
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
 
-    from workspace_fixtures import MakeComment, MakeEdit, MakeItem, MakeThread, WriteComments
+    from integration.server.applied_claude_md_helpers import HomeServer
+    from integration.server.register_helpers import LockFiles
+    from workspace_fixtures import (
+        MakeComment,
+        MakeEdit,
+        MakeItem,
+        MakeThread,
+        MakeWorkspace,
+        WriteComments,
+    )
 
 # ペインを開く search
 RULE_SEARCH = "?tab=decisions&rule=local"
+
+# タブのバーの「CLAUDE.md」タブ
+CLAUDE_MD_TAB = "nav[aria-label=項目の種類] a[data-tab=claude-md]"
+
+# 一覧の再取得と再試行を待って、知らせが出るまでの上限（ミリ秒）
+NOTICE_TIMEOUT_MS = 10_000
 
 # 決まり R1 の 1 行の表を持つ CLAUDE.local.md
 LOCAL_RULE_R1 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
@@ -56,12 +79,24 @@ LOCAL_RULE_R1_R2 = (
 
 
 def _pane(page: Page) -> Locator:
-    """ルールのペインを返却する。"""
-    return page.get_by_role("complementary", name="ルール", exact=True)
+    """CLAUDE.md のペインを返却する。"""
+    return page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True)
+
+
+def _row(page: Page, file_id: object) -> Locator:
+    """「CLAUDE.md」タブの一覧の、`id` のファイルの行を返却する。"""
+    return page.locator(f"button[data-claude-md='{file_id}']")
+
+
+def _open_from_list(page: Page, file_id: object = "local") -> None:
+    """「CLAUDE.md」タブの一覧から、`id` のファイルをペインに開く。"""
+    page.locator(CLAUDE_MD_TAB).click()
+    _row(page, file_id).click()
+    expect(_pane(page)).to_be_visible()
 
 
 def _open(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, content: str | None) -> Path:
-    """CLAUDE.local.md の本文を持つワークスペースで、ルールのペインを開く。content が None なら CLAUDE.local.md を作らない。"""
+    """CLAUDE.local.md の本文を持つワークスペースで、CLAUDE.md のペインを開く。content が None なら CLAUDE.local.md を作らない。"""
     url, root = write_edit_preview(make_item("D-1"))
     if content is not None:
         (root / "CLAUDE.local.md").write_text(content, encoding="utf-8")
@@ -133,7 +168,7 @@ def test_staged_marker_visible(
     # 準備
     _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
     # 実行
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）").click()
+    _open_from_list(page)
     # 検証
     expect(_pane(page).get_by_text("保存待ち", exact=True)).to_be_visible()
 
@@ -147,15 +182,29 @@ def test_staged_marker_hidden(page: Page, write_edit_preview: WriteReviewPreview
 
 
 def test_close(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """閉じるでペインを閉じて rule を削除し、トップバーのボタンへフォーカスを戻す（正常系）。"""
+    """閉じるでペインを閉じて rule を削除し、「CLAUDE.md」タブへフォーカスを戻す（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 実行
-    _pane(page).get_by_role("button", name="ルールを閉じる").click()
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
     # 検証
     expect(_pane(page)).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"rule="))
-    expect(page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）")).to_be_focused()
+    expect(page.locator(CLAUDE_MD_TAB)).to_be_focused()
+
+
+def test_close_when_opened_from_list(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """一覧から開いたペインを閉じると、押した行へフォーカスを戻す（正常系）。"""
+    # 準備
+    url, root = write_edit_preview(make_item("D-1"))
+    write_file(root / LOCAL_RULE_FILE)
+    open_spa(page, url, "?tab=claude-md")
+    _open_from_list(page)
+    # 実行
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
+    # 検証
+    expect(_pane(page)).to_have_count(0)
+    expect(_row(page, "local")).to_be_focused()
 
 
 def test_description_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -168,17 +217,88 @@ def test_description_label(page: Page, write_edit_preview: WriteReviewPreview, m
     )
 
 
-def test_unreadable_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """CLAUDE.local.md を読み込めなければ、読み込めない知らせを出す（異常系）。"""
+def test_load_failed_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """本文を取得できなければ、読み込めない知らせを出す（異常系）。"""
     # 準備
     url, root = write_edit_preview(make_item("D-1"))
-    (root / "CLAUDE.local.md").write_bytes(b"\xff\xfe\x00broken")
+    write_file(root / LOCAL_RULE_FILE)
+    page.route("**/api/claude-md/local", lambda route: route.fulfill(status=500, json={"detail": "本文を取得できません"}))
     # 実行
     open_spa(page, url, RULE_SEARCH)
     # 検証
     expect(_pane(page).get_by_role("alert")).to_have_text(
-        "ルールを読み込めませんでした。ペインを閉じて、もう一度開いてください。"
+        "CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。", timeout=NOTICE_TIMEOUT_MS
     )
+
+
+def _broken_link(path: Path) -> None:
+    """リンク先の無いリンクにする。"""
+    link_file(path, path.parent / "missing.md")
+
+
+def _no_read(path: Path) -> None:
+    """参照する権限の無いファイルにする。"""
+    write_file(path).chmod(0o200)
+
+
+def _not_utf8(path: Path) -> None:
+    """UTF-8 でないバイト列のファイルにする。"""
+    path.write_bytes(b"\xff\xfe\x00broken")
+
+
+def _folder(path: Path) -> None:
+    """フォルダにする。"""
+    path.mkdir()
+
+
+@pytest.mark.parametrize(
+    ("place", "reason"),
+    [
+        pytest.param(_broken_link, "リンク先のファイルがありません。", id="broken-link"),
+        pytest.param(_no_read, "ファイルを参照する権限がありません。", id="permission"),
+        pytest.param(_not_utf8, "文字コードが UTF-8 ではないため、読み込めません。", id="not-utf8"),
+        pytest.param(_folder, "通常のファイルではないため、読み込めません。", id="folder"),
+    ],
+)
+@pytest.mark.usefixtures("lock_files")
+def test_unreadable_reason_visible(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, place: Callable[[Path], None], reason: str
+) -> None:
+    """参照できないファイルは理由を出し、本文・空の表示・説明・「編集する」を出さない（異常系）。"""
+    # 準備
+    url, root = write_edit_preview(make_item("D-1"))
+    place(root / LOCAL_RULE_FILE)
+    # 実行
+    open_spa(page, url, RULE_SEARCH)
+    # 検証
+    pane = _pane(page)
+    expect(pane.get_by_role("alert")).to_have_text(reason)
+    expect(pane.locator(".md")).to_have_count(0)
+    expect(pane.get_by_text("CLAUDE.local.md はまだありません。")).to_have_count(0)
+    expect(pane.get_by_text("このワークスペースのみに適用する決まりです。")).to_have_count(0)
+    expect(pane.get_by_role("button", name="編集する")).to_have_count(0)
+    expect(pane.get_by_role("button", name="パスをコピー")).to_be_visible()
+
+
+def test_not_found_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """開いているファイルが削除されると、見つからない知らせのみを出し、見出しを「CLAUDE.md」にする（異常系）。"""
+    # 準備
+    url, root = write_edit_preview(make_item("D-1"))
+    shared = write_file(root / "shared.md")
+    write_file(root / LOCAL_RULE_FILE, "@shared.md\n")
+    open_spa(page, url, f"?tab=decisions&rule={file_at(list_files(url), shared)['id']}")
+    pane = _pane(page)
+    expect(pane.get_by_role("heading", level=2)).to_have_text("shared.md")
+    # 実行
+    shared.unlink()
+    # 検証
+    expect(pane.get_by_role("alert")).to_have_text(
+        "このファイルは見つかりません。削除されたか、適用の対象から外れています。", timeout=NOTICE_TIMEOUT_MS
+    )
+    expect(pane.get_by_role("heading", level=2)).to_have_text("CLAUDE.md")
+    expect(pane.locator(".md")).to_have_count(0)
+    expect(pane.get_by_role("button", name="パスをコピー")).to_have_count(0)
+    expect(pane.get_by_role("textbox")).to_have_count(0)
 
 
 def test_copy_path_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -223,18 +343,6 @@ def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteRevi
     assert cast("object", page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.local.md"
 
 
-def test_copy_path_hidden_when_unreadable(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """CLAUDE.local.md を読み込めない知らせを出している間は、パスのコピーを出さない（異常系）。"""
-    # 準備
-    url, root = write_edit_preview(make_item("D-1"))
-    (root / "CLAUDE.local.md").write_bytes(b"\xff\xfe\x00broken")
-    # 実行
-    open_spa(page, url, RULE_SEARCH)
-    # 検証
-    expect(_pane(page).get_by_role("alert")).to_be_visible()
-    expect(_pane(page).get_by_role("button", name="パスをコピー")).to_have_count(0)
-
-
 def test_blocked_reason_visible(
     page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
 ) -> None:
@@ -243,7 +351,7 @@ def test_blocked_reason_visible(
     _open_staged(page, write_edit_preview, make_item, make_edit, "| 対象 | 決まり | 出典 |\n")
     _block_by_saving(page)
     # 実行
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）").click()
+    _open_from_list(page)
     # 検証
     expect(_pane(page).get_by_role("alert")).to_contain_text("溜めた後に CLAUDE.local.md が書き換わっています")
     expect(_pane(page).get_by_text("書き込めない", exact=True)).to_be_visible()
@@ -256,7 +364,7 @@ def test_discard(
     # 準備
     root = _open_staged(page, write_edit_preview, make_item, make_edit, "| 対象 | 決まり | 出典 |\n")
     _block_by_saving(page)
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）").click()
+    _open_from_list(page)
     # 実行
     _pane(page).get_by_role("button", name="編集を取り消す").click()
     # 検証
@@ -274,7 +382,7 @@ def test_edit_initial_value(page: Page, write_edit_preview: WriteReviewPreview, 
     # 実行
     _pane(page).get_by_role("button", name="編集する").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_value(LOCAL_RULE_R1)
     expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("aria-pressed", "true")
     expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("data-tooltip", "編集を終える")
 
@@ -285,11 +393,11 @@ def test_edit_initial_value_when_staged(
     """溜めた本文があれば、それを本文の入力の初期値にする（正常系）。"""
     # 準備
     _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）").click()
+    _open_from_list(page)
     # 実行
     _pane(page).get_by_role("button", name="編集する").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_value(LOCAL_RULE_R1_R2)
 
 
 def test_body_shows_staged(
@@ -299,7 +407,7 @@ def test_body_shows_staged(
     # 準備
     _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
     # 実行
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）").click()
+    _open_from_list(page)
     # 検証
     expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_be_visible()
 
@@ -317,7 +425,7 @@ def test_empty_label(page: Page, write_edit_preview: WriteReviewPreview, make_it
     # 準備・実行
     _open(page, write_edit_preview, make_item, None)
     # 検証
-    expect(_pane(page).get_by_text("CLAUDE.local.md はありません。見出しの「編集する」から記載できます。")).to_be_visible()
+    expect(_pane(page).get_by_text("CLAUDE.local.md はまだありません。見出しの「編集する」から記載できます。")).to_be_visible()
 
 
 def test_input_spellcheck(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -327,7 +435,7 @@ def test_input_spellcheck(page: Page, write_edit_preview: WriteReviewPreview, ma
     # 実行
     _pane(page).get_by_role("button", name="編集する").click()
     # 検証
-    textarea = _pane(page).get_by_role("textbox", name="ローカルルールの本文")
+    textarea = _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")
     expect(textarea).to_have_attribute("spellcheck", "false")
     expect(textarea).to_have_attribute("rows", "12")
 
@@ -337,12 +445,12 @@ def test_apply(page: Page, write_edit_preview: WriteReviewPreview, make_item: Ma
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").fill(LOCAL_RULE_R1_R2)
     # 実行
     _pane(page).get_by_role("button", name="適用").click()
     # 検証
     wait_saved_edit(page, "body", LOCAL_RULE_R1_R2, op="set")
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_count(0)
     expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_be_visible()
     expect(_pane(page).get_by_text("保存待ち", exact=True)).to_be_visible()
     assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
@@ -356,7 +464,7 @@ def test_apply_without_change(page: Page, write_edit_preview: WriteReviewPreview
     # 実行
     _pane(page).get_by_role("button", name="適用").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_count(0)
     expect(_pane(page).get_by_text("保存待ち", exact=True)).to_have_count(0)
     assert not (root / ".mindstella" / "edits.yaml").exists()
 
@@ -366,11 +474,11 @@ def test_cancel(page: Page, write_edit_preview: WriteReviewPreview, make_item: M
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").fill(LOCAL_RULE_R1_R2)
     # 実行
     _pane(page).get_by_role("button", name="キャンセル").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_count(0)
     expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_have_count(0)
     assert not (root / ".mindstella" / "edits.yaml").exists()
 
@@ -382,22 +490,22 @@ def test_close_with_unapplied_input_dismissed(
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
-    _pane(page).get_by_role("button", name="ルールを閉じる").click()
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
     dialog = page.get_by_role("dialog", name="適用していない入力を破棄しますか")
     # 実行
     dialog.get_by_role("button", name="キャンセル").click()
     # 検証
     expect(dialog).to_have_count(0)
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_value(LOCAL_RULE_R1_R2)
     expect(page).to_have_url(re.compile(r"rule=local"))
     # 実行（外側の幕を押す）
-    _pane(page).get_by_role("button", name="ルールを閉じる").click()
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
     expect(dialog).to_be_visible()
     page.mouse.click(5, 5)
     # 検証
     expect(dialog).to_have_count(0)
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_value(LOCAL_RULE_R1_R2)
     expect(page).to_have_url(re.compile(r"rule=local"))
 
 
@@ -408,8 +516,8 @@ def test_close_with_unapplied_input_accepted(
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
-    _pane(page).get_by_role("button", name="ルールを閉じる").click()
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
     dialog = page.get_by_role("dialog", name="適用していない入力を破棄しますか")
     # 実行
     dialog.get_by_role("button", name="入力を破棄").click()
@@ -424,7 +532,7 @@ def test_reload_with_unapplied_input(page: Page, write_edit_preview: WriteReview
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").press_sequentially("| 図 |")
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").press_sequentially("| 図 |")
     # 実行
     with page.expect_event("dialog") as dialog_info:
         page.close(run_before_unload=True)
@@ -434,8 +542,8 @@ def test_reload_with_unapplied_input(page: Page, write_edit_preview: WriteReview
 
 
 def _full(page: Page) -> Locator:
-    """ルールの全画面を返却する。"""
-    return page.get_by_role("dialog", name="ルール", exact=True)
+    """CLAUDE.md の全画面を返却する。"""
+    return page.get_by_role("dialog", name="CLAUDE.md", exact=True)
 
 
 def test_tab_switch(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -467,7 +575,7 @@ def test_edit_selects_main(page: Page, write_edit_preview: WriteReviewPreview, m
     # 実行
     _pane(page).get_by_role("button", name="編集する").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_value(LOCAL_RULE_R1)
     expect(_pane(page).get_by_role("button", name="本文", exact=True)).to_have_count(0)
     expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md へのコメント")).to_have_count(0)
 
@@ -521,7 +629,7 @@ def test_full_screen(page: Page, write_edit_preview: WriteReviewPreview, make_it
     full = _full(page)
     expect(full).to_be_visible()
     expect(full.get_by_role("button", name="元の大きさに戻す")).to_be_visible()
-    expect(full.get_by_role("button", name="ルールを閉じる")).to_have_count(0)
+    expect(full.get_by_role("button", name="CLAUDE.local.md を閉じる")).to_have_count(0)
     expect(full.get_by_role("button", name="コメント", exact=True)).to_have_attribute("aria-pressed", "true")
     # 実行
     page.keyboard.press("Escape")
@@ -540,7 +648,7 @@ def test_full_screen_hidden_when_narrow(
     page.set_viewport_size({"width": width, "height": 800})
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 検証
-    expect(_pane(page).get_by_role("button", name="ルールを閉じる")).to_be_visible()
+    expect(_pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる")).to_be_visible()
     expect(_pane(page).get_by_role("button", name="全画面表示")).to_have_count(0)
 
 
@@ -598,9 +706,9 @@ def test_tab_reset_on_close(page: Page, write_edit_preview: WriteReviewPreview, 
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="コメント", exact=True).click()
-    _pane(page).get_by_role("button", name="ルールを閉じる").click()
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
     # 実行
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+    _open_from_list(page)
     # 検証
     expect(_pane(page).get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()
@@ -622,14 +730,14 @@ def test_full_screen_focus_returned_when_narrowed(page: Page, write_edit_preview
 
 
 def _open_mdmark_held(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> tuple[HeldLibrary, LoadingWatch]:
-    """mdmark の読み込みを止め、mdmark を使用しない概要の画面から、R1 の本文を持つルールのペインを開く。"""
+    """mdmark の読み込みを止め、mdmark を使用しない概要の画面から、R1 の本文を持つ CLAUDE.md のペインを開く。"""
     url, root = write_edit_preview(make_item("D-1"))
     (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
     held = hold_library(page, MDMARK_URL)
     watch = watch_loading(page)
     page.clock.install()
     open_spa(page, url, "?tab=overview")
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+    _open_from_list(page)
     held.wait_requested()
     return held, watch
 
@@ -656,7 +764,7 @@ def test_body_loading_visible_when_edit_canceled(page: Page, write_edit_preview:
     expect(loading).to_be_visible()
     # 実行
     _pane(page).get_by_role("button", name="編集する").click()
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_value(LOCAL_RULE_R1)
     watch.clear()
     _pane(page).get_by_role("button", name="キャンセル").click()
     # 検証
@@ -682,7 +790,7 @@ def test_header_tooltips(page: Page, write_edit_preview: WriteReviewPreview, mak
     page.set_viewport_size({"width": 1280, "height": 800})
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 検証（ペイン）
-    expect(_pane(page).get_by_role("button", name="ルールを閉じる")).to_have_attribute("data-tooltip", "閉じる")
+    expect(_pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる")).to_have_attribute("data-tooltip", "閉じる")
     # 実行
     _pane(page).get_by_role("button", name="全画面表示").click()
     # 検証（全画面）
@@ -690,7 +798,7 @@ def test_header_tooltips(page: Page, write_edit_preview: WriteReviewPreview, mak
 
 
 def test_escape_keeps_pane(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """ルールのペインは Esc で閉じない（正常系）。"""
+    """CLAUDE.md のペインは Esc で閉じない（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     blur_focus(page)
@@ -708,10 +816,10 @@ def test_full_screen_escape_when_confirming(page: Page, write_edit_preview: Writ
     url, root = write_edit_preview(make_item("D-1"))
     (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
     open_spa(page, url, "?tab=decisions")
-    page.get_by_role("button", name=re.compile("^ローカルルール")).click()
+    _open_from_list(page)
     expect(_pane(page)).to_be_visible()
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").fill(LOCAL_RULE_R1_R2)
     _pane(page).get_by_role("button", name="全画面表示").click()
     expect(_full(page)).to_be_visible()
     page.go_back()
@@ -750,7 +858,7 @@ def test_full_screen_restored_when_recording_opened(
     form = row.locator("form[data-part=edit]")
     start_recording(form)
     full.get_by_role("button", name="元の大きさに戻す").click()
-    _pane(page).get_by_role("button", name="ルールを閉じる").click()
+    _pane(page).get_by_role("button", name="CLAUDE.local.md を閉じる").click()
     expect(_pane(page)).to_have_count(0)
     # 実行
     page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
@@ -783,6 +891,11 @@ NOT_LINKED_TEXT = (
 )
 
 
+# 原本ではないファイルを指すリンクの知らせの文と、そのファイルの本文
+OTHER_LINK_TEXT = "原本ではないファイルを指すリンクです。全てのワークスペースに共通の決まりは適用されません。"
+OTHER_BODY = "支出を記録するアプリ\n"
+
+
 def _open_workspace_rule(
     page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, repository: Path
 ) -> tuple[Path, Path]:
@@ -805,74 +918,202 @@ def test_heading_label_when_workspace(
     expect(_pane(page).locator(".md")).to_contain_text("図は左から右へ描く")
 
 
-def test_description_label_when_workspace(
-    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem
+def _shared_original(root: Path, outside: Path, _lock_files: LockFiles) -> Path:
+    """直下の CLAUDE.md を、Git で管理しているワークスペースルールの原本を指すリンクにする。"""
+    link_original(root, outside)
+    commit_all(outside)
+    return root / WORKSPACE_RULE_FILE
+
+
+def _missing_workspace(root: Path, _outside: Path, _lock_files: LockFiles) -> Path:
+    """直下の CLAUDE.md を配置しない。"""
+    return root / WORKSPACE_RULE_FILE
+
+
+def _ancestor(root: Path, _outside: Path, _lock_files: LockFiles) -> Path:
+    """上のフォルダに、書き込める CLAUDE.md を配置する。"""
+    return write_file(root.parent / WORKSPACE_RULE_FILE)
+
+
+def _locked_ancestor(root: Path, outside: Path, lock_files: LockFiles) -> Path:
+    """上のフォルダに、書き込む権限の無い CLAUDE.md を配置する。"""
+    path = _ancestor(root, outside, lock_files)
+    lock_files(path)
+    return path
+
+
+SHARED_NOTE = "全てのワークスペースに適用する決まりです。"
+OTHERS_NOTE = "変更は、ほかのワークスペースにも適用されます。"
+LOCKED_NOTE = "書き込む権限がないため、画面から編集できません。"
+GIT_NOTE = "保存した変更は、Git にコミットされません。"
+
+
+@pytest.mark.parametrize(
+    ("place", "notes", "edit_count"),
+    [
+        pytest.param(_shared_original, [SHARED_NOTE, GIT_NOTE], 1, id="original"),
+        pytest.param(_missing_workspace, [SHARED_NOTE], 0, id="missing"),
+        pytest.param(_ancestor, [OTHERS_NOTE], 1, id="ancestor"),
+        pytest.param(_locked_ancestor, [LOCKED_NOTE], 0, id="locked"),
+    ],
+)
+def test_description_when_other_file(
+    page: Page,
+    tmp_path: Path,
+    write_edit_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    lock_files: LockFiles,
+    place: Callable[[Path, Path, LockFiles], Path],
+    notes: list[str],
+    edit_count: int,
 ) -> None:
-    """ワークスペースルールの説明は、全てのワークスペースに適用することと、コメントで変更を依頼することを示す（正常系）。"""
-    # 準備・実行
-    _open_workspace_rule(page, write_edit_preview, make_item, tmp_path / "repository")
-    # 検証
-    expect(_pane(page)).to_contain_text("全てのワークスペースに適用する決まりです。変更は、コメントで AI に依頼してください。")
-    expect(_pane(page).get_by_text(NOT_LINKED_TEXT)).to_have_count(0)
-
-
-def test_edit_hidden_when_workspace(
-    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem
-) -> None:
-    """ワークスペースルールには「編集する」を出さない（正常系）。"""
-    # 準備・実行
-    _open_workspace_rule(page, write_edit_preview, make_item, tmp_path / "repository")
-    # 検証
-    expect(_pane(page).get_by_role("button", name="本文", exact=True)).to_be_visible()
-    expect(_pane(page).get_by_role("button", name="編集する")).to_have_count(0)
-
-
-def test_not_linked_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """ワークスペースルールが原本へのリンクでなければ、説明の代わりに知らせを出し、下にそのファイルの本文を出す（正常系）。"""
+    """説明は適用する範囲・編集の影響・編集できない理由を 1 文ごとに並べ、「編集する」は書き込めるファイルのみに出す（正常系）。"""
     # 準備
     url, root = write_edit_preview(make_item("D-1"))
-    (root / WORKSPACE_RULE_FILE).write_text("支出を記録するアプリ\n", encoding="utf-8")
+    path = place(root, tmp_path / "repository", lock_files)
+    # 実行
+    open_spa(page, url, f"?tab=decisions&rule={file_at(list_files(url), path)['id']}")
+    # 検証
+    pane = _pane(page)
+    expect(pane.get_by_text(re.compile("決まりです。|適用されます。$|編集できません。$|コミットされません。$"))).to_have_text(notes)
+    expect(pane.get_by_role("button", name="編集する")).to_have_count(edit_count)
+
+
+def _plain_file(path: Path, _outside: Path) -> None:
+    """直下の CLAUDE.md を、通常のファイルにする。"""
+    write_file(path, OTHER_BODY)
+
+
+def _outside_link(path: Path, outside: Path) -> None:
+    """直下の CLAUDE.md を、ワークスペースの外部のファイルを指すリンクにする。"""
+    link_file(path, write_file(outside / "other.md", OTHER_BODY))
+
+
+@pytest.mark.parametrize(
+    ("place", "notice"),
+    [pytest.param(_plain_file, NOT_LINKED_TEXT, id="file"), pytest.param(_outside_link, OTHER_LINK_TEXT, id="other-link")],
+)
+def test_not_linked_notice_visible(
+    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem, place: Callable[[Path, Path], None], notice: str
+) -> None:
+    """直下の CLAUDE.md が原本へのリンクでなければ、実体の場所に応じた知らせを出し、下にそのファイルの本文を出す（正常系）。"""
+    # 準備
+    url, root = write_edit_preview(make_item("D-1"))
+    place(root / WORKSPACE_RULE_FILE, tmp_path)
     # 実行
     open_spa(page, url, WORKSPACE_RULE_SEARCH)
     # 検証
-    expect(_pane(page).get_by_text(NOT_LINKED_TEXT)).to_be_visible()
+    expect(_pane(page).get_by_text(notice)).to_be_visible()
     expect(_pane(page).get_by_role("alert")).to_have_count(0)
-    expect(_pane(page).get_by_text("全てのワークスペースに適用する決まりです。")).to_have_count(0)
+    expect(_pane(page).get_by_text(SHARED_NOTE)).to_have_count(0)
     expect(_pane(page).locator(".md")).to_contain_text("支出を記録するアプリ")
 
 
-def test_original_missing_notice_visible(
-    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem
+@pytest.mark.parametrize(
+    ("file_path", "scope"),
+    [
+        pytest.param("workspace/CLAUDE.md", "ワークスペース", id="workspace"),
+        pytest.param("CLAUDE.md", "上のフォルダ", id="ancestor"),
+    ],
+)
+def test_paths_visible(
+    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem, file_path: str, scope: str
 ) -> None:
-    """リンクの向き先の原本が無ければ、向き先のパスを知らせ、本文と空の表示を出さない（異常系）。"""
+    """適用範囲の札と絶対パスはどちらのタブでも出し、リンク先のパスは「本文」のタブのみに出す（正常系）。"""
+    # 準備
+    url, _root = write_edit_preview(make_item("D-1"))
+    real = write_file(tmp_path / "originals" / "rules.md")
+    path = link_file(tmp_path / file_path, real)
+    # 実行
+    open_spa(page, url, f"?tab=decisions&rule={file_at(list_files(url), path)['id']}")
+    # 検証
+    pane = _pane(page)
+    expect(pane.get_by_text(scope, exact=True)).to_be_visible()
+    expect(pane.get_by_text(str(path), exact=True)).to_be_visible()
+    expect(pane.get_by_text("リンク先", exact=True)).to_be_visible()
+    expect(pane.get_by_text(str(real), exact=True)).to_be_visible()
+    # 実行（「コメント」のタブを選ぶ）
+    pane.get_by_role("button", name="コメント", exact=True).click()
+    # 検証
+    expect(pane.get_by_text(scope, exact=True)).to_be_visible()
+    expect(pane.get_by_text(str(path), exact=True)).to_be_visible()
+    expect(pane.get_by_text("リンク先", exact=True)).to_have_count(0)
+
+
+def test_user_scope_visible(page: Page, make_workspace: MakeWorkspace, home_server: HomeServer) -> None:
+    """アカウントの設定フォルダの CLAUDE.md は、適用範囲の札を「ユーザー」にする（正常系）。"""
+    # 準備
+    path = write_file(home_server.home / ".claude" / "CLAUDE.md")
+    url = home_server.serve(make_workspace())
+    # 実行
+    open_spa(page, url, f"?tab=claude-md&rule={file_at(list_files(url), path)['id']}")
+    # 検証
+    expect(_pane(page).get_by_text("ユーザー", exact=True)).to_be_visible()
+    expect(_pane(page).get_by_text(str(path), exact=True)).to_be_visible()
+
+
+def test_path_expanded(page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """4 行に収まらないパスは折りたたみ、「続きを表示」で全文を開き、ペインを開き直すと折りたたむ（正常系）。"""
+    # 準備（リンク先のみが 4 行に収まらない）
+    url, root = write_edit_preview(make_item("D-1"))
+    real = write_file(tmp_path / "/".join(["long-folder-name-" * 10] * 4) / "rules.md")
+    link_file(root / LOCAL_RULE_FILE, real)
+    open_spa(page, url, RULE_SEARCH)
+    pane = _pane(page)
+    more = pane.get_by_role("button", name="リンク先のパスの続きを表示")
+    text = pane.get_by_text(str(real), exact=True)
+    folded = text.locator("xpath=..").bounding_box()
+    expect(more).to_have_attribute("aria-expanded", "false")
+    expect(pane.get_by_role("button", name="パスの続きを表示", exact=True)).to_have_count(0)
+    # 実行
+    more.click()
+    # 検証
+    less = pane.get_by_role("button", name="リンク先のパスを折りたたむ")
+    expect(less).to_have_attribute("aria-expanded", "true")
+    opened = text.locator("xpath=..").bounding_box()
+    assert folded is not None
+    assert opened is not None
+    assert opened["height"] > folded["height"]
+    # 実行（ペインを閉じて開き直す）
+    pane.get_by_role("button", name="CLAUDE.local.md を閉じる").click()
+    _open_from_list(page)
+    # 検証
+    expect(more).to_have_attribute("aria-expanded", "false")
+
+
+def test_long_file_name(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """長いファイル名は見出しの末尾を省略し、見出しのボタンを押し出さず、全文を絶対パスに出す（正常系）。"""
     # 準備
     url, root = write_edit_preview(make_item("D-1"))
-    original = link_original(root, tmp_path / "repository")
-    original.unlink()
+    path = write_file(root / f"{'long-name-' * 20}.md")
+    write_file(root / LOCAL_RULE_FILE, f"@{path.name}\n")
     # 実行
-    open_spa(page, url, WORKSPACE_RULE_SEARCH)
+    open_spa(page, url, f"?tab=decisions&rule={file_at(list_files(url), path)['id']}")
     # 検証
-    expect(_pane(page).get_by_role("alert")).to_have_text(f"原本のファイルがありません: {original}")
-    expect(_pane(page).locator(".md")).to_have_count(0)
-    expect(_pane(page).get_by_text("まだ配置されていません。")).to_have_count(0)
+    heading = _pane(page).get_by_role("heading", level=2)
+    expect(heading).to_have_text(path.name)
+    assert cast("object", heading.evaluate("(element) => element.scrollWidth > element.clientWidth")) is True
+    expect(_pane(page).get_by_role("button", name=f"{path.name} を閉じる")).to_be_in_viewport(ratio=1)
+    expect(_pane(page).get_by_text(str(path), exact=True)).to_be_visible()
 
 
-def test_link_target_missing_notice_visible(
+def test_staged_body_visible_when_link_broken(
     page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
 ) -> None:
-    """CLAUDE.local.md のリンクの向き先が無ければ、向き先のパスを知らせ、溜めた本文を下に出す（異常系）。"""
+    """リンク先のファイルが無ければ、リンク先のパスと理由を出し、溜めた本文を下に出す（異常系）。"""
     # 準備
     url, root = write_edit_preview(
         make_item("D-1"), edits=(make_edit("E-1", target="local-rule", key="body", value=LOCAL_RULE_R1, before=None, base=None),)
     )
     missing = tmp_path / "missing.md"
-    (root / LOCAL_RULE_FILE).symlink_to(missing)
+    link_file(root / LOCAL_RULE_FILE, missing)
     # 実行
     open_spa(page, url, RULE_SEARCH)
     # 検証
-    expect(_pane(page).get_by_role("alert")).to_have_text(f"リンクの向き先のファイルがありません: {missing}")
+    expect(_pane(page).get_by_role("alert")).to_have_text("リンク先のファイルがありません。")
+    expect(_pane(page).get_by_text(str(missing), exact=True)).to_be_visible()
     expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()
-    expect(_pane(page).get_by_text("CLAUDE.local.md はありません。")).to_have_count(0)
+    expect(_pane(page).get_by_text("CLAUDE.local.md はまだありません。")).to_have_count(0)
 
 
 def test_empty_label_when_workspace(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -916,7 +1157,7 @@ def test_comment_form_when_rule_switched(
     with page.expect_response(lambda response: response.url.endswith("/api/drafts") and response.request.method == "PUT"):
         form.fill("原本への書きかけ")
     # 実行（ローカルルールに替える）
-    page.get_by_role("button", name=re.compile("^ローカルルール")).click()
+    _open_from_list(page)
     # 検証
     expect(page).to_have_url(re.compile(r"rule=local"))
     expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md へのコメント")).to_have_value("")
@@ -959,11 +1200,11 @@ def test_discard_confirm_when_opening_workspace(
     (root / LOCAL_RULE_FILE).write_text(LOCAL_RULE_R1, encoding="utf-8")
     open_spa(page, url, RULE_SEARCH)
     _pane(page).get_by_role("button", name="編集する").click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文").fill(LOCAL_RULE_R1_R2)
     page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント")).click()
     page.get_by_role("button", name="レビュー中の書き込みを確かめる（1 件）").click()
     # 実行
-    page.locator("li[data-comment='C-1']").get_by_role("button", name="CLAUDE.md", exact=True).click()
+    page.locator("li[data-comment='C-1']").get_by_role("button").filter(has_text="CLAUDE.md").click()
     dialog = page.get_by_role("dialog", name="適用していない入力を破棄しますか")
     # 検証
     expect(dialog).to_be_visible()
@@ -973,16 +1214,16 @@ def test_discard_confirm_when_opening_workspace(
     # 検証
     expect(page).to_have_url(re.compile(r"rule=workspace"))
     expect(_pane(page).get_by_role("heading", level=2)).to_have_text("CLAUDE.md")
-    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.local.md の本文")).to_have_count(0)
 
 
 # ペインの本文のスクロール領域
-RULE_AREA = "aside[aria-label='ルール'] [data-selection-scope]"
+RULE_AREA = "aside[aria-label='CLAUDE.md のペイン'] [data-selection-scope]"
 
 
 def test_body_at_top_when_back_to_other_rule(page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
     """スクロールしたローカルルールから「前の項目へ戻る」でワークスペースルールに戻ると、本文を先頭から表示する（正常系）。"""
-    # 準備（ワークスペースルールから、トップバーのボタンでローカルルールを開く）
+    # 準備（ワークスペースルールから、一覧からローカルルールを開く）
     page.set_viewport_size({"width": 1280, "height": 520})
     block_web_fonts(page)
     url, root = write_review_preview(make_item("D-1"))
@@ -990,7 +1231,7 @@ def test_body_at_top_when_back_to_other_rule(page: Page, tmp_path: Path, write_r
     (root / LOCAL_RULE_FILE).write_text("ローカルルールの先頭\n\n" + LONG_BODY, encoding="utf-8")
     open_spa(page, url, WORKSPACE_RULE_SEARCH)
     expect(_pane(page).get_by_text("ワークスペースルールの先頭", exact=True)).to_be_visible()
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+    _open_from_list(page)
     expect(_pane(page).get_by_text("ローカルルールの先頭", exact=True)).to_be_visible()
     scroll_area_to(page, RULE_AREA, 400)
     # 実行

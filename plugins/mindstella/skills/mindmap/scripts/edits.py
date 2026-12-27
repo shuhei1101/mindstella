@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal, TypeGuard, cast
 
 from change_detection import accept_written
 from checker import find_referrers
+from claude_md import find_target
 from comments import read_validated
 from errors import (
     BlockedEdit,
@@ -54,6 +55,7 @@ from store import (
     EDITS_FILE,
     BatchChange,
     NowFn,
+    TextWrite,
     Workspace,
     as_dict,
     as_dicts,
@@ -79,17 +81,12 @@ from store import (
     write_temp,
 )
 from tag_text import duplicate_tag_indexes
-from workspace_rule import (
-    LOCAL_RULE_FILE,
-    LOCAL_RULE_KEY,
-    LOCAL_RULE_TARGET,
-    WORKSPACE_RULE_TARGET,
-    read_rule,
-)
+from workspace_rule import CLAUDE_MD_KEY, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
+    from claude_md import ClaudeMdFile, FindClaudeMd
     from record_types import DecisionItem, EditRecord, EditsFileRecord
 
 # `SCHEMA_DIR` の下の保存待ちの編集のスキーマのファイル名
@@ -182,19 +179,21 @@ class PendingEdit:
     """`edits.yaml` の 1 件。"""
 
     id: str
-    # 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`・ローカルルール（`LOCAL_RULE_TARGET`）
+    # 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`・CLAUDE.md の向け先
     target: str
     op: _EditOp
     # 項目のキー・案の記号・種類・設定のキー。`item-remove` は None
     key: str | None
     # 編集した後の値
     value: object
-    # 最初に溜めたときの元の値。`option-add`・`item-add` は None。ローカルルールは溜めたときの CLAUDE.local.md の本文
+    # 最初に溜めたときの元の値。`option-add`・`item-add` は None。CLAUDE.md は溜めたときの本文（ファイルが無ければ None）
     before: object
-    # 項目への編集で、最初に溜めた時点のその項目の `updated`。`item-add`・`setting`・ローカルルールは None
+    # 項目への編集で、最初に溜めた時点のその項目の `updated`。`item-add`・`setting`・CLAUDE.md は None
     base: str | None
     # 最初に溜めた日時
     created: str
+    # CLAUDE.md への編集で、溜めたときの実体の絶対パス。ほかの編集と、このキーを持たない前のバージョンの編集は None
+    real_path: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -227,6 +226,7 @@ def load_edits(root: Path) -> EditFile:
             before=item.get("before"),
             base=as_str_or_none(item.get("base")),
             created=as_str(item["created"]),
+            real_path=_real_path_of(item.get("file")),
         )
         for item in as_dicts(record["items"])
     ]
@@ -235,6 +235,11 @@ def load_edits(root: Path) -> EditFile:
         new_seq=as_int(record["new_seq"]),
         items=sorted(items, key=lambda edit: _number_of(edit.id)),
     )
+
+
+def _real_path_of(value: object) -> str | None:
+    """検証を通った編集の `file` から、溜めたときの実体のパスを返却する。`file` を持たなければ None。"""
+    return as_str(value["real_path"]) if is_dict(value) else None
 
 
 def _as_edit_op(value: object) -> _EditOp:
@@ -266,19 +271,19 @@ def list_edits(root: Path) -> dict[str, object]:
     }
 
 
-def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tuple[dict[str, object], bool]:
+def add_edit(
+    root: Path, data: Mapping[str, object], now: NowFn = now_utc, *, find_claude_md: FindClaudeMd | None = None
+) -> tuple[dict[str, object], bool]:
     """1 件の編集を確認し、新規に溜めるか同じ編集を書き換えるか除外して、`edits.yaml` を書き込む。"""
     op, target, key, value = _parse_edit_input(data)
-    # ワークスペースルールの変更は、画面で編集せずに AI へ依頼する
-    if target == WORKSPACE_RULE_TARGET:
-        msg = f"target: ワークスペースルール（{WORKSPACE_RULE_TARGET}）は画面から編集できません。変更は、コメントで AI に依頼してください"
-        raise EditInvalidError(msg)
     workspace = load_workspace(root)
     edit_file = load_edits(root)
     pending = edit_file.items
-    # 向け先と、溜めた編集との食い違いを確認する（ローカルルールは項目のスキーマと突き合わせない）
-    if target == LOCAL_RULE_TARGET:
-        _check_local_rule(op, key, value)
+    # 向け先と、溜めた編集との食い違いを確認する（CLAUDE.md は項目のスキーマと突き合わせない）
+    file: ClaudeMdFile | None = None
+    if target is not None and is_claude_md_target(target):
+        _check_claude_md_input(op, target, key, value)
+        file = _check_claude_md_edit(target, pending, () if find_claude_md is None else find_claude_md())
     else:
         kind = _check_target(workspace, pending, op, target, key, value)
         if op in ("set", "item-add"):
@@ -302,7 +307,7 @@ def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tu
     draft = PendingEdit(
         id="", target=target, op=op, key=key, value=value, before=None, base=None, created=""
     )
-    current = _current_value(workspace, draft)
+    current = _current_value(workspace, draft) if file is None else file.text
     # 今の値に戻した編集は除外する（溜めた編集が無ければ何も溜めない）
     if op in ("set", "option-edit", "adopt", "setting") and _is_current(op, value, current):
         kept = [edit for edit in pending if edit is not existing]
@@ -322,8 +327,9 @@ def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tu
         key=key,
         value=value,
         before=current,
-        base=_base_of(workspace, op, target),
+        base=None if file is not None else _base_of(workspace, op, target),
         created=now(),
+        real_path=None if file is None else str(file.real),
     )
     items = [*pending, edit]
     _write_edits(root, EditFile(seq=seq, new_seq=new_seq, items=items))
@@ -356,18 +362,20 @@ def delete_edit(root: Path, edit_id: str) -> dict[str, object]:
     return {"removed": [edit.id for edit in removed], "count": len(kept)}
 
 
-def save_edits(root: Path, now: NowFn = now_utc) -> dict[str, object]:
+def save_edits(
+    root: Path, now: NowFn = now_utc, *, find_claude_md: FindClaudeMd | None = None
+) -> dict[str, object]:
     """保存待ちの編集を全て確認してメモリの上で適用し、まとまりにして 1 回で書き込む。1 件でも書き込めなければ何も書き込まない。
 
     ほかが間に種類の YAML を書き込んでいたら、再読み込みして 1 回だけ当て直す（2 回目も同じなら ConcurrentWriteError）。
     """
     try:
-        return _save_edits_once(root, now)
+        return _save_edits_once(root, now, find_claude_md)
     except ConcurrentWriteError:
-        return _save_edits_once(root, now)
+        return _save_edits_once(root, now, find_claude_md)
 
 
-def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
+def _save_edits_once(root: Path, now: NowFn, find_claude_md: FindClaudeMd | None) -> dict[str, object]:
     """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
     workspace = load_workspace(root)
     edit_file = load_edits(root)
@@ -379,18 +387,17 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
     live = [
         edit for edit in edit_file.items if edit.op == "item-remove" or edit.target not in removing
     ]
-    blocked = _find_blocked(workspace, live)
-    # ローカルルールの編集は項目へ適用せず、CLAUDE.local.md に書き込む本文として記録する
-    local_rule = next(
-        (
-            edit.value
-            for edit in live
-            if edit.target == LOCAL_RULE_TARGET and isinstance(edit.value, str)
-        ),
-        None,
-    )
-    live = [edit for edit in live if edit.target != LOCAL_RULE_TARGET]
-    # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ローカルルールだけならまとめない）
+    # CLAUDE.md の編集は項目へ適用せず、向け先のファイルに書き込む本文として記録する
+    claude_md_edits = [edit for edit in live if is_claude_md_target(edit.target)]
+    files = find_claude_md() if claude_md_edits and find_claude_md is not None else ()
+    blocked = [*_find_blocked(workspace, live, files), *_same_file_blocked(claude_md_edits, files)]
+    claude_md = [
+        TextWrite(path=file.real, text=edit.value)
+        for edit in claude_md_edits
+        if (file := find_target(files, edit.target)) is not None and isinstance(edit.value, str)
+    ]
+    live = [edit for edit in live if not is_claude_md_target(edit.target)]
+    # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（CLAUDE.md だけならまとめない）
     loaded = load_changes(root)
     pending_by = loaded["pending"].get("by", "ai")
     record = loaded
@@ -425,7 +432,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
         raise EditsBlockedError(
             msg, blocked=ordered
         )
-    # 利用者の変更を 1 つのまとまりにする（ローカルルールだけなら changes.yaml を書き込まない）
+    # 利用者の変更を 1 つのまとまりにする（CLAUDE.md だけなら changes.yaml を書き込まない）
     at = now()
     change_set = None
     if live:
@@ -445,7 +452,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
             removed_bodies=list(staged.removed_bodies),
             settings=settings_stage.settings if settings_written and settings_stage else None,
             edits=_edit_dict(EditFile(seq=edit_file.seq, new_seq=edit_file.new_seq, items=[])),
-            local_rule=local_rule,
+            claude_md=claude_md,
         ),
     )
     accept_written(workspace.root, written)
@@ -456,7 +463,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
         "changed": list(change_set["changed"]) if change_set is not None else [],
         "removed": [entry["id"] for entry in (change_set.get("removed", []) if change_set else [])],
         "settings": list(settings_stage.changed) if settings_stage is not None else [],
-        "local_rule": local_rule is not None,
+        "claude_md": [edit.target for edit in claude_md_edits],
     }
 
 
@@ -642,17 +649,33 @@ def _check_tag_names(tags: object) -> None:
         raise EditInvalidError(msg)
 
 
-def _check_local_rule(op: _EditOp, key: str | None, value: object) -> None:
-    """ローカルルールの編集が、CLAUDE.local.md の本文全体を文字列で書き換える `set` かを確認する。"""
+def _check_claude_md_input(op: _EditOp, target: str, key: str | None, value: object) -> None:
+    """CLAUDE.md の編集が、本文全体を文字列で書き換える `set` かを確認する。"""
     if op != "set":
-        msg = f"op: {LOCAL_RULE_TARGET} には set を渡してください"
+        msg = f"op: {target} には set を渡してください"
         raise EditInvalidError(msg)
-    if key != LOCAL_RULE_KEY:
-        msg = f"key: {LOCAL_RULE_TARGET} には {LOCAL_RULE_KEY} を渡してください"
+    if key != CLAUDE_MD_KEY:
+        msg = f"key: {target} には {CLAUDE_MD_KEY} を渡してください"
         raise EditInvalidError(msg)
     if not isinstance(value, str):
-        msg = f"value: {LOCAL_RULE_FILE} の本文を文字列で渡してください"
+        msg = f"value: {claude_md_name(target)} の本文を文字列で渡してください"
         raise EditInvalidError(msg)
+
+
+def _check_claude_md_edit(target: str, edits: list[PendingEdit], files: Sequence[ClaudeMdFile]) -> ClaudeMdFile:
+    """CLAUDE.md を向け先にした編集を受け付けられるかを確認し、向け先のファイルを返却する。"""
+    file = find_target(files, target)
+    if file is None:
+        msg = f"適用されている CLAUDE.md にありません: {target}"
+        raise EditNotFoundError(msg)
+    if not file.writable:
+        msg = f"{file.path} は書き込む権限が無いため編集できません"
+        raise EditConflictError(msg)
+    # 直下の 2 つが同じファイルを指すリンクの場合、同じ実体への編集を 1 件にする
+    if any(edit.target != target and edit.real_path == str(file.real) for edit in edits):
+        msg = f"{file.real} への編集が、同じファイルを指すほかの CLAUDE.md で保存待ちです"
+        raise EditConflictError(msg)
+    return file
 
 
 def _check_setting(key: str | None, value: object) -> None:
@@ -686,8 +709,6 @@ def _is_current(op: str, value: object, current: object) -> bool:
 
 def _current_value(workspace: Workspace, edit: PendingEdit) -> object:
     """編集の向け先の今のワークスペースの値を返却する（元の値の記録と、元に戻したかの判定に使用する）。"""
-    if edit.target == LOCAL_RULE_TARGET:
-        return read_rule(workspace.root, LOCAL_RULE_TARGET)
     if edit.op == "setting":
         return workspace.settings.get(str(edit.key))
     if edit.op not in ("set", "option-edit", "adopt"):
@@ -714,30 +735,26 @@ def _current_value(workspace: Workspace, edit: PendingEdit) -> object:
 
 def _base_of(workspace: Workspace, op: str, target: str) -> str | None:
     """項目への編集のとき、`history.yaml` のその項目の今の `updated` を返却する（`item-add`・`setting` は None）。"""
-    if op in ("item-add", "setting") or target == LOCAL_RULE_TARGET:
+    if op in ("item-add", "setting"):
         return None
     find_item(workspace, target)
     updated = load_item_history(workspace.root).get(target, {}).get("updated")
     return updated if isinstance(updated, str) else None
 
 
-def _find_blocked(workspace: Workspace, edits: list[PendingEdit]) -> list[BlockedEdit]:
-    """適用する前に分かる、溜めた後の書き換え（`changed`）と項目の消失（`missing`）の編集を溜めた順に返却する。"""
+def _find_blocked(
+    workspace: Workspace, edits: list[PendingEdit], files: Sequence[ClaudeMdFile]
+) -> list[BlockedEdit]:
+    """適用する前に分かる、溜めた後の書き換え（`changed`）・向け先の消失（`missing`）・書き込めない（`unwritable`）の編集を溜めた順に返却する。"""
     blocked: list[BlockedEdit] = []
     rows = load_item_history(workspace.root)
     for edit in edits:
         if edit.op == "item-add":
             continue
-        if edit.target == LOCAL_RULE_TARGET:
-            # 溜めたときの CLAUDE.local.md の本文と、今の本文が違う
-            if read_rule(workspace.root, LOCAL_RULE_TARGET) != edit.before:
-                blocked.append(
-                    BlockedEdit(
-                        id=edit.id,
-                        reason="changed",
-                        detail=f"溜めた後に {LOCAL_RULE_FILE} が書き換わっています",
-                    )
-                )
+        if is_claude_md_target(edit.target):
+            refused = _claude_md_blocked(edit, find_target(files, edit.target))
+            if refused is not None:
+                blocked.append(refused)
             continue
         if edit.op == "setting":
             # 溜めたときの設定の値と、今の値が違う
@@ -767,6 +784,35 @@ def _find_blocked(workspace: Workspace, edits: list[PendingEdit]) -> list[Blocke
                 )
             )
     return blocked
+
+
+def _claude_md_blocked(edit: PendingEdit, file: ClaudeMdFile | None) -> BlockedEdit | None:
+    """CLAUDE.md の編集を書き込めない理由を返却する。書き込めれば None。"""
+    name = claude_md_name(edit.target)
+    # 適用されている一覧に無い
+    if file is None:
+        return BlockedEdit(id=edit.id, reason="missing", detail=f"{name} が、適用されている CLAUDE.md にありません")
+    if not file.writable:
+        return BlockedEdit(id=edit.id, reason="unwritable", detail=f"{file.path} に書き込む権限がありません")
+    # 溜めたときの実体か本文と、今の値が違う（実体のパスを持たない前のバージョンの編集は、本文のみを比べる）
+    if edit.real_path not in (None, str(file.real)) or edit.before != file.text:
+        return BlockedEdit(id=edit.id, reason="changed", detail=f"溜めた後に {name} が書き換わっています")
+    return None
+
+
+def _same_file_blocked(edits: list[PendingEdit], files: Sequence[ClaudeMdFile]) -> list[BlockedEdit]:
+    """同じ実体への 2 件以上の CLAUDE.md の編集を返却する。"""
+    groups: dict[Path, list[PendingEdit]] = {}
+    for edit in edits:
+        file = find_target(files, edit.target)
+        if file is not None:
+            groups.setdefault(file.real, []).append(edit)
+    return [
+        BlockedEdit(id=edit.id, reason="invalid", detail=f"同じファイルへの編集が {len(group)} 件あります: {path}")
+        for path, group in groups.items()
+        if len(group) > 1
+        for edit in group
+    ]
 
 
 def _apply_edits(
@@ -1125,6 +1171,8 @@ def _edit_dict(edit_file: EditFile) -> EditsFileRecord:
             "base": edit.base,
             "created": edit.created,
         }
+        if edit.real_path is not None:
+            entry["file"] = {"real_path": edit.real_path}
         items.append(entry)
     return {"seq": edit_file.seq, "new_seq": edit_file.new_seq, "items": items}
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from external_source_fixtures import (
     DEVELOP,
     EXT_BODY,
@@ -14,8 +16,10 @@ from external_source_fixtures import (
     external_item,
 )
 from json_values import as_dict, as_dicts, as_str
+from rule_file_helpers import LOCAL_RULE_FILE
 from workspace_fixtures import RECORD_DIR
 
+from .applied_claude_md_helpers import commit_all, link_file, target_of, write_file
 from .thread_helpers import (
     OVER_LIMIT_COUNT,
     drop_post_key,
@@ -28,8 +32,10 @@ from .thread_helpers import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
+    from .applied_claude_md_helpers import HomeServer
     from .fixture_types import (
         CallTool,
         LockDirs,
@@ -359,3 +365,63 @@ def test_normal_when_feedback_recorded(
     assert feedbacks[0] == registered
     assert feedbacks[1] == {"status": "pending"}
     assert feedbacks[2:] == [None, None]
+
+
+def _keep(_path: Path) -> None:
+    """スレッドを作成した後も、CLAUDE.md を残す。"""
+
+
+def _delete(path: Path) -> None:
+    """スレッドを作成した後に、CLAUDE.md を削除する。"""
+    path.unlink()
+
+
+@pytest.mark.parametrize(
+    ("change", "link_name", "status", "git_tracked"),
+    [
+        pytest.param(_keep, "home/CLAUDE.md", "ok", True, id="applied"),
+        pytest.param(_delete, "originals/ancestor.md", "not_applied", False, id="deleted"),
+    ],
+)
+def test_normal_when_claude_md_target(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    home_server: HomeServer,
+    change: Callable[[Path], None],
+    link_name: str,
+    status: str,
+    *,
+    git_tracked: bool,
+) -> None:
+    """CLAUDE.md へのスレッドは、修正するファイルのパスと状態を付けて返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), name="home/ws")
+    original = write_file(tmp_path / "originals" / "ancestor.md")
+    commit_all(original.parent)
+    link = link_file(home_server.home / "CLAUDE.md", original)
+    write_file(root / LOCAL_RULE_FILE)
+    write_threads(
+        root,
+        make_thread("TH-1", target=target_of(original)),
+        make_thread("TH-2", target="local-rule"),
+        make_thread("TH-3", target="D-1"),
+    )
+    home_server.serve(root)
+    change(link)
+    # 実行
+    result = home_server.server.call("thread", workspace=str(root), ids=["TH-1", "TH-2", "TH-3"])
+    # 検証
+    ancestor, local, decision = result_items(result)
+    assert ancestor["error"] is None
+    assert [post["id"] for post in as_dicts(ancestor["posts"])] == ["TH-1-1"]
+    assert ancestor["target_file"] == {
+        "path": str(tmp_path / link_name),
+        "real_path": str(original),
+        "status": status,
+        "git_tracked": git_tracked,
+    }
+    assert as_dict(local["target_file"])["path"] == str(root / LOCAL_RULE_FILE)
+    assert decision["target_file"] is None

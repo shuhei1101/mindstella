@@ -173,39 +173,6 @@ functions:
         mock: なし
         expected: 書き込み・記録・書き込みの順
     container: frontend/src/shared/core/comments.ts
-  - name: reviewLabel
-    title: レビュー中の書き込みの読み上げの名前
-    kind: 関数
-    usecase: コメントを選んで送信する
-    summary: 「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「{向けた項目の ID} への案の選択」（`choice` を持つとき）「項目を指さないコメント」。向けた先がルール（`local-rule`・`workspace-rule`）の場合は、ID の代わりにファイル名にする（モジュール構成『edits』の `targetLabel` で変換する）
-    args:
-      - name: item
-        type: ReviewItem
-        required: true
-        description: レビュー中の書き込み
-    returns:
-      type: string
-      description: 名前
-    unit_tests:
-      - name: test_review_label_when_no_target
-        case: 正常
-        summary: 項目を指さない
-        condition: '`target` も `thread` も無い'
-        mock: なし
-        expected: 「項目を指さないコメント」
-      - name: test_review_label_when_choice
-        case: 正常
-        summary: 案の選択
-        condition: '`target: D-1`・`choice: {key: B}`'
-        mock: なし
-        expected: 「D-1 への案の選択」
-      - name: test_review_label_when_target
-        case: 正常
-        summary: 向けた先と返信の名前
-        condition: '`parametrize`: `target: local-rule` / `target: workspace-rule` / `target: D-1` / `target: workspace-rule`・`thread: TH-1`'
-        mock: なし
-        expected: 「CLAUDE.local.md へのコメント」 / 「CLAUDE.md へのコメント」 / 「D-1 へのコメント」 / 「TH-1 への返信」
-    container: frontend/src/shared/core/comments.ts
   - name: hasUnseen
     title: スレッドの利用者の未読
     kind: 関数
@@ -329,6 +296,27 @@ functions:
         condition: '同じ記録で `id: D-1`・`key: title`'
         mock: なし
         expected: C-2 だけ
+  - name: reviewLabelOf
+    title: レビュー中の書き込みの読み上げの名前
+    kind: 関数
+    container: frontend/src/shared/core/comments.ts
+    usecase: コメントを選んで送信する
+    summary: 向け先の名前を求める関数を受け、書き込みから「{スレッドの ID} への返信」「{向け先の名前} へのコメント」「{向け先の名前} への案の選択」（`choice` を持つ場合）「項目を指さないコメント」を作る関数を返却する。`reviewLabel` を置き換える
+    args:
+      - name: nameOf
+        type: '(target: string) => string'
+        required: true
+        description: 向け先の名前（モジュール構成『use-claude-md』の `useTargetNames`）
+    returns:
+      type: '(item: ReviewItem) => string'
+      description: 書き込みから名前を作る関数
+    unit_tests:
+      - name: test_review_label_of
+        case: 正常
+        summary: 向け先ごとの名前
+        condition: '`nameOf` が `claude-md:/a/CLAUDE.md` に `CLAUDE.md` を返却する。`parametrize`: `target` も `thread` も無い / `target: D-1`・`choice: {key: B}` / `target: D-1` / `target: claude-md:/a/CLAUDE.md` / `target: claude-md:/a/CLAUDE.md`・`thread: TH-1`'
+        mock: なし
+        expected: 「項目を指さないコメント」 / 「D-1 への案の選択」 / 「D-1 へのコメント」 / 「CLAUDE.md へのコメント」 / 「TH-1 への返信」
 notes:
   単体テスト: 同じフォルダの `comments.test.ts` に置く（knowledge の規約『フォルダ構成』）
   再利用と新規作成の判定: |-

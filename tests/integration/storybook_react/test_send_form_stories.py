@@ -190,6 +190,16 @@ def test_workspace_rule(open_story: OpenStory) -> None:
     assert page.inner_text("[id$='-loc'] blockquote") == "ID は等幅で出す"
     expect(page.get_by_role("textbox", name="CLAUDE.md へのコメント")).to_be_visible()
 
+
+def test_imported_claude_md(open_story: OpenStory) -> None:
+    """CLAUDE.md が取り込むファイルへのコメント。ラベルは「coding-rules.md へのコメント」（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--imported-claude-md")
+    # 検証
+    assert page.inner_text("form label") == "coding-rules.md へのコメント"
+    expect(page.get_by_role("textbox", name="coding-rules.md へのコメント")).to_be_visible()
+
+
 def test_with_value_location(open_story: OpenStory) -> None:
     """値の箇所を添えた。箇所の名前にキーの名前を出し、選んだ文は 3 行までにして末尾を省く（正常系）。"""
     # 準備・実行

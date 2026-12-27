@@ -298,23 +298,25 @@ describe("Topbar", () => {
     expect(onOpenVoice).toHaveBeenCalledTimes(1);
   });
 
-  // ルールのボタンを押すと onToggleRule（正常系）
-  test("topbar_when_rule", async () => {
-    // 準備
-    const onToggleRule = vi.fn();
-    const { rerender } = render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" onToggleRule={onToggleRule} />);
+  // 「CLAUDE.md」のタブに、保存待ちのマーカーを出す（正常系）
+  test.each([
+    { name: "pending", pending: "pending" as const, mark: "保存待ち" },
+    { name: "blocked", pending: "blocked" as const, mark: "書き込めない" },
+    { name: "none", pending: null, mark: null },
+  ])("topbar_when_claude_md_pending ($name)", ({ pending, mark }) => {
     // 実行
-    await userEvent.click(screen.getByRole("button", { name: "ローカルルール（CLAUDE.local.md）" }));
+    render(<Topbar title="話し合い" tabs={[...TABS, { key: "claude-md", label: "CLAUDE.md", icon: "rule", count: 4, pending }]} current="overview" theme="light" />);
     // 検証
-    expect(onToggleRule).toHaveBeenCalledTimes(1);
-    rerender(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" />);
-    expect(screen.queryByRole("button", { name: /ルール/ })).toBeNull();
+    const tab = screen.getByRole("link", { name: /CLAUDE\.md/ });
+    expect(tab.dataset["tab"]).toBe("claude-md");
+    expect(tab.querySelector<HTMLElement>("[data-kind]")?.dataset["kind"] ?? null).toBe(pending);
+    expect(["保存待ち", "書き込めない"].find((text) => tab.textContent.includes(text)) ?? null).toBe(mark);
   });
 
   // 開いている画面のタブがバーの外にあれば、バーの中のみをスクロールして見える位置へ移す（正常系）
   test("topbar_when_tab_scrolled", () => {
     // 準備
-    const keys = ["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs"] as const;
+    const keys = ["overview", "decisions", "tasks", "research", "docs", "external", "claude-md", "terms", "notes", "logs"] as const;
     const tabs = keys.map((key) => ({ key, label: key === "logs" ? "会話ログ" : key, icon: "home" as const }));
     const offsetLeft = vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
       return keys.indexOf(this.getAttribute("data-tab") as (typeof keys)[number]) * 100;
@@ -325,7 +327,7 @@ describe("Topbar", () => {
     // 実行
     render(<Topbar title="話し合い" tabs={tabs} current="logs" theme="light" />);
     // 検証
-    expect(screen.getByRole("navigation", { name: "項目の種類" }).scrollLeft).toBe(600);
+    expect(screen.getByRole("navigation", { name: "項目の種類" }).scrollLeft).toBe(700);
     expect(window.scrollY).toBe(scrollY);
     offsetLeft.mockRestore();
     offsetWidth.mockRestore();
@@ -340,10 +342,9 @@ describe("Topbar opener", () => {
     { name: "pending" as const, label: "保存待ち（1 件）" },
     { name: "display" as const, label: "表示の設定" },
     { name: "filter" as const, label: "絞り込み" },
-    { name: "rule" as const, label: "ローカルルール（CLAUDE.local.md）" },
   ])("topbar_when_opener ($name)", ({ name, label }) => {
     // 実行
-    render(<Topbar title="話し合い" tabs={[...TABS]} current="decisions" theme="light" comments pending pendingCount={1} filter onToggleRule={vi.fn()} onToggleSettings={vi.fn()} />);
+    render(<Topbar title="話し合い" tabs={[...TABS]} current="decisions" theme="light" comments pending pendingCount={1} filter onToggleSettings={vi.fn()} />);
     // 検証
     expect(openerButton(name)).toBe(screen.getByRole("button", { name: label }));
   });

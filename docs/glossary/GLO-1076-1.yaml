@@ -24,6 +24,9 @@ terms:
   - id: local-rule
     name: ローカルルール
     description: ワークスペースの直下の `CLAUDE.local.md` に「暫定ルール」の表で記載し、利用者と MindStella のセッションが書き換える、1 つのワークスペースのみに適用する決まり。
+  - id: applied-claude-md
+    name: 適用されている CLAUDE.md
+    description: MindStella のセッションの Claude Code が起動時に読み込む、端末の管理者・ユーザー・上のフォルダ・ワークスペースの `CLAUDE.md` と `CLAUDE.local.md`、それらが `@` で取り込むファイル。プレビューの「CLAUDE.md」タブに並ぶ。
   - id: session-prompt
     name: セッションプロンプト
     description: 利用者が `session-prompts.md` に記載し、MindStella のセッションの起動・再開・圧縮の注入文に入れる、共通とワークスペースのファイルを結合した文。
@@ -52,7 +55,7 @@ terms:
     description: '`commit` が、最後のまとまりより後の記録の変更に、日時と一言の説明を付けて 1 つにまとめた記録。ID は `V-` で始まり、プレビューの変更履歴に並ぶ。'
   - id: pending-edit
     name: 保存待ちの編集
-    description: プレビューで利用者が変更し、まだ記録に書き込んでいない項目・設定・ローカルルールの編集。`edits.yaml` に保存する。
+    description: プレビューで利用者が変更し、まだ書き込んでいない項目・設定・適用されている CLAUDE.md の編集。`edits.yaml` に保存する。
   - id: review-comment
     name: レビュー中のコメント
     description: プレビューで利用者が記載し、まだ送信していないコメント。`comments.yaml` に保存し、まとめて送信するとスレッドになる。

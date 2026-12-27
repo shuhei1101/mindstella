@@ -783,12 +783,11 @@ def test_region_retained_state(page: Page, spa_preview: str) -> None:
     # 準備
     page.set_viewport_size({"width": 1280, "height": 520})
     open_spa(page, spa_preview, "?tab=settings")
-    region = page.locator("main#main")
-    region.evaluate("(node) => { node.scrollTop = 200; }")
+    scroll_area_to(page, MAIN_AREA, 200)
     # 実行
     page.reload()
     # 検証
-    page.wait_for_function("document.querySelector('main#main')?.scrollTop === 200")
+    wait_area_scrolled(page, MAIN_AREA, 200)
     assert cast("object", page.evaluate("document.scrollingElement.scrollHeight <= innerHeight"))
 
 

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from fixture_types import MakeItem, MakeWorkspace
+
     from response_state import InputOutcome
 
 # 記録した日時

@@ -822,6 +822,37 @@ scenarios:
   - ワークスペースの作成を呼ばずに、Mock のセッションが起動した時点で、`CLAUDE.md` が原本を指すシンボリックリンクである
   - '`CLAUDE.local.md` の中身が、再オープンの前と同じである'
   test: test_normal_when_workspace_rule_linked_on_session_create
+- name: 正常シナリオ（ほかのセッションの停止と同時に作成する）
+  setup:
+  - name: Mock
+    description: Claude Code のセッション（ペインへの入力を記録し、起動したら SessionStart のフックを、終了のコマンドを受けたら SessionEnd のフックを呼ぶ）
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: MindStella のセッションが無いワークスペース W1 と、起動しているワークスペース W2。1 つの tmux サーバーを共有する
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant MGR as セッションの管理
+      participant C1 as W1 のセッション
+      participant C2 as W2 のセッション
+
+      APP->>API: W1 の作成と W2 の停止を同時に依頼する
+      MGR->>C1: 起動した後に、最初の入力をする
+      MGR->>C2: 終了のコマンドを入力する
+      API-->>APP: W1 の MindStella のセッションの ID と画面の URL
+      C2->>MGR: 停止済み（SessionEnd のフック）
+    ```
+
+    <!-- /map -->
+  expected:
+  - W1 のセッションが起動中で、受けた入力が最初の入力の 1 回のみである
+  - W2 のセッションが停止済みで、受けた入力が終了のコマンドの 1 回のみである
+  test: test_normal_when_created_while_another_stops
 lead: 外部のアプリがフォルダ・進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、続けて MindStella のセッションの作成を依頼し、MindStella のセッションの準備ができてから画面の URL と MindStella のセッションの ID を受け取る単一ユースケース。
 issue: 516
 primary_actor: 外部のアプリ（aituber など）

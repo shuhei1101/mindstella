@@ -1,0 +1,56 @@
+# commit: cc1b59bc65eef8e7f5b4dd48acc60fe6d874ce17
+
+$ ruff check plugins tests tools
+All checks passed!
+exit=0
+
+$ basedpyright --writebaseline --baselinefile {ベースラインのコピー}（続けて .basedpyright/baseline.json と比較）
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+exit=0
+diff exit=0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 81 files, 393 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+exit=0
+
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+exit=0
+
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+exit=0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit=0

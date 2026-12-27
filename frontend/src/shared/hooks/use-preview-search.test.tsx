@@ -211,7 +211,7 @@ describe("usePreviewSearch", () => {
   });
 
   // ルールのペインを開閉する（正常系）
-  test.each(["local", "workspace"] as const)("use_preview_search_when_set_rule (%s)", async (rule) => {
+  test.each(["local", "workspace", "3f9a1c0b7e42"])("use_preview_search_when_set_rule (%s)", async (rule) => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions&id=D-1&panel=comments", useHook: usePreviewSearch });
     const before = history.length;
@@ -294,9 +294,9 @@ describe("usePreviewSearch", () => {
 
   // 録音を始めたルールの入力欄を開く（正常系）
   test.each([
-    { path: "/?id=D-1&panel=comments", rule: "local" as const, added: 1 },
-    { path: "/?rule=workspace&panel=comments", rule: "workspace" as const, added: 0 },
-    { path: "/?rule=workspace&panel=comments", rule: "local" as const, added: 1 },
+    { path: "/?id=D-1&panel=comments", rule: "local", added: 1 },
+    { path: "/?rule=3f9a1c0b7e42&panel=comments", rule: "3f9a1c0b7e42", added: 0 },
+    { path: "/?rule=workspace&panel=comments", rule: "local", added: 1 },
   ])("use_preview_search_when_open_voice_rule ($path, $rule)", async ({ path, rule, added }) => {
     // 準備
     const { result, history } = await renderPreviewHook({ path, useHook: usePreviewSearch });
@@ -307,6 +307,25 @@ describe("usePreviewSearch", () => {
     await waitFor(() => { expect(result.current.search.panel).toBeUndefined(); });
     expect(result.current.search.rule).toBe(rule);
     expect(result.current.search.id).toBeUndefined();
+    expect(history.length).toBe(before + added);
+  });
+
+  // 一覧を取得できない間は「CLAUDE.md」タブを開く（正常系）
+  test.each([
+    { path: "/?tab=decisions&id=D-1&panel=comments", added: 1 },
+    { path: "/?tab=claude-md&rule=local", added: 1 },
+    { path: "/?tab=claude-md&panel=comments", added: 0 },
+  ])("use_preview_search_when_open_voice_tab ($path)", async ({ path, added }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook({ path, useHook: usePreviewSearch });
+    const before = history.length;
+    // 実行
+    act(() => { result.current.openVoiceInput({ tab: "claude-md" }); });
+    // 検証
+    await waitFor(() => {
+      const { tab, id, rule, panel } = result.current.search;
+      expect({ tab, id, rule, panel }).toEqual({ tab: "claude-md", id: undefined, rule: undefined, panel: undefined });
+    });
     expect(history.length).toBe(before + added);
   });
 

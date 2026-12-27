@@ -8,7 +8,7 @@ import {
   mdmarkCommentsOf,
   pendingCommentCounts,
   pendingThreads,
-  reviewLabel,
+  reviewLabelOf,
   threadCounts,
   threadTimeline,
   threadTitle,
@@ -91,26 +91,19 @@ describe("threadTimeline", () => {
   });
 });
 
-describe("reviewLabel", () => {
-  // 項目を指さない（正常系）
-  test("review_label_when_no_target", () => {
-    expect(reviewLabel(item({ target: null, thread: null }))).toBe("項目を指さないコメント");
-  });
-
-  // 案の選択（正常系）
-  test("review_label_when_choice", () => {
-    expect(reviewLabel(item({ target: "D-1", choice: { key: "B" } }))).toBe("D-1 への案の選択");
-  });
-
-  // 向けた先と返信の名前（正常系）
+describe("reviewLabelOf", () => {
+  // 向け先ごとの名前（正常系）
   test.each([
-    { name: "local_rule", patch: { target: "local-rule" }, expected: "CLAUDE.local.md へのコメント" },
-    { name: "workspace_rule", patch: { target: "workspace-rule" }, expected: "CLAUDE.md へのコメント" },
+    { name: "no_target", patch: { target: null, thread: null }, expected: "項目を指さないコメント" },
+    { name: "choice", patch: { target: "D-1", choice: { key: "B" } }, expected: "D-1 への案の選択" },
     { name: "item", patch: { target: "D-1" }, expected: "D-1 へのコメント" },
-    { name: "reply", patch: { target: "workspace-rule", thread: "TH-1" }, expected: "TH-1 への返信" },
-  ])("review_label_when_target ($name)", ({ patch, expected }) => {
-    // 実行と検証
-    expect(reviewLabel(item(patch))).toBe(expected);
+    { name: "claude_md", patch: { target: "claude-md:/a/CLAUDE.md" }, expected: "CLAUDE.md へのコメント" },
+    { name: "reply", patch: { target: "claude-md:/a/CLAUDE.md", thread: "TH-1" }, expected: "TH-1 への返信" },
+  ])("review_label_of ($name)", ({ patch, expected }) => {
+    // 準備
+    const nameOf = (target: string): string => (target === "claude-md:/a/CLAUDE.md" ? "CLAUDE.md" : target);
+    // 実行・検証
+    expect(reviewLabelOf(nameOf)(item(patch))).toBe(expected);
   });
 });
 

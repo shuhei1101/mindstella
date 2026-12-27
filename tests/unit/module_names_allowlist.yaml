@@ -602,9 +602,6 @@ mismatches:
     name: editsQuery
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/preview-queries.ts
-    name: ruleQuery
-    kind: missing_in_doc
-  - file: frontend/src/shared/hooks/preview-queries.ts
     name: recordsQuery
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/preview-queries.ts
@@ -751,23 +748,11 @@ mismatches:
   - file: frontend/src/testing/msw/fixtures.ts
     name: stubRecords
     kind: missing_in_doc
-  - file: frontend/src/testing/msw/fixtures.ts
-    name: stubRule
-    kind: missing_in_doc
-  - file: frontend/src/testing/msw/handlers.ts
-    name: WORKSPACE_RULE
-    kind: missing_in_doc
   - file: frontend/src/testing/msw/handlers.ts
     name: RECORDS
     kind: missing_in_doc
   - file: frontend/src/testing/msw/handlers.ts
     name: handlers
-    kind: missing_in_doc
-  - file: frontend/src/testing/msw/handlers.ts
-    name: LOCAL_RULE
-    kind: missing_in_doc
-  - file: frontend/src/testing/msw/handlers.ts
-    name: ruleReply
     kind: missing_in_doc
   - file: frontend/src/testing/msw/server.ts
     name: server
@@ -873,9 +858,6 @@ mismatches:
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     name: watch_interval
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
-    name: FENCE_OPEN
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
     name: TERMS_KIND

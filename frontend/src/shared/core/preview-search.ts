@@ -1,7 +1,6 @@
 // SPA の search params（インターフェース定義『SPAを開く』の request）の Zod スキーマと、記録に合わない値を除外する処理
 import { z } from "zod";
 
-import type { RuleKey } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { statusesOf, type Kind } from "@/shared/core/kinds";
 import { docFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
@@ -25,14 +24,14 @@ const KIND_OF_TAB: Record<string, Kind> = { external: "docs" };
 const F_PREFIX = "f.";
 const PAGE_PREFIX = "page.";
 
-/** URL に持つルールの値 */
-const RULE_VALUES = ["local", "workspace"] as const satisfies readonly RuleKey[];
+/** 記録の一覧を持たない画面 */
+const LISTLESS_TABS: readonly PreviewTab[] = ["overview", "claude-md", "settings"];
 
 /** 今のページ。2 以上の整数以外は無いものとして扱う */
 const PageSchema = z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).pipe(z.int().min(2)).optional().catch(undefined);
 
 export const PreviewSearchSchema = z.object({
-  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
+  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "claude-md", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
   view: z.enum(["board", "cards", "table"]).optional().catch(undefined),
   id: z.string().regex(/^[DTRAGNL]-\d+$/).optional().catch(undefined),
   full: z.enum(["1"]).optional().catch(undefined),
@@ -40,8 +39,8 @@ export const PreviewSearchSchema = z.object({
   diff: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   panel: z.enum(["pending", "comments", "display"]).optional().catch(undefined),
-  /** 右のペインに開くルール */
-  rule: z.enum(RULE_VALUES).optional().catch(undefined),
+  /** 右のペインに開く CLAUDE.md（一覧の `id`。絶対パスは持たない） */
+  rule: z.string().regex(/^[a-z0-9-]+$/).optional().catch(undefined),
   thread: z.string().regex(/^(TH|C)-\d+$/).optional().catch(undefined),
   review: z.enum(["1"]).optional().catch(undefined),
   tstatus: z.enum(["closed", "all"]).optional().catch(undefined),
@@ -127,9 +126,12 @@ export const stringifySearchString = (search: Record<string, unknown>): string =
   return text === "" ? "" : `?${text}`;
 };
 
+/** 記録の一覧を持たない画面（概要・CLAUDE.md・設定）か。画面を指定しない場合は概要 */
+export const isListlessTab = (tab: PreviewTab | undefined): boolean => tab === undefined || LISTLESS_TABS.includes(tab);
+
 /** 画面の既定の表示形式。表示形式を切り替えない一覧は表、一覧を持たない画面は null */
 export const defaultViewOf = (tab: PreviewTab | undefined): ListView | null => {
-  if (tab === undefined || tab === "overview" || tab === "settings") return null;
+  if (tab === undefined || isListlessTab(tab)) return null;
   return VIEWS_OF_TAB[tab]?.[0] ?? "table";
 };
 
@@ -161,14 +163,15 @@ export const tabOfItem = ({ item, kind }: { item: Item; kind: Kind }): PreviewTa
 export const normalizeSearch = ({ search, context }: { search: PreviewSearch; context: SearchContext }): PreviewSearch => {
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags, tabPicked } = context;
   const next: PreviewSearch = { ...search };
-  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
-  if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
+  const hidden = next.tab !== undefined && !isListlessTab(next.tab) && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
+  // 配る書き出しは CLAUDE.md を持たない
+  if (hidden || (next.tab === "settings" && diffActive) || (next.tab === "claude-md" && isEmbedded())) delete next.tab;
   if (next.view !== undefined && !((next.tab === undefined ? undefined : VIEWS_OF_TAB[next.tab]) ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;
   // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）。タブを押して選んだ画面は、押したタブのまま残す
   if (!tabPicked && entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
-  // 右のペインは詳細とルールのどちらか 1 つ。配る書き出しはルールを持たない
+  // 右のペインは詳細と CLAUDE.md のどちらか 1 つ。配る書き出しは CLAUDE.md を持たない
   if (next.id !== undefined || isEmbedded()) delete next.rule;
   if (next.id === undefined) {
     delete next.full;

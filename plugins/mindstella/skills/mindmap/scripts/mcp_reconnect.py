@@ -280,7 +280,6 @@ def _enter_command(
         target,
         RECONNECT_COMMAND,
         deadline=clock() + ctx.input_targets.paste_timeout,
-        paste_lock=ctx.input_targets.paste_lock,
         run=run,
         clock=clock,
     )

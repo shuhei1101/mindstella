@@ -89,17 +89,6 @@
   box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
 }
 
-.ruleStaged {
-  position: absolute;
-  top: rem(-2px);
-  right: rem(-2px);
-  width: rem(10px);
-  height: rem(10px);
-  border-radius: calc(infinity * 1rem);
-  background-color: var(--mantine-color-mark-line);
-  box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
-}
-
 .commentsIcon {
   position: relative;
   display: inline-grid;
@@ -604,7 +593,7 @@
   gap: rem(6px);
 }
 
-/* 帯の条件の属性とボタンの種類（.settingsButton・.ruleButton）は :where() で詳細度に数えず、広い幅の規則から狭い幅の規則の順に並べて、狭い幅の規則を後から勝たせる */
+/* 帯の条件の属性とボタンの種類（.settingsButton）は :where() で詳細度に数えず、広い幅の規則から狭い幅の規則の順に並べて、狭い幅の規則を後から勝たせる */
 @mixin smaller-than $mantine-breakpoint-2xl {
   :where(.header[data-offline]) .panelButton {
     padding-inline: rem(8px);
@@ -620,7 +609,7 @@
     padding-inline: rem(8px);
   }
 
-  :where(.header[data-diff]) .panelButton:where(.settingsButton, .ruleButton) {
+  :where(.header[data-diff]) .panelButton:where(.settingsButton) {
     padding-inline: rem(4px);
   }
 }
@@ -673,14 +662,10 @@
   }
 }
 
-/* ルール・表示の設定のボタンの種類（余白の詰め方は .panelButton の規則が持つ） */
-.ruleButton,
+/* 表示の設定のボタン（余白の詰め方は .panelButton の規則が持つ）: 差分の札を出している間は右に寄せる */
 .settingsButton {
   flex: none;
-}
 
-/* 表示の設定のボタン: 差分の札を出している間は右に寄せる */
-.settingsButton {
   @mixin smaller-than $mantine-breakpoint-2xl {
     [data-offline][data-diff] > & {
       margin-left: auto;

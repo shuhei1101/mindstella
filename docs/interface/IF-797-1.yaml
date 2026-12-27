@@ -1,97 +1,114 @@
-title: ルールの読み取り
-lead: ルールのペインが開いたときと書き換えの通知を受けたときに、ローカルルール（ワークスペースの直下の CLAUDE.local.md）かワークスペースルール（直下の CLAUDE.md）の本文と状態を、その場で参照して返却する。画面はこれでペインに本文を描いて表示し、ローカルルールの編集の入力欄の初期値にする。
+id: IF-797-1
+title: CLAUDE.md の本文の読み取り
+lead: CLAUDE.md のペインが開いたときと書き換えの通知を受けたときに、適用されている CLAUDE.md の一覧の 1 件の本文を、その場で参照して返却する。画面はこれでペインに本文を描いて表示し、編集の入力欄の初期値にする。
 entry:
   kind: endpoint
-  value: GET /w/{workspace}/api/rules/{rule}
+  value: GET /w/{workspace}/api/claude-md/{id}
+idempotent: true
+side_effects: なし（参照するだけ）
+callers:
+  - IF-489-70#
+request:
+  - name: id
+    type: str
+    required: true
+    location: path
+    description: 『適用されている CLAUDE.md の一覧』の `files[].id`
+    example: local
+    constraints: 今の一覧にある値
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: ブラウザが付ける接続先
+    constraints: 『プレビューの配信』の制約「接続先の確認」に合うもの
+response:
+  - name: file
+    type: dict
+    description: 本文と同じ時点の、一覧の 1 件。構造は『適用されている CLAUDE.md の一覧』の `files[]` と同じ
+  - name: content
+    type: str | None
+    description: ファイルの本文（UTF-8 で解釈し、改行も含めて変えない。リンクの場合は実体のファイルの本文）。`file.status` が `missing`・`unreadable` なら `null`
+    example: '# ローカルルール'
+    notes: 取り込みの行は、取り込み先の本文に置き換えない
+status_codes:
+  - code: '200'
+    condition: 参照した（ファイルが無い・参照できない場合を含む）
+    notes: 参照できない理由は `file.reason`
+  - code: '404'
+    condition: '`id` が今の一覧に無い'
+    notes: 一覧に無いファイルの本文とパスを返却しない
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
+constraints:
+  - item: 参照するファイル
+    constraint: 要求ごとに『適用されている CLAUDE.md の一覧』と同じ検索をし、`id` が一致した 1 件のみを参照する。パスの指定は受け付けない
+  - item: 検索の時間
+    constraint: 一覧と同じ
+    decided_by: NFR-489-1#requirements[CLAUDE.md の検索の時間]
+  - item: 配る書き出し
+    constraint: 配る書き出しの 1 枚の HTML は呼び出さない（本文を出さない）
+  - item: 待ち受け
+    constraint: '`127.0.0.1` だけ'
+    decided_by: NFR-489-1#requirements[待ち受けの範囲]
 flows:
   - name: 正常系
-    summary: 指定したルールのファイルの本文を、そのまま返却する
+    summary: 指定した CLAUDE.md の本文を、そのまま返却する
     setup:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.local.md に決まり R1、直下の CLAUDE.md が指すワークスペースルールの原本に決まり R2 を持つワークスペース
+        description: 直下の CLAUDE.local.md に決まり R1、直下の CLAUDE.md が指すワークスペースルールの原本に決まり R2、上のフォルダの CLAUDE.md が指す原本に決まり R3 を持つワークスペース
+        notes: '`parametrize` で `id` を分ける。`local` / `workspace` / 一覧から取得した、上のフォルダのファイルの `id`'
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         participant クライアント
-        participant IF as GET /w/{workspace}/api/rules/{rule}
-        participant WS as ワークスペース
-
-        クライアント->>IF: GET rule: local
-        IF-->>WS: 直下の CLAUDE.local.md を参照する
-        IF-->>クライアント: 200、JSON（state: file）
-        クライアント->>IF: GET rule: workspace
-        IF-->>WS: 直下の CLAUDE.md と、リンクの向き先を参照する
-        IF-->>クライアント: 200、JSON（state: linked）
-      ```
-
-      <!-- /map -->
-    expected:
-      - '`local` は `state` が `file`、`content` が CLAUDE.local.md の中身と一字一句同じ、`path` が `{作成したワークスペースのパス}/CLAUDE.local.md`、`link_to` が `null`'
-      - '`workspace` は `state` が `linked`、`content` が原本の中身と一字一句同じ、`path` が `{作成したワークスペースのパス}/CLAUDE.md`、`link_to` が原本の絶対パス'
-      - 2 つのファイル・原本・`.mindstella/` の中身が、参照する前と同じ
-    test: test_normal
-  - name: 正常系（ファイルが無い）
-    summary: ファイルが無ければ `missing` を返却し、ファイルは作らない
-    setup:
-      - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
-      - name: make_workspace
-        description: 直下に CLAUDE.md と CLAUDE.local.md を持たないワークスペース
-        notes: '`parametrize` で `rule` の `local` と `workspace` を分ける'
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant クライアント
-        participant IF as GET /w/{workspace}/api/rules/{rule}
+        participant IF as GET /w/{workspace}/api/claude-md/{id}
+        participant FS as 端末のファイル
 
         クライアント->>IF: GET
-        IF-->>クライアント: 200、JSON（content: null・state: missing）
+        IF-->>FS: 適用される CLAUDE.md を検索し、id が一致した 1 件を参照する
+        IF-->>クライアント: 200、JSON（file・content）
       ```
 
       <!-- /map -->
     expected:
-      - ステータスが 200 で、`content` が `null`、`state` が `missing`、`path` がファイルを配置する場所の絶対パス
-      - 直下に CLAUDE.md と CLAUDE.local.md が作られていない
-    test: test_normal_when_missing
-  - name: 正常系（CLAUDE.md が原本を指すリンクでない）
-    summary: 通常のファイルとほかのファイルを指すリンクは `file`、参照先の無いリンクは `broken` を返却する
+      - '`content` が、指定したファイル（リンクは実体）の中身と一字一句同じで、`file.id` が指定した値'
+      - 『適用されている CLAUDE.md の一覧』の同じ `id` の行と、`file` が一致する
+      - 全てのファイルと `.mindstella/` の中身が、参照する前と同じ
+    test: test_normal
+  - name: 正常系（ファイルが無い）
+    summary: 直下のファイルが無ければ `missing` を返却し、ファイルは作らない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+        description: なし（正常系と同じ）
       - name: make_workspace
-        description: 直下の CLAUDE.md が、通常のファイル / 原本でないファイルを指すリンク / 無くなった原本を指すリンク のワークスペース
-        notes: '`parametrize` で 3 つを分け、`rule` は `workspace` にする'
+        description: 直下に CLAUDE.md と CLAUDE.local.md を持たないワークスペース
+        notes: '`parametrize` で `id` の `local` と `workspace` を分ける'
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         participant クライアント
-        participant IF as GET /w/{workspace}/api/rules/{rule}
-        participant WS as ワークスペース
+        participant IF as GET /w/{workspace}/api/claude-md/{id}
 
-        クライアント->>IF: GET rule: workspace
-        IF-->>WS: 直下の CLAUDE.md と、リンクの向き先を参照する
-        IF-->>クライアント: 200、JSON（state: file か broken）
+        クライアント->>IF: GET
+        IF-->>クライアント: 200、JSON（content: null・status: missing）
       ```
 
       <!-- /map -->
     expected:
-      - 通常のファイルは `state` が `file`、`content` がその中身、`link_to` が `null`
-      - 原本でないファイルを指すリンクは `state` が `file`、`content` が向き先の中身、`link_to` が向き先のパス
-      - 無くなった原本を指すリンクは `state` が `broken`、`content` が `null`、`link_to` が向き先のパス
-    test: test_normal_when_not_linked
-  - name: 正常系（取り込みの行を持つ CLAUDE.local.md）
+      - ステータスが 200 で、`content` が `null`、`file.status` が `missing`、`file.path` がファイルを配置する場所の絶対パス
+      - 直下に CLAUDE.md と CLAUDE.local.md が作られていない
+    test: test_normal_when_missing
+  - name: 正常系（取り込みの行を持つ）
     summary: 取り込みの行を、取り込み先の本文に置き換えずに返却する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+        description: なし（正常系と同じ）
       - name: make_workspace
         description: 直下の CLAUDE.local.md の 1 行目が、決まり R1 を持つファイルの取り込みの行で、続けて決まりの表を持つワークスペース
     flow: |-
@@ -100,126 +117,74 @@ flows:
       ```mermaid
       sequenceDiagram
         participant クライアント
-        participant IF as GET /w/{workspace}/api/rules/{rule}
-        participant WS as ワークスペース
+        participant IF as GET /w/{workspace}/api/claude-md/{id}
 
-        クライアント->>IF: GET rule: local
-        IF-->>WS: 直下の CLAUDE.local.md を参照する
-        IF-->>クライアント: 200、JSON（state: file）
+        クライアント->>IF: GET id: local
+        IF-->>クライアント: 200、JSON（取り込みの行を含む content）
+        クライアント->>IF: GET id: 取り込むファイルの id
+        IF-->>クライアント: 200、JSON（R1 を持つ content）
       ```
 
       <!-- /map -->
     expected:
-      - '`content` が CLAUDE.local.md の中身と一字一句同じ'
-      - '`content` に R1 が無い'
+      - '`local` の `content` が CLAUDE.local.md の中身と一字一句同じで、R1 が無い'
+      - 取り込むファイルの `id` を指定すると、R1 を持つ本文が返る
     test: test_normal_when_import_line
-  - name: 異常系（参照できない・500）
-    summary: UTF-8 として解釈できないファイルは返却せず、参照できない理由を返却する。もう一方のルールは参照できる
+  - name: 異常系（参照できない）
+    summary: 参照できないファイルは、本文の代わりに理由を返却する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+        description: なし（正常系と同じ）
       - name: make_workspace
-        description: 直下の CLAUDE.local.md が UTF-8 でないバイト列で、直下の CLAUDE.md が原本を指すリンクのワークスペース
+        description: 直下の CLAUDE.local.md が、UTF-8 でないバイト列 / リンク先の無いリンク のワークスペース
+        notes: '`parametrize` で 2 つを分ける。直下の CLAUDE.md は、原本を指すリンク'
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         participant クライアント
-        participant IF as GET /w/{workspace}/api/rules/{rule}
-        participant WS as ワークスペース
+        participant IF as GET /w/{workspace}/api/claude-md/{id}
 
-        クライアント->>IF: GET rule: local
-        IF-->>WS: 直下の CLAUDE.local.md を参照する
-        IF-->>クライアント: 500
-        クライアント->>IF: GET rule: workspace
-        IF-->>クライアント: 200、JSON（state: linked）
+        クライアント->>IF: GET id: local
+        IF-->>クライアント: 200、JSON（content: null・status: unreadable）
+        クライアント->>IF: GET id: workspace
+        IF-->>クライアント: 200、JSON（content）
       ```
 
       <!-- /map -->
     expected:
-      - '`local` はステータスが 500 で、`detail` に CLAUDE.local.md のパスと UTF-8 として解釈できない旨があり、トレースバックを含まない'
-      - '`workspace` はステータスが 200 で、`content` が原本の中身と同じ'
-    test: test_error_when_not_utf8
-  - name: 異常系（知らないルール・404）
-    summary: 受け付けない `rule` には 404 を返却し、ファイルを参照しない
+      - '`local` はステータスが 200 で、`content` が `null`、`file.status` が `unreadable`、`file.reason` が順に `not_utf8`・`broken_link`'
+      - '`workspace` は `content` が原本の中身と同じ'
+    test: test_error_when_unreadable
+  - name: 異常系（一覧に無い・404）
+    summary: 一覧に無い値には 404 を返却し、本文もパスも返却しない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+        description: なし（正常系と同じ）
       - name: make_workspace
-        description: 正常系と同じ
+        description: 直下に CLAUDE.local.md を持つワークスペース。上のフォルダの外に、適用されない CLAUDE.md がある
+        notes: '`parametrize`: 決まりの無い文字列 / 適用されない CLAUDE.md の実体のパスから求めた `id` / そのパスをエンコードした値'
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         participant クライアント
-        participant IF as GET /w/{workspace}/api/rules/{rule}
+        participant IF as GET /w/{workspace}/api/claude-md/{id}
 
-        クライアント->>IF: GET rule: unknown
+        クライアント->>IF: GET
         IF-->>クライアント: 404
       ```
 
       <!-- /map -->
     expected:
-      - ステータスが 404 で、`detail` に受け付けない値がある
-    test: test_error_when_unknown_rule
-idempotent: true
-side_effects: なし（参照するだけ）
-callers:
-  - IF-489-70#
-request:
-  - name: rule
-    type: Literal['local', 'workspace']
-    required: true
-    location: path
-    description: 参照するルール。`local` はローカルルール（直下の CLAUDE.local.md）、`workspace` はワークスペースルール（直下の CLAUDE.md）
-    notes: 参照するファイルを増やす場合は、値を追加する。画面の URL の `rule` と同じ値を使用する
-  - name: Host
-    type: str
-    required: true
-    location: header
-    description: ブラウザが付ける接続先
-    constraints: 『プレビューの配信』の制約「接続先の確認」に合うもの
-response:
-  - name: content
-    type: str | None
-    description: ルールのファイルの本文（UTF-8 で解釈し、改行も含めて変えない。リンクの場合は向き先のファイルの本文）。`state` が `missing`・`broken` なら `null`
-    example: '# ローカルルール'
-  - name: path
-    type: str
-    description: ワークスペースの直下のルールのファイルの絶対パス（ワークスペースのフォルダの絶対パスにファイル名をつなぎ、シンボリックリンクを解決しない）。ファイルが無くても返却する
-    example: /home/user/家計簿アプリ/CLAUDE.local.md
-    notes: 画面のパスのコピーのボタンがコピーする（ワークスペースルールがリンクの場合は `link_to` をコピーする）
-  - name: state
-    type: Literal['file', 'linked', 'missing', 'broken']
-    description: ルールのファイルの状態。`linked` はワークスペースルールの原本を指すリンク（`workspace` のみ）、`file` はそのほかの参照できるファイル（ほかのファイルを指すリンクを含む）、`missing` はファイルが無い、`broken` は向き先のファイルが無いリンク
-    notes: 画面は、`workspace` で `linked` 以外の場合に、全てのワークスペースに共通の決まりが適用されない理由を状態ごとに表示する。原本を指すリンクの見分け方は、ER 図『ワークスペース』の `CLAUDE.md` に従う
-  - name: link_to
-    type: str | None
-    description: ルールのファイルがリンクの場合の、リンクに記録された向き先の絶対パス（相対パスで記録されている場合は、ワークスペースのフォルダから求める）。リンクでなければ `null`
-    example: /home/user/mindstella/plugins/mindstella/content/workspace-rules.md
-status_codes:
-  - code: '200'
-    condition: 参照した（ファイルが無い・リンクの向き先が無い場合を含む）
-  - code: '404'
-    condition: '`rule` が受け付ける値でない'
-    notes: 何も参照しない
-  - code: '500'
-    condition: ルールのファイルを参照できない（権限が無い・UTF-8 として解釈できない・ファイルでない など）
-    notes: '`detail` に参照できなかったパスと理由'
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
-constraints:
-  - item: 参照するファイル
-    constraint: ワークスペースのフォルダの直下の、`rule` が指すファイル 1 つと、それがリンクの場合の向き先だけ。取り込みの行は、取り込み先を参照せず、`@` で始まる行のまま返却する。セッションプロンプト・ターンプロンプト・親のフォルダの CLAUDE.md は参照しない
-  - item: 配る書き出し
-    constraint: 配る書き出しの 1 枚の HTML は呼び出さない（ルールを出さない）
-  - item: 待ち受け
-    constraint: '`127.0.0.1` だけ'
-    decided_by: NFR-489-1#requirements[待ち受けの範囲]
+      - ステータスが 404 で、応答に、適用されない CLAUDE.md の本文と絶対パスが含まれない
+    test: test_error_when_not_listed
 refs:
+  - IF-1082-1#
   - ER-489-1#
   - SC-797-1#
-test_file: tests/integration/server/test_workspace_rule_read.py
+  - SC-1082-1#
+test_file: tests/integration/server/test_claude_md_read.py
 visibility: internal
-id: IF-797-1

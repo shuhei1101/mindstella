@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import contextlib
+import re
 import threading
 from typing import TYPE_CHECKING, cast
 
 import payload_helpers
 import pytest
 import yaml
+from claude_md_helpers import Finder
 from record_helpers import ai_update
 
 import change_detection
@@ -30,6 +32,7 @@ from json_values import as_dict, as_dicts, as_list, as_str_or_none
 from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from fixture_types import (
@@ -1528,29 +1531,44 @@ def test_send_comments_when_unpublished_thread(
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
 
 
-# ルールの向け先と、直下のファイル名の組
-RULE_PARAMS = [
+# CLAUDE.md の向け先と、そのファイル名の組（ANCESTOR は上のフォルダの CLAUDE.md で、向け先はテストごとのパスで決まる）
+ANCESTOR = "ancestor"
+CLAUDE_MD_PARAMS = [
     pytest.param("local-rule", "CLAUDE.local.md", id="local"),
     pytest.param("workspace-rule", "CLAUDE.md", id="workspace"),
+    pytest.param(ANCESTOR, "CLAUDE.md", id="ancestor"),
 ]
 
-# 2 つのルールのファイルにある文と、その文を指す箇所
+# 向け先の CLAUDE.md のみにある文と、その文を指す箇所
 RULE_BODY = "# ルール\n\n| 区分 | ルール |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n"
 RULE_LOC = {"kind": "body", "quote": "表は 2 列にする", "prefix": "", "suffix": ""}
 
 
+def _claude_md_finder(root: Path, name: str) -> tuple[str, Finder]:
+    """name の CLAUDE.md のみが RULE_BODY を持つ 3 つのファイルを作り、向け先と検索の代わりを返却する。"""
+    ancestor = root.parent / f"{root.name}-up" / "CLAUDE.md"
+    ancestor.parent.mkdir()
+    paths = {ANCESTOR: ancestor, "workspace-rule": root / "CLAUDE.md", "local-rule": root / "CLAUDE.local.md"}
+    for key, path in paths.items():
+        path.write_text(RULE_BODY if key == name else "# ほかの決まり\n", encoding="utf-8")
+    targets = {key if key != ANCESTOR else f"claude-md:{ancestor}": path for key, path in paths.items()}
+    return (f"claude-md:{ancestor}" if name == ANCESTOR else name), Finder(targets)
+
+
 @pytest.mark.parametrize("loc", [pytest.param(RULE_LOC, id="location"), pytest.param(None, id="whole")])
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_add_comment_when_rule(
-    make_workspace: MakeWorkspace, target: str, file: str, loc: dict[str, object] | None
+@pytest.mark.parametrize(("name", "_file"), CLAUDE_MD_PARAMS)
+def test_add_comment_when_claude_md(
+    make_workspace: MakeWorkspace, name: str, _file: str, loc: dict[str, object] | None
 ) -> None:
-    """項目を検索せずにルールへのコメントを溜める（正常系）。"""
+    """項目を検索せずに CLAUDE.md へのコメントを溜める（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / file).write_text(RULE_BODY, encoding="utf-8")
+    target, find = _claude_md_finder(root, name)
     location: dict[str, object] = {} if loc is None else {"loc": loc}
     # 実行
-    comments.add_comment(root, {"target": target, "body": "3 列にしたい", **location}, now=_fixed_now)
+    comments.add_comment(
+        root, {"target": target, "body": "3 列にしたい", **location}, now=_fixed_now, find_claude_md=find
+    )
     # 検証
     saved = as_dicts(_read_comments(root)["items"])
     assert [(item["target"], item.get("loc")) for item in saved] == [(target, loc)]
@@ -1567,87 +1585,180 @@ def test_add_comment_when_rule(
         pytest.param({"choice": {"key": "B"}}, "choice", id="choice"),
     ],
 )
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_add_comment_when_rule_invalid(
-    make_workspace: MakeWorkspace, target: str, file: str, data: dict[str, object], expected_key: str
+@pytest.mark.parametrize(("name", "_file"), CLAUDE_MD_PARAMS)
+def test_add_comment_when_claude_md_invalid(
+    make_workspace: MakeWorkspace, name: str, _file: str, data: dict[str, object], expected_key: str
 ) -> None:
-    """ルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+    """CLAUDE.md へは本文の箇所以外と案の選択を溜めない（異常系）。"""
     # 準備
     root = make_workspace()
-    (root / file).write_text(RULE_BODY, encoding="utf-8")
+    target, find = _claude_md_finder(root, name)
     # 実行・検証
-    with pytest.raises(CommentInvalidError, match=rf"^{expected_key}: {target} "):
-        comments.add_comment(root, {"target": target, **data}, now=_fixed_now)
+    with pytest.raises(CommentInvalidError, match=rf"^{expected_key}: {re.escape(target)} "):
+        comments.add_comment(root, {"target": target, **data}, now=_fixed_now, find_claude_md=find)
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
 @pytest.mark.parametrize(
-    ("target", "other_file", "file"),
+    ("name", "other"),
     [
-        pytest.param("local-rule", "CLAUDE.md", "CLAUDE.local.md", id="local"),
-        pytest.param("workspace-rule", "CLAUDE.local.md", "CLAUDE.md", id="workspace"),
+        pytest.param("local-rule", "workspace-rule", id="local"),
+        pytest.param("workspace-rule", ANCESTOR, id="workspace"),
+        pytest.param(ANCESTOR, "local-rule", id="ancestor"),
     ],
 )
-def test_add_comment_when_rule_stale(make_workspace: MakeWorkspace, target: str, other_file: str, file: str) -> None:
-    """もう片方のルールのファイルのみにある文を選んだ箇所は溜めない（異常系）。"""
+def test_add_comment_when_claude_md_stale(make_workspace: MakeWorkspace, name: str, other: str) -> None:
+    """ほかの CLAUDE.md のみにある文を選んだ箇所は溜めない（異常系）。"""
     # 準備
     root = make_workspace()
-    (root / file).write_text("# ルール\n", encoding="utf-8")
-    (root / other_file).write_text(RULE_BODY, encoding="utf-8")
+    _, find = _claude_md_finder(root, other)
+    target = next(target for target in find.targets if target == name or (name == ANCESTOR and ":" in target))
     # 実行・検証
     with pytest.raises(CommentConflictError):
-        comments.add_comment(root, {"target": target, "loc": RULE_LOC, "body": "x"}, now=_fixed_now)
+        comments.add_comment(
+            root, {"target": target, "loc": RULE_LOC, "body": "x"}, now=_fixed_now, find_claude_md=find
+        )
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
 @pytest.mark.parametrize(
-    ("target", "other"),
+    ("name", "other"),
     [
         pytest.param("local-rule", "workspace-rule", id="local"),
         pytest.param("workspace-rule", "local-rule", id="workspace"),
+        pytest.param(ANCESTOR, "workspace-rule", id="ancestor"),
     ],
 )
-def test_save_draft_when_rule(make_workspace: MakeWorkspace, target: str, other: str) -> None:
-    """下書きをルールごとに保つ（正常系）。"""
+def test_save_draft_when_claude_md(make_workspace: MakeWorkspace, name: str, other: str) -> None:
+    """下書きを CLAUDE.md ごとに保つ（正常系）。"""
     # 準備
     root = make_workspace()
-    comments.save_draft(root, {"target": other, "body": "もう片方"}, now=_fixed_now)
+    target, find = _claude_md_finder(root, name)
+    comments.save_draft(root, {"target": other, "body": "ほかの下書き"}, now=_fixed_now, find_claude_md=find)
     # 実行
-    comments.save_draft(root, {"target": target, "body": "表の列を見直す"}, now=_fixed_now)
+    comments.save_draft(root, {"target": target, "body": "表の列を見直す"}, now=_fixed_now, find_claude_md=find)
     # 検証
     assert _read_drafts(root) == [
-        {"target": other, "body": "もう片方", "updated": FIXED_NOW},
+        {"target": other, "body": "ほかの下書き", "updated": FIXED_NOW},
         {"target": target, "body": "表の列を見直す", "updated": FIXED_NOW},
     ]
 
 
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_send_comments_when_rule(
-    make_workspace: MakeWorkspace, make_comment: MakeComment, write_comments: WriteComments, target: str, file: str
+@pytest.mark.parametrize(("name", "_file"), CLAUDE_MD_PARAMS)
+def test_send_comments_when_claude_md(
+    make_workspace: MakeWorkspace, make_comment: MakeComment, write_comments: WriteComments, name: str, _file: str
 ) -> None:
-    """ルールへのコメントは、向け先を変えずに新規スレッドにする（正常系）。"""
+    """CLAUDE.md へのコメントは、向け先を変えずに新規スレッドにする（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / file).write_text(RULE_BODY, encoding="utf-8")
+    target, find = _claude_md_finder(root, name)
     write_comments(root, make_comment("C-1", target=target, loc=RULE_LOC))
     # 実行
-    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, find_claude_md=find)
     # 検証
     assert [(thread["target"], thread["loc"]) for thread in _read_threads(root)] == [(target, RULE_LOC)]
 
 
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_list_review_when_rule(
-    make_workspace: MakeWorkspace, make_comment: MakeComment, write_comments: WriteComments, target: str, file: str
+@pytest.mark.parametrize(("name", "file"), CLAUDE_MD_PARAMS)
+def test_list_review_when_claude_md(
+    make_workspace: MakeWorkspace, make_comment: MakeComment, write_comments: WriteComments, name: str, file: str
 ) -> None:
-    """ルールへのコメントのタイトルはファイル名にする（正常系）。"""
+    """CLAUDE.md へのコメントのタイトルはファイル名にする（正常系）。"""
     # 準備
     root = make_workspace()
+    target, _ = _claude_md_finder(root, name)
     write_comments(root, make_comment("C-1", target=target))
     # 実行
     result = comments.list_review(store.load_workspace(root))
     # 検証
     assert [(item["id"], item["target_title"]) for item in payload_helpers.rows(result["items"])] == [("C-1", file)]
+
+
+# 適用されている一覧に無い CLAUDE.md
+NOT_APPLIED = "claude-md:/a/CLAUDE.md"
+
+
+def _add_not_applied(root: Path) -> None:
+    """一覧に無い CLAUDE.md へコメントを溜める。"""
+    comments.add_comment(root, {"target": NOT_APPLIED, "body": "x"}, now=_fixed_now, find_claude_md=Finder({}))
+
+
+def _draft_not_applied(root: Path) -> None:
+    """一覧に無い CLAUDE.md へ、空でない下書きを保存する。"""
+    comments.save_draft(root, {"target": NOT_APPLIED, "body": "x"}, now=_fixed_now, find_claude_md=Finder({}))
+
+
+def _clear_not_applied(root: Path) -> None:
+    """一覧から無くなった CLAUDE.md の下書きを、空の本文で削除する。"""
+    find = Finder({NOT_APPLIED: root.parent / "CLAUDE.md"})
+    comments.save_draft(root, {"target": NOT_APPLIED, "body": "下書き"}, now=_fixed_now, find_claude_md=find)
+    comments.save_draft(root, {"target": NOT_APPLIED, "body": ""}, now=_fixed_now, find_claude_md=Finder({}))
+
+
+def _send_not_applied(root: Path) -> None:
+    """溜めたコメントを、一覧に無い状態で送信する。"""
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now, find_claude_md=Finder({}))
+
+
+@pytest.mark.parametrize(
+    ("call", "overrides", "error", "expected"),
+    [
+        pytest.param(_add_not_applied, {}, ItemNotFoundError, [], id="add"),
+        pytest.param(_draft_not_applied, {}, ItemNotFoundError, [], id="draft"),
+        pytest.param(_clear_not_applied, {}, None, [], id="clear_draft"),
+        pytest.param(_send_not_applied, {}, None, [NOT_APPLIED], id="send"),
+        pytest.param(_send_not_applied, {"loc": RULE_LOC}, CommentConflictError, [], id="send_location"),
+    ],
+)
+def test_claude_md_not_applied(
+    make_workspace: MakeWorkspace,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    write_threads: WriteThreads,
+    write_drafts: WriteDrafts,
+    call: Callable[[Path], None],
+    overrides: dict[str, object],
+    error: type[MindmapError] | None,
+    expected: list[str],
+) -> None:
+    """一覧に無い CLAUDE.md には溜めず、下書きの削除と箇所の無い送信は受け付ける（正常系）。"""
+    # 準備
+    root = make_workspace()
+    write_comments(root, make_comment("C-1", target=NOT_APPLIED, **overrides))
+    write_threads(root)
+    write_drafts(root)
+    expectation = contextlib.nullcontext() if error is None else pytest.raises(error)
+    # 実行
+    with expectation as raised:
+        call(root)
+    # 検証
+    assert [thread["target"] for thread in _read_threads(root)] == expected
+    assert _read_drafts(root) == []
+    assert getattr(getattr(raised, "value", None), "stale", None) in (None, [("C-1", "CLAUDE.md がありません")])
+
+
+@pytest.mark.parametrize(
+    ("to_rule", "expected"), [pytest.param(False, 0, id="items"), pytest.param(True, 1, id="claude_md")]
+)
+def test_find_claude_md_called_once(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    expected: int,
+    *,
+    to_rule: bool,
+) -> None:
+    """CLAUDE.md の箇所を確認する場合のみ、1 回検索する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _, find = _claude_md_finder(root, "local-rule")
+    overrides: dict[str, object] = {"target": "local-rule", "loc": RULE_LOC} if to_rule else {"target": "D-1"}
+    write_comments(root, make_comment("C-1", **overrides), make_comment("C-2", **overrides))
+    # 実行
+    comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now, find_claude_md=find)
+    # 検証
+    assert find.calls == expected
 
 
 def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:

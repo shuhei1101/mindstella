@@ -68,7 +68,7 @@ describe("DisplaySettingsPanel tab order", () => {
     // 実行
     await userEvent.keyboard("{ArrowUp}");
     // 検証
-    expect(stored()["tabOrder"]).toEqual(["docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]);
+    expect(stored()["tabOrder"]).toEqual(["docs", "decisions", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]);
     expect((await screen.findByText("この端末で変えている項目")).parentElement).toHaveTextContent("タブの並び順");
     // 実行（元の位置に戻す）
     await userEvent.keyboard("{ArrowDown}");

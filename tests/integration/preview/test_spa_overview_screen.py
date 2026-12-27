@@ -139,11 +139,13 @@ def test_topbar(write_sample_preview: WriteSamplePreview, page: Page) -> None:
     # 検証
     assert page.get_attribute("header span[title]", "title") == "要件出しのスキル mindmap を設計する"
     tabs = cast("object", page.eval_on_selector_all(f"{TABBAR} a", "links => links.map(a => a.dataset.tab)"))
-    assert tabs == ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert tabs == ["overview", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]
+    # CLAUDE.md の件数は、一覧の応答の後に出る
+    page.locator(f'{TABBAR} a[data-tab="claude-md"] > span').wait_for()
     counts = cast("object", page.eval_on_selector_all(
         f"{TABBAR} a[data-tab] > span", "spans => spans.map(s => s.closest('a').dataset.tab + ':' + s.textContent)"
     ))
-    assert counts == ["decisions:5", "docs:2", "external:0", "tasks:3", "research:1", "terms:1", "notes:1", "logs:1"]
+    assert counts == ["decisions:5", "docs:2", "external:0", "claude-md:0", "tasks:3", "research:1", "terms:1", "notes:1", "logs:1"]
     assert page.get_attribute(f'{TABBAR} a[data-tab="overview"]', "aria-current") == "page"
 
 
@@ -377,14 +379,14 @@ def test_hidden_kinds_keep_tiles(
         pytest.param(
             None,
             ["tasks", "research", "docs", "terms", "notes", "logs"],
-            ["overview", "docs", "external", "tasks", "research", "terms", "notes", "logs"],
+            ["overview", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"],
             0,
             id="override_hides",
         ),
         pytest.param(
             KINDS_WITHOUT_DECISIONS_TASKS_DOCS,
             ["decisions", "research", "terms", "notes", "logs"],
-            ["overview", "decisions", "research", "terms", "notes", "logs"],
+            ["overview", "decisions", "claude-md", "research", "terms", "notes", "logs"],
             1,
             id="override_wins_over_default",
         ),

@@ -30,7 +30,7 @@ BODY_WARNINGS_MESSAGE = (
 )
 
 # 保存で書き込めない編集の理由
-type _BlockedReason = Literal["changed", "missing", "referenced", "invalid"]
+type _BlockedReason = Literal["changed", "missing", "referenced", "unwritable", "invalid"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

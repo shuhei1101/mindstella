@@ -20,7 +20,7 @@ data_models:
         description: 絞り込みのドロワーを描いているか
       - name: right
         type: boolean
-        description: 右のパネル（詳細パネル・項目の追加の入力・ルールのペイン）を開いているか
+        description: 右のパネル（詳細パネル・項目の追加の入力・CLAUDE.md のペイン）を開いているか
       - name: raised
         type: boolean
         description: 右のパネルを左のパネルの中から開き、前に出しているか

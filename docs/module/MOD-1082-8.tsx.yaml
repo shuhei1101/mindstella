@@ -1,0 +1,33 @@
+id: MOD-1082-8
+title: プレビュー / path-text
+lead: 部品設計『絶対パスの表示』の props・状態を持つ。
+visibility: internal
+components:
+  - name: PathText
+    title: 絶対パスの表示
+    kind: コンポーネント
+    container: frontend/src/shared/components/path-text.tsx
+    usecase: 共通
+    summary: 絶対パスの全文を、フォルダの区切りの後ろに `<wbr>` を配置して描く
+    refs:
+      - CMP-1082-1#
+    props:
+      - name: path
+        type: string
+        required: true
+        description: 絶対パス
+      - name: emphasizeName
+        type: boolean
+        required: false
+        default: 'false'
+        description: ファイル名を強調するか
+    unit_tests:
+      - name: test_path_text
+        case: 正常
+        summary: 全文を描き、区切りで折り返せるようにする
+        condition: '`/a/b/CLAUDE.md`。`parametrize`: `emphasizeName` が偽 / 真'
+        mock: なし
+        expected: 文字列が `/a/b/CLAUDE.md` と同じで `wbr` が 3 つ。`data-emphasized` が 無い / ファイル名の要素にある
+notes:
+  単体テスト: 同じフォルダの `path-text.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: 新規作成するのは `PathText`。探した単語は path・wbr・折り返し。見つかった候補は『copy-path-button』（コピーのボタン）のみで、パスの全文を折り返して表示する既存が無い

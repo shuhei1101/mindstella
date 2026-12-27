@@ -1836,50 +1836,50 @@ def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory, page: P
     assert _band_folded(page)
 
 
-def test_rule(open_story: OpenStory) -> None:
-    """表示の設定のボタンの左隣に本のアイコンだけを出し、「ローカルルール（CLAUDE.local.md）」をツールチップと読み上げに持つ（正常系）。"""
+# 「CLAUDE.md」タブと、件数の後ろの保存待ちのマーカー
+CLAUDE_MD_TAB = "nav[aria-label=項目の種類] a[data-tab=claude-md]"
+
+
+def test_claude_md_pending(open_story: OpenStory) -> None:
+    """「CLAUDE.md」タブを開き、件数の後ろに保存待ちのマーカーを出す。検討事項のタブの差分の点とは、位置と形状で見分けられる（正常系）。"""
     # 準備・実行
-    page = open_story("shared-topbar--rule")
-    rule = page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）", exact=True)
-    settings = page.get_by_role("button", name="表示の設定")
+    page = open_story("shared-topbar--claude-md-pending")
+    tab = page.locator(CLAUDE_MD_TAB)
     # 検証
-    expect(rule).to_have_text("")
-    expect(rule).to_have_attribute("data-tooltip", "ローカルルール（CLAUDE.local.md）")
-    expect(rule).to_have_attribute("aria-expanded", "false")
-    rule_box = rule.bounding_box()
-    settings_box = settings.bounding_box()
-    assert rule_box is not None
-    assert settings_box is not None
-    assert rule_box["x"] + rule_box["width"] <= settings_box["x"]
+    expect(tab).to_have_attribute("aria-current", "page")
+    mark = tab.locator("[data-kind=pending]")
+    expect(mark).to_be_visible()
+    count_box, mark_box = tab.get_by_text("6", exact=True).bounding_box(), mark.bounding_box()
+    assert count_box is not None
+    assert mark_box is not None
+    assert mark_box["x"] >= count_box["x"] + count_box["width"]
+    expect(tab.get_by_text("新規・変更・削除した項目があります")).to_have_count(0)
+    decisions = page.locator("nav[aria-label=項目の種類] a[data-tab=decisions]")
+    expect(decisions.get_by_text("新規・変更・削除した項目があります")).to_have_count(1)
+    expect(decisions.locator("[data-kind]")).to_have_count(0)
 
 
-def test_rule_staged_open(open_story: OpenStory) -> None:
-    """保存待ちの編集がある間は読み上げの名前で伝え、開いているボタンを選んだ見た目にする。ボタンの幅は変えない（正常系）。"""
+def test_claude_md_blocked(open_story: OpenStory) -> None:
+    """「CLAUDE.md」タブに書き込めない編集がある。マーカーを、保存待ちと異なる警告の見た目にする（正常系）。"""
     # 準備
-    page = open_story("shared-topbar--rule")
-    closed = page.get_by_role("button", name=re.compile("^ローカルルール"))
-    closed_look = (closed.bounding_box(), cast("object", closed.evaluate(BACKGROUND_SCRIPT)))
+    color = "(element) => getComputedStyle(element).color"
+    page = open_story("shared-topbar--claude-md-pending")
+    pending = cast("object", page.locator(f"{CLAUDE_MD_TAB} [data-kind=pending]").evaluate(color))
     # 実行
-    page = open_story("shared-topbar--rule-staged-open")
-    opened = page.get_by_role("button", name="ローカルルール（CLAUDE.local.md・保存待ちの編集あり）", exact=True)
+    page = open_story("shared-topbar--claude-md-blocked")
+    mark = page.locator(f"{CLAUDE_MD_TAB} [data-kind=blocked]")
     # 検証
-    expect(opened).to_have_attribute("aria-expanded", "true")
-    box = opened.bounding_box()
-    assert box is not None
-    assert closed_look[0] is not None
-    assert box["width"] == closed_look[0]["width"]
-    assert cast("object", opened.evaluate(BACKGROUND_SCRIPT)) != closed_look[1]
+    expect(mark).to_be_visible()
+    assert cast("object", mark.evaluate(color)) != pending
 
 
-def test_rule_narrow(open_story: OpenStory) -> None:
-    """幅 390px で、ルールのボタンと保存待ちのボタンを含む全てのボタンを画面の中に出し、横にはみ出さない（正常系）。"""
-    # 準備
-    page = open_story("shared-topbar--rule-narrow")
-    # 実行
+def test_claude_md_pending_narrow(open_story: OpenStory, page: Page) -> None:
+    """幅 390px で「CLAUDE.md」タブを開くと、タブのバーの中のみを横にスクロールして見える位置に出し、横にはみ出さない（正常系）。"""
+    # 準備（ストーリーを幅 390px で描く）
     page.set_viewport_size(NARROW_SIZE)
-    page.wait_for_function("innerWidth === 390")
+    # 実行
+    open_story("shared-topbar--claude-md-pending-narrow")
     # 検証
-    expect(page.get_by_role("button", name=re.compile("^ローカルルール"))).to_be_in_viewport(ratio=1)
-    expect(page.get_by_role("button", name=re.compile("^保存待ち"))).to_be_in_viewport(ratio=1)
+    expect(page.locator(CLAUDE_MD_TAB)).to_be_in_viewport(ratio=1)
     assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
     assert cast("object", page.get_by_role("banner").evaluate("(element) => element.scrollWidth <= element.clientWidth")) is True

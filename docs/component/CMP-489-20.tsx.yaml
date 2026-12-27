@@ -12,11 +12,11 @@ args:
   - name: tabs
     type: array
     required: true
-    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログ）。渡した順に並べ、並び順（既定の順か個人の上書き `tab_order`）は使う側が当てる。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める
+    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログ）。渡した順に並べ、並び順（既定の順か個人の上書き `tab_order`）は使う側が当てる。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める。CLAUDE.md は表示する種類によらず含め、配る書き出しでは除外する
   - name: tabs[].key
     type: enum
     required: true
-    choices: overview・decisions・tasks・research・docs・external・terms・notes・logs
+    choices: overview・decisions・tasks・research・docs・external・claude-md・terms・notes・logs
     description: 画面の識別子。URL の search params の `tab` と同じ値
   - name: tabs[].label
     type: string
@@ -31,7 +31,7 @@ args:
     required: false
     default: なし（件数を出さない）
     choices: 0 以上
-    description: その種類の項目の件数。概要は持たない。資料はワークスペースで作った資料、外部は外部の資料（`external` を持つ資料）の件数
+    description: その種類の項目の件数。概要は持たない。資料はワークスペースで作った資料、外部は外部の資料（`external` を持つ資料）の件数。CLAUDE.md は適用されているファイルの件数で、一覧を取得するまで指定しない
   - name: current
     type: enum
     required: true
@@ -131,18 +131,12 @@ args:
     default: 'false'
     enabled_when: '`pending` が `true` のとき'
     description: 直前の保存で書き込めない編集があったか。真のとき、マーカーを警告に替え、件数の塗りをトップバーの上の失敗の赤（`--red-300`）にする
-  - name: ruleOpen
-    type: boolean
+  - name: tabs[].pending
+    type: enum
     required: false
-    default: 'false'
-    enabled_when: '`onToggleRule` を指定したとき'
-    description: ローカルルールのペインを開いているか（ワークスペースルールのペインを開いている間は偽）。開いているときはルールのボタンを枠と面で選んだ見た目にする
-  - name: ruleStaged
-    type: boolean
-    required: false
-    default: 'false'
-    enabled_when: '`onToggleRule` を指定したとき'
-    description: ローカルルール（CLAUDE.local.md）の保存待ちの編集があるか。真のとき、ルールのボタンのアイコンの右上にマーカーの色（`--mark-line`）の点を重ねる（ボタンの幅は変えない）
+    default: 'なし（マーカーを出さない）'
+    description: そのタブの画面に保存待ちの編集があるか。`pending` は保存待ちの編集、`blocked` は直前の保存で書き込めなかった編集がある。件数の後ろに、部品設計『保存待ちのマーカー』を出す。`marked` と同時に指定でき、差分の点とは形状と位置で見分ける。CLAUDE.md のタブで使用する
+    choices: pending・blocked
   - name: voice
     type: object
     required: false
@@ -264,10 +258,6 @@ events:
     when: 保存待ちのボタンを押したとき
     description: 使う側が保存待ちのパネルを開く。開いているときは閉じる。コメントの一覧・表示の設定のパネル・絞り込みのドロワーを開いていれば閉じてから開く。どちらも履歴に積まない
     value: '`onTogglePending()`'
-  - name: ローカルルールを開く
-    when: ルールのボタンを押したとき
-    description: 使う側がローカルルールのペイン（詳細パネルと同じ右のペイン）を開く。開いているときは閉じ、ワークスペースルールのペインを開いているときはローカルルールに替える。開くときは詳細パネル・項目の追加のパネルを閉じて替える。どちらも URL の search params の `rule` に反映し、開く場合と替える場合は履歴に積み、閉じる場合は積まない。指定したときだけ、表示の設定のボタンの左隣にルールのボタン（本のアイコン）を出す。配る書き出しでは指定しない
-    value: '`onToggleRule()`'
   - name: 音声入力中の入力欄へ移る
     when: 音声入力中の表示を押したとき
     value: '`onOpenVoice()`'
@@ -1165,44 +1155,26 @@ states:
     args:
       - name: sessionStatus
         value: '{"kind": "closed", "reopening": false, "error": null}'
-  - name: Rule
-    description: ルールのボタンを出している。表示の設定のボタンの左隣に本のアイコンだけを出し、「ローカルルール（CLAUDE.local.md）」はツールチップと読み上げに持つ
+  - name: ClaudeMdPending
+    description: 「CLAUDE.md」タブを開き、保存待ちの編集がある。件数の後ろに保存待ちのマーカーを出す。検討事項のタブには差分の点を出し、形状と位置で見分けられる
     args:
-      - name: comments
-        value: 'true'
-      - name: commentCount
-        value: '3'
-      - name: onToggleRule
-        value: fn()
-  - name: RuleStagedOpen
-    description: ローカルルールのペインを開き、保存待ちの編集がある。ボタンを枠と面で選んだ見た目にし、アイコンの右上に点を重ねる
+      - name: current
+        value: claude-md
+      - name: tabs
+        value: CLAUDE.md の `pending` を pending、検討事項の `marked` を真にした並び
+  - name: ClaudeMdBlocked
+    description: 「CLAUDE.md」タブに、書き込めない編集がある。マーカーを警告の見た目にする
     args:
-      - name: comments
-        value: 'true'
-      - name: commentCount
-        value: '3'
-      - name: onToggleRule
-        value: fn()
-      - name: ruleOpen
-        value: 'true'
-      - name: ruleStaged
-        value: 'true'
-  - name: RuleNarrow
-    description: 幅 390px で、ルールのボタンと保存待ちのボタンを出している。ほかのボタンを 1 つも隠さず、トップバーもページも横にはみ出さない
+      - name: tabs
+        value: CLAUDE.md の `pending` を blocked にした並び
+  - name: ClaudeMdPendingNarrow
+    description: 幅 390px で「CLAUDE.md」タブを開き、保存待ちの編集がある。タブの帯の中のみを横にスクロールし、開いているタブを見える位置に出す。トップバーもページも横にはみ出さない
     viewport: mobile
     args:
-      - name: comments
-        value: 'true'
-      - name: commentCount
-        value: '3'
-      - name: pending
-        value: 'true'
-      - name: pendingCount
-        value: '1'
-      - name: onToggleRule
-        value: fn()
-      - name: ruleStaged
-        value: 'true'
+      - name: current
+        value: claude-md
+      - name: tabs
+        value: ClaudeMdPending と同じ並び
   - name: External
     description: 「外部」タブを開いている。資料の右に「外部」タブを出し、外部の資料の件数を持つ
     args:
@@ -1225,6 +1197,8 @@ uses:
     how: 音声入力の知らせの帯の `text`
   - component: CMP-1001-1#
     how: 状態の表示とボタンに `data-tooltip` を付け、名前か状態を出す
+  - component: CMP-489-22#
+    how: '`tabs[].pending` を持つタブの件数の後ろに、`kind` へ同じ値を指定し、`compact` を真にして出す'
 accessibility:
   rules:
     - タブはリンクの並び（`nav`）にし、開いている画面に `aria-current="page"` を付ける
@@ -1234,7 +1208,7 @@ accessibility:
     - 「変更履歴」は `aria-haspopup="dialog"` と読み上げ名「変更履歴」を持ち、差分を表示している間は読み上げ名を「変更履歴（過去の差分を表示中）」にし、点は読み上げから除外する。未読のまとまりがある間は、読み上げ名の後ろに「（未読 {件数} 件）」を続け、件数の札は読み上げから除外する
     - コメントのボタンの読み上げの名前は「コメント（レビュー中 {件数} 件）」と実際の件数を持ち、`commentsUnread` が `true` のときは「コメント（未読あり・レビュー中 {件数} 件）」にする。点は読み上げから外し、一覧を開いているかを `aria-expanded` で示す
     - 表示の設定のボタンの読み上げの名前は「表示の設定」で、パネルを開いているかを `aria-expanded` で示す
-    - ルールのボタンの読み上げの名前は「ローカルルール（CLAUDE.local.md）」、保存待ちの編集がある間は「ローカルルール（CLAUDE.local.md・保存待ちの編集あり）」にし、点は読み上げから外す。ペインを開いているかを `aria-expanded` で示す
+    - 保存待ちの編集を持つタブの読み上げの名前は、タブの文字と件数の後ろに、マーカーの意味（「保存待ち」「書き込めない」）を続ける
     - 絞り込みのボタンの読み上げの名前は、絞っていないとき「絞り込み」、絞り込み中は「絞り込み（{条件の数} つの条件で絞り込み中）」にし、バッジは読み上げから外す。ドロワーを開いているかを `aria-expanded`、開く先を `aria-controls` で示す
     - 検索の入口は `aria-keyshortcuts="Control+K Meta+K"` でキーの近道を支援技術にも伝える。キーの案内は幅 901px 以上で `kbd` 要素で出し、読み上げ名「すべての項目を検索」を持つ
     - どの幅でも、全てのボタンの押せる的を縦横 `--target-min`（24px）以上に保つ。表示の設定・絞り込み・コメントのボタンの幅の下限は幅で区切らずに持ち、狭い幅の詰め方を追加しても 24px を割らないようにする
@@ -1250,7 +1224,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | ルールのボタン（右のペインを開閉するボタン） | ワークスペースルール・ペイン・パネル・開閉・ボタン | 表示の設定のボタン（`SettingsButton`）・保存待ちのボタン（`PendingButton`） | 別に新規作成する。見た目のクラス（`panelButtonClass`）は既存を使用するが、ボタンの名前・アイコン・保存待ちの点が違い、共通化すると分岐用の引数が増える |
+    | タブの保存待ちのマーカー | 保存待ち・マーカー・点・`marked`・pending | 部品設計『保存待ちのマーカー』、差分の点（`tabs[].marked`） | 既存の『保存待ちのマーカー』を `compact` で使用する。差分の点は意味が違い、同じタブに同時に出るため、形状と位置を分ける |
     | 本のアイコン `rule` | ルール・本・アイコン | `Icon` の名前の一覧に同じ役割のアイコンが無い | 既存の `Icon` を広げ、lucide の `book-open` を `rule` で追加する |
-    | ルールのペイン | ペイン・パネル・幅・右 | 部品設計『幅の区切り』・詳細パネルの幅の保存（`usePanelWidthStore`） | 既存を使用する（幅の区切りと詳細パネルの幅を共用し、ペインの中身は画面の部品として新規作成する） |
+    | CLAUDE.md のペイン | ペイン・パネル・幅・右 | 部品設計『幅の区切り』・詳細パネルの幅の保存（`usePanelWidthStore`） | 既存を使用する（幅の区切りと詳細パネルの幅を共用し、ペインの中身は画面の部品として新規作成する） |
 visibility: internal

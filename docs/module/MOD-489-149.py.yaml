@@ -636,12 +636,19 @@ functions:
         default: now_utc
         passing: injected
         description: 今の日時を返す関数
+      - name: find_claude_md
+        type: FindClaudeMd | None
+        required: false
+        default: None
+        passing: keyword
+        description: 適用されている CLAUDE.md を検索する関数（モジュール構成『claude_md.py』）。`claude-md:` の向け先の場合のみ呼ぶ
     returns:
       type: tuple[str, str, str]
       description: 立てたスレッドの ID・最初の書き込みの ID・書いた日時
     process: |-
       1. `body`・`summary`・`tags` を確かめる（`_check_text`、`_check_tags`）
       2. `target` があれば項目を引く（`find_item`）
+         - CLAUDE.md（`is_claude_md_target`）の場合は項目を参照しない。`claude-md:` の向け先が一覧に無ければ `ItemNotFoundError` を送出し、直下の 2 つはファイルの有無を確認しない
       3. スレッドを読み、`TH-{連番の最大 + 1}`・`status: open`・`tags`・`summary`・`target`・`events: []`・`published: False` と、`{ID}-1`・`author: ai`・`read: True`・`seen: False`・`published: False` の書き込み 1 件を末尾に追加して書く（`_write_threads`）
          - `[INFO]` スレッドを立てた（スレッドの ID・向けた項目）
     exceptions:
@@ -1698,15 +1705,15 @@ functions:
       type: dict[str, str | None]
       description: ID からタイトルへの対応。種類が決まらないか、項目が無ければ `None`
     process: |-
-      1. 『workspace_rule.py』の `RULE_FILES` にある向け先は、そのファイル名にする
+      1. CLAUDE.md の向け先（『workspace_rule.py』の `is_claude_md_target`）は、`claude_md_name` のファイル名にする（ファイルを検索しない）
       2. 残りを種類で分け（`kind_of_id`）、種類ごとに 1 回だけ読む（`read_kind_items`）
     unit_tests:
       - name: test_titles_in
         case: 正常
         summary: 必要な種類だけを 1 回ずつ読む
-        condition: タイトル `問い` の D-1・`別` の D-2 を持つ `decisions.yaml` と、YAML として読み込めない `docs.yaml`。`[D-1, D-2, D-9, X-1, local-rule, workspace-rule]`
+        condition: タイトル `問い` の D-1・`別` の D-2 を持つ `decisions.yaml` と、YAML として読み込めない `docs.yaml`。`[D-1, D-2, D-9, X-1, local-rule, workspace-rule, claude-md:/a/rules.md]`
         mock: '`read_kind_items`（回数を数えて元の関数を呼ぶ）'
-        expected: '`問い` / `別` / `None` / `None` / `CLAUDE.local.md` / `CLAUDE.md`。`read_kind_items` が 1 回'
+        expected: '`問い` / `別` / `None` / `None` / `CLAUDE.local.md` / `CLAUDE.md` / `rules.md`。`read_kind_items` が 1 回'
   - name: _awaiting_lines
     title: 取り込み待ちの案内
     kind: 関数
@@ -2023,6 +2030,31 @@ functions:
     returns:
       type: dict[str, object] | None
       description: YAML と `thread` の結果に入れる辞書
+  - name: require_claude_md
+    title: CLAUDE.md の向け先の確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: AIがスレッドの作成
+    scope: public
+    summary: CLAUDE.md の向け先が、適用されている一覧にあるかを確認する。単体テストは `create_thread` と『[comments.py](id:MOD-489-147)』の、一覧に無い向け先のテストで確認する
+    args:
+      - name: target
+        type: str
+        required: true
+        passing: positional
+        description: 向け先
+      - name: files
+        type: Sequence[ClaudeMdFile]
+        required: true
+        passing: positional
+        description: 適用されている CLAUDE.md の一覧
+    returns:
+      type: None
+      description: なし
+    exceptions:
+      - name: ItemNotFoundError
+        condition: '`target` が一覧に無い'
+        message: '適用されている CLAUDE.md にありません: {target}'
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -2047,7 +2079,8 @@ notes:
     | `PostFeedback`・`record_feedback`・`_feedback_dict` | feedback・指摘・登録・taken | `_take_read`（取り込んだ日時を入れる） | 別に新規作成する。取り込みと別の記録で、取り込みが無い呼び出しでも記録する |
     | `has_pending_feedback`・`drop_pending_feedback` | pending・未指定・reset | `awaiting_posts`（取り込み待ち）・`reset_unread`（全ての `read` を偽にする） | 別に新規作成する。対象のキーが違い、広げると分岐用の引数が増える |
     | `_keep_of`・`_keep_dict` | _of・_dict | `_thread_of`・`_event_dict` | 別に新規作成する。残す指定の型の変換が無い |
-  ルールへ向けたスレッド: '`target` が『workspace_rule.py』の `RULE_FILES` にあるスレッドは、`_title_of`・`titles_in` が `RULE_FILES[target]`（`CLAUDE.local.md`・`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。どれも `parametrize` で `local-rule`・`workspace-rule` を分ける。`test_new_thread_when_rule`（スレッドの `target` が同じ値）、`test_list_threads_when_rule`・`test_view_thread_when_rule`・`test_threads_for_preview_when_rule`（TH-7 の `target_title` がそのファイル名）'
+    | `require_claude_md` | require・find_target・not_applied・ItemNotFoundError | 『[claude_md.py](id:MOD-1082-1)』の `find_target`（無ければ `None` を返却する） | 別に新規作成し、`find_target` を使用する。無い場合のエラーの文を、スレッドの作成と『[comments.py](id:MOD-489-147)』の追加・下書きで共有する |
   書き換えの分担: '`set_thread_status`・`reply_thread`・`update_thread` はスレッド 1 件を受けて返すだけで、読み書きと、適用できない件の扱いは `edit_threads` が持つ。`_replace_thread`・`_find_thread` は、使用する箇所が無くなれば削除する'
   スキーマの変更: '`schemas/threads.schema.json` のスレッドに、任意のキー `keep`（ER 図『ワークスペース』の `threads.yaml` の `keep`）を追加する。書き込みに、任意のキー `feedback`（同じ ER 図の `posts[].feedback`。`status` の値ごとに `tasks`・`at` の有無を定める）を追加する。どちらも、キーの無い今の `threads.yaml` はそのまま読めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` の `threads.schema.json` の行を、変更後のハッシュと理由に変更する'
   指摘の登録の指定: '`reply_thread`・`set_thread_status`・`update_thread` は指定を受けず、呼ぶ側（『commands.py』）が、書き換えた後のスレッドと取り込み済みにした書き込みの ID を `record_feedback` に指定する。3 つの関数の引数を増やさず、画面からの状態の変更（`author` が `user`）に影響させないため。指定は利用者の画面に出さないため、`_fully_published`・`public_view`・`threads_for_preview` は参照しない'
+  ルールへ向けたスレッド: '`target` が CLAUDE.md（『workspace_rule.py』の `is_claude_md_target`）のスレッドは、`_title_of`・`titles_in` が `claude_md_name(target)` を返却する。単体テストを追加する。最後の 1 つを除き、`parametrize` で `local-rule`・`workspace-rule`・`claude-md:{一覧にあるパス}` を分ける。`test_create_thread_when_claude_md`（スレッドの `target` が同じ値）、`test_list_threads_when_claude_md`・`test_view_thread_when_claude_md`・`test_threads_for_preview_when_claude_md`（TH-7 の `target_title` がそのファイル名）、`test_create_thread_when_claude_md_not_applied`（一覧に無い `claude-md:`。`ItemNotFoundError` で、`threads.yaml` が呼ぶ前と同じ）'

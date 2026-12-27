@@ -11,7 +11,7 @@ import pytest
 
 from json_values import as_dict, as_dicts, as_list, as_str
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
-from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
 
@@ -787,3 +787,33 @@ def test_normal_when_workspace_rule_not_linkable(session_world: SessionWorld) ->
             if "mindstella.workspace.workspace_rule_link_skipped" in line and expected in line
         ]
     )
+
+
+def test_normal_when_restarted_concurrently(session_world: SessionWorld) -> None:
+    """5 件のセッションを同時に再起動しても、それぞれの Claude Code が自身への入力のみを受ける（正常系）。"""
+    # 準備
+    world = session_world
+    world.start({"CLAUDE_CONFIG_DIR": str(world.root / "account")})
+    ids = [str(world.create_workspace(name)["id"]) for name in ("w1", "w2", "w3", "w4", "w5")]
+    sessions = [str(world.create_session(workspace_id)[1]["session"]) for workspace_id in ids]
+    # 実行
+    results = world.request_together(
+        *[
+            ("POST", f"/workspaces/{workspace_id}/sessions/{session}/restart")
+            for workspace_id, session in zip(ids, sessions, strict=True)
+        ]
+    )
+    # 検証
+    assert [(status, body["status"]) for status, body in results] == [(202, "restarting")] * 5
+    wait_until(
+        lambda: all(len(started) == 2 and started[1] for started in map(world.inputs_of, ids)),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    wait_until(
+        lambda: [_session(world, workspace_id)["status"] for workspace_id in ids] == ["running"] * 5,
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    assert [_session(world, workspace_id)["session"] for workspace_id in ids] == sessions
+    # 作成の際の最初の入力の後は、再起動の前が /exit のみ、再起動の後が最初の入力のみ
+    assert [world.inputs_of(workspace_id) for workspace_id in ids] == [[[FIRST_INPUT, "/exit"], [FIRST_INPUT]]] * 5
+    assert world.paste_buffers() == []

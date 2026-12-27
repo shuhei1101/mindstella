@@ -1,0 +1,10 @@
+.path {
+  min-width: 0;
+  font-family: var(--mantine-font-family-monospace);
+  overflow-wrap: anywhere;
+}
+
+.name[data-emphasized] {
+  font-weight: 600;
+  color: var(--mantine-color-text);
+}

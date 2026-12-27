@@ -1,0 +1,52 @@
+.screen {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: rem(20px);
+  overflow-y: auto;
+  padding: rem(12px);
+}
+
+.section {
+  flex: none;
+}
+
+.heading {
+  margin: 0;
+  margin-bottom: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default);
+  padding: 0;
+  list-style: none;
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: rem(8px);
+  padding: rem(12px);
+}
+
+.error {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+  flex: none;
+  margin-top: rem(2px);
+  color: var(--mantine-color-error);
+}

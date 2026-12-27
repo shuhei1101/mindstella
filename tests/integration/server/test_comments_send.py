@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import TYPE_CHECKING, cast
 
@@ -12,6 +14,7 @@ import pytest
 import yaml
 
 from json_values import as_dict, as_dicts, as_int, as_list, as_str
+from session_fixtures import PASTE_BUFFER_PREFIX
 from workspace_fixtures import (
     CONFIG_HOME_ENV,
     RECORD_DIR,
@@ -69,6 +72,9 @@ NOT_ENTERED_RESPONSE_SEC = 6.0
 # 偽のコマンドが追記した行を待つ上限秒数と、確認する間隔
 TRANSCRIPT_WAIT_SEC = 5
 POLL_INTERVAL_SEC = 0.05
+
+# 通知の本文の、届いたコメントの件数
+NOTICE_COUNT = re.compile(r"ユーザーからのコメントが (\d+) 件届きました")
 
 # 応答の後に、標準エラーの行が届くまで待つ秒数
 LOG_SETTLE_SEC = 1.0
@@ -525,6 +531,42 @@ def test_normal_when_two_sessions(
     assert f'"cwd": "{second_root.resolve()}"' in second_pane.lines()[0]
 
 
+def test_normal_when_panes_entered_concurrently(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_server: StartServer,
+    start_claude_pane: StartClaudePane,
+) -> None:
+    """別々のペインへ同時に送信しても、それぞれのワークスペースの通知のみが貼られる（正常系）。"""
+    # 準備（W1 から順に、レビュー中のコメントを 1〜5 件にする）
+    ids = [[f"C-{number}" for number in range(1, count + 1)] for count in range(1, 6)]
+    roots = [make_workspace(make_item("D-1"), name=f"w{len(comment_ids)}") for comment_ids in ids]
+    for root, comment_ids in zip(roots, ids, strict=True):
+        write_comments(root, *[make_comment(comment_id, body="案 A にする") for comment_id in comment_ids])
+    panes = [start_claude_pane(mode="user", cwd=root) for root in roots]
+    server = start_server()
+    opened = [
+        server.call("preview_url", workspace=str(root), session=pane.session) for root, pane in zip(roots, panes, strict=True)
+    ]
+    urls = [str(as_dict(result.data)["url"]) for result in opened]
+    # 実行
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        sent = [pool.submit(post_json, url, SEND_PATH, {"ids": comment_ids}) for url, comment_ids in zip(urls, ids, strict=True)]
+        results = [future.result() for future in sent]
+    # 検証
+    assert [(result.status, result.json()["entered"]) for result in results] == [(201, True)] * 5
+    assert [[NOTICE_COUNT.findall(line) for line in pane.lines()] for pane in panes] == [
+        [["1"]],
+        [["2"]],
+        [["3"]],
+        [["4"]],
+        [["5"]],
+    ]
+    assert [name for pane in panes for name in pane.buffers() if name.startswith(PASTE_BUFFER_PREFIX)] == []
+
+
 def test_normal_when_other_pane_not_entered(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -924,6 +966,55 @@ def test_normal_when_paste_exceeds_limit(
     # 検証
     assert result == (201, True)
     assert claude.events() == [("paste", NOTICE_LINE), ("enter", NOTICE_LINE)]
+
+
+# `paste-buffer` のみ貼らずに failure を実行し、ほかは本物を呼ぶ tmux
+FAILING_PASTE_TMUX = """#!/bin/sh
+unset TMUX TMUX_PANE
+case " $* " in
+  *" paste-buffer "*) {failure} ;;
+esac
+exec {tmux} -u "$@"
+"""
+
+# 入力の確定（Enter とバッファーの削除）の上限と、到達の確認の上限（秒）
+ENTER_LIMIT_SEC = 5
+CONFIRM_LIMIT_SEC = 5
+
+
+@pytest.mark.parametrize(
+    ("failure", "events", "within"),
+    [
+        pytest.param("exit 1", [], PASTE_LIMIT_SEC + ENTER_LIMIT_SEC, id="exit-1"),
+        pytest.param(
+            "exec sleep 600", [("enter", "")], PASTE_LIMIT_SEC + ENTER_LIMIT_SEC + CONFIRM_LIMIT_SEC, id="never-ends"
+        ),
+    ],
+)
+def test_normal_when_paste_fails(
+    session_world: SessionWorld,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    failure: str,
+    events: list[tuple[str, str]],
+    within: int,
+) -> None:
+    """貼り付けに失敗すれば、バッファーを残さずに入力できなかったと返却する（正常系）。"""
+    # 準備
+    world = session_world
+    world.write_home_settings(f"claude_input:\n  paste:\n    timeout_sec: {PASTE_LIMIT_SEC}\n")
+    claude = _start_screen_claude(world, PaneView(answer="swallow"))
+    (world.tools_dir / "tmux").write_text(FAILING_PASTE_TMUX.format(tmux=world.real_tmux, failure=failure), encoding="utf-8")
+    started = time.monotonic()
+    # 実行
+    result = _send_comment(world, claude, write_comments, make_comment)
+    elapsed = time.monotonic() - started
+    # 検証
+    assert result == (201, False)
+    assert elapsed <= within
+    assert world.paste_buffers() == []
+    assert claude.events() == events
+    assert [thread["id"] for thread in read_threads(world.folder())] == ["TH-1"]
 
 
 @pytest.mark.parametrize(

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from workspace_fixtures import MakeComment, MakeItem, MakeThread, WriteComments
 
-# 修正の入力を開く画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面・ルールのペイン）
+# 修正の入力を開く画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面・CLAUDE.md のペイン）
 type EditScreen = Literal["review", "thread", "panel", "full", "rule"]
 
 # 画面ごとの search params
@@ -52,7 +52,7 @@ def screen_area(page: Page, screen: EditScreen) -> Locator:
         case "full":
             return page.get_by_role("dialog", name="D-1の題")
         case "rule":
-            return page.get_by_role("complementary", name="ルール", exact=True)
+            return page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True)
 
 
 def comments_tab(page: Page, screen: EditScreen) -> Locator:

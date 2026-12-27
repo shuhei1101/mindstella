@@ -4,20 +4,24 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+import pytest
 import yaml
 
 from external_source_fixtures import external_item
 from json_values import as_dict, as_dicts, as_list, as_str
-from rule_file_helpers import LOCAL_RULE_FILE, ORIGINAL_BODY, link_original
+from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, link_original
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 
+from .applied_claude_md_helpers import link_file, target_of, write_file
 from .http_helpers import http_request, post_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from .applied_claude_md_helpers import HomeServer
     from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
+    from .register_helpers import LockFiles
 
 # 保存待ちの編集の追加のパス
 EDITS_PATH = "/api/edits"
@@ -529,28 +533,161 @@ def test_normal_when_local_rule(
     edit = as_dict(as_list(_read_edits(root)["items"])[0])
     assert edit["before"] == local_rule
     assert edit["base"] is None
+    assert edit["file"] == {"real_path": str(root / LOCAL_RULE_FILE)}
     assert (root / LOCAL_RULE_FILE).read_text(encoding="utf-8") == local_rule
 
 
-def test_error_when_workspace_rule(
-    tmp_path: Path, make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
+def _workspace_rule(home: Path, outside: Path) -> tuple[Path, str]:
+    """直下の CLAUDE.md が指すワークスペースルールの原本と、その向け先。"""
+    return link_original(home / "ws", outside), "workspace-rule"
+
+
+def _ancestor(home: Path, outside: Path) -> tuple[Path, str]:
+    """上のフォルダの CLAUDE.md が指す原本と、その向け先。"""
+    original = write_file(outside / "ancestor.md", "- 用語をそろえる\n")
+    link_file(home / "CLAUDE.md", original)
+    return original, target_of(original)
+
+
+def _large_ancestor(home: Path, outside: Path) -> tuple[Path, str]:
+    """本文が 1 MiB の、上のフォルダの CLAUDE.md が指す原本と、その向け先。"""
+    original, target = _ancestor(home, outside)
+    original.write_text("a" * (1024 * 1024 - 1) + "\n", encoding="utf-8")
+    return original, target
+
+
+@pytest.mark.parametrize(
+    "place",
+    [
+        pytest.param(_workspace_rule, id="workspace-rule"),
+        pytest.param(_ancestor, id="ancestor"),
+        pytest.param(_large_ancestor, id="large-ancestor"),
+    ],
+)
+def test_normal_when_claude_md(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    home_server: HomeServer,
+    snapshot_tree: SnapshotTree,
+    place: Callable[[Path, Path], tuple[Path, str]],
 ) -> None:
-    """ワークスペースルールへの編集は受け付けず、何も溜めない（異常系）。"""
+    """ワークスペースルールと上のフォルダの CLAUDE.md の編集を、実体のパスとともに溜める（正常系）。"""
     # 準備
-    root = make_workspace()
-    original = link_original(root, tmp_path / "repository")
-    url = serve_preview(root)
+    root = make_workspace(name="home/ws")
+    original, target = place(home_server.home, tmp_path / "outside")
+    body = original.read_text(encoding="utf-8")
+    url = home_server.serve(root)
+    before = snapshot_tree(tmp_path / "outside")
+    links = {path: path.readlink() for path in (home_server.home / "CLAUDE.md", root / WORKSPACE_RULE_FILE) if path.is_symlink()}
+    # 実行
+    result = post_json(url, EDITS_PATH, {"op": "set", "target": target, "key": "body", "value": f"{body}- 追加した決まり\n"})
+    # 検証
+    assert result.status == 201, result.text
+    assert (result.json()["target"], result.json()["count"]) == (target, 1)
+    edit = as_dict(as_list(_read_edits(root)["items"])[0])
+    assert (edit["before"], edit["base"], edit["file"]) == (body, None, {"real_path": str(original)})
+    assert snapshot_tree(tmp_path / "outside") == before
+    assert {path: path.readlink() for path in links} == links
+
+
+def _locked_ancestor(root: Path, lock_files: LockFiles) -> tuple[Path, str]:
+    """書き込む権限の無い、上のフォルダの CLAUDE.md。"""
+    path = write_file(root.parent / "CLAUDE.md")
+    lock_files(path)
+    return path, target_of(path)
+
+
+def _broken_local(root: Path, _lock_files: LockFiles) -> tuple[Path, str]:
+    """リンク先の無いリンクの、直下の CLAUDE.local.md。"""
+    return link_file(root / LOCAL_RULE_FILE, root / "missing.md"), "local-rule"
+
+
+def _missing_workspace_rule(root: Path, _lock_files: LockFiles) -> tuple[Path, str]:
+    """配置していない、直下の CLAUDE.md。"""
+    return root / WORKSPACE_RULE_FILE, "workspace-rule"
+
+
+@pytest.mark.parametrize(
+    "place",
+    [
+        pytest.param(_locked_ancestor, id="locked"),
+        pytest.param(_broken_local, id="broken-link"),
+        pytest.param(_missing_workspace_rule, id="missing"),
+    ],
+)
+def test_error_when_claude_md_not_writable(
+    make_workspace: MakeWorkspace,
+    home_server: HomeServer,
+    lock_files: LockFiles,
+    snapshot_tree: SnapshotTree,
+    place: Callable[[Path, LockFiles], tuple[Path, str]],
+) -> None:
+    """編集できない CLAUDE.md への編集は溜めず、ファイルも作らない（異常系）。"""
+    # 準備
+    root = make_workspace(name="home/ws")
+    path, target = place(root, lock_files)
+    url = home_server.serve(root)
+    before = snapshot_tree(home_server.home)
+    # 実行
+    result = post_json(url, EDITS_PATH, {"op": "set", "target": target, "key": "body", "value": "# 書き換えた本文\n"})
+    # 検証
+    assert result.status == 409
+    detail = as_str(result.json()["detail"])
+    assert str(path) in detail
+    assert "編集できません" in detail
+    assert not _edits_path(root).exists()
+    assert not (root / "missing.md").exists()
+    assert snapshot_tree(home_server.home) == before
+
+
+def test_error_when_same_real_file(
+    make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits, home_server: HomeServer
+) -> None:
+    """同じ実体への編集が既にあれば溜めない（異常系）。"""
+    # 準備
+    root = make_workspace(name="home/ws")
+    rule = write_file(root / WORKSPACE_RULE_FILE)
+    link_file(root / LOCAL_RULE_FILE, rule)
+    write_edits(
+        root,
+        make_edit(
+            "E-1",
+            target="local-rule",
+            key="body",
+            value="# 書き換えた本文\n",
+            before="# 決まり\n",
+            base=None,
+            file={"real_path": str(rule)},
+        ),
+    )
+    url = home_server.serve(root)
     # 実行
     result = post_json(
-        url, EDITS_PATH, {"op": "set", "target": "workspace-rule", "key": "body", "value": "# 書き換えた本文\n"}
+        url, EDITS_PATH, {"op": "set", "target": "workspace-rule", "key": "body", "value": "# 別の本文\n"}
     )
     # 検証
-    assert result.status == 400
+    assert result.status == 409
     detail = as_str(result.json()["detail"])
-    assert "ワークスペースルール" in detail
-    assert "コメント" in detail
+    assert str(rule) in detail
+    assert "保存待ち" in detail
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1"]
+
+
+def test_error_when_claude_md_not_listed(tmp_path: Path, make_workspace: MakeWorkspace, home_server: HomeServer) -> None:
+    """適用されていない CLAUDE.md への編集は 404 にし、本文を漏らさない（異常系）。"""
+    # 準備
+    root = make_workspace(name="home/ws")
+    outside = write_file(tmp_path / "outside" / "CLAUDE.md", "- 適用されない決まり\n")
+    url = home_server.serve(root)
+    # 実行
+    result = post_json(
+        url, EDITS_PATH, {"op": "set", "target": target_of(outside), "key": "body", "value": "# 書き換えた本文\n"}
+    )
+    # 検証
+    assert result.status == 404
+    assert "適用されない決まり" not in result.text
     assert not _edits_path(root).exists()
-    assert original.read_text(encoding="utf-8") == ORIGINAL_BODY
+    assert outside.read_text(encoding="utf-8") == "- 適用されない決まり\n"
 
 
 def test_error_when_external_doc(make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]) -> None:

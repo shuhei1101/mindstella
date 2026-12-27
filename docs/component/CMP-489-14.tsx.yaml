@@ -112,6 +112,29 @@ states:
         value: '{"id": "TH-12345", "status": "open", "tags": ["画面"], "summary": "詳細パネルのヘッダーに並べる前後の項目へ移るボタンと位置の文字の置き場所と、狭い幅で折り返さずに省略する範囲と、長い値を入れたストーリーでスクリーンショットを確かめる方法の相談", "target": "D-12345", "posts": [{"author": "user", "body": "狭い幅でも札を折り返さないで", "created": "2026-10-12T01:20:00+00:00", "seen": true}, {"author": "ai", "body": "札を折り返さず、要約の側で省きます。", "created": "2026-10-12T01:24:00+00:00", "seen": false}], "events": [], "keep": {"author": "user", "reason": null, "created": "2026-12-20T04:36:00+00:00"}}'
       - name: hasPendingReply
         value: 'true'
+  - name: ToLocalRule
+    description: CLAUDE.local.md へ向けたスレッド。2 行目の向けた先に「CLAUDE.local.md」のみを出す
+    args:
+      - name: thread
+        value: '{"id":"TH-7","status":"open","tags":[],"summary":"CLAUDE.local.md に出典の記載方法を追加する相談","target":"local-rule","posts":[{"author":"user","body":"出典の記載方法も決まりに記載したい","created":"2026-12-06T05:02:00+00:00"}],"events":[]}'
+  - name: ToAncestorClaudeMd
+    description: 上のフォルダの CLAUDE.md へ向けたスレッド。向けた先に「CLAUDE.md」と、直上のフォルダ名「video_creation」を出す
+    args:
+      - name: thread
+        value: '{"id":"TH-7","status":"open","tags":[],"summary":"CLAUDE.md に出典の記載方法を追加する相談","target":"claude-md:/home/u/workspaces/video_creation/CLAUDE.md","posts":[{"author":"user","body":"出典の記載方法も決まりに記載したい","created":"2026-12-06T05:02:00+00:00"}],"events":[]}'
+      - name: nameOf
+        value: 「CLAUDE.md」を返却する関数
+      - name: folderOf
+        value: 「video_creation」を返却する関数
+  - name: ToLongFolderClaudeMd
+    description: 直上のフォルダ名が、名前の長さの上限（255 バイト）に近い。向けた先を 1 行で省略し、書き手と日時を残して、全文を `title` に持たせる
+    args:
+      - name: thread
+        value: ToAncestorClaudeMd と同じスレッド
+      - name: nameOf
+        value: 「CLAUDE.md」を返却する関数
+      - name: folderOf
+        value: 切れ目の無い 246 文字の名前を返却する関数
 lead: スレッドの一覧に並べる 1 件の行。状態の札・タイトル・向けた項目・最後の書き手と日時・レビュー中のマーカー・タグを出し、押すとそのスレッドを開く。まだ送信していない新規スレッドも同じ構造で「レビュー中」の札にする。
 args:
   - name: thread
@@ -140,6 +163,16 @@ args:
     type: function
     required: true
     description: タイトルの中の ID から記録の項目・スレッドを検索する関数。部品『記録の文字』の `lookup` にそのまま指定し、記録にある ID をマーカーにする
+  - name: nameOf
+    type: function
+    required: false
+    default: '`target` のみから名前を決める関数'
+    description: 向け先（`target`）から、2 行目に出す名前を返却する関数。項目は ID、CLAUDE.md は一覧の `path` のファイル名、一覧に無い `claude-md:` の向け先は値のパスのファイル名を返却する
+  - name: folderOf
+    type: function
+    required: false
+    default: なし（フォルダ名を出さない）
+    description: 向け先から、名前の後ろに出す直上のフォルダ名を返却する関数。項目・直下の CLAUDE.local.md・一覧に無い向け先は `null` を返却する。名前とフォルダ名は 1 行で末尾を省略し、全文を `title` に持たせる
 events:
   - name: 開く
     when: 行のタグ以外の所を押したとき（Enter・Space を含む）
@@ -151,7 +184,7 @@ events:
     description: 使う側がそのタグで一覧を絞る。絞っているタグの札なら絞り込みを外す
 accessibility:
   rules:
-    - 行を開く操作は 1 つのボタンにし、読み上げの名前は状態・タイトル・向けた項目・最後の書き手・日時をこの順で読む。日時の後に、保持しているスレッドは「保持中」と読む。レビュー中のマーカーは「レビュー中の返信あり」と読む
+    - 行を開く操作は 1 つのボタンにし、読み上げの名前は状態・タイトル・向けた項目（CLAUDE.md はファイル名と直上のフォルダ名）・最後の書き手・日時をこの順で読む。日時の後に、保持しているスレッドは「保持中」と読む。レビュー中のマーカーは「レビュー中の返信あり」と読む
     - 状態の札・保持中のマーカー・レビュー中のマーカーは、色に加えてマーカーのアイコンと文字で示す
     - 未読の札は、色に加えて塗りつぶしの形状・点のマーカー・「未読」の文字で示す。行を開くボタンの読み上げの名前は、状態の次に「未読」を読む
     - タグの札は行を開くボタンと別のボタンにし、`aria-pressed` と読み上げの名前「タグ「{タグ}」で絞る」を持つ

@@ -7,13 +7,13 @@ import { PreviewShell } from "@/app/preview-shell";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { worker } from "@/testing/msw/browser";
-import { LOCAL_RULE } from "@/testing/msw/handlers";
+import { claudeMdFilesOf, claudeMdHandlers, claudeMdTargetOf, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { InStoryRouter } from "@/testing/story-router";
 
 const CREATED = "2026-12-04T05:00:00+00:00";
 
 /** ローカルルールの編集（決まりを 1 行追加した本文） */
-const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: `${LOCAL_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, before: LOCAL_RULE, created: CREATED };
+const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: `${LOCAL_CLAUDE_MD}| 検討事項 | 案は 3 つまでに絞る | - |\n`, before: LOCAL_CLAUDE_MD, created: CREATED };
 
 /** 設定の題名の編集 */
 const settingEdit = ({ at, value }: { at: number; value: string }) => ({ id: `E-${String(at + 2)}`, target: SETTINGS_TARGET, op: "setting", key: "summary", value, before: "要件出しのスキル mindmap を設計する", created: CREATED });
@@ -35,6 +35,7 @@ const respond = (items: object[]) => {
 const meta = {
   title: "App/PreviewShell/PendingEditsPanel",
   component: InStoryRouter,
+  parameters: { layout: "fullscreen" },
   args: { path: "/?tab=settings&panel=pending", screen: PreviewShell },
 } satisfies Meta<typeof InStoryRouter>;
 
@@ -85,3 +86,18 @@ export const OverLimit: Story = { beforeEach: () => { respond([...Array.from({ l
 
 /** 保存待ちの編集が無い */
 export const Empty: Story = { beforeEach: () => { respond([]); } };
+
+/** 上のフォルダの CLAUDE.md の編集 */
+const claudeMdEdit = (target: string) => ({ ...LOCAL_RULE_EDIT, id: `E-${target}`, target });
+
+/** CLAUDE.local.md と、上のフォルダ・ユーザーの CLAUDE.md の編集が並ぶ。名前が同じファイルを、直上のフォルダで見分ける */
+export const ClaudeMdFilesStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, claudeMdEdit(claudeMdTargetOf({ id: "video" })), claudeMdEdit(claudeMdTargetOf({ id: "user" }))]); } };
+
+/** 上限を超える: 直上のフォルダの名前が上限（255 バイト）に近い CLAUDE.md の編集 */
+export const ClaudeMdFolderOverLimit: Story = {
+  beforeEach: () => {
+    const files = claudeMdFilesOf({ count: 1, folder: "very-long-folder-name-without-any-breaks-".repeat(6) });
+    respond([claudeMdEdit(claudeMdTargetOf({ id: "ancestor-1", files }))]);
+    worker.use(...claudeMdHandlers({ files }));
+  },
+};

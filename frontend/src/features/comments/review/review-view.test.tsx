@@ -6,9 +6,13 @@ import { afterEach, describe, expect, test } from "vitest";
 import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
+import { CLAUDE_MD_FILES } from "@/testing/msw/claude-md";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
+
+/** 上のフォルダの CLAUDE.md の向け先 */
+const VIDEO_TARGET = CLAUDE_MD_FILES.find((file) => file.id === "video")?.target ?? "";
 
 const items = [
   { id: "C-1", target: "D-1", target_title: "D-1の題", loc: null, thread: null, body: "一つ目", created: "2026-11-01T00:00:00+00:00" },
@@ -151,11 +155,12 @@ describe("ReviewView の修正の音声入力", () => {
     await waitFor(() => expect(after).toHaveFocus());
   });
 
-  // ルールへのコメントの向けた先はファイル名にして押せる（正常系）
+  // CLAUDE.md へのコメントの向けた先はファイル名にし、一覧にあれば押せる（正常系）
   test.each([
-    { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
-    { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
-  ])("review_view_when_rule ($target)", async ({ target, file, rule }) => {
+    { name: "local", target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
+    { name: "ancestor", target: VIDEO_TARGET, file: "CLAUDE.md", rule: "video" },
+    { name: "not_applied", target: "claude-md:/x/rules.md", file: "rules.md", rule: null },
+  ])("review_view_when_claude_md ($name)", async ({ target, file, rule }) => {
     // 準備
     const local = [{ id: "C-1", target, target_title: file, loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: local, drafts: [] })));
@@ -164,9 +169,14 @@ describe("ReviewView の修正の音声入力", () => {
     expect(await screen.findByRole("checkbox", { name: `${file} へのコメントを送信する` })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: `${file} へのコメントを修正` })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: `${file} へのコメントを削除` })).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: new RegExp(`^${file}(?! へのコメント)`) });
-    expect(button).toBeEnabled();
-    await userEvent.click(button);
+    const name = new RegExp(`^${file}(?! へのコメント)`);
+    if (rule === null) {
+      // 検証（一覧に無い）
+      await waitFor(() => { expect(screen.queryByRole("button", { name })).toBeNull(); });
+      return;
+    }
+    await waitFor(() => { expect(screen.getByRole("button", { name })).toBeEnabled(); });
+    await userEvent.click(screen.getByRole("button", { name }));
     // 検証
     await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe(rule); });
   });

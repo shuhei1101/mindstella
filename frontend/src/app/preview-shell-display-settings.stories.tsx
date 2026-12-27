@@ -4,9 +4,11 @@ import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
 import type { Prefs } from "@/shared/stores/prefs-store";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 import { worker } from "@/testing/msw/browser";
+import { CLAUDE_MD_FILES, claudeMdFilesOf, claudeMdHandlers } from "@/testing/msw/claude-md";
 import { RECORDS } from "@/testing/msw/handlers";
 import { InStoryRouter } from "@/testing/story-router";
 
@@ -26,9 +28,9 @@ const recordsOf = (count: number) => ({
 });
 
 /** 記録の件数と、端末の保存領域の表示の上書きを用意する */
-const prepare = ({ count = 3, prefs = {} }: { count?: number; prefs?: Prefs }) => () => {
+const prepare = ({ count = 3, prefs = {}, files = CLAUDE_MD_FILES }: { count?: number; prefs?: Prefs; files?: readonly ClaudeMdFile[] }) => () => {
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  worker.use(http.get("*/api/records", () => HttpResponse.json(recordsOf(count))));
+  worker.use(http.get("*/api/records", () => HttpResponse.json(recordsOf(count))), ...claudeMdHandlers({ files }));
   return () => {
     localStorage.removeItem(PREFS_KEY);
   };
@@ -46,7 +48,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 既定の並び。概要の後に検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログを並べる */
+/** 既定の並び。概要の後に検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログを並べる */
 export const DefaultOrder: Story = {};
 
 /** 会話ログのつまみで Home キーを押した。トップバーのタブも概要の次が会話ログになり、変えている項目に「タブの並び順」を出す */
@@ -86,11 +88,11 @@ export const LongText: Story = {
   }),
 };
 
-/** 種類ごとの件数が 3 桁 */
-export const Many: Story = { beforeEach: prepare({ count: 100 }) };
+/** 種類ごとの件数が 3 桁。CLAUDE.md は 33 件 */
+export const Many: Story = { beforeEach: prepare({ count: 100, files: claudeMdFilesOf({ count: 20, folder: "folder-", imports: 10 }) }) };
 
-/** 種類ごとの件数が 4 桁 */
-export const OverLimit: Story = { beforeEach: prepare({ count: 1200 }) };
+/** 種類ごとの件数が 4 桁。CLAUDE.md は 55 件 */
+export const OverLimit: Story = { beforeEach: prepare({ count: 1200, files: claudeMdFilesOf({ count: 12, folder: "folder-", imports: 40 }) }) };
 
 /** 記録が 1 件も無い */
 export const Empty: Story = { beforeEach: prepare({ count: 0 }) };

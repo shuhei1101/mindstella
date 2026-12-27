@@ -171,7 +171,7 @@ external_systems:
   - name: tmux
     purpose: 起動スクリプトが立てるセッションの中で、Claude Code を動かす。サーバーは、まとめて送信された送信を、そのワークスペースを指してツールを呼んだセッションのペインへ入力する
     direction: 送信のみ
-    protocol: tmux のコマンド（起動スクリプトは `new-session`・`has-session`・`attach-session`、サーバーはフックから受けたソケットを `-S` で指して `display-message`・`load-buffer`・`paste-buffer`・`send-keys`）
+    protocol: tmux のコマンド（起動スクリプトは `new-session`・`has-session`・`attach-session`、サーバーはフックから受けたソケットを `-S` で指して `display-message`・`load-buffer`・`paste-buffer`・`delete-buffer`・`send-keys`）
     detail: LIB-489-26#
     notes:
       事前確認: 要。起動スクリプトが、`PATH` に `tmux` があることを確かめ、無ければ Claude Code を立てずに止まる。

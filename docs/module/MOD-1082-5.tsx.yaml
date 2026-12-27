@@ -1,0 +1,57 @@
+id: MOD-1082-5
+title: プレビュー / claude-md-screen
+lead: 画面設計『CLAUDE.md の一覧』の要素と操作を描く。
+visibility: internal
+components:
+  - name: ClaudeMdScreen
+    title: CLAUDE.md の一覧
+    kind: 画面
+    container: frontend/src/features/settings/claude-md/claude-md-screen.tsx
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: '`useClaudeMdList` の一覧を `claudeMdSections` で適用範囲ごとの `section` に分け、1 件ずつ `ClaudeMdRow` で描く。読み込み中はライブラリの読み込み中の表示、失敗の場合は理由と「再試行」を描く'
+    refs:
+      - SCR-1082-1#
+    props:
+      - name: selectedId
+        type: string | null
+        required: true
+        description: 右のペインに開いているファイルの `id`。開いていなければ null
+      - name: onOpen
+        type: '(id: string) => void'
+        required: true
+        description: 行を押したとき
+    unit_tests:
+      - name: test_claude_md_screen
+        case: 正常
+        summary: 適用範囲ごとに行を並べ、押すと開く
+        condition: ユーザー・上のフォルダ・ワークスペースの一覧で描き、上のフォルダの行を押す
+        mock: MSW
+        expected: 見出しがワークスペース・上のフォルダ・ユーザーの順で、`onOpen` がその `id` で 1 回呼ばれる
+      - name: test_claude_md_screen_when_pending
+        case: 正常
+        summary: 保存待ちの編集を持つ行にマーカーを付ける
+        condition: '`claude-md:` の向け先の編集 E-1。`parametrize`: そのまま / `blocked` に E-1 を持つ'
+        mock: MSW
+        expected: その行のみに、保存待ち / 保存できない編集のマーカーがある
+      - name: test_claude_md_screen_when_failed
+        case: 異常
+        summary: 読み込めなければ再試行できる
+        condition: '`GET /api/claude-md` が 500 を返却し、「再試行」を押すと 2 回目は一覧を返却する'
+        mock: MSW
+        expected: '`role="alert"` に失敗の文が出て、押した後は一覧を描く'
+        exception: 取得の失敗
+      - name: test_claude_md_screen_when_scroll
+        case: 正常
+        summary: 別のタブから戻るとスクロール位置を戻す
+        condition: スクロールしてから画面を閉じ、もう一度描く
+        mock: MSW
+        expected: 前の位置に戻る
+notes:
+  単体テスト: 同じフォルダの `claude-md-screen.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  スクロール位置: '`useListScroll({ key: "claude-md", pages: {}, ready: loaded })`（モジュール構成『use-list-scroll』）で保存し、一覧を取得した後に戻す'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ClaudeMdScreen` | list・screen・一覧・external | 『list-screen』（記録の項目を、絞り込み・並べ替え・表示形式つきで並べる） | 別に新規作成する。CLAUDE.md は項目でなく、絞り込みと表示形式を持たない |
+    | 失敗の表示・読み込み中の表示・マーカー | retry・loading・pending | `PendingButton`・`LibraryLoading`・`pendingMarkOf` | 既存を使用する |
+  再試行のフォーカス: 「再試行」のボタンに `data-focus="claude-md-retry"` を付ける。一覧を取得できない間に録音の入力欄を開こうとした場合に、『[preview-shell](id:MOD-489-2)』がフォーカスを移す

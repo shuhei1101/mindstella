@@ -27,19 +27,27 @@ DEFAULT_PASTE_TIMEOUT_SEC = 5.0
 # claude_input.paste.timeout_sec に受ける最小と最大の秒数
 PASTE_TIMEOUT_RANGE_SEC = (0.2, 20.0)
 
+# claude_md.git.timeout_sec が無いときの、適用されている CLAUDE.md の Git の管理の判定の上限の秒数
+DEFAULT_GIT_TIMEOUT_SEC = 5.0
+
+# claude_md.git.timeout_sec に受ける最小と最大の秒数
+GIT_TIMEOUT_RANGE_SEC = (2.0, 60.0)
+
 # 設定のファイルのフォルダとファイル名
 _SETTINGS_DIR = "mindstella"
 _SETTINGS_FILE = "settings.yaml"
 
 # 知っているキー（マッピングを持つキーの、ドットでつないだ場所ごとに、その下に持つキー）
 _KNOWN_KEYS: dict[str, tuple[str, ...]] = {
-    "": ("claude_balancer", "account", "preview", "repository", "claude_input"),
+    "": ("claude_balancer", "account", "preview", "repository", "claude_input", "claude_md"),
     "claude_balancer": ("url",),
     "account": ("release_on_limit",),
     "preview": ("public_url",),
     "repository": ("path",),
     "claude_input": ("paste",),
     "claude_input.paste": ("timeout_sec",),
+    "claude_md": ("git",),
+    "claude_md.git": ("timeout_sec",),
 }
 
 # claude_balancer.url に受けるスキーム
@@ -64,6 +72,8 @@ class HomeSettings:
     repository_path: str | None = None
     # claude_input.paste.timeout_sec。Claude Code への貼り付けを打ち切るまでの秒数
     paste_timeout_sec: float = DEFAULT_PASTE_TIMEOUT_SEC
+    # claude_md.git.timeout_sec。適用されている CLAUDE.md の Git の管理の判定を打ち切るまでの秒数
+    git_timeout_sec: float = DEFAULT_GIT_TIMEOUT_SEC
 
     def public_host(self) -> str | None:
         """公開 URL のホスト名（ポートを除き小文字）を返却する。公開 URL が無ければ None。"""
@@ -107,12 +117,24 @@ def load_home_settings(path: Path) -> HomeSettings:
     preview = _section(path, data, "preview")
     repository = _section(path, data, "repository")
     paste = _section(path, _section(path, data, "claude_input"), "paste", parent="claude_input")
+    git = _section(path, _section(path, data, "claude_md"), "git", parent="claude_md")
     return HomeSettings(
         balancer_url=_balancer_url(path, balancer.get("url")),
         release_on_limit=_release_on_limit(path, account.get("release_on_limit", True)),
         public_url=_public_url(path, preview.get("public_url")),
         repository_path=_repository_path(path, repository.get("path")),
-        paste_timeout_sec=_paste_timeout(path, paste.get("timeout_sec", DEFAULT_PASTE_TIMEOUT_SEC)),
+        paste_timeout_sec=_seconds(
+            path,
+            "claude_input.paste.timeout_sec",
+            paste.get("timeout_sec", DEFAULT_PASTE_TIMEOUT_SEC),
+            PASTE_TIMEOUT_RANGE_SEC,
+        ),
+        git_timeout_sec=_seconds(
+            path,
+            "claude_md.git.timeout_sec",
+            git.get("timeout_sec", DEFAULT_GIT_TIMEOUT_SEC),
+            GIT_TIMEOUT_RANGE_SEC,
+        ),
     )
 
 
@@ -176,12 +198,12 @@ def _release_on_limit(path: Path, value: object) -> bool:
     return value
 
 
-def _paste_timeout(path: Path, value: object) -> float:
-    """claude_input.paste.timeout_sec を検証して返却する。"""
-    minimum, maximum = PASTE_TIMEOUT_RANGE_SEC
+def _seconds(path: Path, key: str, value: object, limits: tuple[float, float]) -> float:
+    """範囲の決まった秒数を検証して返却する。"""
+    minimum, maximum = limits
     # bool は int の仲間なので除く。NaN はどの範囲にも入らない
     if isinstance(value, bool) or not isinstance(value, int | float) or not minimum <= value <= maximum:
-        msg = f"{path}: claude_input.paste.timeout_sec は {minimum:g} から {maximum:g} までの秒数にしてください"
+        msg = f"{path}: {key} は {minimum:g} から {maximum:g} までの秒数にしてください"
         raise InvalidSettingsError(msg)
     return float(value)
 

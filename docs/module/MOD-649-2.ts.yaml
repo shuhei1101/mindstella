@@ -12,7 +12,7 @@ functions:
       - name: key
         type: string
         required: true
-        description: '`{画面}:{表示形式}`'
+        description: '`{画面}:{表示形式}`。表示形式を持たない「CLAUDE.md」タブは `claude-md`'
       - name: ready
         type: boolean
         required: true

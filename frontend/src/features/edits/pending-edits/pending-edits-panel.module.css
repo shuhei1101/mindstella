@@ -127,6 +127,17 @@
   text-align: left;
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;
+
+  /* 開けない向け先は、押せない文字で出す */
+  &:not(button) {
+    cursor: default;
+  }
+}
+
+/* 種類: 題名が長い場合も折り返さない */
+.kind {
+  flex: none;
+  white-space: nowrap;
 }
 
 .label2 {

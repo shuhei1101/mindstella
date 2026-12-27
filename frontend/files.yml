@@ -858,9 +858,179 @@ files:
   related:
   - to: MOD-489-50
     type: implements
-- path: src/features/settings/workspace-rule/workspace-rule-panel.tsx
-  name: ルールのペイン
-  description: 右のペインに開き、ローカルルールかワークスペースルールの本文とコメントを切り替えて表示する。ペインの見出し・配置・閉じる操作を変更する際に参照する。
+- path: src/features/settings/claude-md/claude-md-screen.tsx
+  name: 「CLAUDE.md」タブの画面
+  description: セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、作業フォルダに近い順に並べる画面で、一覧の並び・見出し・読み込みの失敗の表示を変更する際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SC-1082-1
+    type: implements
+- path: src/features/settings/claude-md/claude-md-screen.module.css
+  name: 「CLAUDE.md」タブの画面のスタイル
+  description: 「CLAUDE.md」タブの画面の見た目を CSS Modules で持ち、画面の余白・見出しの見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/claude-md/claude-md-screen.tsx
+    type: see_also
+- path: src/features/settings/claude-md/claude-md-screen.stories.tsx
+  name: 「CLAUDE.md」タブの画面のストーリー
+  description: 「CLAUDE.md」タブの画面の状態（選択・取り込み・未作成・参照できない・読み込みの失敗と、データの量の場面）を並べたストーリーで、画面の状態を追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/features/settings/claude-md/claude-md-screen.tsx
+    type: tests
+- path: src/features/settings/claude-md/claude-md-screen.test.tsx
+  name: 「CLAUDE.md」タブの画面の単体テスト
+  description: 一覧の並び・保存待ちのマーカー・読み込みの失敗・スクロール位置の復元を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/claude-md/claude-md-screen.tsx
+    type: tests
+- path: src/features/settings/claude-md/components/claude-md-row.tsx
+  name: CLAUDE.md の一覧の 1 行
+  description: 絶対パス・リンク先・取り込み・未作成・参照できない理由・保存待ちを出し、押すとペインに開く行の部品で、行に出す内容を変更する際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SC-1082-1
+    type: implements
+- path: src/features/settings/claude-md/components/claude-md-row.module.css
+  name: CLAUDE.md の一覧の 1 行のスタイル
+  description: CLAUDE.md の一覧の行の見た目（字下げ・選択中・ホバー）を CSS Modules で持ち、行の見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/claude-md/components/claude-md-row.tsx
+    type: see_also
+- path: src/features/settings/claude-md/components/claude-md-row.test.tsx
+  name: CLAUDE.md の一覧の 1 行の単体テスト
+  description: ファイルの状態ごとの行の表示と、押したときの通知を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/claude-md/components/claude-md-row.tsx
+    type: tests
+- path: src/features/settings/claude-md/components/claude-md-info.tsx
+  name: CLAUDE.md のペインのファイルの情報
+  description: ペインの本文の上に、適用範囲・絶対パス・リンク先と、画面から編集できない理由か編集の影響の範囲を出す部品で、ペインに出すファイルの情報を変更する際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SC-1082-1
+    type: implements
+- path: src/features/settings/claude-md/components/claude-md-info.module.css
+  name: CLAUDE.md のペインのファイルの情報のスタイル
+  description: ペインの本文の上に出すファイルの情報の見た目を CSS Modules で持ち、パスの折りたたみの行数を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/claude-md/components/claude-md-info.tsx
+    type: see_also
+- path: src/features/settings/claude-md/components/claude-md-info.test.tsx
+  name: CLAUDE.md のペインのファイルの情報の単体テスト
+  description: ファイルの状態ごとの補足・警告・パスの開閉を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/claude-md/components/claude-md-info.tsx
+    type: tests
+- path: src/shared/components/path-text.tsx
+  name: 絶対パスの全文
+  description: 絶対パスをフォルダの区切りで折り返して全文を出す部品で、パスの折り返しとファイル名の強調を変更する際に参照する。
+  tags:
+  - tool:react
+- path: src/shared/components/path-text.module.css
+  name: 絶対パスの全文のスタイル
+  description: 絶対パスの全文の見た目を CSS Modules で持ち、パスの書体と強調を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/path-text.tsx
+    type: see_also
+- path: src/shared/components/path-text.stories.tsx
+  name: 絶対パスの全文のストーリー
+  description: 絶対パスの折り返しとファイル名の強調を並べたストーリーで、部品の見た目を確認・修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/shared/components/path-text.tsx
+    type: tests
+- path: src/shared/components/path-text.test.tsx
+  name: 絶対パスの全文の単体テスト
+  description: パスの全文と折り返しの位置・ファイル名の強調を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/path-text.tsx
+    type: tests
+- path: src/shared/core/claude-md.ts
+  name: 適用される CLAUDE.md の一覧の計算
+  description: 適用される CLAUDE.md の一覧から、適用範囲ごとの並び・コピーするパス・コメントの向け先の表示を求め、一覧の表示を変更する際に参照する。
+  tags:
+  - scope:typescript
+  related:
+  - to: SC-1082-1
+    type: implements
+- path: src/shared/core/claude-md.test.ts
+  name: 適用される CLAUDE.md の一覧の計算の単体テスト
+  description: 一覧の並び・コピーするパス・向け先の名前の計算を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - scope:typescript
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/claude-md.ts
+    type: tests
+- path: src/shared/hooks/use-claude-md.ts
+  name: 適用される CLAUDE.md の一覧の取得
+  description: 適用される CLAUDE.md の一覧と、コメントの向け先の題名を返却するフックで、一覧の取得を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:tanstack-query
+  related:
+  - to: SC-1082-1
+    type: implements
+- path: src/shared/hooks/use-claude-md.test.tsx
+  name: 適用される CLAUDE.md の一覧の取得の単体テスト
+  description: 一覧の取得の状態・再試行と、向け先の名前を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-claude-md.ts
+    type: tests
+- path: src/testing/msw/claude-md.ts
+  name: 適用される CLAUDE.md の MSW の handler
+  description: 適用される CLAUDE.md の一覧と本文の固定のデータと、それを返却する MSW の handler で、ストーリーとテストのデータを変更する際に参照する。
+  tags:
+  - tool:msw
+  - topic:モック
+- path: src/features/settings/claude-md/claude-md-panel.tsx
+  name: CLAUDE.md のペイン
+  description: 「CLAUDE.md」タブで選んだファイルを右のペインに開き、本文の表示・編集とコメントを持つペインで、ペインの配置や幅・閉じる操作を変更する際に参照する。
   tags:
   - tool:react
   - topic:ワークスペースルール
@@ -868,19 +1038,19 @@ files:
   related:
   - to: SC-797-1
     type: implements
-- path: src/features/settings/workspace-rule/workspace-rule-panel.test.tsx
-  name: ルールのペインの単体テスト
-  description: ルールのペインを開閉する操作・フォーカス・破棄の確認・パスのコピーを Vitest で確認し、期待値や準備を修正する際に参照する。
+- path: src/features/settings/claude-md/claude-md-panel.test.tsx
+  name: CLAUDE.md のペインの単体テスト
+  description: ペインを開閉する操作・フォーカス・破棄の確認・表示できない理由・パスのコピーを Vitest で確認し、期待値や準備を修正する際に参照する。
   tags:
   - tool:react
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
+  - to: frontend/src/features/settings/claude-md/claude-md-panel.tsx
     type: tests
-- path: src/features/settings/workspace-rule/components/workspace-rule-field.tsx
-  name: ルールのペインの本文
-  description: ルールの説明・状態の知らせ・本文を描いて表示し、ローカルルールを Markdown のまま編集して保存待ちに溜める部品。ルールの表示や編集の操作を変更する際に参照する。
+- path: src/features/settings/claude-md/components/claude-md-field.tsx
+  name: CLAUDE.md のペインの本文
+  description: CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品で、本文の表示や編集の操作を変更する際に参照する。
   tags:
   - tool:react
   - topic:ワークスペースルール
@@ -888,19 +1058,19 @@ files:
   related:
   - to: SC-797-1
     type: implements
-- path: src/features/settings/workspace-rule/components/workspace-rule-field.test.tsx
-  name: ルールの本文の表示と編集の単体テスト
-  description: ルールと状態ごとの表示と、ローカルルールの編集を保存待ちに溜める振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+- path: src/features/settings/claude-md/components/claude-md-field.test.tsx
+  name: CLAUDE.md のペインの本文の単体テスト
+  description: 本文の表示と、編集を保存待ちに溜める振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
   tags:
   - tool:react
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
+  - to: frontend/src/features/settings/claude-md/components/claude-md-field.tsx
     type: tests
-- path: src/features/settings/workspace-rule/use-workspace-rule.ts
-  name: ルールの取得と保存待ちへの溜め
-  description: ルールのペインへ、1 つのルールの本文・状態・コピーするパス・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を引き渡す。ルールの取得や溜める依頼を変更する際に参照する。
+- path: src/features/settings/claude-md/use-claude-md-file.ts
+  name: CLAUDE.md の取得と保存待ちへの溜め
+  description: CLAUDE.md のペインへ、1 つのファイルの一覧の値・本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を引き渡し、本文の取得や溜める依頼を変更する際に参照する。
   tags:
   - tool:react
   - tool:tanstack-query
@@ -909,15 +1079,15 @@ files:
   related:
   - to: SC-797-1
     type: implements
-- path: src/features/settings/workspace-rule/use-workspace-rule.test.tsx
-  name: ルールを取得するフックの単体テスト
-  description: ルールの本文・状態と保存待ちの編集を取得し、編集を溜めるフックの振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+- path: src/features/settings/claude-md/use-claude-md-file.test.tsx
+  name: CLAUDE.md を取得するフックの単体テスト
+  description: 値・本文と保存待ちの編集の取得と、編集を溜める振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
   tags:
   - tool:react
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: frontend/src/features/settings/workspace-rule/use-workspace-rule.ts
+  - to: frontend/src/features/settings/claude-md/use-claude-md-file.ts
     type: tests
 - path: src/features/settings/workspace-settings/use-session-account.ts
   name: 設定の画面の MindStella のセッションのアカウントの取得と再起動
@@ -952,8 +1122,8 @@ files:
   - to: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
     type: tests
 - path: src/app/rule-pane.stories.tsx
-  name: ルールのペインのストーリー
-  description: プレビューの外枠の右のペインで、ローカルルールかワークスペースルールを表示するストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合・原本が無い場合と、データの量の場面）。ルールのペインの状態を追加・変更する際に参照する。
+  name: CLAUDE.md のペインのストーリー
+  description: プレビューの外枠で「CLAUDE.md」タブの右のペインにファイルを開いた状態（参照・編集・保存待ち・参照できないファイルと、データの量の場面）を並べたストーリーで、ペインの状態を追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -961,7 +1131,7 @@ files:
   - topic:ワークスペースルール
   - topic:ローカルルール
   related:
-  - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
+  - to: frontend/src/features/settings/claude-md/claude-md-panel.tsx
     type: tests
 - path: src/features/settings/workspace-settings/workspace-settings-screen.stories.tsx
   name: 設定の画面のストーリー
@@ -3466,6 +3636,42 @@ files:
   tags:
   - tool:orval
   - topic:api
+- path: src/shared/api/generated/model/claudeMdFile.ts
+  name: API の生成した型 claudeMdFile
+  description: orval が OpenAPI の定義から生成した `claudeMdFile`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/claudeMdFileReason.ts
+  name: API の生成した型 claudeMdFileReason
+  description: orval が OpenAPI の定義から生成した `claudeMdFileReason`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/claudeMdFileScope.ts
+  name: API の生成した型 claudeMdFileScope
+  description: orval が OpenAPI の定義から生成した `claudeMdFileScope`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/claudeMdFileStatus.ts
+  name: API の生成した型 claudeMdFileStatus
+  description: orval が OpenAPI の定義から生成した `claudeMdFileStatus`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/claudeMdListReply.ts
+  name: API の生成した型 claudeMdListReply
+  description: orval が OpenAPI の定義から生成した `claudeMdListReply`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/claudeMdReply.ts
+  name: API の生成した型 claudeMdReply
+  description: orval が OpenAPI の定義から生成した `claudeMdReply`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
 - path: src/shared/api/generated/model/commentInput.ts
   name: API の生成した型 commentInput
   description: orval が OpenAPI の定義から生成した `commentInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
@@ -5366,25 +5572,25 @@ files:
   related:
   - to: frontend/src/features/settings/display-settings/components/settings-panel.stories.tsx
     type: see_also
-- path: src/features/settings/workspace-rule/workspace-rule-panel.module.css
-  name: ルールのペインのスタイル
-  description: ルールのペインの見た目を CSS Modules で持つ。ルールのペインの見た目を変更する際に参照する。
+- path: src/features/settings/claude-md/claude-md-panel.module.css
+  name: CLAUDE.md のペインのスタイル
+  description: CLAUDE.md のペインの見た目を CSS Modules で持ち、CLAUDE.md のペインの見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
   - topic:スタイル
   related:
-  - to: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
+  - to: frontend/src/features/settings/claude-md/claude-md-panel.tsx
     type: see_also
-- path: src/features/settings/workspace-rule/components/workspace-rule-field.module.css
-  name: ルールのペインの本文のスタイル
-  description: ルールのペインの本文の見た目を CSS Modules で持つ。ルールのペインの本文の見た目を変更する際に参照する。
+- path: src/features/settings/claude-md/components/claude-md-field.module.css
+  name: CLAUDE.md のペインの本文のスタイル
+  description: CLAUDE.md のペインの本文の見た目を CSS Modules で持ち、CLAUDE.md のペインの本文の見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
   - topic:スタイル
   related:
-  - to: frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
+  - to: frontend/src/features/settings/claude-md/components/claude-md-field.tsx
     type: see_also
 - path: src/features/settings/workspace-settings/workspace-settings-screen.module.css
   name: 設定の画面のスタイル
@@ -5906,24 +6112,6 @@ files:
 - path: src/shared/api/generated/model/externalDocCommitCheckReply.ts
   name: API の生成した型 externalDocCommitCheckReply
   description: orval が OpenAPI の定義から生成した `externalDocCommitCheckReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
-- path: src/shared/api/generated/model/ruleKey.ts
-  name: API の生成した型 ruleKey
-  description: orval が OpenAPI の定義から生成した `ruleKey`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
-- path: src/shared/api/generated/model/ruleReply.ts
-  name: API の生成した型 ruleReply
-  description: orval が OpenAPI の定義から生成した `ruleReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
-- path: src/shared/api/generated/model/ruleState.ts
-  name: API の生成した型 ruleState
-  description: orval が OpenAPI の定義から生成した `ruleState`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
   tags:
   - tool:orval
   - topic:api

@@ -19,3 +19,6 @@
 - schema: changes.schema.json
   sha256: bd9f0948134309b45fef3b56fb240191bdd19f1131481ae298717f0bdbe0bc82
   reason: 任意のキー body_check（次の commit で点検する本文と、強制でまとめたまとまりに残した警告）を追加した。今の記録はそのまま読める
+- schema: edits.schema.json
+  sha256: bd1c2e5b26d4f932be28c28c7ebb982f8ecde0c74dc13aca4b2d4d5b2cbd2394
+  reason: 任意のキー file（CLAUDE.md への編集で、溜めたときの実体のパス）を追加し、target の説明に CLAUDE.md の向け先を加えた。今の編集はそのまま読める

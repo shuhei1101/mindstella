@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
-import { defaultViewOf, normalizeSearch, parsePreviewSearch, parseSearchString, type PreviewSearch, type SearchContext, stringifySearchString, tabOfItem } from "@/shared/core/preview-search";
+import { defaultViewOf, isListlessTab, normalizeSearch, parsePreviewSearch, parseSearchString, type PreviewSearch, type SearchContext, stringifySearchString, tabOfItem } from "@/shared/core/preview-search";
 import type { MindmapData } from "@/shared/core/records";
 import { buildIndex } from "@/shared/core/records";
 
@@ -122,10 +122,25 @@ describe("defaultViewOf", () => {
     { tab: "external", expected: "cards" },
     { tab: "research", expected: "table" },
     { tab: "settings", expected: null },
+    { tab: "claude-md", expected: null },
     { tab: undefined, expected: null },
   ] as const)("default_view_of ($tab)", ({ tab, expected }) => {
     // 実行・検証
     expect(defaultViewOf(tab)).toBe(expected);
+  });
+});
+
+describe("isListlessTab", () => {
+  // 記録の一覧を持たない画面のみを真にする（正常系）
+  test.each([
+    { tab: "overview", expected: true },
+    { tab: "settings", expected: true },
+    { tab: "claude-md", expected: true },
+    { tab: "tasks", expected: false },
+    { tab: "external", expected: false },
+  ] as const)("is_listless_tab ($tab)", ({ tab, expected }) => {
+    // 実行・検証
+    expect(isListlessTab(tab)).toBe(expected);
   });
 });
 
@@ -191,18 +206,18 @@ describe("normalizeSearch", () => {
     expect(normalizeSearch({ search: search({ panel: "comments", thread: "TH-99" }), context: context() })).toEqual(search({ panel: "comments" }));
   });
 
-  // 詳細とルールの両方があるときと、前のバージョンの値は外す（正常系）
+  // 詳細と CLAUDE.md の両方があるときと、決めた書式に合わない値は外す（正常系）
   test.each([
     { name: "with_id", raw: { id: "D-1", rule: "local" }, expected: undefined },
     { name: "local", raw: { rule: "local" }, expected: "local" },
-    { name: "workspace", raw: { rule: "workspace" }, expected: "workspace" },
-    { name: "old_value", raw: { rule: "1" }, expected: undefined },
+    { name: "ancestor", raw: { rule: "3f9a1c0b7e42" }, expected: "3f9a1c0b7e42" },
+    { name: "path", raw: { rule: "../a" }, expected: undefined },
   ])("normalize_search_when_rule ($name)", ({ raw, expected }) => {
     // 実行・検証
     expect(normalizeSearch({ search: parsePreviewSearch(raw), context: context() }).rule).toBe(expected);
   });
 
-  // 配る書き出しではルールを開かない（正常系）
+  // 配る書き出しでは CLAUDE.md のタブとペインを開かない（正常系）
   test("normalize_search_when_rule (embedded)", () => {
     // 準備
     const element = document.createElement("script");
@@ -210,8 +225,10 @@ describe("normalizeSearch", () => {
     element.id = "mindmap-data";
     element.textContent = '{"settings":{}}';
     document.body.append(element);
-    // 実行・検証
-    expect(normalizeSearch({ search: search({ rule: "local" }), context: context() }).rule).toBeUndefined();
+    // 実行
+    const result = normalizeSearch({ search: search({ tab: "claude-md", rule: "local" }), context: context() });
+    // 検証
+    expect([result.tab, result.rule]).toEqual([undefined, undefined]);
   });
 
   // コメントの一覧を開いていない（正常系）

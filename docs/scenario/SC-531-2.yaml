@@ -249,6 +249,38 @@ scenarios:
     ```
   expected:
   - ワークスペースがクローズされ、MindStella のセッションは起動せず、外部のアプリが作成の依頼にクローズしたワークスペースのエラーを受け取っている
+- name: 正常シナリオ（複数のセッションの停止を同時に依頼する）
+  setup:
+  - name: Mock
+    description: Claude Code のセッション（ペインへの入力を記録し、終了のコマンドを受けたら SessionEnd のフックを呼ぶ）
+  - name: 常駐サーバー
+    description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
+  - name: ワークスペース
+    description: MindStella のセッションが起動し、応答の途中でないワークスペース 5 件。1 つの tmux サーバーを共有する
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant MGR as セッションの管理
+      participant CC as MindStella のセッション 5 件
+
+      APP->>API: 5 件の停止を、前の完了を待たずに依頼する（DELETE /workspaces/{id}/sessions/{session}）
+      API-->>APP: 5 件とも受け付けた
+      MGR->>CC: それぞれのペインに、終了のコマンドを入力する
+      CC->>MGR: 停止済み（SessionEnd のフック）
+      APP->>API: MindStella のセッションの一覧を取得する（GET /workspaces/{id}/sessions）
+      API-->>APP: 5 件とも停止済み
+    ```
+
+    <!-- /map -->
+  expected:
+  - 5 件のセッションが全て停止済みになり、停止の失敗が状態に記録されていない
+  - どのペインにも、終了のコマンドが 1 回のみ入力されている
+  - 停止の後、tmux サーバーに MindStella の貼り付け用のバッファーが残っていない
+  test: test_normal_when_stopped_concurrently
 lead: '外部のアプリが MindStella のセッションの停止を依頼すると、MindStella は依頼を受け付けてすぐに返却し、最後の書き込みが終わるのを待ってから MindStella のセッションを止める。止まった後に外部のアプリがクローズを依頼すると、配信元の行を `outside_read: false` にしてワークスペースをクローズにする単一ユースケース。'
 issue: 516
 primary_actor: 外部のアプリ（aituber など）

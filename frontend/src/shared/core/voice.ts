@@ -1,5 +1,5 @@
 // コメント・返信の入力の録音と、カーソルの位置への挿入
-import { ruleKeyOf } from "@/shared/core/edits";
+import { isClaudeMdTarget } from "@/shared/core/edits";
 import type { VoiceDestination } from "@/shared/stores/voice-store";
 
 /** `MediaRecorder.isTypeSupported` が真の最初の形式で録る */
@@ -245,13 +245,16 @@ export const acquireWakeLock = async (): Promise<() => void> => {
   }
 };
 
-/** 項目の ID とスレッドの ID（レビュー中の書き込みの ID を含む）の集まりから、録音の行き先があるかを返却する関数を作る */
+/** 項目の ID・CLAUDE.md の向け先（一覧を取得するまでは null）・スレッドの ID（レビュー中の書き込みの ID を含む）の集まりから、録音の行き先があるかを返却する関数を作る */
 export const voiceDestinationExists =
-  ({ itemIds, threadIds }: { itemIds: ReadonlySet<string>; threadIds: ReadonlySet<string> }) =>
+  ({ itemIds, claudeMdTargets, threadIds }: { itemIds: ReadonlySet<string>; claudeMdTargets: ReadonlySet<string> | null; threadIds: ReadonlySet<string> }) =>
   (destination: VoiceDestination): boolean => {
     // 修正の入力はレビュー中の書き込みがあるか
     if ("review" in destination) return threadIds.has(destination.review);
     if ("thread" in destination) return threadIds.has(destination.thread);
-    // ルールは記録の項目でないため、常にある
-    return destination.target === null || ruleKeyOf(destination.target) !== null || itemIds.has(destination.target);
+    // 項目を指さない入力は、常にある
+    if (destination.target === null) return true;
+    // CLAUDE.md は、一覧を取得するまで（取得に失敗した間を含む）はあるものとする
+    if (isClaudeMdTarget(destination.target)) return claudeMdTargets === null || claudeMdTargets.has(destination.target);
+    return itemIds.has(destination.target);
   };

@@ -14,5 +14,6 @@ export interface SaveReply {
   changed: string[];
   removed: string[];
   settings: string[];
-  local_rule: boolean;
+  /** 書き込んだ CLAUDE.md の向け先 */
+  claude_md: string[];
 }

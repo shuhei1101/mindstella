@@ -44,6 +44,7 @@ from preview_width_helpers import (
     narrow_left_panel,
 )
 
+from integration.server.applied_claude_md_helpers import file_at, list_files, target_of, write_file
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_float, as_list
 
@@ -668,35 +669,80 @@ def test_remove_and_undo_when_choice(page: Page, choice_preview: tuple[str, Path
 
 
 @pytest.mark.parametrize(
-    ("target", "file_name", "rule"),
-    [pytest.param("local-rule", "CLAUDE.local.md", "local", id="local"), pytest.param("workspace-rule", "CLAUDE.md", "workspace", id="workspace")],
+    ("file_path", "expected"),
+    [
+        pytest.param("workspace/CLAUDE.local.md", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace/CLAUDE.md", "CLAUDE.mdworkspace", id="workspace"),
+        pytest.param("CLAUDE.md", "CLAUDE.md{parent}", id="ancestor"),
+    ],
 )
-def test_row_target_when_rule(
-    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment, target: str, file_name: str, rule: str
+def test_row_target_when_claude_md(
+    page: Page,
+    tmp_path: Path,
+    write_review_preview: WriteReviewPreview,
+    write_comments: WriteComments,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    file_path: str,
+    expected: str,
 ) -> None:
-    """ルールへ向けた新規スレッドの行は、向けた先にルールのファイル名を出し、押すと画面を開いたまま右にそのルールのペインを開く（正常系）。"""
+    """CLAUDE.md へ向けた新規スレッドの行は、向けた先にファイル名と直上のフォルダの名前を出し、押すと画面を開いたまま右にそのファイルのペインを開く（正常系）。"""
     # 準備
-    url, root = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target=target, body="出典の書き方も決める"),))
-    (root / file_name).write_text("- 資料には出典を書く\n", encoding="utf-8")
+    url, root = write_review_preview(make_item("D-1"))
+    path = write_file(tmp_path / file_path)
+    file = file_at(list_files(url), path)
+    write_comments(root, make_comment("C-61", target=file["target"], body="出典の書き方も決める"))
     open_spa(page, url, "?tab=decisions&panel=comments&review=1")
+    target = _row(page, "C-61").get_by_role("button").filter(has_text=path.name)
+    expect(target).to_have_text(expected.format(parent=tmp_path.name))
     # 実行
-    _row(page, "C-61").get_by_role("button", name=file_name, exact=True).click()
+    target.click()
     # 検証
-    page.wait_for_url(f"**rule={rule}**")
-    expect(page.get_by_role("complementary", name="ルール", exact=True).get_by_role("heading", level=2)).to_have_text(file_name)
+    page.wait_for_url(f"**rule={file['id']}**")
+    expect(page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True).get_by_role("heading", level=2)).to_have_text(path.name)
     expect(_panel(page).get_by_role("heading", level=2, name="レビュー中の書き込み（1）")).to_be_visible()
 
 
-@pytest.mark.parametrize(
-    ("target", "file_name"),
-    [pytest.param("local-rule", "CLAUDE.local.md", id="local"), pytest.param("workspace-rule", "CLAUDE.md", id="workspace")],
-)
-def test_row_buttons_label_when_rule(
-    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment, target: str, file_name: str
+def test_row_target_when_claude_md_not_listed(
+    page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment
 ) -> None:
-    """ルールへ向けた新規スレッドの行の「修正」「削除」と修正の入力欄の読み上げの名前は、「{ファイル名} へのコメント」で始める（正常系）。"""
-    # 準備・実行
-    url, _ = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target=target, body="出典の書き方も決める"), make_comment("C-62", target="D-1")))
+    """適用されている一覧に無い CLAUDE.md へ向けた行は、向けた先を押せないファイル名のみで出す（正常系）。"""
+    # 準備
+    target = target_of(tmp_path / "outside" / "rules.md")
+    url, _ = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target=target, body="出典の書き方も決める"),))
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments&review=1")
+    # 検証
+    expect(_row(page, "C-61").get_by_text("rules.md", exact=True)).to_be_visible()
+    expect(_row(page, "C-61").get_by_role("button", name="rules.md", exact=True)).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    ("file_path", "file_name"),
+    [
+        pytest.param("workspace/CLAUDE.local.md", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace/CLAUDE.md", "CLAUDE.md", id="workspace"),
+        pytest.param("workspace/rules/shared.md", "shared.md", id="imported"),
+    ],
+)
+def test_row_buttons_label_when_claude_md(
+    page: Page,
+    tmp_path: Path,
+    write_review_preview: WriteReviewPreview,
+    write_comments: WriteComments,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    file_path: str,
+    file_name: str,
+) -> None:
+    """CLAUDE.md へ向けた新規スレッドの行の「修正」「削除」と修正の入力欄の読み上げの名前は、「{ファイル名} へのコメント」で始める（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"))
+    write_file(root / "rules" / "shared.md")
+    write_file(root / "CLAUDE.local.md", "@rules/shared.md\n")
+    file = file_at(list_files(url), tmp_path / file_path)
+    write_comments(root, make_comment("C-61", target=file["target"], body="出典の書き方も決める"), make_comment("C-62", target="D-1"))
+    # 実行
     open_spa(page, url, "?tab=decisions&panel=comments&review=1")
     # 検証
     expect(_row(page, "C-61").get_by_role("button", name=f"{file_name} へのコメントを修正", exact=True)).to_be_visible()

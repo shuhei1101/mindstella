@@ -17,7 +17,7 @@ components:
       - name: id
         type: string
         required: true
-        description: 開いている項目の ID。ルールでは `local-rule` か `workspace-rule`
+        description: 開いている項目の ID。CLAUDE.md では一覧の `target`
       - name: valueKey
         type: string | null
         required: true

@@ -13,10 +13,10 @@ from html_body import text_of_lines
 from record_types import Item, LocationRecord
 from store import Workspace, body_format, is_dict, is_list, read_body
 from threads import MAX_BODY_CHARS
-from workspace_rule import RULE_FILES, read_rule
+from workspace_rule import claude_md_name
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from claude_md import ClaudeMdFile
 
 # 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
 type ExternalBodyFn = Callable[[Item], str | None]
@@ -165,15 +165,17 @@ def check_location(
     return f"選んだ文が {item_id} の {where} にありません"
 
 
-def check_rule_location(root: Path, target: str, location: Location) -> str | None:
-    """ルールへ向けた本文の箇所が、今のそのファイルに合うかを確認し、合わなければ理由を返却する。"""
-    text = read_rule(root, target)
-    # ファイルか、リンクの向き先が無い
-    if text is None:
-        return f"{RULE_FILES[target]} がありません"
-    if _match_quote(normalize_source(text), location):
+def check_claude_md_location(file: ClaudeMdFile | None, target: str, location: Location) -> str | None:
+    """CLAUDE.md の本文の箇所が、今の本文に合うかを確認し、合わなければ理由を返却する。"""
+    name = claude_md_name(target)
+    # 適用されている一覧に無いか、まだ作成していない
+    if file is None or file.status == "missing":
+        return f"{name} がありません"
+    if file.text is None:
+        return f"{name} を参照できません"
+    if _match_quote(normalize_source(file.text), location):
         return None
-    return f"選んだ文が {RULE_FILES[target]} の本文にありません"
+    return f"選んだ文が {name} の本文にありません"
 
 
 def _match_quote(source: str, location: Location) -> bool:

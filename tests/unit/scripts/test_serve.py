@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import shutil
@@ -20,6 +21,7 @@ import uvicorn
 import yaml
 from record_helpers import ai_update
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
@@ -1452,197 +1454,96 @@ def test_workspace_signature_with_favorites(make_workspace: MakeWorkspace, make_
     assert after != before
 
 
-# 直下のルールのファイルの本文
+# CLAUDE.md の本文
 RULE_R1 = "| 区分 | ルール |\n| --- | --- |\n| 検討事項 | 案は 3 つまで |\n"
 
-# 原本の、mindstella のリポジトリの作業ツリーからのパス
-RULE_SOURCE = "plugins/mindstella/content/workspace-rules.md"
+
+@pytest.fixture
+def claude_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """組織の設定の CLAUDE.md とホームを、テストごとの一時フォルダに向ける。"""
+    monkeypatch.setattr("claude_md.MANAGED_FILE", tmp_path / "etc" / "CLAUDE.md")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    return tmp_path / "home"
 
 
-def _nothing(_root: Path) -> None:
-    """何も配置しない。"""
+def _claude_md_id(path: Path) -> str:
+    """直下の 2 つ以外の CLAUDE.md の ID。"""
+    return hashlib.sha256(str(path.resolve()).encode()).hexdigest()[:12]
 
 
-def _write_file(path: Path, text: str) -> None:
-    """フォルダを作り、更新日時を決めた時刻にしてファイルへ書き込む。"""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    os.utime(path, (1_000_000_000, 1_000_000_000))
-
-
-def _local_rule(root: Path) -> None:
-    """直下の CLAUDE.local.md に R1 の表を書き込む。"""
-    _write_file(root / "CLAUDE.local.md", RULE_R1)
-
-
-def _rewrite_local_rule(root: Path) -> None:
-    """直下の CLAUDE.local.md の本文を書き換える。"""
-    _write_file(root / "CLAUDE.local.md", f"{RULE_R1}| 資料 | 表は 2 列 |\n")
-
-
-def _remove_local_rule(root: Path) -> None:
-    """直下の CLAUDE.local.md を削除する。"""
-    (root / "CLAUDE.local.md").unlink()
-
-
-def _workspace_file(root: Path) -> None:
-    """直下の CLAUDE.md を、リンクの向き先と同じ中身の通常のファイルにする。"""
-    _write_file(root / "CLAUDE.md", RULE_R1)
-
-
-def _workspace_link(root: Path) -> None:
-    """直下の CLAUDE.md を、原本を指すリンクにする。"""
-    original = root.parent / "ms" / RULE_SOURCE
-    _write_file(original, RULE_R1)
-    (root / "CLAUDE.md").unlink(missing_ok=True)
-    (root / "CLAUDE.md").symlink_to(original)
-
-
-def _workspace_other_link(root: Path) -> None:
-    """直下の CLAUDE.md を、更新日時と大きさが同じ別のファイルを指すリンクにする。"""
-    other = root.parent / "other" / "a.md"
-    _write_file(other, RULE_R1)
-    (root / "CLAUDE.md").unlink()
-    (root / "CLAUDE.md").symlink_to(other)
-
-
-def _rewrite_original(root: Path) -> None:
-    """リンクの向き先のファイルを書き換える。"""
-    _write_file(root.parent / "ms" / RULE_SOURCE, "書き換えた\n")
-
-
-def _remove_original(root: Path) -> None:
-    """リンクの向き先のファイルを削除する。"""
-    (root.parent / "ms" / RULE_SOURCE).unlink()
-
-
-@pytest.mark.parametrize(
-    ("prepare", "change"),
-    [
-        pytest.param(_nothing, _local_rule, id="add"),
-        pytest.param(_local_rule, _rewrite_local_rule, id="rewrite"),
-        pytest.param(_local_rule, _remove_local_rule, id="remove"),
-        pytest.param(_workspace_file, _workspace_link, id="file_to_link"),
-        pytest.param(_workspace_link, _workspace_other_link, id="link_target"),
-        pytest.param(_workspace_link, _rewrite_original, id="rewrite_linked_file"),
-        pytest.param(_workspace_link, _remove_original, id="remove_linked_file"),
-    ],
-)
-def test_workspace_signature_when_rules_changed(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    prepare: Callable[[Path], None],
-    change: Callable[[Path], None],
-) -> None:
-    """直下のルールのファイルと、リンクの向き先の書き換えでもマーカーが変わる（正常系）。"""
+@pytest.mark.usefixtures("claude_home")
+def test_claude_md_list_response(make_workspace: MakeWorkspace) -> None:
+    """検索の一覧を返却し、本文を含めない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    prepare(root)
-    before = serve.workspace_signature(root)
-    # 実行
-    change(root)
-    after = serve.workspace_signature(root)
-    # 検証
-    assert after != before
-
-
-def test_workspace_signature_when_rule_link_removed(
-    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """リンクの向き先の取得の途中でルールのファイルが削除されても、無い場合と同じマーカーを返却する（異常系）。"""
-    # 準備
-    root = make_workspace(make_item("D-1"))
-    missing = serve.workspace_signature(root)
-    (root / "CLAUDE.md").symlink_to(tmp_path / "workspace-rules.md")
-
-    def raise_removed(path: Path) -> str:
-        raise FileNotFoundError(path)
-
-    monkeypatch.setattr(serve.os, "readlink", raise_removed)
-    # 実行
-    result = serve.workspace_signature(root)
-    # 検証
-    assert result == missing
-
-
-@pytest.mark.parametrize(
-    ("rule", "prepare", "file", "expected"),
-    [
-        pytest.param("local", _local_rule, "CLAUDE.local.md", (RULE_R1, "file", None), id="file"),
-        pytest.param("workspace", _workspace_link, "CLAUDE.md", (RULE_R1, "linked", RULE_SOURCE), id="linked"),
-        pytest.param("local", _nothing, "CLAUDE.local.md", (None, "missing", None), id="missing"),
-    ],
-)
-def test_rule_response(
-    make_workspace: MakeWorkspace,
-    rule: str,
-    prepare: Callable[[Path], None],
-    file: str,
-    expected: tuple[str | None, str, str | None],
-) -> None:
-    """値が指すルールの本文・パス・状態・向き先を返却する（正常系）。"""
-    # 準備
-    root = make_workspace()
-    prepare(root)
-    before = sorted(path.name for path in root.iterdir())
-    content, state_value, source = expected
-    # 実行
-    response = serve.rule_response(root, rule)
+    root = make_workspace().resolve()
+    ancestor = root.parent / "CLAUDE.md"
+    ancestor.write_text(RULE_R1, encoding="utf-8")
+    (root / "CLAUDE.local.md").write_text(RULE_R1, encoding="utf-8")
+    context = _context(root)
+    # 実行（書き換えの鍵を先に取っておく）
+    with context.write_lock:
+        response = serve.claude_md_list_response(context)
     # 検証
     assert response.status == 200
-    assert cast("object", json.loads(response.body)) == {
-        "content": content,
-        "path": str(root / file),
-        "state": state_value,
-        "link_to": None if source is None else str(root.parent / "ms" / source),
-    }
-    assert sorted(path.name for path in root.iterdir()) == before
+    files = as_dicts(as_dict(cast("object", json.loads(response.body)))["files"])
+    assert [(file["id"], file["path"], file["status"]) for file in files] == [
+        (_claude_md_id(ancestor), str(ancestor), "ok"),
+        ("workspace", str(root / "CLAUDE.md"), "missing"),
+        ("local", str(root / "CLAUDE.local.md"), "ok"),
+    ]
+    assert "案は 3 つまで" not in response.body.decode()
 
 
-def test_rule_response_when_linked_root(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """リンクのフォルダで配る場合は、受け取ったフォルダのパスで返却する（正常系）。"""
-    # 準備
-    link = tmp_path / "link"
-    link.symlink_to(make_workspace(), target_is_directory=True)
-    # 実行
-    response = serve.rule_response(link, "local")
-    # 検証
-    assert as_dict(cast("object", json.loads(response.body)))["path"] == str(tmp_path / "link" / "CLAUDE.local.md")
-
-
+@pytest.mark.usefixtures("claude_home")
 @pytest.mark.parametrize(
-    "rule",
+    ("name", "body", "content", "status"),
     [
-        pytest.param("unknown", id="unknown"),
+        pytest.param("workspace", RULE_R1.encode(), RULE_R1, "ok", id="linked"),
+        pytest.param("ancestor", RULE_R1.encode(), RULE_R1, "ok", id="ancestor"),
+        pytest.param("local", None, None, "missing", id="missing"),
+        pytest.param("ancestor", b"\xff\xfe\x00broken", None, "unreadable", id="unreadable"),
+    ],
+)
+def test_claude_md_response(
+    make_workspace: MakeWorkspace, name: str, body: bytes | None, content: str | None, status: str
+) -> None:
+    """ID が指すファイルの本文を返却する（正常系）。"""
+    # 準備
+    root = make_workspace().resolve()
+    ancestor = root.parent / "CLAUDE.md"
+    original = root.parent / "original.md"
+    (root / "CLAUDE.md").symlink_to(original)
+    if body is not None:
+        {"workspace": original, "ancestor": ancestor}[name].write_bytes(body)
+    file_id = _claude_md_id(ancestor) if name == "ancestor" else name
+    # 実行
+    response = serve.claude_md_response(_context(root), file_id)
+    # 検証
+    assert response.status == 200
+    data = as_dict(cast("object", json.loads(response.body)))
+    assert data["content"] == content
+    assert (as_dict(data["file"])["id"], as_dict(data["file"])["status"]) == (file_id, status)
+
+
+@pytest.mark.usefixtures("claude_home")
+@pytest.mark.parametrize(
+    "file_id",
+    [
+        pytest.param("0123456789ab", id="unknown"),
         pytest.param("", id="empty"),
         pytest.param("local/x", id="nested"),
         pytest.param("../CLAUDE.md", id="parent"),
     ],
 )
-def test_rule_response_when_unknown(make_workspace: MakeWorkspace, rule: str) -> None:
-    """知らないルールは 404（異常系）。"""
+def test_claude_md_response_when_unknown(make_workspace: MakeWorkspace, file_id: str) -> None:
+    """一覧に無い ID は 404（異常系）。"""
     # 準備
     root = make_workspace()
     # 実行
-    response = serve.rule_response(root, rule)
+    response = serve.claude_md_response(_context(root), file_id)
     # 検証
     assert (response.status, response.content_type) == (404, "application/problem+json; charset=utf-8")
-    detail = as_str(as_dict(cast("object", json.loads(response.body)))["detail"])
-    assert detail == f"知らないルールです: {rule}"
-
-
-def test_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:
-    """読み込めないファイルは 500（異常系）。"""
-    # 準備
-    root = make_workspace()
-    (root / "CLAUDE.local.md").write_bytes(b"\xff\xfe\x00broken")
-    # 実行
-    response = serve.rule_response(root, "local")
-    # 検証
-    assert (response.status, response.content_type) == (500, "application/problem+json; charset=utf-8")
-    detail = as_str(as_dict(cast("object", json.loads(response.body)))["detail"])
-    assert str(root / "CLAUDE.local.md") in detail
-    assert "Traceback" not in detail
+    assert str(root.parent) not in as_str(as_dict(cast("object", json.loads(response.body)))["detail"])
 
 
 class _ScriptedSignature:
@@ -3223,9 +3124,8 @@ def _rewrite_record(root: Path, _state_root: Path) -> None:
 
 def _rewrite_session(root: Path, state_root: Path) -> None:
     """MindStella のセッションの状態のファイルを書き込む。"""
-    path = state.workspace_dir(state_root, workspace_id_of(root)) / state.SESSION_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('{"status": "restarting"}', encoding="utf-8")
+    session = state.SessionState(session="s-1", status="restarting", started_at=FIRST_OPENED)
+    state.update_session(state_root, workspace_id_of(root), lambda _current: session)
 
 
 def _receive_until(stream: httpx.Response, word: str) -> str:
@@ -3273,6 +3173,96 @@ def test_stream_when_baseline_slow(
         received = _receive_until(stream, event)
     # 検証
     assert event in received
+
+
+def _rewrite_ancestor_claude_md(root: Path, _state_root: Path) -> None:
+    """上のフォルダの CLAUDE.md を書き換える。"""
+    (root.parent / "CLAUDE.md").write_text("書き換えた本文\n", encoding="utf-8")
+
+
+def _switch_config_dir(root: Path, state_root: Path) -> None:
+    """セッションの設定のフォルダを変える。"""
+    session = state.SessionState(
+        session="s-1", status="running", started_at=FIRST_OPENED, claude_config_dir=str(root.parent / "claude-2")
+    )
+    state.update_session(state_root, workspace_id_of(root), lambda _current: session)
+
+
+@pytest.mark.usefixtures("claude_home")
+@pytest.mark.parametrize(
+    "change",
+    [pytest.param(_rewrite_ancestor_claude_md, id="ancestor"), pytest.param(_switch_config_dir, id="config_dir")],
+)
+def test_stream_when_claude_md_changed(
+    detected_registry: serve.PreviewRegistry,
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    change: Callable[[Path, Path], None],
+) -> None:
+    """適用されている CLAUDE.md の書き換えを通知する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(serve, "POLL_INTERVAL_SEC", 0.05)
+    root = make_workspace()
+    (root.parent / "CLAUDE.md").write_text(RULE_R1, encoding="utf-8")
+    url, _started = detected_registry.start(root)
+    # 実行（受け取れないときは読み取りの上限秒数で fail して終わる）
+    with (
+        _live_server(detected_registry) as base,
+        httpx.Client(timeout=HTTP_TIMEOUT_SEC) as client,
+        client.stream(
+            "GET", f"{base}{_base_of(url)}/api/events", headers={"Host": f"127.0.0.1:{PORT}"}
+        ) as stream,
+    ):
+        change(root, tmp_path / "state")
+        received = _receive_until(stream, "event: changed")
+    # 検証
+    assert "event: changed" in received
+
+
+# 本文の上限（128 KiB）を超える CLAUDE.md の編集
+LARGE_EDIT = json.dumps({"op": "set", "target": "local-rule", "key": "body", "value": "x" * (128 * 1024 + 1)}).encode()
+
+
+@pytest.mark.usefixtures("claude_home")
+@pytest.mark.parametrize(
+    ("path", "content_type", "expected", "received"),
+    [
+        pytest.param("/api/edits", "application/json", 201, True, id="edit"),
+        pytest.param("/api/comments", "application/json", 400, False, id="comment"),
+        pytest.param("/api/edits", "text/plain", 415, False, id="edit_not_json"),
+    ],
+)
+def test_write_when_edit_large(
+    registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    content_type: str,
+    expected: int,
+    *,
+    received: bool,
+) -> None:
+    """編集のみ本文の大きさの上限を設けず、受け付けない要求の本文は受信しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    url, _started = registry.start(root)
+    bodies: list[int] = []
+    read_body = Request.body
+
+    async def _body(self: Request) -> bytes:
+        """受信した本文の大きさを記録する。"""
+        data = await read_body(self)
+        bodies.append(len(data))
+        return data
+
+    monkeypatch.setattr(Request, "body", _body)
+    # 実行
+    with _client(registry) as client:
+        response = client.post(f"{_base_of(url)}{path}", content=LARGE_EDIT, headers={"Content-Type": content_type})
+    # 検証
+    assert response.status_code == expected
+    assert bodies == ([len(LARGE_EDIT)] if received else [])
 
 
 def test_stream_when_baseline_pending(

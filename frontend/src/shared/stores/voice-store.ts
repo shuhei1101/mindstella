@@ -590,10 +590,13 @@ export const syncVoiceBody = ({ id, body }: { id: string; body: string }): void 
   useVoiceStore.setState({ session: { ...session, body } });
 };
 
+/** 録音していた入力欄の向けた先と開く画面を返却する（録音を始めていない入力欄は null）。通知せず、状態を変えない */
+export const voiceInputOf = (key: string): Pick<VoiceInput, "destination" | "view"> | null => targets.get(key) ?? null;
+
 /** 録音していた入力欄を開く要求を購読へ通知し、向けた先と開く画面を返却する（録音を始めていない入力欄は通知せずに null）。画面を移る前に呼ぶ */
 export const openVoice = (key: string): Pick<VoiceInput, "destination" | "view"> | null => {
-  const target = targets.get(key);
-  if (target === undefined) return null;
+  const target = voiceInputOf(key);
+  if (target === null) return null;
   useVoiceStore.setState({ opening: { ...target } });
   return target;
 };

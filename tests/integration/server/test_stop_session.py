@@ -12,7 +12,7 @@ import yaml
 from claude_pane_fixtures import started_at
 from json_values import as_dict, as_dicts
 from record_write_helpers import write_items
-from session_fixtures import SessionWorld, wait_until
+from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 
 from .pane_claude_helpers import (
     FIRST_ANSWER_VIEW,
@@ -304,3 +304,25 @@ def test_normal_when_child_claude_started_while_idle(
     assert ignored == (200, {"recorded": False, "child_claude": True})
     assert status == 202
     wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)
+
+
+def test_normal_when_stopped_concurrently(session_world: SessionWorld) -> None:
+    """5 件のセッションを同時に停止しても、それぞれの Claude Code が /exit を 1 回のみ受けて終了する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    ids = [str(world.create_workspace(name)["id"]) for name in ("w1", "w2", "w3", "w4", "w5")]
+    sessions = [str(world.create_session(workspace_id)[1]["session"]) for workspace_id in ids]
+    # 実行
+    results = world.request_together(
+        *[("DELETE", f"/workspaces/{workspace_id}/sessions/{session}") for workspace_id, session in zip(ids, sessions, strict=True)]
+    )
+    # 検証
+    assert [status for status, _body in results] == [202] * 5
+    wait_until(lambda: [_status(world, workspace_id) for workspace_id in ids] == ["stopped"] * 5)
+    wait_until(lambda: world.sessions() == [])
+    # 作成の際の最初の入力の後は、/exit のみ
+    assert [world.inputs_of(workspace_id) for workspace_id in ids] == [[[FIRST_INPUT, "/exit"]]] * 5
+    # /exit を受けて自分で終了した記録が、5 件の Claude Code の全てにある
+    assert len(world.noted("exit")) == 5
+    assert world.paste_buffers() == []

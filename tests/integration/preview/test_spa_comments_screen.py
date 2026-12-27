@@ -42,9 +42,10 @@ from preview_width_helpers import (
     narrow_left_panel,
 )
 
+from integration.server.applied_claude_md_helpers import list_files, target_of, write_file
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_str, as_str_or_none
-from workspace_fixtures import RECORD_DIR, MakeComment, MakePost, MakeThread
+from workspace_fixtures import RECORD_DIR, MakeComment, MakePost, MakeThread, WriteThreads
 from workspace_fixtures import MakeItem as _MakeItem
 
 if TYPE_CHECKING:
@@ -942,18 +943,36 @@ def test_pending_threads_on_every_page(
 
 
 @pytest.mark.parametrize(
-    ("target", "file_name"),
-    [pytest.param("local-rule", "CLAUDE.local.md", id="local"), pytest.param("workspace-rule", "CLAUDE.md", id="workspace")],
+    ("file_path", "expected"),
+    [
+        pytest.param("workspace/CLAUDE.local.md", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace/CLAUDE.md", "CLAUDE.md workspace", id="workspace"),
+        pytest.param("CLAUDE.md", "CLAUDE.md {parent}", id="ancestor"),
+        pytest.param("outside/CLAUDE.md", "CLAUDE.md", id="not-listed"),
+    ],
 )
-def test_row_target_when_rule(
-    page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_thread: MakeThread, target: str, file_name: str
+def test_row_target_when_claude_md(
+    page: Page,
+    tmp_path: Path,
+    write_review_preview: WriteReviewPreview,
+    write_threads: WriteThreads,
+    make_item: _MakeItem,
+    make_thread: MakeThread,
+    file_path: str,
+    expected: str,
 ) -> None:
-    """ルールへ向けたスレッドの行は、向けた先にルールのファイル名を出す（正常系）。"""
-    # 準備・実行
-    url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", summary="決まりの相談", target=target),))
+    """CLAUDE.md へ向けたスレッドの行は、向けた先にファイル名と直上のフォルダの名前を出す（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"))
+    path = write_file(tmp_path / file_path)
+    listed = {str(file["path"]): str(file["target"]) for file in list_files(url)}
+    write_threads(root, make_thread("TH-1", summary="決まりの相談", target=listed.get(str(path), target_of(path))))
+    # 実行
     open_spa(page, url, "?tab=decisions&panel=comments")
     # 検証
-    expect(_rows(page).locator("[data-part=target]")).to_have_text(file_name)
+    target = _rows(page).locator("[data-part=target]")
+    expect(target).to_have_text(expected.format(parent=tmp_path.name))
+    expect(target).to_have_attribute("title", expected.format(parent=tmp_path.name))
 
 
 def test_thread_page_retained_state(page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:

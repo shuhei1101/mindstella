@@ -421,7 +421,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. `RECONNECT_COMMAND` を貼って確定する（『claude_input.py』の `paste_to_pane`。貼り付けの鍵は `ctx.input_targets.paste_lock`、打ち切りは `ctx.input_targets.paste_timeout`）
+      1. `RECONNECT_COMMAND` を貼って確定する（『claude_input.py』の `paste_to_pane`。打ち切りは `ctx.input_targets.paste_timeout`）
          - 失敗の理由が返却された場合、`ApiError`（502、`paste`）を送出する
     exceptions:
       - name: ApiError
@@ -742,7 +742,7 @@ functions:
         message: 'ペインの画面を操作できませんでした: tmux {サブコマンド}: {理由}'
 notes:
   層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 7 に配置する。『[claude_input.py](id:MOD-489-144)』・『[claude_screen.py](id:MOD-1065-1)』・『state.py』・『project_index.py』・『errors.py』・『[reconnect_limits.py](id:MOD-1065-3)』を import し、『sessions.py』を import しない
-  鍵を取る順: 再接続の鍵 → ペインの入力の鍵 → 貼り付けの鍵の順に取る。コメントの入力（`enter_to_claude`）は再接続の鍵を取らないため、再接続の結果を待つ間もコメントを入力できる
+  鍵を取る順: 再接続の鍵 → ペインの入力の鍵の順に取る。コメントの入力（`enter_to_claude`）は再接続の鍵を取らないため、再接続の結果を待つ間もコメントを入力できる
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
