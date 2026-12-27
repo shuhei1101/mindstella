@@ -1674,6 +1674,12 @@ functions:
         condition: '`parametrize`: 直下の CLAUDE.local.md を追加する / 書き換える / 削除する / CLAUDE.md を通常のファイルからリンクに替える / CLAUDE.md のリンクの向き先を、更新日時と大きさが同じ別のファイルに替える / リンクの向き先のファイルを書き換える / 向き先のファイルを削除する'
         mock: なし
         expected: どれも書き換えの前と後でマーカーが違う
+      - name: test_workspace_signature_when_rule_link_removed
+        case: 異常
+        summary: リンクの向き先の取得の途中でルールのファイルが削除されても、例外を送出しない
+        condition: '直下の CLAUDE.md が原本を指すリンク。向き先の取得が `FileNotFoundError` を送出する'
+        mock: '`os.readlink`'
+        expected: 直下の CLAUDE.md が無いワークスペースと同じマーカーを返却する
       - name: test_workspace_signature_with_edits
         case: 正常
         summary: 保存待ちの編集の書き換えでもマーカーが変わる

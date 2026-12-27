@@ -1546,6 +1546,25 @@ def test_workspace_signature_when_rules_changed(
     assert after != before
 
 
+def test_workspace_signature_when_rule_link_removed(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """リンクの向き先の取得の途中でルールのファイルが削除されても、無い場合と同じマーカーを返却する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    missing = serve.workspace_signature(root)
+    (root / "CLAUDE.md").symlink_to(tmp_path / "workspace-rules.md")
+
+    def raise_removed(path: Path) -> str:
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr(serve.os, "readlink", raise_removed)
+    # 実行
+    result = serve.workspace_signature(root)
+    # 検証
+    assert result == missing
+
+
 @pytest.mark.parametrize(
     ("rule", "prepare", "file", "expected"),
     [
