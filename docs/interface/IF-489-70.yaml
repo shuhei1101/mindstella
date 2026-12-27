@@ -3344,6 +3344,32 @@ flows:
       - ボードから戻った後にスクロールすると、`sessionStorage` の `mindmap-list-scroll` が持つその画面と表示形式の位置がスクロール後の値になり、再読み込みの後も同じ値に戻る
       - ボードから戻った後に「次のページ」を押すと、URL の `page` が `2`、`scrollTop` が 0 になる
     test: test_normal_when_view_switched_with_board
+  - name: 異常系（記録が読めない・箇所が画面に収まらない）
+    summary: 参照できなかった箇所が画面の高さに収まらない場合に、キーボードのみで末尾まで参照できる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: 検討事項を 39 件持ち、全ての `status` を決めた値以外にしたワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/ を開く
+        IF-->>SV: GET /w/{workspace}/api/records
+        SV-->>IF: 422（detail に合わない箇所の 39 行）
+        IF-->>ユーザー: 参照できなかった箇所の表示
+        ユーザー->>IF: Tab で本文の区画へ移り、End を押す
+        IF-->>ユーザー: 末尾の行までスクロール
+      ```
+    expected:
+      - Tab で本文の区画にフォーカスが移り、読み上げの名前が「記録の読み込みの失敗」である
+      - End を押すと、末尾の行が表示範囲に入る
+      - axe の規則 `scrollable-region-focusable` の違反が無い
+    test: test_error_when_invalid_records_overflow
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く。書き換えの通知を受けると記録を再読み込みして再描画する。
 callers:
   - SC-489-12#
@@ -3785,6 +3811,8 @@ constraints:
     notes: 1,000 件を全て並べると、描き終えるまでの主スレッドの処理時間が 247ms で、200ms を超えたため、ページに分ける
   - item: CLAUDE.md の一覧
     constraint: 「CLAUDE.md」タブは、『適用されている CLAUDE.md の一覧』の `files` を、適用範囲ごとに `workspace`・`ancestor`・`user`・`managed` の順で並べる。適用範囲の中は応答の逆順にし、取り込むファイルは、取り込み元（`imported_by`）のすぐ下に応答の順で並べる。タブの件数は、`status` が `missing` でないファイルの数とし、一覧を取得するまでは表示しない。絞り込み・並べ替え・表示形式・ページ、項目の追加は持たない。差分の表示中も、一覧とペインは今のファイルの内容を表示する
+  - item: 記録を参照できない場合のスクロール
+    constraint: 記録を参照できなかった箇所を出す本文の区画（`main`）に、`tabindex="0"` と読み上げの名前「記録の読み込みの失敗」を付ける。Tab でフォーカスを移し、矢印・PageUp / PageDown・Home / End・Space でスクロールする。フォーカスの輪郭は全画面で共通の輪郭の色と太さで、区画の内側に描く
 refs:
   - IF-489-18#
   - IF-489-51#
