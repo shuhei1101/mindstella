@@ -1577,7 +1577,8 @@ def check_response(ctx: ResidentContext, workspace_id: str, current: SessionStat
         screen = None if isinstance(found, str) else found
     phase = ctx.input_targets.responses.observe(
         current.session,
-        recorded=current.responding,
+        # 画面を参照している間に応答が始まることがあるため、今の記録を参照する
+        recorded=lambda: state.is_responding(ctx.state_root, workspace_id, current.session),
         showing=None if screen is None else claude_screen.is_responding(screen),
     )
     if phase != "end_missed":

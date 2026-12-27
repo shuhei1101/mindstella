@@ -78,22 +78,30 @@ class ResponseTracker:
             awaiting = self._awaiting.pop(session_id, None)
         return None if awaiting is None else awaiting[1]
 
-    def observe(self, session_id: str, *, recorded: bool, showing: bool | None) -> ResponsePhase:
-        """応答の途中の記録と、画面の応答中の表示（画面を参照できなければ None）から、応答の段階を返却する。"""
+    def observe(
+        self, session_id: str, *, recorded: Callable[[], bool], showing: bool | None
+    ) -> ResponsePhase:
+        """応答の途中の記録と、画面の応答中の表示（画面を参照できなければ None）から、応答の段階を返却する。
+
+        `recorded` は、今の記録を参照する関数。応答の始まりは、記録した後に待ちを削除するため、待ち・記録の順に参照すれば見落とさない。
+        """
+        with self._guard:
+            awaiting = self._awaiting.get(session_id)
+        is_recorded = recorded()
         with self._guard:
             now = self._clock()
-            if recorded:
+            if is_recorded:
                 return self._observe_recorded(session_id, now, showing=showing)
             self._quiet_since.pop(session_id, None)
             # 始まりのフックが届かない応答（待ち行列の入力の応答）
             if showing:
                 return "responding"
-            awaiting = self._awaiting.get(session_id)
             # 入力を確定した後、応答の始まりが届くのを待っている
             if awaiting is not None and now - awaiting[0] < self._start_timeout:
                 return "responding"
-            # 待つ上限を過ぎた: 応答が始まらなかったものとして扱う
-            self._awaiting.pop(session_id, None)
+            # 待つ上限を過ぎた: 応答が始まらなかったものとして扱う（参照した後の新しい入力の待ちは残す）
+            if self._awaiting.get(session_id) == awaiting:
+                self._awaiting.pop(session_id, None)
             return "idle"
 
     def _observe_recorded(self, session_id: str, now: float, *, showing: bool | None) -> ResponsePhase:

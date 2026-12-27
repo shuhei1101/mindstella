@@ -223,6 +223,12 @@ def read_session(root: Path, workspace_id: str) -> SessionState | None:
     return _session_of(data)
 
 
+def is_responding(root: Path, workspace_id: str, session_id: str) -> bool:
+    """今の `session.json` に、指定した MindStella のセッションの応答の途中の記録があるかを返却する。"""
+    current = read_session(root, workspace_id)
+    return current is not None and current.session == session_id and current.responding
+
+
 def _session_of(data: dict[str, object]) -> SessionState:
     """`session.json` の値から状態を作る。持たないキーか値の型の違うキーがあれば TypeError を送出する。"""
     unknown = sorted(set(data) - {item.name for item in dataclasses.fields(SessionState)})

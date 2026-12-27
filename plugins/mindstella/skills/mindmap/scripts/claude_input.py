@@ -378,7 +378,13 @@ class InputTargets:
             if retry_from is not None:
                 sends = input_records.pending_sends(root)
                 record = input_records.read_input_record(state_root, workspace_id, current)
-                if self._is_changed(current, sends, record, retry_from):
+                if self._is_changed(
+                    current,
+                    sends,
+                    record,
+                    retry_from,
+                    recorded=lambda: state.is_responding(state_root, workspace_id, session_id),
+                ):
                     return None
                 text = _notice_text(sends, turn_prompt)
                 planned.append(_PlannedInput(current=current, sends=sends, newlines=text.count("\n")))
@@ -437,13 +443,15 @@ class InputTargets:
         sends: tuple[Send, ...],
         record: InputRecord | None,
         expected: InputRecord,
+        *,
+        recorded: Callable[[], bool],
     ) -> bool:
         """鍵を待つ間に、見回りが入力しなくてよい状況に変わったかを返却する。"""
         # 止める予定か、送信が取り込まれた
         if current.status != _DELIVERABLE_STATUS or current.close_pending or not sends:
             return True
         # 応答が始まったか、応答の始まりを待っている（画面は、入力の前に別に確認する）
-        phase = self.responses.observe(current.session, recorded=current.responding, showing=None)
+        phase = self.responses.observe(current.session, recorded=recorded, showing=None)
         # 別の入力が行われた
         return phase != "idle" or record != expected
 
