@@ -603,6 +603,42 @@ flows:
       - '`settings.mdmark.version` が `v0.16.0` のまま'
       - 常駐サーバーの標準エラーに、`v0.16.0` を受け付けないタグとして develop のバージョンを使用する旨の行が 1 行ある
     test: test_normal_when_mdmark_version_unsupported
+  - name: 正常系（合わない YAML を修正した後）
+    summary: 1 つのファイルを崩して戻しても、保持した読み込みと検証の結果を取り違えない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 検討事項 D-1 とタスク T-1 を持つワークスペース
+        notes: 1 回目の取得の後に `tasks.yaml` の T-1 の `status` をスキーマに無い値へ書き換え、2 回目の取得の後に 1 回目と同じ中身へ戻し、3 回目の取得の後に T-1 の `title` を書き換える
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET（1 回目）
+        IF-->>クライアント: 200
+        クライアント->>WS: tasks.yaml をスキーマに合わない中身にする
+        クライアント->>IF: GET（2 回目）
+        IF-->>クライアント: 422
+        クライアント->>WS: tasks.yaml を 1 回目と同じ中身に戻す
+        クライアント->>IF: GET（3 回目）
+        IF-->>クライアント: 200
+        クライアント->>WS: T-1 の title を書き換える
+        クライアント->>IF: GET（4 回目）
+        IF-->>クライアント: 200、書き換えた title
+      ```
+
+      <!-- /map -->
+    expected:
+      - '2 回目のステータスが 422 で、`detail` に `tasks.yaml: items[0].status:` で始まる行がある'
+      - 3 回目のステータスが 200 で、`tasks` の T-1 の `status` が 1 回目と同じ
+      - 4 回目のステータスが 200 で、`tasks` の T-1 の `title` が書き換えた後の値
+    test: test_normal_when_fixed_after_mismatch
 lead: 配信しているワークスペースの全ての YAML と本文を、その場で読んで 1 つの JSON にまとめて返す。プレビューの画面が開いたときと、書き換えの通知を受けたときに読む。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -714,7 +750,7 @@ constraints:
     constraint: 保持した応答が無い間に同じワークスペースへの要求が重なったら、応答の組み立ては 1 回だけにし、後の要求は組み立て終わるのを待って同じ応答を返す。組み立てている間に制約「作り直す契機」が起きた応答は保持せず、起きた後に届いた要求は組み立て直した応答を返す。組み立てに失敗したら、待っていた要求にも同じエラーを返し、次に届いた要求で組み立て直す
     notes: 画面を複数のタブで開くと、書き換えの通知のたびに同じ組み立てと project-index への問い合わせがタブの数だけ重なるため（#918）
   - item: 本文の構造
-    constraint: '`application/json; charset=utf-8`。日本語はエスケープしない。`Cache-Control: no-cache`（ブラウザは毎回再検証する）と、圧縮する前の応答の本文の SHA-256 の先頭 32 文字を二重引用符で囲み、`W/` を前に付けた弱い `ETag`（`W/"{32 文字}"`）を付ける。圧縮した応答と圧縮しない応答で同じ値にする。要求の `Accept-Encoding` が `gzip` を含むときは圧縮した本文を `Content-Encoding: gzip` で返し、`Vary: Accept-Encoding` を付ける'
+    constraint: '`application/json; charset=utf-8`。日本語はエスケープしない。`Cache-Control: no-cache`（ブラウザは毎回再検証する）と、圧縮する前の応答の本文の SHA-256 の先頭 32 文字を二重引用符で囲み、`W/` を前に付けた弱い `ETag`（`W/"{32 文字}"`）を付ける。圧縮した応答と圧縮しない応答で同じ値にする。要求の `Accept-Encoding` が `gzip` を含むときは圧縮レベル 1 の gzip で圧縮した本文を `Content-Encoding: gzip` で返し、`Vary: Accept-Encoding` を付ける'
   - item: 接続先の確認
     constraint: 『プレビューの配信』と同じ（`Host` が合わなければ 403 を返す。確かめは『プレビューの配信』の異常系が持つ）
   - item: 書き込み途中の読み込み
@@ -738,5 +774,11 @@ constraints:
   - item: 外部の資料の取得の結果の保持
     constraint: 外部の資料の取得の結果（`status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`）は、ワークスペースの保持した応答とは別に、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。`unreachable` の結果は保持せず、次の作り直しで取得し直す。`external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外し、次の要求で必ず作り直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す。結果を保持した `ok` の資料は問い合わせ直さない）。保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（全てのワークスペースの、その配信元・ブランチの結果）。『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（そのワークスペースのその `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）
     notes: 外部の資料の本文は、配信元・ブランチの先頭の commit が変わらない間は同じ値で、AI がワークスペースを書き換えるたびに project-index へ問い合わせ直すと、画面の再描画が問い合わせの分だけ遅れるため
+  - item: 変わっていない YAML の再利用
+    constraint: YAML の読み込みと検証の結果を、ファイルの中身（バイト列）ごとに常駐サーバーのメモリに保持し、作り直すときに中身が同じファイルは、保持した結果を使用する。中身が変わったファイルは、全ての項目を読み込んで検証する。中身を比べるため、ファイル自体は毎回読む。保持するのは、ファイルごとに直近の 2 つの中身（今と前回）までにする。『変更の検知』も、読み込みの結果を共有する。1 つの処理が受け取った値を書き換えても、ほかの処理が受け取る値は変わらない
+    notes: 1 回の書き換えで、取得と変更の検知が同じ中身の YAML を繰り返し読み込み、項目が多いと CPU 時間の大半を占めるため
+  - item: 変更の検知との排他
+    constraint: 同じワークスペースの応答の組み立てと、『変更の検知』の比較と記録は、同時に実行しない。先に始めた側が終わるまで、もう一方は待つ
+    notes: どちらも同じプロセスで CPU を使用し続けるため、同時に実行すると両方が遅くなる
 test_file: tests/integration/server/test_records.py
 visibility: internal
