@@ -163,7 +163,7 @@ scenarios:
         participant SV as サーバー
         participant WS as ワークスペース
 
-        U->>P: 「CLAUDE.md」タブの一覧で CLAUDE.local.md を選び、ペインでR1 の「図を先に置く」を選ぶ
+        U->>P: 「CLAUDE.md」タブの一覧で CLAUDE.local.md を選び、ペインで R1 の「図を先に置く」を選ぶ
         P-->>U: 選んだ範囲の始まりの上にコメントの入口
         U->>P: 入口を押す
         P-->>U: 選んだ文の引用と箇所を添えた入力
