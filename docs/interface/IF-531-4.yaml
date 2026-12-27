@@ -48,7 +48,7 @@ constraints:
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 最後の書き込みの判定
-    constraint: 制約「応答の途中の判定」で、応答の途中でなければ終わったとみなす。応答の途中の間は 1 秒ごとに判定し直し、上限まで待つ。待つ間はコメントの貼り付けをしない（`close_pending` が真のため）
+    constraint: 制約「応答の途中の判定」で、応答の途中でなければ終わったとみなす。応答の途中の間は 1 秒ごとに判定し直し、上限まで待つ。ペインの画面を参照できない場合も、応答中の表示を確認できていないため、1 秒後に判定し直す。待つ間はコメントの貼り付けをしない（`close_pending` が真のため）
   - item: 最後の書き込みを待つ上限
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
