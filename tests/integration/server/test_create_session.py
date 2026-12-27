@@ -14,6 +14,7 @@ import yaml
 
 from json_values import as_dict, as_list, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
+from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
 from session_fixtures import SessionWorld, wait_until
 
 # 進め方の文書
@@ -382,3 +383,22 @@ def test_error_when_system_prompt_file_missing(session_world: SessionWorld) -> N
     assert str(prompt) in as_str(body["detail"])
     assert world.claude_records() == []
     assert _no_session_left(world, workspace_id)
+
+
+def test_normal_when_workspace_rule_linked(session_world: SessionWorld) -> None:
+    """Claude Code を起動する前に、作成済みのワークスペースの CLAUDE.md を原本へのリンクとして配置する（正常系）。"""
+    # 準備: ワークスペースを作った後に、端末の設定へ原本の場所を記載する
+    world = session_world
+    world.start()
+    workspace_id = _workspace(world)
+    folder = world.folder()
+    (folder / LOCAL_RULE_FILE).write_text("- 決まり\n", encoding="utf-8")
+    original = write_original(world.root / "repository")
+    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
+    assert not (folder / WORKSPACE_RULE_FILE).exists()
+    # 実行
+    status, body = world.create_session(workspace_id)
+    # 検証
+    assert status == 201, body
+    assert [record["claude_md_link"] for record in world.claude_records()] == [str(original)]
+    assert (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8") == "- 決まり\n"

@@ -1299,7 +1299,6 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:ワークスペースルール
-  - topic:ワークスペースルール
   - topic:ローカルルール
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py

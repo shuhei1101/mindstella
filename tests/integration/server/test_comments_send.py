@@ -8,10 +8,12 @@ import time
 from datetime import datetime
 from typing import TYPE_CHECKING, cast
 
+import pytest
 import yaml
 
 from json_values import as_dict, as_dicts, as_int, as_list, as_str
 from workspace_fixtures import (
+    CONFIG_HOME_ENV,
     RECORD_DIR,
     STATE_SESSION_PATH,
     McpServer,
@@ -45,6 +47,9 @@ if TYPE_CHECKING:
 
 # まとめて送信のパス
 SEND_PATH = "/api/comments/send"
+
+# 利用者が記載する 2 つのプロンプトのファイル名
+PROMPT_FILES = ("turn-prompts.md", "session-prompts.md")
 
 # 資料 A-1 の本文
 A_BODY = "1 行目\n言い換えたい文\n3 行目"
@@ -772,3 +777,58 @@ def test_normal_when_ai_close_unpublished(
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
     assert [item["id"] for item in as_dicts(awaiting.data["items"])] == ["TH-1"]
+
+
+@pytest.mark.parametrize(
+    ("common_body", "expected_prompts", "unreadable_count"),
+    [
+        pytest.param("- 共通の T1\n- 2 行目\n".encode(), "- 共通の T1\n- 2 行目\n\n- ワークスペースの T2", 0, id="readable"),
+        pytest.param(b"\xff\xfe\x00broken", "- ワークスペースの T2", 1, id="not-utf8"),
+    ],
+)
+def test_normal_when_turn_prompts(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_server: StartServer,
+    start_claude_pane: StartClaudePane,
+    snapshot_tree: SnapshotTree,
+    common_body: bytes,
+    expected_prompts: str,
+    unreadable_count: int,
+) -> None:
+    """件数の行の後に、共通とワークスペースのターンプロンプトを続けて、1 回の入力にする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={"turn-prompts.md": "- ワークスペースの T2\n", "session-prompts.md": "- ワークスペースの S2\n"},
+    )
+    write_comments(root, make_comment("C-1", body="案 A にする"))
+    config_home = tmp_path / "xdg"
+    common = config_home / "mindstella" / "turn-prompts.md"
+    common.parent.mkdir(parents=True)
+    common.write_bytes(common_body)
+    (common.parent / "session-prompts.md").write_text("- 共通の S1\n", encoding="utf-8")
+    pane = start_claude_pane(mode="user", cwd=root)
+    server = start_server(extra_env={CONFIG_HOME_ENV: str(config_home)})
+    opened = server.call("preview_url", workspace=str(root), session=pane.session)
+    assert opened.data is not None
+    prompts_before = (snapshot_tree(config_home), [(root / RECORD_DIR / name).read_bytes() for name in PROMPT_FILES])
+    # 実行
+    result = post_json(str(opened.data["url"]), SEND_PATH, {"ids": ["C-1"]})
+    # 検証
+    assert result.status == 201
+    assert result.json()["entered"] is True
+    [line] = pane.lines()
+    entered = as_str(as_dict(as_dict(cast("object", json.loads(line)))["message"])["content"])
+    first_line, _separator, prompts = entered.partition("\n\n## ターンプロンプト\n\n")
+    assert first_line == "[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。"
+    assert prompts == expected_prompts
+    assert "S1" not in entered
+    assert "S2" not in entered
+    logged = [row for row in server.stderr_text().splitlines() if "mindstella.prompt_files.unreadable" in row]
+    assert len(logged) == unreadable_count
+    assert all(f"path={common} reason=UnicodeDecodeError" in row for row in logged)
+    assert (snapshot_tree(config_home), [(root / RECORD_DIR / name).read_bytes() for name in PROMPT_FILES]) == prompts_before

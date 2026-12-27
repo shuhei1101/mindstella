@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from json_values import as_dict, as_dicts, as_list, as_str
+from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
 from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
@@ -688,3 +689,75 @@ def test_error_when_system_prompt_unreadable(session_world: SessionWorld) -> Non
     assert last_error.startswith("system_prompt:")
     assert str(prompt) in last_error
     assert as_dict(session)["system_prompt_hash"] == before_hash
+
+
+def _restarted(world: SessionWorld, workspace_id: str, previous: str) -> str:
+    """Claude Code の session_id が previous から変わって起動中になるまで待ち、新しい session_id を返却する。"""
+    session = wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "running"
+            and current["claude_session_id"] != previous
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    return str(as_dict(session)["claude_session_id"])
+
+
+def _claude_md_link_of(world: SessionWorld, claude_session_id: str) -> object:
+    """Mock の Claude Code が、起動した時点に記録した CLAUDE.md のリンクの向き先を返却する。"""
+    links = {f"c-{record['pid']}": record["claude_md_link"] for record in world.claude_records()}
+    return links[claude_session_id]
+
+
+def test_normal_when_workspace_rule_linked(session_world: SessionWorld) -> None:
+    """前のセッションを止めた後、起動する前に、CLAUDE.md を原本へのリンクとして配置する（正常系）。"""
+    # 準備: 起動した後に、端末の設定へ原本の場所を記載する
+    world = session_world
+    world.start()
+    workspace_id, session_id, first_claude = _running(world)
+    folder = world.folder()
+    (folder / LOCAL_RULE_FILE).write_text("- 決まり\n", encoding="utf-8")
+    original = write_original(world.root / "repository")
+    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
+    # 実行
+    status, body = _restart(world, workspace_id, session_id)
+    second_claude = _restarted(world, workspace_id, first_claude)
+    again_status, again = _restart(world, workspace_id, session_id)
+    third_claude = _restarted(world, workspace_id, second_claude)
+    # 検証
+    assert (status, again_status) == (202, 202), (body, again)
+    assert _claude_md_link_of(world, first_claude) is None
+    assert _claude_md_link_of(world, second_claude) == str(original)
+    assert _claude_md_link_of(world, third_claude) == str(original)
+    assert (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8") == "- 決まり\n"
+
+
+def test_normal_when_workspace_rule_not_linkable(session_world: SessionWorld) -> None:
+    """CLAUDE.md が利用者のファイルなら、変更せずに再起動を続け、ログに記録する（正常系）。"""
+    # 準備
+    world = session_world
+    server = world.start()
+    workspace_id, session_id, first_claude = _running(world)
+    claude_md = world.folder() / WORKSPACE_RULE_FILE
+    claude_md.write_text("# 家計簿アプリ\n", encoding="utf-8")
+    original = write_original(world.root / "repository")
+    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
+    # 実行
+    status, body = _restart(world, workspace_id, session_id)
+    _restarted(world, workspace_id, first_claude)
+    # 検証
+    assert status == 202, body
+    session = _session(world, workspace_id)
+    assert (session["status"], session["last_error"]) == ("running", None)
+    assert not claude_md.is_symlink()
+    assert claude_md.read_text(encoding="utf-8") == "# 家計簿アプリ\n"
+    expected = f"original={original} reason=user_file"
+    wait_until(
+        lambda: [
+            line
+            for line in server.stderr_text().splitlines()
+            if "mindstella.workspace.workspace_rule_link_skipped" in line and expected in line
+        ]
+    )

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from json_values import as_dicts, as_list, as_str
+from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR, mindstella_session
 
 from .thread_helpers import (
@@ -13,8 +13,10 @@ from .thread_helpers import (
     find_thread,
     only_error,
     only_item,
+    posts_of,
     result_items,
     threads_path,
+    write_tasks,
 )
 
 if TYPE_CHECKING:
@@ -65,7 +67,7 @@ def test_normal(
         items=[{"id": "TH-1", "summary": "D-6 の確認を出す操作の質問。了解を受けた", "take": True}],
     )
     # 検証
-    assert only_item(result) == {"id": "TH-1", "error": None, "taken": ["TH-1-1"]}
+    assert only_item(result) == {"id": "TH-1", "error": None, "taken": ["TH-1-1"], "feedback_pending": False}
     thread = find_thread(root, "TH-1")
     assert thread["summary"] == "D-6 の確認を出す操作の質問。了解を受けた"
     assert as_dicts(thread["posts"])[0]["taken"] is not None
@@ -277,3 +279,55 @@ def test_error_when_too_many_items(
     assert "エラー: 引数の誤り: items:" in result.text
     assert "100" in result.text
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_feedback_given(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    valid_settings: dict[str, object],
+) -> None:
+    """取り込み済みのスレッドに、返信も要約の変更もせずに指定し、再度の指定で置き換える（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), settings={**valid_settings, "feedback_check": {"enabled": True}})
+    write_tasks(root, "T-1", "T-2")
+    taken_at = "2026-10-12T00:30:00+00:00"
+    nothing = {"status": "none", "at": taken_at}
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=taken_at, feedback=nothing),
+            make_post("TH-1-2", read=True, taken="2026-10-12T00:40:00+00:00", feedback={"status": "pending"}),
+            status="closed",
+            events=[USER_CLOSED],
+            summary="一覧の相談",
+        ),
+    )
+    before = find_thread(root, "TH-1")
+    # 実行
+    first = call_tool(
+        "update_thread",
+        workspace=str(root),
+        items=[{"id": "TH-1", "feedback": {"status": "registered", "tasks": ["T-1"]}}],
+    )
+    recorded_first = [as_dict(post["feedback"]) for post in posts_of(root, "TH-1")]
+    second = call_tool(
+        "update_thread",
+        workspace=str(root),
+        items=[{"id": "TH-1", "feedback": {"status": "registered", "tasks": ["T-1", "T-2"]}}],
+    )
+    recorded_second = [as_dict(post["feedback"]) for post in posts_of(root, "TH-1")]
+    # 検証
+    assert only_item(first)["feedback_pending"] is False
+    assert only_item(second)["feedback_pending"] is False
+    assert (recorded_first[0], recorded_first[1]["tasks"]) == (nothing, ["T-1"])
+    assert (recorded_second[0], recorded_second[1]["tasks"]) == (nothing, ["T-1", "T-2"])
+    after = find_thread(root, "TH-1")
+    assert {key: after[key] for key in ("summary", "tags", "status")} == {
+        key: before[key] for key in ("summary", "tags", "status")
+    }
+    assert len(as_list(after["posts"])) == 2

@@ -61,7 +61,7 @@ POLL_SEC = 0.1
 # HTTP の 1 回を打ち切る秒数（MindStella のセッションの準備を待つ上限より長く）
 HTTP_TIMEOUT_SEC = 60.0
 
-# 偽の Claude Code（引数と環境変数を記録し、モードに応じて MindStella のセッションのフックを叩いて入力を待つ）
+# 偽の Claude Code（引数と環境変数と、起動した時点の CLAUDE.md のリンクの向き先を記録し、モードに応じて MindStella のセッションのフックを叩いて入力を待つ）
 FAKE_CLAUDE = """#!{python}
 import json, os, subprocess, sys, threading, time
 record = {record!r}
@@ -71,7 +71,8 @@ mode_file = os.path.join(record, "claude-mode")
 mode = open(mode_file).read().strip() if os.path.exists(mode_file) else "normal"
 names = [name for name in os.environ if name.startswith("MINDSTELLA_") or name == "CLAUDE_CONFIG_DIR"]
 with open(os.path.join(record, "claude-%d.json" % pid), "w") as stream:
-    json.dump({{"args": sys.argv[1:], "env": {{name: os.environ[name] for name in names}}, "pid": pid}}, stream)
+    link = os.readlink("CLAUDE.md") if os.path.islink("CLAUDE.md") else None
+    json.dump({{"args": sys.argv[1:], "env": {{name: os.environ[name] for name in names}}, "pid": pid, "claude_md_link": link}}, stream)
 
 def send(event, **extra):
     body = {{"session_id": "c-%d" % pid}}

@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
-import yaml
 
 from claude_pane_fixtures import started_at
 from external_access_helpers import read_settled_hook_lines, recording_hook
@@ -33,6 +32,7 @@ from workspace_fixtures import (
     REPO_ROOT,
     SERVER_SCRIPT,
     STATE_HOME_ENV,
+    TEST_SESSION_ID,
     McpClient,
     McpServer,
     free_port,
@@ -59,9 +59,6 @@ CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-f
 
 # 更新の前のプラグインの配信の設定
 OLD_AGENT_FLOWS_CONFIG = "/old/plugin/agent-flows/dev-docs.yaml"
-
-# プラグインが持つ最初の決まりのファイル
-INITIAL_RULES_FILE = REPO_ROOT / "plugins" / "mindstella" / "content" / "initial-rules.yaml"
 
 # 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確認して待つ秒数
 SETTLE_SEC = 1.0
@@ -373,43 +370,45 @@ def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
     assert "mindstella.startup.ids_unreadable" in server.stderr_text()
 
 
-def _rules_file(world: SessionWorld) -> Path:
-    """常駐サーバーに渡す `XDG_CONFIG_HOME` の下の共通の毎回守らせる決まりのファイル。"""
-    return world.root / "config" / "mindstella" / "rules.yaml"
+# 使用しなくなった決まりのファイルが残っているときのログのイベント名
+OLD_RULES_REMAIN_EVENT = "mindstella.startup.old_rules_remain"
 
 
-def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
-    """共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る（正常系）。"""
+def _write_if_given(path: Path, text: str | None) -> None:
+    """中身を引き渡したときだけファイルを書き込む。"""
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        pytest.param("rules:\n  - content: 案は 3 つまで\n", 1, id="one-rule"),
+        pytest.param("rules: [\n", 1, id="unreadable"),
+        pytest.param("rules: []\n", 0, id="no-rules"),
+        pytest.param("", 0, id="empty"),
+        pytest.param(None, 0, id="missing"),
+    ],
+)
+def test_normal_when_old_rules_remain(session_world: SessionWorld, text: str | None, count: int) -> None:
+    """使用しない決まりが残っている場合のみログに記録し、どのファイルも変更しない（正常系）。"""
     # 準備
     world = session_world
-    path = _rules_file(world)
-    assert not path.exists()
+    folder = world.root / "config" / "mindstella"
+    folder.mkdir(parents=True)
+    _write_if_given(folder / "rules.yaml", text)
+    before = _snapshot(folder)
     # 実行
     server = world.start()
     # 検証
-    assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
-    rules = as_list(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["rules"])
-    assert len(rules) == 5
-    assert all(set(as_dict(rule)) == {"content"} and as_dict(rule)["content"] for rule in rules)
     status, _body = world.api("GET", "/workspaces")
     assert status == 200
-
-
-def test_normal_when_session_rules_exist(session_world: SessionWorld) -> None:
-    """共通の決まりのファイルがあれば、中身が空でも書き換えない（正常系）。"""
-    # 準備
-    world = session_world
-    path = _rules_file(world)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("", encoding="utf-8")
-    before_mtime = path.stat().st_mtime_ns
-    # 実行
-    world.start()
-    # 検証
-    status, _body = world.api("GET", "/workspaces")
-    assert status == 200
-    assert path.read_text(encoding="utf-8") == ""
-    assert path.stat().st_mtime_ns == before_mtime
+    time.sleep(SETTLE_SEC)
+    logged = _event_lines(server.stderr_text(), OLD_RULES_REMAIN_EVENT)
+    assert len(logged) == count, server.stderr_text()
+    assert all(str(folder / "rules.yaml") in line for line in logged)
+    assert all("session-prompts.md" in line and "turn-prompts.md" in line for line in logged)
+    assert _snapshot(folder) == before
 
 
 def test_normal_when_isolated(session_world: SessionWorld) -> None:
@@ -945,3 +944,41 @@ def test_normal_when_same_repository_migrations_parallel(session_world: SessionW
     assert sorted(sorted(owner) for owner in owners) == [[first.name], [second.name]]
     assert sorted(path.name for path in repo.iterdir() if ".before-" in path.name) == []
     assert _git(repo, "diff", "--cached", "--name-only").strip() == ""
+
+
+def test_normal_when_startup_migration_reported(session_world: SessionWorld) -> None:
+    """起動時の移し替えでそのまま残したファイルの報告を状態のフォルダに残し、『再開の状況』が返却する（正常系）。"""
+    # 準備
+    world = session_world
+    [workspace_id] = prepare_workspaces(world, "a")
+    folder = _workspace_folder(world, workspace_id)
+    (folder / ".mindstella" / "mindstella-version.ini").write_text("v0.14.0\n18\n", encoding="utf-8")
+    claude_md = folder / "CLAUDE.md"
+    old_rules = folder / ".mindstella" / "rules.yaml"
+    claude_md.write_text("# 家計簿アプリ\n", encoding="utf-8")
+    old_rules.write_text("rules:\n  - content: 案は 3 つまで\n", encoding="utf-8")
+    world.write_session(workspace_id, session=TEST_SESSION_ID, status="stopped")
+    report_path = world.state_root / "workspaces" / workspace_id / "migration.json"
+    # 実行
+    server = world.start()
+    wait_until(lambda: _preview_status(world, workspace_id) == 200)
+    report = as_dict(cast("object", json.loads(report_path.read_text(encoding="utf-8"))))
+    status, body = world.api("POST", f"/_admin/sessions/{TEST_SESSION_ID}/resume", {"source": "startup"})
+    server.stop()
+    world.start()
+    wait_until(lambda: _preview_status(world, workspace_id) == 200)
+    report_again = as_dict(cast("object", json.loads(report_path.read_text(encoding="utf-8"))))
+    # 検証
+    kept = as_dicts(report["kept_files"])
+    assert [entry["path"] for entry in kept] == ["CLAUDE.md", ".mindstella/rules.yaml"]
+    assert all(entry["reason"] for entry in kept)
+    assert status == 200, body
+    assert as_dict(body["migration"])["kept_files"] == kept
+    lines = as_str(body["context"]).splitlines()
+    assert [
+        len([line for line in lines if as_str(entry["path"]) in line and as_str(entry["reason"]) in line])
+        for entry in kept
+    ] == [1, 1]
+    assert claude_md.read_text(encoding="utf-8") == "# 家計簿アプリ\n"
+    assert old_rules.read_text(encoding="utf-8") == "rules:\n  - content: 案は 3 つまで\n"
+    assert report_again["kept_files"] == kept
