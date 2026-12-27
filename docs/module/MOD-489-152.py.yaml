@@ -1105,7 +1105,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: プレビューを開く
     scope: public
-    summary: 設定の mdmark のバージョンの ref を解決し、結果を解決器に保持させる。記録の応答の組み立てを始める前に呼び、変更の検知を待たせる間に問い合わせないようにする
+    summary: 設定の mdmark のバージョンが問い合わせを要する場合のみ、ref を問い合わせて結果を解決器に保持させる。記録の応答の組み立てを始める前に呼び、変更の検知を待たせる間に問い合わせないようにする
     args:
       - name: settings
         type: Settings
@@ -1121,14 +1121,16 @@ functions:
     returns:
       type: None
       description: なし
-    process: 1. 設定の `mdmark.version`（無ければ `None`）を `resolve` に渡す（問い合わせられない場合も例外を送出しない）
+    process: |-
+      1. 設定の `mdmark.version` が受け付けるタグ（`mdmark_ref.py` の `is_supported_tag` が真）の場合、何もしない（問い合わせが無いため）
+      2. それ以外の場合（`latest`・無し・受け付けないタグ）、`resolve` に `MDMARK_LATEST` を渡す（受け付けないタグをそのまま渡すと、`read_records` の分と合わせて警告が 2 行出るため）。問い合わせられない場合も例外を送出しない
     unit_tests:
       - name: test_prepare_mdmark_ref
         case: 正常
-        summary: 設定のバージョンを解決する
-        condition: '`parametrize`: `mdmark.version` が `v8.0.0` / `mdmark` を持たない'
+        summary: 問い合わせが要る場合のみ、`latest` を解決する
+        condition: '`parametrize`: `mdmark.version` が受け付けるタグ / `latest` / 受け付けないタグ（`SUPPORTED_TAG_AFTER` と同じバージョン） / `mdmark` を持たない'
         mock: '`resolve`'
-        expected: '`resolve` が `v8.0.0` / `None` で 1 回呼ばれる'
+        expected: '受け付けるタグでは `resolve` が呼ばれず、ほかは `latest` で 1 回呼ばれる'
 function_types:
   - name: FetchFn
     title: URL の中身を取る関数

@@ -2259,7 +2259,7 @@ functions:
       description: なし
     process: |-
       1. `records_root(root)` の保持をやめる（`YamlCache.release`）
-      2. `_VALIDATION_CACHE` から、フォルダが `root` の行を削除する
+      2. `_VALIDATION_CACHE` から、`config.yaml` と種類ごとの YAML について、`(root, ファイル名)` のキーを `pop(キー, None)` で削除する（ほかのスレッドが行を追加するため、辞書を走査しない）
     unit_tests:
       - name: test_release_workspace
         case: 正常

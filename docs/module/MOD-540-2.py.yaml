@@ -149,7 +149,7 @@ classes:
           1.・2. は、組み立てとの排他（`BuildGate.comparing`。`wait_build` は偽）、書き換えの鍵の順に取って実行する
           1. 状態のフォルダの `snapshot/` を読む（`_load_snapshot`）
              - 無い場合、今の中身で前回の中身を作り（`take_snapshot`）、書いて（`_save_snapshot`）、比べない。重なった ID は、`poll` の 3. と同じく求める
-             - ある場合、前回の中身にして `poll` を 1 回呼ぶ（書いた元は `external` として扱う。止まっていた間はどのセッションの応答の途中か分からないため）
+             - ある場合、前回の中身にして、今の中身との比較と記録（`_check`。`poll` の 2. の中身の読み込みと 3.）を 1 回実行する（`writer` に `external` を渡す。止まっていた間はどのセッションの応答の途中か分からないため）
           2. 決まっていない検討事項の記録が無ければ作る（『資料の自動の完成』の `ensure_open_decisions`）
              - `WriteFailedError` を捕まえた場合、検知は続ける（次に始めるときに作る）
                - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`

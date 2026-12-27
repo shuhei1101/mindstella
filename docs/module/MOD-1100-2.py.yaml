@@ -16,7 +16,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/build_gate.py
     usecase: 共通
     role: 長期保持のランタイム状態
-    summary: 組み立てか比較のどちらか 1 つのみが動く状態と、書き換えの通知の接続の数を、1 つの `threading.Condition` で持つ。配信の文脈の `RecordsCache` が 1 つ持ち、変更の検知と書き換えの通知が同じものを使用する。作る際に、待つ上限を引数 `wait_sec`（既定は `BUILD_START_WAIT_SEC`）で受け取る
+    summary: 組み立てか比較のどちらか 1 つのみが動く状態（組み立てどうしも同時に動かない）と、書き換えの通知の接続の数を、1 つの `threading.Condition` で持つ。配信の文脈の `RecordsCache` が 1 つ持ち、変更の検知と書き換えの通知が同じものを使用する。作る際に、待つ上限を引数 `wait_sec`（既定は `BUILD_START_WAIT_SEC`）で受け取る
     properties:
       - name: _condition
         type: threading.Condition
@@ -75,7 +75,7 @@ classes:
           description: '`contextlib.contextmanager` で使用する'
         process: |-
           1. どちらも動いていない状態にし、待っている側を起こす
-          2. 抜ける際に（例外の場合も）、比較が終わるまで待ってから、動いている側を組み立てに戻す（始めた回数は進めない）
+          2. 抜ける際に（例外の場合も）、どちらも動いていない状態になるまで（問い合わせの間に始まった比較と、ほかの組み立てが終わるまで）待ってから、動いている側を組み立てに戻す（始めた回数は進めない）
         unit_tests:
           - name: test_released
             case: 正常
@@ -83,6 +83,12 @@ classes:
             condition: 組み立ての中で `released` に入り、その間に別のスレッドで比較を始めて止める。`released` を抜けてから比較を終える
             mock: なし
             expected: 比較が `released` の間に始まり、比較が終わるまで `released` を抜けた後の処理が動かない
+          - name: test_released_when_other_build_starts
+            case: 正常
+            summary: 問い合わせの間に別の組み立てが始まった場合は、終わるまで待ち、両方が終わるまで比較を始めない
+            condition: 組み立て 1 の中で `released` に入り、その間に別のスレッドで組み立て 2 を始めて止める。`released` を抜ける処理に進み、組み立て 2、組み立て 1 の順に終える。組み立て 1 に戻った後に、別のスレッドで比較を始める
+            mock: なし
+            expected: 組み立て 2 が終わるまで `released` を抜けた後の処理が動かず、比較は組み立て 1 が終わった後に始まる
       - name: comparing
         title: 比較
         kind: メソッド
@@ -143,3 +149,5 @@ notes:
     | --- | --- | --- | --- |
     | `BuildGate` | gate・lock・Condition・排他・待つ | 『migration_gate.py』の `MigrationGate`（移し替えが終わるまで、ID ごとに呼び出しを待たせる）・『single_flight.py』の `SingleFlight`（同じ処理の結果を分け合う）・『読み書きと検証』の `workspace_lock`・『workspaces.py』の `WorkspaceLocks` | 別に新規作成する。どの候補も、始まりを待つ処理と、途中で解除して再度取る処理を持たない。`workspace_lock` を使用すると、組み立ての間、ツールと画面の保存も止まる |
     | `BUILD_START_WAIT_SEC` | WAIT・SEC | `MIGRATION_WAIT_SEC`・`POLL_INTERVAL_SEC` | 別に新規作成する。意味が違う |
+test_files:
+  - tests/unit/scripts/test_build_gate.py
