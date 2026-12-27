@@ -17,9 +17,7 @@ import common
 def main() -> int:
     """共通処理の restart を呼ぶ。"""
     common.enter_venv()
-    import reflection_restart
-
-    return reflection_restart.restart(common.load_work(), sys.argv[1:])
+    return common.reflection_restart.restart(common.load_work(), sys.argv[1:])
 
 
 if __name__ == "__main__":

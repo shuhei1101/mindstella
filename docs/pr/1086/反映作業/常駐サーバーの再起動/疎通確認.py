@@ -17,9 +17,7 @@ import common
 def main() -> int:
     """共通処理の probe を呼ぶ。"""
     common.enter_venv()
-    import reflection_restart
-
-    return reflection_restart.probe(common.load_work())
+    return common.reflection_restart.probe(common.load_work())
 
 
 if __name__ == "__main__":

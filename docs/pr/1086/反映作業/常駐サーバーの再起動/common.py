@@ -9,7 +9,6 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 sys.dont_write_bytecode = True
 
@@ -17,8 +16,7 @@ sys.dont_write_bytecode = True
 REPO_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts"))
 
-if TYPE_CHECKING:
-    from reflection_restart import ReflectionWork
+import reflection_restart
 
 # スキル専用の仮想環境の Python
 VENV_PYTHON = Path(os.environ.get("MINDSTELLA_VENV") or Path.home() / ".mindmap" / "venv") / "bin" / "python"
@@ -34,8 +32,6 @@ def enter_venv() -> None:
     os.execv(str(VENV_PYTHON), [str(VENV_PYTHON), *sys.argv])
 
 
-def load_work() -> ReflectionWork:
+def load_work() -> reflection_restart.ReflectionWork:
     """この反映作業を返却する。"""
-    from reflection_restart import ReflectionWork
-
-    return ReflectionWork(pr_number=1086, name="常駐サーバーの再起動", folder=Path(__file__).resolve().parent, snapshot=None, restore=None, verify=None)
+    return reflection_restart.ReflectionWork(pr_number=1086, name="常駐サーバーの再起動", folder=Path(__file__).resolve().parent, snapshot=None, restore=None, verify=None)
