@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import os
 import sys
-import tempfile
 from pathlib import Path
 from typing import cast
 
@@ -67,13 +66,6 @@ def restore(workspace: Path, kept: object) -> list[str]:
         return []
     for item in items:
         del item[ADDED_KEY]
-    _write(path, store.dump_yaml(data))
+    # 一時ファイルは、置き換え先と同じ権限で作られる
+    store.write_temp(path, store.dump_yaml(data)).replace(path)
     return [EDITS_FILE.name]
-
-
-def _write(path: Path, text: str) -> None:
-    """一時ファイルに書き込んでから置き換える。"""
-    handle, temp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    with os.fdopen(handle, "w", encoding="utf-8") as stream:
-        stream.write(text)
-    os.replace(temp, path)

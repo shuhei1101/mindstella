@@ -50,7 +50,7 @@ def claude_md_name(target: str) -> str:
 
 def is_workspace_rule_link(path: Path) -> bool:
     """直下の CLAUDE.md が、ワークスペースルールの原本を指すリンクかを返却する。向き先のファイルの有無は確認しない。"""
-    return path.is_symlink() and _link_target(path).endswith(WORKSPACE_RULE_SOURCE)
+    return os.path.islink(path) and _link_target(path).endswith(WORKSPACE_RULE_SOURCE)
 
 
 def rule_path(root: Path, target: str) -> Path:

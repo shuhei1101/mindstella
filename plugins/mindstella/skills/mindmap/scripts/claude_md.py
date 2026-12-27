@@ -167,7 +167,8 @@ class _Scanner:
             target=target or f"{CLAUDE_MD_TARGET_PREFIX}{real}",
             scope=scope,
             path=str(path),
-            real_path=str(real) if path.is_symlink() else None,
+            # 検索の権限が無いフォルダの中でも送出しない `os.path.islink` で判定する（`Path.is_symlink` は Python 3.12 で送出する）
+            real_path=str(real) if os.path.islink(path) else None,
             imported_by=imported_by,
             status=status,
             reason=reason,
