@@ -23,6 +23,7 @@ from errors import (
     ArgumentError,
     BodyWarningsError,
     ConcurrentWriteError,
+    FeedbackTaskNotFoundError,
     HandBackRejectedError,
     ItemNotFoundError,
     MindmapError,
@@ -73,6 +74,7 @@ from staging import (
 )
 from store import (
     CHANGES_FILE,
+    SETTINGS_SCHEMA,
     WHOLE_PATH,
     BatchChange,
     Change,
@@ -104,16 +106,21 @@ from store import (
 )
 from threads import (
     HEAD_CHARS,
+    PostFeedback,
     StatusChange,
     Thread,
     ThreadReply,
     create_thread,
+    drop_pending_feedback,
     edit_threads,
+    has_pending_feedback,
     list_threads,
     load_threads,
     publish_threads,
+    record_feedback,
     reply_thread,
     set_thread_status,
+    thread_number,
     titles_in,
     undecided_threads,
     update_thread,
@@ -133,7 +140,7 @@ if TYPE_CHECKING:
     from history import SetBodyCheck
     from record_types import DecisionOption
     from server_context import PreviewStarter, PreviewUrlSource
-    from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
+    from tool_inputs import AdoptItem, FeedbackItem, ReplyItem, StatusItem, UpdateItem
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +156,9 @@ NEXT_ID_MAX_COUNT = 50
 
 # 複数件を受けるツールが 1 回に受ける件数の上限（非機能要件の「記録の更新とスレッドの操作の時間」）
 MAX_ITEMS = 100
+
+# 指摘の登録漏れの確認の設定のキー
+FEEDBACK_CHECK_KEY = "feedback_check"
 
 # 検討事項の ID の頭（`edit_option` が受ける ID）
 _DECISION_PREFIX = "D-"
@@ -386,13 +396,96 @@ def run_changes_since_read(root: Path) -> dict[str, object]:
     return result
 
 
-def check_hand_back(root: Path, *, warning_lines: Sequence[str] = ()) -> None:
-    """未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば、本文の記載の警告の行も並べて HandBackRejectedError を送出する。"""
+def check_hand_back(
+    root: Path, *, warning_lines: Sequence[str] = (), feedback_check: bool = False
+) -> None:
+    """未着手・進行中のタスクか、扱いを決めていないスレッドか、指摘の登録の指定が無いスレッドが残っていれば、本文の記載の警告の行も並べて HandBackRejectedError を送出する。"""
     task_lines = open_task_lines(root)
     thread_lines = [f"{thread.id}: {_thread_heading(thread)}" for thread in undecided_threads(root)]
-    # どちらかが残っている: 両方をまとめて示して断る
-    if task_lines or thread_lines:
-        raise HandBackRejectedError(task_lines, thread_lines, warning_lines)
+    # 確認が有効: 状態と公開の有無を問わず、未指定の書き込みを持つスレッドを並べる
+    pending = [thread for thread in load_threads(root) if has_pending_feedback(thread)] if feedback_check else []
+    feedback_lines = [
+        f"{thread.id}: {_thread_heading(thread)}" for thread in sorted(pending, key=thread_number)
+    ]
+    # どれかが残っている: 全てをまとめて示して断る
+    if task_lines or thread_lines or feedback_lines:
+        raise HandBackRejectedError(task_lines, thread_lines, warning_lines, feedback_lines=feedback_lines)
+
+
+def _read_feedback_check(root: Path) -> bool:
+    """設定の `feedback_check.enabled` を返却する。キーが無ければ偽。構造が合わないか設定を参照できなければ SchemaMismatchError を送出する。"""
+    try:
+        value = load_yaml_text((records_root(root) / SETTINGS_FILE).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        reason = " ".join(str(error).split())
+        raise SchemaMismatchError([f"{SETTINGS_FILE}: {WHOLE_PATH}: 参照できません: {reason}"]) from error
+    if not is_dict(value):
+        raise SchemaMismatchError([f"{SETTINGS_FILE}: {WHOLE_PATH}: マッピングではありません"])
+    # ほかのキーの問題では止めない
+    lines = [
+        f"{SETTINGS_FILE}: {format_path(error.absolute_path)}: {error.message}"
+        for error in schema_errors(load_validators()[SETTINGS_SCHEMA], value)
+        if list(error.absolute_path)[:1] == [FEEDBACK_CHECK_KEY]
+    ]
+    if lines:
+        raise SchemaMismatchError(lines)
+    setting = value.get(FEEDBACK_CHECK_KEY)
+    return is_dict(setting) and setting.get("enabled") is True
+
+
+def _feedback_check_or_none(root: Path) -> bool | None:
+    """指摘の登録漏れの確認が有効かを返却する。設定の構造が合わなければ、確認を省くために記録して None を返却する。"""
+    try:
+        return _read_feedback_check(root)
+    except SchemaMismatchError as error:
+        reason = "、".join(error.lines)
+        logger.warning(
+            "mindstella.commit.feedback_check_invalid workspace=%s reason=%s",
+            root,
+            reason,
+            extra={"workspace": str(root), "reason": reason},
+        )
+        return None
+
+
+def _feedback_recorder(
+    root: Path, feedbacks: Sequence[FeedbackItem | None], *, at: str
+) -> Callable[[Thread, FeedbackItem | None, Sequence[str]], Thread]:
+    """設定とタスクの ID を 1 回のみ参照し、件ごとの指摘の登録の指定を確認してスレッドに記録する関数を作る。"""
+    try:
+        enabled = _read_feedback_check(root)
+    except SchemaMismatchError:
+        # 確認が有効か分からない: 指定が無い書き込みを未指定として残さない
+        enabled = False
+    # 登録先の指定がある場合のみ、タスクを読み込む
+    needs_tasks = any(feedback is not None and feedback.tasks for feedback in feedbacks)
+    task_ids = {str(task["id"]) for task in _load_tasks(root)} if needs_tasks else set[str]()
+
+    def _record(thread: Thread, feedback: FeedbackItem | None, taken: Sequence[str]) -> Thread:
+        """1 件の指定を確認して記録する。"""
+        if feedback is None:
+            return record_feedback(thread, None, taken=taken, enabled=enabled)
+        _check_feedback(feedback)
+        missing = [task_id for task_id in feedback.tasks or [] if task_id not in task_ids]
+        if missing:
+            raise FeedbackTaskNotFoundError(missing)
+        recorded = PostFeedback(status=feedback.status, tasks=feedback.tasks, at=at)
+        return record_feedback(thread, recorded, taken=taken, enabled=enabled)
+
+    return _record
+
+
+def _check_feedback(feedback: FeedbackItem) -> None:
+    """registered では 1 件以上の重ならない tasks があり、none では tasks が無いことを確認する。"""
+    name = "feedback"
+    if feedback.status == "none":
+        if feedback.tasks is not None:
+            raise ArgumentError(name, "status が none のときは tasks を指定できません")
+        return
+    if not feedback.tasks:
+        raise ArgumentError(name, "status が registered のときは、登録したタスクの ID を tasks に 1 件以上指定してください")
+    if len(set(feedback.tasks)) != len(feedback.tasks):
+        raise ArgumentError(name, "tasks に同じ ID が重なっています")
 
 
 def _thread_heading(thread: Thread) -> str:
@@ -402,6 +495,15 @@ def _thread_heading(thread: Thread) -> str:
 
 def open_task_lines(root: Path) -> list[str]:
     """`tasks.yaml` の未着手・進行中のタスクを、ID の番号の順の `{ID}: {状態}: {タイトル}` の行にする。"""
+    open_tasks = sorted(
+        (item for item in _load_tasks(root) if item.get("status") in _OPEN_TASK_STATUSES),
+        key=lambda item: id_number(str(item["id"])),
+    )
+    return [f"{item['id']}: {item['status']}: {item['title']}" for item in open_tasks]
+
+
+def _load_tasks(root: Path) -> list[dict[str, object]]:
+    """`tasks.yaml` を読み込み、スキーマと突き合わせて項目の並びを返却する。ファイルが無ければ空。"""
     spec = KINDS["tasks"]
     path = records_root(root) / spec.file
     # tasks.yaml が無い: タスク 0 件
@@ -426,13 +528,7 @@ def open_task_lines(root: Path) -> list[str]:
         )
     # スキーマの検証を通った後なので items は配列か無い
     raw_items = value.get("items") if is_dict(value) else None
-    items = raw_items if is_list(raw_items) else []
-
-    open_tasks = sorted(
-        (item for item in items if is_dict(item) and item.get("status") in _OPEN_TASK_STATUSES),
-        key=lambda item: id_number(str(item["id"])),
-    )
-    return [f"{item['id']}: {item['status']}: {item['title']}" for item in open_tasks]
+    return [item for item in raw_items if is_dict(item)] if is_list(raw_items) else []
 
 
 def prepare_commit(root: Path, summary: str, *, state_root: Path) -> BodyInspection:
@@ -480,15 +576,19 @@ def run_commit(
         else settle_inspection(root, inspection, waiting_bodies(load_changes(root)), force=force)
     )
     rejected = [] if outcome is None or force else warning_lines(outcome.warnings)
-    # 手番を返却する commit: まとめる前にタスクの状態とスレッドの扱いを検証する（外部の変更もまとめない）
+    # 手番を返却する commit: まとめる前にタスクの状態・スレッドの扱い・指摘の登録の指定を検証する（外部の変更もまとめない）
+    feedback_check = _feedback_check_or_none(root) if hand_back else None
     if hand_back:
-        check_hand_back(root, warning_lines=rejected)
+        check_hand_back(root, warning_lines=rejected, feedback_check=feedback_check is True)
     if rejected:
         raise BodyWarningsError(rejected)
     judges = hand_back or complete_docs
     # まとまりを読み込む前に完成にし、完成にした資料を同じまとまりに入れる
     completion = complete_settled_docs(root, now, on_written=accept_written) if judges else None
     result = _commit_changes(root, text, now(), outcome, force=force)
+    # 確認が無効: 後で有効にした際に古い書き込みで拒まないよう、残っている未指定の記録を削除する
+    if hand_back and feedback_check is False:
+        drop_pending_feedback(root)
     # 判定した: 判定した時点の決まっていない検討事項で置き換える（書き込めなくても、公開を済ませた commit は失敗にしない）
     if completion is not None:
         try:
@@ -741,21 +841,30 @@ def run_reply(root: Path, items: Sequence[ReplyItem], now: NowFn = now_utc) -> d
     _check_count("items", items)
     require_workspace(root)
     at = now()
+    record = _feedback_recorder(root, [item.feedback for item in items], at=at)
 
-    def _edit(item: ReplyItem) -> Callable[[Thread], tuple[Thread, ThreadReply]]:
-        """1 件の返信を追加する書き換えを作る。"""
-        return lambda thread: reply_thread(
-            thread, body=item.body, summary=item.summary, take=item.take, at=at
-        )
+    def _edit(item: ReplyItem) -> Callable[[Thread], tuple[Thread, tuple[ThreadReply, bool]]]:
+        """1 件の返信を追加し、指摘の登録の指定を記録する書き換えを作る。"""
+
+        def _apply(thread: Thread) -> tuple[Thread, tuple[ThreadReply, bool]]:
+            """返信を追加し、未指定の書き込みが残るかを添える。"""
+            replied, reply = reply_thread(
+                thread, body=item.body, summary=item.summary, take=item.take, at=at
+            )
+            updated = record(replied, item.feedback, reply.taken)
+            return updated, (reply, has_pending_feedback(updated))
+
+        return _apply
 
     results = edit_threads(root, [(item.id, _edit(item)) for item in items])
     rows = _result_rows(
         [item.id for item in items],
         results,
-        lambda reply: {
-            "post": reply.post,
-            "created": reply.created,
-            "taken": reply.taken,
+        lambda result: {
+            "post": result[0].post,
+            "created": result[0].created,
+            "taken": result[0].taken,
+            "feedback_pending": result[1],
             "published": False,
         },
     )
@@ -769,16 +878,18 @@ def run_set_thread_status(
     _check_count("items", items)
     require_workspace(root)
     at = now()
+    record = _feedback_recorder(root, [item.feedback for item in items], at=at)
 
-    def _edit(item: StatusItem) -> Callable[[Thread], tuple[Thread, tuple[str, StatusChange]]]:
-        """1 件の状態を変え、呼んだ後の状態を添える書き換えを作る。"""
+    def _edit(item: StatusItem) -> Callable[[Thread], tuple[Thread, tuple[Thread, StatusChange]]]:
+        """1 件の状態を変え、指摘の登録の指定を記録して、呼んだ後のスレッドを添える書き換えを作る。"""
 
-        def _apply(thread: Thread) -> tuple[Thread, tuple[str, StatusChange]]:
+        def _apply(thread: Thread) -> tuple[Thread, tuple[Thread, StatusChange]]:
             """状態か残す指定を変える。"""
-            updated, change = set_thread_status(
+            moved, change = set_thread_status(
                 thread, status=item.status, reason=item.reason, author="ai", take=item.take, at=at
             )
-            return updated, (updated.status, change)
+            updated = record(moved, item.feedback, change.taken)
+            return updated, (updated, change)
 
         return _apply
 
@@ -787,10 +898,11 @@ def run_set_thread_status(
         [item.id for item in items],
         results,
         lambda result: {
-            "status": result[0],
+            "status": result[0].status,
             "changed": result[1].changed,
             "kept": result[1].kept,
             "taken": result[1].taken,
+            "feedback_pending": has_pending_feedback(result[0]),
             "published": not result[1].changed,
         },
     )
@@ -804,15 +916,34 @@ def run_update_thread(
     _check_count("items", items)
     require_workspace(root)
     at = now()
+    record = _feedback_recorder(root, [item.feedback for item in items], at=at)
 
-    def _edit(item: UpdateItem) -> Callable[[Thread], tuple[Thread, list[str]]]:
-        """1 件の要約・タグ・取り込みを書き換える処理を作る。"""
-        return lambda thread: update_thread(
-            thread, summary=item.summary, tags=item.tags, take=item.take, at=at
+    def _edit(item: UpdateItem) -> Callable[[Thread], tuple[Thread, tuple[list[str], bool]]]:
+        """1 件の要約・タグ・取り込みを書き換え、指摘の登録の指定を記録する処理を作る。"""
+        feedback_only = (
+            item.feedback is not None and item.summary is None and item.tags is None and not item.take
         )
 
+        def _apply(thread: Thread) -> tuple[Thread, tuple[list[str], bool]]:
+            """指定のみの件は、要約とタグを変えずに記録する。"""
+            taken: list[str] = []
+            changed = thread
+            if not feedback_only:
+                changed, taken = update_thread(
+                    thread, summary=item.summary, tags=item.tags, take=item.take, at=at
+                )
+            updated = record(changed, item.feedback, taken)
+            return updated, (taken, has_pending_feedback(updated))
+
+        return _apply
+
     results = edit_threads(root, [(item.id, _edit(item)) for item in items])
-    return {"items": _result_rows([item.id for item in items], results, lambda taken: {"taken": taken})}
+    rows = _result_rows(
+        [item.id for item in items],
+        results,
+        lambda result: {"taken": result[0], "feedback_pending": result[1]},
+    )
+    return {"items": rows}
 
 
 def _start_staged(root: Path, now: NowFn = now_utc) -> Staged:

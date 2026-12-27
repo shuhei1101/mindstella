@@ -109,7 +109,7 @@ vars:
     type: object
     required: true
     description: まだ知らせていない移し替えの報告（無ければ None）
-    example: {not_carried: [{item: D-1, key: attrs, value: 社内}], provisional: []}
+    example: {not_carried: [{item: D-1, key: attrs, value: 社内}], provisional: [], kept_files: []}
     properties:
       not_carried:
         type: array
@@ -131,22 +131,33 @@ vars:
             file: {type: string, description: ファイル}
             key: {type: string, description: キー}
             value: {type: string, description: 入れた値}
+      kept_files:
+        type: array
+        description: 移し替えの対象にせずにそのまま残したファイル
+        items:
+          type: object
+          description: ファイル 1 件
+          properties:
+            path: {type: string, description: ワークスペースの直下からのパス}
+            reason: {type: string, description: 残した理由}
   until_seq:
     type: integer
     required: true
     description: 状況をまとめたときの changes.yaml の last_seq
     example: 7
-  rules:
+  session_prompts:
     type: array
     required: true
-    description: 毎回守らせる決まり（共通の決まりの後にワークスペースだけの決まり）
-    example: [{content: 話が済んだスレッドはクローズにする, note: null}]
+    description: セッションプロンプトごとの扱い（共通のファイルの後にワークスペースのファイル）
+    example: [{path: /home/u/.config/mindstella/session-prompts.md, status: inlined, reason: null, body: 話が済んだスレッドはクローズにする}]
     items:
       type: object
-      description: 決まり 1 件
+      description: ファイル 1 件
       properties:
-        content: {type: string, description: 決まりの内容}
-        note: {type: string, description: 補足。無ければ null}
+        path: {type: string, description: 絶対パス}
+        status: {type: string, description: 扱い, enum: [inlined, referenced, unreadable]}
+        reason: {type: string, description: 読み込めない理由。ほかは null}
+        body: {type: string, description: 本文。status が inlined のときだけ文字列}
   compact_docs:
     type: array
     required: true
@@ -167,8 +178,8 @@ parts:
         text: |-
           これは MindStella のセッションです。利用者はこのセッションのターミナルを見ず、質問・確認・知らせは記録とプレビューのスレッドで受け取ります。
           記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローにあります。次は mindstella/startup を参照して先に進めます。
-          手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにし、利用者が既読で返信のないオープンのスレッドを 1 件ずつクローズにするか理由つきで残すか（`set_thread_status`）を決めてから呼びます。どちらかが残っていると拒まれます。
-          毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.md（ワークスペースルール）を mindstella/record の工程「ワークスペースルールを保守する」のとおり見直し、決まりを追記・修正・削除します。
+          手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにし、利用者が既読で返信のないオープンのスレッドを 1 件ずつクローズにするか理由つきで残すか（`set_thread_status`）を決め、指摘の登録漏れの確認が有効なワークスペースでは、取り込んだスレッドごとに指摘の登録（`feedback`）を指定してから呼びます。どれかが残っていると拒まれます。
+          毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.local.md（ローカルルール）を mindstella/record の工程「ローカルルールを保守する」のとおり見直し、決まりを追記・修正・削除します。直下の CLAUDE.md（ワークスペースルール）は全てのワークスペースに共通の原本へのリンクで、利用者に頼まれたときだけ、同じ工程のとおり原本を変更します。
           MCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp` を、時間切れを 600 秒（timeout: 600000）にして実行すると、このセッションの接続をやり直せます。
   - id: compact-reread
     when: "{{ trigger == 'compact' }}"
@@ -188,18 +199,16 @@ parts:
         text: |-
           常駐サーバーから再開の状況を取得できなかったため、取り込み待ちのコメントや変わった項目は含みません。
           取り込み待ちのコメントのスレッドは threads、利用者が案を選んだ検討事項は user_choices、前回参照した後に変わった項目は changes_since_read で取得してください。
-  - id: rules
-    when: "{{ rules | length > 0 }}"
+  - id: session-prompts
+    when: "{{ session_prompts | rejectattr('status', 'equalto', 'unreadable') | list | length > 0 }}"
     texts:
       - lang: ja
         text: |-
-          ## 必ず守ること
+          ## セッションプロンプト
+          {%- for prompt in session_prompts if prompt.status != "unreadable" %}
 
-          {% for rule in rules -%}
-
-          - {{ rule.content }}{{ "\n  " ~ rule.note if rule.note else "" }}
-
-          {% endfor %}
+          {% if prompt.status == "inlined" %}{{ prompt.body }}{% else %}- {{ prompt.path }}（長いため本文を入れていません。Read で参照してください）{% endif %}
+          {%- endfor %}
   - id: user-choices
     when: "{{ user_choices > 0 }}"
     texts:
@@ -258,7 +267,11 @@ parts:
           - 移せなかった値: {{ entry.item }} {{ entry.key }}: {{ entry.value }}
           {% endfor %}{% for entry in migration.provisional -%}
           - 仮の値を入れたキー: {{ entry.file }} {{ entry.key }}: {{ entry.value }}
-          {% endfor %}
+          {% endfor %}{% if migration.kept_files | default([]) | length > 0 %}
+          次のファイルは、移し替えの対象にせずにそのまま残しました。
+          {% for entry in migration.kept_files -%}
+          - {{ entry.path }}: {{ entry.reason }}
+          {% endfor %}{% endif %}
   - id: flow
     when: "{{ flow is not none }}"
     texts:

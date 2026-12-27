@@ -35,6 +35,7 @@ from kinds import SETTINGS_FILE, records_root
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
 from store import as_dict, as_list, is_dict, is_list, now_utc, workspace_lock
+from workspace_rule import link_workspace_rule
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -560,6 +561,8 @@ def create_session(
         # 生きていないのに同じ名前の tmux のセッションが残っている: 閉じてから作る
         if ctx.tmux.run(["has-session", "-t", f"={workspace_id}"])[0] == 0:
             ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+        # Claude Code が起動時に CLAUDE.md を読み込むため、ペインを作る前に原本へのリンクにする
+        link_workspace_rule(folder, workspace_id=workspace_id, repository=ctx.home.repository_path)
         try:
             _launch(ctx.tmux, workspace_id, folder, env, command, _exit_file(ctx, workspace_id))
             _wait_ready(ctx, workspace_id)
@@ -1153,6 +1156,9 @@ def _launch_again(
             )
         ),
     )
+    # Claude Code が起動時に CLAUDE.md を読み込むため、ペインを作る前に原本へのリンクにする
+    with ctx.locks.for_workspace(workspace_id):
+        link_workspace_rule(folder, workspace_id=workspace_id, repository=ctx.home.repository_path)
     try:
         _launch(ctx.tmux, workspace_id, folder, env, command, _exit_file(ctx, workspace_id))
         _wait_ready(ctx, workspace_id)

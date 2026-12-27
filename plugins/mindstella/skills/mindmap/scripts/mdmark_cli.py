@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -11,7 +12,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from mdmark_ref import MDMARK_NPM_PACKAGE
 
@@ -22,9 +23,6 @@ _logger = logging.getLogger(__name__)
 
 # 状態のフォルダの直下の、CLI をバージョンごとに配置するフォルダの名前
 CLI_DIR = "mdmark-cli"
-
-# npm の配布物が宣言しない、CLI の実行に要るパッケージ
-CLI_DEPENDENCIES = ("yaml@2.9.1", "esbuild@0.28.2")
 
 # mdmark の CLI が求める Node.js のメジャーバージョンの下限
 NODE_MIN_MAJOR = 24
@@ -40,6 +38,10 @@ UNUSED_VERSION_SEC = 86400
 
 # 取得したフォルダの中の、CLI の本体のパス
 _CLI_SCRIPT = Path("node_modules", MDMARK_NPM_PACKAGE, "dist", "cli.js")
+
+# 取得したフォルダの中の、mdmark の package.json のパスと、CLI を宣言する bin のキー
+_PACKAGE_JSON = Path("node_modules", MDMARK_NPM_PACKAGE, "package.json")
+_BIN_NAME = "mdmark"
 
 # `node --version` の出力
 _NODE_VERSION = re.compile(r"v(\d+)\.\d+\.\d+")
@@ -76,7 +78,7 @@ class CliIssue:
 
 
 class CliUnavailableError(Exception):
-    """`node`・`npm` のどちらかが無いか、Node.js が古く、この端末では CLI を使用できない。メッセージに理由を持つ。"""
+    """`node`・`npm` のどちらかが無いか、Node.js が古いか、取得したバージョンが CLI を宣言しない。メッセージに理由を持つ。"""
 
 
 class CliFailedError(Exception):
@@ -96,15 +98,39 @@ def prepare_cli(
     npm = _require_command("npm", which)
     _check_node_version(node, run)
     target = state_root / CLI_DIR / version
-    script = target / _CLI_SCRIPT
     current = now()
     # 取得済み: フォルダの更新日時を最後の使用にする
-    if script.is_file():
+    if (target / _PACKAGE_JSON).is_file():
         os.utime(target, (current, current))
     else:
         _install(target, npm, run=run)
         _remove_unused(target.parent, keep=version, now=current)
-    return MdmarkCli(node=node, script=script)
+    # CLI を宣言しない: 取得したフォルダを残し、次の呼び出しで取得し直さない
+    if not _declares_cli(target):
+        msg = (
+            f"mdmark v{version} は CLI を宣言していないため点検できません"
+            "（設定の mdmark.version に latest を指定すると点検できます）"
+        )
+        raise CliUnavailableError(msg)
+    return MdmarkCli(node=node, script=target / _CLI_SCRIPT)
+
+
+def _declares_cli(folder: Path) -> bool:
+    """取得したフォルダの mdmark の package.json が、CLI を宣言するかを返却する。"""
+    try:
+        package = cast("object", json.loads((folder / _PACKAGE_JSON).read_text(encoding="utf-8")))
+    except (OSError, ValueError) as error:
+        raise _package_unreadable(str(error)) from error
+    if not isinstance(package, dict):
+        reason = "最上位がオブジェクトではありません"
+        raise _package_unreadable(reason)
+    declared = cast("dict[str, object]", package).get("bin")
+    return isinstance(declared, dict) and _BIN_NAME in declared
+
+
+def _package_unreadable(reason: str) -> CliFailedError:
+    """package.json を参照できない失敗を作る。"""
+    return _install_failed(f"package.json を参照できません（{reason}）")
 
 
 def _require_command(name: str, which: Callable[[str], str | None]) -> str:
@@ -154,8 +180,8 @@ def _install(target: Path, npm: str, *, run: Callable[..., subprocess.CompletedP
         _run_install(temp, npm, target.name, run)
         temp.rename(target)
     except OSError as error:
-        # 改名先に CLI がある: 取得の間にほかの呼び出しが配置したものを使用する
-        if not (target / _CLI_SCRIPT).is_file():
+        # 改名先に配置済み: 取得の間にほかの呼び出しが配置したものを使用する
+        if not (target / _PACKAGE_JSON).is_file():
             raise _install_failed(str(error)) from error
     finally:
         # 改名できていれば、一時のフォルダは無い
@@ -179,7 +205,6 @@ def _run_install(
                 "--no-fund",
                 "--",
                 f"{MDMARK_NPM_PACKAGE}@{version}",
-                *CLI_DEPENDENCIES,
             ],
             capture_output=True,
             text=True,
@@ -193,8 +218,11 @@ def _run_install(
         raise _install_failed(reason) from error
     if result.returncode != 0:
         raise _install_failed(_last_line(result.stderr) or f"終了コード {result.returncode}")
-    # 配布物の構成が変わった
-    if not (temp / _CLI_SCRIPT).is_file():
+    # 配布物の構成が変わった（CLI を宣言しないバージョンは、本体が無くても取得できたものとして扱う）
+    if not (temp / _PACKAGE_JSON).is_file():
+        reason = f"{_PACKAGE_JSON.as_posix()} がありません"
+        raise _install_failed(reason)
+    if _declares_cli(temp) and not (temp / _CLI_SCRIPT).is_file():
         reason = f"{_CLI_SCRIPT.as_posix()} がありません"
         raise _install_failed(reason)
 

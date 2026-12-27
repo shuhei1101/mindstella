@@ -23,6 +23,21 @@ class AdoptItem(_ToolItem):
     key: str = Field(description="採用する案の記号")
 
 
+class FeedbackItem(_ToolItem):
+    """`reply`・`set_thread_status`・`update_thread` の件の `feedback`。"""
+
+    status: Literal["registered", "none"] = Field(
+        description="registered は指摘をタスクに登録した、none は登録する指摘が無い"
+    )
+    tasks: list[str] | None = Field(
+        default=None, description="登録したタスクの ID（1 件以上で重ならない）。registered では必須で、none では指定できない"
+    )
+
+
+# 件の feedback の説明
+_FEEDBACK_DESCRIPTION = "取り込んだ利用者の書き込みの指摘を、タスクに登録したかの指定。省くと指定しない"
+
+
 class ReplyItem(_ToolItem):
     """`reply` の `items` の 1 件。"""
 
@@ -33,6 +48,7 @@ class ReplyItem(_ToolItem):
         default=True,
         description="真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする",
     )
+    feedback: FeedbackItem | None = Field(default=None, description=_FEEDBACK_DESCRIPTION)
 
 
 class StatusItem(_ToolItem):
@@ -49,6 +65,7 @@ class StatusItem(_ToolItem):
         default=False,
         description="真なら状態を変える前に、既読にした取り込んでいない利用者の書き込みを取り込み済みにする",
     )
+    feedback: FeedbackItem | None = Field(default=None, description=_FEEDBACK_DESCRIPTION)
 
 
 class UpdateItem(_ToolItem):
@@ -63,3 +80,4 @@ class UpdateItem(_ToolItem):
         default=False,
         description="真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする",
     )
+    feedback: FeedbackItem | None = Field(default=None, description=_FEEDBACK_DESCRIPTION)
