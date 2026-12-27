@@ -94,3 +94,26 @@ def test_wait_when_failed() -> None:
         gate.wait("A")
     assert (caught.value.status, caught.value.stage) == (409, "migration")
     assert caught.value.detail == "記録の移し替えに失敗しています: 手順 9 に失敗しました"
+
+
+@pytest.mark.parametrize(
+    ("change", "workspace_id", "expected"),
+    [
+        pytest.param(lambda _gate: None, "A", False, id="armed"),
+        pytest.param(lambda gate: gate.finish("A"), "A", True, id="finished"),
+        pytest.param(lambda gate: gate.fail("A", "手順 9 に失敗しました"), "A", False, id="failed"),
+        pytest.param(lambda _gate: None, "B", True, id="unknown"),
+    ],
+)
+def test_is_ready(
+    change: Callable[[MigrationGate], object], workspace_id: str, *, expected: bool
+) -> None:
+    """待たずに状態を返却する（正常系）。"""
+    # 準備
+    gate = MigrationGate()
+    gate.arm(["A"])
+    change(gate)
+    # 実行
+    result = gate.is_ready(workspace_id)
+    # 検証
+    assert result is expected

@@ -1265,6 +1265,38 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/ids.py
     type: tests
+- path: unit/scripts/test_input_records.py
+  name: 入力の状況の記録の単体テスト
+  description: input_records.py（取り込んでいない送信と、入力の状況の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:入力
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/input_records.py
+    type: tests
+- path: unit/scripts/test_input_watch.py
+  name: 動いていないセッションの見回りの単体テスト
+  description: input_watch.py（動いていないセッションの見回り）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:入力
+  - topic:セッション
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/input_watch.py
+    type: tests
+- path: unit/scripts/test_response_state.py
+  name: 応答の途中の判定の単体テスト
+  description: response_state.py（応答の途中の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:入力
+  - topic:セッション
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    type: tests
 - path: unit/scripts/test_inject_session.py
   name: セッションの値の注入の単体テスト
   description: inject_session.py（PreToolUse のフックでツールの引数 session にセッションの値を入れる）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

@@ -15,6 +15,7 @@ import notify
 from notify import HookFailure, HookKind
 
 if TYPE_CHECKING:
+    import threading
     from collections.abc import Callable
     from pathlib import Path
 
@@ -545,3 +546,62 @@ def test_notify_migration_failed_when_not_configured() -> None:
     # 検証
     assert thread is None
     assert sent == []
+
+
+@pytest.mark.parametrize(
+    ("reason", "text"),
+    [
+        pytest.param("draft", "入力欄に書きかけの文がある", id="draft"),
+        pytest.param("dialog", "入力できない画面が開いている", id="dialog"),
+        pytest.param("input_failed", "端末へ入力できない", id="input_failed"),
+        pytest.param("not_taken", "入力してもコメントを取り込まない", id="not_taken"),
+    ],
+)
+def test_build_blocked_content(reason: notify.BlockedReason, text: str) -> None:
+    """理由ごとの文言と URL の 2 行（正常系）。"""
+    # 実行
+    content = notify.build_blocked_content("家計簿", reason, PAGE_URL)
+    # 検証
+    assert content == f"家計簿: 送信したコメントを処理できません（{text}）\n{PAGE_URL}"
+
+
+@pytest.mark.parametrize(
+    ("configured", "expected", "logs"),
+    [
+        pytest.param(
+            True,
+            [(WEBHOOK_URL, f"家計簿: 送信したコメントを処理できません（端末へ入力できない）\n{PAGE_URL}")],
+            0,
+            id="configured",
+        ),
+        pytest.param(False, [], 1, id="not_configured"),
+    ],
+)
+def test_notify_blocked(
+    webhook_file: Path,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    configured: bool,
+    expected: list[tuple[str, str]],
+    logs: int,
+) -> None:
+    """設定があれば 1 回送信する（正常系）。"""
+    # 準備
+    sent: list[tuple[str, str]] = []
+    environ = {True: {"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)}, False: {}}[configured]
+    caplog.set_level(logging.WARNING, logger="mindstella.notify")
+    # 実行
+    thread = notify.notify_blocked(
+        WORKSPACE_ID, "input_failed", lambda: ("家計簿", PAGE_URL), environ=environ, send=_recording_send(sent)
+    )
+    _join(thread)
+    # 検証
+    assert (thread is not None) is configured
+    assert sent == expected
+    assert len([record for record in caplog.records if "input_failed" in record.getMessage()]) == logs
+
+
+def _join(thread: threading.Thread | None) -> None:
+    """送信するスレッドの終了を待つ（スレッドが無ければ待たない）。"""
+    if thread is not None:
+        thread.join(timeout=5)
