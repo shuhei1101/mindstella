@@ -1,0 +1,37 @@
+# commit: 956cbfaa40d148d59706265fdeebd3b2d815b281
+
+$ ruff check plugins tests tools
+All checks passed!
+exit=0
+
+$ basedpyright --writebaseline --baselinefile {ベースラインのコピー}（続けて .basedpyright/baseline.json と比較）
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+exit=0
+diff exit=0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 81 files, 393 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+exit=0
+
+# 画面のコードを変更していないため、typecheck・ESLint・Stylelint は再実行していない
