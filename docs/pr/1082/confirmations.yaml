@@ -23,3 +23,13 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062450166
+  - topic: 端末の外部から開いた画面での、ワークスペースの外部にある CLAUDE.md の編集
+    decision: 端末の外部から開いた画面でも、全てのファイルを編集できる。使い方のページに、認証が必要なことと理由を記載する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062647201
+  - topic: 全てのファイルを編集の対象にしたことに伴う、画面の文言 4 件
+    decision: ほかのワークスペースへの影響・Git にコミットされないこと・書き込む権限が無いこと・保存待ちの件数の 4 件を、提示した文言で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1082#discussion_r5062648223

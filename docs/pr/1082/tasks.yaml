@@ -39,7 +39,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T18:33:48.535961+00:00'
   - process: モック作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:21:23.948036+00:00'
   - process: データ設計
     status: todo
     note: '着手の条件: PR #1076 がマージされ、base を取り込んだ後に、先送りした 8 件のシナリオの変更がレビューに合格している'
