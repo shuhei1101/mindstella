@@ -16,7 +16,7 @@ const LONG_FOLDER = "very-long-folder-name-without-any-breaks-";
 const OVER_FOLDER = LONG_FOLDER.repeat(6);
 
 const meta = {
-  title: "Settings/ClaudeMdScreen",
+  title: "Features/Settings/ClaudeMdScreen",
   component: ClaudeMdScreen,
   parameters: { layout: "fullscreen" },
   args: { selectedId: null, onOpen: fn() },
