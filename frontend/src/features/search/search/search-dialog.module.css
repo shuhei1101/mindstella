@@ -43,6 +43,12 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* 見出しの直後の行: 表示範囲に入れるときに、見出しの高さ（上の余白と 1 行の高さ）も入れる */
+.groupLabel + .filterOption,
+.groupLabel + .hit {
+  scroll-margin-top: calc(rem(8px) + var(--mantine-font-size-xs) / .75);
+}
+
 .filterIcon {
   flex: none;
   color: var(--mantine-color-mark);
@@ -87,6 +93,7 @@
 }
 
 .kind {
+  flex: none;
   border-radius: calc(infinity * 1rem);
   background-color: var(--mantine-color-muted);
   padding-inline: rem(6px);

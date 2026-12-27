@@ -1,0 +1,423 @@
+# 修正前の画面（develop 5d979ac1 のビルドの出力）に、この PR の結合テストを適用した結果
+$ pytest -v -n 3 --dist load tests/integration/preview/test_spa_search_screen.py -k "combobox or retained_state or result_scroll or kind_label"
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 3/3 workers
+3 workers [11 items]
+
+scheduling tests via LoadScheduling
+
+tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_query_changed[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_arrow[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-empty] 
+[gw1] [  9%] FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_query_changed[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_rerendered[chromium] 
+[gw2] [ 18%] FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_arrow[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_edge[chromium-first] 
+[gw1] [ 27%] PASSED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_rerendered[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_result_scrollable_region[chromium] 
+[gw2] [ 36%] FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_edge[chromium-first] 
+tests/integration/preview/test_spa_search_screen.py::test_result_kind_label_when_long_title[chromium] 
+[gw1] [ 45%] FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scrollable_region[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-no_hit] 
+[gw2] [ 54%] FAILED tests/integration/preview/test_spa_search_screen.py::test_result_kind_label_when_long_title[chromium] 
+tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_edge[chromium-last] 
+[gw2] [ 63%] FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_edge[chromium-last] 
+[gw0] [ 72%] FAILED tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-empty] 
+tests/integration/preview/test_spa_search_screen.py::test_query_retained_state[chromium] 
+[gw1] [ 81%] FAILED tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-no_hit] 
+tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-hits] 
+[gw1] [ 90%] FAILED tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-hits] 
+[gw0] [100%] FAILED tests/integration/preview/test_spa_search_screen.py::test_query_retained_state[chromium] 
+
+=================================== FAILURES ===================================
+_______________ test_result_scroll_when_query_changed[chromium] ________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+write_preview = <function write_preview.<locals>._write at 0x7a8f0ff1ee50>
+make_item = <function make_item.<locals>._make at 0x7a8f0ff1f060>
+page = <Page url='http://127.0.0.1:28867/w/mindstella-workspace-b50963/?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>
+
+    def test_result_scroll_when_query_changed(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """一覧をスクロールした後に検索の言葉を変えると、選択を先頭の行に戻し、見出しと先頭の行を表示範囲に入れる（正常系）。"""
+        # 準備
+        open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
+        expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
+        _press_and_list_hidden(page, "ArrowDown", 40)
+>       assert as_float(cast("object", page.evaluate(SCROLL_TOP_SCRIPT))) > 0
+E       assert 0 > 0
+E        +  where 0 = as_float(0)
+E        +    where 0 = cast('object', 0)
+E        +      where 0 = evaluate("() => document.querySelector('#search-results').scrollTop")
+E        +        where evaluate = <Page url='http://127.0.0.1:28867/w/mindstella-workspace-b50963/?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>.evaluate
+
+tests/integration/preview/test_spa_search_screen.py:504: AssertionError
+___________________ test_result_scroll_when_arrow[chromium] ____________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+write_preview = <function write_preview.<locals>._write at 0x7a0668312e50>
+make_item = <function make_item.<locals>._make at 0x7a0668313060>
+page = <Page url='http://127.0.0.1:29170/w/mindstella-workspace-122123/?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>
+
+    def test_result_scroll_when_arrow(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """上下の矢印を押すたびに、選択中の候補・項目の全体と、見出しの直後の行ではその見出しを、一覧の表示範囲に入れる（正常系）。"""
+        # 準備
+        open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
+        expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
+        # 実行（最後の項目まで下へ移る）
+        hidden_down = _press_and_list_hidden(page, "ArrowDown", MOVES_TO_LAST)
+        last, _ = _selected_overflow(page)
+        # 実行（先頭の候補まで上へ戻る）
+        hidden_up = _press_and_list_hidden(page, "ArrowUp", MOVES_TO_LAST)
+        first, _ = _selected_overflow(page)
+        # 検証
+>       assert (hidden_down, hidden_up) == ([], [])
+E       AssertionError: assert (['search-fil...t-T-53', ...]) == ([], [])
+E         
+E         At index 0 diff: ['search-filter-tags-保存先23', 'search-filter-tags-保存先24', 'search-filter-tags-保存先25', 'search-filter-tags-保存先26', 'search-filter-tags-保存先27', 'search-filter-tags-保存先28', 'search-filter-tags-保存先29', 'search-filter-tags-保存先3', 'search-filter-tags-保存先30', 'search-filter-tags-保存先4', 'search-filter-tags-保存先5', 'search-filter-tags-保存先6', 'search-filter-tags-保存先7', 'search-filter-tags-保存先8', 'search-filter-tags-保存先9', 'search-hit-T-1', 'search-hit-T-2', 'search-hit-T-3', 'search-hit-T-4', 'search-hit-T-5', 'search-hit-T-6', 'search-hit-T-7', 'search-hit-T-8', 'search-hit-T-9', 'sear...
+E         
+E         ...Full output truncated (159 lines hidden), use '-vv' to show
+
+tests/integration/preview/test_spa_search_screen.py:462: AssertionError
+_________________ test_result_scroll_when_edge[chromium-first] _________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+write_preview = <function write_preview.<locals>._write at 0x7a06625299b0>
+make_item = <function make_item.<locals>._make at 0x7a06625297a0>
+page = <Page url='http://127.0.0.1:29170/w/mindstella-workspace-245eca/?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>
+moves = 0, scrolled_top = 900, key = 'ArrowUp'
+selected = 'search-filter-tags-保存先1'
+
+    @pytest.mark.parametrize(
+        ("moves", "scrolled_top", "key", "selected"),
+        [
+            pytest.param(0, 900, "ArrowUp", "search-filter-tags-保存先1", id="first"),
+            pytest.param(MOVES_TO_LAST, 0, "ArrowDown", "search-hit-T-59", id="last"),
+        ],
+    )
+    def test_result_scroll_when_edge(
+        write_preview: WritePreview,
+        make_item: MakeItem,
+        page: Page,
+        moves: int,
+        scrolled_top: int,
+        key: str,
+        selected: str,
+    ) -> None:
+        """端の行が見えない位置へスクロールした後に、選択が変わらない向きの矢印を押しても、選択中の行を表示範囲に入れる（正常系）。"""
+        # 準備（端の行を選択し、その行が見えない位置へスクロールする）
+        open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
+        expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
+        _press_and_list_hidden(page, "ArrowDown", moves)
+        assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, scrolled_top))) == scrolled_top
+        assert _selected_overflow(page)[1] > SCROLL_TOLERANCE_PX
+        # 実行
+        hidden = _press_and_list_hidden(page, key, 1)
+        # 検証
+>       assert hidden == []
+E       AssertionError: assert ['search-filter-tags-保存先1'] == []
+E         
+E         Left contains one more item: 'search-filter-tags-保存先1'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     'search-filter-tags-保存先1',
+E         + ]
+
+tests/integration/preview/test_spa_search_screen.py:494: AssertionError
+___________________ test_result_scrollable_region[chromium] ____________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+write_preview = <function write_preview.<locals>._write at 0x7a8f0f6be350>
+make_item = <function make_item.<locals>._make at 0x7a8f0f6bdbc0>
+page = <Page url='http://127.0.0.1:28867/w/mindstella-workspace-1df189/?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>
+
+    def test_result_scrollable_region(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """一覧の高さに収まらない件数の結果でも、キーボードで移動できないスクロール領域の違反を出さない（正常系）。"""
+        # 準備・実行
+        open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
+        expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
+        # 検証（一覧がスクロールできる状態で確認する）
+        assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, 900))) == 900
+>       assert axe_rule_results(page, '[role="dialog"]', "scrollable-region-focusable")["violations"] == []
+E       AssertionError: assert ['#search-results'] == []
+E         
+E         Left contains one more item: '#search-results'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     '#search-results',
+E         + ]
+
+tests/integration/preview/test_spa_search_screen.py:540: AssertionError
+_______________ test_result_kind_label_when_long_title[chromium] _______________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+write_preview = <function write_preview.<locals>._write at 0x7a0662529b10>
+make_item = <function make_item.<locals>._make at 0x7a0669898bf0>
+page = <Page url='http://127.0.0.1:29170/w/mindstella-workspace-3fd576/?search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>
+
+    def test_result_kind_label_when_long_title(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """折り返す長いタイトルの行でも、種類の札を折り返さない（正常系）。"""
+        # 準備
+        url = write_preview(
+            make_item("T-1", title="保存先の整理"),
+            make_item("T-2", title="保存先の整理について、とても長いタイトルのとても長いタイトルのとても長いタイトルのとても長いタイトルのとても長いタイトルの作業"),
+        )
+        # 実行
+        open_spa(page, url, "?search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88")
+        # 検証
+        options = _dialog(page).get_by_role("option")
+        short = options.filter(has_text="T-1").get_by_text("タスク", exact=True).bounding_box()
+        long = options.filter(has_text="T-2").get_by_text("タスク", exact=True).bounding_box()
+        assert short is not None
+        assert long is not None
+>       assert (long["width"], long["height"]) == (short["width"], short["height"])
+E       AssertionError: assert (29.015625, 47.953125) == (48, 15.984375)
+E         
+E         At index 0 diff: 29.015625 != 48
+E         
+E         Full diff:
+E           (
+E         -     48,
+E         -     15.984375,...
+E         
+E         ...Full output truncated (3 lines hidden), use '-vv' to show
+
+tests/integration/preview/test_spa_search_screen.py:558: AssertionError
+_________________ test_result_scroll_when_edge[chromium-last] __________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+write_preview = <function write_preview.<locals>._write at 0x7a06698c4ca0>
+make_item = <function make_item.<locals>._make at 0x7a06698364b0>
+page = <Page url='http://127.0.0.1:29170/w/mindstella-workspace-4e67ac/?tab=tasks&search=1&q=%E4%BF%9D%E5%AD%98%E5%85%88'>
+moves = 88, scrolled_top = 0, key = 'ArrowDown', selected = 'search-hit-T-59'
+
+    @pytest.mark.parametrize(
+        ("moves", "scrolled_top", "key", "selected"),
+        [
+            pytest.param(0, 900, "ArrowUp", "search-filter-tags-保存先1", id="first"),
+            pytest.param(MOVES_TO_LAST, 0, "ArrowDown", "search-hit-T-59", id="last"),
+        ],
+    )
+    def test_result_scroll_when_edge(
+        write_preview: WritePreview,
+        make_item: MakeItem,
+        page: Page,
+        moves: int,
+        scrolled_top: int,
+        key: str,
+        selected: str,
+    ) -> None:
+        """端の行が見えない位置へスクロールした後に、選択が変わらない向きの矢印を押しても、選択中の行を表示範囲に入れる（正常系）。"""
+        # 準備（端の行を選択し、その行が見えない位置へスクロールする）
+        open_spa(page, write_preview(*_overflow_items(make_item)), OVERFLOW_SEARCH)
+        expect(_dialog(page).get_by_role("option")).to_have_count(OPTION_COUNT)
+        _press_and_list_hidden(page, "ArrowDown", moves)
+        assert as_float(cast("object", page.evaluate(SET_SCROLL_SCRIPT, scrolled_top))) == scrolled_top
+        assert _selected_overflow(page)[1] > SCROLL_TOLERANCE_PX
+        # 実行
+        hidden = _press_and_list_hidden(page, key, 1)
+        # 検証
+>       assert hidden == []
+E       AssertionError: assert ['search-hit-T-59'] == []
+E         
+E         Left contains one more item: 'search-hit-T-59'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     'search-hit-T-59',
+E         + ]
+
+tests/integration/preview/test_spa_search_screen.py:494: AssertionError
+_____________________ test_query_combobox[chromium-empty] ______________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28564/w/mindstella-workspace-cd849a/?tab=tasks&search=1'>
+spa_preview = 'http://127.0.0.1:28564/w/mindstella-workspace-cd849a/'
+search = '?tab=tasks&search=1', expanded = 'false'
+
+    @pytest.mark.parametrize(
+        ("search", "expanded"),
+        [
+            pytest.param("?tab=tasks&search=1", "false", id="empty"),
+            pytest.param("?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89", "false", id="no_hit"),
+            pytest.param("?tab=tasks&search=1&q=D-1", "true", id="hits"),
+        ],
+    )
+    def test_query_combobox(page: Page, spa_preview: str, search: str, expanded: str) -> None:
+        """検索の言葉を combobox の役割で読み上げ、`aria-expanded` を listbox を描く間のみ `true` にする（正常系）。"""
+        # 準備・実行
+        open_spa(page, spa_preview, search)
+        # 検証
+        field = page.get_by_role("combobox", name="検索キーワード")
+>       expect(field).to_have_attribute("aria-autocomplete", "list")
+E       AssertionError: Locator expected to have attribute 'list'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_have_attribute" get_by_role("combobox", name="検索キーワード") with timeout 5000ms
+E         - waiting for get_by_role("combobox", name="検索キーワード")
+E       
+E       Aria snapshot:
+E       - dialog "すべての項目を検索":
+E         - heading "すべての項目を検索" [level=2]
+E         - textbox "検索キーワード":
+E           - /placeholder: ID・タイトル・本文で検索
+E         - button "検索を閉じる"
+E         - status: ID・タイトル・本文で、すべての項目を検索します。
+
+tests/integration/preview/test_spa_search_screen.py:417: AssertionError
+_____________________ test_query_combobox[chromium-no_hit] _____________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28867/w/mindstella-workspace-043990/?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89'>
+spa_preview = 'http://127.0.0.1:28867/w/mindstella-workspace-043990/'
+search = '?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89'
+expanded = 'false'
+
+    @pytest.mark.parametrize(
+        ("search", "expanded"),
+        [
+            pytest.param("?tab=tasks&search=1", "false", id="empty"),
+            pytest.param("?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89", "false", id="no_hit"),
+            pytest.param("?tab=tasks&search=1&q=D-1", "true", id="hits"),
+        ],
+    )
+    def test_query_combobox(page: Page, spa_preview: str, search: str, expanded: str) -> None:
+        """検索の言葉を combobox の役割で読み上げ、`aria-expanded` を listbox を描く間のみ `true` にする（正常系）。"""
+        # 準備・実行
+        open_spa(page, spa_preview, search)
+        # 検証
+        field = page.get_by_role("combobox", name="検索キーワード")
+>       expect(field).to_have_attribute("aria-autocomplete", "list")
+E       AssertionError: Locator expected to have attribute 'list'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_have_attribute" get_by_role("combobox", name="検索キーワード") with timeout 5000ms
+E         - waiting for get_by_role("combobox", name="検索キーワード")
+E       
+E       Aria snapshot:
+E       - dialog "すべての項目を検索":
+E         - heading "すべての項目を検索" [level=2]
+E         - textbox "検索キーワード":
+E           - /placeholder: ID・タイトル・本文で検索
+E           - text: 無い言葉
+E         - button "検索を閉じる"
+E         - status: 該当する項目はありません。別の条件を試してください。
+
+tests/integration/preview/test_spa_search_screen.py:417: AssertionError
+______________________ test_query_combobox[chromium-hits] ______________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28867/w/mindstella-workspace-3f681c/?tab=tasks&search=1&q=D-1'>
+spa_preview = 'http://127.0.0.1:28867/w/mindstella-workspace-3f681c/'
+search = '?tab=tasks&search=1&q=D-1', expanded = 'true'
+
+    @pytest.mark.parametrize(
+        ("search", "expanded"),
+        [
+            pytest.param("?tab=tasks&search=1", "false", id="empty"),
+            pytest.param("?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89", "false", id="no_hit"),
+            pytest.param("?tab=tasks&search=1&q=D-1", "true", id="hits"),
+        ],
+    )
+    def test_query_combobox(page: Page, spa_preview: str, search: str, expanded: str) -> None:
+        """検索の言葉を combobox の役割で読み上げ、`aria-expanded` を listbox を描く間のみ `true` にする（正常系）。"""
+        # 準備・実行
+        open_spa(page, spa_preview, search)
+        # 検証
+        field = page.get_by_role("combobox", name="検索キーワード")
+>       expect(field).to_have_attribute("aria-autocomplete", "list")
+E       AssertionError: Locator expected to have attribute 'list'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_have_attribute" get_by_role("combobox", name="検索キーワード") with timeout 5000ms
+E         - waiting for get_by_role("combobox", name="検索キーワード")
+E       
+E       Aria snapshot:
+E       - dialog "すべての項目を検索":
+E         - heading "すべての項目を検索" [level=2]
+E         - textbox "検索キーワード":
+E           - /placeholder: ID・タイトル・本文で検索
+E           - text: D-1
+E         - button "検索を閉じる"
+E         - listbox "検索の結果":
+E           - group "完全に一致":
+E             - option "D-1 記録の形 検討事項" [selected]
+
+tests/integration/preview/test_spa_search_screen.py:417: AssertionError
+_____________________ test_query_retained_state[chromium] ______________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-search-scroll-selection/.venv/bin/python
+
+page = <Page url='http://127.0.0.1:28564/w/mindstella-workspace-f8a1f2/?tab=tasks&search=1'>
+spa_preview = 'http://127.0.0.1:28564/w/mindstella-workspace-f8a1f2/'
+
+    def test_query_retained_state(page: Page, spa_preview: str) -> None:
+        """検索の言葉は、再読み込み・項目を開いた後の戻る・同じ URL を別のタブで開く操作で、URL の `q` から復元する（正常系）。"""
+        # 準備（タスクの画面で、別の種類の D-2 がヒットする言葉を入力する）
+        open_spa(page, spa_preview, "?tab=tasks&search=1")
+        field = page.get_by_role("combobox", name="検索キーワード")
+>       field.fill("画面の幅")
+
+tests/integration/preview/test_spa_search_screen.py:428: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:18398: in fill
+    self._sync(
+.venv/lib/python3.14/site-packages/playwright/_impl/_locator.py:219: in fill
+    return await self._frame.fill(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:637: in fill
+    await self._fill(**locals_to_params(locals()))
+.venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:649: in _fill
+    await self._channel.send("fill", self._timeout, locals_to_params(locals()))
+.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x76e1018ac980>
+cb = <function Channel.send.<locals>.<lambda> at 0x76e1003db1c0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.fill: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for get_by_role("combobox", name="検索キーワード")
+
+.venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_query_changed[chromium]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_arrow[chromium]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_edge[chromium-first]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scrollable_region[chromium]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_result_kind_label_when_long_title[chromium]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_result_scroll_when_edge[chromium-last]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-empty]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-no_hit]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_query_combobox[chromium-hits]
+FAILED tests/integration/preview/test_spa_search_screen.py::test_query_retained_state[chromium]
+======================== 10 failed, 1 passed in 39.43s =========================
