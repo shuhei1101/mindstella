@@ -214,7 +214,7 @@ use_cases:
 scope_out:
   - item: aituber の手順書（指摘のタスクを未着手で追加する定め）の変更
     reason: 別のリポジトリ（shuhei1101/aituber）の作業。指摘のタスクを保留で追加させる方法に決定したため、aituber の手順書の変更が必要。未着手のままだと、検査を有効にしたワークスペースで、未完了のタスクの検査が commit を拒否する。今回の検査の追加を前提にするため、マージ提案の前に起票する
-    plan: to_file
+    plan: shuhei1101/aituber#849
   - item: MCP サーバーの設計書と説明文の YAML の新規作成
     reason: 既存の MCP ツールへの引数の追加のみで、要望に移行を含まない
     plan: '#656'
