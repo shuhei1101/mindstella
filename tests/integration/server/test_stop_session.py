@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
 import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
 
+from claude_pane_fixtures import started_at
 from json_values import as_dict, as_dicts
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld, wait_until
@@ -21,7 +23,7 @@ from .pane_claude_helpers import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from workspace_fixtures import McpServer
@@ -247,3 +249,58 @@ def test_normal_when_start_hook_missing(session_world: SessionWorld) -> None:
     [(text, at)] = entered
     assert text == "/exit"
     assert at > finished_at
+
+
+@pytest.fixture
+def child_claude() -> Iterator[dict[str, object]]:
+    """子の Claude の代わりの動作中のプロセスを起動し、その出来事が持つ値を返却して、テストの後で止める。"""
+    process = subprocess.Popen(["sleep", "300"])
+    yield {"claude_session_id": "c-child", "pid": process.pid, "pid_started_at": started_at(process.pid)}
+    process.kill()
+    process.wait()
+
+
+def test_normal_when_child_claude_ended_before_response(
+    session_world: SessionWorld, child_claude: dict[str, object]
+) -> None:
+    """子の Claude の SessionEnd では待ちを終えず、起動元の応答の終わりを待ってから止める（正常系）。"""
+    # 準備（最初の入力から 3 秒後に応答を始め、その 1 秒後に終える）
+    world = session_world
+    install_screen_claude(world, PaneView(answer="respond", answer_delay=3.0, answer_sec=1.0))
+    world.start()
+    workspace_id, session_id = _running(world)
+    claude = PaneClaude(world=world, workspace_id=workspace_id, session_id=session_id)
+    wait_until(claude.entered)
+    # 実行
+    ignored = world.api(
+        "POST", f"/_admin/sessions/{session_id}/events", {"event": "session_end", "reason": "other", **child_claude}
+    )
+    accepted = _stop(world, claude)
+    before_response = world.read_session(workspace_id)
+    exited = wait_until(lambda: [at for text, at in claude.entered() if text == "/exit"])
+    # 検証
+    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert accepted == 202
+    assert before_response is not None
+    assert before_response["responding"] is False
+    [stopped_at] = claude.stopped()
+    assert exited[0] > stopped_at
+
+
+def test_normal_when_child_claude_started_while_idle(
+    session_world: SessionWorld, child_claude: dict[str, object]
+) -> None:
+    """子の Claude の SessionStart では待ちを始めず、すぐに止める（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id, session_id = _running(world)
+    # 実行
+    ignored = world.api(
+        "POST", f"/_admin/sessions/{session_id}/events", {"event": "session_start", "source": "startup", **child_claude}
+    )
+    status, _body = world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
+    # 検証
+    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert status == 202
+    wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)
