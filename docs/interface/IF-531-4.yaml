@@ -65,7 +65,7 @@ constraints:
   - item: 停止の通知
     constraint: 止めるスレッドが停止済みを記録したとき、書き換える前が `stopping`・`stopped`（SessionEnd が先に記録した）・`crashed`（停止の途中に落ちたことの検知が先に記録した）なら『停止の通知』を `force` が偽なら `stop_requested`、真なら `force_stopped` で呼ぶ。止める間に失敗して `crashed` に戻したときは、戻す前の生死の判定が `stopping` から `crashed` にしていても `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
   - item: 応答の途中の判定
-    constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）の `Enter` を送信する直前から、`prompt_submit` か、起動でない `session_start`（`source` が `startup`・`resume` 以外）か、`session_end` が届くまでの間。起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
+    constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）の `Enter` を送信する直前から、`prompt_submit` か、起動でない `session_start`（`source` が `startup`・`resume` 以外）か、`session_end` が届くまでの間。起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。子の Claude の出来事（『MindStella のセッションの出来事の受け取り』の制約「子の Claude の判定」）では、始めることも終えることもしない。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
     decided_by: NFR-489-1#requirements[応答の始まりを待つ上限]
     notes: ② は常駐サーバーのメモリに `time.monotonic()` の時刻で持つ。端末の時計は巻き戻ることがある。`/mcp reconnect all` と `/exit` は応答を始めないため、② に含めない。③ は、応答の途中に送信して待ち行列に入った入力の応答のため。利用者が前の応答を割り込みで止めると、待ち行列の入力の応答が始まるが、UserPromptSubmit は待ち行列に入った時点で実行済みで、始まりのフックが届かない。この間、応答中の表示は途切れない（2.1.358 で確認した）
   - item: 応答中の表示の判別
@@ -243,6 +243,69 @@ flows:
     expected:
       - '`/exit` が Stop の後に貼られている'
     test: test_normal_when_start_hook_missing
+  - name: 正常系（応答の始まりを待つ間に子の Claude が終了する）
+    summary: 子の Claude の SessionEnd では待ちを終えず、起動元の応答の終わりを待ってから止める
+    setup:
+      - name: Mock
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。最初の入力を受けてから、遅れて UserPromptSubmit を叩き、その後に Stop を叩く
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 子の Claude
+        description: 偽の Claude Code と別の、動作中のプロセスの PID を持つ SessionEnd の出来事
+        notes: 最初の入力の後、起動元の UserPromptSubmit の前に送信する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+        participant EV as フックのエンドポイント
+
+        API->>CC: 最初の入力を貼る
+        クライアント->>EV: SessionEnd（子の Claude の PID）
+        クライアント->>API: DELETE
+        API-->>クライアント: 202
+        CC->>EV: UserPromptSubmit・Stop
+        API->>CC: /exit を貼る
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`/exit` が、起動元の Stop の後に貼られている'
+    test: test_normal_when_child_claude_ended_before_response
+  - name: 正常系（応答の途中でない間に子の Claude が起動する）
+    summary: 子の Claude の SessionStart では待ちを始めず、すぐに止める
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ。`MINDSTELLA_RESPONSE_START_TIMEOUT` は指定しない（既定の値）
+      - name: ワークスペース
+        description: 正常系と同じ
+      - name: 子の Claude
+        description: '偽の Claude Code と別の、動作中のプロセスの PID を持つ SessionStart（`source: startup`）の出来事'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+        participant EV as フックのエンドポイント
+
+        クライアント->>EV: SessionStart（子の Claude の PID）
+        クライアント->>API: DELETE
+        API-->>クライアント: 202
+        API->>CC: /exit を貼る
+      ```
+
+      <!-- /map -->
+    expected:
+      - 正常系と同じ時間の中で、`session.json` の `status` が `stopped` になる
+    test: test_normal_when_child_claude_started_while_idle
 refs:
   - IF-531-3#
   - IF-489-4#

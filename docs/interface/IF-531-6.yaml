@@ -5,7 +5,7 @@ entry:
   value: POST `/_admin/sessions/{session}/events`
 lead: MindStella のセッションのフックが送信する出来事（起動・終了・応答の始まりと終わり）を受け、状態のフォルダの MindStella のセッションに記録する。
 idempotent: true
-side_effects: '`interrupt` と `prompt_submit` で、`input-watch.json` の `last_input`・`last_interrupt` を書き換える。`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する'
+side_effects: '`interrupt` と `prompt_submit` で、`input-watch.json` の `last_input`・`last_interrupt` を書き換える。`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する。子の Claude の出来事では、どれも書き換えず、呼ばない'
 request:
   - name: session
     type: str
@@ -51,7 +51,7 @@ request:
     required: false
     default: なし
     location: body
-    description: Claude Code のプロセスの PID（『セッションの値の注入』と同じ引き方）
+    description: 出来事を発生させた Claude Code のプロセスの PID（『セッションの値の注入』と同じ引き方。全ての出来事でフックが入れる）
   - name: pid_started_at
     type: str | None
     required: false
@@ -90,7 +90,11 @@ request:
 response:
   - name: recorded
     type: bool
-    description: 記録したか。`session` が状態に無いときは偽
+    description: 記録したか。`session` が状態に無い場合と、`child_claude` が真の場合は偽
+  - name: child_claude
+    type: bool
+    description: 子の Claude の出来事と判定して記録しなかったか（制約「子の Claude の判定」）
+    notes: 『MindStella のセッションのフック』が、SessionStart の注入をするかの判定に使用する
 status_codes:
   - code: '200'
     condition: 受けた（記録しなかったときも 200。フックを失敗させない）
@@ -126,6 +130,9 @@ constraints:
   - item: 割り込み
     constraint: '`interrupt` では、公開していない書き込みとまとめていない書き換えをまとめない（次の `stop` か `commit` でまとめる）。『停止の通知』も呼ばない'
     notes: Interrupt のフックは Claude Code 2.1.335 以降にのみある。Claude Code の終了の途中と、待ち行列の入力を Ctrl+Enter で送信して応答を止めた場合は届かない
+  - item: 子の Claude の判定
+    constraint: '`session.json` に登録済みの `pid` のプロセスが、登録済みの `pid_started_at` のまま動作中で、要求の `pid`・`pid_started_at` の組が登録済みの組と異なる場合、子の Claude の出来事と判定する。全ての出来事で、ほかの処理より先に判定する。子の Claude の出来事では、`session.json`・`input-watch.json`・応答の始まりを待つ記録（『MindStella のセッションの停止』の制約「応答の途中の判定」の ②）を変更せず、『停止の通知』・『MindStella のセッションの再起動』・『書き換えのまとまり』を呼ばずに、`recorded` を偽、`child_claude` を真で返却する。ログに MindStella のセッションの ID・出来事・登録済みの PID・要求の PID を記録する'
+    notes: 次の場合は子の Claude と判定せず、従来どおり記録する。① 登録済みの `pid` が無い（起動・再起動の途中）② 登録済みのプロセスが終了している（異常終了の後の再開）③ 要求に `pid` か `pid_started_at` が無い（PID を取得できない環境と、前のバージョンのフック）。`/clear`・圧縮では、Claude Code のプロセスが変わらないため、登録済みの組と一致する（LIB-489-4 の動作確認）。起動元が終了した後も動作している子の Claude の出来事は、② に該当するため判別できない
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -438,6 +445,73 @@ flows:
       - '`last_interrupt.prompt_id` が、`input-watch.json` があり `source` が `user` の場合のみ、送信した値になる。無い場合はファイルを作らない'
       - '`changes.yaml` が変わっていない'
     test: test_normal_when_interrupted
+  - name: 正常系（子の Claude の出来事）
+    summary: 登録済みのプロセスが動作中で、送信元の PID が異なれば、どの出来事も記録しない
+    setup:
+      - name: Mock
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: 正常系と同じ。Webhook の設定のファイルは Mock のエンドポイントを指す
+      - name: プロセス
+        description: 起動元と子の Claude の代わりの、動作中のプロセス 2 つ
+      - name: 状態
+        description: '`status: running` で、`pid`・`pid_started_at` が起動元のプロセスの `session.json` と、`input-watch.json`'
+        notes: '`responding` は、出来事が `prompt_submit` の場合は偽、ほかは真'
+      - name: ワークスペース
+        description: 公開していない AI の書き込みと、まだまとめていない書き換えを持つ
+      - name: 出来事
+        description: '`session_start`（`source: startup`）・`session_end`（`reason: other`）・`prompt_submit`・`stop`・`stop_failure`（`error: rate_limit`）・`interrupt`（`source: user`）を `parametrize` で 1 件ずつ送信する'
+        notes: '`claude_session_id`・`pane`・`socket`・`claude_config_dir`・`balancer_account` は、起動元と異なる値にする'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+
+        クライアント->>API: 出来事・子の Claude の pid
+        API-->>クライアント: 200 recorded: false・child_claude: true
+        クライアント->>API: interrupt・起動元の pid
+        API-->>クライアント: 200 recorded: true・child_claude: false
+      ```
+
+      <!-- /map -->
+    expected:
+      - 子の Claude の出来事の応答が 200 で、`recorded` が偽、`child_claude` が真
+      - 子の Claude の出来事の後に、`session.json` と `input-watch.json` の中身が、送信する前と同じである
+      - 起動元の出来事を記録した後も、`status` が `running` で、`changes.yaml` が変わらず、AI の書き込みが公開されていない
+      - 起動元の出来事を記録した後も、Webhook の Mock が要求を受けていない
+      - 常駐サーバーのログに、記録しなかった出来事と 2 つの PID がある
+    test: test_normal_when_child_claude
+    notes:
+      確認する時点: 公開と再起動は、応答を返却した後に別のスレッドで実行されるため、起動元の出来事を記録した後に、通知が無いことを確認する既存の結合テストと同じ待ち時間を置いてから確認する
+  - name: 正常系（登録済みのプロセスが終了している）
+    summary: 登録済みのプロセスが終了していれば、異なる PID の SessionStart を記録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`pid`・`pid_started_at` が、終了したプロセスの値の `session.json`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+
+        クライアント->>API: session_start・source: resume・新規のプロセスの pid
+        API-->>クライアント: 200 recorded: true・child_claude: false
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答の `recorded` が真で、`child_claude` が偽
+      - '`session.json` の `claude_session_id`・`pid`・`pid_started_at` が、送信した値である'
+    test: test_normal_when_registered_process_ended
 refs:
   - IF-531-7#
   - IF-568-1#
