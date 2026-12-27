@@ -230,6 +230,24 @@ def test_link_focus(open_story: OpenStory) -> None:
     assert ring == ["G-1", "solid", "2px"]
 
 
+def test_long_term(open_story: OpenStory) -> None:
+    """用語 1 件のみに一致し、意味が最大の高さ（360px）に収まらないマーカー。ツールチップへフォーカスが移り、マーカーの色の輪で示し、キーボードで末尾までスクロールする（正常系）。"""
+    # 準備
+    page = _open_tip(open_story, "shared-termtip--long-term")
+    page.wait_for_function("document.activeElement?.id === 'term-tip'")
+    box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
+    shape = cast("object", page.evaluate(
+        "() => { const t = document.activeElement; const s = getComputedStyle(t); return [t.getAttribute('role'), t.getAttribute('aria-label'), s.outlineStyle, s.outlineWidth]; }"
+    ))
+    # 実行
+    page.keyboard.press("End")
+    # 検証
+    page.wait_for_function("() => { const t = document.getElementById('term-tip'); return t.scrollTop > 0 && t.scrollTop + t.clientHeight >= t.scrollHeight - 1; }")
+    assert box["height"] == pytest.approx(TIP_MAX_HEIGHT_PX, abs=POSITION_TOLERANCE_PX)
+    assert box["scrollable"] is True
+    assert shape == ["region", "特殊効果", "solid", "2px"]
+
+
 def test_long_narrow(page: Page, open_story: OpenStory) -> None:
     """長いタイトル・説明を幅 390px で出す。折り返し、画面の端から 8px の内側に収まり、横にあふれない（正常系）。"""
     # 準備（ツールチップの幅は描くときの画面の幅で決定するので、幅を変えてから開く）
@@ -320,6 +338,7 @@ STATES = (
     "shared-termtip--below",
     "shared-termtip--shrunk",
     "shared-termtip--link-focus",
+    "shared-termtip--long-term",
     "shared-termtip--long-narrow",
     "shared-termtip--several-terms",
     "shared-termtip--item-id",

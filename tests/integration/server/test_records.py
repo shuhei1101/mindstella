@@ -196,6 +196,32 @@ def test_error_when_schema_mismatch(
     assert any(line.startswith("decisions.yaml: items[0].status:") for line in detail_lines)
 
 
+def test_normal_when_fixed_after_mismatch(
+    make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
+) -> None:
+    """1 つのファイルを崩して戻しても、保持した読み込みと検証の結果を取り違えない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), make_item("T-1", status="未着手"))
+    url = serve_preview(root)
+    path = root / RECORD_DIR / "tasks.yaml"
+    original = path.read_bytes()
+    # 実行
+    first = http_request(url, "/api/records")
+    write_yaml(path, {"items": [make_item("T-1", status="不明")]})
+    broken = http_request(url, "/api/records")
+    path.write_bytes(original)
+    fixed = http_request(url, "/api/records")
+    write_yaml(path, {"items": [make_item("T-1", status="未着手", title="書き換えた題")]})
+    renamed = http_request(url, "/api/records")
+    # 検証
+    assert [result.status for result in (first, broken, fixed, renamed)] == [200, 422, 200, 200]
+    detail_lines = as_str(broken.json()["detail"]).splitlines()
+    assert any(line.startswith("tasks.yaml: items[0].status:") for line in detail_lines)
+    assert as_dicts(first.json()["tasks"])[0]["status"] == "未着手"
+    assert as_dicts(fixed.json()["tasks"])[0]["status"] == "未着手"
+    assert as_dicts(renamed.json()["tasks"])[0]["title"] == "書き換えた題"
+
+
 def test_normal_when_config_invalid(
     make_workspace: MakeWorkspace,
     serve_preview: Callable[[Path], str],

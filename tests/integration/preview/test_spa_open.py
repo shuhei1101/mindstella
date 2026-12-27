@@ -14,16 +14,20 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import yaml
 from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
+from preview_a11y_checks import axe_rule_results
 from preview_body_scroll_helpers import (
     BODY_AREA,
     LONG_BODY,
     MAIN_AREA,
+    SCROLLABLE_REGION_RULE,
     SETTLED_SCROLL_TOP_JS,
     assert_kept_at,
     assert_scrollable_at_top,
+    assert_scrolls_to_end,
     block_web_fonts,
     open_settings_screen,
     scroll_area_to,
+    tab_to,
     wait_area_position,
     wait_area_scrolled,
 )
@@ -463,6 +467,23 @@ def test_error_when_records_invalid(
     assert "status" in alert
     assert page.locator("#tile-open").count() == 0
     assert console.exceptions == []
+
+
+def test_error_when_invalid_records_overflow(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """参照できなかった箇所が画面の高さに収まらない場合に、キーボードのみで末尾まで参照できる（異常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 600})
+    url = write_preview(*many_items(make_item, "D", 39, status="不明"))
+    open_spa(page, url)
+    region = page.get_by_role("main", name="記録の読み込みの失敗")
+    last_line = region.get_by_role("listitem").filter(has_text="items[38].status")
+    expect(last_line).not_to_be_in_viewport()
+    # 実行
+    tab_to(page, region)
+    # 検証
+    assert_scrolls_to_end(page, region)
+    expect(last_line).to_be_in_viewport()
+    assert axe_rule_results(page, MAIN_AREA, SCROLLABLE_REGION_RULE)["violations"] == []
 
 
 # 止めた常駐サーバーのポートを立ち上げ直すまで空けておくため、ほかのプロセスが空きポートを取らない直列で実行する

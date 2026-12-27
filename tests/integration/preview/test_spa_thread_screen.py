@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize, expect
+from preview_a11y_checks import axe_rule_results
+from preview_body_scroll_helpers import SCROLLABLE_REGION_RULE, assert_scrolls_to_end, tab_to
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_library_helpers import (
     FONT_URL,
@@ -737,6 +739,23 @@ def test_title_same_on_scroll(page: Page, write_review_preview: WriteReviewPrevi
     expect(title.locator("span[id]").first).to_have_attribute("title", "長いスレッドのタイトル。" * 8)
     expect(_panel(page).get_by_role("button", name="タイトルの続きを表示")).to_be_visible()
     assert cast("object", heading.evaluate("(element) => element.getBoundingClientRect().height")) == top_height
+
+
+def test_posts_keyboard_scroll(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """書き込みの並びは「スレッドの書き込み」のリストのまま、Tab で移ってキーボードで末尾までスクロールでき、axe の `scrollable-region-focusable` に該当しない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 700})
+    url, _ = write_review_preview(make_item("D-1"), threads=(_long_thread(make_post, make_thread),))
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    rows = _panel(page).get_by_role("list", name="スレッドの書き込み")
+    # スレッドを開いた直後に移るフォーカスを待ってから、並びより前のボタンへフォーカスを移す
+    expect(rows.locator("article[data-post-id='TH-1-7']")).to_be_focused()
+    _panel(page).get_by_role("button", name="一覧へ戻る").focus()
+    # 実行
+    tab_to(page, rows)
+    # 検証
+    assert_scrolls_to_end(page, rows)
+    assert axe_rule_results(page, "ol[aria-label='スレッドの書き込み']", SCROLLABLE_REGION_RULE)["violations"] == []
 
 
 def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, object]:

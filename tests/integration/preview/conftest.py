@@ -84,9 +84,15 @@ def write_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WritePr
 def write_external_preview(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> WriteExternalPreview:
     """配信元 ext を登録した project-index と常駐サーバーで、項目を持つワークスペースを配る関数を返却する。"""
 
-    def _write(*items: dict[str, object], bodies: dict[str, str] | None = None, start_pi: bool = True) -> tuple[str, ExternalWorld]:
-        """ワークスペースを作って配信を起動する。start_pi が偽なら project-index を起動せずに配る。"""
-        world = make_external_world(start_pi=start_pi)
+    def _write(
+        *items: dict[str, object],
+        bodies: dict[str, str] | None = None,
+        start_pi: bool = True,
+        converter_error: str | None = None,
+    ) -> tuple[str, ExternalWorld]:
+        """ワークスペースを作って配信を起動する。start_pi が偽なら project-index を起動せずに配る。converter_error を引き渡すと、配信元の変換がその理由で失敗する。"""
+        failing = {} if converter_error is None else {"converter_fails": True, "converter_error": converter_error}
+        world = make_external_world(start_pi=start_pi, **failing)
         root = make_workspace(*items, bodies=bodies)
         return world.preview_url(root), world
 

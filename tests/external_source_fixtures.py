@@ -151,12 +151,11 @@ if "broken: true" in text:
 print("# 変換した文書\\n\\n```yaml\\n" + text + "```")
 """
 
-# どの文書の変換にも失敗する変換のスクリプト
-FAILING_CONVERTER_SCRIPT = f"""import sys
 
-print({CONVERTER_ERROR!r}, file=sys.stderr)
-sys.exit(1)
-"""
+def _failing_converter_script(error: str) -> str:
+    """標準エラーへ error を出して失敗する変換のスクリプトを返却する。"""
+    return f"import sys\n\nprint({error!r}, file=sys.stderr)\nsys.exit(1)\n"
+
 
 # 管理用の YAML（Markdown と HTML の外部の文書）
 EXT_FILES = {
@@ -209,10 +208,10 @@ class ExternalSource:
         return self.head(DEVELOP)
 
 
-def create_external_source(base: Path, *, converter_fails: bool = False) -> ExternalSource:
+def create_external_source(base: Path, *, converter_fails: bool = False, converter_error: str = CONVERTER_ERROR) -> ExternalSource:
     """base の下に、develop（直コミットを許可し、ワークツリーがある）と feature（許可していない）を持つ配信元 ext を作る。
 
-    converter_fails が真なら、変換のスクリプトをどの文書の変換にも失敗するスクリプトにする。
+    converter_fails が真なら、変換のスクリプトを、どの文書の変換にも converter_error を理由に失敗するスクリプトにする。
     """
     base.mkdir(parents=True)
     _git(base, "init", "-q", "--bare", "-b", "main", "origin.git")
@@ -230,7 +229,7 @@ def create_external_source(base: Path, *, converter_fails: bool = False) -> Exte
         (repo / doc_path).parent.mkdir(parents=True, exist_ok=True)
         (repo / doc_path).write_text(yaml.safe_dump(doc, allow_unicode=True, sort_keys=False), encoding="utf-8")
     (repo / CONVERTER_PATH).parent.mkdir()
-    (repo / CONVERTER_PATH).write_text(FAILING_CONVERTER_SCRIPT if converter_fails else CONVERTER_SCRIPT, encoding="utf-8")
+    (repo / CONVERTER_PATH).write_text(_failing_converter_script(converter_error) if converter_fails else CONVERTER_SCRIPT, encoding="utf-8")
     (repo / "project-index.yaml").write_text(yaml.safe_dump(EXT_CONFIG, allow_unicode=True), encoding="utf-8")
     (repo / ".gitignore").write_text(".claude/\n", encoding="utf-8")
     _git(repo, "add", "-A")
@@ -364,11 +363,15 @@ def make_external_world(
     processes: list[tuple[subprocess.Popen[str], IO[str]]] = []
 
     def _make(
-        *, extra_env: dict[str, str] | None = None, start_pi: bool = True, converter_fails: bool = False
+        *,
+        extra_env: dict[str, str] | None = None,
+        start_pi: bool = True,
+        converter_fails: bool = False,
+        converter_error: str = CONVERTER_ERROR,
     ) -> ExternalWorld:
-        """ワールドを作る。start_pi が偽なら project-index を起動せずに返却する。converter_fails は create_external_source と同じ。"""
+        """ワールドを作る。start_pi が偽なら project-index を起動せずに返却する。converter_fails と converter_error は create_external_source と同じ。"""
         command = project_index_command()
-        source = create_external_source(tmp_path / "ext", converter_fails=converter_fails)
+        source = create_external_source(tmp_path / "ext", converter_fails=converter_fails, converter_error=converter_error)
         settings = tmp_path / "pi" / "settings.yaml"
         settings.parent.mkdir()
         settings.write_text(yaml.safe_dump(_settings(command, source, tmp_path), allow_unicode=True), encoding="utf-8")

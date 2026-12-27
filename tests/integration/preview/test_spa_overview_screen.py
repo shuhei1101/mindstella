@@ -7,12 +7,16 @@ from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
+from preview_a11y_checks import axe_rule_results
 from preview_body_scroll_helpers import (
     MAIN_AREA,
+    SCROLLABLE_REGION_RULE,
     assert_scrollable_at_top,
+    assert_scrolls_to_end,
     block_web_fonts,
     open_settings_screen,
     scroll_area_to,
+    tab_to,
     wait_area_scrolled,
 )
 from preview_edit_helpers import edit_edits, edit_items
@@ -425,6 +429,24 @@ def test_region(write_sample_preview: WriteSamplePreview, page: Page) -> None:
     metrics = cast("object", page.evaluate(REGION_JS))
     # 検証
     assert metrics == {"pageFits": True, "mainScrolls": True, "headerTop": 0, "tabsBottomInView": True}
+
+
+def test_region_keyboard_when_empty(write_preview: WritePreview, page: Page) -> None:
+    """全てのタイルが 0 件でも、タブの帯の次に Tab で領域へ移り、キーボードで末尾までスクロールでき、axe の `scrollable-region-focusable` に該当しない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 300})
+    open_spa(page, write_preview())
+    region = page.get_by_role("main", name="概要")
+    expect(page.locator("#tile-docs")).to_be_attached()
+    # 実行
+    tab_to(page, region)
+    # 検証
+    assert_scrolls_to_end(page, region)
+    assert axe_rule_results(page, MAIN_AREA, SCROLLABLE_REGION_RULE)["violations"] == []
+    # 実行（1 つ前の要素へ戻る）
+    page.keyboard.press("Shift+Tab")
+    # 検証
+    expect(page.locator(f"{TABBAR} :focus")).to_have_count(1)
 
 
 def test_fit_smallest(write_sample_preview: WriteSamplePreview, page: Page) -> None:
