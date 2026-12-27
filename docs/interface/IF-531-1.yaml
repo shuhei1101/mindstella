@@ -143,7 +143,7 @@ constraints:
   - item: 公開 URL
     constraint: 応答の `url` は『プレビューの URL』の制約「公開 URL」と同じ
   - item: CLAUDE.local.md への取り込みの行
-    constraint: '`claude_md_imports` が 1 件以上なら、`result` によらず、ID の一覧に追加した後（`already_open` は既に開いていると分かった後）にワークスペースの直下の `CLAUDE.local.md` へ書き込む。無ければ作り、指定の順に `@{パス}` の行を記載する。あれば、前後の空白を除いて `@{パス}` と一致する行が既にあるパスを除き、残りを指定の順に先頭へ追加して、ほかの行は一字一句変えない。パスは受けた文字列のまま記載し、指定の中の同じパスは 1 行にする。空の並びのときは `CLAUDE.local.md` を作らず、書き換えない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える'
+    constraint: '`claude_md_imports` が 1 件以上なら、`result` によらず、ID の一覧に追加した後（`already_open` は既に開いていると分かった後）にワークスペースの直下の `CLAUDE.local.md` へ書き込む。無ければ作り、指定の順に `@{パス}` の行を記載する。あれば、前後の空白を除いて `@{パス}` と一致する行が既にあるパスを除き、残りを指定の順に先頭へ追加して、ほかの行は一字一句変えない。パスは受けた文字列のまま記載し、指定の中の同じパスは 1 行にする。空の並びのときは `CLAUDE.local.md` を作らず、書き換えない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える。`CLAUDE.local.md` がリンクの場合は、リンクを残して向き先のファイルに同じ方法で書き込む。向き先のファイルが無ければ向き先に作り、向き先のフォルダが無ければ書き込みの失敗（500）にする'
     notes: 空白文字と `\` を受け付けないのは、Claude Code が取り込みの行のパスを空白で区切るため。受け付けると、別のパスを参照し、エラーにもならない
   - item: ワークスペースルールのリンクの配置
     constraint: |-
@@ -567,6 +567,36 @@ flows:
       - '`CLAUDE.local.md` の先頭の行が 2 つ目のパスの `@{パス}` で、1 つ目のパスの `@{パス}` の行は 1 行だけで、追加した行より後ろが呼ぶ前と一字一句同じ'
       - '`launch.json` と `config.yaml` が呼ぶ前と同じで、project-index の Mock が新規の依頼を受けていない'
     test: test_normal_when_already_open_with_claude_md_imports
+  - name: 正常系（リンクの CLAUDE.local.md へ取り込む）
+    summary: CLAUDE.local.md がほかのファイルを指すリンクなら、リンクを残して向き先に取り込みの行を追加する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系（CLAUDE.local.md へ取り込む）と同じ
+      - name: 取り込むファイル
+        description: 正常系（CLAUDE.local.md へ取り込む）と同じ 2 つのファイル
+      - name: フォルダ
+        description: 正常系で作ったフォルダ。直下の `CLAUDE.local.md` は、フォルダの外の、見出しと本文を持つファイルを指すリンク
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+        participant 向き先 as リンクの向き先
+
+        クライアント->>API: folder・claude_md_imports
+        API->>向き先: 無い @{パス} の行を先頭へ追加する
+        API-->>クライアント: 200 already_open
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答が 200 で `result` が `already_open`
+      - '`CLAUDE.local.md` が呼ぶ前と同じ向き先のリンクのままで、向き先のファイルが、2 つの `@{パス}` の行と、呼ぶ前と一字一句同じ中身を持つ'
+    test: test_normal_when_local_rule_linked_with_claude_md_imports
   - name: 異常系（取り込むファイルのパスを受けられない）
     summary: 形式が違うパスは 400、ファイルが無いパスは 422 を返却し、何も書かない
     setup:

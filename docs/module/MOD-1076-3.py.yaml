@@ -74,7 +74,7 @@ functions:
       - name: test_migrate_when_kept
         case: 正常
         summary: 改名しないファイルは変えずに理由を報告する
-        condition: '`parametrize`: 見出しで始まらない説明の CLAUDE.md / 説明の後ろに見出し `# ワークスペースルール` / 空のファイル / UTF-8 でないバイト列 / フォルダ / 見出し `# ワークスペースルール` のほかのファイルを指すリンク / 向き先の無いほかのファイルへのリンク / 決まりのファイルと、通常のファイルの CLAUDE.local.md / 決まりのファイルと、向き先の無いリンクの CLAUDE.local.md'
+        condition: '`parametrize`: 見出しで始まらない説明の CLAUDE.md / 説明の後ろに見出し `# ワークスペースルール` / `@AGENTS.md` のみのファイル / `@./rules.md` の後に見出し `# ワークスペースルール` / 空のファイル / UTF-8 でないバイト列 / フォルダ / 見出し `# ワークスペースルール` のほかのファイルを指すリンク / 向き先の無いほかのファイルへのリンク / 決まりのファイルと、通常のファイルの CLAUDE.local.md / 決まりのファイルと、向き先の無いリンクの CLAUDE.local.md'
         mock: なし
         expected: '直下が呼ぶ前と同じ。変えたファイルが空で、報告が `kept_file: CLAUDE.md: ` で始まり、表の理由を持つ 1 行'
       - name: test_migrate_when_nothing
@@ -89,7 +89,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
     usecase: 記録の形式の移行
     scope: internal
-    summary: 先頭の取り込みの行（`@` で始まる行）と空行を除いた最初の行が `RULE_HEADINGS` のどれかと一致するか、取り込みの行のみのファイルかを返却する。空行のみのファイルは偽にする（単体テストは `migrate` が持つ）
+    summary: 先頭の取り込みの行（前後の空白を除いた値が `@/` か `@~/` で始まり、空白文字と `\` を含まない行。ER 図『ワークスペース』の `CLAUDE.local.md`）と空行を除いた最初の行が `RULE_HEADINGS` のどれかと一致するか、取り込みの行のみのファイルかを返却する。`@AGENTS.md` などの相対パスの行は、取り込みの行として扱わない。空行のみのファイルは偽にする（単体テストは `migrate` が持つ）
     args:
       - name: body
         type: str
@@ -108,7 +108,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `move_workspace_rule_to_local.migrate` | migrate・rename・改名・CLAUDE.md | 操作 `rename_file`、『rename_source_config.py』（中身を変えずに改名する） | 別途新規作成する。`rename_file` は中身とリンクを見分けず、改名先があると失敗にする。ファイルごとに見分け方が異なるため、既存の変換を広げない |
-    | `_is_rule_file`・`RULE_HEADINGS` | 見出し・取り込みの行・`@` | 『workspace_rule.py』の `update_local_rule_imports` の行の判定 | 別途新規作成する。変換はプラグインのモジュールを import しない（規約『移し替えの手順の追加』） |
+    | `_is_rule_file`・`RULE_HEADINGS` | 見出し・取り込みの行・`@` | 『workspace_rule.py』の `is_import_path` | 別途新規作成する。変換はプラグインのモジュールを import しない（規約『移し替えの手順の追加』） |
     | `ORIGINAL_SUFFIX`・`KEPT_FILE_PREFIX` | workspace-rules・kept_file | 『workspace_rule.py』・『migrator.py』の同じ値の定数 | 別途新規作成する。上の行と同じ理由で、値を自分で持つ |
 test_files:
   - tests/unit/scripts/test_move_workspace_rule_to_local.py

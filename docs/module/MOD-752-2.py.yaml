@@ -134,7 +134,7 @@ functions:
         mock: なし（`caplog`）
         expected: 例外を送出せず、1 件目の `body` が `None` で `reason` が例外の種類を含み、2 件目が 1 文。`WARNING` の記録が 1 件で、共通のファイルのパスを持つ
         exception: 読み込めない
-      - name: test_load_prompts_without_root
+      - name: test_load_prompts_when_root_missing
         case: 正常
         summary: ワークスペースが無ければ共通のファイルのみを返却する
         condition: '`root` が `None`、共通のファイルに 1 文'

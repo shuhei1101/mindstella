@@ -279,13 +279,13 @@ functions:
         condition: '今のバージョンの記録（`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない）のフォルダと、`config` がそのフォルダの `.mindstella/dev-docs.yaml` の配信元の行。`parametrize`: `config` が並び（project-index が保存する構造）/ 文字列'
         mock: '`project_index.get_settings`・`patch_source`・配信の URL'
         expected: '`(200, {id: 設定の id, result: opened})`、`patch_source` が 1 回だけ今回のフォルダの `config`（`.mindstella/project-index.yaml`）・`scope` で呼ばれ、`add_source` が呼ばれず、`ApiError` を送出しない'
-      - name: test_create_workspace_link_workspace_rule
+      - name: test_create_workspace_when_rule_source_configured
         case: 正常
         summary: どの結果でも、直下の CLAUDE.md を原本へのリンクにし、配置できなくても作成を続ける
         condition: '`ctx.home.repository_path` を指定する。`parametrize`: 記録の無いフォルダに `claude_md_imports` を 1 件指定する / 既に開いているワークスペースに指定しない / 原本のファイルが無い / 直下の CLAUDE.md が通常のファイル'
         mock: '`project_index.add_source`・配信の URL'
         expected: '`created` で CLAUDE.md が原本へのリンク・CLAUDE.local.md が指定したファイルの行 / `already_open` で CLAUDE.md が原本へのリンク / `created` で CLAUDE.md が無い / `created` で CLAUDE.md が呼ぶ前と同じ。どの応答もリンクの結果を持たない'
-      - name: test_create_workspace_migrated_then_linked
+      - name: test_create_workspace_when_migrated_with_rule_source
         case: 正常
         summary: 移し替えで CLAUDE.local.md へ改名した後に、CLAUDE.md を原本へのリンクにする
         condition: '`ctx.home.repository_path` を指定する。v0.14.0 の手順を 18 個当て終え、直下に見出し `# ワークスペースルール` の CLAUDE.md を持つワークスペース'

@@ -117,7 +117,7 @@ functions:
         expected: '`local` / `workspace` / null / null'
 notes:
   単体テスト: 同じフォルダの `edits.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  ルールの向け先: '型 `RuleKey`（`"local" | "workspace"`。インターフェース定義『ルールの読み取り』の `rule` と、URL の `rule` の値）と、定数 `LOCAL_RULE_TARGET`（`"local-rule"`）・`WORKSPACE_RULE_TARGET`（`"workspace-rule"`）・`RULES`（`RuleKey` ごとの `{target, file, title}`。`local` は `local-rule`・`CLAUDE.local.md`・「ローカルルール」、`workspace` は `workspace-rule`・`CLAUDE.md`・「ワークスペースルール」）を持つ。画面で扱うファイルを増やす場合は、`RuleKey` と `RULES` に追加する'
+  ルールの向け先: '型 `RuleKey`（`"local" | "workspace"`。インターフェース定義『ルールの読み取り』の `rule` と、URL の `rule` の値）と、定数 `LOCAL_RULE_TARGET`（`"local-rule"`）・`WORKSPACE_RULE_TARGET`（`"workspace-rule"`）・`RULES`（`RuleKey` ごとの `{target, file, title}`。`local` は `local-rule`・`CLAUDE.local.md`・「ローカルルール」、`workspace` は `workspace-rule`・`CLAUDE.md`・「ワークスペースルール」。`as const satisfies` で型を確認する）を持つ。画面で扱うファイルを増やす場合は、`RuleKey` と `RULES` に追加する'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

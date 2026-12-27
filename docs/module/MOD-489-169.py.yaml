@@ -1668,7 +1668,7 @@ functions:
         condition: '`docs/A-1.html` を持つワークスペース。`parametrize`: `docs/A-1.html` を書き換える / `docs/A-2.html` を追加する'
         expected: どちらも書き換えの前と後でマーカーが違う
         mock: なし
-      - name: test_workspace_signature_with_rules
+      - name: test_workspace_signature_when_rules_changed
         case: 正常
         summary: 直下のルールのファイルと、リンクの向き先の書き換えでもマーカーが変わる
         condition: '`parametrize`: 直下の CLAUDE.local.md を追加する / 書き換える / 削除する / CLAUDE.md を通常のファイルからリンクに替える / CLAUDE.md のリンクの向き先を、更新日時と大きさが同じ別のファイルに替える / リンクの向き先のファイルを書き換える / 向き先のファイルを削除する'

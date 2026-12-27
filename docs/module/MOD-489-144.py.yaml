@@ -196,7 +196,7 @@ classes:
             condition: 空の台帳で `enter(tmp_path, 1)`
             mock: '`subprocess.run`（`claude_input` モジュールの参照を monkeypatch し、呼ばれたかを記録する）'
             expected: 偽を返し、`subprocess.run` が呼ばれない
-          - name: test_enter_with_turn_prompt
+          - name: test_enter_when_turn_prompt
             case: 正常
             summary: 呼ぶたびに、共通とワークスペースのターンプロンプトを読み込んで指定する
             condition: '`parametrize`: 共通の `turn-prompts.md` のみ / 共通とワークスペースの両方 / どちらも無く `session-prompts.md` のみ。`remember` した宛先へ `enter` した後、ファイルを書き換えてもう一度 `enter` する'
@@ -579,7 +579,7 @@ functions:
         condition: '`parametrize`: `count=2, choices=3` / `count=0, choices=3`'
         mock: なし
         expected: '`[mindstella] ユーザーからのコメントが 2 件と案の選択が 3 件届きました。再読み込みしてください。` / `[mindstella] ユーザーからの案の選択が 3 件届きました。再読み込みしてください。`'
-      - name: test_input_text_with_turn_prompt
+      - name: test_input_text_when_turn_prompt
         case: 正常
         summary: ターンプロンプトがあれば、件数の 1 行に見出しと本文を続ける
         condition: '`count=2`、`turn_prompt` が `返信で聞かない\n\n{count} はそのまま`'
@@ -644,7 +644,7 @@ functions:
         type: str
         required: true
         passing: keyword
-        description: 入力した文字列
+        description: 入力した文字列の 1 行目（件数の行）
     returns:
       type: bool
       description: 次のどちらかの行があれば真。① `type` が `user`・`cwd` が作業フォルダと一致し、本文（`message.content` の文字列か、`text` の要素の文字列）に `text` を含む ② `type` が `queue-operation`・`operation` が `enqueue`
@@ -816,7 +816,7 @@ functions:
         condition: '`proc_dir` は無いフォルダ。送信先。`run` は `ps`・`display-message` に生きている宛先の値を返し、tmux の 3 つのコマンドに終了コード 0 を返し、`send-keys` を受けたときに会話の記録のフォルダの jsonl へ `cwd` が一致し本文が入力の文字列の user の行を追記する'
         mock: '`run`・`clock`・`sleep`'
         expected: 真を返し、`load-buffer` の標準入力が `input_text(2)`（`count=2`）
-      - name: test_enter_to_claude_with_turn_prompt
+      - name: test_enter_to_claude_when_turn_prompt
         case: 正常
         summary: ターンプロンプトを含む入力を 1 回で貼り、件数の行で届いたかを判定する
         condition: '`turn_prompt` が 2 行の文。ほかは `test_enter_to_claude` と同じで、会話の記録へ追記する本文は件数の行のみを含む'

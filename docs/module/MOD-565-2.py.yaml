@@ -95,13 +95,13 @@ functions:
         condition: '`user_choice` を持つ未決定の D-1・D-2 と持たない D-3、取り込み待ちのスレッド 0 件で `source` が `resume`'
         mock: なし
         expected: '`user_choices` が 2、`awaiting_threads` が 0。`context` が件数 2 を持ち、`D-1`・`D-2` を持たない。`decisions.yaml` が呼ぶ前と同じ'
-      - name: test_summarize_resume_with_session_prompts
+      - name: test_summarize_resume_when_session_prompts
         case: 正常
         summary: どの契機でも、共通の後にワークスペースのセッションプロンプトを注入文に入れる
         condition: '共通の `session-prompts.md` に R1、ワークスペースに R2。`parametrize`: `source` が `startup` / `resume` / `clear` / `compact`'
         mock: なし（`XDG_CONFIG_HOME` を一時フォルダにする）
         expected: '`session_prompts` が共通・ワークスペースの順の 2 件で、どちらも `inlined`。`context` が見出し「セッションプロンプト」の後に R1・空行・R2 をこの順に持つ'
-      - name: test_summarize_resume_without_session_prompts
+      - name: test_summarize_resume_when_no_session_prompts
         case: 正常
         summary: 入れる本文も参照の行も無ければ、セクションを持たない
         condition: '`parametrize`: どちらのファイルも無い / 共通のファイルが UTF-8 でなく、ワークスペースのファイルが無い'

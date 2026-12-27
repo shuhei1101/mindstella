@@ -1097,4 +1097,5 @@ data_models:
 visibility: internal
 lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。
 notes:
+  create_workspace の説明: 'ツール `create_workspace` の引数 `claude_md_imports` の説明は「直下の CLAUDE.local.md（ローカルルール）の先頭へ @ で取り込むファイルのパス」にする（インターフェース定義『ワークスペースの作成』。引数の名前は変えない）。単体テスト `test_build_server_create_workspace_claude_md_imports_description`（ツールの一覧の入力のスキーマで、`claude_md_imports` の `description` が `CLAUDE.local.md` を含む）を追加する'
   update_settings の説明: ツール `update_settings` の引数 `settings` の説明の、`null` で削除できるキーの並びは『settings_update.py』の `REMOVABLE_KEYS`（`compact_docs`・`feedback_check` を含む）と同じにする
