@@ -167,7 +167,7 @@ const usePageTop = ({ view, listKey, pages, scrollRef }: { view: View; listKey: 
   }, [scrollRef]);
 };
 
-type PageFitterProps = { shown: boolean; pages: ListPages; totals: readonly { status: string | null; total: number }[]; favorites: { first: boolean; only: boolean }; onReplace: (pages: ListPages) => void };
+type PageFitterProps = { /** URL がこの一覧の画面を指し、絞り込みが URL と揃っているか */ shown: boolean; pages: ListPages; totals: readonly { status: string | null; total: number }[]; favorites: { first: boolean; only: boolean }; onReplace: (pages: ListPages) => void };
 
 /** お気に入りの指定が変わったら 1 ページ目に戻し、変わっていなければ最後のページを超えたページを収める（どちらも履歴に追加しない） */
 const PageFitter = ({ shown, pages, totals, favorites: { first, only }, onReplace }: PageFitterProps) => {
@@ -392,7 +392,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   const unreadSets = useUnreadSetIds({ workspace: workspaceIdOf(), setIds: index?.data.changes.sets.map((set) => set.id) ?? [] });
   const record = useRecordLookup({ index, onOpenItem: (id) => { openItem({ id }); } });
   const { point } = useDiffView();
-  const { filters, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(tab);
+  const { filters, settled, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(tab);
   const view = search.view ?? defaultViewOf(tab) ?? "table";
   const pages = pagesOfView({ view, page: search.page, pages: search.pages });
   // 画面を移る途中は、移った先の URL で移る前の一覧が描き直される
@@ -548,7 +548,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
           <ListPager label={pagerLabelOf({ kind, tab })} total={listOrder.length} page={listPage} changedPages={pagesHaving({ order: listOrder, ids: changedIds })} onChange={(page) => { turnPage({ page }); }} />
         </div>
         <PublishOrders {...listed} />
-        <PageFitter shown={shown} pages={pages} totals={totals} favorites={favorites} onReplace={replacePages} />
+        <PageFitter shown={shown && settled} pages={pages} totals={totals} favorites={favorites} onReplace={replacePages} />
         <LocatedItem root={listRef} tab={tab} view={view} id={search.id} {...listed} isShownPage={({ page, status }) => page === (status === undefined ? listPage : pageOf({ items: listed.orders[listed.statuses.indexOf(status)] ?? [], page: boardPageOf(status) }).page)} onShowPage={showPage} />
         <PublishCandidates groups={groups} apply={applyCandidate} />
       </div>

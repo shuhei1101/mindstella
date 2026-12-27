@@ -601,6 +601,23 @@ describe("ListScreen pages", () => {
     expect(window.history.length).toBe(before);
   });
 
+  // 絞り込んだ後に戻ると、絞り込む前の 2 ページ目に戻る（正常系）
+  test("list_screen_when_back_from_filter", async () => {
+    // 準備（A-101 だけがタグを持つ）
+    stubRecords({ docs: docsOf({ count: 101 }).map((doc) => (doc.id === "A-101" ? { ...doc, tags: [{ name: "仕様" }] } : doc)) });
+    renderRoute("/?tab=docs&view=table&page=3");
+    await userEvent.click(await screen.findByRole("button", { name: "タグ「仕様」で絞り込む" }));
+    await waitFor(() => { expect(param("f.tags")).toBe("仕様"); });
+    expect(param("page")).toBeNull();
+    // 実行
+    act(() => { window.history.back(); });
+    // 検証
+    await waitFor(() => { expect(param("f.tags")).toBeNull(); });
+    await nextFrames();
+    expect(param("page")).toBe("3");
+    expect(rowIds()).toEqual(["A-101"]);
+  });
+
   // ボードの範囲を超えた列のページも置き換える（正常系）
   test("list_screen_when_page_out_of_range (board)", async () => {
     // 準備
