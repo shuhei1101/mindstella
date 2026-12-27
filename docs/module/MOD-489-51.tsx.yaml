@@ -79,4 +79,5 @@ notes:
     読み込めない場合の判定を先にし、待ちの上限を超えたら今の理由の文を出す。圧縮の後に注入する文書の説明の文は、待つ間も描く。
   必須の表示: 「題名」と「保持する回数」のラベルを Mantine の `Input.Label`（`required`）で描き、`TextInput` に `required` を指定する。`form` は `noValidate` のため、ブラウザの検証は動かない
   指摘の登録漏れの確認: '「コメント」の `fieldset` に、Mantine の `Checkbox` を配置する（画面設計『設定の画面』の要素「指摘の登録漏れの確認」）。値は記録の `settings.feedback_check?.enabled === true` で求め、切り替えると `commit({key: "feedback_check", value: {enabled}})` で `setting` を 1 件溜める。説明は `description` に指定し、`aria-describedby` で結び付ける'
+  スクロール領域: '画面設計『設定の画面』の要素「画面の領域」を `workspace-settings-screen.module.css` で実装する。縦にスクロールする `.main` に `position: relative` を指定し、保存待ちのマーカー（`compact`）が持つ読み上げ専用の文字を領域の中に収める。jsdom はレイアウトを持たないため、ページ全体の高さは結合テスト（画面設計『設定の画面』）で確認する'
 visibility: internal
