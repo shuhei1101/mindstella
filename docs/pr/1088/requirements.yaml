@@ -1,0 +1,25 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 画面に入らない行にマーカーがある表を開いても、表の中のみがスクロールし、ページ全体がスクロールしない正常シナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 保存待ちの追加の項目が画面に入らない件数のカード・ボードで、項目の追加と保存の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: ボードを開いた直後とスクロールした後に、ページ全体がスクロールしないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面で保存待ちの変更にマーカーが付く流れが変わらないことを確認する
+    depends_on: []
+scope_out:
+  - item: 詳細パネル・左のパネル・ドロワー・ダイアログの中のスクロール領域への同じ修正
+    reason: 読み上げ専用の文字の位置の基準がパネルやダイアログ自身になり、ページ全体の高さを伸ばさないため対応しない（Storybook の 363 件のストーリーで、位置の基準がページ全体になる要素を調べて確認した）
+    plan: none
