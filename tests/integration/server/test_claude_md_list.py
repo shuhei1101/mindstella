@@ -35,6 +35,12 @@ if TYPE_CHECKING:
 NESTED_WORKSPACE = "home/upper/lower/ws"
 
 
+def _write_all(folder: Path, *names: str) -> None:
+    """フォルダに、名前ごとのファイルを配置する。"""
+    for name in names:
+        write_file(folder / name)
+
+
 def _names(files: list[dict[str, object]]) -> list[str]:
     """一覧のファイル名を順に返却する。"""
     return [str(file["path"]).rsplit("/", 1)[-1] for file in files]
@@ -150,20 +156,20 @@ def test_normal_when_imports(tmp_path: Path, make_workspace: MakeWorkspace, home
     # 準備
     root = make_workspace(name="home/ws")
     docs = root / "docs"
-    for name in ("head.md", "middle.md", "strong.md", "bullet.md", "number.md", "with space.md", "heading.md", "data.json"):
-        write_file(docs / name)
+    _write_all(docs, "head.md", "middle.md", "strong.md", "bullet.md", "number.md", "with space.md", "heading.md", "data.json")
     write_file(home_server.home / "shared.md")
     real = write_file(tmp_path / "other" / "real.md", "@sibling.md\n")
     write_file(tmp_path / "other" / "sibling.md")
     link_file(docs / "link.md", real)
     write_file(docs / "loop-a.md", "@loop-b.md\n")
     write_file(docs / "loop-b.md", "@loop-a.md\n")
-    for depth in range(1, 5):
-        write_file(docs / f"depth-{depth}.md", f"@depth-{depth + 1}.md\n")
+    write_file(docs / "depth-1.md", "@depth-2.md\n")
+    write_file(docs / "depth-2.md", "@depth-3.md\n")
+    write_file(docs / "depth-3.md", "@depth-4.md\n")
+    write_file(docs / "depth-4.md", "@depth-5.md\n")
     write_file(docs / "depth-5.md")
     ignored = root / "ignored"
-    for name in ("inline", "fence", "indent", "list-indent", "comment", "paren", "quote", "mail"):
-        write_file(ignored / f"{name}.md")
+    _write_all(ignored, "inline.md", "fence.md", "indent.md", "list-indent.md", "comment.md", "paren.md", "quote.md", "mail.md")
     (ignored / "folder").mkdir()
     (ignored / "image.png").write_bytes(b"\x89PNG\r\n\x1a\n\xff")
     local = write_file(root / LOCAL_RULE_FILE, IMPORTING + IGNORED)
@@ -308,36 +314,50 @@ def _ancestor(root: Path, _outside: Path) -> Path:
     return write_file(root.parent / "CLAUDE.md")
 
 
+def _no_lock(_path: Path, _lock_files: LockFiles, _lock_dirs: LockDirs) -> None:
+    """書き込む権限を変更しない。"""
+
+
+def _lock_file(path: Path, lock_files: LockFiles, _lock_dirs: LockDirs) -> None:
+    """ファイルに書き込む権限を無くす。"""
+    lock_files(path)
+
+
+def _lock_folder(path: Path, _lock_files: LockFiles, lock_dirs: LockDirs) -> None:
+    """ファイルを持つフォルダに書き込む権限を無くす。"""
+    lock_dirs(path.parent)
+
+
 @pytest.mark.parametrize(
-    ("place", "locked", "expected"),
+    ("place", "lock", "expected"),
     [
         pytest.param(
             _original_link,
-            None,
+            _no_lock,
             {"shared_original": True, "git_tracked": True, "outside_workspace": True, "writable": True},
             id="original",
         ),
         pytest.param(
             _other_link,
-            None,
+            _no_lock,
             {"shared_original": False, "git_tracked": False, "outside_workspace": True, "writable": True},
             id="other-link",
         ),
         pytest.param(
             _ancestor,
-            "file",
+            _lock_file,
             {"shared_original": False, "git_tracked": False, "outside_workspace": True, "writable": False},
             id="locked-file",
         ),
         pytest.param(
             _ancestor,
-            "folder",
+            _lock_folder,
             {"shared_original": False, "git_tracked": False, "outside_workspace": True, "writable": False},
             id="locked-folder",
         ),
         pytest.param(
             _plain_local,
-            None,
+            _no_lock,
             {"shared_original": False, "git_tracked": False, "outside_workspace": False, "writable": True},
             id="plain-local",
         ),
@@ -350,7 +370,7 @@ def test_normal_when_file_attributes(
     lock_files: LockFiles,
     lock_dirs: LockDirs,
     place: Callable[[Path, Path], Path],
-    locked: str | None,
+    lock: Callable[[Path, LockFiles, LockDirs], None],
     expected: dict[str, bool],
 ) -> None:
     """編集の可否と、変更の影響の範囲を返却する（正常系）。"""
@@ -358,12 +378,7 @@ def test_normal_when_file_attributes(
     root = make_workspace(name="home/upper/ws")
     path = place(root, tmp_path / "outside")
     url = home_server.serve(root)
-    locks: dict[str | None, Callable[[], None]] = {
-        None: lambda: None,
-        "file": lambda: lock_files(path),
-        "folder": lambda: lock_dirs(path.parent),
-    }
-    locks[locked]()
+    lock(path, lock_files, lock_dirs)
     # 実行
     file = file_at(list_files(url), path)
     # 検証

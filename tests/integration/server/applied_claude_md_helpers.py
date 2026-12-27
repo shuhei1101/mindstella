@@ -8,6 +8,7 @@ import subprocess
 from typing import TYPE_CHECKING
 
 from json_values import as_dicts, as_str
+from rule_file_helpers import LOCAL_RULE_FILE
 from workspace_fixtures import (
     DEFAULT_TIMESTAMP,
     STATE_SESSION_PATH,
@@ -79,6 +80,13 @@ def link_file(path: Path, target: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.symlink_to(target)
     return path
+
+
+def write_imports(root: Path, count: int) -> None:
+    """ワークスペースの直下の CLAUDE.local.md が、count 件のファイルを取り込むようにする。"""
+    for number in range(1, count + 1):
+        write_file(root / "rules" / f"{number}.md")
+    write_file(root / LOCAL_RULE_FILE, "".join(f"@rules/{number}.md\n" for number in range(1, count + 1)))
 
 
 def git(folder: Path, *args: str) -> str:

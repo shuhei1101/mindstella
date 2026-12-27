@@ -979,19 +979,27 @@ def test_description_when_other_file(
     expect(pane.get_by_role("button", name="編集する")).to_have_count(edit_count)
 
 
+def _plain_file(path: Path, _outside: Path) -> None:
+    """直下の CLAUDE.md を、通常のファイルにする。"""
+    write_file(path, OTHER_BODY)
+
+
+def _outside_link(path: Path, outside: Path) -> None:
+    """直下の CLAUDE.md を、ワークスペースの外部のファイルを指すリンクにする。"""
+    link_file(path, write_file(outside / "other.md", OTHER_BODY))
+
+
 @pytest.mark.parametrize(
-    ("linked", "notice"), [pytest.param(False, NOT_LINKED_TEXT, id="file"), pytest.param(True, OTHER_LINK_TEXT, id="other-link")]
+    ("place", "notice"),
+    [pytest.param(_plain_file, NOT_LINKED_TEXT, id="file"), pytest.param(_outside_link, OTHER_LINK_TEXT, id="other-link")],
 )
 def test_not_linked_notice_visible(
-    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem, *, linked: bool, notice: str
+    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, make_item: MakeItem, place: Callable[[Path, Path], None], notice: str
 ) -> None:
     """直下の CLAUDE.md が原本へのリンクでなければ、実体の場所に応じた知らせを出し、下にそのファイルの本文を出す（正常系）。"""
     # 準備
     url, root = write_edit_preview(make_item("D-1"))
-    path = root / WORKSPACE_RULE_FILE
-    # 通常のファイルか、ワークスペースの外のファイルを指すリンク
-    placed = {False: lambda: write_file(path, OTHER_BODY), True: lambda: link_file(path, write_file(tmp_path / "other.md", OTHER_BODY))}
-    placed[linked]()
+    place(root / WORKSPACE_RULE_FILE, tmp_path)
     # 実行
     open_spa(page, url, WORKSPACE_RULE_SEARCH)
     # 検証

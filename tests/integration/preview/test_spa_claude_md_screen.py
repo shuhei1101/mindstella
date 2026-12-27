@@ -17,6 +17,7 @@ from integration.server.applied_claude_md_helpers import (
     list_files,
     target_of,
     write_file,
+    write_imports,
 )
 
 if TYPE_CHECKING:
@@ -64,11 +65,11 @@ def _pane(page: Page) -> Locator:
     return page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True)
 
 
-def _write_many(root: Path, count: int) -> None:
-    """CLAUDE.local.md が、count 件のファイルを取り込むようにする。"""
-    for number in range(1, count + 1):
-        write_file(root / "rules" / f"{number}.md")
-    write_file(root / "CLAUDE.local.md", "".join(f"@rules/{number}.md\n" for number in range(1, count + 1)))
+def _release(page: Page, held: list[Route]) -> None:
+    """止めていた一覧の取得を、サーバーへ引き渡す。"""
+    page.unroute(LIST_URL, held.append)
+    for route in held:
+        route.continue_()
 
 
 def test_heading_label(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -266,7 +267,7 @@ def test_scroll_restored(page: Page, write_review_preview: WriteReviewPreview, m
     # 準備
     page.set_viewport_size({"width": 1280, "height": 420})
     url, root = write_review_preview(make_item("D-1"))
-    _write_many(root, 30)
+    write_imports(root, 30)
     open_spa(page, url, LIST_SEARCH)
     scroll_area_to(page, LIST_AREA, 300)
     tabs = page.get_by_role("navigation", name="項目の種類")
@@ -314,9 +315,7 @@ def test_loading_visible(page: Page, write_review_preview: WriteReviewPreview, m
     expect(loading).to_be_visible()
     expect(page.locator(ROWS)).to_have_count(0)
     # 実行（止めていた要求を、サーバーへ引き渡す）
-    page.unroute(LIST_URL, held.append)
-    for route in held:
-        route.continue_()
+    _release(page, held)
     # 検証
     expect(_row(page, "local")).to_be_visible()
     expect(loading).to_have_count(0)
@@ -346,9 +345,7 @@ def test_retry(page: Page, write_review_preview: WriteReviewPreview, make_item: 
     expect(retry).to_be_disabled()
     expect(notice).to_contain_text(LIST_FAILED_TEXT)
     # 実行（要求をサーバーへ引き渡す）
-    page.unroute(LIST_URL, held.append)
-    for route in held:
-        route.continue_()
+    _release(page, held)
     # 検証
     expect(_row(page, "local")).to_be_visible()
     expect(notice).to_have_count(0)

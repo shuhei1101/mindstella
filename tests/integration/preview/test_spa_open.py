@@ -192,6 +192,7 @@ from integration.server.applied_claude_md_helpers import (
     list_files,
     target_of,
     write_file,
+    write_imports,
 )
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_float, as_int, as_list, as_str, as_str_or_none
@@ -4477,10 +4478,10 @@ def _rule_param(page: Page) -> str | None:
 
 
 @pytest.mark.parametrize(
-    ("comment_id", "is_workspace", "body", "quote"),
+    ("comment_id", "file_path", "body", "quote"),
     [
-        pytest.param("C-1", True, "図は左から右へ描く", "左から右", id="workspace"),
-        pytest.param("C-2", False, "用語を統一する", "統一", id="ancestor"),
+        pytest.param("C-1", "workspace/CLAUDE.md", "図は左から右へ描く", "左から右", id="workspace"),
+        pytest.param("C-2", "CLAUDE.md", "用語を統一する", "統一", id="ancestor"),
     ],
 )
 def test_normal_when_claude_md_opened_from_comment(
@@ -4491,10 +4492,9 @@ def test_normal_when_claude_md_opened_from_comment(
     make_comment: MakeComment,
     make_thread: MakeThread,
     comment_id: str,
+    file_path: str,
     body: str,
     quote: str,
-    *,
-    is_workspace: bool,
 ) -> None:
     """コメントの一覧の「CLAUDE.md」から向け先のファイルのペインを開き、そのファイルへのコメントを溜める（正常系）。"""
     # 準備
@@ -4509,13 +4509,12 @@ def test_normal_when_claude_md_opened_from_comment(
         threads=(make_thread("TH-1", target=target_of(tmp_path / "outside" / "CLAUDE.md")),),
     )
     link_original(root, tmp_path / "repository", SHARED_BODY)
-    path, target = {True: (root / "CLAUDE.md", "workspace-rule"), False: (ancestor, target_of(ancestor))}[is_workspace]
-    opened = file_at(list_files(url), path)
+    opened = file_at(list_files(url), tmp_path / file_path)
     open_spa(page, url, "?panel=comments&review=1")
     pane = _claude_md_pane(page)
     # 実行（レビュー中の行の「CLAUDE.md」を押す）
     button = page.locator(f"li[data-comment='{comment_id}'] button").filter(has_text="CLAUDE.md")
-    expect(button).to_have_text(f"CLAUDE.md{path.parent.name}")
+    expect(button).to_have_text(f"CLAUDE.md{(tmp_path / file_path).parent.name}")
     button.click()
     # 検証
     expect(pane.locator(".md")).to_contain_text(body)
@@ -4530,7 +4529,7 @@ def test_normal_when_claude_md_opened_from_comment(
     expect(pane.locator("li[data-comment]")).to_have_count(2)
     expect(pane.locator(f"li[data-comment='{comment_id}']")).to_have_count(1)
     added = as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])[2]
-    assert (added["target"], as_dict(added["loc"])["quote"]) == (target, quote)
+    assert (added["target"], as_dict(added["loc"])["quote"]) == (opened["target"], quote)
     # 実行（適用されていないファイルへのスレッドを開く）
     open_spa(page, url, "?panel=comments&thread=TH-1")
     # 検証（向け先を、押せない文字で出す）
@@ -5293,9 +5292,7 @@ def test_normal_when_other_screen_from_scrolled(
         *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
     )
     # 「CLAUDE.md」タブの一覧に、画面に収まらない件数のファイルを並べる
-    for number in range(1, 21):
-        write_file(root / "rules" / f"{number}.md")
-    write_file(root / LOCAL_RULE_FILE, "".join(f"@rules/{number}.md\n" for number in range(1, 21)))
+    write_imports(root, 20)
     open_spa(page, url, case.search)
     scroll_area_to(page, case.source, case.top, case.left)
     # 実行
