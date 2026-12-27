@@ -291,11 +291,11 @@ classes:
           1. `_guard` を取り、`_servers` にあればその URL と `False` を返す（検査しない・フックを呼ばない）
           2. `_guard` を放し、ワークスペースの ID を引く（『ワークスペースの ID』の `workspace_id_of`）。起動時のフックがあれば（`_hooks.has_start_hook`）、確認とフックの鍵を取り（`_hooks.acquire(ID)`。`ApiError` はそのまま送出し、配らない）、`_guard` を取り直す。鍵を待つ間にほかの呼び出しが配り始めていれば、1 と同じく返す。手順 6 で `run_start` に渡すまでに終わるとき（返す・例外）は、鍵を放す（`_hooks.release`）
              - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録（`.mindstella/config.yaml`）が残っている場合、ID と配っているフォルダを持った `WorkspaceIdConflictError` を送出する（配らない・フックを呼ばない）
-             - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録が無い（フォルダを移した）場合、前のフォルダの配信の文脈と変更の検知を台帳から除外して手元に取り、続ける。手元の変更の検知の `ChangeDetector.stop` と終了時のフック（`_hook_command("stop", 前のフォルダ)` が空でなければ、`_port`・前のフォルダの名前・画面のパス）は、`_guard` を放してから呼ぶ
+             - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録が無い（フォルダを移した）場合、前のフォルダの配信の文脈と変更の検知を台帳から除外して手元に取り、続ける。手元の変更の検知の `ChangeDetector.stop` と、前のフォルダの読み込みと検証の結果の破棄（『読み書きと検証』の `release_workspace`）と、終了時のフック（`_hook_command("stop", 前のフォルダ)` が空でなければ、`_port`・前のフォルダの名前・画面のパス）は、`_guard` を放してから呼ぶ
           3. `config.yaml` を検査する（設定の検査。`check_settings`）
              - 問題がある場合、問題ごとの `config.yaml: {キーのパス}: {理由}` を `lines` に持った `SchemaMismatchError` を送出する（配らない）
-          4. 読んだ設定を初めの値に、`root`・ID・`_port`・`_write_lock`・`_external.allowed_hosts`・`_input_targets`・`_transcriber` で `ServeContext` を作り、`_servers` と `_by_id` に入れる
-          5. そのワークスペースの変更の検知を始める（『変更の検知』の `ChangeDetector.start`。書き換えの鍵と入力の宛先を渡す）
+          4. 読んだ設定を初めの値に、`root`・ID・`_port`・`_write_lock`・`_external.allowed_hosts`・`_input_targets`・`_transcriber` で `ServeContext` を作り、`_servers` と `_by_id` に入れ、読み込みの結果の保持を始める（『読み書きと検証』の `hold_workspace`）
+          5. そのワークスペースの変更の検知を始める（『変更の検知』の `ChangeDetector.start`。書き換えの鍵と入力の宛先と、配信の文脈の `records_cache.gate` を渡す）
              - `[INFO]` ワークスペースを配り始めた（ワークスペース、URL）
           6. `_hook_command("start", ワークスペースのフォルダ)` が空でなければ、起動時のフックの対象（`_hook_target("start", 配信の文脈)`。`HookTarget` の `title` は配信の文脈の設定（`ServeContext.settings` の今の値）の `summary`（前後の空白を除く。空ならフォルダの名前。『セッションの管理』の `describe_workspace` と同じ取り方）。`url` は `_url`）を `_hooks.run_start` へ渡す（終了を待たずに次へ進む。鍵は、終わりを待つスレッドが放す）
           7. URL と `True` を返す
@@ -447,7 +447,7 @@ classes:
           description: '-'
         process: |-
           1. `_guard` を取り、`_by_id` で引いたワークスペースを `_servers`・`_by_id`・`_detectors` から除外して手元に取る
-          2. `_guard` を放してから、手元の変更の検知の `ChangeDetector.stop` を呼ぶ
+          2. `_guard` を放してから、手元の変更の検知の `ChangeDetector.stop` を呼び、読み込みと検証の結果を破棄する（`release_workspace`）
           3. `_hook_command("stop", ワークスペースのフォルダ)` が空でなければ、そのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="stop"`。`HookTarget` の `title`・`url` は、台帳から外した手元の配信の文脈から `start` の手順 6 と同じく作る）で見守る。フォルダを移したときの前のフォルダの終了時のフック（`start` の手順 2）も同じように見守る
         unit_tests:
           - name: test_stop_workspace
@@ -474,6 +474,12 @@ classes:
             condition: '`port=8784`・`external=ExternalAccess(stop_hook=("hook",))` で作り、1 つ配ってその ID を渡す'
             mock: '`run_hook`（受け取った引数を記録する）'
             expected: '`run_hook` が 1 回だけ、`(("hook",), 8784, {フォルダの名前}, "/w/{ID}/")` で呼ばれる'
+          - name: test_stop_workspace_releases_results
+            case: 正常
+            summary: 配る間のみ、読み込みの結果を保持する
+            condition: '`parametrize`: `stop_workspace` / `stop_all` / フォルダを改名して移した先を `start`。どれも先にワークスペースを `start` する'
+            mock: '`hold_workspace`・`release_workspace`（`serve` モジュールの参照を monkeypatch し、受け取った引数を記録する）・`ChangeDetector`'
+            expected: '`start` で `hold_workspace` が配るフォルダで呼ばれ、どれも `release_workspace` が配るのをやめたフォルダで 1 回呼ばれる'
       - name: stop_all
         title: 全てのワークスペースを配るのをやめる
         kind: メソッド
@@ -483,7 +489,7 @@ classes:
           description: '-'
         process: |-
           1. `_guard` を取り、`_servers`・`_by_id`・`_detectors` を空の辞書と入れ替えて、入れ替える前の中身を手元に取る（2 回目の呼び出しでは手元が空）
-          2. `_guard` を放してから、手元の変更の検知ごとに `ChangeDetector.stop` を呼ぶ
+          2. `_guard` を放してから、手元の変更の検知ごとに `ChangeDetector.stop` を呼び、配信の文脈ごとに読み込みと検証の結果を破棄する（`release_workspace`）
           3. 手元の配信の文脈ごとに、`_hook_command("stop", ワークスペースのフォルダ)` が空でなければそのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
         unit_tests:
           - name: test_stop_all
@@ -1025,7 +1031,7 @@ classes:
           2. 2 つの関数で `EventBaseline` を作る（ファイルを参照するため `run_in_threadpool` で実行し、終わるまで待つ）
              - `OSError` の場合、見張りのスレッドを起動せずに 500 の問題の応答を返却する（`problem_response`。`detail` は `書き換えの通知を開始できません: {例外}`）
                - `[ERROR]` 比較の起点を読み込めない（`mindstella.serve.events_baseline_failed`。ワークスペースの ID・例外）
-          3. 別のスレッドで `stream_events` を動かし、書き出す片を `asyncio.Queue` へ渡す（`loop.call_soon_threadsafe`。手順 1 の 2 つの関数と、手順 2 の `EventBaseline` を指定する）
+          3. 別のスレッドで、接続の数に数えて（`context.records_cache.gate.connected`）`stream_events` を動かし、書き出す片を `asyncio.Queue` へ渡す（`loop.call_soon_threadsafe`。手順 1 の 2 つの関数と、手順 2 の `EventBaseline` を指定する）
           4. 応答のイテレーターはキューの片を順に返す
           5. 画面が閉じた（`await request.is_disconnected()` が真、またはイテレーターが閉じられた）ら、切断の印を立てて終える。スレッドの書き出しは印を見て `BrokenPipeError` を送出し、`stream_events` を終える
         unit_tests:
@@ -1053,6 +1059,12 @@ classes:
             condition: '`workspace_signature` が `OSError("読み込めない")` を送出する状態で `/w/{ID}/api/events` を GET する'
             mock: '`workspace_signature`'
             expected: 500 の `application/problem+json` で、`detail` に「読み込めない」を含む。`mindstella-events-` で始まる名前のスレッドが無く、ERROR のログ `mindstella.serve.events_baseline_failed` が 1 件ある
+          - name: test_stream_counts_connection
+            case: 正常
+            summary: 通知の接続がある間のみ、変更の検知が組み立ての始まりを待つ
+            condition: '`/w/{ID}/api/events` を開いている間と、閉じて見張りのスレッドが終わった後に、`gate.comparing(wait_build=True)` に入るまでの時間を測る'
+            mock: '`POLL_INTERVAL_SEC` を短くする。`gate` の待つ上限を 0.2 秒にする'
+            expected: 開いている間は 0.2 秒以上、閉じた後は 0.2 秒未満
         is_async: true
       - name: _transcribe
         title: 文字起こしの受け付け
@@ -1140,7 +1152,7 @@ classes:
     kind: クラス
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
-    summary: 1 つの配信が持つ、組み立てた記録の応答の本文・gzip で圧縮した本文・弱い `ETag`（圧縮する前の本文の SHA-256 の先頭 32 文字）。要求ごとのスレッドから触るため鍵を取る。常駐サーバーの再起動では持ち越さない
+    summary: 1 つの配信が持つ、組み立てた記録の応答の本文・gzip で圧縮した本文・弱い `ETag`（圧縮する前の本文の SHA-256 の先頭 32 文字）。要求ごとのスレッドから触るため鍵を取る。変更の検知との排他（`gate`。モジュール構成『build_gate.py』の `BuildGate`）を 1 つ持ち、配信の台帳が変更の検知へ、`PreviewEndpoint` が書き換えの通知へ渡す。常駐サーバーの再起動では持ち越さない
     methods:
       - name: get_or_build
         title: 保持した応答の取得
@@ -1153,12 +1165,17 @@ classes:
             type: Callable[[], tuple[dict[str, object], bool]]
             required: true
             description: 記録を読んで辞書と、保持してよいかを返す関数
+          - name: prepare
+            type: Callable[[], None] | None
+            required: false
+            default: None
+            description: 組み立てる場合のみ、変更の検知との排他を取る前に呼ぶ関数
         returns:
           type: _CachedRecords
           description: 本文・圧縮した本文・`ETag`
         process: |-
           1. 鍵の中で、保持した応答と、捨てた回数を引く。応答があれば返却する
-          2. 捨てた回数をキーに『single_flight.py』の `SingleFlight.run` を呼ぶ。実行する処理は、保持した応答があればそれを返却し（直前の実行が終わった場合）、無ければ `build` を呼んで応答を作り、保持してよく捨てた回数が変わっていなければ保持する
+          2. 捨てた回数をキーに『single_flight.py』の `SingleFlight.run` を呼ぶ。実行する処理は、保持した応答があればそれを返却し（直前の実行が終わった場合）、無ければ `prepare` を呼んだ後に、変更の検知との排他を取り（`gate.building`）、その中で `build` を呼んで応答（JSON の本文・`GZIP_LEVEL` で圧縮した本文・`ETag`）を作り、保持してよく捨てた回数が変わっていなければ保持する
              - `build` の例外は、待っていた呼び出しにも送出する
         unit_tests:
           - name: test_records_cache_when_concurrent
@@ -1179,6 +1196,12 @@ classes:
             condition: '`build` が 1 回目 `(data, False)`、2 回目 `(data, True)` を返す。3 回呼ぶ'
             mock: 呼ばれた回数を数える `build`
             expected: '`build` が 1 回目と 2 回目の 2 回だけ呼ばれる'
+          - name: test_records_cache_when_comparing
+            case: 正常
+            summary: 組み立ての間は変更の検知を待たせ、準備の間は待たせない
+            condition: '`prepare` と `build` の中でそれぞれ止め、別のスレッドで `gate.comparing(wait_build=False)` に入る。応答を保持した後に、もう 1 回呼ぶ'
+            mock: 呼ばれた回数を数える `prepare`・`build`
+            expected: '`prepare` の間は比較に入れ、`build` の間は終わるまで入れない。保持した後はどちらも呼ばれない'
       - name: discard
         title: 保持した応答を捨てる
         kind: メソッド
@@ -1189,6 +1212,12 @@ classes:
         returns:
           type: None
           description: なし
+    properties:
+      - name: gate
+        type: BuildGate
+        access: 公開
+        default: BuildGate()
+        description: 変更の検知との排他（作る際に引数 `gate` で差し替えられる）
   - name: Revision
     title: 変更の回数
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -1411,6 +1440,12 @@ constants:
     refs:
       - IF-1082-1#
       - IF-797-1#
+  - name: GZIP_LEVEL
+    title: 記録の応答の圧縮レベル
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを開く
+    summary: 記録の応答を gzip で圧縮する際のレベル（インターフェース定義『記録の取得』）
+    value: '1'
 functions:
   - name: check_host
     title: 接続先の確かめ
@@ -1562,13 +1597,13 @@ functions:
       type: Response
       description: '200・`application/json; charset=utf-8` の応答（`headers` に `ETag`・`Cache-Control: no-cache`・`Vary: Accept-Encoding`）か 304。読めなければ 422'
     process: |-
-      1. `context.records_cache.get_or_build` で応答を得る。保持した応答が無ければ記録を参照する（記録の読み出し。`read_records`、`last_settings` に `SettingsHolder.current`）
+      1. `context.records_cache.get_or_build` で応答を得る。保持した応答が無ければ記録を参照する（記録の読み出し。`read_records`、`last_settings` に `SettingsHolder.current`）。`prepare` には、最後に検査に通った設定の mdmark のバージョンの ref を問い合わせて保持させる関数（『ビルド』の `prepare_mdmark_ref`）を渡す（組み立ての中の `read_records` は、保持した ref を使用する）
          - `SchemaMismatchError` の場合、`lines` を改行でつないだ `detail` の 422 を返す
          - `WorkspaceNotFoundError` の場合、そのメッセージの 422 を返す
       2. `settings_problem` が `None` なら、読んだ `settings` を最後に検査に通った設定にする（`SettingsHolder.accept`）
       3. 種類ごとの項目に `history.yaml` の行のキーを追加する（『変更履歴』の `load_item_history`・`merge_item_history`。`bodies` のキーは項目の `body` の値）
-      4. 外部の資料の本文と状態を `external_docs` に追加する（『外部の資料』の `resolve_external_docs`。`port` は `context.project_index_port`、`cache` は `context.external_cache`）。返った保持してよいかを `get_or_build` へ返す
-      5. `ensure_ascii=False` の JSON を本文にし、gzip で圧縮した本文と弱い `ETag` と一緒に保持する
+      4. 外部の資料の本文と状態を `external_docs` に追加する（『外部の資料』の `resolve_external_docs`。`port` は `context.project_index_port`、`cache` は `context.external_cache`。`fetch` は、`context.records_cache.gate.released` の中で `fetch_external_body` を呼ぶ関数で、実際に問い合わせる間のみ排他を解除する）。返った保持してよいかを `get_or_build` へ返す
+      5. `ensure_ascii=False` の JSON を本文にし、gzip で圧縮した本文（圧縮レベルは `GZIP_LEVEL`）と弱い `ETag` と一緒に保持する
       6. `if_none_match` のどれかが `ETag` と弱い比較で一致すれば（`*` を含む）本文の無い 304、`accept_encoding` が `q=0` でない `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で、それ以外は圧縮しない本文を返却する
     unit_tests:
       - name: test_records_response
@@ -1607,6 +1642,12 @@ functions:
         condition: 外部の資料 A-1 を持つワークスペース。`fetch_external_body` が 1 回目 `unreachable`、2 回目 `ok` を返す。ワークスペースを書き換えずに 2 回呼ぶ
         mock: '`fetch_external_body`'
         expected: 1 回目は `external_docs.A-1.status` が `unreachable`、2 回目は `ok`。`ETag` が違う
+      - name: test_records_response_releases_gate_while_fetching
+        case: 正常
+        summary: 外部の資料を問い合わせる間のみ、変更の検知との排他を解除する
+        condition: 外部の資料 A-1 を持つワークスペースを、`records_cache.discard()` を挟んで 2 回呼ぶ
+        mock: '`fetch_external_body`（後から呼ばれた間に `gate.comparing(wait_build=False)` に入れるかを確認して `ok` を返却する）・`BuildGate.released`（呼ばれた回数を数えて元の関数を呼ぶ）'
+        expected: 問い合わせの間に比較へ入れる。`released` は 1 回目のみ 1 回呼ばれ、保持した結果を使用する 2 回目は呼ばれない
   - name: commit_check_response
     title: 外部の資料の直コミットの可否の応答
     kind: 関数
@@ -2945,6 +2986,12 @@ notes:
     | `claude_md_list_response`・`claude_md_response`・`CLAUDE_MD_PATH` | rule・response・PATH | `rule_response`・`RULE_PATH_PREFIX`（直下の 2 つのファイル） | 既存を置き換える。対象の決め方が検索に変わり、応答の構造と失敗のステータスが違う |
     | `_write_rejection` | content_type・origin・415・403 | `write_response` の手順 1・2 | 既存から切り出し、本文を受信する前の確認と共有する。本文の上限の無い要求で、受け付けない要求の本文を受信しないため |
     | `_write` の `max_bytes` | MAX_REQUEST_BYTES・上限 | `_write` の中の `MAX_REQUEST_BYTES` の比較 | 既存を広げる |
+  再利用と新規作成の判定（組み立てと変更の検知の排他）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RecordsCache.gate` | gate・排他・lock | `ServeContext.write_lock`（ツールと画面の書き込みの鍵） | 『build_gate.py』の `BuildGate` を使用する。組み立てる処理を持つ `RecordsCache` に配置し、`ServeContext` の項目は増やさない |
+    | `get_or_build` の `prepare` | prepare・warm・準備 | 無し | 既存の `get_or_build` を広げる。保持した応答がある要求では呼ばないため、呼ぶ側では実行できない |
+    | `GZIP_LEVEL` | gzip・compress・LEVEL | 無し | 別に新規作成する。配置先は、判定フローチャート『設定値の置き場所』の「ファイル先頭の定数」 |
 refs:
   - IF-652-1#
   - IF-937-1#

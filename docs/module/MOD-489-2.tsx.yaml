@@ -256,6 +256,12 @@ components:
         condition: 資料 A-1 と外部の資料 A-2 の記録で `?tab=docs` を開き、「外部」のタブを押す
         mock: MSW
         expected: カードの並びの要素が、移る前の要素と異なる
+      - name: test_preview_shell_when_records_invalid
+        case: 異常
+        summary: 記録を参照できない画面へ Tab で移れる
+        condition: MSW で `GET /api/records` に 422 と problem+json（`detail` は 2 行）を返却する
+        mock: MSW
+        expected: '`main`「記録の読み込みの失敗」で取得でき、`tabindex` が `0` で、`detail` の 2 行を持つ'
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -399,4 +405,5 @@ notes:
   一覧のページとお気に入りの指定: '`SearchNormalizer` は、`usePrefs` の `favoritesFirst`・`favoritesOnly` が前の描画と異なる場合に、`dropListPages(null)`（『screen-state-store』）で全ての画面の保持しているページを削除する（インターフェース定義『プレビューを開く』の制約「一覧のページの保持」）。表示の設定は一覧を持たない画面でも変えられるため、常に描く外枠が受け持つ。最初の描画では何もしない。URL の `page`・`pages` は書き換えない。今の画面を 1 ページ目に戻す処理は、範囲を超えたページの置き換えと競合しないよう、『list-screen』の 1 つの `useEffect` が受け持つ'
   通知とページの切り替えの位置: '画面の下の通知（`.status`・`.alert`）の下端は、一覧のページの切り替えがある間のみ、切り替えの上にする（`preview-shell.module.css` の `:has([data-list-pager])`）。コメントの一覧が画面の幅いっぱいに出る幅（lg 未満）では、一覧の中の切り替え（`data-narrow`）の上端から 16px 上にする。新規スレッドの入力の高さが変わるため、位置は CSS の anchor positioning（`anchor-name: --narrow-list-pager`）で求め、対応しないブラウザでは 144px に固定する。jsdom はレイアウトを持たないため、重ならないことは結合テストで確認する'
   CLAUDE_md のタブ: '`tab` が `claude-md` のとき、本体に `ClaudeMdScreen`（モジュール構成『claude-md-screen』）を `selectedId` に `rule` の値を指定して描く。`onOpen` は項目の追加を閉じ、`markOrigin(null)` を呼んでから `setRule({rule: id})` で開く。トップバーのタブには、件数（`appliedCount`）と、CLAUDE.md への保存待ちの編集がある場合のマーカーの種類（`blocked` に 1 件でもあれば保存できない編集、無ければ保存待ち）を指定する。配る書き出しではタブを出さない（`tab=claude-md` は `normalizeSearch` が除外する）。単体テスト `test_preview_shell_when_claude_md_tab`（`?tab=claude-md` で上のフォルダの行を押す。URL の `rule` がその `id` になり、ペインが開き、行が `aria-current` を持つ）・`test_preview_shell_when_claude_md_tab_pending`（`parametrize`: 編集が無い / ある / `blocked` にある。タブのマーカーが 無い / 保存待ち / 保存できない）・`test_preview_shell_when_claude_md_embedded`（配る書き出しで `?tab=claude-md&rule=local`。タブとペインが無く、概要を描く）を追加する'
+  記録を参照できない画面のフォーカス: 記録の取得に失敗した場合の `main` に、`tabIndex={0}` と `aria-label="記録の読み込みの失敗"` を付ける（`role` は指定しない）。フォーカスの輪郭は、`outline-offset` を負の値にして内側に描く（インターフェース定義『プレビューを開く』の制約「記録を参照できない場合のスクロール」）
 visibility: internal

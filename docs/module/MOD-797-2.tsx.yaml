@@ -116,10 +116,10 @@ components:
         expected: 閉じるボタンの `data-tooltip` が「閉じる」 / 「元の大きさに戻す」の `data-tooltip` が「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）
       - name: test_claude_md_panel_selection_scope
         case: 正常
-        summary: 入口を閉じた後にフォーカスを受ける領域を示す
-        condition: 本文のタブを描く
+        summary: 入口を閉じた後にフォーカスを受ける領域を示し、Tab でも移れる
+        condition: '`parametrize`: 右のペイン / 全画面。本文のタブを描く'
         mock: MSW
-        expected: スクロール領域が `data-selection-scope` を持ち、`focus()` でフォーカスを受ける
+        expected: スクロール領域が `data-selection-scope` を持ち、`focus()` でフォーカスを受ける。`region`「CLAUDE.md のペインの本文」で取得でき、`tabindex` が `0`
       - name: test_claude_md_panel_when_comments_while_editing
         case: 正常
         summary: 本文の入力の途中で「コメント」のタブを選んでも、入力を残す
@@ -174,7 +174,7 @@ notes:
   再利用と新規作成の判定: 新規作成するのはファイルの中の `ClaudeMdHeader`・`ClaudeMdContent`。見出しの戻る・進むと切り替えは『detail-header』の `HistoryButton`・`TabSwitch` を export して使用し（`TabSwitch` は出すタブの `keys` を広げる）、コメントは『detail-comments』の `DetailComments`・`DetailReviewComments` を `id` に一覧の 1 件の `target` を指定して使用する。`DetailHeader` そのものは項目（`Item`）を前提にした ID・お気に入り・エクスポート・一覧の並びの前後を持ち、CLAUDE.md に当てはまらないため使用しない。探した単語は `DetailHeader`・`HistoryButton`・`TabSwitch`・`DetailComments`・`Dialog`
   全画面のモーダルの描き方: '部品『モーダルの土台』（`ModalFrame`）の `titleHidden` と、`modalProps` の `size`（90%）と、`returnFocusTo`（描き直したペインの「全画面表示」のボタン、見出しの順で返却する関数）を指定する。ボタンは狭い幅で `display: none` になりフォーカスを受けないため、その場合は見出しへ移る'
   ツールチップ: 閉じるの `data-tooltip` は「閉じる」にする。ペインは Esc で閉じないため「（Esc）」を付けず、『use-escape-close』にも登録しない。元の大きさに戻すの `data-tooltip` は「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）にする
-  選んだ箇所の入口を閉じた後のフォーカス: 本文とコメントのタブのスクロール領域に `data-selection-scope` と `tabIndex={-1}` を付ける。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする
+  選んだ箇所の入口を閉じた後のフォーカス: 本文とコメントのタブのスクロール領域に `data-selection-scope` と、`tabIndex={0}`・`role="region"`・`aria-label="CLAUDE.md のペインの本文"` を付ける（Tab でも移り、キーボードでスクロールできるようにする）。フォーカスの輪郭は、`outline-offset` を負の値にして領域の内側に描く。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする
   選んだタブと全画面: 選んだタブと全画面は、`useState` の代わりに props `view`（`{ tab, full }`）と `onView` で受ける（持つのは『preview-shell』。トップバーの音声入力の表示から「コメント」のタブと全画面を選ぶため）。`DetailComments`・`DetailReviewComments` の `view` には、全画面なら `"full"`、ペインなら `"panel"` を指定する。本文の入力を開いたまま「コメント」のタブを選んだ場合は、本文とコメントの切り替えとコメントの入力を出し、「本文」を押すと入力の途中に戻る（隠すのは、本文の入力を開いて「本文」のタブを選んでいる間のみ）
   閉じた後のフォーカス: '『preview-shell』の `useRightFocusReturn` が移し、この部品では `useFocusReturn` を呼ばない。コメントの一覧から開いた場合の移動先（押した要素・一覧の見出し）を外枠が持ち、詳細パネルとの行き来の間も保つため'
   左のパネルの前に出す: |-

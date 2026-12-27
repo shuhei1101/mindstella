@@ -1,0 +1,139 @@
+id: MOD-1100-1
+title: サーバー / 共通 / yaml_cache.py
+lead: 配信しているワークスペースの YAML を読み込んだ値を、ファイルの中身ごとにメモリに保持し、同じ中身を再度読み込まずに返却する。
+visibility: internal
+constants:
+  - name: KEEP_CONTENTS
+    title: 保持する中身の数
+    container: plugins/mindstella/skills/mindmap/scripts/yaml_cache.py
+    usecase: 共通
+    summary: 1 つのファイルについて保持する中身の数（今と前回。インターフェース定義『記録の取得』の制約「変わっていない YAML の再利用」）
+    value: '2'
+classes:
+  - name: YamlCache
+    title: 読み込んだ YAML の保持
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/yaml_cache.py
+    usecase: 共通
+    role: 長期保持のランタイム状態
+    summary: 保持の対象にしたフォルダの直下の YAML について、中身の要約と、`pickle` で直列化した値を、ファイルごとに新しい順に `KEEP_CONTENTS` 件まで持つ。値は返却するたびに復元するため、受け取った側が書き換えても、ほかの呼び出しが受け取る値は変わらない。要求ごとのスレッドと変更の検知のスレッドから呼ばれるため、鍵を取る
+    properties:
+      - name: _held
+        type: dict[Path, dict[str, list[tuple[str, bytes]]]]
+        access: 内部 (_)
+        description: 保持の対象のフォルダ → ファイル名 →（要約, 直列化した値）の並び（新しい順）
+      - name: _guard
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_held` を触る間のみ取る鍵（読み込み・直列化・復元の間は取らない）'
+    methods:
+      - name: hold
+        title: 保持を始める
+        kind: メソッド
+        thread_safe: true
+        summary: フォルダを保持の対象にする。既に対象の場合は何もしない
+        args:
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: 記録のフォルダ（シンボリックリンクを解決したワークスペースの下）
+        returns:
+          type: None
+          description: なし
+      - name: release
+        title: 保持をやめる
+        kind: メソッド
+        thread_safe: true
+        summary: フォルダを保持の対象から除外し、保持した値を破棄する。対象でない場合は何もしない
+        args:
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: '`hold` に指定したフォルダ'
+        returns:
+          type: None
+          description: なし
+        unit_tests:
+          - name: test_release
+            case: 正常
+            summary: 保持をやめると値を破棄し、その後は保持しない
+            condition: 2 つのフォルダを対象にして 1 つずつ読み込み、片方を `release` してから、両方を 2 回ずつ読み込む
+            mock: 呼ばれた回数を数える `parse`
+            expected: '`release` した側は 2 回とも読み込み直し、もう片方は読み込み直さない'
+      - name: load
+        title: 保持した値の取得か読み込み
+        kind: メソッド
+        thread_safe: true
+        summary: 同じ中身の値を保持していれば復元して返却し、無ければ `parse` で読み込む。`path` が保持の対象のフォルダの直下のファイルなら、読み込んだ値を保持する
+        args:
+          - name: text
+            type: str
+            required: true
+            passing: positional
+            description: YAML の文字列
+          - name: parse
+            type: Callable[[str], object]
+            required: true
+            passing: positional
+            description: YAML の文字列を値にする関数
+          - name: path
+            type: Path | None
+            required: false
+            default: None
+            passing: keyword
+            description: 文字列を読み込んだファイル。`None` の場合は、保持した値を検索するのみで、読み込んだ値を保持しない
+        returns:
+          type: object
+          description: 読み込んだ値
+        process: |-
+          1. 保持の対象のフォルダが無い場合、`parse(text)` を返却する
+          2. 文字列の要約（`hashlib.blake2b`、`digest_size=16`）を求める
+          3. 鍵の中で、同じ要約の値を、保持している全てのファイルから検索する（変更の検知が、ファイルを指定せずに前回の中身を読み込むため）
+             - ある場合、鍵を放した後に復元して返却する（並びは変えない）
+          4. `parse(text)` で読み込む（例外はそのまま送出し、何も保持しない）
+          5. `path` のフォルダが保持の対象の場合、直列化した値を、鍵の中でそのファイルの並びの先頭に追加し、`KEEP_CONTENTS` 件を超えた古いものを破棄する
+             - 読み込む間に、ほかの呼び出しが同じ要約を追加した場合と、フォルダが対象から除外された場合は、追加しない
+          6. 読み込んだ値を返却する
+        unit_tests:
+          - name: test_load_when_same_content
+            case: 正常
+            summary: 同じ中身は 1 回のみ読み込む
+            condition: '`parametrize`: `path` を指定して 2 回 / 1 回目は `path` を指定し、2 回目は指定しない / 対象でないフォルダの `path` で 2 回 / 2 回とも `path` を指定しない'
+            mock: 呼ばれた回数を数える `parse`
+            expected: '`parse` が 1 回 / 1 回 / 2 回 / 2 回で、どれも 2 回の戻り値が等しい'
+          - name: test_load_when_mutated
+            case: 正常
+            summary: 受け取った値の書き換えが、次に受け取る値に影響しない
+            condition: 日時と入れ子の値を持つ YAML を読み込み、1 回目と 2 回目の戻り値の入れ子の値をそれぞれ書き換えて、3 回目を読み込む
+            mock: なし
+            expected: 2 回目・3 回目の戻り値が、書き換える前の 1 回目の値と等しい
+          - name: test_load_when_contents_exceeded
+            case: 正常
+            summary: ファイルごとに直近の 2 つの中身のみを保持する
+            condition: 別の `path` の中身 d を読み込んだ後、同じ `path` で中身 a・b・c を順に読み込み、c・b・d・a の順に再度読み込む
+            mock: 呼ばれた回数を数える `parse`
+            expected: c・b・d は読み込み直さず、a は読み込み直す
+          - name: test_load_when_broken
+            case: 異常
+            summary: 読み込めない中身は保持せず、例外をそのまま送出する
+            condition: '`parse` が 1 回目は `ValueError` を送出し、2 回目は値を返却する状態で、同じ中身を 2 回読み込む'
+            mock: '`parse`'
+            expected: 1 回目が `ValueError`、2 回目が値
+            exception: ValueError
+          - name: test_load_when_released_while_parsing
+            case: 正常
+            summary: 読み込みの途中で保持をやめた場合は保持しない
+            condition: '`parse` の中で `release` を呼び、その後に `hold` して同じ中身を読み込む'
+            mock: '`parse`（1 回目に `release` を呼び、呼ばれた回数を数える）'
+            expected: '`parse` が 2 回呼ばれる'
+notes:
+  依存: 標準ライブラリのみを使用し、ほかのスクリプトを import しない。import-linter の層は `single_flight` と同じ段に追加する。YAML の読み込みは `parse` で受け取る（`store.py` の `YAML_LOADER` を使用するため）
+  直列化の方法: '`pickle` を使用する。復元するのは、同じプロセスの中で直列化した値のみで、外部から受け取ったデータは復元しない。`marshal` は日時を扱えない'
+  定数の配置先: 判定フローチャート『設定値の置き場所』では「ファイル先頭の定数」に該当する。利用者・端末・環境で変わらず、このファイルのみで使用するため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `YamlCache` | cache・保持・digest・OrderedDict・lru_cache・pickle | 『store.py』の `_VALIDATION_CACHE`（検証の問題をファイルごとに 1 件持つ）・『配信』の `RecordsCache`（組み立てた応答を 1 件持つ）・『外部の資料』の `ExternalResultCache` | 別に新規作成する。保持するもの（読み込んだ値）・鍵（ファイルの中身）・破棄の契機が違い、値を呼び出しごとに復元する処理は、どの候補も持たない |
+    | `KEEP_CONTENTS` | KEEP・LIMIT・件数 | 無し | 別に新規作成する |

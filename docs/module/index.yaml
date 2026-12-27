@@ -370,6 +370,10 @@ items:
     summary: "サーバー / エントリーポイント / server_log.py"
   - page: MOD-938-3.py.yaml
     summary: "サーバー / 共通 / single_flight.py"
+  - page: MOD-1100-1.py.yaml
+    summary: "サーバー / 共通 / yaml_cache.py"
+  - page: MOD-1100-2.py.yaml
+    summary: "サーバー / 共通 / build_gate.py"
   - page: MOD-531-1.py.yaml
     summary: "サーバー / 常駐サーバーの状態 / state.py"
   - page: MOD-531-2.py.yaml

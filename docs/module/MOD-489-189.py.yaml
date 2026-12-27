@@ -241,7 +241,7 @@ constants:
     usecase: 共通
     summary: '`(ワークスペースのフォルダ, ファイル名)` → `(バイト列の要約, そのファイルの問題)`。常駐サーバーのプロセスの間だけ持ち、ファイルごとに最後の 1 件だけを残す'
     value: '{}'
-    description: '`validate_workspace` が書き、`unchanged` のファイルで要約が同じなら検証の代わりに使用する。書き込む関数は書き込んだ中身の要約で置き換える。スキーマはプロセスの間に変わらない（プラグインの更新は常駐サーバーを再起動する）ため、要約が同じなら問題も同じになる'
+    description: '`validate_workspace` が書き、`unchanged` のファイルで要約が同じなら検証の代わりに使用する。書き込む関数は書き込んだ中身の要約で置き換える。ワークスペースの配信を終えた際に、そのワークスペースの分を削除する（`release_workspace`）。スキーマはプロセスの間に変わらない（プラグインの更新は常駐サーバーを再起動する）ため、要約が同じなら問題も同じになる'
   - name: OPTIONS_OPTIONAL_STATUSES
     title: 案を持たなくてよい状態
     container: plugins/mindstella/skills/mindmap/scripts/store.py
@@ -296,6 +296,12 @@ constants:
     usecase: 共通
     summary: 記録のスキーマのうち、点検が理由つきの問題にする決まり（決定済みの採用した案・種類ごとの `related[].type`）を project-index の書き込みの前の検査にも掛けるために加えた部分スキーマの `$comment` の値。`_file_problems` はこの部分スキーマの違反を問題にしない
     value: '"check_rule"'
+  - name: _YAML_CACHE
+    title: 読み込んだ YAML の保持
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: 常駐サーバーのプロセスに 1 つの、読み込んだ YAML の保持（モジュール構成『yaml_cache.py』の `YamlCache`）。配信しているワークスペースの記録のフォルダのみを対象にする
+    value: YamlCache()
 functions:
   - name: load_workspace
     title: ワークスペースの読み込み
@@ -379,7 +385,7 @@ functions:
         required: false
         default: ()
         passing: keyword
-        description: 読み込んだときから `raw` の値を差し替えていないファイルの名前。このファイルは、`digests` の要約が同じ前回の検証の結果を使用し、スキーマと突き合わせない。書き込む関数（`save_change`・`save_batch`）だけが渡す
+        description: 読み込んだときから `raw` の値を差し替えていないファイルの名前。このファイルは、`digests` の要約が同じ前回の検証の結果を使用し、スキーマと突き合わせない。書き込む関数（`save_change`・`save_batch`）と、記録の読み出し（モジュール構成『ビルド』の `read_records`。`raw` の全てのファイル）が渡す
     returns:
       type: list[Problem]
       description: '`load_problems` とスキーマ違反（`kind: schema`）と案と状態の決まりに合わない検討事項（`kind: decision_state`）。ファイル名の順、同じファイルの中はキーのパスの順'
@@ -514,7 +520,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/store.py
     usecase: 共通
     scope: public
-    summary: ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む
+    summary: ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む。同じ中身の値を保持していれば、読み込まずに復元して返却する
     description: ワークスペースの記録の YAML を読み込む全ての関数（`_read_yaml`、モジュール構成『スレッド』の `load_threads`・`raw_thread_targets`、モジュール構成『変更履歴』の `load_changes`、モジュール構成『コメント』の `load_comments`・`load_drafts`、モジュール構成『保存待ちの編集』の `load_edits`）が使用する。前のバージョンの形式を移し替える関数（モジュール構成『移行』）は使用しない
     args:
       - name: text
@@ -522,10 +528,16 @@ functions:
         required: true
         passing: positional
         description: YAML の文字列
+      - name: path
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: 文字列を読み込んだファイル。渡すと、配信しているワークスペースの記録のフォルダの直下のファイルであれば、読み込んだ値を保持する
     returns:
       type: object
       description: 読み込んだ値（空の文字列は `None`）
-    process: 1. `yaml.load(text, Loader=YAML_LOADER)` を返す（`yaml.YAMLError` はそのまま伝える）
+    process: 1. 保持した値か、`yaml.load(text, Loader=YAML_LOADER)` で読み込んだ値を返す（`_YAML_CACHE` の `YamlCache.load`。`path` をそのまま渡す。`yaml.YAMLError` はそのまま伝える）
     unit_tests:
       - name: test_load_yaml_text
         case: 正常
@@ -539,6 +551,12 @@ functions:
         condition: '`!!python/object/apply:os.system [echo]`'
         mock: なし
         expected: '`yaml.YAMLError`（メッセージに `python/object/apply`）'
+      - name: test_load_yaml_text_when_held
+        case: 正常
+        summary: 配信しているワークスペースのファイルは、同じ中身を 1 回のみ読み込む
+        condition: '`hold_workspace` したワークスペースの `decisions.yaml` の中身を、`path` を渡して 2 回読み込む。`parametrize`: そのまま / 間に `release_workspace` を呼ぶ'
+        mock: '`yaml.load`（呼ばれた回数を数えて元の関数を呼ぶ）'
+        expected: '`yaml.load` が 1 回 / 2 回で、2 回の戻り値が等しい'
   - name: read_kind_items
     title: 1 種類の項目の読み込み
     kind: 関数
@@ -943,9 +961,7 @@ functions:
       type: str | None
       description: 本文。ファイルが無いか、名前が直下の `docs/` の外を指すときは `None`
     process: |-
-      1. 記録のフォルダと `name` を結んで解決し、`body_root(root)` の配下にあるか確かめる
-         - 配下に無い場合、`None` を返す
-      2. ファイルがあれば UTF-8 で読んで返し、無ければ `None` を返す
+      1. 本文を読み込む関数（`body_reader`）を作り、`name` を渡した結果を返す
     unit_tests:
       - name: test_read_body
         case: 正常
@@ -1005,7 +1021,7 @@ functions:
     returns:
       type: tuple[object, str]
       description: 読んだ値（空のファイルは `None`）と、バイト列の要約（`_digest`）
-    process: 1. バイト列で読み、要約を求め、UTF-8 で文字列にして読み込んだ値（`load_yaml_text`）と要約を返す（`yaml.YAMLError` はそのまま伝える）
+    process: 1. バイト列で読み、要約を求め、UTF-8 で文字列にして読み込んだ値（`load_yaml_text`。`path` を渡して保持させる）と要約を返す（`yaml.YAMLError` はそのまま伝える）
   - name: _format_path
     title: キーのパスの文字列化
     kind: 関数
@@ -2166,6 +2182,91 @@ functions:
         mock: なし
         expected: '`TypeError`。メッセージが `整数ではありません: str` / `整数ではありません: bool`'
         exception: '`value` が整数でないか真偽値'
+  - name: body_reader
+    title: 本文を読み込む関数の作成
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: '`docs/` の実体のパスを 1 回のみ解決し、`body` の値から本文を読み込む関数を返却する。複数の項目の本文を続けて読み込む場合に使用する'
+    args:
+      - name: workspace
+        type: Workspace
+        required: true
+        passing: positional
+        description: ワークスペース
+    returns:
+      type: Callable[[str], str | None]
+      description: '`body` の値を受け取り、本文を返却する関数。ファイルが無いか、名前が直下の `docs/` の外を指す場合は `None` を返却する'
+    process: |-
+      1. 記録のフォルダと `body_root(root)` の実体のパスを解決する
+      2. `body` の値を受け取る関数を返却する。関数は次のとおりに動く
+         1. 記録のフォルダの実体のパスと値を結び、`..` を文字列の上で整理したパスを求める
+         2. 親のフォルダが `docs/` の実体のパスと同じで、シンボリックリンクでないファイルの場合、パスを解決せずに UTF-8 で読み込む
+         3. それ以外の場合（シンボリックリンク・`docs/` の下のフォルダの中のファイル・`docs/` の外を指す値）、パスを解決し、`docs/` の実体のパスの配下にあれば読み込む。配下に無ければ `None` を返却する
+         4. ファイルが無い場合、`None` を返却する
+    unit_tests:
+      - name: test_body_reader_when_many
+        case: 正常
+        summary: 項目の数によらず、フォルダのパスの解決を 1 回で済ませる
+        condition: '`docs/` に本文 3 つを配置し、返却された関数で 3 つを読み込む'
+        mock: '`Path.resolve`（呼ばれた回数を数えて元の関数を呼ぶ）'
+        expected: 3 つの中身を返却し、`Path.resolve` が 2 回（記録のフォルダと `docs/`）
+      - name: test_body_reader_when_symlink
+        case: 正常
+        summary: 実体が `docs/` の外にあるファイルは読み込まない
+        condition: '`parametrize`: `docs/D-1.mark.md` がワークスペースの外のファイルへのシンボリックリンク / `docs/D-1.mark.md` が `docs/` の中の別のファイルへのシンボリックリンク / `docs/` が別のフォルダへのシンボリックリンクで、その中に D-1 の本文がある'
+        mock: なし
+        expected: '`None` / 指す先の中身 / D-1 の本文'
+      - name: test_body_reader_when_subfolder
+        case: 正常
+        summary: '`docs/` の下のフォルダの中のファイルも読み込む'
+        condition: '`docs/sub/A-1.mark.md` を配置し、`../docs/sub/A-1.mark.md` を渡す'
+        mock: なし
+        expected: その中身
+  - name: hold_workspace
+    title: 読み込みの結果の保持を始める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: ワークスペースの記録のフォルダを、読み込んだ YAML の保持の対象にする（配信を始める際に呼ぶ）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの絶対パス（シンボリックリンクを解決したもの）
+    returns:
+      type: None
+      description: なし
+    process: 1. `records_root(root)` を保持の対象にする（`YamlCache.hold`）
+  - name: release_workspace
+    title: 読み込みと検証の結果の破棄
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: ワークスペースの、読み込んだ YAML と検証の結果を破棄し、保持の対象から除外する（配信を終える際に呼ぶ）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: '`hold_workspace` に渡したワークスペースの絶対パス'
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `records_root(root)` の保持をやめる（`YamlCache.release`）
+      2. `_VALIDATION_CACHE` から、フォルダが `root` の行を削除する
+    unit_tests:
+      - name: test_release_workspace
+        case: 正常
+        summary: そのワークスペースの検証の結果のみを破棄する
+        condition: 2 つのワークスペースを `hold_workspace` して、`unchanged` に全てのファイルを渡して検証し、片方を `release_workspace` してから、両方を再度検証する
+        mock: '`_file_problems`（`store` モジュールの参照を monkeypatch し、呼ばれた回数を数える）'
+        expected: '`release_workspace` した側のみ `_file_problems` が再度呼ばれる'
 visibility: internal
 lead: ワークスペースの記録の読み込みと、スキーマと参照の検証。
 notes:
@@ -2177,3 +2278,9 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `TextWrite` | write・text・body・BatchChange | `BatchChange` の本文の並び（記録のフォルダからの相対パスと本文） | 別に新規作成する。記録のフォルダの外部にある絶対パスへ書き込み、改行を変換しない点が違う |
+  再利用と新規作成の判定（読み込みの結果の保持と本文の読み込み）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `body_reader` | body・reader・resolve・本文 | `read_body`（1 件ごとにパスを解決する）・`_body_path_of` | 既存を広げる。`read_body` の処理を移し、`read_body` は `body_reader` を呼ぶ |
+    | `hold_workspace`・`release_workspace` | hold・release・破棄・discard | 『配信』の `discard_records`（組み立てた応答を破棄する） | 別に新規作成する。破棄するものと契機が違う |
+    | `_YAML_CACHE` | CACHE | `_VALIDATION_CACHE` | 別に新規作成する。検証の結果と、読み込んだ値で、中身の構造が違う |
