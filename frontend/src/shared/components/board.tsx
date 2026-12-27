@@ -1,5 +1,5 @@
 // 状態ごとの列にカードを並べたボードと、項目のカード
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefCallback } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefCallback } from "react";
 import { createPortal } from "react-dom";
 
 import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
@@ -208,8 +208,9 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
     }
     latestRef.current.onOpen({ id: key, order: latestRef.current.orders.get(key) ?? [key] });
   }, [latestRef]);
-  // スクロール領域は `<mdmark-view>` が描いた中にあるため、描かれてから ref を付ける
-  useEffect(() => {
+  // スクロール領域は `<mdmark-view>` が描いた中にあるため、描かれてから ref を付ける。表・カードと同じ ref を使用するため、
+  // 切り替えた先の要素が ref へ引き渡される前に解除する（useEffect の後片付けは、引き渡しの後になる）
+  useLayoutEffect(() => {
     const root = view.current;
     if (root === null || scrollRef === undefined) return undefined;
     let attached: HTMLElement | null = null;

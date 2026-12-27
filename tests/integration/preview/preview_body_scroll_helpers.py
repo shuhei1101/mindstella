@@ -27,6 +27,7 @@ __all__ = [
     "open_settings_screen",
     "overflows_horizontally",
     "scroll_area_to",
+    "wait_area_position",
     "wait_area_scrolled",
 ]
 
@@ -156,6 +157,14 @@ def assert_scrollable_at_top(page: Page, selector: str, top: int, left: int = 0)
 def wait_area_scrolled(page: Page, selector: str, top: int) -> None:
     """スクロール領域が、指定した縦の位置に戻るのを待つ。"""
     page.wait_for_function("([selector, top]) => document.querySelector(selector)?.scrollTop === top", arg=[selector, top])
+
+
+def wait_area_position(page: Page, selector: str, top: int, left: int) -> None:
+    """スクロール領域が、指定した縦と横の位置に戻るのを待つ。"""
+    page.wait_for_function(
+        f"([selector, top, left]) => {{ const area = document.querySelector(selector); return area !== null && String(({_POSITION_JS})(area)) === `${{top}},${{left}}`; }}",
+        arg=[selector, top, left],
+    )
 
 
 def assert_kept_at(page: Page, selector: str, top: int) -> None:

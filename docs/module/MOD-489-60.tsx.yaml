@@ -23,7 +23,7 @@ components:
     title: ボード
     kind: コンポーネント
     usecase: タスクをボードで見る
-    summary: '状態ごとの列にカードを並べたボード。`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-view>`（モジュール構成『mdmark-elements』）を描き、`columns` に `["状態"]`、`group` に `状態`、`order` に `statuses`、`columnEmptyText` に状態ごとの 0 件の文言（状態の条件で除外した状態は「状態の条件で外しています。」、それ以外は `emptyText`）、`viewSwitch`・`filterDrawer` に `false`、`stackMaxWidth` に 720、`dragScroll`・`fill` に `true` を指定し、列の幅を `--mdmark-view-column-width: 290px` にする。`items` は保存待ちの追加（`key` は `add:{保存待ちの編集の ID}`）を列の先頭に、続けて列ごとに `sortRows` で並べた項目のうち今のページのもの（補足「列のページ」）を並べ、`renderCard` は `key` ごとに `useRef` の `Map` で覚えた `div` を返却して、その中へ `createPortal` で `card({item, order})` か `AddedCard` を描く。`selected` に `selectedId` を指定する。`mdmark-item-click` の `key` が `add:` で始まるときは `onOpenAdded(保存待ちの編集の ID)`、それ以外は `onOpen({id: ID, order: その列の全てのページの並びの ID})` を呼ぶ。読み込めなかったときは理由を出す。`scrollRef`（`useListScroll`）は `<mdmark-view>` の中の `.mdmark-view-board` を `MutationObserver` で見つけて付ける'
+    summary: '状態ごとの列にカードを並べたボード。`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-view>`（モジュール構成『mdmark-elements』）を描き、`columns` に `["状態"]`、`group` に `状態`、`order` に `statuses`、`columnEmptyText` に状態ごとの 0 件の文言（状態の条件で除外した状態は「状態の条件で外しています。」、それ以外は `emptyText`）、`viewSwitch`・`filterDrawer` に `false`、`stackMaxWidth` に 720、`dragScroll`・`fill` に `true` を指定し、列の幅を `--mdmark-view-column-width: 290px` にする。`items` は保存待ちの追加（`key` は `add:{保存待ちの編集の ID}`）を列の先頭に、続けて列ごとに `sortRows` で並べた項目のうち今のページのもの（補足「列のページ」）を並べ、`renderCard` は `key` ごとに `useRef` の `Map` で覚えた `div` を返却して、その中へ `createPortal` で `card({item, order})` か `AddedCard` を描く。`selected` に `selectedId` を指定する。`mdmark-item-click` の `key` が `add:` で始まるときは `onOpenAdded(保存待ちの編集の ID)`、それ以外は `onOpen({id: ID, order: その列の全てのページの並びの ID})` を呼ぶ。読み込めなかったときは理由を出す。`scrollRef`（`useListScroll`）は `<mdmark-view>` の中の `.mdmark-view-board` を `MutationObserver` で見つけて付ける（補足「スクロール領域の ref」）'
     container: frontend/src/shared/components/board.tsx
     unit_tests:
       - name: test_board
@@ -93,6 +93,12 @@ components:
         condition: '`todo` 51 件と `doing` 1 件で、`todo` のページが 2。`<mdmark-view>` が `boardColumns` を持たない'
         mock: mdmark の差し替え・`customElements.get`
         expected: '`items` が 52 件で、`boardColumns` が `undefined`。ページの切り替えが無い'
+      - name: test_board_when_scroll_ref_shared
+        case: 正常
+        summary: 同じ ref を持つ要素へ切り替えると、ref に切り替えた先の要素が残る
+        condition: '`scrollRef` を指定してボードを描き、同じ関数を `ref` に持つ別の要素に切り替えて再描画する'
+        mock: mdmark の差し替え（`.mdmark-view-board` を描く）
+        expected: '`scrollRef` が、ボードの `.mdmark-view-board`・`null`・切り替えた先の要素の順に呼ばれる'
     refs:
       - MOD-1054-2#
   - name: ItemCard
@@ -125,4 +131,5 @@ notes:
     | `BoardPaging` | paging・page・ページ・PageTurn | 『paging』の `ListPages`（URL のページの値）・`PageTurn`（1 回の切り替え） | 別に新規作成する。列ごとの取得と切り替えの関数をまとめた props の型で、値の型ではない |
     | `useBoardColumns` | footer・列・件数・boardColumns | このファイルの `useSameWhileEqual`（中身の文字列が同じ間は同じ参照を返却する） | 別に新規作成する。候補は JSON の文字列から値を作り直すため、DOM の要素を持つ値に使用できない |
     | `useColumnTop` | scroll・先頭・フォーカス・page | 『list-screen』の `usePageTop`（一覧全体のスクロール位置を 0 にする） | 別に新規作成する。列の先頭の位置の計算と、押した番号が省かれた場合にフォーカスを移す処理が要り、入力と出力が違う |
+  スクロール領域の ref: '`scrollRef` を付ける処理と解除する処理は `useLayoutEffect` に配置する。一覧の画面は、表・カード・ボードに同じ ref を指定する。React は、切り替えた先の要素を ref へ引き渡した後に `useEffect` の後片付けを実行するため、`useEffect` では、後片付けの `scrollRef(null)` が切り替えた先の要素の記録を削除する。`useLayoutEffect` の後片付けは、引き渡す前に実行される（実行順の測定は、外部ライブラリ [react](id:LIB-489-18) の動作確認）。`<mdmark-view>` が後から描く要素は、今のまま `MutationObserver` で見つける'
 visibility: internal

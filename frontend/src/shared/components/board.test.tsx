@@ -101,6 +101,20 @@ describe("Board", () => {
     expect(before.onOpenAdded).not.toHaveBeenCalled();
   });
 
+  // 同じ ref を持つ要素へ切り替えると、ref に切り替えた先の要素が残る（正常系）
+  test("board_when_scroll_ref_shared", () => {
+    // 準備
+    libraryStatus.current = "ready";
+    const scrollRef = vi.fn();
+    const { rerender } = render(<Board columns={[{ status: "todo", items: [item({ id: "T-1", status: "todo" })], excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} scrollRef={scrollRef} />);
+    const board = viewElement().querySelector(".mdmark-view-board");
+    // 実行
+    rerender(<div ref={scrollRef} data-testid="table" />);
+    // 検証
+    expect(board).not.toBeNull();
+    expect(scrollRef.mock.calls).toEqual([[board], [null], [screen.getByTestId("table")]]);
+  });
+
   // mdmark を読み込めないときは理由を出す（異常系）
   test("board_when_library_failed", () => {
     // 準備

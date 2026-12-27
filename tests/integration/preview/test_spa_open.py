@@ -24,6 +24,7 @@ from preview_body_scroll_helpers import (
     block_web_fonts,
     open_settings_screen,
     scroll_area_to,
+    wait_area_position,
     wait_area_scrolled,
 )
 from preview_body_state_helpers import (
@@ -98,7 +99,7 @@ from preview_library_helpers import (
     wait_mdmark_drawn,
     wait_script_drawn,
 )
-from preview_list_scroll_helpers import CARDS_AREA, TABLE_AREA
+from preview_list_scroll_helpers import BOARD_AREA, CARDS_AREA, TABLE_AREA
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
 from preview_pager_helpers import (
     CARDS,
@@ -5304,6 +5305,7 @@ def test_normal_when_other_screen_from_scrolled(
 def test_normal_when_back_to_scrolled_screen(page: Page, spa_preview: str) -> None:
     """スクロールした概要と設定の画面を戻る・進むで行き来すると離れる前の位置に戻し、同じ画面のままパネルを開閉しても位置を変えない（正常系）。"""
     # 準備
+    block_web_fonts(page)
     page.set_viewport_size({"width": 1280, "height": 420})
     open_spa(page, spa_preview)
     scroll_area_to(page, MAIN_AREA, 60)
@@ -5327,6 +5329,89 @@ def test_normal_when_back_to_scrolled_screen(page: Page, spa_preview: str) -> No
     # 検証
     expect(page.get_by_role("heading", name="設定", level=1)).to_be_visible()
     wait_area_scrolled(page, MAIN_AREA, 150)
+
+
+# 保存領域の、画面と表示形式のスクロール位置（縦・横）が指定した値になったか
+_SAVED_POSITION_JS = """([key, top, left]) => Object.entries(sessionStorage).some(([name, value]) => {
+    const saved = name.startsWith('mindmap-list-scroll') ? JSON.parse(value)[key] : undefined;
+    return saved?.top === top && saved?.left === left;
+})"""
+
+
+def _external_items(count: int) -> list[dict[str, object]]:
+    """下書きの外部の資料を、連番で count 件作る。"""
+    return [external_item(item_id, f"content/{item_id}.mark.md") for item_id in numbered_ids("A", 1, count)]
+
+
+@dataclass(frozen=True)
+class SwitchedList:
+    """ボードと切り替える一覧。"""
+
+    # 画面を指す search の値と、画面の名前
+    tab: str
+    label: str
+    # ボードと切り替える表示形式の search の値・ボタンの名前・スクロール領域
+    view: str
+    view_name: str
+    area: str
+    # 一覧に並べる、状態が同じ 100 件の項目
+    items: Callable[[MakeItem], list[dict[str, object]]]
+    # 横へスクロールする位置（1 回目・2 回目。カードは横にスクロールしない）
+    left: int
+    next_left: int
+
+
+def _switch_view(page: Page, name: str) -> None:
+    """表示形式を切り替える。"""
+    page.get_by_role("group", name="表示形式").get_by_role("button", name=name, exact=True).click()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            SwitchedList("tasks", "タスク", "table", "表", TABLE_AREA, lambda make: many_items(make, "T", 100, status="未着手"), 40, 20), id="tasks-table"
+        ),
+        pytest.param(
+            SwitchedList("decisions", "検討事項", "table", "表", TABLE_AREA, lambda make: many_items(make, "D", 100, status="未決定"), 40, 20),
+            id="decisions-table",
+        ),
+        pytest.param(SwitchedList("docs", "資料", "table", "表", TABLE_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 40, 20), id="docs-table"),
+        pytest.param(SwitchedList("docs", "資料", "cards", "カード", CARDS_AREA, lambda make: many_items(make, "A", 100, status="下書き"), 0, 0), id="docs-cards"),
+        pytest.param(SwitchedList("external", "外部", "table", "表", TABLE_AREA, lambda _: _external_items(100), 40, 20), id="external-table"),
+        pytest.param(SwitchedList("external", "外部", "cards", "カード", CARDS_AREA, lambda _: _external_items(100), 0, 0), id="external-cards"),
+    ],
+)
+def test_normal_when_view_switched_with_board(page: Page, write_preview: WritePreview, make_item: MakeItem, case: SwitchedList) -> None:
+    """表かカードとボードを切り替えて戻ると、どちらも離れる前の位置に戻し、その後の位置も残す（正常系）。"""
+    # 準備
+    block_web_fonts(page)
+    page.set_viewport_size(MOVE_SIZE)
+    open_spa(page, write_preview(*case.items(make_item)), f"?tab={case.tab}&view={case.view}")
+    scroll_area_to(page, case.area, 300, case.left)
+    _switch_view(page, "ボード")
+    scroll_area_to(page, BOARD_AREA, 150, 60)
+    # 実行・検証（元の表示形式に戻す）
+    _switch_view(page, case.view_name)
+    wait_area_position(page, case.area, 300, case.left)
+    # 実行・検証（再読み込みをせずにボードに戻す）
+    _switch_view(page, "ボード")
+    wait_area_position(page, BOARD_AREA, 150, 60)
+    # 実行・検証（元の表示形式に戻してスクロールし、再読み込みする）
+    _switch_view(page, case.view_name)
+    scroll_area_to(page, case.area, 200, case.next_left)
+    page.wait_for_function(_SAVED_POSITION_JS, arg=[f"{case.tab}:{case.view}", 200, case.next_left])
+    page.reload()
+    wait_area_position(page, case.area, 200, case.next_left)
+    # 実行・検証（ボードを経由して戻し、次のページへ切り替える）
+    _switch_view(page, "ボード")
+    expect(page.locator(BOARD_AREA)).to_be_visible()
+    _switch_view(page, case.view_name)
+    wait_area_position(page, case.area, 200, case.next_left)
+    pager(page, f"{case.label}の一覧").get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"page": "2"})
+    expect(pager(page, f"{case.label}の一覧").get_by_role("status")).to_have_text("100 件中 51〜100 件")
+    wait_area_position(page, case.area, 0, case.next_left)
 
 
 def _long_lines(name: str) -> str:

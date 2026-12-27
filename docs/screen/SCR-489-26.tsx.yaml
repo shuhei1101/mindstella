@@ -112,7 +112,7 @@ elements:
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき
+        restore_on: タブを移って戻ったとき・再読み込みしたとき
         reset_when: 絞り込み・並べ替え・ページを変えたとき
       - what: 今のページ
         store: url_query
@@ -172,7 +172,7 @@ elements:
         store: session_storage
         key: mindmap-list-scroll:{ワークスペース}
         save_on: スクロールが止まったとき
-        restore_on: タブを移って戻ったとき
+        restore_on: タブを移って戻ったとき・再読み込みしたとき
         reset_when: 絞り込み・並べ替え・ページを変えたとき
     visible_when: 常時
     action: 表の上でホイールを回すと、表の中のみが縦・横に動き、最後の行まで届く。トップバーとタブの帯は動かない。縦のスクロール位置によらず、表の下端（横のスクロールバーの位置）が画面の中にある
