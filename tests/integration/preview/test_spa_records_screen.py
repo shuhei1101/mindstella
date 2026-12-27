@@ -39,6 +39,7 @@ from preview_pager_helpers import (
     PAGER_SIZE,
     TABLE_ROWS,
     TWO_PAGES,
+    assert_page_retained,
     assert_pager_kept_at_bottom,
     assert_pager_turns,
     many_items,
@@ -371,3 +372,12 @@ def test_pager_hidden_when_one_page(page: Page, write_preview: WritePreview, mak
     # 検証
     expect(page.locator(TABLE_ROWS)).to_have_count(PAGE_SIZE)
     expect(page.locator("[data-list-pager]")).to_have_count(0)
+
+
+def test_page_retained_state(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """表の今のページを、再読み込みとほかのタブからの移動の後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, write_preview(*many_items(make_item, "R", TWO_PAGES)), "?tab=research")
+    # 実行・検証
+    assert_page_retained(page, "調査の一覧", {"page": "2"}, tab="research", view=None)

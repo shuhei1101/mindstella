@@ -51,6 +51,7 @@ from preview_pager_helpers import (
     TABLE_ROWS,
     TWO_PAGES,
     assert_board_pager_turns,
+    assert_page_retained,
     assert_pager_kept_at_bottom,
     assert_pager_turns,
     many_items,
@@ -843,3 +844,22 @@ def test_external_pager_action(page: Page, write_preview: WritePreview) -> None:
     open_spa(page, url, "?tab=external&view=table&sort=id")
     # 実行・検証
     assert_pager_turns(page, "資料の一覧", TABLE_ROWS, TABLE_AREA, "A")
+
+
+@pytest.mark.parametrize(
+    ("view", "view_name", "label", "params"),
+    [
+        pytest.param("cards", "カード", "資料の一覧", {"page": "2"}, id="cards"),
+        pytest.param("table", "表", "資料の一覧", {"page": "2"}, id="table"),
+        pytest.param("board", "ボード", "下書きの列", {"page.下書き": "2"}, id="board"),
+    ],
+)
+def test_page_retained_state(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, view_name: str, label: str, params: dict[str, str]
+) -> None:
+    """表示形式ごとの今のページを、再読み込みとほかのタブからの移動の後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, write_preview(*many_items(make_item, "A", TWO_PAGES, status="下書き")), f"?tab=docs&view={view}")
+    # 実行・検証
+    assert_page_retained(page, label, params, tab="docs", view=view_name)

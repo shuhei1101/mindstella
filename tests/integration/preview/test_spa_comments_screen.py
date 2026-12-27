@@ -952,3 +952,23 @@ def test_row_target_when_rule(
     open_spa(page, url, "?tab=decisions&panel=comments")
     # 検証
     expect(_rows(page).locator("[data-part=target]")).to_have_text(file_name)
+
+
+def test_thread_page_retained_state(page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """スレッドの一覧の今のページを再読み込みの後に戻し、状態の絞り込みを変えると 1 ページ目に戻す（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(make_item("D-1"), threads=_many_threads(make_post, make_thread, TWO_PAGES))
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    rows = _panel(page).locator("li[data-thread]")
+    pager(page, "スレッドの一覧").get_by_role("button", name="次のページ").click()
+    expect_page_params(page, {"tpage": "2"})
+    # 実行
+    page.reload()
+    # 検証
+    expect_page_params(page, {"tpage": "2"})
+    expect_ids(rows, ["TH-51"])
+    # 実行
+    _panel(page).get_by_role("group", name="スレッドの状態で絞る").get_by_role("button", name="すべて").click()
+    # 検証
+    expect_page_params(page, {})
+    expect_ids(rows, numbered_ids("TH", 1, 50))

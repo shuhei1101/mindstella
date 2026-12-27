@@ -49,6 +49,7 @@ from preview_pager_helpers import (
     TABLE_ROWS,
     TWO_PAGES,
     assert_board_pager_turns,
+    assert_page_retained,
     assert_pager_kept_at_bottom,
     assert_pager_turns,
     many_items,
@@ -770,3 +771,21 @@ def test_board_pager_action(page: Page, write_preview: WritePreview, make_item: 
     url = write_preview(*many_items(make_item, "T", TWO_PAGES, status="未着手"), make_item("T-52", status="完了"))
     # 実行・検証
     assert_board_pager_turns(page, url, "tasks", "T", many="未着手", few="完了")
+
+
+@pytest.mark.parametrize(
+    ("view", "view_name", "label", "params"),
+    [
+        pytest.param("table", "表", "タスクの一覧", {"page": "2"}, id="table"),
+        pytest.param("board", "ボード", "未着手の列", {"page.未着手": "2"}, id="board"),
+    ],
+)
+def test_page_retained_state(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, view_name: str, label: str, params: dict[str, str]
+) -> None:
+    """表示形式ごとの今のページを、再読み込みとほかのタブからの移動の後に戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(PAGER_SIZE)
+    open_spa(page, write_preview(*many_items(make_item, "T", TWO_PAGES, status="未着手")), f"?tab=tasks&view={view}")
+    # 実行・検証
+    assert_page_retained(page, label, params, tab="tasks", view=view_name)

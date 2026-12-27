@@ -167,3 +167,26 @@ def assert_board_pager_turns(page: Page, url: str, tab: str, prefix: str, *, man
     expect(board_cards(page, few)).to_have_count(1)
     expect(nav.get_by_role("button", name="次のページ")).to_be_focused()
     assert history_length(page) == before + 1
+
+
+def assert_page_retained(page: Page, label: str, params: dict[str, str], *, tab: str, view: str | None) -> None:
+    """2 ページ目に切り替えると、再読み込みしても、ほかのタブを開いて戻っても（view があれば表示形式を選び直しても）、同じページを開くことを確認する。"""
+    tabs = page.get_by_role("navigation", name="項目の種類")
+    current = pager(page, label).locator("[aria-current=page]")
+    # 実行（切り替えて再読み込みする）
+    pager(page, label).get_by_role("button", name="次のページ").click()
+    expect_page_params(page, params)
+    page.reload()
+    # 検証
+    expect(current).to_have_text("2")
+    expect_page_params(page, params)
+    # 実行（概要のタブを開いて戻る）
+    tabs.locator("[data-tab=overview]").click()
+    expect(page.locator("#tile-open")).to_be_visible()
+    expect_page_params(page, {})
+    tabs.locator(f"[data-tab={tab}]").click()
+    if view is not None:
+        page.get_by_role("group", name="表示形式").get_by_role("button", name=view, exact=True).click()
+    # 検証
+    expect(current).to_have_text("2")
+    expect_page_params(page, params)
