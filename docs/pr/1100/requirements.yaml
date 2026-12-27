@@ -1,0 +1,59 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: CLAUDE.md の本文へ Tab で移動できるようにする。選んだ箇所の入口を Esc で閉じた後に本文へ戻る動作は維持する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: run_only
+    detail: 参照のみのファイルの本文も、キーボードのみで末尾まで読める
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの書き込みの並びへ Tab で移動できるようにする。開いた直後に最新の書き込みへ移る動作は維持する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-25.yaml
+    impact: run_only
+    detail: タイルが全て 0 件の概要が規則に違反する場合に、画面の本文へ Tab で移動できるようにする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 外部の資料の変換エラーと、用語のツールチップが規則に違反する場合に、キーボードのみで続きを読めるようにする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 項目が多いワークスペースでも、記録の書き換えが 1 秒以内に開いている画面へ反映される
+    depends_on: []
+docs:
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 「ファイル構成」の表の mindstella-version.ini と project-index.yaml の行のリンク先を、移し替えの手順のページに変更し、文の主語を今の動作（常駐サーバーがワークスペースを開く際と再起動の際に移し替える）に合わせる
+    status: todo
+  - page: docs/guide/変更履歴.mark.md
+    new: false
+    change: 'v0.2.0 の PR #21 の行のリンク先を、移し替えの手順のページに変更する。当時のコマンドの説明は変更しない'
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: スレッドの書き込みの並びと CLAUDE.md の本文へ Tab で移動し、矢印キーでスクロールできることを追加する
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層の全件実行と個別実行の ruff のコマンドに --no-cache を付ける
+    status: todo
+  - page: frontend/files.yml
+    new: false
+    change: tsconfig.json の行を追加し、type-check.lint.test.ts の関連の指す先を解決する
+    status: todo
+scope_out:
+  - item: CLAUDE.md の画面とペインのスクロール位置の復元の確認
+    reason: 同じペインの本文の要素が対象だが、目的が異なる
+    plan: '#1095'
+  - item: docs/interface・docs/library・docs/module の README.md にある、削除済みの設計書へのリンク 13 件の修正
+    reason: 目次からの再度の書き出しで修正するもので、見出しのリンク切れとは修正方法が異なる
+    plan: '#621'
