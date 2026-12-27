@@ -55,6 +55,21 @@ enums:
       - value: ended
         title: 終わっている
         description: 宛先が無いか、Claude Code が終わっている
+      - value: skipped
+        title: 見送り
+        description: 入力の順番を待つ間に状況が変わったため、入力しなかった
+  - name: InputKind
+    title: 確定した入力の種類
+    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
+    usecase: 共通
+    summary: '`Literal` の型エイリアス'
+    values:
+      - value: notice
+        title: 通知
+        description: 取り込んでいない送信の件数の通知
+      - value: other
+        title: ほかの入力
+        description: 重なった ID の文と、起動の最初の入力
 classes:
   - name: ResponseTracker
     title: 応答の途中の判定
@@ -69,9 +84,9 @@ classes:
         access: public
         description: 動いていないと判定するまでの秒数（見回りも参照する）
       - name: _awaiting
-        type: dict[str, float]
+        type: dict[str, tuple[float, InputKind]]
         access: 内部 (_)
-        description: MindStella のセッションの ID → 入力を確定した時刻
+        description: MindStella のセッションの ID → 最後に確定した入力の時刻と種類
       - name: _quiet_since
         type: dict[str, float]
         access: 内部 (_)
@@ -113,7 +128,25 @@ classes:
       - name: input_confirmed
         title: 入力の確定を記録する
         kind: メソッド
-        summary: 応答を始める入力の `Enter` を送信した時刻を記録する
+        summary: 応答を始める入力の `Enter` を送信する直前に、時刻と種類を記録する。前の記録があれば置き換える
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+          - name: kind
+            type: InputKind
+            required: true
+            passing: positional
+            description: 入力の種類
+        returns:
+          type: None
+          description: なし
+      - name: input_cancelled
+        title: 入力の確定の記録を取り消す
+        kind: メソッド
+        summary: '`Enter` を送信できなかった場合に、入力の確定の記録を削除する'
         args:
           - name: session_id
             type: str
@@ -123,6 +156,13 @@ classes:
         returns:
           type: None
           description: なし
+        unit_tests:
+          - name: test_input_cancelled
+            case: 正常
+            summary: 取り消すと応答していない状態に戻る
+            condition: '`input_confirmed` の後。`parametrize`: 取り消さない / 取り消す'
+            mock: '`clock`'
+            expected: '`observe` が `responding` / `idle`'
       - name: response_started
         title: 応答の始まりを記録する
         kind: メソッド
@@ -134,15 +174,15 @@ classes:
             passing: positional
             description: MindStella のセッションの ID
         returns:
-          type: bool
-          description: 入力の確定の記録があったか（通知が届いたことの記録に使用する）
+          type: InputKind | None
+          description: 削除した記録の種類。記録が無ければ `None`（`notice` の場合に、通知が届いたことを記録する）
         unit_tests:
           - name: test_response_started
             case: 正常
-            summary: 確定の記録の有無を返却する
-            condition: '`parametrize`: `input_confirmed` の後 / 記録が無い / 2 回続けて呼ぶ'
+            summary: 確定した入力の種類を返却する
+            condition: '`parametrize`: `notice` の後 / `other` の後 / 記録が無い / `notice` の後に 2 回続けて呼ぶ'
             mock: なし
-            expected: 真 / 偽 / 2 回目が偽
+            expected: '`notice` / `other` / `None` / 2 回目が `None`'
       - name: observe
         title: 応答の段階を判定する
         kind: メソッド

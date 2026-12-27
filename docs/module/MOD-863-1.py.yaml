@@ -483,6 +483,11 @@ classes:
             required: true
             passing: positional
             description: ワークスペースの絶対パス
+          - name: expected
+            type: InputRecord
+            required: true
+            passing: positional
+            description: 見回りが判定に使用した入力の状況
         returns:
           type: InputOutcome
           description: 結果

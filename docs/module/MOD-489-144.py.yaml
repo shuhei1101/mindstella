@@ -81,6 +81,19 @@ data_models:
       - name: claude_started_at
         type: str
         description: そのプロセスの起動時刻
+  - name: InputPlan
+    title: 入力の内容
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: コメントを選んで送信する
+    role: DTO
+    summary: ペインの入力の鍵を取った後に決める、今回の入力の内容。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: text
+        type: str
+        description: 入力する文字列
+      - name: record
+        type: InputRecord | None
+        description: 書き換える前の入力の状況
 classes:
   - name: InputTargets
     title: 宛先の台帳
@@ -200,8 +213,8 @@ classes:
         process: |-
           1. ターンプロンプトを参照する（『prompt_files.py』の `load_prompts(TURN_PROMPTS_FILE, root)` を `join_prompts` でつなぐ。入力するたびに参照する）。`target_of(root)` を引く
           2. 宛先が `None` なら、`enter_to_claude` を宛先なしで呼び、偽を返却する。`BLOCKED` なら偽を返却する
-          3. 状態のフォルダの MindStella のセッションが宛先なら、`_enter_recorded` を、今の取り込んでいない送信（『input_records.py』の `pending_sends`）と `reset=True` で呼ぶ
-          4. ほかの宛先なら、`enter_to_claude` を `record` なしで呼ぶ
+          3. 状態のフォルダの MindStella のセッションが宛先なら、`_enter_recorded` を `retry_from` なしで呼ぶ
+          4. ほかの宛先なら、`enter_to_claude` を、`record` が `None` の `InputPlan` を返却する `plan` で呼ぶ
           5. 結果が `delivered` かを返却する
         unit_tests:
           - name: test_enter
@@ -228,6 +241,13 @@ classes:
             condition: '`parametrize`: MindStella のセッションの宛先 / `remember` した宛先'
             mock: '`enter_to_claude`（`on_judged` を `empty` で呼び、`delivered` を返却する）'
             expected: '`input-watch.json` が書かれる / 作られない'
+          - name: test_enter_when_records_unreadable
+            case: 異常
+            summary: 記録を参照できなくても入力を続ける
+            condition: '`parametrize`: `pending_sends` が例外を送出する / `read_input_record` が例外を送出する'
+            mock: '`subprocess.run`・`pending_sends`・`read_input_record`'
+            expected: 例外を送出せず、`enter_to_claude` の結果を返却する。`ERROR` の記録があり、`input-watch.json` は書き換えない
+            exception: 記録の読み込みの失敗
       - name: retry
         title: 取り込んでいない送信の通知を入力し直す
         kind: メソッド
@@ -238,20 +258,30 @@ classes:
             required: true
             passing: positional
             description: ワークスペースの絶対パス
+          - name: expected
+            type: InputRecord
+            required: true
+            passing: positional
+            description: 見回りが判定に使用した入力の状況
         returns:
           type: InputOutcome
           description: 入力の結果
         process: |-
           1. `target_of(root)` が MindStella のセッションの宛先でなければ `ended` を返却する
-          2. `pending_sends` を参照し直し、空なら `delivered` を返却する
-          3. `_enter_recorded` を `reset=False` で呼ぶ
+          2. `_enter_recorded` を、`retry_from` に `expected` を指定して呼ぶ
         unit_tests:
           - name: test_retry
             case: 正常
             summary: 件数を数え直して入力する
             condition: コメント 2 件・案の選択 1 件
-            mock: '`enter_to_claude`'
-            expected: '`enter_to_claude` の `text` が、コメント 2 件と案の選択 1 件の文面'
+            mock: '`subprocess.run`'
+            expected: 貼る文字列が、コメント 2 件と案の選択 1 件の文面
+          - name: test_retry_when_changed_while_waiting
+            case: 正常
+            summary: 鍵を待つ間に状況が変われば入力しない
+            condition: '別のスレッドが `pane_lock` を持つ間に呼ぶ。`parametrize`: 通知を届けて `delivered` が真になる / 送信が取り込まれる / `responding` が真になる / 入力の確定が記録される / クローズ待ちになる'
+            mock: '`subprocess.run`'
+            expected: どれも `skipped` を返却し、`load-buffer`・`send-keys` が呼ばれない
       - name: enter_text
         title: 文を入力する
         kind: メソッド
@@ -273,7 +303,7 @@ classes:
         process: |-
           1. `target_of(root)` が宛先でなければ `ended` を返却する
           2. `enter_to_claude` を、`accepts_notice` を偽にして呼ぶ（前の通知が残っている場合も `draft` として入力しない）
-          3. 確定したら、宛先が MindStella のセッションの場合は `responses.input_confirmed` を呼ぶ
+          3. 宛先が MindStella のセッションの場合は、`on_entering` で `responses.input_confirmed` を `other` で、`on_enter_failed` で `responses.input_cancelled` を呼ぶ
         unit_tests:
           - name: test_enter_text
             case: 正常
@@ -296,42 +326,53 @@ classes:
             required: true
             passing: positional
             description: 送信先
-          - name: sends
-            type: tuple[Send, ...]
-            required: true
-            passing: positional
-            description: 今の取り込んでいない送信
-          - name: text
-            type: str
-            required: true
-            passing: positional
-            description: 入力する文字列
-          - name: reset
-            type: bool
-            required: true
-            default: ''
+          - name: count
+            type: int
+            required: false
+            default: '0'
             passing: keyword
-            description: 新規の送信として初期化するか
+            description: 届いた件数。見回りでは使用しない
+          - name: choices
+            type: int
+            required: false
+            default: '0'
+            passing: keyword
+            description: 届いた案の選択の件数。見回りでは使用しない
+          - name: retry_from
+            type: InputRecord | None
+            required: false
+            default: None
+            passing: keyword
+            description: 見回りが判定に使用した入力の状況。`None` なら利用者の送信として扱う
         returns:
           type: InputOutcome
           description: 入力の結果
         process: |-
-          1. 通知の応答の ID を求め（`resolve_prompt_id`）、`read_input_record` の値を `record` にして `enter_to_claude` を呼ぶ
+          1. `enter_to_claude` を呼ぶ。`plan` では、ペインの入力の鍵の中で次を行う
+             1. `session.json` と取り込んでいない送信（『input_records.py』の `pending_sends`）を参照する
+             2. 利用者の送信の場合、通知の応答の ID を求め（`resolve_prompt_id`）、`read_input_record` の値と、引数の件数の文字列を返却する
+                - 記録を参照できない場合、記録なしで入力を続ける。以降の `input-watch.json` の書き換えは行わない
+                  - `[ERROR]` `mindstella.input_record.read_failed`
+             3. 見回りの場合、次のどれかなら `None` を返却する。該当しなければ、今の送信の件数の文字列を返却する
+                - `status` が `running` でない・クローズ待ち・取り込んでいない送信が無い
+                - `responding` が真・応答の始まりを待っている（`responses.observe` が `idle` でない）
+                - `read_input_record` の値が `retry_from` と違う（待つ間に別の入力が行われた）
           2. `on_judged` で `update_input_record` を呼ぶ
-             - `reset` が真なら `reset_for_sends` を適用する
+             - 利用者の送信なら、`reset_for_sends` を適用する
              - `empty` なら、`claude_session_id`・`sends`・`newlines` を今回の値、`delivered` を偽、`prompt_id` を `None` にする
              - `notice` なら、`newlines` のほかを同じく書き換える
              - 書き込みに失敗した場合、記録して入力を続ける
                - `[ERROR]` `mindstella.input_record.write_failed`
-          3. `on_confirmed` で `responses.input_confirmed` を呼び、会話の記録の大きさを `_positions` に入れる
-          4. 結果が `delivered` なら、`last_input.delivered` を真にする
+          3. `on_entering` で、会話の記録の大きさを `_positions` に入れ、`responses.input_confirmed` を `notice` で呼ぶ
+          4. `on_enter_failed` で、`responses.input_cancelled` を呼ぶ
+          5. 結果が `delivered` なら、`last_input.delivered` を真にする
         unit_tests:
           - name: test_enter_recorded
             case: 正常
             summary: 画面の状態ごとに記録する
             condition: '前の `newlines` が 9、`text` の改行が 4。`parametrize`: `empty` で `delivered` / `notice` で `unconfirmed` / `draft`'
             mock: '`enter_to_claude`'
-            expected: '`newlines` が 4・9・9、`delivered` が真・偽・偽。どれも `sends` が今の送信。`input_confirmed` は前の 2 つで 1 回'
+            expected: '`newlines` が 4・9・9、`delivered` が真・偽・偽。どれも `sends` が今の送信。`input_confirmed` は前の 2 つで `notice` の 1 回'
           - name: test_enter_recorded_when_write_failed
             case: 異常
             summary: 記録の失敗で入力を止めない
@@ -339,6 +380,12 @@ classes:
             mock: '`enter_to_claude`・`update_input_record`'
             expected: '`enter_to_claude` の結果を返却し、`ERROR` の記録がある'
             exception: 記録の書き込みの失敗
+          - name: test_enter_recorded_when_entering
+            case: 正常
+            summary: Enter の送信中も応答の途中と判定する
+            condition: '`run` が、`send-keys` を受けた時点の `responses.observe` を記録する。`parametrize`: 成功 / 終了コード 1 / `send-keys` の実行中に `response_started` を呼ぶ'
+            mock: '`subprocess.run`・`clock`'
+            expected: '`send-keys` の時点は、どれも `responding`。終わった後は `responding` / `idle` / 確定の記録が無い'
       - name: resolve_prompt_id
         title: 通知の応答の ID を記録する
         kind: メソッド
@@ -850,6 +897,12 @@ functions:
         required: true
         passing: keyword
         description: プロセスの中の 1 本の貼り付けの鍵
+      - name: on_entering
+        type: Callable[[], None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`Enter` を送信する直前に呼ぶ関数'
       - name: run
         type: Callable[..., subprocess.CompletedProcess]
         required: false
@@ -871,7 +924,7 @@ functions:
          - `tmux -S {socket} paste-buffer -p -d -b PASTE_BUFFER -t {pane}`
       2. 呼ぶ前に残り時間が 0 以下なら、残りを呼ばずに `時間切れ` を返す
       3. 終了コードが 0 以外・`OSError`・`load-buffer` の `subprocess.TimeoutExpired` なら、残りを呼ばずに理由を返す。`paste-buffer` の `subprocess.TimeoutExpired` は、貼られた可能性があるため 4 へ進む
-      4. `paste_lock` を離してから、`press_enter` の結果を返す
+      4. `paste_lock` を離し、`on_entering` を呼んでから、`press_enter` の結果を返す
     unit_tests:
       - name: test_paste_to_pane
         case: 正常
@@ -919,14 +972,14 @@ functions:
         description: コマンドを呼ぶ関数
     returns:
       type: str | None
-      description: 成功なら `None`、失敗なら理由（`paste_to_pane` と同じ書式）
+      description: 成功なら `None`、失敗なら理由。時間内に終わらない場合は `TIMEOUT_REASON`（送信された可能性がある）
     unit_tests:
       - name: test_press_enter
         case: 正常
         summary: Enter だけを送信する
         condition: '`parametrize`: 終了コード 0 / 終了コード 1 / `TimeoutExpired`'
         mock: '`run`'
-        expected: '`send-keys -t {pane} Enter` が 1 回。`None` / 理由 / 理由'
+        expected: '`send-keys -t {pane} Enter` が 1 回。`None` / 理由 / `TIMEOUT_REASON`'
   - name: read_screen
     title: 画面の参照
     kind: 関数
@@ -948,7 +1001,6 @@ functions:
       - name: deadline
         type: float
         required: true
-        default: ''
         passing: keyword
         description: 打ち切る時刻（`clock` の値）
       - name: run
@@ -1058,11 +1110,11 @@ functions:
         required: true
         passing: positional
         description: 送信先（`InputTargets.target_of` の結果）
-      - name: text
-        type: str
+      - name: plan
+        type: Callable[[], InputPlan | None]
         required: true
         passing: positional
-        description: 入力する文字列（`input_text` の結果）
+        description: ペインの入力の鍵を取った後に呼び、入力の内容を決める関数。`None` を返却したら入力しない
       - name: pane_lock
         type: threading.Lock | None
         required: true
@@ -1078,12 +1130,6 @@ functions:
         required: true
         passing: keyword
         description: 貼り付けの上限の秒数
-      - name: record
-        type: InputRecord | None
-        required: false
-        default: None
-        passing: keyword
-        description: 書き換える前の入力の状況（`classify_input` へ指定する）
       - name: accepts_notice
         type: bool
         required: false
@@ -1096,12 +1142,18 @@ functions:
         default: None
         passing: keyword
         description: 画面を分類した後、入力を始める前に呼ぶ関数（入力しない場合も呼ぶ）
-      - name: on_confirmed
+      - name: on_entering
         type: Callable[[dict[Path, int]], None] | None
         required: false
         default: None
         passing: keyword
-        description: '`Enter` を送信できた時点で、入力の前の会話の記録の大きさを引き渡して呼ぶ関数'
+        description: '`Enter` を送信する直前に、入力の前の会話の記録の大きさを引き渡して呼ぶ関数'
+      - name: on_enter_failed
+        type: Callable[[], None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`Enter` を送信できなかったことが確かな場合に呼ぶ関数'
       - name: run
         type: Callable[..., subprocess.CompletedProcess]
         required: false
@@ -1132,7 +1184,7 @@ functions:
     process: |-
       1. `target` が `None` なら `ended` を返却する（`ps`・tmux を呼ばない）
          - `[INFO]` 宛先のセッションが無いか tmux の外のため Claude Code へ入力しない
-      2. `pane_lock` を取り、以降を鍵の中で行う。`deadline` を `clock() + paste_timeout` にする
+      2. `pane_lock` を取り、以降を鍵の中で行う。`plan` を呼び、`None` なら `skipped` を返却する。`deadline` を `clock() + paste_timeout` にする
       3. 宛先が生きているかを確かめる（`is_session_alive`）
          - 時間切れの場合は `failed`、ほかの理由の場合は `ended` を返却する
            - `[WARNING]` 宛先のセッションが終わったか確認できないため Claude Code へ入力しない（理由）
@@ -1143,11 +1195,11 @@ functions:
          - `[INFO]` 入力できる画面でないため Claude Code へ入力しない（状態）
       6. `transcript_dirs` のフォルダで `snapshot_sizes` を控える
       7. `empty` なら `paste_to_pane`、`notice` なら `press_enter` を呼ぶ
-         - 理由が返った場合、`failed` を返却する
+         - どちらも、`Enter` を送信する直前に `on_entering` を呼ぶ
+         - 理由が返った場合、`failed` を返却する。`on_entering` を呼んだ後で、理由が `TIMEOUT_REASON` でなければ、`on_enter_failed` を呼ぶ
            - `[WARNING]` Claude Code へ入力できない（理由）
-      8. `on_confirmed` を呼ぶ
-      9. `CONFIRM_DEADLINE_SEC` まで、`transcript_dirs` を再取得して `find_delivery` を呼び、真なら `delivered` を返却し、偽なら `min(DELIVERY_POLL_SEC, 残り)` 待って再読み込みする。`text` には、貼った場合は件数の行、確定のみの場合は件数を除いた共通の部分を指定する。待った秒の合計も `CONFIRM_DEADLINE_SEC` を超えない
-      10. `unconfirmed` を返却する
+      8. `CONFIRM_DEADLINE_SEC` まで、`transcript_dirs` を再取得して `find_delivery` を呼び、真なら `delivered` を返却し、偽なら `min(DELIVERY_POLL_SEC, 残り)` 待って再読み込みする。`text` には、貼った場合は件数の行、確定のみの場合は件数を除いた共通の部分を指定する。待った秒の合計も `CONFIRM_DEADLINE_SEC` を超えない
+      9. `unconfirmed` を返却する
           - `[WARNING]` Claude Code の会話の記録に入力が入らない（`CONFIRM_DEADLINE_SEC` 秒）
     unit_tests:
       - name: test_enter_to_claude
@@ -1155,11 +1207,11 @@ functions:
         summary: 貼った後に会話の記録に入れば真
         condition: '`proc_dir` は無いフォルダ。送信先。`run` は `ps`・`display-message` に生きている宛先の値と空の入力欄の画面を返し、tmux の 3 つのコマンドに終了コード 0 を返し、`send-keys` を受けたときに会話の記録のフォルダの jsonl へ `cwd` が一致し本文が入力の文字列の user の行を追記する'
         mock: '`run`・`clock`・`sleep`'
-        expected: '`delivered` を返却し、`load-buffer` の標準入力が `text` と同じ'
+        expected: '`delivered` を返却し、`load-buffer` の標準入力が `plan` の `text` と同じ'
       - name: test_enter_to_claude_when_turn_prompt
         case: 正常
         summary: ターンプロンプトを含む入力を 1 回で貼り、件数の行で届いたかを判定する
-        condition: '`text` が件数の行・見出し・2 行の文。ほかは `test_enter_to_claude` と同じで、会話の記録へ追記する本文は件数の行のみを含む'
+        condition: '`plan` の `text` が件数の行・見出し・2 行の文。ほかは `test_enter_to_claude` と同じで、会話の記録へ追記する本文は件数の行のみを含む'
         mock: '`run`・`clock`・`sleep`'
         expected: '`delivered` を返却し、`load-buffer` が 1 回で、標準入力が件数の行・見出し・2 行の文を持つ'
       - name: test_enter_to_claude_when_outside_tmux
@@ -1215,7 +1267,19 @@ functions:
         summary: 入力できない画面では何も送信しない
         condition: '`parametrize`: 書きかけの文 / 選択を待つ画面 / 画面の参照が終了コード 1'
         mock: '`run`・`clock`・`sleep`'
-        expected: '`draft` / `dialog` / `failed`。`load-buffer`・`send-keys` が呼ばれない。`on_judged` は前の 2 つで 1 回、`on_confirmed` は呼ばれない'
+        expected: '`draft` / `dialog` / `failed`。`load-buffer`・`send-keys` が呼ばれない。`on_judged` は前の 2 つで 1 回、`on_entering` は呼ばれない'
+      - name: test_enter_to_claude_when_plan_changed
+        case: 正常
+        summary: 鍵を待つ間に状況が変われば入力しない
+        condition: 別のスレッドが `pane_lock` を持つ間に呼び、鍵を離す前に、`plan` が `None` を返却する状態にする
+        mock: '`run`・`clock`・`sleep`'
+        expected: '`skipped` を返却し、`plan` は鍵を取った後に 1 回だけ呼ばれ、`run` が呼ばれない'
+      - name: test_enter_to_claude_when_entering
+        case: 正常
+        summary: Enter の送信の直前に記録し、失敗したら取り消す
+        condition: '`parametrize`: `send-keys` が成功 / 終了コード 1 / `TimeoutExpired`'
+        mock: '`run`・`clock`・`sleep`'
+        expected: どれも `on_entering` が `send-keys` より前に 1 回。`on_enter_failed` は 0 回 / 1 回 / 0 回
   - name: mindstella_session_target
     title: MindStella のセッションの宛先
     kind: 関数

@@ -113,18 +113,23 @@ classes:
         process: |-
           1. 対象でなければ、時刻の記録を削除して終える（`session.json` の `status` が `running` でない・`close_pending`・記録の移し替えを終えていない（『migration_gate.py』の `is_ready` が偽）・フォルダが無い）
           2. `pending_sends` が空なら、`input-watch.json` と時刻の記録を削除して終える
-          3. 『sessions.py』の `check_response` で、応答の段階と画面を求める。プロセスかペインが無ければ終える
+          3. 『sessions.py』の `check_response` で、応答の段階と画面を求める。`alive` が偽なら終える
           4. 通知の応答の ID を求める（『claude_input.py』の `resolve_prompt_id`）
-          5. 応答の途中なら、`_stalled_since` を削除する。入力欄の無い画面なら `_report` を `dialog` で呼び、そうでなければ `dialog` の記録を消して終える
+          5. 応答の途中なら、`_stalled_since` を削除し、画面に応じて次を行って終える
+             - 画面を参照できない場合、何もしない
+             - 入力欄が無い場合、`draft` の状態を解消し（`_clear`）、`_report` を `dialog` で呼ぶ
+             - 入力欄がある場合、`dialog`・`draft` の状態を解消する
           6. 新規の送信があれば（`has_new_send`）、`reset_for_sends` を書き込む
           7. 割り込みで止めた（`is_interrupted`）なら終える。`not_taken_count` が上限に達していれば `_report` を `not_taken` で呼んで終える
           8. `_stalled_since` に無ければ今の時刻を記録する
-          9. 画面を分類する（『claude_input.py』の `classify_input`）。`dialog`・`draft` なら `_report` を呼んで終え、違えばその記録を消す
-          10. 動いていない時間が `stall_timeout` に満たなければ終える
-          11. `last_input.delivered` が真なら、`not_taken_count` に 1 を足し、`delivered` を偽にして書き込む。上限に達したら `_report` を `not_taken` で呼んで終える
-          12. `InputTargets.retry` を呼ぶ
+          9. 画面を参照できない場合、`_report` を `input_failed` で呼んで終える
+          10. 画面を分類する（『claude_input.py』の `classify_input`）。`dialog`・`draft` なら、もう一方の状態を解消し、`_report` を呼んで終える。違えば両方の状態を解消する
+          11. 動いていない時間が `stall_timeout` に満たなければ終える
+          12. `last_input.delivered` が真なら、`not_taken_count` に 1 を足し、`delivered` を偽にして書き込む。上限に達したら `_report` を `not_taken` で呼んで終える
+          13. 今の入力の状況を指定して、`InputTargets.retry` を呼ぶ
               - `Enter` を送信できた結果（`delivered`・`unconfirmed`）なら、`_stalled_since` を今の時刻にする
-              - `delivered` なら `input_failed` の記録を消す。`unconfirmed`・`failed` なら `_report` を `input_failed` で呼ぶ
+              - `delivered` なら `input_failed` の状態を解消する。`unconfirmed`・`failed` なら `_report` を `input_failed` で呼ぶ
+              - `skipped` なら `_stalled_since` を削除する（次の見回りで判定し直す）
         unit_tests:
           - name: test_watch_when_not_target
             case: 正常
@@ -168,6 +173,30 @@ classes:
             condition: '`parametrize`: `failed` / `unconfirmed` が 5 回続く'
             mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
             expected: '`retry` の回数が増え続け、`input_failed` の通知が 1 回。`unconfirmed` の間隔は、判定するまでの時間以上'
+          - name: test_watch_when_screen_unreadable
+            case: 正常
+            summary: 画面を参照できない状態が続けば通知する
+            condition: '`check_response` の `screen` が `None` で `alive` が真のまま続く。`parametrize`: 応答していない / 応答の途中'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
+            expected: '`retry` が呼ばれず、時間が過ぎた後に `input_failed` の通知が 1 回 / 通知が 0 回'
+          - name: test_watch_when_ended
+            case: 正常
+            summary: 終わっている場合は何もしない
+            condition: '`check_response` の `alive` が偽のまま続く'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
+            expected: '`retry` も通知も呼ばれない'
+          - name: test_watch_when_draft_replaced
+            case: 正常
+            summary: 応答を挟んだ書きかけの文は測定し直す
+            condition: '`draft` → 応答の途中（入力欄あり） → `draft`。2 回目の `draft` の時点で、最初の `draft` から `stall_timeout` が過ぎている'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
+            expected: 通知が呼ばれない
+          - name: test_watch_when_skipped
+            case: 正常
+            summary: 見送った場合は測定し直す
+            condition: '`retry` が 1 回目に `skipped` を返却する'
+            mock: '`check_response`・`retry`・`clock`'
+            expected: 次の `retry` が、測定し直した時間が過ぎた後に呼ばれる
       - name: _report
         title: 動かせない状態を記録して通知する
         kind: メソッド
@@ -204,6 +233,36 @@ classes:
             condition: '`parametrize`: 続けて 2 回 / 新規の `InputWatcher` で 2 回目 / 間に状態の解消を挟む'
             mock: '`notify.notify_blocked`・`clock`'
             expected: 通知が 1 回 / 1 回 / 2 回
+      - name: _clear
+        title: 動かせない状態を解消する
+        kind: メソッド
+        summary: 理由の時刻の記録を削除し、通知済みなら `notified` から取り除いて書き込む
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: current
+            type: SessionState
+            required: true
+            passing: positional
+            description: 今の `session.json` の値
+          - name: reason
+            type: BlockedReason
+            required: true
+            passing: positional
+            description: 解消した理由
+        returns:
+          type: None
+          description: なし
+        unit_tests:
+          - name: test_clear
+            case: 正常
+            summary: 通知済みの場合だけ書き込む
+            condition: '`parametrize`: 通知済み / 時刻の記録だけがある / どちらも無い'
+            mock: なし
+            expected: '`notified` から無くなる / 書き込まない / 書き込まない。どれも時刻の記録が無い'
 functions:
   - name: start_input_watch
     title: 見回りを始める
