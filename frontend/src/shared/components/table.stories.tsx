@@ -237,3 +237,12 @@ export const PinnedResized: Story = {
     scrollTable({ canvasElement, position: { left: 300 } });
   },
 };
+
+/** 画面の高さの 2 倍を超える件数の行。最後の 3 行にマーカーを付ける */
+const outOfViewRows: Row[] = Array.from({ length: 80 }, (_, position) => ({ id: `D-${String(position + 1)}`, title: `検討事項 ${String(position + 1)}`, conf: "高", status: "未決定" }));
+
+/** 表の高さに収まらない行に、差分・コメント・案の選択のマーカーがある表。表の中のみが縦にスクロールし、ページ全体の高さは画面の高さを超えない */
+export const MarkedOutOfView: Story = {
+  args: { rows: outOfViewRows, marks: { "D-78": "changed" }, comments: { "D-79": 2 }, chosen: new Set(["D-80"]) },
+  decorators: [(StoryView) => <div className={classes.short}><StoryView /></div>],
+};

@@ -25,7 +25,9 @@
   font-weight: 500;
 }
 
+/* 中のマーカーの読み上げ専用の文字（絶対位置）を領域の中に収め、ページ全体の高さを伸ばさない */
 .main {
+  position: relative;
   min-height: 0;
   flex: 1;
   overflow-y: auto;

@@ -1,0 +1,25 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 画面に入らない行にマーカーがある表を開いても、表の中のみがスクロールし、ページ全体がスクロールしない正常シナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: スクロールした設定の画面を再読み込みした後、同じスクロール位置で表示する正常シナリオを追加する（今の動作の記載）
+    depends_on: []
+scope_out:
+  - item: 詳細パネル・左のパネル・ドロワー・ダイアログの中のスクロール領域への同じ修正
+    reason: 読み上げ専用の文字の位置の基準がパネルやダイアログ自身になり、ページ全体の高さを伸ばさないため対応しない（Storybook の 363 件のストーリーで、位置の基準がページ全体になる要素を調べて確認した）
+    plan: none
+  - item: 資料のカードの一覧とボードのスクロール領域の修正
+    reason: 事象が発生しないため対応しない。保存待ちの追加の項目を 40 件表示してもページ全体の高さは 800px（画面の高さ）のままだった。追加のカードは読み上げ専用の文字を持たず、項目のカードはカード自身が位置の基準になる
+    plan: none
+  - item: '`tests/unit/scripts/test_change_detection.py` の import の並びの修正'
+    reason: 設計書『テスト実行方法』の lint の層で ruff の違反になる。要望に含まれず、この PR の変更の前から develop にある
+    plan: '#1089'
+  - item: スクロールした概要の画面から設定の画面を開いた際に、先頭から表示する修正
+    reason: 要望に含まれず、この PR の変更の前からある不具合。概要のスクロール位置が設定の画面に引き継がれる
+    plan: '#1090'
+docs: []
