@@ -1024,7 +1024,7 @@ files:
     type: tests
 - path: src/testing/msw/claude-md.ts
   name: 適用される CLAUDE.md の MSW の handler
-  description: 適用される CLAUDE.md の一覧と本文の固定のデータと、それを返却する MSW の handlerで、ストーリーとテストのデータを変更する際に参照する。
+  description: 適用される CLAUDE.md の一覧と本文の固定のデータと、それを返却する MSW の handler で、ストーリーとテストのデータを変更する際に参照する。
   tags:
   - tool:msw
   - topic:モック
