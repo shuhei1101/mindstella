@@ -54,7 +54,7 @@ docs:
     status: todo
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: 入力できなかった場合に、常駐サーバーが入力をやり直すことを追加する
+    change: 入力できなかった場合に、常駐サーバーが入力をやり直すことを追加する。打ちかけや選択の表示があっても入力は止まらずに貼られるという記述と、tmux のセッションを見て修正する案内を、入力せずに待つ動作へ書き換える
     status: todo
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
@@ -66,6 +66,10 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-27T08:14:35.827705+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 割り込みのフックに必要な Claude Code のバージョンを記載する
+    status: todo
 scope_out:
   - item: tmux の貼り付け用のバッファーの衝突の解消
     reason: 'PR #1082 で対応中。同じ関数を変更するため、後にマージする側が先の側に合わせる'
