@@ -1946,6 +1946,7 @@ notes:
     | `prepare_system_prompt` | sha256・hash・ハッシュ・保存・write | `_write_mcp_config`（追加の MCP を状態のフォルダへ保存）・`workspace_id.py` の `hashlib.sha256` | 対象のファイルと意味が違うため広げず、保存は『常駐サーバーの状態』の `write_system_prompt` を使用して新規作成する |
     | `_expand_account` | expanduser・展開・絶対パス | `create_session` の中の `os.path.abspath(os.path.expanduser(...))` | 既存と意味が同じ知識のため、既存を広げて共通の関数へ移す |
     | `check_response`・`ResponseCheck` | responding・応答の途中・check | このファイルの `_wait_last_write` の中の `responding` の参照 | 既存を広げる。判定を分け、停止・再起動・『[input_watch.py](id:MOD-1086-3)』が使用する |
+    | `_call_tmux`・`_TmuxTimeoutError`・`_delete_buffer` | tmux・timeout・delete-buffer | 『[claude_input.py](id:MOD-489-144)』の `_delete_buffer`（送信の期限の残りで待つ） | 別に新規作成する。例外の種類と待つ上限の決め方が違う。`_call_tmux` は時間切れとほかの失敗を分け、時間切れの場合のみ Enter へ進めるため |
   配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_workspace_row` で検索する。`screen_session_status` を除き、`ProjectIndexError` は内部の 1 つの処理で `ApiError`（502、`stage: source`、`detail` に `ProjectIndexError` の理由）にする'
   ワークスペースルールのリンクの配置: '`create_session` と、`restart_session` の別のスレッドの起動の工程は、ペインを作る処理（`_launch`）の直前に、『[workspace_rule.py](id:MOD-797-1)』の `link_workspace_rule` を、`ctx.home.repository_path` とワークスペースの ID を指定して呼ぶ。Claude Code が起動時に CLAUDE.md を読み込むため。`create_session` は既にワークスペースごとの鍵を持ち、再起動は `link_workspace_rule` を呼ぶ間のみ鍵を取る。配置できない場合のログは `link_workspace_rule` が記録し、起動を続ける。起動に失敗しても、作ったリンクは戻さない'
 refs:

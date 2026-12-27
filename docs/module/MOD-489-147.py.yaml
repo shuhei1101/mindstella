@@ -1091,3 +1091,8 @@ notes:
     | `test_list_review_when_claude_md` | C-1 を持つ | `target_title` がファイル名 |
     | `test_claude_md_not_applied` | 一覧に無い `claude-md:`。`add_comment` / `save_draft`（空でない本文）/ `save_draft`（空の本文）/ `send_comments`（`loc` なし）/ `send_comments`（`loc` あり） | `ItemNotFoundError` / `ItemNotFoundError` / 下書きを削除する / スレッドを作る / 送信せず `CLAUDE.md がありません` |
     | `test_find_claude_md_called_once` | 項目へのコメントのみの送信 / `loc` を持つ CLAUDE.md への 2 件の送信 | `find_claude_md` が 0 回 / 1 回 |
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_ClaudeMdLookup` | find・lookup・cache・一覧 | 『[claude_md.py](id:MOD-1082-1)』の `claude_md_finder`（呼ぶたびに確認する） | 別に新規作成する。1 回の送信で検索を 1 回のみにし、使用しない送信では検索しないため |
+    | `_check_claude_md` | check・loc・claude_md | `add_comment` の中の処理・『[threads.py](id:MOD-489-149)』の `require_claude_md`・『locations.py』の `check_claude_md_location` | 2 つの既存を使用し、箇所の有無との組み合わせを、追加と下書きの保存で共有する |

@@ -4,7 +4,7 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { ClaudeMdScreen } from "@/features/settings/claude-md/claude-md-screen";
-import type { ClaudeMdFile } from "@/shared/core/claude-md";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
 import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 import { worker } from "@/testing/msw/browser";
 import { CLAUDE_MD_EMPTY, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_MISSING, CLAUDE_MD_UNREADABLE, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";

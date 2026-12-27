@@ -57,6 +57,12 @@ constants:
     value: '4'
     refs:
       - LIB-489-4#
+  - name: logger
+    title: 記録を出すロガー
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: このモジュールの記録を出すロガー
+    value: logging.getLogger("mindstella.claude_md")
 function_types:
   - name: FindClaudeMd
     title: 検索を呼ぶ関数の型
@@ -539,6 +545,9 @@ notes:
     | `with_git_tracked` | git・ls-files・tracked | 『external_docs.py』の直コミットの可否（project-index へ問い合わせる） | 別に新規作成する。任意のファイルが Git で管理されているかを判定する既存が無い |
     | `config_dir_of` | claude_config_dir・CLAUDE_CONFIG_DIR・config_dir | 『sessions.py』が `session.json` へ記録する処理 | 別に新規作成する。記録から参照し、無い場合の既定を決める処理が無い |
     | `find_target`・`claude_md_record`・`target_file_of`・`claude_md_finder`・`FindClaudeMd` | target・finder・record | 『workspace_rule.py』の `RULE_FILES`（直下の 2 つの対応表） | 別に新規作成する。検索の一覧から向け先を求める処理が無い |
+    | `_Scanner`・`_Found` | scan・検索・取り込み・再帰 | `scan_claude_md` の中の処理 | `scan_claude_md` から分ける。取り込みの再帰で、見つけた一覧・確認済みの実体・マーカーを引き継ぐため |
+    | `_normalized`・`_real_of`・`_is_writable` | resolve・realpath・normpath・access | 『workspace_rule.py』の `is_import_path`（形式のみを確認する） | 別に新規作成する。リンクの循環や権限の不足で例外を送出せずに、実体と編集の可否を求める処理が無い |
+    | `_tracked_names`・`_warn_git_failed` | git・ls-files・subprocess | 『change_detection.py』の `git` の呼び出し（差分を取得する） | `with_git_tracked` から分ける。`git` を 1 回呼び出す処理と、失敗の記録を分けるため |
   検索を呼ぶ関数を引数で渡す理由: 編集・コメント・スレッドの関数は、CLAUDE.md を向け先にした場合のみ検索を必要とする。`FindClaudeMd` を受けて必要な場合のみ 1 回呼ぶことで、項目のみを扱う処理では検索せず、状態のフォルダの引数も増やさない。`None` を受けた場合は、空の一覧と同じ扱いにする
   記録: '`logging.getLogger("mindstella.claude_md")` で記録する。本文は記録に含めない'
   定数の配置先: 判定フローチャート『設定値の置き場所』で判定した。このファイルの定数は、秘匿値・環境ごとに変わる値・利用者が調整する値・言語をまたぐ値のどれでもなく、このファイルと、その単体テストのみが参照するため、ファイル先頭の定数にする。Git の判定の上限は端末ごとに適した値が変わるため、ホームの設定に配置し、引数で受ける（モジュール構成『[home_settings.py](id:MOD-616-1)』）

@@ -1,7 +1,7 @@
 // search の読み書き。履歴に追加するかをインターフェース定義『SPAを開く』の制約「履歴」のとおりに分ける
 import { getRouteApi, useRouter, useRouterState, type HistoryState } from "@tanstack/react-router";
 
-import { claudeMdTarget } from "@/shared/core/claude-md";
+import { claudeMdTrailEntry } from "@/shared/core/claude-md";
 import { pagePatchOf, type ListPages, type PageTurn } from "@/shared/core/paging";
 import { defaultViewOf, type PreviewSearch, type PreviewTab } from "@/shared/core/preview-search";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
@@ -44,8 +44,8 @@ const CONDITIONS_CLEARED = { view: undefined, f: {}, sort: undefined, tagmatch: 
 /** タグの条件（`f.tags`・`tagmatch`・`tx`） */
 type TagCondition = { f: Record<string, string>; tagmatch: PreviewSearch["tagmatch"]; tx: string | undefined };
 
-/** 音声入力の入力欄の画面（詳細パネル・詳細の全画面の項目か、CLAUDE.md のペインか、コメントの一覧のスレッドか新規スレッド） */
-export type VoiceTarget = { item: string; full: boolean } | { rule: string } | { thread: string | null } | { review: true };
+/** 音声入力の入力欄の画面（詳細パネル・詳細の全画面の項目か、CLAUDE.md のペインか、コメントの一覧のスレッドか新規スレッド）。CLAUDE.md の一覧を取得できていない間は、ペインの代わりに「CLAUDE.md」タブを開く */
+export type VoiceTarget = { item: string; full: boolean } | { rule: string } | { tab: "claude-md" } | { thread: string | null } | { review: true };
 
 /** search と操作 */
 type PreviewSearchApi = {
@@ -124,7 +124,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const location = useRouterState({ select: (state) => state.location.state });
   const seq = location.seq ?? 0;
   // 詳細の履歴を持たない行（URL を直接開いた）は、開いている項目か CLAUDE.md だけの履歴にする
-  const opened = search.id ?? (search.rule === undefined ? undefined : claudeMdTarget(search.rule));
+  const opened = search.id ?? (search.rule === undefined ? undefined : claudeMdTrailEntry(search.rule));
   const trail: DetailTrail = location.trail ?? (opened === undefined ? EMPTY_TRAIL : { items: [opened], position: 0, seqs: [seq] });
   const tabPicked = location.tabPicked === true;
   // 項目を変えない移動では、閲覧した項目の履歴と、一覧から開いたマーカー・タブを押して選んだマーカーを引き継ぎ、追加するときは連番を 1 増やす
@@ -173,7 +173,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   };
   // 詳細を閉じて CLAUDE.md を開き、詳細の履歴に追加する
   const openRule = ({ rule, panel }: { rule: string; panel: Patch }): void => {
-    pushTrail({ entry: claudeMdTarget(rule), patch: { ...panel, rule, id: undefined, full: undefined, h: undefined }, fromList: false });
+    pushTrail({ entry: claudeMdTrailEntry(rule), patch: { ...panel, rule, id: undefined, full: undefined, h: undefined }, fromList: false });
   };
   const currentTab = search.tab ?? "overview";
   // 画面を移ったときに付ける、その画面で保持しているページ。同じ画面で絞り込みを除外する移動では 1 ページ目に戻す
@@ -298,6 +298,17 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       }
       if ("thread" in target) {
         apply({ patch: { panel: "comments", thread: target.thread ?? undefined, review: undefined }, replace: true });
+        return;
+      }
+      if ("tab" in target) {
+        const patch: Patch = { tab: target.tab, ...CONDITIONS_CLEARED, ...pagesIn(target.tab), id: undefined, full: undefined, h: undefined, rule: undefined, panel: undefined, ...COMMENTS_CLOSED };
+        // そのタブで詳細もペインも開いていなければ、左のパネルだけを閉じる
+        const replace = currentTab === target.tab && search.id === undefined && search.rule === undefined;
+        void navigate({
+          search: (previous) => ({ ...previous, ...patch }),
+          replace,
+          state: (previous) => ({ ...keepTrail(replace)(previous), fromList: false, tabPicked: false }),
+        });
         return;
       }
       if ("rule" in target) {

@@ -785,14 +785,40 @@ files:
   - to: MOD-489-165
     type: implements
 - path: skills/mindmap/scripts/workspace_rule.py
-  name: ルールの参照・取り込みの行の追加・リンクの配置
-  description: ワークスペースの直下にある 2 つのルール（CLAUDE.local.md・CLAUDE.md）の本文と状態の参照・取り込みの行の追加・原本へのリンクの配置を受け持ち、ルールの読み書きを変更する際に参照する。
+  name: 直下のルールの参照・取り込みの行の追加・リンクの配置と CLAUDE.md の向け先の判定
+  description: ワークスペースの直下にある 2 つのルール（CLAUDE.local.md・CLAUDE.md）の本文の参照・取り込みの行の追加・原本へのリンクの配置と、CLAUDE.md の向け先の判定を受け持ち、ルールの読み書きや向け先を変更する際に参照する。
   tags:
   - topic:ワークスペースルール
   - topic:ワークスペース
   - topic:ローカルルール
   related:
   - to: MOD-797-1
+    type: implements
+- path: skills/mindmap/scripts/claude_md.py
+  name: 適用されている CLAUDE.md の検索
+  description: セッションに適用されている CLAUDE.md の検索・編集の可否・Git の管理の判定・書き換えの検知を受け持ち、検索の規則や一覧の値を変更する際に参照する。
+  tags:
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: MOD-1082-1
+    type: implements
+- path: skills/mindmap/scripts/claude_md_imports.py
+  name: CLAUDE.md の取り込みの記載の取得
+  description: 'CLAUDE.md の本文から @{パス} の取り込みの記載を取得し、取り込みの判定を変更する際に参照する。'
+  tags:
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: MOD-1082-2
+    type: implements
+- path: skills/mindmap/scripts/markdown_code.py
+  name: 本文からコードを除いた行の取得
+  description: Markdown の本文からコードブロックと行内のコードを除いた行を取得し、コードの判定を変更する際に参照する。
+  tags:
+  - topic:ワークスペースルール
+  related:
+  - to: MOD-1082-9
     type: implements
 - path: skills/mindmap/scripts/claude_screen.py
   name: Claude Code の画面の判別

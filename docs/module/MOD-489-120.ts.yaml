@@ -325,6 +325,28 @@ functions:
         condition: '`parametrize`: `tasks` / `docs` / `external` / `research` / `settings` / `undefined`'
         mock: なし
         expected: '`board` / `cards` / `cards` / `table` / `null` / `null`'
+  - name: isListlessTab
+    title: 記録の一覧を持たない画面の判定
+    kind: 関数
+    container: frontend/src/shared/core/preview-search.ts
+    usecase: プレビューを開く
+    summary: 表示形式・絞り込み・ページを持たない画面（`overview`・`settings`・`claude-md`）かを返却する
+    args:
+      - name: tab
+        type: PreviewTab | undefined
+        required: true
+        passing: positional
+        description: 画面。`undefined` は概要
+    returns:
+      type: boolean
+      description: 一覧を持たなければ真
+    unit_tests:
+      - name: test_is_listless_tab
+        case: 正常
+        summary: 一覧を持たない画面のみ真
+        condition: '`parametrize`: `overview` / `settings` / `claude-md` / `tasks` / `external`'
+        mock: なし
+        expected: 真 / 真 / 真 / 偽 / 偽
 notes:
   単体テスト: 同じフォルダの `preview-search.test.ts` に置く（knowledge の規約『フォルダ構成』）
   ルールのペイン: '`PreviewSearchSchema` に `rule`（`/^[a-z0-9-]+$/` に合う値。一覧の `id`。合わない値は無いものとして扱う）を持つ。一覧にあるかは確認しない（一覧に無い場合は、ペインが見つからないことを表示する）。`normalizeSearch` は `id` が残るときに `rule` を外す（右のペインは詳細と CLAUDE.md のどちらか 1 つ）。配る書き出しでは `rule` と、`claude-md` の `tab` を外す。単体テスト `test_normalize_search_when_rule`（`parametrize`: `id` と `rule=local` / `rule=3f9a1c0b7e42` のみ / `rule=../a` / 書き出しで `tab=claude-md` と `rule=local`。`rule` が外れる / 残る / 外れる / どちらも外れる）を追加する'

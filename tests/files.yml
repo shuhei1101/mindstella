@@ -1349,6 +1349,47 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     type: tests
+- path: unit/scripts/test_claude_md.py
+  name: 適用されている CLAUDE.md の検索の単体テスト
+  description: claude_md.py（適用されている CLAUDE.md の検索・Git の管理の判定・書き換えの検知）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    type: tests
+- path: unit/scripts/test_claude_md_imports.py
+  name: CLAUDE.md の取り込みの記載の取得の単体テスト
+  description: claude_md_imports.py（CLAUDE.md の取り込みの記載の取得）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/claude_md_imports.py
+    type: tests
+- path: unit/scripts/test_markdown_code.py
+  name: 本文からコードを除いた行の取得の単体テスト
+  description: markdown_code.py（本文からコードを除いた行の取得）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/markdown_code.py
+    type: tests
+- path: unit/scripts/claude_md_helpers.py
+  name: 適用されている CLAUDE.md の一覧を作るテストの補助
+  description: 検索をせずに CLAUDE.md の一覧を作る関数と、検索の代わり。CLAUDE.md を向け先にするテストの準備を変更するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
 - path: unit/scripts/test_locations.py
   name: コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめの単体テスト
   description: locations.py（コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

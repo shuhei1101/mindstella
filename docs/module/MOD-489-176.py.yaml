@@ -1688,3 +1688,4 @@ notes:
     | `_read_feedback_check` | check_settings・settings・enabled | 『store.py』の `check_settings`（全てのキーの問題を返却し、YAML として読み込めない場合は空の設定にする） | 別に新規作成し、読み込みと突き合わせは既存の関数を使用する。ほかのキーの問題で確認を止めず、読み込めない場合とキーが無い場合を分けるため |
     | `_feedback_recorder`・`_check_feedback` | feedback・指摘・登録 | 『threads.py』の `record_feedback`（1 件のスレッドに記録する） | 別に新規作成する。設定とタスクの参照を 3 つのツールで共有する |
     | `_summary_text`（説明の検証） | summary・strip・200 文字 | `run_commit` の中の処理 | `run_commit` から分ける。`prepare_commit` も同じ検証をする |
+    | `_attach_target_files` | target_file・attach・external | `_attach_external_targets`（外部の資料を追加する） | 別に新規作成する。対象の向け先と取得元が違い、検索と Git の判定を 1 回にまとめる |

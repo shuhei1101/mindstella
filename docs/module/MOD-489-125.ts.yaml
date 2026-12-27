@@ -137,6 +137,37 @@ functions:
         mock: MSW
         expected: 完了した時点で、編集の query の `status` が `error`、ほかの 3 つが `success`
     container: frontend/src/shared/hooks/preview-queries.ts
+  - name: claudeMdListQuery
+    title: 適用されている CLAUDE.md の一覧の query
+    kind: 関数
+    container: frontend/src/shared/hooks/preview-queries.ts
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 一覧の読み取りの queryOptions を返却する。queryKey は `["claude-md", "list"]` に置き換える
+    returns:
+      type: UseQueryOptions
+      description: queryKey と、生成した queryFn
+    unit_tests:
+      - name: test_claude_md_queries
+        case: 正常
+        summary: queryKey と取得する URL
+        condition: '`parametrize`: 一覧 / 本文'
+        mock: MSW
+        expected: 取得する URL が `/api/claude-md` / `/api/claude-md/{id}` で、queryKey が `claude-md` で始まる
+  - name: claudeMdBodyQuery
+    title: CLAUDE.md の本文の query
+    kind: 関数
+    container: frontend/src/shared/hooks/preview-queries.ts
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 本文の読み取りの queryOptions を返却する。queryKey は `["claude-md", "body", id]` に置き換える。単体テストは `claudeMdListQuery` と共通
+    args:
+      - name: id
+        type: string
+        required: true
+        passing: positional
+        description: 一覧の `id`
+    returns:
+      type: UseQueryOptions
+      description: queryKey と、生成した queryFn
 notes:
   直コミットの可否: '`invalidatePreview` は、可否の query を頭 `["external-commit-check"]`（内部の定数 `EXTERNAL_COMMIT_CHECK_QUERY_KEY`）でまとめて再読み込みする。開いていない項目の query は、次に開いたときに取得し直す。生成した queryKey は ID を含む 1 つの文字列で、頭を指定した無効化ができないため置き換える'
   再利用と新規作成の判定: |-

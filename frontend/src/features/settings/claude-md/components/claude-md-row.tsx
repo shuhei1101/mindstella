@@ -3,7 +3,7 @@ import { Icon } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 import { PathText } from "@/shared/components/path-text";
 import { PendingMark } from "@/shared/components/pending-mark";
-import type { ClaudeMdRow as Row } from "@/shared/core/claude-md";
+import { UNREADABLE_TEXTS, type ClaudeMdRow as Row } from "@/shared/core/claude-md";
 import type { PendingMarkKind } from "@/shared/core/edits";
 
 import classes from "./claude-md-row.module.css";
@@ -33,7 +33,7 @@ export const ClaudeMdRow = ({ row: { file, depth }, selected, pending, onOpen }:
       {file.reason === null ? null : (
         <span className={classes.reason}>
           <Icon name="alert" className={classes.alert} />
-          {file.reason}
+          {UNREADABLE_TEXTS[file.reason]}
         </span>
       )}
     </button>

@@ -11,7 +11,7 @@ import { OutlineBadge } from "@/shared/components/outline-badge";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, isBlockedReply, isChoice, reviewLabelOf, threadTitle, type ReviewItem } from "@/shared/core/comments";
-import { claudeMdIdOf } from "@/shared/core/claude-md";
+import { isClaudeMdTarget } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import { locationLabel } from "@/shared/core/records";
 import { useAddComment, useRemoveComment, useSendComments, useUpdateComment } from "@/shared/hooks/use-comments";
@@ -85,7 +85,7 @@ const OutcomeText = ({ outcome }: { outcome: SendOutcome }) => {
 };
 
 export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, onOpenChangeSet }: ReviewViewProps) => {
-  const { items, threads, titles, nameOf, changeSets } = data;
+  const { items, threads, titles, nameOf, canOpen, changeSets } = data;
   const { index } = useRecords();
   /** 案の選択の行に出す、選んだ案の中身（記録に案が無ければ null） */
   const optionContent = (item: ReviewItem): string | null => {
@@ -250,8 +250,13 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                         <span title={threadTitle(replyTo)} className={classes.label3}>{threadTitle(replyTo)}</span>
                       </button>
                     )}
-                    {item.thread === null && item.target !== null ? (
-                      <button type="button" className={classes.button} disabled={titles(item.target) === null && claudeMdIdOf(item.target) === null} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
+                    {item.thread === null && item.target !== null ? !canOpen(item.target) ? (
+                      // 適用されている一覧に無い CLAUDE.md は開けない
+                      <span className={classes.button}>
+                        <span className={classes.label4}>{nameOf(item.target)}</span>
+                      </span>
+                    ) : (
+                      <button type="button" className={classes.button} disabled={titles(item.target) === null && !isClaudeMdTarget(item.target)} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
                         <span className={classes.label4}>{nameOf(item.target)}</span>
                         <span title={titles(item.target) ?? ""} className={classes.label3}>{titles(item.target) ?? ""}</span>
                       </button>

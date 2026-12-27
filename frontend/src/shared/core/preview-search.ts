@@ -164,7 +164,8 @@ export const normalizeSearch = ({ search, context }: { search: PreviewSearch; co
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags, tabPicked } = context;
   const next: PreviewSearch = { ...search };
   const hidden = next.tab !== undefined && !isListlessTab(next.tab) && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
-  if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
+  // 配る書き出しは CLAUDE.md を持たない
+  if (hidden || (next.tab === "settings" && diffActive) || (next.tab === "claude-md" && isEmbedded())) delete next.tab;
   if (next.view !== undefined && !((next.tab === undefined ? undefined : VIEWS_OF_TAB[next.tab]) ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;

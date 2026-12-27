@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote
 
 from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
 from errors import ItemNotFoundError, SchemaMismatchError
-from glossary_tables import FENCE_OPEN, collect_glossary_tables
+from glossary_tables import collect_glossary_tables
 from history import (
     CHANGES_FILE,
     Changes,
@@ -21,6 +21,7 @@ from history import (
     removed_items,
 )
 from kinds import BODY_REF_PREFIX, KINDS, body_root, kind_of_id, workspace_path
+from markdown_code import lines_outside_code
 from store import (
     Problem,
     Workspace,
@@ -36,10 +37,10 @@ from store import (
 )
 from text_serve import read_text, resolve_text
 from threads import THREADS_FILE, awaiting_posts, load_threads, raw_thread_targets
-from workspace_rule import RULE_FILES
+from workspace_rule import is_claude_md_target
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Mapping
     from collections.abc import Set as AbstractSet
     from pathlib import Path
 
@@ -48,9 +49,6 @@ _RELATED_PREFIX = "related."
 
 # リストの記号・引用の `>` を除いた行の頭（フェンスの行を見分けるため）
 _LINE_PREFIX = re.compile(r"^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*")
-
-# インラインコード（同じ数のバッククォートで囲んだ範囲）
-_INLINE_CODE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
 
 # 画像の記法 `![…](パス)`・`![…](パス "title")`・`![…](<パス>)` のパス
 IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
@@ -381,37 +379,10 @@ def _check_embedded_files(workspace: Workspace) -> list[Problem]:
     return problems
 
 
-def _lines_outside_code(markdown: str) -> Iterator[tuple[int, str]]:
-    """Markdown のフェンス・字下げのコードの行と空行を飛ばし、1 始まりの行の番号と、行内のコードを除いた行を返却する。"""
-    # 開いているフェンスの記号と、閉じるのに要る数
-    fence: tuple[str, int] | None = None
-    # 直前の行が空行か字下げのコードの行（字下げのコードを始められる）
-    code_may_start = True
-    for number, line in enumerate(markdown.split("\n"), start=1):
-        stripped = _LINE_PREFIX.sub("", line, count=1)
-        # フェンスの中と、フェンスを閉じる行は飛ばす
-        if fence is not None:
-            symbol, count = fence
-            if re.fullmatch(rf"{re.escape(symbol)}{{{count},}}[ \t]*", stripped):
-                fence = None
-            continue
-        opened = FENCE_OPEN.match(stripped)
-        # フェンスを開く行は飛ばす
-        if opened is not None:
-            fence = (opened[1][0], len(opened[1]))
-            continue
-        indented = code_may_start and re.match(r"^( {4}|\t)", line) is not None
-        code_may_start = line.strip() == "" or indented
-        # 字下げのコードの行と空行は飛ばす
-        if indented or line.strip() == "":
-            continue
-        yield number, _INLINE_CODE.sub("", line)
-
-
 def embedded_paths(markdown: str) -> list[str]:
     """Markdown から、コードの外部の画像の記法 `![…](パス)` の相対パスを、記載した順に取得する。"""
     paths: list[str] = []
-    for _, line in _lines_outside_code(markdown):
+    for _, line in lines_outside_code(markdown):
         for matched in IMAGE_PATH.finditer(line):
             path = matched[1]
             # `<…>` で囲んだパスは囲みを除外する
@@ -432,7 +403,7 @@ def include_marker_paths(markdown: str) -> list[str]:
 def include_markers(markdown: str) -> list[IncludeMarker]:
     """Markdown のコードの外にある取り込みのマーカーを、行の番号と、単独のマーカーかを付けて取り出す。"""
     raw_lines = markdown.split("\n")
-    outside = list(_lines_outside_code(markdown))
+    outside = list(lines_outside_code(markdown))
     html_lines = _html_block_lines(raw_lines, {number for number, _ in outside})
     markers: list[IncludeMarker] = []
     for number, line in outside:
@@ -534,8 +505,8 @@ def _check_thread_targets(
         # 取り込み待ちでないスレッドが削除した項目を指す: 記録として残るので取得しない
         if not waiting and target in removed_ids:
             continue
-        # ルールへ向けたスレッドは項目を指さない
-        if target in RULE_FILES:
+        # CLAUDE.md へ向けたスレッドは項目を指さない
+        if is_claude_md_target(target):
             continue
         try:
             find_item(workspace, target)

@@ -22,6 +22,8 @@ import type {
 import type {
   BlockedProblem,
   CancelEdit200,
+  ClaudeMdListReply,
+  ClaudeMdReply,
   CommentInput,
   CommentPatch,
   CommentPatchReply,
@@ -42,8 +44,6 @@ import type {
   Records,
   RemovedComment,
   ReopenReply,
-  RuleKey,
-  RuleReply,
   SaveReply,
   SeenReply,
   SendInput,
@@ -2718,44 +2718,32 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
 
 
 
-export type getRuleResponse200 = {
-  data: RuleReply
+export type listClaudeMdResponse200 = {
+  data: ClaudeMdListReply
   status: 200
 }
 
-export type getRuleResponse404 = {
-  data: Problem
-  status: 404
-}
-
-export type getRuleResponse500 = {
-  data: Problem
-  status: 500
-}
-
-export type getRuleResponseSuccess = (getRuleResponse200) & {
+export type listClaudeMdResponseSuccess = (listClaudeMdResponse200) & {
   headers: Headers;
 };
-export type getRuleResponseError = (getRuleResponse404 | getRuleResponse500) & {
-  headers: Headers;
-};
+;
 
-export type getRuleResponse = (getRuleResponseSuccess | getRuleResponseError)
+export type listClaudeMdResponse = (listClaudeMdResponseSuccess)
 
-export const getGetRuleUrl = (rule: RuleKey,) => {
+export const getListClaudeMdUrl = () => {
 
 
 
 
-  return `/api/rules/${rule}`
+  return `/api/claude-md`
 }
 
 /**
- * @summary ルール（local はワークスペースの直下の CLAUDE.local.md、workspace は直下の CLAUDE.md）の本文と状態
+ * @summary セッションに適用されている CLAUDE.md の一覧
  */
-export const getRule = async (rule: RuleKey, options?: Parameters<typeof apiClient>[1]): Promise<getRuleResponse> => {
+export const listClaudeMd = async ( options?: Parameters<typeof apiClient>[1]): Promise<listClaudeMdResponse> => {
 
-  return apiClient<getRuleResponse>(getGetRuleUrl(rule),
+  return apiClient<listClaudeMdResponse>(getListClaudeMdUrl(),
   {
     ...options,
     method: 'GET'
@@ -2768,69 +2756,189 @@ export const getRule = async (rule: RuleKey, options?: Parameters<typeof apiClie
 
 
 
-export const getGetRuleQueryKey = (rule: RuleKey,) => {
+export const getListClaudeMdQueryKey = () => {
     return [
-    `/api/rules/${rule}`
+    `/api/claude-md`
     ] as const;
     }
 
 
-export const getGetRuleQueryOptions = <TData = Awaited<ReturnType<typeof getRule>>, TError = Problem>(rule: RuleKey, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export const getListClaudeMdQueryOptions = <TData = Awaited<ReturnType<typeof listClaudeMd>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClaudeMd>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetRuleQueryKey(rule);
+  const queryKey =  queryOptions?.queryKey ?? getListClaudeMdQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRule>>> = ({ signal }) => getRule(rule, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClaudeMd>>> = ({ signal }) => listClaudeMd({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: rule !== null && rule !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClaudeMd>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetRuleQueryResult = NonNullable<Awaited<ReturnType<typeof getRule>>>
-export type GetRuleQueryError = Problem
+export type ListClaudeMdQueryResult = NonNullable<Awaited<ReturnType<typeof listClaudeMd>>>
+export type ListClaudeMdQueryError = unknown
 
 
-export function useGetRule<TData = Awaited<ReturnType<typeof getRule>>, TError = Problem>(
- rule: RuleKey, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRule>>, TError, TData>> & Pick<
+export function useListClaudeMd<TData = Awaited<ReturnType<typeof listClaudeMd>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClaudeMd>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getRule>>,
+          Awaited<ReturnType<typeof listClaudeMd>>,
           TError,
-          Awaited<ReturnType<typeof getRule>>
+          Awaited<ReturnType<typeof listClaudeMd>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRule<TData = Awaited<ReturnType<typeof getRule>>, TError = Problem>(
- rule: RuleKey, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRule>>, TError, TData>> & Pick<
+export function useListClaudeMd<TData = Awaited<ReturnType<typeof listClaudeMd>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClaudeMd>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getRule>>,
+          Awaited<ReturnType<typeof listClaudeMd>>,
           TError,
-          Awaited<ReturnType<typeof getRule>>
+          Awaited<ReturnType<typeof listClaudeMd>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRule<TData = Awaited<ReturnType<typeof getRule>>, TError = Problem>(
- rule: RuleKey, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export function useListClaudeMd<TData = Awaited<ReturnType<typeof listClaudeMd>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClaudeMd>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary ルール（local はワークスペースの直下の CLAUDE.local.md、workspace は直下の CLAUDE.md）の本文と状態
+ * @summary セッションに適用されている CLAUDE.md の一覧
  */
 
-export function useGetRule<TData = Awaited<ReturnType<typeof getRule>>, TError = Problem>(
- rule: RuleKey, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export function useListClaudeMd<TData = Awaited<ReturnType<typeof listClaudeMd>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClaudeMd>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetRuleQueryOptions(rule,options)
+  const queryOptions = getListClaudeMdQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getClaudeMdResponse200 = {
+  data: ClaudeMdReply
+  status: 200
+}
+
+export type getClaudeMdResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getClaudeMdResponseSuccess = (getClaudeMdResponse200) & {
+  headers: Headers;
+};
+export type getClaudeMdResponseError = (getClaudeMdResponse404) & {
+  headers: Headers;
+};
+
+export type getClaudeMdResponse = (getClaudeMdResponseSuccess | getClaudeMdResponseError)
+
+export const getGetClaudeMdUrl = (id: string,) => {
+
+
+
+
+  return `/api/claude-md/${id}`
+}
+
+/**
+ * @summary 適用されている CLAUDE.md の 1 件と本文
+ */
+export const getClaudeMd = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getClaudeMdResponse> => {
+
+  return apiClient<getClaudeMdResponse>(getGetClaudeMdUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClaudeMdQueryKey = (id: string,) => {
+    return [
+    `/api/claude-md/${id}`
+    ] as const;
+    }
+
+
+export const getGetClaudeMdQueryOptions = <TData = Awaited<ReturnType<typeof getClaudeMd>>, TError = Problem>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClaudeMd>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClaudeMdQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClaudeMd>>> = ({ signal }) => getClaudeMd(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClaudeMd>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetClaudeMdQueryResult = NonNullable<Awaited<ReturnType<typeof getClaudeMd>>>
+export type GetClaudeMdQueryError = Problem
+
+
+export function useGetClaudeMd<TData = Awaited<ReturnType<typeof getClaudeMd>>, TError = Problem>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClaudeMd>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClaudeMd>>,
+          TError,
+          Awaited<ReturnType<typeof getClaudeMd>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetClaudeMd<TData = Awaited<ReturnType<typeof getClaudeMd>>, TError = Problem>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClaudeMd>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClaudeMd>>,
+          TError,
+          Awaited<ReturnType<typeof getClaudeMd>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetClaudeMd<TData = Awaited<ReturnType<typeof getClaudeMd>>, TError = Problem>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClaudeMd>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 適用されている CLAUDE.md の 1 件と本文
+ */
+
+export function useGetClaudeMd<TData = Awaited<ReturnType<typeof getClaudeMd>>, TError = Problem>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClaudeMd>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetClaudeMdQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

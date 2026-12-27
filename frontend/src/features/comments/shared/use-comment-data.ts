@@ -27,6 +27,8 @@ export type CommentData = {
   nameOf: (target: string) => string;
   /** 向け先の CLAUDE.md の直上のフォルダの名前。ほかの向け先は null */
   folderOf: (target: string) => string | null;
+  /** 向け先を開けるか（適用されている一覧に無い CLAUDE.md は開けない） */
+  canOpen: (target: string) => boolean;
   changeSets: LookupTitle;
   /** 記録の索引（本文の項目の ID のツールチップ）。読み込めていなければ null */
   index: RecordIndex | null;
@@ -39,7 +41,7 @@ export const useCommentData = (): CommentData => {
   const body = comments.data?.status === 200 ? (comments.data.data as { items?: ReviewItem[]; drafts?: Draft[] }) : undefined;
   const threads = threadsResult.data?.status === 200 ? (threadsResult.data.data.threads as unknown as Thread[]) : undefined;
   const error = threadsResult.error;
-  const { nameOf, folderOf } = useTargetNames();
+  const { nameOf, folderOf, canOpen } = useTargetNames();
   // CLAUDE.md は直上のフォルダを題名にし、同じ名前のファイルを見分けられるようにする
   const titles: LookupTitle = (id) => index?.byId.get(id)?.item.title ?? folderOf(id);
   const changeSets = useCallback<LookupTitle>((id) => index?.data.changes.sets.find((set) => set.id === id)?.summary ?? null, [index]);
@@ -52,6 +54,7 @@ export const useCommentData = (): CommentData => {
     titles,
     nameOf,
     folderOf,
+    canOpen,
     changeSets,
     index: index ?? null,
   };

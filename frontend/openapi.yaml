@@ -537,30 +537,36 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-  /api/rules/{rule}:
+  /api/claude-md:
     get:
-      operationId: getRule
-      summary: ルール（local はワークスペースの直下の CLAUDE.local.md、workspace は直下の CLAUDE.md）の本文と状態
-      parameters:
-        - name: rule
-          in: path
-          required: true
-          schema: { $ref: "#/components/schemas/RuleKey" }
+      operationId: listClaudeMd
+      summary: セッションに適用されている CLAUDE.md の一覧
       responses:
         "200":
-          description: 本文と状態（ファイルが無ければ content が null）
+          description: 一覧（読み込みの順。本文を含まない）
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RuleReply"
-        "404":
-          description: 知らないルール
+                $ref: "#/components/schemas/ClaudeMdListReply"
+  /api/claude-md/{id}:
+    get:
+      operationId: getClaudeMd
+      summary: 適用されている CLAUDE.md の 1 件と本文
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 一覧の id
+          schema: { type: string }
+      responses:
+        "200":
+          description: 一覧の 1 件と本文（参照できなければ content が null）
           content:
-            application/problem+json:
+            application/json:
               schema:
-                $ref: "#/components/schemas/Problem"
-        "500":
-          description: ルールのファイルを参照できない
+                $ref: "#/components/schemas/ClaudeMdReply"
+        "404":
+          description: 一覧に無い ID
           content:
             application/problem+json:
               schema:
@@ -944,7 +950,7 @@ components:
         id: { type: string }
         reason:
           type: string
-          enum: [changed, missing, referenced, invalid]
+          enum: [changed, missing, referenced, unwritable, invalid]
         detail: { type: string }
         refs:
           type: array
@@ -965,26 +971,65 @@ components:
         uncommittable:
           type: [string, "null"]
           description: AI が直コミットで修正できない理由。修正できれば null
-    RuleKey:
-      type: string
-      enum: [local, workspace]
-    RuleState:
-      type: string
-      enum: [linked, file, broken, missing]
-      description: linked は原本を指すリンク、file は通常のファイルかほかのファイルを指すリンク、broken は向き先の無いリンク、missing はファイルが無い
-    RuleReply:
+    ClaudeMdFile:
       type: object
-      required: [content, path, state, link_to]
+      required: [id, target, scope, path, real_path, imported_by, status, reason, writable, outside_workspace, git_tracked, shared_original]
       properties:
-        content: { type: [string, "null"] }
-        path: { type: string }
-        state: { $ref: "#/components/schemas/RuleState" }
-        link_to:
+        id:
+          type: string
+          description: 一覧の中で一意の値。絶対パスを含まない
+        target:
+          type: string
+          description: コメント・下書き・編集の向け先の値
+        scope:
+          type: string
+          enum: [managed, user, ancestor, workspace]
+          description: 適用範囲（端末の管理者・ユーザー・上のフォルダ・ワークスペース）
+        path:
+          type: string
+          description: 見つけた場所の絶対パス。リンクは解決しない
+        real_path:
           type: [string, "null"]
-          description: リンクの向き先の絶対パス。リンクでなければ null
+          description: リンクの実体の絶対パス。リンクでなければ null
+        imported_by:
+          type: [string, "null"]
+          description: 取り込み元の id。取り込みでなければ null
+        status:
+          type: string
+          enum: [ok, missing, unreadable]
+          description: 参照できるか（missing は、ワークスペースの直下の 2 つのファイルのみが持つ）
+        reason:
+          type: [string, "null"]
+          enum: [broken_link, permission, not_utf8, not_file, null]
+          description: 参照できない理由。参照できる場合は null
+        writable:
+          type: boolean
+          description: 画面から編集できるか
+        outside_workspace:
+          type: boolean
+          description: 実体がワークスペースのフォルダの外部にあるか
+        git_tracked:
+          type: boolean
+          description: 実体を Git で管理しているか
+        shared_original:
+          type: boolean
+          description: ワークスペースルールの原本を指すリンクか
+    ClaudeMdListReply:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items: { $ref: "#/components/schemas/ClaudeMdFile" }
+    ClaudeMdReply:
+      type: object
+      required: [file, content]
+      properties:
+        file: { $ref: "#/components/schemas/ClaudeMdFile" }
+        content: { type: [string, "null"] }
     SaveReply:
       type: object
-      required: [set, at, added, changed, removed, settings, local_rule]
+      required: [set, at, added, changed, removed, settings, claude_md]
       properties:
         set: { type: [string, "null"] }
         at: { type: string }
@@ -1005,7 +1050,10 @@ components:
         settings:
           type: array
           items: { type: string }
-        local_rule: { type: boolean }
+        claude_md:
+          type: array
+          description: 書き込んだ CLAUDE.md の向け先
+          items: { type: string }
     TranscriptionStatus:
       type: object
       required: [available, reason, detail, presets, preset]

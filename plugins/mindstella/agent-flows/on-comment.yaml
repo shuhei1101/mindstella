@@ -40,7 +40,7 @@ steps:
       取り込み待ちのスレッドの ID を `ids` に並べ、`thread` を 1 回で呼んで未読の書き込みと箇所を参照する（1 回で 100 件まで）。
       `thread`・`adopt`・`reply`・`set_thread_status`・`update_thread` は、処理できない件があってもほかの件を処理する。結果の `items[].error` を確認し、エラーの件だけを理由のとおりに処理し直す。
       `omitted_posts` が 0 でなく、前の書き込みが要るときは、`unread_only: false` で呼び直す。
-      箇所（`loc`）を持つスレッドは本文の行の範囲か値のキーと選んだ文への意見として、`target` が `local-rule` のスレッドはワークスペースの直下の CLAUDE.local.md（ローカルルール）への意見として、`workspace-rule` のスレッドは直下の CLAUDE.md がリンクで指すワークスペースルールの原本への意見として、`target` が `null` のスレッドは発言と同じく記録の種類を振り分けて扱う。
+      箇所（`loc`）を持つスレッドは本文の行の範囲か値のキーと選んだ文への意見として、`target` が `local-rule` のスレッドはワークスペースの直下の CLAUDE.local.md（ローカルルール）への意見として、`workspace-rule` のスレッドは直下の CLAUDE.md がリンクで指すワークスペースルールの原本への意見として、`claude-md:` で始まるスレッドは上のフォルダ・ユーザー・組織の CLAUDE.md か取り込んだファイルのうち、`target_file` の `real_path` が指すファイルへの意見として、`target` が `null` のスレッドは発言と同じく記録の種類を振り分けて扱う。
       `thread` で参照しただけでは取り込み済みにならない。
     calls:
       - {server: mindstella, tool: thread}
@@ -48,7 +48,19 @@ steps:
     body: |-
       mindstella/record のとおり記録に書き込む。
       `target` が `local-rule` のスレッドは CLAUDE.local.md を、`workspace-rule` のスレッドはワークスペースルールの原本を、mindstella/record の工程「ローカルルールを保守する」の書式と書き込み方で修正する。CLAUDE.md が原本へのリンクでない場合は、CLAUDE.md を変更せず、原本が適用されていないことを返信で伝える。
+      `target` が `claude-md:` で始まるスレッドは、`target_file` の `real_path` のファイルを、次の表の上の行から順に判定した方法で修正する。`path` がシンボリックリンクでも、リンクではなく `real_path` を修正する。
+
+      | `target_file` とファイルの管理 | 修正の方法 |
+      | --- | --- |
+      | `status` が `not_applied`（適用の対象から外れている）か `unreadable`（参照できない） | ファイルを作成・変更せず、`status` に応じた理由を返信で伝える |
+      | project-index の配信元の文書である（`describe` の一覧の配信元の範囲にある） | `write_docs` に `commit` を指定して直コミットする |
+      | `git_tracked` が真 | そのリポジトリの直コミットで修正する |
+      | `git_tracked` が偽 | Claude Code のファイルの編集で直接書き換える |
+
       利用者の回答が要ることは、mindstella/record の工程「利用者に聞くことを方針と細部に分ける」で分ける。
+    calls:
+      - {server: project-index, tool: describe}
+      - {server: project-index, tool: write_docs}
     refs:
       - mindstella/record
   - name: 指摘をタスクに登録する

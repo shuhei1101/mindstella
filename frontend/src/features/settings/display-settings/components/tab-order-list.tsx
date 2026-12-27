@@ -4,6 +4,7 @@ import { useDrag, type UseDragState } from "@mantine/hooks";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon, type IconName } from "@/shared/components/icon";
+import { isEmbedded } from "@/shared/core/embedded";
 import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { moveTab, type MovableTab } from "@/shared/core/tab-order";
 
@@ -91,12 +92,14 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
   const cancelDrag = useRef<(() => void) | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [status, setStatus] = useState("");
+  // 配る書き出しは「CLAUDE.md」のタブを出さないため、行を除く（並びの中の位置は保つ）
+  const listed = (tabs: readonly MovableTab[]): readonly MovableTab[] => (isEmbedded() ? tabs.filter((tab) => tab !== "claude-md") : tabs);
   const shown = drag?.order ?? order;
 
   const commit = ({ tab, next }: { tab: MovableTab; next: readonly MovableTab[] }): void => {
     if (next.join() === order.join()) return;
     onOrderChange([...next]);
-    setStatus(`${labelOf(tab)}を ${String(next.length)} 件中 ${String(next.indexOf(tab) + 1)} 番目に移動しました`);
+    setStatus(`${labelOf(tab)}を ${String(listed(next).length)} 件中 ${String(listed(next).indexOf(tab) + 1)} 番目に移動しました`);
   };
 
   const onDrag = ({ tab, state: { xy, last, canceled, cancel } }: { tab: MovableTab; state: UseDragState }): void => {
@@ -131,7 +134,7 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
   return (
     <>
       <ul ref={list} className={classes.list} data-part="tab-order" data-dragging={drag === null ? undefined : true}>
-        {shown.map((tab) => (
+        {listed(shown).map((tab) => (
           <TabOrderRow
             key={tab}
             tab={tab}

@@ -162,7 +162,7 @@ export const SaveEditsResponse = zod.object({
   "changed": zod.array(zod.string()),
   "removed": zod.array(zod.string()),
   "settings": zod.array(zod.string()),
-  "local_rule": zod.boolean()
+  "claude_md": zod.array(zod.string()).describe('書き込んだ CLAUDE.md の向け先')
 })
 
 
@@ -395,17 +395,49 @@ export const GetSessionResponse = zod.object({
 
 
 /**
- * @summary ルール（local はワークスペースの直下の CLAUDE.local.md、workspace は直下の CLAUDE.md）の本文と状態
+ * @summary セッションに適用されている CLAUDE.md の一覧
  */
-export const GetRuleParams = zod.object({
-  "rule": zod.enum(['local', 'workspace'])
+export const ListClaudeMdResponse = zod.object({
+  "files": zod.array(zod.object({
+  "id": zod.string().describe('一覧の中で一意の値。絶対パスを含まない'),
+  "target": zod.string().describe('コメント・下書き・編集の向け先の値'),
+  "scope": zod.enum(['managed', 'user', 'ancestor', 'workspace']).describe('適用範囲（端末の管理者・ユーザー・上のフォルダ・ワークスペース）'),
+  "path": zod.string().describe('見つけた場所の絶対パス。リンクは解決しない'),
+  "real_path": zod.string().nullable().describe('リンクの実体の絶対パス。リンクでなければ null'),
+  "imported_by": zod.string().nullable().describe('取り込み元の id。取り込みでなければ null'),
+  "status": zod.enum(['ok', 'missing', 'unreadable']).describe('参照できるか（missing は、ワークスペースの直下の 2 つのファイルのみが持つ）'),
+  "reason": zod.union([zod.literal('broken_link'),zod.literal('permission'),zod.literal('not_utf8'),zod.literal('not_file'),zod.literal(null)]).nullable().describe('参照できない理由。参照できる場合は null'),
+  "writable": zod.boolean().describe('画面から編集できるか'),
+  "outside_workspace": zod.boolean().describe('実体がワークスペースのフォルダの外部にあるか'),
+  "git_tracked": zod.boolean().describe('実体を Git で管理しているか'),
+  "shared_original": zod.boolean().describe('ワークスペースルールの原本を指すリンクか')
+}))
 })
 
-export const GetRuleResponse = zod.object({
-  "content": zod.string().nullable(),
-  "path": zod.string(),
-  "state": zod.enum(['linked', 'file', 'broken', 'missing']).describe('linked は原本を指すリンク、file は通常のファイルかほかのファイルを指すリンク、broken は向き先の無いリンク、missing はファイルが無い'),
-  "link_to": zod.string().nullable().describe('リンクの向き先の絶対パス。リンクでなければ null')
+
+/**
+ * @summary 適用されている CLAUDE.md の 1 件と本文
+ */
+export const GetClaudeMdParams = zod.object({
+  "id": zod.string().describe('一覧の id')
+})
+
+export const GetClaudeMdResponse = zod.object({
+  "file": zod.object({
+  "id": zod.string().describe('一覧の中で一意の値。絶対パスを含まない'),
+  "target": zod.string().describe('コメント・下書き・編集の向け先の値'),
+  "scope": zod.enum(['managed', 'user', 'ancestor', 'workspace']).describe('適用範囲（端末の管理者・ユーザー・上のフォルダ・ワークスペース）'),
+  "path": zod.string().describe('見つけた場所の絶対パス。リンクは解決しない'),
+  "real_path": zod.string().nullable().describe('リンクの実体の絶対パス。リンクでなければ null'),
+  "imported_by": zod.string().nullable().describe('取り込み元の id。取り込みでなければ null'),
+  "status": zod.enum(['ok', 'missing', 'unreadable']).describe('参照できるか（missing は、ワークスペースの直下の 2 つのファイルのみが持つ）'),
+  "reason": zod.union([zod.literal('broken_link'),zod.literal('permission'),zod.literal('not_utf8'),zod.literal('not_file'),zod.literal(null)]).nullable().describe('参照できない理由。参照できる場合は null'),
+  "writable": zod.boolean().describe('画面から編集できるか'),
+  "outside_workspace": zod.boolean().describe('実体がワークスペースのフォルダの外部にあるか'),
+  "git_tracked": zod.boolean().describe('実体を Git で管理しているか'),
+  "shared_original": zod.boolean().describe('ワークスペースルールの原本を指すリンクか')
+}),
+  "content": zod.string().nullable()
 })
 
 

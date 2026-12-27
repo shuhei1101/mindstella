@@ -4,12 +4,12 @@ import { http, HttpResponse } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
-import { claudeMdTarget, type ClaudeMdFile } from "@/shared/core/claude-md";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
 import { LOCAL_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
-import { CLAUDE_MD_DETACHED, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_LOCAL_BROKEN, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_NOT_PLACED, CLAUDE_MD_OTHER_LINK, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdBrokenLink, claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
+import { CLAUDE_MD_DETACHED, CLAUDE_MD_FILES, CLAUDE_MD_IMPORTS, CLAUDE_MD_LOCAL_BROKEN, CLAUDE_MD_MANAGED, CLAUDE_MD_MISSING, CLAUDE_MD_NOT_PLACED, CLAUDE_MD_OTHER_LINK, CLAUDE_MD_OUTSIDE_IMPORT, CLAUDE_MD_UNREADABLE, claudeMdBrokenLink, claudeMdFilesOf, claudeMdHandlers, claudeMdTargetOf, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { RECORDS } from "@/testing/msw/handlers";
 import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
@@ -252,7 +252,7 @@ export const StagedWithDiff: Story = {
 export const FromReview: Story = {
   args: { path: "/?tab=decisions&panel=comments&review=1" },
   beforeEach: () => {
-    respond({ comments: [{ id: "C-3", target: claudeMdTarget("video"), loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }, ...RULE_COMMENTS] });
+    respond({ comments: [{ id: "C-3", target: claudeMdTargetOf({ id: "video" }), loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }, ...RULE_COMMENTS] });
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -273,30 +273,29 @@ export const OverLimit: Story = { beforeEach: respondOverLimit };
 /** 空: CLAUDE.local.md がまだ無い。一覧に「未作成」の行、ペインに空の表示を出し、見出しの「編集する」から記載できる */
 export const Empty: Story = { beforeEach: () => { respond({ files: CLAUDE_MD_MISSING }); } };
 
-/** 直上のフォルダの名前が上限（255 バイト）に近いファイル */
-const LONG_TARGET = claudeMdTarget("ancestor-1");
+/** 直上のフォルダの名前が上限（255 バイト）に近いファイルを含む一覧と、そのファイルの向け先 */
+const OVER_LIMIT_FILES = claudeMdFilesOf({ count: 1, folder: OVER_FOLDER });
+const LONG_TARGET = claudeMdTargetOf({ id: "ancestor-1", files: OVER_LIMIT_FILES });
 
 /** 直上のフォルダの名前が上限に近い CLAUDE.md へ向けたスレッド */
 const LONG_TARGET_THREAD = { id: "TH-1", status: "open", summary: "字幕の長さの決まりの相談", tags: [], target: LONG_TARGET, target_title: null, loc: null, posts: [{ id: "P-1", author: "user", body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00", seen: true }], events: [], keep: null };
 
-const overLimitFiles = (): ClaudeMdFile[] => claudeMdFilesOf({ count: 1, folder: OVER_FOLDER });
-
 /** 上限を超える: レビュー中の書き込みの向け先。直上のフォルダの名前を 1 行で省略し、全文をツールチップに出す */
 export const ReviewTargetOverLimit: Story = {
   args: { path: "/?tab=claude-md&panel=comments&review=1" },
-  beforeEach: () => { respond({ files: overLimitFiles(), comments: [{ id: "C-3", target: LONG_TARGET, loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
+  beforeEach: () => { respond({ files: OVER_LIMIT_FILES, comments: [{ id: "C-3", target: LONG_TARGET, loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
 };
 
 /** 上限を超える: スレッドの一覧の行の向け先 */
 export const ThreadListTargetOverLimit: Story = {
   args: { path: "/?tab=claude-md&panel=comments" },
-  beforeEach: () => { respond({ files: overLimitFiles(), threads: [LONG_TARGET_THREAD, { ...LONG_TARGET_THREAD, id: "TH-2", target: claudeMdTarget("user") }, { ...LONG_TARGET_THREAD, id: "TH-3", target: LOCAL_RULE_TARGET }] }); },
+  beforeEach: () => { respond({ files: OVER_LIMIT_FILES, threads: [LONG_TARGET_THREAD, { ...LONG_TARGET_THREAD, id: "TH-2", target: claudeMdTargetOf({ id: "user", files: OVER_LIMIT_FILES }) }, { ...LONG_TARGET_THREAD, id: "TH-3", target: LOCAL_RULE_TARGET }] }); },
 };
 
 /** 上限を超える: スレッドの画面の向け先 */
 export const ThreadTargetOverLimit: Story = {
   args: { path: "/?tab=claude-md&panel=comments&thread=TH-1" },
-  beforeEach: () => { respond({ files: overLimitFiles(), threads: [LONG_TARGET_THREAD] }); },
+  beforeEach: () => { respond({ files: OVER_LIMIT_FILES, threads: [LONG_TARGET_THREAD] }); },
 };
 
 /** 上限を超える: 本文の入力欄 */
@@ -319,7 +318,7 @@ export const FullscreenOverLimit: Story = {
 /** 上のフォルダの CLAUDE.md の「コメント」のタブ。どのファイルへのコメントかを、適用範囲とパスで示す */
 export const SharedFileComments: Story = {
   args: { path: "/?tab=claude-md&rule=video" },
-  beforeEach: () => { respond({ comments: [{ id: "C-3", target: claudeMdTarget("video"), loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
+  beforeEach: () => { respond({ comments: [{ id: "C-3", target: claudeMdTargetOf({ id: "video" }), loc: null, thread: null, body: "字幕の長さの決まりも追加してほしい", created: "2026-12-06T05:00:00+00:00" }] }); },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "コメント（1 件）" }));

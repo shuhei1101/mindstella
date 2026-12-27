@@ -2,14 +2,14 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import {
+  getGetClaudeMdQueryOptions,
   getGetCommentsQueryOptions,
   getGetEditsQueryOptions,
   getGetExternalDocCommitCheckQueryOptions,
   getGetRecordsQueryOptions,
   getGetThreadsQueryOptions,
+  getListClaudeMdQueryOptions,
 } from "@/shared/api/generated/preview";
-import { apiClient } from "@/shared/adapters/api-client";
-import type { ClaudeMdFile } from "@/shared/core/claude-md";
 import { loadIncludes } from "@/shared/core/includes";
 
 /** 記録の query */
@@ -27,19 +27,11 @@ export const threadsQuery = () => getGetThreadsQueryOptions();
 /** 適用される CLAUDE.md の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
 const CLAUDE_MD_QUERY_KEY = ["claude-md"] as const;
 
-/** セッションに適用される CLAUDE.md の一覧の query */
-export const claudeMdListQuery = () =>
-  queryOptions({
-    queryKey: [...CLAUDE_MD_QUERY_KEY, "list"] as const,
-    queryFn: ({ signal }) => apiClient<{ data: { files: ClaudeMdFile[] }; status: 200 }>("/api/claude-md", { signal }),
-  });
+/** 適用されている CLAUDE.md の一覧の query */
+export const claudeMdListQuery = () => getListClaudeMdQueryOptions({ query: { queryKey: [...CLAUDE_MD_QUERY_KEY, "list"] } });
 
 /** 選んだ CLAUDE.md の本文の query。ペインを開いたときだけ取得する */
-export const claudeMdBodyQuery = (id: string) =>
-  queryOptions({
-    queryKey: [...CLAUDE_MD_QUERY_KEY, "body", id] as const,
-    queryFn: ({ signal }) => apiClient<{ data: { content: string }; status: 200 }>(`/api/claude-md/${encodeURIComponent(id)}`, { signal }),
-  });
+export const claudeMdBodyQuery = (id: string) => getGetClaudeMdQueryOptions(id, { query: { queryKey: [...CLAUDE_MD_QUERY_KEY, "body", id] } });
 
 /** 外部の資料の直コミットの可否の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
 const EXTERNAL_COMMIT_CHECK_QUERY_KEY = ["external-commit-check"] as const;

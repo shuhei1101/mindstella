@@ -217,3 +217,4 @@ notes:
     | `logger` | `logger`・`getLogger` | ほかのモジュールの `logger`（`mindstella.rules`・`mindstella.sessions` など） | 別に新規作成する。ロガーはモジュールごとに持ち、名前で記録元を見分ける |
     | `DEFAULT_PASTE_TIMEOUT_SEC`・`PASTE_TIMEOUT_RANGE_SEC` | TIMEOUT・PASTE・上限・範囲 | 『claude_input.py』の `PASTE_DEADLINE_SEC` | 既存を広げる。値をホームの設定で変更できるようにし、既定値と範囲をここに移す |
     | `DEFAULT_GIT_TIMEOUT_SEC`・`GIT_TIMEOUT_RANGE_SEC` | GIT・TIMEOUT・上限・範囲 | 『change_detection.py』の `GIT_TIMEOUT_SEC`（1 回の `git` を待つ値）・`PASTE_TIMEOUT_RANGE_SEC` | 別に新規作成する。1 回の検索の合計を待つ値で、意味が違う。範囲の確認は `paste` と同じ処理を共有する |
+    | `_seconds` | seconds・範囲・timeout | このファイルの `_paste_timeout`・『response_state.py』の `_seconds`（環境変数を参照する） | `_paste_timeout` を広げて置き換える。キーの名前・範囲を引数にし、2 つの設定で共有する |

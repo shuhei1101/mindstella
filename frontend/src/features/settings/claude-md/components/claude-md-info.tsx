@@ -5,7 +5,8 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 import { PathText } from "@/shared/components/path-text";
-import { CLAUDE_MD_SCOPES, LOCAL_CLAUDE_MD_ID, WORKSPACE_CLAUDE_MD_ID, type ClaudeMdFile } from "@/shared/core/claude-md";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
+import { CLAUDE_MD_SCOPES, LOCAL_CLAUDE_MD_ID, WORKSPACE_CLAUDE_MD_ID } from "@/shared/core/claude-md";
 import { useOverflows } from "@/shared/hooks/use-overflows";
 
 import classes from "./claude-md-info.module.css";
@@ -52,9 +53,11 @@ const rangeOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }):
 const notesOf = ({ file, editable }: { file: ClaudeMdFile; editable: boolean }): string[] => {
   if (file.status === "unreadable") return [];
   const range = rangeOf({ file, editable });
+  // まだ無い CLAUDE.md は配置の案内を本文に出すため、権限の補足を出さない
+  const lacksPermission = !editable && (file.status === "ok" || file.id === LOCAL_CLAUDE_MD_ID);
   return [
     ...(range === null ? [] : [range]),
-    ...(file.status === "ok" && !editable ? ["書き込む権限がないため、画面から編集できません。"] : []),
+    ...(lacksPermission ? ["書き込む権限がないため、画面から編集できません。"] : []),
     ...(editable && file.git_tracked ? ["保存した変更は、Git にコミットされません。"] : []),
   ];
 };

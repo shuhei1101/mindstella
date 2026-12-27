@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Literal, cast
 import yaml
 from jsonschema import Draft202012Validator
 
+from claude_md import find_target
 from errors import (
     ArgumentError,
     FeedbackTargetMissingError,
@@ -47,12 +48,13 @@ from store import (
     write_failed,
     write_temp,
 )
-from workspace_rule import RULE_FILES
+from workspace_rule import CLAUDE_MD_TARGET_PREFIX, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from pathlib import Path
 
+    from claude_md import ClaudeMdFile, FindClaudeMd
     from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
@@ -377,9 +379,9 @@ def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
     """向けた項目の ID からタイトルへの対応を、必要な種類の YAML だけを 1 回ずつ読み込んで作る。"""
     # 種類が決まらない ID と、消えた項目はタイトルを持たない
     titles: dict[str, str | None] = dict.fromkeys(targets)
-    # ルールは記録の項目でないため、ファイルの名前をタイトルにする
-    titles.update({target: file for target, file in RULE_FILES.items() if target in titles})
-    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target not in RULE_FILES}
+    # CLAUDE.md は記録の項目でないため、ファイルの名前をタイトルにする
+    titles.update({target: claude_md_name(target) for target in titles if is_claude_md_target(target)})
+    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if not is_claude_md_target(target)}
     for kind in kinds:
         # ID の形式が種類に該当しない
         if kind is None:
@@ -504,14 +506,18 @@ def create_thread(
     tags: list[str] | None = None,
     target: str | None = None,
     now: NowFn = now_utc,
+    find_claude_md: FindClaudeMd | None = None,
 ) -> tuple[str, str, str]:
     """AI の書き込みを最初の 1 件にしたオープンのスレッドを追加する。"""
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = _check_tags([] if tags is None else tags)
-    # 向ける項目がある: 無ければ ItemNotFoundError にする（ルールは項目でないため検索しない）
-    if target is not None and target not in RULE_FILES:
+    # 向ける項目がある: 無ければ ItemNotFoundError にする
+    if target is not None and not is_claude_md_target(target):
         find_item(workspace, target)
+    # 直下の 2 つ以外の CLAUDE.md: 適用されている一覧に無ければ ItemNotFoundError にする
+    elif target is not None and target.startswith(CLAUDE_MD_TARGET_PREFIX):
+        require_claude_md(target, () if find_claude_md is None else find_claude_md())
 
     root = workspace.root
     current = load_threads(root)
@@ -541,6 +547,13 @@ def create_thread(
     _write_threads(root, [*current, thread])
     logger.info("スレッドを立てた: %s %s", thread_id, target)
     return thread_id, post_id, created
+
+
+def require_claude_md(target: str, files: Sequence[ClaudeMdFile]) -> None:
+    """CLAUDE.md の向け先が、適用されている一覧にあるかを確認する。無ければ ItemNotFoundError を送出する。"""
+    if find_target(files, target) is None:
+        msg = f"適用されている CLAUDE.md にありません: {target}"
+        raise ItemNotFoundError(msg)
 
 
 def reply_thread(
@@ -1096,12 +1109,12 @@ def _recency_key(thread: Thread) -> tuple[str, int]:
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。ルールはファイル名）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。CLAUDE.md はファイル名）。"""
     # 項目に紐づかない
     if item_id is None:
         return None
-    if item_id in RULE_FILES:
-        return RULE_FILES[item_id]
+    if is_claude_md_target(item_id):
+        return claude_md_name(item_id)
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:

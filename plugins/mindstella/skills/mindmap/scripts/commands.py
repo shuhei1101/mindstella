@@ -13,6 +13,7 @@ from body_check import inspect_bodies, settle_inspection, warning_lines
 from builder import export_preview, validate_export_out
 from change_detection import accept_written, detect_now
 from checker import check_workspace
+from claude_md import target_file_of, with_git_tracked
 from doc_completion import (
     add_open_decisions,
     complete_settled_docs,
@@ -47,6 +48,7 @@ from history import (
     removed_items,
     waiting_bodies,
 )
+from home_settings import DEFAULT_GIT_TIMEOUT_SEC
 from ids import reserve_ids
 from kinds import (
     EDITOR,
@@ -130,6 +132,7 @@ from threads import (
     mark_read as mark_thread_read,
 )
 from versions import read_plugin_version
+from workspace_rule import is_claude_md_target
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence, Sized
@@ -137,6 +140,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from body_check import BodyCheckOutcome, BodyInspection
+    from claude_md import ClaudeMdFile, FindClaudeMd
     from history import SetBodyCheck
     from record_types import DecisionOption
     from server_context import PreviewStarter, PreviewUrlSource
@@ -767,8 +771,10 @@ def run_thread(
     unread_only: bool,
     lock: Callable[[], AbstractContextManager[None]],
     port: int = PROJECT_INDEX_DEFAULT_PORT,
+    find_claude_md: FindClaudeMd | None = None,
+    git_timeout: float = DEFAULT_GIT_TIMEOUT_SEC,
 ) -> dict[str, object]:
-    """スレッドごとに返却し（向けた資料が外部の資料なら `target_external` を付ける）、返却した未読の書き込みを 1 回で既読にする。未読が無ければ鍵を取らない。"""
+    """スレッドごとに返却し（向けた資料が外部の資料なら `target_external`、向け先が CLAUDE.md なら `target_file` を付ける）、返却した未読の書き込みを 1 回で既読にする。未読が無ければ鍵を取らない。"""
     _check_count("ids", thread_ids)
     require_workspace(root)
     by_id = {thread.id: thread for thread in load_threads(root)}
@@ -802,7 +808,20 @@ def run_thread(
         with lock():
             mark_thread_read(root, unread)
     _attach_external_targets(root, results, port=port)
+    _attach_target_files(results, find_claude_md, git_timeout=git_timeout)
     return {"items": _result_rows(thread_ids, results, dict)}
+
+
+def _attach_target_files(
+    results: list[dict[str, object] | MindmapError], find_claude_md: FindClaudeMd | None, *, git_timeout: float
+) -> None:
+    """向け先が CLAUDE.md の件に、修正するファイルのパスと状態の `target_file` を追加する。検索は、該当する件がある場合のみ 1 回行う。"""
+    rows = [(row, target if isinstance(target := row.get("target"), str) else None) for row in results if isinstance(row, dict)]
+    files: Sequence[ClaudeMdFile] = ()
+    if find_claude_md is not None and any(is_claude_md_target(target) for _, target in rows):
+        files = with_git_tracked(find_claude_md(), timeout=git_timeout)
+    for row, target in rows:
+        row["target_file"] = target_file_of(files, target) if target is not None and is_claude_md_target(target) else None
 
 
 def _attach_external_targets(
@@ -828,10 +847,18 @@ def run_new_thread(
     tags: list[str] | None,
     target: str | None,
     now: NowFn = now_utc,
+    *,
+    find_claude_md: FindClaudeMd | None = None,
 ) -> dict[str, object]:
     """AI の書き込みを最初の 1 件にしたスレッドを作成し、出力の構造にする。"""
     thread_id, post_id, created = create_thread(
-        load_workspace(root), body=body, summary=summary, tags=tags, target=target, now=now
+        load_workspace(root),
+        body=body,
+        summary=summary,
+        tags=tags,
+        target=target,
+        now=now,
+        find_claude_md=find_claude_md,
     )
     return {"id": thread_id, "post": post_id, "created": created, "published": False}
 

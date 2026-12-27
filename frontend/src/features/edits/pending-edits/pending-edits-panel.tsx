@@ -10,8 +10,9 @@ import { Icon } from "@/shared/components/icon";
 import { BlockedNote } from "@/shared/components/blocked-note";
 import { TagList } from "@/shared/components/tag-list";
 import { AppError } from "@/shared/core/app-error";
-import { claudeMdIdOf, targetFolderOf, targetNameOf, targetScopeOf, type ClaudeMdFile } from "@/shared/core/claude-md";
-import { LOCAL_RULE_TARGET, RULES, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
+import { claudeMdFileOf, targetFolderOf, targetNameOf, targetScopeOf } from "@/shared/core/claude-md";
+import { isClaudeMdTarget, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
 import { ITEM_KEY_LABELS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
@@ -89,8 +90,7 @@ const groupEdits = (edits: readonly PendingEdit[]): { target: string; edits: Pen
 
 const describeTarget = ({ target, edits, index, files }: { target: string; edits: readonly PendingEdit[]; index: RecordIndex; files: readonly ClaudeMdFile[] }): { kind: string; id: string | null; title: string } => {
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
-  if (target === LOCAL_RULE_TARGET) return { kind: RULES.local.title, id: null, title: RULES.local.file };
-  if (claudeMdIdOf(target) !== null) return { kind: targetScopeOf({ files, target }) ?? "CLAUDE.md", id: null, title: [targetFolderOf({ files, target }), targetNameOf({ files, target })].filter((part) => part !== null).join("/") };
+  if (isClaudeMdTarget(target)) return { kind: targetScopeOf({ files, target }) ?? "CLAUDE.md", id: null, title: [targetFolderOf({ files, target }), targetNameOf({ files, target })].filter((part) => part !== null).join("/") };
   const added = edits.find((edit) => edit.op === "item-add");
   if (added !== undefined) return { kind: `${KIND_SPECS[(added.key ?? "") as Kind].label}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
   const entry = index.byId.get(target);
@@ -134,7 +134,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
   const nameOf = (edit: PendingEdit): string => {
     const who = describeTarget({ target: edit.target, edits: edits.filter((other) => other.target === edit.target), index, files });
     // CLAUDE.md は複数のファイルが並ぶため、ファイルを見分けられる題名を使用する
-    return `${who.id ?? (claudeMdIdOf(edit.target) === null ? who.kind : who.title)} の${rowText(edit).what}`;
+    return `${who.id ?? (isClaudeMdTarget(edit.target) ? who.title : who.kind)} の${rowText(edit).what}`;
   };
   // 開いたときに見出しへフォーカスを移す
   useEffect(() => {
@@ -219,16 +219,25 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
         {edits.length === 0 ? <p className={classes.text4}>保存待ちの編集はありません。</p> : null}
         {groups.map((group) => {
           const who = describeTarget({ target: group.target, edits: group.edits, index, files });
+          const heading = (
+            <>
+              <span className={`${classes.label} ${classes.kind}`}>{who.kind}</span>
+              {who.id === null ? null : <span className={classes.label2}>{who.id}</span>}
+              <span>
+                <RecordText text={who.title} mode="marker" lookup={lookup} descriptionId={`pending-ids-${group.target}`} />
+              </span>
+            </>
+          );
+          // 適用されている一覧に無い CLAUDE.md は開けないため、押せない文字にする
+          const opens = !isClaudeMdTarget(group.target) || claudeMdFileOf({ files, target: group.target }) !== undefined;
           return (
             <section key={group.target} className={classes.section}>
               <h3 className={classes.text2}>
-                <button type="button" aria-label={`${who.id ?? who.kind}「${who.title}」を開く`} aria-describedby={`pending-ids-${group.target}`} className={classes.button2} onClick={() => { onOpen(group.target); }}>
-                  <span className={`${classes.label} ${classes.kind}`}>{who.kind}</span>
-                  {who.id === null ? null : <span className={classes.label2}>{who.id}</span>}
-                  <span>
-                    <RecordText text={who.title} mode="marker" lookup={lookup} descriptionId={`pending-ids-${group.target}`} />
-                  </span>
-                </button>
+                {opens ? (
+                  <button type="button" aria-label={`${who.id ?? who.kind}「${who.title}」を開く`} aria-describedby={`pending-ids-${group.target}`} className={classes.button2} onClick={() => { onOpen(group.target); }}>
+                    {heading}
+                  </button>
+                ) : <span className={classes.button2}>{heading}</span>}
               </h3>
               <ul className={classes.section}>
                 {group.edits.map((edit) => {

@@ -98,8 +98,11 @@ class FakeTmux:
         """記録した tmux の呼び出し。"""
         return [[str(arg) for arg in as_list(entry[1])] for entry in self.log if entry[0] == "tmux"]
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """呼び出しを記録して回答する。"""
+        del timeout
         self.log.append(("tmux", list(args), stdin))
         command = args[0]
         if command == "load-buffer" and stdin == b"/exit":
@@ -624,12 +627,14 @@ def _record_rule_link(ctx: SessionsContext, folder: Path, monkeypatch: pytest.Mo
     seen: list[str | None] = []
     original = ctx.tmux.run
 
-    def run(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """向き先を記録してから、元の偽へ指定する。"""
         if args[0] == "new-session":
             link = folder / "CLAUDE.md"
             seen.append(str(link.readlink()) if link.is_symlink() else None)
-        return original(args, stdin)
+        return original(args, stdin, timeout=timeout)
 
     monkeypatch.setattr(ctx.tmux, "run", run)
     return seen
@@ -768,12 +773,14 @@ def test_create_session_launch_exit_recorded(
     respawned: list[tuple[list[str], bool]] = []
     run = ctx.tmux.run
 
-    def run_and_record(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run_and_record(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """respawn-pane の時点で前回のファイルが残っていないかを記録し、ペインのシェルの代わりに終了コードを書き出す。"""
         if args[0] == "respawn-pane":
             respawned.append(([str(arg) for arg in args], exit_file.exists()))
             exit_file.write_text(f"{code}\n", encoding="utf-8")
-        return run(args, stdin)
+        return run(args, stdin, timeout=timeout)
 
     ctx.tmux.run = run_and_record
     # 実行
@@ -1607,9 +1614,11 @@ class RestartTmux(FakeTmux):
         self.close_on_exit = True
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """/exit で閉じ、kill-session・new-session でセッションの有無を変える。"""
-        result = super().run(args, stdin)
+        result = super().run(args, stdin, timeout=timeout)
         if args[0] == "load-buffer" and stdin == b"/exit" and self.close_on_exit:
             self.session_exists = False
         if args[0] == "kill-session":
@@ -1938,11 +1947,13 @@ def test_watch_crashes_once(ctx: SessionsContext, stopped_notices: list[tuple[st
     )
     original = ctx.tmux.run
 
-    def run(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """%dead のペインだけ無いことにする。"""
         if args[0] == "display-message" and "%dead" in args:
             return 1, ""
-        return original(args, stdin)
+        return original(args, stdin, timeout=timeout)
 
     ctx.tmux.run = run
     # 実行
@@ -2176,11 +2187,13 @@ class AccountTmux(RestartTmux):
     """--account を付けた起動は 125 で終わる tmux の偽。"""
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":
             self.pane_dead = "1:125:" if "--account" in args else "0::"
-        return super().run(args, stdin)
+        return super().run(args, stdin, timeout=timeout)
 
 
 @pytest.mark.parametrize(
@@ -2299,12 +2312,14 @@ class SwitchTmux(RestartTmux):
     """--account に切り替え先（account-b）を付けた起動だけ 125 で終わる tmux の偽。"""
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":
             switched = any(arg.endswith("account-b") for arg in args)
             self.pane_dead = "1:125:" if switched else "0::"
-        return super().run(args, stdin)
+        return super().run(args, stdin, timeout=timeout)
 
 
 @pytest.mark.parametrize(
@@ -3822,12 +3837,14 @@ class FailingTmux(FakeTmux):
         self.errors = errors
 
     @override
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """例外が残っていれば送出する。"""
         if self.errors:
             self.log.append(("tmux", list(args), stdin))
             raise self.errors.pop(0)
-        return super().run(args, stdin)
+        return super().run(args, stdin, timeout=timeout)
 
 
 @pytest.mark.parametrize(

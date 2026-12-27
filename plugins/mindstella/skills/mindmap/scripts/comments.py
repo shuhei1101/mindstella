@@ -13,6 +13,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from change_detection import accept_written
+from claude_md import find_target
 from errors import (
     CommentConflictError,
     CommentInvalidError,
@@ -33,8 +34,8 @@ from kinds import KINDS, records_root, statuses_with
 from locations import (
     ExternalBodyFn,
     Location,
+    check_claude_md_location,
     check_location,
-    check_rule_location,
     location_to_dict,
     parse_location,
 )
@@ -75,13 +76,15 @@ from threads import (
     append_user_posts,
     load_threads,
     public_view,
+    require_claude_md,
 )
-from workspace_rule import RULE_FILES
+from workspace_rule import CLAUDE_MD_TARGET_PREFIX, claude_md_name, is_claude_md_target
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
+    from claude_md import ClaudeMdFile, FindClaudeMd
     from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
@@ -285,17 +288,15 @@ def add_comment(
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
+    find_claude_md: FindClaudeMd | None = None,
 ) -> tuple[ReviewComment, int]:
     """向けた先（項目と箇所か、返信先のスレッド）と本文・案の選択を確認し、レビュー中のコメントを 1 件足す。`id` を引き渡されたら削除したコメントを同じ ID で戻す。"""
     parsed = _parse_comment_input(data)
     target, loc, thread, body = parsed.target, parsed.loc, parsed.thread, parsed.body
     comment_id, created, choice = parsed.id, parsed.created, parsed.choice
     workspace = load_workspace(root)
-    if target in RULE_FILES:
-        # ルール: 項目を検索せず、箇所は今のそのファイルで確認する
-        reason = None if loc is None else check_rule_location(root, target, loc)
-        if reason is not None:
-            raise CommentConflictError(reason)
+    if target is not None and is_claude_md_target(target):
+        _check_claude_md(target, loc, _ClaudeMdLookup(find_claude_md))
     else:
         # 向けた項目が無ければ ItemNotFoundError が上がる
         item = None if target is None else find_item(workspace, target).item
@@ -438,7 +439,9 @@ def delete_comment(root: Path, comment_id: str) -> tuple[ReviewComment, int]:
     return found, len(items)
 
 
-def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> None:
+def save_draft(
+    root: Path, data: dict[str, object], now: NowFn = now_utc, *, find_claude_md: FindClaudeMd | None = None
+) -> None:
     """向けた先（`target` と `loc` の組か、`thread`）の下書きを上書きする。空の本文なら削除する。"""
     body = data.get("body")
     # 本文が無いか、文字列でないか、上限を超える
@@ -448,8 +451,10 @@ def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> Non
     target, loc, thread = _parse_destination(data)
     # 空でない本文は、向けた項目・スレッドがあるかを確認する（無ければ ItemNotFoundError・ThreadNotFoundError）
     if body != "":
-        # ルールは項目でないため検索しない
-        if target is not None and target not in RULE_FILES:
+        # CLAUDE.md は項目でないため、適用されている一覧で確認する
+        if target is not None and is_claude_md_target(target):
+            _check_claude_md(target, None, _ClaudeMdLookup(find_claude_md))
+        elif target is not None:
             find_item(load_workspace(root), target)
         # 返信先のスレッドはクローズでも保つ
         if thread is not None and _find_thread(load_threads(root), thread) is None:
@@ -472,6 +477,7 @@ def send_comments(
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
+    find_claude_md: FindClaudeMd | None = None,
 ) -> tuple[str, list[SentItem]]:
     """引き渡した ID のコメントを全て確認してから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ追加し、レビュー中から除外する。1 件でも合わなければ何も書き換えない。"""
     raw_ids = data.get("ids")
@@ -497,11 +503,12 @@ def send_comments(
     threads = load_threads(root)
     # 同じコメントの書き込みが既にあるものは確認しない（追加せずに除外するだけ）
     sent_already = {post.comment for thread in threads for post in thread.posts}
+    claude_md = _ClaudeMdLookup(find_claude_md)
     stale = [
         (comment.id, reason)
         for comment in chosen
         if comment.id not in sent_already
-        and (reason := _stale_reason(workspace, threads, comment, external_body)) is not None
+        and (reason := _stale_reason(workspace, threads, comment, external_body, claude_md)) is not None
     ]
     # 向けた項目が消えた・箇所が合わない・返信先が無いかクローズのコメントがある
     if stale:
@@ -600,8 +607,8 @@ def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
         if loc is not None or thread is not None:
             msg = "choice: loc・thread と一緒には渡せません"
             raise CommentInvalidError(msg)
-        # ルールは案を持たない
-        if target in RULE_FILES:
+        # CLAUDE.md は案を持たない
+        if is_claude_md_target(target):
             msg = f"choice: {target} には案を選べません"
             raise CommentInvalidError(msg)
     comment_id, created = data.get("id"), data.get("created")
@@ -652,8 +659,8 @@ def _parse_destination(data: Mapping[str, object]) -> tuple[str | None, Location
             msg = "target: loc を渡すときは target も渡してください"
             raise CommentInvalidError(msg)
         loc = parse_location(data["loc"])
-        # ルールは値のキーを持たない
-        if target in RULE_FILES and loc.kind != "body":
+        # CLAUDE.md は値のキーを持たない
+        if is_claude_md_target(target) and loc.kind != "body":
             msg = f"loc: {target} には本文の箇所だけを指定できます"
             raise CommentInvalidError(msg)
     thread = data.get("thread")
@@ -687,13 +694,14 @@ def _stale_reason(
     workspace: Workspace,
     threads: list[Thread],
     comment: ReviewComment,
-    external_body: ExternalBodyFn | None = None,
+    external_body: ExternalBodyFn | None,
+    claude_md: _ClaudeMdLookup,
 ) -> str | None:
     """向けた項目が消えた・箇所が今の項目に合わない・返信先が無いかクローズ・案を選べないときの理由を返却する（送信できれば None）。"""
     if comment.choice is not None and comment.target is not None:
         return _check_choice(workspace, comment.target, comment.choice)
     return _destination_reason(
-        workspace, threads, comment.target, comment.loc, comment.thread, external_body
+        workspace, threads, comment.target, comment.loc, comment.thread, external_body, claude_md
     )
 
 
@@ -815,7 +823,8 @@ def _destination_reason(
     target: str | None,
     loc: Location | None,
     thread: str | None,
-    external_body: ExternalBodyFn | None = None,
+    external_body: ExternalBodyFn | None,
+    claude_md: _ClaudeMdLookup,
 ) -> str | None:
     """向けた先（項目と箇所か、返信先のスレッド）へ今送れないときの理由を返却する（送信できれば None）。"""
     # 返信: 返信先のスレッドが無いかクローズ
@@ -827,9 +836,9 @@ def _destination_reason(
     # 項目に紐づかないコメントは確認するものが無い
     if target is None:
         return None
-    # ルール: 項目を検索せず、箇所は今のそのファイルで確認する
-    if target in RULE_FILES:
-        return None if loc is None else check_rule_location(workspace.root, target, loc)
+    # CLAUDE.md: 一覧に無くても送信でき、箇所のみを今の本文で確認する
+    if is_claude_md_target(target):
+        return None if loc is None else check_claude_md_location(claude_md.find(target), target, loc)
     try:
         item = find_item(workspace, target).item
     except ItemNotFoundError:
@@ -837,6 +846,35 @@ def _destination_reason(
     if loc is None:
         return None
     return check_location(workspace, item, loc, external_body=external_body)
+
+
+class _ClaudeMdLookup:
+    """適用されている CLAUDE.md の一覧を、最初に必要になったときに 1 回だけ検索して保持する。"""
+
+    def __init__(self, find: FindClaudeMd | None) -> None:
+        """検索する関数を受け取る。無ければ、空の一覧として扱う。"""
+        self._find: FindClaudeMd | None = find
+        self._files: Sequence[ClaudeMdFile] | None = None
+
+    @property
+    def files(self) -> Sequence[ClaudeMdFile]:
+        """適用されている CLAUDE.md の一覧。"""
+        if self._files is None:
+            self._files = () if self._find is None else self._find()
+        return self._files
+
+    def find(self, target: str) -> ClaudeMdFile | None:
+        """向け先のファイルを返却する。一覧に無ければ None。"""
+        return find_target(self.files, target)
+
+
+def _check_claude_md(target: str, loc: Location | None, claude_md: _ClaudeMdLookup) -> None:
+    """CLAUDE.md を向け先にできるかと、箇所が今の本文に合うかを確認する。直下の 2 つは、ファイルの有無を確認しない。"""
+    if target.startswith(CLAUDE_MD_TARGET_PREFIX):
+        require_claude_md(target, claude_md.files)
+    reason = None if loc is None else check_claude_md_location(claude_md.find(target), target, loc)
+    if reason is not None:
+        raise CommentConflictError(reason)
 
 
 def _find_thread(threads: list[Thread], thread_id: str) -> Thread | None:
@@ -853,11 +891,11 @@ def _closed_reason(thread: Thread) -> str | None:
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None。ルールはファイル名）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None。CLAUDE.md はファイル名）。"""
     if item_id is None:
         return None
-    if item_id in RULE_FILES:
-        return RULE_FILES[item_id]
+    if is_claude_md_target(item_id):
+        return claude_md_name(item_id)
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:

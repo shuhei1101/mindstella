@@ -83,9 +83,11 @@ class _Tmux:
         self._error = error
         self._code = code
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """引数を記録し、画面の参照には次の画面を返却する。"""
-        del stdin
+        del stdin, timeout
         self.calls.append(args)
         if self._error is not None:
             raise self._error

@@ -4,11 +4,10 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
-import { claudeMdTarget } from "@/shared/core/claude-md";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { worker } from "@/testing/msw/browser";
-import { claudeMdFilesOf, claudeMdHandlers, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
+import { claudeMdFilesOf, claudeMdHandlers, claudeMdTargetOf, LOCAL_CLAUDE_MD } from "@/testing/msw/claude-md";
 import { InStoryRouter } from "@/testing/story-router";
 
 const CREATED = "2026-12-04T05:00:00+00:00";
@@ -89,15 +88,16 @@ export const OverLimit: Story = { beforeEach: () => { respond([...Array.from({ l
 export const Empty: Story = { beforeEach: () => { respond([]); } };
 
 /** 上のフォルダの CLAUDE.md の編集 */
-const claudeMdEdit = (id: string) => ({ ...LOCAL_RULE_EDIT, id: `E-${id}`, target: claudeMdTarget(id) });
+const claudeMdEdit = (target: string) => ({ ...LOCAL_RULE_EDIT, id: `E-${target}`, target });
 
 /** CLAUDE.local.md と、上のフォルダ・ユーザーの CLAUDE.md の編集が並ぶ。名前が同じファイルを、直上のフォルダで見分ける */
-export const ClaudeMdFilesStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, claudeMdEdit("video"), claudeMdEdit("user")]); } };
+export const ClaudeMdFilesStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, claudeMdEdit(claudeMdTargetOf({ id: "video" })), claudeMdEdit(claudeMdTargetOf({ id: "user" }))]); } };
 
 /** 上限を超える: 直上のフォルダの名前が上限（255 バイト）に近い CLAUDE.md の編集 */
 export const ClaudeMdFolderOverLimit: Story = {
   beforeEach: () => {
-    respond([claudeMdEdit("ancestor-1")]);
-    worker.use(...claudeMdHandlers({ files: claudeMdFilesOf({ count: 1, folder: "very-long-folder-name-without-any-breaks-".repeat(6) }) }));
+    const files = claudeMdFilesOf({ count: 1, folder: "very-long-folder-name-without-any-breaks-".repeat(6) });
+    respond([claudeMdEdit(claudeMdTargetOf({ id: "ancestor-1", files }))]);
+    worker.use(...claudeMdHandlers({ files }));
   },
 };

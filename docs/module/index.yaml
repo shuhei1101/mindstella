@@ -660,3 +660,5 @@ items:
     summary: 部品設計『絶対パスの表示』の props・状態を持つ
   - page: MOD-1082-9.py.yaml
     summary: サーバー / 本文 / markdown_code.py（コードを除いた行の取得）
+  - page: MOD-1082-10.ts.yaml
+    summary: 適用されている CLAUDE.md の一覧と本文の見本と、それを返却する MSW の handler

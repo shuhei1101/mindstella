@@ -726,4 +726,4 @@ functions:
 visibility: internal
 notes:
   スキーマの変更: '`schemas/edits.schema.json` の編集に、任意のキー `file`（`real_path` を持つオブジェクト。ER 図『ワークスペース』の `edits.yaml`）を追加する。キーの無い今の `edits.yaml` はそのまま読み込めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` の `edits.schema.json` の行を、変更後のハッシュと理由に変更する。`list_edits` は `file` を返却しない'
-  再利用と新規作成の判定: 新規作成するのは `_check_claude_md_edit`。探した単語は local_rule・writable・conflict・find_item。同じ役割の `_check_local_rule` は、対象が直下の 1 つのファイルのみで、編集の可否と実体の重なりを確認しないため置き換える
+  再利用と新規作成の判定: 新規作成するのは `_check_claude_md_edit`。探した単語は local_rule・writable・conflict・find_item。同じ役割の `_check_local_rule` は、対象が直下の 1 つのファイルのみで、編集の可否と実体の重なりを確認しないため置き換える。溜める時点の入力の確認 `_check_claude_md_input`・まとめて保存で書き込めない編集の収集 `_claude_md_blocked`・実体が重なる編集の収集 `_same_file_blocked`・溜めたときの実体の取得 `_real_path_of` は、`add_edit`・`save_edits` の処理を分けた内部の関数で、対象が CLAUDE.md の編集のみのため、項目の編集を扱う `_find_blocked` を広げない

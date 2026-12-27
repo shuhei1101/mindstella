@@ -5,13 +5,16 @@ import { ClaudeMdRow } from "@/features/settings/claude-md/components/claude-md-
 import { Icon } from "@/shared/components/icon";
 import { LibraryLoading } from "@/shared/components/library-loading";
 import { PendingButton } from "@/shared/components/pending-button";
-import { claudeMdSections, claudeMdTarget } from "@/shared/core/claude-md";
+import { claudeMdSections } from "@/shared/core/claude-md";
 import { pendingMarkOf } from "@/shared/core/edits";
 import { useClaudeMdList } from "@/shared/hooks/use-claude-md";
+import { useListScroll } from "@/shared/hooks/use-list-scroll";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 
 import classes from "./claude-md-screen.module.css";
+
+const NO_PAGES = {};
 
 type ClaudeMdScreenProps = {
   /** 右のペインに開いているファイル。開いていなければ null */
@@ -23,6 +26,7 @@ export const ClaudeMdScreen = ({ selectedId, onOpen }: ClaudeMdScreenProps) => {
   const { files, loaded, failed, retrying, retry } = useClaudeMdList();
   const { edits } = useRecords();
   const blocked = new Set(useEditSessionStore((state) => state.blocked).map((entry) => entry.id));
+  const scroller = useListScroll({ key: "claude-md", pages: NO_PAGES, ready: loaded });
   const [startedAt] = useState(() => performance.now());
   if (failed) {
     return (
@@ -31,7 +35,7 @@ export const ClaudeMdScreen = ({ selectedId, onOpen }: ClaudeMdScreenProps) => {
           <Icon name="alert" className={classes.icon} />
           CLAUDE.md の一覧を読み込めませんでした。
         </p>
-        <PendingButton variant="default" pending={retrying} onClick={retry}>
+        <PendingButton variant="default" pending={retrying} data-focus="claude-md-retry" onClick={retry}>
           再試行
         </PendingButton>
       </div>
@@ -39,7 +43,7 @@ export const ClaudeMdScreen = ({ selectedId, onOpen }: ClaudeMdScreenProps) => {
   }
   if (!loaded) return <div className={classes.screen}><LibraryLoading startedAt={startedAt} target="CLAUDE.md の一覧" /></div>;
   return (
-    <div className={classes.screen}>
+    <div ref={scroller} className={classes.screen}>
       {claudeMdSections(files).map(({ key, label, rows }) => (
         <section key={key} aria-labelledby={`claude-md-${key}`} className={classes.section}>
           <h2 id={`claude-md-${key}`} className={classes.heading}>
@@ -47,7 +51,7 @@ export const ClaudeMdScreen = ({ selectedId, onOpen }: ClaudeMdScreenProps) => {
           </h2>
           <ol className={classes.list}>
             {rows.map((row) => (
-              <ClaudeMdRow key={row.file.id} row={row} selected={row.file.id === selectedId} pending={pendingMarkOf({ edits, blocked, target: claudeMdTarget(row.file.id) })} onOpen={onOpen} />
+              <ClaudeMdRow key={row.file.id} row={row} selected={row.file.id === selectedId} pending={pendingMarkOf({ edits, blocked, target: row.file.target })} onOpen={onOpen} />
             ))}
           </ol>
         </section>

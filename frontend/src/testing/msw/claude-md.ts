@@ -98,6 +98,13 @@ export const claudeMdFilesOf = ({ count, folder, imports = 0 }: { count: number;
   ];
 };
 
+/** 一覧の `id` のファイルの向け先 */
+export const claudeMdTargetOf = ({ id, files = CLAUDE_MD_FILES }: { id: string; files?: readonly ClaudeMdFile[] }): string => {
+  const file = files.find((one) => one.id === id);
+  if (file === undefined) throw new Error(`一覧に無い id: ${id}`);
+  return file.target;
+};
+
 /** 一覧と本文の応答。`contents` に無いファイルは、パスを題名に持つ短い本文にする */
 export const claudeMdHandlers = ({ files = CLAUDE_MD_FILES, contents = {} }: { files?: readonly ClaudeMdFile[]; contents?: Record<string, string> } = {}): HttpHandler[] => [
   http.get("*/api/claude-md", () => HttpResponse.json({ files })),

@@ -1,6 +1,5 @@
 // コメントの一覧・スレッド・レビュー中の書き込みの計算
 import type { MdmarkComment } from "@/shared/adapters/mdmark-elements";
-import { targetLabel } from "@/shared/core/edits";
 import type { Location } from "@/shared/core/records";
 
 /** スレッドの書き込み 1 件（`GET /api/threads` の `threads[].posts[]`） */
@@ -124,9 +123,6 @@ export const reviewLabelOf = (nameOf: (target: string) => string) => (item: Revi
   if (item.target === null) return "項目を指さないコメント";
   return `${nameOf(item.target)} への${isChoice(item) ? "案の選択" : "コメント"}`;
 };
-
-/** レビュー中の書き込みの読み上げの名前の頭（向け先が記録の項目だけの箇所で使用する） */
-export const reviewLabel = reviewLabelOf(targetLabel);
 
 /** 案の選択か（`choice` を持つ） */
 export const isChoice = (item: ReviewItem): boolean => item.choice !== undefined && item.choice !== null;

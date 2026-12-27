@@ -40,7 +40,7 @@
           "target": {
             "type": "string",
             "minLength": 1,
-            "description": "編集する項目の ID、追加する項目の仮の ID（new-{連番}）、または settings"
+            "description": "編集する項目の ID、追加する項目の仮の ID（new-{連番}）、settings、または CLAUDE.md の向け先（local-rule・workspace-rule・claude-md:{実体の絶対パス}）"
           },
           "op": {
             "enum": [
@@ -67,6 +67,21 @@
               "string",
               "null"
             ]
+          },
+          "file": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "real_path"
+            ],
+            "description": "CLAUDE.md への編集のみが持つ、溜めたときのファイル",
+            "properties": {
+              "real_path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "リンクを全て解決した実体の絶対パス"
+              }
+            }
           },
           "created": {
             "type": "string",

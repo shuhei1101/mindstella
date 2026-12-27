@@ -7,9 +7,9 @@ import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import { PendingButton } from "@/shared/components/pending-button";
 
-import classes from "./workspace-rule-field.module.css";
+import classes from "./claude-md-field.module.css";
 
-type WorkspaceRuleFieldProps = {
+type ClaudeMdFieldProps = {
   /** 本文が無い場合に出す文。null なら何も出さない（参照できない理由を上に出している） */
   emptyText: string | null;
   /** コメントの向け先 */
@@ -72,7 +72,7 @@ const Editor = ({ name, initial, text, staging, onText, onStage, onCancel, onDir
   );
 };
 
-export const WorkspaceRuleField = ({ emptyText, target, name, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: WorkspaceRuleFieldProps) => {
+export const ClaudeMdField = ({ emptyText, target, name, content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: ClaudeMdFieldProps) => {
   const [ownDraft, setOwnDraft] = useState<string | null>(null);
   const draft = draftProp === undefined ? ownDraft : draftProp;
   const setDraft = onDraftChange ?? setOwnDraft;

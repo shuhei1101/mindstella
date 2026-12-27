@@ -60,7 +60,7 @@ describe("useScreenFilters", () => {
     const { router } = await renderPreviewHook({ path: "/?tab=claude-md", useHook: () => useScreenFilters("claude-md") });
     // 検証
     await act(() => Promise.resolve());
-    expect(router.state.location.search).toEqual({ tab: "claude-md", f: {} });
+    expect(router.state.location.search).toEqual({ tab: "claude-md" });
     expect(sessionStorage.getItem("mindmap-filters")).toBe(saved);
   });
 

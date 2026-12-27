@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
-import type { ClaudeMdFile } from "@/shared/core/claude-md";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
 import type { Prefs } from "@/shared/stores/prefs-store";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 import { worker } from "@/testing/msw/browser";

@@ -87,9 +87,9 @@ describe("invalidatePreview", () => {
 describe("claudeMdQueries", () => {
   // 一覧と本文の取得先と queryKey（正常系）
   test.each([
-    { name: "list", query: () => claudeMdListQuery(), path: "/api/claude-md", queryKey: ["claude-md", "list"] },
-    { name: "body", query: () => claudeMdBodyQuery("3f9a1c0b7e42"), path: "/api/claude-md/3f9a1c0b7e42", queryKey: ["claude-md", "body", "3f9a1c0b7e42"] },
-  ])("claude_md_queries ($name)", async ({ query, path, queryKey }) => {
+    { name: "list", run: (client: QueryClient) => client.query(claudeMdListQuery()), path: "/api/claude-md", queryKey: ["claude-md", "list"] },
+    { name: "body", run: (client: QueryClient) => client.query(claudeMdBodyQuery("3f9a1c0b7e42")), path: "/api/claude-md/3f9a1c0b7e42", queryKey: ["claude-md", "body", "3f9a1c0b7e42"] },
+  ])("claude_md_queries ($name)", async ({ run, path, queryKey }) => {
     // 準備
     const requested: string[] = [];
     server.use(
@@ -102,11 +102,11 @@ describe("claudeMdQueries", () => {
         return HttpResponse.json({ file: null, content: null });
       }),
     );
-    const options = query();
+    const queryClient = new QueryClient();
     // 実行
-    await new QueryClient().fetchQuery({ queryKey: options.queryKey as readonly unknown[], queryFn: options.queryFn as () => Promise<unknown> });
+    await run(queryClient);
     // 検証
-    expect(options.queryKey).toEqual(queryKey);
+    expect(queryClient.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([queryKey]);
     expect(requested).toEqual([path]);
   });
 });
