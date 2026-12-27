@@ -76,6 +76,14 @@ er:
           name: workspace
           key: FK
           comment: '参照: ワークスペースの ID の一覧.ids'
+    - name: 取り込んでいない送信の入力の状況
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
+        - type: string
+          name: session
   relations:
     - from: ワークスペースの ID の一覧
       to: MindStella のセッション
@@ -140,6 +148,13 @@ er:
       from_cardinality: '1'
       to_cardinality: 0..1
       label: 最後の起動でペインが終わった終了コード
+    - from: ワークスペースの ID の一覧
+      to: 取り込んでいない送信の入力の状況
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..1
+      label: 見回りのやり直しと通知の記録
 tables:
   - name: workspaces.yaml
     title: ワークスペースの ID の一覧
@@ -195,7 +210,7 @@ tables:
         title: 応答の途中か
         type: boolean
         not_null: true
-        description: UserPromptSubmit で真、Stop・StopFailure で偽
+        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ
       - name: pending_write
         title: 待っている書き込みがあるか
         type: boolean
@@ -455,7 +470,86 @@ tables:
         type: string
         not_null: true
         description: 点検に使用するたびに今の時刻にする
+  - name: workspaces/{ID}/input-watch.json
+    title: 取り込んでいない送信の入力の状況
+    datastore: JSON
+    summary: 取り込んでいない送信の通知を MindStella のセッションへ入力した結果と、動かせないことを通知した記録。見回りが、入力をやり直すかと、通知を重ねて送信しないかの判定に使用する。取り込んでいない送信そのものは、ワークスペースの記録から判定するため持たない
+    scale: ワークスペースごとに 0〜1 件
+    deletion: 取り込んでいない送信が無くなった時点で削除する
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: session
+        title: MindStella のセッションの ID
+        type: string
+        not_null: true
+        description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+        example: S-3f2a9c1e8b7d
+      - name: last_input
+        title: 最後の入力
+        type: object | null
+        description: 最後に通知を入力しようとした結果。まだ入力していない場合は `null`
+      - name: last_input.claude_session_id
+        title: 入力した会話
+        type: string | null
+        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`）は、`last_input` を `null`、`not_taken.count` を 0 として扱う
+      - name: last_input.sends
+        title: 入力した時点の取り込んでいない送信
+        type: array
+        not_null: true
+        description: 今の取り込んでいない送信に、この並びに無いものがあれば、新しい送信が届いたと判定する
+        example: '[{"type": "comment", "comment": {"id": "TH-1-1"}}, {"type": "choice", "choice": {"decision": "D-3", "at": "2026-12-27T04:23:00+00:00"}}]'
+      - name: last_input.sends[].type
+        title: 送信の種類
+        type: string
+        not_null: true
+        description: 種類ごとの値は、種類の名前のキーに入れる
+        enum_values: "'comment'（コメント） / 'choice'（案の選択）"
+      - name: last_input.sends[].comment.id
+        title: 書き込みの ID
+        type: string
+        description: '`type` が `comment` の場合に持つ。スレッドの書き込みの ID'
+      - name: last_input.sends[].choice.decision
+        title: 検討事項の ID
+        type: string
+        description: '`type` が `choice` の場合に持つ。利用者が案を選んだ検討事項の ID'
+      - name: last_input.sends[].choice.at
+        title: 案を送信した日時
+        type: string
+        description: '`type` が `choice` の場合に持つ。検討事項の `user_choice.at` のコピー。同じ検討事項の案を選び直した送信を見分ける'
+      - name: last_input.delivered
+        title: 通知が届いたか
+        type: boolean
+        not_null: true
+        description: 入力した通知が、会話の記録に入ったか。偽の間は、上限なしで入力をやり直す
+      - name: last_input.interrupted
+        title: 利用者が割り込みで止めたか
+        type: boolean
+        not_null: true
+        description: 通知が届いた後の応答を、利用者が割り込みで止めたか（Interrupt のフックが届いた場合のみ真）。真の間は、新しい送信が届くまで、入力のやり直しと通知をしない
+      - name: not_taken.count
+        title: 取り込まれなかった回数
+        type: number
+        not_null: true
+        description: 通知が届いて応答が終わっても、取り込まれなかった回数。新しい送信が届いたら 0 に戻す
+        example: '1'
+      - name: notifications
+        title: 動かせないことの通知
+        type: array
+        not_null: true
+        description: 送信済みの通知。理由ごとに 1 件まで。`not_taken` は新しい送信が届いたら、ほかの理由はその状態が解消したら取り除く
+        example: '[{"reason": "dialog"}]'
+      - name: notifications[].reason
+        title: 動かせない理由
+        type: string
+        not_null: true
+        description: 通知した理由
+        enum_values: "'draft'（入力欄に書きかけの文がある） / 'dialog'（入力できない画面が開いている） / 'input_failed'（端末へ入力できない） / 'not_taken'（入力してもコメントを取り込まない）"
+    introduced:
+      pr: 1086
+    notes:
+      session.json に含めない理由: '`session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる'
+      経過時間を持たない理由: 端末の時計は巻き戻ることがあるため、経過時間は常駐サーバーの中で測定する。常駐サーバーが再起動した場合は、測定し直す
 notes:
   削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）。`reload-log.jsonl` は、追記で NFR-43 の上限を超えたら、上限に収まるまで先頭の行から削除する
-  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
+  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`input-watch.json` は、同じワークスペースの `session.json` の鍵を取って書き込む。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
 visibility: internal
