@@ -141,7 +141,7 @@ elements:
   - name: 空の表示
     kind: label
     position: ペイン > 本文のタブ
-    description: 点線の枠で、ファイルが無いことと、作成・配置の方法を示す。左が直下の CLAUDE.local.md、右が直下の CLAUDE.md の文言
+    description: 点線の枠で、ファイルが無いことと、作成・配置の方法を示す。左が直下の CLAUDE.local.md（`writable` が偽の場合は「CLAUDE.local.md はまだありません。」のみ）、右が直下の CLAUDE.md の文言
     label: CLAUDE.local.md はまだありません。見出しの「編集する」から記載できます。 / まだ配置されていません。設定ファイル ~/.config/mindstella/settings.yaml の repository.path に、MindStella のリポジトリの場所を指定してください。
     visible_when: 「本文」のタブを選び、本文の入力を開いておらず、`status` が `missing` で、溜めた本文も無い
   - name: 本文の入力
@@ -280,6 +280,8 @@ elements:
     args:
       - name: target
         value: 適用されている CLAUDE.md の一覧.files[].target
+      - name: targetName
+        value: 適用されている CLAUDE.md の一覧.files[].path のファイル名
     retained_state:
       - what: コメントの下書き
         store: server
@@ -429,7 +431,7 @@ notes:
     | 1 | `shared_original` が真か、直下の CLAUDE.md の `status` が `missing` | 全てのワークスペースに適用する決まりです。 |
     | 2 | 直下の CLAUDE.local.md で、`outside_workspace` が偽 | このワークスペースのみに適用する決まりです。AI も毎ターン追記・修正します。 |
     | 3 | `writable` と `outside_workspace` が真 | 変更は、ほかのワークスペースにも適用されます。 |
-    | 4 | `status` が `ok` で、`writable` が偽 | 書き込む権限がないため、画面から編集できません。 |
+    | 4 | `writable` が偽で、`status` が `ok` か、直下の CLAUDE.local.md の `status` が `missing` | 書き込む権限がないため、画面から編集できません。 |
     | 5 | `writable` と `git_tracked` が真 | 保存した変更は、Git にコミットされません。 |
 
     <!-- /table -->
