@@ -49,7 +49,10 @@ describe("ExternalDocInfo", () => {
     expect(screen.getByText("docs/a.md")).toBeInTheDocument();
     expect(screen.queryByRole("note")?.textContent ?? null).toBe(note);
     expect(screen.queryByRole("alert")?.textContent.includes(alert ?? "") ?? null).toBe(alert === null ? null : true);
+    const reason = screen.queryByRole("region", { name: "変換の失敗の理由" });
     expect(document.querySelector("pre")?.textContent ?? null).toBe(pre);
+    expect(reason?.textContent ?? null).toBe(pre);
+    expect(reason?.getAttribute("tabindex") ?? null).toBe(pre === null ? null : "0");
     expect(retryButton !== null).toBe(retry);
     expect(onRetry).toHaveBeenCalledTimes(retry ? 1 : 0);
   });

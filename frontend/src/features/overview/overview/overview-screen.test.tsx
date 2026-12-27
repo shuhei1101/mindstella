@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test } from "vitest";
 
+import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
@@ -89,5 +90,16 @@ describe("OverviewScreen", () => {
     await screen.findByRole("region", { name: "要見直し" });
     // 検証
     expect(screen.getByRole("main")).toHaveAttribute("data-scroll-restoration-id", "screen:overview");
+  });
+
+  // 全てのタイルが 0 件でも、スクロール領域へ Tab で移れる（正常系）
+  test("overview_screen_when_focusable", async () => {
+    // 準備
+    stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "決定済み" }], docs: [] });
+    // 実行
+    renderRoute("/");
+    // 検証
+    expect(await screen.findByText("未決定の検討事項はありません。")).toBeInTheDocument();
+    expect(screen.getByRole("main", { name: "概要" })).toHaveAttribute("tabindex", "0");
   });
 });

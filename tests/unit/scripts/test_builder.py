@@ -85,6 +85,66 @@ def test_read_records_when_schema_mismatch(
     assert exc_info.value.lines[0].startswith("decisions.yaml: items[0].status:")
 
 
+def test_read_records_when_unchanged(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """書き換えたファイルのみを検証し直す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        make_item("T-1"),
+        make_item("R-1"),
+        make_item("A-1"),
+        make_item("G-1"),
+        make_item("N-1"),
+        make_item("L-1"),
+    )
+    builder.read_records(root, now=lambda: BUILT_AT)
+    (root / RECORD_DIR / "tasks.yaml").write_text(
+        yaml.safe_dump({"items": [make_item("T-1", title="書き換えた後")]}, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    calls: list[str] = []
+    real_file_problems = store._file_problems
+
+    def _recording(file_name: str, value: object) -> list[store.Problem]:
+        """呼ばれたファイル名を記録してから本物に任せる。"""
+        calls.append(file_name)
+        return real_file_problems(file_name, value)
+
+    monkeypatch.setattr(store, "_file_problems", _recording)
+    # 実行
+    data = builder.read_records(root, now=lambda: BUILT_AT)
+    # 検証
+    assert calls == ["tasks.yaml"]
+    assert [item["title"] for item in payload_helpers.rows(data["tasks"])] == ["書き換えた後"]
+
+
+@pytest.mark.parametrize(
+    ("mdmark_settings", "expected"),
+    [
+        pytest.param({"mdmark": {"version": "v0.17.2"}}, [], id="supported"),
+        pytest.param({"mdmark": {"version": "latest"}}, ["latest"], id="latest"),
+        pytest.param({"mdmark": {"version": "v0.16.0"}}, ["latest"], id="unsupported"),
+        pytest.param({}, ["latest"], id="missing"),
+    ],
+)
+def test_prepare_mdmark_ref(mdmark_settings: dict[str, object], expected: list[str]) -> None:
+    """問い合わせが要る場合のみ、latest を解決する（正常系）。"""
+    # 準備
+    versions: list[str | None] = []
+
+    def _resolve(version: str | None) -> str:
+        """渡されたバージョンを記録し、決めた ref を返却する。"""
+        versions.append(version)
+        return "develop"
+
+    # 実行
+    builder.prepare_mdmark_ref(store.as_settings(mdmark_settings), resolve=_resolve)
+    # 検証
+    assert versions == expected
+
+
 def _settings_with_kinds(base: dict[str, object], kinds: list[str] | None) -> dict[str, object] | None:
     """表示する種類の既定を kinds にした設定を返却する。kinds が None なら None を返却する。"""
     if kinds is None:

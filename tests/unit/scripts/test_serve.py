@@ -32,6 +32,7 @@ import preview_hooks
 import serve
 import state
 import store
+from build_gate import BuildGate
 from claude_input import InputTargets
 from errors import (
     CommentConflictError,
@@ -713,6 +714,54 @@ def test_start_when_folder_moved(
         registry.stop_all()
 
 
+def _stop_one(registry: serve.PreviewRegistry, root: Path) -> None:
+    """そのワークスペースを配るのをやめる。"""
+    registry.stop_workspace(workspace_id_of(root))
+
+
+def _stop_every(registry: serve.PreviewRegistry, _root: Path) -> None:
+    """全てのワークスペースを配るのをやめる。"""
+    registry.stop_all()
+
+
+def _start_moved(registry: serve.PreviewRegistry, root: Path) -> None:
+    """フォルダを改名して移した先を配る。"""
+    moved = root.parent / "moved"
+    root.rename(moved)
+    registry.start(moved)
+
+
+@pytest.mark.parametrize(
+    ("stop", "expected_held"),
+    [
+        pytest.param(_stop_one, ["first"], id="stop_workspace"),
+        pytest.param(_stop_every, ["first"], id="stop_all"),
+        pytest.param(_start_moved, ["first", "moved"], id="moved"),
+    ],
+)
+def test_stop_workspace_releases_results(
+    detected_registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    valid_settings: dict[str, object],
+    monkeypatch: pytest.MonkeyPatch,
+    stop: Callable[[serve.PreviewRegistry, Path], None],
+    expected_held: list[str],
+) -> None:
+    """配る間のみ、読み込みの結果を保持する（正常系）。"""
+    # 準備
+    held: list[str] = []
+    released: list[str] = []
+    monkeypatch.setattr(serve, "hold_workspace", lambda root: held.append(root.name))
+    monkeypatch.setattr(serve, "release_workspace", lambda root: released.append(root.name))
+    root = make_workspace(settings={**valid_settings, "id": "mindstella-first-3f2a9c"}, name="first")
+    detected_registry.start(root)
+    # 実行
+    stop(detected_registry, root)
+    # 検証
+    assert held == expected_held
+    assert released == ["first"]
+
+
 def test_stop_workspace_when_not_served(
     detected_registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
@@ -1212,6 +1261,47 @@ def test_records_cache_when_concurrent(
     # 検証
     assert build.count == expected_calls
     assert len(set(etags)) == 1
+
+
+def test_records_cache_when_comparing() -> None:
+    """組み立ての間は変更の検知を待たせ、準備の間は待たせない（正常系）。"""
+    # 準備
+    cache = serve.RecordsCache()
+    build = _GatedBuild()
+    prepared = threading.Event()
+    prepare_release = threading.Event()
+    prepares: list[int] = []
+
+    def _prepare() -> None:
+        """呼ばれたことを数え、合図が来るまで止まる。"""
+        prepares.append(1)
+        prepared.set()
+        prepare_release.wait(HTTP_TIMEOUT_SEC)
+
+    def _compare() -> bool:
+        """比較に入って抜ける。"""
+        with cache.gate.comparing(wait_build=False):
+            return True
+
+    # 実行
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        first = pool.submit(cache.get_or_build, build, _prepare)
+        assert prepared.wait(HTTP_TIMEOUT_SEC)
+        compared_while_preparing = pool.submit(_compare).result(HTTP_TIMEOUT_SEC)
+        prepare_release.set()
+        assert build.entered.wait(HTTP_TIMEOUT_SEC)
+        comparing = pool.submit(_compare)
+        time.sleep(OVERLAP_WAIT_SEC)
+        compared_while_building = comparing.done()
+        build.release.set()
+        compared_after = comparing.result(HTTP_TIMEOUT_SEC)
+        first.result(HTTP_TIMEOUT_SEC)
+    cache.get_or_build(build, _prepare)
+    # 検証
+    assert compared_while_preparing is True
+    assert compared_while_building is False
+    assert compared_after is True
+    assert (len(prepares), build.count) == (1, 1)
 
 
 def test_records_response_when_not_modified(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -3347,6 +3437,44 @@ def test_stream_when_baseline_unreadable(
     assert [record.levelname for record in failed] == ["ERROR"]
 
 
+def _time_to_compare(context: serve.ServeContext) -> float:
+    """組み立ての始まりを待つ比較に入るまでの秒数を返却する。"""
+    started_at = time.monotonic()
+    with context.records_cache.gate.comparing(wait_build=True):
+        return time.monotonic() - started_at
+
+
+def test_stream_counts_connection(
+    registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """通知の接続がある間のみ、変更の検知が組み立ての始まりを待つ（正常系）。"""
+    # 準備
+    monkeypatch.setattr(serve, "POLL_INTERVAL_SEC", 0.05)
+    root = make_workspace(make_item("D-1"))
+    url, _started = registry.start(root)
+    context = registry.context_of(workspace_id_of(root))
+    assert context is not None
+    monkeypatch.setattr(context.records_cache, "gate", BuildGate(wait_sec=0.2))
+    watcher_name = f"mindstella-events-{workspace_id_of(root)}"
+    # 実行
+    with _live_server(registry) as base, httpx.Client(timeout=HTTP_TIMEOUT_SEC) as client:
+        with client.stream(
+            "GET", f"{base}{_base_of(url)}/api/events", headers={"Host": f"127.0.0.1:{PORT}"}
+        ) as stream:
+            assert stream.status_code == 200
+            opened = _time_to_compare(context)
+        deadline = time.monotonic() + HTTP_TIMEOUT_SEC
+        while time.monotonic() < deadline and watcher_name in [thread.name for thread in threading.enumerate()]:
+            time.sleep(0.05)
+        closed = _time_to_compare(context)
+    # 検証
+    assert opened >= 0.2
+    assert closed < 0.2
+
+
 def test_transcribe_when_too_large(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
@@ -4103,6 +4231,46 @@ def test_records_response_with_external(
     assert (first_doc["status"], first_doc["body"]) == ("ok", "本文")
     assert (second_doc["status"], second_doc["body"]) == ("ok", "本文")
     assert (len(first_calls), len(second_calls)) == (1, 0)
+
+
+def test_records_response_releases_gate_while_fetching(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """外部の資料を問い合わせる間のみ、変更の検知との排他を解除する（正常系）。"""
+    # 準備
+    context = _context(make_workspace(_external_doc(make_item, "A-1")))
+    gate = context.records_cache.gate
+    compared: list[bool] = []
+    releases: list[int] = []
+    released = BuildGate.released
+
+    def _compare() -> None:
+        """比較に入れたことを記録する。"""
+        with gate.comparing(wait_build=False):
+            compared.append(True)
+
+    def _fetch(_ref: ExternalRef, *, port: int) -> ExternalResult:
+        """問い合わせの間に、別のスレッドで比較に入れるかを確認する。"""
+        del port
+        comparing = threading.Thread(target=_compare, daemon=True)
+        comparing.start()
+        comparing.join(HTTP_TIMEOUT_SEC)
+        return _fetched("ok", "本文")
+
+    def _counting(counted: BuildGate) -> contextlib.AbstractContextManager[None]:
+        """呼ばれた回数を数えて元の関数を呼ぶ。"""
+        releases.append(1)
+        return released(counted)
+
+    monkeypatch.setattr(external_docs, "fetch_external_body", _fetch)
+    monkeypatch.setattr(BuildGate, "released", _counting)
+    # 実行
+    serve.records_response(context)
+    context.records_cache.discard()
+    serve.records_response(context)
+    # 検証
+    assert compared == [True]
+    assert len(releases) == 1
 
 
 def test_records_response_when_external_unreachable(

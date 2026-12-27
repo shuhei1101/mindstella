@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
@@ -39,6 +40,25 @@ const setUp = (): { root: HTMLElement; idref: HTMLElement; term: HTMLElement; na
     navigate();
   });
   return { root, idref, term, navigate };
+};
+
+/** 本文に 1 つのマーカーと、その後ろのリンクを描き、ツールチップを付ける */
+const setUpMark = (html: string): { mark: HTMLElement; next: HTMLElement } => {
+  const root = document.createElement("div");
+  root.className = "md";
+  root.innerHTML = `<p>${html} と <a href="#next">次のリンク</a></p>`;
+  document.body.append(root);
+  attachTermTips({ root, latest: () => ({ index: buildIndex(DATA), threads: () => ({ title: "保存先のスレッド", posts: [], status: "open" }) }), onOpen: vi.fn() });
+  const [mark, next] = root.querySelectorAll<HTMLElement>("a");
+  if (mark === undefined || next === undefined) throw new Error("本文のリンクが描かれていない");
+  pointerDown({ target: root, pointerType: "mouse" });
+  return { mark, next };
+};
+
+/** ツールチップの中身の高さと、見えている高さを決める（jsdom はレイアウトを持たない） */
+const stubTipHeight = ({ overflow }: { overflow: boolean }): void => {
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(overflow ? 743 : 100);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(overflow ? 358 : 100);
 };
 
 /** ツールチップが開いているか */
@@ -177,6 +197,68 @@ describe("attachTermTips", () => {
     // 検証
     for (const text of before) expect(textBefore).toContain(text);
     for (const text of after) expect(textAfter).toContain(text);
+  });
+
+  // 中身が収まらない場合のみ、ツールチップをフォーカスできる領域にする（正常系）
+  test.each([
+    { name: "term_fit", html: '<a class="term" href="#" data-id="G-1">ワークスペース</a>', overflow: false, title: null },
+    { name: "term_overflow", html: '<a class="term" href="#" data-id="G-1">ワークスペース</a>', overflow: true, title: "ワークスペース" },
+    { name: "item_fit", html: '<a class="idref" href="#" data-id="D-3">D-3</a>', overflow: false, title: null },
+    { name: "item_overflow", html: '<a class="idref" href="#" data-id="D-3">D-3</a>', overflow: true, title: "保存先の決め方" },
+    { name: "thread_fit", html: '<a class="idref" href="#" data-thread="TH-1">TH-1</a>', overflow: false, title: null },
+    { name: "thread_overflow", html: '<a class="idref" href="#" data-thread="TH-1">TH-1</a>', overflow: true, title: "保存先のスレッド" },
+  ])("attach_term_tips_when_overflow ($name)", ({ html, overflow, title }) => {
+    // 準備
+    stubTipHeight({ overflow });
+    const { mark } = setUpMark(html);
+    // 実行（開く）
+    mark.focus();
+    const tip = document.getElementById(TERM_TIP_ID);
+    const opened = { role: tip?.getAttribute("role"), tabindex: tip?.getAttribute("tabindex"), label: tip?.getAttribute("aria-label"), describedby: mark.getAttribute("aria-describedby"), details: mark.getAttribute("aria-details") };
+    // 実行（閉じる）
+    hideTermTip(true);
+    // 検証
+    expect(opened).toEqual(
+      overflow
+        ? { role: "region", tabindex: "0", label: title, describedby: null, details: TERM_TIP_ID }
+        : { role: "tooltip", tabindex: null, label: null, describedby: TERM_TIP_ID, details: null },
+    );
+    expect(mark).not.toHaveAttribute("aria-describedby");
+    expect(mark).not.toHaveAttribute("aria-details");
+  });
+
+  // 中身が収まらないツールチップへ Tab で出入りする（正常系）
+  test.each([
+    { name: "tab", keys: "{Tab}", focused: "tip", kept: true },
+    { name: "tab_twice", keys: "{Tab}{Tab}", focused: "next", kept: false },
+    { name: "shift_tab", keys: "{Tab}{Shift>}{Tab}{/Shift}", focused: "mark", kept: true },
+    { name: "escape", keys: "{Tab}{Escape}", focused: "mark", kept: false },
+  ])("attach_term_tips_when_overflow_tab ($name)", async ({ keys, focused, kept }) => {
+    // 準備
+    const user = userEvent.setup();
+    stubTipHeight({ overflow: true });
+    const { mark, next } = setUpMark('<a class="term" href="#" data-id="G-1">ワークスペース</a>');
+    mark.focus();
+    // 実行
+    await user.keyboard(keys);
+    // 検証
+    const places = new Map<Element | null, string>([[document.getElementById(TERM_TIP_ID), "tip"], [mark, "mark"], [next, "next"]]);
+    expect(places.get(document.activeElement)).toBe(focused);
+    expect(tipOpen()).toBe(kept);
+  });
+
+  // 中身が収まる場合は、Tab の移動を変えない（正常系）
+  test("attach_term_tips_when_fit_tab", () => {
+    // 準備
+    stubTipHeight({ overflow: false });
+    const { mark } = setUpMark('<a class="term" href="#" data-id="G-1">ワークスペース</a>');
+    mark.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    // 実行
+    mark.dispatchEvent(event);
+    // 検証
+    expect(tipOpen()).toBe(true);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   // ボタンのツールチップが Esc を受ける間は、本文のマーカーのツールチップを閉じない（正常系）
