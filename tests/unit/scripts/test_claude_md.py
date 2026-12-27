@@ -246,7 +246,12 @@ def _plain(path: Path) -> None:
     _write(path)
 
 
-@pytest.mark.usefixtures("managed")
+def _no_search_folder(path: Path) -> None:
+    """検索の権限が無い、隣のフォルダの中のファイルにする。"""
+    _no_search(path.parent / "secret" / path.name)
+
+
+@pytest.mark.usefixtures("managed", "restore_modes")
 @pytest.mark.parametrize(
     ("imported", "prepare", "expected"),
     [
@@ -255,6 +260,7 @@ def _plain(path: Path) -> None:
         pytest.param("a.md", _not_utf8, [], id="not_utf8"),
         pytest.param("a.md", _broken_link, [("a.md", "broken_link")], id="broken_link"),
         pytest.param("a.md", _no_read, [("a.md", "permission")], id="no_read"),
+        pytest.param("secret/a.md", _no_search_folder, [("a.md", "permission")], id="no_search"),
         pytest.param("a.md.", _plain, [("a.md", None)], id="trailing_dot"),
     ],
 )
