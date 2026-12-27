@@ -860,7 +860,7 @@ files:
     type: implements
 - path: src/features/settings/claude-md/claude-md-screen.tsx
   name: 「CLAUDE.md」タブの画面
-  description: セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、作業フォルダに近い順に並べる画面。一覧の並び・見出し・読み込みの失敗の表示を変更する際に参照する。
+  description: セッションに適用される CLAUDE.md を、適用範囲ごとの見出しで区切り、作業フォルダに近い順に並べる画面で、一覧の並び・見出し・読み込みの失敗の表示を変更する際に参照する。
   tags:
   - tool:react
   related:
@@ -868,7 +868,7 @@ files:
     type: implements
 - path: src/features/settings/claude-md/claude-md-screen.module.css
   name: 「CLAUDE.md」タブの画面のスタイル
-  description: 「CLAUDE.md」タブの画面の見た目を CSS Modules で持つ。画面の余白・見出しの見た目を変更する際に参照する。
+  description: 「CLAUDE.md」タブの画面の見た目を CSS Modules で持ち、画面の余白・見出しの見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -878,7 +878,7 @@ files:
     type: see_also
 - path: src/features/settings/claude-md/claude-md-screen.stories.tsx
   name: 「CLAUDE.md」タブの画面のストーリー
-  description: 「CLAUDE.md」タブの画面の状態（選択・取り込み・未作成・参照できない・読み込みの失敗と、データの量の場面）を並べたストーリー。画面の状態を追加・変更する際に参照する。
+  description: 「CLAUDE.md」タブの画面の状態（選択・取り込み・未作成・参照できない・読み込みの失敗と、データの量の場面）を並べたストーリーで、画面の状態を追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -897,7 +897,7 @@ files:
     type: tests
 - path: src/features/settings/claude-md/components/claude-md-row.tsx
   name: CLAUDE.md の一覧の 1 行
-  description: 絶対パス・リンク先・取り込み・未作成・参照できない理由・保存待ちを出し、押すとペインに開く行の部品。行に出す内容を変更する際に参照する。
+  description: 絶対パス・リンク先・取り込み・未作成・参照できない理由・保存待ちを出し、押すとペインに開く行の部品で、行に出す内容を変更する際に参照する。
   tags:
   - tool:react
   related:
@@ -905,7 +905,7 @@ files:
     type: implements
 - path: src/features/settings/claude-md/components/claude-md-row.module.css
   name: CLAUDE.md の一覧の 1 行のスタイル
-  description: CLAUDE.md の一覧の行の見た目（字下げ・選択中・ホバー）を CSS Modules で持つ。行の見た目を変更する際に参照する。
+  description: CLAUDE.md の一覧の行の見た目（字下げ・選択中・ホバー）を CSS Modules で持ち、行の見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -925,7 +925,7 @@ files:
     type: tests
 - path: src/features/settings/claude-md/components/claude-md-info.tsx
   name: CLAUDE.md のペインのファイルの情報
-  description: ペインの本文の上に、適用範囲・絶対パス・リンク先と、画面から編集できない理由か編集の影響の範囲を出す部品。ペインに出すファイルの情報を変更する際に参照する。
+  description: ペインの本文の上に、適用範囲・絶対パス・リンク先と、画面から編集できない理由か編集の影響の範囲を出す部品で、ペインに出すファイルの情報を変更する際に参照する。
   tags:
   - tool:react
   related:
@@ -933,7 +933,7 @@ files:
     type: implements
 - path: src/features/settings/claude-md/components/claude-md-info.module.css
   name: CLAUDE.md のペインのファイルの情報のスタイル
-  description: ペインの本文の上に出すファイルの情報の見た目を CSS Modules で持つ。パスの折りたたみの行数を変更する際に参照する。
+  description: ペインの本文の上に出すファイルの情報の見た目を CSS Modules で持ち、パスの折りたたみの行数を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -953,12 +953,12 @@ files:
     type: tests
 - path: src/shared/components/path-text.tsx
   name: 絶対パスの全文
-  description: 絶対パスをフォルダの区切りで折り返して全文を出す部品。パスの折り返しとファイル名の強調を変更する際に参照する。
+  description: 絶対パスをフォルダの区切りで折り返して全文を出す部品で、パスの折り返しとファイル名の強調を変更する際に参照する。
   tags:
   - tool:react
 - path: src/shared/components/path-text.module.css
   name: 絶対パスの全文のスタイル
-  description: 絶対パスの全文の見た目を CSS Modules で持つ。パスの書体と強調を変更する際に参照する。
+  description: 絶対パスの全文の見た目を CSS Modules で持ち、パスの書体と強調を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -968,7 +968,7 @@ files:
     type: see_also
 - path: src/shared/components/path-text.stories.tsx
   name: 絶対パスの全文のストーリー
-  description: 絶対パスの折り返しとファイル名の強調を並べたストーリー。見た目を確認・修正する際に参照する。
+  description: 絶対パスの折り返しとファイル名の強調を並べたストーリーで、部品の見た目を確認・修正する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -987,7 +987,7 @@ files:
     type: tests
 - path: src/shared/core/claude-md.ts
   name: 適用される CLAUDE.md の一覧の計算
-  description: 適用される CLAUDE.md の一覧から、適用範囲ごとの並び・コピーするパス・コメントの向け先の表示を求める。一覧の表示を変更する際に参照する。
+  description: 適用される CLAUDE.md の一覧から、適用範囲ごとの並び・コピーするパス・コメントの向け先の表示を求め、一覧の表示を変更する際に参照する。
   tags:
   - scope:typescript
   related:
@@ -1005,7 +1005,7 @@ files:
     type: tests
 - path: src/shared/hooks/use-claude-md.ts
   name: 適用される CLAUDE.md の一覧の取得
-  description: 適用される CLAUDE.md の一覧と、コメントの向け先の題名を返却するフック。一覧の取得を変更する際に参照する。
+  description: 適用される CLAUDE.md の一覧と、コメントの向け先の題名を返却するフックで、一覧の取得を変更する際に参照する。
   tags:
   - tool:react
   - tool:tanstack-query
@@ -1024,13 +1024,13 @@ files:
     type: tests
 - path: src/testing/msw/claude-md.ts
   name: 適用される CLAUDE.md の MSW の handler
-  description: 適用される CLAUDE.md の一覧と本文の固定のデータと、それを返却する MSW の handler。ストーリーとテストのデータを変更する際に参照する。
+  description: 適用される CLAUDE.md の一覧と本文の固定のデータと、それを返却する MSW の handlerで、ストーリーとテストのデータを変更する際に参照する。
   tags:
   - tool:msw
   - topic:モック
 - path: src/features/settings/claude-md/claude-md-panel.tsx
   name: CLAUDE.md のペイン
-  description: 「CLAUDE.md」タブで選んだファイルを右のペインに開き、本文の表示・編集とコメントを持つペイン。ペインの配置や幅・閉じる操作を変更するときに参照する。
+  description: 「CLAUDE.md」タブで選んだファイルを右のペインに開き、本文の表示・編集とコメントを持つペインで、ペインの配置や幅・閉じる操作を変更する際に参照する。
   tags:
   - tool:react
   - topic:ワークスペースルール
@@ -1050,7 +1050,7 @@ files:
     type: tests
 - path: src/features/settings/claude-md/components/claude-md-field.tsx
   name: CLAUDE.md のペインの本文
-  description: CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品。本文の表示や編集の操作を変更する際に参照する。
+  description: CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品で、本文の表示や編集の操作を変更する際に参照する。
   tags:
   - tool:react
   - topic:ワークスペースルール
@@ -1070,7 +1070,7 @@ files:
     type: tests
 - path: src/features/settings/claude-md/use-claude-md-file.ts
   name: CLAUDE.md の取得と保存待ちへの溜め
-  description: CLAUDE.md のペインへ、1 つのファイルの一覧の値・本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を引き渡す。本文の取得や溜める依頼を変更する際に参照する。
+  description: CLAUDE.md のペインへ、1 つのファイルの一覧の値・本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を引き渡し、本文の取得や溜める依頼を変更する際に参照する。
   tags:
   - tool:react
   - tool:tanstack-query
@@ -1123,7 +1123,7 @@ files:
     type: tests
 - path: src/app/rule-pane.stories.tsx
   name: CLAUDE.md のペインのストーリー
-  description: プレビューの外枠で「CLAUDE.md」タブの右のペインにファイルを開いたストーリー（一覧からの選択・編集できないファイル・参照できないファイル・編集・保存待ち・書き込めない編集・読み込めない場合・ライブラリを読み込む途中と、データの量の場面）。CLAUDE.md のペインの状態を追加・変更する際に参照する。
+  description: プレビューの外枠で「CLAUDE.md」タブの右のペインにファイルを開いた状態（参照・編集・保存待ち・参照できないファイルと、データの量の場面）を並べたストーリーで、ペインの状態を追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -5573,8 +5573,8 @@ files:
   - to: frontend/src/features/settings/display-settings/components/settings-panel.stories.tsx
     type: see_also
 - path: src/features/settings/claude-md/claude-md-panel.module.css
-  name: ルールのペインのスタイル
-  description: ルールのペインの見た目を CSS Modules で持つ。ルールのペインの見た目を変更する際に参照する。
+  name: CLAUDE.md のペインのスタイル
+  description: CLAUDE.md のペインの見た目を CSS Modules で持ち、CLAUDE.md のペインの見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -5583,8 +5583,8 @@ files:
   - to: frontend/src/features/settings/claude-md/claude-md-panel.tsx
     type: see_also
 - path: src/features/settings/claude-md/components/claude-md-field.module.css
-  name: ルールのペインの本文のスタイル
-  description: ルールのペインの本文の見た目を CSS Modules で持つ。ルールのペインの本文の見た目を変更する際に参照する。
+  name: CLAUDE.md のペインの本文のスタイル
+  description: CLAUDE.md のペインの本文の見た目を CSS Modules で持ち、CLAUDE.md のペインの本文の見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine

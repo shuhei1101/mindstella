@@ -786,7 +786,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/workspace_rule.py
   name: 直下のルールの参照・取り込みの行の追加・リンクの配置と CLAUDE.md の向け先の判定
-  description: ワークスペースの直下にある 2 つのルール（CLAUDE.local.md・CLAUDE.md）の本文の参照・取り込みの行の追加・原本へのリンクの配置と、CLAUDE.md の向け先の判定を受け持ち、ルールの読み書きや向け先を変更する際に参照する。
+  description: ワークスペースの直下にある 2 つのルールの本文の参照・取り込みの行の追加・原本へのリンクの配置と、CLAUDE.md の向け先の判定を受け持ち、ルールの読み書きや向け先を変更する際に参照する。
   tags:
   - topic:ワークスペースルール
   - topic:ワークスペース
