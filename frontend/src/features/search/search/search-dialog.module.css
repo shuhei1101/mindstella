@@ -93,6 +93,7 @@
 }
 
 .kind {
+  flex: none;
   border-radius: calc(infinity * 1rem);
   background-color: var(--mantine-color-muted);
   padding-inline: rem(6px);
