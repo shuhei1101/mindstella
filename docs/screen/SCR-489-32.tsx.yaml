@@ -343,7 +343,7 @@ elements:
   - name: 本文のマーカーのツールチップ
     kind: tooltip
     position: 本文のマーカーの上（収まらなければ下）
-    description: 本文のマーカーに乗せる・フォーカスすると、その語に一致した項目を用語 → 資料 → 調査の順に並べて出す。用語 1 件だけのときは今と同じく用語・ID・意味だけを出し、用語 2 件以上か、資料・調査を含むときは種類ごとの見出しと区切り線で分け、項目のタイトルを詳細へのリンクにする（押すとその項目へ移り、履歴に積む）。最大の高さを超えた分は中でスクロールする。ツールチップに乗せている間は削除せず、Esc で削除する。マーカーから外れて 150 ミリ秒たつと削除する（その間にツールチップへ乗せれば削除しない。押して残したときは削除しない）。詳細パネル（全画面ではモーダル）の中に置く
+    description: 本文のマーカーに乗せる・フォーカスすると、その語に一致した項目を用語 → 資料 → 調査の順に並べて出す。用語 1 件だけのときは今と同じく用語・ID・意味だけを出し、用語 2 件以上か、資料・調査を含むときは種類ごとの見出しと区切り線で分け、項目のタイトルを詳細へのリンクにする（押すとその項目へ移り、履歴に積む）。最大の高さを超えた分は中でスクロールする。リンクを持たないツールチップの中身が収まらない場合は、マーカーから Tab でツールチップへ移り、キーボードでスクロールする。ツールチップに乗せている間は削除せず、Esc で削除する。マーカーから外れて 150 ミリ秒たつと削除する（その間にツールチップへ乗せれば削除しない。押して残したときは削除しない）。詳細パネル（全画面ではモーダル）の中に置く
     io: output
     visible_when: 本文のマーカーに乗せる・フォーカスしている間と、用語 2 件以上か、資料・調査にも一致したマーカーを押して残した間と、用語 1 件だけに一致したマーカーを指で押して残した間
     source: 記録の取得（terms[].meaning・docs[].description・research[].description）
@@ -1186,13 +1186,13 @@ elements:
   - name: 外部の資料の本文を取得できない旨
     kind: alert
     position: AI が修正できない理由の下（本文の代わり）
-    description: '`status` が `missing` のときは「配信元のブランチにこの文書がありません。本文を表示できません。」、`unreachable` のときは「配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。」を出す（`role="alert"`）。本文・HTML の本文は出さない'
+    description: '`status` が `missing` のときは「配信元のブランチにこの文書がありません。本文を表示できません。」、`unreachable` のときは「配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。」、`no_body` のときは、`conversion_error` があれば「配信元で本文を変換できませんでした。配信元の変換のスクリプトを修正すると表示できます。」、無ければ「配信元からこの文書の本文を取得できませんでした。配信元の設定で、この文書の種類の変換を確認してください。」を出す（`role="alert"`）。本文・HTML の本文は出さない'
     io: output
     source: 記録の取得.external_docs.{ID}.status
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 開いた資料の `external_docs.{ID}.status` が `missing` か `unreachable` のとき
+    visible_when: 開いた資料の `external_docs.{ID}.status` が `missing`・`no_body`・`unreachable` のどれかのとき
   - name: 再試行
     kind: button
     position: 外部の資料の本文を取得できない旨の文言の右（幅が足りないときは下へ折り返す）
@@ -1250,6 +1250,18 @@ elements:
       max_count: 1
       type: wrap
     visible_when: '`links` が 1 件以上'
+  - name: 外部の資料の変換の失敗の理由
+    kind: label
+    position: 外部の資料の本文を取得できない旨 > 文の下
+    description: 配信元が返却した変換の失敗の理由を、等幅の小さい文字で改行を保って出す。幅で折り返し、高さ 192px を超えた分は中で縦にスクロールする。`tabindex="0"`・`role="region"`・読み上げの名前「変換の失敗の理由」を付け、Tab でフォーカスを移して矢印・PageUp / PageDown・Home / End・Space でスクロールする。フォーカスの輪郭は全画面で共通の輪郭の色と太さで、要素の内側に描く
+    io: output
+    source: 記録の取得.external_docs.{ID}.conversion_error
+    visible_when: 開いた資料の `external_docs.{ID}.status` が `no_body` で、`conversion_error` がある場合
+    reason: 非機能要件の入力方式（全ての操作にキーボードで届く）を満たすため
+    fixed_area: true
+    overflow:
+      type: wrap
+      unbounded: true
 lead: 項目 1 件の中身を本文の右に出すパネル。幅 901px 以上は本文を寄せて並べ、幅 900px 以下は画面いっぱいに重ねる。本文の寄せは開閉と同時に切り替え、パネルだけがすべり込む。
 notes:
   取り下げのモック: 取り下げの札と取り下げた理由の見本は `docs/mock/pages/detail-panel/179/standard/index.html`

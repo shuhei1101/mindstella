@@ -358,17 +358,23 @@ describe("ClaudeMdPanel header and scope", () => {
     expect(screen.getByRole("button", { name: "元の大きさに戻す" })).toHaveAttribute("aria-keyshortcuts", "Escape");
   });
 
-  // 入口を閉じた後にフォーカスを受ける領域を示す（正常系）
-  test("claude_md_panel_selection_scope", async () => {
+  // 入口を閉じた後にフォーカスを受ける領域を示し、Tab でも移れる（正常系）
+  test.each([
+    { name: "panel", full: false },
+    { name: "full", full: true },
+  ])("claude_md_panel_selection_scope ($name)", async ({ full }) => {
     // 準備
     stubFiles();
-    const { container } = await renderInPreviewRouter({ path: "/", ui: <ClaudeMdPanel id="local" onClose={vi.fn()} /> });
-    await waitFor(() => { expect(screen.getByRole("complementary", { name: "CLAUDE.md のペイン" })).toHaveTextContent("案は 3 つまで"); });
-    const scope = container.querySelector<HTMLElement>("[data-selection-scope]");
+    await renderInPreviewRouter({ path: "/", ui: <ClaudeMdPanel id="local" onClose={vi.fn()} /> });
+    if (full) await userEvent.click(await screen.findByRole("button", { name: "全画面表示" }));
+    const frame = await screen.findByRole(full ? "dialog" : "complementary");
+    const scope = await within(frame).findByRole("region", { name: "CLAUDE.md のペインの本文" });
     // 実行
-    scope?.focus();
+    scope.focus();
     // 検証
-    expect(scope).toHaveTextContent("案は 3 つまで");
+    await waitFor(() => { expect(scope).toHaveTextContent("案は 3 つまで"); });
+    expect(scope).toHaveAttribute("data-selection-scope");
+    expect(scope).toHaveAttribute("tabindex", "0");
     expect(scope).toHaveFocus();
   });
 });

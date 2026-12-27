@@ -76,6 +76,10 @@
   flex-direction: column;
   overflow-y: auto;
   padding: rem(12px);
+
+  &:focus-visible {
+    outline-offset: rem(-2px);
+  }
 }
 
 .error {

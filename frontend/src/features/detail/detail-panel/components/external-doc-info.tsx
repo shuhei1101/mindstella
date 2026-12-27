@@ -44,7 +44,8 @@ export const ExternalDocInfo = ({ external, state, uncommittable, onRetry }: Ext
         <div role="alert" className={classes.failure}>
           <span>{failedTextOf(failed)}</span>
           {conversionError === null ? null : (
-            <pre className={classes.conversionError}>{conversionError}</pre>
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- キーボードでスクロールできるようにする
+            <pre tabIndex={0} role="region" aria-label="変換の失敗の理由" className={classes.conversionError}>{conversionError}</pre>
           )}
           {failed.status === "unreachable" ? (
             <Button variant="default" onClick={onRetry}>

@@ -107,7 +107,7 @@ notes:
     | 8 | `store` | - |
     | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`workspace_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
     | 10 | `claude_md_imports`・`register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body`・`claude_screen` | 互いに import しない |
-    | 11 | `check_env`・`inject_session`・`files_serve`・`markdown_code`・`response_state`・`server_log`・`single_flight`・`stop_after_response` | 互いに import しない |
+    | 11 | `build_gate`・`check_env`・`inject_session`・`files_serve`・`markdown_code`・`response_state`・`server_log`・`single_flight`・`stop_after_response`・`yaml_cache` | 互いに import しない |
     | 12 | `ports`・`reconnect_limits` | 互いに import しない |
 
     <!-- /table -->

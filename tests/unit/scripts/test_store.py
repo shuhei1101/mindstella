@@ -32,6 +32,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
@@ -275,6 +276,45 @@ def test_load_yaml_text_when_unsafe_tag() -> None:
     # 実行・検証
     with pytest.raises(yaml.YAMLError, match="python/object/apply"):
         store.load_yaml_text("!!python/object/apply:os.system [echo]")
+
+
+@pytest.mark.parametrize(
+    ("between", "expected_calls"),
+    [
+        pytest.param(ignoring_args(lambda: None), 1, id="held"),
+        pytest.param(store.release_workspace, 2, id="released"),
+    ],
+)
+def test_load_yaml_text_when_held(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    between: Callable[[Path], None],
+    expected_calls: int,
+) -> None:
+    """配信しているワークスペースのファイルは、同じ中身を 1 回のみ読み込む（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    path = root / RECORD_DIR / "decisions.yaml"
+    text = path.read_text(encoding="utf-8")
+    calls: list[str] = []
+    real_load = cast("Callable[..., object]", yaml.load)
+
+    def _counting(stream: str, *, Loader: object) -> object:  # noqa: N803 -- yaml.load の引数の名前
+        """読み込んだ文字列を記録して元の関数を呼ぶ。"""
+        calls.append(stream)
+        return real_load(stream, Loader=Loader)
+
+    monkeypatch.setattr(yaml, "load", _counting)
+    store.hold_workspace(root)
+    # 実行
+    first = store.load_yaml_text(text, path=path)
+    between(root)
+    second = store.load_yaml_text(text, path=path)
+    store.release_workspace(root)
+    # 検証
+    assert len(calls) == expected_calls
+    assert first == second
 
 
 @pytest.mark.parametrize(
@@ -1162,6 +1202,117 @@ def test_read_body_when_outside(make_workspace: MakeWorkspace, name: str) -> Non
     text = store.read_body(workspace, name)
     # 検証
     assert text is None
+
+
+def test_body_reader_when_many(make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch) -> None:
+    """項目の数によらず、フォルダのパスの解決を 1 回で済ませる（正常系）。"""
+    # 準備
+    workspace = store.load_workspace(
+        make_workspace(bodies={"D-1.mark.md": "本文 1\n", "D-2.mark.md": "本文 2\n", "D-3.mark.md": "本文 3\n"})
+    )
+    resolved: list[Path] = []
+    real_resolve = Path.resolve
+
+    def _counting(path: Path, *, strict: bool = False) -> Path:
+        """呼ばれたパスを記録して元の関数を呼ぶ。"""
+        resolved.append(path)
+        return real_resolve(path, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", _counting)
+    # 実行
+    read = store.body_reader(workspace)
+    texts = [read("../docs/D-1.mark.md"), read("../docs/D-2.mark.md"), read("../docs/D-3.mark.md")]
+    # 検証
+    assert texts == ["本文 1\n", "本文 2\n", "本文 3\n"]
+    assert len(resolved) == 2
+
+
+def _link_outside(root: Path) -> None:
+    """D-1 の本文を、ワークスペースの外のファイルへのシンボリックリンクにする。"""
+    outside = root.parent / "outside.md"
+    outside.write_text("外の本文\n", encoding="utf-8")
+    (root / "docs" / "D-1.mark.md").symlink_to(outside)
+
+
+def _link_inside(root: Path) -> None:
+    """D-1 の本文を、docs/ の中の別のファイルへのシンボリックリンクにする。"""
+    (root / "docs" / "D-2.mark.md").write_text("D-2 の本文\n", encoding="utf-8")
+    (root / "docs" / "D-1.mark.md").symlink_to(root / "docs" / "D-2.mark.md")
+
+
+def _link_folder(root: Path) -> None:
+    """docs/ を、D-1 の本文を持つ別のフォルダへのシンボリックリンクにする。"""
+    folder = root.parent / "bodies"
+    folder.mkdir()
+    (folder / "D-1.mark.md").write_text("D-1 の本文\n", encoding="utf-8")
+    (root / "docs").rmdir()
+    (root / "docs").symlink_to(folder)
+
+
+@pytest.mark.parametrize(
+    ("link", "expected"),
+    [
+        pytest.param(_link_outside, None, id="file_outside"),
+        pytest.param(_link_inside, "D-2 の本文\n", id="file_inside"),
+        pytest.param(_link_folder, "D-1 の本文\n", id="folder"),
+    ],
+)
+def test_body_reader_when_symlink(
+    make_workspace: MakeWorkspace, link: Callable[[Path], None], expected: str | None
+) -> None:
+    """実体が docs/ の外にあるファイルは読み込まない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    link(root)
+    workspace = store.load_workspace(root)
+    # 実行
+    text = store.body_reader(workspace)("../docs/D-1.mark.md")
+    # 検証
+    assert text == expected
+
+
+def test_body_reader_when_subfolder(make_workspace: MakeWorkspace) -> None:
+    """docs/ の下のフォルダの中のファイルも読み込む（正常系）。"""
+    # 準備
+    root = make_workspace()
+    (root / "docs" / "sub").mkdir()
+    (root / "docs" / "sub" / "A-1.mark.md").write_text("資料の本文\n", encoding="utf-8")
+    workspace = store.load_workspace(root)
+    # 実行
+    text = store.body_reader(workspace)("../docs/sub/A-1.mark.md")
+    # 検証
+    assert text == "資料の本文\n"
+
+
+def test_release_workspace(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """そのワークスペースの検証の結果のみを破棄する（正常系）。"""
+    # 準備
+    released = store.load_workspace(make_workspace(make_item("D-1"), name="released"))
+    kept = store.load_workspace(make_workspace(make_item("D-1"), name="kept"))
+    store.hold_workspace(released.root)
+    store.hold_workspace(kept.root)
+    store.validate_workspace(released, unchanged=list(released.raw))
+    store.validate_workspace(kept, unchanged=list(kept.raw))
+    calls: list[str] = []
+    real_file_problems = store._file_problems
+
+    def _recording(file_name: str, value: object) -> list[store.Problem]:
+        """呼ばれたファイル名を記録してから本物に任せる。"""
+        calls.append(file_name)
+        return real_file_problems(file_name, value)
+
+    monkeypatch.setattr(store, "_file_problems", _recording)
+    # 実行
+    store.release_workspace(released.root)
+    store.validate_workspace(kept, unchanged=list(kept.raw))
+    kept_calls = len(calls)
+    store.validate_workspace(released, unchanged=list(released.raw))
+    store.release_workspace(kept.root)
+    # 検証
+    assert kept_calls == 0
+    assert len(calls) == len(released.raw)
 
 
 def test_dump_yaml() -> None:

@@ -1589,3 +1589,25 @@ describe("PreviewShell layers", () => {
     expect(drawer()).toBeNull();
   });
 });
+
+describe("PreviewShell records invalid", () => {
+  // 記録を参照できない画面へ Tab で移れる（異常系）
+  test("preview_shell_when_records_invalid", async () => {
+    // 準備
+    server.use(
+      http.get("/api/records", () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "Unprocessable Entity", status: 422, detail: "decisions.yaml: items[0].status: 決めた値ではありません\ndecisions.yaml: items[1].status: 決めた値ではありません" },
+          { status: 422, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    // 実行
+    renderRoute("/");
+    // 検証
+    const main = await screen.findByRole("main", { name: "記録の読み込みの失敗" });
+    expect(main).toHaveAttribute("tabindex", "0");
+    expect(main).toHaveTextContent("items[0].status: 決めた値ではありません");
+    expect(main).toHaveTextContent("items[1].status: 決めた値ではありません");
+  });
+});

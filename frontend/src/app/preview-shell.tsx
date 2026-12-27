@@ -563,7 +563,8 @@ export const PreviewShell = () => {
       <div className={classes.body}>
         <div className={classes.screen} inert={inertScope.screen}>
           {data === undefined && records.error instanceof AppError ? (
-            <main id="main" className={classes.errorMain}>
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- キーボードでスクロールできるようにする
+            <main id="main" tabIndex={0} aria-label="記録の読み込みの失敗" className={classes.errorMain}>
               <div>
                 <RecordsError error={records.error} />
               </div>

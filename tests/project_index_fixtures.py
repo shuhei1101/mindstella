@@ -239,7 +239,7 @@ FAKE_DOC_BODY = "# 台本 1\n\n代役の台詞\n"
 
 @dataclass
 class FakeSlowProjectIndex:
-    """project-index の代役。文書の取得と write_docs の要求を数え、決めた秒数だけ待ってから成功を返却する。
+    """project-index の代役。文書の取得と write_docs の要求・文書の取得の待ちを終えた回数を数え、決めた秒数だけ待ってから成功を返却する。
 
     文書の一覧と、文書の MCP の初期化・ツールの一覧も返却する。ほかのパス（ブランチの一覧など）は 404 を返却するため、
     外部の資料の見回りは配信元に届かないものとして何も通知しない。
@@ -249,6 +249,7 @@ class FakeSlowProjectIndex:
     write_delay_sec: float = 0
     port: int = field(default_factory=free_port)
     doc_requests: int = 0
+    doc_responses: int = 0
     write_docs_requests: int = 0
 
     def __post_init__(self) -> None:
@@ -300,6 +301,8 @@ class FakeSlowProjectIndex:
             with self._lock:
                 self.doc_requests += 1
             time.sleep(self.doc_delay_sec)
+            with self._lock:
+                self.doc_responses += 1
             return 200, {"id": FAKE_DOC_ID, "path": FAKE_DOC_PATH, "body": FAKE_DOC_BODY, "markdown": None}
         if path.endswith("/docs"):
             row = {"id": FAKE_DOC_ID, "path": FAKE_DOC_PATH, "version": "v1", "name": "台本 1"}

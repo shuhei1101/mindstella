@@ -32,7 +32,8 @@ from starlette.responses import StreamingResponse
 import external_docs
 import preview_hooks
 import state
-from builder import PREVIEW_DIR, add_file_paths, read_records
+from build_gate import BuildGate
+from builder import PREVIEW_DIR, add_file_paths, prepare_mdmark_ref, read_records
 from change_detection import ChangeDetector, detector_of
 from claude_input import InputTargets, Session
 from claude_md import ClaudeMdWatch, claude_md_finder, claude_md_record, with_git_tracked
@@ -72,6 +73,7 @@ from errors import (
 )
 from external_docs import (
     ExternalRef,
+    ExternalResult,
     ExternalResultCache,
     check_external_commit,
     resolve_external_docs,
@@ -107,11 +109,13 @@ from store import (
     as_str_or_none,
     build_mismatch_error,
     check_settings,
+    hold_workspace,
     is_dict,
     is_list,
     load_workspace,
     now_utc,
     read_kind_items,
+    release_workspace,
     require_workspace,
     workspace_lock,
 )
@@ -290,6 +294,9 @@ _EVENT_STREAM_TYPE = "text/event-stream"
 # 記録の応答の `ETag` に使用する、本文の SHA-256 の先頭の文字数
 _ETAG_DIGEST_LENGTH = 32
 
+# 記録の応答を gzip で圧縮する際のレベル（配信先は端末の中か手元の端末で、大きさより圧縮の時間を優先する）
+GZIP_LEVEL = 1
+
 # 弱い `ETag` の頭
 _WEAK_ETAG_PREFIX = "W/"
 
@@ -309,8 +316,10 @@ class _CachedRecords:
 class RecordsCache:
     """1 つの配信が持つ、組み立てた記録の応答。常駐サーバーの再起動では持ち越さない。"""
 
-    def __init__(self) -> None:
+    def __init__(self, *, gate: BuildGate | None = None) -> None:
         """空の保持で始める。"""
+        # 変更の検知との排他（変更の検知と書き換えの通知が同じものを使用する）
+        self.gate = gate or BuildGate()
         self._cached: _CachedRecords | None = None
         # 捨てた回数。組み立てている間に捨てられた応答を保持しないために比べる
         self._generation = 0
@@ -319,26 +328,42 @@ class RecordsCache:
         # 重なった要求の組み立てを 1 回にまとめる（キーは捨てた回数）
         self._flight = SingleFlight[int, _CachedRecords]()
 
-    def get_or_build(self, build: Callable[[], tuple[dict[str, object], bool]]) -> _CachedRecords:
-        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。重なった呼び出しは 1 回の `build` の結果を分け合う。"""
+    def get_or_build(
+        self, build: Callable[[], tuple[dict[str, object], bool]], prepare: Callable[[], None] | None = None
+    ) -> _CachedRecords:
+        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。重なった呼び出しは 1 回の `build` の結果を分け合う。
+
+        `prepare` は、組み立てる場合のみ、変更の検知との排他を取る前に呼ぶ。
+        """
         with self._guard:
             cached = self._cached
             generation = self._generation
         # 保持した応答がある: 読み込まずに返却する
         if cached is not None:
             return cached
-        return self._flight.run(generation, lambda: self._build(build, generation))
+        return self._flight.run(generation, lambda: self._build(build, prepare, generation))
 
-    def _build(self, build: Callable[[], tuple[dict[str, object], bool]], generation: int) -> _CachedRecords:
+    def _build(
+        self,
+        build: Callable[[], tuple[dict[str, object], bool]],
+        prepare: Callable[[], None] | None,
+        generation: int,
+    ) -> _CachedRecords:
         """直前の実行が保持した応答があれば返却し、無ければ組み立てて、保持してよければ保持する。"""
         with self._guard:
             cached = self._cached
         if cached is not None:
             return cached
-        data, cacheable = build()
-        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        digest = hashlib.sha256(body).hexdigest()[:_ETAG_DIGEST_LENGTH]
-        built = _CachedRecords(body=body, gzip_body=gzip.compress(body), etag=f'{_WEAK_ETAG_PREFIX}"{digest}"')
+        if prepare is not None:
+            prepare()
+        # 組み立ての間は変更の検知を待たせ、CPU を取り合わないようにする
+        with self.gate.building():
+            data, cacheable = build()
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            digest = hashlib.sha256(body).hexdigest()[:_ETAG_DIGEST_LENGTH]
+            built = _CachedRecords(
+                body=body, gzip_body=gzip.compress(body, GZIP_LEVEL), etag=f'{_WEAK_ETAG_PREFIX}"{digest}"'
+            )
         # 保持しないと返した応答（配信元につながらなかった外部の資料を含む）: 次の要求で作り直させる
         if not cacheable:
             return built
@@ -625,6 +650,8 @@ class PreviewRegistry:
             )
             self._servers[key] = context
             self._by_id[workspace_id] = key
+            # 配っている間は、読み込んだ YAML を保持する
+            hold_workspace(key)
             url = self._url(workspace_id)
             logger.info("ワークスペースを配り始めた: %s %s", key, url)
             # そのワークスペースの変更の検知を始める
@@ -636,6 +663,7 @@ class PreviewRegistry:
                     self._input_targets,
                     on_changed=context.records_cache.discard,
                     project_index_port=self._project_index_port,
+                    gate=context.records_cache.gate,
                 )
                 detector.start()
                 self._detectors[key] = detector
@@ -658,9 +686,10 @@ class PreviewRegistry:
         return self._servers.pop(served), self._detectors.pop(served, None)
 
     def _release(self, context: ServeContext, detector: ChangeDetector | None) -> None:
-        """台帳から除外したワークスペースの変更の検知を止め、終了時のフックを呼ぶ（鍵の外で呼ぶ）。"""
+        """台帳から除外したワークスペースの変更の検知を止め、読み込みの結果を破棄し、終了時のフックを呼ぶ（鍵の外で呼ぶ）。"""
         if detector is not None:
             detector.stop()
+        release_workspace(context.root)
         command = self._hook_command("stop", context.root)
         if command:
             preview_hooks.watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
@@ -783,13 +812,10 @@ class PreviewRegistry:
             root = self._by_id.pop(workspace_id, None)
             context = None if root is None else self._servers.pop(root, None)
             detector = None if root is None else self._detectors.pop(root, None)
-        if detector is not None:
-            detector.stop()
+        # 配っていない: 何もしない
         if context is None:
             return
-        command = self._hook_command("stop", context.root)
-        if command:
-            preview_hooks.watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
+        self._release(context, detector)
 
     def stop_all(self) -> None:
         """配っているワークスペースごとに終了時のフックを呼び、台帳を空にする。2 回呼んでも 2 回目は何もしない。"""
@@ -802,6 +828,8 @@ class PreviewRegistry:
             self._detectors = {}
         for detector in detectors:
             detector.stop()
+        for context in taken:
+            release_workspace(context.root)
         # 全てのフックを起動してから、まとめて終了と失敗の通知の送信を待つ
         hooks: list[tuple[subprocess.Popen[bytes] | None, HookTarget]] = []
         for context in taken:
@@ -1195,15 +1223,17 @@ class PreviewEndpoint:
         def _watch() -> None:
             """画面が閉じるまで書き換えを見張る。"""
             try:
-                stream_events(
-                    context.root,
-                    _write,
-                    baseline,
-                    sleep=_sleep,
-                    signature=_signature,
-                    on_changed=context.records_cache.discard,
-                    session_signature=session_signature,
-                )
+                # 接続がある間は、変更の検知が、画面の要求による組み立てを先に始めさせる
+                with context.records_cache.gate.connected():
+                    stream_events(
+                        context.root,
+                        _write,
+                        baseline,
+                        sleep=_sleep,
+                        signature=_signature,
+                        on_changed=context.records_cache.discard,
+                        session_signature=session_signature,
+                    )
             except (BrokenPipeError, ConnectionResetError):
                 return
 
@@ -1665,6 +1695,11 @@ def records_response(
 ) -> Response:
     """記録の JSON を返却する。保持した応答があれば読み込まずに使用し、`If-None-Match` が合えば 304、`gzip` を受けるなら圧縮して返却する。"""
 
+    def _fetch(ref: ExternalRef, *, port: int) -> ExternalResult:
+        """外部の資料を問い合わせる間のみ、変更の検知との排他を解除する。"""
+        with context.records_cache.gate.released():
+            return external_docs.fetch_external_body(ref, port=port)
+
     def _build() -> tuple[dict[str, object], bool]:
         """ワークスペースを読み込み、config.yaml が検査に通れば最後に通った設定を差し替え、外部の資料の本文と状態を追加する。"""
         data = read(context.root, last_settings=context.settings.current())
@@ -1679,12 +1714,14 @@ def records_response(
             port=context.project_index_port,
             cwd=context.root,
             cache=context.external_cache,
-            fetch=external_docs.fetch_external_body,
+            fetch=_fetch,
         )
         return data, cacheable
 
     try:
-        cached = context.records_cache.get_or_build(_build)
+        cached = context.records_cache.get_or_build(
+            _build, lambda: prepare_mdmark_ref(context.settings.current())
+        )
     except SchemaMismatchError as error:
         # 読み込めない・スキーマに合わない: 合わない箇所の行を detail にする
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join(error.lines))

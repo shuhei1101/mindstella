@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 from playwright.sync_api import expect
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import Locator, Page
 
 __all__ = [
     "BODY_AREA",
@@ -21,12 +21,15 @@ __all__ = [
     "SCROLLABLE_REGION_RULE",
     "SETTLED_SCROLL_TOP_JS",
     "TALL_DIAGRAM_BODY",
+    "assert_focus_outline_inside",
     "assert_kept_at",
     "assert_scrollable_at_top",
+    "assert_scrolls_to_end",
     "block_web_fonts",
     "open_settings_screen",
     "overflows_horizontally",
     "scroll_area_to",
+    "tab_to",
     "wait_area_position",
     "wait_area_scrolled",
 ]
@@ -170,6 +173,38 @@ def wait_area_position(page: Page, selector: str, top: int, left: int) -> None:
 def assert_kept_at(page: Page, selector: str, top: int) -> None:
     """スクロールが止まった後も、縦の位置が変わっていないことを確認する。"""
     assert _settled_top(page, selector) == top
+
+
+# 目当ての要素へ移るまでに押す Tab の上限の回数
+_MAX_TABS = 80
+
+
+def tab_to(page: Page, target: Locator) -> None:
+    """今のフォーカスの位置から、フォーカスが target に移るまで Tab を押す。上限まで押しても移らなければテストを止める。"""
+    expect(target).to_be_visible()
+    for _ in range(_MAX_TABS):
+        page.keyboard.press("Tab")
+        if cast("bool", target.evaluate("(element) => element === document.activeElement")):
+            return
+    msg = "Tab でスクロール領域へ移れませんでした"
+    raise AssertionError(msg)
+
+
+def assert_focus_outline_inside(area: Locator) -> None:
+    """キーボードで移ったフォーカスの輪郭を、全画面で共通の太さで領域の内側に描くことを確認する。"""
+    expect(area).to_be_focused()
+    expect(area).to_have_css("outline-style", "solid")
+    expect(area).to_have_css("outline-width", "2px")
+    expect(area).to_have_css("outline-offset", "-2px")
+
+
+def assert_scrolls_to_end(page: Page, area: Locator) -> None:
+    """フォーカスのあるスクロール領域の中身が高さに収まらず、先頭から End で末尾までスクロールすることを確認する。"""
+    expect(area).to_be_focused()
+    page.keyboard.press("Home")
+    page.wait_for_function("(area) => area.scrollTop === 0 && area.scrollHeight > area.clientHeight", arg=area.element_handle())
+    page.keyboard.press("End")
+    page.wait_for_function("(area) => area.scrollTop > 0 && area.scrollTop + area.clientHeight >= area.scrollHeight - 1", arg=area.element_handle())
 
 
 def open_settings_screen(page: Page) -> None:

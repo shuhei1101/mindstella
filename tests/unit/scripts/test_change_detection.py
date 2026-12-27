@@ -15,6 +15,7 @@ import yaml
 import change_detection
 import read_point
 import store
+from build_gate import BuildGate
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
 from errors import WriteFailedError
@@ -27,6 +28,7 @@ from workspace_id import workspace_id_for
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractContextManager
 
     from fixture_types import MakeItem, MakeWorkspace
 
@@ -41,6 +43,10 @@ CLOCK_AFTER_DELAY = 1060.0
 
 # 重なった ID の貼り付ける文の始まり
 DUPLICATE_PREFIX = "[mindstella] 同じ ID の項目が 2 件あります: D-1（decisions.yaml）"
+
+# 組み立ての間に検知が待っていることを確認するまで置く秒数と、検知が終わるのを待つ上限秒数
+BUILD_HOLD_SEC = 0.2
+DETECT_TIMEOUT_SEC = 10.0
 
 # 用語集を書き込む project-index のポート（テストでは呼び出しを差し替える）
 PROJECT_INDEX_PORT = 18786
@@ -346,6 +352,82 @@ def test_detect(
     assert as_dict(changes["pending"])["added"] == ["A-1"]
     assert changes["body_check"] == {"waiting": [{"id": "A-1"}]}
     assert changed == ["changed"]
+
+
+def test_detect_when_building(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """組み立ての間は比較せず、待つ間は書き換えの鍵を取らない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.EXTERNAL))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    history_before = _read(root, "history.yaml")
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="書き換えた答え"))
+    waiting = _REAL_THREAD(target=detector.detect, daemon=True)
+    # 実行
+    with detector._gate.building():
+        waiting.start()
+        waiting.join(BUILD_HOLD_SEC)
+        lock_taken = detector._write_lock.acquire(blocking=False)
+        detector._write_lock.release()
+        history_while_building = _read(root, "history.yaml")
+    waiting.join(DETECT_TIMEOUT_SEC)
+    # 検証
+    assert lock_taken is True
+    assert history_while_building == history_before
+    assert waiting.is_alive() is False
+    entries = as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])
+    assert entries["updated_by"] == "external"
+
+
+def _poll(detector: ChangeDetector, _root: Path) -> None:
+    """間隔ごとの確認を 1 回実行する。"""
+    detector.poll()
+
+
+def _detect_now(_detector: ChangeDetector, root: Path) -> None:
+    """ツールが呼ぶ検知を 1 回実行する。"""
+    change_detection.detect_now(root)
+
+
+@pytest.mark.parametrize(
+    ("run", "expected"),
+    [
+        pytest.param(_poll, True, id="poll"),
+        pytest.param(_detect_now, False, id="detect_now"),
+    ],
+)
+def test_detect_wait_build(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    run: Callable[[ChangeDetector, Path], None],
+    *,
+    expected: bool,
+) -> None:
+    """間隔ごとの確認のみ、組み立てが始まるのを待つ（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="書き換えた答え"))
+    waits: list[bool] = []
+    comparing = BuildGate.comparing
+
+    def _recording(gate: BuildGate, *, wait_build: bool) -> AbstractContextManager[None]:
+        """引数を記録して元の関数を呼ぶ。"""
+        waits.append(wait_build)
+        return comparing(gate, wait_build=wait_build)
+
+    monkeypatch.setattr(BuildGate, "comparing", _recording)
+    # 実行
+    run(detector, root)
+    # 検証
+    assert waits == [expected]
 
 
 @pytest.mark.parametrize(

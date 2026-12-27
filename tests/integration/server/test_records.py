@@ -6,6 +6,7 @@ import gzip
 import http.client
 import json
 import re
+import time
 from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
@@ -53,6 +54,9 @@ if TYPE_CHECKING:
 
 # 書き換えの通知を待つ上限秒数
 CHANGED_WITHIN_SEC = 10
+
+# 書き換えた中身の応答になるまで、記録を取得し直す間隔の秒数
+REFETCH_SEC = 0.05
 
 # 検討事項 D-1 の本文
 DECISION_BODY = "## 経緯\n\n種類ごとに分ける案を考えた。\n"
@@ -194,6 +198,42 @@ def test_error_when_schema_mismatch(
     assert result.headers["content-type"].startswith("application/problem+json")
     detail_lines = as_str(result.json()["detail"]).splitlines()
     assert any(line.startswith("decisions.yaml: items[0].status:") for line in detail_lines)
+
+
+def _fetch_until(url: str, updated: Callable[[HttpResult], bool]) -> HttpResult:
+    """書き換えた中身の応答になるまで記録を取得し直す（書き換えを見つけるまでは、保持した応答が返る）。上限を過ぎたらテストを止める。"""
+    deadline = time.monotonic() + CHANGED_WITHIN_SEC
+    while not updated(result := http_request(url, "/api/records")):
+        assert time.monotonic() < deadline, f"書き換えが応答に入りません: {result.status}"
+        time.sleep(REFETCH_SEC)
+    return result
+
+
+def test_normal_when_fixed_after_mismatch(
+    make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
+) -> None:
+    """1 つのファイルを崩して戻しても、保持した読み込みと検証の結果を取り違えない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), make_item("T-1", status="未着手"))
+    url = serve_preview(root)
+    path = root / RECORD_DIR / "tasks.yaml"
+    original = path.read_bytes()
+    # 実行
+    first = http_request(url, "/api/records")
+    write_yaml(path, {"items": [make_item("T-1", status="不明")]})
+    broken = _fetch_until(url, lambda result: result.status == HTTPStatus.UNPROCESSABLE_ENTITY)
+    path.write_bytes(original)
+    fixed = _fetch_until(url, lambda result: result.status == HTTPStatus.OK)
+    write_yaml(path, {"items": [make_item("T-1", status="未着手", title="書き換えた題")]})
+    renamed = _fetch_until(url, lambda result: as_dicts(result.json()["tasks"])[0]["title"] == "書き換えた題")
+    # 検証
+    assert first.status == 200
+    assert renamed.status == 200
+    detail_lines = as_str(broken.json()["detail"]).splitlines()
+    assert any(line.startswith("tasks.yaml: items[0].status:") for line in detail_lines)
+    assert as_dicts(first.json()["tasks"])[0]["status"] == "未着手"
+    assert as_dicts(fixed.json()["tasks"])[0]["status"] == "未着手"
+    assert as_dicts(fixed.json()["tasks"])[0]["title"] == "T-1の題"
 
 
 def test_normal_when_config_invalid(

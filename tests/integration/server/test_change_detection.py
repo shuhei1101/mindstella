@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
@@ -14,8 +15,15 @@ from typing import TYPE_CHECKING, cast
 import pytest
 import yaml
 
+from external_source_fixtures import external_item
 from json_values import as_dict, as_dicts, as_int, as_list, as_str, as_strs
-from project_index_fixtures import ProjectIndex, WriteDocsRelay, running_project_index
+from project_index_fixtures import (
+    FAKE_DOC_PATH,
+    ProjectIndex,
+    StartSlowProjectIndex,
+    WriteDocsRelay,
+    running_project_index,
+)
 from record_write_helpers import write_items
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -38,7 +46,7 @@ from .fixture_types import (
     StartServer,
     WriteEdits,
 )
-from .http_helpers import EventStream, post_json
+from .http_helpers import EventStream, http_request, post_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -160,6 +168,64 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, start_server
     first = as_dict(as_list(as_dict(changes)["sets"])[0])
     assert (first["by"], first["summary"], first["changed"]) == ("external", EXTERNAL_SUMMARY, ["D-1"])
     assert as_dict(changes)["pending"] == {"added": [], "changed": []}
+
+
+def test_normal_when_page_connected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_server: StartServer,
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """書き換えの通知につないだ画面が、記録を取得した場合も取得しない場合も、変更を記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    url = _serve(_start(start_server), root)
+    events = open_events(url)
+    # 実行（通知を受けて記録を取得する）
+    _write_decisions(root, make_item("D-1", answer="1 回目の答え"))
+    assert events.wait_for_changed(WAIT_SEC) is True
+    fetched = http_request(url, "/api/records")
+    _wait(lambda: _last_seq(root) == 1)
+    first = _history_of(root, "D-1")
+    # 実行（記録を取得しない）
+    _write_decisions(root, make_item("D-1", answer="2 回目の答え"))
+    _wait(lambda: _last_seq(root) == 2)
+    second = _history_of(root, "D-1")
+    # 検証
+    assert fetched.status == 200
+    assert as_dicts(fetched.json()["decisions"])[0]["answer"] == "1 回目の答え"
+    assert [(entry["before"], entry["by"]) for entry in as_dicts(first["history"])] == [({"answer": None}, "external")]
+    assert [(entry["before"], entry["by"]) for entry in as_dicts(second["history"])] == [
+        ({"answer": "1 回目の答え"}, "external"),
+        ({"answer": None}, "external"),
+    ]
+
+
+def test_normal_when_external_doc_slow(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_server: StartServer,
+    start_slow_project_index: StartSlowProjectIndex,
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """書き換えの通知を受けた画面の記録の取得が project-index の応答を待っている間も、変更を記録する（正常系）。"""
+    # 準備
+    fake = start_slow_project_index(doc_delay_sec=5)
+    root = make_workspace(make_item("D-1"), external_item("A-1", FAKE_DOC_PATH))
+    server = start_server(extra_env={EXTERNAL_DELAY_ENV: str(EXTERNAL_DELAY_SEC), PROJECT_INDEX_PORT_ENV: str(fake.port)})
+    url = _serve(server, root)
+    events = open_events(url)
+    # 実行
+    _write_decisions(root, make_item("D-1", answer="直した答え"))
+    assert events.wait_for_changed(WAIT_SEC) is True
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        fetching = pool.submit(http_request, url, "/api/records")
+        _wait(lambda: fake.doc_requests == 1 and bool(_history_of(root, "D-1").get("history")))
+        responses_when_recorded = fake.doc_responses
+    # 検証
+    assert responses_when_recorded == 0
+    assert [entry["by"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == ["external"]
+    assert fetching.result().status == 200
 
 
 def test_normal_when_responding(

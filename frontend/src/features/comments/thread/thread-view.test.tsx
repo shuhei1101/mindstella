@@ -446,6 +446,26 @@ describe("ThreadView", () => {
     const post = await screen.findByText("どちらにしますか");
     expect(post.closest("ol")).toHaveAttribute("data-scroll-restoration-id", "thread:TH-1");
   });
+
+  // 書き込みの並びへ Tab で移れ、リストの意味を保つ（正常系）
+  test.each([
+    { name: "sent", path: "/?panel=comments&thread=TH-1", items: [], text: "どちらにしますか" },
+    { name: "pending_new", path: "/?panel=comments&thread=C-1", items: [{ id: "C-1", thread: null, target: null, target_title: null, loc: null, body: "まだ送信していない本文", created: "2026-11-01T00:01:00+00:00" }], text: "まだ送信していない本文" },
+  ])("thread_view_when_list_focusable ($name)", async ({ path, items, text }) => {
+    // 準備
+    server.use(
+      http.get("/api/threads", () => HttpResponse.json(unseen)),
+      http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })),
+      http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
+    );
+    // 実行
+    renderRoute(path);
+    // 検証
+    const list = await screen.findByRole("list", { name: "スレッドの書き込み" });
+    expect(await within(list).findByText(text)).toBeInTheDocument();
+    expect(list).toHaveAttribute("tabindex", "0");
+    expect(list).not.toHaveAttribute("role");
+  });
 });
 
 describe("ThreadView の修正の音声入力", () => {

@@ -11,7 +11,13 @@ from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, exp
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from preview_a11y_checks import axe_rule_results
 from preview_body_link_helpers import build_body_link_workspace
-from preview_body_scroll_helpers import LONG_LINES_BODY, SCROLLABLE_REGION_RULE
+from preview_body_scroll_helpers import (
+    LONG_LINES_BODY,
+    SCROLLABLE_REGION_RULE,
+    assert_focus_outline_inside,
+    assert_scrolls_to_end,
+    tab_to,
+)
 from preview_body_state_helpers import (
     assert_changed_state,
     assert_initial_state,
@@ -95,7 +101,14 @@ from preview_voice_helpers import (
 )
 from preview_width_helpers import LONG_TITLE, assert_text_wrapped
 
-from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
+from external_source_fixtures import (
+    EXT_DATA_PATH,
+    EXT_DOC_PATH,
+    EXT_HTML_PATH,
+    EXT_PROMPT_PATH,
+    FEATURE,
+    external_item,
+)
 from integration.voice_button_helpers import assert_voice_buttons
 from integration.voice_wave_helpers import WAVE_SELECTOR
 from json_values import as_dict, as_dicts, as_float, as_list, as_str
@@ -1379,6 +1392,40 @@ def test_term_tip_visible(page: Page, write_preview: WritePreview, make_item: Ma
     panel.locator(".md a.term").first.hover()
     # 検証
     expect(tip).to_contain_text("記録を置く場所")
+
+
+def test_term_tip_keyboard_scroll_when_long(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """用語 1 件のツールチップの中身が高さに収まらない場合は、マーカーから Tab で移ってキーボードで末尾までスクロールでき、Shift+Tab でマーカー、Tab で本文の次の要素へ移る（正常系）。"""
+    # 準備
+    url = write_preview(
+        make_item("A-1"),
+        make_item("D-3"),
+        make_item("G-1", title="保存先", meaning="記録を置く場所。" * 200),
+        bodies={"A-1.mark.md": "保存先と D-3\n"},
+    )
+    open_spa(page, url, "?tab=docs&id=A-1")
+    mark = _panel(page).locator(".md a.term")
+    mark.focus()
+    tip = page.locator("#term-tip:popover-open")
+    expect(tip).to_have_role("region")
+    expect(tip).to_have_accessible_name("保存先")
+    expect(mark).to_have_attribute("aria-details", "term-tip")
+    # 実行（ツールチップへ移る）
+    page.keyboard.press("Tab")
+    # 検証
+    assert_focus_outline_inside(tip)
+    assert_scrolls_to_end(page, tip)
+    assert axe_rule_results(page, "#term-tip", SCROLLABLE_REGION_RULE)["violations"] == []
+    # 実行（マーカーへ戻る）
+    page.keyboard.press("Shift+Tab")
+    # 検証
+    expect(mark).to_be_focused()
+    # 実行（ツールチップを通って次の要素へ移る）
+    page.keyboard.press("Tab")
+    expect(tip).to_be_focused()
+    page.keyboard.press("Tab")
+    # 検証
+    expect(_panel(page).locator(".md a.idref")).to_be_focused()
 
 
 def test_id_link_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -3725,6 +3772,11 @@ def test_row_keys_not_affected_by_setting(page: Page, write_preview: WritePrevie
 # 外部の資料の本文を取得できないときの文言
 EXTERNAL_MISSING_TEXT = "配信元のブランチにこの文書がありません。本文を表示できません。"
 EXTERNAL_UNREACHABLE_TEXT = "配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。"
+EXTERNAL_CONVERSION_FAILED_TEXT = "配信元で本文を変換できませんでした。配信元の変換のスクリプトを修正すると表示できます。"
+EXTERNAL_NO_BODY_TEXT = "配信元からこの文書の本文を取得できませんでした。配信元の設定で、この文書の種類の変換を確認してください。"
+
+# 変換の失敗の理由の最大の高さに収まらない長さの理由
+LONG_CONVERTER_ERROR = "台本の変換に失敗しました。" * 200
 
 
 def test_external_badge_visible(page: Page, write_external_preview: WriteExternalPreview, make_item: _MakeItem) -> None:
@@ -3772,12 +3824,13 @@ def test_uncommittable_reason_visible(page: Page, write_external_preview: WriteE
     [
         pytest.param("content/scripts/none.mark.md", True, EXTERNAL_MISSING_TEXT, id="missing"),
         pytest.param(EXT_DOC_PATH, False, EXTERNAL_UNREACHABLE_TEXT, id="unreachable"),
+        pytest.param(EXT_DATA_PATH, True, EXTERNAL_NO_BODY_TEXT, id="no_body"),
     ],
 )
 def test_external_unavailable_visible(
     page: Page, write_external_preview: WriteExternalPreview, path: str, *, start_pi: bool, text: str
 ) -> None:
-    """外部の資料の本文を取得できないときは、文書が無いときと配信元につながらないときで分けた文言を出し、本文を出さない（正常系）。"""
+    """外部の資料の本文を取得できないときは、文書が無いとき・配信元につながらないとき・本文を持たないときで分けた文言を出し、本文と変換の失敗の理由を出さない（正常系）。"""
     # 準備
     url, _world = write_external_preview(external_item("A-1", path), start_pi=start_pi)
     # 実行
@@ -3785,6 +3838,25 @@ def test_external_unavailable_visible(
     # 検証
     expect(_panel(page).get_by_role("alert")).to_have_text(re.compile(re.escape(text)))
     expect(_panel(page).get_by_role("region", name="詳細の本文")).not_to_contain_text("最初の台詞")
+    expect(_panel(page).get_by_role("region", name="変換の失敗の理由")).to_have_count(0)
+
+
+def test_external_conversion_error_keyboard_scroll(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """配信元の変換が失敗した資料は、専用の文言と失敗の理由を出し、高さに収まらない理由へ Tab で移ってキーボードで末尾までスクロールでき、axe の `scrollable-region-focusable` に該当しない（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1", EXT_PROMPT_PATH), converter_error=LONG_CONVERTER_ERROR)
+    open_spa(page, url, "?tab=docs&id=A-1")
+    alert = _panel(page).get_by_role("alert")
+    expect(alert).to_contain_text(EXTERNAL_CONVERSION_FAILED_TEXT)
+    reason = alert.get_by_role("region", name="変換の失敗の理由")
+    expect(reason).to_contain_text(LONG_CONVERTER_ERROR)
+    _panel(page).get_by_role("region", name="詳細の本文").focus()
+    # 実行
+    tab_to(page, reason)
+    # 検証
+    assert_focus_outline_inside(reason)
+    assert_scrolls_to_end(page, reason)
+    assert axe_rule_results(page, "pre[aria-label='変換の失敗の理由']", SCROLLABLE_REGION_RULE)["violations"] == []
 
 
 @pytest.mark.parametrize(

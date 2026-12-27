@@ -7,11 +7,16 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
+from preview_a11y_checks import axe_rule_results
 from preview_body_scroll_helpers import (
     LONG_BODY,
+    SCROLLABLE_REGION_RULE,
+    assert_focus_outline_inside,
     assert_scrollable_at_top,
+    assert_scrolls_to_end,
     block_web_fonts,
     scroll_area_to,
+    tab_to,
 )
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
@@ -1239,3 +1244,28 @@ def test_body_at_top_when_back_to_other_rule(page: Page, tmp_path: Path, write_r
     # 検証
     expect(_pane(page).get_by_text("ワークスペースルールの先頭", exact=True)).to_be_visible()
     assert_scrollable_at_top(page, RULE_AREA, 400)
+
+
+def test_body_keyboard_scroll(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """フォーカスできる要素の無い長い本文でも、見出しから Tab で「CLAUDE.md のペインの本文」へ移ってキーボードで末尾までスクロールでき、axe の `scrollable-region-focusable` に該当しない。全画面の中でも同じ（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 520})
+    _open(page, write_edit_preview, make_item, LONG_BODY)
+    region = _pane(page).get_by_role("region", name="CLAUDE.md のペインの本文")
+    expect(region.get_by_text("120 番目の段落", exact=True)).to_be_attached()
+    expect(_pane(page).get_by_role("heading", level=2)).to_be_focused()
+    # 実行
+    tab_to(page, region)
+    # 検証
+    assert_focus_outline_inside(region)
+    assert_scrolls_to_end(page, region)
+    expect(region.get_by_text("120 番目の段落", exact=True)).to_be_in_viewport()
+    assert axe_rule_results(page, RULE_AREA, SCROLLABLE_REGION_RULE)["violations"] == []
+    # 実行（全画面）
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    full_region = _full(page).get_by_role("region", name="CLAUDE.md のペインの本文")
+    tab_to(page, full_region)
+    # 検証
+    assert_focus_outline_inside(full_region)
+    assert_scrolls_to_end(page, full_region)
+    assert axe_rule_results(page, "[role=dialog] [data-selection-scope]", SCROLLABLE_REGION_RULE)["violations"] == []

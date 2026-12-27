@@ -114,6 +114,12 @@ components:
         condition: TH-1 を開く
         mock: MSW
         expected: 書き込みの並びの `data-scroll-restoration-id` が `thread:TH-1`
+      - name: test_thread_view_when_list_focusable
+        case: 正常
+        summary: 書き込みの並びへ Tab で移れ、リストの意味を保つ
+        condition: '`parametrize`: 送信したスレッド TH-1 / まだ送信していない新規スレッドを開く'
+        mock: MSW
+        expected: '`list`「スレッドの書き込み」で取得でき、`tabindex` が `0` で、`role` 属性を持たない'
     container: frontend/src/features/comments/thread/thread-view.tsx
 notes:
   単体テスト: 同じフォルダの `thread-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -141,4 +147,5 @@ notes:
     - 最新の書き込みが変わったときと、画面を閉じたときは、監視とイベントの受け取りを解除する
   録音していた書き込みへの切り替え: '書き換えている行は、`useState` の代わりに『use-review-editing』の `useReviewEditing({ view: "thread", items })` で持つ。行の「修正」は `startEditing`、入力は `changeBody`、「キャンセル」と修正の完了は `stopEditing`、送信の失敗は `failEditing` を呼ぶ。フォーカスの移動は今のまま、この部品が行う'
   スクロール位置の識別子: 書き込みの並びに `data-scroll-restoration-id`（`thread:{id}`）を付ける。書き込みの ID のリンクで別のスレッドを開いた場合に、ルーターが前のスレッドの位置を引き継がず、`revealPost`（モジュール構成『thread-ids』）が指した書き込みの先頭を表示する
+  書き込みの並びのフォーカス: 書き込みの並びの `ol` に `tabIndex={0}` と `aria-label="スレッドの書き込み"` を付ける。`role` は指定しない（`region` を指定すると、リストの意味が失われるため）。フォーカスの輪郭は、`outline-offset` を負の値にして並びの内側に描く。開いた直後のフォーカスは、今と同じく最新の書き込みへ移す
 visibility: internal

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
+from build_gate import BuildGate
 from claude_input import InputTarget, InputTargets
 from doc_completion import ensure_open_decisions
 from errors import WriteFailedError
@@ -186,13 +187,15 @@ class ChangeDetector:
         *,
         on_changed: Callable[[], None] | None = None,
         project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+        gate: BuildGate | None = None,
     ) -> None:
-        """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数を受け取る。"""
+        """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数・記録の応答の組み立てとの排他を受け取る。"""
         self._root = root.resolve()
         self._state_dir = state_dir
         self._write_lock = write_lock
         self._targets = targets
         self._on_changed = on_changed
+        self._gate = gate or BuildGate()
         self._snapshot = Snapshot(files={}, git_head=None, git_ref=None)
         self._signature = ""
         # 前回通知した重なった ID（まだ求めていなければ None）
@@ -219,7 +222,7 @@ class ChangeDetector:
     def start(self) -> None:
         """前回の中身と今の中身を比べて止まっていた間の変更を記録し、一定の間隔で確認するスレッドを始める。"""
         previous = _load_snapshot(self._snapshot_dir())
-        with workspace_lock(self._root, self._write_lock):
+        with self._gate.comparing(wait_build=False), workspace_lock(self._root, self._write_lock):
             # 前回の中身が無い: 今の中身で作り、比べない
             if previous is None:
                 self._snapshot, _ = take_snapshot(self._root)
@@ -242,7 +245,7 @@ class ChangeDetector:
 
     def poll(self) -> None:
         """書き換えのマーカーが変わったときだけ中身を読み込んで違いを記録し、外部の変更をまとめる時刻も確認する。"""
-        self.detect()
+        self.detect(wait_build=True)
         # 外部の変更を最後に記録してから時間が過ぎた: まとめる
         if self._external_since is not None and time.monotonic() - self._external_since >= self._delay:
             with workspace_lock(self._root, self._write_lock):
@@ -258,11 +261,12 @@ class ChangeDetector:
             self._glossary_thread = threading.Thread(target=self._run_glossary, name="glossary-sync", daemon=True)
             self._glossary_thread.start()
 
-    def detect(self) -> None:
-        """書き換えのマーカーが変わったときだけ、中身を読み込んで違いを記録する。"""
+    def detect(self, *, wait_build: bool = False) -> None:
+        """書き換えのマーカーが変わったときだけ、中身を読み込んで違いを記録する。`wait_build` が真なら、画面がつながっている間は記録の応答の組み立てを先に始めさせる。"""
         if _signature_of(self._root) == self._signature:
             return
-        with workspace_lock(self._root, self._write_lock):
+        # 組み立ての終了を待つ間は、書き換えの鍵を取らない（ツールと画面の保存を止めない）
+        with self._gate.comparing(wait_build=wait_build), workspace_lock(self._root, self._write_lock):
             # 鍵を待つ間に、ほかのスレッドの検知が記録した（検知のスレッドと commit のスレッドが同時に呼ぶ）
             if _signature_of(self._root) == self._signature:
                 return
@@ -542,7 +546,7 @@ def take_snapshot(
             continue
         text = path.read_text(encoding="utf-8")
         # YAML として読み込めて items が配列のときだけ今の中身にする
-        if _items_of(text) is None:
+        if _items_of(text, path=path) is None:
             unreadable.append(name)
             if previous is not None and name in previous.files:
                 files[name] = previous.files[name]
@@ -788,12 +792,12 @@ def _watched_names(root: Path) -> list[str]:
     return names
 
 
-def _items_of(text: str | None) -> list[object] | None:
-    """種類の YAML の中身の items を返却する。YAML として読み込めないか items が配列でなければ None。"""
+def _items_of(text: str | None, *, path: Path | None = None) -> list[object] | None:
+    """種類の YAML の中身の items を返却する。YAML として読み込めないか items が配列でなければ None。`path` は中身を読み込んだファイル。"""
     if text is None:
         return []
     try:
-        value = load_yaml_text(text)
+        value = load_yaml_text(text, path=path)
     except yaml.YAMLError:
         return None
     items = value.get("items") if is_dict(value) else None

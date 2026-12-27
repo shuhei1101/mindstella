@@ -128,6 +128,7 @@ root_packages = [
     "api",
     "backup",
     "body_check",
+    "build_gate",
     "builder",
     "change_detection",
     "check_env",
@@ -206,6 +207,7 @@ root_packages = [
     "voice_paste",
     "workspace_id",
     "workspaces",
+    "yaml_cache",
 ]
 
 # 上の層は下の層を import し、下の層は上の層を import しない。`|` は同じ層で互いに import しない、`:` は同じ層で互いに import してよい
@@ -225,6 +227,6 @@ layers = [
     "store",
     "kinds : errors : record_types : server_context : tag_text : workspace_rule : readme : workspace_id : tool_inputs",
     "claude_md_imports | register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body | claude_screen",
-    "check_env | inject_session | files_serve | markdown_code | response_state | server_log | single_flight | stop_after_response",
+    "build_gate | check_env | inject_session | files_serve | markdown_code | response_state | server_log | single_flight | stop_after_response | yaml_cache",
     "ports | reconnect_limits",
 ]

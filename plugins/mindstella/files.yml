@@ -580,6 +580,16 @@ files:
   related:
   - to: MOD-1067-1
     type: implements
+- path: skills/mindmap/scripts/build_gate.py
+  name: 組み立てと変更の検知の排他
+  description: 1 つのワークスペースについて、記録の応答の組み立てと、変更の検知の比較と記録を同時に実行させない。組み立てと検知の順序や待つ上限を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:並行処理
+  - topic:プレビュー
+  related:
+  - to: MOD-1100-2
+    type: implements
 - path: skills/mindmap/scripts/builder.py
   name: プレビューの記録の組み立てと配る書き出し
   description: ワークスペースの記録を 1 つの JSON にまとめ、プレビューの雛形に差し込み、配る書き出しを書く。プレビューへ渡す記録の構造や配る書き出しを変更するときに読む。
@@ -1332,6 +1342,15 @@ files:
   - topic:ワークスペース
   related:
   - to: MOD-531-3
+    type: implements
+- path: skills/mindmap/scripts/yaml_cache.py
+  name: 読み込んだ YAML の保持
+  description: 配信しているワークスペースの YAML を読み込んだ値を中身ごとに保持し、同じ中身を再度読み込まずに返却する。保持する中身の数や破棄の契機を変更する際に参照する。
+  tags:
+  - topic:サーバー
+  - topic:キャッシュ
+  related:
+  - to: MOD-1100-1
     type: implements
 - path: skills/mindmap/scripts/glossary_tables.py
   name: 用語集の表
