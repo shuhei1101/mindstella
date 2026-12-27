@@ -5034,7 +5034,7 @@ _SAVED_POSITION_JS = """([key, top, left]) => Object.entries(sessionStorage).som
 
 def _external_items(count: int) -> list[dict[str, object]]:
     """下書きの外部の資料を、連番で count 件作る。"""
-    return [{**external_item(item_id, f"content/{item_id}.mark.md"), "status": "下書き"} for item_id in numbered_ids("A", 1, count)]
+    return [external_item(item_id, f"content/{item_id}.mark.md") for item_id in numbered_ids("A", 1, count)]
 
 
 @dataclass(frozen=True)
