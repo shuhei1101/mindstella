@@ -5000,6 +5000,7 @@ def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: Write
 def test_normal_when_back_to_scrolled_screen(page: Page, spa_preview: str) -> None:
     """スクロールした概要と設定の画面を戻る・進むで行き来すると離れる前の位置に戻し、同じ画面のままパネルを開閉しても位置を変えない（正常系）。"""
     # 準備
+    block_web_fonts(page)
     page.set_viewport_size({"width": 1280, "height": 420})
     open_spa(page, spa_preview)
     scroll_area_to(page, MAIN_AREA, 60)
