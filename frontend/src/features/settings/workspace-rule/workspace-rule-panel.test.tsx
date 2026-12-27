@@ -272,6 +272,25 @@ describe("WorkspaceRulePanel", () => {
     await waitFor(() => { expect(router.state.location.search).toMatchObject({ id: "D-1" }); });
     expect(router.state.location.search).not.toHaveProperty("rule");
   });
+
+  // 本文のスクロール領域にルールごとの識別子を付ける（正常系）
+  test.each([
+    { rule: "local" as const, full: false, expected: "rule:local" },
+    { rule: "local" as const, full: true, expected: "rule:local" },
+    { rule: "workspace" as const, full: false, expected: "rule:workspace" },
+    { rule: "workspace" as const, full: true, expected: "rule:workspace" },
+  ])("workspace_rule_panel_when_scroll_id ($rule, full: $full)", async ({ rule, full, expected }) => {
+    // 準備
+    stubRule({ rule, content: R1 });
+    await renderInPreviewRouter({ path: `/?rule=${rule}`, ui: <WorkspaceRulePanel rule={rule} onClose={vi.fn()} /> });
+    const pane = screen.getByRole("complementary", { name: "ルール" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    // 実行
+    if (full) await userEvent.click(within(pane).getByRole("button", { name: "全画面表示" }));
+    const shown = full ? await screen.findByRole("dialog") : pane;
+    // 検証
+    expect(shown.querySelector("[data-selection-scope]")).toHaveAttribute("data-scroll-restoration-id", expected);
+  });
 });
 
 describe("WorkspaceRulePanel header and scope", () => {
