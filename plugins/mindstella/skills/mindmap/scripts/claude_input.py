@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from claude_screen import BoxState, PaneScreen
     from input_records import InputRecord, Send
-    from response_state import InputKind, InputOutcome
+    from response_state import InputOutcome
     from state import SessionState
 
 logger = logging.getLogger(__name__)
@@ -202,8 +202,8 @@ class InputTargets:
         self.paste_timeout: float = paste_timeout
         # 応答の途中の判定（停止・再起動・見回り・出来事の受け取りが同じものを参照する）
         self.responses: ResponseTracker = ResponseTracker()
-        # MindStella のセッションの ID → 最後の入力の前の会話の記録の大きさ
-        self._positions: dict[str, dict[Path, int]] = {}
+        # MindStella のセッションの ID → 最後に確定した通知の時点の送信と、入力の前の会話の記録の大きさ
+        self._positions: dict[str, tuple[tuple[Send, ...], dict[Path, int]]] = {}
 
     @property
     def paste_lock(self) -> threading.Lock:
@@ -283,7 +283,7 @@ class InputTargets:
             target,
             plan,
             accepts_notice=False,
-            on_entering=lambda _sizes: self._confirm_input(session_id, "other", sizes=None),
+            on_entering=lambda _sizes: self.responses.input_confirmed(session_id, "other"),
             on_enter_failed=lambda: self.responses.input_cancelled(session_id),
         )
 
@@ -295,9 +295,13 @@ class InputTargets:
         state_root, workspace_id, current = managed
         record = input_records.read_input_record(state_root, workspace_id, current)
         with self._guard:
-            sizes = self._positions.get(current.session)
+            position = self._positions.get(current.session)
         # 入力していないか、求めてあるか、入力の前の位置が分からない（常駐サーバーが起動し直した）
-        if record is None or record.last_input.prompt_id is not None or sizes is None:
+        if record is None or record.last_input.prompt_id is not None or position is None:
+            return
+        sends, sizes = position
+        # 前の通知の位置: 前の応答の ID を、確定していない新規の送信に使用しない
+        if sends != record.last_input.sends:
             return
         target = self.target_of(root)
         if not isinstance(target, InputTarget):
@@ -308,9 +312,9 @@ class InputTargets:
             return
 
         def change(latest: InputRecord | None) -> InputRecord | None:
-            """求めた ID を入れる。"""
-            if latest is None:
-                return None
+            """求めた ID を入れる。参照している間に最後の入力が変わっていれば変えない。"""
+            if latest is None or latest.last_input != record.last_input:
+                return latest
             return replace(latest, last_input=replace(latest.last_input, prompt_id=prompt_id))
 
         input_records.update_input_record(state_root, workspace_id, current, change)
@@ -345,13 +349,6 @@ class InputTargets:
             on_entering=on_entering,
             on_enter_failed=on_enter_failed,
         )
-
-    def _confirm_input(self, session_id: str, kind: InputKind, *, sizes: dict[Path, int] | None) -> None:
-        """`Enter` を送信する直前に、応答の始まりを待つことを記録する。通知なら、会話の記録の位置も持つ。"""
-        if sizes is not None:
-            with self._guard:
-                self._positions[session_id] = sizes
-        self.responses.input_confirmed(session_id, kind)
 
     def _enter_recorded(
         self,
@@ -411,14 +408,23 @@ class InputTargets:
                     )
 
         def on_judged(box: BoxState) -> None:
-            """画面の状態に合わせて、今回の入力を記録する。"""
+            """画面の状態に合わせて、今回の入力を記録する。前の通知の位置は、書き換える前に削除する。"""
+            with self._guard:
+                self._positions.pop(session_id, None)
             write(lambda record, item: _judged_record(record, item, box, is_retry=retry_from is not None))
+
+        def on_entering(sizes: dict[Path, int]) -> None:
+            """`Enter` を送信する直前に、会話の記録の位置と、応答の始まりを待つことを記録する。"""
+            with self._guard:
+                for item in planned:
+                    self._positions[session_id] = (item.sends, sizes)
+            self.responses.input_confirmed(session_id, "notice")
 
         outcome = self._enter(
             target,
             plan,
             on_judged=on_judged,
-            on_entering=lambda sizes: self._confirm_input(session_id, "notice", sizes=sizes),
+            on_entering=on_entering,
             on_enter_failed=lambda: self.responses.input_cancelled(session_id),
         )
         if outcome == "delivered":

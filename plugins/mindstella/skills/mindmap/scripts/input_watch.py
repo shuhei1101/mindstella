@@ -10,7 +10,7 @@ import os
 import threading
 import time
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, assert_never
 
 import claude_input
 import claude_screen
@@ -209,16 +209,26 @@ class InputWatcher:
         logger.info(
             "mindstella.input_watch.retried", extra={"workspace_id": workspace_id, "outcome": outcome}
         )
-        # Enter を送信できた: 応答が始まるのを、もう一度待つ
-        if outcome in ("delivered", "unconfirmed"):
-            self._stalled_since[current.session] = self._clock()
-        # 待つ間に状況が変わった: 次の見回りで判定し直す
-        elif outcome == "skipped":
-            self._stalled_since.pop(current.session, None)
-        if outcome == "delivered":
-            self._clear(workspace_id, current, "input_failed")
-        elif outcome in ("unconfirmed", "failed"):
-            self._report(workspace_id, current, "input_failed")
+        match outcome:
+            # 届いた: 応答が始まるのを、もう一度待つ
+            case "delivered":
+                self._stalled_since[current.session] = self._clock()
+                self._clear(workspace_id, current, "input_failed")
+            # Enter は送信できたが、届いたことを確認できない
+            case "unconfirmed":
+                self._stalled_since[current.session] = self._clock()
+                self._report(workspace_id, current, "input_failed")
+            # Enter を送信できない: 待たずに、次の見回りでやり直す
+            case "failed":
+                self._report(workspace_id, current, "input_failed")
+            # 待つ間に状況が変わった: 次の見回りで判定し直す
+            case "skipped":
+                self._stalled_since.pop(current.session, None)
+            # 入力する直前に画面が変わったか、終わった: 次の見回りの確認に任せる
+            case "draft" | "dialog" | "ended":
+                pass
+            case _:
+                assert_never(outcome)
 
     def _report(self, workspace_id: str, current: SessionState, reason: BlockedReason) -> None:
         """動かせない状態が続いていて、まだ通知していなければ、記録してから利用者へ通知する。"""
