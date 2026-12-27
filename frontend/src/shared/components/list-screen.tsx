@@ -542,7 +542,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
         <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
         {emptyOf({ emptyContent, count: rows.length }) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: shownCards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef: attach, table, paging: boardPaging, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
         <div className={classes.pager}>
-          <ListPager label={`${KIND_SPECS[kind].label}の一覧`} total={listOrder.length} page={listPage} changedPages={pagesHaving({ order: listOrder, ids: changedIds })} onChange={(page) => { turnPage({ page }); }} />
+          <ListPager label={`${tab === "external" ? "外部" : KIND_SPECS[kind].label}の一覧`} total={listOrder.length} page={listPage} changedPages={pagesHaving({ order: listOrder, ids: changedIds })} onChange={(page) => { turnPage({ page }); }} />
         </div>
         <PublishOrders {...listed} />
         <PageFitter shown={shown} pages={pages} totals={totals} favorites={favorites} onReplace={replacePages} />

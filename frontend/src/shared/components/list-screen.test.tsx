@@ -503,8 +503,8 @@ describe("ListScreen drawer", () => {
 });
 
 describe("ListScreen pages", () => {
-  /** A-1 から始まる資料 */
-  const docsOf = ({ count, status = "完成" }: { count: number; status?: string }) => Array.from({ length: count }, (_, at) => ({ id: `A-${String(at + 1)}`, title: `資料 ${String(at + 1)}`, status, created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" }));
+  /** A-1 から始まる資料。`external` を真にすると外部の資料にする */
+  const docsOf = ({ count, status = "完成", external = false }: { count: number; status?: string; external?: boolean }) => Array.from({ length: count }, (_, at) => ({ ...(external ? { external: { source: "ext", ref: "develop", path: `content/${String(at + 1)}.md` } } : {}), id: `A-${String(at + 1)}`, title: `資料 ${String(at + 1)}`, status, created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" }));
   const RESEARCH = Array.from({ length: 51 }, (_, at) => ({ id: `R-${String(at + 1)}`, title: `調査 ${String(at + 1)}`, status: "調査中" }));
 
   const param = (key: string): string | null => new URLSearchParams(window.location.search).get(key);
@@ -526,23 +526,24 @@ describe("ListScreen pages", () => {
 
   // 今のページの項目のみを描き、並びと件数は全てのページを対象にする（正常系）
   test.each([
-    { name: "cards", query: "&sort=id&page=3", count: 101, ids: cardIds, first: "A-101", shown: 1, range: "101 件中 101〜101 件" },
-    { name: "table", query: "&view=table&page=2", count: 101, ids: rowIds, first: "A-51", shown: 50, range: "101 件中 51〜100 件" },
-    { name: "one_page", query: "&view=table", count: 50, ids: rowIds, first: "A-1", shown: 50, range: null },
-  ])("list_screen_when_paged ($name)", async ({ query, count, ids, first, shown, range }) => {
+    { name: "cards", tab: "docs", label: "資料の一覧のページ", query: "&sort=id&page=3", count: 101, ids: cardIds, first: "A-101", shown: 1, range: "101 件中 101〜101 件" },
+    { name: "table", tab: "docs", label: "資料の一覧のページ", query: "&view=table&page=2", count: 101, ids: rowIds, first: "A-51", shown: 50, range: "101 件中 51〜100 件" },
+    { name: "external", tab: "external", label: "外部の一覧のページ", query: "&view=table&page=2", count: 101, ids: rowIds, first: "A-51", shown: 50, range: "101 件中 51〜100 件" },
+    { name: "one_page", tab: "docs", label: "資料の一覧のページ", query: "&view=table", count: 50, ids: rowIds, first: "A-1", shown: 50, range: null },
+  ])("list_screen_when_paged ($name)", async ({ tab, label, query, count, ids, first, shown, range }) => {
     // 準備
-    stubRecords({ docs: docsOf({ count }) });
+    stubRecords({ docs: docsOf({ count, external: tab === "external" }) });
     // 実行
-    renderRoute(`/?tab=docs${query}`);
+    renderRoute(`/?tab=${tab}${query}`);
     // 検証
     await screen.findByRole("main");
     await waitFor(() => { expect(ids()).toHaveLength(shown); });
     expect(ids()[0]).toBe(first);
     if (range === null) {
-      expect(screen.queryByRole("navigation", { name: "資料の一覧のページ" })).toBeNull();
+      expect(screen.queryByRole("navigation", { name: label })).toBeNull();
       return;
     }
-    expect(within(await pager()).getByRole("status")).toHaveTextContent(range);
+    expect(within(await pager(label)).getByRole("status")).toHaveTextContent(range);
     expect(useListOrderStore.getState().orders.map((order) => order.length)).toEqual([count]);
     const status = useFilterCandidatesStore.getState().groups.find(({ key }) => key === "status");
     expect(status?.values.reduce((sum, { count: size }) => sum + size, 0)).toBe(count);
