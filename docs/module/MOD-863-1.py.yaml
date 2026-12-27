@@ -139,6 +139,12 @@ classes:
             default: None
             passing: positional
             description: 標準入力に指定する値
+          - name: timeout
+            type: float
+            required: false
+            default: TMUX_TIMEOUT_SEC
+            passing: keyword
+            description: 待つ上限の秒数。既定は実装（『[sessions.py](id:MOD-531-4)』の `TMUX_TIMEOUT_SEC`）が決める
         returns:
           type: tuple[int, str]
           description: 終了コードと標準出力
@@ -423,11 +429,8 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/server_context.py
     usecase: MCP サーバーへの接続をやり直す
     role: インターフェース
-    summary: MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵と貼り付けの鍵の契約
+    summary: MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵の契約
     properties:
-      - name: paste_lock
-        type: threading.Lock
-        description: プロセスの中の 1 本の貼り付けの鍵
       - name: responses
         type: ResponseTracker
         access: public

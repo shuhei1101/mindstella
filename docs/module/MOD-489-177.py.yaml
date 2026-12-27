@@ -554,6 +554,7 @@ functions:
          - `commit` が成功したら、鍵を放した後に `context.external_watch.run_now(root)` を呼ぶ（インターフェース定義『外部の資料の見回り』の制約「書き換えのまとまりの直後」）
          - `check` と `thread` は、`run_check`・`run_thread` に `port=context.pi_port` を指定する（外部の資料の点検と `target_external`）
          - `thread` は `lock_root` を渡さず、既読を書くときだけ鍵を取れるよう、`run_thread` に `lock=lambda: workspace_lock(root, write_lock)` を渡す（インターフェース定義『スレッドの取得』の同時の呼び出し）
+         - `thread` と `new_thread` は、`run_thread`・`run_new_thread` に `find_claude_md` を指定する（モジュール構成『[claude_md.py](id:MOD-1082-1)』の `claude_md_finder` に、リンクを解決した `root`・`context.state_root`・ワークスペースの ID を指定して作る）
       3. `@server.custom_route(STATUS_PATH, methods=["GET"])` で、`status()` を `JSONResponse` で返す入口を登録する。続けて、`{PREVIEW_PREFIX}/{workspace}` と `{PREVIEW_PREFIX}/{workspace}/{rest:path}` を GET・POST・PUT・PATCH・DELETE で `PreviewEndpoint(previews)` に登録する（`custom_route`。モジュール構成『配信』）
       4. サーバーを返す
     unit_tests:

@@ -1,0 +1,546 @@
+id: MOD-1082-1
+title: サーバー / ルール / claude_md.py
+lead: MindStella のセッションに適用されている CLAUDE.md を検索し、一覧・本文・編集の可否と、書き換えの検知の値を返却する。配信・保存待ちの編集・コメント・スレッド・コマンドの処理がこのモジュールに依存し、このモジュールは『workspace_rule.py』・『claude_md_imports.py』・『state.py』のみに依存する。
+visibility: internal
+test_files:
+  - tests/unit/scripts/test_claude_md.py
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    claude_md.py           適用されている CLAUDE.md の検索・状態の判定・書き換えの検知
+    claude_md_imports.py   本文からの取り込みの記載の取得
+  ```
+diagrams:
+  - name: 全体
+    diagram: |-
+      ```mermaid
+      classDiagram
+        direction LR
+        class 適用されているCLAUDE_mdの検索
+        class 取り込みの記載の取得
+        class ルール
+        class 状態の記録
+        class 配信
+        class 保存待ちの編集
+        class コメントとスレッド
+        class コマンドの処理
+        適用されているCLAUDE_mdの検索 --> 取り込みの記載の取得 : 本文から取り込むパスを取得する
+        適用されているCLAUDE_mdの検索 --> ルール : 向け先の値・原本へのリンクの判定
+        適用されているCLAUDE_mdの検索 --> 状態の記録 : セッションの設定のフォルダ
+        配信 --> 適用されているCLAUDE_mdの検索 : 一覧・本文・書き換えの検知
+        保存待ちの編集 --> 適用されているCLAUDE_mdの検索 : 編集の可否・保存先
+        コメントとスレッド --> 適用されているCLAUDE_mdの検索 : 向け先の有無・箇所の確認
+        コマンドの処理 --> 適用されているCLAUDE_mdの検索 : スレッドの target_file
+      ```
+constants:
+  - name: MANAGED_FILE
+    title: 組織の設定の CLAUDE.md
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 組織の設定の CLAUDE.md の場所
+    value: Path("/etc/claude-code/CLAUDE.md")
+    refs:
+      - LIB-489-4#
+  - name: CLAUDE_MD_NAMES
+    title: フォルダごとに確認する名前
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: '`/` を除く、最も上のフォルダからワークスペースまでの各フォルダで確認する、フォルダからの相対パス。並びは Claude Code が読み込む順'
+    value: ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
+    refs:
+      - LIB-489-4#
+  - name: MAX_IMPORT_DEPTH
+    title: 取り込みの深さの上限
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 取り込みを連続してたどる回数。Claude Code と同じ値にする
+    value: '4'
+    refs:
+      - LIB-489-4#
+  - name: GIT_TIMEOUT_SEC
+    title: Git の管理の判定の上限
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 1 回の判定で、全ての `git ls-files` を合わせて待つ秒数
+    value: '5.0'
+    refs:
+      - IF-1082-1#
+function_types:
+  - name: FindClaudeMd
+    title: 検索を呼ぶ関数の型
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 共通
+    summary: '`type FindClaudeMd = Callable[[], Sequence[ClaudeMdFile]]`。受けた側が、検索が必要な場合のみ呼ぶ'
+    returns:
+      type: Sequence[ClaudeMdFile]
+      description: 適用されている CLAUDE.md の一覧
+data_models:
+  - name: ClaudeMdFile
+    title: 適用されている CLAUDE.md
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    role: DTO
+    summary: インターフェース定義『適用されている CLAUDE.md の一覧』の `files[]` の 1 件と、応答に含めない `real`・`text`。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    refs:
+      - IF-1082-1#
+    properties:
+      - name: id
+        type: str
+        description: 直下の CLAUDE.local.md は `local`、直下の CLAUDE.md は `workspace`、ほかは `real` の SHA-256 の先頭 12 桁
+      - name: target
+        type: str
+        description: コメントと編集の向け先。直下の 2 つは `LOCAL_RULE_TARGET`・`WORKSPACE_RULE_TARGET`、ほかは `CLAUDE_MD_TARGET_PREFIX` に `real` を結合した値
+      - name: scope
+        type: Literal['managed', 'user', 'ancestor', 'workspace']
+        description: 適用範囲。取り込んだファイルは、取り込み元の値
+      - name: path
+        type: str
+        description: 見つけた場所の絶対パス（リンクを解決しない）
+      - name: real_path
+        type: str | None
+        description: '`path` がリンクの場合の実体の絶対パス（リンク先が無ければ、リンク先のパス）。リンクでなければ `None`'
+      - name: imported_by
+        type: str | None
+        description: 取り込み元の `id`。取り込みでなければ `None`
+      - name: status
+        type: Literal['ok', 'missing', 'unreadable']
+        description: 状態
+      - name: reason
+        type: Literal['broken_link', 'permission', 'not_utf8', 'not_file'] | None
+        description: '`unreadable` の理由'
+      - name: writable
+        type: bool
+        description: 画面から編集できるか
+      - name: outside_workspace
+        type: bool
+        description: 実体がワークスペースのフォルダの外部にあるか
+      - name: git_tracked
+        type: bool
+        default: 'False'
+        description: 実体が Git で管理されているか。`with_git_tracked` が決める
+      - name: shared_original
+        type: bool
+        description: 直下の CLAUDE.md が、ワークスペースルールの原本を指すリンクか
+      - name: real
+        type: Path
+        description: リンクを全て解決した実体の絶対パス。内部でのみ使用する
+      - name: text
+        type: str | None
+        description: 検索時に参照した本文。`ok` 以外は `None`。`field(repr=False)` にし、記録に本文を出さない
+  - name: ClaudeMdScan
+    title: 検索の結果
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    role: DTO
+    summary: 1 回の検索の結果。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: files
+        type: tuple[ClaudeMdFile, ...]
+        description: 読み込みの順の一覧
+      - name: marks
+        type: Mapping[str, str]
+        description: 確認した全ての場所（ファイルが無い場所と、取り込みの候補のパスを含む）→ 本文を参照する前に取得したマーカー
+classes:
+  - name: ClaudeMdWatch
+    title: CLAUDE.md の書き換えの検知
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    role: ランタイム状態
+    summary: 書き換えの通知の接続ごとに 1 つ作り、前回の検索で確認した場所のマーカーを保持する
+    description: 通知の間隔ごとに全ての本文を参照しないように、マーカーが変わった場合のみ検索し直す。接続を閉じると破棄する。
+    refs:
+      - IF-489-44#
+    properties:
+      - name: _scan
+        type: ClaudeMdScan | None
+        description: 前回の検索の結果
+      - name: _config_dir
+        type: Path | None
+        description: 前回の検索で使用した設定のフォルダ
+    methods:
+      - name: __init__
+        title: 初期化
+        kind: メソッド
+        summary: 検索の対象を受け取る。検索はしない
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: keyword
+            description: ワークスペースのフォルダ（リンクを解決した値）
+          - name: state_root
+            type: Path | None
+            required: true
+            passing: keyword
+            description: 状態のフォルダ
+          - name: workspace_id
+            type: str
+            required: true
+            passing: keyword
+            description: ワークスペースの ID
+      - name: signature
+        title: 検知の値
+        kind: メソッド
+        summary: 適用されている CLAUDE.md のどれかが変わると変わる文字列を返却する
+        returns:
+          type: str
+          description: 設定のフォルダと、確認した場所ごとの `{path}:{マーカー}` を結合した文字列
+        process: |-
+          1. `config_dir_of` で設定のフォルダを求める
+          2. 前回の検索の `marks` の全ての場所のマーカーを取得し直す（`_mark_of`。本文は参照しない）
+          3. 前回の検索が無い、設定のフォルダが変わった、マーカーがどれか 1 つでも変わった場合のみ、`scan_claude_md` で検索し直す
+          4. 設定のフォルダと、保持している `marks` を文字列にして返却する
+        unit_tests:
+          - name: test_claude_md_watch_signature
+            case: 正常
+            summary: 適用されている場所の変更で値が変わる
+            condition: '1 回呼んだ後に変更して、もう 1 回呼ぶ。`parametrize`: 変更しない / 上のフォルダの CLAUDE.md を書き換える / 無かった CLAUDE.local.md を作る / 無かった取り込みのファイルを作る / リンクの向け先を変える / 権限を変える / `session.json` の `claude_config_dir` を変える'
+            mock: なし（一時ディレクトリ）
+            expected: 同じ値 / ほかは全て違う値
+          - name: test_claude_md_watch_signature_when_unchanged
+            case: 正常
+            summary: 変わらない間は検索し直さない
+            condition: 同じ内容のまま 3 回呼ぶ
+            mock: '`scan_claude_md`（回数を数えて元の関数を呼ぶ）'
+            expected: '`scan_claude_md` が 1 回のみ'
+          - name: test_claude_md_watch_signature_when_written_while_scan
+            case: 正常
+            summary: 検索の途中の書き換えを、次の呼び出しで検出する
+            condition: 1 回目の検索で本文を参照した直後にファイルを書き換え、もう 1 回呼ぶ
+            mock: '`Path.read_bytes`（1 回目のみ、参照の後に書き換える）'
+            expected: 2 回目の値が 1 回目と違う
+functions:
+  - name: scan_claude_md
+    title: 適用されている CLAUDE.md の検索
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: Claude Code と同じ規則で CLAUDE.md を検索し、一覧と、確認した場所のマーカーを返却する。ファイルを変更しない
+    refs:
+      - IF-1082-1#
+      - LIB-489-4#
+      - NFR-489-1#
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ（リンクを解決した値）
+      - name: config_dir
+        type: Path
+        required: true
+        passing: positional
+        description: セッションが使用する Claude Code の設定のフォルダ
+    returns:
+      type: ClaudeMdScan
+      description: 一覧とマーカー
+    process: |-
+      1. 直下の CLAUDE.local.md・CLAUDE.md の実体（`os.path.realpath`）を先に求める。ほかの場所で同じ実体を見つけた場合は除外する。直下の 2 つどうしは、同じ実体でも 2 件とも残す
+      2. 次の順に確認する（`_inspect`）
+         - `MANAGED_FILE`（`managed`）
+         - `{config_dir}/CLAUDE.md`（`user`）
+         - `/` を除く、最も上のフォルダから `root` まで、フォルダごとに `CLAUDE_MD_NAMES` の順。`root` より上は `ancestor`、`root` は `workspace`
+      3. `lstat` できない場所は一覧に含めない。直下の CLAUDE.local.md・CLAUDE.md のみ、無くても `missing` で含める
+      4. `ok` のファイルは、本文の取り込み（`import_paths`）を記載の順に確認し、取り込み元の直後に加える。取り込んだファイルの取り込みも `MAX_IMPORT_DEPTH` まで同じく確認する
+         - パスの末尾が `.` の場合、そのままのパス、末尾の `.` を除いたパスの順に確認し、最初にあったほうを使用する
+         - 無いもの・通常のファイルでないもの・UTF-8 でないものは含めない。`broken_link`・`permission` は `unreadable` で含める
+      5. 同じ実体を 2 回目以降に見つけた場合は含めず、その取り込みも確認しない（循環した取り込みもここで終わる）
+    unit_tests:
+      - name: test_scan_claude_md
+        case: 正常
+        summary: 読み込みの順に、適用範囲を付けて返却する
+        condition: 組織の設定・設定のフォルダ・上のフォルダ 2 つ・直下の 3 つの名前に CLAUDE.md を配置する
+        mock: '`MANAGED_FILE` を一時ディレクトリのパスにする（以下の単体テストも同じ）'
+        expected: '`path` が組織の設定・ユーザー・上のフォルダ（最も上のフォルダから順）・直下の CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md の順。`scope` が `managed`・`user`・`ancestor`・`ancestor`・`workspace`・`workspace`・`workspace`。`id` は直下の CLAUDE.md が `workspace`、CLAUDE.local.md が `local`、ほかは 12 桁の 16 進数'
+      - name: test_scan_claude_md_when_direct_missing
+        case: 正常
+        summary: 直下の 2 つは無くても返却する
+        condition: どの場所にも CLAUDE.md が無い
+        mock: '`MANAGED_FILE`'
+        expected: '`workspace`・`local` の 2 件で、どちらも `missing`・`text` が `None`。ファイルを作らない。`marks` が確認した全ての場所を持つ'
+      - name: test_scan_claude_md_when_unreadable
+        case: 正常
+        summary: 参照できない理由を区別する
+        condition: '上のフォルダの CLAUDE.md を `parametrize`: 向け先の無いリンク / 循環したリンク / 参照の権限が無いファイル / UTF-8 でないファイル / フォルダ / FIFO'
+        mock: '`MANAGED_FILE`'
+        expected: '`unreadable` で、`reason` が `broken_link` / `broken_link` / `permission` / `not_utf8` / `not_file` / `not_file`。FIFO でも停止しない'
+      - name: test_scan_claude_md_when_imports
+        case: 正常
+        summary: 取り込みを取り込み元の直後に加える
+        condition: 上のフォルダの CLAUDE.md が a.md・b.md を、a.md が c.md を取り込む
+        mock: '`MANAGED_FILE`'
+        expected: CLAUDE.md・a.md・c.md・b.md の順で、`imported_by` が `None`・CLAUDE.md の `id`・a.md の `id`・CLAUDE.md の `id`。`scope` が全て `ancestor`
+      - name: test_scan_claude_md_when_import_depth
+        case: 正常
+        summary: 取り込みは深さの上限まで確認する
+        condition: 直下の CLAUDE.md から `MAX_IMPORT_DEPTH` + 1 件のファイルを連続して取り込む
+        mock: '`MANAGED_FILE`'
+        expected: '`MAX_IMPORT_DEPTH` 件目までを含み、最後の 1 件を含まない'
+      - name: test_scan_claude_md_when_import_skipped
+        case: 正常
+        summary: 無い取り込みは含めず、権限の無いものは含める
+        condition: '取り込む対象を `parametrize`: 無い / フォルダ / UTF-8 でない / 向け先の無いリンク / 参照の権限が無い / `a.md.`（`a.md` のみがある）'
+        mock: '`MANAGED_FILE`'
+        expected: 含まない / 含まない / 含まない / `broken_link` / `permission` / `a.md` を含む。どれも候補のパスが `marks` にある
+      - name: test_scan_claude_md_when_same_file
+        case: 正常
+        summary: 同じ実体は 1 件にし、直下の 2 つを優先する
+        condition: '`parametrize`: 互いに取り込む a.md・b.md / 上のフォルダの CLAUDE.md が直下の CLAUDE.md へのリンク / 直下の 2 つが同じファイルへのリンク'
+        mock: '`MANAGED_FILE`'
+        expected: a.md・b.md が 1 件ずつ / 直下の 1 件のみで `id` が `workspace` / 2 件で `id` が `workspace`・`local`
+      - name: test_scan_claude_md_when_writable
+        case: 正常
+        summary: 編集できるかを、実体とそのフォルダの権限で決める
+        condition: '`parametrize`: 通常のファイル / 実体に書き込む権限が無い / 実体のフォルダに書き込む権限が無い / 無い CLAUDE.local.md / 無い CLAUDE.md / 参照できない'
+        mock: '`MANAGED_FILE`'
+        expected: '`writable` が 真 / 偽 / 偽 / 真 / 偽 / 偽'
+      - name: test_scan_claude_md_when_linked
+        case: 正常
+        summary: リンクの実体と原本を区別する
+        condition: '直下の CLAUDE.md が `parametrize`: 原本へのリンク / ワークスペースの外部のほかのファイルへのリンク / 通常のファイル'
+        mock: '`MANAGED_FILE`'
+        expected: '`shared_original` が 真 / 偽 / 偽、`outside_workspace` が 真 / 真 / 偽、`real_path` が 原本のパス / ほかのファイルのパス / `None`'
+  - name: config_dir_of
+    title: セッションの設定のフォルダ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: '`session.json`（『state.py』の `read_session`）の `claude_config_dir` を返却する。記録か値が無ければ `~/.claude` にする'
+    args:
+      - name: state_root
+        type: Path | None
+        required: true
+        passing: positional
+        description: 状態のフォルダ。`None` なら `~/.claude` を返却する
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: Path
+      description: 設定のフォルダ
+    unit_tests:
+      - name: test_config_dir_of
+        case: 正常
+        summary: 記録の値を使用し、無ければ既定にする
+        condition: '`parametrize`: `claude_config_dir` を持つ / 値が無い / `session.json` が無い'
+        mock: '`HOME`'
+        expected: 記録の値 / `~/.claude` / `~/.claude`
+  - name: with_git_tracked
+    title: Git の管理の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: 一覧の `ok` のファイルに `git_tracked` を付けて返却する。一覧・本文の応答と、スレッドの `target_file` のみが使用する
+    args:
+      - name: files
+        type: Sequence[ClaudeMdFile]
+        required: true
+        passing: positional
+        description: 検索の一覧
+      - name: run
+        type: Callable[..., subprocess.CompletedProcess[bytes]]
+        required: false
+        passing: injected
+        default: subprocess.run
+        description: '`git` を呼ぶ関数'
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        passing: injected
+        default: time.monotonic
+        description: 今の時刻
+    returns:
+      type: tuple[ClaudeMdFile, ...]
+      description: 同じ並びの一覧
+    process: |-
+      1. `ok` のファイルを、実体のフォルダごとにまとめる
+      2. フォルダごとに `git --literal-pathspecs -C {フォルダ} ls-files -z -- {ファイル名…}` を呼び、出力にある名前のファイルを真にする
+         - 環境変数から `GIT_` で始まるものを除き、`LC_ALL` を `C` にする
+         - `timeout` は、`GIT_TIMEOUT_SEC` から経過した時間を引いた値にする。残りが無ければ呼ばずに偽にする
+      3. 失敗した場合は、そのフォルダのファイルを偽にする
+         - Git のリポジトリの外部（標準エラーが `fatal: not a git repository` で始まる）の場合、記録しない
+         - `[WARNING]` `mindstella.claude_md.git_failed`（フォルダ・理由。ほかの失敗・時間切れ・`git` が無い場合）
+    unit_tests:
+      - name: test_with_git_tracked
+        case: 正常
+        summary: 追跡しているファイルのみを真にする
+        condition: Git のリポジトリの中の、追跡しているファイル・無視しているファイル・名前に `*` を含む追跡していないファイルと、リポジトリの外部のファイル
+        mock: なし（一時ディレクトリの Git）
+        expected: 真・偽・偽・偽。警告の記録が無い
+      - name: test_with_git_tracked_when_failed
+        case: 異常
+        summary: 判定できなければ偽にして記録する
+        condition: '`run` が `parametrize`: `FileNotFoundError` / `TimeoutExpired` / 終了コード 128 で `fatal: detected dubious ownership`'
+        mock: '`run`'
+        expected: 偽で、例外を送出しない。`mindstella.claude_md.git_failed` の警告が 1 件
+        exception: '`git` の失敗'
+      - name: test_with_git_tracked_when_deadline
+        case: 異常
+        summary: 全体の上限を超えたら残りを呼ばない
+        condition: フォルダ 3 つ。1 回目の後に時刻が `GIT_TIMEOUT_SEC` を超える
+        mock: '`run`・`clock`'
+        expected: '`run` が 1 回のみで、残りの 2 つが偽'
+        exception: 上限を超えた
+  - name: find_target
+    title: 向け先のファイルの取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 共通
+    scope: public
+    summary: 一覧から `target` が一致する 1 件を返却する。無ければ `None`
+    args:
+      - name: files
+        type: Sequence[ClaudeMdFile]
+        required: true
+        passing: positional
+        description: 検索の一覧
+      - name: target
+        type: str
+        required: true
+        passing: positional
+        description: 向け先
+    returns:
+      type: ClaudeMdFile | None
+      description: 一致した 1 件
+  - name: claude_md_record
+    title: 応答の 1 件
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: '`ClaudeMdFile` から `real`・`text` を除いた応答の値を返却する'
+    refs:
+      - IF-1082-1#
+      - IF-797-1#
+    args:
+      - name: file
+        type: ClaudeMdFile
+        required: true
+        passing: positional
+        description: 適用されている CLAUDE.md
+    returns:
+      type: dict[str, object]
+      description: '`files[]` の 1 件'
+    unit_tests:
+      - name: test_claude_md_record
+        case: 正常
+        summary: 内部の値を含めない
+        condition: 本文を持つ `ClaudeMdFile`
+        mock: なし
+        expected: キーがインターフェース定義の `files[]` と同じで、`real`・`text` を持たない
+  - name: target_file_of
+    title: スレッドの修正するファイル
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: コメントの取り込み
+    scope: public
+    summary: CLAUDE.md へのスレッドの向け先から、修正するファイルのパスと状態を返却する
+    refs:
+      - IF-489-14#
+    args:
+      - name: files
+        type: Sequence[ClaudeMdFile]
+        required: true
+        passing: positional
+        description: '`git_tracked` を判定した一覧'
+      - name: target
+        type: str
+        required: true
+        passing: positional
+        description: スレッドの向け先
+    returns:
+      type: dict[str, object]
+      description: 『スレッドの取得』の `target_file`（`path`・`real_path`・`status`・`git_tracked`）。`real_path` は、リンクでなければ `path` と同じ値にする。一覧に無ければ、2 つのパスを向け先が持つパスにし、`status` を `not_applied`、`git_tracked` を偽にする
+    unit_tests:
+      - name: test_target_file_of
+        case: 正常
+        summary: 一覧の値か、適用されていない状態を返却する
+        condition: '`parametrize`: 一覧にある `claude-md:` / 無い CLAUDE.local.md / 一覧に無い `claude-md:/a/CLAUDE.md`'
+        mock: なし
+        expected: '`status` が `ok` / `missing` / `not_applied`。3 つ目のパスが `/a/CLAUDE.md` で `git_tracked` が偽'
+  - name: claude_md_finder
+    title: 検索を呼ぶ関数の作成
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 共通
+    scope: public
+    summary: '`config_dir_of` と `scan_claude_md` を呼んで一覧を返却する関数を作る。作る時点では検索しない'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: keyword
+        description: ワークスペースのフォルダ（リンクを解決した値）
+      - name: state_root
+        type: Path | None
+        required: true
+        passing: keyword
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: keyword
+        description: ワークスペースの ID
+    returns:
+      type: FindClaudeMd
+      description: 検索を呼ぶ関数
+  - name: _inspect
+    title: 1 つの場所の確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: internal
+    summary: 場所のマーカーを取得してから、実体・状態・理由・本文を求める
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: 確認する場所
+      - name: marks
+        type: dict[str, str]
+        required: true
+        passing: positional
+        description: マーカーを記録する対応
+    returns:
+      type: tuple[Path, str | None, str | None] | None
+      description: 実体・理由・本文。`lstat` できなければ `None`
+    process: |-
+      1. マーカーを `marks` に記録する（`_mark_of`）。検索の途中の書き換えを次の確認で検出するため、本文を参照する前に取得する
+      2. `lstat` できなければ `None` を返却する
+      3. `stat` する。向け先が無いか、リンクが循環していれば `broken_link`、ほかの `OSError` は `permission` にする
+      4. 通常のファイル（`S_ISREG`）でなければ、開かずに `not_file` にする（FIFO を開くと停止するため）
+      5. 本文をバイト列で参照し、UTF-8 として解釈する。改行は変換しない。`OSError` は `permission`、`UnicodeDecodeError` は `not_utf8` にする
+  - name: _mark_of
+    title: 場所のマーカー
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: internal
+    summary: '`{実体のパス}:{更新日時（ナノ秒）}:{大きさ}:{権限}` を返却する。参照できなければ `{実体のパス}:-` にする'
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: 場所
+    returns:
+      type: str
+      description: マーカー
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `scan_claude_md`・`ClaudeMdFile`・`ClaudeMdScan`・`_inspect` | CLAUDE.md・rule・検索・parents・view_rule | 『workspace_rule.py』の `view_rule`・`RuleView`（直下の 2 つのみ） | 別に新規作成し、`view_rule`・`RuleView`・`RuleState` は削除する。対象の決め方（上のフォルダ・取り込み・重なりの除外）と状態の値が違う |
+    | `ClaudeMdWatch`・`_mark_of` | signature・mtime・watch・署名 | 『serve.py』の `workspace_signature`・`_rule_signature` | 別に新規作成し、`_rule_signature` は削除する。確認する場所が本文の取り込みで変わるため、前回の検索の結果を保持する必要がある |
+    | `with_git_tracked` | git・ls-files・tracked | 『external_docs.py』の直コミットの可否（project-index へ問い合わせる） | 別に新規作成する。任意のファイルが Git で管理されているかを判定する既存が無い |
+    | `config_dir_of` | claude_config_dir・CLAUDE_CONFIG_DIR・config_dir | 『sessions.py』が `session.json` へ記録する処理 | 別に新規作成する。記録から参照し、無い場合の既定を決める処理が無い |
+    | `find_target`・`claude_md_record`・`target_file_of`・`claude_md_finder`・`FindClaudeMd` | target・finder・record | 『workspace_rule.py』の `RULE_FILES`（直下の 2 つの対応表） | 別に新規作成する。検索の一覧から向け先を求める処理が無い |
+  検索を呼ぶ関数を引数で渡す理由: 編集・コメント・スレッドの関数は、CLAUDE.md を向け先にした場合のみ検索を必要とする。`FindClaudeMd` を受けて必要な場合のみ 1 回呼ぶことで、項目のみを扱う処理では検索せず、状態のフォルダの引数も増やさない。`None` を受けた場合は、空の一覧と同じ扱いにする
+  記録: '`logging.getLogger("mindstella.claude_md")` で記録する。本文は記録に含めない'

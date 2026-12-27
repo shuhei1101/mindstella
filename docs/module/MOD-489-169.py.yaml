@@ -879,7 +879,7 @@ classes:
              - `GET {TEXT_PATH}...`（`/text/`）の場合、`_send_text` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
-             - `GET {RULE_PATH_PREFIX}{rule}` の場合、`rule_response(context.given_root or context.root, rule)` へ指定する
+             - `GET {CLAUDE_MD_PATH}` の場合は `claude_md_list_response`、`GET {CLAUDE_MD_PATH}/{id}` の場合は `claude_md_response` へ指定する
              - `GET /api/external-docs/{ID}/commit-check` の場合、ID を `commit_check_response` へ指定する（内部の `_commit_check_id_of` がパスから ID を引く）
              - `POST {SESSION_RESTART_PATH}` の場合、`MAX_REQUEST_BYTES` までの本文を取得して `session_restart_response` へ指定する（`Origin` も指定する。`Content-Length` が 0 か無いときは空の本文）
              - `POST {REOPEN_PATH}` の場合、`reopen_response` へ指定する（`Origin` も指定する。本文は受信しない）
@@ -888,7 +888,8 @@ classes:
              - `POST /api/comments/send` の場合、`send_comments` が返した送信した日時と `SentItem` の並びを `{sent, items}`（`items` は `SentItem` の `asdict`）にし、鍵を外した後に `thread` を持つ件数と `decision` を持つ件数を Claude Code への入力（『ClaudeCodeへの入力』の `enter_or_restart(root, count, choices)`）に渡す
              - `PATCH /api/comments/{id}` の応答は書き換えたコメントの `{id, body, loc, choice}`、`DELETE /api/comments/{id}` は `delete_response` の応答にする（`choice` は `{key}` か `None`）
              - コメントを溜める・送信する要求（`add_comment`・`send_comments`）には、`external_body=lambda item: external_body(ExternalRef.of(item), port=context.project_index_port, cwd=root, cache=context.external_cache)`（『外部の資料』）を指定する
-             - 本文を読む処理は、`Content-Length` が無いか `MAX_REQUEST_BYTES` を超えれば読まずに 400 を返し、`await request.body()` で読む
+             - 本文を読む処理は、`Content-Length` が無いか `MAX_REQUEST_BYTES` を超えれば読まずに 400 を返し、`await request.body()` で読む。`POST /api/edits` のみ上限を適用しない（`_write` の `max_bytes` に `None` を指定する）。`_write` は本文を受信する前に `_write_rejection` で形式と送信元を確認し、受け付けない要求の本文を受信しない
+               - 編集・コメント・下書き・送信の処理（`add_edit`・`add_comment`・`save_draft`・`send_comments`）には、`find_claude_md` に `claude_md_finder(root=context.root, state_root=context.state_root, workspace_id=…)` の関数を指定する
              - それ以外のパスは 404 を返す
           4. 処理の関数を `run_in_threadpool` で呼び、返った `Response` を `starlette.responses.Response(content=body, status_code=status, media_type=content_type)` にして `Cache-Control: no-store` を付け、`Response.headers` を重ねて返却する。GET 以外の要求の後は `context.records_cache.discard()` を呼ぶ（`POST {RELOAD_LOG_PATH}` の後はワークスペースを書き換えないため呼ばない）
         unit_tests:
@@ -1012,7 +1013,7 @@ classes:
           type: starlette.responses.Response
           description: 書き換えの通知（`StreamingResponse`）か、500 の問題の応答
         process: |-
-          1. 書き換えのマーカーを作る関数（`workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}` をつないだもの）と、セッションの状態のマーカーを作る関数（`context.state_root` があれば、状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する。無ければ `None`）を決める
+          1. 書き換えのマーカーを作る関数（`workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}|claude-md:{ClaudeMdWatch.signature()}` をつないだもの。`ClaudeMdWatch` は接続ごとに 1 つ作る）と、セッションの状態のマーカーを作る関数（`context.state_root` があれば、状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する。無ければ `None`）を決める
           2. 2 つの関数で `EventBaseline` を作る（ファイルを参照するため `run_in_threadpool` で実行し、終わるまで待つ）
              - `OSError` の場合、見張りのスレッドを起動せずに 500 の問題の応答を返却する（`problem_response`。`detail` は `書き換えの通知を開始できません: {例外}`）
                - `[ERROR]` 比較の起点を読み込めない（`mindstella.serve.events_baseline_failed`。ワークスペースの ID・例外）
@@ -1243,7 +1244,7 @@ constants:
     title: 要求の本文の上限
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: 共通
-    summary: 書き込む要求の本文を読む上限。`Content-Length` がこれを超えたら読まずに 400（非機能要件の「送信の本文の長さ」の根拠）
+    summary: 書き込む要求の本文を読む上限。`Content-Length` がこれを超えたら読まずに 400。`POST /api/edits` には適用しない（非機能要件の「送信の本文の長さ」の根拠）
     value: '131072'
   - name: MAX_AUDIO_BYTES
     title: 音声の本文の上限
@@ -1319,12 +1320,6 @@ constants:
     usecase: 画面で項目を編集して保存する
     summary: GET（読み取り）・POST（追加）と、DELETE `/api/edits/{id}`（取り消し）の頭
     value: '"/api/edits"'
-  - name: RULE_PATH_PREFIX
-    title: ルールの読み取りのパスの先頭
-    container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 画面でルールを参照・編集する
-    summary: 後ろに `rule` の値（`local`・`workspace`）を続けたパスの GET で、直下のルールのファイルを返却する（インターフェース定義『ルールの読み取り』）
-    value: '"/api/rules/"'
   - name: EDITS_SAVE_PATH
     title: まとめて保存のパス
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -1399,6 +1394,15 @@ constants:
     usecase: プレビューを開く
     summary: 書き換えのマーカーに含める `files/` のファイルの拡張子（小文字で比べる）。取り込み先になるテキストだけを持ち、書き出しの間に大きさが変わり続ける動画・音声・画像を含めない（インターフェース定義『書き換えの通知』の制約「監視するファイル」）
     value: (".md", ".markdown", ".txt")
+  - name: CLAUDE_MD_PATH
+    title: 適用されている CLAUDE.md のパス
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: GET で一覧を、後ろに `/{id}` を続けたパスの GET で本文を返却する
+    value: '"/api/claude-md"'
+    refs:
+      - IF-1082-1#
+      - IF-797-1#
 functions:
   - name: check_host
     title: 接続先の確かめ
@@ -1648,7 +1652,6 @@ functions:
     process: |-
       1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の下（入れ子を含む）の全てのファイルと、`files/` の下（入れ子を含む）の拡張子が `WATCHED_FILE_SUFFIXES` のファイルを名前の順に並べる（本文と取り込み先は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
-      3. 末尾に、直下の 2 つのルールのファイル（『workspace_rule.py』の `RULE_FILES` の順）の `{ファイル名}:{リンクに記録された向き先。リンクでなければ空文字}:{st_mtime_ns}:{st_size}` を `|` でつなぐ。更新日時と大きさはリンクの向き先のファイルの値（`Path.stat`）で、ファイルか向き先が無ければ `{ファイル名}:{向き先}:-` にする
     unit_tests:
       - name: test_workspace_signature
         case: 正常
@@ -1668,18 +1671,6 @@ functions:
         condition: '`docs/A-1.html` を持つワークスペース。`parametrize`: `docs/A-1.html` を書き換える / `docs/A-2.html` を追加する'
         expected: どちらも書き換えの前と後でマーカーが違う
         mock: なし
-      - name: test_workspace_signature_when_rules_changed
-        case: 正常
-        summary: 直下のルールのファイルと、リンクの向き先の書き換えでもマーカーが変わる
-        condition: '`parametrize`: 直下の CLAUDE.local.md を追加する / 書き換える / 削除する / CLAUDE.md を通常のファイルからリンクに替える / CLAUDE.md のリンクの向き先を、更新日時と大きさが同じ別のファイルに替える / リンクの向き先のファイルを書き換える / 向き先のファイルを削除する'
-        mock: なし
-        expected: どれも書き換えの前と後でマーカーが違う
-      - name: test_workspace_signature_when_rule_link_removed
-        case: 異常
-        summary: リンクの向き先の取得の途中でルールのファイルが削除されても、例外を送出しない
-        condition: '直下の CLAUDE.md が原本を指すリンク。向き先の取得が `FileNotFoundError` を送出する'
-        mock: '`os.readlink`'
-        expected: 直下の CLAUDE.md が無いワークスペースと同じマーカーを返却する
       - name: test_workspace_signature_with_edits
         case: 正常
         summary: 保存待ちの編集の書き換えでもマーカーが変わる
@@ -1861,7 +1852,7 @@ functions:
         type: bytes
         required: true
         passing: keyword
-        description: 要求の本文（`MAX_REQUEST_BYTES` 以下）
+        description: 要求の本文（`POST /api/edits` 以外は `MAX_REQUEST_BYTES` 以下）
       - name: handle
         type: Callable[[Path, dict[str, object]], dict[str, object] | tuple[dict[str, object], int] | None]
         required: true
@@ -1882,8 +1873,8 @@ functions:
       type: Response
       description: 成功の応答か、問題の応答
     process: |-
-      1. `Content-Type` のメディアタイプが `application/json` でなければ 415 を返す
-      2. `Origin` が合わなければ 403 を返す（`check_origin`）
+      1. `Content-Type` のメディアタイプが `application/json` でなければ 415 を返す（`_write_rejection`）
+      2. `Origin` が合わなければ 403 を返す（`_write_rejection`。`check_origin`）
       3. 本文を UTF-8 の JSON として読む
          - 読めないかオブジェクトでなければ 400 を返す
       4. 書き換えの鍵を取って（`workspace_lock`）`handle` を呼ぶ
@@ -2381,7 +2372,7 @@ functions:
       description: 200 で `save_edits` の本文か、問題の応答（409 は `blocked` を持つ）
     process: |-
       1. `Origin` が合わなければ 403 を返す（`check_origin`）
-      2. 書き換えの鍵を取って（`workspace_lock`）`save_edits` を呼ぶ
+      2. 書き換えの鍵を取って（`workspace_lock`）`save_edits` を呼ぶ（`find_claude_md` に `claude_md_finder` の関数を指定する）
          - `MindmapError` の場合、`error_response` の応答を返す
       3. 200 で本文を返す（書き換えの通知は `stream_events` が書き換えのマーカーの変化で送信する）
     unit_tests:
@@ -2616,61 +2607,6 @@ functions:
         condition: '`parametrize`: `status` が `{status: crashed, last_error: x, waiting: 2, warnings: []}` を返す操作 / 操作が `None`'
         mock: '`SessionAccess.status`'
         expected: '200。本文が操作の応答 / `{status: none, last_error: null, waiting: 0, warnings: [], closed: false}`'
-  - name: rule_response
-    title: ルールの応答
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 画面でルールを参照・編集する
-    scope: public
-    summary: インターフェース定義『ルールの読み取り』の応答を返却する
-    args:
-      - name: root
-        type: Path
-        required: true
-        passing: positional
-        description: 配っているワークスペース（受け取ったフォルダのパス。シンボリックリンクを解決しない）
-      - name: rule
-        type: str
-        required: true
-        passing: positional
-        description: パスの `rule` の値
-    returns:
-      type: Response
-      description: 200 の `{content, path, state, link_to}`
-    process: |-
-      1. `rule` が『workspace_rule.py』の `RULE_TARGETS` に無い場合、ファイルを参照せずに 404 の `problem_response`（`detail` は `知らないルールです: {rule}`）を返却する
-      2. `view_rule(root, RULE_TARGETS[rule])` を JSON にして 200 で返却する（`Cache-Control: no-store`）。書き換えの鍵は取らない
-         - `RuleUnreadableError` の場合、500 の `problem_response`（`detail` はエラーのメッセージ）を返却する
-    callees:
-      - MOD-797-1#functions[view_rule]
-    refs:
-      - IF-797-1#
-    unit_tests:
-      - name: test_rule_response
-        case: 正常
-        summary: 値が指すルールの本文・パス・状態・向き先を返却する
-        condition: '`parametrize`: `local` で直下の CLAUDE.local.md に R1 の表 / `workspace` で直下の CLAUDE.md が原本へのリンク / `local` でどちらも無い'
-        mock: なし
-        expected: '200。`{content: R1 の表, state: file, link_to: null}` / `{content: 原本の中身, state: linked, link_to: 原本のパス}` / `{content: null, state: missing, link_to: null}`。`path` は直下のそのファイルのパスで、ファイルが作られていない'
-      - name: test_rule_response_when_linked_root
-        case: 正常
-        summary: リンクのフォルダで配る場合は、受け取ったフォルダのパスで返却する
-        condition: ワークスペースのフォルダを指すシンボリックリンクを `root` に指定する
-        mock: なし
-        expected: '`path` が `{シンボリックリンクのパス}/CLAUDE.local.md`'
-      - name: test_rule_response_when_unknown
-        case: 異常
-        summary: 知らないルールは 404
-        condition: '`parametrize`: `unknown` / 空文字 / `local/x` / `../CLAUDE.md`'
-        mock: なし
-        expected: 404 の `application/problem+json`。`detail` に受けた値がある
-        exception: 知らないルール
-      - name: test_rule_response_when_unreadable
-        case: 異常
-        summary: 読み込めないファイルは 500
-        condition: 直下に UTF-8 でないバイト列の CLAUDE.local.md
-        mock: なし
-        expected: 500 の `application/problem+json`。`detail` に CLAUDE.local.md のパスがあり、トレースバックを含まない
   - name: session_restart_response
     title: 画面からのセッションの再起動
     kind: 関数
@@ -2850,20 +2786,123 @@ functions:
         condition: '`parametrize`: `reopen` が `{id: ws, reopened: true, closed: false}` を返す操作 / `{id: ws, reopened: false, closed: false}` を返す操作。状態のフォルダに `session.json` が無い'
         mock: '`SessionAccess.reopen`'
         expected: '`context.session_revision.current()` が `1` / `0`。前者は `_session_signature` が返却する関数のマーカーが呼ぶ前と違う'
+  - name: claude_md_list_response
+    title: 適用されている CLAUDE.md の一覧の応答
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: 適用されている CLAUDE.md を検索し、一覧を返却する。書き換えの鍵は取らない
+    refs:
+      - IF-1082-1#
+    args:
+      - name: context
+        type: ServeContext
+        required: true
+        passing: positional
+        description: 配信の文脈
+    returns:
+      type: Response
+      description: 200 の `{files}`。本文を含まない
+    process: |-
+      1. `claude_md_finder` で検索し、`with_git_tracked` で Git の管理を判定する
+      2. `claude_md_record` の並びを JSON にして 200 で返却する（`Cache-Control: no-store`）
+    callees:
+      - MOD-1082-1#functions[claude_md_finder]
+      - MOD-1082-1#functions[with_git_tracked]
+      - MOD-1082-1#functions[claude_md_record]
+    unit_tests:
+      - name: test_claude_md_list_response
+        case: 正常
+        summary: 検索の一覧を返却し、本文を含めない
+        condition: 上のフォルダの CLAUDE.md と、直下の CLAUDE.local.md を持つワークスペース。書き換えの鍵を先に取っておく
+        mock: '`MANAGED_FILE`・`HOME`'
+        expected: 200 で `files` が検索と同じ順。応答に本文の文字列が無い
+  - name: claude_md_response
+    title: CLAUDE.md の本文の応答
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: 一覧の 1 件と本文を返却する。書き換えの鍵は取らない
+    refs:
+      - IF-797-1#
+    args:
+      - name: context
+        type: ServeContext
+        required: true
+        passing: positional
+        description: 配信の文脈
+      - name: file_id
+        type: str
+        required: true
+        passing: positional
+        description: パスの `id` の値
+    returns:
+      type: Response
+      description: 200 の `{file, content}`。`missing`・`unreadable` は `content` が `None`
+    process: |-
+      1. 検索し直し、`id` が一致する 1 件を取得する。指定された値からパスを組み立てない
+         - 無い場合、404 の `problem_response`（`detail` にパスを含めない）を返却する
+      2. その 1 件のみ `with_git_tracked` で判定し、`claude_md_record` と `text` を 200 で返却する（`Cache-Control: no-store`）
+    callees:
+      - MOD-1082-1#functions[claude_md_finder]
+      - MOD-1082-1#functions[with_git_tracked]
+      - MOD-1082-1#functions[claude_md_record]
+    unit_tests:
+      - name: test_claude_md_response
+        case: 正常
+        summary: ID が指すファイルの本文を返却する
+        condition: '`parametrize`: `workspace` で原本へのリンク / 上のフォルダの CLAUDE.md の ID / `local` で無い / UTF-8 でない上のフォルダの CLAUDE.md の ID'
+        mock: '`MANAGED_FILE`・`HOME`'
+        expected: 200 で `content` が 原本の中身 / その本文 / `null` / `null`、`file.status` が `ok` / `ok` / `missing` / `unreadable`
+      - name: test_claude_md_response_when_unknown
+        case: 異常
+        summary: 一覧に無い ID は 404
+        condition: '`parametrize`: `0123456789ab` / 空文字 / `local/x` / `../CLAUDE.md`'
+        mock: '`MANAGED_FILE`・`HOME`'
+        expected: 404 の `application/problem+json` で、`detail` にファイルのパスが無い
+        exception: 一覧に無い
+  - name: _write_rejection
+    title: 書き込む要求の形式と送信元の確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 共通
+    scope: internal
+    summary: '`Content-Type` と `Origin` を確認し、受け付けない場合の応答を返却する。本文を受信する前の確認と `write_response` が使用する'
+    args:
+      - name: context
+        type: ServeContext
+        required: true
+        passing: positional
+        description: 配信の文脈
+      - name: content_type
+        type: str | None
+        required: true
+        passing: keyword
+        description: '`Content-Type`'
+      - name: origin
+        type: str | None
+        required: true
+        passing: keyword
+        description: '`Origin`'
+    returns:
+      type: Response | None
+      description: 415 か 403 の問題の応答。受け付ける場合は `None`
 notes:
   プリセットの保存: 定数 `PRESETS_PATH = "/api/presets"` を足し、`_post` で `PRESETS_PATH` の要求を `_write(request, context, create_preset_from_preview, HTTPStatus.CREATED)` へ振り分ける（『画面からのプリセットの作成』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめる）。`error_response` は `PresetNameTakenError` を 409 にする（`detail` はエラーのメッセージ。重なった名前を含む）。`config.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と記録の取得の保持した応答の破棄は既存の経路のまま動く。結合テストはインターフェース定義『画面からのプリセットの作成』の `tests/integration/server/test_preset_create_endpoint.py` が確かめる
   お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する
-  ルールの書き換えの通知: 保存の `POST {EDITS_SAVE_PATH}` の応答は `save_edits` の返り値のまま（`local_rule` を含む）。直下のルールのファイルの書き換えは `workspace_signature` の 3. で書き換えの通知に含め、変更の検知は比べない。結合テストはインターフェース定義『ルールの読み取り』の `tests/integration/server/test_workspace_rule_read.py` が確かめる
+  ルールの書き換えの通知: '保存の `POST {EDITS_SAVE_PATH}` の応答は `save_edits` の返り値のまま（`claude_md` を含む）。適用されている CLAUDE.md の書き換えは、`_stream` のマーカーに加える `ClaudeMdWatch.signature()`（モジュール構成『[claude_md.py](id:MOD-1082-1)』）で書き換えの通知に含め、変更の検知は比べない。単体テスト `test_stream_when_claude_md_changed`（通知を受け取っている間に、`parametrize`: 上のフォルダの CLAUDE.md を書き換える / `session.json` の `claude_config_dir` を変える。`event: changed` を受け取る）・`test_write_when_edit_large`（`parametrize`: 128 KiB を超える本文の `POST /api/edits` / 同じ本文の `POST /api/comments` / 形式の違う `POST /api/edits`。201 / 400 / 本文を受信せずに 415）を追加する'
   再利用と新規作成の判定（テキストの配信）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_typed_problem`（`type` を持つ問題の応答） | problem・type・about:blank | `problem_response`（`type` は常に `about:blank`）・api.py の問題の応答 | 別途新規作成する。`problem_response` の本文を作り、`type` だけを置き換える。`problem_response` に引数を足すと、呼ぶ側の全てに関わらない引数が増える |
     | `_TEXT_NOT_FOUND_TYPE`・`_TEXT_NOT_TEXT_TYPE`（404 の `type` の値） | type・urn・problem | 無し | 別途新規作成する。テキストの配信の 404 の理由を分ける値（`urn:mindstella:problem:file-not-found`・`urn:mindstella:problem:not-text`） |
-  受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。`rule_response` にも `context.given_root or context.root` を指定する（インターフェース定義『記録の取得』『ルールの読み取り』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）を追加する'
+  受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。CLAUDE.md の検索は、Claude Code の作業フォルダと同じ `context.root` を起点にし、`given_root` を使用しない（インターフェース定義『記録の取得』『適用されている CLAUDE.md の一覧』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）を追加する'
   再利用と新規作成の判定（直コミットの可否の応答）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `commit_check_response` | external・uncommittable・response | `records_response`・`rule_response` | 別に新規作成する。応答の中身と失敗のステータスが違う |
+    | `commit_check_response` | external・uncommittable・response | `records_response`・`claude_md_response` | 別に新規作成する。応答の中身と失敗のステータスが違う |
     | `_commit_check_id_of` | `_id_of`・path | `_seen_thread_id_of`（既読のパスからスレッドの ID を引く） | 別に新規作成する。パスの形と ID の種類が違う。同じ見た目のコードは 2 か所目 |
     | 重なった組み立ての 1 回化 | 同時・generation | `RecordsCache` の捨てた回数の比較 | 既存を広げる。実行の 1 回化は『single_flight.py』を使用する |
   再利用と新規作成の判定（隔てた起動のフック）: |-
@@ -2892,6 +2931,12 @@ notes:
     | `EventBaseline` | baseline・起点・snapshot・signature | 『変更の検知』の `Snapshot`（記録の中身と Git の先頭の commit を持つ） | 別に新規作成する。`Snapshot` は項目の差分を求めるための中身で、通知はマーカーの一致のみを比べる |
 
     <!-- /table -->
+  再利用と新規作成の判定（CLAUDE_mdの配信）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `claude_md_list_response`・`claude_md_response`・`CLAUDE_MD_PATH` | rule・response・PATH | `rule_response`・`RULE_PATH_PREFIX`（直下の 2 つのファイル） | 既存を置き換える。対象の決め方が検索に変わり、応答の構造と失敗のステータスが違う |
+    | `_write_rejection` | content_type・origin・415・403 | `write_response` の手順 1・2 | 既存から切り出し、本文を受信する前の確認と共有する。本文の上限の無い要求で、受け付けない要求の本文を受信しないため |
+    | `_write` の `max_bytes` | MAX_REQUEST_BYTES・上限 | `_write` の中の `MAX_REQUEST_BYTES` の比較 | 既存を広げる |
 refs:
   - IF-652-1#
   - IF-937-1#

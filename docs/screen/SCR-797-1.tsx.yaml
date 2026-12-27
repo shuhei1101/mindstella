@@ -1,10 +1,10 @@
 id: SCR-797-1
 title: CLAUDE.md のペイン
-screen: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
+screen: frontend/src/features/settings/claude-md/claude-md-panel.tsx
 impl_files:
-  - frontend/src/features/settings/workspace-rule/components/workspace-rule-field.tsx
-  - frontend/src/features/settings/workspace-rule/use-workspace-rule.ts
-  - frontend/src/features/settings/workspace-rule/components/claude-md-info.tsx
+  - frontend/src/features/settings/claude-md/components/claude-md-field.tsx
+  - frontend/src/features/settings/claude-md/use-claude-md-file.ts
+  - frontend/src/features/settings/claude-md/components/claude-md-info.tsx
 screen_type: edit
 leave_guard: unsaved
 elements:

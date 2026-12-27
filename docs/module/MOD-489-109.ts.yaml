@@ -154,7 +154,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `targetLabel` | `CLAUDE.md`・`WORKSPACE_RULE_TARGET`・`label` | 保存待ちのパネル（『pending-edits-panel』）の行の組み立て | 別途新規作成する。保存待ちの行の種類・ID・タイトルを返却する役割で、出力が違う |
-    | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-workspace-rule』のモックの `RuleKey` | 既存を広げる。向け先・ファイル名・呼び名の対応を 1 つの表にまとめ、URL・見出し・保存待ちの行で共有する |
+    | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-claude-md-file』のモックの `RuleKey` | 既存を広げる。向け先・ファイル名・呼び名の対応を 1 つの表にまとめ、URL・見出し・保存待ちの行で共有する |
     | `RULE_KEYS` | rule・keys・一覧 | このファイルの `RULES` | 別途新規作成する。`Object.keys` は文字列の並びを返却するため、`RuleKey` の並びへの変換を 1 か所にまとめる |
-    | `ruleKeyOf` | rule・key・target | 『use-workspace-rule』のモックの `ruleKeyOf`（URL の値から求める） | 別途新規作成し、モックの関数は削除する。URL の値は『preview-search』の検証で `RuleKey` になるため、変換が要るのは向けた先からの 1 方向のみ |
+    | `ruleKeyOf` | rule・key・target | 『use-claude-md-file』のモックの `ruleKeyOf`（URL の値から求める） | 別途新規作成し、モックの関数は削除する。URL の値は『preview-search』の検証で `RuleKey` になるため、変換が要るのは向けた先からの 1 方向のみ |
 visibility: internal
