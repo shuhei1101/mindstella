@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T08:00:35.222395+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: 最初に、動かせない場合の通知先と文言をユーザーへ確認する
+    status: done
+    note: 動かせない場合の通知先と文言・やり直しの回数・書きかけの文の扱いは、推奨案で記載している。レビューの合格の後にユーザーへ確認する
+    updated_by: planner
+    updated_at: '2026-12-27T08:14:34.612835+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の見た目を変更しないため対象外（判定フローチャート『モック要否』）
