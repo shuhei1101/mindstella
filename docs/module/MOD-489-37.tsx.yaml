@@ -61,7 +61,6 @@ components:
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  ローカルルールの行: '`describeTarget` は `target` が `LOCAL_RULE_TARGET` のとき、種類・タイトルを『edits』の `RULES.local` の「ローカルルール」「CLAUDE.local.md」にした行にする。ワークスペースルールは編集を溜めないため、行を持たない。単体テスト `test_pending_edits_panel_when_local_rule`（ローカルルールの編集の行が「ローカルルール」「CLAUDE.local.md」で出る）を追加する'
   Esc で閉じる: 'パネルの `onKeyDown` を削除し、`useEscapeLayer({layer: "left", onEscape: onClose})`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする'
   閉じた後のフォーカス: 部品『左のパネル』の `opener` に `pending` を指定する
   取り消した後のフォーカス: |-
@@ -79,4 +78,5 @@ notes:
     | --- | --- | --- | --- |
     | `cancelButton`（内部の関数） | 取り消すボタン・行のボタン・pe-row・次の行 | このファイルの知らせの行の `querySelector("button")`（行の最初のボタンを検索する）、『focus-targets』の検索の関数（パネルを閉じた後に移す要素） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。知らせの行の検索を置き換え、2 か所で使用する。パネルの中のみで使用するため、このファイルの内部に配置する |
     | 取り消した後の移動 | 次の行・after・useSingleFlight・削除した後 | 『detail-comments』の削除した後の移動（`flight.run` の `after` で移す） | 別に新規作成する（同フローチャートの q4 が NO）。`useSingleFlight` は既存を使用する |
+  CLAUDE_md の行: '`describeTarget` は `target` が CLAUDE.md（『edits』の `isClaudeMdTarget`）のとき、種類を適用範囲の表示名（`targetScopeOf`。一覧に無ければ「CLAUDE.md」）、タイトルをファイル名（`targetNameOf`）と直上のフォルダ名（`targetFolderOf`）にした行にする。一覧に無い場合、見出しは押せない文字にし、「取り消す」は使用できるままにする。単体テスト `test_pending_edits_panel_when_claude_md`（`parametrize`: `local-rule` / 上のフォルダの `claude-md:` / 一覧に無い `claude-md:/x/rules.md`。「ワークスペース」と「CLAUDE.local.md」/ 「上のフォルダ」と「CLAUDE.md」とフォルダ名 / 「CLAUDE.md」と「rules.md」で見出しがボタンでなく、「取り消す」が使用できる）を追加する'
 visibility: internal

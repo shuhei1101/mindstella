@@ -21,9 +21,6 @@ enums:
       - value: filter
         title: 絞り込み
         description: 絞り込みのドロワーを開くボタン
-      - value: rule
-        title: ルール
-        description: ローカルCLAUDE.md のペインを開くボタン
 functions:
   - name: openerButton
     title: パネルを開くボタンの検索
@@ -190,6 +187,27 @@ functions:
         condition: '左のパネルと右のパネルに `h2` がある。`parametrize`: 右のパネルが `data-raised` を持ち、本文にも `h2` がある / 右のパネルが `data-raised` を持たない'
         mock: なし
         expected: 右のパネルの最初の `h2` / `null`
+  - name: claudeMdOpener
+    title: CLAUDE.md の行の検索
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 「CLAUDE.md」タブの一覧の `[data-claude-md="{id}"]`（`CSS.escape` でエスケープする）を返却する。一覧が画面に無ければ、トップバーの「CLAUDE.md」のタブ（`[data-tab="claude-md"]`）を返却する
+    args:
+      - name: id
+        type: string
+        required: true
+        description: 一覧の `id`
+    returns:
+      type: HTMLElement | null
+      description: 行かタブ。どちらも無ければ `null`
+    unit_tests:
+      - name: test_claude_md_opener
+        case: 正常
+        summary: 一覧の行を優先し、無ければタブを返却する
+        condition: '`parametrize`: 行とタブがある / タブのみ / どちらも無い'
+        mock: なし
+        expected: 行 / タブ / `null`
 notes:
   単体テスト: 同じフォルダの `focus-targets.test.ts` に配置する（knowledge の規約『フォルダ構成』）
   検索に使用する属性: トップバーのボタンの読み上げの名前は件数と未読で変わるため、名前では検索しない。フォーカスを移す要素に既に使用している `data-focus` に統一し、『topbar』と『list-screen』が付ける
@@ -197,6 +215,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `markFocusReturned` | フォーカスの記録・再び出さない・returned・escapedOn | このファイルの `focusReturned`（移してから記録する）、『tooltips』の内部の変数 `escapedOn`（ボタンのツールチップのみの記録） | 既存を広げる（同フローチャートの q3 が YES）。「フォーカスが離れるまでツールチップを出さない要素」という同じ記録を使用し、フォーカスを移さない場合の関数を追加する |
+    | `claudeMdOpener` | opener・data-claude-md・行・タブ | このファイルの `listedItem`（記録の項目の行・カード）・`openerButton`（トップバーのボタン） | 別に新規作成する。検索する属性と、行が無い場合にタブへ移す規則が違う |
     | `raisedPanelHeading` | 右のパネルの見出し・heading・data-raised | このファイルの `leftPanelHeading`（左のパネルの見出しを検索する） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q4 が NO）。対象のパネルと、前に出しているかの条件が異なる |
     | `openerButton`・`OpenerName` | トップバーのボタン・開いたボタン・opener・RULE_BUTTON_SELECTOR・data-focus | 『claude-md-panel』の `RULE_BUTTON_SELECTOR`（読み上げの名前で検索する） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES。共通の配置先へ移して全ての種類のボタンに対応させ、`RULE_BUTTON_SELECTOR` は削除する） |
     | `leftPanelHeading`・`addItemButton` | 見出し・左のパネル・項目追加・heading・onAdd | 各パネルが内部に持つ見出しの `ref` | 別に新規作成する（同フローチャートの q2 が NO）。パネルの外から見出しとボタンを検索する処理が無い |

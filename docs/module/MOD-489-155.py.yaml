@@ -724,3 +724,6 @@ functions:
         condition: 編集できないファイルか、同じ実体への編集が別の向け先で溜まっている
         message: パスと理由
 visibility: internal
+notes:
+  スキーマの変更: '`schemas/edits.schema.json` の編集に、任意のキー `file`（`real_path` を持つオブジェクト。ER 図『ワークスペース』の `edits.yaml`）を追加する。キーの無い今の `edits.yaml` はそのまま読み込めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` の `edits.schema.json` の行を、変更後のハッシュと理由に変更する。`list_edits` は `file` を返却しない'
+  再利用と新規作成の判定: 新規作成するのは `_check_claude_md_edit`。探した単語は local_rule・writable・conflict・find_item。同じ役割の `_check_local_rule` は、対象が直下の 1 つのファイルのみで、編集の可否と実体の重なりを確認しないため置き換える

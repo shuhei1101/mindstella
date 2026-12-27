@@ -120,7 +120,7 @@ functions:
         expected: どれも登録した処理が 1 回呼ばれる
       - name: test_use_escape_close_when_rule_raised
         case: 正常
-        summary: 左のパネルから開いたCLAUDE.md のペインが前にある間は、何も閉じない
+        summary: 左のパネルから開いた CLAUDE.md のペインが前にある間は、何も閉じない
         condition: '左のレイヤーのみを登録し、`ruleShown` を真にして Esc を押す。`parametrize`: 幅 1440・`raised` と `overlapsLeft` が真・`front` が `detail` / 幅 1440・`raised` と `overlapsLeft` が真・`front` が `left` / 幅 900・`raised` と `overlapsLeft` が真・`front` が `left` / 幅 1440・`overlapsLeft` のみが真・`front` が `detail`'
         mock: '`window.innerWidth`・`onEscape`（`vi.fn`）'
         expected: 呼ばれず `defaultPrevented` も偽 / 左が 1 回 / 呼ばれず `defaultPrevented` も偽 / 左が 1 回
