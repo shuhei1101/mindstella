@@ -210,7 +210,7 @@ tables:
         title: 応答の途中か
         type: boolean
         not_null: true
-        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ
+        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ。その間に常駐サーバーが再起動した場合は、UserPromptSubmit が届くまで、応答していないものとして扱う
       - name: pending_write
         title: 待っている書き込みがあるか
         type: boolean
@@ -491,7 +491,7 @@ tables:
       - name: last_input.claude_session_id
         title: 入力した会話
         type: string | null
-        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`）は、`last_input` を `null`、`not_taken.count` を 0 として扱う
+        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input.sends`・`last_input.interrupted`・`not_taken.count`・`notifications` は維持する
       - name: last_input.sends
         title: 入力した時点の取り込んでいない送信
         type: array
@@ -520,17 +520,22 @@ tables:
         title: 通知が届いたか
         type: boolean
         not_null: true
-        description: 入力した通知が、会話の記録に入ったか。偽の間は、上限なしで入力をやり直す
+        description: 入力した通知が、会話の記録に入ったか。偽の間は、上限なしで入力をやり直す。ただし、`last_input.interrupted` が真の場合と、`not_taken.count` が上限の回数に達した場合は、この値より先に判定し、やり直さない
       - name: last_input.interrupted
         title: 利用者が割り込みで止めたか
         type: boolean
         not_null: true
-        description: 通知が届いた後の応答を、利用者が割り込みで止めたか（Interrupt のフックが届いた場合のみ真）。真の間は、新しい送信が届くまで、入力のやり直しと通知をしない
+        description: 通知が届いた後の応答を、利用者が割り込みで止めたか（Interrupt のフックが届いた場合のみ真）。真の間は、新しい送信が届くまで、入力のやり直しと通知をしない。偽に戻すのは、新しい送信が届いた場合のみ
+      - name: not_taken
+        title: 取り込まれなかった入力
+        type: object
+        not_null: true
+        description: 通知が届いても、取り込んでいない送信が残った入力の記録
       - name: not_taken.count
         title: 取り込まれなかった回数
         type: number
         not_null: true
-        description: 通知が届いて応答が終わっても、取り込まれなかった回数。新しい送信が届いたら 0 に戻す
+        description: 通知が届いて応答が終わっても、取り込まれなかった回数。0 に戻すのは、新しい送信が届いた場合のみ（取り込んでいない送信が無くなった場合は、ファイルごと削除する）
         example: '1'
       - name: notifications
         title: 動かせないことの通知
