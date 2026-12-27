@@ -1,0 +1,6 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: changed
+    detail: 一覧の高さに収まらない件数の結果と絞り込みの候補を上下の矢印で選択しても、選択中の行が見え、検索の言葉を変えた後も先頭の行が見える正常シナリオを追加する
+    depends_on: []
