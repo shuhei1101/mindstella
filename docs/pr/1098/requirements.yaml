@@ -56,6 +56,9 @@ scope_out:
   - item: 過去に書き換わった session.json の自動の復旧
     reason: 発生した 1 件は手動で復旧済みであり、修正の後は同じ書き換えが発生しないため対応しない
     plan: none
+  - item: tests/unit/scripts/test_commands.py の import の並びの修正
+    reason: 'TP-489-1 の lint で ruff の違反になるが、PR #1082 で develop に入った記載で、今回の要望に含まれない。develop の lint を修正する #1089 と同じ事象のため、新規に起票しない'
+    plan: '#1089'
 docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
