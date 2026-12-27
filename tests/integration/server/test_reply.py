@@ -379,8 +379,8 @@ def test_normal_when_feedback_given(
         "reply",
         workspace=str(root),
         items=[
-            {"id": "TH-1", "body": "登録しました", "feedback": {"status": "registered", "tasks": ["T-1"]}},
-            {"id": "TH-2", "body": "確認しました"},
+            {"id": "TH-1", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": {"status": "registered", "tasks": ["T-1"]}},
+            {"id": "TH-2", "body": "確認しました", "summary": "指摘の登録の相談"},
         ],
     )
     # 検証
@@ -412,8 +412,8 @@ def test_normal_when_feedback_check_disabled(
         "reply",
         workspace=str(root),
         items=[
-            {"id": "TH-1", "body": "確認しました"},
-            {"id": "TH-2", "body": "確認しました", "feedback": {"status": "none"}},
+            {"id": "TH-1", "body": "確認しました", "summary": "指摘の登録の相談"},
+            {"id": "TH-2", "body": "確認しました", "summary": "指摘の登録の相談", "feedback": {"status": "none"}},
         ],
     )
     # 検証
@@ -446,8 +446,8 @@ def test_error_when_feedback_task_not_found(
         "reply",
         workspace=str(root),
         items=[
-            {"id": "TH-1", "body": "登録しました", "feedback": {"status": "registered", "tasks": ["T-1", "T-9"]}},
-            {"id": "TH-2", "body": "登録しました", "feedback": {"status": "registered", "tasks": ["T-1"]}},
+            {"id": "TH-1", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": {"status": "registered", "tasks": ["T-1", "T-9"]}},
+            {"id": "TH-2", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": {"status": "registered", "tasks": ["T-1"]}},
         ],
     )
     # 検証
@@ -477,7 +477,7 @@ def test_error_when_feedback_target_missing(
     before = threads_path(root).read_bytes()
     # 実行
     result = call_tool(
-        "reply", workspace=str(root), items=[{"id": "TH-1", "body": "見ました", "feedback": {"status": "none"}}]
+        "reply", workspace=str(root), items=[{"id": "TH-1", "body": "見ました", "summary": "指摘の登録の相談", "feedback": {"status": "none"}}]
     )
     # 検証
     assert "thread" in only_error(result)
@@ -509,7 +509,7 @@ def test_error_when_feedback_invalid(
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("reply", workspace=str(root), items=[{"id": "TH-1", "body": "登録しました", "feedback": feedback}])
+    result = call_tool("reply", workspace=str(root), items=[{"id": "TH-1", "body": "登録しました", "summary": "指摘の登録の相談", "feedback": feedback}])
     # 検証
     assert only_error(result).startswith("引数の誤り: feedback")
     assert threads_path(root).read_bytes() == before

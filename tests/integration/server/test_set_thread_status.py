@@ -80,6 +80,7 @@ def test_normal(
         "kept": False,
         "taken": [],
         "published": False,
+        "feedback_pending": False,
     }
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "closed"

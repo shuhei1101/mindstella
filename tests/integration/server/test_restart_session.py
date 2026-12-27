@@ -713,14 +713,14 @@ def _claude_md_link_of(world: SessionWorld, claude_session_id: str) -> object:
 
 def test_normal_when_workspace_rule_linked(session_world: SessionWorld) -> None:
     """前のセッションを止めた後、起動する前に、CLAUDE.md を原本へのリンクとして配置する（正常系）。"""
-    # 準備: 起動した後に、端末の設定へ原本の場所を記載する
+    # 準備: 起動した後に原本を配置し、起動時にはリンクを配置させない
     world = session_world
+    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
     world.start()
     workspace_id, session_id, first_claude = _running(world)
     folder = world.folder()
     (folder / LOCAL_RULE_FILE).write_text("- 決まり\n", encoding="utf-8")
     original = write_original(world.root / "repository")
-    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
     # 実行
     status, body = _restart(world, workspace_id, session_id)
     second_claude = _restarted(world, workspace_id, first_claude)
@@ -738,12 +738,12 @@ def test_normal_when_workspace_rule_not_linkable(session_world: SessionWorld) ->
     """CLAUDE.md が利用者のファイルなら、変更せずに再起動を続け、ログに記録する（正常系）。"""
     # 準備
     world = session_world
+    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
     server = world.start()
     workspace_id, session_id, first_claude = _running(world)
     claude_md = world.folder() / WORKSPACE_RULE_FILE
     claude_md.write_text("# 家計簿アプリ\n", encoding="utf-8")
     original = write_original(world.root / "repository")
-    world.write_home_settings(f"repository:\n  path: {world.root}/repository\n")
     # 実行
     status, body = _restart(world, workspace_id, session_id)
     _restarted(world, workspace_id, first_claude)

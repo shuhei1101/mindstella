@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 
+from .story_settle_helpers import STORY_TIMEOUT_MS
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
-# 部品設計の状態
+# 部品設計の状態（何も描かない OnePage は、描くまで待つ fixture を使用できないため test_one_page で確認する）
 STATES = (
     "shared-listpager--middle",
     "shared-listpager--first",
@@ -19,7 +22,6 @@ STATES = (
     "shared-listpager--changed-omitted",
     "shared-listpager--many",
     "shared-listpager--over-limit",
-    "shared-listpager--one-page",
     "shared-listpager--compact",
     "shared-listpager--compact-many",
     "shared-listpager--narrow-area",
@@ -161,16 +163,19 @@ def test_over_limit(open_story: OpenStory) -> None:
     # 検証
     expect(nav.get_by_role("status")).to_have_text("12,345 件中 6,101〜6,150 件")
     expect(nav.get_by_role("button", name="123 ページ（変更あり）")).to_have_attribute("aria-current", "page")
-    expect(nav.get_by_role("img")).to_have_count(2)
+    expect(nav.get_by_role("img", name=re.compile("ページに変更あり$"))).to_have_count(2)
     assert cast("object", nav.evaluate(FITS_JS)) is True
 
 
-def test_one_page(open_story: OpenStory) -> None:
+def test_one_page(page: Page, page_errors: list[str], storybook_react_url: str) -> None:
     """50 件で 1 ページに収まる場合は何も出さない（正常系）。"""
     # 準備・実行
-    page = open_story("shared-listpager--one-page")
-    # 検証
-    expect(page.locator("#storybook-root")).to_be_empty()
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-listpager--one-page&viewMode=story", timeout=STORY_TIMEOUT_MS)
+    # 検証（ストーリーを描き終えても、テーマの style のほかに要素が無い）
+    expect(page.locator("body.sb-show-main")).to_be_attached(timeout=STORY_TIMEOUT_MS)
+    expect(page.locator("#storybook-root > style").first).to_be_attached(timeout=STORY_TIMEOUT_MS)
+    expect(page.locator("#storybook-root > :not(style)")).to_have_count(0)
+    assert page_errors == []
 
 
 def test_compact(open_story: OpenStory) -> None:

@@ -1124,10 +1124,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 12, "call", True),
         ("v0.14.0", 13, "call", True),
         ("v0.14.0", 14, "call", True),
-        ("v0.14.0", 15, "map_values", False),
-        ("v0.14.0", 16, "map_values", False),
-        ("v0.14.0", 17, "map_values", False),
-        ("v0.14.0", 18, "map_values", False),
+        *RULE_STEP_ROWS,
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"

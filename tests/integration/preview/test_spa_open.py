@@ -4446,7 +4446,10 @@ def test_normal_when_workspace_rule_opened_from_comment(
     expect(page).to_have_url(re.compile(r"rule=local"))
     expect(pane.locator(".md")).to_contain_text("資料には出典を書く")
     expect(pane.get_by_role("button", name="編集する")).to_be_visible()
+    # 実行（コメントの一覧を閉じ、ペインのコメントのタブを開く）
+    page.get_by_role("button", name="コメントの一覧を閉じる").click()
     pane.get_by_role("button", name="コメント", exact=True).click()
+    # 検証
     expect(pane.get_by_text("レビュー中のコメントはありません。")).to_be_visible()
     # 実行（rule を受け付けない値にして開く）
     open_spa(page, url, "?tab=decisions&rule=1")
@@ -4485,13 +4488,14 @@ OLD_RECORDING_TEXT = "図を先に置く"
 
 def _assert_transcribed_in_band(page: Page, root: Path, _rule: str) -> None:
     """行き先が無い録音の帯で文字起こしし、結果とコピーのボタンを帯に出して、書き込みを追加しないことを確認する。"""
-    header = page.get_by_role("banner")
-    expect(header).to_contain_text("を入れる入力欄がありません", timeout=VOICE_TIMEOUT_MS)
-    expect(header.get_by_role("button", name="破棄", exact=True)).to_be_visible()
-    expect(header.get_by_role("button", name="入力欄を開く")).to_have_count(0)
-    header.get_by_role("button", name="文字起こし", exact=True).click()
-    expect(header).to_contain_text(OLD_RECORDING_TEXT, timeout=VOICE_TIMEOUT_MS)
-    expect(header.get_by_role("button", name="文字起こしの結果をコピー")).to_be_visible()
+    band = page.get_by_role("status").filter(has_text="を入れる入力欄がありません").locator("xpath=..")
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    expect(band.get_by_role("button", name="破棄", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="入力欄を開く")).to_have_count(0)
+    band.get_by_role("button", name="文字起こし", exact=True).click()
+    result = page.get_by_role("status").filter(has_text="残っていた録音を文字起こししました。").locator("xpath=..")
+    expect(result).to_contain_text(OLD_RECORDING_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(result.get_by_role("button", name="文字起こしの結果をコピー")).to_be_visible()
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
@@ -4591,8 +4595,8 @@ def test_normal_when_page_turned(page: Page, write_preview: WritePreview, make_i
         pytest.param("tab=research&page=0", {}, TABLE_ROWS, 50, "R-1", id="zero"),
         pytest.param("tab=research&page=x", {}, TABLE_ROWS, 50, "R-1", id="not-number"),
         pytest.param("tab=research&page.完了=2", {}, TABLE_ROWS, 50, "R-1", id="column-in-table"),
-        pytest.param("tab=tasks&page.無い状態=2", {}, "main [data-key]", 1, "T-1", id="unknown-status"),
-        pytest.param("tab=tasks&page=2", {}, "main [data-key]", 1, "T-1", id="page-in-board"),
+        pytest.param("tab=tasks&page.無い状態=2", {}, "main .mdmark-view-column [data-card]", 1, "T-1", id="unknown-status"),
+        pytest.param("tab=tasks&page=2", {}, "main .mdmark-view-column [data-card]", 1, "T-1", id="page-in-board"),
         pytest.param("page=2", {}, "#tile-open", 1, "", id="overview"),
     ],
 )

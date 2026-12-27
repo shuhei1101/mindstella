@@ -873,6 +873,8 @@ def _start_with_repository(world: SessionWorld) -> Path:
 def _closed_workspace(world: SessionWorld) -> Path:
     """記録があり、開いていないワークスペースを作り、そのフォルダを返却する。"""
     workspace_id = as_str(world.create_workspace()["id"])
+    closed_status, closed = world.api("POST", f"/workspaces/{workspace_id}/close")
+    assert closed_status == 200, closed
     status, body = world.api("DELETE", f"/workspaces/{workspace_id}")
     assert status == 200, body
     return world.folder()

@@ -65,8 +65,6 @@ def write_tasks(root: Path, *task_ids: str) -> None:
             "task_type": "作業",
             "status": "保留",
             "reason": "利用者の確認を待っている",
-            "created": "2026-10-12T00:00:00+00:00",
-            "updated": "2026-10-12T00:00:00+00:00",
         }
         for task_id in task_ids
     ]
