@@ -368,6 +368,38 @@ def test_to_workspace_rule(open_story: OpenStory) -> None:
     assert cast("object", page.evaluate(NO_PAGE_SCROLL_JS)) is True
 
 
+def test_to_local_rule(open_story: OpenStory) -> None:
+    """CLAUDE.local.md へ向けたスレッド。2 行目の向けた先に「CLAUDE.local.md」のみを出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadrow--to-local-rule")
+    # 検証
+    assert page.inner_text(f"{LINE2} [data-part=target]") == "CLAUDE.local.md"
+
+
+def test_to_ancestor_claude_md(open_story: OpenStory) -> None:
+    """上のフォルダの CLAUDE.md へ向けたスレッド。向けた先に「CLAUDE.md」と、直上のフォルダ名「video_creation」を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadrow--to-ancestor-claude-md")
+    # 検証
+    assert page.inner_text(f"{LINE2} [data-part=target]") == "CLAUDE.md video_creation"
+
+
+def test_to_long_folder_claude_md(open_story: OpenStory) -> None:
+    """直上のフォルダ名が長い。向けた先を 1 行で省略し、書き手と日時を残して、全文を `title` に持たせる（正常系）。"""
+    # 準備
+    page = open_story("comments-threadrow--to-long-folder-claude-md")
+    target = page.locator(f"{LINE2} [data-part=target]")
+    # 実行
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    # 検証
+    expect(target).to_have_attribute("title", re.compile(r"^CLAUDE\.md \S{246}$"))
+    assert cast("object", target.evaluate("(element) => element.scrollWidth > element.clientWidth && element.getClientRects().length === 1")) is True
+    expect(page.locator(f"{LINE2} [data-part=author]")).to_be_in_viewport(ratio=1)
+    expect(page.locator(f"{LINE2} time")).to_be_in_viewport(ratio=1)
+    assert cast("object", page.evaluate(NO_PAGE_SCROLL_JS)) is True
+
+
 # 2 行目に出す保持中のマーカーとレビュー中のマーカー
 KEEP = f"{LINE2} [data-part=keep]"
 PENDING = f"{LINE2} [data-part=pending]"

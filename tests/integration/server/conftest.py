@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from .http_helpers import EventStream
-from .register_helpers import BASHRC_USER_LINE, LockFiles, RegisterSandbox
+from .register_helpers import BASHRC_USER_LINE, RegisterSandbox
 from .transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port, override_sitecustomize
 
 if TYPE_CHECKING:
@@ -34,9 +34,6 @@ OLD_PYTHON_NAMES = ("python3.8", "python3.9", "python3.10", "python3.11")
 
 # 読み取りだけにするフォルダの権限
 READ_ONLY_MODE = 0o500
-
-# 書き込みの権限を解除したファイルの権限
-READ_ONLY_FILE_MODE = 0o400
 
 
 @pytest.fixture
@@ -190,23 +187,3 @@ def register_sandbox(tmp_path: Path) -> RegisterSandbox:
     return RegisterSandbox(
         root=tmp_path, home=home, tools_dir=tools_dir, records_dir=records_dir
     )
-
-
-@pytest.fixture
-def lock_files() -> Iterator[LockFiles]:
-    """ファイルを読み取りだけにする関数を返却し、テストの後で元に戻す。"""
-    # 権限を解除しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
-    if sys.platform == "win32" or os.geteuid() == 0:
-        pytest.skip("書き込みの権限を外せない環境（root か Windows）")
-    locked: list[Path] = []
-
-    def _lock(*paths: Path) -> None:
-        """引き渡したファイルを読み取りだけにして、後で戻せるよう記録する。"""
-        for path in paths:
-            path.chmod(READ_ONLY_FILE_MODE)
-            locked.append(path)
-
-    yield _lock
-    # 一時フォルダを片付けられるよう、権限を戻す
-    for path in locked:
-        path.chmod(stat.S_IRUSR | stat.S_IWUSR)

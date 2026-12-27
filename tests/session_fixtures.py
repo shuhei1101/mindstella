@@ -19,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -53,6 +54,9 @@ WATCHDOG_SCRIPT = Path(__file__).resolve().parent / "server_watchdog.py"
 
 # 偽のコマンドのほかに常駐サーバーへ見せる PATH（利用者の `~/.local/bin` の claude・claude-balancer を見せない）
 SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin"
+
+# 常駐サーバーが貼り付けに使用する tmux のバッファーの名前の先頭
+PASTE_BUFFER_PREFIX = "mindstella-"
 
 # 待つ上限秒数と確認する間隔
 WAIT_SEC = 30.0
@@ -608,6 +612,31 @@ class SessionWorld:
                 line.split(" ", 1)[1] for line in path.read_text(encoding="utf-8").splitlines()
             ]
         return lines
+
+    def inputs_of(self, workspace_id: str) -> list[list[str]]:
+        """ワークスペースで起動した偽の Claude Code が受けた入力の行を、起動した順に、プロセスごとに返却する。"""
+        started = [
+            path
+            for path in sorted(self.record_dir.glob("claude-*.json"), key=lambda path: path.stat().st_mtime_ns)
+            if as_dict(as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))["env"])["MINDSTELLA_WORKSPACE"]
+            == workspace_id
+        ]
+        logs = [self.record_dir / f"input-{path.stem.removeprefix('claude-')}.log" for path in started]
+        return [
+            [line.split(" ", 1)[1] for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+            for log in logs
+        ]
+
+    def paste_buffers(self) -> list[str]:
+        """tmux に残っている、常駐サーバーの貼り付け用のバッファーの名前。"""
+        listed = self.tmux("list-buffers", "-F", "#{buffer_name}")
+        return [name for name in listed.stdout.split() if name.startswith(PASTE_BUFFER_PREFIX)]
+
+    def request_together(self, *requests: tuple[str, str]) -> list[tuple[int, dict[str, object]]]:
+        """メソッドとパスの組を全て同時に送信し、引き渡した順に応答を返却する。"""
+        with ThreadPoolExecutor(max_workers=len(requests)) as pool:
+            sent = [pool.submit(self.api, method, path) for method, path in requests]
+            return [future.result() for future in sent]
 
     def noted(self, name: str) -> dict[int, float]:
         """偽の Claude Code が記録した時刻（stop・exit。巻き戻らない時計の秒）を、プロセスの PID ごとに返却する。"""

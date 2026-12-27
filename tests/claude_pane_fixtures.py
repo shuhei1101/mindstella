@@ -85,6 +85,8 @@ class ClaudePane:
     transcript: Path
     # ペインの画面の中身を返却する
     capture: Callable[[], str]
+    # ペインの tmux のサーバーに残っているバッファーの名前を返却する
+    buffers: Callable[[], list[str]]
 
     def end_claude(self) -> None:
         """偽のコマンドのプロセスを終わらせる（ペインではシェルが動き続ける）。"""
@@ -210,6 +212,7 @@ def start_claude_pane(tmp_path: Path) -> Iterator[StartClaudePane]:
             },
             transcript=transcript,
             capture=lambda: _tmux("capture-pane", "-p", "-t", pane),
+            buffers=lambda: _tmux("list-buffers", "-F", "#{buffer_name}").split(),
         )
 
     yield _start

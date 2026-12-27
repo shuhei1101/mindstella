@@ -348,3 +348,4 @@ def test_error_when_paste_fails(world: SessionWorld) -> None:
     assert (status, body["stage"]) == (502, "paste")
     assert "tmux paste-buffer" in str(body["detail"])
     assert claude.events() == []
+    assert world.paste_buffers() == []

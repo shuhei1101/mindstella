@@ -12,10 +12,11 @@ from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favo
 from preview_spa_helpers import assert_below_topbar, open_spa
 
 from external_source_fixtures import external_item
+from integration.server.applied_claude_md_helpers import write_file
 from json_values import as_dict, as_list
 
 if TYPE_CHECKING:
-    from preview_fixture_types import WritePreview
+    from preview_fixture_types import WriteReviewPreview
 
     from workspace_fixtures import MakeItem
 
@@ -102,13 +103,13 @@ def test_tab_order(page: Page, spa_preview: str) -> None:
     handle.press("ArrowUp")
     # 検証
     expect(_panel(page)).to_contain_text("タブの並び順")
-    assert _tabs(page) == ["overview", "docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]
-    assert _prefs(page).get("tabOrder") == ["docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert _tabs(page) == ["overview", "docs", "decisions", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]
+    assert _prefs(page).get("tabOrder") == ["docs", "decisions", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]
     # 実行（元の位置に戻す）
     handle.press("ArrowDown")
     # 検証
     expect(_panel(page)).to_contain_text("ワークスペースの既定のまま表示しています。")
-    assert _tabs(page) == ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert _tabs(page) == ["overview", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]
     assert _prefs(page).get("tabOrder") is None
     assert cast("object", page.evaluate("history.length")) == before
 
@@ -140,13 +141,13 @@ def test_tab_order_when_dragged(page: Page, spa_preview: str) -> None:
     page.mouse.up()
     # 検証
     expect(_panel(page)).to_contain_text("タブの並び順")
-    assert _tabs(page) == ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    assert _tabs(page) == ["overview", "logs", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes"]
 
 
 def test_tab_order_when_reopened(page: Page, spa_preview: str) -> None:
     """並べ替えたタブの並び順は、再読み込みと別のタブで開き直した場合に戻る（正常系）。"""
     # 準備
-    expected = ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    expected = ["overview", "logs", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes"]
     _open(page, spa_preview)
     # 実行
     _panel(page).get_by_role("button", name="会話ログの並び順を変更").press("Home")
@@ -162,13 +163,17 @@ def test_tab_order_when_reopened(page: Page, spa_preview: str) -> None:
     assert _tabs(other) == expected
 
 
-def test_kind_counts(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """資料の件数は外部の資料を除き、外部の行に外部の資料の件数を出す（正常系）。"""
-    # 準備・実行
-    _open(page, write_preview(make_item("A-1"), make_item("A-2"), external_item("A-3")))
+def test_kind_counts(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """資料の件数は外部の資料を除き、外部の行に外部の資料、CLAUDE.md の行に適用されているファイルの件数を出す（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("A-1"), make_item("A-2"), external_item("A-3"))
+    write_file(root / "CLAUDE.local.md")
+    # 実行
+    _open(page, url)
     # 検証
     expect(page.locator("[data-tab-row=docs]")).to_contain_text("2")
     expect(page.locator("[data-tab-row=external]")).to_contain_text("1")
+    expect(page.locator("[data-tab-row=claude-md] [data-part=count]")).to_have_text("1")
 
 
 def test_minimap(page: Page, spa_preview: str) -> None:

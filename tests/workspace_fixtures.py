@@ -129,6 +129,9 @@ STATE_HOME_ENV = "XDG_STATE_HOME"
 # MindStella の設定のフォルダ（共通の毎回守らせる決まり・ホームの設定）を決める環境変数
 CONFIG_HOME_ENV = "XDG_CONFIG_HOME"
 
+# ホームのフォルダを引き渡す環境変数
+HOME_ENV = "HOME"
+
 # 移し替えが呼ぶ mdmark の CLI を差し替える環境変数と、既定の差し替え（何もせず終了コード 0 で終わる。資料の変換を確認するテストだけ空で指定して実際の CLI を呼ぶ）
 MDMARK_COMMAND_ENV = "MINDSTELLA_MDMARK_COMMAND"
 NOOP_MDMARK_COMMAND = f"{sys.executable} -c pass"
@@ -501,8 +504,10 @@ def start_server(tmp_path: Path, fake_mdmark_cdn: FakeMdmarkCdn) -> Iterator[Sta
             """常駐サーバーを起動してクライアントをつなぐ。cwd は常駐サーバーの作業フォルダ。"""
             # 状態のフォルダはテストごとの一時フォルダにし、利用者の状態に触れない
             # 状態のフォルダと MindStella の設定のフォルダはテストごとの一時フォルダにし、利用者の状態と設定に触れない
+            # ホームも一時フォルダにし、利用者の CLAUDE.md を、適用されている CLAUDE.md の一覧に含めない
             env = {
                 **base_env,
+                HOME_ENV: str(tmp_path / "server-home"),
                 STATE_HOME_ENV: str(tmp_path / "state"),
                 CONFIG_HOME_ENV: str(tmp_path / "config-home"),
                 **(extra_env or {}),
@@ -527,6 +532,8 @@ def mcp_server(
             env={
                 **os.environ,
                 "PYTHONUTF8": "1",
+                # 利用者の CLAUDE.md を、適用されている CLAUDE.md の一覧に含めない
+                HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-home")),
                 STATE_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-state")),
                 CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
                 MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,

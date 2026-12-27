@@ -49,6 +49,7 @@ from preview_width_helpers import (
     narrow_left_panel,
 )
 
+from integration.server.applied_claude_md_helpers import file_at, list_files, target_of, write_file
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_float
 
@@ -65,6 +66,7 @@ if TYPE_CHECKING:
         MakePost,
         MakeThread,
         WriteComments,
+        WriteThreads,
     )
     from workspace_fixtures import MakeItem as _MakeItem
     from workspace_fixtures import MakePost as _MakePost
@@ -909,31 +911,52 @@ def test_target_row_fits_panel(
 
 
 @pytest.mark.parametrize(
-    ("target_value", "file_name", "rule"),
-    [pytest.param("local-rule", "CLAUDE.local.md", "local", id="local"), pytest.param("workspace-rule", "CLAUDE.md", "workspace", id="workspace")],
+    ("file_path", "expected"),
+    [
+        pytest.param("workspace/CLAUDE.local.md", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace/CLAUDE.md", "CLAUDE.mdworkspace", id="workspace"),
+        pytest.param("CLAUDE.md", "CLAUDE.md{parent}", id="ancestor"),
+    ],
 )
-def test_target_when_rule(
+def test_target_when_claude_md(
     page: Page,
+    tmp_path: Path,
     write_review_preview: WriteReviewPreview,
+    write_threads: WriteThreads,
     make_item: MakeItem,
-    make_post: MakePost,
     make_thread: MakeThread,
-    target_value: str,
-    file_name: str,
-    rule: str,
+    file_path: str,
+    expected: str,
 ) -> None:
-    """ルールへ向けたスレッドは、向けた先にルールのファイル名を出し、押すとパネルを開いたまま右にそのルールのペインを開く（正常系）。"""
+    """CLAUDE.md へ向けたスレッドは、向けた先にファイル名と直上のフォルダの名前を出し、押すとパネルを開いたまま右にそのファイルのペインを開く（正常系）。"""
     # 準備
-    url, root = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1"), summary="出典の書き方の相談", target=target_value),))
-    (root / file_name).write_text("- 資料には出典を書く\n", encoding="utf-8")
+    url, root = write_review_preview(make_item("D-1"))
+    path = write_file(tmp_path / file_path)
+    file = file_at(list_files(url), path)
+    write_threads(root, make_thread("TH-1", summary="出典の書き方の相談", target=file["target"]))
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
-    target = _panel(page).get_by_role("button", name=file_name, exact=True)
+    target = _panel(page).get_by_role("button").filter(has_text=path.name)
+    expect(target).to_have_text(expected.format(parent=tmp_path.name))
     # 実行
     target.click()
     # 検証
-    page.wait_for_url(f"**rule={rule}**")
-    expect(page.get_by_role("complementary", name="ルール", exact=True).get_by_role("heading", level=2)).to_have_text(file_name)
+    page.wait_for_url(f"**rule={file['id']}**")
+    expect(page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True).get_by_role("heading", level=2)).to_have_text(path.name)
     expect(_panel(page)).to_be_visible()
+
+
+def test_target_when_claude_md_not_listed(
+    page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread
+) -> None:
+    """適用されている一覧に無い CLAUDE.md へ向けたスレッドは、向けた先を押せないファイル名のみで出す（正常系）。"""
+    # 準備
+    target = target_of(tmp_path / "outside" / "rules.md")
+    url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", summary="出典の書き方の相談", target=target),))
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    # 検証
+    expect(_panel(page).get_by_text("rules.md", exact=True)).to_be_visible()
+    expect(_panel(page).get_by_role("button", name="rules.md", exact=True)).to_have_count(0)
 
 
 # ─── スレッドの保持（#930） ───

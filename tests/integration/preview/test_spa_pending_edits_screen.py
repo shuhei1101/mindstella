@@ -14,7 +14,8 @@ from preview_pending_helpers import assert_waiting, hold_requests, press_twice, 
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import assert_below_topbar, open_spa
 
-from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
+from integration.server.applied_claude_md_helpers import file_at, list_files, target_of, write_file
+from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem, WriteEdits
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -469,19 +470,70 @@ def test_focus_when_heading_removed(page: Page, write_edit_preview: WriteReviewP
     assert_focused_without_tooltip(page, _panel(page).get_by_role("heading", name="保存待ち", exact=True))
 
 
-def test_local_rule_group_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """ローカルルールの編集は「ローカルルール」のまとまりに「本文」の行で出し、見出しを押すとルールのペインを開く（正常系）。"""
+@pytest.mark.parametrize(
+    ("file_path", "scope", "title"),
+    [
+        pytest.param("workspace/CLAUDE.local.md", "ワークスペース", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace/CLAUDE.md", "ワークスペース", "workspace/CLAUDE.md", id="workspace"),
+        pytest.param("CLAUDE.md", "上のフォルダ", "{parent}/CLAUDE.md", id="ancestor"),
+    ],
+)
+def test_claude_md_group_visible(
+    page: Page,
+    tmp_path: Path,
+    write_edit_preview: WriteReviewPreview,
+    write_edits: WriteEdits,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    file_path: str,
+    scope: str,
+    title: str,
+) -> None:
+    """CLAUDE.md の編集はファイルごとのまとまりに「本文」の行で出し、見出しを押すとそのファイルのペインを開く（正常系）。"""
     # 準備
     page.set_viewport_size({"width": 1280, "height": 800})
-    url, root = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="local-rule", key="body", value="- 新しい決まり\n", before="- 決まり\n", base=None),))
-    (root / "CLAUDE.local.md").write_text("- 決まり\n", encoding="utf-8")
+    url, root = write_edit_preview(make_item("D-1"))
+    path = write_file(tmp_path / file_path, "- 決まり\n")
+    file = file_at(list_files(url), path)
+    write_edits(
+        root,
+        make_edit(
+            "E-1", target=file["target"], key="body", value="- 新しい決まり\n", before="- 決まり\n", base=None, file={"real_path": str(path)}
+        ),
+    )
+    # 実行
     open_spa(page, url, "?tab=decisions&panel=pending")
-    heading = _panel(page).get_by_role("heading", level=3).filter(has_text="ローカルルール")
     # 検証
-    expect(heading).to_be_visible()
+    name = title.format(parent=tmp_path.name)
+    heading = _panel(page).get_by_role("heading", level=3)
+    expect(heading).to_contain_text(scope)
+    expect(heading.get_by_text(name, exact=True)).to_be_visible()
     expect(_panel(page).locator("#pe-row-E-1")).to_contain_text("本文")
+    expect(_panel(page).get_by_role("button", name=f"{name} の本文の編集を取り消す", exact=True)).to_be_visible()
     # 実行
     heading.get_by_role("button").click()
     # 検証
-    page.wait_for_url("**rule=local**")
-    expect(page.get_by_role("complementary", name="ルール", exact=True)).to_be_visible()
+    page.wait_for_url(f"**rule={file['id']}**")
+    expect(page.get_by_role("complementary", name="CLAUDE.md のペイン", exact=True)).to_be_visible()
+
+
+def test_claude_md_blocked_name(
+    page: Page, tmp_path: Path, write_edit_preview: WriteReviewPreview, write_edits: WriteEdits, make_item: MakeItem, make_edit: MakeEdit
+) -> None:
+    """書き込めない CLAUDE.md の編集は、知らせの一覧に「{まとまりの見出しのタイトル} の本文」で出す（異常系）。"""
+    # 準備（溜めた後に、上のフォルダの CLAUDE.md が書き換わっている）
+    url, root = write_edit_preview(make_item("D-1"))
+    path = write_file(tmp_path / "CLAUDE.md", "- 書き換えた決まり\n")
+    write_edits(
+        root,
+        make_edit(
+            "E-1", target=target_of(path), key="body", value="- 新しい決まり\n", before="- 決まり\n", base=None, file={"real_path": str(path)}
+        ),
+    )
+    open_spa(page, url, "?tab=decisions&panel=pending")
+    # 実行
+    _panel(page).get_by_role("button", name="まとめて保存する").click()
+    # 検証
+    notice = _panel(page).get_by_role("alert")
+    expect(notice.get_by_role("button", name=f"{tmp_path.name}/CLAUDE.md の本文", exact=True)).to_be_visible()
+    assert path.read_text(encoding="utf-8") == "- 書き換えた決まり\n"

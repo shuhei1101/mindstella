@@ -71,7 +71,7 @@ files:
   - topic:結合テスト
 - path: integration/conftest.py
   name: 結合テストの共通の fixture
-  description: Chromium を端末の音声のサーバーへ接続させずに起動する fixture。結合テストのブラウザの起動の引数を変更するときに参照する。
+  description: ブラウザの起動引数・ホームを一時フォルダにした常駐サーバー・ファイルの権限を変更する fixture で、結合テストの共通の準備を変更する際に参照する。
   tags:
   - tool:playwright
   - tool:pytest
@@ -297,8 +297,16 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/test_spa_workspace_rule_screen.py
-  name: ルールのペインの結合テスト
-  description: 画面設計『ルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: CLAUDE.md のペインの結合テスト
+  description: 画面設計『CLAUDE.md のペイン』の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:結合テスト
+- path: integration/preview/test_spa_claude_md_screen.py
+  name: CLAUDE.md の一覧の画面の結合テスト
+  description: 画面設計『CLAUDE.md の一覧』（「CLAUDE.md」タブ）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:playwright
   - topic:ワークスペースルール
@@ -579,9 +587,26 @@ files:
   - tool:pytest
   - topic:結合テスト
   - topic:起動
-- path: integration/server/test_workspace_rule_read.py
-  name: ルールの読み取りの結合テスト
-  description: ルールの読み取り（GET /api/rules/{rule}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: integration/server/applied_claude_md_helpers.py
+  name: 適用されている CLAUDE.md の結合テストの補助
+  description: ホームを一時フォルダにした常駐サーバーと、CLAUDE.md・リンク・Git の準備を担う共通の関数で、テストの準備や共有の操作を追加・変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/server/test_claude_md_list.py
+  name: 適用されている CLAUDE.md の一覧の結合テスト
+  description: 適用されている CLAUDE.md の一覧（GET /api/claude-md）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:結合テスト
+- path: integration/server/test_claude_md_read.py
+  name: CLAUDE.md の本文の読み取りの結合テスト
+  description: CLAUDE.md の本文の読み取り（GET /api/claude-md/{id}）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:pytest
   - topic:ワークスペースルール
@@ -2562,6 +2587,18 @@ files:
   - topic:結合テスト
   related:
   - to: CMP-695-3
+    type: see_also
+- path: integration/storybook_react/test_path_text_stories.py
+  name: 部品設計『絶対パスの表示.tsx』の状態の結合テスト
+  description: 部品設計『絶対パスの表示.tsx』の状態（React の Storybook のストーリー）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-1082-1
     type: see_also
 - path: integration/storybook_react/test_copy_path_button_stories.py
   name: 部品設計『パスのコピーのボタン.tsx』の状態の結合テスト

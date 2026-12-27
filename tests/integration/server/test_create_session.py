@@ -402,3 +402,31 @@ def test_normal_when_workspace_rule_linked(session_world: SessionWorld) -> None:
     assert status == 201, body
     assert [record["claude_md_link"] for record in world.claude_records()] == [str(original)]
     assert (folder / LOCAL_RULE_FILE).read_text(encoding="utf-8") == "- 決まり\n"
+
+
+def test_normal_when_other_sessions_operated(session_world: SessionWorld) -> None:
+    """ほかのセッションの停止・再起動と重なっても、それぞれの Claude Code が自身への入力のみを受ける（正常系）。"""
+    # 準備
+    world = session_world
+    world.start({"CLAUDE_CONFIG_DIR": str(world.root / "account")})
+    ids = [str(world.create_workspace(name)["id"]) for name in ("w1", "w2", "w3", "w4", "w5", "w6")]
+    sessions = [str(world.create_session(workspace_id)[1]["session"]) for workspace_id in ids[:4]]
+    # 実行（W1・W2 の停止、W3・W4 の再起動、W5・W6 の作成）
+    results = world.request_together(
+        ("DELETE", f"/workspaces/{ids[0]}/sessions/{sessions[0]}"),
+        ("DELETE", f"/workspaces/{ids[1]}/sessions/{sessions[1]}"),
+        ("POST", f"/workspaces/{ids[2]}/sessions/{sessions[2]}/restart"),
+        ("POST", f"/workspaces/{ids[3]}/sessions/{sessions[3]}/restart"),
+        ("POST", f"/workspaces/{ids[4]}/sessions"),
+        ("POST", f"/workspaces/{ids[5]}/sessions"),
+    )
+    # 検証
+    assert [status for status, _body in results] == [202, 202, 202, 202, 201, 201]
+    # 作成の際の最初の入力の後に受けた入力が、停止は /exit のみ、再起動は /exit と最初の入力になる
+    stopped, restarted, created = [[FIRST_INPUT, "/exit"]], [[FIRST_INPUT, "/exit"], [FIRST_INPUT]], [[FIRST_INPUT]]
+    expected = [stopped, stopped, restarted, restarted, created, created]
+    wait_until(lambda: [world.inputs_of(workspace_id) for workspace_id in ids] == expected)
+    statuses = ["stopped", "stopped", "running", "running", "running", "running"]
+    wait_until(lambda: [(world.read_session(workspace_id) or {}).get("status") for workspace_id in ids] == statuses)
+    assert [world.inputs_of(workspace_id) for workspace_id in ids] == expected
+    assert world.paste_buffers() == []
