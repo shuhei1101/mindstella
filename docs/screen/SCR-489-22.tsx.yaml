@@ -99,8 +99,11 @@ elements:
     description: トップバーとタブの帯の下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブの帯は常に見えたままにする。タイルはこの領域の中で縦にスクロールする。タイルの並び（横 2 列）・題名の文字の大きさ・タイルと領域の余白は、ビューポートではなくこの領域の幅（コンテナクエリ）で切り替え、領域が 768px 未満のとき（右の詳細パネルを広げて狭くなったときを含む）はスマホの幅と同じ横 1 列・狭い幅の文字の大きさと余白にする
     retained_state:
       - what: スクロール位置
-        store: none
-        reason: タイルの件数は少なく、開くたびに先頭から読む
+        store: session_storage
+        key: tsr-scroll-restoration-v1_3
+        save_on: ほかの画面へ移る際と再読み込みの際（TanStack Router の `scrollRestoration` が履歴の項目ごとに残す）
+        restore_on: 戻る・進むか設定の画面の「閉じる」で戻った際と、再読み込みした際
+        reset_when: タブのバーから開いた場合（先頭から表示する）
     visible_when: 常時
   - name: 未読の AI の書き込み
     id: tile-unread

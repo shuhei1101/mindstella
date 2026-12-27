@@ -609,6 +609,8 @@ elements:
     args:
       - name: shown
         value: 差分の表示の間（プレビューを開く.diffがある）で、プレビューを開く.個人の上書き.diff_minimap が偽でないとき true
+      - name: scrollId
+        value: '`detail:{項目の ID}:{選んでいるタブ}`（例: `detail:A-1:main`）'
     slots:
       - name: default
         value: 本文のスクロール領域
