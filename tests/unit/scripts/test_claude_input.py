@@ -1907,6 +1907,62 @@ def test_resolve_prompt_id(
 
 
 @pytest.mark.parametrize(
+    ("judged", "outcome"),
+    [
+        pytest.param("draft", "draft", id="draft"),
+        pytest.param("dialog", "dialog", id="dialog"),
+        pytest.param("empty", "failed", id="failed"),
+    ],
+)
+def test_resolve_prompt_id_when_not_entered(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch, judged: BoxState, outcome: InputOutcome
+) -> None:
+    """前の通知の応答の ID を、入力しなかった新規の送信に使用しない（正常系）。"""
+    # 準備（前の通知は届き、応答 p1 が始まっている。新規の送信は Enter を送信しない）
+    monkeypatch.setattr(
+        claude_input, "read_appended", ignoring_args(lambda: [_user_row("p1", INPUT_TEXT_2)])
+    )
+    managed.sends = SENDS[:1]
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    managed.targets.enter(managed.folder, 1)
+    managed.targets.resolve_prompt_id(managed.folder)
+    first = managed.record()
+    managed.sends = SENDS
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering(outcome, judged, enters=False))
+    managed.targets.enter(managed.folder, 1, choices=1)
+    # 実行
+    managed.targets.resolve_prompt_id(managed.folder)
+    # 検証
+    assert first is not None
+    assert first.last_input.prompt_id == "p1"
+    record = managed.record()
+    assert record is not None
+    assert (record.last_input.sends, record.last_input.prompt_id) == (SENDS, None)
+
+
+def test_resolve_prompt_id_when_record_changed(
+    managed: _Managed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """会話の記録の参照中に最後の入力が変われば書き込まない（正常系）。"""
+    # 準備
+    managed.sends = SENDS[:1]
+    monkeypatch.setattr(claude_input, "enter_to_claude", _entering("delivered"))
+    managed.targets.enter(managed.folder, 1)
+    changed = input_records.reset_for_sends(managed.record(), managed.session(), SENDS)
+
+    def _read_appended(*_args: object) -> list[dict[str, object]]:
+        """参照している間に、新規の送信が入力の状況を初期化する。"""
+        managed.write_record(changed)
+        return [_user_row("p1", INPUT_TEXT_2)]
+
+    monkeypatch.setattr(claude_input, "read_appended", _read_appended)
+    # 実行
+    managed.targets.resolve_prompt_id(managed.folder)
+    # 検証
+    assert managed.record() == changed
+
+
+@pytest.mark.parametrize(
     ("values", "expected"),
     [
         pytest.param({"status": "running", "close_pending": False}, "target", id="running"),
