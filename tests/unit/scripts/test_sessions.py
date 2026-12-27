@@ -92,6 +92,9 @@ class FakeTmux:
         self.fail_on_exit_paste = False
         self.exit_pasted = False
         self.session_exists = False
+        # ペインの ID の問い合わせへの回答と、代わりに送出する例外
+        self.pane_id: tuple[int, str] = (0, "%3")
+        self.pane_id_error: Exception | None = None
 
     @property
     def calls(self) -> list[list[str]]:
@@ -110,6 +113,10 @@ class FakeTmux:
         if command == "display-message":
             if "#{pane_dead}" in args[-1]:
                 return 0, self.pane_dead
+            if args[-1] == "#{pane_id}":
+                if self.pane_id_error is not None:
+                    raise self.pane_id_error
+                return self.pane_id
             if self.pane_blank:
                 return 0, ""
             return (0, str(PID)) if self.pane_alive else (1, "")
@@ -991,10 +998,10 @@ def test_stop_session_thread_error(
 
 
 @pytest.mark.parametrize(
-    ("before", "event", "recorded", "check"),
+    ("before", "event", "check"),
     [
         pytest.param(
-            {"claude_session_id": None},
+            {"claude_session_id": None, "pid": None, "pid_started_at": None},
             {
                 "event": "session_start",
                 "claude_session_id": "c1",
@@ -1004,7 +1011,6 @@ def test_stop_session_thread_error(
                 "pid_started_at": "9",
                 "claude_config_dir": "/c",
             },
-            True,
             {"claude_session_id": "c1", "pid": 7, "pid_started_at": "9", "claude_config_dir": "/c"},
             id="start",
         ),
@@ -1016,42 +1022,36 @@ def test_stop_session_thread_error(
                 "source": "clear",
                 "claude_config_dir": "/d",
             },
-            True,
             {"claude_session_id": "c2", "claude_config_dir": "/d"},
             id="start-clear",
         ),
         pytest.param(
             {},
             {"event": "session_start", "claude_session_id": "c3", "source": "fork"},
-            True,
             {"claude_session_id": "c3"},
             id="start-fork",
         ),
         pytest.param(
             {},
             {"event": "session_end", "claude_session_id": "c1", "reason": "clear"},
-            True,
             {"status": "running"},
             id="end-clear",
         ),
         pytest.param(
             {"responding": True},
             {"event": "session_end", "claude_session_id": "c1", "reason": "logout"},
-            True,
             {"status": "stopped", "responding": False},
             id="end-logout",
         ),
         pytest.param(
             {},
             {"event": "prompt_submit", "claude_session_id": "c1"},
-            True,
             {"responding": True},
             id="prompt",
         ),
         pytest.param(
             {"responding": True},
             {"event": "stop_failure", "claude_session_id": "c1"},
-            True,
             {"responding": False},
             id="stop-failure",
         ),
@@ -1060,28 +1060,26 @@ def test_stop_session_thread_error(
 def test_record_event(
     before: dict[str, object],
     event: dict[str, object],
-    *,
-    recorded: bool,
     check: dict[str, object],
     ctx: SessionsContext,
 ) -> None:
     """出来事ごとに状態を書き換える。"""
     _write_session(ctx, **before)
-    assert sessions.record_event(SESSION_ID, event, ctx) is recorded
+    assert sessions.record_event(SESSION_ID, event, ctx) == "recorded"
     current = _session(ctx)
     for key, value in check.items():
         assert getattr(current, key) == value
 
 
 def test_record_event_unknown(ctx: SessionsContext) -> None:
-    """状態に無い MindStella のセッションは記録せず False を返却する。"""
+    """状態に無い MindStella のセッションは記録せず unknown_session を返却する。"""
     _write_session(ctx)
     before = _session(ctx)
     assert (
         sessions.record_event(
             "S-ffffffffffff", {"event": "prompt_submit", "claude_session_id": "x"}, ctx
         )
-        is False
+        == "unknown_session"
     )
     assert _session(ctx) == before
 
@@ -1126,7 +1124,7 @@ def test_record_event_when_stop(
     # 実行
     recorded = sessions.record_event(SESSION_ID, event, ctx)
     # 検証
-    assert recorded is True
+    assert recorded == "recorded"
     assert _session(ctx).responding is responding
     assert called == []
 
@@ -1576,7 +1574,7 @@ def test_record_event_when_rate_limit(
     )
     monkeypatch.setattr(sessions, "_start_thread", _run_now)
     # 実行
-    assert sessions.record_event(SESSION_ID, event, ctx) is True
+    assert sessions.record_event(SESSION_ID, event, ctx) == "recorded"
     # 検証
     assert reasons == expected
 
@@ -3571,7 +3569,7 @@ def test_record_event_when_interrupted(
     # 実行
     recorded = sessions.record_event(SESSION_ID, event, ctx)
     # 検証
-    assert recorded is True
+    assert recorded == "recorded"
     assert _session(ctx).responding is False
     record = _input_record(ctx)
     assert [item.interrupted_prompt_id for item in [record] if item is not None] == expected
@@ -3978,3 +3976,188 @@ def test_paste_when_failed() -> None:
     # 検証
     assert (caught.value.status, caught.value.stage) == (502, "launch")
     assert [args[0] for args in tmux.commands] == ["copy-mode", "load-buffer"]
+
+
+# 起動元と異なる Claude Code のプロセスの PID
+CHILD_PID = 5151
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        pytest.param({"event": "session_start", "source": "startup"}, id="session_start"),
+        pytest.param({"event": "session_end", "reason": "other"}, id="session_end"),
+        pytest.param({"event": "prompt_submit"}, id="prompt_submit"),
+        pytest.param({"event": "stop"}, id="stop"),
+        pytest.param({"event": "stop_failure", "error": "rate_limit"}, id="stop_failure"),
+        pytest.param({"event": "interrupt", "source": "user", "prompt_id": "p9"}, id="interrupt"),
+    ],
+)
+def test_record_event_when_child_claude(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+    caplog: pytest.LogCaptureFixture,
+    event: dict[str, object],
+) -> None:
+    """子の Claude の出来事は、どの状態も変えずに記録する処理を終える（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    _write_input_record(ctx, delivered=False)
+    ctx.input_targets.responses.input_confirmed(SESSION_ID, "notice")
+    before = (_session(ctx), _input_record(ctx))
+    started: list[object] = []
+    monkeypatch.setattr(sessions, "_start_thread", started.append)
+    monkeypatch.setattr(sessions, "_is_child_claude", ignoring_args(lambda: True), raising=False)
+    body = {**event, "claude_session_id": "c9", "pid": CHILD_PID, "pid_started_at": "777", "pane": "%9"}
+    # 実行
+    with caplog.at_level(logging.INFO):
+        outcome = sessions.record_event(SESSION_ID, body, ctx)
+    # 検証
+    assert outcome == "child_claude"
+    assert (_session(ctx), _input_record(ctx)) == before
+    assert _observe(ctx) == "responding"
+    assert started == []
+    assert stopped_notices == []
+    ignored = [
+        record
+        for record in caplog.records
+        if record.getMessage() == "mindstella.session.child_claude_ignored"
+    ]
+    assert [
+        (getattr(record, "event", None), getattr(record, "registered_pid", None), getattr(record, "pid", None))
+        for record in ignored
+    ] == [(event["event"], PID, CHILD_PID)]
+
+
+def test_record_event_when_child_claude_started_while_idle(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """子の Claude の起動では、応答の始まりを待ち始めない（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    monkeypatch.setattr(sessions, "_is_child_claude", ignoring_args(lambda: True), raising=False)
+    # 実行
+    sessions.record_event(
+        SESSION_ID, {"event": "session_start", "claude_session_id": "c9", "source": "startup"}, ctx
+    )
+    # 検証
+    assert _observe(ctx) == "idle"
+
+
+def test_record_event_when_registration_changed(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """判定の後に登録が変わった場合は、書き換えずに判定からやり直す（正常系）。"""
+    # 準備（1 回目の判定の間に、再起動が登録を空にする）
+    _write_session(ctx)
+    outcomes = [False, True]
+    judged: list[int | None] = []
+
+    def _judge(
+        _ctx: object, _workspace_id: str, current: SessionState, _event: dict[str, object]
+    ) -> bool:
+        """判定で参照した PID を記録し、登録を空にしてから、決めた結果を返却する。"""
+        judged.append(current.pid)
+        _write_session(ctx, status="restarting", claude_session_id=None, pid=None, pid_started_at=None)
+        return outcomes.pop(0)
+
+    monkeypatch.setattr(sessions, "_is_child_claude", _judge, raising=False)
+    event: dict[str, object] = {
+        "event": "session_start",
+        "claude_session_id": "c9",
+        "source": "startup",
+        "pid": CHILD_PID,
+        "pid_started_at": "777",
+    }
+    # 実行
+    outcome = sessions.record_event(SESSION_ID, event, ctx)
+    # 検証
+    assert outcome == "child_claude"
+    assert judged == [PID, None]
+    current = _session(ctx)
+    assert (current.claude_session_id, current.pid) == (None, None)
+    assert _observe(ctx) == "idle"
+
+
+@pytest.mark.parametrize(
+    ("registered", "event", "running_since", "expected"),
+    [
+        pytest.param({}, {"pid": CHILD_PID, "pid_started_at": "777"}, PID_STARTED_AT, True, id="other_pid"),
+        pytest.param({}, {"pid": PID, "pid_started_at": "777"}, PID_STARTED_AT, True, id="other_start"),
+        pytest.param({}, {"pid": PID, "pid_started_at": PID_STARTED_AT}, PID_STARTED_AT, False, id="same"),
+        pytest.param({}, {"pid": CHILD_PID, "pid_started_at": "777"}, None, False, id="registered_ended"),
+        pytest.param({}, {"pid": CHILD_PID, "pid_started_at": "777"}, "999", False, id="registered_reused"),
+        pytest.param(
+            {"pid": None, "pid_started_at": None},
+            {"pid": CHILD_PID, "pid_started_at": "777"},
+            PID_STARTED_AT,
+            False,
+            id="registered_without_pid",
+        ),
+        pytest.param({}, {"pid_started_at": "777"}, PID_STARTED_AT, False, id="event_without_pid"),
+        pytest.param({}, {"pid": CHILD_PID}, PID_STARTED_AT, False, id="event_without_start"),
+    ],
+)
+def test_is_child_claude(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    registered: dict[str, object],
+    event: dict[str, object],
+    running_since: str | None,
+    *,
+    expected: bool,
+) -> None:
+    """登録済みのプロセスが動作中で、送信元の組が異なる場合のみ真（正常系）。"""
+    # 準備
+    _write_session(ctx, **registered)
+    monkeypatch.setattr(ctx.proc, "started_at", ignoring_args(lambda: running_since))
+    # 実行
+    result = sessions._is_child_claude(ctx, WORKSPACE_ID, _session(ctx), event)
+    # 検証
+    assert result is expected
+    assert ctx.tmux.calls == []
+
+
+@pytest.mark.parametrize(
+    ("event", "pane_id", "error", "expected", "warnings"),
+    [
+        pytest.param({"pane": "%3"}, (0, "%3"), None, False, [], id="same_pane"),
+        pytest.param({"pane": "%9"}, (0, "%3"), None, True, [], id="other_pane"),
+        pytest.param({}, (0, "%3"), None, True, [], id="event_without_pane"),
+        pytest.param({"pane": "%3"}, (1, ""), None, True, [], id="no_tmux_session"),
+        pytest.param({"pane": "%3"}, (0, ""), None, True, [], id="blank"),
+        pytest.param(
+            {"pane": "%9"}, (0, "%3"), subprocess.TimeoutExpired("tmux", 5.0), False, ["TimeoutExpired"], id="timeout"
+        ),
+        pytest.param({"pane": "%9"}, (0, "%3"), OSError("tmux"), False, ["OSError"], id="os_error"),
+    ],
+)
+def test_is_child_claude_when_registration_pending(
+    ctx: SessionsContext,
+    caplog: pytest.LogCaptureFixture,
+    event: dict[str, object],
+    pane_id: tuple[int, str],
+    error: Exception | None,
+    warnings: list[str],
+    *,
+    expected: bool,
+) -> None:
+    """登録を待つ間は、今のペインの出来事のみを起動元とみなす（正常系）。"""
+    # 準備
+    _write_session(ctx, claude_session_id=None, pid=None, pid_started_at=None)
+    ctx.tmux.pane_id = pane_id
+    ctx.tmux.pane_id_error = error
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        result = sessions._is_child_claude(
+            ctx, WORKSPACE_ID, _session(ctx), {**event, "pid": CHILD_PID, "pid_started_at": "777"}
+        )
+    # 検証
+    assert result is expected
+    assert ctx.tmux.calls == [["display-message", "-p", "-t", f"={WORKSPACE_ID}:", "#{pane_id}"]]
+    assert [
+        getattr(record, "error_type", None)
+        for record in caplog.records
+        if record.getMessage() == "mindstella.session.pane_check_failed"
+    ] == warnings
