@@ -1,6 +1,6 @@
 id: MOD-1082-2
 title: サーバー / ルール / claude_md_imports.py
-lead: CLAUDE.md の本文から、`@{パス}` の取り込みの記載を取得する純粋関数を持つ。標準ライブラリのみを使用し、ファイルを参照しない。
+lead: CLAUDE.md の本文から、`@{パス}` の取り込みの記載を取得する純粋関数を持つ。標準ライブラリと『markdown_code.py』のみに依存し、ファイルを参照しない。
 visibility: internal
 test_files:
   - tests/unit/scripts/test_claude_md_imports.py
@@ -34,10 +34,11 @@ functions:
       type: list[Path]
       description: 取り込むパス。末尾の `.` は除かない（呼ぶ側が両方のパスを確認する）
     process: |-
-      1. 本文からコードと HTML コメントを除く（`_plain_lines`）
-      2. 行頭か、空白・`*`・`_` の直後の `@` から、次の空白までを取得する。`\ ` は空白として扱う
-      3. `#` 以降を除く。残りが空なら飛ばす
-      4. `~/` は `home`、相対パスは `folder` を基準に絶対パスにする
+      1. 本文からコードを除いた行を取得し（モジュール構成『[markdown_code.py](id:MOD-1082-9)』の `lines_outside_code`）、改行で結合する
+      2. HTML コメント（`<!--` から `-->` まで。閉じていなければ末尾まで）を除く
+      3. 行頭か、空白・`*`・`_` の直後の `@` から、次の空白までを取得する。`\ ` は空白として扱う
+      4. `#` 以降を除く。残りが空なら飛ばす
+      5. `~/` は `home`、相対パスは `folder` を基準に絶対パスにする
     unit_tests:
       - name: test_import_paths
         case: 正常
@@ -48,15 +49,15 @@ functions:
       - name: test_import_paths_when_ignored
         case: 正常
         summary: 取り込みにならない記載を除く
-        condition: '`parametrize`: `user@example.com` / バッククォート 1 つのコードの中 / バッククォート 2 つのコードの中 / フェンスのコードブロックの中 / 空行の後の空白 4 つの字下げ / 複数行の HTML コメントの中 / `@` のみ'
+        condition: '`parametrize`: `user@example.com` / バッククォート 1 つのコードの中 / バッククォート 2 つのコードの中 / 2 行にまたがる行内のコードの中 / フェンスのコードブロックの中 / 段落と空行の後の空白 4 つの字下げ / `- ` の項目と空行の後の空白 6 つの字下げ / `1. ` の項目と空行の後の空白 7 つの字下げ / 空行を挟む複数行の HTML コメントの中 / `@` のみ'
         mock: なし
         expected: どれも空の並び
       - name: test_import_paths_when_list_continued
         case: 正常
-        summary: リストの項目に続く字下げの行は取り込みとして扱う
-        condition: リストの項目の次の行に、空行を挟まずに空白 4 つと `@a.md`
+        summary: リスト項目の中の段落は取り込みとして扱う
+        condition: '`parametrize`: `- ` の項目の次の行に、空行を挟まずに空白 4 つと `@a.md` / `- ` の項目と空行の後に、空白 4 つと `@a.md` / `1. ` の項目と空行の後に、空白 4 つと `@a.md`'
         mock: なし
-        expected: '`{folder}/a.md`'
+        expected: 'どれも `{folder}/a.md`'
   - name: _plain_lines
     title: コードとコメントを除いた行
     kind: 関数
@@ -77,6 +78,6 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `import_paths` | @・import・取り込み・include | 『workspace_rule.py』の `is_import_path`（指定されたパスの形式の確認）・『mdmark_ref.py』の `include_marker_paths`（`<!-- include: -->` のマーカー） | 別に新規作成する。記載の形式と、対象から除く範囲が違う |
-    | `_plain_lines` | code・fence・inline・コードブロック | 『mdmark_ref.py』の `_lines_outside_code`・『locations.py』のコードを外す処理 | 別に新規作成する。どちらも mdmark の文法を対象にして HTML コメントを除かず、広げると分岐用の引数が増える |
+    | `import_paths` | @・import・取り込み・include | 『workspace_rule.py』の `is_import_path`（指定されたパスの形式の確認）・『checker.py』の `include_marker_paths`（`<!-- include: -->` のマーカー） | 別に新規作成する。記載の形式と、対象から除く範囲が違う。コードを除く処理は、両方が『markdown_code.py』の `lines_outside_code` を使用する |
   字下げのコードブロックの判定: 空行の後の、空白 4 つかタブで始まる行をコードブロックとする簡易な判定にする。リストの中の空行の後に続く字下げの段落も、コードブロックとして扱う。この場合、画面の一覧にその取り込みが出ない
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 10 に配置する（層 11 の『markdown_code.py』を import するため）

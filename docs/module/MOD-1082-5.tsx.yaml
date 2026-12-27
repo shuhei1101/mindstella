@@ -54,3 +54,4 @@ notes:
     | --- | --- | --- | --- |
     | `ClaudeMdScreen` | list・screen・一覧・external | 『list-screen』（記録の項目を、絞り込み・並べ替え・表示形式つきで並べる） | 別に新規作成する。CLAUDE.md は項目でなく、絞り込みと表示形式を持たない |
     | 失敗の表示・読み込み中の表示・マーカー | retry・loading・pending | `PendingButton`・`LibraryLoading`・`pendingMarkOf` | 既存を使用する |
+  再試行のフォーカス: 「再試行」のボタンに `data-focus="claude-md-retry"` を付ける。一覧を取得できない間に録音の入力欄を開こうとした場合に、『[preview-shell](id:MOD-489-2)』がフォーカスを移す

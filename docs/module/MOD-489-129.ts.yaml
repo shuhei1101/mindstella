@@ -159,7 +159,7 @@ notes:
     | `backItem`・`forwardItem`（ファイルの中の `goItem`） | 移る前の行か、移った先の行が真なら真 |
     | ほかの操作 | 今の行の値を引き継ぐ |
   一覧で場所を表示する依頼の終了: '`openItem`（`openSibling` を含む）と `closeItem` は、移る前に `useListOrderStore` の `finishLocate()` を呼ぶ。描画が追いつく前に別の項目を開くと、依頼の項目が 1 度も描かれず、一覧が依頼を終えられないため。続けて移る側（『list-screen』の ↑・↓ と『detail-panel』の前後の移動）は、`openSibling` の後に `requestLocate` を呼び直す。確認する単体テストは、『list-screen』の `test_list_screen_when_locate_left`'
-  ルールの録音: '`VoiceTarget` に `{ rule: string }`（一覧の `id`） を持つ。`openVoiceInput` は受けたら、左のパネルを閉じて（`panel`・`thread`・`review`・`tstatus`・`ttag` を除外）、同じ `rule` を開いていなければ `setRule({rule})` と同じく履歴に積んで開き、開いていれば置き換える'
+  ルールの録音: '`VoiceTarget` に `{ rule: string }`（一覧の `id`） と `{ tab: "claude-md" }`（一覧を取得できていない間に開く「CLAUDE.md」タブ）を持つ。`openVoiceInput` は受けたら、左のパネルを閉じて（`panel`・`thread`・`review`・`tstatus`・`ttag` を除外）、同じ `rule` を開いていなければ `setRule({rule})` と同じく履歴に積んで開き、開いていれば置き換える'
   右のパネルを開いた経路の記録: |-
     項目を開く操作は、移る前に `useRightEntryStore`（モジュール構成『right-entry-store』）の `enter` を呼ぶ。`openItem` の引数に `within?: boolean`（省くと偽）を追加し、`openSibling` は 1 つのオブジェクト `{id, within?}` で受けて、その値を指定する。`openFromSearch`・`openList`・項目を開く `openVoiceInput` は偽を指定する。`backItem`・`forwardItem`・`closeItem` は呼ばない（詳細パネルの中の移動と、閉じる操作のため）。
 
@@ -179,4 +179,5 @@ notes:
     | `openList` | 付けない |
     | ほかの操作 | 今の値を残す |
   スレッドの一覧のページ: '`setComments` の引数に `tpage` を加え、`tstatus` か `ttag` を変える呼び出しでは、同じ移動で `tpage` を除く。`openFromSearch` は左のパネルのほかの値と同じく `tpage` を残す。左のパネルを閉じる・ほかのパネルに切り替える移動（`setPanel`・`setRule`・`openVoiceInput`）は、`thread`・`review`・`tstatus`・`ttag` と一緒に `tpage` を除く。除く値の組は今 5 か所に分かれているため、ファイルの中の定数 `COMMENTS_CLOSED` にまとめる'
+  一覧を取得できない間の録音: '`openVoiceInput` は `{ tab: "claude-md" }` を受けたら、`setTab("claude-md")` と同じ patch に加えて、詳細・ペイン・左のパネルも閉じる（`id`・`full`・`h`・`rule`・`panel`・`thread`・`review`・`tstatus`・`ttag`・`tpage` を除外）。既に `tab=claude-md` で `id`・`rule` が無ければ置き換え、それ以外は履歴に追加する。`tabPicked` と `fromList` は偽にする。単体テスト `test_use_preview_search_when_open_voice_tab`（`openVoiceInput({ tab: "claude-md" })` を、`parametrize`: `?tab=decisions&id=D-1&panel=comments` / `?tab=claude-md&rule=local` / `?tab=claude-md&panel=comments`。どれも `tab=claude-md` で `id`・`rule`・`panel` が無く、履歴が 1 増える / 1 増える / 増えない）を追加する'
 visibility: internal

@@ -411,8 +411,8 @@ functions:
       type: list[str]
       description: 記法に書かれたパス（重なりを含む、書いたまま）
     process: |-
-      1. 行を頭から見て、フェンスの行とその中の行、字下げのコードの行を飛ばす（フェンスと字下げのコードの見分け方は画面の `withHardBreaks` と同じ）
-      2. 残った行からインラインコード（同じ数のバッククォートで囲んだ範囲）を除き、`![…](パス)` と `![…](パス "title")` のパスを拾う（`<…>` で囲んだパスは囲みを外す）
+      1. コードの外部の行を取得する（モジュール構成『[markdown_code.py](id:MOD-1082-9)』の `lines_outside_code`）
+      2. 取得した行から、`![…](パス)` と `![…](パス "title")` のパスを拾う（`<…>` で囲んだパスは囲みを外す）
       3. スキームを持つパス（`https:`・`data:` 等）、`/` で始まるパス、`#` だけのパスを除く
     unit_tests:
       - name: test_embedded_paths
@@ -469,7 +469,7 @@ functions:
     process: |-
       1. コードの外の行から `<!-- include: {JSON} -->` を探す。JSON として読み込めないか、`path` が空でない文字列でないマーカーは飛ばす（mdmark が記載の警告を出す）
       2. 元の本文の同じ番号の行（行内のコードを除く前）が単独のマーカーの行（単独のマーカーの行か）で、HTML の要素の範囲の外にある場合、`sole` を真にする
-         - HTML の要素の範囲は、CommonMark の HTML のブロックの種類 6・7（ブロックの要素のタグで始まる行か、直前が空行でタグ 1 つのみの行）から、次の空行までとする。空行も元の本文の行で判定する（`_lines_outside_code` は空行を飛ばすため）
+         - HTML の要素の範囲は、CommonMark の HTML のブロックの種類 6・7（ブロックの要素のタグで始まる行か、直前が空行でタグ 1 つのみの行）から、次の空行までとする。空行も元の本文の行で判定する（`lines_outside_code` は空行を飛ばすため）
     unit_tests:
       - name: test_include_markers
         case: 正常
@@ -568,12 +568,11 @@ functions:
 visibility: internal
 notes:
   ルールへ向けたスレッド: '`_check_thread_targets` は `target` が CLAUDE.md（『workspace_rule.py』の `is_claude_md_target`）のスレッドを確認せず、`broken_ref` にしない（インターフェース定義『ワークスペースの点検』）。単体テスト `test_check_workspace_when_claude_md_thread`（`target` が `local-rule`・`workspace-rule`・無いファイルを指す `claude-md:/a/CLAUDE.md` の、取り込み待ちのスレッドを 1 件ずつ持つ。問題が空）を追加する'
-  取り込みのマーカーのパス: '関数 `include_marker_paths(markdown: str) -> list[str]`（公開）を加える。コードの外部の行から `<!-- include: {JSON} -->` を探し、JSON の `path` が文字列のマーカーだけを、`#` 以降を除いて記載した順に重なりを除いて返却する（JSON として読めないマーカーは飛ばす。『includes』の `collectIncludeKeys` と同じ規則）。取り出しは `include_markers` に任せ、`path` のみを使用する。コードの外部の行を取り出すループは `embedded_paths` から内部関数 `_lines_outside_code(markdown: str) -> Iterator[tuple[int, str]]`（フェンス・字下げのコードの行・空行を飛ばし、1 始まりの行の番号と、行内のコードを除いた行を返却する）へ切り出し、`embedded_paths` と `include_marker_paths` が使用する（#830）。単体テスト `test_include_marker_paths`（全体・見出し・行の範囲のマーカーと、同じパスを 2 回。`../files/prompt.txt`・`parts/a.mark.md` の 2 件）と `test_include_marker_paths_when_code`（フェンス・字下げ・行内のコードの中のマーカーと `<!-- include: {path} -->`。空）を追加する'
+  取り込みのマーカーのパス: '関数 `include_marker_paths(markdown: str) -> list[str]`（公開）を加える。コードの外部の行から `<!-- include: {JSON} -->` を探し、JSON の `path` が文字列のマーカーだけを、`#` 以降を除いて記載した順に重なりを除いて返却する（JSON として読めないマーカーは飛ばす。『includes』の `collectIncludeKeys` と同じ規則）。取り出しは `include_markers` に任せ、`path` のみを使用する。コードの外部の行は、`embedded_paths` と `include_markers` のどちらも、モジュール構成『[markdown_code.py](id:MOD-1082-9)』の `lines_outside_code` で取得する。単体テスト `test_include_marker_paths`（全体・見出し・行の範囲のマーカーと、同じパスを 2 回。`../files/prompt.txt`・`parts/a.mark.md` の 2 件）と `test_include_marker_paths_when_code`（フェンス・字下げ・行内のコードの中のマーカーと `<!-- include: {path} -->`。空）を追加する'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `include_marker_paths` | include・取り込み・マーカー | なし（取り込みのマーカーを読み込むのは『includes』の `collectIncludeKeys` だけで、TypeScript） | 別途新規作成する。規則は `collectIncludeKeys` とそろえる |
-    | `_lines_outside_code` | fence・コードブロック・字下げ | このファイルの `embedded_paths` のループ・locations.py・glossary_tables.py の同じ型のループ | 既存を広げる。`embedded_paths` のループを切り出して 2 つの関数で共有する。ほかの 2 ファイルは行の位置も使用するため、今回は変えない |
     | `include_markers`・`IncludeMarker`（行と、単独かを持つマーカー） | include・マーカー・行 | `include_marker_paths` | 既存を広げる。`include_marker_paths` の取り出しを移し、2 つの関数で共有する |
     | `resolve_include`・`IncludeTarget`（取り込み先の解決） | resolve・取り込み先・相対パス | 『[builder.py](id:MOD-489-152)』の `collect_include_texts` の中の処理 | 既存を広げる。関数に切り出し、書き出しと本文の点検で共有する |
     | `is_markdown_path`（取り込み先が Markdown か） | markdown・拡張子・suffix | 『builder.py』の `_MARKDOWN_SUFFIX`・『store.py』の `body_format`（本文の形式。`.md` のみ） | 『builder.py』の判定を移し、書き出しと本文の点検で共有する |

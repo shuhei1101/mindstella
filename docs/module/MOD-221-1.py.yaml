@@ -329,7 +329,7 @@ functions:
         expected: '同じなら操作が無い。表に無いなら `set` が `{tags: [手で付けた, スキル]}`'
 notes:
   単体テスト: '`tests/unit/scripts/test_glossary_tables.py` に配置する'
-  依存: 標準ライブラリ（`re`・`json`）だけに依存し、ファイル・project-index・ID の予約を触らない。本文を参照するのは『変更の検知』、書き込むのは『project_index.py』、ID を振るのは『ID の採番』で、呼び出し元の『変更の検知』が組み合わせる
+  依存: 標準ライブラリ（`re`・`json`）と、モジュール構成『[markdown_code.py](id:MOD-1082-9)』の `FENCE_OPEN` だけに依存し、ファイル・project-index・ID の予約を触らない。本文を参照するのは『変更の検知』、書き込むのは『project_index.py』、ID を振るのは『ID の採番』で、呼び出し元の『変更の検知』が組み合わせる
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

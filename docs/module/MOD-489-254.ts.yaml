@@ -670,3 +670,25 @@ functions:
         expected: 溜めた記録の `persist_stop` が 1 件で、`detail.result` が `over-limit`
     callees:
       - MOD-786-1#functions[logReload]
+  - name: voiceInputOf
+    title: 録音していた入力欄の取得
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`targets` の `key` の向けた先と開く画面を返却する。`openVoice` と違い、購読へ通知せず、状態を変えない。`openVoice` もこの関数で取得する'
+    args:
+      - name: key
+        type: string
+        required: true
+        description: 入力欄の識別
+    returns:
+      type: Pick<VoiceInput, 'destination' | 'view'> | null
+      description: 向けた先と開く画面。録音を始めていない入力欄は null
+    unit_tests:
+      - name: test_voice_input_of
+        case: 正常
+        summary: 通知せずに向けた先と画面を返却する
+        condition: '`claude-md:` の向け先へ `view: panel` で録音中に `onVoiceOpen` を登録し、録音中の `key` と無い `key` で呼ぶ'
+        mock: '`vi.stubGlobal`'
+        expected: 録音中の `key` は向けた先と `panel`、無い `key` は null。`listener` が呼ばれず、`session`・`notice` が変わらない

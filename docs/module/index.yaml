@@ -658,3 +658,5 @@ items:
     summary: 画面設計『CLAUDE.md のペイン』の適用範囲・パス・編集に関する補足を描く
   - page: MOD-1082-8.tsx.yaml
     summary: 部品設計『絶対パスの表示』の props・状態を持つ
+  - page: MOD-1082-9.py.yaml
+    summary: サーバー / 本文 / markdown_code.py（コードを除いた行の取得）

@@ -154,6 +154,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `targetLabel` | `CLAUDE.md`・`WORKSPACE_RULE_TARGET`・`label` | 保存待ちのパネル（『pending-edits-panel』）の行の組み立て | 別途新規作成する。保存待ちの行の種類・ID・タイトルを返却する役割で、出力が違う |
-    | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-claude-md-file』のモックの `RuleKey` | 既存を広げる。向け先・ファイル名・呼び名の対応を 1 つの表にまとめ、URL・見出し・保存待ちの行で共有する |
+    | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-claude-md-file』のモックの `RuleKey` | 既存を広げる。直下の 2 つの向け先とファイル名の対応を 1 つの表にまとめ、このファイルの `targetLabel`・`isClaudeMdTarget` と、『voice』の前のバージョンの録音の判定で共有する |
     | `isClaudeMdTarget`・`CLAUDE_MD_TARGET_PREFIX` | rule・key・target・接頭辞 | このファイルの `ruleKeyOf`（直下の 2 つの向け先から名前を求める） | 既存を置き換える。向け先から開くファイルは一覧の `target` で求めるため、名前への変換は削除し、CLAUDE.md かの判定のみを持つ |
 visibility: internal
