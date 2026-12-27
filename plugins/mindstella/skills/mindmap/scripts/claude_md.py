@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from claude_md_imports import import_paths
-from state import read_session
+from state import SESSION_FILE, read_session, workspace_dir
 from workspace_rule import (
     CLAUDE_MD_TARGET_PREFIX,
     LOCAL_RULE_FILE,
@@ -284,20 +284,44 @@ class ClaudeMdWatch:
         self._state_root: Path | None = state_root
         self._workspace_id: str = workspace_id
         self._scan: ClaudeMdScan | None = None
-        self._config_dir: Path | None = None
+        # 前回の検索に使用した設定のフォルダ
+        self._scanned_dir: Path | None = None
+        # 最後に参照できた設定のフォルダと、参照した時点の `session.json` のマーカー
+        self._config_dir: Path = Path.home() / ".claude"
+        self._session_mark: str | None = None
 
     def signature(self) -> str:
         """適用されている CLAUDE.md のどれかが変わると変わる文字列を返却する。変わらない間は検索し直さない。"""
-        config_dir = config_dir_of(self._state_root, self._workspace_id)
+        config_dir = self._current_config_dir()
         scan = self._scan
         if (
             scan is None
-            or config_dir != self._config_dir
+            or config_dir != self._scanned_dir
             or any(_mark_of(Path(path)) != mark for path, mark in scan.marks.items())
         ):
             scan = scan_claude_md(self._root, config_dir)
-            self._scan, self._config_dir = scan, config_dir
+            self._scan, self._scanned_dir = scan, config_dir
         return "|".join([str(config_dir), *(f"{path}:{mark}" for path, mark in scan.marks.items())])
+
+    def _current_config_dir(self) -> Path:
+        """設定のフォルダを返却する。`session.json` が変わった場合のみ参照し直し、参照できなければ前回の値のままにする。"""
+        if self._state_root is None:
+            return self._config_dir
+        mark = _mark_of(workspace_dir(self._state_root, self._workspace_id) / SESSION_FILE)
+        if mark == self._session_mark:
+            return self._config_dir
+        self._session_mark = mark
+        try:
+            self._config_dir = config_dir_of(self._state_root, self._workspace_id)
+        except (KeyError, TypeError, ValueError) as error:
+            # 記録が壊れている: 送出すると接続中の書き換えの通知が全て止まるため、記録して続ける
+            logger.warning(
+                "mindstella.claude_md.session_unreadable workspace=%s reason=%r",
+                self._workspace_id,
+                error,
+                extra={"workspace": self._workspace_id, "reason": repr(error)},
+            )
+        return self._config_dir
 
 
 def with_git_tracked(

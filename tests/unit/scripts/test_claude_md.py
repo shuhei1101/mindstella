@@ -507,6 +507,29 @@ def test_claude_md_watch_signature_when_unchanged(
     assert (len(values), len(calls)) == (1, 1)
 
 
+@pytest.mark.parametrize(
+    "broken",
+    [
+        pytest.param('{"status": "restarting"}', id="missing_key"),
+        pytest.param('{"status": ', id="not_json"),
+        pytest.param("[]", id="not_object"),
+    ],
+)
+def test_claude_md_watch_signature_when_session_broken(
+    tmp_path: Path, watch: claude_md.ClaudeMdWatch, caplog: pytest.LogCaptureFixture, broken: str
+) -> None:
+    """session.json が壊れている間は前回の設定のフォルダのまま返却し、記録は 1 回のみにする（異常系）。"""
+    # 準備
+    before = watch.signature()
+    _write(state.workspace_dir(tmp_path / "state", WORKSPACE_ID) / state.SESSION_FILE, broken)
+    # 実行
+    with caplog.at_level(logging.WARNING, logger=claude_md.logger.name):
+        results = [watch.signature(), watch.signature()]
+    # 検証
+    assert results == [before, before]
+    assert sum("mindstella.claude_md.session_unreadable" in record.message for record in caplog.records) == 1
+
+
 def test_claude_md_watch_signature_when_written_while_scan(
     tmp_path: Path, watch: claude_md.ClaudeMdWatch, monkeypatch: pytest.MonkeyPatch
 ) -> None:
