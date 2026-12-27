@@ -66,7 +66,7 @@ def test_pressable_when_search(page: Page, write_preview: WritePreview, make_ite
     open_spa(page, write_preview(make_item("D-1", title="最初の問い")), "?tab=decisions&search=1")
     dialog = page.get_by_role("dialog", name="すべての項目を検索")
     # 実行
-    dialog.get_by_role("textbox", name="検索キーワード").fill("最初")
+    dialog.get_by_role("combobox", name="検索キーワード").fill("最初")
     # 検証
     expect(dialog.get_by_role("option").first).to_be_visible()
     assert pressable_cursors(dialog).enabled == {"pointer"}
