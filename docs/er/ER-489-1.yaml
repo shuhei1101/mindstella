@@ -266,7 +266,7 @@ er:
       to: ローカルルール
       from_column: target
       to_column: (本文)
-      from_cardinality: 0..n
+      from_cardinality: 0..1
       to_cardinality: 0..1
       label: target が local-rule
     - from: お気に入り
@@ -1421,6 +1421,16 @@ tables:
         auto: 作成日時
         description: 最初に溜めた日時（UTC のタイムゾーン付き ISO 8601）。同じ編集を書き換えても変えない
         example: '2026-10-21T05:02:00+00:00'
+      - name: file
+        title: 編集するファイル
+        type: object
+        description: CLAUDE.md の編集のみが持つ、溜めたときのファイルの情報。ほかの編集はキーを持たない
+      - name: file.real_path
+        title: 実体の絶対パス
+        type: string
+        description: 最初に溜めたときの実体の絶対パス（全てのシンボリックリンクを解決したパス。ファイルが無い `local-rule` は、作成する場所のパス）。保存のときに今の実体のパスと違えば、本文が同じでも、溜めた後に書き換わった編集として書き込まない。同じパスを持つ編集は 1 件に限る
+        example: /home/user/.claude/CLAUDE.md
+        notes: このキーを持たない CLAUDE.md の編集（前のバージョンで溜めた編集）は、`before` のみで確認する
     refs:
       - IF-489-30#
       - IF-489-31#
@@ -1518,6 +1528,8 @@ tables:
       - IF-531-1#
       - IF-531-2#
       - IF-582-1#
+      - IF-489-30#
+      - IF-489-31#
   - name: CLAUDE.local.md
     title: ローカルルール
     datastore: ファイル
@@ -1552,7 +1564,7 @@ tables:
     growth: 利用者が、Claude Code が起動時に読み込む場所にファイルを追加するか、`@` で取り込む行を追加すると増える
     deletion: MindStella は削除しない
     access: 全文
-    description: 端末の管理者・ユーザー・上のフォルダの CLAUDE.md（上のフォルダの CLAUDE.local.md と、各フォルダの `.claude/CLAUDE.md` を含む）と、適用される CLAUDE.md が `@` で取り込むファイル。ワークスペースの外にも配置される。利用者のファイルで、書き込むのは、利用者と、画面の『保存待ちの編集をまとめて保存』と、コメントを取り込む MindStella のセッションのみ。MindStella は、パスの一覧も本文も保存せず、参照するたびに検索する。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない
+    description: 端末の管理者・ユーザー・上のフォルダの CLAUDE.md（上のフォルダの CLAUDE.local.md と、各フォルダの `.claude/CLAUDE.md` を含む）と、適用される CLAUDE.md が `@` で取り込むファイル。ワークスペースの外にも配置される。利用者のファイルで、書き込むのは、利用者と、画面の『保存待ちの編集をまとめて保存』と、コメントを取り込む MindStella のセッションのみ。MindStella は、ファイルの一覧と本文のコピーを持たず、参照するたびに検索する。記録に残すのは、コメント・編集の向け先のパスと、編集の前後の本文のみ。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない
     columns:
       - name: (実体の絶対パス)
         title: 実体の絶対パス
@@ -1563,6 +1575,7 @@ tables:
         example: /home/user/.claude/CLAUDE.md
         notes: |-
           - 実体が同じファイルは 1 件として扱う。実体がワークスペースの直下の CLAUDE.md・CLAUDE.local.md と同じファイルは、この表に含めず、`workspace-rule`・`local-rule` で指す
+          - 直下の 2 つのファイルの実体が同じ場合は、例外として 2 件のまま扱う。同じ実体への編集は、溜めるときと保存するときに 1 件に限る（`edits.yaml` の `file.real_path`）
           - 見つかった場所のパスではなく実体のパスを使用する。セッションのアカウントが変わると、同じ実体を指すユーザーの CLAUDE.md の場所が変わるため
           - リンク先が別のファイルに変わると、別の値になる。前の値を持つコメント・スレッド・編集は、適用されていないファイルを指すものとして扱う
           - 画面の URL には使用しない
