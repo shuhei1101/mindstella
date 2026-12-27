@@ -33,7 +33,9 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 「項目を検索する」に、結果から開いた後に戻る操作で検索へ戻れることを追加し、本文のリンクの説明に、キーボードで選択している間はマウスが動いてもツールチップが残ることを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T23:29:42.155380+00:00'
 scope_out:
   - item: ボタンのツールチップ（tooltips.ts）の閉じる条件の変更
     reason: フォーカスで出したツールチップは、マウスが離れても残す動作が既にあり、同じ不具合が無いため対応しない
