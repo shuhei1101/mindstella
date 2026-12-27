@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T22:56:44.400480+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-48 と SC-489-46 に正常シナリオを 1 件ずつ追加
+    updated_by: planner
+    updated_at: '2026-12-27T23:00:59.212047+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の要素・配置・文言・色を変更しないため対象外（判定フローチャート『モック要否』）
