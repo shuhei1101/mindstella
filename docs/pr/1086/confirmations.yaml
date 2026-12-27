@@ -1,0 +1,27 @@
+confirmations:
+  - topic: 動かせない場合の通知先と文面
+    decision: '停止の通知と同じ Discord の Webhook に、「{ワークスペースの名前}: 送信したコメントを処理できません（{理由}）」とプレビューの URL の 2 行を送信する（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: d82e68d0ccd58b5800d53dc425a03e4de7cc2f20
+    thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065296444
+  - topic: 入力をやり直す回数
+    decision: 届かなかった場合は上限なしでやり直し、届いても取り込まれない場合のみ一定の回数で停止して通知する（推奨案 C）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065296709
+  - topic: 割り込み（Esc）で止めた後のやり直し
+    decision: 次のコメントを送信するまで再開させず、Discord への通知もしない（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065296927
+  - topic: 書きかけの文がある場合と、選択の画面が開いている場合の扱い
+    decision: 'どちらの場合も入力せず、解消してから自動で入力し、続く場合は Discord に通知する。PR #201 の決定を変更する（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065297236
+  - topic: Claude Code に入力できなかった場合の画面の文言
+    decision: 宛先によらず、今の文言を維持する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1086#discussion_r5065297510
