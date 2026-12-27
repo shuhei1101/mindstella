@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T21:14:42.946333+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 単体テスト 6,418 件が合格。1,000 件ずつで書き換えから再描画まで最大 648ms
+    updated_by: planner
+    updated_at: '2026-12-27T21:31:39.397455+00:00'
   - process: 結合テスト作成
     status: todo

@@ -6305,3 +6305,21 @@ files:
   tags:
   - topic:pr
   - pr:1100
+- path: 1100/サーバー.mark.md
+  name: 'PR #1100 サーバーの計画書'
+  description: 'PR #1100「次の Sprint の 5 件の束（スクロール領域への Tab での移動・記録を書き換えた直後の取得の時間・files.yml の関連・lint の import の並び・公開ドキュメントのリンク切れ）」のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1100
+- path: 1100/プレビュー.mark.md
+  name: 'PR #1100 プレビューの計画書'
+  description: 'PR #1100「次の Sprint の 5 件の束（スクロール領域への Tab での移動・記録を書き換えた直後の取得の時間・files.yml の関連・lint の import の並び・公開ドキュメントのリンク切れ）」のプレビューの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1100
+- path: 1100/要件.mark.md
+  name: 'PR #1100 要件と変更箇所の由来'
+  description: 'PR #1100「次の Sprint の 5 件の束（スクロール領域への Tab での移動・記録を書き換えた直後の取得の時間・files.yml の関連・lint の import の並び・公開ドキュメントのリンク切れ）」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1100
