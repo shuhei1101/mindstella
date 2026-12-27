@@ -1,0 +1,242 @@
+# 単体テストの Red（テストコードの commit: 234033c7）
+
+## 実装の前から合格したテスト
+
+次のテストは、作業ブランチに既にある振る舞いを確認するため、実装の前から合格した。
+
+| テスト | 振る舞いを持つコード | commit |
+| --- | --- | --- |
+| `test_enter_when_pane_lock` | `claude_input.py` の `InputTargets.pane_lock`（貼り付けの鍵の確認のみを除いた） | `origin/develop` の b0198878 より前 |
+| `test_paste` | `sessions.py` の `_paste`（固定の名前 1 つを使用しており、名前が同じことの確認に合格する。名前の重複は `test_paste_when_concurrent` が Red になる） | 1013853b |
+| `test_list_review_when_claude_md`・`test_list_threads_when_claude_md`・`test_threads_for_preview_when_claude_md`・`test_view_thread_when_claude_md` の `local`・`workspace` | `comments.py`・`threads.py` の `RULE_FILES` によるタイトル（`claude-md:` の向け先は Red） | cc78a65e |
+| 画面側の合格したテスト（`shared/core/claude-md.test.ts`・`tab-order.test.ts`・`topbar.test.tsx`・`path-text.test.tsx`・`claude-md-screen.test.tsx`・`preview-shell.test.tsx` など、下の失敗の一覧に無いもの） | モックの工程で追加した画面の部品 | c912f739・48913bc9・f341221f・11551a94・348ba8af |
+
+失敗は、モジュール・関数・引数・応答の構造が無いことによるもののみ。画面側は、条件を満たすまで待つ上限（`WAIT_TIMEOUT_MS`）を 50 秒から 4 秒に一時的に短くして実行した（変更は commit していない）。
+
+## サーバー
+
+```
+$ pytest tests/unit -v --continue-on-collection-errors
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_checker.py::test_check_workspace_when_claude_md_thread
+FAILED tests/unit/scripts/test_claude_input.py::test_new_buffer_name - Attrib...
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane - TypeErro...
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[exit_code]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[timeout]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[os_error]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_failed[deadline_passed]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_deadline_passed_after_paste[deadline_passed]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_deadline_passed_after_paste[paste_timeout]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[exit_code]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[timeout]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[os_error]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_delete_failed[no_time_left]
+FAILED tests/unit/scripts/test_claude_input.py::test_paste_to_pane_when_concurrent
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude - TypeEr...
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_turn_prompt
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_outside_tmux
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_session_ended
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_paste_failed
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_not_delivered
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_paste_slow
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_concurrent
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_in_mode
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_notice_remains
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[draft]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[dialog]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_blocked[unreadable]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_plan_changed
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_entering[success]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_entering[exit_code]
+FAILED tests/unit/scripts/test_claude_input.py::test_enter_to_claude_when_entering[timeout]
+FAILED tests/unit/scripts/test_commands.py::test_run_thread_with_target_file
+FAILED tests/unit/scripts/test_commands.py::test_run_thread_when_no_claude_md
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md[local-location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md[local-whole]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md[workspace-location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md[workspace-whole]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md[ancestor-location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md[ancestor-whole]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_invalid[local-value_location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_invalid[local-choice]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_invalid[workspace-value_location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_invalid[workspace-choice]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_invalid[ancestor-value_location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_invalid[ancestor-choice]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_stale[local]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_stale[workspace]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_claude_md_stale[ancestor]
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_claude_md[local]
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_claude_md[workspace]
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_claude_md[ancestor]
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_claude_md[local]
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_claude_md[workspace]
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_claude_md[ancestor]
+FAILED tests/unit/scripts/test_comments.py::test_list_review_when_claude_md[ancestor]
+FAILED tests/unit/scripts/test_comments.py::test_claude_md_not_applied[add]
+FAILED tests/unit/scripts/test_comments.py::test_claude_md_not_applied[draft]
+FAILED tests/unit/scripts/test_comments.py::test_claude_md_not_applied[clear_draft]
+FAILED tests/unit/scripts/test_comments.py::test_claude_md_not_applied[send]
+FAILED tests/unit/scripts/test_comments.py::test_claude_md_not_applied[send_location]
+FAILED tests/unit/scripts/test_comments.py::test_find_claude_md_called_once[items]
+FAILED tests/unit/scripts/test_comments.py::test_find_claude_md_called_once[claude_md]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md[local]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md[workspace]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md[ancestor]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md[missing]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_reverted
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_invalid[setting]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_invalid[key]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_invalid[value]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_invalid[item_remove]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_not_applied[not_in_list]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_not_applied[without_finder]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_conflict[read_only]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_claude_md_conflict[same_file]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md - Typ...
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_with_items
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_legacy
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_blocked[body]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_blocked[link]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_blocked[missing]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_blocked[read_only]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_claude_md_same_file
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_git_timeout[missing]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_git_timeout[empty]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_git_timeout[minimum]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_git_timeout[maximum]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_git_timeout[unknown_key]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[too_small]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[too_large]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[string]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[bool]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[nan]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[section_not_mapping]
+FAILED tests/unit/scripts/test_home_settings.py::test_load_home_settings_when_git_timeout_invalid[git_not_mapping]
+FAILED tests/unit/scripts/test_locations.py::test_check_claude_md_location[found]
+FAILED tests/unit/scripts/test_locations.py::test_check_claude_md_location[not_found]
+FAILED tests/unit/scripts/test_locations.py::test_check_claude_md_location[missing]
+FAILED tests/unit/scripts/test_locations.py::test_check_claude_md_location[unreadable]
+FAILED tests/unit/scripts/test_locations.py::test_check_claude_md_location[not_applied]
+FAILED tests/unit/scripts/test_sessions.py::test_paste_when_paste_buffer_timeout
+FAILED tests/unit/scripts/test_sessions.py::test_paste_when_failed[load] - As...
+FAILED tests/unit/scripts/test_sessions.py::test_paste_when_failed[paste] - A...
+FAILED tests/unit/scripts/test_sessions.py::test_paste_when_failed[paste_and_delete]
+FAILED tests/unit/scripts/test_sessions.py::test_paste_when_concurrent - Asse...
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_claude_md - Att...
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_claude_md_failed[missing_folder]
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_claude_md_failed[replace_failed]
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_claude_md_failed[edits_failed]
+FAILED tests/unit/scripts/test_threads.py::test_create_thread_when_claude_md[local]
+FAILED tests/unit/scripts/test_threads.py::test_create_thread_when_claude_md[workspace]
+FAILED tests/unit/scripts/test_threads.py::test_create_thread_when_claude_md[other]
+FAILED tests/unit/scripts/test_threads.py::test_create_thread_when_claude_md_not_applied
+FAILED tests/unit/scripts/test_threads.py::test_list_threads_when_claude_md[other]
+FAILED tests/unit/scripts/test_threads.py::test_view_thread_when_claude_md[other]
+FAILED tests/unit/scripts/test_threads.py::test_threads_for_preview_when_claude_md[other]
+FAILED tests/unit/scripts/test_threads.py::test_titles_in - AssertionError: a...
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_claude_md_target[local]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_claude_md_target[workspace]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_claude_md_target[other]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_claude_md_target[item]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_claude_md_target[settings]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_claude_md_target[none]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_claude_md_name[local]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_claude_md_name[workspace]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_claude_md_name[other]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_workspace_rule_link[original]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_workspace_rule_link[broken]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_workspace_rule_link[relative]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_workspace_rule_link[other]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_workspace_rule_link[file]
+FAILED tests/unit/scripts/test_workspace_rule.py::test_is_workspace_rule_link[missing]
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+FAILED tests/unit/test_module_names.py::test_module_names_when_in_allowlist
+ERROR tests/unit/scripts/test_claude_md.py
+ERROR tests/unit/scripts/test_claude_md_imports.py
+ERROR tests/unit/scripts/test_markdown_code.py
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_list_response - Module...
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response[linked] - Mod...
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response[ancestor] - M...
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response[missing] - Mo...
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response[unreadable]
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response_when_unknown[unknown]
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response_when_unknown[empty]
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response_when_unknown[nested]
+ERROR tests/unit/scripts/test_serve.py::test_claude_md_response_when_unknown[parent]
+ERROR tests/unit/scripts/test_serve.py::test_stream_when_claude_md_changed[ancestor]
+ERROR tests/unit/scripts/test_serve.py::test_stream_when_claude_md_changed[config_dir]
+ERROR tests/unit/scripts/test_serve.py::test_write_when_edit_large[edit] - Mo...
+ERROR tests/unit/scripts/test_serve.py::test_write_when_edit_large[comment]
+ERROR tests/unit/scripts/test_serve.py::test_write_when_edit_large[edit_not_json]
+= 134 failed, 3667 passed, 1 skipped, 10 warnings, 17 errors in 122.27s (0:02:02) =
+exit=1
+```
+
+## プレビュー
+
+```
+$ npx vitest run --project jsdom --project node
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_claude_md_embedded
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule (pending)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule_target (claude-md:/home/u/repo/aituber/.claude/…)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_claude_md_list_failed (comment)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_claude_md_list_failed (edit)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (ancestor_rule)
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule_full)
+ FAIL  |jsdom| frontend/src/features/comments/review/review-view.test.tsx > ReviewView の修正の音声入力 > review_view_when_claude_md (ancestor)
+ FAIL  |jsdom| frontend/src/features/comments/review/review-view.test.tsx > ReviewView の修正の音声入力 > review_view_when_claude_md (not_applied)
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_claude_md (ancestor)
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_claude_md (not_applied)
+ FAIL  |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_claude_md (ancestor)
+ FAIL  |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_claude_md (local)
+ FAIL  |jsdom| frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx > PendingEditsPanel > pending_edits_panel_when_claude_md (not_applied)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/claude-md-panel.test.tsx [ frontend/src/features/settings/claude-md/claude-md-panel.test.tsx ]
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/claude-md-screen.test.tsx > ClaudeMdScreen > claude_md_screen_when_failed
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/claude-md-screen.test.tsx > ClaudeMdScreen > claude_md_screen_when_pending (blocked)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/claude-md-screen.test.tsx > ClaudeMdScreen > claude_md_screen_when_pending (pending)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/claude-md-screen.test.tsx > ClaudeMdScreen > claude_md_screen_when_scroll
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/components/claude-md-field.test.tsx [ frontend/src/features/settings/claude-md/components/claude-md-field.test.tsx ]
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/components/claude-md-info.test.tsx [ frontend/src/features/settings/claude-md/components/claude-md-info.test.tsx ]
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/components/claude-md-row.test.tsx > ClaudeMdRow > claude_md_row (broken_link)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/components/claude-md-row.test.tsx > ClaudeMdRow > claude_md_row (not_file)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/components/claude-md-row.test.tsx > ClaudeMdRow > claude_md_row (not_utf8)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/components/claude-md-row.test.tsx > ClaudeMdRow > claude_md_row (permission)
+ FAIL  |jsdom| frontend/src/features/settings/claude-md/use-claude-md-file.test.tsx [ frontend/src/features/settings/claude-md/use-claude-md-file.test.tsx ]
+ FAIL  |jsdom| frontend/src/features/settings/display-settings/components/tab-order-list.test.tsx > TabOrderList > tab_order_list_when_embedded
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdFileOf > claude_md_file_of (D-1)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdFileOf > claude_md_file_of (claude-md:/a/b/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdFileOf > claude_md_file_of (claude-md:/x/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdFileOf > claude_md_file_of (local-rule)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdFileOf > claude_md_file_of (null)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdTrailEntry > claude_md_trail_entry (3f9a1c0b7e42)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdTrailEntry > claude_md_trail_entry (local)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > claudeMdTrailEntry > claude_md_trail_entry (workspace)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > targetFolderOf > target_folder_of (claude-md:/a/b/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > targetNameOf > target_name_of (claude-md:/a/rules.md)
+ FAIL  |jsdom| frontend/src/shared/core/claude-md.test.ts > targetScopeOf > target_scope_of (claude-md:/a/b/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > isClaudeMdTarget > is_claude_md_target (D-1)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > isClaudeMdTarget > is_claude_md_target (claude-md:/a/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > isClaudeMdTarget > is_claude_md_target (local)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > isClaudeMdTarget > is_claude_md_target (local-rule)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > isClaudeMdTarget > is_claude_md_target (null)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > isClaudeMdTarget > is_claude_md_target (workspace-rule)
+ FAIL  |jsdom| frontend/src/shared/core/edits.test.ts > targetLabel > target_label(claude-md:/a/rules.md)
+ FAIL  |jsdom| frontend/src/shared/core/preview-search.test.ts > normalizeSearch > normalize_search_when_rule (embedded)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-claude-md.test.tsx > useTargetNames > use_target_names (D-1)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-claude-md.test.tsx > useTargetNames > use_target_names (claude-md:/a/b/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-claude-md.test.tsx > useTargetNames > use_target_names (claude-md:/x/CLAUDE.md)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-edits.test.tsx > useSaveEdits > use_save_edits
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_tab (/?tab=claude-md&rule=local)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_tab (/?tab=decisions&id=D-1&panel=comments)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-screen-filters.test.tsx > useScreenFilters > use_screen_filters_when_claude_md
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceInputOf > voice_input_of
+Error: Failed to resolve import "@/features/settings/claude-md/claude-md-panel" from "frontend/src/features/settings/claude-md/claude-md-panel.test.tsx". Does the file exist?
+Error: Failed to resolve import "@/features/settings/claude-md/components/claude-md-field" from "frontend/src/features/settings/claude-md/components/claude-md-field.test.tsx". Does the file exist?
+Error: Failed to resolve import "@/features/settings/claude-md/components/claude-md-info" from "frontend/src/features/settings/claude-md/components/claude-md-info.test.tsx". Does the file exist?
+Error: Failed to resolve import "@/features/settings/claude-md/use-claude-md-file" from "frontend/src/features/settings/claude-md/use-claude-md-file.test.tsx". Does the file exist?
+ Test Files  19 failed | 166 passed (185)
+      Tests  50 failed | 2153 passed (2203)
+   Duration  419.90s (tests 41%, environment 25%, setup 21%, import 9%, transform 3%)
+exit=1
+```
