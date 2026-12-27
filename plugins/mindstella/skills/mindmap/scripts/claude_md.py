@@ -313,8 +313,8 @@ class ClaudeMdWatch:
         self._session_mark = mark
         try:
             self._config_dir = config_dir_of(self._state_root, self._workspace_id)
-        except (KeyError, TypeError, ValueError) as error:
-            # 記録が壊れている: 送出すると接続中の書き換えの通知が全て止まるため、記録して続ける
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            # 記録が壊れているか、参照できない: 送出すると接続中の書き換えの通知が全て止まるため、記録して続ける
             logger.warning(
                 "mindstella.claude_md.session_unreadable workspace=%s reason=%r",
                 self._workspace_id,

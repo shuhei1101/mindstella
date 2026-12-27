@@ -507,21 +507,43 @@ def test_claude_md_watch_signature_when_unchanged(
     assert (len(values), len(calls)) == (1, 1)
 
 
+def _missing_key(path: Path) -> None:
+    """必須のキーが無い記録にする。"""
+    _write(path, '{"status": "restarting"}')
+
+
+def _not_json(path: Path) -> None:
+    """JSON として参照できない記録にする。"""
+    _write(path, '{"status": ')
+
+
+def _not_object(path: Path) -> None:
+    """オブジェクトでない記録にする。"""
+    _write(path, "[]")
+
+
+def _session_folder(path: Path) -> None:
+    """記録をフォルダに置き換え、参照すると OSError になるようにする。"""
+    path.unlink()
+    path.mkdir()
+
+
 @pytest.mark.parametrize(
-    "broken",
+    "break_session",
     [
-        pytest.param('{"status": "restarting"}', id="missing_key"),
-        pytest.param('{"status": ', id="not_json"),
-        pytest.param("[]", id="not_object"),
+        pytest.param(_missing_key, id="missing_key"),
+        pytest.param(_not_json, id="not_json"),
+        pytest.param(_not_object, id="not_object"),
+        pytest.param(_session_folder, id="folder"),
     ],
 )
 def test_claude_md_watch_signature_when_session_broken(
-    tmp_path: Path, watch: claude_md.ClaudeMdWatch, caplog: pytest.LogCaptureFixture, broken: str
+    tmp_path: Path, watch: claude_md.ClaudeMdWatch, caplog: pytest.LogCaptureFixture, break_session: Callable[[Path], None]
 ) -> None:
-    """session.json が壊れている間は前回の設定のフォルダのまま返却し、記録は 1 回のみにする（異常系）。"""
+    """session.json を参照できない間は前回の設定のフォルダのまま返却し、記録は 1 回のみにする（異常系）。"""
     # 準備
     before = watch.signature()
-    _write(state.workspace_dir(tmp_path / "state", WORKSPACE_ID) / state.SESSION_FILE, broken)
+    break_session(state.workspace_dir(tmp_path / "state", WORKSPACE_ID) / state.SESSION_FILE)
     # 実行
     with caplog.at_level(logging.WARNING, logger=claude_md.logger.name):
         results = [watch.signature(), watch.signature()]
