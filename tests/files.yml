@@ -1293,8 +1293,8 @@ files:
   - to: plugins/mindstella/skills/mindmap/scripts/launch.py
     type: tests
 - path: unit/scripts/test_workspace_rule.py
-  name: ワークスペースルールの参照の単体テスト
-  description: workspace_rule.py（ワークスペースの直下の CLAUDE.md の参照）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: ルールの参照とリンクの配置の単体テスト
+  description: workspace_rule.py（ワークスペースの直下の 2 つのルールの参照・取り込みの行の追加・リンクの配置）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
@@ -2844,15 +2844,41 @@ files:
   related:
   - to: MOD-1043-1
     type: see_also
-- path: unit/scripts/test_rules.py
-  name: 毎回守らせる決まりの単体テスト
-  description: rules.py（毎回守らせる決まりの読み込みと最初の決まりのファイルの用意）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: unit/scripts/test_prompt_files.py
+  name: セッションプロンプトとターンプロンプトの読み込みの単体テスト
+  description: prompt_files.py（セッションプロンプトとターンプロンプトの読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   related:
   - to: MOD-752-2
     type: see_also
+  - to: plugins/mindstella/skills/mindmap/scripts/prompt_files.py
+    type: tests
+- path: unit/scripts/test_move_workspace_rule_to_local.py
+  name: 直下の決まりのファイルをローカルルールへ改名する変換の単体テスト
+  description: migrations/v0.14.0/scripts/move_workspace_rule_to_local.py（直下の決まりのファイルを CLAUDE.local.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  related:
+  - to: MOD-1076-3
+    type: see_also
+  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
+    type: tests
+- path: unit/scripts/test_report_old_rules.py
+  name: 残っている前のバージョンの決まりを報告する変換の単体テスト
+  description: migrations/v0.14.0/scripts/report_old_rules.py（残っている前のバージョンの決まりを報告する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  related:
+  - to: MOD-1076-4
+    type: see_also
+  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
+    type: tests
 - path: unit/scripts/test_remove_discussion_keys.py
   name: migrations/v0.14.0/scripts/rの単体テスト
   description: migrations/v0.14.0/scripts/remove_discussion_keys.py（議論のキーを消す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

@@ -6010,6 +6010,24 @@ files:
   related:
   - to: MOD-1054-2
     type: implements
+- path: src/shared/core/paging.test.ts
+  name: 一覧をページに分ける計算の単体テスト
+  description: paging.ts（一覧をページに分ける計算）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1076-1
+    type: tests
+- path: src/shared/components/list-pager.test.tsx
+  name: 一覧のページの切り替えの単体テスト
+  description: list-pager.tsx（一覧のページの切り替え）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1076-2
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
