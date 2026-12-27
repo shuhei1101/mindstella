@@ -25,6 +25,12 @@ diagrams:
 
       <!-- /map -->
 constants:
+  - name: logger
+    title: ロガー
+    container: plugins/mindstella/skills/mindmap/scripts/input_watch.py
+    usecase: 共通
+    summary: このモジュールの記録
+    value: logging.getLogger("mindstella.input_watch")
   - name: INPUT_WATCH_INTERVAL_SEC
     title: 動いていないセッションを見回る間隔
     container: plugins/mindstella/skills/mindmap/scripts/input_watch.py

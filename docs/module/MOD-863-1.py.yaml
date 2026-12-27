@@ -522,6 +522,6 @@ notes:
     | `PaneLocks`（ペインへの入力の鍵の契約） | 鍵・lock・ペイン・pane・paste・InputTargets | 『[claude_input.py](id:MOD-489-144)』の `InputTargets`（鍵を持つ具象）、`RequestLocks`（ワークスペース・フォルダごとの鍵の契約） | 別に新規作成する。鍵の単位が違うため `RequestLocks` は広げない。具象は `InputTargets` にメソッドを追加して満たす |
 
     <!-- /table -->
-  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 8 に配置し、どのモジュールも import しない（`threading`・`pathlib`・`typing` だけを import する）。`pyproject.toml` の `[tool.importlinter]` の `root_packages` と layers の層 8 に `server_context` を加える
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 8 に配置し、ほかのモジュールを実行時に import しない（`threading`・`pathlib`・`typing` だけを import する。『response_state.py』の `ResponseTracker`・`InputOutcome` と『input_records.py』の `InputRecord` は、`TYPE_CHECKING` の中で型の注釈にのみ使用する。上の層の `input_records` への import は、契約の `ignore_imports` に入れる）。`pyproject.toml` の `[tool.importlinter]` の `root_packages` と layers の層 8 に `server_context` を加える
   契約の満たし方: 具象（`ServerContext`・`WorkspaceLocks`・`TmuxRunner`・`ProcessInspector`・`PreviewRegistry`・`HomeSettings`・`InputTargets`）は契約を継承せず、構造で満たす。frozen の dataclass の属性は、契約の読み取り専用の属性（`@property`）を満たす
 visibility: internal

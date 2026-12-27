@@ -1313,6 +1313,16 @@ functions:
         condition: '`session.json` が `running`・`close_pending: false` / `close_pending: true` / `stopped` / 無い'
         mock: なし
         expected: '`InputTarget`（`pane`・`pid`）/ `BLOCKED` / `BLOCKED` / `None`'
+  - name: default_socket
+    title: 既定の tmux のソケット
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: 共通
+    scope: public
+    summary: 利用者の既定の tmux のソケットのパス（`TMUX_TMPDIR`、無ければ `/tmp` の下の `tmux-{UID}/default`）を返却する。`session.json` に `socket` が無い場合に使用する
+    returns:
+      type: str
+      description: ソケットのパス
   - name: read_appended
     title: 追記された行の読み込み
     kind: 関数
@@ -1390,6 +1400,7 @@ notes:
     | `press_enter`（入力の確定） | Enter・send-keys・確定 | このファイルの `paste_to_pane` の 3 つ目のコマンド | 既存を広げる。`paste_to_pane` から分け、残った通知の確定にも使用する |
     | `ENTER_DEADLINE_SEC`（入力の確定の上限） | DEADLINE・TIMEOUT・上限 | このファイルの `CONFIRM_DEADLINE_SEC`・`PASTE_DEADLINE_SEC` | 別に新規作成する。`PASTE_DEADLINE_SEC` は削除し、ホームの設定の値に置き換える |
     | `find_notice_prompt_id`・`resolve_prompt_id` | promptId・prompt_id・応答の ID | このファイルの `find_delivery`・`read_appended` | 別に新規作成する。`read_appended` と `message_text` を使用する |
+    | `default_socket`（既定の tmux のソケット） | socket・ソケット・TMUX_TMPDIR | このファイルの `_default_socket` | 既存を使用する。『[sessions.py](id:MOD-531-4)』の `check_response` から呼ぶため、名前から `_` を除いて公開する |
     | `retry`・`_enter_recorded` | 入力・enter・やり直し | このファイルの `InputTargets.enter` | 既存を広げる。記録しながら入力する部分を `_enter_recorded` に分け、`enter` と `retry` が使用する |
 
     <!-- /table -->
