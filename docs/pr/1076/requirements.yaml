@@ -963,3 +963,15 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-27T06:46:53.335617+00:00'
+  - page: docs/module/MOD-737-1.ts.yaml
+    new: false
+    change: ボードの列の指定の型と、対応するかの判定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T07:03:17.590489+00:00'
+  - page: docs/module/MOD-965-2.ts.yaml
+    new: false
+    change: 差し替えのビューに、ボードの列の指定の動作を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T07:03:17.590489+00:00'
