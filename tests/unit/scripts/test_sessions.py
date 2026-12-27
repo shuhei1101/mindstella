@@ -3603,6 +3603,40 @@ def test_record_event_when_notice_submitted(
     assert record.last_input.delivered is expected
 
 
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("startup", "responding", id="startup"),
+        pytest.param("resume", "responding", id="resume"),
+        pytest.param("clear", "idle", id="clear"),
+    ],
+)
+def test_record_event_when_launched(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, source: str, expected: str
+) -> None:
+    """起動の登録が見える前から、最初の入力の応答を待つ（正常系）。"""
+    # 準備（登録を書き込む直前の段階を記録する）
+    _write_session(ctx)
+    observed: list[str] = []
+    update = state.update_session
+
+    def _observing_update(
+        root: Path, workspace_id: str, change: Callable[[SessionState | None], SessionState | None]
+    ) -> SessionState | None:
+        """応答の段階を記録してから、本物の書き換えを呼ぶ。"""
+        observed.append(_observe(ctx))
+        return update(root, workspace_id, change)
+
+    monkeypatch.setattr(state, "update_session", _observing_update)
+    # 実行
+    sessions.record_event(
+        SESSION_ID, {"event": "session_start", "claude_session_id": "c2", "source": source}, ctx
+    )
+    # 検証
+    assert observed == [expected]
+    assert _observe(ctx) == expected
+
+
 def _observing_paste(
     ctx: SessionsContext, observed: list[str], errors: list[ApiError]
 ) -> Callable[[object, str, str], None]:
