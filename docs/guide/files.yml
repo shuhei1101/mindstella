@@ -48,6 +48,7 @@ files:
   tags:
   - topic:プレビュー
   - topic:使い方
+  - topic:コメント
   - action:取り込み
 - path: セットアップ手順-プラグインをインストールする.md
   name: プラグインのインストールの手順
@@ -114,6 +115,7 @@ files:
   tags:
   - topic:セットアップ手順
   - topic:通知
+  - topic:コメント
   - tool:discord
   - topic:移行
 - path: セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
