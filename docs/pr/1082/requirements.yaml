@@ -205,3 +205,6 @@ scope_out:
   - item: '`frontend/files.yml` の `type-check.lint.test.ts` の行の関連が、検索の対象外の `frontend/tsconfig.json` を指している箇所の修正'
     reason: '規約『ドキュメント管理』の関連の記載方法から外れているが、PR #1046 で追加された箇所で、今回の要望に含まれないため対応しない'
     plan: '#1087'
+  - item: '`docs/guide/ワークスペースの書式.mark.md` と `docs/guide/変更履歴.mark.md` の、`コマンド.mark.md` に無い見出し「記録の形式を移す」へのリンク 3 か所の修正'
+    reason: 規約『ドキュメント管理』のリンクの記載方法から外れているが、この PR の前からある箇所で、今回の要望に含まれないため対応しない
+    plan: '#1094'
