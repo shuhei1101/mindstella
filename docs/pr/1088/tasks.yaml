@@ -36,7 +36,7 @@ tasks:
     updated_at: '2026-12-27T11:13:47.134387+00:00'
   - process: 単一ユースケース設計
     status: done
-    note: SC-489-49
+    note: SC-489-49・SC-489-28
     updated_by: planner
     updated_at: '2026-12-27T11:17:24.090510+00:00'
   - process: モック作成
@@ -99,4 +99,6 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T11:38:53.828686+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T12:16:02.535622+00:00'

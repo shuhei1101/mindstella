@@ -1,0 +1,29 @@
+commit: 0de84e33
+# 修正前のスタイルでの実行（画面のビルドの出力を origin/develop の内容に、ストーリーの表の CSS から position の指定を除いて実行）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-list-scroll-overflow/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-list-scroll-overflow
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 3 items
+
+tests/integration/storybook_react/test_table_stories.py::test_marked_out_of_view[chromium] FAILED [ 33%]
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_action[chromium] FAILED [ 66%]
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_retained_state[chromium] PASSED [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert False
+     +  where False = cast('object', False)
+     +    where False = evaluate('document.scrollingElement.scrollHeight <= innerHeight')
+     +      where evaluate = <Page url='http://127.0.0.1:32795/iframe.html?id=shared-table--marked-out-of-view&viewMode=story'>.evaluate
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-list-scroll-overflow/tests/integration/storybook_react/test_table_stories.py:485: AssertionError: assert False
+E   AssertionError: assert False
+     +  where False = cast('object', False)
+     +    where False = evaluate('document.scrollingElement.scrollHeight <= innerHeight')
+     +      where evaluate = <Page url='http://127.0.0.1:28883/w/mindstella-workspace-cf37ce/?tab=settings'>.evaluate
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-list-scroll-overflow/tests/integration/preview/test_spa_workspace_settings_screen.py:767: AssertionError: assert False
+=========================== short test summary info ============================
+FAILED tests/integration/storybook_react/test_table_stories.py::test_marked_out_of_view[chromium]
+FAILED tests/integration/preview/test_spa_workspace_settings_screen.py::test_region_action[chromium]
+========================= 2 failed, 1 passed in 6.39s ==========================

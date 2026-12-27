@@ -1,0 +1,73 @@
+# lint（TL-7 の全件実行）
+commit: f0be5478
+$ .venv/bin/ruff check plugins tests tools --no-cache
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_change_detection.py:29:5
+   |
+28 |   if TYPE_CHECKING:
+29 | /     from collections.abc import Callable
+30 | |
+31 | |     from fixture_types import MakeItem, MakeWorkspace
+32 | |     from response_state import InputOutcome
+   | |___________________________________________^
+33 |
+34 |   # 記録した日時
+   |
+help: Organize imports
+   |
+31 |     from fixture_types import MakeItem, MakeWorkspace
+32 +
+33 |     from response_state import InputOutcome
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+rc=1
+$ basedpyright（ベースラインのコピーと比較）
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+rc=0
+diff rc=0
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 78 files, 379 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+rc=0
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+rc=0
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+rc=0
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+rc=0
+
+# 残った違反 1 件（ruff）は、develop（00df80eb）でも同じ結果になる（テスト結果/20261227203840_8995b87f_lint.log）
