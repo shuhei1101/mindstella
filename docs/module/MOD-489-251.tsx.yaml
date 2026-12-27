@@ -7,10 +7,13 @@ components:
     kind: 画面
     container: frontend/src/features/search/search/search-dialog.tsx
     usecase: 項目を検索する
-    summary: 部品『モーダルの土台』（`ModalFrame`）で、検索の言葉の入力欄は部品の内部の入力中の文字を値に持ち（`query` が変わったとき、変換中でなければ入れ直す）、変換中（`compositionstart`〜`compositionend`）は `onQueryChange` を呼ばず、`compositionend` で確定した文字を指定する。検索の言葉と、`searchItems` の結果を段ごとの見出しの下に並べる。`filterCandidates` があるときは、`matchFilterCandidates` で検索の言葉に前方一致した値を「絞り込みをオンにする」の段に「{見出し} = {値}」と件数つきで先頭に並べ、上下の矢印の位置を候補から項目へ続けて数える。候補を押すか Enter で `onApplyFilter({key, value})` を呼ぶ。段の見出しは `role="presentation"`・`aria-hidden` にし、段は `role="group"` と見出しの名前で組む
+    summary: 部品『モーダルの土台』（`ModalFrame`）で、検索の言葉の入力欄は部品の内部の入力中の文字を値に持ち（`query` が変わったとき、変換中でなければ入れ直す）、変換中（`compositionstart`〜`compositionend`）は `onQueryChange` を呼ばず、`compositionend` で確定した文字を指定する。検索の言葉と、`searchItems` の結果を段ごとの見出しの下に並べる。`filterCandidates` があるときは、`matchFilterCandidates` で検索の言葉に前方一致した値を「絞り込みをオンにする」の段に「{見出し} = {値}」と件数つきで先頭に並べ、上下の矢印の位置を候補から項目へ続けて数える。上下の矢印を押すたびに選択中の `option` を一覧の表示範囲に入れ、検索の言葉を変えたら一覧を先頭に戻す。候補を押すか Enter で `onApplyFilter({key, value})` を呼ぶ。段の見出しは `role="presentation"`・`aria-hidden` にし、段は `role="group"` と見出しの名前で組む
     description: |-
       - 検索の言葉は search の `q` で、入力のたびに `replace: true` で書き換える
       - 結果を押すか、上下の矢印で選んで Enter で `onOpen(id)` を呼ぶ
+      - 検索の言葉の入力欄に `role="combobox"`・`aria-autocomplete="list"` を付け、`aria-expanded` は、候補と結果の合計が 1 件以上なら `true`、0 件なら `false` にする
+      - 上下の矢印を押すたびに（端の行で `active` が変わらない場合を含む）、選択中の `option` の `scrollIntoView({ block: "nearest" })` を呼ぶ
+      - 検索の言葉を変えたら、`active` を 0 にし、一覧（`#search-results`）の `scrollTop` を 0 にする
       - 閉じる・Esc・外側の押下で `onClose` を呼ぶ。開く前にフォーカスがあった要素へは、`ModalFrame` が戻す
       - 開いている間の `Ctrl+K`・`Cmd+K` は既定の動きを止め、検索の言葉の文字を全て再選択する（`select()`）
     props:
@@ -100,10 +103,36 @@ components:
         condition: 検索を開く
         mock: なし
         expected: 閉じるボタンの `data-tooltip` が「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）
+      - name: test_search_dialog_when_combobox
+        case: 正常
+        summary: 入力欄の読み上げの役割
+        condition: '`parametrize`: `query` が空 / 「無い言葉」 / 「画面」'
+        mock: なし
+        expected: 入力欄が `role="combobox"`・`aria-autocomplete="list"` を持ち、`aria-expanded` が `false` / `false` / `true`
+      - name: test_search_dialog_when_arrow
+        case: 正常
+        summary: 矢印を押すたびに選択中の行を表示範囲に入れる
+        condition: 'タグの候補「画面」1 件と結果 D-1・D-2・T-1 があり、`parametrize`: 上 / 下 / 下・下 / 下・上 / 下を 3 回 / 下を 4 回'
+        mock: '`Element.prototype.scrollIntoView`（呼ばれた要素と引数を記録する関数）'
+        expected: '最後に呼ばれた要素が 候補 / D-1 / D-2 / 候補 / T-1 / T-1 の `option` で、`aria-selected` が真。呼ばれた回数が矢印を押した回数と同じで、引数は全て `{ block: "nearest" }`'
+      - name: test_search_dialog_when_query_changed
+        case: 正常
+        summary: 検索の言葉を変えたら一覧を先頭に戻す
+        condition: '`query` が「画面」で、下の矢印を押して一覧の `scrollTop` を 900 にした後、`parametrize`: 入力欄に文字を入力する / 変換を確定する。親が新しい `query`（「画面の」）で再描画する'
+        mock: '`Element.prototype.scrollIntoView`（何もしない関数）'
+        expected: 一覧の `scrollTop` が 0 で、先頭の `option` の `aria-selected` が真
+      - name: test_search_dialog_when_rerendered
+        case: 正常
+        summary: 操作の無い再描画ではスクロールしない
+        condition: '`query` が「画面」で、一覧の `scrollTop` を 900 にした後、親が同じ `query` で再描画する'
+        mock: '`Element.prototype.scrollIntoView`（呼ばれた回数を記録する関数）'
+        expected: '`scrollIntoView` が呼ばれず、一覧の `scrollTop` が 900 のまま'
 notes:
   単体テスト: 同じフォルダの `search-dialog.test.tsx` に置く
   結果の一覧と案内の分け方: 結果の一覧（`#search-results` の `role="listbox"`）は、絞り込みの候補か結果が 1 件以上あるときだけ描く。空の案内と 0 件の文は一覧の外部の `role="status"`（`aria-live="polite"`）の領域に出し、この領域は開いている間は常に描いて文だけを入れ替える（一覧を描く間は空）。一覧を描かない間は、入力欄に `aria-controls`・`aria-activedescendant` を付けない（画面設計『全体の検索』の要素「検索の結果の案内」。#829）
   ツールチップ: 閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
+  選択中の行のスクロール: '操作の結果のため、`useEffect` で `active` の変化を受けず、イベントハンドラーで処理する。上下の矢印では、移る先の `option` は描画済みのため、移動先の位置（端では今の位置）の `option` を一覧から位置で取得し、`scrollIntoView({ block: "nearest" })` を呼ぶ。検索の言葉の変更では、`option` が入れ替わる前に一覧の `scrollTop` を 0 にする。一覧の要素は `query` が変わっても作り直されないため、結果が入れ替わった後も 0 のままになる'
+  見出しの表示: 見出しの直後の `option`（`.groupLabel + .filterOption`・`.groupLabel + .hit`）に、`search-dialog.module.css` で `scroll-margin-top` を指定する。値は、`.groupLabel` の上の余白（8px）と 1 行の高さ（`--mantine-font-size-xs` ÷ 0.75）の和（24px）を、`.groupLabel` と同じ変数で計算する。`.groupLabel` の余白・文字の大きさ・行の高さを変える場合は、同じ計算に合わせる
 functions:
   - name: matchFilterCandidates
     title: 絞り込みの候補の照合
