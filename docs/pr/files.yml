@@ -6173,3 +6173,9 @@ files:
   tags:
   - topic:pr
   - pr:1076
+- path: 1086/README.md
+  name: 'PR #1086 目次と概要'
+  description: 'PR #1086「現在の Sprint の 2 件の束（コメントの通知の入力のやり直しと止まったセッションの見回り・結合テスト test_normal_when_usage_over_threshold の間欠的な fail）」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1086
