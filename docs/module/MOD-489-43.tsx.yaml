@@ -7,7 +7,7 @@ components:
     kind: 画面
     container: frontend/src/features/overview/overview/overview-screen.tsx
     usecase: 概要を見る
-    summary: 画面設計『概要.tsx』のトップバーとタイルを描く。記録が読めないときは detail の行を出す。タイルを並べる領域をコンテナ（`@container`）にし、タイルの並び・題名の文字の大きさ・余白をビューポートではなく領域の幅で切り替える（768px 未満は横 1 列と狭い幅の大きさ）
+    summary: 画面設計『概要.tsx』のトップバーとタイルを描く。記録が読めないときは detail の行を出す。タイルを並べる領域をコンテナ（`@container`）にし、タイルの並び・題名の文字の大きさ・余白をビューポートではなく領域の幅で切り替える（768px 未満は横 1 列と狭い幅の大きさ）。縦にスクロールする `main` に `data-scroll-restoration-id="screen:overview"` を付ける
     refs:
       - SCR-489-22#
     unit_tests:
@@ -35,6 +35,12 @@ components:
         condition: MSW で AI の未読の書き込みを持つスレッドを返し、未読のタイルの行を押す
         mock: MSW・ルーターのメモリの履歴
         expected: search が `panel=comments`・`thread={スレッドの ID}` になる
+      - name: test_overview_screen_when_scroll_id
+        case: 正常
+        summary: スクロール領域に画面の識別子を付ける
+        condition: MSW で記録を返す
+        mock: MSW
+        expected: '`main` の `data-scroll-restoration-id` が `screen:overview`'
 notes:
   単体テスト: 同じフォルダの `overview-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

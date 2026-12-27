@@ -144,6 +144,12 @@ components:
         condition: '`parametrize`: `inert` が真 / 偽'
         mock: MSW
         expected: '`aside` が `inert` を持つ / 持たない'
+      - name: test_workspace_rule_panel_when_scroll_id
+        case: 正常
+        summary: 本文のスクロール領域にルールごとの識別子を付ける
+        condition: '`parametrize`: `rule` が `local` / `workspace`、右のペイン / 全画面'
+        mock: MSW
+        expected: スクロール領域の `data-scroll-restoration-id` が、右のペインと全画面のどちらでも `rule:local` / `rule:workspace`
     container: frontend/src/features/settings/workspace-rule/workspace-rule-panel.tsx
 notes:
   単体テスト: 同じフォルダの `workspace-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -160,4 +166,5 @@ notes:
     `raised` が偽から真に変わった場合（トップバーから開いたまま、コメントの一覧の同じルールのファイル名を押した場合）は、`useEffect` で見出しへフォーカスを移して前に出す。真から偽に変わった場合は移さない。
     『detail-panel』の `overlapsLeft` に該当する props は持たない。コメントの一覧をピン止めしている間にトップバーから開いたペインは、重なり順を競わないため
   中のリンク: 'コメントのタブの書き込みから項目を開く `onOpenItem` は、『detail-panel』と同じく `openItem({ id, within: true })` を呼ぶ。コメントの一覧から開いた後に項目へ移っても、閉じた後のフォーカスを一覧の押した要素へ戻すため'
+  スクロール位置の識別子: 本文とコメントのタブのスクロール領域に `data-scroll-restoration-id`（`rule:{rule}`）を付ける。ルーターが、前に開いていたルールの位置を引き継がないようにする
 visibility: internal
