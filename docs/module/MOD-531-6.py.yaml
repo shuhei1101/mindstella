@@ -62,7 +62,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`MINDSTELLA_SESSION` があれば出来事を送り（SessionStart では `CLAUDE_CONFIG_DIR`、無ければホームの `.claude` を `~` を展開した絶対パスにして `claude_config_dir` で、`balancer_account_from` の値があれば `balancer_account` で送信する）、SessionStart（`fork` 以外）では再開の状況を引いて `additionalContext` を出し、書き終えた後に前回参照した時点を進める。`stop-failure` では標準入力の `error` を、`interrupt` では `source`・`reason`・`prompt_id` を送信する。`EVENTS` に無い出来事（前の版の `hooks.json` が登録した `pre-compact` を含む）は、送信せずに標準エラーへ 1 行だけ記録する。どの結末も 0 を返す（フックの終了コード 2 は Claude Code の操作を止めるため、引数の誤りでも 2 で終えない）'
+    summary: '`MINDSTELLA_SESSION` があれば出来事を送り（SessionStart では `CLAUDE_CONFIG_DIR`、無ければホームの `.claude` を `~` を展開した絶対パスにして `claude_config_dir` で、`balancer_account_from` の値があれば `balancer_account` で送信する。`pid`・`pid_started_at` は、どの出来事でも『[inject_session.py](id:MOD-489-150)』の `find_claude_process` で見つかれば送信する）、応答の `child_claude` が真なら注入せずに終え、それ以外の SessionStart（`fork` 以外）では再開の状況を引いて `additionalContext` を出し、書き終えた後に前回参照した時点を進める。`stop-failure` では標準入力の `error` を、`interrupt` では `source`・`reason`・`prompt_id` を送信する。`EVENTS` に無い出来事（前の版の `hooks.json` が登録した `pre-compact` を含む）は、送信せずに標準エラーへ 1 行だけ記録する。どの結末も 0 を返す（フックの終了コード 2 は Claude Code の操作を止めるため、引数の誤りでも 2 で終えない）'
     description: 依存が揃う前のシステムの `python3` で起動するので、Python 3.8 で読める構文と標準ライブラリだけで書く
     side_effects: 常駐サーバーへ出来事を送信する
     args:
@@ -91,7 +91,7 @@ functions:
         passing: keyword
         description: 注入の出力先
       - name: post
-        type: Callable[[int, str, dict], None]
+        type: Callable[[int, str, dict], dict]
         required: false
         default: post_event
         passing: injected
@@ -136,6 +136,31 @@ functions:
         condition: '`post` が `OSError`、出来事が `stop`'
         mock: '`post`'
         expected: 0 を返し、標準エラーに `[mindstella]` の行
+      - name: test_main_when_child_claude
+        case: 正常
+        summary: 子の Claude には注入せず、時点も進めない
+        condition: '`[session-start]`、入力 `{session_id: c2, source: startup}`、`post` が `{recorded: false, child_claude: true}` を返却する'
+        mock: '`post`・`resume`・`advance`・`render`・PID の引き方'
+        expected: 0 を返却し、標準出力が空で、`resume`・`advance`・`render` が呼ばれない
+      - name: test_main_when_old_server
+        case: 正常
+        summary: 応答に child_claude が無ければ、注入と時点の更新を続ける
+        condition: '`[session-start]`、`source` が `resume`、`post` が `{recorded: true}` を返却し、`resume` が `context`・`until_seq` 7 を返却する'
+        mock: '`post`・`resume`・`advance`・PID の引き方'
+        expected: '`additionalContext` が `resume` の `context` と同じで、`advance` が 7 で呼ばれる'
+      - name: test_main_when_event_failed
+        case: 異常
+        summary: 出来事の応答を取得できなければ、注入は続け、時点を進めない
+        condition: '`[session-start]`、`source` が `resume`。`parametrize`: `post` が `OSError` / `ValueError`。`resume` が `context`・`until_seq` 7 を返却する'
+        mock: '`post`・`resume`・`advance`・PID の引き方'
+        expected: 0 を返却し、`additionalContext` が `resume` の `context` と同じで、`advance` が呼ばれない。標準エラーに `[mindstella]` の行がある
+        exception: 出来事の応答を取得できない
+      - name: test_main_when_pid_sent
+        case: 正常
+        summary: どの出来事でも PID と起動時刻を送信する
+        condition: '`parametrize`: `EVENTS` の 6 つの引数。`find_claude_process` が `(42, "5000")` / `None` を返却する'
+        mock: '`post`・`resume`・`advance`・`find_claude_process`'
+        expected: '`post` の本文の `pid` が 42 で `pid_started_at` が `5000` / どちらのキーも無い'
       - name: test_main_when_resume_unavailable
         case: 正常
         summary: 状況を引けなければ、決まりと文書の注入文を注入し、時点を進めない
@@ -182,11 +207,12 @@ functions:
     process: |-
       1. `MINDSTELLA_SESSION` が無ければ標準入力を読み捨てて 0 を返す
       2. 出来事を送信する（`post`）。送れなければ標準エラーに 1 行書き、続ける
+         - 応答の `child_claude` が真の場合、0 を返す
       3. SessionStart で `source` が `fork` でない場合
          - 再開の状況を引く（`resume`）。つながらない・200 でない・打ち切った場合、状況を `None` にして標準エラーに 1 行書く
          - 注入文を、状況があればその `context`、無ければ `render_fallback` の注入文（`render`）にし、`hookSpecificOutput.additionalContext` に入れた JSON を標準出力に書いて `flush` する
            - `render` が `OSError`・`subprocess.SubprocessError`・`ValueError` を送出した場合、標準エラーに 1 行出力し、`fallback_context`（`MINDSTELLA_FLOW`）の短い文にする
-         - 状況があり `changed_more`・`removed_more` がどちらも 0 の場合だけ、状況の `until_seq` で前回参照した時点を進める（`advance`。失敗したら標準エラーに 1 行書く）
+         - 状況があり `changed_more`・`removed_more` がどちらも 0 で、出来事の送信に成功した場合だけ、状況の `until_seq` で前回参照した時点を進める（`advance`。失敗したら標準エラーに 1 行書く）
       4. 0 を返す
       - name: test_main_without_config_dir
         case: 正常
@@ -200,7 +226,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`POST /_admin/sessions/{session}/events` に JSON を送信する（`POST_TIMEOUT_SEC` で打ち切る）'
+    summary: '`POST /_admin/sessions/{session}/events` に JSON を送信し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る）'
     args:
       - name: port
         type: int
@@ -218,18 +244,27 @@ functions:
         passing: positional
         description: 本文
     returns:
-      type: None
-      description: なし
+      type: dict
+      description: 『MindStella のセッションの出来事の受け取り』の応答
     exceptions:
       - name: OSError
-        condition: つながらない・打ち切った
+        condition: つながらない・打ち切った・200 でない（`urllib.error.HTTPError` を含む）
+      - name: ValueError
+        condition: 応答が JSON のオブジェクトでない
     unit_tests:
       - name: test_post_event
         case: 正常
         summary: 経路と本文
-        condition: テストが空きポートで HTTP のサーバーを立てる
+        condition: 'テストが空きポートで立てた HTTP のサーバーが `{recorded: false, child_claude: true}` を返却する'
         mock: なし
-        expected: 経路が `/_admin/sessions/S-1/events`、本文が同じ JSON
+        expected: 経路が `/_admin/sessions/S-1/events`、本文が同じ JSON、戻り値がサーバーの応答と同じ
+      - name: test_post_event_when_response_invalid
+        case: 異常
+        summary: 応答がオブジェクトでなければ例外を送出する
+        condition: '`parametrize`: サーバーの応答が空 / `[]`'
+        mock: なし
+        expected: '`ValueError`'
+        exception: 応答が JSON のオブジェクトでない
   - name: request_resume
     title: 再開の状況を引く
     kind: 関数

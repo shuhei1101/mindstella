@@ -6281,6 +6281,24 @@ files:
   tags:
   - topic:pr
   - pr:1097
+- path: 1098/README.md
+  name: 'PR #1098 目次と概要'
+  description: 'PR #1098「MindStella のセッションの中で起動した別の Claude が、起動元のセッションの記録と処理に影響しないようにする」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1098
+- path: 1098/サーバー.mark.md
+  name: 'PR #1098 サーバーの計画書'
+  description: 'PR #1098「MindStella のセッションの中で起動した別の Claude が、起動元のセッションの記録と処理に影響しないようにする」のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1098
+- path: 1098/要件.mark.md
+  name: 'PR #1098 要件と変更箇所の由来'
+  description: 'PR #1098「MindStella のセッションの中で起動した別の Claude が、起動元のセッションの記録と処理に影響しないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1098
 - path: 1100/README.md
   name: 'PR #1100 目次と概要'
   description: 'PR #1100「次の Sprint の 5 件の束（スクロール領域への Tab での移動・記録を書き換えた直後の取得の時間・files.yml の関連・lint の import の並び・公開ドキュメントのリンク切れ）」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'

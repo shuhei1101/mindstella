@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal, cast
@@ -59,7 +58,8 @@ def note(kind, text=""):
 def send(event, **extra):
     body = {{"session_id": "c-%d" % pid}}
     body.update(extra)
-    subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False)
+    completed = subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, stderr=subprocess.PIPE, check=False)
+    return completed.stderr
 
 
 def append(row):
@@ -114,6 +114,7 @@ def confirm(screen):
         prompt_id = "p-%d" % answers
         append({{"type": "user", "cwd": os.getcwd(), "promptId": prompt_id, "message": {{"role": "user", "content": text}}}})
         if screen["answer"] == "respond":
+            time.sleep(screen["answer_delay"])
             send("prompt-submit", prompt_id=prompt_id)
             stop_due = time.monotonic() + screen["answer_sec"]
     return None
@@ -162,6 +163,12 @@ while True:
             wanted = json.load(stream)
         if wanted["version"] != version:
             screen, version, width = wanted["screen"], wanted["version"], 0
+    # テストがフックを依頼した: このプロセスから叩き、標準エラーを返却する
+    if os.path.exists(base + ".hook"):
+        with open(base + ".hook", encoding="utf-8") as stream:
+            wanted = json.load(stream)
+        os.remove(base + ".hook")
+        write(base + ".hooked", json.dumps(send(wanted["event"], **wanted["extra"])))
     # 結果を出す時刻になった: 応答の途中は通知に、途中でなければ会話の記録に出す
     if due is not None and time.monotonic() >= due:
         due, width = None, 0
@@ -227,6 +234,8 @@ class PaneView:
     # `/mcp reconnect all` のほかの入力を確定したときの動きと、respond が応答する秒数
     answer: Answer = "queue"
     answer_sec: float = 0.2
+    # respond が、入力を確定してから応答を始める（UserPromptSubmit を叩く）までの秒数
+    answer_delay: float = 0.0
 
 
 # 起動の最初の入力に、すぐ応答し終える画面
@@ -267,23 +276,23 @@ class PaneClaude:
         """確定した入力の文字列と、確定した時刻（巻き戻らない時計の秒）を、受けた順に返却する。"""
         return [(text, at) for kind, text, at in self._events() if kind == "enter"]
 
+    def stopped(self) -> list[float]:
+        """応答を終えた時刻（巻き戻らない時計の秒）を、終えた順に返却する。"""
+        return [at for kind, _text, at in self._events() if kind == "stop"]
+
     def send_hook(self, event: str, **extra: str) -> None:
-        """Claude Code と同じく、MindStella のセッションのフックを叩く（戻った時点で、常駐サーバーが記録し終えている）。"""
-        python = shutil.which("python3", path=SYSTEM_PATH)
-        assert python is not None
-        session = self.world.read_session(self.workspace_id)
-        assert session is not None
-        completed = subprocess.run(
-            [python, str(HOOK_SCRIPT), event],
-            input=json.dumps({"session_id": session["claude_session_id"], **extra}),
-            env={"PATH": SYSTEM_PATH, "MINDSTELLA_SESSION": self.session_id, "MINDSTELLA_PORT": str(self.world.port)},
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-        )
+        """偽の Claude Code から、MindStella のセッションのフックを叩く（戻った時点で、常駐サーバーが記録し終えている）。
+
+        テストのプロセスから叩くと、テストを実行した Claude Code の PID を送信し、子の Claude と判定されることがある。
+        """
+        request, result = self._path("hook"), self._path("hooked")
+        result.unlink(missing_ok=True)
+        waiting = request.with_suffix(".hook-writing")
+        waiting.write_text(json.dumps({"event": event, "extra": extra}), encoding="utf-8")
+        os.replace(waiting, request)
+        wait_until(result.exists)
         # 送信できない場合も終了コードは 0 のため、標準エラーで確認する
-        assert completed.stderr == ""
+        assert json.loads(result.read_text(encoding="utf-8")) == ""
 
     def append_transcript(self, row: dict[str, object]) -> None:
         """会話の記録に 1 行を追記する。"""

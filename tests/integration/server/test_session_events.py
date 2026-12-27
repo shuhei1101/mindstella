@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
 
+from claude_pane_fixtures import started_at
 from json_values import as_dict, as_list
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
@@ -30,7 +32,7 @@ from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebho
 from .thread_helpers import find_thread, only_item
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
 # 状態に書き込む MindStella のセッションの ID
@@ -52,11 +54,38 @@ def _send(
     return world.api("POST", f"/_admin/sessions/{session_id}/events", body)
 
 
+def _open_pane(world: SessionWorld, workspace_id: str) -> str:
+    """ワークスペースの tmux のセッションを作り、ペインの ID を返却する。"""
+    created = world.tmux(
+        "new-session", "-d", "-P", "-F", "#{pane_id}", "-s", workspace_id, "sleep 300"
+    )
+    assert created.returncode == 0, created.stderr
+    return created.stdout.strip()
+
+
+@pytest.fixture
+def start_process() -> Iterator[Callable[[], int]]:
+    """Claude Code の代わりの動作中のプロセスを起動して PID を返却する関数を返却し、テストの後で止める。"""
+    processes: list[subprocess.Popen[bytes]] = []
+
+    def _start() -> int:
+        """プロセスを 1 つ起動する。"""
+        process = subprocess.Popen(["sleep", "300"])
+        processes.append(process)
+        return process.pid
+
+    yield _start
+    for process in processes:
+        process.kill()
+        process.wait()
+
+
 def test_normal(session_world: SessionWorld) -> None:
     """SessionStart で claude_session_id・ペイン・設定のフォルダを記録する（正常系）。"""
     # 準備
     world = session_world
     workspace_id = _prepare(world, claude_session_id=None)
+    pane = _open_pane(world, workspace_id)
     # 実行
     status, body = _send(
         world,
@@ -64,17 +93,17 @@ def test_normal(session_world: SessionWorld) -> None:
             "event": "session_start",
             "claude_session_id": "c-9",
             "source": "startup",
-            "pane": "%7",
+            "pane": pane,
             "pid": 4242,
             "pid_started_at": "99",
             "claude_config_dir": "/home/user/.claude-sub6",
         },
     )
     # 検証
-    assert (status, body) == (200, {"recorded": True})
+    assert (status, body) == (200, {"recorded": True, "child_claude": False})
     session = world.read_session(workspace_id)
     assert session is not None
-    assert (session["claude_session_id"], session["pane"], session["pid"]) == ("c-9", "%7", 4242)
+    assert (session["claude_session_id"], session["pane"], session["pid"]) == ("c-9", pane, 4242)
     assert session["claude_config_dir"] == "/home/user/.claude-sub6"
 
 
@@ -121,7 +150,7 @@ def test_normal_when_unknown_session(session_world: SessionWorld) -> None:
         world, {"event": "prompt_submit", "claude_session_id": "c-1"}, session_id="S-ffffffffffff"
     )
     # 検証
-    assert (status, body) == (200, {"recorded": False})
+    assert (status, body) == (200, {"recorded": False, "child_claude": False})
     assert world.session_file(workspace_id).read_bytes() == before
 
 
@@ -177,7 +206,7 @@ def test_normal_when_interrupted(
     )
     after = world.read_session(workspace_id)
     # 検証
-    assert (status, body) == (200, {"recorded": True})
+    assert (status, body) == (200, {"recorded": True, "child_claude": False})
     assert during is not None
     assert after is not None
     assert (during["responding"], after["responding"]) == (True, False)
@@ -320,7 +349,7 @@ def test_normal_when_docs_completed_after_stop(session_world: SessionWorld, webh
     wait_until(lambda: _open_decisions(world, workspace_id) == [])
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert result == (200, {"recorded": True})
+    assert result == (200, {"recorded": True, "child_claude": False})
     assert _doc_status(root) == "完成"
     first = as_dict(as_list(_read_changes(world)["sets"])[0])
     assert (first["summary"], first["by"], first["changed"]) == ("commit を呼ばずに終えた応答の書き換え", "ai", ["A-1"])
@@ -347,7 +376,7 @@ def test_normal_when_stopped_during_work(
     result = _respond(world, end)
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert result == (200, {"recorded": True})
+    assert result == (200, {"recorded": True, "child_claude": False})
     assert _doc_status(root) == "確認中"
     assert _open_decisions(world, workspace_id) == ["D-1"]
 
@@ -413,7 +442,7 @@ def test_normal_when_only_keep_unpublished(
     wait_until(lambda: "published" not in as_dict(find_thread(root, "TH-1")["keep"]))
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert result == (200, {"recorded": True})
+    assert result == (200, {"recorded": True, "child_claude": False})
     assert find_thread(root, "TH-1")["keep"] == keep
     assert _read_changes(world)["sets"] == []
     assert webhook.requests == []
@@ -444,7 +473,7 @@ def test_normal_when_undecided_thread_remains(
     result = _respond(world, {"event": "stop"})
     wait_until(lambda: _open_decisions(world, workspace_id) == [])
     # 検証
-    assert result == (200, {"recorded": True})
+    assert result == (200, {"recorded": True, "child_claude": False})
     assert _doc_status(root) == "完成"
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "open"
@@ -467,9 +496,187 @@ def test_normal_when_stopped_with_body_warnings(
     result = _respond(world, {"event": "stop"})
     sets = wait_until(lambda: _read_changes(world)["sets"])
     # 検証
-    assert result == (200, {"recorded": True})
+    assert result == (200, {"recorded": True, "child_claude": False})
     first = as_dict(as_list(sets)[0])
     assert first["added"] == ["A-1"]
     assert "body_check" not in first
     assert _read_changes(world)["body_check"] == {"waiting": [{"id": "A-1"}]}
     wait_until(lambda: "published" not in (root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("event", "responding"),
+    [
+        pytest.param({"event": "session_start", "source": "startup"}, True, id="session_start"),
+        pytest.param({"event": "session_end", "reason": "other"}, True, id="session_end"),
+        pytest.param({"event": "prompt_submit"}, False, id="prompt_submit"),
+        pytest.param({"event": "stop"}, True, id="stop"),
+        pytest.param({"event": "stop_failure", "error": "rate_limit"}, True, id="stop_failure"),
+        pytest.param({"event": "interrupt", "source": "user", "prompt_id": "p1"}, True, id="interrupt"),
+    ],
+)
+def test_normal_when_child_claude(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    start_process: Callable[[], int],
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    event: dict[str, object],
+    *,
+    responding: bool,
+) -> None:
+    """登録済みのプロセスが動作中で、送信元の PID が異なれば、どの出来事も記録しない（正常系）。"""
+    # 準備
+    world = session_world
+    path = world.root / "webhook.ini"
+    path.write_text(f"{webhook.url}\n", encoding="utf-8")
+    server = world.start({WEBHOOK_FILE_ENV: str(path)})
+    workspace_id = str(world.create_workspace()["id"])
+    parent, child = start_process(), start_process()
+    world.write_session(
+        workspace_id, session=SESSION_ID, pid=parent, pid_started_at=started_at(parent), responding=responding
+    )
+    input_watch = _input_watch_file(world, workspace_id)
+    _write_json(input_watch, INPUT_WATCH)
+    changes = world.folder() / RECORD_DIR / "changes.yaml"
+    changes.write_text(
+        "last_seq: 1\nsets: []\npending:\n  added: []\n  changed:\n  - D-1\n", encoding="utf-8"
+    )
+    write_threads(
+        world.folder(),
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)),
+    )
+    before = (world.read_session(workspace_id), _read_json(input_watch))
+    changes_before = changes.read_bytes()
+    # 実行
+    ignored = _send(
+        world,
+        {
+            **event,
+            "claude_session_id": "c-child",
+            "pid": child,
+            "pid_started_at": started_at(child),
+            "pane": "%99",
+            "socket": "/tmp/child-socket",
+            "claude_config_dir": "/home/user/.claude-child",
+            "balancer_account": "child",
+        },
+    )
+    after = (world.read_session(workspace_id), _read_json(input_watch))
+    recorded = _send(
+        world,
+        {
+            "event": "interrupt",
+            "claude_session_id": "c-1",
+            "source": "user",
+            "prompt_id": "p1",
+            "pid": parent,
+            "pid_started_at": started_at(parent),
+        },
+    )
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert after == before
+    assert recorded == (200, {"recorded": True, "child_claude": False})
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert session["status"] == "running"
+    assert changes.read_bytes() == changes_before
+    assert as_dict(as_list(find_thread(world.folder(), "TH-1")["posts"])[1])["published"] is False
+    assert webhook.requests == []
+    assert (
+        f"mindstella.session.child_claude_ignored event={event['event']} registered_pid={parent} pid={child}"
+        in server.stderr_text()
+    )
+
+
+def test_normal_when_registered_process_ended(
+    session_world: SessionWorld, start_process: Callable[[], int]
+) -> None:
+    """登録済みのプロセスが終了していれば、異なる PID の SessionStart を記録する（正常系）。"""
+    # 準備
+    world = session_world
+    ended = subprocess.Popen(["sleep", "300"])
+    ended_started_at = started_at(ended.pid)
+    ended.kill()
+    ended.wait()
+    workspace_id = _prepare(world, pid=ended.pid, pid_started_at=ended_started_at)
+    resumed = start_process()
+    # 実行
+    result = _send(
+        world,
+        {
+            "event": "session_start",
+            "source": "resume",
+            "claude_session_id": "c-2",
+            "pid": resumed,
+            "pid_started_at": started_at(resumed),
+        },
+    )
+    # 検証
+    assert result == (200, {"recorded": True, "child_claude": False})
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert (session["claude_session_id"], session["pid"], session["pid_started_at"]) == (
+        "c-2",
+        resumed,
+        started_at(resumed),
+    )
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        pytest.param({"event": "session_start", "source": "startup"}, id="session_start"),
+        pytest.param({"event": "session_end", "reason": "other"}, id="session_end"),
+        pytest.param({"event": "prompt_submit"}, id="prompt_submit"),
+        pytest.param({"event": "stop"}, id="stop"),
+    ],
+)
+def test_normal_when_child_claude_during_restart(
+    session_world: SessionWorld, start_process: Callable[[], int], event: dict[str, object]
+) -> None:
+    """登録を待つ間に、前のペインの子の Claude の出来事が届いても記録せず、続く起動元の SessionStart を記録する（正常系）。"""
+    # 準備
+    world = session_world
+    workspace_id = _prepare(world, status="restarting", claude_session_id=None)
+    pane = _open_pane(world, workspace_id)
+    parent, child = start_process(), start_process()
+    before = world.read_session(workspace_id)
+    # 実行
+    ignored = _send(
+        world,
+        {
+            **event,
+            "claude_session_id": "c-child",
+            "pid": child,
+            "pid_started_at": started_at(child),
+            "pane": "%99",
+        },
+    )
+    after = world.read_session(workspace_id)
+    recorded = _send(
+        world,
+        {
+            "event": "session_start",
+            "source": "resume",
+            "claude_session_id": "c-2",
+            "pid": parent,
+            "pid_started_at": started_at(parent),
+            "pane": pane,
+        },
+    )
+    # 検証
+    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert after == before
+    assert recorded == (200, {"recorded": True, "child_claude": False})
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert (session["claude_session_id"], session["pid"], session["pid_started_at"], session["pane"]) == (
+        "c-2",
+        parent,
+        started_at(parent),
+        pane,
+    )

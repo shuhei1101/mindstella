@@ -14,6 +14,7 @@ from starlette.testclient import TestClient
 
 import api
 import mcp_reconnect
+import sessions
 import startup
 import workspaces
 from errors import ApiError
@@ -231,3 +232,34 @@ def test_build_routes_when_reconnect_mcp(
     assert response.status_code == status
     assert expected.items() <= as_dict(cast("object", response.json())).items()
     assert received == [(WORKSPACE_A, "S-1")]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected"),
+    [
+        pytest.param("recorded", {"recorded": True, "child_claude": False}, id="recorded"),
+        pytest.param("unknown_session", {"recorded": False, "child_claude": False}, id="unknown_session"),
+        pytest.param("child_claude", {"recorded": False, "child_claude": True}, id="child_claude"),
+    ],
+)
+def test_build_routes_when_event_received(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str, expected: dict[str, object]
+) -> None:
+    """出来事の記録の結果を、2 つの真偽にして返却する（正常系）。"""
+    # 準備
+    received: list[tuple[str, dict[str, object]]] = []
+
+    def _record(session_id: str, event: dict[str, object], _ctx: object) -> str:
+        """受けた引数を記録して、決めた結果を返却する。"""
+        received.append((session_id, event))
+        return outcome
+
+    monkeypatch.setattr(sessions, "record_event", _record)
+    # 実行
+    response = _client(FakeContext(state_root=tmp_path, port=PORT)).post(
+        "/_admin/sessions/S-1/events", json={"event": "stop"}
+    )
+    # 検証
+    assert response.status_code == 200
+    assert response.json() == expected
+    assert received == [("S-1", {"event": "stop"})]

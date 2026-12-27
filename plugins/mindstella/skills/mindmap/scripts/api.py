@@ -161,10 +161,12 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
     async def record_event(request: Request) -> Response:
         """フックが送信した出来事を記録する。"""
         body = await _json_body(request, required=True)
-        recorded = await run_in_threadpool(
+        outcome = await run_in_threadpool(
             sessions.record_event, cast("str", request.path_params["session"]), body, ctx
         )
-        return JSONResponse({"recorded": recorded})
+        return JSONResponse(
+            {"recorded": outcome == "recorded", "child_claude": outcome == "child_claude"}
+        )
 
     async def resume_status(request: Request) -> Response:
         """再開の状況を返却する。"""

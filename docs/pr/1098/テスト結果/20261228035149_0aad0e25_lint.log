@@ -1,0 +1,132 @@
+$ ruff check plugins tests tools
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_commands.py:44:5
+   |
+43 |   if TYPE_CHECKING:
+44 | /     from collections.abc import Callable, Generator, Sequence
+45 | |     from pathlib import Path
+46 | |
+47 | |     from claude_md import ClaudeMdFile
+48 | |     from fixture_types import (
+49 | |         FailingReplace,
+50 | |         MakeItem,
+51 | |         MakeLegacyWorkspace,
+52 | |         MakePost,
+53 | |         MakeThread,
+54 | |         MakeWorkspace,
+55 | |         SnapshotTree,
+56 | |         WriteThreads,
+57 | |     )
+58 | |
+59 | |     from external_docs import ExternalRef
+60 | |     from history import BodyWarning
+   | |___________________________________^
+61 |
+62 |   # now の代わりに返却する日時
+   |
+help: Organize imports
+   |
+46 |
+   -     from claude_md import ClaudeMdFile
+47 |     from fixture_types import (
+--------------------------------------------------------------------------------
+57 |
+58 +     from claude_md import ClaudeMdFile
+59 |     from external_docs import ExternalRef
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+終了コード: 1
+
+$ basedpyright --writebaseline（ベースラインのコピーと比較）
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード: 0
+差分の終了コード: 0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 81 files, 393 dependencies.
+------------------------------------
+
+scripts の層 KEPT (1 ignored import)
+
+Contracts: 1 kept, 0 broken.
+終了コード: 0
+
+$ npm run typecheck
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+終了コード: 0
+
+$ npm run lint
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+終了コード: 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+終了コード: 0
+
+ruff の違反 1 件は、作業 PR が変更していないファイルのもの。origin/develop のファイルの検査結果:
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/scripts/test_commands.py:44:5
+   |
+43 |   if TYPE_CHECKING:
+44 | /     from collections.abc import Callable, Generator, Sequence
+45 | |     from pathlib import Path
+46 | |
+47 | |     from claude_md import ClaudeMdFile
+48 | |     from fixture_types import (
+49 | |         FailingReplace,
+50 | |         MakeItem,
+51 | |         MakeLegacyWorkspace,
+52 | |         MakePost,
+53 | |         MakeThread,
+54 | |         MakeWorkspace,
+55 | |         SnapshotTree,
+56 | |         WriteThreads,
+57 | |     )
+58 | |
+59 | |     from external_docs import ExternalRef
+60 | |     from history import BodyWarning
+   | |___________________________________^
+61 |
+62 |   # now の代わりに返却する日時
+   |
+help: Organize imports
+   |
+46 |
+   -     from claude_md import ClaudeMdFile
+47 |     from fixture_types import (
+--------------------------------------------------------------------------------
+57 |
+58 +     from claude_md import ClaudeMdFile
+59 |     from external_docs import ExternalRef
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+終了コード: 1

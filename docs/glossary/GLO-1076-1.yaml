@@ -10,6 +10,9 @@ terms:
   - id: mindstella-session
     name: MindStella のセッション
     description: MindStella が tmux のペインの中で起動する Claude Code。1 つのワークスペースに 1 つのみで、プレビューから送信したコメントを受け取る。
+  - id: child-claude
+    name: 子の Claude
+    description: MindStella のセッションの Bash などから起動した別の Claude Code（`claude -p` など）で、起動元の環境変数を引き継ぐが、MindStella のセッションとしては扱わないもの。
   - id: mindstella-preview
     name: MindStella のプレビュー
     description: 常駐サーバーがワークスペースの記録を配信する画面。利用者が記録を参照し、コメント・案の選択・編集を送信する。
