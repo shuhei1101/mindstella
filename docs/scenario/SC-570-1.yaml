@@ -248,6 +248,38 @@ scenarios:
       - 通知の末尾の URL が、公開 URL の基底にワークスペースのプレビューのパス（`/w/{workspace}/`）を付けた URL で、`127.0.0.1` の URL が記載されていない
       - 通知に止まった理由が記載されている
     test: test_normal_when_public_url_configured
+  - name: 正常シナリオ（子の Claude が終了する）
+    setup:
+      - name: Mock
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション（起動元と、起動元の子の Claude の 2 つのプロセス。どちらも同じ環境変数を持ち、`clear`・`resume` 以外の理由の SessionEnd のフックを呼んで終わる）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant CH as 子の Claude
+        participant HK as フック
+        participant SRV as 常駐サーバー
+        participant DC as Discord
+
+        CC->>CH: Bash から起動する
+        CH->>HK: SessionEnd（clear・resume 以外）
+        HK-->>CH: 何も出力しない
+        CC->>HK: SessionEnd（clear・resume 以外）
+        HK->>SRV: 停止済みを記録する
+        SRV->>DC: Claude Code が終了したことを 1 件の通知で送信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 子の Claude が終了した時点で、状態が起動中のままで、エンドポイントに要求が届いていない
+      - 起動元が終了した後に、状態が停止済みで、エンドポイントに 1 件のみ要求が届き、止まった理由が Claude Code の終了になっている
+    test: test_normal_when_child_claude_ended
 refs:
   - SC-568-1#
   - SC-531-2#
@@ -273,6 +305,6 @@ notes:
     | Claude Code の終了 | 停止の依頼なしに、Claude Code が `clear`・`resume` 以外の理由で終了した |
     | 利用上限 | アカウントが利用上限に達し、再起動するために止めた（単一ユースケース『MindStella のセッションを再起動する』） |
     | 利用枠の残りが少ないため切り替え | 使用中のアカウントの利用枠がしきい値以上になり、別のアカウントで再起動するために止めた（単一ユースケース『MindStella のセッションを再起動する』） |
-  通知しない出来事: 応答が利用上限以外のエラーで終わったとき（StopFailure）は MindStella のセッションが止まらないため通知しない。再起動の途中（`restarting`）の SessionEnd は、契機を問わず通知しない。止める間に失敗しても MindStella のセッションが生きていて起動中に戻ったときは、止まっていないため通知しない。動いているのに送信を取り込まない MindStella のセッションの通知は、単一ユースケース『動いていないセッションを見回りで動かす』が別の文面で送信する。既に停止済みか落ちた状態から、停止済みか落ちた状態へ書き換えるときは通知しない（1 回の停止で 1 件）。利用上限・利用枠のしきい値・無操作の上限で止めたときの通知は、その停止を作る単一ユースケースが、この単一ユースケースの通知を止まった理由を添えて呼ぶ。
+  通知しない出来事: 応答が利用上限以外のエラーで終わったとき（StopFailure）は MindStella のセッションが止まらないため通知しない。再起動の途中（`restarting`）の SessionEnd は、契機を問わず通知しない。子の Claude が終了した場合は、起動元の MindStella のセッションが止まっていないため通知しない。止める間に失敗しても MindStella のセッションが生きていて起動中に戻ったときは、止まっていないため通知しない。動いているのに送信を取り込まない MindStella のセッションの通知は、単一ユースケース『動いていないセッションを見回りで動かす』が別の文面で送信する。既に停止済みか落ちた状態から、停止済みか落ちた状態へ書き換えるときは通知しない（1 回の停止で 1 件）。利用上限・利用枠のしきい値・無操作の上限で止めたときの通知は、その停止を作る単一ユースケースが、この単一ユースケースの通知を止まった理由を添えて呼ぶ。
 id: SC-570-1
 visibility: internal

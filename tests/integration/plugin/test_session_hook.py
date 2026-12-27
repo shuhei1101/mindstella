@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, cast, override
 
 import pytest
 
+from claude_pane_fixtures import started_at
 from json_values import as_dict, as_str
 from session_fixtures import HOOK_SCRIPT, SYSTEM_PATH
 from workspace_fixtures import LISTEN_HOST, RECORD_DIR, MakeWorkspace, free_port, write_yaml
@@ -72,11 +73,13 @@ OVERFLOW_RESUME: dict[str, object] = {
 
 
 class _Recorder:
-    """受けた要求を記録し、`/resume` には決めた応答を、ほかには 200 を返却する、常駐サーバーの代わりの HTTP のサーバー。"""
+    """受けた要求を記録し、`/events` と `/resume` には決めた応答を、ほかには 200 を返却する、常駐サーバーの代わりの HTTP のサーバー。"""
 
     def __init__(self) -> None:
         """空きポートで待ち受ける。"""
         self.received: list[tuple[str, object]] = []
+        self.events_status = 200
+        self.events_body: dict[str, object] = {"recorded": True, "child_claude": False}
         self.resume_status = 200
         self.resume_body: dict[str, object] = STARTUP_RESUME
         # `/resume` の応答を遅らせる秒数。テストの終わりに released で待ちを解く
@@ -95,6 +98,9 @@ class _Recorder:
                 if self.path.endswith("/resume"):
                     recorder.released.wait(recorder.resume_delay_sec)
                     status, payload = recorder.resume_status, recorder.resume_body
+                # 出来事の受け取り: 決めた応答
+                elif self.path.endswith("/events"):
+                    status, payload = recorder.events_status, recorder.events_body
                 else:
                     status, payload = 200, {}
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -372,3 +378,76 @@ def test_normal_when_interrupted(recorder: _Recorder) -> None:
         "stop",
         "p1",
     )
+
+
+def test_normal_when_child_claude(recorder: _Recorder) -> None:
+    """常駐サーバーが子の Claude と判定すれば、注入しない（正常系）。"""
+    # 準備
+    recorder.events_body = {"recorded": False, "child_claude": True}
+    # 実行
+    completed = _run("session-start", recorder.port)
+    # 検証
+    assert (completed.returncode, completed.stdout) == (0, "")
+    assert recorder.paths() == ["events"]
+
+
+@pytest.fixture
+def claude_process(tmp_path: Path) -> Iterator[subprocess.Popen[str]]:
+    """名前が `claude` の代わりのプロセスを起動する。標準入力で受けた引数と環境変数でフックを起動し、終了コードを出力する。"""
+    python = shutil.which("python3", path=SYSTEM_PATH)
+    assert python is not None
+    path = tmp_path / "claude"
+    path.write_text(
+        f"""#!{python}
+import json, subprocess, sys
+for line in sys.stdin:
+    wanted = json.loads(line)
+    completed = subprocess.run(wanted["args"], input="{{}}", env=wanted["env"], text=True, stdout=subprocess.DEVNULL, check=False)
+    print(completed.returncode, flush=True)
+""",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+    process = subprocess.Popen(
+        [str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8"
+    )
+    yield process
+    process.kill()
+    process.communicate()
+
+
+@pytest.mark.parametrize(
+    "event", ["session-start", "session-end", "prompt-submit", "stop", "stop-failure", "interrupt"]
+)
+def test_normal_when_pid_sent(
+    recorder: _Recorder, claude_process: subprocess.Popen[str], event: str
+) -> None:
+    """どの出来事でも、フックを呼んだ Claude Code のプロセスの PID を送信する（正常系）。"""
+    # 準備
+    python = shutil.which("python3", path=SYSTEM_PATH)
+    env = {"PATH": SYSTEM_PATH, "MINDSTELLA_SESSION": SESSION_ID, "MINDSTELLA_PORT": str(recorder.port)}
+    assert claude_process.stdin is not None
+    assert claude_process.stdout is not None
+    # 実行
+    claude_process.stdin.write(json.dumps({"args": [python, str(HOOK_SCRIPT), event], "env": env}) + "\n")
+    claude_process.stdin.flush()
+    returncode = cast("str", claude_process.stdout.readline())
+    # 検証
+    assert returncode == "0\n"
+    body = as_dict(recorder.body_of("events"))
+    assert (body["pid"], body["pid_started_at"]) == (claude_process.pid, started_at(claude_process.pid))
+
+
+def test_error_when_event_response_unavailable(recorder: _Recorder) -> None:
+    """出来事の送信に失敗すれば、注入は続け、前回参照した時点を進めない（異常系）。"""
+    # 準備
+    recorder.events_status = 500
+    recorder.events_body = {"detail": "記録できません"}
+    recorder.resume_body = RESUMED_RESUME
+    # 実行
+    completed = _run("session-start", recorder.port, source="resume")
+    # 検証
+    assert completed.returncode == 0
+    assert _context(completed) == RESUMED_RESUME["context"]
+    assert recorder.paths() == ["events", "resume"]
+    assert "[mindstella]" in completed.stderr

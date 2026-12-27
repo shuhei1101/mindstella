@@ -17,7 +17,7 @@ import threading
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
@@ -126,6 +126,9 @@ _SERVER_ENV_PREFIX = "MINDSTELLA_"
 
 # 1 回の tmux のコマンドを打ち切る秒数
 TMUX_TIMEOUT_SEC = 5.0
+
+# 出来事の記録の結果（記録した・状態に無い MindStella のセッション・子の Claude の出来事）
+EventOutcome = Literal["recorded", "unknown_session", "child_claude"]
 
 # SessionStart の source のうち、Claude Code を起動したもの
 _LAUNCH_SOURCES = ("startup", "resume")
@@ -746,56 +749,98 @@ def stop_session(
     return 202, {"session": session_id, "status": "stopping"}
 
 
-def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext) -> bool:
-    """フックが送信した出来事を session.json に記録する。状態に無い MindStella のセッションなら False。"""
+def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext) -> EventOutcome:
+    """フックが送信した出来事を session.json に記録し、結果を返却する。子の Claude の出来事では何も変えない。"""
     kind = event.get("event")
     if kind not in _EVENT_NAMES:
         raise ApiError(400, "event", f"event は {', '.join(_EVENT_NAMES)} のどれかにしてください")
     workspace_id = _find_workspace_of(ctx.state_root, session_id)
-    if workspace_id is None:
-        logger.warning(
-            "mindstella.session.event_unknown", extra={"session_id": session_id, "event": kind}
-        )
-        return False
+    while True:
+        current = None if workspace_id is None else state.read_session(ctx.state_root, workspace_id)
+        if workspace_id is None or current is None or current.session != session_id:
+            logger.warning(
+                "mindstella.session.event_unknown", extra={"session_id": session_id, "event": kind}
+            )
+            return "unknown_session"
+        # 子の Claude の出来事: 応答の始まりを待つ記録を含めて、何も変えずに終える
+        if _is_child_claude(ctx, workspace_id, current, event):
+            logger.info(
+                "mindstella.session.child_claude_ignored event=%s registered_pid=%s pid=%s",
+                kind,
+                current.pid,
+                event.get("pid"),
+                extra={
+                    "workspace_id": workspace_id,
+                    "session_id": session_id,
+                    "event": kind,
+                    "registered_pid": current.pid,
+                    "pid": event.get("pid"),
+                    "pane": event.get("pane"),
+                },
+            )
+            return "child_claude"
+        if _apply_event(ctx, workspace_id, current, kind, event):
+            return "recorded"
+        # 判定の後に登録が変わった: 今の登録で判定からやり直す
 
-    # 鍵の中で読み込んだ書き換える前の status
+
+def _is_child_claude(
+    ctx: ResidentContext, workspace_id: str, current: SessionState, event: dict[str, object]
+) -> bool:
+    """出来事を送信した Claude Code が、登録済みの Claude Code と別のプロセスかを返却する。判定できなければ偽。"""
+    # 登録を待つ間（起動・再起動の途中）: 起動したペインから届いた出来事のみを起動元とみなす
+    if not current.claude_session_id and current.pid is None:
+        try:
+            code, pane = ctx.tmux.run(["display-message", "-p", "-t", _window(workspace_id), "#{pane_id}"])
+        except (subprocess.TimeoutExpired, OSError) as error:
+            # 確認できない: 起動元の登録を失わないよう、起動元とみなす
+            logger.warning(
+                "mindstella.session.pane_check_failed",
+                extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+            )
+            return False
+        # 無いペインでも終了コード 0 で空の出力を返却することがある
+        return code != 0 or not pane or pane != event.get("pane")
+    registered = (current.pid, current.pid_started_at)
+    sender = (event.get("pid"), event.get("pid_started_at"))
+    # どちらかの PID か起動時刻が無い（比べられない）か、同じプロセス: 起動元とみなす
+    if current.pid is None or None in registered or None in sender or registered == sender:
+        return False
+    # 登録済みのプロセスが動作中: 送信元は子の Claude。終わっていれば、落ちた後に再開した起動元とみなす
+    return ctx.proc.started_at(current.pid) == current.pid_started_at
+
+
+def _apply_event(
+    ctx: ResidentContext,
+    workspace_id: str,
+    judged: SessionState,
+    kind: str,
+    event: dict[str, object],
+) -> bool:
+    """起動元の出来事を記録し、続く通知・再起動・公開を始める。判定に使用した登録が変わっていれば、何も変えずに偽を返却する。"""
+    session_id = judged.session
+    # 鍵の中で読み込んだ書き換える前の status（登録が変わっていれば空のまま）
     previous: list[str] = []
 
     def change(current: SessionState | None) -> SessionState | None:
-        """出来事ごとに書き換える。"""
-        if current is None or current.session != session_id:
+        """登録が判定した時点と同じときだけ、出来事ごとに書き換える。"""
+        if current is None or _registration_of(current) != _registration_of(judged):
             return current
         previous.append(current.status)
-        # 再起動の途中の終了: 状態を変えない（再起動のスレッドが書き換える）
-        if kind == "session_end" and current.status == "restarting":
-            return current.replace(responding=False)
-        # 起動・clear・compact・fork: Claude Code の session_id とプロセスを新しい値に更新する
-        if kind == "session_start":
-            return current.replace(
-                claude_session_id=str(event.get("claude_session_id") or "")
-                or current.claude_session_id,
-                pid=event.get("pid", current.pid),
-                pid_started_at=event.get("pid_started_at", current.pid_started_at),
-                pane=event.get("pane") or current.pane,
-                socket=event.get("socket") or current.socket,
-                claude_config_dir=event.get("claude_config_dir") or current.claude_config_dir,
-                balancer_account=event.get("balancer_account"),
-            )
-        # 終了: clear・resume のほかは停止済み
-        if kind == "session_end":
-            if event.get("reason") in _CONTINUING_END_REASONS:
-                return current
-            return current.replace(status="stopped", responding=False)
-        # 応答の始まりと終わり
-        return current.replace(responding=kind == "prompt_submit")
+        return _changed_by_event(current, kind, event)
 
+    responses = ctx.input_targets.responses
     # 起動した: 登録を見た見回りが止めないよう、登録を書き込む前から、続けて貼る最初の入力の応答を待つ
     launched = kind == "session_start" and event.get("source") in _LAUNCH_SOURCES
     if launched:
-        ctx.input_targets.responses.input_confirmed(session_id, "other")
+        responses.input_confirmed(session_id, "other")
     updated = state.update_session(ctx.state_root, workspace_id, change)
-    if updated is not None and updated.session == session_id:
-        _record_response(ctx, workspace_id, updated, kind, event, launched=launched)
+    # 判定の後に登録が変わった: 始めた待ちを取り消す
+    if updated is None or not previous:
+        if launched:
+            responses.input_cancelled(session_id)
+        return False
+    _record_response(ctx, workspace_id, updated, kind, event, launched=launched)
     # 停止の依頼なしに running から止まった: Claude Code の終了を通知する
     # （stopping からは止めるスレッドが通知する）
     if (
@@ -814,6 +859,37 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         judges = kind == "stop"
         _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end", complete_docs=judges))
     return True
+
+
+def _registration_of(current: SessionState) -> tuple[object, ...]:
+    """子の Claude の判定に使用する登録の値を返却する。"""
+    return (current.session, current.claude_session_id, current.pid, current.pid_started_at)
+
+
+def _changed_by_event(current: SessionState, kind: str, event: dict[str, object]) -> SessionState:
+    """出来事ごとに書き換えた状態を返却する。"""
+    # 再起動の途中の終了: 状態を変えない（再起動のスレッドが書き換える）
+    if kind == "session_end" and current.status == "restarting":
+        return current.replace(responding=False)
+    # 起動・clear・compact・fork: Claude Code の session_id とプロセスを新しい値に更新する
+    if kind == "session_start":
+        return current.replace(
+            claude_session_id=str(event.get("claude_session_id") or "")
+            or current.claude_session_id,
+            pid=event.get("pid", current.pid),
+            pid_started_at=event.get("pid_started_at", current.pid_started_at),
+            pane=event.get("pane") or current.pane,
+            socket=event.get("socket") or current.socket,
+            claude_config_dir=event.get("claude_config_dir") or current.claude_config_dir,
+            balancer_account=event.get("balancer_account"),
+        )
+    # 終了: clear・resume のほかは停止済み
+    if kind == "session_end":
+        if event.get("reason") in _CONTINUING_END_REASONS:
+            return current
+        return current.replace(status="stopped", responding=False)
+    # 応答の始まりと終わり
+    return current.replace(responding=kind == "prompt_submit")
 
 
 def _record_response(
