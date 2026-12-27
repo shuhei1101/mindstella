@@ -18,7 +18,6 @@ elements:
     autofocus: true
     initial_value: URL の search params の `q`。無ければ空
     target: プレビューを開く.q
-    status: planned
   - name: 検索の結果
     kind: list
     description: 画面設計『全体の検索』の検索の結果と同じ。当たった項目の種類・ID・タイトルを、1 の段「完全に一致」・2 の段「タイトルに一致」・3 の段「ほかの所に一致」に分け、段は 1 → 2 → 3 の順、段の中は種類の順 → 連番の順に並べ、項目を 2 つの段に重ねて出さない。当たった項目の無い段の見出しは出さない。結果ごとに種類の札を添え、段は `role="group"` と見出しの名前で組み、見出しの文字は `role="presentation"`・`aria-hidden` にして listbox の子として数えない。ID は折り返さない。HTML の本文と、Markdown の本文の中の言語指定 `html` のコードブロックは、タグとコメントを外し `style`・`script`・`template`・`title` の中身を除いた描いた文で当てる（タグ・属性の名前や値では当てない）。当たった項目と絞り込みの候補を 1 つの `role="listbox"`（読み上げの名前は「検索の結果」）に並べ、`option` を 1 件以上持つときだけ listbox を描く。listbox が無い間は、検索の言葉の `aria-controls`・`aria-activedescendant` を付けない。全ての結果を 1 行に 1 件ずつ並べ、窓の高さに収まらない場合は一覧の中を縦にスクロールする。上下の矢印を押した時点（先頭の行での上矢印と、最後の行での下矢印で、選択が変わらない場合を含む）と、検索の言葉を変えて選択が先頭の行に戻った時点で、選択中の行の全体が一覧の表示範囲に入る位置まで、一覧を必要な分のみスクロールする（アニメーションは付けない）。段の見出しの直後の行では、その見出しも表示範囲に入れる。それ以外の再描画では、利用者がスクロールした位置を変えない。選択中も、フォーカスは検索の言葉に残す
@@ -33,7 +32,6 @@ elements:
       unbounded: true
     visible_when: 検索の言葉が空でなく、当たった項目か絞り込みの候補が 1 件以上ある（無いときは要素「検索の結果の案内」）
     action: 押すか、上下の矢印で選んで Enter で、その項目の種類の画面と詳細パネルを開き、検索を閉じる（search params と履歴は『プレビューを開く』の制約「画面の移動と項目」「履歴」のとおり）
-    status: planned
     count_limit:
       max_count: 1
       type: wrap
@@ -71,7 +69,6 @@ elements:
       unbounded: true
     visible_when: 検索の言葉が空でなく、今の画面が絞り込みを持ち（概要では出さない）、一致する値が 1 つ以上ある
     action: 押すか、上下の矢印で選んで Enter で、その値を今の画面の絞り込みに加え、検索を閉じる（search params と履歴は『プレビューを開く』の制約「画面の移動と項目」「履歴」のとおり）
-    status: planned
     count_limit:
       max_count: 1
       type: wrap
