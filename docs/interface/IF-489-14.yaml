@@ -295,6 +295,34 @@ flows:
       - '`registered` の書き込みの `feedback` が `threads.yaml` と同じ `status`・`tasks`・`at` を持ち、`pending` の書き込みの `feedback` が `{status: pending}`'
       - 記録なしの利用者の書き込みと AI の書き込みの `feedback` が `null`
     test: test_normal_when_feedback_recorded
+  - name: 正常系（CLAUDE.md へのスレッド）
+    summary: 向けた先の CLAUDE.md のパス・実体のパス・状態を返却する
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントで呼ぶ）
+      - name: make_workspace
+        description: 上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンクで、それへ向けたスレッド TH-1 と、ローカルルールへ向けたスレッド TH-2 と、検討事項 D-1 へ向けたスレッド TH-3 を持つワークスペース
+        notes: '`parametrize` で、TH-1 を作成した後に、上のフォルダの CLAUDE.md が削除された場合を分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as thread
+        participant FS as 端末のファイル
+
+        クライアント->>IF: thread ids: TH-1・TH-2・TH-3
+        IF-->>FS: 適用される CLAUDE.md を 1 回検索する
+        IF-->>クライアント: items（target_file を持つ）
+      ```
+
+      <!-- /map -->
+    expected:
+      - TH-1 の `target_file` が、`path` に上のフォルダの CLAUDE.md、`real_path` に原本の絶対パス、`status` が `ok`、`git_tracked` が真
+      - TH-2 の `target_file` の `path` が、ワークスペースの直下の CLAUDE.local.md で、TH-3 の `target_file` が `null`
+      - 削除された場合は、TH-1 の書き込みが返り、`target_file.status` が `not_applied`、`error` が `null`
+    test: test_normal_when_claude_md_target
 lead: 指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
 idempotent: false
 side_effects: '`threads.yaml` の返した書き込みの `read` を `true` にする（未読を返したときだけ書く）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
@@ -344,7 +372,7 @@ response:
     description: 向けた項目の ID
   - name: items[].target_title
     type: str | None
-    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`。項目が消えていれば `null`
+    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、今の一覧の `path` のファイル名（一覧に無ければ、値のパスのファイル名）。項目が消えていれば `null`
   - name: items[].loc
     type: dict | None
     description: 最初の書き込みに添えた箇所。構造は ER 図『ワークスペース』の `threads.yaml`
@@ -419,6 +447,21 @@ response:
   - name: items[].posts[].feedback
     type: dict | None
     description: 利用者の書き込みの、指摘の登録の指定（`status`・`tasks`・`at`。ER 図『ワークスペース』の `threads.yaml`）。記録の無い書き込みと、AI の書き込みは `null`
+  - name: items[].target_file
+    type: dict | None
+    description: '`target` が CLAUDE.md を指すときの、AI が修正するファイル。ほかは `null`'
+  - name: items[].target_file.path
+    type: str
+    description: 見つけた場所の絶対パス（『適用されている CLAUDE.md の一覧』の `path`）。今の一覧に無い `claude-md:` は、値のパス
+  - name: items[].target_file.real_path
+    type: str
+    description: 実体の絶対パス。リンクでなければ `path` と同じ値
+  - name: items[].target_file.status
+    type: Literal['ok', 'missing', 'unreadable', 'not_applied']
+    description: '`ok`・`missing`・`unreadable` は一覧の `status`、`not_applied` は今の一覧に無い（ファイルが無くなったか、適用されなくなった）'
+  - name: items[].target_file.git_tracked
+    type: bool
+    description: 実体のファイルを Git で管理しているか（一覧の `git_tracked`）。`not_applied` では偽
 exceptions:
   - name: なし（正常終了）
     condition: 返した（返す書き込みが 0 件のときも、無いスレッドの件があるときも含む）
@@ -463,9 +506,12 @@ constraints:
     constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
     notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
     decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
+  - item: CLAUDE.md へのスレッド
+    constraint: '`target` が CLAUDE.md を指すスレッドが 1 件以上あるときだけ、『適用されている CLAUDE.md の一覧』と同じ検索を 1 回行い、`target_file` を組み立てる。ファイルが無くても、ツールのエラーにせず `status` で伝える'
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
   - IF-489-43#
+  - IF-1082-1#
 test_file: tests/integration/server/test_thread.py
 visibility: internal

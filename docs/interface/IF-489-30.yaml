@@ -174,16 +174,17 @@ flows:
       ```
     expected:
       - ステータスが 201 で、`target` が `local-rule`、`count` が 1
-      - '`edits.yaml` の編集が `before` に CLAUDE.local.md の今の本文（R1 の表）を持ち、`base` を持たない'
+      - '`edits.yaml` の編集が `before` に CLAUDE.local.md の今の本文（R1 の表）、`file.real_path` に CLAUDE.local.md の実体の絶対パスを持ち、`base` を持たない'
       - CLAUDE.local.md の中身が溜める前と同じ
     test: test_normal_when_local_rule
-  - name: 異常系（ワークスペースルールは編集できない・400）
-    summary: ワークスペースルールへの編集は受け付けず、何も溜めない
+  - name: 正常系（ワークスペースルールとほかの CLAUDE.md の編集）
+    summary: 直下の CLAUDE.md と、上のフォルダなどの CLAUDE.md の本文の編集を溜め、ファイルは書き換えない
     setup:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、`edits.yaml` を持たないワークスペース
+        description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクのワークスペース。`edits.yaml` を持たない
+        notes: '`parametrize` で `target` を分ける。`workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}`。本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
     flow: |-
       <!-- map -->
 
@@ -191,16 +192,21 @@ flows:
       sequenceDiagram
         participant クライアント
         participant IF as POST /w/{workspace}/api/edits
+        participant FS as 実体のファイル
+        participant WS as ワークスペース
 
-        クライアント->>IF: POST {op: set, target: workspace-rule, key: body, value}
-        IF-->>クライアント: 400
+        クライアント->>IF: POST {op: set, target, key: body, value}
+        IF-->>FS: 適用される CLAUDE.md を検索し、target のファイルを参照する
+        IF->>WS: edits.yaml に追加する
+        IF-->>クライアント: 201、JSON（id・target・count）
       ```
 
       <!-- /map -->
     expected:
-      - ステータスが 400 で、`detail` に、ワークスペースルールは編集できないことと、コメントで変更を依頼する案内がある
-      - '`edits.yaml` が作成されず、原本の中身が呼ぶ前と同じ'
-    test: test_error_when_workspace_rule
+      - ステータスが 201 で、`target` が指定した値、`count` が 1
+      - '`edits.yaml` の編集が、`before` に実体のファイルの今の本文、`file.real_path` に実体の絶対パスを持ち、`base` を持たない'
+      - リンクと実体のファイルの中身が、溜める前と同じ
+    test: test_normal_when_claude_md
   - name: 異常系（編集できないキー・400）
     summary: ID・更新日時など編集できないキーと、空のタイトルは溜めない
     setup:
@@ -438,6 +444,83 @@ flows:
       - 2 回とも 400 で、`detail` に A-1 が外部の資料であることがある
       - '`edits.yaml` が呼ぶ前と同じ'
     test: test_error_when_external_doc
+  - name: 異常系（編集できない CLAUDE.md・409）
+    summary: 参照できないか、書き込む権限が無いファイルへの編集は溜めない
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: make_workspace
+        description: '`edits.yaml` を持たないワークスペース'
+        notes: '`parametrize`: 上のフォルダの CLAUDE.md に書き込む権限が無い / 直下の CLAUDE.local.md が、リンク先の無いリンク / 直下の CLAUDE.md が無い'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/edits
+
+        クライアント->>IF: POST {op: set, target, key: body, value}
+        IF->>IF: 編集できるファイルでない
+        IF-->>クライアント: 409
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 409 で、`detail` に、ファイルのパスと編集できない理由がある
+      - '`edits.yaml` が作成されず、ファイルもリンク先も作られない'
+    test: test_error_when_claude_md_not_writable
+  - name: 異常系（同じ実体への編集・409）
+    summary: 実体が同じファイルへの、別の向け先の編集は溜めない
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: make_workspace
+        description: 直下の CLAUDE.local.md が直下の CLAUDE.md を指すリンクで、保存待ちの編集 E-1（`local-rule`）を持つワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/edits
+
+        クライアント->>IF: POST {op: set, target: workspace-rule, key: body, value}
+        IF->>IF: E-1 の file.real_path と同じ
+        IF-->>クライアント: 409
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 409 で、`detail` に、同じファイルへの編集が既にあることと、そのファイルのパスがある
+      - '`edits.yaml` が E-1 の 1 件のまま'
+    test: test_error_when_same_real_file
+  - name: 異常系（一覧に無い CLAUDE.md・404）
+    summary: 適用されていないファイルのパスを指定しても、参照も編集もしない
+    setup:
+      - name: Mock
+        description: なし（正常系と同じ）
+      - name: make_workspace
+        description: '`edits.yaml` を持たないワークスペース。上のフォルダの外に、適用されない CLAUDE.md がある'
+        notes: '`target` は `claude-md:` に、そのファイルの絶対パスを続けた値'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/edits
+
+        クライアント->>IF: POST {op: set, target, key: body, value}
+        IF->>IF: 適用される CLAUDE.md に無い
+        IF-->>クライアント: 404
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 404 で、応答に、指定したファイルの本文が含まれない
+      - '`edits.yaml` が作成されず、指定したファイルの中身が前と同じ'
+    test: test_error_when_claude_md_not_listed
 lead: 詳細パネル・詳細の全画面・設定の画面・種類ごとの画面の追加の入力から、項目と設定の編集 1 件を受け、確定せずに保存待ちとして `edits.yaml` に溜める。同じ項目の同じキー・案への編集は、新しい値で書き換える。
 idempotent: false
 side_effects: '`edits.yaml` に編集を 1 件追加するか書き換えるか外し（無ければ作る）、一時ファイルから `os.replace` で置き換える。項目の YAML・本文・`config.yaml`・`changes.yaml` は書き換えない'
@@ -474,15 +557,15 @@ request:
     required: false
     default: なし（`item-add` で新しく追加する項目。仮の ID を振る）
     location: body
-    description: 編集する項目の ID、溜めた追加する項目の仮の ID（`new-{連番}`）、`settings`、またはローカルルール（ワークスペースの直下の CLAUDE.local.md）の `local-rule`
-    constraints: '`setting` は `settings`。`item-add` は省くか溜めた `new-{連番}`。ローカルルールの編集は `set` で `local-rule`。ワークスペースルール（`workspace-rule`）は受け付けない。ほかはワークスペースにある項目の ID'
+    description: 編集する項目の ID、溜めた追加する項目の仮の ID（`new-{連番}`）、`settings`、または CLAUDE.md を指す値（ER 図『ワークスペース』の `comments.yaml` の `target`。`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）
+    constraints: '`setting` は `settings`。`item-add` は省くか溜めた `new-{連番}`。CLAUDE.md の編集は `set` のみ（制約「CLAUDE.md の編集」）。ほかはワークスペースにある項目の ID'
     example: D-1
   - name: key
     type: str
     required: false
     default: なし（`item-remove`）
     location: body
-    description: 編集するキー。`set` は項目のキー（本文は `body`。`target` が `local-rule` のときは `body` だけ）、`option-*`・`adopt` は案の記号、`item-add` は種類（`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs`）、`setting` は『設定の更新』が書き換えるキー
+    description: 編集するキー。`set` は項目のキー（本文は `body`。`target` が CLAUDE.md を指すときは `body` だけ）、`option-*`・`adopt` は案の記号、`item-add` は種類（`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs`）、`setting` は『設定の更新』が書き換えるキー
     constraints: 制約「編集できるキー」
     example: answer
   - name: value
@@ -491,7 +574,7 @@ request:
     default: なし（`option-remove`・`item-remove`）
     location: body
     description: 編集した後の値。`option-add`・`option-edit` は案の中身、`adopt` は採用する案の記号（採用を外すときは `null`）、`item-add` は追加する項目のキーと値のオブジェクト（検討事項は案の並び `options` を含められる）
-    constraints: その種類のスキーマのそのキーの型に合う。`title` は前後の空白を除いて 1 文字以上。`item-add` は `title` を持つ。`target` が `local-rule` のときは文字列（空の文字列も可）
+    constraints: その種類のスキーマのそのキーの型に合う。`title` は前後の空白を除いて 1 文字以上。`item-add` は `title` を持つ。`target` が CLAUDE.md を指すときは文字列（空の文字列も可）
     example: ゴールはフェーズごとに 1 つ持つ
 request_example: |-
   ```json
@@ -521,16 +604,16 @@ status_codes:
   - code: '200'
     condition: 同じ項目の同じキー・案への編集を書き換えた、または元の値に戻したため外した
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`op` が無いか合わない・`op` に要る `target`・`key`・`value` が無い・編集できないキー・値がキーの型に合わない・`title` が空・`item-add` の `options` の記号が重なる・`tags` に同じ名前のタグが重なる・`map` を渡せない `op`・`key` に渡したか値の型が合わない・`target` が `workspace-rule`・`target` が `local-rule` で `op` が `set` でないか `key` が `body` でないか `value` が文字列でない・`target` が外部の資料（`external` を持つ資料）・リクエストの本文が 128KiB を超える
+    condition: 本文が JSON のオブジェクトでない・`op` が無いか合わない・`op` に要る `target`・`key`・`value` が無い・編集できないキー・値がキーの型に合わない・`title` が空・`item-add` の `options` の記号が重なる・`tags` に同じ名前のタグが重なる・`map` を渡せない `op`・`key` に渡したか値の型が合わない・`target` が CLAUDE.md を指し、`op` が `set` でないか `key` が `body` でないか `value` が文字列でない・`target` が外部の資料（`external` を持つ資料）・リクエストの本文が 128KiB を超える
     notes: 何も書かない。`detail` に合わないキーと理由
   - code: '403'
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
     notes: 何も書かない
   - code: '404'
-    condition: '`target` の項目か仮の ID、または `option-edit`・`option-remove`・`adopt` の案が、その項目の案にも溜めた案の追加にも無い'
+    condition: '`target` の項目か仮の ID、`target` が指す CLAUDE.md が今の一覧に無い、または `option-edit`・`option-remove`・`adopt` の案が、その項目の案にも溜めた案の追加にも無い'
     notes: 何も書かない。`detail` に無い ID か記号
   - code: '409'
-    condition: '`option-add` の記号がその項目の案か溜めた案の追加に既にある、または `item-remove` を溜めた項目へ `item-remove` 以外の編集を溜めようとした'
+    condition: '`option-add` の記号がその項目の案か溜めた案の追加に既にある、または `item-remove` を溜めた項目へ `item-remove` 以外の編集を溜めようとした、または CLAUDE.md が編集できないか、同じ実体のファイルへの別の編集がある（制約「CLAUDE.md の編集」）'
     notes: 何も書かない。`detail` に理由
   - code: '415'
     condition: '`Content-Type` が `application/json` でない'
@@ -544,15 +627,15 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 書き込む中身
-    constraint: 新しく溜めるときは `id`（`E-{seq + 1}`）・`target`・`op`・`key`・`value`・`before`（溜めたときの元の値。`local-rule` は溜めたときの CLAUDE.local.md の本文で、ファイルが無ければ `null`）・`base`（項目への編集はその項目の `updated`。`local-rule` は持たない）・`created` を書き、`seq` を 1 上げる。`item-add` で `target` を省いたときは `new-{new_seq + 1}` を振り、`new_seq` を 1 上げる。ER 図『ワークスペース』の `edits.yaml`
+    constraint: 新しく溜めるときは `id`（`E-{seq + 1}`）・`target`・`op`・`key`・`value`・`before`（溜めたときの元の値。CLAUDE.md は溜めたときの実体のファイルの本文で、ファイルが無ければ `null`）・`base`（項目への編集はその項目の `updated`。CLAUDE.md は持たない）・`file`（CLAUDE.md のみ。`real_path` に実体の絶対パス）・`created` を書き、`seq` を 1 上げる。`item-add` で `target` を省いたときは `new-{new_seq + 1}` を振り、`new_seq` を 1 上げる。ER 図『ワークスペース』の `edits.yaml`
   - item: 同じ編集の書き換え
-    constraint: '`target`・`op`・`key` が同じ編集（`item-add` は `target` が同じ編集）があれば、`value` だけを書き換え、`id`・`before`・`base`・`created` は最初に溜めたときのままにする。追加する項目のキーを変えるときは、`item-add` の `value` を書き換える（追加する項目 1 つで 1 件。単一ユースケース『画面で項目を編集して保存する』の補足「保存待ちの数え方」）'
+    constraint: '`target`・`op`・`key` が同じ編集（`item-add` は `target` が同じ編集）があれば、`value` だけを書き換え、`id`・`before`・`base`・`file`・`created` は最初に溜めたときのままにする。追加する項目のキーを変えるときは、`item-add` の `value` を書き換える（追加する項目 1 つで 1 件。単一ユースケース『画面で項目を編集して保存する』の補足「保存待ちの数え方」）'
   - item: 元の値に戻したとき
-    constraint: '`set`・`option-edit`・`adopt`・`setting` で、`value` が今のワークスペースの値（`local-rule` は今の CLAUDE.local.md の本文）と同じになったら、その編集を外し（無ければ何も溜めず）、`id` を `null` で返す'
+    constraint: '`set`・`option-edit`・`adopt`・`setting` で、`value` が今のワークスペースの値（CLAUDE.md は今の本文）と同じになったら、その編集を外し（無ければ何も溜めず）、`id` を `null` で返す'
   - item: 削除とほかの編集
     constraint: '`item-remove` を溜めても、同じ項目へのほかの編集は残す（保存のときは削除だけを当て、ほかの編集は捨てる。『保存待ちの編集をまとめて保存』の制約「適用する順」）。削除を取り消すと、残した編集はそのまま保存待ちに戻る'
   - item: 編集できるキー
-    constraint: '`set` はその種類のスキーマのキーと `body` のうち、`id`・`created`・`updated`・`updated_by`・`history`・`added_seq`・`options`・`body` のファイル名・`external` のキーを除くもの（案は `option-*`・`adopt` で編集する）。`target` が `local-rule` のときは `body`（CLAUDE.local.md の本文全体）だけ。`setting` は『設定の更新』の引数が受けるキー。`item-add` の `value` は `set` と同じキーに加え、検討事項（`key` が `decisions`）のときだけ `options`（案の並び）を持てる（追加する項目の案は `option-*`・`adopt` ではなく `value` の `options` で溜める）'
+    constraint: '`set` はその種類のスキーマのキーと `body` のうち、`id`・`created`・`updated`・`updated_by`・`history`・`added_seq`・`options`・`body` のファイル名・`external` のキーを除くもの（案は `option-*`・`adopt` で編集する）。`target` が CLAUDE.md を指すときは `body`（ファイルの本文全体）だけ。`setting` は『設定の更新』の引数が受けるキー。`item-add` の `value` は `set` と同じキーに加え、検討事項（`key` が `decisions`）のときだけ `options`（案の並び）を持てる（追加する項目の案は `option-*`・`adopt` ではなく `value` の `options` で溜める）'
   - item: 値の確認
     constraint: 溜めるときは、キー 1 つの値をその種類のスキーマのそのキーの型で確かめる。`item-add` の `options` は、スキーマの型に加えて、記号が重ならないかを確かめる。`tags`（`set` の値と `item-add` の `value` の `tags`）は、スキーマの型（`{name, main?}` の並び）に加えて、NFKC と小文字にそろえた名前が重ならないかを確かめる。参照のキーの指す先・項目全体のスキーマは、保存のときに確かめる（『保存待ちの編集をまとめて保存』）
   - item: 本文の上限
@@ -569,11 +652,14 @@ constraints:
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 外部の資料
     constraint: '`target` が外部の資料のときは、`op` を問わず溜めずに 400 を返す（外部の資料は画面から編集せず、AI が配信元へ直コミットする。登録の解除は『外部の資料の登録の解除』）'
+  - item: CLAUDE.md の編集
+    constraint: '`target` が CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:`）の場合は、要求ごとに『適用されている CLAUDE.md の一覧』と同じ検索をし、`target` が一致した 1 件のみを対象にする。一致しなければ 404 にし、指定されたパスを参照しない。その 1 件の `writable` が偽なら 409 にする。ほかの `target` の編集が同じ `file.real_path` を持つ場合も 409 にする。同じ `target` の編集の書き換えと、今の本文に戻した場合の取り消しは、ほかの編集と同じ'
 refs:
   - ER-489-1#
   - SC-489-28#
   - SC-489-29#
   - SC-489-27#
   - SC-797-1#
+  - IF-1082-1#
 test_file: tests/integration/server/test_edits_add.py
 visibility: internal
