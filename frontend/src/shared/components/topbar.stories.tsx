@@ -3,9 +3,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 
-import { Topbar, type TopbarProps } from "@/shared/components/topbar";
+import { Topbar, type TopbarProps, type TopbarTab } from "@/shared/components/topbar";
 import { useThemeStore } from "@/shared/stores/theme-store";
 import { openBandText } from "@/testing/story-actions";
+
+const TABS: TopbarTab[] = [
+  { key: "overview", label: "概要", icon: "home" },
+  { key: "decisions", label: "検討事項", icon: "decision", count: 12 },
+  { key: "docs", label: "資料", icon: "doc", count: 5 },
+  { key: "external", label: "外部", icon: "link", count: 2 },
+  { key: "claude-md", label: "CLAUDE.md", icon: "rule", count: 6 },
+  { key: "tasks", label: "タスク", icon: "task", count: 8 },
+  { key: "research", label: "調査", icon: "research", count: 3 },
+  { key: "terms", label: "用語集", icon: "term", count: 9 },
+  { key: "notes", label: "メモ", icon: "note", count: 4 },
+  { key: "logs", label: "会話ログ", icon: "log", count: 20 },
+];
 
 const meta = {
   title: "Shared/Topbar",
@@ -22,17 +35,7 @@ const meta = {
   },
   args: {
     title: "要件出しのスキル mindmap を設計する",
-    tabs: [
-      { key: "overview", label: "概要", icon: "home" },
-      { key: "decisions", label: "検討事項", icon: "decision", count: 12 },
-      { key: "docs", label: "資料", icon: "doc", count: 5 },
-      { key: "external", label: "外部", icon: "link", count: 2 },
-      { key: "tasks", label: "タスク", icon: "task", count: 8 },
-      { key: "research", label: "調査", icon: "research", count: 3 },
-      { key: "terms", label: "用語集", icon: "term", count: 9 },
-      { key: "notes", label: "メモ", icon: "note", count: 4 },
-      { key: "logs", label: "会話ログ", icon: "log", count: 20 },
-    ],
+    tabs: TABS,
     current: "overview",
     theme: "light",
     onNavigate: fn(),
@@ -208,15 +211,15 @@ export const CommentsUnreadNarrow: Story = {
 /** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま */
 export const SettingsOpen: Story = { args: { comments: true, commentCount: 3, settingsOpen: true } };
 
-/** ワークスペースルールのボタンを出す。押すと右のペインに CLAUDE.md を開く */
-export const Rule: Story = { args: { comments: true, commentCount: 3, onToggleRule: fn() } };
+/** 「CLAUDE.md」タブに保存待ちの編集がある。差分の点と形と位置で見分けられるマーカーを、件数の後ろに出す */
+export const ClaudeMdPending: Story = { args: { current: "claude-md", tabs: TABS.map((tab) => (tab.key === "claude-md" ? { ...tab, pending: "pending" as const } : { ...tab, marked: tab.key === "decisions" })) } };
 
-/** ワークスペースルールのペインを開き、保存待ちの編集がある。ボタンを選んだ見た目にし、右上に点を重ねる */
-export const RuleStagedOpen: Story = { args: { comments: true, commentCount: 3, onToggleRule: fn(), ruleOpen: true, ruleStaged: true } };
+/** 「CLAUDE.md」タブに書き込めない編集がある */
+export const ClaudeMdBlocked: Story = { args: { tabs: TABS.map((tab) => (tab.key === "claude-md" ? { ...tab, pending: "blocked" as const } : tab)) } };
 
-/** 幅 390px でワークスペースルールのボタンと保存待ちの編集がある。ボタンを 390px の中に収める */
-export const RuleNarrow: Story = {
-  args: { comments: true, commentCount: 3, pending: true, pendingCount: 1, onToggleRule: fn(), ruleStaged: true },
+/** 幅 390px で「CLAUDE.md」タブに保存待ちの編集がある。開いているタブを見える位置へ寄せる */
+export const ClaudeMdPendingNarrow: Story = {
+  args: { ...ClaudeMdPending.args },
   parameters: {
     viewport: {
       options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },

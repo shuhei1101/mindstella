@@ -40,6 +40,8 @@ export type VoiceProps = {
 type SendFormProps = VoiceProps & {
   /** コメントを向ける項目の ID。null は項目を指さないコメント */
   target: string | null;
+  /** 見出しに出す向け先の名前。省くと、一覧を参照しない名前にする */
+  targetName?: string;
   /** 添えた箇所 */
   loc: Location | null;
   /** 入力欄の中身 */
@@ -397,11 +399,11 @@ const describedByOf = ({ folded, locId, messageId }: { folded: boolean; locId: s
 };
 
 /** 見出しの行（「{ID} へのコメント」・下書きのマーカー・開閉のボタン） */
-const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { target: string; fieldId: string; bodyId: string; open: boolean; hasDraft: boolean; onToggleOpen?: ((open: boolean) => void) | undefined }) => {
+const FormHead = ({ targetName, fieldId, bodyId, open, hasDraft, onToggleOpen }: { targetName: string; fieldId: string; bodyId: string; open: boolean; hasDraft: boolean; onToggleOpen?: ((open: boolean) => void) | undefined }) => {
   const toggleLabel = open ? "コメントの入力を閉じる" : "コメントの入力を開く";
   const name = (
     <>
-      <span className={classes.targetId}>{targetLabel(target)}</span> へのコメント
+      <span className={classes.targetId}>{targetName}</span> へのコメント
     </>
   );
   return (
@@ -439,7 +441,7 @@ const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onCl
   </div>
 );
 
-export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
+export const SendForm = ({ target, targetName, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
   const fieldId = useId();
   const messageId = `${fieldId}-msg`;
   const locId = `${fieldId}-loc`;
@@ -557,7 +559,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
         </>
       ) : (
         <>
-          <FormHead target={target} fieldId={fieldId} bodyId={bodyId} open={open} hasDraft={body.trim() !== ""} onToggleOpen={onToggleOpen} />
+          <FormHead targetName={targetName ?? targetLabel(target)} fieldId={fieldId} bodyId={bodyId} open={open} hasDraft={body.trim() !== ""} onToggleOpen={onToggleOpen} />
           <div id={bodyId} hidden={!open} className={classes.body}>
             {loc !== null ? <LocationChip loc={loc} id={locId} onClearLoc={onClearLoc} /> : null}
             {line}

@@ -3,10 +3,10 @@ title: プレビュー / edits
 lead: 保存待ちの編集を記録に重ねる計算。
 enums:
   - name: RuleKey
-    title: ルールの名前
+    title: 直下の CLAUDE.md の名前
     container: frontend/src/shared/core/edits.ts
     usecase: 画面でルールを参照・編集する
-    summary: 画面で扱うルール。URL の `rule` と、インターフェース定義『ルールの読み取り』の `rule` の値
+    summary: 直下の 2 つのファイルを指す、一覧の `id` と URL の `rule` の値
     values:
       - value: local
         title: ローカルルール
@@ -22,17 +22,17 @@ constants:
     summary: ローカルルールの編集とコメントの `target`
     value: '"local-rule"'
   - name: RULES
-    title: ルールごとの向け先・ファイル名・呼び名
+    title: 直下の CLAUDE.md ごとの向け先とファイル名
     container: frontend/src/shared/core/edits.ts
     usecase: 画面でルールを参照・編集する
-    summary: '`RuleKey` ごとの `{target, file, title}`（補足「ルールの向け先」）'
-    value: '`local`: `local-rule`・`CLAUDE.local.md`・「ローカルルール」、`workspace`: `workspace-rule`・`CLAUDE.md`・「ワークスペースルール」'
-  - name: RULE_KEYS
-    title: 全てのルールの名前
+    summary: '`RuleKey` ごとの `{target, file}`'
+    value: '`local`: `local-rule`・`CLAUDE.local.md`、`workspace`: `workspace-rule`・`CLAUDE.md`'
+  - name: CLAUDE_MD_TARGET_PREFIX
+    title: ほかの CLAUDE.md の向け先の接頭辞
     container: frontend/src/shared/core/edits.ts
-    usecase: 画面でルールを参照・編集する
-    summary: '`RULES` のキーの並び。全てのルールを順に処理する場合に使用する（`ruleKeyOf` と『preview-queries』の `invalidatePreview`）'
-    value: '`["local", "workspace"]`'
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 直下の 2 つ以外の CLAUDE.md の `target` の接頭辞。後ろに実体の絶対パスが続く
+    value: '"claude-md:"'
 functions:
   - name: applyEdits
     title: 編集の重ね合わせ
@@ -110,7 +110,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/edits.ts
     usecase: 共通
-    summary: コメント・スレッドの向けた先（項目の ID かルールの値）の表示名を返却する。ルールは `RULES` のファイル名、それ以外は ID のまま
+    summary: コメント・スレッドの向けた先の表示名を返却する。直下の 2 つは `RULES` のファイル名、`claude-md:` はパスのファイル名、それ以外は ID のまま。一覧を参照しない箇所と、一覧に無い向け先に使用する
     args:
       - name: target
         type: string
@@ -123,38 +123,37 @@ functions:
       - name: test_target_label
         case: 正常
         summary: ルールはファイル名にする
-        condition: '`parametrize`: `local-rule` / `workspace-rule` / `D-1`'
+        condition: '`parametrize`: `local-rule` / `workspace-rule` / `claude-md:/a/rules.md` / `D-1`'
         mock: なし
-        expected: '`CLAUDE.local.md` / `CLAUDE.md` / `D-1`'
-  - name: ruleKeyOf
-    title: 向けた先が指すルール
+        expected: '`CLAUDE.local.md` / `CLAUDE.md` / `rules.md` / `D-1`'
+  - name: isClaudeMdTarget
+    title: 向け先が CLAUDE.md かの判定
     kind: 関数
     container: frontend/src/shared/core/edits.ts
-    usecase: 画面でルールを参照・編集する
-    summary: 向けた先の値がルールなら、URL の `rule` に使用する `RuleKey` を返却する。項目の ID なら null
+    usecase: 共通
+    summary: 向け先が `RULES` のどれかの `target` か、`CLAUDE_MD_TARGET_PREFIX` で始まる値かを返却する。一覧にあるかは確認しない
     args:
       - name: target
-        type: string
+        type: string | null
         required: true
-        description: 向けた先
+        description: 向け先
     returns:
-      type: RuleKey | null
-      description: ルールの名前
+      type: boolean
+      description: CLAUDE.md なら真
     unit_tests:
-      - name: test_rule_key_of
+      - name: test_is_claude_md_target
         case: 正常
-        summary: ルールの値のみを名前にする
-        condition: '`parametrize`: `local-rule` / `workspace-rule` / `D-1` / `local`'
+        summary: CLAUDE.md の向け先のみを真にする
+        condition: '`parametrize`: `local-rule` / `workspace-rule` / `claude-md:/a/CLAUDE.md` / `D-1` / `local` / null'
         mock: なし
-        expected: '`local` / `workspace` / null / null'
+        expected: 真 / 真 / 真 / 偽 / 偽 / 偽
 notes:
   単体テスト: 同じフォルダの `edits.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  ルールの向け先: '型 `RuleKey`（`"local" | "workspace"`。インターフェース定義『ルールの読み取り』の `rule` と、URL の `rule` の値）と、定数 `LOCAL_RULE_TARGET`（`"local-rule"`）・`WORKSPACE_RULE_TARGET`（`"workspace-rule"`）・`RULES`（`RuleKey` ごとの `{target, file, title}`。`local` は `local-rule`・`CLAUDE.local.md`・「ローカルルール」、`workspace` は `workspace-rule`・`CLAUDE.md`・「ワークスペースルール」。`as const satisfies` で型を確認する）を持つ。画面で扱うファイルを増やす場合は、`RuleKey` と `RULES` に追加する'
+  ルールの向け先: '直下の 2 つは `RULES`（`as const satisfies` で型を確認する）、ほかの CLAUDE.md は `CLAUDE_MD_TARGET_PREFIX` で表す。保存待ちのパネルの種類は適用範囲の表示名（モジュール構成『claude-md』の `targetScopeOf`）にするため、`RULES` は呼び名を持たない'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `targetLabel` | `CLAUDE.md`・`WORKSPACE_RULE_TARGET`・`label` | 保存待ちのパネル（『pending-edits-panel』）の行の組み立て | 別途新規作成する。保存待ちの行の種類・ID・タイトルを返却する役割で、出力が違う |
-    | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-workspace-rule』のモックの `RuleKey` | 既存を広げる。向け先・ファイル名・呼び名の対応を 1 つの表にまとめ、URL・見出し・保存待ちの行で共有する |
-    | `RULE_KEYS` | rule・keys・一覧 | このファイルの `RULES` | 別途新規作成する。`Object.keys` は文字列の並びを返却するため、`RuleKey` の並びへの変換を 1 か所にまとめる |
-    | `ruleKeyOf` | rule・key・target | 『use-workspace-rule』のモックの `ruleKeyOf`（URL の値から求める） | 別途新規作成し、モックの関数は削除する。URL の値は『preview-search』の検証で `RuleKey` になるため、変換が要るのは向けた先からの 1 方向のみ |
+    | `RuleKey`・`RULES`・`LOCAL_RULE_TARGET` | rule・target・ファイル名・`WORKSPACE_RULE_TARGET` | このファイルの `WORKSPACE_RULE_TARGET` と `targetLabel` の中のファイル名、『use-claude-md-file』のモックの `RuleKey` | 既存を広げる。直下の 2 つの向け先とファイル名の対応を 1 つの表にまとめ、このファイルの `targetLabel`・`isClaudeMdTarget` と、『voice-persist』の前のバージョンの録音の判定で共有する |
+    | `isClaudeMdTarget`・`CLAUDE_MD_TARGET_PREFIX` | rule・key・target・接頭辞 | このファイルの `ruleKeyOf`（直下の 2 つの向け先から名前を求める） | 既存を置き換える。向け先から開くファイルは一覧の `target` で求めるため、名前への変換は削除し、CLAUDE.md かの判定のみを持つ |
 visibility: internal

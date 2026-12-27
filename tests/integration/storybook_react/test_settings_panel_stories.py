@@ -22,7 +22,7 @@ PANEL = "#storybook-root [data-part=wrap]"
 KINDS_SECTION = "fieldset[data-part=kinds]"
 
 # 種類の行（チェックのボックスを持つ行）の名前・チェック・件数を読み込む
-_KINDS_SCRIPT = """() => [...document.querySelectorAll('fieldset[data-part=kinds] li[data-part=kind]:not([data-tab-row=external])')].map((row) => ({
+_KINDS_SCRIPT = """() => [...document.querySelectorAll('fieldset[data-part=kinds] li[data-part=kind]:not([data-tab-row=external], [data-tab-row=claude-md])')].map((row) => ({
     name: row.querySelector('[data-part=label]').textContent,
     checked: row.querySelector('input').checked,
     count: row.querySelector('[data-part=count]').textContent,
@@ -274,7 +274,7 @@ def test_tab_order_overridden(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "tab-order-overridden")
     # 検証
-    assert _tab_rows(page) == ["docs", "external", "decisions", "tasks", "research", "terms", "notes", "logs"]
+    assert _tab_rows(page) == ["docs", "external", "claude-md", "decisions", "tasks", "research", "terms", "notes", "logs"]
     assert page.inner_text(f"{PANEL} [data-part=over] > span:last-child") == "タブの並び順"
     assert _buttons(page) == ["既定に戻す"]
 
@@ -285,7 +285,7 @@ def test_docs_hidden(open_story: OpenStory) -> None:
     page = _open(open_story, "docs-hidden")
     # 検証
     external = page.locator("[data-tab-row=external]")
-    assert _tab_rows(page) == ["decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert _tab_rows(page) == ["decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]
     assert page.locator("[data-tab-row=docs] input").is_checked() is False
     assert external.locator("input").count() == 0
     assert "資料と一緒に表示" in external.inner_text()
@@ -300,7 +300,7 @@ def test_dragging(open_story: OpenStory) -> None:
     page.wait_for_selector("[data-tab-row=logs][data-dragging]")
     # 検証
     row = page.locator("[data-tab-row=logs]")
-    assert _tab_rows(page) == ["logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    assert _tab_rows(page) == ["logs", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes"]
     assert page.locator("[data-tab-row][data-dragging]").count() == 1
     assert cast("object", row.evaluate("e => getComputedStyle(e).outlineStyle")) == "solid"
     # 枠線を行の外側へ離し、チェックボックスとつまみに重ねない
@@ -312,7 +312,7 @@ def test_moved_by_key(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "moved-by-key")
     # 検証（並びは引数で受けるため、ストーリーの一覧の順は変わらない）
-    page.wait_for_function("() => [...document.querySelectorAll('[role=status]')].some((e) => e.textContent === '資料を 8 件中 1 番目に移動しました')")
+    page.wait_for_function("() => [...document.querySelectorAll('[role=status]')].some((e) => e.textContent === '資料を 9 件中 1 番目に移動しました')")
     assert cast("object", page.evaluate("document.activeElement.getAttribute('aria-label')")) == "資料の並び順を変更"
 
 

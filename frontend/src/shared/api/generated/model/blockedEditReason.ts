@@ -12,5 +12,6 @@ export const BlockedEditReason = {
   changed: 'changed',
   missing: 'missing',
   referenced: 'referenced',
+  unwritable: 'unwritable',
   invalid: 'invalid',
 } as const;

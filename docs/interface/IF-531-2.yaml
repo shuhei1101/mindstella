@@ -78,7 +78,7 @@ constraints:
     constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダの絶対パス。『MindStella のセッションのフック』がセッションプロンプトと文書の読み込みに使用する）、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
     decided_by: CFG-489-1#
   - item: 最初の入力
-    constraint: SessionStart のフックが登録した後、SessionStart のフックが登録したペイン（`TMUX_PANE`）へ 1 行の文字列（`[mindstella] MindStella のセッションを起動しました`）を『コメントをまとめて送信する』と同じ貼り方で入れる
+    constraint: SessionStart のフックが登録した後、SessionStart のフックが登録したペイン（`TMUX_PANE`）へ 1 行の文字列（`[mindstella] MindStella のセッションを起動しました`）を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り付け方で入力する
     notes: 'SessionStart の注入だけでは応答が始まらないため（#481 の資料に未反映の点）。起動と再開のエージェントフローの指示の注入は #518'
   - item: 準備を待つ上限
     constraint: "0.5 秒ごとに、状態の `claude_session_id` が入ったかと、`display-message -p -t ={ワークスペースの ID}: '#{pane_dead} #{pane_dead_status}'` でペインのコマンドが終わったかを読み、上限まで待つ。登録が入ったら 201、ペインのコマンドが先に終わったら終了コードで 503（125）と 502（ほか）を分け、`capture-pane -p -S -20` で最後の 20 行を読んでからペインを閉じる。上限を過ぎたら 504"
@@ -510,6 +510,45 @@ flows:
       - Mock が起動した時点の `CLAUDE.md` が、原本を指すシンボリックリンク
       - '`CLAUDE.local.md` の中身が、呼ぶ前と同じ'
     test: test_normal_when_workspace_rule_linked
+  - name: 正常系（ほかのセッションの停止・再起動と重なる）
+    summary: 停止・作成・再起動を同時に依頼しても、全て成功し、それぞれのペインに自身の文字列のみを入力する
+    setup:
+      - name: Mock
+        description: 正常系と同じ claude-balancer・Claude Code。Claude Code は、貼り付けられた文字列をワークスペースごとに記録し、`/exit` なら SessionEnd を呼んで終了する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: tmux
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中の W1〜W4 と、セッションを持たない W5・W6
+        notes: W1・W2 の停止、W3・W4 の再起動、W5・W6 の作成を同時に依頼する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as 常駐サーバー
+        participant CC as Claude Code（Mock）
+
+        par W1・W2
+          クライアント->>API: DELETE（停止）
+          API->>CC: /exit を貼り付ける
+        and W3・W4
+          クライアント->>API: POST .../restart（再起動）
+          API->>CC: /exit を貼り付け、起動した後に最初の入力を貼り付ける
+        and W5・W6
+          クライアント->>API: POST（作成）
+          API->>CC: 最初の入力を貼り付ける
+        end
+      ```
+
+      <!-- /map -->
+    expected:
+      - 停止と再起動の応答が 202、作成の応答が 201 で、W1・W2 の `status` が `stopped`、W3〜W6 の `status` が `running` になる
+      - Claude Code が受けた文字列が、W1・W2 は `/exit` のみ、W3・W4 は `/exit` の後に最初の入力、W5・W6 は最初の入力のみ
+      - tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
+    test: test_normal_when_other_sessions_operated
 refs:
   - IF-531-6#
   - IF-531-7#

@@ -7,15 +7,13 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
+from markdown_code import FENCE_OPEN
 from store import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from record_types import DocItem, TermItem
-
-# フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
-FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})")
 
 # 1 行が `<!-- glossary: {JSON} -->` だけの行
 GLOSSARY_OPEN = re.compile(r"^\s*<!--\s*glossary:\s*(?P<args>.*?)\s*-->\s*$")

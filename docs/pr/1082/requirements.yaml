@@ -1,0 +1,210 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: new
+    detail: 利用者が CLAUDE.md のタブで、セッションに適用されている CLAUDE.md を全て一覧で確認し、選んだファイルの本文を参照する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: 開く操作をトップバーのボタンから CLAUDE.md のタブに変更し、上のフォルダ・ユーザー・取り込むファイルを含む全てのファイルを編集・保存できる（書き込む権限が無い場合と、リンクを残して実体に書き込む場合を含む）。前後の移動は維持する
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: changed
+    detail: CLAUDE.md のタブで開いたファイルの絶対パスをコピーする
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 並び順を変更できるタブに CLAUDE.md を追加する
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: ワークスペースの直下の CLAUDE.md 以外へのコメントを、対象のファイルの管理方法に沿って取り込む
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: following
+    detail: CLAUDE.md の本文の文を選んでコメントする際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: following
+    detail: CLAUDE.md へ音声でコメントする際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: 上のフォルダ・ユーザーなどの CLAUDE.md にも、タブから開いてコメントできる
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: following
+    detail: CLAUDE.md へのコメントを送信する際に、CLAUDE.md を開く操作の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: following
+    detail: スレッドの向け先の CLAUDE.md を開く先の変更に追随する
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しに CLAUDE.md のタブと本文を含めない
+    depends_on:
+      - docs/scenario/SC-1082-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: changed
+    detail: 複数のセッションの停止を同時に依頼しても、全て停止する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: changed
+    detail: セッションの作成が、ほかのセッションの停止・再起動と重なっても、自身の最初の入力のみを受け取って起動する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: changed
+    detail: 複数のセッションの再起動を同時に依頼しても、全て再起動する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 自動の再起動が、変更した貼り付けの処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 重なった ID の通知が、変更した貼り付けの処理を使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: run_only
+    detail: MCP の再接続の入力が、変更した貼り付けの処理を使用する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: CLAUDE.md のタブの説明を追加し、ワークスペースルールのボタンの説明をタブの説明に変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: ワークスペースルールを画面で編集する手順と確認の手順の、開く操作を CLAUDE.md のタブに変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 適用されている CLAUDE.md を画面で確認する方法を追記
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: コメント・下書き・編集・スレッドの target の説明を、データ設計で決定した向け先に合わせて変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: コメントの取り込みとワークスペースルールの保守の工程の説明を、向け先の変更に合わせて変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 変更したガイドの概要文を、中身に合わせて変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/scenario/SC-797-1.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、ペインを開く操作を CLAUDE.md のタブに変更し、以前の URL を開くシナリオと、上のフォルダなどの CLAUDE.md を編集・保存するシナリオ（権限が無い場合と、リンクを残して実体に書き込む場合を含む）を追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-825-1.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md のタブで開いたファイルのパスをコピーするシナリオに変更'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-489-43.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、上のフォルダとユーザーの CLAUDE.md へのコメントを取り込むシナリオを追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-489-47.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、上のフォルダ・ユーザーなどの CLAUDE.md へコメントするシナリオを追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-489-44.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-489-45.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-489-3.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、CLAUDE.md を開く操作の変更に追随'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/scenario/SC-489-5.yaml
+    new: false
+    change: 'PR #1076 のマージの後、データ設計の着手の前に、スレッドから CLAUDE.md を開く先の変更に追随'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T08:40:47.076039+00:00'
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    change: 許可するホスト名から受け付ける操作に編集の保存を追記し、端末全体の Claude Code に影響する CLAUDE.md も編集できるため、外部のエンドポイントの認証が必要なことを追記
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:27.332353+00:00'
+  - page: docs/guide/コマンド.mark.md
+    change: ホームの設定の claude_md.git.timeout_sec・thread の target_file・new_thread の target の値を追記
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:59.318270+00:00'
+scope_out:
+  - item: '`.claude/rules/` のルールと AGENTS.md の表示'
+    reason: 要望の対象は CLAUDE.md で、対象のワークスペースではどちらも使用していないため対応しない
+    plan: none
+  - item: ワークスペースの下のフォルダの CLAUDE.md の表示
+    reason: 起動時ではなく、そのフォルダのファイルを扱う時点で読み込まれ、常に適用されているファイルではないため対応しない
+    plan: none
+  - item: aituber のスクリプトの、セッションの停止・再起動を 1 件ずつに変更する対応
+    reason: 'aituber 側で対応し、この作業の完了を待たないと Issue #1077 に記載されているため対応しない'
+    plan: none
+  - item: Claude Code の設定（`claudeMdExcludes`・読み込む指示のファイルを選ぶ設定）で除外された CLAUDE.md を、一覧から除外する対応
+    reason: 端末の設定と、対象のワークスペースの設定で使用していないため対応しない。使用する端末では、除外されたファイルも一覧に表示される
+    plan: none
+  - item: '`frontend/files.yml` の `type-check.lint.test.ts` の行の関連が、検索の対象外の `frontend/tsconfig.json` を指している箇所の修正'
+    reason: '規約『ドキュメント管理』の関連の記載方法から外れているが、PR #1046 で追加された箇所で、今回の要望に含まれないため対応しない'
+    plan: '#1087'
+  - item: '`docs/guide/ワークスペースの書式.mark.md` と `docs/guide/変更履歴.mark.md` の、`コマンド.mark.md` に無い見出し「記録の形式を移す」へのリンク 3 か所の修正'
+    reason: 規約『ドキュメント管理』のリンクの記載方法から外れているが、この PR の前からある箇所で、今回の要望に含まれないため対応しない
+    plan: '#1094'

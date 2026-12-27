@@ -7,9 +7,7 @@ import os
 import re
 import secrets
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from errors import RuleUnreadableError
 
@@ -20,40 +18,39 @@ LOCAL_RULE_FILE = "CLAUDE.local.md"
 # 全てのワークスペースに共通の原本を指すリンクの、直下のファイル名
 WORKSPACE_RULE_FILE = "CLAUDE.md"
 
-# コメント・下書き・スレッド・保存待ちの編集の向け先（WORKSPACE_RULE_TARGET は、保存待ちの編集には使用しない）
+# コメント・下書き・スレッド・保存待ちの編集の向け先
 LOCAL_RULE_TARGET = "local-rule"
 WORKSPACE_RULE_TARGET = "workspace-rule"
 
 # 向け先の値 → 直下のファイル名
 RULE_FILES = {LOCAL_RULE_TARGET: LOCAL_RULE_FILE, WORKSPACE_RULE_TARGET: WORKSPACE_RULE_FILE}
 
-# URL の rule の値 → 向け先の値
-RULE_TARGETS = {"local": LOCAL_RULE_TARGET, "workspace": WORKSPACE_RULE_TARGET}
+# 直下の 2 つ以外の CLAUDE.md の向け先の接頭辞（後ろに実体の絶対パスを結合する）
+CLAUDE_MD_TARGET_PREFIX = "claude-md:"
 
-# target が LOCAL_RULE_TARGET の編集の key（本文全体）
-LOCAL_RULE_KEY = "body"
+# CLAUDE.md を向け先にした保存待ちの編集の key（本文全体）
+CLAUDE_MD_KEY = "body"
 
 # mindstella のリポジトリの作業ツリーからの、原本のパス。リンクに記録された向き先の末尾で、原本を指すかを判定する
 WORKSPACE_RULE_SOURCE = "/plugins/mindstella/content/workspace-rules.md"
-
-# ファイルの状態: ファイル（原本以外を指すリンクを含む）・原本へのリンク・無い・向き先が無いリンク
-RuleState = Literal["file", "linked", "missing", "broken"]
 
 # 取り込みの行に使用できるパス（`/` か `~/` で始まり、空白文字と `\` を含まない）
 _IMPORT_PATH = re.compile(r"(?:/|~/)[^\s\\]*")
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class RuleView:
-    """ルールのファイルの本文と状態。"""
+def is_claude_md_target(target: str | None) -> bool:
+    """向け先が CLAUDE.md（直下の 2 つか、実体のパスを持つ向け先）かを返却する。"""
+    return target is not None and (target in RULE_FILES or target.startswith(CLAUDE_MD_TARGET_PREFIX))
 
-    # 本文。state が missing・broken なら None
-    content: str | None
-    # 直下のルールのファイルの絶対パス（リンクを解決しない）
-    path: str
-    state: RuleState
-    # リンクに記録された向き先の絶対パス。リンクでなければ None
-    link_to: str | None
+
+def claude_md_name(target: str) -> str:
+    """CLAUDE.md の向け先から、表示するファイル名を返却する。ファイルの有無は確認しない。"""
+    return RULE_FILES.get(target) or Path(target.removeprefix(CLAUDE_MD_TARGET_PREFIX)).name
+
+
+def is_workspace_rule_link(path: Path) -> bool:
+    """直下の CLAUDE.md が、ワークスペースルールの原本を指すリンクかを返却する。向き先のファイルの有無は確認しない。"""
+    return os.path.islink(path) and _link_target(path).endswith(WORKSPACE_RULE_SOURCE)
 
 
 def rule_path(root: Path, target: str) -> Path:
@@ -71,23 +68,6 @@ def read_rule(root: Path, target: str) -> str | None:
     except (OSError, UnicodeDecodeError) as error:
         msg = f"{RULE_FILES[target]} を参照できません: {path}（{error}）"
         raise RuleUnreadableError(msg) from error
-
-
-def view_rule(root: Path, target: str) -> RuleView:
-    """ルールの本文・パス・状態・リンクの向き先を返却する。"""
-    path = rule_path(root, target)
-    link_to = _link_target(path) if path.is_symlink() else None
-    content = read_rule(root, target)
-    state: RuleState
-    # 本文が無い: ファイルもリンクも無いか、リンクの向き先が無い
-    if content is None:
-        state = "missing" if link_to is None else "broken"
-    # ワークスペースルールが、原本を指すリンク
-    elif target == WORKSPACE_RULE_TARGET and link_to is not None and link_to.endswith(WORKSPACE_RULE_SOURCE):
-        state = "linked"
-    else:
-        state = "file"
-    return RuleView(content=content, path=str(path), state=state, link_to=link_to)
 
 
 def rule_write_path(root: Path, target: str) -> Path:

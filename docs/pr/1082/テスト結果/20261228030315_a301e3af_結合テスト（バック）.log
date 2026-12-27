@@ -1,0 +1,243 @@
+# 結合テスト（バック）（TL-3。claude_md.py の変更に関係する 8 ファイルのみ。ほかは 94bf7a2e の全件実行の後にサーバーのコードが変わらないため再実行しない）
+# commit: a301e3af53a1dd62477c172211949ee6f0533055
+
+$ pytest -v tests/integration/server/test_events.py tests/integration/server/test_claude_md_list.py tests/integration/server/test_claude_md_read.py tests/integration/server/test_thread.py tests/integration/server/test_comment_add.py tests/integration/server/test_edits_add.py tests/integration/server/test_edits_save.py tests/integration/server/test_export.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/ms1063-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-sprint-bundle-1081
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 136 items
+
+tests/integration/server/test_events.py::test_normal PASSED              [  0%]
+tests/integration/server/test_events.py::test_normal_when_other_process_writes PASSED [  1%]
+tests/integration/server/test_events.py::test_normal_when_unchanged PASSED [  2%]
+tests/integration/server/test_events.py::test_normal_when_html_body_rewritten PASSED [  2%]
+tests/integration/server/test_events.py::test_normal_when_include_target_rewritten PASSED [  3%]
+tests/integration/server/test_events.py::test_normal_when_duplicate_ids PASSED [  4%]
+tests/integration/server/test_events.py::test_normal_when_no_duplicate_ids PASSED [  5%]
+tests/integration/server/test_events.py::test_normal_when_already_duplicated PASSED [  5%]
+tests/integration/server/test_events.py::test_normal_when_session_changed PASSED [  6%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[local-rewritten] PASSED [  7%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[local-deleted] PASSED [  8%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[original-rewritten] PASSED [  8%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[link-switched] PASSED [  9%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[ancestor-rewritten] PASSED [ 10%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[import-rewritten] PASSED [ 11%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[import-deleted] PASSED [ 11%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[import-created] PASSED [ 12%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[ancestor-created] PASSED [ 13%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[user-rewritten] PASSED [ 13%]
+tests/integration/server/test_events.py::test_normal_when_claude_md_changed[user-switched] PASSED [ 14%]
+tests/integration/server/test_claude_md_list.py::test_normal[recorded] PASSED [ 15%]
+tests/integration/server/test_claude_md_list.py::test_normal[no-session] PASSED [ 16%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_imports PASSED [ 16%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_same_real_file[config-to-home] PASSED [ 17%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_same_real_file[direct-to-ancestor] PASSED [ 18%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_same_real_file[local-to-direct] PASSED [ 19%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_workspace_files_missing PASSED [ 19%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[original] PASSED [ 20%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[other-link] PASSED [ 21%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[locked-file] PASSED [ 22%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[locked-folder] PASSED [ 22%]
+tests/integration/server/test_claude_md_list.py::test_normal_when_file_attributes[plain-local] PASSED [ 23%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[broken-link] PASSED [ 24%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[permission] PASSED [ 25%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[not-utf8] PASSED [ 25%]
+tests/integration/server/test_claude_md_list.py::test_error_when_unreadable[folder] PASSED [ 26%]
+tests/integration/server/test_claude_md_list.py::test_error_when_git_hangs PASSED [ 27%]
+tests/integration/server/test_claude_md_read.py::test_normal[local] PASSED [ 27%]
+tests/integration/server/test_claude_md_read.py::test_normal[workspace] PASSED [ 28%]
+tests/integration/server/test_claude_md_read.py::test_normal[ancestor] PASSED [ 29%]
+tests/integration/server/test_claude_md_read.py::test_normal_when_missing[local] PASSED [ 30%]
+tests/integration/server/test_claude_md_read.py::test_normal_when_missing[workspace] PASSED [ 30%]
+tests/integration/server/test_claude_md_read.py::test_normal_when_import_line PASSED [ 31%]
+tests/integration/server/test_claude_md_read.py::test_error_when_unreadable[not-utf8] PASSED [ 32%]
+tests/integration/server/test_claude_md_read.py::test_error_when_unreadable[broken-link] PASSED [ 33%]
+tests/integration/server/test_claude_md_read.py::test_error_when_not_listed[unknown] PASSED [ 33%]
+tests/integration/server/test_claude_md_read.py::test_error_when_not_listed[hashed] PASSED [ 34%]
+tests/integration/server/test_claude_md_read.py::test_error_when_not_listed[encoded] PASSED [ 35%]
+tests/integration/server/test_thread.py::test_normal PASSED              [ 36%]
+tests/integration/server/test_thread.py::test_normal_when_all_posts PASSED [ 36%]
+tests/integration/server/test_thread.py::test_error_when_thread_not_found PASSED [ 37%]
+tests/integration/server/test_thread.py::test_error_when_workspace_not_found PASSED [ 38%]
+tests/integration/server/test_thread.py::test_error_when_write_fails PASSED [ 38%]
+tests/integration/server/test_thread.py::test_error_when_schema_mismatch PASSED [ 39%]
+tests/integration/server/test_thread.py::test_normal_when_external_target PASSED [ 40%]
+tests/integration/server/test_thread.py::test_normal_when_converted_external_target PASSED [ 41%]
+tests/integration/server/test_thread.py::test_normal_when_external_target_without_body PASSED [ 41%]
+tests/integration/server/test_thread.py::test_normal_when_multiple_ids PASSED [ 42%]
+tests/integration/server/test_thread.py::test_error_when_too_many_ids PASSED [ 43%]
+tests/integration/server/test_thread.py::test_normal_when_feedback_recorded PASSED [ 44%]
+tests/integration/server/test_thread.py::test_normal_when_claude_md_target[applied] PASSED [ 44%]
+tests/integration/server/test_thread.py::test_normal_when_claude_md_target[deleted] PASSED [ 45%]
+tests/integration/server/test_comment_add.py::test_normal PASSED         [ 46%]
+tests/integration/server/test_comment_add.py::test_normal_when_html_body_location PASSED [ 47%]
+tests/integration/server/test_comment_add.py::test_normal_when_body_location PASSED [ 47%]
+tests/integration/server/test_comment_add.py::test_normal_when_no_target PASSED [ 48%]
+tests/integration/server/test_comment_add.py::test_normal_when_restore PASSED [ 49%]
+tests/integration/server/test_comment_add.py::test_error_when_body_empty PASSED [ 50%]
+tests/integration/server/test_comment_add.py::test_error_when_origin_mismatch PASSED [ 50%]
+tests/integration/server/test_comment_add.py::test_normal_when_origin_allowed PASSED [ 51%]
+tests/integration/server/test_comment_add.py::test_error_when_target_not_found PASSED [ 52%]
+tests/integration/server/test_comment_add.py::test_error_when_location_stale PASSED [ 52%]
+tests/integration/server/test_comment_add.py::test_error_when_not_json PASSED [ 53%]
+tests/integration/server/test_comment_add.py::test_error_when_write_fails PASSED [ 54%]
+tests/integration/server/test_comment_add.py::test_normal_when_reply PASSED [ 55%]
+tests/integration/server/test_comment_add.py::test_error_when_thread_closed PASSED [ 55%]
+tests/integration/server/test_comment_add.py::test_normal_when_choice PASSED [ 56%]
+tests/integration/server/test_comment_add.py::test_error_when_choice_with_body PASSED [ 57%]
+tests/integration/server/test_comment_add.py::test_error_when_choice_exists PASSED [ 58%]
+tests/integration/server/test_comment_add.py::test_normal_when_rule_target[local-rule] PASSED [ 58%]
+tests/integration/server/test_comment_add.py::test_normal_when_rule_target[workspace-rule] PASSED [ 59%]
+tests/integration/server/test_comment_add.py::test_normal_when_rule_target[ancestor] PASSED [ 60%]
+tests/integration/server/test_comment_add.py::test_normal_when_external_doc PASSED [ 61%]
+tests/integration/server/test_edits_add.py::test_normal PASSED           [ 61%]
+tests/integration/server/test_edits_add.py::test_normal_when_same_key PASSED [ 62%]
+tests/integration/server/test_edits_add.py::test_normal_when_back_to_current PASSED [ 63%]
+tests/integration/server/test_edits_add.py::test_normal_when_item_add PASSED [ 63%]
+tests/integration/server/test_edits_add.py::test_normal_when_item_remove PASSED [ 64%]
+tests/integration/server/test_edits_add.py::test_normal_when_setting PASSED [ 65%]
+tests/integration/server/test_edits_add.py::test_error_when_key_not_editable PASSED [ 66%]
+tests/integration/server/test_edits_add.py::test_error_when_origin_mismatch PASSED [ 66%]
+tests/integration/server/test_edits_add.py::test_error_when_target_not_found PASSED [ 67%]
+tests/integration/server/test_edits_add.py::test_error_when_target_removing PASSED [ 68%]
+tests/integration/server/test_edits_add.py::test_error_when_not_json PASSED [ 69%]
+tests/integration/server/test_edits_add.py::test_normal_when_adopt_added_option PASSED [ 69%]
+tests/integration/server/test_edits_add.py::test_normal_when_item_add_with_options PASSED [ 70%]
+tests/integration/server/test_edits_add.py::test_error_when_item_add_options_duplicated PASSED [ 71%]
+tests/integration/server/test_edits_add.py::test_normal_when_main_tag_edited PASSED [ 72%]
+tests/integration/server/test_edits_add.py::test_normal_when_local_rule PASSED [ 72%]
+tests/integration/server/test_edits_add.py::test_normal_when_claude_md[workspace-rule] PASSED [ 73%]
+tests/integration/server/test_edits_add.py::test_normal_when_claude_md[ancestor] PASSED [ 74%]
+tests/integration/server/test_edits_add.py::test_normal_when_claude_md[large-ancestor] PASSED [ 75%]
+tests/integration/server/test_edits_add.py::test_error_when_claude_md_not_writable[locked] PASSED [ 75%]
+tests/integration/server/test_edits_add.py::test_error_when_claude_md_not_writable[broken-link] PASSED [ 76%]
+tests/integration/server/test_edits_add.py::test_error_when_claude_md_not_writable[missing] PASSED [ 77%]
+tests/integration/server/test_edits_add.py::test_error_when_same_real_file PASSED [ 77%]
+tests/integration/server/test_edits_add.py::test_error_when_claude_md_not_listed PASSED [ 78%]
+tests/integration/server/test_edits_add.py::test_error_when_external_doc PASSED [ 79%]
+tests/integration/server/test_edits_save.py::test_normal PASSED          [ 80%]
+tests/integration/server/test_edits_save.py::test_normal_when_add_remove_settings PASSED [ 80%]
+tests/integration/server/test_edits_save.py::test_normal_when_ai_pending PASSED [ 81%]
+tests/integration/server/test_edits_save.py::test_error_when_no_edits PASSED [ 82%]
+tests/integration/server/test_edits_save.py::test_error_when_origin_mismatch PASSED [ 83%]
+tests/integration/server/test_edits_save.py::test_error_when_item_changed PASSED [ 83%]
+tests/integration/server/test_edits_save.py::test_error_when_item_referenced PASSED [ 84%]
+tests/integration/server/test_edits_save.py::test_error_when_invalid_value PASSED [ 85%]
+tests/integration/server/test_edits_save.py::test_error_when_write_fails PASSED [ 86%]
+tests/integration/server/test_edits_save.py::test_normal_when_local_rule PASSED [ 86%]
+tests/integration/server/test_edits_save.py::test_normal_when_claude_md_linked PASSED [ 87%]
+tests/integration/server/test_edits_save.py::test_error_when_claude_md_blocked[rewritten] PASSED [ 88%]
+tests/integration/server/test_edits_save.py::test_error_when_claude_md_blocked[switched] PASSED [ 88%]
+tests/integration/server/test_edits_save.py::test_error_when_claude_md_blocked[deleted] PASSED [ 89%]
+tests/integration/server/test_edits_save.py::test_error_when_claude_md_blocked[locked] PASSED [ 90%]
+tests/integration/server/test_edits_save.py::test_error_when_claude_md_blocked[local-replaced] PASSED [ 91%]
+tests/integration/server/test_edits_save.py::test_error_when_same_real_file PASSED [ 91%]
+tests/integration/server/test_edits_save.py::test_error_when_local_rule_changed PASSED [ 92%]
+tests/integration/server/test_export.py::test_normal PASSED              [ 93%]
+tests/integration/server/test_export.py::test_normal_when_html_body PASSED [ 94%]
+tests/integration/server/test_export.py::test_normal_when_includes_embedded PASSED [ 94%]
+tests/integration/server/test_export.py::test_normal_when_media_embedded PASSED [ 95%]
+tests/integration/server/test_export.py::test_error_when_embedded_file_missing PASSED [ 96%]
+tests/integration/server/test_export.py::test_error_when_out_not_html PASSED [ 97%]
+tests/integration/server/test_export.py::test_error_when_workspace_not_found PASSED [ 97%]
+tests/integration/server/test_export.py::test_error_when_schema_mismatch PASSED [ 98%]
+tests/integration/server/test_export.py::test_error_when_out_dir_missing PASSED [ 99%]
+tests/integration/server/test_export.py::test_error_when_download_fails PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6736dbcd-12ac-4fce-a296-7acd1e031f06'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-2f9dcd0a-e698-41f8-ae60-4d2a47597abc'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-0a8130a5-b171-4215-b45a-c71d151cd7ca'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 136 passed, 18 warnings in 153.35s (0:02:33) =================
+exit=0

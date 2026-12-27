@@ -1846,9 +1846,12 @@ functions:
       description: なし
     process: |-
       1. `copy-mode -q -t {pane}` を呼ぶ（モードの途中でなければ何も起きない）
-      2. `load-buffer`・`paste-buffer`・`send-keys Enter` を順に呼ぶ
+      2. 貼り付けごとに重複しないバッファの名前を作り（『[claude_input.py](id:MOD-489-144)』の `new_buffer_name`）、`load-buffer`・`paste-buffer`・`send-keys Enter` を順に呼ぶ
          - `paste-buffer` が時間内に終わらない場合は、貼られた可能性があるため `send-keys Enter` を呼ぶ
          - ほかの失敗では、残りを呼ばずに `ApiError`（502、`launch`）を送出する
+      3. `load-buffer` を呼んだ後に `paste-buffer` が成功していなければ、返却・送出の前に `delete-buffer -b {名前}` を呼ぶ
+         - 待つ上限は、`paste-buffer` の時間切れでは `ENTER_DEADLINE_SEC` から `Enter` の送信の時間を引いた残り、ほかの失敗では `ENTER_DEADLINE_SEC` にする。残りが無ければ呼ばない
+         - `[WARNING]` tmux のバッファを削除できない（名前・理由）。結果は変えない
     exceptions:
       - name: ApiError
         condition: tmux の失敗（502、`launch`）
@@ -1859,20 +1862,26 @@ functions:
         summary: モードを解除してから貼って確定する
         condition: 全てのコマンドが終了コード 0
         mock: '`TmuxCommandRunner`'
-        expected: '`copy-mode -q`・`load-buffer`・`paste-buffer`・`send-keys` の順に呼ばれる'
+        expected: '`copy-mode -q`・`load-buffer`・`paste-buffer`・`send-keys` の順に呼ばれる。`load-buffer` と `paste-buffer` の名前が同じで、`delete-buffer` は呼ばれない'
       - name: test_paste_when_paste_buffer_timeout
         case: 正常
         summary: 貼り付けの時間切れの後も確定する
         condition: '`paste-buffer` が `TimeoutExpired`'
         mock: '`TmuxCommandRunner`'
-        expected: '`send-keys` が呼ばれる'
+        expected: '`send-keys` が呼ばれ、その後に同じ名前の `delete-buffer` が呼ばれる'
       - name: test_paste_when_failed
         case: 異常
         summary: 失敗したら残りを呼ばない
-        condition: '`load-buffer` が終了コード 1'
+        condition: '`parametrize`: `load-buffer` が終了コード 1 / `paste-buffer` が終了コード 1 / `paste-buffer` と `delete-buffer` が終了コード 1'
         mock: '`TmuxCommandRunner`'
-        expected: '`ApiError`（502、`launch`）で、`paste-buffer`・`send-keys` が呼ばれない'
+        expected: 'どれも `ApiError`（502、`launch`）で、失敗したコマンドの後ろの `paste-buffer`・`send-keys` が呼ばれず、`delete-buffer` が 1 回呼ばれる。最後は `detail` が `paste-buffer` の失敗のまま'
         exception: tmux の失敗
+      - name: test_paste_when_concurrent
+        case: 正常
+        summary: 同時の貼り付けでも、それぞれの文字列を貼る
+        condition: 2 つのスレッドから、別のペインへ `/exit` と最初の入力の文を貼る。`TmuxCommandRunner` は、2 つの `load-buffer` が終わるまで `paste-buffer` を待たせ、名前ごとの中身を保持する
+        mock: '`TmuxCommandRunner`'
+        expected: ペインごとの `paste-buffer` の名前の中身が、そのスレッドの文字列と同じ
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
@@ -1885,6 +1894,24 @@ classes:
         title: tmux を呼ぶ
         kind: メソッド
         summary: 引数の並びで `tmux` を呼び、`(終了コード, 標準出力)` を返す
+        args:
+          - name: args
+            type: list[str]
+            required: true
+            passing: positional
+            description: tmux の引数の並び
+          - name: stdin
+            type: bytes | None
+            required: false
+            default: None
+            passing: positional
+            description: 標準入力に指定する値
+          - name: timeout
+            type: float
+            required: false
+            default: TMUX_TIMEOUT_SEC
+            passing: keyword
+            description: 待つ上限の秒数
   - name: ProcessInspector
     title: プロセスの起動時刻を読むもの
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
@@ -1919,6 +1946,7 @@ notes:
     | `prepare_system_prompt` | sha256・hash・ハッシュ・保存・write | `_write_mcp_config`（追加の MCP を状態のフォルダへ保存）・`workspace_id.py` の `hashlib.sha256` | 対象のファイルと意味が違うため広げず、保存は『常駐サーバーの状態』の `write_system_prompt` を使用して新規作成する |
     | `_expand_account` | expanduser・展開・絶対パス | `create_session` の中の `os.path.abspath(os.path.expanduser(...))` | 既存と意味が同じ知識のため、既存を広げて共通の関数へ移す |
     | `check_response`・`ResponseCheck` | responding・応答の途中・check | このファイルの `_wait_last_write` の中の `responding` の参照 | 既存を広げる。判定を分け、停止・再起動・『[input_watch.py](id:MOD-1086-3)』が使用する |
+    | `_call_tmux`・`_TmuxTimeoutError`・`_delete_buffer` | tmux・timeout・delete-buffer | 『[claude_input.py](id:MOD-489-144)』の `_delete_buffer`（送信の期限の残りで待つ） | 別に新規作成する。例外の種類と待つ上限の決め方が違う。`_call_tmux` は時間切れとほかの失敗を分け、時間切れの場合のみ Enter へ進めるため |
   配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_workspace_row` で検索する。`screen_session_status` を除き、`ProjectIndexError` は内部の 1 つの処理で `ApiError`（502、`stage: source`、`detail` に `ProjectIndexError` の理由）にする'
   ワークスペースルールのリンクの配置: '`create_session` と、`restart_session` の別のスレッドの起動の工程は、ペインを作る処理（`_launch`）の直前に、『[workspace_rule.py](id:MOD-797-1)』の `link_workspace_rule` を、`ctx.home.repository_path` とワークスペースの ID を指定して呼ぶ。Claude Code が起動時に CLAUDE.md を読み込むため。`create_session` は既にワークスペースごとの鍵を持ち、再起動は `link_workspace_rule` を呼ぶ間のみ鍵を取る。配置できない場合のログは `link_workspace_rule` が記録し、起動を続ける。起動に失敗しても、作ったリンクは戻さない'
 refs:

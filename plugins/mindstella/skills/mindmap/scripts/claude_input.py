@@ -14,6 +14,7 @@ import re
 import subprocess
 import threading
 import time
+import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -83,8 +84,8 @@ TIMEOUT_REASON = "時間切れ"
 # `Enter` の後、追記された行を再読み込みする間隔（秒）
 DELIVERY_POLL_SEC = 0.05
 
-# `load-buffer` と `paste-buffer` で使用する名前の付いたバッファ（利用者のバッファを書き換えない）
-PASTE_BUFFER = "mindstella-input"
+# 貼り付けに使用する tmux のバッファの名前の頭（利用者のバッファを書き換えない）
+_BUFFER_PREFIX = "mindstella-"
 
 # Claude Code のプロセスからペインのプロセスまで `ps -o ppid=` でたどる段階の上限
 PARENT_DEPTH_MAX = 32
@@ -196,19 +197,12 @@ class InputTargets:
         self._pane_locks: dict[tuple[str, str], threading.Lock] = {}
         # (ソケット, ペイン) → MCP の再接続の鍵（同じペインへの再接続を同時に 1 件だけにする）
         self._reconnect_locks: dict[tuple[str, str], threading.Lock] = {}
-        # プロセスの中の 1 本の貼り付けの鍵（名前の付いたバッファを共有するため、貼り付けを重ねない）
-        self._paste_lock = threading.Lock()
         # 貼り付けを打ち切るまでの秒数
         self.paste_timeout: float = paste_timeout
         # 応答の途中の判定（停止・再起動・見回り・出来事の受け取りが同じものを参照する）
         self.responses: ResponseTracker = ResponseTracker()
         # MindStella のセッションの ID → 最後に確定した通知の時点の送信と、入力の前の会話の記録の大きさ
         self._positions: dict[str, tuple[tuple[Send, ...], dict[Path, int]]] = {}
-
-    @property
-    def paste_lock(self) -> threading.Lock:
-        """プロセスの中の 1 本の貼り付けの鍵を返却する。"""
-        return self._paste_lock
 
     def pane_lock(self, socket: str, pane: str) -> threading.Lock:
         """同じペインへの入力を重ねないための鍵を返却する。"""
@@ -337,12 +331,11 @@ class InputTargets:
         on_entering: Callable[[dict[Path, int]], None] | None = None,
         on_enter_failed: Callable[[], None] | None = None,
     ) -> InputOutcome:
-        """宛先のペインの鍵・貼り付けの鍵・貼り付けの上限を指定して、入力する。"""
+        """宛先のペインの鍵・貼り付けの上限を指定して、入力する。"""
         return enter_to_claude(
             target,
             plan,
             pane_lock=None if target is None else self.pane_lock(target.socket, target.pane),
-            paste_lock=self._paste_lock,
             paste_timeout=self.paste_timeout,
             accepts_notice=accepts_notice,
             on_judged=on_judged,
@@ -855,12 +848,19 @@ def classify_input(screen: PaneScreen, record: InputRecord | None) -> BoxState:
     return "draft"
 
 
+def new_buffer_name() -> str:
+    """貼り付けごとに重複しない、tmux のバッファの名前を返却する。
+
+    バッファは tmux サーバーの全てのセッションで共有されるため、固定の名前にすると、同時の貼り付けで別のワークスペースの文字列が入る。
+    """
+    return f"{_BUFFER_PREFIX}{uuid.uuid4()}"
+
+
 def paste_to_pane(
     target: InputTarget,
     text: str,
     *,
     deadline: float,
-    paste_lock: threading.Lock,
     on_entering: Callable[[], None] | None = None,
     run: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run,
     clock: Callable[[], float] = time.monotonic,
@@ -871,23 +871,55 @@ def paste_to_pane(
     """
     # どのコマンドもソケットを `-S` で指し、環境変数 `TMUX` に頼らない
     tmux = ["tmux", "-S", target.socket]
-    load = [*tmux, "load-buffer", "-b", PASTE_BUFFER, "-"]
-    paste = [*tmux, "paste-buffer", "-p", "-d", "-b", PASTE_BUFFER, "-t", target.pane]
-    # 名前の付いたバッファを共有するため、ほかのペインへの貼り付けと重ねない
-    with paste_lock:
-        reason = _call_before(load, deadline=deadline, stdin=text.encode("utf-8"), run=run, clock=clock)
-        if reason is not None:
-            return reason
+    name = new_buffer_name()
+    load = [*tmux, "load-buffer", "-b", name, "-"]
+    paste = [*tmux, "paste-buffer", "-p", "-d", "-b", name, "-t", target.pane]
+    # 呼ぶ前に打ち切りの時刻を過ぎている: バッファを作らない
+    if deadline <= clock():
+        return TIMEOUT_REASON
+    timed_out = False
+    reason = _call_before(load, deadline=deadline, stdin=text.encode("utf-8"), run=run, clock=clock)
+    if reason is None:
         try:
             reason = _call_before(paste, deadline=deadline, stdin=None, run=run, clock=clock, raises_timeout=True)
         except subprocess.TimeoutExpired:
             # 貼られた可能性がある: 確定へ進む
-            logger.warning("paste-buffer が時間内に終わらないため、貼られたものとして確定します")
+            logger.info("paste-buffer が時間内に終わらないため、貼られたものとして確定します")
+            timed_out = True
+    # 貼れなかった: 確定せずに、残ったバッファを削除する
     if reason is not None:
+        _delete_buffer(target, name, timeout=ENTER_DEADLINE_SEC, run=run)
         return reason
     if on_entering is not None:
         on_entering()
-    return press_enter(target, run=run)
+    started = clock()
+    reason = press_enter(target, run=run)
+    # 貼り付けが終わったかが分からない: 確定と合わせた上限までに、残ったバッファを削除する
+    if timed_out:
+        _delete_buffer(target, name, timeout=ENTER_DEADLINE_SEC - (clock() - started), run=run)
+    return reason
+
+
+def _delete_buffer(
+    target: InputTarget, name: str, *, timeout: float, run: Callable[..., subprocess.CompletedProcess[bytes]]
+) -> None:
+    """貼り付けのバッファを削除する。削除できなければ記録し、送出も返却もしない。"""
+    reason = "残りの時間がありません"
+    if timeout > 0:
+        try:
+            completed = run(
+                ["tmux", "-S", target.socket, "delete-buffer", "-b", name],
+                timeout=timeout,
+                check=False,
+                capture_output=True,
+            )
+        except (subprocess.TimeoutExpired, OSError) as error:
+            reason = str(error)
+        else:
+            if completed.returncode == 0:
+                return
+            reason = f"終了コード {completed.returncode}"
+    logger.warning("tmux のバッファを削除できません（%s: %s）", name, reason)
 
 
 def _call_before(
@@ -937,7 +969,6 @@ def enter_to_claude(
     plan: Callable[[], InputPlan | None],
     *,
     pane_lock: threading.Lock | None,
-    paste_lock: threading.Lock,
     paste_timeout: float,
     accepts_notice: bool = True,
     on_judged: Callable[[BoxState], None] | None = None,
@@ -1002,7 +1033,6 @@ def enter_to_claude(
                 target,
                 planned.text,
                 deadline=deadline,
-                paste_lock=paste_lock,
                 on_entering=entering,
                 run=run,
                 clock=clock,

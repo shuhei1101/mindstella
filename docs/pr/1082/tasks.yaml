@@ -1,0 +1,100 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: ファイルの検索と tmux の既存のコマンドで実現でき、読み込みの規則は公式の資料にあり、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: 画面一覧・画面遷移
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:28:44.660539+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: 'SC-1082-1 を新設し、SC-489-11・SC-489-31・SC-531-1・SC-531-2・SC-604-1 を変更。PR #1076 と重なる 8 件は、データ設計の着手の前に、PR #1076 のマージを待って変更し、レビューを受ける'
+    updated_by: planner
+    updated_at: '2026-12-26T18:33:48.535961+00:00'
+  - process: モック作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T02:21:23.948036+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1（コメント・下書き・スレッド・保存待ちの編集の target と、ワークスペースの直下以外の CLAUDE.md）。設定・状態遷移・データフローの変更は無い
+    updated_by: planner
+    updated_at: '2026-12-27T09:19:15.559116+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-1082-1 を新設し、IF-797-1・IF-489-70・IF-489-44・編集とコメントの定義・セッションの貼り付けの定義を変更。NFR-66（CLAUDE.md の検索の時間）を追加し、LIB-489-4・LIB-489-26 に確認結果を記録
+    updated_by: planner
+    updated_at: '2026-12-27T09:42:37.234727+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツールと引数を変更せず、説明文の YAML も無いため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローを新規に追加しないため対象外（既存の on-comment・record の文の変更は、単一ユースケース設計と実装で扱う）
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変更しないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-26T18:12:55.538889+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-1082-1（絶対パスの表示）を新設し、トップバー・表示の設定・スレッドの行などの 11 件を変更
+    updated_by: planner
+    updated_at: '2026-12-27T10:55:15.803145+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-1082-1（CLAUDE.md の一覧）を新設し、SCR-797-1（CLAUDE.md のペイン）と、コメント・保存待ち・詳細パネルなどの 9 件を変更
+    updated_by: planner
+    updated_at: '2026-12-27T10:55:15.803145+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-1082-1〜MOD-1082-8 を新設し、CLAUDE.md の検索・編集・コメント・配信・画面と、tmux の貼り付けの設計書を変更
+    updated_by: planner
+    updated_at: '2026-12-27T14:38:55.075040+00:00'
+  - process: ドキュメント修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T15:06:35.659918+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T16:22:19.198456+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T16:32:35.097179+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T17:56:07.204396+00:00'

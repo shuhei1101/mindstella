@@ -33,8 +33,8 @@ class RequestLocks(Protocol):
 class TmuxCommandRunner(Protocol):
     """引数の並びで tmux を呼ぶもの（sessions の TmuxRunner とテストの偽が満たす）。"""
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
-        """tmux を呼び、終了コードと標準出力を返却する。"""
+    def run(self, args: list[str], stdin: bytes | None = None, *, timeout: float = ...) -> tuple[int, str]:
+        """tmux を呼び、終了コードと標準出力を返却する。`timeout` は待つ上限の秒数で、既定は実装が決める。"""
         ...
 
 
@@ -100,6 +100,11 @@ class HomeView(Protocol):
         """mindstella のリポジトリの作業ツリーのパス（`~` を展開しない）。無ければ None。"""
         ...
 
+    @property
+    def git_timeout_sec(self) -> float:
+        """適用されている CLAUDE.md の Git の管理の判定の上限の秒数。"""
+        ...
+
     def query_url(self) -> str:
         """claude-balancer へ問い合わせる URL を返却する。"""
         ...
@@ -138,7 +143,7 @@ class MigrationGateControl(Protocol):
 
 
 class PaneLocks(Protocol):
-    """MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵と貼り付けの鍵と、入力のやり直し（claude_input の InputTargets が満たす）。"""
+    """MCP の再接続・セッションの管理・見回りが使用する、ペインごとの鍵と、入力のやり直し（claude_input の InputTargets が満たす）。"""
 
     @property
     def responses(self) -> ResponseTracker:
@@ -148,11 +153,6 @@ class PaneLocks(Protocol):
     @property
     def paste_timeout(self) -> float:
         """貼り付けの上限の秒数。"""
-        ...
-
-    @property
-    def paste_lock(self) -> threading.Lock:
-        """プロセスの中の 1 本の貼り付けの鍵。"""
         ...
 
     def pane_lock(self, socket: str, pane: str) -> threading.Lock:

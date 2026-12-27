@@ -357,6 +357,8 @@ class EditRecord(TypedDict):
     value: NotRequired[object]
     before: NotRequired[object]
     base: NotRequired[str | None]
+    # CLAUDE.md への編集のみが持つ、溜めたときの実体の絶対パス（キーは `real_path` のみ）
+    file: NotRequired[dict[str, str]]
     created: str
 
 

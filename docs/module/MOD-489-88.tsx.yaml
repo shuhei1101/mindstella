@@ -98,19 +98,19 @@ components:
       - name: test_topbar_when_tab_scrolled
         case: 正常
         summary: 開いている画面のタブがバーの外にあれば、バーの中のみをスクロールして見える位置へ移す
-        condition: タブ 9 個（`external` を含む）で `current` を `logs` にする。バーの `clientWidth` を 300、各タブの `offsetLeft`・`offsetWidth` を並び順に 100px ずつにする
+        condition: タブ 10 個（`external`・`claude-md` を含む）で `current` を `logs` にする。バーの `clientWidth` を 300、各タブの `offsetLeft`・`offsetWidth` を並び順に 100px ずつにする
         mock: '`HTMLElement.prototype` の `offsetLeft`・`offsetWidth`・`clientWidth`（`vi.spyOn`）'
-        expected: バーの `scrollLeft` が 600（「会話ログ」の右端 900 からバーの幅 300 を引いた値）。`window.scrollY` は変わらない
+        expected: バーの `scrollLeft` が 700（「会話ログ」の右端 1000 からバーの幅 300 を引いた値）。`window.scrollY` は変わらない
       - name: test_topbar_when_opener
         case: 正常
         summary: パネルとドロワーを開くボタンに、フォーカスの移動先の属性を付ける
-        condition: '`comments`・`pending`・`filter` を真にし、`onToggleRule` を指定して描く'
+        condition: '`comments`・`pending`・`filter` を真にして描く'
         mock: なし
-        expected: '`openerButton` に `comments`・`pending`・`display`・`filter`・`rule` を指定すると、それぞれの読み上げの名前のボタンを返却する'
+        expected: '`openerButton` に `comments`・`pending`・`display`・`filter` を指定すると、それぞれの読み上げの名前のボタンを返却する'
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   通知のバーの折りたたみ: 音声入力の通知のバーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『トップバー』の状態 `VoicePlaybackBlockedNarrow`・`VoiceStalledNarrow`）
-  ルールのボタン: '引数 `ruleOpen`・`ruleStaged`・`onToggleRule` を足し、`onToggleRule` があるときだけ表示の設定のボタンの左にルールのボタン（`RuleButton`。アイコン `rule`・ツールチップ「ローカルルール（CLAUDE.local.md）」）を描く（部品設計『トップバー』の状態 `Rule`・`RuleStagedOpen`・`RuleNarrow`）。見た目はパネルのボタンと同じ `panelButtonClass(fit, ruleOpen)` で、`aria-expanded` に `ruleOpen` を指定する。`ruleStaged` のときは右上に点を重ね、アクセシブルな名前を「ローカルルール（CLAUDE.local.md・保存待ちの編集あり）」にする。PR #1082 の「CLAUDE.md」タブがボタンの役割を受け持ち、ボタンを削除する。単体テスト `test_topbar_when_rule`（押すと `onToggleRule` が 1 回呼ばれ、`onToggleRule` を省くとボタンが無い）を追加する'
   ツールチップ: '`Tip`・`WithTip`・`data-tipsoff` と、対応する CSS を削除し、状態の表示とボタンに `data-tooltip` を付ける。文言は変えない。音声入力の通知の帯のコピーと閉じるのボタンも `title` を `data-tooltip` に置き換える。題名の全文を出す `title` は残す'
-  フォーカスの移動先の属性: コメント・保存待ち・表示の設定・絞り込み・ルールのボタンに、`data-focus` を `open:{種類}`（モジュール構成『focus-targets』の `OpenerName`）で付ける
+  フォーカスの移動先の属性: コメント・保存待ち・表示の設定・絞り込みのボタンに、`data-focus` を `open:{種類}`（モジュール構成『focus-targets』の `OpenerName`）で付ける
+  CLAUDE_md のタブ: '`tabs` の「CLAUDE.md」（`claude-md`）は、`pending`（保存待ちのマーカーの種類か null）を持つ場合に `PendingMark` を `compact` で描き、読み上げの名前に保存待ちの編集があることを加える。全てのタブに `data-tab={キー}` を付ける（モジュール構成『focus-targets』の `claudeMdOpener` が検索する）。ルールのボタン `RuleButton` と、引数 `ruleOpen`・`ruleStaged`・`onToggleRule` は削除する。単体テスト `test_topbar_when_claude_md_pending`（`parametrize`: `pending` が保存待ち / 保存できない / null。タブにその種類のマーカーがある / ある / 無い）を追加する'
 visibility: internal

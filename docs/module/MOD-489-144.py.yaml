@@ -21,7 +21,7 @@ diagrams:
         class tmuxへの貼り付け
         class 会話の記録での確かめ
         宛先の台帳 --> 送信先 : ワークスペースごとに持つ
-        宛先の台帳 --> Claude Codeへの入力 : ペインごとの入力の鍵と貼り付けの鍵を渡す
+        宛先の台帳 --> Claude Codeへの入力 : ペインごとの入力の鍵を渡す
         Claude Codeへの入力 --> 生きているかの確かめ
         Claude Codeへの入力 --> tmuxへの貼り付け
         Claude Codeへの入力 --> 会話の記録での確かめ
@@ -115,10 +115,6 @@ classes:
         type: dict[tuple[str, str], threading.Lock]
         access: 内部 (_)
         description: ペイン（ソケットとペインの組）→ ペインごとの入力の鍵。同じペインへ同時に送信された 2 回の入力と確かめを重ねない。`_guard` を取って引き、無ければ作る
-      - name: _paste_lock
-        type: threading.Lock
-        access: 内部 (_)
-        description: プロセスの中の 1 本の貼り付けの鍵。名前の付いたバッファ（`PASTE_BUFFER`）を共有するため、`load-buffer` から `paste-buffer` までを重ねない
       - name: _restarter
         type: Callable[[Path], bool] | None
         description: ワークスペースのフォルダを受け、MindStella のセッションが落ちていれば（`running` なら `is_alive` で確認する）契機 `comment` で再起動して準備ができたかを返す関数（『エントリーポイント』が `sessions.request_restart` と `sessions.wait_until_running` で作って渡す）。`None` なら再起動しない
@@ -141,10 +137,6 @@ classes:
         type: dict[str, tuple[tuple[Send, ...], dict[Path, int]]]
         access: 内部 (_)
         description: MindStella のセッションの ID → 最後に確定した通知の時点の送信と、入力の前の会話の記録の大きさ。画面を分類した時点で削除し、`Enter` を送信する直前に入れる。`_guard` を取って触る
-      - name: paste_lock
-        type: threading.Lock
-        access: public
-        description: '`_paste_lock` を返却する読み取り専用の属性（『[server_context.py](id:MOD-863-1)』の `PaneLocks` の契約）'
     methods:
       - name: remember
         title: 宛先を書き換える
@@ -231,10 +223,10 @@ classes:
             expected: 共通の本文 / 共通・空行・ワークスペースの本文 / 空文字。2 回目は書き換えた後の本文
           - name: test_enter_when_pane_lock
             case: 正常
-            summary: 同じペインには同じ入力の鍵、別のペインには別の入力の鍵を渡し、貼り付けの鍵は 1 本
+            summary: 同じペインには同じ入力の鍵、別のペインには別の入力の鍵を渡す
             condition: ワークスペース A と B をペイン `%3` のセッションで、ワークスペース C をペイン `%5` のセッションで `remember` し、A・B・C の順に `enter` する
-            mock: '`enter_to_claude`（`claude_input` モジュールの参照を monkeypatch し、渡された `pane_lock`・`paste_lock` を控えて `unconfirmed` を返却する）'
-            expected: A と B の `pane_lock` が同じもので、C の `pane_lock` はそれと別のもの。3 回とも `paste_lock` が同じもの
+            mock: '`enter_to_claude`（`claude_input` モジュールの参照を monkeypatch し、渡された `pane_lock` を控えて `unconfirmed` を返却する）'
+            expected: A と B の `pane_lock` が同じもので、C の `pane_lock` はそれと別のもの
           - name: test_enter_when_mindstella_session
             case: 正常
             summary: MindStella のセッションでは入力の状況を記録する
@@ -532,12 +524,6 @@ constants:
     usecase: コメントを選んで送信する
     summary: '`Enter` の後、追記された行を再読み込みする間隔の秒数'
     value: '0.05'
-  - name: PASTE_BUFFER
-    title: 貼り付けに使うバッファ
-    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
-    usecase: コメントを選んで送信する
-    summary: '`load-buffer` と `paste-buffer` で使う名前の付いたバッファ（利用者のバッファを書き換えない）'
-    value: '"mindstella-input"'
   - name: PARENT_DEPTH_MAX
     title: 親をたどる上限
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
@@ -887,7 +873,7 @@ functions:
     summary: 文字列をブラケットペーストでペインへ貼り、`Enter` で確定する。貼った後は、上限を過ぎていても `Enter` を送信する。失敗の理由を返却する
     kind: 関数
     scope: public
-    side_effects: tmux の名前の付いたバッファへ書き、ペインへ貼ってキーを送信する
+    side_effects: tmux に 1 回の貼り付けのみで使用するバッファを作って削除し、ペインへ貼ってキーを送信する
     args:
       - name: target
         type: InputTarget
@@ -903,12 +889,7 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: '`paste-buffer` までを打ち切る時刻（`clock` の値）。`Enter` の送信には適用しない'
-      - name: paste_lock
-        type: threading.Lock
-        required: true
-        passing: keyword
-        description: プロセスの中の 1 本の貼り付けの鍵
+        description: '`paste-buffer` までを打ち切る時刻（`clock` の値）。`Enter` の送信とバッファの削除には適用しない'
       - name: on_entering
         type: Callable[[], None] | None
         required: false
@@ -931,37 +912,47 @@ functions:
       type: str | None
       description: '成功なら `None`、失敗なら理由（`{コマンド}: 終了コード {n}` / `{コマンド}: 時間内に終わらない` / `{コマンド}: {OSError}` / `時間切れ`）'
     process: |-
-      1. `paste_lock` を取り、次を順に呼ぶ（引数は配列、シェルを通さない。どれも `-S {socket}` でソケットを指し、環境変数 `TMUX` に頼らない。`timeout` はその時点の `deadline - clock()`）
-         - `tmux -S {socket} load-buffer -b PASTE_BUFFER -`（標準入力に `text` を UTF-8 で渡す）
-         - `tmux -S {socket} paste-buffer -p -d -b PASTE_BUFFER -t {pane}`
-      2. 呼ぶ前に残り時間が 0 以下なら、残りを呼ばずに `時間切れ` を返す
-      3. 終了コードが 0 以外・`OSError`・`load-buffer` の `subprocess.TimeoutExpired` なら、残りを呼ばずに理由を返す。`paste-buffer` の `subprocess.TimeoutExpired` は、貼られた可能性があるため 4 へ進む
-      4. `paste_lock` を離し、`on_entering` を呼んでから、`press_enter` の結果を返す
+      1. 貼り付けごとに重複しないバッファの名前を作る（`new_buffer_name`）
+      2. 次を順に呼ぶ（引数は配列、シェルを通さない。どれも `-S {socket}` でソケットを指し、環境変数 `TMUX` に頼らない。`timeout` はその時点の `deadline - clock()`）
+         - `tmux -S {socket} load-buffer -b {名前} -`（標準入力に `text` を UTF-8 で渡す）
+         - `tmux -S {socket} paste-buffer -p -d -b {名前} -t {pane}`
+      3. 呼ぶ前に残り時間が 0 以下なら、残りを呼ばずに `時間切れ` を返す
+      4. 終了コードが 0 以外・`OSError`・`load-buffer` の `subprocess.TimeoutExpired` なら、残りを呼ばずに理由を返す。`paste-buffer` の `subprocess.TimeoutExpired` は、貼られた可能性があるため 5 へ進む
+      5. `on_entering` を呼んでから、`press_enter` の結果を返す
+      6. `load-buffer` を呼んだ後に `paste-buffer` が成功していなければ、返却する前にバッファを削除する（`_delete_buffer`）
+         - `paste-buffer` の時間切れの場合、`Enter` の送信の後に削除し、`Enter` と削除を合わせて `ENTER_DEADLINE_SEC` で打ち切る。残りが無ければ呼ばない
+         - `Enter` を送信しない失敗の場合、削除のみを `ENTER_DEADLINE_SEC` で打ち切る
     unit_tests:
       - name: test_paste_to_pane
         case: 正常
         summary: 3 つのコマンドを順に呼ぶ
         condition: '`socket` が `/s`、`pane` が `%3`、`text` が `x`。`run` は全て終了コード 0 を返す'
-        mock: '`run`・`clock`'
-        expected: '`None` を返し、`run` が `["tmux", "-S", "/s", "load-buffer", "-b", "mindstella-input", "-"]`（`input` が `b"x"`）・`["tmux", "-S", "/s", "paste-buffer", "-p", "-d", "-b", "mindstella-input", "-t", "%3"]`・`["tmux", "-S", "/s", "send-keys", "-t", "%3", "Enter"]` の順に呼ばれる'
+        mock: '`run`・`clock`・`uuid.uuid4`（`u1` を返す）'
+        expected: '`None` を返し、`run` が `["tmux", "-S", "/s", "load-buffer", "-b", "mindstella-u1", "-"]`（`input` が `b"x"`）・`["tmux", "-S", "/s", "paste-buffer", "-p", "-d", "-b", "mindstella-u1", "-t", "%3"]`・`["tmux", "-S", "/s", "send-keys", "-t", "%3", "Enter"]` の順に呼ばれる。`delete-buffer` は呼ばれない'
       - name: test_paste_to_pane_when_failed
         case: 異常
         summary: 失敗したら残りを呼ばずに理由を返す
         condition: '`parametrize`: `paste-buffer` が終了コード 1 / `load-buffer` が `TimeoutExpired` / `load-buffer` が `OSError` / 呼ぶ前に `clock` が `deadline` を過ぎている'
         mock: '`run`・`clock`'
-        expected: 理由の文字列を返し、失敗したコマンドの後ろ（最後の条件では全て）が呼ばれない
+        expected: 理由の文字列を返し、失敗したコマンドの後ろの `paste-buffer`・`send-keys` が呼ばれない。`delete-buffer` は、最後の条件を除いて `load-buffer` と同じ名前で 1 回呼ばれ、最後の条件ではどのコマンドも呼ばれない
       - name: test_paste_to_pane_when_deadline_passed_after_paste
         case: 正常
         summary: 貼った後に上限を過ぎても Enter を送信する
         condition: '`parametrize`: `paste-buffer` の後に `clock` が `deadline` を過ぎる / `paste-buffer` が `TimeoutExpired`'
         mock: '`run`・`clock`'
-        expected: '`None` を返却し、`send-keys` が `timeout=ENTER_DEADLINE_SEC` で 1 回呼ばれる'
-      - name: test_paste_to_pane_lock
+        expected: '`None` を返却し、`send-keys` が `timeout=ENTER_DEADLINE_SEC` で 1 回呼ばれる。`delete-buffer` は、前者では呼ばれず、後者では `send-keys` の後に残りの秒数で 1 回呼ばれる'
+      - name: test_paste_to_pane_when_delete_failed
         case: 正常
-        summary: Enter の送信では貼り付けの鍵を持たない
-        condition: '`run` が、呼ばれた時点の `paste_lock.locked()` を記録する'
+        summary: バッファの削除の失敗は結果を変えない
+        condition: '`paste-buffer` が `TimeoutExpired`。`parametrize`: `delete-buffer` が終了コード 1 / `TimeoutExpired` / `OSError` / `Enter` の送信で `ENTER_DEADLINE_SEC` を使い切る'
         mock: '`run`・`clock`'
-        expected: '`load-buffer`・`paste-buffer` で真、`send-keys` で偽'
+        expected: どれも `None`。警告の記録が 1 件で、最後は `delete-buffer` が呼ばれない
+      - name: test_paste_to_pane_when_concurrent
+        case: 正常
+        summary: 同時の貼り付けでも、それぞれの文字列を貼る
+        condition: 2 つのスレッドから、別のペインへ別の文字列で呼ぶ。`run` は、2 つの `load-buffer` が終わるまで `paste-buffer` を待たせ、名前ごとの中身を保持する
+        mock: '`run`・`clock`'
+        expected: どちらも `None`。ペインごとの `paste-buffer` の名前の中身が、そのスレッドの文字列と同じ
   - name: press_enter
     title: 入力の確定
     kind: 関数
@@ -982,6 +973,12 @@ functions:
         default: subprocess.run
         passing: injected
         description: コマンドを呼ぶ関数
+      - name: timeout
+        type: float
+        required: false
+        default: ENTER_DEADLINE_SEC
+        passing: keyword
+        description: 待つ上限の秒数
     returns:
       type: str | None
       description: 成功なら `None`、失敗なら理由。時間内に終わらない場合は `TIMEOUT_REASON`（送信された可能性がある）
@@ -1132,11 +1129,6 @@ functions:
         required: true
         passing: keyword
         description: 送信先のペインの入力の鍵（`target` が `None` なら `None`）
-      - name: paste_lock
-        type: threading.Lock
-        required: true
-        passing: keyword
-        description: プロセスの中の 1 本の貼り付けの鍵
       - name: paste_timeout
         type: float
         required: true
@@ -1249,7 +1241,7 @@ functions:
         summary: 上限までに入らなければ偽
         condition: '`proc_dir` は無いフォルダ。`run` が生きている宛先の値と空の入力欄の画面を返し、tmux の 3 つのコマンドに終了コード 0 を返し、会話の記録に何も追記しない。`clock` は `sleep` の分だけ進む'
         mock: '`run`・`clock`・`sleep`'
-        expected: '`unconfirmed` を返却し、`sleep` に渡した秒の合計が `CONFIRM_DEADLINE_SEC` を超えない。`WARNING` の記録がある。`sleep` が呼ばれている間は `paste_lock` を持っていない'
+        expected: '`unconfirmed` を返却し、`sleep` に渡した秒の合計が `CONFIRM_DEADLINE_SEC` を超えない。`WARNING` の記録がある'
       - name: test_enter_to_claude_when_paste_slow
         case: 正常
         summary: 確かめの上限は貼り終えてから数える
@@ -1259,7 +1251,7 @@ functions:
       - name: test_enter_to_claude_when_concurrent
         case: 正常
         summary: 同時の入力を重ねない
-        condition: '`proc_dir` は無いフォルダ。2 つのスレッドから同じ送信先と同じ `pane_lock`・`paste_lock` で呼ぶ。`run` は生きている宛先の値と空の入力欄の画面を返し、呼ばれている間に他方の `run` が始まっていないかを控える'
+        condition: '`proc_dir` は無いフォルダ。2 つのスレッドから同じ送信先と同じ `pane_lock` で呼ぶ。`run` は生きている宛先の値と空の入力欄の画面を返し、呼ばれている間に他方の `run` が始まっていないかを控える'
         mock: '`run`・`clock`・`sleep`'
         expected: 一方の 3 つのコマンドの間に他方のコマンドが入らない
       - name: test_enter_to_claude_when_in_mode
@@ -1394,6 +1386,57 @@ functions:
         condition: '`parametrize`: `content` が文字列 / `[{type: text, text: a}, {type: text, text: b}]` / `message` が無い'
         mock: なし
         expected: その文字列 / `ab` / 空文字
+  - name: new_buffer_name
+    title: バッファの名前の作成
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: コメントを選んで送信する
+    scope: public
+    summary: 貼り付けごとに重複しない `mindstella-{UUID}` を返却する。tmux のバッファはサーバーの全てのセッションで共有されるため、固定の名前にすると、同時の貼り付けで別のワークスペースの文字列が入る。『[sessions.py](id:MOD-531-4)』も使用する
+    refs:
+      - LIB-489-26#
+    returns:
+      type: str
+      description: バッファの名前
+    unit_tests:
+      - name: test_new_buffer_name
+        case: 正常
+        summary: 呼ぶたびに違う名前を返却する
+        condition: 2 回呼ぶ
+        mock: なし
+        expected: どちらも `mindstella-` で始まり、互いに違う
+  - name: _delete_buffer
+    title: バッファの削除
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: コメントを選んで送信する
+    scope: internal
+    summary: '`tmux -S {socket} delete-buffer -b {名前}` を呼ぶ。失敗は記録のみで、送出も返却もしない'
+    args:
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 送信先
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: バッファの名前
+      - name: timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 待つ上限の秒数。0 以下なら呼ばない
+      - name: run
+        type: Callable[..., subprocess.CompletedProcess]
+        required: true
+        passing: keyword
+        description: コマンドを呼ぶ関数
+    process: |-
+      1. `timeout` が 0 以下なら、呼ばずに記録する
+      2. `delete-buffer` を呼ぶ
+         - `[WARNING]` tmux のバッファを削除できない（名前・理由。終了コードが 0 以外・`subprocess.TimeoutExpired`・`OSError`）。`load-buffer` が終わる前の失敗でバッファが無い場合も、同じ記録になる
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -1402,7 +1445,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `pane_lock`（ペインの入力の鍵） | 鍵・lock・ペイン・pane・`_pane_locks` | このファイルの `enter` の中の `_pane_locks` の参照 | 既存を広げる。鍵の表は `_pane_locks` をそのまま使用し、引く処理を `enter` から分けて公開する |
-    | `paste_lock`（貼り付けの鍵の属性） | 鍵・lock・貼り付け・paste | このファイルの `_paste_lock` | 既存を使用する。名前の付いたバッファを共有するため、同じ鍵を読み取り専用で公開する |
+    | `new_buffer_name`・`_delete_buffer` | buffer・バッファ・uuid・PASTE_BUFFER・_PASTE_BUFFER | このファイルの `PASTE_BUFFER` と `_paste_lock`、『[sessions.py](id:MOD-531-4)』の `_PASTE_BUFFER` | 既存を置き換える。固定の名前と鍵は 1 つのプロセスの中しか守れないため削除し、名前の作成を 1 つの関数にまとめて 2 つのファイルで使用する |
     | `reconnect_lock`・`_reconnect_locks`（再接続の鍵） | 鍵・lock・再接続・reconnect・排他 | このファイルの `_pane_locks`、『[workspaces.py](id:MOD-531-3)』の `WorkspaceLocks` | 別に新規作成する。再接続の鍵は結果を待つ間も持つため、`_pane_locks` と同じ鍵にするとコメントの入力を待たせる。`WorkspaceLocks` は依頼の順番の鍵で、単位と意味が違う |
     | `TIMEOUT_REASON`（時間切れの理由） | 時間切れ・timeout・理由 | このファイルの `is_session_alive`・`paste_to_pane` のリテラル `時間切れ` | 既存を広げる。同じリテラルを 1 つの定数にまとめ、呼び出し側の判定にも使用する |
     | `read_appended`（追記された行の読み込み） | 追記・jsonl・会話の記録・appended・sizes | このファイルの `find_delivery` の中の読み込み | 既存を広げる。`find_delivery` から読み込みを分け、`find_delivery` と『[mcp_reconnect.py](id:MOD-1065-2)』が使用する |

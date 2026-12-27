@@ -3,7 +3,8 @@ import { ActionIcon, Checkbox, VisuallyHidden } from "@mantine/core";
 import { useDrag, type UseDragState } from "@mantine/hooks";
 import { useRef, useState, type KeyboardEvent } from "react";
 
-import { Icon } from "@/shared/components/icon";
+import { Icon, type IconName } from "@/shared/components/icon";
+import { isEmbedded } from "@/shared/core/embedded";
 import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { moveTab, type MovableTab } from "@/shared/core/tab-order";
 
@@ -33,7 +34,18 @@ type TabOrderRowProps = {
 /** ドラッグ中のタブと、離したときに確定する並び */
 type Drag = { tab: MovableTab; order: readonly MovableTab[] };
 
-const labelOf = (tab: MovableTab): string => (tab === "external" ? "外部" : KIND_SPECS[tab].label);
+/** 記録の種類ではないタブ（表示の切り替えを持たない）の名前・アイコン・表示の条件 */
+const FIXED_TABS = {
+  external: { label: "外部", icon: "link", hint: "資料と一緒に表示" },
+  "claude-md": { label: "CLAUDE.md", icon: "rule", hint: "常に表示" },
+} as const satisfies Record<Exclude<MovableTab, Kind>, { label: string; icon: IconName; hint: string }>;
+
+const isFixed = (tab: MovableTab): tab is keyof typeof FIXED_TABS => tab in FIXED_TABS;
+
+const labelOf = (tab: MovableTab): string => (isFixed(tab) ? FIXED_TABS[tab] : KIND_SPECS[tab]).label;
+
+/** そのタブを表示しているか */
+const isShown = ({ tab, visibleKinds }: { tab: MovableTab; visibleKinds: readonly Kind[] }): boolean => tab === "claude-md" || visibleKinds.includes(tab === "external" ? "docs" : tab);
 
 /** つまみのツールチップ */
 const HANDLE_TIP = "ドラッグか ↑・↓ キーで並べ替え";
@@ -52,12 +64,12 @@ const TabOrderRow = ({ tab, checked, count, dragging, onToggle, onDrag, onHandle
   const { ref } = useDrag<HTMLButtonElement>(onDrag);
   return (
     <li data-part="kind" data-tab-row={tab} data-dragging={dragging ? true : undefined} className={classes.row}>
-      {tab === "external" ? (
+      {isFixed(tab) ? (
         <span className={classes.main}>
           <span className={classes.mark}>{checked ? <Icon name="check" /> : null}</span>
-          <Icon name="link" />
+          <Icon name={FIXED_TABS[tab].icon} />
           <span className={classes.label}>{labelOf(tab)}</span>
-          <span className={classes.hint}>資料と一緒に表示</span>
+          <span className={classes.hint}>{FIXED_TABS[tab].hint}</span>
           <span className={classes.count}>{count ?? ""}</span>
         </span>
       ) : (
@@ -80,12 +92,14 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
   const cancelDrag = useRef<(() => void) | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [status, setStatus] = useState("");
+  // 配る書き出しは「CLAUDE.md」のタブを出さないため、行を除く（並びの中の位置は保つ）
+  const listed = (tabs: readonly MovableTab[]): readonly MovableTab[] => (isEmbedded() ? tabs.filter((tab) => tab !== "claude-md") : tabs);
   const shown = drag?.order ?? order;
 
   const commit = ({ tab, next }: { tab: MovableTab; next: readonly MovableTab[] }): void => {
     if (next.join() === order.join()) return;
     onOrderChange([...next]);
-    setStatus(`${labelOf(tab)}を ${String(next.length)} 件中 ${String(next.indexOf(tab) + 1)} 番目に移動しました`);
+    setStatus(`${labelOf(tab)}を ${String(listed(next).length)} 件中 ${String(listed(next).indexOf(tab) + 1)} 番目に移動しました`);
   };
 
   const onDrag = ({ tab, state: { xy, last, canceled, cancel } }: { tab: MovableTab; state: UseDragState }): void => {
@@ -120,14 +134,14 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
   return (
     <>
       <ul ref={list} className={classes.list} data-part="tab-order" data-dragging={drag === null ? undefined : true}>
-        {shown.map((tab) => (
+        {listed(shown).map((tab) => (
           <TabOrderRow
             key={tab}
             tab={tab}
-            checked={visibleKinds.includes(tab === "external" ? "docs" : tab)}
+            checked={isShown({ tab, visibleKinds })}
             count={counts[tab]}
             dragging={drag?.tab === tab}
-            onToggle={() => { if (tab !== "external") onToggleKind(tab); }}
+            onToggle={() => { if (!isFixed(tab)) onToggleKind(tab); }}
             onDrag={(state) => { onDrag({ tab, state }); }}
             onHandleKeyDown={(event) => { onHandleKeyDown({ event, tab }); }}
           />

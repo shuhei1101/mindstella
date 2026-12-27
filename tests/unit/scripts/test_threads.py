@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import os
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 import payload_helpers
 import pytest
 import yaml
+from claude_md_helpers import Finder
 
 import store
 import threads
@@ -28,7 +30,6 @@ from workspace_fixtures import RECORD_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from fixture_types import (
         FailingReplace,
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
         MakePost,
         MakeThread,
         MakeWorkspace,
+        SnapshotTree,
         WriteThreads,
     )
 
@@ -1826,27 +1828,54 @@ def test_has_unpublished(
     assert result is expected
 
 
-RULE_PARAMS = [
+# CLAUDE.md の向け先と、そのファイル名の組
+CLAUDE_MD_PARAMS = [
     pytest.param("local-rule", "CLAUDE.local.md", id="local"),
     pytest.param("workspace-rule", "CLAUDE.md", id="workspace"),
+    pytest.param("claude-md:/a/rules.md", "rules.md", id="other"),
 ]
 
 
-@pytest.mark.parametrize(("target", "_file"), RULE_PARAMS)
-def test_new_thread_when_rule(make_workspace: MakeWorkspace, make_item: MakeItem, target: str, _file: str) -> None:
-    """ルールへ向けたスレッドは項目を検索せずに立てる（正常系）。"""
+@pytest.mark.parametrize(("target", "_file"), CLAUDE_MD_PARAMS)
+def test_create_thread_when_claude_md(
+    make_workspace: MakeWorkspace, make_item: MakeItem, target: str, _file: str
+) -> None:
+    """CLAUDE.md へ向けたスレッドは項目を検索せずに立てる（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
     # 実行
     thread_id, _, _ = threads.create_thread(
-        workspace, body="表を 3 列にしました", summary="ルールの表", target=target, now=_fixed_now
+        workspace,
+        body="表を 3 列にしました",
+        summary="ルールの表",
+        target=target,
+        now=_fixed_now,
+        find_claude_md=Finder({target: Path("/a/rules.md")}),
     )
     # 検証
     assert _find(_read_threads(workspace.root), thread_id)["target"] == target
 
 
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_list_threads_when_rule(
+def test_create_thread_when_claude_md_not_applied(make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree) -> None:
+    """一覧に無い CLAUDE.md へのスレッドは立てない（異常系）。"""
+    # 準備
+    workspace = store.load_workspace(make_workspace())
+    before = snapshot_tree(workspace.root)
+    # 実行・検証
+    with pytest.raises(ItemNotFoundError):
+        threads.create_thread(
+            workspace,
+            body="表を 3 列にしました",
+            summary="ルールの表",
+            target="claude-md:/a/rules.md",
+            now=_fixed_now,
+            find_claude_md=Finder({}),
+        )
+    assert snapshot_tree(workspace.root) == before
+
+
+@pytest.mark.parametrize(("target", "file"), CLAUDE_MD_PARAMS)
+def test_list_threads_when_claude_md(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_thread: MakeThread,
@@ -1854,7 +1883,7 @@ def test_list_threads_when_rule(
     target: str,
     file: str,
 ) -> None:
-    """ルールへ向けたスレッドのタイトルはファイル名にする（正常系）。"""
+    """CLAUDE.md へ向けたスレッドのタイトルはファイル名にする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-7", target=target))
@@ -1864,19 +1893,19 @@ def test_list_threads_when_rule(
     assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", file)]
 
 
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_view_thread_when_rule(target: str, file: str) -> None:
-    """ルールへ向けたスレッドのタイトルはファイル名にする（正常系）。"""
+@pytest.mark.parametrize(("target", "file"), CLAUDE_MD_PARAMS)
+def test_view_thread_when_claude_md(tmp_path: Path, target: str, file: str) -> None:
+    """CLAUDE.md へ向けたスレッドのタイトルはファイル名にする（正常系）。"""
     # 準備
     thread = _thread(target=target)
     # 実行
-    result, _ = threads.view_thread(thread, titles={target: file})
+    result, _ = threads.view_thread(thread, titles=threads.titles_in(tmp_path, [target]))
     # 検証
     assert (result["target"], result["target_title"]) == (target, file)
 
 
-@pytest.mark.parametrize(("target", "file"), RULE_PARAMS)
-def test_threads_for_preview_when_rule(
+@pytest.mark.parametrize(("target", "file"), CLAUDE_MD_PARAMS)
+def test_threads_for_preview_when_claude_md(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_thread: MakeThread,
@@ -1884,7 +1913,7 @@ def test_threads_for_preview_when_rule(
     target: str,
     file: str,
 ) -> None:
-    """ルールへ向けたスレッドのタイトルはファイル名にする（正常系）。"""
+    """CLAUDE.md へ向けたスレッドのタイトルはファイル名にする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-7", target=target))
@@ -2330,7 +2359,7 @@ def test_titles_in(
 
     monkeypatch.setattr(threads, "read_kind_items", _read_kind_items)
     # 実行
-    result = threads.titles_in(root, ["D-1", "D-2", "D-9", "X-1", "local-rule", "workspace-rule"])
+    result = threads.titles_in(root, ["D-1", "D-2", "D-9", "X-1", "local-rule", "workspace-rule", "claude-md:/a/rules.md"])
     # 検証
     assert result == {
         "D-1": "問い",
@@ -2339,6 +2368,7 @@ def test_titles_in(
         "X-1": None,
         "local-rule": "CLAUDE.local.md",
         "workspace-rule": "CLAUDE.md",
+        "claude-md:/a/rules.md": "rules.md",
     }
     assert calls == ["decisions"]
 

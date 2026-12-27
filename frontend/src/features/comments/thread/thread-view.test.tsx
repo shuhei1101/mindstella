@@ -7,10 +7,14 @@ import { requestPost, revealPost, takeRequestedPost } from "@/shared/core/thread
 import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
+import { CLAUDE_MD_FILES } from "@/testing/msw/claude-md";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 import viewClasses from "@/features/comments/thread/thread-view.module.css";
 import postClasses from "@/features/comments/shared/thread-post.module.css";
+
+/** 上のフォルダの CLAUDE.md の向け先 */
+const VIDEO_TARGET = CLAUDE_MD_FILES.find((file) => file.id === "video")?.target ?? "";
 
 // 「レビューに追加」の後のフォーカスの移動先（テストごとに書き換える）
 const focusTarget = vi.hoisted((): { current: "input" | "submit" } => ({ current: "input" }));
@@ -606,20 +610,27 @@ describe("ThreadView の修正の音声入力", () => {
     expect(takeRequestedPost("TH-1")).toBeNull();
   });
 
-  // ルールへ向けたスレッドの向けた先はファイル名にして押せる（正常系）
+  // CLAUDE.md へ向けたスレッドの向けた先はファイル名にし、一覧にあれば押せる（正常系）
   test.each([
-    { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
-    { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
-  ])("thread_view_when_rule ($target)", async ({ target, file, rule }) => {
+    { name: "local", target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
+    { name: "ancestor", target: VIDEO_TARGET, file: "CLAUDE.md", rule: "video" },
+    { name: "not_applied", target: "claude-md:/x/rules.md", file: "rules.md", rule: null },
+  ])("thread_view_when_claude_md ($name)", async ({ target, file, rule }) => {
     // 準備
     const targeted = { threads: [{ ...unseen.threads[0], id: "TH-7", target, target_title: file }] };
     server.use(http.get("/api/threads", () => HttpResponse.json(targeted)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-7", seen: ["TH-1-1"] })));
     renderRoute("/?panel=comments&thread=TH-7");
     await screen.findByText("どちらにしますか");
-    const button = await screen.findByRole("button", { name: new RegExp(`^${file}`) });
+    const name = new RegExp(`^${file}`);
+    if (rule === null) {
+      // 検証（一覧に無い）
+      await waitFor(() => { expect(screen.queryByRole("button", { name })).toBeNull(); });
+      expect(screen.getByText(file)).toBeInTheDocument();
+      return;
+    }
     // 実行
-    expect(button).toBeEnabled();
-    await userEvent.click(button);
+    await waitFor(() => { expect(screen.getByRole("button", { name })).toBeEnabled(); });
+    await userEvent.click(screen.getByRole("button", { name }));
     // 検証
     await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe(rule); });
   });

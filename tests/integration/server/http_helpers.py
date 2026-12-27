@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import queue
@@ -208,5 +209,8 @@ class EventStream:
 
     def close(self) -> None:
         """つなぎを閉じる。"""
+        # 別のスレッドが読み込みの途中だと `_reader.close` が戻らないため、先に読み込みを終わらせる
+        with contextlib.suppress(OSError):
+            self._socket.shutdown(socket.SHUT_RDWR)
         self._reader.close()
         self._socket.close()

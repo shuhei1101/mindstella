@@ -137,14 +137,45 @@ functions:
         mock: MSW
         expected: 完了した時点で、編集の query の `status` が `error`、ほかの 3 つが `success`
     container: frontend/src/shared/hooks/preview-queries.ts
+  - name: claudeMdListQuery
+    title: 適用されている CLAUDE.md の一覧の query
+    kind: 関数
+    container: frontend/src/shared/hooks/preview-queries.ts
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 一覧の読み取りの queryOptions を返却する。queryKey は `["claude-md", "list"]` に置き換える
+    returns:
+      type: UseQueryOptions
+      description: queryKey と、生成した queryFn
+    unit_tests:
+      - name: test_claude_md_queries
+        case: 正常
+        summary: queryKey と取得する URL
+        condition: '`parametrize`: 一覧 / 本文'
+        mock: MSW
+        expected: 取得する URL が `/api/claude-md` / `/api/claude-md/{id}` で、queryKey が `claude-md` で始まる
+  - name: claudeMdBodyQuery
+    title: CLAUDE.md の本文の query
+    kind: 関数
+    container: frontend/src/shared/hooks/preview-queries.ts
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 本文の読み取りの queryOptions を返却する。queryKey は `["claude-md", "body", id]` に置き換える。単体テストは `claudeMdListQuery` と共通
+    args:
+      - name: id
+        type: string
+        required: true
+        passing: positional
+        description: 一覧の `id`
+    returns:
+      type: UseQueryOptions
+      description: queryKey と、生成した queryFn
 notes:
   直コミットの可否: '`invalidatePreview` は、可否の query を頭 `["external-commit-check"]`（内部の定数 `EXTERNAL_COMMIT_CHECK_QUERY_KEY`）でまとめて再読み込みする。開いていない項目の query は、次に開いたときに取得し直す。生成した queryKey は ID を含む 1 つの文字列で、頭を指定した無効化ができないため置き換える'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `externalCommitCheckQuery` | query・external・uncommittable | `ruleQuery`・`includesQuery` | 別に新規作成する。queryKey の頭を定数で持って無効化する形は `includesQuery` と同じで、取得する対象が違う（同じ見た目のコードは 2 か所目） |
+    | `externalCommitCheckQuery` | query・external・uncommittable | `claudeMdBodyQuery`・`includesQuery` | 別に新規作成する。queryKey の頭を定数で持って無効化する形は `includesQuery` と同じで、取得する対象が違う（同じ見た目のコードは 2 か所目） |
     | `prefetchPreview` | prefetch・preload・ensureQueryData・先読み | `previewQueries`・ルートの `loader` の中の処理 | ルートの `loader` の中の処理を移し、ルートとストーリーのルーターの両方から呼ぶ。`previewQueries` は query の一覧を返却するのみで、取得しない |
   単体テスト: 同じフォルダの `preview-queries.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  ルール: '`ruleQuery(rule: RuleKey)`（orval で生成した `getGetRuleQueryOptions`）を持つ。ルールのペインを開いたときだけ取得するため、`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に、`RULES` の全てのキーの `ruleQuery` の queryKey も再読み込みする（書き換えの通知と保存の後に本文と状態を取り直す）。単体テスト `test_invalidate_preview` の期待を 6 つの queryKey にする'
+  ルール: '`claudeMdListQuery()` と `claudeMdBodyQuery(id)` を持つ（orval で生成した一覧・本文の queryOptions の queryKey を、`CLAUDE_MD_QUERY_KEY`（`"claude-md"`）で始まる `["claude-md", "list"]`・`["claude-md", "body", id]` に置き換える）。`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に、`["claude-md"]` で始まる全ての queryKey も再読み込みする（書き換えの通知と保存の後に一覧と本文を取り直す）。`ruleQuery` は削除する。単体テスト `test_invalidate_preview` の期待を 5 つの queryKey にし、`test_claude_md_queries`（`parametrize`: 一覧 / 本文。取得する URL が `/api/claude-md` / `/api/claude-md/{id}` で、queryKey が `claude-md` で始まる）を追加する'
   取り込み先: '`invalidatePreview` は 5 つの queryKey に加え、取り込み先の query を頭 `["includes"]`（内部の定数 `INCLUDES_QUERY_KEY`。`includesQuery` の queryKey の頭と同じ知識なので 1 か所に持つ）でまとめて再読み込みする（本文が変わらず取り込み先のファイルだけが書き換わったときも、書き換えの通知で取り直すため）。通知が取り込み先の書き換えで届く範囲はインターフェース定義『書き換えの通知』の制約「監視するファイル」'
 visibility: internal

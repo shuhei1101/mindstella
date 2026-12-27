@@ -1,6 +1,6 @@
 id: MOD-797-1
 title: サーバー / ルール / workspace_rule.py
-lead: ワークスペースの直下の 2 つのルール（ローカルルールの CLAUDE.local.md とワークスペースルールの CLAUDE.md）について、場所・本文・リンクの状態の参照と、取り込みの行の追加、原本へのリンクの配置を行う。保存待ちの編集・コメント・配信・ワークスペースの管理・セッションの管理がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
+lead: ワークスペースの直下の 2 つのルール（ローカルルールの CLAUDE.local.md とワークスペースルールの CLAUDE.md）と、ほかの CLAUDE.md を指す向け先の値を定め、直下のファイルの場所と本文の参照、取り込みの行の追加、原本へのリンクの配置を行う。適用されている CLAUDE.md の検索・保存待ちの編集・コメント・ワークスペースの管理・セッションの管理がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
 test_files:
   - tests/unit/scripts/test_workspace_rule.py
 constants:
@@ -26,26 +26,14 @@ constants:
     title: ワークスペースルールの向け先
     container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     usecase: 画面でルールを参照・編集する
-    summary: コメント・下書き・スレッドの `target`。保存待ちの編集には使用しない
+    summary: コメント・下書き・スレッド・保存待ちの編集の `target`
     value: '"workspace-rule"'
   - name: RULE_FILES
     title: 向け先ごとのファイル名
     container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     usecase: 画面でルールを参照・編集する
-    summary: 向け先の値 → 直下のファイル名。向け先がルールかの判定と、向け先の表示名にも使用する。画面で扱うファイルを増やす場合は、ここに追加する
+    summary: 向け先の値 → 直下のファイル名。直下の 2 つを固定の向け先で指すための対応で、ほかの CLAUDE.md の向け先は `CLAUDE_MD_TARGET_PREFIX` で表す
     value: '{LOCAL_RULE_TARGET: LOCAL_RULE_FILE, WORKSPACE_RULE_TARGET: WORKSPACE_RULE_FILE}'
-  - name: RULE_TARGETS
-    title: ルールの名前ごとの向け先
-    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
-    usecase: 画面でルールを参照・編集する
-    summary: インターフェース定義『ルールの読み取り』の `rule` の値 → 向け先の値
-    value: '{"local": LOCAL_RULE_TARGET, "workspace": WORKSPACE_RULE_TARGET}'
-  - name: LOCAL_RULE_KEY
-    title: ローカルルールの編集のキー
-    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
-    usecase: 画面でルールを参照・編集する
-    summary: '`target` が `LOCAL_RULE_TARGET` の編集の `key`（CLAUDE.local.md の本文全体）'
-    value: '"body"'
   - name: WORKSPACE_RULE_SOURCE
     title: ワークスペースルールの原本のパス
     container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
@@ -54,45 +42,20 @@ constants:
     value: '"/plugins/mindstella/content/workspace-rules.md"'
     refs:
       - ER-489-1#
-enums:
-  - name: RuleState
-    title: ルールのファイルの状態
+  - name: CLAUDE_MD_TARGET_PREFIX
+    title: ほかの CLAUDE.md の向け先の接頭辞
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 適用されている CLAUDE.md を参照する
+    summary: 直下の 2 つ以外の CLAUDE.md の `target` の接頭辞。後ろに実体の絶対パスを結合する（ER 図『ワークスペース』）
+    value: '"claude-md:"'
+    refs:
+      - ER-489-1#
+  - name: CLAUDE_MD_KEY
+    title: CLAUDE.md の編集のキー
     container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     usecase: 画面でルールを参照・編集する
-    summary: '`Literal` の型の別名。インターフェース定義『ルールの読み取り』の `state`'
-    values:
-      - value: file
-        title: ファイル
-        description: 参照できるファイル。原本以外のファイルを指すリンクを含む
-      - value: linked
-        title: 原本へのリンク
-        description: 原本を指し、向き先のファイルがあるリンク（ワークスペースルールのみ）
-      - value: missing
-        title: 無い
-        description: ファイルもリンクも無い
-      - value: broken
-        title: 向き先が無いリンク
-        description: リンクはあるが、向き先のファイルが無い
-data_models:
-  - name: RuleView
-    title: ルールの内容と状態
-    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
-    usecase: 画面でルールを参照・編集する
-    role: DTO
-    summary: インターフェース定義『ルールの読み取り』の応答。`@dataclass(frozen=True, slots=True, kw_only=True)`
-    properties:
-      - name: content
-        type: str | None
-        description: 本文。`state` が `missing`・`broken` なら `None`
-      - name: path
-        type: str
-        description: 直下のルールのファイルの絶対パス（リンクを解決しない）
-      - name: state
-        type: RuleState
-        description: ファイルの状態
-      - name: link_to
-        type: str | None
-        description: リンクに記録された向き先の絶対パス。リンクでなければ `None`
+    summary: CLAUDE.md を向け先にした保存待ちの編集の `key`（本文全体）
+    value: '"body"'
 functions:
   - name: rule_path
     title: ルールの場所
@@ -164,56 +127,6 @@ functions:
         mock: なし
         expected: '`RuleUnreadableError`（メッセージに CLAUDE.local.md のパス）'
         exception: 読み込めない
-  - name: view_rule
-    title: ルールの内容と状態の参照
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
-    usecase: 画面でルールを参照・編集する
-    scope: public
-    summary: ルールのファイルの本文・パス・状態・リンクの向き先をまとめて返却する
-    args:
-      - name: root
-        type: Path
-        required: true
-        passing: positional
-        description: ワークスペースのフォルダ（応答の `path` に使用するため、受け取ったままのパス）
-      - name: target
-        type: str
-        required: true
-        passing: positional
-        description: '`RULE_FILES` のキー'
-    returns:
-      type: RuleView
-      description: 内容と状態
-    process: |-
-      1. ファイルがリンクの場合、記録された向き先を絶対パスにして `link_to` にする（`_link_target`）。リンクでなければ `None`
-      2. 本文を参照する（`read_rule`。`RuleUnreadableError` はそのまま送出する）
-      3. 状態を次の表で決めて返却する
-
-      | 本文 | リンク | 状態 |
-      | --- | --- | --- |
-      | `None` | でない | `missing` |
-      | `None` | である | `broken` |
-      | ある | `target` が `WORKSPACE_RULE_TARGET` で、`link_to` の末尾が `WORKSPACE_RULE_SOURCE` と一致する | `linked` |
-      | ある | そのほか | `file` |
-    exceptions:
-      - name: RuleUnreadableError
-        condition: '`read_rule` から伝わる'
-    refs:
-      - IF-797-1#
-    unit_tests:
-      - name: test_view_rule
-        case: 正常
-        summary: 本文・パス・状態・向き先を返却する
-        condition: '`parametrize`: `workspace-rule` で原本へのリンク / `workspace-rule` で通常のファイル / `workspace-rule` でほかのファイルへのリンク / `workspace-rule` で向き先の無い原本へのリンク / `local-rule` で通常のファイル / `local-rule` で末尾が原本と同じパスのファイルへのリンク / `local-rule` で無い'
-        mock: なし
-        expected: '`state` が `linked` / `file` / `file` / `broken` / `file` / `file` / `missing`。`content` は `broken`・`missing` で `None`、ほかは本文と同じ。`path` は常に直下のファイルのパスで、`link_to` はリンクの場合のみ向き先の絶対パス'
-      - name: test_view_rule_when_relative_link
-        case: 正常
-        summary: 相対パスのリンクは、ワークスペースから求めた絶対パスにする
-        condition: '`../rules/a.md` を指す CLAUDE.md'
-        mock: なし
-        expected: '`link_to` が `{ワークスペースの親}/rules/a.md`'
   - name: rule_write_path
     title: ルールの書き込み先
     kind: 関数
@@ -426,7 +339,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     usecase: 画面でルールを参照・編集する
     scope: internal
-    summary: リンクに記録された向き先を、リンクのあるフォルダから求めた絶対パスの文字列にする（`os.readlink`・`os.path.normpath`）。向き先のリンクはたどらない（単体テストは `view_rule`・`link_workspace_rule` が持つ）
+    summary: リンクに記録された向き先を、リンクのあるフォルダから求めた絶対パスの文字列にする（`os.readlink`・`os.path.normpath`）。向き先のリンクはたどらない（単体テストは `is_workspace_rule_link`・`link_workspace_rule` が持つ）
     args:
       - name: path
         type: Path
@@ -436,14 +349,84 @@ functions:
     returns:
       type: str
       description: 向き先の絶対パス
+  - name: is_claude_md_target
+    title: 向け先が CLAUDE.md かの判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 共通
+    scope: public
+    summary: 向け先が `RULE_FILES` のキーか、`CLAUDE_MD_TARGET_PREFIX` で始まる値かを返却する
+    args:
+      - name: target
+        type: str | None
+        required: true
+        passing: positional
+        description: 向け先
+    returns:
+      type: bool
+      description: CLAUDE.md なら真
+    unit_tests:
+      - name: test_is_claude_md_target
+        case: 正常
+        summary: CLAUDE.md の向け先のみを真にする
+        condition: '`parametrize`: `local-rule` / `workspace-rule` / `claude-md:/a/CLAUDE.md` / `D-1` / `settings` / `None`'
+        mock: なし
+        expected: 真 / 真 / 真 / 偽 / 偽 / 偽
+  - name: claude_md_name
+    title: 向け先のファイル名
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 共通
+    scope: public
+    summary: CLAUDE.md の向け先から、表示するファイル名を返却する。直下の 2 つは `RULE_FILES` の値、ほかはパスのファイル名にする。ファイルの有無は確認しない
+    args:
+      - name: target
+        type: str
+        required: true
+        passing: positional
+        description: '`is_claude_md_target` が真の向け先'
+    returns:
+      type: str
+      description: ファイル名
+    unit_tests:
+      - name: test_claude_md_name
+        case: 正常
+        summary: 向け先ごとのファイル名を返却する
+        condition: '`parametrize`: `local-rule` / `workspace-rule` / `claude-md:/a/b/rules.md`'
+        mock: なし
+        expected: '`CLAUDE.local.md` / `CLAUDE.md` / `rules.md`'
+  - name: is_workspace_rule_link
+    title: 原本へのリンクかの判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: パスがリンクで、記録された向き先（`_link_target`）の末尾が `WORKSPACE_RULE_SOURCE` と一致するかを返却する。向き先のファイルの有無は確認しない
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: 直下の CLAUDE.md のパス
+    returns:
+      type: bool
+      description: 原本を指すリンクなら真
+    unit_tests:
+      - name: test_is_workspace_rule_link
+        case: 正常
+        summary: 原本を指すリンクのみを真にする
+        condition: '`parametrize`: 原本へのリンク / 向き先の無い原本へのリンク / 相対パスの原本へのリンク / ほかのファイルへのリンク / 通常のファイル / 無い'
+        mock: なし
+        expected: 真 / 真 / 真 / 偽 / 偽 / 偽
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `read_rule`・`rule_path` | CLAUDE.md・read・path・ルール | このファイルの `read_workspace_rule`・`workspace_rule_path` | 既存を広げる。向け先の引数を加え、2 つのファイルを同じ処理で扱う |
-    | `RULE_FILES`・`RULE_TARGETS`・`LOCAL_RULE_FILE`・`LOCAL_RULE_TARGET` | WORKSPACE_RULE_FILE・WORKSPACE_RULE_TARGET・target・向け先 | このファイルの `WORKSPACE_RULE_FILE`・`WORKSPACE_RULE_TARGET` | 既存を使用し、ローカルルールの値と対応表を追加する。向け先を見分けるモジュールが 5 つあり、ファイルを増やす際の変更を 1 か所にする |
-    | `view_rule`・`RuleView`・`RuleState` | state・status・readlink・is_symlink・リンク | 『プレビューの配信』の外部の資料の `missing` の状態 | 別に新規作成する。リンクの向き先と原本かどうかを判定する既存が無い |
+    | `RULE_FILES`・`LOCAL_RULE_FILE`・`LOCAL_RULE_TARGET` | WORKSPACE_RULE_FILE・WORKSPACE_RULE_TARGET・target・向け先 | このファイルの `WORKSPACE_RULE_FILE`・`WORKSPACE_RULE_TARGET` | 既存を使用し、ローカルルールの値と対応表を追加する。向け先を見分けるモジュールが 5 つあり、ファイルを増やす際の変更を 1 か所にする |
+    | `is_claude_md_target`・`claude_md_name`・`CLAUDE_MD_TARGET_PREFIX`・`CLAUDE_MD_KEY` | target・向け先・RULE_FILES・LOCAL_RULE_KEY | このファイルの `RULE_FILES`・`LOCAL_RULE_KEY` と、使用側の `target in RULE_FILES`・`RULE_FILES[target]` | 既存を広げる。固定の 2 つの値に接頭辞の判定を加え、使用側の式を 2 つの関数に置き換える。`LOCAL_RULE_KEY` は対象が広がるため改名する |
+    | `is_workspace_rule_link` | readlink・is_symlink・リンク・原本 | このファイルの `link_workspace_rule` の中の判定 | 既存から切り出し、検索と共有する |
     | `rule_write_path` | realpath・resolve・書き込み先・リンク | 『store.py』の `write_temp`（置き換え先と同じフォルダに作る） | 別に新規作成する。置き換え先を決める処理で、書き込みは今の `write_temp` と `os.replace` を使用する |
     | `link_workspace_rule`・`_link_target` | symlink・readlink・リンク・os.replace | 『body_check.py』が一時のフォルダに作る `docs/`・`files/` へのリンク | 別に新規作成する。一時のフォルダのリンクは作成のみで、既存のファイルの見分けと差し替えを持たない |
     | `is_import_path` | startswith・絶対パス・`~/`・空白 | 『workspaces.py』の `_parse_claude_md_imports` の中の判定 | 判定をこのファイルへ移し、空白文字と `\` の条件を加えて、『home_settings.py』と共有する |

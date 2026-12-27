@@ -54,6 +54,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `EVENT_LABELS` | event・closed・reopened・文言・LABELS | 『thread-state』の `STATE_LABELS`（状態の札の文言）・記録の行の中の三項演算子 | 別に新規作成する。状態の名前と、したことの文言は意味が違う。種類が 3 つになるため、三項演算子を対応表に置き換える |
+  向け先の名前: 箇所の表示と読み上げに使用する向け先の名前は、`targetLabel` の代わりに props `nameOf(target)` で求める。単体テスト `test_thread_post_when_target_name`（`nameOf` が `rules.md` を返却する書き込み。向け先が「rules.md」）を追加する
 visibility: internal
 constants:
   - name: EVENT_LABELS

@@ -988,8 +988,8 @@ requirements:
     external_constraint: 制限なし
     source_kind: 制限なし
     value: '5'
-    unit: 秒（`paste-buffer` を終えてから、`send-keys Enter` を終えるまで）
-    rationale: 貼り付けの上限を過ぎていても Enter を送信するため、貼り付けとは別に持つ。止まったコマンドの検知だけが役目で、『ClaudeCodeへの貼り付けの上限』と同じ端末・同じ種類のコマンドのため、同じ 5 秒にする。`send-keys` のみの実測は 1,236 回の最大で 0.019 秒
+    unit: 秒（`paste-buffer` を終えてから、`send-keys Enter` を終えるまで。`paste-buffer` の時間切れでは、その後の `delete-buffer` を終えるまで）
+    rationale: 貼り付けの上限を過ぎていても Enter を送信するため、貼り付けとは別に持つ。止まったコマンドの検知だけが役目で、『ClaudeCodeへの貼り付けの上限』と同じ端末・同じ種類のコマンドのため、同じ 5 秒にする。`send-keys` のみの実測は 1,236 回の最大で 0.019 秒、`delete-buffer` は 1,000 回の最大で 0.012 秒
     measurement: 『ClaudeCodeへの貼り付けの上限』と同じ
     overflow: '上限を過ぎたら `entered: false` を返す。入力欄に残った通知は、次の入力か『動いていないセッションの見回り』が Enter のみで確定する'
     breakdown:
@@ -1098,5 +1098,37 @@ requirements:
     refs:
       - IF-1086-1#
       - ER-531-1#
+  - id: NFR-66
+    name: CLAUDE.md の検索の時間
+    english_name: claude_md_search_time
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    source: https://github.com/shuhei1101/mindstella/pull/1082
+    value: '0.5'
+    unit: 秒以下（適用される CLAUDE.md が 100 件での、一覧 1 回と本文 1 件の応答の時間）
+    rationale: 実際のワークスペースで適用される CLAUDE.md は 6 件で、取り込むファイルが増えた場合を含めて 100 件を想定する最大の件数にする。1 件 50 KB の 100 件を 50 フォルダに分け、参照・取り込みの検索・フォルダごとの `git ls-files` を 20 回計測した試作の最大は 0.14 秒、中央値は 0.09 秒だった（8 コアの WSL2。ロードアベレージ 約 13。2026-12-27）。最大に余裕 50% を加えた 0.21 秒を、応答の組み立てを含めて 0.5 秒に切り上げる
+    measurement: 適用される CLAUDE.md が 100 件のワークスペースを作り、常駐サーバーへ一覧と本文を 20 回ずつ要求し、応答を受け取るまでの時間の最大を求める
+    test_file: tests/nfr/test_claude_md_search_time.py
+    overflow: 件数では打ち切らず、全て検索してから返却する。応答が遅れるだけで、一覧は失わない
+    breakdown:
+      - part: 検索
+        value: 0.14 秒
+        notes: 100 件・50 フォルダの最大。10 件・8 フォルダでは 0.03 秒
+      - part: 余裕
+        value: 0.07 秒
+        notes: 規約『資源値の決め方』の既定の 50%
+      - part: 切り上げ
+        value: 0.29 秒
+        notes: 応答の組み立てと HTTP の分を含めて 0.5 秒にする
+    tests:
+      - name: test_claude_md_search_time
+        summary: 適用される CLAUDE.md が 100 件でも、一覧と本文を 0.5 秒以内に返却する
+        condition: 取り込みを含めて 100 件（1 件 50 KB、50 フォルダ、Git で管理。取り込み元を除く本文は `@` を含まない）の CLAUDE.md が適用されるワークスペース。一覧と本文を 20 回ずつ要求する
+        measurement: HTTP のクライアントで要求してから応答を受け取るまでの時間（`time.perf_counter`）
+        expected: 一覧も本文も、20 回の最大が 0.5 秒以下で、一覧の件数が 100 件
+    refs:
+      - IF-1082-1#
+      - IF-797-1#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal

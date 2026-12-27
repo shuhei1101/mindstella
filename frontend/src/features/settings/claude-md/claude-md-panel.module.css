@@ -1,0 +1,148 @@
+.header {
+  container-type: inline-size;
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  padding: rem(8px);
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+  flex: none;
+}
+
+/* ファイル名は見出しの半分の幅まで縮めない。操作の並びが収まらない場合は、操作の並びの中を横にスクロールさせる */
+.title {
+  margin: 0;
+  min-width: 0;
+  max-width: 50%;
+  flex: 1 0 auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+
+  &:focus-visible {
+    outline-style: none;
+  }
+}
+
+/* ファイルの種類のアイコン: 狭い幅ではファイル名に幅を譲る */
+.titleIcon {
+  width: rem(16px);
+  height: rem(16px);
+  flex: none;
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+}
+
+.headerActions {
+  display: flex;
+  margin-left: auto;
+  min-width: 0;
+  flex-shrink: 1;
+  align-items: center;
+  gap: rem(4px);
+  overflow-x: auto;
+}
+
+/* 全画面表示のボタン: パネルが窓いっぱいに出る幅では隠す */
+.fullToggle {
+  flex: none;
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+}
+
+.close {
+  flex: none;
+}
+
+.body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: rem(12px);
+}
+
+.error {
+  margin: 0 0 rem(12px);
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+
+  & .icon {
+    margin-top: rem(2px);
+    color: var(--mantine-color-error);
+  }
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: none;
+  flex-direction: column;
+  border-left-style: solid;
+  border-left-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    width: 100%!important;
+
+    &[data-raised] {
+      z-index: 40;
+    }
+  }
+
+  /* 左のパネル（前のとき z-index 35、後ろのとき 30）と重なり順を競う */
+  @mixin larger-than $mantine-breakpoint-lg {
+    &[data-layer="back"] {
+      z-index: 30;
+    }
+
+    &[data-layer="front"] {
+      z-index: 35;
+    }
+  }
+}
+
+/* 編集のボタン: 編集中はタブの選択の面 */
+.editToggle {
+  flex: none;
+
+  &[aria-pressed="true"] {
+    background-color: var(--mantine-color-tab-selected);
+
+    @mixin hover {
+      background-color: var(--mantine-color-default-hover);
+    }
+  }
+}
+
+/* 全画面: 窓の 90% の高さで、中身を縦に並べる */
+.fullContent {
+  display: flex;
+  height: 90%;
+  max-height: 90%;
+  flex-direction: column;
+  padding: 0;
+}

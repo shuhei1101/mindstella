@@ -90,7 +90,7 @@ constraints:
   constraint: 応答の終わりを待たずに入力する。応答は止まらない
   notes: 外部ライブラリ『claude-code』の `/mcp reconnect all`
 - item: 入力の仕方
-  constraint: 『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けの上限」と同じ貼り方で入力する（貼った後は、上限を過ぎていても Enter を送信する）。入力欄を空にするキーは送信しない
+  constraint: 『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けの上限」「貼り付けのバッファー」と同じ貼り方で入力する（貼った後は、上限を過ぎていても Enter を送信する）。入力欄を空にするキーは送信しない
   decided_by: NFR-489-1#requirements[ClaudeCodeへの貼り付けの上限]
 - item: 結果の取得元
   constraint: 入力した後、次の 2 つを交互に参照し、先に見つかった結果を使用する。(1) 入力欄の上の枠線の直前の行に出る通知（応答の途中）。(2) 会話の記録に、入力の後に追記された `<local-command-stdout>` の行（応答の途中でない）。ペインに残る過去の結果の行（`⎿` で始まる行）は使用しない
@@ -625,7 +625,7 @@ flows:
 
     <!-- /map -->
   expected:
-  - 応答が 502 で、`stage` が `paste`、`detail` に失敗した tmux のコマンドがある
+  - 応答が 502 で、`stage` が `paste`、`detail` に失敗した tmux のコマンドがあり、tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
   test: test_error_when_paste_fails
 refs:
 - IF-489-1#

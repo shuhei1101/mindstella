@@ -49,7 +49,6 @@ from kinds import (
 from readme import README_FILE, write_readme
 from tag_text import duplicate_tag_indexes
 from workspace_id import workspace_id_for
-from workspace_rule import LOCAL_RULE_TARGET, rule_write_path
 
 if TYPE_CHECKING:
     import threading
@@ -231,6 +230,16 @@ class Change:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TextWrite:
+    """記録のフォルダの外部にあるファイルに書き込む本文。"""
+
+    # 書き込むファイルの絶対パス（リンクを全て解決した値）
+    path: Path
+    # 書き込む本文（改行を変換しない）
+    text: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class BatchChange:
     """複数の種類の項目の並びと複数の本文とまとまりを、一緒に書き込む変更。"""
 
@@ -250,8 +259,8 @@ class BatchChange:
     threads: list[ThreadRecord] | None = None
     # 最後に書き込む `edits.yaml` の新規の中身。変えないときは None（まとめて保存が編集を空にする）
     edits: EditsFileRecord | None = None
-    # 一緒に書き込むワークスペースの直下の CLAUDE.local.md の本文。変えないときは None（まとめて保存がローカルルールの編集を当てる）
-    local_rule: str | None = None
+    # 一緒に書き込む CLAUDE.md の実体のパスと本文（まとめて保存が CLAUDE.md の編集を適用する）。同じパスは持たない
+    claude_md: list[TextWrite] = field(default_factory=list)
 
 
 def load_workspace(root: Path) -> Workspace:
@@ -946,15 +955,14 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     targets: list[tuple[Path, str]] = [
         (_body_path_of(records, body.name), body.text) for body in bodies.values()
     ]
+    body_paths = {path for path, _ in targets}
     targets.extend(
         (records / KINDS[kind].file, dump_yaml({"items": change.items[kind]})) for kind in kinds
     )
-    # 設定 → CLAUDE.local.md → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
+    # 設定 → CLAUDE.md → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
     if change.settings is not None:
         targets.append((records / SETTINGS_FILE, dump_yaml(change.settings)))
-    if change.local_rule is not None:
-        # リンクの場合は、リンクを残して向き先のファイルに書き込む
-        targets.append((rule_write_path(workspace.root, LOCAL_RULE_TARGET), change.local_rule))
+    targets.extend((file.path, file.text) for file in change.claude_md)
     if change.threads is not None:
         targets.append((records / THREADS_FILE, dump_yaml({"items": change.threads})))
     if change.history is not None:
@@ -973,7 +981,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     temps: list[Path] = []
     for path, text in targets:
         try:
-            if path.parent.name == BODY_DIR:
+            if path in body_paths:
                 path.parent.mkdir(exist_ok=True)
             temps.append(write_temp(path, text))
         except OSError as error:
@@ -1015,13 +1023,14 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
         removed_done.append(path)
     # 書き込んだ種類の YAML と設定は検証を済ませたので、次の読み込みで再検証しないよう記録する
     _remember_valid(
-        workspace.root, [(path, text) for path, text in targets if path.name in replaced_files]
+        workspace.root, [(path, text) for path, text in targets if path in {records / name for name in replaced_files}]
     )
-    kind_files = {KINDS[kind].file for kind in kinds}
+    # CLAUDE.md は、変更の検知が比べないため返却しない
+    returned = {*body_paths, *(records / KINDS[kind].file for kind in kinds)}
     written: dict[str, str | None] = {
         _written_name(records, path): text
         for path, text in targets
-        if path.name in kind_files or path.parent.name == BODY_DIR
+        if path in returned
     }
     for path in removed_done:
         written[_written_name(records, path)] = None

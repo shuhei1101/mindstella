@@ -100,6 +100,8 @@
   text-align: left;
   font-size: var(--mantine-font-size-sm);
 
+  /* 開けない向け先は、押せない文字で出す */
+  &:not(button),
   &:disabled {
     cursor: default;
   }

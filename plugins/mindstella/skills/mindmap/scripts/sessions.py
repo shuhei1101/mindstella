@@ -31,6 +31,7 @@ import read_point
 import resume
 import state
 import threads
+from claude_input import ENTER_DEADLINE_SEC, new_buffer_name
 from doc_completion import log_completion_skipped
 from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
@@ -103,9 +104,6 @@ _ALIVE_STATUSES = ("running", "stopping")
 
 # 追加の MCP を書き込む一時ファイルの名前（状態のフォルダのワークスペースのフォルダの下）
 _MCP_CONFIG_FILE = "mcp-config.json"
-
-# 貼り付けに使用する tmux のバッファの名前
-_PASTE_BUFFER = "mindstella-session"
 
 # .claude.json.lock フォルダの更新時刻がこの秒数より前なら取り残しとみなして削除する（claude-balancer と同じ値）
 TRUST_LOCK_STALE_SEC = 10.0
@@ -205,7 +203,9 @@ class ResponseCheck:
 class TmuxRunner:
     """利用者の既定のソケットの tmux を子プロセスで呼ぶ。"""
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = TMUX_TIMEOUT_SEC
+    ) -> tuple[int, str]:
         """引数の並びで tmux を呼び、終了コードと標準出力を返却する。
 
         常駐サーバーの `MINDSTELLA_*` は引き渡さない（このとき tmux のサーバーが立つと、ペインがその値を受け継ぐため）。
@@ -221,7 +221,7 @@ class TmuxRunner:
             input=stdin,
             env=env,
             capture_output=True,
-            timeout=TMUX_TIMEOUT_SEC,
+            timeout=timeout,
             check=False,
         )
         return completed.returncode, completed.stdout.decode("utf-8", errors="replace").strip()
@@ -1613,26 +1613,62 @@ def _paste_first_input(ctx: ResidentContext, session_id: str, pane: str) -> None
 
 def _paste(tmux: TmuxCommandRunner, pane: str, text: str) -> None:
     """tmux のモードを解除してから、文字列をブラケットペーストでペインへ貼り、Enter で確定する。"""
-    steps: list[tuple[list[str], bytes | None]] = [
-        # モードの途中は Enter が届かない（途中でなければ何も起きない）
-        (["copy-mode", "-q", "-t", pane], None),
-        (["load-buffer", "-b", _PASTE_BUFFER, "-"], text.encode("utf-8")),
-        (["paste-buffer", "-p", "-d", "-b", _PASTE_BUFFER, "-t", pane], None),
-        (["send-keys", "-t", pane, "Enter"], None),
-    ]
-    for args, stdin in steps:
+    # モードの途中は Enter が届かない（途中でなければ何も起きない）
+    _call_tmux(tmux, ["copy-mode", "-q", "-t", pane])
+    name = new_buffer_name()
+    timed_out = False
+    try:
+        _call_tmux(tmux, ["load-buffer", "-b", name, "-"], text.encode("utf-8"))
         try:
-            code, out = tmux.run(args, stdin)
-        except subprocess.TimeoutExpired as error:
+            _call_tmux(tmux, ["paste-buffer", "-p", "-d", "-b", name, "-t", pane])
+        except _TmuxTimeoutError:
             # 貼られた可能性がある: 確定されない文字列を残さないよう、Enter へ進む
-            if args[0] == "paste-buffer":
-                logger.warning("mindstella.session.paste_timeout", extra={"pane": pane})
-                continue
-            raise ApiError(502, "launch", f"tmux {args[0]} が時間内に終わりません") from error
-        if code != 0:
-            raise ApiError(
-                502, "launch", f"tmux {args[0]} が終了コード {code} で終わりました: {out}"
-            )
+            logger.warning("mindstella.session.paste_timeout", extra={"pane": pane})
+            timed_out = True
+    except ApiError:
+        _delete_buffer(tmux, name, timeout=ENTER_DEADLINE_SEC)
+        raise
+    started = time.monotonic()
+    try:
+        _call_tmux(tmux, ["send-keys", "-t", pane, "Enter"])
+    finally:
+        # 貼り付けが終わったかが分からない: 確定と合わせた上限までに、残ったバッファを削除する
+        if timed_out:
+            _delete_buffer(tmux, name, timeout=ENTER_DEADLINE_SEC - (time.monotonic() - started))
+
+
+class _TmuxTimeoutError(ApiError):
+    """tmux のコマンドが時間内に終わらない。"""
+
+
+def _call_tmux(tmux: TmuxCommandRunner, args: list[str], stdin: bytes | None = None) -> None:
+    """tmux のコマンドを呼び、失敗したら ApiError を送出する。"""
+    try:
+        code, out = tmux.run(args, stdin)
+    except subprocess.TimeoutExpired as error:
+        raise _TmuxTimeoutError(502, "launch", f"tmux {args[0]} が時間内に終わりません") from error
+    if code != 0:
+        raise ApiError(502, "launch", f"tmux {args[0]} が終了コード {code} で終わりました: {out}")
+
+
+def _delete_buffer(tmux: TmuxCommandRunner, name: str, *, timeout: float) -> None:
+    """貼り付けのバッファを削除する。削除できなければ記録し、結果を変えない。"""
+    reason = "残りの時間がありません"
+    if timeout > 0:
+        try:
+            code, _ = tmux.run(["delete-buffer", "-b", name], timeout=timeout)
+        except (subprocess.TimeoutExpired, OSError) as error:
+            reason = str(error)
+        else:
+            if code == 0:
+                return
+            reason = f"終了コード {code}"
+    logger.warning(
+        "mindstella.session.buffer_delete_failed buffer=%s reason=%s",
+        name,
+        reason,
+        extra={"buffer": name, "reason": reason},
+    )
 
 
 def _start_thread(body: Callable[[], object]) -> None:

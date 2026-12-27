@@ -54,16 +54,16 @@ components:
     unit_tests:
       - name: test_tab_order_list
         case: 正常
-        summary: 指定した順に行を並べ、「外部」の行はチェックを持たない
+        summary: 指定した順に行を並べ、「外部」「CLAUDE.md」の行はチェックを持たない
         condition: '`order` が会話ログを先頭にした並び、`visibleKinds` が全ての種類。タスクのチェックを押す'
         mock: なし
-        expected: 行の `data-tab-row` が `order` と同じ順。「外部」の行にチェックボックスが無く「資料と一緒に表示」がある。`onToggleKind` が `tasks` で 1 回呼ばれる
+        expected: 行の `data-tab-row` が `order` と同じ順。「外部」「CLAUDE.md」の行にチェックボックスが無く、「外部」に「資料と一緒に表示」、「CLAUDE.md」に部品設計の表示の文がある。`onToggleKind` が `tasks` で 1 回呼ばれる
       - name: test_tab_order_list_when_key
         case: 正常
         summary: つまみのキーで移し、読み上げる
         condition: '既定の並びで、`parametrize`: 資料のつまみで ↑ / 検討事項のつまみで ↓ / 会話ログのつまみで Home / 検討事項のつまみで End'
         mock: なし
-        expected: '`onOrderChange` が移した並びで 1 回呼ばれる。`role="status"` が「資料を 8 件中 1 番目に移動しました」 / 「検討事項を 8 件中 2 番目に移動しました」 / 「会話ログを 8 件中 1 番目に移動しました」 / 「検討事項を 8 件中 8 番目に移動しました」'
+        expected: '`onOrderChange` が移した並びで 1 回呼ばれる。`role="status"` が「資料を 9 件中 1 番目に移動しました」 / 「検討事項を 9 件中 2 番目に移動しました」 / 「会話ログを 9 件中 1 番目に移動しました」 / 「検討事項を 9 件中 9 番目に移動しました」'
       - name: test_tab_order_list_when_key_ignored
         case: 正常
         summary: 端の行と、並べ替え以外のキーでは変えない
@@ -94,4 +94,5 @@ notes:
     | `TabOrderList` | reorder・drag・並べ替え・並び順・つまみ | 『workspace-settings-screen』の `PathListField`（上へ・下へのボタンで行を移す表） | 別に新規作成する。`PathListField` は文字列を編集する表で、チェック・件数・つまみを持たない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO） |
     | ドラッグの追跡 | drag・pointer・useMove | `@mantine/hooks` の `useDrag` | 既存を使用する（q1 が YES） |
   ツールチップ: Mantine の `Tooltip` と `tipHidden` を削除し、つまみに `data-tooltip`（「ドラッグか ↑・↓ キーで並べ替え」）と `data-tooltip-side="top"` を付ける。ドラッグ中とタッチで出さない判定は『tooltips』が持つ。単体テスト `test_tab_order_list_when_tooltip`（全てのつまみが 2 つの属性を持つ）を追加する
+  チェックを持たないタブ: 種類でないタブ（`external`・`claude-md`）をファイルの中の定数 `FIXED_TABS` に持ち、チェックの代わりに出す文を対応させる。配る書き出しでは「CLAUDE.md」の行を出さず、並べ替えても `order` の中の位置は保つ。単体テスト `test_tab_order_list_when_embedded`（`isEmbedded` が真。「CLAUDE.md」の行が無く、読み上げの件数が 8 件中。`onOrderChange` の並びに `claude-md` が残る）を追加する
 visibility: internal

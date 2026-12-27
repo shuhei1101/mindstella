@@ -140,8 +140,10 @@ items:
     summary: "POST /w/{workspace}/api/threads/{id}/seen: 利用者が開いたスレッドの未読の書き込みを利用者の既読にする"
   - page: IF-489-29.yaml
     summary: "GET /w/{workspace}/api/edits: 保存待ちの編集をその場で読んで返す"
+  - page: IF-1082-1.yaml
+    summary: "GET /w/{workspace}/api/claude-md: 起動時に読み込まれる CLAUDE.md を検索し、適用範囲・パス・状態の一覧を返却する"
   - page: IF-797-1.yaml
-    summary: "GET /w/{workspace}/api/rules/{rule}: ローカルルール（ワークスペースの直下の CLAUDE.local.md）かワークスペースルール（直下の CLAUDE.md）の本文と状態をその場で参照して返却する"
+    summary: "GET /w/{workspace}/api/claude-md/{id}: 適用されている CLAUDE.md の一覧の 1 件の本文をその場で参照して返却する"
   - page: IF-489-30.yaml
     summary: "POST /w/{workspace}/api/edits: 項目と設定の編集 1 件を保存待ちに溜める（同じキーは書き換える）"
   - page: IF-489-28.yaml

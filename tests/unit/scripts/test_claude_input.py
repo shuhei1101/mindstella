@@ -8,10 +8,11 @@ import math
 import subprocess
 import threading
 import time
+import uuid
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -456,20 +457,15 @@ def test_enter_when_turn_prompt(
 
 
 def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
-    """同じペインには同じ入力の鍵、別のペインには別の入力の鍵を引き渡し、貼り付けの鍵は 1 本（正常系）。"""
+    """同じペインには同じ入力の鍵、別のペインには別の入力の鍵を引き渡す（正常系）。"""
     # 準備
-    passed: list[tuple[threading.Lock | None, threading.Lock]] = []
+    passed: list[threading.Lock | None] = []
 
     def _enter_to_claude(
-        _target: object,
-        _plan: object,
-        *,
-        pane_lock: threading.Lock | None,
-        paste_lock: threading.Lock,
-        **_kwargs: object,
+        _target: object, _plan: object, *, pane_lock: threading.Lock | None, **_kwargs: object
     ) -> InputOutcome:
         """引き渡された鍵を記録して unconfirmed を返却する。"""
-        passed.append((pane_lock, paste_lock))
+        passed.append(pane_lock)
         return "unconfirmed"
 
     monkeypatch.setattr(claude_input, "enter_to_claude", _enter_to_claude)
@@ -482,12 +478,11 @@ def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
     for root in roots:
         targets.enter(root, 1)
     # 検証
-    (lock_a, paste_a), (lock_b, paste_b), (lock_c, paste_c) = passed
+    lock_a, lock_b, lock_c = passed
     assert lock_a is not None
     assert lock_a is lock_b
     assert lock_c is not None
     assert lock_c is not lock_a
-    assert paste_a is paste_b is paste_c
 
 
 def test_parse_session() -> None:
@@ -861,24 +856,29 @@ def test_find_delivery_when_not_found(
     assert result is False
 
 
-def test_paste_to_pane(tmp_path: Path) -> None:
+def test_new_buffer_name() -> None:
+    """呼ぶたびに違う名前を返却する（正常系）。"""
+    # 実行
+    names = [claude_input.new_buffer_name(), claude_input.new_buffer_name()]
+    # 検証
+    assert [name.startswith("mindstella-") for name in names] == [True, True]
+    assert names[0] != names[1]
+
+
+def test_paste_to_pane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """3 つのコマンドを順に呼ぶ（正常系）。"""
     # 準備
     run = _Runner()
+    monkeypatch.setattr(uuid, "uuid4", lambda: "u1")
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path),
-        "x",
-        deadline=DEADLINE,
-        paste_lock=threading.Lock(),
-        run=run.binary,
-        clock=lambda: CLOCK_BEFORE,
+        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=lambda: CLOCK_BEFORE
     )
     # 検証
     assert result is None
     assert run.commands == [
-        ["tmux", "-S", "/s", "load-buffer", "-b", "mindstella-input", "-"],
-        ["tmux", "-S", "/s", "paste-buffer", "-p", "-d", "-b", "mindstella-input", "-t", "%3"],
+        ["tmux", "-S", "/s", "load-buffer", "-b", "mindstella-u1", "-"],
+        ["tmux", "-S", "/s", "paste-buffer", "-p", "-d", "-b", "mindstella-u1", "-t", "%3"],
         ["tmux", "-S", "/s", "send-keys", "-t", "%3", "Enter"],
     ]
     assert run.kwargs[0]["input"] == b"x"
@@ -890,21 +890,21 @@ def test_paste_to_pane(tmp_path: Path) -> None:
         pytest.param(
             {"paste-buffer": 1},
             CLOCK_BEFORE,
-            ["load-buffer", "paste-buffer"],
+            ["load-buffer", "paste-buffer", "delete-buffer"],
             "paste-buffer",
             id="exit_code",
         ),
         pytest.param(
             {"load-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)},
             CLOCK_BEFORE,
-            ["load-buffer"],
+            ["load-buffer", "delete-buffer"],
             "時間内に終わらない",
             id="timeout",
         ),
         pytest.param(
             {"load-buffer": OSError("tmux が無い")},
             CLOCK_BEFORE,
-            ["load-buffer"],
+            ["load-buffer", "delete-buffer"],
             "load-buffer",
             id="os_error",
         ),
@@ -923,73 +923,128 @@ def test_paste_to_pane_when_failed(
     run = _Runner(outcomes=outcomes)
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path),
-        "x",
-        deadline=DEADLINE,
-        paste_lock=threading.Lock(),
-        run=run.binary,
-        clock=lambda: clock_now,
+        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=lambda: clock_now
     )
     # 検証
     assert result is not None
     assert expected_reason in result
     assert run.tmux_subcommands() == expected_called
+    # 読み込みから削除までの、バッファの名前（`-b` の次の引数）が同じ
+    assert len({command[command.index("-b") + 1] for command in run.commands}) == min(len(expected_called), 1)
 
 
 @pytest.mark.parametrize(
-    "outcomes",
+    ("outcomes", "expected_called"),
     [
-        pytest.param({}, id="deadline_passed"),
+        pytest.param({}, ["load-buffer", "paste-buffer", "send-keys"], id="deadline_passed"),
         pytest.param(
-            {"paste-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)}, id="paste_timeout"
+            {"paste-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)},
+            ["load-buffer", "paste-buffer", "send-keys", "delete-buffer"],
+            id="paste_timeout",
         ),
     ],
 )
 def test_paste_to_pane_when_deadline_passed_after_paste(
-    tmp_path: Path, outcomes: dict[str, int | Exception]
+    tmp_path: Path, outcomes: dict[str, int | Exception], expected_called: list[str]
 ) -> None:
     """貼った後に上限を過ぎても Enter を送信する（正常系）。"""
     # 準備
     fake = _FakeTime()
 
     def _on_call(command: list[str]) -> None:
-        """`paste-buffer` を受けたら、打ち切りの時刻を過ぎる。"""
+        """`paste-buffer` を受けたら打ち切りの時刻を過ぎ、`send-keys` を受けたら 0.5 秒進める。"""
         if command[3] == "paste-buffer":
             fake.now = CLOCK_AFTER
+        if command[3] == "send-keys":
+            fake.now += 0.5
 
     run = _Runner(outcomes=outcomes, on_call=_on_call)
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path),
-        "x",
-        deadline=DEADLINE,
-        paste_lock=threading.Lock(),
-        run=run.binary,
-        clock=fake.clock,
+        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=fake.clock
     )
     # 検証
     assert result is None
-    assert run.tmux_subcommands() == ["load-buffer", "paste-buffer", "send-keys"]
+    assert run.tmux_subcommands() == expected_called
     assert run.kwargs_of("send-keys")["timeout"] == claude_input.ENTER_DEADLINE_SEC
+    assert [kwargs["timeout"] for kwargs in run.kwargs[3:]] == [
+        pytest.approx(claude_input.ENTER_DEADLINE_SEC - 0.5) for _ in expected_called[3:]
+    ]
 
 
-def test_paste_to_pane_lock(tmp_path: Path) -> None:
-    """Enter の送信では貼り付けの鍵を持たない（正常系）。"""
+@pytest.mark.parametrize(
+    ("deleted", "enter_seconds", "expected_deletes"),
+    [
+        pytest.param(1, 0.0, 1, id="exit_code"),
+        pytest.param(subprocess.TimeoutExpired(cmd="tmux", timeout=0.1), 0.0, 1, id="timeout"),
+        pytest.param(OSError("tmux が無い"), 0.0, 1, id="os_error"),
+        pytest.param(0, 100.0, 0, id="no_time_left"),
+    ],
+)
+def test_paste_to_pane_when_delete_failed(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    deleted: int | Exception,
+    enter_seconds: float,
+    expected_deletes: int,
+) -> None:
+    """バッファの削除の失敗は結果を変えない（異常系）。"""
     # 準備
-    paste_lock = threading.Lock()
-    held: list[tuple[str, bool]] = []
-    run = _Runner(on_call=lambda command: held.append((command[3], paste_lock.locked())))
-    # 実行
-    claude_input.paste_to_pane(
-        _target(tmp_path),
-        "x",
-        deadline=DEADLINE,
-        paste_lock=paste_lock,
-        run=run.binary,
-        clock=lambda: CLOCK_BEFORE,
+    fake = _FakeTime()
+
+    def _on_call(command: list[str]) -> None:
+        """`send-keys` を受けたら、送信に掛かった秒だけ進める。"""
+        if command[3] == "send-keys":
+            fake.now += enter_seconds
+
+    run = _Runner(
+        outcomes={"paste-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1), "delete-buffer": deleted},
+        on_call=_on_call,
     )
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        result = claude_input.paste_to_pane(
+            _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=fake.clock
+        )
     # 検証
-    assert held == [("load-buffer", True), ("paste-buffer", True), ("send-keys", False)]
+    assert result is None
+    assert run.tmux_subcommands().count("delete-buffer") == expected_deletes
+    assert len([record for record in caplog.records if "バッファを削除" in record.getMessage()]) == 1
+
+
+def test_paste_to_pane_when_concurrent(tmp_path: Path) -> None:
+    """同時の貼り付けでも、それぞれの文字列を貼る（正常系）。"""
+    # 準備
+    loaded = threading.Barrier(2, timeout=5)
+    buffers: dict[str, bytes] = {}
+    pasted: dict[str, bytes] = {}
+    results: list[str | None] = []
+
+    def _run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        """名前ごとの中身を保持し、2 つの `load-buffer` が終わるまで `paste-buffer` を待たせる。"""
+        if command[3] == "load-buffer":
+            buffers[command[5]] = cast("bytes", kwargs["input"])
+        if command[3] == "paste-buffer":
+            loaded.wait()
+            pasted[command[-1]] = buffers[command[command.index("-b") + 1]]
+        return subprocess.CompletedProcess(command, 0, b"", b"")
+
+    def _paste(pane: str, text: str) -> None:
+        """1 つのペインへ貼る。"""
+        target = replace(_target(tmp_path), pane=pane)
+        results.append(
+            claude_input.paste_to_pane(target, text, deadline=DEADLINE, run=_run, clock=lambda: CLOCK_BEFORE)
+        )
+
+    pastes = [threading.Thread(target=_paste, args=args) for args in (("%3", "a"), ("%5", "b"))]
+    # 実行
+    for thread in pastes:
+        thread.start()
+    for thread in pastes:
+        thread.join(timeout=10)
+    # 検証
+    assert results == [None, None]
+    assert pasted == {"%3": b"a", "%5": b"b"}
 
 
 @pytest.mark.parametrize(
@@ -1161,7 +1216,6 @@ def _enter(
     *,
     text: str = INPUT_TEXT_2,
     pane_lock: threading.Lock | None = None,
-    paste_lock: threading.Lock | None = None,
     sleep: Callable[[float], None] | None = None,
     on_judged: Callable[[BoxState], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
@@ -1172,7 +1226,6 @@ def _enter(
         target,
         _plan(text),
         pane_lock=pane_lock or threading.Lock(),
-        paste_lock=paste_lock or threading.Lock(),
         paste_timeout=PASTE_TIMEOUT,
         on_judged=on_judged,
         on_entering=on_entering,
@@ -1274,23 +1327,13 @@ def test_enter_to_claude_when_not_delivered(
     # 準備
     run = _Runner()
     fake = _FakeTime()
-    paste_lock = threading.Lock()
-    held_while_sleeping: list[bool] = []
-
-    def _sleep(seconds: float) -> None:
-        """待つたびに貼り付けの鍵を持っているかを記録し、時刻を進める。"""
-        held_while_sleeping.append(paste_lock.locked())
-        fake.sleep(seconds)
-
     caplog.set_level(logging.WARNING)
     # 実行
-    result = _enter(_target(tmp_path), run, fake, paste_lock=paste_lock, sleep=_sleep)
+    result = _enter(_target(tmp_path), run, fake)
     # 検証
     assert result == "unconfirmed"
     assert sum(fake.sleeps) <= claude_input.CONFIRM_DEADLINE_SEC
     assert "WARNING" in caplog.text
-    assert held_while_sleeping
-    assert not any(held_while_sleeping)
 
 
 def test_enter_to_claude_when_paste_slow(tmp_path: Path) -> None:
@@ -1316,7 +1359,6 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
     # 準備（ペインで直に Claude Code を動かした宛先にして、1 回の入力の呼び出しを 6 つにする）
     target = _target(tmp_path)
     pane_lock = threading.Lock()
-    paste_lock = threading.Lock()
     fake = _FakeTime()
     owners: list[int] = []
     first_call_started = threading.Event()
@@ -1337,10 +1379,10 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
         """先の入力が始まった後に入力する。"""
         first_call_started.wait(timeout=5)
         second_about_to_call.set()
-        _enter(target, run, fake, pane_lock=pane_lock, paste_lock=paste_lock)
+        _enter(target, run, fake, pane_lock=pane_lock)
 
     threads = [
-        threading.Thread(target=lambda: _enter(target, run, fake, pane_lock=pane_lock, paste_lock=paste_lock)),
+        threading.Thread(target=lambda: _enter(target, run, fake, pane_lock=pane_lock)),
         threading.Thread(target=_second),
     ]
     # 実行
@@ -1436,7 +1478,6 @@ def test_enter_to_claude_when_plan_changed(tmp_path: Path) -> None:
                 _target(tmp_path),
                 _changed_plan,
                 pane_lock=pane_lock,
-                paste_lock=threading.Lock(),
                 paste_timeout=PASTE_TIMEOUT,
                 run=run,
             )

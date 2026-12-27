@@ -19,6 +19,7 @@ import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { persistedRecording } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
+import { CLAUDE_MD_FILES } from "@/testing/msw/claude-md";
 import { stubEdits, stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -26,6 +27,13 @@ import { renderRoute } from "@/testing/render";
 
 import shellClasses from "@/app/preview-shell.module.css";
 import minimapClasses from "@/shared/components/diff-minimap.module.css";
+
+/** 上のフォルダの CLAUDE.md（一覧の `id` は `video`）の向け先と、保存待ちの編集 */
+const VIDEO_TARGET = CLAUDE_MD_FILES.find((file) => file.id === "video")?.target ?? "";
+const CLAUDE_MD_EDIT = { id: "E-1", target: VIDEO_TARGET, op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" };
+
+/** CLAUDE.md のペインの読み上げの名前 */
+const PANE = "CLAUDE.md のペイン";
 
 // ボードは mdmark の `<mdmark-view>` で描く
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
@@ -63,6 +71,20 @@ const enableVoice = (): void => {
 const clickCard = async (id: string): Promise<void> => {
   await waitFor(() => { expect(document.querySelector(`[data-card="${id}"]`)).not.toBeNull(); });
   await userEvent.click(document.querySelector<HTMLElement>(`[data-card="${id}"]`) as HTMLElement);
+};
+
+/** 「CLAUDE.md」タブの一覧の行 */
+const claudeMdRow = async (id: string): Promise<HTMLElement> =>
+  waitFor(() => {
+    const row = document.querySelector<HTMLElement>(`[data-claude-md="${id}"]`);
+    if (row === null) throw new Error("一覧の行が無い");
+    return row;
+  });
+
+/** 「CLAUDE.md」タブを開き、一覧の行を押す */
+const openClaudeMd = async (id: string): Promise<void> => {
+  await userEvent.click(within(await screen.findByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /^CLAUDE\.md/ }));
+  await userEvent.click(await claudeMdRow(id));
 };
 
 describe("PreviewShell", () => {
@@ -327,9 +349,9 @@ describe("PreviewShell", () => {
 
   // タブを既定か上書きの順に並べる（正常系）
   test.each([
-    { name: "default", prefs: {}, expected: ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"] },
-    { name: "override", prefs: { tabOrder: ["logs", "external"] }, expected: ["overview", "logs", "external", "decisions", "docs", "tasks", "research", "terms", "notes"] },
-    { name: "docs_hidden", prefs: { tabOrder: ["logs", "external"], kinds: ["decisions", "tasks", "research", "terms", "notes", "logs"] }, expected: ["overview", "logs", "decisions", "tasks", "research", "terms", "notes"] },
+    { name: "default", prefs: {}, expected: ["overview", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"] },
+    { name: "override", prefs: { tabOrder: ["logs", "external"] }, expected: ["overview", "logs", "external", "decisions", "docs", "claude-md", "tasks", "research", "terms", "notes"] },
+    { name: "docs_hidden", prefs: { tabOrder: ["logs", "external"], kinds: ["decisions", "tasks", "research", "terms", "notes", "logs"] }, expected: ["overview", "logs", "decisions", "claude-md", "tasks", "research", "terms", "notes"] },
   ] satisfies { name: string; prefs: Partial<Prefs>; expected: string[] }[])("preview_shell_when_tab_order ($name)", async ({ prefs, expected }) => {
     // 準備
     writePrefs(prefs);
@@ -735,12 +757,12 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
 
-  /** D-1 と 2 つのルールへのレビュー中の書き込みを返却する */
+  /** D-1 と 2 つの CLAUDE.md へのレビュー中の書き込みを返却する */
   const stubReviewItems = (): void => {
     const created = "2026-11-01T00:01:00+00:00";
     const items = [
       { id: "C-1", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "確認: ", created },
-      { id: "C-2", thread: null, target: "workspace-rule", target_title: "CLAUDE.md", loc: null, body: "表の列: ", created },
+      { id: "C-2", thread: null, target: VIDEO_TARGET, target_title: "CLAUDE.md", loc: null, body: "表の列: ", created },
       { id: "C-3", thread: null, target: "local-rule", target_title: "CLAUDE.local.md", loc: null, body: "図の向き: ", created },
     ];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
@@ -762,13 +784,13 @@ describe("PreviewShell", () => {
   };
   const D1_LABEL = "D-1 へのコメント";
   const LOCAL_LABEL = "CLAUDE.local.md へのコメント";
-  const WORKSPACE_LABEL = "CLAUDE.md へのコメント";
+  const VIDEO_LABEL = "CLAUDE.md へのコメント";
   const DETAIL = { role: "complementary" as const, name: "詳細" };
-  const RULE = { role: "complementary" as const, name: "ルール" };
-  /** 開いているルールのペインを閉じて、ローカルルールのペインを開く */
+  const RULE = { role: "complementary" as const, name: PANE };
+  /** 開いている CLAUDE.md のペインを閉じて、CLAUDE.local.md のペインを開く */
   const openLocalRule = async (): Promise<void> => {
-    await press("ルールを閉じる")();
-    await press("ローカルルール（CLAUDE.local.md）")();
+    await press("CLAUDE.md を閉じる")();
+    await openClaudeMd("local");
     await screen.findByRole("heading", { name: "CLAUDE.local.md" });
   };
 
@@ -777,9 +799,9 @@ describe("PreviewShell", () => {
     { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: press("詳細を閉じる"), rule: null },
     { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, leave: press("元の大きさに戻す"), rule: null },
     { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: () => clickCard("D-3"), rule: null },
-    { name: "local_rule", path: "/?rule=local", before: () => Promise.resolve(), screenOf: RULE, label: LOCAL_LABEL, leave: press("ルールを閉じる"), rule: "local" },
-    { name: "workspace_rule", path: "/?rule=workspace", before: () => Promise.resolve(), screenOf: RULE, label: WORKSPACE_LABEL, leave: openLocalRule, rule: "workspace" },
-    { name: "rule_full", path: "/?rule=workspace", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: WORKSPACE_LABEL, leave: press("元の大きさに戻す"), rule: "workspace" },
+    { name: "local_rule", path: "/?rule=local", before: () => Promise.resolve(), screenOf: RULE, label: LOCAL_LABEL, leave: press("CLAUDE.local.md を閉じる"), rule: "local" },
+    { name: "ancestor_rule", path: "/?rule=video", before: () => Promise.resolve(), screenOf: RULE, label: VIDEO_LABEL, leave: openLocalRule, rule: "video" },
+    { name: "rule_full", path: "/?rule=video", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: VIDEO_LABEL, leave: press("元の大きさに戻す"), rule: "video" },
   ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, leave, rule }) => {
     // 準備
     enableVoice();
@@ -814,48 +836,111 @@ describe("PreviewShell", () => {
     await waitFor(() => { expect(within(panel).getByRole("button", { name: "挿入" })).toHaveFocus(); });
   });
 
-  // ボタンでローカルルールのペインを開閉し、保存待ちのパネルのローカルルールの行で開く（正常系）
-  test("preview_shell_when_rule", async () => {
+  // URL と保存待ちのパネルの行から、CLAUDE.md のペインを開く（正常系）
+  test.each([
+    { name: "local", path: "/?tab=tasks&rule=local", heading: "CLAUDE.local.md", rule: "local", fromPending: false },
+    { name: "ancestor", path: "/?tab=tasks&rule=video", heading: "CLAUDE.md", rule: "video", fromPending: false },
+    { name: "pending", path: "/?tab=tasks&panel=pending", heading: "CLAUDE.md", rule: "video", fromPending: true },
+  ])("preview_shell_when_rule ($name)", async ({ path, heading, rule, fromPending }) => {
     // 準備
-    stubEdits([{ id: "E-1", target: "local-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
+    stubEdits([CLAUDE_MD_EDIT]);
+    // 実行
+    renderRoute(path);
+    if (fromPending) await press("上のフォルダ「video_creation/CLAUDE.md」を開く")();
+    // 検証
+    expect(await within(await screen.findByRole("complementary", { name: PANE })).findByRole("heading", { name: heading, level: 2 })).toBeInTheDocument();
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe(rule); });
+    expect(new URLSearchParams(window.location.search).has("panel")).toBe(false);
+  });
+
+  // 「CLAUDE.md」タブの一覧の行を押すと、そのペインを開く（正常系）
+  test("preview_shell_when_claude_md_tab", async () => {
+    // 準備
+    renderRoute("/?tab=claude-md");
+    // 実行
+    await userEvent.click(await claudeMdRow("video"));
+    // 検証
+    expect(await screen.findByRole("complementary", { name: PANE })).toBeInTheDocument();
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("video"); });
+    expect(await claudeMdRow("video")).toHaveAttribute("aria-current", "true");
+  });
+
+  // 「CLAUDE.md」のタブに、保存待ちの編集のマーカーを出す（正常系）
+  test.each([
+    { name: "none", edits: [], blocked: [], mark: undefined },
+    { name: "pending", edits: [CLAUDE_MD_EDIT], blocked: [], mark: "pending" },
+    { name: "blocked", edits: [CLAUDE_MD_EDIT], blocked: [{ id: "E-1", reason: "changed" as const, detail: "書き換わっています", refs: [] }], mark: "blocked" },
+  ])("preview_shell_when_claude_md_tab_pending ($name)", async ({ edits, blocked, mark }) => {
+    // 準備
+    stubEdits(edits);
+    useEditSessionStore.setState({ blocked });
+    // 実行
     renderRoute("/?tab=tasks");
-    const button = await screen.findByRole("button", { name: "ローカルルール（CLAUDE.local.md・保存待ちの編集あり）" });
-    // 実行
-    await userEvent.click(button);
     // 検証
-    expect(await screen.findByRole("complementary", { name: "ルール" })).toBeInTheDocument();
-    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("local"); });
-    // 実行（閉じる）
-    await userEvent.click(button);
-    // 検証
-    await waitFor(() => { expect(screen.queryByRole("complementary", { name: "ルール" })).toBeNull(); });
-    // 実行（保存待ちのパネルの行で開く）
-    await userEvent.click(screen.getByRole("button", { name: /^保存待ち（1 件/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.local.md」を開く" }));
-    // 検証
-    expect(await screen.findByRole("heading", { name: "CLAUDE.local.md" })).toBeInTheDocument();
+    await waitFor(() => { expect(document.querySelector('[data-tab="claude-md"]')).toHaveTextContent("6"); });
+    await waitFor(() => { expect(document.querySelector<HTMLElement>('[data-tab="claude-md"] [data-kind]')?.dataset["kind"]).toBe(mark); });
+    useEditSessionStore.setState({ blocked: [] });
   });
 
-  // ワークスペースルールを開いている間のボタンは、ローカルルールに替える（正常系）
-  test("preview_shell_when_rule (workspace)", async () => {
+  // 配る書き出しでは、「CLAUDE.md」のタブとペインを出さない（正常系）
+  test("preview_shell_when_claude_md_embedded", async () => {
     // 準備
-    renderRoute("/?tab=tasks&rule=workspace");
-    await screen.findByRole("heading", { name: "CLAUDE.md" });
-    const button = screen.getByRole("button", { name: "ローカルルール（CLAUDE.local.md）" });
-    const before = window.history.length;
-    expect(button).toHaveAttribute("aria-expanded", "false");
+    const element = document.createElement("script");
+    element.type = "application/json";
+    element.id = "mindmap-data";
+    element.textContent = JSON.stringify(RECORDS);
+    document.body.append(element);
     // 実行
-    await userEvent.click(button);
+    renderRoute("/?tab=claude-md&rule=local");
     // 検証
-    expect(await screen.findByRole("heading", { name: "CLAUDE.local.md" })).toBeInTheDocument();
-    expect(new URLSearchParams(window.location.search).get("rule")).toBe("local");
-    expect(window.history.length).toBe(before + 1);
+    const bar = await screen.findByRole("navigation", { name: "項目の種類" });
+    await waitFor(() => { expect(bar.querySelector('[data-tab="overview"]')).toHaveAttribute("aria-current", "page"); });
+    expect(bar.querySelector('[data-tab="claude-md"]')).toBeNull();
+    expect(screen.queryByRole("complementary", { name: PANE })).toBeNull();
   });
 
-  // ルールへ向けたスレッドの向けた先を押すと、そのルールのペインを開く（正常系）
+  // 一覧を取得できない間は、録音を残して「CLAUDE.md」タブを開く（異常系）
+  test.each([
+    { name: "comment", recording: { key: `${VIDEO_TARGET}#`, destination: { target: VIDEO_TARGET, loc: null }, label: "CLAUDE.md へのコメント" } },
+    { name: "edit", recording: { key: "review:C-2", destination: { review: "C-2", thread: null, target: VIDEO_TARGET }, label: "CLAUDE.md へのコメントの修正" } },
+  ])("preview_shell_when_voice_claude_md_list_failed ($name)", async ({ recording }) => {
+    // 準備
+    enableVoice();
+    stubReviewItems();
+    persist.listPersisted.mockResolvedValue([{ recording: persistedRecording(recording), release: vi.fn() }]);
+    let failing = true;
+    server.use(
+      http.get("*/api/claude-md", () =>
+        failing
+          ? HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "読み込めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })
+          : HttpResponse.json({ files: CLAUDE_MD_FILES }),
+      ),
+    );
+    renderRoute("/?tab=tasks");
+    // 実行（一覧を取得できない間）
+    await press("入力欄を開く")();
+    // 検証
+    const retry = await screen.findByRole("button", { name: "再試行" });
+    await waitFor(() => { expect(retry).toHaveFocus(); });
+    expect(new URLSearchParams(window.location.search).get("tab")).toBe("claude-md");
+    expect(screen.getByRole("button", { name: "入力欄を開く" })).toBeInTheDocument();
+    expect(persist.removePersisted).not.toHaveBeenCalled();
+    // 実行（一覧を取得した後）
+    failing = false;
+    await userEvent.click(retry);
+    await claudeMdRow("video");
+    await press("入力欄を開く")();
+    // 検証
+    const pane = await screen.findByRole("complementary", { name: PANE });
+    expect(new URLSearchParams(window.location.search).get("rule")).toBe("video");
+    expect(await commentsTab(pane)).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => { expect(within(pane).getByRole("button", { name: "挿入" })).toHaveFocus(); });
+  });
+
+  // CLAUDE.md へ向けたスレッドの向けた先を押すと、そのペインを開く（正常系）
   test.each([
     { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
-    { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
+    { target: VIDEO_TARGET, file: "CLAUDE.md", rule: "video" },
   ])("preview_shell_when_rule_target ($target)", async ({ target, file, rule }) => {
     // 準備
     const threads = {
@@ -867,9 +952,10 @@ describe("PreviewShell", () => {
     renderRoute("/?tab=decisions&id=D-1&panel=comments&thread=TH-7");
     await screen.findByText("表を 3 列にしました");
     // 実行
-    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^${file}`) }));
+    await waitFor(() => { expect(screen.getByRole("button", { name: new RegExp(`^${file}`) })).toBeEnabled(); });
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${file}`) }));
     // 検証
-    expect(await screen.findByRole("heading", { name: file })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: file, level: 2 })).toBeInTheDocument();
     await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe(rule); });
     expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
   });
@@ -1018,21 +1104,21 @@ describe("PreviewShell Esc", () => {
     await waitFor(() => { expect(search().has("panel")).toBe(false); });
   });
 
-  // ルールのペインは Esc で閉じない（正常系）
+  // CLAUDE.md のペインは Esc で閉じない（正常系）
   test.each([
     { name: "only", panel: "" },
     { name: "display", panel: "&panel=display" },
   ])("preview_shell_when_escape_workspace_rule ($name)", async ({ panel }) => {
     // 準備
     renderRoute(`/?tab=tasks&rule=local${panel}`);
-    await screen.findByRole("complementary", { name: "ルール" });
+    await screen.findByRole("complementary", { name: PANE });
     if (panel !== "") await screen.findByRole("dialog", { name: "表示の設定" });
     // 実行
     await press();
     // 検証
     await waitFor(() => { expect(search().has("panel")).toBe(false); });
     expect(search().get("rule")).toBe("local");
-    expect(screen.getByRole("complementary", { name: "ルール" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: PANE })).toBeInTheDocument();
   });
 });
 
@@ -1214,16 +1300,20 @@ describe("PreviewShell focus", () => {
   const stubRuleThread = (): void => {
     server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD, RULE_THREAD] })));
   };
-  const rulePane = (): HTMLElement => screen.getByRole("complementary", { name: "ルール" });
+  const rulePane = (): HTMLElement => screen.getByRole("complementary", { name: PANE });
   const ruleTarget = (): HTMLElement => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("button", { name: /^CLAUDE\.local\.md/ });
   const pressRuleTarget = async (): Promise<void> => {
     await waitFor(() => { expect(ruleTarget()).toBeInTheDocument(); });
     await userEvent.click(ruleTarget());
-    await screen.findByRole("complementary", { name: "ルール" });
+    await screen.findByRole("complementary", { name: PANE });
   };
-  const RULE_BUTTON = "ローカルルール（CLAUDE.local.md）";
+  /** 「CLAUDE.md」タブの一覧の CLAUDE.local.md の行 */
+  const LOCAL_ROW = '[data-claude-md="local"]';
+  const localRow = (): HTMLElement => document.querySelector<HTMLElement>(LOCAL_ROW) ?? document.body;
+  const claudeMdTab = (): HTMLElement => document.querySelector<HTMLElement>('[data-tab="claude-md"]') ?? document.body;
+  const CLAUDE_MD_TAB = "/?tab=claude-md";
 
-  // コメントの一覧から開いたルールのペインのみを前に出す（正常系）
+  // コメントの一覧から開いた CLAUDE.md のペインのみを前に出す（正常系）
   test.each<{ name: string; steps: (() => Promise<void>)[]; raised: boolean }>([
     { name: "thread", steps: [], raised: true },
     {
@@ -1239,7 +1329,7 @@ describe("PreviewShell focus", () => {
       ],
       raised: true,
     },
-    { name: "reopened", steps: [() => press(RULE_BUTTON), () => press(RULE_BUTTON)], raised: false },
+    { name: "reopened", steps: [() => press("CLAUDE.local.md を閉じる"), () => openClaudeMd("local")], raised: false },
   ])("preview_shell_when_rule_from_comments ($name)", async ({ steps, raised }) => {
     // 準備
     stubRuleThread();
@@ -1248,23 +1338,29 @@ describe("PreviewShell focus", () => {
     await pressRuleTarget();
     for (const step of steps) await step();
     // 検証
-    const pane = await screen.findByRole("complementary", { name: "ルール" });
+    const pane = await screen.findByRole("complementary", { name: PANE });
     await waitFor(() => { expect(pane.hasAttribute("data-raised")).toBe(raised); });
     expect(screen.getByRole("dialog", { name: "コメント" }).getAttribute("aria-modal")).toBe(raised ? "false" : "true");
   });
 
-  // ルールのペインを閉じた後に、開いた場所へフォーカスを移す（正常系）
+  // CLAUDE.md のペインを閉じた後に、開いた場所へフォーカスを移す（正常系）
   test.each<{ name: string; path: string; steps: (() => Promise<void>)[]; close?: () => Promise<void>; focused: () => HTMLElement }>([
-    { name: "button", path: TABLE, steps: [() => press(RULE_BUTTON)], focused: () => screen.getByRole("button", { name: RULE_BUTTON }) },
+    { name: "row", path: CLAUDE_MD_TAB, steps: [() => openClaudeMd("local")], focused: localRow },
+    {
+      name: "other_tab",
+      path: CLAUDE_MD_TAB,
+      steps: [() => openClaudeMd("local"), async () => { await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /^タスク/ })); }],
+      focused: claudeMdTab,
+    },
     {
       name: "navigated",
-      path: TABLE,
-      steps: [() => press(RULE_BUTTON), async () => { await waitFor(() => { expect(rulePane()).toContainElement(document.activeElement as HTMLElement); }); }],
+      path: CLAUDE_MD_TAB,
+      steps: [() => openClaudeMd("local"), async () => { await waitFor(() => { expect(rulePane()).toContainElement(document.activeElement as HTMLElement); }); }],
       close: () => {
         act(() => { window.history.back(); });
         return Promise.resolve();
       },
-      focused: () => screen.getByRole("button", { name: RULE_BUTTON }),
+      focused: localRow,
     },
     { name: "thread", path: RULE_OPEN, steps: [pressRuleTarget], focused: ruleTarget },
     {
@@ -1280,7 +1376,7 @@ describe("PreviewShell focus", () => {
       ],
       focused: () => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("heading", { name: "コメント" }),
     },
-    { name: "thread_closed", path: RULE_OPEN, steps: [pressRuleTarget, () => press("コメントの一覧を閉じる")], focused: () => screen.getByRole("button", { name: RULE_BUTTON }) },
+    { name: "thread_closed", path: RULE_OPEN, steps: [pressRuleTarget, () => press("コメントの一覧を閉じる")], focused: claudeMdTab },
   ])("preview_shell_when_rule_closed_focus ($name)", async ({ path, steps, close, focused }) => {
     // 準備
     stubRuleThread();
@@ -1288,10 +1384,10 @@ describe("PreviewShell focus", () => {
     const disconnect = connectEvents(queryClient);
     for (const step of steps) await step();
     // 実行
-    await (close === undefined ? press("ルールを閉じる") : close());
+    await (close === undefined ? press("CLAUDE.local.md を閉じる") : close());
     // 検証
     await waitFor(() => {
-      expect(screen.queryByRole("complementary", { name: "ルール" })).toBeNull();
+      expect(screen.queryByRole("complementary", { name: PANE })).toBeNull();
       expect(focused()).toHaveFocus();
     });
     disconnect();
@@ -1301,12 +1397,12 @@ describe("PreviewShell focus", () => {
   test("preview_shell_when_rule_closed_focus (canceled)", async () => {
     // 準備
     stubRuleThread();
-    renderRoute(TABLE);
-    await press(RULE_BUTTON);
-    await userEvent.click(within(await screen.findByRole("complementary", { name: "ルール" })).getByRole("button", { name: "編集する" }));
-    await userEvent.type(await screen.findByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    renderRoute(CLAUDE_MD_TAB);
+    await openClaudeMd("local");
+    await userEvent.click(within(await screen.findByRole("complementary", { name: PANE })).getByRole("button", { name: "編集する" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "CLAUDE.local.md の本文" }), "|");
     // 実行
-    await press("ルールを閉じる");
+    await press("CLAUDE.local.md を閉じる");
     await userEvent.click(within(await screen.findByRole("dialog", { name: "適用していない入力を破棄しますか" })).getByRole("button", { name: "キャンセル" }));
     // 検証
     await waitFor(() => {

@@ -11,6 +11,7 @@ from json_values import as_dict, as_dicts, as_list, as_str
 from rule_file_helpers import LOCAL_RULE_FILE, ORIGINAL_BODY, WORKSPACE_RULE_FILE, link_original
 from workspace_fixtures import RECORD_DIR
 
+from .applied_claude_md_helpers import commit_all, git, link_file, target_of, write_file
 from .history_helpers import read_changes, read_history, read_items, update_item
 from .http_helpers import post_json
 
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from .applied_claude_md_helpers import HomeServer
     from .fixture_types import (
         CallTool,
         MakeEdit,
@@ -54,12 +56,6 @@ os.replace = _failing_replace
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
-
-
-def _write_if_given(path: Path, body: str | None) -> None:
-    """本文を引き渡したときだけファイルを書き込む。"""
-    if body is not None:
-        path.write_text(body, encoding="utf-8")
 
 
 def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
@@ -379,7 +375,7 @@ def test_normal_when_local_rule(
     # 検証
     assert result.status == 200
     payload = result.json()
-    assert (payload["set"], payload["local_rule"], payload["changed"]) == (None, True, [])
+    assert (payload["set"], payload["claude_md"], payload["changed"]) == (None, ["local-rule"], [])
     assert (root / LOCAL_RULE_FILE).read_text(encoding="utf-8") == RULE_R1_R3
     assert not (root / RECORD_DIR / "changes.yaml").exists()
     assert read_history(root) == history_before
@@ -388,36 +384,166 @@ def test_normal_when_local_rule(
     assert _read_edits(root)["items"] == []
 
 
-@pytest.mark.parametrize(
-    ("current", "before"),
-    [pytest.param(RULE_R1, RULE_R1, id="target-exists"), pytest.param(None, None, id="target-missing")],
-)
-def test_normal_when_local_rule_linked(
+def _edit_of(make_edit: MakeEdit, edit_id: str, target: str, real: Path) -> dict[str, object]:
+    """今の本文に 1 行を追加する、CLAUDE.md の編集を作る。"""
+    before = real.read_text(encoding="utf-8")
+    return make_edit(
+        edit_id,
+        target=target,
+        key="body",
+        value=f"{before}- 追加した決まり {edit_id}\n",
+        before=before,
+        base=None,
+        file={"real_path": str(real)},
+    )
+
+
+# 実体のファイルの権限
+ORIGINAL_MODE = 0o640
+
+
+def test_normal_when_claude_md_linked(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
-    serve_preview: Callable[[Path], str],
-    current: str | None,
-    before: str | None,
+    home_server: HomeServer,
 ) -> None:
-    """CLAUDE.local.md がほかのファイルを指すリンクなら、リンクを残して向き先に書き込む（正常系）。"""
+    """リンクの CLAUDE.md は、リンクと権限を残して実体のファイルに書き込み、コミットはしない（正常系）。"""
     # 準備
-    root = make_workspace()
-    outside = tmp_path / "outside" / "local.md"
-    outside.parent.mkdir()
-    _write_if_given(outside, current)
-    (root / LOCAL_RULE_FILE).symlink_to(outside)
-    write_edits(root, make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R3, before=before, base=None))
-    url = serve_preview(root)
+    root = make_workspace(name="home/ws")
+    repository = tmp_path / "repository"
+    original = link_original(root, repository)
+    commit_all(repository)
+    local = write_file(tmp_path / "outside" / "local.md", RULE_R1)
+    ancestor = write_file(tmp_path / "outside" / "ancestor.md", "- 用語をそろえる\n")
+    links = {
+        root / WORKSPACE_RULE_FILE: original,
+        link_file(root / LOCAL_RULE_FILE, local): local,
+        link_file(home_server.home / "CLAUDE.md", ancestor): ancestor,
+    }
+    for real in links.values():
+        real.chmod(ORIGINAL_MODE)
+    targets = ["workspace-rule", "local-rule", target_of(ancestor)]
+    edits = [
+        _edit_of(make_edit, "E-1", targets[0], original),
+        _edit_of(make_edit, "E-2", targets[1], local),
+        _edit_of(make_edit, "E-3", targets[2], ancestor),
+    ]
+    write_edits(root, *edits)
+    url = home_server.serve(root)
     # 実行
     result = post_json(url, SAVE_PATH, {})
     # 検証
-    assert result.status == 200
-    assert result.json()["local_rule"] is True
-    assert (root / LOCAL_RULE_FILE).is_symlink()
-    assert (root / LOCAL_RULE_FILE).readlink() == outside
-    assert outside.read_text(encoding="utf-8") == RULE_R1_R3
+    assert result.status == 200, result.text
+    assert (result.json()["set"], result.json()["claude_md"]) == (None, targets)
+    assert [real.read_text(encoding="utf-8") for real in links.values()] == [edit["value"] for edit in edits]
+    assert [real.stat().st_mode & 0o777 for real in links.values()] == [ORIGINAL_MODE] * 3
+    assert {path: path.readlink() for path in links} == links
+    assert len(git(repository, "log", "--format=%H").split()) == 1
+    assert git(repository, "diff", "--name-only").splitlines() == [str(original.relative_to(repository))]
+    assert _read_edits(root)["items"] == []
+
+
+def _rewrite(_root: Path, ancestor: Path) -> None:
+    """上のフォルダの原本を書き換える。"""
+    ancestor.write_text("- 書き換えた決まり\n", encoding="utf-8")
+
+
+def _switch(root: Path, ancestor: Path) -> None:
+    """上のフォルダのリンクを、別のファイルを指すリンクに置き換える。"""
+    other = write_file(ancestor.parent / "other.md", "- 別の決まり\n")
+    link = root.parent / "CLAUDE.md"
+    link.unlink()
+    link.symlink_to(other)
+
+
+def _delete(_root: Path, ancestor: Path) -> None:
+    """上のフォルダの原本を削除する。"""
+    ancestor.unlink()
+
+
+def _lock(_root: Path, ancestor: Path) -> None:
+    """上のフォルダの原本に書き込む権限を無くす。"""
+    ancestor.chmod(0o400)
+
+
+def _replace_local(root: Path, ancestor: Path) -> None:
+    """直下の CLAUDE.local.md を、本文の同じ別のファイルを指すリンクに置き換える。"""
+    local = root / LOCAL_RULE_FILE
+    copied = write_file(ancestor.parent / "local.md", local.read_text(encoding="utf-8"))
+    local.unlink()
+    local.symlink_to(copied)
+
+
+@pytest.mark.parametrize(
+    ("change", "blocked"),
+    [
+        pytest.param(_rewrite, ("E-1", "changed"), id="rewritten"),
+        pytest.param(_switch, ("E-1", "missing"), id="switched"),
+        pytest.param(_delete, ("E-1", "unwritable"), id="deleted"),
+        pytest.param(_lock, ("E-1", "unwritable"), id="locked"),
+        pytest.param(_replace_local, ("E-2", "changed"), id="local-replaced"),
+    ],
+)
+@pytest.mark.usefixtures("lock_files")
+def test_error_when_claude_md_blocked(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_edit: MakeEdit,
+    write_edits: WriteEdits,
+    home_server: HomeServer,
+    snapshot_tree: SnapshotTree,
+    change: Callable[[Path, Path], None],
+    blocked: tuple[str, str],
+) -> None:
+    """溜めた後に状態が変わった CLAUDE.md があれば、どの編集も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace(name="home/ws")
+    ancestor = write_file(tmp_path / "outside" / "ancestor.md", "- 用語をそろえる\n")
+    link_file(home_server.home / "CLAUDE.md", ancestor)
+    local = write_file(root / LOCAL_RULE_FILE, RULE_R1)
+    write_edits(
+        root,
+        _edit_of(make_edit, "E-1", target_of(ancestor), ancestor),
+        _edit_of(make_edit, "E-2", "local-rule", local),
+    )
+    url = home_server.serve(root)
+    change(root, ancestor)
+    before = (local.read_bytes(), snapshot_tree(tmp_path / "outside"))
+    # 実行
+    result = post_json(url, SAVE_PATH, {})
+    # 検証
+    assert result.status == 409
+    assert [(entry["id"], entry["reason"]) for entry in as_dicts(result.json()["blocked"])] == [blocked]
+    assert (local.read_bytes(), snapshot_tree(tmp_path / "outside")) == before
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]
+
+
+def test_error_when_same_real_file(
+    make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits, home_server: HomeServer
+) -> None:
+    """2 件の編集が同じ実体を指すようになれば、どちらも書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace(name="home/ws")
+    rule = write_file(root / WORKSPACE_RULE_FILE, RULE_R1)
+    # 実体のパスを持たない、前のバージョンで溜めた編集と同じ構造
+    write_edits(
+        root,
+        make_edit("E-1", target="workspace-rule", key="body", value=RULE_R1_R2, before=RULE_R1, base=None),
+        make_edit("E-2", target="local-rule", key="body", value=RULE_R1_R3, before=RULE_R1, base=None),
+    )
+    link_file(root / LOCAL_RULE_FILE, rule)
+    url = home_server.serve(root)
+    # 実行
+    result = post_json(url, SAVE_PATH, {})
+    # 検証
+    assert result.status == 409
+    blocked = as_dicts(result.json()["blocked"])
+    assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "invalid"), ("E-2", "invalid")]
+    assert all(str(rule) in as_str(entry["detail"]) for entry in blocked)
+    assert rule.read_text(encoding="utf-8") == RULE_R1
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]
 
 
 def test_error_when_local_rule_changed(

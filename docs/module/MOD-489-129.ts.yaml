@@ -92,9 +92,9 @@ functions:
       - name: test_use_preview_search_when_open_voice_rule
         case: 正常
         summary: 録音を始めたルールの入力欄を開く
-        condition: '`parametrize`: `?id=D-1&panel=comments` で `openVoiceInput({ rule: "local" })` / `?rule=workspace&panel=comments` で `openVoiceInput({ rule: "workspace" })` / `?rule=workspace&panel=comments` で `openVoiceInput({ rule: "local" })`'
+        condition: '`parametrize`: `?id=D-1&panel=comments` で `openVoiceInput({ rule: "local" })` / `?rule=3f9a1c0b7e42&panel=comments` で `openVoiceInput({ rule: "3f9a1c0b7e42" })` / `?rule=workspace&panel=comments` で `openVoiceInput({ rule: "local" })`'
         mock: ルーターの差し替え
-        expected: '`rule` が `local` で `id`・`panel` が無く、履歴が 1 つ増える / `rule` が `workspace` のままで `panel` が無く、履歴が増えない / `rule` が `local` で、履歴が 1 つ増える'
+        expected: '`rule` が `local` で `id`・`panel` が無く、履歴が 1 つ増える / `rule` が同じままで `panel` が無く、履歴が増えない / `rule` が `local` で、履歴が 1 つ増える'
       - name: test_use_preview_search_when_turn_page
         case: 正常
         summary: ページの切り替えは積み、開いている項目とマーカーを残す
@@ -137,8 +137,8 @@ notes:
   修正の入力の音声入力: '`VoiceTarget` にレビュー中の書き込みの画面 `{review: true}` を追加する。`openVoiceInput` は受けたら `panel=comments&review=1`（`thread` を除外）に置き換える'
   詳細の履歴: '`openItem({id, fromList})` は履歴に積み、`history.state` に `trail`（開いた項目の ID の並び）・`trailIndex`（今の位置）・`fromList`（一覧から開いたか）を持つ。今の位置より後ろの `trail` は切り捨てる。絞り込み・並べ替え・ページの切り替えで積む行は、直前の行の `trail`・`trailIndex`・`fromList` を引き継ぐ。`openSibling({id, turn})` は `openItem({id, fromList: true})` に、同じ 1 回の移動で `turn` のページ（補足「一覧のページ」）を書く。`setTab` は置き換える。`backItem`・`forwardItem` は、`trailIndex` が 1 つ前・後の履歴の行まで `history.go(delta)` で移り（間の絞り込み・並べ替えの行を飛ばす）、移った後に移る前の `tab`・`view`・`f.{列}`・`tagmatch`・`tx`・`sort`・`page`・`pages` で search を置き換える（飛ばした条件と後ろの画面を今のままにする）。`delta` は各行の `history.state` に持たせる行の連番 `seq` と `trailSeqs`（`trail` の各位置の行の連番）の差から求める。`canBack`・`canForward` は `trailIndex` から求め、`fromList` を返す'
   一覧で場所を表示する: "`PreviewSearchApi` に `locateItem: (tab: PreviewTab) => void` を持つ。`tab` が今の画面（`search.tab`。無ければ `overview`）と異なるときは `setTab(tab)` と同じ patch（`id`・`diff` を残し、`view`・`f.{列}`・`tagmatch`・`tx`・`sort` を除外する）にし、同じときは search を変えない。どちらの場合も履歴の行を置き換え、`history.state` の `fromList` を真にする（`trail`・`seq`・`tabPicked` は引き継ぐ）。一覧から開いた場合と同じく、前後の項目へ移れるようにする（インターフェース定義『プレビューを開く』の制約「一覧で場所を表示する」「一覧の並び」）。単体テスト `test_use_preview_search_when_locate_item`（`parametrize`: `tab=decisions&view=table&f.status=保留&id=A-3` で `locateItem('docs')` / `tab=docs&view=board&id=A-3` で `locateItem('docs')`。どちらも履歴の数が変わらず `fromList` が偽から真になり、`tab=docs`・`id=A-3` で `view`・`f.status` が無い / search が変わらない）を持つ"
-  ルールのペイン: '`setRule({rule, closePanel?})`（`rule` は `RuleKey | null`）を持つ。null なら `rule` を外し（置き換える）、それ以外は `rule` にその値を書いて `id`・`full`・`h` を除外し、`openItem` と同じく履歴に追加して、詳細の履歴（`trail`）の今の位置の後ろに `RULES[rule].target` を追加する。同じ `rule` を開いているときは何もしない（`closePanel` が真ならパネルのみを置き換えで外す）。別のルールを開いているときは、項目を替えるときと同じく履歴に追加する。`closePanel` が真なら左のパネル（`panel`・`thread`・`review`・`tstatus`・`ttag`）も外す。`closeItem` は `rule` も外す（項目の追加を始めるときに一覧の画面が呼び、ルールのペインも閉じる）。単体テスト `test_use_preview_search_when_set_rule`（`parametrize`: `local` / `workspace`。開くと履歴が 1 増え `id` が外れ `rule` がその値、同じ値でもう一度開くと履歴が増えない、null で `rule` が無い、`closePanel` で `panel` も外れる）を追加する'
-  ルールの詳細の履歴: "`openItem` は `rule` も除外する。`trail` を持たない履歴の行は、`id` があればその ID、`rule` があれば `RULES[rule].target` だけの詳細の履歴にする（`?rule=local` を直接開いたとき）。`backItem`・`forwardItem` は移る先がルールの行でも同じく `history.go(delta)` で移る（その行の URL が `rule` を持つ）。単体テスト `test_use_preview_search_when_rule_in_trail`（`openItem({id: 'D-1'})`・`setRule({rule: 'local'})`・`setRule({rule: 'workspace'})` の後に、`backItem()` を 2 回・`forwardItem()` を 2 回。`setRule` のたびに履歴が 1 増えて `id` が無く、`canBack` が真・`canForward` が偽 / `backItem` は `rule=local`、`id=D-1` の順 / `forwardItem` は `rule=local`、`rule=workspace` の順）を追加する"
+  ルールのペイン: '`setRule({rule, closePanel?})`（`rule` は一覧の `id` か null）を持つ。null なら `rule` を外し（置き換える）、それ以外は `rule` にその値を書いて `id`・`full`・`h` を除外し、`openItem` と同じく履歴に追加して、詳細の履歴（`trail`）の今の位置の後ろに `claudeMdTrailEntry(rule)`（モジュール構成『claude-md』）を追加する。同じ `rule` を開いているときは何もしない（`closePanel` が真ならパネルのみを置き換えで外す）。別のルールを開いているときは、項目を替えるときと同じく履歴に追加する。`closePanel` が真なら左のパネル（`panel`・`thread`・`review`・`tstatus`・`ttag`）も外す。`closeItem` は `rule` も外す（項目の追加を始めるときに一覧の画面が呼び、ルールのペインも閉じる）。単体テスト `test_use_preview_search_when_set_rule`（`parametrize`: `local` / `workspace` / `3f9a1c0b7e42`。開くと履歴が 1 増え `id` が外れ `rule` がその値、同じ値でもう一度開くと履歴が増えない、null で `rule` が無い、`closePanel` で `panel` も外れる）を追加する'
+  ルールの詳細の履歴: "`openItem` は `rule` も除外する。`trail` を持たない履歴の行は、`id` があればその ID、`rule` があれば `claudeMdTrailEntry(rule)` だけの詳細の履歴にする（`?rule=local` を直接開いたとき）。`backItem`・`forwardItem` は移る先がルールの行でも同じく `history.go(delta)` で移る（その行の URL が `rule` を持つ）。単体テスト `test_use_preview_search_when_rule_in_trail`（`openItem({id: 'D-1'})`・`setRule({rule: 'local'})`・`setRule({rule: 'workspace'})` の後に、`backItem()` を 2 回・`forwardItem()` を 2 回。`setRule` のたびに履歴が 1 増えて `id` が無く、`canBack` が真・`canForward` が偽 / `backItem` は `rule=local`、`id=D-1` の順 / `forwardItem` は `rule=local`、`rule=workspace` の順）を追加する"
   再利用と新規作成の判定: '`openItem` のうち詳細の履歴へ追加して履歴に追加する処理をファイルの中の関数（`pushTrail({entry, patch, fromList})`）に切り出し、`openItem` と `setRule({rule})` が共用する。探した単語は `trail`・`openItem`・`setRule`
 
 
@@ -159,7 +159,7 @@ notes:
     | `backItem`・`forwardItem`（ファイルの中の `goItem`） | 移る前の行か、移った先の行が真なら真 |
     | ほかの操作 | 今の行の値を引き継ぐ |
   一覧で場所を表示する依頼の終了: '`openItem`（`openSibling` を含む）と `closeItem` は、移る前に `useListOrderStore` の `finishLocate()` を呼ぶ。描画が追いつく前に別の項目を開くと、依頼の項目が 1 度も描かれず、一覧が依頼を終えられないため。続けて移る側（『list-screen』の ↑・↓ と『detail-panel』の前後の移動）は、`openSibling` の後に `requestLocate` を呼び直す。確認する単体テストは、『list-screen』の `test_list_screen_when_locate_left`'
-  ルールの録音: '`VoiceTarget` に `{ rule: RuleKey }` を持つ。`openVoiceInput` は受けたら、左のパネルを閉じて（`panel`・`thread`・`review`・`tstatus`・`ttag` を除外）、同じ `rule` を開いていなければ `setRule({rule})` と同じく履歴に積んで開き、開いていれば置き換える'
+  ルールの録音: '`VoiceTarget` に `{ rule: string }`（一覧の `id`） と `{ tab: "claude-md" }`（一覧を取得できていない間に開く「CLAUDE.md」タブ）を持つ。`openVoiceInput` は受けたら、左のパネルを閉じて（`panel`・`thread`・`review`・`tstatus`・`ttag` を除外）、同じ `rule` を開いていなければ `setRule({rule})` と同じく履歴に積んで開き、開いていれば置き換える'
   右のパネルを開いた経路の記録: |-
     項目を開く操作は、移る前に `useRightEntryStore`（モジュール構成『right-entry-store』）の `enter` を呼ぶ。`openItem` の引数に `within?: boolean`（省くと偽）を追加し、`openSibling` は 1 つのオブジェクト `{id, within?}` で受けて、その値を指定する。`openFromSearch`・`openList`・項目を開く `openVoiceInput` は偽を指定する。`backItem`・`forwardItem`・`closeItem` は呼ばない（詳細パネルの中の移動と、閉じる操作のため）。
 
@@ -179,4 +179,5 @@ notes:
     | `openList` | 付けない |
     | ほかの操作 | 今の値を残す |
   スレッドの一覧のページ: '`setComments` の引数に `tpage` を加え、`tstatus` か `ttag` を変える呼び出しでは、同じ移動で `tpage` を除く。`openFromSearch` は左のパネルのほかの値と同じく `tpage` を残す。左のパネルを閉じる・ほかのパネルに切り替える移動（`setPanel`・`setRule`・`openVoiceInput`）は、`thread`・`review`・`tstatus`・`ttag` と一緒に `tpage` を除く。除く値の組は今 5 か所に分かれているため、ファイルの中の定数 `COMMENTS_CLOSED` にまとめる'
+  一覧を取得できない間の録音: '`openVoiceInput` は `{ tab: "claude-md" }` を受けたら、`setTab("claude-md")` と同じ patch に加えて、詳細・ペイン・左のパネルも閉じる（`id`・`full`・`h`・`rule`・`panel`・`thread`・`review`・`tstatus`・`ttag`・`tpage` を除外）。既に `tab=claude-md` で `id`・`rule` が無ければ置き換え、それ以外は履歴に追加する。`tabPicked` と `fromList` は偽にする。単体テスト `test_use_preview_search_when_open_voice_tab`（`openVoiceInput({ tab: "claude-md" })` を、`parametrize`: `?tab=decisions&id=D-1&panel=comments` / `?tab=claude-md&rule=local` / `?tab=claude-md&panel=comments`。どれも `tab=claude-md` で `id`・`rule`・`panel` が無く、履歴が 1 増える / 1 増える / 増えない）を追加する'
 visibility: internal

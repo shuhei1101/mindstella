@@ -1,5 +1,5 @@
 // 録音の断片と録音を始めた入力欄をブラウザの IndexedDB に残し、読み込み直した後に戻す。録音中のタブは Web Locks API で録音の ID のロックを持つ
-import { ruleKeyOf } from "@/shared/core/edits";
+import { RULES } from "@/shared/core/edits";
 import type { VoiceDestination, VoiceView } from "@/shared/stores/voice-store";
 
 /** IndexedDB のデータベースの名前 */
@@ -242,6 +242,6 @@ export const loadPersistedAudio = ({ recording, database = VOICE_DB_NAME }: { re
     );
   } });
 
-/** 向けた先がルールで、保存形式のバージョンが今の値でない録音か。同じ値が別のファイルを指すため、行き先が無いものとして扱う */
+/** 向けた先がワークスペースの直下の 2 つの CLAUDE.md で、保存形式のバージョンが今の値でない録音か。同じ値が別のファイルを指すため、行き先が無いものとして扱う */
 export const isOutdatedRuleRecording = ({ destination, version }: PersistedRecording): boolean =>
-  "target" in destination && destination.target !== null && ruleKeyOf(destination.target) !== null && version !== RECORDING_FORMAT_VERSION;
+  "target" in destination && Object.values(RULES).some((rule) => rule.target === destination.target) && version !== RECORDING_FORMAT_VERSION;

@@ -1,0 +1,61 @@
+id: MOD-1082-4
+title: プレビュー / use-claude-md
+lead: 適用されている CLAUDE.md の一覧を取得し、タブの件数・一覧の画面・ペイン・コメントの向け先の名前が共有するフック。
+visibility: internal
+functions:
+  - name: useClaudeMdList
+    title: 適用されている CLAUDE.md の一覧
+    kind: フック
+    container: frontend/src/shared/hooks/use-claude-md.ts
+    usecase: 適用されている CLAUDE.md を参照する
+    scope: public
+    summary: '`claudeMdListQuery`（モジュール構成『preview-queries』）の結果を返却する。配る書き出しでは取得しない'
+    refs:
+      - IF-1082-1#
+    returns:
+      type: '{ files: readonly ClaudeMdFile[]; loaded: boolean; failed: boolean; retrying: boolean; retry: () => void }'
+      description: '`files` は取得する前は空。`loaded` は 1 回でも取得したか。`failed` は 1 回も取得できずに失敗したかで、再試行の応答を待つ間も真のままにする。`retrying` は取得の途中か'
+    unit_tests:
+      - name: test_use_claude_md_list
+        case: 正常
+        summary: 一覧と取得の状態を返却する
+        condition: '`GET /api/claude-md` が 2 件を返却する'
+        mock: MSW
+        expected: 取得する前は `loaded` が偽で `files` が空、取得した後は `loaded` が真で 2 件
+      - name: test_use_claude_md_list_when_failed
+        case: 異常
+        summary: 失敗の表示を再試行の間も保ち、取得済みの一覧は再取得の失敗で消さない
+        condition: '`parametrize`: 最初から 500 を返却し、`retry` を呼んで応答を待つ / 1 回取得した後の再取得が 500'
+        mock: MSW
+        expected: '`failed`・`retrying` が真 / `failed` が偽で一覧が残る'
+        exception: 取得の失敗
+      - name: test_use_claude_md_list_when_embedded
+        case: 正常
+        summary: 配る書き出しでは取得しない
+        condition: '`isEmbedded` が真'
+        mock: MSW
+        expected: '`GET /api/claude-md` が呼ばれず、`files` が空'
+  - name: useTargetNames
+    title: 向け先の名前
+    kind: フック
+    container: frontend/src/shared/hooks/use-claude-md.ts
+    usecase: 共通
+    scope: public
+    summary: 一覧から向け先の名前を求める関数を返却する
+    returns:
+      type: '{ nameOf: (target: string) => string; folderOf: (target: string) => string | null; canOpen: (target: string) => boolean }'
+      description: '`nameOf` は `targetNameOf`、`folderOf` は `targetFolderOf` の値。`canOpen` は、CLAUDE.md の向け先が一覧にあるか（項目の向け先は真）'
+    unit_tests:
+      - name: test_use_target_names
+        case: 正常
+        summary: 一覧から名前と、開けるかを求める
+        condition: '`/a/b/CLAUDE.md` を持つ一覧。`parametrize`: その向け先 / 一覧に無い `claude-md:/x/CLAUDE.md` / `D-1`'
+        mock: MSW
+        expected: '`CLAUDE.md`・`b`・真 / `CLAUDE.md`・null・偽 / `D-1`・null・真'
+notes:
+  単体テスト: 同じフォルダの `use-claude-md.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useClaudeMdList` | useQuery・rule・一覧・retry | 『use-claude-md-file』（1 件の本文の取得）・『use-records』 | 別に新規作成する。一覧は記録の取得に含まれず、4 箇所が共有する |
+    | `useTargetNames` | targetLabel・向け先・name | 『edits』の `targetLabel` | 別に新規作成する。判定は『claude-md』の純粋関数を使用し、このフックは一覧との結合のみを持つ |

@@ -44,6 +44,7 @@ import stop_after_response
 import usage_watch
 import workspaces
 from claude_input import InputTargets, Session, parse_session
+from claude_md import FindClaudeMd, claude_md_finder
 from errors import (
     ApiError,
     ArgumentError,
@@ -337,6 +338,7 @@ def main(
         state_root=state_root,
         public_url=home.public_url,
         project_index_port=int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT),
+        git_timeout=home.git_timeout_sec,
         # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
@@ -539,6 +541,12 @@ def build_server(
         # 起動時の移し替えが済むまで待つ（上限を超えた・失敗したワークスペースは ApiError）
         context.migration_gate.wait(workspace_id_of(root), folder=root)
         return root
+
+    def find_claude_md(root: Path) -> FindClaudeMd:
+        """ワークスペースのセッションに適用されている CLAUDE.md を検索する関数を作る。"""
+        return claude_md_finder(
+            root=root.resolve(), state_root=context.state_root, workspace_id=workspace_id_of(root)
+        )
 
     def migrated[T](workspace_id: str, run: Callable[[], T]) -> Callable[[], T]:
         """ワークスペースの ID の移し替えが済むまで待ってから run を呼ぶ処理を返却する（ApiError は call_tool がツールのエラーにする）。"""
@@ -964,6 +972,8 @@ def build_server(
                 root, ids, unread_only=unread_only,
                 lock=lambda: workspace_lock(root, write_lock),
                 port=context.pi_port,
+                find_claude_md=find_claude_md(root),
+                git_timeout=context.home.git_timeout_sec,
             ),
             write_lock=write_lock,
         )
@@ -977,13 +987,20 @@ def build_server(
         body: Annotated[str, Field(description="最初の書き込みの本文（1〜10000 文字）")],
         summary: Annotated[str, Field(description="スレッドの要約（1〜400 文字）")],
         tags: Annotated[list[str] | None, Field(description="付けるタグ")] = None,
-        target: Annotated[str | None, Field(description="向ける項目の ID")] = None,
+        target: Annotated[
+            str | None,
+            Field(
+                description="向ける項目の ID か、適用されている CLAUDE.md の向け先（`local-rule`・`workspace-rule`・`claude-md:{絶対パス}`）"
+            ),
+        ] = None,
         session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
             session,
-            lambda root: commands.run_new_thread(root, body, summary, tags, target),
+            lambda root: commands.run_new_thread(
+                root, body, summary, tags, target, find_claude_md=find_claude_md(root)
+            ),
             tool="new_thread",
         )
 

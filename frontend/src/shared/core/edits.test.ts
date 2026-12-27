@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { applyEdits, pendingMarkOf, type PendingEdit, ruleKeyOf, targetLabel } from "@/shared/core/edits";
+import { applyEdits, isClaudeMdTarget, pendingMarkOf, type PendingEdit, targetLabel } from "@/shared/core/edits";
 import type { MindmapData } from "@/shared/core/records";
 
 const data = { settings: {}, bodies: {}, decisions: [{ id: "D-1", title: "題", status: "未決定" }], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [] } as unknown as MindmapData;
@@ -38,6 +38,7 @@ describe("targetLabel", () => {
   test.each([
     ["local-rule", "CLAUDE.local.md"],
     ["workspace-rule", "CLAUDE.md"],
+    ["claude-md:/a/rules.md", "rules.md"],
     ["D-1", "D-1"],
   ])("target_label(%s)", (target, expected) => {
     // 実行・検証
@@ -45,15 +46,17 @@ describe("targetLabel", () => {
   });
 });
 
-describe("ruleKeyOf", () => {
-  // ルールの値のみを名前にする（正常系）
+describe("isClaudeMdTarget", () => {
+  // CLAUDE.md の向け先のみを真にする（正常系）
   test.each([
-    ["local-rule", "local"],
-    ["workspace-rule", "workspace"],
-    ["D-1", null],
-    ["local", null],
-  ])("rule_key_of (%s)", (target, expected) => {
+    ["local-rule", true],
+    ["workspace-rule", true],
+    ["claude-md:/a/CLAUDE.md", true],
+    ["D-1", false],
+    ["local", false],
+    [null, false],
+  ])("is_claude_md_target (%s)", (target, expected) => {
     // 実行・検証
-    expect(ruleKeyOf(target)).toBe(expected);
+    expect(isClaudeMdTarget(target)).toBe(expected);
   });
 });

@@ -853,15 +853,28 @@ functions:
         default: PROJECT_INDEX_DEFAULT_PORT
         passing: keyword
         description: project-index のポート（`target_external` の取得に使用する）
+      - name: find_claude_md
+        type: FindClaudeMd | None
+        required: false
+        default: None
+        passing: keyword
+        description: 適用されている CLAUDE.md を検索する関数（モジュール構成『claude_md.py』）。CLAUDE.md へのスレッドがある場合のみ 1 回呼ぶ
+      - name: git_timeout
+        type: float
+        required: false
+        default: DEFAULT_GIT_TIMEOUT_SEC
+        passing: keyword
+        description: CLAUDE.md の Git の判定の上限の秒数（『home_settings.py』の `DEFAULT_GIT_TIMEOUT_SEC`）
     returns:
       type: dict[str, object]
-      description: '`{items: [{id, error, status, tags, summary, target, target_title, target_external, loc, posts, omitted_posts, events, published}]}`（渡した順。無いスレッドの件は `id` と `error` だけ）'
+      description: '`{items: [{id, error, status, tags, summary, target, target_title, target_external, target_file, loc, posts, omitted_posts, events, published}]}`（渡した順。無いスレッドの件は `id` と `error` だけ）'
     process: |-
       1. 件数を確かめ（`_check_count`。引数の名前は `ids`）、ワークスペースを確かめる（`require_workspace`）。スレッドを 1 回読み（`load_threads`）、向けた項目のタイトルの対応を作る（`titles_in`）。ワークスペース全体は読み込まない
       2. 並びの順に読む構造と未読の ID を作る（`view_thread`）。同じ ID が重なるときは、前の件で返した書き込みを既読として扱う。無い ID は `ThreadNotFoundError` をその件の `error` にする
       3. 未読の ID があれば、`lock()` の中で 1 回で既読にする（`mark_read`）
       4. 向けた資料が `external` を持つ件に、鍵の外で `target_external` を追加する（『外部の資料』の `external_target(ExternalRef.of(item), port=port, cwd=root)`）。資料の一覧は 1 回だけ読み、同じ資料への取得は 1 回にして同じ値を使用する。それ以外は `target_external: None`
-      5. 結果の行を返す（`posts[].read` は読む前の値のまま）
+      5. 向け先が CLAUDE.md（`is_claude_md_target`）の件に、鍵の外で `target_file` を追加する（`target_file_of`）。検索（`find_claude_md`）と Git の判定（`with_git_tracked`。`timeout` は `git_timeout`）は、該当する件がある場合のみ 1 回ずつ実行する。それ以外は `target_file: None`
+      6. 結果の行を返す（`posts[].read` は読む前の値のまま）
     exceptions:
       - name: ArgumentError
         condition: '件数が 0 件か `MAX_ITEMS` を超える'
@@ -903,6 +916,18 @@ functions:
         condition: どちらも外部の資料 A-1 へ向けた TH-1・TH-2
         mock: '`external_target`（値を返却する偽）'
         expected: '`external_target` が 1 回呼ばれ、2 件の `target_external` が同じ値'
+      - name: test_run_thread_with_target_file
+        case: 正常
+        summary: CLAUDE.md へのスレッドに target_file を付ける
+        condition: '`claude-md:{一覧にあるパス}` への TH-1・`local-rule` への TH-2・`claude-md:{一覧に無いパス}` への TH-3・D-1 への TH-4'
+        mock: '`find_claude_md`（回数を数えて一覧を返却する）・`with_git_tracked`（受けた一覧を返却する）'
+        expected: '`target_file.status` が `ok` / `missing` / `not_applied`、4 件目は `target_file` が `None`。`find_claude_md`・`with_git_tracked` が 1 回ずつ'
+      - name: test_run_thread_when_no_claude_md
+        case: 正常
+        summary: CLAUDE.md へのスレッドが無ければ検索しない
+        condition: D-1 への TH-1
+        mock: '`find_claude_md`'
+        expected: '`find_claude_md` が呼ばれない'
   - name: run_new_thread
     title: new_thread の処理
     kind: 関数
@@ -942,6 +967,12 @@ functions:
         default: now_utc
         passing: injected
         description: 今の日時を返す関数
+      - name: find_claude_md
+        type: FindClaudeMd | None
+        required: false
+        default: None
+        passing: keyword
+        description: 適用されている CLAUDE.md を検索する関数。`create_thread` に指定する
     returns:
       type: dict[str, object]
       description: '`{id, post, created, published}`（`published` は常に偽）'
@@ -1657,3 +1688,4 @@ notes:
     | `_read_feedback_check` | check_settings・settings・enabled | 『store.py』の `check_settings`（全てのキーの問題を返却し、YAML として読み込めない場合は空の設定にする） | 別に新規作成し、読み込みと突き合わせは既存の関数を使用する。ほかのキーの問題で確認を止めず、読み込めない場合とキーが無い場合を分けるため |
     | `_feedback_recorder`・`_check_feedback` | feedback・指摘・登録 | 『threads.py』の `record_feedback`（1 件のスレッドに記録する） | 別に新規作成する。設定とタスクの参照を 3 つのツールで共有する |
     | `_summary_text`（説明の検証） | summary・strip・200 文字 | `run_commit` の中の処理 | `run_commit` から分ける。`prepare_commit` も同じ検証をする |
+    | `_attach_target_files` | target_file・attach・external | `_attach_external_targets`（外部の資料を追加する） | 別に新規作成する。対象の向け先と取得元が違い、検索と Git の判定を 1 回にまとめる |

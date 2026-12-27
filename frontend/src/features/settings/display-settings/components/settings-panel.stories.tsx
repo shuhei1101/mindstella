@@ -10,7 +10,7 @@ import classes from "./settings-panel.stories.module.css";
 const meta = {
   title: "Settings/SettingsPanel",
   component: SettingsPanel,
-  args: { visibleKinds: [...KIND_KEYS], defaultKinds: [...KIND_KEYS], counts: { decisions: 12, tasks: 8, research: 3, docs: 5, external: 2, terms: 9, notes: 4, logs: 20 }, overrides: [], canSave: true, message: null, storageAvailable: true, minimap: true, bodyView: { fold: true }, onKindsChange: fn(), onTabOrderChange: fn(), onReset: fn(), onSaveDefault: fn(), onClose: fn(), onMinimapChange: fn(), onBodyViewChange: fn(), focusAfterAdd: "auto", pointerCoarse: false, onFocusAfterAddChange: fn(), singleKeyShortcuts: true, onSingleKeyShortcutsChange: fn(), favoritesFirst: true, onFavoritesFirstChange: fn(), favoritesOnly: false, onFavoritesOnlyChange: fn() },
+  args: { visibleKinds: [...KIND_KEYS], defaultKinds: [...KIND_KEYS], counts: { decisions: 12, tasks: 8, research: 3, docs: 5, external: 2, "claude-md": 6, terms: 9, notes: 4, logs: 20 }, overrides: [], canSave: true, message: null, storageAvailable: true, minimap: true, bodyView: { fold: true }, onKindsChange: fn(), onTabOrderChange: fn(), onReset: fn(), onSaveDefault: fn(), onClose: fn(), onMinimapChange: fn(), onBodyViewChange: fn(), focusAfterAdd: "auto", pointerCoarse: false, onFocusAfterAddChange: fn(), singleKeyShortcuts: true, onSingleKeyShortcutsChange: fn(), favoritesFirst: true, onFavoritesFirstChange: fn(), favoritesOnly: false, onFavoritesOnlyChange: fn() },
   // パネルの中と同じ見出しの順にするため、パネルの見出し「表示の設定」（h2）の下に配置する
   decorators: [
     (Story) => (
@@ -72,7 +72,7 @@ export const SingleKeyShortcutsOff: Story = { args: { singleKeyShortcuts: false,
 export const FavoritesOverridden: Story = { args: { favoritesFirst: false, favoritesOnly: true, overrides: ["お気に入りを一番上にする", "お気に入りだけを表示する"] } };
 
 /** タブの並び順を変えた。資料と外部を先頭に並べ、変えている項目に「タブの並び順」と「既定に戻す」を出す */
-export const TabOrderOverridden: Story = { args: { tabOrder: ["docs", "external", "decisions", "tasks", "research", "terms", "notes", "logs"], overrides: ["タブの並び順"] } };
+export const TabOrderOverridden: Story = { args: { tabOrder: ["docs", "external", "claude-md", "decisions", "tasks", "research", "terms", "notes", "logs"], overrides: ["タブの並び順"] } };
 
 /** 資料を表示しない。「外部」の行もチェックを出さず、並びは変えない */
 export const DocsHidden: Story = { args: { visibleKinds: ["decisions", "tasks", "research", "terms", "notes", "logs"], overrides: ["表示する種類"] } };
@@ -99,7 +99,7 @@ export const MovedByKey: Story = {
     const handle = canvas.getByRole("button", { name: "資料の並び順を変更" });
     handle.focus();
     await userEvent.keyboard("{ArrowUp}");
-    await expect(args.onTabOrderChange).toHaveBeenCalledWith(["docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]);
+    await expect(args.onTabOrderChange).toHaveBeenCalledWith(["docs", "decisions", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]);
     await expect(handle).toHaveFocus();
   },
 };

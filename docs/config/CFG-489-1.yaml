@@ -555,9 +555,25 @@ settings:
       pr: 1086
     notes:
       補足: 結合テストが短くするために使用する
+  - key: claude_md.git.timeout_sec
+    title: CLAUDE.md の Git の判定の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『home_settings.py』の `DEFAULT_GIT_TIMEOUT_SEC`
+    description: 適用されている CLAUDE.md が Git で管理されているかを判定する際に、1 回の検索の全ての `git` を合わせて待つ上限の秒数。端末の負荷が高く、Git で管理しているファイルが管理外と表示される場合に、利用者が延ばす
+    missing: 既定値を使用する
+    reload: restart
+    allowed: 2〜60 の数値（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。超えた場合の影響は、Git の管理の表示のみ
+    visibility: user
+    refs:
+      - IF-1082-1#
+    introduced:
+      pr: 1082
 files:
   - file: ~/.config/mindstella/settings.yaml
-    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパスと、Claude Code への貼り付けの上限
+    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、Claude Code への貼り付けの上限と、CLAUDE.md の Git の判定の上限
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
   - file: ~/.config/mindstella/session-prompts.md
     manages: 全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）

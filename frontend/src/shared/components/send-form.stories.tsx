@@ -37,6 +37,9 @@ export const LocalRule: Story = { args: { target: "local-rule" } };
 /** ワークスペースルールへのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.md へのコメント」 */
 export const WorkspaceRule: Story = { args: { target: "workspace-rule", loc: { kind: "body", quote: "ID は等幅で出す", prefix: "", suffix: "。" } } };
 
+/** CLAUDE.md が取り込むファイルへのコメント。ラベルは「coding-rules.md へのコメント」 */
+export const ImportedClaudeMd: Story = { args: { target: "claude-md:/home/u/repo/docs/coding-rules.md", targetName: "coding-rules.md" } };
+
 /** 値の箇所を添えた。箇所の名前にキーの名前を出し、選んだ文は 3 行までにして末尾を省く */
 export const WithValueLocation: Story = { args: { target: "D-022", loc: { kind: "value", key: "options[C].cons", prefix: "", suffix: "", quote: "表の密度が下がる。表の列を詰めて並べるため、1 行に出せる項目の数が減り、ID と状態の列が画面の外へ押し出される。狭い幅では横に送らないと読めない列が増え、比べるのに手間がかかる" }, body: "ここは別の言い方にしたい" } };
 

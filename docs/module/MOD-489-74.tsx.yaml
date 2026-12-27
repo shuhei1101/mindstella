@@ -36,6 +36,7 @@ notes:
   単体テスト: 絵を返すだけで分岐を持たないため置かない。使う側（トップバー・概要の画面）の単体テストとストーリーで描かれることを確かめる
   ルールのアイコン: '名前 `rule` に lucide-react の `BookOpen` を割り当てる'
   保持のアイコン: 名前 `keep` に lucide-react の `Bookmark` を割り当てる。塗りつぶしは使用する側の CSS Modules で指定する
+  取り込みのアイコン: 名前 `imported` に、部品設計『アイコン』の取り込みのアイコンを割り当てる
 visibility: internal
 constants:
   - name: ICONS

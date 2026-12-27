@@ -120,7 +120,7 @@ states:
     description: タブの並び順を変えた。資料と外部を先頭に並べ、変えている項目に「タブの並び順」と「既定に戻す」を出す
     args:
       - name: tabOrder
-        value: '["docs", "external", "decisions", "tasks", "research", "terms", "notes", "logs"]'
+        value: '["docs", "external", "claude-md", "decisions", "tasks", "research", "terms", "notes", "logs"]'
       - name: overrides
         value: '["タブの並び順"]'
   - name: DocsHidden
@@ -151,7 +151,7 @@ args:
   - name: counts
     type: object
     required: true
-    description: 種類の識別子（外部の資料は `external`） → 項目の件数。種類の行の右に出す。`docs` は外部の資料を除いた件数
+    description: 種類の識別子（外部の資料は `external`、適用されている CLAUDE.md は `claude-md`） → 項目の件数。種類の行の右に出す。`docs` は外部の資料を除いた件数
   - name: overrides
     type: array
     required: true
@@ -214,8 +214,8 @@ args:
   - name: tabOrder
     type: array
     required: false
-    default: 既定の並び（decisions・docs・external・tasks・research・terms・notes・logs）
-    description: 概要を除くタブの並び。表示しない種類も含む。区画「表示する種類と並び順」の「すべて」「概要」の行の下に、この順で行を並べる。各行はチェック・アイコン・名前・件数と、右端の並べ替えのつまみを持つ。「外部」の行はチェックを持たず、「資料と一緒に表示」と出し、資料を表示する間のみチェックのマーカーを出す。「すべて」と「概要」の行は右端につまみの幅の余白を取り、件数の右端をそろえる
+    default: 既定の並び（decisions・docs・external・claude-md・tasks・research・terms・notes・logs）
+    description: 概要を除くタブの並び。表示しない種類も含む。区画「表示する種類と並び順」の「すべて」「概要」の行の下に、この順で行を並べる。各行はチェック・アイコン・名前・件数と、右端の並べ替えのつまみを持つ。「外部」の行はチェックを持たず、「資料と一緒に表示」と出し、資料を表示する間のみチェックのマーカーを出す。「CLAUDE.md」の行もチェックを持たず、「常に表示」とチェックのマーカーを出す。配る書き出しには「CLAUDE.md」のタブが無いため、使用する側が `claude-md` を除いて指定する。「すべて」と「概要」の行は右端につまみの幅の余白を取り、件数の右端をそろえる
   - name: message.kind
     type: enum
     required: true

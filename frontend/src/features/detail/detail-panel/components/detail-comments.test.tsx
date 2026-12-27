@@ -519,7 +519,7 @@ describe("DetailComments の修正の音声入力", () => {
     removeFakeMedia();
   });
 
-  // ルールへの入力の読み上げの名前はファイル名へのコメントにする（正常系）
+  // CLAUDE.md への入力の読み上げの名前はファイル名へのコメントにする（正常系）
   test.each([
     { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
     { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
@@ -529,11 +529,11 @@ describe("DetailComments の修正の音声入力", () => {
     // 実行
     renderRoute(`/?rule=${rule}`);
     // 検証
-    const pane = await screen.findByRole("complementary", { name: "ルール" });
+    const pane = await screen.findByRole("complementary", { name: "CLAUDE.md のペイン" });
     expect(await within(pane).findByRole("textbox", { name: `${file} へのコメント` })).toBeInTheDocument();
   });
 
-  // ルールへのレビュー中の書き込みのボタンの名前はファイル名へのコメントで始まる（正常系）
+  // CLAUDE.md へのレビュー中の書き込みのボタンの名前はファイル名へのコメントで始まる（正常系）
   test.each([
     { target: "local-rule", file: "CLAUDE.local.md", rule: "local" },
     { target: "workspace-rule", file: "CLAUDE.md", rule: "workspace" },
@@ -542,7 +542,7 @@ describe("DetailComments の修正の音声入力", () => {
     const items = [{ id: "C-1", target, target_title: file, loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
     renderRoute(`/?rule=${rule}`);
-    const pane = await screen.findByRole("complementary", { name: "ルール" });
+    const pane = await screen.findByRole("complementary", { name: "CLAUDE.md のペイン" });
     // 実行
     await userEvent.click(within(await within(pane).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ }));
     // 検証

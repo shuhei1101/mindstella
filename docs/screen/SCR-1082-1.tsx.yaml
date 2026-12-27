@@ -1,0 +1,191 @@
+id: SCR-1082-1
+title: CLAUDE.md の一覧
+screen: frontend/src/features/settings/claude-md/claude-md-screen.tsx
+impl_files:
+  - frontend/src/features/settings/claude-md/components/claude-md-row.tsx
+screen_type: list
+leave_guard: none
+lead: ワークスペースのセッションに適用される CLAUDE.md を、適用範囲ごとに並べる「CLAUDE.md」タブの画面。行を押すと、右のペインに本文を開く。
+test_file: tests/integration/preview/test_spa_claude_md_screen.py
+elements:
+  - name: トップバー
+    kind: nav
+    component: CMP-489-20#
+    args:
+      - name: current
+        value: claude-md
+      - name: tabs
+        value: 『概要』と同じ
+    description: 全ての画面で共通のバー。`current` 以外の引数は画面設計『概要』のトップバーと同じ
+    visible_when: 常時
+  - name: 画面の見出し
+    kind: heading
+    position: 外枠（モジュール構成『preview-shell』）の `main` の先頭
+    description: 画面の名前の見出し（h1）。画面設計『外部』の画面の見出しと同じく、読み上げにのみ出す
+    io: output
+    label: CLAUDE.md
+  - name: 画面の領域
+    kind: pane
+    position: タブの帯の下
+    description: 一覧を縦にスクロールする領域。幅によらず横にスクロールしない
+    retained_state:
+      - what: 縦のスクロール位置
+        store: session_storage
+        key: mindmap-list-scroll:{ワークスペース}
+        save_on: スクロールが止まった際
+        restore_on: タブを移って戻った際・戻る・進むで戻った際・再読み込みした際
+    visible_when: 常時
+  - name: 適用範囲の見出し
+    kind: heading
+    position: 画面の領域
+    description: 適用範囲ごとのまとまりの見出し（h2）。作業フォルダに近い順に並べる（『プレビューを開く』の制約「CLAUDE.md の一覧」）
+    label: ワークスペース / 上のフォルダ / ユーザー / 端末の管理者
+    visible_when: その適用範囲のファイルが 1 件以上
+  - name: ファイルの行
+    kind: list
+    position: 画面の領域 > 適用範囲の見出しの下
+    description: ファイル 1 件を 1 行のボタンで並べる。押すと画面設計『CLAUDE.md のペイン』でそのファイルを開き、履歴に積む。別のファイルを開いている場合は中身を替える。取り込むファイルは、取り込み元のすぐ下に、深さに応じて字下げして並べる。開いているファイルの行は、マーカーの色の薄い面と枠で示し、`aria-current` を付ける。押せる高さは 44px 以上
+    retained_state:
+      - what: 開いているファイル
+        store: url_query
+        key: rule
+        save_on: 行を押した際
+        restore_on: 再読み込み・戻る・進む・URL の共有で開いた際
+        reset_when: ペインを閉じた際
+    io: output
+    source: 適用されている CLAUDE.md の一覧.files
+    overflow:
+      type: wrap
+      unbounded: true
+    count_limit:
+      type: wrap
+      max_count: 1
+    visible_when: 一覧を取得した
+    action_ref: SCR-797-1#
+  - name: 絶対パス
+    kind: label
+    component: CMP-1082-1#
+    args:
+      - name: path
+        value: 適用されている CLAUDE.md の一覧.files[].path
+      - name: emphasizeName
+        value: 'true'
+    position: ファイルの行 > 1 行目
+    description: ファイルを見つけた場所の絶対パスの全文。ファイル名を強調する
+    io: output
+    source: 適用されている CLAUDE.md の一覧.files[].path
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 常時
+  - name: リンク先のパス
+    kind: label
+    component: CMP-1082-1#
+    args:
+      - name: path
+        value: 適用されている CLAUDE.md の一覧.files[].real_path
+    position: ファイルの行 > 絶対パスの下
+    description: 「リンク先」に続けて、シンボリックリンクの実体の絶対パスの全文を出す
+    label: リンク先
+    io: output
+    source: 適用されている CLAUDE.md の一覧.files[].real_path
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: '`real_path` が `null` でない'
+  - name: 取り込みの札
+    kind: label
+    component: CMP-943-1#
+    args:
+      - name: label
+        value: 取り込み
+      - name: icon
+        value: imported
+      - name: shape
+        value: plain
+    position: ファイルの行 > 絶対パスの左
+    description: 別のファイルが `@` で取り込むファイルであることを示す
+    label: 取り込み
+    visible_when: '`imported_by` が `null` でない'
+  - name: 未作成の札
+    kind: label
+    component: CMP-943-1#
+    args:
+      - name: label
+        value: 未作成
+    position: ファイルの行 > 絶対パスの右
+    description: ファイルが無いことを示す
+    label: 未作成
+    visible_when: '`status` が `missing`'
+  - name: 保存待ちのマーカー
+    kind: label
+    component: CMP-489-22#
+    args:
+      - name: kind
+        value: 直前の保存で `blocked` に入った編集は blocked、それ以外は pending
+    position: ファイルの行 > 1 行目の末尾
+    description: そのファイルに保存待ちの編集があることを示す
+    visible_when: 保存待ちの編集の読み取り.items に、`target` がそのファイルの編集がある
+  - name: 参照できない理由
+    kind: label
+    position: ファイルの行 > パスの下
+    description: 警告のアイコンと理由。`reason` の値ごとの文は、補足「参照できない理由の文」に従う
+    io: output
+    source: 適用されている CLAUDE.md の一覧.files[].reason
+    overflow:
+      type: wrap
+      max_length: 40
+    visible_when: '`status` が `unreadable`'
+  - name: 一覧の読み込み中の表示
+    kind: progress
+    component: CMP-986-1#
+    args:
+      - name: startedAt
+        value: 画面を配置した時刻
+      - name: target
+        value: CLAUDE.md の一覧
+    position: 画面の領域
+    description: 一覧の代わりに出す
+    visible_when: 一覧を 1 度も取得しておらず、応答を待つ間。文言は 1 秒以上で出す
+  - name: 一覧を読み込めない知らせ
+    kind: alert
+    position: 画面の領域
+    description: '`role="alert"`。一覧の代わりに、警告のアイコンと文言を出す。取得した後の再取得に失敗した場合は、取得済みの一覧を出し続ける'
+    label: CLAUDE.md の一覧を読み込めませんでした。
+    visible_when: 一覧を 1 度も取得しておらず、取得に失敗した
+  - name: 再試行
+    kind: button
+    position: 画面の領域 > 一覧を読み込めない知らせの下
+    description: 一覧を再取得する。応答を待つ間は、知らせを残したまま押せなくし、1 秒を超えたらボタンの上に回るマーカーを出す
+    confirm: none
+    label_display: text_only
+    label: 再試行
+    visible_when: 一覧を読み込めない知らせを出している
+    action_ref: IF-1082-1#
+notes:
+  参照できない理由の文: |-
+    画面設計『CLAUDE.md のペイン』でも、同じ文を使用する。
+
+    <!-- table: {"kind": "data"} -->
+
+    | `reason` | 文 |
+    | --- | --- |
+    | `broken_link` | リンク先のファイルがありません。 |
+    | `permission` | ファイルを参照する権限がありません。 |
+    | `not_utf8` | 文字コードが UTF-8 ではないため、読み込めません。 |
+    | `not_file` | 通常のファイルではないため、読み込めません。 |
+
+    <!-- /table -->
+  空の表示を持たない理由: 直下の CLAUDE.md と CLAUDE.local.md は、無い場合も「未作成」の行で並ぶため、一覧は 0 件にならない
+  モック: Storybook の `Features/Settings/ClaudeMdScreen` のストーリー
+refs:
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の `tab=claude-md` と、一覧の並びを確認する際
+  - to: IF-1082-1
+    type: references
+    when: 一覧の項目の意味を確認する際
+  - to: SC-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md を参照する』の期待値を確認する際
+visibility: internal

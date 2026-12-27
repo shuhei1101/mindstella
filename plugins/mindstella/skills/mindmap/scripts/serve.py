@@ -35,6 +35,7 @@ import state
 from builder import PREVIEW_DIR, add_file_paths, read_records
 from change_detection import ChangeDetector, detector_of
 from claude_input import InputTargets, Session
+from claude_md import ClaudeMdWatch, claude_md_finder, claude_md_record, with_git_tracked
 from comments import (
     ReviewComment,
     SentItem,
@@ -87,6 +88,7 @@ from files_serve import (
     plan_file,
     resolve_file,
 )
+from home_settings import DEFAULT_GIT_TIMEOUT_SEC
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
@@ -134,15 +136,15 @@ from transcriber import (
     check_availability,
 )
 from workspace_id import workspace_id_of
-from workspace_rule import RULE_FILES, RULE_TARGETS, view_rule
 
 if TYPE_CHECKING:
     import subprocess
-    from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+    from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 
     from starlette.requests import Request
 
     import notify
+    from claude_md import ClaudeMdFile
     from record_types import Item, Settings, TranscriptionSettings
 
 logger = logging.getLogger(__name__)
@@ -234,8 +236,8 @@ _RECORDS_PATH = "/api/records"
 _EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
-# 後ろにルールの値（local・workspace）を続けた、直下のルールのファイルの読み取り
-RULE_PATH_PREFIX = "/api/rules/"
+# 適用されている CLAUDE.md の一覧の読み取り（後ろに `/{id}` を続けると本文の読み取り）
+CLAUDE_MD_PATH = "/api/claude-md"
 # 外部の資料の直コミットの可否の読み取りのパスの、資料の ID の前と後ろ
 _EXTERNAL_DOCS_PREFIX = "/api/external-docs/"
 _COMMIT_CHECK_SUFFIX = "/commit-check"
@@ -455,6 +457,12 @@ class ServeContext:
     external_cache: ExternalResultCache = field(default_factory=ExternalResultCache)
     # 外部の資料のブランチが変わった回数（書き換えの通知のマーカーに混ぜる）
     external_revision: Revision = field(default_factory=Revision)
+    # CLAUDE.md の Git の管理の判定の上限の秒数
+    git_timeout: float = DEFAULT_GIT_TIMEOUT_SEC
+
+    def find_claude_md(self) -> Sequence[ClaudeMdFile]:
+        """このワークスペースのセッションに適用されている CLAUDE.md を検索する。"""
+        return claude_md_finder(root=self.root, state_root=self.state_root, workspace_id=self.workspace_id)()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -511,6 +519,7 @@ class PreviewRegistry:
         public_url: str | None = None,
         sessions: SessionAccess | None = None,
         project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+        git_timeout: float = DEFAULT_GIT_TIMEOUT_SEC,
     ) -> None:
         """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から閲覧する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
@@ -524,6 +533,8 @@ class PreviewRegistry:
         self._port = port
         # 変更の検知が用語集を書き込み、外部の資料を取得する project-index のポート
         self._project_index_port = project_index_port
+        # CLAUDE.md の Git の管理の判定の上限の秒数（配り始める配信の文脈へ引き渡す）
+        self._git_timeout = git_timeout
         # 外部の資料の取得の結果の保持（配り始める配信の文脈へ引き渡す）
         self._external_cache = ExternalResultCache()
         self._external = ExternalAccess() if external is None else external
@@ -610,6 +621,7 @@ class PreviewRegistry:
                 given_root=Path(os.path.abspath(root)),
                 project_index_port=self._project_index_port,
                 external_cache=self._external_cache,
+                git_timeout=self._git_timeout,
             )
             self._servers[key] = context
             self._by_id[workspace_id] = key
@@ -908,10 +920,10 @@ class PreviewEndpoint:
             return await self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
-        if path.startswith(RULE_PATH_PREFIX):
-            return await _call(
-                lambda: rule_response(context.given_root or context.root, path.removeprefix(RULE_PATH_PREFIX))
-            )
+        if path == CLAUDE_MD_PATH:
+            return await _call(lambda: claude_md_list_response(context))
+        if path.startswith(f"{CLAUDE_MD_PATH}/"):
+            return await _call(lambda: claude_md_response(context, path.removeprefix(f"{CLAUDE_MD_PATH}/")))
         simple = {
             _RECORDS_PATH: lambda: records_response(
                 context,
@@ -955,7 +967,14 @@ class PreviewEndpoint:
         if path == EDITS_SAVE_PATH:
             return await _call(lambda: edits_save_response(context, origin=origin))
         if path == EDITS_PATH:
-            return await _write(request, context, lambda root, data: _edit_added(add_edit(root, data)), HTTPStatus.CREATED)
+            # CLAUDE.md の本文全体を受けるため、大きさの上限を設けない
+            return await _write(
+                request,
+                context,
+                lambda root, data: _edit_added(add_edit(root, data, find_claude_md=context.find_claude_md)),
+                HTTPStatus.CREATED,
+                max_bytes=None,
+            )
         if seen_thread_id is not None:
             return await _call(lambda: seen_response(context, seen_thread_id, origin=origin))
         if path == COMMENTS_PATH:
@@ -963,7 +982,12 @@ class PreviewEndpoint:
                 request,
                 context,
                 lambda root, data: _added_body(
-                    *add_comment(root, data, external_body=_external_body_of(context))
+                    *add_comment(
+                        root,
+                        data,
+                        external_body=_external_body_of(context),
+                        find_claude_md=context.find_claude_md,
+                    )
                 ),
                 HTTPStatus.CREATED,
             )
@@ -973,7 +997,12 @@ class PreviewEndpoint:
                 request,
                 context,
                 lambda root, data: _sent_body(
-                    *send_comments(root, data, external_body=_external_body_of(context))
+                    *send_comments(
+                        root,
+                        data,
+                        external_body=_external_body_of(context),
+                        find_claude_md=context.find_claude_md,
+                    )
                 ),
                 HTTPStatus.CREATED,
                 after=lambda body: _entered_body(context, body),
@@ -1014,7 +1043,12 @@ class PreviewEndpoint:
     async def _put(self, request: Request, context: ServeContext, path: str, base: str) -> StarletteResponse:
         """下書き・設定の既定へ振り分ける。"""
         if path == DRAFTS_PATH:
-            return await _write(request, context, _saved_draft, HTTPStatus.NO_CONTENT)
+            return await _write(
+                request,
+                context,
+                lambda root, data: save_draft(root, data, find_claude_md=context.find_claude_md),
+                HTTPStatus.NO_CONTENT,
+            )
         if path == _CONFIG_DISPLAY_PATH:
             return await _write(request, context, update_display, HTTPStatus.OK)
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
@@ -1112,12 +1146,13 @@ class PreviewEndpoint:
     async def _stream(self, request: Request, context: ServeContext) -> StarletteResponse:
         """比較の起点を読み込んでから、`text/event-stream` で画面が閉じるまで書き換えを通知し続ける。起点を読み込めなければ 500。"""
         session_signature = _session_signature(context)
+        claude_md_watch = ClaudeMdWatch(context.root, context.state_root, context.workspace_id)
 
         def _signature(root: Path) -> str:
             """書き換えのマーカー。再読み込みはファイルが変わらなくても通知するため、回数をマーカーに混ぜる。"""
             return (
                 f"{workspace_signature(root)}|settings:{context.settings.revision()}"
-                f"|external:{context.external_revision.current()}"
+                f"|external:{context.external_revision.current()}|claude-md:{claude_md_watch.signature()}"
             )
 
         def _read_baseline() -> EventBaseline:
@@ -1263,20 +1298,25 @@ async def _write(
     status: int,
     *,
     after: Callable[[dict[str, object]], dict[str, object]] | None = None,
+    max_bytes: int | None = MAX_REQUEST_BYTES,
 ) -> StarletteResponse:
-    """本文の長さを確認して読み込み、書き込む受け付けの関数へ引き渡して応答にする。after は鍵を解除した後に呼ぶ処理。"""
+    """本文の長さと形式・送信元を確認して読み込み、書き込む受け付けの関数へ引き渡して応答にする。after は鍵を解除した後に呼ぶ処理、max_bytes は本文の上限（None なら設けない）。"""
     length = _content_length(request)
     # 長さが無いか、上限を超える: 本文を読み込まずに断る
-    if length is None or length > MAX_REQUEST_BYTES:
-        return _to_starlette(
-            problem_response(HTTPStatus.BAD_REQUEST, f"本文の長さが要ります（{MAX_REQUEST_BYTES} バイトまで）")
-        )
+    if length is None or (max_bytes is not None and length > max_bytes):
+        limit = "" if max_bytes is None else f"（{max_bytes} バイトまで）"
+        return _to_starlette(problem_response(HTTPStatus.BAD_REQUEST, f"本文の長さが要ります{limit}"))
+    content_type, origin = request.headers.get("content-type"), request.headers.get("origin")
+    # 形式か送信元が合わない: 本文を読み込まずに断る
+    rejected = _write_rejection(context, content_type=content_type, origin=origin)
+    if rejected is not None:
+        return _to_starlette(rejected)
     body = await request.body()
     return await _call(
         lambda: write_response(
             context,
-            content_type=request.headers.get("content-type"),
-            origin=request.headers.get("origin"),
+            content_type=content_type,
+            origin=origin,
             body=body,
             handle=handle,
             status=status,
@@ -1419,20 +1459,27 @@ def session_response(context: ServeContext) -> Response:
     )
 
 
-def rule_response(root: Path, rule: str) -> Response:
-    """直下のルールのファイルの本文（無ければ null）・絶対パス・状態・リンクの向き先を返却する。書き換えの鍵は取らない。"""
-    target = RULE_TARGETS.get(rule)
-    # 知らないルール: ファイルを参照しない
-    if target is None:
-        return problem_response(HTTPStatus.NOT_FOUND, f"知らないルールです: {rule}")
-    try:
-        view = view_rule(root, target)
-    except RuleUnreadableError as error:
-        return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
+def claude_md_list_response(context: ServeContext) -> Response:
+    """適用されている CLAUDE.md を検索し、本文を除いた一覧を返却する。書き換えの鍵は取らない。"""
+    files = with_git_tracked(context.find_claude_md(), timeout=context.git_timeout)
     return Response(
         status=HTTPStatus.OK,
         content_type=_JSON_TYPE,
-        body=json.dumps(asdict(view), ensure_ascii=False).encode("utf-8"),
+        body=json.dumps({"files": [claude_md_record(file) for file in files]}, ensure_ascii=False).encode("utf-8"),
+    )
+
+
+def claude_md_response(context: ServeContext, file_id: str) -> Response:
+    """適用されている CLAUDE.md の 1 件と本文（参照できなければ null）を返却する。書き換えの鍵は取らない。"""
+    # 指定された値からパスを組み立てず、検索し直した一覧から選ぶ
+    found = [file for file in context.find_claude_md() if file.id == file_id]
+    if not found:
+        return problem_response(HTTPStatus.NOT_FOUND, "適用されている CLAUDE.md にありません")
+    [file] = with_git_tracked(found, timeout=context.git_timeout)
+    return Response(
+        status=HTTPStatus.OK,
+        content_type=_JSON_TYPE,
+        body=json.dumps({"file": claude_md_record(file), "content": file.text}, ensure_ascii=False).encode("utf-8"),
     )
 
 
@@ -1891,22 +1938,7 @@ def workspace_signature(root: Path) -> str:
             parts.append(f"{name}:-")
             continue
         parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
-    # 直下の 2 つのルールのファイルは、記録のフォルダの外なので末尾に加える
-    parts.extend(_rule_signature(root / file) for file in RULE_FILES.values())
     return "|".join(parts)
-
-
-def _rule_signature(path: Path) -> str:
-    """ルールのファイルの、リンクに記録された向き先（リンクでなければ空文字）と、向き先のファイルの更新日時・大きさをつなぐ。"""
-    link_to = ""
-    try:
-        if path.is_symlink():
-            link_to = os.readlink(path)
-        stat = path.stat()
-    except OSError:
-        # ファイルか、リンクの向き先が無い（確認の途中で削除・置き換えられた場合を含む）
-        return f"{path.name}:{link_to}:-"
-    return f"{path.name}:{link_to}:{stat.st_mtime_ns}:{stat.st_size}"
 
 
 def stream_events(
@@ -2028,7 +2060,7 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
     try:
         with workspace_lock(context.root, context.write_lock):
-            body = save_edits(context.root)
+            body = save_edits(context.root, find_claude_md=context.find_claude_md)
     except MindmapError as error:
         return error_response(error)
     return Response(
@@ -2069,6 +2101,20 @@ def patch_thread_status(root: Path, thread_id: str, data: dict[str, object]) -> 
     }
 
 
+def _write_rejection(context: ServeContext, *, content_type: str | None, origin: str | None) -> Response | None:
+    """書き込む要求の形式と送信元を確認し、受け付けない場合の応答を返却する。受け付ける場合は None。"""
+    media_type = (content_type or "").split(";")[0].strip().lower()
+    # JSON でない
+    if media_type != _REQUEST_JSON_TYPE:
+        return problem_response(
+            HTTPStatus.UNSUPPORTED_MEDIA_TYPE, f"{_REQUEST_JSON_TYPE} で送ってください"
+        )
+    # 別のサイトからの書き込み
+    if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
+        return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
+    return None
+
+
 def write_response(
     context: ServeContext,
     *,
@@ -2080,15 +2126,9 @@ def write_response(
     after: Callable[[dict[str, object]], dict[str, object]] | None = None,
 ) -> Response:
     """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を解除した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
-    media_type = (content_type or "").split(";")[0].strip().lower()
-    # JSON でない
-    if media_type != _REQUEST_JSON_TYPE:
-        return problem_response(
-            HTTPStatus.UNSUPPORTED_MEDIA_TYPE, f"{_REQUEST_JSON_TYPE} で送ってください"
-        )
-    # 別のサイトからの書き込み
-    if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
-        return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
+    rejected = _write_rejection(context, content_type=content_type, origin=origin)
+    if rejected is not None:
+        return rejected
     try:
         data = cast("object", json.loads(body.decode("utf-8")))
     except ValueError:
@@ -2232,11 +2272,6 @@ def _updated_body(comment: ReviewComment) -> dict[str, object]:
         "loc": None if comment.loc is None else location_to_dict(comment.loc),
         "choice": None if comment.choice is None else {"key": comment.choice},
     }
-
-
-def _saved_draft(root: Path, data: dict[str, object]) -> None:
-    """下書きを保つ（応答の本文は持たない）。"""
-    save_draft(root, data)
 
 
 def _comment_id_of(path: str | None) -> str | None:

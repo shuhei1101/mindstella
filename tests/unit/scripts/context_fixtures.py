@@ -59,9 +59,11 @@ class UnusedPreviews:
 class UnusedTmux:
     """テストが使用しない tmux。呼ばれたら AssertionError を送出する。"""
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
         """呼ばれない。"""
-        msg = f"tmux を呼ばないテストです: {args} {stdin}"
+        msg = f"tmux を呼ばないテストです: {args} {stdin} {timeout}"
         raise AssertionError(msg)
 
 

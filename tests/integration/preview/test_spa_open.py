@@ -187,6 +187,14 @@ from preview_voice_helpers import (
 
 from external_source_fixtures import MakeExternalWorld, external_item
 from integration.browser_tab_helpers import new_tab_after, opened_tabs
+from integration.server.applied_claude_md_helpers import (
+    file_at,
+    link_file,
+    list_files,
+    target_of,
+    write_file,
+    write_imports,
+)
 from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_float, as_int, as_list, as_str, as_str_or_none
 from record_write_helpers import call_or_write, write_tool
@@ -213,6 +221,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
+    from integration.server.applied_claude_md_helpers import HomeServer
     from session_fixtures import SessionWorld
 
 # 書き換えの通知・接続の状態を待つ上限ミリ秒
@@ -1231,8 +1240,8 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
 def test_normal_when_tab_order_changed(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
     """表示の設定のパネルでタブを並べ替えると、個人の上書きに残してタブのバーに適用し、既定に戻すと上書きを削除する（正常系）。"""
     # 準備
-    default = ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
-    changed = ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    default = ["overview", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]
+    changed = ["overview", "logs", "decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes"]
     url, root = write_review_preview(make_item("D-1"), make_item("L-1"))
     config_before = (root / RECORD_DIR / "config.yaml").read_bytes()
     prefs_script = f"JSON.parse(localStorage.getItem('{PREFS_KEY}:' + decodeURIComponent(location.pathname.split('/')[2])) ?? '{{}}')"
@@ -1548,6 +1557,10 @@ def test_normal_when_exported_offline(
     # 実行
     page.goto(url)
     page.wait_for_selector("#tile-open", timeout=SPA_RENDER_TIMEOUT_MS)
+    # 検証（タブのバーに「CLAUDE.md」が無い）
+    expect(page.locator('nav[aria-label="項目の種類"] a[data-tab="decisions"]')).to_be_visible()
+    expect(page.locator(CLAUDE_MD_TAB)).to_have_count(0)
+    # 実行（A-1 の詳細へ移る）
     page.goto(f"{url}#/?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     panel.locator(".mermaid svg").first.wait_for(timeout=DIAGRAM_TIMEOUT_MS)
@@ -2704,10 +2717,14 @@ def test_error_when_recording_stalled(
     expect(band).to_have_count(0)
 
 
-# ルールのペインと、その閉じるボタンの読み上げの名前・トップバーのルールのボタン
-RULE_PANE_NAME = "ルール"
-RULE_CLOSE_NAME = "ルールを閉じる"
-RULE_BUTTON = 'header button[aria-label^="ローカルルール（CLAUDE.local.md"]'
+# CLAUDE.md のペインと、CLAUDE.local.md・ほかのファイルを開いている間の閉じるボタンの読み上げの名前
+CLAUDE_MD_PANE_NAME = "CLAUDE.md のペイン"
+LOCAL_CLOSE_NAME = "CLAUDE.local.md を閉じる"
+CLAUDE_MD_CLOSE_NAME = "CLAUDE.md を閉じる"
+
+# タブのバーの「CLAUDE.md」タブと、一覧の行
+CLAUDE_MD_TAB = 'nav[aria-label="項目の種類"] a[data-tab="claude-md"]'
+CLAUDE_MD_ROWS = "button[data-claude-md]"
 
 # 幅を確かめる画面の大きさ
 WIDTH_VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
@@ -2723,6 +2740,22 @@ def _drag(page: Page, separator: Locator, dx: int) -> None:
     page.mouse.move(x + dx / 2, y)
     page.mouse.move(x + dx, y)
     page.mouse.up()
+
+
+def _claude_md_row(page: Page, file_id: object) -> Locator:
+    """「CLAUDE.md」タブの一覧の、`id` のファイルの行を返却する。"""
+    return page.locator(f"button[data-claude-md='{file_id}']")
+
+
+def _claude_md_pane(page: Page) -> Locator:
+    """CLAUDE.md のペインを返却する。"""
+    return page.get_by_role("complementary", name=CLAUDE_MD_PANE_NAME, exact=True)
+
+
+def _open_local_rule(page: Page) -> None:
+    """「CLAUDE.md」タブの一覧から、CLAUDE.local.md をペインに開く。"""
+    page.locator(CLAUDE_MD_TAB).click()
+    _claude_md_row(page, "local").click()
 
 
 def _width(locator: Locator) -> int:
@@ -2749,7 +2782,7 @@ def _assert_widths(page: Page, left: int, detail: int) -> None:
 
 
 def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、ルールのペインも同じ幅で開く（正常系）。"""
+    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、CLAUDE.md のペインも同じ幅で開く（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
@@ -2776,9 +2809,10 @@ def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_it
     open_spa(other, as_str(served.data["url"]), search)
     # 検証
     _assert_widths(other, left, detail)
-    # 実行（ローカルルールを開き、再読み込みする）
-    other.locator(RULE_BUTTON).click()
-    pane = other.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    # 実行（コメントの一覧を閉じてローカルルールを開き、再読み込みする）
+    other.get_by_role("button", name="コメントの一覧を閉じる").click()
+    _open_local_rule(other)
+    pane = _claude_md_pane(other)
     # 検証
     expect(pane).to_be_visible()
     assert _width(pane) == detail
@@ -2847,10 +2881,11 @@ def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_ite
     page.locator("[data-id='D-1']").first.click()
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_be_visible()
+    page.locator(CLAUDE_MD_TAB).click()
     before = _history_length(page)
-    # 実行（トップバーのルールのボタンを押す）
-    page.locator(RULE_BUTTON).click()
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    # 実行（一覧の CLAUDE.local.md を押す）
+    _claude_md_row(page, "local").click()
+    pane = _claude_md_pane(page)
     # 検証
     expect(pane).to_be_visible()
     expect(page).to_have_url(re.compile(r"rule=local"))
@@ -2879,7 +2914,7 @@ def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_ite
     page.go_forward()
     expect(pane).to_be_visible()
     length = _history_length(page)
-    pane.get_by_role("button", name=RULE_CLOSE_NAME).click()
+    pane.get_by_role("button", name=LOCAL_CLOSE_NAME).click()
     # 検証
     expect(pane).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"rule="))
@@ -2894,7 +2929,7 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     open_spa(page, as_str(served.data["url"]), "?rule=local")
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    pane = _claude_md_pane(page)
     expect(pane.locator(".md")).to_contain_text("出典を書く")
     # 実行（本文の「出典を書く」を選んでコメントし、レビューに追加）
     press_comment_add(pane, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, "出典を書く")))
@@ -2908,7 +2943,7 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     pane.get_by_role("button", name="コメント（1 件）").click()
     expect(pane.locator("li[data-comment]")).to_have_count(1)
     # 実行（ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.local.md」を押す）
-    pane.get_by_role("button", name=RULE_CLOSE_NAME).click()
+    pane.get_by_role("button", name=LOCAL_CLOSE_NAME).click()
     expect(pane).to_have_count(0)
     page.locator(COMMENTS_BUTTON).click()
     page.wait_for_url("**panel=comments**")
@@ -3801,8 +3836,8 @@ ITEM_FROM_PANEL = {
     "review": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-1'] button:has-text('A-1の題')", "詳細", "詳細を閉じる", ("panel=comments", "review=1")),
     "edited": ("?tab=docs&panel=pending", "h3 button:has-text('A-1')", "詳細", "詳細を閉じる", ("panel=pending",)),
     "added": ("?tab=docs&panel=pending", "h3 button:has-text('足すタスク')", "タスクを追加", "追加の入力を閉じる", ("panel=pending",)),
-    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.local.md')", RULE_PANE_NAME, RULE_CLOSE_NAME, ("panel=comments", "thread=TH-2")),
-    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.local.md')", RULE_PANE_NAME, RULE_CLOSE_NAME, ("panel=comments", "review=1")),
+    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.local.md')", CLAUDE_MD_PANE_NAME, LOCAL_CLOSE_NAME, ("panel=comments", "thread=TH-2")),
+    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.local.md')", CLAUDE_MD_PANE_NAME, LOCAL_CLOSE_NAME, ("panel=comments", "review=1")),
 }
 
 # 左のパネルの中から右のパネルを開いている間と、閉じた後に、Tab でフォーカスが移る区画
@@ -3838,7 +3873,7 @@ def test_normal_when_item_from_panel_closed(
     focus: OpenedFocus,
     escape: EscapeCheck,
 ) -> None:
-    """左のパネルの中から開いた詳細パネル・項目の追加の入力・ルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
+    """左のパネルの中から開いた詳細パネル・項目の追加の入力・CLAUDE.md のペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": width, "height": 800})
     url, root = write_panels_preview(
@@ -3860,7 +3895,7 @@ def test_normal_when_item_from_panel_closed(
     # 検証
     expect(opened).to_be_visible()
     assert_opened_focus(opened, pressed, focus)
-    # 実行・検証（ルールのペインが前面にある間は、Esc で何も閉じない）
+    # 実行・検証（CLAUDE.md のペインが前面にある間は、Esc で何も閉じない）
     assert_escape_kept(page, opened, escape)
     # 検証（操作できるパネルにのみ、Tab でフォーカスが移る）
     assert tabbed_regions(page) == RAISED_REGIONS[width]
@@ -4108,14 +4143,14 @@ def test_normal_when_panel_opened_without_drawer_screen(page: Page, write_panels
 def test_normal_when_raised_local_rule_in_trail(
     page: Page, write_panels_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, width: int
 ) -> None:
-    """コメントの一覧から開いた右のパネルを前面に重ねたまま、ルールのペインと詳細パネルの間を移る（正常系）。"""
+    """コメントの一覧から開いた右のパネルを前面に重ねたまま、CLAUDE.md のペインと詳細パネルの間を移る（正常系）。"""
     # 準備
     page.set_viewport_size(WIDE_SIZE)
     url, root = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1", target="D-1"), make_thread("TH-2", target="local-rule")))
     (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
     detail = page.get_by_role("complementary", name="詳細")
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    pane = _claude_md_pane(page)
     # 実行（TH-1 の向けた先の「D-1」を押す）
     side_panel(page).locator("button", has_text="D-1の題").click()
     # 検証
@@ -4128,7 +4163,7 @@ def test_normal_when_raised_local_rule_in_trail(
     expect(pane).to_be_visible()
     page.set_viewport_size({"width": width, "height": 800})
     # 検証
-    pane.get_by_role("button", name=RULE_CLOSE_NAME).click(trial=True)
+    pane.get_by_role("button", name=LOCAL_CLOSE_NAME).click(trial=True)
     # 実行（前の項目へ戻る）
     pane.get_by_role("button", name="前の項目へ戻る").click()
     # 検証
@@ -4139,7 +4174,7 @@ def test_normal_when_raised_local_rule_in_trail(
     # 検証
     expect(detail).to_have_count(0)
     # 実行（ペインを閉じる）
-    pane.get_by_role("button", name=RULE_CLOSE_NAME).click()
+    pane.get_by_role("button", name=LOCAL_CLOSE_NAME).click()
     # 検証
     expect(pane).to_have_count(0)
     page.get_by_role("button", name="コメントの一覧を閉じる").click(trial=True)
@@ -4424,52 +4459,297 @@ def test_error_when_file_recheck_failed(
     expect(page.locator(EMBED_WARNING)).to_have_count(0)
 
 
-# ─── ワークスペースルールと、向けた先の値の意味を変更する前の録音 ───
+# ─── 適用されている CLAUDE.md と、向けた先の値の意味を変更する前の録音 ───
+
+# 上のフォルダの CLAUDE.md の本文と、ワークスペースルールの原本の本文
+ANCESTOR_BODY = "- 用語を統一する\n"
+SHARED_BODY = "- 図は左から右へ描く\n"
+
+# 一覧にファイルが無い場合に、ペインに出す文
+NOT_FOUND_TEXT = "このファイルは見つかりません。削除されたか、適用の対象から外れています。"
+
+# 一覧を取得できない場合に出す文と、「再試行」のボタン
+LIST_FAILED_TEXT = "CLAUDE.md の一覧を読み込めませんでした。"
+RETRY_BUTTON = "button[data-focus='claude-md-retry']"
 
 
-def test_normal_when_workspace_rule_opened_from_comment(
-    page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment
+def _rule_param(page: Page) -> str | None:
+    """URL の `rule` の値を返却する。無ければ None。"""
+    return next(iter(parse_qs(urlsplit(page.url).query).get("rule", [])), None)
+
+
+@pytest.mark.parametrize(
+    ("comment_id", "file_path", "body", "quote"),
+    [
+        pytest.param("C-1", "workspace/CLAUDE.md", "図は左から右へ描く", "左から右", id="workspace"),
+        pytest.param("C-2", "CLAUDE.md", "用語を統一する", "統一", id="ancestor"),
+    ],
+)
+def test_normal_when_claude_md_opened_from_comment(
+    page: Page,
+    tmp_path: Path,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    make_thread: MakeThread,
+    comment_id: str,
+    file_path: str,
+    body: str,
+    quote: str,
 ) -> None:
-    """コメントの一覧の「CLAUDE.md」から、編集のできないワークスペースルールのペインを開き、コメントを溜める（正常系）。"""
+    """コメントの一覧の「CLAUDE.md」から向け先のファイルのペインを開き、そのファイルへのコメントを溜める（正常系）。"""
     # 準備
     page.set_viewport_size(WIDTH_VIEWPORT)
-    url, root = write_review_preview(make_item("D-1"), comments=(make_comment("C-1", target="workspace-rule", body="図の向きの相談"),))
-    link_original(root, tmp_path / "repository", "- 図は左から右へ描く\n")
-    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
+    ancestor = write_file(tmp_path / "CLAUDE.md", ANCESTOR_BODY)
+    url, root = write_review_preview(
+        make_item("D-1"),
+        comments=(
+            make_comment("C-1", target="workspace-rule", body="図の向きの相談"),
+            make_comment("C-2", target=target_of(ancestor), body="用語の相談"),
+        ),
+        threads=(make_thread("TH-1", target=target_of(tmp_path / "outside" / "CLAUDE.md")),),
+    )
+    link_original(root, tmp_path / "repository", SHARED_BODY)
+    opened = file_at(list_files(url), tmp_path / file_path)
     open_spa(page, url, "?panel=comments&review=1")
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    pane = _claude_md_pane(page)
     # 実行（レビュー中の行の「CLAUDE.md」を押す）
-    page.locator("li[data-comment='C-1']").get_by_role("button", name="CLAUDE.md", exact=True).click()
+    button = page.locator(f"li[data-comment='{comment_id}'] button").filter(has_text="CLAUDE.md")
+    expect(button).to_have_text(f"CLAUDE.md{(tmp_path / file_path).parent.name}")
+    button.click()
     # 検証
-    expect(page).to_have_url(re.compile(r"rule=workspace"))
-    expect(pane.get_by_role("heading", level=2)).to_have_text("CLAUDE.md")
-    expect(pane.locator(".md")).to_contain_text("図は左から右へ描く")
-    expect(pane.get_by_role("button", name="編集する")).to_have_count(0)
-    # 実行（本文の「左から右」を選んでコメントし、レビューに追加）
-    press_comment_add(pane, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, "左から右")))
+    expect(pane.locator(".md")).to_contain_text(body)
+    assert _rule_param(page) == opened["id"]
+    # 実行（本文の文を選んでコメントし、レビューに追加）
+    press_comment_add(pane, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, quote)))
     field = pane.get_by_role("textbox", name="CLAUDE.md へのコメント")
-    field.fill("上から下も許可する")
+    field.fill("書き方も決める")
     field.press("Control+Enter")
+    # 検証（コメントのタブに、もう一方のファイルへのコメントが出ない）
+    pane.get_by_role("button", name="コメント（2 件）").click()
+    expect(pane.locator("li[data-comment]")).to_have_count(2)
+    expect(pane.locator(f"li[data-comment='{comment_id}']")).to_have_count(1)
+    added = as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])[2]
+    assert (added["target"], as_dict(added["loc"])["quote"]) == (opened["target"], quote)
+    # 実行（適用されていないファイルへのスレッドを開く）
+    open_spa(page, url, "?panel=comments&thread=TH-1")
+    # 検証（向け先を、押せない文字で出す）
+    expect(side_panel(page).get_by_text("CLAUDE.md", exact=True)).to_be_visible()
+    expect(side_panel(page).get_by_role("button", name="CLAUDE.md")).to_have_count(0)
+
+
+def test_normal_when_claude_md_opened_from_list(page: Page, make_workspace: MakeWorkspace, home_server: HomeServer) -> None:
+    """「CLAUDE.md」タブの一覧から上のフォルダの CLAUDE.md を開き、閉じると押した行へフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDTH_VIEWPORT)
+    home = home_server.home
+    root = make_workspace(name="home/upper/ws")
+    write_file(root / LOCAL_RULE_FILE, "@shared.md\n")
+    write_file(root / "shared.md")
+    ancestor = write_file(root.parent / "CLAUDE.md", ANCESTOR_BODY)
+    write_file(home / ".claude-sub" / "CLAUDE.md")
+    home_server.record_config_dir(root, home / ".claude-sub")
+    url = home_server.serve(root)
+    ancestor_id = file_at(list_files(url), ancestor)["id"]
+    open_spa(page, url)
+    # 実行（タブを押す）
+    page.locator(CLAUDE_MD_TAB).click()
     # 検証
-    expect(pane.get_by_role("button", name="コメント（2 件）")).to_be_visible()
-    added = as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])[1]
-    assert (added["target"], as_dict(added["loc"])["quote"]) == ("workspace-rule", "左から右")
-    # 実行（トップバーのルールのボタンを押す）
-    page.locator(RULE_BUTTON).click()
+    rows = page.locator(CLAUDE_MD_ROWS)
+    expect(rows).to_contain_text(
+        [f"{root}/CLAUDE.local.md", f"{root}/shared.md", f"{root}/CLAUDE.md", str(ancestor), f"{home}/.claude-sub/CLAUDE.md"]
+    )
+    expect(rows).to_have_count(5)
+    expect(rows.filter(has_text="未作成")).to_have_count(1)
+    expect(rows.nth(2)).to_contain_text("未作成")
+    expect(page.locator(f"{CLAUDE_MD_TAB} > span")).to_have_text(["4"])
+    before = _history_length(page)
+    # 実行（上のフォルダの行を押す）
+    row = _claude_md_row(page, ancestor_id)
+    row.click()
     # 検証
-    expect(page).to_have_url(re.compile(r"rule=local"))
-    expect(pane.locator(".md")).to_contain_text("資料には出典を書く")
-    expect(pane.get_by_role("button", name="編集する")).to_be_visible()
-    # 実行（コメントの一覧を閉じ、ペインのコメントのタブを開く）
-    page.get_by_role("button", name="コメントの一覧を閉じる").click()
-    pane.get_by_role("button", name="コメント", exact=True).click()
+    pane = _claude_md_pane(page)
+    expect(pane.locator(".md")).to_contain_text("用語を統一する")
+    assert parse_qs(urlsplit(page.url).query) == {"tab": ["claude-md"], "rule": [ancestor_id]}
+    assert _history_length(page) == before + 1
+    # 実行（同じ URL を別のタブで開く）
+    other = page.context.new_page()
+    other.set_viewport_size(WIDTH_VIEWPORT)
+    other.goto(page.url)
     # 検証
-    expect(pane.get_by_text("レビュー中のコメントはありません。")).to_be_visible()
-    # 実行（rule を受け付けない値にして開く）
-    open_spa(page, url, "?tab=decisions&rule=1")
+    expect(other.locator(CLAUDE_MD_ROWS)).to_have_count(5)
+    expect(_claude_md_pane(other).locator(".md")).to_contain_text("用語を統一する")
+    other.close()
+    # 実行（ペインを閉じる）
+    pane.get_by_role("button", name=CLAUDE_MD_CLOSE_NAME).click()
     # 検証
-    expect(page).not_to_have_url(re.compile(r"rule="))
     expect(pane).to_have_count(0)
+    expect(rows).to_have_count(5)
+    expect(row).to_be_focused()
+
+
+def _assert_not_found_pane(page: Page) -> None:
+    """一覧を出したまま、ファイルが見つからないことのみをペインに出すことを確認する。"""
+    pane = _claude_md_pane(page)
+    expect(pane.get_by_role("alert")).to_have_text(NOT_FOUND_TEXT)
+    expect(pane.get_by_role("button", name="編集する")).to_have_count(0)
+    expect(pane.get_by_role("textbox")).to_have_count(0)
+
+
+def _assert_no_pane(page: Page) -> None:
+    """ペインを開かず、URL から `rule` を除外することを確認する。"""
+    expect(page).not_to_have_url(re.compile(r"rule="))
+    expect(_claude_md_pane(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    ("rule", "check"),
+    [
+        pytest.param("000000000000", _assert_not_found_pane, id="unknown"),
+        pytest.param("1", _assert_not_found_pane, id="number"),
+        pytest.param("%2Fetc%2Fpasswd", _assert_no_pane, id="path"),
+    ],
+)
+def test_normal_when_claude_md_not_listed(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, rule: str, check: Callable[[Page], None]
+) -> None:
+    """一覧に無いファイルを指す URL を開くと、一覧を出し、ファイルの中身は出さない（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"))
+    write_file(root / LOCAL_RULE_FILE)
+    # 実行
+    open_spa(page, url, f"?tab=claude-md&rule={rule}")
+    # 検証
+    expect(_claude_md_row(page, "local")).to_be_visible()
+    check(page)
+
+
+def test_normal_when_claude_md_updated(page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """開いている CLAUDE.md の書き換えと削除を、再読み込みの操作なしで一覧とペインに反映する（正常系）。"""
+    # 準備
+    ancestor = write_file(tmp_path / "CLAUDE.md", ANCESTOR_BODY)
+    url, root = write_review_preview(make_item("D-1"))
+    write_file(root / LOCAL_RULE_FILE)
+    file_id = file_at(list_files(url), ancestor)["id"]
+    open_spa(page, url, f"?tab=claude-md&rule={file_id}")
+    pane = _claude_md_pane(page)
+    count = page.locator(f"{CLAUDE_MD_TAB} > span").last
+    expect(pane.locator(".md")).to_contain_text("用語を統一する")
+    expect(count).to_have_text("2")
+    # 実行（書き換える）
+    write_file(ancestor, "- 用語は英語で書く\n")
+    started = time.monotonic()
+    pane.locator(".md").get_by_text("用語は英語で書く").wait_for(timeout=UPDATE_TIMEOUT_MS)
+    # 検証
+    assert time.monotonic() - started <= REFLECT_LIMIT_SEC
+    # 実行（削除する）
+    ancestor.unlink()
+    started = time.monotonic()
+    pane.get_by_role("alert").filter(has_text=NOT_FOUND_TEXT).wait_for(timeout=UPDATE_TIMEOUT_MS)
+    expect(_claude_md_row(page, file_id)).to_have_count(0)
+    # 検証
+    assert time.monotonic() - started <= REFLECT_LIMIT_SEC
+    expect(count).to_have_text("1")
+
+
+def test_normal_when_claude_md_edited(page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """ワークスペースの外部の CLAUDE.md を編集して保存すると、リンクを残して原本に書き込む（正常系）。"""
+    # 準備
+    original = write_file(tmp_path / "originals" / "ancestor.md", ANCESTOR_BODY)
+    link = link_file(tmp_path / "CLAUDE.md", original)
+    url, _root = write_review_preview(make_item("D-1"))
+    file_id = file_at(list_files(url), link)["id"]
+    open_spa(page, url, "?tab=claude-md")
+    row = _claude_md_row(page, file_id)
+    row.click()
+    pane = _claude_md_pane(page)
+    marks = page.locator(f"{CLAUDE_MD_TAB} [data-kind=pending]")
+    # 実行（1 行を追加して適用する）
+    pane.get_by_role("button", name="編集する").click()
+    field = pane.get_by_role("textbox", name="CLAUDE.md の本文")
+    field.fill(f"{ANCESTOR_BODY}- 出典を書く\n")
+    pane.get_by_role("button", name="適用").click()
+    # 検証
+    expect(marks).to_have_count(1)
+    expect(row.locator("[data-kind=pending]")).to_have_count(1)
+    expect(pane.locator("[data-kind=pending]")).to_have_count(1)
+    assert original.read_text(encoding="utf-8") == ANCESTOR_BODY
+    # 実行（まとめて保存する）
+    page.get_by_role("button", name="保存待ち").first.click()
+    page.get_by_role("complementary", name="保存待ちの編集").get_by_role("button", name="まとめて保存する").click()
+    # 検証
+    expect(marks).to_have_count(0)
+    expect(pane.locator(".md")).to_contain_text("出典を書く")
+    expect(pane.locator("[data-kind=pending]")).to_have_count(0)
+    assert original.read_text(encoding="utf-8") == f"{ANCESTOR_BODY}- 出典を書く\n"
+    assert link.readlink() == original
+
+
+def _fail_list(route: Route) -> None:
+    """CLAUDE.md の一覧の取得に 500 を返却する。"""
+    route.fulfill(status=500, json={"detail": "一覧を取得できません"})
+
+
+# 一覧の取得のみに一致する URL（本文の取得は `/{id}` が続く）
+CLAUDE_MD_LIST_URL = "**/api/claude-md"
+
+
+def test_error_when_claude_md_list_fails(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """一覧を取得できなければ理由と「再試行」を出し、再試行すると一覧を出す（異常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"))
+    write_file(root / LOCAL_RULE_FILE)
+    page.route(CLAUDE_MD_LIST_URL, _fail_list)
+    # 実行
+    open_spa(page, url, "?tab=claude-md")
+    # 検証
+    expect(page.locator("main#main").get_by_role("alert")).to_contain_text(LIST_FAILED_TEXT, timeout=UPDATE_TIMEOUT_MS)
+    expect(page.locator(f"{CLAUDE_MD_TAB} > span")).to_have_count(0)
+    # 実行（再試行する）
+    page.unroute(CLAUDE_MD_LIST_URL, _fail_list)
+    page.locator(RETRY_BUTTON).click()
+    # 検証
+    expect(_claude_md_row(page, "local")).to_be_visible()
+    expect(page.get_by_text(LIST_FAILED_TEXT)).to_have_count(0)
+
+
+def test_error_when_claude_md_list_fails_with_recording(
+    page: Page,
+    tmp_path: Path,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """一覧を取得できない間に残っている録音の入力欄を開くと「CLAUDE.md」タブを開き、再試行の後に入力欄を開く（異常系）。"""
+    # 準備（上のフォルダの CLAUDE.md のペインの「コメント」で録音し、録音中に再読み込みする）
+    page.set_viewport_size(WIDTH_VIEWPORT)
+    ancestor = write_file(tmp_path / "CLAUDE.md", ANCESTOR_BODY)
+    fake = start_fake_transcriber("done")
+    url, _root = start_voice_preview(fake.url, make_item("D-1"))
+    file_id = file_at(list_files(url), ancestor)["id"]
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, f"?tab=decisions&rule={file_id}")
+    pane = _claude_md_pane(page)
+    pane.get_by_role("button", name="コメント", exact=True).click()
+    start_recording(pane.locator(f"form[data-id='{target_of(ancestor)}']"))
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    page.route(CLAUDE_MD_LIST_URL, _fail_list)
+    page.reload()
+    # 実行（入力欄を開く）
+    open_input = page.get_by_role("button", name="入力欄を開く")
+    open_input.click(timeout=VOICE_TIMEOUT_MS)
+    # 検証（「CLAUDE.md」タブの「再試行」にフォーカスがあり、残っている録音の帯を出し続ける）
+    expect(page.locator(CURRENT_TAB)).to_have_attribute("data-tab", "claude-md")
+    expect(page.locator(RETRY_BUTTON)).to_be_focused(timeout=UPDATE_TIMEOUT_MS)
+    expect(open_input).to_be_visible()
+    # 実行（再試行し、入力欄を開く）
+    page.unroute(CLAUDE_MD_LIST_URL, _fail_list)
+    page.locator(RETRY_BUTTON).click()
+    expect(_claude_md_row(page, file_id)).to_be_visible()
+    open_input.click()
+    # 検証
+    _assert_opened_in_pane(page, tmp_path, str(file_id))
 
 
 # 端末に残った録音の 1 件と断片 1 件を書き込む（version が null なら、保存形式のバージョンのキーを持たせない）
@@ -4514,21 +4794,35 @@ def _assert_transcribed_in_band(page: Page, root: Path, _rule: str) -> None:
 
 
 def _assert_opened_in_pane(page: Page, _root: Path, rule: str) -> None:
-    """残っている録音の帯の「入力欄を開く」で、向けた先のルールのペインのコメントの入力が開くことを確認する。"""
-    page.get_by_role("button", name="入力欄を開く").click(timeout=VOICE_TIMEOUT_MS)
-    pane = page.get_by_role("complementary", name=RULE_PANE_NAME, exact=True)
+    """向けた先の CLAUDE.md のペインの「コメント」のタブで、録音の入力欄が開いていることを確認する。"""
+    pane = _claude_md_pane(page)
     expect(page).to_have_url(re.compile(rf"rule={rule}(&|$)"))
     expect(pane.get_by_role("button", name="コメント", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(pane.get_by_role("button", name="挿入", exact=True)).to_be_focused()
 
 
+def _assert_input_opened(page: Page, root: Path, rule: str) -> None:
+    """残っている録音の帯の「入力欄を開く」で、向けた先の CLAUDE.md のペインのコメントの入力が開くことを確認する。"""
+    page.get_by_role("button", name="入力欄を開く").click(timeout=VOICE_TIMEOUT_MS)
+    _assert_opened_in_pane(page, root, rule)
+
+
+def _assert_no_destination(page: Page, _root: Path, _rule: str) -> None:
+    """残っている録音の帯に、行き先が無いことのみを出すことを確認する。"""
+    expect(page.get_by_role("status").filter(has_text="を入れる入力欄がありません")).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    expect(page.get_by_role("button", name="入力欄を開く")).to_have_count(0)
+
+
 @pytest.mark.parametrize(
-    ("target", "file_name", "rule"),
-    [pytest.param("local-rule", LOCAL_RULE_FILE, "local", id="local"), pytest.param("workspace-rule", "CLAUDE.md", "workspace", id="workspace")],
-)
-@pytest.mark.parametrize(
-    ("version", "check"),
-    [pytest.param(None, _assert_transcribed_in_band, id="without-version"), pytest.param(2, _assert_opened_in_pane, id="version-2")],
+    ("file_path", "version", "check"),
+    [
+        pytest.param("workspace/CLAUDE.local.md", None, _assert_transcribed_in_band, id="local-without-version"),
+        pytest.param("workspace/CLAUDE.md", None, _assert_transcribed_in_band, id="workspace-without-version"),
+        pytest.param("workspace/CLAUDE.local.md", 2, _assert_input_opened, id="local-version-2"),
+        pytest.param("workspace/CLAUDE.md", 2, _assert_input_opened, id="workspace-version-2"),
+        pytest.param("CLAUDE.md", 2, _assert_input_opened, id="ancestor-version-2"),
+        pytest.param("outside/CLAUDE.md", 2, _assert_no_destination, id="not-listed-version-2"),
+    ],
 )
 def test_normal_when_old_rule_recording_kept(
     page: Page,
@@ -4536,9 +4830,7 @@ def test_normal_when_old_rule_recording_kept(
     make_item: MakeItem,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
-    target: str,
-    file_name: str,
-    rule: str,
+    file_path: str,
     version: int | None,
     check: Callable[[Page, Path, str], None],
 ) -> None:
@@ -4547,11 +4839,16 @@ def test_normal_when_old_rule_recording_kept(
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
     link_original(root, tmp_path / "repository")
-    (root / LOCAL_RULE_FILE).write_text("- 資料には出典を書く\n", encoding="utf-8")
+    write_file(root / LOCAL_RULE_FILE)
+    write_file(tmp_path / "CLAUDE.md", ANCESTOR_BODY)
+    # 一覧のファイルの向け先と `id`。一覧に無いファイルは、パスから向け先を作る
+    listed = {str(file["path"]): (str(file["target"]), str(file["id"])) for file in list_files(url)}
+    path = tmp_path / file_path
+    target, rule = listed.get(str(path), (target_of(path), ""))
     page.add_init_script(FAKE_MIC_SCRIPT)
     page.route("**/api/transcriptions", lambda route: route.fulfill(json={"text": OLD_RECORDING_TEXT}))
     open_spa(page, url, "?tab=decisions")
-    page.evaluate(SEED_RECORDING_JS, [target, f"{file_name} へのコメント", version])
+    page.evaluate(SEED_RECORDING_JS, [target, f"{path.name} へのコメント", version])
     # 実行
     page.reload()
     # 検証
@@ -4930,6 +5227,9 @@ def test_normal_when_page_disappears(make_workspace: MakeWorkspace, make_item: M
     assert _history_length(page) == before
 
 
+# 「CLAUDE.md」タブの一覧のスクロール領域
+CLAUDE_MD_AREA = "div:has(> section[aria-labelledby^='claude-md-'])"
+
 # 概要・設定の画面・一覧がどれも縦にスクロールし、一覧の表が横にもスクロールする窓
 MOVE_SIZE: ViewportSize = {"width": 800, "height": 420}
 
@@ -4975,20 +5275,25 @@ def _open_settings_via_research(page: Page) -> None:
         pytest.param(ScreenMove("?tab=settings", MAIN_AREA, MAIN_AREA, 60, 0, _tab_step("overview")), id="settings-overview"),
         pytest.param(ScreenMove("", MAIN_AREA, MAIN_AREA, 60, 0, _open_settings_via_research), id="overview-research-settings"),
         pytest.param(ScreenMove("?tab=docs", CARDS_AREA, CARDS_AREA, 300, 0, _tab_step("external")), id="docs-external"),
+        pytest.param(ScreenMove("?tab=settings", MAIN_AREA, CLAUDE_MD_AREA, 60, 0, _tab_step("claude-md")), id="settings-claude_md"),
         pytest.param(ScreenMove("?tab=research", TABLE_AREA, TABLE_AREA, 300, 40, _tab_step("terms")), id="research-terms"),
     ],
 )
-def test_normal_when_other_screen_from_scrolled(page: Page, write_preview: WritePreview, make_item: MakeItem, case: ScreenMove) -> None:
+def test_normal_when_other_screen_from_scrolled(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: ScreenMove
+) -> None:
     """スクロールした画面から、まだ開いていない画面を開くと、先頭から表示する（正常系）。"""
     # 準備
     page.set_viewport_size(MOVE_SIZE)
-    url = write_preview(
+    url, root = write_review_preview(
         *many_items(make_item, "D", 40),
         *many_items(make_item, "R", 40),
         *many_items(make_item, "G", 40),
         *many_items(make_item, "A", 40),
         *(external_item(f"A-{number}", f"content/s{number}.mark.md") for number in range(41, 81)),
     )
+    # 「CLAUDE.md」タブの一覧に、画面に収まらない件数のファイルを並べる
+    write_imports(root, 20)
     open_spa(page, url, case.search)
     scroll_area_to(page, case.source, case.top, case.left)
     # 実行
@@ -5117,14 +5422,14 @@ def _long_lines(name: str) -> str:
 # 全画面の本文のスクロール領域
 FULL_BODY_AREA = "[role=dialog] .panel-body"
 
-# ルールのペインと、その全画面の本文のスクロール領域
-RULE_AREA = "aside[aria-label='ルール'] [data-selection-scope]"
+# CLAUDE.md のペインと、その全画面の本文のスクロール領域
+RULE_AREA = f"aside[aria-label='{CLAUDE_MD_PANE_NAME}'] [data-selection-scope]"
 FULL_RULE_AREA = "[role=dialog] [data-selection-scope]"
 
 
 @dataclass(frozen=True)
 class BodyMove:
-    """スクロールした本文から別の項目・ルールの本文へ移る組。"""
+    """スクロールした本文から別の項目・CLAUDE.md の本文へ移る組。"""
 
     # 移動元の本文を開く search
     search: str
@@ -5149,20 +5454,20 @@ def _press_next_item(frame: str) -> Callable[[Page], None]:
 
 
 def _press_forward(frame: str) -> Callable[[Page], None]:
-    """frame（ルールのペインか全画面）の中の見出しの → で、次に閲覧したルールへ進む操作を返却する。"""
+    """frame（CLAUDE.md のペインか全画面）の中の見出しの → で、次に閲覧した CLAUDE.md へ進む操作を返却する。"""
     return lambda page: page.locator(frame).get_by_role("button", name="次の項目へ進む").click()
 
 
 def _load_both_rules(page: Page) -> None:
     """ローカルルールを開いてからワークスペースルールへ戻り、両方の本文を読み込む。"""
-    page.get_by_role("button", name="ローカルルール（CLAUDE.local.md）").click()
+    _open_local_rule(page)
     page.locator(RULE_AREA).get_by_text("ローカル 1 番目", exact=True).wait_for()
     page.get_by_role("button", name="前の項目へ戻る").click()
     page.locator(RULE_AREA).get_by_text("共通 1 番目", exact=True).wait_for()
 
 
 def _load_both_rules_full(page: Page) -> None:
-    """両方のルールの本文を読み込んでから、ワークスペースルールを全画面にする。"""
+    """両方の CLAUDE.md の本文を読み込んでから、ワークスペースルールを全画面にする。"""
     _load_both_rules(page)
     _press_full(page)
 
@@ -5184,14 +5489,14 @@ def _open_first_doc_full(page: Page) -> None:
     [
         pytest.param(BodyMove("?tab=docs&view=table", BODY_AREA, _open_first_doc, _press_next_item("aside[aria-label='詳細']"), "資料 1 番目"), id="item-panel"),
         pytest.param(BodyMove("?tab=docs&view=table", FULL_BODY_AREA, _open_first_doc_full, _press_next_item("[role=dialog]"), "資料 1 番目"), id="item-full"),
-        pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward("aside[aria-label='ルール']"), "ローカル 1 番目"), id="rule-panel"),
+        pytest.param(BodyMove("?tab=docs&rule=workspace", RULE_AREA, _load_both_rules, _press_forward(f"aside[aria-label='{CLAUDE_MD_PANE_NAME}']"), "ローカル 1 番目"), id="rule-panel"),
         pytest.param(BodyMove("?tab=docs&rule=workspace", FULL_RULE_AREA, _load_both_rules_full, _press_forward("[role=dialog]"), "ローカル 1 番目"), id="rule-full"),
     ],
 )
 def test_normal_when_other_body_from_scrolled(
     page: Page, tmp_path: Path, write_review_preview: WriteReviewPreview, make_item: MakeItem, case: BodyMove
 ) -> None:
-    """スクロールした本文から、まだ開いていない項目か別のルールを開くと、本文を先頭から表示する（正常系）。"""
+    """スクロールした本文から、まだ開いていない項目か別の CLAUDE.md を開くと、本文を先頭から表示する（正常系）。"""
     # 準備
     page.set_viewport_size({"width": 1280, "height": 520})
     block_web_fonts(page)

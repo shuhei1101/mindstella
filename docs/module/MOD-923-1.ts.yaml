@@ -6,7 +6,7 @@ enums:
     title: 並び順を変えられるタブ
     container: frontend/src/shared/core/tab-order.ts
     usecase: 表示の設定を変える
-    summary: 概要を除くタブのキー。`Kind | "external"` の union
+    summary: 概要を除くタブのキー。`Kind | "external" | "claude-md"` の union
     values:
       - value: decisions
         title: 検討事項
@@ -32,6 +32,9 @@ enums:
       - value: logs
         title: 会話ログ
         description: 会話ログのタブ
+      - value: claude-md
+        title: CLAUDE.md
+        description: 適用されている CLAUDE.md のタブ。配る書き出しでは出さない
     refs:
       - IF-489-70#constraints[タブの帯の並び]
 constants:
@@ -40,7 +43,7 @@ constants:
     container: frontend/src/shared/core/tab-order.ts
     usecase: 共通
     summary: 概要を除くタブの既定の並び。`MovableTab` の全ての値を 1 回ずつ持つ
-    value: '["decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]'
+    value: '["decisions", "docs", "external", "claude-md", "tasks", "research", "terms", "notes", "logs"]'
     refs:
       - IF-489-70#constraints[タブの帯の並び]
 functions:
@@ -67,15 +70,15 @@ functions:
       - name: test_ordered_tabs
         case: 正常
         summary: 上書きの順に並べ、上書きに無いタブを末尾に既定の順で並べる
-        condition: '`parametrize`: `null` / 会話ログを先頭にした 8 個の並び / `["terms", "docs"]`'
+        condition: '`parametrize`: `null` / 会話ログを先頭にした 9 個の並び / `["terms", "docs"]`'
         mock: なし
-        expected: 既定の並び / 指定した並び / `terms`・`docs` の後に、残りの 6 個が既定の順で続く
+        expected: 既定の並び / 指定した並び / `terms`・`docs` の後に、残りの 7 個が既定の順で続く
       - name: test_ordered_tabs_when_invalid
         case: 正常
         summary: 決めた値以外・重複・配列以外を参照しない
         condition: '`parametrize`: `["logs", "graph", "overview", "logs"]` / 文字列 `"logs"` / 数値 `5`'
         mock: なし
-        expected: '`logs` の後に残りの 7 個が既定の順で続く / 既定の並び / 既定の並び'
+        expected: '`logs` の後に残りの 8 個が既定の順で続く / 既定の並び / 既定の並び'
   - name: moveTab
     title: タブを移した並び
     kind: 関数

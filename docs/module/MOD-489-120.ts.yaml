@@ -10,7 +10,7 @@ data_models:
     properties:
       - name: tab
         type: PreviewTab | undefined
-        description: 開く画面（`external` は外部の資料を並べる「外部」タブで、表示形式は資料と同じカード・ボード・表）。削除したネットワークの `graph` は決めた値以外として落とす
+        description: 開く画面（`external` は外部の資料を並べる「外部」タブで、表示形式は資料と同じカード・ボード・表。`claude-md` は適用されている CLAUDE.md を並べる画面）。削除したネットワークの `graph` は決めた値以外として落とす
       - name: view
         type: '''board'' | ''cards'' | ''table'' | undefined'
         description: 表示形式。削除した検討事項のマップの `map` は決めた値以外として落とす
@@ -325,12 +325,36 @@ functions:
         condition: '`parametrize`: `tasks` / `docs` / `external` / `research` / `settings` / `undefined`'
         mock: なし
         expected: '`board` / `cards` / `cards` / `table` / `null` / `null`'
+  - name: isListlessTab
+    title: 記録の一覧を持たない画面の判定
+    kind: 関数
+    container: frontend/src/shared/core/preview-search.ts
+    usecase: プレビューを開く
+    summary: 表示形式・絞り込み・ページを持たない画面（`overview`・`settings`・`claude-md`）かを返却する
+    args:
+      - name: tab
+        type: PreviewTab | undefined
+        required: true
+        passing: positional
+        description: 画面。`undefined` は概要
+    returns:
+      type: boolean
+      description: 一覧を持たなければ真
+    unit_tests:
+      - name: test_is_listless_tab
+        case: 正常
+        summary: 一覧を持たない画面のみ真
+        condition: '`parametrize`: `overview` / `settings` / `claude-md` / `tasks` / `external`'
+        mock: なし
+        expected: 真 / 真 / 真 / 偽 / 偽
 notes:
   単体テスト: 同じフォルダの `preview-search.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  ルールのペイン: '`PreviewSearchSchema` に `rule`（モジュール構成『edits』の `RuleKey` の値。ほかの値は、前のバージョンの `1` を含めて無いものとして扱う）を持つ。`normalizeSearch` は `id` が残るときに `rule` を外す（右のペインは詳細とルールのどちらか 1 つ）。書き出しでは `rule` を外す。単体テスト `test_normalize_search_when_rule`（`parametrize`: `id` と `rule=local` / `rule=local` のみ / `rule=workspace` のみ / `rule=1` のみ / 書き出しで `rule=local`。`rule` が外れる / 残る / 残る / 外れる / 外れる）を追加する'
+  ルールのペイン: '`PreviewSearchSchema` に `rule`（`/^[a-z0-9-]+$/` に合う値。一覧の `id`。合わない値は無いものとして扱う）を持つ。一覧にあるかは確認しない（一覧に無い場合は、ペインが見つからないことを表示する）。`normalizeSearch` は `id` が残るときに `rule` を外す（右のペインは詳細と CLAUDE.md のどちらか 1 つ）。配る書き出しでは `rule` と、`claude-md` の `tab` を外す。単体テスト `test_normalize_search_when_rule`（`parametrize`: `id` と `rule=local` / `rule=3f9a1c0b7e42` のみ / `rule=../a` / 書き出しで `tab=claude-md` と `rule=local`。`rule` が外れる / 残る / 外れる / どちらも外れる）を追加する'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `defaultViewOf` | view・default・既定・VIEWS・表示形式 | 『list-screen』の `search.view ?? views?.[0]?.key ?? "table"`・このファイルの `VIEWS_OF_TAB`（画面が持つ表示形式） | 意味が同じ知識のため、既存を広げて `VIEWS_OF_TAB` を持つこのファイルへ移し、『list-screen』の式を置き換える。既定の表示形式は `VIEWS_OF_TAB` の先頭のみで決める |
+    | `isListlessTab` | overview・settings・表示形式・絞り込み | 『use-screen-filters』とこのファイルの、`overview`・`settings` の比較 | 既存から切り出す。対象の画面の追加を 1 か所にまとめる |
     | `tabOfItem` | tab・kind・種類・画面・of | 『kinds』の `kindOfId`（ID から種類）・このファイルの `KIND_OF_TAB`（画面から種類） | 別に新規作成する。`kindOfId` は種類を返し、外部の資料を見分けない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。「外部」タブが資料のうち `external` を持つ項目を並べる知識は `KIND_OF_TAB` と同じファイルに置き、1 か所にまとめる |
+  CLAUDE_md のタブ: '`PreviewTab` に `claude-md`（記録の項目を並べない画面）を加える。表示形式・絞り込み・ページを持たない画面かを返却する `isListlessTab(tab)`（`overview`・`settings`・`claude-md` が真）を export し、`defaultViewOf` は `claude-md` で null を返却する。使用する側は『use-screen-filters』と `normalizeSearch`。単体テスト `test_is_listless_tab`（`parametrize`: `overview` / `settings` / `claude-md` / `tasks` / `external`。真 / 真 / 真 / 偽 / 偽）を追加し、`test_default_view_of` に `claude-md` を加える'
 visibility: internal

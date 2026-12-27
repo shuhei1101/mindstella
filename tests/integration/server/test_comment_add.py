@@ -12,6 +12,7 @@ from json_values import as_dict, as_dicts, as_list, as_str
 from rule_file_helpers import LOCAL_RULE_FILE, link_original
 from workspace_fixtures import RECORD_DIR
 
+from .applied_claude_md_helpers import target_of, write_file
 from .http_helpers import http_request, post_json
 from .thread_helpers import threads_path
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from .applied_claude_md_helpers import HomeServer
     from .fixture_types import (
         LockDirs,
         MakeComment,
@@ -449,38 +451,61 @@ def test_error_when_choice_exists(
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
+def _local_rule(home: Path) -> str:
+    """直下の CLAUDE.local.md の向け先。"""
+    write_file(home / "ws" / LOCAL_RULE_FILE, "# 決まり\n\n- 資料には出典を書く\n")
+    return "local-rule"
+
+
+def _workspace_rule(_home: Path) -> str:
+    """直下の CLAUDE.md が指すワークスペースルールの向け先。"""
+    return "workspace-rule"
+
+
+def _ancestor(home: Path) -> str:
+    """上のフォルダの CLAUDE.md の向け先。"""
+    return target_of(home / "CLAUDE.md")
+
+
 @pytest.mark.parametrize(
-    ("target", "loc", "other_quote"),
+    ("target_at", "loc", "other_quote"),
     [
         pytest.param(
-            "local-rule",
+            _local_rule,
             {"kind": "body", "quote": "出典を書く", "prefix": "資料には", "suffix": ""},
             "左から右へ",
             id="local-rule",
         ),
         pytest.param(
-            "workspace-rule",
+            _workspace_rule,
             {"kind": "body", "quote": "左から右へ", "prefix": "図は", "suffix": "描く"},
-            "出典を書く",
+            "用語をそろえる",
             id="workspace-rule",
+        ),
+        pytest.param(
+            _ancestor,
+            {"kind": "body", "quote": "そろえる", "prefix": "用語を", "suffix": ""},
+            "左から右へ",
+            id="ancestor",
         ),
     ],
 )
 def test_normal_when_rule_target(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    serve_preview: Callable[[Path], str],
-    target: str,
+    home_server: HomeServer,
+    target_at: Callable[[Path], str],
     loc: dict[str, object],
     other_quote: str,
 ) -> None:
-    """ローカルルールとワークスペースルールの選んだ箇所と全体へのコメントを、項目と同じく溜める（正常系）。"""
+    """適用されている CLAUDE.md の選んだ箇所と全体へのコメントを、項目と同じく溜める（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    (root / LOCAL_RULE_FILE).write_text("# 決まり\n\n- 資料には出典を書く\n", encoding="utf-8")
+    root = make_workspace(name="home/ws")
     link_original(root, tmp_path / "repository")
-    url = serve_preview(root)
+    write_file(home_server.home / "CLAUDE.md", "- 用語をそろえる\n")
+    target = target_at(home_server.home)
+    outside = write_file(tmp_path / "outside" / "CLAUDE.md", "- 適用されない決まり\n")
+    url = home_server.serve(root)
     # 実行
     located = post_json(url, COMMENTS_PATH, {"target": target, "loc": loc, "body": "書き方も決める"})
     whole = post_json(url, COMMENTS_PATH, {"target": target, "body": "全体を短くする"})
@@ -489,14 +514,14 @@ def test_normal_when_rule_target(
     assert (whole.status, whole.json()["count"]) == (201, 2)
     items = as_dicts(_read_comments(root)["items"])
     assert [(item["target"], item.get("loc")) for item in items] == [(target, loc), (target, None)]
-    # 実行（もう一方のルールのみにある文・本文でない箇所）
+    # 実行（別の CLAUDE.md のみにある文・適用されていないファイル・本文でない箇所）
     stale = post_json(url, COMMENTS_PATH, {"target": target, "loc": {**loc, "quote": other_quote}, "body": "本文"})
+    not_listed = post_json(url, COMMENTS_PATH, {"target": target_of(outside), "body": "本文"})
     by_value = post_json(
         url, COMMENTS_PATH, {"target": target, "loc": {"kind": "value", "key": "title", "text": "出典"}, "body": "本文"}
     )
     # 検証
-    assert stale.status == 409
-    assert by_value.status == 400
+    assert (stale.status, not_listed.status, by_value.status) == (409, 404, 400)
     assert len(as_list(_read_comments(root)["items"])) == 2
 
 

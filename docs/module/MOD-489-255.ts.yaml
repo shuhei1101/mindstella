@@ -234,7 +234,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/adapters/voice-persist.ts
     usecase: 音声でコメントする
-    summary: 向けた先がルールで、保存形式のバージョンが今の値でない録音かを返却する。前のバージョンでは同じ値が別のファイルを指すため、行き先が無いものとして扱う
+    summary: 向けた先が直下の 2 つの CLAUDE.md（`RULES` の `target`）で、保存形式のバージョンが今の値でない録音かを返却する。前のバージョンでは同じ値が別のファイルを指すため、行き先が無いものとして扱う。`claude-md:` の向け先は前のバージョンに無いため、保存形式のバージョンは変えない
     args:
       - name: recording
         type: PersistedRecording

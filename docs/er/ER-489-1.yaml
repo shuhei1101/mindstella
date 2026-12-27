@@ -142,6 +142,13 @@ er:
           name: posts（feedback）
           key: FK
           comment: '参照: タスク.id'
+    - name: ワークスペースの直下以外の CLAUDE.md
+      columns:
+        - type: string
+          name: (実体の絶対パス)
+          key: PK
+        - type: string
+          name: (本文)
   relations:
     - from: 検討事項
       to: 検討事項
@@ -259,7 +266,7 @@ er:
       to: ローカルルール
       from_column: target
       to_column: (本文)
-      from_cardinality: 0..n
+      from_cardinality: 0..1
       to_cardinality: 0..1
       label: target が local-rule
     - from: お気に入り
@@ -332,6 +339,41 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..n
       label: 指摘の登録先
+    - from: 保存待ちの編集
+      to: ワークスペースルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..1
+      to_cardinality: 0..1
+      label: target が workspace-rule
+    - from: 保存待ちの編集
+      to: ワークスペースの直下以外の CLAUDE.md
+      from_column: target
+      to_column: (実体の絶対パス)
+      from_cardinality: 0..1
+      to_cardinality: 0..1
+      label: 'target が claude-md:'
+    - from: レビュー中のコメント
+      to: ワークスペースの直下以外の CLAUDE.md
+      from_column: target
+      to_column: (実体の絶対パス)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: 'target が claude-md:'
+    - from: 下書き
+      to: ワークスペースの直下以外の CLAUDE.md
+      from_column: target
+      to_column: (実体の絶対パス)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: 'target が claude-md:'
+    - from: 送信
+      to: ワークスペースの直下以外の CLAUDE.md
+      from_column: target
+      to_column: (実体の絶対パス)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: 'target が claude-md:'
 tables:
   - name: config.yaml
     title: 設定
@@ -974,13 +1016,13 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: コメントを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md）か、ワークスペースルール（`workspace-rule`。直下の CLAUDE.md が指す原本）。項目の ID は `{記号}-{連番}` のため、ルールの値と重ならない。ルールの値は、向けられるファイルを増やす場合に追加できる。項目に紐づかないコメントはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
+        description: コメントを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md）、ワークスペースルール（`workspace-rule`。直下の CLAUDE.md）か、ほかの CLAUDE.md（`claude-md:{実体の絶対パス}`。『ワークスペースの直下以外の CLAUDE.md』の主キー）。項目の ID は `{記号}-{連番}` のため、CLAUDE.md の値と重ならない。向けた後にファイルが無くなるか、適用されなくなっても、値は変えない。項目に紐づかないコメントはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-22
       - name: loc
         title: 箇所
         type: object
         not_null: false
-        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が `local-rule`・`workspace-rule` のときは `kind` が `body` で、選んだ文字は、そのルールの描いた本文の文字
+        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が CLAUDE.md を指すとき（`local-rule`・`workspace-rule`・`claude-md:`）は `kind` が `body` で、選んだ文字は、そのファイルの描いた本文の文字
       - name: loc.kind
         title: 箇所の種類
         type: string
@@ -1056,7 +1098,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 入力欄が向ける項目の ID、ローカルルール（`local-rule`）か、ワークスペースルール（`workspace-rule`）。項目に紐づかないコメントの入力欄はキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
+        description: 入力欄が向ける項目の ID か、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）。値の決まりは `comments.yaml` の `target` と同じ。項目に紐づかないコメントの入力欄はキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-22
       - name: loc
         title: 箇所
@@ -1134,7 +1176,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`）か、ワークスペースルール（`workspace-rule`）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
+        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）か、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）。値の決まりは `comments.yaml` の `target` と同じ。立てたときにワークスペースにあった項目か、適用されていたファイル。項目に紐づかないスレッドはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-22
       - name: loc
         title: 箇所
@@ -1323,11 +1365,11 @@ tables:
   - name: edits.yaml
     title: 保存待ちの編集
     datastore: YAML
-    summary: プレビューで利用者が溜め、まだ保存していない項目と設定の編集
+    summary: プレビューで利用者が溜め、まだ保存していない項目・設定・CLAUDE.md の編集
     primary_key: id
     scale: ~100
     growth: 詳細パネル・設定の画面・追加の入力で溜めるたびに 1 件追加するか書き換える
-    deletion: 1 件ずつの取り消しと、まとめて保存したときに物理削除する（保存したものは項目・設定・`changes.yaml` へ移る）
+    deletion: 1 件ずつの取り消しと、まとめて保存したときに物理削除する（保存したものは項目・設定・`changes.yaml`・CLAUDE.md の実体のファイルへ移る）。溜めた後に CLAUDE.md が無くなっても、取り消すまで残す
     access: 全件
     description: 最上位に `seq`（最後に振った編集の連番）・`new_seq`（最後に振った追加する項目の仮の ID の連番）と `items:` の配列を持ち、1 要素 = 1 件の編集。どちらの連番も振った番号を使い回さない。初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーの保存待ちの編集の受け付け（`/api/edits`）だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。保存で書き込めなかった理由はここに書かず、保存の応答だけが返す
     columns:
@@ -1343,7 +1385,7 @@ tables:
         title: 編集するもの
         type: string
         not_null: true
-        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、またはローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md の本文全体を `key` が `body` の編集で書き換える）。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
+        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、または CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`。値の決まりは `comments.yaml` の `target` と同じ）。CLAUDE.md の編集は、`op` が `set`・`key` が `body` で、ファイルの本文全体を書き換え、1 つの値につき 1 件のみ持つ。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする
         example: D-17
       - name: op
         title: 編集の種類
@@ -1365,12 +1407,12 @@ tables:
       - name: before
         title: 元の値
         type: string / number / boolean / object / array
-        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・ローカルルールの編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
+        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・CLAUDE.md の編集で保存の前に書き換わったかの確かめに使う。CLAUDE.md の編集では、溜めたときの実体のファイルの本文（ファイルが無い `local-rule` は `null`）。`option-add`・`item-add` は `null`
         example: '-'
       - name: base
         title: 溜めたときの更新日時
         type: string
-        description: 項目への編集（`item-add`・`setting`・`local-rule` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
+        description: 項目への編集（`item-add` を除く。設定と CLAUDE.md の編集は持たない）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
         example: '2026-10-07T01:18:00+00:00'
       - name: created
         title: 溜めた日時
@@ -1379,6 +1421,16 @@ tables:
         auto: 作成日時
         description: 最初に溜めた日時（UTC のタイムゾーン付き ISO 8601）。同じ編集を書き換えても変えない
         example: '2026-10-21T05:02:00+00:00'
+      - name: file
+        title: 編集するファイル
+        type: object
+        description: CLAUDE.md の編集のみが持つ、溜めたときのファイルの情報。ほかの編集はキーを持たない
+      - name: file.real_path
+        title: 実体の絶対パス
+        type: string
+        description: 最初に溜めたときの実体の絶対パス（全てのシンボリックリンクを解決したパス。ファイルが無い `local-rule` は、作成する場所のパス）。保存のときに今の実体のパスと違えば、本文が同じでも、溜めた後に書き換わった編集として書き込まない。同じパスを持つ編集は 1 件に限る
+        example: /home/user/.claude/CLAUDE.md
+        notes: このキーを持たない CLAUDE.md の編集（前のバージョンで溜めた編集）は、`before` のみで確認する
     refs:
       - IF-489-30#
       - IF-489-31#
@@ -1460,7 +1512,7 @@ tables:
     growth: ワークスペースの作成と、MindStella のセッションの起動（作成・再起動）の直前に、無ければ配置する
     deletion: 削除しない
     access: 全文
-    description: '`.mindstella/` の外の、ワークスペースの直下に置く。向き先は `{repository.path}/plugins/mindstella/content/workspace-rules.md` の絶対パス（`repository.path` は設定『サーバー』のキーで、`~` を展開し、末尾の `/` を除く）。Claude Code が起動・再開のときに読み込む。決まりの中身は原本が持ち、ワークスペースには複製しない。通常のファイルと、原本でないファイルを指すリンクは利用者のファイルで、常駐サーバーは変更しない。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』のみが監視する'
+    description: '`.mindstella/` の外の、ワークスペースの直下に置く。向き先は `{repository.path}/plugins/mindstella/content/workspace-rules.md` の絶対パス（`repository.path` は設定『サーバー』のキーで、`~` を展開し、末尾の `/` を除く）。Claude Code が起動・再開のときに読み込む。決まりの中身は原本が持ち、ワークスペースには複製しない。通常のファイルと、原本でないファイルを指すリンクは利用者のファイルで、常駐サーバーは、利用者が画面で溜めた編集の保存を除いて変更しない。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』のみが監視する'
     columns:
       - name: (本文)
         title: 本文
@@ -1469,12 +1521,15 @@ tables:
         notes: |-
           - 原本を指すリンクは、リンクに記録されたパスの末尾が `/plugins/mindstella/content/workspace-rules.md` と一致するかで見分ける。向き先のファイルの有無は問わない。ほかの場所には記録しない
           - 原本を指すリンクで、パスが今の設定と異なる場合は、今の設定のパスへのリンクに置き換える。今の設定に原本が無い場合は置き換えない
-          - 原本の修正は、原本を直接コミットして行う。画面の保存では書き込まない
+          - 画面の『保存待ちの編集をまとめて保存』は、リンクを残して、向き先のファイルに書き込む。コミットはしない。向き先のファイルが無いリンクには書き込まず、CLAUDE.md が無い場合は作らない
+          - MindStella のセッションは、原本を直接コミットして修正する
     refs:
       - IF-797-1#
       - IF-531-1#
       - IF-531-2#
       - IF-582-1#
+      - IF-489-30#
+      - IF-489-31#
   - name: CLAUDE.local.md
     title: ローカルルール
     datastore: ファイル
@@ -1490,7 +1545,7 @@ tables:
         type: string
         description: 決まりを、見出し `# ローカルルール` と「暫定ルール」（区分・ルール・削除条件）の表 1 つで持つ Markdown。ルール・削除条件が必須で、区分は空にできる。前の書式（対象・決まり・出典の 1 つの表など）も、書き換えずにそのまま使用する。先頭に、ほかのファイルを取り込む `@{パス}` の行（パスは `/` で始まる絶対パスか `~/` で始まるパス。1 行 1 ファイルで重ならない）を持てる
         notes: |-
-          - ほかのファイルを指すリンクの場合、常駐サーバーはリンクを残し、向き先のファイルに書き込む。向き先のファイルが無ければ、向き先に作る
+          - ほかのファイルを指すリンクの場合、常駐サーバーはリンクを残し、向き先のファイルに書き込む。向き先のファイルが無い場合、『ワークスペースの作成』は向き先に作り、画面の『保存待ちの編集をまとめて保存』は書き込まない
           - 移し替えが改名するのは、通常のファイルの `CLAUDE.md` に限る。`CLAUDE.md` がリンクの場合は、向き先と中身によらず改名しない
           - 通常のファイルの `CLAUDE.md` のうち、先頭の取り込みの行と空行を除いた最初の行が `# ワークスペースルール` か `# ローカルルール` のファイルと、取り込みの行のみのファイルを、MindStella の決まりのファイルとして扱い、移し替えがこのファイルへ改名する。中身は変更しない
           - 直下にこのファイルが既にある場合と、`CLAUDE.md` が上に該当しない場合は、移し替えはどちらのファイルも変更しない
@@ -1500,6 +1555,42 @@ tables:
       - IF-489-31#
       - IF-531-1#
       - SC-489-17#
+  - name: CLAUDE.md（ワークスペースの直下以外）
+    title: ワークスペースの直下以外の CLAUDE.md
+    datastore: ファイル
+    summary: ワークスペースの直下の 2 つのファイルのほかに、MindStella のセッションに適用される決まりの Markdown
+    primary_key: (実体の絶対パス)
+    scale: ~10 ファイル
+    growth: 利用者が、Claude Code が起動時に読み込む場所にファイルを追加するか、`@` で取り込む行を追加すると増える
+    deletion: MindStella は削除しない
+    access: 全文
+    description: 端末の管理者・ユーザー・上のフォルダの CLAUDE.md（上のフォルダの CLAUDE.local.md と、各フォルダの `.claude/CLAUDE.md` を含む）と、適用される CLAUDE.md が `@` で取り込むファイル。ワークスペースの外にも配置される。利用者のファイルで、書き込むのは、利用者と、画面の『保存待ちの編集をまとめて保存』と、コメントを取り込む MindStella のセッションのみ。MindStella は、ファイルの一覧と本文のコピーを持たず、参照するたびに検索する。記録に残すのは、コメント・編集の向け先のパスと、編集の前後の本文のみ。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない
+    columns:
+      - name: (実体の絶対パス)
+        title: 実体の絶対パス
+        type: string
+        not_null: true
+        primary_key: true
+        description: 全てのシンボリックリンクを解決した絶対パス。リンク先のファイルが無いリンクでは、リンク先のパス
+        example: /home/user/.claude/CLAUDE.md
+        notes: |-
+          - 実体が同じファイルは 1 件として扱う。実体がワークスペースの直下の CLAUDE.md・CLAUDE.local.md と同じファイルは、この表に含めず、`workspace-rule`・`local-rule` で指す
+          - 直下の 2 つのファイルの実体が同じ場合は、例外として 2 件のまま扱う。同じ実体への編集は、溜めるときと保存するときに 1 件に限る（`edits.yaml` の `file.real_path`）
+          - 見つかった場所のパスではなく実体のパスを使用する。セッションのアカウントが変わると、同じ実体を指すユーザーの CLAUDE.md の場所が変わるため
+          - リンク先が別のファイルに変わると、別の値になる。前の値を持つコメント・スレッド・編集は、適用されていないファイルを指すものとして扱う
+          - 画面の URL には使用しない
+      - name: (本文)
+        title: 本文
+        type: string
+        description: UTF-8 の Markdown。書式は決めず、書き換えずにそのまま使用する
+        notes: |-
+          - 画面の保存は、リンクを残して実体のファイルに書き込む。Git で管理しているファイルでも、コミットはしない
+          - 画面の保存は、新規のファイルを作らない
+    refs:
+      - IF-489-30#
+      - IF-489-31#
+      - SC-1082-1#
+      - SC-797-1#
 notes:
   前のバージョンの決まりのファイル: 前のバージョンの `.mindstella/rules.yaml`（毎回守らせる決まり）は使用せず、スキーマの検査の対象にもしない。移し替えは、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることを移し替えの報告に入れる。YAML として読み込めない場合も、決まりが残っているものとして扱う。ファイルは変更しない
 visibility: internal

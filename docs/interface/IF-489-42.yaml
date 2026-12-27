@@ -151,8 +151,8 @@ request:
     required: false
     default: なし（項目に紐づかないコメントの入力欄）
     location: body
-    description: 入力欄が向ける項目の ID か、ローカルルール（`local-rule`）・ワークスペースルール（`workspace-rule`）
-    constraints: 配信しているワークスペースにある項目の ID か `local-rule`・`workspace-rule`
+    description: 入力欄が向ける項目の ID か、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）
+    constraints: 配信しているワークスペースにある項目の ID か、`local-rule`・`workspace-rule` か、『適用されている CLAUDE.md の一覧』にある `claude-md:` の値。`body` が空（下書きの削除）の場合は、一覧に無い `claude-md:` の値も受け付ける
     example: D-1
   - name: loc
     type: dict
@@ -187,7 +187,7 @@ status_codes:
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
     notes: 何も書かない
   - code: '404'
-    condition: '`target` の項目（`local-rule`・`workspace-rule` を除く）か `thread` のスレッドがワークスペースに無い'
+    condition: '`target` の項目（`local-rule`・`workspace-rule` を除く）か `thread` のスレッドがワークスペースに無い、または `body` が空でなく、`claude-md:` の値が今の一覧に無い'
     notes: 何も書かない。削除する（`body` が空）ときは項目が無くても 204 で削除する
   - code: '415'
     condition: '`Content-Type` が `application/json` でない'

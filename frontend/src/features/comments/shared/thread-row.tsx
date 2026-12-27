@@ -18,16 +18,22 @@ type ThreadRowProps = {
   activeTag?: string | null;
   /** タイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;
+  /** 向け先の名前。省くと、一覧を参照しない名前にする */
+  nameOf?: (target: string) => string;
+  /** 向け先の CLAUDE.md の直上のフォルダの名前 */
+  folderOf?: (target: string) => string | null;
   onOpen: (id: string) => void;
   onTag: (tag: string) => void;
 };
 
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = false, activeTag = null, lookup, onOpen, onTag }: ThreadRowProps) => {
+export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = false, activeTag = null, lookup, nameOf = targetLabel, folderOf = () => null, onOpen, onTag }: ThreadRowProps) => {
   const last = thread?.posts.at(-1) ?? null;
   const sent = thread !== null && last !== null;
   const id = sent ? thread.id : (pending?.id ?? "");
   const target = sent ? thread.target : (pending?.target ?? null);
+  const folder = target === null ? null : folderOf(target);
+  const targetText = target === null ? null : [nameOf(target), folder].filter((part) => part !== null).join(" ");
   const author = sent ? last.author : "user";
   const created = sent ? last.created : (pending?.created ?? "");
   const title = sent ? threadTitle(thread) : ((pending?.body ?? "").split("\n")[0] ?? "");
@@ -38,7 +44,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   const status: ThreadStateKind = sent ? thread.status : "pending";
   const unseen = sent && hasUnseen(thread);
   // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む
-  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), kept ? "保持中" : null, hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
+  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, targetText, AUTHOR_LABELS[author], formatJst(created), kept ? "保持中" : null, hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
     <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={classes.row}>
       <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} data-with-tags={(sent && thread.tags.length > 0) || undefined} className={classes.open} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => { onOpen(id); }}>
@@ -50,7 +56,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
         </span>
         <span data-part="line2" className={classes.line2}>
           {unseen ? <UnseenMark /> : null}
-          {target === null ? null : <span data-part="target" title={targetLabel(target)} className={classes.target}>{targetLabel(target)}</span>}
+          {target === null ? null : <span data-part="target" title={targetText ?? undefined} className={classes.target}>{targetText}</span>}
           <span data-part="author" className={classes.author}>{AUTHOR_LABELS[author]}</span>
           <time dateTime={created} className={classes.created}>
             {created === "" ? "" : formatJst(created)}

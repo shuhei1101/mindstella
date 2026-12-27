@@ -71,7 +71,7 @@ files:
   - topic:結合テスト
 - path: integration/conftest.py
   name: 結合テストの共通の fixture
-  description: Chromium を端末の音声のサーバーへ接続させずに起動する fixture。結合テストのブラウザの起動の引数を変更するときに参照する。
+  description: ブラウザの起動引数・ホームを一時フォルダにした常駐サーバー・ファイルの権限を変更する fixture で、結合テストの共通の準備を変更する際に参照する。
   tags:
   - tool:playwright
   - tool:pytest
@@ -297,8 +297,16 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/test_spa_workspace_rule_screen.py
-  name: ルールのペインの結合テスト
-  description: 画面設計『ルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  name: CLAUDE.md のペインの結合テスト
+  description: 画面設計『CLAUDE.md のペイン』の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:結合テスト
+- path: integration/preview/test_spa_claude_md_screen.py
+  name: CLAUDE.md の一覧の画面の結合テスト
+  description: 画面設計『CLAUDE.md の一覧』（「CLAUDE.md」タブ）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:playwright
   - topic:ワークスペースルール
@@ -579,9 +587,26 @@ files:
   - tool:pytest
   - topic:結合テスト
   - topic:起動
-- path: integration/server/test_workspace_rule_read.py
-  name: ルールの読み取りの結合テスト
-  description: ルールの読み取り（GET /api/rules/{rule}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: integration/server/applied_claude_md_helpers.py
+  name: 適用されている CLAUDE.md の結合テストの補助
+  description: ホームを一時フォルダにした常駐サーバーと、CLAUDE.md・リンク・Git の準備を担う共通の関数で、テストの準備や共有の操作を追加・変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/server/test_claude_md_list.py
+  name: 適用されている CLAUDE.md の一覧の結合テスト
+  description: 適用されている CLAUDE.md の一覧（GET /api/claude-md）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  - topic:結合テスト
+- path: integration/server/test_claude_md_read.py
+  name: CLAUDE.md の本文の読み取りの結合テスト
+  description: CLAUDE.md の本文の読み取り（GET /api/claude-md/{id}）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
   tags:
   - tool:pytest
   - topic:ワークスペースルール
@@ -1349,6 +1374,47 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/workspace_rule.py
     type: tests
+- path: unit/scripts/test_claude_md.py
+  name: 適用されている CLAUDE.md の検索の単体テスト
+  description: claude_md.py（適用されている CLAUDE.md の検索・Git の管理の判定・書き換えの検知）の単体テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/claude_md.py
+    type: tests
+- path: unit/scripts/test_claude_md_imports.py
+  name: CLAUDE.md の取り込みの記載の取得の単体テスト
+  description: claude_md_imports.py（CLAUDE.md の取り込みの記載の取得）の単体テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/claude_md_imports.py
+    type: tests
+- path: unit/scripts/test_markdown_code.py
+  name: 本文からコードを除いた行の取得の単体テスト
+  description: markdown_code.py（本文からコードを除いた行の取得）の単体テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:markdown
+  - topic:コード
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/markdown_code.py
+    type: tests
+- path: unit/scripts/claude_md_helpers.py
+  name: 適用されている CLAUDE.md の一覧を作るテストの補助
+  description: 検索をせずに CLAUDE.md の一覧を作る関数と、検索の代わりで、CLAUDE.md を向け先にするテストの準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ワークスペースルール
+  - topic:ローカルルール
 - path: unit/scripts/test_locations.py
   name: コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめの単体テスト
   description: locations.py（コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2150,6 +2216,16 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: nfr/test_claude_md_search_time.py
+  name: CLAUDE.md の検索の時間の非機能要件テスト
+  description: 適用される CLAUDE.md が 100 件での一覧と本文の応答時間を計測して確認する非機能要件テストで、決定値や計測方法を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:非機能要件
+  - topic:性能
+  related:
+  - to: NFR-489-1
+    type: tests
 - path: nfr/test_preview_reflect_time.py
   name: 画面への反映の時間の非機能要件テスト
   description: NFR-16（画面への反映の時間）を、プレビューを開いたまま検討事項を 1 件ずつ 10 回追加し、表に行が出るまでの時間を測って確かめる非機能要件テスト。決定値や測り方を変えるときに読む。
@@ -2521,6 +2597,18 @@ files:
   - topic:結合テスト
   related:
   - to: CMP-695-3
+    type: see_also
+- path: integration/storybook_react/test_path_text_stories.py
+  name: 部品設計『絶対パスの表示.tsx』の状態の結合テスト
+  description: 部品設計『絶対パスの表示.tsx』の状態（React の Storybook のストーリー）の結合テストで、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-1082-1
     type: see_also
 - path: integration/storybook_react/test_copy_path_button_stories.py
   name: 部品設計『パスのコピーのボタン.tsx』の状態の結合テスト

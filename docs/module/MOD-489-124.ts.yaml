@@ -306,19 +306,19 @@ functions:
     summary: 項目の ID とスレッドの ID の集まりから、録音の行き先があるかを返す関数を作る（外枠の再描画と、書き換えの通知での確かめが共に使う）
     args:
       - name: ids
-        type: '{itemIds: ReadonlySet<string>, threadIds: ReadonlySet<string>}'
+        type: '{itemIds: ReadonlySet<string>, threadIds: ReadonlySet<string>, claudeMdTargets: ReadonlySet<string> | null}'
         required: true
-        description: 記録の項目の ID と、スレッドとレビュー中の新規スレッドの ID
+        description: 記録の項目の ID、スレッドとレビュー中の新規スレッドの ID、適用されている CLAUDE.md の `target`（一覧を取得できていない間は null）
     returns:
       type: '(destination: VoiceDestination) => boolean'
-      description: 行き先がスレッドなら `threadIds` に、項目なら `target` が null か `itemIds` にあれば true。`target` がルールの値（『edits』の `ruleKeyOf` が null でない）なら、記録の項目ではないため `itemIds` を参照せずに true
+      description: 行き先がスレッドなら `threadIds` に、項目なら `target` が null か `itemIds` にあれば true。`target` が CLAUDE.md（『edits』の `isClaudeMdTarget`）なら `claudeMdTargets` にあれば true。`claudeMdTargets` が null（一覧を取得できていない）なら、録音を破棄しないように true
     unit_tests:
       - name: test_voice_destination_exists
         case: 正常
         summary: 行き先の有無
-        condition: '`itemIds` に T-1、`threadIds` に TH-1 を渡し、`{target: T-1}`・`{target: T-9}`・`{target: null}`・`{thread: TH-1}`・`{thread: TH-9}`・`{target: local-rule}`・`{target: workspace-rule}` を確かめる'
+        condition: '`itemIds` に T-1、`threadIds` に TH-1、`claudeMdTargets` に `local-rule`・`claude-md:/a/CLAUDE.md` を指定し、`{target: T-1}`・`{target: T-9}`・`{target: null}`・`{thread: TH-1}`・`{thread: TH-9}`・`{target: local-rule}`・`{target: claude-md:/a/CLAUDE.md}`・`{target: claude-md:/b/CLAUDE.md}` を確認する。最後の値は `claudeMdTargets` が null の場合も確認する'
         mock: なし
-        expected: true・false・true・true・false・true・true
+        expected: true・false・true・true・false・true・true・false。`claudeMdTargets` が null なら true
   - name: drawWave
     title: 波形を描く
     kind: 関数

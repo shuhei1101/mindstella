@@ -31,6 +31,7 @@ import {
   transcribeOrphanVoice,
   useVoiceMediaBlocked,
   voiceEditingOf,
+  voiceInputOf,
   voiceLogContext,
 } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -415,6 +416,27 @@ describe("openVoice", () => {
     const target = { destination: C1.destination, view: "panel" };
     expect(opened).toEqual([target, target, null]);
     expect(listener.mock.calls).toEqual([[target], [target]]);
+  });
+});
+
+describe("voiceInputOf", () => {
+  // 通知せずに向けた先と画面を返却する（正常系）
+  test("voice_input_of", async () => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    const destination = { target: "claude-md:/a/CLAUDE.md", loc: null };
+    await startVoice({ ...C1, key: "claude-md:/a/CLAUDE.md#", destination, view: "panel" as const });
+    const { session, notice } = readVoiceState();
+    const listener = vi.fn();
+    const stop = onVoiceOpen(listener);
+    // 実行
+    const found = [voiceInputOf("claude-md:/a/CLAUDE.md#"), voiceInputOf("claude-md:/b/CLAUDE.md#")];
+    stop();
+    // 検証
+    expect(found).toMatchObject([{ destination, view: "panel" }, null]);
+    expect(listener).not.toHaveBeenCalled();
+    expect([readVoiceState().session, readVoiceState().notice]).toEqual([session, notice]);
   });
 });
 

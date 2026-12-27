@@ -36,7 +36,8 @@ export const checkVoiceDestination = async (): Promise<void> => {
     ...(threads.data.threads as unknown as Thread[]).map((thread) => thread.id),
     ...((comments.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id),
   ]);
-  discardVoice(voiceDestinationExists({ itemIds: new Set(index.byId.keys()), threadIds }));
+  // CLAUDE.md が適用の対象から外れたかは、保留の解除の再読み込みで確認する
+  discardVoice(voiceDestinationExists({ itemIds: new Set(index.byId.keys()), claudeMdTargets: null, threadIds }));
 };
 
 /** `duplicate_ids` の `data`（ID の JSON の配列）を読み込む。読み込めなければ null */

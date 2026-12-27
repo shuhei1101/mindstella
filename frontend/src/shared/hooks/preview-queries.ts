@@ -2,14 +2,14 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import {
+  getGetClaudeMdQueryOptions,
   getGetCommentsQueryOptions,
   getGetEditsQueryOptions,
   getGetExternalDocCommitCheckQueryOptions,
   getGetRecordsQueryOptions,
-  getGetRuleQueryOptions,
   getGetThreadsQueryOptions,
+  getListClaudeMdQueryOptions,
 } from "@/shared/api/generated/preview";
-import { RULE_KEYS, type RuleKey } from "@/shared/core/edits";
 import { loadIncludes } from "@/shared/core/includes";
 
 /** 記録の query */
@@ -24,8 +24,14 @@ export const editsQuery = () => getGetEditsQueryOptions();
 /** スレッドの query */
 export const threadsQuery = () => getGetThreadsQueryOptions();
 
-/** ルールの本文と状態の query。ペインを開いたときだけ取得する */
-export const ruleQuery = (rule: RuleKey) => getGetRuleQueryOptions(rule);
+/** 適用される CLAUDE.md の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
+const CLAUDE_MD_QUERY_KEY = ["claude-md"] as const;
+
+/** 適用されている CLAUDE.md の一覧の query */
+export const claudeMdListQuery = () => getListClaudeMdQueryOptions({ query: { queryKey: [...CLAUDE_MD_QUERY_KEY, "list"] } });
+
+/** 選んだ CLAUDE.md の本文の query。ペインを開いたときだけ取得する */
+export const claudeMdBodyQuery = (id: string) => getGetClaudeMdQueryOptions(id, { query: { queryKey: [...CLAUDE_MD_QUERY_KEY, "body", id] } });
 
 /** 外部の資料の直コミットの可否の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
 const EXTERNAL_COMMIT_CHECK_QUERY_KEY = ["external-commit-check"] as const;
@@ -59,10 +65,11 @@ export const prefetchPreview = async (queryClient: QueryClient): Promise<void> =
   ]);
 };
 
-/** 書き換えの通知と編集の後に 4 つの query と全てのルールと取り込み先と直コミットの可否を再読み込みする */
+/** 書き換えの通知と編集の後に 4 つの query と適用される CLAUDE.md と取り込み先と直コミットの可否を再読み込みする */
 export const invalidatePreview = async (queryClient: QueryClient): Promise<void> => {
   await Promise.all([
-    ...[...previewQueries(), ...RULE_KEYS.map(ruleQuery)].map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
+    ...previewQueries().map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
+    queryClient.invalidateQueries({ queryKey: CLAUDE_MD_QUERY_KEY }),
     // 本文が変わらず取り込み先のファイルだけが書き換わったときも取り直す
     queryClient.invalidateQueries({ queryKey: INCLUDES_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: EXTERNAL_COMMIT_CHECK_QUERY_KEY }),
