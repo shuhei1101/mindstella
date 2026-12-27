@@ -269,7 +269,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
                         )}
                         {entry === undefined ? null : <BlockedNote blocked={entry} updated={index.byId.get(edit.target)?.item.updated ?? null} onOpen={onOpen} />}
                       </div>
-                      <PendingButton variant="subtle" data-cancel-edit={edit.id} aria-label={`${who.id ?? who.kind} の${text.what}の編集を取り消す`} pending={cancel.isPending && cancel.variables === edit.id} disabled={flight.running} onClick={() => { cancelEdit(edit.id); }}>
+                      <PendingButton variant="subtle" data-cancel-edit={edit.id} aria-label={`${nameOf(edit)}の編集を取り消す`} pending={cancel.isPending && cancel.variables === edit.id} disabled={flight.running} onClick={() => { cancelEdit(edit.id); }}>
                         <Icon name="undo" />
                         <span className={classes.label5}>取り消す</span>
                       </PendingButton>

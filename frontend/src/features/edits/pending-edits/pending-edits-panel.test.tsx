@@ -63,7 +63,7 @@ describe("PendingEditsPanel", () => {
     const panel = await screen.findByRole("complementary", { name: "保存待ちの編集" });
     await waitFor(() => { expect(within(panel).getByRole("heading", { level: 3 })).toHaveTextContent(texts.join("")); });
     expect(within(panel).queryByRole("button", { name: heading }) !== null).toBe(opens);
-    expect(within(panel).getByRole("button", { name: /取り消す/ })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: `${texts[1] ?? ""} の本文の編集を取り消す` })).toBeEnabled();
   });
 
   // 値が数値の設定の行（正常系）
