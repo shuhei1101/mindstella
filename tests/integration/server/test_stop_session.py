@@ -267,7 +267,7 @@ def test_normal_when_child_claude_ended_before_response(
     # 準備（最初の入力から 3 秒後に応答を始め、その 1 秒後に終える）
     world = session_world
     install_screen_claude(world, PaneView(answer="respond", answer_delay=3.0, answer_sec=1.0))
-    world.start()
+    world.start({"CLAUDE_CONFIG_DIR": str(world.root / "account")})
     workspace_id, session_id = _running(world)
     claude = PaneClaude(world=world, workspace_id=workspace_id, session_id=session_id)
     wait_until(claude.entered)
