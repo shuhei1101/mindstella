@@ -51,6 +51,19 @@ describe("useScreenFilters", () => {
     expect(result.current.filters).toEqual({ status: ["要見直し", "未決定", "保留", "未整理"] });
   });
 
+  // CLAUDE.md の画面では、条件を適用も保存もしない（正常系）
+  test("use_screen_filters_when_claude_md", async () => {
+    // 準備
+    const saved = JSON.stringify({ filters: { "claude-md": { status: ["保留"] } } });
+    sessionStorage.setItem("mindmap-filters", saved);
+    // 実行
+    const { router } = await renderPreviewHook({ path: "/?tab=claude-md", useHook: () => useScreenFilters("claude-md") });
+    // 検証
+    await act(() => Promise.resolve());
+    expect(router.state.location.search).toEqual({ tab: "claude-md", f: {} });
+    expect(sessionStorage.getItem("mindmap-filters")).toBe(saved);
+  });
+
   // タグの組み合わせ方を URL と保存領域に書き込む（正常系）
   test("use_screen_filters_when_tag_match", async () => {
     // 準備

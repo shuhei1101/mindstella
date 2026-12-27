@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 import payload_helpers
 import pytest
 import yaml
+from claude_md_helpers import Finder
 from export_helpers import (
     make_fetch,
     make_responses,
@@ -40,9 +41,10 @@ from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator
+    from collections.abc import Callable, Generator, Sequence
     from pathlib import Path
 
+    from claude_md import ClaudeMdFile
     from fixture_types import (
         FailingReplace,
         MakeItem,
@@ -1747,6 +1749,73 @@ def test_run_thread_with_external_target(
     # 検証
     assert payload_helpers.rows(payload["items"])[0]["target_external"] == expected_target_external
     assert len(calls) == expected_calls
+
+
+def test_run_thread_with_target_file(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CLAUDE.md へのスレッドに target_file を付ける（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    ancestor = root.parent / "CLAUDE.md"
+    ancestor.write_text("本文\n", encoding="utf-8")
+    targets = [f"claude-md:{ancestor}", "local-rule", "claude-md:/a/CLAUDE.md", "D-1"]
+    write_threads(
+        root,
+        *(
+            make_thread(f"TH-{number}", make_post(f"TH-{number}-1", read=True), target=target)
+            for number, target in enumerate(targets, start=1)
+        ),
+    )
+    find = Finder({targets[0]: ancestor, "local-rule": root / "CLAUDE.local.md"})
+    timeouts: list[float] = []
+
+    def _with_git_tracked(files: Sequence[ClaudeMdFile], *, timeout: float) -> tuple[ClaudeMdFile, ...]:
+        """上限の秒数を記録し、受けた一覧を返却する。"""
+        timeouts.append(timeout)
+        return tuple(files)
+
+    monkeypatch.setattr(commands, "with_git_tracked", _with_git_tracked)
+    # 実行
+    payload = commands.run_thread(
+        root,
+        ["TH-1", "TH-2", "TH-3", "TH-4"],
+        unread_only=False,
+        lock=_counting_lock([]),
+        find_claude_md=find,
+        git_timeout=7.0,
+    )
+    # 検証
+    files = [row["target_file"] for row in payload_helpers.rows(payload["items"])]
+    assert [as_dict(file)["status"] for file in files[:3]] == ["ok", "missing", "not_applied"]
+    assert files[3] is None
+    assert (find.calls, timeouts) == (1, [7.0])
+
+
+def test_run_thread_when_no_claude_md(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """CLAUDE.md へのスレッドが無ければ検索しない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True), target="D-1"))
+    find = Finder({})
+    # 実行
+    payload = commands.run_thread(
+        root, ["TH-1"], unread_only=False, lock=_counting_lock([]), find_claude_md=find
+    )
+    # 検証
+    assert payload_helpers.rows(payload["items"])[0]["target_file"] is None
+    assert find.calls == 0
 
 
 def test_run_adopt_when_multiple(

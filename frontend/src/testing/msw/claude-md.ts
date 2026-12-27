@@ -1,7 +1,7 @@
 // 適用される CLAUDE.md の一覧と本文の固定のデータと、それを返却する MSW の handler（Storybook・Vitest で共有する）
 import { http, HttpResponse, type HttpHandler } from "msw";
 
-import type { ClaudeMdFile } from "@/shared/core/claude-md";
+import type { ClaudeMdFile } from "@/shared/api/generated/model";
 
 /** ワークスペースの直下の CLAUDE.local.md（ローカルルール）の本文 */
 export const LOCAL_CLAUDE_MD = `# ローカルルール
@@ -15,36 +15,41 @@ export const LOCAL_CLAUDE_MD = `# ローカルルール
 const WORKSPACES = "/home/u/.local/share/aituber/workspaces";
 const ORIGINALS = "/home/u/repo/aituber/.claude/worktrees/develop/content/node-docs/claude-md";
 
-const fileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ real_path: null, imported_by: null, status: "ok", reason: null, writable: true, outside_workspace: file.scope !== "workspace", git_tracked: false, shared_original: false, ...file });
+/** 一覧の `id` に対する向け先。直下の 2 つのほかは、実体のパスを持つ */
+const targetOf = ({ id, path, real_path = null }: Pick<ClaudeMdFile, "id" | "path"> & Partial<ClaudeMdFile>): string =>
+  ({ local: "local-rule", workspace: "workspace-rule" })[id] ?? `claude-md:${real_path ?? path}`;
+
+/** 一覧の 1 件。省いた値は、参照も編集もできる通常のファイルにする */
+export const claudeMdFileOf = (file: Pick<ClaudeMdFile, "id" | "scope" | "path"> & Partial<ClaudeMdFile>): ClaudeMdFile => ({ target: targetOf(file), real_path: null, imported_by: null, status: "ok", reason: null, writable: true, outside_workspace: file.scope !== "workspace", git_tracked: false, shared_original: false, ...file });
 
 /** 動画作成のワークスペースの CLAUDE.local.md */
-const LOCAL = fileOf({ id: "local", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.local.md` });
+const LOCAL = claudeMdFileOf({ id: "local", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.local.md` });
 
 /** 動画作成のワークスペースに適用されるファイル（読み込みの順） */
 export const CLAUDE_MD_FILES: readonly ClaudeMdFile[] = [
-  fileOf({ id: "user", scope: "user", path: "/home/u/.claude-sub/CLAUDE.md", real_path: "/home/u/.claude/CLAUDE.md" }),
-  fileOf({ id: "home", scope: "ancestor", path: "/home/u/CLAUDE.md" }),
-  fileOf({ id: "production", scope: "ancestor", path: `${WORKSPACES}/CLAUDE.md`, real_path: `${ORIGINALS}/production.md`, git_tracked: true }),
-  fileOf({ id: "video", scope: "ancestor", path: `${WORKSPACES}/video_creation/CLAUDE.md`, real_path: `${ORIGINALS}/video-creation.md`, git_tracked: true }),
-  fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md`, real_path: "/home/u/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md", outside_workspace: true, git_tracked: true, shared_original: true }),
+  claudeMdFileOf({ id: "user", scope: "user", path: "/home/u/.claude-sub/CLAUDE.md", real_path: "/home/u/.claude/CLAUDE.md" }),
+  claudeMdFileOf({ id: "home", scope: "ancestor", path: "/home/u/CLAUDE.md" }),
+  claudeMdFileOf({ id: "production", scope: "ancestor", path: `${WORKSPACES}/CLAUDE.md`, real_path: `${ORIGINALS}/production.md`, git_tracked: true }),
+  claudeMdFileOf({ id: "video", scope: "ancestor", path: `${WORKSPACES}/video_creation/CLAUDE.md`, real_path: `${ORIGINALS}/video-creation.md`, git_tracked: true }),
+  claudeMdFileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md`, real_path: "/home/u/repo/mindstella/.claude/worktrees/develop/plugins/mindstella/content/workspace-rules.md", outside_workspace: true, git_tracked: true, shared_original: true }),
   LOCAL,
 ];
 
 /** CLAUDE.local.md が 2 階層のファイルを取り込んでいる */
 export const CLAUDE_MD_IMPORTS: readonly ClaudeMdFile[] = [
   ...CLAUDE_MD_FILES,
-  fileOf({ id: "import-a", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/docs/script-rules.md`, imported_by: "local" }),
-  fileOf({ id: "import-b", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/docs/words.md`, imported_by: "import-a" }),
+  claudeMdFileOf({ id: "import-a", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/docs/script-rules.md`, imported_by: "local" }),
+  claudeMdFileOf({ id: "import-b", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/docs/words.md`, imported_by: "import-a" }),
 ];
 
 /** CLAUDE.local.md が、ワークスペースの外のファイルを取り込んでいる */
-export const CLAUDE_MD_OUTSIDE_IMPORT: readonly ClaudeMdFile[] = [...CLAUDE_MD_FILES, fileOf({ id: "import-outside", scope: "workspace", path: "/home/u/rules/writing.md", imported_by: "local", outside_workspace: true })];
+export const CLAUDE_MD_OUTSIDE_IMPORT: readonly ClaudeMdFile[] = [...CLAUDE_MD_FILES, claudeMdFileOf({ id: "import-outside", scope: "workspace", path: "/home/u/rules/writing.md", imported_by: "local", outside_workspace: true })];
 
 /** CLAUDE.local.md がまだ無い */
 export const CLAUDE_MD_MISSING: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((file) => (file.id === "local" ? { ...file, status: "missing" } : file));
 
 /** 原本を指すリンクでない、ワークスペースの直下の CLAUDE.md */
-const PLAIN_WORKSPACE = fileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md` });
+const PLAIN_WORKSPACE = claudeMdFileOf({ id: "workspace", scope: "workspace", path: `${WORKSPACES}/video_creation/ws-12/CLAUDE.md` });
 
 /** 直下の CLAUDE.md だけを `file` に替えた一覧 */
 const withWorkspaceFile = (file: ClaudeMdFile): readonly ClaudeMdFile[] => CLAUDE_MD_FILES.map((one) => (one.id === file.id ? file : one));
@@ -58,7 +63,7 @@ export const CLAUDE_MD_DETACHED = withWorkspaceFile(PLAIN_WORKSPACE);
 /** 直下の CLAUDE.md が、ワークスペースの外にある、原本ではないファイルを指すリンク */
 export const CLAUDE_MD_OTHER_LINK = withWorkspaceFile({ ...PLAIN_WORKSPACE, real_path: "/home/u/rules/shared.md", outside_workspace: true });
 
-const BROKEN = { status: "unreadable", writable: false, reason: "リンク先のファイルがありません。" } as const satisfies Partial<ClaudeMdFile>;
+const BROKEN = { status: "unreadable", writable: false, reason: "broken_link" } as const satisfies Partial<ClaudeMdFile>;
 
 /** 直下の CLAUDE.md のリンク先が無い。`realPath` でリンク先のパスを替える */
 export const claudeMdBrokenLink = (realPath = "/home/u/repo/mindstella/plugins/mindstella/content/workspace-rules.md"): readonly ClaudeMdFile[] => withWorkspaceFile({ ...PLAIN_WORKSPACE, ...BROKEN, real_path: realPath, outside_workspace: true, shared_original: true });
@@ -70,13 +75,13 @@ export const CLAUDE_MD_LOCAL_BROKEN: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.m
 export const CLAUDE_MD_EMPTY: readonly ClaudeMdFile[] = [{ ...PLAIN_WORKSPACE, status: "missing", writable: false }, { ...LOCAL, status: "missing" }];
 
 /** 書き込む権限の無い、端末の管理者の CLAUDE.md を含む */
-export const CLAUDE_MD_MANAGED: readonly ClaudeMdFile[] = [fileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }), ...CLAUDE_MD_FILES];
+export const CLAUDE_MD_MANAGED: readonly ClaudeMdFile[] = [claudeMdFileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }), ...CLAUDE_MD_FILES];
 
 /** 参照できないファイルを含む */
 export const CLAUDE_MD_UNREADABLE: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map((file) => {
-  if (file.id === "home") return { ...file, status: "unreadable", writable: false, reason: "文字コードが UTF-8 ではないため、読み込めません。" };
-  if (file.id === "production") return { ...file, status: "unreadable", writable: false, reason: "リンク先のファイルがありません。" };
-  if (file.id === "video") return { ...file, status: "unreadable", writable: false, reason: "ファイルを参照する権限がありません。" };
+  if (file.id === "home") return { ...file, status: "unreadable", writable: false, reason: "not_utf8" };
+  if (file.id === "production") return { ...file, status: "unreadable", writable: false, reason: "broken_link" };
+  if (file.id === "video") return { ...file, status: "unreadable", writable: false, reason: "permission" };
   return file;
 });
 
@@ -84,12 +89,12 @@ export const CLAUDE_MD_UNREADABLE: readonly ClaudeMdFile[] = CLAUDE_MD_FILES.map
 export const claudeMdFilesOf = ({ count, folder, imports = 0 }: { count: number; folder: string; imports?: number }): ClaudeMdFile[] => {
   const folderAt = (depth: number): string => `/home/u/${Array.from({ length: depth }, (_, at) => `${folder}${String(at + 1)}`).join("/")}`;
   return [
-    fileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }),
-    fileOf({ id: "user", scope: "user", path: "/home/u/.claude/CLAUDE.md" }),
-    ...Array.from({ length: count }, (_, at) => fileOf({ id: `ancestor-${String(at + 1)}`, scope: "ancestor", path: `${folderAt(at + 1)}/CLAUDE.md`, real_path: at % 2 === 0 ? `/home/u/originals/${folder}${String(at + 1)}/rules.md` : null })),
-    fileOf({ id: "local", scope: "workspace", path: `${folderAt(count + 1)}/CLAUDE.local.md` }),
+    claudeMdFileOf({ id: "managed", scope: "managed", path: "/etc/claude-code/CLAUDE.md", writable: false }),
+    claudeMdFileOf({ id: "user", scope: "user", path: "/home/u/.claude/CLAUDE.md" }),
+    ...Array.from({ length: count }, (_, at) => claudeMdFileOf({ id: `ancestor-${String(at + 1)}`, scope: "ancestor", path: `${folderAt(at + 1)}/CLAUDE.md`, real_path: at % 2 === 0 ? `/home/u/originals/${folder}${String(at + 1)}/rules.md` : null })),
+    claudeMdFileOf({ id: "local", scope: "workspace", path: `${folderAt(count + 1)}/CLAUDE.local.md` }),
     // 取り込みは 4 階層まで続き、その先は取り込み元の直下に並べる
-    ...Array.from({ length: imports }, (_, at) => fileOf({ id: `import-${String(at + 1)}`, scope: "workspace", path: `${folderAt(count + 1)}/docs/${folder}${String(at + 1)}.md`, imported_by: at === 0 || at >= 4 ? "local" : `import-${String(at)}` })),
+    ...Array.from({ length: imports }, (_, at) => claudeMdFileOf({ id: `import-${String(at + 1)}`, scope: "workspace", path: `${folderAt(count + 1)}/docs/${folder}${String(at + 1)}.md`, imported_by: at === 0 || at >= 4 ? "local" : `import-${String(at)}` })),
   ];
 };
 
@@ -101,6 +106,6 @@ export const claudeMdHandlers = ({ files = CLAUDE_MD_FILES, contents = {} }: { f
     const file = files.find((one) => one.id === id);
     if (file === undefined) return HttpResponse.json({ type: "about:blank", title: "Not Found", status: 404, detail: "ファイルが見つかりません" }, { status: 404, headers: { "Content-Type": "application/problem+json" } });
     const content = contents[id] ?? (id === "local" ? LOCAL_CLAUDE_MD : `# ${file.path.split("/").slice(-2).join("/")}\n\n| 区分 | ルール | 備考 |\n| --- | --- | --- |\n| 文章 | 結論から記載する | - |\n| 作業 | 変更の前にバックアップを取る | 設定ファイルに限る |\n`);
-    return HttpResponse.json({ content });
+    return HttpResponse.json({ file, content: file.status === "ok" ? content : null });
   }),
 ];

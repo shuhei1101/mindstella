@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,7 +14,6 @@ from errors import RuleUnreadableError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
 
 # 改行が CRLF で日本語を含む本文
@@ -129,45 +129,63 @@ def test_read_rule_when_unreadable(tmp_path: Path, prepare: Callable[[Path], Non
 
 
 @pytest.mark.parametrize(
-    ("target", "file", "link", "body", "state"),
+    ("target", "expected"),
     [
-        pytest.param("workspace-rule", "CLAUDE.md", SOURCE, "原本", "linked", id="linked"),
-        pytest.param("workspace-rule", "CLAUDE.md", None, "本文", "file", id="workspace_file"),
-        pytest.param("workspace-rule", "CLAUDE.md", "a.md", "ほか", "file", id="other_link"),
-        pytest.param("workspace-rule", "CLAUDE.md", SOURCE, None, "broken", id="broken"),
-        pytest.param("local-rule", "CLAUDE.local.md", None, "本文", "file", id="local_file"),
-        pytest.param("local-rule", "CLAUDE.local.md", SOURCE, "原本", "file", id="local_link"),
-        pytest.param("local-rule", "CLAUDE.local.md", None, None, "missing", id="missing"),
+        pytest.param("local-rule", True, id="local"),
+        pytest.param("workspace-rule", True, id="workspace"),
+        pytest.param("claude-md:/a/CLAUDE.md", True, id="other"),
+        pytest.param("D-1", False, id="item"),
+        pytest.param("settings", False, id="settings"),
+        pytest.param(None, False, id="none"),
     ],
 )
-def test_view_rule(tmp_path: Path, target: str, file: str, link: str | None, body: str | None, state: workspace_rule.RuleState) -> None:
-    """本文・パス・状態・向き先を返却する（正常系）。"""
+def test_is_claude_md_target(target: str | None, *, expected: bool) -> None:
+    """CLAUDE.md の向け先のみを真にする（正常系）。"""
+    # 実行
+    result = workspace_rule.is_claude_md_target(target)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        pytest.param("local-rule", "CLAUDE.local.md", id="local"),
+        pytest.param("workspace-rule", "CLAUDE.md", id="workspace"),
+        pytest.param("claude-md:/a/b/rules.md", "rules.md", id="other"),
+    ],
+)
+def test_claude_md_name(target: str, expected: str) -> None:
+    """向け先ごとのファイル名を返却する（正常系）。"""
+    # 実行
+    result = workspace_rule.claude_md_name(target)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("link", "body", "expected"),
+    [
+        pytest.param("{base}/ms/" + SOURCE, "原本", True, id="original"),
+        pytest.param("{base}/ms/" + SOURCE, None, True, id="broken"),
+        pytest.param("../ms/" + SOURCE, "原本", True, id="relative"),
+        pytest.param("{base}/ms/a.md", "ほか", False, id="other"),
+        pytest.param(None, "本文", False, id="file"),
+        pytest.param(None, None, False, id="missing"),
+    ],
+)
+def test_is_workspace_rule_link(tmp_path: Path, link: str | None, body: str | None, *, expected: bool) -> None:
+    """原本を指すリンクのみを真にする（正常系）。"""
     # 準備
-    root = _root(tmp_path)
-    path = root / file
-    link_to = None if link is None else tmp_path / "ms" / link
-    if link_to is not None:
-        path.symlink_to(link_to)
+    path = _root(tmp_path) / "CLAUDE.md"
+    if link is not None:
+        path.symlink_to(link.format(base=tmp_path))
     if body is not None:
-        _write(link_to or path, body)
+        _write(Path(os.path.normpath(path.parent / os.readlink(path))) if link else path, body)
     # 実行
-    result = workspace_rule.view_rule(root, target)
+    result = workspace_rule.is_workspace_rule_link(path)
     # 検証
-    assert result == workspace_rule.RuleView(
-        content=body, path=str(path), state=state, link_to=None if link_to is None else str(link_to)
-    )
-
-
-def test_view_rule_when_relative_link(tmp_path: Path) -> None:
-    """相対パスのリンクは、ワークスペースから求めた絶対パスにする（正常系）。"""
-    # 準備
-    root = _root(tmp_path)
-    _write(tmp_path / "rules" / "a.md", "本文")
-    (root / "CLAUDE.md").symlink_to("../rules/a.md")
-    # 実行
-    result = workspace_rule.view_rule(root, "workspace-rule")
-    # 検証
-    assert result.link_to == str(tmp_path / "rules" / "a.md")
+    assert result is expected
 
 
 @pytest.mark.parametrize(

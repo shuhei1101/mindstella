@@ -712,20 +712,21 @@ def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeIte
     ]
 
 
-def test_check_workspace_when_rule_thread(
+def test_check_workspace_when_claude_md_thread(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_post: MakePost,
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """取り込み待ちのルールへ向けたスレッドは壊れた参照にしない（正常系）。"""
+    """取り込み待ちの CLAUDE.md へ向けたスレッドは壊れた参照にしない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
         root,
         make_thread("TH-1", make_post("TH-1-1", read=False), target="local-rule"),
         make_thread("TH-2", make_post("TH-2-1", read=False), target="workspace-rule"),
+        make_thread("TH-3", make_post("TH-3-1", read=False), target="claude-md:/a/CLAUDE.md"),
     )
     workspace = store.load_workspace(root)
     # 実行

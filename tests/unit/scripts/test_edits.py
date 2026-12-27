@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, cast
 import payload_helpers
 import pytest
 import yaml
+from claude_md_helpers import Finder
 from record_helpers import ai_update
 
 import edits
@@ -900,217 +901,361 @@ def test_save_edits_when_user_choice(
     assert decision["status"] == expected_status
 
 
-# ローカルルール（CLAUDE.local.md）の本文。R1・R2・R3 は表の行
-LOCAL_RULE_R1 = "# ローカルルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
-LOCAL_RULE_R1_R2 = LOCAL_RULE_R1 + "| タスク | 完了の前に結果を記載する | D-2 |\n"
-LOCAL_RULE_R1_R3 = LOCAL_RULE_R1 + "| 資料 | 出典の URL を添える | D-3 |\n"
+# CLAUDE.md の本文。R1・R2・R3 は表の行
+RULE_R1 = "# ローカルルール\n\n| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
+RULE_R1_R2 = RULE_R1 + "| タスク | 完了の前に結果を記載する | D-2 |\n"
+RULE_R1_R3 = RULE_R1 + "| 資料 | 出典の URL を添える | D-3 |\n"
 
 
-def test_add_edit_when_local_rule(make_workspace: MakeWorkspace) -> None:
-    """ローカルルールの編集を、今の CLAUDE.local.md の本文を控えて溜める（正常系）。"""
+def _edit_claude_md(target: str, value: object = RULE_R1_R2) -> dict[str, object]:
+    """CLAUDE.md の本文全体を書き換える編集の本文。"""
+    return {"op": "set", "target": target, "key": "body", "value": value}
+
+
+def _ancestor_file(root: Path, body: str = RULE_R1) -> tuple[str, Path]:
+    """ワークスペースの外部のフォルダに CLAUDE.md を作り、向け先とパスを返却する。"""
+    path = root.parent / f"{root.name}-up" / "CLAUDE.md"
+    path.parent.mkdir()
+    path.write_text(body, encoding="utf-8")
+    return f"claude-md:{path}", path
+
+
+def _link_original(root: Path, body: str = RULE_R1) -> Path:
+    """直下の CLAUDE.md を、ワークスペースの外部の原本へのリンクにして、原本のパスを返却する。"""
+    original = root.parent / f"{root.name}-original.md"
+    original.write_text(body, encoding="utf-8")
+    (root / "CLAUDE.md").symlink_to(original)
+    return original
+
+
+def _local_edit_target(root: Path) -> tuple[str, Path, str | None]:
+    """本文を持つ CLAUDE.local.md。"""
+    (root / "CLAUDE.local.md").write_text(RULE_R1, encoding="utf-8")
+    return "local-rule", root / "CLAUDE.local.md", RULE_R1
+
+
+def _workspace_edit_target(root: Path) -> tuple[str, Path, str | None]:
+    """原本へのリンクの CLAUDE.md。"""
+    _link_original(root)
+    return "workspace-rule", root / "CLAUDE.md", RULE_R1
+
+
+def _ancestor_edit_target(root: Path) -> tuple[str, Path, str | None]:
+    """上のフォルダの CLAUDE.md。"""
+    target, path = _ancestor_file(root)
+    return target, path, RULE_R1
+
+
+def _missing_edit_target(root: Path) -> tuple[str, Path, str | None]:
+    """無い CLAUDE.local.md。"""
+    return "local-rule", root / "CLAUDE.local.md", None
+
+
+@pytest.mark.parametrize(
+    "prepare",
+    [
+        pytest.param(_local_edit_target, id="local"),
+        pytest.param(_workspace_edit_target, id="workspace"),
+        pytest.param(_ancestor_edit_target, id="ancestor"),
+        pytest.param(_missing_edit_target, id="missing"),
+    ],
+)
+def test_add_edit_when_claude_md(
+    make_workspace: MakeWorkspace, prepare: Callable[[Path], tuple[str, Path, str | None]]
+) -> None:
+    """CLAUDE.md の編集を、今の本文と実体を記録して溜める（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
-    data = {"op": "set", "target": "local-rule", "key": "body", "value": LOCAL_RULE_R1_R2}
+    target, path, body = prepare(root)
+    find = Finder({target: path})
     # 実行
-    body, created = edits.add_edit(root, data, now=_fixed_now)
+    result, created = edits.add_edit(root, _edit_claude_md(target), now=_fixed_now, find_claude_md=find)
     # 検証
-    assert (body, created) == ({"id": "E-1", "target": "local-rule", "count": 1}, True)
-    saved = _read_edits(root)
-    assert as_dicts(saved["items"])[0]["before"] == LOCAL_RULE_R1
-    assert as_dicts(saved["items"])[0]["base"] is None
-    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
+    assert (result, created) == ({"id": "E-1", "target": target, "count": 1}, True)
+    [saved] = as_dicts(_read_edits(root)["items"])
+    assert (saved["before"], saved["base"]) == (body, None)
+    assert saved["file"] == {"real_path": str(path.resolve())}
+    assert (path.read_text(encoding="utf-8") if path.exists() else None) == body
+    assert find.calls == 1
 
 
-def test_add_edit_when_local_rule_reverted(
+def test_add_edit_when_claude_md_reverted(
     make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits
 ) -> None:
-    """今の CLAUDE.local.md と同じ本文に戻すと除外する（正常系）。"""
+    """今の本文に戻すと取り消す（正常系）。"""
     # 準備
     root = make_workspace()
-    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
+    target, path = _ancestor_file(root)
     write_edits(
         root,
         make_edit(
             "E-1",
-            target="local-rule",
+            target=target,
             key="body",
-            value=LOCAL_RULE_R1_R2,
-            before=LOCAL_RULE_R1,
+            value=RULE_R1_R2,
+            before=RULE_R1,
             base=None,
+            file={"real_path": str(path)},
         ),
     )
-    data = {"op": "set", "target": "local-rule", "key": "body", "value": LOCAL_RULE_R1}
     # 実行
-    body, created = edits.add_edit(root, data, now=_fixed_now)
+    result, created = edits.add_edit(
+        root, _edit_claude_md(target, RULE_R1), now=_fixed_now, find_claude_md=Finder({target: path})
+    )
     # 検証
-    assert (body, created) == ({"id": None, "target": "local-rule", "count": 0}, False)
+    assert (result, created) == ({"id": None, "target": target, "count": 0}, False)
     assert _read_edits(root)["items"] == []
 
 
 @pytest.mark.parametrize(
     "data",
     [
-        pytest.param(
-            {"op": "setting", "target": "local-rule", "key": "body", "value": "本文"},
-            id="setting",
-        ),
-        pytest.param(
-            {"op": "set", "target": "local-rule", "key": "title", "value": "本文"}, id="key"
-        ),
+        pytest.param({"op": "setting", "target": "local-rule", "key": "body", "value": "本文"}, id="setting"),
+        pytest.param({"op": "set", "target": "local-rule", "key": "title", "value": "本文"}, id="key"),
         pytest.param({"op": "set", "target": "local-rule", "key": "body", "value": 1}, id="value"),
-        pytest.param(
-            {"op": "item-remove", "target": "local-rule", "key": None, "value": None},
-            id="item_remove",
-        ),
-        pytest.param(
-            {"op": "set", "target": "workspace-rule", "key": "body", "value": LOCAL_RULE_R1}, id="workspace_rule"
-        ),
+        pytest.param({"op": "item-remove", "target": "local-rule", "key": None, "value": None}, id="item_remove"),
     ],
 )
-def test_add_edit_when_local_rule_invalid(
+def test_add_edit_when_claude_md_invalid(
     make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, object]
 ) -> None:
-    """ローカルルールに合わない編集は溜めない（異常系）。"""
+    """CLAUDE.md に合わない編集は溜めない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    before = snapshot_tree(root)
+    find = Finder({"local-rule": root / "CLAUDE.local.md"})
+    # 実行・検証
+    with pytest.raises(EditInvalidError):
+        edits.add_edit(root, data, now=_fixed_now, find_claude_md=find)
+    assert snapshot_tree(root) == before
+
+
+@pytest.mark.parametrize(
+    "find", [pytest.param(Finder({}), id="not_in_list"), pytest.param(None, id="without_finder")]
+)
+def test_add_edit_when_claude_md_not_applied(
+    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, find: Finder | None
+) -> None:
+    """適用されていない CLAUDE.md には溜めない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
     # 実行・検証
-    with pytest.raises(EditInvalidError):
-        edits.add_edit(root, data, now=_fixed_now)
+    with pytest.raises(EditNotFoundError):
+        edits.add_edit(root, _edit_claude_md("claude-md:/a/CLAUDE.md"), now=_fixed_now, find_claude_md=find)
     assert snapshot_tree(root) == before
 
 
-def test_save_edits_when_local_rule(
+@pytest.mark.parametrize("same_file", [pytest.param(False, id="read_only"), pytest.param(True, id="same_file")])
+def test_add_edit_when_claude_md_conflict(
     make_workspace: MakeWorkspace,
-    make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
+    snapshot_tree: SnapshotTree,
+    *,
+    same_file: bool,
 ) -> None:
-    """ローカルルールだけを CLAUDE.local.md に書き込み、まとまりを作らない（正常系）。"""
+    """編集できないファイルと、同じ実体の別の向け先には溜めない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    original = _link_original(root)
+    original.chmod(0o644 if same_file else 0o444)
+    (root / "CLAUDE.local.md").symlink_to(original)
+    saved = make_edit(
+        "E-1",
+        target="local-rule",
+        key="body",
+        value=RULE_R1_R3,
+        before=RULE_R1,
+        base=None,
+        file={"real_path": str(original)},
+    )
+    write_edits(root, *([saved] if same_file else []))
+    before = snapshot_tree(root)
+    find = Finder({"workspace-rule": root / "CLAUDE.md", "local-rule": root / "CLAUDE.local.md"})
+    # 実行・検証
+    with pytest.raises(EditConflictError, match=r"original\.md|CLAUDE\.md"):
+        edits.add_edit(root, _edit_claude_md("workspace-rule"), now=_fixed_now, find_claude_md=find)
+    assert snapshot_tree(root) == before
+
+
+def test_save_edits_when_claude_md(
+    make_workspace: MakeWorkspace, make_item: MakeItem, make_edit: MakeEdit, write_edits: WriteEdits
+) -> None:
+    """CLAUDE.md だけの保存では、まとまりを作らない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1_R2, encoding="utf-8")
+    ai_update(root, "D-1", {"answer": "AI の答え"}, now=_fixed_now)
+    target, path = _ancestor_file(root)
+    original = _link_original(root)
+    local = root / "CLAUDE.local.md"
     write_edits(
         root,
         make_edit(
-            "E-1",
-            target="local-rule",
+            "E-1", target=target, key="body", value="1\r\n", before=RULE_R1, base=None, file={"real_path": str(path)}
+        ),
+        make_edit(
+            "E-2",
+            target="workspace-rule",
             key="body",
-            value=LOCAL_RULE_R1_R3,
-            before=LOCAL_RULE_R1_R2,
+            value="2\n",
+            before=RULE_R1,
             base=None,
+            file={"real_path": str(original)},
+        ),
+        make_edit(
+            "E-3", target="local-rule", key="body", value="3\n", before=None, base=None, file={"real_path": str(local)}
         ),
     )
     records = root / RECORD_DIR
-    before = {
-        name: (records / name).read_bytes() if (records / name).exists() else None
-        for name in ["changes.yaml", "history.yaml"]
-    }
+    before = [(records / name).read_bytes() for name in ("changes.yaml", "history.yaml")]
+    find = Finder({target: path, "workspace-rule": root / "CLAUDE.md", "local-rule": local})
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, find_claude_md=find)
     # 検証
-    assert result["set"] is None
-    assert result["local_rule"] is True
-    assert result["changed"] == []
-    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R3
-    assert {
-        name: (records / name).read_bytes() if (records / name).exists() else None
-        for name in ["changes.yaml", "history.yaml"]
-    } == before
+    assert (result["set"], result["changed"]) == (None, [])
+    assert result["claude_md"] == [target, "workspace-rule", "local-rule"]
+    assert [file.read_bytes() for file in (path, original, local)] == [b"1\r\n", b"2\n", b"3\n"]
+    assert (root / "CLAUDE.md").readlink() == original
+    assert [(records / name).read_bytes() for name in ("changes.yaml", "history.yaml")] == before
     assert _read_edits(root)["items"] == []
+    assert find.calls == 1
 
 
-def test_save_edits_when_local_rule_with_ai_pending(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_edit: MakeEdit,
-    write_edits: WriteEdits,
+def test_save_edits_when_claude_md_with_items(
+    make_workspace: MakeWorkspace, make_item: MakeItem, make_edit: MakeEdit, write_edits: WriteEdits
 ) -> None:
-    """ローカルルールだけの保存では AI のまだまとめていない変更をまとめない（正常系）。"""
+    """CLAUDE.md と項目の編集を一緒に書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
-    ai_update(root, "D-1", {"answer": "AI の答え"}, now=_fixed_now)
+    local = root / "CLAUDE.local.md"
     write_edits(
         root,
         make_edit(
             "E-1",
             target="local-rule",
             key="body",
-            value=LOCAL_RULE_R1_R2,
-            before=LOCAL_RULE_R1,
+            value=RULE_R1,
+            before=None,
             base=None,
-        ),
-    )
-    changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
-    # 実行
-    result = edits.save_edits(root, now=_fixed_now)
-    # 検証
-    assert result["set"] is None
-    assert result["local_rule"] is True
-    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
-    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
-    assert as_dict(_read_changes(root)["pending"])["changed"] == ["D-1"]
-
-
-def test_save_edits_when_local_rule_with_items(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_edit: MakeEdit,
-    write_edits: WriteEdits,
-) -> None:
-    """ローカルルールと項目の編集を一緒に書き込む（正常系）。"""
-    # 準備
-    root = make_workspace(make_item("D-1"))
-    write_edits(
-        root,
-        make_edit(
-            "E-1", target="local-rule", key="body", value=LOCAL_RULE_R1, before=None, base=None
+            file={"real_path": str(local)},
         ),
         make_edit("E-2", value="答え"),
     )
     # 実行
-    result = edits.save_edits(root, now=_fixed_now)
+    result = edits.save_edits(root, now=_fixed_now, find_claude_md=Finder({"local-rule": local}))
     # 検証
-    assert result["set"] == "V-1"
-    assert result["changed"] == ["D-1"]
-    assert result["local_rule"] is True
-    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
+    assert (result["set"], result["changed"], result["claude_md"]) == ("V-1", ["D-1"], ["local-rule"])
+    assert local.read_text(encoding="utf-8") == RULE_R1
     assert _find(_read_items(root, "decisions.yaml"), "D-1")["answer"] == "答え"
 
 
-def test_save_edits_when_local_rule_changed(
+def test_save_edits_when_claude_md_legacy(
+    make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits
+) -> None:
+    """実体のパスを持たない前のバージョンの編集は、本文のみを比べる（正常系）。"""
+    # 準備
+    root = make_workspace()
+    local = root / "CLAUDE.local.md"
+    local.write_text(RULE_R1, encoding="utf-8")
+    write_edits(root, make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R2, before=RULE_R1, base=None))
+    # 実行
+    result = edits.save_edits(root, now=_fixed_now, find_claude_md=Finder({"local-rule": local}))
+    # 検証
+    assert result["claude_md"] == ["local-rule"]
+    assert local.read_text(encoding="utf-8") == RULE_R1_R2
+
+
+def _rewrite_original(original: Path, _link: Path) -> None:
+    """本文を書き換える。"""
+    original.write_text(RULE_R1_R3, encoding="utf-8")
+
+
+def _switch_link(original: Path, link: Path) -> None:
+    """リンクの向き先を、本文が同じほかのファイルに変える。"""
+    other = original.with_name("same-body.md")
+    other.write_text(RULE_R1, encoding="utf-8")
+    link.unlink()
+    link.symlink_to(other)
+
+
+def _remove_link(_original: Path, link: Path) -> None:
+    """ファイルを削除する。"""
+    link.unlink()
+
+
+def _make_read_only(original: Path, _link: Path) -> None:
+    """書き込む権限を外す。"""
+    original.chmod(0o444)
+
+
+@pytest.mark.parametrize(
+    ("change", "missing", "reason"),
+    [
+        pytest.param(_rewrite_original, [], "changed", id="body"),
+        pytest.param(_switch_link, [], "changed", id="link"),
+        pytest.param(_remove_link, ["workspace-rule"], "missing", id="missing"),
+        pytest.param(_make_read_only, [], "unwritable", id="read_only"),
+    ],
+)
+def test_save_edits_when_claude_md_blocked(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     snapshot_tree: SnapshotTree,
+    change: Callable[[Path, Path], None],
+    missing: list[str],
+    reason: str,
 ) -> None:
-    """溜めた後に CLAUDE.local.md が書き換わっていれば、どの編集も当てない（異常系）。"""
+    """書き込めない CLAUDE.md があれば、どの編集も適用しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
+    original = _link_original(root)
     write_edits(
         root,
         make_edit(
             "E-1",
-            target="local-rule",
+            target="workspace-rule",
             key="body",
-            value=LOCAL_RULE_R1_R3,
-            before=LOCAL_RULE_R1,
+            value=RULE_R1_R2,
+            before=RULE_R1,
             base=None,
+            file={"real_path": str(original)},
         ),
         make_edit("E-2", value="答え"),
     )
-    (root / "CLAUDE.local.md").write_text(LOCAL_RULE_R1_R2, encoding="utf-8")
-    before = snapshot_tree(root)
+    change(original, root / "CLAUDE.md")
+    before = snapshot_tree(root.parent)
+    find = Finder({"workspace-rule": root / "CLAUDE.md"}, missing=missing)
     # 実行・検証
     with pytest.raises(EditsBlockedError) as raised:
-        edits.save_edits(root, now=_fixed_now)
-    assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", "changed")]
-    assert snapshot_tree(root) == before
-    assert (root / "CLAUDE.local.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
+        edits.save_edits(root, now=_fixed_now, find_claude_md=find)
+    assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", reason)]
+    assert snapshot_tree(root.parent) == before
+
+
+def test_save_edits_when_claude_md_same_file(
+    make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits, snapshot_tree: SnapshotTree
+) -> None:
+    """同じ実体への 2 件の編集は保存しない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    original = _link_original(root)
+    (root / "CLAUDE.local.md").symlink_to(original)
+    write_edits(
+        root,
+        make_edit("E-1", target="local-rule", key="body", value=RULE_R1_R2, before=RULE_R1, base=None),
+        make_edit("E-2", target="workspace-rule", key="body", value=RULE_R1_R3, before=RULE_R1, base=None),
+    )
+    before = snapshot_tree(root.parent)
+    find = Finder({"workspace-rule": root / "CLAUDE.md", "local-rule": root / "CLAUDE.local.md"})
+    # 実行・検証
+    with pytest.raises(EditsBlockedError) as raised:
+        edits.save_edits(root, now=_fixed_now, find_claude_md=find)
+    assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", "invalid"), ("E-2", "invalid")]
+    assert [str(original) in entry.detail for entry in raised.value.blocked] == [True, True]
+    assert snapshot_tree(root.parent) == before
 
 
 def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:

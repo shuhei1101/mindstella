@@ -36,6 +36,14 @@ describe("ThreadPost", () => {
     expect(article).toHaveTextContent("どちらにしますか");
   });
 
+  // 向け先の名前を、使用する側が指定する（正常系）
+  test("thread_post_when_target_name", () => {
+    // 準備と実行
+    render(<ThreadPost pending={{ id: "C-1", target: "claude-md:/a/x.md", loc: null, thread: null, body: "本文", created: "2026-11-01T00:00:00+00:00" }} nameOf={() => "rules.md"} />);
+    // 検証
+    expect(screen.getByRole("button", { name: "rules.md へのコメントを修正" })).toBeInTheDocument();
+  });
+
   // 書き換え（正常系）
   test("thread_post_when_pending_editing", () => {
     // 準備と実行

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -8,9 +8,13 @@ import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import { CLAUDE_MD_FILES } from "@/testing/msw/claude-md";
 import { stubEdits } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter, renderRoute } from "@/testing/render";
+
+/** 上のフォルダの CLAUDE.md の向け先 */
+const VIDEO_TARGET = CLAUDE_MD_FILES.find((file) => file.id === "video")?.target ?? "";
 
 const EDIT = { id: "E-1", target: "D-1", op: "set", key: "answer", value: "答え", before: null, created: "2026-11-01T00:00:00+00:00" };
 
@@ -45,14 +49,21 @@ describe("PendingEditsPanel", () => {
     expect(await screen.findByText("溜めた後に書き換わりました")).toBeInTheDocument();
   });
 
-  // ローカルルールの編集の行（正常系）
-  test("pending_edits_panel_when_local_rule", async () => {
+  // CLAUDE.md の編集の行（正常系）
+  test.each([
+    { name: "local", target: "local-rule", heading: "ワークスペース「CLAUDE.local.md」を開く", texts: ["ワークスペース", "CLAUDE.local.md"], opens: true },
+    { name: "ancestor", target: VIDEO_TARGET, heading: "上のフォルダ「video_creation/CLAUDE.md」を開く", texts: ["上のフォルダ", "video_creation/CLAUDE.md"], opens: true },
+    { name: "not_applied", target: "claude-md:/x/rules.md", heading: "CLAUDE.md「rules.md」を開く", texts: ["CLAUDE.md", "rules.md"], opens: false },
+  ])("pending_edits_panel_when_claude_md ($name)", async ({ target, heading, texts, opens }) => {
     // 準備
-    stubEdits([{ id: "E-1", target: "local-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
+    stubEdits([{ id: "E-1", target, op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
     // 実行
     renderRoute("/?tab=decisions&panel=pending");
     // 検証
-    expect(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.local.md」を開く" })).toBeInTheDocument();
+    const panel = await screen.findByRole("complementary", { name: "保存待ちの編集" });
+    await waitFor(() => { expect(within(panel).getByRole("heading", { level: 3 })).toHaveTextContent(texts.join("")); });
+    expect(within(panel).queryByRole("button", { name: heading }) !== null).toBe(opens);
+    expect(within(panel).getByRole("button", { name: /取り消す/ })).toBeEnabled();
   });
 
   // 値が数値の設定の行（正常系）
@@ -112,7 +123,7 @@ describe("PendingEditsPanel focus", () => {
     stubEdits([EDIT]);
     server.use(http.post("/api/edits/save", () => {
       stubEdits([]);
-      return HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], local_rule: false });
+      return HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], claude_md: [] });
     }));
     await renderInPreviewRouter({ path: "/?panel=pending", ui: <PanelHost /> });
     await screen.findByRole("button", { name: "保存待ちを開く" });

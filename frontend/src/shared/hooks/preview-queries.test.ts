@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
-import { externalCommitCheckQuery, includesQuery, invalidatePreview, prefetchPreview, previewQueries } from "@/shared/hooks/preview-queries";
+import { claudeMdBodyQuery, claudeMdListQuery, externalCommitCheckQuery, includesQuery, invalidatePreview, prefetchPreview, previewQueries } from "@/shared/hooks/preview-queries";
 import { server } from "@/testing/msw/server";
 
 const KEYS = [["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"]];
@@ -47,7 +47,7 @@ describe("prefetchPreview", () => {
 });
 
 describe("invalidatePreview", () => {
-  // 4 つと 2 つのルールと取り込み先と直コミットの可否を再読み込みする（正常系）
+  // 4 つと CLAUDE.md と取り込み先と直コミットの可否を再読み込みする（正常系）
   test("invalidate_preview", async () => {
     // 準備
     const queryClient = new QueryClient();
@@ -55,7 +55,7 @@ describe("invalidatePreview", () => {
     // 実行
     await invalidatePreview(queryClient);
     // 検証
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([...KEYS, ["/api/rules/local"], ["/api/rules/workspace"], ["includes"], ["external-commit-check"]]);
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([...KEYS, ["claude-md"], ["includes"], ["external-commit-check"]]);
   });
 
   // 取り込み先の query も再読み込みする（正常系）
@@ -81,6 +81,33 @@ describe("invalidatePreview", () => {
     await invalidatePreview(queryClient);
     // 検証
     expect(queries.map((query) => queryClient.getQueryState(query.queryKey)?.isInvalidated)).toEqual([true, true]);
+  });
+});
+
+describe("claudeMdQueries", () => {
+  // 一覧と本文の取得先と queryKey（正常系）
+  test.each([
+    { name: "list", query: () => claudeMdListQuery(), path: "/api/claude-md", queryKey: ["claude-md", "list"] },
+    { name: "body", query: () => claudeMdBodyQuery("3f9a1c0b7e42"), path: "/api/claude-md/3f9a1c0b7e42", queryKey: ["claude-md", "body", "3f9a1c0b7e42"] },
+  ])("claude_md_queries ($name)", async ({ query, path, queryKey }) => {
+    // 準備
+    const requested: string[] = [];
+    server.use(
+      http.get("*/api/claude-md*", ({ request }) => {
+        requested.push(new URL(request.url).pathname);
+        return HttpResponse.json({ files: [] });
+      }),
+      http.get("*/api/claude-md/:id", ({ request }) => {
+        requested.push(new URL(request.url).pathname);
+        return HttpResponse.json({ file: null, content: null });
+      }),
+    );
+    const options = query();
+    // 実行
+    await new QueryClient().fetchQuery({ queryKey: options.queryKey as readonly unknown[], queryFn: options.queryFn as () => Promise<unknown> });
+    // 検証
+    expect(options.queryKey).toEqual(queryKey);
+    expect(requested).toEqual([path]);
   });
 });
 

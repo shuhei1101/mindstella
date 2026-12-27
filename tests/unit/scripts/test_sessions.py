@@ -3932,14 +3932,22 @@ class PasteTmux:
         self.outcomes = outcomes
         self.commands: list[list[str]] = []
 
-    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+    def run(self, args: list[str], stdin: bytes | None = None, timeout: float | None = None) -> tuple[int, str]:
         """サブコマンドを記録し、決めた結果を返却する。"""
-        del stdin
+        del stdin, timeout
         self.commands.append(args)
         outcome = self.outcomes.get(args[0], 0)
         if isinstance(outcome, Exception):
             raise outcome
         return outcome, ""
+
+    def names(self) -> list[str]:
+        """呼ばれたサブコマンドの名前を順に返却する。"""
+        return [args[0] for args in self.commands]
+
+    def buffers(self) -> set[str]:
+        """`-b` で指定されたバッファの名前。"""
+        return {args[args.index("-b") + 1] for args in self.commands if "-b" in args}
 
 
 def test_paste() -> None:
@@ -3949,13 +3957,9 @@ def test_paste() -> None:
     # 実行
     sessions._paste(tmux, "%3", "本文")
     # 検証
-    assert [args[0] for args in tmux.commands] == [
-        "copy-mode",
-        "load-buffer",
-        "paste-buffer",
-        "send-keys",
-    ]
+    assert tmux.names() == ["copy-mode", "load-buffer", "paste-buffer", "send-keys"]
     assert tmux.commands[0] == ["copy-mode", "-q", "-t", "%3"]
+    assert len(tmux.buffers()) == 1
 
 
 def test_paste_when_paste_buffer_timeout() -> None:
@@ -3965,16 +3969,64 @@ def test_paste_when_paste_buffer_timeout() -> None:
     # 実行
     sessions._paste(tmux, "%3", "本文")
     # 検証
-    assert tmux.commands[-1] == ["send-keys", "-t", "%3", "Enter"]
+    assert tmux.names() == ["copy-mode", "load-buffer", "paste-buffer", "send-keys", "delete-buffer"]
+    assert tmux.commands[3] == ["send-keys", "-t", "%3", "Enter"]
+    assert len(tmux.buffers()) == 1
 
 
-def test_paste_when_failed() -> None:
+@pytest.mark.parametrize(
+    ("outcomes", "called"),
+    [
+        pytest.param({"load-buffer": 1}, ["load-buffer"], id="load"),
+        pytest.param({"paste-buffer": 1}, ["load-buffer", "paste-buffer"], id="paste"),
+        pytest.param({"paste-buffer": 1, "delete-buffer": 1}, ["load-buffer", "paste-buffer"], id="paste_and_delete"),
+    ],
+)
+def test_paste_when_failed(outcomes: dict[str, int | Exception], called: list[str]) -> None:
     """失敗したら残りを呼ばない（異常系）。"""
     # 準備
-    tmux = PasteTmux({"load-buffer": 1})
+    tmux = PasteTmux(outcomes)
     # 実行
-    with pytest.raises(ApiError, match="load-buffer") as caught:
+    with pytest.raises(ApiError, match=called[-1]) as caught:
         sessions._paste(tmux, "%3", "本文")
     # 検証
     assert (caught.value.status, caught.value.stage) == (502, "launch")
-    assert [args[0] for args in tmux.commands] == ["copy-mode", "load-buffer"]
+    assert tmux.names() == ["copy-mode", *called, "delete-buffer"]
+    assert len(tmux.buffers()) == 1
+
+
+class SharedBufferTmux:
+    """名前ごとの中身を保持し、2 つの `load-buffer` が終わるまで `paste-buffer` を待たせる tmux の偽。"""
+
+    def __init__(self) -> None:
+        """バッファの中身と、ペインごとに貼った中身を持つ。"""
+        self.loaded = threading.Barrier(2, timeout=5)
+        self.buffers: dict[str, bytes | None] = {}
+        self.pasted: dict[str, bytes | None] = {}
+
+    def run(self, args: list[str], stdin: bytes | None = None, timeout: float | None = None) -> tuple[int, str]:
+        """読み込みと貼り付けを、名前の付いたバッファで行う。"""
+        del timeout
+        if args[0] == "load-buffer":
+            self.buffers[args[2]] = stdin
+        if args[0] == "paste-buffer":
+            self.loaded.wait()
+            self.pasted[args[-1]] = self.buffers[args[args.index("-b") + 1]]
+        return 0, ""
+
+
+def test_paste_when_concurrent() -> None:
+    """同時の貼り付けでも、それぞれの文字列を貼る（正常系）。"""
+    # 準備
+    tmux = SharedBufferTmux()
+    pastes = [
+        threading.Thread(target=sessions._paste, args=(tmux, pane, text))
+        for pane, text in (("%3", "/exit"), ("%5", sessions.FIRST_INPUT))
+    ]
+    # 実行
+    for thread in pastes:
+        thread.start()
+    for thread in pastes:
+        thread.join(timeout=10)
+    # 検証
+    assert tmux.pasted == {"%3": b"/exit", "%5": sessions.FIRST_INPUT.encode()}

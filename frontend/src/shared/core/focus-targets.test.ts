@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { addItemButton, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, markFocusReturned, openerButton, raisedPanelHeading } from "@/shared/core/focus-targets";
+import { addItemButton, claudeMdOpener, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, markFocusReturned, openerButton, raisedPanelHeading } from "@/shared/core/focus-targets";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -78,6 +78,22 @@ describe("listedItem", () => {
     document.body.innerHTML = html;
     // 実行と検証
     expect(markOf(listedItem("D-1"))).toBe(expected);
+  });
+});
+
+describe("claudeMdOpener", () => {
+  const TAB = '<button data-tab="claude-md" data-expected="tab"></button>';
+
+  // 一覧の行を優先し、無ければタブを返却する（正常系）
+  test.each([
+    { name: "row", html: `${TAB}<button data-claude-md="workspace"></button><button data-claude-md="local" data-expected="row"></button>`, expected: "row" },
+    { name: "tab", html: TAB, expected: "tab" },
+    { name: "none", html: "<button></button>", expected: null },
+  ])("claude_md_opener ($name)", ({ html, expected }) => {
+    // 準備
+    document.body.innerHTML = html;
+    // 実行と検証
+    expect(markOf(claudeMdOpener("local"))).toBe(expected);
   });
 });
 
