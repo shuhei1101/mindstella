@@ -1025,7 +1025,7 @@ constraints:
     constraint: 応答の `version` とプラグインの `version.ini` のバージョン、応答の `plugin_root` の末尾のフォルダ名と、このスクリプトのプラグインのフォルダの末尾のフォルダ名を比べる。どちらかが違うときは再起動せず、違う値と、起動のコマンドで再起動する手順（`mindstella server restart`）を示す（並行する別のセッションが使っているため）。動いているフォルダがユニットに記録した指定のフォルダ（制約「フォルダの指定」）と同じときは、フォルダを指定して起動していることと、指定を解除する手順（`mindstella server restart`）を続けて示す
     notes: Claude Code のプロファイル（`~/.claude`・`~/.claude-sub5` など）ごとにプラグインのフォルダのパスが違うので、パスの全体ではなく末尾のフォルダ名（コミットの SHA かバージョン）で比べる。プロファイルごとに別のコミットを入れているときは、そのプロファイルのセッションで案内が出て、どちらのコードで動かすかは利用者が再起動で選ぶ
   - item: 起動の仕方
-    constraint: 依存を確かめ（『依存の確認』と同じ確かめ方）、`systemctl --user show-environment` が終了コード 0 であることを確かめてから、systemd --user で起動する（0 でなければ SystemdUnavailableError）。起動するたびに、起動するプラグインのフォルダ（制約「フォルダの指定」。指定が無ければこのスクリプトのプラグインのフォルダ）でユニットのファイル `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を書き（内容が同じなら書かない）、`daemon-reload` してから `start` する。起動を待った後にユニットを再確認する（制約「ユニットの再確認と修復」）。ユニットは `Type=exec`・`ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`・`StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec=5`・`TimeoutStopSec={MINDSTELLA_SERVER_STOP_TIMEOUT}`・`StartLimitIntervalSec=60`・`StartLimitBurst=3`、制約「環境変数の引き継ぎ」で決めた値の `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME` と、このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}`（呼び出し元の環境の値より優先する）を並べた `Environment=` を持つ
+    constraint: 依存を確かめ（『依存の確認』と同じ確かめ方）、`systemctl --user show-environment` が終了コード 0 であることを確かめてから、systemd --user で起動する（0 でなければ SystemdUnavailableError）。起動するたびに、起動するプラグインのフォルダ（制約「フォルダの指定」。指定が無ければこのスクリプトのプラグインのフォルダ）でユニットのファイル `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を書き（内容が同じなら書かない）、`daemon-reload` してから `start` する。起動を待った後にユニットを再確認する（制約「ユニットの再確認と修復」）。ユニットは `Type=exec`・`ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`・`StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec=5`・`TimeoutStopSec={停止の上限}`・`StartLimitIntervalSec=60`・`StartLimitBurst=3`、制約「環境変数の引き継ぎ」で決めた値の `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME` と、このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}`（呼び出し元の環境の値より優先する）を並べた `Environment=` を持つ
     notes: 起動のたびにファイルを空にする `truncate:` のため、`server-start.log` には最後の起動の、記録の設定より前の失敗（ライブラリの読み込みの失敗など）と、Python の外の出力だけが残る。記録の設定の後の失敗は、捕捉されない例外も含めて `server.log` に残る。`StandardError=inherit` は標準出力と同じファイルへ書く。`RestartSec=5` は、落ちて再起動を待っている間（`activating`）を、0.2 秒ごとの状態の確認が見落とさない長さの値
   - item: 起動を待つ上限
     constraint: '`GET /_admin/status` を 0.2 秒ごとに送信し、環境変数 `MINDSTELLA_SERVER_START_TIMEOUT` まで待つ。その間に `systemctl --user is-active mindstella.service` が `failed` か `activating`（`Restart=on-failure` の再起動を待っている）を返したら、常駐サーバーのプロセスが終わったとみなし、`server-start.log` の中身と、起動を依頼した後に `server.log` に追記された分を続けた末尾の 20 行を理由として示す。`server.log` の大きさが依頼の前より小さいときは、ローテーションしたとみなして先頭から読む'
@@ -1078,8 +1078,12 @@ constraints:
     constraint: '`--check` は、ユニットのファイルがあれば、`ExecStart` の `server.py` のパスから取得したプラグインのフォルダの末尾の名前と、応答の `plugin_root` の末尾の名前を比べる。`ExecStart` からプラグインのフォルダを取得できない場合も、違うとみなす。ユニットのファイルが無ければ、この判定を合格にする'
     notes: ユニットが別のプラグインを指していると、動いているコードが正しくても、次の起動で別のコードに替わる。ユニットが無ければ、次の起動はインストールしたプラグインでユニットを作る。待ち受けているプロセスがユニットのものかは確認しない
   - item: 待ちの上限の合計
-    constraint: '`--hook` は、起動してからの時間が 400 秒を超えたら、実行中の待ち（起動のロック・起動・修復）を打ち切り、標準エラーに案内を 1 行出して終了コード 0 で終わる。`systemctl` の終了は、環境変数 `MINDSTELLA_SERVER_STOP_TIMEOUT` の 1.5 倍まで待ち、過ぎたら SystemctlError にする'
+    constraint: '`--hook` は、起動してからの時間が 400 秒を超えたら、実行中の待ち（起動のロック・起動・修復）を打ち切り、標準エラーに案内を 1 行出して終了コード 0 で終わる。`systemctl` の終了は、制約「停止の上限」の値の 1.5 倍まで待ち、過ぎたら SystemctlError にする'
     notes: 400 秒は、Claude Code のフックの上限 600 秒から余裕（内側の 50%）を引いた値。`systemctl restart` は、停止の上限まで停止を待つ
+  - item: 停止の上限
+    constraint: 'ユニットの `TimeoutStopSec` と `systemctl` の終了の待ちには、ユニットの `Environment=` に記載する `MINDSTELLA_SERVER_STOP_TIMEOUT`（制約「環境変数の引き継ぎ」で決めた値。無ければ既定値）を使用する。既存のユニットがあるときの起動では、呼び出し元の環境変数の値を使用しない'
+    notes: 常駐サーバーは `Environment=` の値から終了時の待ちの長さを決めるため、`TimeoutStopSec` が別の値になると、待ちの途中で systemd が SIGKILL を送信する
+    decided_by: NFR-489-1#requirements[常駐サーバーの停止の上限]
   - item: 時間切れのエラー
     constraint: 時間切れのエラーと標準エラーの行に、待った上限の秒数と、上限を変える環境変数の名前を含める。環境変数を持たない上限（起動のロック・待ちの上限の合計）は、秒数のみを含める
 refs:

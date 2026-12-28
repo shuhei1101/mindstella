@@ -135,3 +135,6 @@ scope_out:
   - item: 結合テスト test_error_when_host_not_local の間欠的な fail
     reason: 原因は接続の切断で、待ちの上限の変更では解消しない
     plan: '#575'
+  - item: aituber が MindStella の API の応答と完了を待つ上限の延長
+    reason: 変更対象が別のリポジトリの設定のため。必要な値を shuhei1101/aituber#902 へ連絡し、同 Issue の点検で対応する
+    plan: shuhei1101/aituber#902

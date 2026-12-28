@@ -1281,7 +1281,7 @@ notes:
 
     | 使用する側 | 動作する Python | 値の取得方法 |
     | --- | --- | --- |
-    | 常駐サーバー | 仮想環境 | 起動時にホームの設定を参照する |
+    | 常駐サーバー | 仮想環境 | 起動時にホームの設定を参照する。停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`）のみ、ユニットの `Environment=` から参照する |
     | 画面 | - | 常駐サーバーが引き渡す（`preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording`）。配る書き出しは常駐サーバーを持たないため、既定値を使用する |
     | `session_hook.py` | システムの `python3` | 常駐サーバーが、MindStella のセッションの起動時に環境変数で引き渡す（`hook.post`・`hook.resume`・`hook.prompt`）。変更は、常駐サーバーと MindStella のセッションの再起動で反映する |
     | `reset_unread.py` | 仮想環境 | 起動のたびにホームの設定を参照する（`unread.lock`） |
@@ -1306,5 +1306,6 @@ notes:
     | --- | --- | --- |
     | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.stop_hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
     | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
+    | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
     | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |
   フックが参照するホームの設定: '`reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。ファイルが無い場合は既定値を使用する。YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。'
