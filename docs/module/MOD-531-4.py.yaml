@@ -116,6 +116,18 @@ constants:
     usecase: 外部のアプリから起動する
     summary: 全てのワークスペースに入れる土台のシステムプロンプトのプロンプトファイル（モジュール構成『エージェントフロー』の `session-system-prompt.yaml`）
     value: Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-system-prompt.yaml"
+  - name: IN_PROGRESS_STATUSES
+    title: 停止・再起動の途中の状態
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: MindStella のセッションを止めてワークスペースをクローズにする
+    summary: 停止・再起動のスレッドが結果を記録するまでの `status`。作成・再起動・クローズを断る判定と、起動時の照合の対象の判定に使用する
+    value: ("stopping", "restarting")
+  - name: _FORCE_REQUESTS
+    title: 強制の停止へ切り替える合図
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: MindStella のセッションを止めてワークスペースをクローズにする
+    summary: 動作中の停止のスレッドに強制の停止を伝える合図を、MindStella のセッションの ID で参照する。登録と参照はワークスペースごとの鍵の中で行う。合図を強い参照で持つのはスレッドのみのため、スレッドが終わると登録も消える
+    value: WeakValueDictionary[str, threading.Event]()
 enums:
   - name: EventOutcome
     title: 出来事の記録の結果
@@ -290,8 +302,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`status` が `running`・`stopping` で、ペインと `pid` のプロセスがあり起動時刻が合うかを返す。合わなければ状態を `crashed` にし、`running` から書き換えたときだけ `on_crashed` を呼ぶ'
-    side_effects: 落ちていれば `session.json` を `crashed` にする。`running` から書き換えたときだけ `on_crashed` を呼ぶ（`stopping` からは呼ばない）
+    summary: '`status` が `running`・`stopping` で、ペインと `pid` のプロセスがあり起動時刻が合うかを返却する。合わない場合、`running` なら状態を `crashed` にして `on_crashed` を呼び、`stopping` なら書き換えない（結果は停止のスレッドが記録する）'
+    side_effects: '`running` で落ちていれば `session.json` を `crashed` にして `on_crashed` を呼ぶ'
     args:
       - name: root
         type: Path
@@ -331,10 +343,10 @@ functions:
         expected: '`True` / `False` で `crashed` / `False` で `crashed` / `False` で変えない / `False` で `crashed`'
       - name: test_is_alive_when_crashed_from_running
         case: 正常
-        summary: running から落ちたときだけ on_crashed を呼ぶ
+        summary: running から落ちた場合のみ書き換えて on_crashed を呼ぶ
         condition: '`parametrize`: `running` でペインが無い / `stopping` でペインが無い。`on_crashed` に呼ばれた回数を数える関数'
         mock: '`TmuxRunner`・`ProcessInspector`'
-        expected: どちらも `False` で `crashed`。`on_crashed` の呼ばれた回数が 1 / 0
+        expected: どちらも `False`。`status` が `crashed` / `stopping` のまま。`on_crashed` の呼ばれた回数が 1 / 0
   - name: create_session
     title: MindStella のセッションを作る
     kind: 関数
@@ -342,7 +354,7 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ。ペインのコマンドは `wrap_exit_record` でシェルで包み、コマンドの終了コードをワークスペースの状態のフォルダの『state.py』の `PANE_EXIT_FILE` に書き出させ、ペインが終わった際はそのファイルの終了コードを tmux の終了コードより優先する（tmux 3.4 は、すぐ終わるコマンドの `#{pane_dead_status}` を負荷の下で空のまま残すことがあるため。#883。起動する前に前回のファイルを削除する。ファイルの値が 128 を超える場合は、128 を引いた番号のシグナルで終わったものとして扱う）。tmux の終了コードのみを使用する場合（ファイルが無い）は、次のとおりとする（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。残ったセッションを閉じてペインを作る前に `prepare_system_prompt` で重ねたシステムプロンプトを保存してハッシュを求め（`ApiError` はそのまま送出し、`session.json` を作らない）、ファイルのパスを `build_command` の `system_prompt_file` に指定する。既存の `session.json` から `resume_id_for`（今回のハッシュを指定する）で引き継ぐ会話を決め、準備ができたら `session.json` の `system_prompt_hash` を今回のハッシュにする。依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、同じ環境変数に、`hook.post`・`hook.resume`・`hook.prompt` の上限を `MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT` として、`session.exit` の上限の 3 分の 2 をミリ秒の整数にした値を `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` として加え、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す。最初の入力を貼る前に、入力の確定を `ctx.input_targets.responses` に `other` で記録し（`input_confirmed`）、入力に失敗したら取り消す（`input_cancelled`）
-    description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`。失敗した場合に戻す値は、新規の値に書き換える `state.update_session` に引き渡す関数が、鍵の中で受け取った値を保持する（関数の始めに読み込んだ値は、`is_alive` の `crashed` と `state.set_specified_account` の書き換えが反映されていないため使用しない）。書き換えた後の失敗は `Exception` で捕捉し、`_close_after_failure`・値の復元の順に実行してから、そのまま再送出する。ログは `ApiError` の場合のみ記録し、予期しない例外の記録は呼び出し元（API の共通の処理と MCP のツールの呼び出し）に任せる
+    description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`。`status` が `IN_PROGRESS_STATUSES` にある場合は、`is_alive` と `state.set_specified_account` を呼ぶ前に、409（`stage` は `status` の値、`session`・`pane` つき）を送出する。失敗した場合に戻す値は、新規の値に書き換える `state.update_session` に引き渡す関数が、鍵の中で受け取った値を保持する（関数の始めに読み込んだ値は、`is_alive` の `crashed` と `state.set_specified_account` の書き換えが反映されていないため使用しない）。書き換えた後の失敗は `Exception` で捕捉し、`_close_after_failure`・値の復元の順に実行してから、そのまま再送出する。ログは `ApiError` の場合のみ記録し、予期しない例外の記録は呼び出し元（API の共通の処理と MCP のツールの呼び出し）に任せる
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて、`session.json` を新規の値に書き換える直前の値へ戻す（直前に無かった場合は削除する）
     args:
       - name: workspace_id
@@ -542,6 +554,13 @@ functions:
         mock: '`TmuxRunner`'
         expected: '`OSError` がそのまま送出され、`session.json` が無い。`mindstella.session.start_failed` のログが無い'
         exception: 予期しない例外
+      - name: test_create_session_when_in_progress
+        case: 異常
+        summary: 停止・再起動の途中は、ペインが無くても 409 で何も変えない
+        condition: '`parametrize`: `stopping` / `restarting`。どちらもペインが無く、`claude_config_dir` に `/b` を指定する'
+        mock: '`TmuxRunner`'
+        expected: '`ApiError`（409、`stage` が `stopping` / `restarting`、`session`・`pane`）。tmux を呼ばず、`session.json` と `account.json` が呼ぶ前と同じ'
+        exception: 停止・再起動の途中
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
@@ -583,7 +602,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: MindStella のセッションを止めてワークスペースをクローズにする
     scope: public
-    summary: '`close_pending` を真・`status` を `stopping` にしてすぐ返し、別のスレッドで応答の終わりを待って止める。落ちていれば止める工程を飛ばして commit し 200'
+    summary: '`close_pending` を真・`status` を `stopping` にしてすぐ返却し、別のスレッドで応答の終わりを待って止める。落ちていれば止める工程を飛ばして commit し 200。`restarting` なら `force` によらず 409。`stopping` なら新規のスレッドを始めずに 202 を返却し、`force` が真なら動作中のスレッドを強制の停止に切り替える'
     side_effects: '`session.json` を書き、ペインへ `/exit` を貼り、プロセスに SIGTERM を送信し、tmux のセッションを閉じ、まとめていない変更を commit する'
     args:
       - name: workspace_id
@@ -617,7 +636,7 @@ functions:
       description: '`(202, {status: stopping})` か `(200, {status: stopped})`'
     exceptions:
       - name: ApiError
-        condition: '404'
+        condition: '404・409（`stage: restarting`）'
     unit_tests:
       - name: test_stop_session
         case: 正常
@@ -658,9 +677,9 @@ functions:
       - name: test_stop_session_when_notifying
         case: 正常
         summary: 止め終えたときに停止の依頼か強制停止を 1 回通知する
-        condition: '`parametrize`: `force=False`・止める前に SessionEnd が `stopped` を書く / `force=False`・止める間にクローズが `crashed` を書く / `force=True`'
+        condition: '`parametrize`: `force=False` / `force=False`・止める間に SessionEnd の出来事が届く / `force=False`・止める間にペインが無くなり、生死を判定する / `force=True`'
         mock: '`TmuxRunner`・止める処理を同じスレッドで走らせる・`notify.notify_stopped`'
-        expected: '`notify_stopped` がワークスペースの ID と `stop_requested` / `stop_requested` / `force_stopped` で 1 回呼ばれる'
+        expected: '`notify_stopped` がワークスペースの ID と `stop_requested` / `stop_requested` / `stop_requested` / `force_stopped` で 1 回呼ばれる。止める間の `status` が `stopping` のまま'
       - name: test_stop_session_when_stop_failed
         case: 異常
         summary: 止める間の失敗で crashed に戻したときだけ停止処理の失敗を通知する
@@ -680,14 +699,68 @@ functions:
         mock: '`TmuxRunner`・`os.kill`・止める処理を同じスレッドで走らせる・`notify.notify_stopped`'
         expected: '`status` が `running`、`close_pending` が真。`last_error` が `term: ` で始まり、`kill-session` と `10 秒（設定のキー: tmux.command.timeout_sec）` を含む。`notify_stopped` が呼ばれない'
         exception: tmux の時間切れ
-    description: '別のスレッドの本体は例外で包む。例外（tmux のコマンドの失敗・commit の失敗・`session.json` の書き込みの失敗）を捕まえたら `logger.exception` で `mindstella.session.stop_failed` を書き、`is_alive` で判定して `status` を `running`（生きている）か `crashed`（落ちた）に戻し、`last_error` に段階と理由を入れる。`is_alive` が `_TmuxTimeoutError`・`OSError` で終わった場合は、落ちたと断定できないため `running` に戻し、`[WARNING]` `mindstella.session.pane_check_failed` を記録する（落ちていれば、『落ちたことの見回り』が `crashed` にする）。`close_pending` は真のまま残す（外部のアプリは停止を再依頼できる）。停止の通知: 別のスレッドが停止済みを記録したとき、同じ鍵の中で読んだ書き換える前の `status` が `stopping`・`stopped`・`crashed` なら `notify_stopped` を `force` で `stop_requested` か `force_stopped` で呼ぶ。例外の後に `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて 200 を返す経路は、`is_alive` の `on_crashed` だけが呼ぶ'
+      - name: test_stop_session_when_restarting
+        case: 異常
+        summary: 再起動の途中は、強制でも 409 で何も変えない
+        condition: '`restarting`。`parametrize`: `force` が偽 / 真'
+        mock: '`TmuxRunner`・`spawn`'
+        expected: 'どちらも `ApiError`（409、`stage: restarting`）。`spawn` と tmux を呼ばず、`session.json` が呼ぶ前と同じ'
+        exception: 再起動の途中
+      - name: test_stop_session_when_already_stopping
+        case: 正常
+        summary: 停止の途中の依頼では、新規のスレッドを始めない
+        condition: '`stopping` でペインが無い。`parametrize`: `force` が偽 / 真'
+        mock: '`TmuxRunner`・`spawn`'
+        expected: 'どちらも `(202, {status: stopping})`。`spawn` を呼ばず、`session.json` が呼ぶ前と同じ'
+      - name: test_stop_session_when_forced_while_stopping
+        case: 正常
+        summary: 停止の途中に強制で依頼すると、動作中のスレッドが強制の停止に切り替わる
+        condition: '`parametrize`: 応答の終わりを待つ間 / `/exit` の後の終了を待つ間に、`force=True` で依頼する'
+        mock: '`TmuxRunner`・`os.kill`・`_commit_pending`・時計・`notify.notify_stopped`'
+        expected: どちらも、次の間隔で待つのをやめて SIGTERM を 1 回送信し、`stopped` になる。`/exit` の貼り付けが 0 回 / 1 回。`_commit_pending` の理由が `forced` のみ / `before_stop`・`forced`。`notify_stopped` が `force_stopped` で 1 回
+      - name: test_stop_session_when_recording_result
+        case: 正常
+        summary: 停止済みの記録を、tmux・プロセス・commit への操作の後に行う
+        condition: '`parametrize`: `force` が偽 / 真。`TmuxRunner`・`os.kill`・`_commit_pending` は、呼ばれた時点の `status` を記録する'
+        mock: '`TmuxRunner`・`os.kill`・`_commit_pending`・止める処理を同じスレッドで走らせる'
+        expected: '`stopping` にした後に記録した `status` が全て `stopping` で、終わった後の `status` が `stopped`'
+      - name: test_stop_session_when_session_replaced
+        case: 正常
+        summary: 止める間に記録が別の MindStella のセッションに変わっても、その記録を変えない
+        condition: '`kill-session` を受けた時点で、`session.json` を別の `session` の記録に置き換える。`parametrize`: `kill-session` が成功 / 例外'
+        mock: '`TmuxRunner`・止める処理を同じスレッドで走らせる・`notify.notify_stopped`'
+        expected: どちらも `session.json` が置き換えた記録と同じで、`notify_stopped` を呼ばない
+      - name: test_stop_session_when_result_not_saved
+        case: 異常
+        summary: 結果を書き込めなければ、stopping のまま例外をスレッドの外へ送出する
+        condition: '`kill-session` を受けた後の `state.update_session` が `OSError` を送出する'
+        mock: '`TmuxRunner`・`state.update_session`・止める処理を同じスレッドで走らせる・`caplog`'
+        expected: '`OSError` が送出され、`status` が `stopping` のまま。`mindstella.session.stop_failed` の記録が 1 件ある'
+        exception: '`session.json` に書き込めない'
+    description: '別のスレッドの本体は例外で包む。例外（tmux のコマンドの失敗・commit の失敗・`session.json` の書き込みの失敗）を捕まえたら `logger.exception` で `mindstella.session.stop_failed` を書き、`is_alive` で判定して `status` を `running`（生きている）か `crashed`（落ちた）に戻し、`last_error` に段階と理由を入れる。`is_alive` が `_TmuxTimeoutError`・`OSError` で終わった場合は、落ちたと断定できないため `running` に戻し、`[WARNING]` `mindstella.session.pane_check_failed` を記録する（落ちていれば、『落ちたことの見回り』が `crashed` にする）。`close_pending` は真のまま残す（外部のアプリは停止を再依頼できる）。結果の書き換えの後は、停止の通知とログの記録以外をしない。記録の `session` が停止の対象と異なる場合は、記録を削除せずに維持する。結果を `session.json` に書き込めない場合は、例外をスレッドの外へ送出して `stopping` のまま残す（例外は『server_log.py』の `install_exception_hooks` が記録し、残った記録は次の起動の `reconcile_interrupted` が書き換える）。停止の通知: 別のスレッドが停止済みを記録したとき、同じ鍵の中で読んだ書き換える前の `status` が `stopping` なら `notify_stopped` を、強制で止めていなければ `stop_requested`、強制で止めていれば（途中で切り替えた場合を含む）`force_stopped` で呼ぶ。例外の後に `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて 200 を返す経路は、`is_alive` の `on_crashed` だけが呼ぶ'
+    process: |-
+      1. ワークスペースごとの鍵の中で `session.json` を読み込み、次の順に判定する
+         - 記録が無いか `session` が異なる場合、404 を送出する
+         - `restarting` の場合、何も書き換えずに 409（`stage: restarting`）を送出する
+         - `stopped` の場合、200 を返却する
+         - `stopping` の場合、`force` が真なら `_FORCE_REQUESTS` にある合図を立てる（無ければ何もしない）。202 を返却する
+         - 落ちている場合（`is_alive` が偽）、commit して停止済みを記録し、200 を返却する
+      2. 同じ鍵の中で、合図（`threading.Event`。`force` が真なら立てておく）を `_FORCE_REQUESTS` に登録し、`status` を `stopping`、`close_pending` を真にする
+      3. 別のスレッドで次を順に実行する。合図は各工程の前に参照し、立っていれば強制の停止へ進む
+         - 応答の終わりを待つ（`_wait_last_write`）。偽が返却された場合は、止めずに終える
+         - まとめていない変更を commit する
+         - `/exit` を貼り、`STOP_POLL_SEC` ごとにプロセスの終了と合図を確認する。上限を過ぎたら SIGTERM を送信する
+         - 強制の停止の場合、SIGTERM を送信する。この時点で強制かを確定し、以降に届いた合図では変えない
+         - tmux のセッションを閉じる
+         - 強制の停止の場合、まとめていない変更を commit する
+         - 停止済みを記録し、停止の通知を呼ぶ
   - name: record_event
     title: フックの出来事を記録する
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: ほかの処理より先に `_is_child_claude` で判定し、子の Claude の出来事なら、何も変えずにログに記録して `child_claude` を返却する。判定で参照した `claude_session_id`・`pid`・`pid_started_at` と、`session.json` の鍵の中で読み込んだ値が異なる場合は、書き換えずに判定からやり直す（起動の出来事で始めた応答の始まりを待つ記録は、やり直す前に `input_cancelled` で削除する）。それ以外は、IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ `unknown_session`（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ。`interrupt` は `responding` を偽にし、`source` が `user` なら、入力の状況があるときに `interrupted_prompt_id` を入れる（『[input_records.py](id:MOD-1086-1)』の `update_input_record`）。`prompt_submit` は、`response_started` が `notice` を返却したときに `last_input.delivered` を真にする。`prompt_submit`・`session_end` と、起動でない `session_start` で、応答の始まりを `ctx.input_targets.responses` に記録する。起動の `session_start`（`source` が `startup`・`resume`）では、`session.json` を書き換える前に `input_confirmed` を `other` で呼び、最初の入力の応答を待つ（IF-531-4 の制約の ②）。`interrupt` では `_commit_pending` を呼ばない
+    summary: ほかの処理より先に `_is_child_claude` で判定し、子の Claude の出来事なら、何も変えずにログに記録して `child_claude` を返却する。判定で参照した `claude_session_id`・`pid`・`pid_started_at` と、`session.json` の鍵の中で読み込んだ値が異なる場合は、書き換えずに判定からやり直す（起動の出来事で始めた応答の始まりを待つ記録は、やり直す前に `input_cancelled` で削除する）。それ以外は、IF-531-6 の「記録する中身」で `session.json` を書き換える。`stopping`・`restarting` のときの `session_end` は、`status` を変えずに `responding` を偽にし、通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ `unknown_session`（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ。`interrupt` は `responding` を偽にし、`source` が `user` なら、入力の状況があるときに `interrupted_prompt_id` を入れる（『[input_records.py](id:MOD-1086-1)』の `update_input_record`）。`prompt_submit` は、`response_started` が `notice` を返却したときに `last_input.delivered` を真にする。`prompt_submit`・`session_end` と、起動でない `session_start` で、応答の始まりを `ctx.input_targets.responses` に記録する。起動の `session_start`（`source` が `startup`・`resume`）では、`session.json` を書き換える前に `input_confirmed` を `other` で呼び、最初の入力の応答を待つ（IF-531-4 の制約の ②）。`interrupt` では `_commit_pending` を呼ばない
     side_effects: '`session.json` を書く。`session_end` では停止の通知のスレッドを起動することがある'
     args:
       - name: session_id
@@ -757,10 +830,10 @@ functions:
         expected: '`rate_limit` で 1 回 / 呼ばない'
       - name: test_record_event_when_restarting
         case: 正常
-        summary: 再起動の途中の session_end は状態を変えず通知しない
-        condition: '`status` が `restarting` で `session_end`（`reason: other`）'
+        summary: 停止・再起動の途中の session_end は状態を変えず通知しない
+        condition: '`parametrize`: `status` が `stopping` / `restarting`。`session_end`（`reason: other`）'
         mock: '`notify.notify_stopped`'
-        expected: '`status` が `restarting` のままで `responding` が偽。`notify_stopped` を呼ばない'
+        expected: '`status` が `stopping` / `restarting` のままで `responding` が偽。`notify_stopped` を呼ばない'
       - name: test_record_event_balancer_account
         case: 正常
         summary: session_start の balancer_account を記録する
@@ -1051,7 +1124,7 @@ functions:
     usecase: MindStella のセッションを再起動する
     scope: public
     summary: 'IF-582-1 の受け付け。ワークスペースごとの鍵の中でクローズ済み・`stopping`・`restarting` を断り、`status` を `restarting`、`restart_reason` を契機、契機が `api` なら `close_pending` を偽にして、止めて起動する工程を別のスレッドで始める。`account` があれば、同じ鍵の中で `_expand_account` したフォルダが無ければ 422（`stage: account`）を送出し、あれば切り替えの前の `state.read_specified_account` を別のスレッドへ指定してから `state.set_specified_account` で書き換える。最初の入力を貼る前に、入力の確定を `ctx.input_targets.responses` に `other` で記録し（`input_confirmed`）、入力に失敗したら取り消す（`input_cancelled`）'
-    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`claude_balancer.release` の上限まで tmux のセッションが閉じるのを待つ（過ぎたら、上限を過ぎたことを `logger.warning` で 1 行記録して `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`prepare_system_prompt`（`ApiError` は `last_error` を `system_prompt: {detail}` にした起動の失敗として扱う）・`resume_id_for`（`resume` が偽なら呼ばず `None`。今回のハッシュを指定し、書き換える前の `session.json` と比べる）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し（`PATH` に `claude-balancer` が無ければ、ペインを作る前に `build_env` に渡すアカウント（`None`）とワークスペースのフォルダで `update_folder_trust` を呼び、`ApiError` は起動の失敗として扱う）、準備ができたら `running` にして `system_prompt_hash` を今回のハッシュにし、`restart_reason`・`last_error` を戻す（起動に失敗したときは `system_prompt_hash` を変えない）。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
+    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`claude_balancer.release` の上限まで tmux のセッションが閉じるのを待つ（過ぎたら、上限を過ぎたことを `logger.warning` で 1 行記録して `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`prepare_system_prompt`（`ApiError` は `last_error` を `system_prompt: {detail}` にした起動の失敗として扱う）・`resume_id_for`（`resume` が偽なら呼ばず `None`。今回のハッシュを指定し、書き換える前の `session.json` と比べる）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し（`PATH` に `claude-balancer` が無ければ、ペインを作る前に `build_env` に渡すアカウント（`None`）とワークスペースのフォルダで `update_folder_trust` を呼び、`ApiError` は起動の失敗として扱う）、準備ができたら最初の入力を貼り、その後に `running` にして `system_prompt_hash` を今回のハッシュにし、`restart_reason`・`last_error` を戻す（起動か最初の入力に失敗したときは `system_prompt_hash` を変えない）。`running`・`crashed` の書き換えを最後にし、その後は停止の通知とログの記録以外をしない。記録の `session` が再起動の対象と異なる場合は、記録を削除せずに維持する。結果を `session.json` に書き込めない場合の扱いは `stop_session` と同じ。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
     side_effects: '`session.json` を書き換え、tmux のセッションを再作成する。停止の通知を呼ぶ'
     args:
       - name: workspace_id
@@ -1107,9 +1180,9 @@ functions:
       - name: test_restart_session_when_rejected
         case: 異常
         summary: クローズ済み・停止の途中・再起動の途中は 409
-        condition: '`parametrize`: クローズ済み / `stopping` / `restarting`'
+        condition: '`parametrize`: クローズ済み / `stopping` / `restarting`。後ろの 2 つはペインが無く、`account` にフォルダがあるアカウントを指定する'
         mock: '`TmuxRunner`'
-        expected: '`ApiError` 409、`stage` が `closed` / `stopping` / `restarting`'
+        expected: '`ApiError` 409、`stage` が `closed` / `stopping` / `restarting`。`session.json` と `account.json` が呼ぶ前と同じ'
       - name: test_restart_session_when_launch_failed
         case: 異常
         summary: 起動に失敗すると crashed と last_error、契機で通知を呼び分ける
@@ -1226,6 +1299,18 @@ functions:
         mock: '`TmuxRunner`・`notify.notify_stopped`'
         expected: '`crashed`。`last_error` が `launch:` で始まり、`10 秒（設定のキー: tmux.command.timeout_sec）` を含む。`claude_session_id` が再起動の前と同じ。`notify_stopped` を `restart_failed` で 1 回'
         exception: tmux の時間切れ
+      - name: test_restart_session_when_recording_result
+        case: 正常
+        summary: 結果の記録を、最初の入力の後に行う
+        condition: '`_paste` が最初の入力で呼ばれた時点の `status` を記録する。`parametrize`: 最初の入力が成功 / `ApiError`'
+        mock: '`TmuxRunner`・`_paste`'
+        expected: 最初の入力の時点がどちらも `restarting`。終わった後が `running` / `crashed` で、`crashed` では `kill-session` を呼んでいる
+      - name: test_restart_session_when_session_replaced
+        case: 正常
+        summary: 再起動の間に記録が別の MindStella のセッションに変わっても、その記録を削除しない
+        condition: '`_paste` が最初の入力で呼ばれた時点で、`session.json` を別の `session` の記録に置き換える'
+        mock: '`TmuxRunner`・`_paste`'
+        expected: '`session.json` が置き換えた記録と同じ'
   - name: request_restart
     title: 内部の契機で再起動する
     kind: 関数
@@ -1905,7 +1990,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: MindStella のセッションを再起動する
     scope: internal
-    summary: '`check_response` が応答の途中でなくなるまで、`STOP_POLL_SEC` ごとに上限まで待つ。上限を過ぎたら `pending_write` を真にして `running` に戻す'
+    summary: '`check_response` が応答の途中でなくなるまで、`STOP_POLL_SEC` ごとに上限まで待つ。強制の停止の合図が立てば待つのをやめる。上限を過ぎたら `pending_write` を真、`restart_reason` を `None` にして `running` に戻す'
     args:
       - name: ctx
         type: ResidentContext
@@ -1922,9 +2007,15 @@ functions:
         required: true
         passing: positional
         description: MindStella のセッションの ID
+      - name: forced
+        type: threading.Event | None
+        required: false
+        default: None
+        passing: keyword
+        description: 強制の停止へ切り替える合図。再起動は指定しない
     returns:
       type: bool
-      description: 応答が終わったら真。上限を過ぎたか、別の MindStella のセッションに変わったら偽
+      description: 応答が終わったか、強制の停止の合図が立ったら真。上限を過ぎたか、別の MindStella のセッションに変わったら偽
     unit_tests:
       - name: test_wait_last_write
         case: 正常
@@ -1944,12 +2035,21 @@ functions:
         condition: '`responding` の記録が偽。`ctx.tmux` が `TimeoutExpired` を 2 回送出した後、応答中の表示が無い画面を返却する'
         mock: '`TmuxCommandRunner`・`time.sleep`'
         expected: 例外を送出せず、3 回目の確認の後に真を返却する
+      - name: test_wait_last_write_when_forced
+        case: 正常
+        summary: 強制の停止の合図が立てば、待つのをやめる
+        condition: '`responding` が続く。`parametrize`: 2 回目の待ちの間に合図を立てる / 上限を過ぎた後、鍵を取る時点で合図を立てる'
+        mock: '`check_response`・`time.sleep`・`ctx.locks`'
+        expected: どちらも真を返却し、`status` が `stopping` のままで `pending_write` が偽
     process: |-
       1. 上限まで、`STOP_POLL_SEC` ごとに次を繰り返す
+         - `forced` が立っていれば、真を返却する
          - `session.json` が無いか、別の MindStella のセッションに変わっていれば、偽を返却する
          - `check_response` を呼び、`phase` が `idle` なら真を返却する。ただし、`alive` が真で画面を参照できない場合は、応答中の表示を確認できていないため、次の間隔で判定し直す
-      2. 上限を過ぎたら、`pending_write` を真、`status` を `running` にして、偽を返却する
-         - `[WARNING]` `mindstella.session.stop_wait_exceeded`
+      2. 上限を過ぎたら、ワークスペースごとの鍵を取り、次のどちらかを行う（鍵の中で判定するため、202 を返却した強制の停止の依頼を失わない）
+         - `forced` が立っていれば、真を返却する
+         - 1 回の書き換えで `pending_write` を真、`status` を `running`、`restart_reason` を `None` にして、偽を返却する。`session` が異なる記録は変えない
+           - `[WARNING]` `mindstella.session.stop_wait_exceeded`
   - name: _paste
     title: ペインへ入力する
     kind: 関数
@@ -2014,6 +2114,55 @@ functions:
         condition: 2 つのスレッドから、別のペインへ `/exit` と最初の入力の文を貼る。`TmuxCommandRunner` は、2 つの `load-buffer` が終わるまで `paste-buffer` を待たせ、名前ごとの中身を保持する
         mock: '`TmuxCommandRunner`'
         expected: ペインごとの `paste-buffer` の名前の中身が、そのスレッドの文字列と同じ
+  - name: reconcile_interrupted
+    title: 残った停止・再起動の途中の記録を照合する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: 前の常駐サーバーの終了で残った `stopping`・`restarting` の記録を、ペインとプロセスの有無から `running` か `crashed` に書き換える。停止・再起動のスレッドが無い、待ち受けの前にのみ呼ぶ
+    side_effects: '`session.json` を書き換え、`running` にしたペインの `remain-on-exit` を `off` にする。`crashed` にした場合は停止の通知を呼ぶ'
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 状態のフォルダ・tmux・プロセス
+    returns:
+      type: int
+      description: '`crashed` にした数'
+    process: |-
+      1. ID の一覧のワークスペースのうち、`status` が `IN_PROGRESS_STATUSES` にあるものごとに、次を行う
+         - `_dead_reason` で判定し、落ちていなければ `display-message` の `#{pane_dead}` も確認する。`1` なら落ちているとみなす
+         - tmux の時間切れか `OSError` で確認できない場合、落ちていないとみなす
+           - `[WARNING]` `mindstella.session.pane_check_failed`
+         - 落ちていない場合、ペインの `remain-on-exit` を `off` にする。失敗した場合は、`[WARNING]` `mindstella.session.pane_check_failed` を記録して続ける
+         - 1 回の書き換えで、`status` を `running` か `crashed`、`restart_reason` を `None` にする。`crashed` なら `responding` を偽にする
+           - `[INFO]` `mindstella.session.interrupted_reconciled`
+         - `crashed` にした場合、書き換える前が `stopping` なら `stop_failed`、`restarting` なら契機によらず `restart_failed` で `notify_stopped` を呼ぶ
+      2. ワークスペースごとの例外は記録して次へ進む
+         - `[ERROR]` `mindstella.session.watch_failed`
+    refs:
+      - IF-605-1#constraints[残った停止・再起動の途中の記録]
+    unit_tests:
+      - name: test_reconcile_interrupted
+        case: 正常
+        summary: 残った記録を running か crashed にして、crashed のみを通知する
+        condition: '`parametrize`: `stopping` で生きている / `stopping` でペインが無い / `restarting`（契機 `api`）でペインが無い / `restarting`（契機 `rate_limit`）で `pid` が空、`#{pane_dead}` が `1` / `running` でペインが無い。どれも `close_pending` が真で、`claude_session_id`・`specified_account`・`last_error` を持つ'
+        mock: '`TmuxRunner`・`ProcessInspector`・`notify.notify_stopped`'
+        expected: '`status` が `running` / `crashed` / `crashed` / `crashed` / `running`（変えない）。戻り値が 0 / 1 / 1 / 1 / 0。通知が無い / `stop_failed` / `restart_failed` / `restart_failed` / 無い。1 つ目のみ `remain-on-exit off` を呼ぶ。書き換えたものは `restart_reason` が `None` で、`close_pending`・`claude_session_id`・`specified_account`・`last_error` が変わらない'
+      - name: test_reconcile_interrupted_when_tmux_timeout
+        case: 正常
+        summary: tmux が応答しなければ running にする
+        condition: '`parametrize`: `stopping` / `restarting`。`display-message` と `set-option` が `TimeoutExpired`'
+        mock: '`TmuxRunner`・`notify.notify_stopped`'
+        expected: どちらも `running` で、0 を返却し、通知しない
+      - name: test_reconcile_interrupted_when_one_fails
+        case: 正常
+        summary: 1 つのワークスペースの失敗で、ほかの照合を止めない
+        condition: 2 つのワークスペースが `stopping` でペインが無く、1 つ目の `session.json` の書き換えが `OSError`
+        mock: '`TmuxRunner`・`state.update_session`・`notify.notify_stopped`・`caplog`'
+        expected: 1 を返却し、2 つ目が `crashed`。`ERROR` の記録が 1 件ある
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
@@ -2065,6 +2214,7 @@ notes:
     | `mindstella.session.start_failed` | ERROR | `create_session` が 502・503・504 を返す | ワークスペースの ID・段階（`launch`・`account`・`ready`）・終了コード・ペインの最後の 20 行 |
     | `mindstella.session.close_failed` | WARN | 起動・再起動の失敗の後に、tmux のセッションを閉じられない | ワークスペースの ID・例外の種類 |
     | `mindstella.session.crashed` | WARN | `is_alive` が落ちたと判定して `crashed` にした | ワークスペースの ID・MindStella のセッションの ID・理由（ペインが無い・PID が無い・起動時刻が違う） |
+    | `mindstella.session.interrupted_reconciled` | INFO | `reconcile_interrupted` が残った途中の記録を書き換えた | ワークスペースの ID・MindStella のセッションの ID・書き換える前と後の `status` |
     | `mindstella.session.stopped` | INFO | 止まって `stopped` を記録した | ワークスペースの ID・MindStella のセッションの ID・強制か・落ちていたか |
     | `mindstella.session.stop_wait_exceeded` | WARN | 待つ上限を過ぎて `pending_write` を真にした | ワークスペースの ID・MindStella のセッションの ID・待った秒数 |
     | `mindstella.session.stop_failed` | ERROR | 停止の別のスレッドで例外を捕まえた（`logger.exception`） | ワークスペースの ID・MindStella のセッションの ID・段階（`wait`・`exit`・`term`・`commit`・`state`） |
@@ -2085,6 +2235,9 @@ notes:
     | `EventOutcome` | outcome・result・結果・recorded | 『[response_state.py](id:MOD-1086-2)』の `InputOutcome`（入力の結果） | 意味が違うため、別に新規作成する。真偽では、記録しなかった 2 つの理由を区別できない |
     | `_call_tmux`・`_TmuxTimeoutError`・`_delete_buffer` | tmux・timeout・delete-buffer | 『[claude_input.py](id:MOD-489-144)』の `_delete_buffer`（送信の期限の残りで待つ） | 別に新規作成する。例外の種類と待つ上限の決め方が違う。`_call_tmux` は時間切れとほかの失敗を分け、時間切れの場合のみ Enter へ進めるため |
     | `_run_tmux` | tmux・run・TimeoutExpired | このファイルの `_call_tmux`（0 以外の終了コードも `ApiError` にする） | `_call_tmux` から時間切れの変換を分ける。`has-session`・`display-message` は、0 以外の終了コードを結果として使用するため |
+    | `IN_PROGRESS_STATUSES` | stopping・restarting・途中・progress・busy | このファイルの `_ALIVE_STATUSES`（あるとみなす状態）・`restart_session` の中の `("stopping", "restarting")` | `restart_session` の値と意味が同じ知識のため、既存を定数に広げて作成・クローズ・起動時の照合でも使用する（q3 が YES）。`_ALIVE_STATUSES` は意味が違うため別にする |
+    | `_FORCE_REQUESTS` | force・強制・切り替え・合図・Event・registry | 『[response_state.py](id:MOD-1086-2)』の `ResponseTracker`（応答の時刻をメモリに持つ） | 別に新規作成する。応答の判定とは意味が違う（q3 が NO）。`session.json` に項目を追加すると、常駐サーバーの終了後にも残り、削除する処理が要るため、メモリに持つ |
+    | `reconcile_interrupted` | reconcile・照合・interrupted・残った・復元 | このファイルの `watch_crashes_once`（`running` の見回り）・`_restore_after_failure`（停止の失敗の後の復元） | 別に新規作成する。見回りは動作中のスレッドがある間も実行し、`stopping`・`restarting` を書き換えない。復元は停止の対象 1 つのみを扱い、終了したペインの確認と再起動の途中を扱わない。広げると分岐用の引数が増える（q5 が YES）。生死の判定は `_dead_reason` の既存を使用する |
     | `_close_after_failure` | kill-session・close・後始末 | 起動・再起動の失敗の後の `kill-session` の 3 箇所 | 3 箇所の処理をまとめる。閉じる処理が失敗しても、状態の復元を続けるため |
   配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_workspace_row` で検索する。`screen_session_status` を除き、`ProjectIndexError` は内部の 1 つの処理で `ApiError`（502、`stage: source`、`detail` に `ProjectIndexError` の理由）にする'
   ワークスペースルールのリンクの配置: '`create_session` と、`restart_session` の別のスレッドの起動の工程は、ペインを作る処理（`_launch`）の直前に、『[workspace_rule.py](id:MOD-797-1)』の `link_workspace_rule` を、`ctx.home.repository_path` とワークスペースの ID を指定して呼ぶ。Claude Code が起動時に CLAUDE.md を読み込むため。`create_session` は既にワークスペースごとの鍵を持ち、再起動は `link_workspace_rule` を呼ぶ間のみ鍵を取る。配置できない場合のログは `link_workspace_rule` が記録し、起動を続ける。起動に失敗しても、作ったリンクは戻さない'

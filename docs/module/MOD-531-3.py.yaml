@@ -297,7 +297,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
     usecase: MindStella のセッションを止めてワークスペースをクローズにする
     scope: public
-    summary: 'MindStella のセッションがあれば断り（生死の判定は `sessions.is_alive` に `on_crashed=lambda: sessions.notify_stopped(ctx, workspace_id, "crashed")` を渡す）、無ければ配信元の行を `outside_read: false` にして `close_pending` を真にする'
+    summary: 'MindStella のセッションがあれば断り、無ければ配信元の行を `outside_read: false` にして `close_pending` を真にする。鍵の中で `session.json` を読み込み、`status` が `sessions.IN_PROGRESS_STATUSES` にあれば、生死を判定せずに 409（`stage: session`、`detail` に途中の種類）を送出する。それ以外の生死の判定は、`sessions.is_alive` に `on_crashed=lambda: sessions.notify_stopped(ctx, workspace_id, "crashed")` を指定して行う'
     side_effects: project-index の行を変え、`session.json` の `close_pending` を書く
     args:
       - name: workspace_id
@@ -335,6 +335,13 @@ functions:
         condition: '`ids` が空'
         mock: なし
         expected: '`ApiError`（404）'
+      - name: test_close_workspace_when_in_progress
+        case: 異常
+        summary: 停止・再起動の途中は、ペインが無くても 409
+        condition: '`parametrize`: `session.json` が `stopping` / `restarting`。どちらもペインが無い'
+        mock: '`project_index.patch_source`・`sessions.is_alive`'
+        expected: '`ApiError`（409、`stage: session`、`detail` に `stopping` / `restarting` を含む）。`patch_source` と `is_alive` が呼ばれず、`session.json` が呼ぶ前と同じ'
+        exception: 停止・再起動の途中
   - name: ensure_agent_flows_source
     title: エージェントフローの配信元を登録する
     kind: 関数

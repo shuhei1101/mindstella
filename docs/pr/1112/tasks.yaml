@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T12:11:37.197815+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-531-4 と、startup.py・workspaces.py のモジュール構成
+    status: done
+    note: MOD-531-4・MOD-605-1・MOD-531-3
+    updated_by: planner
+    updated_at: '2026-12-28T16:19:47.464473+00:00'
   - process: ドキュメント修正
     status: done
     note: docs/guide/コマンド.mark.md
