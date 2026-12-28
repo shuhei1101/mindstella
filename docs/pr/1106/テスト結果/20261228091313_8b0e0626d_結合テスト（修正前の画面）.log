@@ -1,0 +1,1557 @@
+# develop（4d26c220d）の画面のビルドの出力で、追加した結合テストを実行した（テストは commit 8b0e0626d）
+$ pytest -v tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py -k "search_same_kind or other_kind_with_item or tile_item or voice_item_in_trail or term_tip_kept or term_tip_closed or id_tip_closed" -n 4 --dist load
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/ms1063-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1105
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [17 items]
+
+scheduling tests via LoadScheduling
+
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_hovered_after_escape[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_same_kind[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_tile_item_with_item[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-mark-left-mark] 
+[gw0] [  5%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_search_same_kind[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_other_kind_with_item[chromium] 
+[gw2] [ 11%] PASSED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_hovered_after_escape[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_focus_lost[chromium] 
+[gw3] [ 17%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-mark-left-mark] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_other_mark_hovered[chromium] 
+[gw2] [ 23%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_focus_lost[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_id_tip_closed_when_row_pressed[chromium] 
+[gw2] [ 29%] PASSED tests/integration/preview/test_spa_detail_panel_screen.py::test_id_tip_closed_when_row_pressed[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-tip_link-left-mark] 
+[gw3] [ 35%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_other_mark_hovered[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-mark-left-tip] 
+[gw2] [ 41%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-tip_link-left-mark] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-tip_link-left-tip] 
+[gw3] [ 47%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-mark-left-tip] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-long_tip-left-mark] 
+[gw2] [ 52%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-tip_link-left-tip] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-long_tip-left-tip] 
+[gw3] [ 58%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-long_tip-left-mark] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-id_link-left-mark] 
+[gw2] [ 64%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-long_tip-left-tip] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-id_link-left-tip] 
+[gw1] [ 70%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_tile_item_with_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_voice_item_in_trail[chromium] 
+[gw3] [ 76%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-id_link-left-mark] 
+[gw0] [ 82%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_search_other_kind_with_item[chromium] 
+tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_focused_by_press[chromium] 
+[gw2] [ 88%] FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-id_link-left-tip] 
+[gw0] [ 94%] PASSED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_focused_by_press[chromium] 
+[gw1] [100%] FAILED tests/integration/preview/test_spa_open.py::test_normal_when_voice_item_in_trail[chromium] 
+
+=================================== FAILURES ===================================
+_________________ test_normal_when_search_same_kind[chromium] __________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:29657/w/mindstella-workspace-61cd3d/?tab=tasks&id=T-2'>
+write_preview = <function write_preview.<locals>._write at 0x71ec6d4b0d50>
+make_item = <function make_item.<locals>._make at 0x71ec6d4b0f60>
+
+    def test_normal_when_search_same_kind(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """今の画面と同じ種類の項目を検索の結果から開いても履歴に追加し、ブラウザの戻る操作で検索へ、「前の項目へ戻る」で直前の項目へ戻る（正常系）。"""
+        # 準備
+        url = write_preview(make_item("T-1", title="画面の一覧"), make_item("T-2", title="画面の詳細"))
+        open_spa(page, url, "?tab=tasks&id=T-1")
+        detail = page.get_by_role("complementary", name="詳細")
+        search = page.get_by_role("dialog", name="すべての項目を検索")
+        expect(detail).to_contain_text("画面の一覧")
+        before = _history_length(page)
+        # 実行（検索の結果の T-2 を押す）
+        _search_and_open(page, "T-2")
+        # 検証
+        _wait_search_params(page, "?tab=tasks&id=T-2")
+        expect(search).to_be_hidden()
+        expect(detail).to_contain_text("画面の詳細")
+>       assert _history_length(page) == before + 1
+E       AssertionError: assert 2 == (2 + 1)
+E        +  where 2 = _history_length(<Page url='http://127.0.0.1:29657/w/mindstella-workspace-61cd3d/?tab=tasks&id=T-2'>)
+
+tests/integration/preview/test_spa_open.py:930: AssertionError
+________ test_term_tip_kept_when_pointer_left[chromium-mark-left-mark] _________
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:21515/w/mindstella-workspace-f95d2b/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x70a79d0e0ca0>
+make_item = <function make_item.<locals>._make at 0x70a79d0e0eb0>
+mark = '.md a.term >> nth=0', inner = None, left = '.md a.term >> nth=0'
+text = '記録を置く場所'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '記録を置く場所'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+________________ test_term_tip_closed_when_focus_lost[chromium] ________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:30667/w/mindstella-workspace-7cf2e9/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x74550856dc70>
+make_item = <function make_item.<locals>._make at 0x74550856da60>
+
+    def test_term_tip_closed_when_focus_lost(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """中のリンクにフォーカスがある状態で、フォーカスを受けない余白を押すと、ツールチップが閉じる（正常系）。"""
+        # 準備
+        panel = _tip_marks(page, write_preview, make_item)
+        tab_to(page, panel.locator(MULTI_MARK))
+        page.keyboard.press("Tab")
+        expect(page.locator(TIP_LINK)).to_be_focused()
+        # 実行（一覧の下の余白を押す）
+        main = page.locator("main").bounding_box()
+        assert main is not None
+        page.mouse.click(main["x"] + 20, main["y"] + main["height"] - 20)
+        # 検証
+        assert cast("object", page.evaluate("document.activeElement === document.body")) is True
+>       expect(_shown_tip(page)).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1548: AssertionError
+_____________ test_term_tip_kept_when_other_mark_hovered[chromium] _____________
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:21515/w/mindstella-workspace-51e4eb/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x70a79d051590>
+make_item = <function make_item.<locals>._make at 0x70a79d052e50>
+
+    def test_term_tip_kept_when_other_mark_hovered(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """ツールチップの中のリンクにフォーカスがある間に、別のマーカーへポインターを乗せても、ツールチップが差し替わらず、フォーカスが残る（正常系）。"""
+        # 準備
+        panel = _tip_marks(page, write_preview, make_item)
+        tab_to(page, panel.locator(MULTI_MARK))
+        page.keyboard.press("Tab")
+        link = page.locator(TIP_LINK)
+        expect(link).to_be_focused()
+        # 実行
+        panel.locator(ID_LINK).hover()
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text("記録を置く場所")
+E       AssertionError: Locator expected to contain text '記録を置く場所'
+E       Actual value: 保存先の決め方D-3検討事項・未決定 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E           14 × locator resolved to <div id="term-tip" role="tooltip" class="term-tip" popover="manual">…</div>
+E              - unexpected value "保存先の決め方D-3検討事項・未決定"
+E       
+E       Aria snapshot:
+E       - tooltip "保存先の決め方 D-3 検討事項 未決定"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1509: AssertionError
+______ test_term_tip_kept_when_pointer_left[chromium-tip_link-left-mark] _______
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:30667/w/mindstella-workspace-f82bf3/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x74550849a980>
+make_item = <function make_item.<locals>._make at 0x74550849ab90>
+mark = '.md a.term >> nth=0', inner = '#term-tip a[href] >> nth=0'
+left = '.md a.term >> nth=0', text = '記録を置く場所'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '記録を置く場所'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+_________ test_term_tip_kept_when_pointer_left[chromium-mark-left-tip] _________
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:21515/w/mindstella-workspace-74aa26/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x70a79cf87690>
+make_item = <function make_item.<locals>._make at 0x70a79cf856f0>
+mark = '.md a.term >> nth=0', inner = None, left = '#term-tip', text = '記録を置く場所'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '記録を置く場所'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+_______ test_term_tip_kept_when_pointer_left[chromium-tip_link-left-tip] _______
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:30667/w/mindstella-workspace-291a65/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x74550844eb90>
+make_item = <function make_item.<locals>._make at 0x74550844eda0>
+mark = '.md a.term >> nth=0', inner = '#term-tip a[href] >> nth=0'
+left = '#term-tip', text = '記録を置く場所'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '記録を置く場所'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+______ test_term_tip_kept_when_pointer_left[chromium-long_tip-left-mark] _______
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:21515/w/mindstella-workspace-a5c295/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x70a79c636770>
+make_item = <function make_item.<locals>._make at 0x70a79c636980>
+mark = '.md a.term >> nth=1', inner = '#term-tip', left = '.md a.term >> nth=1'
+text = '人工知能'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '人工知能'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+_______ test_term_tip_kept_when_pointer_left[chromium-long_tip-left-tip] _______
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:30667/w/mindstella-workspace-d8ebc2/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x7454fb04a820>
+make_item = <function make_item.<locals>._make at 0x7454fb04aa30>
+mark = '.md a.term >> nth=1', inner = '#term-tip', left = '#term-tip'
+text = '人工知能'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '人工知能'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+________________ test_normal_when_tile_item_with_item[chromium] ________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:29960/w/mindstella-workspace-a3c7d3/?tab=decisions&id=D-1'>
+write_preview = <function write_preview.<locals>._write at 0x777bb1cd0ca0>
+make_item = <function make_item.<locals>._make at 0x777bb1cd0eb0>
+
+    def test_normal_when_tile_item_with_item(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """詳細を開いた状態で概要のタイルから項目を開いた後、「前の項目へ戻る」で直前の項目へ戻る（正常系）。"""
+        # 準備
+        url = write_preview(make_item("D-1", title="保存先の決め方", status="未決定"), make_item("A-1", title="保存先の資料"))
+        open_spa(page, url, "?id=A-1")
+        detail = page.get_by_role("complementary", name="詳細")
+        expect(detail).to_contain_text("保存先の資料")
+        before = _history_length(page)
+        # 実行（未決定のタイルの D-1 の行を押す）
+        page.locator("#tile-open button[data-id='D-1']").click()
+        # 検証
+        _wait_search_params(page, "?tab=decisions&id=D-1")
+        expect(detail).to_contain_text("保存先の決め方")
+        assert _history_length(page) == before + 1
+        # 実行（前の項目へ戻る）
+>       detail.get_by_role("button", name="前の項目へ戻る").click()
+
+tests/integration/preview/test_spa_open.py:1006: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:18032: in click
+    self._sync(
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_locator.py:165: in click
+    return await self._frame._click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:594: in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x777bb42ccd70>
+cb = <function Channel.send.<locals>.<lambda> at 0x777bb1c3f690>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for get_by_role("complementary", name="詳細").get_by_role("button", name="前の項目へ戻る")
+E               - locator resolved to <button type="button" aria-label="前の項目へ戻る" aria-disabled="true" data-variant="subtle" aria-describedby="_r_29_" data-tooltip="前の項目はありません" class="mantine-focus-auto _actionIcon_o6h6z_13 _unavailable_pb7nh_2 m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root">…</button>
+E             - attempting click action
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is not enabled
+E               - retrying click action
+E               - waiting 20ms
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is not enabled
+E               - retrying click action
+E                 - waiting 100ms
+E               58 × waiting for element to be visible, enabled and stable
+E                  - element is not enabled
+E                - retrying click action
+E                  - waiting 500ms
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_______ test_term_tip_kept_when_pointer_left[chromium-id_link-left-mark] _______
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:21515/w/mindstella-workspace-01706a/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x70a787a743b0>
+make_item = <function make_item.<locals>._make at 0x70a787a745c0>
+mark = '.md a.idref', inner = None, left = '.md a.idref', text = '保存先の決め方'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '保存先の決め方'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+____________ test_normal_when_search_other_kind_with_item[chromium] ____________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:29657/w/mindstella-workspace-84f5e3/?tab=decisions&id=D-1'>
+write_preview = <function write_preview.<locals>._write at 0x71ec6d3426c0>
+make_item = <function make_item.<locals>._make at 0x71ec6d3424b0>
+
+    def test_normal_when_search_other_kind_with_item(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """詳細を開いた状態で、検索の結果から別の種類の項目を開いた後、「前の項目へ戻る」で直前の項目へ戻り、後ろの画面は変えない（正常系）。"""
+        # 準備
+        url = write_preview(make_item("T-1", title="決める"), make_item("D-1", title="画面の分け方", status="未決定"))
+        open_spa(page, url, "?tab=tasks&id=T-1")
+        detail = page.get_by_role("complementary", name="詳細")
+        expect(detail).to_contain_text("決める")
+        before = _history_length(page)
+        # 実行（検索の結果の D-1 を押す）
+        _search_and_open(page, "D-1")
+        # 検証
+        _wait_search_params(page, "?tab=decisions&id=D-1")
+        expect(detail).to_contain_text("画面の分け方")
+        assert _history_length(page) == before + 1
+        # 実行（前の項目へ戻る）
+>       detail.get_by_role("button", name="前の項目へ戻る").click()
+
+tests/integration/preview/test_spa_open.py:978: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:18032: in click
+    self._sync(
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_locator.py:165: in click
+    return await self._frame._click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:594: in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x71ec6faacd70>
+cb = <function Channel.send.<locals>.<lambda> at 0x71ec6d4b1170>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for get_by_role("complementary", name="詳細").get_by_role("button", name="前の項目へ戻る")
+E               - locator resolved to <button type="button" aria-label="前の項目へ戻る" aria-disabled="true" data-variant="subtle" aria-describedby="_r_2r_" data-tooltip="前の項目はありません" class="mantine-focus-auto _actionIcon_o6h6z_13 _unavailable_pb7nh_2 m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root">…</button>
+E             - attempting click action
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is not enabled
+E               - retrying click action
+E               - waiting 20ms
+E               2 × waiting for element to be visible, enabled and stable
+E                 - element is not enabled
+E               - retrying click action
+E                 - waiting 100ms
+E               58 × waiting for element to be visible, enabled and stable
+E                  - element is not enabled
+E                - retrying click action
+E                  - waiting 500ms
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_______ test_term_tip_kept_when_pointer_left[chromium-id_link-left-tip] ________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:30667/w/mindstella-workspace-fa2688/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x7454fb0b01a0>
+make_item = <function make_item.<locals>._make at 0x7454fb0b03b0>
+mark = '.md a.idref', inner = None, left = '#term-tip', text = '保存先の決め方'
+
+    @pytest.mark.parametrize(
+        ("mark", "inner", "left", "text"),
+        [
+            pytest.param(MULTI_MARK, None, MULTI_MARK, "記録を置く場所", id="mark-left-mark"),
+            pytest.param(MULTI_MARK, None, TIP_SELF, "記録を置く場所", id="mark-left-tip"),
+            pytest.param(MULTI_MARK, TIP_LINK, MULTI_MARK, "記録を置く場所", id="tip_link-left-mark"),
+            pytest.param(MULTI_MARK, TIP_LINK, TIP_SELF, "記録を置く場所", id="tip_link-left-tip"),
+            pytest.param(LONG_MARK, TIP_SELF, LONG_MARK, "人工知能", id="long_tip-left-mark"),
+            pytest.param(LONG_MARK, TIP_SELF, TIP_SELF, "人工知能", id="long_tip-left-tip"),
+            pytest.param(ID_LINK, None, ID_LINK, "保存先の決め方", id="id_link-left-mark"),
+            pytest.param(ID_LINK, None, TIP_SELF, "保存先の決め方", id="id_link-left-tip"),
+        ],
+    )
+    def test_term_tip_kept_when_pointer_left(page: Page, write_preview: WritePreview, make_item: MakeItem, mark: str, inner: str | None, left: str, text: str) -> None:
+        """Tab で移った要素にフォーカスがある間は、ポインターが離れて 150 ミリ秒を超えても、ツールチップとフォーカスが残る（正常系）。"""
+        # 準備（Tab でマーカーへ移り、inner があればツールチップの中へ移る）
+        panel = _tip_marks(page, write_preview, make_item)
+        focused = panel.locator(mark)
+        tab_to(page, focused)
+        expect(_shown_tip(page)).to_contain_text(text)
+        if inner is not None:
+            page.keyboard.press("Tab")
+            focused = page.locator(inner)
+        expect(focused).to_be_focused()
+        # 実行（ポインターを乗せて離す）
+        page.locator(left).hover()
+        page.mouse.move(0, 0)
+        wait_tip_kept(page)
+        # 検証
+>       expect(_shown_tip(page)).to_contain_text(text)
+E       AssertionError: Locator expected to contain text '保存先の決め方'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#term-tip:popover-open") with timeout 5000ms
+E         - waiting for locator("#term-tip:popover-open")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "CLAUDE.md 0":
+E           - /url: "?tab=claude-md"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 3":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "A-1の題をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "A-1の題" [level=2]:
+E           - button "A-1の題"
+E         - text: A-1 下書き 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1
+E         - link "A-1":
+E           - /url: "#id=A-1"
+E         - text: の題
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "A-1の題をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - text: 前の項目はありません
+E         - button "次の項目へ進む" [disabled]: →
+E         - text: 次の項目はありません
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 下書き
+E           - heading "A-1の題" [level=2]:
+E             - link "A-1":
+E               - /url: "#id=A-1"
+E             - text: の題
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - paragraph:
+E             - link "保存先":
+E               - /url: "#id=G-1"
+E             - text: と
+E             - link "AI":
+E               - /url: "#id=G-3"
+E             - text: と
+E             - link "D-3":
+E               - /url: "#id=D-3"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1493: AssertionError
+________________ test_normal_when_voice_item_in_trail[chromium] ________________
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/.cache/ms1063-venv/bin/python
+
+page = <Page url='http://127.0.0.1:29961/w/mindstella-workspace-1dd762/?tab=decisions&id=D-2'>
+make_item = <function make_item.<locals>._make at 0x777bb1c3d900>
+start_fake_transcriber = <function start_fake_transcriber.<locals>._start at 0x777bb1b62e50>
+start_voice_preview = <function start_voice_preview.<locals>._start at 0x777bb1be0880>
+
+    def test_normal_when_voice_item_in_trail(
+        page: Page,
+        make_item: MakeItem,
+        start_fake_transcriber: StartFakeTranscriber,
+        start_voice_preview: StartVoicePreview,
+    ) -> None:
+        """録音中に別の項目へ移り、音声入力中の表示から録音中の入力欄のある項目へ戻った後、「前の項目へ戻る」「次の項目へ進む」で行き来する（正常系）。"""
+        # 準備（D-1 で録音を始め、一覧の D-2 を開く）
+        fake = start_fake_transcriber("done")
+        url, _root = start_voice_preview(fake.url, make_item("D-1", title="保存先の決め方"), make_item("D-2", title="画面の分け方"))
+        page.add_init_script(FAKE_MIC_SCRIPT)
+        with wait_transcription_status(page):
+            open_spa(page, url, "?tab=decisions&id=D-1")
+        form = page.locator("form[data-id='D-1']")
+        start_recording(form)
+        detail = page.get_by_role("complementary", name="詳細")
+        page.locator("main .mdmark-view-card[data-key='D-2']").click()
+        expect(detail).to_contain_text("画面の分け方")
+        before = _history_length(page)
+        # 実行（音声入力中の表示を押す）
+        page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
+        # 検証
+        _wait_search_params(page, "?tab=decisions&id=D-1")
+        expect(detail).to_contain_text("保存先の決め方")
+        assert_recording_wave(form)
+        assert _history_length(page) == before + 1
+        # 実行（前の項目へ戻る）
+        detail.get_by_role("button", name="前の項目へ戻る").click()
+        # 検証
+        _wait_search_params(page, "?tab=decisions&id=D-2")
+        expect(detail).to_contain_text("画面の分け方")
+        forward = detail.get_by_role("button", name="次の項目へ進む")
+>       expect(forward).to_be_enabled()
+E       AssertionError: Locator expected to be enabled
+E       Actual value: disabled 
+E       Call log:
+E         - Expect "to_be_enabled" get_by_role("complementary", name="詳細").get_by_role("button", name="次の項目へ進む") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_role("button", name="次の項目へ進む")
+E           14 × locator resolved to <button type="button" aria-label="次の項目へ進む" aria-disabled="true" data-variant="subtle" aria-describedby="_r_5o_" data-tooltip="次の項目はありません" class="mantine-focus-auto _actionIcon_o6h6z_13 _unavailable_pb7nh_2 m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root">…</button>
+E              - unexpected value "disabled"
+E       
+E       Aria snapshot:
+E       - button "次の項目へ進む" [disabled]: →
+
+tests/integration/preview/test_spa_open.py:1050: AssertionError
+=============================== warnings summary ===============================
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-ae1eeaad-3557-4ea9-ac0d-867af6fb34e2'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_search_same_kind[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-mark-left-mark]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_closed_when_focus_lost[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_other_mark_hovered[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-tip_link-left-mark]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-mark-left-tip]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-tip_link-left-tip]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-long_tip-left-mark]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-long_tip-left-tip]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_tile_item_with_item[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-id_link-left-mark]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_search_other_kind_with_item[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_term_tip_kept_when_pointer_left[chromium-id_link-left-tip]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_voice_item_in_trail[chromium]
+================== 14 failed, 3 passed, 6 warnings in 44.41s ===================
+exit status: 1

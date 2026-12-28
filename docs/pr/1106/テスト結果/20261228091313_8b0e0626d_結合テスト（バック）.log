@@ -1,0 +1,65 @@
+$ pytest -v tests/integration/server/test_export.py tests/integration/server/test_preview_serve.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/ms1063-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1105
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 21 items
+
+tests/integration/server/test_export.py::test_normal PASSED              [  4%]
+tests/integration/server/test_export.py::test_normal_when_html_body PASSED [  9%]
+tests/integration/server/test_export.py::test_normal_when_includes_embedded PASSED [ 14%]
+tests/integration/server/test_export.py::test_normal_when_media_embedded PASSED [ 19%]
+tests/integration/server/test_export.py::test_error_when_embedded_file_missing PASSED [ 23%]
+tests/integration/server/test_export.py::test_error_when_out_not_html PASSED [ 28%]
+tests/integration/server/test_export.py::test_error_when_workspace_not_found PASSED [ 33%]
+tests/integration/server/test_export.py::test_error_when_schema_mismatch PASSED [ 38%]
+tests/integration/server/test_export.py::test_error_when_out_dir_missing PASSED [ 42%]
+tests/integration/server/test_export.py::test_error_when_download_fails PASSED [ 47%]
+tests/integration/server/test_preview_serve.py::test_normal PASSED       [ 52%]
+tests/integration/server/test_preview_serve.py::test_normal_when_asset PASSED [ 57%]
+tests/integration/server/test_preview_serve.py::test_normal_when_old_path PASSED [ 61%]
+tests/integration/server/test_preview_serve.py::test_error_when_host_mismatch PASSED [ 66%]
+tests/integration/server/test_preview_serve.py::test_error_when_path_unknown PASSED [ 71%]
+tests/integration/server/test_preview_serve.py::test_normal_when_host_allowed PASSED [ 76%]
+tests/integration/server/test_preview_serve.py::test_error_when_workspace_not_served PASSED [ 80%]
+tests/integration/server/test_preview_serve.py::test_error_when_index_missing PASSED [ 85%]
+tests/integration/server/test_preview_serve.py::test_normal_when_public_url_host PASSED [ 90%]
+tests/integration/server/test_preview_serve.py::test_normal_when_serving_resumed PASSED [ 95%]
+tests/integration/server/test_preview_serve.py::test_error_when_serving_not_resumable PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1063-venv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c4b0ef27-39e3-4819-a517-8c3b59842478'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 21 passed, 6 warnings in 26.00s ========================
+exit status: 0
