@@ -43,7 +43,9 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: セッションの作成・停止・再起動とワークスペースのクローズの結果に、停止・再起動の処理中に依頼した場合の扱いを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T12:28:28.814317+00:00'
 scope_out:
   - item: 設計書に残る「無操作の上限」での停止の記載の削除
     reason: 同じ MOD-531-4 を変更するが、競合と無関係な記載の整理で、要望に含まれない

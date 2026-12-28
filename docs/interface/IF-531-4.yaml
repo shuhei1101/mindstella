@@ -5,7 +5,7 @@ entry:
   value: DELETE `/workspaces/{id}/sessions/{session}`
 lead: 停止の依頼をすぐに受け付けて返し、状態をクローズ待ちにしてから、最後の書き込みが終わるのを待って MindStella のセッションを止める。MindStella の MCP の `stop_session` も同じ処理を呼ぶ。
 idempotent: true
-side_effects: 状態の `close_pending` を真にし、`status` を `stopping` にする。応答の途中でなくなったら、まとめていない変更があれば commit してから、Claude Code に `/exit` を送信し、止まらなければプロセスに SIGTERM を送信して tmux のペインを閉じる。落ちていたとき・強制で止めたときは、まとめていない変更を理由を添えて commit する。待つ上限を過ぎたら止めずに `pending_write` を真にする。止める間に失敗したら、`status` を `running`（生きている）か `crashed` に戻し、`last_error` に段階と理由を入れる（`close_pending` は真のまま）。止め終えたときと `crashed` に戻したときに『停止の通知』を呼ぶ
+side_effects: 状態の `close_pending` を真にし、`status` を `stopping` にする。応答の途中でなくなったら、まとめていない変更があれば commit してから、Claude Code に `/exit` を送信し、止まらなければプロセスに SIGTERM を送信して tmux のペインを閉じる。落ちていたとき・強制で止めたときは、まとめていない変更を理由を添えて commit する。待つ上限を過ぎたら止めずに `pending_write` を真にする。止める間に失敗したら、`status` を `running`（生きている）か `crashed` に戻し、`last_error` に段階と理由を入れる（`close_pending` は真のまま）。結果（`stopped`・`running`・`crashed`）は、ほかの操作を全て終えてから最後に記録し、それまで `stopping` を維持する。止め終えたときと `crashed` に戻したときに『停止の通知』を呼ぶ
 request:
   - name: id
     type: str
@@ -37,7 +37,7 @@ response:
     description: '`stopping` 受け付けて止め始めた / `stopped` 既に止まっていた（落ちていたものを含む。停止済みを記録した）'
 status_codes:
   - code: '202'
-    condition: 受け付けた（`stopping`）。完了は『MindStella のセッションの一覧』で確かめる
+    condition: 受け付けた（`stopping`）。既に停止の途中のときも含む。完了は『MindStella のセッションの一覧』で確かめる
   - code: '200'
     condition: 既に止まっていた（`stopped`）
   - code: '404'
@@ -45,6 +45,9 @@ status_codes:
   - code: '502'
     condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
     notes: '`stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる。停止を受け付けず、状態は変えない'
+  - code: '409'
+    condition: 再起動の途中（`force` によらない）
+    notes: '`stage` は `restarting`。状態・クローズ待ち・再起動の処理を変えない。再起動が終わるか失敗した後に、もう一度依頼する'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -56,17 +59,17 @@ constraints:
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
-    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
+    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届いたかによらず、`kill-session` の後に `stopped` にする
     notes: claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
     constraint: 『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる
     notes: '変更の検知のフォルダの監視は #517'
   - item: 同時の依頼
-    constraint: ワークスペースごとの鍵を、受け付けて状態を書くまで持つ。待つ間と止める間は持たない（クローズの依頼は `status` が `stopping` のため断られる）。`session.json` の読み書きは、`session.json` ごとの書き込みの鍵を取って行う（『MindStella のセッションの出来事の受け取り』と同じ鍵）
+    constraint: ワークスペースごとの鍵を、受け付けて状態を書くまで持つ。待つ間と止める間は持たない。`status` が `stopping` の間は、作成・再起動・クローズの依頼を、ペインとプロセスの有無によらず断る。`status` が `restarting` なら、`force` によらず、何も書き換えずに 409 を返却する。`session.json` の読み書きは、`session.json` ごとの書き込みの鍵を取って行う（『MindStella のセッションの出来事の受け取り』と同じ鍵）
   - item: MCP のツール
     constraint: '`stop_session` は `workspace_id`・`session_id`・`force` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
-    constraint: 止めるスレッドが停止済みを記録したとき、書き換える前が `stopping`・`stopped`（SessionEnd が先に記録した）・`crashed`（停止の途中に落ちたことの検知が先に記録した）なら『停止の通知』を `force` が偽なら `stop_requested`、真なら `force_stopped` で呼ぶ。止める間に失敗して `crashed` に戻したときは、戻す前の生死の判定が `stopping` から `crashed` にしていても `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
+    constraint: 止めるスレッドが停止済みを記録した後に、『停止の通知』を、強制で止めていなければ `stop_requested`、強制で止めていれば（途中で切り替えた場合を含む）`force_stopped` で呼ぶ。止める間に失敗して `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
   - item: 応答の途中の判定
     constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）の `Enter` を送信する直前から、`prompt_submit` か、起動でない `session_start`（`source` が `startup`・`resume` 以外）か、`session_end` が届くまでの間。起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。子の Claude の出来事（『MindStella のセッションの出来事の受け取り』の制約「子の Claude の判定」）では、始めることも終えることもしない。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
     decided_by: NFR-489-1#requirements[応答の始まりを待つ上限]
@@ -74,6 +77,11 @@ constraints:
   - item: 応答中の表示の判別
     constraint: 次のどちらかがあれば、応答中の表示とする。① 入力欄の上の枠線から上へたどり、空行と空白で始まる行を除いた最初の 1 行が、行頭が `·`・`✢`・`✳`・`✶`・`✻`・`✽`・`*` のどれかと空白で始まり、続く文が `…` で終わって、その後ろが行末か ` (` である。② 入力欄より下の、`esc to interrupt` を含む行。入力欄が無い画面は、応答が終わったとみなさない
     notes: 応答の終了の行（`✻ Worked for 5s · done 5:42 PM`）は `…` を持たない。② は、入力欄に文字がある間と幅が狭い場合に出ないため、① と併用する（2.1.358 の画面を、幅 120 と 60 で確認した）。ツールの実行中も ① が出る。① の行と枠線の間に入るタスクの一覧・ヒント・通知は、空白で始まる。会話の本文も空白で始まるため、本文に同じ形の行があっても一致しない
+  - item: 停止の途中の状態
+    constraint: 止めるスレッドが結果を記録するまで、`status` を `stopping` のままにする。SessionEnd のフック・生死の判定・『落ちたことの見回り』では書き換えない。結果の記録は、tmux のセッション・Claude Code・まとめていない変更への操作を全て終えた後の、最後の書き換えにする。結果を記録した後は、停止の通知とログの記録以外をしない
+    notes: '`stopped` を確認した後の作成・再起動・クローズを、止めるスレッドが妨げない。常駐サーバーの終了で残った `stopping` は、『常駐サーバーの起動時の照合』が書き換える'
+  - item: 停止の途中の停止の依頼
+    constraint: '`status` が `stopping` のときは、止めるスレッドを新しく始めずに 202（`stopping`）を返却する。`force` が真なら、動いているスレッドを強制の停止に切り替える。応答の終わりか Claude Code の終了を待っている間なら、待つのをやめて SIGTERM を送信する。まとめていない変更の commit がまだなら、強制で止めたことを説明に入れてまとめる。`kill-session` を始めた後に届いた `force` では切り替えない。強制の停止の途中に届いた `force` が偽の依頼は、強制の停止を変えない'
 flows:
   - name: 正常系
     summary: すぐに 202 を返し、応答の途中でなければ止めて停止済みにする
@@ -343,6 +351,91 @@ flows:
     expected:
       - 正常系と同じ時間の中で、`session.json` の `status` が `stopped` になる
     test: test_normal_when_child_claude_started_while_idle
+  - name: 正常系（プロセスの終了が遅れる）
+    summary: SessionEnd が届いた後も、停止の処理が終わるまで stopping を返却する
+    setup:
+      - name: Mock
+        description: Claude Code（`/exit` が貼られたら SessionEnd を呼び、3 秒後にプロセスを終える）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動し、応答の途中でない
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: DELETE
+        API-->>クライアント: 202 stopping
+        API->>CC: /exit を貼る
+        CC->>API: SessionEnd（プロセスは残っている）
+        クライアント->>API: 一覧を取得する
+        API-->>クライアント: stopping
+        CC->>CC: プロセスを終える
+        API->>API: status: stopped
+      ```
+    expected:
+      - SessionEnd の記録の後、プロセスが終わるまで `session.json` の `status` が `stopping` のまま
+      - '`status` が `stopped` になった時点で、tmux のセッションと Claude Code のプロセスが無い'
+    test: test_normal_when_process_exits_late
+  - name: 正常系（停止の途中に強制で依頼する）
+    summary: 応答の終わりを待っている停止を、強制の停止に切り替える
+    setup:
+      - name: Mock
+        description: Claude Code（応答の途中のまま Stop を呼ばない）と、Discord の Webhook（受けた要求を記録して 200 を返却する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: まとめていない変更がある
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as DELETE
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: DELETE
+        API-->>クライアント: 202 stopping
+        API->>API: 応答の終わりを待つ
+        クライアント->>API: DELETE?force=true
+        API-->>クライアント: 202 stopping
+        API->>CC: 待つのをやめて SIGTERM を送信する
+        API->>API: commit する・status: stopped
+      ```
+    expected:
+      - 2 回目の依頼から 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッションが無い
+      - '`changes.yaml` に、強制で止めたことを説明に持つまとまりが 1 件のみある'
+      - Webhook の Mock が、止まった理由が強制停止の要求を 1 件のみ受けている
+    test: test_normal_when_forced_while_stopping
+  - name: 異常系（再起動の途中・409）
+    summary: 再起動の途中は、強制でも 409 を返却し、再起動を妨げない
+    setup:
+      - name: Mock
+        description: claude-balancer（`exec` で受けた引数を記録し、`--` の後のコマンドを実行する）と Claude Code（2 回目の起動で SessionStart を 3 秒遅らせる）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動し、応答の途中でない
+        notes: 停止の依頼は、2 回目の `exec` を受けた後に、`force` が偽と真の 2 件を順に送信する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant RS as POST .../restart
+        participant API as DELETE
+
+        クライアント->>RS: POST
+        RS-->>クライアント: 202 restarting
+        クライアント->>API: DELETE・DELETE?force=true
+        API-->>クライアント: 2 件とも 409 stage: restarting
+        RS->>RS: running を記録する
+      ```
+    expected:
+      - 2 件とも応答が 409 で `stage` が `restarting`
+      - 再起動の後の `session.json` の `status` が `running` で、`close_pending` が偽
+    test: test_error_when_restarting
 refs:
   - IF-531-3#
   - IF-489-4#

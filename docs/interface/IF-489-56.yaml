@@ -843,7 +843,7 @@ constraints:
   - item: 使用するバージョン
     constraint: 叩いたスクリプトのバージョンではなく、`claude plugin list --json` の `installPath` が指すインストールした今のバージョンの常駐サーバーを起動する。既に古いコードの常駐サーバーが待ち受けていれば、再起動せずに違いと手順を標準エラーに出し、ワークスペースと MindStella のセッションは作る
   - item: 既にある MindStella のセッション
-    constraint: 『MindStella のセッションの作成』が 409（`exists`）を返したら、応答の `pane` のセッションへつなぐ（端末でなければ、つなぐコマンドを出して終わる）。標準エラーに既にあった旨を出す
+    constraint: 『MindStella のセッションの作成』が 409（`exists`）を返したら、応答の `pane` のセッションへつなぐ（端末でなければ、つなぐコマンドを出して終わる）。標準エラーに既にあった旨を出す。409 が `stopping`・`restarting` なら、ペインが閉じる途中のためつながず、MindStella のセッションを作れないときと同じく、理由と画面の URL を標準エラーに出して終了コード 1 で終わる
   - item: 書き込むもの
     constraint: 書かない（ワークスペースの記録と状態は MindStella の API が書き、常駐サーバーの記録は『常駐サーバーの起動の確認』が書く）
   - item: シェル
