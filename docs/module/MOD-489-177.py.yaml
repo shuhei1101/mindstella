@@ -1065,6 +1065,40 @@ functions:
         condition: '`AppStatus.enable_automatic_graceful_drain` を真にしてから、空のアプリで呼ぶ'
         mock: '`AppStatus.enable_automatic_graceful_drain`（monkeypatch。テストの後で元に戻す）'
         expected: '`enable_automatic_graceful_drain` が偽で、`config.timeout_graceful_shutdown` が `SHUTDOWN_GRACE_SEC`'
+  - name: _restart_for_comment
+    title: コメントの契機の再起動
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: プレビューのコメントの送信
+    scope: internal
+    summary: MindStella のセッションが落ちていれば、契機 `comment` で再起動し、準備ができたかを返却する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: context
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+    returns:
+      type: bool
+      description: 再起動して準備ができたか。生きている・確認できない・再起動できない場合は偽
+    process: |-
+      1. `sessions.is_alive` で生死を確認する
+         - `ApiError`（tmux の時間切れ）・`OSError` で終わった場合は、`[WARNING]` `mindstella.session.pane_check_failed`（ワークスペースの ID・例外の種類）を記録し、偽を返却する（コメントは保存済みのため、送信を失敗にせずスレッドに残す）
+      2. 生きていれば、偽を返却する
+      3. `sessions.request_restart` で再起動し、始められなければ偽、始めれば `sessions.wait_until_running` の結果を返却する
+    unit_tests:
+      - name: test_restart_for_comment_when_alive_unknown
+        case: 異常
+        summary: 生死を確認できなければ、例外を送出せず、再起動もしない
+        condition: '`sessions.is_alive` が、`parametrize`: `ApiError`（502、`stage: launch`） / `OSError` を送出する'
+        mock: '`sessions.is_alive`・`sessions.request_restart`'
+        expected: 偽を返却し、`request_restart` が呼ばれず、`mindstella.session.pane_check_failed` が記録される
+        exception: tmux の時間切れか起動の失敗
 data_models:
   - name: ServerContext
     title: 入口が渡す値

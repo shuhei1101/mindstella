@@ -49,6 +49,9 @@ status_codes:
     condition: '`Host` が受ける値でない'
   - code: '404'
     condition: '`workspace` を配信していない'
+  - code: '502'
+    condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
+    notes: '`detail` にコマンドの名前・上限の秒数・設定のキーを入れる'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 受ける Host

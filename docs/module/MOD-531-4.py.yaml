@@ -644,7 +644,14 @@ functions:
         condition: '`running` でペインが無い'
         mock: '`TmuxRunner`・`notify.notify_stopped`'
         expected: '`(200, {status: stopped})`、`notify_stopped` が `crashed` で 1 回だけ呼ばれる'
-    description: '別のスレッドの本体は例外で包む。例外（tmux のコマンドの失敗・commit の失敗・`session.json` の書き込みの失敗）を捕まえたら `logger.exception` で `mindstella.session.stop_failed` を書き、`is_alive` で判定して `status` を `running`（生きている）か `crashed`（落ちた）に戻し、`last_error` に段階と理由を入れる。`close_pending` は真のまま残す（外部のアプリは停止を再依頼できる）。停止の通知: 別のスレッドが停止済みを記録したとき、同じ鍵の中で読んだ書き換える前の `status` が `stopping`・`stopped`・`crashed` なら `notify_stopped` を `force` で `stop_requested` か `force_stopped` で呼ぶ。例外の後に `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて 200 を返す経路は、`is_alive` の `on_crashed` だけが呼ぶ'
+      - name: test_stop_session_when_tmux_timeout
+        case: 異常
+        summary: 止める間に tmux が応答しなくなっても、running に戻して元の失敗の理由を残す
+        condition: 強制の停止。止める処理の前に、`kill-session` と `display-message` を `TimeoutExpired` にする
+        mock: '`TmuxRunner`・`os.kill`・止める処理を同じスレッドで走らせる・`notify.notify_stopped`'
+        expected: '`status` が `running`、`close_pending` が真。`last_error` が `term: ` で始まり、`kill-session` と `10 秒（設定のキー: tmux.command.timeout_sec）` を含む。`notify_stopped` が呼ばれない'
+        exception: tmux の時間切れ
+    description: '別のスレッドの本体は例外で包む。例外（tmux のコマンドの失敗・commit の失敗・`session.json` の書き込みの失敗）を捕まえたら `logger.exception` で `mindstella.session.stop_failed` を書き、`is_alive` で判定して `status` を `running`（生きている）か `crashed`（落ちた）に戻し、`last_error` に段階と理由を入れる。`is_alive` が `_TmuxTimeoutError`・`OSError` で終わった場合は、落ちたと断定できないため `running` に戻し、`[WARNING]` `mindstella.session.pane_check_failed` を記録する（落ちていれば、『落ちたことの見回り』が `crashed` にする）。`close_pending` は真のまま残す（外部のアプリは停止を再依頼できる）。停止の通知: 別のスレッドが停止済みを記録したとき、同じ鍵の中で読んだ書き換える前の `status` が `stopping`・`stopped`・`crashed` なら `notify_stopped` を `force` で `stop_requested` か `force_stopped` で呼ぶ。例外の後に `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて 200 を返す経路は、`is_alive` の `on_crashed` だけが呼ぶ'
   - name: record_event
     title: フックの出来事を記録する
     kind: 関数
