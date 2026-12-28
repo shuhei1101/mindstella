@@ -250,16 +250,8 @@ tests/integration/server/test_comments_send.py::test_normal_when_input_not_avail
 ======================== 86 passed in 352.66s (0:05:52) ========================
 終了コード: 0
 
-==== 修正前の実装（273a82a4 の plugins/）での実行（不具合の検出の確認） ====
+==== 修正前の実装（273a82a4 の plugins/）での新規・変更のテストの実行（test_launch.py を除く 11 テスト） ====
 ============================= test session starts ==============================
-platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
-rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-guard-during-stop-restart
-configfile: pytest.ini
-plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
-collecting ... collected 2 items
-
-tests/integration/server/test_create_session.py::test_error_when_stopping FAILED [ 50%]
-tests/integration/server/test_create_session.py::test_error_when_restarting ============================= test session starts ==============================
 platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
 rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-guard-during-stop-restart
 configfile: pytest.ini
@@ -289,6 +281,7 @@ FAILED tests/integration/server/test_stop_session.py::test_error_when_restarting
 FAILED tests/integration/server/test_restart_session.py::test_error_when_stopping
 FAILED tests/integration/server/test_startup_reconcile.py::test_normal_when_stopping_or_restarting_remains
 ============================== 4 failed in 51.30s ==============================
+
 ============================= test session starts ==============================
 platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
 rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-guard-during-stop-restart
@@ -337,3 +330,59 @@ FAILED tests/integration/server/test_session_events.py::test_normal_when_ended_w
 FAILED tests/integration/server/test_stop_notify.py::test_normal_when_closed_while_stopping
 FAILED tests/integration/server/test_stop_session.py::test_normal_when_forced_while_stopping
 ============================== 5 failed in 27.98s ==============================
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+rootdir: /tmp/ms1112-old-57Hk
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 1 item
+
+tests/integration/server/test_create_session.py::test_error_when_stopping FAILED [100%]
+
+=================================== FAILURES ===================================
+___________________________ test_error_when_stopping ___________________________
+tests/integration/server/test_create_session.py:544: in test_error_when_stopping
+    refused, refused_body = world.create_session(workspace_id, claude_config_dir=str(account_b))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/session_fixtures.py:492: in create_session
+    wait_until(lambda: (self.record_dir / f"answered-{pid}").exists())
+tests/session_fixtures.py:765: in wait_until
+    assert time.monotonic() < deadline, "待っている状態になりません"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: 待っている状態になりません
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_create_session.py::test_error_when_stopping
+============================== 1 failed in 37.31s ==============================
+終了コード: 1
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+rootdir: /tmp/ms1112-old-57Hk
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 1 item
+
+tests/integration/server/test_create_session.py::test_error_when_restarting FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________________ test_error_when_restarting __________________________
+tests/integration/server/test_create_session.py:573: in test_error_when_restarting
+    wait_until(lambda: _recorded(world, workspace_id)["status"] == "running")
+tests/session_fixtures.py:765: in wait_until
+    assert time.monotonic() < deadline, "待っている状態になりません"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: 待っている状態になりません
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_create_session.py::test_error_when_restarting
+========================= 1 failed in 95.45s (0:01:35) =========================
+終了コード: 1
+
+==== 修正前の実装での不具合の再現 ====
+SessionEnd の後、停止の処理が終わる前に作成し、応答と、作成したセッションの状態を出力する一時的なテストを実行した（リポジトリには含めない）
+SessionEnd の後の status: stopped
+作成の応答: 201 S-bd6926c6e79d None
+作成の直後: tmux ['mindstella-26155d'] session.json S-bd6926c6e79d
+6 秒後: tmux [] session.json None Claude Code のプロセス []
+.
+1 passed in 9.61s
