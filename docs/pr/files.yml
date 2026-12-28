@@ -6359,3 +6359,9 @@ files:
   tags:
   - topic:pr
   - pr:1106
+- path: 1108/README.md
+  name: 'PR #1108 目次と概要'
+  description: 'PR #1108「既存のタイムアウトを、規約『資源値の決め方』の新基準で点検する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1108
