@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces/{id}/sessions`
 lead: ワークスペースの MindStella のセッションを tmux のペインの中で起動し、SessionStart のフックが状態に登録するのを待ってから、MindStella のセッションの ID・tmux のペイン・画面の URL を返す。MindStella の MCP の `create_session` も同じ処理を呼ぶ。
 idempotent: false
-side_effects: tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する。状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す。既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
+side_effects: tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する。状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す（制約「失敗した場合の状態」）。既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
 request:
   - name: id
     type: str
@@ -107,6 +107,9 @@ constraints:
   - item: ワークスペースルールのリンクの配置
     constraint: ペインを作る前に、『ワークスペースの作成』の制約「ワークスペースルールのリンクの配置」と同じ処理を呼ぶ。配置できない場合も、ログに記録して起動を続け、応答の `warnings` には含めない
     notes: '`CLAUDE.md` は Claude Code が起動時に読み込むため、その前に配置する。起動に失敗した場合も、配置したリンクは戻さない'
+  - item: 失敗した場合の状態
+    constraint: '`session.json` を新規の値に書き換えた後に起動が失敗した場合は、例外の種類によらず、ペインを閉じてから、書き換える直前の `session.json` の全ての値へ戻す。書き換える直前に無かった場合は削除する。直前の値は、「あるとみなす状態」の判定で記録した `crashed` と、「状態」で書き換えた `account.json` の指定と同じ `specified_account` を持つ（依頼を受けた時点の値へは戻さない）。次の作成は、戻した値で「前の会話の引き継ぎ」を判定する'
+    notes: 'ステータスコードの表に無い予期しない例外（tmux を実行できないなど）でも、戻してから再送出し、API の共通の 500（`stage: internal`）を返却する。配信を始められない 503（`stage: registration`）は、起動に成功した後のため戻さない'
 flows:
   - name: 正常系
     summary: claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返す
@@ -550,6 +553,84 @@ flows:
       - Claude Code が受けた文字列が、W1・W2 は `/exit` のみ、W3・W4 は `/exit` の後に最初の入力、W5・W6 は最初の入力のみ
       - tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
     test: test_normal_when_other_sessions_operated
+  - name: 異常系（止めた後の作成に失敗し、再度作成する）
+    summary: 失敗した場合は停止済みの記録へ戻し、次の作成で前の会話を引き継ぐ
+    setup:
+      - name: Mock
+        description: 正常系と同じ。claude-balancer は、1 回目の作成で終了コード 125 を返却し、2 回目の作成で `--` の後のコマンドを実行する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: tmux
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 正常系で起動した MindStella のセッションを停止し、`session.json` が `stopped` になったワークスペース。会話の記録のファイルがある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant CB as claude-balancer（Mock）
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API->>CB: exec --client mindstella -- claude ... --resume {前の claude_session_id}
+        CB-->>API: 終了コード 125
+        API->>API: ペインを閉じ、session.json を書き換える直前の値へ戻す
+        API-->>クライアント: 503 stage: account
+        クライアント->>API: POST（2 回目）
+        API->>CB: exec --client mindstella -- claude ... --resume {前の claude_session_id}
+        CB->>CC: 起動する
+        CC->>API: SessionStart
+        API-->>クライアント: 201
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の応答が 503 で `stage` が `account`
+      - 1 回目の応答の後、tmux のセッションが残っておらず、`session.json` の全ての値が依頼の前と同じ
+      - 2 回目の応答が 201 で、Mock の claude-balancer が受けた引数に `--resume` と前の `claude_session_id` がある
+    test: test_error_when_recreated_after_failure
+  - name: 異常系（落ちていたセッションの作成に失敗する）
+    summary: '`running` のまま落ちていた記録は、`crashed` と今回のアカウントの指定を持つ値へ戻す'
+    setup:
+      - name: Mock
+        description: 正常系と同じ。Claude Code は、SessionStart を呼ばずに終了コード 1 で終わる
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: tmux
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: '`session.json` が `running` で `claude_session_id` を持ち、tmux のペインが無いワークスペース'
+      - name: 依頼
+        description: '`claude_config_dir` に、`session.json` の `specified_account` と違う一時フォルダを指定する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant TM as tmux
+
+        クライアント->>API: claude_config_dir
+        API->>API: ペインが無いため session.json を crashed にする
+        API->>API: account.json と session.json の specified_account を書き換える
+        API->>TM: new-session・respawn-pane
+        TM-->>API: pane_dead 1・pane_dead_status 1
+        API->>TM: ペインを閉じる
+        API->>API: session.json を書き換える直前の値へ戻す
+        API-->>クライアント: 502 stage: launch
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答が 502 で `stage` が `launch`
+      - '`session.json` の `status` が `crashed` で、`session`・`claude_session_id`・`claude_config_dir`・`system_prompt_hash` が依頼の前と同じ'
+      - '`session.json` と `account.json` の `specified_account` が、どちらも依頼で指定したフォルダ'
+      - tmux のセッションが残っていない
+    test: test_error_when_crashed_session_recreated
 refs:
   - IF-531-6#
   - IF-531-7#

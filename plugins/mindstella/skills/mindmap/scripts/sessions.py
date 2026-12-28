@@ -558,17 +558,21 @@ def create_session(
             session_id, workspace_id, ctx.port, _read_flow(folder), specified, has_balancer=balancer is not None,
             balancer_url=ctx.home.balancer_url,
         )
-        state.update_session(
-            ctx.state_root,
-            workspace_id,
-            lambda _current: SessionState(
+        # 鍵の中で読み込んだ書き換える前の記録（起動に失敗した場合に戻す）
+        previous: list[SessionState | None] = []
+
+        def begin(latest: SessionState | None) -> SessionState:
+            """書き換える前の記録を保持し、新規の MindStella のセッションにする。"""
+            previous.append(latest)
+            return SessionState(
                 session=session_id,
                 status="running",
                 pane=pane,
                 started_at=now_utc(),
                 specified_account=specified,
-            ),
-        )
+            )
+
+        state.update_session(ctx.state_root, workspace_id, begin)
         try:
             # 生きていないのに同じ名前の tmux のセッションが残っている: 閉じてから作る
             if _run_tmux(ctx.tmux, ["has-session", "-t", f"={workspace_id}"])[0] == 0:
@@ -587,14 +591,16 @@ def create_session(
             _paste_first_input(
                 ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
             )
-        except ApiError as error:
-            # 起動できなかった: ペインを閉じて session.json を作る前に戻す
+        except Exception as error:
+            # 起動できなかった: ペインを閉じて session.json を書き換える前の記録に戻す（記録が無かった場合は削除する）
             _close_after_failure(ctx.tmux, workspace_id)
-            state.update_session(ctx.state_root, workspace_id, lambda _current: None)
-            logger.error(  # noqa: TRY400
-                "mindstella.session.start_failed",
-                extra={"workspace_id": workspace_id, "stage": error.stage, "detail": error.detail},
-            )
+            state.update_session(ctx.state_root, workspace_id, lambda _current: previous[0])
+            # 予期しない例外は、呼び出し元が記録する
+            if isinstance(error, ApiError):
+                logger.error(  # noqa: TRY400
+                    "mindstella.session.start_failed",
+                    extra={"workspace_id": workspace_id, "stage": error.stage, "detail": error.detail},
+                )
             raise
     url = commands.run_preview_url(folder, ctx.previews)["url"]
     logger.info(

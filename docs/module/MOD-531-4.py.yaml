@@ -342,8 +342,8 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ。ペインのコマンドは `wrap_exit_record` でシェルで包み、コマンドの終了コードをワークスペースの状態のフォルダの『state.py』の `PANE_EXIT_FILE` に書き出させ、ペインが終わった際はそのファイルの終了コードを tmux の終了コードより優先する（tmux 3.4 は、すぐ終わるコマンドの `#{pane_dead_status}` を負荷の下で空のまま残すことがあるため。#883。起動する前に前回のファイルを削除する。ファイルの値が 128 を超える場合は、128 を引いた番号のシグナルで終わったものとして扱う）。tmux の終了コードのみを使用する場合（ファイルが無い）は、次のとおりとする（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。残ったセッションを閉じてペインを作る前に `prepare_system_prompt` で重ねたシステムプロンプトを保存してハッシュを求め（`ApiError` はそのまま送出し、`session.json` を作らない）、ファイルのパスを `build_command` の `system_prompt_file` に指定する。既存の `session.json` から `resume_id_for`（今回のハッシュを指定する）で引き継ぐ会話を決め、準備ができたら `session.json` の `system_prompt_hash` を今回のハッシュにする。依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、同じ環境変数に、`hook.post`・`hook.resume`・`hook.prompt` の上限を `MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT` として、`session.exit` の上限の 3 分の 2 をミリ秒の整数にした値を `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` として加え、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す。最初の入力を貼る前に、入力の確定を `ctx.input_targets.responses` に `other` で記録し（`input_confirmed`）、入力に失敗したら取り消す（`input_cancelled`）
-    description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`
-    side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて `session.json` を削除する
+    description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`。失敗した場合に戻す値は、新規の値に書き換える `state.update_session` に引き渡す関数が、鍵の中で受け取った値を保持する（関数の始めに読み込んだ値は、`is_alive` の `crashed` と `state.set_specified_account` の書き換えが反映されていないため使用しない）。書き換えた後の失敗は `Exception` で捕捉し、`_close_after_failure`・値の復元の順に実行してから、そのまま再送出する。ログは `ApiError` の場合のみ記録し、予期しない例外の記録は呼び出し元（API の共通の処理と MCP のツールの呼び出し）に任せる
+    side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて、`session.json` を新規の値に書き換える直前の値へ戻す（直前に無かった場合は削除する）
     args:
       - name: workspace_id
         type: str
@@ -366,6 +366,8 @@ functions:
     exceptions:
       - name: ApiError
         condition: '404・409・422（`stage: system_prompt` は `prepare_system_prompt`）・502（`stage: trust` は `update_folder_trust`。`stage: system_prompt` は `prepare_system_prompt`）・503・504'
+      - name: Exception
+        condition: '`ApiError` 以外の予期しない例外（tmux を実行できない `OSError` など）。`session.json` を戻してから、変換せずに再送出する'
     unit_tests:
       - name: test_create_session
         case: 正常
@@ -508,11 +510,38 @@ functions:
         expected: '`respawn-pane` の引数に `MINDSTELLA_HOOK_POST_TIMEOUT=10`・`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=40000` がある'
       - name: test_create_session_when_tmux_timeout
         case: 異常
-        summary: tmux の時間切れは、上限値と設定のキーを示す 502 にし、起動の前の状態に戻す
+        summary: tmux の時間切れは、上限値と設定のキーを示す 502 にし、記録が無ければ `session.json` を残さない
         condition: '`parametrize`: `has-session` / `new-session` / `respawn-pane` / `display-message` が `TimeoutExpired`。`kill-session` も `TimeoutExpired`'
         mock: '`TmuxRunner`・時計'
         expected: '`ApiError`（502、`stage: launch`）で、`detail` に `10 秒（設定のキー: tmux.command.timeout_sec）` がある。`session.json` が無い'
         exception: tmux の時間切れ
+      - name: test_create_session_when_failed_restores_record
+        case: 異常
+        summary: 起動に失敗すると、書き換える直前の記録へ戻す
+        condition: '`parametrize`: 既存の `session.json` が `stopped` / `crashed` / `running` でペインが無い。それぞれに、ペインが 125 で終わる / 上限までに登録が入らない / 登録の後の `_paste` が `ApiError` / `new-session` が `OSError` を組み合わせる。記録は `claude_session_id`・`claude_config_dir`・`system_prompt_hash` を持つ'
+        mock: '`TmuxRunner`・`_paste`・時計'
+        expected: '`ApiError`（503 / 504 / 502）か `OSError` がそのまま送出される。`session.json` の全ての値が呼ぶ前と同じで、`running` だった場合のみ `status` が `crashed`。`kill-session` が呼ばれる'
+        exception: 起動の失敗
+      - name: test_create_session_when_failed_keeps_specified_account
+        case: 異常
+        summary: 起動に失敗しても、今回のアカウントの指定を残す
+        condition: 既存の `session.json` が `stopped` で `specified_account` が `/a`。`claude_config_dir` に `/b` を指定し、ペインが 1 で終わる
+        mock: '`TmuxRunner`'
+        expected: '`ApiError`（502）。`session.json` と `account.json` の `specified_account` がどちらも `/b` で、`session.json` のほかの値が呼ぶ前と同じ'
+        exception: 起動の失敗
+      - name: test_create_session_when_resume_after_failure
+        case: 正常
+        summary: 失敗の後の次の作成で、前の会話を引き継ぐ
+        condition: '`parametrize`: 既存の `session.json` が `stopped` / `crashed`。会話の記録のファイルがある。1 回目はペインが 125 で終わり、2 回目は登録が入る'
+        mock: '`TmuxRunner`・時計'
+        expected: 2 回目が 201 で、`respawn-pane` の引数に `--resume` と前の `claude_session_id` がある
+      - name: test_create_session_when_unexpected_error
+        case: 異常
+        summary: 予期しない例外でも、記録が無ければ `session.json` を残さずに再送出する
+        condition: '`session.json` が無く、`new-session` が `OSError`'
+        mock: '`TmuxRunner`'
+        expected: '`OSError` がそのまま送出され、`session.json` が無い。`mindstella.session.start_failed` のログが無い'
+        exception: 予期しない例外
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
