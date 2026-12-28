@@ -295,7 +295,7 @@ flows:
   - name: make_workspace
     description: '`config.yaml` の `compact_docs` が `[docs/M1.md]` で、M1 を持つワークスペースと、その ID の行を持つ project-index の端末の設定のファイル。共通のセッションプロンプトのファイルに本文 S1'
   - name: 環境変数
-    description: 正常系（再開の状況を取れない）と同じ
+    description: '正常系（再開の状況を取れない）と同じ。`sitecustomize` で、`MINDSTELLA_HOOK_RESUME_TIMEOUT` の既定値を 1 秒に差し替える'
   flow: |-
     ```mermaid
     sequenceDiagram

@@ -164,7 +164,7 @@ flows:
       - name: Mock
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。上限より長く応答しない）
       - name: 常駐サーバー
-        description: 正常系と同じ
+        description: '正常系と同じ。`sitecustomize` で、`discord.send.timeout_sec` の既定値を 2 秒に差し替える'
       - name: 状態
         description: 正常系と同じ
     flow: |-
@@ -183,7 +183,7 @@ flows:
       ```
     expected:
       - '`commit` の結果が、送信の結果を待たずに返っている'
-      - 標準エラーに上限を過ぎた失敗の行があり、エンドポイントの URL を含まない
+      - 標準エラーに、上限の秒数と設定のキーを含む失敗の行があり、エンドポイントの URL を含まない
     test: test_error_when_send_timed_out
 refs:
   - API-568-1#

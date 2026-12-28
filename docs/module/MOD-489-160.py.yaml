@@ -83,7 +83,7 @@ functions:
     process: |-
       1. `records_root(root) / LOCK_FILE` を追記で開き、`fcntl.flock(LOCK_EX | LOCK_NB)` を `LOCK_POLL_SEC` ごとに、`wait_sec` が過ぎるまで試す
          - 開けない（`OSError`）場合、`ロックファイルを開けませんでした: {パス}（{理由}）` を返す
-         - 上限までに取れない場合、ファイルを閉じて `ロックを取れませんでした: {パス}（{待った秒数} 秒。設定のキー: unread.lock.timeout_sec）` を返す
+         - 上限までに取れない場合、ファイルを閉じて `ロックを取れませんでした: {パス}（{待った秒数} 秒。設定のキー: unread.lock.timeout_sec）` を返す。`wait_sec` が `unread.lock` の上限より短い場合は、括弧の中を `全体の上限の {HOOK_TOTAL_SEC} 秒までの残り {待った秒数} 秒` にする
       2. 未読へ戻す（`reset_unread`）
          - `SchemaMismatchError`・`WriteFailedError` の場合、そのメッセージ（`lines` があれば改行でつなぐ）を返す
       3. `LOCK_UN` してファイルを閉じる（2 が例外で終わったときも）
@@ -176,7 +176,7 @@ functions:
         summary: 全体の上限を過ぎたら、残りのワークスペースを飛ばす
         condition: 2 つのワークスペースのロックを別のファイル記述子で持つ。`HOOK_TOTAL_SEC` を 0.3 にする
         mock: '`stdin`・`stderr`'
-        expected: 0 を返却し、1 秒以内に終わる。`stderr` に 2 つのワークスペースの理由がある
+        expected: 0 を返却し、1 秒以内に終わる。`stderr` に 2 つのワークスペースの理由があり、どちらも全体の上限の秒数を含み、`unread.lock.timeout_sec` を含まない
 notes:
   フックの定義: '`hooks/hooks.json` は `SessionStart` に `matcher` を持たない `command` のフックを置き（モジュール構成『起動』の `ensure_server.py` のフックと並べる）、コマンドをインターフェース定義『未読へ戻す』の制約「起動するコマンド」の文字列にする。スクリプトは起動したファイルのフォルダから `store`・`threads` を読む（モジュール構成『エントリーポイント』の「モジュールの読み込み」と同じ）。`print` を使わず、`logging` も標準エラーへ出す'
 visibility: internal

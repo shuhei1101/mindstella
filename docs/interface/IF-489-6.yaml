@@ -604,6 +604,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）を持つワークスペース
         notes: '`ids` は `["C-1"]`'
+      - name: 待ちの上限
+        description: '`sitecustomize` で、`claude_input.paste.timeout_sec` の既定値を 1 秒、`claude_input.enter.timeout_sec` と `claude_input.confirm.timeout_sec` の既定値を 5 秒に差し替える'
     flow: |-
       <!-- map -->
 
@@ -664,8 +666,8 @@ flows:
         description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code を tmux のペインで動かす。受けた貼り付けと Enter を記録し、確定した文を会話の記録の user の行に書き込む。`PATH` の先頭に、`paste-buffer` を本物の tmux で実行した後に、貼り付けの上限を超えて待ってから終わる代わりの `tmux` を配置する
       - name: 状態
         description: 正常系（MindStella のセッションへ入力する・クローズ待ち）の 1 回目と同じ
-      - name: ホームの設定
-        description: '`claude_input.paste.timeout_sec` を 1 にする（負荷の高い端末でも、貼るまでの確認が上限を過ぎない値）'
+      - name: 待ちの上限
+        description: '`sitecustomize` で、`claude_input.paste.timeout_sec` の既定値を 1 秒に差し替える（負荷の高い端末でも、貼るまでの確認が上限を過ぎない値）'
     flow: |-
       <!-- map -->
 
