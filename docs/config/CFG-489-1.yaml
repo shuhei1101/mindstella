@@ -1128,7 +1128,7 @@ notes:
     | 参照する側 | 範囲の外か数値でない場合 |
     | --- | --- |
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
-    | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーに 1 行記録し、既定値を使用する。会話の始まりを止めないため、終了しない |
+    | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
     結合テストでも使用する `MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT` は、範囲を検証しない。
   待ちの上限の配置先: 常駐サーバーと画面が使用する値はホームの設定に、フックと起動スクリプトが使用する値は環境変数に配置する。フックと起動スクリプトはシステムの `python3` の標準ライブラリのみで動き、YAML を読み込めないため。`unread.lock.timeout_sec` は、仮想環境の Python で動くフックが参照するため、ホームの設定に配置する。画面の値（`preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording`）は、常駐サーバーが参照して画面へ引き渡す。配る書き出しは常駐サーバーを持たないため、既定値を使用する。
