@@ -132,6 +132,25 @@ class FakeTmux:
         return 0, ""
 
 
+# tmux の時間切れの理由に入る、上限値と設定のキー
+TMUX_LIMIT = "10 秒（設定のキー: tmux.command.timeout_sec）"
+
+
+def _time_out_tmux(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, *commands: str) -> None:
+    """指定した tmux のコマンドを、時間切れにする。"""
+    run = ctx.tmux.run
+
+    def _run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
+        """対象のコマンドなら時間切れにし、ほかは元の偽で回答する。"""
+        if args[0] in commands:
+            raise subprocess.TimeoutExpired(cmd="tmux", timeout=10)
+        return run(args, stdin, timeout=timeout)
+
+    monkeypatch.setattr(ctx.tmux, "run", _run)
+
+
 class FakeProc:
     """/exit が貼られるまで生きているプロセス。"""
 
@@ -817,6 +836,47 @@ def test_create_session_not_ready(
     assert (caught.value.status, caught.value.stage) == (504, "ready")
     assert any(call[0] == "kill-session" for call in ctx.tmux.calls)
     assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("has-session", id="has_session"),
+        pytest.param("new-session", id="new_session"),
+        pytest.param("respawn-pane", id="respawn_pane"),
+        pytest.param("display-message", id="display_message"),
+    ],
+)
+def test_create_session_when_tmux_timeout(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """tmux の時間切れは、上限値と設定のキーを示す 502 にし、起動の前の状態に戻す（異常系）。"""
+    # 準備（後始末の kill-session も時間切れにする）
+    _time_out_tmux(ctx, monkeypatch, command, "kill-session")
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert TMUX_LIMIT in caught.value.detail
+    assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+def test_list_sessions_when_tmux_timeout(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """tmux の時間切れは、上限値と設定のキーを示す 502 にする（異常系）。"""
+    # 準備
+    _write_session(ctx)
+    before = _session(ctx)
+    _time_out_tmux(ctx, monkeypatch, "display-message")
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.list_sessions(WORKSPACE_ID, ctx)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert TMUX_LIMIT in caught.value.detail
+    assert _session(ctx) == before
 
 
 def test_list_sessions_when_never_created(
@@ -1788,6 +1848,32 @@ def test_restart_session_when_launch_failed(
     assert stopped_notices == notices
     if case == "plugin-missing":
         assert not any(call[0] == "respawn-pane" for call in ctx.tmux.calls)
+
+
+def test_restart_session_when_tmux_timeout(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """起動の途中の tmux の時間切れでも、crashed と last_error を記録し、引き継ぐ会話を残す（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx, status="crashed")
+    before = _session(ctx)
+    ctx.tmux.session_exists = False
+    _time_out_tmux(ctx, monkeypatch, "respawn-pane", "kill-session")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    current = _session(ctx)
+    assert current.status == "crashed"
+    assert current.last_error is not None
+    assert current.last_error.startswith("launch:")
+    assert TMUX_LIMIT in current.last_error
+    assert before.claude_session_id is not None
+    assert current.claude_session_id == before.claude_session_id
+    assert stopped_notices == [(WORKSPACE_ID, "restart_failed")]
 
 
 def test_restart_session_when_rate_limited(
