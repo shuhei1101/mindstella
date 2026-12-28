@@ -41,6 +41,7 @@ from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
 from mdmark_ref import (
     MDMARK_LATEST,
     MDMARK_NPM_PACKAGE,
+    is_ref_settled,
     is_supported_tag,
     resolve_ref,
     resolve_ref_for_export,
@@ -473,6 +474,11 @@ def prepare_mdmark_ref(settings: Settings, resolve: Callable[[str | None], str] 
         return
     # 受け付けないタグをそのまま渡すと、組み立ての分と合わせて警告が 2 行出る
     resolve(MDMARK_LATEST)
+
+
+def is_mdmark_ref_settled(data: Mapping[str, object], check: Callable[[str | None, str], bool] = is_ref_settled) -> bool:
+    """記録の `mdmark_ref` が最新の結果か（問い合わせの終了を待たずに返却した値ではないか）を返却する。"""
+    return check(_mdmark_version(store.as_settings(data["settings"])), str(data["mdmark_ref"]))
 
 
 def _mdmark_version(settings: Settings) -> str | None:

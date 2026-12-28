@@ -75,7 +75,7 @@ class RefLookupError(Exception):
 class MdmarkRefResolver:
     """設定の mdmark のバージョンを ref に解決し、`latest` の問い合わせの結果を `REF_HOLD_SEC` 保持する。
 
-    問い合わせは別のスレッドで続け、呼び出しは結果を上限まで待つ。配信の要求ごとのスレッドから呼ばれるので、保持をロックで守る。
+    問い合わせは別のスレッドで続け、呼び出しは、問い合わせを始めてから上限までの間のみ結果を待つ。配信の要求ごとのスレッドから呼ばれるので、保持をロックで守る。
     """
 
     def __init__(
@@ -94,8 +94,9 @@ class MdmarkRefResolver:
         self._held_ref: str | None = None
         # 保持の期限（monotonic の値）。この時刻より前は問い合わせない
         self._held_until = 0.0
-        # 実行中の問い合わせの終了を知らせる合図（無ければ None）と、待たずに返却したことを記録したか
+        # 実行中の問い合わせの終了を知らせる合図（無ければ None）と、結果を待つ期限と、待たずに返却したことを記録したか
         self._running: threading.Event | None = None
+        self._wait_until = 0.0
         self._is_late_reported = False
         self._lock = threading.Lock()
 
@@ -116,11 +117,14 @@ class MdmarkRefResolver:
             if running is None:
                 running = threading.Event()
                 self._running = running
+                self._wait_until = time.monotonic() + wait_limits.sec("mdmark.version_wait")
                 self._is_late_reported = False
                 threading.Thread(
                     target=self._lookup, args=(running,), name="mindstella-mdmark-ref", daemon=True
                 ).start()
-        finished = running.wait(None if wait_for_result else wait_limits.sec("mdmark.version_wait"))
+            # 問い合わせ 1 件につき期限は 1 つ: 期限の後の呼び出しは待たない
+            remaining = max(self._wait_until - time.monotonic(), 0.0)
+        finished = running.wait(None if wait_for_result else remaining)
         with self._lock:
             ref = self._held_ref or MDMARK_DEVELOP_TAG
             # 上限までに終わらない: 問い合わせを続けたまま、前のバージョンか develop を使用する
@@ -132,6 +136,14 @@ class MdmarkRefResolver:
                     wait_limits.describe("mdmark.version_wait"),
                 )
             return ref
+
+    def is_settled(self, version: str | None, ref: str) -> bool:
+        """`ref` が `version` を解決した最新の結果で、実行中の問い合わせで変わる可能性が無いかを返却する。"""
+        # 受け付けるタグ: 問い合わせずに ref が決まる
+        if version is not None and version != MDMARK_LATEST and is_supported_tag(version):
+            return True
+        with self._lock:
+            return self._running is None and ref == (self._held_ref or MDMARK_DEVELOP_TAG)
 
     def _lookup(self, finished: threading.Event) -> None:
         """develop のバージョンを問い合わせて配布を確認し、結果と保持の期限を記録して、待っている呼び出しへ知らせる。"""
@@ -325,6 +337,11 @@ def resolve_ref(version: str | None) -> str:
 def resolve_ref_for_export(version: str | None) -> str:
     """`resolve_ref` と同じ解決器で、問い合わせの終了まで待って ref にする。"""
     return _shared_resolver().resolve(version, wait_for_result=True)
+
+
+def is_ref_settled(version: str | None, ref: str) -> bool:
+    """`resolve_ref` と同じ解決器で、`ref` が最新の結果で、実行中の問い合わせで変わる可能性が無いかを返却する。"""
+    return _shared_resolver().is_settled(version, ref)
 
 
 def _shared_resolver() -> MdmarkRefResolver:

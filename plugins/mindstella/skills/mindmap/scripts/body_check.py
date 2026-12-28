@@ -468,23 +468,29 @@ def _run_checks(
 
     def run(args: Sequence[str], name: str, stdin: str = "") -> list[CliIssue] | CliFailedError:
         """`name` の 1 回の上限と全体の残りの短い方で `check` を実行する。"""
+        limit = wait_limits.sec(name)
         remaining = deadline - monotonic()
+        total_timeout = CliFailedError(f"全体の点検が終わりませんでした: {wait_limits.describe('mdmark.commit_check')}")
         # 全体の上限を過ぎた: 始めない
         if remaining <= 0:
-            return CliFailedError(f"全体の点検が終わりませんでした: {wait_limits.describe('mdmark.commit_check')}")
+            return total_timeout
         try:
             return check(
                 cli,
                 [*args, "--config", _CONFIG_FILE],
                 cwd=folder,
-                timeout_sec=min(wait_limits.sec(name), remaining),
+                timeout_sec=min(limit, remaining),
                 stdin=stdin,
             )
         except CliFailedError as error:
-            # 1 回の上限を過ぎた: 上限を変えるキーを添える
-            if isinstance(error.__cause__, subprocess.TimeoutExpired):
-                return CliFailedError(f"{error}（設定のキー: {name}.timeout_sec）")
-            return error
+            # 時間切れではない: 理由をそのまま返却する
+            if not isinstance(error.__cause__, subprocess.TimeoutExpired):
+                return error
+            # 全体の残りが 1 回の上限より短かった: 全体の上限のキーを案内する
+            if remaining < limit:
+                return total_timeout
+            # 1 回の上限を過ぎた: 1 回の上限のキーを案内する
+            return CliFailedError(f"{error}（設定のキー: {name}.timeout_sec）")
 
     with ThreadPoolExecutor(1) as include_pool, ThreadPoolExecutor(BODY_CHECK_WORKERS) as text_pool:
         include_future = include_pool.submit(run, [], "mdmark.include_check")

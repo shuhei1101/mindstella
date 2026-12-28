@@ -34,7 +34,13 @@ import preview_hooks
 import state
 import wait_limits
 from build_gate import BuildGate
-from builder import PREVIEW_DIR, add_file_paths, prepare_mdmark_ref, read_records
+from builder import (
+    PREVIEW_DIR,
+    add_file_paths,
+    is_mdmark_ref_settled,
+    prepare_mdmark_ref,
+    read_records,
+)
 from change_detection import ChangeDetector, detector_of
 from claude_input import InputTargets, Session
 from claude_md import ClaudeMdWatch, claude_md_finder, claude_md_record, with_git_tracked
@@ -364,7 +370,7 @@ class RecordsCache:
             built = _CachedRecords(
                 body=body, gzip_body=gzip.compress(body, GZIP_LEVEL), etag=f'{_WEAK_ETAG_PREFIX}"{digest}"'
             )
-        # 保持しないと返した応答（配信元につながらなかった外部の資料を含む）: 次の要求で作り直させる
+        # 保持しないと返した応答（配信元につながらなかった外部の資料か、確定していない mdmark の ref を含む）: 次の要求で作り直させる
         if not cacheable:
             return built
         with self._guard:
@@ -1714,7 +1720,8 @@ def records_response(
             cache=context.external_cache,
             fetch=_fetch,
         )
-        return data, cacheable
+        # mdmark の問い合わせの終了を待たずに返却した ref を含む応答も保持させず、次の取得で新しいバージョンにする
+        return data, cacheable and is_mdmark_ref_settled(data)
 
     try:
         cached = context.records_cache.get_or_build(
