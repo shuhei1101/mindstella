@@ -1,0 +1,7 @@
+confirmations:
+  - topic: セッションの再起動の途中に停止を依頼された場合、拒否してよいか
+    decision: 409 で拒否し、aituber が再起動の完了を待ってから停止を依頼する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: fe4085129
+    thread: https://github.com/shuhei1101/mindstella/pull/1112#discussion_r5073949212
