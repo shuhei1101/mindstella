@@ -4664,7 +4664,7 @@ def _force_on_lock(
     ctx: SessionsContext, _clock: FakeClock, monkeypatch: pytest.MonkeyPatch, forced: threading.Event
 ) -> None:
     """上限を過ぎた後、ワークスペースごとの鍵を取る時点で、強制の停止の合図を立てる。"""
-    monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "0")
+    set_waits(monkeypatch, {"session.response": 0.0})
     for_workspace = ctx.locks.for_workspace
 
     def _for_workspace(workspace_id: str) -> threading.Lock:
