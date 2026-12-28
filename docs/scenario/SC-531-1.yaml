@@ -853,6 +853,46 @@ scenarios:
   - W1 のセッションが起動中で、受けた入力が最初の入力の 1 回のみである
   - W2 のセッションが停止済みで、受けた入力が終了のコマンドの 1 回のみである
   test: test_normal_when_created_while_another_stops
+- name: 異常シナリオ（止めた後の作成に失敗し、再度作成する）
+  setup:
+  - name: Mock
+    description: Claude Code のセッション（起動の引数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録する。1 回目は貸せるアカウントが無いエラーで終わり、2 回目は空いたアカウントを貸す）
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 正常シナリオで作ったワークスペースで、MindStella のセッションを外部のアプリが止め、状態に停止済みと Claude Code の `session_id` が残っている
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant MGR as セッションの管理
+      participant CB as claude-balancer
+      participant CC as MindStella のセッション
+
+      APP->>API: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
+      API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>CB: tmux のペインの中で claude-balancer exec を起動する
+      CB-->>MGR: 空いたアカウントが無い
+      MGR->>MGR: tmux のペインを閉じ、状態を作成の前の記録へ戻す
+      API-->>APP: 空いたアカウントが無いエラー
+      APP->>API: MindStella のセッションの作成を再度依頼する（POST /workspaces/{id}/sessions）
+      API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>CB: exec を起動する（claude --resume {前の session_id}）
+      CB->>CC: 前の会話を引き継いで起動する
+      CC->>MGR: SessionStart（resume）で登録する
+      API-->>APP: MindStella のセッションの ID・画面の URL・起動したアカウント
+    ```
+
+    <!-- /map -->
+  expected:
+  - 1 回目の作成の後、tmux のペインが残っておらず、状態が作成の前と同じ停止済みの記録（前の Claude Code の `session_id` を含む）である
+  - 外部のアプリが、1 回目の作成で空いたアカウントが無いエラーを受け取っている
+  - 2 回目の作成で、Mock の claude-balancer が受けた引数に `--resume` と前の Claude Code の `session_id` がある
+  - 2 回目の作成の後、MindStella のセッションが起動中である
+  test: test_error_when_recreated_after_failure
 lead: 外部のアプリがフォルダ・進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、続けて MindStella のセッションの作成を依頼し、MindStella のセッションの準備ができてから画面の URL と MindStella のセッションの ID を受け取る単一ユースケース。
 issue: 516
 primary_actor: 外部のアプリ（aituber など）
@@ -867,7 +907,7 @@ preconditions:
 - 指定するフォルダが、設定で許可するフォルダの下にある
 - 進め方の文書の配信元の `scope.read` が、ワークスペースを作るフォルダを含む
 success_guarantee: ワークスペースの記録があり、その設定に進め方の文書が、状態のフォルダに追加の MCP・プラグインが記録され、ワークスペースが project-index の配信元に登録され、状態のフォルダのワークスペースの ID の一覧にある。MindStella のセッションが tmux で起動して準備ができ、外部のアプリが画面の URL と MindStella のセッションの ID を受け取っている。
-minimal_guarantee: ワークスペースの作成に失敗したときは、記録も配信元の行も状態のフォルダの記録も作らずに失敗の理由を返却する。MindStella のセッションの作成に失敗したときは、起動したプロセスを止め、ワークスペースは開いたまま残し、失敗の理由を返却する。外部のアプリは MindStella のセッションの作成だけを再依頼できる。アカウントを指定したときは、指定と違うアカウントで起動しない。同じ ID の記録が別のフォルダに残っているときは、配信元の行を移し替えない。
+minimal_guarantee: ワークスペースの作成に失敗したときは、記録も配信元の行も状態のフォルダの記録も作らずに失敗の理由を返却する。MindStella のセッションの作成に失敗したときは、起動したプロセスを止め、ワークスペースは開いたまま残し、失敗の理由を返却する。止めた後・落ちた後の MindStella のセッションの記録があれば、作成を依頼する前の記録を残し、次の作成で前の会話を引き継げるようにする。外部のアプリは MindStella のセッションの作成だけを再依頼できる。アカウントを指定したときは、指定と違うアカウントで起動しない。同じ ID の記録が別のフォルダに残っているときは、配信元の行を移し替えない。
 frequency: 外部のアプリが活動（台本作成など）を始めるたびに 1 回
 priority: 高
 refs:
