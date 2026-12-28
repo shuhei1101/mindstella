@@ -58,6 +58,12 @@ constants:
     usecase: 共通
     summary: 環境変数の名前ごとの既定の秒数。ホームの設定を参照できないスクリプトが使用する
     value: '`{"MINDSTELLA_SERVER_STATUS_TIMEOUT": 10.0, "MINDSTELLA_SERVER_START_TIMEOUT": 30.0, "MINDSTELLA_SERVER_STOP_TIMEOUT": 90.0, "MINDSTELLA_GIT_TIMEOUT": 10.0, "MINDSTELLA_PYTHON_PROBE_TIMEOUT": 30.0, "MINDSTELLA_HOOK_POST_TIMEOUT": 10.0, "MINDSTELLA_HOOK_RESUME_TIMEOUT": 10.0, "MINDSTELLA_HOOK_PROMPT_TIMEOUT": 10.0}`'
+  - name: SESSION_END_LIMIT_ENV
+    title: SessionEnd のフックの上限の環境変数
+    container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py
+    usecase: 共通
+    summary: Claude Code が SessionEnd のフックを打ち切るミリ秒数を延長する環境変数の名前
+    value: '`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`'
   - name: OVERRIDE_ENVS
     title: 上書きの環境変数
     container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py

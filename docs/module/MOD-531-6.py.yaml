@@ -192,6 +192,12 @@ functions:
         condition: '`[session-end]`、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` が `parametrize`: 無い / `20000`'
         mock: '`post`'
         expected: 0 を返却し、`post` の `timeout` が 1.0 / 10（`math.isclose`）
+      - name: test_main_when_session_end_timeout
+        case: 異常
+        summary: 終了の送信の時間切れの理由に、先に来た上限の環境変数を示す
+        condition: '`[session-end]`、`post` が `TimeoutError` を送出する。`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` が `parametrize`: 無い / `20000`'
+        mock: '`post`'
+        expected: 0 を返却し、標準エラーに `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` / `MINDSTELLA_HOOK_POST_TIMEOUT` がある
       - name: test_main_when_wait_invalid
         case: 異常
         summary: 待ちの上限の環境変数が誤っていれば、送信せずに 1 で終わる
@@ -201,7 +207,7 @@ functions:
         exception: 環境変数の値の誤り
     process: |-
       1. `MINDSTELLA_SESSION` が無ければ標準入力を読み捨てて 0 を返す
-      2. 出来事を送信する（`post`）。送れなければ標準エラーに 1 行書き、続ける
+      2. 出来事を送信する（`post`）。送れなければ標準エラーに 1 行書き、続ける。時間切れの理由には、上限の環境変数を示す（`session-end` で Claude Code の上限から求めた秒数の方が短い場合は `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`、それ以外は `MINDSTELLA_HOOK_POST_TIMEOUT`）
          - 応答の `child_claude` が真の場合、0 を返す
       3. SessionStart で `source` が `fork` でない場合
          - 再開の状況を引く（`resume`）。つながらない・200 でない・打ち切った場合、状況を `None` にして標準エラーに 1 行書く
