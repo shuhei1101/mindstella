@@ -1,0 +1,101 @@
+$ pytest tests/integration/server/test_create_session.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/ms1110-venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-restore-record-on-create-failure
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 18 items
+
+tests/integration/server/test_create_session.py::test_normal PASSED      [  5%]
+tests/integration/server/test_create_session.py::test_normal_when_no_balancer PASSED [ 11%]
+tests/integration/server/test_create_session.py::test_normal_when_account_specified PASSED [ 16%]
+tests/integration/server/test_create_session.py::test_error_when_session_exists PASSED [ 22%]
+tests/integration/server/test_create_session.py::test_error_when_workspace_closed PASSED [ 27%]
+tests/integration/server/test_create_session.py::test_error_when_no_account PASSED [ 33%]
+tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable PASSED [ 38%]
+tests/integration/server/test_create_session.py::test_error_when_launch_exits PASSED [ 44%]
+tests/integration/server/test_create_session.py::test_error_when_session_not_ready PASSED [ 50%]
+tests/integration/server/test_create_session.py::test_normal_with_kept_account PASSED [ 55%]
+tests/integration/server/test_create_session.py::test_error_when_claude_json_missing PASSED [ 61%]
+tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given PASSED [ 66%]
+tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing PASSED [ 72%]
+tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing PASSED [ 77%]
+tests/integration/server/test_create_session.py::test_normal_when_workspace_rule_linked PASSED [ 83%]
+tests/integration/server/test_create_session.py::test_normal_when_other_sessions_operated PASSED [ 88%]
+tests/integration/server/test_create_session.py::test_error_when_recreated_after_failure PASSED [ 94%]
+tests/integration/server/test_create_session.py::test_error_when_crashed_session_recreated PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd/popen-gw2'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-e86dfe2a-b5cd-447f-a687-f953d39a30cd'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:102
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699/popen-gw1'
+    warnings.warn(
+
+../../../../../.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95
+  /home/shuhei2441/.cache/ms1110-venv/lib/python3.12/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-6f7ac25f-892d-4f63-85c3-a560b74b3699'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 18 passed, 14 warnings in 49.50s =======================
+終了コード: 0
