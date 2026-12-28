@@ -100,11 +100,6 @@ class HomeView(Protocol):
         """mindstella のリポジトリの作業ツリーのパス（`~` を展開しない）。無ければ None。"""
         ...
 
-    @property
-    def git_timeout_sec(self) -> float:
-        """適用されている CLAUDE.md の Git の管理の判定の上限の秒数。"""
-        ...
-
     def query_url(self) -> str:
         """claude-balancer へ問い合わせる URL を返却する。"""
         ...
@@ -148,11 +143,6 @@ class PaneLocks(Protocol):
     @property
     def responses(self) -> ResponseTracker:
         """応答の途中の判定。"""
-        ...
-
-    @property
-    def paste_timeout(self) -> float:
-        """貼り付けの上限の秒数。"""
         ...
 
     def pane_lock(self, socket: str, pane: str) -> threading.Lock:

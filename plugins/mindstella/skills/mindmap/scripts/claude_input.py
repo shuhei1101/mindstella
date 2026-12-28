@@ -22,8 +22,8 @@ from typing import TYPE_CHECKING, Any, cast
 import claude_screen
 import input_records
 import state
+import wait_limits
 from errors import MindmapError
-from home_settings import DEFAULT_PASTE_TIMEOUT_SEC
 from inject_session import PROC_DIR, process_started_at
 from prompt_files import TURN_PROMPTS_FILE, join_prompts, load_prompts
 from response_state import ResponseTracker
@@ -71,12 +71,6 @@ def _notice_pattern() -> re.Pattern[str]:
 
 # 空白を除いた件数の行（件数は問わない）に全体が一致する正規表現
 NOTICE_LINE = _notice_pattern()
-
-# `send-keys Enter` を打ち切るまでの秒数（貼った後は、貼り付けの上限を過ぎていても送信する）
-ENTER_DEADLINE_SEC = 5.0
-
-# tmux の 3 つのコマンドを終えてから、届いたかの確認を打ち切るまでの秒数
-CONFIRM_DEADLINE_SEC = 5.0
 
 # 打ち切りで返却する理由（呼び出し側がプロセスの終了と区別する）
 TIMEOUT_REASON = "時間切れ"
@@ -177,7 +171,6 @@ class InputTargets:
         workspace_id: Callable[[Path], str] | None = None,
         restarter: Callable[[Path], bool] | None = None,
         waiter: Callable[[Path], bool] | None = None,
-        paste_timeout: float = DEFAULT_PASTE_TIMEOUT_SEC,
     ) -> None:
         """空の台帳と、台帳の鍵・ペインごとの入力の鍵・貼り付けの鍵を作る。
 
@@ -197,8 +190,6 @@ class InputTargets:
         self._pane_locks: dict[tuple[str, str], threading.Lock] = {}
         # (ソケット, ペイン) → MCP の再接続の鍵（同じペインへの再接続を同時に 1 件だけにする）
         self._reconnect_locks: dict[tuple[str, str], threading.Lock] = {}
-        # 貼り付けを打ち切るまでの秒数
-        self.paste_timeout: float = paste_timeout
         # 応答の途中の判定（停止・再起動・見回り・出来事の受け取りが同じものを参照する）
         self.responses: ResponseTracker = ResponseTracker()
         # MindStella のセッションの ID → 最後に確定した通知の時点の送信と、入力の前の会話の記録の大きさ
@@ -331,12 +322,11 @@ class InputTargets:
         on_entering: Callable[[dict[Path, int]], None] | None = None,
         on_enter_failed: Callable[[], None] | None = None,
     ) -> InputOutcome:
-        """宛先のペインの鍵・貼り付けの上限を指定して、入力する。"""
+        """宛先のペインの鍵を指定して、入力する。"""
         return enter_to_claude(
             target,
             plan,
             pane_lock=None if target is None else self.pane_lock(target.socket, target.pane),
-            paste_timeout=self.paste_timeout,
             accepts_notice=accepts_notice,
             on_judged=on_judged,
             on_entering=on_entering,
@@ -888,7 +878,7 @@ def paste_to_pane(
             timed_out = True
     # 貼れなかった: 確定せずに、残ったバッファを削除する
     if reason is not None:
-        _delete_buffer(target, name, timeout=ENTER_DEADLINE_SEC, run=run)
+        _delete_buffer(target, name, timeout=wait_limits.sec("claude_input.enter"), run=run)
         return reason
     if on_entering is not None:
         on_entering()
@@ -896,7 +886,7 @@ def paste_to_pane(
     reason = press_enter(target, run=run)
     # 貼り付けが終わったかが分からない: 確定と合わせた上限までに、残ったバッファを削除する
     if timed_out:
-        _delete_buffer(target, name, timeout=ENTER_DEADLINE_SEC - (clock() - started), run=run)
+        _delete_buffer(target, name, timeout=wait_limits.sec("claude_input.enter") - (clock() - started), run=run)
     return reason
 
 
@@ -942,7 +932,7 @@ def _call_before(
     except subprocess.TimeoutExpired:
         if raises_timeout:
             raise
-        return f"{name}: 時間内に終わらない"
+        return f"{name}: 時間切れ: {wait_limits.describe('claude_input.paste')}"
     except OSError as error:
         return f"{name}: {error}"
     return None if completed.returncode == 0 else f"{name}: 終了コード {completed.returncode}"
@@ -956,7 +946,7 @@ def press_enter(
     """ペインへ `Enter` を送信する。失敗の理由を返却する（成功なら None）。時間切れは、送信された可能性がある。"""
     command = ["tmux", "-S", target.socket, "send-keys", "-t", target.pane, "Enter"]
     try:
-        completed = run(command, timeout=ENTER_DEADLINE_SEC, check=False, capture_output=True)
+        completed = run(command, timeout=wait_limits.sec("claude_input.enter"), check=False, capture_output=True)
     except subprocess.TimeoutExpired:
         return TIMEOUT_REASON
     except OSError as error:
@@ -969,7 +959,6 @@ def enter_to_claude(
     plan: Callable[[], InputPlan | None],
     *,
     pane_lock: threading.Lock | None,
-    paste_timeout: float,
     accepts_notice: bool = True,
     on_judged: Callable[[BoxState], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
@@ -994,17 +983,18 @@ def enter_to_claude(
         # 鍵を待つ間に、入力しなくてよい状況に変わった
         if planned is None:
             return "skipped"
-        deadline = clock() + paste_timeout
+        deadline = clock() + wait_limits.sec("claude_input.paste")
         ended = is_session_alive(target, deadline=deadline, run=run, clock=clock, proc_dir=proc_dir)
         # 宛先のセッションが終わったか、確認できない: 別のプロセスへ貼らない
         if ended is not None:
             logger.warning(
-                "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）", ended
+                "宛先のセッションが終わったか確認できないため、Claude Code へ入力しません（%s）",
+                _with_limit(ended, "claude_input.paste"),
             )
             return "failed" if ended == TIMEOUT_REASON else "ended"
         screen = _input_screen(target, deadline=deadline, run=run, clock=clock)
         if isinstance(screen, str):
-            logger.warning("Claude Code へ入力できません（%s）", screen)
+            logger.warning("Claude Code へ入力できません（%s）", _with_limit(screen, "claude_input.paste"))
             return "failed"
         box = classify_input(screen, planned.record)
         # 通知でない文を、残っている通知と一緒に確定しない
@@ -1042,11 +1032,16 @@ def enter_to_claude(
             # 時間切れの Enter は、送信された可能性がある
             if entered and reason != TIMEOUT_REASON and on_enter_failed is not None:
                 on_enter_failed()
-            logger.warning("Claude Code へ入力できません（%s）", reason)
+            logger.warning("Claude Code へ入力できません（%s）", _with_limit(reason, "claude_input.enter" if entered else "claude_input.paste"))
             return "failed"
         # 届いたかは、利用者の記載によらない件数の行で判定する。残っていた通知の件数は、今回の件数と違うことがある
         expected = _NOTICE_PREFIX if box == "notice" else planned.text.partition("\n")[0]
         return _wait_delivery(target, sizes, expected, clock=clock, sleep=sleep)
+
+
+def _with_limit(reason: str, name: str) -> str:
+    """時間切れの理由に、上限の秒数と設定のキーを添える。"""
+    return f"{reason}: {wait_limits.describe(name)}" if reason == TIMEOUT_REASON else reason
 
 
 def _input_screen(
@@ -1079,16 +1074,17 @@ def _wait_delivery(
     """上限まで、会話の記録に入力が入ったかを確認する。"""
     # 新規の会話のフォルダが貼った後に作られても検出するため、毎回引き直す
     # 待った秒の合計も上限を越えないよう、待った秒を誤差なく合計して残りを出す
-    confirm_deadline = clock() + CONFIRM_DEADLINE_SEC
+    limit = wait_limits.sec("claude_input.confirm")
+    confirm_deadline = clock() + limit
     waited: list[float] = []
     while True:
         if find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=text):
             return "delivered"
-        remaining = min(confirm_deadline - clock(), CONFIRM_DEADLINE_SEC - math.fsum(waited))
+        remaining = min(confirm_deadline - clock(), limit - math.fsum(waited))
         if remaining <= 0:
             break
         wait = min(DELIVERY_POLL_SEC, remaining)
         sleep(wait)
         waited.append(wait)
-    logger.warning("Claude Code の会話の記録に入力が入りません（%s 秒）", CONFIRM_DEADLINE_SEC)
+    logger.warning("Claude Code の会話の記録に入力が入りません（%s）", wait_limits.describe("claude_input.confirm"))
     return "unconfirmed"

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+import subprocess
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, assert_never
 
+import wait_limits
 from checker import include_markers, is_markdown_path, is_sole_marker_line, resolve_include
 from kinds import KINDS, SETTINGS_FILE, id_number, kind_of_id, workspace_path
 from mdmark_cli import (
@@ -44,15 +46,6 @@ if TYPE_CHECKING:
     from store import Workspace
 
 _logger = logging.getLogger(__name__)
-
-# `check --text` の 1 回を待つ秒数（1,000 回の実測の p99.9 0.76 秒 + 余裕 50% を切り上げ）
-BODY_CHECK_TIMEOUT_SEC = 2
-
-# `check --config` の 1 回を待つ秒数（245 件の本文の実測 約 2 秒を元に決めた値）
-INCLUDE_CHECK_TIMEOUT_SEC = 4
-
-# mdmark の点検を始めてから全て終わるまでを待つ秒数（216 件の本文の実測 19.72 秒 + 余裕 50% を切り上げ）
-BODY_CHECK_TOTAL_TIMEOUT_SEC = 30
 
 # `check --text` を同時に実行する件数
 BODY_CHECK_WORKERS = 4
@@ -471,29 +464,32 @@ def _run_checks(
     monotonic: Callable[[], float],
 ) -> tuple[list[list[CliIssue] | CliFailedError], list[CliIssue] | CliFailedError]:
     """本文ごとの `check --text` と、1 回の `check --config` を同時に実行し、報告された行か失敗を返却する。"""
-    deadline = monotonic() + BODY_CHECK_TOTAL_TIMEOUT_SEC
+    deadline = monotonic() + wait_limits.sec("mdmark.commit_check")
 
-    def run(args: Sequence[str], limit: float, stdin: str = "") -> list[CliIssue] | CliFailedError:
-        """1 回の上限と全体の残りの短い方で `check` を実行する。"""
+    def run(args: Sequence[str], name: str, stdin: str = "") -> list[CliIssue] | CliFailedError:
+        """`name` の 1 回の上限と全体の残りの短い方で `check` を実行する。"""
         remaining = deadline - monotonic()
         # 全体の上限を過ぎた: 始めない
         if remaining <= 0:
-            return CliFailedError(f"全体の点検が {BODY_CHECK_TOTAL_TIMEOUT_SEC} 秒で終わりませんでした")
+            return CliFailedError(f"全体の点検が終わりませんでした: {wait_limits.describe('mdmark.commit_check')}")
         try:
             return check(
                 cli,
                 [*args, "--config", _CONFIG_FILE],
                 cwd=folder,
-                timeout_sec=min(limit, remaining),
+                timeout_sec=min(wait_limits.sec(name), remaining),
                 stdin=stdin,
             )
         except CliFailedError as error:
+            # 1 回の上限を過ぎた: 上限を変えるキーを添える
+            if isinstance(error.__cause__, subprocess.TimeoutExpired):
+                return CliFailedError(f"{error}（設定のキー: {name}.timeout_sec）")
             return error
 
     with ThreadPoolExecutor(1) as include_pool, ThreadPoolExecutor(BODY_CHECK_WORKERS) as text_pool:
-        include_future = include_pool.submit(run, [], INCLUDE_CHECK_TIMEOUT_SEC)
+        include_future = include_pool.submit(run, [], "mdmark.include_check")
         text_futures = [
-            text_pool.submit(run, ["--text", "-"], BODY_CHECK_TIMEOUT_SEC, body.files[body.path] or "")
+            text_pool.submit(run, ["--text", "-"], "mdmark.text_check", body.files[body.path] or "")
             for body in bodies
         ]
         return [future.result() for future in text_futures], include_future.result()

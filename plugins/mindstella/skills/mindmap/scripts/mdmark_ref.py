@@ -16,6 +16,8 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
+import wait_limits
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -49,20 +51,8 @@ MDMARK_LATEST = "latest"
 # （npm registry の上限が非公開のため、GitHub の API に問い合わせていたときの値を保ち、develop の新規ビルドを読み込むまでの遅れを変えない）
 REF_HOLD_SEC = 150
 
-# 1 回の問い合わせで接続を待つ秒数（npm registry を 1,000 回測った接続の p99.9 0.056 秒 + 余裕 50% を秒に切り上げ）
-CONNECT_TIMEOUT_SEC = 1
-
-# 接続した後、応答を読み込み終えるまでの 1 回の読み取りを待つ秒数（同じ実測の読み取りの p99.9 0.091 秒 + 余裕 50% を秒に切り上げ）
-READ_TIMEOUT_SEC = 1
-
 # 問い合わせたバージョンの配布物を jsDelivr が配るかを確認する基点（確認するたびに読み込む。結合テストは偽のサーバーに差し替える）
 JSDELIVR_BASE_URL = "https://cdn.jsdelivr.net"
-
-# jsDelivr の確認で接続を待つ秒数（Range の GET を 1,000 回測った接続の p99.9 0.038 秒 + 余裕 50% を秒に切り上げ）
-DIST_CONNECT_TIMEOUT_SEC = 1
-
-# jsDelivr の確認で、接続した後に応答の頭を読み込み終えるまでを待つ秒数（同じ実測の読み取りの p99.9 1.30 秒 + 余裕 50%）
-DIST_READ_TIMEOUT_SEC = 2
 
 # jsDelivr が配布物を配っていることを示すステータス
 _SERVED_STATUSES = (HTTPStatus.OK, HTTPStatus.PARTIAL_CONTENT)
@@ -85,7 +75,7 @@ class RefLookupError(Exception):
 class MdmarkRefResolver:
     """設定の mdmark のバージョンを ref に解決し、`latest` の問い合わせの結果を `REF_HOLD_SEC` 保持する。
 
-    配信の要求ごとのスレッドから呼ばれるので、問い合わせと保持をロックで守る。
+    問い合わせは別のスレッドで続け、呼び出しは結果を上限まで待つ。配信の要求ごとのスレッドから呼ばれるので、保持をロックで守る。
     """
 
     def __init__(
@@ -104,10 +94,13 @@ class MdmarkRefResolver:
         self._held_ref: str | None = None
         # 保持の期限（monotonic の値）。この時刻より前は問い合わせない
         self._held_until = 0.0
+        # 実行中の問い合わせの終了を知らせる合図（無ければ None）と、待たずに返却したことを記録したか
+        self._running: threading.Event | None = None
+        self._is_late_reported = False
         self._lock = threading.Lock()
 
-    def resolve(self, version: str | None) -> str:
-        """設定の mdmark のバージョンを ref にする。"""
+    def resolve(self, version: str | None, *, wait_for_result: bool = False) -> str:
+        """設定の mdmark のバージョンを ref にする。`wait_for_result` が真なら、問い合わせの終了まで待つ。"""
         # 受け付けるタグを指定している: 問い合わせずに v を除いたバージョンにする
         if version is not None and version != MDMARK_LATEST:
             if is_supported_tag(version):
@@ -115,48 +108,77 @@ class MdmarkRefResolver:
             # 受け付けないタグ: latest と同じく develop のバージョンにする
             _logger.warning("mdmark の %s は受け付けないタグのため、develop のバージョンを使います", version)
         with self._lock:
-            now = self._monotonic()
             # 保持している間: 前の結果（問い合わせられなかったときは前のバージョンか develop）を返却する
-            if now < self._held_until:
+            if self._monotonic() < self._held_until:
                 return self._held_ref or MDMARK_DEVELOP_TAG
+            running = self._running
+            # 実行中の問い合わせが無い: 別のスレッドで始める
+            if running is None:
+                running = threading.Event()
+                self._running = running
+                self._is_late_reported = False
+                threading.Thread(
+                    target=self._lookup, args=(running,), name="mindstella-mdmark-ref", daemon=True
+                ).start()
+        finished = running.wait(None if wait_for_result else wait_limits.sec("mdmark.version_wait"))
+        with self._lock:
+            ref = self._held_ref or MDMARK_DEVELOP_TAG
+            # 上限までに終わらない: 問い合わせを続けたまま、前のバージョンか develop を使用する
+            if not finished and not self._is_late_reported:
+                self._is_late_reported = True
+                _logger.warning(
+                    "mdmark の ref の問い合わせが終わらないため %s を使います（%s）",
+                    ref,
+                    wait_limits.describe("mdmark.version_wait"),
+                )
+            return ref
+
+    def _lookup(self, finished: threading.Event) -> None:
+        """develop のバージョンを問い合わせて配布を確認し、結果と保持の期限を記録して、待っている呼び出しへ知らせる。"""
+        try:
             try:
                 fetched = self._fetch()
                 # 保持しているバージョンと違う: jsDelivr が配ることを確認してから切り替える
                 if fetched != self._held_ref:
                     self._check(fetched)
             except RefLookupError as error:
-                # 問い合わせられない: 失敗も保持し、上限を超えた応答が示した時刻が遅ければその時刻まで問い合わせない
-                _logger.warning(
-                    "mdmark の ref を問い合わせられないため %s を使います: %s",
-                    self._held_ref or MDMARK_DEVELOP_TAG,
-                    error.reason,
-                )
-                held_until = now + REF_HOLD_SEC
-                if error.retry_at is not None:
-                    held_until = max(held_until, now + (error.retry_at - self._wall()))
-                self._held_until = held_until
-                return self._held_ref or MDMARK_DEVELOP_TAG
-            self._held_ref = fetched
-            self._held_until = now + REF_HOLD_SEC
-            return fetched
+                self._hold_failure(error)
+            else:
+                with self._lock:
+                    self._held_ref = fetched
+                    self._held_until = self._monotonic() + REF_HOLD_SEC
+        finally:
+            with self._lock:
+                self._running = None
+            finished.set()
+
+    def _hold_failure(self, error: RefLookupError) -> None:
+        """問い合わせられなかったことを保持する。上限を超えた応答が示した時刻が遅ければ、その時刻まで問い合わせない。"""
+        with self._lock:
+            _logger.warning(
+                "mdmark の ref を問い合わせられないため %s を使います: %s",
+                self._held_ref or MDMARK_DEVELOP_TAG,
+                error.reason,
+            )
+            now = self._monotonic()
+            held_until = now + REF_HOLD_SEC
+            if error.retry_at is not None:
+                held_until = max(held_until, now + (error.retry_at - self._wall()))
+            self._held_until = held_until
 
 
-def _connect(base_url: str, connect_timeout: float, read_timeout: float) -> tuple[
-    http.client.HTTPConnection, str
-]:
-    """基点の URL に接続し、読み取りの待ちを短くした接続と、基点のパス（末尾の `/` を除く）を返却する。"""
+def _connect(base_url: str, timeout: float) -> tuple[http.client.HTTPConnection, str]:
+    """基点の URL に接続し、接続と 1 回の読み取りをそれぞれ timeout 秒まで待つ接続と、基点のパス（末尾の `/` を除く）を返却する。"""
     parts = urlsplit(base_url)
     connection_class = (
         http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
     )
-    connection = connection_class(parts.netloc, timeout=connect_timeout)
+    connection = connection_class(parts.netloc, timeout=timeout)
     try:
         connection.connect()
     except BaseException:
         connection.close()
         raise
-    if connection.sock is not None:
-        connection.sock.settimeout(read_timeout)
     return connection, parts.path.rstrip("/")
 
 
@@ -165,7 +187,7 @@ def fetch_develop_version() -> str:
     connection: http.client.HTTPConnection | None = None
     try:
         connection, base_path = _connect(
-            NPM_REGISTRY_BASE_URL, CONNECT_TIMEOUT_SEC, READ_TIMEOUT_SEC
+            NPM_REGISTRY_BASE_URL, wait_limits.sec("npm_registry.request")
         )
         connection.request(
             "GET",
@@ -186,8 +208,7 @@ def fetch_develop_version() -> str:
             raise RefLookupError(msg, retry_at=None)
         return _develop_version_of(body)
     except (OSError, http.client.HTTPException) as error:
-        msg = f"{type(error).__name__}: {error}"
-        raise RefLookupError(msg, retry_at=None) from error
+        raise RefLookupError(_failure_text(error, "npm_registry.request"), retry_at=None) from error
     finally:
         if connection is not None:
             connection.close()
@@ -259,7 +280,7 @@ def check_dist_served(ref: str) -> None:
     connection: http.client.HTTPConnection | None = None
     try:
         connection, base_path = _connect(
-            JSDELIVR_BASE_URL, DIST_CONNECT_TIMEOUT_SEC, DIST_READ_TIMEOUT_SEC
+            JSDELIVR_BASE_URL, wait_limits.sec("jsdelivr.request")
         )
         connection.request(
             "GET",
@@ -272,11 +293,15 @@ def check_dist_served(ref: str) -> None:
             msg = f"jsDelivr が配らない: HTTP {status}"
             raise RefLookupError(msg, retry_at=None)
     except (OSError, http.client.HTTPException) as error:
-        msg = f"{type(error).__name__}: {error}"
-        raise RefLookupError(msg, retry_at=None) from error
+        raise RefLookupError(_failure_text(error, "jsdelivr.request"), retry_at=None) from error
     finally:
         if connection is not None:
             connection.close()
+
+
+def _failure_text(error: BaseException, name: str) -> str:
+    """通信の失敗の種類と理由を返却する。時間切れなら、上限の秒数と設定のキーを添える。"""
+    return f"{type(error).__name__}: {wait_limits.failure_reason(error, wait_limits.describe(name))}"
 
 
 def _retry_at(retry_after: str | None) -> float | None:
@@ -294,10 +319,19 @@ _resolver_lock = threading.Lock()
 
 def resolve_ref(version: str | None) -> str:
     """常駐サーバーに 1 つの解決器で、設定の mdmark のバージョンを ref にする（配信と配る書き出しが同じ保持を使用する）。"""
+    return _shared_resolver().resolve(version)
+
+
+def resolve_ref_for_export(version: str | None) -> str:
+    """`resolve_ref` と同じ解決器で、問い合わせの終了まで待って ref にする。"""
+    return _shared_resolver().resolve(version, wait_for_result=True)
+
+
+def _shared_resolver() -> MdmarkRefResolver:
+    """常駐サーバーに 1 つの解決器を返却する。"""
     global _resolver
     with _resolver_lock:
         # 解決器が無い: 作る時点のモジュールの fetch_develop_version・check_dist_served を指定して作る
         if _resolver is None:
             _resolver = MdmarkRefResolver(fetch=fetch_develop_version, check=check_dist_served)
-        resolver = _resolver
-    return resolver.resolve(version)
+        return _resolver

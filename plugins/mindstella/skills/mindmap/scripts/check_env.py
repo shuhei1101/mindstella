@@ -17,8 +17,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 # 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
+import wait_limits
+
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from typing import TypeGuard
 
 # Python のバージョンの下限
@@ -33,8 +35,8 @@ REQUIREMENTS = {
     "Jinja2": "3.1",
 }
 
-# 仮想環境の Python にバージョンを尋ねるときに待つ秒数の上限
-_PROBE_TIMEOUT_SEC = 30
+# 仮想環境の Python にバージョンを尋ねるときに待つ上限の環境変数
+_PROBE_TIMEOUT_ENV = "MINDSTELLA_PYTHON_PROBE_TIMEOUT"
 
 # 仮想環境の Python に `-c` で引き渡すコード。バージョンと配布名ごとのバージョン（無ければ null）を JSON で出す
 PROBE_SCRIPT = "\n".join(
@@ -130,8 +132,11 @@ def build_install_command(
 def probe_venv(
     python_path: Path,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    *,
+    environ: Mapping[str, str] = os.environ,
 ) -> dict[str, object] | None:
     """仮想環境の Python を子プロセスで起動し、バージョンとライブラリのバージョンを受け取る。"""
+    timeout = wait_limits.env_sec(environ, _PROBE_TIMEOUT_ENV)
     try:
         # 配列のまま引き渡して、シェルを通さない
         completed = run(
@@ -139,11 +144,16 @@ def probe_venv(
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=_PROBE_TIMEOUT_SEC,
+            timeout=timeout,
             check=False,
         )
+    except subprocess.TimeoutExpired:
+        # 時間内に終わらない: 依存の不足と見分けられるよう、理由を示す
+        limit = wait_limits.describe_env(timeout, _PROBE_TIMEOUT_ENV)
+        print(f"[mindstella] 仮想環境の Python が応答しません: 時間切れ: {limit}", file=sys.stderr)
+        return None
     except (OSError, subprocess.SubprocessError):
-        # 起動できない・時間内に終わらない: バージョンを引けない
+        # 起動できない: バージョンを引けない
         return None
     if completed.returncode != 0:
         return None
@@ -259,6 +269,10 @@ def main(argv: list[str] | None = None) -> int:
     except (VenvNotFoundError, PythonVersionError, DependencyMissingError) as error:
         # 足りない: 結果（足りないものと入れるコマンド）を同じ構造で出して 1
         print(json.dumps(error.report, ensure_ascii=False))
+        return 1
+    except wait_limits.WaitLimitError as error:
+        # 待ちの上限の環境変数が誤っている
+        print(f"[mindstella] {error}", file=sys.stderr)
         return 1
     print(json.dumps(report, ensure_ascii=False))
     return 0

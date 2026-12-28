@@ -18,6 +18,7 @@ from http import HTTPStatus
 from http.client import HTTPResponse
 from typing import Literal
 
+import wait_limits
 from store import is_dict, is_list
 from transcriber import (
     TranscriberStoppedError,
@@ -33,12 +34,6 @@ PRESETS_PATH = "/web/glossary-presets"
 
 # 文字起こしのジョブのパス（`/{job_id}` を追加すると状態の読み取り）
 JOBS_PATH = "/web/transcriptions"
-
-# 1 回の要求を打ち切る秒数（非機能要件「文字起こしのサービスの応答の上限」）
-REQUEST_TIMEOUT_SEC = 66.0
-
-# state・progress が変わらないまま待てる秒数（非機能要件「文字起こしの待ちの上限」）
-WAIT_LIMIT_SEC = 120.0
 
 # 状態を取りに行く間隔（非機能要件「文字起こしの状態を取りに行く間隔」）
 POLL_INTERVAL_SEC = 1.0
@@ -176,8 +171,8 @@ class VoicePasteTranscriber:
                     last_seen = seen
                     last_progress_at = self.clock()
                     continue
-            if self.clock() - last_progress_at > WAIT_LIMIT_SEC:
-                _logger.warning("文字起こしに失敗した: ジョブ %s が %s 秒進まない", job_id, WAIT_LIMIT_SEC)
+            if self.clock() - last_progress_at > wait_limits.sec("transcriber.progress"):
+                _logger.warning("文字起こしに失敗した: ジョブ %s が進まない（%s）", job_id, wait_limits.describe("transcriber.progress"))
                 msg = f"ジョブ {job_id} が進みません"
                 raise TranscriptionTimeoutError(msg)
 
@@ -189,12 +184,12 @@ class VoicePasteTranscriber:
         body: bytes | None = None,
         content_type: str | None = None,
     ) -> tuple[int, object]:
-        """1 回の要求を REQUEST_TIMEOUT_SEC で送信し、ステータスと本文の JSON（読み込めなければ None）を返却する。"""
+        """1 回の要求を `transcriber.request` の上限で送信し、ステータスと本文の JSON（読み込めなければ None）を返却する。"""
         headers = {} if content_type is None else {"Content-Type": content_type}
         # Origin を付けない（voice-paste は Origin の無い要求だけを受ける）
         request = urllib.request.Request(f"{self.base_url}{path}", data=body, method=method, headers=headers)
         try:
-            with self.opener(request, timeout=REQUEST_TIMEOUT_SEC) as response:
+            with self.opener(request, timeout=wait_limits.sec("transcriber.request")) as response:
                 status = response.status
                 raw = response.read()
         except urllib.error.HTTPError as error:

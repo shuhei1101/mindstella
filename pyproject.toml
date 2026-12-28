@@ -174,7 +174,6 @@ root_packages = [
     "prompt_files",
     "read_point",
     "readme",
-    "reconnect_limits",
     "record_types",
     "reflection_restart",
     "register",
@@ -205,6 +204,7 @@ root_packages = [
     "usage_watch",
     "versions",
     "voice_paste",
+    "wait_limits",
     "workspace_id",
     "workspaces",
     "yaml_cache",
@@ -228,5 +228,5 @@ layers = [
     "kinds : errors : record_types : server_context : tag_text : workspace_rule : readme : workspace_id : tool_inputs",
     "claude_md_imports | register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body | claude_screen",
     "build_gate | check_env | inject_session | files_serve | markdown_code | response_state | server_log | single_flight | stop_after_response | yaml_cache",
-    "ports | reconnect_limits",
+    "ports | wait_limits",
 ]

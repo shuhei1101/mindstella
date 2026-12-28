@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 import libraryRows from "../../../../plugins/mindstella/skills/mindmap/preview/libraries.json";
+import { describeWaitLimit, onWaitLimitsChange, waitLimitMs } from "@/shared/core/wait-limits";
 
 /** jsDelivr の npm の mdmark の `dist/` の URL の形式（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`） */
 export const MDMARK_CDN_BASE = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist";
@@ -72,9 +73,6 @@ type LibraryStatus = "loading" | "ready" | "failed";
 
 /** hook が返却する状態 */
 export type LibraryState = { status: LibraryStatus; library: unknown };
-
-/** 1 つのライブラリの読み込みを始めてから、失敗にするまでのミリ秒（非機能要件『描画のライブラリの読み込みを待つ上限』） */
-const LIBRARY_LOAD_TIMEOUT_MS = 20_000;
 
 const loading = new Map<LibraryName, Promise<unknown>>();
 /** 読み込みを始めた時刻（`performance.now()` の値） */
@@ -166,25 +164,35 @@ const loadMdmark = async (): Promise<unknown> => {
   return await importModule(js);
 };
 
-/** 上限を過ぎたら拒否する。上限の後に届いた結果は捨てる */
-const withTimeout = async (promise: Promise<unknown>): Promise<unknown> => {
+/** 始めてから上限を過ぎたら拒否する。待つ間に上限が変わったら、始めた時刻から残り時間を計算し直す。上限の後に届いた結果は捨てる */
+const withTimeout = async ({ name, promise }: { name: LibraryName; promise: Promise<unknown> }): Promise<unknown> => {
+  const started = performance.now();
   let timer: number | undefined;
+  let stop: (() => void) | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = window.setTimeout(() => {
-      reject(new Error(`${String(LIBRARY_LOAD_TIMEOUT_MS)} ミリ秒を過ぎても読み込みが終わりません`));
-    }, LIBRARY_LOAD_TIMEOUT_MS);
+    const arm = (): void => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const message = `${name} の読み込みが終わりません。時間切れ: ${describeWaitLimit("library_sec")}`;
+        console.warn(message);
+        reject(new Error(message));
+      }, Math.max(started + waitLimitMs("library_sec") - performance.now(), 0));
+    };
+    stop = onWaitLimitsChange(arm);
+    arm();
   });
   try {
     return await Promise.race([promise, timeout]);
   } finally {
     window.clearTimeout(timer);
+    stop?.();
   }
 };
 
 /** ライブラリの読み込みを始める。配る書き出しは通信を待たないため、上限を適用しない */
 const startLoading = (name: LibraryName): Promise<unknown> => {
   const promise = name === "mdmark" ? loadMdmark() : loadScript(name);
-  return document.getElementById(MDMARK_EMBEDDED_ID) === null ? withTimeout(promise) : promise;
+  return document.getElementById(MDMARK_EMBEDDED_ID) === null ? withTimeout({ name, promise }) : promise;
 };
 
 /** 1 つのライブラリを 1 度だけ読み込み、結果を返却する。読み込めないか上限を過ぎたら、代わりを読み込まず null を返却する */

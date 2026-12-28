@@ -37,7 +37,12 @@ if TYPE_CHECKING:
     from http.client import HTTPResponse
     from typing import TypeGuard
 
+    # 状態を確認する関数（ポートと、キーワードの timeout を受ける）と、systemctl を呼ぶ関数（引数と、キーワードの timeout を受ける）
+    FetchFn = Callable[..., dict[str, object] | str | None]
+    SystemctlFn = Callable[..., int]
+
 import check_env
+import wait_limits
 from ports import MINDSTELLA_DEFAULT_PORT
 
 # 待ち受けているのが mindstella かを見分ける、状態の `name`（`server.py` の同じ名前の定数と合わせる）
@@ -46,11 +51,21 @@ SERVER_NAME = "mindstella"
 # 常駐サーバーの状態を読み込む GET のパス（`server.py` の同じ名前の定数と合わせる）
 STATUS_PATH = "/_admin/status"
 
-# 状態の GET 1 回を打ち切る秒数
-STATUS_TIMEOUT_SEC = 1.0
+# 待ちの上限の環境変数（状態の GET 1 回・起動してから待ち受けるまで・常駐サーバーの停止・git 1 回・仮想環境の確認）
+_STATUS_TIMEOUT_ENV = "MINDSTELLA_SERVER_STATUS_TIMEOUT"
+_START_TIMEOUT_ENV = "MINDSTELLA_SERVER_START_TIMEOUT"
+_STOP_TIMEOUT_ENV = "MINDSTELLA_SERVER_STOP_TIMEOUT"
+_GIT_TIMEOUT_ENV = "MINDSTELLA_GIT_TIMEOUT"
+_CHECKED_ENVS = (
+    _STATUS_TIMEOUT_ENV,
+    _START_TIMEOUT_ENV,
+    _STOP_TIMEOUT_ENV,
+    _GIT_TIMEOUT_ENV,
+    "MINDSTELLA_PYTHON_PROBE_TIMEOUT",
+)
 
-# 起動してから待ち受けるまで待つ秒数
-START_TIMEOUT_SEC = 30.0
+# 停止の上限に対する、systemctl の終了を待つ時間の倍率（restart は、停止の上限まで停止を待つ）
+STOP_COMMAND_RATIO = 1.5
 
 # 起動を待つ間に状態を確認する間隔の秒数
 START_POLL_SEC = 0.2
@@ -59,7 +74,7 @@ START_POLL_SEC = 0.2
 LOCK_FILE_NAME = "server.lock"
 
 # ほかの起動・再起動が終わるのを待つ秒数
-LOCK_TIMEOUT_SEC = 285.0
+LOCK_TIMEOUT_SEC = 120.0
 
 # 起動のロックを試みる間隔の秒数
 LOCK_POLL_SEC = 0.2
@@ -118,6 +133,9 @@ PASS_ENV_NAMES = ("PATH", "TMUX_TMPDIR", "PROJECT_INDEX_PORT", "XDG_STATE_HOME")
 
 # 呼んだコマンドが見つからないときの終了コード（シェルと同じ）
 _COMMAND_NOT_FOUND = 127
+
+# systemctl が上限までに終わらないときの終了コード（シェルの timeout と同じ値）
+_COMMAND_TIMED_OUT = 124
 
 # ポートはつながるが mindstella の応答でないときの fetch_status の値
 PORT_IN_USE = "port_in_use"
@@ -198,9 +216,12 @@ class CommitCheckError(Exception):
 class ServerStartTimeoutError(Exception):
     """起動した常駐サーバーが、終わらないまま上限の秒数までに状態の GET へ応答しない。"""
 
-    def __init__(self) -> None:
-        """待った秒数の上限をメッセージにする。"""
-        super().__init__(f"常駐サーバーが {START_TIMEOUT_SEC:g} 秒以内に応答しません")
+    def __init__(self, timeout: float, *, is_cut_short: bool = False) -> None:
+        """待った秒数の上限をメッセージにし、全体の期限で打ち切ったかを持つ。"""
+        self.is_cut_short = is_cut_short
+        super().__init__(
+            f"常駐サーバーが応答しません。時間切れ: {wait_limits.describe_env(timeout, _START_TIMEOUT_ENV)}"
+        )
 
 
 class ServerLockTimeoutError(Exception):
@@ -295,8 +316,8 @@ def main(
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
-    fetch: Callable[[int], dict[str, object] | str | None] | None = None,
-    systemctl: Callable[[list[str]], int] | None = None,
+    fetch: FetchFn | None = None,
+    systemctl: SystemctlFn | None = None,
     git: Callable[[list[str], Path], subprocess.CompletedProcess[str]] | None = None,
     log_file: Path | None = None,
 ) -> int:
@@ -334,6 +355,8 @@ def main(
     if args.unit_watch is not None and (not args.restart or args.unit_watch < 0):
         parser.error("--unit-watch は 0 以上の秒数で、--restart と一緒に指定してください")
     env = os.environ if environ is None else environ
+    # フックは、Claude Code が打ち切る前に全ての待ちを終える
+    deadline = time.monotonic() + wait_limits.HOOK_TOTAL_SEC if args.hook else None
     read_status = fetch_status if fetch is None else fetch
     run = run_systemctl if systemctl is None else systemctl
     log_path = Path.home() / ".mindmap" / "server.log" if log_file is None else log_file
@@ -356,6 +379,14 @@ def main(
         """案内の行を出力先へ書き込む。"""
         for line in lines:
             print(line, file=out)
+
+    # 待ちの上限の環境変数を検証する（誤っていれば、既定値へ切り替えずに止める）
+    try:
+        for name in _CHECKED_ENVS:
+            wait_limits.env_sec(env, name)
+    except wait_limits.WaitLimitError as error:
+        say(f"{_ERROR_PREFIX}{error}")
+        return 1
 
     raw_port = env.get("MINDSTELLA_PORT") or ""
     port = _parse_port(raw_port)
@@ -387,7 +418,7 @@ def main(
         if isinstance(status, dict):
             say(*outdated_lines(status, PLUGIN_ROOT, env))
             return 0
-        timeout = LOCK_TIMEOUT_SEC if args.lock_timeout is None else args.lock_timeout
+        timeout = _until(deadline, LOCK_TIMEOUT_SEC if args.lock_timeout is None else args.lock_timeout)
         # ロックを待つ間に応答した常駐サーバーの状態
         ready: list[dict[str, object]] = []
 
@@ -416,9 +447,22 @@ def main(
                 fetch=read_status,
                 systemctl=run,
                 unit_watch=UNIT_WATCH_SEC if args.unit_watch is None else args.unit_watch,
+                deadline=deadline,
             )
-    except ServerLockTimeoutError as error:
-        say(f"{_ERROR_PREFIX}{error}", _RECONNECT_GUIDE if args.hook else _LOCKED_GUIDE)
+    except wait_limits.WaitLimitError as error:
+        # 既存のユニットに、誤った停止の上限が残っている
+        say(f"{_ERROR_PREFIX}{error}", _RESTART_GUIDE)
+        return 1
+    except (ServerLockTimeoutError, SystemctlError, SystemdUnavailableError, ServerStartTimeoutError) as error:
+        # フックの全体の上限を過ぎた: 会話の始まりを止めない
+        is_cut_short = isinstance(error, ServerStartTimeoutError) and error.is_cut_short
+        if is_cut_short or (deadline is not None and time.monotonic() >= deadline):
+            say(
+                f"{_ERROR_PREFIX}全体の上限の {wait_limits.HOOK_TOTAL_SEC:g} 秒を過ぎたため、"
+                f"常駐サーバーの起動を待たずに終えます。{_RECONNECT_GUIDE}"
+            )
+            return 0
+        say(*_timeout_lines(error, log_path, is_hook=args.hook))
         return failure
     except (
         check_env.VenvNotFoundError,
@@ -430,14 +474,8 @@ def main(
     except tuple(_FAILURE_GUIDES) as error:
         say(f"{_ERROR_PREFIX}{error}", *_FAILURE_GUIDES[type(error)])
         return failure
-    except SystemctlError as error:
-        say(f"{_ERROR_PREFIX}{error}", f"記録: {log_path}")
-        return failure
     except ServerExitedError as error:
         say(f"{_ERROR_PREFIX}{error}", *error.log_tail, f"記録: {log_path}")
-        return failure
-    except ServerStartTimeoutError as error:
-        say(f"{_ERROR_PREFIX}{error}", f"記録を確かめてください: {log_path}")
         return failure
     say(*lines)
     # フックが起動した: 会話の始まりにつなげなかったツールを、つなぎ直す案内を添える
@@ -451,9 +489,26 @@ _FAILURE_GUIDES: dict[type[Exception], tuple[str, ...]] = {
     PluginFolderInvalidError: (),
     ServerFileError: (),
     PortInUseError: (_PORT_GUIDE,),
-    SystemdUnavailableError: (_SYSTEMD_GUIDE,),
     UnitOverwrittenError: (_OVERWRITTEN_GUIDE,),
 }
+
+
+def _timeout_lines(error: Exception, log_path: Path, *, is_hook: bool) -> list[str]:
+    """待ちの途中で送出された失敗の、理由と案内の行を返却する。"""
+    if isinstance(error, ServerLockTimeoutError):
+        guide = _RECONNECT_GUIDE if is_hook else _LOCKED_GUIDE
+    elif isinstance(error, SystemdUnavailableError):
+        guide = _SYSTEMD_GUIDE
+    elif isinstance(error, SystemctlError):
+        guide = f"記録: {log_path}"
+    else:
+        guide = f"記録を確かめてください: {log_path}"
+    return [f"{_ERROR_PREFIX}{error}", guide]
+
+
+def _until(deadline: float | None, limit: float) -> float:
+    """待つ秒数を、期限までの残り時間に収める。期限が無ければそのまま返却する。"""
+    return limit if deadline is None else min(limit, max(deadline - time.monotonic(), 0.0))
 
 
 @contextlib.contextmanager
@@ -507,13 +562,15 @@ def launch_unit(
     plugin_dir: Path | None = None,
     environ: Mapping[str, str],
     log_file: Path,
-    fetch: Callable[[int], dict[str, object] | str | None] | None = None,
-    systemctl: Callable[[list[str]], int] | None = None,
+    fetch: FetchFn | None = None,
+    systemctl: SystemctlFn | None = None,
     unit_watch: float = UNIT_WATCH_SEC,
+    deadline: float | None = None,
 ) -> tuple[bool, list[str]]:
     """状態を再確認し、ユニットを書き込んで起動し、待ち受けるまで待つ。起動のロックを持って呼ぶ。起動したかと案内の行を返却する。
 
     起動の途中と、再起動で待ち受けた後の unit_watch 秒の間に書き換えられたユニットは、書き直す。
+    deadline（time.monotonic の値）を過ぎたら、全ての待ちを打ち切る。
     """
     read_status = fetch_status if fetch is None else fetch
     run = run_systemctl if systemctl is None else systemctl
@@ -531,15 +588,19 @@ def launch_unit(
     venv = (environ if unit is None else unit.env).get("MINDSTELLA_VENV")
     venv_dir = Path(venv).expanduser() if venv else check_env.default_venv_dir()
     report = check_env.run_check_env(venv_dir)
-    # systemd --user が使用できない: ユニットを書き込まずに止める
-    if run(["show-environment"]) != 0:
-        raise SystemdUnavailableError()
     env_lines = (
         caller_env_lines(environ, log_file)
         if unit is None
         else inherited_env_lines(unit, port, log_file)
     )
-    text = unit_text(str(report["python_path"]), root, env_lines, log_file, pinned=pinned)
+    # 停止の上限は、常駐サーバーがユニットから参照する値と同じにする
+    stop_timeout = wait_limits.env_sec(dict(map(_env_pair, env_lines)), _STOP_TIMEOUT_ENV)
+    # systemd --user が使用できない: ユニットを書き込まずに止める
+    if run(["show-environment"], timeout=_command_timeout(stop_timeout, deadline)) != 0:
+        raise SystemdUnavailableError()
+    text = unit_text(
+        str(report["python_path"]), root, env_lines, log_file, pinned=pinned, stop_timeout=stop_timeout
+    )
     restarts, rewrites = _start_with_repair(
         text,
         command="restart" if restart else "start",
@@ -550,6 +611,8 @@ def launch_unit(
         log_file=log_file,
         fetch=read_status,
         systemctl=run,
+        deadline=deadline,
+        stop_timeout=stop_timeout,
     )
     lines.append(
         f"{_MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if restart else '起動しました'}（ポート {port}）"
@@ -567,6 +630,11 @@ def launch_unit(
     return True, lines
 
 
+def _command_timeout(stop_timeout: float, deadline: float | None) -> float:
+    """systemctl の終了を待つ秒数を返却する。"""
+    return _until(deadline, stop_timeout * STOP_COMMAND_RATIO)
+
+
 def _start_with_repair(
     text: str,
     *,
@@ -575,19 +643,27 @@ def _start_with_repair(
     port: int,
     environ: Mapping[str, str],
     log_file: Path,
-    fetch: Callable[[int], dict[str, object] | str | None],
-    systemctl: Callable[[list[str]], int],
+    fetch: FetchFn,
+    systemctl: SystemctlFn,
+    deadline: float | None = None,
+    stop_timeout: float,
 ) -> tuple[int, int]:
     """ユニットを書き込んで起動し、書き換えられていれば上限まで修復する。修復で再起動した回数と、再起動せずに書き直した回数を返却する。"""
     restarts = 0
     rewrites = 0
-    _write_and_reload(text, environ, systemctl)
+    _write_and_reload(text, environ, systemctl, deadline=deadline, stop_timeout=stop_timeout)
     while True:
         # 待ち受けた状態か、起動できなかった理由
         outcome: dict[str, object] | Exception
         try:
             outcome = _start_and_wait(
-                command, port, log_file=log_file, fetch=fetch, systemctl=systemctl
+                command,
+                port,
+                log_file=log_file,
+                fetch=fetch,
+                systemctl=systemctl,
+                deadline=deadline,
+                stop_timeout=stop_timeout,
             )
         except (SystemctlError, ServerExitedError, ServerStartTimeoutError) as error:
             # 書き換えられたユニットが原因の可能性があるため、ユニットを確認してから送出する
@@ -604,6 +680,8 @@ def _start_with_repair(
                 environ=environ,
                 fetch=fetch,
                 systemctl=systemctl,
+                deadline=deadline,
+                stop_timeout=stop_timeout,
             )
             rewrites += count
             # 待ち受けたプロセスのまま、再確認を終えた
@@ -612,20 +690,25 @@ def _start_with_repair(
         # 修復の上限に届いた: 書き換えが続いている
         if restarts >= UNIT_REPAIR_LIMIT:
             raise UnitOverwrittenError(unit_path(environ), restarts)
-        _write_and_reload(text, environ, systemctl)
+        _write_and_reload(text, environ, systemctl, deadline=deadline, stop_timeout=stop_timeout)
         # 起動の回数の制限にかからないよう、数えた回数を戻す（失敗しても、続く再起動の結果で判定する）
-        systemctl(["reset-failed", UNIT_NAME])
+        systemctl(["reset-failed", UNIT_NAME], timeout=_command_timeout(stop_timeout, deadline))
         command = "restart"
         restarts += 1
 
 
 def _write_and_reload(
-    text: str, environ: Mapping[str, str], systemctl: Callable[[list[str]], int]
+    text: str,
+    environ: Mapping[str, str],
+    systemctl: SystemctlFn,
+    *,
+    deadline: float | None = None,
+    stop_timeout: float,
 ) -> None:
     """ユニットを書き込み、systemd に読み込ませる。"""
     write_unit(text, environ)
     command = ["daemon-reload"]
-    code = systemctl(command)
+    code = systemctl(command, timeout=_command_timeout(stop_timeout, deadline))
     if code != 0:
         raise SystemctlError(command, code)
 
@@ -635,18 +718,20 @@ def _start_and_wait(
     port: int,
     *,
     log_file: Path,
-    fetch: Callable[[int], dict[str, object] | str | None],
-    systemctl: Callable[[list[str]], int],
+    fetch: FetchFn,
+    systemctl: SystemctlFn,
+    deadline: float | None = None,
+    stop_timeout: float,
 ) -> dict[str, object]:
     """systemctl で起動か再起動をし、待ち受けるまで待って状態を返却する。"""
     log_file.parent.mkdir(parents=True, exist_ok=True)
     offset = log_file.stat().st_size if log_file.exists() else 0
     arguments = [command, UNIT_NAME]
-    code = systemctl(arguments)
+    code = systemctl(arguments, timeout=_command_timeout(stop_timeout, deadline))
     # systemctl が失敗した: 待ち受けを待たない
     if code != 0:
         raise SystemctlError(arguments, code)
-    return wait_until_ready(port, log_file=log_file, log_offset=offset, fetch=fetch)
+    return wait_until_ready(port, log_file=log_file, log_offset=offset, fetch=fetch, deadline=deadline)
 
 
 def _is_unit_current(text: str, environ: Mapping[str, str]) -> bool:
@@ -667,8 +752,10 @@ def _watch_unit(
     seconds: float,
     port: int,
     environ: Mapping[str, str],
-    fetch: Callable[[int], dict[str, object] | str | None],
-    systemctl: Callable[[list[str]], int],
+    fetch: FetchFn,
+    systemctl: SystemctlFn,
+    deadline: float | None = None,
+    stop_timeout: float,
 ) -> tuple[bool, int]:
     """seconds の間、ユニットの書き換えを確認し、待ち受けたプロセスのままなら再起動せずに書き直す。
 
@@ -683,7 +770,7 @@ def _watch_unit(
         # 書き換えられたユニットで別のプロセスが起動したか、応答が無い
         if not isinstance(status, dict) or status.get("pid") != ready.get("pid"):
             return False, rewrites
-        _write_and_reload(text, environ, systemctl)
+        _write_and_reload(text, environ, systemctl, deadline=deadline, stop_timeout=stop_timeout)
         rewrites += 1
     return True, rewrites
 
@@ -781,19 +868,21 @@ def _dependency_lines(report: dict[str, object]) -> list[str]:
 
 
 def fetch_status(
-    port: int, opener: urllib.request.OpenerDirector | None = None
+    port: int, opener: urllib.request.OpenerDirector | None = None, *, timeout: float | None = None
 ) -> dict[str, object] | str | None:
     """`http://127.0.0.1:{port}/_admin/status` を読み込み、mindstella の状態なら返却する。
 
     つながらないときは None、つながるのに mindstella の応答でないときは `PORT_IN_USE` を返却する。
+    timeout を省くと、環境変数の上限で打ち切る。
     """
+    limit = wait_limits.env_sec(os.environ, _STATUS_TIMEOUT_ENV) if timeout is None else timeout
     # 環境変数のプロキシを通さない
     client = (
         urllib.request.build_opener(urllib.request.ProxyHandler({})) if opener is None else opener
     )
     url = f"http://127.0.0.1:{port}{STATUS_PATH}"
     try:
-        with cast("HTTPResponse", client.open(url, timeout=STATUS_TIMEOUT_SEC)) as response:
+        with cast("HTTPResponse", client.open(url, timeout=limit)) as response:
             body = response.read()
             status_code = response.status
     except urllib.error.HTTPError:
@@ -853,7 +942,7 @@ def check_running(
     plugin_root: Path,
     contains: str | None,
     repo: Path,
-    fetch: Callable[[int], dict[str, object] | str | None],
+    fetch: FetchFn,
     git: Callable[[list[str], Path], subprocess.CompletedProcess[str]],
     environ: Mapping[str, str],
 ) -> tuple[int, list[str]]:
@@ -924,6 +1013,8 @@ def is_contained(
     call = run_git if git is None else git
     try:
         completed = call(["merge-base", "--is-ancestor", commit, running], repo)
+    except TimeoutError as error:
+        raise CommitCheckError(str(error), []) from error
     except OSError as error:
         msg = f"git を起動できません（{error}）"
         raise CommitCheckError(msg, []) from error
@@ -937,10 +1028,16 @@ def is_contained(
 
 
 def run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    """`git -C {cwd} {引数}` を子プロセスで呼び、終了コードと出力を返却する（git が無ければ OSError をそのまま送出する）。"""
-    return subprocess.run(
-        ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False
-    )
+    """`git -C {cwd} {引数}` を子プロセスで呼び、終了コードと出力を返却する（git が無ければ OSError をそのまま、上限までに終わらなければ TimeoutError を送出する）。"""
+    timeout = wait_limits.env_sec(os.environ, _GIT_TIMEOUT_ENV)
+    try:
+        return subprocess.run(
+            ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False, timeout=timeout
+        )
+    except subprocess.TimeoutExpired as error:
+        limit = wait_limits.describe_env(timeout, _GIT_TIMEOUT_ENV)
+        msg = f"git {args[0]} が終わりません。時間切れ: {limit}"
+        raise TimeoutError(msg) from error
 
 
 def unit_text(
@@ -950,6 +1047,7 @@ def unit_text(
     log_file: Path,
     *,
     pinned: bool = False,
+    stop_timeout: float,
 ) -> str:
     """`mindstella.service` の中身を返却する。`pinned` が真なら、起動するフォルダを指定として記録する。"""
     interval, burst = UNIT_START_LIMIT
@@ -968,6 +1066,8 @@ def unit_text(
         "StandardError=inherit",
         "Restart=on-failure",
         f"RestartSec={UNIT_RESTART_SEC}",
+        # 常駐サーバーは、同じ値の Environment= から終了時の待ちの長さを決める
+        f"TimeoutStopSec={stop_timeout:g}",
         # 常駐サーバーが起動した tmux のサーバー（MindStella のセッション）を、再起動で止めない
         "KillMode=process",
         "",
@@ -1079,10 +1179,20 @@ def write_unit(text: str, environ: Mapping[str, str]) -> bool:
     return True
 
 
-def run_systemctl(args: list[str]) -> int:
-    """`systemctl --user {引数}` を子プロセスで呼び、終了コードを返却する。`systemctl` が無ければ 127。"""
+def run_systemctl(
+    args: list[str],
+    *,
+    timeout: float = wait_limits.ENV_WAITS[_STOP_TIMEOUT_ENV] * STOP_COMMAND_RATIO,
+) -> int:
+    """`systemctl --user {引数}` を子プロセスで呼び、終了コードを返却する。`systemctl` が無ければ 127、上限を過ぎたら 124。"""
     try:
-        completed = subprocess.run(["systemctl", "--user", *args], capture_output=True, check=False)
+        completed = subprocess.run(
+            ["systemctl", "--user", *args], capture_output=True, check=False, timeout=timeout
+        )
+    except subprocess.TimeoutExpired:
+        limit = wait_limits.describe_env(timeout, _STOP_TIMEOUT_ENV)
+        sys.stderr.write(f"{_MESSAGE_PREFIX}systemctl {args[0]} が終わりません。時間切れ: {limit}\n")
+        return _COMMAND_TIMED_OUT
     except OSError:
         return _COMMAND_NOT_FOUND
     return completed.returncode
@@ -1096,8 +1206,9 @@ def read_unit_state() -> str:
             capture_output=True,
             text=True,
             check=False,
+            timeout=wait_limits.env_sec(os.environ, _STATUS_TIMEOUT_ENV),
         )
-    except OSError:
+    except (OSError, subprocess.TimeoutExpired):
         return ""
     return completed.stdout.strip()
 
@@ -1107,21 +1218,29 @@ def wait_until_ready(
     *,
     log_file: Path,
     log_offset: int,
-    fetch: Callable[[int], dict[str, object] | str | None] | None = None,
+    fetch: FetchFn | None = None,
     unit_state: Callable[[], str] | None = None,
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
+    deadline: float | None = None,
 ) -> dict[str, object]:
     """起動した常駐サーバーが状態の GET に応答するまで待ち、落ちたか上限を過ぎたら理由の例外を送出する。"""
     read_status = fetch_status if fetch is None else fetch
     read_state = read_unit_state if unit_state is None else unit_state
     now = time.monotonic if clock is None else clock
     pause = time.sleep if sleep is None else sleep
-    deadline = now() + START_TIMEOUT_SEC
+    limit = wait_limits.env_sec(os.environ, _START_TIMEOUT_ENV)
+    # 全体の期限が先に来る: 残り時間を上限にする
+    is_cut_short = deadline is not None and deadline - now() < limit
+    if deadline is not None and is_cut_short:
+        limit = max(deadline - now(), 0.0)
+    status_limit = wait_limits.env_sec(os.environ, _STATUS_TIMEOUT_ENV)
+    end = now() + limit
     # 待つ回数の上限（待った秒の合計が上限を越えない回数）
-    waits_left = int(START_TIMEOUT_SEC // START_POLL_SEC) - 1
+    waits_left = int(limit // START_POLL_SEC) - 1
     while True:
-        status = read_status(port)
+        # 1 回の確認も、起動を待つ残り時間を超えない（残り時間が無いときも 1 回は確認する）
+        status = read_status(port, timeout=min(status_limit, max(end - now(), START_POLL_SEC)))
         if isinstance(status, dict):
             return status
         state = read_state()
@@ -1129,8 +1248,8 @@ def wait_until_ready(
         if state in _EXITED_UNIT_STATES:
             raise ServerExitedError(state, _read_log_tail(log_file, log_offset))
         # 上限に届いた: これ以上待たない
-        if waits_left <= 0 or now() >= deadline:
-            raise ServerStartTimeoutError()
+        if waits_left <= 0 or now() >= end:
+            raise ServerStartTimeoutError(limit, is_cut_short=is_cut_short)
         pause(START_POLL_SEC)
         waits_left -= 1
 

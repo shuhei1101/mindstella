@@ -5,14 +5,12 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
+import wait_limits
 from errors import ApiError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
-
-# 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ秒数
-MIGRATION_WAIT_SEC = 300.0
 
 # 待つ上限を超えたときのエラーの文言の書式（{folder} はフォルダ。フォルダを知らない間は ID）
 MIGRATION_PENDING_DETAIL = "記録を移し替えています。しばらくしてから呼び直してください: {folder}"
@@ -24,8 +22,8 @@ MIGRATION_FAILED_DETAIL = "記録の移し替えに失敗しています: {messa
 class MigrationGate:
     """ID の一覧のワークスペースの ID ごとに移し替え待ち・移し替えの失敗を持ち、呼び出しを移し替えが終わるまで待たせる。"""
 
-    def __init__(self, limit_sec: float = MIGRATION_WAIT_SEC) -> None:
-        """待つ上限の秒数を受け取り、何も待たない状態で作る。"""
+    def __init__(self, limit_sec: float | None = None) -> None:
+        """待つ上限の秒数（省くと `migration.wait` の上限）を受け取り、何も待たない状態で作る。"""
         # 状態を読み書きする鍵と、待っている呼び出しを起こす合図
         self._condition = threading.Condition()
         # 移し替え待ちのワークスペースの ID
@@ -72,16 +70,18 @@ class MigrationGate:
 
     def wait(self, workspace_id: str, folder: Path | None = None) -> None:
         """ID が移し替え待ちなら終わるまで待ち、失敗していればエラーを送出する。"""
+        limit = wait_limits.sec("migration.wait") if self._limit_sec is None else self._limit_sec
         with self._condition:
             # 1. 移し替え待ちから外れるまで、上限を超えない範囲で待つ
             finished = self._condition.wait_for(
-                lambda: workspace_id not in self._pending, timeout=self._limit_sec
+                lambda: workspace_id not in self._pending, timeout=limit
             )
             # 上限を超えても移し替え待ち: 記録を変えずに呼び直しを案内する
             if not finished:
                 shown = folder or self._folders.get(workspace_id) or workspace_id
+                pending = MIGRATION_PENDING_DETAIL.format(folder=shown)
                 raise ApiError(
-                    503, "migration_pending", MIGRATION_PENDING_DETAIL.format(folder=shown)
+                    503, "migration_pending", f"{pending}（時間切れ: {wait_limits.describe('migration.wait')}）"
                 )
             # 2. 移し替えに失敗したワークスペース: 常駐サーバーが終わるまで同じエラーにする
             message = self._failed.get(workspace_id)

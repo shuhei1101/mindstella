@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, cast
 
 import sessions
 import state
+import wait_limits
 from store import is_dict, is_list
 
 if TYPE_CHECKING:
@@ -29,9 +30,6 @@ USAGE_WATCH_INTERVAL_SEC = 60.0
 # 見回る間隔を上書きする環境変数
 _USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 
-# claude-balancer へ 1 回問い合わせる上限の秒数
-USAGE_QUERY_TIMEOUT_SEC = 5.0
-
 # 貸せない理由のうち、利用枠がしきい値以上を表す値
 OVER_THRESHOLD_REASONS = ("five_hour_over_threshold", "seven_day_over_threshold")
 
@@ -47,10 +45,10 @@ def fetch_accounts(base_url: str) -> list[dict[str, object]]:
     """claude-balancer の `GET /accounts` の `accounts` を返却する。"""
     url = f"{base_url.rstrip('/')}/accounts"
     try:
-        with cast("HTTPResponse", urllib.request.urlopen(url, timeout=USAGE_QUERY_TIMEOUT_SEC)) as response:
+        with cast("HTTPResponse", urllib.request.urlopen(url, timeout=wait_limits.sec("claude_balancer.query"))) as response:
             body = cast("object", json.loads(response.read()))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
-        msg = f"{url}: {error}"
+        msg = f"{url}: {wait_limits.failure_reason(error, wait_limits.describe('claude_balancer.query'))}"
         raise BalancerUnavailableError(msg) from error
     accounts = body.get("accounts") if is_dict(body) else None
     if not is_list(accounts):

@@ -23,6 +23,7 @@ from urllib.parse import unquote
 
 import mdmark_ref
 import store
+import wait_limits
 from checker import (
     IMAGE_PATH,
     embedded_paths,
@@ -42,6 +43,7 @@ from mdmark_ref import (
     MDMARK_NPM_PACKAGE,
     is_supported_tag,
     resolve_ref,
+    resolve_ref_for_export,
     source_ref,
 )
 from presets import preset_counts
@@ -90,9 +92,6 @@ BODY_CLOSE = "</body>"
 # 差し込む要素を閉じるタグ
 _CLOSE_TAG = "</script>"
 _STYLE_CLOSE_TAG = "</style>"
-
-# jsDelivr への 1 回の要求で、接続と 1 回の読み取りをそれぞれ待つ秒数
-FETCH_TIMEOUT_SEC = 30
 
 # 1 つの URL への要求の回数の上限（1 回目 + 取り直し）
 FETCH_ATTEMPTS = 3
@@ -329,8 +328,9 @@ def collect_preview_data(
     built_at: str,
     mdmark_ref: str,
     settings_problem: list[str] | None = None,
+    timeouts: dict[str, float] | None = None,
 ) -> dict[str, object]:
-    """設定・7 種類・本文・まとまり・画面に出す値・プリセットの件数・読み込んだ日時・設定の問題・mdmark の ref を 1 つの辞書にまとめる（送信は含めない）。"""
+    """設定・7 種類・本文・まとまり・画面に出す値・プリセットの件数・読み込んだ日時・設定の問題・mdmark の ref・画面の待ちの上限を 1 つの辞書にまとめる（送信は含めない）。"""
     data: dict[str, object] = {"settings": workspace.settings}
     rows = load_item_history(workspace.root)
     # 種類ごとの items を、ファイル名から `.yaml` を落としたキーで、history.yaml の行を合わせて入れる
@@ -368,6 +368,9 @@ def collect_preview_data(
     data["settings_problem"] = settings_problem
     # 画面が読み込む mdmark の ref（設定の mdmark のバージョンを解決したもの）
     data["mdmark_ref"] = mdmark_ref
+    # 画面の待ちの上限（配る書き出しは持たず、画面が既定値を使用する）
+    if timeouts is not None:
+        data["timeouts"] = timeouts
     # お気に入り（無ければ空。配る書き出しも書き出した時点の並びを持つ）
     data["favorites"] = load_favorites(workspace.root)
     return data
@@ -445,11 +448,21 @@ def read_records(
             replace(workspace, settings=settings),
             built_at=now(),
             mdmark_ref=resolve(_mdmark_version(settings)),
+            timeouts=_screen_timeouts(),
             settings_problem=lines,
         )
     return collect_preview_data(
-        workspace, built_at=now(), mdmark_ref=resolve(_mdmark_version(workspace.settings))
+        workspace,
+        built_at=now(),
+        mdmark_ref=resolve(_mdmark_version(workspace.settings)),
+        timeouts=_screen_timeouts(),
     )
+
+
+def _screen_timeouts() -> dict[str, float]:
+    """画面へ引き渡す待ちの上限の秒数を返却する。"""
+    names = ("library", "file_check", "post_reveal", "recording")
+    return {f"{name}_sec": wait_limits.sec(f"preview.{name}") for name in names}
 
 
 def prepare_mdmark_ref(settings: Settings, resolve: Callable[[str | None], str] = resolve_ref) -> None:
@@ -511,12 +524,13 @@ def _is_retryable_status(status: int) -> bool:
     return status in _FETCH_RETRY_STATUSES or HTTPStatus.INTERNAL_SERVER_ERROR <= status < _SERVER_ERROR_STATUS_END
 
 
-def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
-    """URL を GET し、一時的な失敗は取り直して本文のバイト列を返却する。"""
+def fetch_url(url: str, timeout: float | None = None) -> bytes:
+    """URL を GET し、一時的な失敗は取り直して本文のバイト列を返却する。`timeout` を省くと `jsdelivr.request` の上限で待つ。"""
+    limit = wait_limits.sec("jsdelivr.request") if timeout is None else timeout
     for attempt in range(1, FETCH_ATTEMPTS + 1):
         wait: float | None = None
         try:
-            with cast("HTTPResponse", urllib.request.urlopen(url, timeout=timeout)) as response:
+            with cast("HTTPResponse", urllib.request.urlopen(url, timeout=limit)) as response:
                 status = response.status
                 body = response.read()
         except urllib.error.HTTPError as error:
@@ -529,7 +543,7 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
             last_error: BaseException = error
         except (OSError, http.client.HTTPException) as error:
             # 届かない・待ちの上限を超えた
-            reason = getattr(error, "reason", None) or error
+            reason = wait_limits.failure_reason(error, wait_limits.describe("jsdelivr.request"))
             last_error = error
         else:
             # 200 以外の成功（204 など）も、配布ファイルとして使用できない
@@ -835,7 +849,7 @@ def export_preview(
     built_at: str,
     preview_dir: Path = PREVIEW_DIR,
     fetch: FetchFn = fetch_url,
-    resolve: Callable[[str | None], str] = resolve_ref,
+    resolve: Callable[[str | None], str] = resolve_ref_for_export,
 ) -> Path:
     """検証してから、書き出し用のビルドに描画のライブラリ・ライセンスの表示・記録を差し込み、`out` を置き換える。"""
     # 問題があるときは取らず、書き込まない（前の out を残す）

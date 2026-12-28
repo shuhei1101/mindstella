@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,8 +27,8 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, TypeGuard, cast
 
+import wait_limits
 from ports import MINDSTELLA_DEFAULT_PORT
-from reconnect_limits import NOTICE_CLEAR_TIMEOUT_SEC, RESULT_TIMEOUT_SEC
 from workspace_id import workspace_id_of
 
 if TYPE_CHECKING:
@@ -46,23 +47,14 @@ _INSTALL_GUIDE = (
     " && claude plugin install mindstella@mindstella"
 )
 
-# MindStella のセッションの準備を待つ上限（常駐サーバーの既定）に追加する秒数
-_REQUEST_MARGIN_SEC = 10.0
-
-# MindStella のセッションの準備を待つ上限の既定の秒数
-READY_TIMEOUT_SEC = 30.0
-
-# MCP の再接続の応答を打ち切る秒数（画面の確認・貼り付け・移し替えが済むまでの余裕を加える）
-RECONNECT_REQUEST_TIMEOUT_SEC = RESULT_TIMEOUT_SEC + NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC
-
-# MindStella のセッションの一覧の応答を打ち切る秒数（移し替えが済むまでの余裕）
-SESSION_LIST_TIMEOUT_SEC = _REQUEST_MARGIN_SEC
-
 # 常駐サーバーの状態の経路
 _STATUS_PATH = "/_admin/status"
 
-# 状態の GET を打ち切る秒数
-_STATUS_TIMEOUT_SEC = 2.0
+# 状態の GET を打ち切る秒数の環境変数
+_STATUS_TIMEOUT_ENV = "MINDSTELLA_SERVER_STATUS_TIMEOUT"
+
+# 時間をおいて再実行する案内
+_RETRY_GUIDE = "時間をおいて、もう一度実行してください"
 
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -73,6 +65,10 @@ Request = Callable[..., tuple[int, dict[str, object]]]
 
 class PluginNotInstalledError(Exception):
     """`claude plugin list --json` に `PLUGIN_ID` が無い。"""
+
+
+class _StatusError(Exception):
+    """応答を待つ上限を取得するための、常駐サーバーの状態を取得できない。"""
 
 
 def find_plugin_dir(listing: list[dict[str, object]]) -> Path:
@@ -88,8 +84,8 @@ def api_request(
     port: int,
     method: str,
     path: str,
-    body: dict[str, object] | None = None,
-    timeout: float = _STATUS_TIMEOUT_SEC,
+    body: dict[str, object] | None,
+    timeout: float,
 ) -> tuple[int, dict[str, object]]:
     """`http://127.0.0.1:{port}{path}` へ JSON を送信し、ステータスと JSON の本文を返却する（パスの ASCII でない文字は百分率で符号化する）。"""
     request = urllib.request.Request(
@@ -135,12 +131,20 @@ def run_start(
     )
     args = parser.parse_args(argv, namespace=_CliArgs())
     port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
-    timeout = READY_TIMEOUT_SEC + _REQUEST_MARGIN_SEC
 
     try:
         body = _workspace_body(args)
     except (OSError, ValueError) as error:
         print(f"{_ERROR_PREFIX}{error}", file=stderr)
+        return 1
+    try:
+        timeout = _request_limits(port, environ, request)["create_session_sec"]
+    except _StatusError as error:
+        print(
+            f"{_ERROR_PREFIX}{error}。ワークスペースも MindStella のセッションも作成していません",
+            file=stderr,
+        )
+        print(_RETRY_GUIDE, file=stderr)
         return 1
     try:
         status, created = request(port, "POST", "/workspaces", body, timeout)
@@ -158,6 +162,14 @@ def run_start(
         path = f"/workspaces/{workspace_id}/sessions"
         status, session = request(port, "POST", path, session_body, timeout)
     except OSError as error:
+        # 上限までに応答が無い: 作成は続いているため、再実行でつなげる
+        if isinstance(getattr(error, "reason", None) or error, TimeoutError):
+            print(f"{_ERROR_PREFIX}常駐サーバーの応答がありません（時間切れ: {timeout:g} 秒）", file=stderr)
+            print(
+                "記録の移し替えの途中の可能性があります。もう一度実行すると、作成済みの MindStella のセッションへつなぎます",
+                file=stderr,
+            )
+            return 1
         print(f"{_ERROR_PREFIX}常駐サーバーへつながりません（ポート {port}）: {error}", file=stderr)
         return 1
     # 既にある: そのペインへつなぐ
@@ -185,10 +197,16 @@ def run_server_status(
     """常駐サーバーの状態（ポート・バージョン・プラグインのフォルダ・配信）を出す。待ち受けていなければ 1。"""
     port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
     try:
-        status, body = request(port, "GET", _STATUS_PATH, None, _STATUS_TIMEOUT_SEC)
+        limit = wait_limits.env_sec(environ, _STATUS_TIMEOUT_ENV)
+    except wait_limits.WaitLimitError as error:
+        print(f"{_ERROR_PREFIX}{error}", file=sys.stderr)
+        return 1
+    try:
+        status, body = request(port, "GET", _STATUS_PATH, None, limit)
     except OSError as error:
+        reason = wait_limits.failure_reason(error, wait_limits.describe_env(limit, _STATUS_TIMEOUT_ENV))
         print(
-            f"{_ERROR_PREFIX}常駐サーバーが待ち受けていません（ポート {port}）: {error}",
+            f"{_ERROR_PREFIX}常駐サーバーが待ち受けていません（ポート {port}）: {reason}",
             file=sys.stderr,
         )
         return 1
@@ -219,38 +237,52 @@ def run_reconnect_mcp(
     request: Request = api_request,
 ) -> int:
     """対象の MindStella のセッションの MCP の再接続を依頼し、結果を出す。確認できなければ 1、対象が無ければ 2。"""
+    # Bash のツールの時間切れより前に終えるための、全体の待ちの期限
+    deadline = time.monotonic() + wait_limits.HOOK_TOTAL_SEC
     port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
+    workspace_id = environ.get("MINDSTELLA_WORKSPACE") or ""
+    session_id = environ.get("MINDSTELLA_SESSION") or ""
+    # MindStella のセッションの外で、指定が無い: 対象を決められない
+    if not argv and (not workspace_id or not session_id):
+        print(
+            f"{_ERROR_PREFIX}MindStella のセッションの外では、ワークスペースを指定してください",
+            file=stderr,
+        )
+        return 2
+    try:
+        limits = _request_limits(port, environ, request)
+    except _StatusError as error:
+        print(f"{_ERROR_PREFIX}{error}。入力していません", file=stderr)
+        print(_RETRY_GUIDE, file=stderr)
+        return 1
+
+    def limit_of(name: str) -> float:
+        """応答を待つ秒数を、全体の残り時間に収めて返却する。"""
+        return min(limits[name], max(deadline - time.monotonic(), 0.0))
+
     # ワークスペースの指定がある: 最後の MindStella のセッションを対象にする
     if argv:
         workspace_id = _workspace_id_from(argv[0])
         try:
-            session_id = _last_session(port, workspace_id, request)
+            session_id = _last_session(port, workspace_id, request, limit_of("list_sessions_sec"))
         except (OSError, HTTPException) as error:
             print(
                 f"{_ERROR_PREFIX}MindStella のセッションの一覧を取得できないため、入力していません: {error}",
                 file=stderr,
             )
-            print("時間をおいて、もう一度実行してください", file=stderr)
+            print(_RETRY_GUIDE, file=stderr)
             return 1
         except _RejectedError as error:
             print(f"{_ERROR_PREFIX}{error}", file=stderr)
             return 1
-    else:
-        workspace_id = environ.get("MINDSTELLA_WORKSPACE") or ""
-        session_id = environ.get("MINDSTELLA_SESSION") or ""
-        # MindStella のセッションの外で実行した: 対象を決められない
-        if not workspace_id or not session_id:
-            print(
-                f"{_ERROR_PREFIX}MindStella のセッションの外では、ワークスペースを指定してください",
-                file=stderr,
-            )
-            return 2
     path = f"/workspaces/{workspace_id}/sessions/{session_id}/reconnect-mcp"
+    timeout = limit_of("reconnect_mcp_sec")
     try:
-        status, body = request(port, "POST", path, None, RECONNECT_REQUEST_TIMEOUT_SEC)
+        status, body = request(port, "POST", path, None, timeout)
     except (OSError, HTTPException) as error:
+        reason = wait_limits.failure_reason(error, f"{timeout:g} 秒")
         print(
-            f"{_ERROR_PREFIX}常駐サーバーから応答が無いため、入力済みかを確認できません: {error}", file=stderr
+            f"{_ERROR_PREFIX}常駐サーバーから応答が無いため、入力済みかを確認できません: {reason}", file=stderr
         )
         print("ツールを使用できるかを確認し、使用できない場合はもう一度実行してください", file=stderr)
         return 1
@@ -264,15 +296,38 @@ class _RejectedError(Exception):
     """常駐サーバーが要求を断ったか、対象の MindStella のセッションが無い。"""
 
 
+def _request_limits(port: int, environ: Mapping[str, str], request: Request) -> dict[str, float]:
+    """常駐サーバーの状態の応答から、応答を待つ上限の秒数を取得する。取得できなければ _StatusError。"""
+    try:
+        limit = wait_limits.env_sec(environ, _STATUS_TIMEOUT_ENV)
+    except wait_limits.WaitLimitError as error:
+        raise _StatusError(str(error)) from error
+    try:
+        status, body = request(port, "GET", _STATUS_PATH, None, limit)
+    except (OSError, HTTPException) as error:
+        reason = wait_limits.failure_reason(error, wait_limits.describe_env(limit, _STATUS_TIMEOUT_ENV))
+        msg = f"常駐サーバーの状態を取得できません（ポート {port}）: {reason}"
+        raise _StatusError(msg) from error
+    if status != HTTPStatus.OK:
+        msg = f"常駐サーバーの状態を取得できません（ポート {port}・ステータス {status}）"
+        raise _StatusError(msg)
+    # 値を返却しない古いコードの常駐サーバー: 既定の設定値から計算する
+    limits = wait_limits.request_limits(wait_limits.resolve({}))
+    given = body.get("request_limits")
+    if _is_dict(given):
+        limits.update({name: float(value) for name, value in given.items() if isinstance(value, (int, float))})
+    return limits
+
+
 def _workspace_id_from(value: str) -> str:
     """フォルダならそのワークスペースの ID を、フォルダでなければ値を ID として返却する。"""
     folder = Path(value).expanduser()
     return workspace_id_of(folder) if folder.is_dir() else value
 
 
-def _last_session(port: int, workspace_id: str, request: Request) -> str:
+def _last_session(port: int, workspace_id: str, request: Request, timeout: float) -> str:
     """ワークスペースの最後の MindStella のセッションの ID を返却する。"""
-    status, body = request(port, "GET", f"/workspaces/{workspace_id}/sessions", None, SESSION_LIST_TIMEOUT_SEC)
+    status, body = request(port, "GET", f"/workspaces/{workspace_id}/sessions", None, timeout)
     if status != HTTPStatus.OK:
         raise _RejectedError(_detail_of(status, body))
     listed = body.get("sessions")

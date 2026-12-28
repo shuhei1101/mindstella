@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 import notify
+import wait_limits
 from errors import ApiError
 
 if TYPE_CHECKING:
@@ -21,17 +22,8 @@ logger = logging.getLogger("mindstella.preview_hooks")
 # 外の入口の登録の状態（登録があった・起動時のフックを呼んで登録した・確認していない）
 type Registration = Literal["present", "registered", "unchecked"]
 
-# 配信のフックの終了を待つ上限の秒数（非機能要件『配信のフックの終了を待つ上限』）
-HOOK_TIMEOUT_SEC = 30.0
-
 # 確認用のフックが、外の入口に登録が無いときに返却する終了コード
 REGISTRATION_MISSING_EXIT_CODE = 3
-
-# 同じワークスペースの確認とフックの鍵を待つ上限の秒数
-REGISTRATION_WAIT_SEC = 90.0
-
-# 上限まで終わらなかった起動時のフックのプロセスを、起動してから保持する秒数
-START_HOOK_HOLD_SEC = 300.0
 
 # 外の入口の登録を見回る間隔の秒数
 REGISTRATION_WATCH_INTERVAL_SEC = 60.0
@@ -103,11 +95,11 @@ class PreviewHooks:
         return bool(self._start_command and self._check_command)
 
     def acquire(self, workspace_id: str, *, wait_sec: float | None = None) -> None:
-        """ワークスペースの確認とフックの鍵を取る。wait_sec 秒（None なら REGISTRATION_WAIT_SEC）までに取れなければ 503。
+        """ワークスペースの確認とフックの鍵を取る。wait_sec 秒（None なら `registration_wait_sec` の値）までに取れなければ 503。
 
         鍵を持つ処理が配信の台帳の鍵を取るため、台帳の鍵を持ったまま呼ばない。
         """
-        limit = REGISTRATION_WAIT_SEC if wait_sec is None else wait_sec
+        limit = wait_limits.registration_wait_sec() if wait_sec is None else wait_sec
         lock = self._state_of(workspace_id).lock
         # 0 秒の指定: 待たずに試す
         taken = lock.acquire(timeout=limit) if limit > 0 else lock.acquire(blocking=False)
@@ -182,7 +174,8 @@ class PreviewHooks:
             raise _hook_running_error()
         target = _require_target(target_of)
         process = run_hook(self._check_command, self._port, target.name, target.path)
-        failure = _hook_failure(process, HOOK_TIMEOUT_SEC, HOOK_TIMEOUT_SEC)
+        limit = wait_limits.sec("preview.hook")
+        failure = _hook_failure(process, limit, limit)
         # 登録がある
         if failure is None:
             _record_check(state, target, None)
@@ -226,7 +219,8 @@ def _is_start_running(state: HookState) -> bool:
     """上限まで終わらなかった起動時のフックが、まだ動いていて保持の上限を過ぎていなければ真を返却する。"""
     if state.running is None:
         return False
-    held = time.monotonic() - state.running_since < START_HOOK_HOLD_SEC
+    hold_sec = wait_limits.sec("preview.hook") * wait_limits.START_HOOK_HOLD_RATIO
+    held = time.monotonic() - state.running_since < hold_sec
     if held and state.running.poll() is None:
         return True
     # 終わったか保持の上限を過ぎた: プロセスを止めずに保持をやめる
@@ -241,7 +235,8 @@ def _finish_start(
     started_at: float,
 ) -> tuple[notify.HookFailure, str] | None:
     """起動時のフックの終わりを上限まで待ち、結果を状態に入れ、失敗し始めた 1 回だけ報告する。失敗の理由と詳細を返却する。"""
-    failure = _hook_failure(process, HOOK_TIMEOUT_SEC, HOOK_TIMEOUT_SEC)
+    limit = wait_limits.sec("preview.hook")
+    failure = _hook_failure(process, limit, limit)
     # 上限まで終わらない: 動いている間は確認しないよう、プロセスを保持する
     if failure is not None and failure[0] == "timeout":
         state.running = process
@@ -348,13 +343,14 @@ def watch_hook(
     process: subprocess.Popen[bytes] | None,
     target: HookTarget,
     *,
-    timeout: float = HOOK_TIMEOUT_SEC,
+    timeout: float | None = None,
 ) -> threading.Thread:
     """daemon のスレッドで 1 つのフックの終了を上限まで待ち、失敗したら報告する。"""
+    limit = wait_limits.sec("preview.hook") if timeout is None else timeout
 
     def run() -> None:
         """終了を待って失敗の理由を判定し、失敗なら報告する。"""
-        failure = _hook_failure(process, timeout, timeout)
+        failure = _hook_failure(process, limit, limit)
         # 失敗した: ログと通知で報告する
         if failure is not None:
             report_hook_failure(target, *failure)
@@ -367,15 +363,20 @@ def watch_hook(
 def wait_hooks(
     hooks: list[tuple[subprocess.Popen[bytes] | None, HookTarget]],
     *,
-    timeout: float = HOOK_TIMEOUT_SEC,
-    send_timeout: float = notify.SEND_TIMEOUT_SEC,
+    timeout: float | None = None,
+    send_timeout: float | None = None,
+    stop_deadline: float | None = None,
 ) -> None:
-    """全てのフックの終了を 1 つの期限まで待ち、失敗ごとの通知を同時に始めて、全ての送信を 1 つの期限まで待つ。"""
+    """全てのフックの終了を 1 つの期限まで待ち、失敗ごとの通知を同時に始めて、全ての送信を 1 つの期限まで待つ。
+
+    `stop_deadline`（`time.monotonic` の値）を過ぎたら、フックも送信も待たない。
+    """
     # フックの終了を待つ期限は全てで 1 つ
-    deadline = time.monotonic() + timeout
+    hook_limit = _until(stop_deadline, wait_limits.sec("preview.hook") if timeout is None else timeout)
+    deadline = time.monotonic() + hook_limit
     senders: list[threading.Thread] = []
     for process, target in hooks:
-        failure = _hook_failure(process, max(deadline - time.monotonic(), 0.0), timeout)
+        failure = _hook_failure(process, max(deadline - time.monotonic(), 0.0), hook_limit)
         if failure is None:
             continue
         # 失敗した: 報告し、送信のスレッドがあれば後でまとめて待つ
@@ -383,9 +384,16 @@ def wait_hooks(
         if sender is not None:
             senders.append(sender)
     # 送信を待つ期限も全てで 1 つ
-    send_deadline = time.monotonic() + send_timeout
+    send_deadline = time.monotonic() + _until(
+        stop_deadline, wait_limits.sec("discord.send") if send_timeout is None else send_timeout
+    )
     for sender in senders:
         sender.join(timeout=max(send_deadline - time.monotonic(), 0.0))
+
+
+def _until(stop_deadline: float | None, limit: float) -> float:
+    """待つ秒数を、停止の期限までの残り時間に収める。期限が無ければそのまま返却する。"""
+    return limit if stop_deadline is None else min(limit, max(stop_deadline - time.monotonic(), 0.0))
 
 
 def _hook_failure(
@@ -399,7 +407,7 @@ def _hook_failure(
         code = process.wait(timeout=wait_sec)
     except subprocess.TimeoutExpired:
         # 上限まで終了しない: プロセスは止めずに、上限の秒数を詳細にする
-        return "timeout", str(int(timeout))
+        return "timeout", str(round(timeout))
     # 0 以外の終了コードで終了した
     if code != 0:
         return "exit_code", str(code)

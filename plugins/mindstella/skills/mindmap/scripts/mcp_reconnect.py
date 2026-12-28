@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 import subprocess
 import time
@@ -14,13 +13,13 @@ import claude_input
 import claude_screen
 import project_index
 import state
+import wait_limits
 from claude_input import InputTarget
 from errors import ApiError
 from project_index import ProjectIndexError
-from reconnect_limits import NOTICE_CLEAR_TIMEOUT_SEC, RESULT_TIMEOUT_SEC
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
     from pathlib import Path
 
     from claude_screen import PaneScreen
@@ -30,12 +29,6 @@ logger = logging.getLogger("mindstella.mcp_reconnect")
 
 # ペインへ貼る Claude Code のコマンド
 RECONNECT_COMMAND = "/mcp reconnect all"
-
-# 結果を待つ秒数を上書きする環境変数
-_RESULT_TIMEOUT_ENV = "MINDSTELLA_MCP_RECONNECT_TIMEOUT"
-
-# Esc を 1 回送信してから、管理画面の表示が変わるのを待つ秒数
-PANEL_CLOSE_TIMEOUT_SEC = 0.2
 
 # 管理画面を閉じるために Esc を送信する回数の上限（一覧と詳細の 2 階層に、1 回の余裕を加える）
 MAX_ESCAPES = 3
@@ -92,14 +85,12 @@ def reconnect_mcp(
     session_id: str,
     ctx: ResidentContext,
     *,
-    environ: Mapping[str, str] | None = None,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> dict[str, object]:
     """対象の MindStella のセッションへ `/mcp reconnect all` を入力し、結果を返却する。"""
-    source = os.environ if environ is None else environ
-    timeout = float(source.get(_RESULT_TIMEOUT_ENV) or RESULT_TIMEOUT_SEC)
+    timeout = wait_limits.sec("mcp_reconnect.result")
     try:
         target = _resolve_target(workspace_id, session_id, ctx)
         lock = ctx.input_targets.reconnect_lock(target.socket, target.pane)
@@ -199,10 +190,13 @@ def _enter_when_ready(
                 _enter_command(target, ctx, run=run, clock=clock)
                 return sizes
         if deadline is None:
-            deadline = clock() + NOTICE_CLEAR_TIMEOUT_SEC
+            deadline = clock() + wait_limits.sec("mcp_reconnect.notice")
         if clock() >= deadline:
             raise ApiError(
-                409, "screen", "前の再接続の結果の通知が消えないため、入力しませんでした"
+                409,
+                "screen",
+                "前の再接続の結果の通知が消えないため、入力しませんでした"
+                f"（時間切れ: {wait_limits.describe('mcp_reconnect.notice')}）",
             )
         sleep(RESULT_POLL_SEC)
 
@@ -217,11 +211,11 @@ def _prepare_screen(
 ) -> PaneScreen:
     """入力できる画面にして返却する。入力できない場合は理由を ApiError で送出する。"""
     ended = claude_input.is_session_alive(
-        target, deadline=clock() + ctx.input_targets.paste_timeout, run=run, clock=clock
+        target, deadline=clock() + wait_limits.sec("claude_input.paste"), run=run, clock=clock
     )
     # 時間切れ: 終わったかどうかが分からない
     if ended == claude_input.TIMEOUT_REASON:
-        raise ApiError(502, "paste", f"Claude Code が動いているかを確認できませんでした: {ended}")
+        raise ApiError(502, "paste", f"Claude Code が動いているかを確認できませんでした: {ended}（{wait_limits.describe('claude_input.paste')}）")
     if ended is not None:
         raise ApiError(409, "process_ended", f"Claude Code が終了しています: {ended}")
     screen = _read_screen(target, ctx)
@@ -254,12 +248,17 @@ def _close_panel(
         if panel is None:
             return screen
         _call_tmux(target, ctx, ["send-keys", "-t", target.pane, "Escape"])
-        deadline = clock() + PANEL_CLOSE_TIMEOUT_SEC
+        deadline = clock() + wait_limits.sec("mcp_reconnect.panel")
         screen = _read_screen(target, ctx)
         # 描画の遅れの間に Esc を重ねると応答を止めるため、画面が変わるまで次を送信しない
         while claude_screen.mcp_panel(screen) == panel:
             if clock() >= deadline:
-                raise ApiError(409, "screen", "MCP の管理画面を閉じられないため、入力しませんでした")
+                raise ApiError(
+                    409,
+                    "screen",
+                    "MCP の管理画面を閉じられないため、入力しませんでした"
+                    f"（時間切れ: {wait_limits.describe('mcp_reconnect.panel')}）",
+                )
             sleep(PANEL_POLL_SEC)
             screen = _read_screen(target, ctx)
     # 上限まで送信しても、別の階層の管理画面が出ている
@@ -279,7 +278,7 @@ def _enter_command(
     reason = claude_input.paste_to_pane(
         target,
         RECONNECT_COMMAND,
-        deadline=clock() + ctx.input_targets.paste_timeout,
+        deadline=clock() + wait_limits.sec("claude_input.paste"),
         run=run,
         clock=clock,
     )

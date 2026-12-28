@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
+import wait_limits
 from build_gate import BuildGate
 from claude_input import InputTarget, InputTargets
 from doc_completion import ensure_open_decisions
@@ -97,12 +98,6 @@ GLOSSARY_FILES = frozenset({"docs.yaml", "terms.yaml"})
 
 # 書き換えのマーカーを作り直す間隔（秒。書き換えの通知と同じ）
 POLL_INTERVAL_SEC = 0.25
-
-# ワークスペースで git を呼ぶ 1 回の上限の秒数
-GIT_TIMEOUT_SEC = 5.0
-
-# MindStella のセッションのペインを tmux で確認する 1 回の上限の秒数
-PANE_CHECK_TIMEOUT_SEC = 5.0
 
 # 外部の変更を最後に記録してから、まとめるまで待つ秒数
 EXTERNAL_COMMIT_DELAY_SEC = 60
@@ -635,7 +630,7 @@ def session_alive(
             capture_output=True,
             text=True,
             check=False,
-            timeout=PANE_CHECK_TIMEOUT_SEC,
+            timeout=wait_limits.sec("tmux.command"),
         )
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -833,7 +828,7 @@ def _git_output(
             capture_output=True,
             text=True,
             check=False,
-            timeout=GIT_TIMEOUT_SEC,
+            timeout=wait_limits.sec("workspace.git"),
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

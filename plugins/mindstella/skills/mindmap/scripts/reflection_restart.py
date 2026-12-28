@@ -30,23 +30,8 @@ if TYPE_CHECKING:
 # 更新と再起動に使用するプラグインの登録の範囲（ユニットは user の範囲のフォルダを起動する）
 PLUGIN_SCOPE = "user"
 
-# マーケットプレイスの更新を打ち切る秒数（クローンの作り直しの実測 7.2 秒の 10 倍）
-MARKETPLACE_TIMEOUT_SEC = 72.0
-
-# プラグインの更新を打ち切る秒数（最も重い入力の実測 0.56 秒の 10 倍を切り上げ）
-PLUGIN_UPDATE_TIMEOUT_SEC = 6.0
-
-# プラグインの一覧の取得を打ち切る秒数（実測 0.80 秒の 10 倍）
-PLUGIN_LIST_TIMEOUT_SEC = 8.0
-
-# リポジトリの取得を打ち切る秒数（実測 1.94 秒の 10 倍を切り上げ）
-FETCH_TIMEOUT_SEC = 20.0
-
-# 再起動のコマンドを打ち切る秒数（起動を待つ 30 秒とユニットの再確認 10 秒を 3 回繰り返した 120 秒 + 余裕 50%）
-RESTART_TIMEOUT_SEC = 180.0
-
-# 確認と切り戻しで、常駐サーバーの応答とワークスペースの条件を待つ秒数（`ensure_server.START_TIMEOUT_SEC` と同じ）
-WAIT_SEC = 30.0
+# 1 回の実行で、全てのコマンドと確認の待ちに使用する合計の秒数（スクリプトを起動する側の上限の 300 秒から余裕を引いた値）
+TOTAL_TIMEOUT_SEC = 200.0
 
 # 応答を待つ間に状態を取得する間隔の秒数
 POLL_SEC = 2.0
@@ -119,27 +104,27 @@ class _Record:
 
 def probe(work: ReflectionWork) -> int:
     """常駐サーバーの状態・プラグイン・更新の要否・ユニットを、読み取るだけで確認する。"""
-    return _run(lambda: _probe(work))
+    return _run(lambda deadline: _probe(work, deadline))
 
 
 def restart(work: ReflectionWork, argv: Sequence[str]) -> int:
     """必要ならプラグインを更新し、変更を含むことを確認してから、常駐サーバーを再起動する。"""
-    return _run(lambda: _restart(work, argv))
+    return _run(lambda deadline: _restart(work, argv, deadline))
 
 
 def confirm(work: ReflectionWork) -> int:
     """変更を含むコードで動き、ユニットと環境変数が維持され、ワークスペースが条件を満たすことを確認する。"""
-    return _run(lambda: _confirm(work))
+    return _run(lambda deadline: _confirm(work, deadline))
 
 
 def rollback(work: ReflectionWork) -> int:
     """記録した前のプラグインのフォルダで再起動し、記録した値をワークスペースへ書き戻す。"""
-    return _run(lambda: _rollback(work))
+    return _run(lambda deadline: _rollback(work, deadline))
 
 
-def find_installed_root() -> Path | None:
+def find_installed_root(*, deadline: float) -> Path | None:
     """`claude plugin list --json` から、user の範囲の mindstella のフォルダを返却する。"""
-    listed = run_command(["claude", "plugin", "list", "--json"], timeout=PLUGIN_LIST_TIMEOUT_SEC)
+    listed = run_command(["claude", "plugin", "list", "--json"], timeout=_remaining(deadline))
     if listed.returncode != 0:
         return None
     rows = cast("object", json.loads(listed.stdout))
@@ -152,7 +137,7 @@ def find_installed_root() -> Path | None:
     return None
 
 
-def needs_update(work: ReflectionWork, root: Path, *, fetch: bool = False) -> bool:
+def needs_update(work: ReflectionWork, root: Path, *, fetch: bool = False, deadline: float) -> bool:
     """プラグインのフォルダの commit が、反映作業の `index.yaml` を追加した commit を含まないかを返却する。"""
     index = work.folder.parent / "index.yaml"
     # squash マージの後の develop では、作業 PR のマージの commit になる
@@ -170,22 +155,22 @@ def needs_update(work: ReflectionWork, root: Path, *, fetch: bool = False) -> bo
             return True
     run_command(
         ["git", "-C", str(work.folder), "fetch", "origin", "develop"],
-        timeout=FETCH_TIMEOUT_SEC,
+        timeout=_remaining(deadline),
         attempts=RETRY_ATTEMPTS,
     )
     return not ensure_server.is_contained(added, root.name, work.folder)
 
 
-def update_plugin(work: ReflectionWork) -> Path:
+def update_plugin(work: ReflectionWork, *, deadline: float) -> Path:
     """マーケットプレイスとプラグインを順に更新し、変更を含むことを確認したフォルダを返却する。"""
-    _run_update(_MARKETPLACE_COMMAND, timeout=MARKETPLACE_TIMEOUT_SEC, attempts=RETRY_ATTEMPTS)
-    _run_update(_UPDATE_COMMAND, timeout=PLUGIN_UPDATE_TIMEOUT_SEC)
-    root = find_installed_root()
+    _run_update(_MARKETPLACE_COMMAND, timeout=_remaining(deadline), attempts=RETRY_ATTEMPTS)
+    _run_update(_UPDATE_COMMAND, timeout=_remaining(deadline))
+    root = find_installed_root(deadline=deadline)
     if root is None:
         msg = f"更新した後の {PLUGIN_SCOPE} の範囲に、{PLUGIN_ID} のフォルダがありません"
         raise PluginUpdateError(msg)
     try:
-        outdated = needs_update(work, root, fetch=True)
+        outdated = needs_update(work, root, fetch=True, deadline=deadline)
     except ensure_server.CommitCheckError as error:
         msg = f"更新した後のプラグイン {root.name} が変更を含むかを判定できません: {error}"
         raise PluginUpdateError(msg) from error
@@ -220,7 +205,7 @@ def run_command(
                 env=None if environ is None else dict(environ),
             )
         except subprocess.TimeoutExpired:
-            return subprocess.CompletedProcess(args, _TIMEOUT_CODE, "", f"{timeout:g} 秒までに終わりません")
+            return subprocess.CompletedProcess(args, _TIMEOUT_CODE, "", f"時間切れ: 全体の上限の {TOTAL_TIMEOUT_SEC:g} 秒までに終わりません（残り {timeout:.1f} 秒で実行）")
         except OSError as error:
             return subprocess.CompletedProcess(args, _NOT_FOUND_CODE, "", str(error))
         pause = wait * (1 + random.uniform(0, _RETRY_JITTER))
@@ -233,10 +218,15 @@ def run_command(
     raise ValueError(msg)
 
 
-def _run(step: Callable[[], None]) -> int:
-    """手順を実行し、失敗したら手順の名前と理由を出力して 1 を返却する。"""
+def _remaining(deadline: float) -> float:
+    """待ちを打ち切る時刻までの残りの秒数を返却する。"""
+    return max(deadline - time.monotonic(), 0.0)
+
+
+def _run(step: Callable[[float], None]) -> int:
+    """待ちを打ち切る時刻を決めて手順を実行し、失敗したら手順の名前と理由を出力して 1 を返却する。"""
     try:
-        step()
+        step(time.monotonic() + TOTAL_TIMEOUT_SEC)
     except _StepError as error:
         print(f"{error.step}: failed")
         print(error, file=sys.stderr)
@@ -244,14 +234,14 @@ def _run(step: Callable[[], None]) -> int:
     return 0
 
 
-def _probe(work: ReflectionWork) -> None:
+def _probe(work: ReflectionWork, deadline: float) -> None:
     """疎通確認の手順。"""
     unit = _find_unit()
     status = _read_status(unit)
     print(f"常駐サーバーの状態: ok（{'待ち受けていない' if status is None else '待ち受けている'}）")
-    installed = _require_installed_root()
+    installed = _require_installed_root(deadline)
     print(f"インストールしたプラグイン: ok（{installed.name}）")
-    if needs_update(work, installed):
+    if needs_update(work, installed, deadline=deadline):
         print("変更を含むプラグイン: ok（更新が必要。実行が次のコマンドで更新する）")
         _print_update_commands()
     else:
@@ -260,18 +250,18 @@ def _probe(work: ReflectionWork) -> None:
     print("ユニットの設定: ok")
 
 
-def _restart(work: ReflectionWork, argv: Sequence[str]) -> None:
+def _restart(work: ReflectionWork, argv: Sequence[str], deadline: float) -> None:
     """更新と再起動の手順。"""
     if list(argv) not in ([], ["--dry-run"]):
         msg = "前提確認"
         raise _StepError(msg, f"受け付けない引数です: {' '.join(argv)}")
     dry_run = bool(argv)
-    installed = _require_installed_root()
+    installed = _require_installed_root(deadline)
     unit = _require_unit(_find_unit())
     print(f"前提確認: ok（インストールしたプラグイン {installed.name}）")
 
     # 更新が必要な dry-run では、更新後のフォルダが決まらない
-    updated = _plan_update(work, installed, dry_run=dry_run)
+    updated = _plan_update(work, installed, dry_run=dry_run, deadline=deadline)
     environ = _bind_restart_environ(unit)
     status = _read_status(unit)
     record = _read_record(work)
@@ -297,16 +287,16 @@ def _restart(work: ReflectionWork, argv: Sequence[str]) -> None:
         made = _Record(plugin_root=previous, installed=updated, env=_env_hashes(unit), workspaces=workspaces)
         _write_record(work, made)
         print(f"前の状態の記録: changed（{_record_file(work)}）")
-    _run_restart("常駐サーバーの再起動", command, environ)
+    _run_restart("常駐サーバーの再起動", command, environ, deadline)
 
 
-def _confirm(work: ReflectionWork) -> None:
+def _confirm(work: ReflectionWork, deadline: float) -> None:
     """確認の手順。"""
-    status = _wait_status(_find_unit())
+    status = _wait_status(_find_unit(), deadline)
     print("待ち受け: ok")
     running = Path(str(status.get("plugin_root")))
     try:
-        outdated = needs_update(work, running, fetch=True)
+        outdated = needs_update(work, running, fetch=True, deadline=deadline)
     except ensure_server.CommitCheckError as error:
         msg = "動いているコード"
         raise _StepError(msg, f"{running.name} が変更を含むかを判定できません: {error}") from error
@@ -328,10 +318,10 @@ def _confirm(work: ReflectionWork) -> None:
         print("ユニットの環境変数: ok")
     if work.verify is not None:
         workspaces = _served_workspaces(status) if record is None else [Path(name) for name in record.workspaces]
-        _verify(work.verify, workspaces)
+        _verify(work.verify, workspaces, deadline)
 
 
-def _rollback(work: ReflectionWork) -> None:
+def _rollback(work: ReflectionWork, deadline: float) -> None:
     """切り戻しの手順。"""
     record = _read_record(work)
     if record is None:
@@ -344,8 +334,8 @@ def _rollback(work: ReflectionWork) -> None:
         print("常駐サーバーの切り戻し: skipped")
     else:
         command = [f"{record.installed}/bin/mindstella", "server", "restart", "--plugin-dir", str(record.plugin_root)]
-        _run_restart("常駐サーバーの切り戻し", command, _bind_restart_environ(unit))
-        restarted = _wait_status(unit).get("plugin_root")
+        _run_restart("常駐サーバーの切り戻し", command, _bind_restart_environ(unit), deadline)
+        restarted = _wait_status(unit, deadline).get("plugin_root")
         if restarted != str(record.plugin_root):
             msg = "待ち受け"
             raise _StepError(msg, f"{record.plugin_root} でなく {restarted} で待ち受けています")
@@ -353,9 +343,9 @@ def _rollback(work: ReflectionWork) -> None:
         _restore(work.restore, record.workspaces)
 
 
-def _plan_update(work: ReflectionWork, installed: Path, *, dry_run: bool) -> Path | None:
+def _plan_update(work: ReflectionWork, installed: Path, *, dry_run: bool, deadline: float) -> Path | None:
     """必要ならプラグインを更新し、使用するフォルダを返却する。更新が必要な dry-run では、更新せずに None を返却する。"""
-    if not needs_update(work, installed):
+    if not needs_update(work, installed, deadline=deadline):
         print("プラグインの更新: skipped")
         return installed
     _print_update_commands()
@@ -363,7 +353,7 @@ def _plan_update(work: ReflectionWork, installed: Path, *, dry_run: bool) -> Pat
         print("プラグインの更新: changed")
         return None
     try:
-        updated = update_plugin(work)
+        updated = update_plugin(work, deadline=deadline)
     except PluginUpdateError as error:
         msg = "プラグインの更新"
         raise _StepError(msg, str(error)) from error
@@ -408,9 +398,9 @@ def _run_update(command: Sequence[str], *, timeout: float, attempts: int = 1) ->
         raise PluginUpdateError(_failure_of(command, done))
 
 
-def _run_restart(step: str, command: Sequence[str], environ: Mapping[str, str]) -> None:
+def _run_restart(step: str, command: Sequence[str], environ: Mapping[str, str], deadline: float) -> None:
     """再起動のコマンドを、ユニットの環境変数を維持して実行する。"""
-    done = run_command(command, timeout=RESTART_TIMEOUT_SEC, environ=environ)
+    done = run_command(command, timeout=_remaining(deadline), environ=environ)
     print(done.stdout, end="")
     if done.returncode != 0:
         raise _StepError(step, _failure_of(command, done))
@@ -445,9 +435,9 @@ def _require_unit(unit: ensure_server.UnitSettings | None) -> ensure_server.Unit
     return unit
 
 
-def _require_installed_root() -> Path:
+def _require_installed_root(deadline: float) -> Path:
     """user の範囲のプラグインのフォルダを返却する。無ければ失敗にする。"""
-    root = find_installed_root()
+    root = find_installed_root(deadline=deadline)
     if root is None:
         msg = "インストールしたプラグイン"
         raise _StepError(msg, f"{PLUGIN_SCOPE} の範囲に {PLUGIN_ID} のフォルダが見つかりません")
@@ -465,13 +455,12 @@ def _read_status(unit: ensure_server.UnitSettings | None) -> dict[str, object] |
     return status
 
 
-def _wait_status(unit: ensure_server.UnitSettings | None) -> dict[str, object]:
-    """常駐サーバーが応答するまで `WAIT_SEC` を上限に待ち、状態を返却する。"""
-    deadline = time.monotonic() + WAIT_SEC
+def _wait_status(unit: ensure_server.UnitSettings | None, deadline: float) -> dict[str, object]:
+    """常駐サーバーが応答するまで 全体の期限まで待ち、状態を返却する。"""
     while (status := _read_status(unit)) is None:
         if time.monotonic() >= deadline:
             msg = "待ち受け"
-            raise _StepError(msg, f"{WAIT_SEC:g} 秒までに応答しません")
+            raise _StepError(msg, f"全体の上限の {TOTAL_TIMEOUT_SEC:g} 秒までに応答しません")
         time.sleep(POLL_SEC)
     return status
 
@@ -498,14 +487,14 @@ def _snapshot(work: ReflectionWork, workspaces: Sequence[Path]) -> dict[str, obj
     return kept
 
 
-def _verify(verify: Callable[[Path], str | None], workspaces: Sequence[Path]) -> None:
-    """全てのワークスペースが条件を満たすまで、全体で `WAIT_SEC` を上限に確認する。"""
-    deadline = time.monotonic() + WAIT_SEC
+def _verify(verify: Callable[[Path], str | None], workspaces: Sequence[Path], deadline: float) -> None:
+    """全てのワークスペースが条件を満たすまで、全体の期限まで確認する。"""
     # 起動時の移し替えは待ち受けの後も続くため、満たすまで確認し直す
     while unmet := [(one, reason) for one in workspaces if (reason := _unmet_reason(verify, one)) is not None]:
         if time.monotonic() >= deadline:
             msg = "ワークスペースの確認"
-            raise _StepError(msg, "\n".join(f"{one}: {reason}" for one, reason in unmet))
+            reasons = "\n".join(f"{one}: {reason}" for one, reason in unmet)
+            raise _StepError(msg, f"全体の上限の {TOTAL_TIMEOUT_SEC:g} 秒までに満たしません\n{reasons}")
         time.sleep(POLL_SEC)
     print(f"ワークスペースの確認: ok（{len(workspaces)} 件）")
 

@@ -9,6 +9,7 @@ python3 session_hook.py {session-start | session-end | prompt-submit | stop | st
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import subprocess
@@ -17,6 +18,7 @@ import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
+import wait_limits
 from check_env import default_venv_dir, venv_python_path
 from inject_session import find_claude_process
 from ports import MINDSTELLA_DEFAULT_PORT
@@ -24,15 +26,35 @@ from ports import MINDSTELLA_DEFAULT_PORT
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from http.client import HTTPResponse
+    from typing import Protocol
 
-# 常駐サーバーへ 1 回送る上限の秒数
-POST_TIMEOUT_SEC = 2.0
+    class PostEvent(Protocol):
+        """出来事を常駐サーバーへ送信し、応答を返却する関数。"""
 
-# 再開の状況を 1 回取得する上限の秒数
-RESUME_TIMEOUT_SEC = 3.0
+        def __call__(
+            self, port: int, session_id: str, body: dict[str, object], /, *, timeout: float
+        ) -> dict[str, object]:
+            """`timeout` 秒で打ち切る。"""
+            ...
 
-# 再開の状況を取れないときに、決まりと文書の注入文を作る子プロセスを待つ上限の秒数
-RULES_TIMEOUT_SEC = 14.0
+    class RequestResume(Protocol):
+        """再開の状況を取得する関数。"""
+
+        def __call__(self, port: int, session_id: str, source: str, /, *, timeout: float) -> dict[str, object]:
+            """`timeout` 秒で打ち切る。"""
+            ...
+
+    class PostReadPoint(Protocol):
+        """前回参照した時点を進める関数。"""
+
+        def __call__(self, port: int, session_id: str, until_seq: int, /, *, timeout: float) -> None:
+            """`timeout` 秒で打ち切る。"""
+            ...
+
+# 常駐サーバーがホームの設定の値を引き渡す、待ちの上限の環境変数（出来事の送信・再開の状況の取得・注入文の作成）
+_POST_ENV = "MINDSTELLA_HOOK_POST_TIMEOUT"
+_RESUME_ENV = "MINDSTELLA_HOOK_RESUME_TIMEOUT"
+_PROMPT_ENV = "MINDSTELLA_HOOK_PROMPT_TIMEOUT"
 
 # 再開の状況を取れないときに、決まりと文書の注入文を作るスクリプト（仮想環境の Python で起動する）
 FALLBACK_SCRIPT = Path(__file__).resolve().parent / "resume_fallback.py"
@@ -97,17 +119,14 @@ def main(
     environ: Mapping[str, str] | None = None,
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
-    post: Callable[[int, str, dict[str, object]], dict[str, object]] | None = None,
-    resume: Callable[[int, str, str], dict[str, object]] | None = None,
-    advance: Callable[[int, str, int], None] | None = None,
+    post: PostEvent | None = None,
+    resume: RequestResume | None = None,
+    advance: PostReadPoint | None = None,
     render: Callable[[str, Mapping[str, str]], str] | None = None,
 ) -> int:
-    """`MINDSTELLA_SESSION` があれば出来事を送信し、SessionStart では再開の状況を注入して前回参照した時点を進める。どの結末も 0 を返却する。"""
+    """`MINDSTELLA_SESSION` があれば出来事を送信し、SessionStart では再開の状況を注入して前回参照した時点を進める。待ちの上限の環境変数が誤っていれば 1、ほかの結末は 0 を返却する。"""
     env = os.environ if environ is None else environ
     out = sys.stdout if stdout is None else stdout
-    send = post_event if post is None else post
-    fetch = request_resume if resume is None else resume
-    move = post_read_point if advance is None else advance
     draw = render_fallback if render is None else render
     parser = argparse.ArgumentParser(
         description="MindStella のセッションの出来事を常駐サーバーへ送る"
@@ -123,6 +142,20 @@ def main(
     # 通常のセッション: 入力を読み捨てて何もしない
     if not session_id:
         return 0
+    # 待ちの上限を検証する（誤っていれば、既定値へ切り替えずに理由を示す）
+    try:
+        post_sec = wait_limits.env_sec(env, _POST_ENV)
+        resume_sec = wait_limits.env_sec(env, _RESUME_ENV)
+        wait_limits.env_sec(env, _PROMPT_ENV)
+        # 終了の送信は、Claude Code がフックを打ち切る前に終える
+        if EVENTS[args.event] == "session_end":
+            post_sec = wait_limits.session_end_sec(env)
+    except wait_limits.WaitLimitError as error:
+        print(f"[mindstella] {error}", file=sys.stderr)
+        return 1
+    send = functools.partial(post_event if post is None else post, timeout=post_sec)
+    fetch = functools.partial(request_resume if resume is None else resume, timeout=resume_sec)
+    move = functools.partial(post_read_point if advance is None else advance, timeout=post_sec)
     try:
         loaded = cast("object", json.loads(raw))
     except ValueError:
@@ -139,7 +172,8 @@ def main(
     except (OSError, ValueError) as error:
         # 常駐サーバーへ送信できない: 会話を止めずに 1 行だけ残す
         print(
-            f"[mindstella] 常駐サーバーへ出来事を送信できません（{body['event']}）: {error}",
+            f"[mindstella] 常駐サーバーへ出来事を送信できません（{body['event']}）: "
+            f"{_failure_text(error, post_sec, _POST_ENV)}",
             file=sys.stderr,
         )
     # 子の Claude（起動元の環境変数を引き継いだ別の Claude Code）: 起動元向けの状況を注入しない
@@ -169,7 +203,7 @@ def _inject(
         status = fetch(port, session_id, source)
     except (OSError, ValueError) as error:
         # 状況を取れない: 決まりと文書だけを注入し、時点を進めない
-        print(f"[mindstella] 再開の状況を取得できません: {error}", file=sys.stderr)
+        print(f"[mindstella] 再開の状況を取得できません: {_failure_text(error, wait_limits.env_sec(environ, _RESUME_ENV), _RESUME_ENV)}", file=sys.stderr)
         status = None
     context = status["context"] if status is not None else _context_without_status(source, environ, draw)
     out.write(
@@ -209,7 +243,7 @@ def _context_without_status(
 
 
 def render_fallback(source: str, environ: Mapping[str, str]) -> str:
-    """仮想環境の Python で `FALLBACK_SCRIPT` を起動し、標準出力の注入文を返却する（`RULES_TIMEOUT_SEC` で打ち切る）。"""
+    """仮想環境の Python で `FALLBACK_SCRIPT` を起動し、標準出力の注入文を返却する（`MINDSTELLA_HOOK_PROMPT_TIMEOUT` の値で打ち切る）。"""
     venv_dir = environ.get("MINDSTELLA_VENV")
     python = venv_python_path(Path(venv_dir).expanduser() if venv_dir else default_venv_dir())
     # 標準エラーはつながず、続けられた失敗の理由をフックの標準エラーへそのまま出させる
@@ -219,7 +253,7 @@ def render_fallback(source: str, environ: Mapping[str, str]) -> str:
         stdout=subprocess.PIPE,
         encoding="utf-8",
         env={**environ, "PYTHONUTF8": "1"},
-        timeout=RULES_TIMEOUT_SEC,
+        timeout=wait_limits.env_sec(environ, _PROMPT_ENV),
         check=True,
     )
     context = done.stdout.strip()
@@ -230,9 +264,9 @@ def render_fallback(source: str, environ: Mapping[str, str]) -> str:
     return context
 
 
-def post_event(port: int, session_id: str, body: dict[str, object]) -> dict[str, object]:
-    """`POST /_admin/sessions/{session}/events` に JSON を送信し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る）。"""
-    result = _post_json(port, f"/_admin/sessions/{session_id}/events", body)
+def post_event(port: int, session_id: str, body: dict[str, object], *, timeout: float) -> dict[str, object]:
+    """`POST /_admin/sessions/{session}/events` に JSON を送信し、応答の JSON を返却する（`timeout` 秒で打ち切る）。"""
+    result = _post_json(port, f"/_admin/sessions/{session_id}/events", body, timeout=timeout)
     # オブジェクトでない応答では、記録されたかが分からない
     if not isinstance(result, dict):
         msg = "出来事の受け取りの応答が JSON のオブジェクトではありません"
@@ -241,10 +275,10 @@ def post_event(port: int, session_id: str, body: dict[str, object]) -> dict[str,
     return cast("dict[str, object]", result)
 
 
-def request_resume(port: int, session_id: str, source: str) -> dict[str, object]:
-    """`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返却する（`RESUME_TIMEOUT_SEC` で打ち切る）。"""
+def request_resume(port: int, session_id: str, source: str, *, timeout: float) -> dict[str, object]:
+    """`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返却する（`timeout` 秒で打ち切る）。"""
     result = _post_json(
-        port, f"/_admin/sessions/{session_id}/resume", {"source": source}, timeout=RESUME_TIMEOUT_SEC
+        port, f"/_admin/sessions/{session_id}/resume", {"source": source}, timeout=timeout
     )
     # オブジェクトでない応答は状況として使用できない
     if not isinstance(result, dict):
@@ -254,9 +288,9 @@ def request_resume(port: int, session_id: str, source: str) -> dict[str, object]
     return cast("dict[str, object]", result)
 
 
-def post_read_point(port: int, session_id: str, until_seq: int) -> None:
-    """`POST /_admin/sessions/{session}/read_point` に `until_seq` を送信する。"""
-    _post_json(port, f"/_admin/sessions/{session_id}/read_point", {"until_seq": until_seq})
+def post_read_point(port: int, session_id: str, until_seq: int, *, timeout: float) -> None:
+    """`POST /_admin/sessions/{session}/read_point` に `until_seq` を送信する（`timeout` 秒で打ち切る）。"""
+    _post_json(port, f"/_admin/sessions/{session_id}/read_point", {"until_seq": until_seq}, timeout=timeout)
 
 
 def fallback_context(source: str, flow: str | None) -> str:
@@ -274,7 +308,7 @@ def fallback_context(source: str, flow: str | None) -> str:
     return "\n".join(line.format(trigger=trigger, flow=flow) for line in lines)
 
 
-def _post_json(port: int, path: str, body: dict[str, object], *, timeout: float = POST_TIMEOUT_SEC) -> object:
+def _post_json(port: int, path: str, body: dict[str, object], *, timeout: float) -> object:
     """常駐サーバーへ JSON を POST し、応答の JSON を返却する（`timeout` 秒で打ち切る。200 以外は OSError）。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
@@ -285,6 +319,11 @@ def _post_json(port: int, path: str, body: dict[str, object], *, timeout: float 
     with cast("HTTPResponse", _OPENER.open(request, timeout=timeout)) as response:
         text = response.read()
     return cast("object", json.loads(text)) if text else None
+
+
+def _failure_text(error: Exception, seconds: float, name: str) -> str:
+    """送信の失敗の理由を返却する。時間切れなら、上限の秒数と環境変数の名前を添える。"""
+    return wait_limits.failure_reason(error, wait_limits.describe_env(seconds, name))
 
 
 def _build_body(

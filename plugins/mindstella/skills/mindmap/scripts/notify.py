@@ -12,6 +12,8 @@ import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+import wait_limits
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from http.client import HTTPResponse
@@ -86,9 +88,6 @@ HOOK_FAILURE_TEXTS: dict[HookFailure, str] = {
 
 # Webhook の設定のファイルの場所を受ける環境変数
 WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
-
-# Webhook の送信を待つ上限の秒数（非機能要件『Webhook の送信を待つ上限』）
-SEND_TIMEOUT_SEC = 10.0
 
 # Webhook へ送信するときの User-Agent（標準ライブラリの既定の値では Discord が 403 を返却する）
 USER_AGENT = "DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)"
@@ -177,7 +176,7 @@ def send_webhook(
     url: str,
     content: str,
     *,
-    timeout: float = SEND_TIMEOUT_SEC,
+    timeout: float | None = None,
     opener: Callable[..., Any] = urllib.request.urlopen,  # pyright: ignore[reportExplicitAny] urllib.request.urlopen を差し替える引数で、urlopen の戻り値の型が標準ライブラリの型定義で固定されていない
 ) -> bool:
     """`POST {url}?wait=true` に `{"content": 本文}` を送信し、結果を URL を含めずに記録する。例外を送出しない。"""
@@ -188,16 +187,21 @@ def send_webhook(
         headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
         method="POST",
     )
+    limit = wait_limits.sec("discord.send") if timeout is None else timeout
     started = time.monotonic()
     try:
-        with cast("HTTPResponse", opener(request, timeout=timeout)) as response:
+        with cast("HTTPResponse", opener(request, timeout=limit)) as response:
             status = response.status
     except urllib.error.HTTPError as error:
         # 4xx・5xx の応答: ステータスコードだけを記録する
         logger.warning("Webhook への送信が失敗した: %s", error.code)
         return False
     except OSError as error:
-        # 接続できない・上限を過ぎた: 例外の文字列は URL を含むため種類だけを記録する
+        # 上限を過ぎた: 秒数と設定のキーを記録する
+        if isinstance(getattr(error, "reason", None) or error, TimeoutError):
+            logger.warning("Webhook への送信が失敗した: 時間切れ: %g 秒（設定のキー: discord.send.timeout_sec）", limit)
+            return False
+        # 接続できない: 例外の文字列は URL を含むため種類だけを記録する
         logger.warning("Webhook への送信が失敗した: %s", type(error).__name__)
         return False
     # 200 だけを成功とする（wait=true は投稿したメッセージを 200 で返却する）
