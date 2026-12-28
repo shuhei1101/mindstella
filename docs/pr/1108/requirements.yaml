@@ -1,0 +1,82 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 起動と再起動の終了を待つ上限が変わる。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: コメントの送信で、入力と到達の確認を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: 再開の状況を取得できない場合に、代わりの文の注入へ切り替えるまでの上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: run_only
+    detail: MCP の再接続の結果を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: 停止の際に最後の書き込みを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: run_only
+    detail: Discord への送信を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: セッションの再起動で、準備と終了を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 本文の描画のライブラリの読み込みを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 差分のライブラリの読み込みを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 文字起こしのサービスの応答を待つ上限が変わる
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: ホームの設定のキー・既定値・範囲と、各コマンドの待ちの上限の値を変更後の値に合わせる
+    status: todo
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 再起動の終了を待つ最大の秒数を変更後の値に合わせる
+    status: todo
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: フックの上限と、動いていないと判定するまでの秒数を変更後の値に合わせる
+    status: todo
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: 配信のフックの上限と保持の秒数を変更後の値に合わせる
+    status: todo
+  - page: docs/library/LIB-489-30.yaml
+    new: false
+    change: フロントの単体テストの上限（testTimeout）の値を記載している場合は、変更後の値に合わせる
+    status: todo
+scope_out:
+  - item: 記録と状態のロック（store.py・state.py の flock）への上限の追加
+    reason: ロックはプロセスの終了時に OS が解放し、既存の上限も無い。上限を設けると、書き込みが失敗する経路が増える。要望は既存のタイムアウトの点検のため対応しない
+    plan: none
+  - item: 差分の計算の時間制限・通知の表示時間・見回りと再試行の間隔の変更
+    reason: 応答や完了を待つ上限ではなく、新基準の対象に該当しないため対応しない（理由は計画書の「対象外の待ち」）
+    plan: none
+  - item: 結合テスト test_error_when_host_not_local の間欠的な fail
+    reason: 原因は接続の切断で、待ちの上限の変更では解消しない
+    plan: '#575'
