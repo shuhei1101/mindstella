@@ -1,0 +1,206 @@
+結合テスト（バック）の、レビューの指摘の修正の後（52e5f66d）の再実行。4 つのプロセスに分割した。
+
+$ pytest tests/integration/server/test_create_session.py tests/integration/server/test_stop_session.py tests/integration/server/test_list_sessions.py tests/integration/server/test_close_workspace.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-server-timeout-review
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 33 items
+
+tests/integration/server/test_create_session.py::test_normal PASSED      [  3%]
+tests/integration/server/test_create_session.py::test_normal_when_no_balancer PASSED [  6%]
+tests/integration/server/test_create_session.py::test_normal_when_account_specified PASSED [  9%]
+tests/integration/server/test_create_session.py::test_error_when_session_exists PASSED [ 12%]
+tests/integration/server/test_create_session.py::test_error_when_workspace_closed PASSED [ 15%]
+tests/integration/server/test_create_session.py::test_error_when_no_account PASSED [ 18%]
+tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable PASSED [ 21%]
+tests/integration/server/test_create_session.py::test_error_when_launch_exits PASSED [ 24%]
+tests/integration/server/test_create_session.py::test_error_when_session_not_ready PASSED [ 27%]
+tests/integration/server/test_create_session.py::test_normal_with_kept_account PASSED [ 30%]
+tests/integration/server/test_create_session.py::test_error_when_claude_json_missing PASSED [ 33%]
+tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given PASSED [ 36%]
+tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing PASSED [ 39%]
+tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing PASSED [ 42%]
+tests/integration/server/test_create_session.py::test_normal_when_workspace_rule_linked PASSED [ 45%]
+tests/integration/server/test_create_session.py::test_normal_when_other_sessions_operated PASSED [ 48%]
+tests/integration/server/test_stop_session.py::test_normal PASSED        [ 51%]
+tests/integration/server/test_stop_session.py::test_normal_when_waiting_last_write PASSED [ 54%]
+tests/integration/server/test_stop_session.py::test_normal_when_session_crashed PASSED [ 57%]
+tests/integration/server/test_stop_session.py::test_normal_when_forced PASSED [ 60%]
+tests/integration/server/test_stop_session.py::test_error_when_wait_exceeds_limit PASSED [ 63%]
+tests/integration/server/test_stop_session.py::test_normal_when_end_hook_lost[no-display] PASSED [ 66%]
+tests/integration/server/test_stop_session.py::test_normal_when_end_hook_lost[working] PASSED [ 69%]
+tests/integration/server/test_stop_session.py::test_normal_when_start_hook_missing PASSED [ 72%]
+tests/integration/server/test_stop_session.py::test_normal_when_child_claude_ended_before_response PASSED [ 75%]
+tests/integration/server/test_stop_session.py::test_normal_when_child_claude_started_while_idle PASSED [ 78%]
+tests/integration/server/test_stop_session.py::test_normal_when_stopped_concurrently PASSED [ 81%]
+tests/integration/server/test_list_sessions.py::test_normal PASSED       [ 84%]
+tests/integration/server/test_list_sessions.py::test_normal_when_crashed PASSED [ 87%]
+tests/integration/server/test_list_sessions.py::test_normal_when_never_created PASSED [ 90%]
+tests/integration/server/test_close_workspace.py::test_normal PASSED     [ 93%]
+tests/integration/server/test_close_workspace.py::test_error_when_session_running PASSED [ 96%]
+tests/integration/server/test_close_workspace.py::test_error_when_create_during_close PASSED [100%]
+
+======================== 33 passed in 171.93s (0:02:51) ========================
+終了コード: 0
+
+$ pytest tests/integration/server/test_restart_session.py tests/integration/server/test_preview_session_restart.py tests/integration/server/test_workspace_status.py tests/integration/server/test_preview_session.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-server-timeout-review
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 43 items
+
+tests/integration/server/test_restart_session.py::test_normal PASSED     [  2%]
+tests/integration/server/test_restart_session.py::test_normal_when_responding PASSED [  4%]
+tests/integration/server/test_restart_session.py::test_normal_when_transcript_missing PASSED [  6%]
+tests/integration/server/test_restart_session.py::test_error_when_plugin_dir_missing PASSED [  9%]
+tests/integration/server/test_restart_session.py::test_error_when_no_account PASSED [ 11%]
+tests/integration/server/test_restart_session.py::test_error_when_closed PASSED [ 13%]
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold PASSED [ 16%]
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold_before_response PASSED [ 18%]
+tests/integration/server/test_restart_session.py::test_normal_with_specified_account PASSED [ 20%]
+tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable PASSED [ 23%]
+tests/integration/server/test_restart_session.py::test_error_when_rate_limited_with_release_off PASSED [ 25%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched PASSED [ 27%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched_with_resume PASSED [ 30%]
+tests/integration/server/test_restart_session.py::test_error_when_account_missing PASSED [ 32%]
+tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable PASSED [ 34%]
+tests/integration/server/test_restart_session.py::test_normal_when_no_balancer PASSED [ 37%]
+tests/integration/server/test_restart_session.py::test_error_when_claude_json_missing PASSED [ 39%]
+tests/integration/server/test_restart_session.py::test_normal_when_new_conversation PASSED [ 41%]
+tests/integration/server/test_restart_session.py::test_normal_when_system_prompt_changed PASSED [ 44%]
+tests/integration/server/test_restart_session.py::test_error_when_system_prompt_unreadable PASSED [ 46%]
+tests/integration/server/test_restart_session.py::test_normal_when_workspace_rule_linked PASSED [ 48%]
+tests/integration/server/test_restart_session.py::test_normal_when_workspace_rule_not_linkable PASSED [ 51%]
+tests/integration/server/test_restart_session.py::test_normal_when_restarted_concurrently PASSED [ 53%]
+tests/integration/server/test_preview_session_restart.py::test_normal PASSED [ 55%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_restarting PASSED [ 58%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_origin_rejected PASSED [ 60%]
+tests/integration/server/test_preview_session_restart.py::test_normal_when_account_switched PASSED [ 62%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_account_missing PASSED [ 65%]
+tests/integration/server/test_workspace_status.py::test_normal PASSED    [ 67%]
+tests/integration/server/test_workspace_status.py::test_normal_when_stopped PASSED [ 69%]
+tests/integration/server/test_workspace_status.py::test_normal_when_closed PASSED [ 72%]
+tests/integration/server/test_workspace_status.py::test_normal_when_crashed PASSED [ 74%]
+tests/integration/server/test_workspace_status.py::test_normal_when_launch_options_missing PASSED [ 76%]
+tests/integration/server/test_workspace_status.py::test_error_when_unknown PASSED [ 79%]
+tests/integration/server/test_workspace_status.py::test_error_when_records_missing PASSED [ 81%]
+tests/integration/server/test_workspace_status.py::test_error_when_settings_unreadable PASSED [ 83%]
+tests/integration/server/test_workspace_status.py::test_normal_when_unpublished PASSED [ 86%]
+tests/integration/server/test_preview_session.py::test_normal PASSED     [ 88%]
+tests/integration/server/test_preview_session.py::test_normal_when_restart_failed PASSED [ 90%]
+tests/integration/server/test_preview_session.py::test_normal_when_launch_record_missing PASSED [ 93%]
+tests/integration/server/test_preview_session.py::test_normal_when_closed PASSED [ 95%]
+tests/integration/server/test_preview_session.py::test_normal_when_source_unreachable PASSED [ 97%]
+tests/integration/server/test_preview_session.py::test_error_when_host_rejected PASSED [100%]
+
+======================== 43 passed in 202.21s (0:03:22) ========================
+終了コード: 0
+
+$ pytest tests/integration/server/test_input_watch.py tests/integration/server/test_server_status.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-server-timeout-review
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 23 items
+
+tests/integration/server/test_input_watch.py::test_normal PASSED         [  4%]
+tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[comment] PASSED [  8%]
+tests/integration/server/test_input_watch.py::test_normal_when_notice_not_entered[choice] PASSED [ 13%]
+tests/integration/server/test_input_watch.py::test_normal_when_responding[responding] PASSED [ 17%]
+tests/integration/server/test_input_watch.py::test_normal_when_responding[start-not-received] PASSED [ 21%]
+tests/integration/server/test_input_watch.py::test_normal_when_end_hook_lost PASSED [ 26%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[same] PASSED [ 30%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted[changed] PASSED [ 34%]
+tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[no-sends] PASSED [ 39%]
+tests/integration/server/test_input_watch.py::test_normal_when_nothing_to_do[close-pending] PASSED [ 43%]
+tests/integration/server/test_input_watch.py::test_error_when_draft_in_input PASSED [ 47%]
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[idle] PASSED [ 52%]
+tests/integration/server/test_input_watch.py::test_error_when_dialog_open[responding] PASSED [ 56%]
+tests/integration/server/test_input_watch.py::test_error_when_not_taken PASSED [ 60%]
+tests/integration/server/test_input_watch.py::test_error_when_input_failed PASSED [ 65%]
+tests/integration/server/test_input_watch.py::test_error_when_webhook_not_configured PASSED [ 69%]
+tests/integration/server/test_input_watch.py::test_error_when_records_unreadable PASSED [ 73%]
+tests/integration/server/test_input_watch.py::test_normal_when_interrupted_while_queued PASSED [ 78%]
+tests/integration/server/test_input_watch.py::test_error_when_delivery_unconfirmed PASSED [ 82%]
+tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[interrupted] PASSED [ 86%]
+tests/integration/server/test_input_watch.py::test_normal_when_sent_with_draft_after_interrupt[not-taken] PASSED [ 91%]
+tests/integration/server/test_server_status.py::test_normal PASSED       [ 95%]
+tests/integration/server/test_server_status.py::test_normal_when_no_previews PASSED [100%]
+
+======================== 23 passed in 269.61s (0:04:29) ========================
+終了コード: 0
+
+$ pytest tests/integration/server/test_comments_send.py tests/integration/server/test_stop_notify.py tests/integration/server/test_mcp_server.py tests/integration/server/test_server_stop.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-server-timeout-review
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 58 items
+
+tests/integration/server/test_comments_send.py::test_normal PASSED       [  1%]
+tests/integration/server/test_comments_send.py::test_normal_when_reply PASSED [  3%]
+tests/integration/server/test_comments_send.py::test_error_when_ids_empty PASSED [  5%]
+tests/integration/server/test_comments_send.py::test_error_when_origin_mismatch PASSED [  6%]
+tests/integration/server/test_comments_send.py::test_error_when_comment_not_found PASSED [  8%]
+tests/integration/server/test_comments_send.py::test_error_when_location_stale PASSED [ 10%]
+tests/integration/server/test_comments_send.py::test_error_when_html_body_location_stale PASSED [ 12%]
+tests/integration/server/test_comments_send.py::test_error_when_thread_closed PASSED [ 13%]
+tests/integration/server/test_comments_send.py::test_error_when_not_json PASSED [ 15%]
+tests/integration/server/test_comments_send.py::test_error_when_write_fails PASSED [ 17%]
+tests/integration/server/test_comments_send.py::test_normal_when_entered_to_claude_code PASSED [ 18%]
+tests/integration/server/test_comments_send.py::test_normal_when_queued PASSED [ 20%]
+tests/integration/server/test_comments_send.py::test_normal_when_not_entered PASSED [ 22%]
+tests/integration/server/test_comments_send.py::test_normal_when_two_sessions PASSED [ 24%]
+tests/integration/server/test_comments_send.py::test_normal_when_panes_entered_concurrently PASSED [ 25%]
+tests/integration/server/test_comments_send.py::test_normal_when_other_pane_not_entered PASSED [ 27%]
+tests/integration/server/test_comments_send.py::test_normal_when_session_ended PASSED [ 29%]
+tests/integration/server/test_comments_send.py::test_normal_when_mindstella_session PASSED [ 31%]
+tests/integration/server/test_comments_send.py::test_normal_when_choices_sent PASSED [ 32%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_point_recorded PASSED [ 34%]
+tests/integration/server/test_comments_send.py::test_normal_when_ai_close_unpublished PASSED [ 36%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[readable] PASSED [ 37%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_prompts[not-utf8] PASSED [ 39%]
+tests/integration/server/test_comments_send.py::test_normal_when_copy_mode PASSED [ 41%]
+tests/integration/server/test_comments_send.py::test_normal_when_paste_exceeds_limit PASSED [ 43%]
+tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[exit-1] PASSED [ 44%]
+tests/integration/server/test_comments_send.py::test_normal_when_paste_fails[never-ends] PASSED [ 46%]
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[line] PASSED [ 48%]
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-not-entered] PASSED [ 50%]
+tests/integration/server/test_comments_send.py::test_normal_when_previous_notice_remains[collapsed-interrupted] PASSED [ 51%]
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[draft] PASSED [ 53%]
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[other-paste] PASSED [ 55%]
+tests/integration/server/test_comments_send.py::test_normal_when_input_not_available[selection] PASSED [ 56%]
+tests/integration/server/test_stop_notify.py::test_normal PASSED         [ 58%]
+tests/integration/server/test_stop_notify.py::test_normal_when_forced PASSED [ 60%]
+tests/integration/server/test_stop_notify.py::test_normal_when_session_crashed PASSED [ 62%]
+tests/integration/server/test_stop_notify.py::test_normal_when_session_ended PASSED [ 63%]
+tests/integration/server/test_stop_notify.py::test_normal_when_cleared PASSED [ 65%]
+tests/integration/server/test_stop_notify.py::test_normal_when_webhook_not_configured PASSED [ 67%]
+tests/integration/server/test_stop_notify.py::test_normal_when_closed_while_stopping PASSED [ 68%]
+tests/integration/server/test_stop_notify.py::test_error_when_stop_failed PASSED [ 70%]
+tests/integration/server/test_stop_notify.py::test_error_when_stop_failed_but_alive PASSED [ 72%]
+tests/integration/server/test_stop_notify.py::test_error_when_send_failed PASSED [ 74%]
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [ 75%]
+tests/integration/server/test_mcp_server.py::test_normal_when_launch_arguments PASSED [ 77%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [ 79%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [ 81%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [ 82%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [ 84%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 86%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 87%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm_during_tool PASSED [ 89%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 91%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 93%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [ 94%]
+tests/integration/server/test_server_stop.py::test_normal PASSED         [ 96%]
+tests/integration/server/test_server_stop.py::test_normal_when_response_delayed PASSED [ 98%]
+tests/integration/server/test_server_stop.py::test_normal_when_client_disconnected PASSED [100%]
+
+======================== 58 passed in 214.00s (0:03:34) ========================
+終了コード: 0
