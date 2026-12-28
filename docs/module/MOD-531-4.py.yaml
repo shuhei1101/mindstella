@@ -342,7 +342,7 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ。ペインのコマンドは `wrap_exit_record` でシェルで包み、コマンドの終了コードをワークスペースの状態のフォルダの『state.py』の `PANE_EXIT_FILE` に書き出させ、ペインが終わった際はそのファイルの終了コードを tmux の終了コードより優先する（tmux 3.4 は、すぐ終わるコマンドの `#{pane_dead_status}` を負荷の下で空のまま残すことがあるため。#883。起動する前に前回のファイルを削除する。ファイルの値が 128 を超える場合は、128 を引いた番号のシグナルで終わったものとして扱う）。tmux の終了コードのみを使用する場合（ファイルが無い）は、次のとおりとする（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。残ったセッションを閉じてペインを作る前に `prepare_system_prompt` で重ねたシステムプロンプトを保存してハッシュを求め（`ApiError` はそのまま送出し、`session.json` を作らない）、ファイルのパスを `build_command` の `system_prompt_file` に指定する。既存の `session.json` から `resume_id_for`（今回のハッシュを指定する）で引き継ぐ会話を決め、準備ができたら `session.json` の `system_prompt_hash` を今回のハッシュにする。依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、同じ環境変数に、`hook.post`・`hook.resume`・`hook.prompt` の上限を `MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT` として、`session.exit` の上限の 3 分の 2 をミリ秒の整数にした値を `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` として加え、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す。最初の入力を貼る前に、入力の確定を `ctx.input_targets.responses` に `other` で記録し（`input_confirmed`）、入力に失敗したら取り消す（`input_cancelled`）
-    description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`。失敗した場合に戻す値は、新規の値に書き換える `state.update_session` に引き渡す関数が、鍵の中で受け取った値を保持する（関数の始めに読み込んだ値は、`is_alive` の `crashed` と `state.set_specified_account` の書き換えが反映されていないため使用しない）。書き換えた後の失敗は `Exception` で捕捉し、`_close_after_failure`・値の復元・ログの記録の順に実行してから、そのまま再送出する。予期しない例外（`ApiError` 以外）のログの段階は `internal` にする
+    description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`。失敗した場合に戻す値は、新規の値に書き換える `state.update_session` に引き渡す関数が、鍵の中で受け取った値を保持する（関数の始めに読み込んだ値は、`is_alive` の `crashed` と `state.set_specified_account` の書き換えが反映されていないため使用しない）。書き換えた後の失敗は `Exception` で捕捉し、`_close_after_failure`・値の復元の順に実行してから、そのまま再送出する。ログは `ApiError` の場合のみ記録し、予期しない例外の記録は呼び出し元（API の共通の処理と MCP のツールの呼び出し）に任せる
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて、`session.json` を新規の値に書き換える直前の値へ戻す（直前に無かった場合は削除する）
     args:
       - name: workspace_id
@@ -540,7 +540,7 @@ functions:
         summary: 予期しない例外でも、記録が無ければ `session.json` を残さずに再送出する
         condition: '`session.json` が無く、`new-session` が `OSError`'
         mock: '`TmuxRunner`'
-        expected: '`OSError` がそのまま送出され、`session.json` が無い。`mindstella.session.start_failed` のログが 1 件あり、段階が `internal` で、理由が例外のメッセージ'
+        expected: '`OSError` がそのまま送出され、`session.json` が無い。`mindstella.session.start_failed` のログが無い'
         exception: 予期しない例外
   - name: list_sessions
     title: MindStella のセッションの一覧
@@ -2062,7 +2062,7 @@ notes:
     | イベント名 | 水準 | いつ | 属性 |
     | --- | --- | --- | --- |
     | `mindstella.session.started` | INFO | `create_session` が 201 を返す | ワークスペースの ID・MindStella のセッションの ID・claude-balancer を通したか |
-    | `mindstella.session.start_failed` | ERROR | `create_session` が、`session.json` を新規の値に書き換えた後の起動に失敗した | ワークスペースの ID・段階（`launch`・`account`・`ready`。予期しない例外は `internal`）・理由（終了コードとペインの最後の 20 行、予期しない例外は例外のメッセージ） |
+    | `mindstella.session.start_failed` | ERROR | `create_session` が 502・503・504 を返す | ワークスペースの ID・段階（`launch`・`account`・`ready`）・終了コード・ペインの最後の 20 行 |
     | `mindstella.session.close_failed` | WARN | 起動・再起動の失敗の後に、tmux のセッションを閉じられない | ワークスペースの ID・例外の種類 |
     | `mindstella.session.crashed` | WARN | `is_alive` が落ちたと判定して `crashed` にした | ワークスペースの ID・MindStella のセッションの ID・理由（ペインが無い・PID が無い・起動時刻が違う） |
     | `mindstella.session.stopped` | INFO | 止まって `stopped` を記録した | ワークスペースの ID・MindStella のセッションの ID・強制か・落ちていたか |
