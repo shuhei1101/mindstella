@@ -1,0 +1,33 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: changed
+    detail: 止めた後・落ちた後のセッションの作成に失敗しても、前のセッションの記録が残り、次の作成で前の会話を引き継げることを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 止めた後の起動が、同じセッションの作成の処理で前の会話を引き継ぐ。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: none
+    detail: 再起動の失敗では、既に記録を残して前の会話を引き継いでおり、変更しない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: セッションの作成に成功する流れのみを扱い、変更しない
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 「MindStella のセッションを作る」の結果の「起動できなかったときはペインを閉じ、状態を残さない」を、作成前の記録へ戻す（記録が無ければ残さない）内容に修正する
+    status: todo
+scope_out:
+  - item: 再起動の失敗と停止の失敗の後の記録の扱いの変更
+    reason: どちらも記録を削除せずに値を更新しており、前の会話を引き継げるため対応しない
+    plan: none
+  - item: この修正の前に、作成の失敗で削除された記録の復旧
+    reason: 削除された session.json に会話の ID が残っておらず、対象のワークスペースと会話を特定できないため対応しない
+    plan: none
