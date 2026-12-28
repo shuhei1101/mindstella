@@ -348,7 +348,7 @@ def test_error_when_session_end_timeout(recorder: _Recorder) -> None:
     assert completed.returncode == 0
     assert elapsed < SESSION_END_WITHIN_SEC
     assert recorder.paths() == ["events"]
-    assert "時間切れ: 2 秒" in completed.stderr
+    assert "時間切れ: 2 秒（環境変数: CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS）" in completed.stderr
 
 
 def test_error_when_workspace_unresolved(tmp_path: Path) -> None:

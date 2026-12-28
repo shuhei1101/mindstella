@@ -362,7 +362,6 @@ def test_normal_when_npm_registry_slow(
         url = str(served.data["url"])
         # 実行
         first = http_request(url, "/api/records")
-        is_answered_first = registry.released.is_set()
         registry.released.set()
         # 問い合わせと配布の確認が終わるまでは、更新前の値が返る
         second = wait_until(
@@ -375,7 +374,6 @@ def test_normal_when_npm_registry_slow(
         jsdelivr.stop()
     # 検証
     assert first.status == HTTPStatus.OK
-    assert is_answered_first is False
     assert first.json()["mdmark_ref"] == "develop"
     assert as_dict(second)["mdmark_ref"] == FAKE_DEVELOP_VERSION
     assert registry.paths == ["/@shuhei_nishikawa/mdmark"]

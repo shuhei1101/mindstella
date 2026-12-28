@@ -744,6 +744,40 @@ def test_main_when_session_end(limit: dict[str, str], expected: float) -> None:
     assert timeouts == [pytest.approx(expected)]
 
 
+@pytest.mark.parametrize(
+    ("limit", "expected"),
+    [
+        pytest.param({}, "1 秒（環境変数: CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS）", id="claude_limit"),
+        pytest.param(
+            {"CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": "20000"},
+            "10 秒（環境変数: MINDSTELLA_HOOK_POST_TIMEOUT）",
+            id="post_limit",
+        ),
+    ],
+)
+def test_main_when_session_end_timeout(
+    capsys: pytest.CaptureFixture[str], limit: dict[str, str], expected: str
+) -> None:
+    """終了の送信の時間切れの理由に、先に来た上限の環境変数を示す（異常系）。"""
+
+    # 準備
+    def _post(_port: int, _session: str, _body: dict[str, object], *, timeout: float) -> dict[str, object]:
+        """時間切れにする。"""
+        raise TimeoutError(timeout)
+
+    # 実行
+    code = session_hook.main(
+        ["session-end"],
+        environ={**ENVIRON, **limit},
+        stdin=io.StringIO(json.dumps({"session_id": "c1", "reason": "exit"})),
+        stdout=io.StringIO(),
+        post=_post,
+    )
+    # 検証
+    assert code == 0
+    assert expected in capsys.readouterr().err
+
+
 def test_main_when_wait_invalid(capsys: pytest.CaptureFixture[str]) -> None:
     """待ちの上限の環境変数が誤っていれば、送信せずに 1 で終わる（異常系）。"""
     # 準備
