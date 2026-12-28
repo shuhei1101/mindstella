@@ -1318,6 +1318,33 @@ def test_stop_session_when_stop_failed(
     assert stopped_notices == notices
 
 
+def test_stop_session_when_tmux_timeout(
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """止める間に tmux が応答しなくなっても、running に戻して元の失敗の理由を残す（異常系）。"""
+    # 準備
+    _write_session(ctx)
+    monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
+
+    def hang() -> None:
+        """止める処理の前に、セッションを閉じる処理と生死の確認を時間切れにする。"""
+        _time_out_tmux(ctx, monkeypatch, "kill-session", "display-message")
+
+    # 実行
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=True, spawn=_spawn_after(ctx, hang))
+    # 検証
+    current = _session(ctx)
+    assert (current.status, current.close_pending) == ("running", True)
+    assert current.last_error is not None
+    assert current.last_error.startswith("term: ")
+    assert "kill-session" in current.last_error
+    assert TMUX_LIMIT in current.last_error
+    assert stopped_notices == []
+
+
 def test_stop_session_when_crashed_before(
     ctx: SessionsContext, clock: FakeClock, stopped_notices: list[tuple[str, str]]
 ) -> None:

@@ -750,6 +750,35 @@ def test_build_status(
     }
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(errors.ApiError(502, "launch", "時間切れ"), id="timeout"),
+        pytest.param(OSError("tmux が見つかりません"), id="os_error"),
+    ],
+)
+def test_restart_for_comment_when_alive_unknown(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture, error: Exception
+) -> None:
+    """生死を確認できなければ、例外を送出せず、再起動もしない（異常系）。"""
+    # 準備
+    restarted: list[bool] = []
+
+    def _fail() -> bool:
+        """生死の確認を失敗させる。"""
+        raise error
+
+    monkeypatch.setattr(server.sessions, "is_alive", ignoring_args(_fail))
+    monkeypatch.setattr(server.sessions, "request_restart", ignoring_args(lambda: restarted.append(True)))
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        result = server._restart_for_comment(tmp_path, FakeContext(state_root=tmp_path))
+    # 検証
+    assert result is False
+    assert restarted == []
+    assert "mindstella.session.pane_check_failed" in [record.getMessage() for record in caplog.records]
+
+
 def test_run_server_stop(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
