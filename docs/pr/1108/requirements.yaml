@@ -108,23 +108,37 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: ホームの設定のキー・既定値・範囲と、各コマンドの待ちの上限の値を変更後の値に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: 再起動の終了を待つ最大の秒数を変更後の値に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: フックの上限と、動いていないと判定するまでの秒数を変更後の値に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     new: false
-    change: 配信のフックの上限と保持の秒数を変更後の値に合わせる
-    status: todo
-  - page: docs/library/LIB-489-30.yaml
-    new: false
-    change: フロントの単体テストの上限（testTimeout）の値を記載している場合は、変更後の値に合わせる
-    status: todo
+    change: フックの上限の秒数を設定で変更できることを追記する（既定の秒数は変わらない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
+    change: 登録できる環境変数に、待ちの上限の 5 件を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    change: 普段の起動で渡せる環境変数に、待ちの上限へのリンクを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
 scope_out:
   - item: 記録と状態のロック（store.py・state.py の flock）への上限の追加
     reason: ロックはプロセスの終了時に OS が解放し、既存の上限も無い。上限を設けると、書き込みが失敗する経路が増える。要望は既存のタイムアウトの点検のため対応しない

@@ -159,6 +159,8 @@ files:
   - tool:mcp
   - topic:コマンド
   - topic:リファレンス
+  - topic:タイムアウト
+  - topic:設定
   - action:取り込み
 - path: ワークスペースの書式.mark.md
   name: ワークスペースの書式のリファレンス
