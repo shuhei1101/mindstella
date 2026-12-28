@@ -268,11 +268,11 @@ settings:
     env_var: MINDSTELLA_SESSION_READY_TIMEOUT
     reload: restart
     status: planned
-    visibility: user
+    visibility: developer
     refs:
       - IF-531-2#
     notes:
-      補足: 利用者が延長する場合と、結合テストが短くする場合に使用する
+      補足: 結合テストが短くするために使用する。利用者は `session.ready.timeout_sec` で指定する
   - key: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     title: MCP の再接続の結果を待つ上限の秒数
     file: 環境変数
@@ -282,11 +282,11 @@ settings:
     description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るのを待つ秒数を上書きする
     env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     reload: restart
-    visibility: user
+    visibility: developer
     refs:
       - IF-1065-1#
     notes:
-      補足: 利用者が延長する場合と、結合テストが短くする場合に使用する
+      補足: 結合テストが短くするために使用する。利用者は `mcp_reconnect.result.timeout_sec` で指定する
   - key: MINDSTELLA_STOP_WAIT_TIMEOUT
     title: 最後の書き込みを待つ上限の秒数
     file: 環境変数
@@ -297,11 +297,11 @@ settings:
     env_var: MINDSTELLA_STOP_WAIT_TIMEOUT
     reload: restart
     status: planned
-    visibility: user
+    visibility: developer
     refs:
       - IF-531-4#
     notes:
-      補足: 利用者が延長する場合と、結合テストが短くする場合に使用する
+      補足: 結合テストが短くするために使用する。利用者は `session.response.timeout_sec` で指定する
   - key: MINDSTELLA_DISCORD_WEBHOOK_FILE
     title: Discord の Webhook の設定のファイル
     file: 環境変数
@@ -533,11 +533,11 @@ settings:
       - IF-1086-1#
       - IF-531-4#
     reload: restart
-    visibility: user
+    visibility: developer
     introduced:
       pr: 1086
     notes:
-      補足: 利用者が延長する場合と、結合テストが短くする場合に使用する
+      補足: 結合テストが短くするために使用する。利用者は `claude_input.stall.timeout_sec` で指定する
   - key: MINDSTELLA_RESPONSE_START_TIMEOUT
     title: 応答の始まりを待つ上限の秒数
     file: 環境変数
@@ -550,11 +550,11 @@ settings:
       - IF-531-4#
       - IF-1086-1#
     reload: restart
-    visibility: user
+    visibility: developer
     introduced:
       pr: 1086
     notes:
-      補足: 利用者が延長する場合と、結合テストが短くする場合に使用する
+      補足: 結合テストが短くするために使用する。利用者は `claude_input.response_start.timeout_sec` で指定する
   - key: claude_md.git.timeout_sec
     title: CLAUDE.md の Git の判定の上限の秒数
     file: ~/.config/mindstella/settings.yaml
@@ -662,10 +662,10 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『再起動で exec の終了を待つ上限』の値
+    default: 補足「入れ子の待ち」の計算
     description: 再起動で `/exit` を入力してから、`claude-balancer exec` が終わって tmux のセッションが閉じるまで待つ上限の秒数
     reload: restart
-    allowed: 補足「待ちの上限の範囲」
+    allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
     visibility: user
     refs:
       - IF-582-1#
@@ -848,10 +848,10 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『本文の点検の全体を待つ上限』の値
+    default: 補足「入れ子の待ち」の計算
     description: 1 回の `commit` で、mdmark の点検が全て終わるまで待つ上限の秒数
     reload: restart
-    allowed: 補足「待ちの上限の範囲」
+    allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
     visibility: user
     refs:
       - IF-489-43#
@@ -925,7 +925,7 @@ settings:
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - MOD-489-160#
+      - IF-489-46#
     introduced:
       pr: 1108
   - key: preview.library.timeout_sec
@@ -1066,12 +1066,13 @@ settings:
     type: float
     required: false
     default: 非機能要件『フックの送信の上限』の値
-    description: 『MindStella のセッションのフック』が、出来事を常駐サーバーへ 1 回送信し、応答を受けるまで待つ上限の秒数。Claude Code が出来事ごとに定めるフックの上限に収める
+    description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.post.timeout_sec` の値。フックが参照する
     env_var: MINDSTELLA_HOOK_POST_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
-    visibility: user
+    visibility: developer
     refs:
+      - IF-531-2#
       - IF-531-7#
     introduced:
       pr: 1108
@@ -1081,14 +1082,14 @@ settings:
     type: float
     required: false
     default: 非機能要件『再開の状況の取得の上限』の値
-    description: 『MindStella のセッションのフック』が、再開の状況の応答を待つ上限の秒数
+    description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.resume.timeout_sec` の値。フックが参照する
     env_var: MINDSTELLA_HOOK_RESUME_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
-    visibility: user
+    visibility: developer
     refs:
+      - IF-531-2#
       - IF-531-7#
-      - IF-489-32#
     introduced:
       pr: 1108
   - key: MINDSTELLA_HOOK_PROMPT_TIMEOUT
@@ -1097,19 +1098,146 @@ settings:
     type: float
     required: false
     default: 非機能要件『セッションプロンプトと文書の読み込みの上限』の値
-    description: 『MindStella のセッションのフック』が、注入文を作成する子プロセスの終了を待つ上限の秒数
+    description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.prompt.timeout_sec` の値。フックが参照する
     env_var: MINDSTELLA_HOOK_PROMPT_TIMEOUT
     reload: immediate
+    allowed: 補足「待ちの上限の範囲」
+    visibility: developer
+    refs:
+      - IF-531-2#
+      - IF-531-7#
+    introduced:
+      pr: 1108
+  - key: session.ready.timeout_sec
+    title: セッションの準備の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『MindStella のセッションの準備を待つ上限』の値
+    description: 『MindStella のセッションの作成』が、SessionStart のフックの登録を待つ上限の秒数
+    env_var: MINDSTELLA_SESSION_READY_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-531-2#
+    introduced:
+      pr: 1108
+  - key: session.response.timeout_sec
+    title: 停止時の応答の終了の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『最後の書き込みを待つ上限』の値
+    description: 『MindStella のセッションの停止』が、応答の終了を待つ上限の秒数
+    env_var: MINDSTELLA_STOP_WAIT_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-531-4#
+    introduced:
+      pr: 1108
+  - key: mcp_reconnect.result.timeout_sec
+    title: MCP の再接続の結果の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『MCP の再接続の結果を待つ上限』の値
+    description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るまで待つ上限の秒数
+    env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-1065-1#
+    introduced:
+      pr: 1108
+  - key: claude_input.response_start.timeout_sec
+    title: 応答の開始の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『応答の始まりを待つ上限』の値
+    description: 入力を確定してから応答の始まりが届くまでの間を、応答の途中として扱う上限の秒数
+    env_var: MINDSTELLA_RESPONSE_START_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-531-4#
+      - IF-1086-1#
+    introduced:
+      pr: 1108
+  - key: claude_input.stall.timeout_sec
+    title: 動いていないと判定する時間の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 補足「入れ子の待ち」の計算
+    description: 取り込んでいない送信がある MindStella のセッションを、動いていないと判定するまでの秒数
+    env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
+    visibility: user
+    refs:
+      - IF-1086-1#
+      - IF-531-4#
+    introduced:
+      pr: 1108
+  - key: hook.post.timeout_sec
+    title: フックの出来事の送信の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『フックの送信の上限』の値
+    description: 『MindStella のセッションのフック』が、出来事を常駐サーバーへ 1 回送信し、応答を受けるまで待つ上限の秒数。Claude Code が出来事ごとに定めるフックの上限に収める。常駐サーバーが、起動する MindStella のセッションへ環境変数で引き渡す
+    env_var: MINDSTELLA_HOOK_POST_TIMEOUT
+    reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
       - IF-531-7#
+      - IF-531-2#
+    introduced:
+      pr: 1108
+  - key: hook.resume.timeout_sec
+    title: フックの再開の状況の取得の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『再開の状況の取得の上限』の値
+    description: 『MindStella のセッションのフック』が、再開の状況の応答を待つ上限の秒数。引き渡し方は `hook.post.timeout_sec` と同じ
+    env_var: MINDSTELLA_HOOK_RESUME_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-531-7#
+      - IF-531-2#
+      - IF-489-32#
+    introduced:
+      pr: 1108
+  - key: hook.prompt.timeout_sec
+    title: フックの注入文の作成の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『セッションプロンプトと文書の読み込みの上限』の値
+    description: 『MindStella のセッションのフック』が、注入文を作成する子プロセスの終了を待つ上限の秒数。引き渡し方は `hook.post.timeout_sec` と同じ
+    env_var: MINDSTELLA_HOOK_PROMPT_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-531-7#
+      - IF-531-2#
     introduced:
       pr: 1108
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）
-    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。`unread.lock.timeout_sec` は SessionStart のフックが起動のたびに参照し、誤りの扱いは補足「フックが参照するホームの設定」に従う。以降は常駐サーバーの扱い。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
   - file: ~/.config/mindstella/session-prompts.md
     manages: 全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。ワークスペースのセッションプロンプト（ER 図『ワークスペース』の `session-prompts.md`）の前に、空行を 1 行挟んで結合する。ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
@@ -1123,13 +1251,37 @@ visibility: internal
 notes:
   環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。`mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
   待ちの上限の範囲: |-
-    名前が `timeout_sec` で終わるキーと、フックと起動スクリプトの待ちの上限の環境変数は、10〜86,400 の数値を受ける。下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
+    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける。下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
 
     | 参照する側 | 範囲の外か数値でない場合 |
     | --- | --- |
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
     | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
-    結合テストでも使用する `MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT` は、範囲を検証しない。
-  待ちの上限の配置先: 常駐サーバーと画面が使用する値はホームの設定に、フックと起動スクリプトが使用する値は環境変数に配置する。フックと起動スクリプトはシステムの `python3` の標準ライブラリのみで動き、YAML を読み込めないため。`unread.lock.timeout_sec` は、仮想環境の Python で動くフックが参照するため、ホームの設定に配置する。画面の値（`preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording`）は、常駐サーバーが参照して画面へ引き渡す。配る書き出しは常駐サーバーを持たないため、既定値を使用する。
-  入れ子の待ち: 内側の待ちを含む外側の待ち（起動のロック・再起動のコマンド・配信のフックの鍵・起動スクリプトがセッションの作成と再接続の応答を待つ上限）は、キーを持たず、内側の設定値の合計に余裕を加えて計算する。内側の値を延長すると、外側も同じ計算で延びる。
+    同じ値を上書きする `visibility` が `developer` の環境変数は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。
+  待ちの上限の配置先: |-
+    利用者が変更する値は、ホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。
+
+    | 使用する側 | 動作する Python | 値の取得方法 |
+    | --- | --- | --- |
+    | 常駐サーバー | 仮想環境 | 起動時にホームの設定を参照する |
+    | 画面 | - | 常駐サーバーが引き渡す（`preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording`）。配る書き出しは常駐サーバーを持たないため、既定値を使用する |
+    | `session_hook.py` | システムの `python3` | 常駐サーバーが、MindStella のセッションの起動時に環境変数で引き渡す（`hook.post`・`hook.resume`・`hook.prompt`）。変更は、常駐サーバーと MindStella のセッションの再起動で反映する |
+    | `reset_unread.py` | 仮想環境 | 起動のたびにホームの設定を参照する（`unread.lock`） |
+    | `launch.py` | 仮想環境 | 常駐サーバーの状態の応答から、計算済みの上限を取得する（セッションの作成・再接続）。常駐サーバーの状態の応答の上限のみ、環境変数を参照する |
+    | `ensure_server.py`・`check_env.py` | システムの `python3` | 環境変数を参照する |
+  入れ子の待ち: |-
+    内側の待ちを含む外側の待ちは、内側の設定値の合計に余裕を加えて計算する。内側の値を延長すると、外側も同じ計算で延びる。
+
+    | 外側の待ち | 内側の待ち | キー |
+    | --- | --- | --- |
+    | 動いていないと判定する時間 | `claude_input.paste`・`claude_input.enter`・`claude_input.confirm`・`claude_input.response_start` | `claude_input.stall` |
+    | claude-balancer の終了 | `session.exit` と、claude-balancer の利用上限の通知・返却の応答の上限 | `claude_balancer.release` |
+    | 本文の点検の全体 | `mdmark.text_check`・`mdmark.include_check` | `mdmark.commit_check` |
+    | 起動のロック・再起動のコマンド | 起動・停止・再確認の上限 | なし |
+    | 配信のフックの鍵 | `preview.hook` | なし |
+    | 起動スクリプトが待つ、セッションの作成と再接続の応答 | 常駐サーバーの処理の上限。常駐サーバーが計算して状態の応答で返却する | なし |
+
+    キーを持つ外側の待ちは、指定が無い場合に、計算した値と非機能要件の値の長い方を使用する。指定した値が内側の合計を下回る場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。
+    常駐サーバーの停止は、外側が systemd の停止の上限で延長されないため、終了時のフックと停止の通知を、停止の上限の残り時間で打ち切る。
+  フックが参照するホームの設定: '`reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。ファイルが無い場合は既定値を使用する。YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。'

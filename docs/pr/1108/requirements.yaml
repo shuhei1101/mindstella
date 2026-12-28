@@ -49,6 +49,61 @@ use_cases:
     impact: run_only
     detail: 文字起こしのサービスの応答を待つ上限が変わる
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 書き込みをまとめる際の、本文の点検と点検の道具の取得を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 書き出しに使用する配布物の取得を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 起動時の移し替えの終了を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-937-1.yaml
+    impact: run_only
+    detail: 配信のフックの終了と順番を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 動いていないと判定するまでの時間が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: run_only
+    detail: Git で管理されているかの判定を待つ上限と、指定可能な範囲が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 端末からの起動で、状態の確認とセッションの作成を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の表の表示を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: ボードの表示を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: ボードの表示を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: 本文の表示を待つ上限が変わる
+    depends_on: []
 docs:
   - page: docs/guide/コマンド.mark.md
     new: false
