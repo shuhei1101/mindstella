@@ -288,7 +288,7 @@ scenarios:
 - name: 異常シナリオ（停止の途中に作成・再起動・クローズを依頼する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（終了のコマンドを受けたら SessionEnd のフックを呼び、しばらくしてからプロセスを終える。起動の引数を記録する）
+    description: Claude Code のセッション（終了のコマンドを受けたら SessionEnd のフックを呼び、しばらくしてからプロセスを終える。起動の引数を記録する）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し、そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: project-index
@@ -331,7 +331,7 @@ scenarios:
 - name: 正常シナリオ（停止の途中に強制の停止を依頼する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（応答の途中のまま、Stop のフックを呼ばない）
+    description: Claude Code のセッション（応答の途中のまま、Stop のフックを呼ばない）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
   - name: ワークスペース
