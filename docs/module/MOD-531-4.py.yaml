@@ -302,7 +302,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`status` が `running`・`stopping` で、ペインと `pid` のプロセスがあり起動時刻が合うかを返却する。合わない場合、`running` なら状態を `crashed` にして `on_crashed` を呼び、`stopping` なら書き換えない（結果は停止のスレッドが記録する）'
+    summary: '`status` が `running`・`stopping` で、ペインと `pid` のプロセスがあり起動時刻が合うかを返却する。合わない場合、`session.json` の鍵の中で読み込んだ `status` が `running` の場合のみ、状態を `crashed` にして `on_crashed` を呼ぶ。`stopping`（ペインとプロセスを確認する間に変わった場合を含む）なら書き換えない（結果は停止のスレッドが記録する）'
     side_effects: '`running` で落ちていれば `session.json` を `crashed` にして `on_crashed` を呼ぶ'
     args:
       - name: root
@@ -344,9 +344,9 @@ functions:
       - name: test_is_alive_when_crashed_from_running
         case: 正常
         summary: running から落ちた場合のみ書き換えて on_crashed を呼ぶ
-        condition: '`parametrize`: `running` でペインが無い / `stopping` でペインが無い。`on_crashed` に呼ばれた回数を数える関数'
+        condition: '`parametrize`: `running` でペインが無い / `stopping` でペインが無い / `running` でペインが無く、ペインを確認する間に `stopping` へ変わる。`on_crashed` に呼ばれた回数を数える関数'
         mock: '`TmuxRunner`・`ProcessInspector`'
-        expected: どちらも `False`。`status` が `crashed` / `stopping` のまま。`on_crashed` の呼ばれた回数が 1 / 0
+        expected: どれも `False`。`status` が `crashed` / `stopping` / `stopping`。`on_crashed` の呼ばれた回数が 1 / 0 / 0
   - name: create_session
     title: MindStella のセッションを作る
     kind: 関数
@@ -683,9 +683,9 @@ functions:
       - name: test_stop_session_when_stop_failed
         case: 異常
         summary: 止める間の失敗で crashed に戻したときだけ停止処理の失敗を通知する
-        condition: '`parametrize`: `/exit` の貼り付けで例外、その後ペインが無い / ペインがある'
+        condition: '`/exit` の貼り付けの直前に `responding` が真になり、貼り付けで例外。`parametrize`: その後ペインが無い / ペインがある'
         mock: '`TmuxRunner`・止める処理を同じスレッドで走らせる・`notify.notify_stopped`'
-        expected: '`status` が `crashed` で `notify_stopped` が `stop_failed` で 1 回 / `status` が `running` で `notify_stopped` が呼ばれない'
+        expected: '`status` が `crashed`・`responding` が偽で、`notify_stopped` が `stop_failed` で 1 回 / `status` が `running`・`responding` が真で、`notify_stopped` が呼ばれない'
       - name: test_stop_session_when_crashed_before
         case: 正常
         summary: 落ちていた MindStella のセッションへの停止は異常終了だけを通知する
@@ -737,7 +737,7 @@ functions:
         mock: '`TmuxRunner`・`state.update_session`・止める処理を同じスレッドで走らせる・`caplog`'
         expected: '`OSError` が送出され、`status` が `stopping` のまま。`mindstella.session.stop_failed` の記録が 1 件ある'
         exception: '`session.json` に書き込めない'
-    description: '別のスレッドの本体は例外で包む。例外（tmux のコマンドの失敗・commit の失敗・`session.json` の書き込みの失敗）を捕まえたら `logger.exception` で `mindstella.session.stop_failed` を書き、`is_alive` で判定して `status` を `running`（生きている）か `crashed`（落ちた）に戻し、`last_error` に段階と理由を入れる。`is_alive` が `_TmuxTimeoutError`・`OSError` で終わった場合は、落ちたと断定できないため `running` に戻し、`[WARNING]` `mindstella.session.pane_check_failed` を記録する（落ちていれば、『落ちたことの見回り』が `crashed` にする）。`close_pending` は真のまま残す（外部のアプリは停止を再依頼できる）。結果の書き換えの後は、停止の通知とログの記録以外をしない。記録の `session` が停止の対象と異なる場合は、記録を削除せずに維持する。結果を `session.json` に書き込めない場合は、例外をスレッドの外へ送出して `stopping` のまま残す（例外は『server_log.py』の `install_exception_hooks` が記録し、残った記録は次の起動の `reconcile_interrupted` が書き換える）。停止の通知: 別のスレッドが停止済みを記録したとき、同じ鍵の中で読んだ書き換える前の `status` が `stopping` なら `notify_stopped` を、強制で止めていなければ `stop_requested`、強制で止めていれば（途中で切り替えた場合を含む）`force_stopped` で呼ぶ。例外の後に `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて 200 を返す経路は、`is_alive` の `on_crashed` だけが呼ぶ'
+    description: '別のスレッドの本体は例外で包む。例外（tmux のコマンドの失敗・commit の失敗・`session.json` の書き込みの失敗）を捕まえたら `logger.exception` で `mindstella.session.stop_failed` を書き、`is_alive` で判定して `status` を `running`（生きている）か `crashed`（落ちた）に戻し、`last_error` に段階と理由を入れる。`crashed` にする場合は `responding` を偽にする。強制の停止へ切り替える前の工程が失敗した場合は、合図が立っていても強制の停止へ進まず、同じく失敗として記録する。`is_alive` が `_TmuxTimeoutError`・`OSError` で終わった場合は、落ちたと断定できないため `running` に戻し、`[WARNING]` `mindstella.session.pane_check_failed` を記録する（落ちていれば、『落ちたことの見回り』が `crashed` にする）。`close_pending` は真のまま残す（外部のアプリは停止を再依頼できる）。結果の書き換えの後は、停止の通知とログの記録以外をしない。記録の `session` が停止の対象と異なる場合は、記録を削除せずに維持する。結果を `session.json` に書き込めない場合は、例外をスレッドの外へ送出して `stopping` のまま残す（例外は『server_log.py』の `install_exception_hooks` が記録し、残った記録は次の起動の `reconcile_interrupted` が書き換える）。停止の通知: 別のスレッドが停止済みを記録したとき、同じ鍵の中で読んだ書き換える前の `status` が `stopping` なら `notify_stopped` を、強制で止めていなければ `stop_requested`、強制で止めていれば（途中で切り替えた場合を含む）`force_stopped` で呼ぶ。例外の後に `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて 200 を返す経路は、`is_alive` の `on_crashed` だけが呼ぶ'
     process: |-
       1. ワークスペースごとの鍵の中で `session.json` を読み込み、次の順に判定する
          - 記録が無いか `session` が異なる場合、404 を送出する
@@ -2148,9 +2148,9 @@ functions:
       - name: test_reconcile_interrupted
         case: 正常
         summary: 残った記録を running か crashed にして、crashed のみを通知する
-        condition: '`parametrize`: `stopping` で生きている / `stopping` でペインが無い / `restarting`（契機 `api`）でペインが無い / `restarting`（契機 `rate_limit`）で `pid` が空、`#{pane_dead}` が `1` / `running` でペインが無い。どれも `close_pending` が真で、`claude_session_id`・`specified_account`・`last_error` を持つ'
+        condition: '`parametrize`: `stopping` で生きている / `stopping` でペインが無い / `restarting`（契機 `api`）でペインが無い / `restarting`（契機 `rate_limit`）で `pid` が空、`#{pane_dead}` が `1`。どれも `close_pending` が真で、`claude_session_id`・`specified_account`・`last_error` を持つ'
         mock: '`TmuxRunner`・`ProcessInspector`・`notify.notify_stopped`'
-        expected: '`status` が `running` / `crashed` / `crashed` / `crashed` / `running`（変えない）。戻り値が 0 / 1 / 1 / 1 / 0。通知が無い / `stop_failed` / `restart_failed` / `restart_failed` / 無い。1 つ目のみ `remain-on-exit off` を呼ぶ。書き換えたものは `restart_reason` が `None` で、`close_pending`・`claude_session_id`・`specified_account`・`last_error` が変わらない'
+        expected: '`status` が `running` / `crashed` / `crashed` / `crashed`。戻り値が 0 / 1 / 1 / 1。通知が無い / `stop_failed` / `restart_failed` / `restart_failed`。1 つ目のみ `remain-on-exit off` を呼ぶ。`restart_reason` が `None` で、`crashed` では `responding` が偽。ほかの値は呼ぶ前と同じ'
       - name: test_reconcile_interrupted_when_tmux_timeout
         case: 正常
         summary: tmux が応答しなければ running にする
@@ -2163,6 +2163,12 @@ functions:
         condition: 2 つのワークスペースが `stopping` でペインが無く、1 つ目の `session.json` の書き換えが `OSError`
         mock: '`TmuxRunner`・`state.update_session`・`notify.notify_stopped`・`caplog`'
         expected: 1 を返却し、2 つ目が `crashed`。`ERROR` の記録が 1 件ある
+      - name: test_reconcile_interrupted_when_running
+        case: 正常
+        summary: 途中でない記録は、落ちていても変えない
+        condition: '`running` でペインが無い'
+        mock: '`TmuxRunner`・`notify.notify_stopped`'
+        expected: 0 を返却し、`session.json` が呼ぶ前と同じで、通知しない
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
