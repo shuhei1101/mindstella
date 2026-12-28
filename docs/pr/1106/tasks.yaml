@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 詳細の履歴への追加とフォーカスの判定は、同じリポジトリに前例があり、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の要素・配置・文言・色を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の要素・配置・文言・色を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-48 と SC-489-46 に正常シナリオを 1 件ずつ追加
+    updated_by: planner
+    updated_at: '2026-12-27T23:00:59.212047+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の要素・配置・文言・色を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 記録の構造・設定・状態遷移を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70 の制約「履歴」を変更し、正常系を 4 件追加
+    updated_by: planner
+    updated_at: '2026-12-27T23:10:14.178067+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-27T22:56:44.400480+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-36 に契機ごとの動作の表、CMP-701-1 に状態 2 件と決まりを追加
+    updated_by: planner
+    updated_at: '2026-12-27T23:15:34.592359+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-32 の要素「戻る・進む」「本文のマーカーのツールチップ」を変更し、結合テスト 6 件の確認内容を追加
+    updated_by: planner
+    updated_at: '2026-12-27T23:15:34.592359+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-129・MOD-489-123・MOD-701-1 に処理の方法と単体テストを追加し、MOD-489-2 の単体テストを変更
+    updated_by: planner
+    updated_at: '2026-12-27T23:24:22.195122+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: プレビューの使い方に、検索から開いた後の戻る操作と、キーボードで選択中のツールチップの動作を追加
+    updated_by: planner
+    updated_at: '2026-12-27T23:29:42.903698+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 単体テストを追加し、実装の前に fail することを確認
+    updated_by: planner
+    updated_at: '2026-12-27T23:38:38.521432+00:00'
+  - process: 実装
+    status: done
+    note: 履歴の追加の共用と、表示した契機によるツールチップの維持を実装
+    updated_by: planner
+    updated_at: '2026-12-27T23:46:45.381444+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 結合テスト 12 件を追加し、フロントの全件とバックの関連 2 ファイルが pass
+    updated_by: planner
+    updated_at: '2026-12-28T00:13:15.755903+00:00'

@@ -892,6 +892,169 @@ def test_normal_when_search(make_workspace: MakeWorkspace, call_tool: CallTool, 
     assert page.get_attribute(CURRENT_TAB, "data-tab") == "tasks"
 
 
+# URL の search params のキーと値の組が、指定した search params と過不足なく一致するか
+SAME_SEARCH_PARAMS_JS = """(params) => {
+    const sorted = (search) => JSON.stringify([...new URLSearchParams(search)].sort());
+    return sorted(location.search) === sorted(params);
+}"""
+
+
+def _wait_search_params(page: Page, params: str) -> None:
+    """URL の search params のキーと値の組が params と一致するまで待つ（並びは比べない）。"""
+    page.wait_for_function(SAME_SEARCH_PARAMS_JS, arg=params)
+
+
+def _search_and_open(page: Page, item: str) -> None:
+    """`Ctrl+K` で全体の検索を開いて「画面」と入力し、結果の item を押す。"""
+    page.keyboard.press("Control+k")
+    page.get_by_role("combobox", name="検索キーワード").fill("画面")
+    page.wait_for_url(re.compile("q="))
+    page.get_by_role("option").filter(has_text=item).click()
+
+
+def test_normal_when_search_same_kind(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """今の画面と同じ種類の項目を検索の結果から開いても履歴に追加し、ブラウザの戻る操作で検索へ、「前の項目へ戻る」で直前の項目へ戻る（正常系）。"""
+    # 準備
+    url = write_preview(make_item("T-1", title="画面の一覧"), make_item("T-2", title="画面の詳細"))
+    open_spa(page, url, "?tab=tasks&id=T-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    search = page.get_by_role("dialog", name="すべての項目を検索")
+    expect(detail).to_contain_text("画面の一覧")
+    before = _history_length(page)
+    # 実行（検索の結果の T-2 を押す）
+    _search_and_open(page, "T-2")
+    # 検証
+    _wait_search_params(page, "?tab=tasks&id=T-2")
+    expect(search).to_be_hidden()
+    expect(detail).to_contain_text("画面の詳細")
+    assert _history_length(page) == before + 1
+    # 実行（ブラウザで戻る）
+    page.go_back()
+    # 検証
+    _wait_search_params(page, "?tab=tasks&id=T-1&search=1&q=画面")
+    expect(search).to_be_visible()
+    result = page.get_by_role("option").filter(has_text="T-2")
+    expect(result).to_be_visible()
+    # 実行（T-2 を押し、再度検索して同じ T-2 を押す）
+    result.click()
+    _wait_search_params(page, "?tab=tasks&id=T-2")
+    reopened = _history_length(page)
+    _search_and_open(page, "T-2")
+    # 検証
+    _wait_search_params(page, "?tab=tasks&id=T-2")
+    expect(search).to_be_hidden()
+    assert _history_length(page) == reopened + 1
+    # 実行（前の項目へ戻る）
+    detail.get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    _wait_search_params(page, "?tab=tasks&id=T-1")
+    expect(detail).to_contain_text("画面の一覧")
+    expect(search).to_be_hidden()
+    # 実行（次の項目へ進む）
+    forward = detail.get_by_role("button", name="次の項目へ進む")
+    forward.click()
+    # 検証
+    _wait_search_params(page, "?tab=tasks&id=T-2")
+    expect(detail).to_contain_text("画面の詳細")
+    expect(search).to_be_hidden()
+    expect(forward).to_be_disabled()
+
+
+def test_normal_when_search_other_kind_with_item(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """詳細を開いた状態で、検索の結果から別の種類の項目を開いた後、「前の項目へ戻る」で直前の項目へ戻り、後ろの画面は変えない（正常系）。"""
+    # 準備
+    url = write_preview(make_item("T-1", title="決める"), make_item("D-1", title="画面の分け方", status="未決定"))
+    open_spa(page, url, "?tab=tasks&id=T-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    expect(detail).to_contain_text("決める")
+    before = _history_length(page)
+    # 実行（検索の結果の D-1 を押す）
+    _search_and_open(page, "D-1")
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-1")
+    expect(detail).to_contain_text("画面の分け方")
+    assert _history_length(page) == before + 1
+    # 実行（前の項目へ戻る）
+    detail.get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=T-1")
+    expect(detail).to_contain_text("決める")
+    expect(page.locator(CURRENT_TAB)).to_have_attribute("data-tab", "decisions")
+    expect(page.get_by_role("dialog", name="すべての項目を検索")).to_be_hidden()
+    # 実行（次の項目へ進む）
+    detail.get_by_role("button", name="次の項目へ進む").click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-1")
+    expect(detail).to_contain_text("画面の分け方")
+
+
+def test_normal_when_tile_item_with_item(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """詳細を開いた状態で概要のタイルから項目を開いた後、「前の項目へ戻る」で直前の項目へ戻る（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title="保存先の決め方", status="未決定"), make_item("A-1", title="保存先の資料"))
+    open_spa(page, url, "?id=A-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    expect(detail).to_contain_text("保存先の資料")
+    before = _history_length(page)
+    # 実行（未決定のタイルの D-1 の行を押す）
+    page.locator("#tile-open button[data-id='D-1']").click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-1")
+    expect(detail).to_contain_text("保存先の決め方")
+    assert _history_length(page) == before + 1
+    # 実行（前の項目へ戻る）
+    detail.get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=A-1")
+    expect(detail).to_contain_text("保存先の資料")
+    expect(page.locator(CURRENT_TAB)).to_have_attribute("data-tab", "decisions")
+    # 実行（次の項目へ進む）
+    detail.get_by_role("button", name="次の項目へ進む").click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-1")
+    expect(detail).to_contain_text("保存先の決め方")
+
+
+def test_normal_when_voice_item_in_trail(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音中に別の項目へ移り、音声入力中の表示から録音中の入力欄のある項目へ戻った後、「前の項目へ戻る」「次の項目へ進む」で行き来する（正常系）。"""
+    # 準備（D-1 で録音を始め、一覧の D-2 を開く）
+    fake = start_fake_transcriber("done")
+    url, _root = start_voice_preview(fake.url, make_item("D-1", title="保存先の決め方"), make_item("D-2", title="画面の分け方"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    detail = page.get_by_role("complementary", name="詳細")
+    page.locator("main .mdmark-view-card[data-key='D-2']").click()
+    expect(detail).to_contain_text("画面の分け方")
+    before = _history_length(page)
+    # 実行（音声入力中の表示を押す）
+    page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-1")
+    expect(detail).to_contain_text("保存先の決め方")
+    assert_recording_wave(form)
+    assert _history_length(page) == before + 1
+    # 実行（前の項目へ戻る）
+    detail.get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-2")
+    expect(detail).to_contain_text("画面の分け方")
+    forward = detail.get_by_role("button", name="次の項目へ進む")
+    expect(forward).to_be_enabled()
+    # 実行（次の項目へ進む）
+    forward.click()
+    # 検証
+    _wait_search_params(page, "?tab=decisions&id=D-1")
+    expect(detail).to_contain_text("保存先の決め方")
+
+
 def test_normal_when_search_filter_candidate(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
     """全体の検索の先頭の絞り込みの候補を選び、今の画面の絞り込みにその値を加える（正常系）。"""
     # 準備

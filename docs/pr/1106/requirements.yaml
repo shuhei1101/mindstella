@@ -1,0 +1,42 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: changed
+    detail: 今の画面と同じ種類の項目を検索の結果から開いた後に、戻る操作で検索へ戻り、「前の項目へ戻る」で直前の項目へ戻る正常シナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: キーボードで選択している間は、マウスが動いても、本文のマーカーとタイトルの ID のツールチップが閉じない正常シナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-25.yaml
+    impact: run_only
+    detail: 概要のタイルから項目を開いた後の、「前の項目へ戻る」の動作が変わる可能性がある
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 書き込みの中の ID のツールチップを閉じる条件が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中にほかの項目へ移り、録音中の入力欄へ戻る操作の、詳細の履歴への追加の方法が変わる可能性がある
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 本文と埋め込んだ HTML の中の用語のマーカーに乗せて表示するツールチップの、閉じる条件が変わる
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「項目を検索する」に、結果から開いた後に戻る操作で検索へ戻れることを追加し、本文のリンクの説明に、キーボードで選択している間はマウスが動いてもツールチップが残ることを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T23:29:42.155380+00:00'
+scope_out:
+  - item: ボタンのツールチップ（tooltips.ts）の閉じる条件の変更
+    reason: フォーカスで出したツールチップは、マウスが離れても残す動作が既にあり、同じ不具合が無いため対応しない
+    plan: none

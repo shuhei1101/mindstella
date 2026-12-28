@@ -113,7 +113,7 @@ type PreviewSearchApi = {
   openThread: (thread: string | null) => void;
   /** 全体の検索を開閉し、検索の言葉を書き換える（置き換える） */
   setSearch: (patch: Pick<Patch, "search" | "q">) => void;
-  /** 全体の検索の結果の項目を、その種類の画面（`undefined` は概要）で開く。画面が今と違えば履歴に追加し、同じなら置き換える。`diff` と左のパネルを残し、ほかの値を除外して、移る先の画面で保持しているページを付ける */
+  /** 全体の検索の結果の項目を、その種類の画面（`undefined` は概要）で開く。画面が今と同じかによらず履歴に追加する。`diff` と左のパネルを残し、ほかの値を除外して、移る先の画面で保持しているページを付ける */
   openFromSearch: (input: { tab: PreviewTab | undefined; id: string }) => void;
 };
 
@@ -138,30 +138,31 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const apply = ({ patch, replace }: { patch: Patch; replace: boolean }): void => {
     void navigate({ search: (previous) => ({ ...previous, ...patch }), replace, state: keepTrail(replace) });
   };
-  // 詳細の履歴の位置を `delta` だけ動かし、移った後に今の画面と絞り込み・並べ替え・ページで置き換える。タブを押して選んだ画面を残すため、今の行のマーカーも引き渡す
+  // 詳細の履歴の位置を `position` へ動かし、移った後に今の画面と絞り込み・並べ替え・ページで置き換え、全体の検索を閉じる。同じ項目の行が 2 つ以上あっても後ろの項目へ進めるよう、今の行の並びを引き渡す。タブを押して選んだ画面を残すため、今の行のマーカーも引き渡す
   const goItem = (position: number): void => {
     const target = trail.seqs?.[position];
     if (target === undefined) return;
     const delta = target - seq;
     if (delta === 0) return;
-    const keep: Patch = { tab: search.tab, view: search.view, f: search.f, tagmatch: search.tagmatch, tx: search.tx, sort: search.sort, page: search.page, pages: search.pages };
+    const keep: Patch = { tab: search.tab, view: search.view, f: search.f, tagmatch: search.tagmatch, tx: search.tx, sort: search.sort, page: search.page, pages: search.pages, search: undefined, q: undefined };
     const unsubscribe = router.history.subscribe(() => {
       unsubscribe();
-      void navigate({ search: (previous) => ({ ...previous, ...keep }), replace: true, state: (previous) => ({ ...keepTrail(true)(previous), tabPicked: tabPicked || previous.tabPicked === true }) });
+      void navigate({ search: (previous) => ({ ...previous, ...keep }), replace: true, state: (previous) => ({ ...keepTrail(true)(previous), trail: { ...trail, position }, tabPicked: tabPicked || previous.tabPicked === true }) });
     });
     router.history.go(delta);
   };
-  // 詳細の履歴の今の位置の後ろに `entry` を追加し、`patch` で search を書き換えて履歴に追加する
-  const pushTrail = ({ entry, patch, fromList }: { entry: string; patch: Patch; fromList: boolean }): void => {
+  // 詳細の履歴の今の位置の後ろに `entry` を追加し（今の位置と同じなら重ねず、その位置を新規の行に替える）、`toSearch` で求めた search を履歴に追加する
+  const pushTrail = ({ entry, toSearch, fromList }: { entry: string; toSearch: (previous: PreviewSearch) => PreviewSearch; fromList: boolean }): void => {
     const nextSeq = seq + 1;
-    const items = [...trail.items.slice(0, trail.position + 1), entry];
-    const seqs = [...(trail.seqs ?? []).slice(0, trail.position + 1), nextSeq];
-    const next: DetailTrail = { items, position: trail.position + 1, seqs };
+    const position = trail.items[trail.position] === entry ? trail.position : trail.position + 1;
+    const items = [...trail.items.slice(0, position), entry];
+    const seqs = [...(trail.seqs ?? []).slice(0, position), nextSeq];
+    const next: DetailTrail = { items, position, seqs };
     // 戻った先で「進む」を押せるよう、今の履歴の項目にも次の項目を残す。続く追加とまとめられて消えないよう、先に書き出す
     const current = router.history.location;
     router.history.replace(current.href, { ...current.state, trail: { items, position: trail.position, seqs } }, { ignoreBlocker: true });
     router.history.flush();
-    void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, tabPicked: false, seq: nextSeq }) });
+    void navigate({ search: toSearch, state: (previous) => ({ ...previous, trail: next, fromList, tabPicked: false, seq: nextSeq }) });
   };
   // 右のパネルを、パネルの中と外のどちらから開いたかを記録する（閉じた後にフォーカスを移す場所が変わる）
   const { enter } = useRightEntryStore.getState();
@@ -169,11 +170,11 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     enter(within);
     // 描かれないまま残る依頼を終える（続けて移る側は、この後に依頼し直す）
     useListOrderStore.getState().finishLocate();
-    pushTrail({ entry: id, patch: { id, full: search.full, h: undefined, rule: undefined, ...pages }, fromList });
+    pushTrail({ entry: id, toSearch: (previous) => ({ ...previous, id, full: search.full, h: undefined, rule: undefined, ...pages }), fromList });
   };
   // 詳細を閉じて CLAUDE.md を開き、詳細の履歴に追加する
   const openRule = ({ rule, panel }: { rule: string; panel: Patch }): void => {
-    pushTrail({ entry: claudeMdTrailEntry(rule), patch: { ...panel, rule, id: undefined, full: undefined, h: undefined }, fromList: false });
+    pushTrail({ entry: claudeMdTrailEntry(rule), toSearch: (previous) => ({ ...previous, ...panel, rule, id: undefined, full: undefined, h: undefined }), fromList: false });
   };
   const currentTab = search.tab ?? "overview";
   // 画面を移ったときに付ける、その画面で保持しているページ。同じ画面で絞り込みを除外する移動では 1 ページ目に戻す
@@ -278,8 +279,12 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     },
     openList: ({ tab, patch }) => {
       enter(false);
-      const next = patch.id === undefined ? EMPTY_TRAIL : { items: [patch.id], position: 0, seqs: [seq + 1] };
-      void navigate({ search: { f: {}, tab, ...patch }, state: (previous) => ({ ...previous, trail: next, fromList: false, tabPicked: false, seq: seq + 1 }) });
+      const next: PreviewSearch = { f: {}, tab, ...patch };
+      if (patch.id !== undefined) {
+        pushTrail({ entry: patch.id, toSearch: () => next, fromList: false });
+        return;
+      }
+      void navigate({ search: next, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
     replaceSearch: (next) => {
       void navigate({ search: next, replace: true, state: keepTrail(true) });
@@ -324,16 +329,17 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         return;
       }
       enter(false);
-      const items = [...trail.items.slice(0, trail.position + 1), target.item];
-      void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, rule: undefined, panel: undefined, ...COMMENTS_CLOSED }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, tabPicked: false, seq: seq + 1 }) });
+      pushTrail({
+        entry: target.item,
+        toSearch: (previous) => ({ ...previous, id: target.item, full, h: undefined, rule: undefined, panel: undefined, ...COMMENTS_CLOSED }),
+        fromList: false,
+      });
     },
     openFromSearch: ({ tab, id }) => {
       enter(false);
       const { diff, panel, thread, review, tstatus, ttag, tpage } = search;
       const next: PreviewSearch = { f: {}, tab, id, diff, panel, thread, review, tstatus, ttag, tpage, ...pagesIn(tab ?? "overview") };
-      const same = (tab ?? "overview") === currentTab;
-      const nextSeq = same ? seq : seq + 1;
-      void navigate({ search: next, replace: same, state: (previous) => ({ ...previous, trail: { items: [id], position: 0, seqs: [nextSeq] }, fromList: false, tabPicked: false, seq: nextSeq }) });
+      pushTrail({ entry: id, toSearch: () => next, fromList: false });
     },
   };
 };

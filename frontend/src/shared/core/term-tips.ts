@@ -280,8 +280,11 @@ const TIP_HIDE_DELAY_MS = 150;
 /** ツールチップを隠す待ちのタイマー */
 let tipTimer = 0;
 
-/** 今出している（出していた）ツールチップのマーカーと、押して残しているか */
-let tipState: { mark: HTMLElement; pinned: boolean } | null = null;
+/** ツールチップを表示した契機。`hover` はポインター（押下で移ったフォーカスを含む）、`focus` はキーボードのフォーカス、`press` は押して残した */
+type TipCause = "hover" | "focus" | "press";
+
+/** 今出している（出していた）ツールチップのマーカーと、表示した契機 */
+let tipState: { mark: HTMLElement; by: TipCause } | null = null;
 
 /** Esc で閉じてマーカーへフォーカスを戻すとき、そのマーカーのフォーカスでツールチップを出し直さない */
 let refocused: Element | null = null;
@@ -298,7 +301,23 @@ export const hasOpenTip = (root: Element): boolean => {
 
 /** 押して残しているか。ツールチップがまだ文書にあって開いているときに限る（詳細パネルの描き直しで削除されたものは残していないとみなす） */
 const isPinned = (): boolean => {
-  return tipState?.pinned === true && currentTip()?.matches(":popover-open") === true;
+  return tipState?.by === "press" && currentTip()?.matches(":popover-open") === true;
+};
+
+/** ポインターの動きで閉じずに残すか。押して残しているか、キーボードのフォーカスで出していて、フォーカスがマーカーかツールチップの中にある */
+const isKept = (): boolean => {
+  if (isPinned()) return true;
+  const tip = currentTip();
+  if (tipState?.by !== "focus" || tip?.matches(":popover-open") !== true) return false;
+  return tipState.mark.contains(document.activeElement) || tip.contains(document.activeElement);
+};
+
+/** フォーカスを受けた要素から、表示した契機を決める */
+const focusCause = (target: EventTarget | null): "hover" | "focus" => (target instanceof Element && target.matches(":focus-visible") ? "focus" : "hover");
+
+/** 出しているツールチップの契機を書き換える。押して残したものは変えない */
+const setTipCause = (by: TipCause): void => {
+  if (tipState !== null && tipState.by !== "press") tipState.by = by;
 };
 
 /** マーカーがツールチップを指す属性（リンクを持つツールチップと中身が収まらないツールチップは `aria-details`、tooltip の役割のものは `aria-describedby`） */
@@ -314,7 +333,7 @@ const removeTip = (): void => {
   if (tipState !== null) for (const attr of TIP_REF_ATTRS) tipState.mark.removeAttribute(attr);
 };
 
-/** ツールチップを隠す（`now` が偽のときは、少し待ってから）。要素を文書から除き、マーカーの参照を解除する */
+/** ツールチップを隠す（`now` が偽のときは、少し待ち、その時点で残す状態でなければ）。要素を文書から除き、マーカーの参照を解除する */
 export const hideTermTip = (now: boolean): void => {
   window.clearTimeout(tipTimer);
   const hide = (): void => {
@@ -322,30 +341,37 @@ export const hideTermTip = (now: boolean): void => {
     tipState = null;
   };
   if (now) hide();
-  else tipTimer = window.setTimeout(hide, TIP_HIDE_DELAY_MS);
+  else {
+    tipTimer = window.setTimeout(() => {
+      if (!isKept()) hide();
+    }, TIP_HIDE_DELAY_MS);
+  }
 };
 
 /** マーカーの上に、一致した項目のツールチップを出す。重ねる面の上にも出せるよう、マーカーのある詳細パネル・全画面のモーダルの中に配置する（モーダルの外は操作できない） */
 const showTermTip = ({
   mark,
   entries,
-  pinned,
+  by,
   onOpen,
 }: {
   mark: HTMLElement;
   entries: TermTipEntry[];
-  pinned: boolean;
+  by: TipCause;
   onOpen: (id: string) => void;
 }): void => {
   window.clearTimeout(tipTimer);
   const previous = currentTip();
-  // 同じマーカーを同じ出し方で出しているときは出し直さない（中のスクロールを保つ）
-  if (tipState?.mark === mark && tipState.pinned === pinned && previous?.matches(":popover-open") === true) return;
+  // 同じマーカーで出しているときは、押して残す場合を除いて出し直さず、契機のみを変える（中のスクロールを保つ）
+  if (tipState?.mark === mark && previous?.matches(":popover-open") === true && (by !== "press" || tipState.by === "press")) {
+    setTipCause(by);
+    return;
+  }
   removeTip();
   const { tip, place } = createTip({
     entries,
     anchor: mark,
-    pinned,
+    pinned: by === "press",
     on: {
       open: (id) => {
         hideTermTip(true);
@@ -354,10 +380,14 @@ const showTermTip = ({
       close: () => { hideTermTip(true); },
     },
   });
-  // ツールチップに乗せている間は削除しない。押して残した間は、ポインターが離れても削除しない
+  // ツールチップに乗せている間は削除しない
   tip.addEventListener("mouseenter", () => { window.clearTimeout(tipTimer); });
-  tip.addEventListener("mouseleave", () => {
-    if (!pinned) hideTermTip(false);
+  tip.addEventListener("mouseleave", () => { hideTermTip(false); });
+  tip.addEventListener("focusin", (event) => { setTipCause(focusCause(event.target)); });
+  // 余白を押してフォーカスの行き先が無いときは、ポインターが乗っていなければ隠す（ウインドウの切り替えでは、フォーカスの位置が残るため隠れない）
+  tip.addEventListener("focusout", (event) => {
+    if (event.relatedTarget !== null || !tip.matches(":popover-open")) return;
+    if (!mark.matches(":hover") && !tip.matches(":hover")) hideTermTip(false);
   });
   (mark.closest("dialog, aside") ?? document.body).append(tip);
   tip.showPopover();
@@ -365,7 +395,7 @@ const showTermTip = ({
   if (tip.classList.contains("is-multi")) mark.setAttribute("aria-details", TERM_TIP_ID);
   // toggle のイベントを待たずに、開いた時点から位置と役割を決める
   place();
-  tipState = { mark, pinned };
+  tipState = { mark, by };
 };
 
 /** Esc でツールチップを隠す。中にフォーカスがあればマーカーへ戻し、全画面の Esc（元の大きさに戻す）を発生させない */
@@ -396,7 +426,7 @@ export type TermTipSources = {
   threads: LookupThread | null;
 };
 
-/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、ポインターかフォーカスが離れると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる。本文を描き直さない間に変わった値も出すため、索引とスレッドは出すたびに `latest` から参照する */
+/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、ポインターかフォーカスが離れると隠す（本文の要素に委ねて付ける）。キーボードのフォーカスがある間は、ポインターの動きで隠さない。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる。本文を描き直さない間に変わった値も出すため、索引とスレッドは出すたびに `latest` から参照する */
 export const attachTermTips = ({ root, latest, onOpen }: { root: HTMLElement; latest: () => TermTipSources; onOpen: (id: string) => void }): void => {
   /** イベントの先のマーカーと、一致した項目（用語 → 資料 → 調査の順）。用語 2 件以上か、資料・調査を含むか */
   const markOf = (event: Event): { mark: HTMLElement; entries: TermTipEntry[]; multi: boolean } | null => {
@@ -426,22 +456,22 @@ export const attachTermTips = ({ root, latest, onOpen }: { root: HTMLElement; la
     // 指で押したときの互換のイベントではツールチップを出さない（ID は 1 回の押下で移り、用語は押下で出す）
     if (isTouchInput()) return;
     const found = markOf(event);
-    // 押して残している間は、ほかのマーカーに乗せても替えない
-    if (found !== null && !isPinned()) showTermTip({ ...found, pinned: false, onOpen });
+    // 残している間は、ほかのマーカーに乗せても替えない
+    if (found !== null && !isKept()) showTermTip({ ...found, by: "hover", onOpen });
   });
   root.addEventListener("focusin", (event) => {
     if (isTouchInput()) return;
     const found = markOf(event);
-    if (found !== null && found.mark !== refocused && !isReturnedFocus(found.mark)) showTermTip({ ...found, pinned: false, onOpen });
+    if (found !== null && found.mark !== refocused && !isReturnedFocus(found.mark)) showTermTip({ ...found, by: focusCause(event.target), onOpen });
   });
   root.addEventListener("mouseout", (event) => {
-    if (markOf(event) !== null && !isPinned()) hideTermTip(false);
+    if (markOf(event) !== null) hideTermTip(false);
   });
   root.addEventListener("focusout", (event) => {
     const to = (event).relatedTarget;
-    // ツールチップの中へ移るときは残す。押して残している間は、フォーカスの行き先が無い（余白を押した）ときも残す
+    // ツールチップの中へ移るときは残す。フォーカスの行き先が無いときは、押して残している間（余白の押下）と、フォーカスの位置が残る間（ウインドウの切り替え）も残す
     if (markOf(event) === null || (to instanceof Node && currentTip()?.contains(to) === true)) return;
-    if (to === null && isPinned()) return;
+    if (to === null && isKept()) return;
     hideTermTip(true);
   });
   // Tab で、ツールチップの中の最初のリンクか、中身が収まらないツールチップへ移る
@@ -466,7 +496,7 @@ export const attachTermTips = ({ root, latest, onOpen }: { root: HTMLElement; la
       }
       event.preventDefault();
       event.stopPropagation();
-      showTermTip({ ...found, pinned: true, onOpen });
+      showTermTip({ ...found, by: "press", onOpen });
     },
     true,
   );
@@ -475,7 +505,7 @@ export const attachTermTips = ({ root, latest, onOpen }: { root: HTMLElement; la
     if (found === null) return;
     // 用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残す（移る先は中のリンクで選ぶ）
     if (found.multi) {
-      showTermTip({ ...found, pinned: true, onOpen });
+      showTermTip({ ...found, by: "press", onOpen });
       return;
     }
     // 用語 1 件だけに一致したマーカーを押して項目へ移るときは、ツールチップを残さない

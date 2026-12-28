@@ -66,10 +66,10 @@ components:
         expected: 全体の検索が閉じ、URL が `?tab=decisions&id=D-1&diff=V-1` になり、履歴が 1 つ増える
       - name: test_preview_shell_when_search_same_tab
         case: 正常
-        summary: 同じ画面の項目は履歴に積まずに詳細パネルを開く
+        summary: 同じ画面の項目も履歴に積んで詳細パネルを開く
         condition: '`?tab=decisions&view=table&search=1&q=画面` で、結果の D-1 を押す'
         mock: MSW
-        expected: URL が `?tab=decisions&id=D-1` に置き換わり（`view` が無い）、履歴の数が変わらない
+        expected: URL が `?tab=decisions&id=D-1` になり（`view` が無い）、履歴が 1 つ増える
       - name: test_preview_shell_when_search_hidden_kind
         case: 正常
         summary: 表示しない種類の項目は概要で開く

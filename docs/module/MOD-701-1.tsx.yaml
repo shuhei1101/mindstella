@@ -95,6 +95,24 @@ components:
         condition: '`[data-tooltip-layer][data-escape="own"]` の要素を配置し、D-1 のツールチップを出して Esc を押す。続けて `data-escape` を外して Esc を押す'
         mock: なし
         expected: 1 回目は D-1 のツールチップが残り、`defaultPrevented` が偽。2 回目で無くなる
+      - name: test_record_text_when_keyboard_focus_pointer_left
+        case: 正常
+        summary: キーボードのフォーカスがある間は、ポインターの動きでツールチップを変えない
+        condition: '`parametrize`: `link` で D-1 のリンクにフォーカスし、D-1 に乗せて離す / `link` で D-1 に乗せた後にフォーカスして離す / `marker` で行のボタンにフォーカスし、2 件目の TH-1 に乗せて離す'
+        mock: '`:focus-visible` の判定（真）'
+        expected: 乗せている間も離した後も D-1 のツールチップがあり、`document.activeElement` が変わらない
+      - name: test_record_text_when_pointer_focus_left
+        case: 正常
+        summary: ポインターの押下で移ったフォーカスでは、離れた場合に閉じる
+        condition: '`marker` で行のボタンにフォーカスし、TH-1 に乗せて離す'
+        mock: '`:focus-visible` の判定（偽）'
+        expected: 乗せている間は TH-1 のツールチップがあり、離した後は無い
+      - name: test_record_text_when_hovered_after_escape
+        case: 正常
+        summary: Esc で閉じた後にポインターで表示すると、離れた場合に閉じる
+        condition: '`parametrize`: `link` で D-1 のリンク / `marker` で行のボタン。フォーカスして Esc を押し、D-1 に乗せて離す'
+        mock: '`:focus-visible` の判定（真）'
+        expected: 乗せている間は D-1 のツールチップがあり、離した後は無い。フォーカスは変わらない
     container: frontend/src/shared/components/record-text.tsx
 notes:
   単体テスト: 同じフォルダの `record-text.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
@@ -111,5 +129,16 @@ notes:
     変換中の Esc は『use-escape-close』が先に止めるため、この部品では判定しない。
 
     `markFocusReturned()` の記録により、描き直した場合の `showFirst` と `link` の `onFocus` は、フォーカスが離れるまでツールチップを出さない。乗せた場合の `onMouseEnter` は記録を参照せずに出す
+  ポインターが離れた場合に閉じるかの判定: |-
+    表示中のツールチップの state（`ShownTip`）に、表示した契機 `by: "hover" | "focus"` を追加する（部品設計『記録の文字』）。
+
+    - フォーカスを受けた要素（`link` は ID のリンク、`marker` は行のボタン）の `:focus-visible` が真なら `focus`、偽なら `hover` にする。描く前にフォーカスを受けていた場合も同じ
+    - `onMouseEnter` と `onMouseLeave` は、契機が `focus` の間は何もしない
+    - フォーカスが離れた場合と Esc を押した場合は、今までどおり契機によらず閉じる。このため、契機が `focus` の間は必ずフォーカスがあり、`document.activeElement` は判定しない
+
+    値は表示中のツールチップと同時に変わるため、別の state に分けず、既存の `useState` の値に含める。
+  再利用と新規作成の判定: |-
+    `:focus-visible` から契機を求める関数（`focusCause`）を、ファイルの中に新規作成する。探した単語は `focus-visible`・契機・`cause`。候補は『term-tips』の内部の関数 `focusCause`。
+    1 行の式の重複で、2 か所のみのため、共通にしない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。
 id: MOD-701-1
 visibility: internal

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { RecordText } from "@/shared/components/record-text";
 import { focusReturned } from "@/shared/core/focus-targets";
@@ -13,6 +13,19 @@ const TARGETS: Record<string, RecordIdTarget> = {
 };
 
 const lookup: LookupRecordId = (id) => TARGETS[id] ?? null;
+
+/** フォーカスを受けた要素の `:focus-visible` を決める（jsdom は、キーボードとポインターのどちらで移ったかを持たない） */
+const stubFocusVisible = (visible: boolean): void => {
+  // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
+  const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+    return selector === ":focus-visible" ? visible : matches.call(this, selector);
+  });
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("RecordText", () => {
   // 記録にある ID だけをリンクにし、押すと onOpen を呼ぶ（正常系）
@@ -266,5 +279,67 @@ describe("RecordText", () => {
     expect(prevented).toBe(false);
     expect(kept).toBe(true);
     expect(tipOf()).toBeNull();
+  });
+
+  /** 行のボタンの中に、D-1 と TH-1 を持つ `marker` を描く */
+  const twoIds = <button type="button"><RecordText text="D-1 の比較（TH-1 の続き）" mode="marker" lookup={lookup} /></button>;
+  const threadMarker = (): HTMLElement => document.querySelector<HTMLElement>('[data-record-id="TH-1"]') as HTMLElement;
+
+  // キーボードのフォーカスがある間は、ポインターの動きでツールチップを変えない（正常系）
+  test.each([
+    { name: "link", mode: "link" as const, hoverFirst: false },
+    { name: "link_hovered_first", mode: "link" as const, hoverFirst: true },
+    { name: "marker_other_id", mode: "marker" as const, hoverFirst: false },
+  ])("record_text_when_keyboard_focus_pointer_left ($name)", ({ mode, hoverFirst }) => {
+    // 準備
+    stubFocusVisible(true);
+    render(mode === "link" ? escapeScreen({ mode }) : twoIds);
+    useMouse();
+    const host = mode === "link" ? hostOf(mode) : screen.getByRole("button");
+    const hovered = mode === "link" ? markerOf() : threadMarker();
+    // 実行
+    if (hoverFirst) fireEvent.mouseEnter(hovered);
+    act(() => { host.focus(); });
+    if (!hoverFirst) fireEvent.mouseEnter(hovered);
+    const whileHovered = tipOf()?.textContent;
+    fireEvent.mouseLeave(hovered);
+    // 検証
+    expect(whileHovered).toContain("保存先の決め方");
+    expect(tipOf()).toHaveTextContent("保存先の決め方");
+    expect(document.activeElement).toBe(host);
+  });
+
+  // ポインターの押下で移ったフォーカスでは、離れた場合に閉じる（正常系）
+  test("record_text_when_pointer_focus_left", () => {
+    // 準備
+    stubFocusVisible(false);
+    render(twoIds);
+    useMouse();
+    act(() => { screen.getByRole("button").focus(); });
+    // 実行
+    fireEvent.mouseEnter(threadMarker());
+    const whileHovered = tipOf()?.textContent;
+    fireEvent.mouseLeave(threadMarker());
+    // 検証
+    expect(whileHovered).toContain("保存先の候補");
+    expect(tipOf()).toBeNull();
+  });
+
+  // Esc で閉じた後にポインターで表示すると、離れた場合に閉じる（正常系）
+  test.each(["link", "marker"] as const)("record_text_when_hovered_after_escape (%s)", (mode) => {
+    // 準備
+    stubFocusVisible(true);
+    render(escapeScreen({ mode }));
+    useMouse();
+    act(() => { hostOf(mode).focus(); });
+    pressEscape();
+    // 実行
+    fireEvent.mouseEnter(markerOf());
+    const whileHovered = tipOf()?.textContent;
+    fireEvent.mouseLeave(markerOf());
+    // 検証
+    expect(whileHovered).toContain("保存先の決め方");
+    expect(tipOf()).toBeNull();
+    expect(document.activeElement).toBe(hostOf(mode));
   });
 });

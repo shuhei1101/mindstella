@@ -1,0 +1,495 @@
+# Red の確認（実装の前。commit dcfee0f04）
+# fail 18 件は、全て実装が無いことによる。次のテストは、作業ブランチに既にある振る舞いを確認するため、実装の前から pass した。
+#
+# | テスト | 振る舞いを持つ箇所 | commit |
+# | --- | --- | --- |
+# | keyboard_focus_pointer_left (focused_while_waiting) | term-tips.ts の showTermTip（待ちのタイマーの取り消し） | fa0a6328d |
+# | hovered_after_escape（term-tips） | term-tips.ts の mouseover・mouseout | fa0a6328d |
+# | pointer_focus_left（term-tips） | term-tips.ts のツールチップの mouseleave | fa0a6328d |
+# | focus_lost (pointer_on_tip・window_switched) | term-tips.ts のツールチップの mouseleave。ツールチップの focusout の処理が無い | fa0a6328d |
+# | touch_after_keyboard_focus | term-tips.ts の指で押した click の処理 | fa0a6328d |
+# | pointer_focus_left・hovered_after_escape（record-text） | record-text.tsx の onMouseEnter・onMouseLeave | 19ecee06e |
+#
+$ npx vitest run --project jsdom frontend/src/shared/core/term-tips.test.ts frontend/src/shared/components/record-text.test.tsx frontend/src/shared/hooks/use-preview-search.test.tsx frontend/src/app/preview-shell.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1105
+
+ ❯ |jsdom| frontend/src/shared/core/term-tips.test.ts (44 tests | 5 failed) 236ms
+   ❯ attachTermTips (32)
+     × attach_term_tips_when_keyboard_focus_pointer_left (mark) 8ms
+     × attach_term_tips_when_keyboard_focus_pointer_left (link_mark_left) 4ms
+     × attach_term_tips_when_keyboard_focus_pointer_left (link_tip_left) 4ms
+     × attach_term_tips_when_keyboard_focus_other_mark_hovered 11ms
+     × attach_term_tips_when_focus_lost (pointer_outside) 4ms
+ ❯ |jsdom| frontend/src/shared/components/record-text.test.tsx (22 tests | 3 failed) 333ms
+   ❯ RecordText (22)
+     × record_text_when_keyboard_focus_pointer_left (link) 10ms
+     × record_text_when_keyboard_focus_pointer_left (link_hovered_first) 5ms
+     × record_text_when_keyboard_focus_pointer_left (marker_other_id) 9ms
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search_same_tab
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/app/preview-shell.test.tsx (129 tests | 1 failed) 15487ms
+   ❯ PreviewShell (67)
+     × preview_shell_when_search_same_tab 79ms
+ ❯ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx (85 tests | 9 failed) 111921ms
+   ❯ usePreviewSearch (85)
+     × use_preview_search_when_open_from_search_same_tab 112ms
+     × use_preview_search_when_open_in_other_tab_keeps_trail (openFromSearch) 109ms
+     × use_preview_search_when_open_in_other_tab_keeps_trail (openList) 107ms
+     × use_preview_search_when_open_in_other_tab_keeps_trail (openVoiceInput) 161ms
+     × use_preview_search_when_back_item_clears_search 50113ms
+     × use_preview_search_when_same_item_reopened (openItem) 214ms
+     × use_preview_search_when_same_item_reopened (openFromSearch) 50161ms
+     × use_preview_search_when_same_item_reopened (openVoiceInput) 216ms
+     × use_preview_search_when_same_item_reopened_after_browser_back 216ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search_same_tab
+AssertionError: expected 5 to be 6 // Object.is equality
+
+- Expected
++ Received
+
+- 6
++ 5
+
+ ❯ frontend/src/app/preview-shell.test.tsx:307:35
+    305|     // 検証
+    306|     await waitFor(() => { expect(window.location.search).toBe("?tab=de…
+    307|     expect(window.history.length).toBe(before + 1);
+       |                                   ^
+    308|   });
+    309|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_keyboard_focus_pointer_left (mark)
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_keyboard_focus_pointer_left (link_mark_left)
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_keyboard_focus_pointer_left (link_tip_left)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:367:23
+    365|     waitHide();
+    366|     // 検証
+    367|     expect(tipOpen()).toBe(true);
+       |                       ^
+    368|     expect(focused).not.toBe(document.body);
+    369|     expect(document.activeElement).toBe(focused);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_keyboard_focus_other_mark_hovered
+AssertionError: expected <div id="term-tip" …(5)>…(2)</div> to be <div id="term-tip" …(3)>…(1)</div> // Object.is equality
+
+- Expected
++ Received
+
+  <div
+-   class="term-tip is-multi"
++   class="term-tip"
++   data-test-open=""
+    id="term-tip"
+    popover="manual"
++   role="tooltip"
+    style="top: 6px; bottom: auto; left: 8px;"
+- >
+-   <div
+-     class="tt-group"
+-   >
+-     <p
+-       class="tt-kind"
+-       id="tt-kind-terms"
+  >
+-       用語
+-        
+    <span
+-         class="tt-n"
+-       >
+-         2
+-       </span>
+-     </p>
+-     <ul
+-       aria-labelledby="tt-kind-terms"
+-       class="tt-items"
+-     >
+-       <li
+-         class="tt-item"
+-       >
+-         <span
+      class="tt-head"
+    >
+-           <a
+-             class="tt-link"
+-             data-id="G-1"
+-             href="#id=G-1"
+-           >
+-             ワークスペース
+-           </a>
++     保存先の決め方
+      <span
+        class="mono"
+      >
+-             G-1
++       D-3
+      </span>
+    </span>
+    <span
+      class="tt-body"
+    >
+-           記録を置くフォルダ
+-         </span>
+-       </li>
+-       <li
+-         class="tt-item"
++     <span
++       class="tt-meta"
+      >
++       検討事項
+        <span
+-           class="tt-head"
++         aria-hidden="true"
+        >
+-           <a
+-             class="tt-link"
+-             data-id="G-2"
+-             href="#id=G-2"
+-           >
+-             ワークスペース
+-           </a>
+-           <span
+-             class="mono"
++         ・
++       </span>
++       <svg
++         aria-hidden="true"
++         class="st-mark"
++         height="10"
++         viewBox="0 0 10 10"
++         width="10"
+        >
+-             G-2
++         <circle
++           cx="5"
++           cy="5"
++           fill="none"
++           r="3.8"
++           stroke="var(--mantine-color-st-open)"
++           stroke-width="1.6"
++         />
++       </svg>
++       <span>
++         未決定
+        </span>
+      </span>
+-         <span
+-           class="tt-body"
+-         >
+-           作業の場所
+    </span>
+-       </li>
+-     </ul>
+-   </div>
+  </div>
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:384:50
+    382|     pointer({ target: idref, type: "mouseover" });
+    383|     // 検証
+    384|     expect(document.getElementById(TERM_TIP_ID)).toBe(tip);
+       |                                                  ^
+    385|     expect(tipOpen()).toBe(true);
+    386|     expect(document.activeElement).toBe(link);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_focus_lost (pointer_outside)
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:448:23
+    446|     waitHide();
+    447|     // 検証
+    448|     expect(tipOpen()).toBe(keptBeforeLeave);
+       |                       ^
+    449|     if (!hovered) return;
+    450|     // 実行（ツールチップから離れる）
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/record-text.test.tsx > RecordText > record_text_when_keyboard_focus_pointer_left (link)
+ FAIL  |jsdom| frontend/src/shared/components/record-text.test.tsx > RecordText > record_text_when_keyboard_focus_pointer_left (link_hovered_first)
+Error: expect(received).toHaveTextContent()
+
+received value must be a Node.
+Received has type:  Null
+Received has value: null
+ ❯ frontend/src/shared/components/record-text.test.tsx:308:21
+    306|     // 検証
+    307|     expect(whileHovered).toContain("保存先の決め方");
+    308|     expect(tipOf()).toHaveTextContent("保存先の決め方");
+       |                     ^
+    309|     expect(document.activeElement).toBe(host);
+    310|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/record-text.test.tsx > RecordText > record_text_when_keyboard_focus_pointer_left (marker_other_id)
+AssertionError: expected '保存先の候補TH-1スレッド・オープン' to contain '保存先の決め方'
+
+Expected: "保存先の決め方"
+Received: "保存先の候補TH-1スレッド・オープン"
+
+ ❯ frontend/src/shared/components/record-text.test.tsx:307:26
+    305|     fireEvent.mouseLeave(hovered);
+    306|     // 検証
+    307|     expect(whileHovered).toContain("保存先の決め方");
+       |                          ^
+    308|     expect(tipOf()).toHaveTextContent("保存先の決め方");
+    309|     expect(document.activeElement).toBe(host);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_from_search_same_tab
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:500:28
+    498|     // 検証
+    499|     await waitFor(() => { expect(result.current.search.id).toBe("T-2")…
+    500|     expect(history.length).toBe(before + 1);
+       |                            ^
+    501|     expect(result.current.search.tab).toBe("tasks");
+    502|     expect(result.current.search.search).toBeUndefined();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_in_other_tab_keeps_trail (openFromSearch)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_in_other_tab_keeps_trail (openList)
+AssertionError: expected [ 'D-1' ] to deeply equal [ 'T-1', 'D-1' ]
+
+- Expected
++ Received
+
+  [
+-   "T-1",
+    "D-1",
+  ]
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:525:54
+    523|     // 検証
+    524|     await waitFor(() => { expect(result.current.search.id).toBe("D-1")…
+    525|     expect(router.state.location.state.trail?.items).toEqual(["T-1", "…
+       |                                                      ^
+    526|     // 実行
+    527|     act(() => { result.current.backItem(); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_in_other_tab_keeps_trail (openVoiceInput)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:530:39
+    528|     // 検証
+    529|     await waitFor(() => { expect(result.current.search).toMatchObject(…
+    530|     expect(result.current.canForward).toBe(true);
+       |                                       ^
+    531|     // 実行
+    532|     act(() => { result.current.forwardItem(); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_clears_search
+AssertionError: expected 'T-2' to be 'T-1' // Object.is equality
+
+Ignored nodes: comments, script, style
+<html
+  data-mantine-color-scheme="light"
+  data-theme="light"
+>
+  <head />
+  <body>
+    <div>
+      <div>
+        <div
+          class="m_9df02822 mantine-Modal-root"
+          data-centered="true"
+          id="mantine-rmo36xytl"
+          style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+        />
+      </div>
+    </div>
+  </body>
+</html>
+
+Expected: "T-1"
+Received: "T-2"
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:548:40
+    546|     // 検証
+    547|     await waitFor(() => {
+    548|       expect(result.current.search.id).toBe("T-1");
+       |                                        ^
+    549|       expect(result.current.search.search).toBeUndefined();
+    550|     });
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_same_item_reopened (openItem)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_same_item_reopened (openVoiceInput)
+AssertionError: expected [ 'T-1', 'T-2', 'T-2', 'T-3' ] to deeply equal [ 'T-1', 'T-2', 'T-3' ]
+
+- Expected
++ Received
+
+  [
+    "T-1",
+    "T-2",
++   "T-2",
+    "T-3",
+  ]
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:575:54
+    573|     // 検証
+    574|     await waitFor(() => { expect(result.current.search.id).toBe("T-3")…
+    575|     expect(router.state.location.state.trail?.items).toEqual(["T-1", "…
+       |                                                      ^
+    576|     // 実行・検証（戻る・進むを 2 回ずつ）
+    577|     for (const { act: operate, done } of [back("T-2"), back("T-1"), fo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_same_item_reopened (openFromSearch)
+AssertionError: expected 3 to be 4 // Object.is equality
+
+Ignored nodes: comments, script, style
+<html
+  data-mantine-color-scheme="light"
+  data-theme="light"
+>
+  <head />
+  <body>
+    <div>
+      <div>
+        <div
+          class="m_9df02822 mantine-Modal-root"
+          data-centered="true"
+          id="mantine-rwp8i3p9f"
+          style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+        />
+      </div>
+    </div>
+  </body>
+</html>
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:570:50
+    568|     act(() => { run(result.current); });
+    569|     // 検証
+    570|     await waitFor(() => { expect(history.length).toBe(before + 1); });
+       |                                                  ^
+    571|     // 実行（次の項目を開く）
+    572|     act(() => { result.current.openItem({ id: "T-3" }); });
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/18]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_same_item_reopened_after_browser_back
+AssertionError: expected { id: 'T-1', …(2) } to deeply equal { id: 'T-1', items: [ 'T-1' ], …(1) }
+
+- Expected
++ Received
+
+  {
+    "canForward": false,
+    "id": "T-1",
+    "items": [
+      "T-1",
++     "T-1",
+    ],
+  }
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:603:19
+    601|     // 検証
+    602|     await waitFor(() => { expect(router.state.location.state.seq).toBe…
+    603|     expect(row()).toEqual(expected);
+       |                   ^
+    604|     // 実行（ブラウザの戻る操作）
+    605|     act(() => { history.back(); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/18]⎯
+
+
+ Test Files  4 failed (4)
+      Tests  18 failed | 262 passed (280)
+   Start at  08:35:38
+   Duration  114.91s (tests 93%, transform 4%, environment 1%, setup 1%, import 1%)
+
+exit status: 1

@@ -51,22 +51,36 @@ const tipEntryOf = (target: RecordIdTarget): TermTipEntry | null => {
   return { kind: "item", itemKind, item };
 };
 
-type ShownTip = { anchor: HTMLElement; entry: TermTipEntry };
+/** 表示した契機。`hover` はポインター（押下で移ったフォーカスを含む）、`focus` はキーボードのフォーカス */
+type TipCause = "hover" | "focus";
+
+type ShownTip = { anchor: HTMLElement; entry: TermTipEntry; by: TipCause };
+
+/** フォーカスを受けた要素から、表示した契機を決める */
+const focusCause = (element: Element | null): TipCause => (element?.matches(":focus-visible") === true ? "focus" : "hover");
 
 export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip = true }: RecordTextProps) => {
   const found = useMemo(() => findRecordIds({ text, lookup }), [text, lookup]);
   const [tip, setTip] = useState<ShownTip | null>(null);
   const firstMarker = useRef<HTMLSpanElement>(null);
 
-  const show = ({ anchor, target }: { anchor: HTMLElement; target: RecordIdTarget }): void => {
+  const show = ({ anchor, target, by }: { anchor: HTMLElement; target: RecordIdTarget; by: TipCause }): void => {
     // 指で押したときはツールチップを出さず、1 回の押下で開く
     if (isTouchInput()) return;
     if (mode === "marker" && !tooltip) return;
     const entry = tipEntryOf(target);
-    setTip(entry === null ? null : { anchor, entry });
+    setTip(entry === null ? null : { anchor, entry, by });
   };
   const hide = (): void => {
     setTip(null);
+  };
+  // キーボードのフォーカスで出している間は、ポインターの動きで差し替えず、閉じない
+  const keptByFocus = tip?.by === "focus";
+  const onPointerEnter = ({ anchor, target }: { anchor: HTMLElement; target: RecordIdTarget }): void => {
+    if (!keptByFocus) show({ anchor, target, by: "hover" });
+  };
+  const onPointerLeave = (): void => {
+    if (!keptByFocus) hide();
   };
 
   // マーカーはフォーカスを受けないため、行のボタン（検索の結果は option、ボードは <mdmark-view> のカード）にフォーカスしたとき、行の中の最初の ID のツールチップを出す
@@ -78,12 +92,12 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
     // 行の中に記録の文字が並ぶとき（カードのタイトルと関係する項目のタイトル）は、行の最初のマーカーを持つものだけが出す
     const isHost = (element: EventTarget | null): boolean =>
       element instanceof Element && element.matches(MARKER_HOST) && element.querySelector("[data-record-id]") === marker;
-    const showFirst = (): void => {
+    const showFirst = (host: Element | null): void => {
       const entry = tipEntryOf(firstTarget);
-      setTip(entry === null ? null : { anchor: marker, entry });
+      setTip(entry === null ? null : { anchor: marker, entry, by: focusCause(host) });
     };
     const onFocusIn = (event: FocusEvent): void => {
-      if (isHost(event.target) && !isReturnedFocus(document.activeElement)) showFirst();
+      if (isHost(event.target) && !isReturnedFocus(document.activeElement)) showFirst(document.activeElement);
     };
     const onFocusOut = (event: FocusEvent): void => {
       if (isHost(event.target)) setTip(null);
@@ -91,7 +105,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
     // 描く前にフォーカスを受けていた行のボタンにも出す
-    if (isHost(document.activeElement) && !isReturnedFocus(document.activeElement)) showFirst();
+    if (isHost(document.activeElement) && !isReturnedFocus(document.activeElement)) showFirst(document.activeElement);
     return () => {
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
@@ -130,11 +144,11 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
           data-record-id={target.id}
           className={classes.idLink}
           onMouseEnter={(event) => {
-            show({ anchor: event.currentTarget, target });
+            onPointerEnter({ anchor: event.currentTarget, target });
           }}
-          onMouseLeave={hide}
+          onMouseLeave={onPointerLeave}
           onFocus={(event) => {
-            if (!isReturnedFocus(event.currentTarget)) show({ anchor: event.currentTarget, target });
+            if (!isReturnedFocus(event.currentTarget)) show({ anchor: event.currentTarget, target, by: focusCause(event.currentTarget) });
           }}
           onBlur={hide}
           onClick={(event) => {
@@ -156,9 +170,9 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
           data-record-id={target.id}
           className={classes.idText}
           onMouseEnter={(event) => {
-            show({ anchor: event.currentTarget, target });
+            onPointerEnter({ anchor: event.currentTarget, target });
           }}
-          onMouseLeave={hide}
+          onMouseLeave={onPointerLeave}
           onClick={(event) => {
             // マーカーはボタンの ::after より上にあるため、ボタンの外部のマーカー（カードの関係する項目の行）を押したときはカードのタイトルのボタンを押したことにする（先頭のお気に入りの星は押さない）
             if (event.currentTarget.closest(MARKER_HOST) !== null) return;

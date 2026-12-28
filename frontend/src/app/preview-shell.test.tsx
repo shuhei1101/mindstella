@@ -295,7 +295,7 @@ describe("PreviewShell", () => {
     expect(window.history.length).toBe(before + 1);
   });
 
-  // 同じ画面の項目は履歴に追加せずに詳細パネルを開く（正常系）
+  // 同じ画面の項目も履歴に追加して詳細パネルを開く（正常系）
   test("preview_shell_when_search_same_tab", async () => {
     // 準備
     renderRoute("/?tab=decisions&view=table&search=1&q=D-1%E3%81%AE%E9%A1%8C");
@@ -304,7 +304,7 @@ describe("PreviewShell", () => {
     await userEvent.click(await screen.findByRole("option", { name: /D-1の題/ }));
     // 検証
     await waitFor(() => { expect(window.location.search).toBe("?tab=decisions&id=D-1"); });
-    expect(window.history.length).toBe(before);
+    expect(window.history.length).toBe(before + 1);
   });
 
   // 「外部」タブに外部の資料を並べ、検索から外部の資料を開くと「外部」タブへ移る（正常系）
