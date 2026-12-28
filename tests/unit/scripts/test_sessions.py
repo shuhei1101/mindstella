@@ -931,7 +931,7 @@ def test_create_session_when_failed_restores_record(
     ctx: SessionsContext,
     clock: FakeClock,
     monkeypatch: pytest.MonkeyPatch,
-    *
+    *,
     status: str,
     pane_alive: bool,
     restored_status: str,
