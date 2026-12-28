@@ -75,7 +75,12 @@ def reset_workspace(
             except OSError:
                 # 取れない: 上限を過ぎていれば飛ばし、そうでなければ待って試し直す
                 if clock() - started >= limit:
-                    waited = f"{round(limit, 1):g} 秒。設定のキー: unread.lock.timeout_sec"
+                    # 全体の残り時間で打ち切った: ロックの上限のキーは、原因ではないため示さない
+                    waited = (
+                        f"{round(limit, 1):g} 秒。設定のキー: unread.lock.timeout_sec"
+                        if limit >= wait_limits.sec("unread.lock")
+                        else f"全体の上限の {wait_limits.HOOK_TOTAL_SEC:g} 秒までの残り {round(limit, 1):g} 秒"
+                    )
                     return f"ロックを取れませんでした: {lock_path}（{waited}）"
                 sleep(LOCK_POLL_SEC)
         try:
