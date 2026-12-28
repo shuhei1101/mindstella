@@ -1629,7 +1629,9 @@ def test_stop_session_when_forced_while_stopping(
     monkeypatch.setattr(
         sessions,
         "_commit_pending",
-        fake_like(sessions._commit_pending)(lambda ctx, workspace_id, reason: committed.append(reason)),
+        fake_like(sessions._commit_pending)(
+            lambda ctx, workspace_id, reason, *, complete_docs=False: committed.append(reason)
+        ),
     )
     ctx.proc.exit_on_paste = False
     _write_session(ctx, responding=responding)
