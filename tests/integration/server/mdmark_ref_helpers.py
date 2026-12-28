@@ -28,6 +28,10 @@ class FakeMdmarkSource:
     paths: list[str] = field(default_factory=list)
     # 受けた GET の Accept（無ければ空の文字列）
     accepts: list[str] = field(default_factory=list)
+    # 要求を受けた後、released の合図まで応答しないか
+    is_held: bool = False
+    # 応答を始める合図
+    released: threading.Event = field(default_factory=threading.Event)
     # 待ち受けの基点の URL（start の後に入る）
     base_url: str = ""
     _server: ThreadingHTTPServer | None = None
@@ -43,6 +47,8 @@ class FakeMdmarkSource:
             def do_GET(self) -> None:
                 source.paths.append(self.path)
                 source.accepts.append(self.headers.get("Accept") or "")
+                if source.is_held:
+                    source.released.wait()
                 self.send_response(source.status)
                 self.send_header("Content-Length", str(len(source.body)))
                 self.end_headers()

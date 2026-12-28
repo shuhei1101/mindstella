@@ -145,12 +145,15 @@ def start_voice_server(start_server: StartServer, tmp_path: Path) -> StartVoiceS
 def start_mdmark_ref_server(start_server: StartServer, tmp_path: Path) -> StartMdmarkRefServer:
     """mdmark の ref の解決が問い合わせる npm registry と jsDelivr の基点を差し替えて常駐サーバーを起動する関数を返却する。"""
 
-    def _start(npm_registry_url: str, jsdelivr_url: str) -> McpServer:
-        """2 つの基点の URL を、読み込んだ後に差し替える sitecustomize を通して起動する。"""
+    def _start(
+        npm_registry_url: str, jsdelivr_url: str, extra_overrides: dict[str, dict[str, object]] | None = None
+    ) -> McpServer:
+        """2 つの基点の URL と、extra_overrides の定数を、読み込んだ後に差し替える sitecustomize を通して起動する。"""
         hook_dir = tmp_path / "mdmark-ref-overrides"
         hook_dir.mkdir(exist_ok=True)
         overrides: dict[str, dict[str, object]] = {
-            "mdmark_ref": {"NPM_REGISTRY_BASE_URL": npm_registry_url, "JSDELIVR_BASE_URL": jsdelivr_url}
+            "mdmark_ref": {"NPM_REGISTRY_BASE_URL": npm_registry_url, "JSDELIVR_BASE_URL": jsdelivr_url},
+            **(extra_overrides or {}),
         }
         (hook_dir / "sitecustomize.py").write_text(override_sitecustomize(overrides), encoding="utf-8")
         return start_server(

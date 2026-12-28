@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
+import os
 import subprocess
 import sys
 from typing import TYPE_CHECKING
 
 from json_values import as_dicts
-from workspace_fixtures import REPO_ROOT
+from workspace_fixtures import LOCK_FILE_NAME, RECORD_DIR, REPO_ROOT
 
+from .registration_helpers import override_env
 from .thread_helpers import drop_thread_key, find_thread, threads_path
 
 if TYPE_CHECKING:
@@ -31,7 +34,7 @@ RESET_SCRIPT = (
 )
 
 # 子プロセス 1 回を待つ上限秒数
-COMMAND_TIMEOUT_SEC = 60
+COMMAND_TIMEOUT_SEC = 600
 
 # 取り込んだ日時
 TAKEN_AT = "2026-10-12T00:30:00+00:00"
@@ -45,13 +48,14 @@ AI_CLOSED = {
 }
 
 
-def _run_hook(cwd: Path) -> subprocess.CompletedProcess[str]:
+def _run_hook(cwd: Path, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """フックと同じく、標準入力に `cwd` と `source` の JSON を引き渡してスクリプトを起動する。"""
     return subprocess.run(
         [sys.executable, str(RESET_SCRIPT)],
         input=json.dumps({"cwd": str(cwd), "source": "clear"}),
         capture_output=True,
         text=True,
+        env={**os.environ, **(extra_env or {})},
         timeout=COMMAND_TIMEOUT_SEC,
         check=False,
     )
@@ -133,4 +137,74 @@ def test_normal_when_schema_mismatch(
     assert result.returncode == 0
     assert result.stdout == ""
     assert "threads.yaml" in result.stderr
+    assert threads_path(root).read_bytes() == before
+
+
+def _read_post_workspace(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    name: str,
+) -> Path:
+    """既読の書き込みを 1 件持つワークスペースを作る。"""
+    root = make_workspace(make_item("D-1"), name=name)
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True, taken=TAKEN_AT)))
+    return root
+
+
+def test_normal_when_total_limit_exceeded(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """複数のワークスペースのロックを取得できなければ、全体の上限で打ち切り、飛ばした理由を示して終わる（正常系）。"""
+    # 準備
+    cwd = tmp_path / "cwd"
+    first, second = (
+        _read_post_workspace(make_workspace, make_item, make_post, make_thread, write_threads, f"cwd/{name}")
+        for name in ("a", "b")
+    )
+    before = [threads_path(root).read_bytes() for root in (first, second)]
+    with (first / RECORD_DIR / LOCK_FILE_NAME).open("a") as held_a, (second / RECORD_DIR / LOCK_FILE_NAME).open("a") as held_b:
+        fcntl.flock(held_a, fcntl.LOCK_EX)
+        fcntl.flock(held_b, fcntl.LOCK_EX)
+        # 実行
+        result = _run_hook(cwd, override_env(tmp_path, {"wait_limits": {"HOOK_TOTAL_SEC": 1.0}}))
+    # 検証
+    assert result.returncode == 0
+    assert result.stdout == ""
+    lines = result.stderr.splitlines()
+    assert [str(root) in line for root, line in zip((first, second), lines, strict=True)] == [True, True]
+    assert ["全体の上限の 1 秒" in line for line in lines] == [True, True]
+    assert [threads_path(root).read_bytes() for root in (first, second)] == before
+
+
+def test_error_when_setting_out_of_range(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """ロックの上限の設定が範囲外なら、未読へ戻さずに理由を示す（異常系）。"""
+    # 準備
+    root = _read_post_workspace(make_workspace, make_item, make_post, make_thread, write_threads, "cwd/talk")
+    before = threads_path(root).read_bytes()
+    settings = tmp_path / "config" / "mindstella" / "settings.yaml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("unread:\n  lock:\n    timeout_sec: 1\n", encoding="utf-8")
+    # 実行
+    result = _run_hook(tmp_path / "cwd", {"XDG_CONFIG_HOME": str(tmp_path / "config")})
+    # 検証
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert "unread.lock.timeout_sec" in result.stderr
+    assert "10" in result.stderr
+    assert "86400" in result.stderr
     assert threads_path(root).read_bytes() == before

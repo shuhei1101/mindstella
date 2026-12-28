@@ -293,4 +293,5 @@ def test_main_when_total_limit(
     assert code == 0
     assert time.monotonic() - started < 1.0
     assert [str(root) in line for root, line in zip(roots, lines, strict=True)] == [True, True]
-    assert "全体の上限の 0.3 秒" in lines[1]
+    assert ["全体の上限の 0.3 秒" in line for line in lines] == [True, True]
+    assert "unread.lock.timeout_sec" not in "".join(lines)

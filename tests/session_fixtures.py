@@ -77,7 +77,7 @@ hook = {hook!r}
 pid = os.getpid()
 mode_file = os.path.join(record, "claude-mode")
 mode = open(mode_file).read().strip() if os.path.exists(mode_file) else "normal"
-names = [name for name in os.environ if name.startswith("MINDSTELLA_") or name == "CLAUDE_CONFIG_DIR"]
+names = [name for name in os.environ if name.startswith("MINDSTELLA_") or name in ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS")]
 with open(os.path.join(record, "claude-%d.json" % pid), "w") as stream:
     link = os.readlink("CLAUDE.md") if os.path.islink("CLAUDE.md") else None
     json.dump({{"args": sys.argv[1:], "env": {{name: os.environ[name] for name in names}}, "pid": pid, "claude_md_link": link}}, stream)

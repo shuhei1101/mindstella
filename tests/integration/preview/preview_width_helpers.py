@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from integration.layout_settle_helpers import wait_layout_settled
+
 if TYPE_CHECKING:
     from playwright.sync_api import Locator, Page, ViewportSize
 
@@ -37,7 +39,7 @@ def narrow_left_panel(page: Page) -> None:
 
 def assert_no_horizontal_scroll(page: Page, panel: Locator) -> None:
     """ページとパネルが横にスクロールしないことを確認する。"""
-    page.wait_for_timeout(500)
+    wait_layout_settled(page)
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), page.evaluate(
         "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
     )

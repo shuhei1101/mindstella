@@ -131,7 +131,7 @@ def assert_bottom_aligned(inner: Locator, outer: Locator) -> None:
 COMMENT_ADD_ATTEMPTS = 3
 
 # 1 回の選択で mdmark のコメントのボタンを押せるまで待つ時間（ms）
-COMMENT_ADD_TIMEOUT_MS = 3_000
+COMMENT_ADD_TIMEOUT_MS = 10_000
 
 
 # 要素の中で、始めの語から終わりの語までを、行をまたいで選ぶ

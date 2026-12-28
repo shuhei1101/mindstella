@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 from playwright.sync_api import Page, ViewportSize, expect
 
+from integration.layout_settle_helpers import wait_layout_settled
+
 from .story_settle_helpers import STORY_TIMEOUT_MS
 
 if TYPE_CHECKING:
@@ -92,7 +94,7 @@ def test_narrow(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "narrow")
     page.set_viewport_size(NARROW_SIZE)
-    page.wait_for_timeout(300)
+    wait_layout_settled(page)
     # 検証
     box = page.locator(DIALOG).bounding_box()
     assert box is not None

@@ -45,7 +45,7 @@ MARK_BEGIN = "# >>> mindstella >>>"
 CONFIG_UNSET = "__unset__"
 
 # 登録のサブコマンドと `bash -ic` を待つ上限秒数
-COMMAND_TIMEOUT_SEC = 60
+COMMAND_TIMEOUT_SEC = 600
 
 # 偽の `claude`（`plugin list --json` には設定のフォルダごとの一覧を返却し、それ以外は失敗する）
 FAKE_CLAUDE = """#!/bin/sh

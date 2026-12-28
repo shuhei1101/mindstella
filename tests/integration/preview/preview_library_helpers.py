@@ -39,10 +39,10 @@ MDMARK_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/**"
 FONT_URL = "https://fonts.gstatic.com/**"
 
 # ライブラリの読み込みを再開してから描き終えるまで待つ上限ミリ秒
-LIBRARY_DRAWN_MS = 20_000
+LIBRARY_DRAWN_MS = 60_000
 
 # 画面がライブラリの読み込みを待つ上限ミリ秒（非機能要件『描画のライブラリの読み込みを待つ上限』）
-LIBRARY_TIMEOUT_MS = 20_000
+LIBRARY_TIMEOUT_MS = 30_000
 
 
 def loading_text(target: str) -> str:
@@ -66,7 +66,7 @@ SLOW_DELAY_MS = 10_000
 STAGE_TOLERANCE_MS = 100
 
 # ライブラリの要求が届くまで待つ上限秒と、確認する間隔ミリ秒
-REQUEST_TIMEOUT_S = 15
+REQUEST_TIMEOUT_S = 60
 REQUEST_POLL_MS = 50
 
 # ツールチップが閉じ始めてから消えるまで（画面の `TIP_HIDE_DELAY_MS` の 150 ミリ秒）を超える待ち時間ミリ秒

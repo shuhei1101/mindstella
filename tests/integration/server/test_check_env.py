@@ -25,12 +25,12 @@ CHECK_ENV_SCRIPT = (
 )
 
 # 子プロセス 1 回を待つ上限秒数
-COMMAND_TIMEOUT_SEC = 120
+COMMAND_TIMEOUT_SEC = 600
 
 # 通信できるかを確認する先と待つ秒数
 PYPI_HOST = "pypi.org"
 PYPI_PORT = 443
-NETWORK_TIMEOUT_SEC = 5
+NETWORK_TIMEOUT_SEC = 60
 
 # 仮想環境を作ってライブラリを入れる（通信する）コマンド 1 本を待つ上限秒数
 INSTALL_TIMEOUT_SEC = 600

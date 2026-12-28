@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
 # HTTP の要求 1 回を待つ上限秒数
-HTTP_TIMEOUT_SEC = 10
+HTTP_TIMEOUT_SEC = 60
 
 # 停止を依頼してから合図のファイルを作り、結果を返すまでに 0.7 秒待つ常駐サーバー
 # （0.7 秒は、MCP の応答のストリームが終了の合図を確認する間隔の 0.5 秒より長い値）

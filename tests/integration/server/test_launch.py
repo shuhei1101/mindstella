@@ -465,6 +465,8 @@ def test_normal_when_server_outdated(world: LaunchWorld) -> None:
         assert plugin_version() in result.stderr
         assert "mindstella server restart" in result.stderr
         assert "/workspaces" in outdated.posts
+        # 状態の応答に待ちの上限が無くても、セッションの作成の応答を受け取っている
+        assert any(path.endswith("/sessions") for path in outdated.posts)
         assert read_server_status(world.sandbox.port) == OUTDATED_STATUS
     finally:
         outdated.close()

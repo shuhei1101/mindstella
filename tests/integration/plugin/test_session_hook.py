@@ -9,12 +9,14 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING, cast, override
 
 import pytest
 
 from claude_pane_fixtures import started_at
+from integration.server.registration_helpers import override_env
 from json_values import as_dict, as_str
 from session_fixtures import HOOK_SCRIPT, SYSTEM_PATH
 from workspace_fixtures import LISTEN_HOST, RECORD_DIR, MakeWorkspace, free_port, write_yaml
@@ -24,7 +26,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # フック 1 回を待つ上限秒数
-HOOK_TIMEOUT_SEC = 30
+HOOK_TIMEOUT_SEC = 600
 
 # MindStella のセッションの ID と進め方の文書
 SESSION_ID = "S-0123456789ab"
@@ -36,8 +38,14 @@ WORKSPACE_ID = "mindstella-ws-1"
 # 圧縮の後に参照し直す指示の行
 COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
 
-# `/resume` の応答を遅らせる秒数（再開の状況の取得の上限の 3 秒より長い）
+# 時間切れのテストで差し替える再開の状況の取得の上限の秒数と、それより長く `/resume` の応答を遅らせる秒数
+RESUME_LIMIT_SEC = 1.0
 SLOW_RESUME_SEC = 5.0
+
+# Claude Code が SessionEnd のフックを打ち切るミリ秒数・フックが終わるまでの秒数の上限・それより長く `/events` の応答を遅らせる秒数
+SESSION_END_LIMIT_MS = "3000"
+SESSION_END_WITHIN_SEC = 3.0
+SLOW_EVENTS_SEC = 10.0
 
 # 注入文の長さの上限（文字）
 CONTEXT_LIMIT = 8_000
@@ -84,6 +92,8 @@ class _Recorder:
         self.resume_body: dict[str, object] = STARTUP_RESUME
         # `/resume` の応答を遅らせる秒数。テストの終わりに released で待ちを解く
         self.resume_delay_sec = 0.0
+        # `/events` の応答を遅らせる秒数
+        self.events_delay_sec = 0.0
         self.released = threading.Event()
         recorder = self
 
@@ -100,6 +110,7 @@ class _Recorder:
                     status, payload = recorder.resume_status, recorder.resume_body
                 # 出来事の受け取り: 決めた応答
                 elif self.path.endswith("/events"):
+                    recorder.released.wait(recorder.events_delay_sec)
                     status, payload = recorder.events_status, recorder.events_body
                 else:
                     status, payload = 200, {}
@@ -301,7 +312,14 @@ def test_error_when_resume_timeout(recorder: _Recorder, tmp_path: Path, make_wor
     root = make_workspace(settings={**valid_settings, "compact_docs": ["docs/M1.md"]}, bodies={"M1.md": "M1 の本文"})
     _write_sources(tmp_path, {WORKSPACE_ID: root})
     # 実行
-    completed = _run("session-start", recorder.port, source="compact", home=str(tmp_path), extra_env=_fallback_env(tmp_path))
+    limits: dict[str, object] = {"ENV_WAITS": {"MINDSTELLA_HOOK_RESUME_TIMEOUT": RESUME_LIMIT_SEC}}
+    completed = _run(
+        "session-start",
+        recorder.port,
+        source="compact",
+        home=str(tmp_path),
+        extra_env={**_fallback_env(tmp_path), **override_env(tmp_path, {"wait_limits": limits})},
+    )
     # 検証
     assert completed.returncode == 0
     context = _context(completed)
@@ -313,6 +331,24 @@ def test_error_when_resume_timeout(recorder: _Recorder, tmp_path: Path, make_wor
     assert len(context) <= CONTEXT_LIMIT
     assert recorder.paths() == ["events", "resume"]
     assert "[mindstella] 再開の状況を取得できません" in completed.stderr
+    assert "時間切れ: 1 秒（環境変数: MINDSTELLA_HOOK_RESUME_TIMEOUT）" in completed.stderr
+
+
+def test_error_when_session_end_timeout(recorder: _Recorder) -> None:
+    """SessionEnd の送信は、Claude Code の上限より前に打ち切って終了コード 0 で終わる（異常系）。"""
+    # 準備
+    recorder.events_delay_sec = SLOW_EVENTS_SEC
+    # 実行
+    started = time.monotonic()
+    completed = _run(
+        "session-end", recorder.port, extra_env={"CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": SESSION_END_LIMIT_MS}
+    )
+    elapsed = time.monotonic() - started
+    # 検証
+    assert completed.returncode == 0
+    assert elapsed < SESSION_END_WITHIN_SEC
+    assert recorder.paths() == ["events"]
+    assert "時間切れ: 2 秒" in completed.stderr
 
 
 def test_error_when_workspace_unresolved(tmp_path: Path) -> None:

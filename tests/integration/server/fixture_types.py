@@ -63,5 +63,5 @@ type FindOldPython = Callable[[], str]
 type StartFakeTranscriber = Callable[[FakeMode], FakeTranscriber]
 # 文字起こしのサービスの URL（と差し替える定数）を引き渡して常駐サーバーを起動する
 type StartVoiceServer = Callable[..., McpServer]
-# mdmark の ref の解決が問い合わせる GitHub と jsDelivr の基点の URL を引き渡して常駐サーバーを起動する
-type StartMdmarkRefServer = Callable[[str, str], McpServer]
+# mdmark の ref の解決が問い合わせる npm registry と jsDelivr の基点の URL と、追加で差し替える定数を引き渡して常駐サーバーを起動する
+type StartMdmarkRefServer = Callable[..., McpServer]

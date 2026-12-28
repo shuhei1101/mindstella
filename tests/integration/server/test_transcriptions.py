@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from .http_helpers import HttpResult, http_request
-from .transcriber_helpers import FAILED_REASON
+from .transcriber_helpers import FAILED_REASON, wait_overrides
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -34,7 +34,7 @@ AUDIO = bytes.fromhex("1a45dfa39f4286810142f7810142f2810442f381084282847765626d"
 FAILED_DETAIL = "文字起こしできませんでした。もう一度お試しください。"
 
 # 文字起こしの待ちの上限を 1 秒にする差し替え
-SHORT_WAIT = {"voice_paste": {"WAIT_LIMIT_SEC": 1.0}}
+SHORT_WAIT = wait_overrides(transcriber__progress=1.0)
 
 # 録音の大きさの上限を 1,000 バイトにする差し替え
 SMALL_AUDIO_LIMIT = {"serve": {"MAX_AUDIO_BYTES": 1000}}

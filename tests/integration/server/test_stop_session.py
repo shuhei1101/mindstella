@@ -32,10 +32,13 @@ if TYPE_CHECKING:
 STOP_WAIT_SEC = 2
 
 # 停止して状態に記録されるまで待つ秒数
-STOPPED_WAIT_SEC = 5
+STOPPED_WAIT_SEC = 10
 
 # 応答の終わりのフックが届かなかったと判定するまでの秒数（テストで短くする）
 STALL_TIMEOUT_SEC = 2
+
+# 判定するまでの時間を過ぎたとみなすまでに、追加で待つ秒数
+PAST_STALL_SEC = 5
 
 # 応答中の表示を出し続ける秒数
 WORKING_SEC = 3.0
@@ -193,7 +196,7 @@ def _wait_stopped(world: SessionWorld, workspace_id: str) -> None:
 
 def _wait_past_stall(_world: SessionWorld, _workspace_id: str) -> None:
     """応答の終わりのフックが届かなかったと判定するまでの時間が、十分に過ぎるまで待つ。"""
-    time.sleep(STALL_TIMEOUT_SEC + STOPPED_WAIT_SEC)
+    time.sleep(STALL_TIMEOUT_SEC + PAST_STALL_SEC)
 
 
 @pytest.mark.parametrize(

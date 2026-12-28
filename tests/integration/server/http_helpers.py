@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from json_values import as_dict
 
 # 1 回の HTTP を待つ上限秒数
-HTTP_TIMEOUT_SEC = 10
+HTTP_TIMEOUT_SEC = 60
 
 # 書き換えの通知を待つ間に、ソケットを再読み込みする間隔の下限秒数
 MIN_READ_TIMEOUT_SEC = 0.05

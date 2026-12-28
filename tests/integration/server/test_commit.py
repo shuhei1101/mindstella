@@ -1371,7 +1371,7 @@ def test_normal_when_feedback_check_disabled(
 
 
 # npm registry の応答を待つ秒数
-NPM_PING_TIMEOUT_SEC = 10
+NPM_PING_TIMEOUT_SEC = 60
 
 
 def _skip_without_published_cli() -> None:

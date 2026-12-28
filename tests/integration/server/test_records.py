@@ -17,6 +17,7 @@ from external_source_fixtures import EXT_BODY, EXT_PROMPT_PATH, MakeExternalWorl
 from json_values import as_dict, as_dicts, as_list, as_str, as_strs
 from project_index_fixtures import FAKE_DOC_BODY, FAKE_DOC_PATH, StartSlowProjectIndex
 from record_write_helpers import write_tool
+from session_fixtures import wait_until
 from workspace_fixtures import (
     DEFAULT_TIMESTAMP,
     PROJECT_INDEX_PORT_ENV,
@@ -38,7 +39,7 @@ from .http_helpers import (
 )
 from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_jsdelivr, fake_npm_registry
 from .preset_helpers import eq, ne, tags, with_presets
-from .transcriber_helpers import bind_closed_port
+from .transcriber_helpers import bind_closed_port, wait_overrides
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -51,6 +52,9 @@ if TYPE_CHECKING:
         StartMdmarkRefServer,
         StartServer,
     )
+
+# mdmark のバージョンの問い合わせの結果が記録に入るまで待つ上限秒数
+REF_SETTLED_WITHIN_SEC = 10.0
 
 # 書き換えの通知を待つ上限秒数
 CHANGED_WITHIN_SEC = 10
@@ -104,6 +108,12 @@ def test_normal(
     assert as_dict(records["bodies"])["../docs/D-1.mark.md"] == DECISION_BODY
     # 前提を持たない未決定の D-1 は着手できる。次の候補・ゴール・進捗は返却しない
     assert records["derived"] == {"ready": ["D-1"]}
+    assert records["timeouts"] == {
+        "library_sec": 30.0,
+        "file_check_sec": 60.0,
+        "post_reveal_sec": 10.0,
+        "recording_sec": 10.0,
+    }
 
 
 def test_normal_when_file_path(
@@ -329,6 +339,46 @@ def test_normal_when_mdmark_ref(
     assert again.json()["mdmark_ref"] == FAKE_DEVELOP_VERSION
     assert registry.paths == ["/@shuhei_nishikawa/mdmark"]
     assert registry.accepts == ["application/vnd.npm.install-v1+json"]
+
+
+def test_normal_when_npm_registry_slow(
+    make_workspace: MakeWorkspace,
+    valid_settings: dict[str, object],
+    start_mdmark_ref_server: StartMdmarkRefServer,
+) -> None:
+    """問い合わせが終わらなければ、記録の取得を待たせずに develop を返却し、終わった後の取得で新規のバージョンを返却する（正常系）。"""
+    # 準備
+    registry = fake_npm_registry()
+    registry.is_held = True
+    jsdelivr = fake_jsdelivr()
+    registry.start()
+    jsdelivr.start()
+    try:
+        server = start_mdmark_ref_server(registry.base_url, jsdelivr.base_url, wait_overrides(mdmark__version_wait=1.0))
+        settings = {**valid_settings, "mdmark": {"version": "latest"}}
+        served = server.call("preview_url", workspace=str(make_workspace(settings=settings)))
+        assert served.is_error is False, served.text
+        assert served.data is not None
+        url = str(served.data["url"])
+        # 実行
+        first = http_request(url, "/api/records")
+        is_answered_first = registry.released.is_set()
+        registry.released.set()
+        # 問い合わせと配布の確認が終わるまでは、更新前の値が返る
+        second = wait_until(
+            lambda: (records := http_request(url, "/api/records").json())["mdmark_ref"] != "develop" and records,
+            timeout=REF_SETTLED_WITHIN_SEC,
+        )
+    finally:
+        registry.released.set()
+        registry.stop()
+        jsdelivr.stop()
+    # 検証
+    assert first.status == HTTPStatus.OK
+    assert is_answered_first is False
+    assert first.json()["mdmark_ref"] == "develop"
+    assert as_dict(second)["mdmark_ref"] == FAKE_DEVELOP_VERSION
+    assert registry.paths == ["/@shuhei_nishikawa/mdmark"]
 
 
 # 設定の mdmark のバージョンに指すタグと、そのタグの npm のバージョン

@@ -23,6 +23,7 @@ from .history_helpers import DECISION_ITEM, add_item, commit
 from .http_helpers import http_request
 from .readme_helpers import section_of
 from .registration_helpers import RegistrationHooks, override_env
+from .transcriber_helpers import wait_overrides
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -373,7 +374,7 @@ def test_error_when_previous_hook_running(
     server = start_server(
         extra_env={
             START_HOOK_ENV: hooks.start_hook(wait_release=True),
-            **override_env(tmp_path, {"preview_hooks": {"REGISTRATION_WAIT_SEC": 1.0}}),
+            **override_env(tmp_path, wait_overrides(preview__hook=1.0)),
         }
     )
     first = server.call("preview_url", workspace=str(folder_a))
