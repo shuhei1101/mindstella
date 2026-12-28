@@ -78,6 +78,9 @@ POLL_INTERVAL_SEC = 0.05
 # 通知の本文の、届いたコメントの件数
 NOTICE_COUNT = re.compile(r"ユーザーからのコメントが (\d+) 件届きました")
 
+# 会話の記録に入らなかった場合に、常駐サーバーが標準エラーに出す行
+NOT_ENTERED_LOG = "Claude Code の会話の記録に入力が入りません（10 秒（設定のキー: claude_input.confirm.timeout_sec））"
+
 # 応答の後に、標準エラーの行が届くまで待つ秒数
 LOG_SETTLE_SEC = 1.0
 
@@ -494,10 +497,9 @@ def test_normal_when_not_entered(
     assert elapsed <= NOT_ENTERED_RESPONSE_SEC
     # 標準エラーの読み取りは別のスレッドなので、理由の行が届くまで少し待つ
     deadline = time.monotonic() + TRANSCRIPT_WAIT_SEC
-    while "WARNING" not in server.stderr_text() and time.monotonic() < deadline:
+    while NOT_ENTERED_LOG not in server.stderr_text() and time.monotonic() < deadline:
         time.sleep(POLL_INTERVAL_SEC)
-    assert "Claude Code" in server.stderr_text()
-    assert "WARNING" in server.stderr_text()
+    assert NOT_ENTERED_LOG in server.stderr_text()
 
 
 def test_normal_when_two_sessions(
