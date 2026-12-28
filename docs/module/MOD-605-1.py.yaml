@@ -65,7 +65,7 @@ functions:
     usecase: 常駐サーバーの起動
     scope: public
     summary: 前のバージョンの決まりが残っていればログに記録し、ID の一覧が無ければ再作成し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない
-    side_effects: '`workspaces.yaml` を作ることがある（隔てた起動では作らない）。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
+    side_effects: '`workspaces.yaml` を作ることがある（隔てた起動では作らない）。`running` の `session.json` を `crashed` に、残った `stopping`・`restarting` を `running` か `crashed` にし、『停止の通知』を呼ぶことがある'
     args:
       - name: ctx
         type: ResidentContext
@@ -84,8 +84,8 @@ functions:
            - `[INFO]` 隔てた起動のため処理を飛ばした（処理 `rebuild_ids`）
          - `Exception`（`workspaces.yaml` を書けない `OSError` など）を捕まえた場合、再作成を飛ばして 3 へ進む
            - `[ERROR]` ID の一覧の再作成に失敗した（例外の種類・理由）
-      3. 状態の照合を 1 回する（`sessions.watch_crashes_once`）
-         - `[INFO]` 起動時の照合で落ちたものを記録した（数）
+      3. 状態の照合を 1 回する（`sessions.reconcile_interrupted`・`sessions.watch_crashes_once` の順に呼ぶ）
+         - `[INFO]` 起動時の照合で落ちたものを記録した（2 つの戻り値の合計）
          - `yaml.YAMLError`・`ValueError`（ID の一覧が読めない）を捕まえた場合、照合を飛ばして 4 へ進む
            - `[ERROR]` ID の一覧が読めず状態の照合を飛ばした（理由。traceback を付けない。例外はファイルの中身の誤りで、理由の文に位置があるため）
          - そのほかの `Exception`（`workspaces.yaml` を読めない `PermissionError` など）を捕まえた場合も、照合を飛ばして 4 へ進む
@@ -95,15 +95,16 @@ functions:
          - `Exception`（ID の一覧を読めない）を捕まえた場合、移し替え待ちにしない
            - `[ERROR]` ID の一覧を読めず移し替え待ちにしなかった（例外の種類・理由）
     callees:
+      - MOD-531-4#functions[reconcile_interrupted]
       - MOD-531-4#functions[watch_crashes_once]
       - MOD-752-2#functions[has_old_rules]
     unit_tests:
       - name: test_reconcile_before_listen
         case: 正常
         summary: 再作成の後に照合する
-        condition: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える'
-        mock: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
-        expected: 決まりの確認 → 再作成 → 照合の順に 1 回ずつ呼ばれる
+        condition: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.reconcile_interrupted`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える。後ろの 2 つは 2 と 1 を返却する'
+        mock: '`prompt_files.has_old_rules`・`rebuild_ids_if_missing`・`sessions.reconcile_interrupted`・`sessions.watch_crashes_once`（monkeypatch）・`caplog`'
+        expected: 決まりの確認 → 再作成 → 残った途中の記録の照合 → 見回りの順に 1 回ずつ呼ばれる。`mindstella.startup.reconciled` の記録の `crashed` が 3
       - name: test_reconcile_before_listen_when_old_rules_remain
         case: 正常
         summary: 前のバージョンの決まりが残っていれば記録し、ファイルを作らない・変えない
@@ -146,6 +147,12 @@ functions:
         condition: '`workspaces.yaml` が `ids: [a, b`'
         mock: '`prompt_files.has_old_rules`（monkeypatch）'
         expected: イベント名 `mindstella.startup.ids_unreadable` の `ERROR` の記録が 1 件で、`exc_info` を持たず、理由に `line 1, column 6` を含む
+      - name: test_reconcile_before_listen_when_reconcile_interrupted_fails
+        case: 正常
+        summary: 残った途中の記録の照合が想定外の例外で失敗しても戻る
+        condition: '`sessions.reconcile_interrupted` が `PermissionError` を送出する'
+        mock: '`rebuild_ids_if_missing`・`sessions.reconcile_interrupted`（monkeypatch）'
+        expected: 例外を送出せずに戻り、`mindstella.startup.reconcile_failed` の `ERROR` の記録が 1 件ある
   - name: rebuild_ids_if_missing
     title: ID の一覧の再作成
     kind: 関数

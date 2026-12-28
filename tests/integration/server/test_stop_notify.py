@@ -31,6 +31,9 @@ STOPPED_WAIT_SEC = 15.0
 CRASH_WATCH_INTERVAL_ENV = "MINDSTELLA_CRASH_WATCH_INTERVAL"
 CRASH_WATCH_INTERVAL_SEC = 1
 
+# kill-session を遅らせる秒数（Claude Code が終わった後も、停止の途中が続く）
+KILL_DELAY_SEC = 3
+
 # 状態に無い MindStella のセッションの ID（落ちていることにする）
 CRASHED_SESSION_ID = "S-0000000000aa"
 
@@ -217,13 +220,23 @@ def test_normal_when_webhook_not_configured(session_world: SessionWorld) -> None
     assert "Webhook への送信" not in server.stderr_text()
 
 
+def _delay_kill_session(world: SessionWorld) -> None:
+    """tmux のラッパーで、kill-session を決めた秒数だけ遅らせる。"""
+    wrapper = world.tools_dir / "tmux"
+    text = wrapper.read_text(encoding="utf-8")
+    delay = f'if [ "$1" = kill-session ]; then sleep {KILL_DELAY_SEC}; fi\nexec '
+    assert text.count("exec ") == 1
+    wrapper.write_text(text.replace("exec ", delay), encoding="utf-8")
+
+
 def test_normal_when_closed_while_stopping(
     session_world: SessionWorld, webhook: FakeWebhook
 ) -> None:
-    """停止の依頼の途中にクローズがペインの無いことを検知しても送信せず、止め終えたときに停止の依頼を 1 件送信する（正常系）。"""
+    """停止の依頼の途中にペインが無くなった後のクローズを断って送信せず、止め終えたときに停止の依頼を 1 件送信する（正常系）。"""
     # 準備
     world = session_world
     world.set_claude_mode("exit_without_end")
+    _delay_kill_session(world)
     _start(world, webhook)
     workspace_id, session_id = _running(world)
     # 実行
@@ -236,7 +249,7 @@ def test_normal_when_closed_while_stopping(
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     assert status == 202
-    assert closed == 200
+    assert closed == 409
     assert len(webhook.requests) == 1
     assert _contents(webhook)[0].split("\n")[0] == "家計簿: 停止しました（停止の依頼）"
 

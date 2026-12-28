@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from claude_pane_fixtures import started_at
-from json_values import as_dict, as_dicts
+from json_values import as_dict, as_dicts, as_str
 from record_write_helpers import write_items
 from session_fixtures import FIRST_INPUT, SessionWorld, wait_until
 
@@ -21,6 +21,7 @@ from .pane_claude_helpers import (
     install_screen_claude,
     start_answering_claude,
 )
+from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -42,6 +43,12 @@ PAST_STALL_SEC = 5
 
 # 応答中の表示を出し続ける秒数
 WORKING_SEC = 3.0
+
+# SessionEnd の後にプロセスが残る秒数と、再起動で SessionStart を遅らせる秒数
+LATE_SEC = 3
+
+# 強制の停止へ切り替えてから、停止済みになるまで待つ秒数
+FORCED_WAIT_SEC = 5
 
 
 def _running(
@@ -329,3 +336,96 @@ def test_normal_when_stopped_concurrently(session_world: SessionWorld) -> None:
     # /exit を受けて自分で終了した記録が、5 件の Claude Code の全てにある
     assert len(world.noted("exit")) == 5
     assert world.paste_buffers() == []
+
+
+def _statuses_while_alive(world: SessionWorld, workspace_id: str) -> list[str | None]:
+    """偽の Claude Code のプロセスが終わるまで状態を参照し、参照した後もプロセスが残っていた分を返却する。"""
+    statuses: list[str | None] = []
+
+    def ended() -> bool:
+        """状態を参照し、プロセスが終わっていれば、その状態を除外して真を返却する。"""
+        status = _status(world, workspace_id)
+        if world.alive_claude_pids() == []:
+            return True
+        statuses.append(status)
+        return False
+
+    wait_until(ended)
+    return statuses
+
+
+def test_normal_when_process_exits_late(session_world: SessionWorld) -> None:
+    """SessionEnd が届いた後も、停止の処理が終わるまで stopping を返却する（正常系）。"""
+    # 準備
+    world = session_world
+    world.set_claude_mode(f"exit_late:{LATE_SEC}")
+    world.start()
+    workspace_id, session_id = _running(world)
+    # 実行
+    world.stop_until_ended(workspace_id, session_id)
+    listed = world.api("GET", f"/workspaces/{workspace_id}/sessions")[1]
+    during = _statuses_while_alive(world, workspace_id)
+    wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)
+    left = (world.sessions(), world.alive_claude_pids())
+    # 検証
+    assert as_dicts(listed["sessions"])[0]["status"] == "stopping"
+    assert len(during) > 1
+    assert set(during) == {"stopping"}
+    assert left == ([], [])
+
+
+@pytest.fixture
+def webhook() -> Iterator[FakeWebhook]:
+    """200 を返却する Webhook の Mock を起動し、テストの後で閉じる。"""
+    fake = FakeWebhook()
+    fake.start()
+    yield fake
+    fake.close()
+
+
+def test_normal_when_forced_while_stopping(session_world: SessionWorld, webhook: FakeWebhook) -> None:
+    """応答の終わりを待っている停止を、強制の停止に切り替える（正常系）。"""
+    # 準備
+    world = session_world
+    world.set_claude_mode("responding")
+    webhook_file = world.root / "webhook.ini"
+    webhook_file.write_text(f"{webhook.url}\n", encoding="utf-8")
+    server = world.start({WEBHOOK_FILE_ENV: str(webhook_file)})
+    workspace_id, session_id = _running(
+        world, responding=True, before=lambda workspace_id: _add_pending(world, server, workspace_id)
+    )
+    path = f"/workspaces/{workspace_id}/sessions/{session_id}"
+    # 実行
+    first = world.api("DELETE", path)
+    before_forced = _status(world, workspace_id)
+    second = world.api("DELETE", f"{path}?force=true")
+    wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=FORCED_WAIT_SEC)
+    left = world.sessions()
+    wait_until(lambda: webhook.requests)
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert before_forced == "stopping"
+    assert [(status, body["status"]) for status, body in (first, second)] == [(202, "stopping")] * 2
+    assert left == []
+    assert len([summary for summary in _summaries(world.folder()) if "強制" in summary]) == 1
+    contents = [as_str(as_dict(request["body"])["content"]) for request in webhook.requests]
+    assert [content.split("\n")[0] for content in contents] == ["家計簿: 停止しました（強制停止）"]
+
+
+def test_error_when_restarting(session_world: SessionWorld) -> None:
+    """再起動の途中は、強制でも 409 を返却し、再起動を妨げない（異常系）。"""
+    # 準備
+    world = session_world
+    world.set_claude_mode(f"restart_late:{LATE_SEC}")
+    world.start()
+    workspace_id, session_id = _running(world)
+    path = f"/workspaces/{workspace_id}/sessions/{session_id}"
+    # 実行
+    world.restart_until_launched(workspace_id, session_id)
+    results = [world.api("DELETE", path), world.api("DELETE", f"{path}?force=true")]
+    wait_until(lambda: _status(world, workspace_id) == "running")
+    # 検証
+    assert [(status, body["stage"]) for status, body in results] == [(409, "restarting")] * 2
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert session["close_pending"] is False

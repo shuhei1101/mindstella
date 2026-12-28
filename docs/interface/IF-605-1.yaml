@@ -5,7 +5,7 @@ entry:
 lead: 常駐サーバーが待ち受けを始める前に、状態のフォルダの ID の一覧が無ければ project-index の配信元の行から再作成し、起動中の MindStella のセッションを照合して落ちたものを記録・通知する。待ち受けを始めた後に、エージェントフローの配信元の行を今のプラグインへ再設定し、ID の一覧のワークスペースを移し替えてから配り始める。
 test_file: tests/integration/server/test_startup_reconcile.py
 idempotent: true
-side_effects: 状態のフォルダに `workspaces.yaml` が無いときだけ、ワークスペースの行の ID で `workspaces.yaml` を作る。`running` の `session.json` のうち落ちているものを `crashed` にし、『停止の通知』を止まった理由 `crashed` で呼ぶ。配信元 `mindstella-agent-flows` の行の `config` が今のプラグインと違うときだけ、project-index の `PATCH /settings/sources/{id}` で `config` を書き換える。待ち受けを始めた後の ID の一覧のワークスペースの配り始めの前に、ワークスペースごとに『記録の形式の移行』を適用してワークスペースの記録を書き換え、移し替えに失敗したワークスペースは配り始めずに Discord の Webhook へ 1 件送信する（制約「移し替えの失敗の通知」）。移し替えでスキーマの複製・配信の設定を書き換えたワークスペースがあれば、project-index の `PUT /settings/sources` を 1 回送信する。ほかは書き込まない。隔てた起動（制約「隔てた起動」）では `workspaces.yaml` の作成・移し替え・`PATCH`・`PUT` をせず、配信の開始・終了のフックを呼ばない。隔てた起動では、起動元が止まったら『MCP サーバーの起動』の終わり方で常駐サーバーを終える（制約「起動元の監視」）
+side_effects: 状態のフォルダに `workspaces.yaml` が無いときだけ、ワークスペースの行の ID で `workspaces.yaml` を作る。`running` の `session.json` のうち落ちているものを `crashed` にし、『停止の通知』を止まった理由 `crashed` で呼ぶ。前の常駐サーバーの終了で残った `stopping`・`restarting` の `session.json` を、`running` か `crashed` にする（制約「残った停止・再起動の途中の記録」）。配信元 `mindstella-agent-flows` の行の `config` が今のプラグインと違うときだけ、project-index の `PATCH /settings/sources/{id}` で `config` を書き換える。待ち受けを始めた後の ID の一覧のワークスペースの配り始めの前に、ワークスペースごとに『記録の形式の移行』を適用してワークスペースの記録を書き換え、移し替えに失敗したワークスペースは配り始めずに Discord の Webhook へ 1 件送信する（制約「移し替えの失敗の通知」）。移し替えでスキーマの複製・配信の設定を書き換えたワークスペースがあれば、project-index の `PUT /settings/sources` を 1 回送信する。ほかは書き込まない。隔てた起動（制約「隔てた起動」）では `workspaces.yaml` の作成・移し替え・`PATCH`・`PUT` をせず、配信の開始・終了のフックを呼ばない。隔てた起動では、起動元が止まったら『MCP サーバーの起動』の終わり方で常駐サーバーを終える（制約「起動元の監視」）
 exclusivity: ID の一覧の再作成と状態の照合は、待ち受けを始める前に起動の処理の中で順に行う（MindStella の API・MCP の依頼はまだ受けない）。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書き込む（『落ちたことの見回り』と同じ鍵）。エージェントフローの配信元の確認は、待ち受けを始めた後に 1 本の `daemon` のスレッドで行い、同じ間に『ワークスペースの作成』が行を追加しても、`expectedVersion` の照合でどちらかが 409 を受けて再取得する。ID の一覧のワークスペースの移し替えと配り始めは、配り始めの `daemon` のスレッドがワークスペースごとに起動する `daemon` のスレッドで並行して進め（制約「ID の一覧のワークスペースの移し替え」）、『記録の形式の移行』の排他のとおり `.mindstella.lock` の排他ロックを取り、git のコピーを取る区間と戻す区間はリポジトリの最上位フォルダごとの鍵で直列にする（同じ間に MCP のツール・MindStella の API がそのワークスペースを書き換えるときは、どちらかがロックを待つ）
 exceptions:
   - name: なし（正常終了）
@@ -34,7 +34,7 @@ constraints:
     constraint: '`config` の末尾が `/.mindstella/project-index.yaml` か、移し替えの前の `/.mindstella/dev-docs.yaml` の行をワークスペースの行とし、その `id` を端末の設定の並び順で `ids` に入れる。クローズした行（`outside_read` が偽）も入れる（削除するまで ID の一覧に残すため。D-322）。`mindstella-agent-flows` とほかの配信元の行は入れない'
     notes: 『ワークスペースの作成』の制約「配信元の行」の `config` の構造
   - item: 状態の照合
-    constraint: 『落ちたことの見回り』の 1 回分と同じ。ID の一覧のワークスペースのうち `session.json` の `status` が `running` のものを、『MindStella のセッションの一覧』の「落ちたかの判定」で判定し、落ちていれば `crashed` にして『停止の通知』を `crashed` で呼ぶ。`stopping`・`restarting` は書き換えない。落ちた MindStella のセッションは再起動しない
+    constraint: 『落ちたことの見回り』の 1 回分と同じ。ID の一覧のワークスペースのうち `session.json` の `status` が `running` のものを、『MindStella のセッションの一覧』の「落ちたかの判定」で判定し、落ちていれば `crashed` にして『停止の通知』を `crashed` で呼ぶ。`stopping`・`restarting` のものは、制約「残った停止・再起動の途中の記録」のとおり書き換える。落ちた MindStella のセッションは再起動しない
   - item: エージェントフローの配信元の確認
     constraint: 配信元の行のうち `id` が `mindstella-agent-flows` の行の `config` が、起動した常駐サーバーのプラグインのフォルダの `agent-flows/project-index.yaml` の絶対パスと文字列で違えば、`PATCH /settings/sources/mindstella-agent-flows` に `expectedVersion`（取得した `version`）と `source.config`（今のパス）だけを送信する。409（バージョンが更新前）なら 1 回だけ `version` を再取得して再送信する。それでも通らないときは制約「project-index への書き込みの再試行」。行が今のプラグインを指しているときは project-index を呼ばない。行が無いときは追加しない。`scope`・`outsideRead` は変えない
     notes: 行の追加は『ワークスペースの作成』（『エージェントフローの参照』の制約「配信元の登録」）
@@ -63,6 +63,9 @@ constraints:
   - item: 改名前の配信の設定を指す行
     constraint: グローバルの設定のファイルのワークスペースの行のうち `config` の末尾が `/.mindstella/dev-docs.yaml` の行は、全てのワークスペースの配り始めの後に、フォルダに `.mindstella/project-index.yaml` があり `.mindstella/dev-docs.yaml` が無い場合のみ、`PATCH /settings/sources/{id}` に `expectedVersion`（取得した `version`）と `source.config`（`{フォルダ}/.mindstella/project-index.yaml`）のみを送信する。409 なら 1 回のみ `version` を再取得して再送信する。`PATCH` は 1 件ずつ送信する。それでも通らない場合と失敗した場合は制約「project-index への書き込みの再試行」に従い、再試行しない失敗は、イベント名 `mindstella.startup.source_retarget_failed` でワークスペースの ID と理由を 1 行記録し、次の行へ進む。どちらのファイルも無い場合と `.mindstella/dev-docs.yaml` が残る場合（移し替えに失敗した）は書き換えない
     notes: v0.14.0 の手順 `rename_source_config` は配信の設定のファイルのみを改名し、端末の設定の行は呼ぶ側が付け替える（『記録の形式の移行』）。起動時は『ワークスペースの作成』を通らないため、ここで付け替える
+  - item: 残った停止・再起動の途中の記録
+    constraint: 待ち受けを始める前で、停止・再起動のスレッドが 1 つも無いため、`status` が `stopping`・`restarting` の記録は、全て前の常駐サーバーの終了で残ったものとして扱う。『MindStella のセッションの一覧』の「落ちたかの判定」で判定し、ペインのコマンドが終わっている（tmux の `#{pane_dead}` が `1`）ときも落ちているとみなす。落ちていなければ `running`、落ちていれば `crashed` にして `responding` を偽にする。tmux の応答が時間切れになって判定できないときは `running` にする（落ちていれば『落ちたことの見回り』が `crashed` にする）。どちらも `restart_reason` を `null` にし、`close_pending`・`claude_session_id`・`specified_account`・`last_error` は変えない。`crashed` にしたときは、`stopping` からは『停止の通知』を `stop_failed` で、`restarting` からは `restart_reason` によらず `restart_failed` で呼ぶ。`running` にしたときは、ペインの `remain-on-exit` を `off` にする（失敗しても `running` のまま続ける）。停止・再起動の処理は再開しない。1 件の失敗は記録し、残りのワークスペースの照合を続ける
+    notes: '`remain-on-exit` は起動の登録が済むまで有効なため、登録の前に終わった Claude Code のペインが残る。記録の `pid` も空のため、ペインの有無だけでは落ちたことが分からない。`off` に戻すのは、照合の後に Claude Code が終わったことを、ペインが閉じたことで見回りが検知するため。利用上限・しきい値の通知は止め終えた後に送信するため、その前に終了すると送信されていない。送信済みかは記録に無いので契機によらず送信し、送信済みのときは 2 件になる'
 flows:
   - name: 正常系
     summary: ID の一覧がある状態で、ペインが無い running の MindStella のセッションを crashed にし、通知を 1 件送信する
@@ -732,6 +735,36 @@ flows:
       - '`git diff --cached --name-only` が空（ステージされたままのパスが無い）'
       - 常駐サーバーのポートの `/w/{A の ID}/` と `/w/{B の ID}/` が 200 を返却する
     test: test_normal_when_same_repository_migrations_parallel
+  - name: 正常系（停止・再起動の途中の記録が残っている）
+    summary: 残った stopping・restarting を、ペインとプロセスの有無から running か crashed にする
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index と Discord の Webhook
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`workspaces.yaml` の `ids` が A〜E。A は `stopping`・`close_pending` が真で、テストが起動したペイン（`remain-on-exit` が `on`）とその子プロセスを指す。B は `stopping` でペインが無い。C は `restarting`・`restart_reason` が `api` でペインが無い。D は `restarting`・`restart_reason` が `rate_limit` でペインが無い。E は `restarting`・`restart_reason` が `rate_limit` で `pid` が空で、コマンドが終わったペイン（`remain-on-exit` が `on`）を指す'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant ST as 状態のフォルダ
+        participant DC as Discord（Mock）
+
+        クライアント->>IF: 常駐サーバーを起動する
+        IF-->>ST: A〜E の session.json
+        IF->>ST: A を running に書き換える
+        IF->>ST: B・C・D・E を crashed に書き換える
+        IF->>DC: B の stop_failed・C・D・E の restart_failed
+        IF-->>クライアント: 待ち受けを始める
+      ```
+    expected:
+      - 待ち受けを始めたときには、A の `status` が `running` で `close_pending` が真、B・C・D・E の `status` が `crashed`
+      - C・D・E の `restart_reason` が `null` で、`claude_session_id` が起動の前と同じ
+      - Webhook の Mock が、B の停止処理の失敗と C・D・E の再起動の失敗の 4 件のみを受けている
+      - A のペインの `remain-on-exit` が `off`
+    test: test_normal_when_stopping_or_restarting_remains
 callers:
   - SC-605-1#
 refs:

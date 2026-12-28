@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
+from weakref import WeakValueDictionary
 
 import yaml
 
@@ -87,6 +88,13 @@ _EXIT_INPUT = "/exit"
 
 # あるとみなす状態
 _ALIVE_STATUSES = ("running", "stopping")
+
+# 停止・再起動のスレッドが結果を記録するまでの状態
+IN_PROGRESS_STATUSES = ("stopping", "restarting")
+
+# 動作中の停止のスレッドを強制の停止へ切り替える合図（MindStella のセッションの ID → 合図）。
+# 強い参照はスレッドだけが持つため、スレッドが終わると登録も消える。登録と参照はワークスペースごとの鍵の中で行う
+_FORCE_REQUESTS: WeakValueDictionary[str, threading.Event] = WeakValueDictionary()
 
 # 追加の MCP を書き込む一時ファイルの名前（状態のフォルダのワークスペースのフォルダの下）
 _MCP_CONFIG_FILE = "mcp-config.json"
@@ -323,9 +331,9 @@ def is_alive(
     *,
     on_crashed: Callable[[], object] | None = None,
 ) -> bool:
-    """ペインと Claude Code のプロセスがあるかを返却し、無ければ状態を crashed にする。
+    """ペインと Claude Code のプロセスがあるかを返却し、無ければ running の状態だけを crashed にして on_crashed を呼ぶ。
 
-    running から crashed に書き換えたときだけ on_crashed を呼ぶ（stopping の間は止めるスレッドが通知する）。
+    stopping は書き換えない（止めるスレッドが結果を記録して通知する）。
     """
     current = state.read_session(root, workspace_id)
     if current is None or current.status not in _ALIVE_STATUSES:
@@ -334,23 +342,25 @@ def is_alive(
     if reason is None:
         return True
     session_id = current.session
-    # 鍵の中で読み込んだ書き換える前の status
-    previous: list[str] = []
+    marked: list[bool] = []
 
     def mark(latest: SessionState | None) -> SessionState | None:
-        """同じ MindStella のセッションがまだあるとみなされているときだけ crashed にする。"""
-        if latest is None or latest.session != session_id or latest.status not in _ALIVE_STATUSES:
+        """同じ MindStella のセッションがまだ running のときだけ crashed にする。"""
+        if latest is None or latest.session != session_id or latest.status != "running":
             return latest
-        previous.append(latest.status)
+        marked.append(True)
         return latest.replace(status="crashed", responding=False)
 
     state.update_session(root, workspace_id, mark)
+    # 停止の途中か、確認する間に別の状態に変わった: 書き換えていないので記録も通知もしない
+    if not marked:
+        return False
     logger.warning(
         "mindstella.session.crashed",
         extra={"workspace_id": workspace_id, "session_id": session_id, "reason": reason},
     )
     # running から落ちた: 異常終了を通知する
-    if previous == ["running"] and on_crashed is not None:
+    if on_crashed is not None:
         on_crashed()
     return False
 
@@ -515,6 +525,15 @@ def create_session(
                 409, "closed", "ワークスペースはクローズ済みです。作成し直してから起動してください"
             )
         current = state.read_session(ctx.state_root, workspace_id)
+        # 停止・再起動の途中: 処理が終わるまで、ペインの有無によらず断る
+        if current is not None and current.status in IN_PROGRESS_STATUSES:
+            raise ApiError(
+                409,
+                current.status,
+                f"MindStella のセッションは {current.status} の途中です",
+                session=current.session,
+                pane=f"{workspace_id}:0.0",
+            )
         # 生きている MindStella のセッションがある: そのペインを返却する
         if current is not None and is_alive(
             ctx.state_root,
@@ -707,6 +726,15 @@ def stop_session(
         current = state.read_session(ctx.state_root, workspace_id)
         if current is None or current.session != session_id:
             raise ApiError(404, "session", f"MindStella のセッションがありません: {session_id}")
+        # 再起動の途中: 強制でも断る
+        if current.status == "restarting":
+            raise ApiError(409, "restarting", "MindStella のセッションは restarting の途中です")
+        # 停止の途中: 動作中のスレッドに任せ、強制なら強制の停止へ切り替えさせる
+        if current.status == "stopping":
+            running = _FORCE_REQUESTS.get(session_id)
+            if force and running is not None:
+                running.set()
+            return 202, {"session": session_id, "status": "stopping"}
         # 既に止まっている: 停止済みを返却する
         if current.status == "stopped":
             return 200, {"session": session_id, "status": "stopped"}
@@ -730,6 +758,10 @@ def stop_session(
                 },
             )
             return 200, {"session": session_id, "status": "stopped"}
+        forced = threading.Event()
+        if force:
+            forced.set()
+        _FORCE_REQUESTS[session_id] = forced
         state.update_session(
             ctx.state_root,
             workspace_id,
@@ -737,7 +769,7 @@ def stop_session(
                 None if latest is None else latest.replace(status="stopping", close_pending=True)
             ),
         )
-    (spawn or _start_thread)(lambda: _stop_in_background(ctx, workspace_id, session_id, force=force))
+    (spawn or _start_thread)(lambda: _stop_in_background(ctx, workspace_id, session_id, forced))
     return 202, {"session": session_id, "status": "stopping"}
 
 
@@ -860,8 +892,8 @@ def _registration_of(current: SessionState) -> tuple[object, ...]:
 
 def _changed_by_event(current: SessionState, kind: str, event: dict[str, object]) -> SessionState:
     """出来事ごとに書き換えた状態を返却する。"""
-    # 再起動の途中の終了: 状態を変えない（再起動のスレッドが書き換える）
-    if kind == "session_end" and current.status == "restarting":
+    # 停止・再起動の途中の終了: 状態を変えない（停止・再起動のスレッドが書き換える）
+    if kind == "session_end" and current.status in IN_PROGRESS_STATUSES:
         return current.replace(responding=False)
     # 起動・clear・compact・fork: Claude Code の session_id とプロセスを新しい値に更新する
     if kind == "session_start":
@@ -965,7 +997,7 @@ def restart_session(
             raise ApiError(404, "workspace", f"配信元の行がありません: {workspace_id}")
         if project_index.is_closed(row):
             raise ApiError(409, "closed", "ワークスペースはクローズ済みです")
-        if current.status in ("stopping", "restarting"):
+        if current.status in IN_PROGRESS_STATUSES:
             raise ApiError(
                 409, current.status, f"MindStella のセッションは {current.status} の途中です"
             )
@@ -1074,6 +1106,78 @@ def watch_crashes_once(ctx: ResidentContext) -> int:
     return count
 
 
+def reconcile_interrupted(ctx: ResidentContext) -> int:
+    """前の常駐サーバーの終了で残った停止・再起動の途中の記録を running か crashed にし、crashed にした数を返却する。
+
+    停止・再起動のスレッドが無い、待ち受けの前にだけ呼ぶ。
+    """
+    count = 0
+    for workspace_id in state.read_ids(ctx.state_root):
+        try:
+            current = state.read_session(ctx.state_root, workspace_id)
+            if current is None or current.status not in IN_PROGRESS_STATUSES:
+                continue
+            ended = _is_pane_ended(ctx, workspace_id, current)
+            _record_reconciled(ctx, workspace_id, current, ended=ended)
+            # 落ちていた: 途中だった処理の失敗を通知する
+            if ended:
+                count += 1
+                notify_stopped(
+                    ctx, workspace_id, "stop_failed" if current.status == "stopping" else "restart_failed"
+                )
+        except Exception:
+            logger.exception(
+                "mindstella.session.watch_failed", extra={"workspace_id": workspace_id}
+            )
+    return count
+
+
+def _is_pane_ended(ctx: ResidentContext, workspace_id: str, current: SessionState) -> bool:
+    """残った途中の記録のペインかプロセスが終わったかを返却し、終わっていなければ remain-on-exit を解除する。"""
+    try:
+        if _dead_reason(current, ctx.tmux, ctx.proc) is not None:
+            return True
+        # 起動の登録の前に終わったペインは、remain-on-exit で残っている
+        target = _window(workspace_id)
+        _code, dead = _run_tmux(ctx.tmux, ["display-message", "-p", "-t", target, "#{pane_dead}"])
+        if dead.strip() == "1":
+            return True
+        # 以降に終わったことを見回りが検知できるよう、終わったペインを閉じさせる
+        _run_tmux(ctx.tmux, ["set-option", "-w", "-t", target, "remain-on-exit", "off"])
+    except (_TmuxTimeoutError, OSError) as error:
+        # 確認できない: 終わったと断定しない（落ちていれば、落ちたことの見回りが crashed にする）
+        logger.warning(
+            "mindstella.session.pane_check_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
+    return False
+
+
+def _record_reconciled(ctx: ResidentContext, workspace_id: str, current: SessionState, *, ended: bool) -> None:
+    """残った途中の記録を、終わっていれば crashed、終わっていなければ running に書き換える。"""
+    status = "crashed" if ended else "running"
+    state.update_session(
+        ctx.state_root,
+        workspace_id,
+        lambda latest: (
+            None
+            if latest is None
+            else latest.replace(
+                status=status, restart_reason=None, responding=latest.responding and not ended
+            )
+        ),
+    )
+    logger.info(
+        "mindstella.session.interrupted_reconciled",
+        extra={
+            "workspace_id": workspace_id,
+            "session_id": current.session,
+            "previous": current.status,
+            "status": status,
+        },
+    )
+
+
 def start_crash_watch(ctx: ResidentContext, stop: threading.Event) -> threading.Thread:
     """間隔ごとに watch_crashes_once を呼ぶ daemon のスレッドを始める。"""
     interval = float(os.environ.get(CRASH_WATCH_INTERVAL_ENV) or CRASH_WATCH_INTERVAL_SEC)
@@ -1111,7 +1215,6 @@ def _restart_in_background(
             # 応答の途中なら終了を待つ（上限を過ぎたら再起動しない）
             waits = not force and reason not in _NO_WAIT_REASONS
             if waits and not _wait_last_write(ctx, workspace_id, session_id):
-                _clear_restart_reason(ctx, workspace_id, session_id)
                 return
             stage = "exit"
             _exit_claude(ctx, workspace_id)
@@ -1228,11 +1331,15 @@ def _relaunch(
         current = state.read_session(ctx.state_root, workspace_id)
         _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume=resume)
     registered = state.read_session(ctx.state_root, workspace_id)
+    _paste_first_input(
+        ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
+    )
+    # 結果の記録は、ほかの操作を全て終えた後の最後の書き換えにする
     state.update_session(
         ctx.state_root,
         workspace_id,
         lambda latest: (
-            None
+            latest
             if latest is None or latest.session != session_id
             else latest.replace(
                 status="running",
@@ -1242,9 +1349,6 @@ def _relaunch(
                 system_prompt_hash=system_prompt[1],
             )
         ),
-    )
-    _paste_first_input(
-        ctx, session_id, (registered.pane if registered else None) or _window(workspace_id)
     )
 
 
@@ -1345,21 +1449,6 @@ def _set_specified_account(
 def _expand_account(account: str) -> str:
     """`~` を展開した絶対パスを返却する。"""
     return os.path.abspath(os.path.expanduser(account))
-
-
-def _clear_restart_reason(ctx: ResidentContext, workspace_id: str, session_id: str) -> None:
-    """最後の書き込みを待つ上限を過ぎた: restart_reason を戻す（running・pending_write は待ちが書き込んだ）。"""
-    state.update_session(
-        ctx.state_root,
-        workspace_id,
-        lambda latest: (
-            None
-            if latest is None
-            else latest.replace(restart_reason=None)
-            if latest.session == session_id
-            else latest
-        ),
-    )
 
 
 def _fail_restart(
@@ -1764,21 +1853,26 @@ def _start_thread(body: Callable[[], object]) -> None:
     threading.Thread(target=body, name="mindstella-stop", daemon=True).start()
 
 
-def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str, *, force: bool) -> None:
-    """最後の書き込みを待ってから止める。失敗したら状態を戻して last_error に入れる。"""
+def _stop_in_background(
+    ctx: ResidentContext, workspace_id: str, session_id: str, forced: threading.Event
+) -> None:
+    """最後の書き込みを待ってから止める。`forced` が立てば強制の停止へ切り替える。失敗したら状態を戻して last_error に入れる。"""
     stage = "wait"
     try:
-        if not force:
-            if not _wait_last_write(ctx, workspace_id, session_id):
-                return
+        # 通常の停止: 合図は工程ごとに参照し、立っていれば残りの工程を飛ばす
+        if not forced.is_set() and not _wait_last_write(ctx, workspace_id, session_id, forced=forced):
+            return
+        if not forced.is_set():
             stage = "commit"
             _commit_pending(ctx, workspace_id, "before_stop")
+        if not forced.is_set():
             stage = "exit"
-            _exit_claude(ctx, workspace_id)
-        else:
-            stage = "term"
-            _terminate(ctx, workspace_id)
+            _exit_claude(ctx, workspace_id, forced=forced)
+        # 強制で止めるかをここで確定する（以降に届いた合図では変えない）
+        force = forced.is_set()
         stage = "term"
+        if force:
+            _terminate(ctx, workspace_id)
         _run_tmux(ctx.tmux, ["kill-session", "-t", f"={workspace_id}"])
         if force:
             stage = "commit"
@@ -1786,7 +1880,7 @@ def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str
         stage = "state"
         previous = _mark_stopped(ctx, workspace_id, session_id)
         # 停止の途中の状態から止め終えた: 停止の依頼か強制停止を通知する
-        if previous in ("stopping", "stopped", "crashed"):
+        if previous == "stopping":
             notify_stopped(ctx, workspace_id, "force_stopped" if force else "stop_requested")
         logger.info(
             "mindstella.session.stopped",
@@ -1805,11 +1899,16 @@ def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str
         _restore_after_failure(ctx, workspace_id, session_id, f"{stage}: {error}")
 
 
-def _wait_last_write(ctx: ResidentContext, workspace_id: str, session_id: str) -> bool:
-    """応答の終了を上限まで待つ。上限を過ぎたら pending_write を真にして running に戻し、False を返却する。"""
+def _wait_last_write(
+    ctx: ResidentContext, workspace_id: str, session_id: str, *, forced: threading.Event | None = None
+) -> bool:
+    """応答の終了か `forced` の合図を上限まで待つ。上限を過ぎたら pending_write を真にして running に戻し、False を返却する。"""
     limit = wait_limits.sec("session.response")
     started = time.monotonic()
     while True:
+        # 強制の停止へ切り替える: 待つのをやめる
+        if forced is not None and forced.is_set():
+            return True
         current = state.read_session(ctx.state_root, workspace_id)
         # 別の MindStella のセッションに変わった・消えた: 止めない
         if current is None or current.session != session_id:
@@ -1819,13 +1918,19 @@ def _wait_last_write(ctx: ResidentContext, workspace_id: str, session_id: str) -
         if check.phase == "idle" and (check.screen is not None or not check.alive):
             return True
         if time.monotonic() - started >= limit:
-            state.update_session(
-                ctx.state_root,
-                workspace_id,
-                lambda latest: (
-                    None if latest is None else latest.replace(pending_write=True, status="running")
-                ),
-            )
+            with ctx.locks.for_workspace(workspace_id):
+                # 上限と同時に強制の依頼を受け付けた: running に戻さずに切り替える
+                if forced is not None and forced.is_set():
+                    return True
+                state.update_session(
+                    ctx.state_root,
+                    workspace_id,
+                    lambda latest: (
+                        latest
+                        if latest is None or latest.session != session_id
+                        else latest.replace(pending_write=True, status="running", restart_reason=None)
+                    ),
+                )
             logger.warning(
                 "mindstella.session.stop_wait_exceeded limit=%s",
                 wait_limits.describe("session.response"),
@@ -1835,8 +1940,8 @@ def _wait_last_write(ctx: ResidentContext, workspace_id: str, session_id: str) -
         time.sleep(STOP_POLL_SEC)
 
 
-def _exit_claude(ctx: ResidentContext, workspace_id: str) -> None:
-    """ペインへ /exit を貼り、上限までに終わらなければ SIGTERM を送信する。"""
+def _exit_claude(ctx: ResidentContext, workspace_id: str, *, forced: threading.Event | None = None) -> None:
+    """ペインへ /exit を貼り、上限までに終わらなければ SIGTERM を送信する。`forced` の合図が立てば、待つのをやめて戻る。"""
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None or current.pane is None:
         return
@@ -1846,6 +1951,9 @@ def _exit_claude(ctx: ResidentContext, workspace_id: str) -> None:
     deadline = time.monotonic() + wait_limits.sec("session.exit")
     while time.monotonic() < deadline:
         if ctx.proc.started_at(current.pid) != current.pid_started_at:
+            return
+        # 強制の停止へ切り替える: 呼び出し元が SIGTERM を送信する
+        if forced is not None and forced.is_set():
             return
         time.sleep(STOP_POLL_SEC)
     os.kill(current.pid, signal.SIGTERM)
@@ -1906,9 +2014,9 @@ def _mark_stopped(ctx: ResidentContext, workspace_id: str, session_id: str) -> s
     previous: list[str] = []
 
     def mark(latest: SessionState | None) -> SessionState | None:
-        """同じ MindStella のセッションのときだけ停止済みにする。"""
+        """同じ MindStella のセッションのときだけ停止済みにする（別のものなら変えない）。"""
         if latest is None or latest.session != session_id:
-            return None
+            return latest
         previous.append(latest.status)
         return latest.replace(status="stopped", responding=False, close_pending=True)
 
@@ -1930,11 +2038,15 @@ def _restore_after_failure(ctx: ResidentContext, workspace_id: str, session_id: 
     restored: list[bool] = []
 
     def restore(latest: SessionState | None) -> SessionState | None:
-        """同じ MindStella のセッションのときだけ戻す。"""
+        """同じ MindStella のセッションのときだけ戻す（別のものなら変えない）。"""
         if latest is None or latest.session != session_id:
-            return None
+            return latest
         restored.append(True)
-        return latest.replace(status="running" if alive else "crashed", last_error=reason)
+        return latest.replace(
+            status="running" if alive else "crashed",
+            responding=latest.responding and alive,
+            last_error=reason,
+        )
 
     state.update_session(ctx.state_root, workspace_id, restore)
     # 止める間に落ちた: 停止処理の失敗を通知する（生きていて running に戻したときは通知しない）

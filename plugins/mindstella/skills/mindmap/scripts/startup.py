@@ -212,9 +212,9 @@ def reconcile_before_listen(ctx: ResidentContext) -> None:
                 "mindstella.startup.rebuild_failed",
                 extra={"error_type": type(error).__name__, "reason": str(error)},
             )
-    # 3. 状態の照合（落ちた MindStella のセッションを crashed にして通知する）
+    # 3. 状態の照合（残った停止・再起動の途中の記録を running か crashed にし、落ちた MindStella のセッションを crashed にして通知する）
     try:
-        count = sessions.watch_crashes_once(ctx)
+        count = sessions.reconcile_interrupted(ctx) + sessions.watch_crashes_once(ctx)
     except (yaml.YAMLError, ValueError) as error:
         # ID の一覧が読み込めない: 照合を飛ばして 4 へ進む（ファイルの中身の誤りで、理由の文に位置があるため traceback を付けない）
         logger.error("mindstella.startup.ids_unreadable", extra={"reason": str(error)})  # noqa: TRY400

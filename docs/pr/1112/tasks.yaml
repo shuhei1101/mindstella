@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 常駐サーバーの中の排他の修正で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-531-2・SC-582-1
+    updated_by: planner
+    updated_at: '2026-12-28T12:15:16.558476+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: データ設計
+    status: skipped
+    reason: session.json のキーと status の値の種類を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-531-2・IF-531-4・IF-531-5・IF-531-6・IF-570-1・IF-582-1・IF-605-1・IF-489-56
+    updated_by: planner
+    updated_at: '2026-12-28T12:28:30.843413+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変更しないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-28T12:11:37.197815+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-531-4・MOD-605-1・MOD-531-3
+    updated_by: planner
+    updated_at: '2026-12-28T16:19:47.464473+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/コマンド.mark.md
+    updated_by: planner
+    updated_at: '2026-12-28T12:28:30.843413+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:35:34.781743+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:40:48.148329+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T17:06:37.387799+00:00'

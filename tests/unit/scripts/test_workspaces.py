@@ -997,6 +997,28 @@ def test_close_workspace_session_running(
     assert fake_pi.patched == []
 
 
+@pytest.mark.parametrize("status", ["stopping", "restarting"])
+def test_close_workspace_when_in_progress(
+    status: str, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """停止・再起動の途中は、生死を判定せずに 409 で、行と記録を変えない（異常系）。"""
+    # 準備
+    _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
+    workspace_id = as_str(created["id"])
+    _write_session(ctx, workspace_id, status=status)
+    before = state.read_session(ctx.state_root, workspace_id)
+    checked: list[bool] = []
+    monkeypatch.setattr(sessions, "is_alive", ignoring_args(lambda: checked.append(True) or False))
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        workspaces.close_workspace(workspace_id, ctx)
+    assert (caught.value.status, caught.value.stage) == (409, "session")
+    assert status in caught.value.detail
+    assert checked == []
+    assert fake_pi.patched == []
+    assert state.read_session(ctx.state_root, workspace_id) == before
+
+
 def test_close_workspace_unknown(ctx: FakeContext) -> None:
     """ID の一覧に無いワークスペースは 404。"""
     with pytest.raises(ApiError) as caught:

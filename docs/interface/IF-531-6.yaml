@@ -107,13 +107,13 @@ constraints:
   - item: 受ける Host
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
   - item: 記録する中身
-    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする。`prompt_submit`: `responding` を真。`stop`・`stop_failure`・`interrupt`: `responding` を偽'
+    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする（`stopping`・`restarting` の間の `status` は、制約「停止の途中の終了」「再起動の途中の終了」のとおり変えない）。`prompt_submit`: `responding` を真。`stop`・`stop_failure`・`interrupt`: `responding` を偽'
   - item: 同時の依頼
     constraint: '`session.json` ごとの書き込みの鍵だけを取って読み・書く。ワークスペースごとの順番の鍵は取らない（『MindStella のセッションの作成』が鍵を持ったまま SessionStart の登録を待つため）'
   - item: 作業の完了の通知
     constraint: 'どの出来事でも『作業の完了の通知』を呼ばない。通知は、手番を返す直前の『書き換えのまとまり』（`hand_back` が真）が呼ぶ'
   - item: 停止の通知
-    constraint: '`session_end`（`reason` が `clear`・`resume` 以外）で書き換える前の `status` が `running` のときだけ、『停止の通知』を止まった理由 `session_ended` で呼ぶ。`stopping`（停止の依頼の途中）からの書き換えでは呼ばず、『MindStella のセッションの停止』が止め終えたときに呼ぶ。通知の成否は応答に含めない'
+    constraint: '`session_end`（`reason` が `clear`・`resume` 以外）で書き換える前の `status` が `running` のときだけ、『停止の通知』を止まった理由 `session_ended` で呼ぶ。`stopping`（停止の依頼の途中）では呼ばず、『MindStella のセッションの停止』が止め終えたときに呼ぶ。通知の成否は応答に含めない'
   - item: 利用上限
     constraint: '`stop_failure` の `error` が `rate_limit` で、`status` が `running` のとき、応答を返した後に『MindStella のセッションの再起動』を契機 `rate_limit` で呼ぶ'
   - item: 再起動の途中の終了
@@ -133,6 +133,8 @@ constraints:
   - item: 子の Claude の判定
     constraint: '次のどちらかの場合、子の Claude の出来事と判定する。① `session.json` に登録済みの `pid` のプロセスが、登録済みの `pid_started_at` のまま動作中で、要求の `pid`・`pid_started_at` の組が登録済みの組と異なる。② 登録を待つ間（`claude_session_id` と `pid` がどちらも無い。起動・再起動の途中）で、要求の `pane` が、ワークスペースの tmux のセッション（`={ワークスペースの ID}:`）の今のペインの ID（`#{pane_id}`）と一致しない。ペインが無い場合と、要求に `pane` が無い場合も、一致しないものとして扱う。tmux の応答が時間切れになった場合は、判定せずに記録する。全ての出来事で、ほかの処理より先に判定する。子の Claude の出来事では、`session.json`・`input-watch.json`・応答の始まりを待つ記録（『MindStella のセッションの停止』の制約「応答の途中の判定」の ②）を変更せず、『停止の通知』・『MindStella のセッションの再起動』・『書き換えのまとまり』を呼ばずに、`recorded` を偽、`child_claude` を真で返却する。ログに MindStella のセッションの ID・出来事・登録済みの PID・要求の PID・要求のペインを記録する'
     notes: ② は、再起動の前の起動元が残した子の Claude を、再起動した起動元として登録しないため。子の Claude は、前のペインの `TMUX_PANE` を引き継ぐ。次の場合は子の Claude と判定せず、従来どおり記録する。登録済みのプロセスが終了している（異常終了の後の再開）場合と、登録を待つ間でなく、登録済みか要求に `pid`・`pid_started_at` が無い（PID を取得できない環境と、前のバージョンのフック）場合。`/clear`・圧縮では、Claude Code のプロセスが変わらないため、登録済みの組と一致する（LIB-489-4 の動作確認）。起動元が終了してから再起動するまでの間は、動作を続けている子の Claude の出来事を判別できず、記録する。再起動の際に登録を空けるため、再起動した起動元の登録には影響しない
+  - item: 停止の途中の終了
+    constraint: '`status` が `stopping` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにする。停止済みは、『MindStella のセッションの停止』の止めるスレッドが記録する'
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -549,6 +551,28 @@ flows:
       - 子の Claude の出来事の応答の `child_claude` が真で、`session.json` の中身が、送信する前と同じである
       - 起動元の `session_start` の応答の `recorded` が真で、`session.json` の `claude_session_id`・`pid`・`pid_started_at`・`pane` が、起動元の値である
     test: test_normal_when_child_claude_during_restart
+  - name: 正常系（停止の途中の終了）
+    summary: stopping の間の session_end では、status を書き換えない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: stopping` で `responding` が真の `session.json`'
+        notes: 常駐サーバーの起動の後に書き込む（起動の前に書き込むと、『常駐サーバーの起動時の照合』が書き換える）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+
+        クライアント->>API: session_end・reason: prompt_input_exit
+        API-->>クライアント: 200 recorded: true
+      ```
+    expected:
+      - '`session.json` の `status` が `stopping` のままで、`responding` が偽'
+    test: test_normal_when_ended_while_stopping
 refs:
   - IF-531-7#
   - IF-568-1#

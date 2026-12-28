@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces/{id}/close`
 lead: 'MindStella のセッションが無いワークスペースの配信元の行を `outside_read: false` にしてクローズにする。MindStella の MCP の `close_workspace` も同じ処理を呼ぶ。'
 idempotent: true
-side_effects: MindStella のセッションの生死を判定し、状態が `running`・`stopping` でもペインか Claude Code のプロセスが無ければ `crashed` として記録する（`running` からのときは『停止の通知』を止まった理由 `crashed` で呼ぶ）。project-index の配信元の行の `outside_read` を偽にし、状態の `close_pending` を真にする。記録と、状態のフォルダの追加の MCP・プラグインの記録は残す（D-322）
+side_effects: MindStella のセッションの生死を判定し、状態が `running` でもペインか Claude Code のプロセスが無ければ `crashed` として記録する（『停止の通知』を止まった理由 `crashed` で呼ぶ）。project-index の配信元の行の `outside_read` を偽にし、状態の `close_pending` を真にする。記録と、状態のフォルダの追加の MCP・プラグインの記録は残す（D-322）
 request:
   - name: id
     type: str
@@ -30,8 +30,8 @@ status_codes:
   - code: '404'
     condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無い'
   - code: '409'
-    condition: MindStella のセッションがある（起動中・停止の途中）
-    notes: 配信元の行を変えない。`stage` は `session`
+    condition: MindStella のセッションがある（起動中・停止の途中・再起動の途中）
+    notes: 配信元の行を変えない。`stage` は `session`。`detail` に、起動中・停止の途中・再起動の途中のどれかを入れる
   - code: '502'
     condition: project-index へつながらない、行の変更がエラーを返した、またはペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
     notes: '`stage` は `source`。tmux の時間切れでは `launch` で、`detail` にコマンドの名前・上限の秒数・設定のキーを入れる'
@@ -53,7 +53,7 @@ constraints:
   - item: MCP のツール
     constraint: '`close_workspace` は `workspace_id` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
-    constraint: MindStella のセッションの有無の判定で `running` から `crashed` に書き換えたときだけ、『停止の通知』を止まった理由 `crashed` で呼ぶ（送信は別のスレッドで行い、応答を待たせない）。`stopping` から `crashed` への書き換えでは呼ばない。通知の成否は応答に含めない
+    constraint: MindStella のセッションの有無の判定で `running` から `crashed` に書き換えたときだけ、『停止の通知』を止まった理由 `crashed` で呼ぶ（送信は別のスレッドで行い、応答を待たせない）。`stopping`・`restarting` は書き換えない。通知の成否は応答に含めない
 flows:
   - name: 正常系
     summary: '配信元の行を outside_read: false にする'
@@ -126,6 +126,63 @@ flows:
       - クローズが 200、作成が 409 で `stage` が `closed`
       - tmux のセッションが立っていない
     test: test_error_when_create_during_close
+  - name: 異常系（停止の途中・409）
+    summary: 停止の途中にペインとプロセスが無くなっても、停止の処理が終わるまで 409 を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock と、Claude Code（`/exit` が貼られたら SessionEnd を呼び、3 秒後にプロセスを終える）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動し、応答の途中でない
+        notes: クローズの依頼は、SessionEnd の記録の後と、`status` が `stopped` になった後の 2 回送信する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant ST as 停止の処理
+        participant API as POST /workspaces/{id}/close
+
+        クライアント->>ST: DELETE（SessionEnd が届くまで待つ）
+        クライアント->>API: POST
+        API-->>クライアント: 409 stage: session
+        ST->>ST: 停止済みを記録する
+        クライアント->>API: POST
+        API-->>クライアント: 200 closed
+      ```
+    expected:
+      - 1 回目の応答が 409 で `stage` が `session`、2 回目の応答が 200
+      - 1 回目の応答の時点で、project-index の Mock が変更を受けていない
+      - 1 回目の応答の `detail` に、停止の途中であることが入っている
+    test: test_error_when_stopping
+  - name: 異常系（再起動の途中・409）
+    summary: 再起動の途中は 409 を返却し、配信元の行を変えない
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock と、Claude Code（2 回目の起動で SessionStart を 3 秒遅らせる）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動し、応答の途中でない
+        notes: クローズの依頼は、2 回目の起動の後、SessionStart の前に送信する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant RS as POST .../restart
+        participant API as POST /workspaces/{id}/close
+
+        クライアント->>RS: POST
+        クライアント->>API: POST
+        API-->>クライアント: 409 stage: session
+        RS->>RS: running を記録する
+      ```
+    expected:
+      - 応答が 409 で `stage` が `session`
+      - project-index の Mock が変更を受けていない
+      - 再起動の後の `session.json` の `status` が `running` で、`close_pending` が偽
+      - 応答の `detail` に、再起動の途中であることが入っている
+    test: test_error_when_restarting
 refs:
   - IF-531-2#
   - IF-531-4#

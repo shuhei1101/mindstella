@@ -311,7 +311,15 @@ def close_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object
     if workspace_id not in state.read_ids(ctx.state_root):
         raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
     with ctx.locks.for_workspace(workspace_id):
-        # MindStella のセッションが起動中・停止の途中: 行を変えない
+        # 停止・再起動の途中: 処理が終わるまで、ペインの有無によらず行を変えない
+        current = state.read_session(ctx.state_root, workspace_id)
+        if current is not None and current.status in sessions.IN_PROGRESS_STATUSES:
+            raise ApiError(
+                409,
+                "session",
+                f"MindStella のセッションが {current.status} の途中のため、クローズにできません",
+            )
+        # MindStella のセッションが起動中: 行を変えない
         if sessions.is_alive(
             ctx.state_root,
             workspace_id,
