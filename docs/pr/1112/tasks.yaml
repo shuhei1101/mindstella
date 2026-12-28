@@ -51,7 +51,7 @@ tasks:
     updated_at: '2026-12-28T12:11:37.197815+00:00'
   - process: インターフェース定義設計
     status: todo
-    note: IF-531-2・IF-531-4・IF-531-5・IF-531-6・IF-582-1
+    note: IF-531-2・IF-531-4・IF-531-5・IF-531-6・IF-570-1・IF-582-1・IF-605-1
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変更しないため対象外
@@ -79,7 +79,7 @@ tasks:
     updated_at: '2026-12-28T12:11:37.197815+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-531-4
+    note: MOD-531-4 と、startup.py・workspaces.py のモジュール構成
   - process: ドキュメント修正
     status: todo
     note: docs/guide/コマンド.mark.md

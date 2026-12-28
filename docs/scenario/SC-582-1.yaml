@@ -1099,7 +1099,7 @@ scenarios:
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: MindStella のセッションが起動中で、応答の途中でない
+        description: MindStella のセッションがアカウント A の指定で起動中で、応答の途中でない。アカウント B の設定のフォルダがある
     flow: |-
       <!-- map -->
 
@@ -1116,7 +1116,7 @@ scenarios:
         MGR->>MGR: 状態を再起動の途中にする
         MGR->>CC: 止めて tmux のペインを閉じる
         MGR->>CB: exec を起動する（claude --resume {前の session_id}）
-        APP->>API: 作成・停止・強制の停止・クローズを順に依頼する
+        APP->>API: 作成（アカウント B を指定）・停止・強制の停止・クローズを順に依頼する
         API-->>APP: どれも、再起動の途中であることを示すエラー
         CB->>CC: 前の会話を引き継いで起動する
         CC->>MGR: SessionStart（resume）で登録する
@@ -1126,7 +1126,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 再起動の途中の作成・停止・強制の停止・クローズの依頼が、どれも再起動の途中であることを示すエラーになり、配信元の行とアカウントの指定が変わっていない
+      - 再起動の途中の作成・停止・強制の停止・クローズの依頼が、どれも再起動の途中であることを示すエラーになり、配信元の行が変わらず、アカウントの指定が A のままである
       - 再起動の後の一覧が、同じ MindStella のセッションの ID を `running` で返却し、状態がクローズ待ちになっていない
       - Mock の claude-balancer が `exec` を、最初の起動と再起動の 2 回のみ受けている
       - Webhook の Mock が要求を受けていない
@@ -1140,7 +1140,7 @@ scenarios:
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: 状態は再起動の途中で前の Claude Code の `session_id` を持つが、tmux のペインと Claude Code のプロセスが無い
+        description: 常駐サーバーが終了した時点の状態は再起動の途中で前の Claude Code の `session_id` を持つが、tmux のペインと Claude Code のプロセスが無い
     flow: |-
       <!-- map -->
 
@@ -1152,6 +1152,9 @@ scenarios:
         participant CB as claude-balancer
         participant CC as MindStella のセッション
 
+        MGR->>MGR: 起動時の照合で、ペインとプロセスが無いので、落ちたことを記録する
+        APP->>API: MindStella のセッションの一覧を取得する
+        API-->>APP: 落ちている
         APP->>API: 再起動を依頼する（POST /workspaces/{id}/sessions/{session}/restart）
         API->>MGR: 再起動を依頼する
         API-->>APP: 受け付けた
@@ -1163,9 +1166,46 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 残っていた再起動の途中の記録に妨げられずに再起動し、一覧が同じ MindStella のセッションの ID を `running` で返却する
+      - 常駐サーバーの起動の後の一覧が落ちている状態を返却し、再起動の依頼の後の一覧が同じ MindStella のセッションの ID を `running` で返却する
       - 起動した Claude Code が `--resume` と前の `session_id` を受けている
     test: test_normal_when_restarted_after_server_exit
+  - name: 正常シナリオ（再起動の途中に常駐サーバーが終了した後に、コメントが届く）
+    setup:
+      - name: Mock
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（引数を記録し、SessionStart のフックを呼んで待つ）
+      - name: 常駐サーバー
+        description: 再起動の処理の途中で終了し、同じ状態のフォルダ（テストごとの一時フォルダ）で再度起動している
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: 常駐サーバーが終了した時点の状態は再起動の途中で前の Claude Code の `session_id` を持ち、クローズ待ちでない。tmux のペインと Claude Code のプロセスが無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant MGR as セッションの管理
+        participant NT as コメントの通知
+        participant CB as claude-balancer
+        participant CC as MindStella のセッション
+
+        MGR->>MGR: 起動時の照合で、ペインとプロセスが無いので、落ちたことを記録する
+        U->>NT: 画面でコメントを送信する
+        NT->>NT: スレッドに追加する
+        NT->>MGR: MindStella のセッションが無いので、再起動を依頼する
+        MGR->>CB: exec を起動する（claude --resume {前の session_id}）
+        CB->>CC: 前の会話を引き継いで起動する
+        CC->>MGR: SessionStart（resume）で登録する
+        MGR->>NT: 準備ができた
+        NT->>CC: 届いた件数を貼る
+      ```
+
+      <!-- /map -->
+    expected:
+      - コメントを契機に再起動し、『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返却する
+      - ペインに届いた件数の入力が貼られ、コメントがスレッドに取り込み待ちとして残っている
+    test: test_normal_when_comment_after_server_exit
 refs:
   - SC-531-1#
   - SC-531-2#
