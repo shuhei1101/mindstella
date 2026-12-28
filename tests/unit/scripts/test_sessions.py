@@ -136,6 +136,10 @@ class FakeTmux:
 TMUX_LIMIT = "10 秒（設定のキー: tmux.command.timeout_sec）"
 
 
+# tmux を実行できない場合の例外のメッセージ
+TMUX_NOT_RUNNABLE = "tmux を実行できません"
+
+
 def _time_out_tmux(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, *commands: str) -> None:
     """指定した tmux のコマンドを、時間切れにする。"""
     run = ctx.tmux.run
@@ -875,6 +879,139 @@ def test_create_session_when_tmux_timeout(
     assert (caught.value.status, caught.value.stage) == (502, "launch")
     assert TMUX_LIMIT in caught.value.detail
     assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+def _fail_no_account(ctx: SessionsContext, _clock: FakeClock, _monkeypatch: pytest.MonkeyPatch) -> None:
+    """ペインのコマンドを、アカウントを借りられない終了コードで終わらせる。"""
+    ctx.tmux.pane_dead = "1:125:"
+
+
+def _fail_not_ready(_ctx: SessionsContext, _clock: FakeClock, monkeypatch: pytest.MonkeyPatch) -> None:
+    """上限までに登録が入らないようにする。"""
+    set_waits(monkeypatch, {"session.ready": 1.0})
+
+
+def _fail_first_input(ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch) -> None:
+    """登録の後の最初の入力を失敗させる。"""
+    _register_on_sleep(ctx, clock)
+    monkeypatch.setattr(sessions, "_paste", _observing_paste(ctx, [], [ApiError(502, "launch", "tmux の失敗")]))
+
+
+def _fail_new_session(ctx: SessionsContext, _clock: FakeClock, monkeypatch: pytest.MonkeyPatch) -> None:
+    """tmux の new-session を、予期しない例外で失敗させる。"""
+    run = ctx.tmux.run
+
+    def _run(args: list[str], stdin: bytes | None = None, *, timeout: float = 0) -> tuple[int, str]:
+        """new-session なら例外を送出し、ほかは元の偽で回答する。"""
+        if args[0] == "new-session":
+            raise OSError(TMUX_NOT_RUNNABLE)
+        return run(args, stdin, timeout=timeout)
+
+    monkeypatch.setattr(ctx.tmux, "run", _run)
+
+
+@pytest.mark.parametrize(
+    ("status", "pane_alive", "restored_status"),
+    [
+        pytest.param("stopped", True, "stopped", id="stopped"),
+        pytest.param("crashed", True, "crashed", id="crashed"),
+        pytest.param("running", False, "crashed", id="running-without-pane"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("fail", "error", "message"),
+    [
+        pytest.param(_fail_no_account, ApiError, "アカウントを貸せませんでした", id="no-account"),
+        pytest.param(_fail_not_ready, ApiError, "準備ができませんでした", id="not-ready"),
+        pytest.param(_fail_first_input, ApiError, "tmux の失敗", id="first-input"),
+        pytest.param(_fail_new_session, OSError, TMUX_NOT_RUNNABLE, id="unexpected"),
+    ],
+)
+def test_create_session_when_failed_restores_record(
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    *
+    status: str,
+    pane_alive: bool,
+    restored_status: str,
+    fail: Callable[[SessionsContext, FakeClock, pytest.MonkeyPatch], None],
+    error: type[Exception],
+    message: str,
+) -> None:
+    """起動に失敗すると、書き換える直前の記録へ戻す（異常系）。"""
+    # 準備
+    _write_session(
+        ctx, status=status, claude_session_id="c0", claude_config_dir="/a", system_prompt_hash=PROMPT_HASH
+    )
+    before = _session(ctx)
+    ctx.tmux.pane_alive = pane_alive
+    fail(ctx, clock, monkeypatch)
+    # 実行
+    with pytest.raises(error, match=message):
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert _session(ctx) == before.replace(status=restored_status)
+    assert "kill-session" in [call[0] for call in ctx.tmux.calls]
+
+
+def test_create_session_when_failed_keeps_specified_account(ctx: SessionsContext, clock: FakeClock) -> None:
+    """起動に失敗しても、今回のアカウントの指定を残す（異常系）。"""
+    # 準備
+    _write_session(ctx, status="stopped", specified_account="/a")
+    before = _session(ctx)
+    ctx.tmux.pane_dead = "1:1:"
+    # 実行
+    with pytest.raises(ApiError, match="終了コード 1"):
+        sessions.create_session(WORKSPACE_ID, "/b", ctx)
+    # 検証
+    assert _session(ctx) == before.replace(specified_account="/b")
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == "/b"
+
+
+@pytest.mark.parametrize(
+    "status", [pytest.param("stopped", id="stopped"), pytest.param("crashed", id="crashed")]
+)
+def test_create_session_when_resume_after_failure(
+    ctx: SessionsContext, clock: FakeClock, tmp_path: Path, folder: Path, fixed_prompt_hash: None, status: str
+) -> None:
+    """失敗の後の次の作成で、前の会話を引き継ぐ（正常系）。"""
+    # 準備
+    config_dir = tmp_path / "config"
+    _transcript(config_dir, folder, "c0")
+    _write_session(
+        ctx,
+        status=status,
+        claude_session_id="c0",
+        claude_config_dir=str(config_dir),
+        system_prompt_hash=PROMPT_HASH,
+    )
+    ctx.tmux.pane_dead = "1:125:"
+    with pytest.raises(ApiError, match="アカウントを貸せませんでした"):
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    ctx.tmux.pane_dead = "0::"
+    _register_on_sleep(ctx, clock)
+    # 実行
+    status_code, _body = sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert status_code == 201
+    respawns = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+    assert len(respawns) == 2
+    assert respawns[1][-2:] == ["--resume", "c0"]
+
+
+def test_create_session_when_unexpected_error(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """予期しない例外でも、記録が無ければ `session.json` を残さずに再送出する（異常系）。"""
+    # 準備
+    _fail_new_session(ctx, clock, monkeypatch)
+    # 実行
+    with pytest.raises(OSError, match=TMUX_NOT_RUNNABLE):
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+    assert "mindstella.session.start_failed" not in caplog.messages
 
 
 def test_list_sessions_when_tmux_timeout(
