@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 開発時にのみ使用するタイムアウトを、「ユーザー設定で上書き可能」の対象外にするか
+    decision: 設定を設けず、コード内の定数のまま維持する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1108#discussion_r5070579837
+  - topic: claude_input.paste.timeout_sec と claude_md.git.timeout_sec で、10 秒未満の値を受け付けないようにするか
+    decision: 10 秒未満を起動時のエラーにし、変更履歴とコマンドのリファレンスで案内する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: a47dc93859d6326c7980926d557fb0370c29f3e7
+    thread: https://github.com/shuhei1101/mindstella/pull/1108#discussion_r5070580244

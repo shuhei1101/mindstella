@@ -807,7 +807,7 @@ settings:
     type: float
     required: false
     default: 非機能要件『配信のフックの終わりを待つ上限』の値
-    description: 常駐サーバーの停止で、起動した全ての終了時のフックの終了をまとめて待つ上限の秒数。常駐サーバーの停止の上限に収まる値にする
+    description: 常駐サーバーの停止で、起動した全ての終了時のフックの終了をまとめて待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
@@ -1008,21 +1008,6 @@ settings:
     default: モジュール構成『ensure_server.py』の既定値
     description: 常駐サーバーを起動してから、待ち受けるまで待つ上限の秒数
     env_var: MINDSTELLA_SERVER_START_TIMEOUT
-    reload: immediate
-    allowed: 補足「待ちの上限の範囲」
-    visibility: user
-    refs:
-      - IF-489-38#
-    introduced:
-      pr: 1108
-  - key: MINDSTELLA_SYSTEMCTL_TIMEOUT
-    title: systemctl の終了の上限の秒数
-    file: 環境変数
-    type: float
-    required: false
-    default: モジュール構成『ensure_server.py』の既定値
-    description: フックと起動スクリプトが、`systemctl --user` 1 回の終了を待つ上限の秒数。`restart` は停止の完了まで待つため、常駐サーバーの停止の上限より長い値にする
-    env_var: MINDSTELLA_SYSTEMCTL_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: user
@@ -1234,6 +1219,38 @@ settings:
       - IF-531-2#
     introduced:
       pr: 1108
+  - key: MINDSTELLA_SERVER_STOP_TIMEOUT
+    title: 常駐サーバーの停止の上限の秒数
+    file: 環境変数
+    type: float
+    required: false
+    default: 非機能要件『常駐サーバーの停止の上限』の値
+    description: ユニットの `TimeoutStopSec` に指定する、常駐サーバーの停止を待つ上限の秒数。常駐サーバーは、終了時のフックと停止の通知の待ちを、この値に収める
+    env_var: MINDSTELLA_SERVER_STOP_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-489-38#
+      - IF-489-1#
+    introduced:
+      pr: 1108
+  - key: mdmark.version_wait.timeout_sec
+    title: mdmark のバージョンの問い合わせの結果を待つ上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『home_settings.py』の既定値
+    description: 記録の組み立てが、mdmark のバージョンの問い合わせの結果を待つ上限の秒数。過ぎた場合は、前に問い合わせたバージョンか `develop` を使用し、問い合わせは続ける
+    reload: restart
+    allowed: 1〜86,400 の数値。範囲外の扱いは、補足「待ちの上限の範囲」と同じ
+    reason: 利用者が画面で待機し、別のバージョンへ直ちに切り替えられるため、下限値より短い値を受け付ける
+    visibility: user
+    refs:
+      - IF-489-18#
+      - IF-489-51#
+    introduced:
+      pr: 1108
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）
@@ -1251,7 +1268,7 @@ visibility: internal
 notes:
   環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。`mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
   待ちの上限の範囲: |-
-    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける。下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
+    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける（`mdmark.version_wait.timeout_sec` を除く）。下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
 
     | 参照する側 | 範囲の外か数値でない場合 |
     | --- | --- |
@@ -1268,20 +1285,26 @@ notes:
     | 画面 | - | 常駐サーバーが引き渡す（`preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording`）。配る書き出しは常駐サーバーを持たないため、既定値を使用する |
     | `session_hook.py` | システムの `python3` | 常駐サーバーが、MindStella のセッションの起動時に環境変数で引き渡す（`hook.post`・`hook.resume`・`hook.prompt`）。変更は、常駐サーバーと MindStella のセッションの再起動で反映する |
     | `reset_unread.py` | 仮想環境 | 起動のたびにホームの設定を参照する（`unread.lock`） |
-    | `launch.py` | 仮想環境 | 常駐サーバーの状態の応答から、計算済みの上限を取得する（セッションの作成・再接続）。常駐サーバーの状態の応答の上限のみ、環境変数を参照する |
+    | `launch.py` | 仮想環境 | 常駐サーバーの状態の応答から、計算済みの上限を取得する（セッションの作成・一覧・再接続）。常駐サーバーの状態の応答の上限のみ、環境変数を参照する |
     | `ensure_server.py`・`check_env.py` | システムの `python3` | 環境変数を参照する |
   入れ子の待ち: |-
-    内側の待ちを含む外側の待ちは、内側の設定値の合計に余裕を加えて計算する。内側の値を延長すると、外側も同じ計算で延びる。
+    内側の待ちを含む外側の待ちは、内側の設定値の合計に余裕 50% を加えて計算する。内側の値を延長すると、外側も同じ計算で延びる。
 
     | 外側の待ち | 内側の待ち | キー |
     | --- | --- | --- |
     | 動いていないと判定する時間 | `claude_input.paste`・`claude_input.enter`・`claude_input.confirm`・`claude_input.response_start` | `claude_input.stall` |
     | claude-balancer の終了 | `session.exit` と、claude-balancer の利用上限の通知・返却の応答の上限 | `claude_balancer.release` |
     | 本文の点検の全体 | `mdmark.text_check`・`mdmark.include_check` | `mdmark.commit_check` |
-    | 起動のロック・再起動のコマンド | 起動・停止・再確認の上限 | なし |
-    | 配信のフックの鍵 | `preview.hook` | なし |
-    | 起動スクリプトが待つ、セッションの作成と再接続の応答 | 常駐サーバーの処理の上限。常駐サーバーが計算して状態の応答で返却する | なし |
+    | 配信のフックの鍵 | `preview.hook` の 2 回分 | なし |
+    | 起動スクリプトが待つ、セッションの作成・一覧・再接続の応答 | 『常駐サーバーの状態』の制約「呼び出し元の待つ上限」 | なし |
 
     キーを持つ外側の待ちは、指定が無い場合に、計算した値と非機能要件の値の長い方を使用する。指定した値が内側の合計を下回る場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。
-    常駐サーバーの停止は、外側が systemd の停止の上限で延長されないため、終了時のフックと停止の通知を、停止の上限の残り時間で打ち切る。
+
+    次の待ちは、外側の上限が設定で延びないため、内側を外側に収める。
+
+    | 外側の上限 | 内側の待ち | 収め方 |
+    | --- | --- | --- |
+    | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.stop_hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
+    | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
+    | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |
   フックが参照するホームの設定: '`reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。ファイルが無い場合は既定値を使用する。YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。'

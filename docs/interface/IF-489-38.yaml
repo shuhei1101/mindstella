@@ -915,7 +915,7 @@ request:
   - name: --lock-timeout
     type: float
     required: false
-    default: '`285`'
+    default: '`300`'
     location: argument
     description: 起動のロックを待つ上限の秒数。フック・起動のコマンドは指定しない（テストで短くするための引数）
     constraints: 0 以上。`--check` と同時に指定できない（引数の誤りで終了コード 2）
@@ -1019,17 +1019,17 @@ constraints:
   - item: 起動するコマンド
     constraint: '`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/ensure_server.py" --hook`。システムの `python3` で動き、標準ライブラリだけを使う（仮想環境が無くても依存の不足を案内できる）'
   - item: 待ち受けているかの判定
-    constraint: '`http://127.0.0.1:{MINDSTELLA_PORT}/_admin/status` へ 1 秒で打ち切る GET を送信し、200 で JSON の `name` が `mindstella` なら待ち受けているとみなす。つながらない（接続を拒まれた・打ち切った）ときは落ちているとみなして起動する。つながるのに 200 でない・JSON でない・`name` が違うときは、別のプロセスがポートを使っているとみなし、起動せずに PortInUseError にする'
+    constraint: '`http://127.0.0.1:{MINDSTELLA_PORT}/_admin/status` へ GET を送信し（環境変数 `MINDSTELLA_SERVER_STATUS_TIMEOUT` で打ち切る。ほかの待ちの途中では、その待ちの残り時間を超えない）、200 で JSON の `name` が `mindstella` なら待ち受けているとみなす。つながらない（接続を拒まれた・打ち切った）ときは落ちているとみなして起動する。つながるのに 200 でない・JSON でない・`name` が違うときは、別のプロセスがポートを使っているとみなし、起動せずに PortInUseError にする'
     notes: ユニットとして起動したプロセスの出力と終了コードは、起動した側に届かないため、ポートが使われていることは起動の前に判定する
   - item: 更新前のコードの判別方法
     constraint: 応答の `version` とプラグインの `version.ini` のバージョン、応答の `plugin_root` の末尾のフォルダ名と、このスクリプトのプラグインのフォルダの末尾のフォルダ名を比べる。どちらかが違うときは再起動せず、違う値と、起動のコマンドで再起動する手順（`mindstella server restart`）を示す（並行する別のセッションが使っているため）。動いているフォルダがユニットに記録した指定のフォルダ（制約「フォルダの指定」）と同じときは、フォルダを指定して起動していることと、指定を解除する手順（`mindstella server restart`）を続けて示す
     notes: Claude Code のプロファイル（`~/.claude`・`~/.claude-sub5` など）ごとにプラグインのフォルダのパスが違うので、パスの全体ではなく末尾のフォルダ名（コミットの SHA かバージョン）で比べる。プロファイルごとに別のコミットを入れているときは、そのプロファイルのセッションで案内が出て、どちらのコードで動かすかは利用者が再起動で選ぶ
   - item: 起動の仕方
-    constraint: 依存を確かめ（『依存の確認』と同じ確かめ方）、`systemctl --user show-environment` が終了コード 0 であることを確かめてから、systemd --user で起動する（0 でなければ SystemdUnavailableError）。起動するたびに、起動するプラグインのフォルダ（制約「フォルダの指定」。指定が無ければこのスクリプトのプラグインのフォルダ）でユニットのファイル `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を書き（内容が同じなら書かない）、`daemon-reload` してから `start` する。起動を待った後にユニットを再確認する（制約「ユニットの再確認と修復」）。ユニットは `Type=exec`・`ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`・`StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec=5`・`StartLimitIntervalSec=60`・`StartLimitBurst=3`、制約「環境変数の引き継ぎ」で決めた値の `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME` と、このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}`（呼び出し元の環境の値より優先する）を並べた `Environment=` を持つ
+    constraint: 依存を確かめ（『依存の確認』と同じ確かめ方）、`systemctl --user show-environment` が終了コード 0 であることを確かめてから、systemd --user で起動する（0 でなければ SystemdUnavailableError）。起動するたびに、起動するプラグインのフォルダ（制約「フォルダの指定」。指定が無ければこのスクリプトのプラグインのフォルダ）でユニットのファイル `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を書き（内容が同じなら書かない）、`daemon-reload` してから `start` する。起動を待った後にユニットを再確認する（制約「ユニットの再確認と修復」）。ユニットは `Type=exec`・`ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`・`StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec=5`・`TimeoutStopSec={MINDSTELLA_SERVER_STOP_TIMEOUT}`・`StartLimitIntervalSec=60`・`StartLimitBurst=3`、制約「環境変数の引き継ぎ」で決めた値の `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME` と、このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}`（呼び出し元の環境の値より優先する）を並べた `Environment=` を持つ
     notes: 起動のたびにファイルを空にする `truncate:` のため、`server-start.log` には最後の起動の、記録の設定より前の失敗（ライブラリの読み込みの失敗など）と、Python の外の出力だけが残る。記録の設定の後の失敗は、捕捉されない例外も含めて `server.log` に残る。`StandardError=inherit` は標準出力と同じファイルへ書く。`RestartSec=5` は、落ちて再起動を待っている間（`activating`）を、0.2 秒ごとの状態の確認が見落とさない長さの値
   - item: 起動を待つ上限
-    constraint: '`GET /_admin/status` を 0.2 秒ごとに送信し、30 秒まで待つ。その間に `systemctl --user is-active mindstella.service` が `failed` か `activating`（`Restart=on-failure` の再起動を待っている）を返したら、常駐サーバーのプロセスが終わったとみなし、`server-start.log` の中身と、起動を依頼した後に `server.log` に追記された分を続けた末尾の 20 行を理由として示す。`server.log` の大きさが依頼の前より小さいときは、ローテーションしたとみなして先頭から読む'
-    notes: '起動の途中で終わったことは `is-active` で判定するため、上限はハングの検知だけに使用する。規約『資源の値の決め方』のとおり、実測の最大の 10 倍にした（隔てた一時の常駐サーバーを、CPU 8 個・ロードアベレージ 約 20 で 12 個並行して起動した 36 回の最大 3.02 秒、1 個ずつの 25 回の最大 1.74 秒）。前の上限の 10 秒は、負荷の高い反映作業で 2 回超えた。会話の始まりを待たせるのは起動したときだけ'
+    constraint: '`GET /_admin/status` を 0.2 秒ごとに送信し、環境変数 `MINDSTELLA_SERVER_START_TIMEOUT` まで待つ。その間に `systemctl --user is-active mindstella.service` が `failed` か `activating`（`Restart=on-failure` の再起動を待っている）を返したら、常駐サーバーのプロセスが終わったとみなし、`server-start.log` の中身と、起動を依頼した後に `server.log` に追記された分を続けた末尾の 20 行を理由として示す。`server.log` の大きさが依頼の前より小さいときは、ローテーションしたとみなして先頭から読む'
+    notes: '起動の途中で終わったことは `is-active` で判定するため、上限はハングの検知だけに使用する。既定の 60 秒は、規約『資源値の決め方』のとおり、実測の最大の 10 倍の 30.2 秒を切り上げた値（隔てた一時の常駐サーバーを、CPU 8 個・ロードアベレージ 約 20 で 12 個並行して起動した 36 回の最大 3.02 秒、1 個ずつの 25 回の最大 1.74 秒）。会話の始まりを待たせるのは起動したときだけ'
   - item: 標準出力
     constraint: '`--hook` で、起動した・古いコードのまま動いている・起動できないときだけ書く（会話の文脈に入る）。既に同じバージョンと同じフォルダが待ち受けていれば何も書かない'
   - item: 再接続する案内
@@ -1053,8 +1053,8 @@ constraints:
     constraint: '`MINDSTELLA_LOG_FILE` があるとき、記録の設定の後に、メインのスレッドとほかのスレッドの捕捉されない例外を、イベント名 `mindstella.server.uncaught_exception` とスタックトレースつきで記録する。終了コードとプロセスの終わり方は変えない（`SystemExit`・`KeyboardInterrupt` は記録しない）'
     notes: 落ちた原因は、`Restart=on-failure` の再起動で `server-start.log` が空になった後も `server.log` に残る。SIGKILL などの Python の外で終わった場合は、`journalctl --user -u mindstella.service` の終了の記録で調べる
   - item: 再起動と起動の排他
-    constraint: 起動・再起動のたびに、`~/.mindmap/server.lock` を開いて `fcntl.flock` の排他ロックを取り、状態の再確認・依存の確認・ユニットの書き込み・`daemon-reload`・`start` か `restart`・起動の待ち・ユニットの再確認と修復までを終えてからロックを解放する。ロックは 0.2 秒ごとに取得を試み、285 秒まで待つ。超えたら ServerLockTimeoutError にする（再起動は続き、待つ側だけが終える）。最初の状態の GET に mindstella が応答したときは、ロックを取らずに今までどおり判定する。`--restart` 以外は、ロックを待つ間も取得を試みるたびに状態を GET で確認し、mindstella が応答した時点でロックを待たずに「更新前のコードの判別方法」の判定だけをする。応答が無いときと別のプロセスの応答のときは、ロックを取った後に状態を再確認し、待ち受けていれば何も書き込まずに「更新前のコードの判別方法」の判定だけをする。`--restart` は、待っている間に別の再起動が終わっていても再起動する
-    notes: ロックはプロセスが落ちると OS が外す。子プロセスへは引き継がない。ユニットが端末の利用者に 1 つのため、ロックも利用者に 1 つにし、待ち受けのポートごとに分けない。285 秒は、規約『資源の値の決め方』のとおり、最も重い入力（修復の上限まで再起動し、停止と起動を 3 回繰り返す再起動）から導いた値。停止 5.36 秒（稼働中のユニットの停止の実例 3.36 秒に、開いたままの MCP のストリームを待つ上限の 2 秒を加えた値）と起動 3.02 秒（実測の最大）の和の 3 回分（25.14 秒）の 10 倍に、固定の長さの再確認（10 秒 × 3 回）を加えた 281.4 秒を、5 秒単位に切り上げた。通常の再起動は約 18 秒で終わる。会話の始まりは、常駐サーバーが待ち受けるまでしか待たず、再確認の 10 秒を待たない。修復の再起動の前に応答した場合は、書き換えられたコードとの違いを案内することがあるが、修復はロックを持つ側が続ける。終了時のフックが上限（非機能要件『配信のフックの終わりを待つ上限』の 30 秒）まで終わらない再起動では超えるため、待つ側は会話の始まりを止めずに案内を出す。ロックの後の起動の待ち（30 秒）と、修復 2 回分の上限（systemd が停止を待つ既定の 90 秒 + 起動の待ち 30 秒を 2 回）を合わせた 555 秒でも、Claude Code のフックの既定の打ち切り（600 秒）に収まる
+    constraint: 起動・再起動のたびに、`~/.mindmap/server.lock` を開いて `fcntl.flock` の排他ロックを取り、状態の再確認・依存の確認・ユニットの書き込み・`daemon-reload`・`start` か `restart`・起動の待ち・ユニットの再確認と修復までを終えてからロックを解放する。ロックは 0.2 秒ごとに取得を試み、300 秒まで待つ。超えたら ServerLockTimeoutError にする（再起動は続き、待つ側だけが終える）。最初の状態の GET に mindstella が応答したときは、ロックを取らずに今までどおり判定する。`--restart` 以外は、ロックを待つ間も取得を試みるたびに状態を GET で確認し、mindstella が応答した時点でロックを待たずに「更新前のコードの判別方法」の判定だけをする。応答が無いときと別のプロセスの応答のときは、ロックを取った後に状態を再確認し、待ち受けていれば何も書き込まずに「更新前のコードの判別方法」の判定だけをする。`--restart` は、待っている間に別の再起動が終わっていても再起動する
+    notes: ロックはプロセスが落ちると OS が外す。子プロセスへは引き継がない。ユニットが端末の利用者に 1 つのため、ロックも利用者に 1 つにし、待ち受けのポートごとに分けない。300 秒は、規約『資源値の決め方』のとおり、最も重い入力（修復の上限まで再起動し、停止と起動を 3 回繰り返す再起動）から導いた値。停止 5.36 秒（稼働中のユニットの停止の実例 3.36 秒に、開いたままの MCP のストリームを待つ上限の 2 秒を加えた値）と起動 3.02 秒（実測の最大）の和の 3 回分（25.14 秒）の 10 倍に、固定の長さの再確認（10 秒 × 3 回）を加えた 281.4 秒を切り上げた。通常の再起動は約 18 秒で終わる。会話の始まりは、常駐サーバーが待ち受けるまでしか待たず、再確認の 10 秒を待たない。修復の再起動の前に応答した場合は、書き換えられたコードとの違いを案内することがあるが、修復はロックを持つ側が続ける。終了時のフックが上限まで終わらない再起動では超えるため、待つ側は会話の始まりを止めずに案内を出す
   - item: 環境変数の引き継ぎ
     constraint: '`--restart` と、ユニットのファイルが無いときの起動は、呼び出し元の環境変数で `Environment=` を作成する。既存のユニットがあるときの起動（`--hook`・引数なし）は、既存の `Environment=` の行をそのまま引き継ぎ、呼び出し元の環境変数で追加・変更・削除しない。`MINDSTELLA_PORT` は確かめたポートに、`MINDSTELLA_LOG_FILE` はこのスクリプトが決めた値に書き換える。依存の確認と `ExecStart` の Python は、既存のユニットの `MINDSTELLA_VENV`（無ければ既定のフォルダ）で決める'
     notes: 設定を変更する前から動作しているプロセスや、環境変数を持たないシェルから起動しても、設定が失われない。値の変更・追加・削除は `mindstella server restart` で反映する。ポートだけを合わせるのは、呼び出し元の Claude Code が `.mcp.json` で同じ `MINDSTELLA_PORT` へ接続するため
@@ -1077,6 +1077,11 @@ constraints:
   - item: ユニットの指すプラグインの判定
     constraint: '`--check` は、ユニットのファイルがあれば、`ExecStart` の `server.py` のパスから取得したプラグインのフォルダの末尾の名前と、応答の `plugin_root` の末尾の名前を比べる。`ExecStart` からプラグインのフォルダを取得できない場合も、違うとみなす。ユニットのファイルが無ければ、この判定を合格にする'
     notes: ユニットが別のプラグインを指していると、動いているコードが正しくても、次の起動で別のコードに替わる。ユニットが無ければ、次の起動はインストールしたプラグインでユニットを作る。待ち受けているプロセスがユニットのものかは確認しない
+  - item: 待ちの上限の合計
+    constraint: '`--hook` は、起動してからの時間が 400 秒を超えたら、実行中の待ち（起動のロック・起動・修復）を打ち切り、標準エラーに案内を 1 行出して終了コード 0 で終わる。`systemctl` の終了は、環境変数 `MINDSTELLA_SERVER_STOP_TIMEOUT` の 1.5 倍まで待ち、過ぎたら SystemctlError にする'
+    notes: 400 秒は、Claude Code のフックの上限 600 秒から余裕（内側の 50%）を引いた値。`systemctl restart` は、停止の上限まで停止を待つ
+  - item: 時間切れのエラー
+    constraint: 時間切れのエラーと標準エラーの行に、待った上限の秒数と、上限を変える環境変数の名前を含める。環境変数を持たない上限（起動のロック・待ちの上限の合計）は、秒数のみを含める
 refs:
   - IF-489-1#
   - IF-489-37#

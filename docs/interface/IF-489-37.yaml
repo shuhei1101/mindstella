@@ -24,6 +24,7 @@ flows:
       - '`name` が `mindstella`、`version` がプラグインの `version.ini` のバージョン、`port` が `MINDSTELLA_PORT`、`pid` が常駐サーバーのプロセスの PID'
       - '`previews` に、フォルダ A と B の絶対パスと、`preview_url` が返した URL（どちらも `MINDSTELLA_PORT` のポート）が 1 行ずつある'
       - '`GET /_admin/status` の JSON が、`server_status` の結果と同じ'
+      - '`request_limits` の 3 つの値が、既定の設定値から計算した秒数と同じ'
     test: test_normal
   - name: 正常系（配信が無い）
     summary: 配信を立てていなければ、`previews` を空で返す
@@ -79,6 +80,18 @@ response:
   - name: previews[].url
     type: int
     description: そのワークスペースの画面の URL（『プレビューの URL』の `url`）
+  - name: request_limits.create_session_sec
+    type: float
+    description: 『MindStella のセッションの作成』の応答を、呼び出し元が待つ上限の秒数（制約「呼び出し元の待つ上限」）
+    example: '1185'
+  - name: request_limits.list_sessions_sec
+    type: float
+    description: 『MindStella のセッションの一覧』の応答を、呼び出し元が待つ上限の秒数
+    example: '900'
+  - name: request_limits.reconnect_mcp_sec
+    type: float
+    description: 『MindStella のセッションの MCP の再接続』の応答を、呼び出し元が待つ上限の秒数
+    example: '1200'
 exceptions:
   - name: なし（正常終了）
     condition: 状態を返した
@@ -88,6 +101,9 @@ constraints:
     constraint: '`GET /_admin/status` は `/mcp` と同じポートで待ち受け、`application/json` で同じ JSON を返す。MCP のクライアントを持たない『常駐サーバーの起動の確認』と起動スクリプトが読む'
   - item: 並び
     constraint: '`previews` はワークスペースの絶対パスの昇順'
+  - item: 呼び出し元の待つ上限
+    constraint: '`request_limits` は、常駐サーバーで有効な設定値から、内側の待ちの和に余裕 50% を加えて計算する。どれも、内側に `migration.wait` を含む。セッションの作成は `claude_config.lock`・`session.ready`・`tmux.command` を、再接続は `mcp_reconnect.notice`・`mcp_reconnect.result`・`mcp_reconnect.panel`（Esc を送信する上限の 3 回分）・`claude_input.paste`・`claude_input.enter` を加える'
+    notes: 起動スクリプトは別のプロセスで、ホームの設定の再起動前の値も、環境変数による上書きも参照できないため、常駐サーバーが計算して返却する
 refs:
   - IF-489-1#
   - IF-489-17#

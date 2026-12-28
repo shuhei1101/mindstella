@@ -70,6 +70,27 @@ flows:
       - 終了コードが 0 で、標準エラーに `threads.yaml` と理由の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_normal_when_schema_mismatch
+  - name: 異常系（ロックの上限の設定が範囲外）
+    summary: 設定が誤っていれば、未読へ戻さずに理由を示す
+    setup:
+      - name: Mock
+        description: 正常系と同じくフックの入力の JSON を渡して起動する。ホームの設定の `unread.lock.timeout_sec` を 1 にする
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as reset_unread.py
+
+        CC->>IF: SessionStart の入力（cwd）
+        IF->>IF: 設定が範囲外
+        IF-->>CC: 終了コード 1、標準エラーに理由
+      ```
+    expected:
+      - 終了コードが 1 で、標準エラーに `unread.lock.timeout_sec` と範囲の行がある
+      - '`threads.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_setting_out_of_range
 lead: Claude Code が会話を始めるたびに、作業フォルダのワークスペースのスレッドの書き込みを全て AI の未読に戻す。取り込み済みは戻さない。
 idempotent: true
 side_effects: 見つけたワークスペースごとに `threads.yaml` の書き込みの `read` を `false` にする（既に全て未読なら書かない）。一時ファイルから `os.replace` で置き換える
@@ -89,6 +110,9 @@ exceptions:
   - name: なし（正常終了）
     condition: 戻したか、戻すワークスペースが無かった（読めない・書けないワークスペースは飛ばして標準エラーに理由を書く）
     notes: 終了コード 0。標準出力には何も書かない（会話の文脈に入れない）
+  - name: InvalidSettingsError
+    condition: ホームの設定が YAML として読み込めない、または `unread.lock.timeout_sec` が範囲外か数値でない
+    notes: 終了コード 1。標準エラーに理由を書き、未読へ戻さない。会話は始まる
 constraints:
   - item: 契機
     constraint: プラグインの `hooks/hooks.json` の `SessionStart`（`matcher` なし。`startup`・`resume`・`clear`・`compact` の全て）。要件の `未確定`（未読に戻す契機）の推奨案 A
@@ -102,8 +126,8 @@ constraints:
   - item: 同時の書き込み
     constraint: ワークスペースのロックファイル `.mindstella.lock` に `fcntl.flock` の排他ロックを取ってから読み・書く（『MCP サーバーの起動』の同時の呼び出し）
   - item: 上限
-    constraint: ロックを待つのはワークスペースごとに 2 秒まで。超えたらそのワークスペースを飛ばして標準エラーに書く
-    notes: ロックを持つ書き換えは、多くて YAML の読み書き 3 回分（『コメントをまとめて送信する』の検証・`threads.yaml`・`comments.yaml`）。`threads.yaml` を ER 図の規模の上限（1000 件・各 5 件の書き込み・約 3.9MB）で読んで書く実測の最大が 0.42 秒（PyYAML の libyaml、WSL、2026-10-13）。その 3 回分 1.27 秒に余裕 50% を追加して 1.9 秒を切り上げた。会話の始まりを待たせないため、これより長く待たない
+    constraint: ロックを待つのは、ワークスペースごとにホームの設定の `unread.lock.timeout_sec` まで。超えたらそのワークスペースを飛ばして、上限の秒数と設定のキーを含む理由を標準エラーに書く
+    notes: ロックを持つ書き換えは、多くて YAML の読み書き 3 回分（『コメントをまとめて送信する』の検証・`threads.yaml`・`comments.yaml`）。`threads.yaml` を ER 図の規模の上限（1000 件・各 5 件の書き込み・約 3.9MB）で読んで書く実測の最大が 0.42 秒（PyYAML の libyaml、WSL、2026-10-13）。既定の 30 秒は、その 3 回分 1.27 秒の 10 倍の 12.7 秒を切り上げた値
   - item: 標準出力
     constraint: 何も書かない。`SessionStart` のフックの標準出力は会話の文脈に入る（外部ライブラリ『claude-code』の動作確認）。理由は標準エラーだけに書く
 refs:

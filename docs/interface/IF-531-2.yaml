@@ -75,7 +75,7 @@ constraints:
   - item: Claude Code の引数
     constraint: '`launch.json` の `mcp_config` が空でなければ一時ファイルに書いて `--mcp-config {ファイル}`、`plugin_dirs` の各フォルダに `--plugin-dir {フォルダ}`。「システムプロンプトを重ねる」で書き出した `system-prompt.md` を、どの起動でも `--append-system-prompt-file {ファイル}` で 1 つだけ指定する。起動の指示は SessionStart の注入（『MindStella のセッションのフック』）で渡す。引数ごとに分けて渡し、シェルで解釈させない'
   - item: 指定する環境変数
-    constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダの絶対パス。『MindStella のセッションのフック』がセッションプロンプトと文書の読み込みに使用する）、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
+    constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダの絶対パス。『MindStella のセッションのフック』がセッションプロンプトと文書の読み込みに使用する）、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。待ちの上限は、ホームの設定の `hook.post`・`hook.resume`・`hook.prompt` の値を `MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT`、`session.exit.timeout_sec` の 3 分の 2 をミリ秒にした値を `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`。tmux の `respawn-pane -e` で渡す'
     decided_by: CFG-489-1#
   - item: 最初の入力
     constraint: SessionStart のフックが登録した後、SessionStart のフックが登録したペイン（`TMUX_PANE`）へ 1 行の文字列（`[mindstella] MindStella のセッションを起動しました`）を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り付け方で入力する
@@ -100,7 +100,7 @@ constraints:
     constraint: '`launch.json` が無ければ `--mcp-config`・`--plugin-dir` を付けず、土台のシステムプロンプトだけを重ねて起動し、応答の `warnings` に `launch_record_missing` を入れる。`launch.json` は作らない'
   - item: 作業フォルダの信頼と取り込みの承認
     constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウントの `.claude.json`（`specified_account` があれば `{specified_account}/.claude.json`、無ければ `~/.claude.json`）の `projects.{フォルダの絶対パス（シンボリックリンクを解決したパス。Claude Code が `projects` のキーにする作業ディレクトリと同じ）}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする。取り込みの指定の有無によらない。ほかのキーと行は変えない。`.claude.json` の隣の `.claude.json.lock` フォルダでロックを取り、同じフォルダの一時ファイルへ記載してから差し替える。ファイルが無い・ロックを取れない・JSON として読み込めない・差し替えられないときは起動せずに 502（`stage: trust`）。ファイルが無いときの `detail` には、そのアカウントの `CLAUDE_CONFIG_DIR` を付けて `claude` を起動し、初期設定を済ませる案内を入れる。claude-balancer がある端末は書き込まない'
-    notes: ロックの取り方（取り残しの判定・待つ上限）と、`.claude.json` がシンボリックリンクのときの扱い（ロックはリンクの隣に取り、差し替えはリンク先の実体に行う）は claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じ。claude-balancer がある端末は貸与が書き込む（shuhei1101/claude-balancer#401）
+    notes: ロックの取り方（取り残しの判定）と、`.claude.json` がシンボリックリンクのときの扱い（ロックはリンクの隣に取り、差し替えはリンク先の実体に行う）は claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じ。claude-balancer がある端末は貸与が書き込む（shuhei1101/claude-balancer#401）
   - item: システムプロンプトを重ねる
     constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を求める（`session.json` へは「状態」で記録する）。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）、保存できなければペインを作らずに 502（`stage: system_prompt`）'
     notes: ファイルは起動のたびに読み込むので、書き換えれば次の起動から入る。`--append-system-prompt-file` の文は `/clear`・圧縮の後も保たれ、`--resume` では書き換えた文が入らない
@@ -146,6 +146,7 @@ flows:
       - ペインに最初の入力の行が貼られている
       - 応答の `account` が、Mock の Claude Code の設定のフォルダの絶対パスで、`session.json` の `claude_config_dir` と同じ
       - 常駐サーバーが Mock の Claude Code の設定のフォルダの `.claude.json` を書き換えていない
+      - Mock の Claude Code が、`MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT`・`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に、既定の設定値から決まる値を受けている
     test: test_normal
   - name: 正常系（claude-balancer が無い）
     summary: claude を直接起動し、`claude_config_dir` を `CLAUDE_CONFIG_DIR` に入れる

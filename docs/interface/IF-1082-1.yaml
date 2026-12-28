@@ -318,7 +318,7 @@ flows:
     summary: '`git` が応答しなくても、上限で打ち切り、Git の管理を偽にした一覧を返却する'
     setup:
       - name: Mock
-        description: '`ls-files` のみ終了せず、ほかは本物を呼ぶ `git` を、常駐サーバーの `PATH` の先頭に配置する。ホームの設定の `claude_md.git.timeout_sec` を 2 にする'
+        description: '`ls-files` のみ終了せず、ほかは本物を呼ぶ `git` を、常駐サーバーの `PATH` の先頭に配置する。`sitecustomize` で、`claude_md.git.timeout_sec` の既定値を 2 秒に差し替える'
       - name: make_workspace
         description: 直下に CLAUDE.local.md、上のフォルダの 2 つに CLAUDE.md を持ち、どのフォルダも Git で管理しているワークスペース
     flow: |-
