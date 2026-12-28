@@ -646,6 +646,21 @@ def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
     )
 
 
+def test_create_session_when_wait_limits(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """フックの待ちの上限を環境変数で引き渡す（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"session.exit": 60.0})
+    _register_on_sleep(ctx, clock)
+    # 実行
+    sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert "MINDSTELLA_HOOK_POST_TIMEOUT=10" in respawn
+    assert "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=40000" in respawn
+
+
 # 原本の、mindstella のリポジトリの作業ツリーからのパス
 RULE_SOURCE = "plugins/mindstella/content/workspace-rules.md"
 
