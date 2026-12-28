@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:53:43.678701+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: 新規 2 件（MOD-1108-1・MOD-1108-2）、削除 1 件（MOD-1065-3）、修正 37 件。設定と非機能要件の修正を含む。DB 設計とコンテナの変更は無い
+    updated_by: planner
+    updated_at: '2026-12-28T06:01:56.026829+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
