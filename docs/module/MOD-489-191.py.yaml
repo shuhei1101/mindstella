@@ -344,12 +344,18 @@ functions:
         default: subprocess.run
         passing: injected
         description: 子プロセスを起動する関数
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 待ちの上限を参照する環境変数
     returns:
       type: dict | None
       description: '`{python: 版, packages: {配布名: 版 | None}}`。起動できないか、終了コードが 0 でないか、出力を JSON として読めなければ `None`'
     process: |-
-      1. `[str(python_path), "-c", PROBE_SCRIPT]` を配列のまま渡して起動する（シェルを通さない。標準出力を受け取る）
-      2. 終了コードが 0 なら標準出力を JSON として読んで返し、それ以外（`OSError` を含む）は `None` を返す
+      1. `[str(python_path), "-c", PROBE_SCRIPT]` を配列のまま渡して起動する（シェルを通さない。標準出力を受け取る。環境変数 `MINDSTELLA_PYTHON_PROBE_TIMEOUT` の値で打ち切る。`WaitLimitError` はそのまま送出する）
+      2. 終了コードが 0 なら標準出力を JSON として読んで返し、それ以外（`OSError`・時間切れを含む）は `None` を返す
     unit_tests:
       - name: test_probe_venv
         case: 正常

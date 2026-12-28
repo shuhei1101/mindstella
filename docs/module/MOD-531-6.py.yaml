@@ -3,12 +3,6 @@ title: サーバー / 起動 / session_hook.py
 test_files:
   - tests/unit/scripts/test_session_hook.py
 constants:
-  - name: POST_TIMEOUT_SEC
-    title: 送信の上限
-    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
-    usecase: 外部のアプリから起動する
-    summary: 常駐サーバーへ 1 回送信する上限
-    value: 2.0（非機能要件『フックの送信の上限』）
   - name: EVENTS
     title: 出来事の名前
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
@@ -29,18 +23,6 @@ constants:
     value: '"圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"'
     refs:
       - IF-531-7#constraints[注入に失敗したとき]
-  - name: RESUME_TIMEOUT_SEC
-    title: 再開の状況の取得の上限
-    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
-    usecase: 起動と再開
-    summary: 『再開の状況』への 1 回の送信を打ち切る上限
-    value: 3.0（非機能要件『再開の状況の取得の上限』）
-  - name: RULES_TIMEOUT_SEC
-    title: セッションプロンプトと文書の読み込みの上限
-    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
-    usecase: 起動と再開
-    summary: '`render_fallback` の子プロセスを打ち切る上限'
-    value: 14.0（非機能要件『セッションプロンプトと文書の読み込みの上限』）
   - name: FALLBACK_SCRIPT
     title: 代替の注入文を作るスクリプト
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
@@ -62,7 +44,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`MINDSTELLA_SESSION` があれば出来事を送り（SessionStart では `CLAUDE_CONFIG_DIR`、無ければホームの `.claude` を `~` を展開した絶対パスにして `claude_config_dir` で、`balancer_account_from` の値があれば `balancer_account` で送信する。`pid`・`pid_started_at` は、どの出来事でも『[inject_session.py](id:MOD-489-150)』の `find_claude_process` で見つかれば送信する）、応答の `child_claude` が真なら注入せずに終え、それ以外の SessionStart（`fork` 以外）では再開の状況を引いて `additionalContext` を出し、書き終えた後に前回参照した時点を進める。`stop-failure` では標準入力の `error` を、`interrupt` では `source`・`reason`・`prompt_id` を送信する。`EVENTS` に無い出来事（前の版の `hooks.json` が登録した `pre-compact` を含む）は、送信せずに標準エラーへ 1 行だけ記録する。どの結末も 0 を返す（フックの終了コード 2 は Claude Code の操作を止めるため、引数の誤りでも 2 で終えない）'
+    summary: '`MINDSTELLA_SESSION` があれば出来事を送り（SessionStart では `CLAUDE_CONFIG_DIR`、無ければホームの `.claude` を `~` を展開した絶対パスにして `claude_config_dir` で、`balancer_account_from` の値があれば `balancer_account` で送信する。`pid`・`pid_started_at` は、どの出来事でも『[inject_session.py](id:MOD-489-150)』の `find_claude_process` で見つかれば送信する）、応答の `child_claude` が真なら注入せずに終え、それ以外の SessionStart（`fork` 以外）では再開の状況を引いて `additionalContext` を出し、書き終えた後に前回参照した時点を進める。`stop-failure` では標準入力の `error` を、`interrupt` では `source`・`reason`・`prompt_id` を送信する。`EVENTS` に無い出来事（前の版の `hooks.json` が登録した `pre-compact` を含む）は、送信せずに標準エラーへ 1 行だけ記録する。待ちの上限の環境変数が誤っている場合のみ、標準エラーに名前と範囲を 1 行記録して 1 を返し、ほかの結末は 0 を返す（フックの終了コード 2 は Claude Code の操作を止めるため、引数の誤りでも 2 で終えない）'
     description: 依存が揃う前のシステムの `python3` で起動するので、Python 3.8 で読める構文と標準ライブラリだけで書く
     side_effects: 常駐サーバーへ出来事を送信する
     args:
@@ -116,7 +98,7 @@ functions:
         description: 再開の状況を取れない場合の注入文を作る関数
     returns:
       type: int
-      description: 常に 0
+      description: 0。待ちの上限の環境変数が誤っている場合は 1
     unit_tests:
       - name: test_main
         case: 正常
@@ -204,6 +186,19 @@ functions:
         condition: '`interrupt`、標準入力に `source: user`・`reason: stop`・`prompt_id: p1`'
         mock: '`post_event`'
         expected: '`post_event` が `event: interrupt`・`source: user`・`reason: stop`・`prompt_id: p1` を受け、標準出力が空で 0 を返却する'
+      - name: test_main_when_session_end
+        case: 正常
+        summary: 終了の送信は、Claude Code の上限より前に打ち切る
+        condition: '`[session-end]`、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` が `parametrize`: 無い / `20000`'
+        mock: '`post`'
+        expected: 0 を返却し、`post` の `timeout` が 1.0 / 13.3（`math.isclose`）
+      - name: test_main_when_wait_invalid
+        case: 異常
+        summary: 待ちの上限の環境変数が誤っていれば、送信せずに 1 で終わる
+        condition: '`[stop]`、`MINDSTELLA_HOOK_POST_TIMEOUT` が `9`'
+        mock: '`post`'
+        expected: 1 を返却し、`post` が呼ばれず、標準エラーに環境変数の名前と範囲がある
+        exception: 環境変数の値の誤り
     process: |-
       1. `MINDSTELLA_SESSION` が無ければ標準入力を読み捨てて 0 を返す
       2. 出来事を送信する（`post`）。送れなければ標準エラーに 1 行書き、続ける
@@ -226,7 +221,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`POST /_admin/sessions/{session}/events` に JSON を送信し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る）'
+    summary: '`POST /_admin/sessions/{session}/events` に JSON を送信し、応答の JSON を返却する（`MINDSTELLA_HOOK_POST_TIMEOUT` の値で打ち切る。`session-end` では『wait_limits.py』の `session_end_sec` の値）'
     args:
       - name: port
         type: int
@@ -243,6 +238,11 @@ functions:
         required: true
         passing: positional
         description: 本文
+      - name: timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 打ち切る秒数。`main` が環境変数から求めて指定する
     returns:
       type: dict
       description: 『MindStella のセッションの出来事の受け取り』の応答
@@ -271,7 +271,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     scope: public
-    summary: '`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返す（`RESUME_TIMEOUT_SEC` で打ち切る）'
+    summary: '`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返す（`MINDSTELLA_HOOK_RESUME_TIMEOUT` の値で打ち切る）'
     args:
       - name: port
         type: int
@@ -288,6 +288,11 @@ functions:
         required: true
         passing: positional
         description: SessionStart の `source`
+      - name: timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 打ち切る秒数。`main` が環境変数から求めて指定する
     returns:
       type: dict
       description: 『再開の状況』の応答
@@ -307,7 +312,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     scope: public
-    summary: '`POST /_admin/sessions/{session}/read_point` に `until_seq` を送信する（`POST_TIMEOUT_SEC` で打ち切る）'
+    summary: '`POST /_admin/sessions/{session}/read_point` に `until_seq` を送信する（`MINDSTELLA_HOOK_POST_TIMEOUT` の値で打ち切る。`session-end` では『wait_limits.py』の `session_end_sec` の値）'
     args:
       - name: port
         type: int
@@ -324,6 +329,11 @@ functions:
         required: true
         passing: positional
         description: 再開の状況の `until_seq`
+      - name: timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 打ち切る秒数。`main` が環境変数から求めて指定する
     returns:
       type: None
       description: なし
@@ -404,7 +414,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     scope: public
-    summary: 仮想環境の Python で `FALLBACK_SCRIPT` を子プロセスとして起動し、標準出力の注入文を返却する（`RULES_TIMEOUT_SEC` で打ち切る）
+    summary: 仮想環境の Python で `FALLBACK_SCRIPT` を子プロセスとして起動し、標準出力の注入文を返却する（`MINDSTELLA_HOOK_PROMPT_TIMEOUT` の値で打ち切る）
     description: 仮想環境のフォルダは `MINDSTELLA_VENV`（`~` を展開する）、無ければ『check_env.py』の `default_venv_dir`。Python の場所は同じく `venv_python_path` で決める
     args:
       - name: source
@@ -448,18 +458,19 @@ functions:
       - name: test_render_fallback_error
         case: 異常
         summary: 起動できない・打ち切った・失敗した・出力が空なら例外を送出する
-        condition: '`parametrize`: 仮想環境が無い / `RULES_TIMEOUT_SEC` を 0.2 に差し替えて終わらない実行ファイル / 終了コード 1 / 何も出力しない'
-        mock: '`RULES_TIMEOUT_SEC`（monkeypatch）'
+        condition: '`parametrize`: 仮想環境が無い / 『wait_limits.py』の `ENV_WAITS` の `MINDSTELLA_HOOK_PROMPT_TIMEOUT` を 0.2 に差し替えて終わらない実行ファイル / 終了コード 1 / 何も出力しない'
+        mock: '`ENV_WAITS`（monkeypatch）'
         expected: '`FileNotFoundError` / `subprocess.TimeoutExpired` / `subprocess.CalledProcessError` / `ValueError`'
         exception: 注入文を作れない
 notes:
+  フックの定義: '`hooks/hooks.json` の、`session_hook.py`・`reset_unread.py`・`ensure_server.py` を呼ぶ項目に、`SessionEnd` を除いて `timeout: 600` を指定する'
   ログ: '`logging` を使わず、送信できなかったときだけ標準エラーに `[mindstella] {理由}` の 1 行を `print` で書く（フックのスクリプトは単一ファイルのスクリプトの規約に従い、Claude Code がフックの標準エラーを記録する）'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `render_fallback` | fallback・注入・context・subprocess・子プロセス | このファイルの `fallback_context`、『ensure_server.py』・『backup.py』の `subprocess.run` の呼び出し | 別に新規作成する。`fallback_context` は決まりを持たない短い文を組み立て、`render_fallback` も失敗した場合に使用する。`subprocess.run` の呼び出しは起動するコマンドと失敗の扱いが違う |
-    | `RESUME_TIMEOUT_SEC` | timeout・上限・再開の状況 | このファイルの `POST_TIMEOUT_SEC` | 別に新規作成する。非機能要件で値の根拠を分けており、出来事の送信の上限とは意味が違う |
-    | `RULES_TIMEOUT_SEC` | timeout・上限・子プロセス | 『check_env.py』の `_PROBE_TIMEOUT_SEC`、『ensure_server.py』の `START_TIMEOUT_SEC` | 別に新規作成する。待つ処理が違い、値の根拠も違う |
+    | `hook.resume` の上限 | timeout・上限・再開の状況 | このファイルの `hook.post` の上限 | 別に新規作成する。非機能要件で値の根拠を分けており、出来事の送信の上限とは意味が違う |
+    | `hook.prompt` の上限 | timeout・上限・子プロセス | 『check_env.py』の `_PROBE_TIMEOUT_SEC`、『ensure_server.py』の起動の待ち | 別に新規作成する。待つ処理が違い、値の根拠も違う |
     | `FALLBACK_SCRIPT` | スクリプト・パス・`__file__` | 無い | 別に新規作成する |
     | `RECONNECT_GUIDE` | 案内・再接続・reconnect・guide・`mindstella session` | `session-start.yaml` の部品 `guide` に追加する同じ文、このファイルの `COMPACT_REREAD_LINE`（別の指示） | 別に新規作成する。この文を使用するのは、仮想環境の Python で `session-start.yaml` を描けなかった場合で、標準ライブラリのみで動くフックは YAML を読み込めないため、同じ文を 2 か所に配置する。文の一致は単体テストで確認する |
 visibility: internal

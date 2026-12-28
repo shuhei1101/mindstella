@@ -413,11 +413,11 @@ requirements:
     name: 再起動で exec の終了を待つ上限
     english_name: restart_exec_exit_timeout
     category: 性能
-    external_constraint: claude-balancer の `exec` が子プロセスの終了後に行う利用上限の到達の通知（180 秒まで）と返却（60 秒まで）の待ち（claude-balancer の IF-275-21）
+    external_constraint: claude-balancer の `exec` が子プロセスの終了後に行う会話の監視の停止（10 秒まで）・利用上限の到達の通知（180 秒まで）・認証切れの通知（60 秒まで）・返却（60 秒まで）の待ち（claude-balancer の IF-275-21）
     source_kind: 外部ライブラリの制限
     value: '600'
     unit: 秒（再起動でペインに `/exit` を貼ってから、`claude-balancer exec` が終わって tmux のセッションが閉じるまで）
-    rationale: '入れ子の待ちの上限の和に余裕 50% を追加した。Claude Code の終了を待つ 30 秒（『MindStella のセッションの停止』の `/exit` の待ち）・`exec` の利用上限の到達の通知の応答を待つ 180 秒・返却の応答を待つ 60 秒の和 270 秒に、余裕 135 秒を追加した 405 秒を切り上げた。Claude Code の終了の待ちを設定で変えた場合は、『設定: サーバー』の補足「入れ子の待ち」のとおり計算し直す'
+    rationale: '入れ子の待ちの上限の和に余裕 50% を追加した。Claude Code の終了を待つ 30 秒（『MindStella のセッションの停止』の `/exit` の待ち）・`exec` の会話の監視の停止を待つ 10 秒・利用上限の到達の通知の応答を待つ 180 秒・認証切れの通知の応答を待つ 60 秒・返却の応答を待つ 60 秒の和 340 秒に、余裕 170 秒を追加した 510 秒を切り上げた。Claude Code の終了の待ちを設定で変えた場合は、『設定: サーバー』の補足「入れ子の待ち」のとおり計算し直す'
     measurement: release ブランチで、利用上限の契機の再起動を結合テストで流し、`/exit` から tmux のセッションが閉じるまでの時間を測る。claude-balancer の通知・返却の上限が変わったら見直す
     overflow: 上限を過ぎたら `kill-session` で閉じ、常駐サーバーのログに 1 行記録してから起動する。claude-balancer の通知か返却が済んでいないことがあるが、貸与は claude-balancer の回収で戻る
     breakdown:
@@ -427,15 +427,21 @@ requirements:
       - part: 利用上限の到達の通知
         value: 180 秒
         notes: 'claude-balancer の IF-275-21'
+      - part: 会話の監視の停止
+        value: 10 秒
+        notes: 'claude-balancer の IF-275-21'
+      - part: 認証切れの通知
+        value: 60 秒
+        notes: 'claude-balancer の IF-275-21'
       - part: 返却
         value: 60 秒
         notes: 'claude-balancer の IF-275-21'
       - part: 余裕
-        value: 135 秒
+        value: 170 秒
         notes: '規約『資源値の決め方』の既定の 50%'
       - part: 切り上げ
         value: 600 秒
-        notes: '405 秒を切り上げた'
+        notes: '510 秒を切り上げた'
     refs:
       - IF-582-1#
   - id: NFR-33
@@ -1143,5 +1149,18 @@ requirements:
       - IF-489-1#
       - IF-489-38#
       - CFG-489-1#
+  - id: NFR-68
+    name: バックアップの Git を待つ上限
+    english_name: backup_git_timeout
+    category: 耐障害
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '600'
+    unit: 秒（バックアップと復元で、`git` を 1 回呼んでから終わるまで）
+    rationale: 長い処理の完了を待つ上限の下限値。所要時間はワークスペースのファイルの量で変わり、実測が無い。`git` の停止の検知だけが役目で、平常はこの上限まで待たない
+    measurement: 想定する最も大きいワークスペースで、`git add` と `git commit` の所要時間を測る。その 10 倍が 600 秒を超えたら見直す
+    overflow: '`git` を止めて移し替えの失敗とし、ワークスペースの記録を変更しない。理由に、上限の秒数と設定のキーを含める'
+    refs:
+      - IF-605-1#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal

@@ -71,12 +71,13 @@ functions:
       2. `git ls-files --others --ignored --exclude-standard -- .` が 1 行でも返せば、4 へ進む
       3. `git add -A -- .` の後、`git commit -m {BACKUP_COMMIT_MESSAGE} -- .` を呼び、`git rev-parse HEAD` の ID と `absent` で `Backup(kind="git")` を返す
          - 変更が無くてコミットしなかった場合、今の `HEAD` をコピーにする
+         - `TimeoutError` の場合、4 へ進まずに `WriteFailedError` を送出する（`git` が途中で止まった作業ツリーに、続けて書き込まない）
          - コミットが失敗した場合（作者の名前が無い等）、`git reset -q -- .` でステージを戻して 4 へ進む
       4. `root` の隣の `{root.name}.before-{version}`（既にあれば末尾に `-{YYYYmmddHHMMSS}`）の同じ相対パスへ、`BACKUP_TARGETS` のうちあるもののみを複製する（フォルダは `shutil.copytree`、ファイルは `shutil.copy2`。どちらもシンボリックリンクは、向き先を複製せずにリンクのまま複製する（`symlinks=True`・`follow_symlinks=False`）。直下の `files/` と記録でないファイル・フォルダは複製しない）。絶対パスと `absent` で `Backup(kind="copy")` を返す
          - `OSError` の場合、作りかけの複製を削除して `WriteFailedError` を送出する
     exceptions:
       - name: WriteFailedError
-        condition: 複製に失敗した
+        condition: 複製に失敗した・`git` が上限までに終わらない
     unit_tests:
       - name: test_take_backup_when_not_git
         case: 正常
@@ -190,6 +191,41 @@ functions:
         condition: '`git init` した一時フォルダの `a/`・`b/` に変更を持つワークスペースを配置し、2 本のスレッドで `take_backup` を 20 回ずつ呼ぶ（呼ぶたびにファイルを書き換える）'
         mock: なし（実際の git）
         expected: '全ての戻り値が `kind: git` で、隣に複製のフォルダが無く、`git diff --cached --name-only` が空'
+  - name: _git
+    title: git を呼ぶ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/backup.py
+    usecase: 記録の形式の移行
+    scope: internal
+    summary: ワークスペースで `git` を呼び、終了コードが 0 以外でも結果を返却する。`git` が無ければ `None`
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: args
+        type: str
+        required: true
+        passing: positional
+        description: '`git` の引数（可変長）'
+    returns:
+      type: subprocess.CompletedProcess[str] | None
+      description: 終了コードと出力
+    exceptions:
+      - name: TimeoutError
+        condition: '`workspace.backup` の上限までに終わらない（`OSError` の派生のため、呼び出し元は git の失敗と同じく扱う）'
+    process: |-
+      1. `git` を `workspace.backup` の上限で打ち切って呼ぶ
+         - `subprocess.TimeoutExpired` の場合、コマンド・上限の秒数・設定のキーを含む `TimeoutError` を送出する
+    unit_tests:
+      - name: test_git_when_timeout
+        case: 異常
+        summary: 上限までに終わらなければ、設定のキーを含む例外にする
+        condition: '`PATH` の先頭に、5 秒眠る代わりの `git` を配置し、`workspace.backup` の上限を 0.2 にする'
+        mock: '`PATH`'
+        expected: '`TimeoutError`。メッセージに `workspace.backup.timeout_sec` がある'
+        exception: 時間切れ
 visibility: internal
 lead: 移行の前にワークスペースのコピーを取り、失敗したらコピーから戻す。
 notes:

@@ -101,10 +101,6 @@ data_models:
         type: Revision
         default: Revision()
         description: 外部の資料のブランチが変わった回数（`field(default_factory=Revision)`）。書き換えの通知のマーカーに混ぜ、ワークスペースが変わらない外部の資料の変更でも通知する
-      - name: git_timeout
-        type: float
-        default: DEFAULT_GIT_TIMEOUT_SEC
-        description: CLAUDE.md の Git の判定の上限の秒数（『home_settings.py』の `DEFAULT_GIT_TIMEOUT_SEC`）
   - name: Response
     title: 応答
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -250,10 +246,6 @@ classes:
         type: PreviewHooks
         access: 内部 (_)
         description: 外の入口の登録の管理（『preview_hooks.py』）。`_port` と、`_external` の起動時のフックと確認用のフックで作る（`skip_hooks` が真ならどちらも空）
-      - name: _git_timeout
-        type: float
-        access: 内部 (_)
-        description: CLAUDE.md の Git の判定の上限の秒数（キーワード引数 `git_timeout` で受け、立てる配信の文脈へ渡す。既定は `DEFAULT_GIT_TIMEOUT_SEC`）
     methods:
       - name: remember_session
         title: 宛先を書き換える
@@ -337,7 +329,7 @@ classes:
           - name: test_start_when_hook_lock_held
             case: 異常
             summary: 確認とフックの鍵を取れなければ配らない
-            condition: '`external=ExternalAccess(start_hook=("hook",))` の台帳の `_hooks` の鍵を先に取り、`REGISTRATION_WAIT_SEC` を 0.1 に差し替えて `start` する。鍵を放してもう 1 回 `start` する'
+            condition: '`external=ExternalAccess(start_hook=("hook",))` の台帳の `_hooks` の鍵を先に取り、『wait_limits.py』の `registration_wait_sec` の結果を 0.1 に差し替えて `start` する。鍵を放してもう 1 回 `start` する'
             mock: '`run_hook`（`preview_hooks` モジュールの参照を monkeypatch し、受け取った引数を記録する）'
             expected: 1 回目は `ApiError`（503・`registration`）で `url_of` が `None`、待っている間も別のワークスペースの `url_of` が返る。2 回目は `(url, True)`
           - name: test_start_when_failed_releases_hook_lock
@@ -490,7 +482,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_servers`・`_by_id`・`_detectors` を空の辞書と入れ替えて、入れ替える前の中身を手元に取る（2 回目の呼び出しでは手元が空）
           2. `_guard` を放してから、手元の変更の検知ごとに `ChangeDetector.stop` を呼び、配信の文脈ごとに読み込みと検証の結果を破棄する（`release_workspace`）
-          3. 手元の配信の文脈ごとに、`_hook_command("stop", ワークスペースのフォルダ)` が空でなければそのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
+          3. 手元の配信の文脈ごとに、`_hook_command("stop", ワークスペースのフォルダ)` が空でなければそのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）で、`stop_deadline` を指定してまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
         unit_tests:
           - name: test_stop_all
             case: 正常
@@ -522,6 +514,13 @@ classes:
             condition: '`external=ExternalAccess(start_hook=("start",), stop_hook=("stop",), skip_hooks=True)` で作り、ワークスペース 1 つを `start` してから `stop_all`'
             mock: '`run_hook`・`wait_hooks`（受け取った引数を記録する）'
             expected: '`run_hook` が呼ばれず、`wait_hooks` が呼ばれないか空の並びで呼ばれる。`mindstella.preview.hook_skipped` の記録が `start`・`stop` の 2 件'
+        args:
+          - name: deadline
+            type: float | None
+            required: false
+            default: None
+            passing: keyword
+            description: フックと通知の待ちを打ち切る時刻（`time.monotonic` の値）
       - name: external_targets
         title: 見回る外部の資料
         kind: メソッド
@@ -709,7 +708,7 @@ classes:
             required: false
             default: None
             passing: keyword
-            description: 確認とフックの鍵を待つ上限の秒数。`None` なら、呼ぶたびに `REGISTRATION_WAIT_SEC` を参照する
+            description: 確認とフックの鍵を待つ上限の秒数。`None` なら、呼ぶたびに『wait_limits.py』の `registration_wait_sec()` を参照する
         returns:
           type: Registration
           description: 登録の状態（『preview_hooks.py』）
@@ -2854,7 +2853,7 @@ functions:
       type: Response
       description: 200 の `{files}`。本文を含まない
     process: |-
-      1. `claude_md_finder` で検索し、`with_git_tracked` で Git の管理を判定する（`timeout` は `context.git_timeout`）
+      1. `claude_md_finder` で検索し、`with_git_tracked` で Git の管理を判定する（`timeout` は `claude_md.git` の上限）
       2. `claude_md_record` の並びを JSON にして 200 で返却する（`Cache-Control: no-store`）
     callees:
       - MOD-1082-1#functions[claude_md_finder]
@@ -2893,7 +2892,7 @@ functions:
     process: |-
       1. 検索し直し、`id` が一致する 1 件を取得する。指定された値からパスを組み立てない
          - 無い場合、404 の `problem_response`（`detail` にパスを含めない）を返却する
-      2. その 1 件のみ `with_git_tracked` で判定し（`timeout` は `context.git_timeout`）、`claude_md_record` と `text` を 200 で返却する（`Cache-Control: no-store`）
+      2. その 1 件のみ `with_git_tracked` で判定し（`timeout` は `claude_md.git` の上限）、`claude_md_record` と `text` を 200 で返却する（`Cache-Control: no-store`）
     callees:
       - MOD-1082-1#functions[claude_md_finder]
       - MOD-1082-1#functions[with_git_tracked]
@@ -2966,7 +2965,7 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | フックの処理と登録の管理 | hook・registration・登録 | このファイルの `run_hook`・`watch_hook`・`wait_hooks`・`report_hook_failure`・`HookTarget`・`HOOK_TIMEOUT_SEC`・`_hook_failure` | 既存を使用する。『preview_hooks.py』へ移し、このファイルは `import preview_hooks` で呼ぶ |
+    | フックの処理と登録の管理 | hook・registration・登録 | このファイルの `run_hook`・`watch_hook`・`wait_hooks`・`report_hook_failure`・`HookTarget`・`_hook_failure` | 既存を使用する。『preview_hooks.py』へ移し、このファイルは `import preview_hooks` で呼ぶ |
     | `CHECK_HOOK_ENV`・`ExternalAccess.check_hook` | HOOK_ENV・ExternalAccess | `START_HOOK_ENV`・`STOP_HOOK_ENV`・`ExternalAccess` | 既存を広げる。外から見る設定と同じ知識 |
     | `url_of_id` | url_of・context_of | `url_of`（フォルダで引く）・`context_of`（配信の文脈を返す） | 別に新規作成する。文脈の契約（『server_context.py』）に、配信の文脈の型を持ち込まないため |
     | `ensure_registered`・`wait_start_hook`・`start_registration_watch` | ensure・watch | 無し | 別に新規作成する。台帳が持つ配信の文脈から対象を作って『preview_hooks.py』へ渡すだけにする |

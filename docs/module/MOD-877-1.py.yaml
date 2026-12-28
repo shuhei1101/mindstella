@@ -3,14 +3,6 @@ title: サーバー / エントリーポイント / migration_gate.py
 lead: 常駐サーバーの起動時の移し替えが済むまで、そのワークスペースを指す MCP のツールと MindStella の API を待たせる移し替え待ちを持つ。エラーの種類（`errors.py`）だけに依存する。
 visibility: internal
 constants:
-  - name: MIGRATION_WAIT_SEC
-    title: 移し替えを待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/migration_gate.py
-    usecase: 常駐サーバーの起動
-    summary: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ秒数
-    value: '300.0'
-    refs:
-      - IF-605-1#constraints[移し替えが済むまでの待ち]
   - name: MIGRATION_PENDING_DETAIL
     title: 移し替え中のエラーの文言
     container: plugins/mindstella/skills/mindmap/scripts/migration_gate.py
@@ -59,8 +51,8 @@ classes:
       - name: _limit_sec
         type: float
         access: 内部 (_)
-        default: MIGRATION_WAIT_SEC
-        description: 待つ上限の秒数（コンストラクタの `limit_sec`。テストで短くする）
+        default: None
+        description: 待つ上限の秒数（コンストラクタの `limit_sec`。テストで短くする）。省いた場合は `migration.wait` の上限
     methods:
       - name: arm
         title: 移し替え待ちにする
@@ -233,6 +225,6 @@ notes:
     | 候補 | 判定 | 理由 |
     | --- | --- | --- |
     | `MigrationGate` | 別に新規作成する | 『ワークスペースの管理』の `WorkspaceLocks`（依頼の順番の鍵）と『読み込みと書き込みと検証』の `workspace_lock` は書き込みどうしを順に並べる鍵で、読み取りだけの呼び出しと移し替えを始める前の時間を受け持たない |
-    | `MIGRATION_WAIT_SEC`・`MIGRATION_PENDING_DETAIL`・`MIGRATION_FAILED_DETAIL` | 別に新規作成する | 同じ意味の定数が無い |
+    | `migration.wait` の上限・`MIGRATION_PENDING_DETAIL`・`MIGRATION_FAILED_DETAIL` | 別に新規作成する | 同じ意味の定数が無い |
 test_files:
   - tests/unit/scripts/test_migration_gate.py

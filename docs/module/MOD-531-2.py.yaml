@@ -39,12 +39,6 @@ classes:
         type: str
         description: 無かった値（配信元の ID・ブランチ・パス）
 constants:
-  - name: REQUEST_TIMEOUT_SEC
-    title: 1 回の呼び出しの上限
-    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
-    usecase: 外部のアプリから起動する
-    summary: project-index への 1 回の呼び出し（HTTP・MCP）を打ち切る秒数。project-index は配信元のワークツリーを再度読み込む間（配信元の行の追加・削除の後・直コミットの後）、読み取りも書き込みも読み込み終えるまで応答を返却しない（実測は読み取り 23.9 秒・書き込み 32.1 秒）。project-index の文書の MCP の応答の上限 48 秒に余裕 25% を追加し、project-index より先に打ち切らない
-    value: '60.0'
   - name: MCP_PATH
     title: 文書の MCP のパス
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
@@ -613,7 +607,7 @@ functions:
       type: CallToolResult
       description: ツールの結果
     process: |-
-      1. 接続・初期化・呼び出しの全体を `REQUEST_TIMEOUT_SEC` で打ち切る
+      1. 接続・初期化・呼び出しの全体を `project_index.request` の上限で打ち切る
       2. つながらない・打ち切った場合、ログ `mindstella.project_index.request_failed`（`method: MCP`・`path: {ツールの名前}`）を残して `ProjectIndexError`（`status` は `None`）
     exceptions:
       - name: ProjectIndexError

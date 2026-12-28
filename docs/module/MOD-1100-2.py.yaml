@@ -148,6 +148,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `BuildGate` | gate・lock・Condition・排他・待つ | 『migration_gate.py』の `MigrationGate`（移し替えが終わるまで、ID ごとに呼び出しを待たせる）・『single_flight.py』の `SingleFlight`（同じ処理の結果を分け合う）・『読み書きと検証』の `workspace_lock`・『workspaces.py』の `WorkspaceLocks` | 別に新規作成する。どの候補も、始まりを待つ処理と、途中で解除して再度取る処理を持たない。`workspace_lock` を使用すると、組み立ての間、ツールと画面の保存も止まる |
-    | `BUILD_START_WAIT_SEC` | WAIT・SEC | `MIGRATION_WAIT_SEC`・`POLL_INTERVAL_SEC` | 別に新規作成する。意味が違う |
+    | `BUILD_START_WAIT_SEC` | WAIT・SEC | `migration.wait` の上限・`POLL_INTERVAL_SEC` | 別に新規作成する。意味が違う |
 test_files:
   - tests/unit/scripts/test_build_gate.py

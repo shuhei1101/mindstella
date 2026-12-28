@@ -24,22 +24,6 @@ constants:
     usecase: 起動スクリプトで立ち上げる
     summary: '`claude plugin list --json` の要素の `id` で引く値'
     value: '"mindstella@mindstella"'
-  - name: RECONNECT_REQUEST_TIMEOUT_SEC
-    title: 再接続の応答の打ち切り
-    container: plugins/mindstella/skills/mindmap/scripts/launch.py
-    usecase: MCP サーバーへの接続をやり直す
-    summary: 『MindStella のセッションの MCP の再接続』の応答を打ち切る秒数。画面の確認・貼り付け・移し替えが済むまでの余裕を加える
-    value: '`reconnect_limits.RESULT_TIMEOUT_SEC + reconnect_limits.NOTICE_CLEAR_TIMEOUT_SEC + _REQUEST_MARGIN_SEC`（69 秒）'
-    refs:
-      - IF-489-56#constraints[session のサブコマンド]
-  - name: SESSION_LIST_TIMEOUT_SEC
-    title: セッションの一覧の打ち切り
-    container: plugins/mindstella/skills/mindmap/scripts/launch.py
-    usecase: MCP サーバーへの接続をやり直す
-    summary: '`session reconnect-mcp` でワークスペースを指定した場合に、`GET /workspaces/{id}/sessions` の応答を打ち切る秒数。移し替えが済むまでの待ちの余裕を、再接続の応答の打ち切りと同じ値にする。移し替えを待つ上限（300 秒）までは待たず、入力していない旨と再実行の案内を出す（コマンドの全体を Bash の時間切れの 600 秒に収めるため）'
-    value: '`_REQUEST_MARGIN_SEC`（10 秒）'
-    refs:
-      - IF-489-56#constraints[session のサブコマンド]
 functions:
   - name: find_plugin_dir
     title: プラグインのフォルダの引き当て
@@ -238,6 +222,12 @@ functions:
         condition: 1 回目が 403 / 2 回目が 503
         mock: '`request`'
         expected: 1 を返し、`stderr` に `detail`（2 回目は画面の URL も）
+      - name: test_run_start_when_limits
+        case: 正常
+        summary: 2 つの作成を、状態の応答の上限で打ち切る
+        condition: '`parametrize`: 状態の応答の `request_limits.create_session_sec` が 500 / `request_limits` が無い'
+        mock: '`request`'
+        expected: '`POST` の打ち切りが 500 / 1,185'
   - name: run_server_status
     title: 常駐サーバーの状態を出す
     kind: 関数
@@ -313,14 +303,14 @@ functions:
       type: int
       description: 0 再接続できたか、必要なサーバーが無い / 1 確認できないか、入力しなかった / 2 対象が無い
     process: |-
-      1. 対象を決める
-         - `{ワークスペース}` がフォルダの場合、そのワークスペースの ID（『workspace_id.py』の `workspace_id_of`）、フォルダでない場合、値を ID にする。MindStella のセッションの ID は、`GET /workspaces/{id}/sessions` を `SESSION_LIST_TIMEOUT_SEC` で呼び、`sessions` の先頭の `id` にする
+      1. 応答を待つ上限を取得する（応答を待つ上限の取得）。以降の待ちは、起動から `HOOK_TOTAL_SEC` までの残り時間を超えない秒数にする。対象を決める
+         - `{ワークスペース}` がフォルダの場合、そのワークスペースの ID（『workspace_id.py』の `workspace_id_of`）、フォルダでない場合、値を ID にする。MindStella のセッションの ID は、`GET /workspaces/{id}/sessions` を `list_sessions_sec` の秒数で呼び、`sessions` の先頭の `id` にする
            - `OSError`・`http.client.HTTPException` を捕まえた場合、セッションの一覧を取得できないため入力していないことと、時間をおいて再実行する案内を標準エラーに出して 1 を返却する
            - 応答が 200 でない場合、`detail` を標準エラーに出して 1 を返却する
            - `sessions` が空の場合、MindStella のセッションが無い旨を標準エラーに出して 1 を返却する
          - `{ワークスペース}` を省いた場合、`MINDSTELLA_WORKSPACE` と `MINDSTELLA_SESSION` にする
            - どちらかが無い場合、ワークスペースを指定する案内を標準エラーに出して 2 を返却する
-      2. `POST /workspaces/{id}/sessions/{session}/reconnect-mcp` を `RECONNECT_REQUEST_TIMEOUT_SEC` で呼ぶ
+      2. `POST /workspaces/{id}/sessions/{session}/reconnect-mcp` を `reconnect_mcp_sec` の秒数で呼ぶ
          - `OSError`・`http.client.HTTPException` を捕まえた場合、入力済みかを確認できないことと、ツールを使用できるかを確認してから再実行する案内を標準エラーに出して 1 を返却する
          - 応答が 200 でない場合、`detail` を標準エラーに出して 1 を返却する。`detail` が無い場合（経路を持たない古いバージョンの常駐サーバー）、ステータスと、`mindstella server restart` で再起動する案内を出す
       3. `result` ごとに出力する
@@ -333,7 +323,7 @@ functions:
         summary: 環境変数の自身のセッションを対象にする
         condition: '`parametrize`: 応答の `result` が `reconnected` / `not_needed`。`MINDSTELLA_WORKSPACE=w`・`MINDSTELLA_SESSION=S-1`'
         mock: '`request`'
-        expected: 0 を返却し、`POST /workspaces/w/sessions/S-1/reconnect-mcp` が 69 秒の打ち切りで 1 回呼ばれる。標準出力に `line` があり、`not_needed` では `hint` もあって、再接続できた旨が無い
+        expected: 0 を返却し、`POST /workspaces/w/sessions/S-1/reconnect-mcp` が 300 秒の打ち切り（状態の応答の `request_limits.reconnect_mcp_sec` を 300 にする）で 1 回呼ばれる。標準出力に `line` があり、`not_needed` では `hint` もあって、再接続できた旨が無い
       - name: test_run_reconnect_mcp_when_workspace_given
         case: 正常
         summary: 指定したワークスペースの最後のセッションを対象にする
@@ -357,7 +347,7 @@ functions:
         summary: セッションの一覧を取得できなければ、再接続を依頼せずに 1
         condition: 'ワークスペースの ID を指定する。`parametrize`: `GET /workspaces/{id}/sessions` が `TimeoutError` / `ConnectionRefusedError` / `http.client.IncompleteRead` を送出する'
         mock: '`request`'
-        expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、入力していない旨と再実行の案内がある。GET の打ち切りが `SESSION_LIST_TIMEOUT_SEC` で、POST が呼ばれない'
+        expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、入力していない旨と再実行の案内がある。GET の打ち切りが `list_sessions_sec` の秒数で、POST が呼ばれない'
   - name: _workspace_id_from
     title: ワークスペースの ID
     kind: 関数
@@ -453,6 +443,36 @@ functions:
       type: int
       description: 終了コード
     process: 1. MCP の再接続を依頼するの処理 3 を実行する
+  - name: _request_limits
+    title: 応答を待つ上限の取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: 端末から起動する
+    scope: internal
+    summary: 常駐サーバーの状態の応答から、応答を待つ上限の秒数を取得する（単体テストは `run_start`・`run_reconnect_mcp` が持つ）
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 常駐サーバーのポート
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`MINDSTELLA_SERVER_STATUS_TIMEOUT` を参照する環境変数'
+      - name: request
+        type: Callable[..., tuple[int, dict]]
+        required: true
+        passing: positional
+        description: MindStella の API を呼ぶ関数
+    returns:
+      type: dict[str, float]
+      description: '`create_session_sec`・`list_sessions_sec`・`reconnect_mcp_sec`'
+    process: |-
+      1. `GET /_admin/status` を `MINDSTELLA_SERVER_STATUS_TIMEOUT` の値で打ち切って呼び、`request_limits` を返却する
+         - `request_limits` が無い場合（古いコードの常駐サーバー）、『wait_limits.py』の `request_limits(resolve({}))` を返却する
+         - `OSError` は、そのまま送出する
 visibility: internal
 lead: 起動スクリプトの処理。プラグインのフォルダを引き当て、MindStella の API でワークスペースと MindStella のセッションを作る。
 data_models:
@@ -480,6 +500,6 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `run_reconnect_mcp`・`RECONNECT_REQUEST_TIMEOUT_SEC` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[reconnect_limits.py](id:MOD-1065-3)』の定数を使用する |
-    | `SESSION_LIST_TIMEOUT_SEC` | timeout・打ち切り・一覧・`_STATUS_TIMEOUT_SEC` | `_STATUS_TIMEOUT_SEC`（移し替えを待たない経路の 2 秒）、`_REQUEST_MARGIN_SEC`（移し替えが済むまでの余裕の 10 秒） | 既存を使用する。値は `_REQUEST_MARGIN_SEC` を参照し、用途が分かる名前を付ける |
+    | `run_reconnect_mcp` | 再接続・reconnect・run_start・run_server_status・timeout | `run_start`・`run_server_status`（別の API を呼び、別の出力をする） | 別に新規作成する。API の呼び出しは既存の `api_request`、待つ上限は『[wait_limits.py](id:MOD-1108-1)』の `request_limits` の結果を使用する |
+    | `_request_limits` | 打ち切り・timeout・状態 | `run_server_status`（状態を出力する） | 別に新規作成する。出力せずに上限のみを返却する |
     | `_workspace_id_from`・`_last_session`・`_detail_of`・`_print_reconnect_result`・`_RejectedError`（`run_reconnect_mcp` の分割） | ワークスペースの ID・一覧・detail・結果の出力・例外 | 『[workspace_id.py](id:MOD-859-2)』の `workspace_id_of`、このファイルの `PluginNotInstalledError` | 別に新規作成する。フォルダからの ID の取得は `workspace_id_of` を使用する。`PluginNotInstalledError` は意味が違う |

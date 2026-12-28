@@ -18,7 +18,7 @@ classes:
     title: 常駐サーバーが応答しない
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
-    summary: 起動した常駐サーバーが、終わらないまま `START_TIMEOUT_SEC` 秒以内に `GET /_admin/status` へ応答しない。`main` が `server.log` を参照する案内を出す（プロセスは止めない）
+    summary: 起動した常駐サーバーが、終わらないまま `MINDSTELLA_SERVER_START_TIMEOUT` の秒数以内に `GET /_admin/status` へ応答しない。`main` が `server.log` を参照する案内を出す（プロセスは止めない）
     kind: クラス
     inherits: Exception
   - name: CommitCheckError
@@ -94,18 +94,6 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: 常駐サーバーの状態を読む GET のパス（`server.py` の同じ名前の定数と合わせる）
     value: '"/_admin/status"'
-  - name: STATUS_TIMEOUT_SEC
-    title: 状態を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`GET /_admin/status` 1 回を打ち切る秒数（インターフェース定義『常駐サーバーの起動の確認』の待ち受けているかの判定）'
-    value: '1.0'
-  - name: START_TIMEOUT_SEC
-    title: 起動を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
-    usecase: 常駐サーバーの起動と停止
-    summary: 起動してから待ち受けるまで待つ秒数（インターフェース定義『常駐サーバーの起動の確認』の起動を待つ上限）
-    value: '30.0'
   - name: START_POLL_SEC
     title: 起動を確かめる間隔
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -146,7 +134,7 @@ constants:
     title: 再起動するまでの秒数
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
-    summary: ユニットの `RestartSec`。起動を待つ上限（10 秒）の間の再起動が 1 回までになる値
+    summary: ユニットの `RestartSec`。systemd が再起動するまでの間隔
     value: '5'
   - name: UNIT_START_LIMIT
     title: 再起動の上限
@@ -195,7 +183,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     summary: '`--lock-timeout` を指定しないときの秒数（インターフェース定義『常駐サーバーの起動の確認』の制約「再起動と起動の排他」）'
-    value: '285.0'
+    value: '300.0'
   - name: LOCK_POLL_SEC
     title: 起動のロックを試みる間隔
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -254,6 +242,14 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     summary: 更新前のプラグインの会話が書き換えている可能性があることと、その会話を終えてから `mindstella server restart` を実行する手順。`_FAILURE_GUIDES` の `UnitOverwrittenError` が使用する
+  - name: STOP_COMMAND_RATIO
+    title: systemctl の待ちの倍率
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 停止の上限に対する、`systemctl` の終了を待つ時間の倍率
+    value: '1.5'
+    refs:
+      - IF-489-38#constraints[待ちの上限の合計]
 functions:
   - name: main
     title: 常駐サーバーの起動の確認の入口
@@ -324,7 +320,7 @@ functions:
       description: 終了コード（`--hook` はどの結末も 0。`--check` は 0 合格 / 1 不合格。どちらも無いときは 0 待ち受けている / 1 起動できない / 2 引数の誤りは argparse が終える）
     process: |-
       1. 引数を読む。`--hook`・`--restart`・`--check` は相互排他にし、`--contains` を `--check` なしで、`--repo` を `--contains` なしで、`--plugin-dir` を `--restart` なしで、`--lock-timeout` を `--check` と一緒か負の値で、`--unit-watch` を `--restart` なしか負の値で受けたら `parser.error` で終了コード 2 にする。`--hook` なら標準入力を読み捨てて案内を `stdout` に、`--check` なら `stdout` に、どちらも無ければ `stderr` に出す。失敗の終了コードは `--hook` なら 0、無ければ 1
-      2. 確かめるポートを読む（`MINDSTELLA_PORT`。無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）。1〜65535 の整数でなければ、値と範囲の案内を出して失敗の終了コードを返す
+      2. 待ちの上限の環境変数を検証し（『wait_limits.py』の `env_sec`）、`WaitLimitError` の場合は案内を出して 1 を返す。`--hook` の場合、起動から `HOOK_TOTAL_SEC` までの残り時間を、ロック・起動・修復・`systemctl` の待ちの上限にし、過ぎたら案内を 1 行出して 0 を返す。確かめるポートを読む（`MINDSTELLA_PORT`。無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）。1〜65535 の整数でなければ、値と範囲の案内を出して失敗の終了コードを返す
       3. `--check` なら、`check_running` の行を出して、その終了コードを返す（ロックを取らない）
       4. `--plugin-dir` を絶対パスにし、プラグインかを確かめる（`require_plugin_dir`）
       5. `--restart` でなければ状態を読む（`fetch(port)`）。mindstella が待ち受けていれば、`outdated_lines` の行（同じコードなら 0 行）を出して 0 を返す（ロックを取らない）
@@ -475,6 +471,19 @@ functions:
         condition: '`launch_unit` が `UnitOverwrittenError`。`parametrize`: `["--hook"]` / `["--restart"]`'
         mock: '`fetch`・`launch_unit`・`log_file`（一時フォルダ）'
         expected: 0 / 1 を返し、案内にユニットのパスと `mindstella server restart` がある。起動した・再起動したことの行が無い
+      - name: test_main_when_wait_invalid
+        case: 異常
+        summary: 待ちの上限の環境変数が誤っていれば、起動せずに 1 で終わる
+        condition: '`["--hook"]`。`MINDSTELLA_SERVER_START_TIMEOUT` が `9`'
+        mock: '`fetch`・`systemctl`'
+        expected: 1 を返却し、案内に環境変数の名前と範囲がある。`systemctl` が呼ばれない
+        exception: 環境変数の値の誤り
+      - name: test_main_when_hook_total_limit
+        case: 正常
+        summary: フックは、全体の上限で待ちを打ち切る
+        condition: 別のファイル記述子で `server.lock` の排他ロックを持つ。`["--hook"]`、`HOOK_TOTAL_SEC` を 0.3 にする
+        mock: '`fetch`（常に `None`）'
+        expected: 0 を返却し、1 秒以内に終わる。案内に 0.3 秒を過ぎた旨がある
   - name: fetch_status
     title: 常駐サーバーの状態を読む
     kind: 関数
@@ -494,11 +503,17 @@ functions:
         default: urllib.request.build_opener(urllib.request.ProxyHandler({}))
         passing: injected
         description: HTTP を開くもの（環境変数のプロキシを通さない）
+      - name: timeout
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 打ち切る秒数。省いた場合は、環境変数 `MINDSTELLA_SERVER_STATUS_TIMEOUT` の値。起動を待つ間は、残り時間との短い方を指定する
     returns:
       type: dict | Literal["port_in_use"] | None
       description: 200 で JSON のオブジェクトの `name` が `SERVER_NAME` ならその辞書。それ以外は `None`
     process: |-
-      1. `opener.open(URL, timeout=STATUS_TIMEOUT_SEC)` で GET を送信する
+      1. `opener.open(URL, timeout={打ち切る秒数})` で GET を送信する
       2. 200 で、本文を JSON のオブジェクトとして読め、`name` が `SERVER_NAME` ならその辞書を返す
          - つながらない・時間切れ・200 でない・JSON でない・`name` が違う（`OSError`・`urllib.error.URLError`・`ValueError` を含む）ときは `None` を返す
     unit_tests:
@@ -593,6 +608,11 @@ functions:
         default: 'False'
         passing: keyword
         description: フォルダを指定して起動するか
+      - name: stop_timeout
+        type: float
+        required: true
+        passing: keyword
+        description: '`TimeoutStopSec` の秒数。`env_lines` の `MINDSTELLA_SERVER_STOP_TIMEOUT` から『wait_limits.py』の `env_sec` で求めた値'
     returns:
       type: str
       description: ユニットの中身
@@ -648,13 +668,19 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: '`systemctl --user {引数}` を子プロセスで呼び、終了コードを返す。`systemctl` が無ければ 127（`show-environment` の失敗として扱う）'
+    summary: '`systemctl --user {引数}` を子プロセスで呼び、終了コードを返す。`systemctl` が無ければ 127（`show-environment` の失敗として扱う）。`timeout` を過ぎたら 124 を返し、上限の秒数と環境変数の名前を標準エラーに書く'
     args:
       - name: args
         type: list[str]
         required: true
         passing: positional
         description: '`--user` の後の引数'
+      - name: timeout
+        type: float
+        required: false
+        default: '`ENV_WAITS["MINDSTELLA_SERVER_STOP_TIMEOUT"] * STOP_COMMAND_RATIO`'
+        passing: keyword
+        description: 終了を待つ秒数
     returns:
       type: int
       description: 終了コード
@@ -671,7 +697,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 共通
     scope: public
-    summary: '`systemctl --user is-active mindstella.service` の出力を返す。`systemctl` が無ければ空の文字列'
+    summary: '`systemctl --user is-active mindstella.service` の出力を返す。`systemctl` が無いか、環境変数 `MINDSTELLA_SERVER_STATUS_TIMEOUT` の秒数までに終わらなければ空の文字列'
     args: []
     returns:
       type: str
@@ -727,7 +753,7 @@ functions:
       type: dict
       description: 待ち受けた常駐サーバーの状態
     process: |-
-      1. 上限を `clock() + START_TIMEOUT_SEC` にし、上限まで次を繰り返す
+      1. 上限を `clock()` + `MINDSTELLA_SERVER_START_TIMEOUT` の値にし、上限まで次を繰り返す
          - `process.poll()` が終了コードを返した場合、`fetch(port)` をもう 1 回呼び、状態が返ればそれを返す（同時に起動した別の `ensure_server.py` の常駐サーバーが先に待ち受けた）。状態が返らず、`127.0.0.1` のそのポートへつながれば `PortInUseError(port)`、つながらなければ `START_LOG_NAME` のファイルの行の後に記録のファイルの `log_offset` より後ろの行を並べ、末尾 `LOG_TAIL_LINES` 行を持った `ServerExitedError` を送出する
          - `fetch(port)` が状態を返せば、それを返す
          - `START_POLL_SEC` 待つ
@@ -765,7 +791,7 @@ functions:
         summary: 上限までに応答しなければ ServerStartTimeoutError
         condition: '`fetch` が常に `None`。`unit_state` は `active`。`clock` は `sleep` の分だけ進む'
         mock: '`fetch`・`unit_state`・`clock`・`sleep`'
-        expected: '`ServerStartTimeoutError`。`sleep` に渡した秒の合計が `START_TIMEOUT_SEC` を超えない'
+        expected: '`ServerStartTimeoutError`。`sleep` に渡した秒の合計が `MINDSTELLA_SERVER_START_TIMEOUT` の値を超えない'
         exception: 上限までに応答しない
   - name: check_running
     title: 常駐サーバーのコードの判定
@@ -955,7 +981,7 @@ functions:
     returns:
       type: subprocess.CompletedProcess[str]
       description: 終了コードと標準出力・標準エラー（文字列）
-    process: 1. `subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)` を返却する（`git` が無ければ `OSError` をそのまま送出する）
+    process: 1. `subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False, timeout={MINDSTELLA_GIT_TIMEOUT})` を返却する（`git` が無い場合の `OSError` と、時間切れを変換した、上限の秒数と環境変数の名前を含む `TimeoutError` は、そのまま送出する）
     unit_tests:
       - name: test_run_git
         case: 正常
@@ -1229,6 +1255,12 @@ functions:
         condition: '`restart=False`・`unit_watch=1.0`。`fetch` は、1 回目が `None`、2 回目から待ち受けた状態'
         mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
         expected: '`time.sleep` が呼ばれない'
+      - name: test_launch_unit_when_stop_timeout
+        case: 正常
+        summary: 停止の上限は、ユニットへ引き継いだ値にする
+        condition: '`parametrize`: 既存のユニットの `Environment=` が `MINDSTELLA_SERVER_STOP_TIMEOUT=600` で、呼び出し元には無い / 既存のユニットに無く、呼び出し元が `600`（`restart` は偽）/ 同じ呼び出し元で `restart` が真'
+        mock: '`fetch`・`systemctl`・`run_check_env`'
+        expected: ユニットの `TimeoutStopSec` が 600 / 240 / 600
   - name: read_unit
     title: 既存のユニットの読み込み
     kind: 関数
@@ -1899,7 +1931,7 @@ notes:
     | `_is_passed_name` | PASS_ENV・名前・判定 | `unit_text` の中の条件式 | 条件式を関数に分ける。`caller_env_lines` と `restart_environ` の両方で使用する |
     | `_unit_unquote` | quote・unquote・shlex・引用符 | `_unit_quote`（逆の変換）、標準ライブラリの `shlex` | 別に新規作成する。`shlex` は `%%` を戻さず、systemd の引用符の規則とも異なる |
     | `LOCK_FILE_NAME` | lock・ロック・FILE_NAME | 『store.py』の `LOCK_FILE`（ワークスペースのロック）・『state.py』の `_LOCK_SUFFIX`・`START_LOG_NAME` | 別に新規作成する。対象が端末の起動のロックで、意味が違う |
-    | `LOCK_TIMEOUT_SEC` | timeout・待つ上限 | `START_TIMEOUT_SEC`（起動した後の待ち受けを待つ上限）・`STATUS_TIMEOUT_SEC` | 別に新規作成する。待つ対象が違い、値も別々に決まる |
+    | `LOCK_TIMEOUT_SEC` | timeout・待つ上限 | `MINDSTELLA_SERVER_START_TIMEOUT` の値（起動した後の待ち受けを待つ上限） | 別に新規作成する。待つ対象が違い、値も別々に決まる |
     | `LOCK_POLL_SEC` | poll・間隔 | `START_POLL_SEC`（状態の確認の間隔。同じ 0.2 秒）・『reset_unread.py』の `LOCK_POLL_SEC`（ワークスペースのロック。0.05 秒）・『sessions.py』の `TRUST_LOCK_POLL_SEC` | 別に新規作成する。待つ対象が違い、`reset_unread.py`・`sessions.py` は依存を持つため import できない |
     | `PIN_SECTION`・`PIN_KEY` | X-・section・PluginDir | `UNIT_NAME`・`unit_text` の中のセクション名 | 別に新規作成する。フォルダを記録するセクションが無い |
     | `PLUGIN_FILES` | version.ini・server.py・フォルダ | `_SERVER_ENTRY`（`server.py` のパス）・`read_installed_version`（`version.ini` を読み込む） | 新規作成し、`server.py` のパスは `_SERVER_ENTRY` を使用する |

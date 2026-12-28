@@ -109,9 +109,9 @@ functions:
       - name: timeout
         type: float
         required: false
-        default: SEND_TIMEOUT_SEC
+        default: None
         passing: keyword
-        description: 送信を待つ上限の秒数
+        description: 送信を待つ上限の秒数。省いた場合は `discord.send` の上限
       - name: opener
         type: Callable[..., Any]
         required: false
@@ -135,7 +135,7 @@ functions:
         summary: wait=true で JSON を送信し、200 で真
         condition: 200 を返す偽の `opener`
         mock: '`opener`'
-        expected: '真。`opener` に渡った要求の URL が `?wait=true` を持ち、本文が `{"content": ...}`、`timeout` が `SEND_TIMEOUT_SEC`、`User-Agent` が `USER_AGENT`'
+        expected: '真。`opener` に渡った要求の URL が `?wait=true` を持ち、本文が `{"content": ...}`、`timeout` が `discord.send` の上限、`User-Agent` が `USER_AGENT`'
       - name: test_send_webhook_when_http_error
         case: 正常
         summary: 500 は偽で、記録に URL を含めない
@@ -614,12 +614,6 @@ constants:
     usecase: 作業の完了を通知する
     summary: 設定『サーバー』の `MINDSTELLA_DISCORD_WEBHOOK_FILE`
     value: '"MINDSTELLA_DISCORD_WEBHOOK_FILE"'
-  - name: SEND_TIMEOUT_SEC
-    title: 送信を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/notify.py
-    usecase: 作業の完了を通知する
-    summary: 非機能要件『Webhook の送信を待つ上限』（NFR-30）の秒数
-    value: '10.0'
   - name: CONTENT_LIMIT
     title: 本文の上限
     container: plugins/mindstella/skills/mindmap/scripts/notify.py

@@ -9,36 +9,6 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: 更新と再起動に使用するプラグインの登録の範囲（`claude plugin update` の `--scope` と、`claude plugin list --json` の `scope`）。ユニットは user の範囲のフォルダを起動する
     value: '"user"'
-  - name: MARKETPLACE_TIMEOUT_SEC
-    title: マーケットプレイスの更新を打ち切る秒数
-    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`claude plugin marketplace update` の上限。最も重い入力（クローンの作り直し）の実測 7.2 秒の 10 倍（2026-12-24。差分のみの更新は約 1 秒。`docs/pr/1017/計測/プラグインの更新の所要時間.log`）'
-    value: '72.0'
-  - name: PLUGIN_UPDATE_TIMEOUT_SEC
-    title: プラグインの更新を打ち切る秒数
-    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`claude plugin update` の上限。最も重い入力の実測 0.56 秒の 10 倍を 6 秒に切り上げた値（同じ計測）'
-    value: '6.0'
-  - name: FETCH_TIMEOUT_SEC
-    title: リポジトリの取得を打ち切る秒数
-    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`git fetch origin develop` の上限。実測 1.94 秒の 10 倍を 20 秒に切り上げた値（同じ計測）。1 回の実行で最大 1 回だけ取得する'
-    value: '20.0'
-  - name: RESTART_TIMEOUT_SEC
-    title: 再起動を打ち切る秒数
-    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
-    usecase: 常駐サーバーの起動と停止
-    summary: 再起動のコマンドの上限。起動を待つ 30 秒と、ユニットの再確認 10 秒を、修復の上限まで 3 回繰り返した 120 秒に、余裕 50% を加えた値
-    value: '180.0'
-  - name: WAIT_SEC
-    title: 応答を待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
-    usecase: 常駐サーバーの起動と停止
-    summary: 確認と切り戻しで、状態の GET へ応答するまで待つ上限（『ensure_server.py』の `START_TIMEOUT_SEC` と同じ）
-    value: '30.0'
   - name: POLL_SEC
     title: 状態を再取得する間隔の秒数
     container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
@@ -51,12 +21,6 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: 再起動の前後で値を比べないユニットの環境変数の名前（起動のたびに値が変わる）
     value: ("MINDSTELLA_LOG_FILE", "PATH")
-  - name: PLUGIN_LIST_TIMEOUT_SEC
-    title: 一覧の取得を打ち切る秒数
-    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`claude plugin list --json` の上限。実測 0.80 秒の 10 倍（同じ計測）。1 回の実行で最大 2 回取得する'
-    value: '8.0'
   - name: RETRY_ATTEMPTS
     title: 通信するコマンドの実行回数
     container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
@@ -69,6 +33,12 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: 再試行の間隔は、この値から 2 倍ずつ増やし、0〜50% のジッターを加える（2〜3 秒・4〜6 秒）
     value: '2.0'
+  - name: TOTAL_TIMEOUT_SEC
+    title: スクリプト 1 回の待ちの上限
+    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`probe`・`restart`・`confirm`・`rollback` の 1 回の実行で、全てのコマンドと確認の待ちに使用する合計の秒数。手順の始めに終了の時刻を決め、各待ちは残り時間を上限にする'
+    value: '200.0'
 data_models:
   - name: ReflectionWork
     title: 反映作業
@@ -175,7 +145,7 @@ functions:
       4. 待ち受けていれば、配信中のワークスペースごとに `snapshot` を呼び、件数と所要時間を出力する（`--dry-run` でも値の取得まで実行する。例外を送出したら `failed`）
       5. `--dry-run` の場合、再起動のコマンドを出力して終える。更新が必要な場合、コマンドのフォルダは `{更新後のフォルダ}` の文字列のまま出力する
       6. 前の状態（前のプラグインのフォルダ・更新後のフォルダ・環境変数のハッシュ・4 で取得した値）を記録のファイルへ書き込む。前の実行の途中で止まった場合（待ち受けていない）と、ユニットのみが異なる場合は、前の実行の記録を維持する（切り戻し先を更新後のフォルダに変えない）
-      7. `{更新後のフォルダ}/bin/mindstella server restart` を、ユニットの環境変数を維持した環境（`ensure_server.restart_environ`）で、`RESTART_TIMEOUT_SEC` まで実行する
+      7. `{更新後のフォルダ}/bin/mindstella server restart` を、ユニットの環境変数を維持した環境（`ensure_server.restart_environ`）で、`TOTAL_TIMEOUT_SEC` の残り時間まで実行する
          - 0 以外・時間切れの場合、`failed` にする
     callees:
       - MOD-1017-1#functions[needs_update]
@@ -242,6 +212,13 @@ functions:
         condition: '更新後のフォルダで待ち受け、ユニットが前のフォルダを指し、前の実行の記録がある。`parametrize`: 環境変数が記録と同じ / 値が異なる'
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
         expected: 0 で `server restart` が 1 回 / 1 で呼ばない。どちらも記録のファイルが変わらない
+      - name: test_restart_when_total_timeout
+        case: 異常
+        summary: 待ちの合計の上限で打ち切る
+        condition: '`TOTAL_TIMEOUT_SEC` を 0.5 にし、`marketplace update` の代わりのコマンドを 5 秒眠らせる'
+        mock: '`claude` の代わりのコマンド（`PATH`）'
+        expected: 2 秒以内に 1 を返却し、`failed` の行に上限の秒数がある。再起動のコマンドは呼ばれない
+        exception: 時間切れ
   - name: confirm
     title: 確認
     kind: 関数
@@ -259,11 +236,11 @@ functions:
       type: int
       description: 終了コード（成功と `skipped` は 0、`failed` は 1）
     process: |-
-      1. 状態の GET へ応答するまで `WAIT_SEC` を上限に待つ
+      1. 状態の GET へ応答するまで `TOTAL_TIMEOUT_SEC` の残り時間を上限に待つ
       2. 状態の `plugin_root` が変更を含み（`needs_update`。commit がローカルに無ければ取得する）、ユニットの `server_root` と同じことを確認する。判定できない場合（`CommitCheckError`）は `failed` にする
       3. 記録のファイルと、今のユニットの環境変数のハッシュを比べる（`IGNORED_ENV_NAMES` を除く）
          - 記録が無い場合（同じ常駐サーバーを再起動するほかの反映作業で、変更が既に有効になっていた場合）、比較を `skipped` と理由の出力にして続ける
-      4. `verify` があれば、記録したワークスペース（記録が無い場合は、状態が示す配信中のワークスペース）ごとに呼ぶ。起動時の移し替えが終わるまで、全体で `WAIT_SEC` を上限に `POLL_SEC` ごとに呼び直す（無くなったワークスペースは飛ばす。例外は、満たさない理由として扱う）
+      4. `verify` があれば、記録したワークスペース（記録が無い場合は、状態が示す配信中のワークスペース）ごとに呼ぶ。起動時の移し替えが終わるまで、全体で `TOTAL_TIMEOUT_SEC` の残り時間を上限に `POLL_SEC` ごとに呼び直す（無くなったワークスペースは飛ばす。例外は、満たさない理由として扱う）
          - どれかを満たさない場合、理由を出力して `failed` にする
     refs:
       - SC-489-20#
@@ -343,7 +320,7 @@ functions:
       type: Path | None
       description: プラグインのフォルダ。行かフォルダが無い・一覧を取得できない場合は `None`
     process: |-
-      1. `claude plugin list --json` を `PLUGIN_LIST_TIMEOUT_SEC` まで実行し、`id` が『launch.py』の `PLUGIN_ID`、`scope` が `PLUGIN_SCOPE` の行を探す
+      1. `claude plugin list --json` を `TOTAL_TIMEOUT_SEC` の残り時間まで実行し、`id` が『launch.py』の `PLUGIN_ID`、`scope` が `PLUGIN_SCOPE` の行を探す
       2. `installPath` がフォルダとしてあれば返却する
     unit_tests:
       - name: test_find_installed_root
@@ -352,6 +329,12 @@ functions:
         condition: '`parametrize`: project・user の順の 2 行 / user の行のみ / project の行のみ / user の行のフォルダが無い / コマンドが 1 で終わる / 時間切れ'
         mock: '`run_command`（monkeypatch）'
         expected: user のフォルダ / user のフォルダ / `None` / `None` / `None` / `None`
+    args:
+      - name: deadline
+        type: float
+        required: true
+        passing: keyword
+        description: 待ちを打ち切る時刻（`time.monotonic` の値）
   - name: needs_update
     title: 更新の要否
     kind: 関数
@@ -376,6 +359,11 @@ functions:
         default: 'False'
         passing: keyword
         description: フォルダの commit がローカルに無い場合に、リポジトリから取得するか
+      - name: deadline
+        type: float
+        required: true
+        passing: keyword
+        description: 待ちを打ち切る時刻（`time.monotonic` の値）
     returns:
       type: bool
       description: 更新が必要なら真
@@ -383,7 +371,7 @@ functions:
       1. `work.folder` の親にある `index.yaml` を追加した commit を、`git log -1 --diff-filter=A --format=%H HEAD -- {パス}` で取得する（squash マージの後の develop では、作業 PR のマージの commit になる）
          - 無い場合（commit していない）、真を返却する
       2. `ensure_server.is_contained` で、フォルダの commit が 1 の commit を含むかを判定する
-         - `CommitCheckError` の場合（フォルダの commit がローカルに無い）、`fetch` が偽なら真を返却する。真なら `git fetch origin develop` を `FETCH_TIMEOUT_SEC` まで、`RETRY_ATTEMPTS` 回を上限に実行して 1 回だけ判定し直し、再び失敗したら、そのまま送出する
+         - `CommitCheckError` の場合（フォルダの commit がローカルに無い）、`fetch` が偽なら真を返却する。真なら `git fetch origin develop` を `TOTAL_TIMEOUT_SEC` の残り時間まで、`RETRY_ATTEMPTS` 回を上限に実行して 1 回だけ判定し直し、再び失敗したら、そのまま送出する
     exceptions:
       - name: CommitCheckError
         condition: '`fetch` が真で、取得し直しても、フォルダの commit を判定できない（呼び出し元が `failed` にする）'
@@ -435,12 +423,17 @@ functions:
         required: true
         passing: positional
         description: 反映作業
+      - name: deadline
+        type: float
+        required: true
+        passing: keyword
+        description: 待ちを打ち切る時刻（`time.monotonic` の値）
     returns:
       type: Path
       description: 更新後のプラグインのフォルダ
     process: |-
-      1. `claude plugin marketplace update mindstella` を `MARKETPLACE_TIMEOUT_SEC` まで、`RETRY_ATTEMPTS` 回を上限に実行する
-      2. `claude plugin update mindstella@mindstella --scope user --yes` を `PLUGIN_UPDATE_TIMEOUT_SEC` まで実行する
+      1. `claude plugin marketplace update mindstella` を `TOTAL_TIMEOUT_SEC` の残り時間まで、`RETRY_ATTEMPTS` 回を上限に実行する
+      2. `claude plugin update mindstella@mindstella --scope user --yes` を `TOTAL_TIMEOUT_SEC` の残り時間まで実行する
       3. `find_installed_root` を取得し直し、`needs_update`（`fetch=True`）が偽なら返却する
          - コマンドが 0 以外・時間切れの場合、フォルダを取得できない場合、変更を含まない場合、判定できない場合（`CommitCheckError`）、`PluginUpdateError` を送出する
     exceptions:
@@ -527,7 +520,7 @@ notes:
   記録のファイル: '`{XDG_STATE_HOME か ~/.local/state}/mindstella/reflection/pr{番号}-{作業名}.json`'
   読み込み: 反映作業のスクリプトは、自分があるリポジトリの `plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加して import する（更新前のプラグインにこのモジュールが無い場合も、更新を始められる）。`snapshot`・`restore`・`verify` が PyYAML を使用する場合は、スクリプトがスキル専用の仮想環境の Python へ切り替えてから import する。再起動は、更新後のプラグインのコマンドで実行する
   前のプラグインのフォルダ: '`claude plugin update` の後も、前のバージョンのフォルダはキャッシュに残る（2026-12-24 に、端末のキャッシュで確認）。切り戻しは、このフォルダを指定して再起動する'
-  待ちの上限: 実行 1 回の上限の合計は、マーケットプレイス 72 + 更新 6 + 一覧 8 × 2 + 取得 20 + 再起動 180 = 294 秒で、スクリプトを起動する tester の待ちの上限 300 秒に収める。残りの 6 秒は、状態の取得（上限 1 秒）・git の判定（実測の最大 0.03 秒）・`snapshot` の余裕にする。`snapshot` は作業ごとに異なるため、`--dry-run` が出力する所要時間で確認する。再起動のコマンドは、ほかの再起動が終わるのを最大 285 秒待つ（『ensure_server.py』の `LOCK_TIMEOUT_SEC`）。`RESTART_TIMEOUT_SEC` を超えた場合は、`failed` にして再実行に任せる
+  待ちの上限: 200 秒は、スクリプトを起動する tester の待ちの上限 300 秒から余裕（内側の 50%）を引いた値。300 秒は AI Monitor のフェーズが定める値で、このリポジトリでは延長できない。コマンドごとの上限は配置しない。1 回目の実行に残り時間の全てを使用でき、再試行は、失敗で早く終わった場合に残り時間の中でのみ実行する。実測は、マーケットプレイスの更新 7.2 秒・プラグインの更新 0.56 秒・一覧 0.80 秒・取得 1.94 秒（2026-12-24）、再起動 5.36 秒と起動 3.02 秒の最大で、合計は 200 秒に収まる。再起動の途中で打ち切った場合も、停止と起動は systemd が続ける。開発時にのみ使用する値のため、設定のキーを持たない
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

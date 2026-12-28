@@ -4,19 +4,6 @@ lead: MindStella のセッションごとに、入力を確定した時刻と、
 visibility: internal
 test_files:
   - tests/unit/scripts/test_response_state.py
-constants:
-  - name: RESPONSE_START_TIMEOUT_SEC
-    title: 応答の始まりを待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
-    usecase: 共通
-    summary: 非機能要件『応答の始まりを待つ上限』。環境変数 `MINDSTELLA_RESPONSE_START_TIMEOUT` で上書きする
-    value: '30.0'
-  - name: INPUT_STALL_TIMEOUT_SEC
-    title: 動いていないと判定するまでの時間
-    container: plugins/mindstella/skills/mindmap/scripts/response_state.py
-    usecase: 共通
-    summary: 非機能要件『動いていないと判定するまでの時間』。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きする
-    value: '70.0'
 enums:
   - name: ResponsePhase
     title: 応答の段階
@@ -97,7 +84,7 @@ classes:
       - name: __init__
         title: 作成
         kind: メソッド
-        summary: 待つ上限と時計を受ける。上限を省いた場合は、環境変数か定数の値を使用する
+        summary: 待つ上限と時計を受ける。上限を省いた場合は、`claude_input.response_start`・`claude_input.stall` の上限を使用する
         args:
           - name: start_timeout
             type: float | None
@@ -123,10 +110,10 @@ classes:
         unit_tests:
           - name: test_response_tracker_timeouts
             case: 正常
-            summary: 環境変数で上書きする
-            condition: '`parametrize`: 環境変数が無い / `MINDSTELLA_INPUT_STALL_TIMEOUT` が `2`'
-            mock: 環境変数
-            expected: '`stall_timeout` が 70 / 2'
+            summary: 省いた場合は、設定された待ちの上限にする
+            condition: '`parametrize`: 既定値 / `wait_limits.configure` で `claude_input.stall` を 2 にする'
+            mock: なし
+            expected: '`stall_timeout` が 90 / 2'
       - name: input_confirmed
         title: 入力の確定を記録する
         kind: メソッド
@@ -257,6 +244,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `ResponseTracker` | responding・応答の途中・待つ・monotonic・tracker | 『sessions.py』の `_wait_last_write`、`session.json` の `responding` | 別に新規作成する。時刻をメモリに持つ既存は無い。`session.json` に時刻を持つと、端末の時計の巻き戻りの影響を受ける |
-    | `RESPONSE_START_TIMEOUT_SEC`・`INPUT_STALL_TIMEOUT_SEC` | TIMEOUT・秒・上限 | 『sessions.py』の `STOP_WAIT_SEC`・`READY_TIMEOUT_SEC` | 別に新規作成する。待つ対象が違う |
+    | `claude_input.response_start` の上限・`claude_input.stall` の上限 | TIMEOUT・秒・上限 | 『sessions.py』の `session.response`・`session.ready` の上限 | 別に新規作成する。待つ対象が違う |
 
     <!-- /table -->

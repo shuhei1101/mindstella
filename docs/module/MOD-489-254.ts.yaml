@@ -33,7 +33,7 @@ stores:
         title: 録音を始める
         kind: メソッド
         is_async: true
-        summary: '`session` が無いときだけ（残っている録音の `restored` も `session` として扱う）、`startRecording` を `onChunk` つきで呼んで録り始め、`beginPersist` で端末に残し始める（null なら `notice` を `not-saved` にして録音は続ける）。`onChunk` ごとに `persist.append` を呼び、`over-limit`・`failed` なら `persist` を null にして `notice` を `not-saved` にする。録り始めたら `session` を `phase: recording` で入れ、1 秒ごとに `elapsed` を進め、`onLevel` で `levels` に `pushLevel` する。続けて `acquireWakeLock` を呼ぶ。`session` があれば何もしない。録り始めたときと、`phase` が `recording` の間に `onChunk` を受けるたびに、途切れの見張り（`VOICE_STALL_MS` のタイマー）を張り直す（補足『録音の途切れ』）'
+        summary: '`session` が無いときだけ（残っている録音の `restored` も `session` として扱う）、`startRecording` を `onChunk` つきで呼んで録り始め、`beginPersist` で端末に残し始める（null なら `notice` を `not-saved` にして録音は続ける）。`onChunk` ごとに `persist.append` を呼び、`over-limit`・`failed` なら `persist` を null にして `notice` を `not-saved` にする。録り始めたら `session` を `phase: recording` で入れ、1 秒ごとに `elapsed` を進め、`onLevel` で `levels` に `pushLevel` する。続けて `acquireWakeLock` を呼ぶ。`session` があれば何もしない。録り始めたときと、`phase` が `recording` の間に `onChunk` を受けるたびに、途切れの見張り（『wait-limits』の `recording_sec` の上限 のタイマー）を張り直す（補足『録音の途切れ』）'
         args:
           - name: input
             type: '{key, destination, view, label, body, selection}'
@@ -421,13 +421,12 @@ notes:
   端末に残す録音: 録音を端末に残すのはモジュール構成『voice-persist』で、このストアは `session.persist` と `session.restored` でそれを持つ。文字起こしへ回した・取り消した・行き先が無くなって捨てた・破棄したときに削除し、文字起こしに失敗した残っている録音は削除しない（シナリオ『音声でコメントする』の `minimal_guarantee`）
   文字起こし中に移ったとき: 入力欄が画面に無い間・裏に回っている間に終わった文字起こしも `finishVoice` の中で、押した終え方のとおり送信・修正・挿入する（`test_finish_voice_when_unmounted`・`test_finish_voice_when_hidden`）。#776 の報告の振る舞いの原因は、実装の工程で再現して特定し、差があればこの設計書を修正する
   録音中の再生: 録音中・一時停止の間は、本文の動画・音声を再生させずに `blockVoicePlayback` で通知する（部品設計『Markdownの本文』の状態 `MediaBlocked`）。通知を閉じるのは state『notice』の購読
-  録音の途切れ: '録音中に `VOICE_STALL_MS` の間 `onChunk` が届かなければ（ほかの再生で `MediaRecorder` が止められた）、内部の関数 `stallVoice` が `recording.collected()` で途切れるまでの音声を `stalledAudio` に取り出し、`recording.cancel()` でマイクを解き、経過の時間を止めて `releaseWakeLock` を呼ぶ。`phase` を `stalled` にし、`persist.update({phase: paused, elapsed})` で端末の録音を残し（読み込み直した後は `restored` で戻る）、`notice` を `stalled`（`key`・`VOICE_TEXT.stalled({label, elapsed: formatElapsed(elapsed)})`）にする。`ticket` を 1 進め、遅れて届いた断片を捨てる。`recording.stop()` は止められた `MediaRecorder` の `stop` イベントを待ち続けるため使用しない（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）'
+  録音の途切れ: '録音中に 『wait-limits』の `recording_sec` の上限 の間 `onChunk` が届かなければ（ほかの再生で `MediaRecorder` が止められた）、内部の関数 `stallVoice` が `recording.collected()` で途切れるまでの音声を `stalledAudio` に取り出し、`recording.cancel()` でマイクを解き、経過の時間を止めて `releaseWakeLock` を呼ぶ。`phase` を `stalled` にし、`persist.update({phase: paused, elapsed})` で端末の録音を残し（読み込み直した後は `restored` で戻る）、`notice` を `stalled`（`key`・`VOICE_TEXT.stalled({label, elapsed: formatElapsed(elapsed)})`）にする。`ticket` を 1 進め、遅れて届いた断片を捨てる。`recording.stop()` は止められた `MediaRecorder` の `stop` イベントを待ち続けるため使用しない（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）'
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `VOICE_STALL_MS` | 途切れ・stall・timeout | `VOICE_CHUNK_MS`（録音を区切る間隔） | 別に新規作成（待つ長さと区切る間隔は別の値） |
     | `session` の `finishing` | 終え方・挙動・finish・action | `finishVoice` の引数 `action`（設定の挙動） | 別途新規作成（設定の挙動は廃止し、押したボタンを文字起こし中の表示のために持つ） |
     | `phase` の `stalled` | restored・paused | `restored`（読み込み直した後に残っている録音） | 別に新規作成（音声を端末からつながずに `stalledAudio` で持ち、通知の文も異なる） |
     | `blockVoicePlayback` | notice・dismissVoiceNotice | `dismissVoiceNotice`（通知を閉じる） | 別に新規作成（通知を閉じるのでなく入れる） |

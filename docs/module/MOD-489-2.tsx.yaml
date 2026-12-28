@@ -145,7 +145,7 @@ components:
       - name: test_preview_shell_when_voice_stalled
         case: 異常
         summary: 録音が途切れたら通知し、「入力欄を開く」でその入力欄を開く
-        condition: '`?tab=tasks&id=T-1` で T-1 のコメントの入力のマイクを押し、偽の録音が断片を出さないまま `VOICE_STALL_MS` 進める。続けてコメントの一覧を開いてから「入力欄を開く」を押す'
+        condition: '`?tab=tasks&id=T-1` で T-1 のコメントの入力のマイクを押し、偽の録音が断片を出さないまま 『wait-limits』の `recording_sec` の上限まで進める。続けてコメントの一覧を開いてから「入力欄を開く」を押す'
         mock: MSW と `vi.stubGlobal` と偽の時計
         expected: トップバーの音声入力中の表示が消え、通知のバーに `VOICE_TEXT.stalled` の文と「入力欄を開く」があり × が無い。押すと URL が `?tab=tasks&id=T-1` になり、T-1 のコメントの入力の「挿入」にフォーカスがあり、通知のバーが残る
       - name: test_preview_shell_when_heading

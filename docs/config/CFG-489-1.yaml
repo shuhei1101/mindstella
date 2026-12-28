@@ -604,7 +604,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: MindStella のセッションの起動・停止・ペインの確認で、tmux のコマンド 1 回の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -619,8 +619,8 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
-    description: ワークスペースの変更の検知とバックアップで、`git` 1 回の終了を待つ上限の秒数
+    default: モジュール構成『wait_limits.py』の既定値
+    description: ワークスペースの変更の検知で、`git` 1 回の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
@@ -628,12 +628,27 @@ settings:
       - IF-540-2#
     introduced:
       pr: 1108
+  - key: workspace.backup.timeout_sec
+    title: ワークスペースのバックアップの Git の上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『wait_limits.py』の既定値
+    description: 記録の移し替えの前のバックアップと復元で、`git` 1 回の終了を待つ上限の秒数。ワークスペースの全てのファイルを処理するため、`workspace.git.timeout_sec` と分ける
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    visibility: user
+    refs:
+      - IF-605-1#
+      - NFR-489-1#requirements[バックアップの Git を待つ上限]
+    introduced:
+      pr: 1108
   - key: session.exit.timeout_sec
     title: Claude Code の終了を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: '`/exit` を入力してから、Claude Code のプロセスが終わるまで待つ上限の秒数。過ぎた場合は SIGTERM を送信する'
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -676,7 +691,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: フォルダの信頼を記録する際に、`.claude.json` のロックの解放を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -718,7 +733,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -732,7 +747,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: project-index へ 1 回要求し、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -862,7 +877,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: mdmark の CLI を動かす前の `node --version` の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -890,7 +905,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: mdmark のバージョンの問い合わせで、npm registry への接続と 1 回の読み取りをそれぞれ待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -904,7 +919,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: 配布物の確認と `export` の取得で、jsDelivr への接続と 1 回の読み取りをそれぞれ待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -919,7 +934,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: SessionStart のフックが書き込みを未読へ戻す際に、ワークスペースのロックの解放を待つ上限の秒数。フックが起動のたびに参照する
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
@@ -1240,7 +1255,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: 記録の組み立てが、mdmark のバージョンの問い合わせの結果を待つ上限の秒数。過ぎた場合は、前に問い合わせたバージョンか `develop` を使用し、問い合わせは続ける
     reload: restart
     allowed: 1〜86,400 の数値。範囲外の扱いは、補足「待ちの上限の範囲」と同じ
@@ -1293,7 +1308,7 @@ notes:
     | 外側の待ち | 内側の待ち | キー |
     | --- | --- | --- |
     | 動いていないと判定する時間 | `claude_input.paste`・`claude_input.enter`・`claude_input.confirm`・`claude_input.response_start` | `claude_input.stall` |
-    | claude-balancer の終了 | `session.exit` と、claude-balancer の利用上限の通知・返却の応答の上限 | `claude_balancer.release` |
+    | claude-balancer の終了 | `session.exit` と、claude-balancer の会話の監視の停止・利用上限の通知・認証切れの通知・返却の上限 | `claude_balancer.release` |
     | 本文の点検の全体 | `mdmark.text_check`・`mdmark.include_check` | `mdmark.commit_check` |
     | 配信のフックの鍵 | `preview.hook` の 2 回分 | なし |
     | 起動スクリプトが待つ、セッションの作成・一覧・再接続の応答 | 『常駐サーバーの状態』の制約「呼び出し元の待つ上限」 | なし |

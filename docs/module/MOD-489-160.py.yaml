@@ -11,12 +11,6 @@ directory: |-
       reset_unread.py                    ワークスペースを探して未読へ戻す（仮想環境の Python で起動）
   ```
 constants:
-  - name: LOCK_WAIT_SEC
-    title: ロックを待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/reset_unread.py
-    usecase: スレッドで話す
-    summary: ワークスペースごとにロックを待つ秒数（インターフェース定義『未読へ戻す』の制約「上限」）
-    value: '2.0'
   - name: LOCK_POLL_SEC
     title: ロックを試す間隔
     container: plugins/mindstella/skills/mindmap/scripts/reset_unread.py
@@ -68,9 +62,9 @@ functions:
       - name: wait_sec
         type: float
         required: false
-        default: LOCK_WAIT_SEC
+        default: None
         passing: keyword
-        description: ロックを待つ上限
+        description: ロックを待つ上限。省いた場合は `unread.lock` の上限
       - name: sleep
         type: Callable[[float], None]
         required: false
@@ -89,7 +83,7 @@ functions:
     process: |-
       1. `records_root(root) / LOCK_FILE` を追記で開き、`fcntl.flock(LOCK_EX | LOCK_NB)` を `LOCK_POLL_SEC` ごとに、`wait_sec` が過ぎるまで試す
          - 開けない（`OSError`）場合、`ロックファイルを開けませんでした: {パス}（{理由}）` を返す
-         - 上限までに取れない場合、ファイルを閉じて `ロックを取れませんでした: {パス}` を返す
+         - 上限までに取れない場合、ファイルを閉じて `ロックを取れませんでした: {パス}（{待った秒数} 秒。設定のキー: unread.lock.timeout_sec）` を返す
       2. 未読へ戻す（`reset_unread`）
          - `SchemaMismatchError`・`WriteFailedError` の場合、そのメッセージ（`lines` があれば改行でつなぐ）を返す
       3. `LOCK_UN` してファイルを閉じる（2 が例外で終わったときも）
@@ -118,7 +112,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/reset_unread.py
     usecase: スレッドで話す
     scope: public
-    summary: フックの標準入力から作業フォルダを読み、見つけたワークスペースを順に未読へ戻す。標準出力には何も書かず、いつも終了コード 0 で終える
+    summary: フックの標準入力から作業フォルダを読み、見つけたワークスペースを順に未読へ戻す。標準出力には何も書かない。ホームの設定の誤りの場合のみ終了コード 1 で終える
     side_effects: 見つけたワークスペースの `threads.yaml` を置き換える。飛ばした理由を標準エラーに書く
     args:
       - name: stdin
@@ -135,13 +129,16 @@ functions:
         description: 理由を書く先
     returns:
       type: int
-      description: 終了コード（いつも 0）
+      description: 終了コード。ホームの設定が誤っている場合は 1、それ以外は 0
     process: |-
       1. 標準入力を JSON として読み、`cwd` を取り出す（`source` は読まない）
          - JSON として読めないか、`cwd` が文字列でない場合、その理由を `stderr` に書いて 0 を返す
-      2. ワークスペースを探し（`find_workspaces`）、順に未読へ戻す（`reset_workspace`）
+      2. ホームの設定から `unread.lock` の値のみを取り出し、検証して設定する（待ちの上限の設定）
+         - `InvalidSettingsError` を捕まえた場合、理由を `stderr` に書いて 1 を返却する
+      3. ワークスペースを探し（`find_workspaces`）、順に未読へ戻す（`reset_workspace`）。`wait_sec` は、`unread.lock` の上限と、起動から `HOOK_TOTAL_SEC` までの残り時間の短い方にする
+         - 残り時間が無い場合、ロックを試さずに `全体の上限の 400 秒を過ぎました` を理由にして飛ばす
          - 理由が返った場合、`[mindstella] 未読へ戻せませんでした: {ワークスペース}: {理由}` を `stderr` に書いて次へ進む
-      3. 0 を返す（`if __name__ == "__main__"` で `sys.exit(main())`）
+      4. 0 を返す（`if __name__ == "__main__"` で `sys.exit(main())`）
     unit_tests:
       - name: test_main
         case: 正常
@@ -161,6 +158,25 @@ functions:
         condition: '`cwd` の直下に、`threads.yaml` が崩れた `a` と既読の書き込みを持つ `b`'
         mock: '`stdin`・`stderr`'
         expected: 0。`b` の書き込みが未読で、`stderr` に `a` のパスを含む 1 行、標準出力が空
+      - name: test_main_when_setting_invalid
+        case: 異常
+        summary: ロックの上限の設定が誤っていれば、戻さずに 1 で終わる
+        condition: '`parametrize`: `unread.lock.timeout_sec` が 9 / ホームの設定が YAML の構文の誤り'
+        mock: '`stdin`・`stderr`・`XDG_CONFIG_HOME`'
+        expected: 1 を返却し、`stderr` に理由があり、書き込みが既読のまま
+        exception: 設定の誤り
+      - name: test_main_when_other_setting_invalid
+        case: 正常
+        summary: ほかのキーの誤りでは止めない
+        condition: '`preview.public_url` が `ftp://x` で、`unread.lock` のキーは無い'
+        mock: '`stdin`・`stderr`・`XDG_CONFIG_HOME`'
+        expected: 0 を返却し、書き込みが未読になる
+      - name: test_main_when_total_limit
+        case: 正常
+        summary: 全体の上限を過ぎたら、残りのワークスペースを飛ばす
+        condition: 2 つのワークスペースのロックを別のファイル記述子で持つ。`HOOK_TOTAL_SEC` を 0.3 にする
+        mock: '`stdin`・`stderr`'
+        expected: 0 を返却し、1 秒以内に終わる。`stderr` に 2 つのワークスペースの理由がある
 notes:
   フックの定義: '`hooks/hooks.json` は `SessionStart` に `matcher` を持たない `command` のフックを置き（モジュール構成『起動』の `ensure_server.py` のフックと並べる）、コマンドをインターフェース定義『未読へ戻す』の制約「起動するコマンド」の文字列にする。スクリプトは起動したファイルのフォルダから `store`・`threads` を読む（モジュール構成『エントリーポイント』の「モジュールの読み込み」と同じ）。`print` を使わず、`logging` も標準エラーへ出す'
 visibility: internal

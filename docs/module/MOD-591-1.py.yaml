@@ -59,6 +59,11 @@ data_models:
         access: 内部 (_)
         default: check_dist_served
         description: 問い合わせたバージョンを jsDelivr が配るかを確認する関数（生成時にキーワードで受ける）
+      - name: running
+        type: threading.Event | None
+        access: 内部 (_)
+        default: None
+        description: 実行中の問い合わせの終了を知らせる合図。無ければ `None`
     methods:
       - name: resolve
         title: ref の解決
@@ -73,17 +78,21 @@ data_models:
             required: true
             passing: positional
             description: 設定の `mdmark.version`（無ければ `None`）
+          - name: wait_for_result
+            type: bool
+            required: false
+            default: 'False'
+            passing: keyword
+            description: 問い合わせの終了まで待つか。『配る書き出し』が真を指定する
         returns:
           type: str
           description: '`v0.16.0` より後のタグならタグから `v` を除いたバージョン、`latest`・`None`・`v0.16.0` 以前のタグなら `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは前に問い合わせたバージョン、無ければ `MDMARK_DEVELOP_TAG`）'
         process: |-
           1. `version` が `None` でも `MDMARK_LATEST` でもなければ、`is_supported_tag(version)` が真なら `tag_to_version(version)` を返す（問い合わせない）
              - 偽（`v0.16.0` 以前のタグ）の場合、標準エラーに受け付けないタグとして develop のバージョンを使用する旨を 1 行（`_logger.warning`。タグを含む）記録し、`MDMARK_LATEST` と同じく 2 へ進む
-          2. ロックを取り、今の `monotonic()` が保持の期限より前なら、保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す
-          3. `fetch()` を呼ぶ
-             - 返ったバージョンが保持しているバージョンと違う場合、`check(バージョン)` で jsDelivr が配るかを確認する（`RefLookupError` は問い合わせられないときと同じく扱う）
-             - 確認できた（か同じバージョン）の場合、バージョンを保持し、期限を今 + `REF_HOLD_SEC` にして返す
-             - `RefLookupError` の場合、標準エラーに理由を 1 行（`_logger.warning`）記録し、期限を今 + `REF_HOLD_SEC` と、`retry_at` があれば今 + (`retry_at` − `wall()`) の遅い方にする。保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す
+          2. ロックを取り、今の `monotonic()` が保持の期限より前なら、保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す。期限を過ぎていて、実行中の問い合わせが無ければ、`daemon` のスレッドで問い合わせ（`_lookup`）を始め、ロックを解放する
+          3. 問い合わせの終了を、`wait_for_result` が真なら終わるまで、偽なら `mdmark.version_wait` の上限まで待つ
+          4. 保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す。終わらずに返す場合、標準エラーに、待った上限を過ぎたことと使用するバージョンを、問い合わせごとに 1 行記録する（`_logger.warning`）
         unit_tests:
           - name: test_resolve_tag
             case: 正常
@@ -127,6 +136,33 @@ data_models:
             condition: '`parametrize`: `resolve("v0.16.0")` / `resolve("v0.13.0")`'
             mock: '`fetch`（`0.15.0-develop.g1bfec6d` を返却する）、`check`、`caplog`'
             expected: '`0.15.0-develop.g1bfec6d` が返り、`fetch` が 1 回呼ばれ、警告の行が指定したタグを含んで 1 行ある'
+          - name: test_resolve_when_slow
+            case: 正常
+            summary: 問い合わせが終わらなければ待たずに返し、終わった後は新しいバージョンを返す
+            condition: '`mdmark.version_wait` の上限を 0.05 秒にし、`fetch` が合図まで戻らない状態で `resolve("latest")` を 2 回呼ぶ。合図の後にもう一度呼ぶ'
+            mock: '`fetch`・`caplog`'
+            expected: 初めの 2 回は `develop` で、`fetch` は 1 回のみ。合図の後は問い合わせたバージョン
+          - name: test_resolve_when_waiting_for_result
+            case: 正常
+            summary: 終了まで待つ指定では、上限を過ぎても待つ
+            condition: '`mdmark.version_wait` の上限を 0.05 秒、`fetch` の所要時間を 0.2 秒にし、`wait_for_result=True` で呼ぶ'
+            mock: '`fetch`'
+            expected: 問い合わせたバージョンが返る
+      - name: _lookup
+        title: 問い合わせの実行
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+        usecase: プレビューを開く
+        scope: internal
+        summary: 別のスレッドで問い合わせと確認をし、結果と保持の期限を記録する（単体テストは `resolve` が持つ）
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `fetch()` を呼ぶ。返ったバージョンが保持しているバージョンと違う場合、`check(バージョン)` で jsDelivr が配るかを確認する
+          2. ロックを取り、結果を記録する。最後に、待っている呼び出しへ終了を知らせる（例外の場合も知らせる）
+             - 確認できた（か同じバージョン）の場合、バージョンを保持し、期限を今 + `REF_HOLD_SEC` にする
+             - `RefLookupError` の場合、標準エラーに理由を 1 行（`_logger.warning`）記録し、期限を今 + `REF_HOLD_SEC` と、`retry_at` があれば今 + (`retry_at` − `wall()`) の遅い方にする
 constants:
   - name: NPM_REGISTRY_BASE_URL
     title: npm registry の基点
@@ -177,40 +213,12 @@ constants:
     summary: 問い合わせたバージョンと、問い合わせられなかったことを保持し、その間は問い合わせない秒数
     value: '150'
     reason: 『プレビューの配信』の制約「mdmark の ref の解決」（npm registry の上限が非公開のため、GitHub の API に問い合わせていたときの値を保ち、develop の新規のビルドを読むまでの遅れを変えない）
-  - name: CONNECT_TIMEOUT_SEC
-    title: 接続を待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
-    usecase: プレビューを開く
-    summary: 1 回の問い合わせで接続を待つ秒数
-    value: '1'
-    reason: 『プレビューの配信』の制約「mdmark の ref の解決」の導出（npm registry を 1,000 回測った接続の p99.9 が 0.056 秒 + 余裕 50% を秒に切り上げ）
-  - name: READ_TIMEOUT_SEC
-    title: 読み取りを待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
-    usecase: プレビューを開く
-    summary: 接続した後、応答を読み終えるまでの 1 回の読み取りを待つ秒数
-    value: '1'
-    reason: 『プレビューの配信』の制約「mdmark の ref の解決」の導出（同じ 1,000 回の読み取りの p99.9 が 0.091 秒 + 余裕 50% を秒に切り上げ）
   - name: JSDELIVR_BASE_URL
     title: jsDelivr の基点
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
     usecase: プレビューを開く
     summary: 問い合わせたバージョンの配布物を jsDelivr が配るかを確認する基点の URL。結合テストは `sitecustomize` で偽のサーバーに差し替える（確認するたびにこの定数を参照する）
     value: '"https://cdn.jsdelivr.net"'
-  - name: DIST_CONNECT_TIMEOUT_SEC
-    title: jsDelivr の確認で接続を待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
-    usecase: プレビューを開く
-    summary: jsDelivr が配布物を配るかの 1 回の確認で、接続を待つ秒数
-    value: '1'
-    reason: '『プレビューの配信』の制約「mdmark の ref の解決」の導出（`Range: bytes=0-0` の GET を 1,000 回測った接続の p99.9 が 0.038 秒 + 余裕 50% を秒に切り上げ）'
-  - name: DIST_READ_TIMEOUT_SEC
-    title: jsDelivr の確認で読み取りを待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
-    usecase: プレビューを開く
-    summary: 接続した後、応答の頭を読み終えるまでの 1 回の読み取りを待つ秒数
-    value: '2'
-    reason: 『プレビューの配信』の制約「mdmark の ref の解決」の導出（同じ 1,000 回の読み取りの p99.9 が 1.30 秒 + 余裕 50%）
   - name: SUPPORTED_TAG_AFTER
     title: 受け付けるタグの下限
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
@@ -230,8 +238,8 @@ functions:
       type: str
       description: 完全なバージョン（例 `0.15.0-develop.f303255`）
     process: |-
-      1. `NPM_REGISTRY_BASE_URL` を分け、スキームが `https` なら `http.client.HTTPSConnection`、`http` なら `HTTPConnection` を `timeout=CONNECT_TIMEOUT_SEC` で作って接続する
-      2. 接続したソケットの待ちを `READ_TIMEOUT_SEC` にして、`Accept: application/vnd.npm.install-v1+json`・`User-Agent: mindstella` で `GET /{MDMARK_NPM_PACKAGE}` する
+      1. `NPM_REGISTRY_BASE_URL` を分け、スキームが `https` なら `http.client.HTTPSConnection`、`http` なら `HTTPConnection` を `npm_registry.request` の上限を `timeout` に指定して作って接続する
+      2. 接続したソケットの待ちを `npm_registry.request` の上限にして、`Accept: application/vnd.npm.install-v1+json`・`User-Agent: mindstella` で `GET /{MDMARK_NPM_PACKAGE}` する
       3. 応答が 200 で、本文を JSON として読み、`dist-tags.{MDMARK_DEVELOP_TAG}` の文字列が `NPM_VERSION` に合えば返す
          - 429 の場合、`Retry-After`（秒）があれば今の時刻 + その秒を `retry_at` にして `RefLookupError` を送出する
          - それ以外のステータス・JSON でない本文・`dist-tags.{MDMARK_DEVELOP_TAG}` が無いか形式に合わない場合、`RefLookupError`（`retry_at` は `None`）を送出する
@@ -354,6 +362,23 @@ functions:
         condition: '`fetch_develop_version` を `monkeypatch` で呼ばれた数を数える関数にし、モジュールの解決器を空にしてから `resolve_ref("latest")` を 2 回呼ぶ'
         mock: '`fetch_develop_version`'
         expected: '`fetch_develop_version` は 1 回だけ呼ばれる'
+  - name: resolve_ref_for_export
+    title: 書き出しの ref の解決
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+    usecase: 配る書き出し
+    scope: public
+    summary: '`resolve_ref` と同じ解決器で、問い合わせの終了まで待って ref を返却する（単体テストは `MdmarkRefResolver.resolve` が持つ）'
+    args:
+      - name: version
+        type: str | None
+        required: true
+        passing: positional
+        description: 設定の `mdmark.version`
+    returns:
+      type: str
+      description: '`resolve` の結果'
+    process: 1. 解決器の `resolve(version, wait_for_result=True)` を呼ぶ
   - name: check_dist_served
     title: jsDelivr が配布物を配るかの確認
     kind: 関数
@@ -371,7 +396,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. `JSDELIVR_BASE_URL` を分け、接続を `DIST_CONNECT_TIMEOUT_SEC`、読み取りを `DIST_READ_TIMEOUT_SEC` まで待って、`Range: bytes=0-0`・`User-Agent: mindstella` で GET する（応答の頭だけを読み、本文は読まない）
+      1. `JSDELIVR_BASE_URL` を分け、接続を `jsdelivr.request` の上限、読み取りを `jsdelivr.request` の上限まで待って、`Range: bytes=0-0`・`User-Agent: mindstella` で GET する（応答の頭だけを読み、本文は読まない）
       2. 200 か 206 なら返す
          - それ以外のステータスの場合、`RefLookupError`（`retry_at` は `None`、理由は `jsDelivr が配らない: HTTP {ステータス}`）を送出する
       3. 接続・読み取りの `OSError` と `http.client.HTTPException` は `RefLookupError`（`retry_at` は `None`）にして送出する。接続は必ず閉じる

@@ -74,22 +74,6 @@ constants:
     value: '24'
     refs:
       - NFR-489-1#
-  - name: NODE_VERSION_TIMEOUT_SEC
-    title: Node.js の確認を待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
-    usecase: 記録の追加と更新
-    summary: '`node --version` の上限。`check --text` の 1 回より短い処理のため、非機能要件『本文 1 件の点検を待つ上限』と同じ値にする'
-    value: '2'
-    refs:
-      - NFR-489-1#
-  - name: INSTALL_TIMEOUT_SEC
-    title: 取得を待つ秒数
-    container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
-    usecase: 記録の追加と更新
-    summary: 非機能要件『mdmark の CLI の取得を待つ上限』の値
-    value: '30'
-    refs:
-      - NFR-489-1#
   - name: UNUSED_VERSION_SEC
     title: 使用していないバージョンを残す秒数
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_cli.py
@@ -218,7 +202,7 @@ functions:
       description: 何も返却しない
     process: |-
       1. `target` と同じ親に、呼び出しごとの一時のフォルダを作る（`tempfile.mkdtemp`）
-      2. 一時のフォルダで `npm install --prefix {一時のフォルダ} --ignore-scripts --no-audit --no-fund -- {MDMARK_NPM_PACKAGE}@{version}` を、上限 `INSTALL_TIMEOUT_SEC` 秒で呼ぶ
+      2. 一時のフォルダで `npm install --prefix {一時のフォルダ} --ignore-scripts --no-audit --no-fund -- {MDMARK_NPM_PACKAGE}@{version}` を、`mdmark.install` の上限の秒数で呼ぶ
          - 終了コードが 0 でない・時間切れ・mdmark の `package.json` が無い・CLI を宣言するが本体が無い場合、`CliFailedError` を送出する
       3. 一時のフォルダを `target` へ改名する
          - `target` が既にある場合、ほかの呼び出しが取得したものを使用する
@@ -233,7 +217,7 @@ functions:
         summary: バージョンを固定し、スクリプトを実行せずに取得する
         condition: '`0.17.3` を取得する'
         mock: '`run`（一時のフォルダに CLI の本体と `package.json` を配置する）'
-        expected: 引数に `--ignore-scripts` があり、`--` の後ろが `@shuhei_nishikawa/mdmark@0.17.3` のみで、`timeout` が `INSTALL_TIMEOUT_SEC`。`mdmark-cli/` に `0.17.3/` のみがある
+        expected: 引数に `--ignore-scripts` があり、`--` の後ろが `@shuhei_nishikawa/mdmark@0.17.3` のみで、`timeout` が `mdmark.install` の上限。`mdmark-cli/` に `0.17.3/` のみがある
       - name: test_install_when_target_exists
         case: 正常
         summary: 取得の間に配置されたフォルダを使用する
