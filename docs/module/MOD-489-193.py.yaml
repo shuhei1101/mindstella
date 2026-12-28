@@ -365,7 +365,7 @@ functions:
         condition: '環境変数の自身のセッションを対象にする（最後の条件のみ、ワークスペースを指定する）。`parametrize`: POST の応答の `result` が `failed` / `unconfirmed` / 409 と `detail` / 404 で本文が無い / POST が `TimeoutError` / POST が `http.client.IncompleteRead` / GET の `sessions` が空'
         mock: '`request`'
         expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、順に `line` と `hint` / `hint` / `detail` / `mindstella server restart` / 入力済みかを確認できない旨 / 同じ / セッションが無い旨がある'
-      - name: test_run_reconnect_mcp_when_target_missing
+      - name: test_run_reconnect_mcp_when_no_target
         case: 異常
         summary: 対象が無ければ 2
         condition: '`argv` が空で、`MINDSTELLA_WORKSPACE`・`MINDSTELLA_SESSION` のどちらかが無い'
@@ -431,6 +431,11 @@ functions:
         required: true
         passing: positional
         description: MindStella の API を呼ぶ関数
+      - name: timeout
+        type: float
+        required: true
+        passing: positional
+        description: 応答を待つ上限の秒数（`_request_limits` の `list`）
     returns:
       type: str
       description: MindStella のセッションの ID

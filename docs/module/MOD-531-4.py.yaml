@@ -272,6 +272,12 @@ functions:
         condition: '`parametrize`: `balancer_url` が `http://127.0.0.1:8780` / `None`'
         mock: なし
         expected: '`CLAUDE_BALANCER_URL: http://127.0.0.1:8780` がある / `CLAUDE_BALANCER_URL` が無い'
+      - name: test_build_env_waits
+        case: 正常
+        summary: フックの待ちの上限と、終了を待つ上限の 3 分の 2 を渡す
+        condition: '`hook.resume` が 20 秒、`session.exit` が 60 秒'
+        mock: なし
+        expected: '`MINDSTELLA_HOOK_POST_TIMEOUT: 10`・`MINDSTELLA_HOOK_RESUME_TIMEOUT: 20`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT: 10`・`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: 40000` がある'
       - name: test_build_env_venv
         case: 正常
         summary: 仮想環境のフォルダを指定する

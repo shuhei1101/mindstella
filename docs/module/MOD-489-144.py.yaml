@@ -957,12 +957,6 @@ functions:
         default: subprocess.run
         passing: injected
         description: コマンドを呼ぶ関数
-      - name: timeout
-        type: float
-        required: false
-        default: None
-        passing: keyword
-        description: 待つ上限の秒数。省いた場合は `claude_input.enter` の上限
     returns:
       type: str | None
       description: 成功なら `None`、失敗なら理由。時間内に終わらない場合は `TIMEOUT_REASON`（送信された可能性がある）

@@ -21,6 +21,10 @@ classes:
     summary: 起動した常駐サーバーが、終わらないまま `MINDSTELLA_SERVER_START_TIMEOUT` の秒数以内に `GET /_admin/status` へ応答しない。`main` が `server.log` を参照する案内を出す（プロセスは止めない）
     kind: クラス
     inherits: Exception
+    properties:
+      - name: is_cut_short
+        type: bool
+        description: '`MINDSTELLA_SERVER_START_TIMEOUT` より先に来た全体の上限（`deadline`）で打ち切ったか。`main` が、全体の上限を過ぎた案内を出すかの判定に使用する'
   - name: CommitCheckError
     title: commit を含むかを判定できない
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -769,7 +773,7 @@ functions:
          - `process.poll()` が終了コードを返した場合、`fetch(port)` をもう 1 回呼び、状態が返ればそれを返す（同時に起動した別の `ensure_server.py` の常駐サーバーが先に待ち受けた）。状態が返らず、`127.0.0.1` のそのポートへつながれば `PortInUseError(port)`、つながらなければ `START_LOG_NAME` のファイルの行の後に記録のファイルの `log_offset` より後ろの行を並べ、末尾 `LOG_TAIL_LINES` 行を持った `ServerExitedError` を送出する
          - `fetch(port)` が状態を返せば、それを返す
          - `START_POLL_SEC` 待つ
-      2. 上限を過ぎたら `ServerStartTimeoutError` を送出する
+      2. 上限を過ぎたら `ServerStartTimeoutError` を送出する。`deadline` を上限にした場合は、`is_cut_short` を `True` にする
     exceptions:
       - name: PortInUseError
         condition: プロセスが終わり、`fetch` が状態を返さず、ポートに別のプロセスがつながる
