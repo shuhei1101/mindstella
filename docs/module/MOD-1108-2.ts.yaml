@@ -120,6 +120,7 @@ functions:
       description: 登録を解除する関数
     process: 1. 登録に加え、解除する関数を返却する
 notes:
+  値の配置先: サーバーから受けた値だが、使用するのは描画の外で動くタイマー（『libraries』・『body-links』・『thread-ids』・『voice-store』）のため、TanStack Query の結果を hook で参照できない。『libraries』の `setMdmarkSettings` と同じく、記録を受けた時点でモジュールの変数へ設定する。画面の表示には使用しないため、値の変更で再描画しない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
