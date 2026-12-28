@@ -45,7 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:53:43.678701+00:00'
   - process: データ設計
-    status: todo
+    status: done
+    note: CFG-489-1（待ちの上限のキーと環境変数）。ER 図・状態遷移・データフローの変更は無い
+    updated_by: planner
+    updated_at: '2026-12-28T04:59:01.460924+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
