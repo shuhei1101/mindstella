@@ -104,7 +104,8 @@ flows:
         API-->>クライアント: 202 stopping
         API->>CC: /exit を貼る
         CC->>HK: SessionEnd
-        HK->>HK: status: stopped
+        HK->>HK: status は stopping のまま
+        API->>API: ペインを閉じてから status: stopped
       ```
     expected:
       - 応答が 202 で、受け付けた直後の状態の `close_pending` が真

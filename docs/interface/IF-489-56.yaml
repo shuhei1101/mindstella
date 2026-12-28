@@ -676,6 +676,34 @@ flows:
       - 終了コードが 2 で、標準エラーにワークスペースを指定する案内がある
       - 偽の `claude` と偽の `systemctl` が起動されていない
     test: test_error_when_reconnect_mcp_target_missing
+  - name: 異常系（MindStella のセッションが停止の途中・SessionStartError）
+    summary: 停止の途中の MindStella のセッションにはつながず、理由と画面の URL を示して止まる
+    setup:
+      - name: Mock
+        description: 正常系と同じ。ただし、偽の `claude` は `/exit` が貼られたら SessionEnd を呼び、3 秒後にプロセスを終える
+      - name: 仮想環境
+        description: 正常系と同じ
+      - name: tmux
+        description: 正常系と同じ。同じフォルダ `家計簿アプリ` で起動した MindStella のセッションの停止を依頼し、SessionEnd が届いた後に呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as bin/mindstella
+        participant API as MindStella の API
+
+        クライアント->>IF: mindstella 家計簿アプリ
+        IF->>API: POST /workspaces
+        API-->>IF: already_open
+        IF->>API: POST /workspaces/{id}/sessions
+        API-->>IF: 409 stage: stopping
+        IF-->>クライアント: エラーと画面の URL、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準エラーに `detail` の文と画面の URL がある
+      - 標準出力に、ペインとつなぐコマンドが無い
+    test: test_error_when_session_stopping
 lead: 依存を確かめ、mindstella の常駐サーバーが落ちていれば起動してから、MindStella の API でワークスペースと MindStella のセッションを作り、そのペインへつなぐ。`server` のサブコマンドで常駐サーバーの状態を確かめ・止め・再起動し、前提の変更を含むコードで動いているかを判定する。
 idempotent: false
 side_effects: 常駐サーバーが落ちていれば起動する（『常駐サーバーの起動の確認』）。『ワークスペースの作成』と『MindStella のセッションの作成』を呼ぶ（ワークスペースの記録・状態のフォルダ・配信元の行・tmux のセッションはそれらが書く）。`server stop`・`server restart` は常駐サーバーを止める・再起動する。`session reconnect-mcp` は、常駐サーバーが落ちていれば起動し、『MindStella のセッションの MCP の再接続』を呼ぶ

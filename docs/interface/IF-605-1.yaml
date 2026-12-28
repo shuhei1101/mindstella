@@ -64,8 +64,8 @@ constraints:
     constraint: グローバルの設定のファイルのワークスペースの行のうち `config` の末尾が `/.mindstella/dev-docs.yaml` の行は、全てのワークスペースの配り始めの後に、フォルダに `.mindstella/project-index.yaml` があり `.mindstella/dev-docs.yaml` が無い場合のみ、`PATCH /settings/sources/{id}` に `expectedVersion`（取得した `version`）と `source.config`（`{フォルダ}/.mindstella/project-index.yaml`）のみを送信する。409 なら 1 回のみ `version` を再取得して再送信する。`PATCH` は 1 件ずつ送信する。それでも通らない場合と失敗した場合は制約「project-index への書き込みの再試行」に従い、再試行しない失敗は、イベント名 `mindstella.startup.source_retarget_failed` でワークスペースの ID と理由を 1 行記録し、次の行へ進む。どちらのファイルも無い場合と `.mindstella/dev-docs.yaml` が残る場合（移し替えに失敗した）は書き換えない
     notes: v0.14.0 の手順 `rename_source_config` は配信の設定のファイルのみを改名し、端末の設定の行は呼ぶ側が付け替える（『記録の形式の移行』）。起動時は『ワークスペースの作成』を通らないため、ここで付け替える
   - item: 残った停止・再起動の途中の記録
-    constraint: 待ち受けを始める前で、停止・再起動のスレッドが 1 つも無いため、`status` が `stopping`・`restarting` の記録は、全て前の常駐サーバーの終了で残ったものとして扱う。『MindStella のセッションの一覧』の「落ちたかの判定」で判定し、ペインのコマンドが終わっている（tmux の `#{pane_dead}` が `1`）ときも落ちているとみなす。落ちていなければ `running`、落ちていれば `crashed` にして `responding` を偽にする。tmux の応答が時間切れになって判定できないときは `running` にする（落ちていれば『落ちたことの見回り』が `crashed` にする）。どちらも `restart_reason` を `null` にし、`close_pending`・`claude_session_id`・`specified_account`・`last_error` は変えない。`crashed` にしたときは、`stopping` からは『停止の通知』を `stop_failed` で、`restarting` からは `restart_reason` が `api` のときだけ `restart_failed` で呼ぶ。停止・再起動の処理は再開しない。1 件の失敗は記録し、残りのワークスペースの照合を続ける
-    notes: '`remain-on-exit` は起動の登録が済むまで有効なため、登録の前に終わった Claude Code のペインが残る。記録の `pid` も空のため、ペインの有無だけでは落ちたことが分からない'
+    constraint: 待ち受けを始める前で、停止・再起動のスレッドが 1 つも無いため、`status` が `stopping`・`restarting` の記録は、全て前の常駐サーバーの終了で残ったものとして扱う。『MindStella のセッションの一覧』の「落ちたかの判定」で判定し、ペインのコマンドが終わっている（tmux の `#{pane_dead}` が `1`）ときも落ちているとみなす。落ちていなければ `running`、落ちていれば `crashed` にして `responding` を偽にする。tmux の応答が時間切れになって判定できないときは `running` にする（落ちていれば『落ちたことの見回り』が `crashed` にする）。どちらも `restart_reason` を `null` にし、`close_pending`・`claude_session_id`・`specified_account`・`last_error` は変えない。`crashed` にしたときは、`stopping` からは『停止の通知』を `stop_failed` で、`restarting` からは `restart_reason` によらず `restart_failed` で呼ぶ。`running` にしたときは、ペインの `remain-on-exit` を `off` にする（失敗しても `running` のまま続ける）。停止・再起動の処理は再開しない。1 件の失敗は記録し、残りのワークスペースの照合を続ける
+    notes: '`remain-on-exit` は起動の登録が済むまで有効なため、登録の前に終わった Claude Code のペインが残る。記録の `pid` も空のため、ペインの有無だけでは落ちたことが分からない。`off` に戻すのは、照合の後に Claude Code が終わったことを、ペインが閉じたことで見回りが検知するため。利用上限・しきい値の通知は止め終えた後に送信するため、その前に終了すると送信されていない。送信済みかは記録に無いので契機によらず送信し、送信済みのときは 2 件になる'
 flows:
   - name: 正常系
     summary: ID の一覧がある状態で、ペインが無い running の MindStella のセッションを crashed にし、通知を 1 件送信する
@@ -743,7 +743,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`workspaces.yaml` の `ids` が A〜E。A は `stopping`・`close_pending` が真で、テストが起動したペインとその子プロセスを指す。B は `stopping` でペインが無い。C は `restarting`・`restart_reason` が `api` でペインが無い。D は `restarting`・`restart_reason` が `rate_limit` でペインが無い。E は `restarting`・`restart_reason` が `rate_limit` で `pid` が空で、コマンドが終わったペイン（`remain-on-exit` が `on`）を指す'
+        description: '`workspaces.yaml` の `ids` が A〜E。A は `stopping`・`close_pending` が真で、テストが起動したペイン（`remain-on-exit` が `on`）とその子プロセスを指す。B は `stopping` でペインが無い。C は `restarting`・`restart_reason` が `api` でペインが無い。D は `restarting`・`restart_reason` が `rate_limit` でペインが無い。E は `restarting`・`restart_reason` が `rate_limit` で `pid` が空で、コマンドが終わったペイン（`remain-on-exit` が `on`）を指す'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -756,13 +756,14 @@ flows:
         IF-->>ST: A〜E の session.json
         IF->>ST: A を running に書き換える
         IF->>ST: B・C・D・E を crashed に書き換える
-        IF->>DC: B の stop_failed・C の restart_failed
+        IF->>DC: B の stop_failed・C・D・E の restart_failed
         IF-->>クライアント: 待ち受けを始める
       ```
     expected:
       - 待ち受けを始めたときには、A の `status` が `running` で `close_pending` が真、B・C・D・E の `status` が `crashed`
       - C・D・E の `restart_reason` が `null` で、`claude_session_id` が起動の前と同じ
-      - Webhook の Mock が、B の停止処理の失敗と C の再起動の失敗の 2 件のみを受けている
+      - Webhook の Mock が、B の停止処理の失敗と C・D・E の再起動の失敗の 4 件のみを受けている
+      - A のペインの `remain-on-exit` が `off`
     test: test_normal_when_stopping_or_restarting_remains
 callers:
   - SC-605-1#
