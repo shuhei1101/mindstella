@@ -32,6 +32,7 @@ import preview_hooks
 import serve
 import state
 import store
+import wait_limits
 from build_gate import BuildGate
 from claude_input import InputTargets
 from errors import (
@@ -77,7 +78,7 @@ if TYPE_CHECKING:
 PORT = 5000
 
 # 接続や応答を待つ上限秒数
-HTTP_TIMEOUT_SEC = 10
+HTTP_TIMEOUT_SEC = 60
 
 # 重ねた呼び出しが待ち始めるまで置く秒数
 OVERLAP_WAIT_SEC = 0.2
@@ -367,7 +368,7 @@ def test_start_when_hook_lock_held(
     """確認とフックの鍵を取れなければ配らず、待つ間もほかのワークスペースの URL を返却する（異常系）。"""
     # 準備
     calls = _record_hook_calls(monkeypatch)
-    monkeypatch.setattr(preview_hooks, "REGISTRATION_WAIT_SEC", 0.5)
+    monkeypatch.setattr(wait_limits, "registration_wait_sec", lambda: 0.5)
     registry = make_registry(serve.ExternalAccess(start_hook=("hook",)))
     other = make_workspace(make_item("D-1"), name="other")
     root = make_workspace(make_item("D-1"), name="first")
@@ -409,7 +410,7 @@ def test_start_when_failed_releases_hook_lock(
     """配れなかったときは確認とフックの鍵を放す（異常系）。"""
     # 準備
     _record_hook_calls(monkeypatch)
-    monkeypatch.setattr(preview_hooks, "REGISTRATION_WAIT_SEC", 0.1)
+    monkeypatch.setattr(wait_limits, "registration_wait_sec", lambda: 0.1)
     registry = make_registry(serve.ExternalAccess(start_hook=("hook",)))
     root = make_workspace(settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}})
     # 実行
@@ -4381,8 +4382,7 @@ def test_stop_all_when_hooks_skipped(
     def fake_wait_hooks(
         hooks: list[tuple[subprocess.Popen[bytes] | None, preview_hooks.HookTarget]],
         *,
-        timeout: float = preview_hooks.HOOK_TIMEOUT_SEC,
-        send_timeout: float = 0.0,
+        stop_deadline: float | None = None,
     ) -> None:
         """待ったフックを記録する。"""
         waited.append(list(hooks))

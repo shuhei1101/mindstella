@@ -11,6 +11,7 @@ import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from wait_helpers import set_env_waits
 
 import ensure_server
 import temp_server
@@ -207,7 +208,7 @@ def test_start_temp_server_when_exited(tmp_path: Path) -> None:
 def test_start_temp_server_when_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """上限まで応答しなければ止めて送出する（異常系）。"""
     # 準備
-    monkeypatch.setattr(ensure_server, "START_TIMEOUT_SEC", 0.5)
+    set_env_waits(monkeypatch, {"MINDSTELLA_SERVER_START_TIMEOUT": 0.5})
     script = _write_script(tmp_path / "scripts", "server.py", SLEEPING_SCRIPT)
     pid_file = tmp_path / "pid.txt"
     environ = {"PATH": os.environ["PATH"], PID_FILE_ENV: str(pid_file)}

@@ -185,7 +185,7 @@ def test_reconnect_mcp(tmp_path: Path) -> None:
     time = _Time()
     # 実行
     result = mcp_reconnect.reconnect_mcp(
-        WORKSPACE, SESSION, _context(tmp_path, tmux), environ={}, run=run, clock=time.clock, sleep=time.sleep
+        WORKSPACE, SESSION, _context(tmp_path, tmux), run=run, clock=time.clock, sleep=time.sleep
     )
     # 検証
     assert result == {
@@ -218,7 +218,6 @@ def test_reconnect_mcp_when_result_needs_hint(tmp_path: Path, notice: str, expec
         WORKSPACE,
         SESSION,
         _context(tmp_path, tmux),
-        environ={"MINDSTELLA_MCP_RECONNECT_TIMEOUT": "2"},
         run=run,
         clock=time.clock,
         sleep=time.sleep,
@@ -240,7 +239,7 @@ def test_reconnect_mcp_when_previous_notice_shown(tmp_path: Path) -> None:
     time = _Time(on_sleep=lambda: held.append(ctx.input_targets.pane_lock(SOCKET, PANE).locked()))
     # 実行
     result = mcp_reconnect.reconnect_mcp(
-        WORKSPACE, SESSION, ctx, environ={}, run=run, clock=time.clock, sleep=time.sleep
+        WORKSPACE, SESSION, ctx, run=run, clock=time.clock, sleep=time.sleep
     )
     # 検証
     assert (result["result"], result["reconnected"], result["total"]) == ("failed", 0, 1)
@@ -257,7 +256,7 @@ def test_reconnect_mcp_when_previous_notice_remains(tmp_path: Path) -> None:
     # 実行
     with pytest.raises(ApiError, match="通知が消えない") as raised:
         mcp_reconnect.reconnect_mcp(
-            WORKSPACE, SESSION, ctx, environ={}, run=run, clock=time.clock, sleep=time.sleep
+            WORKSPACE, SESSION, ctx, run=run, clock=time.clock, sleep=time.sleep
         )
     # 検証
     assert (raised.value.status, raised.value.stage) == (409, "screen")
@@ -274,7 +273,7 @@ def test_reconnect_mcp_when_reconnecting(tmp_path: Path) -> None:
     lock = ctx.input_targets.reconnect_lock(SOCKET, PANE)
     # 実行
     with lock, pytest.raises(ApiError, match="再接続の途中") as raised:
-        mcp_reconnect.reconnect_mcp(WORKSPACE, SESSION, ctx, environ={}, run=run)
+        mcp_reconnect.reconnect_mcp(WORKSPACE, SESSION, ctx, run=run)
     # 検証
     assert (raised.value.status, raised.value.stage) == (409, "reconnecting")
     assert tmux.calls == []
@@ -308,7 +307,7 @@ def test_reconnect_mcp_when_failure_logged(
     # 実行
     with pytest.raises(ApiError) as raised:
         mcp_reconnect.reconnect_mcp(
-            WORKSPACE, SESSION, ctx, environ={}, run=_Run(outcomes=outcomes), clock=time.clock, sleep=time.sleep
+            WORKSPACE, SESSION, ctx, run=_Run(outcomes=outcomes), clock=time.clock, sleep=time.sleep
         )
     # 検証
     records = [record for record in caplog.records if record.getMessage() == "mindstella.mcp_reconnect.failed"]

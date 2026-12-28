@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Literal, cast, override
 import pytest
 import yaml
 from context_fixtures import UnusedPreviews
+from wait_helpers import set_waits
 
 import claude_input
 import commands
@@ -32,6 +33,7 @@ import resume
 import sessions
 import state
 import threads
+import wait_limits
 from claude_input import InputTargets
 from claude_screen import PaneScreen
 from errors import ApiError, WriteFailedError
@@ -809,7 +811,7 @@ def test_create_session_not_ready(
     ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """上限までに登録が入らなければ 504 で、ペインを閉じる。"""
-    monkeypatch.setenv("MINDSTELLA_SESSION_READY_TIMEOUT", "1")
+    set_waits(monkeypatch, {"session.ready": 1.0})
     with pytest.raises(ApiError) as caught:
         sessions.create_session(WORKSPACE_ID, None, ctx)
     assert (caught.value.status, caught.value.stage) == (504, "ready")
@@ -1830,7 +1832,7 @@ def test_restart_session_when_exec_slow(
     names = [call[0] for call in ctx.tmux.calls]
     kill = names.index("kill-session")
     assert kill < names.index("new-session")
-    assert clock.now >= sessions.EXEC_EXIT_WAIT_SEC
+    assert clock.now >= wait_limits.sec("claude_balancer.release")
     slow = [record for record in caplog.records if "exec が終わらない" in record.getMessage()]
     assert [record.levelname for record in slow] == ["WARNING"]
 
@@ -1985,9 +1987,9 @@ def test_start_crash_watch(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
     stop = threading.Event()
     # 実行
     thread = sessions.start_crash_watch(ctx, stop)
-    assert twice.wait(5)
+    assert twice.wait(10)
     stop.set()
-    thread.join(5)
+    thread.join(10)
     # 検証
     assert len(calls) >= 2
     assert not thread.is_alive()
@@ -2023,6 +2025,19 @@ def test_build_env_venv(options: dict[str, str], expected: str) -> None:
     env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True, **options)
     # 検証
     assert env["MINDSTELLA_VENV"] == expected
+
+
+def test_build_env_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """フックの待ちの上限と、終了を待つ上限の 3 分の 2 を引き渡す（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"hook.resume": 20.0, "session.exit": 60.0})
+    # 実行
+    env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True)
+    # 検証
+    assert env["MINDSTELLA_HOOK_POST_TIMEOUT"] == "10"
+    assert env["MINDSTELLA_HOOK_RESUME_TIMEOUT"] == "20"
+    assert env["MINDSTELLA_HOOK_PROMPT_TIMEOUT"] == "10"
+    assert env["CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS"] == "40000"
 
 
 @pytest.mark.parametrize(
@@ -4015,7 +4030,7 @@ class SharedBufferTmux:
 
     def __init__(self) -> None:
         """バッファの中身と、ペインごとに貼った中身を持つ。"""
-        self.loaded = threading.Barrier(2, timeout=5)
+        self.loaded = threading.Barrier(2, timeout=10)
         self.buffers: dict[str, bytes | None] = {}
         self.pasted: dict[str, bytes | None] = {}
 

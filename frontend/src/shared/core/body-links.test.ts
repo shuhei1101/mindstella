@@ -930,7 +930,7 @@ describe("recheckDrawnFiles", () => {
     // 実行
     recheckDrawnFiles();
     recheckDrawnFiles();
-    await vi.advanceTimersByTimeAsync(6999);
+    await vi.advanceTimersByTimeAsync(59_999);
     const before = sources();
     const calls = fetchMock.mock.calls.length;
     await vi.advanceTimersByTimeAsync(1);

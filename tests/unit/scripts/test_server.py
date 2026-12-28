@@ -23,6 +23,7 @@ from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
+from wait_helpers import set_waits
 
 import claude_input
 import commands
@@ -166,7 +167,6 @@ class _RecordingRegistry(serve.PreviewRegistry):
         public_url: str | None = None,
         sessions: serve.SessionAccess | None = None,
         project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
-        git_timeout: float = 5.0,
     ) -> None:
         """受け取った値を記録し、台帳を作る。"""
         super().__init__(
@@ -179,7 +179,6 @@ class _RecordingRegistry(serve.PreviewRegistry):
             public_url=public_url,
             sessions=sessions,
             project_index_port=project_index_port,
-            git_timeout=git_timeout,
         )
         self.received_external = external
         self.received_transcriber = transcriber
@@ -268,13 +267,17 @@ def _run_async[T](coroutine: Coroutine[object, object, T]) -> T:
     return outcome[0]
 
 
-def _spy_stop_all(monkeypatch: pytest.MonkeyPatch) -> list[serve.PreviewRegistry]:
+def _spy_stop_all(
+    monkeypatch: pytest.MonkeyPatch, deadlines: list[float | None] | None = None
+) -> list[serve.PreviewRegistry]:
     """PreviewRegistry.stop_all を、呼ばれた台帳を記録する関数に差し替え、記録する入れ物を返却する。"""
     stopped: list[serve.PreviewRegistry] = []
 
-    def _stop_all(self: serve.PreviewRegistry) -> None:
-        """止めずに、呼ばれた台帳だけを記録する。"""
+    def _stop_all(self: serve.PreviewRegistry, *, deadline: float | None = None) -> None:
+        """止めずに、呼ばれた台帳と期限だけを記録する。"""
         stopped.append(self)
+        if deadlines is not None:
+            deadlines.append(deadline)
 
     monkeypatch.setattr(serve.PreviewRegistry, "stop_all", _stop_all)
     return stopped
@@ -286,6 +289,12 @@ def _skip_startup_reconcile(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(startup, "reconcile_before_listen", ignoring_args(lambda: None))
     monkeypatch.setattr(startup, "start_agent_flows_check", ignoring_args(lambda: threading.Thread()))
     monkeypatch.setattr(startup, "start_serve_registered", ignoring_args(threading.Thread))
+
+
+@pytest.fixture(autouse=True)
+def _restore_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """main が設定した待ちの上限を、テストの後に元の値へ戻す。"""
+    set_waits(monkeypatch, {})
 
 
 @pytest.fixture
@@ -520,6 +529,36 @@ def test_main_when_transcriber_invalid(caplog: pytest.LogCaptureFixture, free_po
     assert spy.make_server_calls == 0
 
 
+def test_main_when_stop_deadline(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
+    """終了時のフックの待ちを、停止の上限の 3 分の 2 に収める（正常系）。"""
+    # 準備
+    deadlines: list[float | None] = []
+    _spy_stop_all(monkeypatch, deadlines)
+    returned: list[float] = []
+    spy = _MainSpy(_FakeHttpServer(on_run=lambda: returned.append(time.monotonic())))
+    environ = {"MINDSTELLA_PORT": str(free_port), "MINDSTELLA_SERVER_STOP_TIMEOUT": "30"}
+    # 実行
+    server.main(build=spy.build, make_server=spy.make_server, environ=environ)
+    # 検証
+    [deadline] = deadlines
+    assert deadline is not None
+    assert deadline - returned[0] == pytest.approx(20.0, abs=1.0)
+
+
+def test_main_when_stop_timeout_invalid(caplog: pytest.LogCaptureFixture, free_port: int) -> None:
+    """停止の上限の環境変数が誤っていれば、待ち受けずに 1（異常系）。"""
+    # 準備
+    spy = _MainSpy(_FakeHttpServer())
+    caplog.set_level(logging.ERROR)
+    environ = {"MINDSTELLA_PORT": str(free_port), "MINDSTELLA_SERVER_STOP_TIMEOUT": "9"}
+    # 実行
+    result = server.main(build=spy.build, make_server=spy.make_server, environ=environ)
+    # 検証
+    assert result == 1
+    assert "MINDSTELLA_SERVER_STOP_TIMEOUT" in caplog.text
+    assert spy.make_server_calls == 0
+
+
 def test_main_when_home_settings_invalid(
     caplog: pytest.LogCaptureFixture, free_port: int, tmp_path: Path
 ) -> None:
@@ -704,6 +743,11 @@ def test_build_status(
     assert result["name"] == "mindstella"
     assert result["pid"] == os.getpid()
     assert result["previews"] == _listing_of([(first, first_url), (second, second_url)])
+    assert result["request_limits"] == {
+        "create_session_sec": 127.5,
+        "list_sessions_sec": 15.0,
+        "reconnect_mcp_sec": 210.0,
+    }
 
 
 def test_run_server_stop(

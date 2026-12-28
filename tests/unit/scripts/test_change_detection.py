@@ -1287,7 +1287,7 @@ def test_poll_when_glossary_slow(
 
     def _slow_list_terms(*args: object) -> list[object]:
         entered.set()
-        released.wait(5)
+        released.wait(10)
         return []
 
     monkeypatch.setattr(change_detection, "list_terms", _slow_list_terms)
@@ -1297,13 +1297,13 @@ def test_poll_when_glossary_slow(
     detector._glossary_pending = True
     # 実行（照合のスレッドが待っている間に D-1 を書き換えて poll を呼ぶ）
     detector.poll()
-    assert entered.wait(5)
+    assert entered.wait(10)
     _write_items(root, "decisions.yaml", make_item("D-1", answer="待ちの間に書いた答え"))
     detector.poll()
     history = _read(root, "history.yaml")
     released.set()
     assert detector._glossary_thread is not None
-    detector._glossary_thread.join(5)
+    detector._glossary_thread.join(10)
     # 検証
     assert as_dict(as_dict(as_dict(history)["items"])["D-1"])["updated_by"] == "external"
 

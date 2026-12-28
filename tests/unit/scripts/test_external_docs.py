@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 LOGGER_NAME = "mindstella.external_docs"
 
 # 見回りのスレッドを待つ上限秒数と、確認する間隔
-WAIT_TIMEOUT_SEC = 5.0
+WAIT_TIMEOUT_SEC = 10.0
 WAIT_POLL_SEC = 0.01
 
 # 重ねた確認が待ち始めるまで置く秒数

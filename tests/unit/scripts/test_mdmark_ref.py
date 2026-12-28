@@ -5,11 +5,13 @@ from __future__ import annotations
 import http.server
 import logging
 import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import override
 
 import pytest
+from wait_helpers import set_waits
 
 import mdmark_ref
 from fakes import fake_like
@@ -236,6 +238,56 @@ def test_resolve_lookup_failed(
     assert (failed, right_after) == (expected, expected)
     assert fetch.calls == len(results)
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
+
+
+class BlockedFetch:
+    """合図まで戻らない問い合わせ。"""
+
+    def __init__(self) -> None:
+        self.opened = threading.Event()
+        self.calls = 0
+
+    def __call__(self) -> str:
+        self.calls += 1
+        self.opened.wait(10)
+        return VERSION_A
+
+
+def test_resolve_when_slow(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    """問い合わせが終わらなければ待たずに返却し、終わった後は新しいバージョンを返却する（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"mdmark.version_wait": 0.05})
+    fetch = BlockedFetch()
+    resolver = MdmarkRefResolver(fetch=fetch, check=CountingCheck())
+    caplog.set_level(logging.WARNING)
+    # 実行
+    early = [resolver.resolve("latest") for _ in range(2)]
+    fetch.opened.set()
+    late = resolver.resolve("latest", wait_for_result=True)
+    # 検証
+    assert early == ["develop", "develop"]
+    assert late == VERSION_A
+    assert fetch.calls == 1
+    warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert "mdmark.version_wait.timeout_sec" in warnings[0]
+
+
+def test_resolve_when_waiting_for_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    """終了まで待つ指定では、上限を過ぎても待つ（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"mdmark.version_wait": 0.05})
+
+    def fetch() -> str:
+        """0.2 秒掛けて返却する。"""
+        time.sleep(0.2)
+        return VERSION_A
+
+    resolver = MdmarkRefResolver(fetch=fetch, check=CountingCheck())
+    # 実行
+    result = resolver.resolve("latest", wait_for_result=True)
+    # 検証
+    assert result == VERSION_A
 
 
 def test_resolve_retry_at() -> None:

@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { VOICE_STALL_MS, VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
+import { VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useTranscriptionStatus, useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { finishVoice, resetVoiceStore, restoreVoice, startVoice } from "@/shared/stores/voice-store";
@@ -15,6 +15,7 @@ import { RECORDS } from "@/testing/msw/handlers";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderPreviewHook } from "@/testing/render";
+import { waitLimitMs } from "@/shared/core/wait-limits";
 
 // 録音を端末に残すモジュール
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(() => Promise.resolve(null)), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn(() => Promise.resolve()) }));
@@ -373,7 +374,7 @@ describe("useVoiceInput の修正の入力", () => {
     installFakeMedia();
     installFakeWakeLock();
     await startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", body: "", selection: { start: 4, end: 4 } });
-    await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+    await vi.advanceTimersByTimeAsync(waitLimitMs("recording_sec"));
     vi.useRealTimers();
     const transcribed: unknown[] = [];
     server.use(
@@ -416,7 +417,7 @@ describe("useVoiceInput の修正の入力", () => {
     const first = await renderAt(4);
     await act(() => first.result.current.onVoiceStart());
     first.unmount();
-    act(() => { vi.advanceTimersByTime(stalled ? VOICE_STALL_MS : 0); });
+    act(() => { vi.advanceTimersByTime(stalled ? waitLimitMs("recording_sec") : 0); });
     const second = await renderAt(6);
     // 実行
     await act(() => second.result.current.onVoiceDone("insert"));

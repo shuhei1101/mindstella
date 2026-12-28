@@ -1,4 +1,4 @@
-"""tests/conftest.py が手元の配信のフック・許可するホスト名・隔てた起動の環境変数を削除し、グローバルの設定のファイルを隔離して走らせることの単体テスト。"""
+"""tests/conftest.py が手元の配信のフック・許可するホスト名・隔てた起動・待ちの上限の環境変数を削除し、グローバルの設定のファイルを隔離して走らせることの単体テスト。"""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-# テストのプロセスから消えているはずの、配信のフック・許可するホスト名・隔てた起動の環境変数
+# テストのプロセスから消えているはずの、配信のフック・許可するホスト名・隔てた起動・待ちの上限の環境変数
 ISOLATED_ENV_NAMES = [
     "MINDSTELLA_PREVIEW_START_HOOK",
     "MINDSTELLA_PREVIEW_STOP_HOOK",
@@ -15,6 +15,14 @@ ISOLATED_ENV_NAMES = [
     "MINDSTELLA_ALLOWED_HOSTS",
     "MINDSTELLA_ISOLATED",
     "MINDSTELLA_DISCORD_WEBHOOK_FILE",
+    "MINDSTELLA_SERVER_STATUS_TIMEOUT",
+    "MINDSTELLA_SERVER_START_TIMEOUT",
+    "MINDSTELLA_SERVER_STOP_TIMEOUT",
+    "MINDSTELLA_GIT_TIMEOUT",
+    "MINDSTELLA_PYTHON_PROBE_TIMEOUT",
+    "MINDSTELLA_HOOK_POST_TIMEOUT",
+    "MINDSTELLA_HOOK_RESUME_TIMEOUT",
+    "MINDSTELLA_HOOK_PROMPT_TIMEOUT",
 ]
 
 

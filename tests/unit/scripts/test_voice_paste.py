@@ -275,7 +275,7 @@ def test_request() -> None:
     # 検証
     args, kwargs = opener.calls[0]
     assert len(args) == 1
-    assert kwargs == {"timeout": 66.0}
+    assert kwargs == {"timeout": 90.0}
     assert opener.requests[0].data == b"abc"
 
 

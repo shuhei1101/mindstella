@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 import mdmark_cli
+import wait_limits
 from mdmark_cli import CliFailedError, CliIssue, CliUnavailableError, MdmarkCli
 
 if TYPE_CHECKING:
@@ -231,7 +232,7 @@ def test_install(tmp_path: Path) -> None:
     assert args[:2] == ["/bin/npm", "install"]
     assert "--ignore-scripts" in args
     assert args[args.index("--") + 1 :] == ["@shuhei_nishikawa/mdmark@0.17.3"]
-    assert run.timeouts == [30]
+    assert run.timeouts == [wait_limits.sec("mdmark.install")]
     assert _names(target.parent) == ["0.17.3"]
     assert (target / CLI_SCRIPT).is_file()
 
@@ -258,7 +259,7 @@ def test_install_when_target_exists(tmp_path: Path) -> None:
     ("run", "reason"),
     [
         pytest.param(_returning(_completed(returncode=1, stderr="npm error a\nnpm error b\n")), "npm error b", id="exit-1"),
-        pytest.param(_raising(subprocess.TimeoutExpired("npm", 30)), "30", id="timeout"),
+        pytest.param(_raising(subprocess.TimeoutExpired("npm", 60)), "mdmark.install.timeout_sec", id="timeout"),
         pytest.param(_returning(_completed()), "package.json", id="no-package"),
         pytest.param(_FakeRun(_install_package_only), "cli.js", id="no-script"),
     ],

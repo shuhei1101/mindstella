@@ -51,7 +51,7 @@ SERVER_SCRIPT = (
 )
 
 # 子プロセス 1 回を待つ上限秒数
-COMMAND_TIMEOUT_SEC = 120
+COMMAND_TIMEOUT_SEC = 600
 
 # 常駐サーバーが project-index を呼ぶポートを読み込む環境変数
 PROJECT_INDEX_PORT_ENV = "PROJECT_INDEX_PORT"
@@ -64,23 +64,23 @@ MCP_PATH = "/mcp"
 STATUS_PATH = "/_admin/status"
 
 # 状態の GET 1 回を打ち切る秒数
-STATUS_TIMEOUT_SEC = 1
+STATUS_TIMEOUT_SEC = 60
 
 # 常駐サーバーが待ち受けるまで待つ上限秒数と、確認する間隔
-SERVER_START_TIMEOUT_SEC = 20
+SERVER_START_TIMEOUT_SEC = 60
 START_POLL_SEC = 0.1
 
 # MCP のクライアントがつなぐ・1 回のリクエストを待つ上限秒数
 CLIENT_TIMEOUT_SEC = 60
 
 # 常駐サーバーが終わり始めてから終わるまで待つ上限秒数
-SERVER_EXIT_TIMEOUT_SEC = 5
+SERVER_EXIT_TIMEOUT_SEC = 10
 
 # サーバーの出力のうち、失敗の報告に残す直近の行数（残りは読み捨てる）
 STDERR_KEEP_LINES = 200
 
 # 標準エラーを読み切るのを待つ上限秒数
-STDERR_JOIN_TIMEOUT_SEC = 1
+STDERR_JOIN_TIMEOUT_SEC = 10
 
 # 書き換えるツールが配置する排他ロックのファイル（中身は空）。書き込みの前後の比べからは除外する
 LOCK_FILE_NAME = ".mindstella.lock"
@@ -198,11 +198,11 @@ def is_listening(port: int) -> bool:
         return probe.connect_ex((LISTEN_HOST, port)) == 0
 
 
-def read_server_status(port: int) -> dict[str, object] | None:
+def read_server_status(port: int, timeout: float = STATUS_TIMEOUT_SEC) -> dict[str, object] | None:
     """`GET /_admin/status` の JSON を返却する。つながらなければ None。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        with cast("HTTPResponse", opener.open(f"http://{LISTEN_HOST}:{port}{STATUS_PATH}", timeout=STATUS_TIMEOUT_SEC)) as response:
+        with cast("HTTPResponse", opener.open(f"http://{LISTEN_HOST}:{port}{STATUS_PATH}", timeout=timeout)) as response:
             return cast("dict[str, object] | None", json.loads(response.read().decode("utf-8")))
     except OSError:
         return None
@@ -382,7 +382,7 @@ class McpServer:
     def _wait_listening(self) -> None:
         """起動したプロセスから `GET /_admin/status` が返るまで待つ。先に終わる・上限を過ぎる・別のサーバーが応答するときはテストを止める。"""
         deadline = time.monotonic() + SERVER_START_TIMEOUT_SEC
-        while (status := read_server_status(self.port)) is None:
+        while (status := read_server_status(self.port, max(deadline - time.monotonic(), START_POLL_SEC))) is None:
             assert self.process.poll() is None, f"常駐サーバーが終わりました: {self.stderr_text()}"
             assert time.monotonic() < deadline, f"常駐サーバーが待ち受けません: {self.stderr_text()}"
             time.sleep(START_POLL_SEC)

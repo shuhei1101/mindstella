@@ -315,6 +315,22 @@ def test_collect_preview_data_turn_point(
     assert (changes_data["turn_seq"], changes_data["turn_at"]) == expected
 
 
+@pytest.mark.parametrize("timeouts", [pytest.param({"library_sec": 30.0}, id="given"), pytest.param(None, id="omitted")])
+def test_collect_preview_data_with_timeouts(
+    make_workspace: MakeWorkspace, make_item: MakeItem, timeouts: dict[str, float] | None
+) -> None:
+    """画面の待ちの上限は、指定された場合のみ入れる（正常系）。"""
+    # 準備
+    workspace = store.load_workspace(make_workspace(make_item("D-1")))
+    # 実行
+    result = builder.collect_preview_data(
+        workspace, built_at="2026-01-01T00:00:00+00:00", mdmark_ref="0.17.0", timeouts=timeouts
+    )
+    # 検証
+    assert result.get("timeouts") == timeouts
+    assert ("timeouts" in result) is (timeouts is not None)
+
+
 @pytest.mark.parametrize(
     ("content", "expected"),
     [

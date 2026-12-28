@@ -15,10 +15,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from wait_helpers import set_waits
 
 import claude_input
 import input_records
 import state
+import wait_limits
 from claude_input import InputPlan
 from claude_screen import PaneScreen, parse_screen
 from errors import SchemaMismatchError
@@ -132,9 +134,6 @@ PARTIAL_USER_LINE = USER_LINE.rstrip("\n")
 
 # 入力欄の枠線
 BORDER = "─" * 40
-
-# 貼り付けの上限の秒数
-PASTE_TIMEOUT = 5.0
 
 
 def _screen(typed: str = "", *, visible: bool = True, in_mode: int = 0) -> str:
@@ -898,7 +897,7 @@ def test_paste_to_pane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
             {"load-buffer": subprocess.TimeoutExpired(cmd="tmux", timeout=0.1)},
             CLOCK_BEFORE,
             ["load-buffer", "delete-buffer"],
-            "時間内に終わらない",
+            "時間切れ: 10 秒（設定のキー: claude_input.paste.timeout_sec）",
             id="timeout",
         ),
         pytest.param(
@@ -966,9 +965,9 @@ def test_paste_to_pane_when_deadline_passed_after_paste(
     # 検証
     assert result is None
     assert run.tmux_subcommands() == expected_called
-    assert run.kwargs_of("send-keys")["timeout"] == claude_input.ENTER_DEADLINE_SEC
+    assert run.kwargs_of("send-keys")["timeout"] == wait_limits.sec("claude_input.enter")
     assert [kwargs["timeout"] for kwargs in run.kwargs[3:]] == [
-        pytest.approx(claude_input.ENTER_DEADLINE_SEC - 0.5) for _ in expected_called[3:]
+        pytest.approx(wait_limits.sec("claude_input.enter") - 0.5) for _ in expected_called[3:]
     ]
 
 
@@ -1015,7 +1014,7 @@ def test_paste_to_pane_when_delete_failed(
 def test_paste_to_pane_when_concurrent(tmp_path: Path) -> None:
     """同時の貼り付けでも、それぞれの文字列を貼る（正常系）。"""
     # 準備
-    loaded = threading.Barrier(2, timeout=5)
+    loaded = threading.Barrier(2, timeout=10)
     buffers: dict[str, bytes] = {}
     pasted: dict[str, bytes] = {}
     results: list[str | None] = []
@@ -1226,7 +1225,6 @@ def _enter(
         target,
         _plan(text),
         pane_lock=pane_lock or threading.Lock(),
-        paste_timeout=PASTE_TIMEOUT,
         on_judged=on_judged,
         on_entering=on_entering,
         on_enter_failed=on_enter_failed,
@@ -1332,7 +1330,7 @@ def test_enter_to_claude_when_not_delivered(
     result = _enter(_target(tmp_path), run, fake)
     # 検証
     assert result == "unconfirmed"
-    assert sum(fake.sleeps) <= claude_input.CONFIRM_DEADLINE_SEC
+    assert sum(fake.sleeps) <= wait_limits.sec("claude_input.confirm")
     assert "WARNING" in caplog.text
 
 
@@ -1351,7 +1349,7 @@ def test_enter_to_claude_when_paste_slow(tmp_path: Path) -> None:
     result = _enter(_target(tmp_path), run, fake)
     # 検証
     assert result == "unconfirmed"
-    assert math.isclose(math.fsum(fake.sleeps), claude_input.CONFIRM_DEADLINE_SEC)
+    assert math.isclose(math.fsum(fake.sleeps), wait_limits.sec("claude_input.confirm"))
 
 
 def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
@@ -1369,7 +1367,7 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
         owners.append(threading.get_ident())
         if len(owners) == 1:
             first_call_started.set()
-            second_about_to_call.wait(timeout=5)
+            second_about_to_call.wait(timeout=10)
             # 他方のスレッドが鍵を待ち始める猶予
             time.sleep(0.1)
 
@@ -1377,7 +1375,7 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
 
     def _second() -> None:
         """先の入力が始まった後に入力する。"""
-        first_call_started.wait(timeout=5)
+        first_call_started.wait(timeout=10)
         second_about_to_call.set()
         _enter(target, run, fake, pane_lock=pane_lock)
 
@@ -1478,7 +1476,6 @@ def test_enter_to_claude_when_plan_changed(tmp_path: Path) -> None:
                 _target(tmp_path),
                 _changed_plan,
                 pane_lock=pane_lock,
-                paste_timeout=PASTE_TIMEOUT,
                 run=run,
             )
         )
@@ -1489,7 +1486,7 @@ def test_enter_to_claude_when_plan_changed(tmp_path: Path) -> None:
         thread.start()
         time.sleep(0.1)
         before = list(planned)
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert before == []
     assert planned == [True]
@@ -1617,7 +1614,7 @@ def managed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Managed:
     prepared.write_session()
     monkeypatch.setattr(input_records, "pending_sends", ignoring_args(lambda: prepared.sends))
     monkeypatch.setattr(claude_input, "is_session_alive", ignoring_args(lambda: None))
-    monkeypatch.setattr(claude_input, "CONFIRM_DEADLINE_SEC", 0.0)
+    set_waits(monkeypatch, {"claude_input.confirm": 0.0})
     return prepared
 
 
@@ -1776,7 +1773,7 @@ def test_retry_when_changed_while_waiting(
         # 見回りのスレッドが鍵を待ち始める猶予
         time.sleep(0.1)
         change(managed)
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert results == ["skipped"]
     assert run.tmux_subcommands() == []

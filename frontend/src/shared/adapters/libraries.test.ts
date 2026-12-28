@@ -15,6 +15,7 @@ import {
   syntaxUrl,
   useLibraryWait,
 } from "@/shared/adapters/libraries";
+import { setWaitLimits } from "@/shared/core/wait-limits";
 
 const MDMARK_CDN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark";
 
@@ -84,11 +85,11 @@ describe("loadLibrary (待ちの上限)", () => {
     stallAppend();
     deferImport();
     const result = loadLibrary(name);
-    // 実行（19999ms）
-    await vi.advanceTimersByTimeAsync(19_999);
+    // 実行（29999ms）
+    await vi.advanceTimersByTimeAsync(29_999);
     // 検証
     expect(libraryState(name)).toBe("loading");
-    // 実行（20000ms）
+    // 実行（30000ms）
     await vi.advanceTimersByTimeAsync(1);
     // 検証
     expect(libraryState(name)).toBe("failed");
@@ -105,7 +106,7 @@ describe("loadLibrary (待ちの上限)", () => {
     stallAppend();
     const deferred = deferImport();
     void loadLibrary("mdmark");
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(30_000);
     // 実行
     settle(deferred);
     await vi.advanceTimersByTimeAsync(0);
@@ -121,7 +122,7 @@ describe("loadLibrary (待ちの上限)", () => {
     stallAppend();
     const deferred = deferImport();
     void loadLibrary("mdmark");
-    await vi.advanceTimersByTimeAsync(19_999);
+    await vi.advanceTimersByTimeAsync(29_999);
     // 実行
     deferred.resolve({ version: () => "v" });
     await vi.advanceTimersByTimeAsync(1000);
@@ -142,10 +143,34 @@ describe("loadLibrary (待ちの上限)", () => {
     deferImport();
     void loadLibrary("mdmark");
     // 実行
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(30_000);
     // 検証
     expect(libraryState("mdmark")).toBe("loading");
     document.body.replaceChildren();
+  });
+});
+
+describe("loadLibrary (上限の変更)", () => {
+  afterEach(() => { setWaitLimits(undefined); });
+
+  // 読み込みの途中に上限が変わったら、始めた時刻から計算し直す（正常系）
+  test.each([
+    { name: "extended", library_sec: 90, waited: 64_999, before: "loading" },
+    { name: "shortened", library_sec: 20, waited: 0, before: "failed" },
+  ])("load_library_when_limit_changed ($name)", async ({ library_sec, waited, before }) => {
+    // 準備
+    vi.useFakeTimers();
+    stallAppend();
+    deferImport();
+    void loadLibrary("mdmark");
+    await vi.advanceTimersByTimeAsync(25_000);
+    // 実行
+    setWaitLimits({ library_sec });
+    await vi.advanceTimersByTimeAsync(waited);
+    const seen = libraryState("mdmark");
+    await vi.advanceTimersByTimeAsync(1);
+    // 検証
+    expect([seen, libraryState("mdmark")]).toEqual([before, "failed"]);
   });
 });
 

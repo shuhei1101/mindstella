@@ -66,7 +66,7 @@ WAIT_SEC = 30.0
 POLL_SEC = 0.1
 
 # HTTP の 1 回を打ち切る秒数（MindStella のセッションの準備を待つ上限より長く）
-HTTP_TIMEOUT_SEC = 60.0
+HTTP_TIMEOUT_SEC = 240.0
 
 # 偽の Claude Code（引数と環境変数と、起動した時点の CLAUDE.md のリンクの向き先を記録し、入力を受けるたびに、モードに応じて応答の始まりと終わりのフックを叩く）
 # 時刻は、端末の時計の巻き戻りの影響を受けない `time.monotonic()` で記録する

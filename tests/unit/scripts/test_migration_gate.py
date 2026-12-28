@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from wait_helpers import set_waits
 
 from errors import ApiError
 from migration_gate import MigrationGate
@@ -69,17 +70,21 @@ def test_wait_when_released() -> None:
     # 検証（例外を送出せずに戻る）
 
 
-def test_wait_when_timeout() -> None:
+def test_wait_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     """上限を超えたら 503（異常系）。"""
     # 準備
-    gate = MigrationGate(limit_sec=0.05)
+    set_waits(monkeypatch, {"migration.wait": 0.05})
+    gate = MigrationGate()
     gate.arm(["A"])
     gate.set_folder("A", Path("/w/a"))
     # 実行・検証
     with pytest.raises(ApiError, match="記録を移し替えています") as caught:
         gate.wait("A")
     assert (caught.value.status, caught.value.stage) == (503, "migration_pending")
-    assert caught.value.detail == "記録を移し替えています。しばらくしてから呼び直してください: /w/a"
+    assert caught.value.detail == (
+        "記録を移し替えています。しばらくしてから呼び直してください: /w/a"
+        "（時間切れ: 0.05 秒（設定のキー: migration.wait.timeout_sec））"
+    )
 
 
 def test_wait_when_failed() -> None:

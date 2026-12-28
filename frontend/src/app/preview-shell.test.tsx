@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
-import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
+import { formatElapsed, VOICE_TEXT } from "@/shared/core/voice";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
@@ -27,6 +27,7 @@ import { renderRoute } from "@/testing/render";
 
 import shellClasses from "@/app/preview-shell.module.css";
 import minimapClasses from "@/shared/components/diff-minimap.module.css";
+import { waitLimitMs } from "@/shared/core/wait-limits";
 
 /** 上のフォルダの CLAUDE.md（一覧の `id` は `video`）の向け先と、保存待ちの編集 */
 const VIDEO_TARGET = CLAUDE_MD_FILES.find((file) => file.id === "video")?.target ?? "";
@@ -442,7 +443,7 @@ describe("PreviewShell", () => {
     await user.click(await screen.findByRole("button", { name: "音声で入力" }));
     await screen.findByRole("button", { name: /^音声入力中（T-1 へのコメント）/ });
     // 実行: 断片が届かないまま待つ
-    act(() => { vi.advanceTimersByTime(VOICE_STALL_MS); });
+    act(() => { vi.advanceTimersByTime(waitLimitMs("recording_sec")); });
     // 検証
     const elapsed = readVoiceState().session?.elapsed ?? -1;
     const text = VOICE_TEXT.stalled({ label: "T-1 へのコメント", elapsed: formatElapsed(elapsed) });

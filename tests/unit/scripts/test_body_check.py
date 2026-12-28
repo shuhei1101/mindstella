@@ -316,7 +316,7 @@ def test_inspect_bodies_when_total_timeout(
         *(make_item(item_id) for item_id in ids), bodies={f"{item_id}.mark.md": f"{item_id}\n" for item_id in ids}
     )
     clock = [1000.0]
-    started = threading.Barrier(5, action=lambda: clock.__setitem__(0, 1030.0), timeout=10)
+    started = threading.Barrier(5, action=lambda: clock.__setitem__(0, 1060.0), timeout=10)
 
     def _wait() -> list[CliIssue]:
         """5 つの点検が始まるまで待つ。"""

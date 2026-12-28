@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { requestPost, resolveThreadId, REVEAL_TIMEOUT_MS, revealPost, takeRequestedPost, threadLookupOf } from "@/shared/core/thread-ids";
+import { requestPost, resolveThreadId, revealPost, takeRequestedPost, threadLookupOf } from "@/shared/core/thread-ids";
 import { holdFrames } from "@/testing/held-frames";
+import { waitLimitMs } from "@/shared/core/wait-limits";
 
 /** 見本のスレッド（書き込みを 2 件持つオープンの TH-1 と、タイトルも書き込みも無いクローズの TH-2） */
 const lookup = threadLookupOf([
@@ -105,8 +106,8 @@ describe("revealPost", () => {
 
   // 上限の時間まで待ち、過ぎたら待つのを終える（正常系）
   test.each([
-    { name: "before_limit", delay: REVEAL_TIMEOUT_MS - 100, focused: true },
-    { name: "after_limit", delay: REVEAL_TIMEOUT_MS + 100, focused: false },
+    { name: "before_limit", delay: waitLimitMs("post_reveal_sec") - 100, focused: true },
+    { name: "after_limit", delay: waitLimitMs("post_reveal_sec") + 100, focused: false },
   ])("reveal_post_when_missing $name", ({ delay, focused }) => {
     // 準備
     vi.useFakeTimers();
@@ -127,7 +128,7 @@ describe("revealPost", () => {
     const startedAt = performance.now();
     revealPost("TH-1-1");
     const { post } = appendPost("TH-1-1");
-    vi.spyOn(performance, "now").mockReturnValue(startedAt + REVEAL_TIMEOUT_MS * 2);
+    vi.spyOn(performance, "now").mockReturnValue(startedAt + waitLimitMs("post_reveal_sec") * 2);
     // 実行
     frames.release();
     // 検証

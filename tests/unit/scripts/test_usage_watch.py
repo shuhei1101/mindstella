@@ -17,6 +17,7 @@ from context_fixtures import FakeContext
 
 import state
 import usage_watch
+import wait_limits
 from fakes import ignoring_args
 from state import SessionState
 from usage_watch import BalancerUnavailableError
@@ -80,7 +81,7 @@ def test_fetch_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
     result = usage_watch.fetch_accounts(BASE_URL)
     # 検証
     assert result == [{"account": "a"}]
-    assert called == [(f"{BASE_URL}/accounts", usage_watch.USAGE_QUERY_TIMEOUT_SEC)]
+    assert called == [(f"{BASE_URL}/accounts", wait_limits.sec("claude_balancer.query"))]
 
 
 def _raise_url_error(_url: str, timeout: float) -> FakeResponse:
@@ -290,7 +291,7 @@ def test_start_usage_watch(ctx: FakeContext, monkeypatch: pytest.MonkeyPatch) ->
     stop.set()
     # 検証
     assert thread is not None
-    thread.join(timeout=2)
+    thread.join(timeout=10)
     assert not thread.is_alive()
     assert len(calls) >= 2
 
@@ -329,10 +330,10 @@ def test_start_usage_watch_when_unavailable(
     caplog.set_level(logging.WARNING, logger="mindstella.usage_watch")
     # 実行
     thread = usage_watch.start_usage_watch(ctx, stop)
-    done.wait(timeout=2)
+    done.wait(timeout=10)
     stop.set()
     # 検証
     assert thread is not None
-    thread.join(timeout=2)
+    thread.join(timeout=10)
     failures = [r for r in caplog.records if r.getMessage() == "mindstella.usage.query_failed"]
     assert len(failures) == 2
