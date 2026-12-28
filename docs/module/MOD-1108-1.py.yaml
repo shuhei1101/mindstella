@@ -10,7 +10,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py
     usecase: 共通
     summary: ホームの設定のキー（末尾の `.timeout_sec` を除いた名前）ごとの既定の秒数。非機能要件に要件があるキーは、同じ値にする
-    value: '`{"claude_input.paste": 10.0, "claude_input.enter": 10.0, "claude_input.confirm": 10.0, "claude_input.response_start": 30.0, "claude_input.stall": 90.0, "claude_md.git": 10.0, "tmux.command": 10.0, "workspace.git": 10.0, "workspace.backup": 300.0, "session.ready": 60.0, "session.response": 5400.0, "session.exit": 30.0, "claude_balancer.query": 60.0, "claude_balancer.release": 120.0, "claude_config.lock": 15.0, "mcp_reconnect.notice": 30.0, "mcp_reconnect.result": 60.0, "mcp_reconnect.panel": 10.0, "migration.wait": 300.0, "project_index.request": 60.0, "transcriber.request": 90.0, "transcriber.progress": 120.0, "discord.send": 60.0, "preview.hook": 90.0, "preview.stop_hook": 30.0, "preview.library": 30.0, "preview.file_check": 60.0, "preview.post_reveal": 10.0, "preview.recording": 10.0, "mdmark.text_check": 10.0, "mdmark.include_check": 10.0, "mdmark.commit_check": 60.0, "mdmark.node": 10.0, "mdmark.install": 60.0, "mdmark.version_wait": 5.0, "npm_registry.request": 60.0, "jsdelivr.request": 60.0, "unread.lock": 10.0, "hook.post": 10.0, "hook.resume": 10.0, "hook.prompt": 10.0}`'
+    value: '`{"claude_input.paste": 10.0, "claude_input.enter": 10.0, "claude_input.confirm": 10.0, "claude_input.response_start": 30.0, "claude_input.stall": 90.0, "claude_md.git": 10.0, "tmux.command": 10.0, "workspace.git": 10.0, "workspace.backup": 300.0, "session.ready": 60.0, "session.response": 5400.0, "session.exit": 30.0, "claude_balancer.query": 60.0, "claude_balancer.release": 120.0, "claude_config.lock": 15.0, "mcp_reconnect.notice": 30.0, "mcp_reconnect.result": 60.0, "mcp_reconnect.panel": 10.0, "migration.wait": 300.0, "project_index.request": 60.0, "transcriber.request": 90.0, "transcriber.progress": 120.0, "discord.send": 60.0, "preview.hook": 30.0, "preview.library": 30.0, "preview.file_check": 60.0, "preview.post_reveal": 10.0, "preview.recording": 10.0, "mdmark.text_check": 10.0, "mdmark.include_check": 10.0, "mdmark.commit_check": 60.0, "mdmark.node": 10.0, "mdmark.install": 60.0, "mdmark.version_wait": 5.0, "npm_registry.request": 60.0, "jsdelivr.request": 60.0, "unread.lock": 10.0, "hook.post": 10.0, "hook.resume": 10.0, "hook.prompt": 10.0}`'
     refs:
       - CFG-489-1#
       - NFR-489-1#
@@ -49,7 +49,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py
     usecase: 共通
     summary: '`preview.hook` の上限に対する、時間切れの起動時のフックを保持する時間の倍率'
-    value: '2'
+    value: '10'
     refs:
       - IF-937-2#constraints[終わらない起動時のフック]
   - name: ENV_WAITS
@@ -219,18 +219,18 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py
     usecase: 共通
     scope: public
-    summary: '`preview.hook` と同じ秒数を返却する'
+    summary: '`preview.hook` の 2 回分に余裕を加えた秒数を返却する'
     returns:
       type: float
       description: 秒数
-    process: 1. `sec("preview.hook")` を返却する
+    process: 1. `sec("preview.hook")` × 2 × (1 + `MARGIN`) を返却する
     unit_tests:
       - name: test_registration_wait_sec
         case: 正常
         summary: フックの上限から計算する
-        condition: '`preview.hook` が 90 / 120'
+        condition: '`preview.hook` が 30 / 60'
         mock: なし（`configure`）
-        expected: 90 / 120
+        expected: 90 / 180
   - name: env_sec
     title: 環境変数の待ちの上限
     kind: 関数

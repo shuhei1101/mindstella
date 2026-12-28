@@ -616,7 +616,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 終了を待つ上限の秒数（全てで 1 つの期限）。省いた場合は `preview.stop_hook` の上限
+        description: 終了を待つ上限の秒数（全てで 1 つの期限）。省いた場合は `preview.hook` の上限
       - name: send_timeout
         type: float
         required: false

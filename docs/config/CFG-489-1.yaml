@@ -816,20 +816,6 @@ settings:
       - IF-937-2#
     introduced:
       pr: 1108
-  - key: preview.stop_hook.timeout_sec
-    title: 終了時の配信のフックの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
-    type: float
-    required: false
-    default: モジュール構成『wait_limits.py』の既定値
-    description: 常駐サーバーの停止で、起動した全ての終了時のフックの終了をまとめて待つ上限の秒数
-    reload: restart
-    allowed: 補足「待ちの上限の範囲」
-    visibility: user
-    refs:
-      - IF-489-1#
-    introduced:
-      pr: 1108
   - key: mdmark.text_check.timeout_sec
     title: 本文 1 件の点検の上限の秒数
     file: ~/.config/mindstella/settings.yaml
@@ -1310,7 +1296,7 @@ notes:
     | 動いていないと判定する時間 | `claude_input.paste`・`claude_input.enter`・`claude_input.confirm`・`claude_input.response_start` | `claude_input.stall` |
     | claude-balancer の終了 | `session.exit` | `claude_balancer.release` |
     | 本文の点検の全体 | `mdmark.text_check`・`mdmark.include_check` | `mdmark.commit_check` |
-    | 配信のフックの鍵 | `preview.hook`（余裕を加えず、同じ値にする） | なし |
+    | 配信のフックの鍵 | `preview.hook` の 2 回分 | なし |
     | 起動スクリプトが待つ、セッションの作成・一覧・再接続の応答 | 『常駐サーバーの状態』の制約「呼び出し元の待つ上限」 | なし |
 
     キーを持つ外側の待ちは、指定が無い場合に、計算した値と非機能要件の値の長い方を使用する。指定した値が内側の合計を下回る場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。
@@ -1319,7 +1305,7 @@ notes:
 
     | 外側の上限 | 内側の待ち | 収め方 |
     | --- | --- | --- |
-    | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.stop_hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
+    | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
     | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
     | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
     | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |

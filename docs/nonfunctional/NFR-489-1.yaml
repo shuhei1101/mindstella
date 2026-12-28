@@ -486,18 +486,21 @@ requirements:
     category: 耐障害
     external_constraint: 制限なし（フックは利用者が用意するスクリプト）
     source_kind: 制限なし
-    value: '90'
+    value: '30'
     unit: 秒（起動時のフックと確認用のフックは 1 回ごと、終了時のフックは常駐サーバーの停止で立てた全ての分をまとめて、立ててから終わるまで）
-    rationale: '入れ子の待ちのため、フックが行う 1 回の要求の上限に余裕 50% を加える。手元のフック（shuhdev-gateway への登録・確認・削除）は、1 回につき `gw` を 1 回呼び、`gw` は応答を 60 秒まで待つ。起動時のフックの待ちは `daemon` のスレッドで、配信と `preview_url` の応答を止めない。終了時のフックは常駐サーバーの停止を待たせるため、30 秒（`preview.stop_hook`）にする。`gw` の平常の応答は即時で、応答しない場合も、登録は起動時の確認で更新される'
+    rationale: '手元のフック（shuhdev-gateway への登録・確認・削除）は、1 回につき `gw` を 1 回呼び、`gw` は応答を 10 秒まで待つ。余裕 50% を加えた 15 秒を、利用者が用意するほかのフックも考慮して 30 秒に切り上げる。`gw` の平常の応答は 1 秒未満になる。起動時のフックの待ちは `daemon` のスレッドで、配信と `preview_url` の応答を止めない。終了時のフックは常駐サーバーの停止を待たせるため、『常駐サーバーの停止の上限』に含める'
     measurement: release ブランチで、常駐サーバーの標準エラーの `mindstella.preview.hook_failed` の `timeout` の行を数え、フックの呼び出しの 1% を超えたら見直す
     overflow: 上限を過ぎたら終わりを待つのをやめ、失敗の理由 `timeout` で『配信のフックの失敗の通知』を呼ぶ（確認用のフックは、登録の有無を確認できないとみなして通知しない）。フックのプロセスは止めない
     breakdown:
       - part: フックが行う要求の上限
-        value: 60 秒
+        value: 10 秒
         notes: 'shuhdev-gateway の設定 `control.request_timeout_sec` の既定（https://github.com/shuhei1101/shuhdev-gateway/pull/137 ）'
       - part: 余裕
-        value: 30 秒
+        value: 5 秒
         notes: '規約『資源値の決め方』の既定の 50%'
+      - part: 切り上げ
+        value: 30 秒
+        notes: 15 秒を、ほかのフックも考慮して切り上げた
     refs:
       - IF-652-1#
       - IF-937-1#
@@ -1115,7 +1118,7 @@ requirements:
     breakdown:
       - part: 終了時のフック
         value: 30 秒
-        notes: '`preview.stop_hook` の上限。全てのワークスペースの分をまとめて待つ'
+        notes: 『配信のフックの終わりを待つ上限』。全てのワークスペースの分をまとめて待つ
       - part: 失敗の通知
         value: 28 秒
         notes: 残り時間。全ての送信をまとめて待つ

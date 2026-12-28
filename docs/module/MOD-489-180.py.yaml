@@ -70,14 +70,13 @@ functions:
       type: Backup
       description: 取ったコピー
     process: |-
-      1. `root` を cwd にして `git rev-parse --show-toplevel` を呼ぶ
+      1. `root` を cwd にして `git rev-parse --show-toplevel` を呼ぶ。1〜3 のどの `git` でも、`TimeoutError` の場合は、4 へ進まずに `WriteFailedError` を送出する（`git` が途中で止まった作業ツリーに、続けて書き込まない）
          - `CREATED_BY_STEPS` のうち、この時点で無いものを `absent` にする（`os.path.lexists`。向き先の無いリンクもあるものとして扱う。どちらのコピーにも持たせる）
          - git が無いか終了コードが 0 でない場合、4 へ進む
          - 返却された最上位フォルダの `_repository_lock` を取り、2・3 をその中で行う（同じリポジトリの別のワークスペースの git 操作と `.git/index.lock` を取り合わない）
       2. `git ls-files --others --ignored --exclude-standard -- .` が 1 行でも返せば、4 へ進む
       3. `git add -A -- .` の後、`git commit -m {BACKUP_COMMIT_MESSAGE} -- .` を呼び、`git rev-parse HEAD` の ID と `absent` で `Backup(kind="git")` を返す
          - 変更が無くてコミットしなかった場合、今の `HEAD` をコピーにする
-         - `TimeoutError` の場合、4 へ進まずに `WriteFailedError` を送出する（`git` が途中で止まった作業ツリーに、続けて書き込まない）
          - コミットが失敗した場合（作者の名前が無い等）、`git reset -q -- .` でステージを戻して 4 へ進む
       4. `root` の隣の `{root.name}.before-{version}`（既にあれば末尾に `-{YYYYmmddHHMMSS}`）の同じ相対パスへ、`BACKUP_TARGETS` のうちあるもののみを複製する（フォルダは `shutil.copytree`、ファイルは `shutil.copy2`。どちらもシンボリックリンクは、向き先を複製せずにリンクのまま複製する（`symlinks=True`・`follow_symlinks=False`）。直下の `files/` と記録でないファイル・フォルダは複製しない）。絶対パスと `absent` で `Backup(kind="copy")` を返す
          - `OSError` の場合、作りかけの複製を削除して `WriteFailedError` を送出する
@@ -123,8 +122,8 @@ functions:
         expected: '`ref` の CLAUDE.md が同じ中身のファイルか、同じ向き先のリンク。`absent` が `CLAUDE.local.md` を持つ'
       - name: test_take_backup_when_git_timeout
         case: 異常
-        summary: コミットの時間切れでは、複製へ進まない
-        condition: '`git commit` で 5 秒眠る代わりの `git`、`workspace.backup` の上限を 0.2 にする'
+        summary: Git の時間切れでは、複製へ進まない
+        condition: '`parametrize`: `rev-parse` / `ls-files` / `commit` で 5 秒眠る代わりの `git`。`workspace.backup` の上限を 0.2 にする'
         mock: '`PATH`'
         expected: '`WriteFailedError`。隣に `.before-` のフォルダが無い'
         exception: 時間切れ
