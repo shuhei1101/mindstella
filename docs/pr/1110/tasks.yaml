@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T11:16:29.077425+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-531-4。DB 設計とコンテナの変更は無い
+    updated_by: planner
+    updated_at: '2026-12-28T11:30:22.856590+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/コマンド.mark.md
