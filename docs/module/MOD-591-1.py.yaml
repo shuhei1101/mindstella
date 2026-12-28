@@ -90,8 +90,8 @@ data_models:
         process: |-
           1. `version` が `None` でも `MDMARK_LATEST` でもなければ、`is_supported_tag(version)` が真なら `tag_to_version(version)` を返す（問い合わせない）
              - 偽（`v0.16.0` 以前のタグ）の場合、標準エラーに受け付けないタグとして develop のバージョンを使用する旨を 1 行（`_logger.warning`。タグを含む）記録し、`MDMARK_LATEST` と同じく 2 へ進む
-          2. ロックを取り、今の `monotonic()` が保持の期限より前なら、保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す。期限を過ぎていて、実行中の問い合わせが無ければ、`daemon` のスレッドで問い合わせ（`_lookup`）を始め、ロックを解放する
-          3. 問い合わせの終了を、`wait_for_result` が真なら終わるまで、偽なら `mdmark.version_wait` の上限まで待つ
+          2. ロックを取り、今の `monotonic()` が保持の期限より前なら、保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す。期限を過ぎていて、実行中の問い合わせが無ければ、`daemon` のスレッドで問い合わせ（`_lookup`）を始め、結果を待つ期限を、始めた時刻から `mdmark.version_wait` の上限の後にして、ロックを解放する
+          3. 問い合わせの終了を、`wait_for_result` が真なら終わるまで、偽なら 2 で決めた期限まで待つ（期限を過ぎた後の呼び出しは待たない）
           4. 保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す。終わらずに返す場合、標準エラーに、待った上限を過ぎたことと使用するバージョンを、問い合わせごとに 1 行記録する（`_logger.warning`）
         unit_tests:
           - name: test_resolve_tag
@@ -139,15 +139,46 @@ data_models:
           - name: test_resolve_when_slow
             case: 正常
             summary: 問い合わせが終わらなければ待たずに返し、終わった後は新しいバージョンを返す
-            condition: '`mdmark.version_wait` の上限を 0.05 秒にし、`fetch` が合図まで戻らない状態で `resolve("latest")` を 2 回呼ぶ。合図の後にもう一度呼ぶ'
+            condition: '`mdmark.version_wait` の上限を 0.5 秒にし、`fetch` が合図まで戻らない状態で `resolve("latest")` を 2 回呼ぶ。合図の後にもう一度呼ぶ。呼び出しのたびに `is_settled` も呼ぶ'
             mock: '`fetch`・`caplog`'
-            expected: 初めの 2 回は `develop` で、`fetch` は 1 回のみ。合図の後は問い合わせたバージョン
+            expected: 初めの 2 回は `develop` で、`fetch` は 1 回のみ。2 回目は待たずに返る（0.25 秒未満）。合図の後は問い合わせたバージョン。`is_settled` は、合図の前の `develop` と合図の後の `develop` で偽、問い合わせたバージョンで真
           - name: test_resolve_when_waiting_for_result
             case: 正常
             summary: 終了まで待つ指定では、上限を過ぎても待つ
             condition: '`mdmark.version_wait` の上限を 0.05 秒、`fetch` の所要時間を 0.2 秒にし、`wait_for_result=True` で呼ぶ'
             mock: '`fetch`'
             expected: 問い合わせたバージョンが返る
+      - name: is_settled
+        title: ref が確定しているか
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+        usecase: プレビューを開く
+        scope: public
+        summary: '`ref` が `version` を解決した最新の結果で、実行中の問い合わせで変わる可能性が無いかを返却する。記録の応答を保持してよいかの判定に使用する'
+        args:
+          - name: version
+            type: str | None
+            required: true
+            passing: positional
+            description: 設定の `mdmark.version`（無ければ `None`）
+          - name: ref
+            type: str
+            required: true
+            passing: positional
+            description: '`resolve` が返却した ref'
+        returns:
+          type: bool
+          description: 確定していれば真
+        process: |-
+          1. `version` が受け付けるタグ（`is_supported_tag` が真）の場合、真を返す（問い合わせが無いため）
+          2. ロックを取り、実行中の問い合わせが無く、`ref` が保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）と同じ場合のみ真を返す
+        unit_tests:
+          - name: test_is_settled_when_tag
+            case: 正常
+            summary: 受け付けるタグは、問い合わせずに確定とする
+            condition: '`v0.17.0`・`0.17.0`'
+            mock: '`fetch`'
+            expected: 真。`fetch` は呼ばれない
       - name: _lookup
         title: 問い合わせの実行
         kind: メソッド
@@ -362,6 +393,28 @@ functions:
         condition: '`fetch_develop_version` を `monkeypatch` で呼ばれた数を数える関数にし、モジュールの解決器を空にしてから `resolve_ref("latest")` を 2 回呼ぶ'
         mock: '`fetch_develop_version`'
         expected: '`fetch_develop_version` は 1 回だけ呼ばれる'
+  - name: is_ref_settled
+    title: ref が確定しているか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+    usecase: プレビューを開く
+    scope: public
+    summary: '`resolve_ref` と同じ解決器で、`ref` が最新の結果で、実行中の問い合わせで変わる可能性が無いかを返却する（単体テストは `MdmarkRefResolver.is_settled` が持つ）'
+    args:
+      - name: version
+        type: str | None
+        required: true
+        passing: positional
+        description: 設定の `mdmark.version`
+      - name: ref
+        type: str
+        required: true
+        passing: positional
+        description: '`resolve_ref` が返却した ref'
+    returns:
+      type: bool
+      description: '`is_settled` の結果'
+    process: 1. 解決器の `is_settled(version, ref)` を呼ぶ
   - name: resolve_ref_for_export
     title: 書き出しの ref の解決
     kind: 関数
@@ -446,4 +499,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `is_settled`・`is_ref_settled`（ref が確定しているか） | settled・pending・running・確定・保持 | `resolve`（ref を返却する）、『external_docs.py』の `resolve_external_docs` が返却する保持してよいか | 別途新規作成する。`resolve` の戻り値に加えると、全ての呼び出し元の変更が必要になる。外部の資料の判定は、対象と条件が違う |
     | `is_supported_tag`・`SUPPORTED_TAG_AFTER`（受け付けるタグの判定） | version・compare・parse・tag・バージョンの比較 | 『versions.py』の `parse_release_version`・`Version` | 別途新規作成する。`versions.py` は読み書きと検証（`store`・`kinds`）に依存し、このファイルは標準ライブラリのみに依存するため。形式の検査は同じファイルの `MDMARK_TAG` を使い回す |

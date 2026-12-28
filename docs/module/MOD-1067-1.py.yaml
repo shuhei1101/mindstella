@@ -181,7 +181,7 @@ functions:
          - 解決した値が完全なバージョン（`NPM_VERSION`）でない場合、`failed` にして、3. の結果のみを返却する
          - `CliUnavailableError` を捕まえた場合、`unavailable` にして、3. の結果のみを返却する
          - `CliFailedError` を捕まえた場合と、5. の一時のフォルダを作れない場合（`OSError`）、`failed` にして、3. の結果のみを返却する
-      5. 設定ファイル（`features` は `PREVIEW_FEATURES`、`check` は `CHECK_SETTINGS`、`map` は設定の `mdmark.map`、`build` は対象の本文）と、`docs/`・`files/` へのシンボリックリンクを持つ一時のフォルダを作り、次を同時に始める。どれも、1 回の上限と、`mdmark.commit_check` の上限の残りの短い方を上限にし、残りが無ければ始めない
+      5. 設定ファイル（`features` は `PREVIEW_FEATURES`、`check` は `CHECK_SETTINGS`、`map` は設定の `mdmark.map`、`build` は対象の本文）と、`docs/`・`files/` へのシンボリックリンクを持つ一時のフォルダを作り、次を同時に始める。どれも、1 回の上限と、`mdmark.commit_check` の上限の残りの短い方を上限にし、残りが無ければ始めない。時間切れの理由には、短い方の上限のキーを示す（全体の残りの方が短い場合は `mdmark.commit_check`、それ以外は 1 回の上限）
          - 本文ごとの `check --text - --config {設定ファイル}`（同時に `BODY_CHECK_WORKERS` 件）
          - `check --config {設定ファイル}` を 1 回
       6. 報告された行を選ぶ
@@ -220,6 +220,12 @@ functions:
         condition: 本文が 6 件で、時計が 5 件目の前に `mdmark.commit_check` の上限を過ぎる
         mock: '`resolve`・`prepare`・`check`・`monotonic`'
         expected: 始めなかった本文の `finished` が偽で、`failed` に理由がある
+      - name: test_inspect_bodies_when_check_timeout
+        case: 異常
+        summary: 時間切れの理由に、先に来た上限のキーを示す
+        condition: '`check` が時間切れで失敗する。`parametrize`: 全体の残りが 1 回の上限より長い / 時計が 55 秒進み、全体の残りが 5 秒'
+        mock: '`resolve`・`prepare`・`check`・`monotonic`'
+        expected: '`failed` に `mdmark.text_check.timeout_sec` / `mdmark.commit_check.timeout_sec` がある'
       - name: test_inspect_bodies_when_include_not_shown
         case: 正常
         summary: 単独のマーカーでない行の取り込みの報告を採用しない

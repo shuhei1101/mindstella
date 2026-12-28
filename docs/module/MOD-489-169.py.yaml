@@ -1567,7 +1567,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     scope: public
-    summary: 'ワークスペースの記録の JSON を返す。配信の文脈の `RecordsCache` に応答があればワークスペースを読まずにそれを使い、無ければ読んで作り直して保持する。要求の `If-None-Match` が `ETag` と弱い比較で一致すれば本文の無い 304、`Accept-Encoding` が `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で返し、`ETag`・`Cache-Control: no-cache`・`Vary: Accept-Encoding` を付ける。外部の資料の本文と状態を `external_docs` に持ち、`unreachable` を含む応答は保持しない（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。`config.yaml` が検査に通れば最後に通った設定を差し替え、通らなければ最後に通った設定で返す'
+    summary: 'ワークスペースの記録の JSON を返す。配信の文脈の `RecordsCache` に応答があればワークスペースを読まずにそれを使い、無ければ読んで作り直して保持する。要求の `If-None-Match` が `ETag` と弱い比較で一致すれば本文の無い 304、`Accept-Encoding` が `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で返し、`ETag`・`Cache-Control: no-cache`・`Vary: Accept-Encoding` を付ける。外部の資料の本文と状態を `external_docs` に持ち、`unreachable` を含む応答は保持しない（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。mdmark の問い合わせの終了を待たずに返却した ref を含む応答も保持しない（同じ制約「読み込む時」）。`config.yaml` が検査に通れば最後に通った設定を差し替え、通らなければ最後に通った設定で返す'
     args:
       - name: context
         type: ServeContext
@@ -1601,7 +1601,7 @@ functions:
          - `WorkspaceNotFoundError` の場合、そのメッセージの 422 を返す
       2. `settings_problem` が `None` なら、読んだ `settings` を最後に検査に通った設定にする（`SettingsHolder.accept`）
       3. 種類ごとの項目に `history.yaml` の行のキーを追加する（『変更履歴』の `load_item_history`・`merge_item_history`。`bodies` のキーは項目の `body` の値）
-      4. 外部の資料の本文と状態を `external_docs` に追加する（『外部の資料』の `resolve_external_docs`。`port` は `context.project_index_port`、`cache` は `context.external_cache`。`fetch` は、`context.records_cache.gate.released` の中で `fetch_external_body` を呼ぶ関数で、実際に問い合わせる間のみ排他を解除する）。返った保持してよいかを `get_or_build` へ返す
+      4. 外部の資料の本文と状態を `external_docs` に追加する（『外部の資料』の `resolve_external_docs`。`port` は `context.project_index_port`、`cache` は `context.external_cache`。`fetch` は、`context.records_cache.gate.released` の中で `fetch_external_body` を呼ぶ関数で、実際に問い合わせる間のみ排他を解除する）。返った保持してよいかと、記録の mdmark の ref が確定しているか（『ビルド』の `is_mdmark_ref_settled`）の両方が真の場合のみ、保持してよいとして `get_or_build` へ返す
       5. `ensure_ascii=False` の JSON を本文にし、gzip で圧縮した本文（圧縮レベルは `GZIP_LEVEL`）と弱い `ETag` と一緒に保持する
       6. `if_none_match` のどれかが `ETag` と弱い比較で一致すれば（`*` を含む）本文の無い 304、`accept_encoding` が `q=0` でない `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で、それ以外は圧縮しない本文を返却する
     unit_tests:
@@ -1635,6 +1635,12 @@ functions:
         condition: 外部の資料 A-1 を持つワークスペース。1 回目の後に `records_cache.discard()` を呼び、`fetch_external_body` を `unreachable` を返す偽に替えて 2 回目を呼ぶ
         mock: '`fetch_external_body`'
         expected: どちらも 200 で `external_docs.A-1.status` が `ok`・同じ本文。`fetch_external_body` は 1 回目だけ呼ばれる
+      - name: test_records_response_when_ref_lookup_slow
+        case: 正常
+        summary: 問い合わせの終了を待たずに返した ref を含む応答は保持せず、終わった後の取得で新しいバージョンにする
+        condition: '`mdmark.version_wait` を 0.05 秒にし、`fetch` が合図まで戻らない解決器で 1 回呼ぶ。合図の後に、ワークスペースを書き換えずに 2 回呼ぶ（3 回目は、呼ばれると失敗する `read` を渡す）'
+        mock: 解決器の `fetch`・`check`
+        expected: '`mdmark_ref` が `develop` / 問い合わせたバージョン / 同じバージョン（保持した応答）'
       - name: test_records_response_when_external_unreachable
         case: 正常
         summary: unreachable を含む応答は保持しない

@@ -1137,6 +1137,29 @@ functions:
         condition: '`parametrize`: `mdmark.version` が受け付けるタグ / `latest` / 受け付けないタグ（`SUPPORTED_TAG_AFTER` と同じバージョン） / `mdmark` を持たない'
         mock: '`resolve`'
         expected: '受け付けるタグでは `resolve` が呼ばれず、ほかは `latest` で 1 回呼ばれる'
+  - name: is_mdmark_ref_settled
+    title: 記録の mdmark の ref が確定しているか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: プレビューを開く
+    scope: public
+    summary: 記録の `mdmark_ref` が最新の結果か（問い合わせの終了を待たずに返却した値ではないか）を返却する。『配信』の `records_response` が、応答を保持してよいかの判定に使用する（単体テストは `records_response` が持つ）
+    args:
+      - name: data
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: '`read_records` の結果'
+      - name: check
+        type: Callable[[str | None, str], bool]
+        required: false
+        default: is_ref_settled
+        passing: injected
+        description: ref が確定しているかを返却する関数
+    returns:
+      type: bool
+      description: 確定していれば真
+    process: 1. `data` の `settings` の `mdmark.version` と `mdmark_ref` を `check` に渡す
 function_types:
   - name: FetchFn
     title: URL の中身を取る関数
@@ -1157,6 +1180,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `is_mdmark_ref_settled`（記録の mdmark の ref の確定） | settled・mdmark_ref・保持 | `prepare_mdmark_ref`（問い合わせを始める） | 別途新規作成する。`prepare_mdmark_ref` は組み立ての前に呼び、この関数は組み立ての後に、記録に入れた ref を確認する |
     | `used_syntax_languages`・`SYNTAX_LANGUAGES`・`FENCE_OPEN`（色分けする言語の収集） | fence・code block・language・syntax・コードブロック | `plan_embedded_files`（本文の画像の記法を集める）・取り込みのマーカーの収集・mdmark の `usedSyntaxLanguages` | 別途新規作成する。既存の収集は画像・マーカーの記法で、コードブロックを扱わない。mdmark の `usedSyntaxLanguages` は配布物の公開関数ではなく Python から呼べないため、対応表を複製する |
     | `load_syntax_library`・`SyntaxLibrary`（色分けのライブラリの行） | libraries・load・ExternalScript・integrity | `load_libraries`・`ExternalScript` | 既存を広げる。同じ `LIBRARIES_FILE` に行を追加し、`load_libraries` は `files` を持つ行を除く。ファイルごとの integrity を持つため型は分ける |
     | `build_syntax_import_map`・`SYNTAX_EXPORT_URL`（import map の組み立て） | import map・data:・base64・integrity | `assemble_export_html` の配布ファイルの取得と integrity の確認、`EMBED_IMAGE_TYPES` の `data:` URL | 別途新規作成する。取得と integrity の確認は `fetch` と同じ計算を使い回し、import map の組み立てのみを追加する |
