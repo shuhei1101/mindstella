@@ -130,7 +130,7 @@ _REQUEST_WAITS = {
 }
 
 # Claude Code が SessionEnd のフックを打ち切るミリ秒数を延長する環境変数と、無いときの値
-_SESSION_END_LIMIT_ENV = "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS"
+SESSION_END_LIMIT_ENV = "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS"
 _SESSION_END_DEFAULT_MS = 1500.0
 
 
@@ -227,7 +227,7 @@ def env_sec(environ: Mapping[str, str], name: str) -> float:
 
 def session_end_sec(environ: Mapping[str, str]) -> float:
     """終了の送信の上限を、Claude Code が SessionEnd のフックを打ち切る時刻に収めて返却する。"""
-    limit_ms = float(environ.get(_SESSION_END_LIMIT_ENV) or _SESSION_END_DEFAULT_MS)
+    limit_ms = float(environ.get(SESSION_END_LIMIT_ENV) or _SESSION_END_DEFAULT_MS)
     return min(limit_ms / 1000 / (1 + MARGIN), env_sec(environ, "MINDSTELLA_HOOK_POST_TIMEOUT"))
 
 

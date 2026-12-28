@@ -147,9 +147,10 @@ def main(
         post_sec = wait_limits.env_sec(env, _POST_ENV)
         resume_sec = wait_limits.env_sec(env, _RESUME_ENV)
         wait_limits.env_sec(env, _PROMPT_ENV)
-        # 終了の送信は、Claude Code がフックを打ち切る前に終える
-        if EVENTS[args.event] == "session_end":
-            post_sec = wait_limits.session_end_sec(env)
+        post_env = _POST_ENV
+        # 終了の送信は、Claude Code がフックを打ち切る前に終える（短くした場合は、原因の環境変数を示す）
+        if EVENTS[args.event] == "session_end" and (end_sec := wait_limits.session_end_sec(env)) < post_sec:
+            post_sec, post_env = end_sec, wait_limits.SESSION_END_LIMIT_ENV
     except wait_limits.WaitLimitError as error:
         print(f"[mindstella] {error}", file=sys.stderr)
         return 1
@@ -173,7 +174,7 @@ def main(
         # 常駐サーバーへ送信できない: 会話を止めずに 1 行だけ残す
         print(
             f"[mindstella] 常駐サーバーへ出来事を送信できません（{body['event']}）: "
-            f"{_failure_text(error, post_sec, _POST_ENV)}",
+            f"{_failure_text(error, post_sec, post_env)}",
             file=sys.stderr,
         )
     # 子の Claude（起動元の環境変数を引き継いだ別の Claude Code）: 起動元向けの状況を注入しない
