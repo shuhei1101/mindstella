@@ -24,10 +24,12 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.routing import Route
 from starlette.testclient import TestClient
+from wait_helpers import set_waits
 
 import errors
 import external_docs
 import files_serve
+import mdmark_ref
 import preview_hooks
 import serve
 import state
@@ -4272,6 +4274,31 @@ def test_records_response_releases_gate_while_fetching(
     # 検証
     assert compared == [True]
     assert len(releases) == 1
+
+
+def test_records_response_when_ref_lookup_slow(make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch) -> None:
+    """問い合わせの終了を待たずに返却した ref を含む応答は保持せず、終わった後の取得で新しいバージョンにする（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"mdmark.version_wait": 0.05})
+    opened = threading.Event()
+
+    def _fetch() -> str:
+        """合図の後に返却する。"""
+        opened.wait(10)
+        return "0.15.0-develop.g1bfec6d"
+
+    resolver = mdmark_ref.MdmarkRefResolver(fetch=_fetch, check=lambda _ref: None)
+    monkeypatch.setattr(mdmark_ref, "_resolver", resolver)
+    context = _context(make_workspace())
+    # 実行
+    first = serve.records_response(context)
+    opened.set()
+    resolver.resolve("latest", wait_for_result=True)
+    second = serve.records_response(context)
+    third = serve.records_response(context, lambda *_args, **_options: pytest.fail("保持した応答を使用していません"))
+    # 検証
+    refs = [as_dict(cast("object", json.loads(response.body)))["mdmark_ref"] for response in (first, second, third)]
+    assert refs == ["develop", "0.15.0-develop.g1bfec6d", "0.15.0-develop.g1bfec6d"]
 
 
 def test_records_response_when_external_unreachable(
