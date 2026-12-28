@@ -53,3 +53,6 @@ scope_out:
   - item: この修正の前に、停止の処理で削除されたセッションの記録の復旧
     reason: 削除された session.json に会話の ID が残っておらず、対象のワークスペースと会話を特定できないため対応しない
     plan: none
+  - item: AI Monitor のユーザー設定で、mindstella の running_branch の指定が無く、実態（develop）と異なる状態の修正
+    reason: テンプレート『PRドキュメント / 反映作業』の時期のルールと、設定からの判定が合わない。AI Monitor の設定の修正で、要望に含まれない
+    plan: shuhei1101/ai-monitor#4250
