@@ -76,17 +76,23 @@ def _skipped(caplog: pytest.LogCaptureFixture, step: str) -> list[logging.LogRec
     return [r for r in _errors(caplog, logging.INFO) if getattr(r, "step", None) == step]
 
 
-def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """決まりの確認・再作成の後に照合する（正常系）。"""
+def test_reconcile_before_listen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """決まりの確認・再作成の後に、残った途中の記録・落ちたものの順に照合する（正常系）。"""
     # 準備
     called: list[str] = []
     monkeypatch.setattr(startup.prompt_files, "has_old_rules", ignoring_args(lambda: called.append("rules") or False))
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: called.append("rebuild")))
-    monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: called.append("watch") or 0))
+    monkeypatch.setattr(startup.sessions, "reconcile_interrupted", ignoring_args(lambda: called.append("interrupted") or 2))
+    monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: called.append("watch") or 1))
+    caplog.set_level(logging.INFO)
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
-    assert called == ["rules", "rebuild", "watch"]
+    assert called == ["rules", "rebuild", "interrupted", "watch"]
+    counts = [getattr(r, "crashed", None) for r in caplog.records if r.getMessage() == "mindstella.startup.reconciled"]
+    assert counts == [3]
 
 
 @pytest.mark.parametrize(
@@ -230,6 +236,25 @@ def test_reconcile_before_listen_when_watch_fails(
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
     assert len(_errors(caplog, logging.ERROR)) == 1
+
+
+def test_reconcile_before_listen_when_reconcile_interrupted_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """残った途中の記録の照合が想定外の例外で失敗しても戻る（正常系）。"""
+    # 準備
+    def fail(ctx: object) -> int:
+        """workspaces.yaml を読み込めなかったことにする。"""
+        msg = "読めません"
+        raise PermissionError(msg)
+
+    monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: None))
+    monkeypatch.setattr(startup.sessions, "reconcile_interrupted", fail)
+    caplog.set_level(logging.INFO)
+    # 実行
+    startup.reconcile_before_listen(_context(tmp_path))
+    # 検証
+    assert [r.getMessage() for r in _errors(caplog, logging.ERROR)] == ["mindstella.startup.reconcile_failed"]
 
 
 def test_rebuild_ids_if_missing(tmp_path: Path) -> None:

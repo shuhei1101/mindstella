@@ -155,6 +155,23 @@ def _time_out_tmux(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, *comma
     monkeypatch.setattr(ctx.tmux, "run", _run)
 
 
+def _before_tmux(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, command: str, action: Callable[[], object]
+) -> None:
+    """指定した tmux のコマンドが呼ばれるたびに、回答する前に action を呼ぶ。"""
+    run = ctx.tmux.run
+
+    def _run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
+        """対象のコマンドなら action を呼び、元の偽で回答する。"""
+        if args[0] == command:
+            action()
+        return run(args, stdin, timeout=timeout)
+
+    monkeypatch.setattr(ctx.tmux, "run", _run)
+
+
 class FakeProc:
     """/exit が貼られるまで生きているプロセス。"""
 
@@ -744,6 +761,23 @@ def test_create_session_exists(ctx: SessionsContext, monkeypatch: pytest.MonkeyP
     assert (caught.value.status, caught.value.stage) == (409, "exists")
     assert caught.value.extra == {"session": SESSION_ID, "pane": PANE}
     assert ctx.tmux.calls == []
+
+
+@pytest.mark.parametrize("status", ["stopping", "restarting"])
+def test_create_session_when_in_progress(status: str, ctx: SessionsContext, clock: FakeClock) -> None:
+    """停止・再起動の途中は、ペインが無くても 409 で何も変えない（異常系）。"""
+    # 準備
+    _write_session(ctx, status=status, specified_account="/a")
+    ctx.tmux.pane_alive = False
+    before = _session(ctx)
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, "/b", ctx)
+    assert (caught.value.status, caught.value.stage) == (409, status)
+    assert caught.value.extra == {"session": SESSION_ID, "pane": PANE}
+    assert ctx.tmux.calls == []
+    assert _session(ctx) == before
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == "/a"
 
 
 def test_create_session_closed(ctx: SessionsContext) -> None:
@@ -1351,19 +1385,26 @@ def test_record_event_when_stop(
 
 
 @pytest.mark.parametrize(
-    ("status", "notified"),
+    ("status", "changed", "final_status", "notified"),
     [
-        pytest.param("running", 1, id="running"),
-        pytest.param("stopping", 0, id="stopping"),
+        pytest.param("running", None, "crashed", 1, id="running"),
+        pytest.param("stopping", None, "stopping", 0, id="stopping"),
+        pytest.param("running", "stopping", "stopping", 0, id="stopped-while-checking"),
     ],
 )
 def test_is_alive_when_crashed_from_running(
-    status: str, notified: int, ctx: SessionsContext
+    status: str,
+    changed: str | None,
+    final_status: str,
+    notified: int,
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """running から落ちたときだけ on_crashed を呼ぶ（正常系）。"""
+    """running から落ちた場合のみ書き換えて on_crashed を呼ぶ（正常系）。"""
     # 準備
     _write_session(ctx, status=status)
     ctx.tmux.pane_alive = False
+    _before_tmux(ctx, monkeypatch, "display-message", _set_status(ctx, changed))
     calls: list[bool] = []
     # 実行
     alive = sessions.is_alive(
@@ -1371,7 +1412,7 @@ def test_is_alive_when_crashed_from_running(
     )
     # 検証
     assert alive is False
-    assert _session(ctx).status == "crashed"
+    assert _session(ctx).status == final_status
     assert len(calls) == notified
 
 
@@ -1386,6 +1427,23 @@ def _spawn_after(
         body()
 
     return spawn
+
+
+def _end_session(ctx: SessionsContext) -> None:
+    """Claude Code が終わり、SessionEnd の出来事が届いたことにする。"""
+    sessions.record_event(
+        SESSION_ID, {"event": "session_end", "claude_session_id": "c1", "reason": "prompt_input_exit"}, ctx
+    )
+
+
+def _lose_pane(ctx: SessionsContext) -> None:
+    """ペインが無くなり、別の経路が生死を判定したことにする。"""
+    ctx.tmux.pane_alive = False
+    sessions.is_alive(ctx.state_root, WORKSPACE_ID, ctx.tmux, ctx.proc)
+
+
+def _do_nothing(_ctx: SessionsContext) -> None:
+    """止める間に何も起きない。"""
 
 
 def _set_status(ctx: SessionsContext, status: str | None) -> Callable[[], None]:
@@ -1405,18 +1463,18 @@ def _set_status(ctx: SessionsContext, status: str | None) -> Callable[[], None]:
 
 
 @pytest.mark.parametrize(
-    ("force", "written", "reason"),
+    ("force", "happen", "reason"),
     [
-        pytest.param(False, None, "stop_requested", id="stopping"),
-        pytest.param(False, "stopped", "stop_requested", id="session-end-first"),
-        pytest.param(False, "crashed", "stop_requested", id="closed-while-stopping"),
-        pytest.param(True, None, "force_stopped", id="forced"),
+        pytest.param(False, _do_nothing, "stop_requested", id="stopping"),
+        pytest.param(False, _end_session, "stop_requested", id="session-end-first"),
+        pytest.param(False, _lose_pane, "stop_requested", id="pane-lost-while-stopping"),
+        pytest.param(True, _do_nothing, "force_stopped", id="forced"),
     ],
 )
 def test_stop_session_when_notifying(
     *,
     force: bool,
-    written: str | None,
+    happen: Callable[[SessionsContext], None],
     reason: str,
     ctx: SessionsContext,
     clock: FakeClock,
@@ -1427,29 +1485,37 @@ def test_stop_session_when_notifying(
     # 準備
     monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
     _write_session(ctx)
+    observed: list[str] = []
+
+    def before() -> None:
+        """止める間の出来事を起こし、その後の状態を記録する。"""
+        happen(ctx)
+        observed.append(_session(ctx).status)
+
     # 実行
-    sessions.stop_session(
-        WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, _set_status(ctx, written))
-    )
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, before))
     # 検証
+    assert observed == ["stopping"]
     assert _session(ctx).status == "stopped"
     assert stopped_notices == [(WORKSPACE_ID, reason)]
 
 
 @pytest.mark.parametrize(
-    ("pane_alive", "final_status", "notices"),
+    ("pane_alive", "final_status", "responding", "notices"),
     [
-        pytest.param(False, "crashed", [(WORKSPACE_ID, "stop_failed")], id="crashed"),
-        pytest.param(True, "running", [], id="alive"),
+        pytest.param(False, "crashed", False, [(WORKSPACE_ID, "stop_failed")], id="crashed"),
+        pytest.param(True, "running", True, [], id="alive"),
     ],
 )
 def test_stop_session_when_stop_failed(
     *,
     pane_alive: bool,
     final_status: str,
+    responding: bool,
     notices: list[tuple[str, str]],
     ctx: SessionsContext,
     clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
     stopped_notices: list[tuple[str, str]],
 ) -> None:
     """止める間の失敗で crashed に戻したときだけ停止処理の失敗を通知する（異常系）。"""
@@ -1457,15 +1523,21 @@ def test_stop_session_when_stop_failed(
     _write_session(ctx)
     ctx.tmux.fail_on_exit_paste = True
 
-    def die() -> None:
-        """止める処理の前にペインの生死を決める。"""
+    def respond_and_die() -> None:
+        """/exit を貼る直前に応答が始まり、ペインの生死が決まったことにする。"""
         ctx.tmux.pane_alive = pane_alive
+        state.update_session(
+            ctx.state_root,
+            WORKSPACE_ID,
+            lambda current: None if current is None else current.replace(responding=True),
+        )
 
+    _before_tmux(ctx, monkeypatch, "load-buffer", respond_and_die)
     # 実行
-    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn_after(ctx, die))
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
     # 検証
     current = _session(ctx)
-    assert current.status == final_status
+    assert (current.status, current.responding) == (final_status, responding)
     assert current.last_error is not None
     assert stopped_notices == notices
 
@@ -1495,6 +1567,182 @@ def test_stop_session_when_tmux_timeout(
     assert "kill-session" in current.last_error
     assert TMUX_LIMIT in current.last_error
     assert stopped_notices == []
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_stop_session_when_restarting(*, force: bool, ctx: SessionsContext) -> None:
+    """再起動の途中は、強制でも 409 で何も変えない（異常系）。"""
+    # 準備
+    _write_session(ctx, status="restarting")
+    before = _session(ctx)
+    observed: list[SessionState] = []
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn(ctx, observed))
+    assert (caught.value.status, caught.value.stage) == (409, "restarting")
+    assert observed == []
+    assert ctx.tmux.calls == []
+    assert _session(ctx) == before
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_stop_session_when_already_stopping(*, force: bool, ctx: SessionsContext) -> None:
+    """停止の途中の依頼では、新規のスレッドを始めない（正常系）。"""
+    # 準備
+    _write_session(ctx, status="stopping")
+    ctx.tmux.pane_alive = False
+    before = _session(ctx)
+    observed: list[SessionState] = []
+    # 実行
+    result = sessions.stop_session(
+        WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn(ctx, observed)
+    )
+    # 検証
+    assert result == (202, {"session": SESSION_ID, "status": "stopping"})
+    assert observed == []
+    assert _session(ctx) == before
+
+
+@pytest.mark.parametrize(
+    ("responding", "pastes", "reasons"),
+    [
+        pytest.param(True, 0, ["forced"], id="waiting-response"),
+        pytest.param(False, 1, ["before_stop", "forced"], id="waiting-exit"),
+    ],
+)
+def test_stop_session_when_forced_while_stopping(
+    *,
+    responding: bool,
+    pastes: int,
+    reasons: list[str],
+    ctx: SessionsContext,
+    clock: FakeClock,
+    log: list[tuple[object, ...]],
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """停止の途中に強制で依頼すると、動作中のスレッドが強制の停止に切り替わる（正常系）。"""
+    # 準備
+    killed: list[tuple[int, int]] = []
+    monkeypatch.setattr(sessions.os, "kill", fake_like(sessions.os.kill)(lambda pid, sig: killed.append((pid, sig))))
+    committed: list[str] = []
+    monkeypatch.setattr(
+        sessions,
+        "_commit_pending",
+        fake_like(sessions._commit_pending)(lambda ctx, workspace_id, reason: committed.append(reason)),
+    )
+    ctx.proc.exit_on_paste = False
+    _write_session(ctx, responding=responding)
+    responses: list[tuple[int, dict[str, object]]] = []
+
+    def force_once(count: int) -> None:
+        """1 回目の待ちの間に、強制で依頼する。"""
+        if count == 1:
+            responses.append(
+                sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=True, spawn=_spawn(ctx, []))
+            )
+
+    clock.on_sleep = force_once
+    # 実行
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
+    # 検証
+    assert responses == [(202, {"session": SESSION_ID, "status": "stopping"})]
+    assert clock.sleeps == 1
+    assert len(_exit_pastes(log)) == pastes
+    assert killed == [(PID, signal.SIGTERM)]
+    assert committed == reasons
+    assert _session(ctx).status == "stopped"
+    assert stopped_notices == [(WORKSPACE_ID, "force_stopped")]
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_stop_session_when_recording_result(
+    *, force: bool, ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """停止済みの記録を、tmux・プロセス・commit への操作の後に行う（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    statuses: list[str] = []
+
+    def observe(*_args: object, **_kwargs: object) -> None:
+        """呼ばれた時点の status を記録する。"""
+        statuses.append(_session(ctx).status)
+
+    monkeypatch.setattr(sessions.os, "kill", observe)
+    monkeypatch.setattr(sessions, "_commit_pending", observe)
+
+    def watch() -> None:
+        """stopping にした後の、tmux の呼び出しの時点の記録を始める。"""
+        _before_tmux(ctx, monkeypatch, "kill-session", observe)
+        _before_tmux(ctx, monkeypatch, "load-buffer", observe)
+
+    # 実行
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, watch))
+    # 検証
+    assert len(statuses) == 3
+    assert set(statuses) == {"stopping"}
+    assert _session(ctx).status == "stopped"
+
+
+def _replace_session(ctx: SessionsContext) -> SessionState:
+    """記録を、別の MindStella のセッションのものに置き換えて返却する。"""
+    other = SessionState(session="S-ffffffffffff", status="running", started_at="t", pane=PANE)
+    state.update_session(ctx.state_root, WORKSPACE_ID, lambda _current: other)
+    return other
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_stop_session_when_session_replaced(
+    *,
+    failed: bool,
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """止める間に記録が別の MindStella のセッションに変わっても、その記録を変えない（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    replaced: list[SessionState] = []
+
+    def replace_record() -> None:
+        """記録を置き換え、failed なら tmux の失敗にする。"""
+        replaced.append(_replace_session(ctx))
+        if failed:
+            raise OSError(TMUX_NOT_RUNNABLE)
+
+    _before_tmux(ctx, monkeypatch, "kill-session", replace_record)
+    # 実行
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
+    # 検証
+    assert replaced == [_session(ctx)]
+    assert stopped_notices == []
+
+
+def test_stop_session_when_result_not_saved(
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """結果を書き込めなければ、stopping のまま例外をスレッドの外へ送出する（異常系）。"""
+    # 準備
+    _write_session(ctx)
+
+    def fail(*_args: object, **_kwargs: object) -> None:
+        """session.json を書き込めない。"""
+        msg = "書き込めません"
+        raise OSError(msg)
+
+    _before_tmux(
+        ctx, monkeypatch, "kill-session", lambda: monkeypatch.setattr(state, "update_session", fail)
+    )
+    # 実行・検証
+    with pytest.raises(OSError, match="書き込めません"):
+        sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
+    assert _session(ctx).status == "stopping"
+    messages = [record.getMessage() for record in caplog.records]
+    assert messages.count("mindstella.session.stop_failed") == 1
 
 
 def test_stop_session_when_crashed_before(
@@ -1827,19 +2075,20 @@ def test_record_event_when_rate_limit(
     assert reasons == expected
 
 
+@pytest.mark.parametrize("status", ["stopping", "restarting"])
 def test_record_event_when_restarting(
-    ctx: SessionsContext, stopped_notices: list[tuple[str, str]]
+    status: str, ctx: SessionsContext, stopped_notices: list[tuple[str, str]]
 ) -> None:
-    """再起動の途中の session_end は状態を変えず通知しない（正常系）。"""
+    """停止・再起動の途中の session_end は状態を変えず通知しない（正常系）。"""
     # 準備
-    _write_session(ctx, status="restarting", responding=True)
+    _write_session(ctx, status=status, responding=True)
     # 実行
     sessions.record_event(
         SESSION_ID, {"event": "session_end", "claude_session_id": "c1", "reason": "other"}, ctx
     )
     # 検証
     current = _session(ctx)
-    assert (current.status, current.responding) == ("restarting", False)
+    assert (current.status, current.responding) == (status, False)
     assert stopped_notices == []
 
 
@@ -1967,17 +2216,25 @@ def test_restart_session_when_rule_source_configured(
         pytest.param("restarting", "restarting", id="restarting"),
     ],
 )
-def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: SessionsContext) -> None:
-    """クローズ済み・停止の途中・再起動の途中は 409（異常系）。"""
+def test_restart_session_when_rejected(
+    case: str, stage: str, restart_ctx: SessionsContext, tmp_path: Path
+) -> None:
+    """クローズ済み・停止の途中・再起動の途中は、ペインが無くても 409 で何も変えない（異常系）。"""
     # 準備
     ctx = restart_ctx
-    _write_session(ctx, status="running" if case == "closed" else case)
+    _write_session(ctx, status="running" if case == "closed" else case, specified_account="/a")
+    ctx.tmux.pane_alive = case == "closed"
     if case == "closed":
         ctx.row["outsideRead"] = False
+    before = _session(ctx)
     # 実行・検証
     with pytest.raises(ApiError) as caught:
-        sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+        sessions.restart_session(
+            WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(tmp_path)
+        )
     assert (caught.value.status, caught.value.stage) == (409, stage)
+    assert _session(ctx) == before
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == "/a"
 
 
 @pytest.mark.parametrize(
@@ -2232,6 +2489,131 @@ def test_watch_crashes_once(ctx: SessionsContext, stopped_notices: list[tuple[st
     assert alive is not None
     assert (restarting.status, alive.status) == ("restarting", "running")
     assert stopped_notices == [(WORKSPACE_ID, "crashed")]
+
+
+@pytest.mark.parametrize(
+    ("changes", "pane_alive", "pane_dead", "final_status", "notices", "turned_off"),
+    [
+        pytest.param({"status": "stopping"}, True, "0", "running", [], 1, id="stopping-alive"),
+        pytest.param({"status": "stopping"}, False, "0", "crashed", ["stop_failed"], 0, id="stopping-dead"),
+        pytest.param(
+            {"status": "restarting", "restart_reason": "api"},
+            False,
+            "0",
+            "crashed",
+            ["restart_failed"],
+            0,
+            id="restarting-dead",
+        ),
+        pytest.param(
+            {"status": "restarting", "restart_reason": "rate_limit", "pid": None, "pid_started_at": None},
+            True,
+            "1",
+            "crashed",
+            ["restart_failed"],
+            0,
+            id="restarting-command-ended",
+        ),
+    ],
+)
+def test_reconcile_interrupted(
+    *,
+    changes: dict[str, object],
+    pane_alive: bool,
+    pane_dead: str,
+    final_status: str,
+    notices: list[str],
+    turned_off: int,
+    ctx: SessionsContext,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """残った記録を running か crashed にして、crashed のみを通知する（正常系）。"""
+    # 準備
+    _write_session(ctx, **changes, close_pending=True, responding=True, specified_account="/a", last_error="e")
+    ctx.tmux.pane_alive = pane_alive
+    ctx.tmux.pane_dead = pane_dead
+    before = _session(ctx)
+    # 実行
+    count = sessions.reconcile_interrupted(ctx)
+    # 検証
+    assert count == len(notices)
+    assert _session(ctx) == replace(
+        before, status=final_status, restart_reason=None, responding=final_status == "running"
+    )
+    assert stopped_notices == [(WORKSPACE_ID, reason) for reason in notices]
+    off = [call for call in ctx.tmux.calls if call[0] == "set-option" and call[-2:] == ["remain-on-exit", "off"]]
+    assert len(off) == turned_off
+
+
+def test_reconcile_interrupted_when_running(
+    ctx: SessionsContext, stopped_notices: list[tuple[str, str]]
+) -> None:
+    """途中でない記録は、落ちていても変えない（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    ctx.tmux.pane_alive = False
+    before = _session(ctx)
+    # 実行
+    count = sessions.reconcile_interrupted(ctx)
+    # 検証
+    assert count == 0
+    assert _session(ctx) == before
+    assert stopped_notices == []
+
+
+@pytest.mark.parametrize("status", ["stopping", "restarting"])
+def test_reconcile_interrupted_when_tmux_timeout(
+    status: str,
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """tmux が応答しなければ running にする（正常系）。"""
+    # 準備
+    _write_session(ctx, status=status)
+    _time_out_tmux(ctx, monkeypatch, "display-message", "set-option")
+    # 実行
+    count = sessions.reconcile_interrupted(ctx)
+    # 検証
+    assert count == 0
+    assert _session(ctx).status == "running"
+    assert stopped_notices == []
+
+
+def test_reconcile_interrupted_when_one_fails(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """1 つのワークスペースの失敗で、ほかの照合を止めない（正常系）。"""
+    # 準備
+    other = "mindstella-b-000001"
+    state.add_id(ctx.state_root, other)
+    _write_session(ctx, status="stopping")
+    state.update_session(
+        ctx.state_root,
+        other,
+        lambda _current: SessionState(session="S-000000000001", status="stopping", started_at="t", pane=PANE),
+    )
+    ctx.tmux.pane_alive = False
+    update = state.update_session
+
+    def _update(
+        root: Path, workspace_id: str, change: Callable[[SessionState | None], SessionState | None]
+    ) -> SessionState | None:
+        """1 つ目のワークスペースのみ書き込めない。"""
+        if workspace_id == WORKSPACE_ID:
+            msg = "書き込めません"
+            raise OSError(msg)
+        return update(root, workspace_id, change)
+
+    monkeypatch.setattr(state, "update_session", _update)
+    # 実行
+    count = sessions.reconcile_interrupted(ctx)
+    # 検証
+    assert count == 1
+    reconciled = state.read_session(ctx.state_root, other)
+    assert reconciled is not None
+    assert reconciled.status == "crashed"
+    assert [record.levelname for record in caplog.records].count("ERROR") == 1
 
 
 def test_start_crash_watch(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -4013,6 +4395,74 @@ def test_restart_session_first_input_recorded(
 
 
 @pytest.mark.parametrize(
+    ("errors", "final_status"),
+    [
+        pytest.param([], "running", id="success"),
+        pytest.param([ApiError(502, "launch", "tmux の失敗")], "crashed", id="failed"),
+    ],
+)
+def test_restart_session_when_recording_result(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    fixed_prompt_hash: None,
+    errors: list[ApiError],
+    final_status: str,
+) -> None:
+    """結果の記録を、最初の入力の後に行う（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    statuses: list[str] = []
+    paste = _observing_paste(ctx, [], errors)
+
+    def _paste(tmux: object, pane: str, text: str) -> None:
+        """最初の入力の時点の status を記録する。"""
+        if text == sessions.FIRST_INPUT:
+            statuses.append(_session(ctx).status)
+        paste(tmux, pane, text)
+
+    monkeypatch.setattr(sessions, "_paste", _paste)
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    assert statuses == ["restarting"]
+    assert _session(ctx).status == final_status
+    assert isinstance(ctx.tmux, RestartTmux)
+    assert ctx.tmux.session_exists is (final_status == "running")
+
+
+def test_restart_session_when_session_replaced(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    fixed_prompt_hash: None,
+) -> None:
+    """再起動の間に記録が別の MindStella のセッションに変わっても、その記録を削除しない（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    replaced: list[SessionState] = []
+    paste = _observing_paste(ctx, [], [])
+
+    def _paste(tmux: object, pane: str, text: str) -> None:
+        """最初の入力の時点で、記録を置き換える。"""
+        if text == sessions.FIRST_INPUT:
+            replaced.append(_replace_session(ctx))
+        paste(tmux, pane, text)
+
+    monkeypatch.setattr(sessions, "_paste", _paste)
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    assert replaced == [_session(ctx)]
+
+
+@pytest.mark.parametrize(
     ("responding", "screen", "expected"),
     [
         pytest.param(True, IDLE_SCREEN, "responding", id="recorded"),
@@ -4201,6 +4651,57 @@ def test_wait_last_write_when_exceeded(
     assert result is False
     current = _session(ctx)
     assert (current.pending_write, current.status) == (True, "running")
+
+
+def _force_on_second_sleep(
+    _ctx: SessionsContext, clock: FakeClock, _monkeypatch: pytest.MonkeyPatch, forced: threading.Event
+) -> None:
+    """2 回目の待ちの間に、強制の停止の合図を立てる。"""
+    clock.on_sleep = lambda count: forced.set() if count == 2 else None
+
+
+def _force_on_lock(
+    ctx: SessionsContext, _clock: FakeClock, monkeypatch: pytest.MonkeyPatch, forced: threading.Event
+) -> None:
+    """上限を過ぎた後、ワークスペースごとの鍵を取る時点で、強制の停止の合図を立てる。"""
+    monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "0")
+    for_workspace = ctx.locks.for_workspace
+
+    def _for_workspace(workspace_id: str) -> threading.Lock:
+        """合図を立ててから、本物の鍵を返却する。"""
+        forced.set()
+        return for_workspace(workspace_id)
+
+    monkeypatch.setattr(ctx.locks, "for_workspace", _for_workspace)
+
+
+@pytest.mark.parametrize(
+    ("arrange", "sleeps"),
+    [
+        pytest.param(_force_on_second_sleep, 2, id="while-waiting"),
+        pytest.param(_force_on_lock, 0, id="after-limit"),
+    ],
+)
+def test_wait_last_write_when_forced(
+    arrange: Callable[[SessionsContext, FakeClock, pytest.MonkeyPatch, threading.Event], None],
+    sleeps: int,
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """強制の停止の合図が立てば、待つのをやめる（正常系）。"""
+    # 準備
+    _write_session(ctx, status="stopping")
+    _checks(monkeypatch, "responding")
+    forced = threading.Event()
+    arrange(ctx, clock, monkeypatch, forced)
+    # 実行
+    result = sessions._wait_last_write(ctx, WORKSPACE_ID, SESSION_ID, forced=forced)
+    # 検証
+    assert result is True
+    assert clock.sleeps == sleeps
+    current = _session(ctx)
+    assert (current.pending_write, current.status) == (False, "stopping")
 
 
 def test_wait_last_write_when_tmux_timeout(
