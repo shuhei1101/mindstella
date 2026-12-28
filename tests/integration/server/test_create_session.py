@@ -12,6 +12,7 @@ from typing import cast
 
 import yaml
 
+from claude_pane_fixtures import transcript_folder_name
 from json_values import as_dict, as_list, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
 from rule_file_helpers import LOCAL_RULE_FILE, WORKSPACE_RULE_FILE, write_original
@@ -25,6 +26,9 @@ BASE_PROMPT_FILE = PLUGIN_DIR / "content" / "prompts" / "session-system-prompt.y
 
 # 準備を待つ上限（テストで短くする）
 READY_TIMEOUT_SEC = 3
+
+# 停止の処理が終わるまで待つ秒数
+STOPPED_WAIT_SEC = 10
 
 
 # 作業フォルダの信頼と取り込みの承認で true にするキー
@@ -103,6 +107,29 @@ def _system_prompt_args(record: dict[str, object]) -> list[str]:
 def _no_session_left(world: SessionWorld, workspace_id: str) -> bool:
     """tmux のセッションと session.json が残っていないか。"""
     return workspace_id not in world.sessions() and world.read_session(workspace_id) is None
+
+
+def _recorded(world: SessionWorld, workspace_id: str) -> dict[str, object]:
+    """session.json を読み込む（無ければテストを止める）。"""
+    session = world.read_session(workspace_id)
+    assert session is not None
+    return session
+
+
+def _stopped(world: SessionWorld, config_dir: Path) -> tuple[str, dict[str, object]]:
+    """起動した MindStella のセッションを止め、会話の記録のファイルを配置して、ワークスペースの ID と停止済みの記録を返却する。"""
+    server = world.start({"CLAUDE_CONFIG_DIR": str(config_dir)})
+    workspace_id = _workspace(world)
+    status, body = world.create_session(workspace_id)
+    assert status == 201, body
+    assert world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{body['session']}")[0] == 202
+    # 停止のスレッドが最後に出す記録を待つ（状態が停止済みになった後も、tmux のセッションを閉じる処理が続くため）
+    wait_until(lambda: "mindstella.session.stopped" in server.stderr_text(), timeout=STOPPED_WAIT_SEC)
+    session = _recorded(world, workspace_id)
+    transcripts = config_dir / "projects" / transcript_folder_name(world.folder())
+    transcripts.mkdir(parents=True)
+    (transcripts / f"{session['claude_session_id']}.jsonl").write_text("{}\n", encoding="utf-8")
+    return workspace_id, session
 
 
 def test_normal(session_world: SessionWorld) -> None:
@@ -431,3 +458,59 @@ def test_normal_when_other_sessions_operated(session_world: SessionWorld) -> Non
     wait_until(lambda: [(world.read_session(workspace_id) or {}).get("status") for workspace_id in ids] == statuses)
     assert [world.inputs_of(workspace_id) for workspace_id in ids] == expected
     assert world.paste_buffers() == []
+
+
+def test_error_when_recreated_after_failure(session_world: SessionWorld) -> None:
+    """失敗した場合は停止済みの記録へ戻し、次の作成で前の会話を引き継ぐ（異常系）。"""
+    # 準備
+    world = session_world
+    workspace_id, stopped = _stopped(world, world.root / "account")
+    # 実行
+    world.set_balancer_exit(125)
+    failed_status, failed = world.create_session(workspace_id)
+    sessions_after_failure = world.sessions()
+    restored = _recorded(world, workspace_id)
+    (world.record_dir / "claude-balancer-exit").unlink()
+    status, body = world.create_session(workspace_id)
+    # 検証
+    assert (failed_status, failed["stage"]) == (503, "account"), failed
+    assert workspace_id not in sessions_after_failure
+    assert stopped["status"] == "stopped"
+    assert restored == stopped
+    assert status == 201, body
+    assert len(world.balancer_calls()) == 3
+    assert world.balancer_calls()[2][-2:] == ["--resume", stopped["claude_session_id"]]
+
+
+def test_error_when_crashed_session_recreated(session_world: SessionWorld) -> None:
+    """`running` のまま落ちていた記録は、`crashed` と今回のアカウントの指定を持つ値へ戻す（異常系）。"""
+    # 準備
+    world = session_world
+    world.set_claude_mode("exit:1")
+    world.start()
+    workspace_id = _workspace(world)
+    before = world.root / "claude-sub-a"
+    specified = str(world.root / "claude-sub-b")
+    world.write_account(workspace_id, str(before))
+    world.write_session(
+        workspace_id,
+        session="S-0000000000aa",
+        status="running",
+        claude_session_id="c-before",
+        claude_config_dir=str(before),
+        specified_account=str(before),
+        system_prompt_hash="h-before",
+    )
+    # 実行
+    status, body = world.create_session(workspace_id, claude_config_dir=specified)
+    # 検証
+    assert (status, body["stage"]) == (502, "launch"), body
+    session = _recorded(world, workspace_id)
+    assert session["status"] == "crashed"
+    assert session["session"] == "S-0000000000aa"
+    assert session["claude_session_id"] == "c-before"
+    assert session["claude_config_dir"] == str(before)
+    assert session["system_prompt_hash"] == "h-before"
+    assert session["specified_account"] == specified
+    assert world.read_account(workspace_id) == specified
+    assert workspace_id not in world.sessions()
