@@ -1912,7 +1912,15 @@ def _mark_stopped(ctx: ResidentContext, workspace_id: str, session_id: str) -> s
 
 def _restore_after_failure(ctx: ResidentContext, workspace_id: str, session_id: str, reason: str) -> None:
     """止める間の失敗の後、生きていれば running・落ちていれば crashed に戻し、理由を残す。"""
-    alive = is_alive(ctx.state_root, workspace_id, ctx.tmux, ctx.proc)
+    try:
+        alive = is_alive(ctx.state_root, workspace_id, ctx.tmux, ctx.proc)
+    except (_TmuxTimeoutError, OSError) as error:
+        # 確認できない: 終わったと断定せずに running へ戻す（落ちていれば、落ちたことの見回りが crashed にする）
+        alive = True
+        logger.warning(
+            "mindstella.session.pane_check_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
     restored: list[bool] = []
 
     def restore(latest: SessionState | None) -> SessionState | None:

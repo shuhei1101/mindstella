@@ -454,17 +454,26 @@ def main(
     return 0
 
 
-def _restart_for_comment(root: Path, context: ServerContext) -> bool:
+def _restart_for_comment(root: Path, context: ResidentContext) -> bool:
     """落ちていればコメントの契機で MindStella のセッションを再起動し、準備ができたかを返却する。"""
     workspace_id = workspace_id_of(root)
+    try:
+        alive = sessions.is_alive(
+            context.state_root,
+            workspace_id,
+            context.tmux,
+            context.proc,
+            on_crashed=lambda: sessions.notify_stopped(context, workspace_id, "crashed"),
+        )
+    except (ApiError, OSError) as error:
+        # 確認できない: 保存済みのコメントの送信を失敗にせず、スレッドに残す
+        logger.warning(
+            "mindstella.session.pane_check_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
+        return False
     # running で生きている（貼れなかったのは別の理由）: 再起動しない
-    if sessions.is_alive(
-        context.state_root,
-        workspace_id,
-        context.tmux,
-        context.proc,
-        on_crashed=lambda: sessions.notify_stopped(context, workspace_id, "crashed"),
-    ):
+    if alive:
         return False
     if not sessions.request_restart(workspace_id, "comment", context):
         return False
