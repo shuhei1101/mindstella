@@ -23,7 +23,9 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 「MindStella のセッションを作る」の結果の「起動できなかったときはペインを閉じ、状態を残さない」を、作成前の記録へ戻す（記録が無ければ残さない）内容に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T11:34:29.028921+00:00'
 scope_out:
   - item: 再起動の失敗と停止の失敗の後の記録の扱いの変更
     reason: どちらも記録を削除せずに値を更新しており、前の会話を引き継げるため対応しない
