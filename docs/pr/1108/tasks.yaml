@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:59:01.460924+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: 待ちの上限の値・入れ子の待ち・上限の引き渡しを変更したインターフェース定義 18 件。非機能要件・設定・外部ライブラリ（claude-code）の修正を含む
+    updated_by: planner
+    updated_at: '2026-12-28T05:41:04.867004+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変更しないため対象外
