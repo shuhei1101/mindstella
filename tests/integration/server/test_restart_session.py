@@ -25,6 +25,9 @@ RESTARTED_WAIT_SEC = 30.0
 # 状態に書き込む MindStella のセッションの ID（落ちていることにする）
 CRASHED_SESSION_ID = "S-0123456789ab"
 
+# SessionEnd の後にプロセスが残る秒数
+LATE_SEC = 3
+
 # 状態に書き込む Claude Code の session_id
 RECORDED_CLAUDE_SESSION_ID = "c-recorded"
 
@@ -817,3 +820,23 @@ def test_normal_when_restarted_concurrently(session_world: SessionWorld) -> None
     # 作成の際の最初の入力の後は、再起動の前が /exit のみ、再起動の後が最初の入力のみ
     assert [world.inputs_of(workspace_id) for workspace_id in ids] == [[[FIRST_INPUT, "/exit"], [FIRST_INPUT]]] * 5
     assert world.paste_buffers() == []
+
+
+def test_error_when_stopping(session_world: SessionWorld) -> None:
+    """SessionEnd が届いた後でも、停止の処理が終わるまで 409 を返却し、アカウントの指定を変えない（異常系）。"""
+    # 準備
+    world = session_world
+    account_a, account_b = _account_folder(world, "a"), _account_folder(world, "b")
+    world.set_claude_mode(f"exit_late:{LATE_SEC}")
+    world.start()
+    workspace_id, session_id, _claude = _running(world, account_a)
+    # 実行
+    world.stop_until_ended(workspace_id, session_id)
+    status, body = _restart(world, workspace_id, session_id, {"account": str(account_b)})
+    wait_until(lambda: _session(world, workspace_id)["status"] != "stopping")
+    # 検証
+    assert (status, body["stage"]) == (409, "stopping"), body
+    assert world.read_account(workspace_id) == str(account_a)
+    session = _session(world, workspace_id)
+    assert (session["status"], session["specified_account"]) == ("stopped", str(account_a))
+    assert len(world.balancer_calls()) == 1

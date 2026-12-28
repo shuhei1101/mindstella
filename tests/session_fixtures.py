@@ -96,6 +96,9 @@ def note(name):
 
 if mode.startswith("exit:"):
     sys.exit(int(mode.split(":", 1)[1]))
+# 2 回目からの起動で、SessionStart を決めた秒数だけ遅らせる
+if mode.startswith("restart_late:") and len([name for name in os.listdir(record) if name.startswith("claude-") and name.endswith(".json") and name != "claude-%d.json" % pid]) >= 1:
+    time.sleep(float(mode.split(":")[1]))
 if mode != "no_hook":
     send("session-start", source="startup")
 
@@ -123,6 +126,10 @@ for line in sys.stdin:
         # SessionEnd のフックが届かないまま終わる
         if mode != "exit_without_end":
             send("session-end", reason="prompt_input_exit")
+            note("ended")
+        # SessionEnd のフックが届いた後も、決めた秒数だけプロセスが残る
+        if mode.startswith("exit_late:"):
+            time.sleep(float(mode.split(":")[1]))
         sys.exit(0)
     if mode.startswith("responding"):
         if not responded:
@@ -536,6 +543,18 @@ class SessionWorld:
         path.write_text(json.dumps(data), encoding="utf-8")
         return data
 
+    def stop_until_ended(self, workspace_id: str, session_id: str) -> None:
+        """停止を依頼し、SessionEnd のフックが常駐サーバーに届くまで待つ（動きが exit_late なら、プロセスは残っている）。"""
+        status, body = self.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
+        assert (status, body["status"]) == (202, "stopping"), body
+        wait_until(lambda: self.noted("ended"))
+
+    def restart_until_launched(self, workspace_id: str, session_id: str) -> None:
+        """再起動を依頼し、2 回目の `exec` を受けるまで待つ（動きが restart_late なら、SessionStart はまだ届かない）。"""
+        status, body = self.api("POST", f"/workspaces/{workspace_id}/sessions/{session_id}/restart")
+        assert (status, body["status"]) == (202, "restarting"), body
+        wait_until(lambda: len(self.balancer_calls()) == 2)
+
     def _claude_mode(self) -> str:
         """偽の Claude Code の動きを返却する（決めていなければ normal）。"""
         path = self.record_dir / "claude-mode"
@@ -547,6 +566,8 @@ class SessionWorld:
         normal・no_hook・exit:{N}・exit_without_end は、入力にすぐ応答し終える（no_hook はフックを叩かない）。
         responding・responding:{秒}・responding_then_exit:{秒} は、最初の入力から応答の途中になり、秒があればその後に終える。
         responding_late:{秒}:{秒} は、最初の入力から 1 つ目の秒の後に応答を始め、2 つ目の秒の後に終える。
+        exit_late:{秒} は、`/exit` を受けて SessionEnd のフックを叩いた後も、秒の間プロセスを残す。
+        restart_late:{秒} は、2 回目からの起動で SessionStart のフックを叩くのを秒だけ遅らせる。
         """
         (self.record_dir / "claude-mode").write_text(mode, encoding="utf-8")
 
@@ -642,7 +663,7 @@ class SessionWorld:
             return [future.result() for future in sent]
 
     def noted(self, name: str) -> dict[int, float]:
-        """偽の Claude Code が記録した時刻（stop・exit。巻き戻らない時計の秒）を、プロセスの PID ごとに返却する。"""
+        """偽の Claude Code が記録した時刻（stop・exit・ended（SessionEnd のフックを叩き終えた時刻）。巻き戻らない時計の秒）を、プロセスの PID ごとに返却する。"""
         return {
             int(path.name.rsplit("-", 1)[1]): float(path.read_text(encoding="utf-8"))
             for path in self.record_dir.glob(f"{name}-*")

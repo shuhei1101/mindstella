@@ -680,3 +680,17 @@ def test_normal_when_child_claude_during_restart(
         started_at(parent),
         pane,
     )
+
+
+def test_normal_when_ended_while_stopping(session_world: SessionWorld) -> None:
+    """stopping の間の session_end では、status を書き換えない（正常系）。"""
+    # 準備
+    world = session_world
+    workspace_id = _prepare(world, status="stopping", responding=True)
+    # 実行
+    result = _send(world, {"event": "session_end", "claude_session_id": "c-1", "reason": "prompt_input_exit"})
+    # 検証
+    assert result == (200, {"recorded": True, "child_claude": False})
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert (session["status"], session["responding"]) == ("stopping", False)

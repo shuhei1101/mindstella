@@ -30,6 +30,12 @@ READY_TIMEOUT_SEC = 3
 # 停止の処理が終わるまで待つ秒数
 STOPPED_WAIT_SEC = 10
 
+# SessionEnd の後にプロセスが残る秒数と、再起動で SessionStart を遅らせる秒数
+LATE_SEC = 3
+
+# Claude Code の終了を待つ上限（設定できる最小の秒数）
+EXIT_TIMEOUT_SEC = 10
+
 
 # 作業フォルダの信頼と取り込みの承認で true にするキー
 TRUST_KEYS = (
@@ -514,3 +520,60 @@ def test_error_when_crashed_session_recreated(session_world: SessionWorld) -> No
     assert session["specified_account"] == specified
     assert world.read_account(workspace_id) == specified
     assert workspace_id not in world.sessions()
+
+
+def _running_with_account(world: SessionWorld, account: Path) -> tuple[str, str]:
+    """アカウントを指定して MindStella のセッションを起動し、ワークスペースの ID と MindStella のセッションの ID を返却する。"""
+    workspace_id = _workspace(world)
+    status, body = world.create_session(workspace_id, claude_config_dir=str(account))
+    assert status == 201, body
+    return workspace_id, as_str(body["session"])
+
+
+def test_error_when_stopping(session_world: SessionWorld) -> None:
+    """停止の処理が終わるまで 409 を返却し、終わった後に作成したセッションは残る（異常系）。"""
+    # 準備
+    world = session_world
+    account_a, account_b = world.root / "a", world.root / "b"
+    world.set_claude_mode(f"exit_late:{LATE_SEC}")
+    world.write_home_settings(f"session:\n  exit:\n    timeout_sec: {EXIT_TIMEOUT_SEC}\n")
+    world.start()
+    workspace_id, session_id = _running_with_account(world, account_a)
+    # 実行
+    world.stop_until_ended(workspace_id, session_id)
+    refused, refused_body = world.create_session(workspace_id, claude_config_dir=str(account_b))
+    account_after_refused = world.read_account(workspace_id)
+    wait_until(lambda: _recorded(world, workspace_id)["status"] == "stopped", timeout=STOPPED_WAIT_SEC)
+    created, created_body = world.create_session(workspace_id)
+    before = _recorded(world, workspace_id)
+    time.sleep(EXIT_TIMEOUT_SEC)
+    # 検証
+    assert (refused, refused_body["stage"]) == (409, "stopping"), refused_body
+    assert (refused_body["session"], refused_body["pane"]) == (session_id, f"{workspace_id}:0.0")
+    assert account_after_refused == str(account_a)
+    assert created == 201, created_body
+    assert created_body["session"] != session_id
+    assert _recorded(world, workspace_id) == before
+    assert (before["session"], before["status"]) == (created_body["session"], "running")
+    assert world.sessions() == [workspace_id]
+    assert world.alive_claude_pids() == [before["pid"]]
+
+
+def test_error_when_restarting(session_world: SessionWorld) -> None:
+    """再起動の途中は 409 を返却し、再起動を妨げない（異常系）。"""
+    # 準備
+    world = session_world
+    account_a, account_b = world.root / "a", world.root / "b"
+    world.set_claude_mode(f"restart_late:{LATE_SEC}")
+    world.start()
+    workspace_id, session_id = _running_with_account(world, account_a)
+    # 実行
+    world.restart_until_launched(workspace_id, session_id)
+    status, body = world.create_session(workspace_id, claude_config_dir=str(account_b))
+    wait_until(lambda: _recorded(world, workspace_id)["status"] == "running")
+    # 検証
+    assert (status, body["stage"]) == (409, "restarting"), body
+    assert (body["session"], body["pane"]) == (session_id, f"{workspace_id}:0.0")
+    assert world.read_account(workspace_id) == str(account_a)
+    assert _recorded(world, workspace_id)["session"] == session_id
+    assert len(world.balancer_calls()) == 2

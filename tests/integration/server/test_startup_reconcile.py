@@ -184,6 +184,62 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     assert _ids_file(world).read_text(encoding="utf-8") == ids_before
 
 
+def _keep_pane(world: SessionWorld, workspace_id: str) -> None:
+    """コマンドが終わってもペインが残る tmux のセッションを、動き続けるコマンドで作る。"""
+    created = world.tmux("new-session", "-d", "-s", workspace_id, "sleep", "600")
+    assert created.returncode == 0, created.stderr
+    kept = world.tmux("set-option", "-w", "-t", f"={workspace_id}:", "remain-on-exit", "on")
+    assert kept.returncode == 0, kept.stderr
+
+
+def _pane_value(world: SessionWorld, workspace_id: str, name: str) -> str:
+    """ペインの tmux の変数の値。"""
+    return world.tmux("display-message", "-p", "-t", f"={workspace_id}:", f"#{{{name}}}").stdout.strip()
+
+
+def test_normal_when_stopping_or_restarting_remains(session_world: SessionWorld, webhook: FakeWebhook) -> None:
+    """残った stopping・restarting を、ペインとプロセスの有無から running か crashed にする（正常系）。"""
+    # 準備
+    world = session_world
+    ids = prepare_workspaces(world, "a", "b", "c", "d", "e")
+    alive_id, stopping_id, api_id, limited_id, ended_id = ids
+    _keep_pane(world, alive_id)
+    pane_pid = int(_pane_value(world, alive_id, "pane_pid"))
+    world.write_session(
+        alive_id, status="stopping", close_pending=True, pid=pane_pid, pid_started_at=started_at(pane_pid)
+    )
+    world.write_session(stopping_id, status="stopping")
+    world.write_session(api_id, status="restarting", restart_reason="api", claude_session_id="c-api")
+    world.write_session(limited_id, status="restarting", restart_reason="rate_limit", claude_session_id="c-limited")
+    # E はコマンドが終わったペインが残っている
+    _keep_pane(world, ended_id)
+    world.tmux("respawn-pane", "-k", "-t", f"={ended_id}:", "true")
+    wait_until(lambda: _pane_value(world, ended_id, "pane_dead") == "1")
+    world.write_session(ended_id, status="restarting", restart_reason="rate_limit", claude_session_id="c-ended")
+    # 実行
+    server = world.start(_webhook_env(world, webhook))
+    sessions = [as_dict(world.read_session(workspace_id)) for workspace_id in ids]
+    wait_until(lambda: len(webhook.requests) >= 4)
+    time.sleep(SETTLE_SEC)
+    # 検証
+    assert [session["status"] for session in sessions] == ["running"] + ["crashed"] * 4, server.stderr_text()
+    assert sessions[0]["close_pending"] is True
+    assert [(session["restart_reason"], session["claude_session_id"]) for session in sessions[2:]] == [
+        (None, "c-api"),
+        (None, "c-limited"),
+        (None, "c-ended"),
+    ]
+    contents = [as_str(as_dict(request["body"])["content"]).split("\n")[0] for request in webhook.requests]
+    assert sorted(contents) == [
+        "b: 停止しました（停止処理の失敗）",
+        "c: 停止しました（起動し直しの失敗）",
+        "d: 停止しました（起動し直しの失敗）",
+        "e: 停止しました（起動し直しの失敗）",
+    ]
+    option = world.tmux("show-options", "-w", "-v", "-t", f"={alive_id}:", "remain-on-exit")
+    assert option.stdout.strip() == "off"
+
+
 def test_normal_when_ids_missing(session_world: SessionWorld) -> None:
     """ワークスペースの行の ID で workspaces.yaml を作り、作った ID の一覧で照合する（正常系）。"""
     # 準備

@@ -27,8 +27,11 @@ from session_fixtures import (
     SYSTEM_PATH,
     FakeProjectIndex,
     FakeSystemctl,
+    wait_until,
 )
 from workspace_fixtures import LISTEN_HOST, plugin_version, read_server_status, workspace_id_of
+
+from .http_helpers import http_request
 
 if TYPE_CHECKING:
     import subprocess
@@ -58,6 +61,9 @@ SESSION_ENV = {"MINDSTELLA_WORKSPACE": "mindstella-own-0a1b2c", "MINDSTELLA_SESS
 
 # 環境変数が指す MindStella のセッションの再接続の経路
 OWN_RECONNECT_PATH = "/workspaces/mindstella-own-0a1b2c/sessions/S-own/reconnect-mcp"
+
+# SessionEnd の後にプロセスが残る秒数
+LATE_SEC = 3
 
 # エラーの行の頭
 ERROR_PREFIX = "[mindstella] エラー: "
@@ -526,6 +532,32 @@ def test_error_when_session_not_created(world: LaunchWorld) -> None:
     assert "借りられるアカウントがありません" in result.stderr
     assert "画面: http://" in result.stderr
     assert world.sandbox.sessions() == []
+
+
+def test_error_when_session_stopping(world: LaunchWorld) -> None:
+    """停止の途中のセッションにはつながず、detail と画面の URL を出して 1（異常系）。"""
+    # 準備
+    (world.sandbox.record_dir / "claude-mode").write_text(f"exit_late:{LATE_SEC}", encoding="utf-8")
+    first = world.launch(FOLDER)
+    assert first.returncode == 0, first.stderr
+    workspace_id = world.workspace_id()
+    session = world.session(workspace_id)
+    assert session is not None
+    stopped = http_request(
+        f"http://{LISTEN_HOST}:{world.sandbox.port}",
+        f"/workspaces/{workspace_id}/sessions/{session['session']}",
+        method="DELETE",
+    )
+    assert stopped.status == 202, stopped.text
+    wait_until(lambda: list(world.sandbox.record_dir.glob("ended-*")))
+    # 実行
+    result = world.launch(FOLDER)
+    # 検証
+    assert result.returncode == 1
+    assert "stopping の途中です" in result.stderr
+    assert "画面: http://" in result.stderr
+    assert "tmux attach-session" not in result.stdout
+    assert workspace_id not in result.stdout
 
 
 def test_normal_when_server_check(world: LaunchWorld) -> None:
