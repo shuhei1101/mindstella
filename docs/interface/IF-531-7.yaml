@@ -83,7 +83,7 @@ constraints:
   decided_by: NFR-489-1#requirements[フックの送信の上限]
 - item: 出来事ごとの上限
   constraint: 'Claude Code は、`UserPromptSubmit`・`Interrupt` のフックを既定の 30 秒で中止するため、`hooks.json` の `timeout` で延長する。`SessionEnd` は、プラグインの `timeout` では延長されないため、『MindStella のセッションの作成』が `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` で延長する。`session-end` の送信は、この環境変数の値の 3 分の 2 と `MINDSTELLA_HOOK_POST_TIMEOUT` の短い方で打ち切る。環境変数が無い場合は、Claude Code の既定の 1.5 秒を値とみなす'
-  notes: '`SessionEnd` の内側の待ちは、`/exit` を貼ってから Claude Code の終了を待つ上限（『MindStella のセッションの停止』）に収める。既定では、終了の待ち 30 秒・Claude Code の上限 20 秒・送信 13.3 秒になる'
+  notes: '`SessionEnd` の内側の待ちは、`/exit` を貼ってから Claude Code の終了を待つ上限（『MindStella のセッションの停止』）に収める。既定では、終了の待ち 30 秒・Claude Code の上限 20 秒・送信 10 秒になる'
 - item: PID の引き方
   constraint: 『セッションの値の注入』と同じく、フックのプロセスから親をたどり、最初に名前が `claude` のプロセス。全ての出来事で、`pid`・`pid_started_at` を送信する。見つからない場合は、どちらも送信しない
 - item: 通常のセッション

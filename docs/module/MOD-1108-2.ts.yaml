@@ -2,7 +2,6 @@ id: MOD-1108-2
 title: プレビュー / wait-limits
 lead: 画面の待ちの上限の既定値を持ち、常駐サーバーから受けた値に置き換えて、使用する側へミリ秒で返却する。
 visibility: internal
-test_files: []
 enums:
   - name: WaitLimitName
     title: 待ちの上限の名前
@@ -28,7 +27,7 @@ constants:
     container: frontend/src/shared/core/wait-limits.ts
     usecase: 共通
     summary: 名前ごとの既定の秒数。記録を受けるまでと、配る書き出しで使用する
-    value: '`{ library_sec: 60, file_check_sec: 60, post_reveal_sec: 10, recording_sec: 10 }`'
+    value: '`{ library_sec: 30, file_check_sec: 60, post_reveal_sec: 10, recording_sec: 10 }`'
     refs:
       - IF-489-51#
       - NFR-489-1#
@@ -63,7 +62,7 @@ functions:
         summary: 受けた値に置き換え、変わった場合のみ知らせる
         condition: '`{ library_sec: 90 }` を 2 回指定し、続けて `undefined` を指定する'
         mock: なし
-        expected: '`waitLimitMs("library_sec")` が 90000・90000・60000 で、知らせが 2 回'
+        expected: '`waitLimitMs("library_sec")` が 90000・90000・30000 で、知らせが 2 回'
   - name: waitLimitMs
     title: 待ちの上限の取得
     kind: 関数
@@ -102,7 +101,7 @@ functions:
         summary: 上限の秒数と設定のキーを含める
         condition: '`library_sec`'
         mock: なし
-        expected: '`60 秒（設定のキー: preview.library.timeout_sec）`'
+        expected: '`30 秒（設定のキー: preview.library.timeout_sec）`'
   - name: onWaitLimitsChange
     title: 待ちの上限の変更の購読
     kind: 関数
@@ -120,6 +119,7 @@ functions:
       description: 登録を解除する関数
     process: 1. 登録に加え、解除する関数を返却する
 notes:
+  単体テストのファイル: 対象の横の `frontend/src/shared/core/wait-limits.test.ts`。スキーマの `test_files` は `tests/` の下のパスのみを受け付けるため、ほかのフロントの設計書と同じく記載しない
   値の配置先: サーバーから受けた値だが、使用するのは描画の外で動くタイマー（『libraries』・『body-links』・『thread-ids』・『voice-store』）のため、TanStack Query の結果を hook で参照できない。『libraries』の `setMdmarkSettings` と同じく、記録を受けた時点でモジュールの変数へ設定する。画面の表示には使用しないため、値の変更で再描画しない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

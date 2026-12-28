@@ -38,7 +38,7 @@ data_models:
         description: '`repository.path` の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ `None`（ワークスペースルールのリンクを配置しない）'
       - name: waits
         type: Mapping[str, float]
-        default: wait_limits.resolve({})
+        default: '`field(default_factory=lambda: wait_limits.resolve({}))`'
         description: 確定した待ちの上限の秒数（『[wait_limits.py](id:MOD-1108-1)』の `resolve` の結果）
     methods:
       - name: query_url
@@ -193,7 +193,7 @@ functions:
         summary: 指定した名前のみを読み込む
         condition: '`parametrize`: ファイルが無い / `{unread: {lock: {timeout_sec: 60}}, account: 1}`'
         mock: なし（`tmp_path`）
-        expected: '`unread.lock` が 30 / 60'
+        expected: '`unread.lock` が 10 / 60'
 classes:
   - name: InvalidSettingsError
     title: ホームの設定が読めない

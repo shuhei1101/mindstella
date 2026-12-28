@@ -499,7 +499,7 @@ functions:
         summary: フックの待ちの上限を環境変数で引き渡す
         condition: '`session.exit` の上限を 60 にする'
         mock: '`TmuxRunner`・`time.monotonic`・`time.sleep`'
-        expected: '`respawn-pane` の引数に `MINDSTELLA_HOOK_POST_TIMEOUT=60`・`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=40000` がある'
+        expected: '`respawn-pane` の引数に `MINDSTELLA_HOOK_POST_TIMEOUT=10`・`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=40000` がある'
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数

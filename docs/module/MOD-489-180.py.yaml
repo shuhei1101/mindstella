@@ -40,6 +40,12 @@ constants:
     usecase: 記録の形式の移行
     summary: コピーを取った時点で無ければ、戻す際に削除する直下のファイル・フォルダ（v0.14.0 の手順 `move_bodies_to_root` が `.mindstella/` から移す先と、`move_workspace_rule_to_local` が改名する先）
     value: ("docs", "files", "CLAUDE.local.md")
+  - name: TERMINATE_WAIT_SEC
+    title: SIGTERM の後の待ち
+    container: plugins/mindstella/skills/mindmap/scripts/backup.py
+    usecase: 記録の形式の移行
+    summary: 上限を過ぎた `git` に SIGTERM を送信してから、終わるのを待つ秒数
+    value: '10.0'
 functions:
   - name: take_backup
     title: コピーを取る
@@ -115,6 +121,13 @@ functions:
         condition: 'git の作業ツリーの外のワークスペース。`parametrize`: 通常のファイルの CLAUDE.md / ほかのファイルを指すリンクの CLAUDE.md / 向き先の無いリンクの CLAUDE.md。どれも CLAUDE.local.md を持たない'
         mock: なし
         expected: '`ref` の CLAUDE.md が同じ中身のファイルか、同じ向き先のリンク。`absent` が `CLAUDE.local.md` を持つ'
+      - name: test_take_backup_when_git_timeout
+        case: 異常
+        summary: コミットの時間切れでは、複製へ進まない
+        condition: '`git commit` で 5 秒眠る代わりの `git`、`workspace.backup` の上限を 0.2 にする'
+        mock: '`PATH`'
+        expected: '`WriteFailedError`。隣に `.before-` のフォルダが無い'
+        exception: 時間切れ
   - name: restore_backup
     title: コピーから戻す
     kind: 関数
@@ -139,6 +152,7 @@ functions:
       description: なし
     process: |-
       1. `git` なら、`git rev-parse --show-toplevel` の最上位フォルダの `_repository_lock` を取って、`root` を cwd にして `git checkout {ref} -- .` と `git clean -fdq -- .` を呼び、`backup.absent` のうち残っているもの（ignore の対象で `git clean` が削除しないもの）を削除する
+         - `TimeoutError` の場合、`WriteFailedError` を送出する。メッセージに、復元が完了していないことと、コピーのコミットの ID、`git checkout {ref} -- .` で復元できることを含める
       2. `copy` なら、`root` の `BACKUP_TARGETS` のうち今あるものと、`backup.absent` のうち今あるもの（手順が作った直下の `files/`・`CLAUDE.local.md`）を削除してから、`ref` の中身を `root` へ複製する（`shutil.copytree(dirs_exist_ok=True, symlinks=True)`）。そのほかのファイル・フォルダは削除しない
     unit_tests:
       - name: test_restore_backup_when_copy
@@ -165,6 +179,16 @@ functions:
         condition: '直下に CLAUDE.md を持ち CLAUDE.local.md を持たないワークスペースでコピーを取り、CLAUDE.md を CLAUDE.local.md へ改名する。`parametrize`: 複製のコピー / git のコピー / `CLAUDE.local.md` を ignore する git のコピー'
         mock: なし
         expected: CLAUDE.md が呼ぶ前と同じ中身で、CLAUDE.local.md が無い
+      - name: test_restore_backup_when_git_timeout
+        case: 異常
+        summary: 復元の時間切れでは、復元の方法を示す
+        condition: '`kind: git` のコピーで、`PATH` の先頭に `checkout` で 5 秒眠る代わりの `git` を配置し、`workspace.backup` の上限を 0.2 にする'
+        mock: '`PATH`'
+        expected: '`WriteFailedError`。メッセージにコミットの ID と `git checkout` がある'
+        exception: 時間切れ
+    exceptions:
+      - name: WriteFailedError
+        condition: '`git` が上限までに終わらず、復元が完了していない'
   - name: _repository_lock
     title: リポジトリの鍵
     kind: 関数
@@ -214,10 +238,10 @@ functions:
       description: 終了コードと出力
     exceptions:
       - name: TimeoutError
-        condition: '`workspace.backup` の上限までに終わらない（`OSError` の派生のため、呼び出し元は git の失敗と同じく扱う）'
+        condition: '`workspace.backup` の上限までに終わらない。`OSError` の派生だが、呼び出し元は、コピーの作り直しへ進まずに失敗とする'
     process: |-
-      1. `git` を `workspace.backup` の上限で打ち切って呼ぶ
-         - `subprocess.TimeoutExpired` の場合、コマンド・上限の秒数・設定のキーを含む `TimeoutError` を送出する
+      1. `git` を起動し、`workspace.backup` の上限まで終了を待つ
+         - 上限を過ぎた場合、SIGTERM を送信し、`git` がロックのファイルを削除して終わるのを `TERMINATE_WAIT_SEC` まで待つ。終わらない場合のみ SIGKILL を送信する。その後に、コマンド・上限の秒数・設定のキーを含む `TimeoutError` を送出する
     unit_tests:
       - name: test_git_when_timeout
         case: 異常
@@ -225,6 +249,13 @@ functions:
         condition: '`PATH` の先頭に、5 秒眠る代わりの `git` を配置し、`workspace.backup` の上限を 0.2 にする'
         mock: '`PATH`'
         expected: '`TimeoutError`。メッセージに `workspace.backup.timeout_sec` がある'
+        exception: 時間切れ
+      - name: test_git_when_timeout_releases_lock
+        case: 異常
+        summary: 時間切れの後に、ロックのファイルを残さない
+        condition: '`git add` のフィルターで 5 秒眠らせる `.gitattributes` を配置し、`workspace.backup` の上限を 0.5 にして `git add` を呼ぶ'
+        mock: なし（本物の `git`）
+        expected: '`TimeoutError` の後に `.git/index.lock` が無く、次の `git add` が成功する'
         exception: 時間切れ
 visibility: internal
 lead: 移行の前にワークスペースのコピーを取り、失敗したらコピーから戻す。

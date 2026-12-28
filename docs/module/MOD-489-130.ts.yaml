@@ -24,6 +24,6 @@ functions:
         summary: 記録の待ちの上限を画面に設定する
         condition: '`parametrize`: 記録の `timeouts.library_sec` が 90 / `timeouts` が無い'
         mock: MSW の記録
-        expected: '`waitLimitMs("library_sec")` が 90000 / 60000'
+        expected: '`waitLimitMs("library_sec")` が 90000 / 30000'
     container: frontend/src/shared/hooks/use-records.ts
 visibility: internal

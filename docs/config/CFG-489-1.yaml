@@ -560,7 +560,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『home_settings.py』の `DEFAULT_GIT_TIMEOUT_SEC`
+    default: モジュール構成『wait_limits.py』の既定値
     description: 適用されている CLAUDE.md が Git で管理されているかを判定する際に、1 回の検索の全ての `git` を合わせて待つ上限の秒数。端末の負荷が高く、Git で管理しているファイルが管理外と表示される場合に、利用者が延ばす
     missing: 既定値を使用する
     reload: restart
@@ -821,7 +821,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『配信のフックの終わりを待つ上限』の値
+    default: モジュール構成『wait_limits.py』の既定値
     description: 常駐サーバーの停止で、起動した全ての終了時のフックの終了をまとめて待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -976,7 +976,7 @@ settings:
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『thread-ids.ts』の `REVEAL_TIMEOUT_MS`
+    default: モジュール構成『wait_limits.py』の既定値
     description: プレビューの画面が、リンクで指した書き込みの要素が描かれるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -1004,7 +1004,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『ensure_server.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: フックと起動スクリプトが、常駐サーバーの状態とセッションの一覧を 1 回取得し、応答を受けるまで待つ上限の秒数。起動を待つ間は、起動の上限の残り時間に収める
     env_var: MINDSTELLA_SERVER_STATUS_TIMEOUT
     reload: immediate
@@ -1020,7 +1020,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『ensure_server.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: 常駐サーバーを起動してから、待ち受けるまで待つ上限の秒数
     env_var: MINDSTELLA_SERVER_START_TIMEOUT
     reload: immediate
@@ -1035,7 +1035,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『ensure_server.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: '`server check --contains` が、`git` 1 回の終了を待つ上限の秒数'
     env_var: MINDSTELLA_GIT_TIMEOUT
     reload: immediate
@@ -1050,7 +1050,7 @@ settings:
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『check_env.py』の既定値
+    default: モジュール構成『wait_limits.py』の既定値
     description: 依存の確認が、仮想環境の Python の応答を待つ上限の秒数
     env_var: MINDSTELLA_PYTHON_PROBE_TIMEOUT
     reload: immediate
@@ -1290,7 +1290,7 @@ notes:
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
     | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
-    同じ値を上書きする `visibility` が `developer` の環境変数は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。
+    結合テスト用の 5 件の環境変数（`MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`）は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。`MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
   待ちの上限の配置先: |-
     利用者が変更する値は、ホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。
 
@@ -1308,9 +1308,9 @@ notes:
     | 外側の待ち | 内側の待ち | キー |
     | --- | --- | --- |
     | 動いていないと判定する時間 | `claude_input.paste`・`claude_input.enter`・`claude_input.confirm`・`claude_input.response_start` | `claude_input.stall` |
-    | claude-balancer の終了 | `session.exit` と、claude-balancer の会話の監視の停止・利用上限の通知・認証切れの通知・返却の上限 | `claude_balancer.release` |
+    | claude-balancer の終了 | `session.exit` | `claude_balancer.release` |
     | 本文の点検の全体 | `mdmark.text_check`・`mdmark.include_check` | `mdmark.commit_check` |
-    | 配信のフックの鍵 | `preview.hook` の 2 回分 | なし |
+    | 配信のフックの鍵 | `preview.hook`（余裕を加えず、同じ値にする） | なし |
     | 起動スクリプトが待つ、セッションの作成・一覧・再接続の応答 | 『常駐サーバーの状態』の制約「呼び出し元の待つ上限」 | なし |
 
     キーを持つ外側の待ちは、指定が無い場合に、計算した値と非機能要件の値の長い方を使用する。指定した値が内側の合計を下回る場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。

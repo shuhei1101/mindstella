@@ -151,7 +151,7 @@ functions:
       2. `[python, script]` を環境変数 `build_temp_environ(environ, state_dir, ポート, os.getpid())` で起動する（標準入力は `DEVNULL`、標準出力と標準エラーは `state_dir / LOG_FILE_NAME` へ追記）
       3. 起動したプロセスが待ち受けるまで待ち（`_wait_until_listening`）、`TempServer` を返却する
          - プロセスが先に終わった場合、`TempServerExitedError` を送出する
-         - `ensure_server.START_TIMEOUT_SEC`（呼ぶたびにモジュールの属性を参照する）を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
+         - 『wait_limits.py』の `ENV_WAITS` の `MINDSTELLA_SERVER_START_TIMEOUT` の値（呼ぶたびに参照する）を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
     exceptions:
       - name: TempServerExitedError
         condition: 起動したプロセスが待ち受ける前に終わった
@@ -305,7 +305,7 @@ functions:
       description: なし
     process: |-
       1. 状態の GET を送信し（`fetch_status`）、mindstella の状態の `pid` が `process.pid` と同じなら戻る。`pid` が異なる場合は、同じポートで別の常駐サーバーが応答しているため、待ちを続ける
-      2. プロセスが終わっていれば `TempServerExitedError`、`ensure_server.START_TIMEOUT_SEC` を超えていれば `TempServerStartTimeoutError` を送出する
+      2. プロセスが終わっていれば `TempServerExitedError`、『wait_limits.py』の `ENV_WAITS` の `MINDSTELLA_SERVER_START_TIMEOUT` の値 を超えていれば `TempServerStartTimeoutError` を送出する
       3. `ensure_server.START_POLL_SEC` 待って 1 へ戻る
     exceptions:
       - name: TempServerExitedError

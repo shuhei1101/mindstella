@@ -17,6 +17,13 @@ classes:
     summary: 常駐サーバーが要求を断ったか、対象の MindStella のセッションが無い。`run_reconnect_mcp` が標準エラーに理由を出して 1 にする
     kind: クラス
     inherits: Exception
+  - name: _StatusError
+    title: 常駐サーバーの状態を取得できない
+    container: plugins/mindstella/skills/mindmap/scripts/launch.py
+    usecase: 端末から起動する
+    kind: クラス
+    inherits: Exception
+    summary: 応答を待つ上限の取得で、つながらない・時間切れ・200 以外の応答になった例外。理由をメッセージに持つ
 constants:
   - name: PLUGIN_ID
     title: プラグインの識別子
@@ -203,6 +210,12 @@ functions:
     returns:
       type: int
       description: 0 正常 / 1 API のエラー / 2 引数の誤り
+    process: |-
+      1. 引数からワークスペースの作成の本文を作る
+      2. 応答を待つ上限を取得する（応答を待つ上限の取得）
+         - `_StatusError` を捕まえた場合、ワークスペースもセッションも作成していないことと、再実行の案内を標準エラーに出して 1 を返却する
+      3. 『ワークスペースの作成』『MindStella のセッションの作成』を順に、`create_session_sec` の秒数で呼び、結果を出力する
+         - 時間切れの場合、記録の移し替えの途中の可能性があることと、再実行で作成済みのセッションへ接続できることを標準エラーに出して 1 を返却する
     unit_tests:
       - name: test_run_start
         case: 正常
@@ -227,7 +240,21 @@ functions:
         summary: 2 つの作成を、状態の応答の上限で打ち切る
         condition: '`parametrize`: 状態の応答の `request_limits.create_session_sec` が 500 / `request_limits` が無い'
         mock: '`request`'
-        expected: '`POST` の打ち切りが 500 / 1,185'
+        expected: '`POST` の打ち切りが 500 / 127.5'
+      - name: test_run_start_when_status_fails
+        case: 異常
+        summary: 状態を取得できなければ、何もせずに案内を出す
+        condition: '`parametrize`: 状態の GET が `OSError` / `HTTPException` / ステータス 500'
+        mock: '`request`'
+        expected: 1 を返却し、標準エラーに再実行の案内がある。`POST` が呼ばれない
+        exception: 状態を取得できない
+      - name: test_run_start_when_create_timeout
+        case: 異常
+        summary: 作成の応答が上限を過ぎたら、再実行で接続できることを示す
+        condition: 2 回目の `POST` が `TimeoutError`
+        mock: '`request`'
+        expected: 1 を返却し、標準エラーに移し替えの可能性と再実行の案内がある
+        exception: 時間切れ
   - name: run_server_status
     title: 常駐サーバーの状態を出す
     kind: 関数
@@ -303,7 +330,9 @@ functions:
       type: int
       description: 0 再接続できたか、必要なサーバーが無い / 1 確認できないか、入力しなかった / 2 対象が無い
     process: |-
-      1. 応答を待つ上限を取得する（応答を待つ上限の取得）。以降の待ちは、起動から `HOOK_TOTAL_SEC` までの残り時間を超えない秒数にする。対象を決める
+      1. 引数と環境変数から対象を確認し、応答を待つ上限を取得してから（応答を待つ上限の取得）、対象を決める。以降の待ちは、起動から `HOOK_TOTAL_SEC` までの残り時間を超えない秒数にする
+         - 引数も環境変数も無い場合、上限を取得せずに、下の案内を出して 2 を返却する
+         - `_StatusError` を捕まえた場合、入力していないことと、時間をおいて再実行する案内を標準エラーに出して 1 を返却する
          - `{ワークスペース}` がフォルダの場合、そのワークスペースの ID（『workspace_id.py』の `workspace_id_of`）、フォルダでない場合、値を ID にする。MindStella のセッションの ID は、`GET /workspaces/{id}/sessions` を `list_sessions_sec` の秒数で呼び、`sessions` の先頭の `id` にする
            - `OSError`・`http.client.HTTPException` を捕まえた場合、セッションの一覧を取得できないため入力していないことと、時間をおいて再実行する案内を標準エラーに出して 1 を返却する
            - 応答が 200 でない場合、`detail` を標準エラーに出して 1 を返却する
@@ -348,6 +377,20 @@ functions:
         condition: 'ワークスペースの ID を指定する。`parametrize`: `GET /workspaces/{id}/sessions` が `TimeoutError` / `ConnectionRefusedError` / `http.client.IncompleteRead` を送出する'
         mock: '`request`'
         expected: '1 を返却し、標準エラーが `[mindstella] エラー: ` で始まり、入力していない旨と再実行の案内がある。GET の打ち切りが `list_sessions_sec` の秒数で、POST が呼ばれない'
+      - name: test_run_reconnect_mcp_when_status_fails
+        case: 異常
+        summary: 状態を取得できなければ、何もせずに案内を出す
+        condition: '`parametrize`: 状態の GET が `OSError` / `HTTPException` / ステータス 500'
+        mock: '`request`'
+        expected: 1 を返却し、標準エラーに再実行の案内がある。`POST` が呼ばれない
+        exception: 状態を取得できない
+      - name: test_run_reconnect_mcp_when_no_target
+        case: 異常
+        summary: 対象が無ければ、状態を取得せずに案内を出す
+        condition: 引数も環境変数も無い
+        mock: '`request`'
+        expected: 2 を返却し、`request` が呼ばれない
+        exception: 対象が無い
   - name: _workspace_id_from
     title: ワークスペースの ID
     kind: 関数
@@ -472,7 +515,7 @@ functions:
     process: |-
       1. `GET /_admin/status` を `MINDSTELLA_SERVER_STATUS_TIMEOUT` の値で打ち切って呼び、`request_limits` を返却する
          - `request_limits` が無い場合（古いコードの常駐サーバー）、『wait_limits.py』の `request_limits(resolve({}))` を返却する
-         - `OSError` は、そのまま送出する
+         - `OSError`・`http.client.HTTPException` を捕まえた場合と、応答が 200 でない場合、理由を持つ `_StatusError` を送出する
 visibility: internal
 lead: 起動スクリプトの処理。プラグインのフォルダを引き当て、MindStella の API でワークスペースと MindStella のセッションを作る。
 data_models:

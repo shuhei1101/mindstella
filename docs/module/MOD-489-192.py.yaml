@@ -183,7 +183,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     summary: '`--lock-timeout` を指定しないときの秒数（インターフェース定義『常駐サーバーの起動の確認』の制約「再起動と起動の排他」）'
-    value: '300.0'
+    value: '120.0'
   - name: LOCK_POLL_SEC
     title: 起動のロックを試みる間隔
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -302,7 +302,7 @@ functions:
         required: false
         default: run_systemctl
         passing: injected
-        description: '`systemctl --user` を呼ぶ関数'
+        description: '`systemctl --user` を呼ぶ関数。`timeout` に、`stop_timeout` × `STOP_COMMAND_RATIO` と、`deadline` までの残り時間の短い方を指定する'
       - name: log_file
         type: Path
         required: false
@@ -484,6 +484,12 @@ functions:
         condition: 別のファイル記述子で `server.lock` の排他ロックを持つ。`["--hook"]`、`HOOK_TOTAL_SEC` を 0.3 にする
         mock: '`fetch`（常に `None`）'
         expected: 0 を返却し、1 秒以内に終わる。案内に 0.3 秒を過ぎた旨がある
+      - name: test_main_when_hook_deadline_while_starting
+        case: 正常
+        summary: 起動の待ちの途中で全体の上限を過ぎたら、案内を出して終える
+        condition: '`["--hook"]`、`HOOK_TOTAL_SEC` を 0.3 にし、`systemctl` は成功して `fetch` は常に `None`'
+        mock: '`fetch`・`systemctl`・`run_check_env`'
+        expected: 0 を返却し、1 秒以内に終わる。案内に全体の上限を過ぎた旨がある
   - name: fetch_status
     title: 常駐サーバーの状態を読む
     kind: 関数
@@ -749,11 +755,17 @@ functions:
         default: time.sleep
         passing: injected
         description: 待つ関数
+      - name: deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 全ての待ちを打ち切る時刻（`time.monotonic` の値）。`--hook` のときに、起動から `HOOK_TOTAL_SEC` 後の時刻を指定する。`None` なら適用しない
     returns:
       type: dict
       description: 待ち受けた常駐サーバーの状態
     process: |-
-      1. 上限を `clock()` + `MINDSTELLA_SERVER_START_TIMEOUT` の値にし、上限まで次を繰り返す
+      1. 上限を `clock()` + `MINDSTELLA_SERVER_START_TIMEOUT` の値と `deadline` の早い方にし、上限まで次を繰り返す
          - `process.poll()` が終了コードを返した場合、`fetch(port)` をもう 1 回呼び、状態が返ればそれを返す（同時に起動した別の `ensure_server.py` の常駐サーバーが先に待ち受けた）。状態が返らず、`127.0.0.1` のそのポートへつながれば `PortInUseError(port)`、つながらなければ `START_LOG_NAME` のファイルの行の後に記録のファイルの `log_offset` より後ろの行を並べ、末尾 `LOG_TAIL_LINES` 行を持った `ServerExitedError` を送出する
          - `fetch(port)` が状態を返せば、それを返す
          - `START_POLL_SEC` 待つ
@@ -792,6 +804,13 @@ functions:
         condition: '`fetch` が常に `None`。`unit_state` は `active`。`clock` は `sleep` の分だけ進む'
         mock: '`fetch`・`unit_state`・`clock`・`sleep`'
         expected: '`ServerStartTimeoutError`。`sleep` に渡した秒の合計が `MINDSTELLA_SERVER_START_TIMEOUT` の値を超えない'
+        exception: 上限までに応答しない
+      - name: test_wait_until_ready_when_deadline
+        case: 異常
+        summary: 全体の上限が先に来れば、起動の上限を待たない
+        condition: '`deadline` を 5 秒後にし、`fetch` は常に `None`'
+        mock: '`fetch`・`unit_state`・`clock`・`sleep`'
+        expected: '`ServerStartTimeoutError`。`sleep` に渡した秒の合計が 5 秒を超えない'
         exception: 上限までに応答しない
   - name: check_running
     title: 常駐サーバーのコードの判定
@@ -1122,13 +1141,19 @@ functions:
         required: false
         default: run_systemctl
         passing: injected
-        description: '`systemctl --user` を呼ぶ関数'
+        description: '`systemctl --user` を呼ぶ関数。`timeout` に、`stop_timeout` × `STOP_COMMAND_RATIO` と、`deadline` までの残り時間の短い方を指定する'
       - name: unit_watch
         type: float
         required: false
         default: UNIT_WATCH_SEC
         passing: keyword
         description: '`restart` が真のときに、待ち受けた後のユニットの再確認を続ける秒数'
+      - name: deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 全ての待ちを打ち切る時刻（`time.monotonic` の値）。`--hook` のときに、起動から `HOOK_TOTAL_SEC` 後の時刻を指定する。`None` なら適用しない
     returns:
       type: tuple[bool, list[str]]
       description: 起動したかと、案内の行
@@ -1144,7 +1169,7 @@ functions:
       4. 仮想環境を決めて依存を確かめる（`run_check_env`。既存のユニットを引き継ぐときはその `env` の `MINDSTELLA_VENV`、作り直すときは呼び出し元の `MINDSTELLA_VENV`。その値が無ければ `default_venv_dir()` で、もう片方の値は使用しない）
       5. `systemctl(["show-environment"])` が 0 でなければ `SystemdUnavailableError` を送出する
       6. `Environment=` の行を決める（既存のユニットがあれば `inherited_env_lines`、無ければ `caller_env_lines`）
-      7. ユニットの中身を作り（`unit_text(...)`。記録したフォルダを使用するときと `plugin_dir` を指定したときは `pinned` を真にする）、書き込んで起動し、途中で書き換えられていれば修復する（`_start_with_repair`。`command` は `restart` が真なら `restart`、偽なら `start`。`watch` は `restart` が真なら `unit_watch`、偽なら 0）
+      7. ユニットの中身を作り（`unit_text(...)`。停止の上限は、6 で決めた行の `MINDSTELLA_SERVER_STOP_TIMEOUT` から『wait_limits.py』の `env_sec` で求め、`stop_timeout` として `_start_with_repair` にも `deadline` とともに指定する。記録したフォルダを使用するときと `plugin_dir` を指定したときは `pinned` を真にする）、書き込んで起動し、途中で書き換えられていれば修復する（`_start_with_repair`。`command` は `restart` が真なら `restart`、偽なら `start`。`watch` は `restart` が真なら `unit_watch`、偽なら 0）
       8. 真と、次の行を返す
          - 起動した・再起動したこと（フォルダを指定したときはそのフォルダ）
          - 修復で再起動した場合、`[mindstella] 書き換えられたユニットを書き直して、{回数} 回起動し直しました`
@@ -1260,7 +1285,13 @@ functions:
         summary: 停止の上限は、ユニットへ引き継いだ値にする
         condition: '`parametrize`: 既存のユニットの `Environment=` が `MINDSTELLA_SERVER_STOP_TIMEOUT=600` で、呼び出し元には無い / 既存のユニットに無く、呼び出し元が `600`（`restart` は偽）/ 同じ呼び出し元で `restart` が真'
         mock: '`fetch`・`systemctl`・`run_check_env`'
-        expected: ユニットの `TimeoutStopSec` が 600 / 240 / 600
+        expected: ユニットの `TimeoutStopSec` が 600 / 90 / 600
+      - name: test_launch_unit_when_systemctl_timeout
+        case: 正常
+        summary: '`systemctl` の待ちは、引き継いだ停止の上限の 1.5 倍と残り時間の短い方にする'
+        condition: '`parametrize`: 停止の上限が 600 で `deadline` が無い / 停止の上限が 600 で残り 100 秒 / どちらも無い'
+        mock: '`fetch`・`systemctl`（`timeout` を記録する）・`run_check_env`'
+        expected: '`restart` の `timeout` が 900 / 100 以下 / 135'
   - name: read_unit
     title: 既存のユニットの読み込み
     kind: 関数
@@ -1678,7 +1709,18 @@ functions:
         type: Callable[[list[str]], int]
         required: true
         passing: injected
-        description: '`systemctl --user` を呼ぶ関数'
+        description: '`systemctl --user` を呼ぶ関数。`timeout` に、`stop_timeout` × `STOP_COMMAND_RATIO` と、`deadline` までの残り時間の短い方を指定する'
+      - name: deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 全ての待ちを打ち切る時刻（`time.monotonic` の値）。`--hook` のときに、起動から `HOOK_TOTAL_SEC` 後の時刻を指定する。`None` なら適用しない
+      - name: stop_timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 停止の上限の秒数。ユニットへ記載する `MINDSTELLA_SERVER_STOP_TIMEOUT` の値
     returns:
       type: tuple[int, int]
       description: 修復で再起動した回数と、再起動せずに書き直した回数
@@ -1726,7 +1768,18 @@ functions:
         type: Callable[[list[str]], int]
         required: true
         passing: positional
-        description: '`systemctl --user` を呼ぶ関数'
+        description: '`systemctl --user` を呼ぶ関数。`timeout` に、`stop_timeout` × `STOP_COMMAND_RATIO` と、`deadline` までの残り時間の短い方を指定する'
+      - name: deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 全ての待ちを打ち切る時刻（`time.monotonic` の値）。`--hook` のときに、起動から `HOOK_TOTAL_SEC` 後の時刻を指定する。`None` なら適用しない
+      - name: stop_timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 停止の上限の秒数。ユニットへ記載する `MINDSTELLA_SERVER_STOP_TIMEOUT` の値
     returns:
       type: None
       description: なし
@@ -1765,7 +1818,18 @@ functions:
         type: Callable[[list[str]], int]
         required: true
         passing: injected
-        description: '`systemctl --user` を呼ぶ関数'
+        description: '`systemctl --user` を呼ぶ関数。`timeout` に、`stop_timeout` × `STOP_COMMAND_RATIO` と、`deadline` までの残り時間の短い方を指定する'
+      - name: deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 全ての待ちを打ち切る時刻（`time.monotonic` の値）。`--hook` のときに、起動から `HOOK_TOTAL_SEC` 後の時刻を指定する。`None` なら適用しない
+      - name: stop_timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 停止の上限の秒数。ユニットへ記載する `MINDSTELLA_SERVER_STOP_TIMEOUT` の値
     returns:
       type: dict[str, object]
       description: 待ち受けた常駐サーバーの状態
@@ -1842,7 +1906,18 @@ functions:
         type: Callable[[list[str]], int]
         required: true
         passing: injected
-        description: '`systemctl --user` を呼ぶ関数'
+        description: '`systemctl --user` を呼ぶ関数。`timeout` に、`stop_timeout` × `STOP_COMMAND_RATIO` と、`deadline` までの残り時間の短い方を指定する'
+      - name: deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 全ての待ちを打ち切る時刻（`time.monotonic` の値）。`--hook` のときに、起動から `HOOK_TOTAL_SEC` 後の時刻を指定する。`None` なら適用しない
+      - name: stop_timeout
+        type: float
+        required: true
+        passing: keyword
+        description: 停止の上限の秒数。ユニットへ記載する `MINDSTELLA_SERVER_STOP_TIMEOUT` の値
     returns:
       type: tuple[bool, int]
       description: 待ち受けたプロセスのまま終わったか（偽なら再起動での修復が要る）と、書き直した回数

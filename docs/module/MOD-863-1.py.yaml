@@ -142,7 +142,7 @@ classes:
           - name: timeout
             type: float
             required: false
-            default: TMUX_TIMEOUT_SEC
+            default: None
             passing: keyword
             description: 待つ上限の秒数。既定は実装（『[sessions.py](id:MOD-531-4)』の `tmux.command` の上限）が決める
         returns:

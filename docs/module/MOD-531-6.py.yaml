@@ -191,7 +191,7 @@ functions:
         summary: 終了の送信は、Claude Code の上限より前に打ち切る
         condition: '`[session-end]`、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` が `parametrize`: 無い / `20000`'
         mock: '`post`'
-        expected: 0 を返却し、`post` の `timeout` が 1.0 / 13.3（`math.isclose`）
+        expected: 0 を返却し、`post` の `timeout` が 1.0 / 10（`math.isclose`）
       - name: test_main_when_wait_invalid
         case: 異常
         summary: 待ちの上限の環境変数が誤っていれば、送信せずに 1 で終わる
