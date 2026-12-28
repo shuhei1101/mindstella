@@ -31,7 +31,8 @@ import read_point
 import resume
 import state
 import threads
-from claude_input import ENTER_DEADLINE_SEC, new_buffer_name
+import wait_limits
+from claude_input import new_buffer_name
 from doc_completion import log_completion_skipped
 from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
@@ -60,26 +61,11 @@ BASE_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "pro
 # プラグインのフォルダが持つ定義のファイル
 PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
 
-# SessionStart のフックの登録を待つ秒数
-READY_TIMEOUT_SEC = 30.0
-
-# 準備を待つ秒数を上書きする環境変数
-_READY_TIMEOUT_ENV = "MINDSTELLA_SESSION_READY_TIMEOUT"
-
 # session.json とペインの終わり方を読み込む間隔
 READY_POLL_SEC = 0.5
 
-# 停止で応答の終了を待つ秒数
-STOP_WAIT_SEC = 5400.0
-
-# 停止で待つ秒数を上書きする環境変数
-_STOP_WAIT_ENV = "MINDSTELLA_STOP_WAIT_TIMEOUT"
-
 # 停止を待つ間に session.json を読み込む間隔
 STOP_POLL_SEC = 1.0
-
-# /exit を貼ってから Claude Code のプロセスが終わるまで待つ秒数（過ぎたら SIGTERM）
-EXIT_WAIT_SEC = 10.0
 
 # 失敗のときに detail に入れるペインの最後の行数
 PANE_TAIL_LINES = 20
@@ -108,9 +94,6 @@ _MCP_CONFIG_FILE = "mcp-config.json"
 # .claude.json.lock フォルダの更新時刻がこの秒数より前なら取り残しとみなして削除する（claude-balancer と同じ値）
 TRUST_LOCK_STALE_SEC = 10.0
 
-# 取り残しでない .claude.json.lock フォルダが消えるのを待つ秒数（claude-balancer と同じ値）
-TRUST_LOCK_WAIT_SEC = 2.0
-
 # .claude.json.lock フォルダを作り直す間隔（claude-balancer と同じ値）
 TRUST_LOCK_POLL_SEC = 0.05
 
@@ -123,9 +106,6 @@ TRUST_KEYS = (
 
 # tmux へ引き渡さない常駐サーバーの環境変数の名前の頭
 _SERVER_ENV_PREFIX = "MINDSTELLA_"
-
-# 1 回の tmux のコマンドを打ち切る秒数
-TMUX_TIMEOUT_SEC = 5.0
 
 # 出来事の記録の結果（記録した・状態に無い MindStella のセッション・子の Claude の出来事）
 EventOutcome = Literal["recorded", "unknown_session", "child_claude"]
@@ -145,9 +125,6 @@ _EVENT_NAMES = (
     "stop_failure",
     "interrupt",
 )
-
-# 再起動で /exit を貼ってから tmux のセッションが閉じるまで待つ秒数（非機能要件『再起動で exec の終了を待つ上限』）
-EXEC_EXIT_WAIT_SEC = 75.0
 
 # 落ちたことを見回る間隔の秒数（非機能要件『落ちたことを見回る間隔』）
 CRASH_WATCH_INTERVAL_SEC = 60.0
@@ -207,7 +184,7 @@ class TmuxRunner:
     """利用者の既定のソケットの tmux を子プロセスで呼ぶ。"""
 
     def run(
-        self, args: list[str], stdin: bytes | None = None, *, timeout: float = TMUX_TIMEOUT_SEC
+        self, args: list[str], stdin: bytes | None = None, *, timeout: float | None = None
     ) -> tuple[int, str]:
         """引数の並びで tmux を呼び、終了コードと標準出力を返却する。
 
@@ -224,7 +201,7 @@ class TmuxRunner:
             input=stdin,
             env=env,
             capture_output=True,
-            timeout=timeout,
+            timeout=wait_limits.sec("tmux.command") if timeout is None else timeout,
             check=False,
         )
         return completed.returncode, completed.stdout.decode("utf-8", errors="replace").strip()
@@ -288,6 +265,14 @@ def build_env(
         "MINDSTELLA_PORT": str(port),
         # フックが子プロセスの起動に使用する、常駐サーバーを動かしている仮想環境のフォルダ
         "MINDSTELLA_VENV": venv_dir,
+        # フックはホームの設定を参照できないため、待ちの上限を引き渡す
+        "MINDSTELLA_HOOK_POST_TIMEOUT": f"{wait_limits.sec('hook.post'):g}",
+        "MINDSTELLA_HOOK_RESUME_TIMEOUT": f"{wait_limits.sec('hook.resume'):g}",
+        "MINDSTELLA_HOOK_PROMPT_TIMEOUT": f"{wait_limits.sec('hook.prompt'):g}",
+        # Claude Code が SessionEnd のフックを打ち切る時刻を、終了を待つ上限の中に収める
+        "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": str(
+            round(wait_limits.sec("session.exit") * 1000 / (1 + wait_limits.MARGIN))
+        ),
     }
     if flow is not None:
         env["MINDSTELLA_FLOW"] = f"{flow['source']}#{flow['doc']}"
@@ -402,7 +387,7 @@ def update_folder_trust(account: str | None, folder: Path) -> None:
 
 def _acquire_trust_lock(lock: Path, path: Path) -> None:
     """.claude.json.lock フォルダを作ってロックを取る。取り残しは削除し、取れなければ待ちの上限で 502。"""
-    deadline = time.monotonic() + TRUST_LOCK_WAIT_SEC
+    deadline = time.monotonic() + wait_limits.sec("claude_config.lock")
     while True:
         try:
             lock.mkdir()
@@ -420,7 +405,8 @@ def _acquire_trust_lock(lock: Path, path: Path) -> None:
                 lock.rmdir()
             continue
         if time.monotonic() >= deadline:
-            raise ApiError(502, "trust", f"{path} のロックを取れません（{lock} が残っています）")
+            limit = wait_limits.describe("claude_config.lock")
+            raise ApiError(502, "trust", f"{path} のロックを取れません（{lock} が残っています。時間切れ: {limit}）")
         time.sleep(TRUST_LOCK_POLL_SEC)
 
 
@@ -583,12 +569,12 @@ def create_session(
                 specified_account=specified,
             ),
         )
-        # 生きていないのに同じ名前の tmux のセッションが残っている: 閉じてから作る
-        if ctx.tmux.run(["has-session", "-t", f"={workspace_id}"])[0] == 0:
-            ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
-        # Claude Code が起動時に CLAUDE.md を読み込むため、ペインを作る前に原本へのリンクにする
-        link_workspace_rule(folder, workspace_id=workspace_id, repository=ctx.home.repository_path)
         try:
+            # 生きていないのに同じ名前の tmux のセッションが残っている: 閉じてから作る
+            if _run_tmux(ctx.tmux, ["has-session", "-t", f"={workspace_id}"])[0] == 0:
+                _run_tmux(ctx.tmux, ["kill-session", "-t", f"={workspace_id}"])
+            # Claude Code が起動時に CLAUDE.md を読み込むため、ペインを作る前に原本へのリンクにする
+            link_workspace_rule(folder, workspace_id=workspace_id, repository=ctx.home.repository_path)
             _launch(ctx.tmux, workspace_id, folder, env, command, _exit_file(ctx, workspace_id))
             _wait_ready(ctx, workspace_id)
             registered = state.update_session(
@@ -603,7 +589,7 @@ def create_session(
             )
         except ApiError as error:
             # 起動できなかった: ペインを閉じて session.json を作る前に戻す
-            ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+            _close_after_failure(ctx.tmux, workspace_id)
             state.update_session(ctx.state_root, workspace_id, lambda _current: None)
             logger.error(  # noqa: TRY400
                 "mindstella.session.start_failed",
@@ -1041,9 +1027,9 @@ def request_restart(workspace_id: str, reason: str, ctx: ResidentContext) -> boo
 def wait_until_running(workspace_id: str, ctx: ResidentContext) -> bool:
     """session.json が restarting でなくなるまで待ち、running なら True を返却する。"""
     limit = (
-        float(os.environ.get(_STOP_WAIT_ENV) or STOP_WAIT_SEC)
-        + EXEC_EXIT_WAIT_SEC
-        + float(os.environ.get(_READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
+        wait_limits.sec("session.response")
+        + wait_limits.sec("claude_balancer.release")
+        + wait_limits.sec("session.ready")
     )
     started = time.monotonic()
     while True:
@@ -1124,8 +1110,8 @@ def _restart_in_background(
             stage = "exit"
             _exit_claude(ctx, workspace_id)
             _wait_exec_exit(ctx, workspace_id)
-        elif ctx.tmux.run(["has-session", "-t", f"={workspace_id}"])[0] == 0:
-            ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+        elif _run_tmux(ctx.tmux, ["has-session", "-t", f"={workspace_id}"])[0] == 0:
+            _run_tmux(ctx.tmux, ["kill-session", "-t", f"={workspace_id}"])
         if reason == "rate_limit":
             notify_stopped(ctx, workspace_id, "rate_limited")
         elif reason == "usage_threshold":
@@ -1175,13 +1161,15 @@ def _restart_in_background(
 
 def _wait_exec_exit(ctx: ResidentContext, workspace_id: str) -> None:
     """claude-balancer exec が終わって tmux のセッションが閉じるのを待ち、上限を過ぎたら閉じる。"""
-    deadline = time.monotonic() + EXEC_EXIT_WAIT_SEC
-    while ctx.tmux.run(["has-session", "-t", f"={workspace_id}"])[0] == 0:
+    deadline = time.monotonic() + wait_limits.sec("claude_balancer.release")
+    while _run_tmux(ctx.tmux, ["has-session", "-t", f"={workspace_id}"])[0] == 0:
         if time.monotonic() >= deadline:
             logger.warning(
-                "%g 秒以内に exec が終わらないため、tmux のセッションを閉じます: %s", EXEC_EXIT_WAIT_SEC, workspace_id
+                "exec が終わらないため、tmux のセッションを閉じます: %s（時間切れ: %s）",
+                workspace_id,
+                wait_limits.describe("claude_balancer.release"),
             )
-            ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+            _run_tmux(ctx.tmux, ["kill-session", "-t", f"={workspace_id}"])
             return
         time.sleep(STOP_POLL_SEC)
 
@@ -1310,7 +1298,7 @@ def _launch_again(
         _launch(ctx.tmux, workspace_id, folder, env, command, _exit_file(ctx, workspace_id))
         _wait_ready(ctx, workspace_id)
     except ApiError:
-        ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+        _close_after_failure(ctx.tmux, workspace_id)
         claude_session_id = current.claude_session_id if current else None
         state.update_session(
             ctx.state_root,
@@ -1372,7 +1360,7 @@ def _fail_restart(
     ctx: ResidentContext, workspace_id: str, session_id: str, reason: str, last_error: str
 ) -> None:
     """再起動の失敗を crashed と last_error に記録し、契機により通知する。"""
-    ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+    _close_after_failure(ctx.tmux, workspace_id)
     state.update_session(
         ctx.state_root,
         workspace_id,
@@ -1478,7 +1466,7 @@ def _dead_reason(current: SessionState, tmux: TmuxCommandRunner, proc: ProcessSt
     """落ちた理由（ペインが無い・PID が無い・起動時刻が違う）を返却する。生きていれば None。"""
     if not current.pane:
         return "pane_missing"
-    code, out = tmux.run(["display-message", "-p", "-t", current.pane, "#{pane_pid}"])
+    code, out = _run_tmux(tmux, ["display-message", "-p", "-t", current.pane, "#{pane_pid}"])
     # 同じ tmux のサーバーにほかのセッションがあると、無いペインでも終了コード 0 で空の出力を返却する
     if code != 0 or not out.strip().isdigit():
         return "pane_missing"
@@ -1561,7 +1549,7 @@ def _launch(
         ],
     ]
     for step in steps:
-        code, out = tmux.run(step)
+        code, out = _run_tmux(tmux, step)
         if code != 0:
             raise ApiError(
                 502, "launch", f"tmux {step[0]} が終了コード {code} で終わりました: {out}"
@@ -1576,23 +1564,23 @@ def _window(workspace_id: str) -> str:
 
 def _wait_ready(ctx: ResidentContext, workspace_id: str) -> None:
     """SessionStart の登録か、ペインのコマンドの終了を上限まで待つ。"""
-    timeout = float(os.environ.get(_READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
-    deadline = time.monotonic() + timeout
+    deadline = time.monotonic() + wait_limits.sec("session.ready")
     while True:
         current = state.read_session(ctx.state_root, workspace_id)
         # 登録が入った: 準備ができた
         # 登録が入った: 準備ができたので、以降はペインのコマンドが終わればセッションごと閉じる
         if current is not None and current.claude_session_id:
-            ctx.tmux.run(["set-option", "-w", "-t", _window(workspace_id), "remain-on-exit", "off"])
+            _run_tmux(ctx.tmux, ["set-option", "-w", "-t", _window(workspace_id), "remain-on-exit", "off"])
             return
-        _code, out = ctx.tmux.run(
+        _code, out = _run_tmux(
+            ctx.tmux,
             [
                 "display-message",
                 "-p",
                 "-t",
                 _window(workspace_id),
                 "#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}",
-            ]
+            ],
         )
         # 終了コードとシグナルは片方が空になるため、空白ではなく `:` で区切る
         words = [*out.strip().split(":"), "", ""]
@@ -1609,8 +1597,8 @@ def _wait_ready(ctx: ResidentContext, workspace_id: str) -> None:
             if exit_code is None and signal is None and time.monotonic() < deadline:
                 time.sleep(READY_POLL_SEC)
                 continue
-            _code, tail = ctx.tmux.run(
-                ["capture-pane", "-p", "-t", _window(workspace_id), "-S", f"-{PANE_TAIL_LINES}"]
+            _code, tail = _run_tmux(
+                ctx.tmux, ["capture-pane", "-p", "-t", _window(workspace_id), "-S", f"-{PANE_TAIL_LINES}"]
             )
             if signal is not None:
                 raise ApiError(
@@ -1627,7 +1615,7 @@ def _wait_ready(ctx: ResidentContext, workspace_id: str) -> None:
             raise ApiError(
                 504,
                 "ready",
-                f"{timeout:g} 秒以内に MindStella のセッションの準備ができませんでした",
+                f"MindStella のセッションの準備ができませんでした。時間切れ: {wait_limits.describe('session.ready')}",
             )
         time.sleep(READY_POLL_SEC)
 
@@ -1637,7 +1625,7 @@ def check_response(ctx: ResidentContext, workspace_id: str, current: SessionStat
     screen: PaneScreen | None = None
     try:
         alive = readable = _dead_reason(current, ctx.tmux, ctx.proc) is None
-    except (subprocess.TimeoutExpired, OSError) as error:
+    except (_TmuxTimeoutError, OSError) as error:
         # 確認できない: 終わったと断定せずに、画面を参照できないものとして扱う
         alive, readable = True, False
         logger.warning(
@@ -1648,7 +1636,7 @@ def check_response(ctx: ResidentContext, workspace_id: str, current: SessionStat
         found = claude_input.read_screen(
             current.socket or claude_input.default_socket(),
             current.pane,
-            deadline=time.monotonic() + ctx.input_targets.paste_timeout,
+            deadline=time.monotonic() + wait_limits.sec("claude_input.paste"),
         )
         screen = None if isinstance(found, str) else found
     phase = ctx.input_targets.responses.observe(
@@ -1702,7 +1690,7 @@ def _paste(tmux: TmuxCommandRunner, pane: str, text: str) -> None:
             logger.warning("mindstella.session.paste_timeout", extra={"pane": pane})
             timed_out = True
     except ApiError:
-        _delete_buffer(tmux, name, timeout=ENTER_DEADLINE_SEC)
+        _delete_buffer(tmux, name, timeout=wait_limits.sec("claude_input.enter"))
         raise
     started = time.monotonic()
     try:
@@ -1710,19 +1698,37 @@ def _paste(tmux: TmuxCommandRunner, pane: str, text: str) -> None:
     finally:
         # 貼り付けが終わったかが分からない: 確定と合わせた上限までに、残ったバッファを削除する
         if timed_out:
-            _delete_buffer(tmux, name, timeout=ENTER_DEADLINE_SEC - (time.monotonic() - started))
+            _delete_buffer(tmux, name, timeout=wait_limits.sec("claude_input.enter") - (time.monotonic() - started))
 
 
 class _TmuxTimeoutError(ApiError):
     """tmux のコマンドが時間内に終わらない。"""
 
 
+def _run_tmux(
+    tmux: TmuxCommandRunner, args: list[str], stdin: bytes | None = None
+) -> tuple[int, str]:
+    """tmux のコマンドを呼び、終了コードと標準出力を返却する。時間切れは、上限値と設定のキーを示す ApiError にする。"""
+    try:
+        return tmux.run(args, stdin)
+    except subprocess.TimeoutExpired as error:
+        raise _TmuxTimeoutError(502, "launch", f"tmux {args[0]} が終わりません。時間切れ: {wait_limits.describe('tmux.command')}") from error
+
+
+def _close_after_failure(tmux: TmuxCommandRunner, workspace_id: str) -> None:
+    """起動に失敗した tmux のセッションを閉じる。閉じられなければ記録し、呼び出し元の状態の復元を続けさせる。"""
+    try:
+        _run_tmux(tmux, ["kill-session", "-t", f"={workspace_id}"])
+    except (_TmuxTimeoutError, OSError) as error:
+        logger.warning(
+            "mindstella.session.close_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
+
+
 def _call_tmux(tmux: TmuxCommandRunner, args: list[str], stdin: bytes | None = None) -> None:
     """tmux のコマンドを呼び、失敗したら ApiError を送出する。"""
-    try:
-        code, out = tmux.run(args, stdin)
-    except subprocess.TimeoutExpired as error:
-        raise _TmuxTimeoutError(502, "launch", f"tmux {args[0]} が時間内に終わりません") from error
+    code, out = _run_tmux(tmux, args, stdin)
     if code != 0:
         raise ApiError(502, "launch", f"tmux {args[0]} が終了コード {code} で終わりました: {out}")
 
@@ -1767,7 +1773,7 @@ def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str
             stage = "term"
             _terminate(ctx, workspace_id)
         stage = "term"
-        ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
+        _run_tmux(ctx.tmux, ["kill-session", "-t", f"={workspace_id}"])
         if force:
             stage = "commit"
             _commit_pending(ctx, workspace_id, "forced")
@@ -1795,7 +1801,7 @@ def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str
 
 def _wait_last_write(ctx: ResidentContext, workspace_id: str, session_id: str) -> bool:
     """応答の終了を上限まで待つ。上限を過ぎたら pending_write を真にして running に戻し、False を返却する。"""
-    limit = float(os.environ.get(_STOP_WAIT_ENV) or STOP_WAIT_SEC)
+    limit = wait_limits.sec("session.response")
     started = time.monotonic()
     while True:
         current = state.read_session(ctx.state_root, workspace_id)
@@ -1815,7 +1821,8 @@ def _wait_last_write(ctx: ResidentContext, workspace_id: str, session_id: str) -
                 ),
             )
             logger.warning(
-                "mindstella.session.stop_wait_exceeded",
+                "mindstella.session.stop_wait_exceeded limit=%s",
+                wait_limits.describe("session.response"),
                 extra={"workspace_id": workspace_id, "session_id": session_id, "waited_sec": limit},
             )
             return False
@@ -1830,7 +1837,7 @@ def _exit_claude(ctx: ResidentContext, workspace_id: str) -> None:
     _paste(ctx.tmux, current.pane, _EXIT_INPUT)
     if current.pid is None:
         return
-    deadline = time.monotonic() + EXIT_WAIT_SEC
+    deadline = time.monotonic() + wait_limits.sec("session.exit")
     while time.monotonic() < deadline:
         if ctx.proc.started_at(current.pid) != current.pid_started_at:
             return
@@ -1905,7 +1912,15 @@ def _mark_stopped(ctx: ResidentContext, workspace_id: str, session_id: str) -> s
 
 def _restore_after_failure(ctx: ResidentContext, workspace_id: str, session_id: str, reason: str) -> None:
     """止める間の失敗の後、生きていれば running・落ちていれば crashed に戻し、理由を残す。"""
-    alive = is_alive(ctx.state_root, workspace_id, ctx.tmux, ctx.proc)
+    try:
+        alive = is_alive(ctx.state_root, workspace_id, ctx.tmux, ctx.proc)
+    except (_TmuxTimeoutError, OSError) as error:
+        # 確認できない: 終わったと断定せずに running へ戻す（落ちていれば、落ちたことの見回りが crashed にする）
+        alive = True
+        logger.warning(
+            "mindstella.session.pane_check_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
     restored: list[bool] = []
 
     def restore(latest: SessionState | None) -> SessionState | None:

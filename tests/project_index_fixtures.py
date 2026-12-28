@@ -39,7 +39,7 @@ PI_POLL_SEC = 0.5
 PI_STOP_TIMEOUT_SEC = 10
 
 # 中継が project-index の応答を待つ上限秒数
-RELAY_TIMEOUT_SEC = 30
+RELAY_TIMEOUT_SEC = 60
 
 # 中継が応答の本文を 1 回に読み込む上限のバイト数
 RELAY_CHUNK_BYTES = 65536

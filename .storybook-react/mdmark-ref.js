@@ -8,8 +8,8 @@ export const MDMARK_REGISTRY_URL = "https://registry.npmjs.org/@shuhei_nishikawa
 // 問い合わせられないときに使用する ref（サーバーの mdmark_ref.py の MDMARK_DEVELOP_TAG と同じ）
 export const MDMARK_FALLBACK_REF = "develop";
 
-// 1 回の問い合わせ全体を待つミリ秒（サーバーの接続 1 秒と読み取り 1 秒の合計。fetch は接続と読み取りを分けて待てない）
-export const MDMARK_REF_TIMEOUT_MS = 2000;
+// 1 回の問い合わせ全体を待つミリ秒（サーバーの npm_registry.request の上限と同じ）
+export const MDMARK_REF_TIMEOUT_MS = 60_000;
 
 // React の Storybook に ref を指定する meta 要素の名前（.storybook-react/preview.tsx が参照する）
 export const MDMARK_REF_META = "mindstella-mdmark-ref";
@@ -17,8 +17,8 @@ export const MDMARK_REF_META = "mindstella-mdmark-ref";
 // 問い合わせたバージョンの dist/index.js を jsDelivr が配るかを確認する URL（{ref} にバージョン）
 export const MDMARK_DIST_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/index.js";
 
-// jsDelivr の確認全体を待つミリ秒（サーバーの jsDelivr の確認の接続 1 秒と読み取り 2 秒の合計）
-export const MDMARK_DIST_TIMEOUT_MS = 3000;
+// jsDelivr の確認全体を待つミリ秒（サーバーの jsdelivr.request の上限と同じ）
+export const MDMARK_DIST_TIMEOUT_MS = 60_000;
 
 // jsDelivr が配布物を配っていることを示すステータス
 const SERVED_STATUSES = [200, 206];

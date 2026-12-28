@@ -30,6 +30,14 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/layout_settle_helpers.py
+  name: 画面の配置の変化を待つテストの補助
+  description: 画面の幅を変えた後や開いた後に、要素の位置と大きさの変化が止まるまで待つ関数を、プレビューと部品の結合テストに提供する。配置を確認する結合テストを追加・変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: integration/voice_button_helpers.py
   name: 音声入力のボタンの結合テストの補助
   description: コメント・返信・修正の入力で、音声入力のボタンの並び・見た目・高さを確認する関数を、プレビューと部品の結合テストに提供し、音声入力のボタンの確認を変更する際に参照する。
@@ -2823,6 +2831,24 @@ files:
   related:
   - to: MOD-531-5
     type: see_also
+- path: unit/scripts/test_wait_limits.py
+  name: 待ちの上限の単体テスト
+  description: wait_limits.py（待ちの上限の既定値・検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:タイムアウト
+  related:
+  - to: MOD-1108-1
+    type: see_also
+- path: unit/scripts/wait_helpers.py
+  name: 待ちの上限を差し替えるテストの補助
+  description: 待ちの上限の設定値と環境変数の既定値をテストの間のみ差し替える関数を、サーバーの単体テストに提供する。待ちの上限を短くするテストを追加・変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:単体テスト
+  - topic:タイムアウト
 - path: unit/scripts/test_home_settings.py
   name: mindstella のホームの設定の単体テスト
   description: home_settings.py（mindstella のホームの設定の読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

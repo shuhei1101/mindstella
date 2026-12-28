@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
 # スレッドの合図と結果を待つ上限秒数
-WAIT_TIMEOUT_SEC = 5.0
+WAIT_TIMEOUT_SEC = 10.0
 
 # 後から呼んだスレッドが、実行中の処理の結果を待ち始めるまで置く秒数
 JOIN_WAIT_SEC = 0.2

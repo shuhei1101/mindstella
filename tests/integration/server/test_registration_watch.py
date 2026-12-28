@@ -19,6 +19,7 @@ from .registration_helpers import (
     screen_path,
 )
 from .test_work_done_notify import WEBHOOK_FILE_ENV, FakeWebhook
+from .transcriber_helpers import wait_overrides
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -174,7 +175,7 @@ def test_error_when_start_hook_timeout(session_world: SessionWorld, hooks: Regis
         _env(
             hooks,
             **{START_HOOK_ENV: hooks.start_hook(wait_release=True)},
-            **override_env(world.root, {"preview_hooks": {"HOOK_TIMEOUT_SEC": 1.0}}),
+            **override_env(world.root, wait_overrides(preview__hook=1.0)),
         )
     )
     # 上限を過ぎた（失敗として記録された）後も、フックは動き続けている

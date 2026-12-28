@@ -1788,13 +1788,12 @@ def test_run_thread_with_target_file(
         unread_only=False,
         lock=_counting_lock([]),
         find_claude_md=find,
-        git_timeout=7.0,
     )
     # 検証
     files = [row["target_file"] for row in payload_helpers.rows(payload["items"])]
     assert [as_dict(file)["status"] for file in files[:3]] == ["ok", "missing", "not_applied"]
     assert files[3] is None
-    assert (find.calls, timeouts) == (1, [7.0])
+    assert (find.calls, timeouts) == (1, [10.0])
 
 
 def test_run_thread_when_no_claude_md(

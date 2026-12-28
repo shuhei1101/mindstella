@@ -32,8 +32,15 @@ from starlette.responses import StreamingResponse
 import external_docs
 import preview_hooks
 import state
+import wait_limits
 from build_gate import BuildGate
-from builder import PREVIEW_DIR, add_file_paths, prepare_mdmark_ref, read_records
+from builder import (
+    PREVIEW_DIR,
+    add_file_paths,
+    is_mdmark_ref_settled,
+    prepare_mdmark_ref,
+    read_records,
+)
 from change_detection import ChangeDetector, detector_of
 from claude_input import InputTargets, Session
 from claude_md import ClaudeMdWatch, claude_md_finder, claude_md_record, with_git_tracked
@@ -90,7 +97,6 @@ from files_serve import (
     plan_file,
     resolve_file,
 )
-from home_settings import DEFAULT_GIT_TIMEOUT_SEC
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
@@ -364,7 +370,7 @@ class RecordsCache:
             built = _CachedRecords(
                 body=body, gzip_body=gzip.compress(body, GZIP_LEVEL), etag=f'{_WEAK_ETAG_PREFIX}"{digest}"'
             )
-        # 保持しないと返した応答（配信元につながらなかった外部の資料を含む）: 次の要求で作り直させる
+        # 保持しないと返した応答（配信元につながらなかった外部の資料か、確定していない mdmark の ref を含む）: 次の要求で作り直させる
         if not cacheable:
             return built
         with self._guard:
@@ -482,8 +488,6 @@ class ServeContext:
     external_cache: ExternalResultCache = field(default_factory=ExternalResultCache)
     # 外部の資料のブランチが変わった回数（書き換えの通知のマーカーに混ぜる）
     external_revision: Revision = field(default_factory=Revision)
-    # CLAUDE.md の Git の管理の判定の上限の秒数
-    git_timeout: float = DEFAULT_GIT_TIMEOUT_SEC
 
     def find_claude_md(self) -> Sequence[ClaudeMdFile]:
         """このワークスペースのセッションに適用されている CLAUDE.md を検索する。"""
@@ -544,7 +548,6 @@ class PreviewRegistry:
         public_url: str | None = None,
         sessions: SessionAccess | None = None,
         project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
-        git_timeout: float = DEFAULT_GIT_TIMEOUT_SEC,
     ) -> None:
         """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から閲覧する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
@@ -559,7 +562,6 @@ class PreviewRegistry:
         # 変更の検知が用語集を書き込み、外部の資料を取得する project-index のポート
         self._project_index_port = project_index_port
         # CLAUDE.md の Git の管理の判定の上限の秒数（配り始める配信の文脈へ引き渡す）
-        self._git_timeout = git_timeout
         # 外部の資料の取得の結果の保持（配り始める配信の文脈へ引き渡す）
         self._external_cache = ExternalResultCache()
         self._external = ExternalAccess() if external is None else external
@@ -646,7 +648,6 @@ class PreviewRegistry:
                 given_root=Path(os.path.abspath(root)),
                 project_index_port=self._project_index_port,
                 external_cache=self._external_cache,
-                git_timeout=self._git_timeout,
             )
             self._servers[key] = context
             self._by_id[workspace_id] = key
@@ -817,8 +818,11 @@ class PreviewRegistry:
             return
         self._release(context, detector)
 
-    def stop_all(self) -> None:
-        """配っているワークスペースごとに終了時のフックを呼び、台帳を空にする。2 回呼んでも 2 回目は何もしない。"""
+    def stop_all(self, *, deadline: float | None = None) -> None:
+        """配っているワークスペースごとに終了時のフックを呼び、台帳を空にする。2 回呼んでも 2 回目は何もしない。
+
+        `deadline`（`time.monotonic` の値）を過ぎたら、フックと通知の送信を待たない。
+        """
         # 鍵の中では台帳を空にして手元に取るだけにし、フックと停止は鍵の外で呼ぶ
         with self._guard:
             taken = list(self._servers.values())
@@ -837,7 +841,7 @@ class PreviewRegistry:
             if command:
                 hooks.append((self._run_stop_hook(command, context), self._hook_target("stop", context)))
         if hooks:
-            preview_hooks.wait_hooks(hooks)
+            preview_hooks.wait_hooks(hooks, stop_deadline=deadline)
 
     def _hook_command(self, kind: notify.HookKind, root: Path) -> tuple[str, ...]:
         """種類のフックのコマンドを返却する。隔てた起動ではコマンドがあっても呼ばずに記録し、空を返却する。"""
@@ -1491,7 +1495,7 @@ def session_response(context: ServeContext) -> Response:
 
 def claude_md_list_response(context: ServeContext) -> Response:
     """適用されている CLAUDE.md を検索し、本文を除いた一覧を返却する。書き換えの鍵は取らない。"""
-    files = with_git_tracked(context.find_claude_md(), timeout=context.git_timeout)
+    files = with_git_tracked(context.find_claude_md(), timeout=wait_limits.sec("claude_md.git"))
     return Response(
         status=HTTPStatus.OK,
         content_type=_JSON_TYPE,
@@ -1505,7 +1509,7 @@ def claude_md_response(context: ServeContext, file_id: str) -> Response:
     found = [file for file in context.find_claude_md() if file.id == file_id]
     if not found:
         return problem_response(HTTPStatus.NOT_FOUND, "適用されている CLAUDE.md にありません")
-    [file] = with_git_tracked(found, timeout=context.git_timeout)
+    [file] = with_git_tracked(found, timeout=wait_limits.sec("claude_md.git"))
     return Response(
         status=HTTPStatus.OK,
         content_type=_JSON_TYPE,
@@ -1716,7 +1720,8 @@ def records_response(
             cache=context.external_cache,
             fetch=_fetch,
         )
-        return data, cacheable
+        # mdmark の問い合わせの終了を待たずに返却した ref を含む応答も保持させず、次の取得で新しいバージョンにする
+        return data, cacheable and is_mdmark_ref_settled(data)
 
     try:
         cached = context.records_cache.get_or_build(

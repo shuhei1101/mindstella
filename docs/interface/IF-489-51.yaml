@@ -27,6 +27,7 @@ flows:
       - '`settings` と 7 つの種類の項目が YAML と同じ'
       - '`bodies` に `D-1.mark.md` の本文がある'
       - '`derived.ready` が、前提が全て決着した未決定の検討事項の ID を持ち、`derived` が `next`・`goal`・`progress` を持たない'
+      - '`timeouts` の 4 つの値が、ホームの設定が無い場合の既定値と同じ'
     test: test_normal
   - name: 正常系（書き換えた後）
     summary: ツールで書き換えると、次に読んだ記録に書き換えが入っている
@@ -639,6 +640,31 @@ flows:
       - 3 回目のステータスが 200 で、`tasks` の T-1 の `status` が 1 回目と同じ
       - 4 回目のステータスが 200 で、`tasks` の T-1 の `title` が書き換えた後の値
     test: test_normal_when_fixed_after_mismatch
+  - name: 正常系（npm registry の応答が遅い）
+    summary: 問い合わせが終わらなければ、記録の取得を待たせずに `develop` を返し、終わった後の取得で新しいバージョンを返す
+    setup:
+      - name: Mock
+        description: 常駐サーバーの npm registry の基点の URL を、要求を受けてから合図まで応答しない偽のサーバーに向けて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ。`sitecustomize` で、結果を待つ上限の既定値を 1 秒に差し替える
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant NPM as npm registry
+
+        クライアント->>IF: 1 回目の GET
+        IF->>NPM: mdmark の dist-tags.develop
+        IF-->>クライアント: 200、mdmark_ref が develop の JSON
+        NPM-->>IF: 合図の後に応答する
+        クライアント->>IF: 2 回目の GET
+        IF-->>クライアント: 200、mdmark_ref が問い合わせたバージョンの JSON
+      ```
+    expected:
+      - 1 回目の応答が、偽のサーバーの応答より先に返り、`mdmark_ref` が `develop`
+      - 2 回目の応答の `mdmark_ref` が、偽のサーバーが返却したバージョン
+    test: test_normal_when_npm_registry_slow
 lead: 配信しているワークスペースの全ての YAML と本文を、その場で読んで 1 つの JSON にまとめて返す。プレビューの画面が開いたときと、書き換えの通知を受けたときに読む。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -731,6 +757,9 @@ response:
   - name: external_docs.{ID}.conversion_error
     type: str | None
     description: '`status` が `no_body` のとき、配信元の変換の失敗の理由（文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列）。応答が `conversionError` を持たないときと、ほかの `status` は `null`'
+  - name: timeouts
+    type: dict[str, float]
+    description: 画面の待ちの上限の秒数。`library_sec`・`file_check_sec`・`post_reveal_sec`・`recording_sec` を持ち、ホームの設定の `preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording` の `timeout_sec` の値。配る書き出しの埋め込みの記録には含めず、画面が既定値を使用する
 response_notes: |-
   配る書き出し（`export`）は、同じ形式の JSON を `<script type="application/json" id="mindmap-data">` の中身に埋め込む。画面は埋め込みのデータがあればそれを読み、無ければこの API を読む。スレッド（`threads.yaml`）は返さない（『スレッドの読み取り』）。
 status_codes:
@@ -745,7 +774,7 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 読み込む時
-    constraint: 組み立てた応答の本文・gzip で圧縮した本文・`ETag` をワークスペースごとに常駐サーバーのメモリに保持し、保持した応答があればワークスペースの YAML と本文を読まずに返す。保持した応答は制約「作り直す契機」で捨て、次の要求で読み直して作り直す。書き出しのファイルは持たない
+    constraint: 組み立てた応答の本文・gzip で圧縮した本文・`ETag` をワークスペースごとに常駐サーバーのメモリに保持し、保持した応答があればワークスペースの YAML と本文を読まずに返す。保持した応答は制約「作り直す契機」で捨て、次の要求で読み直して作り直す。書き出しのファイルは持たない。『プレビューの配信』の制約「mdmark の ref の解決」の上限までに問い合わせが終わらず、前のバージョンか `develop` を `mdmark_ref` に入れた応答は保持せず、次の要求で必ず作り直す（問い合わせの結果を使用するため）
   - item: 同時の要求
     constraint: 保持した応答が無い間に同じワークスペースへの要求が重なったら、応答の組み立ては 1 回だけにし、後の要求は組み立て終わるのを待って同じ応答を返す。組み立てている間に制約「作り直す契機」が起きた応答は保持せず、起きた後に届いた要求は組み立て直した応答を返す。組み立てに失敗したら、待っていた要求にも同じエラーを返し、次に届いた要求で組み立て直す
     notes: 画面を複数のタブで開くと、書き換えの通知のたびに同じ組み立てと project-index への問い合わせがタブの数だけ重なるため（#918）

@@ -249,14 +249,14 @@ functions:
          - ソケットを取った後に、監視する起動元を決める（`startup.resolve_parent(environ)`）
          - `InvalidParentPidError` を捕まえた場合、取ったソケットを閉じて 1 を返却する
            - `[ERROR]` `mindstella.startup.parent_pid_invalid`（値）
-      3. プロセスの中の書き換えの鍵（`threading.Lock()`）と、外から見る設定（`load_external_access(environ)`）と、ホームの設定（`home_settings.load_home_settings(home_settings.home_settings_path(environ))`。`InvalidSettingsError` を捕まえた場合、取ったソケットを閉じて `[ERROR]` ホームの設定の誤り（ファイルのパスとキー。設定『サーバー』の許す値の案内）を書き 1 を返す）と、文字起こしのインターフェース（`load_transcriber(environ)`。モジュール構成『文字起こしの引き当て』）と、待ち受けのポート（`port=port`）を渡した配信の台帳（`PreviewRegistry`）を作る。外から見る設定は `load_external_access(environ, public_host=home.public_host(), skip_hooks=startup.is_isolated(environ))`、台帳には `public_url=home.public_url` と `git_timeout=home.git_timeout_sec` と `project_index_port`（`ServerContext.pi_port` と同じ値）と、画面からのセッションの操作 `sessions=SessionAccess(status=lambda ID: sessions.screen_session_status(ID, context), restart=lambda ID: sessions.restart_session(ID, None, "api", False, context), reopen=lambda ID: workspaces.reopen_workspace(ID, context))` を渡す。外部の資料の見回り（『外部の資料』の `ExternalWatcher`。`targets=previews.external_targets`・`on_changed=previews.external_changed`・`heads` は project-index のポートを指定した `project_index.branch_heads`・`interval` は `EXTERNAL_WATCH_INTERVAL_ENV`、無ければ `EXTERNAL_WATCH_INTERVAL_SEC`）を作って `ServerContext.external_watch` に持たせ、`InputTargets` には `_waiter`（`sessions.wait_until_running(workspace_id_of(root), context)`）も渡す。`ServerContext` を作った後に、配信の台帳へ配信の再開の関数を渡す（`previews.set_resumer(lambda ID: startup.resume_serving(context, ID))`）
+      3. プロセスの中の書き換えの鍵（`threading.Lock()`）と、外から見る設定（`load_external_access(environ)`）と、ホームの設定（`home_settings.load_home_settings(home_settings.home_settings_path(environ), environ=environ)`。読み込んだ後に、`wait_limits.configure(home.waits)` を 1 回呼ぶ。`InvalidSettingsError` を捕まえた場合、取ったソケットを閉じて `[ERROR]` ホームの設定の誤り（ファイルのパスとキー。設定『サーバー』の許す値の案内）を書き 1 を返す）と、文字起こしのインターフェース（`load_transcriber(environ)`。モジュール構成『文字起こしの引き当て』）と、待ち受けのポート（`port=port`）を渡した配信の台帳（`PreviewRegistry`）を作る。外から見る設定は `load_external_access(environ, public_host=home.public_host(), skip_hooks=startup.is_isolated(environ))`、台帳には `public_url=home.public_url` と `project_index_port`（`ServerContext.pi_port` と同じ値）と、画面からのセッションの操作 `sessions=SessionAccess(status=lambda ID: sessions.screen_session_status(ID, context), restart=lambda ID: sessions.restart_session(ID, None, "api", False, context), reopen=lambda ID: workspaces.reopen_workspace(ID, context))` を渡す。外部の資料の見回り（『外部の資料』の `ExternalWatcher`。`targets=previews.external_targets`・`on_changed=previews.external_changed`・`heads` は project-index のポートを指定した `project_index.branch_heads`・`interval` は `EXTERNAL_WATCH_INTERVAL_ENV`、無ければ `EXTERNAL_WATCH_INTERVAL_SEC`）を作って `ServerContext.external_watch` に持たせ、`InputTargets` には `_waiter`（`sessions.wait_until_running(workspace_id_of(root), context)`）も渡す。`ServerContext` を作った後に、配信の台帳へ配信の再開の関数を渡す（`previews.set_resumer(lambda ID: startup.resume_serving(context, ID))`）
          - `InvalidTranscriberError` を捕まえた場合、取ったソケットを閉じて 1 を返す
            - `[ERROR]` 文字起こしの環境変数の値が誤り（環境変数の名前と値。設定『サーバー』の許す値の案内）
       4. 起動した日時（UTC）・プラグインのフォルダ（`PLUGIN_VERSION_FILE.parent`）・プラグインのバージョン（`str(read_plugin_version())`）を控え、それらと台帳から状態を作る関数（`build_status`）を作る
       5. サーバーを組み立て（`build`。`status` に 4 の関数を渡す）、`streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)` のアプリに、HTTP のサーバーの `should_exit` を真にする関数（以下 `request_stop`）を `begin_stop` に指定したミドルウェアを加え（`add_middleware(StopAfterResponse, begin_stop=request_stop)`。『stop_after_response.py』）、`make_server` に渡す
       6. 待ち受けの前の照合をし（`startup.reconcile_before_listen(context)`）、落ちたことの見回り（`sessions.start_crash_watch`）と利用枠の見回り（`usage_watch.start_usage_watch`）と動いていないセッションの見回り（`input_watch.start_input_watch(context, stop_watch)`）とエージェントフローの配信元の確認のスレッド（`startup.start_agent_flows_check(context, stop_watch)`）と ID の一覧のワークスペースを配り始めるスレッド（`startup.start_serve_registered(context, stop_watch)`）と外の入口の登録の見回り（`previews.start_registration_watch(stop_watch)`。確認用のフックが無いときと隔てた起動では始まらない）と、起動元を決めた場合は起動元の監視（`startup.start_parent_watch(起動元, stop_watch, request_stop)`。起動元が止まると『常駐サーバーの停止』と同じ終わり方になる）と外部の資料の見回り（`context.external_watch.start(stop_watch)`。終えるときに `stop_watch.set()` を呼ぶ）を始めてから、2 のソケットで動かす（`run(sockets=[ソケット])`）。SIGTERM・SIGINT のハンドラーは uvicorn が置き、受けると `should_exit` を真にする。uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、動かす前に SIGTERM のハンドラーを `SystemExit(0)` を投げる関数にし、7 の後で元に戻す
          - `[INFO]` 常駐サーバーが待ち受けを始めた（ポート、バージョン、PID）
-      7. `run` が戻ったら（例外で戻ったときも）、全てのワークスペースを配るのをやめる（`PreviewRegistry.stop_all`。終了時のフックもここで呼ぶ）
+      7. `run` が戻ったら（例外で戻ったときも）、全てのワークスペースを配るのをやめる（`PreviewRegistry.stop_all`。終了時のフックもここで呼ぶ。`deadline` には、SIGTERM のハンドラーか `request_stop` が動いた時刻に、環境変数 `MINDSTELLA_SERVER_STOP_TIMEOUT` の値の 3 分の 2 を加えた時刻を指定する。どちらも動いていない場合は、今の時刻を起点にする）
          - `[INFO]` 常駐サーバーを終えた
       8. 0 を返す
     unit_tests:
@@ -348,6 +348,19 @@ functions:
         condition: '`test_main` と同じ差し替え。`run` の中で、渡されたマーカーが立っていないことを記録する'
         mock: '`build`・`make_server`・`startup.start_agent_flows_check`・`startup.start_serve_registered`・`PreviewRegistry.start_registration_watch`（受け取った引数を記録する）'
         expected: 3 つとも 1 回呼ばれ、同じマーカーを受け取る。`run` の間は立っておらず、`main` が戻った後は立っている
+      - name: test_main_when_stop_deadline
+        case: 正常
+        summary: 終了時のフックの待ちを、停止の上限の 3 分の 2 に収める
+        condition: '`MINDSTELLA_SERVER_STOP_TIMEOUT` が 30'
+        mock: '`PreviewRegistry.stop_all`（`deadline` を記録する）・`make_server`（すぐ戻る）'
+        expected: '`deadline` が、`run` が戻った時刻から 20 秒以内'
+      - name: test_main_when_stop_timeout_invalid
+        case: 異常
+        summary: 停止の上限の環境変数が誤っていれば、待ち受けずに終わる
+        condition: '`MINDSTELLA_SERVER_STOP_TIMEOUT` が `9`'
+        mock: '`make_server`'
+        expected: 1 を返却し、`[ERROR]` の記録に環境変数の名前がある。`make_server` が呼ばれない
+        exception: 環境変数の値の誤り
   - name: read_port
     title: 待ち受けのポートの読み込み
     kind: 関数
@@ -465,15 +478,15 @@ functions:
         description: プラグインのバージョン
     returns:
       type: dict[str, object]
-      description: '`{name, version, port, pid, started_at, plugin_root, previews}`（インターフェース定義『常駐サーバーの状態』のレスポンス）'
-    process: 1. `name` に `SERVER_NAME`、`pid` に `os.getpid()`、`plugin_root` に文字列にしたパス、`previews` に `previews.listing()` を入れて返す
+      description: '`{name, version, port, pid, started_at, plugin_root, previews, request_limits}`（インターフェース定義『常駐サーバーの状態』のレスポンス）'
+    process: 1. `name` に `SERVER_NAME`、`pid` に `os.getpid()`、`plugin_root` に文字列にしたパス、`previews` に `previews.listing()`、`request_limits` に『wait_limits.py』の `request_limits` の結果を入れて返す
     unit_tests:
       - name: test_build_status
         case: 正常
         summary: 台帳の配信を並べた状態
         condition: 作成済みのワークスペース 2 つを `start` した台帳
         mock: なし（本物の待ち受け。後で `stop_all`）
-        expected: '`name` が `mindstella`、`pid` が `os.getpid()`、`previews` がワークスペースの絶対パスの昇順で、それぞれ `start` が返した URL'
+        expected: '`name` が `mindstella`、`pid` が `os.getpid()`、`previews` がワークスペースの絶対パスの昇順で、それぞれ `start` が返した URL。`request_limits` が 3 つのキーを持つ'
   - name: run_server_stop
     title: server_stop の処理
     kind: 関数
@@ -554,7 +567,7 @@ functions:
          - `commit` が成功したら、鍵を放した後に `context.external_watch.run_now(root)` を呼ぶ（インターフェース定義『外部の資料の見回り』の制約「書き換えのまとまりの直後」）
          - `check` と `thread` は、`run_check`・`run_thread` に `port=context.pi_port` を指定する（外部の資料の点検と `target_external`）
          - `thread` は `lock_root` を渡さず、既読を書くときだけ鍵を取れるよう、`run_thread` に `lock=lambda: workspace_lock(root, write_lock)` を渡す（インターフェース定義『スレッドの取得』の同時の呼び出し）
-         - `thread` と `new_thread` は、`run_thread`・`run_new_thread` に `find_claude_md` を指定する（モジュール構成『[claude_md.py](id:MOD-1082-1)』の `claude_md_finder` に、リンクを解決した `root`・`context.state_root`・ワークスペースの ID を指定して作る）。`run_thread` には `git_timeout=context.home.git_timeout_sec` も指定する
+         - `thread` と `new_thread` は、`run_thread`・`run_new_thread` に `find_claude_md` を指定する（モジュール構成『[claude_md.py](id:MOD-1082-1)』の `claude_md_finder` に、リンクを解決した `root`・`context.state_root`・ワークスペースの ID を指定して作る）
       3. `@server.custom_route(STATUS_PATH, methods=["GET"])` で、`status()` を `JSONResponse` で返す入口を登録する。続けて、`{PREVIEW_PREFIX}/{workspace}` と `{PREVIEW_PREFIX}/{workspace}/{rest:path}` を GET・POST・PUT・PATCH・DELETE で `PreviewEndpoint(previews)` に登録する（`custom_route`。モジュール構成『配信』）
       4. サーバーを返す
     unit_tests:
@@ -1052,6 +1065,40 @@ functions:
         condition: '`AppStatus.enable_automatic_graceful_drain` を真にしてから、空のアプリで呼ぶ'
         mock: '`AppStatus.enable_automatic_graceful_drain`（monkeypatch。テストの後で元に戻す）'
         expected: '`enable_automatic_graceful_drain` が偽で、`config.timeout_graceful_shutdown` が `SHUTDOWN_GRACE_SEC`'
+  - name: _restart_for_comment
+    title: コメントの契機の再起動
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: プレビューのコメントの送信
+    scope: internal
+    summary: MindStella のセッションが落ちていれば、契機 `comment` で再起動し、準備ができたかを返却する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: context
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+    returns:
+      type: bool
+      description: 再起動して準備ができたか。生きている・確認できない・再起動できない場合は偽
+    process: |-
+      1. `sessions.is_alive` で生死を確認する
+         - `ApiError`（tmux の時間切れ）・`OSError` で終わった場合は、`[WARNING]` `mindstella.session.pane_check_failed`（ワークスペースの ID・例外の種類）を記録し、偽を返却する（コメントは保存済みのため、送信を失敗にせずスレッドに残す）
+      2. 生きていれば、偽を返却する
+      3. `sessions.request_restart` で再起動し、始められなければ偽、始めれば `sessions.wait_until_running` の結果を返却する
+    unit_tests:
+      - name: test_restart_for_comment_when_alive_unknown
+        case: 異常
+        summary: 生死を確認できなければ、例外を送出せず、再起動もしない
+        condition: '`sessions.is_alive` が、`parametrize`: `ApiError`（502、`stage: launch`） / `OSError` を送出する'
+        mock: '`sessions.is_alive`・`sessions.request_restart`'
+        expected: 偽を返却し、`request_restart` が呼ばれず、`mindstella.session.pane_check_failed` が記録される
+        exception: tmux の時間切れか起動の失敗
 data_models:
   - name: ServerContext
     title: 入口が渡す値

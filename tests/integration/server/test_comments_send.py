@@ -34,7 +34,9 @@ from .pane_claude_helpers import (
     install_screen_claude,
     start_answering_claude,
 )
+from .registration_helpers import override_env
 from .thread_helpers import read_threads, threads_path
+from .transcriber_helpers import wait_overrides
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -65,16 +67,19 @@ PROMPT_FILES = ("turn-prompts.md", "session-prompts.md")
 # 資料 A-1 の本文
 A_BODY = "1 行目\n言い換えたい文\n3 行目"
 
-# 入力が入ったと確認して返るまでの上限秒数と、入らないと分かって返るまでの上限秒数（貼り付けの上限 0.5 秒と確認の上限 5 秒の和に余裕を追加する）
+# 入力が入ったと確認して返るまでの上限秒数と、入らないと分かって返るまでの上限秒数（到達の確認の上限 10 秒に余裕を追加する）
 ENTERED_RESPONSE_SEC = 0.5
-NOT_ENTERED_RESPONSE_SEC = 6.0
+NOT_ENTERED_RESPONSE_SEC = 11.0
 
 # 偽のコマンドが追記した行を待つ上限秒数と、確認する間隔
-TRANSCRIPT_WAIT_SEC = 5
+TRANSCRIPT_WAIT_SEC = 10
 POLL_INTERVAL_SEC = 0.05
 
 # 通知の本文の、届いたコメントの件数
 NOTICE_COUNT = re.compile(r"ユーザーからのコメントが (\d+) 件届きました")
+
+# 会話の記録に入らなかった場合に、常駐サーバーが標準エラーに出す行
+NOT_ENTERED_LOG = "Claude Code の会話の記録に入力が入りません（10 秒（設定のキー: claude_input.confirm.timeout_sec））"
 
 # 応答の後に、標準エラーの行が届くまで待つ秒数
 LOG_SETTLE_SEC = 1.0
@@ -492,10 +497,9 @@ def test_normal_when_not_entered(
     assert elapsed <= NOT_ENTERED_RESPONSE_SEC
     # 標準エラーの読み取りは別のスレッドなので、理由の行が届くまで少し待つ
     deadline = time.monotonic() + TRANSCRIPT_WAIT_SEC
-    while "WARNING" not in server.stderr_text() and time.monotonic() < deadline:
+    while NOT_ENTERED_LOG not in server.stderr_text() and time.monotonic() < deadline:
         time.sleep(POLL_INTERVAL_SEC)
-    assert "Claude Code" in server.stderr_text()
-    assert "WARNING" in server.stderr_text()
+    assert NOT_ENTERED_LOG in server.stderr_text()
 
 
 def test_normal_when_two_sessions(
@@ -910,10 +914,14 @@ exec {tmux} -u "$@"
 """
 
 
-def _start_screen_claude(world: SessionWorld, view: PaneView) -> PaneClaude:
-    """入力欄を描く偽の Claude Code で MindStella のセッションを起動し、最初の入力に応答し終えた後に view の画面を出す。"""
+def _start_screen_claude(world: SessionWorld, view: PaneView, **limits: float) -> PaneClaude:
+    """入力欄を描く偽の Claude Code で MindStella のセッションを起動し、最初の入力に応答し終えた後に view の画面を出す。
+
+    limits があれば、常駐サーバーの待ちの上限の既定値を差し替える。
+    """
     install_screen_claude(world, FIRST_ANSWER_VIEW)
-    world.start({"CLAUDE_CONFIG_DIR": str(world.root / "account")})
+    overrides = override_env(world.root, wait_overrides(**limits)) if limits else {}
+    world.start({"CLAUDE_CONFIG_DIR": str(world.root / "account"), **overrides})
     return start_answering_claude(world, "家計簿", view)
 
 
@@ -956,8 +964,7 @@ def test_normal_when_paste_exceeds_limit(
     """paste-buffer の後に貼り付けの上限を過ぎても、Enter を送信して確定する（正常系）。"""
     # 準備
     world = session_world
-    world.write_home_settings(f"claude_input:\n  paste:\n    timeout_sec: {PASTE_LIMIT_SEC}\n")
-    claude = _start_screen_claude(world, PaneView(answer="respond"))
+    claude = _start_screen_claude(world, PaneView(answer="respond"), claude_input__paste=PASTE_LIMIT_SEC)
     (world.tools_dir / "tmux").write_text(
         SLOW_PASTE_TMUX.format(tmux=world.real_tmux, seconds=SLOW_PASTE_SEC), encoding="utf-8"
     )
@@ -1002,8 +1009,13 @@ def test_normal_when_paste_fails(
     """貼り付けに失敗すれば、バッファーを残さずに入力できなかったと返却する（正常系）。"""
     # 準備
     world = session_world
-    world.write_home_settings(f"claude_input:\n  paste:\n    timeout_sec: {PASTE_LIMIT_SEC}\n")
-    claude = _start_screen_claude(world, PaneView(answer="swallow"))
+    claude = _start_screen_claude(
+        world,
+        PaneView(answer="swallow"),
+        claude_input__paste=PASTE_LIMIT_SEC,
+        claude_input__enter=ENTER_LIMIT_SEC,
+        claude_input__confirm=CONFIRM_LIMIT_SEC,
+    )
     (world.tools_dir / "tmux").write_text(FAILING_PASTE_TMUX.format(tmux=world.real_tmux, failure=failure), encoding="utf-8")
     started = time.monotonic()
     # 実行

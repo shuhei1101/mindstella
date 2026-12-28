@@ -135,6 +135,10 @@ def test_normal(session_world: SessionWorld) -> None:
     assert as_dict(record["env"])["MINDSTELLA_FLOW"] == "aituber#flow-script"
     # 常駐サーバーは、テストを動かす Python の仮想環境で起動している
     assert as_dict(record["env"])["MINDSTELLA_VENV"] == sys.prefix
+    # フックの待ちの上限（終了のフックは、終了を待つ上限 30 秒の 3 分の 2）
+    waits = ("MINDSTELLA_HOOK_POST_TIMEOUT", "MINDSTELLA_HOOK_RESUME_TIMEOUT", "MINDSTELLA_HOOK_PROMPT_TIMEOUT")
+    assert [as_dict(record["env"])[name] for name in waits] == ["10", "10", "10"]
+    assert as_dict(record["env"])["CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS"] == "20000"
     session = world.read_session(workspace_id)
     assert session is not None
     assert session["status"] == "running"
@@ -281,7 +285,7 @@ def test_error_when_session_not_ready(session_world: SessionWorld) -> None:
     # 検証
     assert (status, body["stage"]) == (504, "ready"), body
     assert _no_session_left(world, workspace_id)
-    wait_until(lambda: world.alive_claude_pids() == [], timeout=5)
+    wait_until(lambda: world.alive_claude_pids() == [], timeout=10)
 
 
 def test_normal_with_kept_account(session_world: SessionWorld) -> None:

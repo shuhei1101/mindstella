@@ -25,6 +25,7 @@ import serve
 import server
 import server_log
 import startup
+import wait_limits
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
@@ -163,8 +164,8 @@ def temp_server(
 
 def _wait_until_listening(process: subprocess.Popen[bytes], port: int, log_file: Path) -> None:
     """START_POLL_SEC ごとに状態の GET を送信し、起動したプロセスの mindstella の状態が返るまで待つ。"""
-    # 上限は呼ぶたびにモジュールの属性を参照する（テストが差し替える）
-    timeout = ensure_server.START_TIMEOUT_SEC
+    # 上限は呼ぶたびに参照する（テストが差し替える）
+    timeout = wait_limits.ENV_WAITS["MINDSTELLA_SERVER_START_TIMEOUT"]
     deadline = time.monotonic() + timeout
     while True:
         status = ensure_server.fetch_status(port)

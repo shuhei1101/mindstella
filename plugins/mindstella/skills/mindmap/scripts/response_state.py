@@ -6,23 +6,14 @@
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from typing import TYPE_CHECKING, Literal
 
+import wait_limits
+
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-# 入力を確定してから、応答の始まりが届くのを待つ上限の秒数
-RESPONSE_START_TIMEOUT_SEC = 30.0
-
-# 動いていないと判定するまでの秒数
-INPUT_STALL_TIMEOUT_SEC = 70.0
-
-# 上の 2 つの秒数を上書きする環境変数
-_RESPONSE_START_TIMEOUT_ENV = "MINDSTELLA_RESPONSE_START_TIMEOUT"
-_INPUT_STALL_TIMEOUT_ENV = "MINDSTELLA_INPUT_STALL_TIMEOUT"
 
 # 応答の段階（応答の途中・応答していない・応答の終わりのフックが届かなかった）
 ResponsePhase = Literal["responding", "idle", "end_missed"]
@@ -44,16 +35,14 @@ class ResponseTracker:
         stall_timeout: float | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """待つ上限と時計を受ける。上限を省いた場合は、環境変数か定数の値を使用する。"""
+        """待つ上限と時計を受ける。上限を省いた場合は、設定された待ちの上限を使用する。"""
         self._start_timeout = (
-            _seconds(_RESPONSE_START_TIMEOUT_ENV, RESPONSE_START_TIMEOUT_SEC)
+            wait_limits.sec("claude_input.response_start")
             if start_timeout is None
             else start_timeout
         )
         self.stall_timeout: float = (
-            _seconds(_INPUT_STALL_TIMEOUT_ENV, INPUT_STALL_TIMEOUT_SEC)
-            if stall_timeout is None
-            else stall_timeout
+            wait_limits.sec("claude_input.stall") if stall_timeout is None else stall_timeout
         )
         self._clock = clock
         self._guard = threading.Lock()
@@ -116,8 +105,3 @@ class ResponseTracker:
         # 応答中の表示が無い画面が続いた: 応答の終わりのフックが届かなかった
         del self._quiet_since[session_id]
         return "end_missed"
-
-
-def _seconds(name: str, default: float) -> float:
-    """環境変数の秒数を返却する。無いか空なら default。"""
-    return float(os.environ.get(name) or default)

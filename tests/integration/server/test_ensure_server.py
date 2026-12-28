@@ -30,7 +30,7 @@ type RunEnsure = Callable[..., subprocess.CompletedProcess[str]]
 ENSURE_SCRIPT = PLUGIN_DIR / "skills" / "mindmap" / "scripts" / "ensure_server.py"
 
 # 起動の確認 1 回を待つ上限秒数
-COMMAND_TIMEOUT_SEC = 60
+COMMAND_TIMEOUT_SEC = 600
 
 # 旧バージョンの常駐サーバーの代わりが返却する状態
 OUTDATED_STATUS = {"name": "mindstella", "version": "0.0.1"}

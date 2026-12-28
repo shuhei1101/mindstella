@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -9,8 +11,10 @@ from pathlib import Path
 import pytest
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import init_git_repo, run_git
+from wait_helpers import set_waits
 
 import backup
+from errors import WriteFailedError
 from versions import Version
 from workspace_fixtures import RECORD_DIR
 
@@ -327,3 +331,74 @@ def test_restore_backup_when_rule_moved(
     assert taken.kind == kind
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == "# ワークスペースルール\n"
     assert not (root / "CLAUDE.local.md").exists()
+
+
+def _slow_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, subcommand: str) -> None:
+    """subcommand だけ 5 秒眠り、ほかは本物を呼ぶ git を、PATH の先頭に配置する。"""
+    real = shutil.which("git")
+    folder = tmp_path / "slow-bin"
+    folder.mkdir()
+    script = folder / "git"
+    script.write_text(
+        f'#!/bin/sh\nif [ "$1" = "{subcommand}" ]; then exec sleep 5; fi\nexec {real} "$@"\n', encoding="utf-8"
+    )
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+
+
+@pytest.mark.parametrize("subcommand", ["rev-parse", "ls-files", "commit"])
+def test_take_backup_when_git_timeout(
+    git_workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, subcommand: str
+) -> None:
+    """Git の時間切れでは、複製へ進まない（異常系）。"""
+    # 準備
+    _slow_git(tmp_path, monkeypatch, subcommand)
+    set_waits(monkeypatch, {"workspace.backup": 0.5})
+    # 実行・検証
+    with pytest.raises(WriteFailedError, match=r"workspace\.backup\.timeout_sec"):
+        backup.take_backup(git_workspace, TARGET_VERSION)
+    assert list(git_workspace.parent.glob("*.before-*")) == []
+
+
+def test_restore_backup_when_git_timeout(
+    git_workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """復元の時間切れでは、復元の方法を示す（異常系）。"""
+    # 準備
+    taken = backup.take_backup(git_workspace, TARGET_VERSION)
+    _slow_git(tmp_path, monkeypatch, "checkout")
+    set_waits(monkeypatch, {"workspace.backup": 0.5})
+    # 実行・検証
+    with pytest.raises(WriteFailedError, match=f"git checkout {taken.ref}"):
+        backup.restore_backup(git_workspace, taken)
+
+
+def test_git_when_timeout(git_workspace: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """上限までに終わらなければ、設定のキーを含む例外にする（異常系）。"""
+    # 準備
+    _slow_git(tmp_path, monkeypatch, "status")
+    set_waits(monkeypatch, {"workspace.backup": 0.2})
+    # 実行・検証
+    with pytest.raises(TimeoutError, match=r"workspace\.backup\.timeout_sec"):
+        backup._git(git_workspace, "status")
+
+
+def test_git_when_timeout_releases_lock(git_workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """時間切れの後に、ロックのファイルを残さない（異常系）。"""
+    # 準備（追加するときに 5 秒眠るフィルターを、1 つのファイルに適用する）
+    repo = git_workspace.parent
+    run_git(repo, "config", "filter.slow.clean", "sleep 5; cat")
+    (git_workspace / ".gitattributes").write_text("slow.txt filter=slow\n", encoding="utf-8")
+    (git_workspace / "slow.txt").write_text("x\n", encoding="utf-8")
+    set_waits(monkeypatch, {"workspace.backup": 0.5})
+    # 実行
+    with pytest.raises(TimeoutError):
+        backup._git(git_workspace, "add", "-A", "--", ".")
+    lock_left = (repo / ".git" / "index.lock").exists()
+    run_git(repo, "config", "filter.slow.clean", "cat")
+    set_waits(monkeypatch, {"workspace.backup": 60.0})
+    added = backup._git(git_workspace, "add", "-A", "--", ".")
+    # 検証
+    assert lock_left is False
+    assert added is not None
+    assert added.returncode == 0

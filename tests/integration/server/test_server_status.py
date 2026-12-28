@@ -39,6 +39,12 @@ def test_normal(make_workspace: MakeWorkspace, start_server: StartServer) -> Non
         {"workspace": str(second), "url": second_url},
     ]
     assert read_server_status(server.port) == status
+    # 作成: (15 + 60 + 10) × 1.5、一覧: 10 × 1.5、再接続: (30 + 60 + 10 × 3 + 10 + 10) × 1.5
+    assert status["request_limits"] == {
+        "create_session_sec": 127.5,
+        "list_sessions_sec": 15.0,
+        "reconnect_mcp_sec": 210.0,
+    }
 
 
 def test_normal_when_no_previews(start_server: StartServer) -> None:

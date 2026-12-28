@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+import wait_limits
+from errors import WriteFailedError
 from store import write_failed
 
 if TYPE_CHECKING:
@@ -50,6 +52,9 @@ BACKUP_TARGETS = (
 # （v0.14.0 の手順 move_bodies_to_root が .mindstella/ から移す先と、move_workspace_rule_to_local が改名する先）
 CREATED_BY_STEPS = ("docs", "files", "CLAUDE.local.md")
 
+# 上限を過ぎた git に SIGTERM を送信してから、ロックのファイルを削除して終わるのを待つ秒数
+TERMINATE_WAIT_SEC = 10.0
+
 # git リポジトリの最上位フォルダごとの鍵（同じリポジトリの別のワークスペースの git 操作と .git/index.lock を取り合わない）
 _REPOSITORY_LOCKS: dict[Path, threading.Lock] = {}
 
@@ -74,19 +79,30 @@ def take_backup(root: Path, version: Version) -> Backup:
     """git の作業ツリーの中で ignore されたファイルが無ければワークスペースのパスだけをコミットし、そうでなければ隣のフォルダへ複製する。"""
     # 向き先の無いリンクも、あるものとして扱う
     absent = tuple(name for name in CREATED_BY_STEPS if not os.path.lexists(root / name))
-    committed = _commit_workspace(root, version)
+    try:
+        committed = _commit_workspace(root, version)
+    except TimeoutError as error:
+        # git が途中で止まった作業ツリーに、続けて書き込まない
+        raise write_failed(root, error) from error
     if committed is not None:
         return Backup(kind="git", ref=committed, absent=absent)
     return Backup(kind="copy", ref=_copy_workspace(root, version), absent=absent)
 
 
 def restore_backup(root: Path, backup: Backup) -> None:
-    """ワークスペースをコピーの中身に戻す。戻せなければ OSError を送出する。"""
+    """ワークスペースをコピーの中身に戻す。戻せなければ OSError を、git が上限までに終わらなければ WriteFailedError を送出する。"""
     if backup.kind == "git":
         # コミットの中身に戻し、コミットに無いファイルを削除する（同じリポジトリの git 操作と直列にする）
-        with _repository_lock(Path(_run_git(root, "rev-parse", "--show-toplevel").strip()).resolve()):
-            _run_git(root, "checkout", backup.ref, "--", ".")
-            _run_git(root, "clean", "-fdq", "--", ".")
+        try:
+            with _repository_lock(Path(_run_git(root, "rev-parse", "--show-toplevel").strip()).resolve()):
+                _run_git(root, "checkout", backup.ref, "--", ".")
+                _run_git(root, "clean", "-fdq", "--", ".")
+        except TimeoutError as error:
+            msg = (
+                f"復元が完了していません: {root}（{error}）。"
+                f"コピーのコミットは {backup.ref} で、{root} で git checkout {backup.ref} -- . を実行すると復元できます"
+            )
+            raise WriteFailedError(msg) from error
         # ignore の対象は git clean が削除しないため、手順が作ったものを削除する
         _remove_children(root, backup.absent)
         return
@@ -174,18 +190,38 @@ def _repository_lock(toplevel: Path) -> threading.Lock:
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
-    """root で git を呼び、終了コードが 0 以外でも結果を返却する。git が無ければ None。"""
+    """root で git を呼び、終了コードが 0 以外でも結果を返却する。git が無ければ None、上限までに終わらなければ TimeoutError。"""
     try:
-        return subprocess.run(
+        process = subprocess.Popen(
             ["git", *args],
             cwd=root,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
-            check=False,
         )
     except OSError:
         return None
+    with process:
+        try:
+            stdout, stderr = process.communicate(timeout=wait_limits.sec("workspace.backup"))
+        except subprocess.TimeoutExpired as error:
+            _terminate(process)
+            msg = f"git {args[0]} が終わりません。時間切れ: {wait_limits.describe('workspace.backup')}"
+            raise TimeoutError(msg) from error
+        except BaseException:
+            process.kill()
+            raise
+    return subprocess.CompletedProcess(process.args, process.returncode, stdout, stderr)
+
+
+def _terminate(process: subprocess.Popen[str]) -> None:
+    """SIGTERM で終わらせ、ロックのファイルを削除して終わるのを待つ。終わらなければ SIGKILL を送信する。"""
+    process.terminate()
+    try:
+        process.wait(timeout=TERMINATE_WAIT_SEC)
+    except subprocess.TimeoutExpired:
+        process.kill()
 
 
 def _run_git(root: Path, *args: str) -> str:

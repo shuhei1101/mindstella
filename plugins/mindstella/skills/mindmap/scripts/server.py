@@ -12,6 +12,7 @@ import signal
 import socket
 import sys
 import threading
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -42,6 +43,7 @@ import startup
 import state
 import stop_after_response
 import usage_watch
+import wait_limits
 import workspaces
 from claude_input import InputTargets, Session, parse_session
 from claude_md import FindClaudeMd, claude_md_finder
@@ -150,6 +152,12 @@ SHUTDOWN_GRACE_SEC = 2
 
 # project-index のポートを引き渡す環境変数
 _PI_PORT_ENV = "PROJECT_INDEX_PORT"
+
+# 常駐サーバーの停止の上限の環境変数（ユニットの TimeoutStopSec と同じ値を持つ）
+_STOP_TIMEOUT_ENV = "MINDSTELLA_SERVER_STOP_TIMEOUT"
+
+# 停止の上限のうち、終了時のフックと通知の待ちに使用する割合
+_STOP_WAIT_RATIO = 2 / 3
 
 # `MindmapError` でない例外をツールのエラーにするときの文言
 UNEXPECTED_ERROR = "予期しないエラー（{type}）: {message}"
@@ -307,14 +315,18 @@ def main(
 
     # ホームの設定を読み込む（読み込めない・値が誤っていれば待ち受けずに止まる）
     try:
-        home = load_home_settings(home_settings_path(source))
-    except InvalidSettingsError as error:
+        home = load_home_settings(home_settings_path(source), environ=source)
+        # 停止の上限は、ユニットの Environment= から参照する
+        stop_timeout = wait_limits.env_sec(source, _STOP_TIMEOUT_ENV)
+    except (InvalidSettingsError, wait_limits.WaitLimitError) as error:
         listening.close()
         logger.error(  # noqa: TRY400
             "常駐サーバーを待ち受けられません: %s（設定『サーバー』の許す値を記載してください）",
             error,
         )
         return 1
+    # 待ちを始める前に、このプロセスで使用する秒数を確定する
+    wait_limits.configure(home.waits)
 
     write_lock = threading.Lock()
     state_root = state.state_root(source)
@@ -325,7 +337,6 @@ def main(
         restarter=lambda root: _restart_for_comment(root, context),
         # 再起動の途中に届いたコメントは、準備ができるのを待ってから入力する
         waiter=lambda root: sessions.wait_until_running(workspace_id_of(root), context),
-        paste_timeout=home.paste_timeout_sec,
     )
     previews = PreviewRegistry(
         write_lock,
@@ -338,7 +349,6 @@ def main(
         state_root=state_root,
         public_url=home.public_url,
         project_index_port=int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT),
-        git_timeout=home.git_timeout_sec,
         # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
@@ -383,8 +393,12 @@ def main(
             previews, port=port, started_at=started_at, plugin_root=plugin_root, version=version
         )
 
+    # 停止を依頼された時刻（シグナルで終えるときは空のまま）
+    stop_requested: list[float] = []
+
     def request_stop() -> None:
         """HTTP のサーバーに終わり始めるよう頼む。"""
+        stop_requested.append(time.monotonic())
         http_server.should_exit = True
 
     mcp_server = (build or build_server)(
@@ -432,23 +446,34 @@ def main(
         # シグナルで終えたときと run が例外で戻ったときも、起動した配信を止める（終了時のフックもここで呼ぶ）
         signal.signal(signal.SIGTERM, previous_sigterm)
         stop_watch.set()
-        previews.stop_all()
+        # systemd が強制終了する前に終えるよう、停止を始めてからの待ちを停止の上限の 3 分の 2 に収める
+        stop_started = stop_requested[0] if stop_requested else time.monotonic()
+        previews.stop_all(deadline=stop_started + stop_timeout * _STOP_WAIT_RATIO)
         listening.close()
         logger.info("常駐サーバーを終えた")
     return 0
 
 
-def _restart_for_comment(root: Path, context: ServerContext) -> bool:
+def _restart_for_comment(root: Path, context: ResidentContext) -> bool:
     """落ちていればコメントの契機で MindStella のセッションを再起動し、準備ができたかを返却する。"""
     workspace_id = workspace_id_of(root)
+    try:
+        alive = sessions.is_alive(
+            context.state_root,
+            workspace_id,
+            context.tmux,
+            context.proc,
+            on_crashed=lambda: sessions.notify_stopped(context, workspace_id, "crashed"),
+        )
+    except (ApiError, OSError) as error:
+        # 確認できない: 保存済みのコメントの送信を失敗にせず、スレッドに残す
+        logger.warning(
+            "mindstella.session.pane_check_failed",
+            extra={"workspace_id": workspace_id, "error_type": type(error).__name__},
+        )
+        return False
     # running で生きている（貼れなかったのは別の理由）: 再起動しない
-    if sessions.is_alive(
-        context.state_root,
-        workspace_id,
-        context.tmux,
-        context.proc,
-        on_crashed=lambda: sessions.notify_stopped(context, workspace_id, "crashed"),
-    ):
+    if alive:
         return False
     if not sessions.request_restart(workspace_id, "comment", context):
         return False
@@ -507,6 +532,9 @@ def build_status(
         "started_at": started_at,
         "plugin_root": str(plugin_root),
         "previews": previews.listing(),
+        "request_limits": wait_limits.request_limits(
+            {name: wait_limits.sec(name) for name in wait_limits.DEFAULT_SEC}
+        ),
     }
 
 
@@ -973,7 +1001,6 @@ def build_server(
                 lock=lambda: workspace_lock(root, write_lock),
                 port=context.pi_port,
                 find_claude_md=find_claude_md(root),
-                git_timeout=context.home.git_timeout_sec,
             ),
             write_lock=write_lock,
         )

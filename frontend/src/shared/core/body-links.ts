@@ -11,6 +11,7 @@ import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/co
 import { TOOLTIP_ATTR } from "@/shared/core/tooltips";
 import { formatElapsed } from "@/shared/core/voice";
 import { workspacePath } from "@/shared/core/workspace-path";
+import { describeWaitLimit, waitLimitMs } from "@/shared/core/wait-limits";
 
 /** 差分の取り出し元が返却するリビジョン */
 type Revision = { id: string; at: string; label: string };
@@ -398,14 +399,14 @@ type DrawnBody = {
 /** mdmark で描き、まだ片付けていない本文 */
 const drawnBodies = new Map<HTMLElement, DrawnBody>();
 
-/** 1 回の確認の全ての `HEAD` を待つ上限（ミリ秒）。100 件のファイルを指す本文で実測した最大 694 ミリ秒の 10 倍を切り上げた値 */
-const FILE_CHECK_TIMEOUT_MS = 7000;
-
 /** 描いた本文のファイルを確認し、途中に依頼を受けていれば、終えた後に 1 回だけ再確認する */
 const startFileCheck = ({ root, body, recheck }: { root: HTMLElement; body: DrawnBody; recheck: boolean }): void => {
   const controller = new AbortController();
   body.checking = controller;
-  const timer = setTimeout(() => { controller.abort(); }, FILE_CHECK_TIMEOUT_MS);
+  const timer = setTimeout(() => {
+    console.warn(`本文が指すファイルの確認が終わりません。時間切れ: ${describeWaitLimit("file_check_sec")}`);
+    controller.abort();
+  }, waitLimitMs("file_check_sec"));
   const isCurrent = (): boolean => drawnBodies.get(root) === body;
   void versionFileSources({ root, signal: controller.signal, isCurrent, recheck }).then(() => {
     clearTimeout(timer);

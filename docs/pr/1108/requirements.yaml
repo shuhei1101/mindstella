@@ -1,0 +1,157 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 起動と再起動の終了を待つ上限が変わる。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: コメントの送信で、入力と到達の確認を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: 再開の状況を取得できない場合に、代わりの文の注入へ切り替えるまでの上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1065-1.yaml
+    impact: run_only
+    detail: MCP の再接続の結果を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: 停止の際に最後の書き込みを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: run_only
+    detail: Discord への送信を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: セッションの再起動で、準備と終了を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 本文の描画のライブラリの読み込みを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 差分のライブラリの読み込みを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 文字起こしのサービスの応答を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 書き込みをまとめる際の、本文の点検と点検の道具の取得を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 書き出しに使用する配布物の取得を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 起動時の移し替えの終了を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-937-1.yaml
+    impact: run_only
+    detail: 配信のフックの終了と順番を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: run_only
+    detail: 動いていないと判定するまでの時間が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1082-1.yaml
+    impact: run_only
+    detail: Git で管理されているかの判定を待つ上限と、指定可能な範囲が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 端末からの起動で、状態の確認とセッションの作成を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の表の表示を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: ボードの表示を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: ボードの表示を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: 本文の表示を待つ上限が変わる
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: ホームの設定のキー・既定値・範囲と、各コマンドの待ちの上限の値を変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 再起動の終了を待つ最大の秒数を変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: フックの上限と、動いていないと判定するまでの秒数を変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: フックの上限の秒数を設定で変更できることを追記する（既定の秒数は変わらない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
+    change: 登録できる環境変数に、待ちの上限の 5 件を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    change: 普段の起動で渡せる環境変数に、待ちの上限へのリンクを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:25:49.536416+00:00'
+scope_out:
+  - item: 記録と状態のロック（store.py・state.py の flock）への上限の追加
+    reason: ロックはプロセスの終了時に OS が解放し、既存の上限も無い。上限を設けると、書き込みが失敗する経路が増える。要望は既存のタイムアウトの点検のため対応しない
+    plan: none
+  - item: 差分の計算の時間制限・通知の表示時間・見回りと再試行の間隔の変更
+    reason: 応答や完了を待つ上限ではなく、新基準の対象に該当しないため対応しない（理由は計画書の「対象外の待ち」）
+    plan: none
+  - item: 結合テスト test_error_when_host_not_local の間欠的な fail
+    reason: 原因は接続の切断で、待ちの上限の変更では解消しない
+    plan: '#575'
+  - item: aituber が MindStella の API の応答と完了を待つ上限の延長
+    reason: 変更対象が別のリポジトリの設定のため。必要な値を shuhei1101/aituber#902 へ連絡し、同 Issue の点検で対応する
+    plan: shuhei1101/aituber#902
+  - item: 停止済み・落ちたセッションがあるワークスペースで、セッションの作成に失敗すると session.json が削除され、前の会話を引き継げない事象
+    reason: IF-531-2 の「session.json を作る前に戻す」に合わない。base ブランチにもある事象で、タイムアウトの点検の要望に含まれないため対応しない
+    plan: '#1109'

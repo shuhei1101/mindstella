@@ -113,7 +113,7 @@ TOOL_NAMES = [
 ]
 
 # 待ち受けられずに終わる常駐サーバーを待つ上限秒数
-EXIT_WAIT_SEC = 30
+EXIT_WAIT_SEC = 60
 
 # プレビューの画面のパス
 PREVIEW_PAGE = "/"

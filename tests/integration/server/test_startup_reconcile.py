@@ -100,7 +100,7 @@ PARENT_EXITED_EVENT = "mindstella.startup.parent_exited"
 PARENT_PID_INVALID_EVENT = "mindstella.startup.parent_pid_invalid"
 
 # 起動元が止まった・SIGTERM を送信した後に、常駐サーバーが終わるまで待つ秒数
-STOP_WAIT_SEC = 5.0
+STOP_WAIT_SEC = 10.0
 
 # 起動に失敗する常駐サーバーが終わるまで待つ秒数
 FAILED_START_TIMEOUT_SEC = 30.0

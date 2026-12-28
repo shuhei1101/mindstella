@@ -51,8 +51,8 @@ ANSWER_SEC = 3.0
 # 応答の始まりを待つ上限を確認するテストの、上限の秒数
 LONG_START_TIMEOUT_SEC = 5.0
 
-# 到達を確認できないテストの、動いていないと判定するまでの秒数（到達を確認する上限の 5 秒より長くする）
-LONG_STALL_SEC = 6.0
+# 到達を確認できないテストの、動いていないと判定するまでの秒数（到達を確認する上限の 10 秒より長くする）
+LONG_STALL_SEC = 11.0
 
 # 取り込まれない通知を入力する回数
 NOT_TAKEN_LIMIT = 3
@@ -589,7 +589,7 @@ def test_error_when_delivery_unconfirmed(
     )
     # 実行
     write_threads(watched.folder, make_thread("TH-1"))
-    wait_until(lambda: webhook.requests, timeout=60)
+    wait_until(lambda: webhook.requests, timeout=120)
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     entered = watched.claude.entered()

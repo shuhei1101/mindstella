@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, TypedDict, cast
 
 import pytest
 
+from integration.layout_settle_helpers import wait_layout_settled
 from json_values import as_dict, as_float, as_str
 
 from .story_settle_helpers import STORY_TIMEOUT_MS
@@ -73,9 +74,9 @@ _VIEW_FILL_JS = """() => {
 
 
 def _open(open_story: OpenStory, state: str) -> Page:
-    """ストーリーを開き、バーのマーカーを配置し終わるまで少し待つ。"""
+    """ストーリーを開き、バーのマーカーを配置し終わるまで待つ。"""
     page = _open_ready(open_story, f"shared-diffminimap--{state}")
-    page.wait_for_timeout(500)
+    wait_layout_settled(page)
     return page
 
 
@@ -222,7 +223,7 @@ def test_narrow(open_story: OpenStory) -> None:
     # 実行
     page = _open(open_story, "narrow")
     page.set_viewport_size(NARROW_SIZE)
-    page.wait_for_timeout(500)
+    wait_layout_settled(page)
     band = as_dict(cast("object", page.evaluate(_MAP_JS)))
     marks = _marks(page)
     # 検証（バーの太さとマーカーの幅は変えず、マーカーは押せる長さを保つ）

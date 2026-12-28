@@ -1,4 +1,5 @@
 // 本文の中のスレッドの ID（`TH-150`）と書き込みの ID（`TH-150-2`）を、記録にあるスレッドと書き込みに結ぶ
+import { waitLimitMs } from "@/shared/core/wait-limits";
 
 /** スレッドの ID から引いたタイトルと書き込みの ID の並び（記録に無ければ null） */
 export type LookupThread = (threadId: string) => { title: string; posts: readonly string[]; status?: "open" | "closed" } | null;
@@ -38,15 +39,9 @@ export const takeRequestedPost = (threadId: string): string | null => {
   return postId?.startsWith(`${threadId}-`) === true ? postId : null;
 };
 
-/**
- * 書き込みの要素が描かれるのを待つ時間の上限（ミリ秒）。
- * 30 件・約 1.6 万文字のスレッドをリンクから開いて実測した、要素が見つかるまでの最大 215 ミリ秒の 10 倍を切り上げた値
- */
-export const REVEAL_TIMEOUT_MS = 2_200;
-
 /** 開いたスレッドの画面で、書き込みの要素（`data-post-id`）が描かれるのを待ってスクロールし、フォーカスを移す（上限の時間までに描かれなければ何もしない） */
 export const revealPost = (postId: string): void => {
-  const deadline = performance.now() + REVEAL_TIMEOUT_MS;
+  const deadline = performance.now() + waitLimitMs("post_reveal_sec");
   const reveal = (): void => {
     // 非表示の間は描画が止まるため、上限を過ぎていても先に要素を探す
     const element = document.querySelector<HTMLElement>(`[data-post-id="${CSS.escape(postId)}"]`);

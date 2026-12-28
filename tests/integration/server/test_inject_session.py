@@ -28,7 +28,7 @@ TMUX_VALUE = "/tmp/tmux-1000/default,1234,0"
 TMUX_PANE_VALUE = "%3"
 
 # 子プロセス 1 回を待つ上限秒数
-COMMAND_TIMEOUT_SEC = 30
+COMMAND_TIMEOUT_SEC = 600
 
 # Claude Code の代わりに起動するプロセスのコード。スクリプトを子として起動し、自分の PID・起動時刻（`/proc/{PID}/stat` の starttime）と子の出力を JSON で出す
 CLAUDE_CODE = """\

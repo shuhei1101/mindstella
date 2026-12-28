@@ -192,6 +192,7 @@ from preview_voice_helpers import (
 
 from external_source_fixtures import MakeExternalWorld, external_item
 from integration.browser_tab_helpers import new_tab_after, opened_tabs
+from integration.layout_settle_helpers import wait_layout_settled
 from integration.server.applied_claude_md_helpers import (
     file_at,
     link_file,
@@ -1932,7 +1933,7 @@ def test_normal_when_narrowest_no_horizontal_scroll(
     page.set_viewport_size(NARROWEST_SIZE)
     # 実行
     open_spa(page, url, search)
-    page.wait_for_timeout(500)
+    wait_layout_settled(page)
     # 検証
     assert cast('object', page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")), cast('object', page.evaluate(
         "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 import yaml
 
+import wait_limits
 from body_check import inspect_bodies, settle_inspection, warning_lines
 from builder import export_preview, validate_export_out
 from change_detection import accept_written, detect_now
@@ -48,7 +49,6 @@ from history import (
     removed_items,
     waiting_bodies,
 )
-from home_settings import DEFAULT_GIT_TIMEOUT_SEC
 from ids import reserve_ids
 from kinds import (
     EDITOR,
@@ -772,7 +772,6 @@ def run_thread(
     lock: Callable[[], AbstractContextManager[None]],
     port: int = PROJECT_INDEX_DEFAULT_PORT,
     find_claude_md: FindClaudeMd | None = None,
-    git_timeout: float = DEFAULT_GIT_TIMEOUT_SEC,
 ) -> dict[str, object]:
     """スレッドごとに返却し（向けた資料が外部の資料なら `target_external`、向け先が CLAUDE.md なら `target_file` を付ける）、返却した未読の書き込みを 1 回で既読にする。未読が無ければ鍵を取らない。"""
     _check_count("ids", thread_ids)
@@ -808,18 +807,18 @@ def run_thread(
         with lock():
             mark_thread_read(root, unread)
     _attach_external_targets(root, results, port=port)
-    _attach_target_files(results, find_claude_md, git_timeout=git_timeout)
+    _attach_target_files(results, find_claude_md)
     return {"items": _result_rows(thread_ids, results, dict)}
 
 
 def _attach_target_files(
-    results: list[dict[str, object] | MindmapError], find_claude_md: FindClaudeMd | None, *, git_timeout: float
+    results: list[dict[str, object] | MindmapError], find_claude_md: FindClaudeMd | None
 ) -> None:
     """向け先が CLAUDE.md の件に、修正するファイルのパスと状態の `target_file` を追加する。検索は、該当する件がある場合のみ 1 回行う。"""
     rows = [(row, target if isinstance(target := row.get("target"), str) else None) for row in results if isinstance(row, dict)]
     files: Sequence[ClaudeMdFile] = ()
     if find_claude_md is not None and any(is_claude_md_target(target) for _, target in rows):
-        files = with_git_tracked(find_claude_md(), timeout=git_timeout)
+        files = with_git_tracked(find_claude_md(), timeout=wait_limits.sec("claude_md.git"))
     for row, target in rows:
         row["target_file"] = target_file_of(files, target) if target is not None and is_claude_md_target(target) else None
 

@@ -53,7 +53,7 @@ REQUIRED_KEYS = {"id", "title", "summary", "condition", "steps"}
 REMOVED_TOOLS = {"next", "goal", "write_release", "clear_release", "status", "migrate"}
 
 # 1 回の HTTP を待つ上限秒数
-HTTP_TIMEOUT_SEC = 30
+HTTP_TIMEOUT_SEC = 60
 
 
 @dataclass

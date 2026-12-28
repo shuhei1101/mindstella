@@ -357,6 +357,10 @@ def test_normal_when_folder_moved(
     ]
 
 
+# 確認とフックの順番を待つ上限（フックの上限 30 秒 × 2 ×（1 + 余裕の割合））のみを 1.2 秒にする差し替え
+SHORT_LOCK_WAIT: dict[str, dict[str, object]] = {"wait_limits": {"MARGIN": -0.98}}
+
+
 def test_error_when_previous_hook_running(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
@@ -373,7 +377,7 @@ def test_error_when_previous_hook_running(
     server = start_server(
         extra_env={
             START_HOOK_ENV: hooks.start_hook(wait_release=True),
-            **override_env(tmp_path, {"preview_hooks": {"REGISTRATION_WAIT_SEC": 1.0}}),
+            **override_env(tmp_path, SHORT_LOCK_WAIT),
         }
     )
     first = server.call("preview_url", workspace=str(folder_a))

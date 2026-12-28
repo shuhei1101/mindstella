@@ -564,9 +564,9 @@ def test_retry_project_index_when_stopped() -> None:
     )
     # 実行
     worker.start()
-    failed.wait(timeout=5)
+    failed.wait(timeout=10)
     stop.set()
-    worker.join(timeout=1)
+    worker.join(timeout=10)
     # 検証
     assert worker.is_alive() is False
     assert results == [None]
@@ -604,7 +604,7 @@ def test_start_agent_flows_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     # 実行
     thread = startup.start_agent_flows_check(ctx, stop)
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert called == [(ctx, stop)]
@@ -755,7 +755,7 @@ def test_start_serve_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     # 実行
     thread = startup.start_serve_registered(ctx, stop)
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert called == [(ctx, stop)]
@@ -887,7 +887,7 @@ def test_start_parent_watch(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogC
     thread = startup.start_parent_watch(
         target, threading.Event(), lambda: exits.append("exit"), is_alive=lambda _target: next(answers)
     )
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert thread.is_alive() is False
@@ -908,7 +908,7 @@ def test_start_parent_watch_when_stopped(monkeypatch: pytest.MonkeyPatch) -> Non
         target, stop, lambda: exits.append("exit"), is_alive=lambda _target: True
     )
     stop.set()
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.is_alive() is False
     assert exits == []

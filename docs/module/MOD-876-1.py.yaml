@@ -151,12 +151,12 @@ functions:
       2. `[python, script]` を環境変数 `build_temp_environ(environ, state_dir, ポート, os.getpid())` で起動する（標準入力は `DEVNULL`、標準出力と標準エラーは `state_dir / LOG_FILE_NAME` へ追記）
       3. 起動したプロセスが待ち受けるまで待ち（`_wait_until_listening`）、`TempServer` を返却する
          - プロセスが先に終わった場合、`TempServerExitedError` を送出する
-         - `ensure_server.START_TIMEOUT_SEC`（呼ぶたびにモジュールの属性を参照する）を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
+         - 『wait_limits.py』の `ENV_WAITS` の `MINDSTELLA_SERVER_START_TIMEOUT` の値（呼ぶたびに参照する）を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
     exceptions:
       - name: TempServerExitedError
         condition: 起動したプロセスが待ち受ける前に終わった
       - name: TempServerStartTimeoutError
-        condition: '`START_TIMEOUT_SEC` までに状態の GET へ応答しない'
+        condition: '『wait_limits.py』の `MINDSTELLA_SERVER_START_TIMEOUT` の既定値までに状態の GET へ応答しない'
     callees:
       - MOD-876-1#functions[build_temp_environ]
       - MOD-876-1#functions[stop_temp_server]
@@ -181,10 +181,10 @@ functions:
       - name: test_start_temp_server_when_timeout
         case: 異常
         summary: 上限まで応答しなければ止めて送出する
-        condition: '`ensure_server.START_TIMEOUT_SEC` を 0.5 に差し替え、`script` に待ち受けずに眠り続けるテストのスクリプトを指定する'
-        mock: '`ensure_server.START_TIMEOUT_SEC`（monkeypatch。`temp_server` は名前を取り込まず、`ensure_server` の属性を参照する）'
+        condition: '`ENV_WAITS` の `MINDSTELLA_SERVER_START_TIMEOUT` を 0.5 に差し替え、`script` に待ち受けずに眠り続けるテストのスクリプトを指定する'
+        mock: '『wait_limits.py』の `ENV_WAITS`（monkeypatch）'
         expected: '`TempServerStartTimeoutError` で、起動した子プロセスが終わっている'
-        exception: '`START_TIMEOUT_SEC` までに状態の GET へ応答しない'
+        exception: '『wait_limits.py』の `MINDSTELLA_SERVER_START_TIMEOUT` の既定値までに状態の GET へ応答しない'
       - name: test_start_temp_server_when_other_server_responds
         case: 異常
         summary: 同じポートで別の常駐サーバーが応答しても、待ち受けたとみなさない
@@ -305,13 +305,13 @@ functions:
       description: なし
     process: |-
       1. 状態の GET を送信し（`fetch_status`）、mindstella の状態の `pid` が `process.pid` と同じなら戻る。`pid` が異なる場合は、同じポートで別の常駐サーバーが応答しているため、待ちを続ける
-      2. プロセスが終わっていれば `TempServerExitedError`、`ensure_server.START_TIMEOUT_SEC` を超えていれば `TempServerStartTimeoutError` を送出する
+      2. プロセスが終わっていれば `TempServerExitedError`、『wait_limits.py』の `ENV_WAITS` の `MINDSTELLA_SERVER_START_TIMEOUT` の値 を超えていれば `TempServerStartTimeoutError` を送出する
       3. `ensure_server.START_POLL_SEC` 待って 1 へ戻る
     exceptions:
       - name: TempServerExitedError
         condition: 起動したプロセスが待ち受ける前に終わった
       - name: TempServerStartTimeoutError
-        condition: '`START_TIMEOUT_SEC` までに、起動したプロセスが応答しない'
+        condition: '『wait_limits.py』の `MINDSTELLA_SERVER_START_TIMEOUT` の既定値までに、起動したプロセスが応答しない'
     callees:
       - MOD-489-192#functions[fetch_status]
 refs:
@@ -321,7 +321,7 @@ notes:
   再利用と新規作成の判定: |-
     | 候補 | 判定 | 理由 |
     | --- | --- | --- |
-    | 待ち受けているかの確認 | 既存を使用する | 『ensure_server.py』の `fetch_status`・`START_TIMEOUT_SEC`・`START_POLL_SEC` が同じ役割 |
+    | 待ち受けているかの確認 | 既存を使用する | 『ensure_server.py』の `fetch_status`・`START_POLL_SEC` が同じ役割 |
     | 環境変数の名前 | 既存を使用する | 『server.py』の `PORT_ENV`、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`・`CHECK_HOOK_ENV`、『server_log.py』の `LOG_FILE_ENV`、『startup.py』の `ISOLATED_ENV`・`PARENT_PID_ENV` |
     | `TempServerExitedError`・`TempServerStartTimeoutError` | 別に新規作成する | 『ensure_server.py』の起動の例外は systemd --user のユニットの状態を持ち、子プロセスの終了コードと記録のファイルを持つ意味と違う |
     | `start_temp_server`・`stop_temp_server`・`temp_server`・`build_temp_environ`・`_free_port` | 別に新規作成する | PR #837 の反映作業の `common.py` に同じ役割の `start_server`・`stop_server`・`free_port` があり、これが 2 か所目。作業 PR ごとのフォルダは再利用できないため、プラグインのスクリプトのフォルダへ移す |

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+import wait_limits
 from mdmark_ref import MDMARK_NPM_PACKAGE
 
 if TYPE_CHECKING:
@@ -26,12 +27,6 @@ CLI_DIR = "mdmark-cli"
 
 # mdmark の CLI が求める Node.js のメジャーバージョンの下限
 NODE_MIN_MAJOR = 24
-
-# `node --version` を待つ秒数（`check --text` の 1 回より短い処理のため、同じ値にする）
-NODE_VERSION_TIMEOUT_SEC = 2
-
-# `npm install` を待つ秒数（`export` が jsDelivr から取得する場合の上限と同じ値）
-INSTALL_TIMEOUT_SEC = 30
 
 # 最後の使用からこの秒数を過ぎたバージョンを削除する（実行中の commit が使用しているバージョンを削除しない長さ）
 UNUSED_VERSION_SEC = 86400
@@ -152,9 +147,12 @@ def _check_node_version(node: str, run: Callable[..., subprocess.CompletedProces
             encoding="utf-8",
             errors="replace",
             check=False,
-            timeout=NODE_VERSION_TIMEOUT_SEC,
+            timeout=wait_limits.sec("mdmark.node"),
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except subprocess.TimeoutExpired as error:
+        msg = f"Node.js のバージョンを確認できません: 時間切れ: {wait_limits.describe('mdmark.node')}"
+        raise CliFailedError(msg) from error
+    except OSError as error:
         msg = f"Node.js のバージョンを確認できません: {error}"
         raise CliFailedError(msg) from error
     text = result.stdout.strip()
@@ -211,10 +209,10 @@ def _run_install(
             encoding="utf-8",
             errors="replace",
             check=False,
-            timeout=INSTALL_TIMEOUT_SEC,
+            timeout=wait_limits.sec("mdmark.install"),
         )
     except subprocess.TimeoutExpired as error:
-        reason = f"{INSTALL_TIMEOUT_SEC} 秒で終わりませんでした"
+        reason = f"時間切れ: {wait_limits.describe('mdmark.install')}"
         raise _install_failed(reason) from error
     if result.returncode != 0:
         raise _install_failed(_last_line(result.stderr) or f"終了コード {result.returncode}")

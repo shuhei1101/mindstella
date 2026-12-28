@@ -8,8 +8,10 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
+from wait_helpers import set_waits
 
 import preview_hooks
+import wait_limits
 from errors import ApiError
 
 if TYPE_CHECKING:
@@ -18,7 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # 子プロセスやスレッドの終わりを待つ上限秒数
-HTTP_TIMEOUT_SEC = 10
+HTTP_TIMEOUT_SEC = 60
 
 # テストのワークスペースの ID
 WORKSPACE_A = "mindstella-家計簿-3f2a9c"
@@ -183,6 +185,24 @@ def test_wait_hooks_when_many_time_out(monkeypatch: pytest.MonkeyPatch) -> None:
         assert process is not None
         process.kill()
         process.wait()
+
+
+def test_wait_hooks_when_stop_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """停止の時刻を過ぎたら、フックも通知も待たない（正常系）。"""
+    # 準備
+    sleeping = threading.Thread(target=time.sleep, args=(5,), daemon=True)
+    sleeping.start()
+    _record_reports(monkeypatch, sleeping)
+    process = preview_hooks.run_hook(_python_hook("import time; time.sleep(5)"), 8784, "a", "/w/a/")
+    started = time.monotonic()
+    # 実行
+    preview_hooks.wait_hooks([(process, _hook_target())], stop_deadline=started + 0.3)
+    elapsed = time.monotonic() - started
+    # 検証
+    assert elapsed < 1.0
+    assert process is not None
+    process.kill()
+    process.wait()
 
 
 def test_report_hook_failure(
@@ -475,7 +495,7 @@ def test_ensure_registered_when_check_times_out(
     """確認用のフックが上限まで終わらなければ、登録が無いとみなさない（正常系）。"""
     # 準備
     reports = _record_reports(monkeypatch)
-    monkeypatch.setattr(preview_hooks, "HOOK_TIMEOUT_SEC", 0.2)
+    set_waits(monkeypatch, {"preview.hook": 0.2})
     signal, started = tmp_path / "signal", tmp_path / "started"
     hooks = _hooks(
         start=_python_hook(f"import pathlib; pathlib.Path({str(started)!r}).touch()"),
@@ -542,7 +562,7 @@ def _run_start_until_timeout(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> tuple[preview_hooks.PreviewHooks, Path, Path]:
     """上限まで終わらない起動時のフックを動かしたままにし、登録の管理・合図のファイル・確認用のフックの記録を返却する。"""
-    monkeypatch.setattr(preview_hooks, "HOOK_TIMEOUT_SEC", 0.2)
+    set_waits(monkeypatch, {"preview.hook": 0.2})
     signal, checked = tmp_path / "signal", tmp_path / "checked"
     hooks = _hooks(
         start=_signal_hook(signal),
@@ -550,7 +570,7 @@ def _run_start_until_timeout(
     )
     _start_and_wait(hooks)
     # 確認用のフックは、起動時のフックと違って上限までに終わらせる
-    monkeypatch.setattr(preview_hooks, "HOOK_TIMEOUT_SEC", float(HTTP_TIMEOUT_SEC))
+    set_waits(monkeypatch, {"preview.hook": float(HTTP_TIMEOUT_SEC)})
     return hooks, signal, checked
 
 
@@ -609,7 +629,7 @@ def test_ensure_registered_when_hold_expires(
     _record_reports(monkeypatch)
     processes = _record_processes(monkeypatch)
     hooks, signal, checked = _run_start_until_timeout(monkeypatch, tmp_path)
-    monkeypatch.setattr(preview_hooks, "START_HOOK_HOLD_SEC", 0.0)
+    monkeypatch.setattr(wait_limits, "START_HOOK_HOLD_RATIO", 0)
     # 実行
     result = _ensure(hooks)
     start_code = processes[0].poll()

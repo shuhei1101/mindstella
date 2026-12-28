@@ -1,0 +1,128 @@
+id: MOD-1108-2
+title: プレビュー / wait-limits
+lead: 画面の待ちの上限の既定値を持ち、常駐サーバーから受けた値に置き換えて、使用する側へミリ秒で返却する。
+visibility: internal
+enums:
+  - name: WaitLimitName
+    title: 待ちの上限の名前
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    summary: 『記録の取得』の `timeouts` のキー
+    values:
+      - value: library_sec
+        title: ライブラリ
+        description: 描画のライブラリの読み込み
+      - value: file_check_sec
+        title: ファイルの確認
+        description: 描いた後のファイルの再確認
+      - value: post_reveal_sec
+        title: 書き込みの描画
+        description: 書き込みの要素が描かれるまで
+      - value: recording_sec
+        title: 録音の途切れ
+        description: 録音の断片が届くまで
+constants:
+  - name: WAIT_LIMIT_DEFAULTS
+    title: 待ちの上限の既定値
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    summary: 名前ごとの既定の秒数。記録を受けるまでと、配る書き出しで使用する
+    value: '`{ library_sec: 30, file_check_sec: 60, post_reveal_sec: 10, recording_sec: 10 }`'
+    refs:
+      - IF-489-51#
+      - NFR-489-1#
+  - name: WAIT_LIMIT_KEYS
+    title: 設定のキー
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    summary: 名前ごとの、ホームの設定のキー。時間切れの記録の文に入れる
+    value: '`{ library_sec: "preview.library.timeout_sec", … }`'
+    refs:
+      - CFG-489-1#
+functions:
+  - name: setWaitLimits
+    title: 待ちの上限の設定
+    kind: 関数
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    scope: public
+    summary: 記録の `timeouts` を、画面で使用する値にする。値が変わった場合のみ、購読している処理へ知らせる
+    args:
+      - name: timeouts
+        type: Partial<Record<WaitLimitName, number>> | undefined
+        required: true
+        description: 記録の `timeouts`。前のバージョンの配信と配る書き出しでは `undefined`
+    returns:
+      type: void
+      description: なし
+    process: 1. 既定値に `timeouts` を重ね、前の値と異なる場合のみ置き換えて、`onWaitLimitsChange` の登録を呼ぶ
+    unit_tests:
+      - name: test_set_wait_limits
+        case: 正常
+        summary: 受けた値に置き換え、変わった場合のみ知らせる
+        condition: '`{ library_sec: 90 }` を 2 回指定し、続けて `undefined` を指定する'
+        mock: なし
+        expected: '`waitLimitMs("library_sec")` が 90000・90000・30000 で、知らせが 2 回'
+  - name: waitLimitMs
+    title: 待ちの上限の取得
+    kind: 関数
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    scope: public
+    summary: 今の待ちの上限をミリ秒で返却する
+    args:
+      - name: name
+        type: WaitLimitName
+        required: true
+        description: 名前
+    returns:
+      type: number
+      description: ミリ秒
+    process: 1. 今の秒数に 1000 を掛けて返却する
+  - name: describeWaitLimit
+    title: 時間切れの説明
+    kind: 関数
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    scope: public
+    summary: コンソールの記録に入れる、上限の秒数と設定のキーを返却する
+    args:
+      - name: name
+        type: WaitLimitName
+        required: true
+        description: 名前
+    returns:
+      type: string
+      description: '`{秒数} 秒（設定のキー: {キー}）`'
+    process: 1. 今の秒数と `WAIT_LIMIT_KEYS` の値から文字列を作る
+    unit_tests:
+      - name: test_describe_wait_limit
+        case: 正常
+        summary: 上限の秒数と設定のキーを含める
+        condition: '`library_sec`'
+        mock: なし
+        expected: '`30 秒（設定のキー: preview.library.timeout_sec）`'
+  - name: onWaitLimitsChange
+    title: 待ちの上限の変更の購読
+    kind: 関数
+    container: frontend/src/shared/core/wait-limits.ts
+    usecase: 共通
+    scope: public
+    summary: 待ちの上限が変わったときに呼ぶ関数を登録する
+    args:
+      - name: listener
+        type: () => void
+        required: true
+        description: 呼ぶ関数
+    returns:
+      type: () => void
+      description: 登録を解除する関数
+    process: 1. 登録に加え、解除する関数を返却する
+notes:
+  単体テストのファイル: 対象の横の `frontend/src/shared/core/wait-limits.test.ts`。スキーマの `test_files` は `tests/` の下のパスのみを受け付けるため、ほかのフロントの設計書と同じく記載しない
+  値の配置先: サーバーから受けた値だが、使用するのは描画の外で動くタイマー（『libraries』・『body-links』・『thread-ids』・『voice-store』）のため、TanStack Query の結果を hook で参照できない。『libraries』の `setMdmarkSettings` と同じく、記録を受けた時点でモジュールの変数へ設定する。画面の表示には使用しないため、値の変更で再描画しない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `wait-limits.ts`・`WAIT_LIMIT_DEFAULTS` | TIMEOUT・上限・timeouts | 『libraries』の `LIBRARY_LOAD_TIMEOUT_MS`・『body-links』の `FILE_CHECK_TIMEOUT_MS`・『thread-ids』の `REVEAL_TIMEOUT_MS`・『voice』の `VOICE_STALL_MS` | 既存の 4 つの定数を削除し、このファイルへまとめる |
+    | `setWaitLimits` | 設定・記録・受け取り | 『libraries』の `setMdmarkSettings`（mdmark の設定を保持する） | 別に新規作成する。mdmark と関係しない値を持つため |

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, cast, override
 
 import pytest
 
-from integration.server.transcriber_helpers import override_sitecustomize
+from integration.server.transcriber_helpers import override_sitecustomize, wait_overrides
 from mdmark_cli_fixtures import path_with, write_fake_npm
 
 if TYPE_CHECKING:
@@ -146,10 +146,7 @@ class FakeMdmarkCdn:
                 "JSDELIVR_BASE_URL": self.base_url,
             },
             # 並列実行で端末の負荷が高い間も、本文の点検を時間切れにしない
-            "body_check": {
-                "BODY_CHECK_TIMEOUT_SEC": BODY_CHECK_WAIT_SEC,
-                "INCLUDE_CHECK_TIMEOUT_SEC": BODY_CHECK_WAIT_SEC,
-            },
+            **wait_overrides(mdmark__text_check=BODY_CHECK_WAIT_SEC, mdmark__include_check=BODY_CHECK_WAIT_SEC),
         }
         (hook_dir / "sitecustomize.py").write_text(
             override_sitecustomize(overrides), encoding="utf-8"

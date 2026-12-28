@@ -721,7 +721,7 @@ functions:
     process: |-
       1. `drawnBodies` のうち、文書にある要素ごとに次を実行する
          - 確認の途中の場合、途中に依頼を受けたことを記録する（回数によらず 1 回にまとめる）
-         - それ以外の場合、`versionFileSources` を `recheck: true` で開始し、`FILE_CHECK_TIMEOUT_MS` を過ぎたら `HEAD` を中止する
+         - それ以外の場合、`versionFileSources` を `recheck: true` で開始し、『wait-limits』の `file_check_sec` の上限を過ぎたら `HEAD` を中止する
       2. 終えた時に、途中に依頼を受けていれば、もう一度 1 回実行する
     callees:
       - MOD-489-102#functions[versionFileSources]
@@ -747,9 +747,9 @@ functions:
       - name: test_recheck_drawn_files_when_timeout
         case: 異常
         summary: 応答の無いファイルを打ち切り、受けた応答を適用する
-        condition: 2 件のうち 1 件の `HEAD` に応答せず、途中にもう一度呼ぶ。偽の時計を 6999 ミリ秒・7000 ミリ秒進める
+        condition: 2 件のうち 1 件の `HEAD` に応答せず、途中にもう一度呼ぶ。偽の時計を 59999 ミリ秒・60000 ミリ秒進める
         mock: mdmark の `mount`、`vi.stubGlobal` の `fetch`（`signal` の中止で例外を投げる）、偽の時計
-        expected: 6999 ミリ秒ではどちらの `src` も変わらない。7000 ミリ秒で応答を受けた要素のみ替わり、次の再確認の `HEAD` が送信される
+        expected: 59999 ミリ秒ではどちらの `src` も変わらない。60000 ミリ秒で応答を受けた要素のみ替わり、次の再確認の `HEAD` が送信される
     refs:
       - IF-489-70#constraints[描いた後のファイルの再確認]
 notes:
@@ -788,7 +788,7 @@ notes:
 
     定数は、複数のファイルで使用するため、本文の要素の class と属性の定数を持つこのファイルから公開する（判定フローチャート『設定値の置き場所』）。
   描いた本文の片付け: '`mountMarkdown` は、`mount` の戻り値の `destroy` を、描いた要素をキーにした内部の `Map`（`drawnBodies`）に記録する。`renderMarkdown` の戻り値は要素のまま変えず、使用する側は `destroyMarkdown` に要素を指定して片付ける。`mount` の後の処理が例外を投げて原文を出す場合は、原文を配置する前に片付ける。`destroy` は要素を空にするため、画面から外した後に呼ぶ（モジュール構成『use-drawn-node』の補足「片付けの順」）'
-  描いた後のファイルの再確認: '`drawnBodies` の値は、`destroy` と、確認の状態（中止の合図・確認の途中か・途中に依頼を受けたか）を持つ。描いた直後の 1 回目も同じ状態で扱い、途中に `recheckDrawnFiles` を受けた場合は、終えた後に 1 回のみ再確認する。1 回目も `FILE_CHECK_TIMEOUT_MS` で打ち切り、バージョンの無い URL で読み込む（応答の無い `HEAD` が 1 件ある場合に、動画が表示されないままになるのを防ぐ）'
+  描いた後のファイルの再確認: '`drawnBodies` の値は、`destroy` と、確認の状態（中止の合図・確認の途中か・途中に依頼を受けたか）を持つ。描いた直後の 1 回目も同じ状態で扱い、途中に `recheckDrawnFiles` を受けた場合は、終えた後に 1 回のみ再確認する。1 回目も 『wait-limits』の `file_check_sec` の上限で打ち切り、バージョンの無い URL で読み込む（応答の無い `HEAD` が 1 件ある場合に、動画が表示されないままになるのを防ぐ）'
   再利用と新規作成の判定（#1054）: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
@@ -801,7 +801,6 @@ notes:
     | `reloadEmbed`（内部。警告の削除と読み込み直し） | load・読み込み直し・警告 | 無し | 別に新規作成する |
     | `FILE_ATTRS`・`MEDIA_SOURCE_ATTRS`（内部の定数） | src・poster・data-media-src | このファイルの `FILE_SOURCE_SELECTORS` | `FILE_ATTRS` は `FILE_SOURCE_SELECTORS` から作成する。`MEDIA_SOURCE_ATTRS` は、警告の対象かという別の意味を持つため別に新規作成する |
     | `INLINE_CODE`（内部の定数。インラインコードの正規表現） | インラインコード・`code` | このファイルの `linkBody`（描いた `code` の要素を探す）、`includes.ts` と `doc-export.ts` の `INLINE_CODE`（どちらも非公開） | 別に新規作成する。再描画の判定は描く前に実行し、要素を参照できない。2 つの `INLINE_CODE` は、インラインコードを行から除くための正規表現で、中の文字列を取得できず、HTML の `code` を対象にしない |
-    | `FILE_CHECK_TIMEOUT_MS` | 待ちの上限・timeout・7000 | 『thread-ids』の `REVEAL_TIMEOUT_MS` | 別に新規作成する。待つ対象と根拠の実測が異なる |
   本文が参照する値の範囲: |-
     `bodyReferenceKey` の対象は、`linkBody` がリンクとマーカーを付ける範囲を全て含める。
 
@@ -810,7 +809,6 @@ notes:
     | 本文 | 対象 | 対象 | 対象 |
     | 取り込み先 | 対象 | 対象外（`linkBody` が本文の行のみを照合する） | 対象 |
     | 比較元 | 対象（`replaceChangedRanges` が変更前の HTML の範囲を本文の中へ配置する） | 対象外（同上） | 対象（削除したブロックの中を含む） |
-  ファイルの確認を待つ上限の配置先: '`FILE_CHECK_TIMEOUT_MS` は、判定フローチャート『設定値の置き場所』で「その場の名前付き変数」になる。使用する関数の近くに名前を付けて配置し、公開しない。秘匿値・実行の記録・環境ごとに変わる値ではない（q0・q3・q4 が NO）。非機能要件の実測から導く値で、実測し直した時にコードと一緒に変えるため、コードを変えずに調整する既定値にも該当しない（q6 が NO）。使用するのはこのファイルの 1 か所のみ（q7・q8・q9 が NO）'
 visibility: internal
 constants:
   - name: CONTEXT_CHARS
@@ -837,9 +835,3 @@ constants:
     usecase: 共通
     summary: 全ての段階の見出しのセレクター
     value: '"h1, h2, h3, h4, h5, h6"'
-  - name: FILE_CHECK_TIMEOUT_MS
-    title: ファイルの確認を待つ上限
-    container: frontend/src/shared/core/body-links.ts
-    usecase: 動画などのファイルを配置して資料に埋め込む
-    summary: 1 回の確認の全ての `HEAD` を待つ上限のミリ秒（[非機能要件](id:NFR-489-1#requirements[描いた後のファイルの再確認を待つ上限])）
-    value: '7000'

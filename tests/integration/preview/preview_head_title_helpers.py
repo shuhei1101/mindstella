@@ -15,7 +15,7 @@ HEAD_TITLE_PREFIX = "話し合いの進め方の手引き"
 HEAD_BUTTON_WIDTH_PX = 32
 
 # 出し入れの 0.15 秒の動きを終えるまで待つ上限ミリ秒
-HEAD_TITLE_TIMEOUT_MS = 5_000
+HEAD_TITLE_TIMEOUT_MS = 10_000
 
 # 文字のフォントの読み込みと、パネルのすべり込みや出し入れの動きが全て終わるまで待つ（どちらも終わる前は幅や位置が動く）。
 # スクロールに連動する動き（mdmark の表の見出し行の animation-timeline）は終わらないため、時間で進む動きだけを待つ

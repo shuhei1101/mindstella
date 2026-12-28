@@ -23,7 +23,9 @@ from workspace_fixtures import (
     ToolResult,
 )
 
+from .registration_helpers import override_env
 from .thread_helpers import only_item
+from .transcriber_helpers import wait_overrides
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -35,10 +37,11 @@ WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 # 送信しないことを確認するときに、送信のスレッドを待つ秒数
 NO_SEND_WAIT_SEC = 1.0
 
-# 送信を待つ上限（10 秒）より長く応答しない Mock の待ち秒数
-SLOW_RESPONSE_SEC = 15.0
+# 時間切れのテストで差し替える、送信を待つ上限の秒数と、それより長く応答しない Mock の待ち秒数
+SEND_LIMIT_SEC = 2.0
+SLOW_RESPONSE_SEC = 10.0
 
-# 上限を過ぎた失敗の記録を待つ秒数（上限 10 秒に余裕を追加する）
+# 上限を過ぎた失敗の記録を待つ秒数（上限に余裕を追加する）
 TIMEOUT_LOG_WAIT_SEC = 20.0
 
 # commit の結果が送信を待たずに返ったとみなす秒数
@@ -110,9 +113,9 @@ def webhook() -> Iterator[FakeWebhook]:
     fake.close()
 
 
-def _start(world: SessionWorld, webhook: FakeWebhook | None) -> McpServer:
+def _start(world: SessionWorld, webhook: FakeWebhook | None, extra_env: dict[str, str] | None = None) -> McpServer:
     """Webhook の URL を記載した設定のファイルを指定して（webhook が None なら指定せずに）常駐サーバーを起動する。"""
-    extra = {MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND}
+    extra = {MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND, **(extra_env or {})}
     if webhook is not None:
         path = world.root / "webhook.ini"
         path.write_text(f"{webhook.url}\n", encoding="utf-8")
@@ -261,7 +264,7 @@ def test_error_when_send_timed_out(session_world: SessionWorld, webhook: FakeWeb
     # 準備
     world = session_world
     webhook.delay_sec = SLOW_RESPONSE_SEC
-    server = _start(world, webhook)
+    server = _start(world, webhook, override_env(world.root, wait_overrides(discord__send=SEND_LIMIT_SEC)))
     root = _prepare(world, server)
     _reply(server, root)
     # 実行
@@ -270,7 +273,7 @@ def test_error_when_send_timed_out(session_world: SessionWorld, webhook: FakeWeb
     elapsed = time.monotonic() - started
     log = wait_until(
         lambda: (
-            "Webhook への送信が失敗した: TimeoutError" in server.stderr_text()
+            "Webhook への送信が失敗した: 時間切れ: 2 秒（設定のキー: discord.send.timeout_sec）" in server.stderr_text()
             and server.stderr_text()
         ),
         timeout=TIMEOUT_LOG_WAIT_SEC,

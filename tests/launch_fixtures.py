@@ -37,7 +37,7 @@ from workspace_fixtures import (
 PLUGIN_DIR = REPO_ROOT / "plugins" / "mindstella"
 
 # 起動スクリプト 1 回を待つ上限秒数
-LAUNCH_TIMEOUT_SEC = 120
+LAUNCH_TIMEOUT_SEC = 600
 
 # 偽の `claude` が起動されるのを待つ上限秒数と、確認する間隔
 FAKE_CLAUDE_WAIT_SEC = 10

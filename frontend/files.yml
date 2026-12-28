@@ -4423,6 +4423,26 @@ files:
   related:
   - to: frontend/src/shared/core/markdown-decorate.ts
     type: tests
+- path: src/shared/core/wait-limits.test.ts
+  name: 画面の待ちの上限の単体テスト
+  description: 画面の待ちの上限の設定・変更の通知・時間切れの文の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:タイムアウト
+  - topic:設定
+  related:
+  - to: frontend/src/shared/core/wait-limits.ts
+    type: tests
+- path: src/shared/core/wait-limits.ts
+  name: 画面の待ちの上限
+  description: 画面の待ちの上限の既定値を持ち、記録の応答で受けた値に置き換えて、描画のライブラリの読み込み・ファイルの確認・録音などの処理へ返却する。画面の待ちの上限を追加・変更する際に参照する。
+  tags:
+  - topic:タイムアウト
+  - topic:設定
+  related:
+  - to: MOD-1108-2
+    type: implements
 - path: src/shared/core/workspace-path.test.ts
   name: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保の単体テスト
   description: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。

@@ -66,7 +66,7 @@ WAIT_SEC = 30.0
 POLL_SEC = 0.1
 
 # HTTP の 1 回を打ち切る秒数（MindStella のセッションの準備を待つ上限より長く）
-HTTP_TIMEOUT_SEC = 60.0
+HTTP_TIMEOUT_SEC = 240.0
 
 # 偽の Claude Code（引数と環境変数と、起動した時点の CLAUDE.md のリンクの向き先を記録し、入力を受けるたびに、モードに応じて応答の始まりと終わりのフックを叩く）
 # 時刻は、端末の時計の巻き戻りの影響を受けない `time.monotonic()` で記録する
@@ -77,7 +77,7 @@ hook = {hook!r}
 pid = os.getpid()
 mode_file = os.path.join(record, "claude-mode")
 mode = open(mode_file).read().strip() if os.path.exists(mode_file) else "normal"
-names = [name for name in os.environ if name.startswith("MINDSTELLA_") or name == "CLAUDE_CONFIG_DIR"]
+names = [name for name in os.environ if name.startswith("MINDSTELLA_") or name in ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS")]
 with open(os.path.join(record, "claude-%d.json" % pid), "w") as stream:
     link = os.readlink("CLAUDE.md") if os.path.islink("CLAUDE.md") else None
     json.dump({{"args": sys.argv[1:], "env": {{name: os.environ[name] for name in names}}, "pid": pid, "claude_md_link": link}}, stream)

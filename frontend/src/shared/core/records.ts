@@ -2,6 +2,7 @@
 import type { MdmarkSettings } from "@/shared/adapters/libraries";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import type { Preset } from "@/shared/core/presets";
+import type { WaitLimitName } from "@/shared/core/wait-limits";
 
 export type Location = { kind: "body" | "value"; key?: string; quote: string; prefix: string; suffix: string };
 
@@ -206,6 +207,8 @@ export type MindmapData = Record<Kind, Item[]> & {
   settings_problem?: string[] | null;
   /** 画面が読み込む mdmark の ref（設定の mdmark のバージョンをサーバーが解決したもの）。前のバージョンの配信は持たない */
   mdmark_ref?: string;
+  /** 画面の待ちの上限の秒数。前のバージョンの配信と配る書き出しは持たない */
+  timeouts?: Partial<Record<WaitLimitName, number>>;
   /** お気に入りの項目の ID（登録した順。記録に無い ID も含む）。前のバージョンの配信は持たない */
   favorites?: string[];
   /** 外部の資料の ID → 状態。前のバージョンの配信と配る書き出しは持たない */

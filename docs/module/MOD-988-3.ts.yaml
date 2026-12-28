@@ -141,7 +141,7 @@ functions:
       type: void
       description: なし
     process: |-
-      1. `performance.now()` に `REVEAL_TIMEOUT_MS` を加え、上限の時刻を決める
+      1. `performance.now()` に 『wait-limits』の `post_reveal_sec` の上限を加え、上限の時刻を決める
       2. `data-post-id` が `postId` の要素を探す
          - ある場合、`scrollIntoView({block: "nearest"})` と `focus({preventScroll: true})` を呼び、記録が `postId` と同じなら削除して終える
          - 無く、`performance.now()` が上限の時刻より前の場合、次の描画で 2 を実行する
@@ -178,11 +178,4 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `REVEAL_TIMEOUT_MS` | `TIMEOUT_MS`・`DELAY_MS`・`deadline`・上限の時間 | `LIBRARY_LOAD_TIMEOUT_MS`（描画のライブラリの読み込み）・`LINE_DIFF_TIMEOUT_MS`（差分の計算）・`WAIT_TIMEOUT_MS`（単体テストの待ち） | 別に新規作成する。待つ対象が違い、値の導出元も違う |
-constants:
-  - name: REVEAL_TIMEOUT_MS
-    title: 書き込みを待つ時間の上限
-    container: frontend/src/shared/core/thread-ids.ts
-    usecase: スレッドで話す
-    summary: '`revealPost` が書き込みの要素を待つ時間の上限（ミリ秒）。単体テストが参照するため export する。導出元は補足「待ちの上限の根拠」'
-    value: '2_200'
+

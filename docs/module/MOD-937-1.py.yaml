@@ -168,7 +168,7 @@ classes:
             required: false
             default: None
             passing: keyword
-            description: 待つ上限の秒数。0 なら待たない。`None` なら、呼ぶたびに `REGISTRATION_WAIT_SEC` を参照する
+            description: 待つ上限の秒数。0 なら待たない。`None` なら、呼ぶたびに『wait_limits.py』の `registration_wait_sec()` を参照する
         returns:
           type: None
           description: なし
@@ -322,7 +322,7 @@ classes:
             required: false
             default: None
             passing: keyword
-            description: 鍵を待つ上限の秒数。見回りは 0 を渡す。`None` なら、呼ぶたびに `REGISTRATION_WAIT_SEC` を参照する
+            description: 鍵を待つ上限の秒数。見回りは 0 を渡す。`None` なら、呼ぶたびに『wait_limits.py』の `registration_wait_sec()` を参照する
         returns:
           type: Registration
           description: 登録の状態
@@ -332,7 +332,7 @@ classes:
           3. 起動時のフックが動いている場合（`_is_start_running`）、`ApiError(503, "registration", ...)` を送出する
           4. `target_of()` で対象を取る
              - `None` の場合、`ApiError(404, "workspace", ...)` を送出する
-          5. 確認用のフックを呼ぶ（`run_hook(_check_command, ...)`）。`_hook_failure` で `HOOK_TIMEOUT_SEC` 秒まで終わりを待って判定する
+          5. 確認用のフックを呼ぶ（`run_hook(_check_command, ...)`）。`_hook_failure` で `preview.hook` の上限まで終わりを待って判定する
              - 失敗が無い（終了コード 0）場合、`_record_check(state, target, None)` を呼び、`failure` を `None`、`is_lost` を偽にして `present` を返す
              - `exit_code` で `REGISTRATION_MISSING_EXIT_CODE` 以外、または `not_started`・`timeout` の場合、`_record_check(state, target, 失敗)` を呼んで `unchecked` を返す（`failure` と `is_lost` は変えない）
           6. 登録が無い（`REGISTRATION_MISSING_EXIT_CODE`）ので、`_record_check(state, target, None)` を呼ぶ
@@ -372,7 +372,7 @@ classes:
           - name: test_ensure_registered_when_check_times_out
             case: 正常
             summary: 確認用のフックが上限まで終わらなければ、登録が無いとみなさない
-            condition: '`HOOK_TIMEOUT_SEC` を 0.2 に差し替え、確認用のフックは 5 秒眠る本物の子プロセス。後で `kill` する'
+            condition: '`preview.hook` の上限を 0.2 に差し替え、確認用のフックは 5 秒眠る本物の子プロセス。後で `kill` する'
             mock: '`report_hook_failure`（受け取った引数を記録する）'
             expected: '`unchecked` を返し、起動時のフックも `report_hook_failure` も呼ばれない'
           - name: test_ensure_registered_when_start_fails
@@ -396,13 +396,13 @@ classes:
           - name: test_ensure_registered_when_start_running
             case: 異常
             summary: 上限まで終わらない起動時のフックが動いている間は 503
-            condition: '`HOOK_TIMEOUT_SEC` を 0.2 に差し替え、起動時のフックは合図のファイルができるまで待つ本物の子プロセス。`acquire`・`run_start` を呼んでスレッドを `join` した後に呼び、合図のファイルを作って終わりを待ってから、もう 1 回呼ぶ'
+            condition: '`preview.hook` の上限を 0.2 に差し替え、起動時のフックは合図のファイルができるまで待つ本物の子プロセス。`acquire`・`run_start` を呼んでスレッドを `join` した後に呼び、合図のファイルを作って終わりを待ってから、もう 1 回呼ぶ'
             mock: '`report_hook_failure`（受け取った引数を記録する）'
             expected: 1 回目は `ApiError`（503・`registration`）で、確認用のフックを呼ばない。2 回目は確認用のフックを呼ぶ
           - name: test_ensure_registered_when_hold_expires
             case: 正常
             summary: 保持の上限を過ぎたら、フックが動いていても確認を再開する
-            condition: '`test_ensure_registered_when_start_running` の 1 回目と同じ状態で、`START_HOOK_HOLD_SEC` を 0 に差し替えて呼ぶ。確認用のフックは終了コード 0。その後に合図のファイルを作る'
+            condition: '`test_ensure_registered_when_start_running` の 1 回目と同じ状態で、『wait_limits.py』の `START_HOOK_HOLD_RATIO` を 0 に差し替えて呼ぶ。確認用のフックは終了コード 0。その後に合図のファイルを作る'
             mock: '`report_hook_failure`（受け取った引数を記録する）'
             expected: '`present` を返し、その時点で起動時のフックの `poll()` が `None`。合図の後に、起動時のフックが終了コード 0 で終わる'
           - name: test_ensure_registered_when_not_served
@@ -451,12 +451,6 @@ classes:
           description: 状態
         process: 1. `_guard` を取り、`_states` に無ければ `HookState()` を入れて返す
 constants:
-  - name: HOOK_TIMEOUT_SEC
-    title: フックの終了を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
-    usecase: プレビューを外から見る
-    summary: 非機能要件『配信のフックの終わりを待つ上限』（NFR-36）の秒数
-    value: '30.0'
   - name: REGISTRATION_MISSING_EXIT_CODE
     title: 登録が無いことを表す終了コード
     container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
@@ -465,22 +459,6 @@ constants:
     value: '3'
     refs:
       - IF-937-2#constraints[登録の判定]
-  - name: REGISTRATION_WAIT_SEC
-    title: 確認とフックの順番を待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
-    usecase: プレビューを外から見る
-    summary: 同じワークスペースの確認とフックの鍵を待つ上限の秒数
-    value: '90.0'
-    refs:
-      - IF-937-1#constraints[順番を待つ上限]
-  - name: START_HOOK_HOLD_SEC
-    title: 終わらない起動時のフックを保持する上限
-    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
-    usecase: プレビューを外から見る
-    summary: 上限まで終わらなかった起動時のフックのプロセスを、起動してから保持する秒数。過ぎたらプロセスを止めずに保持をやめる
-    value: '300.0'
-    refs:
-      - IF-937-2#constraints[終わらない起動時のフック]
   - name: REGISTRATION_WATCH_INTERVAL_SEC
     title: 外の入口の登録を見回る間隔
     container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
@@ -583,9 +561,9 @@ functions:
       - name: timeout
         type: float
         required: false
-        default: HOOK_TIMEOUT_SEC
+        default: None
         passing: keyword
-        description: 終了を待つ上限の秒数
+        description: 終了を待つ上限の秒数。省いた場合は `preview.hook` の上限
     returns:
       type: threading.Thread
       description: 起動したスレッド（テストが `join` する）
@@ -636,15 +614,21 @@ functions:
       - name: timeout
         type: float
         required: false
-        default: HOOK_TIMEOUT_SEC
+        default: None
         passing: keyword
-        description: 終了を待つ上限の秒数（全てで 1 つの期限）
+        description: 終了を待つ上限の秒数（全てで 1 つの期限）。省いた場合は `preview.hook` の上限
       - name: send_timeout
         type: float
         required: false
-        default: notify.SEND_TIMEOUT_SEC
+        default: None
         passing: keyword
-        description: 通知の送信を待つ上限の秒数（全てで 1 つの期限）
+        description: 通知の送信を待つ上限の秒数（全てで 1 つの期限）。省いた場合は `discord.send` の上限
+      - name: stop_deadline
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: フックと通知の両方の待ちを打ち切る時刻（`time.monotonic` の値）。常駐サーバーの停止で、停止の上限の 3 分の 2 の時刻を指定する。`None` なら適用しない
     returns:
       type: None
       description: '-'
@@ -666,6 +650,12 @@ functions:
         condition: '`time.sleep(5)` の子プロセス 3 件を `timeout=0.3`・`send_timeout=0.3` で待つ。送信のスレッドは 5 秒眠る。後で子プロセスを `kill` する'
         mock: '`report_hook_failure`（眠る `daemon` のスレッドを返す）'
         expected: '`timeout` で 3 回呼ばれ、`wait_hooks` が 1.5 秒以内に戻る'
+      - name: test_wait_hooks_when_stop_deadline
+        case: 正常
+        summary: 停止の時刻を過ぎたら、フックも通知も待たない
+        condition: '`time.sleep(5)` の子プロセス 1 件を、`stop_deadline` を 0.3 秒後にして待つ。後で子プロセスを `kill` する'
+        mock: '`report_hook_failure`（5 秒眠るスレッドを返却する）'
+        expected: 1 秒以内に戻る
   - name: report_hook_failure
     title: フックの失敗の報告
     kind: 関数
@@ -823,7 +813,7 @@ functions:
       description: 動いていれば真
     process: |-
       1. `running` が `None` の場合、偽を返す
-      2. `poll()` が `None` で、`running_since` から `START_HOOK_HOLD_SEC` 秒を過ぎていない場合、真を返す
+      2. `poll()` が `None` で、`running_since` から `preview.hook` の上限の `START_HOOK_HOLD_RATIO` 倍を過ぎていない場合、真を返す
       3. `running` を `None` にして偽を返す（プロセスは止めない）
     refs:
       - IF-937-2#constraints[終わらない起動時のフック]
@@ -859,7 +849,7 @@ functions:
       type: tuple[notify.HookFailure, str] | None
       description: 失敗の理由と詳細。成功なら `None`
     process: |-
-      1. `_hook_failure(process, HOOK_TIMEOUT_SEC, HOOK_TIMEOUT_SEC)` で終わりを待つ（呼ぶたびに定数を参照する。既定の引数にすると、テストが差し替えた値が使用されない）
+      1. `_hook_failure` で、`preview.hook` の上限まで終わりを待つ（呼ぶたびに `wait_limits.sec` を参照する。既定の引数にすると、設定した値が使用されない）
       2. 理由が `timeout` の場合、`running` に子プロセス、`running_since` に `started_at` を入れる
       3. 失敗していて、それまでの `failure` が `None` の場合、`report_hook_failure(target, 理由, 詳細)` を呼ぶ
       4. `failure` に結果を入れて返す
@@ -948,13 +938,13 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `preview_hooks.py` | hook・フック | 『serve.py』の `run_hook`・`watch_hook`・`wait_hooks`・`report_hook_failure`・`HookTarget`・`HOOK_TIMEOUT_SEC` | 既存を広げる。登録の管理がこれらを使用し、`serve.py` が登録の管理を使用するため、循環しないようにこのファイルへ移す。振る舞いは変えない |
+    | `preview_hooks.py` | hook・フック | 『serve.py』の `run_hook`・`watch_hook`・`wait_hooks`・`report_hook_failure`・`HookTarget`・`preview.hook` の上限 | 既存を広げる。登録の管理がこれらを使用し、`serve.py` が登録の管理を使用するため、循環しないようにこのファイルへ移す。振る舞いは変えない |
     | `PreviewHooks`・`HookState` | registration・登録・lock・鍵 | 『ワークスペースの管理』の `WorkspaceLocks`（依頼の順番の鍵）・『移し替え待ち』の `MigrationGate` | 別に新規作成する。`WorkspaceLocks` は依頼の処理の間だけ持つ鍵で、フックの終わりまで持つと、その間のワークスペースの操作が全て待つ |
     | `start_registration_watch` | watch・見回り・interval | 『利用枠の見回り』の `start_usage_watch`・『セッションの管理』の `start_crash_watch`・『startup.py』の `start_parent_watch` | 別に新規作成する。周期のスレッドの見た目は同じだが、終わり方と失敗の扱いが違い、共通化すると分岐用の引数が増える |
     | `_hook_failure` | failure・timeout・exit_code | 『serve.py』の `_hook_failure` | 既存を使用する（移す）。確認用のフックの判定も同じ関数で行う |
     | `_require_target`・`_hook_running_error` | target・running・503 | 『移し替え待ち』の `wait` が送出する 503 | 別に新規作成する。段階と案内の文言が違い、このファイルの 2 か所ずつが共有する |
     | `_hook_error` | ApiError・HOOK_FAILURE_TEXTS | 『作業の完了の通知』の `build_hook_failed_content` | 別に新規作成する。既存は名前と URL を含む通知の本文を作る。理由の文言は `HOOK_FAILURE_TEXTS` を共有する |
-    | `REGISTRATION_WAIT_SEC`・`START_HOOK_HOLD_SEC`・`REGISTRATION_WATCH_INTERVAL_SEC`・`REGISTRATION_MISSING_EXIT_CODE` | 90・300・60・exit | 『移し替え待ち』の `MIGRATION_WAIT_SEC`・『利用枠の見回り』の `USAGE_WATCH_INTERVAL_SEC` | 別に新規作成する。値が同じでも意味が違う |
+    | `REGISTRATION_WATCH_INTERVAL_SEC`・`REGISTRATION_MISSING_EXIT_CODE` | 90・300・60・exit | 『利用枠の見回り』の `USAGE_WATCH_INTERVAL_SEC` | 別に新規作成する。値が同じでも意味が違う |
 
     <!-- /table -->
 refs:

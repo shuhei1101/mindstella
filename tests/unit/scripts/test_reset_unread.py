@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import functools
 import io
 import itertools
 import json
+import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+from wait_helpers import set_waits
 
 import reset_unread
+import wait_limits
 from json_values import as_bool, as_dict, as_dicts
 from workspace_fixtures import LOCK_FILE_NAME, RECORD_DIR
 
@@ -29,6 +33,19 @@ def _read_reads(root: Path) -> list[bool]:
     """ワークスペースの threads.yaml の全ての書き込みの既読を、並びのまま返却する。"""
     data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
     return [as_bool(post["read"]) for thread in as_dicts(data["items"]) for post in as_dicts(thread["posts"])]
+
+
+@pytest.fixture(autouse=True)
+def _restore_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """main が設定した待ちの上限を、テストの後に元の値へ戻す。"""
+    set_waits(monkeypatch, {})
+
+
+def _write_home_settings(config_home: Path, content: str) -> None:
+    """ホームの設定を書き込む。"""
+    path = config_home / "mindstella" / "settings.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(content, encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -103,6 +120,7 @@ def test_reset_workspace_when_locked(
     # 検証
     assert reason is not None
     assert reason.startswith("ロックを取れませんでした")
+    assert "10 秒。設定のキー: unread.lock.timeout_sec" in reason
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
 
 
@@ -198,3 +216,82 @@ def test_main_when_one_fails(
     assert len(lines) == 1
     assert str(broken) in lines[0]
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        pytest.param("unread:\n  lock:\n    timeout_sec: 9\n", "unread.lock.timeout_sec", id="out_of_range"),
+        pytest.param("unread: [\n", "YAML として読めません", id="syntax_error"),
+    ],
+)
+def test_main_when_setting_invalid(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    isolate_config_home: Path,
+    content: str,
+    reason: str,
+) -> None:
+    """ロックの上限の設定が誤っていれば、戻さずに 1 で終わる（異常系）。"""
+    # 準備
+    _write_home_settings(isolate_config_home, content)
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
+    stderr = io.StringIO()
+    # 実行
+    code = reset_unread.main(stdin=io.StringIO(json.dumps({"cwd": str(root)})), stderr=stderr)
+    # 検証
+    assert code == 1
+    assert reason in stderr.getvalue()
+    assert _read_reads(root) == [True]
+
+
+def test_main_when_other_setting_invalid(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    isolate_config_home: Path,
+) -> None:
+    """ほかのキーの誤りでは止めない（正常系）。"""
+    # 準備
+    _write_home_settings(isolate_config_home, "preview:\n  public_url: ftp://x\n")
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
+    # 実行
+    code = reset_unread.main(stdin=io.StringIO(json.dumps({"cwd": str(root)})), stderr=io.StringIO())
+    # 検証
+    assert code == 0
+    assert _read_reads(root) == [False]
+
+
+def test_main_when_total_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+) -> None:
+    """全体の上限を過ぎたら、残りのワークスペースを飛ばす（正常系）。"""
+    # 準備
+    monkeypatch.setattr(wait_limits, "HOOK_TOTAL_SEC", 0.3)
+    roots = [make_workspace(make_item("D-1"), name=f"cwd/{name}") for name in ("a", "b")]
+    stderr = io.StringIO()
+    started = time.monotonic()
+    # 別のファイル記述子で 2 つの排他ロックを持ったまま呼ぶ
+    with contextlib.ExitStack() as holders:
+        for root in roots:
+            holder = holders.enter_context((root / RECORD_DIR / LOCK_FILE_NAME).open("a", encoding="utf-8"))
+            fcntl.flock(holder, fcntl.LOCK_EX)
+        # 実行
+        code = reset_unread.main(stdin=io.StringIO(json.dumps({"cwd": str(tmp_path / "cwd")})), stderr=stderr)
+    # 検証
+    lines = stderr.getvalue().splitlines()
+    assert code == 0
+    assert time.monotonic() - started < 1.0
+    assert [str(root) in line for root, line in zip(roots, lines, strict=True)] == [True, True]
+    assert ["全体の上限の 0.3 秒" in line for line in lines] == [True, True]
+    assert "unread.lock.timeout_sec" not in "".join(lines)

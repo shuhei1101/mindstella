@@ -84,12 +84,6 @@ constants:
     usecase: 音声でコメントする
     summary: '`MediaRecorder.start(timeslice)` に指定する間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分で、作業 PR #778 の PoC（iPad の Safari）で 1 秒ごとの断片を結合して文字起こしできた。コンポーネントの中で閉じる値のため非機能要件に配置しない'
     value: '1000'
-  - name: VOICE_STALL_MS
-    title: 録音の途切れとみなす待ち時間
-    container: frontend/src/shared/core/voice.ts
-    usecase: 音声でコメントする
-    summary: 録音中に断片が届かなければ録音が途切れたとみなすまでのミリ秒（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）
-    value: '10000'
   - name: WAVE_BAR_WIDTH
     title: 波形の棒の幅
     container: frontend/src/shared/core/voice.ts

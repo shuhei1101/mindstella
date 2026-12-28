@@ -25,12 +25,6 @@ constants:
     usecase: プレビューを開く
     summary: '`settings.mdmark.media` が `max-height` を持たない場合に mdmark へ指定する、画面の高さに対する上限（ER 図『ワークスペース』の設定の `mdmark`）'
     value: '"40%"'
-  - name: LIBRARY_LOAD_TIMEOUT_MS
-    title: 読み込みを待つ上限
-    container: frontend/src/shared/adapters/libraries.ts
-    usecase: プレビューを開く
-    summary: 1 つのライブラリの読み込みを始めてから、失敗にするまでのミリ秒（非機能要件『描画のライブラリの読み込みを待つ上限』）
-    value: '20_000'
 functions:
   - name: setMdmarkSettings
     title: mdmark の設定の受け取り
@@ -79,7 +73,7 @@ functions:
     title: ライブラリの読み込み
     kind: 関数
     usecase: プレビューを開く
-    summary: 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まない。読み込みを始めた時刻を記録し、`LIBRARY_LOAD_TIMEOUT_MS` を過ぎても終わらなければ失敗にする。配る書き出しは、mermaid・marked・jsdiff はグローバルが既にあればそれを使い、mdmark は `mindmap-mdmark` の中身を Blob の URL で `import()` した後に部品（`map`・`view`・`comments`）の読み込みを `mindmap-mdmark-{部品}` の中身へ差し替える（`setPartModuleLoader({ name, loader })` を 1 つのオブジェクトの引数で呼ぶ）
+    summary: 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まない。読み込みを始めた時刻を記録し、『wait-limits』の `library_sec` の上限を過ぎても終わらなければ失敗にする。配る書き出しは、mermaid・marked・jsdiff はグローバルが既にあればそれを使い、mdmark は `mindmap-mdmark` の中身を Blob の URL で `import()` した後に部品（`map`・`view`・`comments`）の読み込みを `mindmap-mdmark-{部品}` の中身へ差し替える（`setPartModuleLoader({ name, loader })` を 1 つのオブジェクトの引数で呼ぶ）
     args:
       - name: name
         type: LibraryName
@@ -116,27 +110,33 @@ functions:
       - name: test_load_library_when_timed_out
         case: 異常
         summary: 上限を過ぎたら失敗にする
-        condition: '`parametrize`: `marked`（script 要素）/ `mdmark`（`import()`）。読み込みを終わらせずに、19999 ミリ秒・20000 ミリ秒まで進める'
+        condition: '`parametrize`: `marked`（script 要素）/ `mdmark`（`import()`）。読み込みを終わらせずに、29999 ミリ秒・30000 ミリ秒まで進める'
         mock: '`vi.useFakeTimers`、script 要素と `import()` の読み込み'
-        expected: 19999 ミリ秒では `libraryState` が `loading`。20000 ミリ秒では `failed` で、戻り値が null
+        expected: 29999 ミリ秒では `libraryState` が `loading`。30000 ミリ秒では `failed` で、戻り値が null
       - name: test_load_library_when_late
         case: 異常
         summary: 上限を過ぎた後に届いても、失敗のまま維持する
-        condition: '`parametrize`: 20000 ミリ秒まで進めた後に、mdmark の読み込みが成功する / 失敗する'
+        condition: '`parametrize`: 30000 ミリ秒まで進めた後に、mdmark の読み込みが成功する / 失敗する'
         mock: '`vi.useFakeTimers`、`import()` の読み込み'
         expected: どちらも `libraryState` が `failed`、`getLibrary` が null で、未処理の拒否が無い
       - name: test_load_library_when_loaded_before_timeout
         case: 正常
         summary: 上限の前に終えたら、上限を過ぎても失敗にしない
-        condition: 19999 ミリ秒で mdmark の読み込みを終え、さらに 1 秒進める
+        condition: 29999 ミリ秒で mdmark の読み込みを終え、さらに 1 秒進める
         mock: '`vi.useFakeTimers`、`import()` の読み込み'
         expected: '`libraryState` が `ready` のままで、残っているタイマーが無い'
       - name: test_load_library_when_embedded_without_timeout
         case: 正常
         summary: 配る書き出しでは上限を適用しない
-        condition: '`mindmap-mdmark` の要素を配置し、mdmark の読み込みを終わらせずに 20000 ミリ秒まで進める'
+        condition: '`mindmap-mdmark` の要素を配置し、mdmark の読み込みを終わらせずに 30000 ミリ秒まで進める'
         mock: '`vi.useFakeTimers`、`import()` の読み込み'
         expected: '`libraryState` が `loading` のまま'
+      - name: test_load_library_when_limit_changed
+        case: 正常
+        summary: 読み込みの途中に上限が変わったら、始めた時刻から計算し直す
+        condition: 'mdmark の読み込みを終わらせずに 25 秒進め、`setWaitLimits` で `library_sec` を `parametrize`: 90 / 20 にする'
+        mock: '`vi.useFakeTimers`、`import()` の読み込み'
+        expected: 90 では始めてから 90 秒で `failed`、20 では直ちに `failed`
     container: frontend/src/shared/adapters/libraries.ts
     callees:
       - MOD-644-1#functions[isEmbedded]
@@ -225,12 +225,11 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `mdmarkMediaConfig` | media・max-height・高さ・config | `mdmarkMapConfig`（`map` を返却する） | 別に新規作成する。役割が似ているが、値の意味が違い、既定を適用する |
-    | `LIBRARY_LOAD_TIMEOUT_MS` | TIMEOUT・上限・20000 | `LINE_DIFF_TIMEOUT_MS`（行の差分の計算の上限） | 別に新規作成する。待つものも導出元も異なる |
     | `useLibraryWait` | wait・loading・startedAt・待ち | `useLibrary`（1 つのライブラリの状態を返却する） | 別に新規作成する。役割が似ているが、複数の名前を受け、時刻を返却する |
     | `withTimeout`（上限を過ぎたら拒否する。ファイルの中のみで使用する） | timeout・Promise.race・AbortSignal | なし | 別に新規作成する |
     | `MEDIA_MAX_HEIGHT_DEFAULT` | 40%・max-height・既定 | mdmark の `DEFAULT_MEDIA_MAX_HEIGHT`（`80%`。公開されていない） | 別に新規作成する。MindStella の既定で、このファイルのみで使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』） |
   待ちの上限: |-
-    - 読み込みと、`LIBRARY_LOAD_TIMEOUT_MS` で拒否する Promise のうち、先に決まった方を結果にする。上限を過ぎたら `failed` に記録して通知し、null で解決する。読み込みが先に決まったらタイマーを解除する
+    - 読み込みと、『wait-limits』の `library_sec` の上限で拒否する Promise のうち、先に決まった方を結果にする。待つ間に上限が変わった場合（`onWaitLimitsChange`）は、読み込みを始めた時刻から残り時間を計算し直す。拒否の理由には `describeWaitLimit` の文を入れ、コンソールに 1 行記録する。上限を過ぎたら `failed` に記録して通知し、null で解決する。読み込みが先に決まったらタイマーを解除する
     - 上限を過ぎた後に届いた結果は捨て、`loaded` に記録しない。失敗のまま維持され、`getLibrary` は null を返却する。後から失敗が届いても、未処理の拒否にしない
     - 配る書き出し（`mindmap-mdmark` の要素がある。`syntaxUrl` と同じ判定）では、上限を適用しない（インターフェース定義『プレビューを開く』の制約「描画のライブラリの待ちの上限」）
     - 読み込みを始めた時刻は名前ごとに 1 度だけ記録し、`useLibraryWait` が参照する。`resetLibrariesForTest` で削除する

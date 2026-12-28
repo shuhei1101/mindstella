@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { installReloadLog, RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
-import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
+import { formatElapsed, VOICE_TEXT } from "@/shared/core/voice";
 import { workspaceKey } from "@/shared/core/workspace-path";
 import {
   blockVoicePlayback,
@@ -39,6 +39,7 @@ import { fakePersistHandle, persistedRecording } from "@/testing/fake-voice-pers
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { server } from "@/testing/msw/server";
 import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
+import { waitLimitMs } from "@/shared/core/wait-limits";
 
 /** レビュー中の書き込みの再読み込み（すぐ終える） */
 const refreshComments = (): Promise<void> => Promise.resolve();
@@ -530,7 +531,7 @@ describe("syncVoiceBody", () => {
     installFakeMedia();
     installFakeWakeLock();
     await startVoice(C1);
-    vi.advanceTimersByTime(VOICE_STALL_MS);
+    vi.advanceTimersByTime(waitLimitMs("recording_sec"));
     // 実行
     syncVoiceBody({ id, body: "了解しました" });
     // 検証
@@ -910,7 +911,7 @@ const stallD1 = async () => {
   persist.beginPersist.mockResolvedValue(handle);
   await startVoice(D1);
   media.emitChunk(new Blob(["c1"]));
-  await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+  await vi.advanceTimersByTimeAsync(waitLimitMs("recording_sec"));
   expect(readVoiceState().session?.phase).toBe("stalled");
   return { media, wakeLock, handle };
 };
@@ -941,7 +942,7 @@ describe("startVoice の録音の途切れ", () => {
     media.emitChunk(new Blob(["c1"]));
     // 実行
     if (name === "paused") pauseVoice();
-    await vi.advanceTimersByTimeAsync(name === "waiting" ? VOICE_STALL_MS - 1 : VOICE_STALL_MS);
+    await vi.advanceTimersByTimeAsync(name === "waiting" ? waitLimitMs("recording_sec") - 1 : waitLimitMs("recording_sec"));
     // 検証
     if (name === "waiting") {
       expect(readVoiceState().session?.phase).toBe("recording");
@@ -954,7 +955,7 @@ describe("startVoice の録音の途切れ", () => {
     const { session, notice } = readVoiceState();
     // 経過の時間は途切れた時点の値（1 秒ごとのタイマーと見張りが同じ時刻に来たときの順で 1 秒ずれる）
     const elapsed = session?.elapsed ?? -1;
-    expect(elapsed).toBeGreaterThanOrEqual(VOICE_STALL_MS / 1000 - 1);
+    expect(elapsed).toBeGreaterThanOrEqual(waitLimitMs("recording_sec") / 1000 - 1);
     expect(session?.phase).toBe("stalled");
     expect(await session?.stalledAudio?.text()).toBe("c1");
     expect(media.stoppedTracks()).toBe(1);

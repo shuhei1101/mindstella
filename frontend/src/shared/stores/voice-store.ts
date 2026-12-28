@@ -6,8 +6,9 @@ import { beginPersist, isOutdatedRuleRecording, listPersisted, loadPersistedAudi
 import { addComment, postTranscription, saveDraft, updateComment } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
 import type { Location } from "@/shared/core/records";
-import { acquireWakeLock, formatElapsed, insertAtCursor, pushLevel, RecordingError, startRecording, VOICE_STALL_MS, VOICE_TEXT, type Recording, type RecordingFailure, type VoiceFinish } from "@/shared/core/voice";
+import { acquireWakeLock, formatElapsed, insertAtCursor, pushLevel, RecordingError, startRecording, VOICE_TEXT, type Recording, type RecordingFailure, type VoiceFinish } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
+import { waitLimitMs } from "@/shared/core/wait-limits";
 
 /** 向けた先（項目と箇所か、返信先のスレッドか、レビュー中の書き込みの修正） */
 export type VoiceDestination = { target: string | null; loc: Location | null } | { thread: string } | { review: string; thread: string | null; target: string | null };
@@ -112,7 +113,7 @@ let recording: Recording | null = null;
 let releaseWakeLock: (() => void) | null = null;
 /** 経過の時間を進めるタイマー */
 let timer: number | null = null;
-/** 録音の途切れの見張り（`VOICE_STALL_MS` の間に断片が届かなければ途切れたとみなす） */
+/** 録音の途切れの見張り（`recording_sec` の上限の間に断片が届かなければ途切れたとみなす） */
 let stallTimer: number | null = null;
 /** 録音を始めている途中か（許可を待つ間に 2 つ目を始めない） */
 let starting = false;
@@ -225,7 +226,7 @@ const armStall = (ticket: number): void => {
   stallTimer = window.setTimeout(() => {
     stallTimer = null;
     stallVoice(ticket);
-  }, VOICE_STALL_MS);
+  }, waitLimitMs("recording_sec"));
 };
 
 /** 録音が途切れた: 途切れるまでの音声を取り出してマイクを解き、端末の録音を残して通知する。遅れて届く断片は番号を進めて捨てる */

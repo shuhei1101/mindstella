@@ -54,7 +54,11 @@ class _OverrideFinder(importlib.abc.MetaPathFinder):
         def _exec_module(module):
             execute(module)
             for key, value in _OVERRIDES[name].items():
-                setattr(module, key, value)
+                current = getattr(module, key)
+                if isinstance(value, dict) and isinstance(current, dict):
+                    current.update(value)
+                else:
+                    setattr(module, key, value)
 
         spec.loader.exec_module = _exec_module
         return spec
@@ -65,8 +69,13 @@ sys.meta_path.insert(0, _OverrideFinder())
 
 
 def override_sitecustomize(overrides: dict[str, dict[str, object]]) -> str:
-    """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返却する。"""
+    """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返却する。辞書の定数は、指定したキーのみを差し替える。"""
     return OVERRIDE_TEMPLATE.format(overrides=json.dumps(overrides, ensure_ascii=False))
+
+
+def wait_overrides(**limits: float) -> dict[str, dict[str, object]]:
+    """待ちの上限の既定値を差し替える指定を返却する。名前の `.` は `__` で指定する（設定では受け付けない短い値にする）。"""
+    return {"wait_limits": {"DEFAULT_SEC": {name.replace("__", "."): value for name, value in limits.items()}}}
 
 
 @dataclass

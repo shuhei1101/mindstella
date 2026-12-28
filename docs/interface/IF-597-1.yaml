@@ -74,6 +74,9 @@ status_codes:
   - code: '404'
     condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無い（削除したワークスペースを含む）'
     notes: '`stage` は `workspace`'
+  - code: '502'
+    condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
+    notes: '`stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host

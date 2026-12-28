@@ -144,12 +144,6 @@ constants:
     usecase: 配る書き出し
     summary: 描画のライブラリ（mdmark（`MDMARK_PACKAGE`）と `LIBRARIES_FILE` の並び）ごとの、ライセンスの表示に使う `VendorLibrary`。`package` で mdmark と `LIBRARIES_FILE` の行に結ぶ（版・URL・integrity は `LIBRARIES_FILE` が持つ）
     value: (VendorLibrary(package=MDMARK_PACKAGE, name="mdmark", notice="Copyright (c) 2026 shuhei1101", license="MIT", license_path=None, license_file="licenses/mdmark-LICENSE.txt", bundled_license_path="dist/THIRD_PARTY_LICENSES.txt", bundled_license_file=None, repository="https://github.com/shuhei1101/mdmark", tag="{version}"), VendorLibrary(package="marked", name="marked", notice="Copyright (c) 2018+, MarkedJS / Copyright (c) 2011-2018, Christopher Jeffrey", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/markedjs/marked", tag="v{version}"), VendorLibrary(package="mermaid", name="mermaid", notice="Copyright (c) 2014 - 2022 Knut Sveidqvist", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file="licenses/mermaid-bundled.txt", repository="https://github.com/mermaid-js/mermaid", tag="mermaid@{version}"), VendorLibrary(package="diff", name="jsdiff", notice="Copyright (c) 2009-2015, Kevin Decker", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/kpdecker/jsdiff", tag="v{version}"), VendorLibrary(package="@highlightjs/cdn-assets", name="highlight.js", notice="Copyright (c) 2006, Ivan Sagalaev", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/highlightjs/highlight.js", tag="{version}"))
-  - name: FETCH_TIMEOUT_SEC
-    title: 取るときの待ちの上限
-    container: plugins/mindstella/skills/mindmap/scripts/builder.py
-    usecase: 配る書き出し
-    summary: jsDelivr への 1 回の要求で、接続と 1 回の読み取りをそれぞれ待つ秒数（`urllib.request.urlopen` の `timeout`）。実測は 1 件あたり最大 0.65 秒（2026-10-03。mdmark の配布物とライセンスの本文は 2026-10-25 に最大 0.05 秒）。読み取りごとに効くので遅い回線でも途切れなければ止めない
-    value: '30'
   - name: CDN_PACKAGE_URL
     title: パッケージのファイルの URL
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
@@ -297,16 +291,22 @@ functions:
         required: true
         passing: keyword
         description: 画面が読み込む mdmark の ref（『記録の取得』の `mdmark_ref`）
+      - name: timeouts
+        type: dict[str, float] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 画面の待ちの上限の秒数（『記録の取得』の `timeouts`）。`read_records` のみが `preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording` の上限から作って指定する
     returns:
       type: dict[str, object]
-      description: '`settings`・`decisions` など種類ごと（ファイル名から `.yaml` を落としたキー）・`bodies`・`marked_bodies`・`changes`・`derived`・`built_at`・`settings_problem`・`mdmark_ref`・`favorites`'
+      description: '`settings`・`decisions` など種類ごと（ファイル名から `.yaml` を落としたキー）・`bodies`・`marked_bodies`・`changes`・`derived`・`built_at`・`settings_problem`・`mdmark_ref`・`favorites`・`timeouts`（指定された場合のみ）'
     process: |-
       1. 種類ごとの `items` をファイル名から `.yaml` を落としたキーで入れる（項目の `history` もそのまま入る）
       2. 項目の `body` が指す本文を読んで `bodies` に入れる（本文を読み込む関数の作成。`body_reader` を 1 回呼び、返却された関数で全ての項目の本文を読む。読めないものは入れない）。形式が `html` の本文は、行のマーカーを追加したもの（`mark_lines`）を `marked_bodies` にも入れる
       3. まとまりを読んで `changes` に入れる（`load_changes`）。今回の差分の始まり（『前回参照した時点』の `load_turn_point`）を `changes.turn_seq`・`changes.turn_at` に入れる（無ければ 0 と `null`）
       4. 画面に出す値を計算して `derived` に入れる（`derive_preview_values`）
       5. `settings_problem` を入れる（渡されなければ `null`。配る書き出しも同じキーを持つ）
-      6. `mdmark_ref` を入れる
+      6. `mdmark_ref` と、指定されていれば `timeouts` を入れる
       7. お気に入りを読んで `favorites` に入れる（`load_favorites`。無ければ `[]`。配る書き出しも書き出した時点の並びを持つ）
     unit_tests:
       - name: test_collect_preview_data
@@ -339,6 +339,12 @@ functions:
         condition: '`parametrize`: `favorites.yaml` が無い / A-1・記録に無い A-9 の順'
         mock: なし
         expected: '`favorites` が `[]` / `[A-1, A-9]`'
+      - name: test_collect_preview_data_with_timeouts
+        case: 正常
+        summary: 画面の待ちの上限は、指定された場合のみ入れる
+        condition: '`parametrize`: `timeouts` を指定する / 省く'
+        mock: なし
+        expected: '`timeouts` が指定した値 / キーが無い'
   - name: escape_for_script
     title: 埋め込みのエスケープ
     kind: 関数
@@ -501,7 +507,7 @@ functions:
       - name: resolve
         type: Callable[[str | None], str]
         required: false
-        default: resolve_ref
+        default: resolve_ref_for_export
         passing: injected
         description: 設定の mdmark のバージョンを ref にする関数（mdmark_ref.py）。解決した ref を `assemble_export_html` と `collect_preview_data` に渡す
     returns:
@@ -750,9 +756,9 @@ functions:
       - name: timeout
         type: float
         required: false
-        default: FETCH_TIMEOUT_SEC
+        default: None
         passing: keyword
-        description: 接続と 1 回の読み取りの待ちの上限（秒）
+        description: 接続と 1 回の読み取りの待ちの上限（秒）。省いた場合は `jsdelivr.request` の上限
     returns:
       type: bytes
       description: 本文
@@ -1131,6 +1137,29 @@ functions:
         condition: '`parametrize`: `mdmark.version` が受け付けるタグ / `latest` / 受け付けないタグ（`SUPPORTED_TAG_AFTER` と同じバージョン） / `mdmark` を持たない'
         mock: '`resolve`'
         expected: '受け付けるタグでは `resolve` が呼ばれず、ほかは `latest` で 1 回呼ばれる'
+  - name: is_mdmark_ref_settled
+    title: 記録の mdmark の ref が確定しているか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: プレビューを開く
+    scope: public
+    summary: 記録の `mdmark_ref` が最新の結果か（問い合わせの終了を待たずに返却した値ではないか）を返却する。『配信』の `records_response` が、応答を保持してよいかの判定に使用する（単体テストは `records_response` が持つ）
+    args:
+      - name: data
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: '`read_records` の結果'
+      - name: check
+        type: Callable[[str | None, str], bool]
+        required: false
+        default: is_ref_settled
+        passing: injected
+        description: ref が確定しているかを返却する関数
+    returns:
+      type: bool
+      description: 確定していれば真
+    process: 1. `data` の `settings` の `mdmark.version` と `mdmark_ref` を `check` に渡す
 function_types:
   - name: FetchFn
     title: URL の中身を取る関数
@@ -1151,6 +1180,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `is_mdmark_ref_settled`（記録の mdmark の ref の確定） | settled・mdmark_ref・保持 | `prepare_mdmark_ref`（問い合わせを始める） | 別途新規作成する。`prepare_mdmark_ref` は組み立ての前に呼び、この関数は組み立ての後に、記録に入れた ref を確認する |
     | `used_syntax_languages`・`SYNTAX_LANGUAGES`・`FENCE_OPEN`（色分けする言語の収集） | fence・code block・language・syntax・コードブロック | `plan_embedded_files`（本文の画像の記法を集める）・取り込みのマーカーの収集・mdmark の `usedSyntaxLanguages` | 別途新規作成する。既存の収集は画像・マーカーの記法で、コードブロックを扱わない。mdmark の `usedSyntaxLanguages` は配布物の公開関数ではなく Python から呼べないため、対応表を複製する |
     | `load_syntax_library`・`SyntaxLibrary`（色分けのライブラリの行） | libraries・load・ExternalScript・integrity | `load_libraries`・`ExternalScript` | 既存を広げる。同じ `LIBRARIES_FILE` に行を追加し、`load_libraries` は `files` を持つ行を除く。ファイルごとの integrity を持つため型は分ける |
     | `build_syntax_import_map`・`SYNTAX_EXPORT_URL`（import map の組み立て） | import map・data:・base64・integrity | `assemble_export_html` の配布ファイルの取得と integrity の確認、`EMBED_IMAGE_TYPES` の `data:` URL | 別途新規作成する。取得と integrity の確認は `fetch` と同じ計算を使い回し、import map の組み立てのみを追加する |

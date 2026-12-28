@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -142,7 +145,7 @@ class Machine:
             rows.append({"id": "mindstella@mindstella", "scope": "user", "installPath": str(self.installed)})
         return json.dumps(rows)
 
-    def fetch_status(self, port: int) -> dict[str, object] | str | None:
+    def fetch_status(self, port: int, **_options: object) -> dict[str, object] | str | None:
         """常駐サーバーの状態を返却する。"""
         if self.foreign:
             return ensure_server.PORT_IN_USE
@@ -223,9 +226,14 @@ def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Machine:
 def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     """眠らずに時刻だけを進める時計に差し替える。"""
     made = Clock()
-    monkeypatch.setattr(reflection_restart.time, "sleep", made.sleep)
-    monkeypatch.setattr(reflection_restart.time, "monotonic", made.monotonic)
+    # モジュールの参照だけを差し替える（本物の git を待つ subprocess は、実際の時刻で待たせる）
+    monkeypatch.setattr(reflection_restart, "time", SimpleNamespace(sleep=made.sleep, monotonic=made.monotonic))
     return made
+
+
+def _deadline() -> float:
+    """30 秒後の、待ちを打ち切る時刻を返却する。"""
+    return time.monotonic() + 30.0
 
 
 def _work(
@@ -430,7 +438,7 @@ def _fail_update(machine: Machine) -> None:
 
 def _time_out_update(machine: Machine) -> None:
     """プラグインの更新が時間切れになる。"""
-    machine.update = _completed(124, stderr="6 秒までに終わりません")
+    machine.update = _completed(124, stderr="200 秒までに終わりません")
 
 
 def _keep_folder(machine: Machine) -> None:
@@ -449,7 +457,7 @@ def _update_to_unknown(machine: Machine) -> None:
     [
         pytest.param(_fail_marketplace, "取得元へつながりません", id="marketplace"),
         pytest.param(_fail_update, "更新できません", id="update"),
-        pytest.param(_time_out_update, "6 秒までに終わりません", id="timeout"),
+        pytest.param(_time_out_update, "200 秒までに終わりません", id="timeout"),
         pytest.param(_keep_folder, "変更を含みません", id="not_updated"),
         pytest.param(_update_to_unknown, UNKNOWN_COMMIT, id="unknown_commit"),
     ],
@@ -531,6 +539,33 @@ def test_restart_when_failed(machine: Machine, capsys: pytest.CaptureFixture[str
     assert result == 1
     assert machine.record_file.is_file()
     assert "起動できません" in capsys.readouterr().err
+
+
+def test_restart_when_total_timeout(
+    machine: Machine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """待ちの合計の上限で打ち切る（異常系）。"""
+    # 準備（marketplace update だけ 5 秒眠る claude を、PATH の先頭に配置する）
+    listing = tmp_path / "listing.json"
+    listing.write_text(machine.listing(), encoding="utf-8")
+    folder = tmp_path / "slow-bin"
+    folder.mkdir()
+    script = folder / "claude"
+    script.write_text(f'#!/bin/sh\nif [ "$2" = "list" ]; then exec cat {listing}; fi\nexec sleep 5\n', encoding="utf-8")
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(reflection_restart, "run_command", REAL_RUN_COMMAND)
+    monkeypatch.setattr(reflection_restart, "TOTAL_TIMEOUT_SEC", 0.5)
+    started = time.monotonic()
+    # 実行
+    code = reflection_restart.restart(_work(machine), [])
+    # 検証
+    captured = capsys.readouterr()
+    assert code == 1
+    assert time.monotonic() - started < 2.0
+    assert "プラグインの更新: failed" in captured.out
+    assert "全体の上限の 0.5 秒" in captured.err
+    assert not machine.record_file.exists()
 
 
 def _no_arguments() -> dict[str, str]:
@@ -662,7 +697,7 @@ def test_confirm_when_mismatched(
     assert code == 1
     assert reason in errors
     assert "another-value" not in errors
-    assert clock.now <= reflection_restart.WAIT_SEC + reflection_restart.POLL_SEC
+    assert clock.now <= reflection_restart.TOTAL_TIMEOUT_SEC + reflection_restart.POLL_SEC
 
 
 @pytest.mark.parametrize(
@@ -788,12 +823,12 @@ def test_find_installed_root(
 
     def run_command(_args: Sequence[str], *, timeout: float) -> subprocess.CompletedProcess[str]:
         """決めた終了コードと一覧を返却する。"""
-        assert timeout == reflection_restart.PLUGIN_LIST_TIMEOUT_SEC
+        assert timeout == pytest.approx(30.0, abs=5.0)
         return _completed(code, json.dumps(rows))
 
     monkeypatch.setattr(reflection_restart, "run_command", run_command)
     # 実行
-    result = reflection_restart.find_installed_root()
+    result = reflection_restart.find_installed_root(deadline=_deadline())
     # 検証
     assert result == {"user": paths["user"], None: None}[expected]
 
@@ -814,7 +849,7 @@ def test_needs_update(machine: Machine, position: str, *, expected: bool) -> Non
     # 準備
     root = machine.root / "cache" / _git(machine.repo, "rev-parse", "--short=12", position)
     # 実行・検証
-    assert reflection_restart.needs_update(_work(machine), root) is expected
+    assert reflection_restart.needs_update(_work(machine), root, deadline=_deadline()) is expected
 
 
 def test_needs_update_when_not_committed(machine: Machine) -> None:
@@ -824,7 +859,7 @@ def test_needs_update_when_not_committed(machine: Machine) -> None:
     folder.mkdir(parents=True)
     work = ReflectionWork(pr_number=2, name="再起動", folder=folder, snapshot=None, restore=None, verify=None)
     # 実行・検証
-    assert reflection_restart.needs_update(work, machine.changed) is True
+    assert reflection_restart.needs_update(work, machine.changed, deadline=_deadline()) is True
 
 
 @pytest.fixture
@@ -858,7 +893,7 @@ def test_needs_update_when_unknown_commit(
 ) -> None:
     """ローカルに無い commit は、取得してから判定する（正常系）。"""
     # 実行
-    result = reflection_restart.needs_update(_work(machine), unfetched_root, fetch=True)
+    result = reflection_restart.needs_update(_work(machine), unfetched_root, fetch=True, deadline=_deadline())
     # 検証
     assert result is False
     assert len(fetches) == 1
@@ -869,7 +904,7 @@ def test_needs_update_when_unknown_commit_not_fetched(
 ) -> None:
     """ローカルに無い commit は、取得しない場合は更新が必要とみなす（正常系）。"""
     # 実行
-    result = reflection_restart.needs_update(_work(machine), unfetched_root)
+    result = reflection_restart.needs_update(_work(machine), unfetched_root, deadline=_deadline())
     # 検証
     assert result is True
     assert fetches == []
@@ -883,7 +918,7 @@ def test_needs_update_when_commit_nowhere(
     root = unfetched_root.with_name(UNKNOWN_COMMIT)
     # 実行・検証
     with pytest.raises(ensure_server.CommitCheckError):
-        reflection_restart.needs_update(_work(machine), root, fetch=True)
+        reflection_restart.needs_update(_work(machine), root, fetch=True, deadline=_deadline())
     assert len(fetches) == 1
 
 
@@ -893,7 +928,7 @@ def test_needs_update_when_commit_nowhere(
 def test_update_plugin(machine: Machine) -> None:
     """順に更新して、更新後のフォルダを返却する（正常系）。"""
     # 実行
-    result = reflection_restart.update_plugin(_work(machine))
+    result = reflection_restart.update_plugin(_work(machine), deadline=_deadline())
     # 検証
     assert result == machine.changed
     assert machine.called() == ["plugin marketplace update", "plugin update"]
@@ -906,7 +941,7 @@ def test_update_plugin_when_not_changed(machine: Machine) -> None:
     machine.updated = machine.before
     # 実行・検証
     with pytest.raises(PluginUpdateError, match=machine.before.name):
-        reflection_restart.update_plugin(_work(machine))
+        reflection_restart.update_plugin(_work(machine), deadline=_deadline())
 
 
 # --- run_command ---

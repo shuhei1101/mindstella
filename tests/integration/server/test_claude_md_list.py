@@ -22,6 +22,8 @@ from .applied_claude_md_helpers import (
     write_file,
 )
 from .http_helpers import http_request
+from .registration_helpers import override_env
+from .transcriber_helpers import wait_overrides
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -474,11 +476,13 @@ def test_error_when_git_hangs(tmp_path: Path, make_workspace: MakeWorkspace, hom
     sleeper.symlink_to(sleep)
     (fake / "git").write_text(HANGING_GIT.format(sleep=sleeper, git=real_git), encoding="utf-8")
     (fake / "git").chmod(0o755)
-    write_file(
-        tmp_path / "config-home" / "mindstella" / "settings.yaml",
-        f"claude_md:\n  git:\n    timeout_sec: {GIT_TIMEOUT_SEC}\n",
+    url = home_server.serve(
+        root,
+        env={
+            "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}",
+            **override_env(tmp_path, wait_overrides(claude_md__git=GIT_TIMEOUT_SEC)),
+        },
     )
-    url = home_server.serve(root, env={"PATH": f"{fake}{os.pathsep}{os.environ['PATH']}"})
     # 実行
     started = time.monotonic()
     result = http_request(url, CLAUDE_MD_PATH)

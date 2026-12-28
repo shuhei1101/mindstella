@@ -8,12 +8,6 @@ constants:
     usecase: MindStella のセッションを再起動する
     summary: 非機能要件『利用枠を見回る間隔』。環境変数 `MINDSTELLA_USAGE_WATCH_INTERVAL` で上書きする
     value: '60.0'
-  - name: USAGE_QUERY_TIMEOUT_SEC
-    title: 利用枠の問い合わせを待つ上限
-    container: plugins/mindstella/skills/mindmap/scripts/usage_watch.py
-    usecase: MindStella のセッションを再起動する
-    summary: 非機能要件『利用枠の問い合わせを待つ上限』
-    value: '5.0'
   - name: OVER_THRESHOLD_REASONS
     title: しきい値以上を表す貸せない理由
     container: plugins/mindstella/skills/mindmap/scripts/usage_watch.py
@@ -28,7 +22,7 @@ functions:
     usecase: MindStella のセッションを再起動する
     role: アダプター
     scope: public
-    summary: '`GET {base_url}/accounts` を `USAGE_QUERY_TIMEOUT_SEC` まで待って送信し、本文の `accounts` を返す'
+    summary: '`GET {base_url}/accounts` を `claude_balancer.query` の上限まで待って送信し、本文の `accounts` を返す'
     args:
       - name: base_url
         type: str
@@ -47,7 +41,7 @@ functions:
         summary: accounts を返す
         condition: '`urllib.request.urlopen` の偽が `{"accounts": [{"account": "a"}]}` を返す'
         mock: '`urllib.request.urlopen`'
-        expected: '`[{"account": "a"}]`。URL が `{base_url}/accounts`、`timeout` が `USAGE_QUERY_TIMEOUT_SEC`'
+        expected: '`[{"account": "a"}]`。URL が `{base_url}/accounts`、`timeout` が `claude_balancer.query` の上限'
       - name: test_fetch_accounts_when_unavailable
         case: 異常
         summary: つながらない・読めないときは BalancerUnavailableError

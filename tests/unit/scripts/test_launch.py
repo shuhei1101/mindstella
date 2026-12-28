@@ -35,13 +35,24 @@ CREATED: dict[str, object] = {
 }
 
 
+# 待つ上限を持つ、常駐サーバーの状態の応答
+LIMITS: dict[str, object] = {"create_session_sec": 500.0, "list_sessions_sec": 20.0, "reconnect_mcp_sec": 300.0}
+STATUS: tuple[int, dict[str, object]] = (200, {"name": "mindstella", "request_limits": LIMITS})
+
+
 class _Requests:
     """MindStella の API の呼び出しを記録し、決めた応答を順に返却する偽の request。"""
 
-    def __init__(self, *responses: tuple[int, dict[str, object]]) -> None:
-        """返却する応答を呼ばれる順に受け取る。"""
+    def __init__(
+        self,
+        *responses: tuple[int, dict[str, object]] | Exception,
+        status: tuple[int, dict[str, object]] | Exception = STATUS,
+    ) -> None:
+        """返却する応答（例外なら送出する）を呼ばれる順に、状態の応答を別に受け取る。"""
         self.calls: list[tuple[str, str, dict[str, object] | None]] = []
+        self.timeouts: list[float] = []
         self._responses = list(responses)
+        self._status = status
 
     def __call__(
         self,
@@ -51,9 +62,19 @@ class _Requests:
         body: dict[str, object] | None = None,
         timeout: float = 0,
     ) -> tuple[int, dict[str, object]]:
-        """呼び出しを記録し、次の応答を返却する。"""
+        """状態の GET には決めた状態を返却し、ほかは呼び出しを記録して次の応答を返却する。"""
+        if path == "/_admin/status":
+            return _reply(self._status)
         self.calls.append((method, path, body))
-        return self._responses[len(self.calls) - 1]
+        self.timeouts.append(timeout)
+        return _reply(self._responses[len(self.calls) - 1])
+
+
+def _reply(response: tuple[int, dict[str, object]] | Exception) -> tuple[int, dict[str, object]]:
+    """応答を返却する。例外なら送出する。"""
+    if isinstance(response, Exception):
+        raise response
+    return response
 
 
 def _run_start(
@@ -247,6 +268,75 @@ def test_run_start_error(responses: list[tuple[int, dict[str, object]]], texts: 
     assert all(text in stderr for text in texts)
 
 
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        pytest.param(STATUS, 500.0, id="given"),
+        pytest.param((200, {"name": "mindstella"}), 127.5, id="old_server"),
+    ],
+)
+def test_run_start_when_limits(status: tuple[int, dict[str, object]], expected: float) -> None:
+    """2 つの作成を、状態の応答の上限で打ち切る（正常系）。"""
+    # 準備
+    request = _Requests((201, CREATED), (201, {"session": "S-1", "pane": "w:0.0"}), status=status)
+    # 実行
+    code, _stdout, _stderr = _run_start(["/w/家計簿"], request)
+    # 検証
+    assert code == 0
+    assert request.timeouts == [expected, expected]
+
+
+# 本文の無い応答
+NO_BODY: dict[str, object] = {}
+
+# 状態を取得できない応答
+STATUS_FAILURES = [
+    pytest.param(OSError("refused"), id="os_error"),
+    pytest.param(http.client.IncompleteRead(b""), id="disconnected"),
+    pytest.param((500, NO_BODY), id="server_error"),
+]
+
+
+@pytest.mark.parametrize("status", STATUS_FAILURES)
+def test_run_start_when_status_fails(status: tuple[int, dict[str, object]] | Exception) -> None:
+    """状態を取得できなければ、何もせずに案内を出す（異常系）。"""
+    # 準備
+    request = _Requests(status=status)
+    # 実行
+    code, _stdout, stderr = _run_start(["/w/家計簿"], request)
+    # 検証
+    assert code == 1
+    assert "もう一度実行" in stderr
+    assert request.calls == []
+
+
+def test_run_start_when_create_timeout() -> None:
+    """作成の応答が上限を過ぎたら、再実行で接続できることを示す（異常系）。"""
+    # 準備
+    request = _Requests((201, CREATED), TimeoutError("timed out"))
+    # 実行
+    code, _stdout, stderr = _run_start(["/w/家計簿"], request)
+    # 検証
+    assert code == 1
+    assert "500 秒" in stderr
+    assert "移し替えの途中" in stderr
+    assert "もう一度実行" in stderr
+
+
+@pytest.mark.parametrize("status", STATUS_FAILURES)
+def test_run_reconnect_mcp_when_status_fails(status: tuple[int, dict[str, object]] | Exception) -> None:
+    """状態を取得できなければ、何もせずに案内を出す（異常系）。"""
+    # 準備
+    request = _Replies(status=status)
+    # 実行
+    code, _stdout, stderr = _run_reconnect([], request, OWN_SESSION)
+    # 検証
+    assert code == 1
+    assert "入力していません" in stderr
+    assert "もう一度実行" in stderr
+    assert request.calls == []
+
+
 def test_run_server_status() -> None:
     """常駐サーバーの状態を出し、つながらなければ 1（正常系）。"""
     # 準備
@@ -285,20 +375,27 @@ OWN_SESSION = {"MINDSTELLA_WORKSPACE": "w", "MINDSTELLA_SESSION": "S-1"}
 class _Replies:
     """メソッドごとに決めた応答を返却するか例外を送出し、呼び出しを記録する偽の request。"""
 
-    def __init__(self, **replies: tuple[int, dict[str, object]] | Exception) -> None:
-        """GET・POST の応答か例外を受け取る。"""
+    def __init__(
+        self,
+        *,
+        status: tuple[int, dict[str, object]] | Exception = STATUS,
+        **replies: tuple[int, dict[str, object]] | Exception,
+    ) -> None:
+        """GET・POST の応答か例外と、状態の応答を受け取る。"""
         self.calls: list[tuple[str, str, float]] = []
+        self.status_calls = 0
         self._replies = replies
+        self._status = status
 
     def __call__(
         self, port: int, method: str, path: str, body: dict[str, object] | None = None, timeout: float = 0
     ) -> tuple[int, dict[str, object]]:
-        """呼び出しを記録し、メソッドの応答を返却する。"""
+        """状態の GET には決めた状態を返却し、ほかは呼び出しを記録してメソッドの応答を返却する。"""
+        if path == "/_admin/status":
+            self.status_calls += 1
+            return _reply(self._status)
         self.calls.append((method, path, timeout))
-        reply = self._replies[method]
-        if isinstance(reply, Exception):
-            raise reply
-        return reply
+        return _reply(self._replies[method])
 
 
 def _run_reconnect(argv: list[str], request: _Replies, environ: dict[str, str]) -> tuple[int, str, str]:
@@ -334,7 +431,7 @@ def test_run_reconnect_mcp(response: dict[str, object], contained: list[str], ab
     code, stdout, _stderr = _run_reconnect([], request, OWN_SESSION)
     # 検証
     assert code == 0
-    assert request.calls == [("POST", "/workspaces/w/sessions/S-1/reconnect-mcp", 69.0)]
+    assert request.calls == [("POST", "/workspaces/w/sessions/S-1/reconnect-mcp", 300.0)]
     assert all(text in stdout for text in contained)
     assert absent not in stdout
 
@@ -411,7 +508,7 @@ def test_run_reconnect_mcp_when_list_fails(error: Exception) -> None:
     assert stderr.startswith("[mindstella] エラー: ")
     assert "入力していません" in stderr
     assert "もう一度実行" in stderr
-    assert request.calls == [("GET", "/workspaces/w2/sessions", 10.0)]
+    assert request.calls == [("GET", "/workspaces/w2/sessions", 20.0)]
 
 
 @pytest.mark.parametrize(
@@ -419,9 +516,10 @@ def test_run_reconnect_mcp_when_list_fails(error: Exception) -> None:
     [
         pytest.param({"MINDSTELLA_SESSION": "S-1"}, id="no_workspace"),
         pytest.param({"MINDSTELLA_WORKSPACE": "w"}, id="no_session"),
+        pytest.param({}, id="nothing"),
     ],
 )
-def test_run_reconnect_mcp_when_target_missing(environ: dict[str, str]) -> None:
+def test_run_reconnect_mcp_when_no_target(environ: dict[str, str]) -> None:
     """対象が無ければ 2 を返却する（異常系）。"""
     # 準備
     request = _Replies()
@@ -430,4 +528,4 @@ def test_run_reconnect_mcp_when_target_missing(environ: dict[str, str]) -> None:
     # 検証
     assert code == 2
     assert "ワークスペースを指定してください" in stderr
-    assert request.calls == []
+    assert (request.calls, request.status_calls) == ([], 0)

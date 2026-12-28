@@ -161,7 +161,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert not (folder / WORKSPACE_RULE_FILE).exists()
     assert not (folder / LOCAL_RULE_FILE).exists()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with cast("HTTPResponse", opener.open(as_str(body["url"]), timeout=10)) as response:
+    with cast("HTTPResponse", opener.open(as_str(body["url"]), timeout=60)) as response:
         assert response.status == 200
 
 
@@ -519,7 +519,7 @@ def _reload_pi(world: AgentFlowWorld) -> None:
     """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送信し、project-index に全ての配信元を再読み込みさせる。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     url = f"http://127.0.0.1:{world.pi_port}/settings/sources"
-    with cast("HTTPResponse", opener.open(url, timeout=30)) as response:
+    with cast("HTTPResponse", opener.open(url, timeout=60)) as response:
         settings = as_dict(cast("object", json.loads(response.read())))
     rows = as_dict(cast("object", yaml.safe_load(Path(as_str(settings["settingsPath"])).read_text(encoding="utf-8"))))["sources"]
     request = urllib.request.Request(
@@ -528,7 +528,7 @@ def _reload_pi(world: AgentFlowWorld) -> None:
         method="PUT",
         headers={"Content-Type": "application/json"},
     )
-    with cast("HTTPResponse", opener.open(request, timeout=30)) as response:
+    with cast("HTTPResponse", opener.open(request, timeout=60)) as response:
         assert response.status == 200
 
 

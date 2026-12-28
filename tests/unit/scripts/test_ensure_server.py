@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import threading
+import time
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,6 +20,7 @@ import pytest
 
 import check_env
 import ensure_server
+import wait_limits
 from fakes import ignoring_args
 
 if TYPE_CHECKING:
@@ -138,11 +140,13 @@ class _Systemctl:
     def __init__(self, show_environment: int = 0) -> None:
         """show-environment の終了コードを受け取る。"""
         self.calls: list[list[str]] = []
+        self.timeouts: list[float] = []
         self._show_environment = show_environment
 
-    def __call__(self, args: list[str]) -> int:
+    def __call__(self, args: list[str], *, timeout: float) -> int:
         """引数を記録し、終了コードを返却する。"""
         self.calls.append(list(args))
+        self.timeouts.append(timeout)
         return self._show_environment if args[:1] == ["show-environment"] else 0
 
     def commands(self) -> list[str]:
@@ -552,7 +556,7 @@ def test_unit_text(tmp_path: Path, *, pinned: bool, expected_tail: list[str]) ->
     env_lines = ["Environment=MINDSTELLA_PORT=9000", "Environment=PATH=/h/.local/bin:/usr/bin"]
     # 実行
     text = ensure_server.unit_text(
-        "/v/bin/python", Path("/p/c938"), env_lines, log_file, pinned=pinned
+        "/v/bin/python", Path("/p/c938"), env_lines, log_file, pinned=pinned, stop_timeout=120.0
     )
     # 検証
     lines = text.splitlines()
@@ -562,6 +566,7 @@ def test_unit_text(tmp_path: Path, *, pinned: bool, expected_tail: list[str]) ->
     assert "StandardError=inherit" in lines
     assert "Type=exec" in lines
     assert "Restart=on-failure" in lines
+    assert "TimeoutStopSec=120" in lines
     assert lines[lines.index("WantedBy=default.target") + 1 :] == expected_tail
 
 
@@ -704,7 +709,77 @@ def test_wait_until_ready_when_timeout(tmp_path: Path) -> None:
             clock=fake.clock,
             sleep=fake.sleep,
         )
-    assert sum(fake.sleeps) <= ensure_server.START_TIMEOUT_SEC
+    assert sum(fake.sleeps) <= wait_limits.ENV_WAITS["MINDSTELLA_SERVER_START_TIMEOUT"]
+
+
+def test_wait_until_ready_when_deadline(tmp_path: Path) -> None:
+    """全体の上限が先に来れば、起動の上限を待たない（異常系）。"""
+    # 準備
+    fake = _FakeTime()
+    # 実行・検証
+    with pytest.raises(ensure_server.ServerStartTimeoutError):
+        ensure_server.wait_until_ready(
+            8784,
+            log_file=tmp_path / "server.log",
+            log_offset=0,
+            fetch=_Recorder(None),
+            unit_state=lambda: "active",
+            clock=fake.clock,
+            sleep=fake.sleep,
+            deadline=fake.now + 5.0,
+        )
+    assert sum(fake.sleeps) <= 5.0
+
+
+def test_main_when_wait_invalid(tmp_path: Path) -> None:
+    """待ちの上限の環境変数が誤っていれば、起動せずに 1 で終わる（異常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    environ = {"XDG_CONFIG_HOME": str(tmp_path / "config"), "MINDSTELLA_SERVER_START_TIMEOUT": "9"}
+    # 実行
+    code, output = _run_main(
+        ["--hook"], fetch=_Recorder(None), systemctl=systemctl, log_file=tmp_path / "server.log", environ=environ
+    )
+    # 検証
+    assert code == 1
+    assert "MINDSTELLA_SERVER_START_TIMEOUT は 10 から 86400 まで" in output["stdout"]
+    assert systemctl.calls == []
+
+
+def test_main_when_hook_total_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """フックは、全体の上限で待ちを打ち切る（正常系）。"""
+    # 準備（別のファイル記述子で起動のロックを持ったまま呼ぶ）
+    monkeypatch.setattr(wait_limits, "HOOK_TOTAL_SEC", 0.3)
+    started = time.monotonic()
+    with (tmp_path / "server.lock").open("a", encoding="utf-8") as holder:
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        # 実行
+        code, output = _run_main(
+            ["--hook"], fetch=_Recorder(None), systemctl=_Systemctl(), log_file=tmp_path / "server.log"
+        )
+    # 検証
+    assert code == 0
+    assert time.monotonic() - started < 1.0
+    assert "全体の上限の 0.3 秒を過ぎた" in output["stdout"]
+
+
+def test_main_when_hook_deadline_while_starting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, installed_version: str
+) -> None:
+    """起動の待ちの途中で全体の上限を過ぎたら、案内を出して終える（正常系）。"""
+    # 準備
+    monkeypatch.setattr(wait_limits, "HOOK_TOTAL_SEC", 0.3)
+    monkeypatch.setattr(ensure_server, "read_unit_state", lambda: "active")
+    _patch_check_env(monkeypatch, ignoring_args(lambda: GOOD_REPORT))
+    started = time.monotonic()
+    # 実行
+    code, output = _run_main(
+        ["--hook"], fetch=_Recorder(None), systemctl=_Systemctl(), log_file=tmp_path / "server.log"
+    )
+    # 検証
+    assert code == 0
+    assert time.monotonic() - started < 1.0
+    assert "全体の上限の 0.3 秒を過ぎた" in output["stdout"]
 
 
 # 前提の commit（--contains に指定する値）
@@ -1329,6 +1404,7 @@ def launch(
         restart: bool = False,
         plugin_dir: Path | None = None,
         unit_watch: float = 0,
+        deadline: float | None = None,
     ) -> tuple[bool, list[str]]:
         """ポート 8784 と一時フォルダの設定・記録で launch_unit を呼ぶ。"""
         return ensure_server.launch_unit(
@@ -1340,6 +1416,7 @@ def launch(
             restart=restart,
             plugin_dir=plugin_dir,
             unit_watch=unit_watch,
+            deadline=deadline,
         )
 
     return _launch
@@ -1380,6 +1457,63 @@ def test_launch_unit_when_unit_exists(
         f"Environment=MINDSTELLA_LOG_FILE={tmp_path / 'server.log'}",
     ]
     assert [args for args, _kwargs in check.calls] == [(Path("/v"),)]
+
+
+@pytest.mark.parametrize(
+    ("unit_value", "restart", "expected"),
+    [
+        pytest.param("MINDSTELLA_SERVER_STOP_TIMEOUT=600", False, "TimeoutStopSec=600", id="unit"),
+        pytest.param("MINDSTELLA_PORT=8784", False, "TimeoutStopSec=90", id="caller_ignored"),
+        pytest.param("MINDSTELLA_PORT=8784", True, "TimeoutStopSec=600", id="restart"),
+    ],
+)
+def test_launch_unit_when_stop_timeout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+    unit_value: str,
+    *,
+    restart: bool,
+    expected: str,
+) -> None:
+    """停止の上限は、ユニットへ引き継いだ値にする（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    _write_unit_file(tmp_path / "config", unit_value)
+    caller = {True: {"MINDSTELLA_SERVER_STOP_TIMEOUT": "600"}, False: {"MINDSTELLA_SERVER_STOP_TIMEOUT": "700"}}
+    # 実行
+    launch(restart=restart, environ=caller[restart])
+    # 検証
+    assert expected in _unit_lines(tmp_path / "config")
+
+
+@pytest.mark.parametrize(
+    ("environ", "remaining", "expected"),
+    [
+        pytest.param({"MINDSTELLA_SERVER_STOP_TIMEOUT": "600"}, None, 900.0, id="extended"),
+        pytest.param({"MINDSTELLA_SERVER_STOP_TIMEOUT": "600"}, 100.0, 100.0, id="deadline"),
+        pytest.param({}, None, 135.0, id="default"),
+    ],
+)
+def test_launch_unit_when_systemctl_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+    launch: Callable[..., tuple[bool, list[str]]],
+    environ: dict[str, str],
+    remaining: float | None,
+    expected: float,
+) -> None:
+    """systemctl の待ちは、引き継いだ停止の上限の 1.5 倍と残り時間の短い方にする（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    systemctl = _Systemctl()
+    deadline = None if remaining is None else time.monotonic() + remaining
+    # 実行
+    launch(restart=True, environ=environ, systemctl=systemctl, deadline=deadline)
+    # 検証
+    index = systemctl.commands().index(f"restart {ensure_server.UNIT_NAME}")
+    assert systemctl.timeouts[index] == pytest.approx(expected, abs=5.0)
+    assert systemctl.timeouts[index] <= expected
 
 
 def test_launch_unit_when_unit_without_venv(
@@ -1474,9 +1608,9 @@ class _FailingSystemctl(_Systemctl):
         self._failing = failing
 
     @override
-    def __call__(self, args: list[str]) -> int:
+    def __call__(self, args: list[str], *, timeout: float) -> int:
         """引数を記録し、決めたサブコマンドなら 1 を返却する。"""
-        super().__call__(args)
+        super().__call__(args, timeout=timeout)
         return int(args[0] == self._failing)
 
 
@@ -1513,9 +1647,9 @@ class _OverwritingSystemctl(_Systemctl):
         self.starts = 0
 
     @override
-    def __call__(self, args: list[str]) -> int:
+    def __call__(self, args: list[str], *, timeout: float) -> int:
         """引数を記録し、起動か再起動なら、決めた回数までユニットを書き換える。"""
-        code = super().__call__(args)
+        code = super().__call__(args, timeout=timeout)
         if args[0] not in ("start", "restart"):
             return code
         self.starts += 1
@@ -1533,7 +1667,7 @@ def _expected_unit(tmp_path: Path) -> str:
     """launch の既定の引数で launch_unit が書き込むユニットの内容。"""
     log_file = tmp_path / "server.log"
     env_lines = [f"Environment=MINDSTELLA_LOG_FILE={log_file}"]
-    return ensure_server.unit_text("/v/bin/python", ensure_server.PLUGIN_ROOT, env_lines, log_file)
+    return ensure_server.unit_text("/v/bin/python", ensure_server.PLUGIN_ROOT, env_lines, log_file, stop_timeout=90.0)
 
 
 @pytest.mark.parametrize("restart", [pytest.param(True, id="restart"), pytest.param(False, id="start")])
@@ -1564,7 +1698,7 @@ def test_launch_unit_when_overwritten_while_starting(
     unit = _unit_path(tmp_path / "config")
     systemctl = _OverwritingSystemctl(unit, content=content, code=code)
 
-    def fetch(port: int) -> dict[str, object] | None:
+    def fetch(port: int, **_options: object) -> dict[str, object] | None:
         """書き直した後の再起動（と、ready なら最初の起動）で待ち受ける。"""
         return running_status if systemctl.starts > (0 if ready else 1) else None
 
@@ -1686,10 +1820,10 @@ class _FailingRepairSystemctl(_OverwritingSystemctl):
         self._failing = failing
 
     @override
-    def __call__(self, args: list[str]) -> int:
+    def __call__(self, args: list[str], *, timeout: float) -> int:
         """引数を記録し、最初の起動の後の決めたサブコマンドなら 1 を返却する。"""
         repairing = self.starts > 0
-        code = super().__call__(args)
+        code = super().__call__(args, timeout=timeout)
         return 1 if repairing and args[0] == self._failing else code
 
 
@@ -1771,7 +1905,7 @@ def test_read_unit(tmp_path: Path, folder_name: str) -> None:
     log_file = tmp_path / "server.log"
     env_lines = ensure_server.caller_env_lines(environ, log_file)
     plugin_root = tmp_path / folder_name
-    text = ensure_server.unit_text("/v/bin/python", plugin_root, env_lines, log_file, pinned=True)
+    text = ensure_server.unit_text("/v/bin/python", plugin_root, env_lines, log_file, pinned=True, stop_timeout=90.0)
     ensure_server.write_unit(text, environ)
     # 実行
     result = ensure_server.read_unit(environ)

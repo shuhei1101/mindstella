@@ -75,12 +75,15 @@ exceptions:
   notes: 終了コード 0。常駐サーバーへつながらない・応答が 200 でないときは標準エラーに 1 行書いて終わり、会話を止めない
 constraints:
 - item: 契機
-  constraint: プラグインの `hooks/hooks.json` の `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`（`matcher` なし）に、`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py" {出来事}` を置く
+  constraint: プラグインの `hooks/hooks.json` の `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`（`matcher` なし）に、`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py" {出来事}` を置く。`timeout` は、`SessionEnd` を除いて 600 秒にする
 - item: 動く Python
   constraint: システムの `python3` の標準ライブラリのみ（『常駐サーバーの起動の確認』と同じ）。制約「セッションプロンプトと文書の読み込み」の子プロセスは、スキル専用の仮想環境の Python で動かす
 - item: 送信する時間の上限
-  constraint: 『MindStella のセッションの出来事の受け取り』・『前回参照した時点の更新』への 1 回の送信は、それぞれ[フックの送信の上限](id:NFR-489-1#requirements[フックの送信の上限])で打ち切る。『再開の状況』への送信は、記録を読み込む時間が掛かるため、[再開の状況の取得の上限](id:NFR-489-1#requirements[再開の状況の取得の上限])で打ち切る
+  constraint: 『MindStella のセッションの出来事の受け取り』・『前回参照した時点の更新』への 1 回の送信は、それぞれ[フックの送信の上限](id:NFR-489-1#requirements[フックの送信の上限])で打ち切る。『再開の状況』への送信は、記録を読み込む時間が掛かるため、[再開の状況の取得の上限](id:NFR-489-1#requirements[再開の状況の取得の上限])で打ち切る。値は環境変数（`MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`）から参照し、無ければ既定値を使用する
   decided_by: NFR-489-1#requirements[フックの送信の上限]
+- item: 出来事ごとの上限
+  constraint: 'Claude Code は、`UserPromptSubmit`・`Interrupt` のフックを既定の 30 秒で中止するため、`hooks.json` の `timeout` で延長する。`SessionEnd` は、プラグインの `timeout` では延長されないため、『MindStella のセッションの作成』が `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` で延長する。`session-end` の送信は、この環境変数の値の 3 分の 2 と `MINDSTELLA_HOOK_POST_TIMEOUT` の短い方で打ち切る。環境変数が無い場合は、Claude Code の既定の 1.5 秒を値とみなす'
+  notes: '`SessionEnd` の内側の待ちは、`/exit` を貼ってから Claude Code の終了を待つ上限（『MindStella のセッションの停止』）に収める。既定では、終了の待ち 30 秒・Claude Code の上限 20 秒・送信 10 秒になる'
 - item: PID の引き方
   constraint: 『セッションの値の注入』と同じく、フックのプロセスから親をたどり、最初に名前が `claude` のプロセス。全ての出来事で、`pid`・`pid_started_at` を送信する。見つからない場合は、どちらも送信しない
 - item: 通常のセッション
@@ -292,7 +295,7 @@ flows:
   - name: make_workspace
     description: '`config.yaml` の `compact_docs` が `[docs/M1.md]` で、M1 を持つワークスペースと、その ID の行を持つ project-index の端末の設定のファイル。共通のセッションプロンプトのファイルに本文 S1'
   - name: 環境変数
-    description: 正常系（再開の状況を取れない）と同じ
+    description: '正常系（再開の状況を取れない）と同じ。`sitecustomize` で、`MINDSTELLA_HOOK_RESUME_TIMEOUT` の既定値を 1 秒に差し替える'
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -471,6 +474,27 @@ flows:
     - Mock が `read_point` を受けていない
     - 標準エラーに `[mindstella]` の行があり、終了コードが 0
   test: test_error_when_event_response_unavailable
+- name: 異常系（終了の送信が上限を超える）
+  summary: SessionEnd の送信は、Claude Code の上限より前に打ち切って終了コード 0 で終わる
+  setup:
+    - name: Mock
+      description: 出来事の送信に応答しない HTTP のサーバー。`MINDSTELLA_SESSION`・`MINDSTELLA_PORT` と、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に 3000 を渡し、`session-end` でフックを起動する
+  flow: |-
+    ```mermaid
+    sequenceDiagram
+      participant CC as Claude Code（代わり）
+      participant HK as session_hook.py
+      participant SV as 常駐サーバー（Mock）
+
+      CC->>HK: SessionEnd
+      HK->>SV: 出来事を送信する
+      HK->>HK: 2 秒で打ち切る
+      HK-->>CC: 終了コード 0、標準エラーに理由
+    ```
+  expected:
+    - フックが 3 秒以内に終了コード 0 で終わる
+    - 標準エラーに、上限の秒数を含む理由の行がある
+  test: test_error_when_session_end_timeout
 refs:
 - IF-531-6#
 - IF-489-68#

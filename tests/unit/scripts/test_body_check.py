@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import itertools
 import logging
 import re
+import subprocess
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -316,7 +318,7 @@ def test_inspect_bodies_when_total_timeout(
         *(make_item(item_id) for item_id in ids), bodies={f"{item_id}.mark.md": f"{item_id}\n" for item_id in ids}
     )
     clock = [1000.0]
-    started = threading.Barrier(5, action=lambda: clock.__setitem__(0, 1030.0), timeout=10)
+    started = threading.Barrier(5, action=lambda: clock.__setitem__(0, 1060.0), timeout=10)
 
     def _wait() -> list[CliIssue]:
         """5 つの点検が始まるまで待つ。"""
@@ -336,6 +338,40 @@ def test_inspect_bodies_when_total_timeout(
     # 検証
     assert [body.finished for body in result.bodies] == [True, True, True, True, False, False]
     assert result.failed
+
+
+@pytest.mark.parametrize(
+    ("elapsed", "expected"),
+    [
+        pytest.param(0.0, "設定のキー: mdmark.text_check.timeout_sec", id="each_limit"),
+        pytest.param(55.0, "設定のキー: mdmark.commit_check.timeout_sec", id="total_limit"),
+    ],
+)
+def test_inspect_bodies_when_check_timeout(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, elapsed: float, expected: str
+) -> None:
+    """時間切れの理由に、先に来た上限のキーを示す（異常系）。"""
+    # 準備: 全体の期限を決めた後に、時計を elapsed 秒進める
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "A-1\n"})
+    times = itertools.chain([1000.0], itertools.repeat(1000.0 + elapsed))
+
+    def _time_out(_: str) -> list[CliIssue]:
+        """時間切れの失敗を送出する。"""
+        msg = "時間切れ"
+        raise CliFailedError(msg) from subprocess.TimeoutExpired("mdmark", 5)
+
+    # 実行
+    result = body_check.inspect_bodies(
+        root,
+        ["A-1"],
+        state_root=tmp_path / "state",
+        resolve=_resolve,
+        prepare=_prepare,
+        check=_FakeCheck(text=_time_out, config=list),
+        monotonic=lambda: next(times),
+    )
+    # 検証
+    assert expected in (result.failed or "")
 
 
 def test_inspect_bodies_when_include_not_shown(

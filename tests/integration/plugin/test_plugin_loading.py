@@ -34,6 +34,9 @@ ENSURE_SERVER_COMMAND = (
 )
 INJECT_SESSION_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/inject_session.py"'
 
+# Claude Code がフックを打ち切るまでの秒数の指定
+HOOK_TIMEOUT_SEC = 600
+
 # PreToolUse のフックを適用するツールの名前
 INJECT_MATCHER = "mcp__plugin_mindstella_mindstella__.*"
 
@@ -103,7 +106,7 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     mcp = cast("object", json.loads((install_path / ".mcp.json").read_text(encoding="utf-8")))
     assert mcp == {"mcpServers": {"mindstella": MCP_SERVER_CONFIG}}
     # hooks/hooks.json が SessionStart の 3 つのコマンド、mindstella のツールの PreToolUse の 1 つ、
-    # SessionEnd・UserPromptSubmit・Stop・StopFailure の MindStella のセッションのフックを持ち、PreCompact は持たない
+    # SessionEnd・UserPromptSubmit・Stop・StopFailure・Interrupt の MindStella のセッションのフックを持ち、PreCompact は持たない
     hooks = as_dict(as_dict(cast("object", json.loads((install_path / "hooks" / "hooks.json").read_text(encoding="utf-8"))))["hooks"])
     assert {
         event: [
@@ -126,7 +129,13 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
         "UserPromptSubmit": [(None, [_session_hook_command("prompt-submit")])],
         "Stop": [(None, [_session_hook_command("stop")])],
         "StopFailure": [(None, [_session_hook_command("stop-failure")])],
+        "Interrupt": [(None, [_session_hook_command("interrupt")])],
     }
+    # 上限は、延長の効かない SessionEnd と、通信しない PreToolUse を除いて 600 秒
+    assert {
+        event: {hook.get("timeout") for group in as_dicts(groups) for hook in as_dicts(group["hooks"])}
+        for event, groups in hooks.items()
+    } == {event: {None if event in ("SessionEnd", "PreToolUse") else HOOK_TIMEOUT_SEC} for event in hooks}
     assert sorted(_hook_events(details.stdout)) == sorted(hooks)
     # 待ち受けているプロセスの無いポートでは、claude mcp list の mindstella がつながらない
     port = free_port()

@@ -18,6 +18,7 @@ import yaml
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+import wait_limits
 from glossary_tables import TERMS_KIND, TermRecord
 from store import as_dict, as_item, as_str_or_none, is_dict, is_list
 
@@ -34,11 +35,6 @@ _COMMIT_CHECK_MESSAGE = "mindstella: check"
 
 # 文書の取得・一覧の 404 の `missing` のうち、DocMissingError にするもの
 _MISSING_KINDS = frozenset({"source", "ref", "doc"})
-
-# project-index への 1 回の呼び出し（HTTP・MCP）を打ち切る秒数。project-index は配信元のワークツリーを再度読み込む間
-# （配信元の行の追加・削除の後・直コミットの後）、読み取りも書き込みも読み込み終えるまで応答を返却しない（実測は読み取り 23.9 秒・
-# 書き込み 32.1 秒）。project-index の文書の MCP の応答の上限 48 秒に余裕 25% を追加し、project-index より先に打ち切らない
-REQUEST_TIMEOUT_SEC = 60.0
 
 # 端末の設定の配信元の行の API
 _SOURCES_PATH = "/settings/sources"
@@ -418,7 +414,6 @@ def _request(
     path: str,
     body: dict[str, object] | None = None,
     *,
-    timeout: float = REQUEST_TIMEOUT_SEC,
     log_failures: bool = True,
 ) -> tuple[int, dict[str, object]]:
     """JSON を送信し、ステータスと JSON の本文を返却する。つながらなければ ProjectIndexUnreachableError。"""
@@ -430,14 +425,14 @@ def _request(
         headers={"Content-Type": "application/json", "Accept": "application/json"},
     )
     try:
-        with cast("HTTPResponse", _OPENER.open(request, timeout=timeout)) as response:
+        with cast("HTTPResponse", _OPENER.open(request, timeout=wait_limits.sec("project_index.request"))) as response:
             return response.status, _parse(response.read())
     except urllib.error.HTTPError as error:
         # 200 番台でない応答: ステータスと本文を返却する
         return error.code, _parse(error.read())
     except (urllib.error.URLError, OSError) as error:
         # つながらない・打ち切った
-        reason = str(getattr(error, "reason", error))
+        reason = wait_limits.failure_reason(error, wait_limits.describe("project_index.request"))
         if log_failures:
             logger.warning(
                 "mindstella.project_index.request_failed",
@@ -560,7 +555,7 @@ def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolRe
 
     async def call() -> CallToolResult:
         async with (
-            asyncio.timeout(REQUEST_TIMEOUT_SEC),
+            asyncio.timeout(wait_limits.sec("project_index.request")),
             streamable_http_client(f"http://127.0.0.1:{port}{MCP_PATH}") as (read_stream, write_stream, *_),
             ClientSession(read_stream, write_stream) as session,
         ):
@@ -571,8 +566,9 @@ def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolRe
         return asyncio.run(call())
     except (OSError, TimeoutError, ExceptionGroup) as error:
         # つながらない・打ち切った
+        reason = wait_limits.failure_reason(error, wait_limits.describe("project_index.request"))
         logger.warning(
             "mindstella.project_index.request_failed",
-            extra={"method": "MCP", "path": name, "status": None, "reason": str(error)},
+            extra={"method": "MCP", "path": name, "status": None, "reason": reason},
         )
-        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}・MCP {name}）: {error}") from error
+        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}・MCP {name}）: {reason}") from error

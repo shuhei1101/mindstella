@@ -6,6 +6,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
+from wait_helpers import set_waits
 
 from response_state import ResponseTracker
 
@@ -46,18 +47,15 @@ def _each[T](call: Callable[[T], object], values: list[T]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("environ", "expected"),
-    [
-        pytest.param({}, 70.0, id="default"),
-        pytest.param({"MINDSTELLA_INPUT_STALL_TIMEOUT": "2"}, 2.0, id="environ"),
-    ],
+    ("waits", "expected"),
+    [pytest.param({}, 90.0, id="default"), pytest.param({"claude_input.stall": 2.0}, 2.0, id="configured")],
 )
 def test_response_tracker_timeouts(
-    monkeypatch: pytest.MonkeyPatch, environ: dict[str, str], expected: float
+    monkeypatch: pytest.MonkeyPatch, waits: dict[str, float], expected: float
 ) -> None:
-    """環境変数で上書きする（正常系）。"""
+    """省いた場合は、設定された待ちの上限にする（正常系）。"""
     # 準備
-    monkeypatch.setattr("os.environ", environ)
+    set_waits(monkeypatch, waits)
     # 実行
     tracker = ResponseTracker()
     # 検証

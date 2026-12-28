@@ -87,7 +87,7 @@ WAIT_LIMIT_SEC = 10
 POLL_MS = 400
 
 # 画面が再確認の応答を打ち切るまでの秒数（非機能要件『描いた後のファイルの再確認を待つ上限』）
-RECHECK_TIMEOUT_SEC = 7.0
+RECHECK_TIMEOUT_SEC = 60.0
 
 # 描いた要素（HTML の本文の枠は、枠の中の文書を含む）が描き終わったか
 _READY_JS = """selector => {

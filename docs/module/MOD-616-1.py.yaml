@@ -14,30 +14,6 @@ constants:
     usecase: MindStella のセッションを再起動する
     summary: 知らないキーを記録するロガー
     value: logging.getLogger("mindstella.home_settings")
-  - name: DEFAULT_PASTE_TIMEOUT_SEC
-    title: 貼り付けの上限の既定値
-    container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
-    usecase: コメントを選んで送信する
-    summary: '`claude_input.paste.timeout_sec` が無いときの値（非機能要件『ClaudeCodeへの貼り付けの上限』）'
-    value: '5.0'
-  - name: PASTE_TIMEOUT_RANGE_SEC
-    title: 貼り付けの上限の範囲
-    container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
-    usecase: コメントを選んで送信する
-    summary: '`claude_input.paste.timeout_sec` に受ける最小と最大の秒数（同じ非機能要件）'
-    value: (0.2, 20.0)
-  - name: DEFAULT_GIT_TIMEOUT_SEC
-    title: Git の判定の上限の既定値
-    container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
-    usecase: 適用されている CLAUDE.md を参照する
-    summary: '`claude_md.git.timeout_sec` が無いときの値'
-    value: '5.0'
-  - name: GIT_TIMEOUT_RANGE_SEC
-    title: Git の判定の上限の範囲
-    container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
-    usecase: 適用されている CLAUDE.md を参照する
-    summary: '`claude_md.git.timeout_sec` に受ける最小と最大の秒数（設定『サーバー』の許す値）'
-    value: (2.0, 60.0)
 data_models:
   - name: HomeSettings
     title: ホームの設定
@@ -60,14 +36,10 @@ data_models:
         type: str | None
         default: None
         description: '`repository.path` の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ `None`（ワークスペースルールのリンクを配置しない）'
-      - name: paste_timeout_sec
-        type: float
-        default: DEFAULT_PASTE_TIMEOUT_SEC
-        description: '`claude_input.paste.timeout_sec`'
-      - name: git_timeout_sec
-        type: float
-        default: DEFAULT_GIT_TIMEOUT_SEC
-        description: '`claude_md.git.timeout_sec`'
+      - name: waits
+        type: Mapping[str, float]
+        default: '`field(default_factory=lambda: wait_limits.resolve({}))`'
+        description: 確定した待ちの上限の秒数（『[wait_limits.py](id:MOD-1108-1)』の `resolve` の結果）
     methods:
       - name: query_url
         title: 問い合わせ先
@@ -113,19 +85,25 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: 設定『サーバー』のファイル一覧の扱いで読む。キーは入れ子のマッピングとして読み（`claude_balancer:` の下の `url:`、`account:` の下の `release_on_limit:`、`preview:` の下の `public_url:`、`repository:` の下の `path:`、`claude_input:` の `paste:` の下の `timeout_sec:`、`claude_md:` の `git:` の下の `timeout_sec:`）、ドットを含む 1 つのキーは知らないキーとして扱う。ファイルが無ければ既定値の `HomeSettings` を返し、知らないキーは `logger.warning` で 1 行ずつ記録して読み飛ばす
+    summary: 設定『サーバー』のファイル一覧の扱いで読む。キーは入れ子のマッピングとして読み（`claude_balancer:` の下の `url:`、`account:` の下の `release_on_limit:`、`preview:` の下の `public_url:`、`repository:` の下の `path:`、待ちの上限は『wait_limits.py』の `DEFAULT_SEC` の名前を `.` で分けたマッピングの下の `timeout_sec:`）、ドットを含む 1 つのキーは知らないキーとして扱う。ファイルが無ければ既定値の `HomeSettings` を返し、知らないキーは `logger.warning` で 1 行ずつ記録して読み飛ばす
     args:
       - name: path
         type: Path
         required: true
         passing: positional
         description: '`home_settings_path` の結果'
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: None
+        passing: keyword
+        description: 待ちの上限の上書きの環境変数を参照する環境変数。省いた場合は上書きしない
     returns:
       type: HomeSettings
       description: 読んだ設定
     exceptions:
       - name: InvalidSettingsError
-        condition: YAML として読めない・最上位・`claude_balancer`・`account` がマッピングでない・`claude_balancer.url` が `http://` か `https://` で始まる文字列でない・`account.release_on_limit` が真偽値でない・`preview` がマッピングでない・`preview.public_url` が `http://` か `https://` で始まりパスを持たない（末尾の `/` だけは受ける）文字列でない・`repository` がマッピングでない・`repository.path` が、『workspace_rule.py』の `is_import_path` が真になる文字列でない・`claude_input` か `claude_input.paste` がマッピングでない・`claude_input.paste.timeout_sec` が `PASTE_TIMEOUT_RANGE_SEC` の範囲の数値でない（真偽値は受けない）・`claude_md` か `claude_md.git` がマッピングでない・`claude_md.git.timeout_sec` が `GIT_TIMEOUT_RANGE_SEC` の範囲の数値でない（真偽値は受けない）
+        condition: YAML として読めない・最上位・`claude_balancer`・`account` がマッピングでない・`claude_balancer.url` が `http://` か `https://` で始まる文字列でない・`account.release_on_limit` が真偽値でない・`preview` がマッピングでない・`preview.public_url` が `http://` か `https://` で始まりパスを持たない（末尾の `/` だけは受ける）文字列でない・`repository` がマッピングでない・`repository.path` が、『workspace_rule.py』の `is_import_path` が真になる文字列でない・待ちの上限のキーの途中がマッピングでない・『wait_limits.py』の `resolve` が `WaitLimitError` を送出する
     unit_tests:
       - name: test_load_home_settings
         case: 正常
@@ -169,32 +147,53 @@ functions:
         condition: '`parametrize`: `repository.path` が `repo/mindstella` / `/a b` / `\` を含むパス / 数値、`{repository: 1}`'
         mock: なし
         expected: 全て `InvalidSettingsError`（メッセージに `repository.path` か `repository`）
-      - name: test_load_home_settings_paste_timeout
+      - name: test_load_home_settings_waits
         case: 正常
-        summary: 貼り付けの上限を読み込む
-        condition: '`parametrize`: キーが無い / `{claude_input: {}}` / `0.2` / `20` / `{claude_input: {paste: {timeout_sec: 3, foo: 1}}}`'
+        summary: 待ちの上限を入れ子のキーから読み込む
+        condition: '`parametrize`: キーが無い / `{tmux: {command: {timeout_sec: 20}}}` / `{claude_input: {paste: {timeout_sec: 20, foo: 1}}}`'
         mock: なし（`tmp_path`）
-        expected: 5.0 / 5.0 / 0.2 / 20.0 / 3.0。最後は警告のログに `claude_input.paste.foo` がある
-      - name: test_load_home_settings_when_paste_timeout_invalid
+        expected: '`waits` が既定値 / `tmux.command` が 20 / `claude_input.paste` が 20 で、警告のログに `claude_input.paste.foo` がある'
+      - name: test_load_home_settings_when_wait_invalid
         case: 異常
-        summary: 範囲の外と型の違う値は断る
-        condition: '`parametrize`: `0.1` / `20.1` / `"5"` / `true` / `.nan` / `{claude_input: 1}` / `{claude_input: {paste: 1}}`'
+        summary: 待ちの上限の誤りは、ファイルのパスを添えて断る
+        condition: '`parametrize`: `{tmux: {command: {timeout_sec: 9}}}` / `{tmux: 1}` / `{claude_input: {stall: {timeout_sec: 59}}}`'
         mock: なし
-        expected: 全て `InvalidSettingsError`（メッセージに `claude_input`）
+        expected: 全て `InvalidSettingsError`。メッセージにファイルのパスとキーがある
         exception: 設定の値の誤り
-      - name: test_load_home_settings_git_timeout
+  - name: load_wait
+    title: 1 つの待ちの上限を読み込む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/home_settings.py
+    usecase: スレッドで話す
+    scope: public
+    summary: ホームの設定から、指定した名前の待ちの上限のみを取り出し、既定値を埋めた全ての秒数を返却する。ほかのキーは検証しない
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: '`home_settings_path` の結果'
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 『wait_limits.py』の `DEFAULT_SEC` のキー
+    returns:
+      type: dict[str, float]
+      description: '`wait_limits.resolve` の結果'
+    exceptions:
+      - name: InvalidSettingsError
+        condition: YAML として読み込めない・キーの途中がマッピングでない・値が範囲の外か数値でない
+    process: |-
+      1. ファイルが無ければ、既定値の結果を返却する
+      2. YAML として読み込み、名前の入れ子のキーの値があれば、その 1 つのみを `wait_limits.resolve` に指定する
+    unit_tests:
+      - name: test_load_wait
         case: 正常
-        summary: Git の判定の上限を読み込む
-        condition: '`parametrize`: キーが無い / `{claude_md: {}}` / `2` / `60` / `{claude_md: {git: {timeout_sec: 3, foo: 1}}}`'
+        summary: 指定した名前のみを読み込む
+        condition: '`parametrize`: ファイルが無い / `{unread: {lock: {timeout_sec: 60}}, account: 1}`'
         mock: なし（`tmp_path`）
-        expected: '`DEFAULT_GIT_TIMEOUT_SEC` / 同じ / 2.0 / 60.0 / 3.0。最後は警告のログに `claude_md.git.foo` がある'
-      - name: test_load_home_settings_when_git_timeout_invalid
-        case: 異常
-        summary: 範囲の外と型の違う値は断る
-        condition: '`parametrize`: `1.9` / `60.1` / `"5"` / `true` / `.nan` / `{claude_md: 1}` / `{claude_md: {git: 1}}`'
-        mock: なし
-        expected: 全て `InvalidSettingsError`（メッセージに `claude_md`）
-        exception: 設定の値の誤り
+        expected: '`unread.lock` が 10 / 60'
 classes:
   - name: InvalidSettingsError
     title: ホームの設定が読めない
@@ -215,6 +214,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `logger` | `logger`・`getLogger` | ほかのモジュールの `logger`（`mindstella.rules`・`mindstella.sessions` など） | 別に新規作成する。ロガーはモジュールごとに持ち、名前で記録元を見分ける |
-    | `DEFAULT_PASTE_TIMEOUT_SEC`・`PASTE_TIMEOUT_RANGE_SEC` | TIMEOUT・PASTE・上限・範囲 | 『claude_input.py』の `PASTE_DEADLINE_SEC` | 既存を広げる。値をホームの設定で変更できるようにし、既定値と範囲をここに移す |
-    | `DEFAULT_GIT_TIMEOUT_SEC`・`GIT_TIMEOUT_RANGE_SEC` | GIT・TIMEOUT・上限・範囲 | 『change_detection.py』の `GIT_TIMEOUT_SEC`（1 回の `git` を待つ値）・`PASTE_TIMEOUT_RANGE_SEC` | 別に新規作成する。1 回の検索の合計を待つ値で、意味が違う。範囲の確認は `paste` と同じ処理を共有する |
-    | `_seconds` | seconds・範囲・timeout | このファイルの `_paste_timeout`・『response_state.py』の `_seconds`（環境変数を参照する） | `_paste_timeout` を広げて置き換える。キーの名前・範囲を引数にし、2 つの設定で共有する |
+    | 待ちの上限の既定値・範囲・検証 | TIMEOUT・上限・範囲 | 『[wait_limits.py](id:MOD-1108-1)』の `DEFAULT_SEC`・`resolve` | 既存を使用する。このファイルは、入れ子のマッピングから指定された値を集めて引き渡す |

@@ -9,14 +9,18 @@ import threading
 from collections.abc import Callable, Iterator, Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
 import yaml
+from wait_helpers import set_env_waits
 
 import session_hook
 from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_str
+
+if TYPE_CHECKING:
+    from session_hook import PostEvent, PostReadPoint, RequestResume
 
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
@@ -51,6 +55,36 @@ CHILD_CLAUDE: dict[str, object] = {"recorded": False, "child_claude": True}
 OLD_SERVER: dict[str, object] = {"recorded": True}
 
 type ServeJson = Callable[[dict[str, object] | list[object] | None], tuple[int, list[tuple[str, object]]]]
+
+
+def _posting(call: Callable[[int, str, dict[str, object]], dict[str, object]]) -> PostEvent:
+    """打ち切る秒数を無視して call を呼ぶ、出来事の送信を作る。"""
+
+    def _call(port: int, session: str, body: dict[str, object], /, *, timeout: float) -> dict[str, object]:
+        """call の結果を返却する。"""
+        return call(port, session, body)
+
+    return _call
+
+
+def _resuming(call: Callable[[int, str, str], dict[str, object]]) -> RequestResume:
+    """打ち切る秒数を無視して call を呼ぶ、再開の状況の取得を作る。"""
+
+    def _call(port: int, session: str, source: str, /, *, timeout: float) -> dict[str, object]:
+        """call の結果を返却する。"""
+        return call(port, session, source)
+
+    return _call
+
+
+def _advancing(call: Callable[[int, str, int], object]) -> PostReadPoint:
+    """打ち切る秒数を無視して call を呼ぶ、前回参照した時点の更新を作る。"""
+
+    def _call(port: int, session: str, until_seq: int, /, *, timeout: float) -> None:
+        """call を呼ぶ。"""
+        call(port, session, until_seq)
+
+    return _call
 
 
 @pytest.fixture
@@ -118,7 +152,7 @@ def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     advanced: list[tuple[int, str]] = []
     stdout = io.StringIO()
 
-    def _advance(port: int, session: str, until_seq: int) -> None:
+    def _advance(port: int, session: str, until_seq: int, *, timeout: float) -> None:
         """時点を進めた順と、その時点で書き込み終えていた標準出力を記録する。"""
         calls.append(("advance", until_seq))
         advanced.append((until_seq, stdout.getvalue()))
@@ -129,8 +163,8 @@ def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         environ={**ENVIRON, "HOME": str(tmp_path), "CLAUDE_CONFIG_DIR": "~/c"},
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
-        post=lambda port, session, body: calls.append(("post", body)) or {},
-        resume=lambda port, session, source: calls.append(("resume", source)) or _resume_status(),
+        post=_posting(lambda port, session, body: calls.append(("post", body)) or {}),
+        resume=_resuming(lambda port, session, source: calls.append(("resume", source)) or _resume_status()),
         advance=_advance,
     )
     # 検証
@@ -161,9 +195,9 @@ def test_main_without_config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         environ={**ENVIRON, "HOME": str(tmp_path)},
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "startup"})),
         stdout=io.StringIO(),
-        post=lambda port, session, body: sent.append((port, session, body)) or {},
-        resume=lambda port, session, source: _resume_status(),
-        advance=lambda port, session, until_seq: None,
+        post=_posting(lambda port, session, body: sent.append((port, session, body)) or {}),
+        resume=_resuming(lambda port, session, source: _resume_status()),
+        advance=_advancing(lambda port, session, until_seq: None),
     )
     # 検証
     assert sent[0][2]["claude_config_dir"] == f"{tmp_path}/.claude"
@@ -180,9 +214,9 @@ def test_main_ordinary_session() -> None:
         environ={"MINDSTELLA_PORT": str(PORT)},
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "startup"})),
         stdout=stdout,
-        post=lambda port, session, body: calls.append(("post", (port, session, body))) or {},
-        resume=lambda port, session, source: calls.append(("resume", (port, session, source))) or {},
-        advance=lambda port, session, seq: calls.append(("advance", (port, session, seq))),
+        post=_posting(lambda port, session, body: calls.append(("post", (port, session, body))) or {}),
+        resume=_resuming(lambda port, session, source: calls.append(("resume", (port, session, source))) or {}),
+        advance=_advancing(lambda port, session, seq: calls.append(("advance", (port, session, seq)))),
     )
     # 検証
     assert code == 0
@@ -194,7 +228,7 @@ def test_main_server_down(capsys: pytest.CaptureFixture[str]) -> None:
     """送信できなくても 0（異常系）。"""
 
     # 準備
-    def fail(*_args: object) -> dict[str, object]:
+    def fail(*_args: object, **_options: object) -> dict[str, object]:
         """つながらない送信。"""
         msg = "refused"
         raise OSError(msg)
@@ -212,7 +246,7 @@ def test_main_server_down(capsys: pytest.CaptureFixture[str]) -> None:
     assert "[mindstella]" in capsys.readouterr().err
 
 
-def _unavailable(*_args: object) -> dict[str, object]:
+def _unavailable(*_args: object, **_options: object) -> dict[str, object]:
     """つながらない再開の状況。"""
     msg = "refused"
     raise OSError(msg)
@@ -238,7 +272,7 @@ def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> Non
         stdout=stdout,
         post=ignoring_args(lambda: RECORDED),
         resume=_unavailable,
-        advance=lambda port, session, until_seq: advanced.append(until_seq),
+        advance=_advancing(lambda port, session, until_seq: advanced.append(until_seq)),
         render=render,
     )
     # 検証
@@ -264,7 +298,7 @@ def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Ex
     advanced: list[int] = []
     stdout = io.StringIO()
 
-    def fail(*_args: object) -> str:
+    def fail(*_args: object, **_options: object) -> str:
         """失敗する注入文の作成。"""
         raise error
 
@@ -276,7 +310,7 @@ def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Ex
         stdout=stdout,
         post=ignoring_args(lambda: RECORDED),
         resume=_unavailable,
-        advance=lambda port, session, until_seq: advanced.append(until_seq),
+        advance=_advancing(lambda port, session, until_seq: advanced.append(until_seq)),
         render=fail,
     )
     # 検証
@@ -299,7 +333,7 @@ def test_main_when_changes_overflow() -> None:
         stdout=stdout,
         post=ignoring_args(lambda: RECORDED),
         resume=ignoring_args(lambda: _resume_status(changed_more=5)),
-        advance=lambda port, session, until_seq: advanced.append(until_seq),
+        advance=_advancing(lambda port, session, until_seq: advanced.append(until_seq)),
     )
     # 検証
     assert code == 0
@@ -333,7 +367,7 @@ def test_post_event(serve_json: ServeJson) -> None:
     # 準備
     port, received = serve_json({"recorded": False, "child_claude": True})
     # 実行
-    result = session_hook.post_event(port, "S-1", {"event": "stop"})
+    result = session_hook.post_event(port, "S-1", {"event": "stop"}, timeout=10.0)
     # 検証
     assert received == [("/_admin/sessions/S-1/events", {"event": "stop"})]
     assert result == {"recorded": False, "child_claude": True}
@@ -348,7 +382,7 @@ def test_post_event_when_response_invalid(serve_json: ServeJson, response: list[
     port, _received = serve_json(response)
     # 実行・検証
     with pytest.raises(ValueError, match="JSON のオブジェクト"):
-        session_hook.post_event(port, "S-1", {"event": "stop"})
+        session_hook.post_event(port, "S-1", {"event": "stop"}, timeout=10.0)
 
 
 def test_request_resume(serve_json: ServeJson) -> None:
@@ -356,7 +390,7 @@ def test_request_resume(serve_json: ServeJson) -> None:
     # 準備
     port, received = serve_json({"trigger": "resume"})
     # 実行
-    result = session_hook.request_resume(port, "S-1", "compact")
+    result = session_hook.request_resume(port, "S-1", "compact", timeout=10.0)
     # 検証
     assert received == [("/_admin/sessions/S-1/resume", {"source": "compact"})]
     assert result == {"trigger": "resume"}
@@ -367,7 +401,7 @@ def test_post_read_point(serve_json: ServeJson) -> None:
     # 準備
     port, received = serve_json({"read_seq": 7})
     # 実行
-    session_hook.post_read_point(port, "S-1", 7)
+    session_hook.post_read_point(port, "S-1", 7, timeout=10.0)
     # 検証
     assert received == [("/_admin/sessions/S-1/read_point", {"until_seq": 7})]
 
@@ -431,7 +465,7 @@ def test_main_when_rate_limit() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "error": "rate_limit"})),
         stdout=stdout,
-        post=lambda _port, _session, body: sent.append(body) or {},
+        post=_posting(lambda _port, _session, body: sent.append(body) or {}),
     )
     # 検証
     assert code == 0
@@ -451,7 +485,7 @@ def test_main_when_interrupt() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps(hook_input)),
         stdout=stdout,
-        post=lambda _port, _session, body: sent.append(body) or {},
+        post=_posting(lambda _port, _session, body: sent.append(body) or {}),
     )
     # 検証
     assert code == 0
@@ -472,7 +506,7 @@ def test_main_when_pre_compact(capsys: pytest.CaptureFixture[str]) -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "trigger": "auto"})),
         stdout=stdout,
-        post=lambda _port, _session, body: sent.append(body) or {},
+        post=_posting(lambda _port, _session, body: sent.append(body) or {}),
     )
     # 検証
     assert code == 0
@@ -524,9 +558,9 @@ def test_main_when_balancer_account(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         },
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "startup"})),
         stdout=io.StringIO(),
-        post=lambda port, session, body: sent.append(body) or {},
-        resume=lambda port, session, source: _resume_status(),
-        advance=lambda port, session, until_seq: None,
+        post=_posting(lambda port, session, body: sent.append(body) or {}),
+        resume=_resuming(lambda port, session, source: _resume_status()),
+        advance=_advancing(lambda port, session, until_seq: None),
     )
     # 検証
     assert sent[0]["balancer_account"] == "sub6"
@@ -568,7 +602,7 @@ def test_render_fallback_error(
 ) -> None:
     """起動できない・打ち切った・失敗した・出力が空なら例外を送出する（異常系）。"""
     # 準備
-    monkeypatch.setattr(session_hook, "RULES_TIMEOUT_SEC", 0.2)
+    set_env_waits(monkeypatch, {"MINDSTELLA_HOOK_PROMPT_TIMEOUT": 0.2})
     venv = tmp_path / "none" if script is None else _make_venv(tmp_path, script)
     environ = {"MINDSTELLA_VENV": str(venv), "PATH": "/usr/bin:/bin"}
     # 実行・検証
@@ -611,7 +645,7 @@ def test_main_when_old_server() -> None:
         stdout=stdout,
         post=ignoring_args(lambda: OLD_SERVER),
         resume=ignoring_args(_resume_status),
-        advance=lambda port, session, until_seq: advanced.append(until_seq),
+        advance=_advancing(lambda port, session, until_seq: advanced.append(until_seq)),
     )
     # 検証
     assert code == 0
@@ -628,7 +662,7 @@ def test_main_when_event_failed(capsys: pytest.CaptureFixture[str], error: Excep
     advanced: list[int] = []
     stdout = io.StringIO()
 
-    def fail(*_args: object) -> dict[str, object]:
+    def fail(*_args: object, **_options: object) -> dict[str, object]:
         """失敗する送信。"""
         raise error
 
@@ -640,7 +674,7 @@ def test_main_when_event_failed(capsys: pytest.CaptureFixture[str], error: Excep
         stdout=stdout,
         post=fail,
         resume=ignoring_args(_resume_status),
-        advance=lambda port, session, until_seq: advanced.append(until_seq),
+        advance=_advancing(lambda port, session, until_seq: advanced.append(until_seq)),
     )
     # 検証
     assert code == 0
@@ -672,9 +706,91 @@ def test_main_when_pid_sent(
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "startup"})),
         stdout=io.StringIO(),
-        post=lambda _port, _session, body: sent.append(body) or {},
+        post=_posting(lambda _port, _session, body: sent.append(body) or {}),
         resume=ignoring_args(_resume_status),
         advance=ignoring_args(lambda: None),
     )
     # 検証
     assert [{key: body[key] for key in ("pid", "pid_started_at") if key in body} for body in sent] == [expected]
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected"),
+    [
+        pytest.param({}, 1.0, id="default"),
+        pytest.param({"CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": "20000"}, 10.0, id="extended"),
+    ],
+)
+def test_main_when_session_end(limit: dict[str, str], expected: float) -> None:
+    """終了の送信は、Claude Code の上限より前に打ち切る（正常系）。"""
+    # 準備
+    timeouts: list[float] = []
+
+    def _post(_port: int, _session: str, _body: dict[str, object], *, timeout: float) -> dict[str, object]:
+        """打ち切る秒数を記録する。"""
+        timeouts.append(timeout)
+        return RECORDED
+
+    # 実行
+    code = session_hook.main(
+        ["session-end"],
+        environ={**ENVIRON, **limit},
+        stdin=io.StringIO(json.dumps({"session_id": "c1", "reason": "exit"})),
+        stdout=io.StringIO(),
+        post=_post,
+    )
+    # 検証
+    assert code == 0
+    assert timeouts == [pytest.approx(expected)]
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected"),
+    [
+        pytest.param({}, "1 秒（環境変数: CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS）", id="claude_limit"),
+        pytest.param(
+            {"CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS": "20000"},
+            "10 秒（環境変数: MINDSTELLA_HOOK_POST_TIMEOUT）",
+            id="post_limit",
+        ),
+    ],
+)
+def test_main_when_session_end_timeout(
+    capsys: pytest.CaptureFixture[str], limit: dict[str, str], expected: str
+) -> None:
+    """終了の送信の時間切れの理由に、先に来た上限の環境変数を示す（異常系）。"""
+
+    # 準備
+    def _post(_port: int, _session: str, _body: dict[str, object], *, timeout: float) -> dict[str, object]:
+        """時間切れにする。"""
+        raise TimeoutError(timeout)
+
+    # 実行
+    code = session_hook.main(
+        ["session-end"],
+        environ={**ENVIRON, **limit},
+        stdin=io.StringIO(json.dumps({"session_id": "c1", "reason": "exit"})),
+        stdout=io.StringIO(),
+        post=_post,
+    )
+    # 検証
+    assert code == 0
+    assert expected in capsys.readouterr().err
+
+
+def test_main_when_wait_invalid(capsys: pytest.CaptureFixture[str]) -> None:
+    """待ちの上限の環境変数が誤っていれば、送信せずに 1 で終わる（異常系）。"""
+    # 準備
+    calls: list[str] = []
+    # 実行
+    code = session_hook.main(
+        ["stop"],
+        environ={**ENVIRON, "MINDSTELLA_HOOK_POST_TIMEOUT": "9"},
+        stdin=io.StringIO(json.dumps({"session_id": "c1"})),
+        stdout=io.StringIO(),
+        post=ignoring_args(lambda: calls.append("post") or {}),
+    )
+    # 検証
+    assert code == 1
+    assert calls == []
+    assert "MINDSTELLA_HOOK_POST_TIMEOUT は 10 から 86400 まで" in capsys.readouterr().err

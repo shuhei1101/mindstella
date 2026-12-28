@@ -34,9 +34,6 @@ export const VOICE_TEXT = {
 /** `MediaRecorder.start(timeslice)` で録音を区切る間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分 */
 export const VOICE_CHUNK_MS = 1000;
 
-/** 録音中に断片が届かなければ録音が途切れたとみなすまでのミリ秒（非機能要件『録音の途切れの待ち時間』） */
-export const VOICE_STALL_MS = 10000;
-
 /** 録音中の 1 回分。`stop` と `cancel` のどちらかを 1 回だけ呼ぶ */
 export type Recording = {
   /** 録音を止め、マイクのトラックを全て止めて、録った音声を返却する（一時停止を挟んだ録音は前と後を続けた 1 つの音声） */

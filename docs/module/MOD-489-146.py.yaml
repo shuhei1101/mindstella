@@ -104,7 +104,7 @@ classes:
              - 202 で本文の `job_id` が文字列でない場合、`TranscriptionFailedError` を送出する
           3. 最後に進んだ時刻（`clock()`）と、最後の `state`・`progress` を控え、終わるまで繰り返す
              - `sleep(POLL_INTERVAL_SEC)` の後、`GET {base_url}{JOBS_PATH}/{job_id}` を送信する
-               - 1 回の要求が `REQUEST_TIMEOUT_SEC` を超えた場合、待ちを続ける
+               - 1 回の要求が `transcriber.request` の上限を超えた場合、待ちを続ける
                - 接続を断られた場合、`TranscriberStoppedError` を送出する
                - 404 の場合、`TranscriptionFailedError` を送出する（ジョブが無い）
                - 200 以外の場合、待ちを続ける
@@ -112,7 +112,7 @@ classes:
              - `state` が `done` なら `text` を返す
              - `state` が `failed` なら `TranscriptionFailedError` を送出する（`error` をメッセージに入れる）
              - `state`・`progress` が控えと違えば、控えと最後に進んだ時刻を書き換える
-             - 最後に進んだ時刻から `WAIT_LIMIT_SEC` を超えたら、`TranscriptionTimeoutError` を送出する
+             - 最後に進んだ時刻から `transcriber.progress` の上限を超えたら、`TranscriptionTimeoutError` を送出する
           4. どの失敗も、送信する前に `[WARNING]` 文字起こしに失敗した（理由）を記録する。音声の中身は記録しない
         exceptions:
           - name: TranscriberStoppedError
@@ -122,7 +122,7 @@ classes:
           - name: TranscriptionFailedError
             condition: 依頼が 202 でない・`job_id` が無い・ジョブが 404・`failed`
           - name: TranscriptionTimeoutError
-            condition: '`state`・`progress` が `WAIT_LIMIT_SEC` の間変わらない'
+            condition: '`state`・`progress` が `transcriber.progress` の上限の間変わらない'
         unit_tests:
           - name: test_transcribe
             case: 正常
@@ -178,7 +178,7 @@ classes:
       - name: _request
         title: 要求を送信する
         kind: メソッド
-        summary: 1 回の要求を `REQUEST_TIMEOUT_SEC` で送信し、ステータスと本文の JSON を返す
+        summary: 1 回の要求を `transcriber.request` の上限で送信し、ステータスと本文の JSON を返す
         args:
           - name: method
             type: Literal['GET', 'POST']
@@ -206,7 +206,7 @@ classes:
           type: tuple[int, object]
           description: ステータスと、本文の JSON（読めなければ `None`）
         process: |-
-          1. `Origin` を付けない `urllib.request.Request` を作り、`opener(要求, timeout=REQUEST_TIMEOUT_SEC)` で送信する
+          1. `Origin` を付けない `urllib.request.Request` を作り、`opener(要求, timeout={transcriber.request の上限})` で送信する
              - `HTTPError` の場合、そのステータスと本文で続ける
           2. 本文を UTF-8 の JSON として読み、ステータスと組にして返す
              - `URLError`・`TimeoutError`・`ConnectionError` はそのまま上げる（呼ぶ側が種類に分ける）
@@ -222,7 +222,7 @@ classes:
             summary: 待ちの上限をキーワードで渡し、本文を置き換えない
             condition: '`body=b"abc"` の POST。`opener` が受けた位置引数とキーワード引数を控えて 200・`{}` を返す'
             mock: '`opener`'
-            expected: '`opener` の位置引数が要求 1 つだけで、`timeout=66.0`。要求の `data` が `b"abc"`'
+            expected: '`opener` の位置引数が要求 1 つだけで、`timeout=90.0`。要求の `data` が `b"abc"`'
       - name: _multipart
         title: 依頼の本文の組み立て
         kind: メソッド
@@ -272,18 +272,6 @@ constants:
     usecase: 音声でコメントする
     summary: 外部 API『voice-paste』の `POST /web/transcriptions` と、`/{job_id}` を追加した `GET`
     value: '"/web/transcriptions"'
-  - name: REQUEST_TIMEOUT_SEC
-    title: 1 回の要求の上限
-    container: plugins/mindstella/skills/mindmap/scripts/voice_paste.py
-    usecase: 音声でコメントする
-    summary: 非機能要件「文字起こしのサービスの応答の上限」
-    value: '66.0'
-  - name: WAIT_LIMIT_SEC
-    title: 進まない間の待ちの上限
-    container: plugins/mindstella/skills/mindmap/scripts/voice_paste.py
-    usecase: 音声でコメントする
-    summary: 非機能要件「文字起こしの待ちの上限」
-    value: '120.0'
   - name: POLL_INTERVAL_SEC
     title: 状態を取りに行く間隔
     container: plugins/mindstella/skills/mindmap/scripts/voice_paste.py

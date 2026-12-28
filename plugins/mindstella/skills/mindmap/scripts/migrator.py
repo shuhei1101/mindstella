@@ -399,6 +399,9 @@ def _step_failed(
     except OSError:
         # 戻せなかった: 利用者が戻せるよう、コピーの場所を通知する
         lines.append(_RESTORE_FAILED_LINE.format(ref=backup.ref))
+    except WriteFailedError as failed:
+        # git が上限までに終わらなかった: 復元の方法を含む理由を通知する
+        lines.append(str(failed))
     return StepFailedError(f"{step.version} の手順 {step.index}（{step.op}）: {error}", lines)
 
 

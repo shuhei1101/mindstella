@@ -328,8 +328,8 @@ items:
     summary: "サーバー / 起動 / check_env.py"
   - page: MOD-853-1.py.yaml
     summary: "サーバー / 起動 / ports.py"
-  - page: MOD-1065-3.py.yaml
-    summary: サーバー / 起動 / reconnect_limits.py
+  - page: MOD-1108-1.py.yaml
+    summary: サーバー / 起動 / wait_limits.py
   - page: MOD-489-162.py.yaml
     summary: "ワークスペースのスキーマ違反・ID の重複・参照切れ・本文のずれを問題として洗い出す。読み書きと検証だけに依存し、ファイルを書かない。"
   - page: MOD-1067-1.py.yaml
@@ -598,6 +598,8 @@ items:
     summary: 描いた本文・項目の値を、選んだ箇所にコメントできる範囲で包む部品
   - page: MOD-988-2.ts.yaml
     summary: 項目の状態ごとのマーカーの形状
+  - page: MOD-1108-2.ts.yaml
+    summary: プレビュー / wait-limits
   - page: MOD-988-3.ts.yaml
     summary: スレッドの ID と書き込みの ID を、記録にあるスレッドと書き込みに結ぶ処理
   - page: MOD-988-4.ts.yaml

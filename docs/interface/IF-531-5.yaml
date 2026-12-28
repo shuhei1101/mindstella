@@ -33,8 +33,8 @@ status_codes:
     condition: MindStella のセッションがある（起動中・停止の途中）
     notes: 配信元の行を変えない。`stage` は `session`
   - code: '502'
-    condition: project-index へつながらない、または行の変更がエラーを返した
-    notes: '`stage` は `source`'
+    condition: project-index へつながらない、行の変更がエラーを返した、またはペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
+    notes: '`stage` は `source`。tmux の時間切れでは `launch` で、`detail` にコマンドの名前・上限の秒数・設定のキーを入れる'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host

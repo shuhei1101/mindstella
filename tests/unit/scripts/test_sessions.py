@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Literal, cast, override
 import pytest
 import yaml
 from context_fixtures import UnusedPreviews
+from wait_helpers import set_waits
 
 import claude_input
 import commands
@@ -32,6 +33,7 @@ import resume
 import sessions
 import state
 import threads
+import wait_limits
 from claude_input import InputTargets
 from claude_screen import PaneScreen
 from errors import ApiError, WriteFailedError
@@ -128,6 +130,25 @@ class FakeTmux:
         if command == "has-session":
             return (0, "") if self.session_exists else (1, "")
         return 0, ""
+
+
+# tmux の時間切れの理由に入る、上限値と設定のキー
+TMUX_LIMIT = "10 秒（設定のキー: tmux.command.timeout_sec）"
+
+
+def _time_out_tmux(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, *commands: str) -> None:
+    """指定した tmux のコマンドを、時間切れにする。"""
+    run = ctx.tmux.run
+
+    def _run(
+        args: list[str], stdin: bytes | None = None, *, timeout: float = 0
+    ) -> tuple[int, str]:
+        """対象のコマンドなら時間切れにし、ほかは元の偽で回答する。"""
+        if args[0] in commands:
+            raise subprocess.TimeoutExpired(cmd="tmux", timeout=10)
+        return run(args, stdin, timeout=timeout)
+
+    monkeypatch.setattr(ctx.tmux, "run", _run)
 
 
 class FakeProc:
@@ -625,6 +646,21 @@ def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
     )
 
 
+def test_create_session_when_wait_limits(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """フックの待ちの上限を環境変数で引き渡す（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"session.exit": 60.0})
+    _register_on_sleep(ctx, clock)
+    # 実行
+    sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert "MINDSTELLA_HOOK_POST_TIMEOUT=10" in respawn
+    assert "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS=40000" in respawn
+
+
 # 原本の、mindstella のリポジトリの作業ツリーからのパス
 RULE_SOURCE = "plugins/mindstella/content/workspace-rules.md"
 
@@ -809,12 +845,53 @@ def test_create_session_not_ready(
     ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """上限までに登録が入らなければ 504 で、ペインを閉じる。"""
-    monkeypatch.setenv("MINDSTELLA_SESSION_READY_TIMEOUT", "1")
+    set_waits(monkeypatch, {"session.ready": 1.0})
     with pytest.raises(ApiError) as caught:
         sessions.create_session(WORKSPACE_ID, None, ctx)
     assert (caught.value.status, caught.value.stage) == (504, "ready")
     assert any(call[0] == "kill-session" for call in ctx.tmux.calls)
     assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("has-session", id="has_session"),
+        pytest.param("new-session", id="new_session"),
+        pytest.param("respawn-pane", id="respawn_pane"),
+        pytest.param("display-message", id="display_message"),
+    ],
+)
+def test_create_session_when_tmux_timeout(
+    ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """tmux の時間切れは、上限値と設定のキーを示す 502 にし、起動の前の状態に戻す（異常系）。"""
+    # 準備（後始末の kill-session も時間切れにする）
+    _time_out_tmux(ctx, monkeypatch, command, "kill-session")
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert TMUX_LIMIT in caught.value.detail
+    assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+def test_list_sessions_when_tmux_timeout(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """tmux の時間切れは、上限値と設定のキーを示す 502 にする（異常系）。"""
+    # 準備
+    _write_session(ctx)
+    before = _session(ctx)
+    _time_out_tmux(ctx, monkeypatch, "display-message")
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.list_sessions(WORKSPACE_ID, ctx)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert TMUX_LIMIT in caught.value.detail
+    assert _session(ctx) == before
 
 
 def test_list_sessions_when_never_created(
@@ -1254,6 +1331,33 @@ def test_stop_session_when_stop_failed(
     assert current.status == final_status
     assert current.last_error is not None
     assert stopped_notices == notices
+
+
+def test_stop_session_when_tmux_timeout(
+    ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """止める間に tmux が応答しなくなっても、running に戻して元の失敗の理由を残す（異常系）。"""
+    # 準備
+    _write_session(ctx)
+    monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
+
+    def hang() -> None:
+        """止める処理の前に、セッションを閉じる処理と生死の確認を時間切れにする。"""
+        _time_out_tmux(ctx, monkeypatch, "kill-session", "display-message")
+
+    # 実行
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=True, spawn=_spawn_after(ctx, hang))
+    # 検証
+    current = _session(ctx)
+    assert (current.status, current.close_pending) == ("running", True)
+    assert current.last_error is not None
+    assert current.last_error.startswith("term: ")
+    assert "kill-session" in current.last_error
+    assert TMUX_LIMIT in current.last_error
+    assert stopped_notices == []
 
 
 def test_stop_session_when_crashed_before(
@@ -1788,6 +1892,32 @@ def test_restart_session_when_launch_failed(
         assert not any(call[0] == "respawn-pane" for call in ctx.tmux.calls)
 
 
+def test_restart_session_when_tmux_timeout(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """起動の途中の tmux の時間切れでも、crashed と last_error を記録し、引き継ぐ会話を残す（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx, status="crashed")
+    before = _session(ctx)
+    ctx.tmux.session_exists = False
+    _time_out_tmux(ctx, monkeypatch, "respawn-pane", "kill-session")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+    # 検証
+    current = _session(ctx)
+    assert current.status == "crashed"
+    assert current.last_error is not None
+    assert current.last_error.startswith("launch:")
+    assert TMUX_LIMIT in current.last_error
+    assert before.claude_session_id is not None
+    assert current.claude_session_id == before.claude_session_id
+    assert stopped_notices == [(WORKSPACE_ID, "restart_failed")]
+
+
 def test_restart_session_when_rate_limited(
     restart_ctx: SessionsContext,
     clock: FakeClock,
@@ -1830,7 +1960,7 @@ def test_restart_session_when_exec_slow(
     names = [call[0] for call in ctx.tmux.calls]
     kill = names.index("kill-session")
     assert kill < names.index("new-session")
-    assert clock.now >= sessions.EXEC_EXIT_WAIT_SEC
+    assert clock.now >= wait_limits.sec("claude_balancer.release")
     slow = [record for record in caplog.records if "exec が終わらない" in record.getMessage()]
     assert [record.levelname for record in slow] == ["WARNING"]
 
@@ -1985,9 +2115,9 @@ def test_start_crash_watch(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
     stop = threading.Event()
     # 実行
     thread = sessions.start_crash_watch(ctx, stop)
-    assert twice.wait(5)
+    assert twice.wait(10)
     stop.set()
-    thread.join(5)
+    thread.join(10)
     # 検証
     assert len(calls) >= 2
     assert not thread.is_alive()
@@ -2023,6 +2153,19 @@ def test_build_env_venv(options: dict[str, str], expected: str) -> None:
     env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True, **options)
     # 検証
     assert env["MINDSTELLA_VENV"] == expected
+
+
+def test_build_env_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """フックの待ちの上限と、終了を待つ上限の 3 分の 2 を引き渡す（正常系）。"""
+    # 準備
+    set_waits(monkeypatch, {"hook.resume": 20.0, "session.exit": 60.0})
+    # 実行
+    env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True)
+    # 検証
+    assert env["MINDSTELLA_HOOK_POST_TIMEOUT"] == "10"
+    assert env["MINDSTELLA_HOOK_RESUME_TIMEOUT"] == "20"
+    assert env["MINDSTELLA_HOOK_PROMPT_TIMEOUT"] == "10"
+    assert env["CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS"] == "40000"
 
 
 @pytest.mark.parametrize(
@@ -4015,7 +4158,7 @@ class SharedBufferTmux:
 
     def __init__(self) -> None:
         """バッファの中身と、ペインごとに貼った中身を持つ。"""
-        self.loaded = threading.Barrier(2, timeout=5)
+        self.loaded = threading.Barrier(2, timeout=10)
         self.buffers: dict[str, bytes | None] = {}
         self.pasted: dict[str, bytes | None] = {}
 

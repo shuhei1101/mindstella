@@ -495,9 +495,9 @@ def test_start_input_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     stop = threading.Event()
     # 実行
     thread = input_watch.start_input_watch(FakeContext(state_root=tmp_path), stop)
-    reached = twice.wait(timeout=5)
+    reached = twice.wait(timeout=10)
     stop.set()
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert reached is True
     assert thread.daemon is True

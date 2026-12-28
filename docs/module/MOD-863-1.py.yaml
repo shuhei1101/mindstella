@@ -142,9 +142,9 @@ classes:
           - name: timeout
             type: float
             required: false
-            default: TMUX_TIMEOUT_SEC
+            default: None
             passing: keyword
-            description: 待つ上限の秒数。既定は実装（『[sessions.py](id:MOD-531-4)』の `TMUX_TIMEOUT_SEC`）が決める
+            description: 待つ上限の秒数。既定は実装（『[sessions.py](id:MOD-531-4)』の `tmux.command` の上限）が決める
         returns:
           type: tuple[int, str]
           description: 終了コードと標準出力
@@ -301,9 +301,6 @@ classes:
       - name: repository_path
         type: str | None
         description: mindstella のリポジトリの作業ツリーのパス（`~` を展開しない）。無ければ `None`
-      - name: git_timeout_sec
-        type: float
-        description: CLAUDE.md の Git の判定の上限の秒数
     methods:
       - name: query_url
         title: 問い合わせの URL
@@ -438,10 +435,6 @@ classes:
         type: ResponseTracker
         access: public
         description: 応答の途中の判定（『[response_state.py](id:MOD-1086-2)』）
-      - name: paste_timeout
-        type: float
-        access: public
-        description: 貼り付けの上限の秒数
     methods:
       - name: pane_lock
         title: ペインの入力の鍵

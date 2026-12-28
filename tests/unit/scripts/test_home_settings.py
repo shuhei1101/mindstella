@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 
 import home_settings
+import wait_limits
 from home_settings import HomeSettings, InvalidSettingsError
 
 
@@ -188,95 +190,65 @@ def test_load_home_settings_when_repository_path_invalid(content: str, tmp_path:
 
 
 @pytest.mark.parametrize(
-    ("content", "expected", "unknown"),
+    ("content", "name", "expected", "unknown"),
     [
-        pytest.param("", 5.0, [], id="missing"),
-        pytest.param("claude_input: {}\n", 5.0, [], id="empty"),
-        pytest.param("claude_input:\n  paste:\n    timeout_sec: 0.2\n", 0.2, [], id="minimum"),
-        pytest.param("claude_input:\n  paste:\n    timeout_sec: 20\n", 20.0, [], id="maximum"),
+        pytest.param("", "tmux.command", 10.0, [], id="missing"),
+        pytest.param("tmux:\n  command:\n    timeout_sec: 20\n", "tmux.command", 20.0, [], id="specified"),
         pytest.param(
-            "claude_input:\n  paste:\n    timeout_sec: 3\n    foo: 1\n",
-            3.0,
+            "claude_input:\n  paste:\n    timeout_sec: 20\n    foo: 1\n",
+            "claude_input.paste",
+            20.0,
             ["claude_input.paste.foo"],
             id="unknown_key",
         ),
     ],
 )
-def test_load_home_settings_paste_timeout(
+def test_load_home_settings_waits(
     content: str,
+    name: str,
     expected: float,
     unknown: list[str],
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """貼り付けの上限を読み込む（正常系）。"""
+    """待ちの上限を入れ子のキーから読み込む（正常系）。"""
     # 実行
     result = home_settings.load_home_settings(_settings_file(tmp_path, content))
     # 検証
-    assert result.paste_timeout_sec == expected
+    assert result.waits[name] == expected
+    assert result.waits.keys() == wait_limits.DEFAULT_SEC.keys()
     assert [record.getMessage().split(": ")[-1] for record in caplog.records] == unknown
 
 
 @pytest.mark.parametrize(
-    "content",
+    ("content", "key"),
     [
-        pytest.param("claude_input:\n  paste:\n    timeout_sec: 0.1\n", id="too_small"),
-        pytest.param("claude_input:\n  paste:\n    timeout_sec: 20.1\n", id="too_large"),
-        pytest.param('claude_input:\n  paste:\n    timeout_sec: "5"\n', id="string"),
-        pytest.param("claude_input:\n  paste:\n    timeout_sec: true\n", id="bool"),
-        pytest.param("claude_input:\n  paste:\n    timeout_sec: .nan\n", id="nan"),
-        pytest.param("claude_input: 1\n", id="section_not_mapping"),
-        pytest.param("claude_input:\n  paste: 1\n", id="paste_not_mapping"),
+        pytest.param("tmux:\n  command:\n    timeout_sec: 9\n", "tmux.command.timeout_sec", id="too_small"),
+        pytest.param("tmux: 1\n", "tmux", id="section_not_mapping"),
+        pytest.param("claude_input:\n  stall:\n    timeout_sec: 59\n", "claude_input.stall.timeout_sec", id="nested"),
     ],
 )
-def test_load_home_settings_when_paste_timeout_invalid(content: str, tmp_path: Path) -> None:
-    """範囲の外と型の違う値は断る（異常系）。"""
+def test_load_home_settings_when_wait_invalid(content: str, key: str, tmp_path: Path) -> None:
+    """待ちの上限の誤りは、ファイルのパスを添えて断る（異常系）。"""
+    # 準備
+    path = _settings_file(tmp_path, content)
     # 実行・検証
-    with pytest.raises(InvalidSettingsError, match="claude_input"):
-        home_settings.load_home_settings(_settings_file(tmp_path, content))
+    with pytest.raises(InvalidSettingsError, match=f"{re.escape(str(path))}: {key}"):
+        home_settings.load_home_settings(path)
 
 
 @pytest.mark.parametrize(
-    ("content", "expected", "unknown"),
+    ("content", "expected"),
     [
-        pytest.param("", 5.0, [], id="missing"),
-        pytest.param("claude_md: {}\n", 5.0, [], id="empty"),
-        pytest.param("claude_md:\n  git:\n    timeout_sec: 2\n", 2.0, [], id="minimum"),
-        pytest.param("claude_md:\n  git:\n    timeout_sec: 60\n", 60.0, [], id="maximum"),
-        pytest.param(
-            "claude_md:\n  git:\n    timeout_sec: 3\n    foo: 1\n", 3.0, ["claude_md.git.foo"], id="unknown_key"
-        ),
+        pytest.param(None, 10.0, id="no_file"),
+        pytest.param("unread:\n  lock:\n    timeout_sec: 60\naccount: 1\n", 60.0, id="other_key_invalid"),
     ],
 )
-def test_load_home_settings_git_timeout(
-    content: str,
-    expected: float,
-    unknown: list[str],
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Git の判定の上限を読み込む（正常系）。"""
+def test_load_wait(content: str | None, expected: float, tmp_path: Path) -> None:
+    """指定した名前のみを読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "missing.yaml" if content is None else _settings_file(tmp_path, content)
     # 実行
-    result = home_settings.load_home_settings(_settings_file(tmp_path, content))
+    result = home_settings.load_wait(path, "unread.lock")
     # 検証
-    assert result.git_timeout_sec == expected
-    assert [record.getMessage().split(": ")[-1] for record in caplog.records] == unknown
-
-
-@pytest.mark.parametrize(
-    "content",
-    [
-        pytest.param("claude_md:\n  git:\n    timeout_sec: 1.9\n", id="too_small"),
-        pytest.param("claude_md:\n  git:\n    timeout_sec: 60.1\n", id="too_large"),
-        pytest.param('claude_md:\n  git:\n    timeout_sec: "5"\n', id="string"),
-        pytest.param("claude_md:\n  git:\n    timeout_sec: true\n", id="bool"),
-        pytest.param("claude_md:\n  git:\n    timeout_sec: .nan\n", id="nan"),
-        pytest.param("claude_md: 1\n", id="section_not_mapping"),
-        pytest.param("claude_md:\n  git: 1\n", id="git_not_mapping"),
-    ],
-)
-def test_load_home_settings_when_git_timeout_invalid(content: str, tmp_path: Path) -> None:
-    """範囲の外と型の違う値は断る（異常系）。"""
-    # 実行・検証
-    with pytest.raises(InvalidSettingsError, match="claude_md"):
-        home_settings.load_home_settings(_settings_file(tmp_path, content))
+    assert result["unread.lock"] == expected

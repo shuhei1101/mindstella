@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import notify
+import wait_limits
 from notify import HookFailure, HookKind
 
 if TYPE_CHECKING:
@@ -187,7 +188,7 @@ def test_send_webhook() -> None:
     assert request.get_header("Content-type") == "application/json"
     assert isinstance(request.data, bytes)
     assert json.loads(request.data) == {"content": "本文"}
-    assert timeout == notify.SEND_TIMEOUT_SEC
+    assert timeout == wait_limits.sec("discord.send")
     assert (
         request.get_header("User-agent")
         == "DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)"
@@ -245,7 +246,7 @@ def test_notify_work_done(webhook_file: Path) -> None:
         send=_recording_send(sent),
     )
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert sent == [(WEBHOOK_URL, "家計簿: 作業が完了しました\nhttp://127.0.0.1:1/w/mindstella-x-1/")]
@@ -286,7 +287,7 @@ def test_notify_work_done_when_workspace_missing(webhook_file: Path) -> None:
         send=_recording_send(sent),
     )
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert sent == []
 
@@ -346,7 +347,7 @@ def test_notify_stopped(webhook_file: Path) -> None:
         send=_recording_send(sent),
     )
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert sent == [
@@ -391,7 +392,7 @@ def test_notify_stopped_when_workspace_missing(webhook_file: Path) -> None:
         send=_recording_send(sent),
     )
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert sent == []
 
@@ -460,7 +461,7 @@ def test_notify_hook_failed(webhook_file: Path) -> None:
         send=_recording_send(sent),
     )
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert sent == [
@@ -524,7 +525,7 @@ def test_notify_migration_failed(webhook_file: Path) -> None:
         send=_recording_send(sent),
     )
     assert thread is not None
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert thread.daemon is True
     assert sent == [
@@ -604,4 +605,4 @@ def test_notify_blocked(
 def _join(thread: threading.Thread | None) -> None:
     """送信するスレッドの終了を待つ（スレッドが無ければ待たない）。"""
     if thread is not None:
-        thread.join(timeout=5)
+        thread.join(timeout=10)

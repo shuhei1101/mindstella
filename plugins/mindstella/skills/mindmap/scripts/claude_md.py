@@ -342,7 +342,7 @@ def with_git_tracked(
         remaining = deadline - clock()
         # 全体の上限を超えた: 残りのフォルダは呼ばない
         if remaining <= 0:
-            _warn_git_failed(folder, "全体の上限を超えました")
+            _warn_git_failed(folder, f"時間切れ: {timeout:g} 秒（設定のキー: claude_md.git.timeout_sec）")
             continue
         tracked.update(folder / name for name in _tracked_names(folder, group, timeout=remaining, run=run))
     return tuple(dataclasses.replace(file, git_tracked=file.real in tracked) for file in files)
@@ -358,7 +358,9 @@ def _tracked_names(
     try:
         completed = run(command, capture_output=True, check=False, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired) as error:
-        _warn_git_failed(folder, str(error))
+        # 時間切れの文は待った秒数を含むため、上限を変えるキーのみを添える
+        guide = "（設定のキー: claude_md.git.timeout_sec）" if isinstance(error, subprocess.TimeoutExpired) else ""
+        _warn_git_failed(folder, f"{error}{guide}")
         return []
     if completed.returncode != 0:
         reason = completed.stderr.decode("utf-8", "replace").strip()

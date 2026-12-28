@@ -42,6 +42,9 @@ status_codes:
     condition: 既に止まっていた（`stopped`）
   - code: '404'
     condition: ワークスペースか `session` が無い
+  - code: '502'
+    condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
+    notes: '`stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる。停止を受け付けず、状態は変えない'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -53,7 +56,7 @@ constraints:
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
-    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、10 秒以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
+    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届かないときは、ペインとプロセスが無くなったことで `stopped` にする
     notes: claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
     constraint: 『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる

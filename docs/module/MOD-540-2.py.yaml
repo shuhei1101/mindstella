@@ -553,7 +553,7 @@ functions:
       type: bool
       description: ペインとプロセスがあれば真
     process: |-
-      1. `pane`・`socket` が無い、または `tmux -S {socket} display-message -p -t {pane} '#{pane_pid}'` が失敗するか `PANE_CHECK_TIMEOUT_SEC` で終わらないか、出力が数字でなければ偽
+      1. `pane`・`socket` が無い、または `tmux -S {socket} display-message -p -t {pane} '#{pane_pid}'` が失敗するか `tmux.command` の上限で終わらないか、出力が数字でなければ偽
       2. `pid` のプロセスの起動時刻（『セッションの値の注入』の `process_started_at`）が `pid_started_at` と違えば偽。それ以外は真
     unit_tests:
       - name: test_session_alive
@@ -835,16 +835,4 @@ constants:
     usecase: 記録の追加と更新
     summary: 前回の中身のうち、用語集の照合に使用する種類の YAML（このほかに直下の `docs/` の `*.md`）
     value: '`frozenset({"docs.yaml", "terms.yaml"})`'
-  - name: GIT_TIMEOUT_SEC
-    title: git の呼び出しの上限
-    container: plugins/mindstella/skills/mindmap/scripts/change_detection.py
-    usecase: 書き込みを履歴に残す
-    summary: ワークスペースで git を 1 回呼び出す処理を打ち切るまでの秒数
-    value: '5.0'
-  - name: PANE_CHECK_TIMEOUT_SEC
-    title: ペインの確認の上限
-    container: plugins/mindstella/skills/mindmap/scripts/change_detection.py
-    usecase: 書き込みを履歴に残す
-    summary: '`session_alive` が tmux の `display-message` を打ち切るまでの秒数。貼り付けの上限とは別に持つ'
-    value: '5.0'
 visibility: internal

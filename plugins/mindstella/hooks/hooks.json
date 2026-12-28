@@ -5,15 +5,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${MINDSTELLA_VENV:-$HOME/.mindmap/venv}/bin/python\" \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/reset_unread.py\""
+            "_description": "作業フォルダのワークスペースの書き込みを未読へ戻す",
+            "command": "\"${MINDSTELLA_VENV:-$HOME/.mindmap/venv}/bin/python\" \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/reset_unread.py\"",
+            "timeout": 600
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/ensure_server.py\" --hook"
+            "_description": "常駐サーバーが落ちていれば起動する",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/ensure_server.py\" --hook",
+            "timeout": 600
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" session-start"
+            "_description": "起動を常駐サーバーへ送信し、再開の状況を注入する",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" session-start",
+            "timeout": 600
           }
         ]
       }
@@ -24,6 +30,7 @@
         "hooks": [
           {
             "type": "command",
+            "_description": "MCP のツールの引数に、呼び出したセッションの値を加える",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/inject_session.py\""
           }
         ]
@@ -34,6 +41,7 @@
         "hooks": [
           {
             "type": "command",
+            "_description": "終了を常駐サーバーへ送信する。timeout では延長されないため、上限は CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS で指定する",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" session-end"
           }
         ]
@@ -44,7 +52,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" prompt-submit"
+            "_description": "入力の確定を常駐サーバーへ送信する",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" prompt-submit",
+            "timeout": 600
           }
         ]
       }
@@ -54,7 +64,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" stop"
+            "_description": "応答の終了を常駐サーバーへ送信する",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" stop",
+            "timeout": 600
           }
         ]
       }
@@ -64,7 +76,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" stop-failure"
+            "_description": "応答の失敗を常駐サーバーへ送信する",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" stop-failure",
+            "timeout": 600
           }
         ]
       }
@@ -74,7 +88,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" interrupt"
+            "_description": "割り込みを常駐サーバーへ送信する",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/session_hook.py\" interrupt",
+            "timeout": 600
           }
         ]
       }

@@ -129,10 +129,6 @@ classes:
         type: ResponseTracker
         access: public
         description: 応答の途中の判定（『[response_state.py](id:MOD-1086-2)』）。停止・再起動・見回り・出来事の受け取りが同じものを参照する
-      - name: paste_timeout
-        type: float
-        access: public
-        description: 貼り付けの上限の秒数（ホームの設定の `claude_input.paste.timeout_sec`）
       - name: _positions
         type: dict[str, tuple[tuple[Send, ...], dict[Path, int]]]
         access: 内部 (_)
@@ -500,24 +496,12 @@ constants:
     usecase: コメントを選んで送信する
     summary: '`{count}` に件数を入れて貼る 1 行。`[mindstella]` は `session` が利用者の発言と見分けるマーカー'
     value: '"[mindstella] ユーザーからのコメントが {count} 件届きました。再読み込みしてください。"'
-  - name: ENTER_DEADLINE_SEC
-    title: 入力の確定の上限
-    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
-    usecase: コメントを選んで送信する
-    summary: '`send-keys Enter` を打ち切るまでの秒数（非機能要件『ClaudeCodeへの入力の確定の上限』）'
-    value: '5.0'
   - name: NOTICE_LINE
     title: 件数の行
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     usecase: コメントを選んで送信する
     summary: 空白を除いた件数の行（3 種類の文面。件数は問わない）に全体が一致する正規表現。`INPUT_TEMPLATE`・`MIXED_INPUT_TEMPLATE`・`CHOICE_INPUT_TEMPLATE` から作る
     value: re.Pattern[str]
-  - name: CONFIRM_DEADLINE_SEC
-    title: 入力を確かめる上限
-    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
-    usecase: コメントを選んで送信する
-    summary: tmux の 3 つのコマンドを終えてから、届いたかの確かめを打ち切るまでの秒数（非機能要件『ClaudeCodeへの入力を確かめる上限』）
-    value: '5.0'
   - name: DELIVERY_POLL_SEC
     title: 会話の記録を読む間隔
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
@@ -920,8 +904,8 @@ functions:
       4. 終了コードが 0 以外・`OSError`・`load-buffer` の `subprocess.TimeoutExpired` なら、残りを呼ばずに理由を返す。`paste-buffer` の `subprocess.TimeoutExpired` は、貼られた可能性があるため 5 へ進む
       5. `on_entering` を呼んでから、`press_enter` の結果を返す
       6. `load-buffer` を呼んだ後に `paste-buffer` が成功していなければ、返却する前にバッファを削除する（`_delete_buffer`）
-         - `paste-buffer` の時間切れの場合、`Enter` の送信の後に削除し、`Enter` と削除を合わせて `ENTER_DEADLINE_SEC` で打ち切る。残りが無ければ呼ばない
-         - `Enter` を送信しない失敗の場合、削除のみを `ENTER_DEADLINE_SEC` で打ち切る
+         - `paste-buffer` の時間切れの場合、`Enter` の送信の後に削除し、`Enter` と削除を合わせて `claude_input.enter` の上限で打ち切る。残りが無ければ呼ばない
+         - `Enter` を送信しない失敗の場合、削除のみを `claude_input.enter` の上限で打ち切る
     unit_tests:
       - name: test_paste_to_pane
         case: 正常
@@ -940,11 +924,11 @@ functions:
         summary: 貼った後に上限を過ぎても Enter を送信する
         condition: '`parametrize`: `paste-buffer` の後に `clock` が `deadline` を過ぎる / `paste-buffer` が `TimeoutExpired`'
         mock: '`run`・`clock`'
-        expected: '`None` を返却し、`send-keys` が `timeout=ENTER_DEADLINE_SEC` で 1 回呼ばれる。`delete-buffer` は、前者では呼ばれず、後者では `send-keys` の後に残りの秒数で 1 回呼ばれる'
+        expected: '`None` を返却し、`send-keys` が `timeout` に `claude_input.enter` の上限を指定して 1 回呼ばれる。`delete-buffer` は、前者では呼ばれず、後者では `send-keys` の後に残りの秒数で 1 回呼ばれる'
       - name: test_paste_to_pane_when_delete_failed
         case: 正常
         summary: バッファの削除の失敗は結果を変えない
-        condition: '`paste-buffer` が `TimeoutExpired`。`parametrize`: `delete-buffer` が終了コード 1 / `TimeoutExpired` / `OSError` / `Enter` の送信で `ENTER_DEADLINE_SEC` を使い切る'
+        condition: '`paste-buffer` が `TimeoutExpired`。`parametrize`: `delete-buffer` が終了コード 1 / `TimeoutExpired` / `OSError` / `Enter` の送信で `claude_input.enter` の上限を使い切る'
         mock: '`run`・`clock`'
         expected: どれも `None`。警告の記録が 1 件で、最後は `delete-buffer` が呼ばれない
       - name: test_paste_to_pane_when_concurrent
@@ -959,7 +943,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     usecase: コメントを選んで送信する
     scope: public
-    summary: ペインへ `Enter` を送信する。`ENTER_DEADLINE_SEC` で打ち切り、失敗の理由を返却する
+    summary: ペインへ `Enter` を送信する。`claude_input.enter` の上限で打ち切り、失敗の理由を返却する
     side_effects: ペインへキーを送信する
     args:
       - name: target
@@ -973,12 +957,6 @@ functions:
         default: subprocess.run
         passing: injected
         description: コマンドを呼ぶ関数
-      - name: timeout
-        type: float
-        required: false
-        default: ENTER_DEADLINE_SEC
-        passing: keyword
-        description: 待つ上限の秒数
     returns:
       type: str | None
       description: 成功なら `None`、失敗なら理由。時間内に終わらない場合は `TIMEOUT_REASON`（送信された可能性がある）
@@ -1129,11 +1107,6 @@ functions:
         required: true
         passing: keyword
         description: 送信先のペインの入力の鍵（`target` が `None` なら `None`）
-      - name: paste_timeout
-        type: float
-        required: true
-        passing: keyword
-        description: 貼り付けの上限の秒数
       - name: accepts_notice
         type: bool
         required: false
@@ -1188,7 +1161,7 @@ functions:
     process: |-
       1. `target` が `None` なら `ended` を返却する（`ps`・tmux を呼ばない）
          - `[INFO]` 宛先のセッションが無いか tmux の外のため Claude Code へ入力しない
-      2. `pane_lock` を取り、以降を鍵の中で行う。`plan` を呼び、`None` なら `skipped` を返却する。`deadline` を `clock() + paste_timeout` にする
+      2. `pane_lock` を取り、以降を鍵の中で行う。`plan` を呼び、`None` なら `skipped` を返却する。`deadline` を `clock()` + `claude_input.paste` の上限にする
       3. 宛先が生きているかを確かめる（`is_session_alive`）
          - 時間切れの場合は `failed`、ほかの理由の場合は `ended` を返却する
            - `[WARNING]` 宛先のセッションが終わったか確認できないため Claude Code へ入力しない（理由）
@@ -1202,9 +1175,9 @@ functions:
          - どちらも、`Enter` を送信する直前に `on_entering` を呼ぶ
          - 理由が返った場合、`failed` を返却する。`on_entering` を呼んだ後で、理由が `TIMEOUT_REASON` でなければ、`on_enter_failed` を呼ぶ
            - `[WARNING]` Claude Code へ入力できない（理由）
-      8. `CONFIRM_DEADLINE_SEC` まで、`transcript_dirs` を再取得して `find_delivery` を呼び、真なら `delivered` を返却し、偽なら `min(DELIVERY_POLL_SEC, 残り)` 待って再読み込みする。`text` には、貼った場合は件数の行、確定のみの場合は件数を除いた共通の部分を指定する。待った秒の合計も `CONFIRM_DEADLINE_SEC` を超えない
+      8. `claude_input.confirm` の上限まで、`transcript_dirs` を再取得して `find_delivery` を呼び、真なら `delivered` を返却し、偽なら `min(DELIVERY_POLL_SEC, 残り)` 待って再読み込みする。`text` には、貼った場合は件数の行、確定のみの場合は件数を除いた共通の部分を指定する。待った秒の合計も `claude_input.confirm` の上限を超えない
       9. `unconfirmed` を返却する
-          - `[WARNING]` Claude Code の会話の記録に入力が入らない（`CONFIRM_DEADLINE_SEC` 秒）
+          - `[WARNING]` Claude Code の会話の記録に入力が入らない（`claude_input.confirm` の上限の秒数）
     unit_tests:
       - name: test_enter_to_claude
         case: 正常
@@ -1241,13 +1214,13 @@ functions:
         summary: 上限までに入らなければ偽
         condition: '`proc_dir` は無いフォルダ。`run` が生きている宛先の値と空の入力欄の画面を返し、tmux の 3 つのコマンドに終了コード 0 を返し、会話の記録に何も追記しない。`clock` は `sleep` の分だけ進む'
         mock: '`run`・`clock`・`sleep`'
-        expected: '`unconfirmed` を返却し、`sleep` に渡した秒の合計が `CONFIRM_DEADLINE_SEC` を超えない。`WARNING` の記録がある'
+        expected: '`unconfirmed` を返却し、`sleep` に渡した秒の合計が `claude_input.confirm` の上限を超えない。`WARNING` の記録がある'
       - name: test_enter_to_claude_when_paste_slow
         case: 正常
         summary: 確かめの上限は貼り終えてから数える
         condition: '`proc_dir` は無いフォルダ。`run` が生きている宛先の値と空の入力欄の画面を返し、tmux の 3 つのコマンドに終了コード 0 を返すたびに `clock` を 0.1 秒進め、会話の記録に何も追記しない。`clock` は `sleep` の分だけ進む'
         mock: '`run`・`clock`・`sleep`'
-        expected: '`unconfirmed` を返却し、`sleep` に渡した秒の合計が `CONFIRM_DEADLINE_SEC` と等しい（`math.isclose`）'
+        expected: '`unconfirmed` を返却し、`sleep` に渡した秒の合計が `claude_input.confirm` の上限と等しい（`math.isclose`）'
       - name: test_enter_to_claude_when_concurrent
         case: 正常
         summary: 同時の入力を重ねない
@@ -1453,7 +1426,7 @@ notes:
     | `read_screen`（画面の参照） | 画面・screen・capture-pane・PANE_STATE_FORMAT | 『[mcp_reconnect.py](id:MOD-1065-2)』の `_read_screen` | 別に新規作成する（2 か所目）。書式と読み込みは『[claude_screen.py](id:MOD-1065-1)』を共に使用し、違うのは tmux の呼び出しと失敗の返却方法（`ApiError` か理由の文字列）のみ |
     | `classify_input`（入力欄の分類） | 入力欄・書きかけ・typed・draft・prepare | 『[mcp_reconnect.py](id:MOD-1065-2)』の `_prepare_screen` | 別に新規作成する。再接続は管理画面を閉じ、残った通知を区別しない |
     | `press_enter`（入力の確定） | Enter・send-keys・確定 | このファイルの `paste_to_pane` の 3 つ目のコマンド | 既存を広げる。`paste_to_pane` から分け、残った通知の確定にも使用する |
-    | `ENTER_DEADLINE_SEC`（入力の確定の上限） | DEADLINE・TIMEOUT・上限 | このファイルの `CONFIRM_DEADLINE_SEC`・`PASTE_DEADLINE_SEC` | 別に新規作成する。`PASTE_DEADLINE_SEC` は削除し、ホームの設定の値に置き換える |
+    | `claude_input.enter` の上限（入力の確定の上限） | DEADLINE・TIMEOUT・上限 | このファイルの `claude_input.confirm` の上限・`PASTE_DEADLINE_SEC` | 別に新規作成する。`PASTE_DEADLINE_SEC` は削除し、ホームの設定の値に置き換える |
     | `find_notice_prompt_id`・`resolve_prompt_id` | promptId・prompt_id・応答の ID | このファイルの `find_delivery`・`read_appended` | 別に新規作成する。`read_appended` と `message_text` を使用する |
     | `default_socket`（既定の tmux のソケット） | socket・ソケット・TMUX_TMPDIR | このファイルの `_default_socket` | 既存を使用する。『[sessions.py](id:MOD-531-4)』の `check_response` から呼ぶため、名前から `_` を除いて公開する |
     | `retry`・`_enter_recorded` | 入力・enter・やり直し | このファイルの `InputTargets.enter` | 既存を広げる。記録しながら入力する部分を `_enter_recorded` に分け、`enter` と `retry` が使用する |

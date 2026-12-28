@@ -878,9 +878,6 @@ mismatches:
     name: id_number
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/launch.py
-    name: READY_TIMEOUT_SEC
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/launch.py
     name: Request
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/locations.py
@@ -951,9 +948,6 @@ mismatches:
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
     name: CRASH_WATCH_INTERVAL_ENV
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
-    name: TMUX_TIMEOUT_SEC
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
     name: TRUST_KEYS
