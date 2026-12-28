@@ -410,11 +410,11 @@ requirements:
     name: 再起動で exec の終了を待つ上限
     english_name: restart_exec_exit_timeout
     category: 性能
-    external_constraint: claude-balancer の `exec` が子プロセスの終了後に行う会話の監視の停止（10 秒まで）・利用上限の到達の通知（180 秒まで）・認証切れの通知（60 秒まで）・返却（60 秒まで）の待ち（claude-balancer の IF-275-21）
+    external_constraint: claude-balancer の `exec` が子プロセスの終了後に行う会話の監視の停止（10 秒まで）・利用上限の到達の通知（180 秒まで）・認証切れの通知（30 秒まで）・返却（30 秒まで）の待ち（claude-balancer の IF-275-21）
     source_kind: 外部ライブラリの制限
     value: '120'
     unit: 秒（再起動でペインに `/exit` を貼ってから、`claude-balancer exec` が終わって tmux のセッションが閉じるまで）
-    rationale: '平常の終了は数秒で、上限まで待つのは `exec` か claude-balancer が応答しない場合のみのため、内側の上限を合計せずに決める。合計（`/exit` の待ち 30 秒・監視の停止 10 秒・利用上限の通知 180 秒・返却 60 秒の 280 秒）に余裕を加えた 420 秒は、再起動を待つ利用者にとって長すぎる。途中で閉じても、貸与は claude-balancer の回収で戻り、利用上限の到達は claude-balancer の定期の取り込みで検出される。変更前の 75 秒では、常駐サーバーの記録に残る 18 回の再起動のうち 1 回が上限を過ぎた。`/exit` の待ちを設定で延ばした場合は、『設定: サーバー』の補足「入れ子の待ち」のとおり計算し直す'
+    rationale: '平常の終了は数秒で、上限まで待つのは `exec` か claude-balancer が応答しない場合のみのため、内側の上限を合計せずに決める。合計（`/exit` の待ち 30 秒・監視の停止 10 秒・利用上限の通知 180 秒・返却 30 秒の 250 秒）に余裕を加えた 375 秒は、再起動を待つ利用者にとって長すぎる。途中で閉じても、貸与は claude-balancer の回収で戻り、利用上限の到達は claude-balancer の定期の取り込みで検出される。変更前の 75 秒では、常駐サーバーの記録に残る 18 回の再起動のうち 1 回が上限を過ぎた。`/exit` の待ちを設定で延ばした場合は、『設定: サーバー』の補足「入れ子の待ち」のとおり計算し直す'
     measurement: release ブランチで、利用上限の契機の再起動を結合テストで流し、`/exit` から tmux のセッションが閉じるまでの時間を測る。常駐サーバーの記録で、上限を過ぎた再起動が 5% を超えたら見直す
     overflow: 上限を過ぎたら `kill-session` で閉じ、常駐サーバーのログに 1 行記録してから起動する。claude-balancer の通知か返却が済んでいないことがあるが、貸与は claude-balancer の回収で戻る
     breakdown:
