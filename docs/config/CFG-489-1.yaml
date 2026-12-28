@@ -806,7 +806,7 @@ settings:
     type: float
     required: false
     default: 非機能要件『配信のフックの終わりを待つ上限』の値
-    description: 起動時のフックと確認用のフックの 1 回の終了を待つ上限の秒数
+    description: 配信のフックの終了を待つ上限の秒数。起動時のフックと確認用のフックは 1 回ごと、終了時のフックは全ての分をまとめて待つ
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
