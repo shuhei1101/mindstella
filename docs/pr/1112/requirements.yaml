@@ -1,0 +1,53 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: changed
+    detail: 停止の処理が終わる前に作成・再起動・停止・クローズを依頼した場合の結果と、停止の完了を確認できる時点を追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: 再起動の途中に作成・停止・クローズを依頼しても、再起動とセッションの記録に影響しないことを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 停止の完了を確認した後の作成が、前の会話を引き継いで成功する。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 止めた後に立ち上げる流れが、同じ作成の処理を使用する。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: run_only
+    detail: 停止・再起動の結果の通知の条件と件数は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: run_only
+    detail: 設定の書き換えの後の再起動の手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-601-1.yaml
+    impact: run_only
+    detail: 停止とクローズの後の再オープンと削除の手順と結果は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 停止・再起動の処理中にほかの操作を重ねる流れを扱わず、変更しない
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: セッションの作成・停止・再起動とワークスペースのクローズの結果に、停止・再起動の処理中に依頼した場合の扱いを記載する
+    status: todo
+scope_out:
+  - item: 設計書に残る「無操作の上限」での停止の記載の削除
+    reason: 同じ MOD-531-4 を変更するが、競合と無関係な記載の整理で、要望に含まれない
+    plan: '#596'
+  - item: この修正の前に、停止の処理で削除されたセッションの記録の復旧
+    reason: 削除された session.json に会話の ID が残っておらず、対象のワークスペースと会話を特定できないため対応しない
+    plan: none
