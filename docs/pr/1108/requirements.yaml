@@ -152,3 +152,6 @@ scope_out:
   - item: aituber が MindStella の API の応答と完了を待つ上限の延長
     reason: 変更対象が別のリポジトリの設定のため。必要な値を shuhei1101/aituber#902 へ連絡し、同 Issue の点検で対応する
     plan: shuhei1101/aituber#902
+  - item: 停止済み・落ちたセッションがあるワークスペースで、セッションの作成に失敗すると session.json が削除され、前の会話を引き継げない事象
+    reason: IF-531-2 の「session.json を作る前に戻す」に合わない。base ブランチにもある事象で、タイムアウトの点検の要望に含まれないため対応しない
+    plan: '#1109'
