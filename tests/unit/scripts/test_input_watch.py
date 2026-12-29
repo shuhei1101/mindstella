@@ -662,7 +662,8 @@ def test_clear(
 ) -> None:
     """通知済みの場合だけ書き込む（正常系）。"""
     # 準備
-    watch.write_record(_record(notified=notified))
+    record = _record(notified=notified)
+    watch.write_record(replace(record, last_input=replace(record.last_input, delivered=False)))
     watch.at((0.0, seen))
     update = input_records.update_input_record
     written: list[object] = []
