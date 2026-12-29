@@ -1065,7 +1065,6 @@ def test_normal_when_previous_notice_remains(
             "prompt_id": "p1",
         },
         "last_interrupt": interrupt,
-        "not_taken": {"count": 0},
         "notifications": [],
     }
     _input_watch(session_world, claude).write_text(json.dumps(record), encoding="utf-8")

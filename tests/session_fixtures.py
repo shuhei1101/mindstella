@@ -87,6 +87,9 @@ def send(event, **extra):
     body.update(extra)
     subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, check=False)
 
+def stop(tasks=()):
+    send("stop", background_tasks=list(tasks), session_crons=[], stop_hook_active=False)
+
 def note(name):
     # 書き込みの途中の空のファイルを参照させないよう、別の名前で書き込んでから置き換える
     waiting = os.path.join(record, "writing-%s-%d" % (name, pid))
@@ -112,7 +115,11 @@ def respond():
         return
     time.sleep(seconds[0])
     note("stop")
-    send("stop")
+    # 応答を終えた後も、バックグラウンドタスクが動き続ける
+    if mode.startswith("responding_background"):
+        stop([{{"id": "T1", "type": "shell", "status": "running", "description": "テストを実行する"}}])
+    else:
+        stop()
     # 応答を終えた直後に SessionEnd を送らずにプロセスが無くなる
     if mode.startswith("responding_then_exit"):
         os._exit(0)
@@ -138,7 +145,7 @@ for line in sys.stdin:
     elif mode != "no_hook":
         # 入力にすぐ応答し終える
         send("prompt-submit")
-        send("stop")
+        stop()
         note("answered")
 """
 
@@ -566,6 +573,7 @@ class SessionWorld:
         normal・no_hook・exit:{N}・exit_without_end は、入力にすぐ応答し終える（no_hook はフックを叩かない）。
         responding・responding:{秒}・responding_then_exit:{秒} は、最初の入力から応答の途中になり、秒があればその後に終える。
         responding_late:{秒}:{秒} は、最初の入力から 1 つ目の秒の後に応答を始め、2 つ目の秒の後に終える。
+        responding_background:{秒} は、responding:{秒} と同じで、バックグラウンドタスク 1 件を残して終える。
         exit_late:{秒} は、`/exit` を受けて SessionEnd のフックを叩いた後も、秒の間プロセスを残す。
         restart_late:{秒} は、2 回目からの起動で SessionStart のフックを叩くのを秒だけ遅らせる。
         """

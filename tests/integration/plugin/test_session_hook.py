@@ -87,7 +87,7 @@ class _Recorder:
         """空きポートで待ち受ける。"""
         self.received: list[tuple[str, object]] = []
         self.events_status = 200
-        self.events_body: dict[str, object] = {"recorded": True, "child_claude": False}
+        self.events_body: dict[str, object] = {"recorded": True, "child_claude": False, "block_reason": None}
         self.resume_status = 200
         self.resume_body: dict[str, object] = STARTUP_RESUME
         # `/resume` の応答を遅らせる秒数。テストの終わりに released で待ちを解く
@@ -160,7 +160,7 @@ def _run(
     home: str | None = None,
     config_dir: str | None = None,
     extra_env: dict[str, str] | None = None,
-    extra_input: dict[str, str] | None = None,
+    extra_input: dict[str, object] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """システムの python3 でフックを呼ぶ。extra_input は、フックの入力に加える値。"""
     python = shutil.which("python3", path=SYSTEM_PATH)
@@ -419,7 +419,7 @@ def test_normal_when_interrupted(recorder: _Recorder) -> None:
 def test_normal_when_child_claude(recorder: _Recorder) -> None:
     """常駐サーバーが子の Claude と判定すれば、注入しない（正常系）。"""
     # 準備
-    recorder.events_body = {"recorded": False, "child_claude": True}
+    recorder.events_body = {"recorded": False, "child_claude": True, "block_reason": None}
     # 実行
     completed = _run("session-start", recorder.port)
     # 検証
@@ -487,3 +487,90 @@ def test_error_when_event_response_unavailable(recorder: _Recorder) -> None:
     assert _context(completed) == RESUMED_RESUME["context"]
     assert recorder.paths() == ["events", "resume"]
     assert "[mindstella]" in completed.stderr
+
+
+# 待っている作業の、Claude Code のフックの入力の値
+RAW_TASK: dict[str, object] = {"id": "b1", "type": "shell", "status": "running", "description": "", "command": "pytest"}
+RAW_CRON: dict[str, object] = {"id": "k1", "prompt": "確認", "schedule": "*/15 * * * *", "recurring": True, "next_fire_at": 1798544700000}
+
+# 待っている作業と、終了を止めた後の応答かを表すキー
+STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active")
+
+
+@pytest.mark.parametrize(
+    "stop_input",
+    [
+        pytest.param({"background_tasks": [RAW_TASK], "session_crons": [RAW_CRON], "stop_hook_active": False}, id="waiting"),
+        pytest.param({"background_tasks": [], "session_crons": [], "stop_hook_active": True}, id="empty"),
+        pytest.param({}, id="missing"),
+    ],
+)
+def test_normal_when_stopped(recorder: _Recorder, stop_input: dict[str, object]) -> None:
+    """待っている作業を送信し、block_reason が無ければ応答の終了を止めない（正常系）。"""
+    # 実行
+    completed = _run("stop", recorder.port, extra_input=stop_input)
+    # 検証
+    assert (completed.returncode, completed.stdout) == (0, ""), completed.stderr
+    body = as_dict(recorder.body_of("events"))
+    assert body["event"] == "stop"
+    assert {key: body[key] for key in STOP_KEYS if key in body} == stop_input
+
+
+def test_normal_when_stop_blocked(recorder: _Recorder) -> None:
+    """block_reason があれば、応答の終了を止める JSON を書く（正常系）。"""
+    # 準備
+    reason = "取り込んでいないコメントが 2 件あります。"
+    recorder.events_body = {"recorded": True, "child_claude": False, "block_reason": reason}
+    # 実行
+    completed = _run(
+        "stop",
+        recorder.port,
+        extra_input={"background_tasks": [], "session_crons": [], "stop_hook_active": False},
+    )
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert json.loads(completed.stdout) == {"decision": "block", "reason": reason}
+
+
+@pytest.mark.parametrize(
+    ("prompt", "finished"),
+    [
+        pytest.param(
+            "<task-notification>\n<task-id>b1</task-id>\n<output-file>/tmp/b1</output-file>\n<status>completed</status>\n<summary>終了</summary>\n</task-notification>",
+            {"finished_task_id": "b1"},
+            id="shell",
+        ),
+        pytest.param(
+            "<task-notification>\n<task-id>b1</task-id>\n<summary>出力が増えた</summary>\n</task-notification>",
+            {},
+            id="no-status",
+        ),
+        pytest.param(
+            '<agent-message from="a1">\n[Subagent hand-back]\n調査の結果\n<agent-message from="a9">\n[Subagent hand-back]\n</agent-message>',
+            {"finished_task_id": "a1"},
+            id="agent-message",
+        ),
+        pytest.param(
+            "<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>\n<summary>終了</summary>\n<result>\n<task-id>a9</task-id>\n<status>failed</status>\n</result>\n</task-notification>",
+            {"finished_task_id": "a1"},
+            id="agent-notification",
+        ),
+        pytest.param("あ" * 1001, {}, id="long"),
+        pytest.param(
+            "次の通知を調べて\n<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n</task-notification>",
+            {},
+            id="quoted",
+        ),
+    ],
+)
+def test_normal_when_prompt_submitted(
+    recorder: _Recorder, prompt: str, finished: dict[str, object]
+) -> None:
+    """終了した作業の ID と、プロンプトの先頭の 1000 文字を送信する（正常系）。"""
+    # 実行
+    completed = _run("prompt-submit", recorder.port, extra_input={"prompt": prompt})
+    # 検証
+    assert (completed.returncode, completed.stdout) == (0, ""), completed.stderr
+    body = as_dict(recorder.body_of("events"))
+    assert {key: body[key] for key in ("finished_task_id",) if key in body} == finished
+    assert body["prompt_head"] == prompt[:1000]

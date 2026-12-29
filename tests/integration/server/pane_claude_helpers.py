@@ -58,8 +58,17 @@ def note(kind, text=""):
 def send(event, **extra):
     body = {{"session_id": "c-%d" % pid}}
     body.update(extra)
-    completed = subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, stderr=subprocess.PIPE, check=False)
-    return completed.stderr
+    completed = subprocess.run([sys.executable, hook, event], input=json.dumps(body), text=True, capture_output=True, check=False)
+    return completed
+
+
+def stop():
+    # 待っている作業の無い応答の終わり。終了を止められたら、続きの応答を終える
+    waiting = {{"background_tasks": [], "session_crons": []}}
+    first = send("stop", stop_hook_active=False, **waiting)
+    if not first.stdout.strip():
+        return first.stderr
+    return first.stderr + send("stop", stop_hook_active=True, **waiting).stderr
 
 
 def append(row):
@@ -168,7 +177,11 @@ while True:
         with open(base + ".hook", encoding="utf-8") as stream:
             wanted = json.load(stream)
         os.remove(base + ".hook")
-        write(base + ".hooked", json.dumps(send(wanted["event"], **wanted["extra"])))
+        if wanted["event"] == "stop" and not wanted["extra"]:
+            errors = stop()
+        else:
+            errors = send(wanted["event"], **wanted["extra"]).stderr
+        write(base + ".hooked", json.dumps(errors))
     # 結果を出す時刻になった: 応答の途中は通知に、途中でなければ会話の記録に出す
     if due is not None and time.monotonic() >= due:
         due, width = None, 0
@@ -179,7 +192,7 @@ while True:
     # 応答を終える時刻になった
     if stop_due is not None and time.monotonic() >= stop_due:
         stop_due, width = None, 0
-        send("stop")
+        stop()
         note("stop")
     if width != os.get_terminal_size(0).columns:
         width = draw(screen)
@@ -280,9 +293,10 @@ class PaneClaude:
         """応答を終えた時刻（巻き戻らない時計の秒）を、終えた順に返却する。"""
         return [at for kind, _text, at in self._events() if kind == "stop"]
 
-    def send_hook(self, event: str, **extra: str) -> None:
+    def send_hook(self, event: str, **extra: object) -> None:
         """偽の Claude Code から、MindStella のセッションのフックを叩く（戻った時点で、常駐サーバーが記録し終えている）。
 
+        `stop` の extra を省くと、待っている作業の無い応答の終わりにし、終了を止められたら続きの応答も終える。
         テストのプロセスから叩くと、テストを実行した Claude Code の PID を送信し、子の Claude と判定されることがある。
         """
         request, result = self._path("hook"), self._path("hooked")

@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from json_values import as_dict
 from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 from workspace_fixtures import McpServer, free_port
+
+from .response_helpers import CRON, STOP, TASK, replace_json, response_file, response_record
 
 # 見回る間隔を上書きする環境変数とテストの値（秒）
 USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
@@ -134,3 +138,34 @@ def test_normal_when_balancer_unreachable(session_world: SessionWorld) -> None:
     assert _status(world, workspace_id) == "running"
     status, _body = world.api("GET", f"/workspaces/{workspace_id}/sessions")
     assert status == 200
+
+
+@pytest.mark.parametrize(
+    ("tasks", "crons"),
+    [pytest.param((TASK,), (), id="task"), pytest.param((), (CRON,), id="cron")],
+)
+def test_normal_when_background_waiting(
+    session_world: SessionWorld,
+    balancer_api: FakeBalancerApi,
+    tasks: tuple[dict[str, object], ...],
+    crons: tuple[dict[str, object], ...],
+) -> None:
+    """待っている作業がある間は再起動せず、無くなった後の見回りで再起動する（正常系）。"""
+    # 準備（待っている作業を書き込み終えるまで、アカウント A をしきい値の下にする）
+    world = session_world
+    world.set_balancer_accounts("A", "B")
+    balancer_api.accounts = _accounts(None, None)
+    _start(world, balancer_api.url)
+    workspace_id = _running(world)
+    session_file = world.session_file(workspace_id)
+    session_id = str(as_dict(world.read_session(workspace_id))["session"])
+    replace_json(response_file(session_file), response_record(session_id, STOP, tasks=tasks, crons=crons))
+    balancer_api.accounts = _accounts("five_hour_over_threshold", None)
+    # 実行
+    time.sleep(USAGE_WATCH_INTERVAL_SEC * NO_RESTART_ROUNDS)
+    during = world.noted("exit")
+    replace_json(response_file(session_file), response_record(session_id, STOP))
+    exited = wait_until(lambda: world.noted("exit"), timeout=RESTARTED_WAIT_SEC)
+    # 検証
+    assert during == {}
+    assert len(exited) == 1

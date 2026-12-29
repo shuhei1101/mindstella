@@ -21,6 +21,7 @@ from .pane_claude_helpers import (
     install_screen_claude,
     start_answering_claude,
 )
+from .response_helpers import STOP, TASK, replace_json, response_file, response_record
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
 if TYPE_CHECKING:
@@ -95,6 +96,8 @@ def test_normal(session_world: SessionWorld) -> None:
     world = session_world
     world.start()
     workspace_id, session_id = _running(world)
+    response = response_file(world.session_file(workspace_id))
+    replace_json(response, response_record(session_id, STOP, tasks=(TASK,)))
     # 実行
     status, body = world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
     accepted = world.read_session(workspace_id)
@@ -104,6 +107,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert accepted["close_pending"] is True
     wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)
     wait_until(lambda: workspace_id not in world.sessions(), timeout=STOPPED_WAIT_SEC)
+    assert response.exists() is False
 
 
 def test_normal_when_waiting_last_write(session_world: SessionWorld) -> None:
@@ -289,7 +293,7 @@ def test_normal_when_child_claude_ended_before_response(
     before_response = world.read_session(workspace_id)
     exited = wait_until(lambda: [at for text, at in claude.entered() if text == "/exit"])
     # 検証
-    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert ignored == (200, {"recorded": False, "child_claude": True, "block_reason": None})
     assert accepted == 202
     assert before_response is not None
     assert before_response["responding"] is False
@@ -311,7 +315,7 @@ def test_normal_when_child_claude_started_while_idle(
     )
     status, _body = world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
     # 検証
-    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert ignored == (200, {"recorded": False, "child_claude": True, "block_reason": None})
     assert status == 202
     wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -306,6 +307,36 @@ def test_normal_when_usage_over_threshold(
     second = world.balancer_calls()[1]
     assert "--resume" in second
     assert "--account" not in second
+
+
+def test_normal_when_background_waiting_after_response(
+    session_world: SessionWorld, balancer_api: FakeBalancerApi, webhook: FakeWebhook
+) -> None:
+    """応答の終わりを待つ間に待っている作業ができれば、再起動を取りやめる（正常系）。"""
+    # 準備（応答の途中で、バックグラウンドタスク 1 件を残して応答を終える）
+    world = session_world
+    world.set_claude_mode("responding_background:4")
+    world.set_balancer_accounts("A", "B")
+    balancer_api.accounts = [
+        {"account": "A", "unavailableReason": "five_hour_over_threshold"},
+        {"account": "B", "unavailableReason": None},
+    ]
+    world.write_home_settings(f"claude_balancer:\n  url: {balancer_api.url}\n")
+    server = world.start(
+        {USAGE_WATCH_INTERVAL_ENV: str(USAGE_WATCH_INTERVAL_SEC), **_webhook_env(world, webhook)}
+    )
+    workspace_id, _session_id, _claude = _running(world)
+    # 実行（見回りが契機 usage_threshold で再起動を始め、応答の終わりを待つ）
+    wait_until(lambda: _session(world, workspace_id)["status"] == "restarting")
+    wait_until(lambda: "mindstella.session.restart_skipped" in server.stderr_text())
+    time.sleep(USAGE_WATCH_INTERVAL_SEC * 3)
+    # 検証
+    assert world.noted("stop") != {}
+    assert world.noted("exit") == {}
+    assert len(world.balancer_calls()) == 1
+    session = _session(world, workspace_id)
+    assert (session["status"], session["restart_reason"]) == ("running", None)
+    assert webhook.requests == []
 
 
 def test_normal_when_usage_over_threshold_before_response(

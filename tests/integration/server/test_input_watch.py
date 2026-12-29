@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from json_values import as_dict
+from json_values import as_dict, as_list
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import PORT_ENV, RECORD_DIR, write_yaml
 
@@ -20,6 +19,15 @@ from .pane_claude_helpers import (
     PaneView,
     install_screen_claude,
     start_answering_claude,
+)
+from .response_helpers import (
+    CRON,
+    INTERRUPT,
+    STOP,
+    TASK,
+    replace_json,
+    response_file,
+    response_record,
 )
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
@@ -54,8 +62,15 @@ LONG_START_TIMEOUT_SEC = 5.0
 # 到達を確認できないテストの、動いていないと判定するまでの秒数（到達を確認する上限の 10 秒より長くする）
 LONG_STALL_SEC = 11.0
 
-# 取り込まれない通知を入力する回数
-NOT_TAKEN_LIMIT = 3
+# 応答の始まりと終わりを、見回りの間隔より短い時間で起こすテストの、見回る間隔と、判定するまでの秒数
+SLOW_INTERVAL_SEC = 3.0
+SLOW_STALL_SEC = 4.0
+
+# 端末へ入力できない間に、貼り付けを試みる最小の回数
+MIN_RETRIES = 4
+
+# シェルの完了の通知
+TASK_NOTICE = "<task-notification>\n<task-id>T1</task-id>\n<status>completed</status>\n</task-notification>"
 
 # 案を送信した日時と、取り込んだ日時
 CHOSEN_AT = "2026-12-27T04:23:00+00:00"
@@ -110,6 +125,11 @@ class _Watched:
         """入力の状況のファイル。"""
         return self.world.session_file(self.claude.workspace_id).with_name("input-watch.json")
 
+    @property
+    def response_path(self) -> Path:
+        """応答の記録のファイル。"""
+        return response_file(self.world.session_file(self.claude.workspace_id))
+
     def record(self) -> dict[str, object]:
         """入力の状況を読み込む（置き換えの途中の中身は参照しない）。"""
         return as_dict(cast("object", json.loads(self.record_file.read_text(encoding="utf-8"))))
@@ -118,14 +138,13 @@ class _Watched:
         """session.json の値を書き換える（見回りが書き込みかけの中身を参照しないよう置き換える）。"""
         session = self.world.read_session(self.claude.workspace_id)
         assert session is not None
-        _replace_json(self.world.session_file(self.claude.workspace_id), {**session, **values})
+        replace_json(self.world.session_file(self.claude.workspace_id), {**session, **values})
 
     def write_record(
         self,
         *sends: str,
         prompt_id: str | None = None,
         interrupted: str | None = None,
-        count: int = 0,
         notified: tuple[str, ...] = (),
         claude_session_id: str | None = None,
     ) -> None:
@@ -142,10 +161,25 @@ class _Watched:
                 "prompt_id": prompt_id,
             },
             "last_interrupt": None if interrupted is None else {"prompt_id": interrupted},
-            "not_taken": {"count": count},
             "notifications": [{"reason": reason} for reason in notified],
         }
-        _replace_json(self.record_file, record)
+        replace_json(self.record_file, record)
+
+    def write_response(
+        self,
+        last_end: dict[str, object] | None,
+        *,
+        tasks: tuple[dict[str, object], ...] = (),
+        crons: tuple[dict[str, object], ...] = (),
+        session_id: str | None = None,
+    ) -> None:
+        """応答の記録を書き込む。session_id を省くと、今の MindStella のセッションの記録にする。"""
+        record = response_record(session_id or self.claude.session_id, last_end, tasks=tasks, crons=crons)
+        replace_json(self.response_path, record)
+
+    def reasons(self) -> list[object]:
+        """通知か表示をした理由。"""
+        return [as_dict(entry)["reason"] for entry in as_list(self.record()["notifications"])]
 
     def notices(self) -> list[str]:
         """確定した入力の文字列。"""
@@ -155,13 +189,6 @@ class _Watched:
         """確定した入力が count 件になるまで待って返却する。"""
         wait_until(lambda: len(self.notices()) >= count)
         return self.notices()
-
-
-def _replace_json(path: Path, value: dict[str, object]) -> None:
-    """一時ファイルに書き込んでから、JSON のファイルを置き換える。"""
-    waiting = path.with_name(f"{path.name}.writing")
-    waiting.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    os.replace(waiting, path)
 
 
 def _start(
@@ -332,14 +359,22 @@ def test_normal_when_end_hook_lost(
 
 
 @pytest.mark.parametrize(
-    "claude_session_id", [pytest.param(None, id="same"), pytest.param("c-old", id="changed")]
+    ("prompt_id", "interrupted", "claude_session_id", "last_end"),
+    [
+        pytest.param("p1", "p1", None, STOP, id="same"),
+        pytest.param("p1", "p1", "c-old", STOP, id="changed"),
+        pytest.param(None, None, None, INTERRUPT, id="last-end"),
+    ],
 )
 def test_normal_when_interrupted(
     session_world: SessionWorld,
     webhook: FakeWebhook,
     make_thread: MakeThread,
     write_threads: WriteThreads,
+    prompt_id: str | None,
+    interrupted: str | None,
     claude_session_id: str | None,
+    last_end: dict[str, object],
 ) -> None:
     """届いた通知の応答を利用者が止めた後は、会話の ID が変わっても、新規の送信まで入力しない（正常系）。"""
     # 準備（書き込み終えるまで、見回りの対象から外す）
@@ -347,8 +382,9 @@ def test_normal_when_interrupted(
     watched.update_session(close_pending=True)
     write_threads(watched.folder, make_thread("TH-1"))
     watched.write_record(
-        "TH-1-1", prompt_id="p1", interrupted="p1", claude_session_id=claude_session_id
+        "TH-1-1", prompt_id=prompt_id, interrupted=interrupted, claude_session_id=claude_session_id
     )
+    watched.write_response(last_end)
     watched.update_session(close_pending=False)
     # 実行
     time.sleep(QUIET_SEC)
@@ -358,6 +394,99 @@ def test_normal_when_interrupted(
     # 検証
     assert during == ([], [])
     assert after == [TWO_COMMENTS]
+
+
+@pytest.mark.parametrize(
+    ("tasks", "crons"),
+    [pytest.param((TASK,), (), id="task"), pytest.param((), (CRON,), id="cron")],
+)
+def test_normal_when_background_waiting(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    tasks: tuple[dict[str, object], ...],
+    crons: tuple[dict[str, object], ...],
+) -> None:
+    """待っている作業がある間は入力も通知もせず、新規の送信は入力する（正常系）。"""
+    # 準備
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.write_record("TH-1-1", prompt_id="p1")
+    watched.write_response(STOP, tasks=tasks, crons=crons)
+    watched.update_session(close_pending=False)
+    # 実行
+    time.sleep(QUIET_SEC)
+    during = (watched.claude.events(), list(webhook.requests), watched.reasons())
+    write_threads(watched.folder, make_thread("TH-1"), make_thread("TH-2"))
+    watched.wait_notices(1)
+    time.sleep(ANSWER_SEC / 2)
+    # 検証
+    assert during == ([], [], [])
+    assert watched.notices() == [TWO_COMMENTS]
+
+
+def test_normal_when_response_starts_after_stop(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    make_post: MakePost,
+    write_threads: WriteThreads,
+) -> None:
+    """待っている作業が空の終了の後でも、判定するまでの時間の内に応答が始まれば通知しない（正常系）。"""
+    # 準備
+    watched = _start(session_world, webhook, ANSWERING, MINDSTELLA_INPUT_STALL_TIMEOUT=SLOW_STALL_SEC)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.write_record("TH-1-1", prompt_id="p1")
+    watched.write_response(STOP)
+    watched.update_session(close_pending=False)
+    # 実行（完了の通知の応答を始め、判定するまでの時間を過ぎてから取り込む）
+    watched.claude.send_hook("prompt-submit", prompt=TASK_NOTICE, prompt_id="p2")
+    watched.claude.show(PaneView(working=True))
+    time.sleep(SLOW_STALL_SEC + 1.5)
+    write_threads(watched.folder, make_thread("TH-1", make_post("TH-1-1", read=True, taken=TAKEN_AT)))
+    wait_until(lambda: not watched.record_file.exists())
+    # 検証
+    assert watched.claude.events() == []
+    assert webhook.requests == []
+
+
+def test_normal_when_short_response_ends_after_wait(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """見回りが応答の途中を観測しなくても、応答の終了から測定し直し、直後には通知しない（正常系）。"""
+    # 準備（バックグラウンド待ちのまま、判定するまでの時間が過ぎている）
+    watched = _start(
+        session_world,
+        webhook,
+        ANSWERING,
+        MINDSTELLA_INPUT_WATCH_INTERVAL=SLOW_INTERVAL_SEC,
+        MINDSTELLA_INPUT_STALL_TIMEOUT=SLOW_STALL_SEC,
+    )
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.write_record("TH-1-1", prompt_id="p1")
+    watched.write_response(STOP, tasks=(TASK,))
+    watched.update_session(close_pending=False)
+    time.sleep(SLOW_STALL_SEC + SLOW_INTERVAL_SEC * 2)
+    before = list(webhook.requests)
+    # 実行（完了の通知の応答を、すぐに終える）
+    watched.claude.send_hook("prompt-submit", prompt=TASK_NOTICE, prompt_id="p2")
+    ended = time.monotonic()
+    watched.claude.send_hook("stop")
+    wait_until(lambda: webhook.requests)
+    elapsed = time.monotonic() - ended
+    time.sleep(SLOW_INTERVAL_SEC * 2)
+    # 検証
+    assert before == []
+    assert elapsed >= SLOW_STALL_SEC
+    assert _first_lines(webhook) == [BLOCKED_LINE.format(reason="コメントを取り込まずに応答を終えた")]
+    assert watched.claude.events() == []
 
 
 @pytest.mark.parametrize(
@@ -415,8 +544,19 @@ def test_error_when_draft_in_input(
     assert watched.record()["notifications"] == []
 
 
+def _wait_background(watched: _Watched) -> None:
+    """届いた通知の応答を終え、バックグラウンドタスク 1 件を待つ状態にする。"""
+    watched.write_record("TH-1-1", prompt_id="p1")
+    watched.write_response(STOP, tasks=(TASK,))
+
+
 @pytest.mark.parametrize(
-    "begin", [pytest.param(_nothing, id="idle"), pytest.param(_begin_response, id="responding")]
+    "begin",
+    [
+        pytest.param(_nothing, id="idle"),
+        pytest.param(_begin_response, id="responding"),
+        pytest.param(_wait_background, id="background"),
+    ],
 )
 def test_error_when_dialog_open(
     session_world: SessionWorld,
@@ -426,11 +566,13 @@ def test_error_when_dialog_open(
     begin: Callable[[_Watched], None],
 ) -> None:
     """応答の途中かによらず、選択を待つ画面へは入力せず、再起動をまたいで 1 件だけ通知する（異常系）。"""
-    # 準備
+    # 準備（書き込み終えるまで、見回りの対象から外す）
     watched = _start(session_world, webhook, PaneView(selection=True))
+    watched.update_session(close_pending=True)
     begin(watched)
-    # 実行
     write_threads(watched.folder, make_thread("TH-1"))
+    # 実行
+    watched.update_session(close_pending=False)
     wait_until(lambda: webhook.requests)
     watched.server.stop()
     session_world.start({**watched.env, PORT_ENV: str(session_world.port)})
@@ -440,28 +582,113 @@ def test_error_when_dialog_open(
     assert _first_lines(webhook) == [BLOCKED_LINE.format(reason="入力できない画面が開いている")]
 
 
-def test_error_when_not_taken(
+def test_error_when_reply_missing(
     session_world: SessionWorld,
     webhook: FakeWebhook,
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """上限の回数で停止して 1 件だけ通知し、新規の送信で再開する（異常系）。"""
+    """届いた通知は再入力せずに 1 件のみ通知し、新規の送信で再開する（異常系）。"""
     # 準備（通知に応答しても、スレッドを取り込まない）
     watched = _start(session_world, webhook, PaneView(answer="respond"))
     # 実行
     write_threads(watched.folder, make_thread("TH-1"))
     wait_until(lambda: webhook.requests)
     time.sleep(QUIET_SEC)
-    during = watched.notices()
+    during = (watched.notices(), watched.reasons())
     watched.claude.show(ANSWERING)
     write_threads(watched.folder, make_thread("TH-1"), make_thread("TH-2"))
-    after = watched.wait_notices(NOT_TAKEN_LIMIT + 1)
+    after = watched.wait_notices(2)
     # 検証
-    assert during == [ONE_COMMENT] * NOT_TAKEN_LIMIT
-    assert after == [*during, TWO_COMMENTS]
-    assert watched.record()["not_taken"] == {"count": 0}
-    assert _first_lines(webhook) == [BLOCKED_LINE.format(reason="入力してもコメントを取り込まない")]
+    assert during == ([ONE_COMMENT], ["reply_missing"])
+    assert after == [ONE_COMMENT, TWO_COMMENTS]
+    assert watched.reasons() == []
+    assert _first_lines(webhook) == [BLOCKED_LINE.format(reason="コメントを取り込まずに応答を終えた")]
+
+
+@pytest.mark.parametrize(
+    ("error", "tasks", "reason"),
+    [
+        pytest.param("authentication_failed", (), "認証に失敗した", id="authentication"),
+        pytest.param("server_error", (TASK,), "API のサーバーでエラーが発生した", id="background"),
+        pytest.param("new_error", (), "API のエラーで応答が停止した: new_error", id="unknown"),
+    ],
+)
+def test_error_when_response_failed(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    error: str,
+    tasks: tuple[dict[str, object], ...],
+    reason: str,
+) -> None:
+    """待っている作業の有無によらず、エラーの種類に応じた理由を 1 件のみ通知する（異常系）。"""
+    # 準備
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.write_record("TH-1-1", prompt_id="p1")
+    watched.write_response({"type": "stop_failure", "stop_failure": {"error": error}}, tasks=tasks)
+    # 実行
+    watched.update_session(close_pending=False)
+    wait_until(lambda: webhook.requests)
+    time.sleep(QUIET_SEC)
+    # 検証
+    assert watched.claude.events() == []
+    assert _first_lines(webhook) == [BLOCKED_LINE.format(reason=reason)]
+
+
+def _delete_response(watched: _Watched) -> None:
+    """応答の記録を削除する。"""
+    watched.response_path.unlink()
+
+
+def _write_no_end(watched: _Watched) -> None:
+    """応答の終わりの無い記録にする。"""
+    watched.write_response(None)
+
+
+def _write_other_session(watched: _Watched) -> None:
+    """前の MindStella のセッションの記録にする。"""
+    watched.write_response(STOP, tasks=(TASK,), session_id="S-ffffffffffff")
+
+
+@pytest.mark.parametrize(
+    "lose",
+    [
+        pytest.param(_delete_response, id="no-file"),
+        pytest.param(_write_no_end, id="no-end"),
+        pytest.param(_write_other_session, id="other-session"),
+    ],
+)
+def test_error_when_unidentified(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    lose: Callable[[_Watched], None],
+) -> None:
+    """入力も Discord への通知もせず、記録とログのみを 1 回残す（異常系）。"""
+    # 準備
+    watched = _start(session_world, webhook, ANSWERING)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    watched.write_record("TH-1-1", prompt_id="p1")
+    lose(watched)
+    # 実行
+    watched.update_session(close_pending=False)
+    wait_until(lambda: watched.reasons())
+    time.sleep(QUIET_SEC)
+    during = (watched.claude.events(), list(webhook.requests), watched.reasons())
+    logs = watched.server.stderr_text().count("mindstella.input_watch.blocked")
+    write_threads(watched.folder, make_thread("TH-1"), make_thread("TH-2"))
+    after = watched.wait_notices(1)
+    # 検証
+    assert during == ([], [], ["unidentified"])
+    assert logs == 1
+    assert after == [TWO_COMMENTS]
+    assert watched.reasons() == []
 
 
 def test_error_when_input_failed(
@@ -483,7 +710,7 @@ def test_error_when_input_failed(
     # 実行
     write_threads(watched.folder, make_thread("TH-1"))
     wait_until(lambda: webhook.requests)
-    wait_until(lambda: len(log.read_text(encoding="utf-8").splitlines()) > NOT_TAKEN_LIMIT)
+    wait_until(lambda: len(log.read_text(encoding="utf-8").splitlines()) >= MIN_RETRIES)
     during = watched.claude.events()
     flag.unlink()
     watched.wait_notices(1)
@@ -543,7 +770,7 @@ def test_normal_when_interrupted_while_queued(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければやり直す（正常系）。"""
+    """通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければ理由を通知する（正常系）。"""
     # 準備（別の作業の応答 p0 の途中に送信した通知が、待ち行列に入る）
     watched = _start(session_world, webhook, PaneView(working=True, answer="queue"))
     claude = watched.claude
@@ -562,15 +789,16 @@ def test_normal_when_interrupted_while_queued(
         }
     )
     time.sleep(QUIET_SEC)
-    during = watched.notices()
-    claude.send_hook("stop")
+    during = (watched.notices(), list(webhook.requests))
+    claude.send_hook("stop", background_tasks=[], session_crons=[], stop_hook_active=True)
     claude.show(ANSWERING)
-    after = watched.wait_notices(2)
+    wait_until(lambda: webhook.requests)
+    time.sleep(QUIET_SEC)
     # 検証
     assert entered is True
-    assert during == [ONE_COMMENT]
-    assert after == [ONE_COMMENT, ONE_COMMENT]
-    assert watched.record()["not_taken"] == {"count": 1}
+    assert during == ([ONE_COMMENT], [])
+    assert watched.notices() == [ONE_COMMENT]
+    assert _first_lines(webhook) == [BLOCKED_LINE.format(reason="コメントを取り込まずに応答を終えた")]
 
 
 def test_error_when_delivery_unconfirmed(
@@ -599,10 +827,10 @@ def test_error_when_delivery_unconfirmed(
 
 
 @pytest.mark.parametrize(
-    ("interrupted", "count", "notified"),
+    ("interrupted", "notified"),
     [
-        pytest.param("p1", 0, (), id="interrupted"),
-        pytest.param(None, NOT_TAKEN_LIMIT, ("not_taken",), id="not-taken"),
+        pytest.param("p1", (), id="interrupted"),
+        pytest.param(None, ("reply_missing",), id="reply-missing"),
     ],
 )
 def test_normal_when_sent_with_draft_after_interrupt(
@@ -613,7 +841,6 @@ def test_normal_when_sent_with_draft_after_interrupt(
     write_threads: WriteThreads,
     write_comments: WriteComments,
     interrupted: str | None,
-    count: int,
     notified: tuple[str, ...],
 ) -> None:
     """割り込みで止めた後、書きかけの文がある間に届いた送信も、文が消えた後に入力する（正常系）。"""
@@ -621,13 +848,11 @@ def test_normal_when_sent_with_draft_after_interrupt(
     watched = _start(session_world, webhook, PaneView(typed="あとで書く"))
     watched.update_session(close_pending=True)
     write_threads(watched.folder, make_thread("TH-1"))
-    watched.write_record(
-        "TH-1-1", prompt_id="p1", interrupted=interrupted, count=count, notified=notified
-    )
+    watched.write_record("TH-1-1", prompt_id="p1", interrupted=interrupted, notified=notified)
     watched.update_session(close_pending=False)
     # 実行
     entered = _send_comment(watched, make_comment, write_comments)
-    record = watched.record()
+    record, reasons = watched.record(), watched.reasons()
     wait_until(lambda: webhook.requests)
     time.sleep(QUIET_SEC)
     during = watched.claude.events()
@@ -636,7 +861,8 @@ def test_normal_when_sent_with_draft_after_interrupt(
     time.sleep(ANSWER_SEC / 2)
     # 検証
     assert entered is False
-    assert (record["last_interrupt"], record["not_taken"]) == (None, {"count": 0})
+    assert record["last_interrupt"] is None
+    assert "reply_missing" not in reasons
     assert during == []
     assert _first_lines(webhook) == [BLOCKED_LINE.format(reason="入力欄に書きかけの文がある")]
     assert watched.claude.events() == [("paste", TWO_COMMENTS), ("enter", TWO_COMMENTS)]
