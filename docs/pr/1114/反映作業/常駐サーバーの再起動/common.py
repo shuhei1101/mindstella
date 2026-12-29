@@ -2,6 +2,7 @@
 
 プラグインの更新・再起動・確認・切り戻しは、リポジトリの `reflection_restart.py` が行う。
 作業に固有の処理は、切り戻しの前に行う、常駐サーバーの停止と `input-watch.json` の削除のみ。
+この処理を `ReflectionWork` の `restore` に記載しないのは、`restore` が前のバージョンの起動の後に実行され、対象も再起動の前に配信していたワークスペースのみのため、起動の前に全てのワークスペースの `input-watch.json` を削除できないため。
 """
 
 from __future__ import annotations

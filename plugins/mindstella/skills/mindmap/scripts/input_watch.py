@@ -99,6 +99,10 @@ class InputWatcher:
         if not check.alive:
             return
         ctx.input_targets.resolve_prompt_id(folder)
+        entered = input_records.read_input_record(ctx.state_root, workspace_id, current)
+        # 通知が届き、画面も参照できる: 応答の段階と終わり方によらず、入力できない状態は解消している
+        if entered is not None and entered.last_input.delivered and check.screen is not None:
+            self._clear(workspace_id, current, "input_failed")
         if check.phase != "idle":
             self._watch_responding(workspace_id, current, check.screen)
             return
