@@ -225,7 +225,7 @@ tables:
         title: 応答の途中か
         type: boolean
         not_null: true
-        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ。その間に常駐サーバーが再起動した場合は、UserPromptSubmit が届くまで、応答していないものとして扱う
+        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。ただし、常駐サーバーが応答の終了を止めた Stop では、応答が続き、続きの応答で UserPromptSubmit が届かないため、真を維持する。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ。その間に常駐サーバーが再起動した場合は、UserPromptSubmit が届くまで、応答していないものとして扱う
       - name: pending_write
         title: 待っている書き込みがあるか
         type: boolean
@@ -577,7 +577,7 @@ tables:
     datastore: JSON
     summary: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業。見回りが止まった理由を特定する場合と、プレビューの表示・資料の自動の完成・書き込んだ元の判定・利用枠による再起動でバックグラウンド待ちかを判定する場合に使用する
     scale: ワークスペースごとに 0〜1 件
-    deletion: Claude Code の起動（SessionStart の `source` が `startup`・`resume`）と終了（SessionEnd の `reason` が `clear`・`resume` 以外）、落ちたことの検知で削除する。`/clear`・圧縮では維持する
+    deletion: Claude Code の起動（SessionStart の `source` が `startup`・`resume`）と終了（SessionEnd の `reason` が `clear`・`resume` 以外）、停止の完了の記録（`session.json` の `status` を `stopped` にする時点）、落ちたことの検知で削除する。`/clear`・圧縮では維持する
     access: キー（ワークスペースの ID）
     columns:
       - name: session
@@ -589,13 +589,13 @@ tables:
       - name: last_end
         title: 最後の応答の終わり
         type: object | null
-        description: 応答の終了・失敗・割り込みのうち、最後に届いた 1 件。応答が始まったら `null` に戻す。応答の終了を止めた場合は、応答が続くため記録しない。応答の途中でなく `null` の場合は、終わり方を特定できないものとして扱う
+        description: 応答の終了・失敗・利用者による割り込みのうち、最後に届いた 1 件。応答が始まったら `null` に戻す。応答の終了を止めた場合は、応答が続くため記録しない。応答の途中でなく `null` の場合は、終わり方を特定できないものとして扱う
       - name: last_end.type
         title: 終わり方
         type: string
         not_null: true
-        description: 届いたフックの種類。種類ごとの値は、種類の名前のキーに入れる。Stop の入力に `background_tasks` か `session_crons` の項目が無い場合は、バックグラウンド待ちかを判定できないため、`last_end` を `null`、`background_tasks` と `session_crons` を空にする
-        enum_values: "'stop'（応答の終了） / 'stop_failure'（API のエラーによる失敗） / 'interrupt'（利用者の割り込み）"
+        description: 届いたフックの種類。種類ごとの値は、種類の名前のキーに入れる。Interrupt は、`source` が `user` の場合のみ `interrupt` として記録する。`source` がほかの値（`session`・`system` と、今後追加される値）の場合は、利用者が止めたと判定できないため、`last_end` を `null` にし、`background_tasks` と `session_crons` は変更しない。Stop の入力に `background_tasks` か `session_crons` の項目が無い場合は、バックグラウンド待ちかを判定できないため、`last_end` を `null`、`background_tasks` と `session_crons` を空にする
+        enum_values: "'stop'（応答の終了） / 'stop_failure'（API のエラーによる失敗） / 'interrupt'（利用者による割り込み）"
       - name: last_end.stop_failure.error
         title: エラーの種類
         type: string
