@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T13:45:13.929074+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: 実行範囲の全件が合格。結果はサーバーの計画書に記載
+    updated_by: planner
+    updated_at: '2026-12-29T15:37:46.781567+00:00'

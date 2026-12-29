@@ -124,6 +124,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-29T13:18:31.116661+00:00'
+  - page: docs/component/CMP-923-1.tsx.yaml
+    change: アイコンの名前の一覧に、待機を表す `waiting` を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T15:37:44.151369+00:00'
 scope_out:
   - item: 動いたまま固まった裏の作業の自動判定
     reason: 正常に時間がかかっている作業と区別できない。画面の表示で利用者が判断する（要望の指定）
