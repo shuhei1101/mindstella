@@ -165,7 +165,7 @@ flows:
     summary: 応答の途中と、応答の始まりを待つ間は入力しない
     setup:
       - name: Mock
-        description: 正常系と同じ。`responding` が真で応答中の表示を出す / 通知を受けても UserPromptSubmit を叩かない
+        description: 正常系と同じ。`responding` が真で応答中の表示を出す / 通知を受けても、会話の記録に書き込まず、UserPromptSubmit も叩かない
       - name: 常駐サーバー
         description: 正常系と同じ。応答の始まりを待つ上限を、判定するまでの時間より長くする
       - name: 状態

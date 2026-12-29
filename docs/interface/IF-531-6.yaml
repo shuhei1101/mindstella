@@ -676,7 +676,7 @@ flows:
     summary: 終了した作業と実行された予約を取り除き、入力した通知の到達に数えない
     setup:
       - name: Mock
-        description: 通知を受けても UserPromptSubmit を叩かない Claude Code
+        description: 通知を受けても、会話の記録に書き込まず、UserPromptSubmit も叩かない Claude Code
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
