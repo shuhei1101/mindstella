@@ -103,7 +103,9 @@ docs:
   - page: plugins/mindstella/content/prompts/session-stop.yaml
     new: true
     change: 応答の終了を止める際に、未返信のコメントを伝える文のプロンプトファイルを新設
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:45:12.762395+00:00'
   - page: docs/guide/話し合い-続きを再開する.md
     new: false
     change: 利用枠のしきい値による再起動は、裏の作業を待つ間は始めないことを追加
