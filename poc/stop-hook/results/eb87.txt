@@ -1,0 +1,12 @@
+    0.0 SessionStart      source=startup
+== midway
+== midway back=10 front=8.7
+    5.0 UserPromptSubmit 62c82a6f prompt=次の 2 つを順に実行してください。(1) Bash を run_in_background: true で `slee
+   16.8 Stop             62c82a6f active=False bg=[] cron=[] msg='終了'
+   17.5 SubagentStop     62c82a6f active=False bg=[] cron=[] msg='' agent_type=
+   17.6 Stop             62c82a6f active=True bg=[] cron=[] msg='返信しました'
+   17.7 UserPromptSubmit 7a8abbcd prompt=<task-notification> <task-id>bjzfk7dd3</task-id> <tool-use-i
+   18.4 Stop             7a8abbcd active=False bg=[] cron=[] msg='完了'
+   18.6 SubagentStop     7a8abbcd active=False bg=[] cron=[] msg='' agent_type=
+   19.2 SubagentStop     7a8abbcd active=False bg=[] cron=[] msg='' agent_type=
+   25.0 SessionEnd       7a8abbcd reason=prompt_input_exit

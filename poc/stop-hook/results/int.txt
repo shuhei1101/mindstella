@@ -1,0 +1,10 @@
+    0.0 SessionStart      source=startup
+== interrupt
+    5.1 UserPromptSubmit dc1a7be6 prompt=Bash を run_in_background: true で 1 回だけ呼び、`sleep 60; echo kep
+    6.8 Stop             dc1a7be6 active=False bg=[('bd1dpccx3', 'shell', 'running')] cron=[] msg='開始'
+    7.5 SubagentStop     dc1a7be6 active=False bg=[('bd1dpccx3', 'shell', 'running')] cron=[] msg='' agent_type=
+    7.8 UserPromptSubmit adc86663 prompt=Bash を前面で使用して `sleep 40; echo long` を実行してください。
+   19.8 Interrupt        adc86663 source=user reason=stop
+   66.2 UserPromptSubmit 85f5b5d3 prompt=<task-notification> <task-id>bd1dpccx3</task-id> <tool-use-i
+   68.0 Stop             85f5b5d3 active=False bg=[] cron=[] msg='完了\n\n中断された `sleep 40;'
+   68.4 SessionEnd       85f5b5d3 reason=prompt_input_exit

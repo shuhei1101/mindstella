@@ -1,0 +1,20 @@
+    0.0 SessionStart      source=startup
+== midway
+== midway back=10 front=8.6
+    5.3 UserPromptSubmit 6a847792 prompt=次の 2 つを順に実行してください。(1) Bash を run_in_background: true で `slee
+   16.6 Stop             6a847792 active=False bg=[] cron=[] msg='終了'
+   16.6 UserPromptSubmit 3d4500cc prompt=<task-notification> <task-id>bjbib8k9a</task-id> <tool-use-i
+   17.3 SubagentStop     3d4500cc active=False bg=[] cron=[] msg='' agent_type=
+   17.3 Stop             3d4500cc active=False bg=[] cron=[] msg='完了'
+   18.3 SubagentStop     3d4500cc active=False bg=[] cron=[] msg='' agent_type=
+== midway back=10 front=9.2
+   21.5 UserPromptSubmit 5a756112 prompt=次の 2 つを順に実行してください。(1) Bash を run_in_background: true で `slee
+   32.8 UserPromptSubmit 5a756112 prompt=<task-notification> <task-id>bljiq6obg</task-id> <tool-use-i
+   33.5 Stop             5a756112 active=False bg=[] cron=[] msg='完了'
+   34.7 SubagentStop     5a756112 active=False bg=[] cron=[] msg='次の 2 つを順に実行してください。(1' agent_type=
+== midway back=10 front=9.8
+   38.7 UserPromptSubmit 3c46943b prompt=次の 2 つを順に実行してください。(1) Bash を run_in_background: true で `slee
+   50.5 UserPromptSubmit 3c46943b prompt=<task-notification> <task-id>baruhih0w</task-id> <tool-use-i
+   51.2 Stop             3c46943b active=False bg=[] cron=[] msg='完了'
+   52.4 SubagentStop     3c46943b active=False bg=[] cron=[] msg='次の 2 つを順に実行してください。(1' agent_type=
+   55.7 SessionEnd       3c46943b reason=prompt_input_exit

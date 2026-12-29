@@ -1,0 +1,9 @@
+    0.0 SessionStart      source=startup
+== block
+    4.9 UserPromptSubmit e1dc385d prompt=「作業しました」とだけ答えて応答を終えてください。ツールは使用しないでください。
+    5.7 Stop             e1dc385d active=False bg=[] cron=[] msg='作業しました'
+    6.4 Stop             e1dc385d active=True bg=[] cron=[] msg='返信しました'
+    7.3 SubagentStop     e1dc385d active=False bg=[] cron=[] msg='' agent_type=
+    7.6 UserPromptSubmit 8cbbc1d8 prompt=「次」とだけ答えてください。ツールは使用しないでください。
+    8.4 Stop             8cbbc1d8 active=False bg=[] cron=[] msg='次'
+    8.6 SessionEnd       8cbbc1d8 reason=prompt_input_exit
