@@ -2,7 +2,6 @@ id: CMP-733-1
 title: MindStellaのセッションの状態のバー
 implementation: frontend/src/shared/components/session-status-banner.tsx#SessionStatusBanner
 story: Shared/SessionStatusBanner
-status: planned
 lead: トップバーの下に、MindStella のセッションの再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無い警告・ワークスペースのクローズと開き直しのボタンを出すバー。自動では閉じない。
 test_file: tests/integration/storybook_react/test_session_status_banner_stories.py
 args:

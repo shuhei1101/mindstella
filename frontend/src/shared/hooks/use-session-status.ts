@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { getGetSessionQueryOptions, postReopen, postSessionRestart } from "@/shared/api/generated/preview";
 import type { SessionStatusReply } from "@/shared/api/generated/model";
-import type { SessionStatus } from "@/shared/components/session-status-banner";
+import type { SessionStatus, WaitingItem } from "@/shared/components/session-status-banner";
 import { AppError } from "@/shared/core/app-error";
 import { isEmbedded } from "@/shared/core/embedded";
 
@@ -21,6 +21,12 @@ const REOPEN_FAILED = "開き直せませんでした";
 const isRestartingConflict = (error: AppError): boolean =>
   error.statusCode === 409 && typeof error.body === "object" && error.body !== null && (error.body as { stage?: unknown }).stage === "restarting";
 
+/** 待っている作業を、バックグラウンドタスク・予約の順に並べる。予約の名前は、予約したプロンプトにする */
+const waitingItemsOf = (response: SessionStatusReply): WaitingItem[] => [
+  ...response.background_tasks.map(({ id, name, started_at }): WaitingItem => ({ kind: "task", id, name, startedAt: started_at })),
+  ...response.session_crons.map(({ id, prompt, next_at, schedule }): WaitingItem => ({ kind: "cron", id, name: prompt, nextAt: next_at, schedule })),
+];
+
 /** 応答から状態のバーの状態を組み立てる（部品設計『トップバー.tsx』の `sessionStatus` の対応） */
 export const toSessionStatus = ({ response, retrying, warningClosed, reopening, reopenError }: { response: SessionStatusReply; retrying: boolean; warningClosed: boolean; reopening: boolean; reopenError: string | null }): SessionStatus => {
   if (response.closed) return { kind: "closed", reopening, error: reopenError };
@@ -29,8 +35,11 @@ export const toSessionStatus = ({ response, retrying, warningClosed, reopening, 
   if (response.status !== "running" && response.status !== "none" && response.last_error !== null) {
     return { kind: "failed", reason: response.last_error, retrying };
   }
+  // 止まった理由を特定できない: Discord へ通知しないため、ほかの警告より先に出す
+  if (response.unidentified) return { kind: "unknown" };
   if (response.warnings.includes(LAUNCH_RECORD_MISSING) && !warningClosed) return { kind: "launch_record_missing" };
-  return { kind: "running" };
+  const items = waitingItemsOf(response);
+  return items.length === 0 ? { kind: "running" } : { kind: "waiting", items };
 };
 
 /** 状態のバーへ指定する状態と、再起動・開き直し・警告を閉じる操作を返却する。配る書き出しでは取得せず running を返却する */

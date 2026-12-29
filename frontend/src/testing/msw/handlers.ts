@@ -47,7 +47,7 @@ export const handlers = [
     return HttpResponse.json({ id: params["id"], status: status === "keep" ? "open" : status, kept: status === "keep", changed: true });
   }),
   http.post("*/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
-  http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
+  http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [], background_tasks: [], session_crons: [], unidentified: false })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
   http.get("*/api/external-docs/:id/commit-check", () => HttpResponse.json({ uncommittable: null })),
   ...claudeMdHandlers(),

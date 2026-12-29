@@ -4,6 +4,8 @@
  * mindstella preview
  * OpenAPI spec version: 0.0.0
  */
+import type { SessionBackgroundTask } from './sessionBackgroundTask';
+import type { SessionCron } from './sessionCron';
 import type { SessionStatusReplyStatus } from './sessionStatusReplyStatus';
 
 export interface SessionStatusReply {
@@ -24,4 +26,10 @@ export interface SessionStatusReply {
   specified_account: string | null;
   /** ワークスペースをクローズしているか */
   closed: boolean;
+  /** 動作中のバックグラウンドタスク（応答の途中と、起動中でなければ空） */
+  background_tasks: SessionBackgroundTask[];
+  /** 実行を待っている予約（応答の途中と、起動中でなければ空） */
+  session_crons: SessionCron[];
+  /** 応答が止まった理由を特定できないか */
+  unidentified: boolean;
 }

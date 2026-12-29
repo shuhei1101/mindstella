@@ -12,6 +12,7 @@ import argparse
 import functools
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -77,6 +78,20 @@ EVENTS = {
 
 # フックの入力から本文へコピーするキー
 _FORWARDED_KEYS = ("source", "reason", "error", "prompt_id")
+
+# Stop のフックの入力から、受けた値のまま本文へコピーするキー（待っている作業と、終了を止めた後の応答か）
+_STOP_KEYS = ("background_tasks", "session_crons", "stop_hook_active")
+
+# UserPromptSubmit の prompt のうち、予約と照合するために送信する先頭の文字数
+_PROMPT_HEAD_CHARS = 1000
+
+# バックグラウンドタスクの完了の通知（途中の出力の通知は status を持たない。summary より後は作業の出力を含むため参照しない）
+_TASK_NOTICE = re.compile(
+    r"\s*<task-notification>\s*<task-id>([^<]+)</task-id>(?:(?!<summary>|<result>).)*?<status>", re.DOTALL
+)
+
+# サブエージェントの完了の通知（途中の報告は、次の行が異なる）
+_AGENT_NOTICE = re.compile(r'\s*<agent-message from="([^"]+)"[^>]*>\s*\[Subagent hand-back\]')
 
 # SessionStart の出力のフックの名前
 _SESSION_START_HOOK = "SessionStart"
@@ -179,6 +194,11 @@ def main(
         )
     # 子の Claude（起動元の環境変数を引き継いだ別の Claude Code）: 起動元向けの状況を注入しない
     if received is not None and received.get("child_claude"):
+        return 0
+    # 届いた通知のコメントを取り込まずに応答を終えようとした: 終了を止めて、残っている件数を伝える
+    block_reason = None if received is None else received.get("block_reason")
+    if body["event"] == "stop" and isinstance(block_reason, str) and block_reason:
+        out.write(json.dumps({"decision": "block", "reason": block_reason}, ensure_ascii=False))
         return 0
     source = str(hook_input.get("source") or "")
     # SessionStart で fork でない: 再開の状況を注入する
@@ -338,6 +358,12 @@ def _build_body(
     for key in _FORWARDED_KEYS:
         if isinstance(hook_input.get(key), str):
             body[key] = hook_input[key]
+    # 応答の終わり: 待っている作業を送信する（無い項目は、判定できないことが分かるよう送信しない）
+    if event == "stop":
+        body.update({key: hook_input[key] for key in _STOP_KEYS if key in hook_input})
+    # 応答の始まり: 作業の完了か予約の実行かを、常駐サーバーが判定できるようにする
+    if event == "prompt_submit":
+        body.update(_prompt_values(hook_input.get("prompt")))
     pane = environ.get("TMUX_PANE")
     if pane:
         body["pane"] = pane
@@ -359,6 +385,21 @@ def _build_body(
         if account is not None:
             body["balancer_account"] = account
     return body
+
+
+def _prompt_values(prompt: object) -> dict[str, object]:
+    """入力されたプロンプトから、予約と照合する先頭の文字列と、終了した作業の ID（あれば）を取り出す。"""
+    if not isinstance(prompt, str):
+        return {}
+    head: dict[str, object] = {"prompt_head": prompt[:_PROMPT_HEAD_CHARS]}
+    finished = finished_task_id_from(prompt)
+    return head if finished is None else {**head, "finished_task_id": finished}
+
+
+def finished_task_id_from(prompt: str) -> str | None:
+    """入力されたプロンプトがバックグラウンドタスクの完了の通知なら、終了した作業の ID を返却する。"""
+    found = _TASK_NOTICE.match(prompt) or _AGENT_NOTICE.match(prompt)
+    return None if found is None else found.group(1).strip()
 
 
 def balancer_account_from(environ: Mapping[str, str]) -> str | None:

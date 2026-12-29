@@ -390,7 +390,19 @@ export const GetSessionResponse = zod.object({
   "warnings": zod.array(zod.string()),
   "account": zod.string().nullable().describe('claude-balancer が選んだアカウントの設定のフォルダ（セッションが無ければ null）'),
   "specified_account": zod.string().nullable().describe('指定したアカウントの設定のフォルダ（指定していなければ null）'),
-  "closed": zod.boolean().describe('ワークスペースをクローズしているか')
+  "closed": zod.boolean().describe('ワークスペースをクローズしているか'),
+  "background_tasks": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().describe('作業の名前'),
+  "started_at": zod.iso.datetime({"offset":true}).describe('開始時刻')
+})).describe('動作中のバックグラウンドタスク（応答の途中と、起動中でなければ空）'),
+  "session_crons": zod.array(zod.object({
+  "id": zod.string(),
+  "prompt": zod.string().describe('予約したプロンプト'),
+  "schedule": zod.string().describe('周期の指定'),
+  "next_at": zod.iso.datetime({"offset":true}).nullable().describe('次の実行予定（取得できなければ null）')
+})).describe('実行を待っている予約（応答の途中と、起動中でなければ空）'),
+  "unidentified": zod.boolean().describe('応答が止まった理由を特定できないか')
 })
 
 

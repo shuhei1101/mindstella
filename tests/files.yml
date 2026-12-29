@@ -1331,6 +1331,26 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/input_watch.py
     type: tests
+- path: unit/scripts/test_response_records.py
+  name: 応答の終わりと待っている作業の記録の単体テスト
+  description: response_records.py（応答の終わりと待っている作業の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:セッション
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/response_records.py
+    type: tests
+- path: unit/scripts/test_stop_guard.py
+  name: 応答の終了を止める判定の単体テスト
+  description: stop_guard.py（応答の終了を止める判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:セッション
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+    type: tests
 - path: unit/scripts/test_response_state.py
   name: 応答の途中の判定の単体テスト
   description: response_state.py（応答の途中の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。

@@ -57,6 +57,8 @@ export * from './seenReply';
 export * from './sendInput';
 export * from './sendReply';
 export * from './sendReplyItemsItem';
+export * from './sessionBackgroundTask';
+export * from './sessionCron';
 export * from './sessionRestartReply';
 export * from './sessionRestartReplyStatus';
 export * from './sessionRestartRequest';

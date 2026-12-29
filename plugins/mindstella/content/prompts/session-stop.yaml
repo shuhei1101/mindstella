@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+id: session-stop
+name: 応答の終了を止めて伝える文
+kind: hook
+lang: ja
+description: 通知で届いた送信を取り込まずに応答を終えようとした MindStella のセッションに、残っている件数と取得の方法を伝える
+tags:
+  - topic:プロンプト
+  - topic:フック
+  - topic:セッション
+  - topic:コメント
+x-related:
+  - to: MOD-565-4
+    type: implements
+  - to: IF-531-6
+    type: implements
+vars:
+  comments:
+    type: integer
+    required: true
+    description: 取り込んでいないコメントの件数
+    example: 2
+  choices:
+    type: integer
+    required: true
+    description: 利用者が案を選んだ検討事項の件数
+    example: 1
+parts:
+  - id: guide
+    texts:
+      - lang: ja
+        text: |-
+          通知で届いた利用者の送信に、取り込んでいないものが残っているため、応答の終了を止めました。返信か取り込みをした後に、応答を終えられます。
+  - id: comments
+    when: "{{ comments > 0 }}"
+    texts:
+      - lang: ja
+        text: |-
+          取り込んでいないコメントが {{ comments }} 件あります。`threads` で取得できます。
+  - id: choices
+    when: "{{ choices > 0 }}"
+    texts:
+      - lang: ja
+        text: |-
+          利用者が案を選んだ検討事項が {{ choices }} 件あります。`user_choices` で取得できます。

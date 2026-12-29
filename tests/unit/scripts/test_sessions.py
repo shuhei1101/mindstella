@@ -5170,6 +5170,7 @@ def test_record_event_when_stop_blocked(
     """止めた stop は、応答の途中のまま何も確定しない（正常系）。"""
     # 準備
     _write_session(ctx, responding=responding)
+    _write_input_record(ctx)
     judged = _record_response_commits(monkeypatch)
 
     def _find(_folder: Path, _record: InputRecord | None) -> StopBlock:
@@ -5205,6 +5206,7 @@ def test_record_event_when_stop_check_failed(
     """止める判定に失敗しても、応答の終了を記録する（異常系）。"""
     # 準備
     _write_session(ctx, responding=True)
+    _write_input_record(ctx)
     judged = _record_response_commits(monkeypatch)
 
     def _fail(_folder: Path, _record: InputRecord | None) -> StopBlock | None:
@@ -5293,14 +5295,16 @@ SHOWN_CRONS: list[object] = [
     {"id": "k1", "prompt": "確認する", "schedule": "45 11 * * *", "next_at": "2026-12-29T11:45:00+00:00"}
 ]
 
+NOT_SHOWN: tuple[list[object], list[object], bool] = ([], [], False)
+
 
 @pytest.mark.parametrize(
     ("session", "recorded_session", "expected"),
     [
         pytest.param({}, SESSION_ID, (SHOWN_TASKS, SHOWN_CRONS, True), id="waiting"),
-        pytest.param({"responding": True}, SESSION_ID, ([], [], False), id="responding"),
-        pytest.param({"status": "restarting"}, SESSION_ID, ([], [], False), id="restarting"),
-        pytest.param({}, "S-ffffffffffff", ([], [], False), id="other_session"),
+        pytest.param({"responding": True}, SESSION_ID, NOT_SHOWN, id="responding"),
+        pytest.param({"status": "restarting"}, SESSION_ID, NOT_SHOWN, id="restarting"),
+        pytest.param({}, "S-ffffffffffff", NOT_SHOWN, id="other_session"),
     ],
 )
 def test_screen_session_status_when_waiting(

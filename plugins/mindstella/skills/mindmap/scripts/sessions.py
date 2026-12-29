@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 from weakref import WeakValueDictionary
@@ -29,8 +30,10 @@ import input_records
 import notify
 import project_index
 import read_point
+import response_records
 import resume
 import state
+import stop_guard
 import threads
 import wait_limits
 from claude_input import new_buffer_name
@@ -50,6 +53,7 @@ if TYPE_CHECKING:
     from input_records import InputRecord
     from response_state import ResponsePhase
     from server_context import ProcessStartReader, ResidentContext, TmuxCommandRunner
+    from stop_guard import StopBlock
 
 logger = logging.getLogger("mindstella.sessions")
 
@@ -134,6 +138,9 @@ _EVENT_NAMES = (
     "interrupt",
 )
 
+# 応答の始まりか終わりの出来事
+_RESPONSE_EVENTS = ("prompt_submit", "stop", "stop_failure", "interrupt")
+
 # 落ちたことを見回る間隔の秒数（非機能要件『落ちたことを見回る間隔』）
 CRASH_WATCH_INTERVAL_SEC = 60.0
 
@@ -174,6 +181,15 @@ _COMMIT_SUMMARIES = {
     "forced": "MindStella のセッションを強制で止めたため、まとめていない変更を記録する",
     "response_end": "commit を呼ばずに終えた応答の書き換え",
 }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EventResult:
+    """フックが送信した出来事を記録した結果。"""
+
+    outcome: EventOutcome
+    # 応答の終了を止める場合に、AI に伝える文（止めなければ None）
+    block_reason: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -680,6 +696,9 @@ def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, 
             "account": None,
             "specified_account": None,
             "closed": False,
+            "background_tasks": [],
+            "session_crons": [],
+            "unidentified": False,
         }
     listed = list_sessions(workspace_id, ctx)
     sessions = as_list(listed["sessions"])
@@ -709,6 +728,27 @@ def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, 
         "account": None if entry is None else entry["account"],
         "specified_account": listed["specified_account"],
         "closed": row is not None and project_index.is_closed(row),
+        **_waiting_values(ctx, workspace_id, is_running=entry is not None and entry["status"] == "running"),
+    }
+
+
+def _waiting_values(ctx: ResidentContext, workspace_id: str, *, is_running: bool) -> dict[str, object]:
+    """待っている作業と、止まった理由を特定できないかを返却する。応答の途中と、起動中でない間は空と偽。"""
+    current = state.read_session(ctx.state_root, workspace_id)
+    if not is_running or current is None or current.responding:
+        return {"background_tasks": [], "session_crons": [], "unidentified": False}
+    record = response_records.read_response_record(ctx.state_root, workspace_id, current)
+    watched = input_records.read_input_record(ctx.state_root, workspace_id, current)
+    return {
+        "background_tasks": [
+            {"id": task.id, "name": task.name, "started_at": task.started_at}
+            for task in (() if record is None else record.background_tasks)
+        ],
+        "session_crons": [
+            {"id": cron.id, "prompt": cron.prompt, "schedule": cron.schedule, "next_at": cron.next_at}
+            for cron in (() if record is None else record.session_crons)
+        ],
+        "unidentified": watched is not None and "unidentified" in watched.notified,
     }
 
 
@@ -773,7 +813,7 @@ def stop_session(
     return 202, {"session": session_id, "status": "stopping"}
 
 
-def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext) -> EventOutcome:
+def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext) -> EventResult:
     """フックが送信した出来事を session.json に記録し、結果を返却する。子の Claude の出来事では何も変えない。"""
     kind = event.get("event")
     if kind not in _EVENT_NAMES:
@@ -785,7 +825,7 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
             logger.warning(
                 "mindstella.session.event_unknown", extra={"session_id": session_id, "event": kind}
             )
-            return "unknown_session"
+            return EventResult(outcome="unknown_session", block_reason=None)
         # 子の Claude の出来事: 応答の始まりを待つ記録を含めて、何も変えずに終える
         if _is_child_claude(ctx, workspace_id, current, event):
             logger.info(
@@ -802,9 +842,10 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
                     "pane": event.get("pane"),
                 },
             )
-            return "child_claude"
-        if _apply_event(ctx, workspace_id, current, kind, event):
-            return "recorded"
+            return EventResult(outcome="child_claude", block_reason=None)
+        applied = _apply_event(ctx, workspace_id, current, kind, event)
+        if applied is not None:
+            return applied
         # 判定の後に登録が変わった: 今の登録で判定からやり直す
 
 
@@ -840,20 +881,43 @@ def _apply_event(
     judged: SessionState,
     kind: str,
     event: dict[str, object],
-) -> bool:
-    """起動元の出来事を記録し、続く通知・再起動・公開を始める。判定に使用した登録が変わっていれば、何も変えずに偽を返却する。"""
+) -> EventResult | None:
+    """起動元の出来事を記録し、続く通知・再起動・公開を始める。判定に使用した登録が変わっていれば、何も変えずに None を返却する。"""
     session_id = judged.session
+    responses = ctx.input_targets.responses
+    # 見回りが、書き換えた後の記録を古い時刻で判定しないよう、書き換える前に時刻を記録する
+    if kind in _RESPONSE_EVENTS:
+        responses.event_received(session_id)
+    # 会話の記録とスレッドを参照するため、session.json の鍵を取る前に判定する
+    block = _find_stop_block(ctx, workspace_id, judged, event) if kind == "stop" else None
     # 鍵の中で読み込んだ書き換える前の status（登録が変わっていれば空のまま）
     previous: list[str] = []
+    # 鍵の中でも止められることを確認した、終了を止める内容
+    blocked: list[StopBlock] = []
+    # 応答の始まりが、待っている作業によるものか
+    by_waiting: list[bool] = []
 
     def change(current: SessionState | None) -> SessionState | None:
         """登録が判定した時点と同じときだけ、出来事ごとに書き換える。"""
         if current is None or _registration_of(current) != _registration_of(judged):
             return current
         previous.append(current.status)
+        # 終了を止める: 応答が続くため、応答の終わりとして記録しない（判定の間に止め始めていれば、終わりとして記録する）
+        if block is not None and current.status == "running" and not current.close_pending:
+            blocked.append(block)
+            return current.replace(responding=True)
+        record = response_records.read_response_record(ctx.state_root, workspace_id, current)
+        by_waiting.append(
+            kind == "prompt_submit" and response_records.is_started_by_waiting(record, event)
+        )
+        updated_record = response_records.next_record(
+            record, session_id, kind, event, now=datetime.now(UTC)
+        )
+        # 応答が終わったことを session.json で知った側が参照するため、先に書き込む
+        if updated_record != record:
+            response_records.write_response_record(ctx.state_root, workspace_id, updated_record)
         return _changed_by_event(current, kind, event)
 
-    responses = ctx.input_targets.responses
     # 起動した: 登録を見た見回りが止めないよう、登録を書き込む前から、続けて貼る最初の入力の応答を待つ
     launched = kind == "session_start" and event.get("source") in _LAUNCH_SOURCES
     if launched:
@@ -863,8 +927,21 @@ def _apply_event(
     if updated is None or not previous:
         if launched:
             responses.input_cancelled(session_id)
-        return False
-    _record_response(ctx, workspace_id, updated, kind, event, launched=launched)
+        return None
+    if blocked:
+        logger.info(
+            "mindstella.session.stop_blocked",
+            extra={
+                "workspace_id": workspace_id,
+                "session_id": session_id,
+                "comments": blocked[0].comments,
+                "choices": blocked[0].choices,
+            },
+        )
+        return EventResult(outcome="recorded", block_reason=blocked[0].reason)
+    _record_response(
+        ctx, workspace_id, updated, kind, event, launched=launched, by_waiting=by_waiting == [True]
+    )
     # 停止の依頼なしに running から止まった: Claude Code の終了を通知する
     # （stopping からは止めるスレッドが通知する）
     if (
@@ -879,10 +956,37 @@ def _apply_event(
         _start_thread(lambda: request_restart(workspace_id, reason, ctx))
     # 応答の終わり: commit を呼ばずに終えた応答の書き換えをまとめて公開する
     if kind in ("stop", "stop_failure"):
-        # 失敗で終わった応答は作業の途中のため、資料の自動の完成を判定しない
-        judges = kind == "stop"
+        # 失敗で終わった応答と、バックグラウンドタスクの動作中は、作業の途中のため、資料の自動の完成を判定しない
+        judges = kind == "stop" and not event.get("background_tasks")
         _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end", complete_docs=judges))
-    return True
+    return EventResult(outcome="recorded", block_reason=None)
+
+
+def _find_stop_block(
+    ctx: ResidentContext, workspace_id: str, current: SessionState, event: dict[str, object]
+) -> StopBlock | None:
+    """届いた通知のコメントを取り込まずに応答を終えようとしていれば、終了を止める内容を返却する。"""
+    if not stop_guard.may_block(current, event):
+        return None
+    try:
+        # 通知を入力していない: 配信元の行と会話の記録を参照しない
+        if input_records.read_input_record(ctx.state_root, workspace_id, current) is None:
+            return None
+        row = _find_workspace_row(ctx, workspace_id)
+        if row is None:
+            return None
+        folder = project_index.workspace_folder(row)
+        ctx.input_targets.resolve_prompt_id(folder)
+        record = input_records.read_input_record(ctx.state_root, workspace_id, current)
+        return stop_guard.find_block_reason(folder, record)
+    except Exception:
+        # 判定できない: 応答の終了の記録を優先し、止めずに終える
+        logger.warning(
+            "mindstella.session.stop_check_failed",
+            extra={"workspace_id": workspace_id, "session_id": current.session},
+            exc_info=True,
+        )
+        return None
 
 
 def _registration_of(current: SessionState) -> tuple[object, ...]:
@@ -924,19 +1028,29 @@ def _record_response(
     event: dict[str, object],
     *,
     launched: bool,
+    by_waiting: bool,
 ) -> None:
     """応答の始まりと割り込みを、応答の途中の判定と入力の状況に記録する（`session.json` を書き換えた後に呼ぶ）。"""
     # 応答の始まり（会話の切り替え・終了も、入力した応答を待つのをやめる。起動は、最初の入力の応答を待ち続ける）
-    if kind in ("prompt_submit", "session_start", "session_end") and not launched:
+    # 待っている作業による始まりでは、確定した入力の応答を待ち続ける
+    started = None
+    if kind in ("prompt_submit", "session_start", "session_end") and not launched and not by_waiting:
         started = ctx.input_targets.responses.response_started(current.session)
-        # 通知を確定した後の始まり: 通知が届いた
-        if kind == "prompt_submit" and started == "notice":
-            _change_input_record(
-                ctx,
-                workspace_id,
-                current,
-                lambda record: replace(record, last_input=replace(record.last_input, delivered=True)),
-            )
+    if kind == "prompt_submit":
+        _change_input_record(
+            ctx,
+            workspace_id,
+            current,
+            lambda record: replace(
+                record,
+                # 通知を確定した後の始まり: 通知が届いた
+                last_input=replace(
+                    record.last_input, delivered=record.last_input.delivered or started == "notice"
+                ),
+                # 応答が始まった: 止まった理由を特定できない表示を消す
+                notified=record.notified - {"unidentified"},
+            ),
+        )
     # 利用者の割り込み: 止めた応答の ID を残す（通知の応答を止めたかの判定に使用する）
     prompt_id = event.get("prompt_id")
     if kind == "interrupt" and event.get("source") == "user" and isinstance(prompt_id, str):
@@ -1216,6 +1330,9 @@ def _restart_in_background(
             waits = not force and reason not in _NO_WAIT_REASONS
             if waits and not _wait_last_write(ctx, workspace_id, session_id):
                 return
+            # 利用枠の切り替えは急がないため、待っている作業を中断せず、次の利用枠の見回りに任せる
+            if reason == "usage_threshold" and _cancel_while_waiting(ctx, workspace_id, session_id):
+                return
             stage = "exit"
             _exit_claude(ctx, workspace_id)
             _wait_exec_exit(ctx, workspace_id)
@@ -1266,6 +1383,29 @@ def _restart_in_background(
             extra={"workspace_id": workspace_id, "session_id": session_id, "stage": stage},
         )
         _fail_restart(ctx, workspace_id, session_id, reason, f"{stage}: {error}")
+
+
+def _cancel_while_waiting(ctx: ResidentContext, workspace_id: str, session_id: str) -> bool:
+    """バックグラウンド待ちなら、再起動の途中の記録を running に戻して、取りやめたかを返却する。"""
+    current = state.read_session(ctx.state_root, workspace_id)
+    if current is None or not response_records.is_waiting(
+        response_records.read_response_record(ctx.state_root, workspace_id, current)
+    ):
+        return False
+    state.update_session(
+        ctx.state_root,
+        workspace_id,
+        lambda latest: (
+            latest
+            if latest is None or latest.session != session_id
+            else latest.replace(status="running", restart_reason=None)
+        ),
+    )
+    logger.info(
+        "mindstella.session.restart_skipped",
+        extra={"workspace_id": workspace_id, "session_id": session_id},
+    )
+    return True
 
 
 def _wait_exec_exit(ctx: ResidentContext, workspace_id: str) -> None:
