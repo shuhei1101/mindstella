@@ -1,0 +1,594 @@
+# 単体テスト（Red。fail は実装の無いことによるもののみ）
+commit: cc830bbc
+$ pytest -n 8 --tb=short tests/unit/scripts/test_{input_watch,input_records,response_records,stop_guard,response_state,state,sessions,session_hook,notify,usage_watch,change_detection,api,claude_input}.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 8/8 workers
+8 workers [193 items]
+
+......F.........................F........F...F..F....F....FF............ [ 37%]
+....................................F.F......F..F.F....F..F..F.........F [ 74%]
+F......................F..F..FFFFFFF.F.F.FF.F....                        [100%]
+==================================== ERRORS ====================================
+___________ ERROR collecting tests/unit/scripts/test_input_watch.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_input_watch.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_input_watch.py:18: in <module>
+    import response_records
+E   ModuleNotFoundError: No module named 'response_records'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+_________ ERROR collecting tests/unit/scripts/test_response_records.py _________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_response_records.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_response_records.py:11: in <module>
+    import response_records
+E   ModuleNotFoundError: No module named 'response_records'
+____________ ERROR collecting tests/unit/scripts/test_stop_guard.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_stop_guard.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_stop_guard.py:10: in <module>
+    import stop_guard
+E   ModuleNotFoundError: No module named 'stop_guard'
+_____________ ERROR collecting tests/unit/scripts/test_sessions.py _____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_sessions.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_sessions.py:32: in <module>
+    import response_records
+E   ModuleNotFoundError: No module named 'response_records'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_usage_watch.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_usage_watch.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_usage_watch.py:18: in <module>
+    import response_records
+E   ModuleNotFoundError: No module named 'response_records'
+_________ ERROR collecting tests/unit/scripts/test_change_detection.py _________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_change_detection.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_change_detection.py:17: in <module>
+    import response_records
+E   ModuleNotFoundError: No module named 'response_records'
+_______________ ERROR collecting tests/unit/scripts/test_api.py ________________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/tests/unit/scripts/test_api.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_api.py:24: in <module>
+    from sessions import EventResult
+E   ImportError: cannot import name 'EventResult' from 'sessions' (/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection/plugins/mindstella/skills/mindmap/scripts/sessions.py)
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+__________ ERROR collecting tests/unit/scripts/test_input_records.py ___________
+tests/unit/scripts/test_input_records.py:41: in <module>
+    FULL_RECORD = InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+tests/unit/scripts/test_claude_input.py:1140: in <module>
+    pytest.param(_record(newlines=4), "notice", id="not_delivered"),
+                 ^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:160: in _record
+    return InputRecord(
+E   TypeError: InputRecord.__init__() missing 1 required keyword-only argument: 'not_taken_count'
+=================================== FAILURES ===================================
+_______________ test_update_session_deletes_response[restarting] _______________
+[gw4] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_state.py:228: in test_update_session_deletes_response
+    state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-1"})
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'state' has no attribute 'write_response'
+_________________________ test_last_event_at[received] _________________________
+[gw7] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_response_state.py:211: in test_last_event_at
+    tracker.event_received(SESSION)
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ResponseTracker' object has no attribute 'event_received'
+__________________________ test_last_event_at[other] ___________________________
+[gw7] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_response_state.py:211: in test_last_event_at
+    tracker.event_received(SESSION)
+    ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ResponseTracker' object has no attribute 'event_received'
+________________ test_update_session_deletes_response[stopped] _________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_state.py:228: in test_update_session_deletes_response
+    state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-1"})
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'state' has no attribute 'write_response'
+________________ test_update_session_deletes_response[crashed] _________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_state.py:228: in test_update_session_deletes_response
+    state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-1"})
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'state' has no attribute 'write_response'
+________________ test_update_session_deletes_response[running] _________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_state.py:228: in test_update_session_deletes_response
+    state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-1"})
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'state' has no attribute 'write_response'
+_________________________ test_write_response[written] _________________________
+[gw6] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_state.py:625: in test_write_response
+    state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-0"})
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'state' has no attribute 'write_response'
+_________________________ test_write_response[removed] _________________________
+[gw6] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_state.py:625: in test_write_response
+    state.write_response(tmp_path, WORKSPACE_ID, {"session": "S-0"})
+    ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'state' has no attribute 'write_response'
+_____________________ test_main_when_stop_blocked[blocked] _____________________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:839: in test_main_when_stop_blocked
+    assert [cast("object", json.loads(line)) for line in stdout.getvalue().splitlines()] == expected
+E   AssertionError: assert [] == [{'decision':...トが 2 件あります。'}]
+E     
+E     Right contains one more item: {'decision': 'block', 'reason': '取り込んでいないコメントが 2 件あります。'}
+E     Use -v to get more diff
+_______________________ test_main_sends_prompt[finished] _______________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:904: in test_main_sends_prompt
+    assert {key: value for key, value in body.items() if key in keys} == expected
+E   AssertionError: assert {} == {'finished_ta...otification>'}
+E     
+E     Right contains 2 more items:
+E     {'finished_task_id': 't1',
+E      'prompt_head': '<task-notification>\n'
+E                     '<task-id>t1</task-id>\n'
+E                     '<status>completed</status>\n'
+E                     '<summary>テストが完了した</summary>\n'
+E                     '</task-notification>'}
+E     Use -v to get more diff
+____________________ test_finished_task_id_from[no_status] _____________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+__________________ test_finished_task_id_from[agent_message] ___________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+______________________ test_finished_task_id_from[quoted] ______________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+______________________ test_finished_task_id_from[failed] ______________________
+[gw6] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+_________________________ test_main_sends_prompt[long] _________________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:904: in test_main_sends_prompt
+    assert {key: value for key, value in body.items() if key in keys} == expected
+E   AssertionError: assert {} == {'prompt_head...る。予約した確認を続ける'}
+E     
+E     Right contains 1 more item:
+E     {'prompt_head': '予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける。予約した確認を続ける...
+E     
+E     ...Full output truncated (2 lines hidden), use '-vv' to show
+______________________ test_finished_task_id_from[nested] ______________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+________________________ test_main_sends_waiting[sent] _________________________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:875: in test_main_sends_waiting
+    assert {key: value for key, value in body.items() if key in keys} == hook_input
+E   AssertionError: assert {} == {'background_...ctive': False}
+E     
+E     Right contains 3 more items:
+E     {'background_tasks': [{'command': 'pytest', 'id': 't1', 'type': 'shell'}],
+E      'session_crons': [{'id': 'k1', 'prompt': '確認', 'recurring': True}],
+E      'stop_hook_active': False}
+E     Use -v to get more diff
+______________________ test_finished_task_id_from[agent] _______________________
+[gw6] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+____________________ test_finished_task_id_from[completed] _____________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_session_hook.py:931: in test_finished_task_id_from
+    result = session_hook.finished_task_id_from(prompt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'session_hook' has no attribute 'finished_task_id_from'
+____ test_build_blocked_content_when_response_failed[authentication_failed] ____
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+_________ test_build_blocked_content_when_response_failed[rate_limit] __________
+[gw4] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+_______ test_build_blocked_content_when_response_failed[invalid_request] _______
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+________ test_build_blocked_content_when_response_failed[billing_error] ________
+[gw6] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+______ test_build_blocked_content_when_response_failed[max_output_tokens] ______
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+____ test_build_blocked_content_when_response_failed[oauth_org_not_allowed] ____
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+___ test_build_blocked_content_when_response_failed[cloud_credential_error] ____
+[gw4] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+_______ test_build_blocked_content_when_response_failed[model_not_found] _______
+[gw6] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+__________ test_build_blocked_content_when_response_failed[new_error] __________
+[gw4] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+__________________ test_build_blocked_content[reply_missing] ___________________
+[gw5] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:564: in test_build_blocked_content
+    content = notify.build_blocked_content("家計簿", reason, PAGE_URL)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/notify.py:137: in build_blocked_content
+    return _fit_content(name, f": {BLOCKED_TEXT}（{BLOCKED_REASON_TEXTS[reason]}）", url)
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'reply_missing'
+________ test_build_blocked_content_when_response_failed[server_error] _________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+___________ test_build_blocked_content_when_response_failed[unknown] ___________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+_______ test_build_blocked_content_when_response_failed[account_on_hold] _______
+[gw5] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+tests/unit/scripts/test_notify.py:589: in test_build_blocked_content_when_response_failed
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: build_blocked_content() got an unexpected keyword argument 'error'
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_state.py::test_update_session_deletes_response[restarting]
+FAILED tests/unit/scripts/test_response_state.py::test_last_event_at[received]
+FAILED tests/unit/scripts/test_response_state.py::test_last_event_at[other]
+FAILED tests/unit/scripts/test_state.py::test_update_session_deletes_response[stopped]
+FAILED tests/unit/scripts/test_state.py::test_update_session_deletes_response[crashed]
+FAILED tests/unit/scripts/test_state.py::test_update_session_deletes_response[running]
+FAILED tests/unit/scripts/test_state.py::test_write_response[written] - Attri...
+FAILED tests/unit/scripts/test_state.py::test_write_response[removed] - Attri...
+FAILED tests/unit/scripts/test_session_hook.py::test_main_when_stop_blocked[blocked]
+FAILED tests/unit/scripts/test_session_hook.py::test_main_sends_prompt[finished]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[no_status]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[agent_message]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[quoted]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[failed]
+FAILED tests/unit/scripts/test_session_hook.py::test_main_sends_prompt[long]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[nested]
+FAILED tests/unit/scripts/test_session_hook.py::test_main_sends_waiting[sent]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[agent]
+FAILED tests/unit/scripts/test_session_hook.py::test_finished_task_id_from[completed]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[authentication_failed]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[rate_limit]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[invalid_request]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[billing_error]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[max_output_tokens]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[oauth_org_not_allowed]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[cloud_credential_error]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[model_not_found]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[new_error]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content[reply_missing]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[server_error]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[unknown]
+FAILED tests/unit/scripts/test_notify.py::test_build_blocked_content_when_response_failed[account_on_hold]
+ERROR tests/unit/scripts/test_input_watch.py - ImportError while importing te...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_response_records.py - ImportError while importi...
+ERROR tests/unit/scripts/test_stop_guard.py - ImportError while importing tes...
+ERROR tests/unit/scripts/test_sessions.py - ImportError while importing test ...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_usage_watch.py - ImportError while importing te...
+ERROR tests/unit/scripts/test_change_detection.py - ImportError while importi...
+ERROR tests/unit/scripts/test_api.py - ImportError while importing test modul...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_input_records.py - TypeError: InputRecord.__ini...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+ERROR tests/unit/scripts/test_claude_input.py - TypeError: InputRecord.__init...
+================== 32 failed, 161 passed, 23 errors in 10.61s ==================
+$ pytest tests/unit/scripts/test_serve.py -k response_changed -n 3
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 3/3 workers
+3 workers [3 items]
+
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+[gw2] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+E   httpcore.ReadTimeout: timed out
+
+The above exception was the direct cause of the following exception:
+E   httpx.ReadTimeout: timed out
+/tmp/venv-1114/lib/python3.14/site-packages/httpx/_transports/default.py:118: httpx.ReadTimeout: timed out
+[gw1] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+E   httpcore.ReadTimeout: timed out
+
+The above exception was the direct cause of the following exception:
+E   httpx.ReadTimeout: timed out
+/tmp/venv-1114/lib/python3.14/site-packages/httpx/_transports/default.py:118: httpx.ReadTimeout: timed out
+[gw0] linux -- Python 3.14.3 /tmp/venv-1114/bin/python
+E   httpcore.ReadTimeout: timed out
+
+The above exception was the direct cause of the following exception:
+E   httpx.ReadTimeout: timed out
+/tmp/venv-1114/lib/python3.14/site-packages/httpx/_transports/default.py:118: httpx.ReadTimeout: timed out
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_serve.py::test_stream_when_response_changed[input_watch]
+FAILED tests/unit/scripts/test_serve.py::test_stream_when_response_changed[response_created]
+FAILED tests/unit/scripts/test_serve.py::test_stream_when_response_changed[response_deleted]
+========================= 3 failed in 63.07s (0:01:03) =========================
+$ npx vitest run (状態のバー・状態の組み立て)
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-session-background-wait-detection
+
+ ❯ |jsdom| frontend/src/shared/hooks/use-session-status.test.tsx (19 tests | 3 failed) 906ms
+   ❯ toSessionStatus (13)
+     × to_session_status_when_waiting: waiting 12ms
+     × to_session_status_when_waiting: unidentified 2ms
+     × to_session_status_when_waiting: warning_closed 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-session-status.test.tsx > toSessionStatus > to_session_status_when_waiting: waiting
+AssertionError: expected { kind: 'running' } to deeply equal { kind: 'waiting', …(1) }
+
+- Expected
++ Received
+
+  {
+-   "items": [
+-     {
+-       "id": "t1",
+-       "kind": "task",
+-       "name": "調査",
+-       "startedAt": "2026-12-29T11:14:00+00:00",
+-     },
+-     {
+-       "id": "c1",
+-       "kind": "cron",
+-       "name": "確認する",
+-       "nextAt": null,
+-       "schedule": "*/15 * * * *",
+-     },
+-   ],
+-   "kind": "waiting",
++   "kind": "running",
+  }
+
+ ❯ frontend/src/shared/hooks/use-session-status.test.tsx:73:20
+     71|     const status = toSessionStatus({ response, retrying: false, warnin…
+     72|     // 検証
+     73|     expect(status).toEqual(expected);
+       |                    ^
+     74|   });
+     75| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-session-status.test.tsx > toSessionStatus > to_session_status_when_waiting: unidentified
+AssertionError: expected { kind: 'launch_record_missing' } to deeply equal { kind: 'unknown' }
+
+- Expected
++ Received
+
+  {
+-   "kind": "unknown",
++   "kind": "launch_record_missing",
+  }
+
+ ❯ frontend/src/shared/hooks/use-session-status.test.tsx:73:20
+     71|     const status = toSessionStatus({ response, retrying: false, warnin…
+     72|     // 検証
+     73|     expect(status).toEqual(expected);
+       |                    ^
+     74|   });
+     75| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-session-status.test.tsx > toSessionStatus > to_session_status_when_waiting: warning_closed
+AssertionError: expected { kind: 'running' } to deeply equal { Object (kind, items) }
+
+- Expected
++ Received
+
+  {
+-   "items": [
+-     {
+-       "id": "c1",
+-       "kind": "cron",
+-       "name": "確認する",
+-       "nextAt": null,
+-       "schedule": "*/15 * * * *",
+-     },
+-   ],
+-   "kind": "waiting",
++   "kind": "running",
+  }
+
+ ❯ frontend/src/shared/hooks/use-session-status.test.tsx:73:20
+     71|     const status = toSessionStatus({ response, retrying: false, warnin…
+     72|     // 検証
+     73|     expect(status).toEqual(expected);
+       |                    ^
+     74|   });
+     75| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 34 passed (37)
+   Start at  22:31:19
+   Duration  4.58s (environment 30%, tests 24%, setup 22%, import 12%, transform 12%)
+
+
+## 実装の前から pass したテスト
+
+どれも、作業ブランチに既にある振る舞いを確認する。
+
+| テスト | 振る舞いを持つコード | commit |
+| --- | --- | --- |
+| session-status-banner.test.tsx の `waiting`・`items_changed`・`name_has_markdown`・`unknown` の全てのケース | session-status-banner.tsx の `WaitingBar` と `unknown` の分岐（モックの工程で作成したストーリーの部品） | 0bc5dd129 |
+| use-session-status.test.tsx の `to_session_status_when_waiting` の `launch_record_missing`・`closed` | use-session-status.ts の `toSessionStatus` の、記録が無い警告とクローズの分岐 | develop にある |
+| test_session_hook.py の `test_main_when_stop_blocked` の `not_blocked`・`old_server`・`server_down`、`test_main_sends_waiting` の `missing`、`test_finished_task_id_from` 以外の既存のテスト | session_hook.py の、何も出力せず、無い項目を送信しない処理 | develop にある |

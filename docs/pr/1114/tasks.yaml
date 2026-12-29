@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T13:18:17.364706+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: Red のログは `テスト結果/20261229223001_cc830bbc_単体テスト.log`
+    updated_by: planner
+    updated_at: '2026-12-29T13:32:05.223331+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成

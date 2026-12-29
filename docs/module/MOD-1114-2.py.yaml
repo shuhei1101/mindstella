@@ -140,3 +140,5 @@ data_models:
       - name: choices
         type: int
         description: 利用者が案を選んだ検討事項の件数
+test_files:
+  - tests/unit/scripts/test_stop_guard.py

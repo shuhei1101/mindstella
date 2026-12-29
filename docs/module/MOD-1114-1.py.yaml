@@ -320,3 +320,5 @@ notes:
     | `is_started_by_waiting`・`_find_fired_cron` | prompt・cron・予約・notification | 『claude_input.py』の `find_notice_prompt_id` | 別に新規作成する。会話の記録から、入力した通知を探す関数で、対象が違う |
 
     <!-- /table -->
+test_files:
+  - tests/unit/scripts/test_response_records.py

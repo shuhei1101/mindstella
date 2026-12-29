@@ -65,3 +65,9 @@ notes:
   公開する型: '`SessionStatus`（`kind` で分ける判別共用体）と `WaitingItem`（`kind` が `task`・`cron` の判別共用体）を公開し、`use-session-status` が使用する。項目は部品設計の `status` のとおり'
   待っている作業のアイコン: '`shared/components/icon.tsx` の名前の一覧に、lucide の `Hourglass` を `waiting` で持つ'
 visibility: internal
+data_models:
+  - name: WaitingItem
+    title: 待っている作業
+    container: frontend/src/shared/components/session-status-banner.tsx
+    usecase: MindStella のセッションを再起動する
+    summary: バーの一覧に表示する作業 1 件。`kind` が `task`・`cron` の判別共用体で、項目は部品設計『MindStellaのセッションの状態のバー』の `status.items[]` のとおり
