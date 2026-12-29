@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T12:17:26.813998+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-531-6・IF-531-7・IF-1086-1 ほか 8 件と NFR-489-1
+    updated_by: planner
+    updated_at: '2026-12-29T12:34:39.400557+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変更しないため対象外。応答の終了時の処理はフックで行う（判定フローチャート『機能を呼ぶインターフェースの選び方』）
