@@ -196,3 +196,22 @@ def test_observe_when_confirmed_during_read() -> None:
     phase = tracker.observe(SESSION, recorded=lambda: False, showing=False)
     # 検証
     assert phase == "responding"
+
+
+@pytest.mark.parametrize(
+    ("session_id", "expected"),
+    [pytest.param(SESSION, 20.0, id="received"), pytest.param("S-ffffffffffff", None, id="other")],
+)
+def test_last_event_at(session_id: str, expected: float | None) -> None:
+    """セッションごとに最後の時刻を返却する（正常系）。"""
+    # 準備
+    clock = _Clock()
+    tracker = _tracker(clock)
+    clock.now = 10.0
+    tracker.event_received(SESSION)
+    clock.now = 20.0
+    tracker.event_received(SESSION)
+    # 実行
+    result = tracker.last_event_at(session_id)
+    # 検証
+    assert result == expected

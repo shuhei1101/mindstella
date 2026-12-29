@@ -15,6 +15,7 @@ from context_fixtures import FakeContext
 import input_records
 import input_watch
 import notify
+import response_records
 import sessions
 import state
 from claude_input import InputTargets
@@ -23,6 +24,7 @@ from errors import SchemaMismatchError
 from input_records import CommentSend, InputRecord, LastInput
 from input_watch import InputWatcher
 from migration_gate import MigrationGate
+from response_records import BackgroundTask, LastEnd, ResponseRecord, SessionCron
 from response_state import ResponseTracker
 from sessions import ResponseCheck
 from state import SessionState
@@ -45,6 +47,10 @@ STALL_TIMEOUT = 70.0
 # 取り込んでいない送信
 SEND = CommentSend(id="TH-1-1")
 NEW_SEND = CommentSend(id="TH-2-1")
+
+# 待っている作業
+TASK = BackgroundTask(id="t1", name="調査", started_at="2026-12-29T11:14:00+00:00")
+CRON = SessionCron(id="k1", prompt="確認", schedule="*/15 * * * *", recurring=True, next_at=None)
 
 # 入力欄の枠線
 BORDER = "─" * 40
@@ -81,6 +87,8 @@ class _Watch:
     retried: list[float] = field(default_factory=list)
     retried_roots: list[Path] = field(default_factory=list)
     notices: list[tuple[str, str]] = field(default_factory=list)
+    # 通知の理由に添えたエラーの種類
+    errors: list[str | None] = field(default_factory=list)
     watcher: InputWatcher = field(init=False)
 
     def __post_init__(self) -> None:
@@ -124,6 +132,10 @@ class _Watch:
         """入力の状況を書き込む。"""
         input_records.update_input_record(self.root, WORKSPACE, self.session(), lambda _record: record)
 
+    def write_response(self, record: ResponseRecord | None) -> None:
+        """応答の記録を書き込む（None なら削除する）。"""
+        response_records.write_response_record(self.root, WORKSPACE, record)
+
     def at(self, *steps: tuple[float, ResponseCheck]) -> None:
         """時刻と画面を決めて、順に 1 回ずつ見回る。"""
         for now, check in steps:
@@ -142,7 +154,7 @@ class _Targets(InputTargets):
         """時刻と結果を持つ見回りの準備を受け取る。"""
         super().__init__()
         self._watch = watch
-        self.responses = ResponseTracker(stall_timeout=STALL_TIMEOUT)
+        self.responses = ResponseTracker(stall_timeout=STALL_TIMEOUT, clock=lambda: watch.now)
 
     @override
     def resolve_prompt_id(self, root: Path) -> None:
@@ -189,9 +201,12 @@ def watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Watch:
     _settings(tmp_path, **{WORKSPACE: folder})
     prepared = _Watch(root=tmp_path / "state", folder=folder)
 
-    def _notify_blocked(workspace_id: str, reason: str, _describe: object, **_kwargs: object) -> None:
-        """通知したワークスペースと理由を記録する。"""
+    def _notify_blocked(
+        workspace_id: str, reason: str, _describe: object, *, error: str | None = None
+    ) -> None:
+        """通知したワークスペースと理由と、エラーの種類を記録する。"""
         prepared.notices.append((workspace_id, reason))
+        prepared.errors.append(error)
 
     def _check_response(*_args: object) -> ResponseCheck:
         """決めた応答の段階と画面を返却する。"""
@@ -215,10 +230,31 @@ def _record(**changes: object) -> InputRecord:
             claude_session_id="c1", sends=(SEND,), newlines=0, delivered=True, prompt_id="p1"
         ),
         interrupted_prompt_id=None,
-        not_taken_count=0,
         notified=frozenset(),
     )
     return replace(record, **changes)
+
+
+def _response(
+    end: LastEnd | None, *, tasks: tuple[BackgroundTask, ...] = (), crons: tuple[SessionCron, ...] = ()
+) -> ResponseRecord:
+    """最後の応答の終わりと、待っている作業を決めた応答の記録を作る。"""
+    return ResponseRecord(session=SESSION, last_end=end, background_tasks=tasks, session_crons=crons)
+
+
+def _blocked_logs(caplog: pytest.LogCaptureFixture) -> list[object]:
+    """動かせない理由の警告の記録の、理由の並びを返却する。"""
+    return [
+        getattr(record, "reason", None)
+        for record in caplog.records
+        if record.getMessage() == "mindstella.input_watch.blocked"
+    ]
+
+
+# 応答の終わり方
+STOP = LastEnd(type="stop", error=None)
+FAILURE = LastEnd(type="stop_failure", error="server_error")
+INTERRUPT = LastEnd(type="interrupt", error=None)
 
 
 def test_watch_once_when_one_fails(
@@ -316,13 +352,142 @@ def test_watch_when_interrupted(watch: _Watch, sends: tuple[Send, ...], expected
     assert watch.notices == []
 
 
-def test_watch_when_not_taken(watch: _Watch) -> None:
-    """上限の回数で停止して通知する（正常系）。"""
+@pytest.mark.parametrize(
+    ("response", "notices", "errors", "notified", "logs"),
+    [
+        pytest.param(_response(STOP, tasks=(TASK,)), [], [], frozenset[str](), [], id="task"),
+        pytest.param(_response(STOP, crons=(CRON,)), [], [], frozenset[str](), [], id="cron"),
+        pytest.param(_response(INTERRUPT), [], [], frozenset[str](), [], id="interrupt"),
+        pytest.param(
+            _response(STOP),
+            [(WORKSPACE, "reply_missing")],
+            [None],
+            frozenset({"reply_missing"}),
+            ["reply_missing"],
+            id="reply_missing",
+        ),
+        pytest.param(
+            _response(FAILURE, tasks=(TASK,)),
+            [(WORKSPACE, "response_failed")],
+            ["server_error"],
+            frozenset({"response_failed"}),
+            ["response_failed"],
+            id="failure",
+        ),
+        pytest.param(None, [], [], frozenset({"unidentified"}), ["unidentified"], id="no_record"),
+    ],
+)
+def test_watch_when_delivered(
+    watch: _Watch,
+    caplog: pytest.LogCaptureFixture,
+    response: ResponseRecord | None,
+    notices: list[tuple[str, str]],
+    errors: list[str | None],
+    notified: frozenset[str],
+    logs: list[object],
+) -> None:
+    """届いた通知は再入力せず、記録した理由ごとに扱いを分ける（正常系）。"""
+    # 準備
+    watch.write_record(_record())
+    watch.write_response(response)
+    watch.at((0.0, EMPTY), (69.0, EMPTY))
+    before = list(watch.notices)
     # 実行
-    watch.until(600, EMPTY)
+    watch.at((71.0, EMPTY), (101.0, EMPTY))
     # 検証
-    assert watch.retried == [90.0, 180.0, 270.0]
-    assert watch.notices == [(WORKSPACE, "not_taken")]
+    assert before == []
+    assert watch.retried == []
+    assert (watch.notices, watch.errors) == (notices, errors)
+    record = watch.record()
+    assert record is not None
+    assert record.notified == notified
+    assert _blocked_logs(caplog) == logs
+
+
+@pytest.mark.parametrize(
+    ("response", "reason"),
+    [
+        pytest.param(_response(STOP, tasks=(TASK,)), "dialog", id="waiting"),
+        pytest.param(_response(FAILURE), "response_failed", id="failure"),
+    ],
+)
+def test_watch_when_delivered_with_dialog(
+    watch: _Watch, response: ResponseRecord, reason: str
+) -> None:
+    """入力欄の無い画面を、待っている作業より先に判定する（正常系）。"""
+    # 準備
+    watch.write_record(_record())
+    watch.write_response(response)
+    # 実行
+    watch.until(180, DIALOG)
+    # 検証
+    assert watch.notices == [(WORKSPACE, reason)]
+    assert watch.retried == []
+
+
+@pytest.mark.parametrize(
+    ("second", "expected"),
+    [
+        pytest.param(301.0, [], id="just_after"),
+        pytest.param(372.0, [(WORKSPACE, "reply_missing")], id="stalled"),
+    ],
+)
+def test_watch_when_event_received(
+    watch: _Watch, second: float, expected: list[tuple[str, str]]
+) -> None:
+    """見回りの間に終わった応答から測定し直す（正常系）。"""
+    # 準備（待っている間に、見回りが見つけない短い応答が 300 秒に終わる）
+    watch.write_record(_record())
+    watch.write_response(_response(STOP, tasks=(TASK,)))
+    watch.until(270, EMPTY)
+    watch.now = 300.0
+    watch.ctx.input_targets.responses.event_received(SESSION)
+    watch.write_response(_response(STOP))
+    # 実行
+    watch.at((second, EMPTY))
+    # 検証
+    assert watch.notices == expected
+
+
+def test_watch_when_new_send_while_waiting(watch: _Watch) -> None:
+    """バックグラウンド待ちの間も、新規の送信は入力する（正常系）。"""
+    # 準備
+    watch.write_record(_record())
+    watch.write_response(_response(STOP, tasks=(TASK,)))
+    watch.sends = (SEND, NEW_SEND)
+    # 実行
+    watch.at((0.0, EMPTY), (69.0, EMPTY), (71.0, EMPTY), (160.0, EMPTY))
+    # 検証
+    assert watch.retried == [71.0]
+    assert watch.notices == []
+
+
+def test_watch_when_submitted_while_reading(
+    watch: _Watch, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """判定の途中に始まった応答を、理由を特定できない停止としない（正常系）。"""
+    # 準備
+    watch.write_record(_record())
+    watch.write_response(_response(STOP, tasks=(TASK,)))
+    watch.at((0.0, EMPTY))
+    read = response_records.read_response_record
+
+    def _read_after_submit(
+        root: Path, workspace_id: str, current: SessionState
+    ) -> ResponseRecord | None:
+        """参照する直前に応答が始まったことにして、本物を呼ぶ。"""
+        watch.ctx.input_targets.responses.event_received(SESSION)
+        watch.write_response(_response(None))
+        return read(root, workspace_id, current)
+
+    monkeypatch.setattr(response_records, "read_response_record", _read_after_submit)
+    # 実行
+    watch.at((71.0, EMPTY))
+    # 検証
+    record = watch.record()
+    assert record is not None
+    assert record.notified == frozenset()
+    assert _blocked_logs(caplog) == []
 
 
 @pytest.mark.parametrize(

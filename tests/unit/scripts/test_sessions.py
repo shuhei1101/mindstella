@@ -29,23 +29,27 @@ import input_records
 import notify
 import project_index
 import read_point
+import response_records
 import resume
 import sessions
 import state
+import stop_guard
 import threads
 import wait_limits
 from claude_input import InputTargets
 from claude_screen import PaneScreen
-from errors import ApiError, WriteFailedError
+from errors import ApiError, SchemaMismatchError, WriteFailedError
 from fakes import fake_like, ignoring_args
 from home_settings import HomeSettings
 from input_records import CommentSend, InputRecord, LastInput
 from json_values import as_dict, as_dicts, as_list, as_str
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError
+from response_records import BackgroundTask, LastEnd, ResponseRecord, SessionCron
 from response_state import ResponseTracker
 from sessions import ResponseCheck
 from state import LaunchOptions, SessionState
+from stop_guard import StopBlock
 from workspace_fixtures import RECORD_DIR
 from workspaces import WorkspaceLocks
 
@@ -382,6 +386,33 @@ def _write_session(ctx: SessionsContext, **changes: object) -> None:
     # 指定したアカウントは account.json にも書き込む（再起動が account.json から session.json へコピーするため）
     if session.specified_account:
         state.set_specified_account(ctx.state_root, WORKSPACE_ID, session.specified_account)
+
+
+# 待っている作業
+TASK = BackgroundTask(id="t1", name="調査", started_at="2026-12-29T11:14:00+00:00")
+CRON = SessionCron(
+    id="k1", prompt="確認する", schedule="45 11 * * *", recurring=False, next_at="2026-12-29T11:45:00+00:00"
+)
+
+
+def _write_response(
+    ctx: SessionsContext,
+    *,
+    session: str = SESSION_ID,
+    tasks: tuple[BackgroundTask, ...] = (),
+    crons: tuple[SessionCron, ...] = (),
+) -> None:
+    """応答が終わった後の、待っている作業を決めた応答の記録を書き込む。"""
+    response_records.write_response_record(
+        ctx.state_root,
+        WORKSPACE_ID,
+        ResponseRecord(
+            session=session,
+            last_end=LastEnd(type="stop", error=None),
+            background_tasks=tasks,
+            session_crons=crons,
+        ),
+    )
 
 
 def _session(ctx: SessionsContext) -> SessionState:
@@ -1320,7 +1351,7 @@ def test_record_event(
 ) -> None:
     """出来事ごとに状態を書き換える。"""
     _write_session(ctx, **before)
-    assert sessions.record_event(SESSION_ID, event, ctx) == "recorded"
+    assert sessions.record_event(SESSION_ID, event, ctx).outcome == "recorded"
     current = _session(ctx)
     for key, value in check.items():
         assert getattr(current, key) == value
@@ -1333,7 +1364,7 @@ def test_record_event_unknown(ctx: SessionsContext) -> None:
     assert (
         sessions.record_event(
             "S-ffffffffffff", {"event": "prompt_submit", "claude_session_id": "x"}, ctx
-        )
+        ).outcome
         == "unknown_session"
     )
     assert _session(ctx) == before
@@ -1379,7 +1410,7 @@ def test_record_event_when_stop(
     # 実行
     recorded = sessions.record_event(SESSION_ID, event, ctx)
     # 検証
-    assert recorded == "recorded"
+    assert recorded.outcome == "recorded"
     assert _session(ctx).responding is responding
     assert called == []
 
@@ -2072,7 +2103,7 @@ def test_record_event_when_rate_limit(
     )
     monkeypatch.setattr(sessions, "_start_thread", _run_now)
     # 実行
-    assert sessions.record_event(SESSION_ID, event, ctx) == "recorded"
+    assert sessions.record_event(SESSION_ID, event, ctx).outcome == "recorded"
     # 検証
     assert reasons == expected
 
@@ -2792,6 +2823,62 @@ def test_restart_session_when_usage_threshold(
 
 
 @pytest.mark.parametrize(
+    ("reason", "exits", "notices", "restarted"),
+    [
+        pytest.param("usage_threshold", 0, [], False, id="usage_threshold"),
+        pytest.param("rate_limit", 1, [(WORKSPACE_ID, "rate_limited")], True, id="rate_limit"),
+        pytest.param("api", 1, [], True, id="api"),
+    ],
+)
+def test_restart_session_when_background_waiting(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    log: list[tuple[object, ...]],
+    stopped_notices: list[tuple[str, str]],
+    reason: str,
+    exits: int,
+    notices: list[tuple[str, str]],
+    *,
+    restarted: bool,
+) -> None:
+    """しきい値の契機のみ、バックグラウンド待ちで取りやめる（正常系）。"""
+    # 準備（3 回目の sleep で、サブエージェントの完了を待って応答が終わる）
+    ctx = restart_ctx
+    _write_session(ctx, responding=True)
+    ctx.proc.exit_on_paste = False
+
+    def finish_then_register(count: int) -> None:
+        """応答を終えて待ち始め、起動のコマンドの後に登録する。"""
+        if count == 3:
+            _write_response(ctx, tasks=(TASK,))
+            state.update_session(
+                ctx.state_root,
+                WORKSPACE_ID,
+                lambda current: None if current is None else current.replace(responding=False),
+            )
+        if any(call[0] == "respawn-pane" for call in ctx.tmux.calls):
+            state.update_session(
+                ctx.state_root,
+                WORKSPACE_ID,
+                lambda current: (
+                    None
+                    if current is None
+                    else current.replace(claude_session_id="c2", pid=PID + 1, pid_started_at="67890")
+                ),
+            )
+
+    clock.on_sleep = finish_then_register
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+    # 検証
+    assert len(_exit_pastes(log)) == exits
+    assert stopped_notices == notices
+    current = _session(ctx)
+    assert (current.status, current.restart_reason) == ("running", None)
+    assert (current.claude_session_id == "c2") is restarted
+
+
+@pytest.mark.parametrize(
     ("reason", "has_account", "expected_specified"),
     [
         pytest.param("api", True, "/c", id="api"),
@@ -3100,6 +3187,9 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "account": None,
                 "specified_account": None,
                 "closed": False,
+                "background_tasks": [],
+                "session_crons": [],
+                "unidentified": False,
             },
             id="never_created",
         ),
@@ -3114,6 +3204,9 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "account": None,
                 "specified_account": None,
                 "closed": False,
+                "background_tasks": [],
+                "session_crons": [],
+                "unidentified": False,
             },
             id="unregistered",
         ),
@@ -3128,6 +3221,9 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "account": None,
                 "specified_account": None,
                 "closed": False,
+                "background_tasks": [],
+                "session_crons": [],
+                "unidentified": False,
             },
             id="running",
         ),
@@ -3142,6 +3238,9 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "account": None,
                 "specified_account": None,
                 "closed": False,
+                "background_tasks": [],
+                "session_crons": [],
+                "unidentified": False,
             },
             id="crashed",
         ),
@@ -3156,6 +3255,9 @@ def _running_without_launch(ctx: SessionsContext) -> None:
                 "account": None,
                 "specified_account": None,
                 "closed": False,
+                "background_tasks": [],
+                "session_crons": [],
+                "unidentified": False,
             },
             id="launch_record_missing",
         ),
@@ -4200,7 +4302,6 @@ def _write_input_record(ctx: SessionsContext, *, delivered: bool = True) -> None
             prompt_id="p1",
         ),
         interrupted_prompt_id=None,
-        not_taken_count=0,
         notified=frozenset(),
     )
     input_records.update_input_record(
@@ -4248,7 +4349,7 @@ def test_record_event_when_interrupted(
     # 実行
     recorded = sessions.record_event(SESSION_ID, event, ctx)
     # 検証
-    assert recorded == "recorded"
+    assert recorded.outcome == "recorded"
     assert _session(ctx).responding is False
     record = _input_record(ctx)
     assert [item.interrupted_prompt_id for item in [record] if item is not None] == expected
@@ -4866,7 +4967,7 @@ def test_record_event_when_child_claude(
     with caplog.at_level(logging.INFO):
         outcome = sessions.record_event(SESSION_ID, body, ctx)
     # 検証
-    assert outcome == "child_claude"
+    assert outcome.outcome == "child_claude"
     assert (_session(ctx), _input_record(ctx)) == before
     assert _observe(ctx) == "responding"
     assert started == []
@@ -4925,7 +5026,7 @@ def test_record_event_when_registration_changed(
     # 実行
     outcome = sessions.record_event(SESSION_ID, event, ctx)
     # 検証
-    assert outcome == "child_claude"
+    assert outcome.outcome == "child_claude"
     assert judged == [PID, None]
     current = _session(ctx)
     assert (current.claude_session_id, current.pid) == (None, None)
@@ -5013,3 +5114,225 @@ def test_is_child_claude_when_registration_pending(
         for record in caplog.records
         if record.getMessage() == "mindstella.session.pane_check_failed"
     ] == warnings
+
+
+# 待っている作業の無い stop の出来事と、終了を止めて伝える内容
+STOP_EVENT: dict[str, object] = {
+    "event": "stop",
+    "claude_session_id": "c1",
+    "stop_hook_active": False,
+    "background_tasks": [],
+    "session_crons": [],
+}
+STOP_BLOCK = StopBlock(reason="取り込んでいないコメントが 2 件あります。", comments=2, choices=1)
+
+
+def _record_response_commits(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    """応答の終わりのまとめの代わりに、資料の自動の完成を判定するかを記録する。"""
+    judged: list[bool] = []
+
+    def _commit(_ctx: object, _workspace_id: str, _reason: str, *, complete_docs: bool = False) -> None:
+        """判定するかを記録する。"""
+        judged.append(complete_docs)
+
+    monkeypatch.setattr(sessions, "_start_thread", _run_now)
+    monkeypatch.setattr(sessions, "_commit_pending", _commit)
+    return judged
+
+
+def _response(ctx: SessionsContext) -> ResponseRecord | None:
+    """今の応答の記録を返却する。"""
+    return response_records.read_response_record(ctx.state_root, WORKSPACE_ID, _session(ctx))
+
+
+@pytest.mark.parametrize(
+    ("responding", "while_judging", "reason", "last_end", "commits", "logs"),
+    [
+        pytest.param(True, {}, STOP_BLOCK.reason, None, [], [(2, 1)], id="responding"),
+        pytest.param(False, {}, STOP_BLOCK.reason, None, [], [(2, 1)], id="queued"),
+        pytest.param(
+            True, {"close_pending": True}, None, LastEnd(type="stop", error=None), [True], [], id="close_pending"
+        ),
+    ],
+)
+def test_record_event_when_stop_blocked(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    while_judging: dict[str, object],
+    reason: str | None,
+    last_end: LastEnd | None,
+    commits: list[bool],
+    logs: list[tuple[int, int]],
+    *,
+    responding: bool,
+) -> None:
+    """止めた stop は、応答の途中のまま何も確定しない（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=responding)
+    judged = _record_response_commits(monkeypatch)
+
+    def _find(_folder: Path, _record: InputRecord | None) -> StopBlock:
+        """判定の間に状態を変えてから、止める内容を返却する。"""
+        state.update_session(
+            ctx.state_root,
+            WORKSPACE_ID,
+            lambda current: None if current is None else current.replace(**while_judging),
+        )
+        return STOP_BLOCK
+
+    monkeypatch.setattr(stop_guard, "find_block_reason", _find)
+    # 実行
+    with caplog.at_level(logging.INFO):
+        result = sessions.record_event(SESSION_ID, STOP_EVENT, ctx)
+    # 検証
+    assert (result.outcome, result.block_reason) == ("recorded", reason)
+    assert _session(ctx).responding is (reason is not None)
+    assert [item.last_end for item in [_response(ctx)] if item is not None] == [
+        end for end in [last_end] if end is not None
+    ]
+    assert judged == commits
+    assert [
+        (getattr(record, "comments", None), getattr(record, "choices", None))
+        for record in caplog.records
+        if record.getMessage() == "mindstella.session.stop_blocked"
+    ] == logs
+
+
+def test_record_event_when_stop_check_failed(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """止める判定に失敗しても、応答の終了を記録する（異常系）。"""
+    # 準備
+    _write_session(ctx, responding=True)
+    judged = _record_response_commits(monkeypatch)
+
+    def _fail(_folder: Path, _record: InputRecord | None) -> StopBlock | None:
+        """取り込んでいない送信を参照できない。"""
+        raise SchemaMismatchError(["threads.yaml: YAML として読めません"])
+
+    monkeypatch.setattr(stop_guard, "find_block_reason", _fail)
+    # 実行
+    result = sessions.record_event(SESSION_ID, STOP_EVENT, ctx)
+    # 検証
+    assert (result.outcome, result.block_reason) == ("recorded", None)
+    assert _session(ctx).responding is False
+    record = _response(ctx)
+    assert record is not None
+    assert record.last_end == LastEnd(type="stop", error=None)
+    assert judged == [True]
+    warnings = [
+        item for item in caplog.records if item.getMessage() == "mindstella.session.stop_check_failed"
+    ]
+    assert [item.levelno for item in warnings] == [logging.WARNING]
+
+
+def test_record_event_writes_response(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch) -> None:
+    """応答の記録を session.json より先に書き込む（正常系）。"""
+    # 準備
+    _write_session(ctx, responding=True)
+    judged = _record_response_commits(monkeypatch)
+    write = response_records.write_response_record
+    seen: list[bool] = []
+
+    def _write(root: Path, workspace_id: str, record: ResponseRecord | None) -> None:
+        """書き込む時点の、session.json の応答の途中かを記録して、本物を呼ぶ。"""
+        seen.append(_session(ctx).responding)
+        write(root, workspace_id, record)
+
+    monkeypatch.setattr(response_records, "write_response_record", _write)
+    event = {**STOP_EVENT, "background_tasks": [{"id": "t1", "type": "subagent", "description": "調査"}]}
+    # 実行
+    sessions.record_event(SESSION_ID, event, ctx)
+    # 検証
+    assert seen == [True]
+    assert _session(ctx).responding is False
+    record = _response(ctx)
+    assert record is not None
+    assert [task.name for task in record.background_tasks] == ["調査"]
+    assert judged == [False]
+
+
+@pytest.mark.parametrize(
+    ("body", "delivered"),
+    [
+        pytest.param({"finished_task_id": "t1", "prompt_head": "<task-notification>"}, False, id="finished"),
+        pytest.param({"prompt_head": "確認する"}, False, id="cron"),
+        pytest.param({"prompt_head": "[mindstella] コメントが 1 件届きました"}, True, id="notice"),
+    ],
+)
+def test_record_event_when_started_by_waiting(
+    ctx: SessionsContext, body: dict[str, object], *, delivered: bool
+) -> None:
+    """待っている作業による応答の始まりは、通知の到達とみなさない（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    _write_response(ctx, tasks=(TASK,), crons=(CRON,))
+    _write_input_record(ctx, delivered=False)
+    input_records.update_input_record(
+        ctx.state_root,
+        WORKSPACE_ID,
+        _session(ctx),
+        lambda record: None if record is None else replace(record, notified=frozenset({"unidentified", "draft"})),
+    )
+    ctx.input_targets.responses.input_confirmed(SESSION_ID, "notice")
+    # 実行
+    sessions.record_event(
+        SESSION_ID, {"event": "prompt_submit", "claude_session_id": "c1", **body}, ctx
+    )
+    # 検証
+    record = _input_record(ctx)
+    assert record is not None
+    assert (record.last_input.delivered, record.notified) == (delivered, frozenset({"draft"}))
+    assert _session(ctx).responding is True
+
+
+# 待っている作業の、画面への応答
+SHOWN_TASKS: list[object] = [{"id": "t1", "name": "調査", "started_at": "2026-12-29T11:14:00+00:00"}]
+SHOWN_CRONS: list[object] = [
+    {"id": "k1", "prompt": "確認する", "schedule": "45 11 * * *", "next_at": "2026-12-29T11:45:00+00:00"}
+]
+
+
+@pytest.mark.parametrize(
+    ("session", "recorded_session", "expected"),
+    [
+        pytest.param({}, SESSION_ID, (SHOWN_TASKS, SHOWN_CRONS, True), id="waiting"),
+        pytest.param({"responding": True}, SESSION_ID, ([], [], False), id="responding"),
+        pytest.param({"status": "restarting"}, SESSION_ID, ([], [], False), id="restarting"),
+        pytest.param({}, "S-ffffffffffff", ([], [], False), id="other_session"),
+    ],
+)
+def test_screen_session_status_when_waiting(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    session: dict[str, object],
+    recorded_session: str,
+    expected: tuple[list[object], list[object], bool],
+) -> None:
+    """応答が終わっている場合のみ、待っている作業と確認できないことを返却する（正常系）。"""
+    # 準備
+    _write_session(ctx, **session)
+    _write_response(ctx, session=recorded_session, tasks=(TASK,), crons=(CRON,))
+    state.update_input_watch(
+        ctx.state_root,
+        WORKSPACE_ID,
+        lambda _data: {
+            "session": recorded_session,
+            "last_input": {
+                "claude_session_id": "c1",
+                "sends": [],
+                "newlines": 0,
+                "delivered": True,
+                "prompt_id": "p1",
+            },
+            "last_interrupt": None,
+            "notifications": [{"reason": "unidentified"}],
+        },
+    )
+    monkeypatch.setattr(threads, "status_counts", ignoring_args(lambda: (0, 0, None)))
+    monkeypatch.setattr(sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row))
+    # 実行
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    # 検証
+    assert (body["background_tasks"], body["session_crons"], body["unidentified"]) == expected

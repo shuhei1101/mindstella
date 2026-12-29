@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from context_fixtures import FakeContext
@@ -21,6 +21,10 @@ from errors import ApiError
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
 from migration_gate import MigrationGate
+from sessions import EventResult
+
+if TYPE_CHECKING:
+    from sessions import EventOutcome
 
 # 常駐サーバーのポート
 PORT = 8784
@@ -237,22 +241,30 @@ def test_build_routes_when_reconnect_mcp(
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
-        pytest.param("recorded", {"recorded": True, "child_claude": False}, id="recorded"),
-        pytest.param("unknown_session", {"recorded": False, "child_claude": False}, id="unknown_session"),
-        pytest.param("child_claude", {"recorded": False, "child_claude": True}, id="child_claude"),
+        pytest.param(
+            "recorded", {"recorded": True, "child_claude": False, "block_reason": None}, id="recorded"
+        ),
+        pytest.param(
+            "unknown_session",
+            {"recorded": False, "child_claude": False, "block_reason": None},
+            id="unknown_session",
+        ),
+        pytest.param(
+            "child_claude", {"recorded": False, "child_claude": True, "block_reason": None}, id="child_claude"
+        ),
     ],
 )
 def test_build_routes_when_event_received(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str, expected: dict[str, object]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: EventOutcome, expected: dict[str, object]
 ) -> None:
     """出来事の記録の結果を、2 つの真偽にして返却する（正常系）。"""
     # 準備
     received: list[tuple[str, dict[str, object]]] = []
 
-    def _record(session_id: str, event: dict[str, object], _ctx: object) -> str:
+    def _record(session_id: str, event: dict[str, object], _ctx: object) -> EventResult:
         """受けた引数を記録して、決めた結果を返却する。"""
         received.append((session_id, event))
-        return outcome
+        return EventResult(outcome=outcome, block_reason=None)
 
     monkeypatch.setattr(sessions, "record_event", _record)
     # 実行
@@ -263,3 +275,26 @@ def test_build_routes_when_event_received(
     assert response.status_code == 200
     assert response.json() == expected
     assert received == [("S-1", {"event": "stop"})]
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [pytest.param("取り込んでいないコメントが 2 件あります。", id="blocked"), pytest.param(None, id="not_blocked")],
+)
+def test_build_routes_when_event_blocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reason: str | None
+) -> None:
+    """応答の終了を止める文を返却する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(
+        sessions,
+        "record_event",
+        ignoring_args(lambda: EventResult(outcome="recorded", block_reason=reason)),
+    )
+    # 実行
+    response = _client(FakeContext(state_root=tmp_path, port=PORT)).post(
+        "/_admin/sessions/S-1/events", json={"event": "stop"}
+    )
+    # 検証
+    assert response.status_code == 200
+    assert as_dict(cast("object", response.json()))["block_reason"] == reason

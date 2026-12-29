@@ -3268,6 +3268,63 @@ def test_stream_when_baseline_slow(
     assert event in received
 
 
+def _create_response(folder: Path) -> None:
+    """応答の記録を作る。"""
+    (folder / "response.json").write_text("{}", encoding="utf-8")
+
+
+def _delete_response(folder: Path) -> None:
+    """応答の記録を削除する。"""
+    (folder / "response.json").unlink()
+
+
+def _rewrite_input_watch(folder: Path) -> None:
+    """入力の状況を書き換える。"""
+    (folder / "input-watch.json").write_text('{"notifications": []}', encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("existing", "rewrite"),
+    [
+        pytest.param([], _create_response, id="response_created"),
+        pytest.param(["response.json"], _delete_response, id="response_deleted"),
+        pytest.param(["input-watch.json"], _rewrite_input_watch, id="input_watch"),
+    ],
+)
+def test_stream_when_response_changed(
+    detected_registry: serve.PreviewRegistry,
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    existing: list[str],
+    rewrite: Callable[[Path], None],
+) -> None:
+    """応答の記録と入力の状況の書き換えも、セッションの状態の変化として通知する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(serve, "POLL_INTERVAL_SEC", 0.05)
+    # 通知が届かない場合に、つなぎ続けるための行で読み取りの上限が延びないようにする
+    monkeypatch.setattr(serve, "KEEPALIVE_SEC", 600.0)
+    root = make_workspace(make_item("D-1"))
+    url, _started = detected_registry.start(root)
+    folder = state.workspace_dir(tmp_path / "state", workspace_id_of(root))
+    _rewrite_session(root, tmp_path / "state")
+    for name in existing:
+        (folder / name).write_text("{}", encoding="utf-8")
+    # 実行
+    with (
+        _live_server(detected_registry) as base,
+        httpx.Client(timeout=HTTP_TIMEOUT_SEC) as client,
+        client.stream(
+            "GET", f"{base}{_base_of(url)}/api/events", headers={"Host": f"127.0.0.1:{PORT}"}
+        ) as stream,
+    ):
+        rewrite(folder)
+        received = _receive_until(stream, "event: session")
+    # 検証
+    assert "event: session" in received
+
+
 def _rewrite_ancestor_claude_md(root: Path, _state_root: Path) -> None:
     """上のフォルダの CLAUDE.md を書き換える。"""
     (root.parent / "CLAUDE.md").write_text("書き換えた本文\n", encoding="utf-8")
