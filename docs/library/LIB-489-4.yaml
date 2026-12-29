@@ -149,7 +149,7 @@ catalogs:
       - kind: フック
         name: UserPromptSubmit
         purpose: 応答の始まりと、通知が届いたことを記録する
-        description: 入力のほかに、バックグラウンドタスクの完了と予約の実行でも呼ばれる。`prompt` は、シェルの完了が `<task-notification>`、サブエージェントの完了が `<agent-message from=` で始まり、予約は予約したプロンプトのままになる。応答の途中に完了した場合は、同じ応答の中で、同じ `prompt_id` で呼ばれる（2.1.358 で確認した）
+        description: 入力のほかに、バックグラウンドタスクの完了と予約の実行でも呼ばれる。`prompt` は、シェルの完了が `<task-notification>`、サブエージェントの完了が `<agent-message from=` で始まり、予約は予約したプロンプトのままになる。`<task-id>` と `from` の値は、完了した作業の `background_tasks` の `id` と一致する。応答の途中に完了した場合は、同じ応答の中で、同じ `prompt_id` で呼ばれる（2.1.358 で確認した）
         refs:
           - SC-1086-1#
   - name: スキル
