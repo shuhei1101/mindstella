@@ -340,13 +340,27 @@ def test_transcription_when_service_stopped(
 # 使用中のアカウント
 SESSION_ACCOUNT = "/home/user/.claude-mindstella"
 
+# 起動中の MindStella のセッションの状態の応答
+SESSION_REPLY: dict[str, object] = {
+    "status": "running",
+    "last_error": None,
+    "waiting": 0,
+    "warnings": [],
+    "account": SESSION_ACCOUNT,
+    "specified_account": None,
+    "closed": False,
+    "background_tasks": [],
+    "session_crons": [],
+    "unidentified": False,
+}
+
 # 切り替え先のアカウント
 SWITCH_ACCOUNT = "~/.claude-account-b"
 
 
 def _route_session(page: Page, reply: dict[str, object]) -> None:
     """画面の MindStella のセッションの状態の取得を、reply を返す応答に差し替える。"""
-    body: dict[str, object] = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None, **reply}
+    body: dict[str, object] = {**SESSION_REPLY, **reply}
     page.route("**/api/session", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(body)))
 
 
@@ -589,11 +603,10 @@ def test_new_conversation_restarting(page: Page, spa_preview: str) -> None:
     """新規の会話で再起動を依頼してから起動中に戻るまで、ボタンの文言を変えずに aria-busy を true にし、アカウント切り替えの文言は変えない（正常系）。"""
     # 準備
     requests: list[object] = []
-    reply: dict[str, object] = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None}
 
     def session(route: Route) -> None:
         """依頼を受けた後は restarting を返却する。"""
-        route.fulfill(status=200, content_type="application/json", body=json.dumps({**reply, "status": "restarting" if requests else "running"}))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({**SESSION_REPLY, "status": "restarting" if requests else "running"}))
 
     page.route("**/api/session", session)
     _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
