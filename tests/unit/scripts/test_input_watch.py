@@ -462,6 +462,51 @@ def test_watch_when_new_send_while_waiting(watch: _Watch) -> None:
     assert watch.notices == []
 
 
+@pytest.mark.parametrize(
+    ("end", "interrupted_prompt_id", "check"),
+    [
+        pytest.param(STOP, None, EMPTY, id="waiting"),
+        pytest.param(FAILURE, None, EMPTY, id="failed"),
+        pytest.param(INTERRUPT, "p1", EMPTY, id="interrupted"),
+        pytest.param(None, None, RESPONDING, id="responding"),
+    ],
+)
+def test_watch_when_failed_again_after_delivered(
+    watch: _Watch, end: LastEnd | None, interrupted_prompt_id: str | None, check: ResponseCheck
+) -> None:
+    """通知が届いた後に、再び入力できなくなれば通知する（正常系）。"""
+    # 準備
+    watch.outcomes = ["failed"] * 20
+    watch.until(180, EMPTY)
+    watch.write_record(
+        _record(interrupted_prompt_id=interrupted_prompt_id, notified=frozenset({"input_failed"}))
+    )
+    watch.write_response(_response(end, tasks=(TASK,)))
+    watch.at((210.0, check))
+    watch.sends = (SEND, NEW_SEND)
+    # 実行
+    watch.at((240.0, EMPTY), (311.0, EMPTY), (341.0, EMPTY), (382.0, EMPTY))
+    # 検証
+    assert [reason for _workspace_id, reason in watch.notices if reason == "input_failed"] == [
+        "input_failed",
+        "input_failed",
+    ]
+
+
+def test_watch_when_delivered_with_unreadable(watch: _Watch) -> None:
+    """通知が届いても、画面を参照できない間は解消しない（正常系）。"""
+    # 準備
+    watch.write_record(_record(notified=frozenset({"input_failed"})))
+    watch.write_response(_response(STOP, tasks=(TASK,)))
+    # 実行
+    watch.until(180, UNREADABLE)
+    # 検証
+    record = watch.record()
+    assert record is not None
+    assert record.notified == frozenset({"input_failed"})
+    assert watch.notices == []
+
+
 def test_watch_when_submitted_while_reading(
     watch: _Watch, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
