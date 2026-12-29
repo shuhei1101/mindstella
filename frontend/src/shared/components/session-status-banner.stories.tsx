@@ -1,8 +1,8 @@
 // MindStella のセッションの状態のバーのストーリー（状態ごと）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
-import { SessionStatusBanner } from "@/shared/components/session-status-banner";
+import { SessionStatusBanner, type WaitingItem } from "@/shared/components/session-status-banner";
 import { openBandText } from "@/testing/story-actions";
 
 /** 再起動に失敗した理由（claude-balancer の標準エラー） */
@@ -85,3 +85,53 @@ export const ClosedNarrow: Story = { ...Narrow, args: { status: { kind: "closed"
 
 /** 幅 390px で開き直しに失敗した。理由を 1 行に折りたたみ、「開き直す」のボタンを押し出さない */
 export const ReopenFailedNarrow: Story = { ...Narrow, args: { status: { kind: "closed", reopening: false, error: REOPEN_ERROR } } };
+
+/** 待っているバックグラウンドタスク 2 件と予約 1 件 */
+const WAITING_ITEMS: WaitingItem[] = [
+  { kind: "task", id: "a1", name: "設計書の影響範囲を調べる", startedAt: "2026-12-29T11:14:00+00:00" },
+  { kind: "task", id: "b2", name: "uv run pytest tests/integration -v", startedAt: "2026-12-29T11:20:00+00:00" },
+  { kind: "cron", id: "c3", name: "CI の結果を確認する", nextAt: "2026-12-29T11:45:00+00:00", schedule: "*/15 * * * *" },
+];
+
+/** 切れ目の無い文字を含む、上限の 1000 文字の予約の名前 */
+const LONG_NAME = `/home/user/.local/state/mindstella/workspaces/${"0123456789abcdef".repeat(12)} の記録を確認し、${"未完了の作業があれば続きを進める。".repeat(60)}`.slice(0, 1000);
+
+/** 待っている作業を件数の分だけ作る */
+const manyItems = (count: number): WaitingItem[] => Array.from({ length: count }, (_, index) => ({ kind: "task", id: `t${String(index)}`, name: `調査 ${String(index + 1)}: 候補のライブラリを比較する`, startedAt: "2026-12-29T11:14:00+00:00" }));
+
+/** 待っている作業の一覧を開く */
+const openWaiting = async (canvasElement: HTMLElement): Promise<void> => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "待っている作業を表示" }));
+  await expect(canvas.getByRole("region", { name: "待っている作業" })).toBeVisible();
+};
+
+/** バックグラウンド待ち。見出しに件数を出し、一覧は閉じている */
+export const Waiting: Story = { args: { status: { kind: "waiting", items: WAITING_ITEMS } } };
+
+/** 一覧を開いた。バックグラウンドタスクは名前と開始時刻、予約は名前と次の実行予定を出す */
+export const WaitingExpanded: Story = { ...Waiting, play: ({ canvasElement }) => openWaiting(canvasElement) };
+
+/** 次の実行予定が分からない予約のみ。予約の間隔を出す */
+export const WaitingCronOnly: Story = {
+  args: { status: { kind: "waiting", items: [{ kind: "cron", id: "c3", name: "CI の結果を確認する", nextAt: null, schedule: "*/15 * * * *" }] } },
+  play: ({ canvasElement }) => openWaiting(canvasElement),
+};
+
+/** 名前が 1000 文字。折り返し、一覧の中でスクロールする */
+export const WaitingLongText: Story = {
+  args: { status: { kind: "waiting", items: [{ kind: "cron", id: "c3", name: LONG_NAME, nextAt: "2026-12-29T11:45:00+00:00", schedule: "*/15 * * * *" }, ...WAITING_ITEMS.slice(0, 2)] } },
+  play: ({ canvasElement }) => openWaiting(canvasElement),
+};
+
+/** 20 件。一覧の中でスクロールし、本文を押し下げる高さを一定に保つ */
+export const WaitingMany: Story = { args: { status: { kind: "waiting", items: manyItems(20) } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
+
+/** 100 件。20 件のときと同じ高さで、一覧の中でスクロールする */
+export const WaitingOverLimit: Story = { args: { status: { kind: "waiting", items: manyItems(100) } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
+
+/** 待っている作業が 0 件。何も出さない */
+export const WaitingEmpty: Story = { args: { status: { kind: "waiting", items: [] } } };
+
+/** 応答が止まった理由を特定できない。状態を確認できないことを出す */
+export const Unknown: Story = { args: { status: { kind: "unknown" } } };

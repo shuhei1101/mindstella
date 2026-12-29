@@ -63,3 +63,72 @@
 .close {
   flex: none;
 }
+
+/* バックグラウンド待ち: 1 行の見出しを開閉のボタンの高さの中央に揃える */
+.waiting {
+  min-width: 0;
+  flex: 1;
+}
+
+.waitingHeading {
+  display: block;
+  line-height: rem(32px);
+}
+
+.waitingIcon {
+  margin-top: rem(8px);
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+
+/* 待っている作業の一覧: 高さ 288px を超えたら中でスクロールする */
+.items {
+  max-height: rem(288px);
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark);
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  gap: rem(16px);
+  border-top: rem(1px) solid var(--mantine-color-default-border);
+  padding-block: rem(6px);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+.name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.toggle {
+  flex: none;
+}
+
+.chevron {
+  rotate: 90deg;
+}
+
+.chevronOpen {
+  rotate: -90deg;
+}
