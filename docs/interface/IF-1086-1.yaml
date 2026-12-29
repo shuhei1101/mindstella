@@ -55,7 +55,7 @@ constraints:
     constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数。通知を貼る前に、`last_input` の `claude_session_id`・`sends`・`newlines` を今回の入力の値、`delivered` を偽、`prompt_id` を `null` に書き換える。Enter のみを送信する場合は `newlines` を変えない
   - item: 止まった理由の特定
     constraint: '`response.json` の `last_end`・`background_tasks`・`session_crons` のみで特定し、入力した回数と経過時間では特定しない。`response.json` が無いか、`session` が `session.json` と違う場合は、`last_end` を `null`、待っている作業を空として扱う。`delivered` が偽の通知は、理由を特定せずに、上限なしで入力をやり直す'
-    notes: 記録は『MindStella のセッションの出来事の受け取り』の制約「応答の終わりと待っている作業の記録」が書き込む。届いた通知は会話に残っているため、再入力しない
+    notes: 記録は『MindStella のセッションの出来事の受け取り』の制約「応答の終わりと待っている作業の記録」が書き込む。届いた通知は会話に残っているため、再入力しない。応答の開始と終了のフックが両方とも届かない場合は、前の応答の記録で判定する。前の応答が割り込みか、作業を待つ終了であれば、次のフックか新規のコメントが届くまで通知しない
   - item: 割り込みで止めたかの判定
     constraint: '`last_input.prompt_id` と `last_interrupt.prompt_id` が、どちらも `null` でなく、同じ値なら、通知の応答を利用者が割り込みで止めたとする。`last_input.prompt_id` は通知を処理した応答の ID で、見回りと次の送信が判定する前に、会話の記録のうち入力より後ろへ追記された行から求める。① 件数の行を含む `type: user` の行の `promptId`。② 件数の行を含む `queued_command` の `attachment` の行がある場合は（実行中の応答が、待ち行列の通知を途中で取り込んだ）、その前にある最後の `promptId`。どちらも無ければ `null` のまま（待ち行列に残っている）とする'
     notes: 待ち行列に入った通知は、前の応答が割り込みで止まると、別の `promptId` の応答として始まる。前の応答の Interrupt は、前の応答の `prompt_id` を持つ（2.1.358 で確認した）。会話の記録の位置はメモリに持つため、`prompt_id` を求める前に常駐サーバーが再起動した場合は `null` のままになり、判定の順の 3 以降で判定する
