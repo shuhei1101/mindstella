@@ -44,6 +44,8 @@ $ npm run lint
 > lint
 > node tools/generate-css-types.mjs && eslint frontend/src
 
+終了コード: 0
+
 $ npm run lint:css
 
 > lint:css
