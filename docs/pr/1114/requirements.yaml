@@ -85,19 +85,43 @@ docs:
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 『コメントを処理できないとき』の理由の表を、特定した理由と対応に更新し、裏の作業を待つ間は届かないことを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:28.673129+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 『入力できなかったコメントのやり直し』の表と、待っている作業の画面表示の説明を更新
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:28.673129+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: 待ちの上限の表の `claude_input.stall` の説明を、変更後の用途に合わせて修正
-    status: todo
+    change: 待ちの上限の表の `claude_input.stall` の説明を変更後の用途に合わせ、自動の再起動と `commit` の説明に、裏の作業を待つ間の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:28.673129+00:00'
   - page: plugins/mindstella/content/prompts/session-stop.yaml
     new: true
     change: 応答の終了を止める際に、未返信のコメントを伝える文のプロンプトファイルを新設
     status: todo
+  - page: docs/guide/話し合い-続きを再開する.md
+    new: false
+    change: 利用枠のしきい値による再起動は、裏の作業を待つ間は始めないことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:31.116661+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 裏の作業の動作中の書き込みを、MindStella のセッションの変更として扱うことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:31.116661+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: '`updated_by` と外部の変更の説明に、裏の作業の動作中の扱いを追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:31.116661+00:00'
 scope_out:
   - item: 動いたまま固まった裏の作業の自動判定
     reason: 正常に時間がかかっている作業と区別できない。画面の表示で利用者が判断する（要望の指定）

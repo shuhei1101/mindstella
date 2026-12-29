@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T13:05:07.536394+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: 利用者向けの文書 6 件。`session-stop.yaml` は実装の工程で作成する
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:17.364706+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
