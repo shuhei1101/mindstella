@@ -15,7 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T11:05:41.625322+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
+    note: 成立。結果はサーバーの計画書の『PoC 結果』
+    updated_by: planner
+    updated_at: '2026-12-29T11:23:59.734703+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖を変更しないため対象外
