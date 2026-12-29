@@ -2989,6 +2989,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `EventBaseline` | baseline・起点・snapshot・signature | 『変更の検知』の `Snapshot`（記録の中身と Git の先頭の commit を持つ） | 別に新規作成する。`Snapshot` は項目の差分を求めるための中身で、通知はマーカーの一致のみを比べる |
+    | `_file_mark` | st_mtime_ns・st_size・signature | このファイルの `workspace_signature`、『[change_detection.py](id:MOD-540-2)』のマーカー | 同じ見た目のコードが 3 か所目のため、このファイルの 2 か所を共通化する。『change_detection.py』は 1 か所のみのため変更しない |
 
     <!-- /table -->
   再利用と新規作成の判定（CLAUDE_mdの配信）: |-

@@ -919,6 +919,7 @@ functions:
 
       1. `prompt_submit`・`stop`・`stop_failure`・`interrupt` の受信を記録する（『[response_state.py](id:MOD-1086-2)』の `event_received`）
       2. `stop` で、『[stop_guard.py](id:MOD-1114-2)』の `may_block` が真なら、通知の応答の ID を求め（『claude_input.py』の `resolve_prompt_id`）、`find_block_reason` を呼ぶ（戻り値の `reason` を伝える文にする）。`session.json` の鍵は取らない
+         - 入力の状況（`input-watch.json`）が無い場合、配信元の行と会話の記録を参照せずに、伝える文を `None` にして続ける（通常の応答の終了に、配信元への通信を追加しないため）
          - 例外の場合、伝える文を `None` にして続ける
            - `[WARNING]` 応答の終了を止めるかを判定できない（`mindstella.session.stop_check_failed`）
       3. `prompt_submit` で、`is_started_by_waiting` を、書き換える前の応答の記録で判定する
@@ -2307,6 +2308,10 @@ notes:
     | `_is_child_claude` | child・子の Claude・別のプロセス・pid_started_at・起動時刻・alive・pane | このファイルの `_dead_reason`（ペインとプロセスが残っているかを返却する）・『[claude_input.py](id:MOD-489-144)』の `is_session_alive`（宛先のプロセスがペインの子孫かを返却する）・『[change_detection.py](id:MOD-540-2)』の `session_alive` | 別に新規作成する。どれも登録済みのプロセスの生死を返却し、出来事の送信元との比較を持たない（q3 が NO）。起動時刻の参照は `ctx.proc.started_at`、ペインの指定は `_window` の既存を使用する |
     | `_apply_event`・`_changed_by_event`・`_registration_of` | apply・event・change・registration・登録・書き換え | `record_event` の中の処理 | 別に新規作成する。`record_event` の処理を、判定・記録・書き換えに分けたもので、判定からやり直すために分ける |
     | `EventResult` | result・reason・block | このファイルの `EventOutcome`（記録したかの種類） | 別に新規作成する。`EventOutcome` は値の種類のみを表し、伝える文を持てないため、`outcome` の項目で使用する |
+    | `_RESPONSE_EVENTS` | EVENT・event・response | このファイルの `_EVENT_NAMES`（受ける全ての出来事） | 別に新規作成する。応答の始まりか終わりの出来事のみを表し、意味が違う |
+    | `_find_stop_block` | stop・block・find_block_reason | 『[stop_guard.py](id:MOD-1114-2)』の `may_block`・`find_block_reason` | 別に新規作成する。判定は既存の関数を使用し、判定に必要な値の参照と、失敗した場合の継続のみを持つ |
+    | `_cancel_while_waiting` | cancel・waiting・running に戻す・restart_reason | このファイルの `_wait_last_write`（待つ上限を過ぎた場合に `running` へ戻す） | 別に新規作成する。待つ処理を持たず、`pending_write` も変更しない。同じ見た目のコードは 2 か所目 |
+    | `_waiting_values` | waiting・background・status・応答 | このファイルの `screen_session_status` | 別に新規作成する。`screen_session_status` の応答のうち、待っている作業の値の組み立てを分けたもの |
     | `EventOutcome` | outcome・result・結果・recorded | 『[response_state.py](id:MOD-1086-2)』の `InputOutcome`（入力の結果） | 意味が違うため、別に新規作成する。真偽では、記録しなかった 2 つの理由を区別できない |
     | `_call_tmux`・`_TmuxTimeoutError`・`_delete_buffer` | tmux・timeout・delete-buffer | 『[claude_input.py](id:MOD-489-144)』の `_delete_buffer`（送信の期限の残りで待つ） | 別に新規作成する。例外の種類と待つ上限の決め方が違う。`_call_tmux` は時間切れとほかの失敗を分け、時間切れの場合のみ Enter へ進めるため |
     | `_run_tmux` | tmux・run・TimeoutExpired | このファイルの `_call_tmux`（0 以外の終了コードも `ApiError` にする） | `_call_tmux` から時間切れの変換を分ける。`has-session`・`display-message` は、0 以外の終了コードを結果として使用するため |

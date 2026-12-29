@@ -524,6 +524,7 @@ notes:
     | `FALLBACK_SCRIPT` | スクリプト・パス・`__file__` | 無い | 別に新規作成する |
     | `RECONNECT_GUIDE` | 案内・再接続・reconnect・guide・`mindstella session` | `session-start.yaml` の部品 `guide` に追加する同じ文、このファイルの `COMPACT_REREAD_LINE`（別の指示） | 別に新規作成する。この文を使用するのは、仮想環境の Python で `session-start.yaml` を描けなかった場合で、標準ライブラリのみで動くフックは YAML を読み込めないため、同じ文を 2 か所に配置する。文の一致は単体テストで確認する |
   完了の通知の判定の新規作成: '`finished_task_id_from` は、task・notification・agent-message・prompt で探し、『claude_input.py』の `find_notice_prompt_id`（会話の記録から通知の応答を探す）のみが該当した。対象と戻り値が違うため、別に新規作成する'
+  応答の終わりの送信の新規作成: '`_STOP_KEYS`・`_prompt_values`・`_PROMPT_HEAD_CHARS`・`_TASK_NOTICE`・`_AGENT_NOTICE` は、background_tasks・prompt・task-notification・hand-back で探した。同じ値は『[response_records.py](id:MOD-1114-1)』の `_PROMPT_HEAD_CHARS` のみで、このファイルは標準ライブラリのみで動作するため、別に新規作成する'
 visibility: internal
 lead: SessionStart のフックの入口。出来事を送信し、再開の状況と注入文を返す。
 data_models:

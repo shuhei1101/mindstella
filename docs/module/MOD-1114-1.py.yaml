@@ -318,7 +318,25 @@ notes:
     | `ResponseRecord` と読み書きの関数 | response・応答・終わり・background・waiting・read・write | 『input_records.py』の `InputRecord`、『response_state.py』の `ResponseTracker` | 別に新規作成する。`input-watch.json` は送信が無くなると削除され、`ResponseTracker` は時刻のみをメモリに持つ。JSON の読み書きは『state.py』に追加する関数を使用する |
     | `next_record` | event・出来事・changed_by_event | 『sessions.py』の `_changed_by_event` | 別に新規作成する。対象が `session.json` で、書き換える値が重ならない |
     | `is_started_by_waiting`・`_find_fired_cron` | prompt・cron・予約・notification | 『claude_input.py』の `find_notice_prompt_id` | 別に新規作成する。会話の記録から、入力した通知を探す関数で、対象が違う |
+    | `LAUNCH_SOURCES`・`CONTINUING_END_REASONS` | startup・resume・clear・source・reason | 『sessions.py』の同じ値の 2 つの定数 | 既存をこのファイルへ移し、『sessions.py』も使用する。出来事の意味が同じ知識のため |
+    | `_PROMPT_HEAD_CHARS` | prompt・head・1000 | 『[session_hook.py](id:MOD-531-6)』の `_PROMPT_HEAD_CHARS` | 別に新規作成する。フックは標準ライブラリのみで動作し、常駐サーバーのモジュールを import しない |
+    | `_UNKNOWN_ERROR`・`_OMITTED_TAIL`・`_NAME_KEYS`・`_MILLISECONDS` | unknown・chars・description・fromtimestamp | 無し | 別に新規作成する。フックの入力の形式を表す値で、このファイルのみが使用する |
+    | `_with_ids`・`_name_of`・`_text`・`_time_of` | isinstance・as_str・fromtimestamp・name | 『store.py』の `as_str`・`as_dicts`（検証を通った値を参照し、型が違えば例外を送出する） | 別に新規作成する。フックの入力は検証されておらず、型が違う値を除いて続けるため |
+    | `_is_same_prompt`・`_end_of`・`_data_of` | prompt・from_dict・to_dict | 『input_records.py』の辞書への変換 | 別に新規作成する。照合の方法と、変換する型が違う |
 
     <!-- /table -->
 test_files:
   - tests/unit/scripts/test_response_records.py
+constants:
+  - name: LAUNCH_SOURCES
+    title: 起動とみなす source
+    container: plugins/mindstella/skills/mindmap/scripts/response_records.py
+    usecase: 起動と再開
+    summary: '`session_start` の `source` のうち、Claude Code を起動したもの。『sessions.py』も使用する'
+    value: ("startup", "resume")
+  - name: CONTINUING_END_REASONS
+    title: 動作を続ける reason
+    container: plugins/mindstella/skills/mindmap/scripts/response_records.py
+    usecase: 起動と再開
+    summary: '`session_end` の `reason` のうち、Claude Code が動作を続けるもの。『sessions.py』も使用する'
+    value: ("clear", "resume")

@@ -313,6 +313,7 @@ notes:
     | `pending_sends` | 取り込み待ち・awaiting・user_choice・pending・status_counts | 『threads.py』の `awaiting_posts`・`status_counts`、『commands.py』の `run_user_choices` | 別に新規作成する。`awaiting_posts` は使用する。`status_counts` は件数のみで識別子を返却せず、`run_user_choices` は上の層にあり、全ての記録の点検も行う |
     | `InputRecord`・`LastInput` | 入力・通知・record・input | 『state.py』の `SessionState` | 別に新規作成する。`session.json` にキーを追加すると、前のバージョンで読み込めなくなる |
     | `read_input_record`・`update_input_record` | session.json・update・read・鍵 | 『state.py』の `update_session`・`set_specified_account` | 既存を広げる。JSON の読み書きと鍵は『state.py』に追加する関数を使用し、ここでは型への変換のみを持つ |
+    | `_RESPONSE_REASONS`・`_OLD_REASON` | reason・not_taken・notified | 『input_watch.py』の `_SCREEN_REASONS`（画面が原因の理由） | 別に新規作成する。新規の送信で取り除く理由と、前のバージョンの理由で、意味が違う |
 
     <!-- /table -->
   見回りごとの記録の参照: 更新日時を比べて参照を省く処理は持たない。起動中の 5 件の参照は合計 0.246 秒で、見回る間隔の 30 秒に対して小さい（非機能要件『動いていないセッションを見回る間隔』）

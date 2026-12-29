@@ -119,6 +119,7 @@ classes:
           2. `pending_sends` が空なら、`input-watch.json` と時刻の記録を削除して終える
           3. 『sessions.py』の `check_response` で、応答の段階と画面を求める。`alive` が偽なら終える
           4. 通知の応答の ID を求める（『claude_input.py』の `resolve_prompt_id`）
+             - `input-watch.json` の `last_input.delivered` が真で、画面を参照できる場合、応答の段階と終わり方によらず `input_failed` の状態を解消する（`_clear`）
           5. 応答の途中なら、`_stalled_since` を削除し、画面に応じて次を行って終える
              - 画面を参照できない場合、何もしない
              - 入力欄が無い場合、`draft` の状態を解消し（`_clear`）、`_report` を `dialog` で呼ぶ
@@ -229,6 +230,18 @@ classes:
             condition: '`stop` の記録のまま `stall_timeout` が過ぎた後の見回りで、応答の記録を参照する直前に、`event_received` を呼んで `last_end` を `None` に書き換える'
             mock: '`check_response`・`notify.notify_blocked`・`clock`。`read_response_record` を、書き換えてから本物を呼ぶ関数にする'
             expected: '`notified` に `unidentified` が無く、警告の記録も無い'
+          - name: test_watch_when_failed_again_after_delivered
+            case: 正常
+            summary: 通知が届いた後に、再び入力できなくなれば通知する
+            condition: '`input_failed` を通知した後に、通知が届いた記録に書き換えて 1 回見回り、新規の送信の入力に失敗し続ける。`parametrize`: `stop` でバックグラウンド待ち / `stop_failure` / 割り込みで止めた / 応答の途中'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
+            expected: どれも `input_failed` の通知が合計 2 回
+          - name: test_watch_when_delivered_with_unreadable
+            case: 正常
+            summary: 通知が届いても、画面を参照できない間は解消しない
+            condition: '`delivered` が真で、`notified` に `input_failed` がある。画面を参照できない状態が続く'
+            mock: '`check_response`・`notify.notify_blocked`・`clock`'
+            expected: '`notified` に `input_failed` が残り、通知が 0 回'
       - name: _report
         title: 動かせない状態を記録して通知する
         kind: メソッド
@@ -299,7 +312,7 @@ classes:
           - name: test_clear
             case: 正常
             summary: 通知済みの場合だけ書き込む
-            condition: '`parametrize`: 通知済み / 時刻の記録だけがある / どちらも無い'
+            condition: '`delivered` が偽。`parametrize`: 通知済み / 時刻の記録だけがある / どちらも無い'
             mock: なし
             expected: '`notified` から無くなる / 書き込まない / 書き込まない。どれも時刻の記録が無い'
 functions:
@@ -344,5 +357,6 @@ notes:
     | `start_input_watch` | watch・見回り・interval・daemon | 『sessions.py』の `start_crash_watch`、『usage_watch.py』の `start_usage_watch`、『external_docs.py』の `ExternalWatcher` | 別に新規作成する。見た目が似た箇所は 3 か所目以降だが、始める条件・失敗の記録・1 回分の呼び方が違い、共通化すると分岐用の引数が増える |
     | `InputWatcher` | watch・stalled・見回り | 『sessions.py』の `watch_crashes_once` | 別に新規作成する。入力の待ちが最大 15 秒あり、同じスレッドにすると、落ちたことの検知が遅れる |
     | `INPUT_WATCH_INTERVAL_SEC` | INTERVAL・見回る間隔 | `CRASH_WATCH_INTERVAL_SEC`・`USAGE_WATCH_INTERVAL_SEC` | 別に新規作成する。値も決め方も違う |
+    | `_is_stalled`・`_report_ended`・`_clear_screens` | stalled・report・clear・blocked | 変更前の `_is_blocked`（画面の状態の解消と通知をまとめて行う）、`_report`・`_clear`（理由 1 つを扱う） | 別に新規作成する。`_watch_idle` の処理を、時間の判定・理由の特定・画面の状態の解消に分けたもの。届いた通知では `draft` を通知しないため、`_is_blocked` は解消のみを行う `_clear_screens` に置き換える |
 
     <!-- /table -->
