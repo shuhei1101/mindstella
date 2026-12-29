@@ -68,7 +68,7 @@ request:
 response:
 - name: 標準出力
   type: JSON | なし
-  description: SessionStart でのみ、`hookSpecificOutput.additionalContext` に注入文を入れた JSON。注入文は『再開の状況』の `context` で、取得できない場合は制約「注入に失敗したとき」の注入文。次の候補・スキルの呼び方を持たない。ほかの出来事では何も書かない
+  description: SessionStart でのみ、`hookSpecificOutput.additionalContext` に注入文を入れた JSON。注入文は『再開の状況』の `context` で、取得できない場合は制約「注入に失敗したとき」の注入文。次の候補・スキルの呼び方を持たない。Stop では、応答の終了を止める場合のみ、`decision` に `block`、`reason` に『MindStella のセッションの出来事の受け取り』の `block_reason` を入れた JSON。ほかの出来事では何も書かない
 exceptions:
 - name: なし（正常終了）
   condition: どの結末も
@@ -118,6 +118,15 @@ constraints:
 - item: 出来事の応答を取得できない場合
   constraint: SessionStart の出来事の送信に失敗した場合（つながらない・200 でない・打ち切られた）は、注入は続け、『前回参照した時点の更新』を呼ばない
   notes: 子の Claude かが分からないまま、起動元の前回参照した時点を進めないため。起動元では、注入した状況が次の注入で再度出る
+- item: 応答の終了の送信
+  constraint: '`stop` で、標準入力の `background_tasks`・`session_crons`・`stop_hook_active` を、受けた値のまま送信する。標準入力に無い項目は送信しない'
+  notes: Claude Code が作業の一覧を参照できない場合は、`background_tasks` と `session_crons` の項目が無い。無いことと空の並びを区別するため、空の並びで補わない
+- item: 応答の始まりの送信
+  constraint: '`prompt-submit` で、標準入力の `prompt` から次の 2 つを求めて送信する。① `finished_task_ids`: `prompt` が前後の空白を除いて `<task-notification>` か `<agent-message from="` で始まる場合のみ、終了した作業の ID を全て並べる。行頭の `<task-notification>` から `</task-notification>` までに `<status>` があるものの `<task-id>` の値と、行頭の `<agent-message from="{ID}">` の次の行が `[Subagent hand-back]` で始まるものの `{ID}`。② `prompt_head`: 先頭の 1000 文字。`prompt` の全文は送信しない'
+  notes: サブエージェントの報告の本文は、Claude Code が全ての行を字下げするため、行頭の一致で本文の中の文字列と区別できる（LIB-489-4 の動作確認）。`<status>` の無い通知は、作業の途中の通知の可能性があるため、終了として扱わない
+- item: 応答の終了を止める
+  constraint: '`stop` の応答の `block_reason` が `null` でなければ、標準出力に `{"decision": "block", "reason": {block_reason}}` を書いて終了コード 0 で終える。常駐サーバーにつながらない・200 でない・打ち切られた・`block_reason` が無い場合は、標準出力に何も書かずに終え、応答の終了を止めない'
+  notes: 止めるかは常駐サーバーのみが判定する
 flows:
 - name: 正常系
   summary: SessionStart で出来事を送信し、『再開の状況』の注入文を注入する
@@ -368,10 +377,10 @@ flows:
 - name: 正常系（割り込み）
   summary: Interrupt の source・reason・prompt_id を送信する
   setup:
-    - name: Mock
-      description: 正常系と同じ
-    - name: 標準入力
-      description: '`source` が `user`、`reason` が `stop` で、`prompt_id` を持つ Interrupt の入力'
+  - name: Mock
+    description: 正常系と同じ
+  - name: 標準入力
+    description: '`source` が `user`、`reason` が `stop` で、`prompt_id` を持つ Interrupt の入力'
   flow: |-
     <!-- map -->
 
@@ -387,16 +396,16 @@ flows:
 
     <!-- /map -->
   expected:
-    - 'Mock が `event: interrupt`・`source: user`・`reason: stop` と `prompt_id` の要求を 1 件受けている'
-    - 標準出力が空で、終了コードが 0
+  - 'Mock が `event: interrupt`・`source: user`・`reason: stop` と `prompt_id` の要求を 1 件受けている'
+  - 標準出力が空で、終了コードが 0
   test: test_normal_when_interrupted
 - name: 正常系（子の Claude）
   summary: 常駐サーバーが子の Claude と判定すれば、注入しない
   setup:
-    - name: Mock
-      description: 常駐サーバーの代わりに、受けた要求を記録し、`/events` に `recorded` が偽・`child_claude` が真の応答を返却する HTTP のサーバーを空きポートで起動する
-    - name: 環境変数
-      description: 正常系と同じ
+  - name: Mock
+    description: 常駐サーバーの代わりに、受けた要求を記録し、`/events` に `recorded` が偽・`child_claude` が真の応答を返却する HTTP のサーバーを空きポートで起動する
+  - name: 環境変数
+    description: 正常系と同じ
   flow: |-
     <!-- map -->
 
@@ -414,18 +423,18 @@ flows:
 
     <!-- /map -->
   expected:
-    - Mock が受けた要求が `events` の 1 件のみである
-    - 標準出力が空で、終了コードが 0
+  - Mock が受けた要求が `events` の 1 件のみである
+  - 標準出力が空で、終了コードが 0
   test: test_normal_when_child_claude
 - name: 正常系（全ての出来事の PID）
   summary: どの出来事でも、フックを呼んだ Claude Code のプロセスの PID を送信する
   setup:
-    - name: Mock
-      description: 正常系と同じ
-    - name: プロセス
-      description: 名前が `claude` の代わりのプロセスから、フックを起動する
-    - name: 出来事
-      description: '`session-start`・`session-end`・`prompt-submit`・`stop`・`stop-failure`・`interrupt` を `parametrize` で 1 件ずつ指定する'
+  - name: Mock
+    description: 正常系と同じ
+  - name: プロセス
+    description: 名前が `claude` の代わりのプロセスから、フックを起動する
+  - name: 出来事
+    description: '`session-start`・`session-end`・`prompt-submit`・`stop`・`stop-failure`・`interrupt` を `parametrize` で 1 件ずつ指定する'
   flow: |-
     <!-- map -->
 
@@ -441,16 +450,16 @@ flows:
 
     <!-- /map -->
   expected:
-    - Mock が受けた `pid` が代わりのプロセスの PID で、`pid_started_at` がそのプロセスの起動時刻である
-    - 終了コードが 0
+  - Mock が受けた `pid` が代わりのプロセスの PID で、`pid_started_at` がそのプロセスの起動時刻である
+  - 終了コードが 0
   test: test_normal_when_pid_sent
 - name: 異常系（出来事の応答を取得できない）
   summary: 出来事の送信に失敗すれば、注入は続け、前回参照した時点を進めない
   setup:
-    - name: Mock
-      description: 常駐サーバーの代わりに、受けた要求を記録し、`/events` に 500、`/resume` に `context`・`until_seq` 7 を返却する HTTP のサーバーを空きポートで起動する
-    - name: 環境変数
-      description: 正常系と同じ
+  - name: Mock
+    description: 常駐サーバーの代わりに、受けた要求を記録し、`/events` に 500、`/resume` に `context`・`until_seq` 7 を返却する HTTP のサーバーを空きポートで起動する
+  - name: 環境変数
+    description: 正常系と同じ
   flow: |-
     <!-- map -->
 
@@ -470,15 +479,15 @@ flows:
 
     <!-- /map -->
   expected:
-    - '`additionalContext` が Mock の `context` と同じ'
-    - Mock が `read_point` を受けていない
-    - 標準エラーに `[mindstella]` の行があり、終了コードが 0
+  - '`additionalContext` が Mock の `context` と同じ'
+  - Mock が `read_point` を受けていない
+  - 標準エラーに `[mindstella]` の行があり、終了コードが 0
   test: test_error_when_event_response_unavailable
 - name: 異常系（終了の送信が上限を超える）
   summary: SessionEnd の送信は、Claude Code の上限より前に打ち切って終了コード 0 で終わる
   setup:
-    - name: Mock
-      description: 出来事の送信に応答しない HTTP のサーバー。`MINDSTELLA_SESSION`・`MINDSTELLA_PORT` と、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に 3000 を渡し、`session-end` でフックを起動する
+  - name: Mock
+    description: 出来事の送信に応答しない HTTP のサーバー。`MINDSTELLA_SESSION`・`MINDSTELLA_PORT` と、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に 3000 を渡し、`session-end` でフックを起動する
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -492,9 +501,92 @@ flows:
       HK-->>CC: 終了コード 0、標準エラーに理由
     ```
   expected:
-    - フックが 3 秒以内に終了コード 0 で終わる
-    - 標準エラーに、上限の秒数を含む理由の行がある
+  - フックが 3 秒以内に終了コード 0 で終わる
+  - 標準エラーに、上限の秒数を含む理由の行がある
   test: test_error_when_session_end_timeout
+- name: 正常系（応答の終了）
+  summary: 待っている作業を送信し、block_reason が無ければ応答の終了を止めない
+  setup:
+  - name: Mock
+    description: 常駐サーバーの代わりに、受けた要求を記録し、`/events` に `block_reason` が `null` の応答を返却する HTTP のサーバーを空きポートで起動する
+  - name: 標準入力
+    description: Stop の入力
+    notes: '`parametrize`: `background_tasks` と `session_crons` が 1 件ずつ / どちらも空の並び / どちらの項目も無い'
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as Claude Code
+      participant HK as session_hook.py
+      participant SV as 常駐サーバー（Mock）
+
+      CC->>HK: stop
+      HK->>SV: POST /_admin/sessions/{session}/events（background_tasks・session_crons・stop_hook_active）
+      SV-->>HK: block_reason: null
+      HK-->>CC: 何も出さない
+    ```
+
+    <!-- /map -->
+  expected:
+  - Mock が受けた `background_tasks`・`session_crons`・`stop_hook_active` が標準入力と同じ値で、標準入力に無い項目は要求にも無い
+  - 標準出力が空で、終了コードが 0
+  test: test_normal_when_stopped
+- name: 正常系（応答の終了を止める）
+  summary: block_reason があれば、応答の終了を止める JSON を書く
+  setup:
+  - name: Mock
+    description: 常駐サーバーの代わりに、`/events` に `block_reason` を持つ応答を返却する HTTP のサーバーを空きポートで起動する
+  - name: 標準入力
+    description: '`background_tasks` と `session_crons` が空の並びの Stop の入力'
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as Claude Code
+      participant HK as session_hook.py
+      participant SV as 常駐サーバー（Mock）
+
+      CC->>HK: stop
+      HK->>SV: POST /_admin/sessions/{session}/events
+      SV-->>HK: block_reason
+      HK-->>CC: decision: block・reason
+    ```
+
+    <!-- /map -->
+  expected:
+  - 標準出力が JSON で、`decision` が `block`、`reason` が Mock の `block_reason` と同じ
+  - 終了コードが 0
+  test: test_normal_when_stop_blocked
+- name: 正常系（応答の始まり）
+  summary: 終了した作業の ID と、プロンプトの先頭の 1000 文字を送信する
+  setup:
+  - name: Mock
+    description: 正常系と同じ
+  - name: 標準入力
+    description: UserPromptSubmit の入力
+    notes: '`parametrize`: シェルの完了の通知 / シェルの完了の通知 2 件 / `<status>` の無い通知 / サブエージェントの報告（本文の字下げした行に、別の ID の `<agent-message from=` を含む） / 1000 文字を超える通常の文 / 途中の行が `<task-notification>` で始まる通常の文'
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant CC as Claude Code
+      participant HK as session_hook.py
+      participant SV as 常駐サーバー（Mock）
+
+      CC->>HK: prompt-submit
+      HK->>SV: POST /_admin/sessions/{session}/events（finished_task_ids・prompt_head）
+      HK-->>CC: 何も出さない
+    ```
+
+    <!-- /map -->
+  expected:
+  - '`finished_task_ids` が、完了の通知の作業の ID（2 件の通知は 2 つ、サブエージェントの報告は報告元の ID のみ）で、`<status>` の無い通知と通常の文では空の並び'
+  - '`prompt_head` が、プロンプトの先頭の 1000 文字以内'
+  - 標準出力が空で、終了コードが 0
+  test: test_normal_when_prompt_submitted
 refs:
 - IF-531-6#
 - IF-489-68#

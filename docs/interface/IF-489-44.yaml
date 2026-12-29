@@ -116,10 +116,11 @@ flows:
       - '書いてから 1 秒以内に `event: duplicate_ids` が届き、`data` が `["D-1"]`'
     test: test_normal_when_duplicate_ids
   - name: 正常系（セッションの状態の通知）
-    summary: 'session.json の書き換えで event: session を送る'
+    summary: '状態のフォルダのファイルの書き換えで event: session を送る'
     setup:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぎ、応答を受け取った直後に、待たずに状態のフォルダの `session.json` の `status` を `restarting` に書き換える）
+        notes: '`parametrize` で、書き換えるファイルを分ける。`session.json` / `response.json` を新規作成する / `response.json` を削除する / `input-watch.json`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -132,7 +133,7 @@ flows:
         IF-->>クライアント: event: session
       ```
     expected:
-      - '`session.json` を書き換えてから 1 秒以内に `event: session` が届く'
+      - 'ファイルを書き換えるか、作成・削除してから 1 秒以内に `event: session` が届く'
     test: test_normal_when_session_changed
   - name: 正常系（取り込み先だけが変わる）
     summary: 資料の本文を書き換えずに docs/ の部品や files/ のファイルだけが変わっても知らせる
@@ -277,7 +278,7 @@ constraints:
   - item: 接続先の確認
     constraint: 『プレビューの配信』と同じ（`Host` が合わなければ 403 を返す。確かめは『プレビューの配信』の異常系が持つ）
   - item: セッションの状態の通知
-    constraint: '常駐サーバーがそのワークスペースの `session.json` を書き換えたとき（状態・`last_error` の変化）に `event: session` を送る。画面は受けたら『画面の MindStella のセッションの状態』を取得し直す。接続が切れている間の変化は通知しないため、画面は接続の時点と再接続の時点（`open`）でも再取得する'
+    constraint: '常駐サーバーがそのワークスペースの `session.json`・`response.json`・`input-watch.json` のどれかを書き換えたか、作成・削除したとき（状態・`last_error`・待っている作業・状態を確認できないことの変化）に `event: session` を送る。画面は受けたら『画面の MindStella のセッションの状態』を取得し直す。接続が切れている間の変化は通知しないため、画面は接続の時点と再接続の時点（`open`）でも再取得する'
   - item: 外部の資料の変化
     constraint: '『外部の資料の見回り』が外部の資料の配信元・ブランチの先頭の commit の変化を見つけたときも、ワークスペースのファイルが書き換わらなくても `event: changed` を送信する（確認は『外部の資料の見回り』のフローが持つ）'
   - item: 通知を開始する時点
