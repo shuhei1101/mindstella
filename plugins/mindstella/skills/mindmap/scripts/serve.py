@@ -1977,16 +1977,8 @@ def workspace_signature(root: Path) -> str:
             for path in files_dir.rglob("*")
             if path.suffix.lower() in WATCHED_FILE_SUFFIXES and path.is_file()
         )
-    parts: list[str] = []
-    for name in sorted(names):
-        try:
-            stat = (records / name).stat()
-        except OSError:
-            # 無い（追加される・削除されるとマーカーが変わる）
-            parts.append(f"{name}:-")
-            continue
-        parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
-    return "|".join(parts)
+    # 無いファイルも名前を入れる（追加される・削除されるとマーカーが変わる）
+    return "|".join(f"{name}:{_file_mark(records / name)}" for name in sorted(names))
 
 
 def stream_events(

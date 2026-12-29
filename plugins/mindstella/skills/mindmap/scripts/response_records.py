@@ -23,10 +23,10 @@ if TYPE_CHECKING:
 EndType = Literal["stop", "stop_failure", "interrupt"]
 
 # Claude Code の起動とみなす、session_start の source
-_LAUNCH_SOURCES = ("startup", "resume")
+LAUNCH_SOURCES = ("startup", "resume")
 
 # Claude Code が動作を続ける、session_end の reason
-_CONTINUING_END_REASONS = ("clear", "resume")
+CONTINUING_END_REASONS = ("clear", "resume")
 
 # StopFailure のフックの入力に種類が無い場合のエラーの種類
 _UNKNOWN_ERROR = "unknown"
@@ -139,9 +139,9 @@ def next_record(
     """出来事の後の記録を返却する。ファイルを削除する場合は None。"""
     # 起動・終了: 前のプロセスの作業は残らない。会話の切り替えと圧縮では、作業が動作を続ける
     if kind == "session_start":
-        return None if event.get("source") in _LAUNCH_SOURCES else record
+        return None if event.get("source") in LAUNCH_SOURCES else record
     if kind == "session_end":
-        return record if event.get("reason") in _CONTINUING_END_REASONS else None
+        return record if event.get("reason") in CONTINUING_END_REASONS else None
     base = record or ResponseRecord(
         session=session_id, last_end=None, background_tasks=(), session_crons=()
     )

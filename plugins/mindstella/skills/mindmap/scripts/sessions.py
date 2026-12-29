@@ -122,12 +122,6 @@ _SERVER_ENV_PREFIX = "MINDSTELLA_"
 # 出来事の記録の結果（記録した・状態に無い MindStella のセッション・子の Claude の出来事）
 EventOutcome = Literal["recorded", "unknown_session", "child_claude"]
 
-# SessionStart の source のうち、Claude Code を起動したもの
-_LAUNCH_SOURCES = ("startup", "resume")
-
-# SessionEnd の reason のうち、MindStella のセッションを続けるもの
-_CONTINUING_END_REASONS = ("clear", "resume")
-
 # 受ける出来事
 _EVENT_NAMES = (
     "session_start",
@@ -919,7 +913,7 @@ def _apply_event(
         return _changed_by_event(current, kind, event)
 
     # 起動した: 登録を見た見回りが止めないよう、登録を書き込む前から、続けて貼る最初の入力の応答を待つ
-    launched = kind == "session_start" and event.get("source") in _LAUNCH_SOURCES
+    launched = kind == "session_start" and event.get("source") in response_records.LAUNCH_SOURCES
     if launched:
         responses.input_confirmed(session_id, "other")
     updated = state.update_session(ctx.state_root, workspace_id, change)
@@ -946,7 +940,7 @@ def _apply_event(
     # （stopping からは止めるスレッドが通知する）
     if (
         kind == "session_end"
-        and event.get("reason") not in _CONTINUING_END_REASONS
+        and event.get("reason") not in response_records.CONTINUING_END_REASONS
         and previous == ["running"]
     ):
         notify_stopped(ctx, workspace_id, "session_ended")
@@ -1013,7 +1007,7 @@ def _changed_by_event(current: SessionState, kind: str, event: dict[str, object]
         )
     # 終了: clear・resume のほかは停止済み
     if kind == "session_end":
-        if event.get("reason") in _CONTINUING_END_REASONS:
+        if event.get("reason") in response_records.CONTINUING_END_REASONS:
             return current
         return current.replace(status="stopped", responding=False)
     # 応答の始まりと終わり
