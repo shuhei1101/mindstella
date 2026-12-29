@@ -225,7 +225,7 @@ tables:
         title: 応答の途中か
         type: boolean
         not_null: true
-        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。ただし、常駐サーバーが応答の終了を止めた Stop では、応答が続き、続きの応答で UserPromptSubmit が届かないため、真を維持する。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ。その間に常駐サーバーが再起動した場合は、UserPromptSubmit が届くまで、応答していないものとして扱う
+        description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽。ただし、常駐サーバーが応答の終了を止めた Stop では、応答が続き、続きの応答で UserPromptSubmit が届かないため、それまでの値によらず真にする。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ。その間に常駐サーバーが再起動した場合は、UserPromptSubmit が届くまで、応答していないものとして扱う
       - name: pending_write
         title: 待っている書き込みがあるか
         type: boolean

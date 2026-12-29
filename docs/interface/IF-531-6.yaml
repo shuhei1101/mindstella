@@ -105,8 +105,8 @@ request:
     default: なし（応答の終了を止めない）
     location: body
     description: Stop のフックの入力の `stop_hook_active`。フックが終了を止めた後の応答の終了なら真
-  - name: finished_task_ids
-    type: list[str] | None
+  - name: finished_task_id
+    type: str | None
     required: false
     default: なし（終了した作業が無いものとして扱う）
     location: body
@@ -141,7 +141,7 @@ constraints:
   - item: 受ける Host
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
   - item: 記録する中身
-    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする（`stopping`・`restarting` の間の `status` は、制約「停止の途中の終了」「再起動の途中の終了」のとおり変えない）。`prompt_submit`: `responding` を真。`stop`・`stop_failure`・`interrupt`: `responding` を偽（応答の終了を止めた `stop` では真のまま。制約「応答の終了を止める判定」）'
+    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする（`stopping`・`restarting` の間の `status` は、制約「停止の途中の終了」「再起動の途中の終了」のとおり変えない）。`prompt_submit`: `responding` を真。`stop`・`stop_failure`・`interrupt`: `responding` を偽（応答の終了を止めた `stop` では真。制約「応答の終了を止める判定」）'
   - item: 同時の依頼
     constraint: '`session.json` ごとの書き込みの鍵だけを取って読み・書く。ワークスペースごとの順番の鍵は取らない（『MindStella のセッションの作成』が鍵を持ったまま SessionStart の登録を待つため）'
   - item: 作業の完了の通知
@@ -194,11 +194,11 @@ constraints:
       各項目の値の求め方は ER 図『常駐サーバーの状態』の `response.json` のとおりにする。`id` の無い要素は記録しない。ファイルが無い場合は、削除以外の行で新規作成する
     notes: '`session.json` の `responding` が偽になった時点で、再起動と見回りが `response.json` を参照するため、先に書き込む'
   - item: 完了の通知と予約の実行の判定
-    constraint: 次のどちらかの `prompt_submit` は、入力した通知でなく、待っている作業による応答の始まりとする。① `finished_task_ids` が 1 件以上。② `prompt_head` が、`response.json` の `session_crons` のどれかの `prompt` と一致する。`prompt` の末尾が `… [+{数} chars]` の場合は、その表示を除いた文字列で `prompt_head` が始まれば一致とし、ほかの場合は `prompt` の先頭の 1000 文字と等しければ一致とする。②で 1 回限りの予約（`recurring` が偽）に一致した場合は、一致したうち `next_at` が最も早い 1 件（`null` は最後）を取り除く。定期の予約に一致した場合は取り除かない
-    notes: フックの入力に、予約の実行であることを示す項目と予約の ID が無いため、プロンプトで判定する。1000 文字を超える予約は、`session_crons` では先頭の 1000 文字と省いた文字数になり、実行時の `prompt` は全文になる（LIB-489-4 の動作確認）。`ScheduleWakeup` の予約の実行時の入力は未確認で、一致しない場合は、次の応答の終了の記録で一覧が置き換わる
+    constraint: 次のどちらかの `prompt_submit` は、入力した通知でなく、待っている作業による応答の始まりとする。① `finished_task_id` がある。② `prompt_head` が、`response.json` の `session_crons` のどれかの `prompt` と一致する。`prompt` の末尾が `… [+{数} chars]` の場合は、その表示を除いた文字列で `prompt_head` が始まれば一致とし、ほかの場合は `prompt` の先頭の 1000 文字と等しければ一致とする。②で 1 回限りの予約（`recurring` が偽）に一致した場合は、一致したうち `next_at` が最も早い 1 件（`null` は最後）を取り除く。定期の予約に一致した場合は取り除かない
+    notes: フックの入力に、予約の実行であることを示す項目と予約の ID が無いため、プロンプトで判定する。1000 文字を超える予約は、`session_crons` では先頭の 1000 文字と省いた文字数になり、実行時の `prompt` は全文になる（LIB-489-4 の動作確認）。`ScheduleWakeup` の予約も、`session_crons` の値と実行時の `prompt` が一致する。複数の作業が同時に完了しても、完了の通知は 1 件ずつ別の `prompt_submit` になる（いずれも LIB-489-4 の動作確認）
   - item: 応答の終了を止める判定
-    constraint: '`stop` で、次の全てに該当する場合のみ、`block_reason` に制約「伝える文」の文を入れて、応答の終了を止める。① `status` が `running` で、`close_pending` が偽。② `stop_hook_active` が偽。③ `background_tasks` と `session_crons` が、どちらも送信されて空。④ `last_input.delivered` が真で、`last_input.prompt_id`（『動いていないセッションの見回り』の制約「割り込みで止めたかの判定」のとおり、判定の前に会話の記録から求める）が `null` でない。⑤ 通知の応答を利用者が割り込みで止めていない。⑥ `last_input.sends` に、まだ取り込んでいない送信が 1 件以上ある。止めた `stop` では、`responding` を真のまま維持し、`response.json` を書き換えず、制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」を実行しない。止めたことをログに 1 行記録する。判定に失敗した場合は、止めずに通常の `stop` として記録し、失敗をログに記録する'
-    notes: 止めた後の続きの応答では UserPromptSubmit が呼ばれず、次の Stop の `stop_hook_active` が真になるため、1 回の応答につき 1 回のみ止める（LIB-489-4 の動作確認）。④ の `null` は、通知が Claude Code の待ち行列に残っている場合で、次の応答で処理される。フックが応答を受け取れずに Claude Code が停止した場合は、`responding` が真のまま残り、『MindStella のセッションの停止』の制約「応答の途中の判定」が、応答中の表示が無いことから偽にする
+    constraint: '`stop` で、次の全てに該当する場合のみ、`block_reason` に制約「伝える文」の文を入れて、応答の終了を止める。① `status` が `running` で、`close_pending` が偽。② `stop_hook_active` が偽。③ `background_tasks` と `session_crons` が、どちらも送信されて空。④ `last_input.delivered` が真で、`last_input.prompt_id`（『動いていないセッションの見回り』の制約「割り込みで止めたかの判定」のとおり、判定の前に会話の記録から求める）が `null` でない。⑤ 通知の応答を利用者が割り込みで止めていない。⑥ `last_input.sends` に、まだ取り込んでいない送信が 1 件以上ある。止めた `stop` では、それまでの値によらず `responding` を真にし、`response.json` を書き換えず、制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」を実行しない。止めたことをログに 1 行記録する。判定に失敗した場合は、止めずに通常の `stop` として記録し、失敗をログに記録する'
+    notes: 止めた後の続きの応答では UserPromptSubmit が呼ばれず、次の Stop の `stop_hook_active` が真になるため、1 回の応答につき 1 回のみ止める（LIB-489-4 の動作確認）。待ち行列の通知による応答では、始まりの `prompt_submit` が届かず `responding` が偽のままのため、止めた時点で真にする。④ の `null` は、通知が Claude Code の待ち行列に残っている場合で、次の応答で処理される。フックが応答を受け取れずに Claude Code が停止した場合は、`responding` が真のまま残り、『MindStella のセッションの停止』の制約「応答の途中の判定」が、応答中の表示が無いことから偽にする
   - item: 伝える文
     constraint: プロンプトファイル `content/prompts/session-stop.yaml` から描く。まだ取り込んでいないコメントの件数と、利用者が案を選んだ検討事項の件数（0 件の種類は省く）、それぞれの取得に使用するツール（`threads`・`user_choices`）、返信か取り込みをしてから終えることの指示を持つ。件数は、制約「応答の終了を止める判定」の ⑥ に該当する送信の件数にする
 flows:
@@ -683,7 +683,7 @@ flows:
         description: '`background_tasks` が T1・T2、`session_crons` が 1 回限りの C1（1348 文字のプロンプトを省略した値）・同じ短いプロンプトの 1 回限りの C2 と C3（C3 の `next_at` が早い）・定期の C4 の `response.json`。取り込み待ちのコメント 1 件を送信し、通知の応答の始まりを待っている。`notifications` に `unidentified` がある'
       - name: 出来事
         description: '`prompt_submit` を 1 件送信する'
-        notes: '`parametrize`: `finished_task_ids` が T1 / `prompt_head` が C1 の全文の先頭 / C2 と同じプロンプト / C4 と同じプロンプト'
+        notes: '`parametrize`: `finished_task_id` が T1 / `prompt_head` が C1 の全文の先頭 / C2 と同じプロンプト / C4 と同じプロンプト'
     flow: |-
       <!-- map -->
 
@@ -715,6 +715,9 @@ flows:
         description: 正常系と同じ
       - name: ワークスペース
         description: '送信済みのコメント 2 件・利用者が案を選んだ検討事項 1 件と、AI の `published: false` の書き込みを持つ'
+      - name: 状態
+        description: 通知の応答の途中の `session.json`
+        notes: '`parametrize`: `responding` が真 / 始まりの `prompt_submit` が届かず `responding` が偽'
     flow: |-
       <!-- map -->
 

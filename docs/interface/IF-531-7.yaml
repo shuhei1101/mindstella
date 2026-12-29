@@ -122,8 +122,8 @@ constraints:
   constraint: '`stop` で、標準入力の `background_tasks`・`session_crons`・`stop_hook_active` を、受けた値のまま送信する。標準入力に無い項目は送信しない'
   notes: Claude Code が作業の一覧を参照できない場合は、`background_tasks` と `session_crons` の項目が無い。無いことと空の並びを区別するため、空の並びで補わない
 - item: 応答の始まりの送信
-  constraint: '`prompt-submit` で、標準入力の `prompt` から次の 2 つを求めて送信する。① `finished_task_ids`: `prompt` が前後の空白を除いて `<task-notification>` か `<agent-message from="` で始まる場合のみ、終了した作業の ID を全て並べる。行頭の `<task-notification>` から `</task-notification>` までに `<status>` があるものの `<task-id>` の値と、行頭の `<agent-message from="{ID}">` の次の行が `[Subagent hand-back]` で始まるものの `{ID}`。② `prompt_head`: 先頭の 1000 文字。`prompt` の全文は送信しない'
-  notes: サブエージェントの報告の本文は、Claude Code が全ての行を字下げするため、行頭の一致で本文の中の文字列と区別できる（LIB-489-4 の動作確認）。`<status>` の無い通知は、作業の途中の通知の可能性があるため、終了として扱わない
+  constraint: '`prompt-submit` で、標準入力の `prompt` から次の 2 つを求めて送信する。① `finished_task_id`: `prompt` が `<task-notification>` で始まり、`<summary>` より前に `<status>` を持つ場合は、最初の `<task-id>` の値。`prompt` が `<agent-message from="{ID}">` で始まり、次の行が `[Subagent hand-back]` で始まる場合は、`{ID}`。どちらでもなければ送信しない。② `prompt_head`: 先頭の 1000 文字。`prompt` の全文は送信しない'
+  notes: 完了の通知は 1 件ずつ別の `prompt` になり、作業の ID が先頭にあるため、報告の本文を参照せずに求められる（LIB-489-4 の動作確認）。`<status>` か `[Subagent hand-back]` の無い通知は確認しておらず、作業の途中の通知の可能性があるため、終了として扱わない
 - item: 応答の終了を止める
   constraint: '`stop` の応答の `block_reason` が `null` でなければ、標準出力に `{"decision": "block", "reason": {block_reason}}` を書いて終了コード 0 で終える。常駐サーバーにつながらない・200 でない・打ち切られた・`block_reason` が無い場合は、標準出力に何も書かずに終え、応答の終了を止めない'
   notes: 止めるかは常駐サーバーのみが判定する
@@ -566,7 +566,7 @@ flows:
     description: 正常系と同じ
   - name: 標準入力
     description: UserPromptSubmit の入力
-    notes: '`parametrize`: シェルの完了の通知 / シェルの完了の通知 2 件 / `<status>` の無い通知 / サブエージェントの報告（本文の字下げした行に、別の ID の `<agent-message from=` を含む） / 1000 文字を超える通常の文 / 途中の行が `<task-notification>` で始まる通常の文'
+    notes: '`parametrize`: シェルの完了の通知 / `<status>` の無い通知 / サブエージェントの報告（`<agent-message from=` で始まり、本文に別の ID の `<agent-message from=` を含む） / サブエージェントの完了の通知（`<task-notification>` で始まり、本文に別の ID の `<task-id>` を含む） / 1000 文字を超える通常の文 / 途中の行が `<task-notification>` で始まる通常の文'
   flow: |-
     <!-- map -->
 
@@ -577,13 +577,13 @@ flows:
       participant SV as 常駐サーバー（Mock）
 
       CC->>HK: prompt-submit
-      HK->>SV: POST /_admin/sessions/{session}/events（finished_task_ids・prompt_head）
+      HK->>SV: POST /_admin/sessions/{session}/events（finished_task_id・prompt_head）
       HK-->>CC: 何も出さない
     ```
 
     <!-- /map -->
   expected:
-  - '`finished_task_ids` が、完了の通知の作業の ID（2 件の通知は 2 つ、サブエージェントの報告は報告元の ID のみ）で、`<status>` の無い通知と通常の文では空の並び'
+  - '`finished_task_id` が、完了の通知とサブエージェントの報告では、先頭にある作業の ID で、`<status>` の無い通知と通常の文では要求に無い'
   - '`prompt_head` が、プロンプトの先頭の 1000 文字以内'
   - 標準出力が空で、終了コードが 0
   test: test_normal_when_prompt_submitted

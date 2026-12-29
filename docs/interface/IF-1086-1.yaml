@@ -30,10 +30,10 @@ constraints:
       | 1 | 応答の途中（『MindStella のセッションの停止』の制約「応答の途中の判定」） | 入力しない。入力欄の無い画面なら `dialog` として扱う |
       | 2 | 新規の送信が無く、通知の応答を利用者が割り込みで止めた（制約「割り込みで止めたかの判定」） | 入力も通知もしない |
       | 3 | 届いた通知で、`last_end.type` が `stop_failure` | 入力しない。`response_failed` として扱う |
-      | 4 | 届いた通知で、`last_end.type` が `interrupt` | 入力も通知もしない |
-      | 5 | 届いた通知で、`last_end.type` が `stop`、`background_tasks` か `session_crons` が 1 件以上 | 入力も通知もしない |
-      | 6 | 届いた通知で、`last_end.type` が `stop`、待っている作業が無い | 入力しない。`reply_missing` として扱う |
-      | 7 | 入力欄が無い | 入力しない。`dialog` として扱う |
+      | 4 | 入力欄が無い | 入力しない。`dialog` として扱う |
+      | 5 | 届いた通知で、`last_end.type` が `interrupt` | 入力も通知もしない |
+      | 6 | 届いた通知で、`last_end.type` が `stop`、`background_tasks` か `session_crons` が 1 件以上 | 入力も通知もしない |
+      | 7 | 届いた通知で、`last_end.type` が `stop`、待っている作業が無い | 入力しない。`reply_missing` として扱う |
       | 8 | 届いた通知で、`last_end` が `null` | 入力しない。`unidentified` として扱う |
       | 9 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
       | 10 | 動いていない時間が、判定するまでの時間に満たない | 何もしない |
@@ -43,13 +43,14 @@ constraints:
       <!-- /table -->
 
       新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。11・12 で到達を確認できなかった場合は `input_failed` として扱う
-    notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ。新規の送信が届いた場合は `delivered` が偽になるため、バックグラウンド待ちの間でも通知を入力する。3 を 5 より先に判定するのは、応答が失敗すると、待っている作業が残っていても利用者の対応が要るため
+    notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ。新規の送信が届いた場合は `delivered` が偽になるため、バックグラウンド待ちの間でも通知を入力する。3 を 4 より先に判定するのは、応答が失敗すると、待っている作業が残っていても利用者の対応が要り、開いている画面よりエラーの種類の方が、対応の内容を特定できるため。4 を 6 より先に判定するのは、バックグラウンドのサブエージェントの許可の確認が、応答の終了の後に開き、回答するまで作業が進まないため（LIB-489-4 の動作確認）
   - item: 新規の送信が届いたときの初期化
     constraint: 『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。`last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にし、`notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。`last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない
     notes: '`sends` のみを書き換えると、割り込みで止めた後か、止まった理由を通知した後の送信を、見回りが新規の送信と判定できず、入力も通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる'
   - item: 動いていない時間
-    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
+    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）と、`prompt_submit`・`stop`・`stop_failure`・`interrupt` を受信した時点で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
+    notes: 見回りの間隔より短い応答は、見回りが応答の途中として観測できないため、出来事の受信でも測定し直す
   - item: 入力する文字列
     constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数。通知を貼る前に、`last_input` の `claude_session_id`・`sends`・`newlines` を今回の入力の値、`delivered` を偽、`prompt_id` を `null` に書き換える。Enter のみを送信する場合は `newlines` を変えない
   - item: 止まった理由の特定
@@ -309,7 +310,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`responding` が偽 / 真。`parametrize` で 2 つを分ける'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        notes: '`parametrize`: `responding` が偽 / `responding` が真 / `responding` が偽で、`last_input.delivered` が真、`last_end.type` が `stop`、`background_tasks` が 1 件'
     flow: |-
       <!-- map -->
 
@@ -656,6 +658,36 @@ flows:
       - '`notifications` に `unidentified` があり、標準エラーに、理由を特定できないことの行が 1 行のみある'
       - 2 件目の書き込みを追加すると、`unidentified` が無くなり、件数 2 の通知を受ける
     test: test_error_when_unidentified
+  - name: 正常系（長いバックグラウンド待ちの後に短い応答が終わる）
+    summary: 見回りが応答の途中を観測しなくても、応答の終了から測定し直し、直後には通知しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。テストの指示で、完了の通知の応答を、見回りの間隔より短い時間で始めて終える。スレッドは取り込まない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`、`background_tasks` が 1 件のまま、判定するまでの時間が過ぎている'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT->>WT: バックグラウンド待ちのため何もしない
+        CC->>ST: prompt_submit（完了の通知）
+        CC->>ST: stop（待っている作業が無い）
+        WT->>WT: stop から判定するまでの時間に満たないため何もしない
+        WT->>DC: 時間が過ぎた後に POST（1 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 完了の通知の応答の Stop から判定するまでの時間が過ぎるまで、見回りが実行されても Webhook への要求が無い
+      - 時間が過ぎた後に、理由「コメントを取り込まずに応答を終えた」の要求が 1 件のみ
+    test: test_normal_when_short_response_ends_after_wait
 refs:
   - IF-489-6#
   - IF-531-4#
