@@ -892,9 +892,9 @@ functions:
       - name: test_record_event_when_stop_blocked
         case: 正常
         summary: 止めた stop は、応答の途中のまま何も確定しない
-        condition: '`find_block_reason` が文を返却する。`parametrize`: `running` で `responding` が真 / 偽 / 判定の間にクローズ待ちになった'
+        condition: '`find_block_reason` がコメント 2 件・案の選択 1 件の `StopBlock` を返却する。`parametrize`: `running` で `responding` が真 / 偽 / 判定の間にクローズ待ちになった'
         mock: '`find_block_reason`・`_commit_pending`'
-        expected: 文を返却し、`responding` が真で `response.json` が変わらず `_commit_pending` が呼ばれない / 同じ / `None` を返却し、`last_end` が `stop` で `_commit_pending` が 1 回
+        expected: '`block_reason` が `StopBlock.reason` と同じで、`responding` が真、`response.json` が変わらず `_commit_pending` が呼ばれない。`stop_blocked` のログが 1 行で、件数が 2 と 1 / 同じ / `block_reason` が `None` でログが無く、`last_end` が `stop` で `_commit_pending` が 1 回'
       - name: test_record_event_when_stop_check_failed
         case: 異常
         summary: 止める判定に失敗しても、応答の終了を記録する
@@ -918,7 +918,7 @@ functions:
       応答の記録に関する処理は、次の順に実行する。
 
       1. `prompt_submit`・`stop`・`stop_failure`・`interrupt` の受信を記録する（『[response_state.py](id:MOD-1086-2)』の `event_received`）
-      2. `stop` で、『[stop_guard.py](id:MOD-1114-2)』の `may_block` が真なら、通知の応答の ID を求め（『claude_input.py』の `resolve_prompt_id`）、`find_block_reason` を呼ぶ。`session.json` の鍵は取らない
+      2. `stop` で、『[stop_guard.py](id:MOD-1114-2)』の `may_block` が真なら、通知の応答の ID を求め（『claude_input.py』の `resolve_prompt_id`）、`find_block_reason` を呼ぶ（戻り値の `reason` を伝える文にする）。`session.json` の鍵は取らない
          - 例外の場合、伝える文を `None` にして続ける
            - `[WARNING]` 応答の終了を止めるかを判定できない（`mindstella.session.stop_check_failed`）
       3. `prompt_submit` で、`is_started_by_waiting` を、書き換える前の応答の記録で判定する
@@ -926,7 +926,7 @@ functions:
          - 伝える文がある場合、鍵の中の値でも `status` が `running` で `close_pending` が偽なら、`responding` のみを真にする。違えば、伝える文を `None` にして通常の `stop` として扱う
          - 止めない場合、`next_record` の値を `write_response_record` で書き込んだ後に、`session.json` を書き換える
       5. 止めた場合、`_commit_pending` を呼ばずに、伝える文を返却する
-         - `[INFO]` 応答の終了を止めた（`mindstella.session.stop_blocked`）
+         - `[INFO]` 応答の終了を止めた（`mindstella.session.stop_blocked`。`StopBlock` の `comments`・`choices` を属性に入れる）
       6. `prompt_submit` で、入力の状況があれば、`notified` から `unidentified` を除外する
   - name: _is_child_claude
     title: 子の Claude の出来事かを判定する

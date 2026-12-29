@@ -44,7 +44,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
     usecase: コメントの取り込み
     scope: public
-    summary: 同じ制約の ④〜⑥ に該当すれば、伝える文を返却する。該当しなければ `None`
+    summary: 同じ制約の ④〜⑥ に該当すれば、伝える文と件数を返却する。該当しなければ `None`
     args:
       - name: folder
         type: Path
@@ -57,19 +57,19 @@ functions:
         passing: positional
         description: 通知の応答の ID を求めた後の、入力の状況
     returns:
-      type: str | None
-      description: AI に伝える文。止めない場合は `None`
+      type: StopBlock | None
+      description: AI に伝える文と件数。止めない場合は `None`
     process: |-
       1. `record` が無い・`delivered` が偽・`prompt_id` が `None`・割り込みで止めた（『[input_records.py](id:MOD-1086-1)』の `is_interrupted`）のどれかなら、`None` を返却する
       2. `pending_sends` のうち、`record.last_input.sends` にあるものを残す。無ければ `None` を返却する
-      3. コメントと案の選択の件数で、`render_stop_reason` を呼ぶ
+      3. コメントと案の選択の件数で `render_stop_reason` を呼び、文と 2 つの件数を `StopBlock` で返却する
     unit_tests:
       - name: test_find_block_reason
         case: 正常
         summary: 届いた通知の送信のみを数える
         condition: '通知の送信がコメント 2 件・案の選択 1 件。`parametrize`: 全て残っている / コメント 1 件を取り込み済み / 全て取り込み済みで、通知の後に届いたコメントのみが残る'
         mock: なし
-        expected: 件数 2 と 1 を持つ文 / 1 と 1 を持つ文 / `None`
+        expected: 件数 2 と 1 / 1 と 1 を持ち、`reason` にその件数がある / `None`
       - name: test_find_block_reason_when_not_target
         case: 正常
         summary: 届いていないか、利用者が止めた応答は止めない
@@ -115,10 +115,28 @@ refs:
   - IF-531-6#
   - MOD-1086-1#
   - MOD-1114-1#
+  - MOD-565-4#
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `may_block`・`find_block_reason` | stop・block・未返信・取り込み・pending | 『input_records.py』の `pending_sends`・`is_interrupted`、`stop_after_response.py` | 別に新規作成する。2 つの関数は使用する。`stop_after_response.py` は常駐サーバーを停止するスクリプトで、役割が違う |
+    | `StopBlock` | block・reason・件数・result | 『sessions.py』の `EventResult` | 別に新規作成する。`EventResult` は出来事の記録の結果で、件数を持たない。『sessions.py』がこのモジュールを使用するため、逆の向きの参照もできない |
     | `render_stop_reason` | render・prompt・jinja・プロンプト | 『resume.py』の `render_context` | 既存を使用する。ファイルと変数の指定のみを持つ |
-  伝える文: 事実の文で、取り込んでいない件数、一覧を取得するツール、返信か取り込みをした後に応答を終えられることを伝える
+data_models:
+  - name: StopBlock
+    title: 応答の終了を止める内容
+    container: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+    usecase: コメントの取り込み
+    role: DTO
+    summary: '`find_block_reason` の結果。`@dataclass(frozen=True, slots=True, kw_only=True)`'
+    properties:
+      - name: reason
+        type: str
+        description: AI に伝える文
+      - name: comments
+        type: int
+        description: 取り込んでいないコメントの件数
+      - name: choices
+        type: int
+        description: 利用者が案を選んだ検討事項の件数

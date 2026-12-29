@@ -125,8 +125,8 @@ classes:
              - 入力欄がある場合、`dialog`・`draft` の状態を解消する
           6. 新規の送信があれば（`has_new_send`）、`reset_for_sends` を書き込む
           7. 割り込みで止めた（`is_interrupted`）なら終える
-          8. `_stalled_since` に無ければ今の時刻を記録する。記録した時刻と `last_event_at` の遅い方から `stall_timeout` が過ぎていれば、動いていないと判定する
-          9. `last_input.delivered` が真なら、応答の記録を参照する（『[response_records.py](id:MOD-1114-1)』の `read_response_record`。無ければ `last_end` を `None` として扱う）。`last_end` が `stop_failure` なら、動いていない場合に `_report` を `response_failed` と `error` で呼んで終える
+          8. `last_input.delivered` が真なら、応答の記録を参照する（『[response_records.py](id:MOD-1114-1)』の `read_response_record`。無ければ `last_end` を `None` として扱う）。次の `last_event_at` より先に参照する（`record_event` は時刻を記録した後に応答の記録を書き換えるため、書き換えた後の記録を古い時刻で判定しない）
+          9. `_stalled_since` に無ければ今の時刻を記録する。記録した時刻と `last_event_at` の遅い方から `stall_timeout` が過ぎていれば、動いていないと判定する。`last_input.delivered` が真で `last_end` が `stop_failure` なら、動いていない場合に `_report` を `response_failed` と `error` で呼んで終える
           10. 画面を参照できない場合、`_report` を `input_failed` で呼んで終える
           11. 画面を分類し（『claude_input.py』の `classify_input`）、`dialog`・`draft` のうち該当しない状態を解消する。`dialog` なら `_report` を呼んで終える
           12. `last_input.delivered` が真なら、次のどれかを行って終える。入力はしない
@@ -223,6 +223,12 @@ classes:
             condition: '`delivered` が真で、`stop` の記録がバックグラウンドタスク 1 件。送信が 1 件増える'
             mock: '`check_response`・`retry`・`clock`'
             expected: '`stall_timeout` が過ぎた後に `retry` が 1 回'
+          - name: test_watch_when_submitted_while_reading
+            case: 正常
+            summary: 判定の途中に始まった応答を、理由を特定できない停止としない
+            condition: '`stop` の記録のまま `stall_timeout` が過ぎた後の見回りで、応答の記録を参照する直前に、`event_received` を呼んで `last_end` を `None` に書き換える'
+            mock: '`check_response`・`notify.notify_blocked`・`clock`。`read_response_record` を、書き換えてから本物を呼ぶ関数にする'
+            expected: '`notified` に `unidentified` が無く、警告の記録も無い'
       - name: _report
         title: 動かせない状態を記録して通知する
         kind: メソッド
@@ -253,8 +259,8 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `_blocked_since` に無ければ、今の時刻を記録する
-          2. `dialog`・`draft`・`input_failed` で、`stall_timeout` が過ぎていなければ終える
+          1. `dialog`・`draft`・`input_failed` なら、`_blocked_since` に無ければ今の時刻を記録する
+          2. 同じ 3 つの理由で、`stall_timeout` が過ぎていなければ終える
           3. `notified` に同じ理由があれば終える
           4. `notified` に加えて書き込む
              - `[WARNING]` `mindstella.input_watch.blocked`（ワークスペースの ID・理由）
