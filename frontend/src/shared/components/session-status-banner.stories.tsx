@@ -124,14 +124,14 @@ export const WaitingLongText: Story = {
   play: ({ canvasElement }) => openWaiting(canvasElement),
 };
 
-/** 20 件。一覧の中でスクロールし、本文を押し下げる高さを一定に保つ */
-export const WaitingMany: Story = { args: { status: { kind: "waiting", items: manyItems(20) } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
+/** 500 件。一覧の中でスクロールし、本文を押し下げる高さを一定に保つ */
+export const WaitingMany: Story = { args: { status: { kind: "waiting", items: manyItems(500) } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
 
-/** 100 件。20 件のときと同じ高さで、一覧の中でスクロールする */
-export const WaitingOverLimit: Story = { args: { status: { kind: "waiting", items: manyItems(100) } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
+/** 501 件。500 件のときと同じ高さで、一覧の中でスクロールする */
+export const WaitingOverLimit: Story = { args: { status: { kind: "waiting", items: manyItems(501) } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
 
 /** 待っている作業が 0 件。何も出さない */
 export const WaitingEmpty: Story = { args: { status: { kind: "waiting", items: [] } } };
 
-/** 応答が止まった理由を特定できない。状態を確認できないことを出す */
+/** 応答が止まった理由を特定できない。状態を確認できないことと、新しいコメントの送信で処理を再開できることを出す */
 export const Unknown: Story = { args: { status: { kind: "unknown" } } };

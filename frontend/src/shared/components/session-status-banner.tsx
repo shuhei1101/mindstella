@@ -145,7 +145,7 @@ export const SessionStatusBanner = ({ status, onRestart, onReopen, onClose }: Se
       return (
         <div role="status" className={classes.bar}>
           <Icon name="alert" className={classes.alertIcon} />
-          <Body title="セッションの状態を確認できません">応答が止まった理由の記録がありません。次の応答が始まると、この表示は消えます。</Body>
+          <Body title="セッションの状態を確認できません">応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。</Body>
         </div>
       );
     default: {
