@@ -521,7 +521,7 @@ functions:
       description: 書いた元
     process: |-
       1. 前回と今の `git_head` か `git_ref` が違う、または `.git/MERGE_HEAD`・`.git/index.lock` があれば `git`
-      2. そのワークスペースの `session.json`（『状態』の `read_session`）が `responding` が真で、ペインとプロセスがあれば（`alive`）`ai`
+      2. そのワークスペースの `session.json`（『状態』の `read_session`）が `responding` が真か、応答の記録（『[response_records.py](id:MOD-1114-1)』の `read_response_record`）にバックグラウンドタスクが 1 件以上あり、ペインとプロセスがあれば（`alive`）`ai`
       3. それ以外は `external`
     unit_tests:
       - name: test_classify_writer
@@ -530,6 +530,12 @@ functions:
         condition: '`parametrize`: `git_head` が違う / `.git/MERGE_HEAD` がある / `responding: true` で `alive` が真 / `responding: true` で `alive` が偽 / `session.json` が無い'
         mock: '`alive`'
         expected: '`git` / `git` / `ai` / `external` / `external`'
+      - name: test_classify_writer_when_background_waiting
+        case: 正常
+        summary: バックグラウンドタスクの動作中のみ、セッションの変更にする
+        condition: '`responding` が偽。`parametrize`: バックグラウンドタスク 1 件 / 予約 1 件のみ / バックグラウンドタスク 1 件で `alive` が偽'
+        mock: '`alive`'
+        expected: '`ai` / `external` / `external`'
   - name: session_alive
     title: セッションのペインとプロセスがあるか
     kind: 関数

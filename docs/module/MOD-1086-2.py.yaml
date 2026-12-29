@@ -80,6 +80,10 @@ classes:
         type: dict[str, float]
         access: 内部 (_)
         description: MindStella のセッションの ID → `responding` の記録があるのに、応答中の表示が無い画面を最初に見つけた時刻
+      - name: _last_event_at
+        type: dict[str, float]
+        access: 内部 (_)
+        description: MindStella のセッションの ID → 応答の始まりか終わりの出来事を最後に受信した時刻
     methods:
       - name: __init__
         title: 作成
@@ -234,6 +238,39 @@ classes:
             condition: 前の確定から `start_timeout` が過ぎた後。`recorded` が、`input_confirmed` を呼んでから偽を返却する
             mock: '`clock`'
             expected: 次の `observe` が `responding`
+      - name: event_received
+        title: 応答の出来事の受信を記録する
+        kind: メソッド
+        summary: '`prompt_submit`・`stop`・`stop_failure`・`interrupt` を受けた時刻を記録する'
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+        returns:
+          type: None
+          description: なし
+      - name: last_event_at
+        title: 最後に応答の出来事を受信した時刻
+        kind: メソッド
+        summary: '`event_received` が記録した時刻を返却する。見回りが、動いていない時間の起点に使用する'
+        args:
+          - name: session_id
+            type: str
+            required: true
+            passing: positional
+            description: MindStella のセッションの ID
+        returns:
+          type: float | None
+          description: 単調時計の時刻。受信していなければ `None`
+        unit_tests:
+          - name: test_last_event_at
+            case: 正常
+            summary: セッションごとに最後の時刻を返却する
+            condition: 'S-1 で 2 回 `event_received` を呼ぶ。`parametrize`: S-1 / S-2'
+            mock: '`clock`'
+            expected: 2 回目の時刻 / `None`
 refs:
   - IF-531-4#
   - NFR-489-1#

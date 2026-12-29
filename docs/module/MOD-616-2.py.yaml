@@ -128,6 +128,17 @@ functions:
         condition: '`fetch` が `BalancerUnavailableError` を投げる'
         mock: '`fetch`・`restart`'
         expected: '`None` を返し、`restart` を呼ばない'
+      - name: test_watch_usage_once_when_background_waiting
+        case: 正常
+        summary: バックグラウンド待ちは見回る対象から除外する
+        condition: '`running`・`balancer_account: A`。`parametrize`: 応答の記録がバックグラウンドタスク 1 件 / 予約 1 件 / どちらも空。`fetch` は A をしきい値以上で返却する'
+        mock: '`fetch`・`restart`'
+        expected: 0 を返却し、どちらも呼ばれない / 同じ / `restart` が 1 回
+    process: |-
+      1. ワークスペースごとに `session.json` を参照し、インターフェース定義『利用枠の見回り』の見回る対象を集める。バックグラウンド待ち（『[response_records.py](id:MOD-1114-1)』の `is_waiting`）は除外する
+      2. 対象が無ければ 0 を返却する
+      3. `fetch` を呼ぶ。`BalancerUnavailableError` なら `None` を返却する
+      4. `choose_restarts` が選んだワークスペースごとに `restart` を呼び、真を返却した数を返却する
   - name: start_usage_watch
     title: 利用枠の見回りを始める
     kind: 関数

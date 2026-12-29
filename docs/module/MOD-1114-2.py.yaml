@@ -1,0 +1,124 @@
+id: MOD-1114-2
+title: サーバー / セッションの管理 / stop_guard.py
+lead: 届いた通知のコメントを取り込まずに応答を終えようとしたかを判定し、AI に伝える文を作る。
+visibility: internal
+constants:
+  - name: PROMPT_FILE
+    title: 伝える文のプロンプトファイル
+    container: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+    usecase: コメントの取り込み
+    summary: プラグインの `content/prompts/session-stop.yaml` の絶対パス。スクリプトの場所から求める
+    value: '{プラグイン}/content/prompts/session-stop.yaml'
+functions:
+  - name: may_block
+    title: 出来事のみで止められるか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+    usecase: コメントの取り込み
+    scope: public
+    summary: 記録を参照する前に、`stop` の本文とセッションの状態が、インターフェース定義『MindStella のセッションの出来事の受け取り』の制約「応答の終了を止める判定」の ①〜③ に該当するかを返却する
+    args:
+      - name: current
+        type: SessionState
+        required: true
+        passing: positional
+        description: 今の `session.json` の値
+      - name: event
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: '`stop` の本文'
+    returns:
+      type: bool
+      description: 全てに該当すれば真
+    unit_tests:
+      - name: test_may_block
+        case: 正常
+        summary: 1 つでも外れれば止めない
+        condition: '`parametrize`: 全てに該当する / `stopping` / クローズ待ち / `stop_hook_active` が真 / `stop_hook_active` が無い / `background_tasks` が 1 件 / `session_crons` が 1 件 / 並びの項目が無い'
+        mock: なし
+        expected: 1 つ目のみ真
+  - name: find_block_reason
+    title: 終了を止めて伝える文を求める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+    usecase: コメントの取り込み
+    scope: public
+    summary: 同じ制約の ④〜⑥ に該当すれば、伝える文を返却する。該当しなければ `None`
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: record
+        type: InputRecord | None
+        required: true
+        passing: positional
+        description: 通知の応答の ID を求めた後の、入力の状況
+    returns:
+      type: str | None
+      description: AI に伝える文。止めない場合は `None`
+    process: |-
+      1. `record` が無い・`delivered` が偽・`prompt_id` が `None`・割り込みで止めた（『[input_records.py](id:MOD-1086-1)』の `is_interrupted`）のどれかなら、`None` を返却する
+      2. `pending_sends` のうち、`record.last_input.sends` にあるものを残す。無ければ `None` を返却する
+      3. コメントと案の選択の件数で、`render_stop_reason` を呼ぶ
+    unit_tests:
+      - name: test_find_block_reason
+        case: 正常
+        summary: 届いた通知の送信のみを数える
+        condition: '通知の送信がコメント 2 件・案の選択 1 件。`parametrize`: 全て残っている / コメント 1 件を取り込み済み / 全て取り込み済みで、通知の後に届いたコメントのみが残る'
+        mock: なし
+        expected: 件数 2 と 1 を持つ文 / 1 と 1 を持つ文 / `None`
+      - name: test_find_block_reason_when_not_target
+        case: 正常
+        summary: 届いていないか、利用者が止めた応答は止めない
+        condition: '取り込んでいないコメントが 1 件。`parametrize`: 記録が無い / `delivered` が偽 / `prompt_id` が `None` / 割り込みで止めた'
+        mock: なし
+        expected: どれも `None`
+      - name: test_find_block_reason_when_threads_broken
+        case: 異常
+        summary: 壊れた記録は例外にする
+        condition: YAML として読み込めない `threads.yaml`
+        mock: なし
+        expected: 例外を送出する
+        exception: スレッドの読み込みの失敗
+  - name: render_stop_reason
+    title: 伝える文を描画する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
+    usecase: コメントの取り込み
+    scope: public
+    summary: '`PROMPT_FILE` を、『再開の状況』の `render_context` で描画する'
+    args:
+      - name: comments
+        type: int
+        required: true
+        passing: keyword
+        description: 取り込んでいないコメントの件数
+      - name: choices
+        type: int
+        required: true
+        passing: keyword
+        description: 利用者が案を選んだ検討事項の件数
+    returns:
+      type: str
+      description: AI に伝える文
+    unit_tests:
+      - name: test_render_stop_reason
+        case: 正常
+        summary: 0 件の種類を省く
+        condition: '`parametrize`: コメント 2 件・案 1 件 / コメント 2 件のみ / 案 1 件のみ'
+        mock: なし
+        expected: '`threads` と `user_choices` / `threads` のみ / `user_choices` のみを含み、その件数を含む'
+refs:
+  - IF-531-6#
+  - MOD-1086-1#
+  - MOD-1114-1#
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `may_block`・`find_block_reason` | stop・block・未返信・取り込み・pending | 『input_records.py』の `pending_sends`・`is_interrupted`、`stop_after_response.py` | 別に新規作成する。2 つの関数は使用する。`stop_after_response.py` は常駐サーバーを停止するスクリプトで、役割が違う |
+    | `render_stop_reason` | render・prompt・jinja・プロンプト | 『resume.py』の `render_context` | 既存を使用する。ファイルと変数の指定のみを持つ |
+  伝える文: 事実の文で、取り込んでいない件数、一覧を取得するツール、返信か取り込みをした後に応答を終えられることを伝える

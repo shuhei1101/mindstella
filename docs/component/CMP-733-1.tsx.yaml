@@ -61,7 +61,7 @@ args:
   - name: status.items[].name
     type: string
     required: true
-    description: 作業の名前。予約は、予約したプロンプト。切れ目の無い文字も折り返して全文を出す
+    description: 作業の名前。予約は、予約したプロンプト。Markdown として描画せず、文字のまま出す。切れ目の無い文字も折り返して全文を出す
   - name: status.items[].startedAt
     type: string
     required: false
@@ -160,6 +160,16 @@ states:
     screenshot: false
   - name: Unknown
     description: 応答が止まった理由を特定できない。警告のマーカー、見出し「セッションの状態を確認できません」、本文「応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。」
+  - name: WaitingNarrow
+    description: 幅 390px で一覧を開いた。時刻を名前の下に出し、開閉のボタンを右に残す
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
+  - name: UnknownNarrow
+    description: 幅 390px で状態を確認できない。見出しと本文を 1 行に折りたたみ、開閉のボタンを右に残す
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
 accessibility:
   rules:
     - 再起動の途中は `role="status"`、失敗と警告は `role="alert"` を付け、出たときに読み上げる

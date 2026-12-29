@@ -135,3 +135,9 @@ export const WaitingEmpty: Story = { args: { status: { kind: "waiting", items: [
 
 /** 応答が止まった理由を特定できない。状態を確認できないことと、新しいコメントの送信で処理を再開できることを出す */
 export const Unknown: Story = { args: { status: { kind: "unknown" } } };
+
+/** 幅 390px で一覧を開いた。時刻を名前の下に出し、開閉のボタンを右に残す */
+export const WaitingNarrow: Story = { ...Narrow, args: { status: { kind: "waiting", items: WAITING_ITEMS } }, play: ({ canvasElement }) => openWaiting(canvasElement) };
+
+/** 幅 390px で状態を確認できない。見出しと本文を 1 行に折りたたみ、開閉のボタンを右に残す */
+export const UnknownNarrow: Story = { ...Narrow, args: { status: { kind: "unknown" } } };
