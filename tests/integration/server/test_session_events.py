@@ -5,13 +5,15 @@ from __future__ import annotations
 import json
 import subprocess
 import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
 
 from claude_pane_fixtures import started_at
-from json_values import as_dict, as_list
+from json_values import as_dict, as_list, as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
     MDMARK_COMMAND_ENV,
@@ -19,15 +21,39 @@ from workspace_fixtures import (
     RECORD_DIR,
     TEST_CLAUDE_SESSION_ID,
     TEST_SESSION_ID,
+    MakeComment,
     MakeEdit,
+    MakeItem,
     MakePost,
     MakeThread,
     McpServer,
+    WriteComments,
     WriteEdits,
     WriteThreads,
+    write_yaml,
 )
 
 from .history_helpers import add_item, commit, read_history, read_items
+from .pane_claude_helpers import (
+    FIRST_ANSWER_VIEW,
+    PaneClaude,
+    PaneView,
+    install_screen_claude,
+    start_answering_claude,
+)
+from .response_helpers import (
+    CRON,
+    NOTHING_WAITING,
+    RAW_CRON,
+    RAW_TASK,
+    STOP,
+    TASK,
+    TASK_STARTED_AT,
+    read_response,
+    replace_json,
+    response_file,
+    response_record,
+)
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item
 
@@ -37,6 +63,20 @@ if TYPE_CHECKING:
 
 # 状態に書き込む MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
+
+# 見回りが、テストの書き込んだ入力の状況を書き換えないようにする間隔（秒）
+WATCH_INTERVAL_ENV = "MINDSTELLA_INPUT_WATCH_INTERVAL"
+NO_WATCH_SEC = "600"
+
+# 通知の応答の始まりを待つ上限を、テストの間に過ぎないようにする秒数
+START_TIMEOUT_ENV = "MINDSTELLA_RESPONSE_START_TIMEOUT"
+LONG_START_SEC = "600"
+
+# テストの間に応答を終えない秒数
+ENDLESS_SEC = 600.0
+
+# 偽の Claude Code が、起動の後の最初の通知の応答に付ける ID（起動の最初の入力の応答が p-1）
+NOTICE_PROMPT_ID = "p-2"
 
 
 def _prepare(world: SessionWorld, **values: object) -> str:
@@ -100,7 +140,7 @@ def test_normal(session_world: SessionWorld) -> None:
         },
     )
     # 検証
-    assert (status, body) == (200, {"recorded": True, "child_claude": False})
+    assert (status, body) == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     session = world.read_session(workspace_id)
     assert session is not None
     assert (session["claude_session_id"], session["pane"], session["pid"]) == ("c-9", pane, 4242)
@@ -150,7 +190,7 @@ def test_normal_when_unknown_session(session_world: SessionWorld) -> None:
         world, {"event": "prompt_submit", "claude_session_id": "c-1"}, session_id="S-ffffffffffff"
     )
     # 検証
-    assert (status, body) == (200, {"recorded": False, "child_claude": False})
+    assert (status, body) == (200, {"recorded": False, "child_claude": False, "block_reason": None})
     assert world.session_file(workspace_id).read_bytes() == before
 
 
@@ -170,7 +210,6 @@ INPUT_WATCH: dict[str, object] = {
         "prompt_id": "p1",
     },
     "last_interrupt": None,
-    "not_taken": {"count": 0},
     "notifications": [],
 }
 
@@ -206,7 +245,7 @@ def test_normal_when_interrupted(
     )
     after = world.read_session(workspace_id)
     # 検証
-    assert (status, body) == (200, {"recorded": True, "child_claude": False})
+    assert (status, body) == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     assert during is not None
     assert after is not None
     assert (during["responding"], after["responding"]) == (True, False)
@@ -349,7 +388,7 @@ def test_normal_when_docs_completed_after_stop(session_world: SessionWorld, webh
     wait_until(lambda: _open_decisions(world, workspace_id) == [])
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     assert _doc_status(root) == "完成"
     first = as_dict(as_list(_read_changes(world)["sets"])[0])
     assert (first["summary"], first["by"], first["changed"]) == ("commit を呼ばずに終えた応答の書き換え", "ai", ["A-1"])
@@ -376,7 +415,7 @@ def test_normal_when_stopped_during_work(
     result = _respond(world, end)
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     assert _doc_status(root) == "確認中"
     assert _open_decisions(world, workspace_id) == ["D-1"]
 
@@ -442,7 +481,7 @@ def test_normal_when_only_keep_unpublished(
     wait_until(lambda: "published" not in as_dict(find_thread(root, "TH-1")["keep"]))
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     assert find_thread(root, "TH-1")["keep"] == keep
     assert _read_changes(world)["sets"] == []
     assert webhook.requests == []
@@ -473,7 +512,7 @@ def test_normal_when_undecided_thread_remains(
     result = _respond(world, {"event": "stop"})
     wait_until(lambda: _open_decisions(world, workspace_id) == [])
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     assert _doc_status(root) == "完成"
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "open"
@@ -496,7 +535,7 @@ def test_normal_when_stopped_with_body_warnings(
     result = _respond(world, {"event": "stop"})
     sets = wait_until(lambda: _read_changes(world)["sets"])
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     first = as_dict(as_list(sets)[0])
     assert first["added"] == ["A-1"]
     assert "body_check" not in first
@@ -577,9 +616,9 @@ def test_normal_when_child_claude(
     )
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
-    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert ignored == (200, {"recorded": False, "child_claude": True, "block_reason": None})
     assert after == before
-    assert recorded == (200, {"recorded": True, "child_claude": False})
+    assert recorded == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     session = world.read_session(workspace_id)
     assert session is not None
     assert session["status"] == "running"
@@ -616,7 +655,7 @@ def test_normal_when_registered_process_ended(
         },
     )
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     session = world.read_session(workspace_id)
     assert session is not None
     assert (session["claude_session_id"], session["pid"], session["pid_started_at"]) == (
@@ -669,9 +708,9 @@ def test_normal_when_child_claude_during_restart(
         },
     )
     # 検証
-    assert ignored == (200, {"recorded": False, "child_claude": True})
+    assert ignored == (200, {"recorded": False, "child_claude": True, "block_reason": None})
     assert after == before
-    assert recorded == (200, {"recorded": True, "child_claude": False})
+    assert recorded == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     session = world.read_session(workspace_id)
     assert session is not None
     assert (session["claude_session_id"], session["pid"], session["pid_started_at"], session["pane"]) == (
@@ -690,7 +729,439 @@ def test_normal_when_ended_while_stopping(session_world: SessionWorld) -> None:
     # 実行
     result = _send(world, {"event": "session_end", "claude_session_id": "c-1", "reason": "prompt_input_exit"})
     # 検証
-    assert result == (200, {"recorded": True, "child_claude": False})
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     session = world.read_session(workspace_id)
     assert session is not None
     assert (session["status"], session["responding"]) == ("stopping", False)
+
+
+# 説明が空のバックグラウンドタスクと、次の実行予定を持つ予約のフックの入力
+RAW_SHELL: dict[str, object] = {"id": "T2", "type": "shell", "status": "running", "description": "", "command": "uv run pytest"}
+RAW_SCHEDULED_CRON: dict[str, object] = {**RAW_CRON, "next_fire_at": 1798544700000}
+
+
+@pytest.mark.parametrize(
+    ("event", "last_end", "task_names", "crons"),
+    [
+        pytest.param(
+            {"event": "stop", "background_tasks": [RAW_TASK, RAW_SHELL], "session_crons": [RAW_SCHEDULED_CRON], "stop_hook_active": False},
+            STOP,
+            {"T1": "影響範囲を調べる", "T2": "uv run pytest"},
+            [CRON],
+            id="waiting",
+        ),
+        pytest.param({"event": "stop", **NOTHING_WAITING}, STOP, {}, [], id="nothing-waiting"),
+        pytest.param({"event": "stop"}, None, {}, [], id="lists-missing"),
+        pytest.param(
+            {"event": "stop_failure", "error": "server_error"},
+            {"type": "stop_failure", "stop_failure": {"error": "server_error"}},
+            {"T1": "影響範囲を調べる"},
+            [],
+            id="stop_failure",
+        ),
+        pytest.param({"event": "interrupt", "source": "user"}, {"type": "interrupt"}, {"T1": "影響範囲を調べる"}, [], id="user"),
+        pytest.param({"event": "interrupt", "source": "system"}, None, {"T1": "影響範囲を調べる"}, [], id="system"),
+    ],
+)
+def test_normal_when_response_ended(
+    session_world: SessionWorld,
+    event: dict[str, object],
+    last_end: dict[str, object] | None,
+    task_names: dict[str, str],
+    crons: list[dict[str, object]],
+) -> None:
+    """応答の終わり方ごとに、response.json の記録を分ける（正常系）。"""
+    # 準備
+    world = session_world
+    workspace_id = _prepare(world, responding=True)
+    session_file = world.session_file(workspace_id)
+    replace_json(response_file(session_file), response_record(SESSION_ID, None, tasks=(TASK,)))
+    # 実行
+    before = datetime.now(UTC)
+    status, body = _send(world, {**event, "claude_session_id": "c-1"})
+    after = datetime.now(UTC)
+    # 検証
+    assert (status, body["block_reason"]) == (200, None), body
+    record = read_response(session_file)
+    tasks = [as_dict(task) for task in as_list(record["background_tasks"])]
+    started = {str(task["id"]): as_str(task["started_at"]) for task in tasks}
+    assert (record["session"], record["last_end"]) == (SESSION_ID, last_end)
+    assert {task["id"]: task["name"] for task in tasks} == task_names
+    assert record["session_crons"] == crons
+    # 前からある作業は開始時刻を引き継ぎ、増えた作業は受信した日時にする
+    assert {started[task_id] for task_id in started if task_id == "T1"} <= {TASK_STARTED_AT}
+    assert all(before <= datetime.fromisoformat(started[task_id]) <= after for task_id in started if task_id != "T1")
+    assert as_dict(world.read_session(workspace_id))["responding"] is False
+
+
+@dataclass(frozen=True, kw_only=True)
+class _Notified:
+    """通知を受けて応答している MindStella のセッションと、常駐サーバー。"""
+
+    world: SessionWorld
+    server: McpServer
+    claude: PaneClaude
+
+    @property
+    def folder(self) -> Path:
+        """ワークスペースのフォルダ。"""
+        return self.world.folder()
+
+    @property
+    def session_file(self) -> Path:
+        """session.json のファイル。"""
+        return self.world.session_file(self.claude.workspace_id)
+
+    @property
+    def input_file(self) -> Path:
+        """入力の状況のファイル。"""
+        return _input_watch_file(self.world, self.claude.workspace_id)
+
+    def session(self) -> dict[str, object]:
+        """session.json を読み込む。"""
+        return as_dict(self.world.read_session(self.claude.workspace_id))
+
+    def input_record(self) -> dict[str, object]:
+        """入力の状況を読み込む。"""
+        return as_dict(_read_json(self.input_file))
+
+    def is_delivered(self) -> object:
+        """通知が届いたと記録しているか。"""
+        return as_dict(self.input_record()["last_input"])["delivered"]
+
+    def update_input(self, **last_input: object) -> None:
+        """入力の状況の、最後の入力の値を書き換える。"""
+        record = self.input_record()
+        replace_json(self.input_file, {**record, "last_input": {**as_dict(record["last_input"]), **last_input}})
+
+    def update_session(self, **values: object) -> None:
+        """session.json の値を書き換える。"""
+        replace_json(self.session_file, {**self.session(), **values})
+
+    def send(self, event: dict[str, object]) -> tuple[int, dict[str, object]]:
+        """今の会話の出来事を送信する。"""
+        body = {**event, "claude_session_id": self.session()["claude_session_id"]}
+        return _send(self.world, body, self.claude.session_id)
+
+
+def _start_view(world: SessionWorld, view: PaneView) -> _Notified:
+    """見回りをしない常駐サーバーで MindStella のセッションを起動し、最初の入力に応答し終えた後に view の画面を出す。"""
+    install_screen_claude(world, FIRST_ANSWER_VIEW)
+    server = world.start(
+        {
+            "CLAUDE_CONFIG_DIR": str(world.root / "account"),
+            WATCH_INTERVAL_ENV: NO_WATCH_SEC,
+            START_TIMEOUT_ENV: LONG_START_SEC,
+        }
+    )
+    return _Notified(world=world, server=server, claude=start_answering_claude(world, "家計簿", view))
+
+
+def _send_comments(
+    notified: _Notified,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    *comment_ids: str,
+    arrives: bool = True,
+) -> None:
+    """向けた項目の無いコメントをレビュー中に溜め、まとめて送信して、通知を入力させる。arrives が偽なら、到達を確認できないことを確認する。"""
+    comments = [make_comment(comment_id, body=f"{comment_id} の本文") for comment_id in comment_ids]
+    for comment in comments:
+        del comment["target"]
+    write_comments(notified.folder, *comments)
+    status, body = notified.world.api(
+        "POST", f"/w/{notified.claude.workspace_id}/api/comments/send", {"ids": list(comment_ids)}
+    )
+    assert (status, body["entered"]) == (201, arrives), body
+
+
+# 1000 文字を超える予約のプロンプトと、フックの入力が持つ省略した値
+LONG_PROMPT = "記録を確認する。" * 168 + "終わり。"
+OMITTED_PROMPT = f"{LONG_PROMPT[:1000]}… [+348 chars]"
+
+# 待っている作業（T1・T2 と、長い予約 C1・同じプロンプトの C2 と C3・定期の C4）
+WAITING_TASKS = (TASK, {**TASK, "id": "T2"})
+ONCE: dict[str, object] = {**CRON, "recurring": False}
+WAITING_CRONS = (
+    {**ONCE, "id": "C1", "prompt": OMITTED_PROMPT},
+    {**ONCE, "id": "C2", "prompt": "短い確認", "next_at": "2026-12-29T13:00:00+00:00"},
+    {**ONCE, "id": "C3", "prompt": "短い確認", "next_at": "2026-12-29T12:00:00+00:00"},
+    {**CRON, "id": "C4", "prompt": "定期の確認"},
+)
+
+
+@pytest.mark.parametrize(
+    ("started_by", "remaining"),
+    [
+        pytest.param({"finished_task_id": "T1", "prompt_head": "<task-notification>"}, ["T2", "C1", "C2", "C3", "C4"], id="task"),
+        pytest.param({"prompt_head": LONG_PROMPT[:1000]}, ["T1", "T2", "C2", "C3", "C4"], id="long-cron"),
+        pytest.param({"prompt_head": "短い確認"}, ["T1", "T2", "C1", "C2", "C4"], id="same-prompt"),
+        pytest.param({"prompt_head": "定期の確認"}, ["T1", "T2", "C1", "C2", "C3", "C4"], id="recurring"),
+    ],
+)
+def test_normal_when_started_by_background(
+    session_world: SessionWorld,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    started_by: dict[str, object],
+    remaining: list[str],
+) -> None:
+    """終了した作業と実行された予約を取り除き、入力した通知の到達に数えない（正常系）。"""
+    # 準備（通知を受けても、会話の記録に書き込まず、応答の始まりのフックも叩かない）
+    notified = _start_view(session_world, PaneView(answer="swallow"))
+    _send_comments(notified, make_comment, write_comments, "C-1", arrives=False)
+    replace_json(notified.input_file, {**notified.input_record(), "notifications": [{"reason": "unidentified"}]})
+    replace_json(
+        response_file(notified.session_file),
+        response_record(notified.claude.session_id, STOP, tasks=WAITING_TASKS, crons=WAITING_CRONS),
+    )
+    # 実行
+    notified.send({"event": "prompt_submit", **started_by})
+    record = read_response(notified.session_file)
+    delivered, notifications = notified.is_delivered(), notified.input_record()["notifications"]
+    notified.send({"event": "prompt_submit", "prompt_head": "[mindstella] ユーザーからのコメントが 1 件届きました。"})
+    # 検証
+    waiting = [*as_list(record["background_tasks"]), *as_list(record["session_crons"])]
+    assert [as_dict(entry)["id"] for entry in waiting] == remaining
+    assert record["last_end"] is None
+    assert (delivered, notifications) == (False, [])
+    assert notified.is_delivered() is True
+
+
+# 応答の途中の通知を受けると、テストの間は応答を終えない画面
+ENDLESS_VIEW = PaneView(answer="respond", answer_sec=ENDLESS_SEC)
+
+# 別の作業の応答の途中で、通知を待ち行列に入れる画面
+QUEUED_VIEW = PaneView(working=True, answer="queue")
+
+
+def _notify(
+    world: SessionWorld,
+    view: PaneView,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_threads: WriteThreads,
+    write_comments: WriteComments,
+) -> _Notified:
+    """公開していない AI の書き込みと、案を選んだ検討事項 1 件を持つワークスペースで、コメント 2 件の通知を入力する。"""
+    notified = _start_view(world, view)
+    option = {"key": "A", "content": "案 A"}
+    decision = make_item("D-1", options=[option], user_choice={"key": "A", "at": "2026-12-27T04:23:00+00:00"})
+    write_yaml(notified.folder / RECORD_DIR / "decisions.yaml", {"items": [decision]})
+    write_threads(
+        notified.folder,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken="2026-10-12T00:30:00+00:00"),
+            make_post("TH-1-2", author="ai", published=False),
+        ),
+    )
+    _send_comments(notified, make_comment, write_comments, "C-1", "C-2")
+    # 待ち行列に入る画面: 実行中の応答の ID で、通知の UserPromptSubmit が届く
+    if view.answer == "queue":
+        notified.claude.send_hook("prompt-submit", prompt_id="p0")
+    wait_until(lambda: notified.is_delivered() is True)
+    return notified
+
+
+def _is_published(notified: _Notified) -> bool:
+    """AI の書き込みを公開しているか。"""
+    return "published" not in as_dict(as_list(find_thread(notified.folder, "TH-1")["posts"])[1])
+
+
+@pytest.mark.parametrize(
+    "responding", [pytest.param(True, id="responding"), pytest.param(False, id="start-hook-lost")]
+)
+def test_normal_when_stop_blocked(
+    session_world: SessionWorld,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_threads: WriteThreads,
+    write_comments: WriteComments,
+    *,
+    responding: bool,
+) -> None:
+    """届いた通知のコメントを取り込まずに終えようとすれば、1 回のみ止めて伝える（正常系）。"""
+    # 準備
+    notified = _notify(
+        session_world, ENDLESS_VIEW, make_item, make_post, make_thread, make_comment, write_threads, write_comments
+    )
+    notified.update_session(responding=responding)
+    # 実行
+    _status, first = notified.send({"event": "stop", **NOTHING_WAITING})
+    time.sleep(NO_SEND_WAIT_SEC)
+    during = (notified.session()["responding"], read_response(notified.session_file)["last_end"], _is_published(notified))
+    _status, second = notified.send({"event": "stop", **NOTHING_WAITING, "stop_hook_active": True})
+    after = (notified.session()["responding"], read_response(notified.session_file)["last_end"])
+    wait_until(lambda: _is_published(notified))
+    # 検証
+    reason = as_str(first["block_reason"])
+    assert "コメントが 2 件" in reason
+    assert "検討事項が 1 件" in reason
+    assert "`threads`" in reason
+    assert "`user_choices`" in reason
+    assert during == (True, None, False)
+    assert second["block_reason"] is None
+    assert after == (False, STOP)
+
+
+def _keep(_notified: _Notified, _make_thread: MakeThread, _write_threads: WriteThreads) -> None:
+    """状態を変えない。"""
+
+
+def _take_notified(notified: _Notified, make_thread: MakeThread, write_threads: WriteThreads) -> None:
+    """通知した送信を全て取り込み、通知の後に届いたコメントのみを残す。"""
+    write_yaml(notified.folder / RECORD_DIR / "decisions.yaml", {"items": []})
+    write_threads(notified.folder, make_thread("TH-9"))
+
+
+def _lose_delivery(notified: _Notified, _make_thread: MakeThread, _write_threads: WriteThreads) -> None:
+    """通知が届いていないことにする。"""
+    notified.update_input(delivered=False)
+
+
+def _interrupt(notified: _Notified, _make_thread: MakeThread, _write_threads: WriteThreads) -> None:
+    """利用者が通知の応答を割り込みで止めたことにする。"""
+    record = notified.input_record()
+    replace_json(notified.input_file, {**record, "last_interrupt": {"prompt_id": NOTICE_PROMPT_ID}})
+
+
+def _wait_close(notified: _Notified, _make_thread: MakeThread, _write_threads: WriteThreads) -> None:
+    """クローズ待ちにする。"""
+    notified.update_session(close_pending=True)
+
+
+@pytest.mark.parametrize(
+    ("view", "event", "change"),
+    [
+        pytest.param(ENDLESS_VIEW, {**NOTHING_WAITING, "background_tasks": [RAW_TASK]}, _keep, id="task"),
+        pytest.param(ENDLESS_VIEW, {**NOTHING_WAITING, "session_crons": [RAW_CRON]}, _keep, id="cron"),
+        pytest.param(ENDLESS_VIEW, {"stop_hook_active": False}, _keep, id="lists-missing"),
+        pytest.param(ENDLESS_VIEW, NOTHING_WAITING, _take_notified, id="taken"),
+        pytest.param(ENDLESS_VIEW, NOTHING_WAITING, _lose_delivery, id="not-delivered"),
+        pytest.param(QUEUED_VIEW, NOTHING_WAITING, _keep, id="queued"),
+        pytest.param(ENDLESS_VIEW, NOTHING_WAITING, _interrupt, id="interrupted"),
+        pytest.param(ENDLESS_VIEW, NOTHING_WAITING, _wait_close, id="close-pending"),
+    ],
+)
+def test_normal_when_stop_not_blocked(
+    session_world: SessionWorld,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_threads: WriteThreads,
+    write_comments: WriteComments,
+    view: PaneView,
+    event: dict[str, object],
+    change: Callable[[_Notified, MakeThread, WriteThreads], None],
+) -> None:
+    """待っている作業があるか、止める条件を満たさなければ、応答の終了を止めない（正常系）。"""
+    # 準備
+    notified = _notify(
+        session_world, view, make_item, make_post, make_thread, make_comment, write_threads, write_comments
+    )
+    change(notified, make_thread, write_threads)
+    # 実行
+    status, body = notified.send({"event": "stop", **event})
+    # 検証
+    assert (status, body["block_reason"]) == (200, None), body
+    assert notified.session()["responding"] is False
+
+
+@pytest.mark.parametrize(
+    ("event", "kept"),
+    [
+        pytest.param({"event": "session_start", "source": "startup"}, False, id="startup"),
+        pytest.param({"event": "session_start", "source": "resume"}, False, id="resume"),
+        pytest.param({"event": "session_start", "source": "clear"}, True, id="start-clear"),
+        pytest.param({"event": "session_start", "source": "compact"}, True, id="compact"),
+        pytest.param({"event": "session_end", "reason": "prompt_input_exit"}, False, id="exit"),
+        pytest.param({"event": "session_end", "reason": "clear"}, True, id="end-clear"),
+    ],
+)
+def test_normal_when_session_boundary(
+    session_world: SessionWorld, event: dict[str, object], *, kept: bool
+) -> None:
+    """Claude Code が起動・終了すれば待っている作業の記録を削除し、会話の切り替えでは残す（正常系）。"""
+    # 準備
+    world = session_world
+    workspace_id = _prepare(world)
+    path = response_file(world.session_file(workspace_id))
+    record = response_record(SESSION_ID, STOP, tasks=(TASK,))
+    replace_json(path, record)
+    # 実行
+    status, _body = _send(world, {**event, "claude_session_id": "c-1"})
+    # 検証
+    assert status == 200
+    assert _read_json(path) == (record if kept else None)
+
+
+@pytest.mark.parametrize(
+    ("event", "doc_status", "open_decisions"),
+    [
+        pytest.param({**NOTHING_WAITING, "background_tasks": [RAW_TASK]}, "確認中", ["D-1"], id="task"),
+        pytest.param({**NOTHING_WAITING, "session_crons": [RAW_CRON]}, "完成", [], id="cron"),
+    ],
+)
+def test_normal_when_stopped_with_background_task(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    event: dict[str, object],
+    doc_status: str,
+    open_decisions: list[str],
+) -> None:
+    """動作中のバックグラウンドタスクがあれば、書き込みは公開し、資料は完成にしない（正常系）。"""
+    # 準備
+    world = session_world
+    server, workspace_id = _start_reviewing(world, webhook)
+    root = world.folder()
+    _decide_during_work(server, root)
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken="2026-10-12T00:30:00+00:00"),
+            make_post("TH-1-2", author="ai", published=False),
+        ),
+    )
+    # 実行
+    status, _body = _respond(world, {"event": "stop", **event})
+    wait_until(lambda: "published" not in as_dict(as_list(find_thread(root, "TH-1")["posts"])[1]))
+    wait_until(lambda: _open_decisions(world, workspace_id) == open_decisions)
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert status == 200
+    assert _doc_status(root) == doc_status
+    assert _open_decisions(world, workspace_id) == open_decisions
+
+
+def test_error_when_block_undecidable(
+    session_world: SessionWorld,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_threads: WriteThreads,
+    write_comments: WriteComments,
+) -> None:
+    """取り込んでいない送信を参照できなければ、応答の終了を止めずに記録する（異常系）。"""
+    # 準備
+    notified = _notify(
+        session_world, ENDLESS_VIEW, make_item, make_post, make_thread, make_comment, write_threads, write_comments
+    )
+    (notified.folder / RECORD_DIR / "threads.yaml").write_text("items: [", encoding="utf-8")
+    # 実行
+    result = notified.send({"event": "stop", **NOTHING_WAITING})
+    # 検証
+    assert result == (200, {"recorded": True, "child_claude": False, "block_reason": None})
+    assert notified.session()["responding"] is False
+    assert read_response(notified.session_file)["last_end"] == STOP
+    assert "mindstella.session.stop_check_failed" in notified.server.stderr_text()

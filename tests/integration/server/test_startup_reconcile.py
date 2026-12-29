@@ -43,6 +43,7 @@ from workspace_fixtures import (
 
 from .http_helpers import http_request
 from .registration_helpers import prepare_workspaces, screen_path
+from .response_helpers import STOP, TASK, replace_json, response_file, response_record
 from .test_work_done_notify import FakeWebhook
 
 if TYPE_CHECKING:
@@ -216,6 +217,9 @@ def test_normal_when_stopping_or_restarting_remains(session_world: SessionWorld,
     world.tmux("respawn-pane", "-k", "-t", f"={ended_id}:", "true")
     wait_until(lambda: _pane_value(world, ended_id, "pane_dead") == "1")
     world.write_session(ended_id, status="restarting", restart_reason="rate_limit", claude_session_id="c-ended")
+    responses = [response_file(world.session_file(workspace_id)) for workspace_id in ids]
+    for response in responses:
+        replace_json(response, response_record("S-0123456789ab", STOP, tasks=(TASK,)))
     # 実行
     server = world.start(_webhook_env(world, webhook))
     sessions = [as_dict(world.read_session(workspace_id)) for workspace_id in ids]
@@ -238,6 +242,7 @@ def test_normal_when_stopping_or_restarting_remains(session_world: SessionWorld,
     ]
     option = world.tmux("show-options", "-w", "-v", "-t", f"={alive_id}:", "remain-on-exit")
     assert option.stdout.strip() == "off"
+    assert [response.exists() for response in responses] == [True] + [False] * 4
 
 
 def test_normal_when_ids_missing(session_world: SessionWorld) -> None:

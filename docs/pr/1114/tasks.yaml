@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: PoC 検証
+    status: done
+    note: 成立。結果はサーバーの計画書の『PoC 結果』
+    updated_by: planner
+    updated_at: '2026-12-29T11:23:59.734703+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変更しないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無く、変わる画面のモックのみを作るため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-1086-1・SC-489-43・SC-540-1・SC-582-1
+    updated_by: planner
+    updated_at: '2026-12-29T11:28:15.731794+00:00'
+  - process: モック作成
+    status: done
+    note: 状態のバーのストーリー（待機中・状態を確認できない場合）とトップバーのストーリー
+    updated_by: planner
+    updated_at: '2026-12-29T12:13:54.386881+00:00'
+  - process: データ設計
+    status: done
+    note: ER-531-1・CFG-489-1
+    updated_by: planner
+    updated_at: '2026-12-29T12:17:26.813998+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-531-6・IF-531-7・IF-1086-1 ほか 8 件と NFR-489-1
+    updated_by: planner
+    updated_at: '2026-12-29T12:34:39.400557+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変更しないため対象外。応答の終了時の処理はフックで行う（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 対象は Claude Code のエージェントで、テストでは Mock にするため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-29T11:05:41.625322+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-733-1・CMP-489-20
+    updated_by: planner
+    updated_at: '2026-12-29T12:51:17.050674+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-22（全ての画面で共通のトップバーの引数）
+    updated_by: planner
+    updated_at: '2026-12-29T12:51:17.050674+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 新規 MOD-1114-1・MOD-1114-2 と既存 14 件
+    updated_by: planner
+    updated_at: '2026-12-29T13:05:07.536394+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 利用者向けの文書 6 件。`session-stop.yaml` は実装の工程で作成する
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:17.364706+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: Red のログは `テスト結果/20261229223001_cc830bbc_単体テスト.log`
+    updated_by: planner
+    updated_at: '2026-12-29T13:32:05.223331+00:00'
+  - process: 実装
+    status: done
+    note: 単体テストは全件合格。結合テストの実行範囲の表はサーバーの計画書に記載
+    updated_by: planner
+    updated_at: '2026-12-29T13:45:13.929074+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 実行範囲の全件が合格。結果はサーバーの計画書に記載
+    updated_by: planner
+    updated_at: '2026-12-29T15:37:46.781567+00:00'

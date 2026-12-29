@@ -551,6 +551,12 @@ functions:
         required: true
         passing: positional
         description: 画面の URL。配信が無い場合は `None`
+      - name: error
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`response_failed` の場合の、エラーの種類'
     returns:
       type: str
       description: 本文
@@ -558,9 +564,15 @@ functions:
       - name: test_build_blocked_content
         case: 正常
         summary: 理由ごとの文言と URL の 2 行
-        condition: '`parametrize`: 全ての `BlockedReason`'
+        condition: '`parametrize`: `response_failed` 以外の全ての `BlockedReason`'
         mock: なし
         expected: '`家計簿: 送信したコメントを処理できません（{文言}）` と URL の 2 行'
+      - name: test_build_blocked_content_when_response_failed
+        case: 正常
+        summary: エラーの種類ごとの文言にする
+        condition: '`response_failed`。`parametrize`: `RESPONSE_ERROR_TEXTS` の全ての値 / `new_error` / `unknown`'
+        mock: なし
+        expected: 値ごとの文言 / `new_error` を含む文言 / `unknown` を含む文言
   - name: notify_blocked
     title: 動かせないことの通知
     kind: 関数
@@ -597,6 +609,12 @@ functions:
         default: send_webhook
         passing: injected
         description: 送信する関数
+      - name: error
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`response_failed` の場合の、エラーの種類'
     returns:
       type: threading.Thread | None
       description: 起動したスレッド。送信しない場合は `None`
@@ -706,8 +724,14 @@ constants:
     title: 動かせない理由の文言
     container: plugins/mindstella/skills/mindmap/scripts/notify.py
     usecase: 動いていないセッションを見回りで動かす
-    summary: '`BlockedReason` ごとの本文の文言'
-    value: '{"draft": "入力欄に書きかけの文がある", "dialog": "入力できない画面が開いている", "input_failed": "端末へ入力できない", "not_taken": "入力してもコメントを取り込まない"}'
+    summary: '`BlockedReason` ごとの本文の文言。`response_failed` は、`RESPONSE_ERROR_TEXTS` に無い種類のエラーに使用する'
+    value: '{"draft": "入力欄に書きかけの文がある", "dialog": "入力できない画面が開いている", "input_failed": "端末へ入力できない", "reply_missing": "コメントを取り込まずに応答を終えた", "response_failed": "API のエラーで応答が停止した: {error}"}'
+  - name: RESPONSE_ERROR_TEXTS
+    title: 応答の失敗の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 動いていないセッションを見回りで動かす
+    summary: StopFailure の `error` ごとの本文の文言
+    value: インターフェース定義『動いていないセッションの見回り』の制約「通知の本文」の表の、`response_failed` の全ての値と文言（「ほかの値」を除く）
 refs:
   - IF-568-1#
   - API-568-1#
@@ -787,7 +811,10 @@ enums:
       - value: input_failed
         title: 端末へ入力できない
         description: 入力の失敗か、到達を確認できない状態が続いている
-      - value: not_taken
-        title: 入力してもコメントを取り込まない
-        description: 上限の回数に達した
+      - value: reply_missing
+        title: コメントを取り込まずに応答を終えた
+        description: 応答の終了の記録に、待っている作業が無い
+      - value: response_failed
+        title: API のエラーで応答が止まった
+        description: 応答の失敗の記録がある
 visibility: internal

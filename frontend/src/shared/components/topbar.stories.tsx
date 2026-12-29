@@ -715,6 +715,11 @@ export const SessionClosed: Story = {
   args: { sessionStatus: { kind: "closed", reopening: false, error: null }, onReopenWorkspace: fn() },
 };
 
+/** バックグラウンド待ち。タブのバーの下に状態のバー（待っている作業の件数）を出し、本文を下げる */
+export const SessionWaiting: Story = {
+  args: { sessionStatus: { kind: "waiting", items: [{ kind: "task", id: "a1", name: "設計書の影響範囲を調べる", startedAt: "2026-12-29T11:14:00+00:00" }] } },
+};
+
 /** 幅ごとのビューポート（更新のボタンのストーリーで使用する） */
 const refreshViewports = {
   viewport: {

@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 import pytest
-from playwright.sync_api import Page, ViewportSize, expect
+from playwright.sync_api import Locator, Page, ViewportSize, expect
 
 from .story_settle_helpers import STORY_TIMEOUT_MS
 
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
-# 部品設計の状態（何も描かない Running は test_running で確認する）
+# 部品設計の状態（何も描かない Running と WaitingEmpty は test_hidden で確認する）
 STATES = (
     "shared-sessionstatusbanner--restarting",
     "shared-sessionstatusbanner--restarting-with-waiting",
@@ -28,6 +28,15 @@ STATES = (
     "shared-sessionstatusbanner--reopen-failed",
     "shared-sessionstatusbanner--closed-narrow",
     "shared-sessionstatusbanner--reopen-failed-narrow",
+    "shared-sessionstatusbanner--waiting",
+    "shared-sessionstatusbanner--waiting-expanded",
+    "shared-sessionstatusbanner--waiting-cron-only",
+    "shared-sessionstatusbanner--waiting-long-text",
+    "shared-sessionstatusbanner--waiting-many",
+    "shared-sessionstatusbanner--waiting-over-limit",
+    "shared-sessionstatusbanner--unknown",
+    "shared-sessionstatusbanner--waiting-narrow",
+    "shared-sessionstatusbanner--unknown-narrow",
 )
 
 # 幅 390px の画面の大きさ
@@ -39,6 +48,15 @@ FAILED_TITLE = "MindStella のセッションを再起動できませんでし�
 # ワークスペースのクローズの見出しと本文
 CLOSED_TITLE = "クローズしています"
 CLOSED_TEXT = "送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。"
+
+# 待っている作業の一覧の高さの上限（px）と、一覧を開閉するボタンの名前
+LIST_HEIGHT = 288
+SHOW_WAITING = "待っている作業を表示"
+HIDE_WAITING = "待っている作業を折りたたむ"
+
+# 状態を確認できない見出しと本文
+UNKNOWN_TITLE = "セッションの状態を確認できません"
+UNKNOWN_TEXT = "応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。"
 
 # 開き直しに失敗した見出しと補足
 REOPEN_FAILED_TITLE = "開き直せませんでした"
@@ -99,10 +117,11 @@ def test_launch_record_missing(open_story: OpenStory) -> None:
     expect(alert.get_by_role("button", name="警告を閉じる")).to_be_visible()
 
 
-def test_running(page: Page, page_errors: list[str], storybook_react_url: str) -> None:
-    """起動中。何も出さない（正常系）。"""
+@pytest.mark.parametrize("story", ["running", "waiting-empty"])
+def test_hidden(page: Page, page_errors: list[str], storybook_react_url: str, story: str) -> None:
+    """起動中と、待っている作業が 0 件。何も出さない（正常系）。"""
     # 準備・実行（ストーリーの根に中身が入らないので、描き終えるのを待ってから確認する）
-    page.goto(f"{storybook_react_url}/iframe.html?id=shared-sessionstatusbanner--running&viewMode=story", timeout=STORY_TIMEOUT_MS)
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-sessionstatusbanner--{story}&viewMode=story", timeout=STORY_TIMEOUT_MS)
     page.wait_for_load_state("networkidle")
     # 検証
     assert page_errors == []
@@ -218,3 +237,122 @@ def test_closed_narrow(
     assert bar.locator("[data-part=band-text]").evaluate(
         "e => getComputedStyle(e).webkitLineClamp === '1'"
     )
+
+
+def _waiting_list(page: Page) -> Locator:
+    """開いた待っている作業の一覧を返却する。"""
+    opened = page.get_by_role("region", name="待っている作業")
+    expect(opened).to_be_visible()
+    return opened
+
+
+def test_waiting(open_story: OpenStory) -> None:
+    """バックグラウンド待ち。件数の見出しを出し、一覧は閉じて始め、ボタンで開閉する（正常系）。"""
+    # 準備
+    page = open_story("shared-sessionstatusbanner--waiting")
+    items = page.get_by_role("region", name="待っている作業")
+    # 検証
+    expect(page.get_by_role("status")).to_have_text("バックグラウンド待ち 3 件")
+    expect(items).to_be_hidden()
+    expect(page.get_by_role("button", name=SHOW_WAITING)).to_have_attribute("aria-expanded", "false")
+    # 実行
+    page.get_by_role("button", name=SHOW_WAITING).click()
+    # 検証
+    expect(items).to_be_visible()
+    expect(page.get_by_role("button", name=HIDE_WAITING)).to_have_attribute("aria-expanded", "true")
+    # 実行
+    page.get_by_role("button", name=HIDE_WAITING).click()
+    # 検証
+    expect(items).to_be_hidden()
+
+
+def test_waiting_expanded(open_story: OpenStory) -> None:
+    """一覧を開いた。バックグラウンドタスクは名前と開始時刻、予約は名前と次の実行予定を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sessionstatusbanner--waiting-expanded")
+    rows = _waiting_list(page).get_by_role("listitem")
+    # 検証
+    expect(rows).to_have_text(
+        [
+            "設計書の影響範囲を調べる12/29 20:14 開始",
+            "uv run pytest tests/integration -v12/29 20:20 開始",
+            "CI の結果を確認する12/29 20:45 実行予定",
+        ]
+    )
+
+
+def test_waiting_cron_only(open_story: OpenStory) -> None:
+    """次の実行予定が無い予約のみ。時刻の代わりに周期の指定を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sessionstatusbanner--waiting-cron-only")
+    # 検証
+    expect(_waiting_list(page).get_by_role("listitem")).to_have_text(["CI の結果を確認する予約 */15 * * * *"])
+
+
+def test_waiting_long_text(open_story: OpenStory) -> None:
+    """名前が 1000 文字。折り返して全文を出し、横にはみ出さず、一覧の中で縦にスクロールする（正常系）。"""
+    # 準備・実行
+    items = _waiting_list(open_story("shared-sessionstatusbanner--waiting-long-text"))
+    # 検証
+    assert items.evaluate("e => e.scrollWidth <= e.clientWidth") is True
+    assert items.evaluate("e => e.scrollHeight > e.clientHeight") is True
+    assert len(items.locator("li").first.locator("span").first.inner_text()) == 1000
+    assert items.locator("li").first.evaluate("e => e.lastElementChild.getBoundingClientRect().right <= e.getBoundingClientRect().right + 1") is True
+
+
+@pytest.mark.parametrize(
+    ("story", "count"), [pytest.param("waiting-many", 500, id="many"), pytest.param("waiting-over-limit", 501, id="over-limit")]
+)
+def test_waiting_many(open_story: OpenStory, story: str, count: int) -> None:
+    """500 件と 501 件。全件を出し、一覧の高さを一定に保って中でスクロールし、キーボードでも動かせる（正常系）。"""
+    # 準備
+    page = open_story(f"shared-sessionstatusbanner--{story}")
+    items = _waiting_list(page)
+    # 検証
+    expect(page.get_by_role("status")).to_have_text(f"バックグラウンド待ち {count} 件")
+    expect(items.locator("li")).to_have_count(count)
+    box = items.bounding_box()
+    assert box is not None
+    assert box["height"] == pytest.approx(LIST_HEIGHT, abs=1)
+    # 実行
+    items.focus()
+    page.keyboard.press("End")
+    # 検証
+    expect(items.locator("li").last).to_be_in_viewport()
+
+
+def test_unknown(open_story: OpenStory) -> None:
+    """応答が止まった理由を特定できない。role="status" で見出しと本文を出す（正常系）。"""
+    # 準備・実行
+    status = open_story("shared-sessionstatusbanner--unknown").get_by_role("status")
+    # 検証
+    expect(status).to_contain_text(UNKNOWN_TITLE)
+    expect(status).to_contain_text(UNKNOWN_TEXT)
+
+
+def test_waiting_narrow(open_story: OpenStory, page: Page) -> None:
+    """幅 390px で一覧を開いた。時刻を名前の下に出し、開閉のボタンを右に残す（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size(NARROW_SIZE)
+    open_story("shared-sessionstatusbanner--waiting-narrow")
+    row = _waiting_list(page).locator("li").first
+    name = row.locator("span").first.bounding_box()
+    at = row.locator("span").last.bounding_box()
+    # 検証
+    assert name is not None
+    assert at is not None
+    assert at["y"] >= name["y"] + name["height"] - 1
+    expect(page.get_by_role("button", name=HIDE_WAITING)).to_be_in_viewport(ratio=1)
+    assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth") is True
+
+
+def test_unknown_narrow(open_story: OpenStory, page: Page) -> None:
+    """幅 390px で状態を確認できない。1 行に折りたたみ、開閉のボタンを右に残す（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size(NARROW_SIZE)
+    open_story("shared-sessionstatusbanner--unknown-narrow")
+    status = page.get_by_role("status")
+    # 検証
+    assert status.evaluate("e => e.scrollWidth <= e.clientWidth") is True
+    assert status.locator("[data-part=band-text]").evaluate("e => getComputedStyle(e).webkitLineClamp === '1'")
+    expect(status.get_by_role("button", name="通知の全文を表示")).to_be_in_viewport(ratio=1)

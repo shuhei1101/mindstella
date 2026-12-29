@@ -34,6 +34,9 @@ constraints:
     constraint: 『MindStella のセッションの再起動』を契機 `usage_threshold` で、HTTP を通さずに呼ぶ。応答の終わりを待つ・通知する・指定を解除するのは再起動の側で行う。受け付けられなかったとき（`409`）は次の間隔でもう一度確かめる
   - item: claude-balancer が無い端末
     constraint: '`PATH` に `claude-balancer` が無ければ見回りのスレッドを立てない'
+  - item: バックグラウンド待ち
+    constraint: '`response.json` の `background_tasks` か `session_crons` が 1 件以上の MindStella のセッションでは、再起動を呼ばず、次の間隔でもう一度確認する'
+    notes: 再起動すると、動作中のシェルとサブエージェントが中断される。待つ間に利用上限へ達した場合は、『MindStella のセッションの出来事の受け取り』の制約「利用上限」が再起動する
 flows:
   - name: 正常系
     summary: 使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で再起動する
@@ -132,9 +135,43 @@ flows:
       - 常駐サーバーの標準エラーに、つながらないことの記録が、見回りが複数回回っても 1 行だけある
       - 常駐サーバーが応答し続けている
     test: test_normal_when_balancer_unreachable
+  - name: 正常系（バックグラウンド待ち）
+    summary: 待っている作業がある間は再起動せず、無くなった後の見回りで再起動する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系の `session.json` と、待っている作業を持つ `response.json`
+        notes: '`parametrize`: `background_tasks` が 1 件 / `session_crons` が 1 件'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダ
+        participant CBA as claude-balancer の常駐（Mock）
+        participant RS as 再起動
+
+        WT->>CBA: GET /accounts
+        CBA-->>WT: A はしきい値以上・B は貸せる
+        WT-->>ST: 待っている作業がある
+        WT->>WT: 再起動しない
+        Note over ST: 待っている作業が無くなる
+        WT->>RS: 契機 usage_threshold で呼ぶ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待っている作業がある間は、見回りが 2 回以上実行されても、Mock の Claude Code が `/exit` を受けていない
+      - '`response.json` の待っている作業を空にした後に、Mock の Claude Code が `/exit` を受けている'
+    test: test_normal_when_background_waiting
 refs:
   - IF-582-1#
   - CFG-489-1#
   - LIB-531-1#
+  - ER-531-1#
 test_file: tests/integration/server/test_usage_watch.py
 visibility: internal

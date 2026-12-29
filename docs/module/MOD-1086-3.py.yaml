@@ -14,10 +14,12 @@ diagrams:
         watch["見回り<br>watch_once"]
         resp["応答の途中の確認<br>check_response"]
         rec["入力の状況<br>input_records"]
+        ends["応答の記録<br>response_records"]
         input["宛先の台帳<br>InputTargets.retry"]
         note["動かせないことの通知<br>notify_blocked"]
         watch -.-> resp
         watch -.-> rec
+        watch -.-> ends
         watch -.-> input
         watch -.-> note
         input -.-> rec
@@ -37,12 +39,6 @@ constants:
     usecase: 動いていないセッションを見回りで動かす
     summary: 非機能要件『動いていないセッションを見回る間隔』。環境変数 `MINDSTELLA_INPUT_WATCH_INTERVAL` で上書きする
     value: '30.0'
-  - name: NOT_TAKEN_MAX_COUNT
-    title: 取り込まれない通知を入力する回数
-    container: plugins/mindstella/skills/mindmap/scripts/input_watch.py
-    usecase: 動いていないセッションを見回りで動かす
-    summary: 非機能要件『取り込まれない通知を入力する回数』
-    value: '3'
 classes:
   - name: InputWatcher
     title: 動いていないセッションの見回り
@@ -123,18 +119,23 @@ classes:
           2. `pending_sends` が空なら、`input-watch.json` と時刻の記録を削除して終える
           3. 『sessions.py』の `check_response` で、応答の段階と画面を求める。`alive` が偽なら終える
           4. 通知の応答の ID を求める（『claude_input.py』の `resolve_prompt_id`）
+             - `input-watch.json` の `last_input.delivered` が真で、画面を参照できる場合、応答の段階と終わり方によらず `input_failed` の状態を解消する（`_clear`）
           5. 応答の途中なら、`_stalled_since` を削除し、画面に応じて次を行って終える
              - 画面を参照できない場合、何もしない
              - 入力欄が無い場合、`draft` の状態を解消し（`_clear`）、`_report` を `dialog` で呼ぶ
              - 入力欄がある場合、`dialog`・`draft` の状態を解消する
           6. 新規の送信があれば（`has_new_send`）、`reset_for_sends` を書き込む
-          7. 割り込みで止めた（`is_interrupted`）なら終える。`not_taken_count` が上限に達していれば `_report` を `not_taken` で呼んで終える
-          8. `_stalled_since` に無ければ今の時刻を記録する
-          9. 画面を参照できない場合、`_report` を `input_failed` で呼んで終える
-          10. 画面を分類する（『claude_input.py』の `classify_input`）。`dialog`・`draft` なら、もう一方の状態を解消し、`_report` を呼んで終える。違えば両方の状態を解消する
-          11. 動いていない時間が `stall_timeout` に満たなければ終える
-          12. `last_input.delivered` が真なら、`not_taken_count` に 1 を足し、`delivered` を偽にして書き込む。上限に達したら `_report` を `not_taken` で呼んで終える
-          13. 今の入力の状況を指定して、`InputTargets.retry` を呼ぶ
+          7. 割り込みで止めた（`is_interrupted`）なら終える
+          8. `last_input.delivered` が真なら、応答の記録を参照する（『[response_records.py](id:MOD-1114-1)』の `read_response_record`。無ければ `last_end` を `None` として扱う）。次の `last_event_at` より先に参照する（`record_event` は時刻を記録した後に応答の記録を書き換えるため、書き換えた後の記録を古い時刻で判定しない）
+          9. `_stalled_since` に無ければ今の時刻を記録する。記録した時刻と `last_event_at` の遅い方から `stall_timeout` が過ぎていれば、動いていないと判定する。`last_input.delivered` が真で `last_end` が `stop_failure` なら、動いていない場合に `_report` を `response_failed` と `error` で呼んで終える
+          10. 画面を参照できない場合、`_report` を `input_failed` で呼んで終える
+          11. 画面を分類し（『claude_input.py』の `classify_input`）、`dialog`・`draft` のうち該当しない状態を解消する。`dialog` なら `_report` を呼んで終える
+          12. `last_input.delivered` が真なら、次のどれかを行って終える。入力はしない
+              - `last_end` が `interrupt` の場合と、`stop` で `is_waiting` が真の場合、何もしない
+              - `stop` で `is_waiting` が偽の場合、動いていない場合に `_report` を `reply_missing` で呼ぶ
+              - `None` の場合、動いていない場合に `_report` を `unidentified` で呼ぶ
+          13. `draft` なら `_report` を呼んで終える。動いていないと判定していなければ終える
+          14. 今の入力の状況を指定して、`InputTargets.retry` を呼ぶ
               - `Enter` を送信できた結果（`delivered`・`unconfirmed`）なら、`_stalled_since` を今の時刻にする
               - `delivered` なら `input_failed` の状態を解消する。`unconfirmed`・`failed` なら `_report` を `input_failed` で呼ぶ
               - `skipped` なら `_stalled_since` を削除する（次の見回りで判定し直す）
@@ -163,12 +164,12 @@ classes:
             condition: '`prompt_id` と `interrupted_prompt_id` が同じ。`parametrize`: 送信が同じ / 1 件増えた'
             mock: '`check_response`・`retry`・`clock`'
             expected: '`retry` が 0 回 / 時間が過ぎた後に 1 回'
-          - name: test_watch_when_not_taken
+          - name: test_watch_when_delivered
             case: 正常
-            summary: 上限の回数で停止して通知する
-            condition: '`retry` が毎回 `delivered` を返却し、送信が残り続ける'
+            summary: 届いた通知は再入力せず、記録した理由ごとに扱いを分ける
+            condition: '`delivered` が真で、空の入力欄のまま `stall_timeout` が過ぎた後に 2 回見回る。`parametrize`: `stop` でバックグラウンドタスク 1 件 / `stop` で予約 1 件 / `interrupt` / `stop` で待っている作業が無い / `stop_failure` でバックグラウンドタスク 1 件 / 記録が無い'
             mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
-            expected: '`retry` が 3 回で止まり、`not_taken` の通知が 1 回'
+            expected: '`retry` はどれも 0 回。通知が 0 回 / 0 回 / 0 回 / `reply_missing` で 1 回 / `response_failed` と `error` で 1 回 / 0 回で、`notified` に `unidentified` があり警告の記録が 1 行'
           - name: test_watch_when_blocked
             case: 正常
             summary: 入力できない画面を通知する
@@ -205,10 +206,46 @@ classes:
             condition: '`retry` が 1 回目に `skipped` を返却する'
             mock: '`check_response`・`retry`・`clock`'
             expected: 次の `retry` が、測定し直した時間が過ぎた後に呼ばれる
+          - name: test_watch_when_delivered_with_dialog
+            case: 正常
+            summary: 入力欄の無い画面を、待っている作業より先に判定する
+            condition: '`delivered` が真で、入力欄の無い画面が続く。`parametrize`: `stop` でバックグラウンドタスク 1 件 / `stop_failure`'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
+            expected: '`dialog` / `response_failed` の通知が 1 回'
+          - name: test_watch_when_event_received
+            case: 正常
+            summary: 見回りの間に終わった応答から測定し直す
+            condition: 'バックグラウンド待ちのまま `stall_timeout` が過ぎた後に、`event_received` を呼び、待っている作業の無い `stop` の記録に書き換える。`parametrize`: その直後 / `stall_timeout` が過ぎた後'
+            mock: '`check_response`・`notify.notify_blocked`・`clock`'
+            expected: 通知が 0 回 / `reply_missing` で 1 回
+          - name: test_watch_when_new_send_while_waiting
+            case: 正常
+            summary: バックグラウンド待ちの間も、新規の送信は入力する
+            condition: '`delivered` が真で、`stop` の記録がバックグラウンドタスク 1 件。送信が 1 件増える'
+            mock: '`check_response`・`retry`・`clock`'
+            expected: '`stall_timeout` が過ぎた後に `retry` が 1 回'
+          - name: test_watch_when_submitted_while_reading
+            case: 正常
+            summary: 判定の途中に始まった応答を、理由を特定できない停止としない
+            condition: '`stop` の記録のまま `stall_timeout` が過ぎた後の見回りで、応答の記録を参照する直前に、`event_received` を呼んで `last_end` を `None` に書き換える'
+            mock: '`check_response`・`notify.notify_blocked`・`clock`。`read_response_record` を、書き換えてから本物を呼ぶ関数にする'
+            expected: '`notified` に `unidentified` が無く、警告の記録も無い'
+          - name: test_watch_when_failed_again_after_delivered
+            case: 正常
+            summary: 通知が届いた後に、再び入力できなくなれば通知する
+            condition: '`input_failed` を通知した後に、通知が届いた記録に書き換えて 1 回見回り、新規の送信の入力に失敗し続ける。`parametrize`: `stop` でバックグラウンド待ち / `stop_failure` / 割り込みで止めた / 応答の途中'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`clock`'
+            expected: どれも `input_failed` の通知が合計 2 回
+          - name: test_watch_when_delivered_with_unreadable
+            case: 正常
+            summary: 通知が届いても、画面を参照できない間は解消しない
+            condition: '`delivered` が真で、`notified` に `input_failed` がある。画面を参照できない状態が続く'
+            mock: '`check_response`・`notify.notify_blocked`・`clock`'
+            expected: '`notified` に `input_failed` が残り、通知が 0 回'
       - name: _report
         title: 動かせない状態を記録して通知する
         kind: メソッド
-        summary: 状態が `stall_timeout` 続いたら（`not_taken` は待たずに）、通知済みでなければ記録してから通知する
+        summary: 状態が `stall_timeout` 続いたら（`reply_missing`・`response_failed`・`unidentified` は、呼ぶ側が時間を判定するため待たずに）、記録済みでなければ記録してから通知する。`unidentified` は通知せず、ログのみに記録する
         args:
           - name: workspace_id
             type: str
@@ -221,19 +258,26 @@ classes:
             passing: positional
             description: 今の `session.json` の値
           - name: reason
-            type: BlockedReason
+            type: NotificationReason
             required: true
             passing: positional
             description: 動かせない理由
+          - name: error
+            type: str | None
+            required: false
+            default: None
+            passing: keyword
+            description: '`response_failed` の場合の、エラーの種類'
         returns:
           type: None
           description: なし
         process: |-
-          1. `_blocked_since` に無ければ、今の時刻を記録する
-          2. `not_taken` でなく、`stall_timeout` が過ぎていなければ終える
+          1. `dialog`・`draft`・`input_failed` なら、`_blocked_since` に無ければ今の時刻を記録する
+          2. 同じ 3 つの理由で、`stall_timeout` が過ぎていなければ終える
           3. `notified` に同じ理由があれば終える
-          4. `notified` に加えて書き込み、『notify.py』の `notify_blocked` を呼ぶ
+          4. `notified` に加えて書き込む
              - `[WARNING]` `mindstella.input_watch.blocked`（ワークスペースの ID・理由）
+          5. `unidentified` でなければ、『notify.py』の `notify_blocked` を理由と `error` で呼ぶ
         unit_tests:
           - name: test_report_when_notified
             case: 正常
@@ -268,7 +312,7 @@ classes:
           - name: test_clear
             case: 正常
             summary: 通知済みの場合だけ書き込む
-            condition: '`parametrize`: 通知済み / 時刻の記録だけがある / どちらも無い'
+            condition: '`delivered` が偽。`parametrize`: 通知済み / 時刻の記録だけがある / どちらも無い'
             mock: なし
             expected: '`notified` から無くなる / 書き込まない / 書き込まない。どれも時刻の記録が無い'
 functions:
@@ -303,6 +347,7 @@ functions:
 refs:
   - IF-1086-1#
   - ER-531-1#
+  - MOD-1114-1#
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -312,5 +357,6 @@ notes:
     | `start_input_watch` | watch・見回り・interval・daemon | 『sessions.py』の `start_crash_watch`、『usage_watch.py』の `start_usage_watch`、『external_docs.py』の `ExternalWatcher` | 別に新規作成する。見た目が似た箇所は 3 か所目以降だが、始める条件・失敗の記録・1 回分の呼び方が違い、共通化すると分岐用の引数が増える |
     | `InputWatcher` | watch・stalled・見回り | 『sessions.py』の `watch_crashes_once` | 別に新規作成する。入力の待ちが最大 15 秒あり、同じスレッドにすると、落ちたことの検知が遅れる |
     | `INPUT_WATCH_INTERVAL_SEC` | INTERVAL・見回る間隔 | `CRASH_WATCH_INTERVAL_SEC`・`USAGE_WATCH_INTERVAL_SEC` | 別に新規作成する。値も決め方も違う |
+    | `_is_stalled`・`_report_ended`・`_clear_screens` | stalled・report・clear・blocked | 変更前の `_is_blocked`（画面の状態の解消と通知をまとめて行う）、`_report`・`_clear`（理由 1 つを扱う） | 別に新規作成する。`_watch_idle` の処理を、時間の判定・理由の特定・画面の状態の解消に分けたもの。届いた通知では `draft` を通知しないため、`_is_blocked` は解消のみを行う `_clear_screens` に置き換える |
 
     <!-- /table -->

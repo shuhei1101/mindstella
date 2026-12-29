@@ -47,6 +47,7 @@ from .fixture_types import (
     WriteEdits,
 )
 from .http_helpers import EventStream, http_request, post_json
+from .response_helpers import CRON, STOP, TASK, replace_json, response_file, response_record
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
@@ -67,6 +68,9 @@ QUIET_SEC = 1.5
 
 # 保存待ちの編集をまとめて保存する API のパス
 SAVE_PATH = "/api/edits/save"
+
+# 状態のフォルダに書き込む MindStella のセッションの ID
+WRITTEN_SESSION_ID = "S-000000000001"
 
 # 外部の変更のまとまりの説明
 EXTERNAL_SUMMARY = "ほかのセッションの書き込み"
@@ -132,7 +136,7 @@ def _write_session(state_home: Path, root: Path, **values: object) -> None:
     path = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
     path.parent.mkdir(parents=True, exist_ok=True)
     session = {
-        "session": "S-000000000001",
+        "session": WRITTEN_SESSION_ID,
         "status": "running",
         "started_at": "2026-11-15T00:00:00+00:00",
         "claude_session_id": TEST_CLAUDE_SESSION_ID,
@@ -245,6 +249,57 @@ def test_normal_when_responding(
     changes = _read(root, "changes.yaml")
     assert (as_dict(as_dict(changes)["pending"])["changed"], as_dict(as_dict(changes)["pending"])["by"]) == (["D-1"], "ai")
     assert as_dict(changes)["sets"] == []
+
+
+@pytest.mark.parametrize(
+    ("tasks", "crons", "session_id", "written_by", "changed", "pending_by", "set_count"),
+    [
+        pytest.param((TASK,), (), WRITTEN_SESSION_ID, "ai", ["D-1"], "ai", 0, id="task"),
+        pytest.param((), (CRON,), WRITTEN_SESSION_ID, "external", [], None, 1, id="cron"),
+        pytest.param((TASK,), (), "S-ffffffffffff", "external", [], None, 1, id="other-session"),
+    ],
+)
+def test_normal_when_background_waiting(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_server: StartServer,
+    start_claude_pane: StartClaudePane,
+    tasks: tuple[dict[str, object], ...],
+    crons: tuple[dict[str, object], ...],
+    session_id: str,
+    written_by: str,
+    changed: list[str],
+    pending_by: str | None,
+    set_count: int,
+) -> None:
+    """応答の途中でなくても、バックグラウンドタスクの動作中の書き込みはセッションの変更にし、予約のみを待つ間は外部の変更にする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    pane = start_claude_pane(mode="silent", cwd=root)
+    state_home = tmp_path / "state"
+    _write_session(
+        state_home,
+        root,
+        responding=False,
+        pane=pane.session["tmux_pane"],
+        socket=as_str(pane.session["tmux"]).split(",", 1)[0],
+        pid=pane.session["claude_pid"],
+        pid_started_at=pane.session["claude_started_at"],
+    )
+    session_file = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
+    replace_json(response_file(session_file), response_record(session_id, STOP, tasks=tasks, crons=crons))
+    _serve(_start(start_server), root)
+    # 実行
+    _write_decisions(root, make_item("D-1", answer="直した答え"))
+    _wait(lambda: bool(_history_of(root, "D-1").get("history")))
+    time.sleep(EXTERNAL_DELAY_SEC + QUIET_SEC)
+    # 検証
+    assert [entry["by"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == [written_by]
+    changes = as_dict(_read(root, "changes.yaml"))
+    pending = as_dict(changes["pending"])
+    assert (pending["changed"], pending.get("by")) == (changed, pending_by)
+    assert [entry["by"] for entry in as_dicts(changes["sets"])] == ["external"] * set_count
 
 
 def test_normal_when_session_crashed(

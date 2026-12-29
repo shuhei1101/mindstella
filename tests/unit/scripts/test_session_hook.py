@@ -794,3 +794,140 @@ def test_main_when_wait_invalid(capsys: pytest.CaptureFixture[str]) -> None:
     assert code == 1
     assert calls == []
     assert "MINDSTELLA_HOOK_POST_TIMEOUT は 10 から 86400 まで" in capsys.readouterr().err
+
+
+# 応答の終了を止める場合に、常駐サーバーが返却する文
+BLOCK_REASON = "取り込んでいないコメントが 2 件あります。"
+
+
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        pytest.param(
+            {**RECORDED, "block_reason": BLOCK_REASON},
+            [{"decision": "block", "reason": BLOCK_REASON}],
+            id="blocked",
+        ),
+        pytest.param({**RECORDED, "block_reason": None}, [], id="not_blocked"),
+        pytest.param(OLD_SERVER, [], id="old_server"),
+        pytest.param(OSError("refused"), [], id="server_down"),
+    ],
+)
+def test_main_when_stop_blocked(
+    response: dict[str, object] | OSError, expected: list[dict[str, object]]
+) -> None:
+    """応答の終了を止める文を出力する（正常系）。"""
+    # 準備
+    stdout = io.StringIO()
+
+    def _post(_port: int, _session: str, _body: dict[str, object]) -> dict[str, object]:
+        """決めた応答を返却するか、例外を送出する。"""
+        if isinstance(response, OSError):
+            raise response
+        return response
+
+    # 実行
+    code = session_hook.main(
+        ["stop"],
+        environ=ENVIRON,
+        stdin=io.StringIO(json.dumps({"session_id": "c1"})),
+        stdout=stdout,
+        post=_posting(_post),
+    )
+    # 検証
+    assert code == 0
+    assert [cast("object", json.loads(line)) for line in stdout.getvalue().splitlines()] == expected
+
+
+def _sent_body(event: str, hook_input: dict[str, object]) -> dict[str, object]:
+    """フックを実行し、常駐サーバーへ送信した本文を返却する。"""
+    bodies: list[dict[str, object]] = []
+    session_hook.main(
+        [event],
+        environ=ENVIRON,
+        stdin=io.StringIO(json.dumps({"session_id": "c1", **hook_input})),
+        stdout=io.StringIO(),
+        post=_posting(lambda _port, _session, body: bodies.append(body) or RECORDED),
+    )
+    return bodies[0]
+
+
+@pytest.mark.parametrize(
+    "hook_input",
+    [
+        pytest.param(
+            {
+                "background_tasks": [{"id": "t1", "type": "shell", "command": "pytest"}],
+                "session_crons": [{"id": "k1", "prompt": "確認", "recurring": True}],
+                "stop_hook_active": False,
+            },
+            id="sent",
+        ),
+        pytest.param({}, id="missing"),
+    ],
+)
+def test_main_sends_waiting(hook_input: dict[str, object]) -> None:
+    """stop で待っている作業を送信する（正常系）。"""
+    # 実行
+    body = _sent_body("stop", hook_input)
+    # 検証
+    keys = {"background_tasks", "session_crons", "stop_hook_active"}
+    assert {key: value for key, value in body.items() if key in keys} == hook_input
+
+
+# シェルの完了の通知
+TASK_NOTICE = """<task-notification>
+<task-id>t1</task-id>
+<status>completed</status>
+<summary>テストが完了した</summary>
+</task-notification>"""
+
+# 1000 文字を超える入力
+LONG_PROMPT = "予約した確認を続ける。" * 120
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"),
+    [
+        pytest.param(
+            TASK_NOTICE, {"finished_task_id": "t1", "prompt_head": TASK_NOTICE}, id="finished"
+        ),
+        pytest.param(LONG_PROMPT, {"prompt_head": LONG_PROMPT[:1000]}, id="long"),
+    ],
+)
+def test_main_sends_prompt(prompt: str, expected: dict[str, object]) -> None:
+    """prompt-submit で作業の ID とプロンプトの先頭を送信する（正常系）。"""
+    # 実行
+    body = _sent_body("prompt-submit", {"prompt": prompt})
+    # 検証
+    keys = {"finished_task_id", "prompt_head"}
+    assert {key: value for key, value in body.items() if key in keys} == expected
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"),
+    [
+        pytest.param(TASK_NOTICE, "t1", id="completed"),
+        pytest.param(TASK_NOTICE.replace("completed", "failed"), "t1", id="failed"),
+        pytest.param('<agent-message from="a1">\n[Subagent hand-back]\n報告\n</agent-message>', "a1", id="agent"),
+        pytest.param(
+            "<task-notification>\n<task-id>t1</task-id>\n<summary>途中の出力</summary>\n</task-notification>",
+            None,
+            id="no_status",
+        ),
+        pytest.param('<agent-message from="a1">\n途中の報告\n</agent-message>', None, id="agent_message"),
+        pytest.param(f"この文は何ですか。\n{TASK_NOTICE}", None, id="quoted"),
+        pytest.param(
+            "<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n<summary>s</summary>\n"
+            "<result>\n<task-id>t9</task-id>\n</result>\n</task-notification>",
+            "t1",
+            id="nested",
+        ),
+    ],
+)
+def test_finished_task_id_from(prompt: str, expected: str | None) -> None:
+    """文頭の完了の通知のみを判定する（正常系）。"""
+    # 実行
+    result = session_hook.finished_task_id_from(prompt)
+    # 検証
+    assert result == expected

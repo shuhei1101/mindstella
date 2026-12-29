@@ -5,7 +5,7 @@ entry:
   value: 常駐サーバーが待ち受けを始めてから、非機能要件『動いていないセッションを見回る間隔』ごと
 lead: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、届いた件数の通知を入力し直して動かす。動かせない場合は、理由を利用者の Discord の Webhook へ通知する。
 idempotent: false
-side_effects: 対象のペインへ入力する。状態のフォルダの `input-watch.json` を書き換え、取り込んでいない送信が無くなれば削除する。応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合は Discord の Webhook へ 1 件の `POST`。ワークスペースの記録は書き換えない
+side_effects: 対象のペインへ入力する。状態のフォルダの `input-watch.json` を書き換え、取り込んでいない送信が無くなれば削除する。応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合と、止まった理由が利用者の対応を要する場合は、Discord の Webhook へ 1 件の `POST`。止まった理由を特定できない場合は、標準エラーに 1 行記録する。ワークスペースの記録と `response.json` は書き換えない
 exclusivity: 『落ちたことの見回り』とは別の、常駐サーバーの中の 1 本の `daemon` のスレッドで、ワークスペースを順に見回る。画面の確認から到達の確認までは、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で行い、鍵を取った後に、取り込んでいない送信・`session.json`・`input-watch.json` を参照し直し、待つ間に応答が始まったか、別の入力が行われていれば、入力せずに次の見回りで判定し直す。`input-watch.json` は `session.json` ごとの書き込みの鍵を取って書き換え、tmux と会話の記録を待つ間はこの鍵を持たない。Webhook への送信は別の `daemon` のスレッドで行う
 exceptions:
   - name: なし（正常終了）
@@ -21,40 +21,89 @@ constraints:
     constraint: 取り込み待ちの利用者の書き込みと、利用者が案を選んだ未決定の検討事項（『利用者が案を選んだ検討事項の一覧』と同じ）。`last_input.sends` に無いものが 1 件でもあれば、新規の送信が届いたとする
   - item: 判定の順
     constraint: |-
-      次の順に判定し、該当した行で終える。
+      次の順に判定し、該当した行で終える。「届いた通知」は、新規の送信が無く、`last_input.delivered` が真であることを指す。
+
+      <!-- table: {"kind": "data"} -->
 
       | 順 | 条件 | 動作 |
       | --- | --- | --- |
       | 1 | 応答の途中（『MindStella のセッションの停止』の制約「応答の途中の判定」） | 入力しない。入力欄の無い画面なら `dialog` として扱う |
       | 2 | 新規の送信が無く、通知の応答を利用者が割り込みで止めた（制約「割り込みで止めたかの判定」） | 入力も通知もしない |
-      | 3 | 新規の送信が無く、`not_taken.count` が上限の回数に達している | 入力しない。`not_taken` を通知する |
+      | 3 | 届いた通知で、`last_end.type` が `stop_failure` | 入力しない。`response_failed` として扱う |
       | 4 | 入力欄が無い | 入力しない。`dialog` として扱う |
-      | 5 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
-      | 6 | 動いていない時間が、判定するまでの時間に満たない | 何もしない |
-      | 7 | 入力欄に前の通知が残っている | Enter のみを送信する |
-      | 8 | 入力欄が空 | 通知を入力して確定する |
+      | 5 | 届いた通知で、`last_end.type` が `interrupt` | 入力も通知もしない |
+      | 6 | 届いた通知で、`last_end.type` が `stop`、`background_tasks` か `session_crons` が 1 件以上 | 入力も通知もしない |
+      | 7 | 届いた通知で、`last_end.type` が `stop`、待っている作業が無い | 入力しない。`reply_missing` として扱う |
+      | 8 | 届いた通知で、`last_end` が `null` | 入力しない。`unidentified` として扱う |
+      | 9 | 入力欄に利用者の書きかけの文がある | 入力しない。`draft` として扱う |
+      | 10 | 動いていない時間が、判定するまでの時間に満たない | 何もしない |
+      | 11 | 入力欄に前の通知が残っている | Enter のみを送信する |
+      | 12 | 入力欄が空 | 通知を入力して確定する |
 
-      新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。7・8 で到達を確認できなかった場合は `input_failed` として扱う
-    notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ
+      <!-- /table -->
+
+      新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。11・12 で到達を確認できなかった場合は `input_failed` として扱う
+    notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ。新規の送信が届いた場合は `delivered` が偽になるため、バックグラウンド待ちの間でも通知を入力する。3 を 4 より先に判定するのは、応答が失敗すると、待っている作業が残っていても利用者の対応が要り、開いている画面よりエラーの種類の方が、対応の内容を特定できるため。4 を 6 より先に判定するのは、バックグラウンドのサブエージェントの許可の確認が、応答の終了の後に開き、回答するまで作業が進まないため（LIB-489-4 の動作確認）
   - item: 新規の送信が届いたときの初期化
-    constraint: 『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。`last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` に、`not_taken.count` を 0 にし、`notifications` から `not_taken` を取り除く。`last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない
-    notes: '`sends` のみを書き換えると、割り込みで止めた後か、上限の回数に達した後の送信を、見回りが新規の送信と判定できず、やり直しも通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる'
+    constraint: 『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。`last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にし、`notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。`last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない
+    notes: '`sends` のみを書き換えると、割り込みで止めた後か、止まった理由を通知した後の送信を、見回りが新規の送信と判定できず、入力も通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる'
   - item: 動いていない時間
-    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
+    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）と、`prompt_submit`・`stop`・`stop_failure`・`interrupt` を受信した時点で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
+    notes: 見回りの間隔より短い応答は、見回りが応答の途中として観測できないため、出来事の受信でも測定し直す
   - item: 入力する文字列
     constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数。通知を貼る前に、`last_input` の `claude_session_id`・`sends`・`newlines` を今回の入力の値、`delivered` を偽、`prompt_id` を `null` に書き換える。Enter のみを送信する場合は `newlines` を変えない
-  - item: やり直しの回数
-    constraint: '`last_input.delivered` が真のまま判定の順の 7・8 に進んだ場合は、取り込まれなかった 1 回として `not_taken.count` に 1 を足す。非機能要件『取り込まれない通知を入力する回数』に達したら入力せず、`not_taken` を通知する。`delivered` が偽の場合は数えず、上限なしでやり直す。数えた時点で `last_input.delivered` を偽に戻し、1 回の入力を 2 回以上数えない'
-    decided_by: NFR-489-1#requirements[取り込まれない通知を入力する回数]
+  - item: 止まった理由の特定
+    constraint: '`response.json` の `last_end`・`background_tasks`・`session_crons` のみで特定し、入力した回数と経過時間では特定しない。`response.json` が無いか、`session` が `session.json` と違う場合は、`last_end` を `null`、待っている作業を空として扱う。`delivered` が偽の通知は、理由を特定せずに、上限なしで入力をやり直す'
+    notes: 記録は『MindStella のセッションの出来事の受け取り』の制約「応答の終わりと待っている作業の記録」が書き込む。届いた通知は会話に残っているため、再入力しない。応答の開始と終了のフックが両方とも届かない場合は、前の応答の記録で判定する。前の応答が割り込みか、作業を待つ終了であれば、次のフックか新規のコメントが届くまで通知しない
   - item: 割り込みで止めたかの判定
     constraint: '`last_input.prompt_id` と `last_interrupt.prompt_id` が、どちらも `null` でなく、同じ値なら、通知の応答を利用者が割り込みで止めたとする。`last_input.prompt_id` は通知を処理した応答の ID で、見回りと次の送信が判定する前に、会話の記録のうち入力より後ろへ追記された行から求める。① 件数の行を含む `type: user` の行の `promptId`。② 件数の行を含む `queued_command` の `attachment` の行がある場合は（実行中の応答が、待ち行列の通知を途中で取り込んだ）、その前にある最後の `promptId`。どちらも無ければ `null` のまま（待ち行列に残っている）とする'
-    notes: 待ち行列に入った通知は、前の応答が割り込みで止まると、別の `promptId` の応答として始まる。前の応答の Interrupt は、前の応答の `prompt_id` を持つ（2.1.358 で確認した）。会話の記録の位置はメモリに持つため、`prompt_id` を求める前に常駐サーバーが再起動した場合は `null` のままになり、取り込まれなかった 1 回に数える
+    notes: 待ち行列に入った通知は、前の応答が割り込みで止まると、別の `promptId` の応答として始まる。前の応答の Interrupt は、前の応答の `prompt_id` を持つ（2.1.358 で確認した）。会話の記録の位置はメモリに持つため、`prompt_id` を求める前に常駐サーバーが再起動した場合は `null` のままになり、判定の順の 3 以降で判定する
   - item: 動かせないことの通知
-    constraint: '`dialog`・`draft`・`input_failed` は、その状態を見つけた見回りから、非機能要件『動いていないと判定するまでの時間』が過ぎても続いている場合に通知する。`dialog`・`draft` は、動いていない時間を待たずに、最初に見つけた見回りで時刻を記録する。`input_failed` は、貼り付けか `Enter` に失敗した場合と、到達を確認できなかった場合と、応答の途中でないのに画面を参照できない場合に、最初の失敗の時刻を記録し、到達を確認するまで続いているものとする。通知の判定は、入力を試みて再び失敗した後か、画面を参照できなかった後に行う。`not_taken` は上限の回数に達した時点で通知する。`notifications` に同じ理由があれば通知しない。`notifications` へ記録してから送信する。`dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く'
-    notes: 時刻はメモリに `time.monotonic()` で持ち、常駐サーバーが再起動したら測定し直す。通知の送信に失敗しても再送信しない
+    constraint: '`dialog`・`draft`・`input_failed` は、その状態を見つけた見回りから、非機能要件『動いていないと判定するまでの時間』が過ぎても続いている場合に通知する。`dialog`・`draft` は、動いていない時間を待たずに、最初に見つけた見回りで時刻を記録する。`input_failed` は、貼り付けか `Enter` に失敗した場合と、到達を確認できなかった場合と、応答の途中でないのに画面を参照できない場合に、最初の失敗の時刻を記録し、到達を確認するまで続いているものとする。通知の判定は、入力を試みて再び失敗した後か、画面を参照できなかった後に行う。`reply_missing`・`response_failed`・`unidentified` は、動いていない時間が、判定するまでの時間を過ぎた見回りで扱い、過ぎるまでは何もしない。`unidentified` は Webhook へ送信せず、標準エラーに 1 行記録する。`notifications` に同じ理由があれば、通知も記録もしない。`notifications` へ記録してから送信する。`dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く'
+    notes: 時刻はメモリに `time.monotonic()` で持ち、常駐サーバーが再起動したら測定し直す。通知の送信に失敗しても再送信しない。作業の完了の直後に応答が終わると、待っている作業が空のまま、完了の通知の応答が後から始まる（LIB-489-4 の動作確認）ため、`reply_missing` も判定するまでの時間を待つ
   - item: 通知の本文
-    constraint: '`{ワークスペースの名前}: 送信したコメントを処理できません（{理由の文言}）` と `{画面の URL}` の 2 行。理由の文言は、`draft` が「入力欄に書きかけの文がある」、`dialog` が「入力できない画面が開いている」、`input_failed` が「端末へ入力できない」、`not_taken` が「入力してもコメントを取り込まない」。名前・URL・2000 文字を超える場合の扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。Webhook の設定が無ければ送信せず、理由を標準エラーに 1 行記録する'
+    constraint: '`{ワークスペースの名前}: 送信したコメントを処理できません（{理由の文言}）` と `{画面の URL}` の 2 行。理由の文言は次の表のとおり。
+
+
+      <!-- table: {"kind": "data"} -->
+
+
+      | 理由 | `last_end.stop_failure.error` | 文言 |
+
+      | --- | --- | --- |
+
+      | `draft` | - | 入力欄に書きかけの文がある |
+
+      | `dialog` | - | 入力できない画面が開いている |
+
+      | `input_failed` | - | 端末へ入力できない |
+
+      | `reply_missing` | - | コメントを取り込まずに応答を終えた |
+
+      | `response_failed` | `rate_limit` | 利用上限に達した |
+
+      | `response_failed` | `authentication_failed`・`cloud_credential_error` | 認証に失敗した |
+
+      | `response_failed` | `oauth_org_not_allowed`・`account_on_hold` | アカウントを使用できない |
+
+      | `response_failed` | `billing_error` | 支払い情報に問題がある |
+
+      | `response_failed` | `invalid_request` | API が要求を拒否した |
+
+      | `response_failed` | `model_not_found` | モデルを使用できない |
+
+      | `response_failed` | `server_error` | API のサーバーでエラーが発生した |
+
+      | `response_failed` | `max_output_tokens` | 出力の上限に達した |
+
+      | `response_failed` | ほかの値 | API のエラーで応答が停止した: {`error` の値} |
+
+
+      <!-- /table -->
+
+
+      名前・URL・2000 文字を超える場合の扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。Webhook の設定が無ければ送信せず、理由を標準エラーに 1 行記録する'
 flows:
   - name: 正常系
     summary: 確定されずに残った通知を、Enter のみで確定する
@@ -116,7 +165,7 @@ flows:
     summary: 応答の途中と、応答の始まりを待つ間は入力しない
     setup:
       - name: Mock
-        description: 正常系と同じ。`responding` が真で応答中の表示を出す / 通知を受けても UserPromptSubmit を叩かない
+        description: 正常系と同じ。`responding` が真で応答中の表示を出す / 通知を受けても、会話の記録に書き込まず、UserPromptSubmit も叩かない
       - name: 常駐サーバー
         description: 正常系と同じ。応答の始まりを待つ上限を、判定するまでの時間より長くする
       - name: 状態
@@ -174,7 +223,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ。`claude_session_id` が `session.json` と同じ / 違う。`parametrize` で 2 つを分ける'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真'
+        notes: '`parametrize`: `last_input.prompt_id` と `last_interrupt.prompt_id` が同じで、`claude_session_id` が `session.json` と同じ / 同じ 2 つの ID で、`claude_session_id` が `session.json` と違う / `last_input.prompt_id` が `null` で、`last_end.type` が `interrupt`'
     flow: |-
       <!-- map -->
 
@@ -260,7 +310,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`responding` が偽 / 真。`parametrize` で 2 つを分ける'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        notes: '`parametrize`: `responding` が偽 / `responding` が真 / `responding` が偽で、`last_input.delivered` が真、`last_end.type` が `stop`、`background_tasks` が 1 件'
     flow: |-
       <!-- map -->
 
@@ -282,11 +333,11 @@ flows:
       - Enter を含むキーを受けていない
       - 常駐サーバーを再起動した後も、理由「入力できない画面が開いている」の要求が 1 件のまま
     test: test_error_when_dialog_open
-  - name: 異常系（取り込まれない・なし）
-    summary: 上限の回数で停止して 1 件だけ通知し、新規の送信で再開する
+  - name: 異常系（コメントを取り込まずに応答を終えた・なし）
+    summary: 届いた通知は再入力せずに 1 件のみ通知し、新規の送信で再開する
     setup:
       - name: Mock
-        description: 正常系と同じ。スレッドを取り込まずに Stop を叩く
+        description: 正常系と同じ。スレッドを取り込まずに、`background_tasks` と `session_crons` が空の Stop を叩く。終了を止められた場合は、`stop_hook_active` を真にしてもう一度叩く
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -300,7 +351,9 @@ flows:
         participant ST as 状態のフォルダとワークスペース
         participant CC as Claude Code（Mock）
         participant DC as Discord（Mock）
-        WT->>CC: 通知を貼って Enter（上限の回数まで）
+        WT->>CC: 通知を貼って Enter
+        CC->>ST: stop（待っている作業が無い）
+        WT-->>ST: last_end を参照する
         WT->>DC: POST（1 件）
         Note over ST: 新規のコメントを送信する
         WT->>CC: 通知を貼って Enter
@@ -308,10 +361,10 @@ flows:
 
       <!-- /map -->
     expected:
-      - 通知を受けた回数が、上限の回数で止まる
-      - 理由「入力してもコメントを取り込まない」の要求が 1 件だけ
-      - 2 件目の書き込みを追加すると、`not_taken.count` が 0 に戻り、通知を受ける
-    test: test_error_when_not_taken
+      - 判定するまでの時間を過ぎて見回りが 2 回以上実行されても、通知を受けた回数が 1 回のまま
+      - 理由「コメントを取り込まずに応答を終えた」の要求が 1 件のみ
+      - 2 件目の書き込みを追加すると、`notifications` から `reply_missing` が無くなり、件数 2 の通知を受ける
+    test: test_error_when_reply_missing
   - name: 異常系（端末へ入力できない・なし）
     summary: 失敗が続く間は上限なしでやり直し、1 件だけ通知する
     setup:
@@ -338,7 +391,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 取り込まれない場合の上限の回数を超えて、貼り付けを試みている
+      - 見回りのたびに、4 回以上貼り付けを試みている
       - 理由「端末へ入力できない」の要求が 1 件だけ
       - 正常に戻った後に、通知を 1 回だけ受けている
     test: test_error_when_input_failed
@@ -398,10 +451,10 @@ flows:
       - 標準エラーに失敗の行がある
     test: test_error_when_records_unreadable
   - name: 正常系（待ち行列にある間に前の応答を止めた）
-    summary: 通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければやり直す
+    summary: 通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければ理由を通知する
     setup:
       - name: Mock
-        description: 正常系と同じ。別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩いた後、別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まずに Stop を叩く
+        description: 正常系と同じ。別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩いた後、別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まずに、`background_tasks` と `session_crons` が空で `stop_hook_active` が真の Stop を叩く
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -414,17 +467,18 @@ flows:
         participant WT as 見回りのスレッド
         participant ST as 状態のフォルダとワークスペース
         participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
         CC->>ST: interrupt（前の応答の prompt_id）
         WT-->>CC: 応答中の表示があるため入力しない
         CC->>ST: stop（スレッドは取り込み待ちのまま）
         WT->>WT: 止めた応答と通知の応答の ID が違う
-        WT->>CC: 通知を貼って Enter
+        WT->>DC: POST（1 件）
       ```
 
       <!-- /map -->
     expected:
-      - 応答中の表示がある間は、入力を受けていない
-      - Stop の後に通知を受け、`not_taken.count` が 1
+      - 応答中の表示がある間は、入力も Webhook への要求も無い
+      - Stop の後に、理由「コメントを取り込まずに応答を終えた」の要求が 1 件のみで、通知の再入力が無い
     test: test_normal_when_interrupted_while_queued
   - name: 異常系（到達を確認できない・なし）
     summary: Enter は送信できたが会話の記録に入らない場合は、間隔を空けてやり直し、続けば 1 件だけ通知する
@@ -463,7 +517,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件・レビュー中のコメント 1 件を持つワークスペース。`last_input.delivered` が真で、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ / `not_taken.count` が上限の回数。`parametrize` で 2 つを分ける'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件・レビュー中のコメント 1 件を持つワークスペース。`last_input.delivered` が真'
+        notes: '`parametrize`: `last_input.prompt_id` と `last_interrupt.prompt_id` が同じ / `notifications` に `reply_missing` がある'
     flow: |-
       <!-- map -->
 
@@ -483,10 +538,156 @@ flows:
 
       <!-- /map -->
     expected:
-      - 送信の応答の `entered` が偽で、`last_interrupt` が `null`、`not_taken.count` が 0
+      - 送信の応答の `entered` が偽で、`last_interrupt` が `null`、`notifications` に `reply_missing` が無い
       - 理由「入力欄に書きかけの文がある」の要求が 1 件だけ
       - 文が消えた後に、件数 2 の通知を 1 回だけ受けている
     test: test_normal_when_sent_with_draft_after_interrupt
+  - name: 正常系（バックグラウンド待ち）
+    summary: 待っている作業がある間は入力も通知もせず、新規の送信は入力する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。スレッドを取り込まない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`'
+        notes: '`parametrize`: `background_tasks` が 1 件 / `session_crons` が 1 件'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT-->>ST: 待っている作業がある
+        WT->>WT: 入力も通知もしない
+        Note over ST: 新規のコメントを送信する
+        WT->>CC: 通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 判定するまでの時間を過ぎて見回りが 2 回以上実行されても、入力も Webhook への要求も無く、`notifications` が空
+      - 2 件目の書き込みを追加すると、待っている作業が残っていても、件数 2 の通知を 1 回受ける
+    test: test_normal_when_background_waiting
+  - name: 正常系（応答の終了の後に完了の通知の応答が始まる）
+    summary: 待っている作業が空の終了の後でも、判定するまでの時間の内に応答が始まれば通知しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。テストの指示で、完了の通知の応答を始めてスレッドを取り込む
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`、待っている作業が空'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT->>WT: 判定するまでの時間に満たないため何もしない
+        CC->>ST: prompt_submit（完了の通知）
+        CC->>ST: スレッドを取り込む
+        CC->>ST: stop
+      ```
+
+      <!-- /map -->
+    expected:
+      - 入力も Webhook への要求も無い
+      - 取り込みが済むと `input-watch.json` が無くなる
+    test: test_normal_when_response_starts_after_stop
+  - name: 異常系（応答が失敗した・なし）
+    summary: 待っている作業の有無によらず、エラーの種類に応じた理由を 1 件のみ通知する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop_failure`'
+        notes: '`parametrize`: `error` が `authentication_failed` / `server_error` で `background_tasks` が 1 件 / 表に無い値の `new_error`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant DC as Discord（Mock）
+        WT-->>ST: last_end を参照する
+        WT->>ST: notifications に response_failed を記録する
+        WT->>DC: POST（1 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 入力を受けていない
+      - 制約「通知の本文」の表の文言の要求が 1 件のみで、`new_error` の場合は文言に `new_error` を含む
+    test: test_error_when_response_failed
+  - name: 異常系（止まった理由を特定できない・なし）
+    summary: 入力も Discord への通知もせず、記録とログのみを 1 回残す
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真'
+        notes: '`parametrize`: `response.json` が無い / `last_end` が `null` / `response.json` の `session` が `session.json` と違う'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT-->>ST: 応答の終わりの記録が無い
+        WT->>ST: notifications に unidentified を記録する
+        WT->>WT: 標準エラーに記録する
+        Note over ST: 新規のコメントを送信する
+        WT->>CC: 通知を貼って Enter
+      ```
+
+      <!-- /map -->
+    expected:
+      - 見回りが 2 回以上実行されても、入力も Webhook への要求も無い
+      - '`notifications` に `unidentified` があり、標準エラーに、理由を特定できないことの行が 1 行のみある'
+      - 2 件目の書き込みを追加すると、`unidentified` が無くなり、件数 2 の通知を受ける
+    test: test_error_when_unidentified
+  - name: 正常系（長いバックグラウンド待ちの後に短い応答が終わる）
+    summary: 見回りが応答の途中を観測しなくても、応答の終了から測定し直し、直後には通知しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。テストの指示で、完了の通知の応答を、見回りの間隔より短い時間で始めて終える。スレッドは取り込まない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`、`background_tasks` が 1 件のまま、判定するまでの時間が過ぎている'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT->>WT: バックグラウンド待ちのため何もしない
+        CC->>ST: prompt_submit（完了の通知）
+        CC->>ST: stop（待っている作業が無い）
+        WT->>WT: stop から判定するまでの時間に満たないため何もしない
+        WT->>DC: 時間が過ぎた後に POST（1 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 完了の通知の応答の Stop から判定するまでの時間が過ぎるまで、見回りが実行されても Webhook への要求が無い
+      - 時間が過ぎた後に、理由「コメントを取り込まずに応答を終えた」の要求が 1 件のみ
+    test: test_normal_when_short_response_ends_after_wait
 refs:
   - IF-489-6#
   - IF-531-4#

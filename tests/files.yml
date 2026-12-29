@@ -376,6 +376,14 @@ files:
   - tool:claude-code
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/server/response_helpers.py
+  name: 応答の記録の結合テストの補助
+  description: 応答の記録（response.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:セッション
 - path: integration/server/readme_helpers.py
   name: 直下の README.md の結合テストの補助
   description: 直下の README.md の結合テストが使う、期待する中身の組み立てと、見出しごとの切り出し（インターフェース定義『README の書き出し』の制約「README の中身」）。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1330,6 +1338,26 @@ files:
   - topic:セッション
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/input_watch.py
+    type: tests
+- path: unit/scripts/test_response_records.py
+  name: 応答の終わりと待っている作業の記録の単体テスト
+  description: response_records.py（応答の終わりと待っている作業の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:セッション
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/response_records.py
+    type: tests
+- path: unit/scripts/test_stop_guard.py
+  name: 応答の終了を止める判定の単体テスト
+  description: stop_guard.py（応答の終了を止める判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:セッション
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/stop_guard.py
     type: tests
 - path: unit/scripts/test_response_state.py
   name: 応答の途中の判定の単体テスト

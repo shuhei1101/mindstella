@@ -711,12 +711,12 @@ describe("PreviewShell", () => {
   // セッションの状態をトップバーに出し、event: session で再取得する（正常系）
   test("preview_shell_when_session_status", async () => {
     // 準備
-    server.use(http.get("*/api/session", () => HttpResponse.json({ status: "crashed", last_error: "空いたアカウントがありません。", waiting: 0, warnings: [] })));
+    server.use(http.get("*/api/session", () => HttpResponse.json({ status: "crashed", last_error: "空いたアカウントがありません。", waiting: 0, warnings: [], background_tasks: [], session_crons: [], unidentified: false })));
     const view = renderRoute("/?tab=overview");
     const close = connectEvents(view.queryClient);
     expect(await screen.findByText("MindStella のセッションを再起動できませんでした")).toBeInTheDocument();
     expect(screen.getByText("空いたアカウントがありません。")).toBeInTheDocument();
-    server.use(http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })));
+    server.use(http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [], background_tasks: [], session_crons: [], unidentified: false })));
     // 実行
     act(() => FakeEventSource.last?.emit({ type: "session" }));
     // 検証

@@ -197,24 +197,55 @@ def test_normal_when_already_duplicated(
     assert [entry for entry in second if entry[0] == "duplicate_ids"] == [("duplicate_ids", '["D-1"]')]
 
 
+def _write_session_status(folder: Path) -> None:
+    """MindStella のセッションの状態を書き換える。"""
+    (folder / "session.json").write_text('{"status": "restarting"}', encoding="utf-8")
+
+
+def _create_response(folder: Path) -> None:
+    """応答の記録を新規作成する。"""
+    (folder / "response.json").write_text("{}", encoding="utf-8")
+
+
+def _delete_response(folder: Path) -> None:
+    """応答の記録を削除する。"""
+    (folder / "response.json").unlink()
+
+
+def _write_input_watch(folder: Path) -> None:
+    """入力の状況を書き換える。"""
+    (folder / "input-watch.json").write_text('{"notifications": []}', encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("existing", "change"),
+    [
+        pytest.param([], _write_session_status, id="session"),
+        pytest.param([], _create_response, id="response-created"),
+        pytest.param(["response.json"], _delete_response, id="response-deleted"),
+        pytest.param(["input-watch.json"], _write_input_watch, id="input-watch"),
+    ],
+)
 def test_normal_when_session_changed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     mcp_server: McpServer,
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
+    existing: list[str],
+    change: Callable[[Path], None],
 ) -> None:
-    """session.json の書き換えで event: session を送信する（正常系）。"""
+    """状態のフォルダのファイルの書き換えで event: session を送信する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     assert mcp_server.state_home is not None
-    session_path = mcp_server.state_home.joinpath(
-        *STATE_SESSION_PATH, workspace_id_of(root), "session.json"
-    )
-    session_path.parent.mkdir(parents=True, exist_ok=True)
+    folder = mcp_server.state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root))
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in existing:
+        (folder / name).write_text("{}", encoding="utf-8")
     stream = open_events(serve_preview(root))
     # 実行
-    session_path.write_text('{"status": "restarting"}', encoding="utf-8")
+    change(folder)
     events = stream.collect(CHANGED_WITHIN_SEC)
     # 検証
     assert "session" in [name for name, _data in events], events

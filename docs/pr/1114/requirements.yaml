@@ -1,0 +1,138 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: changed
+    detail: 裏の作業を待つ間は再入力も通知もせず、待っている作業の名前と開始時刻を画面に表示する流れ、返信せずに終えた場合と API のエラーで止まった場合に特定した理由を通知する流れを追加し、入力した回数で通知する流れを削除する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: 取り込んでいないコメントを残したまま応答を終えようとした場合に、未返信のコメントを伝えて作業を続けさせる流れを追加する
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: changed
+    detail: 裏の作業を待つ間の記録の書き込みを、外部の変更ではなくセッションの変更として履歴に残す
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: 利用枠の残りが少ないことによる自動の再起動を、裏の作業を待つ間は開始しない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 裏の作業を待つ間に送信したコメントも、今までどおり届く。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: 利用者が依頼した停止は、裏の作業を待つ間も今までどおり受け付ける。手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: run_only
+    detail: 作業の完了の通知の条件と件数は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: run_only
+    detail: 停止の通知の条件と件数は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: 起動と再開で送信する出来事と、再開の状況の注入は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 話し合いの流れの連鎖は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: none
+    detail: 画面をまたいだ遷移を扱う流れで、待っている作業の表示は SC-1086-1 で扱う
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 『取り込まれない通知を入力する回数』を削除し、『動いていないと判定するまでの時間』の用途と超過時の動作を、記録の確認を始めるまでの待ちに変更
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T12:34:18.896982+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: '`claude_input.stall` の説明を、変更後の用途に合わせて修正'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T12:17:26.123544+00:00'
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: 応答の終了・失敗のフックの入力（裏の作業・予約による再開・エラーの種類）と、終了を止める出力の動作確認の結果を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T11:28:14.506947+00:00'
+  - page: docs/glossary/GLO-1076-1.yaml
+    new: false
+    change: 裏の作業を表す用語と、使用しない言い方を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T11:28:14.506947+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: 『コメントを処理できないとき』の理由の表を、特定した理由と対応に更新し、裏の作業を待つ間は届かないことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:28.673129+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 『入力できなかったコメントのやり直し』の表と、待っている作業の画面表示の説明を更新
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:28.673129+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 待ちの上限の表の `claude_input.stall` の説明を変更後の用途に合わせ、自動の再起動と `commit` の説明に、裏の作業を待つ間の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:28.673129+00:00'
+  - page: plugins/mindstella/content/prompts/session-stop.yaml
+    new: true
+    change: 応答の終了を止める際に、未返信のコメントを伝える文のプロンプトファイルを新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:45:12.762395+00:00'
+  - page: docs/guide/話し合い-続きを再開する.md
+    new: false
+    change: 利用枠のしきい値による再起動は、裏の作業を待つ間は始めないことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:31.116661+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 裏の作業の動作中の書き込みを、MindStella のセッションの変更として扱うことを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:31.116661+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: '`updated_by` と外部の変更の説明に、裏の作業の動作中の扱いを追加'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:18:31.116661+00:00'
+  - page: docs/component/CMP-923-1.tsx.yaml
+    change: アイコンの名前の一覧に、待機を表す `waiting` を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T15:37:44.151369+00:00'
+scope_out:
+  - item: 動いたまま固まった裏の作業の自動判定
+    reason: 正常に時間がかかっている作業と区別できない。画面の表示で利用者が判断する（要望の指定）
+    plan: none
+  - item: 外部のアプリ向けの一覧・状態の取得と MCP のツールへの、待っている作業の追加
+    reason: 要望は画面の表示で、外部のアプリと AI が参照する場面が無い
+    plan: none

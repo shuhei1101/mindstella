@@ -167,7 +167,6 @@ def _record(
             prompt_id=prompt_id,
         ),
         interrupted_prompt_id=interrupted,
-        not_taken_count=0,
         notified=frozenset(),
     )
 

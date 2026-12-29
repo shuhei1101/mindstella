@@ -52,7 +52,7 @@ type RespondOptions = { session?: SessionReply; restart?: () => Response; record
 const respond = ({ session = RUNNING, restart = accepted, records = RECORDS }: RespondOptions = {}) => {
   worker.use(
     http.get("*/api/records", () => HttpResponse.json(records)),
-    http.get("*/api/session", () => HttpResponse.json({ last_error: null, waiting: 0, warnings: [], ...session })),
+    http.get("*/api/session", () => HttpResponse.json({ last_error: null, waiting: 0, warnings: [], background_tasks: [], session_crons: [], unidentified: false, ...session })),
     http.post("*/api/session/restart", restart),
   );
 };

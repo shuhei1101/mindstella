@@ -59,7 +59,7 @@ constraints:
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
-    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届いたかによらず、`kill-session` の後に `stopped` にする
+    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届いたかによらず、`kill-session` の後に `response.json` を削除してから `stopped` にする
     notes: claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
     constraint: 『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる
@@ -82,6 +82,9 @@ constraints:
     notes: '`stopped` を確認した後の作成・再起動・クローズを、止めるスレッドが妨げない。常駐サーバーの終了で残った `stopping` は、『常駐サーバーの起動時の照合』が書き換える'
   - item: 停止の途中の停止の依頼
     constraint: '`status` が `stopping` のときは、止めるスレッドを新しく始めずに 202（`stopping`）を返却する。`force` が真なら、動いているスレッドを強制の停止に切り替える。応答の終わりか Claude Code の終了を待っている間なら、待つのをやめて SIGTERM を送信する。まとめていない変更の commit がまだなら、強制で止めたことを説明に入れてまとめる。`kill-session` を始めた後に届いた `force` では切り替えない。強制の停止の途中に届いた `force` が偽の依頼は、強制の停止を変えない'
+  - item: バックグラウンド待ち
+    constraint: 待っている作業の有無によらず止める
+    notes: 停止は利用者か起動元のアプリの依頼で、作業の中断を承知した操作として扱う。常駐するシェルがある場合、作業の終わりを待つと停止が完了しない
 flows:
   - name: 正常系
     summary: すぐに 202 を返し、応答の途中でなければ止めて停止済みにする
@@ -91,7 +94,7 @@ flows:
       - name: 常駐サーバー
         description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
       - name: ワークスペース
-        description: MindStella のセッションが起動し、応答の途中でない
+        description: MindStella のセッションが起動し、応答の途中でない。`background_tasks` が 1 件の `response.json` を持つ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -109,7 +112,7 @@ flows:
       ```
     expected:
       - 応答が 202 で、受け付けた直後の状態の `close_pending` が真
-      - 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッションが無い
+      - 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッションと `response.json` が無い
     test: test_normal
   - name: 正常系（応答の終わりを待つ）
     summary: 応答の途中なら Stop のフックの後に止める

@@ -15,10 +15,12 @@ from typing import TYPE_CHECKING, override
 import pytest
 from context_fixtures import FakeContext
 
+import response_records
 import state
 import usage_watch
 import wait_limits
 from fakes import ignoring_args
+from response_records import BackgroundTask, ResponseRecord, SessionCron
 from state import SessionState
 from usage_watch import BalancerUnavailableError
 
@@ -239,6 +241,47 @@ def test_watch_usage_once(ctx: FakeContext, caplog: pytest.LogCaptureFixture) ->
     assert extra["workspace_id"] == "w1"
     assert extra["account"] == "A"
     assert extra["unavailable_reason"] == "five_hour_over_threshold"
+
+
+# 待っている作業
+TASK = BackgroundTask(id="t1", name="調査", started_at="2026-12-29T11:14:00+00:00")
+CRON = SessionCron(id="c1", prompt="確認", schedule="*/15 * * * *", recurring=True, next_at=None)
+
+
+@pytest.mark.parametrize(
+    ("tasks", "crons", "expected"),
+    [
+        pytest.param((TASK,), (), [], id="task"),
+        pytest.param((), (CRON,), [], id="cron"),
+        pytest.param((), (), ["w1"], id="empty"),
+    ],
+)
+def test_watch_usage_once_when_background_waiting(
+    ctx: FakeContext,
+    tasks: tuple[BackgroundTask, ...],
+    crons: tuple[SessionCron, ...],
+    expected: list[str],
+) -> None:
+    """バックグラウンド待ちは見回る対象から除外する（正常系）。"""
+    # 準備
+    _write(ctx, "w1", _session("w1"))
+    response_records.write_response_record(
+        ctx.state_root,
+        "w1",
+        ResponseRecord(session="S-w1", last_end=None, background_tasks=tasks, session_crons=crons),
+    )
+    fetched: list[str] = []
+    restarted: list[str] = []
+    # 実行
+    result = usage_watch.watch_usage_once(
+        ctx,
+        fetch=lambda base_url: fetched.append(base_url) or _accounts("five_hour_over_threshold", None),
+        restart=lambda workspace: restarted.append(workspace) or True,
+    )
+    # 検証
+    assert result == len(expected)
+    assert restarted == expected
+    assert len(fetched) == len(expected)
 
 
 def test_watch_usage_once_when_no_target(ctx: FakeContext) -> None:

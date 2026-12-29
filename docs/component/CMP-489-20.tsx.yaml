@@ -173,7 +173,7 @@ args:
     type: object
     required: false
     default: なし（出さない）
-    description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得して組み立てる。組み立ては、応答の `closed` が真なら `closed`（`reopening` は『画面からのワークスペースの再オープン』の応答まで真、`error` は前回の開き直しの失敗の `detail`）、`status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `warnings` に `launch_record_missing` があれば `launch_record_missing`、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
+    description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得して組み立てる。組み立ては、応答の `closed` が真なら `closed`（`reopening` は『画面からのワークスペースの再オープン』の応答まで真、`error` は前回の開き直しの失敗の `detail`）、`status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `unidentified` が真なら `unknown`、`warnings` に `launch_record_missing` があれば（警告を閉じた後を除く）`launch_record_missing`、`background_tasks` か `session_crons` が 1 件以上なら `waiting`（`items` は `background_tasks`・`session_crons` の順に並べ、予約の `name` は `prompt`）、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
   - name: diffPoint.name
     type: string
     required: true
@@ -1186,6 +1186,11 @@ states:
     args:
       - name: current
         value: logs
+  - name: SessionWaiting
+    description: MindStella のセッションがバックグラウンド待ち。タブの帯の下に状態のバー（「バックグラウンド待ち 1 件」と開閉のボタン）を出し、本文を下げる
+    args:
+      - name: sessionStatus
+        value: '{"kind": "waiting", "items": [{"kind": "task", "id": "a1", "name": "設計書の影響範囲を調べる", "startedAt": "2026-12-29T11:14:00+00:00"}]}'
 refs:
   - to: IF-603-1
     type: references

@@ -205,10 +205,31 @@ functions:
         mock: '`post`'
         expected: 1 を返却し、`post` が呼ばれず、標準エラーに環境変数の名前と範囲がある
         exception: 環境変数の値の誤り
+      - name: test_main_when_stop_blocked
+        case: 正常
+        summary: 応答の終了を止める文を出力する
+        condition: '`[stop]`。`parametrize`: 応答の `block_reason` が文 / `None` / 項目が無い / `post` が `OSError`'
+        mock: '`post`'
+        expected: '標準出力が `{decision: block, reason: 文}` の JSON / 空 / 空 / 空。どれも 0 を返却する'
+      - name: test_main_sends_waiting
+        case: 正常
+        summary: stop で待っている作業を送信する
+        condition: '`[stop]`。`parametrize`: 標準入力に 3 つの項目がある / 1 つも無い'
+        mock: '`post`'
+        expected: 本文に同じ値がある / どのキーも無い
+      - name: test_main_sends_prompt
+        case: 正常
+        summary: prompt-submit で作業の ID とプロンプトの先頭を送信する
+        condition: '`[prompt-submit]`。`parametrize`: 完了の通知 / 1348 文字の文'
+        mock: '`post`'
+        expected: '`finished_task_id` が作業の ID / `finished_task_id` が無く、`prompt_head` が先頭の 1000 文字'
     process: |-
       1. `MINDSTELLA_SESSION` が無ければ標準入力を読み捨てて 0 を返す
       2. 出来事を送信する（`post`）。送れなければ標準エラーに 1 行書き、続ける。時間切れの理由には、上限の環境変数を示す（`session-end` で Claude Code の上限から求めた秒数の方が短い場合は `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`、それ以外は `MINDSTELLA_HOOK_POST_TIMEOUT`）
+         - `stop` の場合、標準入力の `background_tasks`・`session_crons`・`stop_hook_active` を、受けた値のまま入れる。無い項目は入れない
+         - `prompt-submit` の場合、`finished_task_id_from` の値があれば `finished_task_id` に、`prompt` の先頭の 1000 文字を `prompt_head` に入れる
          - 応答の `child_claude` が真の場合、0 を返す
+         - `stop` で、応答の `block_reason` が空でない文字列の場合、`{"decision": "block", "reason": block_reason}` の JSON を標準出力に書き込み、0 を返却する
       3. SessionStart で `source` が `fork` でない場合
          - 再開の状況を引く（`resume`）。つながらない・200 でない・打ち切った場合、状況を `None` にして標準エラーに 1 行書く
          - 注入文を、状況があればその `context`、無ければ `render_fallback` の注入文（`render`）にし、`hookSpecificOutput.additionalContext` に入れた JSON を標準出力に書いて `flush` する
@@ -468,6 +489,29 @@ functions:
         mock: '`ENV_WAITS`（monkeypatch）'
         expected: '`FileNotFoundError` / `subprocess.TimeoutExpired` / `subprocess.CalledProcessError` / `ValueError`'
         exception: 注入文を作れない
+  - name: finished_task_id_from
+    title: 完了の通知から作業の ID を求める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
+    usecase: 動いていないセッションを見回りで動かす
+    scope: public
+    summary: 入力されたプロンプトが、LIB-489-4 の 2 つの形式の完了の通知なら、終了したバックグラウンドタスクの ID を返却する
+    args:
+      - name: prompt
+        type: str
+        required: true
+        passing: positional
+        description: UserPromptSubmit の `prompt`
+    returns:
+      type: str | None
+      description: 作業の ID。完了の通知でなければ `None`
+    unit_tests:
+      - name: test_finished_task_id_from
+        case: 正常
+        summary: 文頭の完了の通知のみを判定する
+        condition: '`parametrize`: `<task-notification>` で `<status>` が `completed` / `failed` / `<agent-message from="a1">` の次の行が `[Subagent hand-back]` / `<status>` が無い / 次の行が別の文の `<agent-message>` / 文の途中に `<task-notification>` を含む利用者の入力 / `<result>` の中に別の `<task-id>` を含む完了の通知'
+        mock: なし
+        expected: ID / ID / `a1` / `None` / `None` / `None` / 先頭の ID
 notes:
   フックの定義: '`hooks/hooks.json` の、`session_hook.py`・`reset_unread.py`・`ensure_server.py` を呼ぶ項目に、`SessionEnd` を除いて `timeout: 600` を指定する'
   ログ: '`logging` を使わず、送信できなかったときだけ標準エラーに `[mindstella] {理由}` の 1 行を `print` で書く（フックのスクリプトは単一ファイルのスクリプトの規約に従い、Claude Code がフックの標準エラーを記録する）'
@@ -479,6 +523,8 @@ notes:
     | `hook.prompt` の上限 | timeout・上限・子プロセス | 『check_env.py』の `_PROBE_TIMEOUT_SEC`、『ensure_server.py』の起動の待ち | 別に新規作成する。待つ処理が違い、値の根拠も違う |
     | `FALLBACK_SCRIPT` | スクリプト・パス・`__file__` | 無い | 別に新規作成する |
     | `RECONNECT_GUIDE` | 案内・再接続・reconnect・guide・`mindstella session` | `session-start.yaml` の部品 `guide` に追加する同じ文、このファイルの `COMPACT_REREAD_LINE`（別の指示） | 別に新規作成する。この文を使用するのは、仮想環境の Python で `session-start.yaml` を描けなかった場合で、標準ライブラリのみで動くフックは YAML を読み込めないため、同じ文を 2 か所に配置する。文の一致は単体テストで確認する |
+  完了の通知の判定の新規作成: '`finished_task_id_from` は、task・notification・agent-message・prompt で探し、『claude_input.py』の `find_notice_prompt_id`（会話の記録から通知の応答を探す）のみが該当した。対象と戻り値が違うため、別に新規作成する'
+  応答の終わりの送信の新規作成: '`_STOP_KEYS`・`_prompt_values`・`_PROMPT_HEAD_CHARS`・`_TASK_NOTICE`・`_AGENT_NOTICE` は、background_tasks・prompt・task-notification・hand-back で探した。同じ値は『[response_records.py](id:MOD-1114-1)』の `_PROMPT_HEAD_CHARS` のみで、このファイルは標準ライブラリのみで動作するため、別に新規作成する'
 visibility: internal
 lead: SessionStart のフックの入口。出来事を送信し、再開の状況と注入文を返す。
 data_models:

@@ -42,6 +42,41 @@ response:
   - name: closed
     type: bool
     description: ワークスペースをクローズしているか。画面は真のとき、状態のバーにクローズしていることと開き直しのボタンを出す
+  - name: background_tasks
+    type: list[object]
+    description: 動作中のバックグラウンドタスク（制約「待っている作業」）。画面は、状態のバーの待っている作業の一覧に表示する。無ければ空の並び
+  - name: background_tasks[].id
+    type: str
+    description: 作業の ID
+  - name: background_tasks[].name
+    type: str
+    description: 作業の名前
+  - name: background_tasks[].started_at
+    type: str
+    description: 開始時刻（常駐サーバーが最初に受信した日時）
+    format: date-time
+    example: '2026-12-29T11:14:00+00:00'
+  - name: session_crons
+    type: list[object]
+    description: 実行を待っている予約（制約「待っている作業」）。画面は、待っている作業の一覧の `background_tasks` の後に表示する。無ければ空の並び
+  - name: session_crons[].id
+    type: str
+    description: 予約の ID
+  - name: session_crons[].prompt
+    type: str
+    description: 予約したプロンプト
+  - name: session_crons[].schedule
+    type: str
+    description: 予約の周期の指定。画面は `next_at` が `null` の場合に表示する
+    example: '*/15 * * * *'
+  - name: session_crons[].next_at
+    type: str | None
+    description: 次の実行予定。取得できなければ `null`
+    format: date-time
+    example: '2026-12-29T11:45:00+00:00'
+  - name: unidentified
+    type: bool
+    description: 止まった理由を特定できないか（制約「状態を確認できないこと」）。画面は真の場合に、状態を確認できないことを状態のバーに表示する
 status_codes:
   - code: '200'
     condition: 返却した
@@ -62,6 +97,12 @@ constraints:
     constraint: '画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得し直す。`event: session` と `open` では、入力中・音声入力中も保留しない'
   - item: クローズの判定
     constraint: '『ワークスペースの再オープン』の制約「クローズ済みの判定」と同じ（project-index の配信元の行が `outside_read: false`）。project-index へつながらないか、行の参照がエラーを返したときは `closed` を偽にし、`warnings` に `source_unreachable` を入れる'
+  - item: 待っている作業
+    constraint: '`status` が `running` で、`session.json` の `responding` が偽の場合に、`response.json` の `background_tasks`・`session_crons` を、記録した並びのまま返却する。ほかの場合と、`response.json` が無いか `session` が `session.json` と違う場合は、どちらも空の並びにする'
+    notes: 応答の途中は、作業が進んでいることが分かるため表示しない。応答が終わると、その時点の値を返却する
+  - item: 状態を確認できないこと
+    constraint: '`status` が `running` で、`responding` が偽で、`input-watch.json` の `notifications` に `unidentified` がある場合に真にする。`input-watch.json` が無いか、`session` が `session.json` と違う場合は偽にする'
+    notes: 記録は『動いていないセッションの見回り』、応答の始まりでの取り除きは『MindStella のセッションの出来事の受け取り』が受け持つ
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションの状態を返却する
@@ -193,6 +234,60 @@ flows:
     expected:
       - ステータスが 200、`closed` が偽、`warnings` が `["source_unreachable"]`
     test: test_normal_when_source_unreachable
+  - name: 正常系（バックグラウンド待ち）
+    summary: 応答の途中でない間のみ、待っている作業を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 'ペインとプロセスがある `status: running` の `session.json` と、`background_tasks` 1 件・`session_crons` 2 件（`next_at` がある / `null`）を持つ `response.json`'
+        notes: '`parametrize`: `responding` が偽 / `responding` が真 / `responding` が偽で `response.json` の `session` が違う'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF-->>画面: 200 background_tasks・session_crons
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 つ目の場合は、`background_tasks` と `session_crons` が、記録した並びと値で返る
+      - ほかの 2 つの場合は、どちらも空の並び
+      - どの場合も `unidentified` が偽
+    test: test_normal_when_background_waiting
+  - name: 正常系（状態を確認できない）
+    summary: 止まった理由を特定できない記録があれば、unidentified を真で返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 'ペインとプロセスがある `status: running` の `session.json` と、`input-watch.json`'
+        notes: '`parametrize`: `responding` が偽で `notifications` に `unidentified` がある / `responding` が真で `unidentified` がある / `responding` が偽で `draft` のみがある'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+
+        画面->>IF: GET
+        IF-->>画面: 200 unidentified
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`unidentified` が、1 つ目の場合のみ真で、ほかは偽'
+    test: test_normal_when_unidentified
 refs:
   - IF-531-3#
   - IF-489-18#
@@ -200,7 +295,9 @@ refs:
   - ER-531-1#
   - IF-582-1#
   - IF-601-1#
+  - IF-1086-1#
 callers:
   - SC-582-1#
+  - SC-1086-1#
 test_file: tests/integration/server/test_preview_session.py
 visibility: internal

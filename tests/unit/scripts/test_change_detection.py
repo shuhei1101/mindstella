@@ -14,6 +14,7 @@ import yaml
 
 import change_detection
 import read_point
+import response_records
 import store
 from build_gate import BuildGate
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
@@ -22,6 +23,7 @@ from errors import WriteFailedError
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
 from project_index import ProjectIndexError
+from response_records import BackgroundTask, ResponseRecord, SessionCron
 from state import SessionState, update_session
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_for
@@ -766,6 +768,45 @@ def test_classify_writer(
     after = Snapshot(files={}, git_head=after_head, git_ref="refs/heads/main")
     # 実行
     writer = change_detection.classify_writer(before, after, root, state_dir, alive=lambda _: alive)
+    # 検証
+    assert writer == expected
+
+
+# 待っている作業
+TASK = BackgroundTask(id="t1", name="調査", started_at=NOW)
+CRON = SessionCron(id="c1", prompt="確認", schedule="*/15 * * * *", recurring=True, next_at=None)
+
+
+@pytest.mark.parametrize(
+    ("tasks", "crons", "alive", "expected"),
+    [
+        pytest.param((TASK,), (), True, Writer.AI, id="task"),
+        pytest.param((), (CRON,), True, Writer.EXTERNAL, id="cron"),
+        pytest.param((TASK,), (), False, Writer.EXTERNAL, id="task_dead"),
+    ],
+)
+def test_classify_writer_when_background_waiting(
+    tmp_path: Path,
+    tasks: tuple[BackgroundTask, ...],
+    crons: tuple[SessionCron, ...],
+    *,
+    alive: bool,
+    expected: Writer,
+) -> None:
+    """バックグラウンドタスクの動作中のみ、セッションの変更にする（正常系）。"""
+    # 準備
+    root = tmp_path / "ws"
+    root.mkdir()
+    state_dir = tmp_path / "state"
+    _write_session(state_dir, root, SessionState(session="s", status="running", started_at=NOW))
+    response_records.write_response_record(
+        state_dir,
+        workspace_id_for(root),
+        ResponseRecord(session="s", last_end=None, background_tasks=tasks, session_crons=crons),
+    )
+    snapshot = Snapshot(files={}, git_head="a" * 40, git_ref="refs/heads/main")
+    # 実行
+    writer = change_detection.classify_writer(snapshot, snapshot, root, state_dir, alive=lambda _: alive)
     # 検証
     assert writer == expected
 

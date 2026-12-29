@@ -36,6 +36,9 @@ SESSION_FILE = "session.json"
 # `workspaces/{ID}/` の下の、取り込んでいない送信の入力の状況
 INPUT_WATCH_FILE = "input-watch.json"
 
+# `workspaces/{ID}/` の下の、最後の応答の終わりと待っている作業
+RESPONSE_FILE = "response.json"
+
 # `workspaces/{ID}/` の下の追加の MCP・プラグイン・追加のシステムプロンプト
 LAUNCH_FILE = "launch.json"
 
@@ -276,8 +279,28 @@ def update_session(
         if updated is None:
             path.unlink(missing_ok=True)
             return None
+        # 止まった: 終わったプロセスを待っていた作業は残らない
+        if updated.status in ("stopped", "crashed"):
+            write_response(root, workspace_id, None)
         _replace_text(path, json.dumps(dataclasses.asdict(updated), ensure_ascii=False, indent=2))
         return updated
+
+
+def read_response(root: Path, workspace_id: str) -> dict[str, object] | None:
+    """`response.json` を読み込む。無ければ `None`。"""
+    return _read_json(workspace_dir(root, workspace_id) / RESPONSE_FILE)
+
+
+def write_response(root: Path, workspace_id: str, data: dict[str, object] | None) -> None:
+    """`response.json` を一時ファイルから置き換える。`None` ならファイルを削除する。
+
+    鍵は取らず、`update_session` に指定する関数の中から呼ぶ（同じ鍵を重ねて取ると、待ち続けるため）。
+    """
+    path = workspace_dir(root, workspace_id) / RESPONSE_FILE
+    if data is None:
+        path.unlink(missing_ok=True)
+        return
+    _replace_text(path, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def read_input_watch(root: Path, workspace_id: str) -> dict[str, object] | None:

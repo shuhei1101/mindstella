@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import state
 from store import as_dict, as_int, as_list, as_str, as_str_or_none, is_dict, read_kind_items
@@ -18,6 +18,17 @@ if TYPE_CHECKING:
 
     from notify import BlockedReason
     from state import SessionState
+
+# 通知か表示をした理由（unidentified は、止まった理由を特定できないことで、画面の表示とログにのみ使用する）
+type NotificationReason = BlockedReason | Literal["unidentified"]
+
+# 新規の送信が届いたときに、再び通知できるように取り除く理由
+_RESPONSE_REASONS: frozenset[NotificationReason] = frozenset(
+    {"reply_missing", "response_failed", "unidentified"}
+)
+
+# 前のバージョンが書き込んだ、今は使用しない理由
+_OLD_REASON = "not_taken"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,10 +78,8 @@ class InputRecord:
     last_input: LastInput
     # 利用者が割り込みで止めた応答の ID
     interrupted_prompt_id: str | None
-    # 通知が届いても取り込まれなかった回数
-    not_taken_count: int
-    # 動かせないことを通知済みの理由
-    notified: frozenset[BlockedReason]
+    # 動かせないことを通知か表示した理由
+    notified: frozenset[NotificationReason]
 
 
 def pending_sends(folder: Path) -> tuple[Send, ...]:
@@ -125,8 +134,7 @@ def reset_for_sends(
             prompt_id=None,
         ),
         interrupted_prompt_id=None,
-        not_taken_count=0,
-        notified=frozenset() if record is None else record.notified - {"not_taken"},
+        notified=frozenset() if record is None else record.notified - _RESPONSE_REASONS,
     )
 
 
@@ -160,11 +168,11 @@ def _record_of(data: dict[str, object] | None, current: SessionState) -> InputRe
             prompt_id=as_str_or_none(last.get("prompt_id")),
         ),
         interrupted_prompt_id=None if interrupt is None else as_str(as_dict(interrupt)["prompt_id"]),
-        not_taken_count=as_int(as_dict(data["not_taken"])["count"]),
         notified=frozenset(
             # 書き込むのはこのモジュールだけで、値は動かせない理由のどれかになる
-            cast("BlockedReason", as_str(as_dict(entry)["reason"]))
+            cast("NotificationReason", as_dict(entry)["reason"])
             for entry in as_list(data["notifications"])
+            if as_dict(entry)["reason"] != _OLD_REASON
         ),
     )
     # 再起動・/clear・圧縮で会話が変わった: 前の会話へ届いた通知は、今の会話に無い
@@ -196,7 +204,6 @@ def _data_of(record: InputRecord) -> dict[str, object]:
         "last_interrupt": (
             None if record.interrupted_prompt_id is None else {"prompt_id": record.interrupted_prompt_id}
         ),
-        "not_taken": {"count": record.not_taken_count},
         "notifications": [{"reason": reason} for reason in sorted(record.notified)],
     }
 

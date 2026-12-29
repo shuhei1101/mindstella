@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING, cast
 
+import response_records
 import sessions
 import state
 import wait_limits
@@ -90,13 +91,16 @@ def watch_usage_once(
     targets: dict[str, dict[str, object]] = {}
     for workspace_id in state.read_ids(ctx.state_root):
         current = state.read_session(ctx.state_root, workspace_id)
-        # 起動中で、止める予定も書き込みの待ちも無く、貸したアカウントが分かるものだけを見回る
+        # 起動中で、止める予定も書き込みの待ちも、待っている作業も無く、貸したアカウントが分かるものだけを見回る
         if (
             current is not None
             and current.status == "running"
             and not current.close_pending
             and not current.pending_write
             and current.balancer_account
+            and not response_records.is_waiting(
+                response_records.read_response_record(ctx.state_root, workspace_id, current)
+            )
         ):
             targets[workspace_id] = {
                 "balancer_account": current.balancer_account,

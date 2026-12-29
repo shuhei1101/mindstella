@@ -44,8 +44,7 @@ FULL_RECORD = InputRecord(
         claude_session_id="c1", sends=(COMMENT,), newlines=4, delivered=True, prompt_id="p1"
     ),
     interrupted_prompt_id="p1",
-    not_taken_count=3,
-    notified=frozenset({"not_taken", "draft"}),
+    notified=frozenset({"reply_missing", "response_failed", "unidentified", "draft"}),
 )
 
 # 割り込みが無く、2 種類の送信を持つ入力の状況
@@ -55,7 +54,6 @@ PLAIN_RECORD = InputRecord(
         claude_session_id="c1", sends=(COMMENT, CHOICE), newlines=0, delivered=False, prompt_id=None
     ),
     interrupted_prompt_id=None,
-    not_taken_count=0,
     notified=frozenset(),
 )
 
@@ -73,7 +71,6 @@ WRITTEN: dict[str, object] = {
         "prompt_id": None,
     },
     "last_interrupt": {"prompt_id": "p2"},
-    "not_taken": {"count": 0},
     "notifications": [{"reason": "dialog"}],
 }
 
@@ -150,6 +147,23 @@ def test_read_input_record(tmp_path: Path, record: InputRecord) -> None:
     assert result == record
 
 
+def test_read_input_record_when_old_format(tmp_path: Path) -> None:
+    """前のバージョンの記録を読み込む（正常系）。"""
+    # 準備
+    written = {
+        **WRITTEN,
+        "not_taken": {"count": 3},
+        "notifications": [{"reason": "not_taken"}, {"reason": "draft"}],
+    }
+    state.update_input_watch(tmp_path, WORKSPACE, lambda _data: written)
+    # 実行
+    result = input_records.read_input_record(tmp_path, WORKSPACE, CURRENT)
+    # 検証
+    assert result == replace(
+        PLAIN_RECORD, interrupted_prompt_id="p2", notified=frozenset({"draft"})
+    )
+
+
 @pytest.mark.parametrize(
     ("written", "current", "expected"),
     [
@@ -211,7 +225,7 @@ def test_update_input_record(
     ("record", "newlines", "notified"),
     [
         pytest.param(None, 0, frozenset[str](), id="no_record"),
-        pytest.param(FULL_RECORD, 4, frozenset({"draft"}), id="not_taken"),
+        pytest.param(FULL_RECORD, 4, frozenset({"draft"}), id="notified"),
     ],
 )
 def test_reset_for_sends(record: InputRecord | None, newlines: int, notified: frozenset[str]) -> None:
@@ -227,7 +241,7 @@ def test_reset_for_sends(record: InputRecord | None, newlines: int, notified: fr
         delivered=False,
         prompt_id=None,
     )
-    assert (result.interrupted_prompt_id, result.not_taken_count) == (None, 0)
+    assert result.interrupted_prompt_id is None
     assert result.notified == notified
 
 

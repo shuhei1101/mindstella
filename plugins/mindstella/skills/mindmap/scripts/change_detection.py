@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
+import response_records
 import wait_limits
 from build_gate import BuildGate
 from claude_input import InputTarget, InputTargets
@@ -605,10 +606,16 @@ def classify_writer(
         or (git_dir / "index.lock").exists()
     ):
         return Writer.GIT
-    session = read_session(state_dir, workspace_id_of(root))
+    workspace_id = workspace_id_of(root)
+    session = read_session(state_dir, workspace_id)
+    if session is None:
+        return Writer.EXTERNAL
+    record = response_records.read_response_record(state_dir, workspace_id, session)
+    # 予約のみを待っている間は、書き込む作業が動作していない
+    is_working = session.responding or (record is not None and bool(record.background_tasks))
     check = alive or session_alive
-    # MindStella のセッションが応答の途中で、ペインとプロセスがある
-    if session is not None and session.responding and check(dataclasses.asdict(session)):
+    # MindStella のセッションの応答か、バックグラウンドタスクの途中で、ペインとプロセスがある
+    if is_working and check(dataclasses.asdict(session)):
         return Writer.AI
     return Writer.EXTERNAL
 

@@ -1601,6 +1601,20 @@ def test_session_closed(open_story: OpenStory) -> None:
     assert bar["y"] >= tabs["y"] + tabs["height"]
 
 
+def test_session_waiting(open_story: OpenStory) -> None:
+    """バックグラウンド待ち。タブのバーの下に状態のバー（件数と開閉のボタン）を出し、本文を下げる（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--session-waiting")
+    status = page.get_by_role("status").filter(has_text="バックグラウンド待ち 1 件")
+    tabs = page.locator("nav[aria-label=項目の種類]").bounding_box()
+    bar = status.bounding_box()
+    # 検証
+    assert page.get_by_role("button", name="待っている作業を表示").is_enabled()
+    assert tabs is not None
+    assert bar is not None
+    assert bar["y"] >= tabs["y"] + tabs["height"]
+
+
 def _band_buttons(page: Page) -> list[str]:
     """帯のボタンの読み上げの名前（文字のボタンは文字）を左から順に返却する。"""
     return as_strs(cast("object", page.locator(VOICE_BAND).locator("button").evaluate_all(

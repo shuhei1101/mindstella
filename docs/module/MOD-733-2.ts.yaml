@@ -19,7 +19,7 @@ functions:
       - name: response
         type: SessionStatusResponse
         required: true
-        description: '`{status, last_error, waiting, warnings, closed}`'
+        description: '`{status, last_error, waiting, warnings, closed, background_tasks, session_crons, unidentified}`'
       - name: retrying
         type: boolean
         required: true
@@ -38,7 +38,7 @@ functions:
         description: 再オープンに失敗した理由
     returns:
       type: SessionStatus
-      description: '`closed` が真なら `{closed, reopening, error: reopenError}`、それ以外で `status` が `restarting` なら `{restarting, waiting}`、`running`・`none` 以外で `last_error` があれば `{failed, reason: last_error, retrying}`、それ以外で `warnings` に `launch_record_missing` があり閉じていなければ `{launch_record_missing}`、どれでもなければ `{running}`'
+      description: '`closed` が真なら `{closed, reopening, error: reopenError}`、それ以外で `status` が `restarting` なら `{restarting, waiting}`、`running`・`none` 以外で `last_error` があれば `{failed, reason: last_error, retrying}`、それ以外で `unidentified` が真なら `{unknown}`、それ以外で `warnings` に `launch_record_missing` があり閉じていなければ `{launch_record_missing}`、それ以外で `background_tasks`・`session_crons` のどちらかがあれば `{waiting, items}`（`background_tasks`、`session_crons` の順に並べ、予約の `name` は `prompt`）、どれでもなければ `{running}`'
     unit_tests:
       - name: test_to_session_status
         case: 正常
@@ -52,6 +52,12 @@ functions:
         condition: '`parametrize`: `closed` 真・`stopped` / `closed` 真・`crashed`・`last_error` あり・`reopening` 真 / `closed` 真・`reopenError` 「project-index へつながりません」'
         mock: なし
         expected: '`{closed, false, null}` / `{closed, true, null}` / `{closed, false, project-index へつながりません}`'
+      - name: test_to_session_status_when_waiting
+        case: 正常
+        summary: 待っている作業と確認できないことを、優先順位のとおりに選ぶ
+        condition: '`running`。`parametrize`: バックグラウンドタスク 1 件・予約 1 件 / 同じで `unidentified` 真・`launch_record_missing` / 同じで `launch_record_missing` / 同じで警告を閉じた / `closed` 真で `unidentified` 真'
+        mock: なし
+        expected: '`{waiting, items}` でバックグラウンドタスク・予約の順 / `{unknown}` / `{launch_record_missing}` / `{waiting, items}` / `{closed, false, null}`'
   - name: useSessionStatus
     title: セッションの状態
     kind: フック

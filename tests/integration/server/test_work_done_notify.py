@@ -219,7 +219,7 @@ def test_normal_when_response_stopped(session_world: SessionWorld, webhook: Fake
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     assert committed.is_error is False, committed.text
-    assert (status, body) == (200, {"recorded": True, "child_claude": False})
+    assert (status, body) == (200, {"recorded": True, "child_claude": False, "block_reason": None})
     assert webhook.requests == []
 
 

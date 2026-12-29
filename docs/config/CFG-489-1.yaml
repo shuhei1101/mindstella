@@ -527,7 +527,7 @@ settings:
     type: str
     required: false
     default: 非機能要件『動いていないと判定するまでの時間』の値
-    description: 取り込んでいない送信がある MindStella のセッションを、動いていないと判定するまでの秒数を上書きする
+    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     refs:
       - IF-1086-1#
@@ -1161,7 +1161,7 @@ settings:
     type: float
     required: false
     default: 補足「入れ子の待ち」の計算
-    description: 取り込んでいない送信がある MindStella のセッションを、動いていないと判定するまでの秒数
+    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」

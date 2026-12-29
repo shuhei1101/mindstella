@@ -1026,7 +1026,7 @@ classes:
           type: starlette.responses.Response
           description: 書き換えの通知（`StreamingResponse`）か、500 の問題の応答
         process: |-
-          1. 書き換えのマーカーを作る関数（`workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}|claude-md:{ClaudeMdWatch.signature()}` をつないだもの。`ClaudeMdWatch` は接続ごとに 1 つ作る）と、セッションの状態のマーカーを作る関数（`context.state_root` があれば、状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する。無ければ `None`）を決める
+          1. 書き換えのマーカーを作る関数（`workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}|claude-md:{ClaudeMdWatch.signature()}` をつないだもの。`ClaudeMdWatch` は接続ごとに 1 つ作る）と、セッションの状態のマーカーを作る関数（`context.state_root` があれば、状態のフォルダの `workspaces/{ID}/` の `session.json`・`response.json`・`input-watch.json` の、それぞれの更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する。無ければ `None`）を決める
           2. 2 つの関数で `EventBaseline` を作る（ファイルを参照するため `run_in_threadpool` で実行し、終わるまで待つ）
              - `OSError` の場合、見張りのスレッドを起動せずに 500 の問題の応答を返却する（`problem_response`。`detail` は `書き換えの通知を開始できません: {例外}`）
                - `[ERROR]` 比較の起点を読み込めない（`mindstella.serve.events_baseline_failed`。ワークスペースの ID・例外）
@@ -1064,6 +1064,12 @@ classes:
             condition: '`/w/{ID}/api/events` を開いている間と、閉じて見張りのスレッドが終わった後に、`gate.comparing(wait_build=True)` に入るまでの時間を測る'
             mock: '`POLL_INTERVAL_SEC` を短くする。`gate` の待つ上限を 0.2 秒にする'
             expected: 開いている間は 0.2 秒以上、閉じた後は 0.2 秒未満
+          - name: test_stream_when_response_changed
+            case: 正常
+            summary: 応答の記録と入力の状況の書き換えも、セッションの状態の変化として通知する
+            condition: '`/w/{ID}/api/events` を開いた後に、`session.json` を変えずに書き換える。`parametrize`: `response.json` を作成 / `response.json` を削除 / `input-watch.json` を書き換え'
+            mock: '`POLL_INTERVAL_SEC` を短くする'
+            expected: 'どれも `event: session` を受け取る'
         is_async: true
       - name: _transcribe
         title: 文字起こしの受け付け
@@ -1808,7 +1814,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 'MindStella のセッションの状態の印を作る関数（`_stream` は `session.json` の更新日時と大きさ）。`None` なら `event: session` を送らない'
+        description: 'MindStella のセッションの状態の印を作る関数（`_stream` は `session.json`・`response.json`・`input-watch.json` の更新日時と大きさ）。`None` なら `event: session` を送らない'
     returns:
       type: None
       description: '`write` が `BrokenPipeError`・`ConnectionResetError` を送出したら戻る'
@@ -2983,6 +2989,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `EventBaseline` | baseline・起点・snapshot・signature | 『変更の検知』の `Snapshot`（記録の中身と Git の先頭の commit を持つ） | 別に新規作成する。`Snapshot` は項目の差分を求めるための中身で、通知はマーカーの一致のみを比べる |
+    | `_file_mark` | st_mtime_ns・st_size・signature | このファイルの `workspace_signature`、『[change_detection.py](id:MOD-540-2)』のマーカー | 同じ見た目のコードが 3 か所目のため、このファイルの 2 か所を共通化する。『change_detection.py』は 1 か所のみのため変更しない |
 
     <!-- /table -->
   再利用と新規作成の判定（CLAUDE_mdの配信）: |-

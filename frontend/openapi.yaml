@@ -674,7 +674,7 @@ components:
   schemas:
     SessionStatusReply:
       type: object
-      required: [status, last_error, waiting, warnings, account, specified_account, closed]
+      required: [status, last_error, waiting, warnings, account, specified_account, closed, background_tasks, session_crons, unidentified]
       properties:
         status: { type: string, enum: [none, running, stopping, restarting, stopped, crashed] }
         last_error: { type: [string, "null"] }
@@ -691,6 +691,35 @@ components:
         closed:
           type: boolean
           description: ワークスペースをクローズしているか
+        background_tasks:
+          type: array
+          description: 動作中のバックグラウンドタスク（応答の途中と、起動中でなければ空）
+          items: { $ref: "#/components/schemas/SessionBackgroundTask" }
+        session_crons:
+          type: array
+          description: 実行を待っている予約（応答の途中と、起動中でなければ空）
+          items: { $ref: "#/components/schemas/SessionCron" }
+        unidentified:
+          type: boolean
+          description: 応答が止まった理由を特定できないか
+    SessionBackgroundTask:
+      type: object
+      required: [id, name, started_at]
+      properties:
+        id: { type: string }
+        name: { type: string, description: 作業の名前 }
+        started_at: { type: string, format: date-time, description: 開始時刻 }
+    SessionCron:
+      type: object
+      required: [id, prompt, schedule, next_at]
+      properties:
+        id: { type: string }
+        prompt: { type: string, description: 予約したプロンプト }
+        schedule: { type: string, description: 周期の指定 }
+        next_at:
+          type: [string, "null"]
+          format: date-time
+          description: 次の実行予定（取得できなければ null）
     ReopenReply:
       type: object
       required: [id, reopened, closed]

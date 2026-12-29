@@ -71,12 +71,9 @@ data_models:
       - name: interrupted_prompt_id
         type: str | None
         description: '`last_interrupt.prompt_id`（`last_interrupt` が `null` なら `None`）'
-      - name: not_taken_count
-        type: int
-        description: 取り込まれなかった回数
       - name: notified
-        type: frozenset[BlockedReason]
-        description: 通知済みの理由（`notifications[].reason`）
+        type: frozenset[NotificationReason]
+        description: 通知か表示をした理由（`notifications[].reason`）
 functions:
   - name: pending_sends
     title: 取り込んでいない送信
@@ -151,6 +148,12 @@ functions:
         condition: '`parametrize`: `session` が違う / `claude_session_id` だけが違う / ファイルが無い'
         mock: なし
         expected: '`None` / `delivered` だけが偽 / `None`'
+      - name: test_read_input_record_when_old_format
+        case: 正常
+        summary: 前のバージョンの記録を読み込む
+        condition: '`not_taken` のキーを持ち、`notifications` が `not_taken` と `draft` の `input-watch.json`'
+        mock: なし
+        expected: 例外を送出せず、`notified` が `draft` のみ
   - name: update_input_record
     title: 入力の状況を書き換える
     kind: 関数
@@ -216,14 +219,14 @@ functions:
         description: 今の取り込んでいない送信
     returns:
       type: InputRecord
-      description: '`newlines` と `not_taken` 以外の `notified` のみを引き継いだ値（`record` が `None` なら `newlines` は 0）'
+      description: '`newlines` と、`reply_missing`・`response_failed`・`unidentified` 以外の `notified` のみを引き継いだ値（`record` が `None` なら `newlines` は 0）'
     unit_tests:
       - name: test_reset_for_sends
         case: 正常
         summary: 入力の結果だけを初期化する
-        condition: '`parametrize`: `None` / `delivered` が真・`prompt_id` と `interrupted_prompt_id` が同じ・`not_taken_count` が 3・`notified` が `not_taken` と `draft`'
+        condition: '`parametrize`: `None` / `delivered` が真・`prompt_id` と `interrupted_prompt_id` が同じ・`notified` が `reply_missing`・`response_failed`・`unidentified`・`draft`'
         mock: なし
-        expected: '`newlines` が 0 / 前の値。どちらも `delivered` が偽、`prompt_id`・`interrupted_prompt_id` が `None`、`not_taken_count` が 0。`notified` は空 / `draft` のみ'
+        expected: '`newlines` が 0 / 前の値。どちらも `delivered` が偽、`prompt_id`・`interrupted_prompt_id` が `None`。`notified` は空 / `draft` のみ'
   - name: has_new_send
     title: 新規の送信があるか
     kind: 関数
@@ -292,6 +295,15 @@ enums:
       - value: choice
         title: 案の選択
         description: '`ChoiceSend`'
+  - name: NotificationReason
+    title: 通知か表示をした理由
+    container: plugins/mindstella/skills/mindmap/scripts/input_records.py
+    usecase: 動いていないセッションを見回りで動かす
+    summary: 『notify.py』の `BlockedReason` に、Discord へ送信しない理由を加えた型エイリアス
+    values:
+      - value: unidentified
+        title: 止まった理由を特定できない
+        description: プレビューの表示とログのみに使用する。ほかの値は `BlockedReason` と同じ
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -301,6 +313,7 @@ notes:
     | `pending_sends` | 取り込み待ち・awaiting・user_choice・pending・status_counts | 『threads.py』の `awaiting_posts`・`status_counts`、『commands.py』の `run_user_choices` | 別に新規作成する。`awaiting_posts` は使用する。`status_counts` は件数のみで識別子を返却せず、`run_user_choices` は上の層にあり、全ての記録の点検も行う |
     | `InputRecord`・`LastInput` | 入力・通知・record・input | 『state.py』の `SessionState` | 別に新規作成する。`session.json` にキーを追加すると、前のバージョンで読み込めなくなる |
     | `read_input_record`・`update_input_record` | session.json・update・read・鍵 | 『state.py』の `update_session`・`set_specified_account` | 既存を広げる。JSON の読み書きと鍵は『state.py』に追加する関数を使用し、ここでは型への変換のみを持つ |
+    | `_RESPONSE_REASONS`・`_OLD_REASON` | reason・not_taken・notified | 『input_watch.py』の `_SCREEN_REASONS`（画面が原因の理由） | 別に新規作成する。新規の送信で取り除く理由と、前のバージョンの理由で、意味が違う |
 
     <!-- /table -->
   見回りごとの記録の参照: 更新日時を比べて参照を省く処理は持たない。起動中の 5 件の参照は合計 0.246 秒で、見回る間隔の 30 秒に対して小さい（非機能要件『動いていないセッションを見回る間隔』）

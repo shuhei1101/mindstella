@@ -555,13 +555,38 @@ def test_notify_migration_failed_when_not_configured() -> None:
         pytest.param("draft", "入力欄に書きかけの文がある", id="draft"),
         pytest.param("dialog", "入力できない画面が開いている", id="dialog"),
         pytest.param("input_failed", "端末へ入力できない", id="input_failed"),
-        pytest.param("not_taken", "入力してもコメントを取り込まない", id="not_taken"),
+        pytest.param("reply_missing", "コメントを取り込まずに応答を終えた", id="reply_missing"),
     ],
 )
 def test_build_blocked_content(reason: notify.BlockedReason, text: str) -> None:
     """理由ごとの文言と URL の 2 行（正常系）。"""
     # 実行
     content = notify.build_blocked_content("家計簿", reason, PAGE_URL)
+    # 検証
+    assert content == f"家計簿: 送信したコメントを処理できません（{text}）\n{PAGE_URL}"
+
+
+@pytest.mark.parametrize(
+    ("error", "text"),
+    [
+        pytest.param("rate_limit", "利用上限に達した", id="rate_limit"),
+        pytest.param("authentication_failed", "認証に失敗した", id="authentication_failed"),
+        pytest.param("cloud_credential_error", "認証に失敗した", id="cloud_credential_error"),
+        pytest.param("oauth_org_not_allowed", "アカウントを使用できない", id="oauth_org_not_allowed"),
+        pytest.param("account_on_hold", "アカウントを使用できない", id="account_on_hold"),
+        pytest.param("billing_error", "支払い情報に問題がある", id="billing_error"),
+        pytest.param("invalid_request", "API が要求を拒否した", id="invalid_request"),
+        pytest.param("model_not_found", "モデルを使用できない", id="model_not_found"),
+        pytest.param("server_error", "API のサーバーでエラーが発生した", id="server_error"),
+        pytest.param("max_output_tokens", "出力の上限に達した", id="max_output_tokens"),
+        pytest.param("new_error", "API のエラーで応答が停止した: new_error", id="new_error"),
+        pytest.param("unknown", "API のエラーで応答が停止した: unknown", id="unknown"),
+    ],
+)
+def test_build_blocked_content_when_response_failed(error: str, text: str) -> None:
+    """エラーの種類ごとの文言にする（正常系）。"""
+    # 実行
+    content = notify.build_blocked_content("家計簿", "response_failed", PAGE_URL, error=error)
     # 検証
     assert content == f"家計簿: 送信したコメントを処理できません（{text}）\n{PAGE_URL}"
 

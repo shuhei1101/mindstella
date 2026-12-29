@@ -1629,21 +1629,27 @@ def _stage_problem(error: ApiError) -> Response:
 
 
 def _session_signature(context: ServeContext) -> Callable[[], str] | None:
-    """`session.json` の更新日時と大きさに開き直しの回数をつないだマーカーを返却する関数を作る。状態のフォルダが無ければ None。"""
+    """`session.json`・`response.json`・`input-watch.json` の更新日時と大きさに開き直しの回数をつないだマーカーを返却する関数を作る。状態のフォルダが無ければ None。"""
     if context.state_root is None:
         return None
-    path = state.workspace_dir(context.state_root, context.workspace_id) / state.SESSION_FILE
+    folder = state.workspace_dir(context.state_root, context.workspace_id)
+    paths = [folder / name for name in (state.SESSION_FILE, state.RESPONSE_FILE, state.INPUT_WATCH_FILE)]
 
     def _signature() -> str:
-        """session.json のマーカー（無ければ `-`）。"""
-        try:
-            stat = path.stat()
-            mark = f"{stat.st_mtime_ns}:{stat.st_size}"
-        except OSError:
-            mark = "-"
-        return f"{mark}|reopen:{context.session_revision.current()}"
+        """状態のバーが参照するファイルのマーカー。"""
+        marks = "|".join(_file_mark(path) for path in paths)
+        return f"{marks}|reopen:{context.session_revision.current()}"
 
     return _signature
+
+
+def _file_mark(path: Path) -> str:
+    """ファイルの更新日時と大きさのマーカーを返却する。無ければ `-`。"""
+    try:
+        stat = path.stat()
+    except OSError:
+        return "-"
+    return f"{stat.st_mtime_ns}:{stat.st_size}"
 
 
 def _with_search(location: str, request: Request) -> str:
@@ -1971,16 +1977,8 @@ def workspace_signature(root: Path) -> str:
             for path in files_dir.rglob("*")
             if path.suffix.lower() in WATCHED_FILE_SUFFIXES and path.is_file()
         )
-    parts: list[str] = []
-    for name in sorted(names):
-        try:
-            stat = (records / name).stat()
-        except OSError:
-            # 無い（追加される・削除されるとマーカーが変わる）
-            parts.append(f"{name}:-")
-            continue
-        parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
-    return "|".join(parts)
+    # 無いファイルも名前を入れる（追加される・削除されるとマーカーが変わる）
+    return "|".join(f"{name}:{_file_mark(records / name)}" for name in sorted(names))
 
 
 def stream_events(

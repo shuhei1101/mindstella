@@ -50,6 +50,8 @@ class ResponseTracker:
         self._awaiting: dict[str, tuple[float, InputKind]] = {}
         # MindStella のセッションの ID → 応答の途中の記録があるのに、応答中の表示が無い画面を最初に見つけた時刻
         self._quiet_since: dict[str, float] = {}
+        # MindStella のセッションの ID → 応答の始まりか終わりの出来事を最後に受信した時刻
+        self._last_event_at: dict[str, float] = {}
 
     def input_confirmed(self, session_id: str, kind: InputKind) -> None:
         """応答を始める入力の確定を、`Enter` を送信する直前に記録する。"""
@@ -66,6 +68,16 @@ class ResponseTracker:
         with self._guard:
             awaiting = self._awaiting.pop(session_id, None)
         return None if awaiting is None else awaiting[1]
+
+    def event_received(self, session_id: str) -> None:
+        """応答の始まりか終わりの出来事を受信した時刻を記録する。"""
+        with self._guard:
+            self._last_event_at[session_id] = self._clock()
+
+    def last_event_at(self, session_id: str) -> float | None:
+        """応答の始まりか終わりの出来事を最後に受信した時刻を返却する。受信していなければ None。"""
+        with self._guard:
+            return self._last_event_at.get(session_id)
 
     def observe(
         self, session_id: str, *, recorded: Callable[[], bool], showing: bool | None

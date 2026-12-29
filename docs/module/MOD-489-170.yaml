@@ -322,4 +322,5 @@ notes:
     <!-- /table -->
 
     `STORY_WAIT_TIMEOUT_MS` は、`storybook/test` の `configure` で `asyncUtilTimeout` に指定し、全てのストーリーへ適用する。`STORY_TIMEOUT_MS` は、`conftest.py` と各テストが参照し、テストのファイルごとに描画の待ちの上限を持たない。`play` が続けて行う待ちの回数が最大値を超えるストーリーを追加する場合と、`STORY_WAIT_TIMEOUT_MS` を変更する場合は、`PLAY_TIMEOUT_MS` を再計算する。
+  待っている作業の API: '`frontend/openapi.yaml` の `SessionStatusReply` に、必須の `background_tasks`・`session_crons`・`unidentified`（インターフェース定義『画面の MindStella のセッションの状態』の応答）を加えて、orval で `shared/api/generated/` を作り直す。`frontend/src/testing/msw/handlers.ts` の応答にも、空の並びと偽を加える'
 visibility: internal

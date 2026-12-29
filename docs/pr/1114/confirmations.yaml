@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 待っている作業を表示する場所
+    decision: タブの下の状態のバーに件数を表示し、開くと作業の名前と時刻を一覧で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1114#discussion_r5085503737
+  - topic: 止まった理由を特定できない場合に、画面へ表示する動作を要件に加えるか
+    decision: 要件に加える。画面に「セッションの状態を確認できません」と、新規のコメントの送信で処理を依頼できることを表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1114#discussion_r5085505109

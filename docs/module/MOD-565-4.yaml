@@ -13,6 +13,7 @@ directory: |-
     content/prompts/
       session-start.yaml       SessionStart の注入文のプロンプトファイル（今の references/起動時の指示.md を移す）
       session-system-prompt.yaml  全てのワークスペースの MindStella のセッションに入れる土台のシステムプロンプト（モジュール構成『sessions.py』の `BASE_SYSTEM_PROMPT_FILE`）
+      session-stop.yaml        応答の終了を止めて AI に伝える文のプロンプトファイル（モジュール構成『stop_guard.py』の `PROMPT_FILE`）
     content/workspace-rules.md   ワークスペースルールの原本（ワークスペースの直下の CLAUDE.md のリンクの向き先。モジュール構成『workspace_rule.py』の `WORKSPACE_RULE_SOURCE`）
   ```
 notes:
@@ -28,9 +29,25 @@ notes:
   状況を取得できない場合の部品: '`session-start.yaml` の `vars` の `awaiting_threads` は、状況を取得できない場合に `None` を指定する。契機の部品は、取り込み待ちの件数の文を `awaiting_threads` が `None` でない場合のみ描く。契機の部品の直後に、`None` の場合のみ描く部品（`id: status-unavailable`）を追加する。本文は、再開の状況を取得できなかったため含まないことと、取り込み待ちのコメントのスレッドを `threads`、利用者が案を選んだ検討事項を `user_choices`、前回参照した後に変わった項目を `changes_since_read` で取得することの案内にする'
   接続をやり直す案内: '`session-start.yaml` の部品 `guide`（変数を含まず、常に描く）の末尾に、MCP サーバーのツールを使用できない場合に Bash で `mindstella session reconnect-mcp` を実行する案内の 1 行を追加する。文はモジュール構成『session_hook.py』の `RECONNECT_GUIDE` と同じにする'
   CLAUDE_md へのコメントの取り込み: '`on-comment.yaml` の、`target` が CLAUDE.md のスレッドを取り込む工程に、`thread` の `target_file` の使用方法（修正するファイルは `real_path`、`git_tracked` と配信元の有無で直コミットか直接の書き換えかを選ぶ、`not_applied`・`unreadable` は修正せずに理由を返信する）を記載する。`record.yaml` の決まりの配置先の判定の表に、上のフォルダ・ユーザーの CLAUDE.md を加える。文はインターフェース定義『エージェントフローの参照』の制約「CLAUDE.md へのコメントの取り込み」に従う'
+  応答の終了を止める文: |-
+    `session-stop.yaml` は規約『プロンプトファイル』の 1 枚の YAML（`id: session-stop`・`kind: hook`・`lang: ja`、1 行目のモードラインで knowledge のスキーマを指す）にする。モジュール構成『[stop_guard.py](id:MOD-1114-2)』の `render_stop_reason` が、『再開の状況』の `render_context` で描く。
+
+    | `vars` | 型 | 必須 | 内容 |
+    | --- | --- | --- | --- |
+    | `comments` | `integer` | ✓ | 取り込んでいないコメントの件数 |
+    | `choices` | `integer` | ✓ | 利用者が案を選んだ検討事項の件数 |
+
+    部品は次の順に並べる。
+
+    | 部品 | `when` | 本文 |
+    | --- | --- | --- |
+    | `guide` | なし（常に描く） | 通知で届いた送信に取り込んでいないものがあるため、応答の終了を止めたことと、返信か取り込みをした後に応答を終えられること |
+    | `comments` | `{{ comments > 0 }}` | コメントの件数と、`threads` で取得できること |
+    | `choices` | `{{ choices > 0 }}` | 検討事項の件数と、`user_choices` で取得できること |
 refs:
   - IF-565-1#
   - IF-489-68#
   - IF-531-7#
   - IF-531-2#
+  - IF-531-6#
 visibility: internal

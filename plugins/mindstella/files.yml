@@ -854,7 +854,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/input_watch.py
   name: 動いていないセッションの見回り
-  description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、通知の入力のやり直しと、動かせないことの通知をする。見回りの条件・間隔・回数を変更する際に参照する。
+  description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、届いていない通知の入力のやり直しと、応答の記録から特定した、動かせない理由の通知をする。見回りの条件・間隔・通知の理由を変更する際に参照する。
   tags:
   - tool:claude-code
   - topic:入力
@@ -862,6 +862,25 @@ files:
   - topic:通知
   related:
   - to: MOD-1086-3
+    type: implements
+- path: skills/mindmap/scripts/response_records.py
+  name: 応答の終わりと待っている作業の記録
+  description: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業を、出来事から求めて読み書きする。response.json の項目や、待っている作業の判定を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  related:
+  - to: MOD-1114-1
+    type: implements
+- path: skills/mindmap/scripts/stop_guard.py
+  name: 応答の終了を止める判定
+  description: 届いた通知のコメントを取り込まずに応答を終えようとしたかを判定し、AI に伝える文を作る。応答の終了を止める条件や、件数の数え方を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:フック
+  related:
+  - to: MOD-1114-2
     type: implements
 - path: skills/mindmap/scripts/response_state.py
   name: 応答の途中の判定

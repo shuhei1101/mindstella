@@ -106,6 +106,9 @@ constraints:
   - item: 作業フォルダの信頼と取り込みの承認
     constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウント（Claude Code に `CLAUDE_CONFIG_DIR` を入れない再起動では `~`）の `.claude.json` へ、『MindStella のセッションの作成』の「作業フォルダの信頼と取り込みの承認」と同じ 3 つのキーを同じ書き方で `true` にする。書き込めないときは起動せず、`last_error` を `trust: {detail}` にして `crashed` にする（契機が `api` なら『停止の通知』を `restart_failed` で呼ぶ）。claude-balancer がある端末は書き込まない'
     notes: claude-balancer がある端末は、再起動も `exec` を通るので貸与が書き込む（shuhei1101/claude-balancer#401）
+  - item: バックグラウンド待ち
+    constraint: 契機が `usage_threshold` の場合のみ、応答の終わりを待った後、`/exit` を貼る前に `response.json` を参照し、`background_tasks` か `session_crons` が 1 件以上なら再起動を取りやめる。`status` を `running`、`restart_reason` を `null` に戻し、`last_error` と `specified_account` は変えず、『停止の通知』を呼ばない。ほかの契機では参照せずに再起動する
+    notes: 『利用枠の見回り』が呼ぶ時点では待っている作業が無くても、応答の途中に始まる場合があるため。取りやめた後は、次の利用枠の見回りが判定し直す。利用者が依頼した再起動は、作業の中断を承知した操作として扱う
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションを止め、前の会話を引き継いで同じ ID のまま再起動する
@@ -769,6 +772,36 @@ flows:
       - '`account.json` と `session.json` の `specified_account` がアカウント A のままである'
       - 停止の後の `session.json` の `status` が `stopped` で、Mock の claude-balancer が受けた `exec` が 1 回のみである
     test: test_error_when_stopping
+  - name: 正常系（しきい値の契機でバックグラウンド待ちになる）
+    summary: 応答の終わりを待つ間に待っている作業ができれば、再起動を取りやめる
+    setup:
+      - name: Mock
+        description: 正常系（しきい値の契機）と同じ。Claude Code は、`background_tasks` に 1 件を持つ Stop を叩く
+      - name: 常駐サーバー
+        description: 正常系（しきい値の契機）と同じ
+      - name: ワークスペース
+        description: 'MindStella のセッションが応答の途中（`responding: true`）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 利用枠の見回り
+        participant RS as 再起動
+        participant CC as Claude Code（Mock）
+
+        WT->>RS: 契機 usage_threshold
+        RS->>RS: 応答の終わりを待つ
+        CC->>RS: Stop（background_tasks が 1 件）
+        RS->>RS: 取りやめて status を running に戻す
+      ```
+
+      <!-- /map -->
+    expected:
+      - Mock の Claude Code が `/exit` を受けておらず、Mock の claude-balancer が `exec` を 1 回のみ受けている
+      - '`session.json` の `status` が `running`、`restart_reason` が `null`'
+      - Webhook の Mock が要求を受けていない
+    test: test_normal_when_background_waiting_after_response
 refs:
   - IF-531-2#
   - IF-531-3#

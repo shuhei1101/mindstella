@@ -3916,6 +3916,18 @@ files:
   tags:
   - tool:orval
   - topic:api
+- path: src/shared/api/generated/model/sessionBackgroundTask.ts
+  name: API の生成した型 sessionBackgroundTask
+  description: orval が OpenAPI の定義から生成した `sessionBackgroundTask`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionCron.ts
+  name: API の生成した型 sessionCron
+  description: orval が OpenAPI の定義から生成した `sessionCron`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
 - path: src/shared/api/generated/model/sessionRestartReply.ts
   name: API の生成した型 sessionRestartReply
   description: orval が OpenAPI の定義から生成した `sessionRestartReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。

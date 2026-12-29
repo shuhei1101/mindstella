@@ -35,7 +35,39 @@ components:
         condition: '`closed` で「開き直す」を押す'
         mock: '`onReopen`'
         expected: '`onReopen` が 1 回呼ばれる'
+      - name: test_session_status_banner_when_waiting
+        case: 正常
+        summary: 待っている作業の件数を表示し、一覧を開閉する
+        condition: '`parametrize`: `waiting` でバックグラウンドタスク 2 件・予約 1 件 / `nextAt` が `null` の予約 1 件 / 0 件。開閉のボタンを 2 回押す'
+        mock: なし
+        expected: '`status` で「バックグラウンド待ち 3 件」。1 回目で名前・開始時刻・実行予定が並び、`aria-expanded` が真、2 回目で一覧が閉じる / 「予約 {周期の指定}」 / 何も描かない'
+      - name: test_session_status_banner_when_items_changed
+        case: 正常
+        summary: 一覧の開閉を維持する条件
+        condition: '一覧を開いた後に差し替える。`parametrize`: `waiting` のまま `items` を変える / `running` を挟んで `waiting` に戻す'
+        mock: なし
+        expected: 開いたまま / 閉じている
+      - name: test_session_status_banner_when_name_has_markdown
+        case: 正常
+        summary: 作業の名前を文字のまま表示する
+        condition: 名前が `**強調** <b>x</b>`
+        mock: なし
+        expected: 同じ文字列を表示し、`strong`・`b` の要素が無い
+      - name: test_session_status_banner_when_unknown
+        case: 正常
+        summary: 状態を確認できないことを表示する
+        condition: '`unknown`'
+        mock: なし
+        expected: '`status` で「セッションの状態を確認できません」と本文'
 notes:
   単体テスト: 同じフォルダの `session-status-banner.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   狭い幅の折りたたみ: バーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『MindStellaのセッションの状態のバー』）
+  公開する型: '`SessionStatus`（`kind` で分ける判別共用体）と `WaitingItem`（`kind` が `task`・`cron` の判別共用体）を公開し、`use-session-status` が使用する。項目は部品設計の `status` のとおり'
+  待っている作業のアイコン: '`shared/components/icon.tsx` の名前の一覧に、lucide の `Hourglass` を `waiting` で持つ'
 visibility: internal
+data_models:
+  - name: WaitingItem
+    title: 待っている作業
+    container: frontend/src/shared/components/session-status-banner.tsx
+    usecase: MindStella のセッションを再起動する
+    summary: バーの一覧に表示する作業 1 件。`kind` が `task`・`cron` の判別共用体で、項目は部品設計『MindStellaのセッションの状態のバー』の `status.items[]` のとおり

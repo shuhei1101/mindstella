@@ -2,18 +2,17 @@ id: CMP-733-1
 title: MindStellaのセッションの状態のバー
 implementation: frontend/src/shared/components/session-status-banner.tsx#SessionStatusBanner
 story: Shared/SessionStatusBanner
-status: planned
 lead: トップバーの下に、MindStella のセッションの再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無い警告・ワークスペースのクローズと開き直しのボタンを出すバー。自動では閉じない。
 test_file: tests/integration/storybook_react/test_session_status_banner_stories.py
 args:
   - name: status
     type: object
     required: true
-    description: 出す状態。`kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告、`closed`：ワークスペースのクローズ）。使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
+    description: 出す状態。`kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告、`closed`：ワークスペースのクローズ、`waiting`：バックグラウンド待ち、`unknown`：応答が止まった理由を特定できない）。使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
   - name: status.kind
     type: enum
     required: true
-    choices: running・restarting・failed・launch_record_missing・closed
+    choices: running・restarting・failed・launch_record_missing・closed・waiting・unknown
     description: 状態の種類
   - name: status.waiting
     type: integer
@@ -44,6 +43,39 @@ args:
     enabled_when: '`kind` が `closed` のとき'
     default: なし（失敗していない）
     description: 前回の開き直しに失敗した理由（応答の `detail`）。あるときは見出しを「開き直せませんでした」にし、理由と「ワークスペースはクローズしたままです。」を折り返して全文を出す
+  - name: status.items
+    type: array
+    required: false
+    enabled_when: '`kind` が `waiting` の場合'
+    description: 待っている作業。渡された並びのまま、開いた一覧に全件を出す。空の並びなら、バーを出さない
+  - name: status.items[].kind
+    type: enum
+    required: true
+    choices: task・cron
+    description: 作業の種類（`task`：動作中のバックグラウンドタスク、`cron`：予約）
+  - name: status.items[].id
+    type: string
+    required: true
+    description: 作業の ID。画面には出さない
+  - name: status.items[].name
+    type: string
+    required: true
+    description: 作業の名前。予約は、予約したプロンプト。Markdown として描画せず、文字のまま出す。切れ目の無い文字も折り返して全文を出す
+  - name: status.items[].startedAt
+    type: string
+    required: false
+    enabled_when: '`items[].kind` が `task` の場合'
+    description: 開始時刻（UTC のタイムゾーン付き ISO 8601）。JST の「{月/日 時:分} 開始」で出す
+  - name: status.items[].nextAt
+    type: string
+    required: false
+    enabled_when: '`items[].kind` が `cron` の場合'
+    description: 次の実行予定（UTC のタイムゾーン付き ISO 8601）か `null`。JST の「{月/日 時:分} 実行予定」で出す
+  - name: status.items[].schedule
+    type: string
+    required: false
+    enabled_when: '`items[].kind` が `cron` の場合'
+    description: 予約の周期の指定。`nextAt` が `null` の場合に「予約 {schedule}」で出す
 events:
   - name: 再起動
     when: 「再起動」を押したとき
@@ -100,12 +132,52 @@ states:
     viewport: mobile
     notes:
       見せ方: Storybook の画面幅を 390px にして見せる
+  - name: Waiting
+    description: バックグラウンド待ち。砂時計のマーカーと見出し「バックグラウンド待ち 3 件」、右に開閉のボタン。一覧は閉じて始める
+  - name: WaitingExpanded
+    description: 一覧を開いた。バックグラウンドタスクは名前と開始時刻、予約は名前と次の実行予定を 1 行ずつ出す。幅が `sm` 未満では、時刻を名前の下に出す
+    notes:
+      見せ方: ストーリーの play で開閉のボタンを押す
+  - name: WaitingCronOnly
+    description: 次の実行予定が無い予約のみ。時刻の代わりに「予約 {周期の指定}」を出す
+    notes:
+      見せ方: ストーリーの play で開閉のボタンを押す
+  - name: WaitingLongText
+    description: 名前が 1000 文字。折り返して全文を出し、時刻を押し出さず、一覧の中で縦にスクロールする
+    notes:
+      見せ方: ストーリーの play で開閉のボタンを押す
+  - name: WaitingMany
+    description: 500 件。一覧の高さを 288px に保ち、一覧の中で縦にスクロールする
+    notes:
+      見せ方: ストーリーの play で開閉のボタンを押す
+  - name: WaitingOverLimit
+    description: 501 件。500 件と同じ高さで、省略せずに全件を一覧の中でスクロールして出す
+    notes:
+      見せ方: ストーリーの play で開閉のボタンを押す
+  - name: WaitingEmpty
+    description: 待っている作業が 0 件。何も出さない
+    screenshot: false
+  - name: Unknown
+    description: 応答が止まった理由を特定できない。警告のマーカー、見出し「セッションの状態を確認できません」、本文「応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。」
+  - name: WaitingNarrow
+    description: 幅 390px で一覧を開いた。時刻を名前の下に出し、開閉のボタンを右に残す
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
+  - name: UnknownNarrow
+    description: 幅 390px で状態を確認できない。見出しと本文を 1 行に折りたたみ、開閉のボタンを右に残す
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
 accessibility:
   rules:
     - 再起動の途中は `role="status"`、失敗と警告は `role="alert"` を付け、出たときに読み上げる
     - マーカー（警告のアイコン・回るマーカー）に加えて見出しと本文の文言で伝え、色だけに頼らない
     - 閉じるボタンの読み上げ名を「警告を閉じる」にする
     - クローズは `role="status"`、開き直しの失敗は `role="alert"` を付ける
+    - 待っている作業の見出しと、状態を確認できないことは `role="status"` を付け、一覧は読み上げの通知に含めない
+    - 待っている作業の開閉のボタンは、読み上げ名を「待っている作業を表示」、開いている間は「待っている作業を折りたたむ」にし、`aria-expanded` と `aria-controls` で一覧の開閉を伝える
+    - 待っている作業の一覧は `role="region"` と読み上げ名「待っている作業」を付け、フォーカスを受けて矢印キーでスクロールできるようにする
 refs:
   - to: CMP-489-20
     type: references
@@ -127,4 +199,15 @@ uses:
   - component: CMP-775-1#
     how: 見出しと本文
   - component: CMP-1001-1#
-    how: 警告の × のボタンに `data-tooltip` を付ける
+    how: 警告の × のボタンと、待っている作業の開閉のボタンに `data-tooltip` を付ける
+notes:
+  待っている作業の一覧の開閉: '`kind` が `waiting` の間は、`items` が変わっても開閉を維持する。別の状態に変わると閉じた状態に戻る。保存はしない'
+  待っている作業の件数: 上限を設けず、全件を描画する。500 件を超えても一覧の高さは変わらないため、本文を押し下げる高さは一定になる
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 待っている作業の件数と一覧（`kind` の `waiting`） | 待っている・状態・通知・バー・帯・banner・waiting | この部品、重なった ID の通知、音声入力の知らせの帯 | この部品を広げて `kind` を追加する。セッションの状態を表示する役割と表示場所が同じである。ほかの 2 つはセッションの状態と関係しない |
+    | 一覧の開閉 | 開閉・折りたたみ・fold・`aria-expanded` | 『通知のバーの本文の折りたたみ』『本文の折りたたみ』 | この部品の中に新規作成する。候補は文の行数を減らす部品で、件数の見出しを残して一覧を隠す動作を持たない |
+    | 状態を確認できない表示（`kind` の `unknown`） | 状態・警告・alert・unknown | この部品の失敗と警告の表示 | 既存の見出しと本文の構成を使用し、`kind` を追加する |
+    | 砂時計のアイコン `waiting` | 待つ・時計・砂時計・waiting・clock | `Icon` の名前の一覧に、待機を表すアイコンが無い。`spin` は処理中、`pause` は一時停止を表す | 既存の `Icon` を広げ、lucide の `hourglass` を `waiting` で追加する |
+    | 時刻の書式 | 時刻・日時・JST・format | `formatJst` | 既存を使用する |

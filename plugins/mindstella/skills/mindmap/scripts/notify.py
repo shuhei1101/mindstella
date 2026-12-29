@@ -48,17 +48,32 @@ STOP_REASON_TEXTS: dict[StopReason, str] = {
 STOPPED_TEXT = "停止しました"
 
 # MindStella のセッションを動かせない理由
-BlockedReason = Literal["draft", "dialog", "input_failed", "not_taken"]
+BlockedReason = Literal["draft", "dialog", "input_failed", "reply_missing", "response_failed"]
 
 # 動かせないことの本文の 1 行目の名前の後ろの文言
 BLOCKED_TEXT = "送信したコメントを処理できません"
 
-# 動かせない理由ごとの本文の括弧の中の文言
+# 動かせない理由ごとの本文の括弧の中の文言（response_failed は、下の表に無い種類のエラーに使用する）
 BLOCKED_REASON_TEXTS: dict[BlockedReason, str] = {
     "draft": "入力欄に書きかけの文がある",
     "dialog": "入力できない画面が開いている",
     "input_failed": "端末へ入力できない",
-    "not_taken": "入力してもコメントを取り込まない",
+    "reply_missing": "コメントを取り込まずに応答を終えた",
+    "response_failed": "API のエラーで応答が停止した: {error}",
+}
+
+# StopFailure のフックの error ごとの、本文の括弧の中の文言
+RESPONSE_ERROR_TEXTS = {
+    "rate_limit": "利用上限に達した",
+    "authentication_failed": "認証に失敗した",
+    "cloud_credential_error": "認証に失敗した",
+    "oauth_org_not_allowed": "アカウントを使用できない",
+    "account_on_hold": "アカウントを使用できない",
+    "billing_error": "支払い情報に問題がある",
+    "invalid_request": "API が要求を拒否した",
+    "model_not_found": "モデルを使用できない",
+    "server_error": "API のサーバーでエラーが発生した",
+    "max_output_tokens": "出力の上限に達した",
 }
 
 # 失敗した配信のフックの種類
@@ -132,9 +147,15 @@ def build_stopped_content(name: str, reason: StopReason, url: str | None) -> str
     return _fit_content(name, f": {STOPPED_TEXT}（{STOP_REASON_TEXTS[reason]}）", url)
 
 
-def build_blocked_content(name: str, reason: BlockedReason, url: str | None) -> str:
+def build_blocked_content(
+    name: str, reason: BlockedReason, url: str | None, *, error: str | None = None
+) -> str:
     """`{名前}: 送信したコメントを処理できません（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
-    return _fit_content(name, f": {BLOCKED_TEXT}（{BLOCKED_REASON_TEXTS[reason]}）", url)
+    text = BLOCKED_REASON_TEXTS[reason]
+    # 応答の失敗: エラーの種類ごとの文言にし、知らない種類は値を入れる
+    if reason == "response_failed":
+        text = RESPONSE_ERROR_TEXTS.get(error or "", text.format(error=error))
+    return _fit_content(name, f": {BLOCKED_TEXT}（{text}）", url)
 
 
 def build_hook_failed_content(
@@ -252,6 +273,7 @@ def notify_blocked(
     reason: BlockedReason,
     describe: Callable[[], tuple[str, str | None] | None],
     *,
+    error: str | None = None,
     environ: Mapping[str, str] = os.environ,
     send: Callable[[str, str], bool] = send_webhook,
 ) -> threading.Thread | None:
@@ -263,7 +285,10 @@ def notify_blocked(
         return None
     logger.info("動かせないことを通知する: %s（%s）", workspace_id, reason)
     return _start_send(
-        url, describe, lambda name, page_url: build_blocked_content(name, reason, page_url), send
+        url,
+        describe,
+        lambda name, page_url: build_blocked_content(name, reason, page_url, error=error),
+        send,
     )
 
 

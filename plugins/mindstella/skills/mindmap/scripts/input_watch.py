@@ -1,6 +1,6 @@
-"""取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、通知を入力し直す。
+"""取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、届いていない通知を入力し直す。
 
-入力し直しても動かせなければ、理由ごとに 1 回だけ利用者へ通知する。
+届いた通知は入力し直さず、応答の記録から止まった理由を特定する。動かせなければ、理由ごとに 1 回だけ利用者へ通知する。
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import claude_screen
 import input_records
 import notify
 import project_index
+import response_records
 import sessions
 import state
 from store import is_dict
@@ -26,8 +27,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from claude_screen import PaneScreen
-    from input_records import InputRecord, Send
+    from input_records import InputRecord, NotificationReason, Send
     from notify import BlockedReason
+    from response_records import LastEnd, ResponseRecord
     from server_context import ResidentContext
     from state import SessionState
 
@@ -38,9 +40,6 @@ INPUT_WATCH_INTERVAL_SEC = 30.0
 
 # 見回る間隔を上書きする環境変数
 _INPUT_WATCH_INTERVAL_ENV = "MINDSTELLA_INPUT_WATCH_INTERVAL"
-
-# 届いても取り込まれない通知を入力する回数（最初の入力を含む）
-NOT_TAKEN_MAX_COUNT = 3
 
 # 画面が原因で入力できない理由
 _SCREEN_REASONS: tuple[BlockedReason, ...] = ("dialog", "draft")
@@ -100,6 +99,10 @@ class InputWatcher:
         if not check.alive:
             return
         ctx.input_targets.resolve_prompt_id(folder)
+        entered = input_records.read_input_record(ctx.state_root, workspace_id, current)
+        # 通知が届き、画面も参照できる: 応答の段階と終わり方によらず、入力できない状態は解消している
+        if entered is not None and entered.last_input.delivered and check.screen is not None:
+            self._clear(workspace_id, current, "input_failed")
         if check.phase != "idle":
             self._watch_responding(workspace_id, current, check.screen)
             return
@@ -118,19 +121,52 @@ class InputWatcher:
         # 利用者が通知の応答を割り込みで止めた: 新規の送信が届くまで何もしない
         if input_records.is_interrupted(record):
             return
-        if record.not_taken_count >= NOT_TAKEN_MAX_COUNT:
-            self._report(workspace_id, current, "not_taken")
+        delivered = record.last_input.delivered
+        # 出来事の受信は、時刻・応答の記録の順に書き込まれる。逆の順に参照し、書き換えた後の記録を古い時刻で判定しない
+        response = (
+            response_records.read_response_record(self._ctx.state_root, workspace_id, current)
+            if delivered
+            else None
+        )
+        is_stalled = self._is_stalled(current)
+        end = None if response is None else response.last_end
+        if end is not None and end.type == "stop_failure":
+            if is_stalled:
+                self._report(workspace_id, current, "response_failed", error=end.error)
             return
-        now = self._clock()
-        since = self._stalled_since.setdefault(current.session, now)
         if screen is None:
             self._report(workspace_id, current, "input_failed")
             return
-        if self._is_blocked(workspace_id, current, claude_input.classify_input(screen, record)):
-            return
-        if now - since < self._ctx.input_targets.responses.stall_timeout:
-            return
-        self._enter_again(workspace_id, folder, current, record)
+        box = claude_input.classify_input(screen, record)
+        self._clear_screens(workspace_id, current, box)
+        if box == "dialog":
+            self._report(workspace_id, current, "dialog")
+        # 届いた通知: 入力しないため、書きかけの文があっても通知しない
+        elif delivered:
+            if is_stalled:
+                self._report_ended(workspace_id, current, response, end)
+        elif box == "draft":
+            self._report(workspace_id, current, "draft")
+        elif is_stalled:
+            self._enter_again(workspace_id, folder, current, record)
+
+    def _is_stalled(self, current: SessionState) -> bool:
+        """動いていない時間が、判定するまでの時間に達したかを返却する。見回りの間に始まって終わった応答からも測定し直す。"""
+        responses = self._ctx.input_targets.responses
+        now = self._clock()
+        since = self._stalled_since.setdefault(current.session, now)
+        event_at = responses.last_event_at(current.session)
+        started = since if event_at is None else max(since, event_at)
+        return now - started >= responses.stall_timeout
+
+    def _report_ended(
+        self, workspace_id: str, current: SessionState, response: ResponseRecord | None, end: LastEnd | None
+    ) -> None:
+        """届いた通知の応答が終わった理由を、応答の記録から特定して通知する。待っている作業があるか、利用者が止めていれば何もしない。"""
+        if end is None:
+            self._report(workspace_id, current, "unidentified")
+        elif end.type == "stop" and not response_records.is_waiting(response):
+            self._report(workspace_id, current, "reply_missing")
 
     def _is_target(self, workspace_id: str, folder: Path, current: SessionState) -> bool:
         """起動中で、止める予定が無く、記録を参照できる MindStella のセッションかを返却する。"""
@@ -149,8 +185,10 @@ class InputWatcher:
         # 画面を参照できない: 状態が続いているかを判定できない
         if screen is None:
             return
-        shown = claude_screen.input_box(screen) is not None
-        self._is_blocked(workspace_id, current, "empty" if shown else "dialog")
+        box: claude_screen.BoxState = "dialog" if claude_screen.input_box(screen) is None else "empty"
+        self._clear_screens(workspace_id, current, box)
+        if box == "dialog":
+            self._report(workspace_id, current, "dialog")
 
     def _current_record(
         self, workspace_id: str, current: SessionState, sends: tuple[Send, ...]
@@ -170,41 +208,18 @@ class InputWatcher:
         # change は必ず値を返却する
         return updated or input_records.reset_for_sends(record, current, sends)
 
-    def _is_blocked(
+    def _clear_screens(
         self, workspace_id: str, current: SessionState, box: claude_screen.BoxState
-    ) -> bool:
-        """画面が原因で入力できないかを返却する。続いていれば通知し、解消した理由は記録から取り除く。"""
+    ) -> None:
+        """画面が原因で入力できない理由のうち、今の画面に該当しないものを、解消したことにする。"""
         for reason in _SCREEN_REASONS:
             if reason != box:
                 self._clear(workspace_id, current, reason)
-        if box in ("dialog", "draft"):
-            self._report(workspace_id, current, box)
-            return True
-        return False
 
     def _enter_again(
         self, workspace_id: str, folder: Path, current: SessionState, record: InputRecord
     ) -> None:
         """通知を入力し直し、結果に合わせて時刻と通知を更新する。"""
-        # 前の通知は届いたのに、取り込まれなかった: 1 回の入力を 1 回だけ数える
-        if record.last_input.delivered:
-            judged = record
-            record = replace(
-                judged,
-                not_taken_count=judged.not_taken_count + 1,
-                last_input=replace(judged.last_input, delivered=False),
-            )
-            counted = record
-            # 判定した後に別の入力が行われていれば書き換えない（retry が見送る）
-            input_records.update_input_record(
-                self._ctx.state_root,
-                workspace_id,
-                current,
-                lambda latest: counted if latest == judged else latest,
-            )
-            if record.not_taken_count >= NOT_TAKEN_MAX_COUNT:
-                self._report(workspace_id, current, "not_taken")
-                return
         outcome = self._ctx.input_targets.retry(folder, record)
         logger.info(
             "mindstella.input_watch.retried", extra={"workspace_id": workspace_id, "outcome": outcome}
@@ -230,13 +245,23 @@ class InputWatcher:
             case _:
                 assert_never(outcome)
 
-    def _report(self, workspace_id: str, current: SessionState, reason: BlockedReason) -> None:
-        """動かせない状態が続いていて、まだ通知していなければ、記録してから利用者へ通知する。"""
-        now = self._clock()
-        since = self._blocked_since.setdefault((current.session, reason), now)
-        # 回数で判定する not_taken は待たない
-        if reason != "not_taken" and now - since < self._ctx.input_targets.responses.stall_timeout:
-            return
+    def _report(
+        self,
+        workspace_id: str,
+        current: SessionState,
+        reason: NotificationReason,
+        *,
+        error: str | None = None,
+    ) -> None:
+        """動かせない状態が続いていて、まだ通知していなければ、記録してから利用者へ通知する。
+
+        応答の記録から特定した理由は、呼ぶ側が動いていない時間を判定しているため待たない。
+        """
+        if reason in ("dialog", "draft", "input_failed"):
+            now = self._clock()
+            since = self._blocked_since.setdefault((current.session, reason), now)
+            if now - since < self._ctx.input_targets.responses.stall_timeout:
+                return
         root = self._ctx.state_root
         record = input_records.read_input_record(root, workspace_id, current)
         if record is not None and reason in record.notified:
@@ -251,8 +276,14 @@ class InputWatcher:
         logger.warning(
             "mindstella.input_watch.blocked", extra={"workspace_id": workspace_id, "reason": reason}
         )
+        # 止まった理由を特定できない: 誤った通知を避けるため、画面の表示と記録だけにする
+        if reason == "unidentified":
+            return
         notify.notify_blocked(
-            workspace_id, reason, lambda: sessions.describe_workspace(self._ctx, workspace_id)
+            workspace_id,
+            reason,
+            lambda: sessions.describe_workspace(self._ctx, workspace_id),
+            error=error,
         )
 
     def _clear(self, workspace_id: str, current: SessionState, reason: BlockedReason) -> None:

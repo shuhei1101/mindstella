@@ -484,6 +484,10 @@ items:
     summary: サーバー / ClaudeCodeへの入力 / response_state.py
   - page: MOD-1086-3.py.yaml
     summary: サーバー / セッションの管理 / input_watch.py
+  - page: MOD-1114-1.py.yaml
+    summary: サーバー / セッションの管理 / response_records.py
+  - page: MOD-1114-2.py.yaml
+    summary: サーバー / セッションの管理 / stop_guard.py
   - page: MOD-937-1.py.yaml
     summary: サーバー / 配信 / preview_hooks.py
   - page: MOD-587-1.py.yaml

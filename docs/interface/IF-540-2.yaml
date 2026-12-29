@@ -20,15 +20,15 @@ constraints:
   - item: 起動したとき
     constraint: 常駐サーバーがワークスペースの配信を始めたとき、`snapshot/` と今の中身を比べる。違いは止まっていた間の外部の変更として記録する。`snapshot/` が無ければ、比べずに今の中身で作る。配信を始める前に『記録の形式の移行』が手順を当てたときも、比べずに今の中身で再作成する（移し替えの書き換えを変更として記録しない）
   - item: 書き込み元の判別方法
-    constraint: '次の順に見分ける。(1) 常駐サーバーが自分で書いた（MindStella の MCP のツール・画面の保存・設定の更新）: 書いた処理が前回の中身を置き換えるため、違いが出ず記録しない。(2) Git の操作: 前回の中身を置き換えるだけで記録しない（「Git の操作の見分け方」）。(3) そのワークスペースの MindStella のセッションが応答の途中で、ペインとプロセスがある: 編集した人を `ai` にし、まだまとめていない変更に入れる。(4) それ以外: 編集した人を `external` にし、外部の変更とする'
+    constraint: '次の順に見分ける。(1) 常駐サーバーが自分で書いた（MindStella の MCP のツール・画面の保存・設定の更新）: 書いた処理が前回の中身を置き換えるため、違いが出ず記録しない。(2) Git の操作: 前回の中身を置き換えるだけで記録しない（「Git の操作の見分け方」）。(3) そのワークスペースの MindStella のセッションが応答の途中か、`response.json` の `background_tasks` が 1 件以上で、ペインとプロセスがある: 編集した人を `ai` にし、まだまとめていない変更に入れる。(4) それ以外: 編集した人を `external` にし、外部の変更とする'
   - item: Git の操作の見分け方
     constraint: ワークスペースのフォルダが Git の作業ツリーのとき、前回の中身を置き換えた時点の `git rev-parse HEAD` とシンボリック参照（`git symbolic-ref -q HEAD`）を持つ。書き換えを見つけたときにどちらかが変わっている、または `.git/MERGE_HEAD`・`.git/index.lock` があれば Git の操作とする。Git の作業ツリーでなければ、この見分けをしない
     notes: '`git checkout -- {ファイル}` のように HEAD を動かさない書き戻しは、外部の変更として記録する'
   - item: ペインとプロセスの確認方法
     constraint: 状態の `session.json` の `pane` を `tmux display-message -p -t {pane} '#{pane_pid}'` で参照して終了コード 0 で、出力が数字であり、`pid` のプロセスがあって起動時刻が `pid_started_at` と同じとき、ペインとプロセスがあるとする（『セッションの値の注入』の起動時刻の求め方）
   - item: 応答の途中の書き込みの帰属
-    constraint: MindStella のセッションの応答の途中に別のセッションが書き込んだ変更も、そのセッションの変更（`ai`）として記録する
-    notes: 書き込みのファイルからは書いたセッションを見分けられないため、応答の途中の変更を全てそのセッションに帰属させる
+    constraint: MindStella のセッションの応答の途中か、バックグラウンドタスクの動作中に、別のセッションが書き込んだ変更も、そのセッションの変更（`ai`）として記録する
+    notes: 書き込みのファイルからは書いたセッションを見分けられないため、応答の途中とバックグラウンドタスクの動作中の変更を全てそのセッションに帰属させる。予約のみを待つ間は、書き込む作業が動作していないため、外部の変更にする
   - item: 項目の比べ方
     constraint: 種類ごとの YAML の `items` を `id` で突き合わせる。前回に無い ID は追加、今に無い ID は削除、両方にあってキーか本文の中身が違えば変更とする。本文は項目の `body` が指す直下の `docs/` のファイルの中身で比べる
   - item: 追加の記録
@@ -718,6 +718,36 @@ flows:
       - テストの HTTP のサーバーが本文を返却する前に、`history.yaml` の D-1 の変更履歴に、`by` が `external` の 1 回分がある
       - 『記録の取得』のステータスが 200
     test: test_normal_when_external_doc_slow
+  - name: 正常系（バックグラウンド待ちの間の書き込み）
+    summary: 応答の途中でなくても、バックグラウンドタスクの動作中の書き込みはセッションの変更にし、予約のみを待つ間は外部の変更にする
+    setup:
+      - name: Mock
+        description: 正常系（応答の途中の書き込み）と同じ。自動で commit するまでの時間は 1 秒に縮める
+      - name: make_workspace
+        description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+      - name: MindStella のセッション
+        description: '`responding: false` で、ペインとプロセスがある `session.json` と、`response.json`'
+        notes: '`parametrize`: `background_tasks` が 1 件 / `background_tasks` が空で `session_crons` が 1 件 / `background_tasks` が 1 件で、`session` が `session.json` と違う'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: D-1 の回答を修正する
+        IF-->>WS: decisions.yaml を読み込む
+        IF->>IF: 応答の途中でなく、バックグラウンドタスクの有無を確認する
+        IF->>WS: history.yaml の D-1 に変更履歴を記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`background_tasks` が 1 件の場合は、D-1 の変更履歴の `by` が `ai` で、`changes.yaml` の `pending.by` が `ai` のまま、自動で commit するまでの時間を過ぎてもまとまりが増えない'
+      - ほかの 2 つの場合は、D-1 の変更履歴の `by` が `external` で、外部の変更のまとまりに属する
+    test: test_normal_when_background_waiting
 refs:
   - ER-489-1#
   - ER-531-1#
