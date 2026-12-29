@@ -84,6 +84,14 @@ er:
           comment: '参照: ワークスペースの ID の一覧.ids'
         - type: string
           name: session
+    - name: 応答の終わりとバックグラウンド待ち
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
+        - type: string
+          name: session
   relations:
     - from: ワークスペースの ID の一覧
       to: MindStella のセッション
@@ -155,6 +163,13 @@ er:
       from_cardinality: '1'
       to_cardinality: 0..1
       label: 見回りのやり直しと通知の記録
+    - from: ワークスペースの ID の一覧
+      to: 応答の終わりとバックグラウンド待ち
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..1
+      label: 最後の応答の終わりと待っている作業
 tables:
   - name: workspaces.yaml
     title: ワークスペースの ID の一覧
@@ -473,7 +488,7 @@ tables:
   - name: workspaces/{ID}/input-watch.json
     title: 取り込んでいない送信の入力の状況
     datastore: JSON
-    summary: 取り込んでいない送信の通知を MindStella のセッションへ入力した結果と、動かせないことを通知した記録。見回りが、入力をやり直すかと、通知を重ねて送信しないかの判定に使用する。取り込んでいない送信そのものは、ワークスペースの記録から判定するため持たない
+    summary: 取り込んでいない送信の通知を MindStella のセッションへ入力した結果と、動かせないことの通知・表示の記録。見回りが、入力をやり直すかと、通知を重ねて送信しないかの判定に使用する。取り込んでいない送信そのものは、ワークスペースの記録から判定するため持たない
     scale: ワークスペースごとに 0〜1 件
     deletion: 取り込んでいない送信が無くなった時点で削除する
     access: キー（ワークスペースの ID）
@@ -491,7 +506,7 @@ tables:
       - name: last_input.claude_session_id
         title: 入力した会話
         type: string | null
-        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input` のほかの値・`last_interrupt`・`not_taken.count`・`notifications` は維持する
+        description: 入力した時点の Claude Code の `session_id`。`session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input` のほかの値・`last_interrupt`・`notifications` は維持する
       - name: last_input.sends
         title: 入力した時点の取り込んでいない送信
         type: array
@@ -520,7 +535,7 @@ tables:
         title: 通知が届いたか
         type: boolean
         not_null: true
-        description: 入力した通知が会話の記録に入ったか、確定した後に UserPromptSubmit が届いたか。取り込まれなかった 1 回として数えた時点で偽に戻す。偽の間は、上限なしで入力をやり直す。ただし、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ場合（通知の応答を利用者が割り込みで止めた）と、`not_taken.count` が上限の回数に達した場合は、この値より先に判定し、やり直さない
+        description: 入力した通知が会話の記録に入ったか、確定した後に UserPromptSubmit が届いたか。バックグラウンドタスクの完了と予約の実行による UserPromptSubmit は数えない。偽の間は、上限なしで入力をやり直す。真の間は、取り込まれていなくてもやり直さない。ただし、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ場合（通知の応答を利用者が割り込みで止めた）は、この値より先に判定し、やり直さない
       - name: last_input.newlines
         title: 入力した通知の改行の数
         type: number
@@ -540,35 +555,114 @@ tables:
         type: string
         not_null: true
         description: Interrupt のフックの `prompt_id`。`last_input.prompt_id` と同じなら、通知の応答を利用者が止めたとし、新規の送信が届くまで、入力のやり直しと通知をしない。違う場合は、別の応答を止めたものとする
-      - name: not_taken
-        title: 取り込まれなかった入力
-        type: object
-        not_null: true
-        description: 通知が届いても、取り込んでいない送信が残った入力の記録
-      - name: not_taken.count
-        title: 取り込まれなかった回数
-        type: number
-        not_null: true
-        description: 通知が届いて応答が終わっても、取り込まれなかった回数。0 に戻すのは、新しい送信が届いた場合のみ（取り込んでいない送信が無くなった場合は、ファイルごと削除する）
-        example: '1'
       - name: notifications
-        title: 動かせないことの通知
+        title: 動かせないことの通知・表示
         type: array
         not_null: true
-        description: 送信済みの通知。理由ごとに 1 件まで。`not_taken` は新しい送信が届いたら、ほかの理由はその状態が解消したら取り除く
+        description: 送信済みの通知と、プレビューの表示。理由ごとに 1 件まで。`unidentified` は Discord へ送信せず、常駐サーバーのログへの記録とプレビューの表示のみを行う。`reply_missing`・`response_failed` は新しい送信が届いたら、`unidentified` は新しい送信が届くか応答が始まったら、ほかの理由はその状態が解消したら取り除く。前のバージョンが記録した `not_taken` は、読み込む際に無視する
         example: '[{"reason": "dialog"}]'
       - name: notifications[].reason
         title: 動かせない理由
         type: string
         not_null: true
-        description: 通知した理由
-        enum_values: "'draft'（入力欄に書きかけの文がある） / 'dialog'（入力できない画面が開いている） / 'input_failed'（端末へ入力できない） / 'not_taken'（入力してもコメントを取り込まない）"
+        description: 通知か表示をした理由
+        enum_values: "'draft'（入力欄に書きかけの文がある） / 'dialog'（入力できない画面が開いている） / 'input_failed'（端末へ入力できない） / 'reply_missing'（コメントを取り込まずに応答を終えた） / 'response_failed'（API のエラーで応答が止まった） / 'unidentified'（止まった理由を特定できない）"
     introduced:
       pr: 1086
     notes:
       session.json に含めない理由: '`session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる'
       経過時間を持たない理由: 端末の時計は巻き戻ることがあるため、経過時間は常駐サーバーの中で測定する。常駐サーバーが再起動した場合は、測定し直す
+  - name: workspaces/{ID}/response.json
+    title: 応答の終わりとバックグラウンド待ち
+    datastore: JSON
+    summary: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業。見回りが止まった理由を特定する場合と、プレビューの表示・資料の自動の完成・書き込んだ元の判定・利用枠による再起動でバックグラウンド待ちかを判定する場合に使用する
+    scale: ワークスペースごとに 0〜1 件
+    deletion: Claude Code の起動（SessionStart の `source` が `startup`・`resume`）と終了（SessionEnd の `reason` が `clear`・`resume` 以外）、落ちたことの検知で削除する。`/clear`・圧縮では維持する
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: session
+        title: MindStella のセッションの ID
+        type: string
+        not_null: true
+        description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+        example: S-3f2a9c1e8b7d
+      - name: last_end
+        title: 最後の応答の終わり
+        type: object | null
+        description: 応答の終了・失敗・割り込みのうち、最後に届いた 1 件。応答が始まったら `null` に戻す。応答の終了を止めた場合は、応答が続くため記録しない。応答の途中でなく `null` の場合は、終わり方を特定できないものとして扱う
+      - name: last_end.type
+        title: 終わり方
+        type: string
+        not_null: true
+        description: 届いたフックの種類。種類ごとの値は、種類の名前のキーに入れる。Stop の入力に `background_tasks` か `session_crons` の項目が無い場合は、バックグラウンド待ちかを判定できないため、`last_end` を `null`、`background_tasks` と `session_crons` を空にする
+        enum_values: "'stop'（応答の終了） / 'stop_failure'（API のエラーによる失敗） / 'interrupt'（利用者の割り込み）"
+      - name: last_end.stop_failure.error
+        title: エラーの種類
+        type: string
+        description: '`type` が `stop_failure` の場合に持つ。StopFailure のフックの `error`。通知の理由の文言を選ぶために使用し、文言の無い種類もそのまま保存する'
+        example: authentication_failed
+      - name: background_tasks
+        title: 動作中のバックグラウンドタスク
+        type: array
+        not_null: true
+        description: Stop のたびに、フックの入力の `background_tasks` で全体を置き換える。応答の始まりが完了の通知の場合は、完了した作業のみを取り除く。StopFailure と Interrupt では変更しない。無い場合は `[]`
+      - name: background_tasks[].id
+        title: 作業の ID
+        type: string
+        not_null: true
+        description: Claude Code が付ける作業の `id`。完了の通知の作業の ID と照合する
+      - name: background_tasks[].name
+        title: 作業の名前
+        type: string
+        not_null: true
+        description: '`description` の値。空の場合は、種類ごとの値（`command`・`agent_type`・`name`・`server` と `tool`）のうち最初にある値、どれも無い場合は `type` の値'
+        example: 設計書の影響範囲を調べる
+      - name: background_tasks[].started_at
+        title: 開始時刻
+        type: string
+        not_null: true
+        description: 常駐サーバーが、この `id` を最初に受信した日時。UTC のタイムゾーン付き ISO 8601。置き換える前に同じ `id` があれば、その値を引き継ぐ。フックの入力に開始時刻が無いため、実際の開始より、その応答の終了までの時間だけ遅くなる
+        example: '2026-12-29T11:14:00+00:00'
+      - name: session_crons
+        title: 予約
+        type: array
+        not_null: true
+        description: 実行を待っている予約。Stop のたびに、フックの入力の `session_crons` で全体を置き換える。応答の始まりが 1 回限りの予約の実行の場合は、その予約のみを取り除く。StopFailure と Interrupt では変更しない。無い場合は `[]`
+      - name: session_crons[].id
+        title: 予約の ID
+        type: string
+        not_null: true
+        description: Claude Code が付ける予約の `id`
+      - name: session_crons[].prompt
+        title: 予約したプロンプト
+        type: string
+        not_null: true
+        description: 予約の実行で入力されるプロンプト。フックの入力の値をそのまま保存する（1000 文字で省略される）
+      - name: session_crons[].schedule
+        title: 予約の周期の指定
+        type: string
+        not_null: true
+        description: cron の書式の指定。`next_at` が `null` の場合に表示する
+        example: '*/15 * * * *'
+      - name: session_crons[].recurring
+        title: 定期の予約か
+        type: boolean
+        not_null: true
+        description: 偽の場合は 1 回限りの予約で、実行された時点で取り除く
+      - name: session_crons[].next_at
+        title: 次の実行予定
+        type: string | null
+        description: フックの入力の `next_fire_at`（ミリ秒の UNIX 時刻）を、UTC のタイムゾーン付き ISO 8601 に変換した日時。項目が無い場合は `null`
+        example: '2026-12-29T11:45:00+00:00'
+    introduced:
+      pr: 1114
+    notes:
+      session.json に含めない理由: '`session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる'
+      input-watch.json に含めない理由: '`input-watch.json` は、取り込んでいない送信が無くなった時点で削除する。バックグラウンド待ちは、取り込んでいない送信が無い間も、画面の表示と書き込んだ元の判定に使用する'
+      起動で削除する理由: 会話を再開しても、動作していたシェルとモニターは再開されない。予約は復元されるが、最初の応答の終了で再び記録される（https://code.claude.com/docs/en/scheduled-tasks#limitations）
+      /clear と圧縮で維持する理由: バックグラウンドの作業は `/clear` の後も動作を続ける（Claude Code の変更履歴の記載。動作は未確認）。維持した記録が実際と異なる場合も、次の応答の終了で置き換わる
+      last_interrupt との使い分け: '`last_end` は最後の応答の終わり方で、次の応答の始まりで消える。`input-watch.json` の `last_interrupt` は、通知を処理した応答を利用者が止めたかの判定に使用し、バックグラウンドタスクの完了による応答が始まっても、次の送信が届くまで残す'
 notes:
   削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）。`reload-log.jsonl` は、追記で NFR-43 の上限を超えたら、上限に収まるまで先頭の行から削除する
-  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`input-watch.json` は、同じワークスペースの `session.json` の鍵を取って書き込む。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
+  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`input-watch.json` と `response.json` は、同じワークスペースの `session.json` の鍵を取って書き込む。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
 visibility: internal
