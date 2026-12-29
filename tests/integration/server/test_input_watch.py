@@ -56,8 +56,10 @@ QUIET_SEC = STALL_SEC + 1.5
 # 通知を受けた後に、取り込みを終えるまで応答を続ける秒数
 ANSWER_SEC = 3.0
 
-# 応答の始まりを待つ上限を確認するテストの、上限の秒数
-LONG_START_TIMEOUT_SEC = 5.0
+# 応答の始まりを待つ上限を確認するテストの、上限の秒数と、上限の前に入力をやり直さないことを確認するまでの秒数
+# （どちらも、到達を確認する上限の 10 秒と、動いていないと判定するまでの時間の合計より長くする）
+LONG_START_TIMEOUT_SEC = 20.0
+START_QUIET_SEC = 14.0
 
 # 到達を確認できないテストの、動いていないと判定するまでの秒数（到達を確認する上限の 10 秒より長くする）
 LONG_STALL_SEC = 11.0
@@ -302,10 +304,10 @@ def _nothing(_watched: _Watched) -> None:
 
 
 @pytest.mark.parametrize(
-    ("view", "begin", "end", "before"),
+    ("view", "begin", "end", "before", "quiet_sec"),
     [
-        pytest.param(PaneView(working=True), _begin_response, _end_response, 0, id="responding"),
-        pytest.param(PaneView(answer="record"), _nothing, _nothing, 1, id="start-not-received"),
+        pytest.param(PaneView(working=True), _begin_response, _end_response, 0, QUIET_SEC, id="responding"),
+        pytest.param(PaneView(answer="swallow"), _nothing, _nothing, 1, START_QUIET_SEC, id="start-not-received"),
     ],
 )
 def test_normal_when_responding(
@@ -317,6 +319,7 @@ def test_normal_when_responding(
     begin: Callable[[_Watched], None],
     end: Callable[[_Watched], None],
     before: int,
+    quiet_sec: float,
 ) -> None:
     """応答の途中と、応答の始まりを待つ間は入力しない（正常系）。"""
     # 準備
@@ -327,7 +330,7 @@ def test_normal_when_responding(
     # 実行
     write_threads(watched.folder, make_thread("TH-1"))
     wait_until(lambda: len(watched.notices()) >= before)
-    time.sleep(QUIET_SEC)
+    time.sleep(quiet_sec)
     during = watched.notices()
     end(watched)
     after = watched.wait_notices(before + 1)

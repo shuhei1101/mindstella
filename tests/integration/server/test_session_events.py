@@ -858,9 +858,13 @@ def _start_view(world: SessionWorld, view: PaneView) -> _Notified:
 
 
 def _send_comments(
-    notified: _Notified, make_comment: MakeComment, write_comments: WriteComments, *comment_ids: str
+    notified: _Notified,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    *comment_ids: str,
+    arrives: bool = True,
 ) -> None:
-    """向けた項目の無いコメントをレビュー中に溜め、まとめて送信して、通知を入力させる。"""
+    """向けた項目の無いコメントをレビュー中に溜め、まとめて送信して、通知を入力させる。arrives が偽なら、到達を確認できないことを確認する。"""
     comments = [make_comment(comment_id, body=f"{comment_id} の本文") for comment_id in comment_ids]
     for comment in comments:
         del comment["target"]
@@ -868,7 +872,7 @@ def _send_comments(
     status, body = notified.world.api(
         "POST", f"/w/{notified.claude.workspace_id}/api/comments/send", {"ids": list(comment_ids)}
     )
-    assert (status, body["entered"]) == (201, True), body
+    assert (status, body["entered"]) == (201, arrives), body
 
 
 # 1000 文字を超える予約のプロンプトと、フックの入力が持つ省略した値
@@ -903,9 +907,9 @@ def test_normal_when_started_by_background(
     remaining: list[str],
 ) -> None:
     """終了した作業と実行された予約を取り除き、入力した通知の到達に数えない（正常系）。"""
-    # 準備（通知を受けても、応答の始まりのフックを叩かない）
-    notified = _start_view(session_world, PaneView(answer="record"))
-    _send_comments(notified, make_comment, write_comments, "C-1")
+    # 準備（通知を受けても、会話の記録に書き込まず、応答の始まりのフックも叩かない）
+    notified = _start_view(session_world, PaneView(answer="swallow"))
+    _send_comments(notified, make_comment, write_comments, "C-1", arrives=False)
     replace_json(notified.input_file, {**notified.input_record(), "notifications": [{"reason": "unidentified"}]})
     replace_json(
         response_file(notified.session_file),
