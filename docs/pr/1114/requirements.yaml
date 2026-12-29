@@ -65,7 +65,9 @@ docs:
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: '`claude_input.stall` の説明を、変更後の用途に合わせて修正'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T12:17:26.123544+00:00'
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: 応答の終了・失敗のフックの入力（裏の作業・予約による再開・エラーの種類）と、終了を止める出力の動作確認の結果を追加
