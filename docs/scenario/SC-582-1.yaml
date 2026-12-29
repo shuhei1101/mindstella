@@ -1206,6 +1206,43 @@ scenarios:
       - コメントを契機に再起動し、『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返却する
       - ペインに届いた件数の入力が貼られ、コメントがスレッドに取り込み待ちとして残っている
     test: test_normal_when_comment_after_server_exit
+  - name: 正常シナリオ（バックグラウンド待ちの間にしきい値以上になる）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（しきい値以上）と同じ。ただし、Claude Code は、動作中のサブエージェント 1 件を持つ Stop のフックを呼び、テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼んだ後に、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+      - name: 常駐サーバー
+        description: 正常シナリオ（しきい値以上）と同じ
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウント A で起動中で、しきい値以上になった時点でバックグラウンド待ちである / 応答の途中で、その応答がバックグラウンド待ちで終わる
+        notes: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant MGR as セッションの管理
+        participant CBA as claude-balancer の常駐
+        participant CC as MindStella のセッション
+        participant CB as claude-balancer
+
+        MGR->>CBA: 一定の間隔で、使用中のアカウントの利用枠を確認する
+        CBA-->>MGR: アカウント A はしきい値以上・アカウント B は貸せる
+        MGR->>MGR: バックグラウンド待ちのため、再起動しない
+        CC->>MGR: 完了の通知による応答の始まりと終わり（バックグラウンドタスクは無い）
+        MGR->>CBA: 次の間隔で、利用枠を確認する
+        MGR->>CC: 止めて tmux のペインを閉じる
+        MGR->>CB: exec を起動する（claude --resume {前の session_id}）
+        CB->>CC: アカウント B で前の会話を引き継いで起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - バックグラウンド待ちの間は、利用枠の見回りが 2 回以上実行されても、Mock の Claude Code が `/exit` を受けておらず、Webhook の Mock が通知を受けていない
+      - バックグラウンドタスクの完了の応答が終わった後に、『MindStella のセッションの一覧』が、1 回目と同じ MindStella のセッションの ID を `running` で返却し、アカウントが B である
+      - Webhook の Mock が、止まった理由「利用枠の残りが少ないため切り替え」の通知を 1 件のみ受けている
+    test: test_normal_when_usage_over_threshold_during_background_wait
 refs:
   - SC-531-1#
   - SC-531-2#
@@ -1232,4 +1269,8 @@ notes:
   利用上限の通知: 利用上限の到達の claude-balancer への通知は、子プロセスが利用上限で終わったときに `claude-balancer exec` が自分で行う。常駐サーバーは `exec` が終わるのを待ってから再起動し、`report-limit` を呼ばない。
   子の Claude の利用上限: 子の Claude が利用上限に達しても、起動元の MindStella のセッションを再起動しない。起動元も利用上限に達した場合は、起動元の StopFailure のフックを契機に再起動する
   処理の途中の依頼: 再起動の処理が終わるまで、強制を指定した停止を含めて、作成・停止・クローズを断る。再起動が終わった後か、失敗した後に受け付ける。停止の途中の再起動の依頼を断ることは、単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』で扱う
+  バックグラウンド待ちの間の再起動: |-
+    しきい値の契機では、バックグラウンド待ちの間は再起動しない。応答の途中に再起動を始め、その応答がバックグラウンド待ちで終わった場合は、再起動を取りやめて起動中に戻す。どちらも、次の利用枠の見回りで判定する。
+    待つ間に利用上限へ達した場合は、利用上限の契機で再起動する。
+    ほかの契機の再起動は、利用者か外部のアプリの依頼か、動作を続けられない状態のため、バックグラウンド待ちの間も今の動作のまま始める。
 visibility: internal

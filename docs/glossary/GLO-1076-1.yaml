@@ -74,3 +74,11 @@ terms:
   - id: home-settings
     name: mindstella のホームの設定
     description: 端末ごとに 1 つの `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml`。claude-balancer の接続先・プレビューの公開 URL の基底・ワークスペースルールの原本を参照する作業ツリーのパスなどを持ち、常駐サーバーが起動時に参照する。
+  - id: background-task
+    name: バックグラウンドタスク
+    description: MindStella のセッションが応答を終えた後も動作を続ける、サブエージェント・シェルなどの作業で、Claude Code が応答の終了のフックの入力 `background_tasks` に並べるもの。
+    avoid:
+      - 裏の作業
+  - id: background-wait
+    name: バックグラウンド待ち
+    description: MindStella のセッションが応答を終え、バックグラウンドタスクの完了か、予約した時刻の実行を待っている状態。

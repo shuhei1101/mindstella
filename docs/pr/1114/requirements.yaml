@@ -2,18 +2,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-1086-1.yaml
     impact: changed
-    detail: 裏の作業を待つ間は再入力も通知もしない流れ、返信せずに終えた場合と API のエラーで止まった場合に特定した理由を通知する流れを追加し、入力した回数で通知する流れを削除する
+    detail: 裏の作業を待つ間は再入力も通知もせず、待っている作業の名前と開始時刻を画面に表示する流れ、返信せずに終えた場合と API のエラーで止まった場合に特定した理由を通知する流れを追加し、入力した回数で通知する流れを削除する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-43.yaml
     impact: changed
     detail: 取り込んでいないコメントを残したまま応答を終えようとした場合に、未返信のコメントを伝えて作業を続けさせる流れを追加する
-    depends_on:
-      - docs/scenario/SC-1086-1.yaml
-  - kind: single
-    scenario: docs/scenario/SC-489-50.yaml
-    impact: changed
-    detail: 待っている作業の名前と開始時刻を画面に表示する流れを追加する
     depends_on:
       - docs/scenario/SC-1086-1.yaml
   - kind: single
@@ -58,6 +52,11 @@ use_cases:
     impact: none
     detail: 話し合いの流れの連鎖は変わらない
     depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: none
+    detail: 画面をまたいだ遷移を扱う流れで、待っている作業の表示は SC-1086-1 で扱う
+    depends_on: []
 docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
@@ -70,11 +69,15 @@ docs:
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: 応答の終了・失敗のフックの入力（裏の作業・予約による再開・エラーの種類）と、終了を止める出力の動作確認の結果を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T11:28:14.506947+00:00'
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 裏の作業を表す用語と、使用しない言い方を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T11:28:14.506947+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 『コメントを処理できないとき』の理由の表を、特定した理由と対応に更新し、裏の作業を待つ間は届かないことを追加
