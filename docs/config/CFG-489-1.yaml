@@ -1276,7 +1276,7 @@ settings:
     env_var: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
-    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。自動の拒否の秒読みがある画面では、既定値より長くすると、判断が終わる前に拒否される場合がある
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。自動の拒否の秒読みがある画面での上限は、補足「入れ子の待ち」に従う
     visibility: user
     introduced:
       pr: 1118
@@ -1336,5 +1336,6 @@ notes:
     | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
     | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
     | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
+    | Claude Code の自動の拒否の秒読み（120 秒） | `permission_dialog.judge` | 秒読みがある確認画面では、設定値が 80 秒を超えていても、80 秒で打ち切る（非機能要件『確認画面の判断を待つ上限』） |
     | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |
   フックが参照するホームの設定: '`reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。ファイルが無い場合は既定値を使用する。YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。'

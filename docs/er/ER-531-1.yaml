@@ -682,7 +682,7 @@ tables:
     datastore: JSON
     summary: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録。見回りが、判断と選択と通知を重ねて実行しないかの判定に使用する
     scale: ワークスペースごとに 0〜1 件
-    deletion: 記録した確認画面が閉じたことを、見回りが確認した時点で削除する。別の確認画面に変わった場合は、新規の記録で置き換える
+    deletion: 記録した確認画面が閉じたことを見回りが確認し、`notice` が `null` か、`notice.finished` が真になった時点で削除する。`confirmation_requested` では、送信を終えていなくても、画面が閉じたら通知せずに削除する。別の確認画面に変わった場合は、同じ条件で、新規の記録に置き換える
     access: キー（ワークスペースの ID）
     columns:
       - name: session
@@ -728,6 +728,27 @@ tables:
         type: string
         not_null: true
         description: '`judge.pid` の使い回しを見分ける（`session.json` の `pid_started_at` と同じ引き方）'
+      - name: notice
+        title: 利用者への通知
+        type: object | null
+        description: '`status` が `selected` か `confirmation_requested` の間のみ持ち、`status` と同時に書き込む。`selected` では自動で許可したことの通知、`confirmation_requested` では確認を求める通知に使用する。`judging` では `null`'
+      - name: notice.operation
+        title: 操作の内容
+        type: string
+        not_null: true
+        sensitivity: 機密
+        description: 通知の本文に使用する操作の内容。通知で送信する範囲（ツールの種類・確認画面が示す理由・対象のファイルのパス）のみを保存し、画面の全文・ツールの入力の全体・ファイルの中身は保存しない
+      - name: notice.reason
+        title: 理由
+        type: string
+        not_null: true
+        sensitivity: 機密
+        description: 通知の本文に使用する、許可した理由か、確認を求める理由。通知で送信する文のみを保存する
+      - name: notice.finished
+        title: 送信を終えたか
+        type: boolean
+        not_null: true
+        description: Webhook への送信が終わった時点で真にする。送信に失敗した場合と、Webhook の設定が無くログに記録した場合も真にし、再送信しない。常駐サーバーが再起動した後に偽なら、送信し直す
     introduced:
       pr: 1118
     notes:
@@ -743,13 +764,26 @@ tables:
           judging --> confirmation_requested: 安全と判断できない
           selected --> confirmation_requested: 選択しても画面が閉じない
           judging --> [*]: 画面が閉じた
-          selected --> [*]: 画面が閉じた
+          selected --> [*]: 画面が閉じ、許可したことの通知の送信を終えた
           confirmation_requested --> [*]: 画面が閉じた
         ```
 
         <!-- /map -->
 
-        `selected` はキーを送信する前に、`confirmation_requested` は通知を送信する前に書き込む。書き込みと送信の間に常駐サーバーが再起動しても、キーと通知を重ねて送信しない。`selected` の記録があるのに同じ画面が開いている場合は、キーを再送信せず、画面が閉じないものとして利用者に確認を求める。
+        `selected` はキーを送信する前に、`confirmation_requested` は通知を送信する前に書き込む。常駐サーバーが再起動した後は、記録と画面から次のとおり続ける。
+
+        <!-- table: {"kind": "data"} -->
+
+        | 記録 | 同じ画面が開いている | 画面が閉じている |
+        | --- | --- | --- |
+        | `judging` | 残っている救助エージェントを終了し、判断をやり直す | 残っている救助エージェントを終了し、記録を削除する |
+        | `selected` | キーを再送信せず、画面が閉じないものとして `confirmation_requested` に変え、通知する | 送信を終えていなければ、許可したことを通知してから削除する |
+        | `confirmation_requested` | 送信を終えていなければ通知する。終えていれば何もしない | 記録を削除する |
+
+        <!-- /table -->
+
+        通知の送信と `notice.finished` の書き込みの間に再起動した場合のみ、同じ通知が 2 件になる。1 件も届かないと、自動で許可したことや止まっていることに利用者が気付けないため、重複を許容する。
+        `selected` の書き込みとキーの送信の間に再起動し、次の見回りまでに利用者が画面を閉じた場合は、自動で許可したものとして通知する。
       input-watch.json に含めない理由: '`input-watch.json` は取り込んでいない送信がある間の記録で、送信が無くなった時点で削除する。確認画面は送信の有無によらず記録するため、残す期間が異なる。分けることで、送信がある場合の見回りの記録の形式も変わらない'
       session.json に含めない理由: '`session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる'
       プロセスを記録する理由: 常駐サーバーのユニットは `KillMode=process` のため、再起動しても、起動した救助エージェントのプロセスが残る
