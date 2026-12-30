@@ -4,6 +4,9 @@ title: テストの全件実行
 tags:
   - name: topic:テスト
     main: true
+  - name: topic:ci
+  - name: topic:ランナー
+  - name: topic:ワークフロー
   - name: topic:キャッシュ
   - name: topic:依存
   - name: topic:ログ
@@ -139,6 +142,16 @@ constraints:
     constraint: tmux と zsh、Chromium と WebKit が必要とするライブラリ（`playwright install-deps`）を、apt で毎回インストールする。`/usr` の下はキャッシュしない
   - item: 定期の起動の間隔
     constraint: 最大 4 日。7 日アクセスの無いキャッシュが削除される上限から、安全率 20% を減算した 5.6 日以内にする
+  - item: 無出力の時間
+    constraint: |-
+      step「テストを実行する」で、`test.log` のサイズが 360 秒を超えて変わらない場合は、テストを停止して失敗で終わる。
+      停止した理由と上限の値を、標準出力と `test.log` に出力する。
+
+      - 値は、ランナーで実測した出力間隔の最長 32.1 秒（非機能要件テスト）の 10 倍を切り上げた。全ての層で同じ値にする
+      - テスト 1 件の上限（`limits.test_timeout_sec` と vitest の `testTimeout`）は、360 秒より短くする
+      - 停止するときは、子プロセスも停止する
+      - 出力の遅れを防ぐため、`env` に `PYTHONUNBUFFERED: '1'` を指定する
+      - テストの収集・ワーカーの終了・ブラウザの終了待ちなど、テスト 1 件の上限で検知できない停止を対象にする
   - item: 実行時間の上限
     constraint: |-
       <!-- table: {"kind": "data"} -->
@@ -151,8 +164,7 @@ constraints:
 
       <!-- /table -->
 
-      ハングは、pytest の `--timeout` と vitest の `testTimeout` がテスト 1 件の単位で検知する。
-      長い処理の下限値（実測の 10 倍）は、ハングに気づくまでの時間が長くなるため適用しない。
+      長い処理の下限値（実測の 10 倍）は、停止に気づくまでの時間が長くなるため適用しない。
       step の上限を超えた場合の結論は `failure`、ジョブの上限を超えた場合は `cancelled`
   - item: ログ
     constraint: |-
@@ -182,7 +194,7 @@ overall_flow: |-
       o -->|"成功（ほかの層）"| t[テストを実行する]
       sb -- 成功 --> t
       a & b & u & n & r & i & o & sb -->|"失敗（if: always()）"| l[ログを成果物に保存する]
-      t -->|"pass・fail・入力の検証の失敗・step の上限の超過（if: always()）"| l
+      t -->|"pass・fail・入力の検証の失敗・無出力の時間の超過・step の上限の超過（if: always()）"| l
       a & b & u & n & r & i & o & sb & t -->|"後の実行による取り消し・ジョブの上限の超過（if: always()）"| l
     end
     subgraph cache
@@ -382,6 +394,32 @@ flows:
       - '実行の結論が `failure`'
       - '成果物 `test-log` の `test.log` に、pytest の集計 `1 failed` がある'
     test: test_error_when_test_fails
+  - name: '異常系（無出力の時間の超過・failure）'
+    summary: '出力が止まったテストを停止し、理由をログに出力して失敗で終わる'
+    setup:
+      - name: 'Mock'
+        description: 'なし（本物の GitHub Actions で実行する）'
+      - name: 'develop'
+        description: '依存のキャッシュがある'
+      - name: 'ブランチ'
+        description: '`tests/unit/` を、出力せずに 600 秒待つテスト 1 件のみに置き換えたブランチ'
+        notes: '`layer: unit_back`。テストに `@pytest.mark.timeout(0)` を付けて、1 件の上限を無効にする'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit_back で起動]) --> a[ブランチを取得する] --> b[uv をインストールする] --> u[uv のフォルダを取得する] --> n[Node をインストールする] --> r[依存のキャッシュを復元する]
+        r -- 復元できた --> o[OS のパッケージをインストールする]
+        o --> t[テストを実行する]
+        t -- 無出力の時間の超過 --> l[ログを成果物に保存する] --> e([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - '実行の結論が `failure`'
+      - '`test.log` に、停止した理由と上限の値があり、pytest の集計が無い'
+    test: test_error_when_output_stalled
   - name: '異常系（入力の検証の失敗・failure）'
     summary: '制限に合わない入力を受け付けず、テストを実行せずに失敗で終わる'
     setup:
@@ -389,13 +427,20 @@ flows:
         description: 'なし（本物の GitHub Actions で実行する）'
       - name: 'develop'
         description: '依存のキャッシュがある'
+      - name: 'ブランチ'
+        description: 'develop と同じ内容の検証用のブランチ'
+        notes: '入力ごとに起動し、前の実行の完了を待ってから次を起動する'
       - name: '入力 1'
         description: '`layer: unit_back`・`paths: tests/unit`（結合テスト以外の層）'
       - name: '入力 2'
         description: '`layer: integration_back`・`paths: tests/integration/preview`（別の層のフォルダ）'
       - name: '入力 3'
-        description: '`layer: integration_back`・`paths: tests/integration/server/../plugin`（`..`）'
+        description: '`layer: integration_front`・`paths: tests/integration/server`（別の層のフォルダ）'
       - name: '入力 4'
+        description: '`layer: integration_back`・`paths: tests/integration/server/../plugin`（`..`）'
+      - name: '入力 5'
+        description: '`layer: integration_back`・`paths: tests/integration/server/*`（使用できない文字）'
+      - name: '入力 6'
         description: '`layer: integration_back`・`workers: 5`（上限を超える並列数）'
     flow: |-
       <!-- map -->
@@ -512,6 +557,29 @@ flows:
       - '先の実行の結論が `cancelled` で、成果物 `test-log` がある'
       - '後の実行が、step「テストを実行する」まで進む'
     test: test_error_when_cancelled
+  - name: '異常系（キャッシュの作成の取り消し・cancelled）'
+    summary: '後の push の実行に取り消され、キャッシュを保存せずに終わる'
+    setup:
+      - name: 'Mock'
+        description: 'なし（本物の GitHub Actions で実行する）'
+      - name: 'ブランチ'
+        description: '`on.push.branches` に自身を追加し、`requirements-dev.txt` に実行ごとに異なるコメントを追加したもの'
+        notes: '「依存をインストールする」の実行中に、コメントを変えて再度 push する。後の実行は確認後に取り消す'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        p([検証用のブランチへの push で起動]) --> ca[ブランチを取得する] --> cb[uv をインストールする] --> cu[uv のフォルダを取得する] --> cn[Node をインストールする] --> cr[依存のキャッシュを復元する]
+        cr -- 復元できない --> ci[依存をインストールする]
+        ci -- 後の実行による取り消し --> e([取り消し])
+      ```
+
+      <!-- /map -->
+    expected:
+      - '先の実行の結論が `cancelled` で、ジョブ `test` の結論が `skipped`'
+      - '先の実行のキーのキャッシュが無い'
+    test: test_error_when_cache_job_cancelled
 refs:
   - to: TP-489-1
     type: references

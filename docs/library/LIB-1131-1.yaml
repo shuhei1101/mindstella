@@ -141,6 +141,19 @@ verification:
     - 成功したジョブのみが、post step でキャッシュ（1.23GiB）を保存した
     - 成果物は `gh run download` で取得できた
 
-    `workflow_dispatch`・`schedule` による起動、キャッシュの復元、`concurrency` による取り消しは未確認。
-    キャッシュの復元と取り消しは workflow の作成時、起動は既定のブランチに入った後に確認する
+    上限の超過は、1 分の上限に対して `sleep 120` を実行して測定した。
+    記録は[上限の超過の実行](https://github.com/shuhei1101/mindstella/actions/runs/52849571178)にある。
+
+    - step の `timeout-minutes` を超えると、step とジョブの結論が `failure` になる
+    - ジョブの `timeout-minutes` を超えると、step とジョブの結論が `cancelled` になる
+    - どちらも、後にある `if: always()` の step は実行される
+
+    `concurrency` の取り消しとキャッシュは、続けて 2 回 push して測定した。
+
+    - 先の実行は `cancelled` になり、post step が `skipped` でキャッシュを保存しない
+      （[先の実行](https://github.com/shuhei1101/mindstella/actions/runs/52849571180)）
+    - 後の実行はキャッシュを保存する。再実行では復元し、`cache-hit` で分岐した step が `skipped` になる
+      （[後の実行](https://github.com/shuhei1101/mindstella/actions/runs/52849642741)）
+
+    `workflow_dispatch`・`schedule` による起動は未確認。workflow が既定のブランチに入った後に確認する
   date: '2026-12-31'

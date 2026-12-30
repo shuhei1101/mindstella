@@ -278,6 +278,13 @@ external_systems:
     direction: 受信のみ
     protocol: 'HTTPS（`GET /@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で、認証なし）'
     detail: API-900-1#
+  - name: GitHub Actions
+    purpose: 開発時に、単体・結合・非機能要件テストをランナーで実行する。利用者の端末では使用しない
+    direction: 双方向
+    protocol: '`gh workflow run` で workflow を起動し、`gh run view` で結果とログを取得する'
+    detail: LIB-1131-1#
+    cost: なし（公開リポジトリの標準のランナー）
+    reason: '事前確認: 不要（起動に失敗した場合は、手元の全件実行に切り替えるため）'
 lead: mindstella のサブシステムと、Claude Code・tmux・ブラウザ・CDN との境界。
 constraints: |-
   - プラグインは、常駐サーバーへの接続をルートの `.mcp.json` に `type: http` で書く。
