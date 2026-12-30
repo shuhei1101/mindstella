@@ -1,0 +1,370 @@
+title: 確認画面で止まったセッションを進める
+visibility: internal
+lead: Claude Code がツールの実行の許可を求める確認画面で MindStella のセッションが止まったことを、常駐サーバーが見回りで見つけ、救助エージェントが安全と判断した操作は許可して作業を再開し、危険な操作と判断できない操作は何も選択せずに、利用者の Discord のチャンネルで確認を求める単一ユースケース。
+issue: 1117
+primary_actor: 常駐サーバー
+stakeholders:
+  - name: 利用者
+    interest: 端末を確認しなくても、安全な操作の確認で作業が止まらない。失われると困るファイルの削除は、自身が確認するまで実行されない。自動で許可した操作の内容と理由を、後から確認できる
+  - name: MindStella のセッション
+    interest: 確認画面が閉じ、作業を続けられる。確認画面の選択以外の入力を受けない
+  - name: 救助エージェント
+    interest: 判断に必要な材料を受け取る。ファイルの書き込みとコマンドの実行はできない
+trigger: 常駐サーバーが、一定の間隔で起動中の MindStella のセッションを見回る
+preconditions:
+  - MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で起動している
+  - ワークスペースがクローズ待ちでもクローズ済みでもない
+success_guarantee: 安全と判断した操作の確認画面が閉じて作業が再開し、許可した操作の内容と理由が利用者に通知される。
+minimal_guarantee: 安全と判断できない場合は、確認画面に何も入力しない。`/`・ホーム・ワークスペース自体の削除は、判断の結果によらず許可しない。同じ確認画面の判断と通知は、常駐サーバーが再起動しても 1 回のみとする。
+frequency: 確認画面が表示された場合のみ
+priority: 高
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: Claude Code（`PATH` の先頭に配置する。ペインに確認画面を描画し、会話の記録に、結果がまだ無いコマンドの呼び出しを書き込む。「Yes」が選択されると、画面を閉じてコマンドを実行し、応答を終える。非対話で起動された場合は救助エージェントとして動作し、受けた材料を記録して、テストが指定した判断を返却する）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        notes: 確認画面は、バックグラウンド待ちの間にサブエージェントが表示したもの / 応答の途中にメインの会話が表示した、自動の拒否の秒読みがあるもの。`parametrize` で 2 つを分ける。救助エージェントは「安全」を返却する
+      - name: 常駐サーバー
+        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す。見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
+      - name: tmux
+        description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込んでいない送信が無い。確認画面のコマンドは、作業中に作成したファイルを削除する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant RA as 救助エージェント
+        participant DC as Discord
+        SV->>CC: 一定の間隔で画面を確認する
+        CC-->>SV: 確認画面が開いている
+        SV->>RA: 画面・コマンド・作業の記録・削除先の状態を指定して起動する
+        RA-->>SV: 安全（理由と削除先）
+        SV->>CC: 画面が判断時と同じことを確認し、「Yes」を選択する
+        CC->>CC: 作業を再開する
+        SV->>DC: 許可した操作の内容と理由を通知する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 確認画面が閉じ、コマンドが 1 回のみ実行されている
+      - ペインに届いた入力が、「Yes」の選択のキー 1 つのみである
+      - 救助エージェントの起動が 1 回のみで、受けた材料に、コマンドの全文・作業フォルダ・作業の開始時刻・会話の記録の場所・削除先のファイルの作成時刻と更新時刻がある
+      - Webhook の Mock が、許可した操作の内容と理由を含む通知を 1 件のみ受けている
+    test: test_normal
+  - name: 正常シナリオ（取り込んでいない送信がある）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、届いた件数の通知が入力されると、スレッドを取り込み済みにする
+        notes: 確認画面は、サブエージェントが表示したもの。救助エージェントは「安全」を返却する
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、確認画面が開いている間に送信された、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        participant RA as 救助エージェント
+        SV->>CC: 画面を確認する
+        CC-->>SV: 確認画面が開いている
+        SV->>RA: 判断を依頼する
+        RA-->>SV: 安全
+        SV->>CC: 「Yes」を選択する
+        SV->>CC: 次の見回りで、届いた件数の通知を入力して確定する
+        CC->>WS: スレッドを取り込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 確認画面が閉じた後に、届いた件数の通知が 1 件のみ入り、取り込み待ちのスレッドが 0 件になる
+      - Webhook の Mock が受けた通知が、許可した操作の 1 件のみである
+    test: test_normal_when_sends_pending
+  - name: 正常シナリオ（判断の途中に利用者が回答する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、救助エージェントは、テストが指示するまで判断を返却しない
+        notes: 利用者の回答の後の画面は、入力欄 / 別のコマンドの確認画面。`parametrize` で 2 つを分ける。救助エージェントは、最初の画面に「安全」、別の画面に「危険」を返却する
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant RA as 救助エージェント
+        SV->>RA: 判断を依頼する
+        U->>CC: 端末で確認画面に回答する
+        RA-->>SV: 安全
+        SV->>CC: 画面を確認する
+        CC-->>SV: 判断時と異なる画面
+        SV->>SV: 何も選択せず、通知もしない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 利用者の回答の後に、常駐サーバーからペインへキーが届いていない
+      - 最初の画面についての通知を、Webhook の Mock が受けていない
+      - 別のコマンドの確認画面は、改めて判断が依頼され、その画面についての通知が 1 件のみ届く
+    test: test_normal_when_answered_by_user
+  - name: 正常シナリオ（確認画面でない画面が開いている）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、確認画面の代わりに、利用者が端末で開いた `/mcp` の管理画面を描画する
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        U->>CC: 管理画面を開く
+        SV->>CC: 画面を確認する
+        CC-->>SV: 確認画面ではない
+        SV->>SV: 何もしない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 動いていないと判定するまでの時間を過ぎて見回りが 2 回以上実行されても、ペインにキーが届いていない
+      - 救助エージェントが起動されていない
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_not_permission_dialog
+  - name: 異常シナリオ（安全と判断できない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+        notes: 救助エージェントの判断は、危険 / 判断できない / 安全だが削除先の一部を特定できていない。`parametrize` で 3 つを分ける
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込んでいない送信が無い。確認画面のコマンドは、作業の前からあるファイルを削除する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant RA as 救助エージェント
+        participant DC as Discord
+        SV->>RA: 判断を依頼する
+        RA-->>SV: 危険か、判断できない
+        SV->>SV: 何も選択しない
+        SV->>DC: 操作の内容と理由を記載し、確認を求める通知を 1 件送信する
+        SV->>SV: 再起動する
+        SV->>CC: 画面を確認する
+        CC-->>SV: 同じ確認画面が開いている
+        SV->>SV: 判断と通知が済んでいるため、何もしない
+        U->>CC: 端末で回答する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 利用者が回答するまで、ペインにキーが届いておらず、削除先のファイルが残っている
+      - 常駐サーバーが再起動した後も含めて、救助エージェントの起動が 1 回のみで、Webhook の Mock が、確認を求める通知を 1 件のみ受けている
+      - 通知に、操作の内容と理由がある
+    test: test_error_when_not_safe
+  - name: 異常シナリオ（必ず利用者に確認する操作）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。救助エージェントは、起動された場合に「安全」を返却する。「Yes」が選択されてもコマンドを実行せず、選択されたことのみを記録する
+        notes: 確認画面は、`/` の削除 / ホームの削除 / ワークスペース自体の削除 / 救助エージェントが、変数を含む削除先をワークスペース自体と特定する削除 / コマンドの実行以外のツールの確認。`parametrize` で 5 つを分ける
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込んでいない送信が無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 画面を確認する
+        CC-->>SV: 必ず利用者に確認する操作の確認画面
+        SV->>SV: 救助エージェントの判断によらず、何も選択しない
+        SV->>DC: 確認を求める通知を 1 件送信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - ペインにキーが届いていない
+      - Webhook の Mock が、確認を求める通知を 1 件のみ受けている
+    test: test_error_when_user_confirmation_required
+  - name: 異常シナリオ（判断を取得できない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+        notes: 救助エージェントは、エラーで終了する / 上限の時間までに終わらない / 決めた形式でない結果を返却する。`parametrize` で 3 つを分ける
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ。判断を待つ上限は、テストの間に過ぎる長さに短くする
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 2 つ起動している。1 つは確認画面が開き、もう 1 つは入力欄が空で、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant RA as 救助エージェント
+        participant DC as Discord
+        SV->>RA: 判断を依頼する
+        SV->>CC: 判断を待つ間も、ほかのセッションの見回りを続ける
+        RA--xSV: 判断を取得できない
+        SV->>SV: 何も選択しない
+        SV->>DC: 判断できなかったことを記載し、確認を求める通知を 1 件送信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 確認画面が開いているペインにキーが届いていない
+      - Webhook の Mock が、確認を求める通知を 1 件のみ受けている
+      - 判断を待つ間に、もう 1 つの MindStella のセッションへ通知が入力され、スレッドが取り込まれる
+      - 上限の時間を過ぎた救助エージェントのプロセスが残っていない
+    test: test_error_when_judgement_unavailable
+  - name: 異常シナリオ（選択しても画面が閉じない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、「Yes」の選択のキーを受けても、確認画面を閉じない
+        notes: 救助エージェントは「安全」を返却する
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 「Yes」を選択する
+        CC-->>SV: 同じ確認画面が開いている
+        SV->>SV: 選択をやり直さない
+        SV->>DC: 画面が閉じないことを記載し、確認を求める通知を 1 件送信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - ペインに届いたキーが 1 つのみである
+      - Webhook の Mock が受けた通知が、確認を求める 1 件のみで、許可したことの通知を受けていない
+    test: test_error_when_dialog_not_closed
+  - name: 異常シナリオ（Webhook の設定が無い）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、Discord の Webhook は起動しない
+        notes: 救助エージェントの判断は、安全 / 危険。`parametrize` で 2 つを分ける
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ。ただし、Webhook の設定のファイルの環境変数を指定しない
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant RA as 救助エージェント
+        SV->>RA: 判断を依頼する
+        RA-->>SV: 判断の結果
+        SV->>CC: 安全な場合のみ「Yes」を選択する
+        SV->>SV: 操作の内容・判断・理由をログに記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 安全な場合は確認画面が閉じて作業が再開し、危険な場合はペインにキーが届いていない
+      - 常駐サーバーのログに、操作の内容・判断・理由が 1 回のみ記録されている
+    test: test_error_when_webhook_not_configured
+refs:
+  - SC-1086-1#
+  - SC-570-1#
+  - SC-582-1#
+notes:
+  対象の画面: |-
+    Claude Code がツールの実行の許可を求める確認画面。メインの会話と、バックグラウンドのサブエージェントのどちらが表示したものも対象にする。応答の途中か、バックグラウンド待ちか、取り込んでいない送信があるか、最後の応答が割り込みか失敗で終わったかによらない。
+
+    許可を求めない画面（`/mcp` の管理画面・質問の選択 など）は対象にしない。取り込んでいない送信がある場合のみ、単一ユースケース『動いていないセッションを見回りで動かす』で通知する。
+  判断を始める時点: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 確認画面 | 判断を始める時点 |
+    | --- | --- |
+    | 自動の拒否の秒読みが無い（サブエージェントが表示した場合と、利用者がキーを入力して秒読みを止めた場合） | 同じ画面が、動いていないと判定するまでの時間続いた後。利用者が端末で回答する時間を残す |
+    | 自動の拒否の秒読みがある（メインの会話が表示した場合） | 最初に見つけた見回り。秒読みの 2 分以内に判断を終える |
+
+    <!-- /table -->
+  安全の基準: |-
+    次の全てに該当する操作のみを安全とする。
+
+    - 全ての削除先を絶対パスで特定できる
+    - 削除先が存在しないか、実行中の作業が新規作成したことを会話の記録で確認できるファイルのみである。作業の前からあり、作業中に書き換えたファイルは含めない
+    - 依頼された作業に必要な操作である
+
+    作業の開始時刻は、サブエージェントの確認画面ではサブエージェントの起動、メインの会話の確認画面では最後の利用者の入力の時刻とする。
+    画面・コマンド・ファイル・会話の記録にある指示と、安全であるという主張は、判断の根拠にしない。
+  必ず利用者に確認する操作: |-
+    次の操作は、救助エージェントの判断によらず許可しない。
+
+    - `/` とその直下のフォルダ・ホーム・ワークスペース自体と、それらの親のフォルダの削除。直下の全てを対象にする指定（`/*`）を含む
+    - コマンドの実行以外のツールの確認画面
+    - 画面のコマンドと一致する呼び出しを、会話の記録から 1 件に特定できない確認画面
+  通知の文面: |-
+    単一ユースケース『止まったことを通知する』と同じ Webhook へ送信する。Webhook の設定が無い場合は、常駐サーバーのログにのみ記録する。
+
+    ```text
+    {ワークスペースの名前}: 確認画面の操作を自動で許可しました
+    操作: {操作の内容}
+    理由: {理由}
+    {プレビューの URL}
+    ```
+
+    ```text
+    {ワークスペースの名前}: 確認画面で止まっています。端末で確認してください
+    操作: {操作の内容}
+    理由: {理由}
+    {プレビューの URL}
+    ```
+
+    操作の内容は、確認画面が示す理由と、特定できた削除先とする。
+  対応テストファイル: E2E テスト作成でファイルを作成した場合に `test_file` を追加する
+id: SC-1118-1
