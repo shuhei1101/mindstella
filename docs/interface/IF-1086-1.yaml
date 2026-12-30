@@ -74,7 +74,11 @@ constraints:
       許可の確認画面を全ての判定より先に扱うのは、割り込みか応答の失敗の後でも、バックグラウンドのサブエージェントの確認画面が残っていれば作業が止まるため（LIB-489-4 の動作確認）
   - item: 新規の送信が届いたときの初期化
     constraint: |-
-      『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。
+      次の場合に、同じ初期化をする。
+      - 『コメントをまとめて送信する』が送信を受けた（入力したかによらない）
+      - 見回りが新規の送信を見つけた
+      - 『MindStella のセッションの出来事の受け取り』が、起動メッセージの到達か割り込みを記録する時点で、新規の送信がある
+
       `last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にする。
       `notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。
       `last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない。
@@ -167,7 +171,7 @@ constraints:
       名前・URL・2000 文字を超える場合の扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。Webhook の設定が無ければ送信せず、理由を標準エラーに 1 行記録する'
   - item: 起動メッセージの判定
     constraint: |-
-      応答の途中でなく、画面を参照できた場合に適用する。
+      応答の途中でない場合に適用する。入力欄を確認する行は、画面を参照できた場合のみ適用する。
       先に、新規の送信が届いていれば、『起動メッセージの状況』の状態の遷移を適用する。
       続けて、次の表の該当した行の動作をして、次のワークスペースへ進む。
       該当しなければ、取り込んでいない送信がある場合のみ、制約「判定の順」の 2 へ進む。
@@ -176,12 +180,10 @@ constraints:
       | --- | --- | --- |
       | `pending` | 起動メッセージがある | 動いていない時間が、判定するまでの時間に達していれば、Enter のみを送信する |
       | `delivered` | 起動メッセージがある | `interrupted` に変え、入力も通知もしない |
-      | `interrupted` | 問わない | 入力も通知もしない。ただし、`last_input.delivered` が真なら該当しないものとする |
+      | `interrupted` | 問わない（画面を参照できない場合を含む） | 入力も通知もしない。ただし、`last_input.delivered` が真なら該当しないものとする |
       | 記録が無い | 起動メッセージがある | 入力も通知もしない |
 
-      起動メッセージがあるかの判定と、Enter の後の到達の確認は、『コメントをまとめて送信する』の制約「起動メッセージが残っている場合」と同じ。
-      `interrupted` に変える時点で、`last_input.sends` を今の取り込んでいない送信にする。
-      送信があって `input-watch.json` が無ければ作る
+      起動メッセージがあるかの判定と、Enter の後の到達の確認は、『コメントをまとめて送信する』の制約「起動メッセージが残っている場合」と同じ
   - item: 起動メッセージを確定できないことの通知
     constraint: |-
       Enter に失敗した場合と、到達を確認できなかった場合は、`input_failed` として扱い、制約「動かせないことの通知」と同じ条件で通知する。
@@ -910,9 +912,11 @@ flows:
         description: '`last_input.sends` が今の送信と同じで、`last_input.delivered` が偽'
       - name: 起動メッセージの状況
         description: '`delivered` で入力欄にある / `interrupted` で入力欄にある'
-        notes: '`parametrize` で、次の行の 2 つと合わせて 4 つを分ける'
+        notes: '`parametrize` で、次の 2 行の 3 つと合わせて 5 つを分ける'
       - name: 起動メッセージの状況の補足
         description: '`interrupted` で入力欄が空 / 記録が無く入力欄にある'
+      - name: 起動メッセージの状況の補足 2
+        description: '`interrupted` で入力欄にあり、2 件目の書き込みの後まで画面を参照できない'
     flow: |
       <!-- map -->
 
@@ -930,7 +934,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 判定するまでの時間を過ぎても、入力も Webhook への要求も無い
+      - 判定するまでの時間を過ぎても、画面を参照できない場合を含めて、入力も Webhook への要求も無い
       - '`delivered` で入力欄にある場合は、`status` が `interrupted` になる'
       - 2 件目の書き込みを追加すると、入力欄にある場合は、貼り付けを受けずに起動メッセージを確定する
       - 2 件目の書き込みを追加すると、入力欄が空の場合は、件数 2 の通知を受ける
@@ -995,6 +999,41 @@ flows:
       - コメントを送信した後も、要求が 1 件のままである
       - 正常に戻った後に起動メッセージを 1 回だけ確定し、`status` が `delivered`、`notifications` が空になる
     test: test_error_when_first_message_not_confirmed
+  - name: 正常系（起動メッセージの直後の割り込みが届かない）
+    summary: Interrupt が届かず、割り込みの前の送信の記録が無くても、止めた応答を再開しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。起動メッセージの確定を受けると、UserPromptSubmit のフックを叩く
+      - name: Mockの補足
+        description: 直後に応答を止めて起動メッセージを入力欄に戻す。Interrupt のフックは叩かない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: '`status` が `pending` の `first-message.json` と、取り込み待ちのスレッド 1 件'
+        notes: '`input-watch.json` は無い'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant ST as 状態のフォルダとワークスペース
+        participant CC as Claude Code（Mock）
+        WT->>CC: Enter のみ
+        CC->>ST: prompt_submit（delivered になり、今の送信を記録する）
+        Note over CC: 利用者が止め、起動メッセージが入力欄に戻る
+        WT-->>CC: 画面を参照する（起動メッセージがある）
+        WT->>ST: interrupted に変える
+        Note over ST: 新規のコメントを送信する
+        WT->>CC: Enter のみ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 件目の書き込みを追加するまで、判定するまでの時間を過ぎても、起動メッセージの確定は 1 回のみである
+      - '`status` が `interrupted` になり、Webhook の Mock が要求を受けていない'
+      - 2 件目の書き込みを追加すると、貼り付けを受けずに起動メッセージを確定する
+    test: test_normal_when_first_message_interrupt_lost
 refs:
   - to: IF-489-6
     type: references

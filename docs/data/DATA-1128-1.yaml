@@ -46,7 +46,7 @@ states:
         trigger: 作成か再起動の後に、起動メッセージを入力する直前
       - from: （なし）
         to: pending
-        trigger: 記録が無いまま起動メッセージが入力欄にある場合に、新規の送信が届く
+        trigger: 記録が無いまま起動メッセージが入力欄にあるか、入力欄を参照できない場合に、新規の送信が届く
       - from: pending
         to: delivered
         trigger: 起動メッセージで始まる入力の UserPromptSubmit が届く
@@ -58,10 +58,10 @@ states:
         trigger: 見回りが、入力欄に戻った起動メッセージを見つける
       - from: delivered
         to: pending
-        trigger: 起動メッセージが入力欄に戻っている場合に、新規の送信が届く
+        trigger: 応答の途中でなく、起動メッセージが入力欄に戻っているか、入力欄を参照できない場合に、新規の送信が届く
       - from: interrupted
         to: pending
-        trigger: 起動メッセージが入力欄に戻っている場合に、新規の送信が届く
+        trigger: 起動メッセージが入力欄に戻っているか、入力欄を参照できない場合に、新規の送信が届く
       - from: interrupted
         to: delivered
         trigger: 起動メッセージが入力欄に無い場合に、新規の送信が届く
@@ -82,7 +82,10 @@ notes:
 
     新規の送信が届いた場合は、先に状態の遷移を適用してから、この表で判定する。
 
-    `interrupted` に変える時点で、`input-watch.json` の `last_input.sends` を今の取り込んでいない送信にする。
+    入力欄を参照できない場合も `pending` に変えるのは、送信を記録した後は、新規の送信と判定できないためである。
+    変えないと、画面が戻った後も確定しない。
+
+    `delivered` に変える時点と、Interrupt で `interrupted` に変える時点で、今の取り込んでいない送信を `input-watch.json` に記録する。
     割り込みの前の送信を、割り込みの後の新規の送信と判定しないためである
   補足: |-
     - 到達を UserPromptSubmit で判定する理由: 出力の前に止めた入力は、会話の記録に残らない場合がある。
