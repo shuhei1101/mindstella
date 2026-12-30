@@ -77,7 +77,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:34:50.586055+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:22:44.764378+00:00'
   - process: ドキュメント修正
     status: todo
     note: テスト実行方法の TL-3・TL-4（並列にできるかの確認とメモリの実測を含む）と、更新ドキュメントの残り
