@@ -1223,7 +1223,7 @@ def _enter(
     text: str = INPUT_TEXT_2,
     pane_lock: threading.Lock | None = None,
     sleep: Callable[[float], None] | None = None,
-    on_judged: Callable[[BoxState], None] | None = None,
+    on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
     on_enter_failed: Callable[[], None] | None = None,
     plan: Callable[[], InputPlan | None] | None = None,
@@ -1455,7 +1455,7 @@ def test_enter_to_claude_when_first_message_remains(
         _target(tmp_path),
         run,
         _FakeTime(),
-        on_judged=states.append,
+        on_judged=lambda box, _screen: states.append(box),
         is_first_message_delivered=lambda: next(answers, False),
     )
     # 検証
@@ -1528,7 +1528,7 @@ def test_enter_to_claude_when_blocked(
     entering: list[object] = []
     # 実行
     result = _enter(
-        _target(tmp_path), run, _FakeTime(), on_judged=states.append, on_entering=entering.append
+        _target(tmp_path), run, _FakeTime(), on_judged=lambda box, _screen: states.append(box), on_entering=entering.append
     )
     # 検証
     assert result == expected
@@ -1734,14 +1734,14 @@ def _entering(
         _target: object,
         plan: Callable[[], object],
         *,
-        on_judged: Callable[[BoxState], None] | None = None,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
         on_entering: Callable[[dict[Path, int]], None] | None = None,
         **_kwargs: object,
     ) -> InputOutcome:
         """引き渡された関数を、入力の順に呼ぶ。"""
         plan()
         if on_judged is not None and judged is not None:
-            on_judged(judged)
+            on_judged(judged, parse_screen(_screen()))
         if on_entering is not None and enters:
             on_entering({})
         return outcome
@@ -1999,6 +1999,33 @@ def test_enter_when_first_message_remains(
     assert (record.last_input.sends, record.last_input.delivered) == (SENDS, False)
     # 通知の確定として記録しないため、応答の始まりで、送信が届いた扱いにならない
     assert managed.targets.responses.response_started(SESSION_ID) == "other"
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        # 割り込みの後に応答の途中の記録が残っている: 今回の確定が届いたかを確認する
+        pytest.param("会話", (False, "pending"), id="not_showing"),
+        pytest.param("✻ Mustering… (5s)", (True, "delivered"), id="showing"),
+    ],
+)
+def test_enter_when_first_message_returned_while_responding(
+    managed: _Managed,
+    monkeypatch: pytest.MonkeyPatch,
+    rows: str,
+    expected: tuple[bool, FirstMessageStatus],
+) -> None:
+    """応答の途中の記録が残っていても、画面に応答中の表示が無ければ、届いていない状況にする（正常系）。"""
+    # 準備
+    managed.write_session(responding=True)
+    managed.write_first_message("delivered")
+    run = _Runner(screens=[_screen(FIRST_MESSAGE).replace("会話", rows)])
+    _use_runner(monkeypatch, run)
+    # 実行
+    result = managed.targets.enter(managed.folder, 2, choices=1)
+    # 検証
+    assert (result, managed.first_message()) == expected
+    assert run.tmux_subcommands().count("send-keys") == 1
 
 
 @pytest.mark.parametrize(
