@@ -1,0 +1,208 @@
+id: MOD-1118-8
+title: サーバー / 確認画面への対応 / dialog_rescue.py
+lead: 見回りごとに、確認画面と記録から次の動作を決め、判断・通知・後始末のスレッドを始める。
+visibility: internal
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        rescuer["確認画面への対応<br>DialogRescuer<br>handle / close"]
+        handler["確認画面の対応の契約<br>input_watch.DialogHandler"]
+        observe["画面の確認<br>observe_dialog"]
+        reason["必ず確認する理由<br>confirmation_reason"]
+        rec["確認画面の記録<br>dialog_records"]
+        run["実行中の処理<br>DialogRun"]
+        rescuer -.-> handler
+        rescuer -.-> observe
+        rescuer -.-> reason
+        rescuer -.-> rec
+        rescuer -.-> run
+      ```
+
+      <!-- /map -->
+classes:
+  - name: DialogRescuer
+    title: 確認画面への対応
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_rescue.py
+    usecase: 確認画面で止まったセッションを進める
+    role: 長期保持のランタイム状態
+    inherits: DialogHandler
+    summary: 見回りの間で引き継ぐ時刻と実行中の処理を持ち、1 回分の動作を決める。見回りのスレッドのみが使用する
+    kind: クラス
+    properties:
+      - name: _first_seen
+        type: dict[str, tuple[DialogId, float]]
+        access: 内部 (_)
+        description: ワークスペースの ID → 確認画面と、最初に見つけた時刻
+      - name: _runs
+        type: dict[str, DialogRun]
+        access: 内部 (_)
+        description: ワークスペースの ID → 最後に始めた処理
+    methods:
+      - name: __init__
+        title: 作成
+        kind: メソッド
+        summary: 常駐サーバーの文脈と時計を受ける
+        args:
+          - name: ctx
+            type: ResidentContext
+            required: true
+            passing: positional
+            description: 常駐サーバーの文脈
+          - name: clock
+            type: Callable[[], float]
+            required: false
+            default: time.monotonic
+            passing: injected
+            description: 今の時刻
+          - name: home
+            type: Path
+            required: false
+            default: Path.home()
+            passing: injected
+            description: 利用者のホームのフォルダ
+        returns:
+          type: None
+          description: なし
+      - name: handle
+        title: 画面に対応する
+        kind: メソッド
+        summary: 画面と記録から、インターフェース定義『許可の確認画面への対応』の制約「見回りごとの動作」の表で動作を決める。待たずに戻る
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+          - name: current
+            type: SessionState
+            required: true
+            passing: positional
+            description: 今の `session.json` の値
+          - name: screen
+            type: PaneScreen | None
+            required: true
+            passing: positional
+            description: ペインの画面。参照できなければ `None`
+        returns:
+          type: bool
+          description: 許可の確認画面が開いているか
+        process: |-
+          1. `screen` が `None` の場合、記録を変えずに偽を返却する
+          2. 宛先を `current` から作り（`socket` が無ければ『claude_input.py』の `default_socket`、`claude_config_dir` が無ければ `DEFAULT_CONFIG_DIR`）、確認画面を求める（`observe_dialog`）。次に、最後に始めた処理が実行中か、記録（`read_dialog_record`）の順に参照する。逆の順にすると、参照する間に終わった処理の古い記録で判定し、同じ通知を 2 回送信する
+          3. 処理が実行中の場合、次のどれかを行う
+             - 確認画面が処理の対象と同じ場合と、記録が無いか `selected` の場合、何もせずに終える
+             - ほかの場合、処理を取り消す（`cancel`）。別の確認画面が開いていれば 5 へ進む
+          4. 処理が実行中でなく、記録がある場合、記録の `session` と `dialog` が今のセッションと確認画面に同じかで分ける
+             - 違う場合、`close_dialog` の処理を始める。別の確認画面が開いていれば 5 へ進む
+             - 同じで `judging` の場合、5 の時間を待たずに 6 へ進む
+             - 同じで `selected` の場合、画面が閉じないことを理由に、`request_confirmation` の処理を始めて終える
+             - 同じで `confirmation_requested` の場合、`notice.finished` が偽なら `send_notice` の処理を始めて終える
+          5. 確認画面を最初に見つけた時刻を記録する（別の画面なら測定し直す）。秒読みが無く、`stall_timeout` が過ぎていなければ終える
+          6. 必ず確認する理由（`confirmation_reason`）があれば `request_confirmation`、無ければ `judge_dialog` の処理を始める（`_begin`）。記録に `judge` があれば、`request_confirmation` では先に `terminate_judge` を呼び、`judge_dialog` では `leftover` に指定する
+        unit_tests:
+          - name: test_handle_when_due
+            case: 正常
+            summary: 判断を始める時点を分ける
+            condition: '`parametrize`: 秒読みがある / 秒読みが無く時間の前 / 時間の後 / 途中で別の画面に変わる'
+            mock: '`DialogRun`・`observe_dialog`・`clock`'
+            expected: 始める / 始めない / 始める / 変わった時点から測定し直す。どれも真を返却する
+          - name: test_handle_when_running
+            case: 正常
+            summary: 実行中の処理と重ねない
+            condition: '`parametrize`: 同じ画面 / 画面が閉じて `selected` / 画面が閉じて記録が無い / 画面が閉じて `judging` / 別の秒読みのある画面で `judging`'
+            mock: 同上
+            expected: 何もしない / 何もしない / 何もしない / 取り消す / 取り消し、前の処理を `after` に指定して始める
+          - name: test_handle_when_recorded
+            case: 正常
+            summary: 再起動の後に、記録から続ける
+            condition: '実行中の処理が無い。`parametrize`: 同じ画面で `judging` / `selected` / `confirmation_requested` で未送信 / 送信済み / 閉じた画面で `judging` / `session` が違う'
+            mock: 同上
+            expected: 時間を待たずに `judge_dialog` を `leftover` つきで始める / `request_confirmation` / `send_notice` / 何もしない / `close_dialog` / `close_dialog`
+          - name: test_handle_when_confirmation_required
+            case: 正常
+            summary: 必ず確認する操作では救助エージェントを起動しない
+            condition: '`confirmation_reason` が理由を返却する'
+            mock: 同上・`confirmation_reason`
+            expected: '`request_confirmation` の処理のみを始める'
+          - name: test_handle_when_not_dialog
+            case: 正常
+            summary: 確認画面でなければ何もしない
+            condition: '`parametrize`: 画面を参照できず `judging` の記録がある / 確認画面でなく記録が無い'
+            mock: 同上
+            expected: 偽を返却し、処理を始めない。記録は変わらない
+          - name: test_handle_when_finished_while_reading
+            case: 正常
+            summary: 参照の間に終わった処理の通知を繰り返さない
+            condition: 実行中の処理が、`selected` の記録を参照する直前に通知を終えて記録を削除する
+            mock: 同上
+            expected: '`close_dialog` の処理を始めない'
+      - name: close
+        title: 対象でないワークスペースの記録を処理する
+        kind: メソッド
+        summary: 画面を参照せずに、残っている記録と実行中の処理を、画面が閉じた場合と同じく扱う
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 最初に見つけた時刻を削除する
+          2. 処理が実行中の場合、記録が無いか `selected` なら何もせず、ほかは取り消す
+          3. 処理が実行中でなく、記録があれば、`close_dialog` の処理を始める
+        unit_tests:
+          - name: test_close
+            case: 正常
+            summary: 残っている記録を処理する
+            condition: '`parametrize`: 記録が無い / `judging` の記録のみ / 判断の処理が実行中 / `selected` の処理が実行中'
+            mock: '`DialogRun`'
+            expected: 何もしない / `close_dialog` を始める / 取り消す / 何もしない
+      - name: _begin
+        title: 処理を始める
+        kind: メソッド
+        summary: 実行中の処理があれば、終わった後に実行する処理として始め、`_runs` に記録する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: dialog
+            type: DialogId
+            required: true
+            passing: positional
+            description: 処理の対象の確認画面
+          - name: work
+            type: Callable[[threading.Event], None]
+            required: true
+            passing: positional
+            description: 実行する処理
+        returns:
+          type: None
+          description: なし
+refs:
+  - IF-1118-1#
+  - IF-1086-1#
+  - ER-531-1#
+  - MOD-1086-3#
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DialogRescuer` | watcher・見回り・first_seen・rescue | 『input_watch.py』の `InputWatcher` | 別に新規作成する。取り込んでいない送信の判定と、確認画面の判定は、条件・記録・残す期間が異なる。`InputWatcher` に加えると、確認画面への対応のみを削除できなくなる |
+
+    <!-- /table -->

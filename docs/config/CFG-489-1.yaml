@@ -1286,6 +1286,36 @@ settings:
       pr: 1118
     refs:
       - IF-1118-1#
+  - key: permission_dialog.close.timeout_sec
+    title: 確認画面が閉じるまで待つ上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『wait_limits.py』の既定値
+    description: 許可の確認画面で「Yes」のキーを送信してから、画面が閉じるまで待つ上限の秒数。過ぎた場合は、キーを再送信せずに、利用者に確認を求める
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
+    visibility: user
+    introduced:
+      pr: 1118
+    refs:
+      - IF-1118-1#
+  - key: permission_dialog.terminate.timeout_sec
+    title: 救助エージェントの終了を待つ上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『wait_limits.py』の既定値
+    description: 救助エージェントに SIGTERM を送信してから、終了するまで待つ上限の秒数。過ぎた場合は SIGKILL を送信する
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
+    visibility: user
+    introduced:
+      pr: 1118
+    refs:
+      - IF-1118-1#
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）

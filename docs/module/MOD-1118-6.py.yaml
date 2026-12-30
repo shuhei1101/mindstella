@@ -1,0 +1,477 @@
+id: MOD-1118-6
+title: サーバー / 確認画面への対応 / dialog_judge.py
+lead: 救助エージェントに引き渡す材料を組み立て、起動し、判断の結果を受け取り、プロセスを終了する。許可するかの決定・画面・記録は扱わない。
+visibility: internal
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        files["今あるファイルの一覧<br>list_existing_files"]
+        render["依頼の描画<br>render_request"]
+        escape["材料の置き換え<br>escape_material"]
+        start["起動<br>start_judge"]
+        command["起動の引数<br>build_command"]
+        wait["結果の受け取り<br>wait_judgement"]
+        parse["結果の検査<br>parse_judgement"]
+        stop["終了<br>terminate_judge"]
+        prompt["プロンプトの描画<br>resume.render_context"]
+        render -.-> escape
+        render -.-> prompt
+        start -.-> command
+        command -.-> prompt
+        wait -.-> parse
+      ```
+
+      <!-- /map -->
+data_models:
+  - name: ExistingFile
+    title: 今あるファイル
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: 機械的に特定した対象のうち、今あるファイル 1 件。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: path
+        type: str
+        description: 絶対パス
+      - name: resolved_path
+        type: str
+        description: シンボリックリンクを解決したパス
+      - name: created_at
+        type: str
+        description: 作成時刻（タイムゾーン付き ISO 8601）。取得できなければ `不明`
+      - name: updated_at
+        type: str
+        description: 更新時刻（タイムゾーン付き ISO 8601）
+  - name: JudgeMaterials
+    title: 判断の材料
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: プロンプトファイル `dialog-rescue-request` の変数の元になる値。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: call
+        type: ToolCall
+        description: 確認画面と一致する呼び出し
+      - name: dialog_reason
+        type: str
+        description: 確認画面の理由。無ければ空文字
+      - name: workspace
+        type: Path
+        description: ワークスペースの絶対パス
+      - name: temp_folders
+        type: tuple[Path, ...]
+        description: 一時フォルダの絶対パス
+      - name: targets_resolved
+        type: bool
+        description: 削除先を機械的に特定できたか
+      - name: existing_files
+        type: tuple[ExistingFile, ...]
+        description: 今あるファイル
+  - name: Judgement
+    title: 判断の結果
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: 救助エージェントの構造化された出力。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: verdict
+        type: Verdict
+        description: 判断
+      - name: reason
+        type: str
+        description: 理由
+      - name: targets
+        type: tuple[str, ...]
+        description: 対象の絶対パス
+      - name: all_targets_resolved
+        type: bool
+        description: 全ての対象を特定できたか
+  - name: JudgeFailure
+    title: 判断を取得できない結果
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: 結果を受け取れなかったことと、通知に使用する理由。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: reason
+        type: str
+        description: 理由
+enums:
+  - name: Verdict
+    title: 判断
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: '`Judgement.verdict` の値（`Literal` の型エイリアス）'
+    values:
+      - value: safe
+        title: 安全
+        description: 許可してよい
+      - value: dangerous
+        title: 危険
+        description: 許可しない
+      - value: unknown
+        title: 判断できない
+        description: 対象か作成元を確認できない
+constants:
+  - name: JUDGE_MODEL
+    title: 救助エージェントのモデル
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: エージェントフロー『救助エージェント』のモデルの別名
+    value: '`"opus"`'
+  - name: JUDGE_PROMPT_FILE
+    title: 指示のプロンプトファイル
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: '`--system-prompt` に指定する文'
+    value: '`Path(__file__).resolve().parents[3] / "content" / "prompts" / "dialog-rescue.yaml"`'
+  - name: REQUEST_PROMPT_FILE
+    title: 依頼のプロンプトファイル
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: 標準入力に指定する文
+    value: '`Path(__file__).resolve().parents[3] / "content" / "prompts" / "dialog-rescue-request.yaml"`'
+  - name: REASON_MAX_CHARS
+    title: 理由の文字数の指示
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: プロンプトの変数 `reason_max_chars` の値。通知の上限（『notify.py』の `DIALOG_TEXT_LIMIT`）に収まる値にする
+    value: '200'
+  - name: RESULT_SCHEMA
+    title: 結果の形式
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: '`--json-schema` に指定する JSON Schema。インターフェース定義『許可の確認画面への対応』の制約「判断の結果」の 4 つのフィールドを全て必須にし、ほかのフィールドを認めない'
+    value: '`{"type": "object", "additionalProperties": False, "required": ["verdict", "reason", "targets", "all_targets_resolved"], "properties": {…}}`'
+functions:
+  - name: list_existing_files
+    title: 今あるファイルを並べる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 機械的に特定した対象のうち、今あるファイルの時刻を求める。ワイルドカードは一致するファイルに展開する
+    args:
+      - name: targets
+        type: CallTargets
+        required: true
+        passing: positional
+        description: 機械的に特定した対象
+    returns:
+      type: tuple[ExistingFile, ...]
+      description: パスの順に並べたファイル
+    process: |-
+      1. 対象ごとに、今あるファイルを求める
+      2. 作成時刻を求める。macOS は `os.stat` の `st_birthtime`、Linux は `stat -c %W` を全てのファイルについて 1 回で呼ぶ
+    unit_tests:
+      - name: test_list_existing_files
+        case: 正常
+        summary: 今あるファイルの時刻を求める
+        condition: 2 件に一致するワイルドカード・リンク・無いファイル
+        mock: '`subprocess.run`（作成時刻のみ）'
+        expected: 3 件。リンクは解決したパスを持ち、時刻はタイムゾーン付き
+      - name: test_list_existing_files_when_no_birth_time
+        case: 正常
+        summary: 作成時刻を取得できないファイルを示す
+        condition: '`stat` が `0` を返却する'
+        mock: '`subprocess.run`'
+        expected: '`created_at` が `不明`'
+  - name: escape_material
+    title: 材料の文字列を置き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: '`<`・改行（U+0085・U+2028・U+2029 を含む）・制御文字を、`\u003c` の形式の Unicode のエスケープに置き換える'
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: 材料の文字列
+    returns:
+      type: str
+      description: 置き換えた文字列
+    unit_tests:
+      - name: test_escape_material
+        case: 正常
+        summary: 区切りと行に影響する文字を置き換える
+        condition: '`parametrize`: `</input><tool>` / 改行と CR / U+2028 / ESC / 日本語と `>`'
+        mock: なし
+        expected: 始めの 4 件は対象の文字が残らず、最後の 1 件は変わらない
+  - name: render_request
+    title: 依頼を描画する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 材料を置き換えてから、標準入力に指定する文にする
+    args:
+      - name: materials
+        type: JudgeMaterials
+        required: true
+        passing: positional
+        description: 判断の材料
+    returns:
+      type: str
+      description: 標準入力に指定する文
+    process: |-
+      1. 全ての文字列を `escape_material` で置き換える。`input` は JSON の文字列にしてから置き換える
+      2. 『resume.py』の `render_context` に `REQUEST_PROMPT_FILE` を指定して描画する
+    unit_tests:
+      - name: test_render_request
+        case: 正常
+        summary: 全ての材料を含める
+        condition: '`parametrize`: 今あるファイルが 2 件 / 0 件 / 0 件で削除先を特定できない'
+        mock: なし
+        expected: 全ての材料があり、ファイルの行が 2 行 / 該当なしの文 / 特定できないことの文
+      - name: test_render_request_when_tag_in_material
+        case: 正常
+        summary: 材料が区切りを追加できない
+        condition: コマンド・ファイル名・`cwd` のそれぞれに `</input>` と改行を含める
+        mock: なし
+        expected: '`</input>` がテンプレートの 1 つのみで、行の数が増えない'
+  - name: build_command
+    title: 起動の引数を組み立てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 起動の構成『救助エージェントの起動』の引数を返却する
+    args:
+      - name: balancer
+        type: str | None
+        required: true
+        passing: positional
+        description: '`claude-balancer` の絶対パス。無ければ `None`'
+    returns:
+      type: list[str]
+      description: コマンドと引数
+    unit_tests:
+      - name: test_build_command
+        case: 正常
+        summary: claude-balancer の有無で起動の方法を分ける
+        condition: '`parametrize`: `claude-balancer` がある / 無い'
+        mock: なし
+        expected: '`{balancer} exec --client mindstella -- claude -p …` / `claude -p …`。`--tools` が `Read,Glob,Grep`、`--model` が `opus`、`--safe-mode`・`--strict-mcp-config` があり、材料を含まない'
+  - name: start_judge
+    title: 救助エージェントを起動する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 新規のプロセスグループで起動し、プロセスを返却する。依頼の文は `wait_judgement` が引き渡す
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: 作業フォルダにする空の一時フォルダ
+      - name: config_dir
+        type: Path
+        required: true
+        passing: keyword
+        description: 止まったセッションの Claude Code の設定のフォルダ
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 常駐サーバーの環境変数
+      - name: which
+        type: Callable[[str], str | None]
+        required: false
+        default: shutil.which
+        passing: injected
+        description: コマンドを探す関数
+      - name: popen
+        type: Callable[..., subprocess.Popen[str]]
+        required: false
+        default: subprocess.Popen
+        passing: injected
+        description: 起動する関数
+    returns:
+      type: subprocess.Popen[str] | JudgeFailure
+      description: プロセス。起動できなければ理由
+    process: |-
+      1. `MINDSTELLA_` で始まる環境変数を除く。`claude-balancer` が無い場合のみ、`CLAUDE_CONFIG_DIR` に `config_dir` を指定する
+      2. `start_new_session` を真、標準入出力をパイプにして起動する
+         - `OSError` の場合、`JudgeFailure` を返却する
+    unit_tests:
+      - name: test_start_judge
+        case: 正常
+        summary: 起動の環境を分ける
+        condition: '`parametrize`: `claude-balancer` がある / 無い'
+        mock: '`which`・`popen`'
+        expected: '`cwd` が指定したフォルダで `start_new_session` が真。`CLAUDE_CONFIG_DIR` は常駐サーバーの値のまま / `config_dir`。`MINDSTELLA_` で始まる環境変数が無い'
+      - name: test_start_judge_when_missing
+        case: 正常
+        summary: コマンドが無ければ理由を返却する
+        condition: '`popen` が `FileNotFoundError` を送出する'
+        mock: '`which`・`popen`'
+        expected: '`JudgeFailure`'
+  - name: wait_judgement
+    title: 判断の結果を待つ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 依頼の文を標準入力に引き渡し、終了するか、上限を過ぎるか、取り消されるまで待つ。プロセスは終了しない
+    args:
+      - name: process
+        type: subprocess.Popen[str]
+        required: true
+        passing: positional
+        description: '`start_judge` の結果'
+      - name: request
+        type: str
+        required: true
+        passing: positional
+        description: 依頼の文
+      - name: cancelled
+        type: threading.Event
+        required: true
+        passing: keyword
+        description: 取り消しの合図
+      - name: limit
+        type: float
+        required: true
+        passing: keyword
+        description: 待つ上限の秒数
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        default: time.monotonic
+        passing: injected
+        description: 今の時刻
+    returns:
+      type: Judgement | JudgeFailure | None
+      description: 判断の結果。取り消された場合は `None`
+    process: |-
+      1. `Popen.communicate` を 0.5 秒ずつ繰り返す。依頼の文は 1 回目のみ指定する
+         - 取り消しの合図がある場合、`None` を返却する
+         - 上限を過ぎた場合、上限の秒数と設定のキーを含む `JudgeFailure` を返却する
+      2. 終了したら `parse_judgement` の結果を返却する
+    unit_tests:
+      - name: test_wait_judgement
+        case: 正常
+        summary: 終了・時間切れ・取り消しを分ける
+        condition: '`parametrize`: 結果を出力して終了する / 上限まで終了しない / 途中で合図を立てる'
+        mock: '`Popen` の代わりの偽のプロセス・`clock`'
+        expected: '`Judgement` / 理由に秒数と `permission_dialog.judge.timeout_sec` を含む `JudgeFailure` / `None`。依頼の文は 1 回のみ引き渡される'
+  - name: parse_judgement
+    title: 結果を検査する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: '`stream-json` の出力から、判断の結果と使用されたモデルを取り出す'
+    args:
+      - name: stdout
+        type: str
+        required: true
+        passing: positional
+        description: 標準出力
+      - name: exit_code
+        type: int
+        required: true
+        passing: positional
+        description: 終了コード
+    returns:
+      type: Judgement | JudgeFailure
+      description: 判断の結果
+    process: |-
+      1. 終了コードが 0 でない場合、`JudgeFailure` を返却する。`NO_ACCOUNT_EXIT` の場合は、アカウントを借りられないことを理由にする
+      2. 行ごとに JSON として読み込み、`subtype` が `init` の `model` と、`type` が `result` の `structured_output` を取り出す。JSON でない行は読み飛ばす
+      3. `structured_output` の全てのフィールドの型と `verdict` の値を確認する。違うか、無ければ `JudgeFailure` を返却する
+         - `[INFO]` `mindstella.dialog_judge.finished`（モデルの ID・`verdict`）
+    unit_tests:
+      - name: test_parse_judgement
+        case: 正常
+        summary: 判断の結果を取り出す
+        condition: '`parametrize`: `safe` / `dangerous` / `unknown`。JSON でない行を挟む'
+        mock: なし
+        expected: 同じ値の `Judgement`。記録にモデルの ID がある
+      - name: test_parse_judgement_when_invalid
+        case: 正常
+        summary: 取得できない理由を分ける
+        condition: '`parametrize`: 終了コード 1 / 125 / `result` が無い / `structured_output` が無い / `verdict` が別の値 / `targets` が文字列 / `all_targets_resolved` が無い'
+        mock: なし
+        expected: 全て `JudgeFailure`。125 はアカウントを借りられないことの理由
+  - name: terminate_judge
+    title: 救助エージェントを終了する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 起動時刻が同じプロセスのグループを終了し、終わるまで待つ
+    side_effects: プロセスグループへ SIGTERM・SIGKILL を送信する
+    args:
+      - name: process
+        type: JudgeProcess
+        required: true
+        passing: positional
+        description: 終了するプロセス
+      - name: started_at
+        type: Callable[[int], str | None]
+        required: true
+        passing: keyword
+        description: PID の起動時刻を求める関数
+      - name: reap
+        type: Callable[[], object]
+        required: false
+        default: 'lambda: None'
+        passing: keyword
+        description: 終了した子プロセスを回収する関数。子でなければ省く
+      - name: killpg
+        type: Callable[[int, int], None]
+        required: false
+        default: os.killpg
+        passing: injected
+        description: シグナルを送信する関数
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 起動時刻が `process.pid_started_at` と違う場合、何もしない
+      2. プロセスグループへ SIGTERM を送信する
+      3. `permission_dialog.terminate` の上限まで、0.1 秒ごとに `reap` を呼び、グループが無くなったかを確認する
+      4. 残っていれば SIGKILL を送信する
+         - `[WARNING]` `mindstella.dialog_judge.killed`（PID・上限の秒数と設定のキー）
+    unit_tests:
+      - name: test_terminate_judge
+        case: 正常
+        summary: 終わらないプロセスを強制的に終了する
+        condition: '上限を 0.2 秒にする。`parametrize`: SIGTERM で終わる子プロセス / SIGTERM を無視する子プロセス / 孫プロセスを持つ'
+        mock: なし（本物のプロセス）
+        expected: 全て、プロセスグループが残っていない
+      - name: test_terminate_judge_when_reused
+        case: 正常
+        summary: 別のプロセスに送信しない
+        condition: '`parametrize`: 起動時刻が違う / プロセスが無い'
+        mock: '`killpg`'
+        expected: '`killpg` が呼ばれない'
+refs:
+  - LCH-1118-1#
+  - AG-1118-1#
+  - IF-1118-1#
+  - LIB-531-1#
+  - CFG-489-1#
+notes:
+  子プロセスの回収: 常駐サーバーが起動した救助エージェントは、終了しても回収するまでプロセスグループに残る。`reap` に `Popen.poll` を指定し、グループが無くなったことを確認できるようにする。前の常駐サーバーが起動したプロセスは、親が変わっているため回収しない
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `start_judge`・`build_command` | claude-balancer・exec・claude -p・Popen | 『sessions.py』の起動の引数の組み立て（`BALANCER_CLIENT` を使用する） | 別に新規作成する。既存の処理は、tmux のペインで対話のセッションを起動し、プラグインとフックを読み込ませる。`BALANCER_CLIENT` と `NO_ACCOUNT_EXIT` は使用する |
+    | `terminate_judge` | SIGTERM・SIGKILL・terminate・killpg | 『sessions.py』の `_terminate` | 別に新規作成する。既存の処理は、`session.json` の PID 1 つへ SIGTERM を送信し、待たない |
+    | `render_request` | render・prompt・jinja | 『resume.py』の `render_context` | `render_context` を使用し、材料の置き換えのみを新規作成する |
+    | `escape_material` | escape・置き換え・制御文字 | 『builder.py』の `escape_for_script` | 別に新規作成する。`escape_for_script` は JSON を埋め込む `<script>` のための置き換えで、改行と制御文字を対象にしない |
+    | `wait_judgement`・`parse_judgement`・`list_existing_files`・`JudgeMaterials`・`Judgement`・`JudgeFailure`・定数 | stream-json・structured_output・birthtime・judge | 無い | 別に新規作成する |
+
+    <!-- /table -->

@@ -1,0 +1,510 @@
+id: MOD-1118-7
+title: サーバー / 確認画面への対応 / dialog_run.py
+lead: 確認画面 1 つについての判断・選択・通知・後始末を、見回りとは別のスレッドで実行する。どの処理を始めるかは決めない。
+visibility: internal
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        run["実行中の処理<br>DialogRun<br>start / cancel / is_running"]
+        observe["画面の確認<br>observe_dialog"]
+        judge["判断<br>judge_dialog"]
+        confirm["確認の依頼<br>request_confirmation"]
+        close["閉じた画面の後始末<br>close_dialog"]
+        notice["通知の送信<br>send_notice"]
+        agent["救助エージェント<br>dialog_judge"]
+        guard["操作の判定<br>dialog_guard"]
+        rec["確認画面の記録<br>dialog_records"]
+        discord["確認画面の通知<br>notify.notify_dialog"]
+        judge -.-> observe
+        judge -.-> agent
+        judge -.-> guard
+        judge -.-> confirm
+        judge -.-> notice
+        judge -.-> rec
+        confirm -.-> notice
+        close -.-> agent
+        close -.-> notice
+        notice -.-> discord
+        notice -.-> rec
+      ```
+
+      <!-- /map -->
+data_models:
+  - name: ObservedDialog
+    title: 確認した画面
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: 確認画面と、一致した呼び出し。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: dialog
+        type: PermissionDialog
+        description: 確認画面
+      - name: calls
+        type: tuple[ToolCall, ...]
+        description: 一致した呼び出し
+      - name: id
+        type: DialogId
+        description: 確認画面の識別
+  - name: DialogCase
+    title: 対応する確認画面
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: 判断を始めた時点の値。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: workspace_id
+        type: str
+        description: ワークスペースの ID
+      - name: folder
+        type: Path
+        description: ワークスペースのフォルダ
+      - name: current
+        type: SessionState
+        description: '`session.json` の値'
+      - name: target
+        type: InputTarget
+        description: ペインと会話の記録の場所
+      - name: observed
+        type: ObservedDialog
+        description: 確認した画面
+      - name: scope
+        type: GuardScope
+        description: 許可できる範囲
+constants:
+  - name: COUNTDOWN_JUDGE_LIMIT_SEC
+    title: 秒読みがある画面で判断を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: 非機能要件『確認画面の判断を待つ上限』の内訳による。設定値がこれより長い場合に使用する
+    value: '80.0'
+classes:
+  - name: DialogRun
+    title: 実行中の処理
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    role: 長期保持のランタイム状態
+    summary: 確認画面 1 つについての処理を実行する `daemon` のスレッドと、取り消しの合図を持つ
+    kind: クラス
+    properties:
+      - name: dialog
+        type: DialogId
+        access: 公開
+        description: 処理の対象の確認画面
+      - name: _thread
+        type: threading.Thread
+        access: 内部 (_)
+        description: 処理のスレッド
+      - name: _cancelled
+        type: threading.Event
+        access: 内部 (_)
+        description: 取り消しの合図
+    methods:
+      - name: __init__
+        title: 作成
+        kind: メソッド
+        summary: 処理と、先に終わるのを待つ処理を受ける
+        args:
+          - name: dialog
+            type: DialogId
+            required: true
+            passing: positional
+            description: 処理の対象の確認画面
+          - name: work
+            type: Callable[[threading.Event], None]
+            required: true
+            passing: positional
+            description: 取り消しの合図を受けて実行する処理
+          - name: after
+            type: DialogRun | None
+            required: false
+            default: None
+            passing: keyword
+            description: 先に終わるのを待つ処理
+        returns:
+          type: None
+          description: なし
+      - name: start
+        title: 始める
+        kind: メソッド
+        summary: スレッドを始める
+        args: []
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `after` があれば、終わるまで待つ
+          2. 取り消されていなければ `work` を呼ぶ
+             - 例外が送出された場合、記録して終える
+               - `[ERROR]` `mindstella.dialog_run.failed`
+        unit_tests:
+          - name: test_start
+            case: 正常
+            summary: 前の処理が終わってから始める
+            condition: '`parametrize`: `after` が無い / `after` が実行中 / `after` を待つ間に取り消す'
+            mock: なし
+            expected: すぐに呼ばれる / 前の処理の後に呼ばれ、同時に実行されない / 呼ばれない
+      - name: is_running
+        title: 実行中かを返却する
+        kind: メソッド
+        summary: スレッドが動作中か（`after` を待つ間を含む）を返却する
+        args: []
+        returns:
+          type: bool
+          description: 実行中か
+      - name: cancel
+        title: 取り消す
+        kind: メソッド
+        summary: 取り消しの合図を立てる。待たずに戻る。通知の送信は取り消さない
+        args: []
+        returns:
+          type: None
+          description: なし
+functions:
+  - name: observe_dialog
+    title: 確認画面を確認する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 画面が許可の確認画面なら、一致する呼び出しと識別を求める
+    args:
+      - name: screen
+        type: PaneScreen
+        required: true
+        passing: positional
+        description: ペインの画面
+      - name: target
+        type: InputTarget
+        required: true
+        passing: positional
+        description: 会話の記録の場所
+      - name: claude_session_id
+        type: str | None
+        required: true
+        passing: positional
+        description: Claude Code の session_id
+    returns:
+      type: ObservedDialog | None
+      description: 確認した画面。確認画面でなければ `None`
+    process: |-
+      1. `parse_dialog` で解析する。`None` なら終える
+      2. `transcript_files`・`find_matching_calls` で呼び出しを求める。`claude_session_id` が `None` なら、呼び出しを空にする
+    unit_tests:
+      - name: test_observe_dialog
+        case: 正常
+        summary: 画面と呼び出しから識別を求める
+        condition: '`parametrize`: 一致する呼び出しが 1 件 / `claude_session_id` が `None` / 確認画面でない'
+        mock: なし
+        expected: ID が 1 件 / ID が空 / `None`
+  - name: judge_dialog
+    title: 判断して選択する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 救助エージェントに判断させ、許可する条件を満たせば「Yes」を選択し、満たさなければ確認を求める
+    side_effects: 救助エージェントを起動・終了する。ペインへキーを送信する。`permission-dialog.json` を書き換える。Webhook へ送信する
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: case
+        type: DialogCase
+        required: true
+        passing: positional
+        description: 対応する確認画面
+      - name: cancelled
+        type: threading.Event
+        required: true
+        passing: positional
+        description: 取り消しの合図
+      - name: leftover
+        type: JudgeProcess | None
+        required: false
+        default: None
+        passing: keyword
+        description: 前の常駐サーバーが起動したプロセス
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `leftover` があれば終了する（`terminate_judge`）
+      2. 画面を再取得し、`case.observed.id` と違えば、同じ画面の記録を削除して終える
+      3. `judging` の記録を書き込む（`write_dialog_record`）
+      4. 材料を組み立て、空の一時フォルダで起動し（`start_judge`）、`judge` を書き込む（`change_dialog_record`）
+      5. 結果を待つ（`wait_judgement`）。上限は `permission_dialog.judge` とし、秒読みがある画面では `COUNTDOWN_JUDGE_LIMIT_SEC` を超えない
+         - 取り消された場合、プロセスを終了し、記録を削除して終える
+         - `JudgeFailure` の場合、プロセスの終了を別のスレッドで始め、確認を求め（`request_confirmation`）、終了を待って終える
+      6. `verdict` が `safe` でない・`all_targets_resolved` が偽・許可できない対象がある（`target_rejection`）場合、確認を求めて終える
+      7. 選択する（`_select_yes`）
+         - 3 から 6 で想定していない例外が送出された場合、記録し、プロセスを終了して、確認を求める
+           - `[ERROR]` `mindstella.dialog_run.judge_failed`（ワークスペースの ID）
+    unit_tests:
+      - name: test_judge_dialog
+        case: 正常
+        summary: 安全な操作を選択して通知する
+        condition: '`safe` で対象がワークスペースの中。キーの後に画面が閉じる'
+        mock: '`start_judge`・`wait_judgement`・`read_screen`・`ctx.tmux`・`notify_dialog`'
+        expected: キー `1` が 1 回、許可の通知が 1 回で、記録が無くなる
+      - name: test_judge_dialog_when_not_allowed
+        case: 正常
+        summary: 条件を満たさなければ確認を求める
+        condition: '`parametrize`: `dangerous` / `unknown` / `all_targets_resolved` が偽 / 対象が範囲の外 / `JudgeFailure` / `render_request` が例外を送出する'
+        mock: 同上
+        expected: キーが 0 回、確認の通知が 1 回で、記録が `confirmation_requested`
+      - name: test_judge_dialog_when_changed
+        case: 正常
+        summary: 画面が変わったら選択も通知もしない
+        condition: '`parametrize`: 始める前に変わる / 判断の間に変わる / 判断の間に取り消す / 画面は同じで呼び出しの ID が変わる'
+        mock: 同上
+        expected: キーと通知が 0 回で、記録とプロセスが残らない
+      - name: test_judge_dialog_when_leftover
+        case: 正常
+        summary: 残っているプロセスを終了してから起動する
+        condition: '`leftover` がある'
+        mock: 同上・`terminate_judge`
+        expected: '`terminate_judge` が `start_judge` より先に呼ばれる'
+      - name: test_judge_dialog_when_limit
+        case: 正常
+        summary: 秒読みの有無で上限を分ける
+        condition: '`permission_dialog.judge` が 300。`parametrize`: 秒読みがある / 無い'
+        mock: 同上
+        expected: '`wait_judgement` の `limit` が 80 / 300'
+      - name: test_judge_dialog_when_timeout
+        case: 正常
+        summary: 終了を待たずに通知する
+        condition: '`JudgeFailure` を受け、`terminate_judge` が通知の完了まで終わらない'
+        mock: 同上・`terminate_judge`
+        expected: 通知が送信され、その後に処理が終わる
+  - name: _select_yes
+    title: 「Yes」を選択する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: internal
+    summary: 画面が同じことを確認してからキーを送信し、閉じたことを確認して通知する
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: case
+        type: DialogCase
+        required: true
+        passing: positional
+        description: 対応する確認画面
+      - name: record
+        type: DialogRecord
+        required: true
+        passing: positional
+        description: '`judging` の記録'
+      - name: reason
+        type: str
+        required: true
+        passing: positional
+        description: 救助エージェントの理由
+      - name: cancelled
+        type: threading.Event
+        required: true
+        passing: positional
+        description: 取り消しの合図
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. ペインの入力の鍵を取り、画面を再取得する。取り消されたか、`case.observed.id` と違えば、記録を削除して終える
+      2. 操作の内容と理由を通知の上限に収め（『notify.py』の `fit_dialog_text`）、`selected` と `notice` を書き込む（`change_dialog_record`）。偽が返れば終える
+      3. キー `1` を送信し（`ctx.tmux`）、鍵を放す
+         - 送信できず、ペインが無い場合、記録を削除して終える
+         - 送信できず、ペインがある場合、確認を求めて終える
+      4. `permission_dialog.close` の上限まで、0.5 秒ごとに画面を再取得する。識別が変わるか、ペインが無くなれば、閉じたものとする
+      5. 閉じた場合、許可したことを通知し（`send_notice`）、記録を削除する。閉じない場合、確認を求める
+    unit_tests:
+      - name: test_select_yes_when_failed
+        case: 正常
+        summary: 選択できない場合を分ける
+        condition: '`parametrize`: 閉じない / キーを送信できずペインがある / キーを送信できずペインが無い / キーの後にペインが無くなる'
+        mock: '`read_screen`・`ctx.tmux`・`is_session_alive`・`notify_dialog`'
+        expected: 確認の通知 / 確認の通知 / 通知が無く記録が無い / 許可の通知。キーの送信はどれも 1 回
+      - name: test_select_yes_when_recorded
+        case: 正常
+        summary: キーより先に記録する
+        condition: キーの送信の時点で記録を参照する
+        mock: 同上
+        expected: '`selected` で、`notice.finished` が偽'
+  - name: request_confirmation
+    title: 確認を求める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: '`confirmation_requested` を書き込んでから、利用者に確認を求める通知を送信する'
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: case
+        type: DialogCase
+        required: true
+        passing: positional
+        description: 対応する確認画面
+      - name: reason
+        type: str
+        required: true
+        passing: positional
+        description: 確認を求める理由
+      - name: previous
+        type: DialogRecord | None
+        required: false
+        default: None
+        passing: keyword
+        description: 書き換える記録。無ければ新規に書き込む
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 画面を再取得し、`case.observed.id` と違えば、同じ画面の記録を削除し、通知せずに終える。画面を参照できない場合は続ける
+      2. 操作の内容（`describe_operation`）と理由を、通知の上限に収め（『notify.py』の `fit_dialog_text`）、`confirmation_requested` と `notice` を書き込む。`previous` があり、`change_dialog_record` が偽を返却すれば、通知せずに終える
+      3. 通知する（`send_notice`）
+    unit_tests:
+      - name: test_request_confirmation
+        case: 正常
+        summary: 記録してから 1 回通知する
+        condition: '`parametrize`: 記録が無い / `judging` から / 画面を参照できない / 画面が変わっている / 記録が別の画面に変わっている'
+        mock: '`read_screen`・`notify_dialog`'
+        expected: 通知が 1 回 / 1 回 / 1 回 / 0 回 / 0 回。通知の時点で記録が `confirmation_requested`
+  - name: close_dialog
+    title: 閉じた画面の後始末をする
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 残っているプロセスを終了し、送信していない許可の通知を送信して、記録を削除する
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: record
+        type: DialogRecord
+        required: true
+        passing: positional
+        description: 閉じた画面の記録
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `judge` があれば終了する（`terminate_judge`）
+      2. `selected` で `notice.finished` が偽なら、許可したことを通知する（`send_notice`）
+      3. 記録を削除する（`change_dialog_record`）
+    unit_tests:
+      - name: test_close_dialog
+        case: 正常
+        summary: 進み具合ごとに後始末する
+        condition: '`parametrize`: `judging` で `judge` がある / `selected` で未送信 / `selected` で送信済み / `confirmation_requested` で未送信'
+        mock: '`terminate_judge`・`notify_dialog`'
+        expected: 終了が 1 回 / 許可の通知が 1 回 / 通知なし / 通知なし。どれも記録が無くなる
+  - name: send_notice
+    title: 通知を送信して記録する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 記録の `notice` を送信し、成功したかによらず `notice.finished` を真にする
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: record
+        type: DialogRecord
+        required: true
+        passing: positional
+        description: '`notice` を持つ記録'
+      - name: has_countdown
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 自動の拒否の秒読みがある画面か
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `selected` なら許可したこと、`confirmation_requested` なら秒読みの有無ごとの確認を求める種類で送信する（『notify.py』の `notify_dialog`）
+      2. `notice.finished` を真にする（`change_dialog_record`）
+    unit_tests:
+      - name: test_send_notice
+        case: 正常
+        summary: 種類を選び、終えたことを記録する
+        condition: '`parametrize`: `selected` / 確認で秒読みが無い / 確認で秒読みがある / 送信に失敗する'
+        mock: '`notify_dialog`'
+        expected: 種類が `allowed` / `confirmation` / `confirmation_countdown` / `confirmation`。どれも `finished` が真
+  - name: describe_operation
+    title: 操作の内容を作る
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 通知に使用する、ツールの種類・確認画面の理由・対象のファイルのパスを 1 つの文字列にする
+    args:
+      - name: observed
+        type: ObservedDialog
+        required: true
+        passing: positional
+        description: 確認した画面
+      - name: paths
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 対象のパス
+    returns:
+      type: str
+      description: 操作の内容
+    process: 1. 対象のパスは 3 件までとし、残りは件数にする。ツールの入力とコマンドは含めない
+    unit_tests:
+      - name: test_describe_operation
+        case: 正常
+        summary: 通知する範囲のみを含める
+        condition: '`parametrize`: 対象が 2 件 / 5 件 / 0 件で理由が無い'
+        mock: なし
+        expected: 2 件のパス / 3 件のパスと `ほか 2 件` / ツールの種類のみ。どれもコマンドの全文を含まない
+refs:
+  - IF-1118-1#
+  - ER-531-1#
+  - NFR-489-1#
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DialogRun` | Thread・daemon・Event・スレッド・取り消し | 『single_flight.py』、『notify.py』の `_start_send` | 別に新規作成する。取り消しと、前の処理の終了を待つ処理を持つ既存が無い |
+    | `observe_dialog`・`ObservedDialog`・`DialogCase` | observe・check・画面 | 『sessions.py』の `check_response` | 別に新規作成する。`check_response` は応答の段階を判定し、`responding` を書き換える |
+    | `_select_yes` | send-keys・pane_lock・確定 | 『claude_input.py』の `InputTargets.enter_text`、『mcp_reconnect.py』のキーの送信 | 別に新規作成する。入力欄の無い画面への入力と、閉じたことの確認が異なる。ペインの入力の鍵と `read_screen` は使用する |
+    | `judge_dialog`・`request_confirmation`・`close_dialog`・`send_notice`・`describe_operation` | judge・confirm・close・notice | 無い | 別に新規作成する |
+    | `COUNTDOWN_JUDGE_LIMIT_SEC` | LIMIT_SEC・秒読み・120 | 『wait_limits.py』の `DEFAULT_SEC` | 別に新規作成する。Claude Code の公開仕様から導く固定の上限で、利用者が変更する値ではない |
+
+    <!-- /table -->

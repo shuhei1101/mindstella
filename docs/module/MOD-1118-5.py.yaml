@@ -1,0 +1,196 @@
+id: MOD-1118-5
+title: サーバー / 確認画面への対応 / dialog_records.py
+lead: 許可の確認画面についての判断の進み具合（`permission-dialog.json`）を、型を付けて読み書きする。画面とプロセスは扱わない。
+visibility: internal
+data_models:
+  - name: DialogId
+    title: 確認画面の識別
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: '`dialog` の値。全ての値が同じなら、同じ確認画面とする。`@dataclass(frozen=True, slots=True, kw_only=True)`'
+    properties:
+      - name: fingerprint
+        type: str
+        description: 画面の識別値
+      - name: tool_use_ids
+        type: tuple[str, ...]
+        description: 一致する呼び出しの ID（文字列の順）
+  - name: JudgeProcess
+    title: 救助エージェントのプロセス
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: '`judge` の値。`@dataclass(frozen=True, slots=True, kw_only=True)`'
+    properties:
+      - name: pid
+        type: int
+        description: PID。プロセスグループの ID を兼ねる
+      - name: pid_started_at
+        type: str
+        description: PID の起動時刻
+  - name: DialogNotice
+    title: 利用者への通知
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: '`notice` の値。`@dataclass(frozen=True, slots=True, kw_only=True)`'
+    properties:
+      - name: operation
+        type: str
+        description: 操作の内容
+      - name: reason
+        type: str
+        description: 許可した理由か、確認を求める理由
+      - name: finished
+        type: bool
+        description: 送信を終えたか
+  - name: DialogRecord
+    title: 確認画面の記録
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: '`permission-dialog.json` の値。`@dataclass(frozen=True, slots=True, kw_only=True)`'
+    properties:
+      - name: session
+        type: str
+        description: MindStella のセッションの ID
+      - name: dialog
+        type: DialogId
+        description: 記録の対象の確認画面
+      - name: status
+        type: DialogStatus
+        description: 進み具合
+      - name: judge
+        type: JudgeProcess | None
+        description: '`judging` の間のプロセス'
+      - name: notice
+        type: DialogNotice | None
+        description: '`selected`・`confirmation_requested` の間の通知'
+enums:
+  - name: DialogStatus
+    title: 進み具合
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: '`status` の値（`Literal` の型エイリアス）'
+    values:
+      - value: judging
+        title: 判断中
+        description: 救助エージェントが判断している
+      - value: selected
+        title: 選択
+        description: 「Yes」のキーを送信する
+      - value: confirmation_requested
+        title: 確認の依頼
+        description: 利用者に確認を求めた
+functions:
+  - name: read_dialog_record
+    title: 記録を読み込む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: '`permission-dialog.json` を読み込む。無ければ `None`。`session` は比べない（比べる処理は、残っている記録の後始末をする呼び出し元が行う）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: DialogRecord | None
+      description: 記録
+    unit_tests:
+      - name: test_read_dialog_record
+        case: 正常
+        summary: 書き込んだ値を読み込む
+        condition: '`parametrize`: `judging` で `judge` がある / `judging` で `judge` が無い / `selected` / ファイルが無い'
+        mock: なし
+        expected: 書き込んだ値と同じ / 同じ / 同じ / `None`
+  - name: write_dialog_record
+    title: 記録を置き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 前の記録によらず、記録を書き込む。新規の確認画面の最初の書き込みに使用する
+    side_effects: '`permission-dialog.json` を書き込む'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: record
+        type: DialogRecord
+        required: true
+        passing: positional
+        description: 書き込む記録
+    returns:
+      type: None
+      description: なし
+  - name: change_dialog_record
+    title: 同じ画面の記録を書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 今の記録の `session` と `dialog` が `expected` と同じ場合のみ、書き換えるか削除する
+    side_effects: '`permission-dialog.json` を書き換えるか削除する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: expected
+        type: DialogRecord
+        required: true
+        passing: positional
+        description: 判断を始めた時点の記録
+      - name: updated
+        type: DialogRecord | None
+        required: true
+        passing: positional
+        description: 書き換えた後の記録。`None` なら削除する
+    returns:
+      type: bool
+      description: 書き換えたか
+    process: |-
+      1. 『state.py』の `update_permission_dialog` に指定する関数の中で、今の記録と `expected` の `session`・`dialog` を比べる
+      2. 同じなら `updated` にする。違うか、記録が無ければ、変えずに偽を返却する
+    unit_tests:
+      - name: test_change_dialog_record
+        case: 正常
+        summary: 同じ画面の記録のみを書き換える
+        condition: '`parametrize`: 同じ画面で書き換える / 同じ画面で削除する / `session` が違う / `dialog` が違う / 記録が無い'
+        mock: なし
+        expected: 真で書き換わる / 真でファイルが無くなる / 偽で変わらない / 偽で変わらない / 偽で作られない
+refs:
+  - ER-531-1#
+  - IF-1118-1#
+  - MOD-531-1#
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DialogRecord` と読み書きの関数 | record・read・update・input-watch | 『input_records.py』の `read_input_record`・`update_input_record`、『response_records.py』 | 別に新規作成する。ファイル・型・書き換える条件（同じ画面か）が異なる。鍵と置き換えの処理は『state.py』の関数を使用する |
+
+    <!-- /table -->

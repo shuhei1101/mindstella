@@ -44,7 +44,7 @@ docs:
     updated_at: '2026-12-30T07:23:41.217059+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
-    change: 確認画面の判断の実行時間の上限の設定を追加
+    change: 確認画面の判断・画面が閉じるまで・救助エージェントの終了を待つ上限の設定を追加
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:23:41.217059+00:00'
@@ -76,7 +76,7 @@ docs:
     status: todo
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: 待ちの上限の表に、確認画面の判断の実行時間の上限を追加
+    change: 待ちの上限の表に、確認画面の判断・画面が閉じるまで・救助エージェントの終了を待つ上限を追加
     status: todo
   - page: plugins/mindstella/content/prompts/dialog-rescue.yaml
     new: true

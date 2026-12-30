@@ -10,7 +10,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py
     usecase: 共通
     summary: ホームの設定のキー（末尾の `.timeout_sec` を除いた名前）ごとの既定の秒数。非機能要件に要件があるキーは、同じ値にする
-    value: '`{"claude_input.paste": 10.0, "claude_input.enter": 10.0, "claude_input.confirm": 10.0, "claude_input.response_start": 30.0, "claude_input.stall": 90.0, "claude_md.git": 10.0, "tmux.command": 10.0, "workspace.git": 10.0, "workspace.backup": 300.0, "session.ready": 60.0, "session.response": 5400.0, "session.exit": 30.0, "claude_balancer.query": 60.0, "claude_balancer.release": 120.0, "claude_config.lock": 15.0, "mcp_reconnect.notice": 30.0, "mcp_reconnect.result": 60.0, "mcp_reconnect.panel": 10.0, "migration.wait": 300.0, "project_index.request": 60.0, "transcriber.request": 90.0, "transcriber.progress": 120.0, "discord.send": 60.0, "preview.hook": 30.0, "preview.library": 30.0, "preview.file_check": 60.0, "preview.post_reveal": 10.0, "preview.recording": 10.0, "mdmark.text_check": 10.0, "mdmark.include_check": 10.0, "mdmark.commit_check": 60.0, "mdmark.node": 10.0, "mdmark.install": 60.0, "mdmark.version_wait": 5.0, "npm_registry.request": 60.0, "jsdelivr.request": 60.0, "unread.lock": 10.0, "hook.post": 10.0, "hook.resume": 10.0, "hook.prompt": 10.0}`'
+    value: '`{"claude_input.paste": 10.0, "claude_input.enter": 10.0, "claude_input.confirm": 10.0, "claude_input.response_start": 30.0, "claude_input.stall": 90.0, "claude_md.git": 10.0, "tmux.command": 10.0, "workspace.git": 10.0, "workspace.backup": 300.0, "session.ready": 60.0, "session.response": 5400.0, "session.exit": 30.0, "claude_balancer.query": 60.0, "claude_balancer.release": 120.0, "claude_config.lock": 15.0, "mcp_reconnect.notice": 30.0, "mcp_reconnect.result": 60.0, "mcp_reconnect.panel": 10.0, "migration.wait": 300.0, "project_index.request": 60.0, "transcriber.request": 90.0, "transcriber.progress": 120.0, "discord.send": 60.0, "permission_dialog.judge": 60.0, "permission_dialog.close": 10.0, "permission_dialog.terminate": 10.0, "preview.hook": 30.0, "preview.library": 30.0, "preview.file_check": 60.0, "preview.post_reveal": 10.0, "preview.recording": 10.0, "mdmark.text_check": 10.0, "mdmark.include_check": 10.0, "mdmark.commit_check": 60.0, "mdmark.node": 10.0, "mdmark.install": 60.0, "mdmark.version_wait": 5.0, "npm_registry.request": 60.0, "jsdelivr.request": 60.0, "unread.lock": 10.0, "hook.post": 10.0, "hook.resume": 10.0, "hook.prompt": 10.0}`'
     refs:
       - CFG-489-1#
       - NFR-489-1#
@@ -69,7 +69,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/wait_limits.py
     usecase: 共通
     summary: '`visibility` が `developer` の環境変数の名前と、上書きする待ちの上限の名前'
-    value: '`{"MINDSTELLA_SESSION_READY_TIMEOUT": "session.ready", "MINDSTELLA_STOP_WAIT_TIMEOUT": "session.response", "MINDSTELLA_MCP_RECONNECT_TIMEOUT": "mcp_reconnect.result", "MINDSTELLA_RESPONSE_START_TIMEOUT": "claude_input.response_start", "MINDSTELLA_INPUT_STALL_TIMEOUT": "claude_input.stall"}`'
+    value: '`{"MINDSTELLA_SESSION_READY_TIMEOUT": "session.ready", "MINDSTELLA_STOP_WAIT_TIMEOUT": "session.response", "MINDSTELLA_MCP_RECONNECT_TIMEOUT": "mcp_reconnect.result", "MINDSTELLA_RESPONSE_START_TIMEOUT": "claude_input.response_start", "MINDSTELLA_INPUT_STALL_TIMEOUT": "claude_input.stall", "MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT": "permission_dialog.judge"}`'
 classes:
   - name: WaitLimitError
     title: 待ちの上限の誤り
