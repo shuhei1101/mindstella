@@ -89,6 +89,8 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
         if path.name != "project-index.yaml"
     )
     assert flows == ["mindstella/on-comment", "mindstella/record", "mindstella/startup"]
+    # 取り込まれたプラグインのフォルダに config/defaults.yaml がある
+    assert (install_path / "config" / "defaults.yaml").is_file()
     # 取り込まれたプラグインのフォルダに、実行の権限を持つ bin/mindstella がある
     assert os.access(install_path / "bin" / "mindstella", os.X_OK)
     # 取り込まれたプラグインのフォルダの直下に LICENSE があり、本文がリポジトリの直下の LICENSE と一致する

@@ -10,6 +10,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from json_values import as_dicts
+from launch_fixtures import copy_plugin
 from workspace_fixtures import LOCK_FILE_NAME, RECORD_DIR, REPO_ROOT
 
 from .registration_helpers import override_env
@@ -48,10 +49,12 @@ AI_CLOSED = {
 }
 
 
-def _run_hook(cwd: Path, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    """フックと同じく、標準入力に `cwd` と `source` の JSON を引き渡してスクリプトを起動する。"""
+def _run_hook(
+    cwd: Path, extra_env: dict[str, str] | None = None, script: Path = RESET_SCRIPT
+) -> subprocess.CompletedProcess[str]:
+    """フックと同じく、標準入力に `cwd` と `source` の JSON を引き渡して script を起動する。"""
     return subprocess.run(
-        [sys.executable, str(RESET_SCRIPT)],
+        [sys.executable, str(script)],
         input=json.dumps({"cwd": str(cwd), "source": "clear"}),
         capture_output=True,
         text=True,
@@ -207,4 +210,26 @@ def test_error_when_setting_out_of_range(
     assert "unread.lock.timeout_sec" in result.stderr
     assert "10" in result.stderr
     assert "86400" in result.stderr
+    assert threads_path(root).read_bytes() == before
+
+
+def test_error_when_defaults_invalid(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """既定値のファイルを YAML として読み込めなければ、未読へ戻さずに理由を示す（異常系）。"""
+    # 準備
+    root = _read_post_workspace(make_workspace, make_item, make_post, make_thread, write_threads, "cwd/talk")
+    before = threads_path(root).read_bytes()
+    plugin = copy_plugin(tmp_path / "plugin")
+    (plugin / "config" / "defaults.yaml").write_text("tmux: [\n", encoding="utf-8")
+    # 実行
+    result = _run_hook(tmp_path / "cwd", script=plugin / "skills" / "mindmap" / "scripts" / "reset_unread.py")
+    # 検証
+    assert result.returncode == 1
+    assert "defaults.yaml" in result.stderr
     assert threads_path(root).read_bytes() == before
