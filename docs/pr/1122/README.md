@@ -31,3 +31,98 @@ v0.5.0 への追従の [#552](https://github.com/shuhei1101/mindstella/issues/55
 | 開発ドキュメントの画面 | タブ・サイドバー・文書の表示を `1280x800`・`768x1024`・`390x844` で確認し、変更による崩れは無い |
 
 <!-- /table -->
+
+## テスト結果
+
+### 単体
+
+なし。
+MindStella のコードを変えないため、規約『V字モデル』の対応表で関係する単体テストは無い。
+
+### 結合テストの実行範囲
+
+結合テストは実行しない。
+変更したファイルは、配布物の追従のバージョン・公開サイトの共通部品と設定・文書の管理用の YAML・配信元の設定・PR ドキュメントのみで、参照する結合テストが無い（影響しない）。
+結合テストに出てくる `project-index.yaml` は、ワークスペースとエージェントフローの別のファイルで、リポジトリの直下のファイルではない。
+
+#### 結合テスト（バック）（TL-3）
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `ai-monitor-theme.yaml` | R7 | - | - |
+| `ai-monitor-version.ini` | R7 | - | - |
+| `docs/_config.yml` | R7 | - | - |
+| `docs/_theme/_data/nav.project.yml` | R7 | - | - |
+| `docs/_theme/_includes/sidebar-source.html` | R7 | - | - |
+| `docs/_theme/_includes/tab-link.html` | R7 | - | - |
+| `docs/_theme/_layouts/default.html` | R7 | - | - |
+| `docs/_theme/assets/app.js` | R7 | - | - |
+| `docs/_theme/assets/style.css` | R7 | - | - |
+| `docs/_theme/llms.txt` | R7 | - | - |
+| `docs/guide/files.yml` | R7 | - | - |
+| `docs/mock/files.yml` | R7 | - | - |
+| `docs/pr/1122/README.md` | R7 | - | - |
+| `docs/pr/1122/requirements.yaml` | R7 | - | - |
+| `docs/pr/1122/tasks.yaml` | R7 | - | - |
+| `docs/pr/1122/反映作業/index.yaml` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/common.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/dry-run.log` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/実行.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/疎通確認.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/確認.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/複製での実行.log` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/起動確認.log` | R7 | - | - |
+| `docs/pr/1122/要件.mark.md` | R7 | - | - |
+| `docs/pr/files.yml` | R7 | - | - |
+| `files.yml` | R7 | - | - |
+| `frontend/files.yml` | R7 | - | - |
+| `plugins/mindstella/files.yml` | R7 | - | - |
+| `project-index.yaml` | R7 | - | - |
+| `schemas/files.schema.yaml` | R7 | - | - |
+| `schemas/pr-tasks.schema.yaml` | R7 | - | - |
+| `tests/files.yml` | R7 | - | - |
+
+<!-- /table -->
+
+#### 結合テスト（フロント）（TL-4）
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `ai-monitor-theme.yaml` | R7 | - | - |
+| `ai-monitor-version.ini` | R7 | - | - |
+| `docs/_config.yml` | R7 | - | - |
+| `docs/_theme/_data/nav.project.yml` | R7 | - | - |
+| `docs/_theme/_includes/sidebar-source.html` | R7 | - | - |
+| `docs/_theme/_includes/tab-link.html` | R7 | - | - |
+| `docs/_theme/_layouts/default.html` | R7 | - | - |
+| `docs/_theme/assets/app.js` | R7 | - | - |
+| `docs/_theme/assets/style.css` | R7 | - | - |
+| `docs/_theme/llms.txt` | R7 | - | - |
+| `docs/guide/files.yml` | R7 | - | - |
+| `docs/mock/files.yml` | R7 | - | - |
+| `docs/pr/1122/README.md` | R7 | - | - |
+| `docs/pr/1122/requirements.yaml` | R7 | - | - |
+| `docs/pr/1122/tasks.yaml` | R7 | - | - |
+| `docs/pr/1122/反映作業/index.yaml` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/common.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/dry-run.log` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/実行.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/疎通確認.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/確認.py` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/複製での実行.log` | R7 | - | - |
+| `docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/起動確認.log` | R7 | - | - |
+| `docs/pr/1122/要件.mark.md` | R7 | - | - |
+| `docs/pr/files.yml` | R7 | - | - |
+| `files.yml` | R7 | - | - |
+| `frontend/files.yml` | R7 | - | - |
+| `plugins/mindstella/files.yml` | R7 | - | - |
+| `project-index.yaml` | R7 | - | - |
+| `schemas/files.schema.yaml` | R7 | - | - |
+| `schemas/pr-tasks.schema.yaml` | R7 | - | - |
+| `tests/files.yml` | R7 | - | - |
+
+<!-- /table -->

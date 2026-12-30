@@ -12,4 +12,4 @@
   失敗時: 実行者が原因を確認して依頼元へ返却する
   確認方法: '`project-index.yaml` に `schemas/files.schema.yaml` を指す行が無く、管理用の YAML の 7 行の `schema` が knowledge の `source`・`path`・`ref` を持ち、`schemas/files.schema.yaml` が無い'
   事前の実行: 対象外
-  状態: todo
+  状態: done

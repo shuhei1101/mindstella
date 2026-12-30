@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/_theme/ の取り込み・docs/_config.yml・project-index.yaml・管理用の YAML・schemas/・ai-monitor-version.ini と、変わった規約・テンプレート・判定・フェーズ手順の確認
+    updated_by: planner
+    updated_at: '2026-12-30T16:52:54.816497+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: MindStella のコードを変えない
