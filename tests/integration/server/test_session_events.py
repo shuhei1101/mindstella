@@ -1052,6 +1052,9 @@ def _notify(
     # 待ち行列に入る画面: 実行中の応答の ID で、通知の UserPromptSubmit が届く
     if view.answer == "queue":
         notified.claude.send_hook("prompt-submit", prompt_id="p0")
+    # 通知が届いたことは会話の記録から先に記録されるため、応答の始まりのフックも待つ
+    else:
+        notified.claude.wait_response()
     wait_until(lambda: notified.is_delivered() is True)
     return notified
 
