@@ -44,7 +44,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T18:34:50.586055+00:00'
   - process: データ設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:57:06.637122+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
