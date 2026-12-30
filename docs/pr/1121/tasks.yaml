@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T11:53:51.667269+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 既定値の読み込みを変更する場合に、定義のみのコードを作成する。設計書は作成しない（knowledge#819）
+    updated_by: planner
+    updated_at: '2026-12-30T14:48:13.341665+00:00'
   - process: ドキュメント修正
     status: done
     note: 設計書のスキーマの移行。モジュール構成の全件の削除・理由と制約の移動・残る設計書の修正・参照元の修正を含み、最初に着手する
