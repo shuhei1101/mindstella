@@ -36,7 +36,7 @@ data_models:
         description: 枠の中の行
       - name: reason
         type: str
-        description: 枠と質問の間に表示された理由。行をつないだ 1 行。無ければ空文字
+        description: 枠と質問の間に表示された理由。行をつないだ 1 行で、秒読みの文を除く。無ければ空文字
       - name: question
         type: str
         description: '`Do you want to` で始まる質問の文'
@@ -54,10 +54,10 @@ data_models:
         description: 自動の拒否の秒読みがあるか
       - name: text
         type: str
-        description: 確認画面の表示の範囲を、空白 1 つでつないだ文字列。理由の文言の検索に使用する
+        description: 確認画面の表示の範囲を、空白 1 つでつないだ文字列。秒読みの文を除く。理由の文言の検索に使用する
       - name: fingerprint
         type: str
-        description: '`text` から秒読みの時刻を除いた SHA-256 の先頭 16 桁'
+        description: '`text` の SHA-256 の先頭 16 桁'
 enums:
   - name: DialogTool
     title: 確認画面のツールの種類
@@ -104,8 +104,9 @@ functions:
       3. 選択肢の前から、`Do you want to` で始まる質問を探す。無ければ `None` を返却する
       4. 質問の前から、`╌` の枠線を探す。無ければ `None` を返却する
       5. 枠線より前にある最後の `─` の線を、表示の範囲の始まりとする。線が画面外にある場合は、画面の先頭からとし、見出しは無いものとする
-      6. 見出し・枠の中の行・理由・画面外の行数・秒読みを求める。ツールの種類は、見出し、質問の順に求める
-      7. 識別値を求めて返却する
+      6. 秒読みの文（`⚠ Claude Code will automatically block this request in {分}:{秒}, to avoid holding up an unattended session`。折り返しを含む）があるかを求め、文の全体を除く。時刻のみを除くと、秒読みが止まって文が消えた場合に別の画面になる
+      7. 見出し・枠の中の行・理由・画面外の行数を求める。ツールの種類は、見出し、質問の順に求める
+      8. 識別値を求めて返却する
     unit_tests:
       - name: test_parse_dialog
         case: 正常
@@ -127,10 +128,10 @@ functions:
         expected: '`hidden_lines` が 12、`has_heading` が偽'
       - name: test_parse_dialog_when_countdown
         case: 正常
-        summary: 秒読みの時刻を識別値に含めない
-        condition: '`parametrize`: `1:59` と `0:31` / 秒読みの無い画面 / 別のコマンド'
+        summary: 秒読みの文を識別値と理由に含めない
+        condition: '`parametrize`: 同じ操作の `1:59` と `0:31` / 秒読みの文がある画面と無い画面 / 折り返した秒読みの文 / 別のコマンド'
         mock: なし
-        expected: '`has_countdown` が真で識別値が同じ / 偽 / 識別値が異なる'
+        expected: '識別値が同じ / 識別値と `reason` が同じで、`has_countdown` のみが異なる / 識別値が同じ / 識別値が異なる'
 refs:
   - IF-1118-1#
   - LIB-489-4#

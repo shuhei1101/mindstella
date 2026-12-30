@@ -37,6 +37,10 @@ classes:
         type: dict[str, tuple[DialogId, float]]
         access: 内部 (_)
         description: ワークスペースの ID → 確認画面と、最初に見つけた時刻
+      - name: _observed
+        type: dict[str, ObservedDialog]
+        access: 内部 (_)
+        description: ワークスペースの ID → 前回の見回りで確認した画面。確認画面が閉じたら削除する
       - name: _runs
         type: dict[str, DialogRun]
         access: 内部 (_)
@@ -97,7 +101,7 @@ classes:
           description: 許可の確認画面が開いているか
         process: |-
           1. `screen` が `None` の場合、記録を変えずに偽を返却する
-          2. 宛先を `current` から作り（`socket` が無ければ『claude_input.py』の `default_socket`、`claude_config_dir` が無ければ `DEFAULT_CONFIG_DIR`）、確認画面を求める（`observe_dialog`）。次に、最後に始めた処理が実行中か、記録（`read_dialog_record`）の順に参照する。逆の順にすると、参照する間に終わった処理の古い記録で判定し、同じ通知を 2 回送信する
+          2. 宛先を `current` から作り（`socket` が無ければ『claude_input.py』の `default_socket`、`claude_config_dir` が無ければ `DEFAULT_CONFIG_DIR`）、確認画面を求める（`observe_dialog`。`_observed` の値を `previous` に指定する）。次に、最後に始めた処理が実行中か、記録（`read_dialog_record`）の順に参照する。逆の順にすると、参照する間に終わった処理の古い記録で判定し、同じ通知を 2 回送信する
           3. 処理が実行中の場合、次のどれかを行う
              - 確認画面が処理の対象と同じ場合と、記録が無いか `selected` の場合、何もせずに終える
              - ほかの場合、処理を取り消す（`cancel`）。別の確認画面が開いていれば 5 へ進む

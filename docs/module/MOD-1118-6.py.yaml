@@ -46,6 +46,22 @@ data_models:
       - name: updated_at
         type: str
         description: 更新時刻（タイムゾーン付き ISO 8601）
+  - name: ExistingFiles
+    title: 今あるファイルの一覧
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    role: DTO
+    summary: 材料に並べるファイルと、全体の件数。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: files
+        type: tuple[ExistingFile, ...]
+        description: パスの順の先頭から `EXISTING_FILES_LIMIT` 件まで
+      - name: total
+        type: int
+        description: 全体の件数
+      - name: oldest_created_at
+        type: str
+        description: 全体で最も古い作成時刻。ファイルが無い場合と、1 件でも取得できない場合は `不明`
   - name: JudgeMaterials
     title: 判断の材料
     container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
@@ -69,8 +85,8 @@ data_models:
         type: bool
         description: 削除先を機械的に特定できたか
       - name: existing_files
-        type: tuple[ExistingFile, ...]
-        description: 今あるファイル
+        type: ExistingFiles
+        description: 今あるファイルの一覧
   - name: Judgement
     title: 判断の結果
     container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
@@ -141,6 +157,12 @@ constants:
     usecase: 確認画面で止まったセッションを進める
     summary: プロンプトの変数 `reason_max_chars` の値。通知の上限（『notify.py』の `DIALOG_TEXT_LIMIT`）に収まる値にする
     value: '200'
+  - name: EXISTING_FILES_LIMIT
+    title: 材料に並べるファイルの上限
+    container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: 材料に 1 件ずつ並べるファイルの件数の上限。残りは、全体の件数と最も古い作成時刻のみを含める
+    value: '100'
   - name: RESULT_SCHEMA
     title: 結果の形式
     container: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
@@ -162,11 +184,12 @@ functions:
         passing: positional
         description: 機械的に特定した対象
     returns:
-      type: tuple[ExistingFile, ...]
-      description: パスの順に並べたファイル
+      type: ExistingFiles
+      description: 今あるファイルの一覧
     process: |-
       1. 対象ごとに、今あるファイルを求める
-      2. 作成時刻を求める。macOS は `os.stat` の `st_birthtime`、Linux は `stat -c %W` を全てのファイルについて 1 回で呼ぶ
+      2. 作成時刻を求める。macOS は `os.stat` の `st_birthtime`、Linux は `stat -c %W` を 1,000 件ずつ呼ぶ（引数の長さの上限を超えないようにする）
+      3. 先頭から `EXISTING_FILES_LIMIT` 件と、全体の件数・最も古い作成時刻を返却する。シンボリックリンクの解決と更新時刻は、並べる分のみ求める
     unit_tests:
       - name: test_list_existing_files
         case: 正常
@@ -174,6 +197,12 @@ functions:
         condition: 2 件に一致するワイルドカード・リンク・無いファイル
         mock: '`subprocess.run`（作成時刻のみ）'
         expected: 3 件。リンクは解決したパスを持ち、時刻はタイムゾーン付き
+      - name: test_list_existing_files_when_over_limit
+        case: 正常
+        summary: 上限を超えた分は、件数と最も古い作成時刻のみを含める
+        condition: '`parametrize`: 100 件 / 101 件 / 2,500 件。最も古いファイルは、名前の順の最後にある'
+        mock: '`subprocess.run`'
+        expected: 並ぶ件数が 100 件 / 100 件 / 100 件、`total` が 100 / 101 / 2500 で、`oldest_created_at` が最も古い時刻。`stat` の呼び出しが 1 回 / 1 回 / 3 回
       - name: test_list_existing_files_when_no_birth_time
         case: 正常
         summary: 作成時刻を取得できないファイルを示す
@@ -226,9 +255,9 @@ functions:
       - name: test_render_request
         case: 正常
         summary: 全ての材料を含める
-        condition: '`parametrize`: 今あるファイルが 2 件 / 0 件 / 0 件で削除先を特定できない'
+        condition: '`parametrize`: 今あるファイルが 2 件 / 0 件 / 0 件で削除先を特定できない / 2,500 件のうち 100 件'
         mock: なし
-        expected: 全ての材料があり、ファイルの行が 2 行 / 該当なしの文 / 特定できないことの文
+        expected: 全ての材料があり、ファイルの行が 2 行 / 該当なしの文 / 特定できないことの文 / ファイルの行が 100 行で、省略した件数・全体の件数・最も古い作成時刻の行がある
       - name: test_render_request_when_tag_in_material
         case: 正常
         summary: 材料が区切りを追加できない
@@ -472,6 +501,6 @@ notes:
     | `terminate_judge` | SIGTERM・SIGKILL・terminate・killpg | 『sessions.py』の `_terminate` | 別に新規作成する。既存の処理は、`session.json` の PID 1 つへ SIGTERM を送信し、待たない |
     | `render_request` | render・prompt・jinja | 『resume.py』の `render_context` | `render_context` を使用し、材料の置き換えのみを新規作成する |
     | `escape_material` | escape・置き換え・制御文字 | 『builder.py』の `escape_for_script` | 別に新規作成する。`escape_for_script` は JSON を埋め込む `<script>` のための置き換えで、改行と制御文字を対象にしない |
-    | `wait_judgement`・`parse_judgement`・`list_existing_files`・`JudgeMaterials`・`Judgement`・`JudgeFailure`・定数 | stream-json・structured_output・birthtime・judge | 無い | 別に新規作成する |
+    | `wait_judgement`・`parse_judgement`・`list_existing_files`・`JudgeMaterials`・`Judgement`・`JudgeFailure`・`ExistingFile`・`ExistingFiles`・定数 | stream-json・structured_output・birthtime・judge | 無い | 別に新規作成する |
 
     <!-- /table -->

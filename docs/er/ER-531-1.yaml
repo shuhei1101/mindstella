@@ -700,7 +700,7 @@ tables:
         title: 画面の識別値
         type: string
         not_null: true
-        description: 確認画面の表示の範囲から、自動の拒否の秒読みの時刻を除いて求めたハッシュ。画面の文字そのものは持たない
+        description: 確認画面の表示の範囲から、自動の拒否の秒読みの文の全体を除いて求めたハッシュ。画面の文字そのものは持たない
         example: 42ff7ca18f4ef03e
       - name: dialog.tool_use_ids
         title: 呼び出しの ID

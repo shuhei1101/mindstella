@@ -50,6 +50,9 @@ data_models:
       - name: id
         type: DialogId
         description: 確認画面の識別
+      - name: signature
+        type: tuple[tuple[Path, int, int], ...]
+        description: 呼び出しを求めた時点の会話の記録の値（`transcript_signature`）
   - name: DialogCase
     title: 対応する確認画面
     container: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
@@ -188,12 +191,19 @@ functions:
         required: true
         passing: positional
         description: Claude Code の session_id
+      - name: previous
+        type: ObservedDialog | None
+        required: false
+        default: None
+        passing: keyword
+        description: 前回の結果。会話の記録と画面の識別値が同じなら、一致した呼び出しを再利用する
     returns:
       type: ObservedDialog | None
       description: 確認した画面。確認画面でなければ `None`
     process: |-
       1. `parse_dialog` で解析する。`None` なら終える
-      2. `transcript_files`・`find_matching_calls` で呼び出しを求める。`claude_session_id` が `None` なら、呼び出しを空にする
+      2. 会話の記録の一覧（`transcript_files`）と、その値（`transcript_signature`）を求める。値は、会話の記録を読み込む前に求める。`claude_session_id` が `None` なら、呼び出しを空にして終える
+      3. `previous` の `signature` と画面の識別値が同じなら、`previous.calls` を使用する。違えば `find_matching_calls` で求める
     unit_tests:
       - name: test_observe_dialog
         case: 正常
@@ -201,6 +211,12 @@ functions:
         condition: '`parametrize`: 一致する呼び出しが 1 件 / `claude_session_id` が `None` / 確認画面でない'
         mock: なし
         expected: ID が 1 件 / ID が空 / `None`
+      - name: test_observe_dialog_when_previous
+        case: 正常
+        summary: 変わっていない会話の記録を再度読み込まない
+        condition: '`parametrize`: 同じ会話の記録と画面 / 会話の記録に追記がある / 別の画面 / `previous` が無い'
+        mock: '`find_matching_calls`'
+        expected: '`find_matching_calls` が 0 回 / 1 回 / 1 回 / 1 回'
   - name: judge_dialog
     title: 判断して選択する
     kind: 関数
@@ -238,7 +254,8 @@ functions:
       1. `leftover` があれば終了する（`terminate_judge`）
       2. 画面を再取得し、`case.observed.id` と違えば、同じ画面の記録を削除して終える
       3. `judging` の記録を書き込む（`write_dialog_record`）
-      4. 材料を組み立て、空の一時フォルダで起動し（`start_judge`）、`judge` を書き込む（`change_dialog_record`）
+      4. 材料を組み立て、空の一時フォルダを作って起動し（`start_judge`）、`judge` を書き込む（`change_dialog_record`）
+         - 偽が返却された場合、プロセスを終了し、選択も通知もせずに終える
       5. 結果を待つ（`wait_judgement`）。上限は `permission_dialog.judge` とし、秒読みがある画面では `COUNTDOWN_JUDGE_LIMIT_SEC` を超えない
          - 取り消された場合、プロセスを終了し、記録を削除して終える
          - `JudgeFailure` の場合、プロセスの終了を別のスレッドで始め、確認を求め（`request_confirmation`）、終了を待って終える
@@ -246,6 +263,7 @@ functions:
       7. 選択する（`_select_yes`）
          - 3 から 6 で想定していない例外が送出された場合、記録し、プロセスを終了して、確認を求める
            - `[ERROR]` `mindstella.dialog_run.judge_failed`（ワークスペースの ID）
+      8. どの場合も、プロセスの終了を確認した後に、一時フォルダを削除する
     unit_tests:
       - name: test_judge_dialog
         case: 正常
@@ -265,6 +283,12 @@ functions:
         condition: '`parametrize`: 始める前に変わる / 判断の間に変わる / 判断の間に取り消す / 画面は同じで呼び出しの ID が変わる'
         mock: 同上
         expected: キーと通知が 0 回で、記録とプロセスが残らない
+      - name: test_judge_dialog_when_record_replaced
+        case: 正常
+        summary: 記録を書き込めなければ、起動したプロセスを残さない
+        condition: '`judge` を書き込む直前に、記録を別の画面に置き換える'
+        mock: 同上・`terminate_judge`
+        expected: '`terminate_judge` が 1 回、キーと通知が 0 回で、置き換えた記録が変わらない。一時フォルダが残らない'
       - name: test_judge_dialog_when_leftover
         case: 正常
         summary: 残っているプロセスを終了してから起動する

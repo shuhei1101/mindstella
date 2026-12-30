@@ -84,6 +84,29 @@ functions:
         condition: 会話の記録のフォルダが無い
         mock: なし
         expected: '`()`'
+  - name: transcript_signature
+    title: 会話の記録の変化を見分ける値を求める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/tool_calls.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: ファイルごとのパス・大きさ・更新時刻を返却する。前回と同じ値なら、会話の記録は変わっていない
+    args:
+      - name: files
+        type: Sequence[Path]
+        required: true
+        passing: positional
+        description: '`transcript_files` の結果'
+    returns:
+      type: tuple[tuple[Path, int, int], ...]
+      description: パス・バイト数・更新時刻（ナノ秒）の並び
+    unit_tests:
+      - name: test_transcript_signature
+        case: 正常
+        summary: 変化を見分ける
+        condition: '`parametrize`: 変わらない / 行を追記する / サブエージェントの記録が増える'
+        mock: なし
+        expected: 同じ / 異なる / 異なる
   - name: find_matching_calls
     title: 確認画面と一致する呼び出しを求める
     kind: 関数
@@ -175,13 +198,14 @@ refs:
   - IF-1118-1#
   - LIB-489-4#
 notes:
-  読み込む量: 確認画面が開いている間のみ、見回りごとに全ての行を 1 行ずつ読み込む。2026-12-30 の実測では、端末の 6,725 件の会話の中央値が 5.8 MB で、最大の 730 MB（19 ファイル・約 3.7 万行）の読み込みが 2.8 秒（ロードアベレージ 25）だった。見回る間隔の 30 秒に収まるため、読み込んだ位置は保持しない
+  読み込む量: 確認画面が開いている間のみ、会話の記録か画面の識別値が変わった場合に、全ての行を 1 行ずつ読み込む（『[dialog_run.py](id:MOD-1118-7)』の `observe_dialog`）。2026-12-30 の実測では、端末の 6,725 件の会話の中央値が 5.8 MB で、最大の 730 MB（19 ファイル・約 3.7 万行）の読み込みが 2.8 秒（ロードアベレージ 25）だった。読み込んだ位置は保持しない
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `transcript_files` | transcript・jsonl・subagents・会話の記録 | 『claude_input.py』の `transcript_dirs`、『sessions.py』の `resume_id_for` | `transcript_dirs` を使用して新規作成する。`resume_id_for` は、引き継ぐ会話の ID を返却する関数で、サブエージェントの記録を扱わない |
+    | `transcript_signature` | mark・signature・st_mtime・更新日時 | 『claude_input.py』の `snapshot_sizes`、『serve.py』の `_session_signature` | 別に新規作成する。`snapshot_sizes` はフォルダの直下の全ての会話の大きさを求め、サブエージェントの記録と更新時刻を含まない。`_session_signature` は状態のファイルのみを対象にする |
     | `find_matching_calls`・`_matches`・`ToolCall` | tool_use・tool_result・matches・呼び出し | 『claude_input.py』の `read_appended`・`find_notice_prompt_id` | 別に新規作成する。`read_appended` は、入力より後ろに追記された行のみを対象にし、`tool_use` を扱わない |
 
     <!-- /table -->

@@ -106,22 +106,29 @@ functions:
       description: 特定した対象
     process: |-
       1. `Write`・`Edit`・`MultiEdit`・`NotebookEdit` の場合、入力のパスを `write` の対象にする
-      2. `Bash` の場合、コマンドを区切り（`;`・`&&`・`||`・`|`・`&`・改行・括弧）で分け、前から順に処理する
-         - `cd` の場合、後ろのコマンドの作業フォルダを変える。変更先を特定できなければ、以後の相対パスを特定できないものとする
-         - `rm`・`rmdir` の場合、オプションとリダイレクトを除いた引数を対象にする。`~` と `$HOME` は展開する。末尾に `/` があるパスは `unknown`、ほかは `delete` にする
-         - 変数・コマンド置換・ブレース展開を含む引数、相対パスの基準を特定できない引数、`xargs rm`・`find -exec rm`・`sh -c` の中の `rm` がある場合、`resolved` を偽にする
-      3. ほかのツールの場合、対象を空、`resolved` を真にする
+      2. `Bash` の場合、引用符を考慮してコマンドを区切り（`;`・`&&`・`||`・`|`・`&`・改行・括弧）で区間に分け、前から順に処理する
+         - 区間の先頭の `do`・`then`・`else`・`!`・`{`・`sudo`・`command`・変数への代入（`X=1`）を除き、残った先頭の単語をコマンドとする。`/bin/rm` のようなパスは、ファイル名で判定する
+         - `cd` の場合、後ろの区間の作業フォルダを変える。次のどれかに該当すれば、以後の相対パスを特定できないものとする（実際の作業フォルダが、変更先と異なる場合があるため）
+           - 変更先を特定できないか、今あるフォルダでない
+           - `cd` が、括弧・ループ・条件分岐の中か、`|`・`&` で区切られた区間にある
+           - `cd` の前が `&&`・`||` で、削除のコマンドが同じ `&&` の並びの中に無い
+         - `rm`・`rmdir` の場合、オプションとリダイレクトを除いた引数を対象にする。`~`・`$HOME`・`${HOME}` は展開する。末尾に `/` があるパスは `unknown`、ほかは `delete` にする
+      3. `Bash` で次のどれかに該当すれば、`resolved` を偽にする
+         - コマンドを解析できない（引用符が閉じていない など）
+         - `rm`・`rmdir` の引数に、変数・コマンド置換・ブレース展開か、基準を特定できない相対パスがある
+         - 区間に `rm`・`rmdir` の単語があるのに、対象を 1 件も取り出せない（`xargs rm`・`find -exec rm`・`sh -c` の中の `rm` など、理由によらない）
+      4. ほかのツールの場合、対象を空、`resolved` を真にする
     unit_tests:
       - name: test_find_targets
         case: 正常
         summary: 削除先と編集の対象を絶対パスにする
-        condition: '`parametrize`: `rm -f a b` / `cd sub && rm x` / `rm -rf ~/x $HOME/y` / `rm -rf dir/*` / `sudo rm /x; rmdir y` / `rm link/` / `Write` / `NotebookEdit` / MCP のツール'
+        condition: '`parametrize`: `rm -f a b` / `cd sub && rm x` / `rm -rf ~/x $HOME/y` / `rm -rf dir/*` / `sudo rm /x; rmdir y` / `/bin/rm x` / `X=1 command rm x` / `for d in a b; do rm -rf x; done` / `if true; then rm x; else rmdir y; fi` / `rm x 2>/dev/null` / `rm link/` / `Write` / `NotebookEdit` / MCP のツール'
         mock: なし
         expected: 絶対パスと種類が期待どおりで、`resolved` が真
       - name: test_find_targets_when_unresolved
         case: 正常
         summary: 特定できない削除先を示す
-        condition: '`parametrize`: `rm $X` / `rm $(ls)` / `rm {a,b}` / `cd $D && rm x` / `find . -exec rm {} +` / `ls | xargs rm`'
+        condition: '`parametrize`: `rm $X` / `rm $(ls)` / `rm {a,b}` / `cd $D && rm x` / `find . -exec rm {} +` / `ls | xargs rm` / `bash -c ''rm x''` / `(cd /tmp/x && rm a); rm -rf *` / `cd /tmp/x & rm -rf *` / `if false; then cd /tmp/x; fi; rm -rf *` / `for d in a b; do cd $d; rm -rf *; done` / `false && cd /tmp/x; rm -rf *` / 無いフォルダへの `cd /tmp/none; rm -rf *` / `rm "a` / `while read f; do rm; done`'
         mock: なし
         expected: '`resolved` が偽'
   - name: is_critical_path
@@ -146,13 +153,13 @@ functions:
       type: bool
       description: 重要なパスか
     process: |-
-      1. 末尾の `/*` を除いて正規化する
+      1. 末尾に続く `*` のみの要素（`/*`・`/*/`・`/*/*`）を全て除いて正規化する
       2. 記載のとおりのパスと、シンボリックリンクを解決したパスのどちらかが、`/` とその直下・ホームとワークスペース自体とその親・マウントされたドライブ自体とその直下に該当すれば、真を返却する
     unit_tests:
       - name: test_is_critical_path
         case: 正常
         summary: 重要なパスを判定する
-        condition: '`parametrize`: `/` / `/etc` / `/*` / ホーム / ホームの `/*` / ワークスペース / ワークスペースの親 / `/mnt/c` / `/mnt/c/Users` / `/media/usb` / `/Volumes/x` / ホームへのリンク / ワークスペースの中のファイル / `/mnt/c/Users/a/b`'
+        condition: '`parametrize`: `/` / `/etc` / `/*` / ホーム / ホームの `/*` / ワークスペースの `/*/` / ワークスペースの `/*/*` / ワークスペース / ワークスペースの親 / `/mnt/c` / `/mnt/c/Users` / `/media/usb` / `/Volumes/x` / ホームへのリンク / ワークスペースの中のファイル / `/mnt/c/Users/a/b`'
         mock: なし
         expected: 最後の 2 件のみ偽
   - name: is_in_scope
@@ -233,6 +240,18 @@ functions:
         condition: '`parametrize`: `rm -rf ~` / 理由に `mounted drive path` / `Rule Bash(rm *) from … says to ask` / `Hook PreToolUse:Bash requires confirmation` / 選択肢が `Yes` と `No` のみの MCP のツール / 見出しが画面外にある編集 / `ask` に `Edit` がある設定での作成 / 呼び出しが 0 件 / 2 件'
         mock: '`has_edit_ask_rule`'
         expected: 全て、該当した操作を示す理由
+      - name: test_confirmation_reason_when_critical_delete
+        case: 正常
+        summary: 重要なパスの削除を、書き方によらず検出する
+        condition: 'ワークスペースが `/home/u/ws`、ホームが `/home/u` で、`cd` の先のフォルダがある。`parametrize`: `rm -rf /` / `rm -rf /*` / `rm -rf //` / `rm -rf ~/` / `rm -rf "$HOME"/*` / `rm -rf ${HOME}/` / `rm -rf .` / `rm -rf ./*` / `rm -rf ..` / `rm -rf ../ws` / `cd files && rm -rf ..` / `cd files/a || exit 1; rm -rf ../../*` / `cd && rm -rf *` / `cd ..; rm -rf ws` / `mkdir -p x; rm -rf /home` / `rm -r -f -- /` / `sudo rm -rf /` / `rmdir ~` / `rm -rf files/x /` / `rm -rf files/../` / `/bin/rm -rf ~` / `X=1 rm -rf ~` / `rm -rf */` / `rm -rf ./*/` / `rm -rf */*` / `for d in a b; do rm -rf ~; done` / `if true; then rm -rf ~; fi` / `! rm -rf ~` / `{ rm -rf ~; }` / `(rm -rf ~)`'
+        mock: なし
+        expected: 全て、重要なパスの削除を示す理由
+      - name: test_confirmation_reason_when_ordinary_delete
+        case: 正常
+        summary: 通常の削除を、必ず確認する操作にしない
+        condition: '同じフォルダ。`parametrize`: `rm -f check/*` / `rm -rf files/samples/item1/check` / `cd /home/u/ws/files/item1 || exit 1; mkdir -p check; rm -f check/*` / `rm -rf ./tmp/` / `rm -f a.txt 2>/dev/null` / `rm -rf ~/other/dir` / `for d in a b; do rm -f x/a.txt; done`'
+        mock: なし
+        expected: 全て `None`
       - name: test_confirmation_reason_when_not_required
         case: 正常
         summary: 該当しなければ None を返却する
@@ -268,13 +287,14 @@ functions:
     process: |-
       1. 救助エージェントの対象のうち、`targets` に同じパスがあるものはその種類、無いものは `unknown` とする
       2. 絶対パスでない・重要なパスに該当する・対象の場所の範囲に無い対象があれば、最初の 1 件のパスと理由を返却する
+      3. `targets.resolved` が偽で `judged` が空の場合、対象を確認できないことを理由として返却する
     unit_tests:
       - name: test_target_rejection
         case: 正常
         summary: 両方の対象を判定する
-        condition: '`parametrize`: 両方が範囲の中 / 相対パス / 救助エージェントの対象のみが外 / 機械的に特定した対象のみが外 / 重要なパス / 範囲の中にある、外へのリンク自体の削除'
+        condition: '`parametrize`: 両方が範囲の中 / 相対パス / 救助エージェントの対象のみが外 / 機械的に特定した対象のみが外 / 重要なパス / 範囲の中にある、外へのリンク自体の削除 / `resolved` が偽で救助エージェントの対象が空 / `resolved` が偽で救助エージェントの対象が範囲の中'
         mock: なし
-        expected: '`None` / 理由 / 理由 / 理由 / 理由 / `None`'
+        expected: '`None` / 理由 / 理由 / 理由 / 理由 / `None` / 理由 / `None`'
 refs:
   - IF-1118-1#
   - LIB-489-4#
