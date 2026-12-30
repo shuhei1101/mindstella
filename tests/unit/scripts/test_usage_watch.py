@@ -234,7 +234,7 @@ def test_watch_usage_once(ctx: FakeContext, caplog: pytest.LogCaptureFixture) ->
     # 検証
     assert result == 1
     assert restarted == ["w1"]
-    assert fetched == [BASE_URL]
+    assert fetched == ["http://127.0.0.1:50001"]
     records = [r for r in caplog.records if r.getMessage() == "mindstella.usage.over_threshold"]
     assert len(records) == 1
     assert records[0].levelno == logging.INFO
