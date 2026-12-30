@@ -15,6 +15,13 @@ read_pages() {
 gh_read "repos/$REPO/contents/docs/_config.yml?ref=develop" --jq .name || gh_fail "除外の設定の確認"
 echo "除外の設定の確認: ok"
 
+# 既に公開中か
+read_pages || gh_fail "公開の再開"
+if [ "$GH_BODY" = "develop:/docs" ]; then
+  echo "公開の再開: skipped"
+  exit 0
+fi
+
 # 停止する前の配信元（develop の docs/）で公開を再開する
 gh_write read_pages develop:/docs -X POST "repos/$REPO/pages" -f 'source[branch]=develop' -f 'source[path]=/docs' || gh_fail "公開の再開"
 echo "公開の再開: changed"
