@@ -361,7 +361,7 @@ class InputTargets:
         *,
         accepts_notice: bool = True,
         is_first_message_delivered: Callable[[], bool] | None = None,
-        on_judged: Callable[[BoxState], None] | None = None,
+        on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
         on_entering: Callable[[dict[Path, int]], None] | None = None,
         on_enter_failed: Callable[[], None] | None = None,
     ) -> InputOutcome:
@@ -442,14 +442,14 @@ class InputTargets:
                         "mindstella.input_record.write_failed", extra={"workspace_id": workspace_id}
                     )
 
-        def on_judged(box: BoxState) -> None:
+        def on_judged(box: BoxState, screen: PaneScreen) -> None:
             """画面の状態に合わせて、今回の入力を記録する。前の通知の位置は、書き換える前に削除する。"""
             with self._guard:
                 self._positions.pop(session_id, None)
             judged.append(box)
             # 利用者の送信: 割り込みで止めた起動メッセージを、再開してよい状況にする
             if retry_from is None:
-                self._accept_first_message(state_root, workspace_id, first, box)
+                self._accept_first_message(state_root, workspace_id, first, box, screen)
             write(lambda record, item: _judged_record(record, item, box, is_retry=retry_from is not None))
 
         def on_entering(sizes: dict[Path, int]) -> None:
@@ -482,12 +482,20 @@ class InputTargets:
         return outcome
 
     def _accept_first_message(
-        self, state_root: Path, workspace_id: str, current: SessionState, box: BoxState
+        self,
+        state_root: Path,
+        workspace_id: str,
+        current: SessionState,
+        box: BoxState,
+        screen: PaneScreen,
     ) -> None:
         """利用者の送信が届いたことを、起動メッセージの状況に適用する。失敗は記録して、入力を続ける。"""
         # 入力欄が無い: 起動メッセージが残っているかを判定できない
         remains = None if box == "dialog" else box == "first_message"
         is_responding = self._is_responding(state_root, workspace_id, current.session)
+        # 入力欄に戻っていて応答中の表示が無い: 割り込みの通知が届かず、応答の途中の記録だけが残っている
+        if remains and claude_screen.is_responding(screen) is False:
+            is_responding = False
         try:
             first_message_records.update_first_message_record(
                 state_root,
@@ -1060,7 +1068,7 @@ def enter_to_claude(
     pane_lock: threading.Lock | None,
     accepts_notice: bool = True,
     is_first_message_delivered: Callable[[], bool] | None = None,
-    on_judged: Callable[[BoxState], None] | None = None,
+    on_judged: Callable[[BoxState, PaneScreen], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
     on_enter_failed: Callable[[], None] | None = None,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
@@ -1072,7 +1080,7 @@ def enter_to_claude(
 
     `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
     `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
-    `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
+    `on_judged` は画面を分類した後（分類に使用した画面も引き渡す）、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
     """
     # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
     if target is None or pane_lock is None:
@@ -1108,7 +1116,7 @@ def enter_to_claude(
         if box == "first_message" and is_first_message_delivered is None:
             box = "draft"
         if on_judged is not None:
-            on_judged(box)
+            on_judged(box, screen)
         if box in ("draft", "dialog"):
             logger.info("入力できる画面でないため、Claude Code へ入力しません（%s）", box)
             return box
