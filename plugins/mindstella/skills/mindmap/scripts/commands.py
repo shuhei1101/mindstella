@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 import yaml
 
+import config_defaults
 import wait_limits
 from body_check import inspect_bodies, settle_inspection, warning_lines
 from builder import export_preview, validate_export_out
@@ -60,7 +61,6 @@ from kinds import (
     statuses_with,
 )
 from migrator import count_steps
-from ports import PROJECT_INDEX_DEFAULT_PORT
 from presets import PRESETS_KEY, preset_counts
 from read_point import save_read_seq
 from readme import README_FILE, write_readme
@@ -662,7 +662,7 @@ def run_pending(root: Path) -> dict[str, object]:
     return pending_view(workspace, load_changes(root))
 
 
-def run_check(root: Path, *, port: int = PROJECT_INDEX_DEFAULT_PORT) -> dict[str, object]:
+def run_check(root: Path, *, port: int | None = None) -> dict[str, object]:
     """点検して（外部の資料を含む）、問題の有無・問題の並び・警告の並びを返却する。前のバージョンの形式の問題には開き直しを案内する。"""
     workspace = load_workspace(root)
     problems = check_workspace(workspace)
@@ -670,7 +670,8 @@ def run_check(root: Path, *, port: int = PROJECT_INDEX_DEFAULT_PORT) -> dict[str
     docs = [as_item(item, "docs") for item in workspace.items["docs"]]
     # 外部の資料がある: 配信元の文書を確認した問題と警告を追加する
     if any(ExternalRef.of(item) is not None for item in docs):
-        external_problems, external_warnings = check_external(docs, port=port, cwd=root)
+        external_port = config_defaults.defaults().project_index_port if port is None else port
+        external_problems, external_warnings = check_external(docs, port=external_port, cwd=root)
         problems = [*problems, *external_problems]
     rows: list[dict[str, object]] = []
     for problem in problems:
@@ -770,7 +771,7 @@ def run_thread(
     *,
     unread_only: bool,
     lock: Callable[[], AbstractContextManager[None]],
-    port: int = PROJECT_INDEX_DEFAULT_PORT,
+    port: int | None = None,
     find_claude_md: FindClaudeMd | None = None,
 ) -> dict[str, object]:
     """スレッドごとに返却し（向けた資料が外部の資料なら `target_external`、向け先が CLAUDE.md なら `target_file` を付ける）、返却した未読の書き込みを 1 回で既読にする。未読が無ければ鍵を取らない。"""
@@ -806,7 +807,8 @@ def run_thread(
     if unread:
         with lock():
             mark_thread_read(root, unread)
-    _attach_external_targets(root, results, port=port)
+    external_port = config_defaults.defaults().project_index_port if port is None else port
+    _attach_external_targets(root, results, port=external_port)
     _attach_target_files(results, find_claude_md)
     return {"items": _result_rows(thread_ids, results, dict)}
 

@@ -2,7 +2,7 @@
 
 使用方法（フックが標準入力に `cwd` を持つ JSON を引き渡す）:
   {仮想環境の Python} reset_unread.py
-標準出力には何も書き込まない。ホームの設定の誤りの場合のみ終了コード 1、それ以外は 0 で終える。飛ばした理由は標準エラーに書き込む。
+標準出力には何も書き込まない。ホームの設定か既定値のファイルの誤りの場合のみ終了コード 1、それ以外は 0 で終える。飛ばした理由は標準エラーに書き込む。
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
 
+import config_defaults
 import wait_limits
 from errors import MindmapError
 from home_settings import InvalidSettingsError, home_settings_path, load_wait
@@ -94,7 +95,7 @@ def reset_workspace(
 
 
 def main(stdin: TextIO = sys.stdin, stderr: TextIO = sys.stderr) -> int:
-    """フックの標準入力の `cwd` から見つけたワークスペースを順に未読へ戻す。ホームの設定が誤っていれば 1、それ以外は 0 を返却する。"""
+    """フックの標準入力の `cwd` から見つけたワークスペースを順に未読へ戻す。ホームの設定か既定値のファイルが誤っていれば 1、それ以外は 0 を返却する。"""
     # Claude Code の上限より前に終えるための、全体の待ちの期限
     deadline = time.monotonic() + wait_limits.HOOK_TOTAL_SEC
     try:
@@ -111,6 +112,9 @@ def main(stdin: TextIO = sys.stdin, stderr: TextIO = sys.stderr) -> int:
         wait_limits.configure(load_wait(home_settings_path(os.environ), "unread.lock"))
     except InvalidSettingsError as error:
         print(f"[mindstella] ホームの設定が誤っているため、未読へ戻しません: {error}", file=stderr)
+        return 1
+    except config_defaults.InvalidDefaultsError as error:
+        print(f"[mindstella] 既定値のファイルが誤っているため、未読へ戻しません: {error}", file=stderr)
         return 1
     for root in find_workspaces(Path(cwd)):
         remaining = deadline - time.monotonic()

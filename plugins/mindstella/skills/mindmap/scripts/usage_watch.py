@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING, cast
 
+import config_defaults
 import response_records
 import sessions
 import state
@@ -24,9 +25,6 @@ if TYPE_CHECKING:
     from server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.usage_watch")
-
-# 見回る間隔の秒数
-USAGE_WATCH_INTERVAL_SEC = 60.0
 
 # 見回る間隔を上書きする環境変数
 _USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
@@ -137,7 +135,10 @@ def start_usage_watch(ctx: ResidentContext, stop: threading.Event) -> threading.
     """間隔ごとに watch_usage_once を呼ぶ daemon のスレッドを始める。claude-balancer が無ければ始めない。"""
     if shutil.which("claude-balancer") is None:
         return None
-    interval = float(os.environ.get(_USAGE_WATCH_INTERVAL_ENV) or USAGE_WATCH_INTERVAL_SEC)
+    interval = float(
+        os.environ.get(_USAGE_WATCH_INTERVAL_ENV)
+        or config_defaults.defaults().watch_intervals[_USAGE_WATCH_INTERVAL_ENV]
+    )
 
     def loop() -> None:
         """stop が立つまで見回り、問い合わせの失敗は失敗し始めた回だけ記録する。"""

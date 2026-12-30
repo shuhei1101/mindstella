@@ -1151,7 +1151,7 @@ files:
   - topic:種別
 - path: skills/mindmap/scripts/ports.py
   name: 既定の待ち受けのポート
-  description: 常駐サーバーと project-index の既定の待ち受けのポートを持ち、サーバー・起動・フックが読む。既定のポートを変えるときに読む。
+  description: 常駐サーバーの既定の待ち受けのポートを持ち、サーバー・起動・フックが読む。既定のポートを変えるときに読む。
   tags:
   - topic:サーバー
   - topic:起動
@@ -1166,7 +1166,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/wait_limits.py
   name: 待ちの上限
-  description: 全ての待ちの上限の既定値・検証・入れ子の計算と時間切れの文を持ち、常駐サーバー・フック・起動スクリプトが参照する。待ちの上限を追加・変更する際に参照する。
+  description: 全ての待ちの上限の検証・入れ子の計算と時間切れの文を持ち、常駐サーバー・フック・起動スクリプトが参照する。待ちの上限を追加・変更する際に参照する。
   tags:
   - topic:タイムアウト
   - topic:設定
@@ -1230,6 +1230,12 @@ files:
   related:
   - to: IF-489-52
     type: implements
+- path: config/defaults.yaml
+  name: 設定の既定値
+  description: 待ちの上限・見回りの間隔・接続先などの固定の既定値と、その値にした理由を持つ。設定の既定値を確認・変更する際に参照する。
+  tags:
+  - topic:設定
+  - topic:サーバー
 - path: content/workspace-rules.md
   name: ワークスペースルールの原本
   description: 全てのワークスペースの直下の CLAUDE.md がリンクで指す決まりを、開発ルール・暫定ルール・用語の表で持ち、全てのワークスペースに適用する決まりを追記・修正する際に参照する。

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+import config_defaults
 import wait_limits
 from store import is_dict
 from workspace_rule import is_import_path
@@ -18,9 +19,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
 logger = logging.getLogger("mindstella.home_settings")
-
-# claude_balancer.url が無いときに利用枠の見回りがつなぐ claude-balancer の常駐の待ち受け先
-DEFAULT_BALANCER_URL = "http://127.0.0.1:8770"
 
 # 設定のファイルのフォルダとファイル名
 _SETTINGS_DIR = "mindstella"
@@ -42,7 +40,7 @@ _WAIT_KEY = "timeout_sec"
 def _known_keys() -> dict[str, tuple[str, ...]]:
     """待ちの上限の名前を `.` で分けた場所を、ほかのキーに加えて返却する。"""
     keys = dict(_BASE_KEYS)
-    for name in wait_limits.DEFAULT_SEC:
+    for name in config_defaults.WAIT_NAMES:
         parent = ""
         for part in (*name.split("."), _WAIT_KEY):
             known = keys.get(parent, ())
@@ -68,7 +66,7 @@ class HomeSettings:
     # claude_balancer.url。キーが無ければ None（ペインに CLAUDE_BALANCER_URL を引き渡さない）
     balancer_url: str | None = None
     # account.release_on_limit。指定したアカウントを利用上限・しきい値で解除するか
-    release_on_limit: bool = True
+    release_on_limit: bool = field(default_factory=lambda: config_defaults.defaults().release_on_limit)
     # preview.public_url の末尾の `/` を除いた値。キーが無ければ None（画面の URL はローカルのまま）
     public_url: str | None = None
     # repository.path の末尾の `/` を除いた値（`~` を展開しない）。キーが無ければ None（ワークスペースルールのリンクを配置しない）
@@ -85,7 +83,7 @@ class HomeSettings:
 
     def query_url(self) -> str:
         """利用枠を問い合わせる claude-balancer の常駐の待ち受け先を返却する。"""
-        return self.balancer_url or DEFAULT_BALANCER_URL
+        return self.balancer_url or config_defaults.defaults().balancer_url
 
 
 def home_settings_path(environ: Mapping[str, str]) -> Path:
@@ -106,10 +104,12 @@ def load_home_settings(path: Path, *, environ: Mapping[str, str] | None = None) 
     repository = _section(path, data, "repository")
     return HomeSettings(
         balancer_url=_balancer_url(path, balancer.get("url")),
-        release_on_limit=_release_on_limit(path, account.get("release_on_limit", True)),
+        release_on_limit=_release_on_limit(
+            path, account.get("release_on_limit", config_defaults.defaults().release_on_limit)
+        ),
         public_url=_public_url(path, preview.get("public_url")),
         repository_path=_repository_path(path, repository.get("path")),
-        waits=_resolve_waits(path, data, wait_limits.DEFAULT_SEC, environ),
+        waits=_resolve_waits(path, data, config_defaults.WAIT_NAMES, environ),
     )
 
 

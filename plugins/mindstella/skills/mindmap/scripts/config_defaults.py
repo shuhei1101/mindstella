@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -100,10 +100,77 @@ class ConfigDefaults:
 
 def load_defaults(path: Path) -> ConfigDefaults:
     """既定値のファイルを読み込み、`ConfigDefaults` に使用するキーの有無と型を検証する。誤りがあれば、ファイルのパスと理由を持つ InvalidDefaultsError。使用しないキーは検証せずに無視する。"""
-    raise NotImplementedError
+    data = _read_yaml(path)
+    return ConfigDefaults(
+        waits={name: _number(path, data, f"{name}.timeout_sec") for name in WAIT_NAMES},
+        watch_intervals={name: _number(path, data, name) for name in WATCH_INTERVAL_NAMES},
+        balancer_url=_text(path, data, "claude_balancer.url"),
+        release_on_limit=_flag(path, data, "account.release_on_limit"),
+        project_index_port=_integer(path, data, "PROJECT_INDEX_PORT"),
+        transcriber=_text(path, data, "MINDSTELLA_TRANSCRIBER"),
+        transcriber_url=_text(path, data, "MINDSTELLA_TRANSCRIBER_URL"),
+    )
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=1)
 def defaults() -> ConfigDefaults:
     """`DEFAULTS_FILE` の既定値を返却する。最初の呼び出しで読み込み、以降は同じ値を返却する。"""
-    raise NotImplementedError
+    return load_defaults(DEFAULTS_FILE)
+
+
+def _read_yaml(path: Path) -> object:
+    """ファイルを YAML として読み込む。"""
+    import yaml
+
+    try:
+        return cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        msg = f"{path}: YAML として読み込めません: {error}"
+        raise InvalidDefaultsError(msg) from error
+
+
+def _value(data: object, key: str) -> object:
+    """ドットでつないだキーの値を返却する。無ければ None。"""
+    for part in key.split("."):
+        if not isinstance(data, dict):
+            return None
+        data = cast("dict[str, object]", data).get(part)
+    return data
+
+
+def _number(path: Path, data: object, key: str) -> float:
+    """数値のキーを返却する。"""
+    value = _value(data, key)
+    # bool は int の仲間なので除く
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _invalid(path, key, "数値")
+    return float(value)
+
+
+def _integer(path: Path, data: object, key: str) -> int:
+    """整数のキーを返却する。"""
+    value = _value(data, key)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise _invalid(path, key, "整数")
+    return value
+
+
+def _text(path: Path, data: object, key: str) -> str:
+    """文字列のキーを返却する。"""
+    value = _value(data, key)
+    if not isinstance(value, str):
+        raise _invalid(path, key, "文字列")
+    return value
+
+
+def _flag(path: Path, data: object, key: str) -> bool:
+    """真偽値のキーを返却する。"""
+    value = _value(data, key)
+    if not isinstance(value, bool):
+        raise _invalid(path, key, "true か false")
+    return value
+
+
+def _invalid(path: Path, key: str, expected: str) -> InvalidDefaultsError:
+    """キーが無いか、値の型が違う場合の例外を作る。"""
+    return InvalidDefaultsError(f"{path}: {key} が無いか、{expected}ではありません")

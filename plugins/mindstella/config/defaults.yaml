@@ -1,0 +1,106 @@
+# 設定の固定の既定値。キーの階層はホームの設定と同じ、環境変数は名前を最上位のキーにする
+# 根拠の無い秒数は、条件の成立を待つ待機の下限の 10 秒か、ネットワークの応答を待つ下限の 60 秒
+
+MINDSTELLA_PORT: 8784 # .mcp.json とスクリプトの定数にも同じ値を持つ
+PROJECT_INDEX_PORT: 8786 # project-index の既定の待ち受けのポート
+MINDSTELLA_TRANSCRIBER: voice-paste
+MINDSTELLA_TRANSCRIBER_URL: http://127.0.0.1:47823 # voice-paste の既定の待ち受け先
+
+# 起動スクリプトの待ちの上限の秒数（スクリプトの定数にも同じ値を持つ）
+MINDSTELLA_SERVER_STATUS_TIMEOUT: 10
+MINDSTELLA_SERVER_START_TIMEOUT: 30
+MINDSTELLA_SERVER_STOP_TIMEOUT: 90 # systemd の既定値と同じ
+MINDSTELLA_GIT_TIMEOUT: 10
+MINDSTELLA_PYTHON_PROBE_TIMEOUT: 30
+
+# 見回りの間隔の秒数
+MINDSTELLA_CRASH_WATCH_INTERVAL: 60 # 落ちたことの通知を待てる時間
+MINDSTELLA_USAGE_WATCH_INTERVAL: 60 # claude-balancer の取り込みの間隔 5 分より十分短い値
+MINDSTELLA_REGISTRATION_WATCH_INTERVAL: 60 # 落ちたことの見回りと同じ値
+MINDSTELLA_INPUT_WATCH_INTERVAL: 30 # 動いていないと判定する 90 秒と合わせて、やり直しまでの遅れを 120 秒に収める値
+MINDSTELLA_EXTERNAL_WATCH_INTERVAL: 10
+
+claude_balancer:
+  url: http://127.0.0.1:8770 # claude-balancer の既定の待ち受け先
+  query: { timeout_sec: 60 }
+  release: { timeout_sec: 120 } # 上限まで待つのは、応答しない場合のみ
+
+account:
+  release_on_limit: true
+
+claude_input:
+  paste: { timeout_sec: 10 }
+  enter: { timeout_sec: 10 }
+  confirm: { timeout_sec: 10 } # 外側の stall に収める値
+  response_start: { timeout_sec: 30 } # 実測の最大 2.996 秒の 10 倍
+  stall: { timeout_sec: 90 } # 内側の 4 件の合計 60 秒に余裕 50% を加えた値
+
+claude_md:
+  git: { timeout_sec: 10 }
+
+tmux:
+  command: { timeout_sec: 10 }
+
+workspace:
+  git: { timeout_sec: 10 }
+  backup: { timeout_sec: 300 } # 2.5 GB のワークスペースの見込み約 90 秒の 3.3 倍
+
+session:
+  ready: { timeout_sec: 60 } # 実測の最大 15.0 秒の 4 倍
+  response: { timeout_sec: 5400 } # 実測の p99.9 の 3,355 秒に余裕を加えた値
+  exit: { timeout_sec: 30 }
+
+claude_config:
+  lock: { timeout_sec: 15 }
+
+mcp_reconnect:
+  notice: { timeout_sec: 30 } # 実測の最大 8.05 秒の 3.7 倍
+  result: { timeout_sec: 60 } # Claude Code が接続を打ち切る 30 秒に余裕 50% を加えて切り上げた値
+  panel: { timeout_sec: 10 }
+
+migration:
+  wait: { timeout_sec: 300 }
+
+project_index:
+  request: { timeout_sec: 60 }
+
+transcriber:
+  request: { timeout_sec: 90 } # voice-paste の公開仕様の 66 秒を切り上げた値
+  progress: { timeout_sec: 120 } # 前に 1 分前後の音声が積まれていても打ち切らない値
+
+discord:
+  send: { timeout_sec: 60 }
+
+permission_dialog:
+  judge: { timeout_sec: 60 } # 自動の拒否の 120 秒から、見回りの 30 秒と選択の 10 秒を引いた 80 秒に収める値
+  close: { timeout_sec: 10 }
+  terminate: { timeout_sec: 10 }
+
+preview:
+  hook: { timeout_sec: 30 } # gw が応答を待つ 10 秒に、ほかのフックの分の余裕を加えた値
+  library: { timeout_sec: 30 }
+  file_check: { timeout_sec: 60 }
+  post_reveal: { timeout_sec: 10 } # 30 件・約 1.6 万文字のスレッドの実測は最大 215 ミリ秒（CPU を 6 分の 1 に制限した場合は 1,966 ミリ秒）
+  recording: { timeout_sec: 10 } # 録音を区切る間隔 1 秒の 10 倍
+
+mdmark:
+  text_check: { timeout_sec: 10 }
+  include_check: { timeout_sec: 10 }
+  commit_check: { timeout_sec: 60 } # 点検を繰り返す処理の全体
+  node: { timeout_sec: 10 }
+  install: { timeout_sec: 60 }
+  version_wait: { timeout_sec: 5 } # 利用者が画面で待ち、別のバージョンへ直ちに切り替えられるため、下限より短くする
+
+npm_registry:
+  request: { timeout_sec: 60 }
+
+jsdelivr:
+  request: { timeout_sec: 60 }
+
+unread:
+  lock: { timeout_sec: 10 }
+
+hook: # スクリプトの定数にも同じ値を持つ
+  post: { timeout_sec: 10 }
+  resume: { timeout_sec: 10 }
+  prompt: { timeout_sec: 10 }

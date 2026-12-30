@@ -27,6 +27,7 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, TypeGuard, cast
 
+import config_defaults
 import wait_limits
 from ports import MINDSTELLA_DEFAULT_PORT
 from workspace_id import workspace_id_of
@@ -311,12 +312,15 @@ def _request_limits(port: int, environ: Mapping[str, str], request: Request) -> 
     if status != HTTPStatus.OK:
         msg = f"常駐サーバーの状態を取得できません（ポート {port}・ステータス {status}）"
         raise _StatusError(msg)
-    # 値を返却しない古いコードの常駐サーバー: 既定の設定値から計算する
-    limits = wait_limits.request_limits(wait_limits.resolve({}))
     given = body.get("request_limits")
     if _is_dict(given):
-        limits.update({name: float(value) for name, value in given.items() if isinstance(value, (int, float))})
-    return limits
+        return {name: float(value) for name, value in given.items() if isinstance(value, (int, float))}
+    # 値を返却しない古いコードの常駐サーバー: 既定値から計算する
+    try:
+        return wait_limits.request_limits(wait_limits.resolve({}))
+    except config_defaults.InvalidDefaultsError as error:
+        msg = f"応答を待つ上限を計算できません: {error}"
+        raise _StatusError(msg) from error
 
 
 def _workspace_id_from(value: str) -> str:

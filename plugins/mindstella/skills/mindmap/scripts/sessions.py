@@ -26,6 +26,7 @@ import yaml
 import claude_input
 import claude_screen
 import commands
+import config_defaults
 import input_records
 import notify
 import project_index
@@ -134,9 +135,6 @@ _EVENT_NAMES = (
 
 # 応答の始まりか終わりの出来事
 _RESPONSE_EVENTS = ("prompt_submit", "stop", "stop_failure", "interrupt")
-
-# 落ちたことを見回る間隔の秒数（非機能要件『落ちたことを見回る間隔』）
-CRASH_WATCH_INTERVAL_SEC = 60.0
 
 # 見回る間隔を上書きする環境変数
 CRASH_WATCH_INTERVAL_ENV = "MINDSTELLA_CRASH_WATCH_INTERVAL"
@@ -1288,7 +1286,10 @@ def _record_reconciled(ctx: ResidentContext, workspace_id: str, current: Session
 
 def start_crash_watch(ctx: ResidentContext, stop: threading.Event) -> threading.Thread:
     """間隔ごとに watch_crashes_once を呼ぶ daemon のスレッドを始める。"""
-    interval = float(os.environ.get(CRASH_WATCH_INTERVAL_ENV) or CRASH_WATCH_INTERVAL_SEC)
+    interval = float(
+        os.environ.get(CRASH_WATCH_INTERVAL_ENV)
+        or config_defaults.defaults().watch_intervals[CRASH_WATCH_INTERVAL_ENV]
+    )
 
     def loop() -> None:
         """stop が立つまで見回る。"""
