@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../schemas/files.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/knowledge-files.schema.yaml
 files:
 - path: '9/README.md'
   name: 'PR #9 目次と概要'
@@ -6491,3 +6491,21 @@ files:
   tags:
   - topic:pr
   - pr:1121
+- path: 1122/README.md
+  name: 'PR #1122 目次と概要'
+  description: 'PR #1122「AI Monitor v0.4.0 の配布物へ追従する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1122
+- path: 1122/要件.mark.md
+  name: 'PR #1122 要件と変更箇所の由来'
+  description: 'PR #1122「AI Monitor v0.4.0 の配布物へ追従する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1122
+- path: 1122/サーバー.mark.md
+  name: 'PR #1122 サーバーの計画書'
+  description: 'PR #1122「AI Monitor v0.4.0 の配布物へ追従する」のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1122

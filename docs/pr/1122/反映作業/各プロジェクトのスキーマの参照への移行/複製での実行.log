@@ -1,0 +1,96 @@
+==> 置き換えた箇所
+作業 PR の worktree -> /tmp/tmp.cEx3wS2nA6/r（同じ commit のクローン）
+==> 複製に加えた別の作業のバックアップ
+無し（退避先は実行ごとに作成する一時フォルダ）
+==> 実行
+前提確認: ok
+--- project-index.yaml
++++ project-index.yaml
+@@ -258,7 +258,10 @@
+     title: 公開ドキュメントの Markdown
+     paths: ["docs/guide/files.yml"]
+     exclude: ["*.yaml", README.md, はじめに.md, 使い方.md, リファレンス.md]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+     metadata:
+@@ -268,7 +271,10 @@
+     title: リポジトリの直下と docs/ の直下のファイル
+     paths: ["files.yml"]
+     exclude: [package-lock.json, LICENSE, "*.lock", "docs/_theme/assets/vendor/**", "docs/_theme/search.json", ".storybook-react/public/**"]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+     metadata:
+@@ -277,7 +283,10 @@
+     title: PR ドキュメントの Markdown
+     paths: ["docs/pr/files.yml"]
+     exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png"]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+   - id: pr_tasks
+@@ -288,27 +297,39 @@
+     title: 画面のモックの目次
+     paths: ["docs/mock/files.yml"]
+     exclude: ["*.html", "*.css", "*.js", "*.png", "docs/mock/pages/*/*/**", "docs/mock/refs/*/**"]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+   - id: files_plugin
+     title: プラグインのスキル・コード
+     paths: ["plugins/mindstella/files.yml"]
+     exclude: ["*.js", "*.ini", LICENSE, "*.txt", index.html, "index-*.css"]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+   - id: files_frontend
+     title: React のプレビューのコード
+     paths: ["frontend/files.yml"]
+     exclude: ["*.gen.ts", "*.json"]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+   - id: files_tests
+     title: テスト
+     paths: ["tests/files.yml"]
+-    schema: schemas/files.schema.yaml
++    schema:
++      source: knowledge
++      path: schemas/knowledge-files.schema.yaml
++      ref: design-schemas/v17.0.0
+     records: files
+     body_file: path
+   - id: prompts-mindstella
+削除: schemas/files.schema.yaml
+検証: ok
+退避: ok（/tmp/schema-migration-h6e4fuz4/backup）
+project-index.yaml の書き換え: changed
+コピーの削除: changed
+==> 確認
+project-index.yaml の参照: ok
+コピー: ok

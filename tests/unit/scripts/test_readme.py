@@ -80,9 +80,9 @@ def test_render_readme(tmp_path: Path) -> None:
         option in _section(text, "## コマンド")
         for option in ("--flow", "--mcp-config", "--plugin-dir")
     )
-    assert "(https://shuhei1101.github.io/mindstella/guide/プレビューを見る.html)" in text
+    assert "(https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/プレビューを見る.mark.md)" in text
     assert (
-        "(https://shuhei1101.github.io/mindstella/guide/セットアップ手順-起動スクリプトで立ち上げる.html)"
+        "(https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md)"
         in text
     )
     assert readme.FLOW_NOTE not in _section(text, "## ドキュメント")

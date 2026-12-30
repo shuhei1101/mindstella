@@ -15,7 +15,7 @@ Claude Code と話し合いながら、検討事項・そこから派生する�
 - ワークスペースへの書き込みは、全て MCP のツールを通す。書き込む前にスキーマと突き合わせ、合わなければ何も書き換えない
 - MCP のツールは、1 つの常駐サーバー（`127.0.0.1:8784`。`MINDSTELLA_PORT` で変えられる）がプラグインの `.mcp.json` で全ての Claude Code に載せる。常駐サーバーがプレビューも配り、項目や選んだ箇所へのコメントをレビュー中に溜めて、コメントの一覧から選んで送信できる。ホームの設定の `preview.public_url` に外から開く URL を記載すると、示すプレビューの URL と通知の URL がその URL になる
 
-詳しくは [話し合いの進め方](https://shuhei1101.github.io/mindstella/guide/コアコンセプト-話し合いの進め方.html) を読む。
+詳しくは [話し合いの進め方](https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/コアコンセプト-話し合いの進め方.md) を読む。
 
 ## エージェントフロー
 
@@ -62,4 +62,4 @@ tmux の外で立ち上げた Claude Code にも MCP のツールは載るが、
 
 ワークスペースのバージョンがプラグインより古ければ、起動スクリプトがワークスペースを開くときに今のバージョンへ移し替える。
 
-操作の手順は [話し合い](https://shuhei1101.github.io/mindstella/使い方/)、エージェントフローと MCP のツールの一覧は [エージェントフロー](https://shuhei1101.github.io/mindstella/guide/エージェントフロー.html)・[コマンド](https://shuhei1101.github.io/mindstella/guide/コマンド.html) にある。
+操作の手順は [セットアップから始める](https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/話し合い-セットアップから始める.md)、エージェントフローと MCP のツールの一覧は [エージェントフロー](https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/エージェントフロー.md)・[コマンド](https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/コマンド.mark.md) にある。
