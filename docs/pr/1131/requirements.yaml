@@ -66,7 +66,7 @@ docs:
     status: todo
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
-    change: 手順 3〜6 と「一緒に行う改善」を適用する
+    change: 外部システム連携に GitHub Actions の行を追加する。手順 3〜6 と「一緒に行う改善」を適用する
     status: todo
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
