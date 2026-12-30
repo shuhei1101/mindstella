@@ -51,7 +51,7 @@ describe("WorkspaceSettingsScreen", () => {
     const select = await screen.findByRole("combobox", { name: "用語集のプリセット" });
     // 検証
     await waitFor(() => expect(select).toBeDisabled());
-    expect(screen.getByText("文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。")).toBeInTheDocument();
+    expect(await screen.findByText("文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。")).toBeInTheDocument();
   });
 
   // 関連する場所を `<mdmark-table>` で描き、削除のボタンで行を除く（正常系）
