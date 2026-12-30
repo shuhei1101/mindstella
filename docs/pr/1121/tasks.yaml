@@ -90,11 +90,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T12:30:49.042419+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: 既定値の読み込みと、設計書と既定値のファイルのキー一覧の一致。モジュール構成とコードの名前を突き合わせる既存のテストは削除する
+    updated_by: planner
+    updated_at: '2026-12-30T15:37:14.302452+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: 既定値の記載先の変更と、削除する設計書のみにある理由・制約のコメント
+    updated_by: planner
+    updated_at: '2026-12-30T15:37:14.302452+00:00'
   - process: 結合テスト作成
     status: todo
     note: 既定値のファイルを読み込めない異常系（IF-489-1・IF-489-46）の追加と、フローの test の記載。IF-489-68 の期待値の追加。待ちの上限の既定値を差し替える補助関数（transcriber_helpers.py）の修正。ほかは動作を変えないため、影響を受ける既存のテストの実行

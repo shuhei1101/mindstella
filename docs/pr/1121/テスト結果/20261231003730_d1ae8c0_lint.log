@@ -2,8 +2,12 @@ $ ruff check plugins tests tools --no-cache
 All checks passed!
 rc 0
 
-$ basedpyright
+$ basedpyright --writebaseline --baselinefile /tmp/tmp.n08li46ntR
+updated undefined with 41 errors (error count didn't change)
 0 errors, 0 warnings, 0 notes
+rc 0
+
+$ diff -u .basedpyright/baseline.json /tmp/tmp.n08li46ntR
 rc 0
 
 $ python tools/lint_imports.py
@@ -22,7 +26,7 @@ $ python tools/lint_imports.py
 Contracts
 ---------
 
-Analyzed 93 files, 468 dependencies.
+Analyzed 94 files, 479 dependencies.
 ------------------------------------
 
 scripts の層 KEPT (1 ignored import)
