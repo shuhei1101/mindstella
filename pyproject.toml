@@ -140,6 +140,7 @@ root_packages = [
     "claude_screen",
     "commands",
     "comments",
+    "config_defaults",
     "dialog_guard",
     "dialog_judge",
     "dialog_records",
@@ -239,4 +240,5 @@ layers = [
     "claude_md_imports | register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body | claude_screen",
     "build_gate | check_env | inject_session | files_serve | markdown_code | response_state | server_log | single_flight | stop_after_response | yaml_cache",
     "ports | wait_limits",
+    "config_defaults",
 ]

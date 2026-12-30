@@ -1155,6 +1155,15 @@ files:
   tags:
   - topic:サーバー
   - topic:起動
+- path: skills/mindmap/scripts/config_defaults.py
+  name: 設定の既定値の読み込み
+  description: プラグインの既定値のファイルから、待ちの上限・見回りの間隔・接続先などの固定の既定値を読み込んで検証する。既定値を持つ設定のキーを追加・削除する際に参照する。
+  tags:
+  - topic:設定
+  - topic:サーバー
+  related:
+  - to: CFG-489-1
+    type: implements
 - path: skills/mindmap/scripts/wait_limits.py
   name: 待ちの上限
   description: 全ての待ちの上限の既定値・検証・入れ子の計算と時間切れの文を持ち、常駐サーバー・フック・起動スクリプトが参照する。待ちの上限を追加・変更する際に参照する。
