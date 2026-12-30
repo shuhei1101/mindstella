@@ -28,7 +28,7 @@ GitHub Pages の公開の停止:
   確認方法: 'GitHub の API `repos/shuhei1101/mindstella/pages` が 404 を返却する'
   事前の実行: 対象外
   確認の範囲: 目的の全て
-  状態: todo
+  状態: done
 リポジトリの Web サイトの URL の削除:
   説明: 'GitHub のリポジトリの設定（`repos/shuhei1101/mindstella` の `homepage`）から、停止した公開サイトを指す URL を削除する。状態を変える呼び出しの相手は GitHub のみのため、複製での実行を省略する。管理者の権限が必要なため、利用者自身の `gh` の認証で呼び出す'
   タグ: [設定の変更]
