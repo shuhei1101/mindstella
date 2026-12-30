@@ -2,7 +2,7 @@ $ ruff check plugins tests tools --no-cache
 All checks passed!
 終了コード: 0
 
-$ basedpyright --pythonpath {依存を導入した仮想環境の Python} --writebaseline --baselinefile {baseline のコピー} && diff -u .basedpyright/baseline.json {baseline のコピー}
+$ basedpyright --writebaseline --baselinefile {baseline のコピー} && diff -u .basedpyright/baseline.json {baseline のコピー}
 updated undefined with 41 errors (error count didn't change)
 0 errors, 0 warnings, 0 notes
 終了コード: 0
