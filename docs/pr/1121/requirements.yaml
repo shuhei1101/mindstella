@@ -18,35 +18,51 @@ docs:
   - page: docs/module
     new: false
     change: 設計書を機能単位のものも含めて全て削除し、理由・制約をコードのコメントか関係する設計書へ移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/interface
     new: false
     change: 廃止された項目・長文・文字数の超過を修正し、モジュール構成への参照を残る設計書か実装を指す記載に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/scenario
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する。期待値を左右する前提は残す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/component
     new: false
     change: 廃止された項目・長文・文字数の超過と、モジュール構成への参照を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/screen
     new: false
     change: 廃止された項目・長文・文字数の超過と、モジュール構成への参照を修正する。『React』の補足「横幅」の決まりは、移動先を参照する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/library
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/er
     new: false
-    change: 廃止された項目・長文・文字数の超過と、モジュール構成への参照を修正する
-    status: todo
+    change: ER 図 2 件を廃止し、保存先のファイルごとのデータ設計書へ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/external-api
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: default と廃止された項目・モジュール構成への参照を削除し、settings[].file を修正する
@@ -54,67 +70,117 @@ docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 廃止された項目・長文・文字数の超過と、モジュール構成への参照を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 廃止された項目・長文・文字数の超過を修正し、名前の突き合わせのテストの記載を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/agent/AG-1118-1.yaml
     new: false
     change: 長文を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/launch
     new: false
     change: 変更後のスキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 変更後のスキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/rule/rule-reflection-server-restart.yaml
     new: false
     change: MOD-1017-1 への参照を、実装のファイルを指す記載に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/rule/rule-reflection-temp-server.yaml
     new: false
     change: MOD-876-1 への参照を、実装のファイルを指す記載に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: plugins/mindstella/content/prompts
     new: false
     change: session-start・session-stop・session-system-prompt の x-related から、モジュール構成への関連を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: project-index.yaml
     new: false
     change: '設計書のスキーマを knowledge の design-schemas/v17.0.0 の参照に変更し、説明書と nav からモジュール構成の記載を削除する。id: module の行は残す'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: rules.yaml
     new: false
     change: リポジトリの中の部品設計のスキーマを案内するエントリを削除する（knowledge の索引が案内する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: files.yml
     new: false
     change: モジュール構成への関連 2 件と、削除するファイルの行を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: frontend/files.yml
     new: false
     change: モジュール構成への関連 270 件を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: plugins/mindstella/files.yml
     new: false
     change: モジュール構成への関連 152 件を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: tests/files.yml
     new: false
     change: モジュール構成への関連 42 件と、削除する単体テストの行を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
   - page: docs/index.yaml
     new: false
     change: 目次から module/ の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:00.767030+00:00'
+  - page: docs/data
+    new: true
+    change: ER 図から、保存先のファイルごとのデータ設計書 44 件と目次を作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:07.655431+00:00'
+  - page: docs/design-policy.mark.md
+    new: false
+    change: モジュール構成から、横幅とカーソルの共通のルールを移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:07.655431+00:00'
+  - page: docs/guide
+    new: false
+    change: 目次の概要のうち、文字数の上限を超えた 3 件を短縮する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T12:31:07.655431+00:00'
 scope_out:
   - item: 管理用の YAML（files.schema.yaml）とタスク一覧（pr-tasks.schema.yaml）のスキーマの、参照への移行
     reason: 設計書のスキーマではなく、要望に含まれない。スキーマの参照への移行の残りとして扱う

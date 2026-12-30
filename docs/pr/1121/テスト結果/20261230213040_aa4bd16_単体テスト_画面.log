@@ -1,0 +1,10 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-docs-remove-module-docs
+
+
+ Test Files  192 passed (192)
+      Tests  2467 passed (2467)
+   Start at  21:19:36
+   Duration  342.13s (tests 41%, environment 22%, setup 22%, import 9%, transform 5%, worker 1%)
+
