@@ -46,7 +46,7 @@ docs:
     status: todo
   - page: docs/library/LIB-489-4.yaml
     new: false
-    change: 確認画面の表示・選択のキー・バックグラウンドのサブエージェントの確認画面の動作確認の結果を追加
+    change: 確認画面の表示・選択のキー・バックグラウンドのサブエージェントの確認画面・ツールの種類と確認の設定ごとの画面の動作確認の結果を追加
     status: done
     updated_by: planner
     updated_at: '2026-12-30T02:50:49.762612+00:00'

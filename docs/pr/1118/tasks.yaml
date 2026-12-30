@@ -15,10 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T02:19:58.141526+00:00'
   - process: PoC 検証
-    status: todo
-    note: rm の確認画面は成立済み。rm 以外の確認画面の追加の検証
+    status: done
+    note: rm 以外の確認画面を含めて成立
     updated_by: planner
-    updated_at: '2026-12-30T03:16:50.084239+00:00'
+    updated_at: '2026-12-30T07:04:16.799334+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖を変更しないため対象外
@@ -35,10 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T02:19:58.141526+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: SC-1118-1・SC-1086-1。追加の PoC の結果で、自動の許可の範囲を修正する
+    status: done
+    note: SC-1118-1・SC-1086-1
     updated_by: planner
-    updated_at: '2026-12-30T03:16:50.084239+00:00'
+    updated_at: '2026-12-30T07:04:16.799334+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の見た目を変更しないため対象外（判定フローチャート『モック要否』）
