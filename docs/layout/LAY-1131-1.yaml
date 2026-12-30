@@ -241,6 +241,13 @@ entries:
     - TP-{pr}-{number}.yaml
     - index.yaml
   - type: folder
+    name: images
+    contents: README に掲載する画面の画像
+    content_types:
+    - guide
+    naming:
+    - '{screen}.png'
+  - type: folder
     name: guide
     contents: 利用者向けの使い方・リファレンス・変更履歴の Markdown
     content_types:

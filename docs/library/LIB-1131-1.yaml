@@ -134,7 +134,7 @@ limitations:
 verification:
   state: 未確認
   detail: |-
-    使い捨てのブランチへの push で、Python・npm の依存、ブラウザ、Claude Code、project-index を用意し、5 つの層を実行した。
+    一時的なブランチへの push で、Python・npm の依存、ブラウザ、Claude Code、project-index を用意し、5 つの層を実行した。
     記録は[実行](https://github.com/shuhei1101/mindstella/actions/runs/52840499512)にある。
 
     - 準備は、チェックアウトが最長 23 秒、依存のインストールが最長 125 秒、OS のパッケージが最長 61 秒

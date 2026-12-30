@@ -92,3 +92,7 @@ items:
     summary: テストをランナーで実行する（開発用）
   - page: LIB-1131-2.yaml
     summary: ランナーに uv をインストールする（開発用）
+  - page: LIB-1131-3.yaml
+    summary: pytest のテスト 1 件ごとに時間の上限を適用する（開発用）
+  - page: LIB-1131-4.yaml
+    summary: GitHub Actions の workflow を検査する（開発用）

@@ -61,7 +61,7 @@ catalogs:
 verification:
   state: 済
   detail: |-
-    使い捨てのブランチへの push で、uv のインストールと `uv venv`・`uv pip sync` が成功した。
+    一時的なブランチへの push で、uv のインストールと `uv venv`・`uv pip sync` が成功した。
     `enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した。
 
     - `~/.local/share/uv/python` は作成されなかった。Python のフォルダは `uv python dir` で取得する

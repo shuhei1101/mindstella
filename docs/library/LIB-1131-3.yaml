@@ -1,0 +1,43 @@
+id: LIB-1131-3
+visibility: internal
+title: pytest-timeout
+kind: ライブラリ
+lead: pytest のテスト 1 件ごとに時間の上限を適用するプラグインの利用方法を定め、テストの時間の上限を変更する際に参照する。
+tags:
+  - name: tool:pytest
+    main: true
+  - name: topic:テスト
+  - name: topic:タイムアウト
+  - name: topic:ライブラリ
+purl: pkg:pypi/pytest-timeout
+supplier: pytest-dev
+upstream: pytest-dev/pytest-timeout
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - requirements-dev.in
+version:
+  current: 2.4.0
+  latest: 2.4.0
+  checked_on: '2026-12-31'
+  source: '`requirements-dev.txt`'
+  pinning: パッチバージョンまで固定する（`pytest-timeout==2.4.0`）
+license: MIT（商用利用可。テストで使用するのみで配布しない）
+official_url: https://github.com/pytest-dev/pytest-timeout
+docs_url: https://github.com/pytest-dev/pytest-timeout/blob/main/README.rst
+selection:
+  candidates: pytest-timeout
+  decision: knowledge のテンプレート『テスト実行方法』の記載例が、テスト 1 件ごとの時間の上限に使用している
+install: '`requirements-dev.in` に追加し、`requirements-dev.txt` を更新して仮想環境へインストールする'
+catalogs:
+  - name: オプション
+    version: 2.4.0
+    entries:
+      - name: --timeout
+        kind: オプション
+        purpose: テスト 1 件（fixture の準備と後片付けを含む）の時間の上限（秒）を指定する
+        description: '上限を超えたテストは `Failed: Timeout (>{秒}s) from pytest-timeout.` で fail になる'
+verification:
+  state: 済
+  date: '2026-12-31'
+  detail: '2.4.0 で、20 秒待つテストを `--timeout 2` で実行し、`Failed: Timeout (>2.0s) from pytest-timeout.` で fail になることを確認した'

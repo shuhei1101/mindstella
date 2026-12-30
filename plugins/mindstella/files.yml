@@ -78,6 +78,10 @@ files:
   related:
   - to: IF-489-56
     type: implements
+  - to: LIB-489-26
+    type: references
+  - to: LIB-531-2
+    type: references
 - path: hooks/hooks.json
   name: フックの登録
   description: 会話の始まりにスレッドを未読へ戻して常駐サーバーを起動するフックと、mindstella のツールの呼び出しにセッションの値を入れるフックを登録する。SessionStart・PreToolUse のフックで動かすスクリプトを変更するときに読む。
@@ -291,6 +295,17 @@ files:
   tags:
   - topic:ライブラリ
   - topic:プレビュー
+  related:
+  - to: LIB-489-11
+    type: references
+  - to: LIB-489-13
+    type: references
+  - to: LIB-489-14
+    type: references
+  - to: LIB-489-8
+    type: references
+  - to: LIB-916-1
+    type: references
 - path: skills/mindmap/preview/licenses/README.md
   name: 配る書き出しのライセンスのフォルダの説明
   description: ライブラリのライセンスの本文のうち、リポジトリに置くものを入れるフォルダ。配る書き出しに入れるライブラリのライセンスを追加・変更するときに読む。
@@ -461,6 +476,9 @@ files:
   - tool:git
   - topic:バックアップ
   - topic:移行
+  related:
+  - to: LIB-489-7
+    type: references
 - path: skills/mindmap/scripts/body_check.py
   name: commit の本文の点検
   description: '`commit` の前に、点検待ちの本文にある記載の警告を集め、拒否する警告と点検を終えた本文を決める。点検の対象・拒否する警告の種類・待つ上限を変更する際に参照する。'
@@ -485,6 +503,17 @@ files:
   - topic:html
   - topic:ビルド
   - topic:プレビュー
+  related:
+  - to: LIB-489-11
+    type: references
+  - to: LIB-489-13
+    type: references
+  - to: LIB-489-14
+    type: references
+  - to: LIB-489-8
+    type: references
+  - to: LIB-916-1
+    type: references
 - path: skills/mindmap/scripts/change_detection.py
   name: 変更の検知
   description: 配信しているワークスペースの記録のファイルの書き換えを見張り、ほかのセッションの書き込みを履歴と `changes.yaml` に記録し、重なった ID を知らせる。外部の変更の記録・まとめ方・重なった ID の知らせを変更するときに読む。
@@ -513,6 +542,9 @@ files:
   - tool:tmux
   - topic:コメント
   - topic:セッション
+  related:
+  - to: LIB-489-26
+    type: references
 - path: skills/mindmap/scripts/commands.py
   name: ツールごとの処理
   description: ツールごとの処理（引数 → 各機能 → 結果の辞書）。MCP のツールの引数から結果を組み立てる処理を変更するときに読む。
@@ -547,6 +579,9 @@ files:
   - topic:サーバー
   - topic:常駐
   - topic:起動
+  related:
+  - to: LIB-531-2
+    type: references
 - path: skills/mindmap/scripts/errors.py
   name: ツールのエラーの例外
   description: ツールのエラーにする例外。ツールが返すエラーの種類を追加・変更するときに読む。
@@ -867,6 +902,8 @@ files:
   related:
   - to: IF-489-32
     type: implements
+  - to: LIB-565-1
+    type: references
 - path: skills/mindmap/scripts/resume_fallback.py
   name: 再開の状況を取得できない場合の注入文
   description: 再開の状況を取得できない場合に、SessionStart のフックが子プロセスで起動し、セッションプロンプトと圧縮の後に注入する文書だけから注入文を作る。フックの代替の注入文を変更するときに読む。
@@ -906,6 +943,19 @@ files:
   - tool:mcp
   - topic:サーバー
   - topic:常駐
+  related:
+  - to: LIB-489-12
+    type: references
+  - to: LIB-489-20
+    type: references
+  - to: LIB-489-28
+    type: references
+  - to: LIB-531-1
+    type: references
+  - to: LIB-978-1
+    type: references
+  - to: API-531-1
+    type: references
 - path: skills/mindmap/scripts/server_log.py
   name: 常駐サーバーのログの設定
   description: 常駐サーバーの記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する。ログのファイルの上限や、記録に残す行を変更するときに読む。
@@ -939,6 +989,8 @@ files:
   related:
   - to: IF-489-36
     type: implements
+  - to: LIB-489-20
+    type: references
 - path: skills/mindmap/scripts/store.py
   name: ワークスペースの読み書き
   description: ワークスペースの YAML と本文の読み込み・検証・採番・書き込み。ワークスペースの YAML の読み込み・検証・採番・書き込みを変更するときに読む。
@@ -976,6 +1028,9 @@ files:
   tags:
   - topic:バージョン
   - topic:移行
+  related:
+  - to: LIB-489-13
+    type: references
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_confirmed.py
   name: 確認済みの記録を削除する手順
   description: v0.14.0 の移し替えで、項目の履歴から `confirmed` を、設定から `confirm_on_comment` を削除する。v0.14.0 の移し替えの手順を変更するときに読む。
@@ -1012,6 +1067,9 @@ files:
   description: mindstella のホームの設定（settings.yaml）を読み書きする。ホームの設定のキーを変更するときに読む。
   tags:
   - topic:設定
+  related:
+  - to: CFG-489-1
+    type: implements
 - path: skills/mindmap/scripts/mdmark_cli.py
   name: mdmark の CLI の取得と実行
   description: mdmark の CLI を npm から状態のフォルダへ取得し、`check` を呼んで報告された行を読み込む。取得の方法・Node.js の条件・CLI の出力の読み込みを変更する際に参照する。
@@ -1028,6 +1086,9 @@ files:
   tags:
   - tool:mdmark
   - topic:バージョン
+  related:
+  - to: API-900-1
+    type: references
 - path: skills/mindmap/scripts/notify.py
   name: Discord への通知
   description: Discord の Webhook へ作業の完了・停止・動かせないこと・許可の確認画面への対応・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
@@ -1046,6 +1107,9 @@ files:
   tags:
   - tool:project-index
   - topic:配信元
+  related:
+  - to: LIB-489-12
+    type: references
 - path: skills/mindmap/scripts/session_hook.py
   name: MindStella のセッションのフック
   description: Claude Code のフックから呼ばれ、MindStella のセッションの出来事を常駐サーバーへ送信し、SessionStart の案内を注入する。フックの振る舞いを変更するときに読む。
@@ -1130,6 +1194,9 @@ files:
   description: 文字起こしのインターフェースを voice-paste で実装する。voice-paste との通信を変更するときに読む。
   tags:
   - topic:音声入力
+  related:
+  - to: API-489-2
+    type: references
 - path: skills/mindmap/scripts/workspace_id.py
   name: ワークスペースの ID
   description: ワークスペースのフォルダから ID を作り、記録の設定から ID を参照する。ワークスペースの ID の作り方・参照の仕方を変更するときに参照する。
@@ -1183,6 +1250,9 @@ files:
   - topic:タイムアウト
   - topic:設定
   - topic:サーバー
+  related:
+  - to: CFG-489-1
+    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
   name: タスク・資料の種類のキーを改名する手順
   description: v0.14.0 の移し替えで、タスク・資料の種類のキー `kind` を `task_type`・`doc_type` に改名する。v0.14.0 の移し替えの手順を変更するときに読む。
@@ -1248,6 +1318,9 @@ files:
   tags:
   - topic:設定
   - topic:サーバー
+  related:
+  - to: CFG-489-1
+    type: implements
 - path: content/workspace-rules.md
   name: ワークスペースルールの原本
   description: 全てのワークスペースの直下の CLAUDE.md がリンクで指す決まりを、開発ルール・暫定ルール・用語の表で持ち、全てのワークスペースに適用する決まりを追記・修正する際に参照する。
