@@ -2,7 +2,7 @@
 version: "3"
 name: mindstella
 worktrees: [".claude/worktrees/*"]
-description: 話し合いを記録しながら決めたことを形にしていく Claude Code のスキルの設計書・目次・Markdown・コード・テスト
+description: 話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグインの設計書・目次・Markdown・コード・テスト
 instructions: |-
   設計書は `docs/` の種別ごとの YAML が原本で、書式は knowledge の `schemas/design/{種別}.schema.yaml`（`documents[].schema` の `ref` のタグ）が持つ。他の設計書の項目は `{ID}#{項目のパス}` で指す。目次は `docs/` の各フォルダの `index.yaml`。
   Markdown・コード・テスト・設定ファイルは、リポジトリの直下・`docs/guide/`・`docs/mock/`・`plugins/mindstella/`・`frontend/`・`tests/` の `files.yml` の行が名前・概要文・タグ・関連を持つ。コードの行の `implements` が設計書を、テストの行の `tests` がコードを指す。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。

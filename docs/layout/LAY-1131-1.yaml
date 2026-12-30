@@ -258,7 +258,7 @@ entries:
       - config
     - type: file
       name: index.md
-      contents: モックの置き場所の一覧
+      contents: モックの配置場所の一覧
       content_types:
       - mock
     - type: folder
@@ -445,7 +445,7 @@ entries:
         - config
     - type: folder
       name: skills
-      contents: 常駐サーバーの実体を置くフォルダ
+      contents: 常駐サーバーの実体を配置するフォルダ
       children:
       - type: folder
         name: mindmap

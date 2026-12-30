@@ -60,7 +60,7 @@ files:
   visibility: internal
 - path: README.md
   name: リポジトリの README
-  description: mindstella の概要・入れ方・ドキュメントへの入口を受け持ち、リポジトリの紹介や入口のリンクを変えるときに参照する。
+  description: mindstella の概要・主な機能・仕組み・導入・ドキュメントへのリンクを受け持ち、リポジトリの紹介を変更する際に参照する。
   tags:
   - topic:readme
   - topic:概要
