@@ -205,8 +205,10 @@ constraints:
 
       mindstella の話し合いのワークスペースです。記録は `.mindstella/` にあり、プレビューで読みます。
       このファイルはワークスペースを開くたびに書き直されます。
-      MindStella のセッションは、起動と再開・コメントの取り込み・記録の使い分けのエージェントフロー（`mindstella/startup`・`mindstella/on-comment`・`mindstella/record`）
-      に従って記録します。
+      MindStella のセッションは、次のエージェントフローに従って記録します。
+      - `mindstella/startup`: 起動と再開
+      - `mindstella/on-comment`: コメントの取り込み
+      - `mindstella/record`: 記録の使い分け
 
       ## プレビュー
 
@@ -242,6 +244,7 @@ constraints:
 
       - [プレビューを見る](https://shuhei1101.github.io/mindstella/guide/プレビューを見る.html)
       - [起動スクリプトで立ち上げる](https://shuhei1101.github.io/mindstella/guide/セットアップ手順-起動スクリプトで立ち上げる.html)
+
       ~~~
   - item: 埋める値
     constraint: |-

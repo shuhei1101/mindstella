@@ -6,7 +6,7 @@ entry:
 lead: MindStella のセッションの SessionStart のフックが、『再開の状況』の注入文を標準出力に書き終えた後に呼び、前回参照した時点を『再開の状況』が返した連番に進め、知らせた移し替えの報告を削除する。
 idempotent: true
 side_effects: |-
-  状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を `until_seq` に書き換え、
+  状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を `until_seq` に書き換える。
   `migration` で知らせた移し替えの報告を状態のフォルダから削除する。
   ワークスペースの記録は書き換えない
 request:

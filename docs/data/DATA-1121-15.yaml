@@ -47,8 +47,11 @@ lifecycle:
     growth: 1 ファイル
 notes:
   補足: |-
-    ワークスペースの作成と移し替え（v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root` が旧名 `dev-docs.yaml` で書き、
-    v0.14.0 の `rename_source_config` がこの名前へ改名する）が書き、project-index が読む。
+    ワークスペースの作成と移し替えが書き、project-index が読む。
+    移し替えは、次の順に書く。
+    - v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root`: 旧名 `dev-docs.yaml` で書く
+    - v0.14.0 の `rename_source_config`: この名前へ改名する
+
     書式は project-index のガイド『設定』。端末の設定の配信元の行の `config` がこのファイルを指す。MindStella のツールは書き換えない
   キーの補足: |-
     | キー | 内容 |

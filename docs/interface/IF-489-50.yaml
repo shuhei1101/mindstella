@@ -419,8 +419,9 @@ constraints:
       `published: false` のスレッドは無いものとして 404 にする（データ『スレッド』（`threads.yaml`））
   - item: 残す指定
     constraint: |-
-      `status` が `keep` のとき、状態を変えず `events` に記録を追加せずに、
-      `keep`（`author: user`・`reason: null`・日時・公開済みの最後の書き込みの ID）を書く（データ『スレッド』（`threads.yaml`） の `keep`）。
+      `status` が `keep` のとき、状態を変えず、`events` に記録を追加せずに、`keep` を書く。
+      `keep` は、`author: user`・`reason: null`・日時・公開済みの最後の書き込みの ID。
+      形式は、データ『スレッド』（`threads.yaml`）の `keep` が持つ。
       AI の指定があれば全てのキーを置き換え、既に利用者の有効な指定があれば書かず `changed: false` を返却する。
       `status` が `open` で、既にオープンのスレッドに画面へ出ている有効な残す指定があれば、書き手によらず `keep` を削除して `changed: true` を返却する。
       画面に出ていない AI の指定（`keep.published` が `false`）は、`open` では削除しない。

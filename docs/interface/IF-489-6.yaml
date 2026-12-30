@@ -36,8 +36,9 @@ flows:
     expected:
       - ステータスが 201 で、`items` が C-1 → TH-1（TH-1-1）、C-2 → TH-2（TH-2-1）の順で、`entered` が `false`（tmux の外のため）
       - |-
-        `threads.yaml` の TH-1 が `status: open`・`target: D-1` で `loc` を持たず、TH-2 が `target: A-1` と C-2 の `loc`（選んだ文と前後の文字）をそのまま持ち、
-        どちらも要約が `null` で、最初の書き込みが `author: user`・`read: false`・`taken: null`
+        `threads.yaml` の TH-1 が `status: open`・`target: D-1` で `loc` を持たず、TH-2 が `target: A-1` と C-2 の `loc`（選んだ文と前後の文字）をそのまま持つ。
+        どちらも要約が `null`。
+        最初の書き込みが `author: user`・`read: false`・`taken: null`
       - '`comments.yaml` に C-3 だけが残る'
       - '`decisions.yaml`・`docs.yaml` の中身が送信する前と同じ'
       - 'TH-1・TH-2 の最初の書き込みが `seen: true`（利用者が書いたものは利用者の既読）'
@@ -667,7 +668,7 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）を持つワークスペース
         notes: '`ids` は `["C-1"]`'
       - name: 待ちの上限
-        description: '`sitecustomize` で、`claude_input.paste.timeout_sec` の既定値を 1 秒'
+        description: '`sitecustomize` で、`claude_input.paste.timeout_sec` の既定値を 1 秒に差し替える'
         notes: '`claude_input` の `enter`・`confirm` の `timeout_sec` の既定値を 5 秒に差し替える'
     flow: |-
       <!-- map -->
@@ -939,14 +940,18 @@ error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`titl
 constraints:
   - item: 操作の概要
     constraint: |-
-      コメントの一覧でチェックしたレビュー中の書き込みを受け、新規スレッドの分はオープンのスレッドを立てて最初の書き込みにし、返信の分は向けたスレッドの末尾に追加して（`threads.yaml`）から、
-      レビュー中（`comments.yaml`）から外す。
+      コメントの一覧でチェックしたレビュー中の書き込みを受け、新規スレッドの分はオープンのスレッドを立てて最初の書き込みにする。
+      返信の分は向けたスレッドの末尾に追加して（`threads.yaml`）から、レビュー中（`comments.yaml`）から外す。
       1 件でも送信できないときは何も書き換えない。追加した後、tmux の中で立てた Claude Code なら、届いた件数を Claude Code のペインへ 1 回の入力として貼り、会話の記録に入ったかを確かめて応答に載せる
   - item: 書き込む中身
     constraint: |-
       案の選択（`choice` を持つ）は、スレッドに移さず、向けた検討事項の `user_choice` に `key`・`at`（送信した日時）を記載する（既に持つときは書き換える）。
-      返信先（`thread`）を持たない書き込みは 1 件ごとにスレッドの作成（`id` は `TH-{連番}`。
-      連番の最大 + 1 から順に・`status: open`・`tags: []`・`summary: null`・`target` と `loc`（あれば）・`events: []`）。
+      返信先（`thread`）を持たない書き込みは、1 件ごとにスレッドの作成になる。
+      スレッドは次の値を持つ。
+      - `id`: `TH-{連番}`。連番の最大 + 1 から順に振る
+      - `target` と `loc`（あれば）
+      - `status: open`・`tags: []`・`summary: null`・`events: []`
+
       返信先を持つ書き込みはそのスレッドの末尾に追加する。
       追加する書き込みは `author: user`・`body`・`created`（送信した日時）・`read: false`・`taken: null`・`comment`（元のコメントの ID）。
       データ『スレッド』（`threads.yaml`）
@@ -975,24 +980,29 @@ constraints:
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 二重に送信しない
     constraint: |-
-      同じ `comment` を持つ書き込みが既にあるコメントは追加せず、
-      そのスレッドと書き込みの ID を `items[]` に返してレビュー中から外す（`threads.yaml` を書いた後、`comments.yaml` を書く前にプロセスが落ちたとき）
+      同じ `comment` を持つ書き込みが既にあるコメントは追加しない。
+      そのスレッドと書き込みの ID を `items[]` に返して、レビュー中から外す。
+      `threads.yaml` を書いた後、`comments.yaml` を書く前にプロセスが落ちたときに起きる
   - item: 送信先
     constraint: |-
-      状態のフォルダにこのワークスペースの MindStella のセッションの記録（`session.json`）があるときは、`close_pending` が偽で `status` が `running` のときだけ、
-      その `pane` を宛先にし、`pid`・`pid_started_at` を『宛先が生きているかの確認』の `claude_pid`・`claude_started_at` に使う。
+      状態のフォルダにこのワークスペースの MindStella のセッションの記録（`session.json`）があるときは、その値を使用する。
+      `close_pending` が偽で `status` が `running` のときだけ、その `pane` を宛先にする。
+      `pid`・`pid_started_at` を『宛先が生きているかの確認』の `claude_pid`・`claude_started_at` に使う。
       `close_pending` が真か、MindStella のセッションが止まっている・落ちているときは入力せず（`entered: false`）、書き込みはスレッドに残す。
-      記録が無いワークスペースは、このワークスペースを指して最後にツールを呼んだセッションの `session`（『MCP サーバーの起動』の `session`）を宛先にし、`session.tmux_pane` のペインへ、
-      `session.tmux` の最初の `,` より前のソケット（`tmux -S {ソケット}`）で入力する。
+      記録が無いワークスペースは、このワークスペースを指して最後にツールを呼んだセッションの `session`（『MCP サーバーの起動』の `session`）を宛先にする。
+      `session.tmux_pane` のペインへ、`session.tmux` の最初の `,` より前のソケット（`tmux -S {ソケット}`）で入力する。
       常駐サーバーは、`workspace` と `session` を受けたツールの呼び出しのたびに、そのワークスペースの宛先を書き換える（配信の前に受けた分も持つ）。
       宛先が無い・`tmux`・`tmux_pane`・`claude_pid`・`claude_started_at` のどれかが無いときは tmux を呼ばずに `entered: false` にする。
       宛先はワークスペースごとに 1 つ。同じワークスペースを 2 つのセッションが指すと、後から呼んだ方に貼る 記録が無いワークスペースの宛先（最後にツールを呼んだセッション）は、通常のセッションのコメントのやり取りを外す #518 まで残す。
       MindStella のセッションが無いときの再起動は #520
   - item: 宛先の生存確認
     constraint: |-
-      貼る前に、`claude_pid` のプロセスの起動時刻（Linux は `/proc/{claude_pid}/stat` の 22 番目の欄 `starttime`、
-      `/proc` が無い OS は `ps -o lstart= -p {claude_pid}`）が `claude_started_at` と一致し、
-      そのプロセスが `tmux -S {ソケット} display-message -p -t {tmux_pane} "#{pane_pid}"` の PID かその子孫であることを確かめる。
+      貼る前に、次の 2 つを確かめる。
+      - `claude_pid` のプロセスの起動時刻が `claude_started_at` と一致する
+      - そのプロセスが、ペインのプロセスの PID かその子孫である
+
+      起動時刻は、Linux は `/proc/{claude_pid}/stat` の 22 番目の欄 `starttime`、`/proc` が無い OS は `ps -o lstart= -p {claude_pid}`。
+      ペインのプロセスの PID は `tmux -S {ソケット} display-message -p -t {tmux_pane} "#{pane_pid}"` で取る。
       どれかが違えば（プロセスが無い・PID が使い回された・ペインが無い・別のペインへ移った）、tmux へ貼らずに `entered: false` にし、宛先のセッションが終わった旨を標準エラーに記録する。
       子孫かは、`claude_pid` から `ps -o ppid=` で親をたどって `pane_pid` に着くかで決める（32 階層まで）。
       `#{pane_pid}` はペインで最初に動いたプロセス（多くはシェル）で、Claude Code はその子孫になる
@@ -1004,28 +1014,34 @@ constraints:
   - item: 入力する文字列
     constraint: |-
       `[mindstella] ユーザーからのコメントが {足した件数} 件届きました。再読み込みしてください。` の 1 行だけを入力する（新規スレッドと返信を合わせた件数）。
-      案の選択を含むときは、コメントと一緒なら `[mindstella] ユーザーからのコメントが {足した件数} 件と案の選択が {選択の件数} 件届きました。再読み込みしてください。`、
-      案の選択だけなら `[mindstella] ユーザーからの案の選択が {選択の件数} 件届きました。再読み込みしてください。` にする。
+      案の選択を含むときは、件数の 1 行を次の文にする。
+      - コメントと一緒:
+        `[mindstella] ユーザーからのコメントが {足した件数} 件と案の選択が {選択の件数} 件届きました。再読み込みしてください。`
+      - 案の選択だけ:
+        `[mindstella] ユーザーからの案の選択が {選択の件数} 件届きました。再読み込みしてください。`
+
       スレッドの ID・向けた項目・箇所・本文は入れない。
-      ターンプロンプト（共通の `${XDG_CONFIG_HOME:-~/.config}/mindstella/turn-prompts.md` とワークスペースの `.mindstella/turn-prompts.md`）があれば、
-      件数の 1 行・空行・`## ターンプロンプト` の行・空行に続けて、本文を記載したまま入れ、全体を 1 回の入力にする。
+      ターンプロンプトがあれば、件数の 1 行・空行・`## ターンプロンプト` の行・空行に続けて、本文を記載したまま入れ、全体を 1 回の入力にする。
+      ターンプロンプト: 共通の `${XDG_CONFIG_HOME:-~/.config}/mindstella/turn-prompts.md` とワークスペースの `.mindstella/turn-prompts.md`。
       読み方と結合の順は『再開の状況』の制約「セッションプロンプト」と同じで、入力するたびに読み込む。改行は LF にそろえる。長さの上限は設けず、常に本文を入れる。
       どちらのファイルも無い・空白文字のみ・読み込めない場合は、件数の 1 行だけを入力する。セッションプロンプトは入れない。
       ユーザーが決めた文面（コメントだけの文面は PR #201 の確認ログ、案の選択を含む 2 つの文面は PR #723 の確認ログ）。
       `[mindstella]` は `session` が利用者の発言と見分けるマーカーで、Claude Code は取り込み待ちのスレッドの一覧で中身を読む（インターフェース定義『話し合いの進行』の制約「送信の取り込み」）
   - item: 入力のやり方
     constraint: |-
-      文字列を `tmux -S {ソケット} load-buffer -b {貼り付けごとの名前} -` へ標準入力で渡し、
-      `tmux -S {ソケット} paste-buffer -p -d -b {同じ名前} -t {session.tmux_pane}` でブラケットペーストとして貼り、
+      文字列を `tmux -S {ソケット} load-buffer -b {貼り付けごとの名前} -` へ標準入力で渡す。
+      `tmux -S {ソケット} paste-buffer -p -d -b {同じ名前} -t {session.tmux_pane}` でブラケットペーストとして貼る。
       待たずに `tmux -S {ソケット} send-keys -t {session.tmux_pane} Enter` で確定する。
       `paste-buffer` が成功した後は、貼り付けの上限を過ぎていても `Enter` を送信する。ペインが tmux のコピーモードなどのモードの途中なら、貼る前に `copy-mode -q` で解除する。
       ブラケットペーストにしないと本文の改行で途中確定する。貼ってから `Enter` までの待ちは 0ms で確定することを PoC で確かめた。書きかけの文と選択を待つ画面の扱いは、制約「入力の前の画面の確認」
   - item: 到達の確認
     constraint: |-
       貼る前に、会話の記録のフォルダの各 jsonl の大きさを控える。
-      会話の記録のフォルダは `{session.claude_config_dir}/projects` の下で、
-      `session.cwd` の絶対パスを UTF-16 の単位で英数字以外を `-` にした名前が 200 文字以下ならその名前のフォルダ、
-      超えるなら名前の先頭 200 文字に `-` を続けた文字列で始まるフォルダの全てにする（Claude Code が末尾に追加するパスのハッシュは作らない）。
+      会話の記録のフォルダは、`{session.claude_config_dir}/projects` の下にある。
+      フォルダの名前は、`session.cwd` の絶対パスを、UTF-16 の単位で英数字以外を `-` にしたもの。
+      名前が 200 文字以下なら、その名前のフォルダにする。
+      200 文字を超えるなら、名前の先頭 200 文字に `-` を続けた文字列で始まるフォルダの全てにする。
+      Claude Code が末尾に追加するパスのハッシュは作らない。
       `Enter` の後、50ms ごとに控えより後ろへ追記された行を読み、次のどちらかがあれば `entered: true` にする。
       ① `type` が `user` で、`cwd` が `session.cwd` と一致し、本文に入力の 1 行目（件数の行）が入った行（入力を待っていたとき。打ちかけとつながったときも含む）。
       ② `type` が `queue-operation`・`operation` が `enqueue` の行（Claude Code が処理中で、入力が待ち行列に入ったとき。この行は本文も `cwd` も持たない）。
@@ -1051,17 +1067,22 @@ constraints:
     decided_by: NFR-489-1#requirements[ClaudeCodeへの入力を確かめる上限]
   - item: MindStella のセッションが無いとき
     constraint: |-
-      宛先が生きていないとき、ワークスペースの MindStella のセッションが `crashed`（`running` でも落ちていれば `crashed` にする）でクローズ待ちでもクローズ済みでもなければ、
-      『MindStella のセッションの再起動』を契機 `comment` で呼び、準備ができたら新しいペインへ同じ文字列を入力して `restarted` を真にする。
+      宛先が生きていないとき、次の条件を全て満たせば、『MindStella のセッションの再起動』を契機 `comment` で呼ぶ。
+      - ワークスペースの MindStella のセッションが `crashed`。`running` でも落ちていれば `crashed` にする
+      - クローズ待ちでもクローズ済みでもない
+
+      準備ができたら、新しいペインへ同じ文字列を入力して `restarted` を真にする。
       再起動に失敗したときと、クローズ待ち・クローズ済みのときは `entered: false` にし、コメントはスレッドに残す。再起動を待つ間も書き換えの鍵とワークスペースのロックを持たない
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 利用者の選択の変更履歴
     constraint: |-
-      `user_choice` を記載した検討事項ごとに、
-      『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ方法で変更履歴を 1 回分追加する（`by` は `user`、`before` は記載する前の `user_choice`。
-      前に無ければ `null`）。
-      追加する前に `changes.yaml` のまだまとめていない変更（`pending`）があれば先に 1 つのまとまりにし（『保存待ちの編集をまとめて保存』の制約「書き換えのまとまり」と同じ説明と `by`）、
-      案の選択の変更を説明「画面からの案の選択」・`by: user` で別の 1 つのまとまりにする。
+      `user_choice` を記載した検討事項ごとに、変更履歴を 1 回分追加する。
+      `by` は `user`。`before` は記載する前の `user_choice`、前に無ければ `null`。
+      追加の方法は、『変更の検知』の次の制約と同じ。
+      「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」。
+      追加する前に、`changes.yaml` のまだまとめていない変更（`pending`）があれば、先に 1 つのまとまりにする。
+      このまとまりの説明と `by` は、『保存待ちの編集をまとめて保存』の制約「書き換えのまとまり」と同じ。
+      案の選択の変更は、別の 1 つのまとまりにする。説明は「画面からの案の選択」、`by` は `user`。
       `user_choice` の `key` が送信するものと同じ検討事項は書き換えず、変更履歴も追加しない
   - item: 置き換える順
     constraint: |-
@@ -1070,10 +1091,12 @@ constraints:
       `comments.yaml` を置き換える前にプロセスが落ちたときは、制約「二重に送信しない」と、`user_choice` が同じなら書き換えない決まりで、送信し直しても重ならない
   - item: 今回の差分の始まり
     constraint: |-
-      `changes.yaml` のまだまとめていない変更（`pending`）があれば、制約「置き換える順」の `changes.yaml` の段（`threads.yaml` より前）で、
-      制約「利用者の選択の変更履歴」と同じ説明と `by` の 1 つのまとまりにする（案の選択が無い送信も）。
-      `comments.yaml` を置き換えた後、その時点の `last_seq` と受け付けた日時（UTC）を常駐サーバーの状態のフォルダの `workspaces/{ID}/turn_point.json`（`turn_seq`・
-      `at`。データの設計書）へ一時ファイルから `os.replace` で記録し、記録の取得の保持した応答を捨てる。
+      `changes.yaml` のまだまとめていない変更（`pending`）があれば、1 つのまとまりにする。案の選択が無い送信でも行う。
+      説明と `by` は、制約「利用者の選択の変更履歴」と同じにする。
+      まとまりにするのは、制約「置き換える順」の `changes.yaml` の段（`threads.yaml` より前）。
+      `comments.yaml` を置き換えた後、その時点の `last_seq` と受け付けた日時（UTC）を `workspaces/{ID}/turn_point.json` へ記録する。
+      `turn_point.json` は常駐サーバーの状態のフォルダにあり、`turn_seq`・`at` を持つ（データの設計書）。
+      記録は一時ファイルから `os.replace` で行い、記録の取得の保持した応答を捨てる。
       `turn_point.json` の記録に失敗しても送信を取り消さず（制約「置き換える順」の巻き戻しの範囲に含めない）、理由を常駐サーバーのログに 1 行記録する。案の選択だけの送信も書き込みとして扱う
   - item: 再起動の途中のとき
     constraint: |-
@@ -1088,8 +1111,9 @@ constraints:
   - item: 貼り付けのバッファー
     constraint: |-
       名前は、貼り付けごとに作成する `mindstella-{UUID}`。ほかの貼り付け・ほかのプロセスと共有しない。
-      `load-buffer` を始めた後に、`paste-buffer` が成功しなかった場合（終了コードが 0 以外・時間切れ・ペインが無い）は、
-      `tmux -S {ソケット} delete-buffer -b {名前}` で削除してから結果を返却する。
+      `load-buffer` を始めた後に `paste-buffer` が成功しなかった場合は、バッファーを削除してから結果を返却する。
+      削除は `tmux -S {ソケット} delete-buffer -b {名前}` で行う。
+      成功しなかった場合は、終了コードが 0 以外・時間切れ・ペインが無いのどれか。
       `paste-buffer` の時間切れでは、`Enter` を先に送信し、`Enter` の送信と削除を合わせて、非機能要件『ClaudeCodeへの入力の確定の上限』で打ち切る。
       `Enter` を送信しない失敗では、削除のみを同じ上限で打ち切る。失敗しても（既に無い場合を含む）貼り付けの結果を変えず、打ち切った場合は理由を標準エラーに記録する。
       MindStella がペインへ貼り付ける全ての入力（この送信・セッションの作成と再起動の最初の入力・停止と再起動の `/exit`・重なった ID の通知・MCP の再接続・『動いていないセッションの見回り』のやり直し）に適用する。
@@ -1105,8 +1129,8 @@ constraints:
   - item: 前の通知が残っているかの判定
     constraint: |-
       入力欄の、薄い文字でない文字から空白と改行を除いて比べる。次のどちらかに一致すれば、前の通知とする。① 制約「入力する文字列」の件数の行のみ（件数は問わない）。
-      ② `[Pasted text #{番号} +{行数} lines]` のみで、`{行数}` が `input-watch.json` の `last_input.newlines` と一致し、かつ、
-      `last_input.delivered` が偽か、その通知の応答を利用者が割り込みで止めた（『動いていないセッションの見回り』の制約「割り込みで止めたかの判定」）。
+      ② `[Pasted text #{番号} +{行数} lines]` のみで、`{行数}` が `input-watch.json` の `last_input.newlines` と一致する。
+      かつ、`last_input.delivered` が偽か、その通知の応答を利用者が割り込みで止めた（『動いていないセッションの見回り』の制約「割り込みで止めたかの判定」）。
       どちらでもなければ、書きかけの文として扱う。判定には、今回の送信で初期化する前の値を使用する。
       Claude Code は、改行を含む貼り付けを `[Pasted text #1 +4 lines]` の 1 行に省略して表示し、`{行数}` は貼った文字列の改行の数になる。
       出力が始まる前に利用者が割り込みで止めると、送信した文が入力欄に戻り、複数行の通知は省略されたまま戻る（5 行と 64 行の通知を 2.1.358 で確認した）。

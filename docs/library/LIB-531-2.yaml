@@ -37,8 +37,11 @@ catalogs:
         kind: ファイル
         purpose: 常駐サーバーのユニット
         description: |-
-          `Type=exec`・`ExecStart`・`StandardOutput=truncate:`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・
-          `StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`・`[X-MindStella]` の `PluginDir=`。
+          次の設定。
+          - `Type=exec`・`ExecStart`・`StandardOutput=truncate:`・`StandardError=inherit`
+          - `Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`
+          - `[X-MindStella]` の `PluginDir=`
+
           『常駐サーバーの起動の確認』が起動と再起動のたびに書く
 lead: Linux のサービスの管理。利用者ごとの systemd --user で、ログインの間に常駐するプロセスを動かす。
 supplier: systemd プロジェクト
@@ -52,8 +55,9 @@ verification:
   state: 済
   date: '2026-11-15'
   detail: |-
-    この端末（WSL2 の Ubuntu 24.04・systemd 255）で、
-    dev-docs.service・rule-inject.service が systemd --user で常駐していることを `systemctl --user list-units` で確かめた
+    この端末（WSL2 の Ubuntu 24.04・systemd 255）で、次のサービスが systemd --user で常駐していることを確かめた。
+    dev-docs.service・rule-inject.service。
+    確認には `systemctl --user list-units` を使用した
 official_url: https://systemd.io/
 docs_url: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html
 limitations:
@@ -71,7 +75,7 @@ limitations:
       systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確かめた（2026-12-22）
   - item: 起動の回数の制限
     content: |-
-      `StartLimitIntervalSec` の間の起動は、自動の再起動だけでなく `start`・`restart` による手動の起動も数え、
+      `StartLimitIntervalSec` の間の起動は、自動の再起動だけでなく、`start`・`restart` による手動の起動も数える。
       `StartLimitBurst` を超えると起動を拒む（`systemd.unit(5)`）。
       `reset-failed` は、このカウンターを 0 に戻す（`systemctl(1)`）
 visibility: internal

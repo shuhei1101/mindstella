@@ -152,8 +152,8 @@ flows:
       - '`bodies` の `A-1.mark.md`・`A-2.html` がそれぞれのファイルの中身と同じ'
       - '`marked_bodies` が `A-2.html` だけを持ち、`<p` の直後に ` data-line="4" data-line-end="4"` がある'
       - |-
-        `marked_bodies` の `A-2.html` の `<style>` に行のマーカーが無く、
-        ` data-line="{数}"`・` data-line-end="{数}"` を取り除くと `bodies` の `A-2.html` と同じ
+        `marked_bodies` の `A-2.html` の `<style>` に、行のマーカーが無い。
+        `marked_bodies` の `A-2.html` から ` data-line="{数}"`・` data-line-end="{数}"` を取り除くと、`bodies` の `A-2.html` と同じ
     test: test_normal_when_html_body
   - name: 正常系（mdmark の ref を返す）
     summary: 設定が `latest` のとき、`dist-tags.develop` が指すバージョンを `mdmark_ref` に返す
@@ -300,7 +300,7 @@ flows:
       ```
     expected:
       - |-
-        1 回目が 200 で `Content-Encoding: gzip`・`Vary: Accept-Encoding`・`Cache-Control: no-cache`・`ETag` を持ち、
+        1 回目が 200 で `Content-Encoding: gzip`・`Vary: Accept-Encoding`・`Cache-Control: no-cache`・`ETag` を持つ。
         展開した本文の `bodies` に `D-1.mark.md` がある
       - 2 回目が 304 で本文が空、`ETag` が 1 回目と同じ
       - 3 回目は本文を読めなくしても 200 で、1 回目と同じ本文と `built_at` を返す
@@ -623,8 +623,9 @@ flows:
     expected:
       - ステータスが 200
       - |-
-        `external_docs` の A-1 が `status: no_body`・`body: null`・`body_format: null` で、
-        `conversion_error` が文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列と同じ
+        `external_docs` の A-1 が `status: no_body`・`body: null`・`body_format: null`。
+        `conversion_error` が、文書の取得の `conversionError` から組み立てた文字列と同じ。
+        組み立て方は、『外部の資料の登録』の制約「変換の失敗の理由」に従う
     test: test_normal_when_external_doc_without_body
   - name: 正常系（受け付けないタグ）
     summary: 設定が `v0.16.0` 以前のタグの場合は、`latest` と同じバージョンを `mdmark_ref` に返却する
@@ -760,9 +761,9 @@ response:
     type: list[dict]
     description: 種類ごとの `items` の中身に、`history.yaml` の行のキーを追加したもの
     constraints: |-
-      種類ごとの YAML の `items` の中身に、
-      `history.yaml` のその項目の行のキー（`created`・`updated`・`updated_by`・`seq`・`added_seq`・`history`・`history_dropped_seq`）
-      を追加したもの（キー名はファイル名から `.yaml` を落としたもの）。
+      種類ごとの YAML の `items` の中身に、`history.yaml` のその項目の行のキーを追加したもの。
+      追加するキー: `created`・`updated`・`updated_by`・`seq`・`added_seq`・`history`・`history_dropped_seq`。
+      キー名はファイル名から `.yaml` を落としたもの。
       行が無い項目はキーを追加しない
   - name: bodies
     type: dict[str, str]
@@ -801,8 +802,9 @@ response:
     type: str
     description: 画面が読み込む mdmark の jsDelivr の npm のバージョン（『プレビューの配信』の制約「mdmark の ref の解決」）
     constraints: |-
-      設定の `mdmark.version` が `v0.16.0` より後のタグならタグから `v` を除いたバージョン、
-      `latest` か無いか `v0.16.0` 以前のタグなら npm registry の `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは `develop`）。
+      設定の `mdmark.version` が `v0.16.0` より後のタグなら、タグから `v` を除いたバージョン。
+      `latest` か無いか `v0.16.0` 以前のタグなら、npm registry の `dist-tags.develop` が指す完全なバージョン。
+      問い合わせられないときは `develop`。
       React の画面はこの値で mdmark の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`）を組み立てる
     example: 0.15.0-develop.g1bfec6d
   - name: preset_counts
@@ -838,8 +840,12 @@ response:
     type: Literal['ok', 'missing', 'no_body', 'unreachable']
     description: '外部の資料の取得の結果'
     constraints: |-
-      `ok` は取得できた、`missing` は配信元・ブランチ・文書のどれかが無い（404）、`no_body` は文書を取得できたが本文も変換の結果も持たない（配信元の変換の失敗を含む。『外部の資料の登録』の制約「本文の形式」）、
-      `unreachable` は project-index に届かないか待ち時間の上限を超えたか 404 以外のエラー。
+      - `ok`: 取得できた
+      - `missing`: 配信元・ブランチ・文書のどれかが無い（404）
+      - `no_body`: 文書を取得できたが、本文も変換の結果も持たない
+      - `unreachable`: project-index に届かないか、待ち時間の上限を超えたか、404 以外のエラー
+
+      `no_body` は配信元の変換の失敗を含む（『外部の資料の登録』の制約「本文の形式」）。
       画面は `missing`・`no_body`・`unreachable` で文言を分け、`no_body` は `conversion_error` を添え、`unreachable` だけに再試行を出す
   - name: external_docs.{ID}.missing
     type: Literal['source', 'ref', 'doc'] | None
@@ -863,7 +869,7 @@ response:
     type: dict[str, float]
     description: 画面の待ちの上限の秒数
     constraints: |-
-      `library_sec`・`file_check_sec`・`post_reveal_sec`・`recording_sec` を持ち、
+      `library_sec`・`file_check_sec`・`post_reveal_sec`・`recording_sec` を持つ。
       ホームの設定の `preview.library`・`preview.file_check`・`preview.post_reveal`・`preview.recording` の `timeout_sec` の値。
       配る書き出しの埋め込みの記録には含めず、画面が既定値を使用する
 response_notes: |-
@@ -886,8 +892,9 @@ constraints:
     constraint: |-
       組み立てた応答の本文・gzip で圧縮した本文・`ETag` をワークスペースごとに常駐サーバーのメモリに保持し、保持した応答があればワークスペースの YAML と本文を読まずに返す。
       保持した応答は制約「作り直す契機」で捨て、次の要求で読み直して作り直す。書き出しのファイルは持たない。
-      『プレビューの配信』の制約「mdmark の ref の解決」の上限までに問い合わせが終わらず、前のバージョンか `develop` を `mdmark_ref` に入れた応答は保持せず、
-      次の要求で必ず作り直す（問い合わせの結果を使用するため）
+      次の応答は保持せず、次の要求で必ず作り直す。問い合わせの結果を使用するため。
+      - 『プレビューの配信』の制約「mdmark の ref の解決」の上限までに、問い合わせが終わらなかった
+      - 前のバージョンか `develop` を `mdmark_ref` に入れた
   - item: 同時の要求
     constraint: |-
       保持した応答が無い間に同じワークスペースへの要求が重なったら、応答の組み立ては 1 回だけにし、後の要求は組み立て終わるのを待って同じ応答を返す。
@@ -896,8 +903,8 @@ constraints:
   - item: 本文の構造
     constraint: |-
       `application/json; charset=utf-8`。日本語はエスケープしない。
-      `Cache-Control: no-cache`（ブラウザは毎回再検証する）と、圧縮する前の応答の本文の SHA-256 の先頭 32 文字を二重引用符で囲み、
-      `W/` を前に付けた弱い `ETag`（`W/"{32 文字}"`）を付ける。
+      `Cache-Control: no-cache`（ブラウザは毎回再検証する）と、弱い `ETag`（`W/"{32 文字}"`）を付ける。
+      `ETag` は、圧縮する前の応答の本文の SHA-256 の先頭 32 文字を二重引用符で囲み、`W/` を前に付けたもの。
       圧縮した応答と圧縮しない応答で同じ値にする。
       要求の `Accept-Encoding` が `gzip` を含むときは圧縮レベル 1 の gzip で圧縮した本文を `Content-Encoding: gzip` で返し、`Vary: Accept-Encoding` を付ける
   - item: 接続先の確認
@@ -910,8 +917,9 @@ constraints:
       合わなければ差し替えず、最後に検査に通った設定を `settings` に、合わない箇所を `settings_problem` に入れて 200 を返す
   - item: 行のマーカー
     constraint: |-
-      Python の標準ライブラリ `html.parser.HTMLParser` で原文を読み、
-      開きタグ（空要素を含む）のタグ名の直後に ` data-line="{始まりの行}" data-line-end="{終わりの行}"` を追加する。
+      Python の標準ライブラリ `html.parser.HTMLParser` で原文を読む。
+      開きタグ（空要素を含む）のタグ名の直後に、行の属性を追加する。
+      行の属性は ` data-line="{始まりの行}" data-line-end="{終わりの行}"`。
       始まりの行はその開きタグが閉じた原文の行（中身が始まる行、1 始まり）。終わりの行はその要素の閉じタグが始まる原文の行で、空要素は始まりの行と同じ。
       閉じタグを省いた要素は、その要素を含む要素のうち閉じタグを持つ最も内側のものの閉じタグが始まる行（無ければ原文の最後の行）。
       文書の外枠と描いた文を持たない要素（`html`・`head`・`body`・`meta`・`link`・`base`・`style`・`script`・`template`・`title`）には追加しない。
@@ -935,19 +943,21 @@ constraints:
       数え方は データの設計書の `presets` の列の `eq`・`ne` の意味と、プリセットのツール・『ワークスペースの点検』と同じ
   - item: 外部の資料の本文
     constraint: |-
-      作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、
+      作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼ぶ。
       取得できたら『外部の資料の登録』の制約「本文の形式」で本文と本文の形式を決める。
       直コミットの可否は確認しない（『外部の資料の直コミットの可否の読み取り』）。
-      本文も変換の結果も持たない文書は `status: no_body` にし、
+      本文も変換の結果も持たない文書は `status: no_body` にする。
       `conversion_error` に文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列を入れる。
       待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。
       外部の資料を取得できなくても応答は 200 で返す
   - item: 外部の資料の取得の結果の保持
     constraint: |-
-      外部の資料の取得の結果（`status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`）は、ワークスペースの保持した応答とは別に、
-      ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。
+      外部の資料の取得の結果は、ワークスペースの保持した応答とは別に、常駐サーバーのメモリに保持する。
+      保持する値: `status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`。
+      ワークスペースと、資料の `external`（`source`・`ref`・`path`）の組ごとに保持する。
+      ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。
       `unreachable` の結果は保持せず、次の作り直しで取得し直す。
-      `external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外し、
+      `external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外する。
       次の要求で必ず作り直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す。結果を保持した `ok` の資料は問い合わせ直さない）。
       保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（全てのワークスペースの、その配信元・ブランチの結果）。
       『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（そのワークスペースのその `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）。

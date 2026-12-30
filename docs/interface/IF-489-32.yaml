@@ -56,10 +56,15 @@ response:
     type: str
     description: SessionStart の注入文
     constraints: |-
-      プラグインのプロンプトファイルを `trigger` とこの応答の値で描いた文で、
-      起動の契機・取り込み待ちの件数・利用者が案を選んだ検討事項の件数（1 件以上のとき）・変わった項目と削除した項目・要見直し・進行中・超えた件数・移し替えの報告・進め方の文書の場所と、
-      `mindstella/startup` を参照して先に進める案内と、MCP サーバーのツールを使用できない場合に Bash で `mindstella session reconnect-mcp`（『起動のコマンド』）を、
-      Bash の時間切れを 600 秒にして実行する案内の 1 行を持つ。
+      プラグインのプロンプトファイルを `trigger` とこの応答の値で描いた文で、次の内容を持つ。
+      - 起動の契機・取り込み待ちの件数・利用者が案を選んだ検討事項の件数（1 件以上のとき）
+      - 変わった項目と削除した項目・要見直し・進行中・超えた件数
+      - 移し替えの報告・進め方の文書の場所
+      - `mindstella/startup` を参照して先に進める案内
+      - MCP サーバーのツールを使用できない場合の案内の 1 行
+
+      MCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp`（『起動のコマンド』）を実行する。
+      Bash の時間切れは 600 秒にする。
       `session_prompts` が 1 件以上なら「セッションプロンプト」のセクションに本文を並べる。毎ターン手番を返す前に、ローカルルール（ワークスペースの直下の CLAUDE.local.md）を保守する決まりの 1 行を持つ。
       `changed_more`・`removed_more` が 1 以上なら `changes_since_read` を呼んで残りと前の値を取る案内を持つ。
       `trigger` が `compact` のときは、進め方の文書とエージェントフローを参照し直してから作業を続ける指示の 1 行と、圧縮の後に注入する文書（制約「圧縮の後に注入する文書」）を後ろに持つ。次の候補・スキルの呼び方を持たない
@@ -71,15 +76,25 @@ response:
     type: list[{path, status, reason}]
     description: 'セッションプロンプトのファイルごとの扱い。共通 → ワークスペースの順'
     constraints: |-
-      `path` は絶対パス、`status` は `inlined`（本文を入れた）・`referenced`（上限に収まらず、パスと Read で参照する指示を入れた）・`unreadable`（読み込めず、注入文に入れなかった）、
-      `reason` は `unreadable` のときの理由（ほかは `null`）。
+      - `path`: 絶対パス
+      - `status`: `inlined`・`referenced`・`unreadable` のどれか
+      - `reason`: `unreadable` のときの理由。ほかは `null`
+
+      `inlined` は、本文を入れた。
+      `referenced` は、上限に収まらず、パスと Read で参照する指示を入れた。
+      `unreadable` は、読み込めず、注入文に入れなかった。
       ファイルが無いか空白文字のみの場合は、要素を持たない
   - name: compact_docs[]
     type: list[{path, status, reason}]
     description: '`trigger` が `compact` のときの、圧縮の後に注入する文書ごとの扱い。並びは設定の順'
     constraints: |-
-      `path` は設定に記載したままのパス、`status` は `inlined`（本文を入れた）・`referenced`（上限に収まらず、パスと Read で参照する指示を入れた）・`unreadable`（読み込めず、
-      パスと理由を入れた）、`reason` は `unreadable` のときの理由（ほかは `null`）。
+      - `path`: 設定に記載したままのパス
+      - `status`: `inlined`・`referenced`・`unreadable` のどれか
+      - `reason`: `unreadable` のときの理由。ほかは `null`
+
+      `inlined` は、本文を入れた。
+      `referenced` は、上限に収まらず、パスと Read で参照する指示を入れた。
+      `unreadable` は、読み込めず、パスと理由を入れた。
       ほかの契機では空
 status_codes:
   - code: '200'
@@ -98,13 +113,13 @@ error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`titl
 constraints:
   - item: 操作の概要
     constraint: |-
-      MindStella のセッションの SessionStart のフックが呼び、起動と再開の注入に入れる状況（取り込み待ちのスレッドの件数・前回参照した後に変わった項目・要見直しの検討事項・進行中の作業）と、
-      注入した後に前回参照した時点を進める連番を返す
+      MindStella のセッションの SessionStart のフックが呼ぶ。
+      起動と再開の注入に入れる状況（取り込み待ちのスレッドの件数・前回参照した後に変わった項目・要見直しの検討事項・進行中の作業）と、注入した後に前回参照した時点を進める連番を返す
   - item: 受ける Host
     constraint: 『MindStella のセッションの出来事の受け取り』と同じ（D-304・D-340）
   - item: 前回参照した時点
     constraint: |-
-      状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を読み、
+      状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を読む。
       『前回読んだ時点からの変更』（`changes_since_read`）と同じ値を使う（D-326・D-342）。
       書き換えない。状況をまとめたときの `changes.yaml` の `last_seq` を `until_seq` で返し、フックは注入文を標準出力に書き終えた後に『前回参照した時点の更新』へ渡す。注入に失敗したときは時点が進まない
   - item: 次の候補
@@ -121,26 +136,32 @@ constraints:
       『MindStella のセッションのフック』も、この応答を取得できない場合に同じプロンプトファイルを描く
   - item: セッションプロンプト
     constraint: |-
-      呼ばれるたびに、どの契機でも、共通のファイル（設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/session-prompts.md`）
-      とワークスペースのファイル（データ『ワークスペースのセッションプロンプト』（`.mindstella/session-prompts.md`））を UTF-8 で読み込む。
+      呼ばれるたびに、どの契機でも、共通のファイルとワークスペースのファイル（データ『ワークスペースのセッションプロンプト』（`.mindstella/session-prompts.md`））を UTF-8 で読み込む。
+      共通のファイル: 設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/session-prompts.md`。
       注入文には「セッションプロンプト」の見出しの後に、共通 → ワークスペースの順に、空行を 1 行挟んで、前後の空白文字と改行を除いた本文を記載したまま入れる（本文の `{{ }}` などをテンプレートとして解釈しない）。
       ファイルが無いか空白文字のみの場合は無いものとして扱い、ログに残さない。読み込めない場合（UTF-8 でない・権限が無い・ファイルでない）は、ファイルのパスと理由を常駐サーバーのログに 1 行残して無いものとして扱い、200 を返す。
       本文を入れるファイルも参照の行にするファイルも無ければ、セクションを持たない。ファイルは作成も変更もしない。
       ターンプロンプト（『コメントをまとめて送信する』の制約「入力する文字列」）も、同じ読み方と結合の順を使用する。ターンプロンプトのファイルは、この操作では読み込まない
   - item: 圧縮の後に注入する文書
     constraint: |-
-      `trigger` が `compact` のときだけ、ワークスペースの `config.yaml` の `compact_docs`（データの設計書）の文書を並びの順に UTF-8 で読み込み、
+      `trigger` が `compact` のときだけ、ワークスペースの `config.yaml` の `compact_docs`（データの設計書）の文書を並びの順に UTF-8 で読み込む。
       `context` の再開と同じ内容と参照し直す指示の後ろに、設定に記載したパスを見出しにして本文を並べる。
       相対パスはワークスペースの直下から解決する。無い・ファイルでない・UTF-8 で読み込めない・権限が無い文書は、パスと理由の 1 行にして残りを続ける。`compact_docs` が無い・空の並びなら文書を入れない。
       ほかの契機では読み込まない。文書は書き換えない
   - item: 注入文の長さの上限
     constraint: |-
       どの契機でも、セッションプロンプトと圧縮の後に注入する文書を追加した後の `context` を 8,000 文字以下に収める。
-      共通の文（圧縮の後は再開と同じ内容と参照し直す指示）と、セッションプロンプトと文書を全て参照の行（パスと Read で参照する指示）にしたときの長さを先に数え、残りの文字数に収まるものを、
-      セッションプロンプト（共通 → ワークスペース）→ 圧縮の後に注入する文書（設定の並び）の順に本文へ置き換える。
+      始めに、次の長さを数える。
+      - 共通の文: 圧縮の後は、再開と同じ内容と参照し直す指示
+      - セッションプロンプトと文書を全て参照の行（パスと Read で参照する指示）にしたときの長さ
+
+      残りの文字数に収まるものを、次の順に本文へ置き換える。
+      1. セッションプロンプト（共通 → ワークスペース）
+      2. 圧縮の後に注入する文書（設定の並び）
+
       収まらないものは参照の行のままにし、後ろのものが収まれば本文にする。共通の文と参照の行だけで 8,000 文字を超えるときは、全てを参照の行にする。文字数は Python の `len` で数える。
-      Claude Code のフックの `additionalContext` は 10,000 文字が上限で、
-      超えると本文の代わりに先頭の一部とファイルのパスに置き換わる（[Hooks reference](https://code.claude.com/docs/en/hooks)）。
+      Claude Code のフックの `additionalContext` は 10,000 文字が上限で、超えると本文の代わりに先頭の一部とファイルのパスに置き換わる。
+      参照: [Hooks reference](https://code.claude.com/docs/en/hooks)。
       8,000 は上限から安全率 20% を引いた値（規約『資源の値の決め方』）で、数え方の違い（UTF-16 の単位）も収める
 flows:
   - name: 正常系

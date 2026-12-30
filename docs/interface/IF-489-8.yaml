@@ -238,8 +238,11 @@ response:
     type: str | None
     description: その項目のタイトル
     constraints: |-
-      `target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、
-      値のパスのファイル名（CLAUDE.md の検索はしない）。
+      `target` ごとに、次のとおり。CLAUDE.md の検索はしない。
+      - `local-rule`: `CLAUDE.local.md`
+      - `workspace-rule`: `CLAUDE.md`
+      - `claude-md:`: 値のパスのファイル名
+
       項目に紐づかないか、項目が消えていれば `null`
   - name: items[].last_author
     type: Literal['user', 'ai']

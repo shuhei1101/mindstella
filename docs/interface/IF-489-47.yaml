@@ -362,8 +362,10 @@ flows:
 lead: 検討事項の案を記号（`key`）で指して、1 つ追加する・中身と推奨のマーカーを修正する・削除する
 idempotent: false
 side_effects: |-
-  `decisions.yaml` のその検討事項の `options`（利用者が選んだ案を削除したときは `user_choice` も）と、
-  `history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）を書き換える。
+  次の値を書き換える。
+  - `decisions.yaml` のその検討事項の `options`。利用者が選んだ案を削除したときは `user_choice` も
+  - `history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）
+
   値が変わったときは、『変更の検知』と同じ積み方で `history.yaml` の `history`・`seq` と `changes.yaml` の `last_seq`・`pending.changed` を書き換える。
   YAML・`history.yaml`・`changes.yaml` の一時ファイルを書き終えてから `os.replace` で置き換える
 exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）
@@ -475,7 +477,7 @@ constraints:
   - item: 変更履歴
     constraint: |-
       『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ（`by` は `ai`）。
-      積んだとき `changes.yaml` の `pending.changed` に ID を追加し、
+      積んだとき `changes.yaml` の `pending.changed` に ID を追加する。
       `pending.by` が `external` なら先に外部の変更のまとまりにする（『変更の検知』の「まだまとめていない変更の書き込み元」）。
       `before` は `options`（書き換える前の案の並びの全体）
   - item: 部分成功

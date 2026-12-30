@@ -39,8 +39,8 @@ refs:
 notes:
   補足: |-
     `.mindstella/` の外の、ワークスペースの直下に置く。
-    向き先は `{repository.path}/plugins/mindstella/content/workspace-rules.md` の絶対パス（`repository.path` は設定『サーバー』のキーで、`~` を展開し、
-    末尾の `/` を除く）。
+    向き先は `{repository.path}/plugins/mindstella/content/workspace-rules.md` の絶対パス。
+    `repository.path` は設定『サーバー』のキーで、`~` を展開し、末尾の `/` を除く。
     Claude Code が起動・再開のときに読み込む。決まりの中身は原本が持ち、ワークスペースには複製しない。
     通常のファイルと、原本でないファイルを指すリンクは利用者のファイルで、常駐サーバーは、利用者が画面で溜めた編集の保存を除いて変更しない。
     記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』のみが監視する

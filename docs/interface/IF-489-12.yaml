@@ -566,8 +566,8 @@ constraints:
     constraint: 返信を追加しても、『作業の完了の通知』は送信しない。通知は、手番を返す直前の『書き換えのまとまり』（`hand_back` が真）が送信する
   - item: 公開
     constraint: |-
-      追加した書き込みと書き直した要約は、『書き換えのまとまり』が公開するまで利用者の画面（『スレッドの読み取り』）に出さない（データ『スレッド』（`threads.yaml`） の `posts[].published`・
-      `published_values`）。
+      追加した書き込みと書き直した要約は、『書き換えのまとまり』が公開するまで利用者の画面（『スレッドの読み取り』）に出さない。
+      公開の有無は、データ『スレッド』（`threads.yaml`）の `posts[].published`・`published_values` が持つ。
       本文の差分のリンク `#diff=next` は、公開するときに追加したまとまりの ID のリンクに書き換わる
   - item: 複数件の指定
     constraint: |-

@@ -1379,8 +1379,8 @@ response:
     type: Literal['checked', 'none', 'unavailable', 'failed']
     description: 本文の点検の結果
     constraints: |-
-      `checked`（全て点検した）・`none`（点検待ちが無い）・`unavailable`（mdmark の CLI を使用できない端末か、CLI を宣言しないバージョンのため、
-      取り込み先のみ点検した）・`failed`（mdmark の点検を終えられなかった本文がある）
+      `checked`（全て点検した）・`none`（点検待ちが無い）・`unavailable`・`failed`（mdmark の点検を終えられなかった本文がある）。
+      `unavailable`: mdmark の CLI を使用できない端末か、CLI を宣言しないバージョンのため、取り込み先のみ点検した
     example: checked
   - name: body_check.reason
     type: str | None
@@ -1475,10 +1475,15 @@ constraints:
       通知の成否は結果に含めない
   - item: 手番を返す条件
     constraint: |-
-      `hand_back` が真のときだけ、まとめる前に `tasks.yaml` と `threads.yaml` を読み込み、状態が `未着手`・`進行中` のタスクか、
-      クローズにするか残すかを決めていないスレッドがあれば HandBackRejectedError にする。
-      該当するスレッドは、オープンで、最後の書き込みが AI で、AI の書き込みが全て利用者の既読（`seen: true`）で、
-      有効な残す指定（オープンで、`keep.last_post` が最後の書き込みの ID と一致する。書き手と公開の有無を問わない）を持たないもの。
+      `hand_back` が真のときだけ、まとめる前に `tasks.yaml` と `threads.yaml` を読み込む。
+      状態が `未着手`・`進行中` のタスクか、クローズにするか残すかを決めていないスレッドがあれば HandBackRejectedError にする。
+      次の条件を全て満たすスレッド。
+      - オープン
+      - 最後の書き込みが AI
+      - AI の書き込みが全て利用者の既読（`seen: true`）
+      - 有効な残す指定を持たない
+
+      有効な残す指定は、オープンで、`keep.last_post` が最後の書き込みの ID と一致するもの。書き手と公開の有無を問わない。
       `保留`・`完了`・`中止` だけなら、タスクが 0 件のときも、今までどおりまとめる。`tasks.yaml`・`threads.yaml` が無いときはタスク・スレッドが 0 件として扱う。
       `tasks.yaml` か `threads.yaml` がスキーマに合わないか YAML として読めないときは SchemaMismatchError にし、何も書き込まず、作業の完了の通知も呼ばない。
       拒むだけで、スレッドを自動ではクローズにしない。決めるのはタスクとスレッドの状態だけで、進め方の工程が残っているかは調べない（エージェントフロー mindstella/on-comment の「手番を返す前の確認」が受け持つ）。
@@ -1487,8 +1492,7 @@ constraints:
       この呼び出しで公開する AI の返信は、利用者の未読のため該当しない
   - item: 公開する範囲
     constraint: |-
-      ワークスペースの全てのスレッドの、`published: false` のスレッド・AI の書き込み・AI の状態の記録・AI の残す指定と、
-      `published_values`（データ『スレッド』（`threads.yaml`））。
+      ワークスペースの全てのスレッドの、`published: false` のスレッド・AI の書き込み・AI の状態の記録・AI の残す指定と、`published_values`（データ『スレッド』（`threads.yaml`））。
       `commit` を呼んだ応答で書いたものに限らない
   - item: 書き込みの順番
     constraint: |-
@@ -1518,9 +1522,13 @@ constraints:
       作業の途中の `commit` の前に決まった検討事項を、次の判定まで残すため。`settled` でない状態で一度も記録されなかった検討事項（決定済みで追加したもの）は、判定のきっかけにしない
   - item: 資料の判定ができないとき
     constraint: |-
-      `docs.yaml`・`decisions.yaml`・`open_decisions.json` のどれか（応答を終えた後の判定では `tasks.yaml` も）がスキーマに合わないか読めないときと、
-      `docs.yaml` を書き込む間にほかの書き込みと 2 回続けて重なったときは、資料の状態を変えず、`open_decisions.json` も書き換えずに、
-      常駐サーバーのログへイベント名 `mindstella.docs.completion_skipped` で理由を 1 行記録し、まとまりの追加と公開は続ける。
+      次のどちらかのときは、資料の状態を変えず、`open_decisions.json` も書き換えない。
+      - `docs.yaml`・`decisions.yaml`・`open_decisions.json` のどれかがスキーマに合わないか読めない
+      - `docs.yaml` を書き込む間に、ほかの書き込みと 2 回続けて重なった
+
+      応答を終えた後の判定では、`tasks.yaml` も対象にする。
+      常駐サーバーのログへ、イベント名 `mindstella.docs.completion_skipped` で理由を 1 行記録する。
+      まとまりの追加と公開は続ける。
       資料の状態の変更のために、AI の返信の公開を止めないため
   - item: 本文の点検の対象
     constraint: |-
@@ -1537,18 +1545,23 @@ constraints:
       プロセスの中の鍵は全てのワークスペースで 1 本のため、取得と点検の間に、ほかの書き込みを止めないようにする。中身が変わった本文の扱いは制約「点検の間に変わった本文」
   - item: 取り込み先の点検
     constraint: |-
-      常駐サーバーが、本文の取り込みのマーカーの `path` を、記載したファイルのフォルダから解決し、プレビューが本文を取得できない場合（`docs/`・`files/` の外・無い・大きさの上限を超える・テキストでない）と、
-      取り込みが循環する場合を警告にする。
+      常駐サーバーが、本文の取り込みのマーカーの `path` を、記載したファイルのフォルダから解決する。
+      プレビューが本文を取得できない場合（`docs/`・`files/` の外・無い・大きさの上限を超える・テキストでない）と、取り込みが循環する場合を警告にする。
       取り込み先の Markdown の中のマーカーもたどる。判定は、プレビューのテキストの配信と同じ処理を使用する。警告の行は、マーカーを記載したファイルの行とする。対象は、描いた結果に警告が出る「単独のマーカー」のみとする。
       単独のマーカーは、コードと HTML の要素の外にあり、引用とリストの記号を除いて、行がマーカー 1 つのみのものを指す。
       mdmark の CLI を使用できない端末でも実行する
   - item: mdmark の点検
     constraint: |-
       (1) 対象の本文ごとに、CLI の `check --text -` へ本文を標準入力で渡す。同時に 4 件まで実行する。
-      (2) ワークスペースの `docs/`・`files/` へのシンボリックリンクと、対象の本文のみを `build.include` に並べた設定ファイルを持つ一時のフォルダで、
-      CLI の `check --config` を 1 回実行し、`include_` で始まる種類のうち、報告された行が「取り込み先の点検」の単独のマーカーであるもののみを採用する。
-      どちらも設定の `check.map.idLinks.mode` に `warn` を、`map` にワークスペースの設定の `mdmark.map` を、
-      `features` にプレビューの詳細の描画と同じ機能のオン・オフ（外部ライブラリ『mdmark』の `config.features`）を入れる。
+      (2) 一時のフォルダで、CLI の `check --config` を 1 回実行する。
+      一時のフォルダは、ワークスペースの `docs/`・`files/` へのシンボリックリンクと、設定ファイルを持つ。
+      設定ファイルは、対象の本文のみを `build.include` に並べる。
+      `include_` で始まる種類のうち、報告された行が「取り込み先の点検」の単独のマーカーであるもののみを採用する。
+      どちらも、設定に次の値を入れる。
+      - `check.map.idLinks.mode`: `warn`
+      - `map`: ワークスペースの設定の `mdmark.map`
+      - `features`: プレビューの詳細の描画と同じ機能のオン・オフ（外部ライブラリ『mdmark』の `config.features`）
+
       (1) と (2) は同時に始め、非機能要件『本文の点検の全体を待つ上限』を過ぎたら、終わっていない CLI を止める。一時のフォルダは終わったら削除する。
       `features` を入れないと、プレビューでオフの機能の警告（終了のマーカーが無い用語集の表など）で拒否する。
       `check.map.idLinks.mode` は、プレビューで使用できない `id:` のリンク先を `map_invalid_value` で報告させるため。このキーを知らないバージョンは、エラーにせず無視する。
@@ -1564,7 +1577,7 @@ constraints:
       HTML の要素の中の `legacy_mark` は、要素の開始の行で報告されるため数えない。用語集の表のマーカーの `tags`（『変更の検知』の「用語集の表の指定」）も `unknown_mark_arg` になる
   - item: CLI の取得
     constraint: |-
-      プレビューが読み込むバージョン（『記録の取得』と同じ解決）の npm のパッケージのみを `npm install --ignore-scripts` に指定し、
+      プレビューが読み込むバージョン（『記録の取得』と同じ解決）の npm のパッケージのみを `npm install --ignore-scripts` に指定する。
       パッケージが宣言する依存とともに状態のフォルダの `mdmark-cli/{バージョン}/` に取得する。
       取得済みなら取得しない。呼び出しごとの一時のフォルダに取得し、終わってから改名する。改名先が既にあれば、ほかの `commit` が取得したものを使用し、自分の一時のフォルダを削除する。
       取得した後、最後の使用から 1 日を過ぎたほかのバージョンを削除する。点検待ちの本文が無ければ取得しない。
@@ -1575,8 +1588,12 @@ constraints:
       `commit` を止めず、取り込み先の点検のみで拒否するかを決める。(1) `node`・`npm` のどちらかが無いか、Node.js が 24 より古い。
       または、取得したパッケージの `package.json` が CLI（`bin` の `mdmark`）を宣言しない: `unavailable` とし、点検待ちから削除する。
       CLI を宣言しない場合の理由には、設定の `mdmark.version` のバージョンでは点検できないことと、`latest` を指定すると点検できることを含める。
-      (2) バージョンを解決できない・取得の失敗か時間切れ・CLI の時間切れ・点検の全体を待つ上限の超過・終了コードが 0・1 以外・終了コードが 1 で警告の行を読めない: `failed` とし、
-      点検を終えられなかった本文を点検待ちに残す。
+      (2) 次のどれか: `failed` とし、点検を終えられなかった本文を点検待ちに残す。
+      - バージョンを解決できない・取得の失敗か時間切れ
+      - CLI の時間切れ・点検の全体を待つ上限の超過
+      - 終了コードが 0・1 以外
+      - 終了コードが 1 で警告の行を読めない
+
       終えられた本文に警告があれば拒否する。制約「mdmark の点検」の (2) を終えられない場合は、対象の全ての本文を残す。
       (3) 記録の YAML か本文を読み込めない・項目の `id` か `body` の型が合わない: `failed` とし、本文を参照できない項目のみを点検待ちに残す。ほかの本文は点検する。
       (4) 設定の `mdmark` か、その `version`・`map` の型が合わない: `failed` とし、取り込み先のみを点検する。変更の検知が失敗した場合も、ログに残して続ける。
@@ -1599,20 +1616,22 @@ constraints:
       点検の間に、利用者の編集とほかのセッションの書き込みが入りうるため。変わった本文は次の `commit` で点検する
   - item: 点検を終えられなかった場合の記録
     constraint: |-
-      `body_check.status` が `unavailable`・`failed` の場合に、常駐サーバーのログへイベント名 `mindstella.commit.body_check_incomplete` で、
-      ワークスペースの ID・状態・理由・mdmark のバージョン・終えられなかった本文の件数を 1 行記録する。
+      `body_check.status` が `unavailable`・`failed` の場合に、常駐サーバーのログへ 1 行記録する。
+      イベント名は `mindstella.commit.body_check_incomplete`。
+      記録する値: ワークスペースの ID・状態・理由・mdmark のバージョン・終えられなかった本文の件数。
       本文の中身は記録しない。
       mdmark の CLI の依存が増えて毎回失敗する状態などを、ログから見つけるため
   - item: 検出できない警告
     constraint: 2 行以上に分けて記載した取り込みのマーカーと、2 行以上に分けて記載した前の書き方のマーカー（`legacy_mark`）の警告は検出しない
   - item: 指摘の登録の検査
     constraint: |-
-      `hand_back` が真で、`config.yaml` の `feedback_check.enabled` が真の場合のみ、制約「手番を返す条件」と同じ時点で、
-      未指定（`feedback.status` が `pending`）の書き込みを持つスレッドを検索し、1 件以上あれば HandBackRejectedError にする。
+      `hand_back` が真で、`config.yaml` の `feedback_check.enabled` が真の場合のみ、検査する。
+      制約「手番を返す条件」と同じ時点で、未指定（`feedback.status` が `pending`）の書き込みを持つスレッドを検索する。
+      1 件以上あれば HandBackRejectedError にする。
       スレッドの状態（オープン・クローズ）と公開の有無を問わない。確認が無効（キーが無い場合を含む）な場合は検査せず、成功した際に、全てのスレッドの `pending` の `posts[].feedback` をキーごと削除する。
       `registered`・`none` の指定は削除しない。
-      `feedback_check` の構造がスキーマに合わない場合は、検査せず、`pending` も削除せずに、
-      常駐サーバーのログへイベント名 `mindstella.commit.feedback_check_invalid` で理由を 1 行記録する。
+      `feedback_check` の構造がスキーマに合わない場合は、検査せず、`pending` も削除しない。
+      常駐サーバーのログへ、イベント名 `mindstella.commit.feedback_check_invalid` で理由を 1 行記録する。
       未指定の記録と指定の方法は、『スレッドへの返信』の制約「指摘の登録の指定」。指摘を登録したタスクは、反映に着手できる条件を `reason` に記載した `保留` にするため、制約「手番を返す条件」のタスクの検査では拒否しない。
       `config.yaml` は `commit` のたびに読み込むため、設定の変更は次の `commit` から適用される
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。本文の点検のみ、鍵とロックを取る前に実行する（制約「本文の点検の順番」）

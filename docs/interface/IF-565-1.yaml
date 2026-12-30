@@ -3,8 +3,8 @@ title: エージェントフローの参照
 entry:
   kind: operation
   value: |-
-    `plugins/mindstella/agent-flows/` のエージェントフローの YAML（project-index の配信元 `mindstella-agent-flows`。
-    MindStella のセッションと通常のセッションが `search_docs` で ID を指して参照する）
+    `plugins/mindstella/agent-flows/` のエージェントフローの YAML。project-index の配信元 `mindstella-agent-flows`。
+    MindStella のセッションと通常のセッションが、`search_docs` で ID を指して参照する
 lead: プラグインに同梱する記録のエージェントフロー（起動と再開・コメントの取り込み・記録の使い分け）のファイルの構造と、project-index の配信元として配り、どのセッションからも ID で参照できるようにする取り決め。
 idempotent: true
 side_effects: なし（参照だけ）。配信元の行の追加は『ワークスペースの作成』が行う
@@ -69,8 +69,8 @@ constraints:
       プラグインを上げてパスが変わったときは、『常駐サーバーの起動時の照合』が行の `config` を書き換える
   - item: 読み込み方法
     constraint: |-
-      MindStella のセッションは project-index の `search_docs` を `source: mindstella-agent-flows`・`filter` の `id` の `eq`・
-      `view: full` で呼ぶ。
+      MindStella のセッションは、project-index の `search_docs` を呼ぶ。
+      引数は `source: mindstella-agent-flows`・`filter` の `id` の `eq`・`view: full`。
       作業範囲の外のセッション（通常のセッション）は `outside_scope: true` を付ける。プラグインのファイルを Read で直接読まない
   - item: 進み具合
     constraint: エージェントフローは工程ごとの進み具合を持たない（D-330）。圧縮・クリアの後は記録と commit から戻す
@@ -85,8 +85,9 @@ constraints:
       結果の `items[].error` を確認し、エラーの件だけを理由のとおりに処理し直す
   - item: 手番を返す前のスレッド
     constraint: |-
-      手番を返す前に、`threads` のオープンの一覧から、利用者が既読で返信のないスレッド（`last_author` が `ai`・`seen` が真・`keep` が `null`）を 1 件ずつ、クローズにするか、
-      理由つきで残すかを決めて `set_thread_status` で指定する。
+      手番を返す前に、`threads` のオープンの一覧から、利用者が既読で返信のないスレッドの扱いを 1 件ずつ決める。
+      対象は、`last_author` が `ai`・`seen` が真・`keep` が `null` のもの。
+      クローズにするか、理由つきで残すかを決めて、`set_thread_status` で指定する。
       `commit` が拒んだときは、返却されたスレッドを同じ方法で決めてから呼び直す。
       条件は『書き換えのまとまり』の制約「手番を返す条件」
   - item: 記載の警告で拒否された commit
@@ -98,21 +99,30 @@ constraints:
       条件は『書き換えのまとまり』の制約「本文の点検の対象」「点検を実行できない場合」
   - item: 指摘の登録の指定
     constraint: |-
-      `mindstella/on-comment` は、指摘の登録漏れの確認が有効なワークスペース（`config.yaml` の `feedback_check.enabled` が真）で、取り込むスレッドごとに、
-      取り込みに使用する `reply`・`set_thread_status`・`update_thread` の `feedback` で、指摘を登録したタスクの ID か、登録する指摘が無いことを指定する工程を持つ。
+      `mindstella/on-comment` は、指摘の登録漏れの確認（`config.yaml` の `feedback_check.enabled` が真）が有効なワークスペースで動く工程を持つ。
+      取り込むスレッドごとに、指摘を登録したタスクの ID か、登録する指摘が無いことを `feedback` で指定する。
+      `feedback` は、取り込みに使用する `reply`・`set_thread_status`・`update_thread` の引数。
       タスクは、指定の前に、反映に着手できる条件を `reason` に記載した `保留` で追加する。
       `mindstella/record` の工程「手番を返す」に、`commit` が指定の無いスレッドで拒否された場合に、`update_thread` で指定してから呼び直す手順を持つ。
       どの書き込みを指摘とするかは、ワークスペースの進め方の文書が決める。拒否の条件は『書き換えのまとまり』の制約「指摘の登録の検査」
   - item: 決まりの書式と配置先
     constraint: |-
-      `mindstella/record` の工程「ローカルルールを保守する」は、ローカルルールの書式（見出し `# ローカルルール` と「暫定ルール」の表）と、決まりを、このワークスペースのみの決まりは `CLAUDE.local.md`、
-      全てのワークスペースに当てはまる決まりはワークスペースルールの原本、利用者が起動のたびの入力を指示した決まりはセッションプロンプト、ターンごとの入力を指示した決まりはターンプロンプトへ振り分ける判定の表を持つ。
+      `mindstella/record` の工程「ローカルルールを保守する」は、ローカルルールの書式と、決まりを振り分ける判定の表を持つ。
+      ローカルルールの書式は、見出し `# ローカルルール` と「暫定ルール」の表。
+      - このワークスペースのみの決まり: `CLAUDE.local.md`
+      - 全てのワークスペースに当てはまる決まり: ワークスペースルールの原本
+      - 利用者が起動のたびの入力を指示した決まり: セッションプロンプト
+      - 利用者がターンごとの入力を指示した決まり: ターンプロンプト
+
       原本への追記は、リンクの `CLAUDE.md` でなく原本のパスに対し、project-index の `write_docs` か Git の直コミットで実施する。
       判定の中身は、単一ユースケース『記録の使い分け』の補足「ローカルルール」「決まりの配置先」。リンクへの書き込みは Claude Code が拒否する
   - item: CLAUDE.md へのコメントの取り込み
     constraint: |-
-      `mindstella/on-comment` は、`target` が `local-rule` のスレッドを `CLAUDE.local.md` への意見、
-      `workspace-rule` のスレッドを `CLAUDE.md` が指すワークスペースルールの原本への意見として扱い、「決まりの書式と配置先」の書き込み方で反映する。
+      `mindstella/on-comment` は、CLAUDE.md へのスレッドを、次のファイルへの意見として扱う。
+      - `target` が `local-rule`: `CLAUDE.local.md`
+      - `target` が `workspace-rule`: `CLAUDE.md` が指すワークスペースルールの原本
+
+      「決まりの書式と配置先」の書き込み方で反映する。
       `CLAUDE.md` が原本を指すリンクでない場合は、`CLAUDE.md` を変更せず、原本が適用されていないことを返信で伝える。
       `claude-md:` のスレッドは、`thread` が返却した `target_file` の `real_path` のファイルへの意見として扱い、そのファイルの管理方法に沿って反映する。
       project-index の配信元の文書は `write_docs` の直コミット、ほかの Git で管理しているファイルはそのリポジトリの直コミット、Git の管理外のファイルは直接の書き換えにする。

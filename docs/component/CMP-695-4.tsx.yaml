@@ -75,9 +75,9 @@ notes:
   状態の補足: |-
     | 対象 | 内容 |
     | --- | --- |
-    | `Expanded` | {'見せ方': 'ストーリーの play で「続きを表示」を押す'} |
-    | `LongText` | {'見せ方': '`title` に 25 文字の文を 120 回つなげた文字を指定する'} |
-    | `LongTextExpanded` | {'見せ方': '`LongText` と同じ `title` を指定し、ストーリーの play で「続きを表示」を押す'} |
-    | `LongWordExpanded` | {'見せ方': 'ストーリーの play で「続きを表示」を押す'} |
+    | `Expanded` | ストーリーの play で「続きを表示」を押す |
+    | `LongText` | `title` に 25 文字の文を 120 回つなげた文字を指定する |
+    | `LongTextExpanded` | `LongText` と同じ `title` を指定し、ストーリーの play で「続きを表示」を押す |
+    | `LongWordExpanded` | ストーリーの play で「続きを表示」を押す |
     | `TitleIdLinks` | D-1・TH-1 は本文のリンクと同じ見た目のリンク、D-99 は文字のまま |
-    | `TitleIdLinksTruncated` | {'見せ方': '`TitleIdLinks` の `title` の後ろに `Truncated` の `title` をつなげて指定する'} |
+    | `TitleIdLinksTruncated` | `TitleIdLinks` の `title` の後ろに `Truncated` の `title` をつなげて指定する |

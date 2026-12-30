@@ -33,8 +33,10 @@ upstream: stylelint/stylelint
 verification:
   state: 済
   detail: |-
-    PR #892 の PoC（#894）で、`postcss-preset-mantine` の構文（`@mixin`・`rem()`・`light-dark()`）を違反にせず、
-    色の直書き・px・書体の直書き・無い `--mantine-*` の参照を違反にすることを確認した。
+    PR #892 の PoC（#894）で、次のことを確認した。
+    - `postcss-preset-mantine` の構文（`@mixin`・`rem()`・`light-dark()`）を違反にしない
+    - 色の直書き・px・書体の直書き・無い `--mantine-*` の参照を違反にする
+
     `referenceFiles` は設定の最上位のキーで、設定ファイルからの相対の glob で解決する（`no-unknown-custom-properties` の引数に記載すると参照されず、全ての変数が違反になる）。
     `var(--x, 値)` の代わりの値を持つ参照は違反にならない
   date: '2026-12-18'

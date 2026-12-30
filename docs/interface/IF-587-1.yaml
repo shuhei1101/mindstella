@@ -28,8 +28,11 @@ flows:
       ```
     expected:
       - |-
-        mp4 はステータスが 200 で、`Content-Type` が `video/mp4`、`Accept-Ranges` が `bytes`、`Content-Length` がファイルの大きさ、
-        `Content-Security-Policy` が `sandbox`、本文がファイルと同じ
+        mp4 はステータスが 200 で、本文がファイルと同じ。応答のヘッダーは次のとおり。
+        - `Content-Type`: `video/mp4`
+        - `Accept-Ranges`: `bytes`
+        - `Content-Length`: ファイルの大きさ
+        - `Content-Security-Policy`: `sandbox`
       - png はステータスが 200 で、`Content-Type` が `image/png`、本文がファイルと同じ（ファイルのフォルダの下のフォルダも返す）
     test: test_normal
   - name: 正常系（範囲の要求）
@@ -286,9 +289,11 @@ response:
     type: str
     description: 拡張子から決める
     constraints: |-
-      `.mp4` は `video/mp4`、`.webm` は `video/webm`、`.mov` は `video/quicktime`、`.mp3` は `audio/mpeg`、`.wav` は `audio/wav`、
-      `.ogg` は `audio/ogg`、`.m4a` は `audio/mp4`、`.png` は `image/png`、`.jpg`・`.jpeg` は `image/jpeg`、`.gif` は `image/gif`、
-      `.webp` は `image/webp`、`.svg` は `image/svg+xml`。
+      - 動画: `.mp4` は `video/mp4`、`.webm` は `video/webm`、`.mov` は `video/quicktime`
+      - 音声: `.mp3` は `audio/mpeg`、`.wav` は `audio/wav`、`.ogg` は `audio/ogg`、`.m4a` は `audio/mp4`
+      - 画像: `.png` は `image/png`、`.jpg`・`.jpeg` は `image/jpeg`、`.gif` は `image/gif`
+      - 画像（続き）: `.webp` は `image/webp`、`.svg` は `image/svg+xml`
+
       表に無い拡張子は `application/octet-stream`
   - name: Accept-Ranges
     type: str

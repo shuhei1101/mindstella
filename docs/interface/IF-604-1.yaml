@@ -6,8 +6,9 @@ lead: ワークスペースの設定のキーと進め方の文書を `config.ya
 idempotent: true
 side_effects: |-
   指定したキーだけを書き換える。
-  `settings`・`flow` は `.mindstella/config.yaml`、
-  `mcp_config`・`plugin_dirs`・`system_prompt_files` は状態のフォルダの `workspaces/{id}/launch.json`（無ければ作る）。
+  - `settings`・`flow`: `.mindstella/config.yaml`
+  - `mcp_config`・`plugin_dirs`・`system_prompt_files`: 状態のフォルダの `workspaces/{id}/launch.json`（無ければ作る）
+
   起動中の MindStella のセッション・状態の `session.json`・project-index の配信元の行は変えない
 request:
   - name: id
@@ -87,8 +88,15 @@ status_codes:
     condition: 書き換えた（値が変わらなかったときも 200 で、`changed` が空）
   - code: '400'
     condition: |-
-      本文が JSON のオブジェクトでない・5 つのキーのどれも無い・`settings` が空のオブジェクト・知らないキーがある・`flow` の形式が違う・`mcp_config` がオブジェクトでない・
-      `plugin_dirs` が文字列の並びでない・`system_prompt_files` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ。
+      次のどれか。
+      - 本文が JSON のオブジェクトでない
+      - 5 つのキーのどれも無い・知らないキーがある
+      - `settings` が空のオブジェクト
+      - `flow` の形式が違う
+      - `mcp_config` がオブジェクトでない
+      - `plugin_dirs` が文字列の並びでない
+      - `system_prompt_files` が、文字列の並びでないか、`/` でも `~/` でも始まらない要素を持つ
+
       何も書かない。`stage` は `body`
   - code: '403'
     condition: |-
@@ -145,17 +153,24 @@ constraints:
   - item: 起動中の MindStella のセッション
     constraint: |-
       何もしない。
-      反映は外部のアプリが依頼する『MindStella のセッションの再起動』か、
-      次の『MindStella のセッションの作成』で行う（起動のたびに `config.yaml` の `flow` と `launch.json` を読む。D-324）
+      次のどちらかのときに反映する。起動のたびに `config.yaml` の `flow` と `launch.json` を読む（D-324）。
+      - 外部のアプリが依頼する『MindStella のセッションの再起動』
+      - 次の『MindStella のセッションの作成』
   - item: 同時の依頼
     constraint: |-
-      ワークスペースごとの鍵を、ID の一覧の確かめから `launch.json` を書き終えるまで
-      持つ（『MindStella のセッションの作成』『MindStella のセッションの再起動』『ワークスペースのクローズ』『ワークスペースの再オープン』『ワークスペースの削除』と同じ鍵）。
+      ワークスペースごとの鍵を、ID の一覧の確かめから `launch.json` を書き終えるまで持つ。
+      次のものと同じ鍵。
+      - 『MindStella のセッションの作成』『MindStella のセッションの再起動』
+      - 『ワークスペースのクローズ』『ワークスペースの再オープン』『ワークスペースの削除』
+
       `config.yaml` の書き込みは、MCP のツールと同じくワークスペースのロックファイルも取る
   - item: MCP のツール
     constraint: |-
-      `update_workspace` は `workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`remove_flow`（真偽。
-      既定は偽）を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。
+      `update_workspace` は同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。次の引数を受ける。
+      - `workspace_id`・`settings`・`flow`
+      - `mcp_config`・`plugin_dirs`・`system_prompt_files`
+      - `remove_flow`（真偽。既定は偽）
+
       エラーは `エラー: {detail}`（『MCP サーバーの起動』のエラーの構造）。
       MCP の SDK は省いた引数に既定値を入れて渡すため、ツールは `null` の引数を指定しなかったものとして本文に入れず、進め方の文書を外すときは `remove_flow: true` を本文の `flow: null` にする。
       `remove_flow` と `flow` を同時に指定すると引数の誤り（本文の 400 と同じ `stage: body`）
@@ -164,10 +179,12 @@ flows:
     summary: 設定のキー・進め方の文書・追加の MCP・プラグインを書き換え、起動中の MindStella のセッションは止めない
     setup:
       - name: Mock
-        description: project-index の Mock。`GET /settings/sources` が設定のパスと配信元の行を返す
-        notes: 'テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す'
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が、一時ファイルの `settingsPath` と配信元の行を返す'
+      - name: Mock の配信元の行
+        description: 返す配信元の行は、ワークスペースの行と、進め方の文書の行
       - name: Mock の文書と Claude Code
-        description: 文書の一覧と文書の取得が、書き換えた後の進め方の文書を返す
+        description: '`GET /sources/{source}/docs` と文書の取得が、書き換えた後の進め方の文書を返す'
         notes: Claude Code は、起動したら SessionStart のフックを叩く
       - name: 常駐サーバー
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート

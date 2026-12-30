@@ -24,8 +24,8 @@ scenarios:
     expected:
       - ワークスペースに `.mindstella/config.yaml` があり、既定の設定と、返したワークスペースの ID を持つ
       - |-
-        ワークスペースの `.mindstella/` に `decisions.yaml`・`tasks.yaml`・`research.yaml`・`docs.yaml`・`terms.yaml`・`notes.yaml`・
-        `logs.yaml` があり、どれも項目を持たない
+        ワークスペースの `.mindstella/` に次のファイルがあり、どれも項目を持たない。
+        `decisions.yaml`・`tasks.yaml`・`research.yaml`・`docs.yaml`・`terms.yaml`・`notes.yaml`・`logs.yaml`
       - ワークスペースの直下に `docs/` のフォルダがあり、`.mindstella/` に `docs/`・`release/` のフォルダが無い
       - ワークスペースに `.mindstella/mindstella-version.ini` があり、1 行目がプラグインのバージョンである
       - ワークスペースの直下に、設定・種類ごとの YAML・バージョンのファイルが無い
@@ -382,8 +382,13 @@ preconditions:
   - 常駐サーバーが起動している
   - 渡すフォルダが、設定で許可するフォルダの下にある
 success_guarantee: |-
-  指定したフォルダの直下に本文のフォルダ `docs/` があり、`.mindstella/` に、既定の設定とワークスペースの ID を持つ `config.yaml` と、
-  空の種類ごとの YAML・プラグインのバージョンを書いた `mindstella-version.ini`・記録を project-index で配信する設定があり、全ての YAML がスキーマに合う。
+  指定したフォルダの直下に本文のフォルダ `docs/` がある。
+  `.mindstella/` に次のファイルがあり、全ての YAML がスキーマに合う。
+  - 既定の設定とワークスペースの ID を持つ `config.yaml`
+  - 空の種類ごとの YAML
+  - プラグインのバージョンを書いた `mindstella-version.ini`
+  - 記録を project-index で配信する設定
+
   端末の設定にワークスペースルールの原本の場所があれば、直下の `CLAUDE.md` が原本へのシンボリックリンクになる。
 minimal_guarantee: |-
   移す前の構造のワークスペースがあるときと、記録の無いフォルダの直下に `docs/`・`files/` が既にあるときは、フォルダの中身を書き換えない。
@@ -396,13 +401,13 @@ refs:
 notes:
   既定の設定: 既定の設定の値は、インターフェース定義で決める
   画面の URL: |-
-    ホームの設定に画面の公開 URL の基底があれば、返却する画面の URL はその基底にワークスペースのプレビューのパス（`/w/{workspace}/`）
-    を付けた URL にする（単一ユースケース『作業の完了を通知する』の通知の URL と同じ）。
+    ホームの設定に画面の公開 URL の基底があれば、返却する画面の URL はその基底にワークスペースのプレビューのパス（`/w/{workspace}/`）を付けた URL にする。
+    参照: 単一ユースケース『作業の完了を通知する』の通知の URL と同じ。
     無ければ `127.0.0.1` の URL にする
   ワークスペースルール: |-
     MindStella の全てのワークスペースに適用する決まり。
-    原本を mindstella のリポジトリに 1 つ持ち（配置先は `plugins/mindstella/content/workspace-rules.md`）、各ワークスペースの直下の `CLAUDE.md` を、
-    原本へのシンボリックリンクにする。
+    原本を mindstella のリポジトリに 1 つ持つ。配置先は `plugins/mindstella/content/workspace-rules.md`。
+    各ワークスペースの直下の `CLAUDE.md` を、原本へのシンボリックリンクにする。
     原本を修正すると、次に Claude Code が `CLAUDE.md` を読み込む時点（起動・再開）から、全てのワークスペースに反映される。
 
     - リンクの向き先は、端末の設定にある、原本を参照する作業ツリーのパスで決める。設定が無い場合と原本が無い場合は、`CLAUDE.md` を変更せずに作成・起動を続ける

@@ -3,8 +3,8 @@ title: "前回読んだ時点からの変更"
 entry:
   kind: mcp_tool
   value: |-
-    `changes_since_read`（MCP サーバー `mindstella` のツール。
-    Claude Code からは `mcp__plugin_mindstella_mindstella__changes_since_read`）。
+    `changes_since_read`。MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__changes_since_read`。
     結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
@@ -204,8 +204,9 @@ flows:
 lead: AI が最後に読んだ時点より後に変わった項目を、変わったキーと読んだ時点の値つきで返し、読んだ時点を今に進める。
 idempotent: false
 side_effects: |-
-  状態のフォルダの `read_point.json` の `read_seq` を書き換える（D-326。`changes.yaml` が無ければ、
-  まとまり 0 件・まだまとめていない変更なし・`last_seq: 0`・`read_seq: 0` で作る）。
+  状態のフォルダの `read_point.json` の `read_seq` を書き換える（D-326）。
+  `changes.yaml` が無ければ、次の値で作る。
+  まとまり 0 件・まだまとめていない変更なし・`last_seq: 0`・`read_seq: 0`。
   項目の YAML と本文は書き換えない。一時ファイルを書き終えてから `os.replace` で置き換える
 exclusivity: |-
   『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）。
@@ -277,7 +278,7 @@ error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を
 constraints:
   - item: 操作の概要
     constraint: |-
-      AI が最後に読んだ時点（状態のフォルダの `read_point.json` の `read_seq`）より後に追加した・変えた・削除した項目を、変わったキーと読んだ時点の値（本文は行の差分）つきで返し、
+      AI が最後に読んだ時点（状態のフォルダの `read_point.json` の `read_seq`）より後に追加した・変えた・削除した項目を、変わったキーと読んだ時点の値（本文は行の差分）つきで返す。
       `read_seq` を今の `last_seq` に書き換える。
       前回参照した時点は『再開の状況』と共有し、注入に収まらない変更を取得するときに呼ぶ
   - item: 結果の構造

@@ -105,9 +105,12 @@ constraints:
   - item: 呼び出し元の待つ上限
     constraint: |-
       `request_limits` は、常駐サーバーで有効な設定値から、内側の待ちの和に余裕 50% を加えて計算する。
-      セッションの作成は `claude_config.lock`・`session.ready`・`tmux.command` を、一覧は `tmux.command` を、
-      再接続は `mcp_reconnect.notice`・`mcp_reconnect.result`・`mcp_reconnect.panel`（Esc を送信する上限の 3 回分）・`claude_input.paste`・
-      `claude_input.enter` を合計する。
+      操作ごとに、次の待ちを合計する。
+      - セッションの作成: `claude_config.lock`・`session.ready`・`tmux.command`
+      - 一覧: `tmux.command`
+      - 再接続: `mcp_reconnect.notice`・`mcp_reconnect.result`・`mcp_reconnect.panel`・`claude_input.paste`・`claude_input.enter`
+
+      `mcp_reconnect.panel` は、Esc を送信する上限の 3 回分。
       起動時の移し替えの待ち（`migration.wait`）は含めない。
       起動スクリプトは別のプロセスで、ホームの設定の再起動前の値も、環境変数による上書きも参照できないため、常駐サーバーが計算して返却する。移し替えの待ちを含めると、常駐サーバーが応答しない場合に、利用者が端末の前で 10 分前後待つため。
       移し替えの途中に起動した場合は、上限を過ぎたエラーの案内に従って再実行する（作成済みのセッションには、再実行で接続できる）

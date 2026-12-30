@@ -7,8 +7,10 @@ version:
   checked_on: '2026-10-05'
   source: https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js
   pinning: |-
-    バージョンを固定し、script 要素に integrity（`sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1`）
-    と `crossorigin="anonymous"` を付ける。
+    バージョンを固定し、script 要素に次の属性を付ける。
+    - integrity: `sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1`
+    - `crossorigin="anonymous"`
+
     上げるときは integrity も書き換える
 catalogs:
   - name: API
@@ -62,8 +64,9 @@ verification:
   date: '2026-10-05'
   detail: |-
     PoC #83 で 9.0.0 を HTML に埋め込み、本文 5000 行の差分が 10〜16ms だった。
-    採用の反映で Node.js 24.14.0 に入れた 9.0.0 で打ち切りを確かめた: 全ての行を書き換えた 5000 行の前後は、`timeout` 無しで 2197ms かかり、
-    `diffLines` に `timeout: 50` を渡すと 52ms で `undefined` を返した。
+    採用の反映で、Node.js 24.14.0 に入れた 9.0.0 で打ち切りを確かめた。
+    全ての行を書き換えた 5000 行の前後は、`timeout` 無しで 2197ms かかった。
+    `diffLines` に `timeout: 50` を渡すと、52ms で `undefined` を返した。
     1 行だけ変えた 5000 行は 0.9ms。`diffArrays` も 3000 要素の全て違う配列で `timeout: 20` で 21ms で `undefined` を返した。
     jsDelivr の `dist/diff.min.js` の sha384 が npm の同じファイルと一致し、UMD でグローバルの `Diff` に入ることを確かめた。
     #226 のレビューで Node.js の 9.0.0 と `Intl.Segmenter("ja", {granularity: "word"})` で `diffWords` を確かめた: `要件は来週までに決める。` →
@@ -74,8 +77,9 @@ license: BSD-3-Clause（商用利用可）。配る書き出しに入れると�
 official_url: https://github.com/kpdecker/jsdiff
 selection:
   candidates: |-
-    jsdiff 9.0.0 と、Myers の差分の自作を比べた（[選定の案](https://github.com/shuhei1101/mindstella/pull/79#discussion_r4178678194)、
-    [指摘と修正した案](https://github.com/shuhei1101/mindstella/pull/79#discussion_r4178689633)）
+    jsdiff 9.0.0 と、Myers の差分の自作を比べた。
+    選定の経緯は、[選定の案](https://github.com/shuhei1101/mindstella/pull/79#discussion_r4178678194)。
+    指摘の反映は、[指摘と修正した案](https://github.com/shuhei1101/mindstella/pull/79#discussion_r4178689633)
   decision: 'jsdiff を採る。要る処理は差分の算法そのもので、上流が最悪の場合の打ち切り（`timeout`・`maxEditLength`）まで用意し、PoC #83 でも動いている。読み込み・埋め込みは描画のライブラリと同じ仕組みに載る'
 install: |-
   ```html

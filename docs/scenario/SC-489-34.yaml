@@ -801,8 +801,8 @@ trigger: MindStella のセッションが記録の使い分けで、発言を記
 preconditions:
   - ワークスペースが作成済みである
 success_guarantee: |-
-  追加した項目は `next_id` が振った種類の頭の文字の ID を持ち、変更の検知が作成日・更新日・編集した人（MindStella のセッションの書き込みは `ai`）を記録し、修正した項目の更新日が変わり、
-  ワークスペースの全ての YAML がスキーマに合う。
+  追加した項目は `next_id` が振った種類の頭の文字の ID を持ち、変更の検知が作成日・更新日・編集した人（MindStella のセッションの書き込みは `ai`）を記録する。
+  修正した項目の更新日が変わり、ワークスペースの全ての YAML がスキーマに合う。
   どの種類の項目も本文を持て、資料は本文を Markdown か HTML のどちらかで持てる。
 minimal_guarantee: スキーマに合わない書き込み・存在しない ID への書き込みでは、project-index がどのファイルも書き換えない。本文の記載の警告で拒否した `commit` は、ワークスペースのどのファイルも書き換えない。
 test_file: tests/e2e/単一ユースケース/test_record_add_update.py

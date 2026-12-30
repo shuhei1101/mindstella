@@ -152,7 +152,7 @@ refs:
     when: ページの分け方と、切り替えた後の動作を確認する場合
 notes:
   組み方: |-
-    Mantine の `Pagination.Root`・`Pagination.Control`・`Pagination.Previous`・`Pagination.Next`・`Pagination.Dots` を使用し、
+    Mantine の `Pagination.Root`・`Pagination.Control`・`Pagination.Previous`・`Pagination.Next`・`Pagination.Dots` を使用する。
     番号の並びは `@mantine/hooks` の `usePagination` で求める。
     先頭と末尾の番号を 1 つずつ残す。今のページの隣の番号は 1 つずつ出し、画面の幅が sm 未満の場合と、`compact`・`narrow` の場合は省く
   折り返し: |-

@@ -1582,7 +1582,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: '資料 A-1。本文は、言語 `tree` と `mermaid` のコードブロックを 1 つずつ持つ'
-        notes: '`tree` は `docs/` の下の `A-1.mark.md # 資料` と `files/`。`mermaid` は 2 ノード'
+        notes: '`tree` は `docs/` の下の `A-1.mark.md # 資料` と `files/`'
+      - name: 記録の補足
+        description: '`mermaid` のコードブロックは、`flowchart LR` の 2 ノード'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1987,7 +1989,8 @@ scenarios:
         description: 資料 A-1。本文の Markdown は見出し `## 概要`・`## 記録` とそれぞれの段落を持つ
         notes: '`## 記録` の直後の行に `<!-- section: {"open": false} -->` を記載する'
       - name: 書き換え
-        description: 'フローの途中で「記録」のマーカーを `{"open": true}` に書き換えて `commit` する'
+        description: 'MindStella のセッションが、フローの途中で「記録」のマーカーを書き換えて `commit` する'
+        notes: '書き換えた後は `<!-- section: {"open": true} -->`'
       - name: 配信
         description: 記録を配っているサーバー。端末の保存領域は空
     flow: |-

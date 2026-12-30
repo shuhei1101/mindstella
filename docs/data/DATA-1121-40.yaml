@@ -18,8 +18,12 @@ fields:
 lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件
+    deletion: |-
+      起動のたびに、前回のファイルを削除する。
+      『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
 notes:
   補足: |-
-    MindStella のセッションのペインで動かしたコマンド（claude-balancer か Claude Code）が終わった際に、
-    コマンドを包んだシェルが書き出す終了コード（`sessions.py` の `wrap_exit_record`）。
+    MindStella のセッションのペインで動かしたコマンドが終わった際に、コマンドを包んだシェルが書き出す終了コード。
+    動かしたコマンドは、claude-balancer か Claude Code。
+    書き出しは、`sessions.py` の `wrap_exit_record` が組み立てる。
     起動のたびに前回のファイルを削除し、起動を待つ間にペインが終わった際の理由（アカウントを借りられない・起動の失敗）の判定にのみ使用する。手で書き換えない

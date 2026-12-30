@@ -50,15 +50,16 @@ verification:
   state: 済
   date: '2026-11-04'
   detail: |-
-    6.0.3 で `tsc -p frontend` の React の側の型検査が終了コード 0 になり、
-    typescript-eslint の parser が 6.0.3 を読むことを確かめた（PoC 検証 #430 と #429 の実装）
+    6.0.3 で、次のことを確かめた（PoC 検証 #430 と #429 の実装）。
+    - `tsc -p frontend` の React の側の型検査が終了コード 0 になる
+    - typescript-eslint の parser が 6.0.3 を読む
 license: Apache-2.0（開発用だけで配る物に入らない）
 official_url: https://www.typescriptlang.org/
 docs_url: https://www.typescriptlang.org/tsconfig/
 selection:
   candidates: |-
-    typescript 7.0.2（tsc）・esbuild 0.28.2・SWC（@swc/core 1.16.13 + @swc/cli 0.8.1）・
-    oxc-transform 0.152.0 を比べた（[選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4170820233)）。
+    typescript 7.0.2（tsc）・esbuild 0.28.2・SWC（@swc/core 1.16.13 + @swc/cli 0.8.1）・oxc-transform 0.152.0 を比べた。
+    参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4170820233)。
     tsgo（`@typescript/native-preview`）は 7.0 の本体に吸収済み
   decision: tsc だけにする。esbuild・SWC・Oxc は型を削除するだけで、型検査のために tsc が残る。外部規約『ビルドレス原則』が許す変換も tsc の 1 段階だけ
   consequences: React の側の型情報つきの lint（typescript-eslint。peer は `<6.1.0`）に合わせ、6.0.3 に揃える。`.js` への変換は Vite（Rolldown）が行い、tsc は型検査だけにする

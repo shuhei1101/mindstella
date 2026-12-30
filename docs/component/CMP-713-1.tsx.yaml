@@ -113,8 +113,10 @@ accessibility:
   keyboard: 左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする
   rules:
     - |-
-      `role="separator"`・`aria-orientation="vertical"`・`aria-label`（`label`）・`aria-valuenow`（`width`）・`aria-valuemin`（`min`）・
-      `aria-valuemax`（`max`）を持ち、`tabIndex=0` でフォーカスを受ける
+      次の属性を持ち、`tabIndex=0` でフォーカスを受ける。
+      - `role="separator"`・`aria-orientation="vertical"`
+      - `aria-label`（`label`）・`aria-valuenow`（`width`）
+      - `aria-valuemin`（`min`）・`aria-valuemax`（`max`）
     - フォーカス中は左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする（ページの横スクロールは止める）
     - 帯の幅は 24px、指の端末では帯の幅を 44px にしてパネルの端の線を帯の中央に挟み、マウスの端末では隣の本文のスクロールバーに重ねない
     - ドラッグ中は線を強調の色にし、離すと戻す
@@ -130,7 +132,7 @@ refs:
 notes:
   ドラッグの作り: |-
     ポインターを押したときに `setPointerCapture` でつかみ、動いた分を押したときの幅から計算する。
-    ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめ、
-    `pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて `onCommit` を 1 回出す。
+    ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめる。
+    `pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて、`onCommit` を 1 回出す。
     上限・下限の値と保存は使用する側が持ち、部品は収めた幅を通知するだけにする
 visibility: internal

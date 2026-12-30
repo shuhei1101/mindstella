@@ -36,15 +36,18 @@ catalogs:
         kind: API
         purpose: アカウントごとの利用枠の消費率と、貸せない理由を返す
         description: |-
-          アカウントごとの `account`（アカウント名）・`fiveHour`・`sevenDay` の消費率・`unavailableReason`（貸せない理由。
-          しきい値以上は `five_hour_over_threshold`・`seven_day_over_threshold`）を返す（claude-balancer の『アカウント一覧の取得』）。
+          アカウントごとに次の値を返す（claude-balancer の『アカウント一覧の取得』）。
+          - `account`: アカウント名
+          - `fiveHour`・`sevenDay`: 消費率
+          - `unavailableReason`: 貸せない理由。しきい値以上は `five_hour_over_threshold`・`seven_day_over_threshold`
+
           『利用枠の見回り』が、使用中のアカウントがしきい値以上かと切り替え先があるかを確かめる
       - name: OTEL_RESOURCE_ATTRIBUTES の claude_balancer.account
         kind: 環境変数
         purpose: '借りたアカウント名を、子プロセスの環境変数で渡す'
         description: |-
-          `exec` が子プロセスの `OTEL_RESOURCE_ATTRIBUTES` に `claude_balancer.client`・`claude_balancer.account`・
-          `claude_balancer.lease_id` を追加する（claude-balancer の『借りて実行』）。
+          `exec` が、子プロセスの `OTEL_RESOURCE_ATTRIBUTES` に次の属性を追加する（claude-balancer の『借りて実行』）。
+          `claude_balancer.client`・`claude_balancer.account`・`claude_balancer.lease_id`
           『MindStella のセッションのフック』が SessionStart で `claude_balancer.account` を読み、借りたアカウント名を状態に入れる
 lead: 複数の Claude Code のアカウントから空いているものを貸し、そのアカウントでコマンドを実行する CLI。
 supplier: shuhei1101
@@ -59,12 +62,14 @@ verification:
     claude-balancer の develop の設計書『借りて実行』（IF-275-21）で終了コードを確かめ、この端末の `claude-balancer exec --help` で引数を確かめた。
     この端末の `clients` は `ai-monitor`・`user`・`small-worker`・`aituber`・`ai-monitor-e2e` で、`mindstella` は無い。
     `--client user` で `exec -- claude` を tmux のペインの中で起動し、SessionStart のフックまでの時間を測った（非機能要件『MindStella のセッションの準備を待つ上限』）。
-    `clients` に無い `--client mindstella` で `claude-balancer exec -- true` を流し、
-    子プロセスを起動せずに「知らないクライアントです: mindstella」を標準エラーに出して終了コード 125 で終わることを確かめた（2026-11-15）。
-    この端末の常駐の `GET http://127.0.0.1:8770/accounts` が `accounts[].account`・
-    `accounts[].unavailableReason`（`five_hour_over_threshold`・`seven_day_over_threshold`・`quota_unknown`・`null`）を返すことと、
-    `exec` で起動した Claude Code のプロセスの `OTEL_RESOURCE_ATTRIBUTES` が `claude_balancer.account=`・`claude_balancer.client=`・
-    `claude_balancer.lease_id=` を持つことを確かめた（2026-11-19）
+    `clients` に無い `--client mindstella` で、`claude-balancer exec -- true` を流した（2026-11-15）。
+    子プロセスを起動せずに「知らないクライアントです: mindstella」を標準エラーに出して、終了コード 125 で終わることを確かめた。
+    2026-11-19 に、次のことを確かめた。
+    - この端末の常駐の `GET http://127.0.0.1:8770/accounts` が、`accounts[].account`・`accounts[].unavailableReason` を返す
+    - `exec` で起動した Claude Code のプロセスの `OTEL_RESOURCE_ATTRIBUTES` が、`claude_balancer.` で始まる 3 つの属性を持つ
+
+    `unavailableReason` の値は `five_hour_over_threshold`・`seven_day_over_threshold`・`quota_unknown`・`null`。
+    3 つの属性は `claude_balancer.account`・`claude_balancer.client`・`claude_balancer.lease_id`
   date: '2026-11-19'
 limitations:
   - item: 利用の上限

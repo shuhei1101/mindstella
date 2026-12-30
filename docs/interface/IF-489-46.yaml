@@ -3,8 +3,9 @@ title: "未読へ戻す"
 entry:
   kind: trigger
   value: |-
-    Claude Code の `SessionStart` のフック（新しい会話・再開・`/clear`・圧縮のたび）が、
-    プラグインの `hooks/hooks.json` から `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/reset_unread.py` を呼ぶ
+    Claude Code の `SessionStart` のフック。新しい会話・再開・`/clear`・圧縮のたびに動く。
+    プラグインの `hooks/hooks.json` から、次のコマンドを呼ぶ。
+    `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/reset_unread.py`
 flows:
   - name: 正常系
     summary: 作業フォルダとその直下のワークスペースの全ての書き込みを未読に戻し、取り込み済みは残す

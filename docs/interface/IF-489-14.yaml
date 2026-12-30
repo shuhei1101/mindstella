@@ -306,7 +306,7 @@ flows:
       <!-- /map -->
     expected:
       - |-
-        `registered` の書き込みの `feedback` が `threads.yaml` と同じ `status`・`tasks`・`at` を持ち、
+        `registered` の書き込みの `feedback` が `threads.yaml` と同じ `status`・`tasks`・`at` を持つ。
         `pending` の書き込みの `feedback` が `{status: pending}`
       - 記録なしの利用者の書き込みと AI の書き込みの `feedback` が `null`
     test: test_normal_when_feedback_recorded

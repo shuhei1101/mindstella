@@ -2,8 +2,8 @@ title: 外部の資料の登録の解除
 entry:
   kind: mcp_tool
   value: |-
-    `unregister_external_doc`（MCP サーバー `mindstella` のツール。
-    Claude Code からは `mcp__plugin_mindstella_mindstella__unregister_external_doc`）。
+    `unregister_external_doc`。MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__unregister_external_doc`。
     結果とエラーの返却方法は『MCP サーバーの起動』
 lead: ID で指した外部の資料（`external` を持つ資料）の登録を解除し、ワークスペースの資料とお気に入りから削除する。配信元の文書は変えない。
 test_file: tests/integration/server/test_unregister_external_doc.py
@@ -72,8 +72,8 @@ constraints:
       レビュー中のコメント・下書き・スレッドの `target` は書き換えない（削除した項目への参照として『ワークスペースの点検』が扱う）
   - item: 書き換えの通知
     constraint: |-
-      書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、
-      そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
+      書き終えたら、開いているプレビューへ通知する。
+      『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の削除として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
 refs:

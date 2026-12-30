@@ -7,7 +7,7 @@ lead: クローズしたワークスペースの配信元の行を削除し、�
 idempotent: false
 side_effects: |-
   project-index の配信元の行を削除する。そのワークスペースの配信と変更の検知が動いていれば止める（同じフォルダで再作成すると、配信と変更の検知を新しく始める）。
-  状態のフォルダの `workspaces/{ID}/`（`session.json`・`launch.json`・`snapshot/`・`read_point.json`・`migration.json`）を削除し、
+  状態のフォルダの `workspaces/{ID}/`（`session.json`・`launch.json`・`snapshot/`・`read_point.json`・`migration.json`）を削除する。
   最後に `workspaces.yaml` の `ids` から行を削除する。
   記録のフォルダ（`.mindstella/`）は変えない
 request:

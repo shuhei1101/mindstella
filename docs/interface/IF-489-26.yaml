@@ -347,8 +347,8 @@ flows:
     expected:
       - '`ok` が偽'
       - |-
-        `problems` に `kind: glossary_table`・`file` が A-1 の本文のファイル・`id: A-1`・`key: glossary[1]` の問題が 1 件あり、
-        `detail` に列名 `説明` が入っている
+        `problems` に、`kind: glossary_table`・`id: A-1`・`key: glossary[1]` の問題が 1 件ある。
+        問題の `file` は A-1 の本文のファイルで、`detail` に列名 `説明` が入っている
     test: test_normal_when_glossary_table_column_missing
   - name: 正常系（外部の資料の参照切れ）
     summary: 外部の資料が指す文書が無ければ `missing_external` を返す
@@ -376,8 +376,8 @@ flows:
       ```
     expected:
       - |-
-        `ok` が偽で、`problems` に `kind: missing_external`・`file: .mindstella/docs.yaml`・`id: A-2`・
-        `key: items[1].external` が 1 件だけある
+        `ok` が偽で、`problems` に 1 件だけある。
+        問題は `kind: missing_external`・`file: .mindstella/docs.yaml`・`id: A-2`・`key: items[1].external`
       - A-1 の問題と警告が無い
     test: test_normal_when_external_doc_missing
   - name: 正常系（外部の資料を確認できない）
@@ -436,7 +436,7 @@ flows:
     expected:
       - '`ok` が真で、`problems` が空'
       - |-
-        `warnings` に `kind: external_without_body`・`file: .mindstella/docs.yaml`・`key: items[1].external` が 1 件だけあり、
+        `warnings` に `kind: external_without_body`・`file: .mindstella/docs.yaml`・`key: items[1].external` が 1 件だけある。
         `detail` が A-2 と文書の取得の `conversionError` の `detail` を含む
       - A-1 の警告が無い（`uncommittable_external` にならない）
     test: test_normal_when_converted_external_doc
@@ -458,8 +458,14 @@ response:
     type: '"schema" | "duplicate_id" | "broken_ref" | "missing_body" | "orphan_body" | "stale_history" | "decision_state" | "missing_file" | "glossary_table" | "missing_external"'
     description: 問題の種類
     constraints: |-
-      スキーマに合わない・ID の重複・参照切れ・指す本文が無い・どの項目からも指されない本文・変更履歴から前の本文を組み立てられない・検討事項の案と状態が合わない・埋め込んだファイルが無い・用語集の表から用語を登録できない・
-      外部の資料が指す文書が無い
+      次のどれか。
+      - スキーマに合わない・ID の重複・参照切れ
+      - 指す本文が無い・どの項目からも指されない本文
+      - 変更履歴から前の本文を組み立てられない
+      - 検討事項の案と状態が合わない
+      - 埋め込んだファイルが無い
+      - 用語集の表から用語を登録できない
+      - 外部の資料が指す文書が無い
   - name: problems[].file
     type: str
     description: 問題のあるファイル（ワークスペースからの相対パス。例 `.mindstella/decisions.yaml`）
@@ -473,8 +479,12 @@ response:
     type: str
     description: 中身（参照先の ID・スキーマの理由など）
     constraints: |-
-      前のバージョンの形式（資料の `done`・`config.yaml` の `summary` が無い・`config.yaml` の `field`・`config.yaml` の `tags`・文字列のタグ・削除したキー）
-      で合わない `schema` は、理由に続けて、ワークスペースを再度開くと『記録の形式の移行』が今の形式に移すことを書く
+      前のバージョンの形式で合わない `schema` は、理由に続けて、次のことを書く。
+      ワークスペースを再度開くと『記録の形式の移行』が今の形式に移すこと。
+      前のバージョンの形式は、次のどれか。
+      - 資料の `done`
+      - `config.yaml` の `summary` が無い・`config.yaml` の `field`・`config.yaml` の `tags`
+      - 文字列のタグ・削除したキー
   - name: warnings[].kind
     type: '"empty_preset" | "uncommittable_external" | "external_without_body" | "external_unchecked"'
     description: 警告の種類
@@ -490,9 +500,12 @@ response:
     type: str
     description: '外部の資料の警告は資料の ID と理由'
     constraints: |-
-      `uncommittable_external` は『外部の資料の登録』の `uncommittable`、
-      `external_without_body` は文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列（無ければ本文も変換の結果も持たないこと）、
-      `external_unchecked` は届かない理由。
+      - `uncommittable_external`: 『外部の資料の登録』の `uncommittable`
+      - `external_without_body`: 本文も変換の結果も持たない理由
+      - `external_unchecked`: 届かない理由
+
+      `external_without_body` の値は、文書の取得の `conversionError` から、『外部の資料の登録』の制約「変換の失敗の理由」で組み立てる。
+      `conversionError` が無ければ、本文も変換の結果も持たないことを入れる。
       `empty_preset` はプリセットの名前と、タグの式を 1 行にした文字列（例 `古い分類: tags eq [廃止したタグ]`）
 response_notes: |-
   > [!NOTE]
@@ -514,17 +527,30 @@ constraints:
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 点検するファイル
     constraint: |-
-      `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`（無ければスレッド 0 件として扱う）・`changes.yaml`（無ければまとまり 0 件として扱う）・`comments.yaml`・
-      `drafts.yaml`（無ければ 0 件として扱い、スキーマ違反だけを確かめる）と、ワークスペースの直下の `docs/`・`files/`（埋め込んだファイルの有無を確かめるときだけ。中身は読まない）
+      - `config.yaml`・種類ごとの 7 つの YAML・`comments.yaml`
+      - `threads.yaml`: 無ければスレッド 0 件として扱う
+      - `changes.yaml`: 無ければまとまり 0 件として扱う
+      - `drafts.yaml`: 無ければ 0 件として扱い、スキーマ違反だけを確かめる
+      - ワークスペースの直下の `docs/`
+      - ワークスペースの直下の `files/`: 埋め込んだファイルの有無を確かめるときだけ。中身は読まない
   - item: 参照切れを確認するキー
     constraint: |-
-      `related[].to`・`sources`、スレッドの `target`（持ち、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:`）でないときだけ）、
-      `changes.yaml` の `sets[].added`・`sets[].changed`・`pending.added`・`pending.changed`。
+      次のキー。
+      - 項目の `related[].to`・`sources`
+      - スレッドの `target`（持ち、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:`）でないときだけ）
+      - `changes.yaml` の `sets[].added`・`sets[].changed`・`pending.added`・`pending.changed`
+
       存在しない ID と、`related[].type` の種類に合わない ID（`depends_on`・`parent` が自分と違う種類の項目、`for` が検討事項以外を指すなど）を `broken_ref` にする。
-      その種類が持てない `related[].type`（`see_also` と、データの設計書の種類ごとの関連に無い種類。
-      資料の `parent` など）も `broken_ref`（`detail` は `使えない関連の種類: {type}`）にし、project-index の `write_docs` の書き込む前の検査も同じ組を拒否する。
-      `changes.yaml` のまとまり・`pending` と、取り込み待ちでないスレッド（`taken` が `null` の利用者の書き込みを持たないスレッド）の `target` が指す ID のうち、
-      `changes.yaml` の `sets[].removed`・`pending.removed` にある ID（削除した項目）は参照切れにしない。
+      その種類が持てない `related[].type` も `broken_ref` にする。`detail` は `使えない関連の種類: {type}`。
+      持てない種類は次のどちらか。
+      - `see_also`
+      - データの設計書の種類ごとの関連に無い種類。資料の `parent` など
+
+      project-index の `write_docs` の書き込む前の検査も、同じ組を拒否する。
+      `changes.yaml` の `sets[].removed`・`pending.removed` にある ID（削除した項目）は、次の場所が指していても参照切れにしない。
+      - `changes.yaml` のまとまり・`pending`
+      - 取り込み待ちでないスレッド（`taken` が `null` の利用者の書き込みを持たないスレッド）の `target`
+
       レビュー中のコメントと下書きの `target` は確かめない（項目が消えたコメントは『コメントをまとめて送信する』の 409 で画面に出る）
   - item: 本文のずれ
     constraint: '`body` が指す直下の `docs/` のファイルが無いものを `missing_body`、どの項目の `body` からも指されない `docs/*.md`・`docs/*.html` を `orphan_body` にする'
@@ -532,20 +558,26 @@ constraints:
     constraint: ファイル名の順、同じファイルの中は項目の並びの順
   - item: 変更履歴のずれ
     constraint: |-
-      本文を持つ項目の `history.yaml` の行の `history` を新しいものから順に今の本文へ当て、
-      `body_diff` の `now` の行が当てる先の行と合わないものを `stale_history` にする（ツールを通さずに本文を書き換えたときに起きる）。
+      本文を持つ項目の `history.yaml` の行の `history` を、新しいものから順に今の本文へ当てる。
+      `body_diff` の `now` の行が当てる先の行と合わないものを `stale_history` にする。
+      ツールを通さずに本文を書き換えたときに起きる。
       `key` は合わなかった要素の `history[{位置}].body_diff`、`detail` はその回より前の本文の差分を出せないこと
   - item: 案と状態
     constraint: |-
       検討事項の案と状態の決まり（データ『検討事項』）に合わない検討事項を `decision_state` にする。
-      合わない決まり 1 つ = 1 件で、`key` は `items[{番号}].options`・`items[{番号}].status`・`items[{番号}].user_choice` のどれか、
-      `detail` は データの設計書の理由の行。
+      合わない決まり 1 つ = 1 件にする。
+      `key` は `items[{番号}].options`・`items[{番号}].status`・`items[{番号}].user_choice` のどれか。
+      `detail` は、データの設計書の理由の行。
       `未整理`・`対象外`・`取り下げ` の検討事項が案を持たないことは問題にしない。採用した案を持たない決定済みは、project-index の `write_docs` の書き込む前の検査も拒否する
   - item: 埋め込んだファイル
     constraint: |-
       `docs/*.md` の本文の画像の記法 `![…](パス)` のうち、相対パスだけを `docs/` を基準に解決し、ファイルが無いものを `missing_file` にする。
-      問題は `file` が本文のファイル（例 `docs/A-1.mark.md`）、`id` が本文を持つ項目の ID、`key` が `null`、
-      `detail` が記法に書かれたパス（例 `../files/missing.mp4`）。
+      問題は次の値を持つ。
+      - `file`: 本文のファイル（例 `docs/A-1.mark.md`）
+      - `id`: 本文を持つ項目の ID
+      - `key`: `null`
+      - `detail`: 記法に書かれたパス（例 `../files/missing.mp4`）
+
       絶対 URL・`data:`・`/` で始まるパス・コードブロックとインラインコードの中は確かめない。HTML の本文（`docs/*.html`）は確かめない。URL のフラグメント（`#`）とクエリ（`?`）は外してから確かめる
   - item: 0 件のプリセット
     constraint: |-
@@ -558,9 +590,12 @@ constraints:
       問題は `file` が本文のファイル、`id` が本文を持つ資料の ID、`key` が `glossary[{表の順番}]`、`detail` が理由（無い列名・読めない理由・重なった名前と先の表の資料の ID）
   - item: 外部の資料
     constraint: |-
-      `docs.yaml` の `external` を持つ資料ごとに project-index の文書の取得を呼び、
-      404 を `missing_external`（`file` は `.mindstella/docs.yaml`、`key` は `items[{位置}].external`、
-      `detail` は見つからないもの（`source`・`ref`・`doc`）とその値）にする。
+      `docs.yaml` の `external` を持つ資料ごとに project-index の文書の取得を呼び、404 を `missing_external` にする。
+      問題は次の値を持つ。
+      - `file`: `.mindstella/docs.yaml`
+      - `key`: `items[{位置}].external`
+      - `detail`: 見つからないもの（`source`・`ref`・`doc`）とその値
+
       取得できた資料は『外部の資料の登録』の制約「本文の形式」で本文の形式を決め、制約「直コミットの可否」と同じ方法で確認し、直コミットできなければ `warnings` に `uncommittable_external` で返す。
       本文も変換の結果も持たない資料は直コミットの可否を確認せず、`warnings` に `external_without_body` で返却する。
       project-index に届かない配信元の資料は確認せず、`warnings` に `external_unchecked` で返す

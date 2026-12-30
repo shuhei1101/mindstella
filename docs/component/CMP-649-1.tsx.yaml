@@ -150,6 +150,6 @@ notes:
     | 対象 | 内容 |
     | --- | --- |
     | `SelectableTags` | タグを押すと `onSelectTag` だけが呼ばれ、`<mdmark-view>` の `mdmark-item-click` は送信されない。中身の外枠は div で、ボタンの入れ子は無い |
-    | `SelectableTagsSelected` | `<mdmark-view>` が付ける選択中の枠線と `aria-current="true"` の中で、タグを押せるまま中身を変えない<br>{'見せ方': '`<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する'} |
-    | `SelectedWithComments` | {'見せ方': '`<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する'} |
-    | `TitleIdMarkers` | D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く。カードに Tab でフォーカスすると D-1 のツールチップを出す<br>{'見せ方': '`<mdmark-view>` の中に描き、`selected` は指定しない'} |
+    | `SelectableTagsSelected` | `<mdmark-view>` が付ける選択中の枠線と `aria-current="true"` の中で、タグを押せるまま中身を変えない<br>`<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する |
+    | `SelectedWithComments` | `<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する |
+    | `TitleIdMarkers` | D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く。カードに Tab でフォーカスすると D-1 のツールチップを出す<br>`<mdmark-view>` の中に描き、`selected` は指定しない |

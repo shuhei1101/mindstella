@@ -137,15 +137,22 @@ subsystems:
   - name: サーバー
     scope: server
     role: |-
-      端末に 1 つの常駐のプロセスで、MCP のツール（ID の採番・案の書き換えと採用・点検・配る書き出し・スレッドと書き換えのまとまり・送信の取り込み・常駐サーバーの状態と停止）と、記録の書き換えを履歴に残す変更の検知と、
-      プレビューの配信・送信の受け付けと、MindStella の API（ワークスペースの作成・クローズ、MindStella のセッションの作成・一覧・停止）を持つ。
+      端末に 1 つの常駐のプロセスで、次のものを持つ。
+      - MCP のツール: ID の採番・案の書き換えと採用・点検・配る書き出し・スレッドと書き換えのまとまり・送信の取り込み・常駐サーバーの状態と停止
+      - 記録の書き換えを履歴に残す変更の検知
+      - プレビューの配信・送信の受け付け
+      - MindStella の API: ワークスペースの作成・クローズ、MindStella のセッションの作成・一覧・停止
+
       MindStella のセッションは tmux のペインの中で起動する。起動のコマンドは、MindStella の API でワークスペースと MindStella のセッションを作ってそのペインへつなぐ。
       並行する複数のセッションが 1 つの常駐サーバーを共有し、複数のワークスペースを扱う
     runtime: Python 3（起動スクリプトは bash）
     runs_on: |-
-      利用者の端末（systemd --user のユニット `mindstella.service` として、SessionStart のフックか起動のコマンドが落ちていれば起動する常駐サーバー。
-      `127.0.0.1` の `MINDSTELLA_PORT`（無ければ 8784）で待ち受ける。全てのワークスペースの画面も同じポートの `/w/{workspace}` の下で配る。
-      状態は `${XDG_STATE_HOME:-~/.local/state}/mindstella/`）
+      利用者の端末。
+      常駐サーバーは、systemd --user のユニット `mindstella.service` として動く。
+      落ちていれば、SessionStart のフックか起動のコマンドが起動する。
+      `127.0.0.1` の `MINDSTELLA_PORT`（無ければ 8784）で待ち受ける。
+      全てのワークスペースの画面も同じポートの `/w/{workspace}` の下で配る。
+      状態は `${XDG_STATE_HOME:-~/.local/state}/mindstella/`
     status: implemented
 external_systems:
   - name: Claude Code
@@ -168,14 +175,15 @@ external_systems:
 
       - サーバーが配るプレビューは、開いた時点で、描画のライブラリが読み込めたかを確かめる
       - 読み込めなかったときは、読み込めなかったライブラリの名前を画面に出す
-      - `export` は、書き出すときに `https://cdn.jsdelivr.net/npm/{package}@{version}/{path}`（mdmark は
-        `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/{path}`。`ref` は『プレビューの配信』の制約「mdmark の ref の解決」で決め、
-        設定の `mdmark.version` が `v0.16.0` より後のタグならタグから `v` を除いたバージョン、
-        `latest` か無いか `v0.16.0` 以前のタグなら npm registry に問い合わせた `dist-tags.develop` の完全なバージョン。mdmark は `integrity` を付けずに読む）
-        から配布ファイルとライセンスの本文を取る
+      - `export` は、書き出すときに、次の URL から配布ファイルとライセンスの本文を取る
+        - mdmark 以外: `https://cdn.jsdelivr.net/npm/{package}@{version}/{path}`
+        - mdmark: `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/{path}`。`integrity` を付けずに読む
+      - mdmark の `ref` は、『プレビューの配信』の制約「mdmark の ref の解決」で決める
+        - 設定の `mdmark.version` が `v0.16.0` より後のタグ: タグから `v` を除いたバージョン
+        - `latest` か無いか `v0.16.0` 以前のタグ: npm registry に問い合わせた `dist-tags.develop` の完全なバージョン
       - 1 回の要求で接続と 1 回の読み取りをそれぞれ 30 秒まで待ち、取れなければ何も書かずにエラーで終える
       - 配る書き出しを開くときは通信しない
-      - 配信は、npm registry に問い合わせたバージョンが保持しているバージョンと違うときに、そのバージョンの `dist/index.js` を jsDelivr が配るかを 1 回確認し、
+      - 配信は、npm registry に問い合わせたバージョンが保持しているバージョンと違うときに、そのバージョンの `dist/index.js` を jsDelivr が配るかを 1 回確認する。
         配らなければ前のバージョンか `develop` を使用する（『プレビューの配信』の制約「mdmark の ref の解決」）
     direction: 受信のみ
     protocol: HTTPS
@@ -205,8 +213,11 @@ external_systems:
       事前確認: 要（起動スクリプトが、`PATH` に `tmux` があることを確かめ、無ければ Claude Code を立てずに止まる）
     direction: 送信のみ
     protocol: |-
-      tmux のコマンド（起動スクリプトは `new-session`・`has-session`・`attach-session`、
-      サーバーはフックから受けたソケットを `-S` で指して `display-message`・`load-buffer`・`paste-buffer`・`delete-buffer`・`send-keys`）
+      tmux の次のコマンド。
+      - 起動スクリプト: `new-session`・`has-session`・`attach-session`
+      - サーバー: `display-message`・`load-buffer`・`paste-buffer`・`delete-buffer`・`send-keys`
+
+      サーバーは、フックから受けたソケットを `-S` で指す
     detail: LIB-489-26#
   - name: 文字起こしのサービス（voice-paste）
     purpose: コメント・返信の入力で録音した音声を文字に起こす。サーバーは文字起こしのインターフェース（抽象）経由で呼び、画面とサーバーのほかの処理はサービスに直接依存しない
@@ -231,7 +242,7 @@ external_systems:
     purpose: ワークスペースを配信元の行として登録・クローズする。グローバルの設定のファイルの場所と、許可するフォルダのキーを読む（D-300）
     reason: |-
       常駐サーバーの起動時の配り始めと状態の取得は、project-index の応答を待たずに、グローバルの設定のファイルの配信元の行を直接参照する。
-      ワークスペースの記録（種類ごとの YAML の項目と本文）は、ワークスペースの `.mindstella/project-index.yaml` で project-index の配信元として配り、
+      ワークスペースの記録（種類ごとの YAML の項目と本文）は、ワークスペースの `.mindstella/project-index.yaml` で project-index の配信元として配る。
       Claude Code が project-index の MCP（`search_docs`・`write_docs`・`delete_docs`・`trace_related`）で検索・書き込む。
       常駐サーバーの変更の検知は、資料の用語集の表から登録する用語を、MCP の `write_docs` を `expected_version` 付きで呼んで `terms.yaml` に書き込む（『変更の検知』の「用語集の書き込み」）。
       事前確認: 要
@@ -256,7 +267,7 @@ external_systems:
   - name: npm registry
     purpose: mdmark のバージョンの問い合わせと、点検に使用する CLI の取得
     reason: |-
-      サーバーと Storybook が、設定の mdmark のバージョンが `latest` のときに、mdmark の `dist-tags.develop` が指す完全なバージョンを問い合わせ、
+      設定の mdmark のバージョンが `latest` のときに、サーバーと Storybook が、`dist-tags.develop` が指す完全なバージョンを問い合わせる。
       jsDelivr の npm のそのバージョンの URL で mdmark を読み込ませる。
       サーバーが、`commit` の本文の点検に使用する mdmark の CLI と依存を `npm install` で取得する。
       事前確認: 不要
@@ -269,7 +280,7 @@ external_systems:
     detail: API-900-1#
 lead: mindstella のサブシステムと、Claude Code・tmux・ブラウザ・CDN との境界。
 constraints: |-
-  - プラグインは、常駐サーバーへの接続をルートの `.mcp.json` に `type: http` で書き、
+  - プラグインは、常駐サーバーへの接続をルートの `.mcp.json` に `type: http` で書く。
     `hooks/hooks.json` に SessionStart（未読へ戻す・常駐サーバーの起動の確認）と PreToolUse（セッションの値の注入）のフックを持つ。
     `plugin.json` には MCP サーバーを書かない
   - 他のスキル・外部の仕組みに依存しない

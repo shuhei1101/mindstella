@@ -13,9 +13,11 @@ used_in:
 verification:
   state: 済
   detail: |-
-    jsDelivr の 11.12.0 の `es/core.min.js` と 12 の言語定義を取得し、sha384 が `preview/libraries.json` の integrity と一致することと、
-    Node で `core.min.js`・`languages/python.min.js` を `import()` して `registerLanguage` の後に `highlight` が `hljs-keyword` の要素を
-    返却することを確認した。
+    jsDelivr の 11.12.0 の `es/core.min.js` と 12 の言語定義を取得し、次のことを確認した。
+    - sha384 が `preview/libraries.json` の integrity と一致する
+    - Node で `core.min.js`・`languages/python.min.js` を `import()` できる
+    - `registerLanguage` の後に、`highlight` が `hljs-keyword` の要素を返却する
+
     配る書き出しの import map で `data:` の URL に割り当てた本体を mdmark が `file://` で読み込んで色分けすることは、結合テストで確認する
   date: '2026-12-19'
 version:

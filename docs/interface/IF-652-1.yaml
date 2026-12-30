@@ -2,8 +2,12 @@ title: 配信のフックの失敗の通知
 entry:
   kind: trigger
   value: |-
-    起動時のフック（`MINDSTELLA_PREVIEW_START_HOOK`）・終了時のフック（`MINDSTELLA_PREVIEW_STOP_HOOK`）を『プレビューの URL』・『外の入口の登録の見回り』・
-    『画面を開ける状態に戻す』・『MCP サーバーの起動』が呼んだ後に、フックが起動できない・0 以外の終了コードで終了する・終了を待つ上限まで終了しないとき
+    起動時のフック（`MINDSTELLA_PREVIEW_START_HOOK`）・終了時のフック（`MINDSTELLA_PREVIEW_STOP_HOOK`）が、次のどれかのとき。
+    - フックが起動できない
+    - 0 以外の終了コードで終了する
+    - 終了を待つ上限まで終了しない
+
+    フックを呼ぶのは、『プレビューの URL』・『外の入口の登録の見回り』・『画面を開ける状態に戻す』・『MCP サーバーの起動』
 lead: 配信のフックが失敗して外部への公開が外れたときに、常駐サーバーのログに記録し、利用者が用意した Webhook の設定のファイルの Discord の Webhook へ、失敗したフックとワークスペースを 1 件送信する。
 test_file: tests/integration/server/test_preview_hook_failure.py
 idempotent: false
@@ -15,7 +19,7 @@ callers:
   - IF-489-1#
 exclusivity: |-
   フックの終了を待つのと送信は、配信の台帳の鍵の外の `daemon` のスレッドで行い、配信・`preview_url` の応答を待たせない。
-  常駐サーバーの停止では、全てのワークスペースの終了時のフックを起動してからまとめて待ち、失敗ごとの送信をそれぞれの `daemon` のスレッドで同時に始め、
+  常駐サーバーの停止では、全てのワークスペースの終了時のフックを起動してからまとめて待ち、失敗ごとの送信をそれぞれの `daemon` のスレッドで同時に始める。
   全ての送信が終わるまでまとめて非機能要件『Webhook の送信を待つ上限』の秒数だけ待ってからプロセスを終了する（止まるまでの時間は件数によらず、終了を待つ上限と送信を待つ上限の合計）
 exceptions:
   - name: なし（正常終了）
@@ -27,8 +31,11 @@ constraints:
     constraint: '`not_started`（起動できない）・`exit_code`（終了コード {コード}）・`timeout`（{上限} 秒で終了しない）のどれか。括弧の中が本文に記載する文言'
   - item: ログ
     constraint: |-
-      標準エラーにイベント名 `mindstella.preview.hook_failed` で、
-      フックの種類（`start` / `stop`）・ワークスペースのフォルダの名前・画面のパス・失敗の理由・終了コード（`exit_code` のときだけ）を 1 行記録する。
+      標準エラーに、イベント名 `mindstella.preview.hook_failed` で、次の値を 1 行記録する。
+      - フックの種類（`start` / `stop`）
+      - ワークスペースのフォルダの名前・画面のパス
+      - 失敗の理由・終了コード（`exit_code` のときだけ）
+
       フックのコマンドとその出力は記録しない
   - item: 呼び直しの失敗が続くとき
     constraint: |-
@@ -46,8 +53,10 @@ constraints:
     decided_by: NFR-489-1#
   - item: Webhook の設定と URL の秘匿
     constraint: |-
-      『作業の完了の通知』と同じ（環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` が指すファイルの 1 行目を送信のたびに参照し、使用できなければ送信せずにログの 1 行だけを残す。
-      URL を標準エラー・応答・ワークスペース・状態のフォルダに記録しない）
+      『作業の完了の通知』と同じ。
+      環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` が指すファイルの 1 行目を、送信のたびに参照する。
+      使用できなければ、送信せずにログの 1 行だけを残す。
+      URL を標準エラー・応答・ワークスペース・状態のフォルダに記録しない
   - item: 終了を待つ上限
     constraint: 非機能要件『配信のフックの終わりを待つ上限』の秒数。起動時のフックはフックごとに、終了時のフックは全てのワークスペースの分をまとめて、起動してからこの秒数まで待つ
     decided_by: NFR-489-1#

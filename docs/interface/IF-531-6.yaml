@@ -154,10 +154,12 @@ constraints:
       `Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）
   - item: 記録する中身
     constraint: |-
-      `session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・
-      `balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える）。
-      `session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、
-      `responding` を偽にする（`stopping`・`restarting` の間の `status` は、制約「停止の途中の終了」「再起動の途中の終了」のとおり変えない）。
+      `session_start`: 次の値を入れる。`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える。
+      - `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`
+      - `balancer_account`。送信されなければ `null`
+
+      `session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする。
+      `stopping`・`restarting` の間の `status` は変えない。制約「停止の途中の終了」「再起動の途中の終了」に従う。
       `prompt_submit`: `responding` を真。
       `stop`・`stop_failure`・`interrupt`: `responding` を偽（応答の終了を止めた `stop` では真。制約「応答の終了を止める判定」）
   - item: 同時の依頼
@@ -174,17 +176,23 @@ constraints:
     constraint: '`status` が `restarting` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにし、『停止の通知』を呼ばない'
   - item: commit を呼ばずに終えた応答
     constraint: |-
-      `stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースにまだまとめていない書き換えか、
-      `threads.yaml` に公開していないもの（AI の書き込み・スレッド・状態の記録・残す指定・要約とタグ）があれば、
-      『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（書き換えと公開を一緒にまとめる）。
+      `stop`・`stop_failure` を記録して応答を返した後に、次のどちらかがあれば、『書き換えのまとまり』の処理を呼ぶ。
+      - そのワークスペースのまだまとめていない書き換え
+      - `threads.yaml` の公開していないもの（AI の書き込み・スレッド・状態の記録・残す指定・要約とタグ）
+
+      説明は「commit を呼ばずに終えた応答の書き換え」、`by` は `ai`、`hand_back` は偽にする。書き換えと公開を一緒にまとめる。
       どちらも無ければ、次の「応答を終えた後の資料の判定」の対象が無い限り呼ばない。本文の点検はせず、`body_check.waiting` も変えない（次の `commit` で点検する）。失敗しても応答に含めず、ログに記録する。
       `commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）
   - item: 応答を終えた後の資料の判定
     constraint: |-
       `stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無く、要求の `background_tasks` が空か無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。
       対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。
-      未着手・進行中のタスクが残っているとき・`background_tasks` が 1 件以上のとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、
-      判定せずに `open_decisions.json` へ ID を加えるだけにする。
+      次のときは、判定せずに `open_decisions.json` へ ID を加えるだけにする。
+      - 未着手・進行中のタスクが残っているとき
+      - `background_tasks` が 1 件以上のとき
+      - `stop_failure` のとき
+      - セッションが落ちた後と止める前のまとめ
+
       判定の条件にするのはタスクとバックグラウンドタスクだけで、クローズにするか残すかを決めていないスレッド（『書き換えのまとまり』の制約「手番を返す条件」）が残っていても判定する。
       `hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。
       手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。
@@ -207,11 +215,14 @@ constraints:
     constraint: |-
       次のどちらかの場合、子の Claude の出来事と判定する。
       ① `session.json` に登録済みの `pid` のプロセスが、登録済みの `pid_started_at` のまま動作中で、要求の `pid`・`pid_started_at` の組が登録済みの組と異なる。
-      ② 登録を待つ間（`claude_session_id` と `pid` がどちらも無い。起動・再起動の途中）で、要求の `pane` が、
-      ワークスペースの tmux のセッション（`={ワークスペースの ID}:`）の今のペインの ID（`#{pane_id}`）と一致しない。
+      ② 登録を待つ間（起動・再起動の途中）で、要求の `pane` が、今のペインの ID（`#{pane_id}`）と一致しない。
+      登録を待つ間は、`claude_session_id` と `pid` がどちらも無い。
+      今のペインは、ワークスペースの tmux のセッション（`={ワークスペースの ID}:`）のもの。
       ペインが無い場合と、要求に `pane` が無い場合も、一致しないものとして扱う。tmux の応答が時間切れになった場合は、判定せずに記録する。全ての出来事で、ほかの処理より先に判定する。
-      子の Claude の出来事では、`session.json`・`input-watch.json`・`response.json`・応答の始まりを待つ記録（『MindStella のセッションの停止』の制約「応答の途中の判定」の ②）
-      を変更せず、『停止の通知』・『MindStella のセッションの再起動』・『書き換えのまとまり』を呼ばずに、`recorded` を偽、`child_claude` を真で返却する。
+      子の Claude の出来事では、`recorded` を偽、`child_claude` を真で返却する。
+      `session.json`・`input-watch.json`・`response.json`・応答の始まりを待つ記録を変更しない。
+      応答の始まりを待つ記録は、『MindStella のセッションの停止』の制約「応答の途中の判定」の ②。
+      『停止の通知』・『MindStella のセッションの再起動』・『書き換えのまとまり』を呼ばない。
       ログに MindStella のセッションの ID・出来事・登録済みの PID・要求の PID・要求のペインを記録する。
       ② は、再起動の前の起動元が残した子の Claude を、再起動した起動元として登録しないため。子の Claude は、前のペインの `TMUX_PANE` を引き継ぐ。次の場合は子の Claude と判定せず、従来どおり記録する。
       登録済みのプロセスが終了している（異常終了の後の再開）場合と、登録を待つ間でなく、登録済みか要求に `pid`・`pid_started_at` が無い（PID を取得できない環境と、前のバージョンのフック）場合。
@@ -635,7 +646,8 @@ flows:
       - name: 出来事の補足 3
         description: '出来事の場合: `interrupt`（`source: user`）'
       - name: 出来事の補足 4
-        description: '`claude_session_id`・`pane` など、状態に記録する値は起動元と異なる値にする'
+        description: '次の 5 つの値は、起動元と異なる値にする'
+        notes: '`claude_session_id`・`pane`・`socket`・`claude_config_dir`・`balancer_account`'
       - name: 確認する時点
         description: 起動元の出来事を記録した後に、通知が無いことの確認と同じ時間を待ってから確認する
         notes: 公開と再起動は、応答を返却した後に別のスレッドで実行されるため
@@ -788,8 +800,10 @@ flows:
     expected:
       - '`last_end` が、制約「応答の終わりと待っている作業の記録」の表の値である'
       - |-
-        `stop` に並びがある場合は、T1 の `started_at` が送信する前の値のままで、T2 の `started_at` が受信した日時、`name` が `command` の値、
-        予約の `next_at` が UTC の ISO 8601 である
+        `stop` に並びがある場合は、次の値になる。
+        - T1 の `started_at` は、送信する前の値のまま
+        - T2 の `started_at` は受信した日時、`name` は `command` の値
+        - 予約の `next_at` は UTC の ISO 8601
       - '`stop` の並びが空の場合と無い場合は、待っている作業が空で、`stop_failure` と `interrupt` では T1 が残る'
       - どの場合も `responding` が偽
     test: test_normal_when_response_ended

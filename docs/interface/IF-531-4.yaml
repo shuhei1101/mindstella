@@ -71,8 +71,8 @@ constraints:
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
     constraint: |-
-      ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、
-      ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、
+      ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼る。
+      ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信する。
       tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。
       SessionEnd のフックが届いたかによらず、`kill-session` の後に `response.json` を削除してから `stopped` にする。
       claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
@@ -95,8 +95,12 @@ constraints:
   - item: 応答の途中の判定
     constraint: |-
       停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。
-      ② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）の `Enter` を送信する直前から、`prompt_submit` か、
-      起動でない `session_start`（`source` が `startup`・`resume` 以外）か、`session_end` が届くまでの間。
+      ② 常駐サーバーが、応答を始める入力の `Enter` を送信する直前から、次のどれかが届くまでの間。
+      - `prompt_submit`
+      - 起動でない `session_start`（`source` が `startup`・`resume` 以外）
+      - `session_end`
+
+      応答を始める入力は、コメントの通知・重なった ID の文・起動の最初の入力。
       起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。
       子の Claude の出来事（『MindStella のセッションの出来事の受け取り』の制約「子の Claude の判定」）では、始めることも終えることもしない。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。
       ② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。

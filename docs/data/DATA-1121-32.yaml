@@ -19,5 +19,6 @@ fields:
 lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
 notes:
   補足: Claude Code の `--append-system-prompt-file` に指定する。起動のたびに上書きし、手で書き換えない

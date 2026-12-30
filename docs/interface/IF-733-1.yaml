@@ -115,8 +115,8 @@ constraints:
       project-index へつながらないか、行の参照がエラーを返したときは `closed` を偽にし、`warnings` に `source_unreachable` を入れる
   - item: 待っている作業
     constraint: |-
-      `status` が `running` で、`session.json` の `responding` が偽の場合に、`response.json` の `background_tasks`・`session_crons` を、
-      記録した並びのまま返却する。
+      `status` が `running` で、`session.json` の `responding` が偽の場合に、`response.json` の次の値を返却する。
+      `background_tasks`・`session_crons`。記録した並びのまま。
       ほかの場合と、`response.json` が無いか `session` が `session.json` と違う場合は、どちらも空の並びにする。
       応答の途中は、作業が進んでいることが分かるため表示しない。応答が終わると、その時点の値を返却する
   - item: 状態を確認できないこと
@@ -146,8 +146,12 @@ flows:
       ```
     expected:
       - |-
-        `status` が `running`、`last_error` が `null`、`waiting` が 0、`warnings` が空の並び、`account` が起動したアカウントの設定のフォルダの絶対パス、
-        `specified_account` が `null`
+        応答が次の値を持つ。
+        - `status`: `running`
+        - `last_error`・`specified_account`: `null`
+        - `waiting`: 0
+        - `warnings`: 空の並び
+        - `account`: 起動したアカウントの設定のフォルダの絶対パス
     test: test_normal
   - name: 正常系（再起動に失敗した）
     summary: 落ちた状態と失敗の理由を返却する

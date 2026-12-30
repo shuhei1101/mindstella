@@ -99,16 +99,19 @@ constraints:
     constraint: 状態のフォルダの `workspaces.yaml` の `ids` にあれば、ワークスペースとする。配信元の行は判定に使わない
   - item: 配信元の行の参照
     constraint: |-
-      グローバルの設定のファイルを直接読み、`sources` の `id` が一致する行の `config`（`{フォルダ}/.mindstella/project-index.yaml`。
-      移し替えの前は `{フォルダ}/.mindstella/dev-docs.yaml`）から記録のフォルダを、`outside_read` からクローズ済みかを引く。
+      グローバルの設定のファイルを直接読み、`sources` の `id` が一致する行から次の値を引く。
+      - `config`: 記録のフォルダ
+      - `outside_read`: クローズ済みか
+
+      `config` は `{フォルダ}/.mindstella/project-index.yaml`。移し替えの前は `{フォルダ}/.mindstella/dev-docs.yaml`。
       project-index の API は呼ばない。
-      グローバルの設定のファイルの場所は、project-index と同じく環境変数 `PROJECT_INDEX_CONFIG`、
+      グローバルの設定のファイルの場所は、project-index と同じく環境変数 `PROJECT_INDEX_CONFIG`。
       無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。
       project-index の『設定: 索引のサーバー』（CFG-1）の端末の設定の場所と同じ規則
   - item: 参照できないとき
     constraint: |-
-      グローバルの設定のファイルが無い・YAML として読めない・`id` の行が無いときは、`settings` の警告を付け、
-      `status`・`title`・`closed`・未読の 2 つの数・`updated` を `None` にする。
+      グローバルの設定のファイルが無い・YAML として読めない・`id` の行が無いときは、`settings` の警告を付ける。
+      このとき、`status`・`title`・`closed`・未読の 2 つの数・`updated` を `None` にする。
       記録のフォルダ（`.mindstella/config.yaml`）が無いときは、`records` の警告を付け、`title`・未読の 2 つの数・`updated` を `None` にする。
       記録の設定（`config.yaml`）が読めないときは、`records` の警告（`detail` に理由）を付け、`title` を `None` にする。
       スレッド（`threads.yaml`）・変更履歴（`history.yaml`）が読めないときは、`records` の警告（`detail` に理由）を付け、未読の 2 つの数・`updated` を `None` にする。
@@ -127,8 +130,7 @@ constraints:
       `Host` の確かめは `/mcp` の確かめに任せる
   - item: 公開していないもの
     constraint: |-
-      `unseen_ai_posts`・`updated` は、`published: false` の書き込みと、
-      `published: false` のスレッドの書き込みを数えない（データ『スレッド』（`threads.yaml`））。
+      `unseen_ai_posts`・`updated` は、`published: false` の書き込みと、`published: false` のスレッドの書き込みを数えない（データ『スレッド』（`threads.yaml`））。
       `awaiting_user_posts` は利用者の書き込みを数えるため、公開を問わない
 flows:
   - name: 正常系

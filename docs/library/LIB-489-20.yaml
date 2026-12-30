@@ -50,11 +50,11 @@ verification:
   state: 済
   date: '2026-11-21'
   detail: |-
-    1.7.0 で、`MCPServer.custom_route` に載せた `GET /_admin/status` の入口が返す `JSONResponse` が、
-    `streamable_http_app` の同じアプリから `server_status` と同じ JSON で返った。
-    1.10.0 で、クラスのインスタンスの `__call__`（束縛したメソッド）を `Route` に渡すと要求を受けて応答を返す関数として扱われ、`/w/{workspace}/` は `rest` が空文字、
-    `/w/{workspace}` は `rest` が無い、`/files/%2E%2E/a` は `rest` が `files/../a` で届いた。
-    `run_in_threadpool` の処理は AnyIO のワーカーのスレッドで動き、`iterate_in_threadpool` のイテレーターを渡した `StreamingResponse` が全ての片を返し、
+    1.7.0 で、`MCPServer.custom_route` に載せた `GET /_admin/status` の入口が返す `JSONResponse` を確認した。
+    `streamable_http_app` の同じアプリから、`server_status` と同じ JSON で返った。
+    1.10.0 で、クラスのインスタンスの `__call__`（束縛したメソッド）を `Route` に渡すと要求を受けて応答を返す関数として扱われる。
+    `/w/{workspace}/` は `rest` が空文字、`/w/{workspace}` は `rest` が無い、`/files/%2E%2E/a` は `rest` が `files/../a` で届いた。
+    `run_in_threadpool` の処理は AnyIO のワーカーのスレッドで動き、`iterate_in_threadpool` のイテレーターを渡した `StreamingResponse` が全ての片を返す。
     `Content-Length` の無い本文を `request.stream()` で数え切れた
 license: BSD-3-Clause（商用利用可）
 official_url: https://www.starlette.io/

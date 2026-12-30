@@ -185,8 +185,13 @@ status_codes:
     condition: 保ったか、削除した
   - code: '400'
     condition: |-
-      本文が JSON のオブジェクトでない・`body` が無いか 10000 文字を超える・`loc` だけで `target` が無い・`thread` を `target` か `loc` と一緒に渡した・
-      リクエストの本文が 128KiB を超える。
+      次のどれか。
+      - 本文が JSON のオブジェクトでない
+      - `body` が無いか 10000 文字を超える
+      - `loc` だけで `target` が無い
+      - `thread` を `target` か `loc` と一緒に渡した
+      - リクエストの本文が 128KiB を超える。
+
       何も書かない
   - code: '403'
     condition: |-

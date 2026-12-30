@@ -263,8 +263,8 @@ lead: 検討事項の案のうち、指定した記号の案だけを採用に�
 idempotent: true
 side_effects: |-
   `decisions.yaml` のその検討事項の `options[].adopted`・`status` と、`history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）を書き換える。
-  採用か状態が変わったときは、`history.yaml` の `history` に 1 回分を積み、
-  `changes.yaml` の `last_seq` と `pending.changed` を書き換える（『変更の検知』と同じ積み方）。
+  採用か状態が変わったときは、`history.yaml` の `history` に 1 回分を積む。
+  `changes.yaml` の `last_seq` と `pending.changed` も書き換える（『変更の検知』と同じ積み方）。
   利用者の選択（`user_choice`）を持つときは削除する。回答（`answer`）・推奨のマーカー（`options[].recommended`）は変えない
 request:
   - name: workspace
@@ -348,8 +348,14 @@ exceptions:
       ツールのエラー（`エラー: 引数の誤り: items: {理由}`）。何も書き込まない
 error_format: |-
   ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。
-  合わない箇所に前のバージョンの形式（資料の `done`・`config.yaml` の `summary` が無い・`config.yaml` の `field`・`config.yaml` の `tags`・
-  切り替える検討事項以外の案と状態の合わない検討事項・文字列のタグ）があるときは、最後に `ヒント: 前の版の形式の記録は /mindstella:upgrade で今の形式に移せます` の 1 行を続ける。
+  合わない箇所に前のバージョンの形式があるときは、最後にヒントの 1 行を続ける。
+  ヒントは `ヒント: 前の版の形式の記録は /mindstella:upgrade で今の形式に移せます`。
+  前のバージョンの形式は、次のどれか。
+  - 資料の `done`
+  - `config.yaml` の `summary` が無い
+  - `config.yaml` の `field`・`tags`
+  - 切り替える検討事項以外の案と状態の合わない検討事項
+  - 文字列のタグ
 constraints:
   - item: 変更の検知との分担
     constraint: 書き込んだ後に、変更の検知（『変更の検知』）の前回の中身をこのツールが書いた中身で置き換え、変更の検知に二重に記録させない
@@ -364,7 +370,7 @@ constraints:
   - item: 変更履歴
     constraint: |-
       『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ（`by` は `ai`）。
-      積んだとき `changes.yaml` の `pending.changed` に ID を追加し、
+      積んだとき `changes.yaml` の `pending.changed` に ID を追加する。
       `pending.by` が `external` なら先に外部の変更のまとまりにする（『変更の検知』の「まだまとめていない変更の書き込み元」）。
       `before` は値が変わったキー（`options` は切り替える前の案の並びの全体、`status` は切り替える前の状態）。既にその案が採用で決定済みのときは積まない。複数件を指定したときは、件ごとに 1 回分を積む
   - item: 採用と状態

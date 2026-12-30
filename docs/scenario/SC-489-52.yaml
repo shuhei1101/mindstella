@@ -352,7 +352,7 @@ scenarios:
     expected:
       - Mock の claude-balancer がアカウント A を利用上限に達したと記録している。MindStella が `report-limit` を呼んでいない
       - |-
-        2 回目の `exec` で起動した Claude Code が、`--resume` に 1 回目の Claude Code の `session_id` を受け、
+        2 回目の `exec` で起動した Claude Code が、`--resume` に 1 回目の Claude Code の `session_id` を受ける。
         `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
       - 『MindStella のセッションの一覧』が、1 回目と同じ MindStella のセッションの ID を `running` で返し、アカウントが B である
       - Webhook の Mock が、止まった理由「利用上限」の通知を 1 件受けている
@@ -434,14 +434,14 @@ success_guarantee: |-
   ワークスペースの YAML はどの時点でもスキーマに合い、サーバーが配るプレビューは最後の編集を表示している。ワークスペースの直下には記録のフォルダ `.mindstella/` と `README.md` だけがある。
   アカウントが利用上限に達しても、利用者が何もしなくても、別のアカウントで同じ会話の続きから進む。
 minimal_guarantee: |-
-  途中で MindStella のセッションを止めても、それまでに記録した項目と会話ログ、取り込み待ちのスレッドはワークスペースに残り、次に起動のコマンドで MindStella のセッションを作ると、
-  起動と再開のエージェントフローで続きから再開できる。
+  途中で MindStella のセッションを止めても、それまでに記録した項目と会話ログ、取り込み待ちのスレッドはワークスペースに残る。
+  次に起動のコマンドで MindStella のセッションを作ると、起動と再開のエージェントフローで続きから再開できる。
   自動の再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した理由が『MindStella のセッションの一覧』で分かる。
 frequency: 1 つの話し合いにつき、起動 1 回と、数回〜数十回のコメントの送信と取り込み
 priority: 高
 notes:
   E2E の範囲: |-
-    E2E はモデルを呼ばず、起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、
+    E2E はモデルを呼ばず、起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぐ。
     ワークスペースは `create_workspace` で作り、エージェントフローの工程が連ねるツールの呼び出しの並びを再生してワークスペースの状態を確かめる。
     SessionStart のフックの注入は、フックのスクリプトを MindStella のセッションの環境変数で呼んで出力を確かめる。利用者のコメントから何を記録するかというモデルの判断は確かめない。
     起動のコマンドそのもの（依存の確認・常駐サーバーの起動・MindStella の API でのワークスペースと MindStella のセッションの作成・tmux）は、単一ユースケース『端末から起動する』で確かめる

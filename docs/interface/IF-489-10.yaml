@@ -327,8 +327,8 @@ flows:
     expected:
       - '1 回目の結果で、TH-1 が `status: closed`・`kept: false`、TH-2 が `status: open`・`changed: true`・`kept: true`・`published: false` である'
       - |-
-        TH-2 の `keep` が `author: ai`・理由・日時・`last_post`（最後の書き込みの ID）・`published: false` を持ち、`status` が `open` で、
-        `events` が呼ぶ前と同じである
+        TH-2 の `keep` が `author: ai`・理由・日時・`last_post`（最後の書き込みの ID）・`published: false` を持つ。
+        `status` が `open` で、`events` が呼ぶ前と同じである
       - 2 回目の結果の `changed` が偽で、`threads.yaml` の中身が 1 回目の後と同じである
     test: test_normal_when_kept
   - name: 異常系（残せない・ThreadKeepRejectedError・ArgumentError）
@@ -557,11 +557,17 @@ exceptions:
       `items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。`reason` の誤りは件ごとのエラー（`引数の誤り: reason: {理由}`）で、その件は何も書き換えない
   - name: ThreadCloseRejectedError
     condition: |-
-      `status` が `closed` で、取り込んでいない利用者の書き込み（`author: user` で `taken` が無い）か、
-      利用者が未読の AI の書き込み（`author: ai` で `seen` が偽）がある（`take` が真のときは、取り込み済みにした後の値で決める）。
+      `status` が `closed` で、次のどちらかの書き込みがある。
+      - 取り込んでいない利用者の書き込み（`author: user` で `taken` が無い）
+      - 利用者が未読の AI の書き込み（`author: ai` で `seen` が偽）
+
+      `take` が真のときは、取り込み済みにした後の値で決める。
       件ごとのエラー。その件は `take` も含めて何も書き換えない。
-      `error` に当たった条件ごとの行（取り込み待ちのうち AI が既読のものは、書き込みの ID と `take: true` を指定する案内。AI が未読のものは、書き込みの ID と `thread` で読み込む案内。利用者の未読は、
-      書き込みの ID と利用者が読むまで開いたまま待つ案内）。
+      `error` に当たった条件ごとの行。
+      - 取り込み待ちのうち AI が既読のもの: 書き込みの ID と `take: true` を指定する案内
+      - 取り込み待ちのうち AI が未読のもの: 書き込みの ID と `thread` で読み込む案内
+      - 利用者の未読: 書き込みの ID と、利用者が読むまで開いたまま待つ案内
+
       既にクローズのスレッドは確かめず `changed: false` を返す
   - name: ThreadKeepRejectedError
     condition: |-
@@ -605,8 +611,9 @@ constraints:
       既にその状態かは、公開していない記録を含めた `status` で決める
   - item: 残す指定
     constraint: |-
-      `status` が `keep` のとき、状態をオープンのまま変えず、`events` に記録を追加せずに、
-      `keep`（`author: ai`・理由・日時・最後の書き込みの ID・`published: false`）を書く（データ『スレッド』（`threads.yaml`） の `keep`）。
+      `status` が `keep` のとき、状態をオープンのまま変えず、`events` に記録を追加せずに、`keep` を書く。
+      `keep` は、`author: ai`・理由・日時・最後の書き込みの ID・`published: false`。
+      形式は、データ『スレッド』（`threads.yaml`）の `keep` が持つ。
       既に同じ理由の AI の有効な残す指定があれば書かず `changed: false` を返却する。利用者の指定か、違う理由の指定があれば、全てのキーを置き換える。利用者が未読の AI の書き込みがあっても残せる。次の書き込みで無効になる。
       `status` が `open` の件は、オープンのスレッドの残す指定を変えない
   - item: 複数件の指定

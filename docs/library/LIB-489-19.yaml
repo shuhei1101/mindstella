@@ -22,8 +22,8 @@ catalogs:
         kind: 設定
         purpose: 検査する規則と、除外する規則を決める設定
         description: |-
-          リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN`・`PGH003`・`FBT` を含む）を選び、`ignore` で外す規則を、
-          `per-file-ignores` でファイルごとに許す規則を決める。
+          リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN`・`PGH003`・`FBT` を含む）を選ぶ。
+          `ignore` で外す規則を、`per-file-ignores` でファイルごとに許す規則を決める。
           `ANN`・`FBT` の違反はファイルごとに許可しない。formatter は使用しない
       - name: src
         kind: 設定
@@ -51,8 +51,10 @@ catalogs:
         kind: 設定
         purpose: '`[tool.ruff.lint.flake8-tidy-imports.banned-api]` で、`TID251` が違反にする API を指定する'
         description: |-
-          対象は `asyncio.gather`（`asyncio.TaskGroup` を使用する）・`asyncio.wait_for`（`asyncio.timeout` を使用する）・
-          `starlette.middleware.base.BaseHTTPMiddleware`（ASGI のミドルウェアにする）の 3 つ。
+          対象は次の 3 つ。
+          - `asyncio.gather`: `asyncio.TaskGroup` を使用する
+          - `asyncio.wait_for`: `asyncio.timeout` を使用する
+          - `starlette.middleware.base.BaseHTTPMiddleware`: ASGI のミドルウェアにする
 
           標準テンプレートの `fastapi.HTTPException` と `os.environ` は対象にしない。FastAPI を使用せず、環境変数を集約する Settings のクラスも持たないため。
       - name: per-file-ignores
@@ -95,12 +97,14 @@ verification:
   date: '2026-12-25'
   detail: |-
     Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を流した。
-    `ruff.toml` の規則で検査し、develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して終了コード 1 で終わること、
-    違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと終了コード 0 で終わることを確かめた。
-    2026-12-12 に Python 3.14.3 の仮想環境で `5949c369` の `plugins tests` に `--select ANN` を当て、
-    違反 428 件（ANN401 346・ANN001 81・ANN201 1）が 96 ファイルに出て終了コード 1 で終わることを確認した。
-    2026-12-25 に `98dd4358` の `plugins tests tools` へ、標準テンプレートの規則を指定して実行し、405 ファイル 3,214 件の違反が出ることと、
-    `preview` が無効の場合は `PLC2701`・`PLW1514` が検査されないことを確認した
+    `ruff.toml` の規則で検査し、次のことを確かめた。
+    - develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して、終了コード 1 で終わる
+    - 違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと、終了コード 0 で終わる
+
+    2026-12-12 に Python 3.14.3 の仮想環境で、`5949c369` の `plugins tests` に `--select ANN` を当てた。
+    違反 428 件（ANN401 346・ANN001 81・ANN201 1）が 96 ファイルに出て、終了コード 1 で終わることを確認した。
+    2026-12-25 に `98dd4358` の `plugins tests tools` へ、標準テンプレートの規則を指定して実行する。
+    405 ファイル 3,214 件の違反が出ることと、`preview` が無効の場合は `PLC2701`・`PLW1514` が検査されないことを確認した
 install: |-
   ```bash
   pip install -r requirements-dev.txt

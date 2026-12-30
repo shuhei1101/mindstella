@@ -10,8 +10,10 @@ stakeholders:
   - name: 反映作業・検証のスクリプト
     interest: 一時の状態のフォルダで常駐サーバーを起動しても、本物のワークスペースの配信・README・project-index の配信元の行を変えず、本番のゲートウェイに登録しない。スクリプトが途中で止まっても、一時の常駐サーバーが残らない
 trigger: |-
-  常駐サーバーが起動する（SessionStart のフック・起動のコマンドが systemd --user のユニットを起動する・再起動する、systemd --user が落ちた常駐サーバーを再起動する、
-  反映作業・検証のスクリプトが一時の状態のフォルダで起動する）
+  常駐サーバーが、次のどれかで起動する。
+  - SessionStart のフック・起動のコマンドが、systemd --user のユニットを起動する・再起動する
+  - systemd --user が、落ちた常駐サーバーを再起動する
+  - 反映作業・検証のスクリプトが、一時の状態のフォルダで起動する
 preconditions:
   - プラグイン mindstella がインストールされている
 success_guarantee: |-
@@ -21,8 +23,13 @@ success_guarantee: |-
   待ち受けを始めた後に、配信元 `mindstella-agent-flows` の行は今のプラグインのエージェントフローの配信の設定を指す。
   project-index が起動時に応答しなくても、ID の一覧の再作成・状態の照合・ワークスペースの移し替えと配り始めは待たずに行い、配信の開始のフックをワークスペースごとに 1 回呼ぶ。
   project-index への書き込み（エージェントフローの配信元の行など）は、応答した後に行う。
-  隔てた起動（`MINDSTELLA_ISOLATED`）では、ID の一覧の再作成・ID の一覧のワークスペースの移し替え・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、
-  本物のワークスペースの配信・README と project-index の配信元の行を変えず、配信の開始・終了のフックを呼ばない。
+  隔てた起動（`MINDSTELLA_ISOLATED`）では、次の処理を行わない。
+  - ID の一覧の再作成
+  - ID の一覧のワークスペースの移し替え・配り始め
+  - エージェントフローの配信元の確認
+  - 配信の開始・終了のフックの呼び出し
+
+  本物のワークスペースの配信・README と project-index の配信元の行を変えない。
   起動したスクリプトのプロセスが止まった（強制終了を含む）後は、常駐サーバーも止まり、残らない。
 minimal_guarantee: |-
   照合・ID の一覧の再作成・ワークスペースの移し替え・エージェントフローの配信元の確認のどれかに失敗しても、常駐サーバーは待ち受けを始め、失敗を常駐サーバーのログに記録する。ID の一覧があるときは書き換えない。
@@ -121,7 +128,8 @@ scenarios:
       - name: 常駐サーバー
         description: 正常シナリオと同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: project-index
-        description: 正常シナリオと同じ。ただし `mindstella-agent-flows` の行は、更新前のプラグインの配信の設定を指す
+        description: 正常シナリオと同じ。ただし `mindstella-agent-flows` の行のみ変更する
+        notes: 行の `config` は、更新の前のプラグインのフォルダの `agent-flows/dev-docs.yaml` を指す
       - name: 状態
         description: ID の一覧に A がある
     flow: |-

@@ -10,8 +10,9 @@ verification:
     2026-11-18 に mindstella の端末から、利用者が用意した Webhook の設定のファイルの URL へ `wait=true` で送信して確認した。
     `User-Agent` を `DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)` にすると `200`（0.39 秒）。
     標準ライブラリの既定の `User-Agent`（`Python-urllib/3.12`）では `403` が返り、投稿されない。
-    `allowed_mentions` は、実際のチャンネルへメンションを含む投稿が必要になるため確認しておらず、
-    公式資料（https://docs.discord.com/developers/resources/message#allowed-mentions-object 。2026-12-30 に参照）の記載を前提にする
+    `allowed_mentions` は確認しておらず、公式資料の記載を前提にする。
+    確認には、実際のチャンネルへメンションを含む投稿が必要になるため。
+    公式資料（2026-12-30 に参照）: https://docs.discord.com/developers/resources/message#allowed-mentions-object
 version:
   api_version: API v10（URL にバージョンを書かない。サーバー側の既定）
   checked_on: '2026-11-18'

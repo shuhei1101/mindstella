@@ -88,7 +88,7 @@ accessibility:
   rules:
     - 「プリセットとして保存」を押せないときは `disabled` にせず `aria-disabled="true"` にし、フォーカスできるまま押せない理由を `aria-describedby` で結ぶ
     - |-
-      名前の入力欄に「プリセットの名前」の `label` を付け、後ろの必須のマーカー `*` は読み上げから除外して `aria-required="true"` で必須を伝え、
+      名前の入力欄に「プリセットの名前」の `label` を付け、後ろの必須のマーカー `*` は読み上げから除外して `aria-required="true"` で必須を伝える。
       エラーがある間は `aria-invalid="true"` と `aria-describedby` でエラーの文を結ぶ
     - 保存中は「保存」のボタンを `aria-disabled="true"` と「保存中…」の文字にし、もう一度押しても送信しない
 refs:

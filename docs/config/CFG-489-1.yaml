@@ -68,8 +68,9 @@ settings:
     description: MindStella のセッションを起動するアカウントの、Claude Code の設定のフォルダ
     missing: |-
       あれば起動スクリプトが tmux のセッションへ `new-session -e` で渡し、`claude plugin list --json` もそのフォルダで引く。
-      起動のコマンドは、この値を『MindStella のセッションの作成』の `claude_config_dir` に渡す（claude-balancer がある端末では `exec --account` でそのアカウントを借り、
-      無い端末では MindStella のセッションの `CLAUDE_CONFIG_DIR` になる）。
+      起動のコマンドは、この値を『MindStella のセッションの作成』の `claude_config_dir` に渡す。
+      claude-balancer がある端末では、`exec --account` でそのアカウントを借りる。
+      無い端末では、MindStella のセッションの `CLAUDE_CONFIG_DIR` になる。
       指定が無い場合: Claude Code の既定の設定のフォルダ
     env_var: CLAUDE_CONFIG_DIR
     reload: restart
@@ -115,8 +116,13 @@ settings:
     description: ワークスペースの画面を常駐サーバーのポートで配り始めた直後に、ワークスペースごとに呼ぶコマンド
     missing: |-
       呼ばない。
-      末尾に常駐サーバーのポート・ワークスペースの名前（フォルダの名前）・そのワークスペースの画面のパスを引数で追加して呼ぶ（例 `pub add` なら `pub add 8784 家計簿 {画面のパス}`。
-      画面のパスの構造は『プレビューの配信』）。
+      末尾に、次の引数を追加して呼ぶ。
+      - 常駐サーバーのポート
+      - ワークスペースの名前（フォルダの名前）
+      - そのワークスペースの画面のパス
+
+      例えば `pub add` なら `pub add 8784 家計簿 {画面のパス}`。
+      画面のパスの構造は『プレビューの配信』が持つ。
       外の入口へワークスペースの画面を登録するのに使用する。常駐サーバーを起動した環境から読む。
       指定が無い場合: 何も呼ばない
     env_var: MINDSTELLA_PREVIEW_START_HOOK
@@ -194,7 +200,10 @@ settings:
     env_var: MINDSTELLA_TRANSCRIBER
     reload: restart
     allowed: '`voice-paste`（違えば常駐サーバーが起動時に InvalidTranscriberError で終わる）'
-    reason: 配信の処理を文字起こしのサービスに直接依存させず、別のサービスへ切り替えられるようにするため（PR #476 の確認ログ）。端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には置かない
+    reason: |-
+      配信の処理を文字起こしのサービスに直接依存させず、別のサービスへ切り替えられるようにするため（PR #476 の確認ログ）。
+      端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には置かない
+     #476 の確認ログ）。端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には置かない
     status: planned
     visibility: user
     refs:
@@ -430,7 +439,8 @@ settings:
     description: 常駐サーバーが、使用中のアカウントの利用枠を確かめるのに `GET /accounts` を呼ぶ claude-balancer の常駐の待ち受け先
     missing: |-
       `http://127.0.0.1:8770` へつなぐ。ペインには `CLAUDE_BALANCER_URL` を渡さない。
-      常駐サーバーが起動時に読み、MindStella のセッションを起動するときに `respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に渡して、
+      常駐サーバーが起動時に読む。
+      MindStella のセッションを起動するときに、`respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に渡す。
       ペインの中の `claude-balancer exec` も同じ値を使う。
       キーが無いときは渡さない
     reload: restart
@@ -594,8 +604,9 @@ settings:
     description: ワークスペースルールの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス
     missing: |-
       リンクを配置・変更しない（既にあるリンクは残す）。
-      指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` を、
-      作業ツリーの `plugins/mindstella/content/workspace-rules.md` を指すシンボリックリンクとして配置する
+      指定があると、ワークスペースの直下の `CLAUDE.md` をシンボリックリンクとして配置する。
+      リンクは、作業ツリーの `plugins/mindstella/content/workspace-rules.md` を指す。
+      配置は、ワークスペースの作成と MindStella のセッションの起動の直前に行う
     reload: restart
     allowed: '`/` か `~/` で始まるパス。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、リンクを配置する時点で確認する'
     reason: 原本を直コミットで修正するブランチを取り出した作業ツリーを直接指定すると、修正がすぐに反映され、worktree の配置に依存しない。端末ごとに変わる値のため、ホームの設定に配置する
@@ -1451,8 +1462,8 @@ files:
     manages: |-
       全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）。
       `XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。
-      SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。ワークスペースのセッションプロンプト（データ『ワークスペースのセッションプロンプト』（`session-prompts.md`））の前に、
-      空行を 1 行挟んで結合する。
+      SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。
+      ワークスペースのセッションプロンプト（データ『ワークスペースのセッションプロンプト』（`session-prompts.md`））の前に、空行を 1 行挟んで結合する。
       ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）
   - file: ~/.config/mindstella/turn-prompts.md
     manages: |-
@@ -1481,9 +1492,14 @@ notes:
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
     | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
-    結合テスト用の 6 件の環境変数（`MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・
-    `MINDSTELLA_RESPONSE_START_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT`）は、
-    ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。
+    結合テスト用の次の 6 件の環境変数は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。
+    - `MINDSTELLA_SESSION_READY_TIMEOUT`
+    - `MINDSTELLA_STOP_WAIT_TIMEOUT`
+    - `MINDSTELLA_MCP_RECONNECT_TIMEOUT`
+    - `MINDSTELLA_RESPONSE_START_TIMEOUT`
+    - `MINDSTELLA_INPUT_STALL_TIMEOUT`
+    - `MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT`
+
     `MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
   待ちの上限の配置先: |-
     利用者が変更する値は、ホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。

@@ -209,8 +209,15 @@ status_codes:
     condition: 書き換えた
   - code: '400'
     condition: |-
-      本文が JSON のオブジェクトでない・`body` も `loc` も `choice` も無い・`body` が空白だけか 10000 文字を超える・案の選択でないコメントに `choice` を渡した・
-      案の選択のコメントに `body` を渡した・`body: null` を渡した・`loc` が `null` 以外。
+      次のどれか。
+      - 本文が JSON のオブジェクトでない
+      - `body` も `loc` も `choice` も無い
+      - `body` が空白だけか 10000 文字を超える
+      - 案の選択でないコメントに `choice` を渡した
+      - 案の選択のコメントに `body` を渡した
+      - `body: null` を渡した
+      - `loc` が `null` 以外
+
       何も書かない
   - code: '403'
     condition: |-

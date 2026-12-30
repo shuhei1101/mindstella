@@ -22,8 +22,15 @@ verification:
   state: 済
   date: '2026-10-02'
   detail: |-
-    file:// で開いた HTML から `GET /css2`（Inter 400・500・600・700、JetBrains Mono 400・600、Noto Sans JP 400・500・700、
-    `display=swap`）を link 要素で読み、Chromium で `document.fonts.check` が 3 つの書体とも真を返し、`document.fonts` に 3 つが `loaded` で並ぶことを確かめた
+    file:// で開いた HTML から `GET /css2` を link 要素で読む。
+    Chromium で、次のことを確かめた。
+    - `document.fonts.check` が 3 つの書体とも真を返す
+    - `document.fonts` に 3 つが `loaded` で並ぶ
+
+    指定した書体は次のとおり。`display=swap` を付けた。
+    - Inter 400・500・600・700
+    - JetBrains Mono 400・600
+    - Noto Sans JP 400・500・700
 base_urls:
   - env: 全て
     url: https://fonts.googleapis.com

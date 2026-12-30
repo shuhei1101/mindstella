@@ -64,8 +64,8 @@ scenarios:
   - グローバルの設定のファイルにワークスペースの行があり、状態のフォルダのワークスペースの ID の一覧にある
   - 作成の応答が、今回の追加の MCP・プラグインの指定を記録したことを示している
   - |-
-    Mock の claude-balancer が `exec` を受け、Mock のセッションが追加の MCP・プラグイン・MindStella のセッションを見分ける環境変数・進め方の文書の場所の環境変数を指定され、
-    ワークスペースの配下を cwd にして起動している
+    Mock の claude-balancer が `exec` を受ける。
+    Mock のセッションが追加の MCP・プラグイン・MindStella のセッションを見分ける環境変数・進め方の文書の場所の環境変数を指定され、ワークスペースの配下を cwd にして起動している
   - SessionStart のフックの注入に、進め方の文書の場所が入っている
   - 状態に MindStella のセッションの ID・Claude Code の `session_id`・tmux のペインが登録されている
   - 外部のアプリが、SessionStart のフックが状態に登録した後に、MindStella のセッションの ID と画面の URL を受け取っている
@@ -233,8 +233,11 @@ scenarios:
   - Mock のセッションが claude-balancer を通さずに起動し、外部のアプリが MindStella のセッションの ID と画面の URL を受け取っている
   - 外部のアプリが受け取った起動したアカウントが、既定の設定のフォルダ `~/.claude` を絶対パスにした値である
   - |-
-    `HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、
-    `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` が `true` であり、
+    `HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、次の 3 つのキーが `true` である。
+    - `hasTrustDialogAccepted`
+    - `hasClaudeMdExternalIncludesApproved`
+    - `hasClaudeMdExternalIncludesWarningShown`
+
     その行の `allowedTools`、ほかのフォルダの行、最上位のキーは呼ぶ前と同じである
 - name: 異常シナリオ（MindStella のセッションが既にある）
   setup:
@@ -1082,8 +1085,11 @@ notes:
     - E2E の範囲: MindStella のセッションのエージェントと claude-balancer は Mock にし、起動と再開のエージェントフローの中身は確かめない
   起動したアカウント: |-
     起動したアカウントは、MindStella のセッションの Claude Code が使用する設定のフォルダの絶対パス。
-    `CLAUDE_CONFIG_DIR` が無いまま起動したとき（claude-balancer が既定のアカウントを貸したときと、claude-balancer が無い端末で指定が無いとき）は、
-    既定の設定のフォルダ `~/.claude` を絶対パスにした値にする。
+    `CLAUDE_CONFIG_DIR` が無いまま起動したときは、既定の設定のフォルダ `~/.claude` を絶対パスにした値にする。
+    該当するのは次のどちらか。
+    - claude-balancer が既定のアカウントを貸したとき
+    - claude-balancer が無い端末で、指定が無いとき
+
     claude-balancer の `exec --account` は設定のフォルダのパスを受けるため、この値をそのまま次の指定に使用できる
   書き込み先: |-
     起動するアカウントの `.claude.json`。`CLAUDE_CONFIG_DIR` を付けて起動するときは `{CLAUDE_CONFIG_DIR}/.claude.json`、付けないときは `~/.claude.json`。

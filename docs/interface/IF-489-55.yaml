@@ -170,7 +170,7 @@ flows:
         description: '`links` と `history_limit` を持たないワークスペース'
       - name: settings
         description: '`links` を 1 件、`history_limit` を 3 にする'
-        notes: '`links` にタイトルが「仕様」の URL を 1 件、`history_limit` に 3 を指定する'
+        notes: '`links` は `title: 仕様`・`url: https://example.com/spec` の 1 件、`history_limit` は 3'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -379,7 +379,7 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`compact_docs` に、空の文字列 1 件を指定する場合と、`docs/M1.md` を 2 件指定する場合'
+        notes: '`settings` は `{"compact_docs": [""]}` と、`docs/M1.md` を 2 件並べた値の 2 通り'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -587,11 +587,13 @@ request:
     location: argument
     description: 置き換える設定のキーと値。渡したキーだけを値ごと置き換え（配列・オブジェクトも丸ごと）、値が `null` のキーは削除する。渡さないキーはそのまま
     constraints: |-
-      キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・
-      `feedback_check` だけ。
-      `mdmark` は `version`（`latest` か `v0.16.0` より後のタグ。
-      制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、
-      渡したキーだけを置き換えて渡さなかったキーを残す。
+      キーは次のものだけ。
+      `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・`feedback_check`
+      `mdmark` は次のキーを受け、渡したキーだけを置き換えて、渡さなかったキーを残す。
+      - `version`: `latest` か `v0.16.0` より後のタグ。制約「受け付ける mdmark のタグ」
+      - `map`: `kinds`・`lines`
+      - `media`: 任意の `max-height`。`1%` 〜 `100%` の整数の %
+
       `media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。
       `map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。
       `null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs`・`feedback_check` だけ。
@@ -643,8 +645,10 @@ constraints:
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き換えられるキー
     constraint: |-
-      `settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・
-      `feedback_check`）。
+      `settings` の制約に並べた次のキー。
+      - `summary`・`description`・`links`・`history_limit`・`display`
+      - `transcription`・`mdmark`・`compact_docs`・`feedback_check`
+
       `compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。
       `feedback_check`（指摘の登録漏れの確認）は、必須の `enabled`（真偽値）のみを持つオブジェクトを丸ごと置き換え、`null` で削除すると無効になる。
       `display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。
@@ -652,11 +656,11 @@ constraints:
   - item: 検証の範囲
     constraint: |-
       書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。
-      その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `8ba79ec4`（`v0.17.1`）の時点）
-      を複製したもので、通信せずに検証する。
+      その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義を複製したもの。
+      複製したのは mdmark の commit `8ba79ec4`（`v0.17.1`）の時点。通信せずに検証する。
       mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。
-      `mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、
-      書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。
+      `mdmark.media` は任意の `max-height` のみを持つ。`{}` も受け付ける。ほかのキーは受け付けない。
+      書式は、mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする。
       参照先の ID があるかは確かめない（点検が持つ）
   - item: YAML の記載方法
     constraint: '`safe_dump(allow_unicode=True, sort_keys=False)`。コメントは残らない。キーの並びは今の `config.yaml` の並びを保ち、新しいキーは末尾に追加する'
@@ -667,8 +671,9 @@ constraints:
   - item: 受け付ける mdmark のタグ
     constraint: |-
       `mdmark.version` のタグは、`v` を落とした 3 つの整数を左から比べて `v0.16.0` より後のもののみを受け付ける。
-      `v0.16.0` 以前のタグは、プラグインの設定のスキーマと突き合わせた後に SchemaMismatchError（
-      `config.yaml: mdmark.version: {指定した値} は受け付けません。v0.16.0 より後のタグか latest を指定してください` の行）にし、何も記載しない。
+      `v0.16.0` 以前のタグは、プラグインの設定のスキーマと突き合わせた後に SchemaMismatchError にし、何も記載しない。
+      エラーは次の行を持つ。
+      `config.yaml: mdmark.version: {指定した値} は受け付けません。v0.16.0 より後のタグか latest を指定してください`
       画面は `mount` を 1 つのオブジェクトの引数で呼び、ボードを `<mdmark-view>` の `fill` で要素の高さに収める。`v0.15.0` 以前の配布物は `mount` の引数を受けず本文を描けない。
       `v0.16.0` の配布物は `fill` を持たず、ボードを最後のカードまでスクロールできない。
       設定済みのタグは『記録の形式の移行』の v0.14.0 の手順が、`v0.15.0` 以前を `latest`、`v0.16.0` を `v0.17.0` へ書き換える

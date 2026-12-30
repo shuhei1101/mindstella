@@ -67,4 +67,4 @@ notes:
   状態の補足: |-
     | 対象 | 内容 |
     | --- | --- |
-    | `Focused` | {'見せ方': '`play` で Tab で移って Enter を押す'} |
+    | `Focused` | `play` で Tab で移って Enter を押す |

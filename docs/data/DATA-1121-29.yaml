@@ -19,6 +19,7 @@ fields:
 lifecycle:
   - key: （全体）
     growth: 1 件（ID はワークスペースの数）
+    deletion: 『ワークスペースの削除』で、`ids` の行を削除する。クローズでは残す（D-322）
 refs:
   - to: DATA-1121-30
     type: references

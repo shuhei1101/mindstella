@@ -3,7 +3,7 @@ title: "セッションの値の注入"
 entry:
   kind: trigger
   value: |-
-    Claude Code の `PreToolUse` のフック（mindstella のツールを呼ぶたび）が、
+    Claude Code の `PreToolUse` のフック。mindstella のツールを呼ぶたびに動く。
     プラグインの `hooks/hooks.json` から `python3 {プラグインのフォルダ}/skills/mindmap/scripts/inject_session.py` を呼ぶ
 flows:
   - name: 正常系
@@ -35,8 +35,8 @@ flows:
       - '`hookSpecificOutput.updatedInput.workspace` が `talk` のまま'
       - '`updatedInput.session` の `cwd`・`tmux`・`tmux_pane`・`claude_config_dir` が、入力の `cwd` と渡した環境変数の値'
       - |-
-        `updatedInput.session.claude_pid` が `claude` の名前のプロセスの PID で、
-        `claude_started_at` がそのプロセスの `/proc/{PID}/stat` の 22 番目の欄 `starttime`
+        `updatedInput.session.claude_pid` が、`claude` の名前のプロセスの PID。
+        `claude_started_at` が、そのプロセスの `/proc/{PID}/stat` の 22 番目の欄 `starttime`
       - '`hookSpecificOutput.permissionDecision` が `allow` で、`hookSpecificOutput.permissionDecisionReason` が空でない'
     test: test_normal
   - name: 正常系（tmux の外）
@@ -151,8 +151,8 @@ exceptions:
 constraints:
   - item: 操作の概要
     constraint: |-
-      mindstella のツールを呼ぶたびに、呼んだセッションの作業フォルダ・tmux のペイン・設定のフォルダ・Claude Code のプロセス・Claude Code の `session_id` を、
-      ツールの引数 `session` に入れる
+      mindstella のツールを呼ぶたびに、呼んだセッションの値をツールの引数 `session` に入れる。
+      セッションの値: 作業フォルダ・tmux のペイン・設定のフォルダ・Claude Code のプロセス・Claude Code の `session_id`
   - item: 契機
     constraint: プラグインの `hooks/hooks.json` の `PreToolUse`。`matcher` は `mcp__plugin_mindstella_mindstella__.*`
   - item: 起動するコマンド
@@ -164,11 +164,12 @@ constraints:
       Claude Code 2.1 は、フックを `bash` を挟んで起動する。間に別のコマンド（`claude-balancer` など）が挟まっても、名前が `claude` のプロセスで止まる（2026-11-02 に確かめた）
   - item: 起動時刻
     constraint: |-
-      `claude_started_at` は、`/proc/{PID}/stat` があればその 22 番目の欄 `starttime`（OS の起動からの clock ticks）、
-      `/proc` が無い OS（macOS）は空白を 1 つにつめた `ps -o lstart= -p {PID}` の文字列。
+      `claude_started_at` は、`/proc/{PID}/stat` があれば、その 22 番目の欄 `starttime`（OS の起動からの clock ticks）。
+      `/proc` が無い OS（macOS）は、空白を 1 つにつめた `ps -o lstart= -p {PID}` の文字列。
       常駐サーバーも同じ求め方で比べる。
-      `ps -o lstart=` は OS の起動時刻（`/proc/stat` の `btime`）に `starttime` を追加した時刻で、
-      時計の補正で `btime` が動くと同じプロセスでも値が変わる（WSL2 で、約 14 秒ごとに 1 秒ずれるのを確かめた）
+      `ps -o lstart=` は、OS の起動時刻（`/proc/stat` の `btime`）に `starttime` を追加した時刻。
+      時計の補正で `btime` が動くと、同じプロセスでも値が変わる。
+      WSL2 で、約 14 秒ごとに 1 秒ずれるのを確かめた
   - item: tmux の外
     constraint: '`TMUX` か `TMUX_PANE` が空なら、`tmux`・`tmux_pane`・`claude_pid`・`claude_started_at` を入れない'
   - item: 上限

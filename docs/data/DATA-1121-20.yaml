@@ -230,11 +230,17 @@ lifecycle:
 notes:
   補足: |-
     `items:` の配列を持ち、1 要素 = 1 件のスレッド。初めてスレッドを作ったときにサーバーが作り、無ければ 0 件として扱う。
-    書くのはサーバーのまとめて送信（`POST /api/comments/send`）・状態の書き換え（`PATCH /api/threads/{id}`）・利用者の既読（`POST /api/threads/{id}/seen`）・
-    スレッドの MCP のツール・未読へ戻すスクリプトだけで、project-index の配信の対象にしない。
+    書くのは次のものだけで、project-index の配信の対象にしない。
+    - サーバーのまとめて送信（`POST /api/comments/send`）
+    - 状態の書き換え（`PATCH /api/threads/{id}`）
+    - 利用者の既読（`POST /api/threads/{id}/seen`）
+    - スレッドの MCP のツール
+    - 未読へ戻すスクリプト
+
     共通のキー（`common.schema.json`）は持たない。並びは ID の連番の小さい順（立てた順）。
-    前のバージョンの送信（`submissions.yaml`）と送信済みの案の選択の一言（`decisions.yaml` の `user_choice.note`。
-    v0.14.0 の `choice_notes_to_threads`）は移し替えの手順でここへ移す
+    次のものは、移し替えの手順でここへ移す。
+    - 前のバージョンの送信（`submissions.yaml`）
+    - 送信済みの案の選択の一言（`decisions.yaml` の `user_choice.note`。v0.14.0 の `choice_notes_to_threads`）
   キーの補足: |-
     | キー | 内容 |
     | --- | --- |

@@ -7,8 +7,10 @@ lead: 常駐サーバーが、ワークスペースの記録の書き換えを�
 test_file: tests/integration/server/test_change_detection.py
 idempotent: true
 side_effects: |-
-  `history.yaml` の項目の行（`created`・`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`）と、
-  `changes.yaml` の `last_seq`・`pending`・`sets` を書き換える。
+  次の値を書き換える。
+  - `history.yaml` の項目の行の `created`・`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`
+  - `changes.yaml` の `last_seq`・`pending`・`sets`
+
   見るファイル（種類ごとの YAML と本文）は書かない。状態のフォルダの `workspaces/{ID}/snapshot/` に前回の中身を書く。
   `workspaces/{ID}/open_decisions.json` が無ければ作る。
   資料の本文の用語集の表から登録する用語を、project-index の `write_docs` で `terms.yaml` に追加・更新・取り下げする（「用語集の表からの登録」）。
@@ -20,8 +22,8 @@ constraints:
     constraint: MindStella のセッションの応答の途中でない間の変更は、外部の変更のまとまりとして自動で commit する
   - item: 監視するファイル
     constraint: |-
-      `.mindstella/` の種類ごとの 7 つの YAML（`decisions.yaml`・`tasks.yaml`・`research.yaml`・`docs.yaml`・`terms.yaml`・`notes.yaml`・
-      `logs.yaml`）と、ワークスペースの直下の `docs/` の直下の `*.md`・`*.html`
+      `.mindstella/` の種類ごとの 7 つの YAML と、ワークスペースの直下の `docs/` の直下の `*.md`・`*.html`。
+      7 つの YAML は `decisions.yaml`・`tasks.yaml`・`research.yaml`・`docs.yaml`・`terms.yaml`・`notes.yaml`・`logs.yaml`
   - item: 監視する間隔
     constraint: 『書き換えの通知』と同じ書き換えのマーカーを 250ms ごとに再作成する。マーカーが変わったときだけ中身を読んで比べる
     decided_by: NFR-489-1#requirements[画面への反映の時間]
@@ -37,7 +39,7 @@ constraints:
     constraint: |-
       次の順に見分ける。(1) 常駐サーバーが自分で書いた（MindStella の MCP のツール・画面の保存・設定の更新）: 書いた処理が前回の中身を置き換えるため、違いが出ず記録しない。
       (2) Git の操作: 前回の中身を置き換えるだけで記録しない（「Git の操作の見分け方」）。
-      (3) そのワークスペースの MindStella のセッションが応答の途中か、`response.json` の `background_tasks` が 1 件以上で、ペインとプロセスがある: 編集した人を `ai` にし、
+      (3) そのワークスペースの MindStella のセッションが応答の途中か、`response.json` の `background_tasks` が 1 件以上で、ペインとプロセスがある: 編集した人を `ai` にする。
       まだまとめていない変更に入れる。
       (4) それ以外: 編集した人を `external` にし、外部の変更とする
   - item: Git の操作の見分け方
@@ -47,8 +49,12 @@ constraints:
       `git checkout -- {ファイル}` のように HEAD を動かさない書き戻しは、外部の変更として記録する
   - item: ペインとプロセスの確認方法
     constraint: |-
-      状態の `session.json` の `pane` を `tmux display-message -p -t {pane} '#{pane_pid}'` で参照して終了コード 0 で、出力が数字であり、
-      `pid` のプロセスがあって起動時刻が `pid_started_at` と同じとき、ペインとプロセスがあるとする（『セッションの値の注入』の起動時刻の求め方）
+      次の条件を全て満たすとき、ペインとプロセスがあるとする。
+      - 状態の `session.json` の `pane` を `tmux display-message -p -t {pane} '#{pane_pid}'` で参照して、終了コードが 0
+      - 出力が数字である
+      - `pid` のプロセスがあり、起動時刻が `pid_started_at` と同じ
+
+      起動時刻は、『セッションの値の注入』の起動時刻の求め方で求める
   - item: 応答の途中の書き込みの帰属
     constraint: |-
       MindStella のセッションの応答の途中か、バックグラウンドタスクの動作中に、別のセッションが書き込んだ変更も、そのセッションの変更（`ai`）として記録する。
@@ -59,16 +65,20 @@ constraints:
       本文は項目の `body` が指す直下の `docs/` のファイルの中身で比べる
   - item: 追加の記録
     constraint: |-
-      `history.yaml` にその項目の行を作り、`created`・`updated` を見つけた日時、`updated_by` を書いた元、`added_seq`・`seq` を `last_seq` + 1 にし、
+      `history.yaml` にその項目の行を作り、`created`・`updated` を見つけた日時、`updated_by` を書いた元、`added_seq`・`seq` を `last_seq` + 1 にする。
       `pending.added` に ID を追加する。
       変更履歴は積まない
   - item: 変更履歴を追加するとき
     constraint: 変更を見つけたときだけ積む。変わったものが無ければ積まず、`pending` にも追加しない
   - item: 変更履歴の 1 回分
     constraint: |-
-      `seq`（`changes.yaml` の `last_seq` + 1）・`at`（見つけた日時。
-      `updated` と同じ）・`by`（書いた元の `ai` か `external`）・`before`（変わったキー → 前回の中身の値。前に無かったキーは `null`）・`body_diff`（本文が変わったとき。
-      今の本文の行を前回の本文の行へ戻す差分）を、`history.yaml` のその項目の行の `history` の先頭に置き、`updated`・`updated_by` を書き換える。
+      次の値を、`history.yaml` のその項目の行の `history` の先頭に置き、`updated`・`updated_by` を書き換える。
+      - `seq`: `changes.yaml` の `last_seq` + 1
+      - `at`: 見つけた日時。`updated` と同じ
+      - `by`: 書いた元の `ai` か `external`
+      - `before`: 変わったキー → 前回の中身の値。前に無かったキーは `null`
+      - `body_diff`: 本文が変わったとき。今の本文の行を前回の本文の行へ戻す差分
+
       本文の全文は持たない。構造は データ『項目の履歴』（`history.yaml`）
   - item: 保持する回数
     constraint: |-
@@ -101,8 +111,11 @@ constraints:
   - item: ログ
     constraint: |-
       次のときに、常駐サーバーのログ（標準エラー）へ `[change-detection] {ワークスペースの ID} {理由}: {ファイル}` の 1 行を残す。
-      読めないファイルを飛ばしたとき（理由 `unreadable`）・`history.yaml` か `changes.yaml` を書けなかったとき（`write_failed`）・
-      ペインへの貼り付けに失敗したとき（`paste_failed`）。
+      次のどれか。
+      - 読めないファイルを飛ばしたとき（理由 `unreadable`）
+      - `history.yaml` か `changes.yaml` を書けなかったとき（`write_failed`）
+      - ペインへの貼り付けに失敗したとき（`paste_failed`）
+
       同じワークスペースの同じファイルの `unreadable` は、読めるようになるまで 1 回だけ残す
   - item: 読み込めないファイル
     constraint: YAML として読めないか、`items` が配列でない種類の YAML は、その回は比べずに飛ばし、前回の中身を置き換えない（書き込みの途中を読んだときは次の回で読める）
@@ -111,7 +124,7 @@ constraints:
   - item: 重なった ID
     constraint: |-
       比べた後、見るファイルの全ての種類の YAML で同じ `id` を持つ項目が 2 件以上あれば、重なった ID とする。
-      重なった ID の集まりが前回と変わったときだけ、開いている画面へ `event: duplicate_ids`（『書き換えの通知』）で知らせ、
+      重なった ID の集まりが前回と変わったときだけ、開いている画面へ `event: duplicate_ids`（『書き換えの通知』）で知らせる。
       そのワークスペースの MindStella のセッションのペインへ 1 回貼り付ける（『コメントをまとめて送信する』の制約「入力の前の画面の確認」「入力のやり方」「貼り付けのバッファー」と同じ。入力欄が空でない・無い場合は貼り付けない）。
       画面へは、接続ごとに今の集まりも 1 回通知する（『書き換えの通知』の制約「通知を開始する時点」。ペインへは貼り付けない）。重なった項目の記録は通常どおり行う
   - item: 貼り付ける文
@@ -124,18 +137,22 @@ constraints:
     constraint: 読むだけで操作しない（commit・add をしない）。Git 管理外のワークスペースでも同じに動く
   - item: 用語集の表からの登録
     constraint: |-
-      資料（`docs.yaml`）の Markdown の本文（直下の `docs/*.md`）で、
-      mdmark の用語集の表のマーカー `<!-- glossary: {JSON} -->` 〜 `<!-- /glossary -->` で囲んだ範囲の最初の表を、行ごとに用語集の用語へ写す。
+      資料（`docs.yaml`）の Markdown の本文（直下の `docs/*.md`）の用語集の表を、行ごとに用語集の用語へ写す。
+      対象は、mdmark のマーカー `<!-- glossary: {JSON} -->` 〜 `<!-- /glossary -->` で囲んだ範囲の最初の表。
       `alias_row` を持つマーカーと HTML の本文は対象にしない。資料の本文・`docs.yaml`・`terms.yaml` のどれかが変わった回に、全ての資料の用語集の表と用語集を照合する。
       用語集の側の変更でも照合するのは、表が正で、用語集の側の直接の書き換えと、バージョンが合わず書き込めなかった回の分を表の値へ合わせるため
   - item: 用語集の表の指定
     constraint: |-
-      マーカーの JSON の `term.column`（名前）・`meaning.column`（意味）・`aliases.column`（別名。任意）・`avoid.column`（やめた言い方。
-      任意）は mdmark の『データ: 用語集の表』のとおり。
+      マーカーの JSON は、mdmark の『データ: 用語集の表』のとおり、次のキーを持つ。
+      - `term.column`: 名前
+      - `meaning.column`: 意味
+      - `aliases.column`: 別名。任意
+      - `avoid.column`: やめた言い方。任意
+
       MindStella が追加する `tags`（文字列の配列。任意）は、登録する全ての用語に付けるタグ。別名とやめた言い方の列のセルは `、`・`,` で区切る。名前のセルが空の行は写さない。
       mdmark は `tags` を知らないキーとして、描くときに無視し、点検（`mdmark check`）で通知する（mdmark の『ER 図: マーカーの設定の共通の決まり』の「知らないキー」）。
-      記録の使い分けのエージェントフロー（`plugins/mindstella/agent-flows/record.yaml`）の「描いたときの警告が無いことを確認する」は、
-      用語集の表のマーカーの `tags` を知らないキーとする通知を警告に数えない
+      記録の使い分けのエージェントフローの「描いたときの警告が無いことを確認する」は、用語集の表のマーカーの `tags` を知らないキーとする通知を警告に数えない。
+      記録の使い分けのエージェントフロー: `plugins/mindstella/agent-flows/record.yaml`
   - item: 表と用語の紐づけ
     constraint: |-
       表から登録した用語は、元の資料の ID を持つ（キーは データ『用語集』（`terms.yaml`））。同じ資料の全ての用語集の表の行と、その資料に紐づく用語を名前で照合する。
@@ -162,28 +179,33 @@ constraints:
       追加は `create` で、ID は「照合の結果」の (1) で採番した ID を指定する。
       どれかの用語のバージョンが合わない・採番した ID の用語が既にある・更新する用語が無いことで断られたときと、project-index に届かないときは何も書かず、次の回に照合し直す。
       検知が `terms.yaml` を直接置き換えると、ロックを取らない `write_docs` の書き込みと重なったときに、MindStella のセッションが書いた用語が記録されずに消える。
-      project-index の `write_docs` の `expected_version` は用語 1 件ごとのバージョンで、
-      `create` には指定しない（project-index の『文書の書き込み』の `operations[].expected_version`）。
-      照合の後にセッションが書き換えた用語の `update` はバージョンの不一致で、照合の後にセッションが同じ ID で追加した用語の `create` は ID の重複（同じ文書の制約「作成の ID」）で断られ、
-      セッションが記載した中身を上書きしない。
+      project-index の `write_docs` の `expected_version` は用語 1 件ごとのバージョンで、`create` には指定しない。
+      根拠は、project-index の『文書の書き込み』の `operations[].expected_version`。
+      照合の後にセッションが書き換えた中身は、上書きしない。
+      - 書き換えた用語の `update`: バージョンの不一致で断られる
+      - 同じ ID で追加した用語の `create`: ID の重複（同じ文書の制約「作成の ID」）で断られる
+
       照合の後にセッションが別の ID で追加した用語は、検知の書き込みと重ならない。常駐サーバーは既にワークスペースを配信元として登録するために project-index へつなぐ（アーキテクチャ図の project-index の行）。
       書き込みのために新しい依存の相手は増えない
   - item: 用語集の変更の記録
     constraint: 照合で書き込んだ用語の追加・変更・取り下げは、書き込みで `terms.yaml` が書き換わったのを次の回に見つけたとき、ほかの書き込みと同じく「書き込み元の判別方法」のとおり記録する
   - item: 用語集のログ
     constraint: |-
-      「用語集の書き込み」で書かなかったとき、「ログ」の書式で理由 `glossary_conflict`（バージョンが合わない・ID が重なる・更新する用語が無いことで断られた）・
-      `glossary_unreachable`（project-index に届かない。届くまで 1 回だけ）・`glossary_rejected`（重なりでない理由で断られた。ファイルの代わりにエラーの本文。
-      同じ本文は書き込めるまで 1 回だけ）の 1 行を残す。
-      照合の途中でほかの例外が出たとき（`changes.yaml` がスキーマに合わず、用語の ID を採番できないなど）は、理由 `glossary_failed` の行を例外の本文とスタックトレースつきで残し、例外の種類と本文が同じ間は、
-      照合に成功するまで 1 回だけにする。
+      「用語集の書き込み」で書かなかったとき、「ログ」の書式で、理由ごとに 1 行を残す。
+      - `glossary_conflict`: バージョンが合わない・ID が重なる・更新する用語が無いことで断られた
+      - `glossary_unreachable`: project-index に届かない。届くまで 1 回だけ残す
+      - `glossary_rejected`: 重なりでない理由で断られた。ファイルの代わりにエラーの本文を残す
+
+      `glossary_rejected` は、同じ本文を、書き込めるまで 1 回だけ残す。
+      照合の途中でほかの例外が出たとき（`changes.yaml` がスキーマに合わず、用語の ID を採番できないなど）は、理由 `glossary_failed` の行を例外の本文とスタックトレースつきで残す。
+      例外の種類と本文が同じ間は、照合に成功するまで 1 回だけにする。
       どれも照合をやり直すまで 5 秒待つ
   - item: 用語集の照合と検知の分離
     constraint: |-
       照合と `write_docs` の呼び出しは、変更の検知とは別の 1 本の処理で実行し、検知は照合の終了を待たない。照合の途中は次の照合を始めない。照合の途中に照合が要る書き換えを見つけたときは、その照合で書き込めても次の回に照合し直す。
       project-index に届かない・応答が遅い間も、書き換えの記録・外部の変更の自動の commit・画面への通知を止めないため。照合は遅れても次の回で追いつける。
-      閉じたポートを指定した照合の呼び出しは 0.02〜0.06 秒で失敗を返却した（実測）が、
-      応答しない project-index には接続の上限（ホームの設定の `project_index.request.timeout_sec`）まで待つ
+      閉じたポートを指定した照合の呼び出しは、0.02〜0.06 秒で失敗を返却した（実測）。
+      応答しない project-index には、接続の上限（ホームの設定の `project_index.request.timeout_sec`）まで待つ
   - item: 決まっていない検討事項の記録の作成
     constraint: |-
       ワークスペースの検知を始めるときに `open_decisions.json` が無ければ、今の `decisions.yaml` の、種類の定義の役割 `settled` でない検討事項の ID で作る。あれば書き換えない。
@@ -191,16 +213,21 @@ constraints:
       『書き換えのまとまり』の「資料の自動の完成」が、この機能を入れる前から決まっていた検討事項を対象にしないための始まりの時点になる
   - item: 点検待ちの記録
     constraint: |-
-      書いた元が `ai` の変更で、Markdown の本文を持つ項目を追加したか、Markdown の本文の中身が変わった場合（本文の形式を Markdown に変えた場合を含む）に、
-      `changes.yaml` の `body_check.waiting` へその項目の ID を追加する。
+      書いた元が `ai` の変更が次のどれかの場合に、`changes.yaml` の `body_check.waiting` へその項目の ID を追加する。
+      - Markdown の本文を持つ項目を追加した
+      - Markdown の本文の中身が変わった
+      - 本文の形式を Markdown に変えた
+
       既にあれば追加しない。本文が変わらない変更・書いた元が `external` の変更では追加しない。項目の削除では、書いた元によらず ID を削除する。
       `history_limit` の値と、書いた元が違う変更を先にまとまりにする処理は、点検待ちに影響しない。
       次の `commit` で点検する本文を決める記録（『書き換えのまとまり』の制約「本文の点検の対象」）
   - item: 記録の取得との排他
     constraint: |-
       比較と記録は、『記録の取得』の応答の組み立てと同時に実行しない（『記録の取得』の制約「変更の検知との排他」）。
-      そのワークスペースの『書き換えの通知』に 1 本以上の接続がある間は、マーカーの変化を見つけてから、応答の組み立てが始まるまで最大 375ms 待ち、
-      組み立てが排他を解除してから（組み立ての終了か、project-index への問い合わせの開始）比較を始める。
+      そのワークスペースの『書き換えの通知』に 1 本以上の接続がある間は、応答の組み立てを先にする。
+      マーカーの変化を見つけてから、応答の組み立てが始まるまで最大 375ms 待つ。
+      組み立てが排他を解除してから、比較を始める。
+      解除するのは、組み立ての終了か、project-index への問い合わせの開始のとき。
       見つけた時点で組み立ての途中なら、始まるのを待たない。組み立てが始まらなければ、375ms の経過後に始める。常駐サーバーのツールが間隔を待たずに呼ぶ検知では、組み立てが始まるのを待たない。
       検知を先に始めると、その間、開いている画面の再読み込みが待たされるため。待つ上限は、画面へ通知するまでの間隔 250ms（『書き換えの通知』の制約「監視する間隔」）に、通知から取得の要求が届くまでの余裕 50%（125ms）を加えた値。
       余裕は仮の値で、試作で計測した通知から要求が届くまでの時間は、40 回の最大が 56ms だった。上限は検知の開始を遅らせるのみで、画面の取得は遅らせない
@@ -869,8 +896,8 @@ flows:
       <!-- /map -->
     expected:
       - |-
-        `background_tasks` が 1 件の場合は、D-1 の変更履歴の `by` が `ai` で、`changes.yaml` の `pending.by` が `ai` のまま、
-        自動で commit するまでの時間を過ぎてもまとまりが増えない
+        `background_tasks` が 1 件の場合は、D-1 の変更履歴の `by` が `ai` で、`changes.yaml` の `pending.by` が `ai` のまま。
+        自動で commit するまでの時間を過ぎても、まとまりが増えない
       - ほかの 2 つの場合は、D-1 の変更履歴の `by` が `external` で、外部の変更のまとまりに属する
     test: test_normal_when_background_waiting
 refs:

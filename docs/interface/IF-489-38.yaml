@@ -3,8 +3,9 @@ title: "常駐サーバーの起動の確認"
 entry:
   kind: trigger
   value: |-
-    Claude Code の `SessionStart` のフック（新しい会話・再開・`/clear`・圧縮のたび）が、
-    プラグインの `hooks/hooks.json` から `python3 {プラグインのフォルダ}/skills/mindmap/scripts/ensure_server.py --hook` を呼ぶ。
+    Claude Code の `SessionStart` のフック。新しい会話・再開・`/clear`・圧縮のたびに動く。
+    プラグインの `hooks/hooks.json` から、次のコマンドを呼ぶ。
+    `python3 {プラグインのフォルダ}/skills/mindmap/scripts/ensure_server.py --hook`
     起動スクリプトは `--hook` を付けずに呼ぶ
 flows:
   - name: 正常系
@@ -43,8 +44,8 @@ flows:
       - 標準出力に、mindstella の常駐サーバーを起動したことと、`/mcp` で mindstella に再接続する案内がある
       - スクリプトが終わった後も常駐サーバーのプロセスが残る
       - |-
-        ユニットのファイル（`XDG_CONFIG_HOME` の `systemd/user/mindstella.service`）が、
-        仮想環境の Python と `installPath` のフォルダの `server.py` を `ExecStart` に持ち、
+        ユニットのファイル（`XDG_CONFIG_HOME` の `systemd/user/mindstella.service`）が、次の値を `ExecStart` に持つ。
+        仮想環境の Python と、`installPath` のフォルダの `server.py`。
         Mock の `systemctl` が `--user daemon-reload` と `--user start mindstella.service` を受けている
     test: test_normal
   - name: 正常系（既に待ち受けている）
@@ -425,8 +426,9 @@ flows:
     expected:
       - '`server.log` に起動と停止の行があり、`uvicorn.access`・`httpx2` の行が無い'
       - |-
-        用意した `server.log`・`server.log.1`・`server.log.2` の最後の行が、それぞれ `server.log.1`・`server.log.2`・`server.log.3` にあり、
-        用意した `server.log.3` の行がどのファイルにも無い
+        用意した `server.log`・`server.log.1`・`server.log.2` の最後の行が、それぞれ番号の 1 つ大きいファイルにある。
+        番号の 1 つ大きいファイルは `server.log.1`・`server.log.2`・`server.log.3`。
+        用意した `server.log.3` の行は、どのファイルにも無い
       - 4 つのファイルがそれぞれ 5,242,880 バイト以下で、合計が 20,971,520 バイト以下
     test: test_normal_when_log_rotated
   - name: 異常系（起動の途中で終わった・ServerExitedError）
@@ -764,7 +766,7 @@ flows:
     expected:
       - 終了コードが 0 で、標準エラーに、ユニットを書き直して再起動したことがある
       - |-
-        `GET /_admin/status` の `plugin_root` がこのスクリプトのプラグインのフォルダで、
+        `GET /_admin/status` の `plugin_root` が、このスクリプトのプラグインのフォルダである。
         プロセスの環境変数の `MINDSTELLA_ALLOWED_HOSTS` が `preview.example.com` である
       - ユニットの `ExecStart` と `MINDSTELLA_ALLOWED_HOSTS` も同じ値である
       - Mock の `systemctl` が、`restart`・`daemon-reload`・`reset-failed mindstella.service`・`restart` をこの順で受けている
@@ -940,7 +942,7 @@ flows:
 lead: Claude Code が会話を始めるたびと起動スクリプトが Claude Code を立ち上げる前に、mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば起動する
 idempotent: true
 side_effects: |-
-  常駐サーバーが落ちていれば、起動のロックを取り、ユニットのファイル `mindstella.service` を書いて（内容が同じなら書かない）
+  常駐サーバーが落ちていれば、起動のロックを取り、ユニットのファイル `mindstella.service` を書く（内容が同じなら書かない）。
   `systemctl --user daemon-reload` と `systemctl --user start mindstella.service` を呼ぶ。
   常駐サーバーは記録を `~/.mindmap/server.log` へ書き（制約「常駐サーバーのログ」）、ユニットは標準出力と標準エラーを `~/.mindmap/server-start.log` へ書く。
   systemd --user が使えない端末では起動しない。ワークスペースは書かない。ロックのファイル `~/.mindmap/server.lock` を作成する（中身は空のままで、削除しない）
@@ -1070,8 +1072,12 @@ exceptions:
       終了コード 1。標準出力に指定した commit・動いているコードの commit と、プラグインを更新してから `mindstella server restart` を実行する手順を出す
   - name: CommitCheckError
     condition: |-
-      `--check --contains` で、`git` を起動できない、`--repo` が Git のリポジトリでない、
-      または指定した commit か動いているコードの commit を解決できない（`--repo` のクローンがその commit をまだ取り込んでいない、プラグインのフォルダの末尾の名前が commit でない）。
+      `--check --contains` で、次のどれか。
+      - `git` を起動できない
+      - `--repo` が Git のリポジトリでない
+      - 指定した commit を解決できない。`--repo` のクローンがその commit をまだ取り込んでいない場合
+      - 動いているコードの commit を解決できない。プラグインのフォルダの末尾の名前が commit でない場合
+
       終了コード 1。標準出力に判定できなかった commit・`git` の出力と、`--repo` のクローンで `git fetch` してから実行し直す案内を出す
   - name: ServerExitedError
     condition: |-
@@ -1103,8 +1109,10 @@ constraints:
       システムの `python3` で動き、標準ライブラリだけを使う（仮想環境が無くても依存の不足を案内できる）
   - item: 待ち受けているかの判定
     constraint: |-
-      `http://127.0.0.1:{MINDSTELLA_PORT}/_admin/status` へ GET を送信し（環境変数 `MINDSTELLA_SERVER_STATUS_TIMEOUT` で打ち切る。ほかの待ちの途中では、
-      その待ちの残り時間を超えない）、200 で JSON の `name` が `mindstella` なら待ち受けているとみなす。
+      `http://127.0.0.1:{MINDSTELLA_PORT}/_admin/status` へ GET を送信する。
+      200 で JSON の `name` が `mindstella` なら、待ち受けているとみなす。
+      環境変数 `MINDSTELLA_SERVER_STATUS_TIMEOUT` で打ち切る。
+      ほかの待ちの途中では、その待ちの残り時間を超えない。
       つながらない（接続を拒まれた・打ち切った）ときは落ちているとみなして起動する。
       つながるのに 200 でない・JSON でない・`name` が違うときは、別のプロセスがポートを使っているとみなし、起動せずに PortInUseError にする。
       ユニットとして起動したプロセスの出力と終了コードは、起動した側に届かないため、ポートが使われていることは起動の前に判定する
@@ -1117,25 +1125,40 @@ constraints:
       プロファイルごとに別のコミットを入れているときは、そのプロファイルのセッションで案内が出て、どちらのコードで動かすかは利用者が再起動で選ぶ
   - item: 起動の仕方
     constraint: |-
-      依存を確かめ（『依存の確認』と同じ確かめ方）、`systemctl --user show-environment` が終了コード 0 であることを確かめてから、
-      systemd --user で起動する（0 でなければ SystemdUnavailableError）。
-      起動するたびに、起動するプラグインのフォルダ（制約「フォルダの指定」。
-      指定が無ければこのスクリプトのプラグインのフォルダ）でユニットのファイル `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を書き（内容が同じなら書かない）、
-      `daemon-reload` してから `start` する。
+      『依存の確認』と同じ確かめ方で依存を確かめる。
+      `systemctl --user show-environment` が終了コード 0 であることを確かめてから、systemd --user で起動する。
+      0 でなければ SystemdUnavailableError。
+      起動するたびに、起動するプラグインのフォルダでユニットのファイルを書く。内容が同じなら書かない。
+      ユニットのファイルは `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service`。
+      書いた後に、`daemon-reload` してから `start` する。
+      起動するプラグインのフォルダは、制約「フォルダの指定」に従う。指定が無ければこのスクリプトのプラグインのフォルダ。
       起動を待った後にユニットを再確認する（制約「ユニットの再確認と修復」）。
-      ユニットは `Type=exec`・`ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`・
-      `StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec=5`・
-      `TimeoutStopSec={停止の上限}`・`StartLimitIntervalSec=60`・`StartLimitBurst=3`、
-      制約「環境変数の引き継ぎ」で決めた値の `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME` と、
-      このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}`（呼び出し元の環境の値より優先する）を並べた `Environment=` を持つ。
+      ユニットは次の設定を持つ。
+      - `Type=exec`
+      - `ExecStart={python_path} {起動するプラグインのフォルダ}/skills/mindmap/scripts/server.py`
+      - `StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`
+      - `Restart=on-failure`・`RestartSec=5`・`TimeoutStopSec={停止の上限}`
+      - `StartLimitIntervalSec=60`・`StartLimitBurst=3`
+      - `Environment=`
+
+      `Environment=` には、制約「環境変数の引き継ぎ」で決めた値の環境変数を並べる。
+      並べる環境変数: `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME`。
+      `Environment=` には、このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}` も並べる。
+      `MINDSTELLA_LOG_FILE` は、呼び出し元の環境の値より優先する。
       起動のたびにファイルを空にする `truncate:` のため、`server-start.log` には最後の起動の、記録の設定より前の失敗（ライブラリの読み込みの失敗など）と、Python の外の出力だけが残る。
       記録の設定の後の失敗は、捕捉されない例外も含めて `server.log` に残る。`StandardError=inherit` は標準出力と同じファイルへ書く。
       `RestartSec=5` は、落ちて再起動を待っている間（`activating`）を、0.2 秒ごとの状態の確認が見落とさない長さの値
   - item: 起動を待つ上限
     constraint: |-
       `GET /_admin/status` を 0.2 秒ごとに送信し、環境変数 `MINDSTELLA_SERVER_START_TIMEOUT` まで待つ。
-      その間に `systemctl --user is-active mindstella.service` が `failed` か `activating`（`Restart=on-failure` の再起動を待っている）を返したら、
-      常駐サーバーのプロセスが終わったとみなし、`server-start.log` の中身と、起動を依頼した後に `server.log` に追記された分を続けた末尾の 20 行を理由として示す。
+      その間に `systemctl --user is-active mindstella.service` が次の値を返したら、常駐サーバーのプロセスが終わったとみなす。
+      - `failed`
+      - `activating`: `Restart=on-failure` の再起動を待っている
+
+      次の 2 つを続けた末尾の 20 行を、理由として示す。
+      - `server-start.log` の中身
+      - 起動を依頼した後に `server.log` に追記された分
+
       `server.log` の大きさが依頼の前より小さいときは、ローテーションしたとみなして先頭から読む。
       起動の途中で終わったことは `is-active` で判定するため、上限はハングの検知だけに使用する。
       既定の 30 秒は、実測の最大の約 10 倍（隔てた一時の常駐サーバーを、CPU 8 個・ロードアベレージ 約 20 で 12 個並行して起動した 36 回の最大 3.02 秒、1 個ずつの 25 回の最大 1.74 秒）。
@@ -1146,25 +1169,32 @@ constraints:
     constraint: 起動したときは、Claude Code が会話の始まりに常駐サーバーへつなげず mindstella のツールを持たないことがあるため、`/mcp` で mindstella に再接続する案内を出す
   - item: 再起動（--restart）
     constraint: |-
-      起動のロックを取ってから、待ち受けていてもユニットのファイルを書き直し（`--plugin-dir` のフォルダか、指定が無ければこのスクリプトのプラグインのフォルダと、呼び出し元の環境の `Environment=`）、
+      起動のロックを取ってから、待ち受けていてもユニットのファイルを書き直す。
       `daemon-reload` してから `systemctl --user restart mindstella.service` を呼ぶ。
+      ユニットのファイルは次の値で書く。
+      - `--plugin-dir` のフォルダ。指定が無ければ、このスクリプトのプラグインのフォルダ
+      - 呼び出し元の環境の `Environment=`
+
       その後は「起動を待つ上限」と同じに待ち、ユニットを再確認する（制約「ユニットの再確認と修復」）。
-      起動のコマンドは `installPath` の `ensure_server.py` を `--restart` で呼ぶので、古いコードの常駐サーバーは、
-      比べる値（`installPath` の末尾のフォルダ名）と同じフォルダのコードに替わる
+      起動のコマンドは、`installPath` の `ensure_server.py` を `--restart` で呼ぶ。
+      このため、古いコードの常駐サーバーは、比べる値（`installPath` の末尾のフォルダ名）と同じフォルダのコードに替わる
   - item: 判定だけをする（--check）
     constraint: |-
       待ち受けているかの判定と更新前のコードの判別方法は既定の呼び出しと同じ。起動も再起動もユニットのファイルの書き込みもせず、起動のロックも取らない。
-      判定の順は、待ち受け（落ちている → ServerNotRunningError、
-      別のプロセス → PortInUseError）→ 更新前のコード（OutdatedServerError）→ ユニットの指すプラグイン（UnitMismatchError）
-      → `--contains` の commit（CommitNotContainedError・CommitCheckError）。
+      次の順に判定する。
+      1. 待ち受け: 落ちていれば ServerNotRunningError、別のプロセスなら PortInUseError
+      2. 更新前のコード: OutdatedServerError
+      3. ユニットの指すプラグイン: UnitMismatchError
+      4. `--contains` の commit: CommitNotContainedError・CommitCheckError
+
       結果は標準出力へ出し、合格は終了コード 0、どの不合格も 1。
       反映作業の疎通確認が終了コードで止め、出力をそのまま `failed` の理由にする。
       依存の確認をしないので、仮想環境が無くても判定できる（`mindstella server check` 経由では、`installPath` を引くために依存の確認を通る。『起動のコマンド』）
   - item: commit を含むかの判定
     constraint: |-
       動いているコードの commit は、`GET /_admin/status` の `plugin_root` の末尾のフォルダ名とする。
-      `git -C {--repo} merge-base --is-ancestor {--contains} {動いているコードの commit}` の終了コードが 0 なら含む、1 なら含まない、
-      それ以外は CommitCheckError にする。
+      `git -C {--repo} merge-base --is-ancestor {--contains} {動いているコードの commit}` の終了コードで判定する。
+      0 なら含む、1 なら含まない、それ以外は CommitCheckError にする。
       マーケットプレースから入れたプラグインのフォルダは commit の SHA の名前になる。ローカルのフォルダから入れたプラグインはバージョンの名前になり、CommitCheckError で判定できないことを示す
   - item: 常駐サーバーのログ
     constraint: |-
@@ -1184,14 +1214,14 @@ constraints:
       受けた要求の失敗は、各エンドポイントが返す状態コードと、処理の側のログで調べる。要求の一覧が要る調査では、その間だけブラウザか呼び出し側で記録する
   - item: 捕捉されない例外の記録
     constraint: |-
-      `MINDSTELLA_LOG_FILE` があるとき、記録の設定の後に、メインのスレッドとほかのスレッドの捕捉されない例外を、
-      イベント名 `mindstella.server.uncaught_exception` とスタックトレースつきで記録する。
+      `MINDSTELLA_LOG_FILE` があるとき、記録の設定の後に、捕捉されない例外をスタックトレースつきで記録する。
+      対象は、メインのスレッドとほかのスレッドの例外。イベント名は `mindstella.server.uncaught_exception`。
       終了コードとプロセスの終わり方は変えない（`SystemExit`・`KeyboardInterrupt` は記録しない）。
       落ちた原因は、`Restart=on-failure` の再起動で `server-start.log` が空になった後も `server.log` に残る。
       SIGKILL などの Python の外で終わった場合は、`journalctl --user -u mindstella.service` の終了の記録で調べる
   - item: 再起動と起動の排他
     constraint: |-
-      起動・再起動のたびに、`~/.mindmap/server.lock` を開いて `fcntl.flock` の排他ロックを取り、
+      起動・再起動のたびに、`~/.mindmap/server.lock` を開いて `fcntl.flock` の排他ロックを取る。
       状態の再確認・依存の確認・ユニットの書き込み・`daemon-reload`・`start` か `restart`・起動の待ち・ユニットの再確認と修復までを終えてからロックを解放する。
       ロックは 0.2 秒ごとに取得を試み、120 秒まで待つ。超えたら ServerLockTimeoutError にする（再起動は続き、待つ側だけが終える）。
       最初の状態の GET に mindstella が応答したときは、ロックを取らずに今までどおり判定する。
@@ -1199,8 +1229,11 @@ constraints:
       応答が無いときと別のプロセスの応答のときは、ロックを取った後に状態を再確認し、待ち受けていれば何も書き込まずに「更新前のコードの判別方法」の判定だけをする。`--restart` は、待っている間に別の再起動が終わっていても再起動する。
       ロックはプロセスが落ちると OS が外す。子プロセスへは引き継がない。ユニットが端末の利用者に 1 つのため、ロックも利用者に 1 つにし、待ち受けのポートごとに分けない。
       120 秒は、最も重い入力（修復の上限まで再起動し、停止と起動を 3 回繰り返す再起動）の所要時間の 2 倍。
-      停止 5.36 秒（稼働中のユニットの停止の実例 3.36 秒に、開いたままの MCP のストリームを待つ上限の 2 秒を加えた値）と起動 3.02 秒（実測の最大）の和の 3 回分（25.14 秒）に、
-      固定の長さの再確認（10 秒 × 3 回）を加えた約 55 秒を、最も長い所要時間とする。
+      次の 2 つを加えた約 55 秒を、最も長い所要時間とする。
+      - 停止 5.36 秒と起動 3.02 秒（実測の最大）の和の 3 回分（25.14 秒）
+      - 固定の長さの再確認（10 秒 × 3 回）
+
+      停止 5.36 秒は、稼働中のユニットの停止の実例 3.36 秒に、開いたままの MCP のストリームを待つ上限の 2 秒を加えた値。
       10 倍の値は、再起動が止まった場合に会話の始まりを待たせる時間として長すぎる。通常の再起動は約 18 秒で終わる。会話の始まりは、常駐サーバーが待ち受けるまでしか待たず、再確認の 10 秒を待たない。
       修復の再起動の前に応答した場合は、書き換えられたコードとの違いを案内することがあるが、修復はロックを持つ側が続ける。終了時のフックが上限まで終わらない再起動では超えるため、待つ側は会話の始まりを止めずに案内を出す
   - item: 環境変数の引き継ぎ
@@ -1226,10 +1259,11 @@ constraints:
   - item: ユニットの再確認と修復
     constraint: |-
       起動と再起動は、起動を待った後、起動のロックを解放する前に、ユニットのファイルの内容が書き込んだ内容と一致するかを確認する（ファイルが無い場合も異なるとみなす）。
-      待ち受けた場合に加え、待ち受けなかった場合（ServerExitedError・ServerStartTimeoutError）と、`start`・`restart` が 0 以外で終わった場合（SystemctlError）も、
-      例外で終える前に確認する。
-
-      - 1 回目の確認で異なる場合: 書き直し、`daemon-reload`・`reset-failed mindstella.service`・`restart mindstella.service` の順に呼び、
+      次の場合に確認する。例外の場合は、例外で終える前に確認する。
+      - 待ち受けた
+      - 待ち受けなかった（ServerExitedError・ServerStartTimeoutError）
+      - `start`・`restart` が 0 以外で終わった（SystemctlError）
+      - 1 回目の確認で異なる場合: 書き直し、`daemon-reload`・`reset-failed mindstella.service`・`restart mindstella.service` の順に呼ぶ。
         「起動を待つ上限」と同じに待ってから、確認を初めから繰り返す。
         修復の再起動は 2 回までで、超えたら UnitOverwrittenError にする
       - 1 回目の確認で一致した場合: 待ち受けていなければ、元の例外で終える。待ち受けていれば、起動はそこで終え、`--restart` は 10 秒間、0.2 秒ごとに確認を続ける
@@ -1258,8 +1292,8 @@ constraints:
       400 秒は、Claude Code のフックの上限 600 秒から余裕（内側の 50%）を引いた値。`systemctl restart` は、停止の上限まで停止を待つ
   - item: 停止の上限
     constraint: |-
-      ユニットの `TimeoutStopSec` と `systemctl` の終了の待ちには、
-      ユニットの `Environment=` に記載する `MINDSTELLA_SERVER_STOP_TIMEOUT`（制約「環境変数の引き継ぎ」で決めた値。無ければ既定値）を使用する。
+      ユニットの `TimeoutStopSec` と `systemctl` の終了の待ちには、`MINDSTELLA_SERVER_STOP_TIMEOUT` を使用する。
+      値は、ユニットの `Environment=` に記載する値（制約「環境変数の引き継ぎ」で決めた値）。無ければ既定値。
       既存のユニットがあるときの起動では、呼び出し元の環境変数の値を使用しない。
       常駐サーバーは `Environment=` の値から終了時の待ちの長さを決めるため、`TimeoutStopSec` が別の値になると、待ちの途中で systemd が SIGKILL を送信する
     decided_by: NFR-489-1#requirements[常駐サーバーの停止の上限]

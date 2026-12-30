@@ -50,7 +50,7 @@ constraints:
     constraint: 『MindStella のセッションの作成』と同じ。落ちたものは無いとみなす
   - item: 配信元の行
     constraint: |-
-      project-index の `GET /settings/sources` で今の `version` を引き、
+      project-index の `GET /settings/sources` で今の `version` を引く。
       `PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: false` を送信する。
       409（バージョンが古い）なら 1 回だけ再取得して再送信する
   - item: クローズの原本

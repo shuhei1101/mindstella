@@ -31,16 +31,18 @@ verification:
   state: 済
   date: '2026-12-02'
   detail: |-
-    Chromium と WebKit で、IndexedDB の複合キー（[録音 ID, 連番]）への保存・読み出し・範囲の削除と、
-    Web Locks の `ifAvailable` で持たれているロックを取れないこと・解放後に取れることを確かめた。
-    WebKit では Blob を値にした `put` が `UnknownError: Error preparing Blob/File data to be stored in object store` で失敗し、
+    Chromium と WebKit で、次のことを確かめた。
+    - IndexedDB の複合キー（[録音 ID, 連番]）への保存・読み出し・範囲の削除
+    - Web Locks の `ifAvailable` で、持たれているロックを取れないこと・解放後に取れること
+
+    WebKit では Blob を値にした `put` が `UnknownError: Error preparing Blob/File data to be stored in object store` で失敗する。
     ArrayBuffer なら通った（Chromium はどちらも通る）
 license: MIT（playwright は Apache-2.0。開発用だけで配る物に入らない）
 official_url: https://vitest.dev/guide/browser/
 docs_url: https://vitest.dev/config/browser/playwright
 selection:
   candidates: |-
-    fake-indexeddb（jsdom のままメモリ上で IndexedDB を再現）・IndexedDBShim（SQLite の上に IndexedDB を組む）・単体テストは jsdom で論理だけを確かめ、
+    fake-indexeddb（jsdom のままメモリ上で IndexedDB を再現）・IndexedDBShim（SQLite の上に IndexedDB を組む）・単体テストは jsdom で論理だけを確かめる。
     実ブラウザーの挙動は結合テストに回す案
   decision: |-
     録音の断片の IndexedDB への保存と Web Locks の取り合いを、本物の挙動（iPad の Safari と同じ WebKit を含む）で回帰テストできる。

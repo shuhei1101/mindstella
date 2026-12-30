@@ -41,8 +41,8 @@ verification:
   state: 済
   detail: |-
     0.27.2 を入れた worktree で、jsdom の Vitest に `useHotkey('J', ...)`・`useHotkey('Mod+K', ...)` を描き、keydown を送って測った。
-    既定のオプション（`ignoreInputs: 'auto'`）で、`J` は `key: j` で発火し（Shift を要求しない）、
-    `isComposing`・`keyCode: 229`・`input`・`textarea` にフォーカス・`Shift+j`・`Ctrl+j` では発火しない。
+    既定のオプション（`ignoreInputs: 'auto'`）で、`J` は `key: j` で発火する（Shift を要求しない）。
+    次の場合は発火しない: `isComposing`・`keyCode: 229`・`input`・`textarea` にフォーカス・`Shift+j`・`Ctrl+j`。
     `Mod+K` は `input` にフォーカスがあっても発火する。
     `contenteditable` は jsdom が `isContentEditable` を持たないため発火した（ブラウザの結合テストで確認する。画面は `contenteditable` の入力欄を持たない）
   date: '2026-11-24'

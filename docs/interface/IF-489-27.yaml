@@ -111,7 +111,7 @@ flows:
       - 終了コードが 1
       - '`packages` の PyYAML・jsonschema・mcp・sse-starlette・Jinja2 が `installed: null`・`ok: false`'
       - |-
-        `install` がその仮想環境の Python で `-m pip install` し、
+        `install` がその仮想環境の Python で `-m pip install` する。
         `PyYAML>=5.1`・`jsonschema>=4.18.0`・`mcp>=2.3.0`・`sse-starlette>=3.2.0`・`Jinja2>=3.1` を含む（`-m venv` を含まない）
     test: test_error_when_dependency_missing
   - name: 異常系（仮想環境を作る Python が古い・VenvNotFoundError）
@@ -220,14 +220,14 @@ exceptions:
 constraints:
   - item: 操作の概要
     constraint: |-
-      スキル専用の仮想環境（既定は `~/.mindmap/venv`）に、下限以上の Python・PyYAML・jsonschema・mcp・sse-starlette・Jinja2 がそろっているかを確かめ、
+      スキル専用の仮想環境（既定は `~/.mindmap/venv`）に、下限以上の Python・PyYAML・jsonschema・mcp・sse-starlette・Jinja2 がそろっているかを確かめる。
       MCP サーバーを動かす Python と、足りないときにそろえる 1 行のコマンドを返す
   - item: 起動する Python
     constraint: '`check_env.py` はシステムの `python3`（仮想環境の外）で起動する。MCP サーバーは、このスクリプトが返す `python_path` で起動する（『起動のコマンド』）'
   - item: 読み込みの順と記載方法
     constraint: |-
-      `check_env.py` は PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を import せず、
-      Python 3.8 でも読める構文だけで書く（`type` 文・`match` 文・`X | Y` の型注釈を実行時に評価する書き方を使わない）。
+      `check_env.py` は、PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を import せず、Python 3.8 でも読める構文だけで書く。
+      `type` 文・`match` 文と、`X | Y` の型注釈を実行時に評価する書き方を使わない。
       3.12 の書き方はサーバーのモジュールに閉じる
   - item: 仮想環境の中の確認方法
     constraint: 仮想環境の Python を子プロセスで起動し、バージョンとライブラリのバージョン（`importlib.metadata.version`）を JSON で受け取る。子プロセスの引数は配列で渡し、シェルを通さない

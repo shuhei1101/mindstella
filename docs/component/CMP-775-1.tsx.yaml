@@ -49,11 +49,11 @@ notes:
   状態の補足: |-
     | 対象 | 内容 |
     | --- | --- |
-    | `Wide` | {'見せ方': 'Storybook の画面幅を 1280px にして見せる'} |
-    | `Folded` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
-    | `Expanded` | {'見せ方': 'Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す'} |
-    | `Short` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
-    | `LongWord` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
+    | `Wide` | Storybook の画面幅を 1280px にして見せる |
+    | `Folded` | Storybook の画面幅を 390px にして見せる |
+    | `Expanded` | Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す |
+    | `Short` | Storybook の画面幅を 390px にして見せる |
+    | `LongWord` | Storybook の画面幅を 390px にして見せる |
 visibility: internal
 uses:
   - component: CMP-1001-1#

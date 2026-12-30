@@ -20,6 +20,7 @@ fields:
 lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
 notes:
   キーの補足: |-
     | キー | 内容 |

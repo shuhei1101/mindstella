@@ -43,20 +43,20 @@ accessibility:
     - 文字と面のコントラストは 4.5:1 以上にする
     - |-
       状態 `Hovered`: ポインターをツールチップへ移しても残り、ボタンとツールチップの両方から離れると消える
-      {'見せ方': 'ストーリーの play でボタンにポインターを乗せる'}
-    - "状態 `Focused`: {'見せ方': 'ストーリーの play で Tab で移る'}"
-    - "状態 `UnavailableReason`: {'見せ方': 'ストーリーの play で Tab で移る'}"
-    - "状態 `DisabledHovered`: {'見せ方': 'ストーリーの play でボタンにポインターを乗せる'}"
-    - "状態 `TextChanged`: {'見せ方': '押すと文言が「お気に入りに登録」から「お気に入りを解除」に変わるボタンに、ストーリーの play で Tab で移って Enter を押す'}"
-    - "状態 `Above`: {'見せ方': 'ストーリーの play で Tab で移る'}"
-    - "状態 `AtScreenEdge`: {'見せ方': 'ストーリーの play で Tab で移る'}"
-    - "状態 `InScroller`: {'見せ方': 'ストーリーの play で Tab で移る'}"
-    - "状態 `LongText`: {'見せ方': '115 文字のタグ名を持つ「タグ「{タグ}」の絞り込みを外す」のボタンに、ストーリーの play で Tab で移る'}"
-    - "状態 `Dark`: {'見せ方': 'ストーリーの play で Tab で移る'}"
+      ストーリーの play でボタンにポインターを乗せる
+    - "状態 `Focused`: ストーリーの play で Tab で移る"
+    - "状態 `UnavailableReason`: ストーリーの play で Tab で移る"
+    - "状態 `DisabledHovered`: ストーリーの play でボタンにポインターを乗せる"
+    - "状態 `TextChanged`: 押すと文言が「お気に入りに登録」から「お気に入りを解除」に変わるボタンに、ストーリーの play で Tab で移って Enter を押す"
+    - "状態 `Above`: ストーリーの play で Tab で移る"
+    - "状態 `AtScreenEdge`: ストーリーの play で Tab で移る"
+    - "状態 `InScroller`: ストーリーの play で Tab で移る"
+    - "状態 `LongText`: 115 文字のタグ名を持つ「タグ「{タグ}」の絞り込みを外す」のボタンに、ストーリーの play で Tab で移る"
+    - "状態 `Dark`: ストーリーの play で Tab で移る"
     - |-
-      状態 `InModal`: {'見せ方': '`ModalFrame` と、背面に `inert` を付ける `ModalBackgroundInert` を一緒に描く。ストーリーの play でモーダルの中のボタンにポインターを乗せ、
-      ツールチップへ移す'}
-    - "状態 `FocusReturnedByEscape`: {'見せ方': 'ストーリーの play でボタンを押してモーダルを開き、Esc を押す'}"
+      状態 `InModal`: `ModalFrame` と、背面に `inert` を付ける `ModalBackgroundInert` を一緒に描く。
+      ストーリーの play でモーダルの中のボタンにポインターを乗せ、ツールチップへ移す
+    - "状態 `FocusReturnedByEscape`: ストーリーの play でボタンを押してモーダルを開き、Esc を押す"
 notes:
   使用する側の属性: |-
     部品は引数を持たない。使用する側は、ツールチップを出す要素に次の属性を付ける。`.tsx` の部品と、`.ts` が作る DOM の要素のどちらにも同じ属性を付ける。

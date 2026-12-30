@@ -89,9 +89,14 @@ lifecycle:
   - key: （全体）
     growth: ワークスペースごとに 0〜1 件
     deletion: |-
-      Claude Code の起動（SessionStart の `source` が `startup`・`resume`）と終了（SessionEnd の `reason` が `clear`・`resume` 以外）、
-      停止の完了の記録（`session.json` の `status` を `stopped` にする時点）、落ちたことの検知で削除する。
-      `/clear`・圧縮では維持する
+      次のときに削除する。
+      - Claude Code の起動（SessionStart の `source` が `startup`・`resume`）
+      - Claude Code の終了（SessionEnd の `reason` が `clear`・`resume` 以外）
+      - 停止の完了の記録（`session.json` の `status` を `stopped` にする時点）
+      - 落ちたことの検知
+
+      `/clear`・圧縮では維持する。クローズでは残す（D-322）。
+      『ワークスペースの削除』でも、`workspaces/{ID}/` ごとファイルを削除する
 notes:
   補足: |-
     見回りが止まった理由を特定する場合と、プレビューの表示・資料の自動の完成・書き込んだ元の判定・利用枠による再起動でバックグラウンド待ちかを判定する場合に使用する

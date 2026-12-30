@@ -271,8 +271,11 @@ constraints:
     decided_by: NFR-489-1#requirements[送信の本文の長さ]
   - item: 書き込む中身
     constraint: |-
-      `id`（`TH-{連番}`。連番の最大 + 1）・`status: open`・`tags`・`summary`・`target`（あれば）・`posts`（`author: ai`・`read: true` の 1 件）・
-      `events: []`。
+      次の値を持つ。
+      - `id`: `TH-{連番}`。連番の最大 + 1
+      - `status: open`・`tags`・`summary`・`target`（あれば）・`events: []`
+      - `posts`: `author: ai`・`read: true` の 1 件
+
       データ『スレッド』（`threads.yaml`）
   - item: 取り込み待ち
     constraint: AI の書き込みだけのスレッドは取り込み待ちにならない（単一ユースケース『AIがスレッドの作成』）

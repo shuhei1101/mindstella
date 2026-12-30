@@ -47,11 +47,12 @@ upstream: mantinedev/mantine
 verification:
   state: 済
   detail: |-
-    PR #892 の PoC（#894）で、Vite 8 のビルド・書き出し用のビルド（`vite-plugin-singlefile`）・
-    Storybook 10 で `styles.layer.css` と CSS Modules が入り、CSS Modules が `@layer mantine` に勝つこと。
+    PR #892 の PoC（#894）で、次のビルドに `styles.layer.css` と CSS Modules が入ることを確認した。
+    Vite 8 のビルド・書き出し用のビルド（`vite-plugin-singlefile`）・Storybook 10。
+    CSS Modules が `@layer mantine` に勝つことも確認した。
     `forceColorScheme` で `data-mantine-color-scheme` が切り替わること。
-    `Modal` が `role="dialog"`・`aria-modal="true"` を付け、`aria-describedby` が `Modal.Body` を指し、
-    `data-autofocus`・`closeOnClickOutside: false`・閉じた後のフォーカスの戻りが動くことを確認した。
+    `Modal` が `role="dialog"`・`aria-modal="true"` を付ける。
+    `aria-describedby` が `Modal.Body` を指し、`data-autofocus`・`closeOnClickOutside: false`・閉じた後のフォーカスの戻りが動くことを確認した。
     全体のスタイルは `button` と `svg` をリセットしない
   date: '2026-12-18'
 license: MIT

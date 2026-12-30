@@ -14,8 +14,12 @@ args:
     required: true
     choices: |-
       link・marker。
-      `link` は押せない場所（詳細・スレッドの見出しのタイトル、関係する項目のタイトル、削除した項目の帯）、
-      `marker` は押す要素の中（カード・行・表のタイトルのボタン、ボードの `<mdmark-view>` のカード、検索の結果の `option`、外部の URL のリンクの文字）で使用する
+      - `link`: 押せない場所で使用する。詳細・スレッドの見出しのタイトル、関係する項目のタイトル、削除した項目の帯
+      - `marker`: 押す要素の中で使用する。次の 4 か所
+        - カード・行・表のタイトルのボタン
+        - ボードの `<mdmark-view>` のカード
+        - 検索の結果の `option`
+        - 外部の URL のリンクの文字
     description: 'ID を押せるリンク（`link`）か、押せないマーカー（`marker`）で出すか'
   - name: lookup
     type: function
@@ -170,7 +174,7 @@ accessibility:
     - '`link` の ID は `a` 要素にし、Tab で届いて Enter で開ける。フォーカスしたときも乗せたときと同じツールチップを出し、リンクの `aria-describedby` で指す'
     - |-
       `marker` の ID はフォーカスできる要素にせず、押す要素の中に操作の要素を入れ子にしない。
-      行のボタン（検索の結果は `option`、ボードは `<mdmark-view>` のカード）にフォーカスしたとき、使用する側が `descriptionId` の説明を `aria-describedby` で読み上げ、
+      行のボタン（検索の結果は `option`、ボードは `<mdmark-view>` のカード）にフォーカスしたとき、使用する側が `descriptionId` の説明を `aria-describedby` で読み上げる。
       `tooltip` が true のときだけ行の中の ID のツールチップを出す
     - '`marker` の点線の下線は `link` の実線の下線と形状で見分ける。状態はツールチップの状態名でも示す'
     - |-
@@ -185,8 +189,9 @@ accessibility:
       順番は、画面設計『詳細パネル』の補足「Esc で閉じる順番」に従う
     - Esc で閉じた後は、記録の再読み込みなどで描き直しても、同じフォーカスのまま再び出さない。フォーカスが別の要素へ移った後に再度フォーカスした場合と、ID に乗せ直した場合は出す
     - |-
-      キーボードのフォーカス（`:focus-visible`）で表示した ID のツールチップは、`link` の ID か行のボタンにフォーカスがある間、ポインターが ID から離れても閉じず、
-      同じ文字の中の別の ID に乗せても差し替えない（WCAG 1.4.13）。
+      キーボードのフォーカス（`:focus-visible`）で表示した ID のツールチップは、フォーカスがある間は閉じない（WCAG 1.4.13）。
+      フォーカスがある間は、`link` の ID か行のボタンにフォーカスがある間。
+      ポインターが ID から離れても閉じず、同じ文字の中の別の ID に乗せても差し替えない。
       ポインターで表示した後に、同じ要素へキーボードのフォーカスが移った場合も同じ。ポインターの押下で移ったフォーカスで表示した場合と、Esc で閉じた後にポインターで表示した場合は、ポインターが離れると閉じる
     - |-
       `lookup`: ある ID は `{id, title, kindLabel, status}`（状態を持たない種類は `status` なし）、無い ID は `null` を返却する。
@@ -205,15 +210,15 @@ notes:
   状態の補足: |-
     | 対象 | 内容 |
     | --- | --- |
-    | `LinkHover` | 部品『本文のマーカーのツールチップ』の `ItemId` と同じく、D-1 のタイトルと ID・「検討事項」・状態を出す<br>{'見せ方': 'ストーリーの play で D-1 のリンクに乗せる'} |
+    | `LinkHover` | 部品『本文のマーカーのツールチップ』の `ItemId` と同じく、D-1 のタイトルと ID・「検討事項」・状態を出す<br>ストーリーの play で D-1 のリンクに乗せる |
     | `CardTitleMarkers` | ID は等幅の文字に本文の用語のマーカーと同じ色・太さの点線の下線のマーカーにし、カードの中にフォーカスできる要素を増やさない |
-    | `MarkerHover` | {'見せ方': 'ストーリーの play で D-1 のマーカーに乗せる'} |
-    | `MarkerRowFocus` | 行の中の ID のツールチップを出し、ボタンの `aria-describedby` で D-1 の説明を読み上げる<br>{'見せ方': 'ストーリーの play でボタンにフォーカスする'} |
-    | `TouchLinkTap` | {'見せ方': 'ストーリーの play で、`pointerType` を `touch` にしたポインターの操作で D-1 のリンクを押す'} |
-    | `MarkerNoTooltip` | ボタンの `aria-describedby` の説明は残る<br>{'見せ方': 'ストーリーの play で D-1 のマーカーに乗せ、続けてボタンにフォーカスする'} |
-    | `MarkerRowEscape` | {'見せ方': 'ストーリーの play でボタンにフォーカスし、Esc を押す'} |
-    | `LinkFocusPointerLeft` | {'見せ方': 'ストーリーの play で Tab を押して D-1 のリンクへ移り、ポインターを乗せて離す'} |
+    | `MarkerHover` | ストーリーの play で D-1 のマーカーに乗せる |
+    | `MarkerRowFocus` | 行の中の ID のツールチップを出し、ボタンの `aria-describedby` で D-1 の説明を読み上げる<br>ストーリーの play でボタンにフォーカスする |
+    | `TouchLinkTap` | ストーリーの play で、`pointerType` を `touch` にしたポインターの操作で D-1 のリンクを押す |
+    | `MarkerNoTooltip` | ボタンの `aria-describedby` の説明は残る<br>ストーリーの play で D-1 のマーカーに乗せ、続けてボタンにフォーカスする |
+    | `MarkerRowEscape` | ストーリーの play でボタンにフォーカスし、Esc を押す |
+    | `LinkFocusPointerLeft` | ストーリーの play で Tab を押して D-1 のリンクへ移り、ポインターを乗せて離す |
   状態の補足（2）: |-
     | 対象 | 内容 |
     | --- | --- |
-    | `MarkerRowFocusOtherIdHovered` | {'見せ方': 'ストーリーの play でボタンにフォーカスし、TH-1 のマーカーにポインターを乗せて離す'} |
+    | `MarkerRowFocusOtherIdHovered` | ストーリーの play でボタンにフォーカスし、TH-1 のマーカーにポインターを乗せて離す |

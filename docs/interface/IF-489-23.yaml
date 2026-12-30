@@ -95,8 +95,12 @@ response:
     type: str | None
     description: 向けた項目のタイトル
     constraints: |-
-      `target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、
-      値のパスのファイル名（CLAUDE.md の検索はしない。画面は一覧の `path` から名前を表示する）。
+      `target` ごとに、次のとおり。
+      - `local-rule`: `CLAUDE.local.md`
+      - `workspace-rule`: `CLAUDE.md`
+      - `claude-md:`: 値のパスのファイル名
+
+      CLAUDE.md の検索はしない。画面は一覧の `path` から名前を表示する。
       項目に紐づかないか、項目が消えていれば `null`
   - name: items[].loc
     type: dict | None

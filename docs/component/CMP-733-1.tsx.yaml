@@ -160,9 +160,15 @@ accessibility:
     - 待っている作業の開閉のボタンは、読み上げ名を「待っている作業を表示」、開いている間は「待っている作業を折りたたむ」にし、`aria-expanded` と `aria-controls` で一覧の開閉を伝える
     - 待っている作業の一覧は `role="region"` と読み上げ名「待っている作業」を付け、フォーカスを受けて矢印キーでスクロールできるようにする
     - |-
-      `status`: `kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告、
-      `closed`：ワークスペースのクローズ、
-      `waiting`：バックグラウンド待ち、`unknown`：応答が止まった理由を特定できない）。
+      `status`: `kind` で出し分ける。
+      - `running`: 出さない
+      - `restarting`: 再起動の途中
+      - `failed`: 再起動の失敗
+      - `launch_record_missing`: 記録が無い警告
+      - `closed`: ワークスペースのクローズ
+      - `waiting`: バックグラウンド待ち
+      - `unknown`: 応答が止まった理由を特定できない
+
       使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
 refs:
   - to: CMP-489-20
@@ -200,19 +206,19 @@ notes:
   状態の補足: |-
     | 対象 | 内容 |
     | --- | --- |
-    | `Narrow` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
-    | `NarrowExpanded` | {'見せ方': 'Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す'} |
+    | `Narrow` | Storybook の画面幅を 390px にして見せる |
+    | `NarrowExpanded` | Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す |
     | `Closed` | 錠のマーカー、見出し「クローズしています」、本文「送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。」、右に「開き直す」 |
-    | `ClosedNarrow` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
-    | `ReopenFailedNarrow` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
-    | `WaitingExpanded` | {'見せ方': 'ストーリーの play で開閉のボタンを押す'} |
-    | `WaitingCronOnly` | {'見せ方': 'ストーリーの play で開閉のボタンを押す'} |
-    | `WaitingLongText` | {'見せ方': 'ストーリーの play で開閉のボタンを押す'} |
-    | `WaitingMany` | {'見せ方': 'ストーリーの play で開閉のボタンを押す'} |
-    | `WaitingOverLimit` | {'見せ方': 'ストーリーの play で開閉のボタンを押す'} |
+    | `ClosedNarrow` | Storybook の画面幅を 390px にして見せる |
+    | `ReopenFailedNarrow` | Storybook の画面幅を 390px にして見せる |
+    | `WaitingExpanded` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingCronOnly` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingLongText` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingMany` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingOverLimit` | ストーリーの play で開閉のボタンを押す |
   状態の補足（2）: |-
     | 対象 | 内容 |
     | --- | --- |
     | `Unknown` | 警告のマーカー、見出し「セッションの状態を確認できません」、本文「応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。」 |
-    | `WaitingNarrow` | {'見せ方': 'Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す'} |
-    | `UnknownNarrow` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
+    | `WaitingNarrow` | Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す |
+    | `UnknownNarrow` | Storybook の画面幅を 390px にして見せる |

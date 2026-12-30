@@ -42,9 +42,10 @@ verification:
   date: '2026-11-21'
   detail: |-
     vite build が終了コード 0 で index.html と 1 つの .js・.css を spa/ に書き、serve.py の配信から開けることを確かめた。
-    `build.license`（2026-11-21）は、
-    `fileName` の `licenses.md` で依存ごとに `## {名前} - {バージョン} ({SPDX})` の見出しとライセンスの本文を並べた Markdown を、
-    `.json` で `name`・`version`・`identifier`・`text` の配列を出力先のフォルダに書くことを確かめた。
+    `build.license`（2026-11-21）は、`fileName` の拡張子ごとに、次のファイルを出力先のフォルダに書くことを確かめた。
+    - `licenses.md`: 依存ごとに `## {名前} - {バージョン} ({SPDX})` の見出しとライセンスの本文を並べた Markdown
+    - `.json`: `name`・`version`・`identifier`・`text` の配列
+
     `preprocessCSS`（2026-12-24）は、120 個の CSS Modules のクラス名を約 1 秒で返却し、`:global` のクラスを含めず、`@keyframes` の名前を含めることを確認した
 license: MIT（開発用だけで配る物に入らない）
 official_url: https://vite.dev/

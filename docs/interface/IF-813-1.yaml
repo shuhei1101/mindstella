@@ -2,8 +2,8 @@ title: 外部の資料の登録
 entry:
   kind: mcp_tool
   value: |-
-    `register_external_doc`（MCP サーバー `mindstella` のツール。
-    Claude Code からは `mcp__plugin_mindstella_mindstella__register_external_doc`）。
+    `register_external_doc`。MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__register_external_doc`。
     結果とエラーの返却方法は『MCP サーバーの起動』
 lead: ほかの project-index の配信元の指定したブランチの文書を、ワークスペースの資料（`docs.yaml` の `external` を持つ行）として登録し、資料の ID と、AI がその文書へ直コミットできるかを返却する。
 test_file: tests/integration/server/test_register_external_doc.py
@@ -94,13 +94,15 @@ constraints:
     constraint: 『お気に入りの登録・解除』と同じ
   - item: 文書の確認
     constraint: |-
-      project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し（制約「本文の形式」）、
-      文書の一覧（`GET /sources/{source}/docs?ref={ref}`）で、
-      本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行の `id`・`version`・名前を取得する（管理用の YAML で配信する文書は `path` が管理用の YAML を指す）。
+      project-index の文書の取得で、文書と本文を確認する（制約「本文の形式」）。
+      取得は `GET /sources/{source}/docs/{path}?ref={ref}`。
+      文書の一覧（`GET /sources/{source}/docs?ref={ref}`）で、同じ文書の行の `id`・`version`・名前を取得する。
+      同じ文書の行は、本文のパス（`bodyPath`。無ければ `path`）がパスと同じもの。
+      管理用の YAML で配信する文書は、`path` が管理用の YAML を指す。
       どちらも project-index の要求の待ち時間の上限（ホームの設定の `project_index.request.timeout_sec`）で待つ
   - item: 書き込む行
     constraint: |-
-      ID は『ID の採番』と同じ予約で資料の次の ID を取り、
+      ID は『ID の採番』と同じ予約で資料の次の ID を取る。
       `id`・`title`（配信元の文書の名前。名前が空ならパスのファイル名）・`doc_type: 文書`・`status: 下書き`・`external`（`source`・`ref`・`path`）を記載する。
       `body` は記載しない。ほかの行は今の並びと値を保つ
   - item: 登録済みの文書
@@ -109,19 +111,25 @@ constraints:
       `committable`・`uncommittable` は今の値で返却する
   - item: 直コミットの可否
     constraint: |-
-      project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、
-      文書の一覧の `id`・`version` を `expected_version` にした操作 1 件で呼ぶ。
+      project-index の MCP の `write_docs` を、次の引数で呼ぶ。
+      - `source`
+      - `cwd`: ワークスペースのフォルダ
+      - `dry_run: true`
+      - `commit`: `branch` に `ref`
+      - 操作 1 件: 文書の一覧の `id` と、`version` を入れた `expected_version`
+
       操作は本文の形式で決める。`markdown`・`html` の文書は、取得した本文のまま `set: {"@body": 本文}` で書き換える `update`。
-      `converted` の文書は、文書の取得の `content`（ファイルの本文の文字列）のまま置き換える `replace`（`content` に指定する）で、
-      `content` が文字列でない文書（管理用の YAML の行の文書）は呼ばずに直コミットできないとし、
-      `uncommittable` に `変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません` を入れる。
+      `converted` の文書は、文書の取得の `content`（ファイルの本文の文字列）のまま置き換える `replace` にする。`content` に指定する。
+      `content` が文字列でない文書（管理用の YAML の行の文書）は、呼ばずに直コミットできないとする。
+      `uncommittable` に次の文を入れる。
+      `変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません`
       `isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。
       AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する。
       『外部の資料の直コミットの可否の読み取り』・『スレッドの取得』・『ワークスペースの点検』も同じ確認方法を使用する
   - item: 書き換えの通知
     constraint: |-
-      書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、
-      そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
+      書き終えたら、開いているプレビューへ通知する。
+      『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の追加として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
   - item: 本文の形式
@@ -189,8 +197,9 @@ flows:
     expected:
       - 'W1 の結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null` で、`doc_id` が文書の一覧の ID'
       - |-
-        W1 の `docs.yaml` の A-2 が `title: 台本 1`・`doc_type: 文書`・`status: 下書き`・
-        `external: {source: ext, ref: develop, path: content/scripts/s1.mark.md}` を持ち、`body` を持たない
+        W1 の `docs.yaml` の A-2 が次の値を持ち、`body` を持たない。
+        - `title: 台本 1`・`doc_type: 文書`・`status: 下書き`
+        - `external: {source: ext, ref: develop, path: content/scripts/s1.mark.md}`
       - 'W2 の結果が `id: A-1` で、W2 の A-1 が W1 の A-2 と同じ `external` を持つ'
       - 配信元 ext の develop の先頭の commit と文書の本文が、呼ぶ前と同じ
     test: test_normal
@@ -269,8 +278,10 @@ flows:
       ```
     expected:
       - |-
-        3 回ともツールのエラーで、本文に見つからないもの（`source` と `no-such-source`・`ref` と `no-such-branch`・`doc` と `content/scripts/none.mark.md`）
-        がある
+        3 回ともツールのエラーで、本文に、見つからないものがある。
+        - `source` と `no-such-source`
+        - `ref` と `no-such-branch`
+        - `doc` と `content/scripts/none.mark.md`
       - 3 回とも `docs.yaml` が呼ぶ前と同じ
     test: test_error_when_not_found
   - name: 異常系（project-index に届かない・ProjectIndexUnavailableError）
@@ -357,8 +368,9 @@ flows:
     expected:
       - '結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null`'
       - |-
-        W1 の `docs.yaml` の A-2 が `title: プロンプト 1`・`doc_type: 文書`・`status: 下書き`・
-        `external: {source: ext, ref: develop, path: content/prompts/p1.yaml}` を持ち、`body` を持たない
+        W1 の `docs.yaml` の A-2 が次の値を持ち、`body` を持たない。
+        - `title: プロンプト 1`・`doc_type: 文書`・`status: 下書き`
+        - `external: {source: ext, ref: develop, path: content/prompts/p1.yaml}`
       - 配信元 ext の develop の先頭の commit と `content/prompts/p1.yaml` が、呼ぶ前と同じ
     test: test_normal_when_converted_doc
   - name: 異常系（本文を持たない文書・ExternalDocWithoutBodyError）

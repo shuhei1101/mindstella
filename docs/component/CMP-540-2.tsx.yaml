@@ -69,5 +69,5 @@ notes:
     | 対象 | 内容 |
     | --- | --- |
     | `Single` | 見出し「同じ ID の項目が 2 件あります」と、本文「ほかのセッションの書き込みで、{種類} {ID} が重なりました。片方の ID を変更してください。」 |
-    | `Narrow` | {'見せ方': 'Storybook の画面幅を 390px にして見せる'} |
-    | `NarrowExpanded` | {'見せ方': 'Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す'} |
+    | `Narrow` | Storybook の画面幅を 390px にして見せる |
+    | `NarrowExpanded` | Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す |

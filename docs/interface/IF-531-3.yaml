@@ -70,9 +70,14 @@ constraints:
   - item: 落ちたかの判定
     constraint: |-
       `status` が `running` のときだけ判定し、ペインかプロセスが無ければ `crashed` を返す（`stopping`・`restarting` は停止・再起動の処理に任せ、そのまま返す）。
-      落ちたとするのは、`session.json` の `pane` を tmux の `display-message -p -t {ペイン} '#{pane_pid}'` で参照して失敗するか、
-      出力が空か数字でない（同じ tmux のサーバーにほかのセッションがあると、無いペインを指しても終了コード 0 で空の出力を返却するため）、
-      または `pid` のプロセスが無いか起動時刻が違うとき（『セッションの値の注入』の `claude_started_at` と同じ見分け方）
+      次のどれかのときに、落ちたとする。
+      - `session.json` の `pane` を tmux で参照して失敗する
+      - tmux の出力が空か数字でない
+      - `pid` のプロセスが無いか、起動時刻が違う
+
+      tmux の参照には `display-message -p -t {ペイン} '#{pane_pid}'` を使う。
+      同じ tmux のサーバーにほかのセッションがあると、無いペインを指しても終了コード 0 で空の出力を返却するため、出力も確認する。
+      起動時刻は、『セッションの値の注入』の `claude_started_at` と同じ方法で見分ける
   - item: MCP のツール
     constraint: '`sessions` は `workspace_id` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
