@@ -4,11 +4,11 @@ implementation: frontend/src/shared/components/markdown-body.tsx#MarkdownBody
 story: Shared/MarkdownBody
 states:
   - name: MdmarkTable
-    description: 8 列の表。mdmark の表の機能で描かれ、列の幅と折り返し・並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま。ピン止めのボタンの幅を除いても表が本文の幅からはみ出し、表の中だけが横にスクロールする。描いた直後はどの列も左端に留まらない（mdmark の既定。`table.pin_default` を指定しない）。画面の CSS が当てた列の幅・フェード・しま模様は無い
+    description: 8 列の表。mdmark の表の機能で描かれ、列の幅と折り返し・並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま
   - name: PinnedColumns
     description: 「名前」のピン止めのボタンを押して右へスクロールした。ID と名前の 2 列が左端に留まり、その間の状態の列は留まらない
   - name: OpaqueBackground
-    description: 本文の背景は周りの面になじむ透明で、ピン止めのボタンで留めた列・表の左右の端の影を隠す覆い・ツールチップは周りの面の色（`--mdmark-color-bg-opaque`）で塗られる。横にスクロールできない側の端に影が出ない
+    description: 本文の背景は透明で、列を留めた表・影の覆い・ツールチップは周りの面の色で塗られる
   - name: Sections
     description: 本文で使っている上位 2 つの階層の見出しの頭に開閉の矢印を置き、開いた状態で描く。中身の無い見出しには置かない。見出しの文言は選べる
   - name: Folded
@@ -19,39 +19,37 @@ states:
       - name: display
         value: '{"fold": false}'
   - name: CodeBlock
-    description: 言語を書いたコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品（字下げの縦線・行の開閉）と色分けで描き、画面の言語の札とコピーのボタンを重ねない。長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る
+    description: mdmark のバー・行の部品・色分けで描いたコードブロック。長い行は中だけで横にスクロールする
   - name: CodeCopied
     description: mdmark のコピーのボタンを押した直後。ボタンの見た目は mdmark のままで、クリップボードには札とボタンを含まないコードだけが入る
   - name: Callouts
-    description: '`> [!NOTE]`・`[!TIP]`・`[!IMPORTANT]`・`[!WARNING]`・`[!CAUTION]` の引用は、mdmark が種類の色の薄い面と細い枠の囲み（`markdown-alert`）と見出し「補足」「ヒント」「重要」「警告」「注意」で描き、見出しの頭に種類のアイコンを追加する。マーカーの無い引用は mdmark の引用の見た目のまま'
+    description: '5 種類のコールアウトを、種類の色の面・見出し・アイコンで描く'
   - name: Narrow
     description: 画面の幅 320px。表は mdmark の表のまま表の中だけで横にスクロールし、本文の区画は横にスクロールしない
     viewport: mobile
   - name: InThreadPost
-    description: スレッドの書き込みの本文。コードブロックは mdmark のバー・行の部品・色分けのまま描き、Alert の見出しのアイコンを当て、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は当てない
+    description: スレッドの書き込みの本文
     args:
       - name: tables
         value: 'false'
       - name: fold
         value: 'false'
   - name: EmbeddedHtml
-    description: 本文に `<!-- html -->` の範囲（`.mdmark-html`）があり、中に表・見出し・チャート・スライダーを持つ。範囲の中の見出しには開閉を当てず、範囲の中の表・見出しは書いた HTML と mdmark の部品の見た目のまま描く。範囲の前後の見出しには今までどおり開閉を当てる
-    notes:
-      理由: 範囲の HTML は書き手が見た目を決めており、見出しに開閉を置くと範囲の中のつながりを切るため
+    description: 本文に `<!-- html -->` の範囲（`.mdmark-html`）があり、中に表・見出し・チャート・スライダーを持つ
   - name: TableInDiff
-    description: 本文の差分の中の表。追加した行・削除した行を持ち、mdmark の表で描かれる。追加した行・削除した行の面の色と削除した行の取り消し線は、ピン止めのボタンで左端に留めた列のセルにも付き、開閉を置かない
+    description: 本文の差分の中の表。追加した行・削除した行を持ち、mdmark の表で描かれる
     args:
       - name: fold
         value: 'false'
   - name: DiffRendered
-    description: 差分の表示で「描いた結果」。書き換えた段落と追加した箇条書きの項目は追加の色と左の余白の `+`、削除した段落は削除の色と `−` で変更前の位置に出る。本文の区画は、記号が見える左の余白を空ける。書き換えた段落の前の文と変わった単語は出さない
+    description: 差分の表示で「描いた結果」。書き換えた段落と追加した箇条書きの項目は追加の色と左の余白の `+`、削除した段落は削除の色と `−` で変更前の位置に出る
     args:
       - name: base
         value: 1 つ目の段落の単語を書き換え、3 つ目の段落を削除し、箇条書きに 1 行追加する前の本文
       - name: fold
         value: 'false'
   - name: DiffSource
-    description: '差分の表示で「原文の差分」。mdmark の「変更表示」のボタンとリビジョンの欄を配置せず（`diffControls: false`）、選んだ時点と今の行の差分を出し、書き換えた行の変わった単語だけが濃い色になる'
+    description: '差分の表示で「原文の差分」'
     args:
       - name: base
         value: DiffRendered と同じ
@@ -67,27 +65,23 @@ states:
       - name: fold
         value: 'false'
   - name: WideTableInNarrowPane
-    description: 列が多く画面の幅を超える表を、最も狭めたパネルの幅で描く。表は mdmark の表の部品の中だけで横にスクロールし、本文の区画は横にスクロールせず、区画の幅を超えて描かれない
+    description: 列が多く画面の幅を超える表を、最も狭めたパネルの幅で描く
   - name: AudioEmbed
-    description: 本文に `![キャプション](../files/{名前}.mp3)` で埋め込んだ音声。mdmark が描いた再生バー（`audio` の `controls`）を、入れ物の高さ・`overflow`・`line-height` で上下を切らずに全体を表示する。キャプションの位置と再生バーの高さは、mdmark だけで描いたときと同じになる
+    description: 本文に `![キャプション](../files/{名前}.mp3)` で埋め込んだ音声
   - name: AudioEmbedNarrow
     description: 幅 390px で埋め込んだ音声。再生バーを本文の幅に収め、上下を切らず、本文の区画を横にスクロールさせない
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: CodeMarkdownRaw
     description: 言語 `markdown` のコードブロック。mdmark が描いた結果で出し、バーの「Raw」を押すと元の Markdown のコードに切り替わる
-    notes:
-      見せ方: ストーリーの play で「Raw」を押す
   - name: CodeIndentGuides
     description: 言語 `python` の 2 階層の字下げを持つコードブロック。字下げの縦線と行の開閉のボタンがあり、キーワードが色分けされる
   - name: SectionSpacing
-    description: 見出しの下に段落・表・map の図・リストを並べた本文。見出しごとに包む要素（`md-section-body`）の直下のブロック同士に、mdmark の本文と同じ間（`--mdmark-space`）が空く
+    description: 見出しの下に段落・表・map の図・リストを並べた本文
   - name: ExternalLink
-    description: 本文に外部の URL へのリンクと、同じオリジン・`#` で始まるリンクを持つ。外部の URL へのリンクだけが `target="_blank"` と `rel="noopener noreferrer"` を持つ
+    description: 本文に外部の URL へのリンクと、同じオリジン・`#` で始まるリンクを持つ
   - name: EmbedMissing
     description: 'ファイルの置き場に無い動画。動画の後ろに「ファイルが見つかりません。本文のパス: {パス}」の警告（`role="alert"`）を出し、ほかの段落は描く'
   - name: EmbedUnsupported
-    description: 'ファイルはあるが再生・表示できない動画と画像。それぞれの後ろに「このファイルはブラウザで再生・表示できない形式です。本文のパス: {パス}」の警告を出す。理由は `Range: bytes=0-0` の GET が 404 かどうかで見分ける'
+    description: 'ファイルはあるが再生・表示できない動画と画像。それぞれの後ろに「このファイルはブラウザで再生・表示できない形式です。本文のパス: {パス}」の警告を出す'
   - name: EmbedMissingLongPath
     description: 幅 390px で長いパス。警告の中でパスを折り返し、本文の区画を横にスクロールさせない
   - name: EmbedMissingMany
@@ -98,76 +92,67 @@ states:
       - name: sideToc
         value: 'true'
   - name: MediaBlocked
-    description: 本文に動画と音声を埋め込み、表のセルにも動画を持ち、録音中。動画の再生バー（`controls`）を削除し、音声の再生バーを見えなくして、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダーを並べたバーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーのボタンを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画・音声も同じバーにする
+    description: 本文に動画と音声を埋め込み、表のセルにも動画を持ち、録音中
     args:
       - name: mediaBlocked
         value: 'true'
-    notes:
-      見せ方: ストーリーの play でマーカーのボタンを押し、動画が再生バーを持たず、再生位置のスライダーがあり、一時停止のままであることを確認する
   - name: MediaBlockedNarrow
     description: 幅 390px で録音中の動画と音声。マーカーとスライダーのバーを本文の幅に収め、本文の区画を横にスクロールさせない
     args:
       - name: mediaBlocked
         value: 'true'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: Includes
-    description: 本文に取り込みのマーカーを 3 つ（テキストのファイルの全体・項目でない Markdown・ほかの資料の見出しの中）持ち、取り込んだ Markdown がさらにテキストのファイルの 1 行を取り込む。マーカーの場所に取り込み先の本文を描き、記載の警告を出さない
+    description: 取り込みのマーカーを 3 つと入れ子の取り込みを持つ本文。取り込み先を描き、警告を出さない
     args:
       - name: includes
         value: docPath は docs/A-1.mark.md、load は 4 つのパスの本文を返却する関数
   - name: IncludeUnavailable
-    description: 本文に取得できない取り込み先（`includes.load` が null を返却する）とワークスペースの外部を指す取り込み先を持つ。どちらの場所にも mdmark の記載の警告を出し、外部を指すパスでは `includes.load` を呼ばない。ほかの段落は描く
+    description: 本文に取得できない取り込み先（`includes.load` が null を返却する）とワークスペースの外部を指す取り込み先を持つ
     args:
       - name: includes
         value: docPath は docs/A-1.mark.md、load は常に null を返却する関数
   - name: FileTree
-    description: 本文に言語 `tree` のコードブロックと言語 `mermaid` のコードブロックを持つ。ツリーは mdmark のファイルツリー（`.mdmark-tree`）のまま描き、「この図は表示できませんでした」を出さない。Mermaid で描くのは部品が作る図の入れ物だけで、mermaid の図は今までどおり SVG で描く
+    description: 本文に言語 `tree` のコードブロックと言語 `mermaid` のコードブロックを持つ
   - name: DiffRenderedFolded
-    description: '差分の表示で「描いた結果」の本文。見出し「目的」の下の段落だけを書き換えている。「目的」と「決め方」は直後に `<!-- section: {"open": false} -->` を持つ。全ての見出しに開閉の矢印を置き、変更を含む「目的」は開き、含まない「保存先」は開き、「決め方」は閉じて描く。「保存先」を畳んだ後も「目的」の変更の色は残る'
+    description: '差分の表示で「描いた結果」の本文。見出し「目的」の下の段落だけを書き換えている'
     args:
       - name: base
         value: 「目的」の段落を書き換える前の本文
       - name: fold
         value: 'true'
   - name: SideTocLongBody
-    description: 右側の目次をオンにした、本文のスクロール領域より長い本文を、下端にボタンを持つ入れ物の中で中ほどまでスクロールした。目次は本文の列の中にあり、入れ物の下端のボタンと重ならず、ボタンは押せる
+    description: 右側の目次をオンにした、本文のスクロール領域より長い本文を、下端にボタンを持つ入れ物の中で中ほどまでスクロールした
     args:
       - name: sideToc
         value: 'true'
-    notes:
-      見せ方: ストーリーの入れ物に下端のボタンを置き、play で中ほどまでスクロールしてボタンを押す
   - name: SectionClosedByDefault
-    description: '上位 2 つの階層の見出しと 3 階層目の見出しが、直後に `<!-- section: {"open": false} -->` を持つ。どちらも閉じて描き、3 階層目の見出しにも開閉の矢印を配置する。マーカーの無い見出しは開き、3 階層目には矢印を配置しない。コードブロックの中のマーカーは適用しない'
+    description: '上位 2 つの階層の見出しと 3 階層目の見出しが、直後に `<!-- section: {"open": false} -->` を持つ'
   - name: SectionClosedFoldOff
     description: SectionClosedByDefault と同じ本文で、表示の設定でセクションの折りたたみをオフにした。開閉の矢印を配置せず、全て開く
     args:
       - name: display
         value: '{"fold": false}'
   - name: StateRestored
-    description: 既定で閉じる見出し・表・組の名前を持たないタブ・`details` を持つ本文を、同じ `stateKey` で再描画した。再描画の前に開いた見出しと `details`、並べ替えた表、選んだタブのまま描く
+    description: 既定で閉じる見出し・表・組の名前を持たないタブ・`details` を持つ本文を、同じ `stateKey` で再描画した
     args:
       - name: stateKey
         value: A-1
-    notes:
-      見せ方: ストーリーの play で状態を変え、部品をアンマウントして同じ引数で再マウントする。play の始めに `sessionStorage` の保存した状態を削除する
   - name: MediaMaxHeight
     description: 縦長の画像と動画。設定が無い場合、高さが画面の高さの 40% に収まり、縦横の比を保つ
   - name: MediaMaxHeightByPage
-    description: '先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を持つ本文の縦長の画像 2 つ。指定の無い画像は画面の高さの 20%、`{max-height=10%}` を持つ画像は 10% に収まる'
+    description: '先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を持つ本文の縦長の画像 2 つ'
   - name: LibraryLoading
-    description: mdmark を読み込む間で、読み込みを始めてから 1 秒以上、10 秒未満。本文の位置に、部品設計『ライブラリの読み込み中の表示』の Loading を出す。原文と読み込めない旨は出さない
+    description: mdmark を読み込む間で、読み込みを始めてから 1 秒以上、10 秒未満。本文の位置に、部品設計『ライブラリの読み込み中の表示』の Loading を出す
     args:
       - name: showLoading
         value: 'true'
-    notes:
-      見せ方: mdmark の読み込みを終わらせない差し替えで描き、回るアイコンを止める
-lead: Markdown の本文を mdmark の `mount` で描き、mdmark の共通のスタイルに重ねるスタイルを当てる。表は mdmark の表の機能のまま描き、コードブロックは mdmark のバー・行の部品・色分けのまま描き、GitHub の Alert の見出しのアイコンを常に当て、セクションの折りたたみを表示の設定の値で当てる。差分の表示の間は、選んだ時点の本文と比べて mdmark の差分で描く（「描いた結果」は比較元の Markdown の色分け、「原文の差分」は取り出し元の行の差分）。mdmark の印刷の機能をオンにして描く。詳細パネル・詳細の全画面・本文の差分の本文で使う。
+lead: Markdown の本文を mdmark の `mount` で描き、mdmark の共通のスタイルに重ねるスタイルを当てる
 args:
   - name: source
     type: string
+    choices: 描いた要素（class `mdmark`）の中の見出し・コードブロック・引用に見せ方を当てる
     required: true
-    description: 描く Markdown の本文。部品が `useEffect` の中で mdmark の `mount` を呼んで描き、本文が変わったら再描画する。描いた要素（class `mdmark`）の中の見出し・コードブロック・引用に見せ方を当てる
+    description: 描く Markdown の本文。部品が `useEffect` の中で mdmark の `mount` を呼んで描き、本文が変わったら再描画する
   - name: display
     type: object
     required: false
@@ -177,17 +162,22 @@ args:
     type: boolean
     required: false
     default: 'true'
-    description: セクションの開閉を置ける本文か。「描いた結果」の差分（`base` を指定し `diffView` が `rendered`）でも開閉を置き、変更の色で塗ったブロックを含むセクション（子のセクションを含む）は開いた状態、含まないセクションは `section` マーカーの指定（無ければ開く）で描く。「原文の差分」（`diffView` が `source`）とスレッドの書き込みでは false にし、`display.fold` が true でも開閉を置かない
+    description: セクションの開閉を置ける本文か
   - name: tables
     type: boolean
     required: false
     default: 'true'
-    description: mdmark の `mount` に表の機能（`features.table`）をオンで指定するか。スレッドの書き込みでは false にし、表は mdmark の共通のスタイルのまま描く
+    description: mdmark の `mount` に表の機能（`features.table`）をオンで指定するか
   - name: base
     type: string
+    choices: |-
+      `rendered` は `mount` の比較元の Markdown（`baseMarkdown`）に指定し、追加・変更したブロックを追加の色、削除したブロックを削除の色で変更前の位置に出す。
+      `source` は選んだ時点と今の 2 つだけを返却する取り出し元（`diffSource`）と `diffMode: "open"` で行の差分を出し、
+      `diffControls: false` を指定して mdmark の「変更表示」のボタンとリビジョンの欄を配置させない（比べる時点は画面の差分の時点で選ぶ）。
+      `base` と `source` が同じときは色を付けずに描く
     required: false
     default: なし（差分を出さず、`source` だけを描く）
-    description: '差分の表示で選んだ時点の本文。指定すると `diffView` に応じて mdmark の差分で描く。`rendered` は `mount` の比較元の Markdown（`baseMarkdown`）に指定し、追加・変更したブロックを追加の色、削除したブロックを削除の色で変更前の位置に出す。`source` は選んだ時点と今の 2 つだけを返却する取り出し元（`diffSource`）と `diffMode: "open"` で行の差分を出し、`diffControls: false` を指定して mdmark の「変更表示」のボタンとリビジョンの欄を配置させない（比べる時点は画面の差分の時点で選ぶ）。`base` と `source` が同じときは色を付けずに描く'
+    description: '差分の表示で選んだ時点の本文。指定すると `diffView` に応じて mdmark の差分で描く'
   - name: diffView
     type: enum
     required: false
@@ -198,17 +188,17 @@ args:
     type: boolean
     required: false
     default: 'false'
-    description: mdmark の右側の目次（`features.side-toc`）をオンにして描くか。詳細パネル・詳細の全画面の本文では真にし、スレッドの書き込みと本文の差分では偽にする。目次の開き方・狭い幅のバー・見出しへの移動は mdmark のままにする。目次は部品の本文の列の中に配置し、本文の列の外部（使う側のパネルの縦の中ほどなど）に浮かせず、本文の列の外部のボタンへのクリックを受けない
+    description: mdmark の右側の目次（`features.side-toc`）をオンにして描くか
   - name: mediaBlocked
     type: boolean
     required: false
     default: 'false'
-    description: '録音中・一時停止中か（インターフェース定義『プレビューを開く』の制約「録音中の再生」）。真の間は、本文と、表のセルの再生のボタン（mdmark の `button.mdmark-media-open`）から開く再生のダイアログ（`dialog.mdmark-media-modal`。後から追加されたものを含む）の `video` の再生バー（`controls`）を削除し、`audio` の再生バーは `visibility: hidden` で画面・読み上げ・キー操作の対象から外してバーの位置に残す（表示領域を保ち、画面に近づいた時の読み込みと、画面に入った時の自動再生の判定を、真の間に行わせるため）。動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダー（`input type="range"`。範囲は 0 から `duration`、値は `currentTime`。読み込み前で `duration` が分からない間は範囲を 0 のみにし、読み込んだ時に合わせる）を並べたバーを配置する。スライダーは `currentTime` だけを書き換え、`play()` を呼ばない。要素へのクリックと再生のキー（Space・k）は要素へ届かせない。`play` を受けてから `pause()` する作りは使用しない。偽に戻ったらバーを削除して再生バーを戻す（`currentTime` はそのまま）。詳細パネル・詳細の全画面の本文では使う側が音声入力の状態から渡し、スレッドの書き込みと本文の差分では渡さない'
+    description: '録音中・一時停止中か（インターフェース定義『プレビューを開く』の制約「録音中の再生」）'
   - name: includes
     type: object
     required: false
     default: なし（取り込みのマーカーは取り込み先が無いものとして mdmark の記載の警告にする）
-    description: 取り込みのマーカーの取り込み先を取得する指定。部品は描く前に本文と取得した Markdown の中の取り込みのマーカーのパスを集め（マーカーを記載したファイルのフォルダからの相対パス）、ワークスペースの外部を指すパスと取得済みのパスを除いて `includes.load` を呼び、取得できたものだけを mdmark の `mount` の `includes` に指定する（インターフェース定義『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く））。詳細パネル・詳細の全画面の本文で指定し、スレッドの書き込みでは指定しない
+    description: 取り込みのマーカーの取り込み先を取得する指定
   - name: includes.docPath
     type: string
     required: true
@@ -217,18 +207,22 @@ args:
   - name: includes.load
     type: function
     required: true
-    description: ワークスペースの直下からのパスを受け、本文の文字列を返却する関数（Promise）。取得できないときは null を返却する。使う側はインターフェース定義『ワークスペースのテキストの取得』を呼ぶ関数を指定する
+    description: ワークスペースの直下からのパスを受け、本文の文字列を返却する関数（Promise）。取得できないときは null を返却する
     enabled_when: '`includes` を指定したとき'
   - name: stateKey
     type: string
+    choices: |-
+      指定すると、セクションの開閉（部品が保存する）と、mdmark の `mount` の `documentKey` に指定して mdmark が保存する状態（表・タブ・`details` など）を、ブラウザのタブごとに保存し、
+      同じキーの本文を描く時に復元する。
+      詳細パネル・詳細の全画面の本文では項目の ID を指定し、差分を表示している間の本文・値の欄・スレッドの書き込み・項目を持たない本文では指定しない
     required: false
     default: なし（状態を保存しない）
-    description: 本文の状態を見分けるキー。指定すると、セクションの開閉（部品が保存する）と、mdmark の `mount` の `documentKey` に指定して mdmark が保存する状態（表・タブ・`details` など）を、ブラウザのタブごとに保存し、同じキーの本文を描く時に復元する。詳細パネル・詳細の全画面の本文では項目の ID を指定し、差分を表示している間の本文・値の欄・スレッドの書き込み・項目を持たない本文では指定しない
+    description: 本文の状態を見分けるキー
   - name: showLoading
     type: boolean
     required: false
     default: 'false'
-    description: mdmark を読み込む間に、部品設計『ライブラリの読み込み中の表示』を出すか。CLAUDE.md の本文では真にする。1 つの項目に複数を並べる値の欄では指定せず、読み込む間は何も出さない
+    description: mdmark を読み込む間に、部品設計『ライブラリの読み込み中の表示』を出すか。CLAUDE.md の本文では真にする
   - name: display.fold
     type: boolean
     required: true
@@ -240,9 +234,91 @@ accessibility:
     - 開閉の矢印は `button` で `aria-expanded` と `aria-controls` を持ち、読み上げの名前とツールチップは、どちらも「{見出し}を開閉」
     - コードブロックのバー・行の開閉のボタンの読み上げの名前とキーボードの操作は mdmark のままにし、上書きしない
     - Alert の種類は色だけでなく見出しの文言でも示す
-    - 'コードブロックの `pre` は `tabindex="0"` と読み上げの名前「コード: {言語}」（言語を書かないものは「コード」）を持ち、キーボードで横にスクロールできる（フェンスのコードブロックは mdmark が付け、mdmark が付けない字下げのコードブロックには描画の関数が「コード」で付ける）'
+    - |-
+      コードブロックの `pre` は `tabindex="0"` と読み上げの名前「コード: {言語}」（言語を書かないものは「コード」）を持ち、
+      キーボードで横にスクロールできる（フェンスのコードブロックは mdmark が付け、mdmark が付けない字下げのコードブロックには描画の関数が「コード」で付ける）
     - 差分の色分け・行の差分の読み上げ（「追加:」「削除:」）は mdmark のままにし、上書きしない
-    - 録音中のマーカーは `button` 要素にし、読み上げの名前は「録音中のため再生できません」にする。押す領域は縦横 `--target-min`（24px）以上。再生位置のスライダーの読み上げの名前は「再生位置」、`aria-valuetext` は「{今の位置} / {長さ}」（`m:ss`）にし、← →・Home・End で動かせる
+    - |-
+      録音中のマーカーは `button` 要素にし、読み上げの名前は「録音中のため再生できません」にする。押す領域は縦横 `--target-min`（24px）以上。
+      再生位置のスライダーの読み上げの名前は「再生位置」、`aria-valuetext` は「{今の位置} / {長さ}」（`m:ss`）にし、← →・Home・End で動かせる
+    - |-
+      `fold`: 「描いた結果」の差分（`base` を指定し `diffView` が `rendered`）でも開閉を置き、変更の色で塗ったブロックを含むセクション（子のセクションを含む）は開いた状態、
+      含まないセクションは `section` マーカーの指定（無ければ開く）で描く。
+      「原文の差分」（`diffView` が `source`）とスレッドの書き込みでは false にし、`display.fold` が true でも開閉を置かない
+    - '`tables`: スレッドの書き込みでは false にし、表は mdmark の共通のスタイルのまま描く'
+    - |-
+      `sideToc`: 詳細パネル・詳細の全画面の本文では真にし、スレッドの書き込みと本文の差分では偽にする。目次の開き方・狭い幅のバー・見出しへの移動は mdmark のままにする。
+      目次は部品の本文の列の中に配置し、本文の列の外部（使う側のパネルの縦の中ほどなど）に浮かせず、本文の列の外部のボタンへのクリックを受けない
+    - |-
+      `mediaBlocked`: 真の間は、本文と、表のセルの再生のボタン（mdmark の `button.mdmark-media-open`）から開く再生のダイアログ（`dialog.mdmark-media-modal`。
+      後から追加されたものを含む）の `video` の再生バー（`controls`）を削除し、
+      `audio` の再生バーは `visibility: hidden` で画面・読み上げ・キー操作の対象から外してバーの位置に残す（表示領域を保ち、画面に近づいた時の読み込みと、画面に入った時の自動再生の判定を、真の間に行わせるため）。
+      動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダー（`input type="range"`。範囲は 0 から `duration`、値は `currentTime`。
+      読み込み前で `duration` が分からない間は範囲を 0 のみにし、読み込んだ時に合わせる）を並べたバーを配置する。
+      スライダーは `currentTime` だけを書き換え、`play()` を呼ばない。要素へのクリックと再生のキー（Space・k）は要素へ届かせない。`play` を受けてから `pause()` する作りは使用しない。
+      偽に戻ったらバーを削除して再生バーを戻す（`currentTime` はそのまま）。詳細パネル・詳細の全画面の本文では使う側が音声入力の状態から渡し、スレッドの書き込みと本文の差分では渡さない
+    - |-
+      `includes`: 部品は描く前に本文と取得した Markdown の中の取り込みのマーカーのパスを集め（マーカーを記載したファイルのフォルダからの相対パス）、
+      ワークスペースの外部を指すパスと取得済みのパスを除いて `includes.load` を呼び、
+      取得できたものだけを mdmark の `mount` の `includes` に指定する（インターフェース定義『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く））。
+      詳細パネル・詳細の全画面の本文で指定し、スレッドの書き込みでは指定しない
+    - '`includes.load`: 使う側はインターフェース定義『ワークスペースのテキストの取得』を呼ぶ関数を指定する'
+    - '`showLoading`: 1 つの項目に複数を並べる値の欄では指定せず、読み込む間は何も出さない'
+    - |-
+      状態 `MdmarkTable`: ピン止めのボタンの幅を除いても表が本文の幅からはみ出し、表の中だけが横にスクロールする。描いた直後はどの列も左端に留まらない（mdmark の既定。`table.pin_default` を指定しない）。
+      画面の CSS が当てた列の幅・フェード・しま模様は無い
+    - |-
+      状態 `OpaqueBackground`: 本文の背景は周りの面になじむ透明で、ピン止めのボタンで留めた列・表の左右の端の影を隠す覆い・ツールチップは周りの面の色（`--mdmark-color-bg-opaque`）で塗られる。
+      横にスクロールできない側の端に影が出ない
+    - |-
+      状態 `CodeBlock`: 言語を書いたコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品（字下げの縦線・行の開閉）と色分けで描き、画面の言語の札とコピーのボタンを重ねない。
+      長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る
+    - |-
+      状態 `Callouts`: `> [!NOTE]`・`[!TIP]`・`[!IMPORTANT]`・`[!WARNING]`・`[!CAUTION]` の引用は、
+      mdmark が種類の色の薄い面と細い枠の囲み（`markdown-alert`）と見出し「補足」「ヒント」「重要」「警告」「注意」で描き、見出しの頭に種類のアイコンを追加する。
+      マーカーの無い引用は mdmark の引用の見た目のまま
+    - '状態 `InThreadPost`: コードブロックは mdmark のバー・行の部品・色分けのまま描き、Alert の見出しのアイコンを当て、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は当てない'
+    - |-
+      状態 `EmbeddedHtml`: 範囲の中の見出しには開閉を当てず、範囲の中の表・見出しは書いた HTML と mdmark の部品の見た目のまま描く。範囲の前後の見出しには今までどおり開閉を当てる
+      {'理由': '範囲の HTML は書き手が見た目を決めており、見出しに開閉を置くと範囲の中のつながりを切るため'}
+    - '状態 `TableInDiff`: 追加した行・削除した行の面の色と削除した行の取り消し線は、ピン止めのボタンで左端に留めた列のセルにも付き、開閉を置かない'
+    - '状態 `DiffRendered`: 本文の区画は、記号が見える左の余白を空ける。書き換えた段落の前の文と変わった単語は出さない'
+    - '状態 `DiffSource`: mdmark の「変更表示」のボタンとリビジョンの欄を配置せず（`diffControls: false`）、選んだ時点と今の行の差分を出し、書き換えた行の変わった単語だけが濃い色になる'
+    - '状態 `WideTableInNarrowPane`: 表は mdmark の表の部品の中だけで横にスクロールし、本文の区画は横にスクロールせず、区画の幅を超えて描かれない'
+    - |-
+      状態 `AudioEmbed`: mdmark が描いた再生バー（`audio` の `controls`）を、入れ物の高さ・`overflow`・`line-height` で上下を切らずに全体を表示する。
+      キャプションの位置と再生バーの高さは、mdmark だけで描いたときと同じになる
+    - "状態 `AudioEmbedNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - "状態 `CodeMarkdownRaw`: {'見せ方': 'ストーリーの play で「Raw」を押す'}"
+    - '状態 `SectionSpacing`: 見出しごとに包む要素（`md-section-body`）の直下のブロック同士に、mdmark の本文と同じ間（`--mdmark-space`）が空く'
+    - '状態 `ExternalLink`: 外部の URL へのリンクだけが `target="_blank"` と `rel="noopener noreferrer"` を持つ'
+    - '状態 `EmbedUnsupported`: 理由は `Range: bytes=0-0` の GET が 404 かどうかで見分ける'
+    - |-
+      状態 `MediaBlocked`: 動画の再生バー（`controls`）を削除し、音声の再生バーを見えなくして、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダーを並べたバーを配置する。
+      スライダーは再生せずに再生位置だけを動かし、マーカーのボタンを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画・音声も同じバーにする
+      {'見せ方': 'ストーリーの play でマーカーのボタンを押し、動画が再生バーを持たず、再生位置のスライダーがあり、一時停止のままであることを確認する'}
+    - "状態 `MediaBlockedNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - |-
+      状態 `Includes`: 本文に取り込みのマーカーを 3 つ（テキストのファイルの全体・項目でない Markdown・ほかの資料の見出しの中）持ち、取り込んだ Markdown がさらにテキストのファイルの 1 行を取り込む。
+      マーカーの場所に取り込み先の本文を描き、記載の警告を出さない
+    - '状態 `IncludeUnavailable`: どちらの場所にも mdmark の記載の警告を出し、外部を指すパスでは `includes.load` を呼ばない。ほかの段落は描く'
+    - |-
+      状態 `FileTree`: ツリーは mdmark のファイルツリー（`.mdmark-tree`）のまま描き、「この図は表示できませんでした」を出さない。
+      Mermaid で描くのは部品が作る図の入れ物だけで、mermaid の図は今までどおり SVG で描く
+    - |-
+      状態 `DiffRenderedFolded`: 「目的」と「決め方」は直後に `<!-- section: {"open": false} -->` を持つ。
+      全ての見出しに開閉の矢印を置き、変更を含む「目的」は開き、含まない「保存先」は開き、「決め方」は閉じて描く。「保存先」を畳んだ後も「目的」の変更の色は残る
+    - |-
+      状態 `SideTocLongBody`: 目次は本文の列の中にあり、入れ物の下端のボタンと重ならず、ボタンは押せる
+      {'見せ方': 'ストーリーの入れ物に下端のボタンを置き、play で中ほどまでスクロールしてボタンを押す'}
+    - '状態 `SectionClosedByDefault`: どちらも閉じて描き、3 階層目の見出しにも開閉の矢印を配置する。マーカーの無い見出しは開き、3 階層目には矢印を配置しない。コードブロックの中のマーカーは適用しない'
+    - |-
+      状態 `StateRestored`: 再描画の前に開いた見出しと `details`、並べ替えた表、選んだタブのまま描く
+      {'見せ方': 'ストーリーの play で状態を変え、部品をアンマウントして同じ引数で再マウントする。play の始めに `sessionStorage` の保存した状態を削除する'}
+    - '状態 `MediaMaxHeightByPage`: 指定の無い画像は画面の高さの 20%、`{max-height=10%}` を持つ画像は 10% に収まる'
+    - |-
+      状態 `LibraryLoading`: 原文と読み込めない旨は出さない
+      {'見せ方': 'mdmark の読み込みを終わらせない差し替えで描き、回るアイコンを止める'}
 refs:
   - to: IF-489-70
     type: references
@@ -254,10 +330,17 @@ refs:
     type: references
     when: 『mdmark』の仕様を確かめるとき
 notes:
-  モック: '`docs/mock/components/markdown-body/`'
-  当て方: 開閉の境目の値と振る舞い、表を mdmark の表の機能のまま描くことは、インターフェース定義『プレビューを開く』の制約「本文の表とセクションの見せ方」のとおりにする。開いた直後の開閉と、変えた開閉の保存は、同じ設計書の制約「本文セクションの開閉」のとおりにする。`stateKey` を指定しない本文は、再描画すると初めの状態に戻る。表の見出し行の固定は外部ライブラリ『mdmark』の制限「表の見出し行の固定」のため、この部品の状態に持たない
-  描き方: mdmark の `mount` は部品が持つ要素へ `useEffect` の中で呼び、本文と `display` が変わったときと部品を外すときに前の描画を片付ける。mdmark を読めないときは原文を出し、読めなかったことを使う側へ渡す（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」）
-  横幅: '横幅の共通の決まりはモジュール構成『React』の補足「横幅」。この部品の状態 `WideTableInNarrowPane` で確認する'
+  補足: |-
+    - 概要の補足: 表は mdmark の表の機能のまま描き、コードブロックは mdmark のバー・行の部品・色分けのまま描き、GitHub の Alert の見出しのアイコンを常に当て、セクションの折りたたみを表示の設定の値で当てる。
+      差分の表示の間は、選んだ時点の本文と比べて mdmark の差分で描く（「描いた結果」は比較元の Markdown の色分け、「原文の差分」は取り出し元の行の差分）。mdmark の印刷の機能をオンにして描く。
+      詳細パネル・詳細の全画面・本文の差分の本文で使う
+    - 当て方: 開閉の境目の値と振る舞い、表を mdmark の表の機能のまま描くことは、インターフェース定義『プレビューを開く』の制約「本文の表とセクションの見せ方」のとおりにする。
+      開いた直後の開閉と、変えた開閉の保存は、同じ設計書の制約「本文セクションの開閉」のとおりにする。`stateKey` を指定しない本文は、再描画すると初めの状態に戻る。
+      表の見出し行の固定は外部ライブラリ『mdmark』の制限「表の見出し行の固定」のため、この部品の状態に持たない
+    - モック: `docs/mock/components/markdown-body/`
+    - 横幅: 横幅の共通のルールは、デザイン方針の「横幅」。この部品の状態 `WideTableInNarrowPane` で確認する
+    - 描き方: mdmark の `mount` は部品が持つ要素へ `useEffect` の中で呼び、本文と `display` が変わったときと部品を外すときに前の描画を片付ける。
+      mdmark を読めないときは原文を出し、読めなかったことを使う側へ渡す（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」）
 test_file: tests/integration/storybook_react/test_markdown_body_stories.py
 visibility: internal
 events:

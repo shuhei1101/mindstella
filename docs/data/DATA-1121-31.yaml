@@ -1,0 +1,31 @@
+id: DATA-1121-31
+title: 追加の MCP・プラグイン・追加のシステムプロンプト
+lead: MindStella のセッションを起動するたびに指定する追加の MCP の定義・プラグインのフォルダ・追加するシステムプロンプトのファイル。指定が空でもファイルを作り、ファイルが無いことと区別する（D-320）
+visibility: internal
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/launch.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: mcp_config
+    title: 追加の MCP の定義
+    type: object
+    description: Claude Code の `--mcp-config` に渡す JSON。空の指定は `null`
+  - key: plugin_dirs
+    title: プラグインのフォルダ
+    type: array
+    required: true
+    description: Claude Code の `--plugin-dir` に渡す絶対パス。空の指定は `[]`
+  - key: system_prompt_files
+    title: 追加するシステムプロンプトのファイル
+    type: array
+    description: 土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルの絶対パス。作成と起動し直しのたびにファイルを参照し直す。空の指定は `[]`
+    example: '[/home/user/repo/aituber/docs/guide/mindstella.md]'
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `mcp_config` | `null` を許す |
+    | `system_prompt_files` | キーが無い `launch.json`（このキーを追加する前に作ったもの）は `[]` として扱う |

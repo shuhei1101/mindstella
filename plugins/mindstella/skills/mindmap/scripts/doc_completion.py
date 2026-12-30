@@ -50,7 +50,10 @@ _MAX_REASON_LINES = 5
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DocCompletion:
-    """判定で完成にした資料と、判定に使用した時点の決まっていない検討事項（どちらも番号の順）。"""
+    """判定で完成にした資料と、判定に使用した時点の決まっていない検討事項（どちらも番号の順）。
+
+    まとまりを書いた後に読み直すと、判定の後に決まった検討事項を失うため、判定の時点の値を持つ。
+    """
 
     completed: tuple[str, ...]
     open_decisions: tuple[str, ...]

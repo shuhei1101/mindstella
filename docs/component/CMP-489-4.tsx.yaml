@@ -13,7 +13,7 @@ states:
   - name: WithScripts
     description: '`<script>`・`onerror` の画像・`onclick` のボタンを持つ本文。見出し・段落は描き、ボタンを押しても何も起きない'
   - name: CodeBlock
-    description: Markdown の中の `html` のコードブロック。行のマーカーを持たず、枠の中で選んでも「選び終えた」を知らせない。本文が描く前の高さより短く、枠が中身の高さへ縮む
+    description: Markdown の中の `html` のコードブロック。行のマーカーを持たず、枠の中で選んでも「選び終えた」を知らせない
     args:
       - name: selectable
         value: 'false'
@@ -27,31 +27,21 @@ states:
   - name: Narrow
     description: 幅 390px。本文の図・表が枠の幅に収まる
     viewport: mobile
-    notes:
-      見せ方: Storybook の画面幅を 390px にする
   - name: ViewportRelative
-    description: '本文が `html, body { height: 100% }` と `body { min-height: 100vh }` のように、枠の高さを基準にする CSS を持つ。枠の高さが中身に合い、時間を置いても伸び続けず、中身が切れない'
+    description: '枠の高さを基準にする CSS を持つ本文。枠が伸び続けず、中身が切れない'
   - name: Links
-    description: 外のページへのリンク（`target` を持たないものと `target="_blank"` を持つもの）・`mailto:` のリンク・相対の URL のリンク・`javascript:` のリンクを持つ本文。外のページへのリンクを押すと、枠の中の本文は残り、リンク先が新しいタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない
+    description: 外・`mailto:`・相対・`javascript:` のリンクを持つ本文。外のリンクだけが新しいタブで開く
     screenshot: false
-    notes:
-      見せ方: 外のページへのリンクは、ストーリーの配信の中のページ（`iframe.html`）を絶対の URL で指す（外のサイトへ通信しない）
   - name: AnchorLinks
-    description: 先頭に `#usage` と `#none` のリンク、離れた位置に `id="usage"` の見出しを持つ本文を、高さを限った縦にスクロールする領域の中に置く。`#usage` のリンクを押すと、その領域が見出しの位置までスクロールされ、新しいタブは開かない。`#none` のリンクは、押しても何も起きない
+    description: ページ内のリンクを持つ本文。`#usage` は見出しへスクロールし、無い `#none` は何も起きない
     screenshot: false
-    notes:
-      見せ方: '枠を、高さ 240px で `overflow-y: auto` の領域に入れる'
   - name: LinksWhileLoading
-    description: 応答が終わらない画像と、外部のページへのリンク・`#usage` のリンクを持つ本文。画像を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つのみ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまでスクロールする
+    description: 応答が終わらない画像と、外部のページへのリンク・`#usage` のリンクを持つ本文
     screenshot: false
-    notes:
-      見せ方: 画像の応答は、結合テストがブラウザの通信を止めて終わらせない
   - name: KeepScrollPosition
-    description: 枠の後ろに段落を持つ、高さを限った縦にスクロールする領域の中の本文。領域を下までスクロールした後に、本文の画像の応答が届いて枠の高さが変わっても、領域のスクロール位置は先頭へ戻らない
+    description: 枠の後ろに段落を持つ、高さを限った縦にスクロールする領域の中の本文
     screenshot: false
-    notes:
-      見せ方: '枠を、高さ 240px で `overflow-y: auto` の領域に入れる。画像の応答は、結合テストがスクロールした後に返却する'
-lead: HTML の本文と Markdown の中の `html` のコードブロックを、スクリプトを動かさない枠（`sandbox="allow-same-origin"` の iframe の `srcdoc`）に描く。枠の高さは描いた中身に合わせ、枠の中で選んだ文を元の HTML の行の範囲にして使う側へ知らせる。
+lead: HTML の本文と Markdown の中の `html` のコードブロックを、スクリプトを動かさない枠（`sandbox="allow-same-origin"` の iframe の `srcdoc`）に描く
 args:
   - name: source
     type: string
@@ -71,7 +61,7 @@ args:
     type: object
     required: false
     default: なし（マーカーを付けない）
-    description: '差分のマーカーを付ける原文の行（`{added: number[], changed: number[]}`）。行を含む最も内側の `data-line` を持つ要素に、追加したは実線、変わったは破線の枠と地の色を付ける'
+    description: '差分のマーカーを付ける原文の行（`{added: number[], changed: number[]}`）'
   - name: marks.added
     type: array
     required: true
@@ -84,7 +74,9 @@ args:
     description: 変わった原文の行番号の並び
 events:
   - name: 選び終えた
-    when: '`selectable` が真で、枠の文書の `pointerup`・`selectionchange` の後に空でない選択があるとき。受け手が動かないブラウザー（WebKit）では、ポインターを離した後の描画で、空でない選択に変わっているとき'
+    when: |-
+      `selectable` が真で、枠の文書の `pointerup`・`selectionchange` の後に空でない選択があるとき。
+      受け手が動かないブラウザー（WebKit）では、ポインターを離した後の描画で、空でない選択に変わっているとき
     value: '`on.select({loc, rects})`（`loc` は選んだ箇所（インターフェース定義『プレビューを開く』の制約「選んだ箇所の対応づけ」）、`rects` は選択の最初と最後の矩形に枠の位置を追加した親の画面の座標）'
     description: 使う側が『選んだ箇所のコメントの起点』を `rects` の近くに出し、押されたら `loc` を箇所にする
   - name: 選びを外した
@@ -97,6 +89,7 @@ accessibility:
     - 差分のマーカーは色だけでなく、線の形状（追加した = 実線、変わった = 破線）でも分ける
     - 枠の中のリンクは、キーボードでフォーカスして Enter を押しても、押したときと同じに働く
     - 受け手が動かないブラウザーで `href` を除去した `#` で始まるリンクも、Tab でフォーカスを受け、フォーカスの輪郭・読み上げの名前・見た目（本文の CSS が指定しない場合の色・下線・ポインターの形状）をほかのリンクと同じにする
+    - '`marks`: 行を含む最も内側の `data-line` を持つ要素に、追加したは実線、変わったは破線の枠と地の色を付ける'
 refs:
   - to: IF-489-70
     type: references
@@ -105,8 +98,29 @@ refs:
     type: references
     when: 『選んだ箇所のコメントの起点』の仕様を確かめるとき
 notes:
-  モック: '`docs/mock/components/html-body-frame/`'
-  リンクの押下: 引数・イベントを追加せず、部品の中で扱う（`selectable` の真偽によらない）。枠の文書の `click`・`auxclick` を、画像などの読み込みの完了を待たずに受け（同じ設計書の制約「HTML 本文の枠を処理する時期」）、開くリンクの範囲・`#` で始まるリンク・文の選択との並びは、インターフェース定義『プレビューを開く』の制約「HTML の本文の中のリンク」のとおりにする。`#` で始まるリンクでスクロールする本文のスクロール領域は、枠から親をたどって最初に当たる、縦にスクロールできる要素（計算した `overflow-y` が `auto` か `scroll`）。その `scrollTop` を、`id` の要素の上端が領域の上端に来る位置へ変える（枠の位置に枠の中の要素の位置を追加して求める）。当たる要素が無ければスクロールしない。受け手が動かないブラウザーでは、同じ設計書の制約「受け手が動かないブラウザーの HTML の本文」の方法で同じ結果にする
+  補足: |-
+    - 概要の補足: 枠の高さは描いた中身に合わせ、枠の中で選んだ文を元の HTML の行の範囲にして使う側へ知らせる
+    - モック: `docs/mock/components/html-body-frame/`
+  リンクの押下: |-
+    引数・イベントを追加せず、部品の中で扱う（`selectable` の真偽によらない）。
+    枠の文書の `click`・`auxclick` を、画像などの読み込みの完了を待たずに受け（同じ設計書の制約「HTML 本文の枠を処理する時期」）、開くリンクの範囲・`#` で始まるリンク・文の選択との並びは、
+    インターフェース定義『プレビューを開く』の制約「HTML の本文の中のリンク」のとおりにする。
+    `#` で始まるリンクでスクロールする本文のスクロール領域は、枠から親をたどって最初に当たる、縦にスクロールできる要素（計算した `overflow-y` が `auto` か `scroll`）。
+    その `scrollTop` を、`id` の要素の上端が領域の上端に来る位置へ変える（枠の位置に枠の中の要素の位置を追加して求める）。当たる要素が無ければスクロールしない。
+    受け手が動かないブラウザーでは、同じ設計書の制約「受け手が動かないブラウザーの HTML の本文」の方法で同じ結果にする
   高さの調整: 枠の高さを測る前に、枠を含む本文のスクロール領域のスクロール位置を記録し、高さを合わせた後に戻す（インターフェース定義『プレビューを開く』の制約「HTML 本文の枠を処理する時期」）
+  状態の補足: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `CodeBlock` | 本文が描く前の高さより短く、枠が中身の高さへ縮む |
+    | `Narrow` | {'見せ方': 'Storybook の画面幅を 390px にする'} |
+    | `ViewportRelative` | 本文が `html, body { height: 100% }` と `body { min-height: 100vh }` のように、枠の高さを基準にする CSS を持つ。枠の高さが中身に合い、時間を置いても伸び続けず、中身が切れない |
+    | `Links` | 外のページへのリンク（`target` を持たないものと `target="_blank"` を持つもの）・`mailto:` のリンク・相対の URL のリンク・`javascript:` のリンクを持つ本文。外のページへのリンクを押すと、枠の中の本文は残り、リンク先が新しいタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない<br>{'見せ方': '外のページへのリンクは、ストーリーの配信の中のページ（`iframe.html`）を絶対の URL で指す（外のサイトへ通信しない）'} |
+    | `AnchorLinks` | 先頭に `#usage` と `#none` のリンク、離れた位置に `id="usage"` の見出しを持つ本文を、高さを限った縦にスクロールする領域の中に置く。`#usage` のリンクを押すと、その領域が見出しの位置までスクロールされ、新しいタブは開かない。`#none` のリンクは、押しても何も起きない<br>{'見せ方': '枠を、高さ 240px で `overflow-y: auto` の領域に入れる'} |
+  状態の補足（2）: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `LinksWhileLoading` | 画像を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つのみ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまでスクロールする<br>{'見せ方': '画像の応答は、結合テストがブラウザの通信を止めて終わらせない'} |
+    | `KeepScrollPosition` | 領域を下までスクロールした後に、本文の画像の応答が届いて枠の高さが変わっても、領域のスクロール位置は先頭へ戻らない<br>{'見せ方': '枠を、高さ 240px で `overflow-y: auto` の領域に入れる。画像の応答は、結合テストがスクロールした後に返却する'} |
 test_file: tests/integration/storybook_react/test_html_body_frame_stories.py
 visibility: internal

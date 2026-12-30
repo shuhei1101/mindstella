@@ -29,8 +29,10 @@ args:
     type: enum
     required: false
     default: square
-    choices: square・pill・plain
-    description: 札の形状。`square` は角の小さい枠（`iconOnly` の場合は幅 20px・高さ 18px）、`pill` は高さ 18px の丸い枠、`plain` は枠と余白を持たない
+    choices: |-
+      square・pill・plain。
+      `square` は角の小さい枠（`iconOnly` の場合は幅 20px・高さ 18px）、`pill` は高さ 18px の丸い枠、`plain` は枠と余白を持たない
+    description: 札の形状
   - name: size
     type: enum
     required: false
@@ -51,7 +53,7 @@ args:
     type: object
     required: false
     default: なし
-    description: 札の要素（枠線を持つ `span`）へそのまま付ける `data-*` 属性の名前と値（`data-state`・`data-part`・`data-kind`・`data-format` など）
+    description: 札の要素（枠線を持つ `span`）へそのまま付ける `data-*` 属性の名前と値
 css_properties:
   - name: --badge-border-color
     syntax: <color>
@@ -160,8 +162,12 @@ accessibility:
     - アイコンと `text` は `aria-hidden` にし、`label` を画面の文字か読み上げにのみ残す文字で必ず持つ
     - 押す操作を持たず、フォーカスも受けない
     - 色の意味は使用する側が決め、アイコンか文字でも見分けられるようにする
+    - '`dataAttributes`: `data-state`・`data-part`・`data-kind`・`data-format` など'
 notes:
-  対象にしない札: 未読の札（`thread-state.tsx` の `UnseenMark`）は枠線を持たず、アイコンの代わりに塗った点を出す。タグの並び（`tag-list.tsx`）は、押せない `span` と押せる `button` が同じスタイルを共有して見た目をそろえるため、`span` のみをこの部品に替えると同じ値を 2 か所で持つことになる。スレッドの行のタグは押す操作を持つ。トップバーの検索のキーの案内は `kbd` 要素で、項目の種類・状態を伝える札ではない
+  対象にしない札: |-
+    未読の札（`thread-state.tsx` の `UnseenMark`）は枠線を持たず、アイコンの代わりに塗った点を出す。
+    タグの並び（`tag-list.tsx`）は、押せない `span` と押せる `button` が同じスタイルを共有して見た目をそろえるため、`span` のみをこの部品に替えると同じ値を 2 か所で持つことになる。
+    スレッドの行のタグは押す操作を持つ。トップバーの検索のキーの案内は `kbd` 要素で、項目の種類・状態を伝える札ではない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

@@ -3,13 +3,6 @@
 # knowledge の rules.yaml と AI Monitor の rules.global.yaml に掲載している規約はここに掲載しない
 default_on: [write, mcp]
 rules:
-  # このリポジトリだけが持つテンプレート
-  - rule: schemas/component.schema.yaml
-    name: 部品設計のスキーマ
-    paths:
-      - "**/docs/component/*.yaml"
-    exclude:
-      - "**/index.yaml"
   # React のプレビュー（frontend/）
   - rule: /mnt/c/Users/shuhe/repo/knowledge/.claude/worktrees/develop/docs/rule/react-testing-unit.yaml
     name: 単体テスト（React）

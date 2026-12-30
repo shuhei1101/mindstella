@@ -185,7 +185,6 @@ scenarios:
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
     test: test_normal_when_main_tag_first
 lead: MindStella のセッションが、project-index の検索と関連のたどりで、ワークスペースの項目を条件で探し、1 件の中身とそれを参照している項目、使っているタグを読む単一ユースケース。
-issue: 3
 primary_actor: MindStella のセッション
 stakeholders:
   - name: 利用者

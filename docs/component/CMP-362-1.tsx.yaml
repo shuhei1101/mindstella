@@ -30,9 +30,11 @@ args:
     description: 最初に入れておく名前（ストーリー用）
 events:
   - name: 保存
-    when: 名前を入れて「保存」を押したとき・入力欄で Enter を押したとき（前後の空白を除いて空のときは呼ばず「プリセットの名前を入れてください。」を出す。保存中はもう一度呼ばない）
+    when: |-
+      名前を入れて「保存」を押したとき・入力欄で Enter を押したとき（前後の空白を除いて空のときは呼ばず「プリセットの名前を入れてください。」を出す。保存中はもう一度呼ばない）。
+      `error` が `null` なら入力を閉じて名前を空にし、それ以外は入力欄の下に `error` を出して名前を残す
     value: '`onSave(name)`（引数は前後の空白を除いた名前。`Promise<{error}>` を返す）'
-    description: 使う側が『画面からのプリセットの作成』へ今のタグの条件の式を送信し、失敗したときは `detail` を `error` に入れて返す。`error` が `null` なら入力を閉じて名前を空にし、それ以外は入力欄の下に `error` を出して名前を残す
+    description: 使う側が『画面からのプリセットの作成』へ今のタグの条件の式を送信し、失敗したときは `detail` を `error` に入れて返す
   - name: 取り消し
     when: 「キャンセル」を押したとき
     value: なし
@@ -85,7 +87,9 @@ states:
 accessibility:
   rules:
     - 「プリセットとして保存」を押せないときは `disabled` にせず `aria-disabled="true"` にし、フォーカスできるまま押せない理由を `aria-describedby` で結ぶ
-    - 名前の入力欄に「プリセットの名前」の `label` を付け、後ろの必須のマーカー `*` は読み上げから除外して `aria-required="true"` で必須を伝え、エラーがある間は `aria-invalid="true"` と `aria-describedby` でエラーの文を結ぶ
+    - |-
+      名前の入力欄に「プリセットの名前」の `label` を付け、後ろの必須のマーカー `*` は読み上げから除外して `aria-required="true"` で必須を伝え、
+      エラーがある間は `aria-invalid="true"` と `aria-describedby` でエラーの文を結ぶ
     - 保存中は「保存」のボタンを `aria-disabled="true"` と「保存中…」の文字にし、もう一度押しても送信しない
 refs:
   - to: CMP-489-46

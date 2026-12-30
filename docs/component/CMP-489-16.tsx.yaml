@@ -29,7 +29,7 @@ states:
       - name: values
         value: '[{"name": "すべての画面の絞り込みとドロワーの並び", "main": true}, {"name": "ゴールと設定"}, {"name": "タスク"}]'
   - name: Selectable
-    description: 押して絞り込みに加えられるタグ。各タグはボタンで、ホバーで枠と文字を濃くする。押せる範囲は見た目の上下へ 3px ずつ広げた高さ 24px で、幅 160px で折り返した行の間は 6px
+    description: 押して絞り込みに加えられるタグ。各タグはボタンで、ホバーで枠と文字を濃くする
     args:
       - name: values
         value: '[{"name": "画面", "main": true}, {"name": "記録の形"}, {"name": "絞り込み"}, {"name": "スクロール位置"}]'
@@ -39,7 +39,7 @@ args:
     type: array
     required: false
     default: '[]'
-    description: 項目の `tags`（`{name, main?}` の並び）。`main` が `true` のタグを主題として出す。スレッドのタグのように名前の文字列の並びを渡したときは、どれも主題でないタグとして出す
+    description: 項目の `tags`（`{name, main?}` の並び）。`main` が `true` のタグを主題として出す
 accessibility:
   keyboard: '`onSelect` を渡したとき、各タグを Enter / Space で押す'
   rules:
@@ -47,10 +47,14 @@ accessibility:
     - 主題のタグに `title` で「主題」を持たせ、ポインターを重ねたときに文字で伝える
     - 色だけに頼らず、二重丸のマーカーと枠の濃さで主題のタグを見分ける
     - '`onSelect` を渡したとき、各タグを `button` にし、読み上げ名を「タグ「{名前}」で絞り込む」にする。Enter・Space で押せる'
+    - '`values`: スレッドのタグのように名前の文字列の並びを渡したときは、どれも主題でないタグとして出す'
 notes:
   モック: '`docs/mock/components/main-tag/index.html`（採用は案 A: 二重丸）'
+  状態の補足: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `Selectable` | 押せる範囲は見た目の上下へ 3px ずつ広げた高さ 24px で、幅 160px で折り返した行の間は 6px |
 test_file: tests/integration/storybook_react/test_tag_list_stories.py
-refs: []
 events:
   - name: タグの選択
     when: 'タグを押したとき（`onSelect` を指定したときだけタグをボタンにする。指定しないときは押せない文字として並べる）'

@@ -1,0 +1,113 @@
+id: DATA-1121-17
+title: レビュー中のコメント
+lead: プレビューで書いて溜め、まだ送信していないコメント
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/comments.yaml`。読み込み方: 全件'
+fields:
+  - key: id
+    title: ID
+    type: string
+    required: true
+    description: '`C-` + 連番。連番は `seq` + 1。削除したコメントを元に戻すときだけ、同じ ID で戻す'
+    unique: 全体
+    example: C-3
+  - key: target
+    title: 向けた項目
+    type: string
+    description: コメントを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md）
+    example: D-22
+  - key: loc
+    title: 箇所
+    type: object
+    description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ
+  - key: loc.kind
+    title: 箇所の種類
+    type: string
+    required: true
+    description: '`body`（本文の文を選んだ）か `value`（項目の値を選んだ）'
+    example: body
+  - key: loc.quote
+    title: 選んだ文字
+    type: string
+    required: true
+    description: 画面で選んだ文字（描いた文字のまま）。前後の空白を除いて 1〜10000 文字
+    example: 言い換えたい文
+  - key: loc.prefix
+    title: 前の文字
+    type: string
+    required: true
+    description: 選んだ文字の直前の描いた文字。32 文字まで（空でもよい）
+    example: 前の文。
+  - key: loc.key
+    title: 値のキー
+    type: string
+    description: '`value` のとき。項目のキーのパス。案の中は `options[{案の key}].{キー}`'
+    example: options[B].cons
+  - key: loc.suffix
+    title: 後ろの文字
+    type: string
+    required: true
+    description: 選んだ文字の直後の描いた文字。32 文字まで（空でもよい）
+    example: 後ろの文。
+  - key: body
+    title: 本文
+    type: string
+    description: コメントの本文。前後の空白を除いて 1〜10000 文字。`choice` を持たないものは必ず持ち、`choice` を持つものはキーを持たない
+    example: ここは言い換える
+  - key: created
+    title: 溜めた日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601。元に戻したときは元の日時
+    example: '2026-10-05T03:00:00+00:00'
+  - key: thread
+    title: 返信先のスレッド
+    type: string
+    description: 既存のスレッドへの返信のとき、そのスレッドの ID。新規スレッドの最初の書き込み（項目の詳細パネル・新規スレッドの入力欄で溜めたもの）はキーを持たない
+    example: TH-3
+  - key: choice
+    title: 案の選択
+    type: object
+    description: 検討事項の詳細で案を選んだものだけが持つ。持つときは `target` が未決定・要見直しの検討事項で、`loc`・`thread`・`body` を持たない
+  - key: choice.key
+    title: 選んだ案
+    type: string
+    required: true
+    description: 選んだ案の `key`
+    example: B
+lifecycle:
+  - key: （全体）
+    growth: ~100。詳細パネル・詳細の全画面・コメントの一覧で溜めるたびに 1 件追加する
+    deletion: 削除と、まとめて送信したときに物理削除する（送信したものは `threads.yaml` へ移る）
+refs:
+  - to: DATA-1121-3
+    type: references
+    when: '`target` と『検討事項』の `id` の対応（target（送信と同じ））を確認する場合'
+  - to: DATA-1121-26
+    type: references
+    when: '`target` と『ワークスペースルール』の `(本文)` の対応（target が workspace-rule）を確認する場合'
+  - to: DATA-1121-27
+    type: references
+    when: '`target` と『ローカルルール』の `(本文)` の対応（target が local-rule）を確認する場合'
+  - to: DATA-1121-28
+    type: references
+    when: '`target` と『ワークスペースの直下以外の CLAUDE.md』の `(実体の絶対パス)` の対応（target が claude-md:）を確認する場合'
+notes:
+  補足: |-
+    最上位に `seq`（最後に振った連番。振った番号を使い回さないために持つ）と `items:` の配列を持ち、1 要素 = 1 件のコメント。初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。
+    書くのはサーバーのコメントの受け付け（`/api/comments`）だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。
+    チェックの状態は画面だけが持ち、ここには書かない。前のバージョンの案の選択の本文（一言）は、移し替えの手順（v0.14.0 の `choice_notes_to_threads`）が新規スレッドの書き込みへ移して削除する。
+    前のバージョンの箇所の行の範囲と選んだ文（`loc.start`・`loc.end`・`loc.text`）は、
+    移し替えの手順（v0.14.0 の `loc_to_quote`）が `loc.quote`・`loc.prefix`・`loc.suffix` へ書き換える
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `id` | 自動で入る値: 採番 |
+    | `target` | コメントを向けた項目の ID（どの種類でもよい）、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.local.md）、ワークスペースルール（`workspace-rule`。直下の CLAUDE.md）か、ほかの CLAUDE.md（`claude-md:{実体の絶対パス}`。『ワークスペースの直下以外の CLAUDE.md』の主キー）。項目の ID は `{記号}-{連番}` のため、CLAUDE.md の値と重ならない。向けた後にファイルが無くなるか、適用されなくなっても、値は変えない。項目に紐づかないコメントはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする |
+    | `loc` | `target` が CLAUDE.md を指すとき（`local-rule`・`workspace-rule`・`claude-md:`）は `kind` が `body` で、選んだ文字は、そのファイルの描いた本文の文字 |
+    | `created` | 自動で入る値: 作成日時 |
+    | `thread` | 持つときは `target`・`loc` を持たない |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `choice` | 同じ検討事項への案の選択は 1 件だけで、選び直すとその 1 件を書き換え、取り消すと削除する。まとめて送信すると、検討事項の `user_choice` に移る（スレッドには移らない） |

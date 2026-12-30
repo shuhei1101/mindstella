@@ -125,7 +125,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
       - name: スレッド
-        description: D-1 へのオープンのスレッド 1 件（送信済みの利用者の書き込みと AI の返信を持つ）と、D-2 へのクローズのスレッド 1 件（取り込み済みの利用者の書き込みを持つ）
+        description: D-1 へのオープンのスレッド 1 件（送信済みの利用者の書き込みと AI の返信を持つ）と、D-2 へのクローズのスレッド 1 件
+        notes: 取り込み済みの利用者の書き込みを持つ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -358,8 +359,10 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース。レビュー中のコメントもスレッドも持たない
       - name: CLAUDE.md
-        description: 直下の CLAUDE.md が、決まり R1 を持つワークスペースルールの原本を指すリンク。CLAUDE.local.md に決まり R2 の 1 行の表。上のフォルダの CLAUDE.md に決まり R3 の 1 行の表
-        notes: コメントを向ける先は、直下の CLAUDE.md・CLAUDE.local.md・上のフォルダの CLAUDE.md を `parametrize` で分ける
+        description: 直下の CLAUDE.md が、決まり R1 を持つワークスペースルールの原本を指すリンク。CLAUDE.local.md に決まり R2 の 1 行の表
+        notes: 上のフォルダの CLAUDE.md に決まり R3 の 1 行の表
+      - name: CLAUDE.mdの補足
+        description: コメントを向ける先は、直下の CLAUDE.md・CLAUDE.local.md・上のフォルダの CLAUDE.md を `parametrize` で分ける
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -392,7 +395,8 @@ scenarios:
   - name: 正常シナリオ（外部の資料へコメントする）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し
+        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
       - name: make_workspace
@@ -426,7 +430,6 @@ scenarios:
       - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、溜める前と同じ
     test: test_normal_when_external_doc
 lead: 利用者が、サーバーが配るプレビューの詳細パネルで、開いている項目へのコメントを書き、送信せずにレビュー中として溜める単一ユースケース。溜めたコメントは単一ユースケース『コメントを選んで送信する』でまとめて送信する。
-issue: 67
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
@@ -439,11 +442,14 @@ minimal_guarantee: 溜められなかったときは、入力した本文を削�
 frequency: プレビューを読むたびに数回
 priority: 高
 notes:
-  入力の置き場所: 詳細パネルのどこに入力を置くか、状態の名前と溜めるボタンの文言はモック作成で決め、画面設計に書く
-  配る書き出し: 配る書き出しは送信の入口を持たない（単一ユースケース『プレビューを配る』が確かめる）
+  補足: |-
+    - 入力の置き場所: 詳細パネルのどこに入力を置くか、状態の名前と溜めるボタンの文言はモック作成で決め、画面設計に書く
+    - 配る書き出し: 配る書き出しは送信の入口を持たない（単一ユースケース『プレビューを配る』が確かめる）
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` と各シナリオの `test` を追加する
   コメントのマーカー: コメントのマーカーの見た目と画面ごとの置き場所は、部品設計『コメントのマーカー』と各画面の画面設計が持つ。サーバーにつながらないで開いたプレビューと配る書き出しには出さない
   溜めたコメントの確かめ方: 溜めたコメントは、詳細パネルの下のレビュー中のコメントの並びと、詳細パネルのコメントのタブで確かめる
-  コメントの件数: コメントのマーカー・詳細パネルのコメントのタブ・トップバーのコメントのボタンの件数は、その項目（トップバーはワークスペース）に付いた利用者のレビュー中の書き込み（まだ送信していない新規スレッドと返信）だけを数える。送信済み・取り込み済みの書き込みと AI の書き込みは数えない
+  コメントの件数: |-
+    コメントのマーカー・詳細パネルのコメントのタブ・トップバーのコメントのボタンの件数は、その項目（トップバーはワークスペース）に付いた利用者のレビュー中の書き込み（まだ送信していない新規スレッドと返信）だけを数える。
+    送信済み・取り込み済みの書き込みと AI の書き込みは数えない
 test_file: tests/e2e/単一ユースケース/test_submission_send.py
 visibility: internal

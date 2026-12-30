@@ -1,0 +1,122 @@
+id: DATA-1121-44
+title: 許可の確認画面の判断
+lead: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録。見回りが、判断と選択と通知を重ねて実行しないかの判定に使用する
+visibility: internal
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/permission-dialog.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: session
+    title: MindStella のセッションの ID
+    type: string
+    required: true
+    description: 記録の対象の MindStella のセッション
+    example: S-3f2a9c1e8b7d
+  - key: dialog
+    title: 確認画面
+    type: object
+    required: true
+    description: 記録の対象の確認画面。今の画面と全ての値が同じなら、同じ確認画面とする
+  - key: dialog.fingerprint
+    title: 画面の識別値
+    type: string
+    required: true
+    description: 確認画面の表示の範囲から、自動の拒否の秒読みの文の全体を除いて求めたハッシュ。画面の文字そのものは持たない
+    example: 42ff7ca18f4ef03e
+  - key: dialog.tool_use_ids
+    title: 呼び出しの ID
+    type: array
+    required: true
+    description: 今の会話の記録（サブエージェントの記録を含む）のうち、結果がまだ無く、画面の内容と一致するツールの呼び出しの `tool_use` の ID（文字列の順）
+    example: '["toolu_01YA8sV33g7fMZbW8e1qZTMp"]'
+  - key: status
+    title: 進み具合
+    type: enum
+    required: true
+    description: 次の動作に進む前に書き換える。移り変わりは、補足「進み具合の移り変わり」に従う
+  - key: judge
+    title: 救助エージェントのプロセス
+    type: object
+    description: '`status` が `judging` の間のみ持つ。起動する前と、ほかの `status` では `null`'
+  - key: judge.pid
+    title: 救助エージェントの PID
+    type: int
+    required: true
+    description: 起動したプロセスの PID。プロセスグループの ID を兼ねる。常駐サーバーが再起動した後に、残っているプロセスを終了するために使用する
+  - key: judge.pid_started_at
+    title: PID の起動時刻
+    type: string
+    required: true
+    description: '`judge.pid` の使い回しを見分ける（`session.json` の `pid_started_at` と同じ引き方）'
+  - key: notice
+    title: 利用者への通知
+    type: object
+    description: '`status` が `selected` か `confirmation_requested` の間のみ持ち、`status` と同時に書き込む'
+  - key: notice.operation
+    title: 操作の内容
+    type: string
+    required: true
+    description: 通知の本文に使用する操作の内容
+  - key: notice.reason
+    title: 理由
+    type: string
+    required: true
+    description: 通知の本文に使用する、許可した理由か、確認を求める理由。通知で送信する文のみを保存する
+  - key: notice.finished
+    title: 送信を終えたか
+    type: bool
+    required: true
+    description: Webhook への送信が終わった時点で真にする。送信に失敗した場合と、Webhook の設定が無くログに記録した場合も真にし、再送信しない
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: |-
+      記録した確認画面が閉じたことを、見回りか判断のスレッドが確認し、`notice` が `null` か、`notice.finished` が真になった時点で削除する。
+      `confirmation_requested` では、送信を終えていなくても、画面が閉じたら通知せずに削除する。
+      MindStella のセッションが見回る対象でなくなった場合と、`session` が `session.json` と違う場合も、画面が閉じた場合と同じ扱いにする。別の確認画面に変わった場合は、同じ条件で、新規の記録に置き換える
+notes:
+  進み具合の移り変わり: |-
+    <!-- map -->
+
+    ```mermaid
+    stateDiagram-v2
+      [*] --> judging: 判断を開始する
+      [*] --> confirmation_requested: 必ず利用者に確認する操作
+      judging --> judging: 常駐サーバーの再起動の後に、判断をやり直す
+      judging --> selected: 安全と判断し、画面が判断時と同じ
+      judging --> confirmation_requested: 安全と判断できない
+      selected --> confirmation_requested: 選択しても画面が閉じない
+      judging --> [*]: 画面が閉じた
+      selected --> [*]: 画面が閉じ、許可したことの通知の送信を終えた
+      confirmation_requested --> [*]: 画面が閉じた
+    ```
+
+    <!-- /map -->
+  再起動の後の動作: |-
+    `selected` はキーを送信する前に、`confirmation_requested` は通知を送信する前に書き込む。常駐サーバーが再起動した後は、記録と画面から次のとおり続ける。
+
+    | 記録 | 同じ画面が開いている | 画面が閉じている |
+    | --- | --- | --- |
+    | `judging` | 残っている救助エージェントを終了し、判断をやり直す | 残っている救助エージェントを終了し、記録を削除する |
+    | `selected` | キーを再送信せず、画面が閉じないものとして `confirmation_requested` に変え、通知する | 送信を終えていなければ、許可したことを通知してから削除する |
+    | `confirmation_requested` | 送信を終えていなければ通知する。終えていれば何もしない | 記録を削除する |
+
+    通知の送信と `notice.finished` の書き込みの間に再起動した場合のみ、同じ通知が 2 件になる。1 件も届かないと、自動で許可したことや止まっていることに利用者が気付けないため、重複を許容する。
+    `selected` の書き込みとキーの送信の間に再起動し、次の見回りまでに利用者が画面を閉じた場合は、自動で許可したものとして通知する。
+  補足: |-
+    - input-watch.json に含めない理由: `input-watch.json` は取り込んでいない送信がある間の記録で、送信が無くなった時点で削除する。確認画面は送信の有無によらず記録するため、残す期間が異なる。
+      分けることで、送信がある場合の見回りの記録の形式も変わらない
+    - session.json に含めない理由: `session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる
+    - プロセスを記録する理由: 常駐サーバーのユニットは `KillMode=process` のため、再起動しても、起動した救助エージェントのプロセスが残る
+    - 経過時間を持たない理由: 同じ確認画面が続いた時間は、常駐サーバーがメモリに `time.monotonic()` の時刻で持ち、再起動したら測定し直す
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `session` | `session.json` の `session` と違う場合は、残っている救助エージェントの終了と、送信を終えていない許可の通知を済ませて削除し、今の画面の記録としては使用しない |
+    | `dialog.tool_use_ids` | 1 件に特定できない場合は 2 件以上、一致する呼び出しが無い場合は `[]`。同じ操作が再び確認画面を表示した場合に、別の画面と判定するために持つ |
+    | `status` | 値: 'judging'（救助エージェントが判断している） / 'selected'（「Yes」のキーを送信する） / 'confirmation_requested'（利用者に確認を求めた） |
+    | `judge` | `null` を許す |
+    | `notice` | `selected` では自動で許可したことの通知、`confirmation_requested` では確認を求める通知に使用する。`judging` では `null`。`null` を許す |
+    | `notice.operation` | 通知で送信する範囲（ツールの種類・確認画面が示す理由・対象のファイルのパス）のみを保存し、画面の全文・ツールの入力の全体・ファイルの中身は保存しない。機密: 機密 |
+    | `notice.reason` | 機密: 機密 |
+    | `notice.finished` | 常駐サーバーが再起動した後に偽なら、送信し直す |

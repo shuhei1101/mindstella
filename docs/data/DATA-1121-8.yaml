@@ -1,0 +1,32 @@
+id: DATA-1121-8
+title: メモ
+lead: 検討事項にしない覚え書き（脱線で調べたことはタグ `脱線`）
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/notes.yaml`。読み込み方: 全件'
+fields:
+  - key: content
+    title: 内容
+    type: string
+    required: true
+    description: メモの中身
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文の Markdown のパス（`../docs/{ID}.mark.md`）。経緯や補足を残す'
+    example: ../docs/N-4.mark.md
+  - key: withdrawn
+    title: 取り下げ
+    type: bool
+    description: やめた項目を記録に残したまま取り下げたマーカー。取り下げていなければキーを持たない
+  - key: reason
+    title: 理由
+    type: string
+    description: 取り下げた理由
+lifecycle:
+  - key: （全体）
+    growth: ~100
+refs:
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+notes: {}

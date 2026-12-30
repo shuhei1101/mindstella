@@ -1,679 +1,713 @@
 id: SC-1086-1
 title: 動いていないセッションを見回りで動かす
 lead: 取り込んでいない送信があるのに MindStella のセッションが動いていないことを、常駐サーバーが見回りで見つけ、通知を入力し直して動かし、動かせない場合は利用者の Discord のチャンネルへ理由を通知する単一ユースケース。
-issue: 1083
 primary_actor: 常駐サーバー
 stakeholders:
-- name: 利用者
-  interest: 送信したコメントが必ず取り込まれ、送信し直したり、端末を確認したりしなくても作業が進む。動かせない場合は、画面を開いていなくても、特定された理由が分かる。作業の完了を待っている間は、止まったという誤った通知を受けず、待っている作業を画面で確認できる。端末の書きかけの文と、選択を待つ画面を、勝手に確定されない
-- name: MindStella のセッション
-  interest: 応答の途中に入力が割り込まず、同じ通知を重ねて受けない。バックグラウンドタスクの完了を待つ間に、届いた通知を再び受けない
+  - name: 利用者
+    interest: |-
+      送信したコメントが必ず取り込まれ、送信し直したり、端末を確認したりしなくても作業が進む。動かせない場合は、画面を開いていなくても、特定された理由が分かる。
+      作業の完了を待っている間は、止まったという誤った通知を受けず、待っている作業を画面で確認できる。端末の書きかけの文と、選択を待つ画面を、勝手に確定されない
+  - name: MindStella のセッション
+    interest: 応答の途中に入力が割り込まず、同じ通知を重ねて受けない。バックグラウンドタスクの完了を待つ間に、届いた通知を再び受けない
 trigger: 常駐サーバーが、一定の間隔で起動中の MindStella のセッションを見回る
 preconditions:
-- MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で起動している
-- ワークスペースがクローズ待ちでもクローズ済みでもない
+  - MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で起動している
+  - ワークスペースがクローズ待ちでもクローズ済みでもない
 success_guarantee: 取り込んでいない送信があるまま一定の時間動いていない MindStella のセッションに、届いた件数の通知が 1 回の入力として入り、応答が始まる。常駐サーバーが再起動しても、取り込んでいない送信は次の見回りの対象になる。
-minimal_guarantee: 動かせない場合も、送信した内容は取り込み待ちとして残る。応答の途中・書きかけの文がある・入力できない画面が開いている場合は、ペインに何も入力しない。バックグラウンド待ちの間は、届いた通知を再入力せず、動かせないことの通知もしない。動かせないことの通知は、同じ理由の状態が続く間に 1 件のみ送信する。
+minimal_guarantee: |-
+  動かせない場合も、送信した内容は取り込み待ちとして残る。応答の途中・書きかけの文がある・入力できない画面が開いている場合は、ペインに何も入力しない。バックグラウンド待ちの間は、届いた通知を再入力せず、動かせないことの通知もしない。
+  動かせないことの通知は、同じ理由の状態が続く間に 1 件のみ送信する。
 frequency: 見回る間隔ごと。入力をやり直すのは、通知が届かなかった場合のみ
 priority: 高
 scenarios:
-- name: 正常シナリオ
-  setup:
-  - name: Mock
-    description: Claude Code（`PATH` の先頭に配置する。SessionStart のフックを呼んで待ち、Claude Code と同じ入力欄をペインに描画する。入力が確定されると、会話の記録に書き込んで UserPromptSubmit のフックを呼び、取り込み待ちのスレッドを取り込み済みにしてから Stop のフックを呼ぶ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
-  - name: 常駐サーバー
-    description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す。見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
-  - name: tmux
-    description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でない。取り込み待ちのスレッドを 1 件持ち、届いた件数の通知が、確定されずに入力欄に残っている
-    notes: 状態と通知は、送信の途中で確定に失敗した後の姿をテストが直接作る
-  flow: |-
-    <!-- map -->
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: Claude Code・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        notes: '`PATH` の先頭に配置する。SessionStart のフックを呼んで待ち、Claude Code と同じ入力欄をペインに描画する。入力が確定されると'
+      - name: Mockの補足
+        description: 会話の記録に書き込んで UserPromptSubmit のフックを呼び、取り込み待ちのスレッドを取り込み済みにしてから Stop のフックを呼ぶ
+      - name: 常駐サーバー
+        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
+        notes: 見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
+      - name: tmux
+        description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でない。取り込み待ちのスレッドを 1 件持ち、届いた件数の通知が、確定されずに入力欄に残っている
+        notes: 状態と通知は、送信の途中で確定に失敗した後の姿をテストが直接作る
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>WS: 一定の間隔で、取り込んでいない送信があるかを確認する
-      WS-->>SV: 取り込み待ちのスレッド 1 件
-      SV->>CC: 応答の途中でなく、一定の時間が過ぎているため、入力欄を確認する
-      CC-->>SV: 前の通知が残っている
-      SV->>CC: Enter のみを送信して確定する
-      CC->>WS: スレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>WS: 一定の間隔で、取り込んでいない送信があるかを確認する
+        WS-->>SV: 取り込み待ちのスレッド 1 件
+        SV->>CC: 応答の途中でなく、一定の時間が過ぎているため、入力欄を確認する
+        CC-->>SV: 前の通知が残っている
+        SV->>CC: Enter のみを送信して確定する
+        CC->>WS: スレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 会話の記録に、届いた件数の通知が 1 件のみ入り、通知の文が重なっていない
-  - 取り込み待ちのスレッドが 0 件である
-  - Webhook の Mock が通知を受けていない
-  test: test_normal
-- name: 正常シナリオ（通知が入力されていない）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、入力欄は空である。取り込み待ちのスレッド 1 件 / 取り込み待ちのスレッドが無く、利用者が案を選んだ未決定の検討事項 1 件
-    notes: '`parametrize` で 2 つを分ける'
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 会話の記録に、届いた件数の通知が 1 件のみ入り、通知の文が重なっていない
+      - 取り込み待ちのスレッドが 0 件である
+      - Webhook の Mock が通知を受けていない
+    test: test_normal
+  - name: 正常シナリオ（通知が入力されていない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、入力欄は空である
+        notes: '取り込み待ちのスレッド 1 件 / 取り込み待ちのスレッドが無く、利用者が案を選んだ未決定の検討事項 1 件'
+      - name: ワークスペースの補足
+        description: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>WS: 一定の間隔で、取り込んでいない送信があるかを確認する
-      WS-->>SV: 1 件
-      SV->>CC: 入力欄を確認する
-      CC-->>SV: 空である
-      SV->>CC: 届いた件数の通知を入力して確定する
-      CC->>WS: 送信を取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>WS: 一定の間隔で、取り込んでいない送信があるかを確認する
+        WS-->>SV: 1 件
+        SV->>CC: 入力欄を確認する
+        CC-->>SV: 空である
+        SV->>CC: 届いた件数の通知を入力して確定する
+        CC->>WS: 送信を取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 会話の記録に、取り込んでいないコメントか案の選択の件数 1 を持つ通知が 1 件のみ入る
-  - 取り込んでいない送信が 0 件になる
-  test: test_normal_when_notice_not_entered
-- name: 正常シナリオ（応答の途中）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、起動した後に UserPromptSubmit のフックを呼び、テストが指示するまで Stop のフックを呼ばない
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが応答の途中で、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 会話の記録に、取り込んでいないコメントか案の選択の件数 1 を持つ通知が 1 件のみ入る
+      - 取り込んでいない送信が 0 件になる
+    test: test_normal_when_notice_not_entered
+  - name: 正常シナリオ（応答の途中）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、起動した後に UserPromptSubmit のフックを呼び、テストが指示するまで Stop のフックを呼ばない
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが応答の途中で、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>WS: 取り込んでいない送信があるかを確認する
-      WS-->>SV: 1 件
-      SV->>SV: 応答の途中のため、入力しない
-      CC->>SV: 応答の終わり（Stop のフック）
-      SV->>CC: 一定の時間が過ぎても取り込まれていないため、通知を入力して確定する
-      CC->>WS: スレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>WS: 取り込んでいない送信があるかを確認する
+        WS-->>SV: 1 件
+        SV->>SV: 応答の途中のため、入力しない
+        CC->>SV: 応答の終わり（Stop のフック）
+        SV->>CC: 一定の時間が過ぎても取り込まれていないため、通知を入力して確定する
+        CC->>WS: スレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 応答の途中の間は、動いていないと判定するまでの時間を過ぎても、ペインに何も入力されていない
-  - 応答の終わりから一定の時間が過ぎた後に、通知が 1 件のみ入る
-  test: test_normal_when_responding
-- name: 正常シナリオ（割り込みで応答が止まった）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、起動した後に UserPromptSubmit のフックを呼び、応答中の表示を出してから、割り込みを受けた後の入力欄の表示に戻る。Stop のフックは呼ばない
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが割り込みで止まっている。割り込みの後に送信した取り込み待ちのスレッドを 1 件持ち、その通知は入力に失敗して届いていない。割り込みのフック（Interrupt）が常駐サーバーに届いた / どのフックも届いていない
-    notes: '`parametrize` で 2 つを分ける'
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 応答の途中の間は、動いていないと判定するまでの時間を過ぎても、ペインに何も入力されていない
+      - 応答の終わりから一定の時間が過ぎた後に、通知が 1 件のみ入る
+    test: test_normal_when_responding
+  - name: 正常シナリオ（割り込みで応答が止まった）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、起動した後に UserPromptSubmit のフックを呼び、応答中の表示を出してから、割り込みを受けた後の入力欄の表示に戻る
+        notes: Stop のフックは呼ばない
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが割り込みで止まっている。割り込みの後に送信した取り込み待ちのスレッドを 1 件持ち、その通知は入力に失敗して届いていない
+        notes: '割り込みのフック（Interrupt）が常駐サーバーに届いた / どのフックも届いていない'
+      - name: ワークスペースの補足
+        description: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      U->>CC: 応答を割り込みで止める
-      CC-->>SV: 応答の終わり（Interrupt のフック）。届かない場合もある
-      SV->>WS: 取り込んでいない送信があるかを確認する
-      WS-->>SV: 1 件
-      SV->>CC: フックの記録とペインの表示から、応答の途中でないことを確認する
-      SV->>CC: 一定の時間が過ぎた後に、通知を入力して確定する
-      CC->>WS: スレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        U->>CC: 応答を割り込みで止める
+        CC-->>SV: 応答の終わり（Interrupt のフック）。届かない場合もある
+        SV->>WS: 取り込んでいない送信があるかを確認する
+        WS-->>SV: 1 件
+        SV->>CC: フックの記録とペインの表示から、応答の途中でないことを確認する
+        SV->>CC: 一定の時間が過ぎた後に、通知を入力して確定する
+        CC->>WS: スレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 割り込みのフックが届いたかによらず、通知が 1 件のみ入り、取り込み待ちのスレッドが 0 件になる
-  test: test_normal_when_interrupted
-- name: 正常シナリオ（取り込みの途中に割り込みで止めた）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにする前に割り込みを受けて止まり、割り込みのフックを呼ぶ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションに 1 件目のコメントの通知が届き、取り込みの途中に利用者が割り込みで止めた。1 件目のスレッドは取り込み待ちのまま残っている
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 割り込みのフックが届いたかによらず、通知が 1 件のみ入り、取り込み待ちのスレッドが 0 件になる
+    test: test_normal_when_interrupted
+  - name: 正常シナリオ（取り込みの途中に割り込みで止めた）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにする前に割り込みを受けて止まり、割り込みのフックを呼ぶ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションに 1 件目のコメントの通知が届き、取り込みの途中に利用者が割り込みで止めた。1 件目のスレッドは取り込み待ちのまま残っている
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      U->>CC: 応答を割り込みで止める
-      CC-->>SV: 応答の終わり（Interrupt のフック）
-      SV->>SV: 届いた通知の応答を利用者が止めたため、入力をやり直さない
-      U->>SV: 2 件目のコメントを送信する
-      SV->>CC: 届いた件数の通知を入力して確定する
-      CC->>WS: 2 件のスレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        U->>CC: 応答を割り込みで止める
+        CC-->>SV: 応答の終わり（Interrupt のフック）
+        SV->>SV: 届いた通知の応答を利用者が止めたため、入力をやり直さない
+        U->>SV: 2 件目のコメントを送信する
+        SV->>CC: 届いた件数の通知を入力して確定する
+        CC->>WS: 2 件のスレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 割り込みの後、動いていないと判定するまでの時間を過ぎても、2 件目を送信するまでペインに何も入力されていない
-  - 2 件目を送信した後に、取り込み待ちのスレッドが 0 件になる
-  - Webhook の Mock が通知を受けていない
-  test: test_normal_when_interrupted_while_taking
-- name: 正常シナリオ（常駐サーバーが再起動した）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、取り込み待ちのスレッドを 1 件持つ。通知を入力できないまま、常駐サーバーが停止した
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 割り込みの後、動いていないと判定するまでの時間を過ぎても、2 件目を送信するまでペインに何も入力されていない
+      - 2 件目を送信した後に、取り込み待ちのスレッドが 0 件になる
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_interrupted_while_taking
+  - name: 正常シナリオ（常駐サーバーが再起動した）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込み待ちのスレッドを 1 件持つ。通知を入力できないまま、常駐サーバーが停止した
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>SV: 起動し直す
-      SV->>WS: 取り込んでいない送信があるかを確認する
-      WS-->>SV: 1 件
-      SV->>CC: 通知を入力して確定する
-      CC->>WS: スレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>SV: 起動し直す
+        SV->>WS: 取り込んでいない送信があるかを確認する
+        WS-->>SV: 1 件
+        SV->>CC: 通知を入力して確定する
+        CC->>WS: スレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 再起動した常駐サーバーの見回りで、通知が 1 件のみ入り、取り込み待ちのスレッドが 0 件になる
-  test: test_normal_when_server_restarted
-- name: 正常シナリオ（動かす必要が無い）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、取り込んでいない送信が無い / 取り込み待ちのスレッドが 1 件あり、クローズ待ちである
-    notes: '`parametrize` で 2 つを分ける'
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 再起動した常駐サーバーの見回りで、通知が 1 件のみ入り、取り込み待ちのスレッドが 0 件になる
+    test: test_normal_when_server_restarted
+  - name: 正常シナリオ（動かす必要が無い）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込んでいない送信が無い / 取り込み待ちのスレッドが 1 件あり、クローズ待ちである
+        notes: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>WS: 見回りの対象かと、取り込んでいない送信があるかを確認する
-      WS-->>SV: 対象でないか、送信が無い
-      SV->>SV: 入力しない
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>WS: 見回りの対象かと、取り込んでいない送信があるかを確認する
+        WS-->>SV: 対象でないか、送信が無い
+        SV->>SV: 入力しない
+      ```
 
-    <!-- /map -->
-  expected:
-  - 見回りが 2 回以上実行されても、ペインに何も入力されていない
-  - Webhook の Mock が通知を受けていない
-  test: test_normal_when_nothing_to_do
-- name: 異常シナリオ（書きかけの文がある）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、入力欄に利用者の書きかけの文「あとで書く」を表示する
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 見回りが 2 回以上実行されても、ペインに何も入力されていない
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_nothing_to_do
+  - name: 異常シナリオ（書きかけの文がある）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、入力欄に利用者の書きかけの文「あとで書く」を表示する
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      participant DC as Discord
-      SV->>CC: 入力欄を確認する
-      CC-->>SV: 書きかけの文がある
-      SV->>SV: 入力も確定もしない
-      SV->>DC: 一定の時間が過ぎても動かせないため、理由を記載した通知を 1 件送信する
-      U->>CC: 書きかけの文を消す
-      SV->>CC: 次の見回りで、通知を入力して確定する
-      CC->>SV: 応答の始まり
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 入力欄を確認する
+        CC-->>SV: 書きかけの文がある
+        SV->>SV: 入力も確定もしない
+        SV->>DC: 一定の時間が過ぎても動かせないため、理由を記載した通知を 1 件送信する
+        U->>CC: 書きかけの文を消す
+        SV->>CC: 次の見回りで、通知を入力して確定する
+        CC->>SV: 応答の始まり
+      ```
 
-    <!-- /map -->
-  expected:
-  - 書きかけの文が、消すまでの間、変わらず入力欄に残っている
-  - Webhook の Mock が、理由が「入力欄に書きかけの文がある」の通知を 1 件のみ受けている（見回りのたびに送信していない）
-  - 書きかけの文を消した後に、届いた件数の通知が会話の記録に 1 件のみ入る
-  test: test_error_when_draft_in_input
-- name: 異常シナリオ（入力できない画面が開いている）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、入力欄の代わりに、許可を求めない、利用者の選択を待つ画面を表示する
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、取り込み待ちのスレッドを 1 件持つ。応答の途中でない（利用者が端末で画面を開いた） / 応答の途中である（質問の選択が開いた）
-    notes: '`parametrize` で 2 つを分ける'
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 書きかけの文が、消すまでの間、変わらず入力欄に残っている
+      - Webhook の Mock が、理由が「入力欄に書きかけの文がある」の通知を 1 件のみ受けている（見回りのたびに送信していない）
+      - 書きかけの文を消した後に、届いた件数の通知が会話の記録に 1 件のみ入る
+    test: test_error_when_draft_in_input
+  - name: 異常シナリオ（入力できない画面が開いている）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、入力欄の代わりに、許可を求めない、利用者の選択を待つ画面を表示する
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、取り込み待ちのスレッドを 1 件持つ
+        notes: '応答の途中でない（利用者が端末で画面を開いた） / 応答の途中である（質問の選択が開いた）'
+      - name: ワークスペースの補足
+        description: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      participant DC as Discord
-      SV->>CC: 入力欄を確認する
-      CC-->>SV: 入力欄が無く、選択を待つ画面が開いている
-      SV->>SV: 入力も確定もしない
-      SV->>DC: 一定の時間が過ぎても動かせないため、理由を記載した通知を 1 件送信する
-      SV->>SV: 再起動する
-      SV->>CC: 入力欄を確認する
-      CC-->>SV: 同じ画面が開いている
-      SV->>SV: 通知済みのため、送信しない
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 入力欄を確認する
+        CC-->>SV: 入力欄が無く、選択を待つ画面が開いている
+        SV->>SV: 入力も確定もしない
+        SV->>DC: 一定の時間が過ぎても動かせないため、理由を記載した通知を 1 件送信する
+        SV->>SV: 再起動する
+        SV->>CC: 入力欄を確認する
+        CC-->>SV: 同じ画面が開いている
+        SV->>SV: 通知済みのため、送信しない
+      ```
 
-    <!-- /map -->
-  expected:
-  - 選択を待つ画面に、Enter を含むキーが届いていない
-  - 常駐サーバーが再起動した後も含めて、Webhook の Mock が、理由が「入力できない画面が開いている」の通知を 1 件のみ受けている
-  - 取り込み待ちのスレッドが残っている
-  test: test_error_when_dialog_open
-- name: 異常シナリオ（端末へ入力できない）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。tmux は、テストが指示するまで入力のコマンドを失敗させる代わりのコマンドを経由して呼び出す
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、入力欄は空で、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 選択を待つ画面に、Enter を含むキーが届いていない
+      - 常駐サーバーが再起動した後も含めて、Webhook の Mock が、理由が「入力できない画面が開いている」の通知を 1 件のみ受けている
+      - 取り込み待ちのスレッドが残っている
+    test: test_error_when_dialog_open
+  - name: 異常シナリオ（端末へ入力できない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。tmux は、テストが指示するまで入力のコマンドを失敗させる代わりのコマンドを経由して呼び出す
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、入力欄は空で、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      participant DC as Discord
-      SV->>CC: 通知を入力する
-      CC--xSV: 入力のコマンドが失敗する
-      SV->>CC: 見回りのたびに、入力をやり直す
-      SV->>DC: 一定の時間が過ぎても動かせないため、理由を記載した通知を 1 件送信する
-      Note over CC: 入力のコマンドが正常に戻る
-      SV->>CC: 次の見回りで、通知を入力して確定する
-      CC->>WS: スレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 通知を入力する
+        CC--xSV: 入力のコマンドが失敗する
+        SV->>CC: 見回りのたびに、入力をやり直す
+        SV->>DC: 一定の時間が過ぎても動かせないため、理由を記載した通知を 1 件送信する
+        Note over CC: 入力のコマンドが正常に戻る
+        SV->>CC: 次の見回りで、通知を入力して確定する
+        CC->>WS: スレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 失敗が続く間、Webhook の Mock が、理由が「端末へ入力できない」の通知を 1 件のみ受けている
-  - 失敗が 4 回以上続いても、入力のやり直しが続いている
-  - 入力のコマンドが正常に戻った後に、届いた件数の通知が会話の記録に 1 件のみ入る
-  test: test_error_when_input_failed
-- name: 異常シナリオ（Webhook の設定が無い）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、入力欄の代わりに、利用者の選択を待つ画面を表示する。Discord の Webhook は起動しない
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ。ただし、Webhook の設定のファイルの環境変数を指定しない
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 失敗が続く間、Webhook の Mock が、理由が「端末へ入力できない」の通知を 1 件のみ受けている
+      - 失敗が 4 回以上続いても、入力のやり直しが続いている
+      - 入力のコマンドが正常に戻った後に、届いた件数の通知が会話の記録に 1 件のみ入る
+    test: test_error_when_input_failed
+  - name: 異常シナリオ（Webhook の設定が無い）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、入力欄の代わりに、利用者の選択を待つ画面を表示する。Discord の Webhook は起動しない
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ。ただし、Webhook の設定のファイルの環境変数を指定しない
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>CC: 入力欄を確認する
-      CC-->>SV: 選択を待つ画面が開いている
-      SV->>SV: 一定の時間が過ぎても動かせないため、理由をログに記録する
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>CC: 入力欄を確認する
+        CC-->>SV: 選択を待つ画面が開いている
+        SV->>SV: 一定の時間が過ぎても動かせないため、理由をログに記録する
+      ```
 
-    <!-- /map -->
-  expected:
-  - 常駐サーバーのログに、動かせない理由が 1 回のみ記録されている
-  - 見回りが続き、取り込み待ちのスレッドが残っている
-  test: test_error_when_webhook_not_configured
-- name: 正常シナリオ（バックグラウンド待ち）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、入力が確定されると、スレッドを取り込み済みにせずに Stop のフックを呼ぶ。テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
-    notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件。`parametrize` で 3 つを分ける
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: プレビュー
-    description: 常駐サーバーが配信するプレビューを、実際のブラウザで開いている
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 常駐サーバーのログに、動かせない理由が 1 回のみ記録されている
+      - 見回りが続き、取り込み待ちのスレッドが残っている
+    test: test_error_when_webhook_not_configured
+  - name: 正常シナリオ（バックグラウンド待ち）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、入力が確定されると、スレッドを取り込み済みにせずに Stop のフックを呼ぶ
+        notes: テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから
+      - name: Mockの補足
+        description: バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+        notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件
+      - name: Mockの補足
+        description: '`parametrize` で 3 つを分ける'
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: プレビュー
+        description: 常駐サーバーが配信するプレビューを、実際のブラウザで開いている
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant PV as プレビュー
-      participant SV as 常駐サーバー
-      participant CC as MindStella のセッション
-      SV->>CC: 通知を入力して確定する
-      CC->>SV: 応答の終了（バックグラウンドタスクか予約が 1 件）
-      SV->>PV: 待っている作業を通知する
-      PV-->>U: 待っている作業の名前と時刻を表示する
-      SV->>SV: バックグラウンド待ちのため、見回りのたびに何もしない
-      CC->>SV: 完了の通知による応答の始まり
-      CC->>SV: スレッドを取り込み、応答を終える
-      SV->>PV: 待っている作業が無くなったことを通知する
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant PV as プレビュー
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        SV->>CC: 通知を入力して確定する
+        CC->>SV: 応答の終了（バックグラウンドタスクか予約が 1 件）
+        SV->>PV: 待っている作業を通知する
+        PV-->>U: 待っている作業の名前と時刻を表示する
+        SV->>SV: バックグラウンド待ちのため、見回りのたびに何もしない
+        CC->>SV: 完了の通知による応答の始まり
+        CC->>SV: スレッドを取り込み、応答を終える
+        SV->>PV: 待っている作業が無くなったことを通知する
+      ```
 
-    <!-- /map -->
-  expected:
-  - バックグラウンド待ちの間は、動いていないと判定するまでの時間を過ぎて見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
-  - バックグラウンド待ちの間、応答の終了が止められていない
-  - プレビューを再読み込みしなくても、サブエージェントとシェルのケースでは作業の名前と開始時刻が、予約のケースでは予約したプロンプトと次の実行予定の時刻が表示され、応答が始まると表示が消える
-  - 取り込み待ちのスレッドが 0 件になる
-  - Webhook の Mock が通知を受けていない
-  test: test_normal_when_background_wait
-- name: 正常シナリオ（バックグラウンド待ちの間に新しいコメントが届く）
-  setup:
-  - name: Mock
-    description: 正常シナリオ（バックグラウンド待ち）と同じ。ただし、2 回目の入力では、2 件のスレッドを取り込み済みにしてから、動作中のサブエージェント 1 件を持つ Stop のフックを呼ぶ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションがバックグラウンド待ちで、通知が届いた取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - バックグラウンド待ちの間は、動いていないと判定するまでの時間を過ぎて見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
+      - バックグラウンド待ちの間、応答の終了が止められていない
+      - プレビューを再読み込みしなくても、サブエージェントとシェルのケースでは作業の名前と開始時刻が、予約のケースでは予約したプロンプトと次の実行予定の時刻が表示され、応答が始まると表示が消える
+      - 取り込み待ちのスレッドが 0 件になる
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_background_wait
+  - name: 正常シナリオ（バックグラウンド待ちの間に新しいコメントが届く）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（バックグラウンド待ち）と同じ
+        notes: ただし、2 回目の入力では、2 件のスレッドを取り込み済みにしてから、動作中のサブエージェント 1 件を持つ Stop のフックを呼ぶ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションがバックグラウンド待ちで、通知が届いた取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      U->>SV: 2 件目のコメントを送信する
-      SV->>CC: 届いた件数の通知を入力して確定する
-      CC->>WS: 2 件のスレッドを取り込む
-      CC->>SV: 応答の終了（サブエージェントは動作中）
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        U->>SV: 2 件目のコメントを送信する
+        SV->>CC: 届いた件数の通知を入力して確定する
+        CC->>WS: 2 件のスレッドを取り込む
+        CC->>SV: 応答の終了（サブエージェントは動作中）
+      ```
 
-    <!-- /map -->
-  expected:
-  - 2 件目の送信の後に、件数 2 の通知が 1 件のみ入る
-  - 取り込み待ちのスレッドが 0 件になる
-  - Webhook の Mock が通知を受けていない
-  test: test_normal_when_comment_during_background_wait
-- name: 正常シナリオ（バックグラウンドタスクの完了の直後に応答が終わる）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせず、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ。終了が止められると、スレッドを取り込まずに、`stop_hook_active` が真の Stop のフックを呼び、続けて完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから Stop のフックを呼ぶ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 2 件目の送信の後に、件数 2 の通知が 1 件のみ入る
+      - 取り込み待ちのスレッドが 0 件になる
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_comment_during_background_wait
+  - name: 正常シナリオ（バックグラウンドタスクの完了の直後に応答が終わる）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせず、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+        notes: 終了が止められると、スレッドを取り込まずに、`stop_hook_active` が真の Stop のフックを呼び
+      - name: Mockの補足
+        description: 続けて完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから Stop のフックを呼ぶ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      SV->>CC: 通知を入力して確定する
-      CC->>SV: 応答の終了（バックグラウンドタスクも予約も無い）
-      SV-->>CC: 終了を止め、取り込んでいないコメントを伝える
-      CC->>SV: 応答の終了
-      CC->>SV: 完了の通知による応答の始まり
-      SV->>SV: 完了の通知による応答が始まっているため、通知しない
-      CC->>WS: スレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        SV->>CC: 通知を入力して確定する
+        CC->>SV: 応答の終了（バックグラウンドタスクも予約も無い）
+        SV-->>CC: 終了を止め、取り込んでいないコメントを伝える
+        CC->>SV: 応答の終了
+        CC->>SV: 完了の通知による応答の始まり
+        SV->>SV: 完了の通知による応答が始まっているため、通知しない
+        CC->>WS: スレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 通知の入力が 1 回のみである
-  - 取り込み待ちのスレッドが 0 件になる
-  - Webhook の Mock が通知を受けていない
-  test: test_normal_when_background_task_finished_at_response_end
-- name: 異常シナリオ（コメントを取り込まずに応答を終える）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、入力が確定されても、終了が止められても、スレッドを取り込み済みにせずに、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 通知の入力が 1 回のみである
+      - 取り込み待ちのスレッドが 0 件になる
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_background_task_finished_at_response_end
+  - name: 異常シナリオ（コメントを取り込まずに応答を終える）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、入力が確定されても、終了が止められても、スレッドを取り込み済みにせずに、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant SV as 常駐サーバー
-      participant CC as MindStella のセッション
-      participant DC as Discord
-      SV->>CC: 通知を入力して確定する
-      CC->>SV: 応答の終了（スレッドは取り込み待ちのまま）
-      SV-->>CC: 終了を止め、取り込んでいないコメントを伝える
-      CC->>SV: 応答の終了（スレッドは取り込み待ちのまま）
-      SV->>DC: 一定の時間が過ぎても応答が始まらないため、理由を記載した通知を 1 件送信する
-      U->>SV: 新しいコメントを送信する
-      SV->>CC: 届いた件数の通知を入力する
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 通知を入力して確定する
+        CC->>SV: 応答の終了（スレッドは取り込み待ちのまま）
+        SV-->>CC: 終了を止め、取り込んでいないコメントを伝える
+        CC->>SV: 応答の終了（スレッドは取り込み待ちのまま）
+        SV->>DC: 一定の時間が過ぎても応答が始まらないため、理由を記載した通知を 1 件送信する
+        U->>SV: 新しいコメントを送信する
+        SV->>CC: 届いた件数の通知を入力する
+      ```
 
-    <!-- /map -->
-  expected:
-  - 応答の終了が 1 回のみ止められ、Mock が受けた文に、取り込んでいない送信の件数がある
-  - 見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
-  - Webhook の Mock が、理由が「コメントを取り込まずに応答を終えた」の通知を 1 件のみ受けている
-  - 新しいコメントを送信すると、通知が入力される
-  test: test_error_when_response_ended_without_taking
-- name: 異常シナリオ（API のエラーで応答が止まる）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに StopFailure のフックを呼ぶ
-    notes: エラーの種類は、認証の失敗（`authentication_failed`）/ サーバーのエラー（`server_error`）/ 一覧に無い種類（`new_error`）。`parametrize` で 3 つを分ける
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 応答の終了が 1 回のみ止められ、Mock が受けた文に、取り込んでいない送信の件数がある
+      - 見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
+      - Webhook の Mock が、理由が「コメントを取り込まずに応答を終えた」の通知を 1 件のみ受けている
+      - 新しいコメントを送信すると、通知が入力される
+    test: test_error_when_response_ended_without_taking
+  - name: 異常シナリオ（API のエラーで応答が止まる）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに StopFailure のフックを呼ぶ
+        notes: エラーの種類は、認証の失敗（`authentication_failed`）/ サーバーのエラー（`server_error`）/ 一覧に無い種類
+      - name: Mockの補足
+        description: '`new_error`。`parametrize` で 3 つを分ける'
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant SV as 常駐サーバー
-      participant WS as ワークスペース
-      participant CC as MindStella のセッション
-      participant DC as Discord
-      SV->>CC: 通知を入力して確定する
-      CC->>SV: 応答の失敗（エラーの種類）
-      SV->>DC: 一定の時間が過ぎても応答が始まらないため、エラーの種類に対応する理由を記載した通知を 1 件送信する
-      U->>SV: 新しいコメントを送信する
-      SV->>CC: 届いた件数の通知を入力して確定する
-      CC->>WS: 2 件のスレッドを取り込む
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 通知を入力して確定する
+        CC->>SV: 応答の失敗（エラーの種類）
+        SV->>DC: 一定の時間が過ぎても応答が始まらないため、エラーの種類に対応する理由を記載した通知を 1 件送信する
+        U->>SV: 新しいコメントを送信する
+        SV->>CC: 届いた件数の通知を入力して確定する
+        CC->>WS: 2 件のスレッドを取り込む
+      ```
 
-    <!-- /map -->
-  expected:
-  - 新しいコメントを送信するまで、見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
-  - Webhook の Mock が、エラーの種類に対応する理由の通知を 1 件のみ受けている。一覧に無い種類の理由は、種類の値を含む
-  - 新しいコメントを送信した後に、取り込み待ちのスレッドが 0 件になる
-  test: test_error_when_api_error
-- name: 正常シナリオ（完了の通知による応答を割り込みで止める）
-  setup:
-  - name: Mock
-    description: 正常シナリオ（バックグラウンド待ち）と同じ。ただし、完了の通知の応答として UserPromptSubmit のフックを呼んだ後、スレッドを取り込む前に割り込みを受けて止まり、割り込みのフックを呼ぶ
-    notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件。`parametrize` で 3 つを分ける
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: プレビュー
-    description: 正常シナリオ（バックグラウンド待ち）と同じ
-  - name: ワークスペース
-    description: MindStella のセッションがバックグラウンド待ちで、通知が届いた取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 新しいコメントを送信するまで、見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
+      - Webhook の Mock が、エラーの種類に対応する理由の通知を 1 件のみ受けている。一覧に無い種類の理由は、種類の値を含む
+      - 新しいコメントを送信した後に、取り込み待ちのスレッドが 0 件になる
+    test: test_error_when_api_error
+  - name: 正常シナリオ（完了の通知による応答を割り込みで止める）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（バックグラウンド待ち）と同じ
+        notes: ただし、完了の通知の応答として UserPromptSubmit のフックを呼んだ後、スレッドを取り込む前に割り込みを受けて止まり、割り込みのフックを呼ぶ
+      - name: Mockの補足
+        description: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件
+        notes: '`parametrize` で 3 つを分ける'
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: プレビュー
+        description: 正常シナリオ（バックグラウンド待ち）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがバックグラウンド待ちで、通知が届いた取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant PV as プレビュー
-      participant SV as 常駐サーバー
-      participant CC as MindStella のセッション
-      CC->>SV: 完了の通知による応答の始まり
-      SV->>SV: 完了した作業を記録から削除する
-      U->>CC: 応答を割り込みで止める
-      CC->>SV: 割り込みのフック
-      SV->>PV: 待っている作業が無いことを通知する
-      SV->>SV: 利用者が止めたため、見回りのたびに何もしない
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant PV as プレビュー
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        CC->>SV: 完了の通知による応答の始まり
+        SV->>SV: 完了した作業を記録から削除する
+        U->>CC: 応答を割り込みで止める
+        CC->>SV: 割り込みのフック
+        SV->>PV: 待っている作業が無いことを通知する
+        SV->>SV: 利用者が止めたため、見回りのたびに何もしない
+      ```
 
-    <!-- /map -->
-  expected:
-  - 割り込みの後、完了した作業がプレビューに表示されていない
-  - 動いていないと判定するまでの時間を過ぎて見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
-  - Webhook の Mock が通知を受けていない
-  test: test_normal_when_interrupted_after_background_task_finished
-- name: 異常シナリオ（バックグラウンド待ちの後に API のエラーで応答が止まる）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに、動作中のサブエージェントを持つ Stop のフックを呼ぶ。続けて、サブエージェント 1 件の完了の通知の応答として UserPromptSubmit のフックを呼び、認証の失敗（`authentication_failed`）の StopFailure のフックを呼ぶ
-    notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件（失敗の時点で動作中の作業が無い）/ 2 件（失敗の時点で 1 件が動作中）。`parametrize` で 2 つを分ける
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - 割り込みの後、完了した作業がプレビューに表示されていない
+      - 動いていないと判定するまでの時間を過ぎて見回りが 4 回以上実行されても、通知の入力が 1 回から増えていない
+      - Webhook の Mock が通知を受けていない
+    test: test_normal_when_interrupted_after_background_task_finished
+  - name: 異常シナリオ（バックグラウンド待ちの後に API のエラーで応答が止まる）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに、動作中のサブエージェントを持つ Stop のフックを呼ぶ
+        notes: 続けて、サブエージェント 1 件の完了の通知の応答として UserPromptSubmit のフックを呼び
+      - name: Mockの補足
+        description: 認証の失敗（`authentication_failed`）の StopFailure のフックを呼ぶ
+        notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件（失敗の時点で動作中の作業が無い）/ 2 件（失敗の時点で 1 件が動作中）
+      - name: Mockの補足
+        description: '`parametrize` で 2 つを分ける'
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      participant SV as 常駐サーバー
-      participant CC as MindStella のセッション
-      participant DC as Discord
-      SV->>CC: 通知を入力して確定する
-      CC->>SV: 応答の終了（サブエージェントは動作中）
-      CC->>SV: 完了の通知による応答の始まり
-      CC->>SV: 応答の失敗（認証の失敗）
-      SV->>DC: 一定の時間が過ぎても応答が始まらないため、エラーの種類に対応する理由を記載した通知を 1 件送信する
-    ```
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant DC as Discord
+        SV->>CC: 通知を入力して確定する
+        CC->>SV: 応答の終了（サブエージェントは動作中）
+        CC->>SV: 完了の通知による応答の始まり
+        CC->>SV: 応答の失敗（認証の失敗）
+        SV->>DC: 一定の時間が過ぎても応答が始まらないため、エラーの種類に対応する理由を記載した通知を 1 件送信する
+      ```
 
-    <!-- /map -->
-  expected:
-  - Webhook の Mock が、認証の失敗に対応する理由の通知を 1 件のみ受けている
-  - 通知の入力が 1 回から増えていない
-  - 取り込み待ちのスレッドが残っている
-  test: test_error_when_api_error_after_background_wait
-- name: 異常シナリオ（止まった理由を特定できない）
-  setup:
-  - name: Mock
-    description: 正常シナリオと同じ。ただし、入力が確定されると UserPromptSubmit のフックを呼び、スレッドを取り込み済みにせずに、応答中の表示を消す
-    notes: 応答の終了・失敗・割り込みのどのフックも呼ばない / バックグラウンドタスクと予約の項目を持たない Stop のフックを呼ぶ。`parametrize` で 2 つを分ける
-  - name: 常駐サーバー
-    description: 正常シナリオと同じ
-  - name: tmux
-    description: 正常シナリオと同じ
-  - name: プレビュー
-    description: 正常シナリオ（バックグラウンド待ち）と同じ
-  - name: ワークスペース
-    description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
-  flow: |-
-    <!-- map -->
+      <!-- /map -->
+    expected:
+      - Webhook の Mock が、認証の失敗に対応する理由の通知を 1 件のみ受けている
+      - 通知の入力が 1 回から増えていない
+      - 取り込み待ちのスレッドが残っている
+    test: test_error_when_api_error_after_background_wait
+  - name: 異常シナリオ（止まった理由を特定できない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。ただし、入力が確定されると UserPromptSubmit のフックを呼び、スレッドを取り込み済みにせずに、応答中の表示を消す
+        notes: 応答の終了・失敗・割り込みのどのフックも呼ばない / バックグラウンドタスクと予約の項目を持たない Stop のフックを呼ぶ
+      - name: Mockの補足
+        description: '`parametrize` で 2 つを分ける'
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: tmux
+        description: 正常シナリオと同じ
+      - name: プレビュー
+        description: 正常シナリオ（バックグラウンド待ち）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動中で、応答の途中でなく、取り込み待ちのスレッドを 1 件持つ
+    flow: |-
+      <!-- map -->
 
-    ```mermaid
-    sequenceDiagram
-      actor U as 利用者
-      participant PV as プレビュー
-      participant SV as 常駐サーバー
-      participant CC as MindStella のセッション
-      SV->>CC: 通知を入力して確定する
-      CC->>SV: 応答の始まり
-      SV->>SV: 応答中の表示が無く、理由を特定する記録も無い
-      SV->>PV: 一定の時間が過ぎても応答が始まらないため、状態を確認できないことを通知する
-      PV-->>U: 状態を確認できないことを表示する
-      U->>SV: 新しいコメントを送信する
-      SV->>CC: 届いた件数の通知を入力する
-    ```
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant PV as プレビュー
+        participant SV as 常駐サーバー
+        participant CC as MindStella のセッション
+        SV->>CC: 通知を入力して確定する
+        CC->>SV: 応答の始まり
+        SV->>SV: 応答中の表示が無く、理由を特定する記録も無い
+        SV->>PV: 一定の時間が過ぎても応答が始まらないため、状態を確認できないことを通知する
+        PV-->>U: 状態を確認できないことを表示する
+        U->>SV: 新しいコメントを送信する
+        SV->>CC: 届いた件数の通知を入力する
+      ```
 
-    <!-- /map -->
-  expected:
-  - プレビューに、セッションの状態を確認できないことが表示され、新しいコメントの通知による応答が始まると消える
-  - 新しいコメントを送信するまで、通知の入力が 1 回から増えていない
-  - Webhook の Mock が通知を受けていない
-  - 常駐サーバーのログに、理由を特定できないことが 1 回のみ記録されている
-  test: test_error_when_reason_unknown
+      <!-- /map -->
+    expected:
+      - プレビューに、セッションの状態を確認できないことが表示され、新しいコメントの通知による応答が始まると消える
+      - 新しいコメントを送信するまで、通知の入力が 1 回から増えていない
+      - Webhook の Mock が通知を受けていない
+      - 常駐サーバーのログに、理由を特定できないことが 1 回のみ記録されている
+    test: test_error_when_reason_unknown
 refs:
-- SC-489-3#
-- SC-570-1#
-- SC-582-1#
-- SC-489-43#
-- SC-1118-1#
+  - to: SC-489-3
+    type: references
+    when: 『コメントを選んで送信する』のシナリオの流れを確認する場合
+  - to: SC-570-1
+    type: references
+    when: 『止まったことを通知する』のシナリオの流れを確認する場合
+  - to: SC-582-1
+    type: references
+    when: 『MindStella のセッションを再起動する』のシナリオの流れを確認する場合
+  - to: SC-489-43
+    type: references
+    when: 『コメントの取り込み』のシナリオの流れを確認する場合
+  - to: SC-1118-1
+    type: references
+    when: 『確認画面で止まったセッションを進める』のシナリオの流れを確認する場合
 notes:
-  見回る対象: |-
-    状態が起動中で、クローズ待ちでなく、取り込んでいない送信がある MindStella のセッション。落ちた MindStella のセッションは対象にせず、『落ちた後にコメントが届く』の流れで再起動する。
+  補足: |-
+    - 通知済みの記録: 理由ごとに、通知したことを状態のフォルダに記録し、常駐サーバーが再起動しても引き継ぐ。書きかけの文・選択を待つ画面・端末への入力の失敗の記録は、その状態が解消した時点で削除する。新しい送信が届いても削除しない。
+      コメントを取り込まずに応答を終えた場合と、API のエラーで止まった場合の記録は、新しい送信が届くか、取り込んでいない送信が無くなった時点で削除する。
 
-    ツールの実行の許可を求める確認画面は、取り込んでいない送信の有無によらず、次の表より先に、単一ユースケース『確認画面で止まったセッションを進める』で扱う。次の表の「選択を待つ画面」は、許可を求めない画面を指す。
+    **通知の文面**
 
-    | 状況 | 入力 | 動かせないことの通知 |
-    | --- | --- | --- |
-    | 応答の途中でなく、通知が届いていない | する。書きかけの文がある場合と、選択を待つ画面が開いている場合はしない | 一定の時間が過ぎても動かせない場合に送信する |
-    | 応答の途中でなく、通知が届いている | しない | 補足「やり直しの条件」で特定した理由がある場合と、選択を待つ画面が一定の時間開いたままの場合に送信する |
-    | 応答の途中で、選択を待つ画面（質問など）が開いている | しない | 画面が一定の時間開いたままの場合に送信する |
-    | 応答の途中で、選択を待つ画面が開いていない | しない | しない |
-
-    応答の途中の判定は、単一ユースケース『MindStella のセッションを再起動する』の補足「応答の途中」と同じ。
-  取り込んでいない送信: 取り込み待ちのスレッドと、利用者が案を選んだ未決定の検討事項。どちらもワークスペースの記録から判定するため、入力できなかった通知を別に保存しない。
-  入力の内容: 通知の文は、単一ユースケース『コメントを選んで送信する』の入力と同じ（件数の行と、あればターンプロンプト）。件数は、その時点で取り込んでいない送信の件数にする。
-  通知済みの記録: 理由ごとに、通知したことを状態のフォルダに記録し、常駐サーバーが再起動しても引き継ぐ。書きかけの文・選択を待つ画面・端末への入力の失敗の記録は、その状態が解消した時点で削除する。新しい送信が届いても削除しない。コメントを取り込まずに応答を終えた場合と、API のエラーで止まった場合の記録は、新しい送信が届くか、取り込んでいない送信が無くなった時点で削除する。
-  通知の文面: |-
     単一ユースケース『止まったことを通知する』と同じ Webhook へ、次の 2 行を送信する。Webhook の設定が無い場合は、常駐サーバーのログにのみ記録する。
 
     ```text
@@ -688,8 +722,30 @@ notes:
     | 端末へ入力できない | 端末への入力の失敗が続いたまま、一定の時間が過ぎた |
     | コメントを取り込まずに応答を終えた | 応答の終了を止めて伝えた後も取り込まずに応答を終え、一定の時間が過ぎても応答が始まらない |
     | API のエラーの種類に対応する文言 | API のエラーで応答が止まり、一定の時間が過ぎても応答が始まらない |
-  対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
-  やり直しの条件: |-
+    - 入力の内容: 通知の文は、単一ユースケース『コメントを選んで送信する』の入力と同じ（件数の行と、あればターンプロンプト）。件数は、その時点で取り込んでいない送信の件数にする。
+  補足（2）: |-
+    - 応答の終了を止める場合: 届いた通知のコメントか案の選択が取り込まれておらず、バックグラウンド待ちでない場合に、1 回の応答につき 1 回のみ止める。
+      応答の途中に届いた送信のうち、まだ通知を入力していないものと、通知が Claude Code の待ち行列に残っているものは対象にしない。待ち行列の通知は、次の応答で処理される。
+      常駐サーバーから判定を受け取れない場合は止めない。
+      バックグラウンドタスクの完了の直後に応答が終わると、完了の通知が未処理でも、バックグラウンドタスクの無い終了になる。この場合に止めても、完了の通知は失われず、次の応答で処理される。
+      このため、応答の終了の時点では通知せず、補足「やり直しの条件」の時間を待つ。
+    - やり直しの条件（2）: 通知とプレビューの表示は、応答の終了・失敗か、応答中の表示が消えた時点から、動いていないと判定するまでの時間が過ぎた後の見回りで、応答が始まっていない場合に行う。この時間は、応答の始まりを待つために使用する。
+      経過時間と入力した回数は、理由の特定に使用しない。
+    - 取り込んでいない送信: 取り込み待ちのスレッドと、利用者が案を選んだ未決定の検討事項。どちらもワークスペースの記録から判定するため、入力できなかった通知を別に保存しない。
+  見回る対象: |-
+    状態が起動中で、クローズ待ちでなく、取り込んでいない送信がある MindStella のセッション。落ちた MindStella のセッションは対象にせず、『落ちた後にコメントが届く』の流れで再起動する。
+
+    ツールの実行の許可を求める確認画面は、取り込んでいない送信の有無によらず、次の表より先に、単一ユースケース『確認画面で止まったセッションを進める』で扱う。次の表の「選択を待つ画面」は、許可を求めない画面を指す。
+
+    | 状況 | 入力 | 動かせないことの通知 |
+    | --- | --- | --- |
+    | 応答の途中でなく、通知が届いていない | する。書きかけの文がある場合と、選択を待つ画面が開いている場合はしない | 一定の時間が過ぎても動かせない場合に送信する |
+    | 応答の途中でなく、通知が届いている | しない | 補足「やり直しの条件」で特定した理由がある場合と、選択を待つ画面が一定の時間開いたままの場合に送信する |
+    | 応答の途中で、選択を待つ画面（質問など）が開いている | しない | 画面が一定の時間開いたままの場合に送信する |
+    | 応答の途中で、選択を待つ画面が開いていない | しない | しない |
+
+    応答の途中の判定は、単一ユースケース『MindStella のセッションを再起動する』の補足「応答の途中」と同じ。
+  やり直しの条件: |
     入力をやり直すのは、届いていない通知のみにする。届いていない通知は利用枠を消費しないため、上限を設けない。
     届いた通知は、コメントが取り込まれていなくても再入力しない。動いていない理由を次の記録から特定し、該当する動作のみを行う。
     応答の終了・失敗・割り込みのうち、最後に届いた 1 件で判定する。応答が始まると、それより前の記録は判定に使用しない。
@@ -706,12 +762,10 @@ notes:
     | 応答の終了・失敗・割り込みのどの記録も無い | 特定できない | 入力も Discord への通知もしない。プレビューに状態を確認できないことを表示し、常駐サーバーのログに記録する |
 
     <!-- /table -->
-
-    通知とプレビューの表示は、応答の終了・失敗か、応答中の表示が消えた時点から、動いていないと判定するまでの時間が過ぎた後の見回りで、応答が始まっていない場合に行う。この時間は、応答の始まりを待つために使用する。
-    経過時間と入力した回数は、理由の特定に使用しない。
   バックグラウンド待ち: |-
     応答の終了の時点で、バックグラウンドタスクか、予約した時刻の実行（定期の予約を含む）が 1 件以上ある状態。種類によらず同じ扱いにする。
-    完了すると Claude Code が応答を始め、その応答の終了で記録が更新される。完了した作業と、実行された 1 回限りの予約は、完了の通知か予約の実行による応答の始まりで記録から削除する。残りの作業は、応答が割り込みか API のエラーで止まっても動作を続けるため、記録を維持する。
+    完了すると Claude Code が応答を始め、その応答の終了で記録が更新される。完了した作業と、実行された 1 回限りの予約は、完了の通知か予約の実行による応答の始まりで記録から削除する。
+    残りの作業は、応答が割り込みか API のエラーで止まっても動作を続けるため、記録を維持する。
     プレビューには、応答の途中でない間、次の内容を表示する。
 
     | 待っている作業 | 名前 | 時刻 |
@@ -721,9 +775,4 @@ notes:
 
     動作したまま完了しないバックグラウンドタスクは、正常に時間がかかっている場合と区別できないため、自動では判定しない。利用者が、画面に表示した名前と開始時刻から判断する。
     応答の終了の記録に、バックグラウンドタスクの項目が無い場合（変更前のプラグインで起動したセッション）は、特定できないものとして扱う。
-  応答の終了を止める場合: |-
-    届いた通知のコメントか案の選択が取り込まれておらず、バックグラウンド待ちでない場合に、1 回の応答につき 1 回のみ止める。
-    応答の途中に届いた送信のうち、まだ通知を入力していないものと、通知が Claude Code の待ち行列に残っているものは対象にしない。待ち行列の通知は、次の応答で処理される。
-    常駐サーバーから判定を受け取れない場合は止めない。
-    バックグラウンドタスクの完了の直後に応答が終わると、完了の通知が未処理でも、バックグラウンドタスクの無い終了になる。この場合に止めても、完了の通知は失われず、次の応答で処理される。このため、応答の終了の時点では通知せず、補足「やり直しの条件」の時間を待つ。
 visibility: internal

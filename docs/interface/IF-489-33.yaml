@@ -2,7 +2,10 @@ id: IF-489-33
 title: "前回読んだ時点からの変更"
 entry:
   kind: mcp_tool
-  value: '`changes_since_read`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__changes_since_read`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `changes_since_read`（MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__changes_since_read`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: 読んだ時点より後の追加と変更を、読んだ時点の値つきで返し、read_seq を進める
@@ -10,7 +13,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: タイトル `問い A` と 3 行の本文を持つ検討事項 D-1 を追加してこのツールを 1 回呼び、D-1 のタイトルを `問い B` に、続けてタイトルを `問い C` にし本文の 2 行目を修正し、タスク T-1 を追加して、変更の検知がそれぞれを記録したワークスペース（保持する回数は既定の 5）
+        description: タイトル `問い A` と 3 行の本文を持つ検討事項 D-1 を追加してこのツールを 1 回呼び、D-1 のタイトルを `問い B` に
+        notes: 続けてタイトルを `問い C` にし本文の 2 行目を修正し、タスク T-1 を追加して
+      - name: make_workspaceの補足
+        description: 変更の検知がそれぞれを記録したワークスペース（保持する回数は既定の 5）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -65,7 +71,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '`history_limit` を 0 にし、検討事項 D-1 を追加してこのツールを 1 回呼び、D-1 の `answer` を修正してタスク T-1 を追加したワークスペース'
+        description: '`history_limit` を 0 にし、検討事項 D-1 を追加してこのツールを 1 回呼び'
+        notes: D-1 の `answer` を修正してタスク T-1 を追加したワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -141,8 +148,10 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
         notes: '-'
       - name: make_workspace
-        description: メモ N-1・N-2 を追加してから `changes_since_read` を一度呼び、N-2 を削除し、メモ N-3 を追加して削除して、変更の検知がそれぞれを記録したワークスペース
-        notes: N-2 のタイトルは `重複したメモ`
+        description: メモ N-1・N-2 を追加してから `changes_since_read` を一度呼び、N-2 を削除し、メモ N-3 を追加して削除して
+        notes: 変更の検知がそれぞれを記録したワークスペース
+      - name: make_workspaceの補足
+        description: N-2 のタイトルは `重複したメモ`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -168,7 +177,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 検討事項 D-1 を追加してこのツールを 1 回呼び、MindStella のセッションの応答の途中でない間に D-1 の回答を修正して、変更の検知が外部の変更のまとまりにしたワークスペース
+        description: 検討事項 D-1 を追加してこのツールを 1 回呼び、MindStella のセッションの応答の途中でない間に D-1 の回答を修正して
+        notes: 変更の検知が外部の変更のまとまりにしたワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -186,10 +196,15 @@ flows:
       - '`changed` が D-1 の 1 件で、変わったキーが `answer`、読んだ時点の回答を持つ'
       - D-1 の `updated_by` が `external`、`by` が `["external"]`
     test: test_normal_when_external
-lead: AI が最後に読んだ時点（状態のフォルダの `read_point.json` の `read_seq`）より後に追加した・変えた・削除した項目を、変わったキーと読んだ時点の値（本文は行の差分）つきで返し、`read_seq` を今の `last_seq` に書き換える。前回参照した時点は『再開の状況』と共有し、注入に収まらない変更を取得するときに呼ぶ。
+lead: AI が最後に読んだ時点より後に変わった項目を、変わったキーと読んだ時点の値つきで返し、読んだ時点を今に進める。
 idempotent: false
-side_effects: '状態のフォルダの `read_point.json` の `read_seq` を書き換える（D-326。`changes.yaml` が無ければ、まとまり 0 件・まだまとめていない変更なし・`last_seq: 0`・`read_seq: 0` で作る）。項目の YAML と本文は書き換えない。一時ファイルを書き終えてから `os.replace` で置き換える'
-exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）。読むのと `read_seq` を書くのを同じロックの中で行い、その間の書き換えを読み落とさない
+side_effects: |-
+  状態のフォルダの `read_point.json` の `read_seq` を書き換える（D-326。`changes.yaml` が無ければ、
+  まとまり 0 件・まだまとめていない変更なし・`last_seq: 0`・`read_seq: 0` で作る）。
+  項目の YAML と本文は書き換えない。一時ファイルを書き終えてから `os.replace` で置き換える
+exclusivity: |-
+  『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）。
+  読むのと `read_seq` を書くのを同じロックの中で行い、その間の書き換えを読み落とさない
 request:
   - name: workspace
     type: str
@@ -209,7 +224,8 @@ response:
     description: 今回記録した `read_seq`（呼んだときの `last_seq`）
   - name: added[]
     type: list[{id, kind, title, updated_by}]
-    description: '`added_seq` が `read_seq` より大きい項目。種類の順、同じ種類の中は項目の並びの順。`updated_by` は今の編集した人（持たない項目は `null`）'
+    description: '`added_seq` が `read_seq` より大きい項目。種類の順、同じ種類の中は項目の並びの順'
+    constraints: '`updated_by` は今の編集した人（持たない項目は `null`）'
   - name: changed[].id
     type: str
     description: '`seq` が `read_seq` より大きく、`added` に入らない項目の ID。種類の順、同じ種類の中は項目の並びの順'
@@ -224,41 +240,61 @@ response:
     description: 変わったキー → 読んだ時点の値（無かったキーは `null`）。保持する回数が 0 で変更履歴が無いときは `null`
   - name: changed[].body_diff
     type: list[{line, now, before}] | None
-    description: 本文が変わったとき、今の本文の行を読んだ時点の本文の行へ戻す差分（形状は変更履歴の `body_diff` と同じ）。本文が変わっていないときと、保持する回数が 0 のときは `null`
+    description: 本文が変わったとき、今の本文の行を読んだ時点の本文の行へ戻す差分（形状は変更履歴の `body_diff` と同じ）
+    constraints: 本文が変わっていないときと、保持する回数が 0 のときは `null`
   - name: changed[].updated_by
     type: '"ai" | "user" | "external" | None'
     description: 今の編集した人（最後に書き換えたのが誰か）。持たない項目は `null`
   - name: changed[].by
     type: list["ai" | "user" | "external"]
-    description: 読んだ時点より後の変更履歴の回を書き換えた人（重なりなし、`user`・`external`・`ai` の順）。ほかのセッションの書き込み（外部の変更）は `external`。利用者が修正した後に AI が修正しても、利用者の編集を見分けられる。`by` を持たない回と、保持する回数が 0 で変更履歴が無いときは空
+    description: 読んだ時点より後の変更履歴の回を書き換えた人（重なりなし、`user`・`external`・`ai` の順）
+    constraints: ほかのセッションの書き込み（外部の変更）は `external`。利用者が修正した後に AI が修正しても、利用者の編集を見分けられる。`by` を持たない回と、保持する回数が 0 で変更履歴が無いときは空
   - name: removed[]
     type: list[{id, kind, title}]
-    description: '`read_seq` より後に削除し、読んだ時点に有った項目（`changes.yaml` の `sets[].removed`・`pending.removed` のうち `seq` が `read_seq` より大きく、`added_seq` が `read_seq` 以下のもの）。削除した順。`title` は削除したときのタイトル。`had_read_point` が偽のときは空'
+    description: '`read_seq` より後に削除し、読んだ時点に有った項目'
+    constraints: |-
+      `changes.yaml` の `sets[].removed`・`pending.removed` のうち `seq` が `read_seq` より大きく、`added_seq` が `read_seq` 以下のもの。削除した順。
+      `title` は削除したときのタイトル。`had_read_point` が偽のときは空
 exceptions:
   - name: なし（正常終了）
-    condition: 読めて、`read_seq` を書けた
-    notes: 結果を返す
+    condition: |-
+      読めて、`read_seq` を書けた。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: '`read_point.json` の一時ファイルの書き込みか置き換えに失敗した'
-    notes: ツールのエラー。`read_seq` を書き換えず、次に呼んだときに同じ変更を返す
+    condition: |-
+      `read_point.json` の一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。`read_seq` を書き換えず、次に呼んだときに同じ変更を返す
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
+  - item: 操作の概要
+    constraint: |-
+      AI が最後に読んだ時点（状態のフォルダの `read_point.json` の `read_seq`）より後に追加した・変えた・削除した項目を、変わったキーと読んだ時点の値（本文は行の差分）つきで返し、
+      `read_seq` を今の `last_seq` に書き換える。
+      前回参照した時点は『再開の状況』と共有し、注入に収まらない変更を取得するときに呼ぶ
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
     constraint: 実行時のエラーは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 参照した時点の値の組み立て方法
-    constraint: '`history.yaml` のその項目の行の `history` のうち `seq` が `read_seq` より大きい回を古い順に見て、キーごとに最も古い回の `before` を読んだ時点の値にする。本文はその回の `body_diff` を新しい順に当てて読んだ時点の本文を組み立て、今の本文との差分を返す。読んだ時点の値が今の値と同じキーは `before` に入れず、変わったキーも本文の差分も残らない項目は `changed` に入れない'
+    constraint: |-
+      `history.yaml` のその項目の行の `history` のうち `seq` が `read_seq` より大きい回を古い順に見て、キーごとに最も古い回の `before` を読んだ時点の値にする。
+      本文はその回の `body_diff` を新しい順に当てて読んだ時点の本文を組み立て、今の本文との差分を返す。
+      読んだ時点の値が今の値と同じキーは `before` に入れず、変わったキーも本文の差分も残らない項目は `changed` に入れない
   - item: 参照していない回が残ること
     constraint: '`read_seq` があるとき、`read_seq` より大きい `seq` の回は保持する回数を超えても消えない（『変更の検知』の「保持する回数」）ため、読んだ時点の値を必ず組み立てられる'
   - item: 対象
-    constraint: 種類ごとの YAML の項目と、`changes.yaml` に記録した削除した項目だけ。設定（`config.yaml`）と、フェーズ・対象・カテゴリーの付け替えは返さない（変更履歴を持たず、連番も進めない）。読んだ時点より後に追加して削除した項目は、読んだ時点にも今にも無いため返さない
+    constraint: |-
+      種類ごとの YAML の項目と、`changes.yaml` に記録した削除した項目だけ。設定（`config.yaml`）と、フェーズ・対象・カテゴリーの付け替えは返さない（変更履歴を持たず、連番も進めない）。
+      読んだ時点より後に追加して削除した項目は、読んだ時点にも今にも無いため返さない
   - item: 参照した時点が進むとき
     constraint: このツールを呼んだときだけ。ほかのツールの書き込みは `read_seq` を書き換えない
 refs:
-  - IF-540-2#
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_changes_since_read.py
 visibility: internal

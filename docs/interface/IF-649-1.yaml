@@ -2,7 +2,9 @@ id: IF-649-1
 title: プリセットの作成
 entry:
   kind: mcp_tool
-  value: '`create_preset`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__create_preset`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+  value: |-
+    `create_preset`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__create_preset`）。
+    結果とエラーの返却方法は『MCP サーバーの起動』
 lead: タグの式に名前を付けた絞り込みのプリセットを、設定の `presets` の末尾に追加し、該当する項目の件数を返却する。
 test_file: tests/integration/server/test_create_preset.py
 idempotent: false
@@ -32,7 +34,7 @@ request:
     required: true
     location: argument
     description: タグの式
-    constraints: ER 図『ワークスペース』の `config.yaml` の `presets` の列の `filter`（条件のキーは `field`・`op`・`values`・`match`。入れ子は 3 レイヤーまで。空の束は持たない）
+    constraints: データ『設定』（`config.yaml`） の `presets` の列の `filter`（条件のキーは `field`・`op`・`values`・`match`。入れ子は 3 レイヤーまで。空の束は持たない）
     example: '{"and": [{"field": "tags", "op": "eq", "values": ["画面"]}, {"field": "tags", "op": "ne", "values": ["廃止"]}]}'
 response:
   - name: preset
@@ -49,20 +51,25 @@ response:
     description: 書き換えた YAML（`.mindstella/config.yaml`）
 exceptions:
   - name: なし（正常終了）
-    condition: 追加できた。該当する件数が 0 のときも含む
-    notes: 結果を返却する
+    condition: |-
+      追加できた。該当する件数が 0 のときも含む。
+      結果を返却する
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: SchemaMismatchError
-    condition: '`filter` が空の束・4 レイヤー以上の入れ子・受け付けないキーや `op` を持つ。または `name` が空か 40 字を超える'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `filter` が空の束・4 レイヤー以上の入れ子・受け付けないキーや `op` を持つ。または `name` が空か 40 字を超える。
+      ツールのエラー。何も書き込まない
   - name: PresetNameTakenError
-    condition: '`name` が既にあるプリセットの名前と重なる'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `name` が既にあるプリセットの名前と重なる。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した
-    notes: ツールのエラー。`config.yaml` は前の中身のまま
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。`config.yaml` は前の中身のまま
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。式が合わないときは、合わない箇所ごとに `{キーのパス}: {理由}`（`filter.and[0]: 空の束` など）の行を続ける。名前が重なるときは重なった名前を出す。'
 constraints:
   - item: 結果の構造
@@ -129,7 +136,10 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: '`presets` を持たないワークスペース'
-        notes: '`parametrize`: `{and: []}` / `{and: [{or: [{not: {and: [{field: tags, op: eq, values: [a]}]}}]}]}`（4 レイヤー）/ `case_sensitive` を持つ条件'
+        notes: '`parametrize` で次の場合を分ける。`{and: []}`'
+      - name: make_workspaceの補足
+        description: '`{and: [{or: [{not: {and: [{field: tags, op: eq, values: [a]}]}}]}]}`（4 レイヤー）'
+        notes: / `case_sensitive` を持つ条件
     flow: |-
       ```mermaid
       sequenceDiagram

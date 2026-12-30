@@ -11,7 +11,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: '未決定の検討事項 D-1（案 A・B、タグ `{name: 画面}`）を持ち、まだまとめていない変更が無いワークスペース'
-        notes: '保存待ちの編集は E-1（`answer`）・E-2（`tags` を `[{name: 画面}, {name: 記録の形, main: true}]`）・E-3（案 C の追加）・E-4（採用する案を C）'
+        notes: '保存待ちの編集は E-1（`answer`）・E-2（`tags` を `[{name: 画面}, {name: 記録の形, main: true}]`）'
+      - name: make_workspaceの補足
+        description: E-3（案 C の追加）・E-4（採用する案を C）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -39,7 +41,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 題名が「話し合い」で、タスク T-1 と、どの項目からも指されていないメモ N-1 を持つワークスペース
-        notes: '保存待ちの編集は E-1（タスクの追加 `new-1`、`related: [{to: T-1, type: depends_on}]`）・E-2（N-1 の削除）・E-3（題名を「画面の編集」）'
+        notes: '保存待ちの編集は E-1（タスクの追加 `new-1`、`related: [{to: T-1, type: depends_on}]`）'
+      - name: make_workspaceの補足
+        description: E-2（N-1 の削除）・E-3（題名を「画面の編集」）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -64,8 +68,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 検討事項 D-1 とタスク T-1 を持ち、MindStella のセッションの応答の途中に T-1 を書き換えて、変更の検知が `pending` に記録した（`commit` していない）ワークスペース
-        notes: 保存待ちの編集は E-1（D-1 の `answer`）。E-1 は T-1 を書き換えた後に溜める
+        description: 検討事項 D-1 とタスク T-1 を持ち、MindStella のセッションの応答の途中に T-1 を書き換えて
+        notes: 変更の検知が `pending` に記録した（`commit` していない）ワークスペース
+      - name: make_workspaceの補足
+        description: 保存待ちの編集は E-1（D-1 の `answer`）。E-1 は T-1 を書き換えた後に溜める
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -117,8 +123,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.md・CLAUDE.local.md と、上のフォルダの CLAUDE.md が、それぞれワークスペースの外の別のファイルを指すリンクのワークスペース。直下の CLAUDE.md が指す原本は Git で管理している
-        notes: 保存待ちの編集は E-1（`workspace-rule`）・E-2（`local-rule`）・E-3（上のフォルダの `claude-md:`）。3 つの実体のファイルの権限は `640`
+        description: 直下の CLAUDE.md・CLAUDE.local.md と、上のフォルダの CLAUDE.md が
+        notes: それぞれワークスペースの外の別のファイルを指すリンクのワークスペース。直下の CLAUDE.md が指す原本は Git で管理している
+      - name: make_workspaceの補足
+        description: 保存待ちの編集は E-1（`workspace-rule`）・E-2（`local-rule`）・E-3（上のフォルダの `claude-md:`）
+        notes: 3 つの実体のファイルの権限は `640`
     flow: |-
       <!-- map -->
 
@@ -190,8 +199,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 検討事項 D-1 とタスク T-1 と、保存待ちの編集 E-1（D-1 の `answer`）・E-2（T-1 の `status` を `完了`）を持つワークスペース
-        notes: 溜めた後に project-index の `write_docs` で D-1 の `title` を書き換え、変更の検知が `updated` を書く
+        description: 次の内容を持つワークスペース
+        notes: 検討事項 D-1 とタスク T-1 と、保存待ちの編集 E-1（D-1 の `answer`）・E-2（T-1 の `status` を `完了`）
+      - name: make_workspaceの補足
+        description: 溜めた後に project-index の `write_docs` で D-1 の `title` を書き換え、変更の検知が `updated` を書く
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -215,7 +226,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: '検討事項 D-1 と、`related: [{to: D-1, type: depends_on}]` を持つ D-2 と、保存待ちの編集 E-1（D-1 の削除）・E-2（D-2 の `answer`）を持つワークスペース'
+        description: '次の内容を持つワークスペース。検討事項 D-1 と、`related: [{to: D-1, type: depends_on}]` を持つ D-2 と'
+        notes: 保存待ちの編集 E-1（D-1 の削除）・E-2（D-2 の `answer`）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -236,7 +248,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 'タグ `{name: 画面}` を持つ検討事項 D-1 と、保存待ちの編集 E-1（D-1 の `tags` を `[{name: 保存}]`）・E-2（D-1 の `related` を `[{to: D-99, type: depends_on}]`）を持つワークスペース'
+        description: '次の内容を持つワークスペース。タグ `{name: 画面}` を持つ検討事項 D-1 と'
+        notes: '保存待ちの編集 E-1（D-1 の `tags` を `[{name: 保存}]`）'
+      - name: make_workspaceの補足
+        description: 'E-2（D-1 の `related` を `[{to: D-99, type: depends_on}]`）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -255,7 +270,8 @@ flows:
     summary: 途中で書けなければ、書いたファイルを前の中身に戻す
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`edits.yaml` の置き換えだけを失敗させる）
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: 返った URL へ HTTP のクライアントで送信する。`edits.yaml` の置き換えだけを失敗させる
       - name: make_workspace
         description: 検討事項 D-1 と保存待ちの編集 E-1（D-1 の `answer`）を持つワークスペース
     flow: |-
@@ -281,8 +297,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.local.md に決まり R1 の表を持ち、検討事項 D-1 と、保存待ちの編集 E-1（`local-rule` の `body`）・E-2（D-1 の `answer`）を持つワークスペース
-        notes: 溜めた後に CLAUDE.local.md の表へ R2 の行を追記する
+        description: 次の内容を持つワークスペース。直下の CLAUDE.local.md に決まり R1 の表を持ち、検討事項 D-1 と
+        notes: 保存待ちの編集 E-1（`local-rule` の `body`）・E-2（D-1 の `answer`）
+      - name: make_workspaceの補足
+        description: 溜めた後に CLAUDE.local.md の表へ R2 の行を追記する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -306,8 +324,13 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: make_workspace
-        description: 上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクで、保存待ちの編集 E-1（上のフォルダの `claude-md:`）・E-2（`local-rule`）を持つワークスペース
-        notes: '`parametrize`: 溜めた後に、原本が書き換わる / 上のフォルダのリンク先が別のファイルに変わる / 原本が削除される / 原本に書き込む権限が無くなる / 直下の CLAUDE.local.md が、本文の同じ別のファイルを指すリンクに置き換わる'
+        description: 次の内容を持つワークスペース。上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクで
+        notes: '保存待ちの編集 E-1（上のフォルダの `claude-md:`）・E-2（`local-rule`）'
+      - name: make_workspaceの補足
+        description: '`parametrize` で次の場合を分ける'
+        notes: 溜めた後に、原本が書き換わる / 上のフォルダのリンク先が別のファイルに変わる / 原本が削除される / 原本に書き込む権限が無くなる
+      - name: make_workspaceの補足
+        description: 直下の CLAUDE.local.md が、本文の同じ別のファイルを指すリンクに置き換わる
     flow: |-
       <!-- map -->
 
@@ -335,8 +358,11 @@ flows:
       - name: Mock
         description: なし（正常系と同じ）
       - name: make_workspace
-        description: 直下の CLAUDE.md と CLAUDE.local.md が本文の同じ別々のファイルで、保存待ちの編集 E-1（`workspace-rule`）・E-2（`local-rule`）を持つワークスペース
-        notes: E-1・E-2 は `file` を持たない（前のバージョンで溜めた編集と同じ構造）。溜めた後に、CLAUDE.local.md を CLAUDE.md を指すリンクに置き換える
+        description: 次の内容を持つワークスペース。直下の CLAUDE.md と CLAUDE.local.md が本文の同じ別々のファイルで
+        notes: 保存待ちの編集 E-1（`workspace-rule`）・E-2（`local-rule`）
+      - name: make_workspaceの補足
+        description: E-1・E-2 は `file` を持たない（前のバージョンで溜めた編集と同じ構造）
+        notes: 溜めた後に、CLAUDE.local.md を CLAUDE.md を指すリンクに置き換える
     flow: |-
       <!-- map -->
 
@@ -355,9 +381,11 @@ flows:
       - ステータスが 409 で、`blocked` が E-1・E-2 の 2 件、`reason` が `invalid`、`detail` に同じファイルのパスがある
       - CLAUDE.md の中身が前と同じで、`edits.yaml` に 2 件が残る
     test: test_error_when_same_real_file
-lead: 保存待ちのパネルの「まとめて保存する」で、`edits.yaml` の編集を全て 1 回で項目と設定に当て、編集した人を利用者にして 1 つの書き換えのまとまりにする。1 件でも書き込めない編集があれば何も書かず、書き込めない編集と理由を全て返す。
+lead: 保存待ちのパネルの「まとめて保存する」で、`edits.yaml` の編集を全て 1 回で項目と設定に当て、編集した人を利用者にして 1 つの書き換えのまとまりにする
 idempotent: false
-side_effects: 項目の YAML・本文・`config.yaml`・`changes.yaml`・編集した CLAUDE.md（リンクの場合は実体のファイル。ワークスペースの外のファイルを含む）を書き換え、`edits.yaml` の編集を空にする。どれも一時ファイルから `os.replace` で置き換え、`edits.yaml` を最後に書く
+side_effects: |-
+  項目の YAML・本文・`config.yaml`・`changes.yaml`・編集した CLAUDE.md（リンクの場合は実体のファイル。ワークスペースの外のファイルを含む）を書き換え、`edits.yaml` の編集を空にする。
+  どれも一時ファイルから `os.replace` で置き換え、`edits.yaml` を最後に書く
 callers:
   - IF-489-70#
 request:
@@ -406,36 +434,64 @@ status_codes:
   - code: '200'
     condition: 全て当てた
   - code: '400'
-    condition: 保存待ちの編集が 0 件
-    notes: 何も書かない
+    condition: |-
+      保存待ちの編集が 0 件。
+      何も書かない
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '409'
-    condition: 書き込めない編集が 1 件以上ある（制約「書き込めない編集」）
-    notes: 何も書かない。本文に `blocked[]`（`{id, reason, detail, refs}`）を追加し、書き込めない編集を全て返す
+    condition: |-
+      書き込めない編集が 1 件以上ある（制約「書き込めない編集」）。
+      何も書かない。本文に `blocked[]`（`{id, reason, detail, refs}`）を追加し、書き込めない編集を全て返す
   - code: '422'
-    condition: ワークスペースの YAML（`edits.yaml`・`changes.yaml` を含む）がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった
-    notes: 何も書かない。`detail` は『記録の取得』の 422 と同じ構造
+    condition: |-
+      ワークスペースの YAML（`edits.yaml`・`changes.yaml` を含む）がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない。`detail` は『記録の取得』の 422 と同じ構造
   - code: '500'
-    condition: 項目の YAML・本文・`config.yaml`・CLAUDE.md・`changes.yaml`・`edits.yaml` のどれかを書けない（権限が無い など）
-    notes: '`detail` に書けなかったパスと理由。書いたファイルを前の中身に書き戻し（前に無かったファイルは削除）、全て前のままにする'
+    condition: |-
+      項目の YAML・本文・`config.yaml`・CLAUDE.md・`changes.yaml`・`edits.yaml` のどれかを書けない（権限が無い など）。
+      `detail` に書けなかったパスと理由。書いたファイルを前の中身に書き戻し（前に無かったファイルは削除）、全て前のままにする
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。409 だけ `blocked` を追加する
 constraints:
+  - item: 操作の補足
+    constraint: 1 件でも書き込めない編集があれば何も書かず、書き込めない編集と理由を全て返す
   - item: 書き込めない編集
-    constraint: '当てる前に全ての編集を確かめ、当たったものを全て `blocked` に載せる。`reason` は次のどれか。`changed`: 項目の今の `updated` が編集の `base` と違う（溜めた後に AI がその項目を書き換えた）か、設定の今の値が `before` と違うか、CLAUDE.md の今の実体のパスが `file.real_path` と違うか、今の本文（ファイルが無ければ `null`）が `before` と違う（溜めた後に、ファイルが書き換わったか、リンク先が変わった）。`missing`: 編集する項目が無くなったか、`target` が指す CLAUDE.md が今の一覧に無い。`unwritable`: CLAUDE.md が、今の一覧で `writable` が偽（`changed` より先に確認する）。`referenced`: 削除する項目をほかの項目が指している（同じ保存で指す側も削除するか、参照を外すときは当たらない。`refs` に指している項目の ID。project-index の `delete_docs` が参照されている項目の削除を断るのと同じ確かめ）。`invalid`: 当てた後の項目・設定がスキーマ・検討事項の案と状態の決まり・参照の指す先に合わないか、2 件以上の編集の CLAUDE.md の今の実体のパスが同じ（`detail` に合わないキーと理由。合わない箇所を引き起こした編集の ID に紐づける）'
+    constraint: |-
+      当てる前に全ての編集を確かめ、当たったものを全て `blocked` に載せる。`reason` は次のどれか。
+      `changed`: 項目の今の `updated` が編集の `base` と違う（溜めた後に AI がその項目を書き換えた）か、設定の今の値が `before` と違うか、
+      CLAUDE.md の今の実体のパスが `file.real_path` と違うか、今の本文（ファイルが無ければ `null`）が `before` と違う（溜めた後に、ファイルが書き換わったか、リンク先が変わった）。
+      `missing`: 編集する項目が無くなったか、`target` が指す CLAUDE.md が今の一覧に無い。
+      `unwritable`: CLAUDE.md が、今の一覧で `writable` が偽（`changed` より先に確認する）。
+      `referenced`: 削除する項目をほかの項目が指している（同じ保存で指す側も削除するか、参照を外すときは当たらない。`refs` に指している項目の ID。
+      project-index の `delete_docs` が参照されている項目の削除を断るのと同じ確かめ）。
+      `invalid`: 当てた後の項目・設定がスキーマ・検討事項の案と状態の決まり・参照の指す先に合わないか、
+      2 件以上の編集の CLAUDE.md の今の実体のパスが同じ（`detail` に合わないキーと理由。合わない箇所を引き起こした編集の ID に紐づける）
   - item: 適用する順
-    constraint: 設定（`setting`）→ 項目の追加（`item-add`、仮の ID の連番の順）→ キー・案・採用（`set`・`option-*`・`adopt`、溜めた順）→ 項目の削除（`item-remove`）の順に、削除を溜めた項目へのほかの編集は当てずに捨てて（書き込めない編集の確かめもしない）、メモリの上のワークスペースへ当ててから、全ての YAML を 1 回だけ確かめて書く。ID は『ID の採番』と同じ予約から振り、日時・連番・変更履歴の付け方は『変更の検知』の追加・変更・削除の記録と同じで、項目ごとに 1 回分の変更履歴にまとめる。書いた後に変更の検知の前回の中身を今の中身で置き換え、二重に記録させない
+    constraint: |-
+      設定（`setting`）→ 項目の追加（`item-add`、仮の ID の連番の順）→ キー・案・採用（`set`・`option-*`・`adopt`、溜めた順）→ 項目の削除（`item-remove`）の順に、
+      削除を溜めた項目へのほかの編集は当てずに捨てて（書き込めない編集の確かめもしない）、メモリの上のワークスペースへ当ててから、全ての YAML を 1 回だけ確かめて書く。
+      ID は『ID の採番』と同じ予約から振り、日時・連番・変更履歴の付け方は『変更の検知』の追加・変更・削除の記録と同じで、項目ごとに 1 回分の変更履歴にまとめる。書いた後に変更の検知の前回の中身を今の中身で置き換え、二重に記録させない
   - item: CLAUDE.md
-    constraint: '保存のたびに『適用されている CLAUDE.md の一覧』と同じ検索をし、`target` が一致したファイルのみに `value` の本文を書く。リンクの場合は、リンクを残して実体のファイルに書き込む。新規に作るのは、直下に無い CLAUDE.local.md のみ。置き換えた後も、実体のファイルの権限を変えない。Git で管理しているファイルでもコミットはしない。CLAUDE.md は記録の項目ではないため、ID・`history.yaml`・変更履歴・書き換えのまとまりに記録しない'
+    constraint: |-
+      保存のたびに『適用されている CLAUDE.md の一覧』と同じ検索をし、`target` が一致したファイルのみに `value` の本文を書く。リンクの場合は、リンクを残して実体のファイルに書き込む。
+      新規に作るのは、直下に無い CLAUDE.local.md のみ。置き換えた後も、実体のファイルの権限を変えない。Git で管理しているファイルでもコミットはしない。
+      CLAUDE.md は記録の項目ではないため、ID・`history.yaml`・変更履歴・書き換えのまとまりに記録しない
   - item: 参照の置き換え
     constraint: 参照（`related[].to`・`sources`）の値が溜めた追加する項目の仮の ID（`new-{連番}`）なら、振った ID に置き換える
   - item: 編集した人
     constraint: 書いた項目の `history.yaml` の行の `updated_by` と、積んだ変更履歴の `by` を `user` にする。MCP のツールは今どおり `ai` で書く
   - item: 書き換えのまとまり
-    constraint: '当てる前に `changes.yaml` のまだまとめていない変更（`pending`）があれば、それを先に 1 つのまとまりにする（`pending.by` が `ai` なら説明「まとめる前の AI の書き換え」、`external` なら説明「ほかのセッションの書き込み」・`by: external`）。その後、利用者の編集で積んだ変更を説明「画面からの編集」・`by: user` で別の 1 つのまとまりにする（まとまりの中身は『書き換えのまとまり』と同じ）。保存の後の `pending` は空。保存した編集が CLAUDE.md だけのときは `changes.yaml` に触れず、まだまとめていない変更もそのまま残す（次の `commit` でまとまる）'
+    constraint: |-
+      当てる前に `changes.yaml` のまだまとめていない変更（`pending`）があれば、
+      それを先に 1 つのまとまりにする（`pending.by` が `ai` なら説明「まとめる前の AI の書き換え」、`external` なら説明「ほかのセッションの書き込み」・`by: external`）。
+      その後、利用者の編集で積んだ変更を説明「画面からの編集」・`by: user` で別の 1 つのまとまりにする（まとまりの中身は『書き換えのまとまり』と同じ）。保存の後の `pending` は空。
+      保存した編集が CLAUDE.md だけのときは `changes.yaml` に触れず、まだまとめていない変更もそのまま残す（次の `commit` でまとまる）
   - item: 書き込む順と戻し方
-    constraint: 項目の YAML・本文・`config.yaml`・CLAUDE.md → `history.yaml` → `changes.yaml` → `edits.yaml`（編集を空にし、`seq`・`new_seq` はそのまま）の順に書く。途中で書けなければ、書いたファイルを前の中身に書き戻して（前に無かったファイルは削除して） 500 を返す
+    constraint: |-
+      項目の YAML・本文・`config.yaml`・CLAUDE.md → `history.yaml` → `changes.yaml` → `edits.yaml`（編集を空にし、`seq`・`new_seq` はそのまま）の順に書く。
+      途中で書けなければ、書いたファイルを前の中身に書き戻して（前に無かったファイルは削除して） 500 を返す
   - item: 書き換えの通知
     constraint: 書いた後、今の書き換えの通知（『書き換えの通知』）で開いている画面へ知らせる
   - item: 送信元の確認
@@ -446,15 +502,29 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
 refs:
-  - ER-489-1#
-  - IF-489-43#
-  - IF-540-1#
-  - IF-540-2#
-  - SC-489-28#
-  - SC-489-29#
-  - SC-489-27#
-  - SC-489-19#
-  - SC-797-1#
-  - IF-1082-1#
+  - to: DATA-1121-16
+    type: references
+    when: 『記録のスキーマ』のキーを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
+  - to: IF-540-1
+    type: references
+    when: 『ID の採番』の入出力とフローを確認する場合
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の入出力とフローを確認する場合
+  - to: SC-489-28
+    type: references
+    when: 『画面で項目を編集して保存する』のシナリオの流れを確認する場合
+  - to: SC-489-29
+    type: references
+    when: 『画面で項目を追加する』のシナリオの流れを確認する場合
+  - to: SC-489-27
+    type: references
+    when: 『画面で項目を削除する』のシナリオの流れを確認する場合
+  - to: SC-489-19
+    type: references
+    when: 『前回読んだ時点からの変更を読む』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_edits_save.py
 visibility: internal

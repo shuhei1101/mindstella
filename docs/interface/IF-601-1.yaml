@@ -3,9 +3,11 @@ title: ワークスペースの再オープン
 entry:
   kind: endpoint
   value: POST `/workspaces/{id}/reopen`
-lead: 'クローズしたワークスペースの配信元の行を `outside_read: true` に戻し、クローズ待ちを解く。クローズしていないワークスペースはクローズ待ちだけを解く。MindStella の MCP の `reopen_workspace` も同じ処理を呼ぶ。'
+lead: 'クローズしたワークスペースの配信元の行を `outside_read: true` に戻し、クローズ待ちを解く。クローズしていないワークスペースはクローズ待ちだけを解く'
 idempotent: true
-side_effects: クローズしたワークスペースの project-index の配信元の行の `outside_read` を真にする。状態の `close_pending` を偽にする（MindStella のセッションの状態が無いときは書かない）。MindStella のセッションは起動しない。記録と、状態のフォルダの追加の MCP・プラグインの記録は変えない
+side_effects: |-
+  クローズしたワークスペースの project-index の配信元の行の `outside_read` を真にする。状態の `close_pending` を偽にする（MindStella のセッションの状態が無いときは書かない）。
+  MindStella のセッションは起動しない。記録と、状態のフォルダの追加の MCP・プラグインの記録は変えない
 request:
   - name: id
     type: str
@@ -31,20 +33,26 @@ status_codes:
   - code: '200'
     condition: 再度開いた（クローズしていないワークスペースも 200）
   - code: '404'
-    condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無いか、配信元の行が無い'
-    notes: '`stage` は `workspace`'
+    condition: |-
+      `id` のワークスペースが状態のフォルダの ID の一覧に無いか、配信元の行が無い。
+      `stage` は `workspace`
   - code: '502'
-    condition: project-index へつながらない、または行の参照・変更がエラーを返した
-    notes: クローズ待ちを解かない。`stage` は `source`
+    condition: |-
+      project-index へつながらない、または行の参照・変更がエラーを返した。
+      クローズ待ちを解かない。`stage` は `source`
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
+  - item: 操作の補足
+    constraint: MindStella の MCP の `reopen_workspace` も同じ処理を呼ぶ
   - item: 受ける Host
     constraint: 『ワークスペースのクローズ』と同じ
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: クローズ済みの判定
     constraint: 'project-index の `GET /settings/sources` で引いた配信元の行が `outside_read: false` ならクローズ済みとする'
   - item: 配信元の行
-    constraint: 'クローズ済みのときだけ、`PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: true` を送信する。409（バージョンが古い）なら 1 回だけ再取得して再送信する。『ワークスペースの作成』がクローズしたフォルダを開くとき（結果 `reopened`）も、同じ処理で行を戻す'
+    constraint: |-
+      クローズ済みのときだけ、`PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: true` を送信する。
+      409（バージョンが古い）なら 1 回だけ再取得して再送信する。『ワークスペースの作成』がクローズしたフォルダを開くとき（結果 `reopened`）も、同じ処理で行を戻す
   - item: クローズ待ち
     constraint: 配信元の行を戻した後（クローズしていないときはすぐに）、セッションの管理に状態の `close_pending` を偽にするよう依頼する
   - item: 取り込み待ちのコメント
@@ -58,11 +66,16 @@ flows:
     summary: クローズしたワークスペースの配信元の行を戻し、クローズ待ちを解く
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: 'クローズしたワークスペース（配信元の行が `outside_read: false`、`session.json` の `close_pending` が真）。クローズ待ちの間に届いたコメントが 1 件、スレッドに取り込み待ちとして残っている'
+        description: 'クローズしたワークスペース（配信元の行が `outside_read: false`、`session.json` の `close_pending` が真）'
+        notes: クローズ待ちの間に届いたコメントが 1 件、スレッドに取り込み待ちとして残っている
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -91,7 +104,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: 'MindStella のセッションを API で止めたワークスペース（配信元の行が `outside_read: true`、`close_pending` が真）'
+        description: 'MindStella のセッションを API で止めたワークスペース'
+        notes: '配信元の行が `outside_read: true`、`close_pending` が真'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -157,11 +171,21 @@ flows:
       - '`session.json` の `close_pending` が真のまま'
     test: test_error_when_source_failed
 refs:
-  - IF-531-5#
-  - IF-531-1#
-  - IF-531-2#
-  - IF-597-1#
-  - API-531-1#
+  - to: IF-531-5
+    type: references
+    when: 『ワークスペースのクローズ』の入出力とフローを確認する場合
+  - to: IF-531-1
+    type: references
+    when: 『ワークスペースの作成』の入出力とフローを確認する場合
+  - to: IF-531-2
+    type: references
+    when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+  - to: IF-597-1
+    type: references
+    when: 『状態の取得』の入出力とフローを確認する場合
+  - to: API-531-1
+    type: references
+    when: 『project-index の端末の設定の API と読み取り API』のエンドポイントと制約を確認する場合
 callers:
   - SC-601-1#
   - IF-603-1#

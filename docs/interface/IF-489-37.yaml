@@ -94,19 +94,30 @@ response:
     example: '210'
 exceptions:
   - name: なし（正常終了）
-    condition: 状態を返した
-    notes: 結果を返す
+    condition: |-
+      状態を返した。
+      結果を返す
 constraints:
   - item: HTTP のエンドポイント
     constraint: '`GET /_admin/status` は `/mcp` と同じポートで待ち受け、`application/json` で同じ JSON を返す。MCP のクライアントを持たない『常駐サーバーの起動の確認』と起動スクリプトが読む'
   - item: 並び
     constraint: '`previews` はワークスペースの絶対パスの昇順'
   - item: 呼び出し元の待つ上限
-    constraint: '`request_limits` は、常駐サーバーで有効な設定値から、内側の待ちの和に余裕 50% を加えて計算する。セッションの作成は `claude_config.lock`・`session.ready`・`tmux.command` を、一覧は `tmux.command` を、再接続は `mcp_reconnect.notice`・`mcp_reconnect.result`・`mcp_reconnect.panel`（Esc を送信する上限の 3 回分）・`claude_input.paste`・`claude_input.enter` を合計する。起動時の移し替えの待ち（`migration.wait`）は含めない'
-    notes: 起動スクリプトは別のプロセスで、ホームの設定の再起動前の値も、環境変数による上書きも参照できないため、常駐サーバーが計算して返却する。移し替えの待ちを含めると、常駐サーバーが応答しない場合に、利用者が端末の前で 10 分前後待つため。移し替えの途中に起動した場合は、上限を過ぎたエラーの案内に従って再実行する（作成済みのセッションには、再実行で接続できる）
+    constraint: |-
+      `request_limits` は、常駐サーバーで有効な設定値から、内側の待ちの和に余裕 50% を加えて計算する。
+      セッションの作成は `claude_config.lock`・`session.ready`・`tmux.command` を、一覧は `tmux.command` を、
+      再接続は `mcp_reconnect.notice`・`mcp_reconnect.result`・`mcp_reconnect.panel`（Esc を送信する上限の 3 回分）・`claude_input.paste`・
+      `claude_input.enter` を合計する。
+      起動時の移し替えの待ち（`migration.wait`）は含めない。
+      起動スクリプトは別のプロセスで、ホームの設定の再起動前の値も、環境変数による上書きも参照できないため、常駐サーバーが計算して返却する。移し替えの待ちを含めると、常駐サーバーが応答しない場合に、利用者が端末の前で 10 分前後待つため。
+      移し替えの途中に起動した場合は、上限を過ぎたエラーの案内に従って再実行する（作成済みのセッションには、再実行で接続できる）
 refs:
-  - IF-489-1#
-  - IF-489-17#
+  - to: IF-489-1
+    type: references
+    when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+  - to: IF-489-17
+    type: references
+    when: 『プレビューの URL』の入出力とフローを確認する場合
 callers:
   - IF-489-38#
   - IF-489-56#

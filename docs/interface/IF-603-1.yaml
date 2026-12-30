@@ -5,7 +5,9 @@ entry:
   value: POST `/w/{workspace}/api/reopen`
 lead: プレビューの画面の状態のバーの開き直しのボタンを押したときに、画面の配信の経路で『ワークスペースの再オープン』を呼ぶ。公開 URL で開いた画面からも押せる。
 idempotent: true
-side_effects: '『ワークスペースの再オープン』と同じ（project-index の配信元の行の `outside_read` を真にし、状態の `close_pending` を偽にする）。再度開いたときは『書き換えの通知』の `event: session` を送信する'
+side_effects: |-
+  『ワークスペースの再オープン』と同じ（project-index の配信元の行の `outside_read` を真にし、状態の `close_pending` を偽にする）。
+  再度開いたときは『書き換えの通知』の `event: session` を送信する
 callers:
   - SC-601-1#scenarios[正常シナリオ（画面から再度開く）]
 request:
@@ -41,11 +43,13 @@ status_codes:
   - code: '403'
     condition: '`Host` が受ける値でないか、`Origin` が同じオリジンでない'
   - code: '404'
-    condition: '`workspace` を配信していないか、配信元の行が無い'
-    notes: '`stage` は `workspace`'
+    condition: |-
+      `workspace` を配信していないか、配信元の行が無い。
+      `stage` は `workspace`
   - code: '502'
-    condition: 『ワークスペースの再オープン』の 502 と同じ（project-index へつながらないか、行の参照・変更がエラーを返した）
-    notes: '`stage` は `source`。画面は `detail` を状態のバーに出す'
+    condition: |-
+      『ワークスペースの再オープン』の 502 と同じ（project-index へつながらないか、行の参照・変更がエラーを返した）。
+      `stage` は `source`。画面は `detail` を状態のバーに出す
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -63,9 +67,13 @@ flows:
     summary: クローズしたワークスペースを画面から開き直す
     setup:
       - name: Mock
-        description: 'project-index（テストごとに起動した HTTP のエンドポイント。`GET /settings/sources` が配信元の行を `outside_read: false` で返却し、`PATCH /settings/sources/{id}` を受けて記録する）'
+        description: 'project-index。テストごとに起動した HTTP のエンドポイント'
+        notes: '`GET /settings/sources` が配信元の行を `outside_read: false` で返却し'
+      - name: Mockの補足
+        description: '`PATCH /settings/sources/{id}` を受けて記録する'
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めてクローズした
     flow: |-
@@ -155,8 +163,14 @@ flows:
       - ステータスが 403 で、project-index へ依頼していない
     test: test_error_when_origin_rejected
 refs:
-  - IF-601-1#
-  - IF-733-1#
-  - IF-489-44#
+  - to: IF-601-1
+    type: references
+    when: 『ワークスペースの再オープン』の入出力とフローを確認する場合
+  - to: IF-733-1
+    type: references
+    when: 『画面の MindStella のセッションの状態』の入出力とフローを確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
 visibility: internal
 test_file: tests/integration/server/test_preview_reopen.py

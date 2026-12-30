@@ -3,9 +3,17 @@ title: ワークスペースの作成
 entry:
   kind: endpoint
   value: POST `/workspaces`
-lead: 許可するフォルダの下に、ワークスペースの記録を作るか残っている記録を開き、project-index の配信元に登録して、ワークスペースの ID と画面の URL を返す。MindStella の MCP の `create_workspace` も同じ処理を呼ぶ。
+lead: 許可するフォルダの下に、ワークスペースの記録を作るか残っている記録を開き、project-index の配信元に登録して、ワークスペースの ID と画面の URL を返す
 idempotent: true
-side_effects: 記録が無いフォルダには `.mindstella/` に既定の設定（ワークスペースの ID・進め方の文書）と空の記録と、記録を project-index の配信元として配る設定（`dev-docs.yaml`・`schemas/`）を書き（『ワークスペースの作成』と同じ書き方）、直下に本文のフォルダ `docs/` を作って `README.md` を書く。状態のフォルダに追加の MCP・プラグインを記録し、project-index の配信元の行を追加し、状態のフォルダのワークスペースの ID の一覧に追加する。記録が既にあるフォルダは、記録のバージョンが古ければ『記録の形式の移行』で移し替えてから開き、それ以外はスキーマの複製（『記録の形式の移行』の制約『スキーマの複製』）のほかは書き換えない。スキーマの複製を書き直したときは、project-index にその配信元を読み直させる。そのワークスペースのプレビューの配信を立てる。`claude_md_imports` を指定したときは、どの `result` でも直下の `CLAUDE.local.md` の先頭へ無い `@{パス}` の行を追加する（無ければ `CLAUDE.local.md` を作る）。端末の設定に `repository.path` があれば、どの `result` でも直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する（制約「ワークスペースルールのリンクの配置」）
+side_effects: |-
+  記録が無いフォルダには `.mindstella/` に既定の設定（ワークスペースの ID・進め方の文書）と空の記録と、
+  記録を project-index の配信元として配る設定（`dev-docs.yaml`・`schemas/`）を書き（『ワークスペースの作成』と同じ書き方）、
+  直下に本文のフォルダ `docs/` を作って `README.md` を書く。
+  状態のフォルダに追加の MCP・プラグインを記録し、project-index の配信元の行を追加し、状態のフォルダのワークスペースの ID の一覧に追加する。
+  記録が既にあるフォルダは、記録のバージョンが古ければ『記録の形式の移行』で移し替えてから開き、それ以外はスキーマの複製（『記録の形式の移行』の制約『スキーマの複製』）のほかは書き換えない。
+  スキーマの複製を書き直したときは、project-index にその配信元を読み直させる。そのワークスペースのプレビューの配信を立てる。
+  `claude_md_imports` を指定したときは、どの `result` でも直下の `CLAUDE.local.md` の先頭へ無い `@{パス}` の行を追加する（無ければ `CLAUDE.local.md` を作る）。
+  端末の設定に `repository.path` があれば、どの `result` でも直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する（制約「ワークスペースルールのリンクの配置」）
 request:
   - name: folder
     type: str
@@ -24,8 +32,10 @@ request:
     required: false
     default: なし（空の指定として記録する）
     location: body
-    description: 'Claude Code の `--mcp-config` に渡す JSON（`{"mcpServers": {...}}`）。状態のフォルダに記録が無いときだけ記録する'
-    constraints: '`mcpServers` のキーに `mindstella`・`project-index` を含まない'
+    description: 'Claude Code の `--mcp-config` に渡す JSON（`{"mcpServers": {...}}`）'
+    constraints: |-
+      `mcpServers` のキーに `mindstella`・`project-index` を含まない。
+      状態のフォルダに記録が無いときだけ記録する
   - name: plugin_dirs
     type: list[str]
     required: false
@@ -62,92 +72,201 @@ request:
 response:
   - name: id
     type: str
-    description: ワークスペースの ID（配信元の行の `id`）。記録が無いフォルダは `mindstella-{フォルダ名}-{ハッシュ}` で振り、設定の `id` に記録する。記録があるフォルダは設定の `id` を返す
-    notes: ハッシュはフォルダのシンボリックリンクを解いた絶対パスの SHA-256 の 16 進の先頭 6 桁。フォルダ名の置き換えはモジュール構成『[ワークスペースの ID](id:MOD-859-2)』の `workspace_id_for` に従い、ID は project-index の配信元の ID（`^[a-z0-9-]+$`）に該当する（『起動のコマンド』の tmux のセッションの名前と同じ規則で、tmux のセッションの名前にも使う）
+    description: ワークスペースの ID（配信元の行の `id`）
+    constraints: |-
+      記録が無いフォルダは `mindstella-{フォルダ名}-{ハッシュ}` で振り、設定の `id` に記録する。記録があるフォルダは設定の `id` を返す
+      ハッシュはフォルダのシンボリックリンクを解いた絶対パスの SHA-256 の 16 進の先頭 6 桁。
+      フォルダ名の置き換えは`workspace_id.py` の `workspace_id_for` に従い、
+      ID は project-index の配信元の ID（`^[a-z0-9-]+$`）に該当する（『起動のコマンド』の tmux のセッションの名前と同じ規則で、tmux のセッションの名前にも使う）
   - name: url
     type: str
     description: 画面の URL（そのワークスペースのプレビューの配信の `/w/{workspace}/`）。『プレビューの URL』が返す URL と同じ
   - name: result
     type: Literal['created', 'opened', 'reopened', 'already_open']
-    description: '`created` 記録を作った / `opened` 残っている記録を開いて登録した / `reopened` クローズしたワークスペースの配信元の行を戻した / `already_open` 既に開いている'
+    description: 'ワークスペースを作成・再登録した結果'
+    constraints: '`created` 記録を作った / `opened` 残っている記録を開いて登録した / `reopened` クローズしたワークスペースの配信元の行を戻した / `already_open` 既に開いている'
   - name: launch_options_recorded
     type: bool
     description: 今回の追加の MCP・プラグイン・追加のシステムプロンプトの指定を状態のフォルダに記録したか。記録が既にあって使わなかったときは偽（D-341）
   - name: migration
     type: '{from_version: str | None, to_version: str, steps: list[str], not_carried: list[{item: str, key: str, value: str}], kept_files: list[{path: str, reason: str}]} | None'
-    description: 記録を移し替えたときの報告。移し替えなかったときは `null`。`not_carried` は移せずに記録から消えた値（mdmark の書き方への移行で写さなかった `scope`・`updated` など）を項目とキーごとに並べる。`kept_files` は、移し替えの対象にせずにそのまま残したファイルと、その理由（『記録の形式の移行』の `kept_files`）
+    description: 記録を移し替えたときの報告。移し替えなかったときは `null`
+    constraints: |-
+      `not_carried` は移せずに記録から消えた値（mdmark の書き方への移行で写さなかった `scope`・`updated` など）を項目とキーごとに並べる。
+      `kept_files` は、移し替えの対象にせずにそのまま残したファイルと、その理由（『記録の形式の移行』の `kept_files`）
 status_codes:
   - code: '201'
     condition: '`result` が `created`'
   - code: '200'
     condition: '`result` が `opened`・`reopened`・`already_open`'
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`folder` が絶対パスでない・`flow` の形式が違う・`system_prompt_files` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ・`claude_md_imports` が文字列の並びでないか、`/` でも `~/` でも始まらない要素か、空白文字か `\` を含む要素を持つ
-    notes: 何も書かない。`claude_md_imports` のときは `stage` が `claude_md_imports` で、`detail` に受けられないパスと理由
+    condition: |-
+      本文が JSON のオブジェクトでない・`folder` が絶対パスでない・`flow` の形式が違う・`system_prompt_files` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ・
+      `claude_md_imports` が文字列の並びでないか、`/` でも `~/` でも始まらない要素か、空白文字か `\` を含む要素を持つ。
+      何も書かない。`claude_md_imports` のときは `stage` が `claude_md_imports` で、`detail` に受けられないパスと理由
   - code: '403'
-    condition: 許可するフォルダの外、または `Host`・`Origin` が受ける値でない
-    notes: 何も書かない。`stage` は `folder` か `host`
+    condition: |-
+      許可するフォルダの外、または `Host`・`Origin` が受ける値でない。
+      何も書かない。`stage` は `folder` か `host`
   - code: '409'
-    condition: 記録のバージョンがプラグインのバージョンより新しい、配信元の行が指す別のフォルダに同じ ID の記録がある、または記録が無いフォルダの直下に `docs/` か `files/` が既にある
-    notes: 何も書かない。記録のバージョンが新しいときは `stage` が `version` で、`detail` にワークスペースとプラグインのバージョンと、プラグインを更新する案内。同じ ID の記録が別のフォルダにあるときは `stage` が `duplicate` で、`detail` にそのフォルダのパス。直下に `docs/` か `files/` があるときは `stage` が `root_folder` で、`detail` に既にあるフォルダの名前と、改名してから再作成する案内
+    condition: |-
+      記録のバージョンがプラグインのバージョンより新しい、配信元の行が指す別のフォルダに同じ ID の記録がある、または記録が無いフォルダの直下に `docs/` か `files/` が既にある。
+      何も書かない。記録のバージョンが新しいときは `stage` が `version` で、`detail` にワークスペースとプラグインのバージョンと、プラグインを更新する案内。
+      同じ ID の記録が別のフォルダにあるときは `stage` が `duplicate` で、`detail` にそのフォルダのパス。
+      直下に `docs/` か `files/` があるときは `stage` が `root_folder` で、`detail` に既にあるフォルダの名前と、改名してから再作成する案内
   - code: '422'
-    condition: '`mcp_config`・`plugin_dirs` が読めない、`system_prompt_files` の要素が指すファイルが無いか UTF-8 のファイルとして参照できない、`claude_md_imports` の要素が指すファイルが無いか、`claude_md_imports` を指定したのに直下の `CLAUDE.local.md` が UTF-8 のファイルとして参照できない、`flow` の文書を参照できない（文書が無い・配信元の `scope.read` にフォルダが含まれない）、または『記録の形式の移行』が手順の途中で失敗した'
-    notes: 何も書かない。`stage` は `mcp_config`・`plugin_dirs`・`system_prompt_files`・`claude_md_imports`・`flow`・`migration` のどれか。`detail` に読めない値と理由（`migration` は失敗したバージョン・手順・理由。記録はコピーから戻し、配信しない）
+    condition: |-
+      `mcp_config`・`plugin_dirs` が読めない、`system_prompt_files` の要素が指すファイルが無いか UTF-8 のファイルとして参照できない、
+      `claude_md_imports` の要素が指すファイルが無いか、`claude_md_imports` を指定したのに直下の `CLAUDE.local.md` が UTF-8 のファイルとして参照できない、
+      `flow` の文書を参照できない（文書が無い・配信元の `scope.read` にフォルダが含まれない）、または『記録の形式の移行』が手順の途中で失敗した。
+      何も書かない。`stage` は `mcp_config`・`plugin_dirs`・`system_prompt_files`・`claude_md_imports`・`flow`・`migration` のどれか。
+      `detail` に読めない値と理由（`migration` は失敗したバージョン・手順・理由。記録はコピーから戻し、配信しない）
   - code: '502'
-    condition: project-index へつながらない、または配信元の行の追加・変更がエラーを返した
-    notes: この依頼で作った記録と状態のフォルダの記録を削除する（記録が既にあって開いたときは記録を削除しない）。`stage` は `source`
+    condition: |-
+      project-index へつながらない、または配信元の行の追加・変更がエラーを返した。
+      この依頼で作った記録と状態のフォルダの記録を削除する（記録が既にあって開いたときは記録を削除しない）。`stage` は `source`
   - code: '503'
-    condition: まだ配っていないワークスペースで、同じワークスペースの前の確認・フックが、『プレビューの URL』の制約「前の確認とフックの順番待ち」の上限までに終わらない
-    notes: '`stage` は `registration`。配信だけを立てない。作った記録・配信元の行・ID の一覧・CLAUDE.local.md の取り込みの行は残す。時間を空けて、同じ指定でもう一度作成を呼ぶ（`result` は `already_open`）か、『画面を開ける状態に戻す』を呼べば配り始める'
+    condition: |-
+      まだ配っていないワークスペースで、同じワークスペースの前の確認・フックが、『プレビューの URL』の制約「前の確認とフックの順番待ち」の上限までに終わらない。
+      `stage` は `registration`。配信だけを立てない。作った記録・配信元の行・ID の一覧・CLAUDE.local.md の取り込みの行は残す。
+      時間を空けて、同じ指定でもう一度作成を呼ぶ（`result` は `already_open`）か、『画面を開ける状態に戻す』を呼べば配り始める
   - code: '500'
-    condition: CLAUDE.local.md への取り込みの行の書き込み（一時ファイルへの記載・差し替え）が失敗した
-    notes: 作った記録・配信元の行・ID の一覧は残す。`stage` は `claude_md_imports`。`detail` に CLAUDE.local.md のパスと理由と、同じ指定でもう一度作成を呼べば取り込みの行を追加できる案内
+    condition: |-
+      CLAUDE.local.md への取り込みの行の書き込み（一時ファイルへの記載・差し替え）が失敗した。
+      作った記録・配信元の行・ID の一覧は残す。`stage` は `claude_md_imports`。`detail` に CLAUDE.local.md のパスと理由と、同じ指定でもう一度作成を呼べば取り込みの行を追加できる案内
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
+  - item: 操作の補足
+    constraint: MindStella の MCP の `create_workspace` も同じ処理を呼ぶ
   - item: 受ける Host
-    constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
+    constraint: |-
+      `Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。
+      `Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 確認する順
-    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `system_prompt_files` → `claude_md_imports` の指すファイルと直下の `CLAUDE.local.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.local.md への取り込みの行 → ワークスペースルールのリンク → プレビューの配信。どこかで止まったら、それより後は何もしない'
+    constraint: |-
+      `Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `system_prompt_files` → `claude_md_imports` の指すファイルと
+      直下の `CLAUDE.local.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）
+      → 書き込み → 配信元の行 → ID の一覧 → CLAUDE.local.md への取り込みの行 → ワークスペースルールのリンク → プレビューの配信。
+      どこかで止まったら、それより後は何もしない
   - item: 既定の設定
-    constraint: '記録が無いフォルダの `config.yaml` は、`id`（ワークスペースの ID）・`flow`（渡したときだけ）・`summary`（フォルダ名）にする。題名・概要は、作った後に『設定の更新』で書く（ER 図『ワークスペース』の `config.yaml`）'
-    notes: 設定のスキーマが `summary` に 1 文字以上を求めるため、空にできない
+    constraint: |-
+      記録が無いフォルダの `config.yaml` は、`id`（ワークスペースの ID）・`flow`（渡したときだけ）・`summary`（フォルダ名）にする。
+      題名・概要は、作った後に『設定の更新』で書く（データ『設定』（`config.yaml`））。
+      設定のスキーマが `summary` に 1 文字以上を求めるため、空にできない
   - item: 許可するフォルダ
-    constraint: project-index の `GET /settings/sources` が返す `settingsPath` のファイルを読み、最上位の `mindstella.allowed_dirs`（絶対パスの並び）を使う。キーが無いか空なら、どのフォルダも許可しない（403）
-    notes: project-index は知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）
+    constraint: |-
+      project-index の `GET /settings/sources` が返す `settingsPath` のファイルを読み、最上位の `mindstella.allowed_dirs`（絶対パスの並び）を使う。
+      キーが無いか空なら、どのフォルダも許可しない（403）。
+      project-index は知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）
   - item: 記録が既にあるフォルダ
-    constraint: '`.mindstella/config.yaml` があれば再作成せずに開く。進め方の文書は設定のまま使い、今回の `flow` は使わない（D-283）。追加の MCP・プラグイン・追加のシステムプロンプトは、状態のフォルダに記録が無いときだけ今回の指定を記録する（D-321）。配信元の行が無ければ追加し、`outside_read` が偽（クローズ済み）なら真に戻してクローズ待ちを解く（`reopened`）。`outside_read` を戻すときは、`GET /settings/sources` で `version` を引き、`PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: true` を送信する。409（バージョンが古い）なら 1 回だけ再取得して再送信する。配信元の行の `config` が今回のフォルダの `.mindstella/project-index.yaml` でない場合は、次のとおり付け替える。行の `config` が今回のフォルダの改名前の `.mindstella/dev-docs.yaml` を指す（v0.14.0 の手順 `rename_source_config` で改名した）場合は、重なりを確認せずに下の `PATCH` で付け替える。それ以外（フォルダを移したかコピーした）の場合は、行の `config` が指すフォルダに同じ `id` の記録（`.mindstella/config.yaml`）があれば 409（`stage: duplicate`）。無ければ `PATCH /settings/sources/{id}` で `source.config`・`source.scope` を今回のフォルダの値（『配信元の行』と同じ形式）へ変更し、`result` を `opened` にする（`expectedVersion` を添え、409 なら 1 回だけ `version` を再取得して再送信する。それでも通らないときと project-index がそのほかの失敗を返したときは 502（`stage: source`）で、記録と状態のフォルダの記録は削除しない）。その行がクローズ済みなら、同じ依頼で `source.outside_read: true` も送信して `reopened` にする。記録の設定に `id` が無ければフォルダから振った ID を使用し、記録の設定は書き換えない（`id` の記録は v0.13.0 の移し替えが行う）'
+    constraint: |-
+      `.mindstella/config.yaml` があれば再作成せずに開く。進め方の文書は設定のまま使い、今回の `flow` は使わない（D-283）。
+      追加の MCP・プラグイン・追加のシステムプロンプトは、状態のフォルダに記録が無いときだけ今回の指定を記録する（D-321）。
+      配信元の行が無ければ追加し、`outside_read` が偽（クローズ済み）なら真に戻してクローズ待ちを解く（`reopened`）。
+      `outside_read` を戻すときは、`GET /settings/sources` で `version` を引き、
+      `PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: true` を送信する。
+      409（バージョンが古い）なら 1 回だけ再取得して再送信する。配信元の行の `config` が今回のフォルダの `.mindstella/project-index.yaml` でない場合は、次のとおり付け替える。
+      行の `config` が今回のフォルダの改名前の `.mindstella/dev-docs.yaml` を指す（v0.14.0 の手順 `rename_source_config` で改名した）場合は、
+      重なりを確認せずに下の `PATCH` で付け替える。
+      それ以外（フォルダを移したかコピーした）の場合は、行の `config` が指すフォルダに同じ `id` の記録（`.mindstella/config.yaml`）があれば 409（`stage: duplicate`）。
+      無ければ `PATCH /settings/sources/{id}` で `source.config`・`source.scope` を今回のフォルダの値（『配信元の行』と同じ形式）へ変更し、
+      `result` を `opened` にする（`expectedVersion` を添え、409 なら 1 回だけ `version` を再取得して再送信する。
+      それでも通らないときと project-index がそのほかの失敗を返したときは 502（`stage: source`）で、記録と状態のフォルダの記録は削除しない）。
+      その行がクローズ済みなら、同じ依頼で `source.outside_read: true` も送信して `reopened` にする。
+      記録の設定に `id` が無ければフォルダから振った ID を使用し、記録の設定は書き換えない（`id` の記録は v0.13.0 の移し替えが行う）
   - item: 配信元の行
-    constraint: 'project-index の `POST /settings/sources` に `{"source": {"id": {ID}, "config": "{フォルダ}/.mindstella/project-index.yaml", "scope": {"read": ["{フォルダ}", "{フォルダ}/**"], "write": ["{フォルダ}", "{フォルダ}/**"]}, "outside_read": true}}` と、`GET /settings/sources` で取得した `version` を `expectedVersion` として送信する。409 のうち `result: exists` でないもの（内容のバージョンの不一致）は、1 回だけ `version` を再取得して再送信する。`scope` はワークスペースのフォルダと、その下の全てのフォルダを作業場所にしたセッションを対象にする。同じ `id` の行がある（409・`result: exists`）ときは、`same` が真なら追加済みとして続け、偽なら 502'
-    notes: '本文の構造は project-index の『端末の設定の配信元の 1 行の追加』（IF-32）、`/**` の当たり方はコアコンセプト『scope による権限』'
+    constraint: |-
+      project-index の `POST /settings/sources` に、次の本文を送信する。
+
+      ```json
+      {"source": {"id": {ID}, "config": "{フォルダ}/.mindstella/project-index.yaml", "outside_read": true,
+        "scope": {"read": ["{フォルダ}", "{フォルダ}/**"], "write": ["{フォルダ}", "{フォルダ}/**"]}}}
+      ```
+
+      、`GET /settings/sources` で取得した `version` を、`expectedVersion` として同時に送信する。
+      409 のうち `result: exists` でないもの（内容のバージョンの不一致）は、1 回だけ `version` を再取得して再送信する。
+      `scope` はワークスペースのフォルダと、その下の全てのフォルダを作業場所にしたセッションを対象にする。
+      同じ `id` の行がある（409・`result: exists`）ときは、`same` が真なら追加済みとして続け、偽なら 502。
+      本文の構造は project-index の『端末の設定の配信元の 1 行の追加』（IF-32）、`/**` の当たり方はコアコンセプト『scope による権限』
   - item: 配信の設定
-    constraint: '記録が無いフォルダに、`.mindstella/project-index.yaml`（project-index の配信元の設定。書式は project-index のガイド『設定』）と `.mindstella/schemas/`（プラグインの `skills/mindmap/schemas/` の種類ごとの 7 つのスキーマと `common.schema.json` の複製）を書く。設定は `version: "3"`・`name`（ワークスペースの ID）・`description`（設定の `summary`）・`related.types`（`[depends_on, parent, for, see_also]`）・`paths_base: ..`（配信元の基準をワークスペースの直下にする）と、種類ごとの 7 つの `documents` の行を持つ。行は `id`（種類の名前。`decisions` など）・`title`（種類の日本語の名前）・`paths`（`[.mindstella/{種類}.yaml]`。配信元の基準から解かれる）・`schema`（`schemas/{種類}.schema.json`）・`records: items`・`body_file: body`・`write_dates: false`（Git 管理外の配信元でも project-index の `write_docs` に `created`・`updated` を付けさせない。日時は `history.yaml` が持つ）・`metadata`（`id: id`・`name: title`・`description: lead`（持つ種類だけ）・`tags: tags[].name`・`main_tags: tags[main].name`・`related: related`・`status: status`（持つ種類だけ））'
-    notes: '`body` は `.mindstella/` からの相対で直下の `docs/` の本文のファイルを指す（`../docs/{ID}.mark.md`。ER 図『ワークスペース』）。project-index は `body_file` を YAML のファイルのフォルダから解き、配信元の基準の外部の本文を返却しない。`threads.yaml`・`changes.yaml`・`config.yaml` などは配信しない（MindStella の MCP が読み書きする）'
+    constraint: |-
+      記録が無いフォルダに、`.mindstella/project-index.yaml`（project-index の配信元の設定。
+      書式は project-index のガイド『設定』）
+      と `.mindstella/schemas/`（プラグインの `skills/mindmap/schemas/` の種類ごとの 7 つのスキーマと `common.schema.json` の複製）を書く。
+      設定は `version: "3"`・`name`（ワークスペースの ID）・`description`（設定の `summary`）・
+      `related.types`（`[depends_on, parent, for, see_also]`）・`paths_base: ..`（配信元の基準をワークスペースの直下にする）と、
+      種類ごとの 7 つの `documents` の行を持つ。
+      行は `id`（種類の名前。`decisions` など）・`title`（種類の日本語の名前）・`paths`（`[.mindstella/{種類}.yaml]`。
+      配信元の基準から解かれる）・`schema`（`schemas/{種類}.schema.json`）・`records: items`・`body_file: body`・
+      `write_dates: false`（Git 管理外の配信元でも project-index の `write_docs` に `created`・`updated` を付けさせない。
+      日時は `history.yaml` が持つ）・`metadata`（`id: id`・`name: title`・`description: lead`（持つ種類だけ）・`tags: tags[].name`・
+      `main_tags: tags[main].name`・`related: related`・`status: status`（持つ種類だけ））。
+      `body` は `.mindstella/` からの相対で直下の `docs/` の本文のファイルを指す（`../docs/{ID}.mark.md`。データの設計書）。
+      project-index は `body_file` を YAML のファイルのフォルダから解き、配信元の基準の外部の本文を返却しない。
+      `threads.yaml`・`changes.yaml`・`config.yaml` などは配信しない（MindStella の MCP が読み書きする）
   - item: ID の一覧
     constraint: 状態のフォルダの `workspaces.yaml` の `ids` に追加する。配信元の行の追加が通った後に追加する
   - item: 追加の MCP・プラグインの記録
-    constraint: 状態のフォルダの `workspaces/{id}/launch.json` に `mcp_config`・`plugin_dirs`・`system_prompt_files`（`~` を展開した絶対パスの並び。指定が無ければ `[]`）を書く。指定が空でも書く（記録が無いことと区別する。D-320）
+    constraint: |-
+      状態のフォルダの `workspaces/{id}/launch.json` に `mcp_config`・`plugin_dirs`・`system_prompt_files`（`~` を展開した絶対パスの並び。
+      指定が無ければ `[]`）を書く。
+      指定が空でも書く（記録が無いことと区別する。D-320）
   - item: 同時の依頼
     constraint: 同じフォルダへの作成はフォルダごとの鍵、ID の一覧の書き込みは全体で 1 つの鍵、記録と状態の書き込みはワークスペースごとの鍵（セッションの管理と共有する）を取ってから行う
   - item: MCP のツール
-    constraint: '`create_workspace` は同じ引数（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`claude_md_imports`）を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。エラーは `エラー: {detail}`（『MCP サーバーの起動』のエラーの構造）。`Host` の確かめは `/mcp` の確かめに任せる'
+    constraint: |-
+      `create_workspace` は同じ引数（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`claude_md_imports`）を受け、
+      同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。
+      エラーは `エラー: {detail}`（『MCP サーバーの起動』のエラーの構造）。`Host` の確かめは `/mcp` の確かめに任せる
   - item: 進め方の文書の確認方法
-    constraint: 'project-index の HTTP の読み取り API で 3 段階に確かめる。(1) `GET /settings/sources` の `flow.source` の行の `scope.read` に、ワークスペースのフォルダが当たる（当たらなければ 422・理由 `scope`）。(2) `GET /sources/{flow.source}/docs` の一覧から、`id` が `flow.doc` の文書のパスを引く（無ければ 422・理由 `missing`。配信元が無ければ 404 の `missing: source`）。(3) `GET /sources/{flow.source}/docs/{パス}?id={flow.doc}` が 200 を返す（404 なら 422・理由 `missing`）'
-    notes: 常駐サーバーは文書の MCP（`search_docs`）を呼ばない
+    constraint: |-
+      project-index の HTTP の読み取り API で 3 段階に確かめる。
+      (1) `GET /settings/sources` の `flow.source` の行の `scope.read` に、ワークスペースのフォルダが当たる（当たらなければ 422・理由 `scope`）。
+      (2) `GET /sources/{flow.source}/docs` の一覧から、
+      `id` が `flow.doc` の文書のパスを引く（無ければ 422・理由 `missing`。配信元が無ければ 404 の `missing: source`）。
+      (3) `GET /sources/{flow.source}/docs/{パス}?id={flow.doc}` が 200 を返す（404 なら 422・理由 `missing`）。
+      常駐サーバーは文書の MCP（`search_docs`）を呼ばない
   - item: 記録の形式の移行
-    constraint: '記録があるフォルダは、開く前に『記録の形式の移行』を当てる。利用者に確認せずに移し替え、移せなかった値は応答の `migration.not_carried`、そのまま残したファイルは `migration.kept_files` に載せる（D-288。PR #565 の確認ログ）。利用者への知らせは、MindStella のセッションが起動と再開のエージェントフローで報告のスレッドにする。移行の結果の `source_files` が 1 件以上で、配信元の行が既にあり、この依頼で行を変更しない（『既に記録があるフォルダ』の `PATCH` を送信しない）ときは、`GET /settings/sources` で `version` と `settingsPath` を引き、`settingsPath` の端末の設定の `sources` の行から `direct_commit.on_conflict` だけを除き、ほかは書き換えずに、`expectedVersion` とともに `PUT /settings/sources` に送信して、全ての配信元を読み直させる（project-index の『端末の設定の保存』は全ての行を再読み込みする。『端末の設定の配信元の 1 行の変更』は値が変わらない行の配信元を使い回すので、再読み込みされない。`GET` の応答の行は状態を含む camelCase の構造で、端末の設定の行と構造が違うので送信しない）。`source_files` が 1 件以上になるのはプラグインを上げた後にそのワークスペースを初めて開くときだけなので、全ての配信元の再読み込みもそのときだけになる。行を追加する、または行を変更する `PATCH` を送信するときは、それで再読み込みされるので重ねて送信しない。409（バージョンが古い）なら 1 回だけ再取得して再送信し、それでも通らないときと project-index がそのほかの失敗を返したときは 502（`stage: source`）'
+    constraint: |-
+      記録があるフォルダは、開く前に『記録の形式の移行』を当てる。
+      利用者に確認せずに移し替え、移せなかった値は応答の `migration.not_carried`、そのまま残したファイルは `migration.kept_files` に載せる（D-288。PR #565 の確認ログ）。
+      利用者への知らせは、MindStella のセッションが起動と再開のエージェントフローで報告のスレッドにする。
+      移行の結果の `source_files` が 1 件以上で、配信元の行が既にあり、この依頼で行を変更しない（『既に記録があるフォルダ』の `PATCH` を送信しない）ときは、
+      `GET /settings/sources` で `version` と `settingsPath` を引き、
+      `settingsPath` の端末の設定の `sources` の行から `direct_commit.on_conflict` だけを除き、ほかは書き換えずに、
+      `expectedVersion` とともに `PUT /settings/sources` に送信して、
+      全ての配信元を読み直させる（project-index の『端末の設定の保存』は全ての行を再読み込みする。『端末の設定の配信元の 1 行の変更』は値が変わらない行の配信元を使い回すので、再読み込みされない。
+      `GET` の応答の行は状態を含む camelCase の構造で、端末の設定の行と構造が違うので送信しない）。
+      `source_files` が 1 件以上になるのはプラグインを上げた後にそのワークスペースを初めて開くときだけなので、全ての配信元の再読み込みもそのときだけになる。
+      行を追加する、または行を変更する `PATCH` を送信するときは、それで再読み込みされるので重ねて送信しない。
+      409（バージョンが古い）なら 1 回だけ再取得して再送信し、それでも通らないときと project-index がそのほかの失敗を返したときは 502（`stage: source`）
   - item: エージェントフローの配信元
-    constraint: 配信元の行を追加した後に、project-index に配信元 `mindstella-agent-flows` の行が無ければ、『エージェントフローの参照』の制約「配信元の登録」のとおり追加する。同じ `id` の行がある（409）ときは追加せずに続ける。失敗してもワークスペースの作成は止めず、常駐サーバーのログに 1 行書く
+    constraint: |-
+      配信元の行を追加した後に、project-index に配信元 `mindstella-agent-flows` の行が無ければ、『エージェントフローの参照』の制約「配信元の登録」のとおり追加する。
+      同じ `id` の行がある（409）ときは追加せずに続ける。失敗してもワークスペースの作成は止めず、常駐サーバーのログに 1 行書く
   - item: project-index のバージョン
-    constraint: 配信の設定の `write_dates` を知らない project-index（shuhei1101/project-index の 368b731 より前）は、`documents` の行が `write_dates` を持つ配信の設定を検証に通さず、その配信元を配信しない（端末の設定の行の状態が `not_served`）。この操作は配信元の行の状態を確かめず、そのまま開いて応答を返す（記録は配信されず、MindStella のセッションの `search_docs`・`write_docs` が配信元を見つけられない）。必要な project-index のバージョンは、使い方『動作環境』に記載する
+    constraint: |-
+      配信の設定の `write_dates` を知らない project-index（shuhei1101/project-index の 368b731 より前）は、
+      `documents` の行が `write_dates` を持つ配信の設定を検証に通さず、その配信元を配信しない（端末の設定の行の状態が `not_served`）。
+      この操作は配信元の行の状態を確かめず、そのまま開いて応答を返す（記録は配信されず、MindStella のセッションの `search_docs`・`write_docs` が配信元を見つけられない）。
+      必要な project-index のバージョンは、使い方『動作環境』に記載する
   - item: 公開 URL
     constraint: 応答の `url` は『プレビューの URL』の制約「公開 URL」と同じ
   - item: CLAUDE.local.md への取り込みの行
-    constraint: '`claude_md_imports` が 1 件以上なら、`result` によらず、ID の一覧に追加した後（`already_open` は既に開いていると分かった後）にワークスペースの直下の `CLAUDE.local.md` へ書き込む。無ければ作り、指定の順に `@{パス}` の行を記載する。あれば、前後の空白を除いて `@{パス}` と一致する行が既にあるパスを除き、残りを指定の順に先頭へ追加して、ほかの行は一字一句変えない。パスは受けた文字列のまま記載し、指定の中の同じパスは 1 行にする。空の並びのときは `CLAUDE.local.md` を作らず、書き換えない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える。`CLAUDE.local.md` がリンクの場合は、リンクを残して向き先のファイルに同じ方法で書き込む。向き先のファイルが無ければ向き先に作り、向き先のフォルダが無ければ書き込みの失敗（500）にする'
-    notes: 空白文字と `\` を受け付けないのは、Claude Code が取り込みの行のパスを空白で区切るため。受け付けると、別のパスを参照し、エラーにもならない
+    constraint: |-
+      `claude_md_imports` が 1 件以上なら、`result` によらず、
+      ID の一覧に追加した後（`already_open` は既に開いていると分かった後）にワークスペースの直下の `CLAUDE.local.md` へ書き込む。
+      無ければ作り、指定の順に `@{パス}` の行を記載する。あれば、前後の空白を除いて `@{パス}` と一致する行が既にあるパスを除き、残りを指定の順に先頭へ追加して、ほかの行は一字一句変えない。
+      パスは受けた文字列のまま記載し、指定の中の同じパスは 1 行にする。空の並びのときは `CLAUDE.local.md` を作らず、書き換えない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える。
+      `CLAUDE.local.md` がリンクの場合は、リンクを残して向き先のファイルに同じ方法で書き込む。向き先のファイルが無ければ向き先に作り、向き先のフォルダが無ければ書き込みの失敗（500）にする。
+      空白文字と `\` を受け付けないのは、Claude Code が取り込みの行のパスを空白で区切るため。受け付けると、別のパスを参照し、エラーにもならない
   - item: ワークスペースルールのリンクの配置
     constraint: |-
-      端末の設定（mindstella のホームの設定）に `repository.path` がある場合に、`result` によらず、ワークスペースの直下の `CLAUDE.md` を次の表のとおり扱う。原本は `{repository.path}/plugins/mindstella/content/workspace-rules.md` で、パスの求め方と原本を指すリンクの見分け方は ER 図『ワークスペース』の `CLAUDE.md` に従う。`repository.path` が無い場合は、`CLAUDE.md` を参照も変更もしない。
+      端末の設定（mindstella のホームの設定）に `repository.path` がある場合に、`result` によらず、ワークスペースの直下の `CLAUDE.md` を次の表のとおり扱う。
+      原本は `{repository.path}/plugins/mindstella/content/workspace-rules.md` で、
+      パスの求め方と原本を指すリンクの見分け方は データ『ワークスペースルール』（`CLAUDE.md`） に従う。
+      `repository.path` が無い場合は、`CLAUDE.md` を参照も変更もしない。
 
       | 直下の `CLAUDE.md` | 原本のファイルがある | 原本のファイルが無い |
       | --- | --- | --- |
@@ -156,16 +275,28 @@ constraints:
       | 原本を指すリンクで、向き先が今の設定と異なる | 今の設定の原本へのリンクに置き換える | 変更せず、ログに記録する |
       | 通常のファイル・ほかのファイルを指すリンク・フォルダ | 変更せず、ログに記録する | 変更せず、ログに記録する |
 
-      ワークスペースごとの鍵の中で、`CLAUDE.md` が無い場合は `CLAUDE.md` の名前で直接リンクを作り（作る間に別のファイルができた場合は変更しない）、置き換える場合は同じフォルダの一時の名前でリンクを作ってから差し替える。リンクを作れない場合（権限が無い・リンクを作れないファイルシステムなど）も、作成を続けてログに記録する。ログは常駐サーバーのログへ、イベント名 `mindstella.workspace.workspace_rule_link_skipped` で、ワークスペースの ID・原本のパス・理由（`original_missing`: 原本のファイルが無い・`user_file`: 通常のファイルかフォルダ・`other_link`: ほかのファイルを指すリンク・`link_failed`: リンクを作れない。原本のファイルが無い場合は `original_missing` を優先する）を 1 行記録する。応答には含めない
-    notes: '『MindStella のセッションの作成』と『MindStella のセッションの再起動』も同じ処理を呼ぶ。`claude_md_imports` の指定の失敗（500・`stage: claude_md_imports`）とは独立に扱う'
+      ワークスペースごとの鍵の中で、`CLAUDE.md` が無い場合は `CLAUDE.md` の名前で直接リンクを作り（作る間に別のファイルができた場合は変更しない）、置き換える場合は同じフォルダの一時の名前でリンクを作ってから差し替える。
+      リンクを作れない場合（権限が無い・リンクを作れないファイルシステムなど）も、作成を続けてログに記録する。
+      ログは常駐サーバーのログへ、イベント名 `mindstella.workspace.workspace_rule_link_skipped` で、
+      ワークスペースの ID・原本のパス・理由（`original_missing`: 原本のファイルが無い・`user_file`: 通常のファイルかフォルダ・`other_link`: ほかのファイルを指すリンク・
+      `link_failed`: リンクを作れない。原本のファイルが無い場合は `original_missing` を優先する）を 1 行記録する。
+      応答には含めない。
+      『MindStella のセッションの作成』と『MindStella のセッションの再起動』も同じ処理を呼ぶ。`claude_md_imports` の指定の失敗（500・`stage: claude_md_imports`）とは独立に扱う
 flows:
   - name: 正常系
     summary: 記録が無いフォルダに記録を作り、配信元に登録して ID と URL を返す
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録し、`expectedVersion` の無い `POST` を 400 で拒否する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録し'
+        notes: '`expectedVersion` の無い `POST` を 400 で拒否する'
+      - name: Mockの補足
+        description: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
@@ -194,9 +325,14 @@ flows:
       - '`.mindstella/config.yaml` の `id` が応答の `id` で、`flow` が渡した値'
       - 状態のフォルダの `workspaces/{id}/launch.json` に渡した `mcp_config`・`plugin_dirs` があり、`workspaces.yaml` の `ids` に `id` がある
       - 'project-index の Mock が、`config`・`scope`・`outside_read: true` の行の追加を受けている'
-      - '`.mindstella/project-index.yaml` が `paths_base: ..` と種類ごとの 7 つの `documents` の行（`paths: [.mindstella/{種類}.yaml]`・`records: items`・`body_file: body`・`write_dates: false`）と `related.types` を持ち、直下に空の `docs/` があり、`.mindstella/` に `docs/`・`release/` が無く、`.mindstella/schemas/` にその行が指すスキーマがある'
+      - |-
+        `.mindstella/project-index.yaml` が `paths_base: ..` と種類ごとの 7 つの `documents` の行（`paths: [.mindstella/{種類}.yaml]`・
+        `records: items`・`body_file: body`・`write_dates: false`）と `related.types` を持ち、直下に空の `docs/` があり、
+        `.mindstella/` に `docs/`・`release/` が無く、`.mindstella/schemas/` にその行が指すスキーマがある
       - '`url` を開くと、そのワークスペースの画面が返る'
-      - project-index に配信元 `mindstella-agent-flows` の行（`config` がプラグインの `agent-flows/project-index.yaml`、`scope.read` が許可するフォルダとその下、`scope.write` なし）を、ワークスペースの行の後に追加する
+      - |-
+        project-index に配信元 `mindstella-agent-flows` の行（`config` がプラグインの `agent-flows/project-index.yaml`、
+        `scope.read` が許可するフォルダとその下、`scope.write` なし）を、ワークスペースの行の後に追加する
       - project-index の Mock が受けた行の追加の本文の `expectedVersion` が、`GET /settings/sources` が返した `version` である
       - 直下に `CLAUDE.md` と `CLAUDE.local.md` が無い
     test: test_normal
@@ -204,9 +340,14 @@ flows:
     summary: 残っている記録を開き、状態のフォルダに記録が無いので今回の指定を記録する
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 記録があり、配信元の行と状態のフォルダの記録が無い
     flow: |-
@@ -231,9 +372,14 @@ flows:
     summary: 記録・配信元の行・状態のフォルダの記録を変えずに、既にある ID を返す
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 正常系で作ったフォルダ
     flow: |-
@@ -253,9 +399,14 @@ flows:
     summary: 配信元の行の `outside_read` を真に戻し、クローズ待ちを解く
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 'クローズした（配信元の行が `outside_read: false`、状態がクローズ待ち）ワークスペースのフォルダ'
     flow: |-
@@ -278,9 +429,14 @@ flows:
     summary: 403 を返し、何も書かない
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 許可するフォルダの外
     flow: |-
@@ -300,11 +456,17 @@ flows:
     summary: '`mcp_config`・`plugin_dirs`・`flow` のどれかが読めなければ 422 を返し、何も書かない'
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 指定
-        description: '`mcpServers` に `mindstella` を持つ `mcp_config`、`plugin.json` の無い `plugin_dirs`、無い文書を指す `flow` を 1 つずつ渡す'
+        description: '`mcpServers` に `mindstella` を持つ `mcp_config`、`plugin.json` の無い `plugin_dirs`'
+        notes: 無い文書を指す `flow` を 1 つずつ渡す
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -324,7 +486,8 @@ flows:
       - name: Mock
         description: project-index の Mock の `POST /settings/sources` が 500 を返す
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
@@ -348,7 +511,11 @@ flows:
     summary: '`Host` が受ける値でなければ 403'
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
         description: '`MINDSTELLA_ALLOWED_HOSTS` に `example.test` を渡して起動する'
     flow: |-
@@ -424,7 +591,16 @@ flows:
     summary: 今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行を送信する PUT で project-index に配信元を読み直させる
     setup:
       - name: Mock
-        description: 'project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` とそのワークスペースの行（`outside_read: true`）と、`direct_commit` に `kinds` と `on_conflict` を持つほかの配信元の行を返し、`PUT` の行に `direct_commit.on_conflict` があれば 422 を返却し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）'
+        description: 'project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` と'
+      - name: Mockの補足
+        description: 'そのワークスペースの行（`outside_read: true`）と'
+        notes: '`direct_commit` に `kinds` と `on_conflict` を持つほかの配信元の行を返し'
+      - name: Mockの補足
+        description: '`PUT` の行に `direct_commit.on_conflict` があれば 422 を返却し'
+        notes: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+      - name: Mockの補足
+        description: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: スキーマの複製が更新前の記録
         description: 今のバージョンで作り、`.mindstella/schemas/docs.schema.json` を前のバージョンのスキーマに書き換えたフォルダ
         notes: 状態のフォルダに開いている記録は無い
@@ -445,14 +621,19 @@ flows:
     expected:
       - 200 で `result` が `opened`
       - '`.mindstella/schemas/docs.schema.json` の中身がプラグインのスキーマと同じ'
-      - 'project-index の Mock が、`expectedVersion` と一時ファイルの端末の設定の `sources` から `direct_commit.on_conflict` だけを除いた行を持つ `PUT /settings/sources` を 1 回受け、`POST`・`PATCH` を受けていない'
+      - |-
+        project-index の Mock が、`expectedVersion` と一時ファイルの端末の設定の `sources` から `direct_commit.on_conflict` だけを除いた行を持つ
+        `PUT /settings/sources` を 1 回受け、`POST`・`PATCH` を受けていない
       - 一時ファイルの端末の設定の中身が呼ぶ前と同じ
     test: test_normal_when_schema_copy_rewritten
   - name: 正常系（実際の project-index で記録を書き込み・検索する）
-    summary: 作った Git 管理外のワークスペースを実際の project-index で配信し、記録の作成・更新、本文を持たない項目の検索・更新、スキーマの複製を更新前に戻した後の再オープンを通す
+    summary: Git 管理外のワークスペースで、記録の書き込み・検索と、更新前のスキーマからの再オープンを通す
     setup:
       - name: Mock
-        description: なし（実際の project-index をテストごとの一時フォルダの端末の設定と空きポートで起動し、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。準備はエージェントフローの参照の結合テストと同じで、project-index のクローンが無ければ skip する）
+        description: なし。実際の project-index をテストごとの一時フォルダの端末の設定と空きポートで起動し
+        notes: '`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。準備はエージェントフローの参照の結合テストと同じで'
+      - name: Mockの補足
+        description: project-index のクローンが無ければ skip する
       - name: 作ったワークスペース
         description: 許可するフォルダの下の Git 管理外のフォルダにこの操作で作ったワークスペース。本文を持たない用語 G-1 を記録の YAML に直接書く
         notes: スキーマの複製を更新前にするときは `docs.schema.json` を `deliverable` を必須に持つスキーマに書き換える
@@ -675,7 +856,7 @@ flows:
       - project-index の Mock が書き込みの依頼を受けていない
     test: test_error_when_system_prompt_files_invalid
   - name: 異常系（書き込む前の検査が拒否する）
-    summary: 作ったワークスペースを実際の project-index で配信し、採用した案を持たない決定済みと、種類が持てない関連の種類を `write_docs` が書き込む前に拒否する
+    summary: '`write_docs` が、採用した案の無い決定済みと、種類が持てない関連を書き込む前に拒否する'
     setup:
       - name: project-index
         description: 実際の project-index（正常系（実際の project-index）と同じ）
@@ -698,14 +879,16 @@ flows:
       - '`.mindstella/` の YAML が呼ぶ前と同じ'
     test: test_error_when_real_project_index_rejects
   - name: 正常系（改名済みのワークスペースの行が改名前の設定を指す）
-    summary: 配信元の行が同じフォルダの改名前の `.mindstella/dev-docs.yaml` を指していれば、409 にせずに行の config・scope を今回のフォルダへ変更する
+    summary: 行が同じフォルダの改名前の設定を指していれば、行の config・scope を今回のフォルダへ変更する
     setup:
       - name: Mock
-        description: 正常系と同じ project-index の Mock。ただし `GET /settings/sources` は、そのワークスペースの行の `config` をフォルダの `.mindstella/dev-docs.yaml` にして返却する
+        description: 正常系と同じ project-index の Mock。ただし `GET /settings/sources` は
+        notes: そのワークスペースの行の `config` をフォルダの `.mindstella/dev-docs.yaml` にして返却する
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: フォルダ
-        description: 正常系で作ったワークスペースのフォルダ（`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない。適用する手順が無い）
+        description: 正常系で作ったワークスペースのフォルダ
+        notes: '`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない。適用する手順が無い'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -730,7 +913,8 @@ flows:
       - name: Mock
         description: 正常系と同じ project-index の Mock
       - name: 常駐サーバー
-        description: 正常系と同じ。環境変数 `HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダで、`mindstella/settings.yaml` の `repository.path` が、原本を持つ一時フォルダを `~/` で始まるパスで指す
+        description: 正常系と同じ。環境変数 `HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダで
+        notes: '`mindstella/settings.yaml` の `repository.path` が、原本を持つ一時フォルダを `~/` で始まるパスで指す'
       - name: 取り込むファイル
         description: 許可するフォルダに含まれない 1 つのファイルを、`claude_md_imports` に絶対パスで指定する
       - name: フォルダ
@@ -815,7 +999,9 @@ flows:
     expected:
       - 応答が 200 で `result` が `opened`
       - '`CLAUDE.md` の有無・種類・リンクの向き先・中身が呼ぶ前と同じ'
-      - 常駐サーバーのログに、`mindstella.workspace.workspace_rule_link_skipped` と原本のパスと、条件ごとの理由（`original_missing` / `user_file` / `other_link`）を含む行がある
+      - |-
+        常駐サーバーのログに、`mindstella.workspace.workspace_rule_link_skipped` と原本のパスと、
+        条件ごとの理由（`original_missing` / `user_file` / `other_link`）を含む行がある
     test: test_normal_when_workspace_rule_not_linkable
   - name: 正常系（移し替えでそのまま残したファイルを報告する）
     summary: 改名しなかった CLAUDE.md と残っている rules.yaml を、応答と状態のフォルダの報告に載せる
@@ -825,7 +1011,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ。端末の設定に `repository.path` が無い
       - name: ワークスペース
-        description: v0.14.0 の手順を 18 個当て終えた記録があるフォルダ。直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と、決まり 1 件を持つ `.mindstella/rules.yaml` を持つ
+        description: v0.14.0 の手順を 18 個当て終えた記録があるフォルダ。直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と
+        notes: 決まり 1 件を持つ `.mindstella/rules.yaml` を持つ
     flow: |-
       <!-- map -->
 
@@ -850,13 +1037,28 @@ flows:
       - 同じ指定で再度呼ぶと、`migration` が `null` で、`migration.json` が変わらない
     test: test_normal_when_migration_kept_files
 refs:
-  - IF-489-1#
-  - IF-489-17#
-  - IF-531-2#
-  - API-531-1#
-  - IF-565-1#
-  - IF-489-52#
-  - CFG-489-1#settings[repository.path]
+  - to: IF-489-1
+    type: references
+    when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+  - to: IF-489-17
+    type: references
+    when: 『プレビューの URL』の入出力とフローを確認する場合
+  - to: IF-531-2
+    type: references
+    when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+  - to: API-531-1
+    type: references
+    when: 『project-index の端末の設定の API と読み取り API』のエンドポイントと制約を確認する場合
+  - to: IF-565-1
+    type: references
+    when: 『エージェントフローの参照』の入出力とフローを確認する場合
+  - to: IF-489-52
+    type: references
+    when: 『記録の形式の移行』の入出力とフローを確認する場合
+  - to: CFG-489-1
+    item: settings[repository.path]
+    type: references
+    when: 『サーバー』の「repository.path」を確認する場合
 callers:
   - SC-531-1#
   - SC-489-14#

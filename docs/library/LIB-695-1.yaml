@@ -19,7 +19,8 @@ catalogs:
             type: boolean | 'auto'
             required: false
             default: "'auto'"
-            description: 入力欄（input・textarea・select・contenteditable）にフォーカスがある間のキーを無視する。`'auto'` は 1 文字・Shift / Alt の組み合わせで真、Ctrl / Meta と Escape で偽
+            description: 入力欄（input・textarea・select・contenteditable）にフォーカスがある間のキーを無視する
+            constraints: "`'auto'` は 1 文字・Shift / Alt の組み合わせで真、Ctrl / Meta と Escape で偽"
           - name: enabled
             type: boolean
             required: false
@@ -38,7 +39,12 @@ used_in:
 upstream: TanStack/hotkeys
 verification:
   state: 済
-  detail: '0.27.2 を入れた worktree で、jsdom の Vitest に `useHotkey(''J'', ...)`・`useHotkey(''Mod+K'', ...)` を描き、keydown を送って測った。既定のオプション（`ignoreInputs: ''auto''`）で、`J` は `key: j` で発火し（Shift を要求しない）、`isComposing`・`keyCode: 229`・`input`・`textarea` にフォーカス・`Shift+j`・`Ctrl+j` では発火しない。`Mod+K` は `input` にフォーカスがあっても発火する。`contenteditable` は jsdom が `isContentEditable` を持たないため発火した（ブラウザの結合テストで確認する。画面は `contenteditable` の入力欄を持たない）'
+  detail: |-
+    0.27.2 を入れた worktree で、jsdom の Vitest に `useHotkey('J', ...)`・`useHotkey('Mod+K', ...)` を描き、keydown を送って測った。
+    既定のオプション（`ignoreInputs: 'auto'`）で、`J` は `key: j` で発火し（Shift を要求しない）、
+    `isComposing`・`keyCode: 229`・`input`・`textarea` にフォーカス・`Shift+j`・`Ctrl+j` では発火しない。
+    `Mod+K` は `input` にフォーカスがあっても発火する。
+    `contenteditable` は jsdom が `isContentEditable` を持たないため発火した（ブラウザの結合テストで確認する。画面は `contenteditable` の入力欄を持たない）
   date: '2026-11-24'
 license: MIT
 official_url: https://tanstack.com/hotkeys

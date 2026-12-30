@@ -39,7 +39,10 @@ states:
       - name: label
         value: A-14 へのコメント
       - name: body
-        value: A-14 の手引きは、差分の表示を初めて使う人が最初に読む資料なので、冒頭で「何と何を比べているのか」を一文で言い切ってから、選んだ時点の決め方、追加した・変えた・削除した項目のアイコンの読み方、本文の差分の並べ方の切り替え、図の差分の見方の順に並べると読みやすい。今はマーカーの説明が先に来ていて、何を比べているかが分かる前に細かい話に入っている。
+        value: |-
+          A-14 の手引きは、差分の表示を初めて使う人が最初に読む資料なので、冒頭で「何と何を比べているのか」を一文で言い切ってから、選んだ時点の決め方、追加した・変えた・削除した項目のアイコンの読み方、本文の差分の並べ方の切り替え、
+          図の差分の見方の順に並べると読みやすい。
+          今はマーカーの説明が先に来ていて、何を比べているかが分かる前に細かい話に入っている。
   - name: Opened
     description: 開いた本文。全文を出し、上向きのアイコンと「折りたたむ」を出す（`aria-expanded="true"`）
     args:
@@ -67,7 +70,10 @@ states:
       - name: label
         value: A-14 へのコメント
       - name: body
-        value: A-14 の手引きは、差分の表示を初めて使う人が最初に読む資料なので、冒頭で「何と何を比べているのか」を一文で言い切ってから、選んだ時点の決め方、追加した・変えた・削除した項目のアイコンの読み方、本文の差分の並べ方の切り替え、図の差分の見方の順に並べると読みやすい。今はアイコンの説明が先に来ていて、何を比べているかが分かる前に細かい話に入っている。
+        value: |-
+          A-14 の手引きは、差分の表示を初めて使う人が最初に読む資料なので、冒頭で「何と何を比べているのか」を一文で言い切ってから、選んだ時点の決め方、追加した・変えた・削除した項目のアイコンの読み方、本文の差分の並べ方の切り替え、
+          図の差分の見方の順に並べると読みやすい。
+          今はアイコンの説明が先に来ていて、何を比べているかが分かる前に細かい話に入っている。
   - name: IdLink
     description: '`titles` を渡した本文。記録にある T-14 は項目を開くボタン、対応に無い D-99 は文字のまま出す'
     args:
@@ -114,13 +120,17 @@ lead: レビュー中の書き込みの行の本文を、折り返した後の�
 args:
   - name: id
     type: string
+    choices: 本文の要素の `id` を `review-body-{ID}`、開閉のボタンの `data-focus` を `{focus}more:{ID}` にする
     required: true
-    description: レビュー中の書き込みか送信した書き込みの ID。スレッドの記録の理由では `{kind}-{created}`。本文の要素の `id` を `review-body-{ID}`、開閉のボタンの `data-focus` を `{focus}more:{ID}` にする
+    description: レビュー中の書き込みか送信した書き込みの ID。スレッドの記録の理由では `{kind}-{created}`
     status: implemented
   - name: label
     type: string
+    choices: |-
+      「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「項目を指さないコメント」。
+      送信した書き込みは「{書き込みの ID} の書き込み」、スレッドの記録の理由は「クローズにした理由」「オープンに戻した理由」「保持した理由」。開閉のボタンの読み上げの名前に使う
     required: true
-    description: 行の読み上げの名前の頭（「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「項目を指さないコメント」。送信した書き込みは「{書き込みの ID} の書き込み」、スレッドの記録の理由は「クローズにした理由」「オープンに戻した理由」「保持した理由」）。開閉のボタンの読み上げの名前に使う
+    description: 行の読み上げの名前の頭
     status: implemented
   - name: body
     type: string
@@ -145,18 +155,19 @@ args:
   - name: titles
     type: object
     default: '{}'
-    description: 本文の中の項目の ID からそのタイトルへの対応（記録にある ID だけ）。`postBody` へそのまま渡し、対応にある ID はその項目を開くリンクにする。既定の空の対応では ID を文字のまま出す
+    description: 本文の中の項目の ID からそのタイトルへの対応（記録にある ID だけ）。`postBody` へそのまま渡し、対応にある ID はその項目を開くリンクにする
     status: planned
   - name: focus
     type: string
+    choices: 詳細パネルは `detail-` を渡し、コメントの一覧と同時に開いても再描画した後のフォーカスの戻し先を分ける
     default: 空文字列
-    description: 開閉のボタンの `data-focus` の接頭辞。詳細パネルは `detail-` を渡し、コメントの一覧と同時に開いても再描画した後のフォーカスの戻し先を分ける
+    description: 開閉のボタンの `data-focus` の接頭辞
     status: planned
   - name: threadTitles
     type: function
     required: false
     default: なし（スレッドの ID を文字のまま出す）
-    description: スレッドの ID から記録にあるスレッドを検索する関数。`postBody` へそのまま指定し、記録にあるスレッドの ID と書き込みの ID を、そのスレッドを開くボタンにする
+    description: スレッドの ID から記録にあるスレッドを検索する関数
   - name: index
     type: object
     required: false
@@ -164,12 +175,15 @@ args:
     description: 記録の索引。`postBody` へそのまま指定し、本文の項目の ID のツールチップに出す項目を検索する
 slots:
   - name: children
-    description: '`children({body, toggle})`。`body` は描いて畳んだ本文、`toggle` は開閉のボタン（畳む必要が無い本文では `null`）。使う側が `toggle` を置く場所を決める'
+    description: '`children({body, toggle})`。`body` は描いて畳んだ本文、`toggle` は開閉のボタン（畳む必要が無い本文では `null`）'
+    passes: 使う側が `toggle` を置く場所を決める
 events:
   - name: 開閉
-    when: 「続きを表示」か「折りたたむ」を押したとき
+    when: |-
+      「続きを表示」か「折りたたむ」を押したとき。
+      部品は再描画せずにその場で本文とボタンを切り替え、折りたたんだときは行が画面から外れないように寄せる（`scrollIntoView` の `block: "nearest"`）
     value: '`onToggle({id, open})`（`id`・開くか（真偽値））'
-    description: '使う側が行の開閉を覚える。部品は再描画せずにその場で本文とボタンを切り替え、折りたたんだときは行が画面から外れないように寄せる（`scrollIntoView` の `block: "nearest"`）'
+    description: '使う側が行の開閉を覚える'
   - name: まとまりを開く
     when: 本文の中のまとまりのリンクを押したとき
     value: '`onOpenChangeSet(id)`（まとまりの ID）'
@@ -189,10 +203,19 @@ accessibility:
     - 畳んだ部分も DOM に残し（見た目だけを行の高さ × 行数までの高さで切る）、読み上げでは飛ばさない
     - 開閉はマーカーの向きだけでなく「続きを表示」「折りたたむ」の文字でも示す
     - キーボードのフォーカスは `--accent` の 2px の輪郭で示す
-refs: []
+    - '`titles`: 既定の空の対応では ID を文字のまま出す'
+    - '`threadTitles`: `postBody` へそのまま指定し、記録にあるスレッドの ID と書き込みの ID を、そのスレッドを開くボタンにする'
 notes:
-  測り方: 本文の `scrollHeight` が行の高さ × `lines` を超えるときだけ開閉のボタンを出す（測るまでは `hidden`）。本文の幅が変わったときは `ResizeObserver` で再計測する。行の高さは、畳む枠の文字の大きさ（13px）と行の高さ（1.8）を部品『Markdownの本文』と同じ値にして求め、5 行目が途中で切れないようにする
-  置き場所: 開閉のボタンの置き場所は使う側が決める。レビュー中の書き込みの画面では「スレッドを開く」と同じ行の先に置き、返信の行は「続きを表示」だけの行にする。スレッドの画面のレビュー中の書き込みと、最新以外の送信した書き込みと、詳細パネルのレビュー中のコメントも、本文の下に「続きを表示」だけの行を置く。ストーリーは本文の下にボタンを並べて描く。スレッドの記録（クローズ・オープンへの戻し・保持）の理由も、理由の下に「続きを表示」だけの行を置く
-  モック: '`docs/mock/components/review-body-fold/`（「スレッドを開く」と同じ行に置く案 B を採用。確認ログ: docs/pr/329/確認ログ.md）。スレッドの画面と詳細パネルの置き場所は `docs/mock/pages/comment-thread/427/a-below/`・`docs/mock/pages/detail-panel/427/a-below/`（確認ログ: docs/pr/427/確認ログ.md）'
+  測り方: |-
+    本文の `scrollHeight` が行の高さ × `lines` を超えるときだけ開閉のボタンを出す（測るまでは `hidden`）。本文の幅が変わったときは `ResizeObserver` で再計測する。
+    行の高さは、畳む枠の文字の大きさ（13px）と行の高さ（1.8）を部品『Markdownの本文』と同じ値にして求め、5 行目が途中で切れないようにする
+  置き場所: |-
+    開閉のボタンの置き場所は使う側が決める。レビュー中の書き込みの画面では「スレッドを開く」と同じ行の先に置き、返信の行は「続きを表示」だけの行にする。
+    スレッドの画面のレビュー中の書き込みと、最新以外の送信した書き込みと、詳細パネルのレビュー中のコメントも、本文の下に「続きを表示」だけの行を置く。ストーリーは本文の下にボタンを並べて描く。
+    スレッドの記録（クローズ・オープンへの戻し・保持）の理由も、理由の下に「続きを表示」だけの行を置く
+  モック: |-
+    `docs/mock/components/review-body-fold/`（「スレッドを開く」と同じ行に置く案 B を採用。確認ログ: docs/pr/329/確認ログ.md）。
+    スレッドの画面と詳細パネルの置き場所は `docs/mock/pages/comment-thread/427/a-below/`・
+    `docs/mock/pages/detail-panel/427/a-below/`（確認ログ: docs/pr/427/確認ログ.md）
 test_file: tests/integration/storybook_react/test_review_body_fold_stories.py
 visibility: internal

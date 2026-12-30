@@ -2,7 +2,9 @@ id: IF-489-10
 title: "スレッドの状態の書き換え"
 entry:
   kind: mcp_tool
-  value: '`set_thread_status`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__set_thread_status`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `set_thread_status`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__set_thread_status`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: AI が理由つきでクローズにし、書き手・理由・日時を残す
@@ -202,7 +204,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 利用者の `案 A にする`（取り込み済み）・AI の返信（TH-1-2。利用者の未読）・利用者の `了解`（取り込み済み）を持つオープンのスレッド TH-1 を持つワークスペース
+        description: 次の内容を持つワークスペース
+        notes: 利用者の `案 A にする`（取り込み済み）・AI の返信（TH-1-2。利用者の未読）・利用者の `了解`（取り込み済み）を持つオープンのスレッド TH-1
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -265,7 +268,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: オープンのスレッド 3 件を持つワークスペース。TH-1 は利用者の `了解`（TH-1-1。AI の既読で、取り込んでいない）、TH-2 は利用者の書き込み（取り込み済み）と利用者が未読の AI の返信 TH-2-2、TH-3 は利用者の書き込み TH-3-1（AI の未読で、取り込んでいない）だけを持つ
+        description: オープンのスレッド 3 件を持つワークスペース。TH-1 は利用者の `了解`（TH-1-1。AI の既読で、取り込んでいない）
+        notes: 'TH-2 は利用者の書き込み（取り込み済み）と利用者が未読の AI の返信 TH-2-2'
+      - name: make_workspaceの補足
+        description: TH-3 は利用者の書き込み TH-3-1（AI の未読で、取り込んでいない）だけを持つ
         notes: '`items` は TH-1・TH-2・TH-3・TH-9 の順で、どれも `status` が `closed`・`take` が `true`'
     flow: |-
       <!-- map -->
@@ -317,7 +323,9 @@ flows:
       <!-- /map -->
     expected:
       - '1 回目の結果で、TH-1 が `status: closed`・`kept: false`、TH-2 が `status: open`・`changed: true`・`kept: true`・`published: false` である'
-      - 'TH-2 の `keep` が `author: ai`・理由・日時・`last_post`（最後の書き込みの ID）・`published: false` を持ち、`status` が `open` で、`events` が呼ぶ前と同じである'
+      - |-
+        TH-2 の `keep` が `author: ai`・理由・日時・`last_post`（最後の書き込みの ID）・`published: false` を持ち、`status` が `open` で、
+        `events` が呼ぶ前と同じである
       - 2 回目の結果の `changed` が偽で、`threads.yaml` の中身が 1 回目の後と同じである
     test: test_normal_when_kept
   - name: 異常系（残せない・ThreadKeepRejectedError・ArgumentError）
@@ -326,8 +334,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: オープンのスレッド TH-1、クローズのスレッド TH-2、取り込んでいない利用者の書き込み TH-3-1 を持つオープンのスレッド TH-3 を持つワークスペース
-        notes: どれも `status` が `keep` で、TH-1 だけ `reason` を指定しない
+        description: 次の内容を持つワークスペース
+        notes: オープンのスレッド TH-1、クローズのスレッド TH-2、取り込んでいない利用者の書き込み TH-3-1 を持つオープンのスレッド TH-3
+      - name: make_workspaceの補足
+        description: どれも `status` が `keep` で、TH-1 だけ `reason` を指定しない
     flow: |-
       <!-- map -->
 
@@ -376,7 +386,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '`feedback_check.enabled` が真で、既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 と、`pending` の書き込みを持つクローズのスレッド TH-2 を持つワークスペース'
+        description: '次の内容を持つワークスペース'
+        notes: '`feedback_check.enabled` が真で、既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 と'
+      - name: make_workspaceの補足
+        description: '`pending` の書き込みを持つクローズのスレッド TH-2'
         notes: '`items` はどちらも `status` が `closed`、`take` が真、`feedback` が `none`'
     flow: |-
       <!-- map -->
@@ -425,7 +438,10 @@ flows:
     test: test_error_when_close_rejected_with_feedback
 lead: AI がスレッドをクローズにするか、オープンに戻すか、オープンのまま残すと決め、書き手（AI）・理由・日時をスレッドに残す。1 回の呼び出しで複数件を指定できる。利用者の書き換えは『画面からのスレッドの状態の書き換え』。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に `published: false` の記録を 1 件追加する（既にその状態なら書かない）。`status` が `keep` の件は `keep` を `published: false` で書く。`take` が真の件は、利用者の書き込みの `taken` を書く。`feedback` の指定か、指摘の登録漏れの確認が有効なワークスペースでの取り込みがあれば、利用者の書き込みの `feedback` を記載する。一時ファイルから `os.replace` で置き換える'
+side_effects: |-
+  `threads.yaml` のそのスレッドの `status` を書き、`events` に `published: false` の記録を 1 件追加する（既にその状態なら書かない）。
+  `status` が `keep` の件は `keep` を `published: false` で書く。`take` が真の件は、利用者の書き込みの `taken` を書く。
+  `feedback` の指定か、指摘の登録漏れの確認が有効なワークスペースでの取り込みがあれば、利用者の書き込みの `feedback` を記載する。一時ファイルから `os.replace` で置き換える
 callers:
   - IF-565-1#
 request:
@@ -508,42 +524,59 @@ response:
     description: 呼んだ後に、指摘の登録の指定が無い利用者の書き込みがあるか（『スレッドへの返信』と同じ）
 exceptions:
   - name: なし（正常終了）
-    condition: 全ての件を処理した（処理できなかった件があるときも、既にその状態だった件があるときも含む）
-    notes: 結果を返す
+    condition: |-
+      全ての件を処理した（処理できなかった件があるときも、既にその状態だった件があるときも含む）。
+      結果を返す
   - name: NotMindStellaSessionError
-    condition: '`session.claude_session_id` が、そのワークスペースの MindStella のセッションでない'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `session.claude_session_id` が、そのワークスペースの MindStella のセッションでない。
+      ツールのエラー。何も書き込まない
   - name: ThreadNotFoundError
-    condition: '`items[].id` のスレッドが無い'
-    notes: 件ごとのエラー（`items[].error`）。その件は何も書き換えない
+    condition: |-
+      `items[].id` のスレッドが無い。
+      件ごとのエラー（`items[].error`）。その件は何も書き換えない
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: '`threads.yaml` の書き込みか置き換えに失敗した'
-    notes: ツールのエラー。前の `threads.yaml` を残す
+    condition: |-
+      `threads.yaml` の書き込みか置き換えに失敗した。
+      ツールのエラー。前の `threads.yaml` を残す
   - name: SchemaMismatchError
-    condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
-    notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
+    condition: |-
+      `threads.yaml` がスキーマに合わないか、YAML として読めない。
+      ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: ArgumentError
-    condition: '`items` が空か 100 件を超える。または、`items[].reason` が上限を超えるか、`status` が `keep` で `reason` が無いか、`feedback` の構造が誤っている'
-    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。`reason` の誤りは件ごとのエラー（`引数の誤り: reason: {理由}`）で、その件は何も書き換えない'
+    condition: |-
+      `items` が空か 100 件を超える。または、`items[].reason` が上限を超えるか、`status` が `keep` で `reason` が無いか、`feedback` の構造が誤っている。
+      `items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。`reason` の誤りは件ごとのエラー（`引数の誤り: reason: {理由}`）で、その件は何も書き換えない
   - name: ThreadCloseRejectedError
-    condition: '`status` が `closed` で、取り込んでいない利用者の書き込み（`author: user` で `taken` が無い）か、利用者が未読の AI の書き込み（`author: ai` で `seen` が偽）がある（`take` が真のときは、取り込み済みにした後の値で決める）'
-    notes: '件ごとのエラー。その件は `take` も含めて何も書き換えない。`error` に当たった条件ごとの行（取り込み待ちのうち AI が既読のものは、書き込みの ID と `take: true` を指定する案内。AI が未読のものは、書き込みの ID と `thread` で読み込む案内。利用者の未読は、書き込みの ID と利用者が読むまで開いたまま待つ案内）。既にクローズのスレッドは確かめず `changed: false` を返す'
+    condition: |-
+      `status` が `closed` で、取り込んでいない利用者の書き込み（`author: user` で `taken` が無い）か、
+      利用者が未読の AI の書き込み（`author: ai` で `seen` が偽）がある（`take` が真のときは、取り込み済みにした後の値で決める）。
+      件ごとのエラー。その件は `take` も含めて何も書き換えない。
+      `error` に当たった条件ごとの行（取り込み待ちのうち AI が既読のものは、書き込みの ID と `take: true` を指定する案内。AI が未読のものは、書き込みの ID と `thread` で読み込む案内。利用者の未読は、
+      書き込みの ID と利用者が読むまで開いたまま待つ案内）。
+      既にクローズのスレッドは確かめず `changed: false` を返す
   - name: ThreadKeepRejectedError
-    condition: '`status` が `keep` で、スレッドがクローズか、取り込んでいない利用者の書き込みがある（`take` が真のときは、取り込み済みにした後の値で決める）'
-    notes: 件ごとのエラー。その件は `take` も含めて何も書き換えない。`error` に、クローズならオープンに戻してから残す案内、取り込み待ちなら ThreadCloseRejectedError と同じ行
+    condition: |-
+      `status` が `keep` で、スレッドがクローズか、取り込んでいない利用者の書き込みがある（`take` が真のときは、取り込み済みにした後の値で決める）。
+      件ごとのエラー。その件は `take` も含めて何も書き換えない。`error` に、クローズならオープンに戻してから残す案内、取り込み待ちなら ThreadCloseRejectedError と同じ行
   - name: FeedbackTaskNotFoundError
-    condition: '`items[].feedback.tasks` に、`tasks.yaml` に無い ID がある'
-    notes: 件ごとのエラー。その件は、状態と `take` も含めて何も書き換えない
+    condition: |-
+      `items[].feedback.tasks` に、`tasks.yaml` に無い ID がある。
+      件ごとのエラー。その件は、状態と `take` も含めて何も書き換えない
   - name: FeedbackTargetMissingError
-    condition: '`items[].feedback` を指定したが、適用した後に、取り込み済みの利用者の書き込みがスレッドに 1 件も無い'
-    notes: 件ごとのエラー。その件は何も書き換えない
+    condition: |-
+      `items[].feedback` を指定したが、適用した後に、取り込み済みの利用者の書き込みがスレッドに 1 件も無い。
+      件ごとのエラー。その件は何も書き換えない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
-    constraint: そのワークスペースの MindStella のセッションだけ（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）。正常系のフローは、状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    constraint: |-
+      そのワークスペースの MindStella のセッションだけ（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）。
+      正常系のフローは、状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
@@ -552,30 +585,49 @@ constraints:
     constraint: 400 文字
     decided_by: NFR-489-1#requirements[スレッドの要約と理由の長さ]
   - item: 取り込み待ち
-    constraint: '`take` が偽のときは、状態を変えても利用者の書き込みの `taken` は書かない。真のときは、AI が既読にした利用者の書き込みだけを取り込み済みにしてから、クローズ・残すの条件を判定する。既にその状態で変えない件も取り込み済みにする。AI が未読の書き込みは取り込み待ちに残る'
+    constraint: |-
+      `take` が偽のときは、状態を変えても利用者の書き込みの `taken` は書かない。真のときは、AI が既読にした利用者の書き込みだけを取り込み済みにしてから、クローズ・残すの条件を判定する。
+      既にその状態で変えない件も取り込み済みにする。AI が未読の書き込みは取り込み待ちに残る
   - item: 同時の呼び出し
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。画面からの書き換えと重なっても、後から書いた側が前の状態を読んでから判断する
   - item: AI のクローズの条件
-    constraint: クローズにできるのは、利用者の書き込みが全て取り込み済みで、AI の書き込みが全て利用者の既読のスレッドだけ。最後の書き込みが AI のものかは確かめない。オープンに戻すときは確かめない。利用者の書き換え（『画面からのスレッドの状態の書き換え』）には当てない
-    notes: '#424。質問にほかの場所で回答済みのスレッドを閉じられるように、最後の書き手は条件にしない。`take` を真にすると、取り込みとクローズを 1 回の呼び出しで終える'
+    constraint: |-
+      クローズにできるのは、利用者の書き込みが全て取り込み済みで、AI の書き込みが全て利用者の既読のスレッドだけ。最後の書き込みが AI のものかは確かめない。オープンに戻すときは確かめない。
+      利用者の書き換え（『画面からのスレッドの状態の書き換え』）には当てない。
+      #424。質問にほかの場所で回答済みのスレッドを閉じられるように、最後の書き手は条件にしない。`take` を真にすると、取り込みとクローズを 1 回の呼び出しで終える
   - item: 公開
-    constraint: 追加した記録は『書き換えのまとまり』が公開するまで利用者の画面に出さず、画面はその記録の前の状態を出す（ER 図『ワークスペース』の `threads.yaml` の `events[].published`）。既にその状態かは、公開していない記録を含めた `status` で決める
+    constraint: |-
+      追加した記録は『書き換えのまとまり』が公開するまで利用者の画面に出さず、画面はその記録の前の状態を出す（データ『スレッド』（`threads.yaml`） の `events[].published`）。
+      既にその状態かは、公開していない記録を含めた `status` で決める
   - item: 残す指定
-    constraint: '`status` が `keep` のとき、状態をオープンのまま変えず、`events` に記録を追加せずに、`keep`（`author: ai`・理由・日時・最後の書き込みの ID・`published: false`）を書く（ER 図『ワークスペース』の `threads.yaml` の `keep`）。既に同じ理由の AI の有効な残す指定があれば書かず `changed: false` を返却する。利用者の指定か、違う理由の指定があれば、全てのキーを置き換える。利用者が未読の AI の書き込みがあっても残せる。次の書き込みで無効になる。`status` が `open` の件は、オープンのスレッドの残す指定を変えない'
+    constraint: |-
+      `status` が `keep` のとき、状態をオープンのまま変えず、`events` に記録を追加せずに、
+      `keep`（`author: ai`・理由・日時・最後の書き込みの ID・`published: false`）を書く（データ『スレッド』（`threads.yaml`） の `keep`）。
+      既に同じ理由の AI の有効な残す指定があれば書かず `changed: false` を返却する。利用者の指定か、違う理由の指定があれば、全てのキーを置き換える。利用者が未読の AI の書き込みがあっても残せる。次の書き込みで無効になる。
+      `status` が `open` の件は、オープンのスレッドの残す指定を変えない
   - item: 複数件の指定
-    constraint: '`items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+    constraint: |-
+      `items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。
+      処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない
   - item: 書き込みの回数
     constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。どの件も書き換えないときは書き込まない
   - item: 件数の上限
-    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
-    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    constraint: |-
+      1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする。
+      最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
     decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
   - item: 指摘の登録の指定
     constraint: 『スレッドへの返信』の制約「指摘の登録の指定」と同じ。クローズ・残すの条件で拒否する件は、指定も記録しない。既にその状態で変えない件も、指定を記録する。`changed`・`kept`・`published` の値は、指定の有無で変えない
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - SC-489-43#
-  - IF-489-43#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: SC-489-43
+    type: references
+    when: 『コメントの取り込み』のシナリオの流れを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_set_thread_status.py
 visibility: internal
 request_example: |-

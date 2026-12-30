@@ -7,83 +7,118 @@ settings:
     file: 環境変数
     type: str
     required: false
-    default: ~/.mindmap/venv
-    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python でセッションプロンプトと文書を読み込む。MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
+    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する
+    missing: |-
+      『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python でセッションプロンプトと文書を読み込む。
+      MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
     env_var: MINDSTELLA_VENV
     reload: restart
     status: implemented
     visibility: user
     refs:
-      - IF-489-56#
-      - IF-489-27#
-      - IF-489-38#
-      - IF-531-7#
-      - IF-531-2#
-    notes:
-      既存のユニットがあるとき: 停止中の常駐サーバーの起動は、呼び出し元の値ではなくユニットの値を使用する。変更は `mindstella server restart` で反映する
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
+      - to: IF-489-27
+        type: references
+        when: 『依存の確認』の入出力とフローを確認する場合
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+    reason: 停止中の常駐サーバーの起動は、呼び出し元の値ではなくユニットの値を使用する。変更は `mindstella server restart` で反映する
   - key: MINDSTELLA_PORT
     title: 常駐サーバーのポート
     file: 環境変数
     type: int
     required: false
-    default: '8784'
-    description: 常駐サーバーが `127.0.0.1` で待ち受けるポート。MCP・MindStella の API と、全てのワークスペースの画面をこのポートで配る。常駐サーバーが起動時に読み、プラグインの `.mcp.json` の `url` と『常駐サーバーの起動の確認』も同じ値を使う
-    missing: 8784 で待ち受ける
+    description: 常駐サーバーが `127.0.0.1` で待ち受けるポート。MCP・MindStella の API と、全てのワークスペースの画面をこのポートで配る
+    missing: |-
+      8784 で待ち受ける。
+      常駐サーバーが起動時に読み、プラグインの `.mcp.json` の `url` と『常駐サーバーの起動の確認』も同じ値を使う
     env_var: MINDSTELLA_PORT
     reload: restart
     allowed: 1〜65535 の整数（違えば常駐サーバーが InvalidPortError で終わる）
-    reason: 端末で別のサービスが 8784 を使っているときに変えるため。Claude Code と常駐サーバーが同じ値を読む必要があり、ワークスペースの `config.yaml` には置かない
+    reason: |-
+      端末で別のサービスが 8784 を使っているときに変えるため。Claude Code と常駐サーバーが同じ値を読む必要があり、ワークスペースの `config.yaml` には置かない。
+      `ports.py`の `MINDSTELLA_DEFAULT_PORT`。
+      プラグインの `.mcp.json`・`bin/mindstella`・`skills/mindmap/README.md` の既定値は、単体テストで定数との一致を確認する
     status: planned
     visibility: user
     refs:
-      - IF-489-1#
-      - IF-489-38#
-      - IF-489-68#
-    introduced:
-      pr: 392
-    notes:
-      既定値の定数: モジュール構成『ports.py』の `MINDSTELLA_DEFAULT_PORT`。プラグインの `.mcp.json`・`bin/mindstella`・`skills/mindmap/README.md` の既定値は、単体テストで定数との一致を確認する
+      - to: IF-489-1
+        type: references
+        when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
+      - to: IF-489-68
+        type: references
+        when: 『プラグインの読み込み』の入出力とフローを確認する場合
   - key: CLAUDE_CONFIG_DIR
     title: Claude Code の設定のフォルダ
     file: 環境変数
     type: str
     required: false
-    default: なし（Claude Code の既定の設定のフォルダ）
-    description: あれば起動スクリプトが tmux のセッションへ `new-session -e` で渡し、`claude plugin list --json` もそのフォルダで引く。起動のコマンドは、この値を『MindStella のセッションの作成』の `claude_config_dir` に渡す（claude-balancer がある端末では `exec --account` でそのアカウントを借り、無い端末では MindStella のセッションの `CLAUDE_CONFIG_DIR` になる）
+    description: MindStella のセッションを起動するアカウントの、Claude Code の設定のフォルダ
+    missing: |-
+      あれば起動スクリプトが tmux のセッションへ `new-session -e` で渡し、`claude plugin list --json` もそのフォルダで引く。
+      起動のコマンドは、この値を『MindStella のセッションの作成』の `claude_config_dir` に渡す（claude-balancer がある端末では `exec --account` でそのアカウントを借り、
+      無い端末では MindStella のセッションの `CLAUDE_CONFIG_DIR` になる）。
+      指定が無い場合: Claude Code の既定の設定のフォルダ
     env_var: CLAUDE_CONFIG_DIR
     reload: restart
     status: implemented
     visibility: user
     refs:
-      - IF-489-56#
-      - IF-531-2#
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: MINDSTELLA_ALLOWED_HOSTS
     title: 許可するホスト名
     file: 環境変数
     type: str
     required: false
-    default: なし（`127.0.0.1` と `localhost` だけを受ける）
-    description: 常駐サーバーが画面の要求の `Host` と `Origin` で受ける外のホスト名。トンネル・リバースプロキシの内側で、端末の外から開くときに設定する。常駐サーバーを起動した環境から読む
-    missing: 外のホスト名を受けない（今と同じ動き）
+    description: 常駐サーバーが画面の要求の `Host` と `Origin` で受ける外のホスト名。トンネル・リバースプロキシの内側で、端末の外から開くときに設定する
+    missing: |-
+      外のホスト名を受けない（今と同じ動き）。
+      常駐サーバーを起動した環境から読む。
+      指定が無い場合: `127.0.0.1` と `localhost` だけを受ける
     env_var: MINDSTELLA_ALLOWED_HOSTS
     reload: restart
-    allowed: ホスト名をカンマで区切ったもの（例 `preview.example.com,notes.example.com`）。前後の空白は外し、大文字と小文字を区別しない。スキーム・ポート・`/` を含む要素と空の要素は使わず、常駐サーバーが起動するときに標準エラーへ記録する
+    allowed: |-
+      ホスト名をカンマで区切ったもの（例 `preview.example.com,notes.example.com`）。前後の空白は外し、大文字と小文字を区別しない。
+      スキーム・ポート・`/` を含む要素と空の要素は使わず、常駐サーバーが起動するときに標準エラーへ記録する
     reason: 待ち受けは `127.0.0.1` のままで、外から開く画面の認証は外の入口に任せる。端末ごとに決まる値のため、ワークスペースの `config.yaml` には置かない
     status: implemented
     visibility: user
     refs:
-      - IF-489-18#
-      - IF-489-56#
-    introduced:
-      pr: 155
+      - to: IF-489-18
+        type: references
+        when: 『プレビューの配信』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_PREVIEW_START_HOOK
     title: ワークスペースを配り始めたときのフック
     file: 環境変数
     type: str
     required: false
-    default: なし（何も呼ばない）
-    description: ワークスペースの画面を常駐サーバーのポートで配り始めた直後に、ワークスペースごとに呼ぶコマンド。末尾に常駐サーバーのポート・ワークスペースの名前（フォルダの名前）・そのワークスペースの画面のパスを引数で追加して呼ぶ（例 `pub add` なら `pub add 8784 家計簿 {画面のパス}`。画面のパスの構造は『プレビューの配信』）。外の入口へワークスペースの画面を登録するのに使用する。常駐サーバーを起動した環境から読む
-    missing: 呼ばない
+    description: ワークスペースの画面を常駐サーバーのポートで配り始めた直後に、ワークスペースごとに呼ぶコマンド
+    missing: |-
+      呼ばない。
+      末尾に常駐サーバーのポート・ワークスペースの名前（フォルダの名前）・そのワークスペースの画面のパスを引数で追加して呼ぶ（例 `pub add` なら `pub add 8784 家計簿 {画面のパス}`。
+      画面のパスの構造は『プレビューの配信』）。
+      外の入口へワークスペースの画面を登録するのに使用する。常駐サーバーを起動した環境から読む。
+      指定が無い場合: 何も呼ばない
     env_var: MINDSTELLA_PREVIEW_START_HOOK
     reload: restart
     allowed: シェルの書き方で区切ったコマンドと引数（`shlex.split` で分け、シェルを通さずに呼ぶ）
@@ -91,18 +126,24 @@ settings:
     status: implemented
     visibility: user
     refs:
-      - IF-489-17#
-      - IF-489-56#
-    introduced:
-      pr: 155
+      - to: IF-489-17
+        type: references
+        when: 『プレビューの URL』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_PREVIEW_STOP_HOOK
     title: ワークスペースを配るのをやめるときのフック
     file: 環境変数
     type: str
     required: false
-    default: なし（何も呼ばない）
-    description: ワークスペースを配るのをやめるときに呼ぶコマンド。常駐サーバーが終わるときは配っているワークスペースごとに、ワークスペースを削除したときはそのワークスペースについて、配っているフォルダを移した先を配り始めるときは前のフォルダについて 1 回呼ぶ。末尾に起動時と同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub rm` なら `pub rm 8784 家計簿 {画面のパス}`）。外の入口からワークスペースの画面の登録を削除するのに使用する。常駐サーバーを起動した環境から読む
-    missing: 呼ばない
+    description: ワークスペースを配るのをやめるときに呼ぶコマンド
+    missing: |-
+      呼ばない。
+      常駐サーバーが終わるときは配っているワークスペースごとに、ワークスペースを削除したときはそのワークスペースについて、配っているフォルダを移した先を配り始めるときは前のフォルダについて 1 回呼ぶ。
+      末尾に起動時と同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub rm` なら `pub rm 8784 家計簿 {画面のパス}`）。外の入口からワークスペースの画面の登録を削除するのに使用する。
+      常駐サーバーを起動した環境から読む。
+      指定が無い場合: 何も呼ばない
     env_var: MINDSTELLA_PREVIEW_STOP_HOOK
     reload: restart
     allowed: '`MINDSTELLA_PREVIEW_START_HOOK` と同じ'
@@ -110,35 +151,44 @@ settings:
     status: implemented
     visibility: user
     refs:
-      - IF-489-1#
-      - IF-489-56#
-    introduced:
-      pr: 155
+      - to: IF-489-1
+        type: references
+        when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_PREVIEW_CHECK_HOOK
     title: 外の入口の登録を確認するフック
     file: 環境変数
     type: str
     required: false
-    default: なし（登録を確認しない）
-    description: 配っているワークスペースの画面が外の入口に登録されているかを返却するコマンド。末尾に起動時のフックと同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub check` なら `pub check 8784 家計簿 {画面のパス}`）。登録があれば終了コード 0、登録が無ければ終了コード 3 で終える。ほかの終了コードは、確認できなかったとみなす。登録が無ければ、常駐サーバーが `MINDSTELLA_PREVIEW_START_HOOK` を呼び直す。常駐サーバーを起動した環境から読む
-    missing: 登録を確認せず、起動時のフックを呼び直さない
+    description: 配っているワークスペースの画面が外の入口に登録されているかを返却するコマンド
+    missing: |-
+      登録を確認せず、起動時のフックを呼び直さない。
+      末尾に起動時のフックと同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub check` なら `pub check 8784 家計簿 {画面のパス}`）。
+      登録があれば終了コード 0、登録が無ければ終了コード 3 で終える。ほかの終了コードは、確認できなかったとみなす。登録が無ければ、常駐サーバーが `MINDSTELLA_PREVIEW_START_HOOK` を呼び直す。
+      常駐サーバーを起動した環境から読む。
+      指定が無い場合: 登録を確認しない
     env_var: MINDSTELLA_PREVIEW_CHECK_HOOK
     reload: restart
     allowed: '`MINDSTELLA_PREVIEW_START_HOOK` と同じ'
     reason: 登録先は利用者が選ぶため、確認の方法も登録・削除と同じくコマンドで受ける。`config.yaml` に置かない理由は `MINDSTELLA_PREVIEW_START_HOOK` と同じ
     visibility: user
     refs:
-      - IF-937-1#
-      - IF-937-2#
-      - IF-489-56#
-    introduced:
-      pr: 937
+      - to: IF-937-1
+        type: references
+        when: 『画面を開ける状態に戻す』の入出力とフローを確認する場合
+      - to: IF-937-2
+        type: references
+        when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_TRANSCRIBER
     title: 文字起こしのサービス
     file: 環境変数
     type: str
     required: false
-    default: voice-paste
     description: 『音声の文字起こし』『文字起こしの可否』が使う文字起こしのインターフェースの実装。今は `voice-paste` だけ
     missing: '`voice-paste` を使う'
     env_var: MINDSTELLA_TRANSCRIBER
@@ -148,14 +198,17 @@ settings:
     status: planned
     visibility: user
     refs:
-      - IF-489-58#
-      - IF-489-41#
+      - to: IF-489-58
+        type: references
+        when: 『音声の文字起こし』の入出力とフローを確認する場合
+      - to: IF-489-41
+        type: references
+        when: 『文字起こしの可否』の入出力とフローを確認する場合
   - key: MINDSTELLA_TRANSCRIBER_URL
     title: 文字起こしのサービスの URL
     file: 環境変数
     type: str
     required: false
-    default: http://127.0.0.1:47823
     description: 文字起こしのサービスの待ち受けの URL（スキームとホストとポート）。既定は voice-paste の既定の待ち受け
     missing: '`http://127.0.0.1:47823` へつなぐ'
     env_var: MINDSTELLA_TRANSCRIBER_URL
@@ -165,151 +218,185 @@ settings:
     status: planned
     visibility: user
     refs:
-      - IF-489-58#
-      - IF-489-41#
-      - API-489-2#
+      - to: IF-489-58
+        type: references
+        when: 『音声の文字起こし』の入出力とフローを確認する場合
+      - to: IF-489-41
+        type: references
+        when: 『文字起こしの可否』の入出力とフローを確認する場合
+      - to: API-489-2
+        type: references
+        when: 『voice-paste』のエンドポイントと制約を確認する場合
   - key: mindstella.allowed_dirs
     title: 許可するフォルダ
     file: グローバルの設定のファイル（project-index の `GET /settings/sources` の `settingsPath`）
     type: list[str]
     required: false
-    default: なし（どのフォルダにもワークスペースを作れない）
     description: ワークスペースを作ってよいフォルダの絶対パスの並び。『ワークスペースの作成』は、渡されたフォルダがこのどれかの下でなければ断る
+    missing: '指定が無い場合: どのフォルダにもワークスペースを作れない'
     reload: immediate
     status: planned
     visibility: user
     refs:
-      - IF-531-1#
-    notes:
-      補足: project-index は最上位の知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）。作成のたびにファイルを読む
+      - to: IF-531-1
+        type: references
+        when: 『ワークスペースの作成』の入出力とフローを確認する場合
+    reason: project-index は最上位の知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）。作成のたびにファイルを読む
   - key: PROJECT_INDEX_PORT
     title: project-index のポート
     file: 環境変数
     type: str
     required: false
-    default: '8786'
     description: 常駐サーバーが配信元の行の登録・変更とグローバルの設定のファイルの場所の取得に呼ぶ project-index のポート
     env_var: PROJECT_INDEX_PORT
     reload: restart
     status: planned
     visibility: user
     refs:
-      - IF-531-1#
-      - IF-531-5#
-    notes:
-      補足: project-index と同じ環境変数を読む
-      既定値の定数: モジュール構成『ports.py』の `PROJECT_INDEX_DEFAULT_PORT`
+      - to: IF-531-1
+        type: references
+        when: 『ワークスペースの作成』の入出力とフローを確認する場合
+      - to: IF-531-5
+        type: references
+        when: 『ワークスペースのクローズ』の入出力とフローを確認する場合
+    reason: |-
+      project-index と同じ環境変数を読む
+      `ports.py`の `PROJECT_INDEX_DEFAULT_PORT`
   - key: XDG_STATE_HOME
     title: 状態のフォルダの親
     file: 環境変数
     type: str
     required: false
-    default: ~/.local/state
     description: 常駐サーバーの状態のフォルダ `{XDG_STATE_HOME}/mindstella/` の親
     env_var: XDG_STATE_HOME
     reload: restart
     status: planned
     visibility: user
     refs:
-      - IF-489-1#
-    notes:
-      補足: テストは一時フォルダを渡す（利用者の状態に触れない）
+      - to: IF-489-1
+        type: references
+        when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+    reason: テストは一時フォルダを渡す（利用者の状態に触れない）
   - key: MINDSTELLA_SESSION
     title: MindStella のセッションの ID
     file: 環境変数
     type: str
     required: false
-    default: なし（通常のセッション）
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、MindStella のセッションの ID。『MindStella のセッションのフック』は、これがあるセッションでだけ動く。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする
+    description: セッションの管理が MindStella のセッションを起動するときに渡す、MindStella のセッションの ID
+    missing: |-
+      『MindStella のセッションのフック』は、これがあるセッションでだけ動く。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする。
+      指定が無い場合: 通常のセッション
     env_var: MINDSTELLA_SESSION
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-531-2#
-      - IF-531-7#
-      - IF-489-56#
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_WORKSPACE
     title: MindStella のセッションのワークスペースの ID
     file: 環境変数
     type: str
     required: false
-    default: なし（通常のセッション）
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、この ID でワークスペースのフォルダを探す。『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする
+    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID
+    missing: |-
+      『MindStella のセッションのフック』は、再開の状況を取得できない場合に、この ID でワークスペースのフォルダを探す。
+      『起動のコマンド』の `session reconnect-mcp` は、ワークスペースの指定を省いた場合の対象にする。
+      指定が無い場合: 通常のセッション
     env_var: MINDSTELLA_WORKSPACE
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-531-2#
-      - IF-531-7#
-      - IF-489-56#
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_FLOW
     title: 進め方の文書の場所
     file: 環境変数
     type: str
     required: false
-    default: なし（進め方の文書を持たない）
-    description: セッションの管理が、起動のたびにワークスペースの設定の進め方の文書から作って渡す `{配信元の ID}#{文書の ID}`。『MindStella のセッションのフック』の SessionStart が注入する
+    description: セッションの管理が、起動のたびにワークスペースの設定の進め方の文書から作って渡す `{配信元の ID}#{文書の ID}`
+    missing: |-
+      『MindStella のセッションのフック』の SessionStart が注入する。
+      指定が無い場合: 進め方の文書を持たない
     env_var: MINDSTELLA_FLOW
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-531-2#
-      - IF-531-7#
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
   - key: MINDSTELLA_SESSION_READY_TIMEOUT
     title: MindStella のセッションの準備を待つ上限の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『MindStella のセッションの準備を待つ上限』の値
     description: 『MindStella のセッションの作成』が SessionStart のフックの登録を待つ秒数を上書きする
     env_var: MINDSTELLA_SESSION_READY_TIMEOUT
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-531-2#
-    notes:
-      補足: 結合テストが短くするために使用する。利用者は `session.ready.timeout_sec` で指定する
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使用する。利用者は `session.ready.timeout_sec` で指定する
   - key: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     title: MCP の再接続の結果を待つ上限の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『MCP の再接続の結果を待つ上限』の値
     description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るのを待つ秒数を上書きする
     env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     reload: restart
     visibility: developer
     refs:
-      - IF-1065-1#
-    notes:
-      補足: 結合テストが短くするために使用する。利用者は `mcp_reconnect.result.timeout_sec` で指定する
+      - to: IF-1065-1
+        type: references
+        when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使用する。利用者は `mcp_reconnect.result.timeout_sec` で指定する
   - key: MINDSTELLA_STOP_WAIT_TIMEOUT
     title: 最後の書き込みを待つ上限の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『最後の書き込みを待つ上限』の値
     description: 『MindStella のセッションの停止』が応答の終わりを待つ秒数を上書きする
     env_var: MINDSTELLA_STOP_WAIT_TIMEOUT
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-531-4#
-    notes:
-      補足: 結合テストが短くするために使用する。利用者は `session.response.timeout_sec` で指定する
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使用する。利用者は `session.response.timeout_sec` で指定する
   - key: MINDSTELLA_DISCORD_WEBHOOK_FILE
     title: Discord の Webhook の設定のファイル
     file: 環境変数
     type: str
     required: false
-    default: なし（通知しない）
-    description: 『作業の完了の通知』が送信する Discord の Webhook の URL を 1 行目に記載したファイルの絶対パス。常駐サーバーを起動した環境から参照し、ファイルは送信のたびに参照する
-    missing: 通知しない。ファイルが無い・1 行目が `http://` か `https://` で始まらないときも通知しない
+    description: 『作業の完了の通知』が送信する Discord の Webhook の URL を 1 行目に記載したファイルの絶対パス
+    missing: |-
+      通知しない。ファイルが無い・1 行目が `http://` か `https://` で始まらないときも通知しない。
+      常駐サーバーを起動した環境から参照し、ファイルは送信のたびに参照する
     env_var: MINDSTELLA_DISCORD_WEBHOOK_FILE
     reload: restart
     allowed: ファイルのパス。中身の差し替えは再起動せずに有効になる
@@ -317,1030 +404,1087 @@ settings:
     status: planned
     visibility: user
     refs:
-      - IF-568-1#
-    introduced:
-      pr: 569
+      - to: IF-568-1
+        type: references
+        when: 『作業の完了の通知』の入出力とフローを確認する場合
   - key: MINDSTELLA_CRASH_WATCH_INTERVAL
     title: 落ちたことを見回る間隔の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『落ちたことを見回る間隔』の値
     description: 『落ちたことの見回り』の間隔の秒数を上書きする
     env_var: MINDSTELLA_CRASH_WATCH_INTERVAL
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-582-2#
-    notes:
-      補足: 結合テストが短くするために使う
+      - to: IF-582-2
+        type: references
+        when: 『落ちたことの見回り』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使う
   - key: claude_balancer.url
     title: claude-balancer の常駐の待ち受け先
     file: ~/.config/mindstella/settings.yaml
     type: str
     required: false
-    default: http://127.0.0.1:8770
-    description: 常駐サーバーが、使用中のアカウントの利用枠を確かめるのに `GET /accounts` を呼ぶ claude-balancer の常駐の待ち受け先。常駐サーバーが起動時に読み、MindStella のセッションを起動するときに `respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に渡して、ペインの中の `claude-balancer exec` も同じ値を使う。キーが無いときは渡さない
-    missing: '`http://127.0.0.1:8770` へつなぐ。ペインには `CLAUDE_BALANCER_URL` を渡さない'
+    description: 常駐サーバーが、使用中のアカウントの利用枠を確かめるのに `GET /accounts` を呼ぶ claude-balancer の常駐の待ち受け先
+    missing: |-
+      `http://127.0.0.1:8770` へつなぐ。ペインには `CLAUDE_BALANCER_URL` を渡さない。
+      常駐サーバーが起動時に読み、MindStella のセッションを起動するときに `respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に渡して、
+      ペインの中の `claude-balancer exec` も同じ値を使う。
+      キーが無いときは渡さない
     reload: restart
     status: planned
     visibility: user
     refs:
-      - IF-582-1#
-      - IF-531-2#
-      - IF-616-1#
+      - to: IF-582-1
+        type: references
+        when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-616-1
+        type: references
+        when: 『利用枠の見回り』の入出力とフローを確認する場合
     allowed: '`http://` か `https://` で始まる URL（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
     reason: '端末ごとに変わる値なので、ホームの設定に置く（PR #616 の確認ログ）'
-    introduced:
-      pr: 616
   - key: MINDSTELLA_USAGE_WATCH_INTERVAL
     title: 利用枠を見回る間隔の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『利用枠を見回る間隔』の値
     description: 使用中のアカウントの利用枠を見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_USAGE_WATCH_INTERVAL
     reload: restart
     status: planned
     visibility: developer
     refs:
-      - IF-582-1#
-      - IF-616-1#
-    notes:
-      補足: 結合テストが短くするために使う
+      - to: IF-582-1
+        type: references
+        when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+      - to: IF-616-1
+        type: references
+        when: 『利用枠の見回り』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使う
   - key: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
     title: 外の入口の登録を見回る間隔の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『外の入口の登録を見回る間隔』の値
     description: 外の入口の登録を見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
     reload: restart
     visibility: developer
     refs:
-      - IF-937-2#
-    introduced:
-      pr: 937
-    notes:
-      補足: 結合テストが短くするために使う
+      - to: IF-937-2
+        type: references
+        when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使う
   - key: account.release_on_limit
     title: 指定したアカウントの自動解除
     file: ~/.config/mindstella/settings.yaml
     type: bool
     required: false
-    default: 'true'
-    description: アカウントを指定して起動した MindStella のセッションで、指定したアカウントが利用上限に達した・利用枠がしきい値以上になった・借りられなかったときに、指定を解除して自動で選んだアカウントへ切り替えるか。`false` のときは指定したアカウント以外では再起動しない
-    missing: 指定を解除して切り替える
+    description: 指定したアカウントを使えなくなったときに、指定を解除して自動で選んだアカウントへ切り替えるか
+    missing: |-
+      指定を解除して切り替える。
+      アカウントを指定して起動した MindStella のセッションで、指定したアカウントが利用上限に達した・利用枠がしきい値以上になった・借りられなかったときに、指定を解除して自動で選んだアカウントへ切り替えるか。
+      `false` のときは指定したアカウント以外では再起動しない
     reload: restart
     allowed: '`true` か `false`（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
     reason: '指定したアカウント以外を使わせたくない端末のためにオフにできるようにする（PR #616 の確認ログ）'
     status: planned
     visibility: user
     refs:
-      - IF-582-1#
-      - IF-616-1#
-    introduced:
-      pr: 616
+      - to: IF-582-1
+        type: references
+        when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+      - to: IF-616-1
+        type: references
+        when: 『利用枠の見回り』の入出力とフローを確認する場合
   - key: preview.public_url
     title: 画面の公開 URL の基底
     file: ~/.config/mindstella/settings.yaml
     type: str
     required: false
-    default: なし
-    description: 利用者が常駐サーバーの画面を外へ公開した URL の基底（`https://{名前}.{domain}` など）。指定があると、作業の完了の通知・停止の通知の末尾の URL、ワークスペースの作成・状態の取得の `url`、`preview_url` の戻り値を、この基底に `/w/{workspace}/` を続けた URL にする
-    missing: 今のローカルの URL（`http://127.0.0.1:{ポート}/w/{workspace}/`）を使用する
+    description: 利用者が常駐サーバーの画面を外へ公開した URL の基底（`https://{名前}.{domain}` など）
+    missing: |-
+      今のローカルの URL（`http://127.0.0.1:{ポート}/w/{workspace}/`）を使用する。
+      指定があると、作業の完了の通知・停止の通知の末尾の URL、ワークスペースの作成・状態の取得の `url`、`preview_url` の戻り値を、この基底に `/w/{workspace}/` を続けた URL にする
     reload: restart
     status: planned
     visibility: user
     allowed: '`http://` か `https://` で始まり、パスを持たない URL（末尾の `/` は無視する。違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
     reason: 全てのワークスペースを常駐サーバーの 1 つのポートで配るため、基底を 1 つ指定すれば足りる。端末ごとに変わる値なのでホームの設定に配置する
     refs:
-      - IF-568-1#
-      - IF-570-1#
-      - IF-531-1#
-    introduced:
-      pr: 733
+      - to: IF-568-1
+        type: references
+        when: 『作業の完了の通知』の入出力とフローを確認する場合
+      - to: IF-570-1
+        type: references
+        when: 『停止の通知』の入出力とフローを確認する場合
+      - to: IF-531-1
+        type: references
+        when: 『ワークスペースの作成』の入出力とフローを確認する場合
   - key: MINDSTELLA_LOG_FILE
     title: ログのファイル
     file: 環境変数
     type: str
     required: false
-    default: なし（標準エラーへ書き、ローテーションしない）
-    description: 常駐サーバーが記録を書くファイルのパス。上限の容量でローテーションする。『常駐サーバーの起動の確認』がユニットの `Environment=` に `~/.mindmap/server.log` で書き、利用者は指定しない。一時の常駐サーバーには引き継がせない。常駐サーバーが起動時に読む
-    missing: 標準エラーへ書く
+    description: 常駐サーバーが記録を書くファイルのパス。上限の容量でローテーションする
+    missing: |-
+      標準エラーへ書く。
+      『常駐サーバーの起動の確認』がユニットの `Environment=` に `~/.mindmap/server.log` で書き、利用者は指定しない。一時の常駐サーバーには引き継がせない。常駐サーバーが起動時に読む。
+      指定が無い場合: 標準エラーへ書き、ローテーションしない
     env_var: MINDSTELLA_LOG_FILE
     reload: restart
     reason: ログの置き場所を決めるのはユニットを書く側で、テストと一時の常駐サーバーが利用者のログへ書かないようにするため
     visibility: developer
     refs:
-      - IF-489-38#
-    introduced:
-      pr: 938
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
   - key: MINDSTELLA_ISOLATED
     title: 隔てた起動
     file: 環境変数
     type: str
     required: false
-    default: なし（普段の起動）
-    description: '`1` のとき、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` があっても配信の開始・終了のフックを呼ばない。反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動するときに指定する。常駐サーバーが起動時に読む'
-    missing: 普段の起動（再作成・確認・配り始めを行う）
+    description: '`1` のとき、project-index と配信のフックを呼ばない、隔てた起動にする'
+    missing: |-
+      普段の起動（再作成・確認・配り始めを行う）。
+      `1` のとき、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。
+      `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` があっても配信の開始・終了のフックを呼ばない。
+      反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動するときに指定する。常駐サーバーが起動時に読む
     env_var: MINDSTELLA_ISOLATED
     reload: restart
     allowed: '`1` だけが隔てた起動。ほかの値は普段の起動'
-    reason: 一時の常駐サーバーが、本物の project-index の `mindstella-agent-flows` の行を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐため。状態のフォルダと同じく環境変数で指定する
+    reason: |-
+      一時の常駐サーバーが、本物の project-index の `mindstella-agent-flows` の行を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐため。
+      状態のフォルダと同じく環境変数で指定する
     visibility: user
     refs:
-      - IF-605-1#
-    introduced:
-      pr: 843
+      - to: IF-605-1
+        type: references
+        when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
   - key: MINDSTELLA_PARENT_PID
     title: 起動元のプロセス
     file: 環境変数
     type: str
     required: false
-    default: なし（常駐サーバーを起動した親プロセスを起動元にする）
-    description: 隔てた起動（`MINDSTELLA_ISOLATED` が `1`）の常駐サーバーを起動したプロセスの ID。常駐サーバーはこのプロセスが止まったら自分で終わる。一時の常駐サーバーの起動・停止の手段が、自分のプロセスの ID を指定する。無いときは親プロセスを起動元にする。普段の起動では参照しない
-    missing: 常駐サーバーを起動した親プロセスを起動元として監視する（親プロセスが 1 なら監視しない）
+    description: 隔てた起動（`MINDSTELLA_ISOLATED` が `1`）の常駐サーバーを起動したプロセスの ID。常駐サーバーはこのプロセスが止まったら自分で終わる
+    missing: |-
+      常駐サーバーを起動した親プロセスを起動元として監視する（親プロセスが 1 なら監視しない）。
+      一時の常駐サーバーの起動・停止の手段が、自分のプロセスの ID を指定する。無いときは親プロセスを起動元にする。普段の起動では参照しない。
+      指定が無い場合: 常駐サーバーを起動した親プロセスを起動元にする
     env_var: MINDSTELLA_PARENT_PID
     reload: restart
     allowed: 1 以上の整数。ほかの値では常駐サーバーが待ち受けを始めずに終了コード 1 で終わる
     reason: 起動元が強制終了されると終了処理が動かず、一時の常駐サーバーが残るため。起動の仕方によっては親プロセスが起動元でないため、ID を明示する
     refs:
-      - IF-605-1#constraints[起動元の監視]
+      - to: IF-605-1
+        item: constraints[起動元の監視]
+        type: references
+        when: 『常駐サーバーの起動時の照合』の「起動元の監視」を確認する場合
     visibility: developer
   - key: repository.path
     title: mindstella のリポジトリの作業ツリーのパス
     file: ~/.config/mindstella/settings.yaml
     type: str
     required: false
-    default: なし
-    description: ワークスペースルールの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス。指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` を、作業ツリーの `plugins/mindstella/content/workspace-rules.md` を指すシンボリックリンクとして配置する
-    missing: リンクを配置・変更しない（既にあるリンクは残す）
+    description: ワークスペースルールの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス
+    missing: |-
+      リンクを配置・変更しない（既にあるリンクは残す）。
+      指定があると、ワークスペースの作成と MindStella のセッションの起動の直前に、ワークスペースの直下の `CLAUDE.md` を、
+      作業ツリーの `plugins/mindstella/content/workspace-rules.md` を指すシンボリックリンクとして配置する
     reload: restart
     allowed: '`/` か `~/` で始まるパス。末尾の `/` は無視する（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）。フォルダと原本の有無は起動時に確認せず、リンクを配置する時点で確認する'
     reason: 原本を直コミットで修正するブランチを取り出した作業ツリーを直接指定すると、修正がすぐに反映され、worktree の配置に依存しない。端末ごとに変わる値のため、ホームの設定に配置する
     visibility: user
     refs:
-      - IF-531-1#
-      - IF-531-2#
-      - IF-582-1#
-    introduced:
-      pr: 1076
+      - to: IF-531-1
+        type: references
+        when: 『ワークスペースの作成』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-582-1
+        type: references
+        when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
   - key: claude_input.paste.timeout_sec
     title: Claude Code への貼り付けの上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『ClaudeCodeへの貼り付けの上限』の値
-    description: コメントの通知などを Claude Code のペインへ貼り終えるまでの上限の秒数。端末の負荷が高く、入力できなかった結果が続く場合に、利用者が延ばす。貼り付けた文字列の確定（Enter の送信）は、この上限を過ぎていても行う
-    missing: 非機能要件の値を使用する
+    description: コメントの通知などを Claude Code のペインへ貼り終えるまでの上限の秒数。端末の負荷が高く、入力できなかった結果が続く場合に、利用者が延ばす
+    missing: |-
+      非機能要件の値を使用する。
+      貼り付けた文字列の確定（Enter の送信）は、この上限を過ぎていても行う
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
     visibility: user
     refs:
-      - IF-489-6#
-    introduced:
-      pr: 1086
+      - to: IF-489-6
+        type: references
+        when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
   - key: MINDSTELLA_INPUT_WATCH_INTERVAL
     title: 動いていないセッションを見回る間隔の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『動いていないセッションを見回る間隔』の値
-    description: 取り込んでいない送信があるのに動いていない MindStella のセッションと、許可の確認画面で止まった MindStella のセッションを見回る間隔の秒数を上書きする
+    description: 動いていないセッションと、許可の確認画面で止まったセッションを見回る間隔の秒数を上書きする
+    missing: 取り込んでいない送信があるのに動いていない MindStella のセッションと、許可の確認画面で止まった MindStella のセッションを見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_INPUT_WATCH_INTERVAL
     refs:
-      - IF-1086-1#
+      - to: IF-1086-1
+        type: references
+        when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
     reload: restart
     visibility: developer
-    introduced:
-      pr: 1086
-    notes:
-      補足: 結合テストが短くするために使用する
+    reason: 結合テストが短くするために使用する
   - key: MINDSTELLA_INPUT_STALL_TIMEOUT
     title: 動いていないと判定するまでの秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『動いていないと判定するまでの時間』の値
-    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする。許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
+    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする
+    missing: 許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     refs:
-      - IF-1086-1#
-      - IF-531-4#
-      - IF-1118-1#
+      - to: IF-1086-1
+        type: references
+        when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
     reload: restart
     visibility: developer
-    introduced:
-      pr: 1086
-    notes:
-      補足: 結合テストが短くするために使用する。利用者は `claude_input.stall.timeout_sec` で指定する
+    reason: 結合テストが短くするために使用する。利用者は `claude_input.stall.timeout_sec` で指定する
   - key: MINDSTELLA_RESPONSE_START_TIMEOUT
     title: 応答の始まりを待つ上限の秒数
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『応答の始まりを待つ上限』の値
     description: 入力を確定してから応答の始まりが届くまでの間を、応答の途中として扱う上限の秒数を上書きする
     env_var: MINDSTELLA_RESPONSE_START_TIMEOUT
     refs:
-      - IF-531-4#
-      - IF-1086-1#
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+      - to: IF-1086-1
+        type: references
+        when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
     reload: restart
     visibility: developer
-    introduced:
-      pr: 1086
-    notes:
-      補足: 結合テストが短くするために使用する。利用者は `claude_input.response_start.timeout_sec` で指定する
+    reason: 結合テストが短くするために使用する。利用者は `claude_input.response_start.timeout_sec` で指定する
   - key: claude_md.git.timeout_sec
     title: CLAUDE.md の Git の判定の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
-    description: 適用されている CLAUDE.md が Git で管理されているかを判定する際に、1 回の検索の全ての `git` を合わせて待つ上限の秒数。端末の負荷が高く、Git で管理しているファイルが管理外と表示される場合に、利用者が延ばす
-    missing: 既定値を使用する
+    description: 適用されている CLAUDE.md が Git で管理されているかを判定する際に、1 回の検索の全ての `git` を合わせて待つ上限の秒数
+    missing: |-
+      既定値を使用する。
+      端末の負荷が高く、Git で管理しているファイルが管理外と表示される場合に、利用者が延ばす
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。超えた場合の影響は、Git の管理の表示のみ
     visibility: user
     refs:
-      - IF-1082-1#
-    introduced:
-      pr: 1082
+      - to: IF-1082-1
+        type: references
+        when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
   - key: claude_input.enter.timeout_sec
     title: Claude Code への入力の確定の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『ClaudeCodeへの入力の確定の上限』の値
     description: 貼り付けた文字列を確定する Enter の送信と、貼り付けのバッファーの削除を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-6#
-    introduced:
-      pr: 1108
+      - to: IF-489-6
+        type: references
+        when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
   - key: claude_input.confirm.timeout_sec
     title: Claude Code への到達の確認の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『ClaudeCodeへの入力を確かめる上限』の値
     description: 入力した文字列が会話の記録に入るまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-6#
-    introduced:
-      pr: 1108
+      - to: IF-489-6
+        type: references
+        when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
   - key: tmux.command.timeout_sec
     title: tmux のコマンドの上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: MindStella のセッションの起動・停止・ペインの確認で、tmux のコマンド 1 回の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-2#
-      - IF-531-4#
-    introduced:
-      pr: 1108
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - key: workspace.git.timeout_sec
     title: ワークスペースの Git の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: ワークスペースの変更の検知で、`git` 1 回の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-540-2#
-    introduced:
-      pr: 1108
+      - to: IF-540-2
+        type: references
+        when: 『変更の検知』の入出力とフローを確認する場合
   - key: workspace.backup.timeout_sec
     title: ワークスペースのバックアップの Git の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
-    description: 記録の移し替えの前のバックアップと復元で、`git` 1 回の終了を待つ上限の秒数。ワークスペースの全てのファイルを処理するため、`workspace.git.timeout_sec` と分ける
+    description: 記録の移し替えの前のバックアップと復元で、`git` 1 回の終了を待つ上限の秒数
+    missing: ワークスペースの全てのファイルを処理するため、`workspace.git.timeout_sec` と分ける
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-605-1#
-      - NFR-489-1#requirements[バックアップの Git を待つ上限]
-    introduced:
-      pr: 1108
+      - to: IF-605-1
+        type: references
+        when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
+      - to: NFR-489-1
+        item: requirements[バックアップの Git を待つ上限]
+        type: references
+        when: 『非機能要件』の「バックアップの Git を待つ上限」を確認する場合
   - key: session.exit.timeout_sec
     title: Claude Code の終了を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: '`/exit` を入力してから、Claude Code のプロセスが終わるまで待つ上限の秒数。過ぎた場合は SIGTERM を送信する'
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-4#
-    introduced:
-      pr: 1108
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - key: claude_balancer.query.timeout_sec
     title: 利用枠の問い合わせの上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『利用枠の問い合わせを待つ上限』の値
     description: claude-balancer へ使用中のアカウントの利用枠を 1 回問い合わせ、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-582-1#
-      - IF-616-1#
-    introduced:
-      pr: 1108
+      - to: IF-582-1
+        type: references
+        when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+      - to: IF-616-1
+        type: references
+        when: 『利用枠の見回り』の入出力とフローを確認する場合
   - key: claude_balancer.release.timeout_sec
     title: claude-balancer の終了を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 補足「入れ子の待ち」の計算
     description: 再起動で `/exit` を入力してから、`claude-balancer exec` が終わって tmux のセッションが閉じるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
     visibility: user
     refs:
-      - IF-582-1#
-    introduced:
-      pr: 1108
+      - to: IF-582-1
+        type: references
+        when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
   - key: claude_config.lock.timeout_sec
     title: Claude Code の設定のロックを待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: フォルダの信頼を記録する際に、`.claude.json` のロックの解放を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-2#
-    introduced:
-      pr: 1108
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: mcp_reconnect.notice.timeout_sec
     title: MCP の再接続の通知が消えるのを待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『MCP の再接続の通知が消えるのを待つ上限』の値
     description: 前の再接続の結果の通知が消えるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-1065-1#
-    introduced:
-      pr: 1108
+      - to: IF-1065-1
+        type: references
+        when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: mcp_reconnect.panel.timeout_sec
     title: MCP の管理画面が閉じるのを待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『MCP の管理画面が閉じるのを待つ上限』の値
     description: '`/mcp` の管理画面へ Esc を 1 回送信してから、表示が変わるまで待つ上限の秒数'
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-1065-1#
-    introduced:
-      pr: 1108
+      - to: IF-1065-1
+        type: references
+        when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: migration.wait.timeout_sec
     title: 移し替えの終わりを待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-605-1#
-    introduced:
-      pr: 1108
+      - to: IF-605-1
+        type: references
+        when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
   - key: project_index.request.timeout_sec
     title: project-index の応答を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: project-index へ 1 回要求し、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-605-1#
-      - IF-540-2#
-    introduced:
-      pr: 1108
+      - to: IF-605-1
+        type: references
+        when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
+      - to: IF-540-2
+        type: references
+        when: 『変更の検知』の入出力とフローを確認する場合
   - key: transcriber.request.timeout_sec
     title: 文字起こしのサービスの応答の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『文字起こしのサービスの応答の上限』の値
     description: 文字起こしのサービスへ 1 回要求し、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-58#
-      - IF-489-41#
-    introduced:
-      pr: 1108
+      - to: IF-489-58
+        type: references
+        when: 『音声の文字起こし』の入出力とフローを確認する場合
+      - to: IF-489-41
+        type: references
+        when: 『文字起こしの可否』の入出力とフローを確認する場合
   - key: transcriber.progress.timeout_sec
     title: 文字起こしの進み具合が変わらない時間の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『文字起こしの待ちの上限』の値
     description: 文字起こしの状態と進み具合が変わらないまま待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-58#
-    introduced:
-      pr: 1108
+      - to: IF-489-58
+        type: references
+        when: 『音声の文字起こし』の入出力とフローを確認する場合
   - key: discord.send.timeout_sec
     title: Webhook の送信の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『Webhook の送信を待つ上限』の値
     description: Discord の Webhook へ 1 回送信し、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-568-1#
-    introduced:
-      pr: 1108
+      - to: IF-568-1
+        type: references
+        when: 『作業の完了の通知』の入出力とフローを確認する場合
   - key: preview.hook.timeout_sec
     title: 配信のフックの上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『配信のフックの終わりを待つ上限』の値
     description: 配信のフックの終了を待つ上限の秒数。起動時のフックと確認用のフックは 1 回ごと、終了時のフックは全ての分をまとめて待つ
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-17#
-      - IF-937-1#
-      - IF-937-2#
-    introduced:
-      pr: 1108
+      - to: IF-489-17
+        type: references
+        when: 『プレビューの URL』の入出力とフローを確認する場合
+      - to: IF-937-1
+        type: references
+        when: 『画面を開ける状態に戻す』の入出力とフローを確認する場合
+      - to: IF-937-2
+        type: references
+        when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
   - key: mdmark.text_check.timeout_sec
     title: 本文 1 件の点検の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『本文 1 件の点検を待つ上限』の値
     description: mdmark の CLI による本文 1 件の点検を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-43#
-    introduced:
-      pr: 1108
+      - to: IF-489-43
+        type: references
+        when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.include_check.timeout_sec
     title: 取り込み先の点検の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『取り込み先の点検を待つ上限』の値
     description: mdmark の CLI による取り込み先の点検を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-43#
-    introduced:
-      pr: 1108
+      - to: IF-489-43
+        type: references
+        when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.commit_check.timeout_sec
     title: 本文の点検の全体の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 補足「入れ子の待ち」の計算
     description: 1 回の `commit` で、mdmark の点検が全て終わるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
     visibility: user
     refs:
-      - IF-489-43#
-    introduced:
-      pr: 1108
+      - to: IF-489-43
+        type: references
+        when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.node.timeout_sec
     title: Node.js のバージョンの確認の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: mdmark の CLI を動かす前の `node --version` の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-43#
-    introduced:
-      pr: 1108
+      - to: IF-489-43
+        type: references
+        when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.install.timeout_sec
     title: mdmark の CLI の取得の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『mdmark の CLI の取得を待つ上限』の値
     description: mdmark の CLI を取得する `npm install` の終了を待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-43#
-    introduced:
-      pr: 1108
+      - to: IF-489-43
+        type: references
+        when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: npm_registry.request.timeout_sec
     title: npm registry の応答の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: mdmark のバージョンの問い合わせで、npm registry への接続と 1 回の読み取りをそれぞれ待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-18#
-    introduced:
-      pr: 1108
+      - to: IF-489-18
+        type: references
+        when: 『プレビューの配信』の入出力とフローを確認する場合
   - key: jsdelivr.request.timeout_sec
     title: jsDelivr の応答の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: 配布物の確認と `export` の取得で、jsDelivr への接続と 1 回の読み取りをそれぞれ待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-18#
-      - IF-489-57#
-    introduced:
-      pr: 1108
+      - to: IF-489-18
+        type: references
+        when: 『プレビューの配信』の入出力とフローを確認する場合
+      - to: IF-489-57
+        type: references
+        when: 『配る書き出し』の入出力とフローを確認する場合
   - key: unread.lock.timeout_sec
     title: 未読へ戻す際のロックの上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: SessionStart のフックが書き込みを未読へ戻す際に、ワークスペースのロックの解放を待つ上限の秒数。フックが起動のたびに参照する
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-46#
-    introduced:
-      pr: 1108
+      - to: IF-489-46
+        type: references
+        when: 『未読へ戻す』の入出力とフローを確認する場合
   - key: preview.library.timeout_sec
     title: 描画のライブラリの読み込みの上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『描画のライブラリの読み込みを待つ上限』の値
     description: プレビューの画面が、描画のライブラリを読み込み終えるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-70#
-    introduced:
-      pr: 1108
+      - to: IF-489-70
+        type: references
+        when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: preview.file_check.timeout_sec
     title: 描いた後のファイルの再確認の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『描いた後のファイルの再確認を待つ上限』の値
     description: プレビューの画面が、本文の指すファイルの再確認の応答を全て受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-70#
-    introduced:
-      pr: 1108
+      - to: IF-489-70
+        type: references
+        when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: preview.post_reveal.timeout_sec
     title: 書き込みの描画を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: プレビューの画面が、リンクで指した書き込みの要素が描かれるまで待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-70#
-    introduced:
-      pr: 1108
+      - to: IF-489-70
+        type: references
+        when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: preview.recording.timeout_sec
     title: 録音の途切れの待ち時間の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『録音の途切れの待ち時間』の値
     description: プレビューの画面が、録音中に区切った音声が届かないまま待つ上限の秒数
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-70#
-    introduced:
-      pr: 1108
+      - to: IF-489-70
+        type: references
+        when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: MINDSTELLA_SERVER_STATUS_TIMEOUT
     title: 常駐サーバーの状態の応答の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: フックと起動スクリプトが、常駐サーバーの状態とセッションの一覧を 1 回取得し、応答を受けるまで待つ上限の秒数。起動を待つ間は、起動の上限の残り時間に収める
     env_var: MINDSTELLA_SERVER_STATUS_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-38#
-      - IF-489-56#
-    introduced:
-      pr: 1108
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
+      - to: IF-489-56
+        type: references
+        when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_SERVER_START_TIMEOUT
     title: 常駐サーバーの起動の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: 常駐サーバーを起動してから、待ち受けるまで待つ上限の秒数
     env_var: MINDSTELLA_SERVER_START_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-38#
-    introduced:
-      pr: 1108
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
   - key: MINDSTELLA_GIT_TIMEOUT
     title: 起動スクリプトの Git の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: '`server check --contains` が、`git` 1 回の終了を待つ上限の秒数'
     env_var: MINDSTELLA_GIT_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-38#
-    introduced:
-      pr: 1108
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
   - key: MINDSTELLA_PYTHON_PROBE_TIMEOUT
     title: 仮想環境の確認の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: 依存の確認が、仮想環境の Python の応答を待つ上限の秒数
     env_var: MINDSTELLA_PYTHON_PROBE_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-27#
-    introduced:
-      pr: 1108
+      - to: IF-489-27
+        type: references
+        when: 『依存の確認』の入出力とフローを確認する場合
   - key: MINDSTELLA_HOOK_POST_TIMEOUT
     title: フックの送信の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: 非機能要件『フックの送信の上限』の値
     description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.post.timeout_sec` の値。フックが参照する
     env_var: MINDSTELLA_HOOK_POST_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: developer
     refs:
-      - IF-531-2#
-      - IF-531-7#
-    introduced:
-      pr: 1108
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
   - key: MINDSTELLA_HOOK_RESUME_TIMEOUT
     title: 再開の状況の取得の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: 非機能要件『再開の状況の取得の上限』の値
     description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.resume.timeout_sec` の値。フックが参照する
     env_var: MINDSTELLA_HOOK_RESUME_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: developer
     refs:
-      - IF-531-2#
-      - IF-531-7#
-    introduced:
-      pr: 1108
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
   - key: MINDSTELLA_HOOK_PROMPT_TIMEOUT
     title: セッションプロンプトの読み込みの上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: 非機能要件『セッションプロンプトと文書の読み込みの上限』の値
     description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.prompt.timeout_sec` の値。フックが参照する
     env_var: MINDSTELLA_HOOK_PROMPT_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
     visibility: developer
     refs:
-      - IF-531-2#
-      - IF-531-7#
-    introduced:
-      pr: 1108
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
   - key: session.ready.timeout_sec
     title: セッションの準備の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『MindStella のセッションの準備を待つ上限』の値
     description: 『MindStella のセッションの作成』が、SessionStart のフックの登録を待つ上限の秒数
     env_var: MINDSTELLA_SESSION_READY_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-2#
-    introduced:
-      pr: 1108
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: session.response.timeout_sec
     title: 停止時の応答の終了の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『最後の書き込みを待つ上限』の値
     description: 『MindStella のセッションの停止』が、応答の終了を待つ上限の秒数
     env_var: MINDSTELLA_STOP_WAIT_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-4#
-    introduced:
-      pr: 1108
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - key: mcp_reconnect.result.timeout_sec
     title: MCP の再接続の結果の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『MCP の再接続の結果を待つ上限』の値
     description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るまで待つ上限の秒数
     env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-1065-1#
-    introduced:
-      pr: 1108
+      - to: IF-1065-1
+        type: references
+        when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: claude_input.response_start.timeout_sec
     title: 応答の開始の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『応答の始まりを待つ上限』の値
     description: 入力を確定してから応答の始まりが届くまでの間を、応答の途中として扱う上限の秒数
     env_var: MINDSTELLA_RESPONSE_START_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-4#
-      - IF-1086-1#
-    introduced:
-      pr: 1108
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+      - to: IF-1086-1
+        type: references
+        when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
   - key: claude_input.stall.timeout_sec
     title: 動いていないと判定する時間の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 補足「入れ子の待ち」の計算
-    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数。許可の確認画面（自動の拒否の秒読みがあるものを除く）が開いてから、判断を始めるまでの秒数にも使用する
+    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数
+    missing: 許可の確認画面（自動の拒否の秒読みがあるものを除く）が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
     visibility: user
     refs:
-      - IF-1086-1#
-      - IF-531-4#
-      - IF-1118-1#
-    introduced:
-      pr: 1108
+      - to: IF-1086-1
+        type: references
+        when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
+      - to: IF-531-4
+        type: references
+        when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: hook.post.timeout_sec
     title: フックの出来事の送信の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『フックの送信の上限』の値
-    description: 『MindStella のセッションのフック』が、出来事を常駐サーバーへ 1 回送信し、応答を受けるまで待つ上限の秒数。Claude Code が出来事ごとに定めるフックの上限に収める。常駐サーバーが、起動する MindStella のセッションへ環境変数で引き渡す
+    description: 『MindStella のセッションのフック』が、出来事を常駐サーバーへ 1 回送信し、応答を受けるまで待つ上限の秒数
+    missing: Claude Code が出来事ごとに定めるフックの上限に収める。常駐サーバーが、起動する MindStella のセッションへ環境変数で引き渡す
     env_var: MINDSTELLA_HOOK_POST_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-7#
-      - IF-531-2#
-    introduced:
-      pr: 1108
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: hook.resume.timeout_sec
     title: フックの再開の状況の取得の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『再開の状況の取得の上限』の値
     description: 『MindStella のセッションのフック』が、再開の状況の応答を待つ上限の秒数。引き渡し方は `hook.post.timeout_sec` と同じ
     env_var: MINDSTELLA_HOOK_RESUME_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-7#
-      - IF-531-2#
-      - IF-489-32#
-    introduced:
-      pr: 1108
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+      - to: IF-489-32
+        type: references
+        when: 『再開の状況』の入出力とフローを確認する場合
   - key: hook.prompt.timeout_sec
     title: フックの注入文の作成の上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『セッションプロンプトと文書の読み込みの上限』の値
-    description: 『MindStella のセッションのフック』が、注入文を作成する子プロセスの終了を待つ上限の秒数。引き渡し方は `hook.post.timeout_sec` と同じ
+    description: 『MindStella のセッションのフック』が、注入文を作成する子プロセスの終了を待つ上限の秒数
+    missing: 引き渡し方は `hook.post.timeout_sec` と同じ
     env_var: MINDSTELLA_HOOK_PROMPT_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-531-7#
-      - IF-531-2#
-    introduced:
-      pr: 1108
+      - to: IF-531-7
+        type: references
+        when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+      - to: IF-531-2
+        type: references
+        when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: MINDSTELLA_SERVER_STOP_TIMEOUT
     title: 常駐サーバーの停止の上限の秒数
     file: 環境変数
     type: float
     required: false
-    default: 非機能要件『常駐サーバーの停止の上限』の値
     description: ユニットの `TimeoutStopSec` に指定する、常駐サーバーの停止を待つ上限の秒数。常駐サーバーは、終了時のフックと停止の通知の待ちを、この値に収める
     env_var: MINDSTELLA_SERVER_STOP_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     visibility: user
     refs:
-      - IF-489-38#
-      - IF-489-1#
-    introduced:
-      pr: 1108
+      - to: IF-489-38
+        type: references
+        when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
+      - to: IF-489-1
+        type: references
+        when: 『MCP サーバーの起動』の入出力とフローを確認する場合
   - key: mdmark.version_wait.timeout_sec
     title: mdmark のバージョンの問い合わせの結果を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
-    description: 記録の組み立てが、mdmark のバージョンの問い合わせの結果を待つ上限の秒数。過ぎた場合は、前に問い合わせたバージョンか `develop` を使用し、問い合わせは続ける
+    description: 記録の組み立てが、mdmark のバージョンの問い合わせの結果を待つ上限の秒数
+    missing: 過ぎた場合は、前に問い合わせたバージョンか `develop` を使用し、問い合わせは続ける
     reload: restart
     allowed: 1〜86,400 の数値。範囲外の扱いは、補足「待ちの上限の範囲」と同じ
     reason: 利用者が画面で待機し、別のバージョンへ直ちに切り替えられるため、下限値より短い値を受け付ける
     visibility: user
     refs:
-      - IF-489-18#
-      - IF-489-51#
-    introduced:
-      pr: 1108
+      - to: IF-489-18
+        type: references
+        when: 『プレビューの配信』の入出力とフローを確認する場合
+      - to: IF-489-51
+        type: references
+        when: 『記録の取得』の入出力とフローを確認する場合
   - key: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
     title: 確認画面の判断を待つ上限の秒数（テスト用）
     file: 環境変数
     type: str
     required: false
-    default: 非機能要件『確認画面の判断を待つ上限』の値
     description: 救助エージェントを起動してから、判断の結果を受け取るまで待つ秒数を上書きする
     env_var: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
     reload: restart
     visibility: developer
-    introduced:
-      pr: 1118
-    notes:
-      補足: 結合テストが短くするために使用する。利用者は `permission_dialog.judge.timeout_sec` で指定する
     refs:
-      - IF-1118-1#
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
+    reason: 結合テストが短くするために使用する。利用者は `permission_dialog.judge.timeout_sec` で指定する
   - key: permission_dialog.judge.timeout_sec
     title: 確認画面の判断を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: 非機能要件『確認画面の判断を待つ上限』の値
-    description: 許可の確認画面で止まった場合に、救助エージェントを起動してから、判断の結果を受け取るまで待つ上限の秒数。過ぎた場合は、救助エージェントを終了し、利用者に確認を求める
+    description: 許可の確認画面で止まった場合に、救助エージェントを起動してから、判断の結果を受け取るまで待つ上限の秒数
+    missing: 過ぎた場合は、救助エージェントを終了し、利用者に確認を求める
     env_var: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。自動の拒否の秒読みがある画面での上限は、補足「入れ子の待ち」に従う
     visibility: user
-    introduced:
-      pr: 1118
     refs:
-      - IF-1118-1#
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: permission_dialog.close.timeout_sec
     title: 確認画面が閉じるまで待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: 許可の確認画面で「Yes」のキーを送信してから、画面が閉じるまで待つ上限の秒数。過ぎた場合は、キーを再送信せずに、利用者に確認を求める
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
     visibility: user
-    introduced:
-      pr: 1118
     refs:
-      - IF-1118-1#
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: permission_dialog.terminate.timeout_sec
     title: 救助エージェントの終了を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
     type: float
     required: false
-    default: モジュール構成『wait_limits.py』の既定値
     description: 救助エージェントに SIGTERM を送信してから、終了するまで待つ上限の秒数。過ぎた場合は SIGKILL を送信する
     reload: restart
     allowed: 補足「待ちの上限の範囲」
     reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
     visibility: user
-    introduced:
-      pr: 1118
     refs:
-      - IF-1118-1#
+      - to: IF-1118-1
+        type: references
+        when: 『許可の確認画面への対応』の入出力とフローを確認する場合
 files:
   - file: ~/.config/mindstella/settings.yaml
-    manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）
-    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。`unread.lock.timeout_sec` は SessionStart のフックが起動のたびに参照し、誤りの扱いは補足「フックが参照するホームの設定」に従う。以降は常駐サーバーの扱い。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+    manages: |-
+      claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）。
+      `XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。
+      `unread.lock.timeout_sec` は SessionStart のフックが起動のたびに参照し、誤りの扱いは補足「フックが参照するホームの設定」に従う。以降は常駐サーバーの扱い。
+      ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。
+      知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）
   - file: ~/.config/mindstella/session-prompts.md
-    manages: 全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）
-    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。ワークスペースのセッションプロンプト（ER 図『ワークスペース』の `session-prompts.md`）の前に、空行を 1 行挟んで結合する。ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+    manages: |-
+      全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）。
+      `XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。
+      SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。ワークスペースのセッションプロンプト（データ『ワークスペースのセッションプロンプト』（`session-prompts.md`））の前に、
+      空行を 1 行挟んで結合する。
+      ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）
   - file: ~/.config/mindstella/turn-prompts.md
-    manages: 全てのワークスペースの MindStella のセッションに、コメント・案の選択が届くたびに入力する文書（ターンプロンプト）
-    notes: コメント・案の選択が届いたときの入力のたびに読む（書き換えたら次の入力から入る）。場所・形式・結合の順・無いときと読み込めないときの扱いは、`session-prompts.md` と同じ
+    manages: |-
+      全てのワークスペースの MindStella のセッションに、コメント・案の選択が届くたびに入力する文書（ターンプロンプト）。
+      コメント・案の選択が届いたときの入力のたびに読む（書き換えたら次の入力から入る）。場所・形式・結合の順・無いときと読み込めないときの扱いは、`session-prompts.md` と同じ
   - file: ~/.config/mindstella/rules.yaml
-    manages: なし（前のバージョンの、毎回守らせる決まりのファイル。使用しない）
-    notes: 常駐サーバーは、起動時に有無と中身のみを確かめ、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。YAML として読み込めないときも、決まりが残っているものとして扱う。書き換えず、削除しない
+    manages: |-
+      なし（前のバージョンの、毎回守らせる決まりのファイル。使用しない）。
+      常駐サーバーは、起動時に有無と中身のみを確かめ、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。
+      YAML として読み込めないときも、決まりが残っているものとして扱う。書き換えず、削除しない
 visibility: internal
 notes:
-  環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。`mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
+  補足: |-
+    - 環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。
+      `mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。
+      停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）
+    - フックが参照するホームの設定: `reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。
+      ファイルが無い場合は既定値を使用する。
+      YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。
   待ちの上限の範囲: |-
-    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける（`mdmark.version_wait.timeout_sec` を除く）。下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
+    名前が `timeout_sec` で終わるキーと、`visibility` が `user` の待ちの上限の環境変数は、10〜86,400 の数値を受ける（`mdmark.version_wait.timeout_sec` を除く）。
+    下限は規約『資源値の決め方』の下限値のうち最も短い値、上限は 1 日。
 
     | 参照する側 | 範囲の外か数値でない場合 |
     | --- | --- |
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
     | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
-    結合テスト用の 6 件の環境変数（`MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT`）は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。`MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
+    結合テスト用の 6 件の環境変数（`MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・
+    `MINDSTELLA_RESPONSE_START_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT`）は、
+    ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。
+    `MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
   待ちの上限の配置先: |-
     利用者が変更する値は、ホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。
 
@@ -1370,8 +1514,8 @@ notes:
     | 外側の上限 | 内側の待ち | 収め方 |
     | --- | --- | --- |
     | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
+  入れ子の待ち（2）: |-
     | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
     | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
     | Claude Code の自動の拒否の秒読み（120 秒） | `permission_dialog.judge` | 秒読みがある確認画面では、設定値が 80 秒を超えていても、80 秒で打ち切る（非機能要件『確認画面の判断を待つ上限』） |
     | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |
-  フックが参照するホームの設定: '`reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。ファイルが無い場合は既定値を使用する。YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。'

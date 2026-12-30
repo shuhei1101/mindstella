@@ -13,19 +13,27 @@ elements:
       - name: title
         value: 記録の取得.settings.summary
       - name: tabs
-        value: 概要と、表示する種類（個人の上書きか、無ければ記録の取得.settings.display.visible_kinds、それも無ければ全ての種類）の検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログを、プレビューを開く.個人の上書き.tab_order の順（無ければこの既定の順）に並べた値（件数は記録の取得.{種類} の件数。資料は外部の資料を除き、外部は外部の資料の件数。外部は資料を表示する場合に含める。CLAUDE.md は、配る書き出しを除いて表示する種類によらず含める。件数は、適用されている CLAUDE.md の一覧.files のうち `status` が `missing` でないファイルの数、`pending` は、CLAUDE.md の保存待ちの編集に `blocked` があれば blocked、`blocked` が無ければ pending）
+        value: |-
+          概要と、表示する種類（個人の上書きか、無ければ記録の取得.settings.display.visible_kinds、それも無ければ全ての種類）の検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログを、
+          プレビューを開く.個人の上書き.tab_order の順（無ければこの既定の順）に並べた値（件数は記録の取得.{種類} の件数。資料は外部の資料を除き、外部は外部の資料の件数。外部は資料を表示する場合に含める。CLAUDE.md は、
+          配る書き出しを除いて表示する種類によらず含める。件数は、適用されている CLAUDE.md の一覧.files のうち `status` が `missing` でないファイルの数、`pending` は、
+          CLAUDE.md の保存待ちの編集に `blocked` があれば blocked、`blocked` が無ければ pending）
       - name: current
         value: overview
       - name: theme
         value: 個人の上書き（端末の保存領域）の値（無ければ OS の設定）
       - name: connection
-        value: サーバーの配信で、`GET /w/{workspace}/api/events` のつながりが切れている間と `GET /w/{workspace}/api/records` に届かないときは offline、それ以外と配る書き出しは online（プレビューを開く.接続の状態）
+        value: |-
+          サーバーの配信で、`GET /w/{workspace}/api/events` のつながりが切れている間と `GET /w/{workspace}/api/records` に届かないときは offline、
+          それ以外と配る書き出しは online（プレビューを開く.接続の状態）
       - name: duplicateIds
         value: 書き換えの通知の duplicate_ids の ID と、記録の取得の項目の種類の名前（閉じた後は、集まりが変わるまで []）
       - name: readAt
         value: 記録の取得.built_at（最後に読めた記録）
       - name: diffPoint
-        value: 変更履歴で選んだ時点の名前と日時（プレビューを開く.diff。選んでいなければ渡さない）。`tabs[].marked` はその時点でマーカーの付く項目か削除した項目を持つ種類で真にし、概要・設定とそれ以外の種類は偽（『プレビューを開く』の制約「タブのマーカー」。画面の組み立てが計算して指定する）
+        value: |-
+          変更履歴で選んだ時点の名前と日時（プレビューを開く.diff。選んでいなければ渡さない）。
+          `tabs[].marked` はその時点でマーカーの付く項目か削除した項目を持つ種類で真にし、概要・設定とそれ以外の種類は偽（『プレビューを開く』の制約「タブのマーカー」。画面の組み立てが計算して指定する）
       - name: comments
         value: サーバーの配信では true、配る書き出しでは false
       - name: commentCount
@@ -35,7 +43,9 @@ elements:
       - name: settingsOpen
         value: 表示の設定のパネルを開いているか
       - name: commentsUnread
-        value: スレッドの読み取り.threads のうち `status` が `open` で `posts[].seen` が `false` の書き込みを持つものが 1 件以上あるとき true（コメントの一覧を閉じていても、画面を開いたときと書き換えの通知で再読み込みする）
+        value: |-
+          スレッドの読み取り.threads のうち `status` が `open` で `posts[].seen` が `false` の書き込みを持つものが 1 件以上あるとき true（コメントの一覧を閉じていても、
+          画面を開いたときと書き換えの通知で再読み込みする）
       - name: pending
         value: サーバーの配信では true、配る書き出しでは false
       - name: pendingCount
@@ -47,7 +57,13 @@ elements:
       - name: voice
         value: 画面で 1 つの音声入力の状態（プレビューを開く.音声の入力）。録音・文字起こし中だけ渡し、`label` は録音を始めた入力欄の名前。配る書き出しでは渡さない
       - name: voiceNotice
-        value: 録音を破棄した（行き先の項目・スレッドが記録から無くなった）か、入力欄が画面に無い間に文字起こし・送信・修正が失敗したときの理由。× か「入力欄を開く」で削除する。開いたときに戻す対象の残っている録音（インターフェース定義『プレビューを開く』の制約「録音の端末への保存と戻し」）があれば、行き先があるときは restorable、行き先が無いときは orphan（文字起こし中は orphan-transcribing、失敗は orphan-failed、結果は orphan-result）にし、扱うまで残す。録音を端末に残せないときは not-saved にする。録音中・一時停止中に動画・音声の再生を押したときは playback-blocked、録音が途切れたときは stalled にし、stalled は扱うまで残す（インターフェース定義『プレビューを開く』の制約「録音中の再生」「録音の途切れ」）
+        value: |-
+          録音を破棄した（行き先の項目・スレッドが記録から無くなった）か、入力欄が画面に無い間に文字起こし・送信・修正が失敗したときの理由。× か「入力欄を開く」で削除する。
+          開いたときに戻す対象の残っている録音（インターフェース定義『プレビューを開く』の制約「録音の端末への保存と戻し」）があれば、行き先があるときは restorable、
+          行き先が無いときは orphan（文字起こし中は orphan-transcribing、失敗は orphan-failed、結果は orphan-result）にし、扱うまで残す。
+          録音を端末に残せないときは not-saved にする。
+          録音中・一時停止中に動画・音声の再生を押したときは playback-blocked、録音が途切れたときは stalled にし、
+          stalled は扱うまで残す（インターフェース定義『プレビューを開く』の制約「録音中の再生」「録音の途切れ」）
       - name: historyUnread
         value: サーバーの配信で、記録の取得.changes.sets のうち端末の保存領域の既読に無いまとまりの件数（『プレビューを開く』の制約「既読のまとまり」。書き換えの通知で再読み込みするたびに数え直す）。配る書き出しでは指定しない
       - name: sessionStatus
@@ -65,7 +81,8 @@ elements:
   - name: 要見直し
     id: tile-review
     kind: list
-    description: 状態が要見直しの検討事項の件数と名前。押すと詳細パネル（`?tab={種類}&id={ID}`）を開く。「すべて表示」で検討事項の表を状態 = 要見直しで絞って開く。表示する種類に検討事項が無いときは「すべて表示」だけを外し、タイルは残す
+    description: 状態が要見直しの検討事項の件数と名前。押すと詳細パネル（`?tab={種類}&id={ID}`）を開く
+    action: 「すべて表示」で検討事項の表を状態 = 要見直しで絞って開く。表示する種類に検討事項が無いときは「すべて表示」だけを外し、タイルは残す
     retained_state:
       - what: なし
         store: none
@@ -98,7 +115,14 @@ elements:
     visible_when: 差分の表示の間で、その項目が選んだ時点で追加されたか変わったとき
   - name: 画面の領域
     kind: pane
-    description: トップバーとタブの帯の下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブの帯は常に見えたままにする。タイルはこの領域の中で縦にスクロールする。領域の `main` に `tabindex="0"` と読み上げの名前「概要」を付け、Tab の順でタブの帯の後・タイルの中の要素の前に入り、フォーカスしたら矢印・PageUp / PageDown・Home / End・Space でスクロールする。全てのタイルが 0 件で、中にフォーカスできる要素が無い場合も、キーボードでスクロールできる。フォーカスの輪郭は全画面で共通の輪郭の色と太さで、領域の内側に描く。タイルの並び（横 2 列）・題名の文字の大きさ・タイルと領域の余白は、ビューポートではなくこの領域の幅（コンテナクエリ）で切り替え、領域が 768px 未満のとき（右の詳細パネルを広げて狭くなったときを含む）はスマホの幅と同じ横 1 列・狭い幅の文字の大きさと余白にする
+    description: トップバーとタブの帯の下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブの帯は常に見えたままにする
+    action: |-
+      タイルはこの領域の中で縦にスクロールする。
+      領域の `main` に `tabindex="0"` と読み上げの名前「概要」を付け、Tab の順でタブの帯の後・タイルの中の要素の前に入り、
+      フォーカスしたら矢印・PageUp / PageDown・Home / End・Space でスクロールする。
+      全てのタイルが 0 件で、中にフォーカスできる要素が無い場合も、キーボードでスクロールできる。フォーカスの輪郭は全画面で共通の輪郭の色と太さで、領域の内側に描く。
+      タイルの並び（横 2 列）・題名の文字の大きさ・タイルと領域の余白は、ビューポートではなくこの領域の幅（コンテナクエリ）で切り替え、
+      領域が 768px 未満のとき（右の詳細パネルを広げて狭くなったときを含む）はスマホの幅と同じ横 1 列・狭い幅の文字の大きさと余白にする
     retained_state:
       - what: スクロール位置
         store: session_storage
@@ -110,7 +134,10 @@ elements:
   - name: 未読の AI の書き込み
     id: tile-unread
     kind: list
-    description: 状態がオープンで、利用者が読んでいない AI の書き込み（`posts[].seen` が偽）を持つスレッドの件数と、スレッドごとの ID・要約・最後の未読の書き込みの日時を、新しい順にタイルの枠に収まるだけ並べる。押すとコメントの一覧でそのスレッドを開く（`?panel=comments&thread={ID}`）。「すべて表示」でコメントの一覧を開く（`?panel=comments`。未読のスレッドの行に未読の札が出る）
+    description: 利用者が読んでいない AI の書き込みを持つスレッドの件数と、新しい順の一覧
+    action: |-
+      状態がオープンで、利用者が読んでいない AI の書き込み（`posts[].seen` が偽）を持つスレッドの件数と、スレッドごとの ID・要約・最後の未読の書き込みの日時を、新しい順にタイルの枠に収まるだけ並べる。
+      押すとコメントの一覧でそのスレッドを開く（`?panel=comments&thread={ID}`）。「すべて表示」でコメントの一覧を開く（`?panel=comments`。未読のスレッドの行に未読の札が出る）
     retained_state:
       - what: なし
         store: none
@@ -124,7 +151,8 @@ elements:
   - name: 未決定の検討事項
     id: tile-open
     kind: list
-    description: 状態が未決定の検討事項の件数と名前を ID の順に、タイルの枠に収まるだけ並べる。押すと詳細パネル（`?tab=decisions&id={ID}`）を開く。「すべて表示」で検討事項の表を状態 = 未決定で絞って開く（`?tab=decisions&view=table&f.status=未決定`）。表示する種類に検討事項が無いときは「すべて表示」だけを外し、タイルは残す
+    description: 状態が未決定の検討事項の件数と名前を ID の順に、タイルの枠に収まるだけ並べる。押すと詳細パネル（`?tab=decisions&id={ID}`）を開く
+    action: 「すべて表示」で検討事項の表を状態 = 未決定で絞って開く（`?tab=decisions&view=table&f.status=未決定`）。表示する種類に検討事項が無いときは「すべて表示」だけを外し、タイルは残す
     retained_state:
       - what: なし
         store: none
@@ -138,7 +166,8 @@ elements:
   - name: 確認中の資料
     id: tile-docs
     kind: list
-    description: 状態が確認中の資料の件数と名前。押すと詳細パネル（`?tab=docs&id={ID}`）を開く。「すべて表示」で資料を状態 = 確認中で絞って開く（`?tab=docs&f.status=確認中`）。表示する種類に資料が無いときは「すべて表示」だけを外し、タイルは残す
+    description: 状態が確認中の資料の件数と名前。押すと詳細パネル（`?tab=docs&id={ID}`）を開く
+    action: 「すべて表示」で資料を状態 = 確認中で絞って開く（`?tab=docs&f.status=確認中`）。表示する種類に資料が無いときは「すべて表示」だけを外し、タイルは残す
     retained_state:
       - what: なし
         store: none
@@ -153,7 +182,8 @@ elements:
     kind: label
     component: CMP-701-1#
     position: 未読の AI の書き込み・未決定の検討事項・要見直し・確認中の資料 > 行
-    description: タイルの行のタイトルの中の、記録にある項目の ID・スレッドの ID をマーカーにする。乗せると ID の項目・スレッドのタイトルと状態のツールチップを出し、行のボタンにフォーカスすると `aria-describedby` で読み上げる。押すと行を押したときと同じ項目・スレッドを開く
+    description: タイルの行のタイトルの中の、記録にある項目の ID・スレッドの ID をマーカーにする
+    action: 乗せると ID の項目・スレッドのタイトルと状態のツールチップを出し、行のボタンにフォーカスすると `aria-describedby` で読み上げる。押すと行を押したときと同じ項目・スレッドを開く
     visible_when: 記録にある ID を持つタイトルの行を出すとき
     args:
       - name: text

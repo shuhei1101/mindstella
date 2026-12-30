@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/prompt.schema.yaml
 id: session-stop
 name: 応答の終了を止めて伝える文
 kind: hook
@@ -10,8 +10,6 @@ tags:
   - topic:セッション
   - topic:コメント
 x-related:
-  - to: MOD-565-4
-    type: implements
   - to: IF-531-6
     type: implements
 vars:

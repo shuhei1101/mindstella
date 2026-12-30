@@ -6,7 +6,12 @@ used_in:
   - plugins/mindstella/skills/mindmap/scripts/
 verification:
   state: 済
-  detail: 2026-11-18 に mindstella の端末から、利用者が用意した Webhook の設定のファイルの URL へ `wait=true` で送信して確認した。`User-Agent` を `DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)` にすると `200`（0.39 秒）。標準ライブラリの既定の `User-Agent`（`Python-urllib/3.12`）では `403` が返り、投稿されない。`allowed_mentions` は、実際のチャンネルへメンションを含む投稿が必要になるため確認しておらず、公式資料（https://docs.discord.com/developers/resources/message#allowed-mentions-object 。2026-12-30 に参照）の記載を前提にする
+  detail: |-
+    2026-11-18 に mindstella の端末から、利用者が用意した Webhook の設定のファイルの URL へ `wait=true` で送信して確認した。
+    `User-Agent` を `DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)` にすると `200`（0.39 秒）。
+    標準ライブラリの既定の `User-Agent`（`Python-urllib/3.12`）では `403` が返り、投稿されない。
+    `allowed_mentions` は、実際のチャンネルへメンションを含む投稿が必要になるため確認しておらず、
+    公式資料（https://docs.discord.com/developers/resources/message#allowed-mentions-object 。2026-12-30 に参照）の記載を前提にする
 version:
   api_version: API v10（URL にバージョンを書かない。サーバー側の既定）
   checked_on: '2026-11-18'
@@ -23,11 +28,13 @@ auth:
     3. URL を 1 行だけ書いたファイルを作り、環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` でその場所を指定する
 rate_limits:
   - target: 全体
-    limit: 50 リクエスト / 秒
-    notes: API 全体にかかる上限
+    limit: |-
+      50 リクエスト / 秒。
+      API 全体にかかる上限
   - target: ルートごと
-    limit: 非公開
-    notes: 応答の `X-RateLimit-Limit`・`X-RateLimit-Remaining`・`X-RateLimit-Reset-After` で分かる
+    limit: |-
+      非公開。
+      応答の `X-RateLimit-Limit`・`X-RateLimit-Remaining`・`X-RateLimit-Reset-After` で分かる
 retry: 超えると `429` が返り、本文の `retry_after`（秒）に次に送信できるまでの待ち時間が入る。mindstella は再送信しない（次の応答の終了で次の通知が届く）。
 timeout: 公式の記載なし。mindstella は非機能要件『Webhook の送信を待つ上限』で打ち切る
 endpoints:
@@ -43,7 +50,7 @@ endpoints:
         default: 'false'
         location: query
         description: 投稿の完了を待って作られたメッセージを返すか
-        notes: '`false` のときは保存されなかったメッセージでもエラーが返らないため、mindstella は `true` で送信する'
+        constraints: '`false` のときは保存されなかったメッセージでもエラーが返らないため、mindstella は `true` で送信する'
       - name: content
         type: str
         required: false
@@ -57,15 +64,17 @@ endpoints:
         default: なし
         location: header
         description: クライアントの名前
-        constraints: '`DiscordBot ({URL}, {バージョン})` の書式'
-        notes: 標準ライブラリの既定の値（`Python-urllib/{バージョン}`）では `403` が返る。mindstella は `DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)` で送信する
+        constraints: |-
+          `DiscordBot ({URL}, {バージョン})` の書式。
+          標準ライブラリの既定の値（`Python-urllib/{バージョン}`）では `403` が返る。
+          mindstella は `DiscordBot (https://github.com/shuhei1101/mindstella, 1.0)` で送信する
       - name: allowed_mentions.parse
         type: str[]
         required: false
         default: なし（全ての種類のメンションが有効になる）
         location: body
         description: 本文のメンションのうち、通知する種類（`roles`・`users`・`everyone`）
-        notes: 空の並びにすると、どのメンションも通知しない。利用者が作成した Webhook は権限の確認を受けず、指定が無ければ `@everyone` も有効になる
+        constraints: 空の並びにすると、どのメンションも通知しない。利用者が作成した Webhook は権限の確認を受けず、指定が無ければ `@everyone` も有効になる
     request_example: |-
       ```json
       {"content": "家計簿の話し合い: 作業が完了しました\nhttp://127.0.0.1:47800/w/mindstella-x-1/"}
@@ -78,20 +87,25 @@ endpoints:
       - code: '200'
         condition: 投稿できた（`wait` が `true`）
       - code: '204'
-        condition: 受け付けた（`wait` が `false`）
-        notes: 投稿されたことは保証しない
+        condition: |-
+          受け付けた（`wait` が `false`）。
+          投稿されたことは保証しない
       - code: '400'
-        condition: 本文が制限に反している
-        notes: '`content` が 2000 文字を超える場合を含む'
+        condition: |-
+          本文が制限に反している。
+          `content` が 2000 文字を超える場合を含む
       - code: '404'
-        condition: Webhook が見つからない
-        notes: 削除された・URL が誤っている
+        condition: |-
+          Webhook が見つからない。
+          削除された・URL が誤っている
       - code: '429'
-        condition: レートリミットに当たった
-        notes: 本文の `retry_after` に待ち時間（秒）。再送信しない
+        condition: |-
+          レートリミットに当たった。
+          本文の `retry_after` に待ち時間（秒）。再送信しない
       - code: '403'
-        condition: 要求を拒否した
-        notes: '`User-Agent` が既定の `Python-urllib/{バージョン}` のときを含む'
+        condition: |-
+          要求を拒否した。
+          `User-Agent` が既定の `Python-urllib/{バージョン}` のときを含む
 notes:
   認証セットアップの補足: |-
     ヘッダーでの認証を持たず、URL を知っていれば誰でも投稿できる。

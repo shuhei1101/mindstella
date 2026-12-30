@@ -84,7 +84,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: タスク T-1 を持ち、`edits.yaml` を持たないワークスペース
-        notes: '1 回目は `{op: item-add, key: tasks, value: {title: 画面を作る, status: 未着手}}`、2 回目は返った `target` で `{op: item-add, target: new-1, key: tasks, value: {title: 画面を作る, status: 進行中}}`'
+        notes: '1 回目は `{op: item-add, key: tasks, value: {title: 画面を作る, status: 未着手}}`'
+      - name: make_workspaceの補足
+        description: '2 回目は返った `target` で、`target: new-1`・`status: 進行中` の `item-add` を送信する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -183,8 +185,14 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクのワークスペース。`edits.yaml` を持たない
-        notes: '`parametrize` で `target` を分ける。`workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}` / 本文が 1 MiB の上のフォルダのファイルの `claude-md:{実体の絶対パス}`。本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
+        description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、上のフォルダの CLAUDE.md が別のフォルダの原本を指すリンクのワークスペース
+        notes: '`edits.yaml` を持たない'
+      - name: make_workspaceの補足
+        description: '`parametrize` で `target` を分ける'
+        notes: '`workspace-rule` / 上のフォルダのファイルの `claude-md:{実体の絶対パス}`'
+      - name: make_workspaceの補足
+        description: 本文が 1 MiB の上のフォルダのファイルの `claude-md:{実体の絶対パス}`
+        notes: '本文は `{op: set, target, key: body, value: 今の本文に 1 行を追加した Markdown}`'
     flow: |-
       <!-- map -->
 
@@ -214,7 +222,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
-        notes: '`{op: set, target: D-1, key: updated_by, value: user}` と `{op: set, target: D-1, key: title, value: "  "}` を送信する'
+        notes: '`{op: set, target: D-1, key: updated_by, value: user}` と'
+      - name: make_workspaceの補足
+        description: '`{op: set, target: D-1, key: title, value: "  "}` を送信する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -321,7 +331,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 案 A・B を持ち採用していない検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース
-        notes: '1 回目は `{op: option-add, target: D-1, key: C, value: ゴールはフェーズごとに 1 つ持つ}`、2 回目は `{op: adopt, target: D-1, key: C, value: C}`'
+        notes: '1 回目は `{op: option-add, target: D-1, key: C, value: ゴールはフェーズごとに 1 つ持つ}`'
+      - name: make_workspaceの補足
+        description: '2 回目は `{op: adopt, target: D-1, key: C, value: C}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -349,7 +361,10 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース
-        notes: '1 回目は `{op: item-add, key: decisions, value: {title: 保存の単位, status: 未決定}}`、2 回目は返った `target` で `{op: item-add, target: new-1, key: decisions, value: {title: 保存の単位, status: 決定済み, options: [{key: A, content: 項目ごと}, {key: B, content: まとめて, adopted: true}]}}`'
+        notes: '1 回目は `{op: item-add, key: decisions, value: {title: 保存の単位, status: 未決定}}`'
+      - name: make_workspaceの補足
+        description: '2 回目は返った `target` で、`target: new-1`・`status: 決定済み` の `item-add` を送信する'
+        notes: '`options` は案 A（項目ごと）と、`adopted: true` の案 B（まとめて）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -377,7 +392,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース
-        notes: '`{op: item-add, key: decisions, value: {title: 保存の単位, options: [{key: A, content: 項目ごと}, {key: A, content: まとめて}]}}`'
+        notes: '`decisions` への `item-add`。タイトルは「保存の単位」。`options` は、どちらも `key: A` の「項目ごと」と「まとめて」'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -399,8 +414,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 'タグ `{name: データ, main: true}`・`{name: 画面}` を持つ検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース'
-        notes: '1 回目は `{op: set, target: D-1, key: tags, value: [{name: データ}, {name: 画面, main: true}]}`、2 回目は `{op: set, target: D-1, key: tags, value: [{name: 画面}, {name: 画面, main: true}]}`'
+        description: 'タグ `{name: データ, main: true}`・`{name: 画面}` を持つ検討事項 D-1 を持ち'
+        notes: '`edits.yaml` を持たないワークスペース'
+      - name: make_workspaceの補足
+        description: 'D-1 の `tags` への `set`。1 回目は `データ` と、`main: true` の `画面`'
+        notes: '2 回目は `画面` と、`main: true` の `画面`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -416,7 +434,9 @@ flows:
         IF-->>クライアント: 400
       ```
     expected:
-      - '1 回目のステータスが 201 で、`edits.yaml` の E-1 の `value` が `[{name: データ}, {name: 画面, main: true}]`、`before` が `[{name: データ, main: true}, {name: 画面}]`'
+      - |-
+        1 回目のステータスが 201 で、`edits.yaml` の E-1 の `value` が `[{name: データ}, {name: 画面, main: true}]`、
+        `before` が `[{name: データ, main: true}, {name: 画面}]`
       - 2 回目のステータスが 400 で、`detail` が `tags` と重なる名前 `画面` を含み、E-1 が書き換わらない
       - '`decisions.yaml` の中身が溜める前と同じ'
     test: test_normal_when_main_tag_edited
@@ -428,7 +448,8 @@ flows:
       - name: make_workspace
         description: 配信元 ext の develop を指す資料 A-1 を持つワークスペース
       - name: 入力
-        description: '1 回目は `{target: A-1, op: set, key: body, value: 書き換えた本文}`、2 回目は `{target: A-1, op: set, key: title, value: 別のタイトル}`'
+        description: '1 回目は `{target: A-1, op: set, key: body, value: 書き換えた本文}`'
+        notes: '2 回目は `{target: A-1, op: set, key: title, value: 別のタイトル}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -451,7 +472,10 @@ flows:
         description: なし（正常系と同じ）
       - name: make_workspace
         description: '`edits.yaml` を持たないワークスペース'
-        notes: '`parametrize`: 上のフォルダの CLAUDE.md に書き込む権限が無い / 直下の CLAUDE.local.md が、リンク先の無いリンク / 直下の CLAUDE.md が無い'
+        notes: '`parametrize` で次の場合を分ける'
+      - name: make_workspaceの補足
+        description: 上のフォルダの CLAUDE.md に書き込む権限が無い / 直下の CLAUDE.local.md が、リンク先の無いリンク
+        notes: 直下の CLAUDE.md が無い
     flow: |-
       <!-- map -->
 
@@ -550,31 +574,39 @@ request:
     type: Literal['set', 'option-add', 'option-edit', 'option-remove', 'adopt', 'item-add', 'item-remove', 'setting']
     required: true
     location: body
-    description: 編集の種類。意味は ER 図『ワークスペース』の `edits.yaml` の `op`
+    description: 編集の種類。意味は データ『保存待ちの編集』（`edits.yaml`） の `op`
     example: set
   - name: target
     type: str
     required: false
     default: なし（`item-add` で新しく追加する項目。仮の ID を振る）
     location: body
-    description: 編集する項目の ID、溜めた追加する項目の仮の ID（`new-{連番}`）、`settings`、または CLAUDE.md を指す値（ER 図『ワークスペース』の `comments.yaml` の `target`。`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）
-    constraints: '`setting` は `settings`。`item-add` は省くか溜めた `new-{連番}`。CLAUDE.md の編集は `set` のみ（制約「CLAUDE.md の編集」）。ほかはワークスペースにある項目の ID'
+    description: 編集する項目の ID、溜めた追加する項目の仮の ID（`new-{連番}`）、`settings`、または CLAUDE.md を指す値
+    constraints: |-
+      `setting` は `settings`。`item-add` は省くか溜めた `new-{連番}`。CLAUDE.md の編集は `set` のみ（制約「CLAUDE.md の編集」）。ほかはワークスペースにある項目の ID。
+      データ『レビュー中のコメント』（`comments.yaml`） の `target`。`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`
     example: D-1
   - name: key
     type: str
     required: false
     default: なし（`item-remove`）
     location: body
-    description: 編集するキー。`set` は項目のキー（本文は `body`。`target` が CLAUDE.md を指すときは `body` だけ）、`option-*`・`adopt` は案の記号、`item-add` は種類（`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs`）、`setting` は『設定の更新』が書き換えるキー
-    constraints: 制約「編集できるキー」
+    description: 編集するキー
+    constraints: |-
+      制約「編集できるキー」。
+      `set` は項目のキー（本文は `body`。`target` が CLAUDE.md を指すときは `body` だけ）、`option-*`・`adopt` は案の記号、
+      `item-add` は種類（`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs`）、`setting` は『設定の更新』が書き換えるキー
     example: answer
   - name: value
     type: Any
     required: false
     default: なし（`option-remove`・`item-remove`）
     location: body
-    description: 編集した後の値。`option-add`・`option-edit` は案の中身、`adopt` は採用する案の記号（採用を外すときは `null`）、`item-add` は追加する項目のキーと値のオブジェクト（検討事項は案の並び `options` を含められる）
-    constraints: その種類のスキーマのそのキーの型に合う。`title` は前後の空白を除いて 1 文字以上。`item-add` は `title` を持つ。`target` が CLAUDE.md を指すときは文字列（空の文字列も可）
+    description: 編集した後の値
+    constraints: |-
+      その種類のスキーマのそのキーの型に合う。`title` は前後の空白を除いて 1 文字以上。`item-add` は `title` を持つ。`target` が CLAUDE.md を指すときは文字列（空の文字列も可）。
+      `option-add`・`option-edit` は案の中身、`adopt` は採用する案の記号（採用を外すときは `null`）、
+      `item-add` は追加する項目のキーと値のオブジェクト（検討事項は案の並び `options` を含められる）
     example: ゴールはフェーズごとに 1 つ持つ
 request_example: |-
   ```json
@@ -604,40 +636,68 @@ status_codes:
   - code: '200'
     condition: 同じ項目の同じキー・案への編集を書き換えた、または元の値に戻したため外した
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`op` が無いか合わない・`op` に要る `target`・`key`・`value` が無い・編集できないキー・値がキーの型に合わない・`title` が空・`item-add` の `options` の記号が重なる・`tags` に同じ名前のタグが重なる・`map` を渡せない `op`・`key` に渡したか値の型が合わない・`target` が CLAUDE.md を指し、`op` が `set` でないか `key` が `body` でないか `value` が文字列でない・`target` が外部の資料（`external` を持つ資料）
-    notes: 何も書かない。`detail` に合わないキーと理由
+    condition: |-
+      本文が JSON のオブジェクトでない・`op` が無いか合わない・`op` に要る `target`・`key`・`value` が無い・編集できないキー・値がキーの型に合わない・`title` が空・
+      `item-add` の `options` の記号が重なる・`tags` に同じ名前のタグが重なる・`map` を渡せない `op`・`key` に渡したか値の型が合わない・`target` が CLAUDE.md を指し、
+      `op` が `set` でないか `key` が `body` でないか `value` が文字列でない・`target` が外部の資料（`external` を持つ資料）。
+      何も書かない。`detail` に合わないキーと理由
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '404'
-    condition: '`target` の項目か仮の ID、`target` が指す CLAUDE.md が今の一覧に無い、または `option-edit`・`option-remove`・`adopt` の案が、その項目の案にも溜めた案の追加にも無い'
-    notes: 何も書かない。`detail` に無い ID か記号
+    condition: |-
+      `target` の項目か仮の ID、`target` が指す CLAUDE.md が今の一覧に無い、または `option-edit`・`option-remove`・`adopt` の案が、その項目の案にも溜めた案の追加にも無い。
+      何も書かない。`detail` に無い ID か記号
   - code: '409'
-    condition: '`option-add` の記号がその項目の案か溜めた案の追加に既にある、または `item-remove` を溜めた項目へ `item-remove` 以外の編集を溜めようとした、または CLAUDE.md が編集できないか、同じ実体のファイルへの別の編集がある（制約「CLAUDE.md の編集」）'
-    notes: 何も書かない。`detail` に理由
+    condition: |-
+      `option-add` の記号がその項目の案か溜めた案の追加に既にある、または `item-remove` を溜めた項目へ `item-remove` 以外の編集を溜めようとした、または CLAUDE.md が編集できないか、
+      同じ実体のファイルへの別の編集がある（制約「CLAUDE.md の編集」）。
+      何も書かない。`detail` に理由
   - code: '415'
-    condition: '`Content-Type` が `application/json` でない'
-    notes: 何も書かない
+    condition: |-
+      `Content-Type` が `application/json` でない。
+      何も書かない
   - code: '422'
-    condition: ワークスペースの YAML（`edits.yaml` を含む）がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった
-    notes: 何も書かない。`detail` は『記録の取得』の 422 と同じ構造
+    condition: |-
+      ワークスペースの YAML（`edits.yaml` を含む）がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない。`detail` は『記録の取得』の 422 と同じ構造
   - code: '500'
-    condition: '`edits.yaml` を書けない（権限が無い など）'
-    notes: '`detail` に書けなかったパスと理由。`edits.yaml` は前のまま'
+    condition: |-
+      `edits.yaml` を書けない（権限が無い など）。
+      `detail` に書けなかったパスと理由。`edits.yaml` は前のまま
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 書き込む中身
-    constraint: 新しく溜めるときは `id`（`E-{seq + 1}`）・`target`・`op`・`key`・`value`・`before`（溜めたときの元の値。CLAUDE.md は溜めたときの実体のファイルの本文で、ファイルが無ければ `null`）・`base`（項目への編集はその項目の `updated`。CLAUDE.md は持たない）・`file`（CLAUDE.md のみ。`real_path` に実体の絶対パス）・`created` を書き、`seq` を 1 上げる。`item-add` で `target` を省いたときは `new-{new_seq + 1}` を振り、`new_seq` を 1 上げる。ER 図『ワークスペース』の `edits.yaml`
+    constraint: |-
+      新しく溜めるときは `id`（`E-{seq + 1}`）・`target`・`op`・`key`・`value`・`before`（溜めたときの元の値。CLAUDE.md は溜めたときの実体のファイルの本文で、
+      ファイルが無ければ `null`）・`base`（項目への編集はその項目の `updated`。CLAUDE.md は持たない）・`file`（CLAUDE.md のみ。
+      `real_path` に実体の絶対パス）・`created` を書き、`seq` を 1 上げる。
+      `item-add` で `target` を省いたときは `new-{new_seq + 1}` を振り、`new_seq` を 1 上げる。データ『保存待ちの編集』（`edits.yaml`）
   - item: 同じ編集の書き換え
-    constraint: '`target`・`op`・`key` が同じ編集（`item-add` は `target` が同じ編集）があれば、`value` だけを書き換え、`id`・`before`・`base`・`file`・`created` は最初に溜めたときのままにする。追加する項目のキーを変えるときは、`item-add` の `value` を書き換える（追加する項目 1 つで 1 件。単一ユースケース『画面で項目を編集して保存する』の補足「保存待ちの数え方」）'
+    constraint: |-
+      `target`・`op`・`key` が同じ編集（`item-add` は `target` が同じ編集）があれば、`value` だけを書き換え、
+      `id`・`before`・`base`・`file`・`created` は最初に溜めたときのままにする。
+      追加する項目のキーを変えるときは、`item-add` の `value` を書き換える（追加する項目 1 つで 1 件。単一ユースケース『画面で項目を編集して保存する』の補足「保存待ちの数え方」）
   - item: 元の値に戻したとき
-    constraint: '`set`・`option-edit`・`adopt`・`setting` で、`value` が今のワークスペースの値（CLAUDE.md は今の本文）と同じになったら、その編集を外し（無ければ何も溜めず）、`id` を `null` で返す'
+    constraint: |-
+      `set`・`option-edit`・`adopt`・`setting` で、`value` が今のワークスペースの値（CLAUDE.md は今の本文）と同じになったら、その編集を外し（無ければ何も溜めず）、
+      `id` を `null` で返す
   - item: 削除とほかの編集
     constraint: '`item-remove` を溜めても、同じ項目へのほかの編集は残す（保存のときは削除だけを当て、ほかの編集は捨てる。『保存待ちの編集をまとめて保存』の制約「適用する順」）。削除を取り消すと、残した編集はそのまま保存待ちに戻る'
   - item: 編集できるキー
-    constraint: '`set` はその種類のスキーマのキーと `body` のうち、`id`・`created`・`updated`・`updated_by`・`history`・`added_seq`・`options`・`body` のファイル名・`external` のキーを除くもの（案は `option-*`・`adopt` で編集する）。`target` が CLAUDE.md を指すときは `body`（ファイルの本文全体）だけ。`setting` は『設定の更新』の引数が受けるキー。`item-add` の `value` は `set` と同じキーに加え、検討事項（`key` が `decisions`）のときだけ `options`（案の並び）を持てる（追加する項目の案は `option-*`・`adopt` ではなく `value` の `options` で溜める）'
+    constraint: |-
+      `set` はその種類のスキーマのキーと `body` のうち、
+      `id`・`created`・`updated`・`updated_by`・`history`・`added_seq`・`options`・`body` のファイル名・`external` のキーを除くもの（案は `option-*`・
+      `adopt` で編集する）。
+      `target` が CLAUDE.md を指すときは `body`（ファイルの本文全体）だけ。`setting` は『設定の更新』の引数が受けるキー。
+      `item-add` の `value` は `set` と同じキーに加え、
+      検討事項（`key` が `decisions`）のときだけ `options`（案の並び）を持てる（追加する項目の案は `option-*`・`adopt` ではなく `value` の `options` で溜める）
   - item: 値の確認
-    constraint: 溜めるときは、キー 1 つの値をその種類のスキーマのそのキーの型で確かめる。`item-add` の `options` は、スキーマの型に加えて、記号が重ならないかを確かめる。`tags`（`set` の値と `item-add` の `value` の `tags`）は、スキーマの型（`{name, main?}` の並び）に加えて、NFKC と小文字にそろえた名前が重ならないかを確かめる。参照のキーの指す先・項目全体のスキーマは、保存のときに確かめる（『保存待ちの編集をまとめて保存』）
+    constraint: |-
+      溜めるときは、キー 1 つの値をその種類のスキーマのそのキーの型で確かめる。`item-add` の `options` は、スキーマの型に加えて、記号が重ならないかを確かめる。
+      `tags`（`set` の値と `item-add` の `value` の `tags`）は、スキーマの型（`{name, main?}` の並び）に加えて、NFKC と小文字にそろえた名前が重ならないかを確かめる。
+      参照のキーの指す先・項目全体のスキーマは、保存のときに確かめる（『保存待ちの編集をまとめて保存』）
   - item: 本文の上限
     constraint: 制限なし。大きい CLAUDE.md も編集できるよう、ほかの送信の API が持つ 128KiB の上限を適用しない
   - item: 件数の上限
@@ -652,13 +712,29 @@ constraints:
   - item: 外部の資料
     constraint: '`target` が外部の資料のときは、`op` を問わず溜めずに 400 を返す（外部の資料は画面から編集せず、AI が配信元へ直コミットする。登録の解除は『外部の資料の登録の解除』）'
   - item: CLAUDE.md の編集
-    constraint: '`target` が CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:`）の場合は、要求ごとに『適用されている CLAUDE.md の一覧』と同じ検索をし、`target` が一致した 1 件のみを対象にする。一致しなければ 404 にし、指定されたパスを参照しない。その 1 件の `writable` が偽なら 409 にする。ほかの `target` の編集が同じ `file.real_path` を持つ場合も 409 にする。同じ `target` の編集の書き換えと、今の本文に戻した場合の取り消しは、ほかの編集と同じ'
+    constraint: |-
+      `target` が CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:`）の場合は、要求ごとに『適用されている CLAUDE.md の一覧』と同じ検索をし、
+      `target` が一致した 1 件のみを対象にする。
+      一致しなければ 404 にし、指定されたパスを参照しない。その 1 件の `writable` が偽なら 409 にする。ほかの `target` の編集が同じ `file.real_path` を持つ場合も 409 にする。
+      同じ `target` の編集の書き換えと、今の本文に戻した場合の取り消しは、ほかの編集と同じ
 refs:
-  - ER-489-1#
-  - SC-489-28#
-  - SC-489-29#
-  - SC-489-27#
-  - SC-797-1#
-  - IF-1082-1#
+  - to: DATA-1121-16
+    type: references
+    when: 『記録のスキーマ』のキーを確認する場合
+  - to: SC-489-28
+    type: references
+    when: 『画面で項目を編集して保存する』のシナリオの流れを確認する場合
+  - to: SC-489-29
+    type: references
+    when: 『画面で項目を追加する』のシナリオの流れを確認する場合
+  - to: SC-489-27
+    type: references
+    when: 『画面で項目を削除する』のシナリオの流れを確認する場合
+  - to: SC-797-1
+    type: references
+    when: 『画面でルールを参照・編集する』のシナリオの流れを確認する場合
+  - to: IF-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_edits_add.py
 visibility: internal

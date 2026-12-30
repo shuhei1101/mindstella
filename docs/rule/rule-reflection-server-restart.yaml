@@ -16,7 +16,7 @@ items:
     group: 共通処理
     name: reflection_restart を使用する
     body: |-
-      - 端末で動く常駐サーバーを再起動する反映作業のスクリプトは、モジュール構成 [reflection_restart.py](id:MOD-1017-1) の関数を呼び、プラグインの更新・変更を含むかの判定・再起動・確認・切り戻しを作業ごとに記載しない
+      - 端末で動く常駐サーバーを再起動する反映作業のスクリプトは、`reflection_restart.py` の関数を呼び、プラグインの更新・変更を含むかの判定・再起動・確認・切り戻しを作業ごとに記載しない
       - プラグインの手動更新を、`index.yaml` の作業の前提にしない
 
       <!-- table: {"kind": "data"} -->
@@ -40,7 +40,7 @@ items:
     name: ワークスペースの値の記録と確認
     body: |-
       - 作業に固有の処理は、`ReflectionWork` の `snapshot`（再起動の前の値の記録）・`restore`（書き戻し）・`verify`（再起動の後の確認）のみに記載する。該当する処理が無い場合は `None` にする
-      - `snapshot` は、スクリプトの待ちの上限 300 秒から、共通処理の上限の合計（[reflection_restart.py](id:MOD-1017-1) の補足「待ちの上限」）を引いた時間に収める。`--dry-run` が出力する所要時間で確認する
+      - `snapshot` は、スクリプトの待ちの上限 300 秒から、共通処理の上限の合計（`reflection_restart.py` の `TOTAL_TIMEOUT_SEC`）を引いた時間に収める。`--dry-run` が出力する所要時間で確認する
       - PyYAML を使用する場合は、スキル専用の仮想環境の Python へ切り替えてから import する
 tags:
   - name: scope:規約

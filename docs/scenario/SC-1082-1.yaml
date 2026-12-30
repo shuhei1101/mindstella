@@ -1,7 +1,6 @@
 id: SC-1082-1
 title: 適用されている CLAUDE.md を参照する
 lead: 利用者が、プレビューの「CLAUDE.md」タブで、ワークスペースの MindStella のセッションに適用される CLAUDE.md を全て一覧で確認し、選んだファイルの本文を右のペインで参照する単一ユースケース。
-issue: 1080
 test_file: tests/e2e/単一ユースケース/test_applied_claude_md_read.py
 primary_actor: 利用者
 stakeholders:
@@ -12,7 +11,10 @@ stakeholders:
 trigger: 利用者が、トップバーの「CLAUDE.md」タブを押す
 preconditions:
   - ワークスペースに記録があり、サーバーがプレビューを配っている
-success_guarantee: Claude Code が起動時に読み込む CLAUDE.md（ユーザー・上のフォルダ・ワークスペースの CLAUDE.md と CLAUDE.local.md、それらが取り込むファイル）が、作業フォルダに近い順に全て並び、選んだファイルの本文が表示される。どのファイルも書き換わらない。
+success_guarantee: |-
+  Claude Code が起動時に読み込む CLAUDE.md（ユーザー・上のフォルダ・ワークスペースの CLAUDE.md と CLAUDE.local.md、それらが取り込むファイル）が、作業フォルダに近い順に全て並び、
+  選んだファイルの本文が表示される。
+  どのファイルも書き換わらない。
 minimal_guarantee: 参照できないファイルがあっても、一覧とほかのファイルの本文を表示し、参照できない理由を示す。一覧に無いファイルの本文とパスは返却しない。
 frequency: セッションの動作の理由を確認する際と、決まりを見直す際
 priority: 高
@@ -27,7 +29,8 @@ scenarios:
       - name: 上のフォルダ
         description: ホームの下の制作フォルダと、その下の動画作成フォルダの CLAUDE.md。どちらも、ホームの外の原本（決まり P1・V1）を指すシンボリックリンク
       - name: make_workspace
-        description: 動画作成フォルダの下に作成したワークスペース。直下の CLAUDE.md は決まり W1 を持つ原本へのシンボリックリンクで、直下の CLAUDE.local.md は決まり L1 を持つ
+        description: 動画作成フォルダの下に作成したワークスペース
+        notes: 直下の CLAUDE.md は決まり W1 を持つ原本へのシンボリックリンクで、直下の CLAUDE.local.md は決まり L1 を持つ
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -70,7 +73,9 @@ scenarios:
         description: 直下の CLAUDE.local.md を持つワークスペース。CLAUDE.md を持つ上のフォルダは無い
       - name: 取り込みの行
         description: CLAUDE.local.md が `@docs/a.md` を持ち、a.md が同じフォルダの `@b.md` を持ち、b.md が a.md を取り込む
-        notes: CLAUDE.local.md は、コードブロックとインラインコードの中の `@docs/c.md`（c.md は存在する）と、存在しない `@docs/none.md` も持つ
+        notes: CLAUDE.local.md は、コードブロックとインラインコードの中の `@docs/c.md`（c.md は存在する）と
+      - name: 取り込みの行の補足
+        description: 存在しない `@docs/none.md` も持つ
       - name: 配信
         description: 記録を配っているサーバー
       - name: 設定フォルダ
@@ -106,8 +111,10 @@ scenarios:
       - name: Mock
         description: なし（正常シナリオと同じ）
       - name: 設定フォルダ
-        description: 起動中のセッションのアカウントの設定フォルダ（`.claude-sub`）の CLAUDE.md が、ホームの `.claude/CLAUDE.md` を指すシンボリックリンク
-        notes: ホームはワークスペースの上のフォルダのため、`.claude/CLAUDE.md` は上のフォルダの CLAUDE.md にも該当する
+        description: 起動中のセッションのアカウントの設定フォルダ（`.claude-sub`）の CLAUDE.md が
+        notes: ホームの `.claude/CLAUDE.md` を指すシンボリックリンク
+      - name: 設定フォルダの補足
+        description: ホームはワークスペースの上のフォルダのため、`.claude/CLAUDE.md` は上のフォルダの CLAUDE.md にも該当する
       - name: make_workspace
         description: ホームの下に作成し、設定フォルダが `.claude-sub` のセッションが起動しているワークスペース
       - name: 配信
@@ -403,13 +410,24 @@ scenarios:
       - URL の search params に、スクロール位置が含まれない
     test: test_normal_when_scroll_restored
 notes:
-  適用されるファイル: Claude Code の公式の資料（https://code.claude.com/docs/en/memory）の読み込みの規則のうち、起動時に読み込む CLAUDE.md と CLAUDE.local.md、それらが取り込むファイルを対象にする。端末の管理者が配置した CLAUDE.md がある場合は、ユーザーの後に並べる。下のフォルダの CLAUDE.md・`.claude/rules/`・AGENTS.md は対象にしない
+  適用されるファイル: |-
+    Claude Code の公式の資料（https://code.claude.com/docs/en/memory）の読み込みの規則のうち、起動時に読み込む CLAUDE.md と CLAUDE.local.md、
+    それらが取り込むファイルを対象にする。
+    端末の管理者が配置した CLAUDE.md がある場合は、ユーザーの後に並べる。下のフォルダの CLAUDE.md・`.claude/rules/`・AGENTS.md は対象にしない
   動作中のセッションとの差: 一覧と本文は、今のファイルの内容を表示する。動作中のセッションには、次に読み込む時点（起動・再開・圧縮）から適用される
   編集とコメント: 一覧から開いたペインでの編集・コメント・パスのコピーは、単一ユースケース『画面でルールを参照・編集する』『項目へコメントする』『ファイルのパスをコピーする』が持つ
   タブの表示: 「CLAUDE.md」タブは記録の種類ではないため、表示する種類の設定によらず表示する。配る書き出しには表示しない（単一ユースケース『プレビューを配る』）
 visibility: internal
 refs:
-  - SC-797-1#
-  - SC-489-47#
-  - SC-825-1#
-  - SC-489-11#
+  - to: SC-797-1
+    type: references
+    when: 『画面でルールを参照・編集する』のシナリオの流れを確認する場合
+  - to: SC-489-47
+    type: references
+    when: 『項目へコメントする』のシナリオの流れを確認する場合
+  - to: SC-825-1
+    type: references
+    when: 『ファイルのパスをコピーする』のシナリオの流れを確認する場合
+  - to: SC-489-11
+    type: references
+    when: 『プレビューを配る』のシナリオの流れを確認する場合

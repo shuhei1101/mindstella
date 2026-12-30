@@ -2,7 +2,9 @@ id: IF-649-2
 title: プリセットの更新
 entry:
   kind: mcp_tool
-  value: '`update_preset`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__update_preset`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+  value: |-
+    `update_preset`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__update_preset`）。
+    結果とエラーの返却方法は『MCP サーバーの起動』
 lead: 名前で指したプリセットの名前・説明・タグの式・並び順のうち指定したものを置き換え、該当する項目の件数を返却する。
 test_file: tests/integration/server/test_update_preset.py
 idempotent: true
@@ -66,26 +68,33 @@ response:
     description: 書き換えた YAML（`.mindstella/config.yaml`）。中身が変わらなかったときは空
 exceptions:
   - name: なし（正常終了）
-    condition: 書き換えた。指定した値が今の値と同じときも含む
-    notes: 結果を返却する
+    condition: |-
+      書き換えた。指定した値が今の値と同じときも含む。
+      結果を返却する
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: PresetNotFoundError
-    condition: '`name` に該当するプリセットが無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `name` に該当するプリセットが無い。
+      ツールのエラー。何も書き込まない
   - name: SchemaMismatchError
-    condition: '`filter` か `new_name` が『プリセットの作成』と同じ決まりに合わない。または `position` が 1 未満'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `filter` か `new_name` が『プリセットの作成』と同じ決まりに合わない。または `position` が 1 未満。
+      ツールのエラー。何も書き込まない
   - name: PresetNameTakenError
-    condition: '`new_name` がほかのプリセットの名前と重なる'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `new_name` がほかのプリセットの名前と重なる。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した
-    notes: ツールのエラー。`config.yaml` は前の中身のまま
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。`config.yaml` は前の中身のまま
   - name: 引数の誤り
-    condition: '`new_name`・`description`・`filter`・`position` のどれも指定しない'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `new_name`・`description`・`filter`・`position` のどれも指定しない。
+      ツールのエラー。何も書き込まない
 error_format: 『プリセットの作成』と同じ。該当するプリセットが無いときは、指定した名前と今あるプリセットの名前の並びを出す。
 constraints:
   - item: 結果の構造

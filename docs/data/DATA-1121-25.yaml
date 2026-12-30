@@ -1,0 +1,22 @@
+id: DATA-1121-25
+title: ワークスペースのターンプロンプト
+lead: このワークスペースの MindStella のセッションにのみ、コメント・案の選択が届くたびに入力する文書
+visibility: internal
+datastore: 'ファイル。ワークスペースの `.mindstella/turn-prompts.md`。読み込み方: 全文'
+fields:
+  - key: (本文)
+    title: 本文
+    type: string
+    description: 入力する文。届いた件数の行の後に、改行を含めて記載したまま入力する
+lifecycle:
+  - key: （全体）
+    growth: ~20 行。利用者が作成し、書き換える
+    deletion: 利用者が削除する
+refs:
+  - to: SC-489-3
+    type: references
+    when: 『コメントを選んで送信する』のシナリオの流れを確認する場合
+notes:
+  補足: |-
+    形式・結合の順・無いときと読み込めないときの扱い・配信と監視の対象外は、`session-prompts.md` と同じ。共通のファイルは設定『サーバー』の `~/.config/mindstella/turn-prompts.md`。
+    コメント・案の選択が届いたときの入力のたびに参照する

@@ -5,7 +5,11 @@ entry:
   value: DELETE `/workspaces/{id}`
 lead: クローズしたワークスペースの配信元の行を削除し、状態のフォルダのそのワークスペースの記録と ID の一覧の行を削除する。記録のフォルダは残す。MindStella の MCP の `delete_workspace` も同じ処理を呼ぶ。
 idempotent: false
-side_effects: project-index の配信元の行を削除する。そのワークスペースの配信と変更の検知が動いていれば止める（同じフォルダで再作成すると、配信と変更の検知を新しく始める）。状態のフォルダの `workspaces/{ID}/`（`session.json`・`launch.json`・`snapshot/`・`read_point.json`・`migration.json`）を削除し、最後に `workspaces.yaml` の `ids` から行を削除する。記録のフォルダ（`.mindstella/`）は変えない
+side_effects: |-
+  project-index の配信元の行を削除する。そのワークスペースの配信と変更の検知が動いていれば止める（同じフォルダで再作成すると、配信と変更の検知を新しく始める）。
+  状態のフォルダの `workspaces/{ID}/`（`session.json`・`launch.json`・`snapshot/`・`read_point.json`・`migration.json`）を削除し、
+  最後に `workspaces.yaml` の `ids` から行を削除する。
+  記録のフォルダ（`.mindstella/`）は変えない
 request:
   - name: id
     type: str
@@ -28,17 +32,21 @@ status_codes:
   - code: '200'
     condition: 削除した（配信元の行が既に無かったときも 200）
   - code: '404'
-    condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無い（削除済みを含む）'
-    notes: '`stage` は `workspace`。外部のアプリは、ステータス 404 と `stage` の `workspace` で削除済みと判定できる'
+    condition: |-
+      `id` のワークスペースが状態のフォルダの ID の一覧に無い（削除済みを含む）。
+      `stage` は `workspace`。外部のアプリは、ステータス 404 と `stage` の `workspace` で削除済みと判定できる
   - code: '409'
-    condition: '配信元の行が `outside_read: false` でない（クローズしていない）'
-    notes: 何も変えない。`stage` は `not_closed`
+    condition: |-
+      配信元の行が `outside_read: false` でない（クローズしていない）。
+      何も変えない。`stage` は `not_closed`
   - code: '500'
-    condition: 状態のフォルダの `workspaces/{ID}/` を削除できない
-    notes: ID の一覧の行を残す。`stage` は `state`
+    condition: |-
+      状態のフォルダの `workspaces/{ID}/` を削除できない。
+      ID の一覧の行を残す。`stage` は `state`
   - code: '502'
-    condition: project-index へつながらない、または行の参照・削除がエラーを返した（404 を除く）
-    notes: 状態のフォルダを変えない。`stage` は `source`
+    condition: |-
+      project-index へつながらない、または行の参照・削除がエラーを返した（404 を除く）。
+      状態のフォルダを変えない。`stage` は `source`
 error_format: 『ワークスペースのクローズ』と同じ
 constraints:
   - item: 受ける Host
@@ -63,11 +71,16 @@ flows:
     summary: 配信元の行・状態のフォルダの記録・ID の一覧の行を削除する
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: クローズしたワークスペース。状態のフォルダに `session.json`・`launch.json`・`snapshot/`・`read_point.json` がある
+        description: クローズしたワークスペース
+        notes: 状態のフォルダに `session.json`・`launch.json`・`snapshot/`・`read_point.json` がある
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -190,10 +203,18 @@ flows:
       - 状態のフォルダの `workspaces/{ID}/` と `ids` の行が残っている
     test: test_error_when_source_failed
 refs:
-  - IF-531-5#
-  - IF-597-1#
-  - IF-540-2#
-  - API-531-1#
+  - to: IF-531-5
+    type: references
+    when: 『ワークスペースのクローズ』の入出力とフローを確認する場合
+  - to: IF-597-1
+    type: references
+    when: 『状態の取得』の入出力とフローを確認する場合
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の入出力とフローを確認する場合
+  - to: API-531-1
+    type: references
+    when: 『project-index の端末の設定の API と読み取り API』のエンドポイントと制約を確認する場合
 callers:
   - SC-601-1#
 test_file: tests/integration/server/test_delete_workspace.py

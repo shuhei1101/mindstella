@@ -35,7 +35,11 @@ catalogs:
     entries:
       - name: ${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service
         kind: ファイル
-        purpose: 常駐サーバーのユニット（`Type=exec`・`ExecStart`・`StandardOutput=truncate:`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`・`[X-MindStella]` の `PluginDir=`）。『常駐サーバーの起動の確認』が起動と再起動のたびに書く
+        purpose: 常駐サーバーのユニット
+        description: |-
+          `Type=exec`・`ExecStart`・`StandardOutput=truncate:`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・
+          `StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`・`[X-MindStella]` の `PluginDir=`。
+          『常駐サーバーの起動の確認』が起動と再起動のたびに書く
 lead: Linux のサービスの管理。利用者ごとの systemd --user で、ログインの間に常駐するプロセスを動かす。
 supplier: systemd プロジェクト
 dependency_scope: 必須
@@ -47,18 +51,27 @@ upstream: systemd/systemd
 verification:
   state: 済
   date: '2026-11-15'
-  detail: この端末（WSL2 の Ubuntu 24.04・systemd 255）で、dev-docs.service・rule-inject.service が systemd --user で常駐していることを `systemctl --user list-units` で確かめた
+  detail: |-
+    この端末（WSL2 の Ubuntu 24.04・systemd 255）で、
+    dev-docs.service・rule-inject.service が systemd --user で常駐していることを `systemctl --user list-units` で確かめた
 official_url: https://systemd.io/
 docs_url: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html
 limitations:
   - item: 出力先の truncate
-    content: '`truncate:` は、ユニットを起動するたびにファイルを空にしてから書く（systemd 248 以降）。`StandardError=inherit` は標準出力と同じファイルへ書く。systemd 255 の一時のユニットを 2 回起動し、2 回目の標準出力と標準エラーだけが残ることを確かめた（2026-12-22）'
+    content: |-
+      `truncate:` は、ユニットを起動するたびにファイルを空にしてから書く（systemd 248 以降）。`StandardError=inherit` は標準出力と同じファイルへ書く。
+      systemd 255 の一時のユニットを 2 回起動し、2 回目の標準出力と標準エラーだけが残ることを確かめた（2026-12-22）
   - item: 出力と終了コード
     content: ユニットとして起動したプロセスの出力と終了コードは、`systemctl --user start` を呼んだ側に返らない（`Type=simple`・`exec` は起動した時点で成功を返す）。ポートが使われているかは起動の前に判定する
   - item: 無い端末
     content: macOS と systemd を有効にしていない WSL では使えない。『常駐サーバーの起動の確認』は起動せず、systemd --user が要ることを示す（動作環境の外）
   - item: X- で始まるセクション
-    content: '`X-` で始まるセクションとキーは、systemd が無視し、アプリの値の記録に使用できる（`systemd.unit(5)`）。systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確かめた（2026-12-22）'
+    content: |-
+      `X-` で始まるセクションとキーは、systemd が無視し、アプリの値の記録に使用できる（`systemd.unit(5)`）。
+      systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確かめた（2026-12-22）
   - item: 起動の回数の制限
-    content: '`StartLimitIntervalSec` の間の起動は、自動の再起動だけでなく `start`・`restart` による手動の起動も数え、`StartLimitBurst` を超えると起動を拒む（`systemd.unit(5)`）。`reset-failed` は、このカウンターを 0 に戻す（`systemctl(1)`）'
+    content: |-
+      `StartLimitIntervalSec` の間の起動は、自動の再起動だけでなく `start`・`restart` による手動の起動も数え、
+      `StartLimitBurst` を超えると起動を拒む（`systemd.unit(5)`）。
+      `reset-failed` は、このカウンターを 0 に戻す（`systemctl(1)`）
 visibility: internal

@@ -122,7 +122,7 @@ executionEnvironments = [
     { root = "tests", extraPaths = ["plugins/mindstella/skills/mindmap/scripts", "tools"], reportPrivateUsage = false },
 ]
 
-# scripts の依存の向き（モジュール構成『エントリーポイント』の補足の「依存の向き」）。tools/lint_imports.py が scripts の各モジュールを一時フォルダのパッケージとして見せて検査する
+# scripts の依存の向き。新規のモジュールは root_packages と、契約のどれかのレイヤーに追加する。tools/lint_imports.py が scripts の各モジュールを一時フォルダのパッケージとして見せて検査する
 [tool.importlinter]
 root_packages = [
     "api",

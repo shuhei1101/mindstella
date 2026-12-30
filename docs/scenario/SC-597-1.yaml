@@ -1,19 +1,25 @@
 id: SC-597-1
 title: ワークスペースとMindStella のセッションの状態を取得する
-lead: 外部のアプリがワークスペースの状態を依頼すると、MindStella はワークスペースの管理から記録とクローズの状態を、セッションの管理から MindStella のセッションの状態を集めて返却する単一ユースケース。状態の取得・ワークスペースの一覧・MindStella のセッションの一覧は、何も書き換えない。
-issue: 522
+lead: 外部のアプリがワークスペースの状態を依頼すると、MindStella はワークスペースの管理から記録とクローズの状態を、セッションの管理から MindStella のセッションの状態を集めて返却する単一ユースケース
 test_file: tests/e2e/単一ユースケース/test_session_status.py
 primary_actor: 外部のアプリ（aituber など）
 stakeholders:
   - name: 外部のアプリ
-    interest: 停止の完了・活動の期限・再度開くかを、ワークスペースと MindStella のセッションの状態から判断できる。状態を取得しても、MindStella のセッションと記録が変わらない。利用者が画面で切り替えたアカウントを、ワークスペースごとに参照できる
+    interest: |-
+      停止の完了・活動の期限・再度開くかを、ワークスペースと MindStella のセッションの状態から判断できる。状態を取得しても、MindStella のセッションと記録が変わらない。
+      利用者が画面で切り替えたアカウントを、ワークスペースごとに参照できる
   - name: 利用者
     interest: 端末から、ワークスペースの一覧と、読んでいない AI の書き込み・取り込まれていないコメントの数を確認できる
-trigger: 外部のアプリが MindStella の API に、状態の取得（`GET /workspaces/{id}`）・ワークスペースの一覧（`GET /workspaces`）・MindStella のセッションの一覧（`GET /workspaces/{id}/sessions`）を依頼する
+trigger: |-
+  外部のアプリが MindStella の API に、
+  状態の取得（`GET /workspaces/{id}`）・ワークスペースの一覧（`GET /workspaces`）・MindStella のセッションの一覧（`GET /workspaces/{id}/sessions`）を依頼する
 preconditions:
   - 常駐サーバーが起動している
   - 外部のアプリがワークスペースを作っている（単一ユースケース『外部のアプリから起動する』）
-success_guarantee: 外部のアプリが、ワークスペースの状態・画面の URL・利用者が読んでいない AI の書き込みの数・MindStella のセッションが取り込んでいない利用者のコメントの数・最後の更新の日時・クローズ済みか・MindStella のセッションの状態・クローズ待ちか・追加の MCP とプラグインの記録があるか・MindStella のセッションに指定しているアカウントと使用中のアカウントを受け取っている。記録・配信元の行・状態のフォルダは、依頼の前と同じ。
+success_guarantee: |-
+  外部のアプリが、ワークスペースの状態・画面の URL・利用者が読んでいない AI の書き込みの数・MindStella のセッションが取り込んでいない利用者のコメントの数・最後の更新の日時・クローズ済みか・
+  MindStella のセッションの状態・クローズ待ちか・追加の MCP とプラグインの記録があるか・MindStella のセッションに指定しているアカウントと使用中のアカウントを受け取っている。
+  記録・配信元の行・状態のフォルダは、依頼の前と同じ。
 minimal_guarantee: ワークスペースの部分を集められないときは、その項目を分からないとして警告を添え、MindStella のセッションの部分は返却する。何も書き換えない。
 frequency: 外部のアプリが停止の完了・活動の期限・再度開くかを判断するたび
 priority: 高
@@ -28,9 +34,14 @@ scenarios:
       - name: Mock
         description: Claude Code のセッション（起動している。UserPromptSubmit のフックを呼び、Stop のフックを呼ばずに応答の途中のまま待つ）
       - name: 常駐サーバー
-        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し、そのグローバルの設定のファイルはテストごとの一時ファイル。落ちたことを見回る間隔（`MINDSTELLA_CRASH_WATCH_INTERVAL`）は、テストの間に見回らない長さ
+        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
+        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+      - name: 常駐サーバーの補足
+        description: そのグローバルの設定のファイルはテストごとの一時ファイル
+        notes: 落ちたことを見回る間隔（`MINDSTELLA_CRASH_WATCH_INTERVAL`）は、テストの間に見回らない長さ
       - name: ワークスペース
-        description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースで、MindStella のセッションが応答の途中。利用者が読んでいない AI の書き込みが 2 件、取り込んでいない利用者のコメントが 1 件ある
+        description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースで、MindStella のセッションが応答の途中
+        notes: 利用者が読んでいない AI の書き込みが 2 件、取り込んでいない利用者のコメントが 1 件ある
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -50,7 +61,9 @@ scenarios:
         API-->>APP: まとめた状態
       ```
     expected:
-      - 外部のアプリが、進行中・画面の URL・読んでいない AI の書き込み 2 件・取り込んでいないコメント 1 件・最後の更新の日時・MindStella のセッションの ID・起動中・応答の途中・クローズ待ちでない・クローズ済みでない・追加の MCP とプラグインの記録があるを受け取っている
+      - |-
+        外部のアプリが、進行中・画面の URL・読んでいない AI の書き込み 2 件・取り込んでいないコメント 1 件・最後の更新の日時・MindStella のセッションの ID・起動中・応答の途中・クローズ待ちでない・クローズ済みでない・
+        追加の MCP とプラグインの記録があるを受け取っている
       - 記録・配信元の行・状態のフォルダが、依頼の前と同じ
     test: test_normal
   - name: 正常シナリオ（API で止めた後）
@@ -60,7 +73,8 @@ scenarios:
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
-        description: MindStella のセッションを API で止めた後で、クローズしていない（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』の停止まで）
+        description: MindStella のセッションを API で止めた後で、クローズしていない
+        notes: 単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』の停止まで
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -79,8 +93,6 @@ scenarios:
     expected:
       - 外部のアプリが、ワークスペースが停止で、MindStella のセッションが停止済みでクローズ待ちであることを受け取っている
     test: test_normal_when_stopped_by_api
-    notes:
-      外部のアプリの判断: クローズか再オープンを選ぶ
   - name: 正常シナリオ（停止の途中）
     setup:
       - name: Mock
@@ -114,7 +126,8 @@ scenarios:
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
-        description: 停止の最後の書き込みを待つ上限を過ぎ、待っている書き込みがあると状態に記録された（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』の異常シナリオの結果）
+        description: 停止の最後の書き込みを待つ上限を過ぎ、待っている書き込みがあると状態に記録された
+        notes: 単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』の異常シナリオの結果
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -133,8 +146,6 @@ scenarios:
     expected:
       - 外部のアプリが、待っている書き込みがあることを受け取っている
     test: test_normal_when_write_pending
-    notes:
-      外部のアプリの判断: 強制の停止を選べる
   - name: 正常シナリオ（再起動の途中）
     setup:
       - name: Mock
@@ -216,9 +227,6 @@ scenarios:
       - 応答に、追加の MCP の定義とプラグインのフォルダが含まれていない
       - 状態のフォルダが、依頼の前と同じ
     test: test_normal_when_launch_options_missing
-    notes:
-      記録の有無: 中身は参照せず、記録があるかだけを返却する。指定が空の記録は「ある」とする
-      外部のアプリの判断: 設定の書き換えで再指定し、再起動を依頼する（単一ユースケース『ワークスペースの設定を書き換えて再起動する』）
   - name: 正常シナリオ（クローズしたワークスペース）
     setup:
       - name: Mock
@@ -226,7 +234,8 @@ scenarios:
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
-        description: '単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』でクローズした（配信元の行が `outside_read: false`）'
+        description: '単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』でクローズした'
+        notes: '配信元の行が `outside_read: false`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -246,12 +255,11 @@ scenarios:
       - 外部のアプリが、ワークスペースが完了でクローズ済みであることと、MindStella のセッションが停止済みであることを受け取っている
       - 外部のアプリが、未読の 2 つの数と最後の更新の日時を受け取っている
     test: test_normal_when_closed
-    notes:
-      記録: クローズしても記録は残るので、未読の数と最後の更新も返却する
   - name: 正常シナリオ（MindStella のセッションが落ちている）
     setup:
       - name: Mock
-        description: Claude Code のセッション（tmux のペインを閉じ、SessionEnd のフックを呼ばずに終わる）・Discord の Webhook（受けた要求を記録する HTTP のエンドポイント）
+        description: Claude Code のセッション（tmux のペインを閉じ、SessionEnd のフックを呼ばずに終わる）・Discord の Webhook
+        notes: 受けた要求を記録する HTTP のエンドポイント
       - name: 常駐サーバー
         description: 正常シナリオと同じ。Webhook の設定のファイルは Mock のエンドポイントを指す
       - name: ワークスペース
@@ -279,8 +287,6 @@ scenarios:
       - 状態のフォルダの MindStella のセッションの状態が、起動中のまま変わっていない
       - Mock の Webhook が要求を受けていない
     test: test_normal_when_session_crashed
-    notes:
-      記録と通知: 落ちたことの記録と『停止の通知』は、落ちたことの見回りと、作成・クローズ・再起動が行う
   - name: 正常シナリオ（MindStella のセッションの一覧）
     setup:
       - name: Mock
@@ -376,8 +382,6 @@ scenarios:
     expected:
       - 外部のアプリが、ワークスペースが無いエラーを受け取っている
     test: test_error_when_workspace_unknown
-    notes:
-      削除したワークスペース: 削除したワークスペースも同じエラーにする
   - name: 異常シナリオ（記録のフォルダが無い）
     setup:
       - name: Mock
@@ -431,16 +435,16 @@ scenarios:
     expected:
       - 外部のアプリが、画面の URL と MindStella のセッションの状態と、未読の数・最後の更新・クローズ済みかが分からないことの警告を受け取っている
     test: test_error_when_settings_unreadable
-    notes:
-      分かる項目: ID の一覧は状態のフォルダにあるので、ワークスペースであることは分かる。記録のフォルダの場所とクローズ済みかは配信元の行にあるので、読めない間は分からない
   - name: 正常シナリオ（アカウントを切り替えた後）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた `--account` のアカウントの `CLAUDE_CONFIG_DIR` で `--` の後のコマンドを実行する）・Claude Code のセッション（SessionStart のフックを呼んで待つ）
+        description: claude-balancer・Claude Code のセッション（SessionStart のフックを呼んで待つ）
+        notes: '`exec` で受けた `--account` のアカウントの `CLAUDE_CONFIG_DIR` で `--` の後のコマンドを実行する'
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
-        description: アカウント A で起動していた MindStella のセッションを、アカウント B に切り替えて再起動した（単一ユースケース『MindStella のセッションを再起動する』）
+        description: アカウント A で起動していた MindStella のセッションを、アカウント B に切り替えて再起動した
+        notes: 単一ユースケース『MindStella のセッションを再起動する』
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -460,26 +464,50 @@ scenarios:
       - 外部のアプリが、指定しているアカウントと使用中のアカウントがどちらもアカウント B の設定のフォルダの絶対パスであることを受け取っている
       - 記録・配信元の行・状態のフォルダが、依頼の前と同じ
     test: test_normal_when_account_switched
-    notes:
-      指定していないとき: アカウントを指定していない MindStella のセッションは、指定しているアカウントを無しとして、claude-balancer が貸した使用中のアカウントだけを返却する
 refs:
-  - SC-531-1#
-  - SC-531-2#
-  - SC-582-1#
-  - SC-604-1#
+  - to: SC-531-1
+    type: references
+    when: 『外部のアプリから起動する』のシナリオの流れを確認する場合
+  - to: SC-531-2
+    type: references
+    when: 『MindStella のセッションを止めてワークスペースをクローズにする』のシナリオの流れを確認する場合
+  - to: SC-582-1
+    type: references
+    when: 『MindStella のセッションを再起動する』のシナリオの流れを確認する場合
+  - to: SC-604-1
+    type: references
+    when: 『ワークスペースの設定を書き換えて再起動する』のシナリオの流れを確認する場合
 notes:
+  補足: |-
+    - 概要の補足: 状態の取得・ワークスペースの一覧・MindStella のセッションの一覧は、何も書き換えない
+    - 外部のアプリの判断（正常シナリオ（追加の MCP・プラグインの記録が無い））: 設定の書き換えで再指定し、再起動を依頼する（単一ユースケース『ワークスペースの設定を書き換えて再起動する』）
+    - 未読の数: 利用者が読んでいない AI の書き込みと、MindStella のセッションが取り込んでいない利用者のコメントの 2 つの数で返却する
+    - スコープ外: 画面への状態の表示は #586、再オープンと削除は #523 で扱う。無操作の上限での停止は利用者の判断で取りやめた（#521）
   ワークスペースの状態: |-
     | 状態 | 意味 |
     | --- | --- |
     | 進行中 | 話し合いを続けている。MindStella のセッションが無くても（落ちた）進行中 |
     | 停止 | API で MindStella のセッションの停止を依頼した後（クローズ待ち） |
     | 完了 | クローズした |
-  使い道: 停止の完了の確認（MindStella のセッションの一覧で確認する）、活動の期限の判断、再度開くかの判断、追加の MCP・プラグインの記録が無いことに気づいて設定の書き換えで再指定する判断に使用する
-  未読の数: 利用者が読んでいない AI の書き込みと、MindStella のセッションが取り込んでいない利用者のコメントの 2 つの数で返却する
-  クローズの判定: 'ワークスペースの管理は、状態のフォルダのワークスペースの ID の一覧でワークスペースかを判定し、グローバルの設定のファイルの配信元の行を直接参照して記録のフォルダの場所を取得し、`outside_read: false` ならクローズ済みとする。project-index は呼ばない'
-  落ちたセッションの判定: 状態に起動中とあっても、tmux のペインとプロセスの両方が合わなければ、落ちていると返却する。状態の取得と一覧は状態を書き換えず、『停止の通知』も呼ばない
-  インターフェース定義で決めること: 返却のキーの名前と、一覧でクローズしたワークスペースを含める指定のキー
-  E2E の範囲: MindStella のセッションのエージェントは Mock にする
-  スコープ外: '画面への状態の表示は #586、再オープンと削除は #523 で扱う。無操作の上限での停止は利用者の判断で取りやめた（#521）'
-  画面の URL: ホームの設定に画面の公開 URL の基底があれば、返却する画面の URL はその基底にワークスペースのプレビューのパス（`/w/{workspace}/`）を付けた URL にする（単一ユースケース『作業の完了を通知する』の通知の URL と同じ）。無ければ `127.0.0.1` の URL にする
+  補足（2）: |-
+    - 使い道: 停止の完了の確認（MindStella のセッションの一覧で確認する）、活動の期限の判断、再度開くかの判断、追加の MCP・プラグインの記録が無いことに気づいて設定の書き換えで再指定する判断に使用する
+    - インターフェース定義で決めること: 返却のキーの名前と、一覧でクローズしたワークスペースを含める指定のキー
+    - E2E の範囲: MindStella のセッションのエージェントは Mock にする
+    - 記録の有無: 中身は参照せず、記録があるかだけを返却する。指定が空の記録は「ある」とする
+    - 記録と通知: 落ちたことの記録と『停止の通知』は、落ちたことの見回りと、作成・クローズ・再起動が行う
+    - 指定していないとき: アカウントを指定していない MindStella のセッションは、指定しているアカウントを無しとして、claude-balancer が貸した使用中のアカウントだけを返却する
+  補足（3）: |-
+    - クローズの判定: ワークスペースの管理は、状態のフォルダのワークスペースの ID の一覧でワークスペースかを判定し、グローバルの設定のファイルの配信元の行を直接参照して記録のフォルダの場所を取得し、
+      `outside_read: false` ならクローズ済みとする。
+      project-index は呼ばない
+    - 外部のアプリの判断: クローズか再オープンを選ぶ
+    - 外部のアプリの判断（正常シナリオ（待っている書き込みがある））: 強制の停止を選べる
+    - 記録: クローズしても記録は残るので、未読の数と最後の更新も返却する
+    - 削除したワークスペース: 削除したワークスペースも同じエラーにする
+  補足（4）: |-
+    - 落ちたセッションの判定: 状態に起動中とあっても、tmux のペインとプロセスの両方が合わなければ、落ちていると返却する。状態の取得と一覧は状態を書き換えず、『停止の通知』も呼ばない
+    - 分かる項目: ID の一覧は状態のフォルダにあるので、ワークスペースであることは分かる。記録のフォルダの場所とクローズ済みかは配信元の行にあるので、読めない間は分からない
+    - 画面の URL: ホームの設定に画面の公開 URL の基底があれば、返却する画面の URL はその基底にワークスペースのプレビューのパス（`/w/{workspace}/`）
+      を付けた URL にする（単一ユースケース『作業の完了を通知する』の通知の URL と同じ）。
+      無ければ `127.0.0.1` の URL にする
 visibility: internal

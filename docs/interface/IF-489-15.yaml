@@ -2,15 +2,19 @@ id: IF-489-15
 title: "セッションの値の注入"
 entry:
   kind: trigger
-  value: Claude Code の `PreToolUse` のフック（mindstella のツールを呼ぶたび）が、プラグインの `hooks/hooks.json` から `python3 {プラグインのフォルダ}/skills/mindmap/scripts/inject_session.py` を呼ぶ
+  value: |-
+    Claude Code の `PreToolUse` のフック（mindstella のツールを呼ぶたび）が、
+    プラグインの `hooks/hooks.json` から `python3 {プラグインのフォルダ}/skills/mindmap/scripts/inject_session.py` を呼ぶ
 flows:
   - name: 正常系
     summary: tmux の中のセッションの値を `session` に入れた入力を返す
     setup:
       - name: Mock
-        description: 'Claude Code の代わりに、フックの入力の JSON（`cwd` はテストの一時フォルダ、`session_id` は `abc`、`tool_input` は `{"workspace": "talk"}`）を標準入力に渡してスクリプトを起動する'
+        description: 'Claude Code の代わりに。フックの入力の JSONを標準入力に渡してスクリプトを起動する'
+        notes: '`cwd` はテストの一時フォルダ、`session_id` は `abc`、`tool_input` は `{"workspace": "talk"}`'
       - name: 環境変数
-        description: '`TMUX` に `/tmp/tmux-1000/default,1234,0`、`TMUX_PANE` に `%3`、`CLAUDE_CONFIG_DIR` にテストの一時フォルダを渡す'
+        description: '`TMUX` に `/tmp/tmux-1000/default,1234,0`、`TMUX_PANE` に `%3`'
+        notes: '`CLAUDE_CONFIG_DIR` にテストの一時フォルダを渡す'
       - name: Claude Code のプロセス
         description: テストが名前を `claude` にしたプロセスを立て、その子としてスクリプトを起動する
         notes: 実行ファイルを `claude` という名前のリンクにして立てる
@@ -30,7 +34,9 @@ flows:
       - 標準出力の JSON の `hookSpecificOutput.hookEventName` が `PreToolUse`
       - '`hookSpecificOutput.updatedInput.workspace` が `talk` のまま'
       - '`updatedInput.session` の `cwd`・`tmux`・`tmux_pane`・`claude_config_dir` が、入力の `cwd` と渡した環境変数の値'
-      - '`updatedInput.session.claude_pid` が `claude` の名前のプロセスの PID で、`claude_started_at` がそのプロセスの `/proc/{PID}/stat` の 22 番目の欄 `starttime`'
+      - |-
+        `updatedInput.session.claude_pid` が `claude` の名前のプロセスの PID で、
+        `claude_started_at` がそのプロセスの `/proc/{PID}/stat` の 22 番目の欄 `starttime`
       - '`hookSpecificOutput.permissionDecision` が `allow` で、`hookSpecificOutput.permissionDecisionReason` が空でない'
     test: test_normal
   - name: 正常系（tmux の外）
@@ -85,7 +91,7 @@ flows:
     expected:
       - 終了コードが 0 で、標準出力に何も書かない
     test: test_normal_when_input_invalid
-lead: mindstella のツールを呼ぶたびに、呼んだセッションの作業フォルダ・tmux のペイン・設定のフォルダ・Claude Code のプロセス・Claude Code の `session_id` を、ツールの引数 `session` に入れる。
+lead: mindstella のツールを呼ぶたびに、呼んだセッションを特定する値を、ツールの引数 `session` に入れる。
 idempotent: true
 side_effects: なし（何も書き込まない）
 request:
@@ -132,36 +138,54 @@ response:
     description: '`tool_input` のコピーに、`session`（『MCP サーバーの起動』の `session` のキー）を上書きで入れたもの'
   - name: hookSpecificOutput.permissionDecision
     type: '"allow"'
-    description: 書き換えた入力での呼び出しを許可する。auto モードで、書き換えた呼び出しを拒否させない。plan モード以外では権限の確認を省き、mindstella のツール（`remove`・`close_workspace`・`server_stop` を含む）を確認なしで呼べる（設定の deny・ask のルールは評価される）
+    description: 書き換えた入力での呼び出しを許可する。auto モードで、書き換えた呼び出しを拒否させない
+    constraints: plan モード以外では権限の確認を省き、mindstella のツール（`remove`・`close_workspace`・`server_stop` を含む）を確認なしで呼べる（設定の deny・ask のルールは評価される）
   - name: hookSpecificOutput.permissionDecisionReason
     type: str
     description: 許可の理由。`mindstella のツールの呼び出しにセッションの値を入れた` に固定する
 exceptions:
   - name: なし（正常終了）
-    condition: 入力を書き換えたか、読めない入力で何もしなかった
-    notes: 終了コード 0。入力を書き換えたときは `permissionDecision` を `allow` で出し、入力を書き換えなかったときは出さない
+    condition: |-
+      入力を書き換えたか、読めない入力で何もしなかった。
+      終了コード 0。入力を書き換えたときは `permissionDecision` を `allow` で出し、入力を書き換えなかったときは出さない
 constraints:
+  - item: 操作の概要
+    constraint: |-
+      mindstella のツールを呼ぶたびに、呼んだセッションの作業フォルダ・tmux のペイン・設定のフォルダ・Claude Code のプロセス・Claude Code の `session_id` を、
+      ツールの引数 `session` に入れる
   - item: 契機
     constraint: プラグインの `hooks/hooks.json` の `PreToolUse`。`matcher` は `mcp__plugin_mindstella_mindstella__.*`
   - item: 起動するコマンド
     constraint: '`python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/inject_session.py"`。システムの `python3` で動き、標準ライブラリだけを使う'
   - item: Claude Code のプロセスの探し方
-    constraint: フックのプロセスの親から `ps -o ppid=,comm= -p {PID}` でたどり、最初に `comm` が `claude` のプロセスを Claude Code とする。PID 1 まで見つからなければ `claude_pid`・`claude_started_at` を入れない
-    notes: Claude Code 2.1 は、フックを `bash` を挟んで起動する。間に別のコマンド（`claude-balancer` など）が挟まっても、名前が `claude` のプロセスで止まる（2026-11-02 に確かめた）
+    constraint: |-
+      フックのプロセスの親から `ps -o ppid=,comm= -p {PID}` でたどり、最初に `comm` が `claude` のプロセスを Claude Code とする。
+      PID 1 まで見つからなければ `claude_pid`・`claude_started_at` を入れない。
+      Claude Code 2.1 は、フックを `bash` を挟んで起動する。間に別のコマンド（`claude-balancer` など）が挟まっても、名前が `claude` のプロセスで止まる（2026-11-02 に確かめた）
   - item: 起動時刻
-    constraint: '`claude_started_at` は、`/proc/{PID}/stat` があればその 22 番目の欄 `starttime`（OS の起動からの clock ticks）、`/proc` が無い OS（macOS）は空白を 1 つにつめた `ps -o lstart= -p {PID}` の文字列。常駐サーバーも同じ求め方で比べる'
-    notes: '`ps -o lstart=` は OS の起動時刻（`/proc/stat` の `btime`）に `starttime` を追加した時刻で、時計の補正で `btime` が動くと同じプロセスでも値が変わる（WSL2 で、約 14 秒ごとに 1 秒ずれるのを確かめた）'
+    constraint: |-
+      `claude_started_at` は、`/proc/{PID}/stat` があればその 22 番目の欄 `starttime`（OS の起動からの clock ticks）、
+      `/proc` が無い OS（macOS）は空白を 1 つにつめた `ps -o lstart= -p {PID}` の文字列。
+      常駐サーバーも同じ求め方で比べる。
+      `ps -o lstart=` は OS の起動時刻（`/proc/stat` の `btime`）に `starttime` を追加した時刻で、
+      時計の補正で `btime` が動くと同じプロセスでも値が変わる（WSL2 で、約 14 秒ごとに 1 秒ずれるのを確かめた）
   - item: tmux の外
     constraint: '`TMUX` か `TMUX_PANE` が空なら、`tmux`・`tmux_pane`・`claude_pid`・`claude_started_at` を入れない'
   - item: 上限
-    constraint: '`ps` をたどるのは 32 階層まで'
-    notes: Claude Code の下のフックのプロセスの深さは数段で、たどり続けて止まらないことを防ぐ上限
+    constraint: |-
+      `ps` をたどるのは 32 階層まで。
+      Claude Code の下のフックのプロセスの深さは数段で、たどり続けて止まらないことを防ぐ上限
   - item: 許可の判断
-    constraint: '`allow` を出すのは、`matcher` に該当する mindstella の MCP のツールの呼び出しだけ'
-    notes: 設定の deny・ask のルールは、フックの返却に関係なく評価される
+    constraint: |-
+      `allow` を出すのは、`matcher` に該当する mindstella の MCP のツールの呼び出しだけ。
+      設定の deny・ask のルールは、フックの返却に関係なく評価される
 refs:
-  - IF-489-1#
-  - LIB-489-4#
+  - to: IF-489-1
+    type: references
+    when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+  - to: LIB-489-4
+    type: references
+    when: claude-code の使用方法と制約を確認する場合
 callers:
   - SC-489-3#
 test_file: tests/integration/server/test_inject_session.py

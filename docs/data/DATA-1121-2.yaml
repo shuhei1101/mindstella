@@ -1,0 +1,40 @@
+id: DATA-1121-2
+title: 共通のキー
+lead: 種類ごとの YAML の項目が共通で持つキー（各種類のスキーマが `$ref` で指す）
+visibility: internal
+datastore: 'JSON。`plugins/mindstella/skills/mindmap/schemas/common.schema.json`。読み込み方: 全件'
+fields:
+  - key: id
+    title: ID
+    type: string
+    required: true
+    description: 種類の頭の文字 + `-` + 連番
+    unique: 全体
+    example: D-12
+  - key: title
+    title: タイトル
+    type: string
+    required: true
+    description: タイトル
+  - key: tags
+    title: タグ
+    type: array
+    description: 話題のタグ。要素は `{name, main?}`（`name` はどの文字列でも持てる。タグの語彙は持たない）
+    example: '[{name: topic:タグ, main: true}, {name: topic:検索}]'
+  - key: related
+    title: 関連
+    type: array
+    description: 項目の参照
+    example: '[{to: D-1, type: depends_on}, {to: R-2, type: see_also}]'
+  - key: links
+    title: リンク
+    type: array
+    description: 要素は `title`・`url`
+notes:
+  補足: 種類ごとの YAML はどれも `items:` の配列を持ち、1 要素 = 1 項目。この表のキーは全ての種類の項目が持つ。作成日時・更新日時・編集した人・連番・変更履歴は項目に持たず、`history.yaml` に持つ。
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `id` | 頭の文字で種類が決まる（D 検討事項 / T タスク / R 調査 / A 資料 / G 用語集 / N メモ / L 会話ログ）。連番はその種類の最大 + 1 で、削除した番号を使い回さない。自動で入る値: 採番 |
+    | `tags` | その項目の主題のタグだけが `main: true` を持ち、主題でないタグは `main` を持たない。比べるときは `name` を NFKC と小文字でそろえ、そろえて同じ名前のタグを 2 件持たない。文字列の要素は v0.12.0 より前の形式（『記録の形式の移行』が移し替える） |
+    | `related` | 要素は `to`（指す項目の ID）・`type`（`depends_on` 前提 / `parent` 派生元 / `for` 進める検討事項 / `see_also` 向きを持たない関連）。`depends_on`・`parent` は同じ種類の項目、`for` はタスクから検討事項を指す。project-index の `trace_related` が種類つきでたどり、`delete_docs` が指されている項目の削除を断る。同じ `to`・`type` の組は 1 件だけ持つ。記録の種類ごとに使用できる `type` は、`see_also` と `kinds.json` のその種類の `relations` に挙げた種類だけで、それ以外の `type` は点検と project-index の `write_docs` の書き込みの前の検査が違反にする（資料の `parent` など） |

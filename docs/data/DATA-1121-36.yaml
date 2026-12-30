@@ -1,0 +1,28 @@
+id: DATA-1121-36
+title: 今回の差分の始まり
+lead: 利用者の書き込み（コメントをまとめて送信）を受け付けた時点。書き込みの受け付けだけが書き換え、記録の取得が参照する
+visibility: internal
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/turn_point.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: turn_seq
+    title: 今回の差分の始まり
+    type: int
+    required: true
+    description: 利用者の書き込みを受け付けたときのワークスペースの `changes.yaml` の `last_seq`
+    example: '12'
+  - key: at
+    title: 書き込みを受け付けた日時
+    type: string
+    required: true
+    description: UTC の ISO 8601。変更履歴の「今回の差分」の説明の日時にする
+    example: '2026-11-28T05:50:00+00:00'
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `turn_seq` | まだまとめていない変更があれば先に 1 つのまとまりにしてから記録する。ファイルが無ければまだ書き込みが無いものとして 0（最初のまとまりから全て）として扱う |

@@ -48,6 +48,7 @@ DEFAULT_SEC = {
     "preview.hook": 30.0,
     "preview.library": 30.0,
     "preview.file_check": 60.0,
+    # 30 件・約 1.6 万文字のスレッドで、リンクを押してから書き込みが描かれるまでの実測は最大 215 ミリ秒（CPU を 6 分の 1 に制限した場合は 1,966 ミリ秒）
     "preview.post_reveal": 10.0,
     "preview.recording": 10.0,
     # mdmark の CLI による点検・確認・取得と、バージョンの問い合わせの結果
@@ -185,7 +186,7 @@ def configure(limits: Mapping[str, float]) -> None:
 
 
 def sec(name: str) -> float:
-    """名前の待ちの上限の、このプロセスで使用する秒数を返却する。"""
+    """名前の待ちの上限の、このプロセスで使用する秒数を返却する。引数の既定値には使用しない（定義の時点の値で固定される）。"""
     return _current[name]
 
 

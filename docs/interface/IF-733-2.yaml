@@ -35,7 +35,7 @@ request:
     default: なし（『MindStella のセッションの再起動』の「会話の引き継ぎ」の判定）
     location: body
     description: 『MindStella のセッションの再起動』の `resume` と同じ
-    notes: 画面のアカウントの切り替えは、既定で `false` を送信する
+    constraints: 画面のアカウントの切り替えは、既定で `false` を送信する
 response:
   - name: status
     type: Literal['restarting']
@@ -51,11 +51,13 @@ status_codes:
   - code: '404'
     condition: '`workspace` を配信していないか、MindStella のセッションを一度も作っていない'
   - code: '409'
-    condition: ワークスペースがクローズ済みか、既に停止の途中・再起動の途中
-    notes: '`stage` は `closed`・`stopping`・`restarting` のどれか'
+    condition: |-
+      ワークスペースがクローズ済みか、既に停止の途中・再起動の途中。
+      `stage` は `closed`・`stopping`・`restarting` のどれか
   - code: '422'
-    condition: 『MindStella のセッションの再起動』の 422 と同じ（本文の型が誤りか、`account` のフォルダが無い）
-    notes: '`stage` は `request` か `account`。画面は `account` のとき入力欄の近くに警告を出す'
+    condition: |-
+      『MindStella のセッションの再起動』の 422 と同じ（本文の型が誤りか、`account` のフォルダが無い）。
+      `stage` は `request` か `account`。画面は `account` のとき入力欄の近くに警告を出す
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -63,7 +65,9 @@ constraints:
   - item: 送信元の確認
     constraint: 『プレビューの配信』の制約「送信元の確認」と同じ（`Origin` があれば要求の `Host` と同じオリジンでなければ 403）
   - item: 再起動の依頼
-    constraint: ワークスペースの最後の MindStella のセッションに、『MindStella のセッションの再起動』を契機 `api` で、`force` を偽にし、要求の `account`・`resume` をそのまま指定して呼ぶ。状態・失敗の扱いはそのインターフェース定義に従う
+    constraint: |-
+      ワークスペースの最後の MindStella のセッションに、『MindStella のセッションの再起動』を契機 `api` で、`force` を偽にし、要求の `account`・`resume` をそのまま指定して呼ぶ。
+      状態・失敗の扱いはそのインターフェース定義に従う
 flows:
   - name: 正常系
     summary: 失敗して落ちた MindStella のセッションの再起動を受け付ける
@@ -71,7 +75,8 @@ flows:
       - name: Mock
         description: 『MindStella のセッションの再起動』の正常系（落ちた後にコメントが届く）と同じ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: '`session.json` が `crashed` で `last_error` を持つ'
     flow: |-
@@ -177,9 +182,15 @@ flows:
       - '`session.json` の `status` が `running` のまま'
     test: test_error_when_account_missing
 refs:
-  - IF-582-1#
-  - IF-733-1#
-  - IF-489-18#
+  - to: IF-582-1
+    type: references
+    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+  - to: IF-733-1
+    type: references
+    when: 『画面の MindStella のセッションの状態』の入出力とフローを確認する場合
+  - to: IF-489-18
+    type: references
+    when: 『プレビューの配信』の入出力とフローを確認する場合
 callers:
   - SC-582-1#
 test_file: tests/integration/server/test_preview_session_restart.py

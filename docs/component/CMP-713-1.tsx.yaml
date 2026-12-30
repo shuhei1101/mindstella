@@ -8,8 +8,10 @@ args:
   - name: side
     type: enum
     required: true
-    choices: left・right
-    description: 区切りを配置するパネルの端。`left` はポインターを左へ動かすと広がり、`right` は右へ動かすと広がる。矢印キーも同じ向き（`left` は←で広げ、`right` は→で広げる）
+    choices: |-
+      left・right。
+      矢印キーも同じ向き（`left` は←で広げ、`right` は→で広げる）
+    description: 区切りを配置するパネルの端。`left` はポインターを左へ動かすと広がり、`right` は右へ動かすと広がる
   - name: width
     type: integer
     required: true
@@ -22,7 +24,7 @@ args:
   - name: max
     type: integer
     required: true
-    description: 幅の上限（px）。使用する側がモジュール構成『パネルの幅』の上限（詳細パネル・左のパネルは表示の幅の 9/10 以上）を指定する
+    description: 幅の上限（px）。使用する側が、パネルごとの上限（表示の幅の 9/10 以上）を指定する
   - name: step
     type: integer
     required: false
@@ -110,7 +112,9 @@ states:
 accessibility:
   keyboard: 左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする
   rules:
-    - '`role="separator"`・`aria-orientation="vertical"`・`aria-label`（`label`）・`aria-valuenow`（`width`）・`aria-valuemin`（`min`）・`aria-valuemax`（`max`）を持ち、`tabIndex=0` でフォーカスを受ける'
+    - |-
+      `role="separator"`・`aria-orientation="vertical"`・`aria-label`（`label`）・`aria-valuenow`（`width`）・`aria-valuemin`（`min`）・
+      `aria-valuemax`（`max`）を持ち、`tabIndex=0` でフォーカスを受ける
     - フォーカス中は左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする（ページの横スクロールは止める）
     - 帯の幅は 24px、指の端末では帯の幅を 44px にしてパネルの端の線を帯の中央に挟み、マウスの端末では隣の本文のスクロールバーに重ねない
     - ドラッグ中は線を強調の色にし、離すと戻す
@@ -124,5 +128,9 @@ refs:
     type: references
     when: 『コメントの一覧』の仕様を確かめるとき
 notes:
-  ドラッグの作り: ポインターを押したときに `setPointerCapture` でつかみ、動いた分を押したときの幅から計算する。ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめ、`pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて `onCommit` を 1 回出す。上限・下限の値と保存は使用する側が持ち、部品は収めた幅を通知するだけにする
+  ドラッグの作り: |-
+    ポインターを押したときに `setPointerCapture` でつかみ、動いた分を押したときの幅から計算する。
+    ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめ、
+    `pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて `onCommit` を 1 回出す。
+    上限・下限の値と保存は使用する側が持ち、部品は収めた幅を通知するだけにする
 visibility: internal

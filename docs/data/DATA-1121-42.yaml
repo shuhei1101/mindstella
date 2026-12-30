@@ -1,0 +1,104 @@
+id: DATA-1121-42
+title: 取り込んでいない送信の入力の状況
+lead: 取り込んでいない送信の通知を MindStella のセッションへ入力した結果と、動かせないことの通知・表示の記録。見回りが、入力をやり直すかと、通知を重ねて送信しないかの判定に使用する
+visibility: internal
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/input-watch.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: session
+    title: MindStella のセッションの ID
+    type: string
+    required: true
+    description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+    example: S-3f2a9c1e8b7d
+  - key: last_input
+    title: 最後の入力
+    type: object
+    description: 最後に通知を入力しようとした結果。まだ入力していない場合は `null`
+  - key: last_input.claude_session_id
+    title: 入力した会話
+    type: string
+    description: 入力した時点の Claude Code の `session_id`
+  - key: last_input.sends
+    title: 入力した時点の取り込んでいない送信
+    type: array
+    required: true
+    description: 今の取り込んでいない送信に、この並びに無いものがあれば、新しい送信が届いたと判定する
+    example: '[{"type": "comment", "comment": {"id": "TH-1-1"}}, {"type": "choice", "choice": {"decision": "D-3", "at": "2026-12-27T04:23:00+00:00"}}]'
+  - key: last_input.sends[].type
+    title: 送信の種類
+    type: enum
+    required: true
+    description: 種類ごとの値は、種類の名前のキーに入れる。'comment'（コメント） / 'choice'（案の選択）
+  - key: last_input.sends[].comment.id
+    title: 書き込みの ID
+    type: string
+    description: '`type` が `comment` の場合に持つ。スレッドの書き込みの ID'
+  - key: last_input.sends[].choice.decision
+    title: 検討事項の ID
+    type: string
+    description: '`type` が `choice` の場合に持つ。利用者が案を選んだ検討事項の ID'
+  - key: last_input.sends[].choice.at
+    title: 案を送信した日時
+    type: string
+    description: '`type` が `choice` の場合に持つ。検討事項の `user_choice.at` のコピー。同じ検討事項の案を選び直した送信を見分ける'
+  - key: last_input.delivered
+    title: 通知が届いたか
+    type: bool
+    required: true
+    description: 入力した通知が会話の記録に入ったか、確定した後に UserPromptSubmit が届いたか
+  - key: last_input.newlines
+    title: 入力した通知の改行の数
+    type: int
+    required: true
+    description: 最後に貼った通知の文字列の改行の数
+    example: '4'
+  - key: last_input.prompt_id
+    title: 通知を処理した応答の ID
+    type: string
+    description: 会話の記録から求めた、通知を処理した Claude Code の応答の `promptId`
+  - key: last_interrupt
+    title: 最後の割り込み
+    type: object
+    description: 最後に利用者が割り込みで止めた応答。新規の送信が届いたら `null` に戻す
+  - key: last_interrupt.prompt_id
+    title: 割り込みで止めた応答の ID
+    type: string
+    required: true
+    description: Interrupt のフックの `prompt_id`
+  - key: notifications
+    title: 動かせないことの通知・表示
+    type: array
+    required: true
+    description: 送信済みの通知と、プレビューの表示。理由ごとに 1 件まで
+    example: '[{"reason": "dialog"}]'
+  - key: notifications[].reason
+    title: 動かせない理由
+    type: enum
+    required: true
+    description: 通知か表示をした理由
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: 取り込んでいない送信が無くなった時点で削除する
+notes:
+  補足: |-
+    取り込んでいない送信そのものは、ワークスペースの記録から判定するため持たない
+    session.json に含めない理由: `session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる
+    経過時間を持たない理由: 端末の時計は巻き戻ることがあるため、経過時間は常駐サーバーの中で測定する。常駐サーバーが再起動した場合は、測定し直す
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `last_input` | `null` を許す |
+    | `last_input.claude_session_id` | `session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input` のほかの値・`last_interrupt`・`notifications` は維持する。`null` を許す |
+    | `last_input.delivered` | バックグラウンドタスクの完了と予約の実行による UserPromptSubmit は数えない。偽の間は、上限なしで入力をやり直す。真の間は、取り込まれていなくてもやり直さない。ただし、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ場合（通知の応答を利用者が割り込みで止めた）は、この値より先に判定し、やり直さない |
+    | `last_input.newlines` | 入力欄に省略されて残った通知（`[Pasted text #{番号} +{行数} lines]`）を、利用者の書きかけの文と見分ける |
+    | `last_input.prompt_id` | 応答が始まっていない（待ち行列にある）か、求められない場合は `null`。`null` を許す |
+    | `last_interrupt` | `null` を許す |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `last_interrupt.prompt_id` | `last_input.prompt_id` と同じなら、通知の応答を利用者が止めたとし、新規の送信が届くまで、入力のやり直しと通知をしない。違う場合は、別の応答を止めたものとする |
+    | `notifications` | `unidentified` は Discord へ送信せず、常駐サーバーのログへの記録とプレビューの表示のみを行う。`reply_missing`・`response_failed` は新しい送信が届いたら、`unidentified` は新しい送信が届くか応答が始まったら、ほかの理由はその状態が解消したら取り除く。前のバージョンが記録した `not_taken` は、読み込む際に無視する |
+    | `notifications[].reason` | 値: 'draft'（入力欄に書きかけの文がある） / 'dialog'（入力できない画面が開いている） / 'input_failed'（端末へ入力できない） / 'reply_missing'（コメントを取り込まずに応答を終えた） / 'response_failed'（API のエラーで応答が止まった） / 'unidentified'（止まった理由を特定できない） |

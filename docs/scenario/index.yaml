@@ -3,9 +3,9 @@ items:
   - page: SC-489-9.yaml
     summary: "マーケットプレイスを登録してプラグイン mindstella をインストールする"
   - page: SC-489-41.yaml
-    summary: "依存を確かめ、常駐サーバーが落ちていれば起動して、MindStella の API でワークスペースと MindStella のセッションを作り、そのペインへつなぐ"
+    summary: "起動のコマンドで、ワークスペースと MindStella のセッションを作り、そのペインへつなぐ"
   - page: SC-489-20.yaml
-    summary: "Claude Code を立ち上げたときに落ちていた常駐サーバーを systemd --user で起動し、古いコードで動いていれば再起動を案内し、状態を確かめ、止める"
+    summary: "落ちていた常駐サーバーを起動し、古いコードなら再起動を案内し、状態を確かめ、止める"
   - page: SC-489-14.yaml
     summary: "許可するフォルダの下に、新しいワークスペースの記録を既定の設定で作る"
   - page: SC-531-1.yaml

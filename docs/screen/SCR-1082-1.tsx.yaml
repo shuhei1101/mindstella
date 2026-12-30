@@ -20,7 +20,7 @@ elements:
     visible_when: 常時
   - name: 画面の見出し
     kind: heading
-    position: 外枠（モジュール構成『preview-shell』）の `main` の先頭
+    position: 外枠（`preview-shell.tsx`）の `main` の先頭
     description: 画面の名前の見出し（h1）。画面設計『外部』の画面の見出しと同じく、読み上げにのみ出す
     io: output
     label: CLAUDE.md
@@ -44,7 +44,10 @@ elements:
   - name: ファイルの行
     kind: list
     position: 画面の領域 > 適用範囲の見出しの下
-    description: ファイル 1 件を 1 行のボタンで並べる。押すと画面設計『CLAUDE.md のペイン』でそのファイルを開き、履歴に積む。別のファイルを開いている場合は中身を替える。取り込むファイルは、取り込み元のすぐ下に、深さに応じて字下げして並べる。開いているファイルの行は、マーカーの色の薄い面と枠で示し、`aria-current` を付ける。押せる高さは 44px 以上
+    description: ファイル 1 件を 1 行のボタンで並べる。押すと画面設計『CLAUDE.md のペイン』でそのファイルを開き、履歴に積む
+    action: |-
+      別のファイルを開いている場合は中身を替える。取り込むファイルは、取り込み元のすぐ下に、深さに応じて字下げして並べる。開いているファイルの行は、マーカーの色の薄い面と枠で示し、`aria-current` を付ける。
+      押せる高さは 44px 以上
     retained_state:
       - what: 開いているファイル
         store: url_query

@@ -10,8 +10,10 @@ flows:
       - name: Mock
         description: なし（実際の Python で起動する）
       - name: 仮想環境
-        description: テストごとの一時フォルダに `python -m venv` で作り、PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れた仮想環境。`--venv` で渡す
-        notes: ライブラリはテストを動かす Python に入っているものを `--system-site-packages` で見せてもよい（通信しないため）
+        description: テストごとの一時フォルダに `python -m venv` で作り
+        notes: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れた仮想環境。`--venv` で渡す
+      - name: 仮想環境の補足
+        description: ライブラリはテストを動かす Python に入っているものを `--system-site-packages` で見せてもよい（通信しないため）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -60,7 +62,9 @@ flows:
         description: なし（実際の Python で起動する）
       - name: 仮想環境
         description: 下限より古い Python（3.8〜3.11）で作った仮想環境。`--venv` で渡す
-        notes: 手元に古い Python が無ければ skip し、下限の判定は単体テスト（仮想環境の問い合わせを差し替える）で、構文は `ast.parse(..., feature_version=(3, 8))` で確かめる
+        notes: 手元に古い Python が無ければ skip し、下限の判定は単体テスト（仮想環境の問い合わせを差し替える）で
+      - name: 仮想環境の補足
+        description: 構文は `ast.parse(..., feature_version=(3, 8))` で確かめる
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -85,7 +89,8 @@ flows:
       - name: Mock
         description: なし（実際の Python で起動する）
       - name: 仮想環境
-        description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れていない仮想環境（テストごとの一時フォルダに `python -m venv` で作る）。`--venv` で渡す
+        description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れていない仮想環境
+        notes: テストごとの一時フォルダに `python -m venv` で作る。`--venv` で渡す
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -101,7 +106,9 @@ flows:
     expected:
       - 終了コードが 1
       - '`packages` の PyYAML・jsonschema・mcp・sse-starlette・Jinja2 が `installed: null`・`ok: false`'
-      - '`install` がその仮想環境の Python で `-m pip install` し、`PyYAML>=5.1`・`jsonschema>=4.18.0`・`mcp>=2.3.0`・`sse-starlette>=3.2.0`・`Jinja2>=3.1` を含む（`-m venv` を含まない）'
+      - |-
+        `install` がその仮想環境の Python で `-m pip install` し、
+        `PyYAML>=5.1`・`jsonschema>=4.18.0`・`mcp>=2.3.0`・`sse-starlette>=3.2.0`・`Jinja2>=3.1` を含む（`-m venv` を含まない）
     test: test_error_when_dependency_missing
   - name: 異常系（仮想環境を作る Python が古い・VenvNotFoundError）
     summary: 仮想環境が無く、check_env.py を動かす Python も下限より古ければ、流しても解消しないコマンドを返さない
@@ -128,7 +135,7 @@ flows:
       - '`venv_ok`・`base_python_ok` が偽で、`base_python_version` に起動した Python のバージョンがある'
       - '`install` が `null`'
     test: test_error_when_base_python_too_old
-lead: スキル専用の仮想環境（既定は `~/.mindmap/venv`）に、下限以上の Python・PyYAML・jsonschema・mcp・sse-starlette・Jinja2 がそろっているかを確かめ、MCP サーバーを動かす Python と、足りないときにそろえる 1 行のコマンドを返す。
+lead: スキル専用の仮想環境に必要な Python と依存がそろっているかを確かめ、MCP サーバーを動かす Python と、そろえるコマンドを返す。
 idempotent: true
 side_effects: なし（何も書き込まない）
 request:
@@ -138,7 +145,7 @@ request:
     default: '`~/.mindmap/venv`（Windows は `%USERPROFILE%\\.mindmap\\venv`）'
     location: argument
     description: 確かめる仮想環境のフォルダ。起動スクリプトは環境変数 `MINDSTELLA_VENV` があればその値を、無ければ渡さずに既定を使う
-    notes: テストで一時フォルダの仮想環境を指すために使う
+    constraints: テストで一時フォルダの仮想環境を指すために使う
 response:
   - name: venv
     type: str
@@ -172,9 +179,12 @@ response:
     description: 下限以上が入っているか
   - name: install
     type: str | None
-    description: 仮想環境とライブラリをそろえる 1 行のコマンド。全てそろっていれば `null`。仮想環境を作る・再作成する必要があり、仮想環境を作る Python が下限より古いときも `null`
+    description: 仮想環境とライブラリをそろえる 1 行のコマンド。全てそろっていれば `null`
+    constraints: |-
+      仮想環境を作る・再作成する必要があり、仮想環境を作る Python が下限より古いときも `null`
+      仮想環境が無いときは「作る + 入れる」、あるときは「入れる」だけ、Python が古いときは `--clear` で再作成して入れる。
+      仮想環境を作る Python は `check_env.py` を動かしている Python（`sys.executable`）
     example: '"/usr/bin/python3" -m venv "/home/user/.mindmap/venv" && "/home/user/.mindmap/venv/bin/python" -m pip install "PyYAML>=5.1" "jsonschema>=4.18.0" "mcp>=2.3.0" "sse-starlette>=3.2.0" "Jinja2>=3.1"'
-    notes: 仮想環境が無いときは「作る + 入れる」、あるときは「入れる」だけ、Python が古いときは `--clear` で再作成して入れる。仮想環境を作る Python は `check_env.py` を動かしている Python（`sys.executable`）
   - name: base_python
     type: str
     description: 仮想環境を作る Python（`check_env.py` を動かしている Python）のパス
@@ -184,25 +194,37 @@ response:
     example: 3.9.6
   - name: base_python_ok
     type: bool
-    description: 仮想環境を作る Python のバージョンが下限（非機能要件の「Python のバージョン」）以上か。偽のとき、仮想環境を作る・再作成する `install` は `null`
+    description: 仮想環境を作る Python のバージョンが下限（非機能要件の「Python のバージョン」）以上か
+    constraints: 偽のとき、仮想環境を作る・再作成する `install` は `null`
 exceptions:
   - name: なし（正常終了）
-    condition: 仮想環境があり、その Python と全てのライブラリが下限以上
-    notes: 終了コード 0
+    condition: |-
+      仮想環境があり、その Python と全てのライブラリが下限以上。
+      終了コード 0
   - name: VenvNotFoundError
-    condition: 仮想環境の Python が無い
-    notes: 終了コード 1。標準出力には正常終了と同じ構造の JSON（`install` は作る + 入れる。仮想環境を作る Python が古ければ `null`）
+    condition: |-
+      仮想環境の Python が無い。
+      終了コード 1。標準出力には正常終了と同じ構造の JSON（`install` は作る + 入れる。仮想環境を作る Python が古ければ `null`）
   - name: PythonVersionError
-    condition: 仮想環境の Python のバージョンが下限より古い
-    notes: 終了コード 1。標準出力には同じ構造の JSON（`install` は再作成して入れる。仮想環境を作る Python も古ければ `null`）
+    condition: |-
+      仮想環境の Python のバージョンが下限より古い。
+      終了コード 1。標準出力には同じ構造の JSON（`install` は再作成して入れる。仮想環境を作る Python も古ければ `null`）
   - name: DependencyMissingError
-    condition: 仮想環境の Python は下限以上で、どれかのライブラリが無いか下限より古い
-    notes: 終了コード 1。標準出力には同じ構造の JSON（`install` は入れる）
+    condition: |-
+      仮想環境の Python は下限以上で、どれかのライブラリが無いか下限より古い。
+      終了コード 1。標準出力には同じ構造の JSON（`install` は入れる）
 constraints:
+  - item: 操作の概要
+    constraint: |-
+      スキル専用の仮想環境（既定は `~/.mindmap/venv`）に、下限以上の Python・PyYAML・jsonschema・mcp・sse-starlette・Jinja2 がそろっているかを確かめ、
+      MCP サーバーを動かす Python と、足りないときにそろえる 1 行のコマンドを返す
   - item: 起動する Python
     constraint: '`check_env.py` はシステムの `python3`（仮想環境の外）で起動する。MCP サーバーは、このスクリプトが返す `python_path` で起動する（『起動のコマンド』）'
   - item: 読み込みの順と記載方法
-    constraint: '`check_env.py` は PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を import せず、Python 3.8 でも読める構文だけで書く（`type` 文・`match` 文・`X | Y` の型注釈を実行時に評価する書き方を使わない）。3.12 の書き方はサーバーのモジュールに閉じる'
+    constraint: |-
+      `check_env.py` は PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を import せず、
+      Python 3.8 でも読める構文だけで書く（`type` 文・`match` 文・`X | Y` の型注釈を実行時に評価する書き方を使わない）。
+      3.12 の書き方はサーバーのモジュールに閉じる
   - item: 仮想環境の中の確認方法
     constraint: 仮想環境の Python を子プロセスで起動し、バージョンとライブラリのバージョン（`importlib.metadata.version`）を JSON で受け取る。子プロセスの引数は配列で渡し、シェルを通さない
   - item: 出力の構造

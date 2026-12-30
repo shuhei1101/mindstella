@@ -62,7 +62,6 @@ scenarios:
       - '`config.yaml` の中身が、手で崩したままである（サーバーが書き換えていない）'
     test: test_error_when_check_fails
 lead: 利用者が `config.yaml` を手で修正した後、配信の設定の再読み込みのエンドポイントを呼び、検査に通れば開いている画面に新しい既定が当たり、通らなければ最後に検査に通った設定のまま違う箇所が返る単一ユースケース。
-issue: 24
 primary_actor: 利用者
 stakeholders:
   - name: 利用者

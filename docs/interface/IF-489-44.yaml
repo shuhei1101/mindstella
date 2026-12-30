@@ -8,7 +8,8 @@ flows:
     summary: ツールで書き換えると changed を知らせる
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 案 A を持つ検討事項 D-1 を持つワークスペース
     flow: |-
@@ -34,7 +35,8 @@ flows:
     summary: 同じワークスペースを別の MCP サーバーのツールで書き換えても知らせる
     setup:
       - name: Mock
-        description: なし（同じワークスペースに MCP サーバーを 2 つ立て、1 つ目の配信の `/w/{workspace}/api/events` へつなぎ、2 つ目のツールで書く）
+        description: なし
+        notes: 同じワークスペースに MCP サーバーを 2 つ立て、1 つ目の配信の `/w/{workspace}/api/events` へつなぎ、2 つ目のツールで書く
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
@@ -55,7 +57,8 @@ flows:
     summary: 書き換えが無ければ changed を送信しない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: |-
@@ -74,7 +77,8 @@ flows:
     summary: YAML を書き換えずに HTML の本文のファイルだけが変わっても知らせる
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 本文を HTML（`docs/A-1.html`）で持つ資料 A-1 を持つワークスペース
         notes: 応答を受け取った直後に、待たずに `docs/A-1.html` の中身を直接書き換える（`docs.yaml` は書き換えない）
@@ -96,7 +100,8 @@ flows:
     summary: 同じ ID の項目が 2 件になると duplicate_ids を知らせる
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
         notes: 応答を受け取った直後に、待たずに ID が D-1 の検討事項をもう 1 件 `decisions.yaml` へ直接書く
@@ -119,8 +124,14 @@ flows:
     summary: '状態のフォルダのファイルの書き換えで event: session を送る'
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぎ、応答を受け取った直後に、待たずに状態のフォルダの `session.json` の `status` を `restarting` に書き換える）
-        notes: '`parametrize` で、書き換えるファイルを分ける。`session.json` / `response.json` を新規作成する / `response.json` を削除する / `input-watch.json`'
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: '返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぎ、応答を受け取った直後に'
+      - name: Mockの補足
+        description: 待たずに状態のフォルダの `session.json` の `status` を `restarting` に書き換える
+        notes: '`parametrize` で、書き換えるファイルを分ける'
+      - name: Mockの補足
+        description: '`session.json` / `response.json` を新規作成する / `response.json` を削除する'
+        notes: '`input-watch.json`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -139,10 +150,16 @@ flows:
     summary: 資料の本文を書き換えずに docs/ の部品や files/ のファイルだけが変わっても知らせる
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
-        description: '`docs/parts/overview.mark.md` と `files/prompt.txt` を取り込む資料 A-1 と、`files/clip.mp4` を持つワークスペース'
-        notes: 応答を受け取った直後に、待たずに `docs/parts/overview.mark.md`、知らせを受けた後に `files/prompt.txt` の中身を直接書き換える（`docs.yaml` と `docs/A-1.mark.md` は書き換えない）
+        description: '次の内容を持つワークスペース。`docs/parts/overview.mark.md` と `files/prompt.txt` を取り込む資料 A-1 と'
+        notes: '`files/clip.mp4`'
+      - name: make_workspaceの補足
+        description: 応答を受け取った直後に、待たずに `docs/parts/overview.mark.md`
+        notes: 知らせを受けた後に `files/prompt.txt` の中身を直接書き換える
+      - name: make_workspaceの補足
+        description: '`docs.yaml` と `docs/A-1.mark.md` は書き換えない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -164,10 +181,20 @@ flows:
     summary: 適用されている CLAUDE.md の中身・リンク先・有無のどれが変わっても通知する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントで接続する）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び
+        notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントで接続する
       - name: make_workspace
-        description: 直下に CLAUDE.local.md を持ち、直下の CLAUDE.md が、ワークスペースの外の原本 1 を指すリンクのワークスペース。上のフォルダの CLAUDE.md が `@shared.md` の行で shared.md を取り込む
-        notes: '`parametrize` で、応答を受け取った後の変更を分ける。CLAUDE.local.md の中身を書き換える / CLAUDE.local.md を削除する / 原本 1 の中身を書き換える / CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える / 上のフォルダの CLAUDE.md の中身を書き換える / shared.md の中身を書き換える / shared.md を削除する / shared.md が無い状態で接続し、shared.md を作成する / 上のフォルダに CLAUDE.local.md を作成する / アカウントの設定フォルダの CLAUDE.md の中身を書き換える / `session.json` の `claude_config_dir` を、CLAUDE.md を持つ別のフォルダに変更する'
+        description: 直下に CLAUDE.local.md を持ち、直下の CLAUDE.md が、ワークスペースの外の原本 1 を指すリンクのワークスペース
+        notes: '上のフォルダの CLAUDE.md が `@shared.md` の行で shared.md を取り込む'
+      - name: make_workspaceの補足
+        description: '`parametrize` で、応答を受け取った後の変更を分ける'
+        notes: CLAUDE.local.md の中身を書き換える / CLAUDE.local.md を削除する / 原本 1 の中身を書き換える
+      - name: make_workspaceの補足
+        description: CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える / 上のフォルダの CLAUDE.md の中身を書き換える
+        notes: shared.md の中身を書き換える / shared.md を削除する / shared.md が無い状態で接続し、shared.md を作成する
+      - name: make_workspaceの補足
+        description: 上のフォルダに CLAUDE.local.md を作成する / アカウントの設定フォルダの CLAUDE.md の中身を書き換える
+        notes: '`session.json` の `claude_config_dir` を、CLAUDE.md を持つ別のフォルダに変更する'
     flow: |-
       <!-- map -->
 
@@ -192,7 +219,8 @@ flows:
     summary: 重なった ID が無くても、接続ごとに空の集まりを 1 回通知する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び
+        notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 検討事項 D-1 を 1 件のみ持つワークスペース
     flow: |-
@@ -212,7 +240,10 @@ flows:
     summary: 既に重なっている ID を、接続ごとに 1 回通知する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ。続けて、2 本目の接続を同じ URL へつなぐ）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び
+        notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ。続けて
+      - name: Mockの補足
+        description: 2 本目の接続を同じ URL へつなぐ
       - name: make_workspace
         description: ID が D-1 の検討事項を 2 件持つワークスペース
     flow: |-
@@ -247,10 +278,12 @@ response:
     description: '`text/event-stream`'
   - name: event changed
     type: Server-Sent Events のイベント
-    description: '`event: changed` と `data: {書き換えの印}`。書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさ（CLAUDE.md は、制約「監視する CLAUDE.md」の値）をつないだ文字列で、画面は中身を読まない'
+    description: '`event: changed` と `data: {書き換えの印}`'
+    constraints: 書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさ（CLAUDE.md は、制約「監視する CLAUDE.md」の値）をつないだ文字列で、画面は中身を読まない
   - name: event duplicate_ids
     type: Server-Sent Events のイベント
-    description: '`event: duplicate_ids` と `data: {重なった ID の JSON の配列}`。変更の検知が求めた重なった ID の集まり（『変更の検知』）を、接続ごとに 1 回送信し、以後は集まりが前と変わった場合に送信する。重なりが無い場合は空の配列を送信する（接続ごとの 1 回も同じ）'
+    description: '`event: duplicate_ids` と `data: {重なった ID の JSON の配列}`'
+    constraints: 変更の検知が求めた重なった ID の集まり（『変更の検知』）を、接続ごとに 1 回送信し、以後は集まりが前と変わった場合に送信する。重なりが無い場合は空の配列を送信する（接続ごとの 1 回も同じ）
   - name: 保つための行
     type: Server-Sent Events のコメント
     description: '`: keepalive`。15 秒知らせが無ければ送信する'
@@ -258,14 +291,22 @@ status_codes:
   - code: '200'
     condition: つないだ（制約「通知を開始する時点」）。接続を閉じるまで知らせを送信し続ける
   - code: '500'
-    condition: 比較の起点を読み込めない（制約「通知を開始する時点」）
-    notes: '`application/problem+json`。`detail` に読み込めない理由を持つ。確認はモジュール構成『serve.py』の単体テストが持つ'
+    condition: |-
+      比較の起点を読み込めない（制約「通知を開始する時点」）。
+      `application/problem+json`。`detail` に読み込めない理由を持つ。確認は`serve.py` の単体テストが持つ
 response_notes: |-
   > [!NOTE]
   > つながりが切れたら、ブラウザの EventSource が自分で再接続する。サーバーが止まっている間は画面に「サーバーにつながりません」と出し、前に読んだ記録で描き続ける（『プレビューを開く』）。
 constraints:
   - item: 監視するファイル
-    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/` の下（入れ子を含む）の全てのファイルと `files/` の下（入れ子を含む）の `.md`・`.markdown`・`.txt` のファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する。`files/` の動画・音声・画像は書き出しの間に大きさが変わり続けるため監視しない。それ以外の拡張子の取り込み先は、書き換えてもその場では描き直さない）・適用されている CLAUDE.md（制約「監視する CLAUDE.md」。AI の保守・利用者の保存・ほかのワークスペースからの修正を、開いている一覧とペインへ届けるために監視する）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
+    constraint: |-
+      `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/` の下（入れ子を含む）
+      の全てのファイルと `files/` の下（入れ子を含む）の `.md`・`.markdown`・`.txt` のファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する。
+      `files/` の動画・音声・画像は書き出しの間に大きさが変わり続けるため監視しない。それ以外の拡張子の取り込み先は、
+      書き換えてもその場では描き直さない）・適用されている CLAUDE.md（制約「監視する CLAUDE.md」。AI の保守・利用者の保存・ほかのワークスペースからの修正を、開いている一覧とペインへ届けるために監視する）。
+      `comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。
+      `threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。
+      `favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）
   - item: 監視する間隔
     constraint: 250ms ごとに書き換えのマーカーを再作成し、前と違えば知らせる
     decided_by: NFR-489-1#requirements[画面への反映の時間]
@@ -278,18 +319,38 @@ constraints:
   - item: 接続先の確認
     constraint: 『プレビューの配信』と同じ（`Host` が合わなければ 403 を返す。確かめは『プレビューの配信』の異常系が持つ）
   - item: セッションの状態の通知
-    constraint: '常駐サーバーがそのワークスペースの `session.json`・`response.json`・`input-watch.json` のどれかを書き換えたか、作成・削除したとき（状態・`last_error`・待っている作業・状態を確認できないことの変化）に `event: session` を送る。画面は受けたら『画面の MindStella のセッションの状態』を取得し直す。接続が切れている間の変化は通知しないため、画面は接続の時点と再接続の時点（`open`）でも再取得する'
+    constraint: |-
+      常駐サーバーがそのワークスペースの `session.json`・`response.json`・`input-watch.json` のどれかを書き換えたか、
+      作成・削除したとき（状態・`last_error`・待っている作業・状態を確認できないことの変化）に `event: session` を送る。
+      画面は受けたら『画面の MindStella のセッションの状態』を取得し直す。接続が切れている間の変化は通知しないため、画面は接続の時点と再接続の時点（`open`）でも再取得する
   - item: 外部の資料の変化
     constraint: '『外部の資料の見回り』が外部の資料の配信元・ブランチの先頭の commit の変化を見つけたときも、ワークスペースのファイルが書き換わらなくても `event: changed` を送信する（確認は『外部の資料の見回り』のフローが持つ）'
   - item: 通知を開始する時点
-    constraint: '接続の応答（200 のヘッダー）を返却した時点。比較の起点（書き換えのマーカーと、セッションの状態のマーカー）を読み込み終えてから応答を返却するため、応答を受け取った後の書き換えは、読み込みの速さによらず `event: changed`・`event: session` で必ず通知する。起点を読み込む前の書き換えは通知しない。重なった ID は比較の起点を持たず、接続の時点の集まりを、重なりが無い場合も含めて必ず 1 回通知する（接続が切れている間に重なりが無くなったことを画面へ届けるため）。変更の検知が重なった ID をまだ求めていない間（常駐サーバーの起動の直後）は通知せず、求めた後に通知する。起点を読み込めない場合は 500 を返却し、通知を開始しない（起点の読み込みの遅れの確認は、モジュール構成『serve.py』の単体テストが持つ）'
+    constraint: |-
+      接続の応答（200 のヘッダー）を返却した時点。
+      比較の起点（書き換えのマーカーと、セッションの状態のマーカー）を読み込み終えてから応答を返却するため、応答を受け取った後の書き換えは、
+      読み込みの速さによらず `event: changed`・`event: session` で必ず通知する。
+      起点を読み込む前の書き換えは通知しない。重なった ID は比較の起点を持たず、接続の時点の集まりを、重なりが無い場合も含めて必ず 1 回通知する（接続が切れている間に重なりが無くなったことを画面へ届けるため）。
+      変更の検知が重なった ID をまだ求めていない間（常駐サーバーの起動の直後）は通知せず、求めた後に通知する。
+      起点を読み込めない場合は 500 を返却し、通知を開始しない（起点の読み込みの遅れの確認は、`serve.py` の単体テストが持つ）
   - item: 監視する CLAUDE.md
-    constraint: 『適用されている CLAUDE.md の一覧』の制約「検索する場所」の全ての場所（ファイルが無い場所を含む）と、取り込むファイル（指すファイルが無い取り込みのパスを含む）。250ms ごとの確認では、それぞれの更新日時・大きさ・権限・リンク先のパスのみを参照し、本文を読み込まない。どれかが変わった場合と、`session.json` の `claude_config_dir` が変わった場合のみ、一覧の検索をやり直して監視する場所を更新する。変更の検知（『変更の検知』）は、CLAUDE.md を比べない
+    constraint: |-
+      『適用されている CLAUDE.md の一覧』の制約「検索する場所」の全ての場所（ファイルが無い場所を含む）と、取り込むファイル（指すファイルが無い取り込みのパスを含む）。
+      250ms ごとの確認では、それぞれの更新日時・大きさ・権限・リンク先のパスのみを参照し、本文を読み込まない。
+      どれかが変わった場合と、`session.json` の `claude_config_dir` が変わった場合のみ、一覧の検索をやり直して監視する場所を更新する。変更の検知（『変更の検知』）は、CLAUDE.md を比べない
     decided_by: NFR-489-1#requirements[画面への反映の時間]
 refs:
-  - IF-489-51#
-  - IF-540-2#
-  - IF-1082-1#
-  - IF-797-1#
+  - to: IF-489-51
+    type: references
+    when: 『記録の取得』の入出力とフローを確認する場合
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の入出力とフローを確認する場合
+  - to: IF-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
+  - to: IF-797-1
+    type: references
+    when: 『CLAUDE.md の本文の読み取り』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_events.py
 visibility: internal

@@ -35,18 +35,21 @@ response:
     description: tmux のペイン。`stopped`・`crashed` では `None`
   - name: sessions[].last_error
     type: str | None
-    description: '最後の停止・再起動に失敗した段階と理由（`{stage}: {detail}`。『MindStella のセッションの停止』・『MindStella のセッションの再起動』の別のスレッドの失敗）。無ければ `None`'
+    description: '最後の停止・再起動に失敗した段階と理由'
+    constraints: '`{stage}: {detail}`。『MindStella のセッションの停止』・『MindStella のセッションの再起動』の別のスレッドの失敗。無ければ `None`'
   - name: close_pending
     type: bool
     description: クローズ待ちか（API で停止を受けた後）
   - name: sessions[].account
     type: str | None
     description: MindStella のセッションが使用中のアカウント（`session.json` の `claude_config_dir`。設定のフォルダの絶対パス）
-    notes: 起動の登録の前で入っていないときは `None`
+    constraints: 起動の登録の前で入っていないときは `None`
   - name: specified_account
     type: str | None
-    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）。以後の再起動と、アカウントを指定しない作成で `--account` に指定する値
-    notes: '`account.json` が無ければ `None`。MindStella のセッションを一度も作っていなくても返却する'
+    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）
+    constraints: |-
+      以後の再起動と、アカウントを指定しない作成で `--account` に指定する値
+      `account.json` が無ければ `None`。MindStella のセッションを一度も作っていなくても返却する
 response_notes: MindStella のセッションを一度も作っていないワークスペースは、`sessions` が空の並び。並びは最後の 1 つだけを持つ
 status_codes:
   - code: '200'
@@ -54,15 +57,22 @@ status_codes:
   - code: '404'
     condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無い'
   - code: '502'
-    condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
-    notes: '`stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる。状態は変えない'
+    condition: |-
+      ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない。
+      `stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる。状態は変えない
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
-    constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
+    constraint: |-
+      `Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。
+      `Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 落ちたかの判定
-    constraint: '`status` が `running` のときだけ判定し、ペインかプロセスが無ければ `crashed` を返す（`stopping`・`restarting` は停止・再起動の処理に任せ、そのまま返す）。落ちたとするのは、`session.json` の `pane` を tmux の `display-message -p -t {ペイン} ''#{pane_pid}''` で参照して失敗するか、出力が空か数字でない（同じ tmux のサーバーにほかのセッションがあると、無いペインを指しても終了コード 0 で空の出力を返却するため）、または `pid` のプロセスが無いか起動時刻が違うとき（『セッションの値の注入』の `claude_started_at` と同じ見分け方）'
+    constraint: |-
+      `status` が `running` のときだけ判定し、ペインかプロセスが無ければ `crashed` を返す（`stopping`・`restarting` は停止・再起動の処理に任せ、そのまま返す）。
+      落ちたとするのは、`session.json` の `pane` を tmux の `display-message -p -t {ペイン} '#{pane_pid}'` で参照して失敗するか、
+      出力が空か数字でない（同じ tmux のサーバーにほかのセッションがあると、無いペインを指しても終了コード 0 で空の出力を返却するため）、
+      または `pid` のプロセスが無いか起動時刻が違うとき（『セッションの値の注入』の `claude_started_at` と同じ見分け方）
   - item: MCP のツール
     constraint: '`sessions` は `workspace_id` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
@@ -74,7 +84,8 @@ flows:
       - name: Mock
         description: 『MindStella のセッションの作成』の正常系と同じ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションが起動している
     flow: |-
@@ -95,10 +106,13 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: '`session.json` が `running` で、`pane` のペインが無い'
-        notes: 同じ tmux のサーバーにほかのセッションが 1 つ以上ある（無いペインを指した `display-message` が終了コード 0 で空の出力を返却する条件）
+        notes: 同じ tmux のサーバーにほかのセッションが 1 つ以上ある
+      - name: ワークスペースの補足
+        description: 無いペインを指した `display-message` が終了コード 0 で空の出力を返却する条件
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -119,7 +133,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: 作成だけを済ませたワークスペース
     flow: |-
@@ -135,12 +150,24 @@ flows:
       - 応答の `sessions` が空の並び
     test: test_normal_when_never_created
 refs:
-  - IF-531-2#
-  - IF-531-4#
-  - IF-570-1#
-  - IF-582-1#
-  - IF-597-1#
-  - ER-531-1#
+  - to: IF-531-2
+    type: references
+    when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+  - to: IF-531-4
+    type: references
+    when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: IF-582-1
+    type: references
+    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+  - to: IF-597-1
+    type: references
+    when: 『状態の取得』の入出力とフローを確認する場合
+  - to: DATA-1121-33
+    type: references
+    when: 『変更の検知の前回の中身』のキーを確認する場合
 callers:
   - SC-531-2#
 test_file: tests/integration/server/test_list_sessions.py

@@ -4,15 +4,22 @@ scenarios:
 - name: 正常シナリオ
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で空いたアカウントを選んだことを記録する）
+    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer
+    notes: '`exec` で空いたアカウントを選んだことを記録する'
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: project-index
-    description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く。ワークスペースの行はまだ無く、`expectedVersion` の無い行の追加を 400 で拒否する
+    description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
+    notes: ワークスペースの行はまだ無く、`expectedVersion` の無い行の追加を 400 で拒否する
   - name: ワークスペース
     description: 指定したフォルダにワークスペースの記録が無い
   - name: 依頼
-    description: 進め方の文書（配信元の ID と文書の ID）・追加の MCP の定義（`--mcp-config` に渡す形式）・プラグイン（`--plugin-dir` に渡すフォルダ）を指定する
+    description: 進め方の文書（配信元の ID と文書の ID）・追加の MCP の定義（`--mcp-config` に渡す形式）
+    notes: プラグイン（`--plugin-dir` に渡すフォルダ）を指定する
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -52,7 +59,9 @@ scenarios:
   - 指定したフォルダにワークスペースの記録があり、設定にワークスペースの ID と進め方の文書が、状態のフォルダに追加の MCP・プラグインが記録されている
   - グローバルの設定のファイルにワークスペースの行があり、状態のフォルダのワークスペースの ID の一覧にある
   - 作成の応答が、今回の追加の MCP・プラグインの指定を記録したことを示している
-  - Mock の claude-balancer が `exec` を受け、Mock のセッションが追加の MCP・プラグイン・MindStella のセッションを見分ける環境変数・進め方の文書の場所の環境変数を指定され、ワークスペースの配下を cwd にして起動している
+  - |-
+    Mock の claude-balancer が `exec` を受け、Mock のセッションが追加の MCP・プラグイン・MindStella のセッションを見分ける環境変数・進め方の文書の場所の環境変数を指定され、
+    ワークスペースの配下を cwd にして起動している
   - SessionStart のフックの注入に、進め方の文書の場所が入っている
   - 状態に MindStella のセッションの ID・Claude Code の `session_id`・tmux のペインが登録されている
   - 外部のアプリが、SessionStart のフックが状態に登録した後に、MindStella のセッションの ID と画面の URL を受け取っている
@@ -63,11 +72,16 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: ワークスペース
-    description: 指定したフォルダにワークスペースの記録があり、配信元の行と、状態のフォルダの追加の MCP・プラグイン・追加のシステムプロンプトの記録が無い（削除した後に同じフォルダを指定した、または別の端末で作った記録を Git で取り込んだ）
+    description: 指定したフォルダにワークスペースの記録があり、配信元の行と、状態のフォルダの追加の MCP・プラグイン・追加のシステムプロンプトの記録が無い
+    notes: 削除した後に同じフォルダを指定した、または別の端末で作った記録を Git で取り込んだ
   - name: 依頼
     description: 進め方の文書・追加の MCP の定義・プラグイン・追加のシステムプロンプトを指定する
   flow: |-
@@ -99,7 +113,11 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: ワークスペース
     description: 指定したフォルダにワークスペースの記録と配信元の行があり、状態のフォルダの ID の一覧と、追加の MCP・プラグイン・追加のシステムプロンプトの記録がある
   - name: 依頼
@@ -124,11 +142,16 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: ワークスペース
-    description: '指定したフォルダにワークスペースの記録があり、配信元の行が `outside_read: false`（クローズ済み）。状態がクローズ待ちで、状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録がある'
+    description: '指定したフォルダにワークスペースの記録があり、配信元の行が `outside_read: false`（クローズ済み）'
+    notes: 状態がクローズ待ちで、状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録がある
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -155,13 +178,18 @@ scenarios:
   - name: Mock
     description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: 端末
     description: PATH に claude-balancer が無い
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
   - name: 既定のアカウント
-    description: 環境変数 `HOME` はテストごとの一時フォルダを指し、その直下の `.claude.json` は、ほかのフォルダの `projects` の行と、ワークスペースの絶対パスの行（`allowedTools` だけを持つ）と、最上位のキー（`numStartups`）を持つ
+    description: 環境変数 `HOME` はテストごとの一時フォルダを指し、その直下の `.claude.json` は、ほかのフォルダの `projects` の行と
+    notes: ワークスペースの絶対パスの行（`allowedTools` だけを持つ）と、最上位のキー（`numStartups`）を持つ
   flow: |-
     <!-- map -->
 
@@ -184,15 +212,20 @@ scenarios:
   expected:
   - Mock のセッションが claude-balancer を通さずに起動し、外部のアプリが MindStella のセッションの ID と画面の URL を受け取っている
   - 外部のアプリが受け取った起動したアカウントが、既定の設定のフォルダ `~/.claude` を絶対パスにした値である
-  - '`HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、`hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` が `true` であり、その行の `allowedTools`、ほかのフォルダの行、最上位のキーは呼ぶ前と同じである'
-  notes:
-    書き込み先: 起動するアカウントの `.claude.json`。`CLAUDE_CONFIG_DIR` を付けて起動するときは `{CLAUDE_CONFIG_DIR}/.claude.json`、付けないときは `~/.claude.json`。claude-balancer の貸与と同じロック（`.claude.json.lock`）を取ってから書き込む
+  - |-
+    `HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、
+    `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` が `true` であり、
+    その行の `allowedTools`、ほかのフォルダの行、最上位のキーは呼ぶ前と同じである
 - name: 異常シナリオ（MindStella のセッションが既にある）
   setup:
   - name: Mock
     description: なし（2 つ目の MindStella のセッションを起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: ワークスペース
     description: 指定したワークスペースで、MindStella のセッションが起動している
   flow: |-
@@ -215,7 +248,11 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: ワークスペース
     description: クローズしたワークスペース
   flow: |-
@@ -237,7 +274,11 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: 依頼
     description: フォルダが、許可するフォルダの外にある
   flow: |-
@@ -257,9 +298,14 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: 依頼
-    description: 追加の MCP の定義が `--mcp-config` に渡す JSON の形式でない、またはサーバーの名前がユーザー配下の `mindstella`・`project-index` と重なる
+    description: 追加の MCP の定義が `--mcp-config` に渡す JSON の形式でない
+    notes: またはサーバーの名前がユーザー配下の `mindstella`・`project-index` と重なる
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -277,7 +323,11 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: 依頼
     description: プラグインのフォルダが無い、またはフォルダに `.claude-plugin/plugin.json` が無いか壊れている
   flow: |-
@@ -297,7 +347,11 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: 進め方の文書
@@ -324,7 +378,11 @@ scenarios:
   - name: Mock
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: project-index
     description: 配信元の行の単位の API がエラーを返す
   flow: |-
@@ -353,7 +411,11 @@ scenarios:
   - name: Mock
     description: claude-balancer（全てのアカウントが利用の上限に達していて、`exec` がエラーで終わる）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
   flow: |-
@@ -380,7 +442,11 @@ scenarios:
   - name: Mock
     description: Claude Code のセッション（tmux では起動するが、上限の時間までに SessionStart のフックを呼ばない）
   - name: 常駐サーバー
-    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
+    description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を
+    notes: 状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す
+  - name: 常駐サーバーの補足
+    description: テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで
+    notes: 許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
   flow: |-
@@ -426,7 +492,8 @@ scenarios:
 - name: 正常シナリオ（アカウントを指定する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` の引数を記録し、指定されたアカウントを貸す）
+    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer
+    notes: '`exec` の引数を記録し、指定されたアカウントを貸す'
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
@@ -465,8 +532,10 @@ scenarios:
   - name: project-index
     description: 正常シナリオと同じ
   - name: ワークスペース
-    description: 設定にワークスペースの ID を持つ記録を、前のフォルダから指定したフォルダへ移している。その ID の配信元の行と状態のフォルダの記録があり、行の配信の設定と作業範囲は前のフォルダを指す
-    notes: 前のフォルダには記録が無い
+    description: 設定にワークスペースの ID を持つ記録を、前のフォルダから指定したフォルダへ移している
+    notes: その ID の配信元の行と状態のフォルダの記録があり、行の配信の設定と作業範囲は前のフォルダを指す
+  - name: ワークスペースの補足
+    description: 前のフォルダには記録が無い
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -498,7 +567,8 @@ scenarios:
   - name: project-index
     description: 正常シナリオと同じ
   - name: ワークスペース
-    description: 指定したフォルダの記録は、別のフォルダの記録をコピーしたもので、設定に同じワークスペースの ID を持つ。その ID の配信元の行は、記録が残っている別のフォルダを指す
+    description: 指定したフォルダの記録は、別のフォルダの記録をコピーしたもので、設定に同じワークスペースの ID を持つ
+    notes: その ID の配信元の行は、記録が残っている別のフォルダを指す
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -520,7 +590,8 @@ scenarios:
 - name: 異常シナリオ（指定したアカウントを借りられない）
   setup:
   - name: Mock
-    description: claude-balancer（指定したアカウントが利用の上限に達しているか設定に無く、`exec` が子プロセスを起動せずに理由を出して終わる。ほかのアカウントは空いている）
+    description: claude-balancer。指定したアカウントが利用の上限に達しているか設定に無く、`exec` が子プロセスを起動せずに理由を出して終わる
+    notes: ほかのアカウントは空いている
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
@@ -549,11 +620,13 @@ scenarios:
 - name: 正常シナリオ（止めた後に作成する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録する）
+    description: Claude Code のセッション（起動の引数を記録し、SessionStart のフックを呼ぶ）・claude-balancer
+    notes: '`exec` で受けた引数を記録する'
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
-    description: 正常シナリオで作ったワークスペースで、MindStella のセッションを外部のアプリが止め、状態に停止済みと Claude Code の `session_id` が残っている
+    description: 正常シナリオで作ったワークスペースで、MindStella のセッションを外部のアプリが止め
+    notes: 状態に停止済みと Claude Code の `session_id` が残っている
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -578,7 +651,8 @@ scenarios:
 - name: 正常シナリオ（追加の MCP・プラグインの記録が無い）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数と `--append-system-prompt-file` のファイルの中身を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録する）
+    description: Claude Code のセッション・claude-balancer（`exec` で受けた引数を記録する）
+    notes: 起動の引数と `--append-system-prompt-file` のファイルの中身を記録し、SessionStart のフックを呼ぶ
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
@@ -605,9 +679,11 @@ scenarios:
 - name: 正常シナリオ（前に切り替えたアカウントで開き直す）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` の引数を記録し、指定されたアカウントを貸す）
+    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer
+    notes: '`exec` の引数を記録し、指定されたアカウントを貸す'
   - name: ワークスペース
-    description: 作成済みで、前の MindStella のセッションをアカウント B に切り替えて再起動し（単一ユースケース『MindStella のセッションを再起動する』）、その後に止めた。クローズはしていない
+    description: 作成済みで、前の MindStella のセッションをアカウント B に切り替えて再起動し（単一ユースケース『MindStella のセッションを再起動する』）
+    notes: その後に止めた。クローズはしていない
   - name: MindStella のセッションの作成
     description: Claude Code の設定のフォルダ（アカウント）を指定しない
   flow: |-
@@ -630,13 +706,13 @@ scenarios:
   - Mock の claude-balancer が、アカウント B の設定のフォルダをアカウントの指定として付けた `exec` を受けている
   - 外部のアプリが受け取った起動したアカウントが、アカウント B の設定のフォルダである
   test: test_normal_when_reopened_with_switched_account
-  notes:
-    作成で指定したとき: 作成でアカウントを指定したときは、保った指定より作成の指定を優先し、そのアカウントを以後の指定にする。利用上限・しきい値で指定を解除した後は、保った指定が無いので claude-balancer がアカウントを選ぶ
 - name: 正常シナリオ（CLAUDE.local.md へ取り込むファイルを指定する）
   setup:
   - name: Mock
     description: 正常シナリオと同じ
-    notes: 承認は claude-balancer の貸与が行う（要求は shuhei1101/claude-balancer への依頼の Issue）。本物の claude-balancer で確認するのは、本物につなぐ Issue
+    notes: 承認は claude-balancer の貸与が行う（要求は shuhei1101/claude-balancer への依頼の Issue）
+  - name: Mockの補足
+    description: 本物の claude-balancer で確認するのは、本物につなぐ Issue
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: project-index
@@ -679,7 +755,8 @@ scenarios:
 - name: 正常シナリオ（追加のシステムプロンプトを指定する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数と、`--append-system-prompt-file` に指定されたファイルの中身を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+    description: Claude Code のセッション・claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+    notes: 起動の引数と、`--append-system-prompt-file` に指定されたファイルの中身を記録し、SessionStart のフックを呼ぶ
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: project-index
@@ -795,7 +872,8 @@ scenarios:
   - name: project-index
     description: 正常シナリオと同じ
   - name: ワークスペース
-    description: 原本の場所を設定する前に作成し、クローズしたワークスペース。直下に `CLAUDE.md` を持たず、ローカルルールの `CLAUDE.local.md` を持つ
+    description: 原本の場所を設定する前に作成し、クローズしたワークスペース
+    notes: 直下に `CLAUDE.md` を持たず、ローカルルールの `CLAUDE.local.md` を持つ
   flow: |-
     <!-- map -->
 
@@ -825,7 +903,8 @@ scenarios:
 - name: 正常シナリオ（ほかのセッションの停止と同時に作成する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（ペインへの入力を記録し、起動したら SessionStart のフックを、終了のコマンドを受けたら SessionEnd のフックを呼ぶ）
+    description: Claude Code のセッション
+    notes: ペインへの入力を記録し、起動したら SessionStart のフックを、終了のコマンドを受けたら SessionEnd のフックを呼ぶ
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
@@ -856,11 +935,13 @@ scenarios:
 - name: 異常シナリオ（止めた後の作成に失敗し、再度作成する）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録する。1 回目は貸せるアカウントが無いエラーで終わり、2 回目は空いたアカウントを貸す）
+    description: Claude Code のセッション（起動の引数を記録し、SessionStart のフックを呼ぶ）・claude-balancer
+    notes: '`exec` で受けた引数を記録する。1 回目は貸せるアカウントが無いエラーで終わり、2 回目は空いたアカウントを貸す'
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
-    description: 正常シナリオで作ったワークスペースで、MindStella のセッションを外部のアプリが止め、状態に停止済みと Claude Code の `session_id` が残っている
+    description: 正常シナリオで作ったワークスペースで、MindStella のセッションを外部のアプリが止め
+    notes: 状態に停止済みと Claude Code の `session_id` が残っている
   flow: |-
     <!-- map -->
 
@@ -893,8 +974,7 @@ scenarios:
   - 2 回目の作成で、Mock の claude-balancer が受けた引数に `--resume` と前の Claude Code の `session_id` がある
   - 2 回目の作成の後、MindStella のセッションが起動中である
   test: test_error_when_recreated_after_failure
-lead: 外部のアプリがフォルダ・進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、続けて MindStella のセッションの作成を依頼し、MindStella のセッションの準備ができてから画面の URL と MindStella のセッションの ID を受け取る単一ユースケース。
-issue: 516
+lead: 外部のアプリがワークスペースと MindStella のセッションを作り、画面の URL とセッションの ID を受け取る単一ユースケース。
 primary_actor: 外部のアプリ（aituber など）
 stakeholders:
 - name: 外部のアプリ
@@ -906,22 +986,50 @@ preconditions:
 - 常駐サーバーが起動している
 - 指定するフォルダが、設定で許可するフォルダの下にある
 - 進め方の文書の配信元の `scope.read` が、ワークスペースを作るフォルダを含む
-success_guarantee: ワークスペースの記録があり、その設定に進め方の文書が、状態のフォルダに追加の MCP・プラグインが記録され、ワークスペースが project-index の配信元に登録され、状態のフォルダのワークスペースの ID の一覧にある。MindStella のセッションが tmux で起動して準備ができ、外部のアプリが画面の URL と MindStella のセッションの ID を受け取っている。
-minimal_guarantee: ワークスペースの作成に失敗したときは、記録も配信元の行も状態のフォルダの記録も作らずに失敗の理由を返却する。MindStella のセッションの作成に失敗したときは、起動したプロセスを止め、ワークスペースは開いたまま残し、失敗の理由を返却する。止めた後・落ちた後の MindStella のセッションの記録があれば、削除せずに残し、次の作成で前の会話を引き継げるようにする。外部のアプリは MindStella のセッションの作成だけを再依頼できる。アカウントを指定したときは、指定と違うアカウントで起動しない。同じ ID の記録が別のフォルダに残っているときは、配信元の行を移し替えない。
+success_guarantee: |-
+  ワークスペースの記録があり、その設定に進め方の文書が、状態のフォルダに追加の MCP・プラグインが記録され、ワークスペースが project-index の配信元に登録され、状態のフォルダのワークスペースの ID の一覧にある。
+  MindStella のセッションが tmux で起動して準備ができ、外部のアプリが画面の URL と MindStella のセッションの ID を受け取っている。
+minimal_guarantee: |-
+  ワークスペースの作成に失敗したときは、記録も配信元の行も状態のフォルダの記録も作らずに失敗の理由を返却する。
+  MindStella のセッションの作成に失敗したときは、起動したプロセスを止め、ワークスペースは開いたまま残し、失敗の理由を返却する。
+  止めた後・落ちた後の MindStella のセッションの記録があれば、削除せずに残し、次の作成で前の会話を引き継げるようにする。外部のアプリは MindStella のセッションの作成だけを再依頼できる。
+  アカウントを指定したときは、指定と違うアカウントで起動しない。同じ ID の記録が別のフォルダに残っているときは、配信元の行を移し替えない。
 frequency: 外部のアプリが活動（台本作成など）を始めるたびに 1 回
 priority: 高
 refs:
-- SC-531-2#
-- SC-489-14#
-- SC-489-41#
-- SC-582-1#
-- SC-604-1#
+- to: SC-531-2
+  type: references
+  when: 『MindStella のセッションを止めてワークスペースをクローズにする』のシナリオの流れを確認する場合
+- to: SC-489-14
+  type: references
+  when: 『ワークスペースの作成』のシナリオの流れを確認する場合
+- to: SC-489-41
+  type: references
+  when: 『端末から起動する』のシナリオの流れを確認する場合
+- to: SC-582-1
+  type: references
+  when: 『MindStella のセッションを再起動する』のシナリオの流れを確認する場合
+- to: SC-604-1
+  type: references
+  when: 『ワークスペースの設定を書き換えて再起動する』のシナリオの流れを確認する場合
 notes:
-  読み替え: 端末からの起動は、起動のコマンドが同じ MindStella の API を呼ぶので、外部のアプリを利用者に読み替える（単一ユースケース『端末から起動する』）。MindStella の MCP の `create_workspace`・`create_session` からの作成は、外部のアプリを MCP を呼んだセッションに読み替える
-  並行の依頼: ワークスペースの管理とセッションの管理は、ワークスペースごとに 1 つの順番を共有して依頼を処理する。ワークスペースの作成はフォルダごとに 1 つの順番で処理する
-  MCP の接続の確認: 作成のときは定義の構造とプラグインのフォルダだけを確かめる。MCP のサーバーが起動しない・つながらないことは検出しない
-  準備の判定: 準備ができたことは、SessionStart のフックが状態に登録したことで判定し、セッションの管理は上限の時間まで待つ
-  受ける Host: API は `Host` が `127.0.0.1`・`localhost` の要求だけを受ける（D-340）
-  E2E の範囲: MindStella のセッションのエージェントと claude-balancer は Mock にし、起動と再開のエージェントフローの中身は確かめない
-  起動したアカウント: 起動したアカウントは、MindStella のセッションの Claude Code が使用する設定のフォルダの絶対パス。`CLAUDE_CONFIG_DIR` が無いまま起動したとき（claude-balancer が既定のアカウントを貸したときと、claude-balancer が無い端末で指定が無いとき）は、既定の設定のフォルダ `~/.claude` を絶対パスにした値にする。claude-balancer の `exec --account` は設定のフォルダのパスを受けるため、この値をそのまま次の指定に使用できる
+  読み替え: |-
+    端末からの起動は、起動のコマンドが同じ MindStella の API を呼ぶので、外部のアプリを利用者に読み替える（単一ユースケース『端末から起動する』）。
+    MindStella の MCP の `create_workspace`・`create_session` からの作成は、外部のアプリを MCP を呼んだセッションに読み替える
+  補足: |-
+    - 並行の依頼: ワークスペースの管理とセッションの管理は、ワークスペースごとに 1 つの順番を共有して依頼を処理する。ワークスペースの作成はフォルダごとに 1 つの順番で処理する
+    - 作成で指定したとき: 作成でアカウントを指定したときは、保った指定より作成の指定を優先し、そのアカウントを以後の指定にする。利用上限・しきい値で指定を解除した後は、保った指定が無いので claude-balancer がアカウントを選ぶ
+  補足（2）: |-
+    - MCP の接続の確認: 作成のときは定義の構造とプラグインのフォルダだけを確かめる。MCP のサーバーが起動しない・つながらないことは検出しない
+    - 受ける Host: API は `Host` が `127.0.0.1`・`localhost` の要求だけを受ける（D-340）
+    - 準備の判定: 準備ができたことは、SessionStart のフックが状態に登録したことで判定し、セッションの管理は上限の時間まで待つ
+    - E2E の範囲: MindStella のセッションのエージェントと claude-balancer は Mock にし、起動と再開のエージェントフローの中身は確かめない
+  起動したアカウント: |-
+    起動したアカウントは、MindStella のセッションの Claude Code が使用する設定のフォルダの絶対パス。
+    `CLAUDE_CONFIG_DIR` が無いまま起動したとき（claude-balancer が既定のアカウントを貸したときと、claude-balancer が無い端末で指定が無いとき）は、
+    既定の設定のフォルダ `~/.claude` を絶対パスにした値にする。
+    claude-balancer の `exec --account` は設定のフォルダのパスを受けるため、この値をそのまま次の指定に使用できる
+  書き込み先: |-
+    起動するアカウントの `.claude.json`。`CLAUDE_CONFIG_DIR` を付けて起動するときは `{CLAUDE_CONFIG_DIR}/.claude.json`、付けないときは `~/.claude.json`。
+    claude-balancer の貸与と同じロック（`.claude.json.lock`）を取ってから書き込む
 visibility: internal

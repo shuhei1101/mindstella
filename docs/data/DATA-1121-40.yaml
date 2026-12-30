@@ -1,0 +1,19 @@
+id: DATA-1121-40
+title: ペインのコマンドの終了コード
+lead: MindStella のセッションのペインで動かしたコマンドの終了コード。起動の失敗の理由の判定にのみ使用する
+visibility: internal
+datastore: 'テキスト。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/pane-exit`。読み込み方: キー（ワークスペースの ID）'
+fields:
+  - key: (本文)
+    title: 終了コード
+    type: string
+    required: true
+    description: 10 進数の終了コードと改行。シグナルで終わった場合は 128 + シグナルの番号
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+notes:
+  補足: |-
+    MindStella のセッションのペインで動かしたコマンド（claude-balancer か Claude Code）が終わった際に、
+    コマンドを包んだシェルが書き出す終了コード（モジュール構成『sessions.py』の `wrap_exit_record`）。
+    起動のたびに前回のファイルを削除し、起動を待つ間にペインが終わった際の理由（アカウントを借りられない・起動の失敗）の判定にのみ使用する。手で書き換えない

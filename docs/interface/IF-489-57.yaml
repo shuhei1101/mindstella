@@ -2,13 +2,18 @@ id: IF-489-57
 title: "配る書き出し"
 entry:
   kind: mcp_tool
-  value: '`export`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__export`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `export`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__export`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: 記録・画面・描画のライブラリ・ライセンスの表示を中に持つ 1 枚の HTML を out へ書き出す
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る）
+        description: なし。MCP サーバーを立てて MCP のクライアントでツールを呼び
+        notes: 描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は
+      - name: Mockの補足
+        description: '`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る'
       - name: make_workspace
         description: 7 つの種類を 1 件ずつ持ち、資料 A-1 の本文に `</script>` と言語 `python` のコードブロックを含むワークスペース
       - name: 書き出す先
@@ -33,12 +38,25 @@ flows:
     expected:
       - ツールのエラーにならない
       - '`path` が `配る.html` の絶対パス'
-      - '`配る.html` の `mindmap-data` の中身を JSON として読むと、`settings` と 7 つの種類の項目が YAML と同じで、`bodies` に `A-1.mark.md` の本文、`changes` に書き換えのまとまりがある'
-      - '`配る.html` の `script`・`link`・`img` に `data:` 以外を指す `src`・`href` を持つものが無く（ファビコンの `link` は `data:image/svg+xml` を指す）、import map の `imports` が `./highlightjs/core.min.js` と `./highlightjs/languages/python.min.js` の 2 つのみを `data:text/javascript` で始まる URL に割り当てる'
-      - '`配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・import map・記録・ライセンスの表示の要素の 10 個を追加した数（本文の `</script>` で要素が閉じていない）'
+      - |-
+        `配る.html` の `mindmap-data` の中身を JSON として読むと、`settings` と 7 つの種類の項目が YAML と同じで、`bodies` に `A-1.mark.md` の本文、
+        `changes` に書き換えのまとまりがある
+      - |-
+        `配る.html` の `script`・`link`・`img` に `data:` 以外を指す `src`・`href` を持つものが無く（ファビコンの `link` は `data:image/svg+xml` を指す）、
+        import map の `imports` が `./highlightjs/core.min.js` と `./highlightjs/languages/python.min.js` の 2 つのみを
+        `data:text/javascript` で始まる URL に割り当てる
+      - |-
+        `配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、
+        mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・import map・記録・ライセンスの表示の要素の 10 個を追加した数（本文の `</script>` で要素が閉じていない）
       - '`mindmap-mdmark` と部品（`mindmap-mdmark-map`・`mindmap-mdmark-view`・`mindmap-mdmark-comments`）の要素が中身を持つ'
-      - '`mindmap-licenses` の中身に、mdmark・marked・mermaid・jsdiff・highlight.js のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前があり、mdmark の `THIRD_PARTY_LICENSES.txt` の本文がある。React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文もある'
-      - '`mindmap-licenses` の mdmark の入手先（Source）が、`mdmark_ref`（偽の npm registry の `dist-tags.develop` の `0.15.0-develop.g1bfec6d`）から `g` を除いた短縮 SHA の GitHub の tree（`tree/1bfec6d`）を指す'
+      - |-
+        `mindmap-licenses` の中身に、mdmark・marked・mermaid・jsdiff・highlight.js のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前があり、
+        mdmark の `THIRD_PARTY_LICENSES.txt` の本文がある。
+        React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文もある
+      - |-
+        `mindmap-licenses` の mdmark の入手先（Source）が、
+        `mdmark_ref`（偽の npm registry の `dist-tags.develop` の `0.15.0-develop.g1bfec6d`）
+        から `g` を除いた短縮 SHA の GitHub の tree（`tree/1bfec6d`）を指す
     test: test_normal
   - name: 異常系（out の末尾が .html でない・引数の誤り）
     summary: 書き出す先の末尾が .html でないと、何も書かずに終わる
@@ -168,7 +186,10 @@ flows:
     summary: HTML の本文も、原文と行のマーカーを追加したものを埋め込みのデータに入れる
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る）
+        description: なし。MCP サーバーを立てて MCP のクライアントでツールを呼び
+        notes: 描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は
+      - name: Mockの補足
+        description: '`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る'
       - name: make_workspace
         description: 本文を HTML で持ち、`<style>` と `<script>` と段落を持つ資料 A-1 を持つワークスペース
       - name: 書き出す先
@@ -190,16 +211,22 @@ flows:
     expected:
       - ツールのエラーにならない
       - '`配る.html` の `mindmap-data` の中身を JSON として読むと、`bodies` の `A-1.html` が本文のファイルと同じで、`marked_bodies` の `A-1.html` が『記録の取得』と同じ'
-      - '`配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示の要素の 9 つを追加した数（本文の `</script>` で要素が閉じていない）'
+      - |-
+        `配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、
+        mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示の要素の 9 つを追加した数（本文の `</script>` で要素が閉じていない）
       - '`配る.html` に import map が無い（色分けの対象のコードブロックが無い）'
     test: test_normal_when_html_body
   - name: 正常系（動画・音声・画像を埋め込んだ資料）
     summary: 画像は埋め込みの記録に `data:` URL で入れ、動画・音声は out の隣の `{名前}_files/` へコピーする
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ。描画のライブラリは jsDelivr から取る。mdmark は `sitecustomize` で基点を向けた偽のサーバーから取る）
+        description: なし。MCP サーバーを立て。MCP のクライアントでツールを呼ぶ。描画のライブラリは jsDelivr から取る
+        notes: mdmark は `sitecustomize` で基点を向けた偽のサーバーから取る
       - name: make_workspace
-        description: '`files/clip.mp4`・`files/shot.png`・`files/shape.svg` と、本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)`・`![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース'
+        description: '`files/clip.mp4`・`files/shot.png`・`files/shape.svg` と'
+        notes: 本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)`
+      - name: make_workspaceの補足
+        description: '`![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース'
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの `配る.html`。`配る_files/old.mp3`（以前の書き出しのファイル）を置く
     flow: |-
@@ -218,7 +245,9 @@ flows:
       ```
     expected:
       - '`配る_files/clip.mp4` の中身が `files/clip.mp4` と同じで、`配る_files/old.mp3` が残り、`配る_files/shot.png` と `配る_files/shape.svg` が無い'
-      - 埋め込みの記録の A-1 の本文が `./配る_files/clip.mp4` と、`data:image/png;base64,`・`data:image/svg+xml;base64,` で始まる参照を持ち、`../files/` を持たない
+      - |-
+        埋め込みの記録の A-1 の本文が `./配る_files/clip.mp4` と、`data:image/png;base64,`・`data:image/svg+xml;base64,` で始まる参照を持ち、
+        `../files/` を持たない
       - ワークスペースの A-1 の本文のファイルの中身が呼ぶ前と同じ
     test: test_normal_when_media_embedded
   - name: 異常系（埋め込んだファイルが無い・EmbeddedFileMissingError）
@@ -249,10 +278,22 @@ flows:
     summary: 項目の本文の取り込みのマーカーが指すファイルの本文を入れ子まで `include_texts` に入れ、ワークスペースの外部と取得できないファイルは入れない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取得する。mdmark は `sitecustomize` で基点を向けた偽のサーバーから取得する）
+        description: なし。MCP サーバーを起動して MCP のクライアントでツールを呼び。描画のライブラリの配布ファイルと
+        notes: ライセンスの本文は jsDelivr から取得する。mdmark は `sitecustomize` で基点を向けた偽のサーバーから取得する
       - name: make_workspace
-        description: '本文を Markdown で持つ資料 A-1 と、本文 `docs/D-1.mark.md` に `<!-- include: {"path": "../files/note.txt"} -->` を持つ検討事項 D-1 と、`files/note.txt`・`files/prompt.txt`・`docs/parts/overview.mark.md`（`<!-- include: {"path": "../../files/prompt.txt"} -->` を持つ）を持つワークスペース'
-        notes: 'A-1 の本文に `<!-- include: {"path": "../files/prompt.txt"} -->`・`<!-- include: {"path": "parts/overview.mark.md"} -->`・`<!-- include: {"path": "../../outside.txt"} -->`・`<!-- include: {"path": "../files/missing.txt"} -->` を持つ。ワークスペースのフォルダの親のフォルダに `outside.txt` を配置する'
+        description: '次の内容を持つワークスペース。本文を Markdown で持つ資料 A-1 と'
+        notes: '本文に `../files/note.txt` の `include` のマーカーを持つ検討事項 D-1'
+      - name: make_workspaceの補足
+        description: '`files/note.txt`・`files/prompt.txt`・`docs/parts/overview.mark.md` を持つ'
+        notes: '`overview.mark.md` は `../../files/prompt.txt` の `include` のマーカーを持つ'
+      - name: make_workspaceの補足
+        description: 'A-1 の本文に `<!-- include: {"path": "../files/prompt.txt"} -->`'
+        notes: '`<!-- include: {"path": "parts/overview.mark.md"} -->`'
+      - name: make_workspaceの補足
+        description: '`<!-- include: {"path": "../../outside.txt"} -->`'
+        notes: '`<!-- include: {"path": "../files/missing.txt"} -->` を持つ'
+      - name: make_workspaceの補足
+        description: ワークスペースのフォルダの親のフォルダに `outside.txt` を配置する
       - name: 書き出す先
         description: ワークスペースの外部の一時フォルダの `配る.html`（まだ無い）
     flow: |-
@@ -271,12 +312,16 @@ flows:
       ```
     expected:
       - ツールのエラーにならない
-      - '`配る.html` の `mindmap-data` の中身を JSON として参照すると、`include_texts` のキーが `files/prompt.txt`・`files/note.txt`・`docs/parts/overview.mark.md` の 3 つだけで、値がそれぞれのファイルの中身と同じ'
+      - |-
+        `配る.html` の `mindmap-data` の中身を JSON として参照すると、
+        `include_texts` のキーが `files/prompt.txt`・`files/note.txt`・`docs/parts/overview.mark.md` の 3 つだけで、値がそれぞれのファイルの中身と同じ
       - どの種類の項目も `file_path` を持たない
     test: test_normal_when_includes_embedded
 lead: ワークスペースの記録を、画面と描画のライブラリまで中に持つ見るだけの 1 枚の HTML にして、指定したパスへ書き出す。ワークスペースもサーバーもネットも持たない人へ配るために使う。
 idempotent: true
-side_effects: '`out` のファイルを、同じフォルダの一時ファイルから `os.replace` で置き換える。ワークスペースは読むだけ。プレビューの配信は立てず、ブラウザも開かない。描画のライブラリの配布ファイルとライセンスの本文を jsDelivr から取る'
+side_effects: |-
+  `out` のファイルを、同じフォルダの一時ファイルから `os.replace` で置き換える。ワークスペースは読むだけ。プレビューの配信は立てず、ブラウザも開かない。
+  描画のライブラリの配布ファイルとライセンスの本文を jsDelivr から取る
 callers:
   - IF-565-1#
 request:
@@ -290,8 +335,10 @@ request:
     type: str
     required: true
     location: argument
-    description: 書き出す HTML のファイルのパス。相対パスは `workspace` と同じく `session.cwd` から読み、`session` が無ければ引数の誤り（インターフェース定義『MCP サーバーの起動』）。既にあるファイルは置き換える
-    constraints: 末尾が `.html`。親のフォルダがある
+    description: 書き出す HTML のファイルのパス
+    constraints: |-
+      末尾が `.html`。親のフォルダがある。
+      相対パスは `workspace` と同じく `session.cwd` から読み、`session` が無ければ引数の誤り（インターフェース定義『MCP サーバーの起動』）。既にあるファイルは置き換える
     example: ~/渡す/新規事業の検討.html
 response:
   - name: path
@@ -302,33 +349,49 @@ response:
     description: 『記録の取得』のレスポンスと同じ構造で、`<script type="application/json" id="mindmap-data">` の中身に入る
   - name: ライセンスの表示
     type: str
-    description: '`<script type="text/plain" id="mindmap-licenses">` の中身。中に持つライブラリごとに、名前・バージョン・著作権の表示・ライセンスの名前と本文を並べる。mermaid は、配布ファイルが中に束ねた依存ごとの名前・バージョンとライセンスの本文も続ける。mdmark は、`preview/licenses/mdmark-LICENSE.txt` の MIT の本文の後に、配布物の `dist/THIRD_PARTY_LICENSES.txt`（中に束ねた依存ごとのライセンスの本文）を続ける。highlight.js は、本体のライセンス（BSD-3-Clause）の本文を続ける。mdmark の入手先（Source）は、`mdmark_ref` がタグのバージョンなら `v{X.Y.Z}`、develop ビルドのバージョン（`{X.Y.Z}-develop.g{短縮 SHA}`）なら `g` を除いた短縮 SHA の GitHub の tree を指す。React の画面が中に束ねたライブラリは、書き出し用のビルドの時に作るライセンスの一覧（プラグインの `preview/licenses/`）の名前・バージョン・ライセンスの本文を続ける。画面には出さない'
+    description: '`<script type="text/plain" id="mindmap-licenses">` の中身'
+    constraints: |-
+      中に持つライブラリごとに、名前・バージョン・著作権の表示・ライセンスの名前と本文を並べる。mermaid は、配布ファイルが中に束ねた依存ごとの名前・バージョンとライセンスの本文も続ける。
+      mdmark は、`preview/licenses/mdmark-LICENSE.txt` の MIT の本文の後に、
+      配布物の `dist/THIRD_PARTY_LICENSES.txt`（中に束ねた依存ごとのライセンスの本文）を続ける。
+      highlight.js は、本体のライセンス（BSD-3-Clause）の本文を続ける。
+      mdmark の入手先（Source）は、`mdmark_ref` がタグのバージョンなら `v{X.Y.Z}`、
+      develop ビルドのバージョン（`{X.Y.Z}-develop.g{短縮 SHA}`）なら `g` を除いた短縮 SHA の GitHub の tree を指す。
+      React の画面が中に束ねたライブラリは、書き出し用のビルドの時に作るライセンスの一覧（プラグインの `preview/licenses/`）の名前・バージョン・ライセンスの本文を続ける。画面には出さない
   - name: 埋め込みのデータ.include_texts
     type: dict[str, str]
     description: 取り込み先のワークスペースの直下からのパス → 本文（制約「取り込み先」）。取り込み先が無ければ `{}`
-    notes: 『記録の取得』のレスポンスは持たない
+    constraints: 『記録の取得』のレスポンスは持たない
 exceptions:
   - name: なし（正常終了）
-    condition: 書き出せた
-    notes: 結果を返す
+    condition: |-
+      書き出せた。
+      結果を返す
   - name: 引数の誤り
-    condition: '`out` の末尾が `.html` でない'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `out` の末尾が `.html` でない。
+      ツールのエラー。何も書き込まない
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: SchemaMismatchError
-    condition: ワークスペースのどれかの YAML がスキーマに合わないか、YAML として読めない
-    notes: ツールのエラー。エラーの本文に合わない箇所。`out` のファイルを書き換えない
+    condition: |-
+      ワークスペースのどれかの YAML がスキーマに合わないか、YAML として読めない。
+      ツールのエラー。エラーの本文に合わない箇所。`out` のファイルを書き換えない
   - name: DownloadFailedError
-    condition: jsDelivr から配布ファイルかライセンスの本文を取れない（制約「取り直し」の上限まで取り直しても、届かない・待ちの上限を超えた・200 以外が返った。取り直さない失敗は 1 回目で）か、取った配布ファイルが `preview/libraries.json` の `integrity` と合わない
-    notes: ツールのエラー。エラーの本文に取れなかった URL と理由。`out` のファイルを書き換えない
+    condition: |-
+      jsDelivr から配布ファイルかライセンスの本文を取れない（制約「取り直し」の上限まで取り直しても、届かない・待ちの上限を超えた・200 以外が返った。取り直さない失敗は 1 回目で）か、
+      取った配布ファイルが `preview/libraries.json` の `integrity` と合わない。
+      ツールのエラー。エラーの本文に取れなかった URL と理由。`out` のファイルを書き換えない
   - name: WriteFailedError
-    condition: '`out` の親のフォルダが無い、または書き込みか置き換えに失敗した'
-    notes: ツールのエラー。エラーの本文に書けなかったパスと理由。親のフォルダは作らず、前の `out` のファイルを残す
+    condition: |-
+      `out` の親のフォルダが無い、または書き込みか置き換えに失敗した。
+      ツールのエラー。エラーの本文に書けなかったパスと理由。親のフォルダは作らず、前の `out` のファイルを残す
   - name: EmbeddedFileMissingError
-    condition: 資料の本文（Markdown）が `../files/{名前}` で指すファイルが無いか、ファイルのフォルダの外を指す
-    notes: ツールのエラー。エラーの本文に、読み込めないファイルごとに資料の ID と本文のパス。`out` のファイルと `{名前}_files/` を書き換えない
+    condition: |-
+      資料の本文（Markdown）が `../files/{名前}` で指すファイルが無いか、ファイルのフォルダの外を指す。
+      ツールのエラー。エラーの本文に、読み込めないファイルごとに資料の ID と本文のパス。`out` のファイルと `{名前}_files/` を書き換えない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。引数の誤りは引数の名前を出す'
 constraints:
   - item: 結果の構造
@@ -336,39 +399,101 @@ constraints:
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き出し用のビルド
-    constraint: React の画面を JS・CSS を中に持つ 1 枚の HTML にした書き出し用のビルドの出力（プラグインの `preview/export/index.html`。React の画面のソースを変えたときにビルドして commit する）を元にする。元の HTML の Google Fonts の `<link>` を外し、最後の `</body>` の前に、mdmark の CSS（`<style id="mindmap-mdmark-css">`）・JavaScript（`<script type="text/plain" id="mindmap-mdmark">`）・部品（`map.js`・`view.js`・`comments.js` を `<script type="text/plain" id="mindmap-mdmark-{部品}">`）と、marked・mermaid・jsdiff の配布ファイルを中身に持つ `<script>`、記録（`<script type="application/json" id="mindmap-data">`）、ライセンスの表示を差し込む。本文に色分けの対象のコードブロックがある場合は、最初の `<script` より前に import map を差し込む（制約「埋める色分け」）。mdmark は『プレビューの配信』の制約「mdmark の ref の解決」の ref の配布ファイルを jsDelivr の npm（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`）から取る。画面がこれらを読む振る舞いは『プレビューを開く』の制約「配る書き出しで開く」。元の HTML に `</body>` が無いときは同梱の誤りとしてエラーにする
+    constraint: |-
+      React の画面を JS・CSS を中に持つ 1 枚の HTML にした書き出し用のビルドの出力（プラグインの `preview/export/index.html`。
+      React の画面のソースを変えたときにビルドして commit する）を元にする。
+      元の HTML の Google Fonts の `<link>` を外し、最後の `</body>` の前に、
+      mdmark の CSS（`<style id="mindmap-mdmark-css">`）・JavaScript（`<script type="text/plain" id="mindmap-mdmark">`）・
+      部品（`map.js`・`view.js`・`comments.js` を `<script type="text/plain" id="mindmap-mdmark-{部品}">`）と、
+      marked・mermaid・jsdiff の配布ファイルを中身に持つ `<script>`、記録（`<script type="application/json" id="mindmap-data">`）、ライセンスの表示を差し込む。
+      本文に色分けの対象のコードブロックがある場合は、最初の `<script` より前に import map を差し込む（制約「埋める色分け」）。
+      mdmark は『プレビューの配信』の制約「mdmark の ref の解決」の ref の配布ファイルを jsDelivr の npm（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`）から取る。
+      画面がこれらを読む振る舞いは『プレビューを開く』の制約「配る書き出しで開く」。元の HTML に `</body>` が無いときは同梱の誤りとしてエラーにする
   - item: 埋め込みの安全
-    constraint: 埋め込む JSON の `<`・`>`・`&` を、それぞれ JSON の Unicode エスケープ（バックスラッシュに続けて `u003c`・`u003e`・`u0026`）に置き換える。`JSON.parse` で元の文字に戻り、本文に `</script>` があっても要素を閉じさせない。差し込む CSS・JavaScript・ライブラリ・ライセンスの本文が `</style>`・`</script`・`<script` を含むときは、書き出さずにエラーにする（大文字・小文字を区別しない）
+    constraint: |-
+      埋め込む JSON の `<`・`>`・`&` を、それぞれ JSON の Unicode エスケープ（バックスラッシュに続けて `u003c`・`u003e`・`u0026`）に置き換える。
+      `JSON.parse` で元の文字に戻り、本文に `</script>` があっても要素を閉じさせない。
+      差し込む CSS・JavaScript・ライブラリ・ライセンスの本文が `</style>`・`</script`・`<script` を含むときは、書き出さずにエラーにする（大文字・小文字を区別しない）
   - item: 読み込むファイル
     constraint: 書き出した HTML は外のファイルも URL も指さない（`script`・`link`・`img` に `src`・`href` を持たず、import map は `data:` の URL のみに割り当てる）。文字は端末の文字で描く
   - item: 閲覧のみ
-    constraint: 画面は、サーバーが配るものと同じ React の画面のソースから作る。記録を埋め込みのデータから読み、書き込む操作と書き換えの通知の購読を出さない（『プレビューを開く』の制約「配る書き出しで開く」）。一覧は、サーバーの配信と同じくページに分かれる（『プレビューを開く』の制約「一覧のページ」）
+    constraint: |-
+      画面は、サーバーが配るものと同じ React の画面のソースから作る。記録を埋め込みのデータから読み、書き込む操作と書き換えの通知の購読を出さない（『プレビューを開く』の制約「配る書き出しで開く」）。
+      一覧は、サーバーの配信と同じくページに分かれる（『プレビューを開く』の制約「一覧のページ」）
   - item: 通信
-    constraint: ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、highlight.js の本体と言語定義の URL（`preview/libraries.json` の highlight.js の行。制約「埋める色分け」）と、ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、その ref を解決するために npm registry へ問い合わせて jsDelivr に配布物を確かめるときだけ通信する。mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
+    constraint: |-
+      ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、
+      『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、
+      highlight.js の本体と言語定義の URL（`preview/libraries.json` の highlight.js の行。制約「埋める色分け」）と、
+      ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。
+      mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、
+      その ref を解決するために npm registry へ問い合わせて jsDelivr に配布物を確かめるときだけ通信する。
+      mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。
+      書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
   - item: 待ちの上限
-    constraint: 1 回の要求で、接続と 1 回の読み取りをそれぞれ、ホームの設定の `jsdelivr.request.timeout_sec` まで待つ。届かなければ制約「取り直し」に従い、上限まで届かなければ `DownloadFailedError` で終える
-    notes: jsDelivr から描画のライブラリの配布ファイル（最大 5.5MB）とライセンスの本文を取る時間の実測は 1 件あたり最大 0.65 秒（2026-10-03、手元の回線。mdmark の JavaScript・CSS・`THIRD_PARTY_LICENSES.txt` は 2026-10-25 に最大 0.05 秒）。待ちは読み取り 1 回ごとに効くので、遅い回線で全体が長くなっても途切れない限り止めない
+    constraint: |-
+      1 回の要求で、接続と 1 回の読み取りをそれぞれ、ホームの設定の `jsdelivr.request.timeout_sec` まで待つ。
+      届かなければ制約「取り直し」に従い、上限まで届かなければ `DownloadFailedError` で終える。
+      jsDelivr から描画のライブラリの配布ファイル（最大 5.5MB）とライセンスの本文を取る時間の実測は 1 件あたり最大 0.65 秒（2026-10-03、手元の回線。
+      mdmark の JavaScript・CSS・`THIRD_PARTY_LICENSES.txt` は 2026-10-25 に最大 0.05 秒）。
+      待ちは読み取り 1 回ごとに効くので、遅い回線で全体が長くなっても途切れない限り止めない
   - item: 取り直し
-    constraint: 配布ファイル・ライセンスの本文の 1 つの URL について、届かない・待ちの上限を超えた・HTTP 403・408・429・5xx が返ったときだけ、間を空けて同じ URL を取り直す。要求の回数と間隔は非機能要件『配る書き出しの取り直し』の値にする。それ以外の 4xx（404 など）と `integrity` の不一致は取り直さずに `DownloadFailedError` で終える。npm registry への ref の問い合わせは取り直さない。エラーの本文には最後の要求の理由を出す
-    notes: jsDelivr は一時的に 403 を返し、間を置くと同じ URL が取れる（#672）。取り直すのはこの層だけで、利用者が `export` を再呼び出しすれば始めから取り直す
+    constraint: |-
+      配布ファイル・ライセンスの本文の 1 つの URL について、届かない・待ちの上限を超えた・HTTP 403・408・429・5xx が返ったときだけ、間を空けて同じ URL を取り直す。
+      要求の回数と間隔は非機能要件『配る書き出しの取り直し』の値にする。それ以外の 4xx（404 など）と `integrity` の不一致は取り直さずに `DownloadFailedError` で終える。
+      npm registry への ref の問い合わせは取り直さない。エラーの本文には最後の要求の理由を出す。
+      jsDelivr は一時的に 403 を返し、間を置くと同じ URL が取れる（#672）。取り直すのはこの層だけで、利用者が `export` を再呼び出しすれば始めから取り直す
   - item: 埋め込んだファイル
-    constraint: 資料の本文（Markdown）の画像の記法が `../files/{名前}` で指すファイルを集め、拡張子（大文字・小文字を区別しない）で分ける。`png`・`jpg`・`jpeg`・`gif`・`webp`・`svg` は画像として中身を `data:` URL（MIME は拡張子から決める）にして本文の参照を置き換える。それ以外は動画・音声として `out` と同じフォルダの `{out の拡張子を除いた名前}_files/{名前}` へコピーし、本文の参照を `./{out の拡張子を除いた名前}_files/{名前}` に置き換える。パスの解き方とファイルのフォルダの外を指すときの扱いは『ワークスペースのファイルの配信』と同じ。本文を HTML で持つ資料は置き換えない。ワークスペースの本文のファイルは書き換えず、埋め込みの記録だけを置き換える
-    notes: mdmark の書き出し（`mdmark export`）の画像は埋め、動画・音声は `{名前}_files/` へコピーする扱いに合わせる（#589）。大きさの上限は設けない（コピーするだけでメモリに載せない）
+    constraint: |-
+      資料の本文（Markdown）の画像の記法が `../files/{名前}` で指すファイルを集め、拡張子（大文字・小文字を区別しない）で分ける。
+      `png`・`jpg`・`jpeg`・`gif`・`webp`・`svg` は画像として中身を `data:` URL（MIME は拡張子から決める）にして本文の参照を置き換える。
+      それ以外は動画・音声として `out` と同じフォルダの `{out の拡張子を除いた名前}_files/{名前}` へコピーし、本文の参照を `./{out の拡張子を除いた名前}_files/{名前}` に置き換える。
+      パスの解き方とファイルのフォルダの外を指すときの扱いは『ワークスペースのファイルの配信』と同じ。本文を HTML で持つ資料は置き換えない。ワークスペースの本文のファイルは書き換えず、埋め込みの記録だけを置き換える。
+      mdmark の書き出し（`mdmark export`）の画像は埋め、動画・音声は `{名前}_files/` へコピーする扱いに合わせる（#589）。大きさの上限は設けない（コピーするだけでメモリに載せない）
   - item: 書き込む順
-    constraint: 読み込めないファイルが 1 件でもあれば、何も書かずに EmbeddedFileMissingError。全て読めたら、動画・音声を `{名前}_files/` へコピーし（フォルダが無ければ作る。同じ名前のファイルは同じフォルダの一時ファイルから `os.replace` で置き換え、ほかのファイルは残す）、その後に `out` を置き換える。コピーに失敗したときは WriteFailedError で `out` を書き換えない。動画・音声が 0 件なら `{名前}_files/` を作らない
+    constraint: |-
+      読み込めないファイルが 1 件でもあれば、何も書かずに EmbeddedFileMissingError。
+      全て読めたら、動画・音声を `{名前}_files/` へコピーし（フォルダが無ければ作る。同じ名前のファイルは同じフォルダの一時ファイルから `os.replace` で置き換え、ほかのファイルは残す）、
+      その後に `out` を置き換える。
+      コピーに失敗したときは WriteFailedError で `out` を書き換えない。動画・音声が 0 件なら `{名前}_files/` を作らない
   - item: 端末のパス
     constraint: 埋め込みの記録の項目に `file_path`（『記録の取得』の項目のファイルの絶対パス）を含めない
   - item: 取り込み先
-    constraint: '本文（`body`）が Markdown の全ての項目の本文の取り込みのマーカー（`<!-- include: {"path": …} -->`）のパスを、マーカーを記載したファイルのフォルダからの相対パスとしてワークスペースの直下からのパスに解決し（解決の方法は『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く）と同じ）、取り込み先の本文の中のマーカーも同じく解決して入れ子まで集める。『ワークスペースのテキストの取得』が 200 で返却するファイルの本文を、埋め込みの記録の `include_texts` に入れる。同じパスは 1 回だけ参照する。ワークスペースの外部を指すパスと、『ワークスペースのテキストの取得』が 200 を返却しないファイル（`docs/`・`files/` の外部・テキストでない・大きさの上限を超える・無い）は入れず、エラーにもしない（画面が記載の警告を出す）'
+    constraint: |-
+      本文（`body`）が Markdown の全ての項目の本文の取り込みのマーカー（`<!-- include: {"path": …} -->`）のパスを、
+      マーカーを記載したファイルのフォルダからの相対パスとしてワークスペースの直下からのパスに解決し（解決の方法は『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く）と同じ）、
+      取り込み先の本文の中のマーカーも同じく解決して入れ子まで集める。
+      『ワークスペースのテキストの取得』が 200 で返却するファイルの本文を、埋め込みの記録の `include_texts` に入れる。同じパスは 1 回だけ参照する。
+      ワークスペースの外部を指すパスと、『ワークスペースのテキストの取得』が 200 を返却しないファイル（`docs/`・`files/` の外部・テキストでない・大きさの上限を超える・無い）は入れず、エラーにもしない（画面が記載の警告を出す）
   - item: 埋める色分け
-    constraint: 本文（`body`）が Markdown の項目の本文と、`include_texts` のうち拡張子が `.md` の本文のコードブロックから、情報文字列の最初の単語（最初の `:` より前。小文字にそろえる）を集め、mdmark の色分けの言語の対応表（mdmark の `src/code-block/code-block.syntax.ts` の `SYNTAX_LANGUAGES` の複製）で highlight.js の言語名に変える。対応表に無い単語は使用しない。言語が 1 つ以上あれば、highlight.js の本体 `core.min.js` と言語ごとの `languages/{言語}.min.js` を `preview/libraries.json` の highlight.js の行の URL から取得し、それぞれを `data:text/javascript;base64,` で始まる URL にする。書き出し用のビルドの最初の `<script` より前に `<script type="importmap">` を差し込み、`imports` で `./highlightjs/core.min.js`・`./highlightjs/languages/{言語}.min.js` をその URL に割り当てる。言語が 0 個なら highlight.js を取得せず、import map を差し込まない。画面は `mount` の `config.syntax.url` に `./highlightjs/` を指定する（『プレビューを開く』の制約「配る書き出しで開く」）
-    notes: '`syntax.url` は本体と言語定義を読み込むフォルダの URL で、1 つの `data:` の URL では表せない。mdmark の VS Code 拡張機能の HTML の書き出し（mdmark のインターフェース定義『HTMLに書き出す』の制約「埋める色分けのライブラリ」）と同じく import map で割り当てる。キーを相対の URL にし、書き出した HTML を移しても開いたページの場所から解決させる。対応表は mdmark の commit `d5105cc9` の時点の複製で、mdmark が言語を追加した場合は再度複製して commit を書き換える。対応表に無い言語は、mdmark が `./highlightjs/` から読み込めずに色分けせずに描く'
+    constraint: |-
+      本文（`body`）が Markdown の項目の本文と、`include_texts` のうち拡張子が `.md` の本文のコードブロックから、情報文字列の最初の単語（最初の `:` より前。小文字にそろえる）を集め、
+      mdmark の色分けの言語の対応表（mdmark の `src/code-block/code-block.syntax.ts` の `SYNTAX_LANGUAGES` の複製）で highlight.js の言語名に変える。
+      対応表に無い単語は使用しない。
+      言語が 1 つ以上あれば、highlight.js の本体 `core.min.js` と言語ごとの `languages/{言語}.min.js` を `preview/libraries.json`
+      の highlight.js の行の URL から取得し、それぞれを `data:text/javascript;base64,` で始まる URL にする。
+      書き出し用のビルドの最初の `<script` より前に `<script type="importmap">` を差し込み、
+      `imports` で `./highlightjs/core.min.js`・`./highlightjs/languages/{言語}.min.js` をその URL に割り当てる。
+      言語が 0 個なら highlight.js を取得せず、import map を差し込まない。
+      画面は `mount` の `config.syntax.url` に `./highlightjs/` を指定する（『プレビューを開く』の制約「配る書き出しで開く」）。
+      `syntax.url` は本体と言語定義を読み込むフォルダの URL で、1 つの `data:` の URL では表せない。
+      mdmark の VS Code 拡張機能の HTML の書き出し（mdmark のインターフェース定義『HTMLに書き出す』の制約「埋める色分けのライブラリ」）と同じく import map で割り当てる。
+      キーを相対の URL にし、書き出した HTML を移しても開いたページの場所から解決させる。
+      対応表は mdmark の commit `d5105cc9` の時点の複製で、mdmark が言語を追加した場合は再度複製して commit を書き換える。
+      対応表に無い言語は、mdmark が `./highlightjs/` から読み込めずに色分けせずに描く
+  - item: 書き出すときに取る理由
+    constraint: 書き出す側は Claude Code が動く端末でネットにつながっているため、配布ファイルをリポジトリに同梱せず、書き出すときに jsDelivr から取る（ユーザーの決定）。開く側は書き出した HTML だけで足り、通信しない
+  - item: 書き出す先を既定にしない理由
+    constraint: 置き場所は利用者が渡したい先で決まるので、`out` を必須にして MindStella のセッションが利用者に聞く
 refs:
-  - IF-489-51#
-  - IF-489-70#
-  - SC-489-11#
-notes:
-  書き出すときに取る理由: 書き出す側は Claude Code が動く端末でネットにつながっているため、配布ファイルをリポジトリに同梱せず、書き出すときに jsDelivr から取る（ユーザーの決定）。開く側は書き出した HTML だけで足り、通信しない
-  書き出す先を既定にしない理由: 置き場所は利用者が渡したい先で決まるので、`out` を必須にして MindStella のセッションが利用者に聞く
+  - to: IF-489-51
+    type: references
+    when: 『記録の取得』の入出力とフローを確認する場合
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の入出力とフローを確認する場合
+  - to: SC-489-11
+    type: references
+    when: 『プレビューを配る』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_export.py
 visibility: internal

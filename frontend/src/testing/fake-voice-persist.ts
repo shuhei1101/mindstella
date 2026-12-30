@@ -1,4 +1,4 @@
-// テスト用の残した録音: モジュール構成『voice-persist』を vi.mock で差し替えるときの録音とハンドル
+// テスト用の残した録音: `voice-persist.ts`を vi.mock で差し替えるときの録音とハンドル
 import { vi } from "vitest";
 
 import type { PersistedRecording, PersistHandle, PersistResult } from "@/shared/adapters/voice-persist";

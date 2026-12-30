@@ -1,0 +1,18 @@
+id: DATA-1121-34
+title: 前回参照した時点
+lead: AI が前回参照した時点。『前回読んだ時点からの変更』と『前回参照した時点の更新』だけが書き換え、『再開の状況』は読むだけ（D-326）
+visibility: internal
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/read_point.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: read_seq
+    title: AI が前回参照した時点
+    type: int
+    required: true
+    description: ワークスペースの `changes.yaml` の連番。ファイルが無ければ `changes.yaml` に残った前のバージョンの `read_seq` を使う
+    example: '12'
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+notes: {}

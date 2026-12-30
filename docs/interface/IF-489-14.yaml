@@ -2,7 +2,9 @@ id: IF-489-14
 title: "スレッドの取得"
 entry:
   kind: mcp_tool
-  value: '`thread`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__thread`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `thread`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__thread`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: 未読の書き込みだけを返し、返した書き込みを既読にする
@@ -10,7 +12,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 検討事項 D-1 と、D-1 へのスレッド TH-1（利用者の `案 A にする`（既読）・AI の返信（既読）・利用者の `了解`（未読で、取り込んでいない）と、利用者がクローズにして戻した記録）を持つワークスペース
+        description: 次の内容を持つワークスペース。検討事項 D-1 と、D-1 へのスレッド TH-1
+        notes: 利用者の `案 A にする`（既読）・AI の返信（既読）・利用者の `了解`（未読で、取り込んでいない）と、利用者がクローズにして戻した記録
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -143,11 +146,14 @@ flows:
     summary: 外部の資料に向けたスレッドは、直コミットに使う配信元・ブランチ・パス・文書の ID・バージョン・本文を返す
     setup:
       - name: Mock
-        description: なし（project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+        description: なし。project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を
+        notes: 一時のフォルダの端末の設定へ登録する
       - name: 外部の配信元
-        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+        description: Git の配信元 ext
+        notes: ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
       - name: make_workspace
-        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1 を持つワークスペース
+        description: 次の内容を持つワークスペース。ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と
+        notes: A-1 に向けた利用者の書き込みを持つスレッド TH-1
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -171,10 +177,14 @@ flows:
       - name: Mock
         description: 正常系（外部の資料へのスレッド）と同じ
       - name: 外部の配信元
-        description: 正常系（外部の資料へのスレッド）の ext に、ブランチ develop の 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml` を追加する。この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する
+        description: 正常系（外部の資料へのスレッド）の ext に
+        notes: 'ブランチ develop の 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml` を追加する'
+      - name: 外部の配信元の補足
+        description: この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する
         notes: '文書の取得の応答は `body: null`・`markdown` が文字列'
       - name: make_workspace
-        description: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1 を持つワークスペース
+        description: 次の内容を持つワークスペース
+        notes: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -199,7 +209,9 @@ flows:
         description: 正常系（外部の資料へのスレッド）と同じ
       - name: 外部の配信元
         description: 正常系（変換で表示する外部の資料へのスレッド）の ext で、種類の変換のスクリプトを終了コード 1 で終わるスクリプトに置き換える
-        notes: '文書の取得の応答は `body: null`・`markdown: null`・`conversionError` がオブジェクト（`detail` に終了コードと標準エラー）'
+        notes: '文書の取得の応答は `body: null`・`markdown: null`・`conversionError` がオブジェクト'
+      - name: 外部の配信元の補足
+        description: '`detail` に終了コードと標準エラー'
       - name: make_workspace
         description: 正常系（変換で表示する外部の資料へのスレッド）と同じ
     flow: |-
@@ -292,7 +304,9 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`registered` の書き込みの `feedback` が `threads.yaml` と同じ `status`・`tasks`・`at` を持ち、`pending` の書き込みの `feedback` が `{status: pending}`'
+      - |-
+        `registered` の書き込みの `feedback` が `threads.yaml` と同じ `status`・`tasks`・`at` を持ち、
+        `pending` の書き込みの `feedback` が `{status: pending}`
       - 記録なしの利用者の書き込みと AI の書き込みの `feedback` が `null`
     test: test_normal_when_feedback_recorded
   - name: 正常系（CLAUDE.md へのスレッド）
@@ -301,8 +315,10 @@ flows:
       - name: Mock
         description: なし（常駐サーバーを起動し、MCP のクライアントで呼ぶ）
       - name: make_workspace
-        description: 上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンクで、それへ向けたスレッド TH-1 と、ローカルルールへ向けたスレッド TH-2 と、検討事項 D-1 へ向けたスレッド TH-3 を持つワークスペース
-        notes: '`parametrize` で、TH-1 を作成した後に、上のフォルダの CLAUDE.md が削除された場合を分ける'
+        description: 次の内容を持つワークスペース。上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンクで、それへ向けたスレッド TH-1 と
+        notes: 'ローカルルールへ向けたスレッド TH-2 と、検討事項 D-1 へ向けたスレッド TH-3'
+      - name: make_workspaceの補足
+        description: '`parametrize` で、TH-1 を作成した後に、上のフォルダの CLAUDE.md が削除された場合を分ける'
     flow: |-
       <!-- map -->
 
@@ -372,10 +388,11 @@ response:
     description: 向けた項目の ID
   - name: items[].target_title
     type: str | None
-    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、値のパスのファイル名。項目が消えていれば `null`
+    description: その項目のタイトル
+    constraints: '`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、値のパスのファイル名。項目が消えていれば `null`'
   - name: items[].loc
     type: dict | None
-    description: 最初の書き込みに添えた箇所。構造は ER 図『ワークスペース』の `threads.yaml`
+    description: 最初の書き込みに添えた箇所。構造は データ『スレッド』（`threads.yaml`）
   - name: items[].posts[].id
     type: str
     description: 書き込みの ID
@@ -398,7 +415,7 @@ response:
   - name: items[].omitted_posts
     type: int
     description: '`unread_only` が真のために返却しなかった既読の書き込みの件数（AI の返信を含む）。偽のときは 0'
-    notes: 0 でないときは、`unread_only` を偽にして呼ぶと全ての書き込みを取得できる
+    constraints: 0 でないときは、`unread_only` を偽にして呼ぶと全ての書き込みを取得できる
   - name: items[].events[].kind
     type: Literal['closed', 'reopened']
     description: 状態の記録の種類（全ての記録を返す）
@@ -422,10 +439,12 @@ response:
     description: 状態の記録を利用者の画面に公開したか
   - name: items[].target_external
     type: dict | None
-    description: '`target` が外部の資料（`external` を持つ資料）のとき、AI が project-index の `write_docs` で直コミットするための値。ほかは `null`'
+    description: '外部の資料へ AI が直コミットするための値。`target` が外部の資料以外のときは `null`'
+    constraints: '`target` が外部の資料（`external` を持つ資料）のとき、AI が project-index の `write_docs` で直コミットするための値。ほかは `null`'
   - name: items[].target_external.source / ref / path
     type: str
-    description: 資料の `external` の `source`・`ref`・`path`。`write_docs` の `source` と `commit.branch` に指定する
+    description: 資料の `external` の `source`・`ref`・`path`
+    constraints: '`write_docs` の `source` と `commit.branch` に指定する'
   - name: items[].target_external.doc_id
     type: str | None
     description: 配信元の文書の ID（文書の一覧の `id`）。`write_docs` の `id`。取得できなければ `null`
@@ -434,19 +453,28 @@ response:
     description: 文書の一覧の `version`。`write_docs` の `expected_version`。取得できなければ `null`
   - name: items[].target_external.body
     type: str | None
-    description: '`ref` のブランチの今の本文。`body_format` が `converted` のときは配信元の変換の結果の Markdown（利用者のコメントが指す行はこの Markdown の行）。取得できなければ `null`'
+    description: '`ref` のブランチの今の本文'
+    constraints: '`body_format` が `converted` のときは配信元の変換の結果の Markdown（利用者のコメントが指す行はこの Markdown の行）。取得できなければ `null`'
   - name: items[].target_external.uncommittable
     type: str | None
     description: 直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」）。直コミットできるときと、取得できなかったときは `null`
   - name: items[].target_external.error
     type: str | None
-    description: 取得できなかった理由（404 の `missing` と値か、届かない理由か、文書が本文も変換の結果も持たないことと、文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列）。取得できたときは `null`
+    description: 取得できなかった理由
+    constraints: |-
+      404 の `missing` と値か、届かない理由か、文書が本文も変換の結果も持たないことと、文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列。
+      取得できたときは `null`
   - name: items[].target_external.body_format
     type: Literal['markdown', 'html', 'converted'] | None
-    description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）。`markdown`・`html` は AI が `write_docs` の `@body` を書き換えて修正する。`converted` は変換の結果を `@body` に指定せず、AI が変換の結果の行に対応する YAML の項目を `write_docs` の `set`・`text_edits` で書き換えて修正する。取得できなければ `null`
+    description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）
+    constraints: |-
+      `markdown`・`html` は AI が `write_docs` の `@body` を書き換えて修正する。
+      `converted` は変換の結果を `@body` に指定せず、AI が変換の結果の行に対応する YAML の項目を `write_docs` の `set`・`text_edits` で書き換えて修正する。
+      取得できなければ `null`
   - name: items[].posts[].feedback
     type: dict | None
-    description: 利用者の書き込みの、指摘の登録の指定（`status`・`tasks`・`at`。ER 図『ワークスペース』の `threads.yaml`）。記録の無い書き込みと、AI の書き込みは `null`
+    description: 利用者の書き込みの、指摘の登録の指定（`status`・`tasks`・`at`。データ『スレッド』（`threads.yaml`））
+    constraints: 記録の無い書き込みと、AI の書き込みは `null`
   - name: items[].target_file
     type: dict | None
     description: '`target` が CLAUDE.md を指すときの、AI が修正するファイル。ほかは `null`'
@@ -458,29 +486,36 @@ response:
     description: 実体の絶対パス。リンクでなければ `path` と同じ値
   - name: items[].target_file.status
     type: Literal['ok', 'missing', 'unreadable', 'not_applied']
-    description: '`ok`・`missing`・`unreadable` は一覧の `status`、`not_applied` は今の一覧に無い（ファイルが無くなったか、適用されなくなった）'
+    description: '`ok`・`missing`・`unreadable` は一覧の `status`、`not_applied` は今の一覧に無い'
+    constraints: ファイルが無くなったか、適用されなくなった
   - name: items[].target_file.git_tracked
     type: bool
     description: 実体のファイルを Git で管理しているか（一覧の `git_tracked`）。`not_applied` では偽
 exceptions:
   - name: なし（正常終了）
-    condition: 返した（返す書き込みが 0 件のときも、無いスレッドの件があるときも含む）
-    notes: 結果を返す
+    condition: |-
+      返した（返す書き込みが 0 件のときも、無いスレッドの件があるときも含む）。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: ThreadNotFoundError
-    condition: '`ids` のスレッドが無い'
-    notes: 件ごとのエラー（`items[].error`）。ほかの件は返却し、既読にする
+    condition: |-
+      `ids` のスレッドが無い。
+      件ごとのエラー（`items[].error`）。ほかの件は返却し、既読にする
   - name: SchemaMismatchError
-    condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `threads.yaml` がスキーマに合わないか、YAML として読めない。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: '`threads.yaml` の書き込みか置き換えに失敗した'
-    notes: ツールのエラー。エラーの本文に書けなかったパスと理由。前の `threads.yaml` を残す
+    condition: |-
+      `threads.yaml` の書き込みか置き換えに失敗した。
+      ツールのエラー。エラーの本文に書けなかったパスと理由。前の `threads.yaml` を残す
   - name: ArgumentError
-    condition: '`ids` が空か、100 件を超える'
-    notes: 'ツールのエラー（`エラー: 引数の誤り: ids: {理由}`）。何も書き込まない'
+    condition: |-
+      `ids` が空か、100 件を超える。
+      ツールのエラー（`エラー: 引数の誤り: ids: {理由}`）。何も書き込まない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 結果の構造
@@ -494,24 +529,39 @@ constraints:
   - item: 同時の呼び出し
     constraint: 既読を書くときは、書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。返却する書き込みに未読が 1 件も無いときはロックを取らない
   - item: 公開していないもの
-    constraint: 公開していないスレッド・書き込み・状態の記録も返し、`status`・`summary`・`tags` は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
+    constraint: 公開していないスレッド・書き込み・状態の記録も返し、`status`・`summary`・`tags` は公開していないものを含めた値を返す（データ『スレッド』（`threads.yaml`））
   - item: 外部の資料
-    constraint: '`target` が外部の資料のときだけ、『外部の資料の登録』の制約「文書の確認」「本文の形式」「直コミットの可否」と同じ方法で `target_external` を組み立てる。取得できなくてもツールのエラーにせず、`target_external.error` に理由を入れて返す。複数のスレッドが同じ外部の資料を指すときは、配信元からの取得を 1 回にして、同じ値を返却する'
-    notes: 配信元からの取得は資料ごとに繰り返す。取得の時間は非機能要件『記録の更新とスレッドの操作の時間』の対象にしない
+    constraint: |-
+      `target` が外部の資料のときだけ、『外部の資料の登録』の制約「文書の確認」「本文の形式」「直コミットの可否」と同じ方法で `target_external` を組み立てる。
+      取得できなくてもツールのエラーにせず、`target_external.error` に理由を入れて返す。複数のスレッドが同じ外部の資料を指すときは、配信元からの取得を 1 回にして、同じ値を返却する。
+      配信元からの取得は資料ごとに繰り返す。取得の時間は非機能要件『記録の更新とスレッドの操作の時間』の対象にしない
   - item: 複数件の指定
-    constraint: '`ids` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+    constraint: |-
+      `ids` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。
+      処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない
   - item: 書き込みの回数
     constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。どの件も書き換えないときは書き込まない
   - item: 件数の上限
-    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
-    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    constraint: |-
+      1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする。
+      最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
     decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
   - item: CLAUDE.md へのスレッド
-    constraint: '`target` が CLAUDE.md を指すスレッドが 1 件以上あるときだけ、『適用されている CLAUDE.md の一覧』と同じ検索を 1 回行い、`target_file` を組み立てる。ファイルが無くても、ツールのエラーにせず `status` で伝える'
+    constraint: |-
+      `target` が CLAUDE.md を指すスレッドが 1 件以上あるときだけ、『適用されている CLAUDE.md の一覧』と同じ検索を 1 回行い、`target_file` を組み立てる。
+      ファイルが無くても、ツールのエラーにせず `status` で伝える
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - SC-489-43#
-  - IF-489-43#
-  - IF-1082-1#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: SC-489-43
+    type: references
+    when: 『コメントの取り込み』のシナリオの流れを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
+  - to: IF-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_thread.py
 visibility: internal

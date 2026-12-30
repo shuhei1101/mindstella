@@ -8,8 +8,10 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: '資料 A-1（種類: メモ書き、状態: 下書き、本文の Markdown に 1 行の文「メモ書きの本文」を持つ）と、A-1 より後に更新した資料 A-2（種類: 仕様書、状態: 完成、本文の Markdown に見出しと表を持つ）'
-        notes: 資料の状態の値はインターフェース定義設計で `docs.schema.json` と決め、決まった値に合わせる
+        description: '資料 A-1（種類: メモ書き、状態: 下書き、本文の Markdown に 1 行の文「メモ書きの本文」を持つ）と、A-1 より後に更新した資料 A-2'
+        notes: '種類: 仕様書、状態: 完成、本文の Markdown に見出しと表を持つ'
+      - name: 記録の補足
+        description: 資料の状態の値はインターフェース定義設計で `docs.schema.json` と決め、決まった値に合わせる
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -68,8 +70,6 @@ scenarios:
       - カード・ボード・表のどれでも、A-2 に HTML のバッジ、A-1 に MD のバッジが出る（表は「形式」の列に HTML / MD）
       - バッジは色だけでなく文言で形式を示す
     test: test_normal_when_body_format_badge
-    notes:
-      バッジの文言と位置: モック作成で決め、画面設計に書く
   - name: 正常シナリオ（埋め込んだ HTML と部品）
     setup:
       - name: Mock
@@ -78,7 +78,10 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1 と、用語 G-1（エイリアス「応答時間」）と、資料 A-2
-        notes: A-1 の本文は、段落（「応答時間」と `A-2` を含む）、`<!-- html -->` の範囲（「応答時間」と `A-2` を含む段落・`<mdmark-chart>` のチャート・`<mdmark-param>` のスライダー 1 つと今の値をコピーするボタン・`<script>`）、範囲の外の `html` のコードブロックを持つ
+        notes: A-1 の本文は、段落（「応答時間」と `A-2` を含む）。`<!-- html -->` の範囲、範囲の外の `html` のコードブロックを持つ
+      - name: 記録の補足
+        description: 「応答時間」と `A-2` を含む段落・`<mdmark-chart>` のチャート
+        notes: '`<mdmark-param>` のスライダー 1 つと今の値をコピーするボタン・`<script>`'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -147,7 +150,10 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 状態が 3 件とも `下書き` の資料 A-1（作成 2026-11-01 10:00・更新 2026-11-20 10:00）、A-2（作成 2026-11-10 10:00・更新 2026-11-11 10:00）、A-3（作成 2026-11-05 10:00・更新 2026-11-15 10:00）
+        description: 状態が 3 件とも `下書き` の資料 A-1（作成 2026-11-01 10:00・更新 2026-11-20 10:00）
+        notes: A-2（作成 2026-11-10 10:00・更新 2026-11-11 10:00）
+      - name: 記録の補足
+        description: A-3（作成 2026-11-05 10:00・更新 2026-11-15 10:00）
         notes: 作成日時の順と更新日時の順がどちらも ID の順と変わる値にし、ボードで 1 つの列に並ぶように状態をそろえる
       - name: 配信
         description: 記録を配っているサーバー
@@ -172,19 +178,19 @@ scenarios:
       - ボードに切り替えると、下書きの列の中が作成日時の新しい順（A-2、A-3、A-1）に並び、もう一度選ぶと古い順（A-1、A-3、A-2）になる
       - 選んだ並べ替えの項目と向きが、並べ替えのボタンに出る
     test: test_normal_when_sorted_by_datetime
-    notes:
-      日時の表示の形式: 画面設計で決める
-      日時の出どころ: 項目の作成日時・更新日時は、記録の変更履歴の行から取る（記録のスキーマは変えない）
   - name: 正常シナリオ（外部の資料）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し
+        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
-        description: Git の配信元 ext。ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持つ
+        description: Git の配信元 ext
+        notes: ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: ワークスペースの資料 A-1 と、単一ユースケース『外部の資料を登録する』で ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
+        description: ワークスペースの資料 A-1 と
+        notes: 単一ユースケース『外部の資料を登録する』で ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -219,13 +225,11 @@ scenarios:
       - A-2 の詳細パネルに、ext の develop の `content/scripts/s1.mark.md` の本文が出る
       - ワークスペースの YAML と配信元 ext の文書が、開く前と同じ
     test: test_normal_when_external_doc
-    notes:
-      マーカーの文言と位置: 「外部」タブのカード・行にも外部の資料の札を出すかを含め、モック作成で決め、画面設計に記載する
-      外部の資料の状態: ワークスペースの資料の行に状態を持ち、登録の時点は下書きで、ほかの資料と同じく AI が変えられる（単一ユースケース『外部の資料を登録する』）
   - name: 正常シナリオ（外部の資料を指す URL を開く）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し
+        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: 正常シナリオ（外部の資料）と同じ ext
       - name: make_workspace
@@ -257,7 +261,8 @@ scenarios:
   - name: 正常シナリオ（詳細パネルで資料を開いたままタブを移る）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し
+        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: 正常シナリオ（外部の資料）と同じ ext
       - name: make_workspace
@@ -296,12 +301,11 @@ scenarios:
       - 戻った画面を再読み込みしても、「外部」タブと A-1 の詳細パネルのままで、URL の search params が変わらない
       - 再読み込みの後にブラウザの進むを押すと、「外部」タブが選ばれて A-2 の詳細パネルが開く
     test: test_normal_when_tab_switched_with_doc_open
-    notes:
-      開いた資料に合わせるタブの置き換え: 利用者がタブを押して選んだ履歴の行は、押したタブを残し、戻る・進む・再読み込みでも置き換えない。それ以外の行（URL を開いた直後・項目を開く操作）は、タブを開いた資料を並べるタブ（資料か「外部」）に置き換える。タブと資料が食い違う URL を共有して別のページで開くと、タブを押した履歴の行ではないため、正常シナリオ（外部の資料を指す URL を開く）と同じく開いた資料を並べるタブになる
   - name: 異常シナリオ（ボードのライブラリの配信元が応答しない）
     setup:
       - name: Mock
-        description: ボードのライブラリ（mdmark）の応答を、最後まで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+        description: ボードのライブラリ（mdmark）の応答を、最後まで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: ほかの描画のライブラリは CDN から参照する
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -336,7 +340,8 @@ scenarios:
   - name: 正常シナリオ（資料と外部の資料のページを別々に切り替える）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は、一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は
+        notes: 一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -375,7 +380,6 @@ scenarios:
       - 戻った後に表へ切り替えると、表で最後に開いていたページの行が並ぶ
     test: test_normal_when_page_switched
 lead: 利用者が、資料を更新の新しい順のカードで見て、状態の列のボードに切り替え、絞り込み、カードから本文を開く単一ユースケース。
-issue: 5
 primary_actor: 利用者
 trigger: 利用者が資料のタブを開く
 preconditions:
@@ -383,5 +387,15 @@ preconditions:
 test_file: tests/e2e/単一ユースケース/test_doc_read_view.py
 notes:
   プリセット: カード・ボードの絞り込みのドロワーにも、表と同じプリセットを並べる。プリセットを選択して開く操作とタグの条件の詳細は、単一ユースケース『項目を表で絞り込む』の『正常シナリオ（プリセットで開く）』が持つ
-  外部の資料が 0 件の「外部」タブ: タブを出すかと空の文言はモック作成で決め、決めた後にその場合の正常シナリオを追加する
+  補足: |-
+    - 外部の資料が 0 件の「外部」タブ: タブを出すかと空の文言はモック作成で決め、決めた後にその場合の正常シナリオを追加する
+    - 日時の出どころ: 項目の作成日時・更新日時は、記録の変更履歴の行から取る（記録のスキーマは変えない）
+  補足（2）: |-
+    - バッジの文言と位置: モック作成で決め、画面設計に書く
+    - 日時の表示の形式: 画面設計で決める
+    - マーカーの文言と位置: 「外部」タブのカード・行にも外部の資料の札を出すかを含め、モック作成で決め、画面設計に記載する
+  外部の資料の状態: ワークスペースの資料の行に状態を持ち、登録の時点は下書きで、ほかの資料と同じく AI が変えられる（単一ユースケース『外部の資料を登録する』）
+  開いた資料に合わせるタブの置き換え: |-
+    利用者がタブを押して選んだ履歴の行は、押したタブを残し、戻る・進む・再読み込みでも置き換えない。それ以外の行（URL を開いた直後・項目を開く操作）は、タブを開いた資料を並べるタブ（資料か「外部」）に置き換える。
+    タブと資料が食い違う URL を共有して別のページで開くと、タブを押した履歴の行ではないため、正常シナリオ（外部の資料を指す URL を開く）と同じく開いた資料を並べるタブになる
 visibility: internal

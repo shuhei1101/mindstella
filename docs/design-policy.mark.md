@@ -101,6 +101,33 @@ mindstella の画面全体に通すデザインの方向性。
 
 <!-- /table -->
 
+## 横幅
+
+全ての画面と部品に適用する。
+画面設計・部品設計の補足には、その画面のみの例外と、確認する場面を記載する。
+
+- ページ・パネル・ペイン・カード・本文の区画のうち、flex・grid の子は `min-width: 0` にし、中身の幅に引っ張られないようにする
+- 横スクロールは、mdmark の表・コードブロックの中でのみ発生させる。`document.documentElement.scrollWidth` は、表示の幅を超えない
+- 記録・入力から取得する文字は、区画の幅で折り返す（`overflow-wrap: anywhere`）
+- 札・マーカー・アイコンのボタンは、折り返さず縮めない（`white-space: nowrap`・`flex: none`）
+
+## カーソル
+
+押せる要素のカーソルは、テーマの `cursorType: "pointer"` に統一する。
+
+| 対象 | 指定 |
+| --- | --- |
+| Mantine の部品 | テーマの `cursorType` に従う |
+| Mantine に無いボタン・リンク・`role` を持つ押せる要素（`.ts` が DOM で作る要素を含む） | `cursor: var(--mantine-cursor-type)` |
+| ラジオボタン・チェックボックスを持つ `label` と、その中の `input` | `cursor: var(--mantine-cursor-type)` |
+| Mantine に無い `select` と、値を動かす `input type="range"` | `cursor: var(--mantine-cursor-type)` |
+| 上の要素が押せない間（`disabled`・`aria-disabled`） | `cursor: default`。`not-allowed`・`progress` を指定済みの要素は変更しない |
+| 並べ替え・幅の変更・図の移動 | 操作に合わせた値（`grab`・`grabbing`・`col-resize` など） |
+| 入力欄に付ける `label`・パネルの外側を覆う要素 | 指定しない |
+| 埋め込んだ HTML の文書に適用するスタイル | `cursor: pointer`（テーマの CSS 変数を参照できない） |
+
+CSS の指定漏れは lint で検出できないため、結合テストで計算後の `cursor` を確認する。
+
 ## 動き
 
 <!-- table: {"kind": "data"} -->

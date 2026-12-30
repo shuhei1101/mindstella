@@ -179,9 +179,9 @@ files:
   - topic:目次
   - topic:readme
   visibility: internal
-- path: docs/er/README.md
-  name: ER 図の目次
-  description: ER 図のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+- path: docs/data/README.md
+  name: データの目次
+  description: データのフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
   tags:
   - topic:目次
   - topic:readme
@@ -203,13 +203,6 @@ files:
 - path: docs/library/README.md
   name: 外部ライブラリの目次
   description: 外部ライブラリのフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
-  tags:
-  - topic:目次
-  - topic:readme
-  visibility: internal
-- path: docs/module/README.md
-  name: モジュール構成の目次
-  description: モジュール構成のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
   tags:
   - topic:目次
   - topic:readme
@@ -364,125 +357,6 @@ files:
   - topic:ルール
   - tool:rule-inject
   visibility: internal
-- path: schemas/architecture.schema.yaml
-  name: アーキテクチャ図のスキーマ
-  description: アーキテクチャ図の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/common.schema.yaml
-  name: 設計書の共通の型のスキーマ
-  description: 設計書の共通の型の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/component.schema.yaml
-  name: 部品設計のスキーマ
-  description: 部品設計の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/config.schema.yaml
-  name: 設定のスキーマ
-  description: 設定の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/dataflow.schema.yaml
-  name: データフローのスキーマ
-  description: データフローの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/dev-command.schema.yaml
-  name: 開発コマンドのスキーマ
-  description: 開発コマンドの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/er.schema.yaml
-  name: ER 図のスキーマ
-  description: ER 図の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/external-api.schema.yaml
-  name: 外部 APIのスキーマ
-  description: 外部 APIの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/index.schema.yaml
-  name: 目次のスキーマ
-  description: 目次の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/interface.schema.yaml
-  name: インターフェース定義のスキーマ
-  description: インターフェース定義の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/library.schema.yaml
-  name: 外部ライブラリのスキーマ
-  description: 外部ライブラリの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/module.schema.yaml
-  name: モジュール構成のスキーマ
-  description: モジュール構成の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/nonfunctional.schema.yaml
-  name: 非機能要件のスキーマ
-  description: 非機能要件の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/scenario.schema.yaml
-  name: シナリオのスキーマ
-  description: シナリオの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/screen.schema.yaml
-  name: 画面設計のスキーマ
-  description: 画面設計の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/state-transition.schema.yaml
-  name: 状態遷移のスキーマ
-  description: 状態遷移の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
-- path: schemas/test-procedure.schema.yaml
-  name: テスト実行方法のスキーマ
-  description: テスト実行方法の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
-  tags:
-  - topic:スキーマ
-  - tool:jsonschema
-  visibility: internal
 - path: schemas/files.schema.yaml
   name: 管理用の YAML のスキーマ
   description: 管理用の YAML（files.yml）の行のキーと型を受け持ち、管理用の YAML の行のキーを確かめるときに参照する。
@@ -498,21 +372,6 @@ files:
   - topic:pr
   - tool:project-index
   visibility: internal
-- path: schemas/conversions/versions.yaml
-  name: 設計書の変換の版の一覧
-  description: スキーマの版ごとに変換をかける設計書の種類の一覧を受け持ち、設計書のスキーマの版を上げるときに参照する。
-  tags:
-  - topic:スキーマ
-  - topic:移行
-  - topic:バージョン
-  visibility: internal
-- path: schemas/conversions/v0.4.0.py
-  name: v0.4.0 の設計書の変換
-  description: v0.4.0 のスキーマへ設計書を書き換える変換を受け持ち、v0.4.0 の設計書の変換を確かめるときに参照する。
-  tags:
-  - topic:スキーマ
-  - topic:移行
-  visibility: internal
 - path: tools/generate-css-types.mjs
   name: CSS Modules の型宣言の生成
   description: CSS Modules のクラス名の型宣言を tsc と ESLint の検査の前に生成し、クラス名の型の検査方法を変更する際に参照する。
@@ -521,9 +380,6 @@ files:
   - topic:lint
   - tool:css
   - tool:vite
-  related:
-  - to: MOD-1013-1
-    type: implements
   visibility: internal
 - path: .basedpyright/baseline.json
   name: basedpyright のベースライン
@@ -539,9 +395,6 @@ files:
   tags:
   - topic:lint
   - tool:import-linter
-  related:
-  - to: MOD-859-3
-    type: implements
   visibility: internal
 - path: version.ini
   name: リポジトリの版

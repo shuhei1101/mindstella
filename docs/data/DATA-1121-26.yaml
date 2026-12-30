@@ -1,0 +1,45 @@
+id: DATA-1121-26
+title: ワークスペースルール
+lead: MindStella の全てのワークスペースに適用する決まりの原本を指すシンボリックリンク
+visibility: internal
+datastore: 'ファイル。ワークスペースの `CLAUDE.md`。読み込み方: 全文'
+fields:
+  - key: (本文)
+    title: 本文
+    type: string
+    description: リンクの向き先の原本の本文
+lifecycle:
+  - key: （全体）
+    growth: 1 ファイル。ワークスペースの作成と、MindStella のセッションの起動（作成・再起動）の直前に、無ければ配置する
+    deletion: 削除しない
+refs:
+  - to: IF-797-1
+    type: references
+    when: 『CLAUDE.md の本文の読み取り』の入出力とフローを確認する場合
+  - to: IF-531-1
+    type: references
+    when: 『ワークスペースの作成』の入出力とフローを確認する場合
+  - to: IF-531-2
+    type: references
+    when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+  - to: IF-582-1
+    type: references
+    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+  - to: IF-489-30
+    type: references
+    when: 『保存待ちの編集の追加』の入出力とフローを確認する場合
+  - to: IF-489-31
+    type: references
+    when: 『保存待ちの編集をまとめて保存』の入出力とフローを確認する場合
+notes:
+  補足: |-
+    `.mindstella/` の外の、ワークスペースの直下に置く。
+    向き先は `{repository.path}/plugins/mindstella/content/workspace-rules.md` の絶対パス（`repository.path` は設定『サーバー』のキーで、`~` を展開し、
+    末尾の `/` を除く）。
+    Claude Code が起動・再開のときに読み込む。決まりの中身は原本が持ち、ワークスペースには複製しない。
+    通常のファイルと、原本でないファイルを指すリンクは利用者のファイルで、常駐サーバーは、利用者が画面で溜めた編集の保存を除いて変更しない。
+    記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』のみが監視する
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `(本文)` | 「開発ルール」（区分・ルール・備考）・「暫定ルール」（区分・ルール・削除条件）・「用語」（区分・用語・説明）の 3 つの表を持つ Markdown。ルール・削除条件・用語・説明が必須で、区分・備考は空にできる。- 原本を指すリンクは、リンクに記録されたパスの末尾が `/plugins/mindstella/content/workspace-rules.md` と一致するかで見分ける。向き先のファイルの有無は問わない。ほかの場所には記録しない<br>- 原本を指すリンクで、パスが今の設定と異なる場合は、今の設定のパスへのリンクに置き換える。今の設定に原本が無い場合は置き換えない<br>- 画面の『保存待ちの編集をまとめて保存』は、リンクを残して、向き先のファイルに書き込む。コミットはしない。向き先のファイルが無いリンクには書き込まず、CLAUDE.md が無い場合は作らない<br>- MindStella のセッションは、原本を直接コミットして修正する |

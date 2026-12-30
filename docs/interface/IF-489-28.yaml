@@ -132,21 +132,27 @@ status_codes:
   - code: '200'
     condition: 外した
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '404'
-    condition: '`id` の編集が保存待ちに無い'
-    notes: 何も書かない。`detail` に無い ID
+    condition: |-
+      `id` の編集が保存待ちに無い。
+      何も書かない。`detail` に無い ID
   - code: '422'
-    condition: '`edits.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: 何も書かない。`detail` は『記録の取得』の 422 と同じ構造
+    condition: |-
+      `edits.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない。`detail` は『記録の取得』の 422 と同じ構造
   - code: '500'
-    condition: '`edits.yaml` を書けない（権限が無い など）'
-    notes: '`detail` に書けなかったパスと理由。`edits.yaml` は前のまま'
+    condition: |-
+      `edits.yaml` を書けない（権限が無い など）。
+      `detail` に書けなかったパスと理由。`edits.yaml` は前のまま
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 一緒に解除する編集
-    constraint: '`op` が `option-add` の編集を外すときは、同じ `target` で `op` が `adopt`・`value` がその案の記号の編集も外す。`item-add` の編集を外すと、その追加する項目（`new-{連番}`）は無くなる'
+    constraint: |-
+      `op` が `option-add` の編集を外すときは、同じ `target` で `op` が `adopt`・`value` がその案の記号の編集も外す。
+      `item-add` の編集を外すと、その追加する項目（`new-{連番}`）は無くなる
   - item: 送信元の確認
     constraint: 『コメントをまとめて送信する』と同じ
   - item: 同時の書き込み
@@ -155,7 +161,11 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
 refs:
-  - ER-489-1#
-  - SC-489-28#
+  - to: DATA-1121-16
+    type: references
+    when: 『記録のスキーマ』のキーを確認する場合
+  - to: SC-489-28
+    type: references
+    when: 『画面で項目を編集して保存する』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_edits_cancel.py
 visibility: internal

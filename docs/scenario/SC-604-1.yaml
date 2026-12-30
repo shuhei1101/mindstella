@@ -1,6 +1,5 @@
 title: ワークスペースの設定を書き換えて再起動する
-lead: 外部のアプリがワークスペースの進め方の文書・追加の MCP・プラグインの書き換えを依頼すると、MindStella は指定を確認して設定と状態のフォルダに記録し、起動中の MindStella のセッションには反映しない。外部のアプリが再起動を依頼すると、書き換えた指定で MindStella のセッションを再起動する単一ユースケース。
-issue: 524
+lead: 外部のアプリがワークスペースの進め方の文書・追加の MCP・プラグインの書き換えを依頼すると、MindStella は指定を確認して設定と状態のフォルダに記録し、起動中の MindStella のセッションには反映しない
 test_file: tests/e2e/単一ユースケース/test_workspace_settings_update.py
 primary_actor: 外部のアプリ（aituber など）
 stakeholders:
@@ -12,7 +11,9 @@ trigger: 外部のアプリが MindStella の API に、ワークスペースの
 preconditions:
   - 常駐サーバーが起動している
   - 外部のアプリがワークスペースを作っている（単一ユースケース『外部のアプリから起動する』）
-success_guarantee: 書き換えた後は、ワークスペースの設定の進め方の文書と、状態のフォルダの追加の MCP・プラグインの記録が指定した値で、指定しなかったキーは書き換える前と同じ。起動中の MindStella のセッションは止まらずに書き換える前の指定のまま動き、再起動（`restart`）か次の作成から、書き換えた指定で起動する。
+success_guarantee: |-
+  書き換えた後は、ワークスペースの設定の進め方の文書と、状態のフォルダの追加の MCP・プラグインの記録が指定した値で、指定しなかったキーは書き換える前と同じ。
+  起動中の MindStella のセッションは止まらずに書き換える前の指定のまま動き、再起動（`restart`）か次の作成から、書き換えた指定で起動する。
 minimal_guarantee: 読めない指定が 1 つでもあれば何も記録せず、どの指定が読めないかを示すエラーにする。無いワークスペースの書き換えは、ほかの失敗と区別できる、ワークスペースが無いエラーにする。
 frequency: 外部のアプリが活動の途中で進め方・使用する MCP・プラグインを変えるたびと、作成の応答が追加の MCP・プラグインを記録しなかったと示したとき
 priority: 中
@@ -27,7 +28,8 @@ scenarios:
       - name: Mock
         description: Claude Code のセッション（起動したら SessionStart のフックを呼び、起動の引数と環境変数を記録する）
       - name: 常駐サーバー
-        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
+        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
+        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
       - name: project-index
         description: テストごとに起動した project-index。進め方の文書を 2 つ（書き換える前と後）配信する
       - name: ワークスペース
@@ -195,7 +197,8 @@ scenarios:
       - name: project-index
         description: 正常シナリオと同じ
       - name: ワークスペース
-        description: 進め方の文書・追加の MCP・プラグインを指定して作り、単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』でクローズした
+        description: 進め方の文書・追加の MCP・プラグインを指定して作り
+        notes: 単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』でクローズした
       - name: 書き換える設定
         description: プラグインだけを、作成のときと別のフォルダで指定する（進め方の文書と追加の MCP は指定しない）
     flow: |-
@@ -229,7 +232,8 @@ scenarios:
   - name: 正常シナリオ（追加のシステムプロンプトを書き換えて新規の会話で再起動する）
     setup:
       - name: Mock
-        description: Claude Code のセッション（起動したら SessionStart のフックを呼び、起動の引数と `--append-system-prompt-file` のファイルの中身を記録する）
+        description: Claude Code のセッション
+        notes: 起動したら SessionStart のフックを呼び、起動の引数と `--append-system-prompt-file` のファイルの中身を記録する
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: project-index
@@ -303,7 +307,8 @@ scenarios:
   - name: 正常シナリオ（複数のセッションの再起動を同時に依頼する）
     setup:
       - name: Mock
-        description: Claude Code のセッション（ペインへの入力を記録し、起動したら SessionStart のフックを、終了のコマンドを受けたら SessionEnd のフックを呼ぶ）
+        description: Claude Code のセッション
+        notes: ペインへの入力を記録し、起動したら SessionStart のフックを、終了のコマンドを受けたら SessionEnd のフックを呼ぶ
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
@@ -331,17 +336,29 @@ scenarios:
       - どのセッションも、起動した後に受けた入力が最初の入力の 1 回のみで、終了のコマンドを受けていない
     test: test_normal_when_restarted_concurrently
 refs:
-  - SC-531-1#
-  - SC-582-1#
-  - SC-597-1#
-  - SC-601-1#
+  - to: SC-531-1
+    type: references
+    when: 『外部のアプリから起動する』のシナリオの流れを確認する場合
+  - to: SC-582-1
+    type: references
+    when: 『MindStella のセッションを再起動する』のシナリオの流れを確認する場合
+  - to: SC-597-1
+    type: references
+    when: 『ワークスペースとMindStella のセッションの状態を取得する』のシナリオの流れを確認する場合
+  - to: SC-601-1
+    type: references
+    when: 『ワークスペースを再度開いて削除する』のシナリオの流れを確認する場合
 notes:
-  受け持ち: 書き換えはワークスペースの管理が受け持つ。起動中の MindStella のセッションには何も依頼せず、反映は外部のアプリが依頼する再起動か、次の MindStella のセッションの作成で行う
-  確認の方法: 進め方の文書・追加の MCP・プラグインは、単一ユースケース『外部のアプリから起動する』の作成と同じ方法で確認し、全て読めたときだけ記録する
-  指定しなかったキー: 指定しなかったキーは書き換えない。追加の MCP だけ・プラグインだけを指定したときも、もう片方の記録は残す
+  補足: |-
+    - 概要の補足: 外部のアプリが再起動を依頼すると、書き換えた指定で MindStella のセッションを再起動する単一ユースケース
+    - 確認の方法: 進め方の文書・追加の MCP・プラグインは、単一ユースケース『外部のアプリから起動する』の作成と同じ方法で確認し、全て読めたときだけ記録する
+  補足（2）: |-
+    - 受け持ち: 書き換えはワークスペースの管理が受け持つ。起動中の MindStella のセッションには何も依頼せず、反映は外部のアプリが依頼する再起動か、次の MindStella のセッションの作成で行う
+    - 排他: 書き換えは、同じワークスペースの MindStella のセッションの作成・再起動・クローズと同じ順番で処理し、再起動が指定を参照している途中に記録を書き換えない
+  補足（3）: |-
+    - 指定しなかったキー: 指定しなかったキーは書き換えない。追加の MCP だけ・プラグインだけを指定したときも、もう片方の記録は残す
+    - E2E の範囲: MindStella のセッションのエージェントは Mock にする
   クローズしたワークスペース: クローズしたワークスペースも書き換えを受ける。状態のフォルダの記録はクローズで残っているので、再度開いた後の MindStella のセッションの作成から、書き換えた指定で起動する（単一ユースケース『ワークスペースを再度開いて削除する』）
-  排他: 書き換えは、同じワークスペースの MindStella のセッションの作成・再起動・クローズと同じ順番で処理し、再起動が指定を参照している途中に記録を書き換えない
   インターフェース定義で決めること: 書き換えで受けるキー（題名など設定のキーも受ける）、応答のキー、読めない指定のエラーの値、MindStella の MCP のツールの名前は、インターフェース定義『ワークスペースの設定の書き換え』で決める
-  E2E の範囲: MindStella のセッションのエージェントは Mock にする
 id: SC-604-1
 visibility: internal

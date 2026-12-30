@@ -35,8 +35,10 @@ args:
     type: enum
     required: false
     default: filled
-    choices: filled・outline
-    description: 見た目。`filled` は `--mantine-color-muted` の面に並べ、選んだボタンをタブの選択の面とマーカーの色の輪で示す。`outline` は `--mantine-color-default` の面に並べ、選んだボタンをマーカーの色の薄い面で示す
+    choices: |-
+      filled・outline。
+      `outline` は `--mantine-color-default` の面に並べ、選んだボタンをマーカーの色の薄い面で示す
+    description: 見た目。`filled` は `--mantine-color-muted` の面に並べ、選んだボタンをタブの選択の面とマーカーの色の輪で示す
   - name: className
     type: string
     required: false
@@ -115,7 +117,10 @@ accessibility:
     - ボタンは `button` 要素にし、選んでいるボタンを `aria-pressed="true"` で伝える
     - 選んでいるボタンは面の色に加えて太字で見分け、ホバーで色を変えない
 notes:
-  対象にしない切り替え: カードの並べ替えは同じボタンをもう一度押すと向きを変え、詳細の表示のタブはアイコンのみのボタンで中身の領域を切り替える。どちらも操作と構造が違うため使用しない。絞り込みのドロワーの「タグの組み合わせ方」「タグの条件の指定方法」（`filter-drawer.tsx`）は見た目が `outline` とほぼ同じだが、`fieldset` とラジオボタンで組まれ、`aria-pressed` のボタンに替えると読み上げとキー操作が変わるため使用しない
+  対象にしない切り替え: |-
+    カードの並べ替えは同じボタンをもう一度押すと向きを変え、詳細の表示のタブはアイコンのみのボタンで中身の領域を切り替える。どちらも操作と構造が違うため使用しない。
+    絞り込みのドロワーの「タグの組み合わせ方」「タグの条件の指定方法」（`filter-drawer.tsx`）は見た目が `outline` とほぼ同じだが、`fieldset` とラジオボタンで組まれ、
+    `aria-pressed` のボタンに替えると読み上げとキー操作が変わるため使用しない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

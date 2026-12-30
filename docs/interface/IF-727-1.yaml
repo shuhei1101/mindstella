@@ -1,11 +1,15 @@
 title: お気に入りの登録・解除
 entry:
   kind: mcp_tool
-  value: '`set_favorite`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__set_favorite`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+  value: |-
+    `set_favorite`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__set_favorite`）。
+    結果とエラーの返却方法は『MCP サーバーの起動』
 lead: AI が、ID で指した項目をワークスペースのお気に入り（`favorites.yaml`）に登録・解除する。書き込んだら開いている画面へ知らせる。
 test_file: tests/integration/server/test_set_favorite.py
 idempotent: true
-side_effects: '`.mindstella/favorites.yaml` だけを書き換える（無ければ作る）。種類ごとの YAML・本文・`config.yaml`・`history.yaml`・`changes.yaml` は書き換えない。一時ファイルを書き終えてから `os.replace` で置き換える'
+side_effects: |-
+  `.mindstella/favorites.yaml` だけを書き換える（無ければ作る）。種類ごとの YAML・本文・`config.yaml`・`history.yaml`・`changes.yaml` は書き換えない。
+  一時ファイルを書き終えてから `os.replace` で置き換える
 exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）
 request:
   - name: workspace
@@ -34,17 +38,21 @@ response:
     description: '`favorites.yaml` を書き換えたか。登録済みの登録・未登録の解除は偽'
 exceptions:
   - name: なし（正常終了）
-    condition: 登録・解除できた。登録済みの登録と未登録の解除も含む
-    notes: 結果を返却する
+    condition: |-
+      登録・解除できた。登録済みの登録と未登録の解除も含む。
+      結果を返却する
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: ItemNotFoundError
-    condition: '`favorite` が真で、`id` が種類ごとの YAML のどれにも無い'
-    notes: ツールのエラー。本文に記録に無い ID。何も書き込まない
+    condition: |-
+      `favorite` が真で、`id` が種類ごとの YAML のどれにも無い。
+      ツールのエラー。本文に記録に無い ID。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した
-    notes: ツールのエラー。`favorites.yaml` は前の中身のまま
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。`favorites.yaml` は前の中身のまま
 constraints:
   - item: 結果とエラーの返却方法
     constraint: 『プリセットの作成』と同じ
@@ -57,9 +65,15 @@ constraints:
   - item: 変更履歴
     constraint: '`changes.yaml` にも項目の `history` にも入れない。MindStella のセッション以外からも呼べる'
 refs:
-  - ER-489-1#tables[favorites.yaml]
-  - IF-489-44#
-  - SC-727-1#
+  - to: DATA-1121-23
+    type: references
+    when: 『お気に入り』のキーを確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
+  - to: SC-727-1
+    type: references
+    when: 『AI が項目をお気に入りにする』のシナリオの流れを確認する場合
 flows:
   - name: 正常系
     summary: 項目を登録し、解除する

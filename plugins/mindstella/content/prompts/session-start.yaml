@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/prompt.schema.yaml
 id: session-start
 name: MindStella のセッションの起動と再開の注入文
 kind: hook
@@ -13,8 +13,6 @@ tags:
   - action:起動
   - action:再開
 x-related:
-  - to: MOD-565-4
-    type: implements
   - to: IF-489-32
     type: implements
 vars:

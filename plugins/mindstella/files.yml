@@ -34,8 +34,6 @@ files:
   - topic:エージェントフロー
   - topic:配信元
   related:
-  - to: MOD-565-4
-    type: implements
   - to: IF-565-1
     type: implements
 - path: agent-flows/on-comment.yaml
@@ -80,19 +78,12 @@ files:
   related:
   - to: IF-489-56
     type: implements
-  - to: MOD-489-168
-    type: implements
 - path: hooks/hooks.json
   name: フックの登録
   description: 会話の始まりにスレッドを未読へ戻して常駐サーバーを起動するフックと、mindstella のツールの呼び出しにセッションの値を入れるフックを登録する。SessionStart・PreToolUse のフックで動かすスクリプトを変更するときに読む。
   tags:
   - tool:claude-code
   - topic:フック
-  related:
-  - to: MOD-489-150
-    type: implements
-  - to: MOD-489-160
-    type: implements
 - path: skills/mindmap/README.md
   name: スキルの共通のフォルダの説明
   description: スキルが共有するスクリプト・プレビュー・スキーマ・進め方ガイドのフォルダの中身を並べる。スキルが共有するスクリプト・プレビュー・スキーマの置き場所を調べるときに読む。
@@ -112,9 +103,6 @@ files:
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-185
-    type: implements
 - path: skills/mindmap/migrations/v0.10.0/steps.yaml
   name: v0.10.0 の移し替えの手順
   description: ワークスペースを v0.10.0 へ移し替える操作を順に並べる。v0.10.0 の移し替えの操作を修正するときに読む。
@@ -122,18 +110,12 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.11.0/scripts/remove_tag_vocabulary.py
   name: v0.11.0 の移し替えのスクリプト
   description: 設定からタグの語彙（`tags`）を削除する。v0.11.0 の移し替えを修正するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-186
-    type: implements
 - path: skills/mindmap/migrations/v0.11.0/steps.yaml
   name: v0.11.0 の移し替えの手順
   description: ワークスペースを v0.11.0 へ移し替える操作を順に並べる。v0.11.0 の移し替えの操作を修正するときに読む。
@@ -141,18 +123,12 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.12.0/scripts/tags_to_objects.py
   name: v0.12.0 の移し替えのスクリプト
   description: 項目の文字列のタグを `{name}` にし、表記をそろえて重なるタグを外す。v0.12.0 の移し替えを修正するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-187
-    type: implements
 - path: skills/mindmap/migrations/v0.12.0/steps.yaml
   name: v0.12.0 の移し替えの手順
   description: ワークスペースを v0.12.0 へ移し替える操作を順に並べる。v0.12.0 の移し替えの操作を修正するときに読む。
@@ -160,9 +136,6 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.13.0/scripts/body_to_docs_path.py
   name: v0.13.0 の資料の本文をパスにする移し替えのスクリプト
   description: 資料などの本文のキーを、ワークスペースの直下からの本文のファイルのパスにする。v0.13.0 の本文の移し替えを修正するときに読む。
@@ -170,9 +143,6 @@ files:
   - topic:バージョン
   - topic:移行
   - topic:本文
-  related:
-  - to: MOD-540-4
-    type: implements
 - path: skills/mindmap/migrations/v0.13.0/scripts/meta_to_history_yaml.py
   name: v0.13.0 の項目の履歴を history.yaml へ移すスクリプト
   description: 項目が持つ作成日時・更新日時・変更履歴を `history.yaml` の行へ移す。v0.13.0 の履歴の移し替えを修正するときに読む。
@@ -180,9 +150,6 @@ files:
   - topic:バージョン
   - topic:移行
   - topic:履歴
-  related:
-  - to: MOD-540-6
-    type: implements
 - path: skills/mindmap/migrations/v0.13.0/scripts/place_source_config.py
   name: v0.13.0 の配信元の設定を置くスクリプト
   description: ワークスペースに project-index の配信元の設定（v0.13.0 の時点の名前 `.mindstella/dev-docs.yaml`）を置く。v0.13.0 の配信元の設定の置き方を修正するときに読む。
@@ -190,9 +157,6 @@ files:
   - topic:バージョン
   - topic:移行
   - topic:配信元
-  related:
-  - to: MOD-540-5
-    type: implements
 - path: skills/mindmap/migrations/v0.13.0/scripts/refs_to_related.py
   name: v0.13.0 の参照を種類つきの related にするスクリプト
   description: 項目の `depends_on`・`parent`・`for`・`related` を、種類つきの `related`（`{to, type}`）にまとめる。v0.13.0 の参照の移し替えを修正するときに読む。
@@ -200,9 +164,6 @@ files:
   - topic:バージョン
   - topic:移行
   - topic:参照
-  related:
-  - to: MOD-540-3
-    type: implements
 - path: skills/mindmap/migrations/v0.13.0/steps.yaml
   name: v0.13.0 の移し替えの手順
   description: ワークスペースを v0.13.0 へ移し替える操作を順に並べる。v0.13.0 の移し替えの操作を修正するときに読む。
@@ -210,9 +171,6 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py
   name: 本文の Markdown を .mark.md へ改名する変換
   description: 本文の Markdown を mdmark の文書の拡張子 .mark.md へ改名し、項目の body と変更履歴の before.body を書き換える。v0.14.0 の変換を変更するときに読む。
@@ -220,7 +178,7 @@ files:
   - topic:移行
   - topic:本文
   related:
-  - to: MOD-527-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py
   name: 本文のフォルダをワークスペースの直下へ移す変換
@@ -229,7 +187,7 @@ files:
   - topic:移行
   - topic:本文
   related:
-  - to: MOD-626-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py
   name: 配信元の設定を改名する変換
@@ -238,7 +196,7 @@ files:
   - topic:移行
   - topic:配信元
   related:
-  - to: MOD-752-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/choice_notes_to_threads.py
   name: 案の選択の一言をスレッドへ移す変換
@@ -247,7 +205,7 @@ files:
   - topic:移行
   - topic:スレッド
   related:
-  - to: MOD-757-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py
   name: 議論のキーを削除する変換
@@ -257,7 +215,7 @@ files:
   - topic:タグ
   - topic:設定
   related:
-  - to: MOD-565-3
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_network_look.py
   name: ネットワークの見た目の既定を削除する変換
@@ -266,7 +224,7 @@ files:
   - topic:移行
   - topic:設定
   related:
-  - to: MOD-542-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/steps.yaml
   name: v0.14.0 の移し替えの手順
@@ -274,9 +232,6 @@ files:
   tags:
   - topic:移行
   - topic:手順
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.3.0/steps.yaml
   name: v0.3.0 の移し替えの手順
   description: ワークスペースを v0.3.0 へ移し替える操作を順に並べる。v0.3.0 の移し替えの操作を修正するときに読む。
@@ -284,18 +239,12 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.5.0/scripts/field_to_playbooks.py
   name: v0.5.0 の移し替えのスクリプト
   description: 設定（mindmap.yaml）の `field` を、同じ位置の `playbooks` の 1 件の配列へ移す。v0.5.0 の移し替えを修正するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-182
-    type: implements
 - path: skills/mindmap/migrations/v0.5.0/steps.yaml
   name: v0.5.0 の移し替えの手順
   description: ワークスペースを v0.5.0 へ移し替える操作を順に並べる。v0.5.0 の移し替えの操作を修正するときに読む。
@@ -303,9 +252,6 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.6.0/steps.yaml
   name: v0.6.0 の移し替えの手順
   description: ワークスペースを v0.6.0 へ移し替える操作を順に並べる。v0.6.0 の移し替えの操作を修正するときに読む。
@@ -313,18 +259,12 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.7.0/scripts/answer_to_adopted_option.py
   name: v0.7.0 の移し替えのスクリプト
   description: 決定済みで回答を持ち案を持たない検討事項に、回答から採用した案を 1 つ作る。v0.7.0 の移し替えを修正するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-183
-    type: implements
 - path: skills/mindmap/migrations/v0.7.0/steps.yaml
   name: v0.7.0 の移し替えの手順
   description: ワークスペースを v0.7.0 へ移し替える操作を順に並べる。v0.7.0 の移し替えの操作を修正するときに読む。
@@ -332,18 +272,12 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/migrations/v0.8.0/scripts/submissions_to_threads.py
   name: v0.8.0 の移し替えのスクリプト
   description: 送信（submissions.yaml）の 1 件ごとに、スレッド（threads.yaml）を 1 件作る。v0.8.0 の移し替えを修正するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-184
-    type: implements
 - path: skills/mindmap/migrations/v0.8.0/steps.yaml
   name: v0.8.0 の移し替えの手順
   description: ワークスペースを v0.8.0 へ移し替える操作を順に並べる。v0.8.0 の移し替えの操作を修正するときに読む。
@@ -351,29 +285,18 @@ files:
   - tool:yaml
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-164
-    type: implements
 - path: skills/mindmap/preview/libraries.json
   name: 描画のライブラリの一覧
   description: 描画のライブラリ（marked・mermaid・jsdiff）ごとの package・version・url・integrity・global。React の画面と配る書き出しが読む。描画のライブラリのバージョンを上げるときに読む。
   tags:
   - topic:ライブラリ
   - topic:プレビュー
-  related:
-  - to: MOD-489-152
-    type: implements
-  - to: MOD-489-58
-    type: implements
 - path: skills/mindmap/preview/licenses/README.md
   name: 配る書き出しのライセンスのフォルダの説明
   description: ライブラリのライセンスの本文のうち、リポジトリに置くものを入れるフォルダ。配る書き出しに入れるライブラリのライセンスを追加・変更するときに読む。
   tags:
   - topic:フォルダ
   - topic:ライセンス
-  related:
-  - to: MOD-489-152
-    type: implements
 - path: skills/mindmap/schemas/changes.schema.json
   name: 変更履歴のスキーマ
   description: ワークスペースの変更履歴の YAML の形式を決める JSON Schema。変更履歴の YAML のキーを追加・変更するときに読む。
@@ -382,9 +305,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-157
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-14
     type: implements
 - path: skills/mindmap/schemas/comments.schema.json
   name: レビュー中のコメントのスキーマ
@@ -394,11 +315,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-147
-    type: implements
-  - to: MOD-489-167
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-17
     type: implements
 - path: skills/mindmap/schemas/common.schema.json
   name: 共通の型のスキーマ
@@ -408,9 +325,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-167
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-2
     type: implements
 - path: skills/mindmap/schemas/decisions.schema.json
   name: 検討事項のスキーマ
@@ -420,9 +335,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-167
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-3
     type: implements
 - path: skills/mindmap/schemas/docs.schema.json
   name: 資料のスキーマ
@@ -432,7 +345,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: ER-489-1
+  - to: DATA-1121-6
     type: implements
 - path: skills/mindmap/schemas/drafts.schema.json
   name: 下書きのスキーマ
@@ -442,11 +355,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-147
-    type: implements
-  - to: MOD-489-167
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-18
     type: implements
 - path: skills/mindmap/schemas/favorites.schema.json
   name: お気に入りのスキーマ
@@ -456,9 +365,7 @@ files:
   - topic:スキーマ
   - topic:お気に入り
   related:
-  - to: MOD-727-1
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-23
     type: implements
 - path: skills/mindmap/schemas/edits.schema.json
   name: 保存待ちの編集のスキーマ
@@ -468,9 +375,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-155
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-21
     type: implements
 - path: skills/mindmap/schemas/logs.schema.json
   name: 会話ログのスキーマ
@@ -480,7 +385,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: ER-489-1
+  - to: DATA-1121-9
     type: implements
 - path: skills/mindmap/schemas/migration-steps.schema.json
   name: 移し替えの手順のスキーマ
@@ -489,11 +394,6 @@ files:
   - tool:jsonschema
   - topic:スキーマ
   - topic:ワークスペース
-  related:
-  - to: MOD-489-164
-    type: implements
-  - to: ER-489-1
-    type: implements
 - path: skills/mindmap/schemas/notes.schema.json
   name: メモのスキーマ
   description: ワークスペースのメモの YAML の形式を決める JSON Schema。メモの YAML のキーを追加・変更するときに読む。
@@ -502,7 +402,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: ER-489-1
+  - to: DATA-1121-8
     type: implements
 - path: skills/mindmap/schemas/research.schema.json
   name: 調査のスキーマ
@@ -512,7 +412,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: ER-489-1
+  - to: DATA-1121-5
     type: implements
 - path: skills/mindmap/schemas/settings.schema.json
   name: 設定のスキーマ
@@ -522,9 +422,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-167
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-1
     type: implements
 - path: skills/mindmap/schemas/tasks.schema.json
   name: タスクのスキーマ
@@ -534,7 +432,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: ER-489-1
+  - to: DATA-1121-4
     type: implements
 - path: skills/mindmap/schemas/terms.schema.json
   name: 用語集のスキーマ
@@ -544,7 +442,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: ER-489-1
+  - to: DATA-1121-7
     type: implements
 - path: skills/mindmap/schemas/threads.schema.json
   name: スレッドのスキーマ
@@ -554,11 +452,7 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
-  - to: MOD-489-149
-    type: implements
-  - to: MOD-489-167
-    type: implements
-  - to: ER-489-1
+  - to: DATA-1121-20
     type: implements
 - path: skills/mindmap/scripts/backup.py
   name: 移し替える前のコピー
@@ -567,9 +461,6 @@ files:
   - tool:git
   - topic:バックアップ
   - topic:移行
-  related:
-  - to: MOD-489-180
-    type: implements
 - path: skills/mindmap/scripts/body_check.py
   name: commit の本文の点検
   description: '`commit` の前に、点検待ちの本文にある記載の警告を集め、拒否する警告と点検を終えた本文を決める。点検の対象・拒否する警告の種類・待つ上限を変更する際に参照する。'
@@ -578,7 +469,7 @@ files:
   - topic:本文
   - topic:点検
   related:
-  - to: MOD-1067-1
+  - to: IF-489-43
     type: implements
 - path: skills/mindmap/scripts/build_gate.py
   name: 組み立てと変更の検知の排他
@@ -587,9 +478,6 @@ files:
   - topic:サーバー
   - topic:並行処理
   - topic:プレビュー
-  related:
-  - to: MOD-1100-2
-    type: implements
 - path: skills/mindmap/scripts/builder.py
   name: プレビューの記録の組み立てと配る書き出し
   description: ワークスペースの記録を 1 つの JSON にまとめ、プレビューの雛形に差し込み、配る書き出しを書く。プレビューへ渡す記録の構造や配る書き出しを変更するときに読む。
@@ -597,9 +485,6 @@ files:
   - topic:html
   - topic:ビルド
   - topic:プレビュー
-  related:
-  - to: MOD-489-152
-    type: implements
 - path: skills/mindmap/scripts/change_detection.py
   name: 変更の検知
   description: 配信しているワークスペースの記録のファイルの書き換えを見張り、ほかのセッションの書き込みを履歴と `changes.yaml` に記録し、重なった ID を知らせる。外部の変更の記録・まとめ方・重なった ID の知らせを変更するときに読む。
@@ -607,9 +492,6 @@ files:
   - topic:履歴
   - topic:変更
   - topic:監視
-  related:
-  - to: MOD-540-2
-    type: implements
 - path: skills/mindmap/scripts/check_env.py
   name: 依存の確認
   description: スキル専用の仮想環境の Python のバージョンと、PyYAML・jsonschema・mcp・sse-starlette・Jinja2 のバージョンを確かめる。スキルの仮想環境で確認する Python とライブラリのバージョンを変更するときに読む。
@@ -617,9 +499,6 @@ files:
   - tool:python
   - topic:依存
   - topic:環境
-  related:
-  - to: MOD-489-191
-    type: implements
 - path: skills/mindmap/scripts/checker.py
   name: ワークスペースの点検
   description: スキーマ違反・ID の重複・参照切れ・本文のずれ・設定に無いフェーズ・変更履歴のずれの点検（読むだけで、ファイルを書かない）。点検で洗い出すずれの種類を変更するときに読む。
@@ -627,9 +506,6 @@ files:
   - tool:jsonschema
   - topic:スキーマ
   - topic:点検
-  related:
-  - to: MOD-489-162
-    type: implements
 - path: skills/mindmap/scripts/claude_input.py
   name: Claude Code のペインへの入力
   description: ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、ペインの画面を確認してからコメントの通知を入力し、届いたかを確認する。Claude Code のペインへ入力する処理を変更する際に参照する。
@@ -637,9 +513,6 @@ files:
   - tool:tmux
   - topic:コメント
   - topic:セッション
-  related:
-  - to: MOD-489-144
-    type: implements
 - path: skills/mindmap/scripts/commands.py
   name: ツールごとの処理
   description: ツールごとの処理（引数 → 各機能 → 結果の辞書）。MCP のツールの引数から結果を組み立てる処理を変更するときに読む。
@@ -647,9 +520,6 @@ files:
   - tool:mcp
   - topic:サーバー
   - topic:ツール
-  related:
-  - to: MOD-489-176
-    type: implements
 - path: skills/mindmap/scripts/comments.py
   name: レビュー中のコメントと下書き
   description: レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。コメントの読み書きとまとめて送信する処理を変更するときに読む。
@@ -657,18 +527,12 @@ files:
   - tool:yaml
   - topic:コメント
   - topic:スレッド
-  related:
-  - to: MOD-489-147
-    type: implements
 - path: skills/mindmap/scripts/doc_completion.py
   name: 資料の自動の完成
   description: 検討事項が全て決まった確認中の資料を選んで完成にし、決まっていない検討事項の記録（`open_decisions.json`）を読み書きする。資料が自動で完成になる条件と判定の扱いを変更するときに読む。
   tags:
   - topic:資料
   - topic:状態
-  related:
-  - to: MOD-938-2
-    type: implements
 - path: skills/mindmap/scripts/edits.py
   name: 保存待ちの編集
   description: プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。画面で溜めた編集の読み書きと保存の当て方を変更するときに読む。
@@ -676,9 +540,6 @@ files:
   - tool:yaml
   - topic:保存
   - topic:編集
-  related:
-  - to: MOD-489-155
-    type: implements
 - path: skills/mindmap/scripts/ensure_server.py
   name: 常駐サーバーの起動の確認
   description: mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば仮想環境の Python で起動し、`--check` では前提の commit を含むコードで動いているかを判定する。常駐サーバーの起動の仕方や動いているコードの判定を変更するときに読む。
@@ -686,18 +547,12 @@ files:
   - topic:サーバー
   - topic:常駐
   - topic:起動
-  related:
-  - to: MOD-489-192
-    type: implements
 - path: skills/mindmap/scripts/errors.py
   name: ツールのエラーの例外
   description: ツールのエラーにする例外。ツールが返すエラーの種類を追加・変更するときに読む。
   tags:
   - topic:エラー
   - topic:例外
-  related:
-  - to: MOD-489-190
-    type: implements
 - path: skills/mindmap/scripts/text_serve.py
   name: ワークスペースのテキストの配信
   description: ワークスペースの docs/・files/ の下のテキストのファイルのパスの解決・大きさと UTF-8 の確認・本文の読み込み。`/text/` で返却するテキストの範囲や上限を変更するときに読む。
@@ -706,9 +561,6 @@ files:
   - topic:プレビュー
   - topic:配信
   - action:取り込み
-  related:
-  - to: MOD-817-1
-    type: implements
 - path: skills/mindmap/scripts/files_serve.py
   name: ワークスペースのファイルの配信
   description: ワークスペースのファイルのフォルダのパスの解決・Range の解釈・返却する範囲の決定・分けた書き出し。`/files/` で返却するファイルや範囲の扱いを変更するときに読む。
@@ -717,45 +569,30 @@ files:
   - topic:プレビュー
   - topic:配信
   - topic:ファイル
-  related:
-  - to: MOD-587-1
-    type: implements
 - path: skills/mindmap/scripts/graph.py
   name: 依存と影響
   description: 依存をたどって、影響・次の候補・再開時の状況を出す（読むだけで、ファイルを書かない）。影響・次の候補・再開時の状況の求め方を変更するときに読む。
   tags:
   - topic:依存
   - topic:検討事項
-  related:
-  - to: MOD-489-175
-    type: implements
 - path: skills/mindmap/scripts/history.py
   name: 変更履歴
   description: 項目の変更履歴の 1 回分・本文の差分・書き換えのまとまり（`changes.yaml`）。項目の変更履歴・書き換えのまとまりの扱いを変更するときに読む。
   tags:
   - topic:履歴
   - topic:差分
-  related:
-  - to: MOD-489-157
-    type: implements
 - path: skills/mindmap/scripts/html_body.py
   name: HTML の本文の行のマーカー
   description: 資料の HTML の本文の、開きタグへの原文の行のマーカー（始まりと終わり）と、行の範囲の描いた文。HTML の本文の行の範囲の扱いを変更するときに読む。
   tags:
   - topic:html
   - topic:本文
-  related:
-  - to: MOD-489-145
-    type: implements
 - path: skills/mindmap/scripts/ids.py
   name: ID の採番
   description: 種類ごとに次の ID を予約して返す。ID の採番と予約を変更するときに読む。
   tags:
   - topic:ID
   - topic:採番
-  related:
-  - to: MOD-540-1
-    type: implements
 - path: skills/mindmap/scripts/inject_session.py
   name: セッションの値の注入
   description: PreToolUse のフックで、mindstella のツールを呼んだセッションの値をツールの入力の `session` に入れて返す。ツールの入力へ入れるセッションの値を変更するときに読む。
@@ -763,18 +600,12 @@ files:
   - tool:claude-code
   - topic:セッション
   - topic:フック
-  related:
-  - to: MOD-489-150
-    type: implements
 - path: skills/mindmap/scripts/kinds.py
   name: 項目の種類の定義
   description: ワークスペースの項目の種類の定義と状態の分類。ワークスペースの項目の種類や状態の分類を追加・変更するときに読む。
   tags:
   - topic:状態
   - topic:種別
-  related:
-  - to: MOD-489-188
-    type: implements
 - path: skills/mindmap/scripts/launch.py
   name: 起動の手助け
   description: 起動スクリプト（`bin/mindstella`）が呼ぶ、プラグインのフォルダ・セッションの名前の手助け。起動スクリプトが使うプラグインのフォルダやセッションの名前の求め方を変更するときに読む。
@@ -782,18 +613,12 @@ files:
   - tool:tmux
   - topic:セッション
   - topic:起動
-  related:
-  - to: MOD-489-193
-    type: implements
 - path: skills/mindmap/scripts/locations.py
   name: コメントが指す箇所
   description: コメントが指す箇所（本文の行の範囲か項目の値のキーと、選んだ文）の形式を確かめ、今の項目に合うかを確かめる。コメントが指す箇所の構造と照合を変更するときに読む。
   tags:
   - topic:コメント
   - topic:箇所
-  related:
-  - to: MOD-489-165
-    type: implements
 - path: skills/mindmap/scripts/workspace_rule.py
   name: 直下のルールの参照・取り込みの行の追加・リンクの配置と CLAUDE.md の向け先の判定
   description: ワークスペースの直下にある 2 つのルールの本文の参照・取り込みの行の追加・原本へのリンクの配置と、CLAUDE.md の向け先の判定を受け持ち、ルールの読み書きや向け先を変更する際に参照する。
@@ -801,9 +626,6 @@ files:
   - topic:ワークスペースルール
   - topic:ワークスペース
   - topic:ローカルルール
-  related:
-  - to: MOD-797-1
-    type: implements
 - path: skills/mindmap/scripts/claude_md.py
   name: 適用されている CLAUDE.md の検索
   description: セッションに適用されている CLAUDE.md の検索・編集の可否・Git の管理の判定・書き換えの検知を受け持ち、検索の規則や一覧の値を変更する際に参照する。
@@ -812,9 +634,6 @@ files:
   - tool:git
   - topic:ワークスペースルール
   - topic:ローカルルール
-  related:
-  - to: MOD-1082-1
-    type: implements
 - path: skills/mindmap/scripts/claude_md_imports.py
   name: CLAUDE.md の取り込みの記載の取得
   description: 'CLAUDE.md の本文から @{パス} の取り込みの記載を取得し、取り込みの判定を変更する際に参照する。'
@@ -822,36 +641,24 @@ files:
   - tool:claude-code
   - topic:ワークスペースルール
   - topic:ローカルルール
-  related:
-  - to: MOD-1082-2
-    type: implements
 - path: skills/mindmap/scripts/markdown_code.py
   name: 本文からコードを除いた行の取得
   description: Markdown の本文からコードブロックと行内のコードを除いた行を取得し、コードの判定を変更する際に参照する。
   tags:
   - topic:markdown
   - topic:コード
-  related:
-  - to: MOD-1082-9
-    type: implements
 - path: skills/mindmap/scripts/claude_screen.py
   name: Claude Code の画面の判別
   description: tmux のペインの描画から、Claude Code の入力欄・書きかけの文字・通知・MCP の管理画面を判別する。画面の判別の条件を変更する際に参照する。
   tags:
   - tool:claude-code
   - topic:入力
-  related:
-  - to: MOD-1065-1
-    type: implements
 - path: skills/mindmap/scripts/input_records.py
   name: 入力の状況の記録
   description: 取り込んでいない送信を記録から求め、MindStella のセッションへ通知を入力した状況を読み書きする。入力の状況の項目や、割り込みの判定を変更する際に参照する。
   tags:
   - tool:claude-code
   - topic:入力
-  related:
-  - to: MOD-1086-1
-    type: implements
 - path: skills/mindmap/scripts/input_watch.py
   name: 動いていないセッションの見回り
   description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、届いていない通知の入力のやり直しと、応答の記録から特定した、動かせない理由の通知をする。見回りの条件・間隔・通知の理由を変更する際に参照する。
@@ -860,9 +667,6 @@ files:
   - topic:入力
   - topic:セッション
   - topic:通知
-  related:
-  - to: MOD-1086-3
-    type: implements
 - path: skills/mindmap/scripts/dialog_screen.py
   name: 許可の確認画面の解析
   description: ペインの画面が許可の確認画面かを判定し、操作の内容・理由・選択肢・識別値を求める。確認画面の判別の条件を変更する際に参照する。
@@ -871,7 +675,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-1
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/tool_calls.py
   name: 確認画面と一致するツールの呼び出しの特定
@@ -881,7 +685,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-2
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/ask_rules.py
   name: 編集を確認の対象にする設定の判定
@@ -891,7 +695,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-3
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/dialog_guard.py
   name: 確認画面の操作の判定
@@ -901,7 +705,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-4
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/dialog_records.py
   name: 許可の確認画面の記録
@@ -911,7 +715,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-5
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/dialog_judge.py
   name: 救助エージェントの起動と結果の検査
@@ -921,7 +725,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-6
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/dialog_run.py
   name: 確認画面についての判断・選択・通知
@@ -931,7 +735,7 @@ files:
   - topic:セッション
   - topic:確認画面
   related:
-  - to: MOD-1118-7
+  - to: IF-1118-1
     type: implements
 - path: skills/mindmap/scripts/dialog_rescue.py
   name: 確認画面への対応の決定
@@ -940,9 +744,6 @@ files:
   - tool:claude-code
   - topic:セッション
   - topic:確認画面
-  related:
-  - to: MOD-1118-8
-    type: implements
 - path: skills/mindmap/scripts/response_records.py
   name: 応答の終わりと待っている作業の記録
   description: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業を、出来事から求めて読み書きする。response.json の項目や、待っている作業の判定を変更する際に参照する。
@@ -950,7 +751,7 @@ files:
   - tool:claude-code
   - topic:セッション
   related:
-  - to: MOD-1114-1
+  - to: IF-531-6
     type: implements
 - path: skills/mindmap/scripts/stop_guard.py
   name: 応答の終了を止める判定
@@ -960,7 +761,7 @@ files:
   - topic:セッション
   - topic:フック
   related:
-  - to: MOD-1114-2
+  - to: IF-531-6
     type: implements
 - path: skills/mindmap/scripts/response_state.py
   name: 応答の途中の判定
@@ -969,7 +770,7 @@ files:
   - tool:claude-code
   - topic:セッション
   related:
-  - to: MOD-1086-2
+  - to: IF-531-4
     type: implements
 - path: skills/mindmap/scripts/mcp_reconnect.py
   name: MCP の再接続
@@ -979,7 +780,7 @@ files:
   - tool:mcp
   - topic:セッション
   related:
-  - to: MOD-1065-2
+  - to: IF-1065-1
     type: implements
 - path: skills/mindmap/scripts/migration_gate.py
   name: 移し替え待ち
@@ -987,71 +788,47 @@ files:
   tags:
   - topic:移行
   - topic:常駐
-  related:
-  - to: MOD-877-1
-    type: implements
 - path: skills/mindmap/scripts/migration_ops.py
   name: 移し替えの操作
   description: 移し替えの手順の操作ごとの当て方と、手順の 1 行の説明。移し替えの手順の操作の当て方を追加・変更するときに読む。
   tags:
   - topic:移行
-  related:
-  - to: MOD-489-181
-    type: implements
 - path: skills/mindmap/scripts/migrator.py
   name: ワークスペースの移し替え
   description: ワークスペースのバージョンとプラグインのバージョンを比べ、バージョンごとの手順を並べる・コピーを取って当てる・値を入れる・バージョンを書き換える。バージョンの比較と移し替えの流れを変更するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-489-179
-    type: implements
 - path: skills/mindmap/scripts/read_point.py
   name: 前回参照した時点
   description: AI が前回参照した時点・変更履歴の「今回の差分」の始まり（`turn_point.json`）と、まだ知らせていない移し替えの報告を、常駐サーバーの状態のフォルダに読み書きする。前回参照した時点と今回の差分の始まりの扱いを変更するときに読む。
   tags:
   - topic:変更履歴
   - topic:状態
-  related:
-  - to: MOD-565-1
-    type: implements
 - path: skills/mindmap/scripts/favorites.py
   name: ワークスペースのお気に入り
   description: ワークスペースのお気に入り（favorites.yaml）の読み取りと、AI のツールと画面の要求からの登録・解除の検証と書き込み。お気に入りの残し方や登録・解除を変更するときに参照する。
   tags:
   - topic:お気に入り
   - topic:ワークスペース
-  related:
-  - to: MOD-727-1
-    type: implements
 - path: skills/mindmap/scripts/presets.py
   name: 絞り込みのプリセット
   description: 絞り込みのプリセットのタグの式の検証・項目への当てはめと件数の計算と、config.yaml の presets の作成・更新・削除。プリセットの式や作成・更新・削除を変更するときに参照する。
   tags:
   - topic:プリセット
   - topic:設定
-  related:
-  - to: MOD-649-3
-    type: implements
 - path: skills/mindmap/scripts/readme.py
   name: ワークスペースの README の書き出し
   description: ワークスペースの直下の `README.md`（起動・接続のコマンド、エージェントフローの案内、プレビューの URL）の組み立てと書き込み。ワークスペースの直下の README.md の中身を変更するときに読む。
   tags:
   - topic:readme
   - topic:ワークスペース
-  related:
-  - to: MOD-489-153
-    type: implements
 - path: skills/mindmap/scripts/record_types.py
   name: 記録の型
   description: 記録の項目・設定・スレッド・保存待ちの編集を、スキーマと同じキーの TypedDict で表す型。記録の型のキーや必須を変更するとき、スキーマを変えたときに参照する。
   tags:
   - topic:スキーマ
   - topic:ワークスペース
-  related:
-  - to: MOD-848-1
-    type: implements
 - path: skills/mindmap/scripts/register.py
   name: 起動スクリプトの登録
   description: 起動のコマンドの register のサブコマンドが呼び、起動スクリプトを呼ぶ alias と環境変数を、ログインシェルの設定に登録・読み返し・外す。alias と環境変数の登録・読み返し・外し方を変更するときに読む。
@@ -1059,9 +836,6 @@ files:
   - topic:シェル
   - topic:スクリプト
   - topic:環境変数
-  related:
-  - to: MOD-489-163
-    type: implements
 - path: skills/mindmap/scripts/reset_unread.py
   name: スレッドの未読へ戻す
   description: SessionStart のフックが呼ぶ。会話を始めたときに未読へ戻す範囲を変更するときに読む。
@@ -1071,8 +845,6 @@ files:
   related:
   - to: IF-489-46
     type: implements
-  - to: MOD-489-160
-    type: implements
 - path: skills/mindmap/scripts/resume.py
   name: 再開の状況
   description: MindStella のセッションの SessionStart のフックが呼ぶ再開の状況と注入文を組み立てる。再開の状況の中身を変更するときに読む。
@@ -1081,7 +853,7 @@ files:
   - topic:フック
   - action:再開
   related:
-  - to: MOD-565-2
+  - to: IF-489-32
     type: implements
 - path: skills/mindmap/scripts/resume_fallback.py
   name: 再開の状況を取得できない場合の注入文
@@ -1091,7 +863,7 @@ files:
   - topic:フック
   - action:再開
   related:
-  - to: MOD-1043-1
+  - to: IF-531-7
     type: implements
 - path: skills/mindmap/scripts/prompt_files.py
   name: セッションプロンプトとターンプロンプト
@@ -1100,9 +872,6 @@ files:
   - topic:プロンプト
   - topic:セッション
   - topic:設定
-  related:
-  - to: MOD-752-2
-    type: implements
 - path: skills/mindmap/scripts/preview_hooks.py
   name: 配信のフックと外の入口の登録
   description: 利用者が用意した配信のフックを呼び出して失敗を報告し、外の入口の登録の確認と呼び直しを受け持ち、フックの呼び方や登録を見回る条件を変更するときに参照する。
@@ -1111,9 +880,6 @@ files:
   - topic:配信
   - topic:フック
   - topic:監視
-  related:
-  - to: MOD-937-1
-    type: implements
 - path: skills/mindmap/scripts/serve.py
   name: プレビューの配信
   description: ワークスペースごとに `127.0.0.1` の空きポートでプレビューを配る。プレビューの配信の待ち受けや返す内容を変更するときに読む。
@@ -1121,9 +887,6 @@ files:
   - topic:http
   - topic:プレビュー
   - topic:配信
-  related:
-  - to: MOD-489-169
-    type: implements
 - path: skills/mindmap/scripts/server.py
   name: MCP サーバー
   description: ワークスペースを読み書きするツールを登録し、`127.0.0.1` の HTTP で待ち受ける。MCP のツールの登録や待ち受けを変更するときに読む。
@@ -1131,9 +894,6 @@ files:
   - tool:mcp
   - topic:サーバー
   - topic:常駐
-  related:
-  - to: MOD-489-177
-    type: implements
 - path: skills/mindmap/scripts/server_log.py
   name: 常駐サーバーのログの設定
   description: 常駐サーバーの記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する。ログのファイルの上限や、記録に残す行を変更するときに読む。
@@ -1141,7 +901,7 @@ files:
   - topic:サーバー
   - topic:ログ
   related:
-  - to: MOD-938-1
+  - to: IF-489-38
     type: implements
 - path: skills/mindmap/scripts/server_context.py
   name: 常駐サーバーの文脈の契約
@@ -1151,18 +911,12 @@ files:
   - topic:常駐
   - topic:文脈
   - topic:契約
-  related:
-  - to: MOD-863-1
-    type: implements
 - path: skills/mindmap/scripts/settings_update.py
   name: 設定の更新
   description: 設定の更新（`update_settings`）の引数の確かめ・設定の置き換え・フェーズ・対象・カテゴリーの付け替え・まとめた書き込み。設定の置き換えとフェーズ・対象・カテゴリーの付け替えを変更するときに読む。
   tags:
   - topic:フェーズ
   - topic:設定
-  related:
-  - to: MOD-489-166
-    type: implements
 - path: skills/mindmap/scripts/stop_after_response.py
   name: 応答の後に終了を始めるミドルウェア
   description: server_stop の応答を送信し終えてから常駐サーバーの終了を始めるための、ASGI のミドルウェアと要求ごとの停止の記録を持つ。常駐サーバーの止め方を変更するときに読む。
@@ -1171,7 +925,7 @@ files:
   - topic:サーバー
   - topic:ミドルウェア
   related:
-  - to: MOD-978-1
+  - to: IF-489-36
     type: implements
 - path: skills/mindmap/scripts/store.py
   name: ワークスペースの読み書き
@@ -1181,26 +935,17 @@ files:
   - tool:yaml
   - topic:スキーマ
   - topic:ワークスペース
-  related:
-  - to: MOD-489-189
-    type: implements
 - path: skills/mindmap/scripts/tag_text.py
   name: タグの表記
   description: タグの表記の正規化・近いタグの候補。タグの正規化や近いタグの候補の出し方を変更するときに読む。
   tags:
   - topic:タグ
-  related:
-  - to: MOD-489-151
-    type: implements
 - path: skills/mindmap/scripts/threads.py
   name: スレッドの読み書き
   description: スレッド（`threads.yaml`）を読み書きする。スレッドの読み書き・既読・状態の扱いを変更するときに読む。
   tags:
   - tool:yaml
   - topic:スレッド
-  related:
-  - to: MOD-489-149
-    type: implements
 - path: skills/mindmap/scripts/tool_inputs.py
   name: 複数件を受けるツールの引数の型
   description: 複数件を受ける MCP ツールの件ごとの引数を pydantic の型で定め、ツールの引数を追加・変更する際に参照する。
@@ -1208,26 +953,17 @@ files:
   - tool:mcp
   - topic:ツール
   - topic:型
-  related:
-  - to: MOD-958-1
-    type: implements
 - path: skills/mindmap/scripts/versions.py
   name: バージョンの解釈と比較
   description: バージョン（`v{メジャー}.{マイナー}.{パッチ}`）の解釈・比較・読み書き。バージョンの書式や比べ方を変更するときに読む。
   tags:
   - topic:バージョン
-  related:
-  - to: MOD-489-178
-    type: implements
 - path: skills/mindmap/migrations/v0.13.0/scripts/mdmark_documents.py
   name: 資料の Markdown を mdmark の今の書き方へ移す手順
   description: v0.13.0 の移し替えで、資料の Markdown を mdmark の今の書き方（JSON のマーカー・map の図）へ移す。v0.13.0 の移し替えの手順を変更するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
-  related:
-  - to: MOD-550-1
-    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_confirmed.py
   name: 確認済みの記録を削除する手順
   description: v0.14.0 の移し替えで、項目の履歴から `confirmed` を、設定から `confirm_on_comment` を削除する。v0.14.0 の移し替えの手順を変更するときに読む。
@@ -1236,7 +972,7 @@ files:
   - topic:移行
   - topic:設定
   related:
-  - to: MOD-682-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_preview_port.py
   name: プレビューの配信の設定を削除する手順
@@ -1246,7 +982,7 @@ files:
   - topic:移行
   - topic:設定
   related:
-  - to: MOD-642-2
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/preview/export/licenses.md
   name: 書き出しのライセンスの一覧
@@ -1259,17 +995,11 @@ files:
   tags:
   - topic:http
   - topic:ワークスペース
-  related:
-  - to: MOD-531-5
-    type: implements
 - path: skills/mindmap/scripts/home_settings.py
   name: mindstella のホームの設定
   description: mindstella のホームの設定（settings.yaml）を読み書きする。ホームの設定のキーを変更するときに読む。
   tags:
   - topic:設定
-  related:
-  - to: MOD-616-1
-    type: implements
 - path: skills/mindmap/scripts/mdmark_cli.py
   name: mdmark の CLI の取得と実行
   description: mdmark の CLI を npm から状態のフォルダへ取得し、`check` を呼んで報告された行を読み込む。取得の方法・Node.js の条件・CLI の出力の読み込みを変更する際に参照する。
@@ -1278,7 +1008,7 @@ files:
   - topic:バージョン
   - topic:点検
   related:
-  - to: MOD-1067-2
+  - to: IF-489-43
     type: implements
 - path: skills/mindmap/scripts/mdmark_ref.py
   name: mdmark の ref の解決
@@ -1286,36 +1016,24 @@ files:
   tags:
   - tool:mdmark
   - topic:バージョン
-  related:
-  - to: MOD-591-1
-    type: implements
 - path: skills/mindmap/scripts/notify.py
   name: Discord への通知
   description: Discord の Webhook へ作業の完了・停止・動かせないこと・許可の確認画面への対応・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
   tags:
   - tool:discord
   - topic:通知
-  related:
-  - to: MOD-568-1
-    type: implements
 - path: skills/mindmap/scripts/external_docs.py
   name: 外部の資料
   description: ほかの配信元のブランチの文書を指す外部の資料の登録・登録の解除・取得・取得の結果の保持・ブランチの見回りを持つ。外部の資料の扱いを変更するときに読む。
   tags:
   - tool:project-index
   - topic:資料
-  related:
-  - to: MOD-813-1
-    type: implements
 - path: skills/mindmap/scripts/project_index.py
   name: project-index の API の呼び出し
   description: project-index の端末の設定の API と読み取り API を呼ぶ。配信元の行の登録や取得を変更するときに読む。
   tags:
   - tool:project-index
   - topic:配信元
-  related:
-  - to: MOD-531-2
-    type: implements
 - path: skills/mindmap/scripts/session_hook.py
   name: MindStella のセッションのフック
   description: Claude Code のフックから呼ばれ、MindStella のセッションの出来事を常駐サーバーへ送信し、SessionStart の案内を注入する。フックの振る舞いを変更するときに読む。
@@ -1323,9 +1041,6 @@ files:
   - tool:claude-code
   - topic:セッション
   - topic:フック
-  related:
-  - to: MOD-531-6
-    type: implements
 - path: skills/mindmap/scripts/sessions.py
   name: MindStella のセッションの管理
   description: MindStella のセッションを tmux のペインで起動し、一覧・停止・再起動と、フックが送信する出来事の記録を受け持つ。セッションの管理を変更するときに読む。
@@ -1333,7 +1048,7 @@ files:
   - tool:tmux
   - topic:セッション
   related:
-  - to: MOD-531-4
+  - to: IF-570-1
     type: implements
 - path: skills/mindmap/scripts/startup.py
   name: 常駐サーバーの起動時の処理
@@ -1342,7 +1057,7 @@ files:
   - topic:常駐
   - topic:起動
   related:
-  - to: MOD-605-1
+  - to: IF-605-1
     type: implements
 - path: skills/mindmap/scripts/temp_server.py
   name: 一時の常駐サーバーの起動と停止
@@ -1352,7 +1067,7 @@ files:
   - topic:起動
   - topic:反映作業
   related:
-  - to: MOD-876-1
+  - to: IF-605-1
     type: implements
 - path: skills/mindmap/scripts/reflection_restart.py
   name: 反映作業の常駐サーバーの再起動の共通処理
@@ -1361,52 +1076,34 @@ files:
   - topic:常駐
   - topic:起動
   - topic:反映作業
-  related:
-  - to: MOD-1017-1
-    type: implements
 - path: skills/mindmap/scripts/single_flight.py
   name: 重なった処理の 1 回化
   description: 同じキーの処理が実行中なら、新しく実行せずに終わるのを待って同じ結果を返却する。重なった要求の処理をまとめるときに読む。
   tags:
   - topic:サーバー
   - topic:並行処理
-  related:
-  - to: MOD-938-3
-    type: implements
 - path: skills/mindmap/scripts/staging.py
   name: 項目の書き換えの組み立て
   description: 項目の追加・更新と検討事項の案の書き換えを、書き込む前にメモリの上の並びへ適用し、変更履歴と通し番号とまとまりを更新する。ツールの処理・保存待ちの編集・コメントが共有する書き換えを変更するときに参照する。
   tags:
   - topic:サーバー
   - topic:記録
-  related:
-  - to: MOD-859-1
-    type: implements
 - path: skills/mindmap/scripts/state.py
   name: 常駐サーバーの状態のフォルダ
   description: 常駐サーバーの状態のフォルダ（ワークスペースの ID の一覧・MindStella のセッション・追加の MCP とプラグイン）を読み書きする。状態の保存を変更するときに読む。
   tags:
   - topic:常駐
   - topic:状態
-  related:
-  - to: MOD-531-1
-    type: implements
 - path: skills/mindmap/scripts/transcriber.py
   name: 文字起こしのインターフェース
   description: 文字起こしのインターフェースと失敗の種類を定め、使えるかを確かめる。文字起こしの扱いを変更するときに読む。
   tags:
   - topic:音声入力
-  related:
-  - to: MOD-489-158
-    type: implements
 - path: skills/mindmap/scripts/transcriber_registry.py
   name: 文字起こしの実装の選択
   description: 設定から文字起こしのインターフェースの実装を選ぶ。文字起こしの実装を追加・変更するときに読む。
   tags:
   - topic:音声入力
-  related:
-  - to: MOD-489-159
-    type: implements
 - path: skills/mindmap/scripts/usage_watch.py
   name: 利用枠の見回り
   description: 起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer に問い合わせ、しきい値以上なら起動し直す。利用枠の見回りを変更するときに読む。
@@ -1414,43 +1111,31 @@ files:
   - tool:claude-balancer
   - topic:セッション
   related:
-  - to: MOD-616-2
+  - to: IF-616-1
     type: implements
 - path: skills/mindmap/scripts/voice_paste.py
   name: voice-paste の文字起こし
   description: 文字起こしのインターフェースを voice-paste で実装する。voice-paste との通信を変更するときに読む。
   tags:
   - topic:音声入力
-  related:
-  - to: MOD-489-146
-    type: implements
 - path: skills/mindmap/scripts/workspace_id.py
   name: ワークスペースの ID
   description: ワークスペースのフォルダから ID を作り、記録の設定から ID を参照する。ワークスペースの ID の作り方・参照の仕方を変更するときに参照する。
   tags:
   - topic:サーバー
   - topic:ワークスペース
-  related:
-  - to: MOD-859-2
-    type: implements
 - path: skills/mindmap/scripts/workspaces.py
   name: ワークスペースの管理
   description: ワークスペースの作成・クローズ・再オープン・削除と、project-index の配信元の行の登録を受け持つ。ワークスペースの管理を変更するときに読む。
   tags:
   - tool:project-index
   - topic:ワークスペース
-  related:
-  - to: MOD-531-3
-    type: implements
 - path: skills/mindmap/scripts/yaml_cache.py
   name: 読み込んだ YAML の保持
   description: 配信しているワークスペースの YAML を読み込んだ値を中身ごとに保持し、同じ中身を再度読み込まずに返却する。保持する中身の数や破棄の契機を変更する際に参照する。
   tags:
   - topic:サーバー
   - topic:キャッシュ
-  related:
-  - to: MOD-1100-1
-    type: implements
 - path: skills/mindmap/scripts/glossary_tables.py
   name: 用語集の表
   description: 資料の Markdown の本文から用語集の表を取り出し、用語集と照合して write_docs の操作を求める。用語集の表からの登録の照合を修正するときに参照する。
@@ -1458,29 +1143,18 @@ files:
   - scope:python
   - topic:用語集
   - topic:照合
-  related:
-  - to: MOD-221-1
-    type: implements
 - path: skills/mindmap/kinds.json
   name: 記録の種類と状態の定義
   description: 記録の種類ごとのファイル・ID の頭の文字・名前・関連・状態と役割・画面の性質を持ち、サーバーと画面が読む。記録の種類や状態を追加・変更するときに読む。
   tags:
   - topic:状態
   - topic:種別
-  related:
-  - to: MOD-489-188
-    type: implements
-  - to: MOD-853-2
-    type: implements
 - path: skills/mindmap/scripts/ports.py
   name: 既定の待ち受けのポート
   description: 常駐サーバーと project-index の既定の待ち受けのポートを持ち、サーバー・起動・フックが読む。既定のポートを変えるときに読む。
   tags:
   - topic:サーバー
   - topic:起動
-  related:
-  - to: MOD-853-1
-    type: implements
 - path: skills/mindmap/scripts/wait_limits.py
   name: 待ちの上限
   description: 全ての待ちの上限の既定値・検証・入れ子の計算と時間切れの文を持ち、常駐サーバー・フック・起動スクリプトが参照する。待ちの上限を追加・変更する際に参照する。
@@ -1488,9 +1162,6 @@ files:
   - topic:タイムアウト
   - topic:設定
   - topic:サーバー
-  related:
-  - to: MOD-1108-1
-    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
   name: タスク・資料の種類のキーを改名する手順
   description: v0.14.0 の移し替えで、タスク・資料の種類のキー `kind` を `task_type`・`doc_type` に改名する。v0.14.0 の移し替えの手順を変更するときに読む。
@@ -1498,7 +1169,7 @@ files:
   - topic:移行
   - topic:種別
   related:
-  - to: MOD-853-3
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py
   name: 受け付けない mdmark のタグを latest へ戻す変換
@@ -1508,7 +1179,7 @@ files:
   - topic:設定
   - tool:mdmark
   related:
-  - to: MOD-916-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
   name: fill を持たない mdmark のタグを v0.17.0 へ書き換える変換
@@ -1518,7 +1189,7 @@ files:
   - topic:設定
   - tool:mdmark
   related:
-  - to: MOD-1017-2
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
   name: 文字起こし後の挙動を削除する変換
@@ -1529,7 +1200,7 @@ files:
   - topic:音声入力
   - topic:文字起こし
   related:
-  - to: MOD-1006-1
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
   name: コメントの箇所を前後の文字の形式にする変換
@@ -1539,7 +1210,7 @@ files:
   - topic:コメント
   - topic:箇所
   related:
-  - to: MOD-737-2
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py
   name: 削除した項目の種類を複数形にする手順
@@ -1548,7 +1219,7 @@ files:
   - topic:移行
   - topic:種別
   related:
-  - to: MOD-853-4
+  - to: IF-489-52
     type: implements
 - path: content/workspace-rules.md
   name: ワークスペースルールの原本
@@ -1566,7 +1237,7 @@ files:
   - topic:決まり
   - topic:ローカルルール
   related:
-  - to: MOD-1076-3
+  - to: IF-489-52
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
   name: 残っている前のバージョンの決まりを報告する変換
@@ -1575,7 +1246,7 @@ files:
   - topic:移行
   - topic:決まり
   related:
-  - to: MOD-1076-4
+  - to: IF-489-52
     type: implements
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b

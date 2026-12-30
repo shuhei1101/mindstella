@@ -1,11 +1,16 @@
 title: 外部の資料の登録の解除
 entry:
   kind: mcp_tool
-  value: '`unregister_external_doc`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__unregister_external_doc`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+  value: |-
+    `unregister_external_doc`（MCP サーバー `mindstella` のツール。
+    Claude Code からは `mcp__plugin_mindstella_mindstella__unregister_external_doc`）。
+    結果とエラーの返却方法は『MCP サーバーの起動』
 lead: ID で指した外部の資料（`external` を持つ資料）の登録を解除し、ワークスペースの資料とお気に入りから削除する。配信元の文書は変えない。
 test_file: tests/integration/server/test_unregister_external_doc.py
 idempotent: false
-side_effects: '`.mindstella/docs.yaml` からその資料の行を、`.mindstella/favorites.yaml` からその ID の行を削除する。一時ファイルを書き終えてから `os.replace` で置き換える。配信元の文書・ブランチと、ほかのファイルは書き換えない'
+side_effects: |-
+  `.mindstella/docs.yaml` からその資料の行を、`.mindstella/favorites.yaml` からその ID の行を削除する。一時ファイルを書き終えてから `os.replace` で置き換える。
+  配信元の文書・ブランチと、ほかのファイルは書き換えない
 exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取る）
 request:
   - name: workspace
@@ -30,40 +35,57 @@ response:
     description: お気に入りから削除したか。お気に入りに無かったときは偽
 exceptions:
   - name: なし（正常終了）
-    condition: 登録を解除した
-    notes: 結果を返却する
+    condition: |-
+      登録を解除した。
+      結果を返却する
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: ItemNotFoundError
-    condition: '`id` が `docs.yaml` に無い'
-    notes: ツールのエラー。本文に ID。何も書き込まない
+    condition: |-
+      `id` が `docs.yaml` に無い。
+      ツールのエラー。本文に ID。何も書き込まない
   - name: NotExternalDocError
-    condition: '`id` の資料が `external` を持たない（ワークスペースに本文を持つ資料）'
-    notes: ツールのエラー。本文に ID と、ワークスペースの資料は project-index の `delete_docs` で削除すること。何も書き込まない
+    condition: |-
+      `id` の資料が `external` を持たない（ワークスペースに本文を持つ資料）。
+      ツールのエラー。本文に ID と、ワークスペースの資料は project-index の `delete_docs` で削除すること。何も書き込まない
   - name: ItemReferencedError
-    condition: ほかの項目の `related[].to` か `sources` がその資料を指している
-    notes: ツールのエラー。本文に指している項目の ID。何も書き込まない（project-index の `delete_docs` が参照されている文書の削除を断るのと同じ）
+    condition: |-
+      ほかの項目の `related[].to` か `sources` がその資料を指している。
+      ツールのエラー。本文に指している項目の ID。何も書き込まない（project-index の `delete_docs` が参照されている文書の削除を断るのと同じ）
   - name: SchemaMismatchError
-    condition: 種類ごとの YAML か `favorites.yaml` がスキーマに合わないか、YAML として読めない
-    notes: ツールのエラー。本文に合わない箇所。何も書き込まない
+    condition: |-
+      種類ごとの YAML か `favorites.yaml` がスキーマに合わないか、YAML として読めない。
+      ツールのエラー。本文に合わない箇所。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した
-    notes: ツールのエラー。`docs.yaml` か `favorites.yaml` の片方だけを書けなかったときは書けた方を前の中身に書き戻し、どちらも前のままにする
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。`docs.yaml` か `favorites.yaml` の片方だけを書けなかったときは書けた方を前の中身に書き戻し、どちらも前のままにする
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 結果とエラーの返却方法
     constraint: 『お気に入りの登録・解除』と同じ
   - item: 書き換える行
-    constraint: '`docs.yaml` からその ID の行を、`favorites.yaml` からその ID の行を削除する。ほかの行は今の並びと値を保つ。レビュー中のコメント・下書き・スレッドの `target` は書き換えない（削除した項目への参照として『ワークスペースの点検』が扱う）'
+    constraint: |-
+      `docs.yaml` からその ID の行を、`favorites.yaml` からその ID の行を削除する。ほかの行は今の並びと値を保つ。
+      レビュー中のコメント・下書き・スレッドの `target` は書き換えない（削除した項目への参照として『ワークスペースの点検』が扱う）
   - item: 書き換えの通知
-    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
+    constraint: |-
+      書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、
+      そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の削除として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
 refs:
-  - ER-489-1#tables[docs.yaml]
-  - SC-813-1#
-  - IF-727-1#
+  - to: DATA-1121-6
+    type: references
+    when: 『資料』のキーを確認する場合
+  - to: SC-813-1
+    type: references
+    when: 『外部の資料を登録する』のシナリオの流れを確認する場合
+  - to: IF-727-1
+    type: references
+    when: 『お気に入りの登録・解除』の入出力とフローを確認する場合
 callers:
   - SC-813-1#scenarios[正常シナリオ（登録を解除する）]
 flows:
@@ -73,7 +95,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持ち、`favorites.yaml` に A-1 を持つワークスペース
+        description: 次の内容を持つワークスペース
+        notes: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持ち
+      - name: make_workspaceの補足
+        description: '`favorites.yaml` に A-1'
     flow: |-
       ```mermaid
       sequenceDiagram

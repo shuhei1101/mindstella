@@ -3,15 +3,22 @@ title: 利用枠の見回り
 entry:
   kind: trigger
   value: 常駐サーバーの起動から、非機能要件『利用枠を見回る間隔』ごと
-lead: 起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer の `GET /accounts` で一定の間隔で確かめ、しきい値以上で切り替え先のアカウントがあれば、『MindStella のセッションの再起動』を契機 `usage_threshold` で呼ぶ。
+lead: 使用中のアカウントの利用枠を一定の間隔で確かめ、しきい値以上なら MindStella のセッションを再起動して切り替える。
 idempotent: true
 side_effects: しきい値以上で切り替え先がある MindStella のセッションごとに、『MindStella のセッションの再起動』を契機 `usage_threshold` で呼ぶ。ほかは書かない
-exclusivity: 常駐サーバーの中の 1 本の `daemon` のスレッドで、`GET /accounts` を見回り 1 回につき 1 回だけ呼び、ワークスペースを順に見る。再起動の受け付けは『MindStella のセッションの再起動』の「同時の依頼」に任せ、`restarting` の間は重ねて呼ばない
+exclusivity: |-
+  常駐サーバーの中の 1 本の `daemon` のスレッドで、`GET /accounts` を見回り 1 回につき 1 回だけ呼び、ワークスペースを順に見る。
+  再起動の受け付けは『MindStella のセッションの再起動』の「同時の依頼」に任せ、`restarting` の間は重ねて呼ばない
 exceptions:
   - name: なし（正常終了）
-    condition: '`GET /accounts` がつながらない・非機能要件『利用枠の問い合わせを待つ上限』を過ぎた・`200` 以外・本文が読めないとき'
-    notes: その回は再起動せず、標準エラーに 1 行記録して次の間隔を待つ。続けて失敗している間は、失敗し始めた回だけ記録する。見回りのスレッドは止めない
+    condition: |-
+      `GET /accounts` がつながらない・非機能要件『利用枠の問い合わせを待つ上限』を過ぎた・`200` 以外・本文が読めないとき。
+      その回は再起動せず、標準エラーに 1 行記録して次の間隔を待つ。続けて失敗している間は、失敗し始めた回だけ記録する。見回りのスレッドは止めない
 constraints:
+  - item: 操作の概要
+    constraint: |-
+      起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer の `GET /accounts` で一定の間隔で確かめ、しきい値以上で切り替え先のアカウントがあれば、
+      『MindStella のセッションの再起動』を契機 `usage_threshold` で呼ぶ
   - item: 見回る間隔
     constraint: 非機能要件『利用枠を見回る間隔』の秒数。環境変数 `MINDSTELLA_USAGE_WATCH_INTERVAL` で上書きできる
     decided_by: NFR-489-1#requirements[利用枠を見回る間隔]
@@ -19,32 +26,54 @@ constraints:
     constraint: mindstella のホームの設定の `claude_balancer.url` の `GET /accounts`（claude-balancer の『アカウント一覧の取得』）。非機能要件『利用枠の問い合わせを待つ上限』まで待つ
     decided_by: CFG-489-1#
   - item: 見回る対象
-    constraint: 状態のフォルダのワークスペースの ID の一覧のうち、`session.json` の `status` が `running` で、`close_pending` と `pending_write` が偽で、`balancer_account` を持つもの。対象が 1 件も無い回は `GET /accounts` を呼ばない
+    constraint: |-
+      状態のフォルダのワークスペースの ID の一覧のうち、`session.json` の `status` が `running` で、`close_pending` と `pending_write` が偽で、
+      `balancer_account` を持つもの。
+      対象が 1 件も無い回は `GET /accounts` を呼ばない
   - item: 使用中のアカウント
-    constraint: '`session.json` の `balancer_account`（『MindStella のセッションのフック』の SessionStart が、claude-balancer の `exec` が子プロセスに渡す `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` から入れる）を、`accounts[].account` と照らす。一致する行が無ければその MindStella のセッションは飛ばす'
+    constraint: |-
+      `session.json` の `balancer_account`（『MindStella のセッションのフック』の SessionStart が、
+      claude-balancer の `exec` が子プロセスに渡す `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` から入れる）を、
+      `accounts[].account` と照らす。
+      一致する行が無ければその MindStella のセッションは飛ばす
   - item: しきい値以上の判定
-    constraint: 使用中のアカウントの行の `unavailableReason` が `five_hour_over_threshold` か `seven_day_over_threshold` のとき。しきい値の値は claude-balancer の貸与のしきい値を原本にし、MindStella は持たない。ほかの理由（`quota_unknown` を含む）と `null` は飛ばす
+    constraint: |-
+      使用中のアカウントの行の `unavailableReason` が `five_hour_over_threshold` か `seven_day_over_threshold` のとき。
+      しきい値の値は claude-balancer の貸与のしきい値を原本にし、MindStella は持たない。ほかの理由（`quota_unknown` を含む）と `null` は飛ばす
   - item: 切り替え先の判定
-    constraint: 使用中のアカウント以外に `unavailableReason` が `null` の行が 1 件以上あるときだけ再起動を呼ぶ。無ければ止めずに今のアカウントで続ける
-    notes: '`unavailableReason` は `kind: short` の貸与で判定した値で、`exec` が借りる `kind: long` の判定と合わないことがある。そのときは『MindStella のセッションの再起動』が `exec` の `125` を受けて `crashed` にする（単一ユースケース『異常シナリオ（しきい値以上で止めた後に借りられない）』）'
+    constraint: |-
+      使用中のアカウント以外に `unavailableReason` が `null` の行が 1 件以上あるときだけ再起動を呼ぶ。無ければ止めずに今のアカウントで続ける。
+      `unavailableReason` は `kind: short` の貸与で判定した値で、`exec` が借りる `kind: long` の判定と合わないことがある。
+      そのときは『MindStella のセッションの再起動』が `exec` の `125` を受けて `crashed` にする（単一ユースケース『異常シナリオ（しきい値以上で止めた後に借りられない）』）
   - item: 指定したアカウント
     constraint: '`session.json` の `specified_account` を持ち、mindstella のホームの設定の `account.release_on_limit` が偽なら、再起動を呼ばない'
     decided_by: CFG-489-1#
   - item: 再起動
-    constraint: 『MindStella のセッションの再起動』を契機 `usage_threshold` で、HTTP を通さずに呼ぶ。応答の終わりを待つ・通知する・指定を解除するのは再起動の側で行う。受け付けられなかったとき（`409`）は次の間隔でもう一度確かめる
+    constraint: |-
+      『MindStella のセッションの再起動』を契機 `usage_threshold` で、HTTP を通さずに呼ぶ。応答の終わりを待つ・通知する・指定を解除するのは再起動の側で行う。
+      受け付けられなかったとき（`409`）は次の間隔でもう一度確かめる
   - item: claude-balancer が無い端末
     constraint: '`PATH` に `claude-balancer` が無ければ見回りのスレッドを立てない'
   - item: バックグラウンド待ち
-    constraint: '`response.json` の `background_tasks` か `session_crons` が 1 件以上の MindStella のセッションでは、再起動を呼ばず、次の間隔でもう一度確認する'
-    notes: 再起動すると、動作中のシェルとサブエージェントが中断される。待つ間に利用上限へ達した場合は、『MindStella のセッションの出来事の受け取り』の制約「利用上限」が再起動する
+    constraint: |-
+      `response.json` の `background_tasks` か `session_crons` が 1 件以上の MindStella のセッションでは、再起動を呼ばず、次の間隔でもう一度確認する。
+      再起動すると、動作中のシェルとサブエージェントが中断される。待つ間に利用上限へ達した場合は、『MindStella のセッションの出来事の受け取り』の制約「利用上限」が再起動する
 flows:
   - name: 正常系
     summary: 使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で再起動する
     setup:
       - name: Mock
-        description: 'claude-balancer の常駐（テストごとに起動した HTTP のエンドポイント。`GET /accounts` で、アカウント A を `unavailableReason: five_hour_over_threshold`、アカウント B を `null` で返し、受けた要求を記録する）・claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）・Claude Code（`PATH` の先頭に置く。`/exit` が貼られたら SessionEnd を叩いて終わる）'
+        description: 'claude-balancer の常駐（テストごとに起動した HTTP のエンドポイント。`GET /accounts` で'
+        notes: 'アカウント A を `unavailableReason: five_hour_over_threshold`、アカウント B を `null` で返し'
+      - name: Mockの補足
+        description: 受けた要求を記録する）・claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
+        notes: Claude Code（`PATH` の先頭に置く。`/exit` が貼られたら SessionEnd を叩いて終わる）
       - name: 常駐サーバー
-        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダ、`MINDSTELLA_USAGE_WATCH_INTERVAL` は 1。mindstella のホームの設定の `claude_balancer.url` は Mock のエンドポイント
+        description: テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_USAGE_WATCH_INTERVAL` は 1'
+        notes: mindstella のホームの設定の `claude_balancer.url` は Mock のエンドポイント
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー（`TMUX_TMPDIR`）
       - name: 状態
@@ -71,7 +100,8 @@ flows:
     summary: ほかに貸せるアカウントが無ければ再起動しない
     setup:
       - name: Mock
-        description: 正常系と同じ。`GET /accounts` は、アカウント A を `five_hour_over_threshold`、アカウント B を `seven_day_over_threshold` で返す
+        description: 正常系と同じ。`GET /accounts` は、アカウント A を `five_hour_over_threshold`
+        notes: アカウント B を `seven_day_over_threshold` で返す
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -169,9 +199,17 @@ flows:
       - '`response.json` の待っている作業を空にした後に、Mock の Claude Code が `/exit` を受けている'
     test: test_normal_when_background_waiting
 refs:
-  - IF-582-1#
-  - CFG-489-1#
-  - LIB-531-1#
-  - ER-531-1#
+  - to: IF-582-1
+    type: references
+    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+  - to: CFG-489-1
+    type: references
+    when: 『サーバー』の設定のキーを確認する場合
+  - to: LIB-531-1
+    type: references
+    when: claude-balancer の使用方法と制約を確認する場合
+  - to: DATA-1121-33
+    type: references
+    when: 『変更の検知の前回の中身』のキーを確認する場合
 test_file: tests/integration/server/test_usage_watch.py
 visibility: internal

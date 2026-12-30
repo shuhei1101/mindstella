@@ -162,23 +162,29 @@ status_codes:
   - code: '200'
     condition: 書けた
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`visible_kinds` が無いか値が合わない・そのほかのキーがある
-    notes: '`detail` に合わないキーと選べる値。何も書かない'
+    condition: |-
+      本文が JSON のオブジェクトでない・`visible_kinds` が無いか値が合わない・そのほかのキーがある。
+      `detail` に合わないキーと選べる値。何も書かない
   - code: '403'
-    condition: '`Host` か `Origin` が合わない'
-    notes: 何も書かない
+    condition: |-
+      `Host` か `Origin` が合わない。
+      何も書かない
   - code: '415'
     condition: '`Content-Type` が `application/json` でない'
   - code: '422'
-    condition: 今の `config.yaml` がスキーマに合わない（`display` 以外のキーが崩れている）
-    notes: '`detail` に合わない箇所。何も書かない'
+    condition: |-
+      今の `config.yaml` がスキーマに合わない（`display` 以外のキーが崩れている）。
+      `detail` に合わない箇所。何も書かない
   - code: '500'
-    condition: '`config.yaml` を書けない（ワークスペースのフォルダが読み取り専用 など）'
-    notes: '`detail` に書けなかったパスと理由。`config.yaml` は書く前の中身のまま'
+    condition: |-
+      `config.yaml` を書けない（ワークスペースのフォルダが読み取り専用 など）。
+      `detail` に書けなかったパスと理由。`config.yaml` は書く前の中身のまま
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 記載方法
-    constraint: '`config.yaml` を読み、`display` だけを本文の値で丸ごと置き換え、スキーマと突き合わせてから一時ファイルに書いて `os.replace` で置き換える。キーの並びは今の並びを保ち、`display` が無ければ末尾に追加する'
+    constraint: |-
+      `config.yaml` を読み、`display` だけを本文の値で丸ごと置き換え、スキーマと突き合わせてから一時ファイルに書いて `os.replace` で置き換える。
+      キーの並びは今の並びを保ち、`display` が無ければ末尾に追加する
   - item: 書き換えの通知
     constraint: 書き終えたら『書き換えの通知』を送信する（`config.yaml` の更新日時で見つける）
   - item: 変更履歴
@@ -186,7 +192,11 @@ constraints:
   - item: 配る書き出し
     constraint: 配る書き出しの画面はこのエンドポイントを呼ばない（ボタンを出さない）
 refs:
-  - ER-489-1#tables[config.yaml]
-  - IF-489-44#
+  - to: DATA-1121-1
+    type: references
+    when: 『設定』のキーを確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_config_display.py
 visibility: internal

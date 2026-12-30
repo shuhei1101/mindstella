@@ -22,7 +22,8 @@ catalogs:
         purpose: 役割と名前で要素を引き、操作して確かめる
       - name: testTimeout
         kind: 設定
-        purpose: '1 つのテストの上限（ミリ秒）。既定は jsdom が 5000、ブラウザーモードが 15000。直下に指定した値は、`extends: true` のプロジェクトが引き継ぐ'
+        purpose: '1 つのテストの上限（ミリ秒）。既定は jsdom が 5000、ブラウザーモードが 15000'
+        description: '直下に指定した値は、`extends: true` のプロジェクトが引き継ぐ'
       - name: maxWorkers
         kind: 設定
         purpose: 同時に動かすワーカー数の上限。数か、使用できるコア数に対する割合（`"50%"`）で指定する。`vitest run` の既定はコア数 − 1

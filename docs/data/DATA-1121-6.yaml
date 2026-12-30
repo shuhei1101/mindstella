@@ -1,0 +1,94 @@
+id: DATA-1121-6
+title: 資料
+lead: 会話の中で作った図・文書
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/docs.yaml`。読み込み方: 全件'
+fields:
+  - key: doc_type
+    title: 種類
+    type: string
+    required: true
+    description: 図 / 文書 など（自由な文字列）
+  - key: status
+    title: 状態
+    type: enum
+    required: true
+    description: 資料の状態。下書き / 確認中 / 完成
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文のパス'
+    example: ../docs/A-3.html
+  - key: withdrawn
+    title: 取り下げ
+    type: bool
+    description: やめた項目を記録に残したまま取り下げたマーカー。取り下げていなければキーを持たない
+  - key: reason
+    title: 理由
+    type: string
+    description: 取り下げた理由
+  - key: aliases
+    title: エイリアス
+    type: array
+    description: 任意。本文で一致させる語（空でない文字列）の配列。プレビューは本文の語がこれに一致すると、用語と同じツールチップにこの項目を出す
+    example: '[特殊効果]'
+  - key: description
+    title: 説明
+    type: string
+    description: 任意。タイトルだけでは中身が分からないときに、中身を表す短い文。プレビューのツールチップと詳細に出す
+    example: 特殊効果の設定ファイルのキーと型
+  - key: external
+    title: 外部の文書
+    type: object
+    description: 任意。ほかの project-index の配信元の文書を、本文のファイルの代わりに指す。持つ行を外部の資料と呼ぶ
+    example: "'{source: aituber, ref: develop, path: content/scripts/s1.mark.md}'"
+  - key: external.source
+    title: 配信元の ID
+    type: string
+    required: true
+    description: 外部の文書を持つ配信元の ID（project-index の端末の設定の `sources[].id`）。ワークスペース自身の配信元の ID は指さない
+    example: aituber
+  - key: external.ref
+    title: ブランチ
+    type: string
+    required: true
+    description: 外部の文書を取得するブランチの名前。本文の取得・変更の見回り・直コミットの先は、このブランチに限る
+    example: develop
+  - key: external.path
+    title: 文書のパス
+    type: string
+    required: true
+    description: 配信元の直下からの外部の文書のパス（project-index の文書の取得の `{path}`）
+    example: content/scripts/s1.mark.md
+lifecycle:
+  - key: （全体）
+    growth: ~100
+refs:
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+  - to: DATA-1121-7
+    type: references
+    when: '`id` と『用語集』の `source_doc` の対応（用語集の表から登録した用語）を確認する場合'
+notes:
+  補足: |-
+    本文の持ち方の決まり（書き込むツールと読み込みの検証、点検が確認する）:
+
+    | 決まり | 合わないときの理由の行 |
+    | --- | --- |
+    | `body` と `external` のどちらか 1 つだけを持つ | `{ID} は body と external の両方を持つか、どちらも持たない（どちらか 1 つにする）` |
+    | `external` の `source`・`ref`・`path` の組は、`docs.yaml` の中で 1 件だけ | `{ID} は {ほかの ID} と同じ外部の文書を指す（登録を 1 件にする）` |
+
+    外部の資料は本文のファイルを持たないため、project-index はその行を本文の無い文書として配信する。本文は常駐サーバーが `external` の配信元・ブランチから取得する。
+    同じ外部の文書を、複数のワークスペースの `docs.yaml` がそれぞれの行で指せる
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `doc_type` | 前のバージョンのキー `kind` は、移し替えの手順（v0.14.0 の `rename_type_keys`）が `doc_type` へ改名する。`history.yaml` の変更履歴の `before` のキーと、`edits.yaml` の保存待ちの編集（資料を指す `set` の `key: kind` と、`key` が `docs` の `item-add` の `value.kind`）も改名する |
+    | `status` | 既定値: 下書き |
+    | `body` | 拡張子で本文の形式を表し、Markdown は `../docs/{ID}.mark.md`、HTML は `../docs/{ID}.html`。どちらか 1 つだけを指す。project-index の配信の設定の `body_file` が指す列。外部の資料（`external` を持つ行）は持たない。検査: `../docs/` で始まり、その後に `/`・`\` を含まず `.mark.md` か `.html` で終わる（ほかの種類の `body` は `.mark.md` だけ） |
+    | `aliases` | タグ（`tags`）とは別のキー。無ければ一致させる語を持たない |
+    | `external` | 登録・登録の解除のツールが記載し、利用者の画面の編集は書き換えない |
+    | `external.source` | 検査: 1 文字以上 |
+    | `external.ref` | 検査: 1 文字以上 |
+    | `external.path` | 検査: 1 文字以上で、`/` で始まらず `..` のセグメントを含まない（拡張子は問わない。本文の形式は取得の結果で決める） |

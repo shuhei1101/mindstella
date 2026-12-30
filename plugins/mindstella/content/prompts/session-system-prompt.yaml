@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v17.0.0/schemas/prompt.schema.yaml
 id: session-system-prompt
 name: MindStella のセッションの土台のシステムプロンプト
 kind: agent
@@ -9,9 +9,7 @@ tags:
   - topic:セッション
   - action:注入
 x-related:
-  - to: MOD-565-4
-    type: implements
-  - to: MOD-531-4
+  - to: IF-531-2
     type: implements
 parts:
   - id: places

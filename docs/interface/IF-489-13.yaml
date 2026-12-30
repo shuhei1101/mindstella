@@ -2,7 +2,9 @@ id: IF-489-13
 title: "スレッドの作成"
 entry:
   kind: mcp_tool
-  value: '`new_thread`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__new_thread`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `new_thread`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__new_thread`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: AI の質問を最初の書き込みにしてオープンのスレッドの作成
@@ -11,7 +13,10 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 検討事項 D-1 と、スレッド TH-1 を持つワークスペース
-        notes: '`body` は `D-1 の比べた結果を Issue に起票してよいですか`、`summary` は `D-1 の比べた結果を Issue に起票してよいかの確認。返事待ち`、`tags` は `["起票"]`、`target` は `D-1`'
+        notes: '`body` は `D-1 の比べた結果を Issue に起票してよいですか`'
+      - name: make_workspaceの補足
+        description: '`summary` は `D-1 の比べた結果を Issue に起票してよいかの確認。返事待ち`、`tags` は `["起票"]`'
+        notes: '`target` は `D-1`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -221,40 +226,53 @@ response:
     description: 常に偽。『書き換えのまとまり』（`commit`）を呼ぶまで、作成したスレッドは利用者の画面に出ない
 exceptions:
   - name: なし（正常終了）
-    condition: 立てた
-    notes: 結果を返す
+    condition: |-
+      立てた。
+      結果を返す
   - name: NotMindStellaSessionError
-    condition: '`session.claude_session_id` が、そのワークスペースの MindStella のセッションでない'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `session.claude_session_id` が、そのワークスペースの MindStella のセッションでない。
+      ツールのエラー。何も書き込まない
   - name: ArgumentError
-    condition: '`body`・`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
-    notes: 'ツールのエラー（`エラー: 引数の誤り: {引数の名前}: {理由}`）。何も書き込まない'
+    condition: |-
+      `body`・`summary` が空か上限を超える、`tags` に重なりか空の文字列がある。
+      ツールのエラー（`エラー: 引数の誤り: {引数の名前}: {理由}`）。何も書き込まない
   - name: ItemNotFoundError
-    condition: '`target` の項目が無い（`local-rule`・`workspace-rule` を除く。`claude-md:` の値は、今の一覧に無い）'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `target` の項目が無い（`local-rule`・`workspace-rule` を除く。`claude-md:` の値は、今の一覧に無い）。
+      ツールのエラー。何も書き込まない
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: '`threads.yaml` の書き込みか置き換えに失敗した'
-    notes: ツールのエラー。エラーの本文に書けなかったパスと理由。前の `threads.yaml` を残す
+    condition: |-
+      `threads.yaml` の書き込みか置き換えに失敗した。
+      ツールのエラー。エラーの本文に書けなかったパスと理由。前の `threads.yaml` を残す
   - name: SchemaMismatchError
-    condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
-    notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
+    condition: |-
+      `threads.yaml` がスキーマに合わないか、YAML として読めない。
+      ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
-    constraint: そのワークスペースの MindStella のセッションだけ（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）。正常系のフローは、状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    constraint: |-
+      そのワークスペースの MindStella のセッションだけ（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）。
+      正常系のフローは、状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 本文と要約の上限
-    constraint: 本文 10000 文字・要約 400 文字
+    constraint: |-
+      本文 10000 文字・要約 400 文字。
+      要約は『非機能要件』のスレッドの要約と理由の長さ
     decided_by: NFR-489-1#requirements[送信の本文の長さ]
-    notes: 要約は『非機能要件』のスレッドの要約と理由の長さ
   - item: 書き込む中身
-    constraint: '`id`（`TH-{連番}`。連番の最大 + 1）・`status: open`・`tags`・`summary`・`target`（あれば）・`posts`（`author: ai`・`read: true` の 1 件）・`events: []`。ER 図『ワークスペース』の `threads.yaml`'
+    constraint: |-
+      `id`（`TH-{連番}`。連番の最大 + 1）・`status: open`・`tags`・`summary`・`target`（あれば）・`posts`（`author: ai`・`read: true` の 1 件）・
+      `events: []`。
+      データ『スレッド』（`threads.yaml`）
   - item: 取り込み待ち
     constraint: AI の書き込みだけのスレッドは取り込み待ちにならない（単一ユースケース『AIがスレッドの作成』）
   - item: 同時の呼び出し
@@ -264,11 +282,19 @@ constraints:
   - item: 作業の完了の通知
     constraint: スレッドを作成しても、『作業の完了の通知』は送信しない。通知は、手番を返す直前の『書き換えのまとまり』（`hand_back` が真）が送信する
   - item: 公開
-    constraint: 作成したスレッドは、『書き換えのまとまり』が公開するまで利用者の画面（『スレッドの読み取り』）に出さない（ER 図『ワークスペース』の `threads.yaml` の `published`）
+    constraint: 作成したスレッドは、『書き換えのまとまり』が公開するまで利用者の画面（『スレッドの読み取り』）に出さない（データ『スレッド』（`threads.yaml`） の `published`）
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - SC-489-1#
-  - IF-568-1#
-  - IF-489-43#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: SC-489-1
+    type: references
+    when: 『AIがスレッドの作成』のシナリオの流れを確認する場合
+  - to: IF-568-1
+    type: references
+    when: 『作業の完了の通知』の入出力とフローを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_new_thread.py
 visibility: internal

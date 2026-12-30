@@ -29,7 +29,8 @@ catalogs:
         purpose: 画面の UI 部品。使用する部品は実装で確定し、この行を更新する
       - name: useDrag
         kind: フック
-        purpose: '`@mantine/hooks` のフック。要素のドラッグをポインターで追跡し、位置・終了・取り消し（`canceled`）と、追跡を停止する `cancel` を受け取る'
+        purpose: '`@mantine/hooks` のフック'
+        description: 要素のドラッグをポインターで追跡し、位置・終了・取り消し（`canceled`）と、追跡を停止する `cancel` を受け取る
       - name: Pagination
         kind: コンポーネント
         purpose: 一覧のページの番号と前後のボタンを描く
@@ -45,7 +46,13 @@ used_in:
 upstream: mantinedev/mantine
 verification:
   state: 済
-  detail: 'PR #892 の PoC（#894）で、Vite 8 のビルド・書き出し用のビルド（`vite-plugin-singlefile`）・Storybook 10 で `styles.layer.css` と CSS Modules が入り、CSS Modules が `@layer mantine` に勝つこと。`forceColorScheme` で `data-mantine-color-scheme` が切り替わること。`Modal` が `role="dialog"`・`aria-modal="true"` を付け、`aria-describedby` が `Modal.Body` を指し、`data-autofocus`・`closeOnClickOutside: false`・閉じた後のフォーカスの戻りが動くことを確認した。全体のスタイルは `button` と `svg` をリセットしない'
+  detail: |-
+    PR #892 の PoC（#894）で、Vite 8 のビルド・書き出し用のビルド（`vite-plugin-singlefile`）・
+    Storybook 10 で `styles.layer.css` と CSS Modules が入り、CSS Modules が `@layer mantine` に勝つこと。
+    `forceColorScheme` で `data-mantine-color-scheme` が切り替わること。
+    `Modal` が `role="dialog"`・`aria-modal="true"` を付け、`aria-describedby` が `Modal.Body` を指し、
+    `data-autofocus`・`closeOnClickOutside: false`・閉じた後のフォーカスの戻りが動くことを確認した。
+    全体のスタイルは `button` と `svg` をリセットしない
   date: '2026-12-18'
 license: MIT
 official_url: https://mantine.dev/

@@ -208,26 +208,34 @@ status_codes:
   - code: '200'
     condition: 書き換えた
   - code: '400'
-    condition: '本文が JSON のオブジェクトでない・`body` も `loc` も `choice` も無い・`body` が空白だけか 10000 文字を超える・案の選択でないコメントに `choice` を渡した・案の選択のコメントに `body` を渡した・`body: null` を渡した・`loc` が `null` 以外'
-    notes: 何も書かない
+    condition: |-
+      本文が JSON のオブジェクトでない・`body` も `loc` も `choice` も無い・`body` が空白だけか 10000 文字を超える・案の選択でないコメントに `choice` を渡した・
+      案の選択のコメントに `body` を渡した・`body: null` を渡した・`loc` が `null` 以外。
+      何も書かない
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '404'
-    condition: '`id` のコメントがレビュー中に無い'
-    notes: 何も書かない
+    condition: |-
+      `id` のコメントがレビュー中に無い。
+      何も書かない
   - code: '415'
-    condition: '`Content-Type` が `application/json` でない'
-    notes: 何も書かない
+    condition: |-
+      `Content-Type` が `application/json` でない。
+      何も書かない
   - code: '422'
-    condition: '`comments.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: 何も書かない
+    condition: |-
+      `comments.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない
   - code: '500'
-    condition: '`comments.yaml` を書けない'
-    notes: '`detail` に書けなかったパスと理由。`comments.yaml` は前のまま'
+    condition: |-
+      `comments.yaml` を書けない。
+      `detail` に書けなかったパスと理由。`comments.yaml` は前のまま
   - code: '409'
-    condition: '`choice.key` が向けた検討事項の案に無いか、向けた検討事項が `未決定`・`要見直し` でない'
-    notes: 何も書かない。`detail` に合わない理由
+    condition: |-
+      `choice.key` が向けた検討事項の案に無いか、向けた検討事項が `未決定`・`要見直し` でない。
+      何も書かない。`detail` に合わない理由
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 書き換えるキー
@@ -240,7 +248,11 @@ constraints:
   - item: 同時の書き込み
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
-  - ER-489-1#
-  - SC-489-3#
+  - to: DATA-1121-16
+    type: references
+    when: 『記録のスキーマ』のキーを確認する場合
+  - to: SC-489-3
+    type: references
+    when: 『コメントを選んで送信する』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_comment_update.py
 visibility: internal

@@ -8,7 +8,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: '未決定の検討事項 D-2・D-6・要見直しの検討事項 D-3・保留の検討事項 D-4・決定済みの検討事項 D-1・進行中のタスク T-2・資料 A-1（状態: 完成）と A-2（状態: 確認中）と、AI が作成した報告のスレッド TH-1（利用者の未読）'
+        description: '未決定の検討事項 D-2・D-6・要見直しの検討事項 D-3・保留の検討事項 D-4・決定済みの検討事項 D-1・進行中のタスク T-2'
+        notes: '資料 A-1（状態: 完成）と A-2（状態: 確認中）と、AI が作成した報告のスレッド TH-1（利用者の未読）'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -113,7 +114,6 @@ scenarios:
       - 再読み込みの後、概要が再読み込みの前と同じスクロール位置で表示される
     test: test_normal_when_opened_from_scrolled_settings
 lead: 利用者が、プレビューの概要のタイルで未読の AI の書き込み・未決定の検討事項・要見直しの検討事項・確認中の資料を読み、タイルからその条件の一覧を開く単一ユースケース。
-issue: 5
 primary_actor: 利用者
 trigger: 利用者がプレビューを開く（概要は既定で開く画面）
 preconditions:

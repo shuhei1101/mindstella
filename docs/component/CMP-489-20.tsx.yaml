@@ -1,6 +1,6 @@
 id: CMP-489-20
 title: トップバー
-lead: 画面の最上部の帯。ツール名 `mindstella`・話し合いの題名・サーバーにつながらないときの接続の状態・全体の検索の入口（右端にキーの案内 `Ctrl+K`、macOS は `⌘K`）・ライト / ダークの切り替え・絞り込みのボタン・保存待ちのボタン・音声入力中の表示・コメントのボタンと、画面を移るタブの帯を出す。
+lead: 画面の最上部の帯
 implementation: frontend/src/shared/components/topbar.tsx#Topbar
 story: Shared/Topbar
 test_file: tests/integration/storybook_react/test_topbar_stories.py
@@ -12,7 +12,7 @@ args:
   - name: tabs
     type: array
     required: true
-    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログ）。渡した順に並べ、並び順（既定の順か個人の上書き `tab_order`）は使う側が当てる。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める。CLAUDE.md は表示する種類によらず含め、配る書き出しでは除外する
+    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・資料・外部・CLAUDE.md・タスク・調査・用語集・メモ・会話ログ）
   - name: tabs[].key
     type: enum
     required: true
@@ -30,8 +30,10 @@ args:
     type: integer
     required: false
     default: なし（件数を出さない）
-    choices: 0 以上
-    description: その種類の項目の件数。概要は持たない。資料はワークスペースで作った資料、外部は外部の資料（`external` を持つ資料）の件数。CLAUDE.md は適用されているファイルの件数で、一覧を取得するまで指定しない
+    choices: |-
+      0 以上。
+      CLAUDE.md は適用されているファイルの件数で、一覧を取得するまで指定しない
+    description: その種類の項目の件数。概要は持たない。資料はワークスペースで作った資料、外部は外部の資料（`external` を持つ資料）の件数
   - name: current
     type: enum
     required: true
@@ -50,31 +52,34 @@ args:
     description: サーバーにつながっているか。offline のときだけ、検索の入口の左に押せない接続の状態を出す。配る書き出しは常に online
   - name: readAt
     type: string
+    choices: どの幅でも接続の状態はマーカーだけにし、「サーバーにつながりません（{日時} に読んだ記録）」（日時は JST の `MM/DD HH:mm`）をツールチップと読み上げに持たせる
     required: false
     enabled_when: '`connection` が `offline` のとき'
-    description: 描いている記録を読んだ日時（『記録の取得』の `built_at`）。どの幅でも接続の状態はマーカーだけにし、「サーバーにつながりません（{日時} に読んだ記録）」（日時は JST の `MM/DD HH:mm`）をツールチップと読み上げに持たせる
+    description: 描いている記録を読んだ日時（『記録の取得』の `built_at`）
   - name: tabs[].marked
     type: boolean
     required: false
     default: 'false'
-    description: 差分の表示の間、その種類に新規・変更・削除した項目があるか。真のとき、件数を残したままタブの右上に点を重ね、「新規・変更・削除した項目があります」を読み上げに残す。タブの幅は変えない
+    description: 差分の表示の間、その種類に新規・変更・削除した項目があるか
   - name: diffPoint
     type: object
     required: false
     default: なし（差分を出さない）
-    description: 変更履歴で選んだ時点。`name`（「まだまとめていない変更」・まとまりの説明）と `sub`（日時など）を持つ。あるとき、「変更履歴」のボタンの左上に差分の色（`--diff-changed`）の点を付ける。差分の表示をやめる操作はトップバーに配置せず、変更履歴のモーダルで「最新」を選ぶ。時点の名前と日時は出さない
+    description: 変更履歴で選んだ時点。`name`（「まだまとめていない変更」・まとまりの説明）と `sub`（日時など）を持つ
   - name: comments
     type: boolean
     required: false
     default: 'false'
-    description: コメントのボタンを出すか。サーバーの配信では true、配る書き出しでは false。出すときはライト / ダークの切り替えの左隣に置き、全体の検索の入口を中央へ寄せる
+    description: コメントのボタンを出すか。サーバーの配信では true、配る書き出しでは false
   - name: commentCount
     type: integer
     required: false
     default: '0'
-    choices: 0 以上
+    choices: |-
+      0 以上。
+      吹き出しのマーカーの右に出す（詰める間はマーカーの右上に重ねる）。0 件は件数の塗りを外し、99 を超えたら `99+` にして幅を揺らさない。99 を超えたら件数の札に幅の広い中身のマーカー `data-wide` を付ける
     enabled_when: '`comments` が `true` のとき'
-    description: ワークスペース全体の利用者のレビュー中の書き込み（新規スレッドの最初の書き込みと返信のうち、まだ送信していないもの）の件数。吹き出しのマーカーの右に出す（詰める間はマーカーの右上に重ねる）。0 件は件数の塗りを外し、99 を超えたら `99+` にして幅を揺らさない。99 を超えたら件数の札に幅の広い中身のマーカー `data-wide` を付ける
+    description: ワークスペース全体の利用者のレビュー中の書き込み（新規スレッドの最初の書き込みと返信のうち、まだ送信していないもの）の件数
   - name: commentsOpen
     type: boolean
     required: false
@@ -85,17 +90,19 @@ args:
     type: boolean
     required: false
     default: 'false'
-    description: 表示の設定のパネルを開いているか。開いているときは表示の設定のボタンを枠と面で選んだ見た目にする。表示の設定のボタンはサーバーの配信でも配る書き出しでも出し、絞り込みのボタンがあればその左、無ければコメントのボタンの左に置く
+    description: 表示の設定のパネルを開いているか。開いているときは表示の設定のボタンを枠と面で選んだ見た目にする
   - name: filter
     type: boolean
     default: 'false'
-    description: 絞り込みのボタンを出すか。項目を並べる画面（検討事項・タスク・資料・記録の表）では true、概要では false。出すときはコメントのボタンの左隣（コメントのボタンが無いときはライト / ダークの切り替えの左隣）に置き、どちらのパネルにも覆われないようにする
+    description: 絞り込みのボタンを出すか。項目を並べる画面（検討事項・タスク・資料・記録の表）では true、概要では false
   - name: filterCount
     type: integer
     default: '0'
-    choices: 0 以上
+    choices: |-
+      0 以上。
+      1 以上のときだけマーカーの色のバッジで絞り込みのマーカーの右に出し（詰める間はマーカーの右上に重ねる）、0 のときはバッジを出さない。10 以上のときはバッジに幅の広い中身のマーカー `data-wide` を付ける
     enabled_when: '`filter` が `true` のとき'
-    description: 値を 1 つ以上選んでいる条件の数。1 以上のときだけマーカーの色のバッジで絞り込みのマーカーの右に出し（詰める間はマーカーの右上に重ねる）、0 のときはバッジを出さない。10 以上のときはバッジに幅の広い中身のマーカー `data-wide` を付ける
+    description: 値を 1 つ以上選んでいる条件の数
   - name: filterOpen
     type: boolean
     default: 'false'
@@ -106,19 +113,21 @@ args:
     required: false
     default: 'false'
     enabled_when: '`comments` が `true` のとき'
-    description: オープンのスレッドに利用者の未読の書き込みがあるか。`true` のとき、コメントのボタンの吹き出しのアイコンの右上に点を重ねる（ボタンの幅は変えない。件数は出さない）。点の色は暗い地で読めるマーカーの色（`--teal-400`）
+    description: オープンのスレッドに利用者の未読の書き込みがあるか
   - name: pending
     type: boolean
     required: false
     default: 'false'
-    description: 保存待ちのボタンを出すか。サーバーの配信で保存待ちの編集が 1 件以上あるとき true、配る書き出しと差分の表示の間は false。出すときは絞り込みのボタンとコメントのボタンの間に置き、マーカーと件数だけを出す。幅 480px 以下で出している間はツール名の文字を隠して幅を回す
+    description: 保存待ちのボタンを出すか。サーバーの配信で保存待ちの編集が 1 件以上あるとき true、配る書き出しと差分の表示の間は false
   - name: pendingCount
     type: integer
     required: false
     default: '0'
-    choices: 1 以上
+    choices: |-
+      1 以上。
+      99 を超えたら `99+` にして幅を揺らさず、件数の札に幅の広い中身のマーカー `data-wide` を付ける
     enabled_when: '`pending` が `true` のとき'
-    description: 保存待ちの編集の件数。重ねた紙のアイコンの右に（詰める間はアイコンの右上に重ねて）マーカーの色の塗りで出す。99 を超えたら `99+` にして幅を揺らさず、件数の札に幅の広い中身のマーカー `data-wide` を付ける
+    description: 保存待ちの編集の件数。重ねた紙のアイコンの右に（詰める間はアイコンの右上に重ねて）マーカーの色の塗りで出す
   - name: pendingOpen
     type: boolean
     required: false
@@ -135,28 +144,30 @@ args:
     type: enum
     required: false
     default: 'なし（マーカーを出さない）'
-    description: そのタブの画面に保存待ちの編集があるか。`pending` は保存待ちの編集、`blocked` は直前の保存で書き込めなかった編集がある。件数の後ろに、部品設計『保存待ちのマーカー』を出す。`marked` と同時に指定でき、差分の点とは形状と位置で見分ける。CLAUDE.md のタブで使用する
-    choices: pending・blocked
+    description: そのタブの画面に保存待ちの編集があるか。`pending` は保存待ちの編集、`blocked` は直前の保存で書き込めなかった編集がある
+    choices: |-
+      pending・blocked。
+      件数の後ろに、部品設計『保存待ちのマーカー』を出す。`marked` と同時に指定でき、差分の点とは形状と位置で見分ける。CLAUDE.md のタブで使用する
   - name: voice
     type: object
     required: false
     default: なし（出さない）
-    description: 音声入力中の入力欄。`state`（recording・paused・transcribing）・`label`（入力欄の名前。「{ID} へのコメント」「新規スレッド」「{スレッド} への返信」「{ID} へのコメントの修正」「{スレッド} への返信の修正」）・`elapsed`（録音を始めてからの秒数）を持つ。あるとき、コメントのボタンの左隣に失敗の色（`--red-300`）の枠のボタンを出す。recording は失敗の色のマイクのアイコンと `elapsed` の `m:ss`、paused は枠をトップバーの線の色にして一時停止のアイコンと止まった `elapsed` の `m:ss`、transcribing は回るマーカーで枠をトップバーの線の色にし、「音声入力中」「文字起こし中」の文字は出さない。幅 480px 以下はアイコンだけにする。配る書き出しでは渡さない
+    description: 音声入力中の入力欄
   - name: voiceNotice
     type: object
     required: false
     default: なし（出さない）
-    description: 音声入力の知らせ。`kind`（discarded・failed・restorable・orphan・orphan-transcribing・orphan-failed・orphan-result・not-saved・playback-blocked・stalled）と `text`（理由の文）を持ち、orphan-result は `result`（文字起こしの結果）も持つ。あるとき、トップバーの下にページの幅の帯を出し、警告のマーカー・`text`・閉じる × を並べる。failed は `text` の右に「入力欄を開く」のボタンも出す。帯は × か「入力欄を開く」を押すまで残す。restorable（読み込み直した後に残っている録音）はマーカーをマイクにして「入力欄を開く」を出す。orphan（行き先が無くなった残っている録音）はマーカーをマイクにして「破棄」（枠だけ）と「文字起こし」（塗り）を出し、幅 481px 未満では 2 つのボタンを次の行に右揃えで折り返す。orphan-transcribing は「破棄」「文字起こし」を押せない見た目（入力欄の押せない間と同じ面）にし、「文字起こし」を回るマーカーと「文字起こし中」に替える。orphan-failed は警告のマーカーにして「破棄」「文字起こし」を再び押せる。restorable・orphan・orphan-transcribing・orphan-failed は扱うまで × を出さない。orphan-result は次の行に `result` を枠に入れて折り返して出し、その右にコピーのボタンを置いて × で閉じる。not-saved は警告のマーカーと × を出す。playback-blocked（録音中・一時停止中に動画・音声の再生を押した）はマーカーをマイクにして × を出す。stalled（録音中に音声が届かなくなった）は警告のマーカーにして「入力欄を開く」を出し、扱うまで × を出さない。`text` は部品『通知のバーの本文の折りたたみ』に入れ、幅 481px 未満では 1 行に折りたたむ。「破棄」を押すと、部品の中で残っている録音の破棄の確認のモーダル（部品『コメントの入力』の `restored` と同じ）を出す
+    description: 音声入力の知らせ
   - name: duplicateIds
     type: array
     required: false
     default: '`[]`（通知を出さない）'
-    description: '重なった ID と種類の名前（`{id, kind}`）。空でなければ、タブの帯の下に重なった ID の通知を出す（『書き換えの通知』の `event: duplicate_ids` から使う側が組み立て、閉じたら重なった ID の集まりが変わるまで空を渡す）'
+    description: '重なった ID と種類の名前（`{id, kind}`）'
   - name: stale
     type: boolean
     required: false
     default: 'false'
-    description: 書き換えの通知の反映を保留しているか（入力中・音声入力中の書き換え）。真のとき、更新のボタンの右上に点を重ね、ツールチップと読み上げの名前を「更新があります。最新の記録を読み込む」にする
+    description: 書き換えの通知の反映を保留しているか（入力中・音声入力中の書き換え）
   - name: refreshing
     type: boolean
     required: false
@@ -166,14 +177,16 @@ args:
     type: integer
     required: false
     default: 0（件数を出さない）
-    choices: 0 以上
+    choices: |-
+      0 以上。
+      1 以上のとき「変更履歴」のボタンの右上に件数の札を重ね、100 以上は `99+` にする。ボタンの幅は変えない
     enabled_when: '`onOpenHistory` を指定したとき'
-    description: 変更履歴の未読のまとまりの件数（インターフェース定義『プレビューを開く』の制約「既読のまとまり」）。1 以上のとき「変更履歴」のボタンの右上に件数の札を重ね、100 以上は `99+` にする。ボタンの幅は変えない
+    description: 変更履歴の未読のまとまりの件数（インターフェース定義『プレビューを開く』の制約「既読のまとまり」）
   - name: sessionStatus
     type: object
     required: false
     default: なし（出さない）
-    description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得して組み立てる。組み立ては、応答の `closed` が真なら `closed`（`reopening` は『画面からのワークスペースの再オープン』の応答まで真、`error` は前回の開き直しの失敗の `detail`）、`status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `unidentified` が真なら `unknown`、`warnings` に `launch_record_missing` があれば（警告を閉じた後を除く）`launch_record_missing`、`background_tasks` か `session_crons` が 1 件以上なら `waiting`（`items` は `background_tasks`・`session_crons` の順に並べ、予約の `name` は `prompt`）、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
+    description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）'
   - name: diffPoint.name
     type: string
     required: true
@@ -247,25 +260,37 @@ events:
     description: 使う側がコメントの一覧を開き、表示の設定のパネル・保存待ちのパネル・絞り込みのドロワーを開いていれば閉じる。開いているときは閉じる。どちらも履歴に積まない
     value: '`onToggleComments()`'
   - name: 表示の設定を開く
-    when: 表示の設定のボタンを押したとき
-    description: 使う側が表示の設定のパネル（部品設計『表示の設定』）を開き、コメントの一覧・保存待ちのパネル・絞り込みのドロワーを開いていれば閉じる。開いているときは閉じる。どちらも履歴に積まない
+    when: |-
+      表示の設定のボタンを押したとき。
+      どちらも履歴に積まない
+    description: 使う側が表示の設定のパネル（部品設計『表示の設定』）を開き、コメントの一覧・保存待ちのパネル・絞り込みのドロワーを開いていれば閉じる。開いているときは閉じる
     value: '`onToggleSettings()`'
   - name: 絞り込みを開く
-    when: 絞り込みのボタンを押したとき
-    description: 使う側が絞り込みのドロワーを開く。開いているときは閉じる。コメントの一覧・表示の設定のパネル・保存待ちのパネルを開いていれば閉じてから開く。どちらも履歴に積まない
+    when: |-
+      絞り込みのボタンを押したとき。
+      どちらも履歴に積まない
+    description: 使う側が絞り込みのドロワーを開く。開いているときは閉じる。コメントの一覧・表示の設定のパネル・保存待ちのパネルを開いていれば閉じてから開く
     value: '`onToggleFilter()`'
   - name: 保存待ちを開く
-    when: 保存待ちのボタンを押したとき
-    description: 使う側が保存待ちのパネルを開く。開いているときは閉じる。コメントの一覧・表示の設定のパネル・絞り込みのドロワーを開いていれば閉じてから開く。どちらも履歴に積まない
+    when: |-
+      保存待ちのボタンを押したとき。
+      どちらも履歴に積まない
+    description: 使う側が保存待ちのパネルを開く。開いているときは閉じる。コメントの一覧・表示の設定のパネル・絞り込みのドロワーを開いていれば閉じてから開く
     value: '`onTogglePending()`'
   - name: 音声入力中の入力欄へ移る
-    when: 音声入力中の表示を押したとき
+    when: |-
+      音声入力中の表示を押したとき。
+      使う側が録音を始めた入力欄の画面（詳細パネル・詳細の全画面・コメントの一覧・スレッド）を、その画面を今開くときと同じ開き方と履歴の扱いで開き、入力欄が閉じていれば開いて、録音中・一時停止中なら ✓ の「挿入」、
+      文字起こし中は入力欄へフォーカスを移す。
+      その入力欄が開いている画面では、フォーカスを移すだけにする。レビュー中の書き込みの修正の入力で録音したときは、録音を始めた画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面）を開き、その書き込みを修正の入力のまま出す
     value: '`onOpenVoice()`'
-    description: 使う側が録音を始めた入力欄の画面（詳細パネル・詳細の全画面・コメントの一覧・スレッド）を、その画面を今開くときと同じ開き方と履歴の扱いで開き、入力欄が閉じていれば開いて、録音中・一時停止中なら ✓ の「挿入」、文字起こし中は入力欄へフォーカスを移す。その入力欄が開いている画面では、フォーカスを移すだけにする。レビュー中の書き込みの修正の入力で録音したときは、録音を始めた画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面）を開き、その書き込みを修正の入力のまま出す
+    description: 録音を始めた入力欄の画面を開き、フォーカスを移す
   - name: 音声入力の入力欄を開く
-    when: 帯の「入力欄を開く」を押したとき（`voiceNotice.kind` が failed・restorable・stalled）
+    when: |-
+      帯の「入力欄を開く」を押したとき（`voiceNotice.kind` が failed・restorable・stalled）。
+      stalled のときは帯を削除せず、文字起こしへ回すか破棄するまで残す。restorable・stalled のときは、その入力欄の `voice` を `restored` にして ✓ の「挿入」へフォーカスを移す
     value: '`onOpenVoice()`'
-    description: 使う側が「音声入力中の入力欄へ移る」と同じく入力欄の画面を開いてフォーカスを移し、帯を削除する（stalled のときは帯を削除せず、文字起こしへ回すか破棄するまで残す）。restorable・stalled のときは、その入力欄の `voice` を `restored` にして ✓ の「挿入」へフォーカスを移す
+    description: 使う側が「音声入力中の入力欄へ移る」と同じく入力欄の画面を開いてフォーカスを移し、帯を削除する
   - name: 音声入力の知らせを閉じる
     when: 帯の × を押したとき
     value: '`onDismissVoiceNotice()`'
@@ -279,9 +304,11 @@ events:
     description: 使う側が通知を隠し、重なった ID の集まりが変わるまで `duplicateIds` に空を渡す
     value: '`onCloseDuplicate()`'
   - name: 更新する
-    when: 更新のボタンを押したとき（接続中でも押せる）
+    when: |-
+      更新のボタンを押したとき（接続中でも押せる）。
+      渡さないと更新のボタンを出さない（配る書き出し）。更新のボタンは接続の状態のすぐ右（つながっている間はその位置）に出し、回る矢印のアイコンとツールチップ・読み上げの名前「最新の記録を読み込む」を持つ
     value: '`onRefresh()`'
-    description: 使う側が書き換えの通知の接続（`EventSource`）を閉じて作り直し、記録を読み込み直す。開いている項目・絞り込み・入力中のコメントは保つ。渡さないと更新のボタンを出さない（配る書き出し）。更新のボタンは接続の状態のすぐ右（つながっている間はその位置）に出し、回る矢印のアイコンとツールチップ・読み上げの名前「最新の記録を読み込む」を持つ
+    description: 使う側が書き換えの通知の接続（`EventSource`）を閉じて作り直し、記録を読み込み直す。開いている項目・絞り込み・入力中のコメントは保つ
   - name: セッションの再起動
     when: 状態のバーの「再起動」を押したとき
     value: '`onRestartSession()`'
@@ -291,9 +318,13 @@ events:
     value: '`onCloseSessionWarning()`'
     description: 使う側がその MindStella のセッションの間、警告を出さない
   - name: 残っている録音を文字起こしする
-    when: 帯の「文字起こし」を押したとき（`voiceNotice.kind` が orphan・orphan-failed）
+    when: |-
+      帯の「文字起こし」を押したとき（`voiceNotice.kind` が orphan・orphan-failed）。
+      使う側が `voiceNotice.kind` を orphan-transcribing にして、
+      残っている録音の断片をつないだ 1 つの音声を `POST /w/{workspace}/api/transcriptions` へ送信する。
+      返った文字で orphan-result（`result`）にし、レビュー中の書き込みへは溜めずに残っている録音を削除する。失敗したら orphan-failed にして録音を残す
     value: '`onTranscribeVoiceNotice()`'
-    description: 使う側が `voiceNotice.kind` を orphan-transcribing にして、残っている録音の断片をつないだ 1 つの音声を `POST /w/{workspace}/api/transcriptions` へ送信する。返った文字で orphan-result（`result`）にし、レビュー中の書き込みへは溜めずに残っている録音を削除する。失敗したら orphan-failed にして録音を残す
+    description: 残っている録音を文字起こしへ送信し、結果を通知に出す
   - name: 残っている録音を破棄する
     when: 「破棄」を押して出した確認のモーダルで「録音を破棄」を押したとき（`voiceNotice.kind` が orphan・orphan-failed）。モーダルの「キャンセル」・Esc では発火しない
     value: '`onDiscardVoiceNotice()`'
@@ -303,9 +334,11 @@ events:
     value: '`onCopyVoiceNotice()`'
     description: 使う側が `result` をクリップボードに入れる
   - name: ワークスペースの開き直し
-    when: 状態のバーの「開き直す」を押したとき
+    when: |-
+      状態のバーの「開き直す」を押したとき。
+      開き直したら『画面の MindStella のセッションの状態』を取得し直して `sessionStatus` を組み立て直し、失敗したら `error` に応答の `detail` を入れる
     value: '`onReopenWorkspace()`'
-    description: 使う側が『画面からのワークスペースの再オープン』を呼ぶ。開き直したら『画面の MindStella のセッションの状態』を取得し直して `sessionStatus` を組み立て直し、失敗したら `error` に応答の `detail` を入れる
+    description: 使う側が『画面からのワークスペースの再オープン』を呼ぶ
 states:
   - name: DuplicateIds
     description: 重なった ID の通知を出している。タブの帯の下に帯を出し、本文を下げる
@@ -330,17 +363,13 @@ states:
   - name: Narrow
     description: 幅 390px。検索の入口を虫眼鏡だけにし、題名を隠す。タブはバーの中で横にスクロールし、開いている画面のタブをバーの中の見える位置へ移す
     viewport: mobile
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして確かめる
   - name: Offline
-    description: サーバーにつながらない。検索の入口の左に `--red-300` のマーカーだけを出し、「サーバーにつながりません（{日時} に読んだ記録）」をツールチップと読み上げに持つ
+    description: サーバーにつながらない
     args:
       - name: connection
         value: offline
       - name: readAt
         value: '2026-10-04T02:21:00+00:00'
-    notes:
-      見せ方: Storybook（React）の画面幅を 1280px にして見せる
   - name: OfflineNarrow
     description: 幅 390px でサーバーにつながらない。`Offline` と同じくマーカーだけを出し、状態と読んだ日時をツールチップと読み上げに持つ
     viewport: mobile
@@ -349,8 +378,6 @@ states:
         value: offline
       - name: readAt
         value: '2026-10-04T02:21:00+00:00'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: DiffOn
     description: 変更履歴でまとまりを選んだ間。「変更履歴」の左上に点、右上に未読の件数 1、変わった項目を持つ検討事項・資料のタブに点。差分の表示をやめる × は配置しない
     args:
@@ -361,7 +388,7 @@ states:
       - name: historyUnread
         value: '1'
   - name: DiffOnNarrow
-    description: 幅 390px のサーバーの配信で、差分の表示の間。「変更履歴」とコメントのボタンをアイコン（コメントは件数も）だけにし、未読の件数 12 と点の付いた「変更履歴」とコメントのボタンを押し出さずに 390px の中に収める
+    description: 幅 390px のサーバーの配信で、差分の表示の間
     viewport: mobile
     args:
       - name: diffPoint
@@ -372,8 +399,6 @@ states:
         value: '3'
       - name: historyUnread
         value: '12'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: Comments
     description: コメントのボタンをライト / ダークの切り替えの左隣に置き、全体の検索の入口を中央へ寄せる。件数を塗りで出す
     args:
@@ -412,8 +437,6 @@ states:
         value: 'true'
       - name: commentCount
         value: '3'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: SettingsOpen
     description: 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま
     args:
@@ -483,7 +506,7 @@ states:
       - name: commentCount
         value: '2'
   - name: FilterDiffMedium
-    description: 幅 901〜1100px で、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。3 つのボタンと変更履歴のボタンはアイコン（件数・バッジは残す）だけで、トップバーもページも横にはみ出さない
+    description: 幅 901〜1100px で、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間
     args:
       - name: filter
         value: 'true'
@@ -495,10 +518,8 @@ states:
         value: '3'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 901px・963px・1100px にして見せる
   - name: FilterDiffOffline
-    description: サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。幅 901〜1440px で接続の状態のマーカーと更新のボタンを並べても、トップバーもページも横にはみ出さない
+    description: サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間
     args:
       - name: connection
         value: offline
@@ -514,10 +535,8 @@ states:
         value: '3'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 1101px・1440px・1441px にして見せる
   - name: FilterDiffOfflineNarrow
-    description: 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。接続の状態をマーカーだけにし、要素の間隔は差分を出している間のどの幅でも 8px にする。幅 480px 以下ではツール名のマーカーも隠す。トップバーもページも横にはみ出さず、札は `5.5em` 以上を取る
+    description: 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間
     args:
       - name: connection
         value: offline
@@ -533,10 +552,8 @@ states:
         value: '3'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px・405px・480px・481px・519px・900px にして見せる
   - name: FilterOfflineNarrow
-    description: 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。接続の状態をマーカーだけにし、幅 481〜900px は要素の間隔を 8px に詰めて、トップバーもページも横にはみ出さない
+    description: 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: connection
         value: offline
@@ -550,10 +567,8 @@ states:
         value: 'true'
       - name: commentCount
         value: '3'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px・480px・481px・616px・900px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける
   - name: FilterHistoryNarrow
-    description: 幅 390〜900px で、サーバーにつながり、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。幅 481〜900px は要素の間隔を 8px に詰めて、トップバーもページも横にはみ出さない
+    description: 幅 390〜900px で、サーバーにつながり、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: filter
         value: 'true'
@@ -563,10 +578,8 @@ states:
         value: 'true'
       - name: commentCount
         value: '3'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px・480px・481px・492px・900px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける
   - name: FilterDiffNarrow
-    description: 幅 390〜900px で、サーバーにつながり、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。要素の間隔は差分を出している間のどの幅でも 8px にし、トップバーもページも横にはみ出さず、札は `5.5em` 以上を取る
+    description: 幅 390〜900px で、サーバーにつながり、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間
     args:
       - name: filter
         value: 'true'
@@ -578,8 +591,6 @@ states:
         value: '3'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px・480px・481px・900px にして見せる
   - name: CommentsUnread
     description: オープンのスレッドに未読がある。吹き出しのアイコンの右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は `Comments` と同じ
     args:
@@ -619,10 +630,8 @@ states:
         value: '3'
       - name: commentsUnread
         value: 'true'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: FitNarrowest
-    description: 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。ツール名の文字を隠し（マーカーは残す）、マーカーだけのボタン（検索・変更履歴・ライト / ダーク）を高さ 32px・幅 28px に揃えて縮ませず、要素の間隔 1px・左右の余白 8px、表示の設定・絞り込み・コメントのボタンの左右の余白 2px・ボタンの中のマーカーと件数の間隔 2px に詰める。表示の設定・絞り込み・コメントのボタンは幅の下限を `--target-min`（24px）にし、件数の札を持たない間はマーカーを中央に置く。ボタンを 1 つも隠さず、絞り込みのバッジ 2 桁・コメントの件数 `99+` までトップバーもページも横にはみ出さない。幅 390px 以上は `FilterHistoryNarrow` と同じ
+    description: 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: filter
         value: 'true'
@@ -632,10 +641,8 @@ states:
         value: 'true'
       - name: commentCount
         value: '3'
-    notes:
-      見せ方: Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける
   - name: FitNarrowestDiff
-    description: 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。`FitNarrowest` の詰め方に加えてツール名のマーカーも隠し、差分の間の要素の間隔も 1px にする。札は空いた幅まで伸び、どの幅でも `5.5em` 以上を取る。トップバーもページも横にはみ出さない
+    description: 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間
     args:
       - name: filter
         value: 'true'
@@ -647,10 +654,8 @@ states:
         value: '3'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる
   - name: FitNarrowestOffline
-    description: 幅 320〜389px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。`FitNarrowest` と同じ詰め方で、接続の状態はマーカーだけにする。ツール名のマーカーは残す。トップバーもページも横にはみ出さない
+    description: 幅 320〜389px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: connection
         value: offline
@@ -664,10 +669,8 @@ states:
         value: 'true'
       - name: commentCount
         value: '3'
-    notes:
-      見せ方: Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける
   - name: FitNarrowestOfflineDiff
-    description: 幅 320〜389px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。収める中身が最も広い組み合わせ。`FitNarrowestDiff` と同じ詰め方で、接続の状態はマーカーだけにする。つながらず差分を出している間だけ、マーカーだけのボタン（検索・変更履歴・ライト / ダーク）を幅 26px にして、トップバーの左右の余白 8px を保つ。トップバーもページも横にはみ出さない
+    description: 幅 320〜389px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間
     args:
       - name: connection
         value: offline
@@ -683,10 +686,8 @@ states:
         value: '120'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる
   - name: FitNarrowestNoCount
-    description: 幅 320〜389px で、サーバーにつながり、絞り込み（件数なし）・表示の設定・コメント（0 件）・変更履歴のボタンを出し、差分を表示していない間。`FitNarrowest` と同じ詰め方で、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、マーカーを中央に置く
+    description: 幅 320〜389px で、サーバーにつながり、絞り込み（件数なし）・表示の設定・コメント（0 件）・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: filter
         value: 'true'
@@ -696,10 +697,8 @@ states:
         value: 'true'
       - name: commentCount
         value: '0'
-    notes:
-      見せ方: Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける
   - name: FitWide
-    description: 幅 390〜480px で、サーバーにつながり、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出し、差分を表示していない間。件数の札に `data-wide` が付くが、差分の札も接続の状態も出していないので詰め方は `FilterHistoryNarrow` と同じ。トップバーもページも横にはみ出さない
+    description: 幅 390〜480px で、サーバーにつながり、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: filter
         value: 'true'
@@ -710,7 +709,7 @@ states:
       - name: commentCount
         value: '120'
   - name: FitWideDiff
-    description: 幅 390〜480px で、サーバーにつながり、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。件数の札に `data-wide` があり差分を表示しているので、`FitNarrowestDiff` と同じ詰め方（ツール名の文字とマーカーを隠し、要素の間隔 1px・左右の余白 8px、マーカーだけのボタンを幅 28px、3 つのボタンの左右の余白とマーカーと件数の間隔 2px、幅の下限 `--target-min`（24px））にする。件数の札を持たない表示の設定のボタンは幅 24px でマーカーを中央に置く。トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffNarrow` と同じ
+    description: 幅 390〜480px で、サーバーにつながり、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間
     args:
       - name: filter
         value: 'true'
@@ -723,7 +722,7 @@ states:
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
   - name: FitWideOffline
-    description: 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出し、差分を表示していない間。件数の札に `data-wide` があり接続の状態を出しているので、`FitNarrowestOffline` と同じ詰め方（ツール名の文字を隠し、マーカーは残す。3 つのボタンの幅の下限 `--target-min`）にする。件数の札を持たない表示の設定のボタンは幅 24px でマーカーを中央に置く。トップバーもページも横にはみ出さない。幅 481px 以上は `FilterOfflineNarrow` と同じ
+    description: 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出し、差分を表示していない間
     args:
       - name: connection
         value: offline
@@ -738,7 +737,7 @@ states:
       - name: commentCount
         value: '120'
   - name: FitWideOfflineDiff
-    description: 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。`FitWideDiff` と同じ詰め方（マーカーだけのボタンは幅 28px のまま、3 つのボタンの幅の下限 `--target-min`）で、接続の状態はマーカーだけにする。トップバーの左右の余白 8px を保ち、トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffOfflineNarrow` と同じ
+    description: 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間
     args:
       - name: connection
         value: offline
@@ -755,7 +754,7 @@ states:
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
   - name: FitWideOfflineDiffNoFilter
-    description: 幅 390〜480px で、サーバーにつながらず、絞り込み（件数なし）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。コメントの件数に `data-wide` が付き `FitWideOfflineDiff` と同じ詰め方になるので、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、マーカーを中央に置く
+    description: 幅 390〜480px で、サーバーにつながらず、絞り込み（件数なし）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間
     args:
       - name: connection
         value: offline
@@ -771,8 +770,6 @@ states:
         value: '120'
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px・480px にして見せる
   - name: Pending
     description: 保存待ちが 5 件。絞り込みとコメントのボタンの間に、重ねた紙のアイコンとマーカーの色の塗りの件数「5」を出し、「保存待ち」はツールチップと読み上げに持つ
     args:
@@ -816,7 +813,7 @@ states:
       - name: comments
         value: 'true'
   - name: PendingNarrow
-    description: 幅 390px。保存待ちのボタンはマーカーと件数だけのまま、ツール名の文字を隠す（マーカーは残す）。絞り込み・表示の設定・コメント・変更履歴のボタンを 1 つも隠さず、トップバーもページも横にはみ出さない
+    description: 幅 390px。保存待ちのボタンはマーカーと件数だけのまま、ツール名の文字を隠す（マーカーは残す）
     viewport: mobile
     args:
       - name: pending
@@ -828,7 +825,7 @@ states:
       - name: comments
         value: 'true'
   - name: PendingFitNarrowest
-    description: 幅 320〜389px で、保存待ち（`99+`）・絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出す間。`FitNarrowest` の詰め方に保存待ちのボタンも加え（左右の余白 2px・マーカーと件数の間隔 2px・幅の下限 `--target-min`）、トップバーもページも横にはみ出さない
+    description: 幅 320〜389px で、保存待ち（`99+`）・絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出す間
     args:
       - name: pending
         value: 'true'
@@ -858,8 +855,6 @@ states:
     args:
       - name: voice
         value: '{"state": "recording", "label": "D-022 へのコメント", "elapsed": 12}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にして確かめる
   - name: VoiceDiscarded
     description: 録音中に行き先の項目が削除され、録音を破棄した。トップバーの下の帯に理由を出し、× で閉じる
     args:
@@ -872,22 +867,16 @@ states:
         value: '{"kind": "failed", "text": "D-022 へのコメントをレビューに追加できませんでした。文字起こしの結果は入力欄に残しています。"}'
   - name: Refresh
     description: つながっている間。接続の状態の位置に回る矢印の更新のボタンだけを出し、名前「最新の記録を読み込む」はツールチップと読み上げに持つ
-    notes:
-      見せ方: Storybook（React）の画面幅を 1280px にして見せる
   - name: RefreshStale
     description: 反映を保留している間。更新のボタンの右上に点を重ね、ツールチップと読み上げの名前を「更新があります。最新の記録を読み込む」にする
     args:
       - name: stale
         value: 'true'
-    notes:
-      見せ方: Storybook（React）の画面幅を 1280px にして見せる
   - name: Refreshing
     description: 接続し直して読み込み直している間。更新のボタンを回るマーカーにして押せなくする
     args:
       - name: refreshing
         value: 'true'
-    notes:
-      見せ方: Storybook（React）の画面幅を 1280px にして見せる
   - name: RefreshOffline
     description: サーバーにつながらない間。接続の状態のマーカーのすぐ右に更新のボタンを出す
     args:
@@ -895,8 +884,6 @@ states:
         value: offline
       - name: readAt
         value: '2026-10-04T02:21:00+00:00'
-    notes:
-      見せ方: Storybook（React）の画面幅を 1280px にして見せる
   - name: RefreshOfflineVoiceNarrow
     description: 幅 390px で、つながらず音声入力中。接続の状態・更新のボタン・音声入力中の表示が並んでも詰める間の幅で収め、トップバーもページも横にはみ出さない
     args:
@@ -918,8 +905,6 @@ states:
         value: '2026-10-04T02:21:00+00:00'
       - name: voice
         value: '{"state": "recording", "label": "TH-12 への返信", "elapsed": 12}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: RefreshStaleVoiceNarrow
     description: 幅 390px で、反映を保留したまま音声入力中。点つきの更新のボタンと音声入力中の表示が並んでも横にはみ出さない
     args:
@@ -939,10 +924,8 @@ states:
         value: 'true'
       - name: voice
         value: '{"state": "recording", "label": "TH-12 への返信", "elapsed": 12}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: RefreshNarrowest
-    description: 幅 320px で、つながらない・差分の表示・音声入力中・件数 `99+`・絞り込みのバッジ 2 桁・保存待ちが全て並ぶ間。詰める間の幅で収め、トップバーもページも横にはみ出さない
+    description: 幅 320px で、つながらない・差分の表示・音声入力中・件数 `99+`・絞り込みのバッジ 2 桁・保存待ちが全て並ぶ間
     args:
       - name: comments
         value: 'true'
@@ -964,8 +947,6 @@ states:
         value: '2026-10-04T02:21:00+00:00'
       - name: voice
         value: '{"state": "recording", "label": "TH-12 への返信", "elapsed": 12}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 320px にして見せる
   - name: HistoryUnread
     description: 差分を出していない間に、未読のまとまりが 3 件ある。「変更履歴」のボタンの右上に件数 3 を出す
     args:
@@ -1036,8 +1017,6 @@ states:
         value: '3'
       - name: voiceNotice
         value: '{"kind": "orphan", "text": "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。"}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にして確かめる
   - name: VoiceOrphanResult
     description: 行き先が無い録音の文字起こしの結果。次の行に結果を枠に入れて出し、コピーのボタンと × を出す
     args:
@@ -1046,7 +1025,9 @@ states:
       - name: commentCount
         value: '3'
       - name: voiceNotice
-        value: '{"kind": "orphan-result", "text": "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", "result": "案 A にする。ただし B の比較の表も残しておきたい。"}'
+        value: |-
+          {"kind": "orphan-result", "text": "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", "result": "案 A にする。
+          ただし B の比較の表も残しておきたい。"}
   - name: VoiceOrphanResultNarrow
     description: 幅 390px の文字起こしの結果。結果を折り返し、ページを横にはみ出さない
     viewport: mobile
@@ -1056,11 +1037,11 @@ states:
       - name: commentCount
         value: '3'
       - name: voiceNotice
-        value: '{"kind": "orphan-result", "text": "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", "result": "案 A にする。ただし B の比較の表も残しておきたい。"}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にして確かめる
+        value: |-
+          {"kind": "orphan-result", "text": "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", "result": "案 A にする。
+          ただし B の比較の表も残しておきたい。"}
   - name: VoiceOrphanDiscardConfirm
-    description: 行き先が無い録音の破棄の確認。「破棄」を押すと、タイトル「残っている録音を破棄しますか」・説明「話した内容は文字起こしせずに破棄します。」・「キャンセル」（ghost）・「録音を破棄」（destructive）のモーダルを出し、「キャンセル」にフォーカスを移す
+    description: 行き先が無い録音の破棄の確認
     args:
       - name: comments
         value: 'true'
@@ -1068,8 +1049,6 @@ states:
         value: '3'
       - name: voiceNotice
         value: '{"kind": "orphan", "text": "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。"}'
-    notes:
-      見せ方: play で「破棄」を押してモーダルを開く
   - name: VoiceNotSaved
     description: 録音を端末に残せない。録音中の表示はそのままにし、帯に警告のマーカー・理由・× を出す
     args:
@@ -1104,8 +1083,6 @@ states:
         value: '{"state": "recording", "label": "D-022 へのコメント", "elapsed": 18}'
       - name: voiceNotice
         value: '{"kind": "playback-blocked", "text": "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にして確かめる
   - name: VoiceStalled
     description: 録音中に音声が届かなくなった。音声入力中の表示を出さず、帯に警告のマーカー・途切れるまでの録音の長さ・「入力欄を開く」を出し、× を出さない
     args:
@@ -1125,8 +1102,6 @@ states:
         value: '3'
       - name: voiceNotice
         value: '{"kind": "stalled", "text": "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にして確かめる
   - name: VoiceStalledLongLabelNarrow
     description: 狭い幅の録音の途切れの通知で、行き先の名前が長い。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を押し出さない
     viewport: mobile
@@ -1136,9 +1111,9 @@ states:
       - name: commentCount
         value: '3'
       - name: voiceNotice
-        value: '{"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にして確かめる
+        value: |-
+          {"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。
+          途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}
   - name: VoiceStalledLongLabelNarrowExpanded
     description: 狭い幅の録音の途切れの通知の全文を開いた。文を帯の中で折り返し、開閉のボタンで 1 行に戻す
     args:
@@ -1147,9 +1122,9 @@ states:
       - name: commentCount
         value: '3'
       - name: voiceNotice
-        value: '{"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
-    notes:
-      見せ方: Storybook の画面幅を 390px にし、play で開閉のボタンを押す
+        value: |-
+          {"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。
+          途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}
   - name: SessionClosed
     description: ワークスペースがクローズしている。タブの帯の下に状態のバー（「クローズしています」と「開き直す」）を出し、本文を下げる
     args:
@@ -1168,7 +1143,7 @@ states:
       - name: tabs
         value: CLAUDE.md の `pending` を blocked にした並び
   - name: ClaudeMdPendingNarrow
-    description: 幅 390px で「CLAUDE.md」タブを開き、保存待ちの編集がある。タブの帯の中のみを横にスクロールし、開いているタブを見える位置に出す。トップバーもページも横にはみ出さない
+    description: 幅 390px で「CLAUDE.md」タブを開き、保存待ちの編集がある。タブの帯の中のみを横にスクロールし、開いているタブを見える位置に出す
     viewport: mobile
     args:
       - name: current
@@ -1190,7 +1165,9 @@ states:
     description: MindStella のセッションがバックグラウンド待ち。タブの帯の下に状態のバー（「バックグラウンド待ち 1 件」と開閉のボタン）を出し、本文を下げる
     args:
       - name: sessionStatus
-        value: '{"kind": "waiting", "items": [{"kind": "task", "id": "a1", "name": "設計書の影響範囲を調べる", "startedAt": "2026-12-29T11:14:00+00:00"}]}'
+        value: |-
+          {"kind": "waiting", "items": [{"kind": "task", "id": "a1", "name": "設計書の影響範囲を
+          調べる", "startedAt": "2026-12-29T11:14:00+00:00"}]}
 refs:
   - to: IF-603-1
     type: references
@@ -1210,22 +1187,171 @@ accessibility:
     - 状態の表示とボタンはどの幅でもアイコンと件数だけにし、名前を `aria-label` と、部品『ボタンのツールチップ』に持たせる。`title` は使用しない
     - ホバーは面の色、キーボードのフォーカスはマーカーの色の輪で見分ける
     - 接続の状態は `role="status"` で読み上げに伝え、色だけでなくマーカーのアイコンでも示す。押せる部品にはしないが、キーボードでもツールチップを確かめられるようにフォーカスを受ける
-    - 「変更履歴」は `aria-haspopup="dialog"` と読み上げ名「変更履歴」を持ち、差分を表示している間は読み上げ名を「変更履歴（過去の差分を表示中）」にし、点は読み上げから除外する。未読のまとまりがある間は、読み上げ名の後ろに「（未読 {件数} 件）」を続け、件数の札は読み上げから除外する
-    - コメントのボタンの読み上げの名前は「コメント（レビュー中 {件数} 件）」と実際の件数を持ち、`commentsUnread` が `true` のときは「コメント（未読あり・レビュー中 {件数} 件）」にする。点は読み上げから外し、一覧を開いているかを `aria-expanded` で示す
+    - |-
+      「変更履歴」は `aria-haspopup="dialog"` と読み上げ名「変更履歴」を持ち、差分を表示している間は読み上げ名を「変更履歴（過去の差分を表示中）」にし、点は読み上げから除外する。
+      未読のまとまりがある間は、読み上げ名の後ろに「（未読 {件数} 件）」を続け、件数の札は読み上げから除外する
+    - |-
+      コメントのボタンの読み上げの名前は「コメント（レビュー中 {件数} 件）」と実際の件数を持ち、`commentsUnread` が `true` のときは「コメント（未読あり・レビュー中 {件数} 件）」にする。
+      点は読み上げから外し、一覧を開いているかを `aria-expanded` で示す
     - 表示の設定のボタンの読み上げの名前は「表示の設定」で、パネルを開いているかを `aria-expanded` で示す
     - 保存待ちの編集を持つタブの読み上げの名前は、タブの文字と件数の後ろに、マーカーの意味（「保存待ち」「書き込めない」）を続ける
-    - 絞り込みのボタンの読み上げの名前は、絞っていないとき「絞り込み」、絞り込み中は「絞り込み（{条件の数} つの条件で絞り込み中）」にし、バッジは読み上げから外す。ドロワーを開いているかを `aria-expanded`、開く先を `aria-controls` で示す
+    - |-
+      絞り込みのボタンの読み上げの名前は、絞っていないとき「絞り込み」、絞り込み中は「絞り込み（{条件の数} つの条件で絞り込み中）」にし、バッジは読み上げから外す。
+      ドロワーを開いているかを `aria-expanded`、開く先を `aria-controls` で示す
     - 検索の入口は `aria-keyshortcuts="Control+K Meta+K"` でキーの近道を支援技術にも伝える。キーの案内は幅 901px 以上で `kbd` 要素で出し、読み上げ名「すべての項目を検索」を持つ
     - どの幅でも、全てのボタンの押せる的を縦横 `--target-min`（24px）以上に保つ。表示の設定・絞り込み・コメントのボタンの幅の下限は幅で区切らずに持ち、狭い幅の詰め方を追加しても 24px を割らないようにする
-    - '音声入力中の表示はボタンにし、読み上げの名前を「音声入力中（{label}）。録音中の入力欄へ移動」（一時停止中は「一時停止中（{label}）。録音中の入力欄へ移動」、文字起こし中は「文字起こし中（{label}）。入力欄へ移動」）、ツールチップに「音声入力中: {label}。押すと録音中の入力欄へ移動します」（一時停止中は「一時停止中: {label}。押すと録音中の入力欄へ移動します」、文字起こし中は「文字起こし中: {label}。押すと入力欄へ移動します」）を持つ。経過の時間とアイコンは読み上げから外す。色だけでなくマイクのアイコンとツールチップで音声入力中を伝える'
+    - |-
+      音声入力中の表示はボタンにし、読み上げの名前を「音声入力中（{label}）。録音中の入力欄へ移動」（一時停止中は「一時停止中（{label}）。録音中の入力欄へ移動」、文字起こし中は「文字起こし中（{label}）。入力欄へ移動」）、
+      ツールチップに「音声入力中: {label}。押すと録音中の入力欄へ移動します」（一時停止中は「一時停止中: {label}。押すと録音中の入力欄へ移動します」、文字起こし中は「文字起こし中: {label}。
+      押すと入力欄へ移動します」）を持つ。
+      経過の時間とアイコンは読み上げから外す。色だけでなくマイクのアイコンとツールチップで音声入力中を伝える
     - 音声入力の知らせの帯は `role="status"` で読み上げに伝え、× に読み上げの名前「閉じる」を持つ。警告のマーカーは読み上げから外す
     - 残っている録音の帯の「破棄」「文字起こし」は文字のボタンにする。文字起こし中は両方を `disabled` にし、「文字起こし」に `aria-busy="true"` を付けて名前を「文字起こし中」にする。回るマーカーは読み上げから外す
     - 文字起こしの結果のコピーはアイコンだけのボタンにし、`aria-label` とツールチップに「文字起こしの結果をコピー」を持つ
-    - 残っている録音の破棄の確認のモーダルは、録音の取り消しの確認のモーダル（部品『コメントの入力』）と同じく `role="dialog"`・`aria-modal="true"` にし、開いたら「キャンセル」へフォーカスを移して、閉じたら「破棄」へフォーカスを戻す
+    - |-
+      残っている録音の破棄の確認のモーダルは、録音の取り消しの確認のモーダル（部品『コメントの入力』）と同じく `role="dialog"`・`aria-modal="true"` にし、開いたら「キャンセル」へフォーカスを移して、
+      閉じたら「破棄」へフォーカスを戻す
+    - |-
+      `tabs`: 渡した順に並べ、並び順（既定の順か個人の上書き `tab_order`）は使う側が当てる。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める。
+      CLAUDE.md は表示する種類によらず含め、配る書き出しでは除外する
+    - '`tabs[].marked`: 真のとき、件数を残したままタブの右上に点を重ね、「新規・変更・削除した項目があります」を読み上げに残す。タブの幅は変えない'
+    - '`diffPoint`: あるとき、「変更履歴」のボタンの左上に差分の色（`--diff-changed`）の点を付ける。差分の表示をやめる操作はトップバーに配置せず、変更履歴のモーダルで「最新」を選ぶ。時点の名前と日時は出さない'
+    - '`comments`: 出すときはライト / ダークの切り替えの左隣に置き、全体の検索の入口を中央へ寄せる'
+    - '`settingsOpen`: 表示の設定のボタンはサーバーの配信でも配る書き出しでも出し、絞り込みのボタンがあればその左、無ければコメントのボタンの左に置く'
+    - '`filter`: 出すときはコメントのボタンの左隣（コメントのボタンが無いときはライト / ダークの切り替えの左隣）に置き、どちらのパネルにも覆われないようにする'
+    - '`commentsUnread`: `true` のとき、コメントのボタンの吹き出しのアイコンの右上に点を重ねる（ボタンの幅は変えない。件数は出さない）。点の色は暗い地で読めるマーカーの色（`--teal-400`）'
+    - '`pending`: 出すときは絞り込みのボタンとコメントのボタンの間に置き、マーカーと件数だけを出す。幅 480px 以下で出している間はツール名の文字を隠して幅を回す'
+    - |-
+      `voice`: `state`（recording・paused・transcribing）・`label`（入力欄の名前。
+      「{ID} へのコメント」「新規スレッド」「{スレッド} への返信」「{ID} へのコメントの修正」「{スレッド} への返信の修正」）・`elapsed`（録音を始めてからの秒数）を持つ。
+      あるとき、コメントのボタンの左隣に失敗の色（`--red-300`）の枠のボタンを出す。
+      recording は失敗の色のマイクのアイコンと `elapsed` の `m:ss`、paused は枠をトップバーの線の色にして一時停止のアイコンと止まった `elapsed` の `m:ss`、
+      transcribing は回るマーカーで枠をトップバーの線の色にし、「音声入力中」「文字起こし中」の文字は出さない。
+      幅 480px 以下はアイコンだけにする。配る書き出しでは渡さない
+    - |-
+      `voiceNotice`: `kind`（discarded・failed・restorable・orphan・orphan-transcribing・orphan-failed・orphan-result・not-saved・playback-blocked・
+      stalled）と `text`（理由の文）を持ち、orphan-result は `result`（文字起こしの結果）も持つ。
+      あるとき、トップバーの下にページの幅の帯を出し、警告のマーカー・`text`・閉じる × を並べる。failed は `text` の右に「入力欄を開く」のボタンも出す。帯は × か「入力欄を開く」を押すまで残す。
+      restorable（読み込み直した後に残っている録音）はマーカーをマイクにして「入力欄を開く」を出す。
+      orphan（行き先が無くなった残っている録音）はマーカーをマイクにして「破棄」（枠だけ）と「文字起こし」（塗り）を出し、幅 481px 未満では 2 つのボタンを次の行に右揃えで折り返す。
+      orphan-transcribing は「破棄」「文字起こし」を押せない見た目（入力欄の押せない間と同じ面）にし、「文字起こし」を回るマーカーと「文字起こし中」に替える。
+      orphan-failed は警告のマーカーにして「破棄」「文字起こし」を再び押せる。restorable・orphan・orphan-transcribing・orphan-failed は扱うまで × を出さない。
+      orphan-result は次の行に `result` を枠に入れて折り返して出し、その右にコピーのボタンを置いて × で閉じる。not-saved は警告のマーカーと × を出す。
+      playback-blocked（録音中・一時停止中に動画・音声の再生を押した）はマーカーをマイクにして × を出す。stalled（録音中に音声が届かなくなった）は警告のマーカーにして「入力欄を開く」を出し、扱うまで × を出さない。
+      `text` は部品『通知のバーの本文の折りたたみ』に入れ、幅 481px 未満では 1 行に折りたたむ。「破棄」を押すと、部品の中で残っている録音の破棄の確認のモーダル（部品『コメントの入力』の `restored` と同じ）を出す
+    - '`duplicateIds`: 空でなければ、タブの帯の下に重なった ID の通知を出す（『書き換えの通知』の `event: duplicate_ids` から使う側が組み立て、閉じたら重なった ID の集まりが変わるまで空を渡す）'
+    - '`stale`: 真のとき、更新のボタンの右上に点を重ね、ツールチップと読み上げの名前を「更新があります。最新の記録を読み込む」にする'
+    - |-
+      `sessionStatus`: `running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。
+      使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得して組み立てる。
+      組み立ては、応答の `closed` が真なら `closed`（`reopening` は『画面からのワークスペースの再オープン』の応答まで真、`error` は前回の開き直しの失敗の `detail`）、
+      `status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、
+      `running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `unidentified` が真なら `unknown`、
+      `warnings` に `launch_record_missing` があれば（警告を閉じた後を除く）`launch_record_missing`、
+      `background_tasks` か `session_crons` が 1 件以上なら `waiting`（`items` は `background_tasks`・`session_crons` の順に並べ、
+      予約の `name` は `prompt`）、どれでもなければ `running`（出さない）。
+      `crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない
+    - "状態 `Narrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして確かめる'}"
+    - |-
+      状態 `Offline`: 検索の入口の左に `--red-300` のマーカーだけを出し、「サーバーにつながりません（{日時} に読んだ記録）」をツールチップと読み上げに持つ
+      {'見せ方': 'Storybook（React）の画面幅を 1280px にして見せる'}
+    - "状態 `OfflineNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - |-
+      状態 `DiffOnNarrow`: 「変更履歴」とコメントのボタンをアイコン（コメントは件数も）だけにし、未読の件数 12 と点の付いた「変更履歴」とコメントのボタンを押し出さずに 390px の中に収める
+      {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}
+    - "状態 `CommentsNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - |-
+      状態 `FilterDiffMedium`: 3 つのボタンと変更履歴のボタンはアイコン（件数・バッジは残す）だけで、トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 901px・963px・1100px にして見せる'}
+    - |-
+      状態 `FilterDiffOffline`: 幅 901〜1440px で接続の状態のマーカーと更新のボタンを並べても、トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 1101px・1440px・1441px にして見せる'}
+    - |-
+      状態 `FilterDiffOfflineNarrow`: 接続の状態をマーカーだけにし、要素の間隔は差分を出している間のどの幅でも 8px にする。幅 480px 以下ではツール名のマーカーも隠す。
+      トップバーもページも横にはみ出さず、札は `5.5em` 以上を取る
+      {'見せ方': 'Storybook（React）の画面幅を 390px・405px・480px・481px・519px・900px にして見せる'}
+    - |-
+      状態 `FilterOfflineNarrow`: 接続の状態をマーカーだけにし、幅 481〜900px は要素の間隔を 8px に詰めて、トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 390px・480px・481px・616px・900px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける'}
+    - |-
+      状態 `FilterHistoryNarrow`: 幅 481〜900px は要素の間隔を 8px に詰めて、トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 390px・480px・481px・492px・900px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける'}
+    - |-
+      状態 `FilterDiffNarrow`: 要素の間隔は差分を出している間のどの幅でも 8px にし、トップバーもページも横にはみ出さず、札は `5.5em` 以上を取る
+      {'見せ方': 'Storybook（React）の画面幅を 390px・480px・481px・900px にして見せる'}
+    - "状態 `CommentsUnreadNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - |-
+      状態 `FitNarrowest`: ツール名の文字を隠し（マーカーは残す）、マーカーだけのボタン（検索・変更履歴・ライト / ダーク）を高さ 32px・幅 28px に揃えて縮ませず、要素の間隔 1px・左右の余白 8px、
+      表示の設定・絞り込み・コメントのボタンの左右の余白 2px・ボタンの中のマーカーと件数の間隔 2px に詰める。
+      表示の設定・絞り込み・コメントのボタンは幅の下限を `--target-min`（24px）にし、件数の札を持たない間はマーカーを中央に置く。
+      ボタンを 1 つも隠さず、絞り込みのバッジ 2 桁・コメントの件数 `99+` までトップバーもページも横にはみ出さない。幅 390px 以上は `FilterHistoryNarrow` と同じ
+      {'見せ方': 'Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける'}
+    - |-
+      状態 `FitNarrowestDiff`: `FitNarrowest` の詰め方に加えてツール名のマーカーも隠し、差分の間の要素の間隔も 1px にする。札は空いた幅まで伸び、どの幅でも `5.5em` 以上を取る。
+      トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる'}
+    - |-
+      状態 `FitNarrowestOffline`: `FitNarrowest` と同じ詰め方で、接続の状態はマーカーだけにする。ツール名のマーカーは残す。トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける'}
+    - |-
+      状態 `FitNarrowestOfflineDiff`: 収める中身が最も広い組み合わせ。`FitNarrowestDiff` と同じ詰め方で、接続の状態はマーカーだけにする。
+      つながらず差分を出している間だけ、マーカーだけのボタン（検索・変更履歴・ライト / ダーク）を幅 26px にして、トップバーの左右の余白 8px を保つ。トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる'}
+    - |-
+      状態 `FitNarrowestNoCount`: `FitNarrowest` と同じ詰め方で、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、マーカーを中央に置く
+      {'見せ方': 'Storybook（React）の画面幅を 320px・361px・389px・390px にして見せる。変更履歴のボタンを出すため、ストーリーは `変更履歴を開く` を受ける'}
+    - '状態 `FitWide`: 件数の札に `data-wide` が付くが、差分の札も接続の状態も出していないので詰め方は `FilterHistoryNarrow` と同じ。トップバーもページも横にはみ出さない'
+    - |-
+      状態 `FitWideDiff`: 件数の札に `data-wide` があり差分を表示しているので、
+      `FitNarrowestDiff` と同じ詰め方（ツール名の文字とマーカーを隠し、要素の間隔 1px・左右の余白 8px、マーカーだけのボタンを幅 28px、3 つのボタンの左右の余白とマーカーと件数の間隔 2px、
+      幅の下限 `--target-min`（24px））にする。
+      件数の札を持たない表示の設定のボタンは幅 24px でマーカーを中央に置く。トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffNarrow` と同じ
+    - |-
+      状態 `FitWideOffline`: 件数の札に `data-wide` があり接続の状態を出しているので、
+      `FitNarrowestOffline` と同じ詰め方（ツール名の文字を隠し、マーカーは残す。3 つのボタンの幅の下限 `--target-min`）にする。
+      件数の札を持たない表示の設定のボタンは幅 24px でマーカーを中央に置く。トップバーもページも横にはみ出さない。幅 481px 以上は `FilterOfflineNarrow` と同じ
+    - |-
+      状態 `FitWideOfflineDiff`: `FitWideDiff` と同じ詰め方（マーカーだけのボタンは幅 28px のまま、3 つのボタンの幅の下限 `--target-min`）で、接続の状態はマーカーだけにする。
+      トップバーの左右の余白 8px を保ち、トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffOfflineNarrow` と同じ
+    - |-
+      状態 `FitWideOfflineDiffNoFilter`: コメントの件数に `data-wide` が付き `FitWideOfflineDiff` と同じ詰め方になるので、
+      件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、マーカーを中央に置く
+      {'見せ方': 'Storybook（React）の画面幅を 390px・480px にして見せる'}
+    - '状態 `PendingNarrow`: 絞り込み・表示の設定・コメント・変更履歴のボタンを 1 つも隠さず、トップバーもページも横にはみ出さない'
+    - |-
+      状態 `PendingFitNarrowest`: `FitNarrowest` の詰め方に保存待ちのボタンも加え（左右の余白 2px・マーカーと件数の間隔 2px・幅の下限 `--target-min`）、
+      トップバーもページも横にはみ出さない
+    - "状態 `VoiceRecordingNarrow`: {'見せ方': 'Storybook の画面幅を 390px にして確かめる'}"
+    - "状態 `Refresh`: {'見せ方': 'Storybook（React）の画面幅を 1280px にして見せる'}"
+    - "状態 `RefreshStale`: {'見せ方': 'Storybook（React）の画面幅を 1280px にして見せる'}"
+    - "状態 `Refreshing`: {'見せ方': 'Storybook（React）の画面幅を 1280px にして見せる'}"
+    - "状態 `RefreshOffline`: {'見せ方': 'Storybook（React）の画面幅を 1280px にして見せる'}"
+    - "状態 `RefreshOfflineVoiceNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - "状態 `RefreshStaleVoiceNarrow`: {'見せ方': 'Storybook（React）の画面幅を 390px にして見せる'}"
+    - |-
+      状態 `RefreshNarrowest`: 詰める間の幅で収め、トップバーもページも横にはみ出さない
+      {'見せ方': 'Storybook（React）の画面幅を 320px にして見せる'}
+    - "状態 `VoiceOrphanNarrow`: {'見せ方': 'Storybook の画面幅を 390px にして確かめる'}"
+    - "状態 `VoiceOrphanResultNarrow`: {'見せ方': 'Storybook の画面幅を 390px にして確かめる'}"
+    - |-
+      状態 `VoiceOrphanDiscardConfirm`: 「破棄」を押すと、
+      タイトル「残っている録音を破棄しますか」・説明「話した内容は文字起こしせずに破棄します。」・「キャンセル」（ghost）・「録音を破棄」（destructive）のモーダルを出し、「キャンセル」にフォーカスを移す
+      {'見せ方': 'play で「破棄」を押してモーダルを開く'}
+    - "状態 `VoicePlaybackBlockedNarrow`: {'見せ方': 'Storybook の画面幅を 390px にして確かめる'}"
+    - "状態 `VoiceStalledNarrow`: {'見せ方': 'Storybook の画面幅を 390px にして確かめる'}"
+    - "状態 `VoiceStalledLongLabelNarrow`: {'見せ方': 'Storybook の画面幅を 390px にして確かめる'}"
+    - "状態 `VoiceStalledLongLabelNarrowExpanded`: {'見せ方': 'Storybook の画面幅を 390px にし、play で開閉のボタンを押す'}"
+    - '状態 `ClaudeMdPendingNarrow`: トップバーもページも横にはみ出さない'
 notes:
-  部品の作り: Mantine の `Button`・`ActionIcon` を使用し、ボタンの見た目の違いは `variant` と、テーマの `components` に記載した部品の既定で持つ。色・余白はテーマの値（`var(--mantine-*)`）だけを CSS Modules で指す
-  引数の名前: 今の部品（関連の『トップバー』の `.ts`）と同じ引数・イベント・状態を、camelCase の props と `on{動作}` の props で持つ
-  詰める間: 幅 720px 以下で、更新のボタン・更新があります・音声入力中の表示のどれかを出している間。ツール名を隠し、マーカーだけのボタンと表示の設定・絞り込み・保存待ち・コメントのボタンを幅 28px（幅 389px 以下は 24px）に揃え、件数の札とバッジをマーカーの右上に重ね、要素の間隔を 1px、左右の余白を 6px（幅 389px 以下は 4px）に詰める
+  補足: |-
+    - 概要の補足: ツール名 `mindstella`・話し合いの題名・サーバーにつながらないときの接続の状態・全体の検索の入口（右端にキーの案内 `Ctrl+K`、
+      macOS は `⌘K`）・ライト / ダークの切り替え・絞り込みのボタン・保存待ちのボタン・音声入力中の表示・コメントのボタンと、画面を移るタブの帯を出す
+    - 詰める間: 幅 720px 以下で、更新のボタン・更新があります・音声入力中の表示のどれかを出している間。
+      ツール名を隠し、マーカーだけのボタンと表示の設定・絞り込み・保存待ち・コメントのボタンを幅 28px（幅 389px 以下は 24px）に揃え、件数の札とバッジをマーカーの右上に重ね、要素の間隔を 1px、
+      左右の余白を 6px（幅 389px 以下は 4px）に詰める
+    - 部品の作り: Mantine の `Button`・`ActionIcon` を使用し、ボタンの見た目の違いは `variant` と、テーマの `components` に記載した部品の既定で持つ。
+      色・余白はテーマの値（`var(--mantine-*)`）だけを CSS Modules で指す
+    - 引数の名前: 今の部品（関連の『トップバー』の `.ts`）と同じ引数・イベント・状態を、camelCase の props と `on{動作}` の props で持つ
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

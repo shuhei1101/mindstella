@@ -1,0 +1,23 @@
+id: DATA-1121-24
+title: ワークスペースのセッションプロンプト
+lead: このワークスペースの MindStella のセッションにのみ、起動・再開・圧縮の際に入力する文書
+visibility: internal
+datastore: 'ファイル。ワークスペースの `.mindstella/session-prompts.md`。読み込み方: 全文'
+fields:
+  - key: (本文)
+    title: 本文
+    type: string
+    description: 入力する文。見出し・表などの Markdown を、記載したまま入力する
+lifecycle:
+  - key: （全体）
+    growth: ~50 行。利用者が作成し、書き換える
+    deletion: 利用者が削除する
+refs:
+  - to: SC-489-26
+    type: references
+    when: 『起動と再開』のシナリオの流れを確認する場合
+notes:
+  補足: |-
+    UTF-8 の Markdown。常駐サーバーは作成も変更もせず、SessionStart の注入のたびに参照する。
+    設定『サーバー』の `~/.config/mindstella/session-prompts.md`（全てのワークスペースに共通）の後に、空行を 1 行挟んで結合する。ファイルが無いか空白文字のみのときは、無いものとして扱う。
+    読み込めないとき（UTF-8 でない・権限が無い）は、常駐サーバーのログに記録して無いものとして扱う。project-index の配信の対象にしない。変更の検知の監視するファイルに含めない

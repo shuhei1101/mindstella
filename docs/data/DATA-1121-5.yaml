@@ -1,0 +1,49 @@
+id: DATA-1121-5
+title: 調査
+lead: 調べた結果
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/research.yaml`。読み込み方: 全件'
+fields:
+  - key: question
+    title: 質問
+    type: string
+    required: true
+    description: 何を調べたか
+  - key: conclusion
+    title: 結論
+    type: string
+    description: 調べた結論
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文の Markdown のパス（`../docs/{ID}.mark.md`）'
+  - key: withdrawn
+    title: 取り下げ
+    type: bool
+    description: やめた項目を記録に残したまま取り下げたマーカー。取り下げていなければキーを持たない
+  - key: reason
+    title: 理由
+    type: string
+    description: 取り下げた理由
+  - key: aliases
+    title: エイリアス
+    type: array
+    description: 任意。本文で一致させる語（空でない文字列）の配列。プレビューは本文の語がこれに一致すると、用語と同じツールチップにこの項目を出す
+    example: '[特殊効果の描画]'
+  - key: description
+    title: 説明
+    type: string
+    description: 任意。タイトルだけでは中身が分からないときに、中身を表す短い文。プレビューのツールチップと詳細に出す
+    example: ノードを 1〜8 個重ねたときのフレームレートの測り方と結果
+lifecycle:
+  - key: （全体）
+    growth: ~100
+refs:
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `aliases` | タグ（`tags`）とは別のキー。無ければ一致させる語を持たない |

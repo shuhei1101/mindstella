@@ -49,8 +49,11 @@ args:
   - name: kind
     type: enum
     required: true
-    choices: pending・remove・blocked
-    description: '`pending` は書き換え・追加の編集（マーカーの色の破線と「保存待ち」）、`remove` は削除の編集（文字色の破線とゴミ箱のマーカーと「保存で削除」）、`blocked` は保存で書き込めなかった編集（失敗の赤の実線と警告のマーカーと「書き込めない」）'
+    choices: |-
+      pending・remove・blocked。
+      `pending` は書き換え・追加の編集（マーカーの色の破線と「保存待ち」）、`remove` は削除の編集（文字色の破線とゴミ箱のマーカーと「保存で削除」）、
+      `blocked` は保存で書き込めなかった編集（失敗の赤の実線と警告のマーカーと「書き込めない」）
+    description: '保存待ちの編集の種類。種類ごとに枠線・アイコン・文言を変える'
   - name: compact
     type: boolean
     required: false

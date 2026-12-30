@@ -2,7 +2,9 @@ id: IF-489-55
 title: "設定の更新"
 entry:
   kind: mcp_tool
-  value: '`update_settings`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__update_settings`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `update_settings`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__update_settings`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: 題名・話し合いの概要・関連する場所を置き換え、渡さないキーを残す
@@ -168,7 +170,7 @@ flows:
         description: '`links` と `history_limit` を持たないワークスペース'
       - name: settings
         description: '`links` を 1 件、`history_limit` を 3 にする'
-        notes: '`{"links": [{"title": "仕様", "url": "https://example.com/spec"}], "history_limit": 3}`'
+        notes: '`links` にタイトルが「仕様」の URL を 1 件、`history_limit` に 3 を指定する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -292,8 +294,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm` を持つワークスペース'
-        notes: '`settings` は `{"mdmark": {"map": {"kinds": {"llm": …, "start": …, "question": {"shape": "rect"}, "action": …, "result": …}, "lines": {…}}}}`（`version` を指定しない。各種類は mdmark の設定のスキーマに合う値）'
+        description: '次の内容を持つワークスペース'
+        notes: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm`'
+      - name: make_workspaceの補足
+        description: '`settings` の `mdmark.map` に、`kinds` と `lines` を指定する。`version` は指定しない'
+        notes: '`kinds` は `llm`・`start`・`question`・`action`・`result` で、スキーマに合う値にする'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -319,7 +324,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` は `{"mdmark": {"map": {"kinds": {"question": {"shape": "木"}}}}}`（`shape` は `rounded`・`rect`・`pill`・`double` のどれか）'
+        notes: '`settings` は `{"mdmark": {"map": {"kinds": {"question": {"shape": "木"}}}}}`'
+      - name: make_workspaceの補足
+        description: '`shape` は `rounded`・`rect`・`pill`・`double` のどれか'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -369,7 +376,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` は `{"compact_docs": [""]}` と `{"compact_docs": ["docs/M1.md", "docs/M1.md"]}` の 2 通り'
+        notes: '`settings` は `{"compact_docs": [""]}` と'
+      - name: make_workspaceの補足
+        description: '`{"compact_docs": ["docs/M1.md", "docs/M1.md"]}` の 2 通り'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -414,8 +423,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm` を持つワークスペース'
-        notes: '`settings` は `{"mdmark": {"media": {"max-height": "60%"}}}`（`version`・`map` を指定しない）'
+        description: '次の内容を持つワークスペース'
+        notes: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm`'
+      - name: make_workspaceの補足
+        description: '`settings` は `{"mdmark": {"media": {"max-height": "60%"}}}`'
+        notes: '`version`・`map` を指定しない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -441,7 +453,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` の `mdmark.media` を `{"max-height": "0%"}`・`{"max-height": "101%"}`・`{"max-height": "400px"}`・`{"width": "50%"}` にして 1 つずつ呼ぶ'
+        notes: '`settings` の `mdmark.media` を `{"max-height": "0%"}`・`{"max-height": "101%"}`'
+      - name: make_workspaceの補足
+        description: '`{"max-height": "400px"}`・`{"width": "50%"}` にして 1 つずつ呼ぶ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -463,7 +477,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0`・`map.kinds.llm`・`media.max-height: 60%` を持つワークスペース'
+        description: '次の内容を持つワークスペース'
+        notes: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0`・`map.kinds.llm`'
+      - name: make_workspaceの補足
+        description: '`media.max-height: 60%`'
         notes: '`settings` は `{"mdmark": {"media": {}}}`'
     flow: |
       ```mermaid
@@ -489,7 +506,9 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` が `feedback_check` を持たないワークスペース
-        notes: '`settings` は `{"feedback_check": {"enabled": true}}`、続けて `{"feedback_check": null}`'
+        notes: '`settings` は `{"feedback_check": {"enabled": true}}`'
+      - name: make_workspaceの補足
+        description: '続けて `{"feedback_check": null}`'
     flow: |-
       <!-- map -->
 
@@ -522,7 +541,10 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`parametrize`: `{"feedback_check": true}` / `{"feedback_check": {}}` / `{"feedback_check": {"enabled": "yes"}}` / `{"feedback_check": {"enabled": true, "x": 1}}`'
+        notes: '`parametrize` で次の場合を分ける。`{"feedback_check": true}` / `{"feedback_check": {}}`'
+      - name: make_workspaceの補足
+        description: '`{"feedback_check": {"enabled": "yes"}}`'
+        notes: '`{"feedback_check": {"enabled": true, "x": 1}}`'
     flow: |-
       <!-- map -->
 
@@ -558,7 +580,16 @@ request:
     required: true
     location: argument
     description: 置き換える設定のキーと値。渡したキーだけを値ごと置き換え（配列・オブジェクトも丸ごと）、値が `null` のキーは削除する。渡さないキーはそのまま
-    constraints: キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・`feedback_check` だけ。`mdmark` は `version`（`latest` か `v0.16.0` より後のタグ。制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、渡したキーだけを置き換えて渡さなかったキーを残す。`media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。`map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。`null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs`・`feedback_check` だけ。1 つ以上のキーを持つ。削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）は引数の誤り
+    constraints: |-
+      キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・
+      `feedback_check` だけ。
+      `mdmark` は `version`（`latest` か `v0.16.0` より後のタグ。
+      制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、
+      渡したキーだけを置き換えて渡さなかったキーを残す。
+      `media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。
+      `map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。
+      `null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs`・`feedback_check` だけ。
+      1 つ以上のキーを持つ。削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）は引数の誤り
     example: '{"display": {"visible_kinds": ["decisions", "tasks", "research", "docs", "terms", "notes"]}}'
 request_example: |-
   ```json
@@ -579,20 +610,25 @@ response:
     description: 書き換えた YAML（ワークスペースからの相対パス。例 `.mindstella/config.yaml`）
 exceptions:
   - name: なし（正常終了）
-    condition: 書き換えられた
-    notes: 結果を返す
+    condition: |-
+      書き換えられた。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: SchemaMismatchError
-    condition: 書き換えた後のワークスペースのどれかの YAML がスキーマに合わない。`settings` に書き換えられないキー・必須のキーの `null` を渡したときも含む
-    notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
+    condition: |-
+      書き換えた後のワークスペースのどれかの YAML がスキーマに合わない。`settings` に書き換えられないキー・必須のキーの `null` を渡したときも含む。
+      ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した（権限が無い・ほかのプロセスが開いている など）
-    notes: ツールのエラー。エラーの本文に書けなかったパスと理由。置き換えたファイルは前の中身に戻し、どのファイルも書き換えない
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した（権限が無い・ほかのプロセスが開いている など）。
+      ツールのエラー。エラーの本文に書けなかったパスと理由。置き換えたファイルは前の中身に戻し、どのファイルも書き換えない
   - name: 引数の誤り
-    condition: '`settings` が空のオブジェクト、または削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）を含む'
-    notes: ツールのエラー。エラーの本文に受け付けないキー。何も書き込まない
+    condition: |-
+      `settings` が空のオブジェクト、または削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）を含む。
+      ツールのエラー。エラーの本文に受け付けないキー。何も書き込まない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。'
 constraints:
   - item: 結果の構造
@@ -600,9 +636,22 @@ constraints:
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き換えられるキー
-    constraint: '`settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・`feedback_check`）。`compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。`feedback_check`（指摘の登録漏れの確認）は、必須の `enabled`（真偽値）のみを持つオブジェクトを丸ごと置き換え、`null` で削除すると無効になる。`display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。`presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える'
+    constraint: |-
+      `settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`・
+      `feedback_check`）。
+      `compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。
+      `feedback_check`（指摘の登録漏れの確認）は、必須の `enabled`（真偽値）のみを持つオブジェクトを丸ごと置き換え、`null` で削除すると無効になる。
+      `display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。
+      `presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える
   - item: 検証の範囲
-    constraint: 書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `8ba79ec4`（`v0.17.1`）の時点）を複製したもので、通信せずに検証する。mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。`mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。参照先の ID があるかは確かめない（点検が持つ）
+    constraint: |-
+      書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。
+      その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `8ba79ec4`（`v0.17.1`）の時点）
+      を複製したもので、通信せずに検証する。
+      mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。
+      `mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、
+      書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。
+      参照先の ID があるかは確かめない（点検が持つ）
   - item: YAML の記載方法
     constraint: '`safe_dump(allow_unicode=True, sort_keys=False)`。コメントは残らない。キーの並びは今の `config.yaml` の並びを保ち、新しいキーは末尾に追加する'
   - item: 部分成功
@@ -610,7 +659,12 @@ constraints:
   - item: 書き換えの通知
     constraint: 書き終えたら、ほかの書き換えるツールと同じく開いているプレビューへ知らせる（『書き換えの通知』）
   - item: 受け付ける mdmark のタグ
-    constraint: '`mdmark.version` のタグは、`v` を落とした 3 つの整数を左から比べて `v0.16.0` より後のもののみを受け付ける。`v0.16.0` 以前のタグは、プラグインの設定のスキーマと突き合わせた後に SchemaMismatchError（`config.yaml: mdmark.version: {指定した値} は受け付けません。v0.16.0 より後のタグか latest を指定してください` の行）にし、何も記載しない'
-    notes: 画面は `mount` を 1 つのオブジェクトの引数で呼び、ボードを `<mdmark-view>` の `fill` で要素の高さに収める。`v0.15.0` 以前の配布物は `mount` の引数を受けず本文を描けない。`v0.16.0` の配布物は `fill` を持たず、ボードを最後のカードまでスクロールできない。設定済みのタグは『記録の形式の移行』の v0.14.0 の手順が、`v0.15.0` 以前を `latest`、`v0.16.0` を `v0.17.0` へ書き換える
+    constraint: |-
+      `mdmark.version` のタグは、`v` を落とした 3 つの整数を左から比べて `v0.16.0` より後のもののみを受け付ける。
+      `v0.16.0` 以前のタグは、プラグインの設定のスキーマと突き合わせた後に SchemaMismatchError（
+      `config.yaml: mdmark.version: {指定した値} は受け付けません。v0.16.0 より後のタグか latest を指定してください` の行）にし、何も記載しない。
+      画面は `mount` を 1 つのオブジェクトの引数で呼び、ボードを `<mdmark-view>` の `fill` で要素の高さに収める。`v0.15.0` 以前の配布物は `mount` の引数を受けず本文を描けない。
+      `v0.16.0` の配布物は `fill` を持たず、ボードを最後のカードまでスクロールできない。
+      設定済みのタグは『記録の形式の移行』の v0.14.0 の手順が、`v0.15.0` 以前を `latest`、`v0.16.0` を `v0.17.0` へ書き換える
 test_file: tests/integration/server/test_update_settings.py
 visibility: internal

@@ -1,0 +1,36 @@
+id: DATA-1121-23
+title: お気に入り
+lead: 利用者と AI が登録した、ワークスペースで共有するお気に入りの項目
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/favorites.yaml`。読み込み方: 全件'
+fields:
+  - key: id
+    title: 項目の ID
+    type: string
+    required: true
+    description: お気に入りにした項目の ID。どの種類の項目も指す。登録するときは記録にある ID だけを受け付け、同じ ID は 1 件だけ持つ
+    unique: 全体
+    example: A-3
+  - key: added
+    title: 登録した日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601
+    example: '2026-11-28T03:00:00+00:00'
+lifecycle:
+  - key: （全体）
+    growth: ~100。星を押すたびと AI が登録するたびに 1 件追加する
+    deletion: 解除したときに物理削除する。項目を削除しても行は残し、画面は記録に無い ID を出さない
+refs:
+  - to: DATA-1121-3
+    type: references
+    when: '`id` と『検討事項』の `id` の対応（id（どの種類の項目も指す））を確認する場合'
+notes:
+  補足: |-
+    `items:` の配列を持ち、1 要素 = 1 件のお気に入り。並びは登録した順。初めて登録したときにサーバーが作り、無ければ 0 件として扱う。
+    書き込むのはサーバーのお気に入りの登録・解除（画面の API と MCP のツール）だけで、`.mindstella.lock` の排他ロックを取って書き込む。project-index の配信の対象にしない。
+    変更の検知の監視するファイルに含めず、変更履歴と書き換えのまとまりに記録しない。共通のキー（`common.schema.json`）は持たない
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `added` | 自動で入る値: 作成日時 |

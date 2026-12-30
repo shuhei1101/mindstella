@@ -1890,7 +1890,7 @@ def test_normal_when_exported_with_mdmark_latest(
     assert console.exceptions == []
 
 
-# ─── 横幅（モジュール構成『React』の補足「横幅」） ───
+# ─── 横幅（デザイン方針の「横幅」） ───
 
 # 動作環境の最も狭い画面の幅
 NARROWEST_SIZE: ViewportSize = {"width": 360, "height": 800}

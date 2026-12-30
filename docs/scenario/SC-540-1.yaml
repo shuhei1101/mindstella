@@ -1,6 +1,5 @@
 title: 書き込みを履歴に残す
-lead: 常駐サーバーの変更の検知が、ワークスペースの記録の書き込みをフォルダの監視で見つけ、項目の変更履歴・日時・編集した人・連番に記録し、MindStella のセッションの応答の途中でなく、バックグラウンドタスクも動作していない間の変更を外部の変更のまとまりとして自動で commit する単一ユースケース。
-issue: 517
+lead: 常駐サーバーが記録の書き込みを見つけて変更履歴に記録し、応答の途中でない間の変更を外部の変更として自動で commit する単一ユースケース。
 primary_actor: 常駐サーバーの変更の検知
 stakeholders:
   - name: 利用者
@@ -20,7 +19,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
       - name: 通常のセッション
-        description: 状態に登録していない `session_id` で project-index の `write_docs` を呼ぶ。MindStella のセッションは状態に無い
+        description: 状態に登録していない `session_id` で project-index の `write_docs` を呼ぶ
+        notes: MindStella のセッションは状態に無い
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -144,7 +144,8 @@ scenarios:
   - name: 正常シナリオ（重なった ID を通知する）
     setup:
       - name: Mock
-        description: なし（常駐サーバーと project-index を立て、project-index の MCP にクライアントでつなぐ。MindStella のセッションのペインへの貼り付けは記録するだけにする）
+        description: なし。常駐サーバーと project-index を立て
+        notes: project-index の MCP にクライアントでつなぐ。MindStella のセッションのペインへの貼り付けは記録するだけにする
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、MindStella のセッションを持つワークスペース
     flow: |-
@@ -247,7 +248,8 @@ scenarios:
       - name: Mock
         description: なし（常駐サーバーを立てる）
       - name: make_workspace
-        description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース（Git のリポジトリの中にあるワークスペースと、Git 管理外のワークスペースの 2 つで同じに確認する）
+        description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
+        notes: Git のリポジトリの中にあるワークスペースと、Git 管理外のワークスペースの 2 つで同じに確認する
       - name: ファイル
         description: ワークスペースの外の数秒の mp4
         notes: MindStella のセッションは状態に無い

@@ -26,11 +26,11 @@ response:
   - name: workspaces[].title
     type: str | None
     description: 題名（記録の設定の `title`）
-    notes: 記録のフォルダが無いとき・`title` が無いときは `None`
+    constraints: 記録のフォルダが無いとき・`title` が無いときは `None`
   - name: workspaces[].url
     type: str | None
     description: 画面の URL
-    notes: プレビューを配信していないときは `None`
+    constraints: プレビューを配信していないときは `None`
   - name: workspaces[].closed
     type: bool
     description: クローズ済みか
@@ -42,11 +42,13 @@ status_codes:
   - code: '200'
     condition: 返した（警告があるときも含む）
   - code: '400'
-    condition: '`include_closed` が `true`・`false` でない'
-    notes: '`stage` は `request`'
+    condition: |-
+      `include_closed` が `true`・`false` でない。
+      `stage` は `request`
   - code: '403'
-    condition: '`Host`・`Origin` が受ける値でない'
-    notes: '`stage` は `host`'
+    condition: |-
+      `Host`・`Origin` が受ける値でない。
+      `stage` は `host`
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -143,7 +145,9 @@ flows:
       - ステータスが 400 で、`stage` が `request`
     test: test_error_when_invalid_flag
 refs:
-  - IF-597-1#
+  - to: IF-597-1
+    type: references
+    when: 『状態の取得』の入出力とフローを確認する場合
 callers:
   - SC-597-1#
 test_file: tests/integration/server/test_list_workspaces.py

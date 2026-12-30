@@ -74,9 +74,9 @@ refs:
   - to: SC-489-46
     type: references
     when: 詳細パネル・詳細の全画面に出す札の期待値を確認するとき
-  - to: ER-489-1
+  - to: DATA-1121-16
     type: references
-    when: 資料の `external` のキーを確認するとき
+    when: 『記録のスキーマ』のキーを確認する場合
 visibility: internal
 uses:
   - component: CMP-943-1#

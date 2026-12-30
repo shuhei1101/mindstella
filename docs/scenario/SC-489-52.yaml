@@ -4,16 +4,41 @@ scenarios:
   - name: 正常シナリオ（新しい話し合い）
     setup:
       - name: Mock
-        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、エージェントフローの工程が連ねる MCP のツールの呼び出しを、決めた引数で順に再生する。SessionStart のフックは、フックのスクリプトを MindStella のセッションの環境変数で呼んで注入文を得る。利用者のコメントは、ブラウザを使わず、サーバーの配信の `POST /api/comments` と `POST /api/comments/send` で再生する（ブラウザでの送信は正常シナリオ（画面から送信した回答を取り込む）で通す）。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
+        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て
+        notes: MindStella と project-index の MCP にクライアントでつなぎ、エージェントフローの工程が連ねる MCP のツールの呼び出しを
+      - name: Mockの補足
+        description: 決めた引数で順に再生する。SessionStart のフックは、フックのスクリプトを MindStella のセッションの環境変数で呼んで注入文を得る
+        notes: 利用者のコメントは、ブラウザを使わず。サーバーの配信の `POST /api/comments` と
+      - name: Mockの補足
+        description: '`POST /api/comments/send` で再生する（ブラウザでの送信は正常シナリオ（画面から送信した回答を取り込む）で通す）'
+        notes: 起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
       - name: 依存が揃った環境
-        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動している
+        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
+        notes: テストごとの一時の端末の設定で project-index を起動している
       - name: 空のワークスペースのフォルダ
-        description: まだ `.mindstella/config.yaml` を持たないフォルダで、グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下にある
+        description: まだ `.mindstella/config.yaml` を持たないフォルダで
+        notes: グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下にある
       - name: project-index の配信元への登録
-        description: Mock にしない。project-index の接続先（`PROJECT_INDEX_PORT`）は「依存が揃った環境」で起動した project-index を指し、`create_workspace` がワークスペースを配信元の行として登録して、記録が `search_docs`・`write_docs`・`trace_related` で読み書きできる状態になる
+        description: Mock にしない
+        notes: project-index の接続先（`PROJECT_INDEX_PORT`）は「依存が揃った環境」で起動した project-index を指し
+      - name: project-index の配信元への登録の補足
+        description: '`create_workspace` がワークスペースを配信元の行として登録して'
+        notes: 記録が `search_docs`・`write_docs`・`trace_related` で読み書きできる状態になる
       - name: 再生する手順
-        description: '起動のコマンドが呼ぶ API と同じ操作の `create_workspace` → SessionStart のフック（起動）→ 起動と再開の `pending`・`threads`（取り込み待ちが無い）→ 利用者のコメントの送信 → コメントの取り込みの `threads`・`thread` → 記録の使い分けの `search_docs`（`group_by: tags`）・`next_id`・`write_docs`（決定済みの検討事項 D-1・未決定の検討事項 D-2・D-2 を `for` の種類の `related` で指す作業 T-1・会話ログを 1 回で）→ `reply`（`items` に 1 件。変えた項目の ID と差分のリンク。`take` の既定で取り込み済みにし、スレッドはオープンのまま）→ `commit`（スレッドごとの作業の途中の commit）→ `commit`（手番を返す直前の commit）→ プレビューの URL の取得'
-        notes: '`create_workspace` には、空のワークスペースのフォルダと、進め方の文書・追加の MCP・プラグインの指定なし（どれも空）を渡す。コメントの本文は `ログインはメールとパスワードにする。SSO をいつ入れるかは決めていない`。D-1 は選ばれた案を採用にして決定済みで追加し、D-2 は案 A・B と推奨のマーカー A を持つ未決定で追加する'
+        description: '起動のコマンドが呼ぶ API と同じ操作の `create_workspace` → SessionStart のフック（起動）→ 起動と'
+        notes: '再開の `pending`・`threads`（取り込み待ちが無い）→ 利用者のコメントの送信 → コメントの取り込みの `threads`'
+      - name: 再生する手順の補足
+        description: '`thread` → 記録の使い分けの `search_docs`（`group_by: tags`）・`next_id`'
+        notes: '`write_docs`（決定済みの検討事項 D-1・未決定の検討事項 D-2・D-2 を `for` の種類の `related` で指す作業 T-1'
+      - name: 再生する手順の補足
+        description: 会話ログを 1 回で）→ `reply`（`items` に 1 件。変えた項目の ID と差分のリンク。`take` の既定で取り込み済みにし
+        notes: スレッドはオープンのまま）→ `commit`→ `commit`（手番を返す直前の commit）→ プレビューの URL の取得
+      - name: 再生する手順の補足
+        description: スレッドごとの作業の途中の commit
+        notes: '`create_workspace` には、空のワークスペースのフォルダと、進め方の文書・追加の MCP・プラグインの指定なし（どれも空）を渡す'
+      - name: 再生する手順の補足
+        description: コメントの本文は `ログインはメールとパスワードにする。SSO をいつ入れるかは決めていない`
+        notes: D-1 は選ばれた案を採用にして決定済みで追加し、D-2 は案 A・B と推奨のマーカー A を持つ未決定で追加する
     flow: |-
       ```mermaid
       flowchart TD
@@ -50,12 +75,27 @@ scenarios:
   - name: 正常シナリオ（続きから再開）
     setup:
       - name: Mock
-        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、SessionStart のフック（起動）・起動と再開の `pending` と `commit`・コメントの取り込みの `threads`・`thread`・記録の使い分けの `next_id` と `write_docs`・`commit`・`update_thread` を、決めた引数で再生する。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
+        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て
+        notes: MindStella と project-index の MCP にクライアントでつなぎ
+      - name: Mockの補足
+        description: SessionStart のフック（起動）・起動と再開の `pending` と `commit`・コメントの取り込みの `threads`・`thread`
+        notes: 記録の使い分けの `next_id` と `write_docs`・`commit`・`update_thread` を、決めた引数で再生する
+      - name: Mockの補足
+        description: 起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
       - name: 依存が揃った環境
-        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
+        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
+        notes: テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
       - name: 途中まで進んだワークスペース
-        description: 要見直しの検討事項 D-1・進行中の作業 T-1・未決定の検討事項 D-2 と、まだまとめていない変更と、取り込み待ちのスレッド 1 件を持ち、バージョンのファイルにプラグインと同じバージョンを持つワークスペース。前回参照した時点を常駐サーバーの状態のフォルダに記録しており、その時点より後の書き換えで D-1 のタイトルと本文が変わっている
-        notes: 最後の検討事項の ID は D-2、最後の作業の ID は T-1。前回参照した時点を記録した後に、`write_docs` で D-1 のタイトルと本文を書き換え、`commit` せずに残す。取り込み待ちのスレッドの本文は `D-2 の続きで、通知の方法を決めたい`
+        description: 次の内容を持つワークスペース
+        notes: 要見直しの検討事項 D-1・進行中の作業 T-1・未決定の検討事項 D-2 と、まだまとめていない変更と、取り込み待ちのスレッド 1 件を持ち
+      - name: 途中まで進んだワークスペースの補足
+        description: バージョンのファイルにプラグインと同じバージョン
+        notes: 前回参照した時点を常駐サーバーの状態のフォルダに記録しており、その時点より後の書き換えで D-1 のタイトルと本文が変わっている
+      - name: 途中まで進んだワークスペースの補足
+        description: 最後の検討事項の ID は D-2、最後の作業の ID は T-1
+        notes: 前回参照した時点を記録した後に、`write_docs` で D-1 のタイトルと本文を書き換え、`commit` せずに残す
+      - name: 途中まで進んだワークスペースの補足
+        description: 取り込み待ちのスレッドの本文は `D-2 の続きで、通知の方法を決めたい`
     flow: |-
       ```mermaid
       flowchart TD
@@ -81,12 +121,28 @@ scenarios:
   - name: 正常シナリオ（古いバージョンのワークスペースから再開）
     setup:
       - name: Mock
-        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、SessionStart のフック（起動）・記録の使い分けの `next_id` と `write_docs` を、決めた引数で再生する。移し替えは常駐サーバーがワークスペースを読み込むときに行い、再生しない。コメントの送信とコメントの取り込みは正常シナリオ（新しい話し合い）で通すので再生せず、記録の使い分けの書き込みから再生する。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
+        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て
+        notes: MindStella と project-index の MCP にクライアントでつなぎ
+      - name: Mockの補足
+        description: SessionStart のフック（起動）・記録の使い分けの `next_id` と `write_docs` を、決めた引数で再生する
+        notes: 移し替えは常駐サーバーがワークスペースを読み込むときに行い、再生しない
+      - name: Mockの補足
+        description: コメントの送信とコメントの取り込みは正常シナリオ（新しい話し合い）で通すので再生せず、記録の使い分けの書き込みから再生する
+        notes: 起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
       - name: 依存が揃った環境
-        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動している
+        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
+        notes: テストごとの一時の端末の設定で project-index を起動している
       - name: 削除するキーを持つ前のバージョンのワークスペース
-        description: 前のバージョンをバージョンのファイルに持ち、`config.yaml` に `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持ち、検討事項 D-1 が `phase`・`target`・`category`・`attrs`・`weight` を、資料 A-1 が `deliverable` を、調査 R-1 が `angles`・`confidence` を持つワークスペース
-        notes: 'YAML を直接書いて作る。最後の検討事項の ID は D-1。D-1 の `target`・`category` は `認証`・`方式`、`attrs` は `{優先度: 高}`。R-1 の `angles` は `[費用, 運用]`、`confidence` は `中`'
+        description: 次の内容を持つワークスペース。前のバージョンをバージョンのファイルに持ち
+        notes: '`config.yaml` に `playbooks`・`goal`・`phases`・`targets`・`target_label`'
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足
+        description: '`categories` を持ち、検討事項 D-1 が `phase`・`target`・`category`・`attrs`・`weight` を'
+        notes: 資料 A-1 が `deliverable` を、調査 R-1 が `angles`・`confidence`
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足
+        description: YAML を直接書いて作る。最後の検討事項の ID は D-1
+        notes: 'D-1 の `target`・`category` は `認証`・`方式`、`attrs` は `{優先度: 高}`'
+      - name: 削除するキーを持つ前のバージョンのワークスペースの補足
+        description: R-1 の `angles` は `[費用, 運用]`、`confidence` は `中`
     flow: |-
       ```mermaid
       flowchart TD
@@ -109,18 +165,32 @@ scenarios:
       - 移し替えの後、既存の検討事項 D-1 が project-index の `search_docs` でヒットする
       - 既存の項目の ID が変わらず、移し替えの後に `next_id` と `write_docs` で追加した検討事項が D-2 である
       - '`check` が問題を 0 件で返す'
-    notes:
-      移し替えの前の値の残し方: 対象・カテゴリーをタグに、`attrs`・観点・確かさを本文に移すかは、単一ユースケース『ワークスペースの移し替え』で決める
     test: test_normal_when_resume_older_version
   - name: 正常シナリオ（画面から送信した回答を取り込む）
     setup:
       - name: Mock
-        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、SessionStart のフック（起動）・プレビューの URL の取得・コメントの取り込みの `threads`・`thread`・記録の使い分けの `adopt` と `next_id`・`write_docs`・`reply`・`set_thread_status`・`update_thread`・`commit`（スレッドごとの作業の途中の commit と手番を返す直前の commit）を、決めた引数で再生する。コメントを溜めて送信するのは実際のブラウザで、サーバーが配るプレビューの詳細パネルとコメントの一覧から行う。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
+        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て
+        notes: MindStella と project-index の MCP にクライアントでつなぎ
+      - name: Mockの補足
+        description: SessionStart のフック（起動）・プレビューの URL の取得・コメントの取り込みの `threads`・`thread`
+        notes: 記録の使い分けの `adopt` と `next_id`・`write_docs`・`reply`・`set_thread_status`
+      - name: Mockの補足
+        description: '`update_thread`・`commit`（スレッドごとの作業の途中の commit と手番を返す直前の commit）を、決めた引数で再生する'
+        notes: コメントを溜めて送信するのは実際のブラウザで、サーバーが配るプレビューの詳細パネルとコメントの一覧から行う
+      - name: Mockの補足
+        description: 起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
       - name: 依存が揃った環境
-        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
+        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
+        notes: テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
       - name: 未決定の検討事項と資料を持つワークスペース
-        description: 案 A・B を持つ未決定の検討事項 D-1 と、3 行の段落の本文を持つ資料 A-1 と、メモ N-1 を持ち、バージョンのファイルにプラグインと同じバージョンを持ち、スレッドを持たないワークスペース
-        notes: D-1 の詳細パネルで溜める本文は `案 A にする`、N-1 の詳細パネルで溜める本文は `確認した`。A-1 の本文の 2 行目の文を選んで溜める本文は `ここは言い換える`。スレッドの一覧の「新規スレッド」で、項目に紐づかないコメント `全体に目を通した` を書いて溜め、レビュー中を確かめる画面でチェックを外す。取り込みでは D-1 の採用する案を A にし、A-1 の 2 行目を言い換え、N-1 は書き換えず、会話ログに書き込みの本文と A-1 の箇所を残す
+        description: 案 A・B を持つ未決定の検討事項 D-1 と、3 行の段落の本文を持つ資料 A-1 と、メモ N-1 を持ち
+        notes: バージョンのファイルにプラグインと同じバージョンを持ち、スレッドを持たないワークスペース
+      - name: 未決定の検討事項と資料を持つワークスペースの補足
+        description: D-1 の詳細パネルで溜める本文は `案 A にする`、N-1 の詳細パネルで溜める本文は `確認した`
+        notes: A-1 の本文の 2 行目の文を選んで溜める本文は `ここは言い換える`
+      - name: 未決定の検討事項と資料を持つワークスペースの補足
+        description: スレッドの一覧の「新規スレッド」で、項目に紐づかないコメント `全体に目を通した` を書いて溜め、レビュー中を確かめる画面でチェックを外す
+        notes: 取り込みでは D-1 の採用する案を A にし、A-1 の 2 行目を言い換え、N-1 は書き換えず、会話ログに書き込みの本文と A-1 の箇所を残す
     flow: |-
       ```mermaid
       flowchart TD
@@ -153,19 +223,40 @@ scenarios:
       - 報告のスレッドが作成されていない
       - 送信したコメントの書き込みが AI の既読で、取り込み待ちの一覧が 0 件を返す
       - '`check` が問題を 0 件で返す'
-    notes:
-      シナリオの判定: 判定フローチャート『シナリオ』で、既存の複合ユースケースへのシナリオの追加とした。プレビューから送信し、MindStella のセッションが取り込んで通知するまでは、プレビューとエージェントフローのサブシステムをまたぎ、単一ユースケースの E2E では再現できない（Q4）
     test: test_normal_when_submission_from_preview
   - name: 正常シナリオ（利用上限に達した後に別のアカウントで続ける）
     setup:
       - name: Mock
-        description: 'モデル（エージェントフローを読む Claude）を呼ばない。claude-balancer（`PATH` の先頭に置く。`exec` で受けた引数を記録して `--` の後のコマンドをアカウントの `CLAUDE_CONFIG_DIR` で実行する。子プロセスが終わった後、会話の記録の最も新しい assistant の記録の `error` が `rate_limit` なら、そのアカウントを利用上限に達したと記録して以降は貸さない）・Claude Code（`PATH` の先頭に置く。引数と `CLAUDE_CONFIG_DIR` を記録し、『MindStella のセッションのフック』の SessionStart を叩いて待ち、ペインに貼られた入力を受けると UserPromptSubmit を叩き、アカウント A で起動したときは、会話の記録に `error: rate_limit` の assistant の記録を書いてから続けて StopFailure（`rate_limit`）を叩く）・Discord の Webhook（受けた本文を記録する HTTP のサーバーを空きポートで立てる）。利用者のコメントは、ブラウザを使わず、サーバーの配信の `POST /api/comments` と `POST /api/comments/send` で再生する。コメントの取り込みの `threads`・`thread`・`update_thread` は、MindStella の MCP にクライアントでつないで決めた引数で再生する。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる'
+        description: 'モデル（エージェントフローを読む Claude）を呼ばない。claude-balancer（`PATH` の先頭に置く'
+        notes: '`exec` で受けた引数を記録して `--` の後のコマンドをアカウントの `CLAUDE_CONFIG_DIR` で実行する。子プロセスが終わった後'
+      - name: Mockの補足
+        description: 会話の記録の最も新しい assistant の記録の `error` が `rate_limit` なら
+        notes: そのアカウントを利用上限に達したと記録して以降は貸さない）
+      - name: Mockの補足
+        description: Claude Code・Discord の Webhook（受けた本文を記録する HTTP のサーバーを空きポートで立てる）
+        notes: '`PATH` の先頭に置く。引数と `CLAUDE_CONFIG_DIR` を記録し'
+      - name: Mockの補足
+        description: 『MindStella のセッションのフック』の SessionStart を叩いて待ち
+        notes: ペインに貼られた入力を受けると UserPromptSubmit を叩き、アカウント A で起動したときは
+      - name: Mockの補足
+        description: '会話の記録に `error: rate_limit` の assistant の記録を書いてから続けて StopFailure（`rate_limit`）を叩く'
+        notes: 利用者のコメントは、ブラウザを使わず
+      - name: Mockの補足
+        description: サーバーの配信の `POST /api/comments` と `POST /api/comments/send` で再生する
+        notes: コメントの取り込みの `threads`・`thread`・`update_thread` は
+      - name: Mockの補足
+        description: MindStella の MCP にクライアントでつないで決めた引数で再生する。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
       - name: 依存が揃った環境
-        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動している。常駐サーバーは、テストごとの一時の状態のフォルダ（`XDG_STATE_HOME`）と、Webhook の Mock を指す Webhook の設定のファイルで起動している
+        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
+        notes: テストごとの一時の端末の設定で project-index を起動している
+      - name: 依存が揃った環境の補足
+        description: 常駐サーバーは、テストごとの一時の状態のフォルダ（`XDG_STATE_HOME`）と
+        notes: Webhook の Mock を指す Webhook の設定のファイルで起動している
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー（`TMUX_TMPDIR`）
       - name: 空のワークスペースのフォルダ
-        description: まだ `.mindstella/config.yaml` を持たないフォルダで、グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下にある
+        description: まだ `.mindstella/config.yaml` を持たないフォルダで
+        notes: グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下にある
       - name: 貸せるアカウント
         description: claude-balancer の Mock が貸すアカウント A・B の設定のフォルダ
         notes: 最初の `exec` では A を貸す。コメントの本文は `通知の方法を決めたい`
@@ -191,20 +282,27 @@ scenarios:
       ```
     expected:
       - Mock の claude-balancer がアカウント A を利用上限に達したと記録している。MindStella が `report-limit` を呼んでいない
-      - 2 回目の `exec` で起動した Claude Code が、`--resume` に 1 回目の Claude Code の `session_id` を受け、`CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
+      - |-
+        2 回目の `exec` で起動した Claude Code が、`--resume` に 1 回目の Claude Code の `session_id` を受け、
+        `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
       - 『MindStella のセッションの一覧』が、1 回目と同じ MindStella のセッションの ID を `running` で返し、アカウントが B である
       - Webhook の Mock が、止まった理由「利用上限」の通知を 1 件受けている
       - 送信したコメントのスレッドが取り込み済みで、取り込み待ちの一覧が 0 件を返す
       - 利用者が起動のコマンドを 2 回目に叩いていない（ペインへの接続は 1 回だけ）
     test: test_normal_when_rate_limited
-    notes:
-      シナリオの判定: 判定フローチャート『シナリオ』で、既存の複合ユースケースへのシナリオの追加とした。利用上限で止まってから別のアカウントで同じ会話を引き継いでコメントを取り込むまでは、フック・常駐サーバーのセッションの管理・claude-balancer・通知をまたぎ、単一ユースケースの E2E では再現できない（Q4）
   - name: 正常シナリオ（画面で選んだ案を取り込む）
     setup:
       - name: Mock
-        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、SessionStart のフック（起動）・プレビューの URL の取得・コメントの取り込みの利用者が案を選んだ検討事項の取得・記録の使い分けの `adopt` と `write_docs`・`commit` を、決めた引数で再生する。案を選ぶのは実際のブラウザで、サーバーが配るプレビューの詳細パネルから行う。起動のコマンドそのものは単一ユースケース『端末から起動する』で確認する
+        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て
+        notes: MindStella と project-index の MCP にクライアントでつなぎ
+      - name: Mockの補足
+        description: SessionStart のフック（起動）・プレビューの URL の取得・コメントの取り込みの利用者が案を選んだ検討事項の取得
+        notes: 記録の使い分けの `adopt` と `write_docs`・`commit` を、決めた引数で再生する
+      - name: Mockの補足
+        description: 案を選ぶのは実際のブラウザで、サーバーが配るプレビューの詳細パネルから行う。起動のコマンドそのものは単一ユースケース『端末から起動する』で確認する
       - name: 依存が揃った環境
-        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
+        description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
+        notes: テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
       - name: 未決定の検討事項を持つワークスペース
         description: 案 A・B を持つ未決定の検討事項 D-1・D-2 を持ち、バージョンのファイルにプラグインと同じバージョンを持ち、スレッドを持たないワークスペース
         notes: D-1 は案 B を選ぶ。D-2 は案 A を選んでから案 B に選び直す。取り込みでは D-1・D-2 を案 B で採用する
@@ -236,8 +334,6 @@ scenarios:
       - '`check` が問題を 0 件で返す'
       - 案の選択の通知が、まとめて送信したときに 1 回だけ MindStella のセッションのペインに入力され、案を選んだときには入力されない
     test: test_normal_when_choice_from_preview
-    notes:
-      シナリオの判定: 判定フローチャート『シナリオ』で、既存の複合ユースケースへのシナリオの追加とした。プレビューで選んだ案を MindStella のセッションが取得して採用し、通知するまでは、プレビューとサーバーとエージェントフローのサブシステムをまたぎ、単一ユースケースの E2E では再現できない（Q4）
     uses:
       - SC-489-41#scenarios[正常シナリオ]
       - SC-489-26#scenarios[正常シナリオ（起動）]
@@ -246,8 +342,7 @@ scenarios:
       - SC-489-21#scenarios[正常シナリオ（利用者が選んだ案）]
       - SC-489-43#scenarios[正常シナリオ（利用者が選んだ案）]
       - SC-489-3#scenarios[正常シナリオ（案の選択を送信する）]
-lead: 利用者が起動のコマンドで MindStella の API からワークスペースと MindStella のセッションを作り、画面から送信したコメントを、MindStella のセッションが起動と再開・コメントの取り込み・記録の使い分けのエージェントフローで記録に取り込み、利用者の回答が要ることを検討事項に挙げて通知し、検討事項への回答で決めていく複合ユースケース。
-issue: 4
+lead: 利用者がワークスペースとセッションを作り、画面のコメントと検討事項への回答で、話し合いを進めて決めていく複合ユースケース。
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
@@ -259,13 +354,38 @@ preconditions:
   - プラグイン mindstella がインストールされている
   - tmux が入っている
   - 常駐サーバーが systemd --user で起動できる
-success_guarantee: 利用者が画面から送信したコメントは、記録の種類ごとに振り分けて記録され、利用者の回答が要ることは検討事項として残り、検討事項への回答で決まる。ワークスペースの YAML はどの時点でもスキーマに合い、サーバーが配るプレビューは最後の編集を表示している。ワークスペースの直下には記録のフォルダ `.mindstella/` と `README.md` だけがある。アカウントが利用上限に達しても、利用者が何もしなくても、別のアカウントで同じ会話の続きから進む。
-minimal_guarantee: 途中で MindStella のセッションを止めても、それまでに記録した項目と会話ログ、取り込み待ちのスレッドはワークスペースに残り、次に起動のコマンドで MindStella のセッションを作ると、起動と再開のエージェントフローで続きから再開できる。自動の再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した理由が『MindStella のセッションの一覧』で分かる。
+success_guarantee: |-
+  利用者が画面から送信したコメントは、記録の種類ごとに振り分けて記録され、利用者の回答が要ることは検討事項として残り、検討事項への回答で決まる。
+  ワークスペースの YAML はどの時点でもスキーマに合い、サーバーが配るプレビューは最後の編集を表示している。ワークスペースの直下には記録のフォルダ `.mindstella/` と `README.md` だけがある。
+  アカウントが利用上限に達しても、利用者が何もしなくても、別のアカウントで同じ会話の続きから進む。
+minimal_guarantee: |-
+  途中で MindStella のセッションを止めても、それまでに記録した項目と会話ログ、取り込み待ちのスレッドはワークスペースに残り、次に起動のコマンドで MindStella のセッションを作ると、
+  起動と再開のエージェントフローで続きから再開できる。
+  自動の再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した理由が『MindStella のセッションの一覧』で分かる。
 frequency: 1 つの話し合いにつき、起動 1 回と、数回〜数十回のコメントの送信と取り込み
 priority: 高
 notes:
-  E2E の範囲: E2E はモデルを呼ばず、起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、ワークスペースは `create_workspace` で作り、エージェントフローの工程が連ねるツールの呼び出しの並びを再生してワークスペースの状態を確かめる。SessionStart のフックの注入は、フックのスクリプトを MindStella のセッションの環境変数で呼んで出力を確かめる。利用者のコメントから何を記録するかというモデルの判断は確かめない。起動のコマンドそのもの（依存の確認・常駐サーバーの起動・MindStella の API でのワークスペースと MindStella のセッションの作成・tmux）は、単一ユースケース『端末から起動する』で確かめる
-  エージェントフローとの対応: 単一ユースケースはエージェントフローに当たる（起動と再開 → `mindstella/startup`、コメントの取り込み → `mindstella/on-comment`、記録の使い分け → `mindstella/record`）。MindStella のセッションは、SessionStart のフックが注入する起動の契機と再開の状況を受け、起動と再開のエージェントフローから進める。利用者は Claude Code の画面を参照せず、画面のコメントとスレッドでやり取りする。AI が利用者に聞くことは、方針（構成・責務・利用者の体験・費用・元に戻せないもの）も含めて、AI の理解・案・推奨を持つ未決定の検討事項に挙げ、スレッドでは聞かない。細部（後から変えられるもの）は AI が決めて決定済みで記録する。その回にしたこと・利用者が次にすることのうち返信で伝えていないものがある手番だけ、手番を返す前に 1 件の報告のスレッドに記載する（単一ユースケース『コメントの取り込み』）
-  進め方: 話し合いの進め方とゴールは、導入する側が進め方の文書で持ち、起動のときに指定する。進め方の文書を指定しないときは、MindStella のセッションはコメントの取り込みだけを行う
+  E2E の範囲: |-
+    E2E はモデルを呼ばず、起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、
+    ワークスペースは `create_workspace` で作り、エージェントフローの工程が連ねるツールの呼び出しの並びを再生してワークスペースの状態を確かめる。
+    SessionStart のフックの注入は、フックのスクリプトを MindStella のセッションの環境変数で呼んで出力を確かめる。利用者のコメントから何を記録するかというモデルの判断は確かめない。
+    起動のコマンドそのもの（依存の確認・常駐サーバーの起動・MindStella の API でのワークスペースと MindStella のセッションの作成・tmux）は、単一ユースケース『端末から起動する』で確かめる
+  エージェントフローとの対応: |-
+    単一ユースケースはエージェントフローに当たる（起動と再開 → `mindstella/startup`、コメントの取り込み → `mindstella/on-comment`、記録の使い分け → `mindstella/record`）。
+    MindStella のセッションは、SessionStart のフックが注入する起動の契機と再開の状況を受け、起動と再開のエージェントフローから進める。
+    利用者は Claude Code の画面を参照せず、画面のコメントとスレッドでやり取りする。
+    AI が利用者に聞くことは、方針（構成・責務・利用者の体験・費用・元に戻せないもの）も含めて、AI の理解・案・推奨を持つ未決定の検討事項に挙げ、スレッドでは聞かない。細部（後から変えられるもの）は AI が決めて決定済みで記録する。
+    その回にしたこと・利用者が次にすることのうち返信で伝えていないものがある手番だけ、手番を返す前に 1 件の報告のスレッドに記載する（単一ユースケース『コメントの取り込み』）
+  補足: |-
+    - 進め方: 話し合いの進め方とゴールは、導入する側が進め方の文書で持ち、起動のときに指定する。進め方の文書を指定しないときは、MindStella のセッションはコメントの取り込みだけを行う
+    - 移し替えの前の値の残し方: 対象・カテゴリーをタグに、`attrs`・観点・確かさを本文に移すかは、単一ユースケース『ワークスペースの移し替え』で決める
+  補足（2）: |-
+    - シナリオの判定: 判定フローチャート『シナリオ』で、既存の複合ユースケースへのシナリオの追加とした。
+      プレビューから送信し、MindStella のセッションが取り込んで通知するまでは、プレビューとエージェントフローのサブシステムをまたぎ、単一ユースケースの E2E では再現できない（Q4）
+    - シナリオの判定（正常シナリオ（画面で選んだ案を取り込む））: 判定フローチャート『シナリオ』で、既存の複合ユースケースへのシナリオの追加とした。
+      プレビューで選んだ案を MindStella のセッションが取得して採用し、通知するまでは、プレビューとサーバーとエージェントフローのサブシステムをまたぎ、単一ユースケースの E2E では再現できない（Q4）
+  シナリオの判定（正常シナリオ（利用上限に達した後に別のアカウントで続ける））: |-
+    判定フローチャート『シナリオ』で、既存の複合ユースケースへのシナリオの追加とした。
+    利用上限で止まってから別のアカウントで同じ会話を引き継いでコメントを取り込むまでは、フック・常駐サーバーのセッションの管理・claude-balancer・通知をまたぎ、単一ユースケースの E2E では再現できない（Q4）
 test_file: tests/e2e/複合ユースケース/test_record_discussion.py
 visibility: internal

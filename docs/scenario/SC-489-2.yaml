@@ -6,8 +6,10 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。起動のコマンドの代わりに常駐サーバーを立て、MindStella の API のワークスペースの作成と、プレビューの URL の取得を呼ぶ
       - name: make_workspace
-        description: 作成を済ませ、直下の `README.md` の起動のコマンドを、別のバージョンのプラグインのフォルダ（`/old/plugins/mindstella/0.6.0`）に書き換えたワークスペース
-        notes: プラグインを上げた後のワークスペースと同じ構造
+        description: 作成を済ませ、直下の `README.md` の起動のコマンドを
+        notes: 別のバージョンのプラグインのフォルダ（`/old/plugins/mindstella/0.6.0`）に書き換えたワークスペース
+      - name: make_workspaceの補足
+        description: プラグインを上げた後のワークスペースと同じ構造
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -80,8 +82,7 @@ scenarios:
       - README の書き直しとプレビューの URL の後も、直下の `README.md` の中身が呼ぶ前と同じである
       - プレビューの URL がエラーにならず、`127.0.0.1` の常駐サーバーの待ち受けのポート（`MINDSTELLA_PORT`）を指し、パスでこのワークスペースの画面を指す
     test: test_normal_when_user_readme_exists
-lead: MindStella の API でワークスペースを作るときとプレビューの URL を返却するときに、サーバーがワークスペースの直下の `README.md` を、今のプラグインのフォルダ・起動のコマンドの引数・プレビューの URL を使ったコマンドの一覧に書き直す単一ユースケース。
-issue: 103
+lead: ワークスペースの作成とプレビューの URL の返却のときに、サーバーが直下の `README.md` を今のコマンドの一覧に書き直す単一ユースケース。
 primary_actor: 常駐サーバー
 stakeholders:
   - name: 利用者

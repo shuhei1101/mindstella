@@ -66,6 +66,10 @@ defaults:
 
   # .mark.md のページは、拡張子の前までの名前から作る URL（{名前}.mark.html）でなく、改名前の URL のまま配る
   - scope:
+      path: guide/README.mark.md
+    values:
+      permalink: /guide/
+  - scope:
       path: guide/コマンド.mark.md
     values:
       permalink: /guide/コマンド.html
@@ -100,6 +104,7 @@ include:
   - "**/README.md"
 
 # jekyll-readme-index に README.md をディレクトリインデックスとして扱わせる
+  - '**/README.mark.md'
 readme_index:
   enabled: true
   remove_originals: true
@@ -118,19 +123,27 @@ exclude:
   - node_modules
   # 公開ドキュメントの索引の起点（トップは index.md が持つ。include の **/README.md に当たらない直下だけを外す）
   - README.md
+  - design-policy.mark.md
+  - er/
+  - module/
+  - agent/
   - architecture/
   - component/
   - config/
-  - design-policy.mark.md
-  - er/
+  - data/
   - external-api/
+  - glossary/
   - interface/
+  - launch/
   - library/
-  - module/
   - nonfunctional/
+  - rule/
   - scenario/
   - screen/
   - test-procedure/
   - pr/
   - mock/
   - generated/
+  - index.yaml
+  - '**/index.yaml'
+  - '**/files.yml'

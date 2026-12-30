@@ -1,0 +1,59 @@
+id: DATA-1121-14
+title: 書き換えのまとまり
+lead: '`commit` でまとめた書き換えのまとまりと、まだまとめていない変更'
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/changes.yaml`。読み込み方: 全件'
+fields:
+  - key: last_seq
+    title: 最後の連番
+    type: int
+    required: true
+    description: 最後に振った連番。変更履歴を積むとき・項目を追加するとき・項目を削除するとき・保持する回数が 0 で変更履歴を積まずに値を変えるときに 1 追加する
+  - key: sets
+    title: まとまり
+    type: array
+    required: true
+    description: 新しい順
+  - key: pending
+    title: まだまとめていない変更
+    type: object
+    required: true
+    description: '`added`・`changed`（書き換えた順の ID）と'
+  - key: read_seq
+    title: AI が最後に読んだ時点
+    type: int
+    description: 前のバージョンで『前回読んだ時点からの変更』を最後に呼んだときの `last_seq`
+    example: '12'
+  - key: body_check
+    title: 本文の点検
+    type: object
+    description: 次の `commit` で点検する本文の記録。`waiting` に、点検待ちの項目を記録した順に持つ（要素は `id`。同じ ID は 1 件のみ）
+lifecycle:
+  - key: （全体）
+    growth: ~1000。ステップごとに `commit` で 1 件追加する
+    deletion: 削除しない
+notes:
+  補足: |-
+    変更の検知・`adopt`・案の書き換え・画面の保存が初めて書き換えたときにサーバーが作り、無ければまとまり 0 件・まだまとめていない変更なしとして扱う。
+    まとまりに入る項目の変更履歴は、1 つ前のまとまりの `until_seq` より大きく、そのまとまりの `until_seq` 以下の `seq` を持つもの。
+    `sets[].removed`・`pending.removed` は削除した項目のただ 1 つの記録で、新しい ID を振るときに削除した ID を避けるのにも使う。`add`・`update` の対象にしない
+
+    `body_check`: 無ければ点検待ちなしとして扱う。変更の検知が、AI が Markdown の本文を持つ項目を追加したか、Markdown の本文の中身を変更した際に追加する。
+    変更の検知が項目の削除を見つけた際は、書き込んだ元によらずその ID を削除する。`commit` が成功した際（強制を含む）は、点検を終えた項目を削除し、空になれば `body_check` をキーごと削除する。
+    mdmark の点検の時間切れなどで点検を終えられなかった項目と、点検の間に本文が変わった項目は残す（インターフェース定義『書き換えのまとまり』の制約「点検を実行できない場合」「点検の間に変わった本文」）。
+    - 点検して削除するのは MCP のツール `commit` のみ。コメントや案の選択の送信・編集の保存・書き込んだ元が異なる変更の検知・応答の終了などの自動のまとめは、`pending` を空にしても `waiting` を変更しない
+    - タイトルや状態のみの変更（資料の自動の完成を含む）は追加しない。その変更と関係の無い本文の警告で `commit` を拒否しないため
+    - `pending` と異なり、保持する回数が 0 の場合も追加する
+  補足（2）: |-
+    - 外部の変更と利用者の変更は追加しない。点検待ちの本文を後から外部か利用者が変更しても残し、点検する時点の本文を点検する
+    - 点検する時点で Markdown の本文を持たない項目は、点検せずに削除する
+    - 任意のキーの追加のみのため、移し替えの手順は要らない。点検を導入する前の本文は、次に AI が変更した際に対象になる
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `sets` | 要素は `id`（`V-` + 連番）・`at`（まとめた日時）・`summary`（一言の説明）・`until_seq`（まとめたときの `last_seq`）・`added`（追加した項目の ID）・`changed`（変えた項目の ID。追加した項目は入れない）・`removed`（削除した項目。要素は `pending.removed` と同じ形式。削除した項目が無いまとまりはキーを持たない）・`by`（まとめた変更の書いた元。`commit` は `ai`、画面の保存は `user`、変更の検知が自動でまとめた外部の変更は `external`。このキーを入れる前のまとまりは持たない）・`body_check`（任意。本文の記載の警告を残して強制でまとめたまとまりのみ持つ。`forced`（常に `true`）と、`warnings`（残した警告。1 件以上。要素は `id`（項目の ID）・`file`（ワークスペースの直下からのパス）・`line`（1 始まりの行）・`message`（内容と修正方法））を持つ）。強制でまとめる際にまだまとめていない変更が無ければ、`added`・`changed` が空のまとまりに記録する |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `pending` | `added`・`changed`（書き換えた順の ID）と `removed`（削除した順。要素は `id`・`kind`（記録の種類。`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs` のどれか）・`title`（削除したときのタイトル）・`seq`（削除したときに振った連番）・`added_seq`（削除した項目が持っていた `added_seq`。持たなければ 0））。`removed` は任意で、無ければ削除した項目なしとして扱う。保持する回数が 0 の書き換えは `changed` に入れない。最後のまとまりより後に追加して削除した項目は `added` から除き、`removed` に記録する。`by`（任意。`ai` か `external`。無ければ `ai`）は入っている変更の書いた元で、書いた元が違う変更を入れる前に、入っている変更を先にまとまりにする（『変更の検知』）。前のバージョンの単数形の `kind`（`decision` など）は、移し替えの手順（v0.14.0 の `removed_kinds_to_plural`）が複数形へ書き換える。`sets[].removed` も書き換える |
+    | `read_seq` | 今は常駐サーバーの状態のフォルダの `read_point.json` に持ち（データの設計書）、`read_point.json` が無いときだけこの値を読む |

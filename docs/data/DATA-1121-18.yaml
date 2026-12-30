@@ -1,0 +1,58 @@
+id: DATA-1121-18
+title: 下書き
+lead: コメントの入力欄に書いて、まだ溜めていない本文
+visibility: internal
+datastore: 'YAML。ワークスペースの `.mindstella/drafts.yaml`。読み込み方: 全件'
+fields:
+  - key: target
+    title: 向けた項目
+    type: string
+    description: 入力欄が向ける項目の ID か
+    example: D-22
+  - key: loc
+    title: 箇所
+    type: object
+    description: 入力欄に添えた箇所。構造は `comments.yaml` の `loc` と同じ
+  - key: body
+    title: 本文
+    type: string
+    required: true
+    description: 下書きの本文。1〜10000 文字（空白だけも保つ）
+    example: 案 B も見たい
+  - key: updated
+    title: 書いた日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601
+    example: '2026-10-05T03:00:00+00:00'
+  - key: thread
+    title: 返信先のスレッド
+    type: string
+    description: スレッドの返信の入力欄の下書きのとき、そのスレッドの ID。持つときは `target`・`loc` を持たない
+    example: TH-3
+lifecycle:
+  - key: （全体）
+    growth: ~100。入力欄に書くたびに、向けた先ごとに 1 件を書き換える
+    deletion: 溜めたとき・入力欄を空にしたときに物理削除する
+refs:
+  - to: DATA-1121-3
+    type: references
+    when: '`target` と『検討事項』の `id` の対応（target（送信と同じ））を確認する場合'
+  - to: DATA-1121-26
+    type: references
+    when: '`target` と『ワークスペースルール』の `(本文)` の対応（target が workspace-rule）を確認する場合'
+  - to: DATA-1121-27
+    type: references
+    when: '`target` と『ローカルルール』の `(本文)` の対応（target が local-rule）を確認する場合'
+  - to: DATA-1121-28
+    type: references
+    when: '`target` と『ワークスペースの直下以外の CLAUDE.md』の `(実体の絶対パス)` の対応（target が claude-md:）を確認する場合'
+notes:
+  補足: |-
+    `items:` の配列を持ち、1 要素 = 1 つの入力欄の下書き。向けた先（`target` と `loc` の組か、`thread`）ごとに 1 件。初めて下書きを保つときにサーバーが作り、無ければ 0 件として扱う。
+    書くのはサーバーの下書きの保存（`PUT /api/drafts`）とコメントの追加だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `target` | 入力欄が向ける項目の ID か、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）。値の決まりは `comments.yaml` の `target` と同じ。項目に紐づかないコメントの入力欄はキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする |
+    | `updated` | 自動で入る値: 更新日時 |

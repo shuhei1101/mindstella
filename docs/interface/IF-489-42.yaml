@@ -121,7 +121,7 @@ flows:
       - '`drafts.yaml` に `thread: TH-1` と `thread: TH-2` の 2 件があり、どちらも `target`・`loc` を持たない'
       - '`GET /w/{workspace}/api/comments` の `drafts` に 2 件が `thread` つきで返る'
     test: test_normal_when_thread
-lead: コメントの入力欄の下書きを、向けた先（項目と箇所の組）ごとに `drafts.yaml` へ保つ。空の本文を受けたらその下書きを削除する。パネルを閉じても・再読み込みしても・起動スクリプトで再起動しても、『レビュー中のコメントの読み取り』で戻せる。
+lead: コメントの入力欄の下書きを、向けた先（項目と箇所の組）ごとに `drafts.yaml` へ保つ。空の本文を受けたらその下書きを削除する
 idempotent: true
 side_effects: '`drafts.yaml` のその向けた先の 1 件を書き換えるか削除する（無ければ作る）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
 callers:
@@ -151,8 +151,11 @@ request:
     required: false
     default: なし（項目に紐づかないコメントの入力欄）
     location: body
-    description: 入力欄が向ける項目の ID か、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）
-    constraints: 配信しているワークスペースにある項目の ID か、`local-rule`・`workspace-rule` か、『適用されている CLAUDE.md の一覧』にある `claude-md:` の値。`body` が空（下書きの削除）の場合は、一覧に無い `claude-md:` の値も受け付ける
+    description: 入力欄が向ける項目の ID か、CLAUDE.md を指す値
+    constraints: |-
+      配信しているワークスペースにある項目の ID か、`local-rule`・`workspace-rule` か、『適用されている CLAUDE.md の一覧』にある `claude-md:` の値。
+      `body` が空（下書きの削除）の場合は、一覧に無い `claude-md:` の値も受け付ける。
+      `local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`
     example: D-1
   - name: loc
     type: dict
@@ -181,29 +184,40 @@ status_codes:
   - code: '204'
     condition: 保ったか、削除した
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`body` が無いか 10000 文字を超える・`loc` だけで `target` が無い・`thread` を `target` か `loc` と一緒に渡した・リクエストの本文が 128KiB を超える
-    notes: 何も書かない
+    condition: |-
+      本文が JSON のオブジェクトでない・`body` が無いか 10000 文字を超える・`loc` だけで `target` が無い・`thread` を `target` か `loc` と一緒に渡した・
+      リクエストの本文が 128KiB を超える。
+      何も書かない
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '404'
-    condition: '`target` の項目（`local-rule`・`workspace-rule` を除く）か `thread` のスレッドがワークスペースに無い、または `body` が空でなく、`claude-md:` の値が今の一覧に無い'
-    notes: 何も書かない。削除する（`body` が空）ときは項目が無くても 204 で削除する
+    condition: |-
+      `target` の項目（`local-rule`・`workspace-rule` を除く）か `thread` のスレッドがワークスペースに無い、または `body` が空でなく、`claude-md:` の値が今の一覧に無い。
+      何も書かない。削除する（`body` が空）ときは項目が無くても 204 で削除する
   - code: '415'
-    condition: '`Content-Type` が `application/json` でない'
-    notes: 何も書かない
+    condition: |-
+      `Content-Type` が `application/json` でない。
+      何も書かない
   - code: '422'
-    condition: '`drafts.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: 何も書かない
+    condition: |-
+      `drafts.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない
   - code: '500'
-    condition: '`drafts.yaml` を書けない'
-    notes: '`detail` に書けなかったパスと理由。`drafts.yaml` は前のまま'
+    condition: |-
+      `drafts.yaml` を書けない。
+      `detail` に書けなかったパスと理由。`drafts.yaml` は前のまま
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
+  - item: 操作の補足
+    constraint: パネルを閉じても・再読み込みしても・起動スクリプトで再起動しても、『レビュー中のコメントの読み取り』で戻せる
   - item: 呼ぶ間隔
-    constraint: 画面は入力が止まってから待って 1 回呼ぶ（待ちの長さはモジュール構成で決める）。パネルを閉じるときは待たずに呼ぶ
+    constraint: 画面は入力が止まってから待って 1 回呼ぶ。パネルを閉じるときは待たずに呼ぶ
   - item: 向けた先の同じさ
-    constraint: '`target` と `loc`（`kind`・`key`・`quote`・`prefix`・`suffix` の全て）が同じものか、`thread` が同じものを同じ向けた先として上書きする。スレッドの返信の下書きはクローズのスレッドへも保つ（戻したときに入力欄へ戻す）'
+    constraint: |-
+      `target` と `loc`（`kind`・`key`・`quote`・`prefix`・`suffix` の全て）が同じものか、`thread` が同じものを同じ向けた先として上書きする。
+      スレッドの返信の下書きはクローズのスレッドへも保つ（戻したときに入力欄へ戻す）
   - item: 本文の上限
     constraint: '`body` と `loc.quote` は 10000 文字、`loc.prefix`・`loc.suffix` は 32 文字。リクエストの本文は 128KiB まで読み、超えたら読まずに 400'
     decided_by: NFR-489-1#requirements[送信の本文の長さ]
@@ -212,7 +226,11 @@ constraints:
   - item: 同時の書き込み
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
-  - ER-489-1#
-  - SC-489-47#
+  - to: DATA-1121-16
+    type: references
+    when: 『記録のスキーマ』のキーを確認する場合
+  - to: SC-489-47
+    type: references
+    when: 『項目へコメントする』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_draft_save.py
 visibility: internal

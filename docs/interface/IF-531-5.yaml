@@ -5,7 +5,9 @@ entry:
   value: POST `/workspaces/{id}/close`
 lead: 'MindStella のセッションが無いワークスペースの配信元の行を `outside_read: false` にしてクローズにする。MindStella の MCP の `close_workspace` も同じ処理を呼ぶ。'
 idempotent: true
-side_effects: MindStella のセッションの生死を判定し、状態が `running` でもペインか Claude Code のプロセスが無ければ `crashed` として記録する（『停止の通知』を止まった理由 `crashed` で呼ぶ）。project-index の配信元の行の `outside_read` を偽にし、状態の `close_pending` を真にする。記録と、状態のフォルダの追加の MCP・プラグインの記録は残す（D-322）
+side_effects: |-
+  MindStella のセッションの生死を判定し、状態が `running` でもペインか Claude Code のプロセスが無ければ `crashed` として記録する（『停止の通知』を止まった理由 `crashed` で呼ぶ）。
+  project-index の配信元の行の `outside_read` を偽にし、状態の `close_pending` を真にする。記録と、状態のフォルダの追加の MCP・プラグインの記録は残す（D-322）
 request:
   - name: id
     type: str
@@ -30,20 +32,27 @@ status_codes:
   - code: '404'
     condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無い'
   - code: '409'
-    condition: MindStella のセッションがある（起動中・停止の途中・再起動の途中）
-    notes: 配信元の行を変えない。`stage` は `session`。`detail` に、起動中・停止の途中・再起動の途中のどれかを入れる
+    condition: |-
+      MindStella のセッションがある（起動中・停止の途中・再起動の途中）。
+      配信元の行を変えない。`stage` は `session`。`detail` に、起動中・停止の途中・再起動の途中のどれかを入れる
   - code: '502'
-    condition: project-index へつながらない、行の変更がエラーを返した、またはペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
-    notes: '`stage` は `source`。tmux の時間切れでは `launch` で、`detail` にコマンドの名前・上限の秒数・設定のキーを入れる'
+    condition: |-
+      project-index へつながらない、行の変更がエラーを返した、またはペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない。
+      `stage` は `source`。tmux の時間切れでは `launch` で、`detail` にコマンドの名前・上限の秒数・設定のキーを入れる
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
-    constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
+    constraint: |-
+      `Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。
+      `Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: あるとみなす状態
     constraint: 『MindStella のセッションの作成』と同じ。落ちたものは無いとみなす
   - item: 配信元の行
-    constraint: 'project-index の `GET /settings/sources` で今の `version` を引き、`PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: false` を送信する。409（バージョンが古い）なら 1 回だけ再取得して再送信する'
+    constraint: |-
+      project-index の `GET /settings/sources` で今の `version` を引き、
+      `PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: false` を送信する。
+      409（バージョンが古い）なら 1 回だけ再取得して再送信する
   - item: クローズの原本
     constraint: '配信元の行の `outside_read: false`。ワークスペースの設定には記録しない'
   - item: コメント
@@ -53,15 +62,22 @@ constraints:
   - item: MCP のツール
     constraint: '`close_workspace` は `workspace_id` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
-    constraint: MindStella のセッションの有無の判定で `running` から `crashed` に書き換えたときだけ、『停止の通知』を止まった理由 `crashed` で呼ぶ（送信は別のスレッドで行い、応答を待たせない）。`stopping`・`restarting` は書き換えない。通知の成否は応答に含めない
+    constraint: |-
+      MindStella のセッションの有無の判定で `running` から `crashed` に書き換えたときだけ、『停止の通知』を止まった理由 `crashed` で呼ぶ（送信は別のスレッドで行い、応答を待たせない）。
+      `stopping`・`restarting` は書き換えない。通知の成否は応答に含めない
 flows:
   - name: 正常系
     summary: '配信元の行を outside_read: false にする'
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めたワークスペース
     flow: |-
@@ -85,9 +101,14 @@ flows:
     summary: 409 を返し、配信元の行を変えない
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションが起動している
     flow: |-
@@ -107,9 +128,14 @@ flows:
     summary: クローズが先に終わり、後の作成はクローズ済みで断られる
     setup:
       - name: Mock
-        description: project-index の Mock（テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。`GET /settings/sources` が一時ファイルの `settingsPath` を返し、`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する。一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ）
+        description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+      - name: Mockの補足
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
+        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めたワークスペース
     flow: |-
@@ -130,7 +156,8 @@ flows:
     summary: 停止の途中にペインとプロセスが無くなっても、停止の処理が終わるまで 409 を返却する
     setup:
       - name: Mock
-        description: 正常系と同じ project-index の Mock と、Claude Code（`/exit` が貼られたら SessionEnd を呼び、3 秒後にプロセスを終える）
+        description: 正常系と同じ project-index の Mock と、Claude Code
+        notes: '`/exit` が貼られたら SessionEnd を呼び、3 秒後にプロセスを終える'
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
@@ -184,10 +211,18 @@ flows:
       - 応答の `detail` に、再起動の途中であることが入っている
     test: test_error_when_restarting
 refs:
-  - IF-531-2#
-  - IF-531-4#
-  - API-531-1#
-  - IF-570-1#
+  - to: IF-531-2
+    type: references
+    when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
+  - to: IF-531-4
+    type: references
+    when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
+  - to: API-531-1
+    type: references
+    when: 『project-index の端末の設定の API と読み取り API』のエンドポイントと制約を確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
 callers:
   - SC-531-2#
 test_file: tests/integration/server/test_close_workspace.py

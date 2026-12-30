@@ -2,7 +2,9 @@ id: IF-540-1
 title: ID の採番
 entry:
   kind: mcp_tool
-  value: '`next_id`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__next_id`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `next_id`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__next_id`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 lead: 項目を project-index の `write_docs` で書き込む前に、種類ごとの次の ID を返す。返した ID は予約として常駐サーバーが持ち、並行して取った ID と重ならない。
 test_file: tests/integration/server/test_next_id.py
 idempotent: false
@@ -20,7 +22,8 @@ request:
     type: '"decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs"'
     required: true
     location: argument
-    description: 追加する項目の種類。ID の頭の文字が決まる（decisions → D / tasks → T / research → R / docs → A / terms → G / notes → N / logs → L）
+    description: 追加する項目の種類
+    constraints: ID の頭の文字が決まる（decisions → D / tasks → T / research → R / docs → A / terms → G / notes → N / logs → L）
   - name: count
     type: int
     required: false
@@ -35,26 +38,34 @@ response:
     example: '["D-13", "D-14"]'
 exceptions:
   - name: なし（正常終了）
-    condition: ID を振った
-    notes: 結果を返す
+    condition: |-
+      ID を振った。
+      結果を返す
   - name: 引数の誤り
-    condition: '`kind` が決めた種類でない、または `count` が 1〜50 でない'
-    notes: ツールのエラー。予約を進めない
+    condition: |-
+      `kind` が決めた種類でない、または `count` が 1〜50 でない。
+      ツールのエラー。予約を進めない
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。予約を進めない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。予約を進めない
   - name: SchemaMismatchError
-    condition: その種類の YAML か `changes.yaml` が YAML として読めない
-    notes: ツールのエラー。エラーの本文に読めないファイル。予約を進めない
+    condition: |-
+      その種類の YAML か `changes.yaml` が YAML として読めない。
+      ツールのエラー。エラーの本文に読めないファイル。予約を進めない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。引数の誤りは `エラー: 引数の誤り: {引数}: {理由}`'
 constraints:
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文）
   - item: ID の振り方
-    constraint: その種類の連番の最大 + 1 から `count` 個。最大は、今ある項目・`changes.yaml` の `sets[].removed`・`pending.removed` にあるその種類の ID と、そのワークスペースのその種類の予約の最大から取る。削除した ID と予約した ID を再採番しない
+    constraint: |-
+      その種類の連番の最大 + 1 から `count` 個。
+      最大は、今ある項目・`changes.yaml` の `sets[].removed`・`pending.removed` にあるその種類の ID と、そのワークスペースのその種類の予約の最大から取る。
+      削除した ID と予約した ID を再採番しない
   - item: 予約の持ち方
-    constraint: 常駐サーバーのメモリに、ワークスペースの ID・種類ごとに、振った最大の連番を 1 つだけ持つ。期限を設けず、書き込まれなかった ID は欠番になる。常駐サーバーを再起動すると予約は消え、次の採番はファイルの最大から求める
-    notes: 書き込まれずに再起動した予約の ID を後で再採番しても、その ID の項目はファイルに無いので重ならない
+    constraint: |-
+      常駐サーバーのメモリに、ワークスペースの ID・種類ごとに、振った最大の連番を 1 つだけ持つ。期限を設けず、書き込まれなかった ID は欠番になる。常駐サーバーを再起動すると予約は消え、次の採番はファイルの最大から求める。
+      書き込まれずに再起動した予約の ID を後で再採番しても、その ID の項目はファイルに無いので重ならない
   - item: 画面で追加する項目
     constraint: 保存待ちの編集をまとめて保存するとき（『保存待ちの編集をまとめて保存』）の ID も、同じ予約から振る
   - item: 重なった ID
@@ -156,10 +167,22 @@ flows:
       - エラーの本文にフォルダのパスがある
     test: test_error_when_workspace_not_found
 refs:
-  - ER-489-1#
-  - IF-489-1#
-  - IF-540-2#
-  - IF-489-31#
-  - SC-489-34#
-  - SC-489-29#
+  - to: DATA-1121-16
+    type: references
+    when: 『記録のスキーマ』のキーを確認する場合
+  - to: IF-489-1
+    type: references
+    when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の入出力とフローを確認する場合
+  - to: IF-489-31
+    type: references
+    when: 『保存待ちの編集をまとめて保存』の入出力とフローを確認する場合
+  - to: SC-489-34
+    type: references
+    when: 『記録の追加と更新』のシナリオの流れを確認する場合
+  - to: SC-489-29
+    type: references
+    when: 『画面で項目を追加する』のシナリオの流れを確認する場合
 visibility: internal

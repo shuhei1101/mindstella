@@ -9,16 +9,14 @@ items:
     summary: エージェントごとのセッションの持ち方・モデル・きっかけ
   - page: launch/
     summary: エージェントを起動する仕組み・許可・環境変数・待つ上限
-  - page: module/
-    summary: クラス / 関数 / 関数型 インデックス（単体テストの元）
   - page: component/
     summary: 画面の要素が使う部品の引数・イベント・状態（Storybook のストーリー）
   - page: screen/
     summary: 1 画面ごとの要素の仕様（結合テストの元）
   - page: config/
     summary: 設定と環境変数のキー定義
-  - page: er/
-    summary: データストアの定義
+  - page: data/
+    summary: ワークスペースと常駐サーバーの状態のファイルが持つキー
   - page: architecture/
     summary: システム全体構成（サブシステムと外部システムとの境界）
   - page: nonfunctional/
