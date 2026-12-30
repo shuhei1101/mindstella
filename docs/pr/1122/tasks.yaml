@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: PoC 検証
     status: skipped
-    reason: 未検証の技術機構に依存しない。mdmark のバージョンごとの描画は、現状調査で実際の公開ドキュメントを使用して確認済み
+    reason: 未検証の技術機構に依存しない
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: 複合ユースケース設計
@@ -26,7 +26,7 @@ tasks:
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: デザインスタイル選定
     status: skipped
-    reason: 公開ドキュメントのレイアウトは配布元の共通部品を取り込み、見た目を決める余地が無い（判定フローチャート『モック要否』）
+    reason: MindStella の画面の見た目を変えない（判定フローチャート『モック要否』）
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: 画面一覧・画面遷移
@@ -41,7 +41,7 @@ tasks:
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: モック作成
     status: skipped
-    reason: 公開ドキュメントのレイアウトは配布元の共通部品を取り込み、見た目を決める余地が無い（判定フローチャート『モック要否』）
+    reason: MindStella の画面の見た目を変えない（判定フローチャート『モック要否』）
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: データ設計
@@ -50,10 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: インターフェース定義設計
-    status: skipped
-    reason: サブシステムのインターフェースを変えない
+    status: done
     updated_by: planner
-    updated_at: '2026-12-30T16:45:44.122630+00:00'
+    updated_at: '2026-12-30T17:42:37.625021+00:00'
+    note: 公開サイトの停止に伴う IF-489-2 のリンク先の変更
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーを変えない
@@ -76,31 +76,31 @@ tasks:
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: 画面設計
     status: skipped
-    reason: 変わる画面は公開ドキュメントの共通レイアウトのみで、その設計は配布元の AI Monitor が持つ
+    reason: MindStella の画面を変えない
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: モジュール構成設計
     status: skipped
-    reason: MindStella のコードを変えない
+    reason: 定数の値のみの変更で、型・インターフェース・関数のシグネチャと依存の向きを変えない
     updated_by: planner
     updated_at: '2026-12-30T16:45:44.122630+00:00'
   - process: ドキュメント修正
     status: done
-    note: docs/_theme/ の取り込み・docs/_config.yml・project-index.yaml・管理用の YAML・schemas/・ai-monitor-version.ini と、変わった規約・テンプレート・判定・フェーズ手順の確認
+    note: 公開サイト用のファイルの削除・公開サイトを指すリンクの変更・project-index.yaml・管理用の YAML・schemas/・ai-monitor-version.ini と、変わった規約・テンプレート・判定・フェーズ手順の確認
     updated_by: planner
     updated_at: '2026-12-30T16:52:54.816497+00:00'
   - process: 単体テスト作成
-    status: skipped
-    reason: MindStella のコードを変えない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-30T16:45:44.122630+00:00'
+    updated_at: '2026-12-30T17:42:22.592191+00:00'
+    note: test_readme.py のリンク先の期待値
   - process: 実装
-    status: skipped
-    reason: MindStella のコードを変えない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-30T16:45:44.122630+00:00'
+    updated_at: '2026-12-30T17:42:22.592191+00:00'
+    note: readme.py のリンク先と、反映作業のスクリプト
   - process: 結合テスト作成
-    status: skipped
-    reason: MindStella のコードを変えない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-30T16:45:44.122630+00:00'
+    updated_at: '2026-12-30T17:42:22.592191+00:00'
+    note: readme_helpers.py のリンク先の期待値と、既存の結合テストの実行

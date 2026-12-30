@@ -7,31 +7,19 @@ docs:
     updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: ai-monitor-theme.yaml
     new: false
-    change: 取り込んだ共通部品のバージョン（v0.5.0）に更新する
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-30T16:53:10.121291+00:00'
-  - page: docs/_theme/_layouts/default.html
-    new: false
-    change: import-site --version v0.5.0 で docs/_theme/ の共通部品を取り込む（_layouts・_includes・assets・llms.txt）
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-30T16:53:10.121291+00:00'
-  - page: docs/_config.yml
-    new: false
-    change: exclude に agent/・glossary/・launch/・rule/ と、文書の管理用の YAML（index.yaml・files.yml）を追加し、mdmark.version を v0.15.0 で追加する
+    change: 'テーマを受け取らない宣言（source: none）にする'
     status: done
     updated_by: planner
     updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: project-index.yaml
     new: false
-    change: 管理用の YAML の 7 行の schema を knowledge の schemas/knowledge-files.schema.yaml（design-schemas/v17.0.0）の参照に、pr_tasks の行の schema を ai-monitor の schemas/pr-tasks.schema.yaml の参照に変更する
+    change: 管理用の YAML の 7 行の schema を knowledge の参照に、pr_tasks の行の schema を ai-monitor の参照に変更し、削除したファイルを指す exclude を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: files.yml
     new: false
-    change: 先頭のスキーマの参照を knowledge の URL に変更し、削除する schemas/ の 2 行を削除する
+    change: 先頭のスキーマの参照を knowledge の URL に変更し、削除した schemas/・公開サイト用のファイル・書き出した README の行を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T16:53:10.121291+00:00'
@@ -71,23 +59,55 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-30T16:53:10.121291+00:00'
-  - page: docs/_theme/_data/nav.project.yml
+  - page: docs/index.yaml
     new: false
-    change: 分類に無かった『毎回守らせる決まりを書く』を「使い方」に追加する（取り込んだレイアウトが、ページの上タブとサイドバーの判定に使用する）
+    change: 公開サイトのトップページ（index.md）の行を削除する
     status: done
     updated_by: planner
-    updated_at: '2026-12-30T16:53:20.213407+00:00'
+    updated_at: '2026-12-30T17:42:59.346369+00:00'
+  - page: README.md
+    new: false
+    change: ドキュメントのリンク先を、公開サイトから docs/guide/index.yaml に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T17:42:59.346369+00:00'
+  - page: CLAUDE.md
+    new: false
+    change: 使い方のリンク先を docs/guide/index.yaml に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T17:42:59.346369+00:00'
+  - page: plugins/mindstella/skills/mindmap/README.md
+    new: false
+    change: 公開サイトへの 4 つのリンクを、GitHub の docs/guide/ の文書に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T17:42:59.346369+00:00'
+  - page: docs/guide/コアコンセプト-話し合いの進め方.md
+    new: false
+    change: 削除した使い方.md へのリンクを index.yaml に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T17:42:59.346369+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 削除した docs/interface/README.md へのリンクを index.yaml に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T17:42:59.346369+00:00'
 scope_out:
-  - item: v0.5.0 の配布物のうち、共通部品の取り込み以外（mdmark.config.yaml の map.kinds の記載・変わったテンプレートと規約の確認・ai-monitor-version.ini の v0.5.0 への更新）への追従
-    reason: 追従するバージョンの範囲が v0.3.0..v0.4.0 で、次のバージョンへの追従の Issue がこの Issue を依存に持つ
-    plan: '#552'
-  - item: 公開ドキュメントの配信を Jekyll から GitHub Actions へ切り替える
-    reason: 配信方式の変更は別の Issue が受け持ち、この Issue を依存に持つ
-    plan: '#490'
   - item: rules.yaml の knowledge の規約を指す 4 エントリへの read_tool の記載と、移動前のクローンを指すパスの修正
     reason: 配布元のルール索引で増えた行の追加ではなく、別の Issue が受け持つ
     plan: '#595'
-  - item: 公開サイトのサイドバーで、同じタブのページの全てに、タブの外へ移るマーク（↗）が表示される不具合の修正（docs/_theme/assets/app.js の isOutsideTab）
-    reason: 配布元の共通部品の不具合で、今回の要望に含まれない。mindstella で修正しても次の取り込みで上書きされるため、配布元で修正する
-    plan: shuhei1101/ai-monitor#4290
-use_cases: []
+  - item: v0.5.0 の配布物（mdmark.config.yaml の map.kinds の記載・変わったテンプレートと規約の確認・ai-monitor-version.ini の v0.5.0 への更新）への追従
+    reason: 追従するバージョンの範囲が v0.3.0..v0.4.0 で、次のバージョンへの追従の Issue がこの Issue を依存に持つ
+    plan: '#552'
+  - item: 使い方のページ（docs/guide/）の、機能ごとの YAML の手順書への移行
+    reason: 公開サイトの停止には必要が無く、今回の要望にも含まれない。今の Markdown のまま dev-docs と GitHub で参照できる
+    plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-2.yaml
+    impact: run_only
+    detail: ワークスペースの README に記載する使い方のページのリンク先が、公開サイトから GitHub に変わる
+    depends_on: []
