@@ -5,7 +5,7 @@ layers:
     name: 単体テスト（バック）
     run_all: |-
       ```bash
-      pytest tests/unit
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=1G -p MemorySwapMax=0 -p RuntimeMaxSec=300 pytest tests/unit -v --timeout 30
       ```
     description: |-
       pytest で、サーバーの関数を `tests/unit/scripts/` から直接呼んで確認する。`conftest.py` が `plugins/mindstella/skills/mindmap/scripts` を
@@ -38,8 +38,37 @@ layers:
       label: ファイル
       command: |-
         ```bash
-        pytest {テストファイルパス}
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=1G -p MemorySwapMax=0 -p RuntimeMaxSec=300 pytest {テストファイルパス} -v --timeout 30
         ```
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit_back | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 3300))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        n=0
+        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          sleep 30
+        done
+        printf '%s\n' "$log"
+        [ "$result" = "completed success" ]
+      )
+      ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 1
+      test_timeout_sec: 30
+      run_timeout_sec: 300
   - id: TL-2
     name: 単体テスト（フロント）
     description: |-
@@ -58,19 +87,48 @@ layers:
       - ブラウザーのプロジェクトは `npx playwright install chromium webkit` でブラウザを入れてある（Linux で WebKit の依存が足りなければ `--with-deps` を付ける）
     run_all: |-
       ```bash
-      npx vitest run
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=7G -p MemorySwapMax=0 -p RuntimeMaxSec=600 npx vitest run
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        npx vitest run {テストファイルパス}
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=7G -p MemorySwapMax=0 -p RuntimeMaxSec=600 npx vitest run {テストファイルパス}
         ```
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit_front | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 3300))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        n=0
+        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          sleep 30
+        done
+        printf '%s\n' "$log"
+        [ "$result" = "completed success" ]
+      )
+      ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 7
+      test_timeout_sec: 120
+      run_timeout_sec: 600
   - id: TL-3
     name: 結合テスト（バック）
     run_all: |-
       ```bash
-      pytest tests/integration/server tests/integration/plugin -n {並列数} --dist loadfile
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 pytest tests/integration/server tests/integration/plugin -n {並列数} --dist loadfile -v --timeout 180
       ```
     description: |-
       pytest と pytest-xdist で、ファイルの単位（`--dist loadfile`）でプロセスに分けて、インターフェース定義の流れを確認する。
@@ -131,7 +189,7 @@ layers:
       label: ファイル
       command: |-
         ```bash
-        pytest {結合テストのパス} -n {並列数} --dist loadfile
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 pytest {結合テストのパス} -n {並列数} --dist loadfile -v --timeout 180
         ```
     parallel: true
     parallelism:
@@ -139,6 +197,92 @@ layers:
       memory_per_process_gb: 0.4
       fixed_memory_gb: 0
       max: 4
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration_back -f workers={並列数} -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 3300))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        n=0
+        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          sleep 30
+        done
+        printf '%s\n' "$log"
+        [ "$result" = "completed success" ]
+      )
+      ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 8
+      test_timeout_sec: 180
+      run_timeout_sec: 1800
+    excluded_paths:
+      - docs/**
+      - README.md
+      - CLAUDE.md
+      - LICENSE
+      - files.yml
+      - frontend/files.yml
+      - tests/files.yml
+      - plugins/mindstella/files.yml
+      - project-index.yaml
+      - rules.yaml
+      - ai-monitor-version.ini
+      - ai-monitor-theme.yaml
+      - '.github/**'
+      - '.basedpyright/**'
+      - lefthook.yml
+      - eslint.config.js
+      - eslint.config.d.ts
+      - stylelint.config.js
+      - vitest.config.ts
+      - tools/lint_imports.py
+      - tests/unit/**
+      - tests/nfr/**
+      - tests/e2e/**
+      - tests/screenshots/**
+      - frontend/**
+      - '.storybook-react/**'
+      - tests/integration/preview/**
+      - tests/integration/storybook_react/**
+    folder_map:
+      - source: plugins/mindstella/agent-flows/**
+        tests:
+          - tests/integration/plugin/test_agent_flows.py
+      - source: plugins/mindstella/hooks/**
+        tests:
+          - tests/integration/plugin/test_session_hook.py
+          - tests/integration/plugin/test_plugin_loading.py
+      - source: plugins/mindstella/.claude-plugin/**
+        tests:
+          - tests/integration/plugin/test_plugin_loading.py
+          - tests/integration/plugin/test_marketplace_registration.py
+      - source: '.claude-plugin/**'
+        tests:
+          - tests/integration/plugin/test_marketplace_registration.py
+      - source: plugins/mindstella/bin/**
+        tests:
+          - tests/integration/server/test_launch.py
+      - source: plugins/mindstella/skills/mindmap/migrations/**
+        tests:
+          - tests/integration/server/test_migrate.py
+          - tests/integration/server/test_startup_reconcile.py
+      - source: plugins/mindstella/content/prompts/**
+        tests:
+          - tests/integration/server/test_resume.py
+          - tests/integration/server/test_create_session.py
+          - tests/integration/server/test_permission_dialog.py
+          - tests/integration/plugin/test_session_hook.py
   - id: TL-4
     name: 結合テスト（フロント）
     description: |-
@@ -183,13 +327,13 @@ layers:
       - 独立した pytest を同時に実行できる。テスト用のサーバーのポートの確保と照合は、結合テスト（バック）と同じ
     run_all: |-
       ```bash
-      (rc=0; pytest tests/integration/preview tests/integration/storybook_react -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview tests/integration/storybook_react -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=3000 sh -c 'rc=0; pytest tests/integration/preview tests/integration/storybook_react -m "not serial_integration" -n {並列数} --dist loadfile -v --timeout 240; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview tests/integration/storybook_react -m serial_integration -v --timeout 240; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        (rc=0; pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=3000 sh -c 'rc=0; pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile -v --timeout 240; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest {結合テストのパス} -m serial_integration -v --timeout 240; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
         ```
     parallel: true
     full_run_paths:
@@ -228,6 +372,65 @@ layers:
       memory_per_process_gb: 1.1
       fixed_memory_gb: 0
       max: 4
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration_front -f workers={並列数} -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 3300))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        n=0
+        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          sleep 30
+        done
+        printf '%s\n' "$log"
+        [ "$result" = "completed success" ]
+      )
+      ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 8
+      test_timeout_sec: 240
+      run_timeout_sec: 3000
+    excluded_paths:
+      - docs/**
+      - README.md
+      - CLAUDE.md
+      - LICENSE
+      - files.yml
+      - frontend/files.yml
+      - tests/files.yml
+      - plugins/mindstella/files.yml
+      - project-index.yaml
+      - rules.yaml
+      - ai-monitor-version.ini
+      - ai-monitor-theme.yaml
+      - '.github/**'
+      - '.basedpyright/**'
+      - lefthook.yml
+      - eslint.config.js
+      - eslint.config.d.ts
+      - stylelint.config.js
+      - vitest.config.ts
+      - tools/lint_imports.py
+      - tests/unit/**
+      - tests/nfr/**
+      - tests/e2e/**
+      - tests/screenshots/**
+      - tests/integration/server/test_*.py
+      - tests/integration/plugin/**
+      - plugins/mindstella/agent-flows/**
+      - frontend/src/**/*.test.ts
+      - frontend/src/**/*.test.tsx
   - id: TL-5
     name: E2E テスト
     run_all: |-
@@ -237,6 +440,7 @@ layers:
         `python -m playwright install --only-shell chromium` と `python -m playwright install webkit` でブラウザを入れてある（Linux で
         WebKit の依存が足りなければ `--with-deps` を付ける）。
         WebKit は、単一ユースケース『項目の詳細を読む』の HTML の本文のリンクの確認に使用する
+    location: local
   - id: TL-6
     name: 外部疎通テスト
     run_all: 未確定
@@ -250,6 +454,8 @@ layers:
       - tsc の型検査: React の側（`frontend/tsconfig.json`）
       - ESLint: React の側の `frontend/src/` のみ
       - Stylelint: `frontend/src/` の CSS
+      - actionlint: `.github/workflows/` の workflow
+      - `gh api`: workflow の `uses:` のバージョンが GitHub に実在するか
 
       設定とコマンドは次のとおり。
       - ruff: リポジトリの直下の `pyproject.toml` の `[tool.ruff]`。import の並びを含み、formatter の検査は含めない
@@ -265,6 +471,7 @@ layers:
       commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えた場合にビルドを確認する。
       `npm run build`・`npm run build-export` の後に、`preview/spa/`・`preview/export/` に未 commit の差分があれば止める。
     prerequisites:
+      - '`gh` が認証済みで、`uvx` を実行できる（workflow の検査）'
       - |-
         次のものを、同じ仮想環境に入れて有効にしてある。
         - Python 3.12 以上
@@ -285,7 +492,7 @@ layers:
         差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める
     run_all: |-
       ```bash
-      (rc=0; ruff check plugins tests tools --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+      (rc=0; ruff check plugins tests tools --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.12.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
       ```
     run_one:
       label: ファイル
@@ -293,6 +500,7 @@ layers:
         ```bash
         (rc=0; ruff check {Pythonファイルパス} --no-cache || rc=1; basedpyright --baselinemode=discard {Pythonファイルパス} || rc=1; exit $rc)
         ```
+    location: local
   - id: TL-8
     name: 非機能要件テスト
     description: |-
@@ -307,15 +515,44 @@ layers:
       - テスト用のサーバーのポートの確保と照合は、結合テスト（バック）と同じ
     run_all: |-
       ```bash
-      pytest tests/nfr
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 pytest tests/nfr -v --timeout 120
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        pytest {テストファイルパス}
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=2G -p MemorySwapMax=0 -p RuntimeMaxSec=600 pytest {テストファイルパス} -v --timeout 120
         ```
     parallel: false
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=nfr | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 3300 秒は、ジョブ test の上限（50 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 3300))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 3300 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        n=0
+        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          sleep 30
+        done
+        printf '%s\n' "$log"
+        [ "$result" = "completed success" ]
+      )
+      ```
+    run_smoke: 未確定
+    limits:
+      memory_gb: 2
+      test_timeout_sec: 120
+      run_timeout_sec: 600
 notes:
   部品のストーリー（Storybook）: |-
     前提: Node 20.19 以上（22 系なら 22.12 以上。vite 8.3.2 の `engines`）。リポジトリの直下で `npm ci` を済ませておく。
@@ -323,6 +560,41 @@ notes:
     部品のストーリー（`.storybook-react/`）は、`npm run storybook-react`（ポート 6007）で開く。
     `npm run build-storybook-react` で `storybook-react-static/` に書き出す。
     API は MSW の worker が返却する。
+  画面の起動: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 画面 | 起動 | 止め方 |
+    | --- | --- | --- |
+    | プレビュー | `preview_url` のツールで配信を起動し、返却された URL に search を続けて開く（結合テスト（フロント）の説明の「画面の起動」） | `server_stop` か、起動したプロセスへ `SIGTERM` を送信する |
+    | 部品のストーリー | `npm run storybook-react` を実行し、`http://localhost:6007` を開く | 起動したプロセスへ `SIGTERM` を送信する |
+
+    <!-- /table -->
+  実行の上限の実測: |-
+    手元で、ほかの処理と重なった状態（ロードアベレージ 2〜16、8 コア）で全件実行を測定した最大値から決めた。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 層 | メモリ | 1 件の最長 | 全体 |
+    | --- | --- | --- | --- |
+    | 単体テスト（バック） | 0.4GB | 2.0 秒 | 93 秒 |
+    | 単体テスト（フロント） | 3.2GB | 3.0 秒 | 137 秒 |
+    | 結合テスト（バック） | 3.5GB | 45.1 秒 | 709 秒 |
+    | 結合テスト（フロント） | 3.7GB | 61.6 秒 | 1,098 秒 |
+    | 非機能要件テスト | 0.9GB | 28.5 秒 | 112 秒 |
+
+    <!-- /table -->
+  実行の上限の導き方: |-
+    - メモリ: 実行中の cgroup の `memory.peak` の約 2 倍。コマンドの終了後に表示される `Memory peak` は、実際の最大値より小さいため使用しない
+    - 1 件の上限: 最長の約 4 倍（単体テスト（バック）は 30 秒に切り上げる）。ランナーの無出力の時間の上限（360 秒）より短くする
+    - 単体テスト（フロント）の 1 件の上限: `WAIT_TIMEOUT_MS`（50 秒）より長くし、`vitest.config.ts` の `testTimeout` を同じ値にする
+    - 1 回の上限: 全体の約 2.5〜5 倍
+    - 長い処理の下限値（10 分と実測の 10 倍）は、停止に気付くのが遅れるため適用しない
+
+    上限で停止した場合の出力は、次のとおり。
+
+    - メモリ: `Finished with result: oom-kill`
+    - 1 回の実行時間: `Finished with result: timeout`
+    - 1 件の時間: `Timeout`（pytest）か `Test timed out`（Vitest）
 prerequisites:
   - |-
     conftest が、テスト全体の始まる前に、次の環境変数をテストのプロセスから削除して走らせる。
@@ -334,6 +606,13 @@ prerequisites:
     conftest がテスト全体の始まる前に `PROJECT_INDEX_CONFIG` を、テストの一時フォルダの下の無いファイルへ向けて走らせる。
     グローバルの設定のファイルを指定せずに常駐サーバーを起動するテストも、利用者の配信元の行を参照せず、利用者のワークスペースを配らない
   - フックと許可するホスト名を確認するテストは、値を `start_server` の `extra_env` や関数の引数で自分で指定する
+  - |-
+    実行場所が `runner` の層の「ランナーでの実行」は、`gh` 2.87.0 以上で認証し、作業ブランチを push してから実行する。
+    全件を実行する場合は、`{結合テストのパス}` を空にする（`-f paths=""`）。
+    `.github/workflows/test.yml` が `develop` に無い場合と、ランナーを使用できない場合は、手元の全件実行で実行する
+  - |-
+    手元の全件実行と個別実行は、メモリと実行時間の上限を systemd のユーザーのサービスとして適用する。
+    ユーザーの systemd が動作している必要がある（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）
 visibility: internal
 tags:
   - name: topic:テスト
@@ -349,3 +628,4 @@ tags:
   - name: tool:playwright
   - name: tool:storybook
   - name: action:実行
+lead: テストの層ごとの実行コマンド・実行場所・上限と前提を定め、テストと lint を実行する際に参照する。

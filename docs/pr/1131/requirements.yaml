@@ -95,7 +95,9 @@ docs:
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 層ごとの location・run_runner・limits と lint の検査を追加し、excluded_paths・folder_map の要否を確認する。手順 3〜6 と「一緒に行う改善」を適用する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T23:00:36.948288+00:00'
   - page: docs/design-policy.mark.md
     new: false
     change: 手順 3〜6 と「一緒に行う改善」を適用する
@@ -165,7 +167,9 @@ docs:
   - page: files.yml
     new: false
     change: 追加・変更するファイルの行と、設計書への関連を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T23:00:36.948288+00:00'
   - page: docs/library/LIB-1131-1.yaml
     new: true
     change: GitHub Actions の設計書を新設する
