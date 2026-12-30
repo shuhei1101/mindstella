@@ -198,7 +198,7 @@ settings:
     reload: restart
     allowed: '`voice-paste`（違えば常駐サーバーが起動時に InvalidTranscriberError で終わる）'
     reason: |-
-      配信の処理を文字起こしのサービスに直接依存させず、別のサービスへ切り替えられるようにするため（[PR #476](https://github.com/shuhei1101/mindstella/issues/476) の確認ログ）。
+      配信の処理を文字起こしのサービスに直接依存させず、別のサービスへ切り替えられるようにするため。
       端末に 1 つのサービスを選ぶ値で、ワークスペースの `config.yaml` には配置しない
     status: planned
     visibility: user
@@ -454,7 +454,7 @@ settings:
         type: references
         when: 『利用枠の見回り』の入出力とフローを確認する場合
     allowed: '`http://` か `https://` で始まる URL（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
-    reason: '端末ごとに変わる値のため、ホームの設定に配置する（[PR #616](https://github.com/shuhei1101/mindstella/issues/616) の確認ログ）'
+    reason: '端末ごとに変わる値のため、ホームの設定に配置する'
   - key: MINDSTELLA_USAGE_WATCH_INTERVAL
     title: 利用枠を見回る間隔の秒数
     file: plugins/mindstella/config/defaults.yaml
@@ -498,7 +498,7 @@ settings:
       `false` の場合は指定したアカウント以外では再起動しない
     reload: restart
     allowed: '`true` か `false`（違えば常駐サーバーが起動時に InvalidSettingsError で終わる）'
-    reason: '指定したアカウント以外を使用させたくない端末のためにオフにできるようにする（[PR #616](https://github.com/shuhei1101/mindstella/issues/616) の確認ログ）'
+    reason: '指定したアカウント以外を使用させたくない端末のためにオフにできるようにする'
     status: planned
     visibility: user
     refs:
@@ -557,7 +557,7 @@ settings:
     required: false
     description: '`1` の場合、project-index と配信のフックを呼ばない、隔てた起動にする'
     missing: |-
-      普段の起動（再作成・確認・配り始めする）。
+      普段の起動（再作成・確認・配り始めを行う）。
       `1` の場合、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。
       `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` があっても配信の開始・終了のフックを呼ばない。
       反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動する際に指定する。常駐サーバーが起動時に読み込む

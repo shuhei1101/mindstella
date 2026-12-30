@@ -63,14 +63,14 @@ verification:
   state: 済
   date: '2026-10-05'
   detail: |-
-    [PoC #83](https://github.com/shuhei1101/mindstella/issues/83) で 9.0.0 を HTML に埋め込み、本文 5000 行の差分が 10〜16ms だった。
+    [PoC #83](https://github.com/shuhei1101/mindstella/pull/83) で 9.0.0 を HTML に埋め込み、本文 5000 行の差分が 10〜16ms だった。
     採用の反映で、Node.js 24.14.0 に入れた 9.0.0 で打ち切りを確認した。
     全ての行を書き換えた 5000 行の前後は、`timeout` 無しで 2197ms かかった。
     `diffLines` に `timeout: 50` を指定すると、52ms で `undefined` を返却した。
     1 行のみ変えた 5000 行は 0.9ms。`diffArrays` も 3000 要素の全て違う配列で `timeout: 20` で 21ms で `undefined` を返却した。
     jsDelivr の `dist/diff.min.js` の sha384 が npm の同じファイルと一致し、UMD でグローバルの `Diff` に入ることを確認した。
     レビューで Node.js の 9.0.0 と `Intl.Segmenter("ja", {granularity: "word"})` で `diffWords` を確認した: `要件は来週までに決める。` →
-    出典: [mindstella#226](https://github.com/shuhei1101/mindstella/issues/226)
+    出典: [mindstella#226](https://github.com/shuhei1101/mindstella/pull/226)
     `要件は今週までに決める。` は `来週` → `今週` の単語の単位で返り、`intlSegmenter` を指定しないと `来` → `今` の 1 文字単位で返る。
     `timeout: 1` では 200〜20000 文字の全て違う対で `undefined` を返却するまで 3〜10ms かかった（単語の区切りは `timeout` の外で先に行い、20000 文字では区切りのみで 4.8ms）。
     `diffInline` は 1 回の呼び出しで `deadline` をこの分のみ越えうる
@@ -82,8 +82,8 @@ selection:
     選定の経緯は、[選定の案](https://github.com/shuhei1101/mindstella/pull/79#discussion_r4178678194)。
     指摘の反映は、[指摘と修正した案](https://github.com/shuhei1101/mindstella/pull/79#discussion_r4178689633)
   decision: |-
-    jsdiff を採る。要る処理は差分の算法そのもので、上流が最悪の場合の打ち切り（`timeout`・`maxEditLength`）まで用意し、でも動いている。読み込み・埋め込みは描画のライブラリと同じ仕組みに載る
-    出典: [PoC #83](https://github.com/shuhei1101/mindstella/issues/83)
+    jsdiff を採る。要る処理は差分の算法そのもので、上流が最悪の場合の打ち切り（`timeout`・`maxEditLength`）まで用意し、PoC でも動作している。読み込み・埋め込みは描画のライブラリと同じ仕組みに載る
+    出典: [PoC #83](https://github.com/shuhei1101/mindstella/pull/83)
 install: |-
   ```html
   <script src="https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js" integrity="sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1" crossorigin="anonymous"></script>

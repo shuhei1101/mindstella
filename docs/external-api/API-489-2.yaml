@@ -31,7 +31,7 @@ endpoints:
       `multipart/form-data` の `audio`（音声のファイル）と任意の `glossary_preset` を受けてジョブを登録し、202 と `job_id` を返却する。本文の上限は 100,000,000 バイト。
       voice-paste の実装は `audio` のファイル名に `Content-Type` の形式の拡張子を付ける。
       `Origin` を付けずに送信する（Origin の無い POST は Host が `127.0.0.1`・`localhost` の場合のみ受ける。shuhei1101/voice-paste#256）。
-      404 はエンドポイントが無い、接続できないのは届かない、それ以外の 4xx・5xx は依頼を受け付けなかったとみなしる
+      404 はエンドポイントが無い、接続できないのは届かない、それ以外の 4xx・5xx は依頼を受け付けなかったとみなす
     status_codes:
       - code: '202'
         condition: 受け付けた（`job_id`）

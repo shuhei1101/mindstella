@@ -30,7 +30,7 @@ catalogs:
             type: boolean | 'always'
             required: false
             default: 'true'
-            description: 一致した場合ブラウザの既定の動きを止める
+            description: 一致した場合に、ブラウザの既定の動きを止める
 purl: pkg:npm/@tanstack/react-hotkeys
 dependency_scope: 必須
 adoption: 採用

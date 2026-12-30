@@ -53,12 +53,12 @@ verification:
   state: 済
   date: '2026-12-27'
   detail: |-
-    3.4 で、`TMUX` を削除 `TMUX_TMPDIR` を `/tmp` 直下の短いフォルダにした別のサーバーで確認した。`has-session` は無ければ終了コード 1、あれば 0。
+    3.4 で、`TMUX` を削除し、`TMUX_TMPDIR` を `/tmp` 直下の短いフォルダにした別のサーバーで確認した。`has-session` は無ければ終了コード 1、あれば 0。
     `new-session -d -s -c -e -- {コマンド}` で作業フォルダと環境変数がコマンドに渡り、`display-message -p '#{session_path}'` が作業フォルダを返却する。
     日本語のセッション名を使用でき、名前の `.` は tmux が `_` に置き換える。
     `-L` の別のサーバーで Claude Code 2.1.296 を動かす。
     `load-buffer` → `paste-buffer -p -d` → `send-keys Enter` で日本語 30 万文字までの複数行が 1 回の入力として入り、3 つのコマンドが 0.010 秒以内に終わることを確認した。
-    根拠: [PR #201](https://github.com/shuhei1101/mindstella/issues/201) の PoC。
+    根拠: [PR #201](https://github.com/shuhei1101/mindstella/pull/201) の PoC。
     2026-12-27 に 3.4 で、別のソケットのサーバーの 5 ペインへ同時に 8 回ずつ（40 回）貼り付けた。共通の名前のバッファーでは 24 回が失敗し、別のペインの文字列が 20 件入った。
     貼り付けごとに重複しない名前では、失敗・別のペインの文字列・残ったバッファーのどれも 0 件だった。`paste-buffer -d` は、失敗（終了コード 1）の場合にバッファーを残す
 license: ISC（商用利用可）

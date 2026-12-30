@@ -46,8 +46,8 @@ selection:
     実ブラウザーの挙動は結合テストに回す案
   decision: |-
     録音の断片の IndexedDB への保存と Web Locks の取り合いを、本物の挙動（iPad の Safari と同じ WebKit を含む）で回帰テストできる。
-    fake-indexeddb は jsdom の Blob を例外なしで `{}` にしてしまう。の確認ログで合意した
-    出典: [PR #778](https://github.com/shuhei1101/mindstella/issues/778)
+    fake-indexeddb は jsdom の Blob を例外なしで `{}` にしてしまう。
+    出典: [PR #778](https://github.com/shuhei1101/mindstella/pull/778)
   consequences: |-
     ブラウザーのプロジェクトで回すのは IndexedDB・Web Locks を直接呼ぶモジュールの `*.browser.test.ts` のみにし、それを使用する側は jsdom で差し替えて回す。
     knowledge の規約『Unit / Component テスト』『テスト戦略』は単体テストを jsdom とするため、この例外を加える改訂を knowledge に起票する

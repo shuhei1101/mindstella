@@ -51,7 +51,7 @@ verification:
   date: '2026-11-04'
   detail: |-
     6.0.3 で、次のことを確認した。
-    出典: [PoC #430](https://github.com/shuhei1101/mindstella/issues/430)・[mindstella#429](https://github.com/shuhei1101/mindstella/issues/429)
+    出典: [PoC #430](https://github.com/shuhei1101/mindstella/pull/430)・[mindstella#429](https://github.com/shuhei1101/mindstella/pull/429)
     - `tsc -p frontend` の React の側の型検査が終了コード 0 になる
     - typescript-eslint の parser が 6.0.3 を読み込む
 license: Apache-2.0（開発用のみで配る物に入らない）

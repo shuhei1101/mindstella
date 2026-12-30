@@ -70,7 +70,7 @@ catalogs:
       - name: typeCheckingMode
         kind: 設定のキー
         purpose: '`"strict"` で厳格な検査の規則をまとめて有効にする'
-        description: '`strict` にしたのみでは `reportExplicitAny` は有効にならない。'
+        description: '`strict` にするのみでは `reportExplicitAny` は有効にならない。'
       - name: reportExplicitAny
         kind: 設定のキー
         purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールドの中を含む）を検知する

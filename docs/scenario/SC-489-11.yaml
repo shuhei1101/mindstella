@@ -12,7 +12,7 @@ scenarios:
       - name: Mockの補足 3
         description: 書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信、その後の `commit` は再生しない
       - name: Mockの補足 4
-        description: 再生しないのは『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため
+        description: 再生しないのは『AIがスレッドを作成する』『送信の取り込み』『スレッドで話す』が確認するため
       - name: Mockの補足 5
         description: 書き出しは、書き出す先が回答で届いたものとして呼ぶ
       - name: Mockの補足 6

@@ -1,5 +1,5 @@
 id: SC-489-1
-title: "AIがスレッドの作成"
+title: "AIがスレッドを作成する"
 scenarios:
   - name: 正常シナリオ（検討事項と回答の通知）
     setup:

@@ -34,7 +34,7 @@ verification:
   state: 済
   detail: |-
     ESM の `postcss.config.js` を Vite 8 のビルドと Storybook 10 が読み込むことを確認した。
-    出典: [PR #892](https://github.com/shuhei1101/mindstella/issues/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/issues/894)
+    出典: [PR #892](https://github.com/shuhei1101/mindstella/pull/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/pull/894)
     `@mixin smaller-than $mantine-breakpoint-md` は `@media (width<=45.0563em)` になる。
     `rem()`・`light-dark()` は変換される。
     変数を指定しないと、`Undefined variable` でビルドが失敗する

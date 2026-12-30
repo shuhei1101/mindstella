@@ -50,7 +50,7 @@ verification:
     `CallToolResult` を自分で返却すると `structured_content` と本文がそのまま届き、`is_error` を真にした本文も `エラー: ` で始まったまま届く。
     例外を送出すると本文の頭に `Error executing tool {ツール}: ` が付き、`ToolError` 以外は内容が消える。要る引数が無いと、ツールを呼ぶ前に SDK が引数の名前を含むエラーを返却する。
     結果の属性は `is_error`・`structured_content`・`server_info` のように snake_case。
-    `streamable_http_app`・`custom_route`・`streamable_http_client` は 設計の時点では未確認で、実装の際に確認する
+    `streamable_http_app`・`custom_route`・`streamable_http_client` は設計の時点では未確認で、実装の際に確認する
     出典: [Issue #338](https://github.com/shuhei1101/mindstella/issues/338)
 license: MIT（商用利用可）
 official_url: https://modelcontextprotocol.io/

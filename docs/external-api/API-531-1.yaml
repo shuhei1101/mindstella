@@ -3,7 +3,7 @@ title: project-index の端末の設定の API と読み取り API
 version:
   api_version: |-
     shuhei1101/project-index の develop
-    出典: [project-index#29](https://github.com/shuhei1101/project-index/issues/29)
+    出典: [project-index#29](https://github.com/shuhei1101/project-index/pull/29)
   checked_on: '2026-11-15'
 auth:
   method: なし（`127.0.0.1` で待ち受け、別のオリジンの要求を 403 で断る）
@@ -134,16 +134,16 @@ verification:
     `GET /sources/{source}/docs/{path}?id=` は文書があれば 200、ID が違えば 404（`missing: doc`）。
     `POST /settings/sources` は、一時フォルダの端末の設定で起動した project-index（develop）で確認する。
     `expectedVersion` が無いと 400 を返却した。
-    出典: [mindstella#565](https://github.com/shuhei1101/mindstella/issues/565)
+    出典: [mindstella#565](https://github.com/shuhei1101/mindstella/pull/565)
     `DELETE /settings/sources/{id}?expectedVersion=` は、`project_index.delete_source` で送信して確認した。
-    出典: [mindstella#601](https://github.com/shuhei1101/mindstella/issues/601)
+    出典: [mindstella#601](https://github.com/shuhei1101/mindstella/pull/601)
     送信先は、一時フォルダの端末の設定で起動した project-index（develop の 368b731）。
     - 行がある場合: 200 で行が消えて、真を返却した
     - 同じ行をもう一度送信した場合: 404 で、偽を返却した
 
     `PATCH /settings/sources` は利用者の端末の設定のファイルを書き換えるため実行していない（結合テストの project-index の Mock と、マージの後の起動で確認する）。
     次のものは、一時の配信元で起動した project-index で確認した。
-    出典: [mindstella#838](https://github.com/shuhei1101/mindstella/issues/838)
+    出典: [mindstella#838](https://github.com/shuhei1101/mindstella/pull/838)
     - `GET /sources/{source}/refs?commits=0`
     - `?ref=` を付けた文書の取得と文書の一覧
     - MCP の `write_docs`（`dry_run`・`commit`）

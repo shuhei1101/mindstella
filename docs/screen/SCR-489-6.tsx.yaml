@@ -400,7 +400,7 @@ elements:
       - name: value
         value: 'プレビューを開く.sort（無ければ `{key: default, dir: asc}`）'
     position: 表示形式の切り替えのバー > 表示形式の切り替えの右
-    description: ボードの各列の中の並びを、連番・作成日時・更新日時で切り替える。押すたびに URL の `sort` を修正（連番は設定しない）、履歴に 1 つ追加する
+    description: ボードの各列の中の並びを、連番・作成日時・更新日時で切り替える。押すたびに URL の `sort` を書き換え（連番は設定しない）、履歴に 1 つ追加する
     retained_state:
       - what: 並べ替え
         store: url_query

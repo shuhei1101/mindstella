@@ -44,7 +44,7 @@ verification:
     Chromium で、`mermaid.initialize`（`securityLevel: strict`・`theme: base`）の後に `mermaid.render` が次の図を SVG に描くことを確認した。
     フローチャート・シーケンス図・ELK の配置（`layout: elk`）の図。
     2026-10-06: MCP サーバーの `preview_url` が配るプレビューを Chromium 153 で開いた。
-    出典: [PoC #115](https://github.com/shuhei1101/mindstella/issues/115)
+    出典: [PoC #115](https://github.com/shuhei1101/mindstella/pull/115)
     プレビューは、同じ min.js を integrity 付きで読み込む。`window.mermaid` で次のことを確認した。
     - `mermaidAPI.getDiagramFromText` が、flowchart・graph の記法を描かずに解析する
     - `db.getVertices()` が、ノードの id とラベル（`text`）の Map を返却する
@@ -68,8 +68,8 @@ selection:
     参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4165328069)。
     ライブラリそのものは [mindstella#5](https://github.com/shuhei1101/mindstella/issues/5) の決定に従う
   decision: |-
-    jsDelivr から 12.1.0 の UMD を読み込む。12.1.0 は依存の lodash-es@4.17.23 の勧告 2 件（GHSA-r5fr-rjxr-66jc・GHSA-f23m-r3pf-42rh）が解除される。
-    ESM は 208 個のチャンクを後から読み込み integrity がエンドポイントにしか有効にならないため、1 本で完結する UMD にした
+    jsDelivr から 12.1.0 の UMD を読み込む。12.1.0 は依存の lodash-es@4.17.23 の勧告 2 件（GHSA-r5fr-rjxr-66jc・GHSA-f23m-r3pf-42rh）の対象から外れる。
+    ESM は 208 個のチャンクを後から読み込み、integrity が最初に読み込むファイルにのみ有効なため、1 本で完結する UMD にした
   consequences: 12.1.0 から ELK の配置で `elk.orientFeedbackEdges` が既定で有効になり、本文の図が ELK の配置を指定した場合のみ描画が変わる
 install: |-
   ```html

@@ -73,7 +73,7 @@ lead: 利用者が、手で修正した `config.yaml` を再読み込みし、�
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
-    interest: 手で修正した `config.yaml` が合っているかをすぐに確認できる。修正間違えても、開いている画面が壊れない
+    interest: 手で修正した `config.yaml` が合っているかをすぐに確認できる。誤って修正しても、開いている画面が壊れない
 trigger: 利用者が `config.yaml` を手で修正し、設定の再読み込みのエンドポイントを呼ぶ
 preconditions:
   - サーバーがプレビューを配っている

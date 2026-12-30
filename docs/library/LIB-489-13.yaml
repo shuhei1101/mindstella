@@ -431,13 +431,13 @@ verification:
   date: '2026-12-25'
   detail: |-
     `v0.17.2` と develop の配布物 `cfa77450`（`version()` は `v0.17.2+develop.36ebd61`）を Chromium（Playwright）で描いて比べた。
-    出典: [PR #1063](https://github.com/shuhei1101/mindstella/issues/1063)
+    出典: [PR #1063](https://github.com/shuhei1101/mindstella/pull/1063)
     `mediaAutoplay` が `false` を返却するか例外を投げた場合の、本文の `autoplay` の動画・音声の動作。
     `cfa77450` では、画面に入っても `play` が 0 回で、読み込みは行う。`v0.17.2` は 1 回。
     `false` で止めた動画は、戻り値を `true` に変えて画面に再度入っても `play` が 0 回で、`play()` で再生できる。`update` で再描画した動画は、画面に入ると `play` が 1 回発生する。
     指定なしと `true` では、どちらの配布物も `play` が 1 回発生する。コードと出力は `docs/pr/1063/計測/` にある。
     以前の確認: `v0.17.1` と `v0.17.2` の配布物を Chromium（Playwright）で描いて比べた。
-    出典: [PR #1059](https://github.com/shuhei1101/mindstella/issues/1059)
+    出典: [PR #1059](https://github.com/shuhei1101/mindstella/pull/1059)
     `v0.17.2` では、画面の外部の動画が `preload="none"` のまま読み込まれず、近づくと読み込まれる。要素を同じ処理の中で再度包んでも読み込みは続き、文書から取り除くと `src` が無くなり、戻すと再び読み込まれる。
     `mediaAutoplay` が `false` を返却しても、本文の `autoplay` の動画は画面に入ると `play` が 1 回発生する。
     読者が変えた map の図の高さが、同じ `documentKey` の再描画の後に復元される（`v0.17.1` は復元しない）。
@@ -445,17 +445,17 @@ verification:
     `version()`・`mount` と `update`・`setPartModuleLoader`・表の列の幅の保存・画面が使用する CSS 変数 21 件の値・制限の表とボードの項目は `v0.17.1` と同じ結果になった。
     `docs/pr/`・`docs/mock/` を除く Markdown 43 件は、`v0.17.2` の `mdmark check` でずれが 0 件だった。コードと出力は `docs/pr/1059/計測/` にある。
     以前の確認: `v0.16.0` と `v0.17.1` の配布物を Chromium（Playwright）で描いて比べた。
-    出典: [PR #1046](https://github.com/shuhei1101/mindstella/issues/1046)
+    出典: [PR #1046](https://github.com/shuhei1101/mindstella/pull/1046)
     `v0.17.1` では、SVG の `data:` URL の画像が `img` として読み込まれ（`v0.16.0` は記法の文字のまま残る）、読者が変えた表の列の幅が同じ `documentKey` の再描画の後に復元される。
     map の図の矢じりの無い線（`---`・`-.-`・`===`）に矢じりが付かない。
     `version()`・`mount` と `update`・`setPartModuleLoader` は `v0.16.0` と同じ結果で、画面が使用する CSS 変数 21 件の値と、長い列の既定の幅は変わらない。
     型の宣言の差分では、設定に `table.column_max_ratio`（表の 1 列の幅の上限の割合）が加わった。画面は指定せず、既定のまま使用する。コードと出力は `docs/pr/1046/計測/` にある。
     以前の確認: `v0.17.0` と `v0.16.0` の配布物の `<mdmark-view>` を、高さ 600px の領域に `flex: 1`・`min-height: 0` で配置する。
-    出典: [PR #1017](https://github.com/shuhei1101/mindstella/issues/1017)
+    出典: [PR #1017](https://github.com/shuhei1101/mindstella/pull/1017)
     幅 1000・768・600・390px の Chromium 151（Playwright）で描いた。
     `v0.17.0` で `fill` を `true` にすると、カード 100 件のボードが領域の高さに収まり、縦・横のスクロールで最後のカードが領域に入った。カード 3 件のボードも領域の高さまで広がった。
     `fill` を省いた場合と `v0.16.0` では、ボードが中身の高さまで伸び、縦にスクロールしなかった。コードと出力は `docs/pr/1017/計測/` にある。
-    以前の確認: [PR #965](https://github.com/shuhei1101/mindstella/issues/965) で、`v0.16.0` の配布物を `import` した。
+    以前の確認: [PR #965](https://github.com/shuhei1101/mindstella/pull/965) で、`v0.16.0` の配布物を `import` した。
     配布物は `npm/@shuhei_nishikawa/mdmark@0.16.0/dist/`。
     Chromium 159 と WebKit 27.2（Playwright）のどちらも、次の結果になることを確認した。
     `version()` は `v0.16.0` を返却し、`mount({ el, markdown })` で描けて `update({ markdown })` で再描画される。
@@ -466,7 +466,7 @@ verification:
     `docs/pr/`・`docs/mock/` を除く Markdown 43 件は、`v0.16.0` の `mdmark check` でずれが 0 件だった。
     コードと出力は `docs/pr/965/計測/mdmark v0.16.0 の配布物.log` にある。
     以前の確認: develop の配布物 `0.16.0-develop.gadb8f4c` を Chromium（Playwright。画面の高さ 1000px）で `import` した。
-    出典: [PR #949](https://github.com/shuhei1101/mindstella/issues/949)
+    出典: [PR #949](https://github.com/shuhei1101/mindstella/pull/949)
     縦長の画像の高さは次のとおりになることを確認した。
     - `config.media` を省く: 800px
     - `max-height` が `40%`: 400px
@@ -486,7 +486,7 @@ verification:
 
     `features.sections` が偽の `mount` では、マーカーが描いた HTML に残らないことも確認した。動画の高さと `details` 以外の状態の復元は未確認で、実装の工程の結合テストで確認する。
     以前の確認: develop `2ba33daa` の `dist/index.js` を Chromium（Playwright）で `import` した。
-    出典: [PR #855](https://github.com/shuhei1101/mindstella/issues/855)
+    出典: [PR #855](https://github.com/shuhei1101/mindstella/pull/855)
     `version()` は `v0.15.0+develop.af115b2`。次のことを確認した。
     - `mount({ el, markdown })` で描けて、`update({ markdown })` で再描画される
     - `setPartModuleLoader({ name, loader })` が投げない
@@ -494,7 +494,7 @@ verification:
 
     同じコードを v0.15.0 のタグで動かすと、`mount` が 1 つのオブジェクトを受けず `TypeError`（`Cannot destructure property 'diffSource'`）になる。
     以前の確認: develop `307b7049` の `dist/index.js` を Chromium（Playwright）で `import` した。
-    出典: [PR #827](https://github.com/shuhei1101/mindstella/issues/827)
+    出典: [PR #827](https://github.com/shuhei1101/mindstella/pull/827)
     `mount` の `includes` に取り込み先を指定して、次のことを確認した。
     - 文書の全体が描かれる
     - 入れ子が描かれる（部品の中の `../../files/prompt.txt` を同じ表の `../files/prompt.txt` で解く）
@@ -503,11 +503,11 @@ verification:
 
     「記載の警告」の文は「…の取り込み先 ../files/missing.txt が見つかりません。パスを修正してください。」。
     jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読み込む。
-    出典: [PR #550](https://github.com/shuhei1101/mindstella/issues/550)・[PoC PR #551](https://github.com/shuhei1101/mindstella/issues/551)
+    出典: [PR #550](https://github.com/shuhei1101/mindstella/pull/550)・[PoC PR #551](https://github.com/shuhei1101/mindstella/pull/551)
     `mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確認した。
     配る書き出しの部品（`map.js`）の読み込みは shuhei1101/mdmark#624 を待つ。
     以前の確認: v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読み込む。
-    出典: [PR #348](https://github.com/shuhei1101/mindstella/issues/348)・[PoC PR #349](https://github.com/shuhei1101/mindstella/issues/349)
+    出典: [PR #348](https://github.com/shuhei1101/mindstella/pull/348)・[PoC PR #349](https://github.com/shuhei1101/mindstella/pull/349)
     Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確認した。
     JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めた場合）も確認した
 license: |-
@@ -522,7 +522,7 @@ official_url: https://github.com/shuhei1101/mdmark
 selection:
   decision: |-
     プレビューの描画を mdmark に置き換えることが決定済み。重なる機能（用語のツールチップ・コメント・差分・印刷ほか）は設定で止める
-    出典: [Issue #339](https://github.com/shuhei1101/mindstella/issues/339)・[PR #342](https://github.com/shuhei1101/mindstella/issues/342)
+    出典: [Issue #339](https://github.com/shuhei1101/mindstella/issues/339)・[PR #342](https://github.com/shuhei1101/mindstella/pull/342)
 install: |-
   ```html
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.css" crossorigin="anonymous">
@@ -554,7 +554,7 @@ limitations:
     content: |-
       2026-11-19 に、develop `05a79a26` の `mount`（`features.table` をオン）で描いた 40 行の表で、`thead th` の上端を測った。
       `data-mdmark-sticky` は、Chromium が `timeline`、Firefox が `script`。
-      `mount` で描くと属性が `.mdmark-content` に付き、CSS の `.mdmark[data-mdmark-sticky]` の規則が該当しない。
+      `mount` で描くと属性が `.mdmark-content` に付き、CSS の `.mdmark[data-mdmark-sticky]` の規則が適用されない。
       このため、ページでも区画でも、表の上端から 400px スクロールすると見出し行が表と一緒に動いた。
       属性を `.mdmark` に付けると、ページのスクロールでは両方とも画面の上端に留まる。
       `overflow: auto` の区画（上端 48px）の中では Chromium が区画の上端（48）、Firefox が画面の上端（0）に留まった。

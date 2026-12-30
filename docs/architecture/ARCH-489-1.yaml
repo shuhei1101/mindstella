@@ -119,7 +119,7 @@ repository:
 subsystems:
   - name: プラグイン
     scope: plugin
-    role: マーケットプレイスとプラグインのマニフェスト・常駐サーバーへの接続の設定（`.mcp.json`）・フック。Claude Code にスキルを読み込ませ、常駐サーバーへつながせるエンドポイント
+    role: マーケットプレイスとプラグインのマニフェスト・常駐サーバーへの接続の設定（`.mcp.json`）・フック。Claude Code にスキルを読み込ませ、常駐サーバーへつながせる設定
     runtime: JSON（Claude Code が読み込む）
     runs_on: 利用者の端末の Claude Code
   - name: スキル
@@ -130,7 +130,7 @@ subsystems:
     status: implemented
   - name: プレビュー
     scope: preview
-    role: サーバーが配るワークスペースの記録を再度参照し、詳細パネルから項目ごとに回答・意見を送信する画面。配る書き出しは記録を中に持つ参照するのみの 1 枚の HTML
+    role: サーバーが配るワークスペースの記録を再度参照し、詳細パネルから項目ごとに回答・意見を送信する画面。配る書き出しは、記録を中に持つ、参照のみの 1 枚の HTML
     runtime: TypeScript（React の画面は Vite と React Compiler でビルドした JavaScript をブラウザで動かす）
     runs_on: 利用者の端末のブラウザ（常駐サーバーのポートの `/w/{workspace}/` で開く。配る書き出しはファイルとして開く）
     status: implemented

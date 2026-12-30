@@ -24,7 +24,7 @@ catalogs:
         purpose: JSX の変換と、reactCompilerPreset で React Compiler の設定を返却する
       - name: '@rolldown/plugin-babel'
         kind: プラグイン
-        purpose: React Compiler（babel-plugin-react-compiler）を Babel で照合する
+        purpose: React Compiler（babel-plugin-react-compiler）を Babel で適用する
       - name: preprocessCSS
         kind: 関数
         purpose: CSS Modules をビルドと同じ設定で変換し、export されるクラス名を `modules` で返却する

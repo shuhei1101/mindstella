@@ -57,7 +57,7 @@ verification:
   date: '2026-12-25'
   detail: |-
     PoC 検証で、storybook 10.6.1・@storybook/react-vite 10.6.1・vite 8.3.2 で React の部品のストーリーをビルドした。
-    出典: [mindstella#430](https://github.com/shuhei1101/mindstella/issues/430)
+    出典: [mindstella#430](https://github.com/shuhei1101/mindstella/pull/430)
     MSW の handler でデータを差し込んだストーリーが描けることを確認した。
     2026-12-25 に、storybook 10.6.1 のビルドを Chromium で開いて確認した。
     preview.tsx の `configure` で指定した `asyncUtilTimeout` が、`play` の `findBy*`・`waitFor` の待ちの上限に適用される

@@ -34,7 +34,7 @@ verification:
   state: 済
   detail: |-
     次のことを確認した。
-    出典: [PR #892](https://github.com/shuhei1101/mindstella/issues/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/issues/894)
+    出典: [PR #892](https://github.com/shuhei1101/mindstella/pull/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/pull/894)
     - `postcss-preset-mantine` の構文（`@mixin`・`rem()`・`light-dark()`）を違反にしない
     - 色の直書き・px・書体の直書き・無い `--mantine-*` の参照を違反にする
 

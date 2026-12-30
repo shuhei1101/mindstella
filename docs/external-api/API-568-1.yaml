@@ -101,7 +101,7 @@ endpoints:
           削除された・URL が誤っている
       - code: '429'
         condition: |-
-          レートリミットに該当した。
+          レートリミットを超えた。
           本文の `retry_after` に待ち時間（秒）。再送信しない
       - code: '403'
         condition: |-

@@ -48,7 +48,7 @@ verification:
   state: 済
   detail: |-
     次のビルドに `styles.layer.css` と CSS Modules が入ることを確認した。
-    出典: [PR #892](https://github.com/shuhei1101/mindstella/issues/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/issues/894)
+    出典: [PR #892](https://github.com/shuhei1101/mindstella/pull/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/pull/894)
     Vite 8 のビルド・書き出し用のビルド（`vite-plugin-singlefile`）・Storybook 10。
     CSS Modules が `@layer mantine` に勝つことも確認した。
     `forceColorScheme` で `data-mantine-color-scheme` が切り替わること。

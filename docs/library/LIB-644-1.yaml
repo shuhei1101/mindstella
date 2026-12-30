@@ -25,10 +25,10 @@ verification:
   state: 済
   date: '2026-11-21'
   detail: |-
-    [PoC PR #645](https://github.com/shuhei1101/mindstella/issues/645) で vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にした。
+    [PoC PR #645](https://github.com/shuhei1101/mindstella/pull/645) で vite 8.3.2 に追加し、React の画面を 1 枚の HTML（1.01 MB）にした。
     `file://` で外部への要求を止めて、Chromium・Firefox で開けることを確認した
-    vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にして、`file://` で外部への要求を止めて Chromium・Firefox で開けることを確認した
-    出典: [mindstella#645](https://github.com/shuhei1101/mindstella/issues/645)
+    vite 8.3.2 に追加し、React の画面を 1 枚の HTML（1.01 MB）にして、`file://` で外部への要求を止めて Chromium・Firefox で開けることを確認した
+    出典: [mindstella#645](https://github.com/shuhei1101/mindstella/pull/645)
 license: MIT（開発用のみで配る物に入らない）
 official_url: https://github.com/richardtallent/vite-plugin-singlefile
 docs_url: https://github.com/richardtallent/vite-plugin-singlefile#readme

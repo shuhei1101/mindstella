@@ -10,7 +10,7 @@ layers:
     description: |-
       pytest で、サーバーの関数を `tests/unit/scripts/` から直接呼んで確認する。`conftest.py` が `plugins/mindstella/skills/mindmap/scripts` を
       `sys.path` に追加するので、各モジュールを `import store` のように同じ名前で読み込む。
-      ファイルの入出力は `tmp_path` の一時フォルダで行い、利用者の環境は触れない。
+      ファイルの入出力は `tmp_path` の一時フォルダで行い、利用者の環境に触れない。
       MCP のツールは SDK の `MCPServer` を同じプロセスの中で呼び、配信は `127.0.0.1` の空きポートで本物の待ち受けを起動して止める。
     prerequisites:
       - Python 3.12 以上と pytest
@@ -227,7 +227,10 @@ layers:
       test_timeout_sec: 180
       run_timeout_sec: 1800
     excluded_paths:
-      - docs/**
+      - docs/pr/**
+      - docs/guide/**
+      - docs/mock/**
+      - docs/images/**
       - README.md
       - CLAUDE.md
       - LICENSE
@@ -259,6 +262,9 @@ layers:
       - source: plugins/mindstella/agent-flows/**
         tests:
           - tests/integration/plugin/test_agent_flows.py
+          - tests/integration/plugin/test_plugin_loading.py
+          - tests/integration/server/test_create_workspace.py
+          - tests/integration/server/test_startup_reconcile.py
       - source: plugins/mindstella/hooks/**
         tests:
           - tests/integration/plugin/test_session_hook.py
@@ -267,12 +273,20 @@ layers:
         tests:
           - tests/integration/plugin/test_plugin_loading.py
           - tests/integration/plugin/test_marketplace_registration.py
+          - tests/integration/server/test_ensure_server.py
+          - tests/integration/server/test_launch.py
+          - tests/integration/server/test_migrate.py
+          - tests/integration/server/test_server_status.py
       - source: '.claude-plugin/**'
         tests:
+          - tests/integration/plugin/test_plugin_loading.py
           - tests/integration/plugin/test_marketplace_registration.py
       - source: plugins/mindstella/bin/**
         tests:
           - tests/integration/server/test_launch.py
+          - tests/integration/server/test_register.py
+          - tests/integration/server/test_readme.py
+          - tests/integration/plugin/test_plugin_loading.py
       - source: plugins/mindstella/skills/mindmap/migrations/**
         tests:
           - tests/integration/server/test_migrate.py
@@ -402,7 +416,10 @@ layers:
       test_timeout_sec: 240
       run_timeout_sec: 3000
     excluded_paths:
-      - docs/**
+      - docs/pr/**
+      - docs/guide/**
+      - docs/mock/**
+      - docs/images/**
       - README.md
       - CLAUDE.md
       - LICENSE

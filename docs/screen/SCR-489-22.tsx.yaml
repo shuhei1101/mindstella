@@ -145,7 +145,7 @@ elements:
     kind: list
     description: 利用者が参照していない AI の書き込みを持つスレッドの件数と、新しい順の一覧
     action: |-
-      状態がオープンで、利用者が参照していない AI の書き込み（`posts[].seen` が偽）を持つスレッドの件数と、スレッドごとの ID・要約・最後の未読の書き込みの日時を、新しい順にタイルの高さに収まるのみ並べる。
+      状態がオープンで、利用者が参照していない AI の書き込み（`posts[].seen` が偽）を持つスレッドの件数と、スレッドごとの ID・要約・最後の未読の書き込みの日時を、新しい順にタイルの高さに収まる件数のみ並べる。
       押すとコメントの一覧でそのスレッドを開く（`?panel=comments&thread={ID}`）。「すべて表示」でコメントの一覧を開く（`?panel=comments`。未読のスレッドの行に未読の札が出る）
     retained_state:
       - what: なし
@@ -160,7 +160,7 @@ elements:
   - name: 未決定の検討事項
     id: tile-open
     kind: list
-    description: 状態が未決定の検討事項の件数と名前を ID の順に、タイルの高さに収まるのみ並べる。押すと詳細パネル（`?tab=decisions&id={ID}`）を開く
+    description: 未決定の検討事項の件数と名前を ID の順に、タイルの高さに収まる件数のみ並べる。押すと詳細パネル（`?tab=decisions&id={ID}`）を開く
     action: 「すべて表示」で検討事項の表を状態 = 未決定で絞って開く（`?tab=decisions&view=table&f.status=未決定`）。表示する種類に検討事項が無い場合は「すべて表示」のみを除外し、タイルは残す
     retained_state:
       - what: なし

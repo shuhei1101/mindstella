@@ -255,7 +255,7 @@ catalogs:
       - name: allowed-tools
         kind: front matter
         purpose: 'スキルの実行中に確認なしで使用できるツール。許可はスキルが起動したサブエージェントにも及ぶ'
-        description: 'Bash の規則の中の `${CLAUDE_PLUGIN_ROOT}` と `~` は展開され、記載した状態のまま起動したコマンドにのみ該当する'
+        description: 'Bash の規則の中の `${CLAUDE_PLUGIN_ROOT}` と `~` は展開され、記載した状態のまま起動したコマンドにのみ適用される'
       - name: ${CLAUDE_PLUGIN_ROOT}
         kind: 置換
         purpose: SKILL.md の本文で、取り込まれたプラグインのフォルダの絶対パスに展開される
@@ -320,14 +320,14 @@ verification:
     - コマンドの `${CLAUDE_PLUGIN_ROOT}` は、プラグインのフォルダへ展開される
 
     フックが終了コード 1 で終えても会話は始まり応答した。フックが標準出力に記載した文は会話の文脈に入り（モデルがその文を回答した）、記載しなければ入らなかった。
-    2026-11-02 に 2.1.316 で、の作業ツリーのプラグインを `claude -p --plugin-dir` で読み込んで確認した。
-    出典: [PR #392](https://github.com/shuhei1101/mindstella/issues/392)
+    2026-11-02 に 2.1.316 で、作業ツリーのプラグインを `claude -p --plugin-dir` で読み込んで確認した。
+    出典: [PR #392](https://github.com/shuhei1101/mindstella/pull/392)
     `MINDSTELLA_PORT` に空きポートを指定し、常駐サーバーを先に起動した。
     `.mcp.json` の `url` の `${MINDSTELLA_PORT:-8784}` は Claude Code の環境変数で展開される。
     stream-json の `init` に `plugin:mindstella:mindstella` が `connected` で載る。
     ツールは `mcp__plugin_mindstella_mindstella__{ツール}` の名前になった。
     PreToolUse の `updatedInput` で `session` を入れた `status` の呼び出しは、相対パスの `talk` を会話の作業フォルダから読み込んだ（`session` が無ければ引数の誤りになる）。
-    `--plugin-dir` は `claude mcp list` に有効にならないため、一時の `CLAUDE_CONFIG_DIR` で作業ツリーをマーケットプレイスとして登録・インストールした。
+    `--plugin-dir` は `claude mcp list` に反映されないため、一時の `CLAUDE_CONFIG_DIR` で作業ツリーをマーケットプレイスとして登録・インストールした。
     `claude mcp list` に、次の行が出ることを確認した。
     `plugin:mindstella:mindstella: http://127.0.0.1:{ポート}/mcp (HTTP) - ✔ Connected`
     `MINDSTELLA_PORT` を削除すると 8784 の URL になる。
@@ -343,7 +343,7 @@ verification:
     行頭の件数は残った（45 桁は `Reconnected 0 of 1 MCP server (1 still n…`）。
     Bash のツールの `PATH` に、インストールした mindstella の `bin/` があることも確認した。
     2026-12-27 に 2.1.358 で、claude-balancer で借りたアカウントの Claude Code を専用のソケットの tmux で動かし、入力欄・応答中・割り込みの表示を確認した。
-    出典: [PR #1086](https://github.com/shuhei1101/mindstella/issues/1086)
+    出典: [PR #1086](https://github.com/shuhei1101/mindstella/pull/1086)
     改行を含む貼り付けは `[Pasted text #{番号} +{改行の数} lines]` の 1 行に省略される。
     応答中は `✻ {語}… (4s · …)` の行と、入力欄の下の `esc to interrupt` が出るが、後者は入力欄に文字がある間は出ない。
     出力が始まる前に Esc で止めると、送信した文が入力欄に戻り、その後に貼った文字列がつながる。Interrupt のフックは、応答の途中の Esc と許可の確認の Esc の両方で、`source: user` で届いた。
@@ -357,14 +357,14 @@ verification:
     タスクがある場合の応答中の行は、単語の代わりに進行中のタスクの名前になる（`✽ {タスクの名前}… (2s · …)`）。端末の負荷が高い状態で、フックが届くまでの時間は測っていない。
     2026-12-28 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code を専用のソケットの tmux で動かす。
     その Bash のツールから `claude -p` を起動して、フックの出来事・`session_id`・フックから親をたどって最初に見つかる名前が `claude` のプロセスの PID を記録した。
-    出典: [PR #1098](https://github.com/shuhei1101/mindstella/issues/1098)
+    出典: [PR #1098](https://github.com/shuhei1101/mindstella/pull/1098)
     `claude -p` では SessionStart（`startup`）・UserPromptSubmit・Stop・SessionEnd（`other`）が届き、環境変数を引き継いでいた。
     PID は全て `claude -p` 自身のもので、起動元と異なった。`setsid nohup` で起動して親のシェルが終わった場合は、親をたどっても起動元の `claude` に届かなかった。
     存在しないモデルの指定と認証の失敗では、StopFailure も Stop も届かずに SessionEnd が届いた。応答の途中の SIGINT では、Interrupt も Stop も届かずに SessionEnd が届いた。
     利用上限による StopFailure は発生させられず、未確認。起動元の `/compact`・`/clear`・`/exit` では、フックの PID と起動時刻が変わらなかった。
     `/compact` では `session_id` も変わらず、`/clear` では変わった。親をたどる時間は 26〜86 ミリ秒だった（31 回）。
     測定用のフックは `--settings` で登録し、`--setting-sources project` でほかの設定を読み込ませなかった。
-    2026-12-30 に 2.1.358 で、危険な `rm` の確認画面を表示させた（[PR #1119](https://github.com/shuhei1101/mindstella/issues/1119)）。
+    2026-12-30 に 2.1.358 で、危険な `rm` の確認画面を表示させた（[PR #1119](https://github.com/shuhei1101/mindstella/pull/1119)）。
     claude-balancer で借りたアカウントの対話の Claude Code を、専用のソケットの tmux（187x46・80x24）で、`bypassPermissions` で動かした。
     確認画面は、一時フォルダのファイルを削除する Bash のコマンドで表示させた。
     `cd {絶対パス} || exit 1; mkdir -p check; rm -f check/*` のみでは表示されず、ループと関数の定義が続く場合に表示された。
@@ -378,8 +378,8 @@ verification:
     使用できるツールは `Read`・`Glob`・`Grep` のみになった。`--json-schema` を指定した場合は `StructuredOutput` も使用できる。
     `--safe-mode` のみでは、フックは実行されないが、端末のプラグインが初期化の出力に残った。
     利用者が矢印のキーを入力すると、秒読みの文の全体が消え、ほかの表示は変わらない。
-    出典: [PR #1118](https://github.com/shuhei1101/mindstella/issues/1118)
-    2026-12-30 に同じ方法で、`rm` 以外の確認画面を表示させた（[PR #1120](https://github.com/shuhei1101/mindstella/issues/1120)）。
+    出典: [PR #1118](https://github.com/shuhei1101/mindstella/pull/1118)
+    2026-12-30 に同じ方法で、`rm` 以外の確認画面を表示させた（[PR #1120](https://github.com/shuhei1101/mindstella/pull/1120)）。
     `--permission-mode manual` では、次の画面が出た。
     - コマンドの実行: `Bash command`・`Do you want to proceed?`
     - ファイルの作成: `Create file`・`Do you want to create {ファイル名}?`
@@ -403,7 +403,7 @@ verification:
     確認は、存在しないパスで各 1 回。
     組織が `ask` に設定したコネクターのツールの画面は確認していない。
     2026-12-31 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code を専用のソケットの tmux で動かした。
-    出典: [PR #1128](https://github.com/shuhei1101/mindstella/issues/1128)
+    出典: [PR #1128](https://github.com/shuhei1101/mindstella/pull/1128)
     1 行の文を貼って Enter で確定し、出力が始まる前に Esc で止める操作を、7 回確認した。
     7 回とも、文の全体が省略されずに入力欄に戻った。文字の装飾は 3 回で確認し、無かった。
     戻った文に Enter のみを送信すると、文が別の `promptId` の user の行として記録され、応答が始まった（1 回）。

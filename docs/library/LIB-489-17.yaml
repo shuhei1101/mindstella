@@ -13,7 +13,7 @@ catalogs:
     entries:
       - name: page
         kind: fixture
-        purpose: pytest-playwright が指定するページ（テストごとに新規の文脈）
+        purpose: pytest-playwright が指定するページ（テストごとに新しい文脈）
       - name: Page.add_script_tag
         kind: 関数
         purpose: プレビューの classic script をページに読み込む
@@ -72,7 +72,7 @@ selection:
     参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4169565472)
   decision: |-
     pytest-playwright にする。
-    既存のテストは全て pytest で、`preview.html` を書き出す fixture をそのまま使用でき、単体・結合・E2E と部品のストーリーを 1 つのエンドポイントから本物のブラウザで確認できる
+    既存のテストは全て pytest で、`preview.html` を書き出す fixture をそのまま使用でき、単体・結合・E2E と部品のストーリーを 1 つの実行方法（pytest）により、本物のブラウザで確認できる
 install: |-
   ```bash
   pip install -r requirements-dev.txt

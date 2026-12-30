@@ -34,7 +34,7 @@ verification:
   date: '2026-11-04'
   detail: |-
     PoC 検証で、違反を含む commit が pre-commit で止まり、修正すると通ることを確認した
-    出典: [mindstella#430](https://github.com/shuhei1101/mindstella/issues/430)
+    出典: [mindstella#430](https://github.com/shuhei1101/mindstella/pull/430)
 license: MIT（開発用のみで配る物に入らない）
 official_url: https://lefthook.dev/
 docs_url: https://lefthook.dev/configuration/

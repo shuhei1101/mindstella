@@ -42,7 +42,7 @@ verification:
   state: 済
   date: '2026-12-27'
   detail: |-
-    /spa/?tab=unknown が /spa/ に再送信され概要が開くこと、Vitest で createAppRouter の basepath と context を確認した。
+    /spa/?tab=unknown が /spa/ にリダイレクトされて概要が開くこと、Vitest で createAppRouter の basepath と context を確認した。
     2026-11-21 に 1.170.46 で、次のことを確認した。
     - `scrollRestoration: true` を指定したルーターの `options.scrollRestoration` が真
     - jsdom では移動のたびに `window.scrollTo` を呼ぶ
