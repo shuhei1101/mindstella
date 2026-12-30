@@ -4,7 +4,7 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -40,7 +40,7 @@ scenarios:
   - name: 正常シナリオ（該当なし）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -65,12 +65,12 @@ scenarios:
     expected:
       - 結果の場所に「該当する項目はありません。別の条件を試してください。」が出る
       - Esc で検索が閉じ、開く前の画面のままで URL の search params も変わらない
-      - 該当なしの間、結果の場所が空の一覧としてでなく、該当なしの文として読み上げで伝わる
+      - 該当なしの間、結果の場所が空の一覧としてでなく、該当なしの文としてスクリーンリーダーに伝わる
     test: test_normal_when_no_match
   - name: 正常シナリオ（完全に一致する項目がある）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -98,17 +98,17 @@ scenarios:
     expected:
       - 入力欄にフォーカスがあっても、Ctrl+K で全体の検索が開く
       - 結果の先頭が、タイトルが完全に一致する G-1 である
-      - 結果の並びで、タイトルが言葉を含む D-1 が、本文にだけ言葉を含む A-1 より前にある
+      - 結果の並びで、タイトルが言葉を含む D-1 が、本文にのみ言葉を含む A-1 より前にある
       - Enter を押した後、検索が閉じ、用語集のタブと G-1 の詳細パネルが開く
     test: test_normal_when_exact_match
-  - name: 正常シナリオ（タイトルに当たる項目が後の種類にある）
+  - name: 正常シナリオ（タイトルが一致する項目が後の種類にある）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 本文にだけ「保存先」を含む検討事項 D-1、タイトルに「保存先」を含む資料 A-2
+        description: 本文にのみ「保存先」を含む検討事項 D-1、タイトルに「保存先」を含む資料 A-2
         notes: 種類の順では検討事項が資料より前に来る組み合わせ
       - name: 配信
         description: 記録を配っているサーバー
@@ -131,13 +131,13 @@ scenarios:
       <!-- /map -->
     expected:
       - 結果に A-2 と D-1 がある
-      - 結果の並びで、タイトルに言葉を含む A-2 が、本文にだけ言葉を含む D-1 より前にある
+      - 結果の並びで、タイトルに言葉を含む A-2 が、本文にのみ言葉を含む D-1 より前にある
       - Enter を押した後、検索が閉じ、資料のタブと A-2 の詳細パネルが開く
     test: test_normal_when_title_match_in_later_kind
-  - name: 正常シナリオ（HTML の本文で当てる）
+  - name: 正常シナリオ（HTML の本文で一致する）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -152,7 +152,7 @@ scenarios:
       - name: 記録の補足 4
         description: '`data-step` は描いた文には出さない'
       - name: 記録の補足 5
-        description: A-2 のコードブロックの外の Markdown には「画面の流れ」も「data-step」も書かない
+        description: A-2 のコードブロックの外側の Markdown には「画面の流れ」も「data-step」も記載しない
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -172,12 +172,12 @@ scenarios:
       <!-- /map -->
     expected:
       - 「画面の流れ」の結果に A-1 と A-2 があり、T-1 は無い
-      - 「data-step」の結果が 0 件で、該当なしが出る（HTML の本文と、Markdown の中の `html` のコードブロックのタグ・属性には当てない）
+      - 「data-step」の結果が 0 件で、該当なしが出る（HTML の本文と、Markdown の中の `html` のコードブロックのタグ・属性には適用しない）
     test: test_normal_when_html_body_matched
   - name: 正常シナリオ（絞り込みの値と一致する）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -207,14 +207,14 @@ scenarios:
     expected:
       - 結果の先頭に、資料の画面の絞り込みの値のうち名前が「下書き」で始まる「状態 = 下書き」「タグ = 下書きの整理」の候補が、項目の結果と見分けの付く見た目で並ぶ
       - 候補の後ろに、項目の結果の A-1・A-2 が今までどおりの並びで並ぶ
-      - 「状態 = 下書き」の候補を押すと、検索が閉じ、資料の表が A-1 だけになり、表の上に状態 = 下書きのチップがあり、URL の search params に状態 = 下書きの条件がある
+      - 「状態 = 下書き」の候補を押すと、検索が閉じ、資料の表が A-1 のみになり、表の上に状態 = 下書きのチップがあり、URL の search params に状態 = 下書きの条件がある
       - 絞り込みのドロワーを持たない概要で検索すると、絞り込みの候補が出ない
       - 候補も項目の結果と同じく、上下のキーで選んで Enter で押せる
     test: test_normal_when_filter_value_matched
   - name: 正常シナリオ（本文の選んだ文字列で検索する）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -244,7 +244,7 @@ scenarios:
   - name: 正常シナリオ（複数行を選んで検索する）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -273,7 +273,7 @@ scenarios:
   - name: 正常シナリオ（日本語を変換して入力する）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -343,7 +343,7 @@ scenarios:
   - name: 正常シナリオ（一覧の高さに収まらない結果を矢印で選択する）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -382,7 +382,7 @@ scenarios:
   - name: 正常シナリオ（再読み込みと戻る操作で検索に戻る）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -418,7 +418,7 @@ scenarios:
   - name: 正常シナリオ（今の画面と同じ種類の項目を開いて戻る）
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -454,7 +454,7 @@ scenarios:
       - 「前の項目へ戻る」を押すと T-1 の詳細パネルが開き、全体の検索は開かず、URL の search params に `search`・`q` が無い
       - 「次の項目へ進む」を押すと、T-2 の詳細パネルが開く
     test: test_normal_when_same_kind_item_opened
-lead: 利用者が、トップバーの全体の検索で全ての種類の項目を ID・タイトル・本文で探し、結果からその項目のタブと詳細を開き、検索の文字と一致した絞り込みの値の候補から、その画面の絞り込みをオンにする単一ユースケース。
+lead: 利用者が、全体の検索で全ての種類の項目を ID・タイトル・本文で検索し、結果から項目か絞り込みを開く単一ユースケースで、検索の対象と結果の扱いを確認する際に参照する。
 primary_actor: 利用者
 trigger: 利用者が検索のボタンを押すか、`Ctrl+K`（macOS は `Cmd+K`）を押すか、本文の文字列を選んで出る検索のボタンを押す
 preconditions:
@@ -462,4 +462,23 @@ preconditions:
 test_file: tests/e2e/単一ユースケース/test_item_search_view.py
 visibility: internal
 notes:
-  一致の判定: 検索の文字と絞り込みの値の名前を、項目の検索と同じく NFKC と大文字小文字をそろえて比べ、値の名前が検索の文字で始まるものを候補にする。候補は開いている画面のドロワーの条件の値だけから作る
+  絞り込みの候補の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 項目 | 内容 |
+    | --- | --- |
+    | 比較の方法 | 検索の文字と絞り込みの値の名前を、NFKC と大文字・小文字を統一して比較する |
+    | 候補にする値 | 名前が検索の文字で始まる値 |
+    | 候補の範囲 | 開いている画面のドロワーの条件の値のみ |
+
+    <!-- /table -->
+tags:
+  - name: topic:項目
+    main: true
+  - name: topic:id
+  - name: topic:タイトル
+  - name: topic:本文
+  - name: topic:絞り込み
+  - name: topic:モーダル
+  - name: action:検索
+  - name: action:移動
