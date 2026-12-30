@@ -841,8 +841,10 @@ flows:
       - name: 状態
         description: 正常系（MindStella のセッションへ入力する・クローズ待ち）の 1 回目と同じ
       - name: 起動メッセージの状況
-        description: '`first-message.json` の場合: `pending` / `interrupted` / ファイルが無い'
-        notes: '`parametrize` で 3 つを分ける'
+        description: '`first-message.json` の場合: `pending` / `interrupted` / ファイルが無い / `delivered`'
+        notes: '`parametrize` で 4 つを分ける'
+      - name: 起動メッセージの状況の補足
+        description: '`delivered` の場合のみ、`session.json` の `responding` が真で、画面に応答中の表示が無い'
     flow: |
       <!-- map -->
 
@@ -1184,6 +1186,7 @@ constraints:
 
       画面の判定の後、入力を始める前に、『起動メッセージの状況』の、新規の送信が届いた場合の状態の遷移を適用する。
       起動メッセージが入力欄に無い場合と、入力欄を参照できない場合も適用する。
+      起動メッセージが残っている場合は、応答の途中の記録があっても、画面に応答中の表示が無ければ、応答の途中でないと判定する。
 
       残っていれば、`status` によらず、貼らずに `Enter` のみを送信する。
       到達は、会話の記録ではなく、`status` が `delivered` になったこと（UserPromptSubmit の受信）で確認する。
