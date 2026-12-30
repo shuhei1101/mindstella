@@ -1,0 +1,38 @@
+==> 置き換えた箇所
+/home/shuhei2441/repo/knowledge/.claude/worktrees/develop -> /tmp/tmp.1PD4o8v4qy/clones/develop（ローカルの複製）
+origin（GitHub の knowledge） -> /tmp/tmp.1PD4o8v4qy/origin.git（ローカルの bare リポジトリ）
+==> 疎通確認
+knowledge の worktree: ok
+knowledge の origin: ok
+プッシュの権限: ok
+終了コード: 0
+==> 実行
+前提確認: ok
+切り替えた索引の照合: ok（564 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 確認
+案内される文書: ok（564 件の操作）
+origin の索引: ok（564 件の操作）
+終了コード: 0
+==> 実行
+前提確認: ok
+切り替えた索引の照合: ok（564 件の操作）
+検証: ok
+ルール索引の書き換え: skipped
+端末の worktree への取り込み: skipped
+終了コード: 0
+==> 切り戻し
+前提確認: ok
+検証: ok
+ルール索引の書き戻し: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 切り戻しの後の比較
+端末の索引: ok
+origin の索引: ok
+==> 実行後の片付け
+/tmp/tmp.1PD4o8v4qy: 削除済み
+本物の knowledge の worktree: 変更なし
