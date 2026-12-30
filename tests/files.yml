@@ -376,6 +376,15 @@ files:
   - tool:claude-code
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/server/permission_dialog_helpers.py
+  name: 確認画面への対応の結合テストの補助
+  description: 許可の確認画面への対応の結合テストの補助（確認画面の見本と、救助エージェントとして起動された偽の Claude Code の Mock）。確認画面や判断の結果の準備を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:claude-code
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:確認画面
 - path: integration/server/response_helpers.py
   name: 応答の記録の結合テストの補助
   description: 応答の記録（response.json）と、待っている作業の値を作る・読み書きする補助。応答の終わりや、待っている作業を使用する結合テストの準備を変更する際に参照する。
@@ -588,6 +597,18 @@ files:
   - topic:通知
   related:
   - to: IF-1086-1
+    type: see_also
+- path: integration/server/test_permission_dialog.py
+  name: 許可の確認画面への対応の結合テスト
+  description: 許可の確認画面への対応（救助エージェントの判断による自動の許可と、確認を求める通知）の結合テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  - topic:確認画面
+  - topic:セッション
+  - topic:通知
+  related:
+  - to: IF-1118-1
     type: see_also
 - path: integration/server/test_inject_session.py
   name: PreToolUse のフックの inject_session.pyの結合テスト
@@ -2933,6 +2954,13 @@ files:
   - tool:project-index
   - topic:ヘルパー
   - topic:結合テスト
+- path: dialog_samples.py
+  name: 確認画面と会話の記録の行の見本
+  description: 許可の確認画面への対応の単体テストと結合テストが使用する、画面の行と会話の記録の行の見本。画面の構造や記録の行を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:確認画面
 - path: session_fixtures.py
   name: 'MindStella の API の結合テストの共通の '
   description: MindStella の API の結合テストの共通の fixture（project-index の Mock・偽の claude と claude-balancer・専用の tmux・常駐サーバー）。MindStella の API の結合テストの共通の を変更するときに読む。

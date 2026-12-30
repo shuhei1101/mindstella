@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import threading
 import time
@@ -54,6 +55,8 @@ class FakeWebhook:
 
     status: int = 200
     delay_sec: float = 0.0
+    # 応答を返却してよいことの合図（hold を呼ぶまでは、すぐに返却する）
+    released: threading.Event | None = None
     requests: list[dict[str, object]] = field(default_factory=list)
     server: ThreadingHTTPServer | None = None
 
@@ -72,6 +75,7 @@ class FakeWebhook:
 
             def do_POST(self) -> None:
                 """本文とクエリとヘッダーを記録し、決めたステータスを返却する。"""
+                released = fake.released
                 length = int(self.headers.get("Content-Length") or 0)
                 parsed = urllib.parse.urlsplit(self.path)
                 fake.requests.append(
@@ -82,12 +86,16 @@ class FakeWebhook:
                     }
                 )
                 time.sleep(fake.delay_sec)
+                if released is not None:
+                    released.wait()
                 data = b"{}"
-                self.send_response(fake.status)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
+                # 応答を待たずに終わった送信元には、返却できない
+                with contextlib.suppress(ConnectionError):
+                    self.send_response(fake.status)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
 
             @override
             def log_message(self, format: str, *args: object) -> None:
@@ -97,8 +105,19 @@ class FakeWebhook:
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
+    def hold(self) -> None:
+        """以後に受ける要求へ、release を呼ぶまで応答を返却しない。"""
+        self.released = threading.Event()
+
+    def release(self) -> None:
+        """待たせている要求に応答を返却し、以後の要求にはすぐに返却する。"""
+        if self.released is not None:
+            self.released.set()
+            self.released = None
+
     def close(self) -> None:
         """待ち受けを閉じる。"""
+        self.release()
         assert self.server is not None
         self.server.shutdown()
         self.server.server_close()
