@@ -119,6 +119,28 @@ flows:
       - 終了コードが 1 で、標準エラーに `unread.lock.timeout_sec` と範囲の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_setting_out_of_range
+  - name: 異常系（既定値のファイルを読み込めない・InvalidDefaultsError）
+    summary: 既定値のファイルに誤りがある場合は、未読へ戻さずに理由を示す
+    setup:
+      - name: Mock
+        description: 正常系と同じ入力の JSON を渡し、プラグインのフォルダのコピーの `reset_unread.py` を起動する
+      - name: 既定値のファイル
+        description: コピーの `config/defaults.yaml` を、YAML として読み込めない中身にする
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as reset_unread.py
+
+        CC->>IF: SessionStart の入力（cwd）
+        IF->>IF: 既定値のファイルを読み込めない
+        IF-->>CC: 終了コード 1、標準エラーに理由
+      ```
+    expected:
+      - 終了コードが 1 で、標準エラーに `defaults.yaml` の行がある
+      - '`threads.yaml` の中身が呼ぶ前と同じ'
 lead: Claude Code が会話を始めるたびに、作業フォルダのワークスペースのスレッドの書き込みを全て AI の未読に戻す。取り込み済みは戻さない。
 idempotent: true
 side_effects: 見つけたワークスペースごとに `threads.yaml` の書き込みの `read` を `false` にする（既に全て未読なら書かない）。一時ファイルから `os.replace` で置き換える
@@ -143,6 +165,10 @@ exceptions:
     condition: |-
       ホームの設定が YAML として読み込めない、または `unread.lock.timeout_sec` が範囲外か数値でない。
       終了コード 1。標準エラーに理由を書き、未読へ戻さない。会話は始まる
+  - name: InvalidDefaultsError
+    condition: |-
+      既定値のファイル（`config/defaults.yaml`）が、YAML として読み込めない、キーが無い、または値の型が違う。
+      終了コード 1。標準エラーにファイルのパスと理由を書き、未読へ戻さない。会話は始まる
 constraints:
   - item: 契機
     constraint: |-

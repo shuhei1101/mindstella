@@ -230,6 +230,27 @@ flows:
       - 終了コードが 1
       - 標準エラーに `MINDSTELLA_PORT` と `abc` がある
     test: test_error_when_port_invalid
+  - name: 異常系（既定値のファイルを読み込めない・InvalidDefaultsError）
+    summary: 既定値のファイルに誤りがある場合は、待ち受けずに理由を示して終わる
+    setup:
+      - name: Mock
+        description: なし。プラグインのフォルダのコピーの `server.py` を、空きポートで起動する
+      - name: 既定値のファイル
+        description: コピーの `config/defaults.yaml` から `tmux.command.timeout_sec` を削除する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CL as クライアント
+        participant IF as 常駐サーバー（mindstella）
+
+        CL->>IF: 起動
+        IF->>IF: 既定値のファイルを読み込めない
+        IF-->>CL: 標準エラーに理由、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準エラーに `defaults.yaml` と `tmux.command.timeout_sec` がある
+      - 指定したポートで待ち受けていない
   - name: 正常系（起動の指定の引数）
     summary: '起動の指定の引数を、`restart_session`・`create_workspace`・`update_workspace` で受ける'
     setup:
@@ -353,6 +374,10 @@ exceptions:
     condition: |-
       `MINDSTELLA_PORT` が 1〜65535 の整数でない。
       標準エラーに値を出し、終了コード 1 で終わる
+  - name: InvalidDefaultsError
+    condition: |-
+      既定値のファイル（`config/defaults.yaml`）が、YAML として読み込めない、キーが無い、または値の型が違う。
+      ログ（標準エラー）にファイルのパスと理由を 1 行記録し、待ち受けを始めずに終了コード 1 で終わる
   - name: なし（正常終了）
     condition: |-
       SIGTERM・SIGINT を受けたか、『常駐サーバーの停止』が呼ばれた。

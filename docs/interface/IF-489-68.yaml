@@ -20,7 +20,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant IF as plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・skills/mindmap/・agent-flows/・LICENSE
+        participant IF as plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・skills/mindmap/・config/・agent-flows/・LICENSE
 
         C-->>IF: マニフェストとフォルダを取り込む
         C->>C: プラグイン mindstella を有効にする
@@ -32,6 +32,7 @@ flows:
         - `skills/setup/`・`skills/session/`・`skills/upgrade/` が無い
         - `skills/mindmap/` が `schemas/`・`scripts/` を持ち、`references/`・`playbooks/` を持たない
         - `agent-flows/` に、`mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件のエージェントフローがある
+      - 取り込まれたプラグインのフォルダに `config/defaults.yaml` がある
       - 取り込まれたプラグインのフォルダに、実行の権限を持つ `bin/mindstella` がある
       - 取り込まれたプラグインのフォルダの直下に `LICENSE` があり、本文がリポジトリの直下の `LICENSE` と一致する
       - 取り込まれたプラグインのフォルダに `dev/`・`docs/`・`tests/`・`.storybook/`・`package.json` が無く、`plugin.json` が `mcpServers` を持たない

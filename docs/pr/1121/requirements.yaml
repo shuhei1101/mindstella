@@ -66,7 +66,9 @@ docs:
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: default と廃止された項目・モジュール構成への参照を削除し、settings[].file を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T13:55:48.034833+00:00'
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 廃止された項目・長文・文字数の超過と、モジュール構成への参照を修正する

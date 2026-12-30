@@ -649,6 +649,20 @@ settings:
     reload: restart
     visibility: developer
     reason: 結合テストが短くするために使用する
+  - key: MINDSTELLA_EXTERNAL_WATCH_INTERVAL
+    title: 外部の資料を見回る間隔の秒数
+    file: plugins/mindstella/config/defaults.yaml
+    type: str
+    required: false
+    description: 『外部の資料の見回り』の間隔の秒数を上書きする
+    env_var: MINDSTELLA_EXTERNAL_WATCH_INTERVAL
+    refs:
+      - to: IF-813-3
+        type: references
+        when: 『外部の資料の見回り』の入出力とフローを確認する場合
+    reload: restart
+    visibility: developer
+    reason: 結合テストが短くするために使用する
   - key: MINDSTELLA_INPUT_STALL_TIMEOUT
     title: 動いていないと判定するまでの秒数
     file: 環境変数
@@ -1459,7 +1473,12 @@ files:
       キーの階層は、ホームの設定と同じ。環境変数の既定値は、環境変数の名前を最上位のキーにする。
       プラグインとして配布するため、リポジトリの直下の `config/` ではなく、プラグインの中に配置する。
       常駐サーバーと、仮想環境で動作するスクリプトが起動時に読み込み、ホームの設定、環境変数の順に重ねる。
-      YAML として読み込めない場合、キーが無い場合、値の型が違う場合は、InvalidDefaultsError で起動を終える。
+      YAML として読み込めない場合、キーが無い場合、値の型が違う場合は、InvalidDefaultsError にする。
+
+      - 常駐サーバー: 待ち受けを始めずに終了コード 1 で終わる（『MCP サーバーの起動』）
+      - `reset_unread.py`: 未読へ戻さずに終了コード 1 で終わる。会話は始まる（『未読へ戻す』）
+      - `launch.py`: 終了コード 1 で終わる（『起動のコマンド』）
+
 
       次のものは YAML を読み込めないため、同じ値を持ち、単体テストで一致を確認する。
       - システムの `python3` で動作するフック・スクリプト: `ports.py` の `MINDSTELLA_DEFAULT_PORT`・`wait_limits.py` の `ENV_WAITS`
@@ -1491,7 +1510,10 @@ files:
   - file: 環境変数
     manages: |-
       プロセスの起動時に引き渡す値。ファイルを持たない。
-      固定の既定値を持つ環境変数は、`file` に既定値のファイルを指定し、`env_var` に名前を記載する
+      固定の既定値を持つ環境変数は、`file` に既定値のファイルを指定し、`env_var` に名前を記載する。
+      次の環境変数は、固定の既定値を持つが、既定値のファイルの対象にしない。
+      - `MINDSTELLA_VENV`: 既定値のファイルを読み込む仮想環境の場所を決める値のため、ファイルから取得できない
+      - `XDG_STATE_HOME`: 既定値は XDG Base Directory Specification が定める
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     manages: project-index のグローバルの設定。`GET /settings/sources` の `settingsPath` の値。このサブシステムは `mindstella.allowed_dirs` のみを参照する
 visibility: internal
