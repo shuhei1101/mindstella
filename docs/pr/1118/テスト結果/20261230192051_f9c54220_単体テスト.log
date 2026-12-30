@@ -1,0 +1,574 @@
+$ git archive f9c54220 で展開したフォルダで pytest tests/unit/scripts/test_{dialog_screen,tool_calls,ask_rules,dialog_guard,dialog_records,dialog_judge,dialog_run,dialog_rescue,input_watch,notify,state}.py tests/unit/test_module_names.py -v -n 4 --tb=line
+（Red の確認。fail は全て、実装が無いことによる。pass した test_state.py の既存のテストは、変更していない振る舞いのもの）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/venv-1118/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/red1118
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [105 items]
+
+scheduling tests via LoadScheduling
+
+tests/unit/scripts/test_input_watch.py::test_watch_once_when_one_fails 
+tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[stalled] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[no-session] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_interrupted[same] 
+[gw3] [  0%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[no-session] 
+[gw2] [  1%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_interrupted[same] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[ended] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_interrupted[added] 
+[gw3] [  2%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[ended] 
+[gw0] [  3%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[stalled] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[migrating] 
+[gw3] [  4%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[migrating] 
+[gw2] [  5%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_interrupted[added] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[task] 
+[gw2] [  6%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[task] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_stalled[before] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[responding] 
+[gw0] [  7%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[responding] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[interrupted] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[cron] 
+[gw1] [  8%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_once_when_one_fails 
+tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[restarting] 
+[gw1] [  9%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[restarting] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[close_pending] 
+[gw1] [ 10%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[close_pending] 
+[gw3] [ 11%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_stalled[before] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_stalled[after] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[migrating] 
+[gw0] [ 12%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[interrupted] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[stop-failure] 
+[gw1] [ 13%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[migrating] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[no_sends] 
+[gw1] [ 14%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[no_sends] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[no-send] 
+[gw3] [ 15%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_stalled[after] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_responding 
+[gw2] [ 16%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[cron] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[interrupt] 
+[gw2] [ 17%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[interrupt] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[reply_missing] 
+[gw3] [ 18%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_responding 
+[gw2] [ 19%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[reply_missing] 
+[gw0] [ 20%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[stop-failure] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[failure] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_new_send_while_waiting 
+[gw2] [ 20%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_new_send_while_waiting 
+tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[waiting] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[restarting] 
+[gw1] [ 21%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[no-send] 
+[gw0] [ 22%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[restarting] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[closing] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_submitted_while_reading 
+[gw1] [ 23%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_submitted_while_reading 
+tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[dialog] 
+[gw3] [ 24%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[failure] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[no_record] 
+[gw3] [ 25%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[no_record] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_dialog[waiting] 
+[gw0] [ 26%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[closing] 
+[gw2] [ 27%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[waiting] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[failed] 
+[gw3] [ 28%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_dialog[waiting] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_input_failed[unconfirmed] 
+[gw0] [ 29%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_input_failed[unconfirmed] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_screen_unreadable[idle] 
+[gw1] [ 30%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[dialog] 
+[gw0] [ 31%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_screen_unreadable[idle] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_screen_unreadable[responding] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_dialog[failure] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[responding_dialog] 
+[gw1] [ 32%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[responding_dialog] 
+[gw2] [ 33%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[failed] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[interrupted] 
+[gw2] [ 34%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[interrupted] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[responding] 
+[gw3] [ 35%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_dialog[failure] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[draft] 
+[gw0] [ 36%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_screen_unreadable[responding] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_ended 
+tests/unit/scripts/test_input_watch.py::test_watch_when_event_received[just_after] 
+[gw0] [ 37%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_ended 
+[gw2] [ 38%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[responding] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_unreadable 
+[gw2] [ 39%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_unreadable 
+tests/unit/scripts/test_input_watch.py::test_clear[only_time] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_draft_replaced 
+[gw1] [ 40%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[draft] 
+[gw3] [ 40%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_event_received[just_after] 
+[gw2] [ 41%] ERROR tests/unit/scripts/test_input_watch.py::test_clear[only_time] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_input_failed[failed] 
+[gw0] [ 42%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_draft_replaced 
+tests/unit/scripts/test_state.py::test_ids_exist[missing] 
+[gw0] [ 43%] PASSED tests/unit/scripts/test_state.py::test_ids_exist[missing] 
+tests/unit/scripts/test_input_watch.py::test_watch_when_event_received[stalled] 
+tests/unit/scripts/test_state.py::test_ids_exist[empty] 
+tests/unit/scripts/test_input_watch.py::test_clear[none] 
+[gw0] [ 44%] PASSED tests/unit/scripts/test_state.py::test_ids_exist[empty] 
+tests/unit/scripts/test_state.py::test_ids_exist[unreadable] 
+[gw2] [ 45%] ERROR tests/unit/scripts/test_input_watch.py::test_clear[none] 
+[gw0] [ 46%] PASSED tests/unit/scripts/test_state.py::test_ids_exist[unreadable] 
+tests/unit/scripts/test_input_watch.py::test_start_input_watch 
+tests/unit/scripts/test_state.py::test_create_ids_if_missing[missing] 
+[gw0] [ 47%] PASSED tests/unit/scripts/test_state.py::test_create_ids_if_missing[missing] 
+tests/unit/scripts/test_state.py::test_create_ids_if_missing[exists] 
+[gw2] [ 48%] ERROR tests/unit/scripts/test_input_watch.py::test_start_input_watch 
+[gw3] [ 49%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_event_received[stalled] 
+tests/unit/scripts/test_state.py::test_state_root[home] 
+[gw1] [ 50%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_input_failed[failed] 
+[gw0] [ 51%] PASSED tests/unit/scripts/test_state.py::test_create_ids_if_missing[exists] 
+tests/unit/scripts/test_state.py::test_add_id 
+[gw0] [ 52%] PASSED tests/unit/scripts/test_state.py::test_add_id 
+tests/unit/scripts/test_state.py::test_add_id_concurrent 
+tests/unit/scripts/test_state.py::test_state_root[xdg] 
+[gw2] [ 53%] PASSED tests/unit/scripts/test_state.py::test_state_root[xdg] 
+tests/unit/scripts/test_state.py::test_is_responding[responding] 
+[gw2] [ 54%] PASSED tests/unit/scripts/test_state.py::test_is_responding[responding] 
+tests/unit/scripts/test_state.py::test_is_responding[not-responding] 
+[gw3] [ 55%] PASSED tests/unit/scripts/test_state.py::test_state_root[home] 
+tests/unit/scripts/test_state.py::test_read_ids 
+tests/unit/scripts/test_input_watch.py::test_watch_when_skipped 
+[gw2] [ 56%] PASSED tests/unit/scripts/test_state.py::test_is_responding[not-responding] 
+[gw1] [ 57%] ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_skipped 
+[gw3] [ 58%] PASSED tests/unit/scripts/test_state.py::test_read_ids 
+tests/unit/scripts/test_state.py::test_read_ids_when_unreadable[broken_yaml] 
+tests/unit/scripts/test_input_watch.py::test_report_when_notified[kept] 
+[gw1] [ 59%] ERROR tests/unit/scripts/test_input_watch.py::test_report_when_notified[kept] 
+tests/unit/scripts/test_state.py::test_is_responding[other-session] 
+[gw2] [ 60%] PASSED tests/unit/scripts/test_state.py::test_is_responding[other-session] 
+tests/unit/scripts/test_state.py::test_is_responding[no-session] 
+[gw2] [ 60%] PASSED tests/unit/scripts/test_state.py::test_is_responding[no-session] 
+tests/unit/scripts/test_state.py::test_update_session 
+[gw3] [ 61%] PASSED tests/unit/scripts/test_state.py::test_read_ids_when_unreadable[broken_yaml] 
+tests/unit/scripts/test_state.py::test_read_ids_when_unreadable[not_list] 
+[gw2] [ 62%] PASSED tests/unit/scripts/test_state.py::test_update_session 
+tests/unit/scripts/test_input_watch.py::test_report_when_notified[restarted] 
+tests/unit/scripts/test_state.py::test_update_session_deletes_response[stopped] 
+[gw2] [ 63%] PASSED tests/unit/scripts/test_state.py::test_update_session_deletes_response[stopped] 
+tests/unit/scripts/test_state.py::test_update_session_concurrent 
+[gw3] [ 64%] PASSED tests/unit/scripts/test_state.py::test_read_ids_when_unreadable[not_list] 
+tests/unit/scripts/test_state.py::test_update_session_deletes_response[crashed] 
+[gw1] [ 65%] ERROR tests/unit/scripts/test_input_watch.py::test_report_when_notified[restarted] 
+tests/unit/scripts/test_input_watch.py::test_report_when_notified[cleared] 
+[gw1] [ 66%] ERROR tests/unit/scripts/test_input_watch.py::test_report_when_notified[cleared] 
+[gw3] [ 67%] PASSED tests/unit/scripts/test_state.py::test_update_session_deletes_response[crashed] 
+tests/unit/scripts/test_state.py::test_update_session_deletes_response[running] 
+[gw3] [ 68%] PASSED tests/unit/scripts/test_state.py::test_update_session_deletes_response[running] 
+tests/unit/scripts/test_input_watch.py::test_clear[notified] 
+tests/unit/scripts/test_state.py::test_update_session_deletes_response[restarting] 
+[gw3] [ 69%] PASSED tests/unit/scripts/test_state.py::test_update_session_deletes_response[restarting] 
+tests/unit/scripts/test_state.py::test_read_launch[without_system_prompt_files] 
+[gw1] [ 70%] ERROR tests/unit/scripts/test_input_watch.py::test_clear[notified] 
+tests/unit/scripts/test_state.py::test_write_launch 
+[gw1] [ 71%] PASSED tests/unit/scripts/test_state.py::test_write_launch 
+tests/unit/scripts/test_state.py::test_delete_workspace_state 
+[gw1] [ 72%] PASSED tests/unit/scripts/test_state.py::test_delete_workspace_state 
+tests/unit/scripts/test_state.py::test_delete_workspace_state_when_missing 
+[gw1] [ 73%] PASSED tests/unit/scripts/test_state.py::test_delete_workspace_state_when_missing 
+tests/unit/scripts/test_state.py::test_delete_launch 
+[gw1] [ 74%] PASSED tests/unit/scripts/test_state.py::test_delete_launch 
+tests/unit/scripts/test_state.py::test_read_specified_account 
+[gw1] [ 75%] PASSED tests/unit/scripts/test_state.py::test_read_specified_account 
+[gw3] [ 76%] PASSED tests/unit/scripts/test_state.py::test_read_launch[without_system_prompt_files] 
+tests/unit/scripts/test_state.py::test_read_launch[with_system_prompt_files] 
+[gw3] [ 77%] PASSED tests/unit/scripts/test_state.py::test_read_launch[with_system_prompt_files] 
+tests/unit/scripts/test_state.py::test_set_specified_account[session-and-release] 
+tests/unit/scripts/test_state.py::test_set_specified_account[session-and-account] 
+[gw1] [ 78%] PASSED tests/unit/scripts/test_state.py::test_set_specified_account[session-and-account] 
+tests/unit/scripts/test_state.py::test_set_specified_account_concurrent 
+[gw2] [ 79%] PASSED tests/unit/scripts/test_state.py::test_update_session_concurrent 
+tests/unit/scripts/test_state.py::test_read_launch[missing] 
+[gw3] [ 80%] PASSED tests/unit/scripts/test_state.py::test_set_specified_account[session-and-release] 
+tests/unit/scripts/test_state.py::test_set_specified_account[no-session] 
+[gw2] [ 80%] PASSED tests/unit/scripts/test_state.py::test_read_launch[missing] 
+tests/unit/scripts/test_state.py::test_append_reload_log_when_over_limit 
+[gw3] [ 81%] PASSED tests/unit/scripts/test_state.py::test_set_specified_account[no-session] 
+tests/unit/scripts/test_state.py::test_append_reload_log_when_broken_line 
+[gw3] [ 82%] PASSED tests/unit/scripts/test_state.py::test_append_reload_log_when_broken_line 
+tests/unit/scripts/test_state.py::test_append_reload_log_when_unwritable 
+[gw3] [ 83%] PASSED tests/unit/scripts/test_state.py::test_append_reload_log_when_unwritable 
+tests/unit/scripts/test_state.py::test_write_system_prompt 
+[gw2] [ 84%] PASSED tests/unit/scripts/test_state.py::test_append_reload_log_when_over_limit 
+[gw3] [ 85%] PASSED tests/unit/scripts/test_state.py::test_write_system_prompt 
+tests/unit/scripts/test_state.py::test_update_input_watch[created] 
+[gw3] [ 86%] PASSED tests/unit/scripts/test_state.py::test_update_input_watch[created] 
+tests/unit/scripts/test_state.py::test_update_input_watch[removed] 
+[gw3] [ 87%] PASSED tests/unit/scripts/test_state.py::test_update_input_watch[removed] 
+tests/unit/scripts/test_state.py::test_append_reload_log_concurrent 
+[gw2] [ 88%] PASSED tests/unit/scripts/test_state.py::test_append_reload_log_concurrent 
+tests/unit/scripts/test_state.py::test_update_input_watch[kept_missing] 
+[gw3] [ 89%] PASSED tests/unit/scripts/test_state.py::test_update_input_watch[kept_missing] 
+tests/unit/scripts/test_state.py::test_update_permission_dialog[removed] 
+[gw3] [ 90%] FAILED tests/unit/scripts/test_state.py::test_update_permission_dialog[removed] 
+tests/unit/scripts/test_state.py::test_update_permission_dialog[created] 
+tests/unit/scripts/test_state.py::test_write_response[written] 
+[gw2] [ 91%] FAILED tests/unit/scripts/test_state.py::test_update_permission_dialog[created] 
+[gw1] [ 92%] PASSED tests/unit/scripts/test_state.py::test_set_specified_account_concurrent 
+[gw3] [ 93%] PASSED tests/unit/scripts/test_state.py::test_write_response[written] 
+tests/unit/scripts/test_state.py::test_write_response[removed] 
+tests/unit/scripts/test_state.py::test_update_input_watch_when_concurrent 
+tests/unit/scripts/test_state.py::test_append_reload_log 
+[gw1] [ 94%] PASSED tests/unit/scripts/test_state.py::test_append_reload_log 
+[gw3] [ 95%] PASSED tests/unit/scripts/test_state.py::test_write_response[removed] 
+tests/unit/test_module_names.py::test_module_names_when_in_allowlist 
+[gw2] [ 96%] PASSED tests/unit/scripts/test_state.py::test_update_input_watch_when_concurrent 
+tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist 
+[gw0] [ 97%] PASSED tests/unit/scripts/test_state.py::test_add_id_concurrent 
+tests/unit/scripts/test_state.py::test_read_session 
+[gw0] [ 98%] PASSED tests/unit/scripts/test_state.py::test_read_session 
+[gw3] [ 99%] PASSED tests/unit/test_module_names.py::test_module_names_when_in_allowlist 
+[gw2] [100%] FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist 
+
+==================================== ERRORS ====================================
+__________ ERROR collecting tests/unit/scripts/test_dialog_screen.py ___________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_dialog_screen.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_dialog_screen.py:9: in <module>
+    from dialog_helpers import (
+tests/unit/scripts/dialog_helpers.py:10: in <module>
+    from dialog_screen import PermissionDialog, parse_dialog
+E   ModuleNotFoundError: No module named 'dialog_screen'
+____________ ERROR collecting tests/unit/scripts/test_tool_calls.py ____________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_tool_calls.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_tool_calls.py:9: in <module>
+    from dialog_helpers import (
+tests/unit/scripts/dialog_helpers.py:10: in <module>
+    from dialog_screen import PermissionDialog, parse_dialog
+E   ModuleNotFoundError: No module named 'dialog_screen'
+____________ ERROR collecting tests/unit/scripts/test_ask_rules.py _____________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_ask_rules.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_ask_rules.py:12: in <module>
+    import ask_rules
+E   ModuleNotFoundError: No module named 'ask_rules'
+___________ ERROR collecting tests/unit/scripts/test_dialog_guard.py ___________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_dialog_guard.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_dialog_guard.py:10: in <module>
+    from dialog_helpers import (
+tests/unit/scripts/dialog_helpers.py:10: in <module>
+    from dialog_screen import PermissionDialog, parse_dialog
+E   ModuleNotFoundError: No module named 'dialog_screen'
+__________ ERROR collecting tests/unit/scripts/test_dialog_records.py __________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_dialog_records.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_dialog_records.py:10: in <module>
+    import dialog_records
+E   ModuleNotFoundError: No module named 'dialog_records'
+___________ ERROR collecting tests/unit/scripts/test_dialog_judge.py ___________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_dialog_judge.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_dialog_judge.py:16: in <module>
+    import dialog_judge
+E   ModuleNotFoundError: No module named 'dialog_judge'
+____________ ERROR collecting tests/unit/scripts/test_dialog_run.py ____________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_dialog_run.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_dialog_run.py:12: in <module>
+    from dialog_helpers import (
+tests/unit/scripts/dialog_helpers.py:10: in <module>
+    from dialog_screen import PermissionDialog, parse_dialog
+E   ModuleNotFoundError: No module named 'dialog_screen'
+__________ ERROR collecting tests/unit/scripts/test_dialog_rescue.py ___________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_dialog_rescue.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_dialog_rescue.py:10: in <module>
+    from dialog_helpers import COUNTDOWN, bash_rows, dialog_of, screen_of
+tests/unit/scripts/dialog_helpers.py:10: in <module>
+    from dialog_screen import PermissionDialog, parse_dialog
+E   ModuleNotFoundError: No module named 'dialog_screen'
+______________ ERROR collecting tests/unit/scripts/test_notify.py ______________
+ImportError while importing test module '/tmp/red1118/tests/unit/scripts/test_notify.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_notify.py:18: in <module>
+    from notify import DialogNoticeKind, HookFailure, HookKind
+E   ImportError: cannot import name 'DialogNoticeKind' from 'notify' (/tmp/red1118/plugins/mindstella/skills/mindmap/scripts/notify.py)
+_____ ERROR at setup of test_watch_when_dialog_record_remains[no-session] ______
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_____________ ERROR at setup of test_watch_when_interrupted[same] ______________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+________ ERROR at setup of test_watch_when_dialog_record_remains[ended] ________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_permission_dialog[stalled] _________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______ ERROR at setup of test_watch_when_dialog_record_remains[migrating] ______
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_____________ ERROR at setup of test_watch_when_interrupted[added] _____________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______________ ERROR at setup of test_watch_when_delivered[task] _______________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______ ERROR at setup of test_watch_when_permission_dialog[responding] ________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______________ ERROR at setup of test_watch_once_when_one_fails _______________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___________ ERROR at setup of test_watch_when_not_target[restarting] ___________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_not_target[close_pending] __________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______________ ERROR at setup of test_watch_when_stalled[before] _______________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______ ERROR at setup of test_watch_when_permission_dialog[interrupted] _______
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___________ ERROR at setup of test_watch_when_not_target[migrating] ____________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____________ ERROR at setup of test_watch_when_not_target[no_sends] ____________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______________ ERROR at setup of test_watch_when_stalled[after] _______________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______________ ERROR at setup of test_watch_when_delivered[cron] _______________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____________ ERROR at setup of test_watch_when_delivered[interrupt] ____________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________________ ERROR at setup of test_watch_when_responding _________________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+__________ ERROR at setup of test_watch_when_delivered[reply_missing] __________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______ ERROR at setup of test_watch_when_permission_dialog[stop-failure] _______
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___________ ERROR at setup of test_watch_when_new_send_while_waiting ___________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_permission_dialog[no-send] _________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_____ ERROR at setup of test_watch_when_dialog_record_remains[restarting] ______
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+__________ ERROR at setup of test_watch_when_submitted_while_reading ___________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_____________ ERROR at setup of test_watch_when_delivered[failure] _____________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____________ ERROR at setup of test_watch_when_delivered[no_record] ____________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______ ERROR at setup of test_watch_when_dialog_record_remains[closing] _______
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___ ERROR at setup of test_watch_when_failed_again_after_delivered[waiting] ____
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______ ERROR at setup of test_watch_when_delivered_with_dialog[waiting] _______
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_input_failed[unconfirmed] __________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______________ ERROR at setup of test_watch_when_blocked[dialog] _______________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+__________ ERROR at setup of test_watch_when_screen_unreadable[idle] ___________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_blocked[responding_dialog] _________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____ ERROR at setup of test_watch_when_failed_again_after_delivered[failed] ____
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_ ERROR at setup of test_watch_when_failed_again_after_delivered[interrupted] __
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______ ERROR at setup of test_watch_when_delivered_with_dialog[failure] _______
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______ ERROR at setup of test_watch_when_screen_unreadable[responding] ________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___________________ ERROR at setup of test_watch_when_ended ____________________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+__ ERROR at setup of test_watch_when_failed_again_after_delivered[responding] __
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_delivered_with_unreadable __________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______________ ERROR at setup of test_watch_when_blocked[draft] _______________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_________ ERROR at setup of test_watch_when_event_received[just_after] _________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___________________ ERROR at setup of test_clear[only_time] ____________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_______________ ERROR at setup of test_watch_when_draft_replaced _______________
+[gw0] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______________________ ERROR at setup of test_clear[none] ______________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+___________________ ERROR at setup of test_start_input_watch ___________________
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+__________ ERROR at setup of test_watch_when_event_received[stalled] ___________
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____________ ERROR at setup of test_watch_when_input_failed[failed] ____________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+__________________ ERROR at setup of test_watch_when_skipped ___________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+______________ ERROR at setup of test_report_when_notified[kept] _______________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____________ ERROR at setup of test_report_when_notified[restarted] ____________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+_____________ ERROR at setup of test_report_when_notified[cleared] _____________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+____________________ ERROR at setup of test_clear[notified] ____________________
+[gw1] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   TypeError: InputWatcher.__init__() got an unexpected keyword argument 'dialogs'
+=================================== FAILURES ===================================
+[gw3] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   AttributeError: module 'state' has no attribute 'update_permission_dialog'
+/tmp/red1118/tests/unit/scripts/test_state.py:613: AttributeError: module 'state' has no attribute 'update_permission_dialog'
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   AttributeError: module 'state' has no attribute 'update_permission_dialog'
+/tmp/red1118/tests/unit/scripts/test_state.py:613: AttributeError: module 'state' has no attribute 'update_permission_dialog'
+[gw2] linux -- Python 3.14.3 /tmp/venv-1118/bin/python
+E   AssertionError: assert [Mismatch(fil...match'>), ...] == []
+      
+      Left contains 77 more items, first extra item: Mismatch(file='plugins/mindstella/skills/mindmap/scripts/ask_rules.py', name='EDIT_TOOLS', kind=<Kind.MISSING_IN_CODE: 'missing_in_code'>)
+      
+      Full diff:
+      - []
+      + [
+      +     Mismatch(file='plugins/mindstella/skills/mindmap/scripts/ask_rules.py', name='EDIT_TOOLS', kind=<Kind.MISSING_IN_CODE: 'missing_in_code'>),...
+      
+      ...Full output truncated (77 lines hidden), use '-vv' to show
+/tmp/red1118/tests/unit/test_module_names.py:209: AssertionError: assert [Mismatch(fil...match'>), ...] == []
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_state.py::test_update_permission_dialog[removed]
+FAILED tests/unit/scripts/test_state.py::test_update_permission_dialog[created]
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+ERROR tests/unit/scripts/test_dialog_screen.py - ImportError while importing ...
+ERROR tests/unit/scripts/test_tool_calls.py - ImportError while importing tes...
+ERROR tests/unit/scripts/test_ask_rules.py - ImportError while importing test...
+ERROR tests/unit/scripts/test_dialog_guard.py - ImportError while importing t...
+ERROR tests/unit/scripts/test_dialog_records.py - ImportError while importing...
+ERROR tests/unit/scripts/test_dialog_judge.py - ImportError while importing t...
+ERROR tests/unit/scripts/test_dialog_run.py - ImportError while importing tes...
+ERROR tests/unit/scripts/test_dialog_rescue.py - ImportError while importing ...
+ERROR tests/unit/scripts/test_notify.py - ImportError while importing test mo...
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[no-session]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_interrupted[same]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[ended]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[stalled]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[migrating]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_interrupted[added]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[task]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[responding]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_once_when_one_fails
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[restarting]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[close_pending]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_stalled[before]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[interrupted]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[migrating]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_not_target[no_sends]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_stalled[after]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[cron]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[interrupt]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_responding - Ty...
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[reply_missing]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[stop-failure]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_new_send_while_waiting
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_permission_dialog[no-send]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[restarting]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_submitted_while_reading
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[failure]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered[no_record]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_dialog_record_remains[closing]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[waiting]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_dialog[waiting]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_input_failed[unconfirmed]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[dialog]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_screen_unreadable[idle]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[responding_dialog]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[failed]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[interrupted]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_dialog[failure]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_screen_unreadable[responding]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_ended - TypeErr...
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_failed_again_after_delivered[responding]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_delivered_with_unreadable
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_blocked[draft]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_event_received[just_after]
+ERROR tests/unit/scripts/test_input_watch.py::test_clear[only_time] - TypeErr...
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_draft_replaced
+ERROR tests/unit/scripts/test_input_watch.py::test_clear[none] - TypeError: I...
+ERROR tests/unit/scripts/test_input_watch.py::test_start_input_watch - TypeEr...
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_event_received[stalled]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_input_failed[failed]
+ERROR tests/unit/scripts/test_input_watch.py::test_watch_when_skipped - TypeE...
+ERROR tests/unit/scripts/test_input_watch.py::test_report_when_notified[kept]
+ERROR tests/unit/scripts/test_input_watch.py::test_report_when_notified[restarted]
+ERROR tests/unit/scripts/test_input_watch.py::test_report_when_notified[cleared]
+ERROR tests/unit/scripts/test_input_watch.py::test_clear[notified] - TypeErro...
+=================== 3 failed, 48 passed, 63 errors in 9.14s ====================
