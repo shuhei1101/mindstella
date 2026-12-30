@@ -5,7 +5,7 @@ impl_files:
   - frontend/src/features/settings/claude-md/components/claude-md-row.tsx
 screen_type: list
 leave_guard: none
-lead: ワークスペースのセッションに適用される CLAUDE.md を、適用範囲ごとに並べる「CLAUDE.md」タブの画面。行を押すと、右のペインに本文を開く。
+lead: ワークスペースのセッションに適用される CLAUDE.md を適用範囲ごとに並べる画面で、「CLAUDE.md」タブの一覧の仕様を確認する際に参照する。
 test_file: tests/integration/preview/test_spa_claude_md_screen.py
 elements:
   - name: トップバー
@@ -26,7 +26,7 @@ elements:
     label: CLAUDE.md
   - name: 画面の領域
     kind: pane
-    position: タブの帯の下
+    position: タブのバーの下
     description: 一覧を縦にスクロールする領域。幅によらず横にスクロールしない
     retained_state:
       - what: 縦のスクロール位置
@@ -44,7 +44,7 @@ elements:
   - name: ファイルの行
     kind: list
     position: 画面の領域 > 適用範囲の見出しの下
-    description: ファイル 1 件を 1 行のボタンで並べる。押すと画面設計『CLAUDE.md のペイン』でそのファイルを開き、履歴に積む
+    description: ファイル 1 件を 1 行のボタンで並べる。押すと画面設計『CLAUDE.md のペイン』でそのファイルを開き、履歴に追加する
     action: |-
       別のファイルを開いている場合は中身を替える。取り込むファイルは、取り込み元のすぐ下に、深さに応じて字下げして並べる。開いているファイルの行は、マーカーの色の薄い面と枠で示し、`aria-current` を付ける。
       押せる高さは 44px 以上
@@ -150,7 +150,7 @@ elements:
     position: 画面の領域
     description: 一覧の代わりに出す
     visible_when: 一覧を 1 度も取得しておらず、応答を待つ間。文言は 1 秒以上で出す
-  - name: 一覧を読み込めない知らせ
+  - name: 一覧を読み込めない通知
     kind: alert
     position: 画面の領域
     description: '`role="alert"`。一覧の代わりに、警告のアイコンと文言を出す。取得した後の再取得に失敗した場合は、取得済みの一覧を出し続ける'
@@ -158,12 +158,12 @@ elements:
     visible_when: 一覧を 1 度も取得しておらず、取得に失敗した
   - name: 再試行
     kind: button
-    position: 画面の領域 > 一覧を読み込めない知らせの下
-    description: 一覧を再取得する。応答を待つ間は、知らせを残したまま押せなくし、1 秒を超えたらボタンの上に回るマーカーを出す
+    position: 画面の領域 > 一覧を読み込めない通知の下
+    description: 一覧を再取得する。応答を待つ間は、通知を残したまま押せなくし、1 秒を超えたらボタンの上に回るマーカーを出す
     confirm: none
     label_display: text_only
     label: 再試行
-    visible_when: 一覧を読み込めない知らせを出している
+    visible_when: 一覧を読み込めない通知を出している
     action_ref: IF-1082-1#
 notes:
   参照できない理由の文: |-
@@ -179,8 +179,10 @@ notes:
     | `not_file` | 通常のファイルではないため、読み込めません。 |
 
     <!-- /table -->
-  空の表示を持たない理由: 直下の CLAUDE.md と CLAUDE.local.md は、無い場合も「未作成」の行で並ぶため、一覧は 0 件にならない
-  モック: Storybook の `Features/Settings/ClaudeMdScreen` のストーリー
+  空の表示を持たない理由: |-
+    直下の CLAUDE.md と CLAUDE.local.md は、無い場合も「未作成」の行で並ぶため、一覧は 0 件にならない
+  モック: |-
+    Storybook の `Features/Settings/ClaudeMdScreen` のストーリー
 refs:
   - to: IF-489-70
     type: references
@@ -192,3 +194,11 @@ refs:
     type: references
     when: 『適用されている CLAUDE.md を参照する』の期待値を確認する際
 visibility: internal
+tags:
+  - name: topic:claude.md
+    main: true
+  - name: topic:一覧
+  - name: topic:画面
+  - name: topic:ルール
+  - name: topic:ローカルルール
+  - name: topic:ワークスペースルール
