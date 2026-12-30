@@ -6461,3 +6461,9 @@ files:
   tags:
   - topic:pr
   - pr:1118
+- path: 1119/README.md
+  name: 'PR #1119 目次と概要'
+  description: 'PR #1119「PoC: 確認画面の取得・判断・選択」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1119
