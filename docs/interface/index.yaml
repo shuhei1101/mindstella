@@ -165,7 +165,7 @@ items:
   - page: IF-582-2.yaml
     summary: 起動中の MindStella のセッションを一定の間隔で見回り、落ちていれば記録して通知する
   - page: IF-1086-1.yaml
-    summary: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、通知を入力し直し、動かせなければ Discord へ通知する
+    summary: 送信か起動メッセージが残ったまま動いていない MindStella のセッションを一定の間隔で見つけて動かし、動かせなければ Discord へ通知する
   - page: IF-1118-1.yaml
     summary: 許可の確認画面で止まったセッションを、安全な操作は許可して再開し、ほかは Discord で確認を求める
   - page: IF-652-1.yaml

@@ -8,6 +8,7 @@ idempotent: false
 side_effects: |-
   `session.json` の `status` を `restarting` にし、`close_pending` を偽にする。
   起動中なら Claude Code を止めて tmux のペインを閉じ、『MindStella のセッションの作成』と同じ起動のコマンドで tmux のセッションを再作成する。
+  起動メッセージを入力する前に、`first-message.json` を今回の起動の記録に置き換える。
   端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する。
   契機が利用上限のときは『停止の通知』を止まった理由 `rate_limited` で、しきい値のときは `usage_threshold` で呼ぶ。
   要求の `account` があれば、受け付ける前に `account.json` と `session.json` の `specified_account` をその絶対パスにする。
@@ -150,7 +151,7 @@ constraints:
       `launch.json` が無ければ指定なしで起動し、応答の `warnings` に `launch_record_missing` を入れる
   - item: 起動
     constraint: |-
-      『MindStella のセッションの作成』の「起動のコマンド」「システムプロンプトを重ねる」「ワークスペースルールのリンクの配置」「Claude Code の引数」「指定する環境変数」「最初の入力」「準備を待つ上限」と同じ。
+      『MindStella のセッションの作成』の「起動のコマンド」「システムプロンプトを重ねる」「ワークスペースルールのリンクの配置」「Claude Code の引数」「指定する環境変数」「起動メッセージ」「準備を待つ上限」と同じ。
       準備ができたら `status` を `running`、`system_prompt_hash` を今回重ねたもののハッシュにし、`restart_reason`・`last_error` を `null` に戻す。
       起動に失敗したときは `system_prompt_hash` を変えない
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
@@ -174,7 +175,8 @@ constraints:
       要求の `account` の確認と `account.json` の書き換えも、鍵を持つ間に行う。
       `account.json` は `session.json` の鍵の中で書き込む。
       `restarting` の間は、作成・停止（`force` によらない）・クローズの依頼も断る。
-      結果（`running`・`crashed`）の記録は、tmux のセッション・Claude Code・アカウントの指定への操作と最初の入力を全て終えた後の、最後の書き換えにする。結果を記録した後は、停止の通知とログの記録以外をしない。
+      結果（`running`・`crashed`）の記録は、tmux のセッション・Claude Code・アカウントの指定への操作と起動メッセージの入力を全て終えた後の、最後の書き換えにする。
+      結果を記録した後は、停止の通知とログの記録以外をしない。
       `restarting` の間に届いた内部の契機は重ねて起動しない（`comment` は準備ができるのを待つ）
   - item: MCP のツール
     constraint: '`restart_session` は `workspace_id`・`session_id`・`force`・`resume`（真偽。省いたときは本文の `resume` を省いた依頼と同じ）を受け、同じ処理を呼ぶ'
@@ -225,6 +227,8 @@ flows:
         description: テストごとに専用のソケットで立てた tmux のサーバー（`TMUX_TMPDIR`）
       - name: ワークスペース
         description: 『MindStella のセッションの作成』で起動し、応答の途中でない MindStella のセッション
+      - name: 起動メッセージの状況
+        description: 再起動の前の `first-message.json` の `status` が `interrupted`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -241,13 +245,14 @@ flows:
         TM->>CB: exec
         CB->>CC: 起動する
         CC->>API: SessionStart（フックのエンドポイント）
-        API->>TM: 最初の入力を貼る
+        API->>TM: 起動メッセージを貼る
         API->>API: status: running
       ```
     expected:
       - 応答が 202 で `session` が再起動する前と同じ
       - Mock の claude-balancer が 2 回目に受けた引数に `--resume` と 1 回目の `claude_session_id` があり、`--account` が無い
       - 再起動した後の `session.json` の `status` が `running` で、`session` が変わらず、`claude_session_id` が 2 回目に登録された値
+      - 再起動した後の `first-message.json` の `status` が、`interrupted` でない
     test: test_normal
   - name: 正常系（応答の途中）
     summary: 応答の終わりを待ってから止め、待つ間の一覧は restarting を返す
@@ -819,14 +824,14 @@ flows:
           クライアント->>API: POST
           API-->>クライアント: 202 status: restarting
           API->>CC: /exit を貼り付ける
-          API->>CC: 前の会話を引き継いで起動し、最初の入力を貼り付ける
+          API->>CC: 前の会話を引き継いで起動し、起動メッセージを貼り付ける
         end
       ```
 
       <!-- /map -->
     expected:
       - 5 件とも応答が 202 で、`session.json` の `status` が `running` になり、`session` が変わらない
-      - 5 件とも、Claude Code が受けた文字列が、再起動する前は `/exit` のみ、再起動した後は最初の入力のみ
+      - 5 件とも、Claude Code が受けた文字列が、再起動する前は `/exit` のみ、再起動した後は起動メッセージのみ
       - tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
     test: test_normal_when_restarted_concurrently
   - name: 正常系（応答が始まる前のしきい値の契機）
@@ -834,7 +839,7 @@ flows:
     setup:
       - name: Mock
         description: 正常系（しきい値の契機）と同じ
-        notes: ただし、Claude Code は最初の入力を受けてから 3 秒後に UserPromptSubmit を叩き、続けて応答して Stop を叩く
+        notes: ただし、Claude Code は起動メッセージを受けてから 3 秒後に UserPromptSubmit を叩き、続けて応答して Stop を叩く
       - name: 常駐サーバー
         description: 正常系（しきい値の契機）と同じ。利用枠の見回りの間隔は 1 秒未満
       - name: ワークスペース
@@ -847,7 +852,7 @@ flows:
         participant WT as 利用枠の見回り
         participant RS as 再起動
         participant CC as Claude Code（Mock）
-        RS->>CC: 最初の入力を確定する
+        RS->>CC: 起動メッセージを確定する
         WT->>RS: 契機 usage_threshold
         RS->>RS: 応答の途中とみなして待つ
         CC->>RS: UserPromptSubmit

@@ -100,8 +100,8 @@ constraints:
       - 起動でない `session_start`（`source` が `startup`・`resume` 以外）
       - `session_end`
 
-      応答を始める入力は、コメントの通知・重なった ID の文・起動の最初の入力。
-      起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。
+      応答を始める入力は、コメントの通知・重なった ID の文・起動メッセージ。
+      起動の `session_start` では、`session.json` に登録する直前から始める（登録してから起動メッセージを貼るまでの間に、見回りに止めさせない）。
       子の Claude の出来事（『MindStella のセッションの出来事の受け取り』の制約「子の Claude の判定」）では、始めることも終えることもしない。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。
       ② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。
       `responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする。
@@ -350,12 +350,12 @@ flows:
     summary: 子の Claude の SessionEnd では待ちを終えず、起動元の応答の終わりを待ってから止める
     setup:
       - name: Mock
-        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。最初の入力を受けてから、遅れて UserPromptSubmit を叩き、その後に Stop を叩く
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。起動メッセージから遅れて UserPromptSubmit を叩き、次に Stop を叩く
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 子の Claude
         description: 偽の Claude Code と別の、動作中のプロセスの PID を持つ SessionEnd の出来事
-        notes: 最初の入力の後、起動元の UserPromptSubmit の前に送信する
+        notes: 起動メッセージの後、起動元の UserPromptSubmit の前に送信する
     flow: |-
       <!-- map -->
 
@@ -366,7 +366,7 @@ flows:
         participant CC as Claude Code（Mock）
         participant EV as フックのエンドポイント
 
-        API->>CC: 最初の入力を貼る
+        API->>CC: 起動メッセージを貼る
         クライアント->>EV: SessionEnd（子の Claude の PID）
         クライアント->>API: DELETE
         API-->>クライアント: 202

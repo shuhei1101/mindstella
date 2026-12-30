@@ -10,6 +10,7 @@ side_effects: |-
   claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。
   端末の設定に `repository.path` があれば、起動の前に、ワークスペースの直下の `CLAUDE.md` を、ワークスペースルールの原本へのシンボリックリンクとして配置する。
   状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。
+  起動メッセージを入力する前に、`first-message.json` を作成か置き換える（制約「起動メッセージ」）。
   失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す（制約「失敗した場合の状態」）。
   既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
 request:
@@ -151,11 +152,14 @@ constraints:
 
       tmux の `respawn-pane -e` で渡す
     decided_by: CFG-489-1#
-  - item: 最初の入力
+  - item: 起動メッセージ
     constraint: |-
       SessionStart のフックが登録した後、フックが登録したペイン（`TMUX_PANE`）へ 1 行の文字列を入力する。
       文字列は `[mindstella] MindStella のセッションを起動しました`。
       貼り付け方は、『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ。
+      貼る前に、`first-message.json` を、今回の `session` と `status: pending` の記録に置き換える（無ければ作る）。
+      `Enter` の後は、到達を確認せずに返す。
+      確定されずに残った場合は、『動いていないセッションの見回り』か次の送信が確定する。
       SessionStart の注入だけでは応答が始まらないため（#481 の資料に未反映の点）。起動と再開のエージェントフローの指示の注入は #518
   - item: 準備を待つ上限
     constraint: |-
@@ -269,7 +273,7 @@ flows:
         TM->>CB: exec --client mindstella -- claude ...
         CB->>CC: 起動する
         CC->>HK: SessionStart（claude_session_id・pane・pid・claude_config_dir）
-        API->>TM: 最初の入力を貼る
+        API->>TM: 起動メッセージを貼る
         API-->>クライアント: 201 session・pane・url・account
       ```
     expected:
@@ -281,13 +285,14 @@ flows:
         - `MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_FLOW`
         - `MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダ）
       - '`session.json` の `status` が `running` で、`claude_session_id`・`pane`・`pid` が入っている'
-      - ペインに最初の入力の行が貼られている
+      - ペインに起動メッセージの行が貼られている
       - 応答の `account` が、Mock の Claude Code の設定のフォルダの絶対パスで、`session.json` の `claude_config_dir` と同じ
       - 常駐サーバーが Mock の Claude Code の設定のフォルダの `.claude.json` を書き換えていない
       - |-
         Mock の Claude Code が、次の環境変数に、既定の設定値から決まる値を受けている。
         - `MINDSTELLA_HOOK_POST_TIMEOUT`・`MINDSTELLA_HOOK_RESUME_TIMEOUT`・`MINDSTELLA_HOOK_PROMPT_TIMEOUT`
         - `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`
+      - '`first-message.json` の `session` が、応答の `session` と同じである'
     test: test_normal
   - name: 正常系（claude-balancer が無い）
     summary: claude を直接起動し、`claude_config_dir` を `CLAUDE_CONFIG_DIR` に入れる
@@ -687,17 +692,17 @@ flows:
           API->>CC: /exit を貼り付ける
         and W3・W4
           クライアント->>API: POST .../restart（再起動）
-          API->>CC: /exit を貼り付け、起動した後に最初の入力を貼り付ける
+          API->>CC: /exit を貼り付け、起動した後に起動メッセージを貼り付ける
         and W5・W6
           クライアント->>API: POST（作成）
-          API->>CC: 最初の入力を貼り付ける
+          API->>CC: 起動メッセージを貼り付ける
         end
       ```
 
       <!-- /map -->
     expected:
       - 停止と再起動の応答が 202、作成の応答が 201 で、W1・W2 の `status` が `stopped`、W3〜W6 の `status` が `running` になる
-      - Claude Code が受けた文字列が、W1・W2 は `/exit` のみ、W3・W4 は `/exit` の後に最初の入力、W5・W6 は最初の入力のみ
+      - Claude Code が受けた文字列が、W1・W2 は `/exit` のみ、W3・W4 は `/exit` の後に起動メッセージ、W5・W6 は起動メッセージのみ
       - tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
     test: test_normal_when_other_sessions_operated
   - name: 異常系（止めた後の作成に失敗し、再度作成する）
@@ -861,6 +866,9 @@ refs:
     item: constraints[ワークスペースルールのリンクの配置]
     type: references
     when: 『ワークスペースの作成』の「ワークスペースルールのリンクの配置」を確認する場合
+  - to: DATA-1128-1
+    type: references
+    when: 『起動メッセージの状況』のキーを確認する場合
 callers:
   - SC-531-1#
   - SC-489-41#
