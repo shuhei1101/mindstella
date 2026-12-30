@@ -1,10 +1,11 @@
-"""Discord の Webhook へ MindStella のセッションの作業の完了と停止と、配信のフックの失敗を送信する。"""
+"""Discord の Webhook へ MindStella のセッションの作業の完了と停止・許可の確認画面への対応と、配信のフックの失敗を送信する。"""
 
 from __future__ import annotations
 
 import json
 import logging
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -76,6 +77,19 @@ RESPONSE_ERROR_TEXTS = {
     "max_output_tokens": "出力の上限に達した",
 }
 
+# 許可の確認画面の通知の種類（自動で許可した・確認を求める・自動の拒否の秒読みがある画面で確認を求める）
+DialogNoticeKind = Literal["allowed", "confirmation", "confirmation_countdown"]
+
+# 種類ごとの、本文の 1 行目の名前の後ろの文言
+DIALOG_TEXTS: dict[DialogNoticeKind, str] = {
+    "allowed": "確認画面の操作を自動で許可しました",
+    "confirmation": "確認画面で止まっています。端末で確認してください",
+    "confirmation_countdown": "確認画面が表示されています。回答が無ければ自動で拒否されます",
+}
+
+# 確認画面の通知の操作の内容と理由の、それぞれの上限の文字数
+DIALOG_TEXT_LIMIT = 400
+
 # 失敗した配信のフックの種類
 HookKind = Literal["start", "stop"]
 
@@ -115,6 +129,9 @@ DONE_TEXT = "作業が完了しました"
 
 # 名前を切り詰めたときに末尾へ付ける文字
 _ELLIPSIS = "…"
+
+# 1 行にするために空白へ置き換える、改行と制御文字
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
 
 
 def read_webhook_url(environ: Mapping[str, str]) -> str | None:
@@ -158,6 +175,22 @@ def build_blocked_content(
     return _fit_content(name, f": {BLOCKED_TEXT}（{text}）", url)
 
 
+def fit_dialog_text(text: str) -> str:
+    """操作の内容か理由を 1 行にし、上限を超えた分を省略する。"""
+    line = _CONTROL_CHARS.sub(" ", text)
+    if len(line) <= DIALOG_TEXT_LIMIT:
+        return line
+    return f"{line[: DIALOG_TEXT_LIMIT - len(_ELLIPSIS)]}{_ELLIPSIS}"
+
+
+def build_dialog_content(
+    name: str, kind: DialogNoticeKind, operation: str, reason: str, url: str | None
+) -> str:
+    """確認画面の通知の本文（種類・操作・理由・画面の URL の行）を組み立てる。"""
+    lines = (DIALOG_TEXTS[kind], f"操作: {fit_dialog_text(operation)}", f"理由: {fit_dialog_text(reason)}")
+    return _fit_content(name, ": " + "\n".join(lines), url)
+
+
 def build_hook_failed_content(
     name: str, kind: HookKind, reason: HookFailure, detail: str, url: str | None
 ) -> str:
@@ -198,13 +231,18 @@ def send_webhook(
     content: str,
     *,
     timeout: float | None = None,
+    disable_mentions: bool = False,
     opener: Callable[..., Any] = urllib.request.urlopen,  # pyright: ignore[reportExplicitAny] urllib.request.urlopen を差し替える引数で、urlopen の戻り値の型が標準ライブラリの型定義で固定されていない
 ) -> bool:
     """`POST {url}?wait=true` に `{"content": 本文}` を送信し、結果を URL を含めずに記録する。例外を送出しない。"""
     separator = "&" if "?" in url else "?"
+    body: dict[str, object] = {"content": content}
+    # 本文に入る `@everyone` などを、メンションとして扱わせない
+    if disable_mentions:
+        body["allowed_mentions"] = {"parse": []}
     request = urllib.request.Request(
         f"{url}{separator}wait=true",
-        data=json.dumps({"content": content}).encode("utf-8"),
+        data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
         method="POST",
     )
@@ -290,6 +328,42 @@ def notify_blocked(
         lambda name, page_url: build_blocked_content(name, reason, page_url, error=error),
         send,
     )
+
+
+def notify_dialog(
+    workspace_id: str,
+    kind: DialogNoticeKind,
+    operation: str,
+    reason: str,
+    describe: Callable[[], tuple[str, str | None] | None],
+    *,
+    environ: Mapping[str, str] = os.environ,
+    send: Callable[..., bool] = send_webhook,
+) -> bool:
+    """Webhook の設定があれば、確認画面の通知を送信し、終わるまで待つ。無ければ種類と理由だけを記録する。例外を送出しない。"""
+    url = read_webhook_url(environ)
+    # Webhook の設定が無い: 利用者が記録から気づけるようにする
+    if url is None:
+        logger.warning(
+            "Webhook の設定が無いため、確認画面への対応を通知しない: %s（%s: %s）",
+            workspace_id,
+            kind,
+            fit_dialog_text(reason),
+        )
+        return False
+    logger.info("確認画面への対応を通知する: %s（%s）", workspace_id, kind)
+    try:
+        described = describe()
+        # ワークスペースが見つからない: 送信しない
+        if described is None:
+            return False
+        name, page_url = described
+        content = build_dialog_content(name, kind, operation, reason, page_url)
+        return send(url, content, disable_mentions=True)
+    except Exception as error:  # noqa: BLE001
+        # 想定していない例外: 選択と記録の処理に影響させず、種類だけを記録する
+        logger.error("通知の予期しないエラー: %s", type(error).__name__)  # noqa: TRY400
+        return False
 
 
 def notify_hook_failed(

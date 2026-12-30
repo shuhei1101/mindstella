@@ -30,6 +30,7 @@ from starlette.responses import JSONResponse
 
 import api
 import commands
+import dialog_rescue
 import external_docs
 import favorites
 import input_watch
@@ -419,7 +420,9 @@ def main(
     # 使用中のアカウントの利用枠を見回る（claude-balancer が無ければ始めない）
     usage_watch.start_usage_watch(context, stop_watch)
     # 取り込んでいない送信があるのに動いていない MindStella のセッションを見回る
-    input_watch.start_input_watch(context, stop_watch)
+    input_watch.start_input_watch(
+        context, stop_watch, dialogs=dialog_rescue.DialogRescuer(context)
+    )
     # 待ち受けと並行して、エージェントフローの配信元の行を今のプラグインへ向け直す
     startup.start_agent_flows_check(context, stop_watch)
     # 待ち受けと並行して、ID の一覧のワークスペースを配り始める

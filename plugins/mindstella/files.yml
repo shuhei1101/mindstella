@@ -863,6 +863,86 @@ files:
   related:
   - to: MOD-1086-3
     type: implements
+- path: skills/mindmap/scripts/dialog_screen.py
+  name: 許可の確認画面の解析
+  description: ペインの画面が許可の確認画面かを判定し、操作の内容・理由・選択肢・識別値を求める。確認画面の判別の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-1
+    type: implements
+- path: skills/mindmap/scripts/tool_calls.py
+  name: 確認画面と一致するツールの呼び出しの特定
+  description: 会話の記録から、結果がまだ無いツールの呼び出しを集め、確認画面の内容と一致するものを求める。会話の記録の読み込みや照合の条件を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-2
+    type: implements
+- path: skills/mindmap/scripts/ask_rules.py
+  name: 編集を確認の対象にする設定の判定
+  description: Claude Code の設定ファイルに、ファイルの作成と編集を確認の対象にする ask のルールがあるかを判定する。参照する設定の場所を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-3
+    type: implements
+- path: skills/mindmap/scripts/dialog_guard.py
+  name: 確認画面の操作の判定
+  description: 必ず利用者に確認する操作かと、変更の対象が許可できる場所にあるかを判定する。重要なパスや、コマンドから削除先を特定する規則を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-4
+    type: implements
+- path: skills/mindmap/scripts/dialog_records.py
+  name: 許可の確認画面の記録
+  description: 許可の確認画面についての判断の進み具合（permission-dialog.json）を読み書きする。記録の項目を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-5
+    type: implements
+- path: skills/mindmap/scripts/dialog_judge.py
+  name: 救助エージェントの起動と結果の検査
+  description: 救助エージェントに引き渡す材料を組み立て、起動し、結果を検査して、プロセスを終了する。モデル・起動の引数・材料を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-6
+    type: implements
+- path: skills/mindmap/scripts/dialog_run.py
+  name: 確認画面についての判断・選択・通知
+  description: 確認画面 1 つについての判断・選択・通知・後始末を、見回りとは別のスレッドで実行する。許可する条件や選択の手順を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-7
+    type: implements
+- path: skills/mindmap/scripts/dialog_rescue.py
+  name: 確認画面への対応の決定
+  description: 見回りごとに、確認画面と記録から次の動作を決め、判断・通知・後始末のスレッドを始める。判断を始める時点や、再起動の後の続け方を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:確認画面
+  related:
+  - to: MOD-1118-8
+    type: implements
 - path: skills/mindmap/scripts/response_records.py
   name: 応答の終わりと待っている作業の記録
   description: MindStella のセッションの最後の応答の終わり方と、完了か実行を待っている作業を、出来事から求めて読み書きする。response.json の項目や、待っている作業の判定を変更する際に参照する。
@@ -1211,7 +1291,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/notify.py
   name: Discord への通知
-  description: Discord の Webhook へ作業の完了・停止・動かせないこと・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
+  description: Discord の Webhook へ作業の完了・停止・動かせないこと・許可の確認画面への対応・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
   tags:
   - tool:discord
   - topic:通知
