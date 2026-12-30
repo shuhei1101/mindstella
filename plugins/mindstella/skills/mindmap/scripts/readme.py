@@ -37,10 +37,13 @@ PREVIEW_HINT = "MindStella のセッションにプレビューを頼むと URL 
 
 # ドキュメントのセクションに並べる題名と URL
 DOC_LINKS = (
-    ("プレビューを見る", "https://shuhei1101.github.io/mindstella/guide/プレビューを見る.html"),
+    (
+        "プレビューを見る",
+        "https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/プレビューを見る.mark.md",
+    ),
     (
         "起動スクリプトで立ち上げる",
-        "https://shuhei1101.github.io/mindstella/guide/セットアップ手順-起動スクリプトで立ち上げる.html",
+        "https://github.com/shuhei1101/mindstella/blob/develop/docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md",
     ),
 )
 
