@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
 import pytest
-from wait_helpers import break_defaults, set_defaults
+from wait_helpers import break_defaults
 
 import launch
 from fakes import ignoring_args
@@ -273,15 +273,14 @@ def test_run_start_error(responses: list[tuple[int, dict[str, object]]], texts: 
     ("status", "expected"),
     [
         pytest.param(STATUS, 500.0, id="given"),
-        pytest.param((200, {"name": "mindstella"}), 45.0, id="old_server"),
+        pytest.param((200, {"name": "mindstella"}), 127.5, id="old_server"),
+        pytest.param((200, {"request_limits": {"list_sessions_sec": 20.0}}), 127.5, id="name_missing"),
+        pytest.param((200, {"request_limits": {"create_session_sec": 500.0}}), 500.0, id="other_name_missing"),
     ],
 )
-def test_run_start_when_limits(
-    monkeypatch: pytest.MonkeyPatch, status: tuple[int, dict[str, object]], expected: float
-) -> None:
-    """2 つの作成を、状態の応答の上限で打ち切り、上限が無い応答なら既定値から計算する（正常系）。"""
+def test_run_start_when_limits(status: tuple[int, dict[str, object]], expected: float) -> None:
+    """2 つの作成を、状態の応答の上限で打ち切り、応答に無い上限は既定値から計算する（正常系）。"""
     # 準備
-    set_defaults(monkeypatch)
     request = _Requests((201, CREATED), (201, {"session": "S-1", "pane": "w:0.0"}), status=status)
     # 実行
     code, _stdout, _stderr = _run_start(["/w/家計簿"], request)

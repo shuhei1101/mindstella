@@ -19,6 +19,7 @@ from config_defaults import (
     WATCH_INTERVAL_NAMES,
     ConfigDefaults,
     InvalidDefaultsError,
+    defaults,
 )
 from json_values import as_dict, as_dicts
 from ports import MINDSTELLA_DEFAULT_PORT
@@ -165,8 +166,8 @@ def test_load_defaults_when_file_missing(tmp_path: Path) -> None:
 def test_defaults() -> None:
     """配布するファイルを読み込み、2 回目は同じ値を返却する（正常系）。"""
     # 実行
-    first = config_defaults.defaults()
-    second = config_defaults.defaults()
+    first = defaults()
+    second = defaults()
     # 検証
     assert first == config_defaults.load_defaults(DEFAULTS_FILE)
     assert second is first

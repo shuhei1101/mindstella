@@ -32,22 +32,16 @@ def test_resolve(monkeypatch: pytest.MonkeyPatch) -> None:
         pytest.param({"mdmark.text_check": 600}, "mdmark.commit_check", 915.0, id="commit_check"),
     ],
 )
-def test_resolve_when_inner_extended(
-    monkeypatch: pytest.MonkeyPatch, inner: dict[str, object], outer: str, expected: float
-) -> None:
+def test_resolve_when_inner_extended(inner: dict[str, object], outer: str, expected: float) -> None:
     """内側を延長すると、外側も延びる（正常系）。"""
-    # 準備
-    set_defaults(monkeypatch)
     # 実行
     result = wait_limits.resolve(inner)
     # 検証
     assert result[outer] == expected
 
 
-def test_resolve_when_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_resolve_when_overridden() -> None:
     """上書きの環境変数は範囲を検証しない（正常系）。"""
-    # 準備
-    set_defaults(monkeypatch)
     # 実行
     result = wait_limits.resolve({}, {"MINDSTELLA_INPUT_STALL_TIMEOUT": "2"})
     # 検証
@@ -67,10 +61,8 @@ def test_resolve_when_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
         pytest.param("hook.resume", 380, id="hook_total"),
     ],
 )
-def test_resolve_when_invalid(monkeypatch: pytest.MonkeyPatch, name: str, value: object) -> None:
+def test_resolve_when_invalid(name: str, value: object) -> None:
     """範囲の外・型の違い・内側の合計を下回る値は断る（異常系）。"""
-    # 準備
-    set_defaults(monkeypatch)
     # 実行・検証
     with pytest.raises(WaitLimitError, match=f"{name}.timeout_sec"):
         wait_limits.resolve({name: value})
@@ -131,20 +123,8 @@ def test_failure_reason(error: Exception, expected: str) -> None:
         pytest.param({"migration.wait": 1200}, (127.5, 15.0, 210.0), id="migration_not_included"),
     ],
 )
-def test_request_limits(
-    monkeypatch: pytest.MonkeyPatch, specified: dict[str, object], expected: tuple[float, float, float]
-) -> None:
+def test_request_limits(specified: dict[str, object], expected: tuple[float, float, float]) -> None:
     """内側の合計に余裕を加える（正常系）。"""
-    # 準備
-    set_defaults(
-        monkeypatch,
-        waits={
-            "claude_config.lock": 15.0,
-            "session.ready": 60.0,
-            "mcp_reconnect.notice": 30.0,
-            "mcp_reconnect.result": 60.0,
-        },
-    )
     # 実行
     result = wait_limits.request_limits(wait_limits.resolve(specified))
     # 検証

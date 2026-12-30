@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-from wait_helpers import set_defaults
 
 import transcriber_registry
 from transcriber_registry import InvalidTranscriberError
@@ -24,10 +23,9 @@ from voice_paste import VoicePasteTranscriber
         ),
     ],
 )
-def test_load_transcriber(monkeypatch: pytest.MonkeyPatch, environ: dict[str, str], expected_url: str) -> None:
+def test_load_transcriber(environ: dict[str, str], expected_url: str) -> None:
     """既定と引き渡した値で voice-paste の実装を作る（正常系）。"""
     # 準備
-    set_defaults(monkeypatch)
     source = environ
     # 実行
     result = transcriber_registry.load_transcriber(source)

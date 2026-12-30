@@ -55,6 +55,14 @@ def isolate_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
 
 
 @pytest.fixture(autouse=True)
+def isolate_config_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """設定の固定の既定値をテスト用の値にし、配布する既定値のファイルの値が変わってもテストの結果が変わらないようにする。"""
+    from wait_helpers import apply_test_defaults
+
+    apply_test_defaults(monkeypatch)
+
+
+@pytest.fixture(autouse=True)
 def block_live_project_index(monkeypatch: pytest.MonkeyPatch) -> None:
     """端末で動く project-index の既定のポートへの接続を、テストの失敗にする（全ての配信元の再読み込みなどを本物に実行させない）。"""
     connect = socket.socket.connect

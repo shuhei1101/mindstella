@@ -18,7 +18,6 @@ from export_helpers import (
     mdmark_url,
     write_export_preview_dir,
 )
-from wait_helpers import set_defaults
 
 import body_check
 import builder
@@ -1705,7 +1704,6 @@ def test_run_check_with_external(
         return [problem], [warning]
 
     monkeypatch.setattr(commands, "check_external", _check_external)
-    set_defaults(monkeypatch)
     # 実行
     payload = commands.run_check(root)
     # 検証

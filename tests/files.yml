@@ -2959,7 +2959,7 @@ files:
   - topic:設定
 - path: unit/scripts/test_wait_limits.py
   name: 待ちの上限の単体テスト
-  description: wait_limits.py（待ちの上限の既定値・検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  description: wait_limits.py（待ちの上限の検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
