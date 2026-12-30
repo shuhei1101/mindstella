@@ -31,19 +31,27 @@ docs:
   - page: docs/interface/IF-1131-1.yaml
     new: true
     change: テストの workflow（GitHub Actions）のインターフェース定義を新設する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
   - page: docs/interface/IF-489-2.yaml
     new: false
     change: 制約「README の中身」のエージェントフローの案内を 1 文に戻し、余分な空行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
   - page: docs/interface/IF-489-68.yaml
     new: false
     change: プラグインの説明文の値を変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
   - page: docs/interface/IF-489-69.yaml
     new: false
     change: マーケットプレイスの説明文の値を変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:46.220561+00:00'
   - page: docs/screen
     new: false
     change: 手順 3〜6 と「一緒に行う改善」を適用する
@@ -120,6 +128,18 @@ docs:
     new: false
     change: 追加・変更するファイルの行と、設計書への関連を修正する
     status: todo
+  - page: docs/library/LIB-1131-1.yaml
+    new: true
+    change: GitHub Actions の設計書を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:54.154062+00:00'
+  - page: docs/library/LIB-1131-2.yaml
+    new: true
+    change: astral-sh/setup-uv の設計書を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T21:34:54.154062+00:00'
 scope_out:
   - item: PR ドキュメント（docs/pr/）に残る未変換の図 8 件の変換
     reason: 'PR ドキュメントの Markdown には図の形式を定めるスキーマが無く、過去の作業の記録でもあるため。対象の #418 は取り下げ済み'
@@ -130,6 +150,6 @@ scope_out:
   - item: フォルダ構成の設計書の確認で見つかる問題の修正
     reason: '#468 の終了の条件が、別の Issue で対処を決めると定めている。問題は設計書の作成後に確定し、問題ごとに起票する'
     plan: to_file
-  - item: E2E テスト（TL-5）と外部疎通テスト（TL-6）の実行場所と上限
+  - item: 外部疎通テスト（TL-6）の実行場所と上限
     reason: 全件実行のコマンドが未確定で、実測できない。コマンドを確定する作業で記載する
     plan: none

@@ -42,7 +42,7 @@
   確認方法: 'GitHub の API が返却するリポジトリの description が、develop の README.md の一言と一致する'
   状態: skipped
 ランナーでの全件実行の確認:
-  説明: 'develop に入った workflow を、実行場所が runner の層ごとに手動で起動し、結論と skip の件数を確認する。workflow は既定のブランチに入るまで起動できないため、マージの後に実行する。ランナーから除外したマーカーのテストを除き、skip の件数を手元の全件実行と比較する。変更する本物の対象は無く、GitHub Actions の実行の記録のみが増える'
+  説明: 'develop に入った workflow を、実行場所が runner の層ごとに手動で起動し、結論と skip の件数を確認する。workflow は既定のブランチに入るまで起動できないため、マージの後に実行する。skip の件数を手元の全件実行と比較する。続けて、workflow の E2E テスト（tests/e2e/workflow/）を実行し、検証用のブランチとキャッシュが残っていないことを確認する。GitHub Actions の起動に必要な権限がボットに無い場合は、ユーザー自身の gh の認証で実行する。変更する本物の対象は、検証用のブランチ・Actions のキャッシュ・実行の記録'
   タグ: [GitHub Actions, 確認]
   実行者: planner
   時期: マージの後
@@ -53,5 +53,5 @@
   確認: null
   切り戻し: null
   失敗時: 失敗した層を 1 回だけ再実行し、再び失敗したら依頼元へ返却する
-  確認方法: '実行場所が runner の全ての層で、実行の conclusion が success であり、skip の件数が手元の全件実行と一致する'
+  確認方法: '実行場所が runner の全ての層で、実行の conclusion が success であり、skip の件数が手元の全件実行と一致する。workflow の E2E テストが全件 pass する'
   状態: skipped
