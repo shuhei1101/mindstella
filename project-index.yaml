@@ -19,7 +19,6 @@ direct_commit:
     - interface
     - agent
     - launch
-    - module
     - screen
     - component
     - data
@@ -114,19 +113,6 @@ documents:
       tags: tags[].name
       main_tags: tags[main].name
       related: refs
-      visibility: visibility
-  # AI Monitor がこの行の schema.ref で適用する手順を判別するため、該当する文書が無くても残す
-  - id: module
-    title: モジュール構成
-    paths: ["docs/module/*.yaml"]
-    exclude: [index.yaml]
-    schema:
-      source: knowledge
-      path: schemas/design/module.schema.yaml
-      ref: design-schemas/v17.0.0
-    metadata:
-      name: title
-      description: lead
       visibility: visibility
   - id: screen
     title: 画面設計
@@ -398,6 +384,8 @@ nav:
         - group: データ
           items:
             - auto: {document: data, filter: {not: {field: kind, op: eq, values: [index]}}}
+        - group: 設定
+          items:
             - auto: {document: config, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: 外部との接続
           items:
