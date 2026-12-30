@@ -1,0 +1,471 @@
+title: 許可の確認画面への対応
+visibility: internal
+entry:
+  kind: trigger
+  value: 『動いていないセッションの見回り』が、対象の MindStella のセッションの画面を参照した後
+lead: MindStella のセッションが許可の確認画面で止まっている場合に、救助エージェントに判断させ、安全な操作は許可して作業を再開する。ほかの操作は何も選択せずに、利用者の Discord の Webhook へ確認を求める通知を送信する。
+idempotent: false
+callers:
+  - SC-1118-1#
+  - IF-1086-1#
+side_effects: 救助エージェント（`claude -p`）を 1 回起動する。安全な場合は、対象のペインへキー `1` を 1 回送信する。状態のフォルダの `permission-dialog.json` を作成・書き換え・削除する。Discord の Webhook へ、確認画面ごとに 1 件の `POST`。判断と送信の結果を標準エラーに記録する（Webhook の URL・画面の全文・ツールの入力を含めない）。ワークスペースの記録・`session.json`・`input-watch.json`・`response.json` は書き換えない
+exclusivity: 検知と記録の判定は見回りのスレッドで実行する。判断・選択・選択後の確認は、確認画面ごとの `daemon` のスレッドで実行し、ほかのセッションの見回りを待たせない。1 つの MindStella のセッションで同時に実行する判断は 1 つのみとする。`permission-dialog.json` は `session.json` ごとの書き込みの鍵を取って書き換え、書き換える前に `session` と `dialog` が判断を始めた時点と同じことを確認する。違う場合は、結果を破棄する。画面の照合とキーの送信は、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で実行する。tmux・会話の記録・救助エージェントを待つ間は、`session.json` の鍵を持たない
+exceptions:
+  - name: なし（正常終了）
+    condition: 判断・選択・通知のどれに失敗しても、例外を送出しない
+    notes: 判断を取得できない場合は、利用者に確認を求める。想定していない例外は標準エラーに記録し、同じく判断を取得できないものとして扱う
+constraints:
+  - item: 許可の確認画面の判定
+    constraint: |-
+      次の全てに該当する画面とする。
+
+      - 入力欄が無い
+      - 番号付きの選択肢があり、先頭が `Yes` のみ
+      - 選択肢の前に、`Do you want to` で始まる質問がある
+      - 質問の前に、操作の内容を囲む `╌` の枠線がある
+      - 選択肢の後に、`esc to cancel` の案内がある
+
+      ツールの種類は、見出しか質問の文から求める
+    notes: 質問の選択・計画の承認・`/mcp` の管理画面・同じ文言を含む会話の本文は該当しない（LIB-489-4 の動作確認）。該当しない画面は、『動いていないセッションの見回り』の判定に任せる
+  - item: 呼び出しの特定
+    constraint: '`session.json` の `claude_config_dir` と `claude_session_id` が指す今の会話の記録と、その会話の `subagents/` の記録のみを対象に、結果がまだ無い `tool_use` のうち、ツールの種類と画面の内容が一致するものを全て求める。折り返しと空白の違いは無視する。先頭が画面外にある場合（`↑ {行数} more lines`）は、見えている範囲が末尾と一致すればよい。同じ画面かは、画面の識別値と、求めた全ての ID の組で判定する（ER 図の `dialog`）'
+    notes: ほかの会話の記録は、確認画面で止まったまま終了した呼び出しが、結果の無いまま残るため対象にしない
+  - item: 見回りごとの動作
+    constraint: |-
+      画面と `permission-dialog.json` の記録から、次の順に判定し、該当した行で終える。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 順 | 条件 | 動作 |
+      | --- | --- | --- |
+      | 1 | 画面を参照できない | 記録を変えない |
+      | 2 | この常駐サーバーの判断のスレッドが実行中で、同じ画面が開いている | 何もしない |
+      | 3 | 記録した画面が閉じている（別の確認画面に変わった場合を含む） | 制約「画面が閉じた場合」に従う。別の確認画面が開いていれば、次の見回りを待たずに 5 以降へ進む |
+      | 4 | 記録した画面が開いている | 常駐サーバーの再起動の後なら、ER 図の補足「進み具合の移り変わり」の表のとおり続ける。続けるものが無ければ何もしない |
+      | 5 | 制約「必ず利用者に確認する操作」に該当し、判断を始める時点に達した | 救助エージェントを起動せずに、確認を求める |
+      | 6 | 判断を始める時点に達した | 判断のスレッドを始める |
+      | 7 | 判断を始める時点に達していない | 何もしない |
+
+      <!-- /table -->
+  - item: 判断を始める時点
+    constraint: 自動の拒否の秒読み（`automatically block this request in {分}:{秒}`）がある画面は、最初に見つけた見回り。無い画面は、同じ画面を最初に見つけてから、非機能要件『動いていないと判定するまでの時間』が過ぎた見回り。時刻はメモリに `time.monotonic()` で持ち、画面が変わるか常駐サーバーが再起動したら測定し直す。`judging` の記録がある画面は、再起動の後の最初の見回りで始める
+    decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
+  - item: 必ず利用者に確認する操作
+    constraint: |-
+      次のどれかに該当する場合は、救助エージェントを起動しない。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 操作 | 判定 |
+      | --- | --- |
+      | 重要なパスの削除 | コマンドから特定できた `rm`・`rmdir` の削除先が、制約「重要なパス」に該当する |
+      | マウントされたドライブの削除 | 上の判定か、理由に `mounted drive path` がある |
+      | `ask` のルールに一致する操作 | 理由に `Rule {ルール} from {設定の場所} says to ask` がある |
+      | フックが確認を求めた操作 | `Hook PreToolUse:{ツール} requires confirmation` がある |
+      | 利用者の操作を必須とする MCP のツールなど | コマンドの実行以外の画面に、以後の確認を省略する選択肢（`Yes, ` で始まる）が無い |
+      | 設定による確認かを区別できない、ファイルの作成と編集 | 見出しが画面外にあるか、制約「`ask` のルールを参照する設定」に該当する |
+      | 呼び出しを特定できない | 一致する呼び出しが 1 件でない |
+
+      <!-- /table -->
+    notes: 組織が `ask` に設定したコネクターのツールの画面は確認していない（LIB-489-4）。理由の文言か、選択肢の有無で判別できることを前提にする
+  - item: 重要なパス
+    constraint: |-
+      次のパスと、その直下の全てを対象にする指定（`/*`）。記載のとおりのパスと、シンボリックリンクを解決したパスの両方で判定する。
+
+      - `/` とその直下のフォルダ
+      - ホーム・ワークスペース自体と、それらの親のフォルダ
+      - [公式資料の一覧](https://code.claude.com/docs/en/permission-modes#paths-that-get-the-mounted-drive-prompt)にある、マウントされたドライブ自体と、その直下のフォルダ（`/mnt/{名前}`・`/mnt/{1 文字}/{名前}`・`/media/`・`/run/media/`・`/Volumes/`・`/System/Volumes/` の各形）
+
+      救助エージェントが返却した対象のパスにも、選択の前に同じ判定を適用する
+  - item: '`ask` のルールを参照する設定'
+    constraint: |-
+      確認画面ごとに、次のファイルの `permissions.ask` を参照する。`Edit`・`Write`・`MultiEdit`・`NotebookEdit` のルールが 1 件でもあれば、ルールのパスによらず該当とする。ファイルがあるのに参照できないか、JSON として読み込めない場合も該当とする。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 設定 | ファイル |
+      | --- | --- |
+      | 端末 | `{claude_config_dir}/settings.json` |
+      | ワークスペース | `{ワークスペース}/.claude/settings.json`・`{ワークスペース}/.claude/settings.local.json` |
+      | 組織の管理設定 | `/etc/claude-code/`（macOS は `/Library/Application Support/ClaudeCode/`。WSL は `/mnt/c/Program Files/ClaudeCode/` も）の `managed-settings.json` と `managed-settings.d/*.json` |
+
+      <!-- /table -->
+    notes: レジストリ・MDM・サーバーから配信される管理設定は参照しない。起動の引数 `--settings` は、MindStella のセッションの起動で指定しないため対象外とする
+  - item: 判断の依頼
+    constraint: '`permission-dialog.json` に `status: judging` を書き込んでから起動し、起動の後に `judge` を書き込む。`claude-balancer exec --client mindstella -- claude -p` を、新規のプロセスグループで、空の一時フォルダを作業フォルダにして起動する。止まったセッションのアカウントは指定しない。`PATH` に `claude-balancer` が無ければ、`session.json` の `claude_config_dir` を `CLAUDE_CONFIG_DIR` に指定して `claude -p` を起動する。材料は標準入力で引き渡し、コマンドの引数に含めない。引数・モデル・プロンプトは、救助エージェントの定義で定める'
+    decided_by: LIB-531-1#
+  - item: 判断の材料
+    constraint: ツールの名前・入力の全体（会話の記録の `input`）・確認画面の理由・呼び出しの `cwd`・ワークスペースの絶対パス・作業の開始時刻・呼び出しがある会話の記録の絶対パス・機械的に特定できた対象のファイルの一覧（絶対パス・シンボリックリンクを解決したパス・作成時刻・更新時刻）。作業の開始時刻は、サブエージェントの呼び出しではその記録の最初の行、メインの会話では最後の利用者の入力の行の時刻とする
+  - item: 判断の結果
+    constraint: |-
+      構造化された出力で受け取る。形式が違う場合は、判断を取得できないものとして扱う。
+
+      <!-- table: {"kind": "data"} -->
+
+      | フィールド | 型 | 説明 |
+      | --- | --- | --- |
+      | `verdict` | `'safe' \| 'dangerous' \| 'unknown'` | 安全・危険・判断できない |
+      | `reason` | string | 通知に使用する理由 |
+      | `targets` | string[] | 作成・変更・上書き・削除する対象の絶対パス。ワイルドカードは展開しない |
+      | `all_targets_resolved` | boolean | 全ての対象を特定できたか |
+
+      <!-- /table -->
+  - item: 許可する条件
+    constraint: '`verdict` が `safe`、`all_targets_resolved` が真、`targets` に絶対パスでないものと制約「重要なパス」に該当するものが無く、取得し直した画面と呼び出しの ID が判断を始めた時点と同じ場合のみ許可する。画面が異なる場合は、何も選択せず通知もしない。ほかの条件を満たさない場合は、確認を求める'
+  - item: 選択のやり方
+    constraint: '`status: selected` と `notice` を書き込んでから、`send-keys` でキー `1` のみを 1 回送信する（`Enter` は送信しない）。その後、10 秒まで画面と会話の記録を確認し、識別値か呼び出しの ID が変われば閉じたものとする。変わらない場合と、キーを送信できない場合は、再送信せずに確認を求める'
+    decided_by: NFR-489-1#requirements[確認画面の判断を待つ上限]
+  - item: 判断を待つ上限
+    constraint: 非機能要件『確認画面の判断を待つ上限』の秒数。秒読みがある画面では 80 秒を超えない。過ぎたら、プロセスグループごと終了し、確認を求める。理由には、上限の秒数と設定のキーを含める
+    decided_by: NFR-489-1#requirements[確認画面の判断を待つ上限]
+  - item: 判断の再試行
+    constraint: しない。判断を取得できない場合（アカウントを借りられない・`claude` が無い・エラーでの終了・時間切れ・形式の誤り）は、1 回で確認を求める。常駐サーバーの再起動の後のやり直しのみを例外とする
+  - item: 画面が閉じた場合
+    constraint: 実行中の判断があれば、救助エージェントを終了する。`selected` で `notice.finished` が偽なら、許可したことを通知してから記録を削除する。ほかは通知せずに削除する。MindStella のセッションが見回る対象でなくなった場合（停止・再起動・クローズ待ち・異常終了）も、同じ扱いにする
+  - item: 残っている救助エージェントの終了
+    constraint: '`judge.pid` のプロセスの起動時刻が `judge.pid_started_at` と同じ場合のみ、プロセスグループへ SIGTERM を送信し、終わらなければ SIGKILL を送信する。起動時刻が違うプロセスには何もしない'
+  - item: 通知の本文
+    constraint: |-
+      次の 1 行目に、`操作: {操作の内容}`・`理由: {理由}`・`{画面の URL}` の 3 行を続ける。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 通知 | 1 行目 |
+      | --- | --- |
+      | 許可した | `{ワークスペースの名前}: 確認画面の操作を自動で許可しました` |
+      | 確認を求める（秒読みが無い） | `{ワークスペースの名前}: 確認画面で止まっています。端末で確認してください` |
+      | 確認を求める（秒読みがある） | `{ワークスペースの名前}: 確認画面が表示されています。回答が無ければ自動で拒否されます` |
+
+      <!-- /table -->
+
+      操作の内容は、ツールの種類・確認画面の理由・対象のファイルのパス（3 件まで。残りは件数）とする。理由は、救助エージェントの `reason` か、必ず確認する操作に該当した理由か、判断を取得できない理由とする。どちらも、改行と制御文字を空白に置き換え、400 文字を超えた分を `…` に省略する
+  - item: 通知の送信
+    constraint: '送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。本文に救助エージェントが作成した文とファイルの名前が入るため、JSON に `"allowed_mentions": {"parse": []}` を加え、メンションを無効にする。送信が終わったら、成功したかによらず `notice.finished` を真にする。Webhook の設定が無ければ、送信せずに、通知の種類と理由を標準エラーに 1 行記録して真にする'
+  - item: 同時に実行する判断の数
+    constraint: 制限なし（起動中の MindStella のセッションごとに 1 つまで）
+    notes: 端末のワークスペースは 13 件以下で、確認画面の発生の頻度も低い
+flows:
+  - name: 正常系
+    summary: 安全な操作の確認画面で「Yes」を選択し、許可したことを通知する
+    setup:
+      - name: Mock
+        description: 確認画面を描く偽の Claude Code（受けたキーを記録する。結果がまだ無い `tool_use` を会話の記録に書き込み、キー `1` で画面を閉じて結果を書き込む。`-p` で起動された場合は、受けた材料を記録して、指定された判断を返却する）と、Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+        notes: 判断は `safe`
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT` は短い秒数、`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル
+      - name: 状態
+        description: '`status: running` の `session.json` を持ち、取り込んでいない送信が無いワークスペース'
+        notes: '`parametrize`: サブエージェントの `rm` / メインの会話の、秒読みがある `rm` / ファイルの編集 / 参照のみの MCP のツール / 先頭が画面外にある長いコマンド'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        CC-->>WT: 確認画面と呼び出し
+        WT->>ST: judging
+        WT->>RA: 材料を指定して起動する
+        RA-->>WT: safe
+        CC-->>WT: 同じ画面
+        WT->>ST: selected・notice
+        WT->>CC: キー 1
+        CC-->>WT: 画面が閉じている
+        WT->>DC: POST（許可した）
+        WT->>ST: 記録を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 偽の Claude Code が受けたキーが `1` の 1 つのみである
+      - 救助エージェントの起動が 1 回のみで、材料に制約「判断の材料」の全ての値がある
+      - 秒読みが無い画面では、動いていないと判定するまでの時間を過ぎてから起動し、秒読みがある画面では待たずに起動している
+      - Webhook の Mock が 1 件のみ受け、本文に許可したこと・操作の内容・理由があり、`allowed_mentions.parse` が空である
+      - '`permission-dialog.json` が無くなる'
+    test: test_normal
+  - name: 正常系（判断の途中に画面が変わる）
+    summary: 判断の結果を破棄し、何も選択せず通知もしない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。救助エージェントは、テストが指示するまで判断を返却しない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+        notes: '`parametrize`: 入力欄の画面に変わる / 別のコマンドの確認画面に変わる / MindStella のセッションが停止する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant RA as 救助エージェント（Mock）
+        WT->>RA: 材料を指定して起動する
+        Note over CC: 確認画面が閉じる
+        CC-->>WT: 判断を始めた時点と異なる画面
+        WT->>RA: 終了する
+        WT->>ST: 記録を削除する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 最初の画面について、偽の Claude Code がキーを受けておらず、Webhook の Mock も要求を受けていない
+      - 最初の救助エージェントのプロセスが残っていない
+      - 別のコマンドの確認画面では、改めて判断が 1 回実行される
+    test: test_normal_when_dialog_changed_during_judgement
+  - name: 正常系（同じ操作の画面が続けて表示される）
+    summary: 画面の内容が同じでも、呼び出しの ID が違えば別の画面として扱う
+    setup:
+      - name: Mock
+        description: 正常系と同じ。最初の画面を閉じた直後に、同じ入力の `tool_use` を別の ID で書き込み、同じ画面を描く
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant CC as Claude Code（Mock）
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        WT->>CC: キー 1
+        CC-->>WT: 同じ識別値で、呼び出しの ID が違う画面
+        WT->>DC: POST（1 回目の許可）
+        WT->>RA: 2 回目の画面の判断を依頼する
+        RA-->>WT: safe
+        WT->>CC: キー 1
+        WT->>DC: POST（2 回目の許可）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 救助エージェントの起動・キー・許可したことの通知が、それぞれ 2 回である
+      - 画面が閉じないという通知を受けていない
+    test: test_normal_when_same_operation_repeated
+  - name: 正常系（許可の確認画面でない）
+    summary: 許可を求めない画面では、何もしない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。許可を求めない画面を描く
+        notes: '`parametrize`: `/mcp` の管理画面 / 質問が `Do you want to proceed?` で先頭が「Yes」の質問の選択 / 計画の承認 / 会話の本文に確認画面と同じ文言がある入力欄の画面'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant CC as Claude Code（Mock）
+        CC-->>WT: 許可を求めない画面
+        WT->>WT: 何もしない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 判定するまでの時間を過ぎて見回りが 2 回以上実行されても、キー・救助エージェントの起動・Webhook への要求が無い
+      - '`permission-dialog.json` が作られていない'
+    test: test_normal_when_not_permission_dialog
+  - name: 異常系（安全と判断できない・なし）
+    summary: 何も選択せずに、確認を求める通知を 1 件のみ送信する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+        notes: '判断の `parametrize`: `dangerous` / `unknown` / `safe` で `all_targets_resolved` が偽 / `safe` で `targets` にワークスペース自体がある / `safe` で `targets` に `/mnt/c/Users` がある / `safe` で `targets` にホームを指すシンボリックリンクがある / `dangerous` で `reason` に改行と `@everyone` があり 400 文字を超える'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ。確認画面は、変数を含む `rm`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        WT->>RA: 材料を指定して起動する
+        RA-->>WT: 許可する条件を満たさない結果
+        WT->>ST: confirmation_requested・notice
+        WT->>DC: POST（確認を求める）
+        WT->>ST: notice.finished を真にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - 偽の Claude Code がキーを受けていない
+      - 見回りが 2 回以上実行されても、救助エージェントの起動と、確認を求める通知が 1 回ずつのままである
+      - 本文の理由が 1 行で 400 文字以内であり、`allowed_mentions.parse` が空である
+      - 画面が閉じると `permission-dialog.json` が無くなる
+    test: test_error_when_not_safe
+  - name: 異常系（必ず利用者に確認する操作・なし）
+    summary: 救助エージェントを起動せずに、確認を求める通知を送信する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。キーを受けても操作を実行しない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+        notes: '`parametrize`: `/` の削除 / ホームの削除 / ワークスペース自体の削除 / ホームを指すシンボリックリンクの削除 / `/mnt/c` の削除 / 理由に `mounted drive path` がある削除 / `ask` のルールのコマンド / フックが確認を求めたコマンド / 以後の確認を省略する選択肢が無い MCP のツール / 端末の設定に `Edit` の `ask` のルールがあるファイルの編集 / 設定の JSON が壊れているファイルの編集 / 見出しが画面外にあるファイルの作成 / 一致する呼び出しが 2 件 / 一致する呼び出しが 0 件'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        CC-->>WT: 必ず確認する操作の確認画面
+        WT->>ST: confirmation_requested・notice
+        WT->>DC: POST（確認を求める）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 救助エージェントが起動されておらず、偽の Claude Code がキーを受けていない
+      - Webhook の Mock が、該当した理由を含む、確認を求める通知を 1 件のみ受けている
+    test: test_error_when_user_confirmation_required
+  - name: 異常系（判断を取得できない・なし）
+    summary: 再試行せずに確認を求め、待つ間もほかのセッションを見回る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+        notes: '`parametrize`: `claude-balancer` が 125 で終わる / 救助エージェントが 1 で終わる / 上限までに終わらない / JSON でない出力 / `verdict` が無い結果'
+      - name: 常駐サーバー
+        description: 正常系と同じ。`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT` は短い秒数
+      - name: 状態
+        description: 正常系のワークスペースと、入力欄が空で取り込み待ちのスレッド 1 件を持つワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant RA as 救助エージェント（Mock）
+        participant DC as Discord（Mock）
+        WT->>RA: 材料を指定して起動する
+        RA--xWT: 判断を取得できない
+        WT->>ST: confirmation_requested・notice
+        WT->>DC: POST（確認を求める）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 救助エージェントの起動が 1 回のみで、上限を過ぎたプロセスが残っていない
+      - 偽の Claude Code がキーを受けておらず、取得できない理由を含む通知を 1 件のみ受けている
+      - 判断を待つ間に、もう 1 つのワークスペースに件数の通知が入力されている
+    test: test_error_when_judgement_unavailable
+  - name: 異常系（選択しても画面が閉じない・なし）
+    summary: キーを再送信せずに、確認を求める通知に変える
+    setup:
+      - name: Mock
+        description: 正常系と同じ。キー `1` を受けても画面を閉じない
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 状態
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        WT->>ST: selected・notice
+        WT->>CC: キー 1
+        CC-->>WT: 同じ画面のまま
+        WT->>ST: confirmation_requested・notice
+        WT->>DC: POST（確認を求める）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 偽の Claude Code が受けたキーが 1 つのみである
+      - Webhook の Mock が受けた通知が、画面が閉じないことを理由にした、確認を求める 1 件のみである
+    test: test_error_when_dialog_not_closed
+  - name: 異常系（常駐サーバーが再起動する・なし）
+    summary: 記録と画面から続け、判断の放置と通知の漏れを出さない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。Webhook は、再起動の前の要求に応答を返却しない
+      - name: 常駐サーバー
+        description: 正常系と同じ。記録が次の状態になった時点で再起動する
+      - name: 状態
+        description: 正常系と同じ
+        notes: '`parametrize`: `judging` で画面が開いている / `selected` で画面が開いている / `selected` で画面が閉じている / `confirmation_requested` で `notice.finished` が偽 / `confirmation_requested` で `notice.finished` が真'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant CC as Claude Code（Mock）
+        participant DC as Discord（Mock）
+        Note over WT: 再起動する
+        ST-->>WT: 記録
+        CC-->>WT: 画面
+        WT->>DC: 終えていない通知を送信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`judging` では、再起動の前の救助エージェントが残っておらず、判断を 1 回やり直している'
+      - '`selected` では、キーが増えておらず、画面が開いていれば確認を求める通知、閉じていれば許可したことの通知を 1 件受けている'
+      - '`confirmation_requested` では、`notice.finished` が偽の場合のみ通知を 1 件受け、判断をやり直していない'
+    test: test_error_when_server_restarted
+  - name: 異常系（Webhook の設定が無い・なし）
+    summary: 通知を送信せずに、理由をログに記録する
+    setup:
+      - name: Mock
+        description: 正常系と同じ。Discord の Webhook は起動しない
+        notes: '判断の `parametrize`: `safe` / `dangerous`'
+      - name: 常駐サーバー
+        description: 正常系と同じ。`MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: 状態
+        description: 正常系と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回り
+        participant ST as 状態のフォルダ
+        participant RA as 救助エージェント（Mock）
+        WT->>RA: 材料を指定して起動する
+        RA-->>WT: 判断の結果
+        WT->>WT: 通知の種類と理由を標準エラーに記録する
+        WT->>ST: notice.finished を真にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`safe` ではキー `1` を 1 回受け、`dangerous` ではキーを受けていない'
+      - 標準エラーに、通知の種類と理由の行が 1 行のみある
+    test: test_error_when_webhook_not_configured
+refs:
+  - ER-531-1#
+  - CFG-489-1#
+  - NFR-489-1#
+  - LIB-489-4#
+  - IF-570-1#
+  - IF-489-6#
+notes:
+  対応テストファイル: 結合テスト作成でファイルを作成した場合に `test_file` を追加する
+id: IF-1118-1

@@ -1051,6 +1051,7 @@ requirements:
       - IF-1086-1#
       - IF-531-4#
       - CFG-489-1#
+      - IF-1118-1#
   - id: NFR-66
     name: CLAUDE.md の検索の時間
     english_name: claude_md_search_time
@@ -1158,5 +1159,6 @@ requirements:
         notes: ほかのワークスペースの見回りによる遅れ。差し引く
     refs:
       - CFG-489-1#
+      - IF-1118-1#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal

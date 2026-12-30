@@ -457,7 +457,7 @@ scenarios:
   - name: 異常シナリオ（通知の送信の前に常駐サーバーが再起動する）
     setup:
       - name: Mock
-        description: 正常シナリオと同じ。ただし、Discord の Webhook は、再起動の前の要求を受け付けない
+        description: 正常シナリオと同じ。ただし、Discord の Webhook は、再起動の前の要求を受けても応答を返却しない
         notes: 救助エージェントの判断は、安全 / 危険。`parametrize` で 2 つを分ける
       - name: 常駐サーバー
         description: 正常シナリオと同じ。判断の結果を記録した後（安全の場合は「Yes」の選択の後）、通知の送信を終える前に再起動する
@@ -482,7 +482,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 再起動の後に、Webhook の Mock が、操作の内容と理由を含む通知（安全な場合は許可したこと、危険な場合は確認を求めること）を 1 件のみ受けている
+      - 再起動の後の要求として、Webhook の Mock が、操作の内容と理由を含む通知（安全な場合は許可したこと、危険な場合は確認を求めること）を 1 件のみ受けている
       - 救助エージェントの起動が 1 回のみである
       - ペインに届いたキーが、安全な場合は 1 つのみ、危険な場合は無い
     test: test_error_when_server_restarted_before_notice

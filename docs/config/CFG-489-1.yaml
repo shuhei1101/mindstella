@@ -532,6 +532,7 @@ settings:
     refs:
       - IF-1086-1#
       - IF-531-4#
+      - IF-1118-1#
     reload: restart
     visibility: developer
     introduced:
@@ -1169,6 +1170,7 @@ settings:
     refs:
       - IF-1086-1#
       - IF-531-4#
+      - IF-1118-1#
     introduced:
       pr: 1108
   - key: hook.post.timeout_sec
@@ -1266,6 +1268,8 @@ settings:
       pr: 1118
     notes:
       補足: 結合テストが短くするために使用する。利用者は `permission_dialog.judge.timeout_sec` で指定する
+    refs:
+      - IF-1118-1#
   - key: permission_dialog.judge.timeout_sec
     title: 確認画面の判断を待つ上限の秒数
     file: ~/.config/mindstella/settings.yaml
@@ -1280,6 +1284,8 @@ settings:
     visibility: user
     introduced:
       pr: 1118
+    refs:
+      - IF-1118-1#
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）
