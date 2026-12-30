@@ -141,6 +141,7 @@ flows:
     expected:
       - 終了コードが 1 で、標準エラーに `defaults.yaml` の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_defaults_invalid
 lead: Claude Code が会話を始めるたびに、作業フォルダのワークスペースのスレッドの書き込みを全て AI の未読に戻す。取り込み済みは戻さない。
 idempotent: true
 side_effects: 見つけたワークスペースごとに `threads.yaml` の書き込みの `read` を `false` にする（既に全て未読なら書かない）。一時ファイルから `os.replace` で置き換える

@@ -251,6 +251,7 @@ flows:
       - 終了コードが 1
       - 標準エラーに `defaults.yaml` と `tmux.command.timeout_sec` がある
       - 指定したポートで待ち受けていない
+    test: test_error_when_defaults_invalid
   - name: 正常系（起動の指定の引数）
     summary: '起動の指定の引数を、`restart_session`・`create_workspace`・`update_workspace` で受ける'
     setup:
