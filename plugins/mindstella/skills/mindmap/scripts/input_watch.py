@@ -1,4 +1,4 @@
-"""取り込んでいない送信があるのに動いていない MindStella のセッションを見回り、届いていない通知を入力し直す。
+"""取り込んでいない送信か残った起動メッセージがあるのに動いていない MindStella のセッションを見回り、届いていない入力を確定する。
 
 届いた通知は入力し直さず、応答の記録から止まった理由を特定する。動かせなければ、理由ごとに 1 回だけ利用者へ通知する。
 """
@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Protocol, assert_never
 import claude_input
 import claude_screen
 import config_defaults
+import first_message_records
 import input_records
 import notify
 import project_index
@@ -28,10 +29,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from claude_screen import PaneScreen
+    from first_message_records import FirstMessageRecord
     from input_records import InputRecord, NotificationReason, Send
     from notify import BlockedReason
     from response_records import LastEnd, ResponseRecord
+    from response_state import InputOutcome
     from server_context import ResidentContext
+    from sessions import ResponseCheck
     from state import SessionState
 
 logger = logging.getLogger("mindstella.input_watch")
@@ -118,10 +122,9 @@ class InputWatcher:
             self._stalled_since.pop(current.session, None)
             return
         sends = input_records.pending_sends(folder)
-        # 全て取り込まれた: 入力の状況を持たない
+        # 全て取り込まれた: 起動メッセージのみを見回る
         if not sends:
-            input_records.update_input_record(ctx.state_root, workspace_id, current, lambda _record: None)
-            self._forget(current.session)
+            self._watch_without_sends(workspace_id, folder, current, check)
             return
         # 終わっている: 落ちたことの見回りに任せる
         if not check.alive:
@@ -134,10 +137,36 @@ class InputWatcher:
         if check.phase != "idle":
             self._watch_responding(workspace_id, current, check.screen)
             return
-        record = self._current_record(workspace_id, current, sends)
-        self._watch_idle(workspace_id, folder, current, record, check.screen)
+        self._watch_idle(workspace_id, folder, current, sends, check.screen)
+
+    def _watch_without_sends(
+        self, workspace_id: str, folder: Path, current: SessionState, check: ResponseCheck
+    ) -> None:
+        """取り込んでいない送信が無い間の見回り。入力の状況を削除し、残った起動メッセージのみを扱う。"""
+        input_records.update_input_record(
+            self._ctx.state_root, workspace_id, current, lambda _record: None
+        )
+        # 応答の途中か、起動メッセージが残っていない: 送信が届いてから測定する
+        if check.phase != "idle" or not self._watch_first_message(
+            workspace_id, folder, current, (), check.screen
+        ):
+            self._forget(current.session)
 
     def _watch_idle(
+        self,
+        workspace_id: str,
+        folder: Path,
+        current: SessionState,
+        sends: tuple[Send, ...],
+        screen: PaneScreen | None,
+    ) -> None:
+        """応答していない間の見回り。残った起動メッセージを先に扱い、続けて届いていない通知を扱う。"""
+        if self._watch_first_message(workspace_id, folder, current, sends, screen):
+            return
+        record = self._current_record(workspace_id, current, sends)
+        self._watch_notice(workspace_id, folder, current, record, screen)
+
+    def _watch_notice(
         self,
         workspace_id: str,
         folder: Path,
@@ -145,7 +174,7 @@ class InputWatcher:
         record: InputRecord,
         screen: PaneScreen | None,
     ) -> None:
-        """応答していない間の見回り。入力できる状態で動いていない時間が続いていれば、通知を入力し直す。"""
+        """応答していない間の通知の見回り。入力できる状態で動いていない時間が続いていれば、通知を入力し直す。"""
         # 利用者が通知の応答を割り込みで止めた: 新規の送信が届くまで何もしない
         if input_records.is_interrupted(record):
             return
@@ -214,19 +243,111 @@ class InputWatcher:
         screen: PaneScreen | None,
     ) -> bool:
         """応答していない間に、起動メッセージの状況に合わせて確定か記録をし、件数の通知の見回りへ進まないかを返却する。"""
-        raise NotImplementedError
+        root = self._ctx.state_root
+        entered = input_records.read_input_record(root, workspace_id, current)
+        box = None if screen is None else claude_input.classify_input(screen, entered)
+        # 入力欄を参照できない場合は、残っているかを判定できない
+        remains = None if box in (None, "dialog") else box == "first_message"
+        # 新規の送信: 状況を変えてから、送信を記録する（逆の順では、途中で止まると、止めた状況が残る）
+        if input_records.has_new_send(entered, sends):
+            # 画面を参照した後に応答が始まることがあるため、今の記録を参照する
+            is_responding = state.is_responding(root, workspace_id, current.session)
+            first_message_records.update_first_message_record(
+                root,
+                workspace_id,
+                current,
+                lambda record: first_message_records.next_for_new_send(
+                    record, current.session, remains=remains, is_responding=is_responding
+                ),
+            )
+            entered = self._current_record(workspace_id, current, sends)
+        record = first_message_records.read_first_message_record(root, workspace_id, current)
+        # 利用者が止めた: 新規の送信が届くまで何もしない。その後に届いた通知があれば、通知の見回りをする
+        if record is not None and record.status == "interrupted":
+            if entered is not None and entered.last_input.delivered:
+                return False
+            self._forget(current.session)
+            return True
+        if not remains:
+            return False
+        # 起動ごとの記録が無い: 残った理由が分からないため、確定しない
+        if record is None:
+            self._forget(current.session)
+        elif record.status == "delivered":
+            self._mark_interrupted(workspace_id, current)
+        else:
+            self._clear_screens(workspace_id, current, "empty")
+            if self._is_stalled(current):
+                self._confirm_first_message(workspace_id, folder, current, has_sends=bool(sends))
+        return True
+
+    def _mark_interrupted(self, workspace_id: str, current: SessionState) -> None:
+        """届いた後に入力欄へ戻った起動メッセージを、利用者が割り込みで止めたものとして記録する。"""
+        root = self._ctx.state_root
+        self._forget(current.session)
+        # 画面を参照した後に届いた: 応答の途中の記録が先に書き込まれるため、次の見回りで判定し直す
+        if state.is_responding(root, workspace_id, current.session):
+            return
+
+        def change(latest: FirstMessageRecord | None) -> FirstMessageRecord | None:
+            """届いた状況のままの場合のみ、割り込みで止めた状況にする。"""
+            if latest is None or latest.status != "delivered":
+                return None
+            return first_message_records.mark_interrupted(latest)
+
+        first_message_records.update_first_message_record(root, workspace_id, current, change)
 
     def _confirm_first_message(
         self, workspace_id: str, folder: Path, current: SessionState, *, has_sends: bool
     ) -> None:
         """残っている起動メッセージを確定し、結果に合わせて時刻と通知を更新する。"""
-        raise NotImplementedError
+        outcome = self._ctx.input_targets.confirm_first_message(folder)
+        logger.info(
+            "mindstella.input_watch.first_message_confirmed",
+            extra={"workspace_id": workspace_id, "outcome": outcome},
+        )
+        self._apply_outcome(
+            workspace_id,
+            current,
+            outcome,
+            lambda: self._report_first_message(workspace_id, current, has_sends=has_sends),
+        )
 
     def _report_first_message(
         self, workspace_id: str, current: SessionState, *, has_sends: bool
     ) -> None:
         """端末へ入力できない状態が続いていて、どちらの記録にも通知が無ければ、記録してから利用者へ通知する。"""
-        raise NotImplementedError
+        # 送信がある: コメントを処理できないこととして、入力の状況に記録する
+        if has_sends:
+            self._report(workspace_id, current, "input_failed")
+            return
+        if not self._is_blocked_long(current, "input_failed") or self._is_first_message_reported(
+            workspace_id, current
+        ):
+            return
+        first_message_records.update_first_message_record(
+            self._ctx.state_root,
+            workspace_id,
+            current,
+            lambda latest: None if latest is None else replace(latest, input_failed_notified=True),
+        )
+        logger.warning(
+            "mindstella.input_watch.blocked",
+            extra={"workspace_id": workspace_id, "reason": "input_failed"},
+        )
+        notify.notify_blocked(
+            workspace_id,
+            "input_failed",
+            lambda: sessions.describe_workspace(self._ctx, workspace_id),
+            has_sends=False,
+        )
+
+    def _is_first_message_reported(self, workspace_id: str, current: SessionState) -> bool:
+        """起動メッセージを確定できないことを、送信が無い状態で通知済みかを返却する。"""
+        record = first_message_records.read_first_message_record(
+            self._ctx.state_root, workspace_id, current
+        )
+        return record is not None and record.input_failed_notified
 
     def _watch_responding(
         self, workspace_id: str, current: SessionState, screen: PaneScreen | None
@@ -275,6 +396,18 @@ class InputWatcher:
         logger.info(
             "mindstella.input_watch.retried", extra={"workspace_id": workspace_id, "outcome": outcome}
         )
+        self._apply_outcome(
+            workspace_id, current, outcome, lambda: self._report(workspace_id, current, "input_failed")
+        )
+
+    def _apply_outcome(
+        self,
+        workspace_id: str,
+        current: SessionState,
+        outcome: InputOutcome,
+        report: Callable[[], None],
+    ) -> None:
+        """入力の結果に合わせて、時刻を更新し、端末へ入力できなければ report を呼ぶ。"""
         match outcome:
             # 届いた: 応答が始まるのを、もう一度待つ
             case "delivered":
@@ -283,10 +416,10 @@ class InputWatcher:
             # Enter は送信できたが、届いたことを確認できない
             case "unconfirmed":
                 self._stalled_since[current.session] = self._clock()
-                self._report(workspace_id, current, "input_failed")
+                report()
             # Enter を送信できない: 待たずに、次の見回りでやり直す
             case "failed":
-                self._report(workspace_id, current, "input_failed")
+                report()
             # 待つ間に状況が変わった: 次の見回りで判定し直す
             case "skipped":
                 self._stalled_since.pop(current.session, None)
@@ -308,11 +441,11 @@ class InputWatcher:
 
         応答の記録から特定した理由は、呼ぶ側が動いていない時間を判定しているため待たない。
         """
-        if reason in ("dialog", "draft", "input_failed"):
-            now = self._clock()
-            since = self._blocked_since.setdefault((current.session, reason), now)
-            if now - since < self._ctx.input_targets.responses.stall_timeout:
-                return
+        if reason in ("dialog", "draft", "input_failed") and not self._is_blocked_long(current, reason):
+            return
+        # 送信が無い間に、起動メッセージを確定できないことを通知した: 同じ理由の通知を重ねない
+        if reason == "input_failed" and self._is_first_message_reported(workspace_id, current):
+            return
         root = self._ctx.state_root
         record = input_records.read_input_record(root, workspace_id, current)
         if record is not None and reason in record.notified:
@@ -336,6 +469,12 @@ class InputWatcher:
             lambda: sessions.describe_workspace(self._ctx, workspace_id),
             error=error,
         )
+
+    def _is_blocked_long(self, current: SessionState, reason: BlockedReason) -> bool:
+        """動かせない状態が、通知するまでの時間に達したかを返却する。最初に見つけた時刻から測定する。"""
+        now = self._clock()
+        since = self._blocked_since.setdefault((current.session, reason), now)
+        return now - since >= self._ctx.input_targets.responses.stall_timeout
 
     def _clear(self, workspace_id: str, current: SessionState, reason: BlockedReason) -> None:
         """動かせない状態が解消したことを記録し、再び続いたら通知できるようにする。"""

@@ -325,7 +325,7 @@ def update_input_watch(
 
 def read_first_message(root: Path, workspace_id: str) -> dict[str, object] | None:
     """`first-message.json` を読み込む。無ければ `None`。"""
-    raise NotImplementedError
+    return _read_json(workspace_dir(root, workspace_id) / FIRST_MESSAGE_FILE)
 
 
 def update_first_message(
@@ -334,7 +334,7 @@ def update_first_message(
     change: Callable[[dict[str, object] | None], dict[str, object] | None],
 ) -> dict[str, object] | None:
     """`session.json` の鍵を取り、`first-message.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
-    raise NotImplementedError
+    return _update_file(workspace_dir(root, workspace_id), FIRST_MESSAGE_FILE, change)
 
 
 def read_permission_dialog(root: Path, workspace_id: str) -> dict[str, object] | None:

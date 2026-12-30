@@ -183,7 +183,7 @@ def build_blocked_content(
     # 応答の失敗: エラーの種類ごとの文言にし、知らない種類は値を入れる
     if reason == "response_failed":
         text = RESPONSE_ERROR_TEXTS.get(error or "", text.format(error=error))
-    return _fit_content(name, f": {BLOCKED_TEXT}（{text}）", url)
+    return _fit_content(name, f": {BLOCKED_TEXT if has_sends else START_BLOCKED_TEXT}（{text}）", url)
 
 
 def fit_dialog_text(text: str) -> str:
@@ -337,7 +337,9 @@ def notify_blocked(
     return _start_send(
         url,
         describe,
-        lambda name, page_url: build_blocked_content(name, reason, page_url, error=error),
+        lambda name, page_url: build_blocked_content(
+            name, reason, page_url, error=error, has_sends=has_sends
+        ),
         send,
     )
 

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 import claude_screen
+import first_message_records
 import input_records
 import state
 import wait_limits
@@ -253,7 +254,42 @@ class InputTargets:
 
     def confirm_first_message(self, root: Path) -> InputOutcome:
         """入力欄に残っている起動メッセージを、貼らずに確定する。鍵を待つ間に、届いたか、入力欄から無くなっていれば入力しない。"""
-        raise NotImplementedError
+        target = self.target_of(root)
+        managed = self._managed(root)
+        if not isinstance(target, InputTarget) or managed is None:
+            return "ended"
+        state_root, workspace_id, first = managed
+        session_id = first.session
+
+        def plan() -> InputPlan | None:
+            """確定してよい状況のままなら、起動メッセージの確定のみをする内容を返却する。"""
+            current = state.read_session(state_root, workspace_id)
+            # 止める予定か、別の MindStella のセッションに変わった
+            if (
+                current is None
+                or current.session != session_id
+                or current.status != _DELIVERABLE_STATUS
+                or current.close_pending
+            ):
+                return None
+            record = first_message_records.read_first_message_record(state_root, workspace_id, current)
+            # 届いたか、利用者が止めた
+            if record is None or record.status != "pending":
+                return None
+            # 応答が始まったか、応答の始まりを待っている
+            if self._is_responding(state_root, workspace_id, session_id):
+                return None
+            return InputPlan(text="", record=None, confirms_first_message_only=True)
+
+        return self._enter(
+            target,
+            plan,
+            is_first_message_delivered=lambda: _is_first_message_delivered(
+                state_root, workspace_id, first
+            ),
+            on_entering=lambda _sizes: self.responses.input_confirmed(session_id, "other"),
+            on_enter_failed=lambda: self.responses.input_cancelled(session_id),
+        )
 
     def enter_text(self, root: Path, text: str) -> InputOutcome:
         """通知でない文を、空の入力欄にだけ入力する。入力の状況には記録しない。"""
@@ -324,6 +360,7 @@ class InputTargets:
         plan: Callable[[], InputPlan | None],
         *,
         accepts_notice: bool = True,
+        is_first_message_delivered: Callable[[], bool] | None = None,
         on_judged: Callable[[BoxState], None] | None = None,
         on_entering: Callable[[dict[Path, int]], None] | None = None,
         on_enter_failed: Callable[[], None] | None = None,
@@ -334,6 +371,7 @@ class InputTargets:
             plan,
             pane_lock=None if target is None else self.pane_lock(target.socket, target.pane),
             accepts_notice=accepts_notice,
+            is_first_message_delivered=is_first_message_delivered,
             on_judged=on_judged,
             on_entering=on_entering,
             on_enter_failed=on_enter_failed,
@@ -357,6 +395,8 @@ class InputTargets:
         turn_prompt = _turn_prompt(root)
         # 鍵の中で決めた、記録する値（入力しないか、記録を参照できなければ空のまま）
         planned: list[_PlannedInput] = []
+        # 分類した画面の状態（入力の前に終えれば空のまま）
+        judged: list[BoxState] = []
 
         def plan() -> InputPlan | None:
             """入力の時点の記録から、入力する文字列を決める。見回りで状況が変わっていれば None。"""
@@ -406,10 +446,18 @@ class InputTargets:
             """画面の状態に合わせて、今回の入力を記録する。前の通知の位置は、書き換える前に削除する。"""
             with self._guard:
                 self._positions.pop(session_id, None)
+            judged.append(box)
+            # 利用者の送信: 割り込みで止めた起動メッセージを、再開してよい状況にする
+            if retry_from is None:
+                self._accept_first_message(state_root, workspace_id, first, box)
             write(lambda record, item: _judged_record(record, item, box, is_retry=retry_from is not None))
 
         def on_entering(sizes: dict[Path, int]) -> None:
             """`Enter` を送信する直前に、会話の記録の位置と、応答の始まりを待つことを記録する。"""
+            # 起動メッセージの確定: 応答の始まりで、送信が届いた扱いにしない
+            if judged == ["first_message"]:
+                self.responses.input_confirmed(session_id, "other")
+                return
             with self._guard:
                 for item in planned:
                     self._positions[session_id] = (item.sends, sizes)
@@ -418,13 +466,50 @@ class InputTargets:
         outcome = self._enter(
             target,
             plan,
+            # 見回りのやり直し: 起動メッセージは、見回りが状況を確認してから確定する
+            is_first_message_delivered=(
+                None
+                if retry_from is not None
+                else lambda: _is_first_message_delivered(state_root, workspace_id, first)
+            ),
             on_judged=on_judged,
             on_entering=on_entering,
             on_enter_failed=lambda: self.responses.input_cancelled(session_id),
         )
-        if outcome == "delivered":
+        # 起動メッセージの確定では、送信の通知は届いていない
+        if outcome == "delivered" and judged != ["first_message"]:
             write(lambda record, item: _mark_delivered(record, item.sends))
         return outcome
+
+    def _accept_first_message(
+        self, state_root: Path, workspace_id: str, current: SessionState, box: BoxState
+    ) -> None:
+        """利用者の送信が届いたことを、起動メッセージの状況に適用する。失敗は記録して、入力を続ける。"""
+        # 入力欄が無い: 起動メッセージが残っているかを判定できない
+        remains = None if box == "dialog" else box == "first_message"
+        is_responding = self._is_responding(state_root, workspace_id, current.session)
+        try:
+            first_message_records.update_first_message_record(
+                state_root,
+                workspace_id,
+                current,
+                lambda record: first_message_records.next_for_new_send(
+                    record, current.session, remains=remains, is_responding=is_responding
+                ),
+            )
+        except (OSError, ValueError, TypeError, KeyError):
+            logger.exception(
+                "mindstella.first_message.write_failed", extra={"workspace_id": workspace_id}
+            )
+
+    def _is_responding(self, state_root: Path, workspace_id: str, session_id: str) -> bool:
+        """記録と、応答の始まりの待ちから、応答の途中かを返却する（画面は、別に確認する）。"""
+        phase = self.responses.observe(
+            session_id,
+            recorded=lambda: state.is_responding(state_root, workspace_id, session_id),
+            showing=None,
+        )
+        return phase != "idle"
 
     def _is_changed(
         self,
@@ -482,6 +567,12 @@ def _notice_text(sends: tuple[Send, ...], turn_prompt: str) -> str:
     """取り込んでいない送信の件数の通知の文字列を返却する。"""
     comments = sum(1 for send in sends if isinstance(send, input_records.CommentSend))
     return input_text(comments, choices=len(sends) - comments, turn_prompt=turn_prompt)
+
+
+def _is_first_message_delivered(state_root: Path, workspace_id: str, current: SessionState) -> bool:
+    """起動メッセージが届いたことが記録されたかを返却する。"""
+    record = first_message_records.read_first_message_record(state_root, workspace_id, current)
+    return record is not None and record.status == "delivered"
 
 
 def _judged_record(
@@ -824,7 +915,7 @@ def read_screen(
 
 
 def classify_input(screen: PaneScreen, record: InputRecord | None) -> BoxState:
-    """画面の入力欄を、空・前の通知が残っている・利用者の書きかけの文がある・入力欄が無いに分ける。"""
+    """画面の入力欄を、空・前の通知が残っている・起動メッセージが残っている・利用者の書きかけの文がある・入力欄が無いに分ける。"""
     box = claude_screen.input_box(screen)
     if box is None:
         return "dialog"
@@ -834,6 +925,8 @@ def classify_input(screen: PaneScreen, record: InputRecord | None) -> BoxState:
     # 確定されずに残った件数の行（幅で折り返した行をつなぐため、空白を除いて比べる）
     if NOTICE_LINE.fullmatch(re.sub(r"\s", "", text)):
         return "notice"
+    if first_message_records.is_first_message(text):
+        return "first_message"
     # 省略された通知: 届いていないか、割り込みで入力欄に戻った、改行の数が同じ貼り付け
     if (
         record is not None
@@ -1008,6 +1101,12 @@ def enter_to_claude(
         # 通知でない文を、残っている通知と一緒に確定しない
         if box == "notice" and not accepts_notice:
             box = "draft"
+        # 起動メッセージの確定のみをする: 残っていなければ入力しない
+        if planned.confirms_first_message_only and box != "first_message":
+            return "skipped"
+        # 届いたことを確認できない入力では、残っている起動メッセージを確定しない
+        if box == "first_message" and is_first_message_delivered is None:
+            box = "draft"
         if on_judged is not None:
             on_judged(box)
         if box in ("draft", "dialog"):
@@ -1022,8 +1121,8 @@ def enter_to_claude(
             if on_entering is not None:
                 on_entering(sizes)
 
-        # 残っている通知は、貼らずに確定だけをする
-        if box == "notice":
+        # 残っている通知と起動メッセージは、貼らずに確定だけをする
+        if box in ("notice", "first_message"):
             entering()
             reason = press_enter(target, run=run)
         else:
@@ -1042,9 +1141,23 @@ def enter_to_claude(
                 on_enter_failed()
             logger.warning("Claude Code へ入力できません（%s）", _with_limit(reason, "claude_input.enter" if entered else "claude_input.paste"))
             return "failed"
+        # 起動メッセージ: 会話の記録に残らない場合があるため、応答の始まりの受信で判定する
+        if box == "first_message" and is_first_message_delivered is not None:
+            return _wait_delivery(
+                is_first_message_delivered,
+                missing="起動メッセージが Claude Code に届いたことを確認できません",
+                clock=clock,
+                sleep=sleep,
+            )
         # 届いたかは、利用者の記載によらない件数の行で判定する。残っていた通知の件数は、今回の件数と違うことがある
         expected = _NOTICE_PREFIX if box == "notice" else planned.text.partition("\n")[0]
-        return _wait_delivery(target, sizes, expected, clock=clock, sleep=sleep)
+        return _wait_delivery(
+            # 新規の会話のフォルダが貼った後に作られても検出するため、毎回引き直す
+            lambda: find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=expected),
+            missing="Claude Code の会話の記録に入力が入りません",
+            clock=clock,
+            sleep=sleep,
+        )
 
 
 def _with_limit(reason: str, name: str) -> str:
@@ -1072,21 +1185,19 @@ def _input_screen(
 
 
 def _wait_delivery(
-    target: InputTarget,
-    sizes: dict[Path, int],
-    text: str,
+    is_delivered: Callable[[], bool],
     *,
+    missing: str,
     clock: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> InputOutcome:
-    """上限まで、会話の記録に入力が入ったかを確認する。"""
-    # 新規の会話のフォルダが貼った後に作られても検出するため、毎回引き直す
+    """上限まで、入力が届いたかを確認する。届かなければ missing を記録する。"""
     # 待った秒の合計も上限を越えないよう、待った秒を誤差なく合計して残りを出す
     limit = wait_limits.sec("claude_input.confirm")
     confirm_deadline = clock() + limit
     waited: list[float] = []
     while True:
-        if find_delivery(transcript_dirs(target), sizes, cwd=target.cwd, text=text):
+        if is_delivered():
             return "delivered"
         remaining = min(confirm_deadline - clock(), limit - math.fsum(waited))
         if remaining <= 0:
@@ -1094,5 +1205,5 @@ def _wait_delivery(
         wait = min(DELIVERY_POLL_SEC, remaining)
         sleep(wait)
         waited.append(wait)
-    logger.warning("Claude Code の会話の記録に入力が入りません（%s）", wait_limits.describe("claude_input.confirm"))
+    logger.warning("%s（%s）", missing, wait_limits.describe("claude_input.confirm"))
     return "unconfirmed"

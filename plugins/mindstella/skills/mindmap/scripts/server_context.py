@@ -157,6 +157,10 @@ class PaneLocks(Protocol):
         """取り込んでいない送信の通知を入力し直す。"""
         ...
 
+    def confirm_first_message(self, root: Path) -> InputOutcome:
+        """入力欄に残っている起動メッセージを、貼らずに確定する。"""
+        ...
+
     def resolve_prompt_id(self, root: Path) -> None:
         """通知を処理した応答の ID を入力の状況に記録する。"""
         ...
