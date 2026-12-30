@@ -1,0 +1,60 @@
+docs:
+  - page: ai-monitor-version.ini
+    new: false
+    change: v0.3.0 を v0.4.0 に変更する
+    status: todo
+  - page: ai-monitor-theme.yaml
+    new: false
+    change: 取り込んだ共通部品のバージョンに更新する（取り込みのコマンドが記載する）
+    status: todo
+  - page: docs/_theme/_layouts/default.html
+    new: false
+    change: import-site で docs/_theme/ の共通部品を取り込む（nav.project.yml は残す）
+    status: todo
+  - page: docs/_config.yml
+    new: false
+    change: exclude に、v0.4.0 の配布元で増えたフォルダのうち rule/ と、同じ理由で公開から除外する agent/・launch/・glossary/ を追加する。v0.5.0 の共通部品を取り込む場合は mdmark.version を追加する
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: 管理用の YAML の 7 行の schema を knowledge の schemas/knowledge-files.schema.yaml（design-schemas/v17.0.0）の参照に、pr_tasks の行の schema を ai-monitor の schemas/pr-tasks.schema.yaml の参照に変更する
+    status: todo
+  - page: files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更し、削除する schemas/ の 2 行を削除する。取り込みで増減した共通部品の行を合わせる
+    status: todo
+  - page: docs/guide/files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更する
+    status: todo
+  - page: docs/pr/files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更する
+    status: todo
+  - page: docs/mock/files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更する
+    status: todo
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更する
+    status: todo
+  - page: frontend/files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更する
+    status: todo
+  - page: tests/files.yml
+    new: false
+    change: 先頭のスキーマの参照を knowledge の URL に変更する
+    status: todo
+scope_out:
+  - item: v0.5.0 の配布物のうち、共通部品の取り込み以外（mdmark.config.yaml の map.kinds の記載・変わったテンプレートと規約の確認・ai-monitor-version.ini の v0.5.0 への更新）への追従
+    reason: 追従するバージョンの範囲が v0.3.0..v0.4.0 で、次のバージョンへの追従の Issue がこの Issue を依存に持つ
+    plan: '#552'
+  - item: 公開ドキュメントの配信を Jekyll から GitHub Actions へ切り替える
+    reason: 配信方式の変更は別の Issue が受け持ち、この Issue を依存に持つ
+    plan: '#490'
+  - item: rules.yaml の knowledge の規約を指す 4 エントリへの read_tool の記載と、移動前のクローンを指すパスの修正
+    reason: 配布元のルール索引で増えた行の追加ではなく、別の Issue が受け持つ
+    plan: '#595'
+use_cases: []

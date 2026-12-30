@@ -1,0 +1,17 @@
+$ python3 docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/疎通確認.py
+配信元の設定ファイル: ok（project-index.yaml）
+knowledge のクローン: ok
+knowledge のタグ: ok
+終了コード: 0
+
+$ python3 docs/pr/1122/反映作業/各プロジェクトのスキーマの参照への移行/確認.py
+project-index.yaml の参照: failed
+schema: schemas/files.schema.yaml
+schema: schemas/files.schema.yaml
+schema: schemas/files.schema.yaml
+schema: schemas/files.schema.yaml
+schema: schemas/files.schema.yaml
+schema: schemas/files.schema.yaml
+schema: schemas/files.schema.yaml
+終了コード: 1
+

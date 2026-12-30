@@ -6497,3 +6497,9 @@ files:
   tags:
   - topic:pr
   - pr:1122
+- path: 1122/要件.mark.md
+  name: 'PR #1122 要件と変更箇所の由来'
+  description: 'PR #1122「AI Monitor v0.4.0 の配布物へ追従する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1122

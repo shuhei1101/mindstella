@@ -1,0 +1,15 @@
+各プロジェクトのスキーマの参照への移行:
+  説明: '`project-index.yaml` の管理用の YAML の 7 行の `schema` を、knowledge の `schemas/knowledge-files.schema.yaml`（`design-schemas/v17.0.0`）の参照へ書き換え、`schemas/files.schema.yaml` を削除する。変更する本物の対象は、作業 PR の worktree の 2 つのファイルで、実行の結果を commit する。Git の履歴から戻せるため、切り戻しのスクリプトは持たない。ai-monitor#3654 で修正したスクリプトを使用し、参照のタグを、設計書の行と同じ `design-schemas/v17.0.0` に変更している（配布元: https://github.com/shuhei1101/ai-monitor/tree/v0.4.0/docs/pr/3430/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/%E5%90%84%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%E3%81%AE%E3%82%B9%E3%82%AD%E3%83%BC%E3%83%9E%E3%81%AE%E5%8F%82%E7%85%A7%E3%81%B8%E3%81%AE%E7%A7%BB%E8%A1%8C）'
+  タグ: [配布先の移行, スキーマ]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 各プロジェクトのスキーマの参照への移行/疎通確認.py
+  実行: 各プロジェクトのスキーマの参照への移行/実行.py
+  確認: 各プロジェクトのスキーマの参照への移行/確認.py
+  切り戻し: null
+  失敗時: 実行者が原因を確認して依頼元へ返却する
+  確認方法: '`project-index.yaml` に `schemas/files.schema.yaml` を指す行が無く、管理用の YAML の 7 行の `schema` が knowledge の `source`・`path`・`ref` を持ち、`schemas/files.schema.yaml` が無い'
+  事前の実行: 対象外
+  状態: todo
