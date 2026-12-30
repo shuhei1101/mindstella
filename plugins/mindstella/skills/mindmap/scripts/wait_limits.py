@@ -66,7 +66,7 @@ _NESTED = {
 _HOOK_WAITS = ("hook.post", "hook.post", "hook.resume", "hook.prompt")
 
 # 起動スクリプトが応答を待つ上限 → 内側の待ち（管理画面は Esc を送信する上限の 3 回分）
-_REQUEST_WAITS = {
+REQUEST_WAITS = {
     "create_session_sec": ("claude_config.lock", "session.ready", "tmux.command"),
     "list_sessions_sec": ("tmux.command",),
     "reconnect_mcp_sec": (
@@ -159,7 +159,7 @@ def failure_reason(error: BaseException, limit: str) -> str:
 def request_limits(limits: Mapping[str, float]) -> dict[str, float]:
     """起動スクリプトが常駐サーバーの応答を待つ上限を、内側の待ちの合計に余裕を加えて計算する。"""
     return {
-        key: sum(limits[name] for name in names) * (1 + MARGIN) for key, names in _REQUEST_WAITS.items()
+        key: sum(limits[name] for name in names) * (1 + MARGIN) for key, names in REQUEST_WAITS.items()
     }
 
 
