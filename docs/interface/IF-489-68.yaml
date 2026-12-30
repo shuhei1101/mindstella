@@ -97,7 +97,7 @@ request:
   - name: config/defaults.yaml
     type: ファイル
     required: true
-    description: '設定の固定の既定値。キーは『設定: サーバー』'
+    description: '設定の固定の既定値。キーは設定『サーバー』'
   - name: agent-flows/
     type: フォルダ
     required: true

@@ -1,5 +1,5 @@
 id: CFG-489-1
-title: "設定: サーバー"
+title: "サーバー"
 lead: 起動スクリプトと常駐の MCP サーバーが読む環境変数と、mindstella のホームの設定 `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml`。
 settings:
   - key: MINDSTELLA_VENV
