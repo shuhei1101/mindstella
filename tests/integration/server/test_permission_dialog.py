@@ -754,23 +754,24 @@ def test_error_when_dialog_not_closed(
     assert (lines[0], lines[2]) == (CONFIRM, "理由: 「Yes」を選択しても画面が閉じない")
 
 
-def _is_judging(watched: _Watched, _webhook: FakeWebhook) -> bool:
-    """救助エージェントが判断を始め、そのプロセスが記録されているか。"""
+def _is_judging(watched: _Watched, _webhook: FakeWebhook, judge: JudgeMock) -> bool:
+    """救助エージェントのプロセスが記録され、材料を受けて判断を始めているか。"""
     record = watched.record()
-    return record is not None and record["judge"] is not None
+    # 常駐サーバーは、材料を引き渡す前にプロセスを記録する
+    return record is not None and record["judge"] is not None and len(judge.calls()) == 1
 
 
-def _is_selected(watched: _Watched, _webhook: FakeWebhook) -> bool:
+def _is_selected(watched: _Watched, _webhook: FakeWebhook, _judge: JudgeMock) -> bool:
     """選択を記録し、偽の Claude Code がキーを受けたか。"""
     return watched.status() == "selected" and watched.keys() == ["1"]
 
 
-def _is_sending(watched: _Watched, webhook: FakeWebhook) -> bool:
+def _is_sending(watched: _Watched, webhook: FakeWebhook, _judge: JudgeMock) -> bool:
     """応答の無い通知の送信を始めているか。"""
     return len(webhook.requests) == 1 and not watched.is_notice_finished()
 
 
-def _is_notified(watched: _Watched, _webhook: FakeWebhook) -> bool:
+def _is_notified(watched: _Watched, _webhook: FakeWebhook, _judge: JudgeMock) -> bool:
     """通知の送信を終えたか。"""
     return watched.is_notice_finished()
 
@@ -793,7 +794,7 @@ def test_error_when_server_restarted(
     judge_held: bool,  # noqa: FBT001
     closes: bool,  # noqa: FBT001
     webhook_held: bool,  # noqa: FBT001
-    is_reached: Callable[[_Watched, FakeWebhook], bool],
+    is_reached: Callable[[_Watched, FakeWebhook, JudgeMock], bool],
     keys: list[str],
     calls: int,
     notices: list[str],
@@ -805,7 +806,7 @@ def test_error_when_server_restarted(
     if webhook_held:
         webhook.hold()
     watched.show_dialogs(bash_dialog("rm -rf build", watched.folder, closes=closes))
-    wait_until(lambda: is_reached(watched, webhook))
+    wait_until(lambda: is_reached(watched, webhook, judge))
     # 実行（再起動の後の判断は、危険と返却する）
     watched.server.stop()
     before = [call.pid for call in judge.calls()]
@@ -816,6 +817,7 @@ def test_error_when_server_restarted(
     wait_until(lambda: len(webhook.requests) >= sent + len(notices))
     time.sleep(QUIET_SEC)
     # 検証
+    assert len(before) == 1
     assert all(is_ended(pid) for pid in before)
     assert len(judge.calls()) == calls
     assert watched.keys() == keys
