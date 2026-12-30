@@ -6461,3 +6461,9 @@ files:
   tags:
   - topic:pr
   - pr:1118
+- path: 1121/README.md
+  name: 'PR #1121 目次と概要'
+  description: 'PR #1121「モジュール構成の設計書を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1121
