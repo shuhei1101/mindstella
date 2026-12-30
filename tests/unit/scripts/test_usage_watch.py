@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, override
 
 import pytest
 from context_fixtures import FakeContext
+from wait_helpers import set_defaults
 
 import response_records
 import state
@@ -320,10 +321,17 @@ def test_watch_usage_once_when_unavailable(ctx: FakeContext) -> None:
     assert restarted == []
 
 
-def test_start_usage_watch(ctx: FakeContext, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("value", "default"),
+    [pytest.param("0.01", 3600.0, id="environ"), pytest.param("", 0.01, id="default")],
+)
+def test_start_usage_watch(
+    ctx: FakeContext, monkeypatch: pytest.MonkeyPatch, value: str, default: float
+) -> None:
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
-    monkeypatch.setenv("MINDSTELLA_USAGE_WATCH_INTERVAL", "0.01")
+    set_defaults(monkeypatch, watch_intervals={"MINDSTELLA_USAGE_WATCH_INTERVAL": default})
+    monkeypatch.setenv("MINDSTELLA_USAGE_WATCH_INTERVAL", value)
     monkeypatch.setattr(usage_watch.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     calls: list[int] = []
     monkeypatch.setattr(usage_watch, "watch_usage_once", ignoring_args(lambda: calls.append(1) or 0))

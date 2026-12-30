@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Literal, cast, override
 import pytest
 import yaml
 from context_fixtures import UnusedPreviews
-from wait_helpers import set_waits
+from wait_helpers import set_defaults, set_waits
 
 import claude_input
 import commands
@@ -2649,10 +2649,17 @@ def test_reconcile_interrupted_when_one_fails(
     assert [record.levelname for record in caplog.records].count("ERROR") == 1
 
 
-def test_start_crash_watch(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("value", "default"),
+    [pytest.param("0.01", 3600.0, id="environ"), pytest.param("", 0.01, id="default")],
+)
+def test_start_crash_watch(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch, value: str, default: float
+) -> None:
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
-    monkeypatch.setenv("MINDSTELLA_CRASH_WATCH_INTERVAL", "0.01")
+    set_defaults(monkeypatch, watch_intervals={"MINDSTELLA_CRASH_WATCH_INTERVAL": default})
+    monkeypatch.setenv("MINDSTELLA_CRASH_WATCH_INTERVAL", value)
     calls: list[int] = []
     twice = threading.Event()
 

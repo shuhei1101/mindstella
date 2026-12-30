@@ -5,18 +5,23 @@ from __future__ import annotations
 import urllib.error
 
 import pytest
-from wait_helpers import set_waits
+from wait_helpers import set_defaults, set_waits
 
 import wait_limits
 from wait_limits import WaitLimitError
 
 
-def test_resolve() -> None:
-    """指定が無ければ既定値にする（正常系）。"""
+def test_resolve(monkeypatch: pytest.MonkeyPatch) -> None:
+    """指定が無ければ既定値にし、外側は内側から計算した値との長い方にする（正常系）。"""
+    # 準備
+    set_defaults(monkeypatch, waits={"tmux.command": 20.0, "claude_balancer.release": 120.0})
     # 実行
     result = wait_limits.resolve({})
     # 検証
-    assert result == wait_limits.DEFAULT_SEC
+    assert result["tmux.command"] == 20.0
+    assert result["claude_balancer.release"] == 120.0
+    assert result["claude_input.stall"] == 90.0
+    assert result["mdmark.commit_check"] == 30.0
 
 
 @pytest.mark.parametrize(
@@ -27,16 +32,22 @@ def test_resolve() -> None:
         pytest.param({"mdmark.text_check": 600}, "mdmark.commit_check", 915.0, id="commit_check"),
     ],
 )
-def test_resolve_when_inner_extended(inner: dict[str, object], outer: str, expected: float) -> None:
+def test_resolve_when_inner_extended(
+    monkeypatch: pytest.MonkeyPatch, inner: dict[str, object], outer: str, expected: float
+) -> None:
     """内側を延長すると、外側も延びる（正常系）。"""
+    # 準備
+    set_defaults(monkeypatch)
     # 実行
     result = wait_limits.resolve(inner)
     # 検証
     assert result[outer] == expected
 
 
-def test_resolve_when_overridden() -> None:
+def test_resolve_when_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
     """上書きの環境変数は範囲を検証しない（正常系）。"""
+    # 準備
+    set_defaults(monkeypatch)
     # 実行
     result = wait_limits.resolve({}, {"MINDSTELLA_INPUT_STALL_TIMEOUT": "2"})
     # 検証
@@ -56,8 +67,10 @@ def test_resolve_when_overridden() -> None:
         pytest.param("hook.resume", 380, id="hook_total"),
     ],
 )
-def test_resolve_when_invalid(name: str, value: object) -> None:
+def test_resolve_when_invalid(monkeypatch: pytest.MonkeyPatch, name: str, value: object) -> None:
     """範囲の外・型の違い・内側の合計を下回る値は断る（異常系）。"""
+    # 準備
+    set_defaults(monkeypatch)
     # 実行・検証
     with pytest.raises(WaitLimitError, match=f"{name}.timeout_sec"):
         wait_limits.resolve({name: value})
@@ -72,6 +85,17 @@ def test_configure(monkeypatch: pytest.MonkeyPatch) -> None:
     # 検証
     assert wait_limits.sec("tmux.command") == 20.0
     assert wait_limits.describe("tmux.command") == "20 秒（設定のキー: tmux.command.timeout_sec）"
+
+
+def test_sec_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """設定する前は、最初の呼び出しの時点の既定値から計算する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(wait_limits, "_current", None)
+    set_defaults(monkeypatch, waits={"tmux.command": 40.0})
+    # 実行
+    result = wait_limits.sec("tmux.command")
+    # 検証
+    assert result == 40.0
 
 
 def test_describe_env() -> None:
@@ -107,8 +131,20 @@ def test_failure_reason(error: Exception, expected: str) -> None:
         pytest.param({"migration.wait": 1200}, (127.5, 15.0, 210.0), id="migration_not_included"),
     ],
 )
-def test_request_limits(specified: dict[str, object], expected: tuple[float, float, float]) -> None:
+def test_request_limits(
+    monkeypatch: pytest.MonkeyPatch, specified: dict[str, object], expected: tuple[float, float, float]
+) -> None:
     """内側の合計に余裕を加える（正常系）。"""
+    # 準備
+    set_defaults(
+        monkeypatch,
+        waits={
+            "claude_config.lock": 15.0,
+            "session.ready": 60.0,
+            "mcp_reconnect.notice": 30.0,
+            "mcp_reconnect.result": 60.0,
+        },
+    )
     # 実行
     result = wait_limits.request_limits(wait_limits.resolve(specified))
     # 検証

@@ -6,10 +6,11 @@ import re
 from pathlib import Path
 
 import pytest
+from wait_helpers import set_defaults
 
 import home_settings
-import wait_limits
-from home_settings import HomeSettings, InvalidSettingsError
+from config_defaults import WAIT_NAMES
+from home_settings import InvalidSettingsError
 
 
 @pytest.mark.parametrize(
@@ -40,28 +41,37 @@ def _settings_file(folder: Path, content: str | None) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("content", "expected", "query_url"),
+    ("content", "balancer_url", "release_on_limit", "query_url"),
     [
-        pytest.param(None, HomeSettings(None, release_on_limit=True), "http://127.0.0.1:8770", id="missing"),
-        pytest.param("", HomeSettings(None, release_on_limit=True), "http://127.0.0.1:8770", id="empty"),
+        pytest.param(None, None, False, "http://127.0.0.1:50001", id="missing"),
+        pytest.param("", None, False, "http://127.0.0.1:50001", id="empty"),
         pytest.param(
-            "claude_balancer:\n  url: http://127.0.0.1:8780\naccount:\n  release_on_limit: false\n",
-            HomeSettings("http://127.0.0.1:8780", release_on_limit=False),
+            "claude_balancer:\n  url: http://127.0.0.1:8780\naccount:\n  release_on_limit: true\n",
+            "http://127.0.0.1:8780",
+            True,
             "http://127.0.0.1:8780",
             id="nested",
         ),
     ],
 )
 def test_load_home_settings(
-    content: str | None, expected: HomeSettings, query_url: str, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch,
+    content: str | None,
+    balancer_url: str | None,
+    query_url: str,
+    tmp_path: Path,
+    *,
+    release_on_limit: bool,
 ) -> None:
-    """ファイルの有無とキーで値が決定する（正常系）。"""
+    """ファイルの有無とキーで値が決定し、キーが無ければ既定値にする（正常系）。"""
     # 準備
+    set_defaults(monkeypatch, release_on_limit=False)
     path = _settings_file(tmp_path, content)
     # 実行
     result = home_settings.load_home_settings(path)
     # 検証
-    assert result == expected
+    assert result.balancer_url == balancer_url
+    assert result.release_on_limit is release_on_limit
     assert result.query_url() == query_url
 
 
@@ -77,7 +87,7 @@ def test_load_home_settings_when_unknown_key(
     # 実行
     result = home_settings.load_home_settings(path)
     # 検証
-    assert result == HomeSettings(None, release_on_limit=True)
+    assert result == home_settings.HomeSettings(None, release_on_limit=True)
     assert [record.levelname for record in caplog.records] == ["WARNING", "WARNING", "WARNING"]
     assert "foo" in caplog.text
     assert "account.bar" in caplog.text
@@ -216,7 +226,7 @@ def test_load_home_settings_waits(
     result = home_settings.load_home_settings(_settings_file(tmp_path, content))
     # 検証
     assert result.waits[name] == expected
-    assert result.waits.keys() == wait_limits.DEFAULT_SEC.keys()
+    assert result.waits.keys() == set(WAIT_NAMES)
     assert [record.getMessage().split(": ")[-1] for record in caplog.records] == unknown
 
 
