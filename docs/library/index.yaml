@@ -88,3 +88,7 @@ items:
     summary: プレビュー（React）の線のアイコンを描く
   - page: LIB-978-1.yaml
     summary: 常駐サーバーを止めるときに、処理中の MCP の応答を送信し終えるまでストリームを閉じないようにする
+  - page: LIB-1131-1.yaml
+    summary: テストをランナーで実行する（開発用）
+  - page: LIB-1131-2.yaml
+    summary: ランナーに uv をインストールする（開発用）

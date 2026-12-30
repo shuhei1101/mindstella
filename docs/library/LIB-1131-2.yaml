@@ -1,0 +1,71 @@
+id: LIB-1131-2
+visibility: internal
+title: astral-sh/setup-uv
+kind: ライブラリ
+lead: GitHub Actions のランナーに uv をインストールする Action の利用方法を定め、workflow で uv をインストールする step を修正する際に参照する。
+tags:
+  - name: tool:uv
+    main: true
+  - name: topic:ci
+  - name: topic:キャッシュ
+  - name: topic:依存
+  - name: topic:ランナー
+  - name: topic:ワークフロー
+  - name: tool:github-actions
+  - name: action:インストール
+purl: pkg:githubactions/astral-sh/setup-uv@v10.4.2
+supplier: Astral
+upstream: astral-sh/setup-uv
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - .github/workflows/test.yml
+version:
+  current: v10.4.2
+  latest: v10.4.2
+  checked_on: '2026-12-31'
+  source: '`.github/workflows/test.yml` の `uses`'
+  pinning: パッチバージョンまでのタグで指定する（`v10` のタグは無い）
+license: MIT（CI で実行するのみで配布しない）
+official_url: https://github.com/astral-sh/setup-uv
+docs_url: https://github.com/astral-sh/setup-uv/blob/v10.4.2/README.md
+selection:
+  candidates: astral-sh/setup-uv
+  decision: uv の提供元の公式の Action
+  consequences: |-
+    `enable-cache` は使用せず、`actions/cache` で `.venv`・Python・Node の依存・ブラウザをまとめて保存する
+install: 'workflow の step に `uses: astral-sh/setup-uv@v10.4.2` と、`with` の入力を記載する'
+catalogs:
+  - name: 設定
+    version: v10.4.2
+    entries:
+      - name: enable-cache
+        kind: 入力
+        purpose: uv のキャッシュを Actions のキャッシュに保存・復元する（既定 `auto`。GitHub のランナーでは有効）
+  - name: uv の環境変数とコマンド
+    version: '2026-12-31'
+    entries:
+      - name: UV_PYTHON_PREFERENCE
+        kind: 環境変数
+        purpose: 使用する Python の選び方
+        description: '`only-managed` は、ランナーのイメージの Python を使用せず、uv が管理する Python をインストールする'
+      - name: uv python dir
+        kind: コマンド
+        purpose: uv が管理する Python のフォルダを出力する
+      - name: uv venv --python 3.12 .venv
+        kind: コマンド
+        purpose: 指定したバージョンの Python の仮想環境を作成する
+      - name: uv pip sync requirements-dev.txt
+        kind: コマンド
+        purpose: 固定したバージョンの依存のみを、仮想環境にインストールする
+verification:
+  state: 済
+  detail: |-
+    使い捨てのブランチへの push で、uv のインストールと `uv venv`・`uv pip sync` が成功した。
+    `enable-cache: false` と `UV_PYTHON_PREFERENCE: only-managed` を指定した。
+
+    - `~/.local/share/uv/python` は作成されなかった。Python のフォルダは `uv python dir` で取得する
+    - `uv python dir` のフォルダを含めて、`actions/cache` で保存した
+
+    記録は[実行](https://github.com/shuhei1101/mindstella/actions/runs/52840499512)にある
+  date: '2026-12-31'

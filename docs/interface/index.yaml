@@ -194,3 +194,5 @@ items:
     summary: 'unregister_external_doc: 外部の資料の登録を解除し、その資料のお気に入りも解除する'
   - page: IF-813-3.yaml
     summary: 外部の資料が指す配信元・ブランチの先頭の commit を一定の間隔で見回り、変わったら開いている画面へ書き換えの通知を送信する
+  - page: IF-1131-1.yaml
+    summary: テストの層の全件か指定した結合テストを GitHub Actions のランナーで実行する workflow（開発用）
