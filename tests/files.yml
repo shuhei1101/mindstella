@@ -1339,6 +1339,94 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/input_watch.py
     type: tests
+- path: unit/scripts/test_dialog_screen.py
+  name: 許可の確認画面の解析の単体テスト
+  description: dialog_screen.py（許可の確認画面の解析）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/dialog_screen.py
+    type: tests
+- path: unit/scripts/test_tool_calls.py
+  name: 確認画面と一致するツールの呼び出しの特定の単体テスト
+  description: tool_calls.py（確認画面と一致するツールの呼び出しの特定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/tool_calls.py
+    type: tests
+- path: unit/scripts/test_ask_rules.py
+  name: 編集を確認の対象にする設定の判定の単体テスト
+  description: ask_rules.py（編集を確認の対象にする設定の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/ask_rules.py
+    type: tests
+- path: unit/scripts/test_dialog_guard.py
+  name: 確認画面の操作の判定の単体テスト
+  description: dialog_guard.py（確認画面の操作の判定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/dialog_guard.py
+    type: tests
+- path: unit/scripts/test_dialog_records.py
+  name: 許可の確認画面の記録の単体テスト
+  description: dialog_records.py（許可の確認画面の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/dialog_records.py
+    type: tests
+- path: unit/scripts/test_dialog_judge.py
+  name: 救助エージェントの起動と結果の検査の単体テスト
+  description: dialog_judge.py（救助エージェントの起動と結果の検査）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/dialog_judge.py
+    type: tests
+- path: unit/scripts/test_dialog_run.py
+  name: 確認画面についての判断・選択・通知の単体テスト
+  description: dialog_run.py（確認画面についての判断・選択・通知）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/dialog_run.py
+    type: tests
+- path: unit/scripts/test_dialog_rescue.py
+  name: 確認画面への対応の決定の単体テスト
+  description: dialog_rescue.py（確認画面への対応の決定）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:確認画面
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/dialog_rescue.py
+    type: tests
+- path: unit/scripts/dialog_helpers.py
+  name: 確認画面への対応のテストの見本
+  description: 許可の確認画面への対応の単体テストが使用する、画面と会話の記録の見本。画面の構造や記録の行の見本を追加・変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:テスト
+  - topic:ヘルパー
+  - topic:確認画面
 - path: unit/scripts/test_response_records.py
   name: 応答の終わりと待っている作業の記録の単体テスト
   description: response_records.py（応答の終わりと待っている作業の記録）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
