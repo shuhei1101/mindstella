@@ -17,7 +17,7 @@ flows:
       - name: Mockの補足
         description: 常駐サーバーは『MindStella のセッションの作成』の正常系と同じ偽の `claude-balancer`
         notes: 偽の `claude`（SessionStart のフックを叩く）で MindStella のセッションを起動する
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: '`PATH` の先頭に、`start` で常駐サーバーを起動する偽の `systemctl` を置く'
       - name: 仮想環境
         description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を見せた仮想環境を `MINDSTELLA_VENV` で渡す
@@ -396,8 +396,8 @@ flows:
     summary: 待ち受けている常駐サーバーのバージョンかプラグインのフォルダが違えば、再起動せずに違いと手順を示し、ワークスペースと MindStella のセッションは作る
     setup:
       - name: Mock
-        description: 正常系と同じ偽の `claude`。テストが `MINDSTELLA_PORT` で
-        notes: '`GET /_admin/status` に `name` が `mindstella`'
+        description: 正常系と同じ偽の `claude`
+        notes: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
       - name: Mockの補足
         description: '`version` が `0.0.1` の JSON を返す HTTP のサーバーを先に待ち受ける'
       - name: 仮想環境
@@ -563,8 +563,8 @@ flows:
     summary: '`server check` は、`--check` が不合格ならその出力をそのまま出して終了コード 1 で終わる'
     setup:
       - name: Mock
-        description: 正常系と同じ偽の `claude` と偽の `systemctl`。テストが `MINDSTELLA_PORT` で
-        notes: '`plugin_root` の末尾のフォルダ名が `installPath` と違う JSON を返す HTTP のサーバーを先に待ち受ける'
+        description: 正常系と同じ偽の `claude` と偽の `systemctl`
+        notes: '`plugin_root` の末尾のフォルダ名が `installPath` と違う JSON を返すサーバーを待ち受ける'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -648,10 +648,10 @@ flows:
     summary: 再接続を確認できない場合と、入力しなかった場合は、理由を出して終了コード 1 で終わる
     setup:
       - name: Mock
-        description: '正常系（MCP の再接続）と同じ。`POST .../reconnect-mcp` に'
-        notes: '`result: failed`・`result: unconfirmed`・409（`input_not_empty`）を順に返却し'
+        description: '正常系（MCP の再接続）と同じ'
+        notes: '`POST .../reconnect-mcp` に、`result: failed`・`result: unconfirmed`'
       - name: Mockの補足
-        description: 最後は応答せずに接続を閉じる
+        description: 409（`input_not_empty`）を順に返却し、最後は応答せずに接続を閉じる
       - name: 環境変数
         description: 正常系（MCP の再接続）と同じ
     flow: |-

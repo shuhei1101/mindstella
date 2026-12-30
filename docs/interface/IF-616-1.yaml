@@ -63,11 +63,13 @@ flows:
     summary: 使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で再起動する
     setup:
       - name: Mock
-        description: 'claude-balancer の常駐（テストごとに起動した HTTP のエンドポイント。`GET /accounts` で'
-        notes: 'アカウント A を `unavailableReason: five_hour_over_threshold`、アカウント B を `null` で返し'
+        description: 'claude-balancer の常駐。テストごとに起動した HTTP のエンドポイント'
+        notes: '`GET /accounts` で、アカウント A を `unavailableReason: five_hour_over_threshold`'
       - name: Mockの補足
-        description: 受けた要求を記録する）・claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
-        notes: Claude Code（`PATH` の先頭に置く。`/exit` が貼られたら SessionEnd を叩いて終わる）
+        description: アカウント B を `null` で返し、受けた要求を記録する
+        notes: claude-balancer の CLI（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）
+      - name: Mockの補足（2）
+        description: Claude Code（`PATH` の先頭に置く。`/exit` が貼られたら SessionEnd を叩いて終わる）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダ'

@@ -68,10 +68,10 @@ flows:
       - name: 常駐サーバーの補足
         description: '`PROJECT_INDEX_CONFIG` はテストごとの一時ファイル（グローバルの設定のファイル）'
         notes: '`MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は 1'
-      - name: 常駐サーバーの補足
-        description: フックは、起動時のフック（受け取った画面のパスを登録のファイルへ追記し、引数を記録のファイルへ 1 行追記する）と
+      - name: 常駐サーバーの補足（2）
+        description: フックは、起動時のフック（受け取った画面のパスを登録のファイルへ追記し、引数を記録のファイルへ 1 行追記する）
         notes: 確認用のフック（登録のファイルに画面のパスがあれば 0、無ければ 3 で終わる）を指定する
-      - name: 常駐サーバーの補足
+      - name: 常駐サーバーの補足（3）
         description: 登録のファイルと記録のファイルは、テストの一時フォルダに置く
       - name: ワークスペース
         description: ID の一覧にあるワークスペース A・B。起動したときに配り始めている
@@ -142,7 +142,7 @@ flows:
       - name: Mock
         description: Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
       - name: 常駐サーバー
-        description: 正常系と同じ。ただし起動時のフックは 2 回目の呼び出しから終了コード 2 で終わり
+        description: 正常系と同じ。ただし起動時のフックは 2 回目の呼び出しから終了コード 2 で終わる
         notes: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` は Webhook の Mock の URL を記載した一時ファイル'
       - name: ワークスペース
         description: ID の一覧にあるワークスペース A
@@ -210,7 +210,7 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 常駐サーバー
-        description: 正常系と同じ。ただし起動時のフックは、合図のファイルが配置されるまで待ってから登録のファイルへ追記し
+        description: 正常系と同じ。ただし起動時のフックは、合図のファイルが配置されるまで待ってから登録のファイルへ追記する
         notes: '`sitecustomize` でフックの終わりを待つ上限を 1 秒に差し替える'
       - name: ワークスペース
         description: ID の一覧にあるワークスペース A

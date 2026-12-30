@@ -74,8 +74,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 'オープンのスレッド TH-1 が。`published_values` の要約 `案の相談`・`published: false` の AI の書き込み'
-        notes: 'AI がクローズにした `published: false` の状態の記録を持ち'
+        description: 'オープンのスレッド TH-1 が、`published_values` の要約 `案の相談`・`published: false` の AI の書き込む'
+        notes: 'AI がクローズにした `published: false` の状態の記録を持つ'
       - name: make_workspaceの補足
         description: 'AI が作成した TH-2 が `published: false` のワークスペース'
     flow: |-

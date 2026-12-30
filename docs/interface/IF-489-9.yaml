@@ -237,8 +237,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。`feedback_check.enabled` が真で、保留のタスク T-1・T-2 と'
-        notes: '`none` の書き込みと `pending` の書き込みをこの順に持つクローズのスレッド TH-1'
+        description: '次の内容を持つワークスペース。`feedback_check.enabled` が真'
+        notes: 保留のタスク T-1・T-2 と、`none` の書き込みと `pending` の書き込みをこの順に持つクローズのスレッド TH-1
     flow: |-
       <!-- map -->
 

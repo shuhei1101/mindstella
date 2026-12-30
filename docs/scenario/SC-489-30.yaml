@@ -4,10 +4,8 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: モデルを呼ばない
-        notes: '手順が連ねるタグの集計（`search_docs` の `group_by`）・`next_id`・`write_docs`・`commit` を'
-      - name: Mockの補足
-        description: 決めた引数で順に再生する
+        description: モデルを呼ばない。手順が連ねるタグの集計（`search_docs` の `group_by`）・`next_id`・`write_docs`
+        notes: '`commit` を、決めた引数で順に再生する'
       - name: 作成済みのワークスペース
         description: 検討事項を持たず、タグ `topic:保存` を持つメモ N-1 だけを持つワークスペース
         notes: '-'
@@ -17,11 +15,11 @@ scenarios:
       - name: 再生する書き込みの補足
         description: 質問の形状にならない D-3（未整理。案を持たない）、D-2 を進めるタスク T-1、会話ログ L-1 を、1 回の `write_docs` で渡す
         notes: どの項目も `target`・`category`・`phase` を持たない
-      - name: 再生する書き込みの補足
+      - name: 再生する書き込みの補足（2）
         description: D-2 の `parent` と T-1 の `for` の種類の `related` は、同じ呼び出しで先に追加する項目を指す
-        notes: D-1・D-2・T-1 は使われているタグ `topic:保存` を主題として、D-3 は `topic:保存` と
-      - name: 再生する書き込みの補足
-        description: 同じ概念のタグが使われていない新しい話題のタグ `topic:通知` を持ち、中心に扱う `topic:通知` だけを主題にする
+        notes: D-1・D-2・T-1 は、使われているタグ `topic:保存` を主題にする
+      - name: 再生する書き込みの補足（3）
+        description: D-3 は `topic:保存` と、新しい話題のタグ `topic:通知` を持つ。中心に扱う `topic:通知` だけを主題にする
         notes: T-1 は D-2 の決定を待つため状態 `保留` で、`reason` に着手できる条件（D-2 が決定済みになる）を持つ
     flow: |-
       ```mermaid
@@ -149,7 +147,7 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 と、D-1 を進める進行中の作業のタスク T-1 を持つ
       - name: 再生する書き込み
-        description: 'T-1 で作った画面の一覧を本文にした資料 A-1 を追加し'
+        description: 'T-1 で作った画面の一覧を本文にした資料 A-1 を追加する'
         notes: 'T-1 を `related: [{to: A-1, type: see_also}]`・完了・`result` を持つように更新し、会話ログを追加する'
       - name: 再生する書き込みの補足
         description: この 3 つを 1 回の `write_docs` で渡す
@@ -179,11 +177,11 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。手順が連ねる書き込みと削除するツール・`commit` を、決めた引数で順に再生する
       - name: 作成済みのワークスペース
-        description: '検討事項 D-1・D-2 と、D-2 を削除してよいかを聞いた検討事項 D-3（案 A「削除する」・B「削除しない」。利用者が A を採用して決定済み）を持ち'
+        description: '検討事項 D-1・D-2 と、D-2 を削除してよいかを聞いた検討事項 D-3（案 A「削除する」・B「削除しない」。利用者が A を採用して決定済み）を持つ'
         notes: 'D-2 は D-1 と同じ質問を重ねて追加した重複。タスク T-1 が `related: [{to: D-2, type: for}]` で D-2 を指す'
       - name: 再生する書き込み
-        description: T-1 の `for` の種類の `related` を D-1 に付け替え、会話ログと一緒に 1 回の `write_docs` で渡してから
-        notes: D-2 を削除して `commit` する
+        description: T-1 の `for` の種類の `related` を D-1 に付け替える
+        notes: 会話ログと一緒に 1 回の `write_docs` で渡してから、D-2 を削除して `commit` する
       - name: 再生する書き込みの補足
         description: 項目の削除は元に戻せないため、削除する前に D-2 を削除してよいかを検討事項 D-3 で聞き、利用者が案 A を採用している
         notes: D-3 は `related` で D-2 を指さない。スレッドとターミナルでは確認しない
@@ -268,17 +266,13 @@ scenarios:
   - name: 正常シナリオ（言い方の違うタグを使い回す）
     setup:
       - name: Mock
-        description: モデルを呼ばない
-        notes: 手順が連ねるタグの集計（`search_docs` の `group_by`）・`next_id`・`write_docs`・`commit` を
-      - name: Mockの補足
-        description: 決めた引数で順に再生する
+        description: モデルを呼ばない。手順が連ねるタグの集計（`search_docs` の `group_by`）・`next_id`・`write_docs`
+        notes: '`commit` を、決めた引数で順に再生する'
       - name: 作成済みのワークスペース
         description: 検討事項を持たず、タグ `topic:サーバ` を持つメモ N-1 だけを持つ
       - name: 再生する書き込み
         description: サーバーの置き場所を主題にした検討事項 D-1 と会話ログを、1 回の `write_docs` で渡してから `commit` する
-        notes: 発言では「サーバー」と呼んでいるが、使われているタグ `topic:サーバ` と同じ概念の言い方の違いなので
-      - name: 再生する書き込みの補足
-        description: D-1 には `topic:サーバー` を作らず `topic:サーバ` を付ける
+        notes: 発言では「サーバー」。D-1 には `topic:サーバー` を作らず、使われている `topic:サーバ` を付ける。2 つは、同じ概念の言い方の違いのため
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -341,10 +335,10 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項を持たない
       - name: 再生する書き込み
-        description: コメント `通知は Discord に送る。送る内容と再送は任せる` から、細部の検討事項 D-1（再送の回数。案 A・B、推奨 A。A を採用して決定済み）と
-        notes: 利用者の回答が要る検討事項 D-2（通知に含める内容。案 A・B、推奨 A。未決定）と会話ログを
+        description: コメント `通知は Discord に送る。送る内容と再送は任せる` から、細部の検討事項 D-1（再送の回数。案 A・B、推奨 A。A を採用して決定済み）
+        notes: 利用者の回答が要る検討事項 D-2（通知に含める内容。案 A・B、推奨 A。未決定）
       - name: 再生する書き込みの補足
-        description: 1 回の `write_docs` で渡してから `commit` する
+        description: 会話ログを、1 回の `write_docs` で渡してから `commit` する
         notes: D-1 は後から変えられる値のため細部、D-2 は利用者の体験に関わるため回答を求める
     flow: |-
       ```mermaid
@@ -375,11 +369,10 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 状態 `下書き` の資料 A-1（画面の一覧）を持ち、A-1 の本文が新規に決めたこと 3 件を持つ
       - name: 再生する書き込み
-        description: 'A-1 を `確認中` に更新し。未決定の検討事項 D-1と会話ログを、1 回の `write_docs` で渡す'
-        notes: タイトル `A-1 で完成でよいか`。案 A「完成にする」
+        description: 'A-1 を `確認中` に更新する。未決定の検討事項 D-1と会話ログを、1 回の `write_docs` で渡す。タイトル `A-1 で完成でよいか`'
+        notes: '案 A「完成にする」・B「修正する」。A に推奨のマーカー。`related: [{to: A-1, type: see_also}]`'
       - name: 再生する書き込みの補足
-        description: 'B「修正する」。A に推奨のマーカー。`related: [{to: A-1, type: see_also}]`'
-        notes: D-1 の本文は A-1 の新規決定事項 3 件の表で、A-1 の全文を写さない
+        description: D-1 の本文は A-1 の新規決定事項 3 件の表で、A-1 の全文を写さない
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -407,13 +400,11 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 未決定の検討事項 D-1（画面の構成）を持ち、タスクを持たない
       - name: 再生する書き込み
-        description: 'コメント `通知の方式は調べておいて。画面の一覧は後で作る` から、調査のタスク T-1（状態 `進行中`）と'
-        notes: 作業のタスク T-2と会話ログを、1 回の `write_docs` で渡す
+        description: 'コメント `通知の方式は調べておいて。画面の一覧は後で作る` から、調査のタスク T-1（状態 `進行中`）'
+        notes: 作業のタスク T-2と会話ログを、1 回の `write_docs` で渡す。状態 `保留`
       - name: 再生する書き込みの補足
-        description: 状態 `保留`。`reason` に着手できる条件 `D-1 が決定済みになったら`
-        notes: '`related: [{to: D-1, type: depends_on}]`'
-      - name: 再生する書き込みの補足
-        description: T-1 はその回に着手できるため進行中、T-2 は D-1 の決定を待つため保留にする
+        description: '`reason` に着手できる条件 `D-1 が決定済みになったら`。`related: [{to: D-1, type: depends_on}]`'
+        notes: T-1 はその回に着手できるため進行中、T-2 は D-1 の決定を待つため保留にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -470,12 +461,12 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 直下の CLAUDE.md がワークスペースルールの原本を指すリンクで、直下の CLAUDE.local.md を持たず、スレッド S-1 を持つ
       - name: 再生する書き込み
-        description: S-1 のコメント `このワークスペースでは、図は左から右へ描いて` から
-        notes: CLAUDE.local.md を作って見出し `# ローカルルール` と「暫定ルール」の表を記載し
+        description: S-1 のコメント `このワークスペースでは、図は左から右へ描いて` を受ける
+        notes: CLAUDE.local.md を作り、見出し `# ローカルルール` と「暫定ルール」の表を記載する
       - name: 再生する書き込みの補足
-        description: 区分 `図`・ルール `図は左から右へ描く`・削除条件 `この話し合いが終わった（S-1）` を持つ決まり R1 を追記し
+        description: 区分 `図`・ルール `図は左から右へ描く`・削除条件 `この話し合いが終わった（S-1）` を持つ決まり R1 を追記する
         notes: 会話ログを `write_docs` に指定してから `commit` する
-      - name: 再生する書き込みの補足
+      - name: 再生する書き込みの補足（2）
         description: 何度も守らせる決まりで、言い方の決まりでなく、このワークスペースだけに当てはまるため、ローカルルールに追記する
     flow: |-
       <!-- map -->
@@ -509,7 +500,7 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 用語集 G-1（タイトル `ワークスペース`）を持ち、ワークスペースの直下の CLAUDE.local.md を持たない
       - name: 再生する書き込み
-        description: コメント `「プロジェクト」じゃなくて「ワークスペース」と呼んで` から、G-1 のやめた言い方（`avoid`）に `プロジェクト` を追加し
+        description: コメント `「プロジェクト」じゃなくて「ワークスペース」と呼んで` から、G-1 のやめた言い方（`avoid`）に `プロジェクト` を追加する
         notes: 会話ログと一緒に 1 回の `write_docs` に指定してから `commit` する
       - name: 再生する書き込みの補足
         description: 言い方の決まりは、ローカルルールでなく用語集のやめた言い方に入れる
@@ -546,12 +537,12 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 直下の CLAUDE.local.md が、前のバージョンの表（対象・決まり・出典）で決まり R1 を持つ。スレッド S-1 を持つ
       - name: 再生する書き込み
-        description: S-1 のコメント `出典の無い数字は資料に入れないで` から、決まり R2 をローカルルールの表に追記し
-        notes: 未決定の検討事項 D-1（案 A「規約へ起票する」・B「このワークスペースだけの決まりにする」。A に推奨のマーカー）と
+        description: S-1 のコメント `出典の無い数字は資料に入れないで` から、決まり R2 をローカルルールの表に追記する
+        notes: 未決定の検討事項 D-1（案 A「規約へ起票する」・B「このワークスペースだけの決まりにする」。A に推奨のマーカー）
       - name: 再生する書き込みの補足
         description: 会話ログを 1 回の `write_docs` に指定してから `commit` する
         notes: このワークスペースの外でも当てはまる一般の決まりのため、規約へ起票するかを D-1 で聞き、決定するまではローカルルールで守らせる
-      - name: 再生する書き込みの補足
+      - name: 再生する書き込みの補足（2）
         description: 前のバージョンの表の構成は変更せず、決まりの列に、D-1 の決定までの暫定であることを、出典の列に S-1 を記載する
     flow: |-
       <!-- map -->
@@ -587,7 +578,7 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 'ワークスペースの直下の CLAUDE.local.md に決まり R1（`図の資料は書き込む前に mdmark で点検する`）・R2 を持つ'
       - name: 再生する書き込み
-        description: R1 がエージェントフローの工程（描画の確認）に入ったため、ローカルルールから R1 を削除し
+        description: R1 がエージェントフローの工程（描画の確認）に入ったため、ローカルルールから R1 を削除する
         notes: 会話ログを `write_docs` に指定してから `commit` する
     flow: |-
       <!-- map -->
@@ -617,14 +608,13 @@ scenarios:
       - name: 作成済みのワークスペース
         description: タスクと検討事項を持たない
       - name: 再生する書き込み
-        description: 'コメント `BGM のファイルは自分で用意する` から'
-        notes: 作業のタスク T-1（状態 `保留`。`reason` に着手できる条件 `利用者が BGM のファイルを配置したら`
+        description: 'コメント `BGM のファイルは自分で用意する` から、作業のタスク T-1。状態 `保留`'
+        notes: '`reason` に着手できる条件 `利用者が BGM のファイルを配置したら`'
       - name: 再生する書き込みの補足
-        description: '`related: [{to: D-1, type: depends_on}]`）と'
-        notes: 未決定の検討事項 D-1（BGM のファイルを配置したか。案 A 配置した・案 B まだ。推奨 A）と、会話ログを
-      - name: 再生する書き込みの補足
-        description: 1 回の `write_docs` で指定する
-        notes: T-1 は利用者の作業を待つため保留にし、利用者が参照する D-1 で作業を頼む
+        description: '`related: [{to: D-1, type: depends_on}]`'
+        notes: 未決定の検討事項 D-1（BGM のファイルを配置したか。案 A 配置した・案 B まだ。推奨 A）。会話ログを、1 回の `write_docs` で指定する
+      - name: 再生する書き込みの補足（2）
+        description: T-1 は利用者の作業を待つため保留にし、利用者が参照する D-1 で作業を頼む
     flow: |-
       <!-- map -->
 
@@ -690,14 +680,14 @@ scenarios:
   - name: 正常シナリオ（全てのワークスペースに当てはまる決まりをワークスペースルールの原本に追記する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動する
         notes: 記録の使い分けの工程が連ねるワークスペースルールの原本の直コミット・`write_docs`・`reply`・`commit` を、決めた引数で順に再生する
       - name: Mockの補足
         description: 原本のリポジトリは、一時のフォルダに作った Git の配信元にする
       - name: 作成済みのワークスペース
         description: どちらも直下の CLAUDE.md がワークスペースルールの原本を指すリンクのワークスペース W1・W2。W1 はスレッド S-1 を持つ
       - name: 再生する書き込み
-        description: S-1 のコメント `全部のワークスペースで、図は左から右へ描いて` から、決まり R1 を原本の開発ルールの表に追記して直コミットし、会話ログと
+        description: S-1 のコメント `全部のワークスペースで、図は左から右へ描いて` から、決まり R1 を原本の開発ルールの表に追記して直コミットし、会話ログ
         notes: R1 と commit を示す返信を書き込む
       - name: 再生する書き込みの補足
         description: 利用者が全てのワークスペースへの適用を指示しているため、検討事項で聞かずに原本を修正する

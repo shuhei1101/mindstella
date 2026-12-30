@@ -194,12 +194,12 @@ flows:
     setup:
       - name: Mock
         description: claude-balancer（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）・Claude Code
-        notes: '`PATH` の先頭に置く。引数を記録し、会話の記録のファイルを書いて『MindStella のセッションのフック』の SessionStart を叩き'
+        notes: '`PATH` の先頭に置く。引数を記録し、会話の記録のファイルを書いて『MindStella のセッションのフック』の SessionStart を叩く'
       - name: Mockの補足
         description: '`/exit` が貼られたら SessionEnd を叩いて終わる'
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー（`TMUX_TMPDIR`）
       - name: ワークスペース
@@ -262,7 +262,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: crashed` で `claude_session_id`・`claude_config_dir` を持ち'
+        description: '`status: crashed` で `claude_session_id`・`claude_config_dir` を持つ'
         notes: その会話の記録のファイルが無い `session.json`
     flow: |-
       ```mermaid
@@ -408,8 +408,8 @@ flows:
     summary: --account 付きの exec が 125 で終われば、指定を解除して --account を付けずに 1 回だけ再起動する
     setup:
       - name: Mock
-        description: claude-balancer・Claude Code（正常系と同じ）。受けた引数を記録する。`--account` があれば子プロセスを起動せず
-        notes: 標準エラーに理由を書いて 125 で終わる。無ければ `--` の後のコマンドを実行する
+        description: claude-balancer・Claude Code（正常系と同じ）。受けた引数を記録する
+        notes: '`--account` があれば子プロセスを起動せず、標準エラーに理由を書いて 125 で終わる。無ければ `--` の後のコマンドを実行する'
       - name: 常駐サーバー
         description: 正常系と同じ。mindstella のホームの設定は置かない
       - name: 状態
@@ -537,10 +537,10 @@ flows:
     summary: アカウントを借りられなければ、指定を前に戻して 1 回だけ再起動し、失敗を last_error に残す
     setup:
       - name: Mock
-        description: claude-balancer・Claude Code（正常系と同じ）
-        notes: 受けた引数を記録する。`--account` にアカウント B を受けると子プロセスを起動せず
+        description: claude-balancer・Claude Code（正常系と同じ）。受けた引数を記録する
+        notes: '`--account` にアカウント B を受けると子プロセスを起動せず、標準エラーに理由を書いて 125 で終わる'
       - name: Mockの補足
-        description: 標準エラーに理由を書いて 125 で終わる。それ以外は `--` の後のコマンドを実行する
+        description: それ以外は `--` の後のコマンドを実行する
       - name: 常駐サーバー
         description: 正常系と同じ。mindstella のホームの設定は置かない（指定の解除は既定のオン）
       - name: ワークスペース
@@ -574,7 +574,7 @@ flows:
       - name: tmux
         description: 正常系と同じ
       - name: 設定のフォルダ
-        description: '`HOME` の一時フォルダに、ほかのフォルダの `projects` の行と最上位のキーを持ち'
+        description: '`HOME` の一時フォルダに、ほかのフォルダの `projects` の行と最上位のキーを持つ'
         notes: ワークスペースの行を持たない `.claude.json` を配置する
       - name: ワークスペース
         description: 正常系と同じ

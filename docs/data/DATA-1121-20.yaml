@@ -30,7 +30,7 @@ fields:
   - key: target
     title: 向けた項目
     type: string
-    description: 最初の書き込みを向けた項目の ID（どの種類でもよい）か
+    description: 最初の書き込みを向けた項目の ID か、CLAUDE.md を指す値
     example: D-22
   - key: loc
     title: 箇所

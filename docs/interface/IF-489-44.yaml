@@ -8,7 +8,7 @@ flows:
     summary: ツールで書き換えると changed を知らせる
     setup:
       - name: Mock
-        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        description: なし。MCP サーバーを立てて `preview_url` を呼ぶ
         notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 案 A を持つ検討事項 D-1 を持つワークスペース
@@ -57,7 +57,7 @@ flows:
     summary: 書き換えが無ければ changed を送信しない
     setup:
       - name: Mock
-        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        description: なし。MCP サーバーを立てて `preview_url` を呼ぶ
         notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -77,7 +77,7 @@ flows:
     summary: YAML を書き換えずに HTML の本文のファイルだけが変わっても知らせる
     setup:
       - name: Mock
-        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        description: なし。MCP サーバーを立てて `preview_url` を呼ぶ
         notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 本文を HTML（`docs/A-1.html`）で持つ資料 A-1 を持つワークスペース
@@ -100,7 +100,7 @@ flows:
     summary: 同じ ID の項目が 2 件になると duplicate_ids を知らせる
     setup:
       - name: Mock
-        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        description: なし。MCP サーバーを立てて `preview_url` を呼ぶ
         notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
@@ -124,12 +124,12 @@ flows:
     summary: '状態のフォルダのファイルの書き換えで event: session を送る'
     setup:
       - name: Mock
-        description: なし。MCP サーバーを立てて `preview_url` を呼び
-        notes: '返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぎ、応答を受け取った直後に'
+        description: なし。MCP サーバーを立てて `preview_url` を呼ぶ
+        notes: '返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ'
       - name: Mockの補足
-        description: 待たずに状態のフォルダの `session.json` の `status` を `restarting` に書き換える
+        description: 応答を受け取った直後に、待たずに状態のフォルダの `session.json` の `status` を `restarting` に書き換える
         notes: '`parametrize` で、書き換えるファイルを分ける'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: '`session.json` / `response.json` を新規作成する / `response.json` を削除する'
         notes: '`input-watch.json`'
     flow: |-
@@ -150,15 +150,15 @@ flows:
     summary: 資料の本文を書き換えずに docs/ の部品や files/ のファイルだけが変わっても知らせる
     setup:
       - name: Mock
-        description: なし。MCP サーバーを立てて `preview_url` を呼び
+        description: なし。MCP サーバーを立てて `preview_url` を呼ぶ
         notes: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
-        description: '次の内容を持つワークスペース。`docs/parts/overview.mark.md` と `files/prompt.txt` を取り込む資料 A-1 と'
+        description: '次の内容を持つワークスペース。`docs/parts/overview.mark.md`・`files/prompt.txt` を取り込む資料 A-1'
         notes: '`files/clip.mp4`'
       - name: make_workspaceの補足
         description: 応答を受け取った直後に、待たずに `docs/parts/overview.mark.md`
         notes: 知らせを受けた後に `files/prompt.txt` の中身を直接書き換える
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: '`docs.yaml` と `docs/A-1.mark.md` は書き換えない'
     flow: |-
       ```mermaid
@@ -181,7 +181,7 @@ flows:
     summary: 適用されている CLAUDE.md の中身・リンク先・有無のどれが変わっても通知する
     setup:
       - name: Mock
-        description: なし。MCP サーバーを起動して `preview_url` を呼び
+        description: なし。MCP サーバーを起動して `preview_url` を呼ぶ
         notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントで接続する
       - name: make_workspace
         description: 直下に CLAUDE.local.md を持ち、直下の CLAUDE.md が、ワークスペースの外の原本 1 を指すリンクのワークスペース
@@ -189,10 +189,10 @@ flows:
       - name: make_workspaceの補足
         description: '`parametrize` で、応答を受け取った後の変更を分ける'
         notes: CLAUDE.local.md の中身を書き換える / CLAUDE.local.md を削除する / 原本 1 の中身を書き換える
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: CLAUDE.md を、中身・大きさ・更新日時が原本 1 と同じ原本 2 を指すリンクに置き換える / 上のフォルダの CLAUDE.md の中身を書き換える
         notes: shared.md の中身を書き換える / shared.md を削除する / shared.md が無い状態で接続し、shared.md を作成する
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（3）
         description: 上のフォルダに CLAUDE.local.md を作成する / アカウントの設定フォルダの CLAUDE.md の中身を書き換える
         notes: '`session.json` の `claude_config_dir` を、CLAUDE.md を持つ別のフォルダに変更する'
     flow: |-
@@ -219,7 +219,7 @@ flows:
     summary: 重なった ID が無くても、接続ごとに空の集まりを 1 回通知する
     setup:
       - name: Mock
-        description: なし。MCP サーバーを起動して `preview_url` を呼び
+        description: なし。MCP サーバーを起動して `preview_url` を呼ぶ
         notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 検討事項 D-1 を 1 件のみ持つワークスペース
@@ -240,10 +240,10 @@ flows:
     summary: 既に重なっている ID を、接続ごとに 1 回通知する
     setup:
       - name: Mock
-        description: なし。MCP サーバーを起動して `preview_url` を呼び
-        notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ。続けて
+        description: なし。MCP サーバーを起動して `preview_url` を呼ぶ
+        notes: 返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
       - name: Mockの補足
-        description: 2 本目の接続を同じ URL へつなぐ
+        description: 続けて、2 本目の接続を同じ URL へつなぐ
       - name: make_workspace
         description: ID が D-1 の検討事項を 2 件持つワークスペース
     flow: |-

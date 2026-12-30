@@ -21,11 +21,11 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: テストが MCP のクライアントとしてツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext
-        notes: ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持ち
+        notes: ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持つ
       - name: 外部の配信元の補足
         description: 配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがある
       - name: make_workspace
@@ -65,10 +65,8 @@ scenarios:
       - name: Mock
         description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
       - name: 外部の配信元
-        description: 正常シナリオと同じ ext に
-        notes: ブランチ feature（`direct_commit.branch`・`direct_commit.branches[]` のどれにも該当しない）を追加し
-      - name: 外部の配信元の補足
-        description: feature にも `content/scripts/s1.mark.md` を持つ
+        description: 正常シナリオと同じ ext に、ブランチ featureを追加し、feature にも `content/scripts/s1.mark.md` を持つ
+        notes: '`direct_commit.branch`・`direct_commit.branches[]` のどれにも該当しない'
       - name: make_workspace
         description: 資料を持たないワークスペース W1
     flow: |-
@@ -125,8 +123,8 @@ scenarios:
       - name: 外部の配信元
         description: 正常シナリオと同じ ext
       - name: make_workspace
-        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と
-        notes: ワークスペースの資料 A-2 を持つワークスペース W1
+        description: ext・develop
+        notes: '`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持つワークスペース W1'
       - name: make_workspaceの補足
         description: W1 のお気に入りに A-1 を残しておく
     flow: |-
@@ -187,12 +185,12 @@ scenarios:
       - name: Mock
         description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
       - name: 外部の配信元
-        description: '正常シナリオと同じ ext に'
-        notes: ブランチ develop の YAML の文書 `content/prompts/p1.yaml`（名前「プロンプト 1」）を追加する
+        description: '正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/prompts/p1.yaml`を追加する'
+        notes: 名前「プロンプト 1」
       - name: 外部の配信元の補足
         description: この文書の種類は配信元の設定の変換を持ち、project-index の文書の取得は本文（`body`）を持たず、変換の結果の Markdown を返却する
-        notes: 'この種類は配信元の設定の `direct_commit.kinds[]` にあって `body: false` を持たず'
-      - name: 外部の配信元の補足
+        notes: 'この種類は配信元の設定の `direct_commit.kinds[]` にあって `body: false` を持たない'
+      - name: 外部の配信元の補足（2）
         description: 端末の設定の `sources[].direct_commit` がテストのワークスペースのフォルダからこの種類を許可している
         notes: Markdown・HTML でない拡張子の文書
       - name: make_workspace

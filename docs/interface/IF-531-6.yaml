@@ -279,10 +279,10 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 状態
-        description: '`status: running` で `claude_session_id` と `pid` が空の `session.json` と'
+        description: '`status: running` で、`claude_session_id` と `pid` が空の `session.json`'
         notes: ワークスペースの tmux のセッション
       - name: 状態の補足
         description: 要求の `pane` は、そのセッションのペインの ID にする
@@ -305,8 +305,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -325,8 +325,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -345,8 +345,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -366,10 +366,10 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: 'MindStella のセッションを状態に登録し、`pending` に `changed: [D-1]` があり'
+        description: 'MindStella のセッションを状態に登録し、`pending` に `changed: [D-1]` がある'
         notes: 'スレッド TH-1 に AI の `published: false` の書き込みを持つ'
     flow: |-
       ```mermaid
@@ -394,8 +394,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ
         notes: まだまとめていない書き換えも、公開していないものも無い。未着手・進行中のタスクは無い
@@ -425,8 +425,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ
         notes: '`parametrize` で次の場合を分ける。進行中のタスク T-1 を持って `stop` を送信する'
@@ -456,8 +456,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す未決定の検討事項 D-1 を持つ
         notes: D-1 の案 A を採用する保存待ちの編集を持つ
@@ -487,10 +487,10 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: MindStella のセッションを状態に登録し
+        description: MindStella のセッションを状態に登録する
         notes: AI が理由つきで残したオープンのスレッド TH-1（`keep.published` が `false`）を持つ
       - name: ワークスペースの補足
         description: まだまとめていない書き換えも、ほかの公開していないものも無い
@@ -521,8 +521,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: 正常系（応答を終えた後に資料を完成にする）と同じ。加えて、利用者が既読の AI の返信で終わるオープンのスレッド TH-1 を持つ
       - name: 状態のフォルダ
@@ -553,10 +553,10 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: 'MindStella のセッションを状態に登録し、`evidence/` を指す取り込みのマーカーを持つ点検待ちの資料 A-1 が `pending` にあり'
+        description: 'MindStella のセッションを状態に登録し、`evidence/` を指す取り込みのマーカーを持つ点検待ちの資料 A-1 が `pending` にある'
         notes: 'スレッド TH-1 に AI の `published: false` の書き込みを持つ'
     flow: |-
       <!-- map -->
@@ -585,8 +585,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 状態
         description: '`input-watch.json` がある / 無い'
         notes: '`source` の `user`・`system` と合わせ、`parametrize` で分ける。`prompt_id` を送信する'
@@ -618,7 +618,7 @@ flows:
       - name: プロセス
         description: 起動元と子の Claude の代わりの、動作中のプロセス 2 つ
       - name: 状態
-        description: '`status: running` で、`pid`・`pid_started_at` が起動元のプロセスの `session.json` と'
+        description: '`status: running` で、`pid`・`pid_started_at` が起動元のプロセスの `session.json`'
         notes: '`input-watch.json`'
       - name: 状態の補足
         description: '`responding` は、出来事が `prompt_submit` の場合は偽、ほかは真'
@@ -629,9 +629,7 @@ flows:
         notes: '`prompt_submit`・`stop`・`stop_failure`（`error: rate_limit`）'
       - name: 出来事の補足
         description: '`interrupt`（`source: user`）を `parametrize` で 1 件ずつ送信する'
-        notes: '`claude_session_id`・`pane`・`socket`・`claude_config_dir`・`balancer_account` は'
-      - name: 出来事の補足
-        description: 起動元と異なる値にする
+        notes: '`claude_session_id`・`pane` など、状態に記録する値は起動元と異なる値にする'
       - name: 確認する時点
         description: 起動元の出来事を記録した後に、通知が無いことの確認と同じ時間を待ってから確認する
         notes: 公開と再起動は、応答を返却した後に別のスレッドで実行されるため
@@ -759,7 +757,7 @@ flows:
       - name: 出来事の補足
         description: '`background_tasks` が T1・T2（T2 は `description` が空で `command` がある）'
         notes: '`session_crons` が 1 件の `stop`'
-      - name: 出来事の補足
+      - name: 出来事の補足（2）
         description: どちらも空の `stop` / どちらの項目も無い `stop` / `error` が `server_error` の `stop_failure`
         notes: '`source` が `user` の `interrupt` / `source` が `system` の `interrupt`'
     flow: |-
@@ -871,7 +869,7 @@ flows:
       - name: 状態の補足
         description: '`background_tasks` が 1 件 / `session_crons` が 1 件 / 並びの項目が無い'
         notes: '`last_input.sends` のコメントが全て取り込み済みで、通知の後に届いたコメントのみが残る / `last_input.delivered` が偽'
-      - name: 状態の補足
+      - name: 状態の補足（2）
         description: 通知が会話の記録で待ち行列にある / 通知の応答を利用者が割り込みで止めた / `close_pending` が真
     flow: |-
       <!-- map -->

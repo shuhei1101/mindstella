@@ -54,10 +54,8 @@ flows:
     summary: 配信元のブランチの先頭が変わると、画面へ changed を送り、次の記録の取得が新しい本文を返却する
     setup:
       - name: Mock
-        description: なし。project-index と MCP サーバーを起動し
-        notes: '`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 1 にする。`preview_url` を呼び'
-      - name: Mockの補足
-        description: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
+        description: なし。project-index と MCP サーバーを起動し、`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 1 にする
+        notes: '`preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ'
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
       - name: make_workspace

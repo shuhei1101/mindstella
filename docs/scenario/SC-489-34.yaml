@@ -325,7 +325,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませた、項目を持たないワークスペース
       - name: 本文
-        description: 資料 A-1 を追加するときの 2 行の Markdown の本文と、形式を HTML に替えるときの 3 行の HTML の本文と
+        description: 資料 A-1 を追加するときの 2 行の Markdown の本文と、形式を HTML に替えるときの 3 行の HTML の本文
         notes: HTML の 2 行目を書き換える `text_edits` と、形式を Markdown に戻すときの 2 行の Markdown の本文
       - name: 本文の補足
         description: HTML の本文 `<h1>画面のモック</h1>\n<p>一覧の画面</p>\n<p>詳細の画面</p>`

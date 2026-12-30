@@ -33,10 +33,10 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 次の問題を手で仕込んだワークスペース
-        notes: 'D-1: `related: [{to: D-9, type: depends_on}]`（D-9 は無い）'
+        notes: 'D-1: `related: [{to: D-9, type: depends_on}]`（D-9 は無い）。D-2: `status: 完了`'
       - name: make_workspaceの補足
-        description: 'D-2 は `status: 完了`。R-1 は `body: R-1.mark.md` だが、本文のファイルが無い'
-        notes: '`docs/X-1.mark.md` をどの項目も指さない。TH-1 は無い項目を指す `target: D-8`'
+        description: 'R-1: `body: R-1.mark.md` だが `docs/R-1.mark.md` が無い。`docs/X-1.mark.md` をどの項目も指さない'
+        notes: 'スレッド TH-1: `target: D-8`（D-8 は無い）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -140,8 +140,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: メモ N-1 を追加して `commit` し、N-1 へ向けたスレッド TH-1 の利用者の書き込みを取り込み済みにしてから
-        notes: N-1 を削除して変更の検知が記録した後にもう一度 `commit` したワークスペース
+        description: メモ N-1 を追加して `commit` する。TH-1 の利用者の書き込みを取り込み済みにした後に、N-1 を削除して再度 `commit` する
+        notes: TH-1 は N-1 へ向けたスレッド。2 回目の `commit` は、変更の検知が削除を記録した後に呼ぶ
       - name: make_workspaceの補足
         description: 1 つ目のまとまりの `added` と TH-1 の `target` が N-1 を指す
     flow: |-
@@ -166,7 +166,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 本文を HTML で持つ資料 A-1・A-2 を持ち、A-1 の本文のファイルを削除して
+        description: 本文を HTML で持つ資料 A-1・A-2 を持ち、A-1 の本文のファイルを削除する
         notes: どの項目も指さない `docs/A-9.html` を置いたワークスペース
     flow: |-
       ```mermaid
@@ -247,7 +247,7 @@ flows:
         description: 本文を Markdown で持つ資料 A-1
         notes: 本文に `![動画](../files/clip.mp4)`・`![無い](../files/missing.mp4)`
       - name: 記録の補足
-        description: '`![外](https://example.com/a.png)`・コードブロックの中の `![例](../files/sample.png)` を持ち'
+        description: '`![外](https://example.com/a.png)`・コードブロックの中の `![例](../files/sample.png)` を持つ'
         notes: 直下の `files/clip.mp4` だけを配置する
     flow: |-
       ```mermaid
@@ -346,14 +346,14 @@ flows:
     summary: 外部の資料が指す文書が無ければ `missing_external` を返す
     setup:
       - name: Mock
-        description: なし。project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を
-        notes: 一時のフォルダの端末の設定へ登録する
+        description: なし。project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext
         notes: ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
       - name: make_workspace
-        description: 次の内容を持つワークスペース。ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と
-        notes: ext・develop・`content/scripts/none.mark.md` を指す資料 A-2
+        description: 次の内容を持つワークスペース。ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ext・develop
+        notes: '`content/scripts/none.mark.md` を指す資料 A-2'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -402,12 +402,12 @@ flows:
       - name: 外部の配信元の補足
         description: この文書の種類は配信元の設定の `converters[]` を指し、変換のスクリプトは `broken.yaml` だけ終了コード 1 で終わる
         notes: '文書の取得の応答は、`p1.yaml` が `body: null`・`markdown` が文字列'
-      - name: 外部の配信元の補足
+      - name: 外部の配信元の補足（2）
         description: '`broken.yaml` が `body: null`・`markdown: null`'
         notes: '`conversionError` がオブジェクト（`detail` に終了コードと標準エラー）'
       - name: make_workspace
-        description: 次の内容を持つワークスペース。ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と
-        notes: ext・develop・`content/prompts/broken.yaml` を指す資料 A-2
+        description: 次の内容を持つワークスペース。ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、ext・develop
+        notes: '`content/prompts/broken.yaml` を指す資料 A-2'
     flow: |-
       ```mermaid
       sequenceDiagram

@@ -158,15 +158,17 @@ flows:
     summary: 確定されずに残った通知を、Enter のみで確定する
     setup:
       - name: Mock
-        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code（受けた貼り付けとキーを記録し、確定されると会話の記録に書き込み、UserPromptSubmit
-        notes: Stop のフックを叩く）と、Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code
+        notes: 受けた貼り付けとキーを記録し、確定されると会話の記録に書き込み、UserPromptSubmit・Stop のフックを叩く
+      - name: Mockの補足
+        description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足
         description: '`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT`'
         notes: '`MINDSTELLA_RESPONSE_START_TIMEOUT` は短い秒数'
-      - name: 常駐サーバーの補足
+      - name: 常駐サーバーの補足（2）
         description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
@@ -285,9 +287,9 @@ flows:
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
         notes: '`last_input.delivered` が真'
       - name: 状態の補足
-        description: '`parametrize` で次の場合を分ける。`last_input.prompt_id` と `last_interrupt.prompt_id` が同じで'
-        notes: '`claude_session_id` が `session.json` と同じ'
-      - name: 状態の補足
+        description: '`parametrize` で次の場合を分ける'
+        notes: '`last_input` と `last_interrupt` の `prompt_id` が同じで、セッションの ID も今のものと同じ'
+      - name: 状態の補足（2）
         description: 同じ 2 つの ID で、`claude_session_id` が `session.json` と違う
         notes: '`last_input.prompt_id` が `null` で、`last_end.type` が `interrupt`'
     flow: |-
@@ -526,7 +528,7 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ。別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩いた後
-        notes: 別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まずに
+        notes: 別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まない
       - name: Mockの補足
         description: '`background_tasks` と `session_crons` が空で `stop_hook_active` が真の Stop を叩く'
       - name: 常駐サーバー
@@ -692,7 +694,7 @@ flows:
       - name: 状態の補足
         description: '`parametrize` で次の場合を分ける'
         notes: '`error` が `authentication_failed` / `server_error` で `background_tasks` が 1 件'
-      - name: 状態の補足
+      - name: 状態の補足（2）
         description: 表に無い値の `new_error`
     flow: |-
       <!-- map -->

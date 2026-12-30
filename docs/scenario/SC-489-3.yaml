@@ -10,7 +10,7 @@ scenarios:
       - name: 記録
         description: 未決定の検討事項 D-1 と、本文を持つ資料 A-1
       - name: レビュー中の書き込み
-        description: D-1 への新規スレッド「案 A にする」と、A-1 の本文の 2 行目の文を選んだ箇所（選んだ文とその前後の文字）を指す新規スレッド「ここは言い換える」と
+        description: D-1 への新規スレッド「案 A にする」と、A-1 の本文の 2 行目の文を選んだ箇所（選んだ文とその前後の文字）を指す新規スレッド「ここは言い換える」
         notes: オープンのスレッド TH-1（AI の返信で終わる）への返信「了解」の 3 件
       - name: 開いている画面
         description: 検討事項のボード
@@ -193,13 +193,13 @@ scenarios:
   - name: 正常シナリオ（Claude Code へ入力する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。Claude Code の代わりに、貼られた文字列を 1 件の user のメッセージ（`cwd` はワークスペースのフォルダ）として
-        notes: 設定のフォルダの `projects` の下の作業フォルダに当たるフォルダの会話の記録（jsonl）へ書く偽のコマンドを tmux のペインで動かす
+        description: モデルを呼ばない。貼られた文字列を会話の記録に書く偽のコマンドを、tmux のペインで動かす
+        notes: Claude Code の代わり。1 件の user のメッセージを書き、`cwd` はワークスペースのフォルダにする
       - name: Mockの補足
-        description: MCP サーバーを立て、プレビューの URL の取得で
-        notes: PreToolUse のフックが入れるセッションの値（`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`・作業フォルダ）として
-      - name: Mockの補足
-        description: そのペインの値を MCP のクライアントが引数に入れる。サーバーが配るプレビューを実際のブラウザで開く
+        description: jsonl は、設定のフォルダの `projects` の下の、作業フォルダに当たるフォルダに置く。MCP サーバーを立て、プレビューの URL の取得
+        notes: PreToolUse のフックが入れるセッションの値として、そのペインの値を MCP のクライアントが引数に入れる
+      - name: Mockの補足（2）
+        description: '`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`・作業フォルダ。サーバーが配るプレビューを実際のブラウザで開く'
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー
         notes: 利用者の tmux のセッションに触れない
@@ -275,9 +275,9 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオ（Claude Code へ入力する）と同じ偽のコマンドを、tmux の 2 つのペインで、それぞれ別の設定のフォルダで動かす
-        notes: MCP サーバーを 1 つ立て、ワークスペース A のプレビューの URL の取得にペイン 1 のセッションの値を
+        notes: MCP サーバーを 1 つ立てる。A・B のプレビューの URL を、それぞれペイン 1・2 のセッションの値で取得する
       - name: Mockの補足
-        description: ワークスペース B の取得にペイン 2 のセッションの値を MCP のクライアントが引数に入れる。サーバーが配る 2 つのプレビューを実際のブラウザで開く
+        description: セッションの値は、MCP のクライアントが引数に入れる。サーバーが配る 2 つのプレビューを実際のブラウザで開く
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー
         notes: 利用者の tmux のセッションに触れない

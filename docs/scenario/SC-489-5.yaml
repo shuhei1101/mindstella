@@ -421,10 +421,10 @@ scenarios:
         description: 未決定の検討事項 D-1
       - name: スレッド
         description: AI が立てたオープンのスレッド 1 件
-        notes: 最初の書き込みは AI の Markdown で
+        notes: 最初の書き込みは AI の Markdown で、見出し `## 比べた結果`・D-1 を含む段落・2 行 2 列の表・`python` のフェンスのコード
       - name: スレッドの補足
-        description: 見出し `## 比べた結果`・D-1 を含む段落・2 行 2 列の表・`python` のフェンスのコード・`mermaid` の図
-        notes: 生の HTML `<img src="x" onerror="window.injected = true">` を持つ。返信の本文は `**起票してよい**`
+        description: '`mermaid` の図・生の HTML `<img src="x" onerror="window.injected = true">` を持つ'
+        notes: 返信の本文は `**起票してよい**`
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -590,9 +590,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: スレッド
         description: AI が立てたオープンのスレッド 1 件
-        notes: 最初の書き込みは AI の Markdown で
+        notes: 最初の書き込みは AI の Markdown で、空白を含む長い段落 2 つ・長い項目を持つ箇条書き・列が 8 列でパネルの幅を超える表
       - name: スレッドの補足
-        description: 空白を含む長い段落 2 つ・長い項目を持つ箇条書き・列が 8 列でパネルの幅を超える表・行がパネルの幅を超える `python` のフェンスのコードを持つ
+        description: 行がパネルの幅を超える `python` のフェンスのコードを持つ
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1440px
     flow: |-
@@ -721,7 +721,7 @@ scenarios:
   - name: 正常シナリオ（つながらない間にスマホの幅でスレッドを開く）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、単一ユースケース『音声でコメントする』と同じ偽の文字起こしのサーバーを 127.0.0.1 で起動し
+        description: voice-paste の代わりに、単一ユースケース『音声でコメントする』と同じ偽の文字起こしのサーバーを 127.0.0.1 で起動する
         notes: MCP サーバーをそこへ向けて起動する。プレビューは、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く
       - name: Mockの補足
         description: ブラウザの要求の経路で、書き換えの通知の接続に 503 を返してつながらない状態にしたままにする。描画のライブラリは CDN から読む
@@ -753,7 +753,7 @@ scenarios:
   - name: 正常シナリオ（更新を保留したままスマホの幅でスレッドを開く）
     setup:
       - name: Mock
-        description: voice-paste の代わりに、単一ユースケース『音声でコメントする』と同じ偽の文字起こしのサーバーを 127.0.0.1 で起動し
+        description: voice-paste の代わりに、単一ユースケース『音声でコメントする』と同じ偽の文字起こしのサーバーを 127.0.0.1 で起動する
         notes: MCP サーバーをそこへ向けて起動する。プレビューは、偽のマイク（音声のファイルを流す）を許した実際のブラウザで開く。書き換えの通知は止めない
       - name: Mockの補足
         description: 描画のライブラリは CDN から読む

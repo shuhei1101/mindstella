@@ -158,9 +158,9 @@ scenarios:
         notes: '`files/trials/clip.mp4`・`files/trials/se-now.m4a` に配置する'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文の表のセルに `![動画](../files/trials/clip.mp4)` と
+        notes: 本文の表のセルに動画と音声を埋め込む
       - name: 記録の補足
-        description: '`![今](../files/trials/se-now.m4a)` を持つ'
+        description: '`![動画](../files/trials/clip.mp4)`・`![今](../files/trials/se-now.m4a)`'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -223,10 +223,8 @@ scenarios:
   - name: 正常シナリオ（変わっていないファイルを読み込み直さない）
     setup:
       - name: Mock
-        description: なし
-        notes: 常駐サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ブラウザは Playwright の既定のコンテキスト（永続のプロファイルでない）で開き
-      - name: Mockの補足
-        description: ブラウザの通信の記録で要求と応答のヘッダーを確認する
+        description: なし。常駐サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: ブラウザは Playwright の既定のコンテキスト（永続のプロファイルでない）で開き、ブラウザの通信の記録で要求と応答のヘッダーを確認する
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル

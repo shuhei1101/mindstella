@@ -256,16 +256,16 @@ scenarios:
   - name: 正常シナリオ（外部の資料）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext
         notes: ブランチ develop に `content/scripts/s1.mark.md`・`content/scripts/s2.mark.md` を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース W1・W2
       - name: 記録
-        description: W1 にワークスペースの資料 A-1 と、ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2 と
-        notes: ext・develop・`content/scripts/s2.mark.md` を登録した資料 A-3。W2 にも同じ文書を登録した資料 A-1
+        description: W1 にワークスペースの資料 A-1 と、ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2 と、ext
+        notes: develop・`content/scripts/s2.mark.md` を登録した資料 A-3。W2 にも同じ文書を登録した資料 A-1
       - name: 配信
         description: 記録を配っているサーバーと、W1 の「外部」タブ（カード）の URL。どちらのワークスペースもお気に入りは空
     flow: |-

@@ -197,7 +197,7 @@ scenarios:
       - name: project-index
         description: 正常シナリオと同じ
       - name: ワークスペース
-        description: 進め方の文書・追加の MCP・プラグインを指定して作り
+        description: 進め方の文書・追加の MCP・プラグインを指定して作る
         notes: 単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』でクローズした
       - name: 書き換える設定
         description: プラグインだけを、作成のときと別のフォルダで指定する（進め方の文書と追加の MCP は指定しない）

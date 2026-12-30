@@ -288,15 +288,15 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
-        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録し'
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: '`expectedVersion` の無い `POST` を 400 で拒否する'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
@@ -341,13 +341,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 記録があり、配信元の行と状態のフォルダの記録が無い
     flow: |-
@@ -373,13 +373,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 正常系で作ったフォルダ
     flow: |-
@@ -400,13 +400,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 'クローズした（配信元の行が `outside_read: false`、状態がクローズ待ち）ワークスペースのフォルダ'
     flow: |-
@@ -430,13 +430,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 許可するフォルダの外
     flow: |-
@@ -457,13 +457,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 指定
         description: '`mcpServers` に `mindstella` を持つ `mcp_config`、`plugin.json` の無い `plugin_dirs`'
         notes: 無い文書を指す `flow` を 1 つずつ渡す
@@ -486,8 +486,8 @@ flows:
       - name: Mock
         description: project-index の Mock の `POST /settings/sources` が 500 を返す
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
@@ -512,7 +512,7 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
@@ -592,15 +592,13 @@ flows:
     setup:
       - name: Mock
         description: 'project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す'
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` と'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` とそのワークスペースの行'
       - name: Mockの補足
-        description: 'そのワークスペースの行（`outside_read: true`）と'
-        notes: '`direct_commit` に `kinds` と `on_conflict` を持つほかの配信元の行を返し'
-      - name: Mockの補足
-        description: '`PUT` の行に `direct_commit.on_conflict` があれば 422 を返却し'
-        notes: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
-      - name: Mockの補足
-        description: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
+        description: '`outside_read: true`。`direct_commit` に `kinds` と `on_conflict` を持つほかの配信元の行を返す'
+        notes: '`PUT` の行に `direct_commit.on_conflict` があれば 422 を返却する'
+      - name: Mockの補足（2）
+        description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
+        notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: スキーマの複製が更新前の記録
         description: 今のバージョンで作り、`.mindstella/schemas/docs.schema.json` を前のバージョンのスキーマに書き換えたフォルダ
         notes: 状態のフォルダに開いている記録は無い
@@ -630,10 +628,10 @@ flows:
     summary: Git 管理外のワークスペースで、記録の書き込み・検索と、更新前のスキーマからの再オープンを通す
     setup:
       - name: Mock
-        description: なし。実際の project-index をテストごとの一時フォルダの端末の設定と空きポートで起動し
-        notes: '`PROJECT_INDEX_PORT` で常駐サーバーへ渡す。準備はエージェントフローの参照の結合テストと同じで'
+        description: なし
+        notes: 実際の project-index をテストごとの一時フォルダの端末の設定と空きポートで起動し、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
       - name: Mockの補足
-        description: project-index のクローンが無ければ skip する
+        description: 準備はエージェントフローの参照の結合テストと同じで、project-index のクローンが無ければ skip する
       - name: 作ったワークスペース
         description: 許可するフォルダの下の Git 管理外のフォルダにこの操作で作ったワークスペース。本文を持たない用語 G-1 を記録の YAML に直接書く
         notes: スキーマの複製を更新前にするときは `docs.schema.json` を `deliverable` を必須に持つスキーマに書き換える
@@ -882,8 +880,8 @@ flows:
     summary: 行が同じフォルダの改名前の設定を指していれば、行の config・scope を今回のフォルダへ変更する
     setup:
       - name: Mock
-        description: 正常系と同じ project-index の Mock。ただし `GET /settings/sources` は
-        notes: そのワークスペースの行の `config` をフォルダの `.mindstella/dev-docs.yaml` にして返却する
+        description: 正常系と同じ project-index の Mock
+        notes: ただし、そのワークスペースの行の `config` は `.mindstella/dev-docs.yaml` を指す
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: フォルダ
@@ -913,7 +911,7 @@ flows:
       - name: Mock
         description: 正常系と同じ project-index の Mock
       - name: 常駐サーバー
-        description: 正常系と同じ。環境変数 `HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダで
+        description: 正常系と同じ。環境変数 `HOME` と `XDG_CONFIG_HOME` はテストごとの一時フォルダ
         notes: '`mindstella/settings.yaml` の `repository.path` が、原本を持つ一時フォルダを `~/` で始まるパスで指す'
       - name: 取り込むファイル
         description: 許可するフォルダに含まれない 1 つのファイルを、`claude_md_imports` に絶対パスで指定する
@@ -1011,7 +1009,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ。端末の設定に `repository.path` が無い
       - name: ワークスペース
-        description: v0.14.0 の手順を 18 個当て終えた記録があるフォルダ。直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と
+        description: v0.14.0 の手順を 18 個当て終えた記録があるフォルダ。直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）
         notes: 決まり 1 件を持つ `.mindstella/rules.yaml` を持つ
     flow: |-
       <!-- map -->

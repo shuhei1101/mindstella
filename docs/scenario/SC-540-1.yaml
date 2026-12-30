@@ -144,8 +144,8 @@ scenarios:
   - name: 正常シナリオ（重なった ID を通知する）
     setup:
       - name: Mock
-        description: なし。常駐サーバーと project-index を立て
-        notes: project-index の MCP にクライアントでつなぐ。MindStella のセッションのペインへの貼り付けは記録するだけにする
+        description: なし。常駐サーバーと project-index を立て、project-index の MCP にクライアントでつなぐ
+        notes: MindStella のセッションのペインへの貼り付けは記録するだけにする
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、MindStella のセッションを持つワークスペース
     flow: |-

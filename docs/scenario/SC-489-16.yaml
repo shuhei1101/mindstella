@@ -253,15 +253,15 @@ scenarios:
   - name: 正常シナリオ（外部の資料の参照切れ）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 外部の資料
-        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と
-        notes: ext・develop・`content/scripts/s2.mark.md` を登録した資料 A-2
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、ext・develop
+        notes: '`content/scripts/s2.mark.md` を登録した資料 A-2'
       - name: 外部の資料の補足
         description: 登録した後に、ext の develop から `content/scripts/s2.mark.md` を削除して commit する
     flow: |-

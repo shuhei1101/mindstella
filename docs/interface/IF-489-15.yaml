@@ -10,7 +10,7 @@ flows:
     summary: tmux の中のセッションの値を `session` に入れた入力を返す
     setup:
       - name: Mock
-        description: 'Claude Code の代わりに。フックの入力の JSONを標準入力に渡してスクリプトを起動する'
+        description: 'Claude Code の代わりに、フックの入力の JSONを標準入力に渡してスクリプトを起動する'
         notes: '`cwd` はテストの一時フォルダ、`session_id` は `abc`、`tool_input` は `{"workspace": "talk"}`'
       - name: 環境変数
         description: '`TMUX` に `/tmp/tmux-1000/default,1234,0`、`TMUX_PANE` に `%3`'

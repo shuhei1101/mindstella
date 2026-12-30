@@ -91,7 +91,7 @@ flows:
       - name: フォルダの外を指すパスの補足
         description: '`/w/{workspace}/files/../.mindstella/decisions.yaml`（`..` を正規化せずに送信する）'
         notes: '`/w/{workspace}/files/%2e%2e/.mindstella/decisions.yaml`'
-      - name: フォルダの外を指すパスの補足
+      - name: フォルダの外を指すパスの補足（2）
         description: '`/w/{workspace}/files/outside`・`/w/{workspace}/files/`（フォルダそのもの）を GET する'
     flow: |-
       ```mermaid
@@ -137,9 +137,9 @@ flows:
         description: 作成を済ませたワークスペース
       - name: ファイル
         description: 1000 バイトのファイル `files/clip.mp4`
-        notes: 1 回目の応答の `ETag`・`Last-Modified` を
+        notes: 1 回目の応答の `ETag`・`Last-Modified` を、2 回目以降の要求の `If-None-Match`
       - name: ファイルの補足
-        description: 2 回目以降の要求の `If-None-Match`・`If-Modified-Since` に付ける。最後に中身と大きさの違うファイルで上書きする
+        description: '`If-Modified-Since` に付ける。最後に中身と大きさの違うファイルで上書きする'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -171,9 +171,9 @@ flows:
         description: 作成を済ませたワークスペース
       - name: ファイル
         description: 1000 バイトのファイル `files/clip.mp4`
-        notes: '`Range: bytes=100-199` に'
+        notes: '`Range: bytes=100-199` に、今の `ETag`・今の `Last-Modified`'
       - name: ファイルの補足
-        description: 今の `ETag`・今の `Last-Modified`・違う `ETag` のどれかを `If-Range` として付けて GET する
+        description: 違う `ETag` のどれかを `If-Range` として付けて GET する
     flow: |-
       ```mermaid
       sequenceDiagram

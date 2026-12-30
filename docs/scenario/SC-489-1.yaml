@@ -4,12 +4,12 @@ scenarios:
   - name: 正常シナリオ（検討事項と回答の通知）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを立て、コメントの取り込みの最後の工程が連ねる新規スレッドの作成・手番を返す直前の commit を
-        notes: 決めた引数で再生する
+        description: モデルを呼ばない。MindStella の MCP サーバーを立てる
+        notes: コメントの取り込みの最後の工程が連ねる新規スレッドの作成・手番を返す直前の commit を、決めた引数で再生する
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: この回に追加した未決定の検討事項 D-2（案 A・B、推奨 A）と、この回に AI が決めた検討事項 D-3（案 A を採用して決定済み）と
+        description: この回に追加した未決定の検討事項 D-2（案 A・B、推奨 A）と、この回に AI が決めた検討事項 D-3（案 A を採用して決定済み）
         notes: この回に追加した保留のタスク T-1 を持ち、どれも返信で伝えていない
       - name: 作成済みのワークスペースの補足
         description: 通知の本文は、したことの表（AI が決めた D-3 の ID・質問・採用した案、追加した T-1 の ID・タイトル・状態）と、利用者が次にすることの表
@@ -39,8 +39,10 @@ scenarios:
   - name: 正常シナリオ（開いている画面に出る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に
-        notes: 報告のスレッドを作成するツールと `commit` を決めた引数で呼ぶ。描画のライブラリは CDN から読む
+        description: モデルを呼ばない。MindStella の MCP サーバーを立てる
+        notes: サーバーが配るプレビューを実際のブラウザで開いた後に、報告のスレッドを作成するツールと `commit` を決めた引数で呼ぶ
+      - name: Mockの補足
+        description: 描画のライブラリは CDN から読む
       - name: 作成済みのワークスペース
         description: スレッドを持たない
       - name: 開いている画面

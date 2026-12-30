@@ -181,16 +181,16 @@ scenarios:
   - name: 正常シナリオ（外部の資料）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext
         notes: ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: ワークスペースの資料 A-1 と
-        notes: 単一ユースケース『外部の資料を登録する』で ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
+        description: ワークスペースの資料 A-1 と、単一ユースケース『外部の資料を登録する』で ext・develop
+        notes: '`content/scripts/s1.mark.md` を登録した資料 A-2'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -228,8 +228,8 @@ scenarios:
   - name: 正常シナリオ（外部の資料を指す URL を開く）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: 正常シナリオ（外部の資料）と同じ ext
       - name: make_workspace
@@ -261,8 +261,8 @@ scenarios:
   - name: 正常シナリオ（詳細パネルで資料を開いたままタブを移る）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: 正常シナリオ（外部の資料）と同じ ext
       - name: make_workspace
@@ -340,8 +340,8 @@ scenarios:
   - name: 正常シナリオ（資料と外部の資料のページを別々に切り替える）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は
-        notes: 一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は、一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録

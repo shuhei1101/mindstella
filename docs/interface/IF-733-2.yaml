@@ -75,8 +75,8 @@ flows:
       - name: Mock
         description: 『MindStella のセッションの再起動』の正常系（落ちた後にコメントが届く）と同じ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: '`session.json` が `crashed` で `last_error` を持つ'
     flow: |-

@@ -8,15 +8,15 @@ flows:
     summary: 文字起こしのサービスに届き、使えることと用語集のプリセットの候補を返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに'
-        notes: '`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し'
+        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
+        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
       - name: Mockの補足
         description: '`POST /web/transcriptions` で 202 と `job_id`'
         notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び
-      - name: Mockの補足
+        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
+      - name: Mockの補足（3）
         description: 返った URL へ HTTP のクライアントで送信する
       - name: make_workspace
         description: '`config.yaml` の `transcription` が `{preset: 開発}` のワークスペース'
@@ -30,15 +30,15 @@ flows:
     summary: '`config.yaml` が `transcription` を持たないときは、プリセットを `null` で返す'
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに'
-        notes: '`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し'
+        description: '文字起こしのサービスの代わりの偽のサーバーが、プリセットの一覧を返す'
+        notes: '`GET /web/glossary-presets` の `presets` は「一般」「開発」、`active` は「一般」'
       - name: Mockの補足
         description: '`POST /web/transcriptions` で 202 と `job_id`'
         notes: '`GET /web/transcriptions/{job_id}` で 1 回目は `running`'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: 2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる
-        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び
-      - name: Mockの補足
+        notes: 常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼ぶ
+      - name: Mockの補足（3）
         description: 返った URL へ HTTP のクライアントで送信する
       - name: make_workspace
         description: '`config.yaml` が `transcription` を持たないワークスペース'
@@ -63,7 +63,7 @@ flows:
     summary: サービスには届くが音声を受け付けるエンドポイントが無いときは、理由を 200 で返す
     setup:
       - name: Mock
-        description: '`/web/` の下の全てに 404 を返す偽のサーバーを立て'
+        description: '`/web/` の下の全てに 404 を返す偽のサーバーを立てる'
         notes: '`MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて常駐サーバーを立てる'
       - name: Mockの補足
         description: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'

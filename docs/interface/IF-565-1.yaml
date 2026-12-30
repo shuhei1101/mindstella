@@ -122,8 +122,8 @@ flows:
     summary: MindStella のセッションが、起動と再開のエージェントフローを ID で参照する
     setup:
       - name: Mock
-        description: なし。project-index を立て、常駐サーバーの『ワークスペースの作成』で配信元を登録してから
-        notes: project-index の文書の MCP を MCP のクライアントで呼ぶ
+        description: なし。project-index を立てる
+        notes: 常駐サーバーの『ワークスペースの作成』で配信元を登録してから、project-index の文書の MCP を MCP のクライアントで呼ぶ
       - name: 作業場所
         description: 作成したワークスペースのフォルダ
     flow: |-

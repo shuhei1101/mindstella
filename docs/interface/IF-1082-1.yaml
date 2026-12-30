@@ -159,8 +159,8 @@ flows:
     summary: セッションが起動時に読み込むファイルを、適用範囲とパスを付けて、読み込みの順に返却する
     setup:
       - name: Mock
-        description: なし。MCP サーバーを起動して `preview_url` を呼び
-        notes: 返却された URL へ HTTP のクライアントで送信する。`HOME` はテストごとの一時フォルダ
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する
+        notes: '`HOME` はテストごとの一時フォルダ'
       - name: make_workspace
         description: ホームの下の 2 階層のフォルダの下に作成したワークスペース
         notes: 直下の CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md を持つ

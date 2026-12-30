@@ -31,9 +31,7 @@ flows:
       - *id001
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`/w/{workspace}/` の本文の `<script>` の `src` と'
-      - name: make_workspaceの補足
-        description: '`<link rel="stylesheet">` の `href` を GET する'
+        notes: '`/w/{workspace}/` の本文の `<script>` と `<link rel="stylesheet">` が指す URL を GET する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -81,9 +79,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`Host: attacker.example:{ポート}` を付けて `/w/{workspace}/` と'
+        notes: '`Host: attacker.example:{ポート}` を付けて GET する'
       - name: make_workspaceの補足
-        description: '`/w/{workspace}/assets/{名前}.js` を GET する'
+        description: 対象は `/w/{workspace}/` と `/w/{workspace}/assets/{名前}.js`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -104,9 +102,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`/config.yaml` と'
+        notes: '`/config.yaml` と、出力のフォルダの外を指す `/w/{workspace}/assets/../config.yaml`を GET する'
       - name: make_workspaceの補足
-        description: 出力のフォルダの外を指す `/w/{workspace}/assets/../config.yaml`（`..` を正規化せずに送信する）を GET する
+        description: '`..` を正規化せずに送信する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -126,7 +124,7 @@ flows:
     summary: 許可したホスト名の `Host` は、入口のポートを問わず画面を返す
     setup:
       - name: Mock
-        description: なし。`MINDSTELLA_ALLOWED_HOSTS` を `preview.example.test` にして MCP サーバーを立て
+        description: なし。`MINDSTELLA_ALLOWED_HOSTS` を `preview.example.test` にして MCP サーバーを立てる
         notes: '`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ'
       - name: make_workspace
         description: 作成を済ませたワークスペース
@@ -195,8 +193,8 @@ flows:
     summary: preview.public_url のホスト名を Host に持つ要求を受け付ける
     setup:
       - name: Mock
-        description: 'なし。ホームの設定に `preview.public_url: https://preview.example.test` を記載し'
-        notes: '`MINDSTELLA_ALLOWED_HOSTS` を空にして MCP サーバーを立て、`preview_url` を呼び'
+        description: 'なし。ホームの設定に `preview.public_url: https://preview.example.test` を記載する'
+        notes: '`MINDSTELLA_ALLOWED_HOSTS` を空にして MCP サーバーを立て、`preview_url` を呼ぶ'
       - name: Mockの補足
         description: '返った URL のパスへ `Host: preview.example.test` で HTTP のクライアントでつなぐ'
     flow: |-
@@ -215,7 +213,7 @@ flows:
     summary: 起動時に配れなかったワークスペースを、`/w/{workspace}/` への要求を受けて配り始め、画面を返す
     setup:
       - name: Mock
-        description: project-index を偽のサーバーにする。MCP サーバーを立ててワークスペースを作成した後に止め
+        description: project-index を偽のサーバーにする。MCP サーバーを立ててワークスペースを作成した後に止める
         notes: グローバルの設定のファイル（`PROJECT_INDEX_CONFIG` の一時ファイル）を別の名前へ移してから同じポートで起動し直す
       - name: Mockの補足
         description: 起動した後にファイルを元の名前へ戻し、HTTP のクライアントでつなぐ
@@ -245,7 +243,7 @@ flows:
         description: 正常系（起動したときに配れなかったワークスペースの配信を再開する）と同じ
       - name: make_workspace
         description: 作成を済ませたワークスペース C・D・E
-        notes: 起動し直す前に、C はフォルダを削除し、D は記録（`.mindstella/config.yaml`）を別の ID の記録で置き換え
+        notes: 起動し直す前に、C はフォルダを削除し、D は記録（`.mindstella/config.yaml`）を別の ID の記録で置き換える
       - name: make_workspaceの補足
         description: E はグローバルの設定のファイルの配信元の行から除く
     flow: |-

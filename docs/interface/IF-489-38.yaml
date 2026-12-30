@@ -73,7 +73,7 @@ flows:
     summary: 待ち受けている常駐サーバーのバージョンか、読み込んだプラグインのフォルダの名前がインストール済みと違えば、再起動せずに違いと再起動の手順を示す
     setup:
       - name: Mock
-        description: 正常系と同じ。テストが `MINDSTELLA_PORT` で。`GET /_admin/status` に `name` が `mindstella`
+        description: 正常系と同じ。テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
         notes: '`version` が `0.0.1` の JSON を返す HTTP のサーバーを先に待ち受ける'
       - name: 同じバージョンで違うフォルダ
         description: '`version` がプラグインと同じで、`plugin_root` の末尾のフォルダ名がプラグインのフォルダと違う JSON を返す HTTP のサーバー'
@@ -223,11 +223,10 @@ flows:
     summary: '`--check` は、同じコードの常駐サーバーが待ち受けていれば、起動せずに合格を出して終了コード 0 で終わる'
     setup:
       - name: Mock
-        description: テストが `MINDSTELLA_PORT` で
-        notes: '`GET /_admin/status` に `name` が `mindstella`・`version` がプラグインと同じ'
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
+        notes: 次の応答を返す HTTP のサーバーを先に待ち受ける。`version` と、`plugin_root` の末尾のフォルダ名がプラグインと同じ
       - name: Mockの補足
-        description: '`plugin_root` の末尾のフォルダ名がプラグインのフォルダと同じ JSON を返す HTTP のサーバーを先に待ち受ける'
-        notes: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
+        description: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
       - name: 前提の commit
         description: テストの一時フォルダに作った Git のリポジトリで、commit A の後に commit B を作る
         notes: 'プラグインのフォルダの末尾の名前を commit B の SHA にする'
@@ -304,11 +303,10 @@ flows:
     summary: '`--check` は、待ち受けている常駐サーバーのフォルダかバージョンが違えば、再起動せずに違いと手順を出して終了コード 1 で終わる'
     setup:
       - name: Mock
-        description: テストが `MINDSTELLA_PORT` で
-        notes: '`GET /_admin/status` に `name` が `mindstella`・`version` がプラグインと同じ'
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
+        notes: 次の応答を返す HTTP のサーバーを先に待ち受ける。`version` はプラグインと同じで、`plugin_root` の末尾のフォルダ名が違う
       - name: Mockの補足
-        description: '`plugin_root` の末尾のフォルダ名がプラグインのフォルダと違う JSON を返す HTTP のサーバーを先に待ち受ける'
-        notes: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
+        description: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -393,8 +391,8 @@ flows:
       - name: ホームのフォルダ
         description: '`HOME` をテストごとの一時フォルダにする'
       - name: 上限に届くログ
-        description: '`~/.mindmap/` の `server.log`・`server.log.1`・`server.log.2`・`server.log.3` を'
-        notes: 'それぞれ世代の名前と行の番号を含む行で用意する'
+        description: '`~/.mindmap/` の `server.log`・`server.log.1`・`server.log.2`'
+        notes: '`server.log.3` を、それぞれ世代の名前と行の番号を含む行で用意する'
       - name: 上限に届くログの補足
         description: '`parametrize` で次の場合を分ける。4 つとも 5,242,880 バイト'
         notes: '`server.log` と `server.log.2` だけ 20,971,520 バイト（上限を超えて残っていたファイル）'
@@ -460,8 +458,8 @@ flows:
       - name: ホームのフォルダ
         description: '`HOME` をテストごとの一時フォルダにする'
       - name: 例外を出す環境
-        description: 待ち受けを始めた後に、文言「確認用の例外」の `RuntimeError` をスレッドから送出するモジュールを
-        notes: '`site-packages` の `.pth` ファイルで起動時に読み込む仮想環境を `MINDSTELLA_VENV` で渡す'
+        description: 待ち受けの開始後に、スレッドから例外を送出する仮想環境を `MINDSTELLA_VENV` で渡す
+        notes: 例外は、文言「確認用の例外」の `RuntimeError`。送出するモジュールは、`site-packages` の `.pth` ファイルで起動時に読み込む
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -484,7 +482,7 @@ flows:
       - name: systemctl
         description: 正常系と同じ Mock。`restart` は、プロセスを止めた後、テストが合図するまで起動を待つ
       - name: 再起動する環境
-        description: '`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を指定した環境で'
+        description: '`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を指定した環境'
         notes: 先に `--restart --unit-watch 5` を呼ぶ
       - name: 呼び出し元の環境
         description: '`MINDSTELLA_ALLOWED_HOSTS` を持たない環境で、再起動の途中に `--hook` を呼ぶ'
@@ -552,12 +550,12 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 既存のユニット
-        description: '`MINDSTELLA_ALLOWED_HOSTS=preview.example.com` と'
-        notes: 空白を含む値の `MINDSTELLA_PREVIEW_START_HOOK`、別のポートの `MINDSTELLA_PORT` を持つ
+        description: '`MINDSTELLA_ALLOWED_HOSTS` は `preview.example.com`'
+        notes: '`MINDSTELLA_PREVIEW_START_HOOK` は空白を含む値。別のポートの `MINDSTELLA_PORT` を持つ'
       - name: 既存のユニットの補足
         description: 常駐サーバーは落ちている
       - name: 呼び出し元の環境
-        description: '`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK` を持たず'
+        description: '`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK` を持たない'
         notes: '`MINDSTELLA_TRANSCRIBER` と、テストが選んだ空きポートの `MINDSTELLA_PORT` を持つ'
     flow: |-
       <!-- map -->

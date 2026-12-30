@@ -144,8 +144,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 終了時のフック
-        description: '常駐サーバーを起動する環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に'
-        notes: 受け取った引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを渡す
+        description: '環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に、受け取った引数を記録するコマンドを渡す'
+        notes: 引数は、テストの一時フォルダのファイルへ 1 行ずつ追記する
     flow: |-
       ```mermaid
       sequenceDiagram

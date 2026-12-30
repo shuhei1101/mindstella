@@ -71,13 +71,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めたワークスペース
     flow: |-
@@ -102,13 +102,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションが起動している
     flow: |-
@@ -129,13 +129,13 @@ flows:
     setup:
       - name: Mock
         description: project-index の Mock。テストが空きポートで立て、`PROJECT_INDEX_PORT` で常駐サーバーへ渡す
-        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返し'
+        notes: '`GET /settings/sources` が一時ファイルの `settingsPath` を返す'
       - name: Mockの補足
         description: '`POST`・`PATCH`・`DELETE /settings/sources` の依頼を記録する'
         notes: 一時ファイルの `mindstella.allowed_dirs` はテストの一時フォルダ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めたワークスペース
     flow: |-

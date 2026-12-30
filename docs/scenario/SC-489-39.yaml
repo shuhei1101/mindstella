@@ -9,7 +9,7 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1 と、用語 G-1（エイリアス「応答時間」）
-        notes: A-1 の本文は、「応答時間」を含む段落と。`<!-- html -->` の範囲を持つ
+        notes: A-1 の本文は、「応答時間」を含む段落。`<!-- html -->` の範囲を持つ
       - name: 記録の補足
         description: '`<mdmark-chart>` のチャート・`<mdmark-param>` のスライダーと今の値をコピーするボタン'
       - name: 配信

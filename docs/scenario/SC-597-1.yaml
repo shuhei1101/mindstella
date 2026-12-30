@@ -35,7 +35,7 @@ scenarios:
         description: Claude Code のセッション（起動している。UserPromptSubmit のフックを呼び、Stop のフックを呼ばずに応答の途中のまま待つ）
       - name: 常駐サーバー
         description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
       - name: 常駐サーバーの補足
         description: そのグローバルの設定のファイルはテストごとの一時ファイル
         notes: 落ちたことを見回る間隔（`MINDSTELLA_CRASH_WATCH_INTERVAL`）は、テストの間に見回らない長さ

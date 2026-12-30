@@ -23,10 +23,11 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: Claude Code・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
-        notes: '`PATH` の先頭に配置する。SessionStart のフックを呼んで待ち、Claude Code と同じ入力欄をペインに描画する。入力が確定されると'
+        description: Claude Code・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）。`PATH` の先頭に配置する
+        notes: SessionStart のフックを呼んで待ち、Claude Code と同じ入力欄をペインに描画する
       - name: Mockの補足
-        description: 会話の記録に書き込んで UserPromptSubmit のフックを呼び、取り込み待ちのスレッドを取り込み済みにしてから Stop のフックを呼ぶ
+        description: 入力が確定されると、会話の記録に書き込んで UserPromptSubmit のフックを呼ぶ
+        notes: 取り込み待ちのスレッドを取り込み済みにしてから Stop のフックを呼ぶ
       - name: 常駐サーバー
         description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
         notes: 見回る間隔と、動いていないと判定するまでの時間は、テストの間に見回る長さに短くする
@@ -388,11 +389,11 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、入力が確定されると、スレッドを取り込み済みにせずに Stop のフックを呼ぶ
-        notes: テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから
+        notes: テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼ぶ
       - name: Mockの補足
-        description: バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+        description: スレッドを取り込み済みにしてから、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
         notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件 / 動作中のシェル 1 件 / 1 回限りの予約 1 件
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: '`parametrize` で 3 つを分ける'
       - name: 常駐サーバー
         description: 正常シナリオと同じ
@@ -465,7 +466,7 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせず、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
-        notes: 終了が止められると、スレッドを取り込まずに、`stop_hook_active` が真の Stop のフックを呼び
+        notes: 終了が止められると、スレッドを取り込まずに、`stop_hook_active` が真の Stop のフックを呼ぶ
       - name: Mockの補足
         description: 続けて完了の通知の応答として UserPromptSubmit のフックを呼び、スレッドを取り込み済みにしてから Stop のフックを呼ぶ
       - name: 常駐サーバー
@@ -612,11 +613,11 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオと同じ。ただし、最初の入力では、スレッドを取り込み済みにせずに、動作中のサブエージェントを持つ Stop のフックを呼ぶ
-        notes: 続けて、サブエージェント 1 件の完了の通知の応答として UserPromptSubmit のフックを呼び
+        notes: 続けて、サブエージェント 1 件の完了の通知の応答として UserPromptSubmit のフックを呼ぶ
       - name: Mockの補足
         description: 認証の失敗（`authentication_failed`）の StopFailure のフックを呼ぶ
         notes: 最初の Stop のフックの入力は、動作中のサブエージェント 1 件（失敗の時点で動作中の作業が無い）/ 2 件（失敗の時点で 1 件が動作中）
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: '`parametrize` で 2 つを分ける'
       - name: 常駐サーバー
         description: 正常シナリオと同じ

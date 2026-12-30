@@ -204,7 +204,7 @@ scenarios:
       - name: Mock
         description: 正常シナリオと同じ
       - name: ワークスペースの場所
-        description: 許可するフォルダの下の、まだ無いフォルダと
+        description: 許可するフォルダの下の、まだ無いフォルダ
         notes: 利用者が記載した `CLAUDE.local.md` だけを直下に持ち `.mindstella/` を持たないフォルダ
       - name: 依頼
         description: 取り込むファイルのパスの並びを省略する・空の並びにする

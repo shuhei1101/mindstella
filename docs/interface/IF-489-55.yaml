@@ -376,9 +376,7 @@ flows:
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` は `{"compact_docs": [""]}` と'
-      - name: make_workspaceの補足
-        description: '`{"compact_docs": ["docs/M1.md", "docs/M1.md"]}` の 2 通り'
+        notes: '`compact_docs` に、空の文字列 1 件を指定する場合と、`docs/M1.md` を 2 件指定する場合'
     flow: |-
       ```mermaid
       sequenceDiagram

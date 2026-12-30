@@ -43,7 +43,7 @@ flows:
         description: '`MINDSTELLA_CRASH_WATCH_INTERVAL` は 1'
         notes: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
-        description: '`status: running` で `pane` のペインが無い `session.json` と'
+        description: '`status: running` で、`pane` のペインが無い `session.json`'
         notes: '`background_tasks` が 1 件の `response.json`'
     flow: |-
       ```mermaid

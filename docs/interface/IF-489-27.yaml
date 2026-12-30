@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（実際の Python で起動する）
       - name: 仮想環境
-        description: テストごとの一時フォルダに `python -m venv` で作り
+        description: テストごとの一時フォルダに `python -m venv` で作る
         notes: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れた仮想環境。`--venv` で渡す
       - name: 仮想環境の補足
         description: ライブラリはテストを動かす Python に入っているものを `--system-site-packages` で見せてもよい（通信しないため）
@@ -62,7 +62,7 @@ flows:
         description: なし（実際の Python で起動する）
       - name: 仮想環境
         description: 下限より古い Python（3.8〜3.11）で作った仮想環境。`--venv` で渡す
-        notes: 手元に古い Python が無ければ skip し、下限の判定は単体テスト（仮想環境の問い合わせを差し替える）で
+        notes: 手元に古い Python が無ければ skip し、下限の判定は単体テスト（仮想環境の問い合わせを差し替える）
       - name: 仮想環境の補足
         description: 構文は `ast.parse(..., feature_version=(3, 8))` で確かめる
     flow: |-

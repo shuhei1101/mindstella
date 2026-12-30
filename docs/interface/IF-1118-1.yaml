@@ -237,9 +237,9 @@ flows:
     setup:
       - name: Mock
         description: 確認画面を描く偽の Claude Codeと、Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
-        notes: 受けたキーを記録する。結果がまだ無い `tool_use` を会話の記録に書き込み、キー `1` で画面を閉じて結果を書き込む。`-p` で起動された場合は
+        notes: 受けたキーを記録する。結果がまだ無い `tool_use` を会話の記録に書き込み、キー `1` で画面を閉じて結果を書き込む
       - name: Mockの補足
-        description: 受けた材料を記録して、指定された判断を返却する
+        description: '`-p` で起動された場合は、受けた材料を記録して、指定された判断を返却する'
         notes: 判断は `safe`
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
@@ -385,13 +385,13 @@ flows:
       - name: Mockの補足
         description: '`dangerous` / `unknown` / `safe` で `all_targets_resolved` が偽'
         notes: '`safe` で `targets` にワークスペース自体がある / `safe` で `targets` に `/mnt/c/Users` がある'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: '`safe` で `targets` にホームを指すシンボリックリンクがある'
         notes: '`safe` で `targets` に、ワークスペース外のファイルを指すリンクがある'
-      - name: Mockの補足
+      - name: Mockの補足（3）
         description: '`safe` で `targets` に、ワークスペース外のフォルダを指すリンクの下の、まだ無いファイルがある'
         notes: ワークスペース外を指すリンクのファイルの編集で、`safe` で `targets` が空
-      - name: Mockの補足
+      - name: Mockの補足（4）
         description: '`dangerous` で `reason` に改行と `@everyone` があり 400 文字を超える'
       - name: 常駐サーバー
         description: 正常系と同じ
@@ -433,13 +433,13 @@ flows:
       - name: 状態の補足
         description: '`/` の削除 / ホームの削除 / ワークスペース自体の削除 / ホームを指すシンボリックリンクの削除 / `/mnt/c` の削除'
         notes: 理由に `mounted drive path` がある削除 / `ask` のルールのコマンド / フックが確認を求めたコマンド
-      - name: 状態の補足
+      - name: 状態の補足（2）
         description: 以後の確認を省略する選択肢が無い MCP のツール / 端末の設定に `Edit` の `ask` のルールがあるファイルの編集
         notes: 端末の設定にツール名が `*` の `ask` のルールがあるファイルの編集 / 端末の設定にツール名が `E*` の `ask` のルールがあるファイルの編集
-      - name: 状態の補足
+      - name: 状態の補足（3）
         description: リポジトリの直下の `settings.local.json` に `Edit` の `ask` のルールがあるファイルの編集
         notes: '`remote-settings.json` に `Edit` の `ask` のルールがあるファイルの編集 / 設定の JSON が壊れているファイルの編集'
-      - name: 状態の補足
+      - name: 状態の補足（4）
         description: 見出しが画面外にあるファイルの作成 / 一致する呼び出しが 2 件 / 一致する呼び出しが 0 件
     flow: |-
       <!-- map -->
@@ -537,7 +537,7 @@ flows:
       - name: 状態の補足
         description: '`judging` で画面が開いている / `selected` で画面が開いている / `selected` で画面が閉じている'
         notes: '`confirmation_requested` で `notice.finished` が偽'
-      - name: 状態の補足
+      - name: 状態の補足（2）
         description: '`confirmation_requested` で `notice.finished` が真'
     flow: |-
       <!-- map -->

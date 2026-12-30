@@ -12,7 +12,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 検討事項 D-1 を追加して `commit` した後、D-1 の `answer`・`status` を修正し、タスク T-1 を追加して
+        description: 検討事項 D-1 を追加して `commit` した後、D-1 の `answer`・`status` を修正し、タスク T-1 を追加する
         notes: 変更の検知が `pending` に記録したワークスペース（保持する回数は既定の 5）
     flow: |-
       ```mermaid

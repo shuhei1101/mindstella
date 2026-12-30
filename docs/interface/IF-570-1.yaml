@@ -311,8 +311,8 @@ flows:
     summary: 停止の依頼の途中にペインが無くなった後のクローズを断って送信せず、止め終えたときに停止の依頼を 1 件送信する
     setup:
       - name: Mock
-        description: Discord の Webhook（200 を返却する）と
-        notes: Claude Code（ペインに `/exit` が貼られたら SessionEnd を叩かずに終わる）と
+        description: Discord の Webhook（200 を返却する）
+        notes: Claude Code（ペインに `/exit` が貼られたら SessionEnd を叩かずに終わる）
       - name: Mockの補足
         description: tmux（`kill-session` を 3 秒遅らせて実行する。Claude Code が終わった後、停止済みを記録する前にクローズを依頼するため）
       - name: 常駐サーバー

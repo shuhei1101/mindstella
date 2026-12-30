@@ -41,7 +41,7 @@ fields:
   - key: base
     title: 溜めたときの更新日時
     type: string
-    description: 項目への編集（`item-add` を除く。設定と CLAUDE.md の編集は持たない）のとき
+    description: 最初に溜めた時点の、編集する項目の `updated`
     example: '2026-10-07T01:18:00+00:00'
   - key: created
     title: 溜めた日時

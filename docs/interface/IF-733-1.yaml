@@ -131,8 +131,8 @@ flows:
       - name: Mock
         description: 『MindStella のセッションの作成』の正常系と同じ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションが起動していて、`launch.json` がある
     flow: |-
@@ -157,7 +157,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: '`session.json` が `crashed` で、`last_error` に `account: 空いたアカウントがありません` を持ち'
+        description: '`session.json` が `crashed` で、`last_error` に `account: 空いたアカウントがありません` を持つ'
         notes: 取り込み待ちのスレッドを 2 件持つ
     flow: |-
       ```mermaid
@@ -218,8 +218,8 @@ flows:
         description: 'project-index。テストごとに起動した HTTP のエンドポイント'
         notes: '`GET /settings/sources` がそのワークスペースの配信元の行を `outside_read: false` で返却する'
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めてクローズした
     flow: |-
@@ -269,7 +269,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: 'ペインとプロセスがある `status: running` の `session.json` と。`background_tasks` 1 件'
+        description: 'ペインとプロセスがある `status: running` の `session.json` と、`background_tasks` 1 件'
         notes: '`session_crons` 2 件（`next_at` がある / `null`）を持つ `response.json`'
       - name: ワークスペースの補足
         description: '`parametrize` で次の場合を分ける。`responding` が偽 / `responding` が真'

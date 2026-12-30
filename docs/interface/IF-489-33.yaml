@@ -13,8 +13,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: タイトル `問い A` と 3 行の本文を持つ検討事項 D-1 を追加してこのツールを 1 回呼び、D-1 のタイトルを `問い B` に
-        notes: 続けてタイトルを `問い C` にし本文の 2 行目を修正し、タスク T-1 を追加して
+        description: タイトル `問い A` と 3 行の本文を持つ検討事項 D-1 を追加してこのツールを 1 回呼ぶ
+        notes: D-1 のタイトルを `問い B` に、続けてタイトルを `問い C` にし本文の 2 行目を修正し、タスク T-1 を追加する
       - name: make_workspaceの補足
         description: 変更の検知がそれぞれを記録したワークスペース（保持する回数は既定の 5）
     flow: |-
@@ -71,7 +71,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '`history_limit` を 0 にし、検討事項 D-1 を追加してこのツールを 1 回呼び'
+        description: '`history_limit` を 0 にし、検討事項 D-1 を追加してこのツールを 1 回呼ぶ'
         notes: D-1 の `answer` を修正してタスク T-1 を追加したワークスペース
     flow: |-
       ```mermaid
@@ -148,7 +148,7 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
         notes: '-'
       - name: make_workspace
-        description: メモ N-1・N-2 を追加してから `changes_since_read` を一度呼び、N-2 を削除し、メモ N-3 を追加して削除して
+        description: メモ N-1・N-2 を追加してから `changes_since_read` を一度呼び、N-2 を削除し、メモ N-3 を追加して削除する
         notes: 変更の検知がそれぞれを記録したワークスペース
       - name: make_workspaceの補足
         description: N-2 のタイトルは `重複したメモ`
@@ -177,7 +177,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 検討事項 D-1 を追加してこのツールを 1 回呼び、MindStella のセッションの応答の途中でない間に D-1 の回答を修正して
+        description: 検討事項 D-1 を追加してこのツールを 1 回呼び、MindStella のセッションの応答の途中でない間に D-1 の回答を修正する
         notes: 変更の検知が外部の変更のまとまりにしたワークスペース
     flow: |-
       ```mermaid

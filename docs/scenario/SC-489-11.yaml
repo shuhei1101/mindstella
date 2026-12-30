@@ -5,10 +5,10 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ
-        notes: 描画のライブラリは jsDelivr から取る。書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信と、それぞれの後の `commit` は
+        notes: 描画のライブラリは jsDelivr から取る。書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信
       - name: Mockの補足
-        description: 単一ユースケース『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため再生せず、回答で書き出す先が届いたものとして呼ぶ
-        notes: ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: それぞれの後の `commit` は、単一ユースケース『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため再生しない
+        notes: 回答で書き出す先が届いたものとして呼ぶ。ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -132,10 +132,10 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
-        notes: mdmark は、npm registry と
+        notes: mdmark は、npm registry と jsDelivr の偽のサーバーから取る
       - name: Mockの補足
-        description: jsDelivr の npm を mdmark の develop の配布物を設定したタグのバージョンで配る偽のサーバーから取る
-        notes: ほかの描画のライブラリは jsDelivr から取る。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: 偽のサーバーは、mdmark の develop の配布物を、設定したタグのバージョンで配る。ほかの描画のライブラリは jsDelivr から取る
+        notes: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませ、画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定したワークスペース
         notes: バージョンは受け付けるタグ（`v0.16.0` より後）の `v0.17.0`

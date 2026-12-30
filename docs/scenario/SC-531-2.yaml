@@ -7,7 +7,7 @@ scenarios:
     description: Claude Code のセッション（止める依頼を受けたことを記録し、SessionEnd のフックを呼ぶ）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: project-index
@@ -56,7 +56,7 @@ scenarios:
     description: Claude Code のセッション（応答の途中で、しばらくして Stop のフックを呼ぶ）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: ワークスペース
@@ -88,7 +88,7 @@ scenarios:
     description: なし（MindStella のセッションは落ちている）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: ワークスペース
@@ -117,7 +117,7 @@ scenarios:
     description: Claude Code のセッション（応答の途中）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: ワークスペース
@@ -149,7 +149,7 @@ scenarios:
     description: なし（MindStella のセッションは止まっている）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: project-index
@@ -188,7 +188,7 @@ scenarios:
     description: Claude Code のセッション（応答の途中のまま、上限の時間までに Stop のフックを呼ばない）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: ワークスペース
@@ -218,7 +218,7 @@ scenarios:
     description: Claude Code のセッション（起動したまま）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: ワークスペース
@@ -246,7 +246,7 @@ scenarios:
     description: なし（Claude Code を起動しない）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: project-index
@@ -316,7 +316,7 @@ scenarios:
     notes: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
   - name: 常駐サーバー
     description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
-    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指し
+    notes: project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を指す
   - name: 常駐サーバーの補足
     description: そのグローバルの設定のファイルはテストごとの一時ファイル
   - name: project-index

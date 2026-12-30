@@ -109,8 +109,8 @@ scenarios:
   - name: 正常シナリオ（取り込み待ちのスレッドが指す項目を削除する）
     setup:
       - name: Mock
-        description: なし。MindStella の MCP サーバーと project-index を立て
-        notes: 両方の MCP にクライアントでつなぐ。MindStella のセッションのペインへの貼り付けは記録するだけにする
+        description: なし。MindStella の MCP サーバーと project-index を立て、両方の MCP にクライアントでつなぐ
+        notes: MindStella のセッションのペインへの貼り付けは記録するだけにする
       - name: make_workspace
         description: 作成を済ませ、メモ N-1 と、最初の書き込みが N-1 を指す取り込み待ちのスレッドと、MindStella のセッションを持つワークスペース
         notes: スレッドは利用者がクローズにしていて、利用者の書き込みを AI が取り込んでいない

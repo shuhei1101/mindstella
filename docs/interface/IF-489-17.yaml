@@ -324,8 +324,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: 常駐サーバー
-        description: '`MINDSTELLA_PREVIEW_START_HOOK` に、受け取った引数を記録のファイルへ 1 行追記してから'
-        notes: 合図のファイルが配置されるまで待つコマンドを指定する
+        description: '`MINDSTELLA_PREVIEW_START_HOOK` に、受け取った引数を記録のファイルへ 1 行追記する'
+        notes: 続けて、合図のファイルが配置されるまで待つコマンドを指定する
       - name: 常駐サーバーの補足
         description: '`sitecustomize` で、入れ子の待ちの余裕の割合を差し替え、確認とフックの順番を待つ上限のみを 1.2 秒にする。フックの終わりを待つ上限は変えない'
       - name: make_workspace

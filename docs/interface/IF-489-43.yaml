@@ -12,7 +12,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 検討事項 D-1 を追加して `commit` した後、D-1 の `answer` を修正し、タスク T-1 を追加して
+        description: 検討事項 D-1 を追加して `commit` した後、D-1 の `answer` を修正し、タスク T-1 を追加する
         notes: 変更の検知が `pending` に記録したワークスペース（保持する回数は既定の 5）
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
@@ -188,7 +188,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '検討事項 D-1 を持ち'
+        description: '検討事項 D-1 を持つ'
         notes: '`changes.yaml` の `pending` が `by: external`・`changed: [D-1]` のワークスペース'
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
@@ -511,9 +511,9 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: '検討事項 D-1 を追加して `commit` した後、D-1 の `answer` を修正して `pending` に記録したワークスペース'
-        notes: 'スレッド TH-1 が、本文に `[変更](#diff=next)` を含む AI の `published: false` の書き込みと'
+        notes: TH-1 が、まだ公開していない AI の書き込みと、AI のクローズの記録を持つ
       - name: make_workspaceの補足
-        description: 'AI がクローズにした `published: false` の状態の記録を持つ'
+        description: 'どちらも `published: false`。書き込みの本文は `[変更](#diff=next)` を含む'
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -543,9 +543,9 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: '検討事項 D-1 を追加して `commit` したワークスペース（まだまとめていない書き換えが無い）'
-        notes: '公開済みのスレッド TH-1 が `published_values` を持ち、AI が作成した TH-2 が `published: false` で'
+        notes: 公開済みのスレッド TH-1 が `published_values` を持つ
       - name: make_workspaceの補足
-        description: TH-2 の書き込みの本文に `[変更](#diff=next)` を含む
+        description: 'AI が作成した TH-2 が `published: false` で、TH-2 の書き込みの本文に `[変更](#diff=next)` を含む'
       - name: MindStella のセッション
         description: 登録した MindStella のセッションの ID を `session.claude_session_id` に入れて呼ぶ
     flow: |-
@@ -570,15 +570,13 @@ flows:
     summary: 外部の資料へ直コミットした後の commit で、見回りの間隔を待たずに画面へ changed を送信する
     setup:
       - name: Mock
-        description: なし。project-index と MCP サーバーを起動し
-        notes: '`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 600 にする。`preview_url` を呼び'
-      - name: Mockの補足
-        description: 返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ
+        description: なし。project-index と MCP サーバーを起動し、`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 600 にする
+        notes: '`preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ'
       - name: 外部の配信元
         description: Git の配信元 ext
         notes: ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
       - name: make_workspace
-        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持ち
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つ
         notes: 状態に MindStella のセッションを登録したワークスペース
       - name: make_workspaceの補足
         description: つないだ後に、ext の develop の文書へ直コミットしてから `commit` を呼ぶ
@@ -1037,8 +1035,8 @@ flows:
     summary: 取得の間にほかの commit が同じバージョンを配置した場合は、配置されたものを使用する
     setup:
       - name: Mock
-        description: '`npm`。`PATH` の先頭に配置した偽のコマンド。一時のフォルダに CLI を配置し'
-        notes: 終わる前に `mdmark-cli/{バージョン}/` にも同じ CLI を配置する
+        description: '`npm`。`PATH` の先頭に配置した偽のコマンド'
+        notes: 一時のフォルダに CLI を配置し、終わる前に `mdmark-cli/{バージョン}/` にも同じ CLI を配置する
       - name: make_workspace
         description: 設定の `mdmark.version` がタグで、点検待ちの資料 A-1 を持つワークスペース
       - name: MindStella のセッション
@@ -1165,7 +1163,7 @@ flows:
         description: Discord の Webhook（正常系（手番を返す）と同じ）
       - name: make_workspace
         description: '次の内容を持つワークスペース'
-        notes: '`config.yaml` の `feedback_check.enabled` が真で、保留のタスク T-1（`reason` あり）と'
+        notes: '`config.yaml` の `feedback_check.enabled` が真で、保留のタスク T-1（`reason` あり）'
       - name: make_workspaceの補足
         description: T-1 を指定した TH-1・登録する指摘が無いと指定した TH-2
       - name: MindStella のセッション

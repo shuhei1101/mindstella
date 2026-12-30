@@ -106,7 +106,7 @@ flows:
       - *id001
       - name: make_workspace
         description: 検討事項 D-1（決定済み）・D-2（要見直し）・D-3（要見直し）を持つワークスペース
-        notes: '`/w/{workspace}/?tab=decisions&view=table&f.status=要見直し&sort=-id` で開き'
+        notes: '`/w/{workspace}/?tab=decisions&view=table&f.status=要見直し&sort=-id` で開く'
       - name: make_workspaceの補足
         description: チップを外して再読み込みする
     flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: f.status=要見直し&sort=-id を付けて開く\n  IF-->>ユーザー: D-3・D-2 の順の表と条件のチップ\n  ユーザー->>IF: チップを外す\n  IF-->>ユーザー: 全ての行の表\n  ユーザー->>IF: 再読み込みする\n  IF-->>ユーザー: 全ての行の表\n```"
@@ -121,7 +121,7 @@ flows:
       - *id001
       - name: make_workspace
         description: まとまり V-1（D-1 を追加した）と V-2（D-1 の本文を変え、D-2 を追加し、D-3 を削除した）を持つワークスペース
-        notes: '`/w/{workspace}/?tab=decisions&view=table&id=D-1&diff=V-2` で開き'
+        notes: '`/w/{workspace}/?tab=decisions&view=table&id=D-1&diff=V-2` で開く'
       - name: make_workspaceの補足
         description: トップバーの変更履歴で V-1 を選ぶ
     flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: diff=V-2 を付けて開く\n  IF-->>SV: GET /w/{workspace}/api/records\n  IF-->>ユーザー: 差分のマーカーと削除した項目の帯の付いた表と、本文の差分の詳細\n  ユーザー->>IF: 変更履歴で V-1 を選ぶ\n  IF-->>ユーザー: V-1 からの差分の表示\n```"
@@ -150,7 +150,7 @@ flows:
       - *id001
       - name: make_workspace
         description: 検討事項 D-1・D-2 を持つワークスペース
-        notes: '`/w/{workspace}/?tab=decisions&view=table&id=D-1&f.status=未決定` で開き'
+        notes: '`/w/{workspace}/?tab=decisions&view=table&id=D-1&f.status=未決定` で開く'
       - name: make_workspaceの補足
         description: MCP の `update` で D-1 のタイトルを変え、続けて `remove` で D-1 を削除する
     flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: 詳細と絞り込みを付けて開く\n  SV-->>IF: changed の知らせ\n  IF-->>SV: GET /w/{workspace}/api/records\n  IF-->>ユーザー: 新しいタイトルの詳細\n  SV-->>IF: changed の知らせ\n  IF-->>SV: GET /w/{workspace}/api/records\n  IF-->>ユーザー: 詳細を閉じた表\n```"
@@ -196,7 +196,7 @@ flows:
       - *id002
       - name: make_workspace
         description: タスク T-1 と、どの項目からも指されていないメモ N-1 を持ち、`edits.yaml` を持たないワークスペース
-        notes: '`/w/{workspace}/?tab=tasks` で開き、追加の入力でタスク「画面を作る」を追加し'
+        notes: '`/w/{workspace}/?tab=tasks` で開き、追加の入力でタスク「画面を作る」を追加する'
       - name: make_workspaceの補足
         description: 続けて `/w/{workspace}/?tab=notes&id=N-1` で N-1 の削除を溜め、保存待ちのパネルで N-1 の削除を取り消す
     flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: 追加の入力にタイトルを書いて追加する\n  IF->>SV: POST /w/{workspace}/api/edits {op: item-add, key: tasks, value}\n  SV-->>IF: 201、target は new-1\n  IF-->>ユーザー: ボードに ID の無い保存待ちのカード\n  ユーザー->>IF: N-1 の詳細で削除を押す\n  IF->>SV: POST /w/{workspace}/api/edits {op: item-remove, target: N-1}\n  SV-->>IF: 201\n  ユーザー->>IF: 保存待ちのパネルで N-1 の削除を取り消す\n  IF->>SV: DELETE /w/{workspace}/api/edits/E-2\n  SV-->>IF: 200\n  IF-->>ユーザー: 追加する項目だけの保存待ち\n```"
@@ -268,7 +268,7 @@ flows:
       - *id002
       - name: make_workspace
         description: 検討事項 D-1 と、保存待ちの編集 E-1（D-1 の `answer`）を持つワークスペース
-        notes: '`/w/{workspace}/?tab=decisions&panel=pending` で開き'
+        notes: '`/w/{workspace}/?tab=decisions&panel=pending` で開く'
       - name: make_workspaceの補足
         description: MCP の `update` で D-1 の `title` を書き換えてから、まとめて保存するを押す
     flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: まとめて保存するを押す\n  IF->>SV: POST /w/{workspace}/api/edits/save\n  SV-->>IF: 409、blocked は E-1（changed）\n  IF-->>ユーザー: E-1 の行に書き込めない理由\n```"
@@ -284,7 +284,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 本文が 3 行の資料 A-1 を持ち、`comments.yaml` を持たないワークスペース
-        notes: '`/w/{workspace}/?tab=docs&id=A-1` で開き、本文の 2 行目の文を選んでコメントのボタンから入力欄に箇所を添えてコメントを溜め'
+        notes: '`/w/{workspace}/?tab=docs&id=A-1` で開き、本文の 2 行目の文を選んでコメントのボタンから入力欄に箇所を添えてコメントを溜める'
       - name: make_workspaceの補足
         description: トップバーのコメントのボタン・「レビュー中」の順に押してまとめて送信する
     flow: |-
@@ -374,7 +374,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 検討事項 D-1 とメモ N-1 を持ち、`config.yaml` に `display` を持たないワークスペース
-        notes: '`/w/{workspace}/?tab=notes&panel=display` で開き、表示する種類からメモを外し'
+        notes: '`/w/{workspace}/?tab=notes&panel=display` で開き、表示する種類からメモを外す'
       - name: make_workspaceの補足
         description: 「ワークスペースの既定にする」から確かめのモーダルで保存し、続けて「設定を編集する」を押す
     flow: |-
@@ -407,7 +407,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: タグ「画面」を持つオープンのスレッド TH-1 と検討事項 D-1 を持つワークスペース
-        notes: '`/w/{workspace}/?panel=comments&thread=TH-99&ttag=無いタグ` で開き'
+        notes: '`/w/{workspace}/?panel=comments&thread=TH-99&ttag=無いタグ` で開く'
       - name: make_workspaceの補足
         description: 続けて `/w/{workspace}/?tab=decisions&thread=TH-1&review=1` で開く
     flow: |-
@@ -453,9 +453,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
-        notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開き、`server_stop` で常駐サーバーを止めてから'
+        notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開く'
       - name: make_workspaceの補足
-        description: コメントの入力欄に書いて溜める
+        description: '`server_stop` で常駐サーバーを止めてから、コメントの入力欄に書いて溜める'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -479,7 +479,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 本文が 3 行の資料 A-1 と、A-1 の本文の 3 行目の文を選んだ箇所を持つレビュー中のコメント C-1 を持つワークスペース
-        notes: '`/w/{workspace}/?panel=comments&review=1` で開き'
+        notes: '`/w/{workspace}/?panel=comments&review=1` で開く'
       - name: make_workspaceの補足
         description: MCP の `update` で A-1 の本文を 3 行目の文を含まない 1 行にしてから、まとめて送信を押す
     flow: |-
@@ -533,12 +533,12 @@ flows:
     setup:
       - name: Mock
         description: なし。MCP サーバーを起動して `preview_url` が返却した URL を実際のブラウザで開く
-        notes: '`GET /w/{workspace}/api/external-docs/{id}/commit-check` の応答だけをブラウザの要求の差し替えで返却し'
+        notes: '`GET /w/{workspace}/api/external-docs/{id}/commit-check` の応答だけをブラウザの要求の差し替えで返却する'
       - name: Mockの補足
         description: 1 回目は理由つき、2 回目は 1 秒待ってから `null` にする
       - name: make_workspace
         description: '`status` が `ok` になる外部の資料 A-1 と、検討事項 D-1 を持つワークスペース'
-        notes: '`/w/{workspace}/?tab=external&id=A-1` で開き'
+        notes: '`/w/{workspace}/?tab=external&id=A-1` で開く'
       - name: make_workspaceの補足
         description: 理由が表示された後に D-1 の `title` を書き換えて `changed` を送信させる
     flow: |-
@@ -573,7 +573,7 @@ flows:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)` を持ち
+        notes: 本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)` を持つ
       - name: 記録の補足
         description: 両方を直下の `files/` に配置する
     flow: |-
@@ -710,9 +710,9 @@ flows:
         description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: まとまり V-1・V-2 を持ち、ブラウザの保存領域に既読を持たないワークスペース
-        notes: '`/w/{workspace}/?tab=decisions` で開き、変更履歴で V-2 を選んで「最新」に戻し、「すべて既読にする」を押してから'
+        notes: '`/w/{workspace}/?tab=decisions` で開き、変更履歴で V-2 を選んで「最新」に戻す'
       - name: make_workspaceの補足
-        description: MCP の `add` と `commit` でまとまり V-3 を作る
+        description: 「すべて既読にする」を押してから、MCP の `add` と `commit` でまとまり V-3 を作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -770,7 +770,7 @@ flows:
         description: なし（MCP サーバーを起動して `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 案 A・B を持つ未決定の検討事項 D-1 を持ち、`comments.yaml` を持たないワークスペース
-        notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開き、案 A の「選択」を押し、案 B の「選択」で選び直し'
+        notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開き、案 A の「選択」を押し、案 B の「選択」で選び直す'
       - name: make_workspaceの補足
         description: コメントの一覧のレビュー中からまとめて送信する
     flow: |-
@@ -805,8 +805,8 @@ flows:
         description: なし。MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く
         notes: 外のページはテストが別のポートで配る
       - name: make_workspace
-        description: 次の内容を持つワークスペース。本文に外のページへの Markdown のリンクと「D-1」を持つ資料 A-1・検討事項 D-1 と
-        notes: 'AI の書き込みに外のページの URL を持つオープンのスレッド TH-1'
+        description: 次の内容を持つワークスペース。本文に外のページへの Markdown のリンク
+        notes: '「D-1」を持つ資料 A-1・検討事項 D-1 と、AI の書き込みに外のページの URL を持つオープンのスレッド TH-1'
       - name: make_workspaceの補足
         description: '`/w/{workspace}/?tab=docs&id=A-1` で開く'
     flow: |-
@@ -924,7 +924,7 @@ flows:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文の表のセルに `![今](../files/se-now.m4a)`・`![無い](../files/missing.m4a)` を持ち
+        notes: 本文の表のセルに `![今](../files/se-now.m4a)`・`![無い](../files/missing.m4a)` を持つ
       - name: 記録の補足
         description: '`files/se-now.m4a` だけを配置する'
     flow: |-
@@ -1117,10 +1117,9 @@ flows:
     setup:
       - name: Mock
         description: '`POST /w/{workspace}/api/transcriptions` を「案 A にする」で返す'
-        notes: ページを読み込む前に `MediaRecorder` を
+        notes: ページを読み込む前に、`MediaRecorder` を偽に差し替える
       - name: Mockの補足
-        description: 録音の開始から数秒の後に状態を `recording` のまま `dataavailable` を出さなくなる偽に差し替える
-        notes: 非機能要件の待ち時間は、ページの時計を進めて経過させる
+        description: 録音の開始から数秒の後に、`recording` のまま `dataavailable` を出さなくなる。非機能要件の待ち時間は、ページの時計を進めて経過させる
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
@@ -1181,8 +1180,8 @@ flows:
       - name: Mock
         description: なし（サーバーの配信をブラウザで開く）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。まとまり V-1 の時点では `決定済み` で案 A・B・C を持ち、今は `要見直し` で案 C を削除した検討事項 D-1 と
-        notes: '今 `決定済み` の検討事項 D-2'
+        description: 次の内容を持つワークスペース。まとまり V-1 の時点では `決定済み` で案 A・B・C を持つ
+        notes: '今は `要見直し` で案 C を削除した検討事項 D-1 と、今 `決定済み` の検討事項 D-2'
       - name: make_workspaceの補足
         description: '`/w/{workspace}/?tab=decisions&id=D-1&diff=V-1` で開く'
     flow: |-
@@ -1266,7 +1265,7 @@ flows:
         description: 録音の断片を持つ、テスト用の音声と、文字起こしの応答「図を先に置く」を返却する Mock（サーバーの配信をブラウザで開く）
       - name: make_workspace
         description: 直下の CLAUDE.md が原本を指すリンクで、直下の CLAUDE.local.md と、上のフォルダの CLAUDE.md を持つワークスペース
-        notes: '`parametrize` で、IndexedDB に残す録音の向けた先（`local-rule` / `workspace-rule`）と'
+        notes: '`parametrize` で、IndexedDB に残す録音の向けた先（`local-rule` / `workspace-rule`）'
       - name: make_workspaceの補足
         description: 保存形式のバージョン（無い / `2`）の 4 つの組と、バージョンが `2` の、上のフォルダの `claude-md:`
         notes: 一覧に無いファイルの `claude-md:` を分ける
@@ -1305,10 +1304,10 @@ flows:
       - name: Mock
         description: なし（サーバーの配信をブラウザで開く）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。直下の CLAUDE.md が `- 図は左から右へ描く` の行を持つワークスペースルールの原本を指すリンクで
-        notes: '上のフォルダの CLAUDE.md が `- 用語を統一する` の行を持ち、それぞれへ向けたレビュー中の書き込み 1 件ずつと'
+        description: 次の内容を持つワークスペース。直下の CLAUDE.md が `- 図は左から右へ描く` の行を持つワークスペースルールの原本を指すリンク
+        notes: '上のフォルダの CLAUDE.md が `- 用語を統一する` の行を持つ'
       - name: make_workspaceの補足
-        description: 適用されていないファイルの `claude-md:` へ向けたオープンのスレッド TH-1
+        description: それぞれへ向けたレビュー中の書き込み 1 件ずつと、適用されていないファイルの `claude-md:` へ向けたオープンのスレッド TH-1
         notes: '`/w/{workspace}/?panel=comments` で開く。`parametrize` で、開く向け先のワークスペースルールと上のフォルダを分ける'
     flow: |-
       <!-- map -->
@@ -1341,10 +1340,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル
-        description: '`files/prompt.txt`、`docs/parts/overview.mark.md`'
-        notes: '`<!-- include: {"path": "../../files/prompt.txt"} -->` と'
-      - name: ファイルの補足
-        description: '自分自身を指す `<!-- include: {"path": "overview.mark.md"} -->` を持つ'
+        description: '`files/prompt.txt`、`docs/parts/overview.mark.md`。`include` のマーカーを 2 つ持つ'
+        notes: '`../../files/prompt.txt` と、自分自身の `overview.mark.md` を指す'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-2（見出し `## 決め方`）と、資料 A-1
         notes: 'A-1 の本文に `<!-- include: {"path": "../files/prompt.txt"} -->`'
@@ -1384,7 +1381,7 @@ flows:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: '本文に `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）と'
+        notes: '本文に `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）'
       - name: 記録の補足
         description: '`<!-- include: {"path": "../../outside.txt"} -->`（ワークスペースの外部）を持つ'
     flow: |-
@@ -1410,8 +1407,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `export` で書き出した HTML を実際のブラウザで `file://` で開く）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。`files/prompt.txt` と'
-        notes: '本文に `<!-- include: {"path": "../files/prompt.txt"} -->`'
+        description: '次の内容を持つワークスペース'
+        notes: '`files/prompt.txt` と、本文に `<!-- include: {"path": "../files/prompt.txt"} -->`'
       - name: make_workspaceの補足
         description: '`<!-- include: {"path": "../files/missing.txt"} -->` を持つ資料 A-1'
         notes: '`file:` 以外への要求を全てブラウザで止めて数えてから、書き出した HTML を開き、`#/?tab=docs&id=A-1` へ移る'
@@ -1436,12 +1433,10 @@ flows:
     setup:
       - name: Mock
         description: なし。MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く
-        notes: 『記録の取得』の `mdmark_ref` の解決は。`sitecustomize` で npm registry と
+        notes: 『記録の取得』の `mdmark_ref` の解決は、偽のサーバーに問い合わせる
       - name: Mockの補足
-        description: jsDelivr の基点を向けた偽のサーバーに問い合わせる
-        notes: 画面が読み込む `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/` は
-      - name: Mockの補足
-        description: Playwright の `route` で同じ偽のサーバーから返す
+        description: '`sitecustomize` で npm registry と jsDelivr の基点を向ける'
+        notes: 画面が読み込む jsDelivr の mdmark は、Playwright の `route` で同じ偽のサーバーから返す
       - name: make_workspace
         description: '`config.yaml` が mdmark の設定を持たず、本文に見出し・表・Mermaid の図を持つ検討事項 D-1 を持つワークスペース'
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開く'
@@ -1472,11 +1467,11 @@ flows:
     setup:
       - name: Mock
         description: なし。MCP サーバーを立てて `export` で書き出した HTML を実際のブラウザで `file://` で開く
-        notes: 書き出しが埋め込む mdmark の `mdmark_ref` の解決と配布物の取得は
+        notes: 書き出しが埋め込む mdmark の `mdmark_ref` の解決
       - name: Mockの補足
-        description: '`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーに問い合わせる'
+        description: 配布物の取得は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーに問い合わせる
       - name: make_workspace
-        description: '次の内容を持つワークスペース。`config.yaml` が mdmark の設定を持たず'
+        description: '次の内容を持つワークスペース。`config.yaml` が mdmark の設定を持たない'
         notes: 本文に見出しと map の範囲（`<!-- map -->` の中の flowchart）を持つ資料 A-1
       - name: make_workspaceの補足
         description: 書き出した HTML を開き、続けて `#/?tab=docs&id=A-1` へ移る
@@ -1502,12 +1497,12 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。ワークスペースの資料 A-1 と。`docs.yaml` に `external`を持つ資料 A-2
+        description: 次の内容を持つワークスペース。ワークスペースの資料 A-1 と、`docs.yaml` に `external`を持つ資料 A-2
         notes: 配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md`
       - name: make_workspaceの補足
         description: 一覧は `docs.yaml` の行で並べるため、配信元 ext は端末の設定に無くてよい
         notes: '`/w/{workspace}/?tab=external`・`/w/{workspace}/?tab=docs&id=A-2`'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: '`/w/{workspace}/?tab=external&id=A-1` を開く'
     flow: |-
       ```mermaid
@@ -1534,7 +1529,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。ワークスペースの資料 A-1 と。`docs.yaml` に `external`を持つ資料 A-2
+        description: 次の内容を持つワークスペース。ワークスペースの資料 A-1 と、`docs.yaml` に `external`を持つ資料 A-2
         notes: 配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md`
       - name: make_workspaceの補足
         description: 一覧は `docs.yaml` の行で並べるため、配信元 ext は端末の設定に無くてよい
@@ -1610,8 +1605,8 @@ flows:
     summary: 本文の動画と画像を、設定（無ければ 40%）の上限の高さに収め、資料に `page` マーカーがあればその値を優先する
     setup:
       - name: Mock
-        description: なし。MCP サーバーを起動し
-        notes: サーバーが配る `/w/{workspace}/` を表示の高さ 1000px の実際のブラウザで開く。描画ライブラリは CDN から読み込む
+        description: なし。MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を表示の高さ 1000px の実際のブラウザで開く
+        notes: 描画ライブラリは CDN から読み込む
       - name: make_workspace
         description: '`config.yaml` が `mdmark.media` を持たないワークスペース'
       - name: 記録
@@ -1643,8 +1638,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画ライブラリは CDN から読み込む）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。`config.yaml` の `mdmark.media` が `{max-height: 30%}` で'
-        notes: 縦長の画像（元の高さが 1000px より大きい）を埋め込んだ資料 A-1
+        description: '次の内容を持つワークスペース'
+        notes: '`config.yaml` の `mdmark.media` が `{max-height: 30%}` で、縦長の画像を埋め込んだ資料 A-1'
+      - name: make_workspaceの補足
+        description: 元の高さが 1000px より大きい
       - name: エクスポートした HTML を開くブラウザ
         description: 通信を止めた、表示の高さ 1000px のブラウザ
     flow: |-
@@ -1669,9 +1666,9 @@ flows:
         description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画ライブラリは CDN から読み込む）
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
-        notes: 'A-1 の本文は `## 概要`（同じマーカーの行を中身に持つコードブロックを含む）・`## 記録`・`### 台本`・`#### 補足` と'
+        notes: 'A-1 の本文は `## 概要`（同じマーカーの行を中身に持つコードブロックを含む）・`## 記録`・`### 台本`'
       - name: make_workspaceの補足
-        description: '`files/part.mark.md` を取り込むマーカーを持つ'
+        description: '`#### 補足` と、`files/part.mark.md` を取り込むマーカーを持つ'
         notes: '「記録」「補足」と、取り込み先の `## 付録` の直後に `<!-- section: {"open": false} -->` を記載する'
     flow: |-
       ```mermaid
@@ -1807,8 +1804,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画ライブラリは CDN から読み込む）
       - name: make_workspace
-        description: '`## 記録`・`## 補足`（どちらも直後に `<!-- section: {"open": false} -->`）を持つ資料 A-1 と'
-        notes: 資料 A-2 を作って `commit` し、A-2 の本文のみを書き換えて `commit` したワークスペース
+        description: '`## 記録`・`## 補足`を持つ資料 A-1 と、資料 A-2 を作って `commit` する'
+        notes: 'どちらも直後に `<!-- section: {"open": false} -->`。A-2 の本文のみを書き換えて `commit` したワークスペース'
     flow: |
       ```mermaid
       sequenceDiagram
@@ -1876,7 +1873,7 @@ flows:
         description: 外部のページを返却する、別のポートのサーバー（MCP サーバーは実物を起動し、`/w/{workspace}/` を WebKit の実際のブラウザで開く）
       - name: make_workspace
         description: 本文を HTML で持つ資料 A-1 を持つワークスペース
-        notes: 本文は外部のページへのリンク・`mailto:` のリンク・相対 URL のリンク・`#usage` のリンク・`id="usage"` の見出し
+        notes: 本文は外部のページへのリンク・`mailto:` のリンク・相対 URL のリンク・`#usage` のリンク・`id="usage"` の見出す
       - name: make_workspaceの補足
         description: スクリプトを持ち、高さが詳細パネルより大きい
     flow: |-
@@ -1985,8 +1982,10 @@ flows:
         description: 状態のフォルダの `session.json` が `stopped` で、`last_error` が無い
         notes: '常駐サーバーは、テストの中で空きポートを 1 つ取って閉じた番号を `MINDSTELLA_PORT` に指定して起動する。再起動も同じ番号・同じ状態のフォルダ'
       - name: ワークスペースの補足
-        description: 開いた後に常駐サーバーを止め。止まっている間に `session.json` を `crashed` と
-        notes: '`last_error`（`account: 空いたアカウントがありません`）に書き換えてから再起動し、同じワークスペースを配信する'
+        description: 開いた後に常駐サーバーを止める
+        notes: 止まっている間に `session.json` を `crashed` と `last_error`に書き換えてから再起動し、同じワークスペースを配信する
+      - name: ワークスペースの補足（2）
+        description: '`account: 空いたアカウントがありません`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -2322,17 +2321,17 @@ flows:
       - name: Mock
         description: なし（ワークスペースの実物を配信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。資料 A-1 と、書き込みの本文に「A-1」を持つオープンのスレッド TH-1 と、A-1 へのレビュー中の書き込み 1 件と
-        notes: 'A-1 の保存待ちの編集 1 件と、タスクを追加する保存待ちの編集 1 件と、ローカルルールへ向けたオープンのスレッド TH-2 とレビュー中の書き込み 1 件'
+        description: 次の内容を持つワークスペース
+        notes: '資料 A-1 と、書き込みの本文に「A-1」を持つオープンのスレッド TH-1 と、A-1 へのレビュー中の書き込み 1 件と、A-1 の保存待ちの編集 1 件'
       - name: make_workspaceの補足
-        description: '`parametrize` で次の場合を分ける'
-        notes: 押す要素と幅が、スレッドの書き込みの「A-1」（1280px / 390px）/ レビュー中の書き込みの向けた先（1280px）
-      - name: make_workspaceの補足
-        description: / 保存待ちのパネルの A-1 の見出し（1280px / 390px）/ 保存待ちのパネルの追加するタスクの見出し（1280px / 390px
-        notes: 詳細パネルの代わりに項目の追加の入力が開く）/ TH-2 の画面の向けた先の「CLAUDE.local.md」（1280px
-      - name: make_workspaceの補足
-        description: 390px）/ レビュー中の書き込みの向けた先の「CLAUDE.local.md」
-        notes: 1280px。どちらも詳細パネルの代わりに CLAUDE.md のペインが開く
+        description: タスクを追加する保存待ちの編集 1 件と、ローカルルールへ向けたオープンのスレッド TH-2 とレビュー中の書き込み 1 件
+        notes: '`parametrize` で次の場合を分ける。押す要素と幅の組を分ける。幅の指定が無い要素は 1280px と 390px の両方'
+      - name: make_workspaceの補足（2）
+        description: スレッドの書き込みの「A-1」 / レビュー中の書き込みの向けた先（1280px）
+        notes: 保存待ちのパネルの A-1 の見出し / 追加するタスクの見出し（項目の追加の入力が開く）
+      - name: make_workspaceの補足（3）
+        description: TH-2 の画面と、レビュー中の書き込み（1280px）の向けた先の「CLAUDE.local.md」
+        notes: 「CLAUDE.local.md」では、詳細パネルの代わりに CLAUDE.md のペインが開く
     flow: |
       <!-- map -->
 
@@ -2428,7 +2427,7 @@ flows:
       - name: make_workspaceの補足
         description: 開くものが、コメントの一覧 / ピン止めしたコメントの一覧 / 表示の設定 / 保存待ちのパネル / 絞り込みのドロワー、後ろの右のパネルが、無し
         notes: D-1 の詳細パネル / CLAUDE.md のペイン / 項目の追加の入力、幅が 1280px / 390px
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: 幅 390px は、どの組み合わせも幅 1280px で開いてから 390px に狭める
         notes: 幅 390px の右のパネルはトップバーを覆い、トップバーのボタンからは開けないため
     flow: |
@@ -2490,12 +2489,12 @@ flows:
       - name: Mock
         description: なし（ワークスペースの実物を配信する）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。検討事項 D-1 と、直下の CLAUDE.local.md と、D-1 へ向けたオープンのスレッド TH-1 と
-        notes: 'ローカルルールへ向けたオープンのスレッド TH-2'
+        description: 次の内容を持つワークスペース。検討事項 D-1 と、直下の CLAUDE.local.md
+        notes: 'D-1 とローカルルールのそれぞれへ向けた、オープンのスレッド TH-1・TH-2'
       - name: make_workspaceの補足
         description: '`parametrize`: 幅が 1280px / 390px'
         notes: 幅 390px は、幅 1280px で「CLAUDE.local.md」を押してから 390px に狭める
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: 幅 390px の詳細パネルはコメントの一覧を覆い、続けて押せないため
     flow: |
       <!-- map -->
@@ -2528,8 +2527,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画ライブラリは CDN から読み込む）
       - name: make_workspace
-        description: 元の幅が 40px の SVG の画像 `files/shape.svg` と
-        notes: 本文に `![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース
+        description: 元の幅が 40px の SVG の画像 `files/shape.svg`。本文に `![構成図](../files/shape.svg)` を持つ資料 A-1
       - name: エクスポートした HTML を開くブラウザ
         description: 通信を止めたブラウザ
     flow: |
@@ -2558,10 +2556,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `export` で書き出した HTML を実際のブラウザで `file://` で開く）
       - name: make_workspace
-        description: 元の幅が 40px の SVG の画像 `files/shape.svg` と
-        notes: '本文に `![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース'
-      - name: make_workspaceの補足
-        description: '`file:` 以外への要求を全てブラウザで止めてから、書き出した HTML の `#/?tab=docs&id=A-1` を開く'
+        description: 元の幅が 40px の SVG の画像 `files/shape.svg`。本文に `![構成図](../files/shape.svg)` を持つ資料 A-1
+        notes: '`file:` 以外への要求を全てブラウザで止めてから、書き出した HTML の `#/?tab=docs&id=A-1` を開く'
     flow: |
       <!-- map -->
 
@@ -2591,10 +2587,10 @@ flows:
       - name: make_workspaceの補足
         description: 背景に「A-1」を持つ検討事項 D-1、どの本文にも ID と単語が出ない検討事項 D-9、書き込みに「A-1」を持つスレッド TH-1
         notes: D-9 へのスレッド TH-9
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: '`parametrize` で次の場合を分ける'
         notes: 開く対象が、A-1 の詳細パネル / A-1 の詳細の全画面 / A-2 の詳細パネル / D-1 の詳細パネルの背景 / TH-1 の画面
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（3）
         description: 開いた後に描いた要素へマーカーの属性を付け、D-9 のタイトルを書き換え、反映された後に TH-9 へ AI の書き込みを追加する
     flow: |-
       <!-- map -->
@@ -2630,7 +2626,7 @@ flows:
         description: 「D-1」「D-2」「TH-2」「下書き箱」を含む文を持つ対象と、検討事項 D-1（タイトルは「変更前」）を持つワークスペース
         notes: '`parametrize`: 文を持つ対象が、資料 A-1 の本文 / 検討事項 D-5 の背景 / スレッド TH-1 の書き込み'
       - name: make_workspaceの補足
-        description: 開いた後に、検討事項 D-2・スレッド TH-2・用語 G-1（タイトルは「下書き箱」）を順に追加し
+        description: 開いた後に、検討事項 D-2・スレッド TH-2・用語 G-1（タイトルは「下書き箱」）を順に追加する
         notes: 最後に描いた要素へマーカーの属性を付けて D-1 のタイトルを「変更後」に書き換える
     flow: |-
       <!-- map -->
@@ -3389,7 +3385,7 @@ flows:
     summary: 一覧の取得に失敗している間は、「入力欄を開く」で「CLAUDE.md」タブを開いて録音を残し、再試行の後に入力欄を開く
     setup:
       - name: Mock
-        description: ページを再読み込みした後の `GET /w/{workspace}/api/claude-md` のみ、最初は 500 を返却し
+        description: ページを再読み込みした後の `GET /w/{workspace}/api/claude-md` のみ、最初は 500 を返却する
         notes: 再試行の後は実際のサーバーへ渡す（ブラウザで差し替える）。マイクは音声のファイルを流す偽
       - name: make_workspace
         description: 上のフォルダに CLAUDE.md を持つワークスペース
@@ -3427,7 +3423,7 @@ flows:
         description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 概要・設定の画面・資料と外部の資料のカード・調査と用語集の表・「CLAUDE.md」タブの一覧が、どれも画面に収まらない件数の項目を持つワークスペース
-        notes: '`parametrize` で。移動元と移動先の組を分ける'
+        notes: '`parametrize` で、移動元。移動先の組を分ける'
       - name: make_workspaceの補足
         description: 概要と設定の画面 / 設定の画面と概要 / 調査を間に開いた概要と設定の画面 / 資料と外部のカード / 調査と用語集の表
         notes: 設定の画面と「CLAUDE.md」タブの一覧。表は横にもスクロールできる幅にする

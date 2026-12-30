@@ -136,10 +136,9 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: '`presets` を持たないワークスペース'
-        notes: '`parametrize` で次の場合を分ける。`{and: []}`'
+        notes: '`parametrize` で次の場合を分ける。`{and: []}`。`and`・`or`・`not` を 4 レイヤーに入れ子にした式'
       - name: make_workspaceの補足
-        description: '`{and: [{or: [{not: {and: [{field: tags, op: eq, values: [a]}]}}]}]}`（4 レイヤー）'
-        notes: / `case_sensitive` を持つ条件
+        description: '`case_sensitive` を持つ条件'
     flow: |-
       ```mermaid
       sequenceDiagram

@@ -30,7 +30,7 @@ scenarios:
         description: Discord の Webhookと、Claude Code のセッション（MindStella のセッションとして MCP のツールを呼ぶ）
         notes: テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する。常駐サーバーは `wait=true` で送信する
       - name: 常駐サーバー
-        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダで
+        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
         notes: Webhook の設定のファイルはテストのエンドポイントの URL を記載した一時ファイル
       - name: ワークスペース
         description: 題名を持ち、プレビューを配信している
@@ -128,7 +128,7 @@ scenarios:
   - name: 異常シナリオ（送信に失敗する）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、500 を返却するか、送信を待つ上限より長く応答しない）と
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、500 を返却するか、送信を待つ上限より長く応答しない）
         notes: Claude Code のセッション（スレッドに返信して `commit` を呼ぶ）
       - name: 常駐サーバー
         description: 起動している。Webhook の設定のファイルはテストのエンドポイントの URL を記載した一時ファイル
@@ -185,7 +185,7 @@ scenarios:
     setup:
       - name: Mock
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション
-        notes: 未着手のタスクを残したまま手番を返す直前の `commit` を呼び
+        notes: 未着手のタスクを残したまま手番を返す直前の `commit` を呼ぶ
       - name: Mockの補足
         description: 拒まれた後に project-index の `write_docs` でタスクを保留にして呼び直す。project-index はテストが起動する
       - name: 常駐サーバー
@@ -214,7 +214,7 @@ scenarios:
   - name: 正常シナリオ（公開 URL を指定している）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する）と
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する）
         notes: Claude Code のセッション（スレッドに返信して `commit` を呼ぶ）
       - name: 常駐サーバー
         description: 正常シナリオと同じ。ホームの設定に画面の公開 URL の基底を記載している

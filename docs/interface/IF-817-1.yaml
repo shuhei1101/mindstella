@@ -110,10 +110,10 @@ flows:
       - name: 範囲の外を指すパスの補足
         description: '`/w/{workspace}/text/.mindstella/decisions.yaml`'
         notes: '`/w/{workspace}/text/docs/../.mindstella/decisions.yaml`（`..` を正規化せずに送信する）'
-      - name: 範囲の外を指すパスの補足
+      - name: 範囲の外を指すパスの補足（2）
         description: '`/w/{workspace}/text/docs/%2e%2e/%2e%2e/outside.txt`'
         notes: '`/w/{workspace}/text/docs/outside.md`・`/w/{workspace}/text/README.md`'
-      - name: 範囲の外を指すパスの補足
+      - name: 範囲の外を指すパスの補足（3）
         description: '`/w/{workspace}/text/docs/`（フォルダそのもの）を GET する'
     flow: |-
       ```mermaid

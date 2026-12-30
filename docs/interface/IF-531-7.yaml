@@ -197,7 +197,7 @@ flows:
   summary: SessionStart で出来事を送信し、『再開の状況』の注入文を注入する
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録し
+    description: 常駐サーバーの代わりに、受けた要求を記録する
     notes: '`/resume` に `context`（起動の注入文の見本）・`until_seq` 0 を返す HTTP のサーバーを空きポートで立てる'
   - name: 環境変数
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT`・`TMUX_PANE`'
@@ -266,7 +266,7 @@ flows:
   summary: SessionStart の compact で、再開の状況を引いて再開の契機と一緒に注入し、注入文を書いた後に前回参照した時点を進める
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録し
+    description: 常駐サーバーの代わりに、受けた要求を記録する
     notes: '`/resume` に取り込み待ち 1 件・変わった D-1・要見直し D-1・進行中 T-1・`context`（それらを描いた注入文の見本）'
   - name: Mockの補足
     description: '`until_seq` 7 を返す HTTP のサーバーを空きポートで立てる'
@@ -330,7 +330,7 @@ flows:
   summary: 再開の状況に超えた分があると、注入文を注入し、前回参照した時点を進めない
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録し。`/resume` に `changed` 20 件・`changed_more` 5
+    description: 常駐サーバーの代わりに、受けた要求を記録する。`/resume` に `changed` 20 件・`changed_more` 5
     notes: '`context`（`changes_since_read` の案内を持つ注入文の見本）'
   - name: Mockの補足
     description: '`until_seq` 30 を返す HTTP のサーバーを空きポートで立てる'
@@ -381,7 +381,7 @@ flows:
   - name: Mock
     description: 常駐サーバーの代わりに、受けた要求を記録し、`/resume` に上限の秒数を超えてから 200 を返す HTTP のサーバーを空きポートで立てる
   - name: make_workspace
-    description: '`config.yaml` の `compact_docs` が `[docs/M1.md]` で、M1 を持つワークスペースと'
+    description: '`config.yaml` の `compact_docs` が `[docs/M1.md]` で、M1 を持つワークスペース'
     notes: その ID の行を持つ project-index の端末の設定のファイル。共通のセッションプロンプトのファイルに本文 S1
   - name: 環境変数
     description: '正常系（再開の状況を取れない）と同じ'
@@ -487,7 +487,7 @@ flows:
   summary: 常駐サーバーが子の Claude と判定すれば、注入しない
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録し
+    description: 常駐サーバーの代わりに、受けた要求を記録する
     notes: '`/events` に `recorded` が偽・`child_claude` が真の応答を返却する HTTP のサーバーを空きポートで起動する'
   - name: 環境変数
     description: 正常系と同じ
@@ -574,8 +574,10 @@ flows:
   summary: SessionEnd の送信は、Claude Code の上限より前に打ち切って終了コード 0 で終わる
   setup:
   - name: Mock
-    description: 出来事の送信に応答しない HTTP のサーバー。`MINDSTELLA_SESSION`・`MINDSTELLA_PORT` と
-    notes: '`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に 3000 を渡し、`session-end` でフックを起動する'
+    description: 出来事の送信に応答しない HTTP のサーバー。`MINDSTELLA_SESSION`
+    notes: '`MINDSTELLA_PORT` と、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` に 3000 を渡す'
+  - name: Mockの補足
+    description: '`session-end` でフックを起動する'
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -596,7 +598,7 @@ flows:
   summary: 待っている作業を送信し、block_reason が無ければ応答の終了を止めない
   setup:
   - name: Mock
-    description: 常駐サーバーの代わりに、受けた要求を記録し
+    description: 常駐サーバーの代わりに、受けた要求を記録する
     notes: '`/events` に `block_reason` が `null` の応答を返却する HTTP のサーバーを空きポートで起動する'
   - name: 標準入力
     description: Stop の入力
@@ -661,7 +663,7 @@ flows:
   - name: 標準入力の補足
     description: サブエージェントの報告（`<agent-message from=` で始まり、本文に別の ID の `<agent-message from=` を含む）
     notes: サブエージェントの完了の通知（`<task-notification>` で始まり、本文に別の ID の `<task-id>` を含む）
-  - name: 標準入力の補足
+  - name: 標準入力の補足（2）
     description: 1000 文字を超える通常の文 / 途中の行が `<task-notification>` で始まる通常の文
   flow: |-
     <!-- map -->

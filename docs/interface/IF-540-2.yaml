@@ -214,8 +214,10 @@ flows:
     summary: 通常のセッションの書き込みを外部の変更として記録し、60 秒後にまとまりにする
     setup:
       - name: Mock
-        description: なし。常駐サーバーを立て、テストが種類の YAML を project-index の `write_docs` と
-        notes: 同じ書き方（一時ファイルに書いて置き換える）で書き換える。自動で commit するまでの時間は環境変数で 1 秒に縮める
+        description: なし。常駐サーバーを立てる
+        notes: テストが種類の YAML を project-index の `write_docs` と同じ書き方（一時ファイルに書いて置き換える）で書き換える
+      - name: Mockの補足
+        description: 自動で commit するまでの時間は環境変数で 1 秒に縮める
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース。MindStella のセッションは状態に無い
     flow: |-
@@ -242,8 +244,8 @@ flows:
     summary: MindStella のセッションの応答の途中の書き込みは、そのセッションのまだまとめていない変更にする
     setup:
       - name: Mock
-        description: なし。常駐サーバーを立て、テストが種類の YAML を書き換える。tmux のペインとプロセスの確かめは
-        notes: テストが立てた tmux のペインと `sleep` のプロセスで満たす
+        description: なし。常駐サーバーを立て、テストが種類の YAML を書き換える
+        notes: tmux のペインとプロセスの確かめは、テストが立てた tmux のペインと `sleep` のプロセスで満たす
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、`commit` を済ませたワークスペース
       - name: MindStella のセッション
@@ -337,8 +339,8 @@ flows:
     summary: 同じ ID の項目が 2 件になったら、画面とペインへ 1 回知らせる
     setup:
       - name: Mock
-        description: なし。常駐サーバーを立てて `/w/{workspace}/api/events` へつなぐ。ペインへの貼り付けは
-        notes: テストが立てた tmux のペインの中身を `capture-pane` で読む
+        description: なし。常駐サーバーを立てて `/w/{workspace}/api/events` へつなぐ
+        notes: ペインへの貼り付けは、テストが立てた tmux のペインの中身を `capture-pane` で読む
       - name: make_workspace
         description: 作成を済ませ、検討事項 D-1 を持ち、MindStella のセッションを持つワークスペース
     flow: |-
@@ -504,7 +506,7 @@ flows:
     summary: 資料の本文の用語集の表の行を用語として追加し、用語集の側の直接の書き換えを表の値に戻す
     setup:
       - name: Mock
-        description: なし。常駐サーバーと project-index を立ててワークスペースを配信元として配信し
+        description: なし。常駐サーバーと project-index を立ててワークスペースを配信元として配信する
         notes: テストが `docs.yaml`・本文・`terms.yaml` を `write_docs` と同じ書き方で書き換える
       - name: make_workspace
         description: 作成を済ませ、用語を持たないワークスペース。MindStella のセッションは状態に無い
@@ -810,7 +812,7 @@ flows:
         description: 作成を済ませ、検討事項 D-1 と、テストの HTTP のサーバーの配信元の文書を指す資料 A-1 を持つワークスペース
         notes: 'MindStella のセッションは状態に無い'
       - name: make_workspaceの補足
-        description: 先に『記録の取得』を呼ばず（外部の資料の取得の結果を保持させない）、`decisions.yaml` の D-1 の回答を直接書き換え
+        description: 先に『記録の取得』を呼ばず（外部の資料の取得の結果を保持させない）、`decisions.yaml` の D-1 の回答を直接書き換える
         notes: '`event: changed` を受けてすぐに『記録の取得』を呼ぶ'
     flow: |-
       <!-- map -->

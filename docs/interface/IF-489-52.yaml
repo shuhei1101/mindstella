@@ -10,8 +10,10 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルを持たず、`summary` を持たない `mindmap.yaml` と'
-        notes: '資料 A-1（`done: true`）・A-2（`done: false`）を持つ、git の作業ツリーではないワークスペース'
+        description: 'バージョンのファイルを持たない'
+        notes: '`summary` を持たない `mindmap.yaml` と、資料 A-1（`done: true`）・A-2（`done: false`）を持つ'
+      - name: make_workspaceの補足
+        description: git の作業ツリーではないワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -38,7 +40,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼び、コピーは実際の git で取る）
       - name: git の作業ツリー
-        description: テストごとの一時フォルダで `git init` し、その下にバージョンを記録する前の形式のワークスペースと
+        description: テストごとの一時フォルダで `git init` し、その下にバージョンを記録する前の形式のワークスペース
         notes: ワークスペースの外のファイル `other.txt`・`staged.txt` を置く
       - name: git の作業ツリーの補足
         description: どれもコミットしない。`staged.txt` だけ `git add` しておく
@@ -89,8 +91,8 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼び、コピーは実際の git で取る）
       - name: ignore されたワークスペース
-        description: テストごとの一時フォルダで `git init` し、`tmp/.gitignore` に `*` を書いて
-        notes: '`tmp/` の下にバージョンを記録する前の形式のワークスペースを置く'
+        description: テストごとの一時フォルダで `git init` する
+        notes: '`tmp/.gitignore` に `*` を書いて、`tmp/` の下にバージョンを記録する前の形式のワークスペースを置く'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -117,8 +119,8 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルを持たず'
-        notes: '`summary` を持つ `.mindstella/config.yaml`（直下に `mindmap.yaml`・`config.yaml` は無い）と'
+        description: 'バージョンのファイルを持たない'
+        notes: '`summary` を持つ `.mindstella/config.yaml`（直下に `mindmap.yaml`・`config.yaml` は無い）'
       - name: make_workspaceの補足
         description: '資料 A-1（`status: 完成`）を持つ、git の作業ツリーではないワークスペース'
         notes: 再適用（手順を当てた後、バージョンを書く前に止めたワークスペース）も同じ構造になる
@@ -146,11 +148,10 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルが `v0.4.0` で'
-        notes: '`mindmap.yaml` が `field: システム開発` と `target_label: システム` を持つ'
+        description: 'バージョンのファイルが `v0.4.0`。`mindmap.yaml` が `field: システム開発`・`target_label: システム` を持つ'
+        notes: git の作業ツリーではないワークスペース
       - name: make_workspaceの補足
-        description: git の作業ツリーではないワークスペース
-        notes: YAML を直接書いて作る
+        description: YAML を直接書いて作る
       - name: to_version
         description: '`v0.5.0` を渡す'
     flow: |-
@@ -238,7 +239,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルを持たず、資料 A-1（`done: true`）・A-2（`done: false`）を持ち'
+        description: 'バージョンのファイルを持たず、資料 A-1（`done: true`）・A-2（`done: false`）を持つ'
         notes: '`mindmap.yaml` の中身が `field: [`（YAML として読めない）のワークスペース'
       - name: make_workspaceの補足
         description: 資料の手順 1・2 が `docs.yaml` を書き換えた後に、`mindmap.yaml` を読む手順 3 が失敗する
@@ -314,8 +315,8 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.6.0` で'
-        notes: '`answer`・`reason` を持ち案を持たない決定済みの D-1、案を持たない未決定の D-2、案 A（採用）を持つ決定済みの D-3 を持つ'
+        description: '`.mindstella/mindstella-version.ini` が `v0.6.0` で、`answer`'
+        notes: '`reason` を持ち案を持たない決定済みの D-1、案を持たない未決定の D-2、案 A（採用）を持つ決定済みの D-3 を持つ'
       - name: make_workspaceの補足
         description: git の作業ツリーではないワークスペース
         notes: YAML を直接書いて作る
@@ -349,7 +350,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: バージョン v0.7.0 で、検討事項 D-1 と、送信 S-1（D-1・取り込み済み）・S-2（項目を指さない・取り込んでいない）を持ち
+        description: バージョン v0.7.0 で、検討事項 D-1 と、送信 S-1（D-1・取り込み済み）・S-2（項目を指さない・取り込んでいない）を持つ
         notes: '`threads.yaml` を持たないワークスペース'
       - name: make_workspaceの補足
         description: '`migrate` を呼ぶ'
@@ -381,7 +382,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。バージョン v0.9.0 で、`config.yaml` が `tags` を持たず'
+        description: '次の内容を持つワークスペース。バージョン v0.9.0 で、`config.yaml` が `tags` を持たない'
         notes: '検討事項 D-1（`tags: [保存, 通知]`）・メモ N-1（`tags: [脱線, 保存]`）と、スレッド TH-1（`tags: [起票]`）'
       - name: make_workspaceの補足
         description: '`migrate` を `to_version: v0.10.0` で呼ぶ'
@@ -409,8 +410,8 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。バージョン v0.10.0 で'
-        notes: '`config.yaml` が `tags`（`{name: 保存, summary: 保存の話}`・`{name: 通知}`）を持ち'
+        description: '次の内容を持つワークスペース。バージョン v0.10.0 で、`config.yaml` が `tags`を持つ'
+        notes: '`{name: 保存, summary: 保存の話}`・`{name: 通知}`'
       - name: make_workspaceの補足
         description: '検討事項 D-1（`tags: [保存, 通知]`）とスレッド TH-1（`tags: [起票]`）'
         notes: '`migrate` を `to_version: v0.11.0` で呼ぶ'
@@ -439,7 +440,7 @@ flows:
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
         description: '次の内容を持つワークスペース'
-        notes: 'バージョン v0.11.0 で、検討事項 D-1（`tags: [保存, 通知, ＡＰＩ, api]`）・メモ N-1（`tags: []`）と'
+        notes: 'バージョン v0.11.0 で、検討事項 D-1（`tags: [保存, 通知, ＡＰＩ, api]`）・メモ N-1（`tags: []`）'
       - name: make_workspaceの補足
         description: 'スレッド TH-1（`tags: [起票]`）'
         notes: '`migrate` を呼ぶ'
@@ -507,11 +508,10 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ。mdmark の変換は実際に呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: 'この手順を持つバージョンより前のバージョンで、資料 A-1 の本文に flow の図（種類 `llm`・`script` のノード）と sequence の図を'
+        description: '次の内容を持つワークスペース。この手順を持つバージョンより前のバージョン。資料 A-1 の本文に flow の図（種類 `llm`・`script` のノード）'
+        notes: 'sequence の図を、資料 A-2 の本文に `<!-- table: data +count -->`'
       - name: make_workspaceの補足
-        description: '資料 A-2 の本文に `<!-- table: data +count -->`'
-        notes: '`migrate` を呼ぶ'
+        description: '`migrate` を呼ぶ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -571,15 +571,15 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。バージョン v0.13.0 で'
-        notes: '`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`'
+        description: '次の内容を持つワークスペース'
+        notes: バージョン v0.13.0 で、`config.yaml` が `playbooks`・`goal`・`phases`・`targets`
       - name: make_workspaceの補足
-        description: '`categories` を持ち'
+        description: '`target_label`・`categories` を持つ'
         notes: '検討事項 D-1（`phase`・`target: 認証`・`category: 方式`・`attrs: {優先度: 高}`・`weight`）'
-      - name: make_workspaceの補足
-        description: '資料 A-1（`deliverable: true`）'
-        notes: '調査 R-1（`angles: [費用, 運用]`・`confidence: 中`）と `.mindstella/release/`'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
+        description: '資料 A-1（`deliverable: true`）・調査 R-1（`angles: [費用, 運用]`・`confidence: 中`）'
+        notes: '`.mindstella/release/`'
+      - name: make_workspaceの補足（3）
         description: YAML を直接書いて作る
     flow: |-
       ```mermaid
@@ -642,7 +642,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、`.mindstella/project-index.yaml` の全ての行から `write_dates` を削除し'
+        description: '`init` で作り、`.mindstella/project-index.yaml` の全ての行から `write_dates` を削除する'
         notes: '`terms` の行だけ `write_dates: true` にしたワークスペース'
       - name: make_workspaceの補足
         description: '`terms` の行は利用者が書いた値にあたる'
@@ -673,13 +673,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。バージョン v0.13.0 で'
-        notes: '検討事項 D-1・資料 A-1（`body: docs/A-1.html`）と、どの項目からも指されない `docs/X-1.md`'
+        description: '次の内容を持つワークスペース。バージョン v0.13.0 で、検討事項 D-1。`body: docs/D-1.md`'
+        notes: D-1 の変更履歴に `before.body` の回を 2 つ持つ。値は `docs/D-1.html` と `docs/D-1.md`
       - name: make_workspaceの補足
-        description: '`body: docs/D-1.md`。`history.yaml` の D-1 の変更履歴に `before.body: docs/D-1.html` と'
-        notes: '`before.body: docs/D-1.md` の回を持つ'
-      - name: make_workspaceの補足
-        description: YAML と本文を直接書いて作る
+        description: '資料 A-1（`body: docs/A-1.html`）と、どの項目からも指されない `docs/X-1.md`'
+        notes: YAML と本文を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -712,7 +710,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.md`）を持ち'
+        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.md`）を持つ'
         notes: '`.mindstella/docs/` に `D-1.md` と `D-1.mark.md` の両方があるワークスペース'
       - name: make_workspaceの補足
         description: YAML と本文を直接書いて作る
@@ -740,15 +738,15 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース。バージョン v0.13.0 で。検討事項 D-1（`body: docs/D-1.mark.md`'
-        notes: '`history.yaml` の D-1 の変更履歴に `before.body: docs/D-1.html` の回を持つ）'
+        description: '次の内容を持つワークスペース。バージョン v0.13.0 で、検討事項 D-1。`body: docs/D-1.mark.md`'
+        notes: '`history.yaml` の D-1 の変更履歴に `before.body: docs/D-1.html` の回を持つ'
       - name: make_workspaceの補足
         description: '資料 A-1（`body: docs/A-1.html`）と、`.mindstella/docs/` にそれぞれの本文'
         notes: '`.mindstella/files/clip.mp4`、`.mindstella/release/A-1.mark.md`'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: 今のバージョンより前の配信の設定（`paths_base` を持たず、`paths` が `[{種類}.yaml]`）
         notes: 直下には `docs/`・`files/` が無い
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（3）
         description: YAML と本文を直接書いて作る
     flow: |-
       ```mermaid
@@ -812,13 +810,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で'
-        notes: '`config.yaml` の `display` が `network_look: starlight` だけを持つワークスペース A と'
+        description: 'バージョン v0.13.0 で、`config.yaml` に `display` を持つワークスペース A・B'
+        notes: 'A の `display` は `network_look: starlight` のみ'
       - name: make_workspaceの補足
-        description: '`display` が `network_look: glow` と'
-        notes: '`visible_kinds: [decisions, tasks]` を持つワークスペース B'
-      - name: make_workspaceの補足
-        description: YAML を直接書いて作る
+        description: 'B の `display` は `network_look: glow` と `visible_kinds: [decisions, tasks]`'
+        notes: YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -874,11 +870,11 @@ flows:
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
         description: '次の内容を持つワークスペース'
-        notes: 'バージョン v0.13.0 で、`config.yaml` が `summary` と `confirm_on_comment: false` を持ち'
+        notes: 'バージョン v0.13.0 で、`config.yaml` が `summary` と `confirm_on_comment: false` を持つ'
       - name: make_workspaceの補足
-        description: '`history.yaml` に D-1 の行（`created`・`updated`・`history` と `confirmed: true`）と'
+        description: '`history.yaml` に D-1 の行（`created`・`updated`・`history` と `confirmed: true`）'
         notes: 'D-2 の行（`confirmed: true` だけ）'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: YAML を直接書いて作る
     flow: |-
       ```mermaid
@@ -908,15 +904,15 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'v0.14.0 の 8 手順を当て終えたワークスペース。本文の 1〜3 行目が `前の文。`・`- **言い換えたい**文`・`後ろの文。` の資料 A-1 と'
-        notes: '短所が `数が多いと長い` の案 B を持つ検討事項 D-1 を持つ'
+        description: 'v0.14.0 の 8 手順を当て終えたワークスペース。本文の 1〜3 行目が `前の文。`・`- **言い換えたい**文`'
+        notes: '`後ろの文。` の資料 A-1 と、短所が `数が多いと長い` の案 B を持つ検討事項 D-1 を持つ'
       - name: make_workspaceの補足
-        description: '`comments.yaml` に `{kind: body, start: 2, end: 2, text: 言い換えたい文}` を持つ C-1 と'
-        notes: '`{kind: value, key: options[B].cons, text: 多いと}` を持つ C-2'
-      - name: make_workspaceの補足
-        description: '`drafts.yaml` に C-1 と同じ `loc` の下書き'
+        description: '`comments.yaml` に、`loc` を持つ C-1 と C-2 を持つ。C-1 は `kind: body`・2 行目・「言い換えたい文」'
+        notes: 'C-2 は `kind: value`・`key: options[B].cons`・「多いと」'
+      - name: make_workspaceの補足（2）
+        description: '`drafts.yaml` に C-1 と同じ `loc` の下書く'
         notes: '`threads.yaml` に `{kind: body, start: 9, end: 9, text: 消えた文}` を持つ TH-1'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（3）
         description: YAML を直接書いて作る
     flow: |-
       ```mermaid
@@ -947,7 +943,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、`.mindstella/project-index.yaml` を `.mindstella/dev-docs.yaml` へ改名し'
+        description: '`init` で作り、`.mindstella/project-index.yaml` を `.mindstella/dev-docs.yaml` へ改名する'
         notes: バージョンのファイルを v0.14.0 の手順を 6 つ当て終えた状態にしたワークスペース
       - name: make_workspaceの補足
         description: 後から同じバージョンに追加した手順を当てる場合
@@ -976,7 +972,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 正常系（配信の設定を project-index.yaml へ改名する）と同じワークスペースに
+        description: 正常系（配信の設定を project-index.yaml へ改名する）と同じワークスペース
         notes: '`.mindstella/project-index.yaml` も置く'
     flow: |-
       ```mermaid
@@ -1002,11 +998,11 @@ flows:
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
         description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 7 つ当て終えた状態にしたワークスペース'
-        notes: '未決定の検討事項 D-1 が `user_choice`（`key: B`・`note: 費用を優先する`）を'
+        notes: '未決定の検討事項 D-1 が `user_choice`を、D-2 が `note` の無い `user_choice`（`key: A`）を持つ'
       - name: make_workspaceの補足
-        description: 'D-2 が `note` の無い `user_choice`（`key: A`）を持ち'
-        notes: '`comments.yaml` に D-3 への案の選択 C-1（`choice: {key: A}`・`body: 後で決める`）を持ち'
-      - name: make_workspaceの補足
+        description: '`key: B`・`note: 費用を優先する`'
+        notes: '`comments.yaml` に D-3 への案の選択 C-1（`choice: {key: A}`・`body: 後で決める`）を持つ'
+      - name: make_workspaceの補足（2）
         description: '`threads.yaml` にスレッド TH-1 を持つ'
         notes: YAML を直接書いて作る
     flow: |-
@@ -1048,7 +1044,7 @@ flows:
       - name: make_workspaceの補足
         description: '`history.yaml` に T-1 の `before` が `{kind: 調査}` の変更履歴'
         notes: '`edits.yaml` に T-1 への `set`（`key: kind`）を持つ'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: YAML を直接記載して作る
     flow: |-
       ```mermaid
@@ -1082,10 +1078,8 @@ flows:
         description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 10 個当て終えた状態にしたワークスペース'
         notes: '`changes.yaml` の `pending.removed` に `{id: N-2, kind: note}`'
       - name: make_workspaceの補足
-        description: '`sets` の V-1 の `removed` に `{id: D-3, kind: decision}` と'
-        notes: '`{id: R-1, kind: research}` を持つ'
-      - name: make_workspaceの補足
-        description: YAML を直接記載して作る
+        description: '`sets` の V-1 の `removed` に、D-3（`kind: decision`）と R-1（`kind: research`）を持つ'
+        notes: YAML を直接記載して作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1114,7 +1108,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11（手順 12〜18 が残る）で'
+        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11（手順 12〜18 が残る）'
         notes: '`.mindstella/`・`docs/`・`files/` と記録でないフォルダ `poc/`（10 個のファイル）を持つ'
       - name: make_workspaceの補足
         description: git の作業ツリーではないワークスペース
@@ -1143,7 +1137,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペースで
+        description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペース
         notes: '`.mindstella/config.yaml` が YAML として読めない中身'
       - name: make_workspaceの補足
         description: '`config.yaml` には閉じていない括弧（`field: [`）を記載する'
@@ -1206,15 +1200,12 @@ flows:
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
         description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 12 個当て終えた状態にしたワークスペースが 2 つ'
-        notes: 'A は `config.yaml` の `transcription` が `{action: send}` で'
+        notes: 'A の `config.yaml` の `transcription` は `{action: send}`'
       - name: make_workspaceの補足
-        description: '`edits.yaml` に `transcription` を `{action: insert}` へ変える設定の編集と、題名を変える設定の編集を持つ'
-        notes: '`before` は `{action: send}`'
-      - name: make_workspaceの補足
-        description: 'B は `transcription` が `{action: insert, preset: 開発}` で'
-        notes: '`edits.yaml` に `{action: insert, preset: 一般}` へ変える設定の編集を持つ'
-      - name: make_workspaceの補足
-        description: '`before` は `{action: insert, preset: 開発}`'
+        description: 'A の `edits.yaml` に、`transcription` を `{action: insert}` へ変える設定の編集を持つ'
+        notes: '題名を変える設定の編集を持つ。B の `transcription` は `{action: insert, preset: 開発}`'
+      - name: make_workspaceの補足（2）
+        description: B の `edits.yaml` に、`preset` を「一般」へ変える設定の編集を持つ。`before` は、変更前の `transcription` の値
         notes: YAML を直接記載して作る
     flow: |-
       ```mermaid
@@ -1282,14 +1273,13 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作ったワークスペースが 2 つ'
-        notes: 'A は `comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` に'
+        description: '`init` で作ったワークスペースが 2 つ。A は `comments.yaml`・`drafts.yaml`・`edits.yaml`'
+        notes: '`threads.yaml` に、`target` が前の値の 1 件と検討事項 D-1 の 1 件をそれぞれ持つ。B は 4 つのファイルをどれも持たない'
       - name: make_workspaceの補足
-        description: '`target` が前の値の 1 件と検討事項 D-1 の 1 件をそれぞれ持つ。B は 4 つのファイルをどれも持たない'
-        notes: どちらも直下に CLAUDE.md を持たない
-      - name: make_workspaceの補足
-        description: '`parametrize` で、当て終えた手順が 14 個で前の値が `local-rule` の場合と'
-        notes: 18 個で `workspace-rule` の場合を分ける
+        description: どちらも直下に CLAUDE.md を持たない
+        notes: '`parametrize` で、当て終えた手順が 14 個で前の値が `local-rule` の場合'
+      - name: make_workspaceの補足（2）
+        description: 18 個で `workspace-rule` の場合を分ける
     flow: |-
       <!-- map -->
 
@@ -1358,7 +1348,7 @@ flows:
       - name: make_workspaceの補足
         description: 見出し `# ワークスペースルール` で始まるほかのファイルを指すリンク
         notes: 見出し `# ワークスペースルール` のファイルと CLAUDE.local.md の両方 / 原本を指すリンク
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: '`parametrize` で 6 つを分ける'
     flow: |-
       <!-- map -->

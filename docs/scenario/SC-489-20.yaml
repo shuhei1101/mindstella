@@ -99,8 +99,8 @@ scenarios:
       - name: 配信しているワークスペース
         description: プレビューの URL を取得済みのワークスペースのフォルダ A と B
       - name: 終了時のフック
-        description: 常駐サーバーを起動する環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に
-        notes: 受け取った引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを渡す
+        description: 環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に、受け取った引数を記録するコマンドを渡す
+        notes: 引数は、テストの一時フォルダのファイルへ 1 行ずつ追記する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -122,11 +122,10 @@ scenarios:
       - name: Mock
         description: 正常シナリオと同じ
       - name: 古いコードの常駐サーバー
-        description: 'テストが `MINDSTELLA_PORT` で'
-        notes: '`GET /_admin/status` に `name` が `mindstella`・`version` がプラグインと同じ'
+        description: 'テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`'
+        notes: 次の応答を返す HTTP のサーバーを先に待ち受ける。`version` はプラグインと同じで、読み込んだフォルダの末尾の名前がインストール済みと違う
       - name: 古いコードの常駐サーバーの補足
-        description: 読み込んだプラグインのフォルダの末尾の名前がインストール済みのプラグインのフォルダと違う JSON を返す HTTP のサーバーを先に待ち受ける
-        notes: プラグインの更新で `version.ini` が変わらず、プラグインのフォルダ（コミットの SHA の名前）だけが変わった場合に当たる
+        description: プラグインの更新で `version.ini` が変わらず、プラグインのフォルダ（コミットの SHA の名前）だけが変わった場合に当たる
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -176,11 +175,10 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。反映作業の疎通確認の代わりに、起動のコマンドの確認を叩く。`systemctl --user` は、受けた引数を記録するコマンドに置き換える
       - name: 古いコードの常駐サーバー
-        description: テストが `MINDSTELLA_PORT` で
-        notes: '`GET /_admin/status` に `name` が `mindstella`・`version` がプラグインと同じ'
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
+        notes: 次の応答を返す HTTP のサーバーを先に待ち受ける。`version` はプラグインと同じで、読み込んだフォルダの末尾の名前がインストール済みと違う
       - name: 古いコードの常駐サーバーの補足
-        description: 読み込んだプラグインのフォルダの末尾の名前がインストール済みのプラグインのフォルダと違う JSON を返す HTTP のサーバーを先に待ち受ける
-        notes: 前提の変更を含むプラグインをインストールした後に、常駐サーバーを再起動していない場合に該当する
+        description: 前提の変更を含むプラグインをインストールした後に、常駐サーバーを再起動していない場合に該当する
       - name: 前提の commit
         description: 反映作業が前提にする変更の commit。待ち受けている常駐サーバーのプラグインのフォルダの commit に含まれない
         notes: 前提の commit を指定するかはインターフェース定義で決める
@@ -232,7 +230,7 @@ scenarios:
       - name: Mock
         description: モデルを呼ばない。反映作業の疎通確認の代わりに、起動のコマンドの確認を叩く。`systemctl --user` は、受けた引数を記録するコマンドに置き換える
       - name: 前提の変更を含むコードの常駐サーバー
-        description: テストが `MINDSTELLA_PORT` で。`GET /_admin/status` に `name` が `mindstella`
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
         notes: '`version` と読み込んだプラグインのフォルダの末尾の名前がインストール済みのプラグインと同じ JSON を返す HTTP のサーバーを先に待ち受ける'
       - name: 前提の変更を含むコードの常駐サーバーの補足
         description: 前提の commit を指定する場合は、その commit を含むコードで待ち受ける。指定するかはインターフェース定義で決める
@@ -261,7 +259,7 @@ scenarios:
       - name: Mock
         description: 反映作業の疎通確認の代わりに、起動のコマンドの確認を叩く。`systemctl --user` は、受けた引数を記録するコマンドに置き換える
       - name: 使用中のポート
-        description: テストが先に `127.0.0.1` で待ち受け
+        description: テストが先に `127.0.0.1` で待ち受ける
         notes: '`GET /_admin/status` に mindstella の応答を返さないポートを `MINDSTELLA_PORT` で指定する'
     flow: |-
       ```mermaid
@@ -285,11 +283,11 @@ scenarios:
   - name: 正常シナリオ（反映作業が一時の常駐サーバーを使用する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。反映作業のスクリプトの代わりに、一時の常駐サーバーの起動・停止の手段を使用してワークスペースを作り
+        description: モデルを呼ばない。反映作業のスクリプトの代わりに、一時の常駐サーバーの起動・停止の手段を使用してワークスペースを作る
         notes: プレビューの URL を取得して終わるテストのスクリプトを実行する
       - name: フックを持つ環境
-        description: テストのスクリプトの環境の `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` に
-        notes: 受けた引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを指定する
+        description: テストのスクリプトの環境の `MINDSTELLA_PREVIEW_START_HOOK`
+        notes: '`MINDSTELLA_PREVIEW_STOP_HOOK` に、受けた引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを指定する'
       - name: フックを持つ環境の補足
         description: 利用者の Claude Code の設定の `env` を引き継いだ場合に該当する
       - name: 本番の常駐サーバー
@@ -624,10 +622,8 @@ scenarios:
   - name: 正常シナリオ（再起動の途中に更新前のプラグインの会話がユニットを書き換える）
     setup:
       - name: Mock
-        description: 正常シナリオと同じ
-        notes: '`systemctl --user` の `restart` は、常駐サーバーのプロセスを止め、1 回目に限りユニットを更新前のプラグインの内容に書き換えてから'
-      - name: Mockの補足
-        description: 今のユニットの内容で起動するコマンドに置き換える
+        description: 正常シナリオと同じ。`systemctl --user` の `restart` は、常駐サーバーのプロセスを止める
+        notes: 1 回目に限りユニットを更新前のプラグインの内容に書き換えてから、今のユニットの内容で起動するコマンドに置き換える
       - name: プラグインのフォルダ
         description: 更新前のバージョンとインストール済みのバージョンの 2 つのフォルダ
       - name: 待ち受けている常駐サーバー
@@ -700,7 +696,7 @@ scenarios:
       - name: Mock
         description: 反映作業の疎通確認の代わりに、起動のコマンドの確認を叩く。`systemctl --user` は、受けた引数を記録するコマンドに置き換える
       - name: インストール済みのコードの常駐サーバー
-        description: テストが `MINDSTELLA_PORT` で。`GET /_admin/status` に `name` が `mindstella`
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`
         notes: '`version` と読み込んだプラグインのフォルダの末尾の名前がインストール済みのプラグインと同じ JSON を返す HTTP のサーバーを先に待ち受ける'
       - name: 更新前のプラグインを指すユニット
         description: 更新前のバージョンのフォルダを起動するユニットのファイル
@@ -765,11 +761,11 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない。反映作業のスクリプトの代わりに、再起動の反映作業の共通の手段を使用するテストのスクリプトを実行する
-        notes: '`claude` は、`plugin list --json` で下の 2 つの範囲の行を返却し'
+        notes: '`claude` は、`plugin list --json` で下の 2 つの範囲の行を返却する'
       - name: Mockの補足
-        description: '`plugin marketplace update` と `plugin update` で受けた引数を順に記録し'
+        description: '`plugin marketplace update` と `plugin update` で受けた引数を順に記録する'
         notes: '`plugin marketplace update` の後に `plugin update` を受けた場合のみ'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: user の範囲の行を変更後のフォルダへ書き換えるコマンドに置き換える
         notes: '`systemctl --user` は、受けた引数を記録し、`restart` で常駐サーバーのプロセスを起動し直すコマンドに置き換える'
       - name: プラグインのフォルダ
@@ -824,7 +820,7 @@ scenarios:
       - name: Mockの補足
         description: '`parametrize` で次の場合を分ける。`claude plugin marketplace update` が 0 以外の終了コードで終わる'
         notes: '`claude plugin update` が 0 以外の終了コードで終わる / 上限までに終わらない'
-      - name: Mockの補足
+      - name: Mockの補足（2）
         description: 0 の終了コードで終わるが、user の範囲の行が変更前のフォルダのまま
       - name: プラグインのフォルダ
         description: 反映作業が前提にする変更を含まない変更前のフォルダ

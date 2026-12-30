@@ -196,18 +196,18 @@ flows:
     setup:
       - name: Mock
         description: project-indexと Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
-        notes: '`GET /settings/sources` に、ワークスペース A・B の行と'
+        notes: '`GET /settings/sources` に、ワークスペース A・B の行'
       - name: Mockの補足
-        description: 今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を返却し
+        description: 今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を返却する
         notes: 受けた要求を記録する HTTP のエンドポイント
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 常駐サーバーの補足
         description: '`PROJECT_INDEX_PORT` は project-index の Mock のポート'
-        notes: '`PROJECT_INDEX_CONFIG` は project-index の Mock が返却する行と同じ行を持つテストごと'
-      - name: 常駐サーバーの補足
-        description: の一時ファイル（グローバルの設定のファイル）
+        notes: '`PROJECT_INDEX_CONFIG` は project-index の Mock が返却する行と同じ行を持つテストごとの一時ファイル'
+      - name: 常駐サーバーの補足（2）
+        description: グローバルの設定のファイル
         notes: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` は Webhook の Mock の URL を記載した一時ファイル'
       - name: 状態
         description: '`workspaces.yaml` の `ids` が A・B'
@@ -334,11 +334,10 @@ flows:
       - name: Mock
         description: なし（`PROJECT_INDEX_PORT` は、どのプロセスも待ち受けていないポート）
       - name: 常駐サーバー
-        description: 正常系と同じ
-        notes: ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`PROJECT_INDEX_CONFIG` の一時ファイルは
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+        notes: '`PROJECT_INDEX_CONFIG` の一時ファイルは、ワークスペース A・B の行'
       - name: 常駐サーバーの補足
-        description: ワークスペース A・B の行と
-        notes: 別のフォルダの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を持つ
+        description: 別のフォルダの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を持つ
       - name: 状態
         description: "`workspaces.yaml` が無い。A・B は `init` で作ったワークスペース"
     flow: |-
@@ -565,11 +564,10 @@ flows:
       - name: Mock
         description: なし（project-index は呼ばれない）
       - name: 常駐サーバー
-        description: 正常系（隔てた起動）と同じ
-        notes: ただし `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` に
+        description: 正常系（隔てた起動）と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK`
+        notes: '`MINDSTELLA_PREVIEW_STOP_HOOK` に、受け取った引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを指定する'
       - name: 常駐サーバーの補足
-        description: 受け取った引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを指定する
-        notes: 利用者の Claude Code の設定の `env` のフックを、反映作業・検証のスクリプトが引き継いだ場合に該当する
+        description: 利用者の Claude Code の設定の `env` のフックを、反映作業・検証のスクリプトが引き継いだ場合に該当する
       - name: make_workspace
         description: 一時フォルダの下に `.mindstella/config.yaml` を配置したフォルダ C
     flow: |-
@@ -680,8 +678,8 @@ flows:
     summary: 当て終えた手順の数がそのバージョンの手順の数より少ないワークスペースに残りの手順を適用してから配り始める
     setup:
       - name: Mock
-        description: project-index。`GET /settings/sources` に、ワークスペース A・B の行と
-        notes: 今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を返却し
+        description: project-index。`GET /settings/sources` に、ワークスペース A・B の行
+        notes: 今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を返却する
       - name: Mockの補足
         description: '`PUT /settings/sources` に 200 を返却して、受けた要求を記録する HTTP のエンドポイント'
       - name: 常駐サーバー
@@ -723,11 +721,11 @@ flows:
         description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: 状態
         description: '`workspaces.yaml` の `ids` が A'
-        notes: A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`、2 行目が `18` で
+        notes: A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`
       - name: 状態の補足
-        description: 直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）と
+        description: 2 行目が `18` で、直下に説明の見出し `# 家計簿アプリ` を持つ CLAUDE.md（利用者のファイル）
         notes: 決まり 1 件を持つ `.mindstella/rules.yaml` を持つ
-      - name: 状態の補足
+      - name: 状態の補足（2）
         description: A の停止済みの MindStella のセッションの `session.json` がある
     flow: |-
       <!-- map -->
@@ -766,9 +764,9 @@ flows:
         description: 正常系と同じ（`MINDSTELLA_DISCORD_WEBHOOK_FILE` は Webhook の Mock の URL を記載した一時ファイル）
       - name: 状態
         description: '`workspaces.yaml` の `ids` が A・B'
-        notes: A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`、2 行目が `3` で
+        notes: A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`
       - name: 状態の補足
-        description: '`.mindstella/docs.yaml` の中身が YAML として参照できない'
+        description: 2 行目が `3` で、`.mindstella/docs.yaml` の中身が YAML として参照できない
         notes: B は正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の B と同じ
     flow: |-
       ```mermaid
@@ -804,10 +802,10 @@ flows:
       - name: Mock
         description: project-index（正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ）
       - name: 常駐サーバー
-        description: 正常系と同じ
-        notes: ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`sitecustomize` で A の移し替えの手順の 1 つを
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+        notes: '`sitecustomize` で A の移し替えの手順の 1 つを、3 秒待ってから元の手順を実行する代わりの手順に差し替える'
       - name: 常駐サーバーの補足
-        description: 3 秒待ってから元の手順を実行する代わりの手順に差し替える（待ち受けからツールを呼ぶまでの間を見込んで、確認する 2 秒より長くする）
+        description: 待ち受けからツールを呼ぶまでの間を見込んで、確認する 2 秒より長くする
       - name: 状態
         description: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A だけ
     flow: |-
@@ -836,10 +834,8 @@ flows:
       - name: Mock
         description: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ project-index
       - name: 常駐サーバー
-        description: 正常系と同じ
-        notes: ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`sitecustomize` で A の移し替えの手順の 1 つを
-      - name: 常駐サーバーの補足
-        description: テストの一時フォルダに合図のファイルが配置されるまで戻らない代わりの手順に差し替える
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+        notes: '`sitecustomize` で A の移し替えの手順の 1 つを、テストの一時フォルダに合図のファイルが配置されるまで戻らない代わりの手順に差し替える'
       - name: 状態
         description: '`workspaces.yaml` の `ids` が A・B'
         notes: A・B は正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A と同じ状態（どちらも残りの手順がある）
@@ -869,15 +865,15 @@ flows:
     setup:
       - name: Mock
         description: project-index
-        notes: '`GET /settings/sources` に、`config` が A の `.mindstella/dev-docs.yaml` の A の行と'
+        notes: '`GET /settings/sources` に、`config` が A の `.mindstella/dev-docs.yaml` の A の行'
       - name: Mockの補足
         description: B の行と、今のプラグインを指す `mindstella-agent-flows` の行を返却する
         notes: '`PATCH /settings/sources/{id}` に 200 を返却し、受けた要求を記録する'
       - name: 常駐サーバー
         description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: 状態
-        description: '`workspaces.yaml` の `ids` が A・B。A・B はプラグインのバージョンの全ての手順を適用済みで'
-        notes: '`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない'
+        description: '`workspaces.yaml` の `ids` が A・B。A・B はプラグインのバージョンの全ての手順を適用済み'
+        notes: '`.mindstella/project-index.yaml` を持ち、`.mindstella/dev-docs.yaml` を持たない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -909,7 +905,7 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: 状態
-        description: テストごとの一時フォルダで `git init` した 1 つのリポジトリの下に A・B を配置し、どちらも ignore されたファイルを持たず
+        description: テストごとの一時フォルダで `git init` した 1 つのリポジトリの下に A・B を配置し、どちらも ignore されたファイルを持たない
         notes: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A と同じ状態。`workspaces.yaml` の `ids` が A・B
     flow: |-
       ```mermaid
@@ -939,15 +935,15 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`workspaces.yaml` の `ids` が A〜E。A は `stopping`・`close_pending` が真で'
+        description: '`workspaces.yaml` の `ids` が A〜E。A は `stopping`・`close_pending` が真'
         notes: テストが起動したペイン（`remain-on-exit` が `on`）とその子プロセスを指す。B は `stopping` でペインが無い
       - name: 状態の補足
         description: C は `restarting`・`restart_reason` が `api` でペインが無い
         notes: D は `restarting`・`restart_reason` が `rate_limit` でペインが無い
-      - name: 状態の補足
-        description: E は `restarting`・`restart_reason` が `rate_limit` で `pid` が空で
+      - name: 状態の補足（2）
+        description: E は `restarting`・`restart_reason` が `rate_limit` で `pid` が空
         notes: コマンドが終わったペイン（`remain-on-exit` が `on`）を指す
-      - name: 状態の補足
+      - name: 状態の補足（3）
         description: A〜E は `background_tasks` が 1 件の `response.json` を持つ
     flow: |-
       ```mermaid

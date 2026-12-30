@@ -239,7 +239,7 @@ flows:
     summary: 許可したホスト名の `Host` と `Origin` の送信元から、コメントを追加できる
     setup:
       - name: Mock
-        description: なし。`MINDSTELLA_ALLOWED_HOSTS` を `preview.example.test` にして MCP サーバーを立て
+        description: なし。`MINDSTELLA_ALLOWED_HOSTS` を `preview.example.test` にして MCP サーバーを立てる
         notes: '`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ'
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
@@ -410,7 +410,7 @@ flows:
       - name: make_workspaceの補足
         description: 上のフォルダの CLAUDE.md に `- 用語をそろえる` の行
         notes: '`parametrize` で `target` の `local-rule`・`workspace-rule`'
-      - name: make_workspaceの補足
+      - name: make_workspaceの補足（2）
         description: 上のフォルダの `claude-md:{実体の絶対パス}` を分ける
         notes: '1 件目の `loc` は、`target` のファイルの行の一部を選んだ `kind: body`、2 件目は `loc` を持たない'
     flow: |-
@@ -440,8 +440,8 @@ flows:
     summary: 外部の資料の本文の箇所へのコメントを、配信元から取得した本文で確認して溜める
     setup:
       - name: Mock
-        description: なし。project-index と MCP サーバーを起動し、`preview_url` を呼び
-        notes: 返った URL へ HTTP のクライアントでつなぐ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
+        description: なし。project-index と MCP サーバーを起動し、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に本文「最初の台詞」を含む `content/scripts/s1.mark.md` を持つ
       - name: make_workspace

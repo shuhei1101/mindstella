@@ -13,7 +13,7 @@ scenarios:
       - name: 記録の補足
         description: 前提 D-1・後続 D-5、進めるタスク T-2、関連 R-1、本文の Markdown に mermaid の図を 1 つ
         notes: メモ N-1 が D-3 を `related` で指す
-      - name: 記録の補足
+      - name: 記録の補足（2）
         description: 背景 `lead` の 1 つ目の段落は、空行を挟まない改行で区切った 2 行。各行はパネルの幅で折り返さない短い文にする
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px・高さは 1080px
@@ -122,7 +122,7 @@ scenarios:
       - name: 記録の補足
         description: コードブロックに「保存先」と「D-3」。用語 G-1（タイトル「保存先」、意味「記録を置くフォルダ」、本文に「保存先」）
         notes: 検討事項 D-3（タイトル「保存先の決め方」・状態 `未決定`）・D-5
-      - name: 記録の補足
+      - name: 記録の補足（2）
         description: 「決め方」の見出しは、詳細パネルを開いたときに画面に入らない位置に置く
       - name: 配信
         description: 記録を配っているサーバー
@@ -283,7 +283,7 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: '本文は見出し・段落の間に言語指定 `html` のコードブロックを 1 つ持ち、その HTML は `<style>` で `p` の色を塗り'
+        notes: '本文は見出し・段落の間に言語指定 `html` のコードブロックを 1 つ持ち、その HTML は `<style>` で `p` の色を塗る'
       - name: 記録の補足
         description: 段落と `<svg>` の図・`<script>` を持つ
         notes: '`<script>` は実行されるとページの変数にマーカーを残す中身にする'
@@ -319,7 +319,7 @@ scenarios:
       - name: 記録の補足
         description: 取り下げた資料 A-8 もエイリアス「特殊効果」を持つ
         notes: A-2 はタイトル「特殊効果のスキーマ」・説明「特殊効果の設定ファイルのキーと型」。A-3 はタイトル「炎ノード」
-      - name: 記録の補足
+      - name: 記録の補足（2）
         description: 「特殊効果」に一致する G-1・A-2～A-7・R-1 は 8 件で、ツールチップの高さに収まらない
       - name: 配信
         description: 記録を配っているサーバー
@@ -396,12 +396,12 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 本文を HTML で持つ資料 A-1。本文は先頭に `<a href="#usage">` のリンクと
+        description: 本文を HTML で持つ資料 A-1。本文は先頭に `<a href="#usage">` のリンク
         notes: 外のページへのリンク 2 つ（`target` を持たないものと `target="_blank"` を持つもの）
       - name: 記録の補足
         description: 離れた位置に `id="usage"` の見出しを持つ
         notes: 外のページは、テストが別のポートで配るページにする（外のサイトへ通信しない）
-      - name: 記録の補足
+      - name: 記録の補足（2）
         description: '`id="usage"` の見出しは、詳細パネルを開いたときに画面に入らない位置に置く'
       - name: 配信
         description: 記録を配っているサーバー
@@ -478,7 +478,7 @@ scenarios:
       - name: 記録の補足
         description: 表の列は左から ID・状態・名前・担当・期限・種別・優先度・説明の順で並べる
         notes: ID・状態・優先度のセルは 2〜4 文字、名前・担当・期限・種別のセルは 10〜20 文字、説明のセルは 80 文字を超える文にする
-      - name: 記録の補足
+      - name: 記録の補足（2）
         description: 表は詳細パネルの本文の幅に収まらない列の数にし、行は本文のスクロール領域の高さを超える数にする
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1280px。端末の保存領域は空（表示の設定は既定のまま）
@@ -838,8 +838,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 資料 A-1（本文の Markdown に見出し「目的」「保存先」とその下の「決め方」の 3 つ）と、本文に見出しを持たない資料 A-2 と
-        notes: 本文を HTML で持ち `<h2>` の見出しを持つ資料 A-3
+        description: 資料 A-1（本文の Markdown に見出し「目的」「保存先」とその下の「決め方」の 3 つ）
+        notes: 本文に見出しを持たない資料 A-2 と、本文を HTML で持ち `<h2>` の見出しを持つ資料 A-3
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1263,7 +1263,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 資料 A-1。本文は言語 `markdown` のコードブロック（見出しと 2 階層の入れ子のリスト）と
+        description: 資料 A-1。本文は言語 `markdown` のコードブロック（見出しと 2 階層の入れ子のリスト）
         notes: 言語 `python` のコードブロック（2 階層の字下げを持つ関数）を持つ
       - name: 配信
         description: 記録を配っているサーバー
@@ -1402,8 +1402,8 @@ scenarios:
         description: 本文が詳細パネルの高さを超える資料 A-1
         notes: A-1 の本文はパネルの本文のスクロール領域の高さの 3 倍以上にし、表と図を含める
       - name: 書き換え
-        description: A-1 の本文を最下部までスクロールした後に、A-1 の本文の先頭の段落の単語を
-        notes: 同じ長さの別の単語に project-index の `write_docs` と同じ方法で書き換える
+        description: A-1 の本文を最下部までスクロールする
+        notes: 続けて、A-1 の本文の先頭の段落の単語を、同じ長さの別の単語に project-index の `write_docs` と同じ方法で書き換える
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1280px と 390px
     flow: |-
@@ -1473,13 +1473,13 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル
-        description: 'ワークスペースのテキスト `files/prompt.txt`（5 行。3 行目に「三行目の指示」）と'
+        description: 'ワークスペースのテキスト `files/prompt.txt`（5 行。3 行目に「三行目の指示」）'
         notes: 項目でない Markdown `docs/parts/overview.mark.md`。段落「概要の本文」と、`include` のマーカー
       - name: ファイルの補足
         description: '`../../files/prompt.txt` の 3 行目のみを取り込む（`lines` の `from`・`to` が 3）'
         notes: docs/parts/overview.mark.md の取り込みは入れ子にするため、自分のフォルダからの相対パスで files/ を指す
       - name: 記録
-        description: '資料 A-2（本文の Markdown は見出し `## 決め方` の下に段落「決め方の本文」、見出し `## 保存先` の下に段落「保存先の本文」）と'
+        description: '資料 A-2（本文の Markdown は見出し `## 決め方` の下に段落「決め方の本文」、見出し `## 保存先` の下に段落「保存先の本文」）'
         notes: 資料 A-1。A-1 の本文は、3 つの見出しの下に `include` のマーカーを 1 つずつ持つ
       - name: 記録の補足
         description: 「プロンプト」は `../files/prompt.txt`、「概要」は `parts/overview.mark.md`
@@ -1521,7 +1521,7 @@ scenarios:
         description: ワークスペースのフォルダの 1 つ上のフォルダに `outside.txt`（本文「外部の本文」）
       - name: 記録
         description: '資料 A-1'
-        notes: '本文の Markdown は `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）と'
+        notes: '本文の Markdown は `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）'
       - name: 記録の補足
         description: '`<!-- include: {"path": "../../outside.txt"} -->`（ワークスペースの外部）を持つ'
       - name: 配信
@@ -1615,8 +1615,8 @@ scenarios:
   - name: 正常シナリオ（外部の資料を読む）
     setup:
       - name: Mock
-        description: なし。project-index と MindStella の MCP サーバーを起動し
-        notes: サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop と feature に、本文の違う `content/scripts/s1.mark.md` を持つ
         notes: develop の本文は見出し「develop の台本」と表、feature の本文は見出し「feature の台本」
@@ -1961,8 +1961,7 @@ scenarios:
         description: 資料 A-1。本文の Markdown は見出し `## 概要`・`## 記録` とそれぞれの段落を持つ
         notes: '`## 記録` の直後の行に `<!-- section: {"open": false} -->` を記載する'
       - name: 書き換え
-        description: 'MindStella のセッションが'
-        notes: 'フローの途中で「記録」のマーカーを `<!-- section: {"open": true} -->` に書き換えて `commit` する'
+        description: 'フローの途中で「記録」のマーカーを `{"open": true}` に書き換えて `commit` する'
       - name: 配信
         description: 記録を配っているサーバー。端末の保存領域は空
     flow: |-
@@ -2430,7 +2429,7 @@ scenarios:
         description: 本文に動画 1 個と音声 1 個を埋め込んだ資料 A-1、A-1 の本文に ID も単語も出ない検討事項 D-1、D-1 へのスレッド TH-1
         notes: 動画と音声のファイルは `files/` に配置する。動画は、書き換えの通知を 2 回受ける間に再生が終わらない長さにする
       - name: 書き換え
-        description: 動画の再生中に、D-1 のタイトルを project-index の `write_docs` と同じ方法で書き換え
+        description: 動画の再生中に、D-1 のタイトルを project-index の `write_docs` と同じ方法で書き換える
         notes: 続けて TH-1 に AI の返信を追加する
       - name: 配信
         description: 記録を配っているサーバー

@@ -7,9 +7,9 @@ scenarios:
         description: モデルを呼ばない
         notes: Claude Code の CLI を、`plugin list --json` に決めた `installPath` を返す偽のコマンドに差し替える
       - name: Mockの補足
-        description: MindStella のセッションは単一ユースケース『外部のアプリから起動する』と
-        notes: 同じ Mock（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` を記録する）にする
-      - name: Mockの補足
+        description: MindStella のセッションは単一ユースケース『外部のアプリから起動する』と同じ Mock
+        notes: 起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ。claude-balancer（`exec` を記録する）にする
+      - name: Mockの補足（2）
         description: '`systemctl --user` は、受けた引数を記録し、`start` で常駐サーバーのプロセスを起動するコマンドに置き換える'
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
@@ -22,7 +22,7 @@ scenarios:
         description: グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下の、記録の無いフォルダ
       - name: project-index の配信元への登録
         description: Mock。登録の依頼を記録するだけにする（登録そのものは単一ユースケース『外部のアプリから起動する』で通す）
-        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はその Mock を指し
+        notes: project-index の接続先（`PROJECT_INDEX_PORT`）はその Mock を指す
       - name: project-index の配信元への登録の補足
         description: Mock が返すグローバルの設定のファイルはテストごとの一時ファイル
       - name: 落ちている常駐サーバー
@@ -119,7 +119,7 @@ scenarios:
       - name: 依存が揃った環境
         description: 正常シナリオと同じ
       - name: 古いコードの常駐サーバー
-        description: 'インストールしたプラグインと別のフォルダ（コミットの SHA の名前が違う）のサーバーが `MINDSTELLA_PORT` のポートで待ち受け'
+        description: 'インストールしたプラグインと別のフォルダ（コミットの SHA の名前が違う）のサーバーが `MINDSTELLA_PORT` のポートで待ち受ける'
         notes: 別のワークスペースのプレビューを配信している。`version.ini` のバージョンは同じ
     flow: |-
       ```mermaid
@@ -319,7 +319,7 @@ scenarios:
       - name: 依存が揃った環境
         description: 正常シナリオと同じ
       - name: ワークスペースのフォルダ
-        description: 正常シナリオで立ち上げた後、利用者が MindStella のセッションを `/exit` で止め
+        description: 正常シナリオで立ち上げた後、利用者が MindStella のセッションを `/exit` で止める
         notes: 状態に停止済みと Claude Code の `session_id` が残っている
     flow: |-
       ```mermaid

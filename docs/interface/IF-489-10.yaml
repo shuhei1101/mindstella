@@ -386,11 +386,10 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '次の内容を持つワークスペース'
-        notes: '`feedback_check.enabled` が真で、既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 と'
+        description: '次の内容を持つワークスペース。`feedback_check.enabled` が真'
+        notes: '既読で取り込んでいない利用者の書き込みを持つオープンのスレッド TH-1 と、`pending` の書き込みを持つクローズのスレッド TH-2'
       - name: make_workspaceの補足
-        description: '`pending` の書き込みを持つクローズのスレッド TH-2'
-        notes: '`items` はどちらも `status` が `closed`、`take` が真、`feedback` が `none`'
+        description: '`items` はどちらも `status` が `closed`、`take` が真、`feedback` が `none`'
     flow: |-
       <!-- map -->
 

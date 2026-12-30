@@ -219,8 +219,8 @@ flows:
         description: claude-balancer（`PATH` の先頭に置く。受けた引数を記録し、`--` の後のコマンドを実行する）・Claude Code
         notes: '`PATH` の先頭に置く。引数と環境変数を記録し、『MindStella のセッションのフック』の SessionStart を叩いて待つ'
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: tmux
         description: テストごとに専用のソケットで立てた tmux のサーバー（`TMUX_TMPDIR`）
       - name: ワークスペース
@@ -265,13 +265,13 @@ flows:
       - name: Mock
         description: 正常系の Claude Code だけ（`PATH` に claude-balancer が無い）
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: tmux
         description: 正常系と同じ
       - name: 設定のフォルダ
-        description: 指定する `claude_config_dir` の一時フォルダに
-        notes: ほかのフォルダの `projects` の行と最上位のキーを持つ `.claude.json` を配置する
+        description: 指定する `claude_config_dir` の一時フォルダに、ほかのフォルダの `projects` の行
+        notes: 最上位のキーを持つ `.claude.json` を配置する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -297,8 +297,8 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: 正常系で MindStella のセッションを起動したワークスペース
     flow: |-
@@ -320,8 +320,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: クローズしたワークスペース
     flow: |-
@@ -343,8 +343,8 @@ flows:
       - name: Mock
         description: claude-balancer（借りられないときと同じく、標準エラーに理由を書いて終了コード 125 で終わる）
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -480,7 +480,7 @@ flows:
       - name: tmux
         description: 正常系と同じ
       - name: 状態
-        description: 状態のフォルダに `specified_account`（アカウント B の設定のフォルダ）を持つ `account.json` があり
+        description: 状態のフォルダに `specified_account`（アカウント B の設定のフォルダ）を持つ `account.json` がある
         notes: '`session.json` が `stopped`'
     flow: |-
       ```mermaid
@@ -504,8 +504,8 @@ flows:
       - name: Mock
         description: 正常系の Claude Code だけ（`PATH` に claude-balancer が無い）
       - name: 常駐サーバー
-        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート
-        notes: '`XDG_STATE_HOME` はテストごとの一時フォルダ'
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: tmux
         description: 正常系と同じ
       - name: 設定のフォルダ

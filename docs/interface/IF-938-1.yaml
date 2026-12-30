@@ -66,7 +66,7 @@ flows:
         description: 正常系と同じ ext
       - name: make_workspace
         description: 正常系と同じワークスペース
-        notes: 1 回目の後に ext の develop で `content/scripts/s1.mark.md` を削除して commit し
+        notes: 1 回目の後に ext の develop で `content/scripts/s1.mark.md` を削除して commit する
       - name: make_workspaceの補足
         description: 『書き換えの通知』の `changed` を受けてから 2 回目を呼ぶ
     flow: |-

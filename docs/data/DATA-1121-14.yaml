@@ -18,7 +18,7 @@ fields:
     title: まだまとめていない変更
     type: object
     required: true
-    description: '`added`・`changed`（書き換えた順の ID）と'
+    description: '最後のまとまりより後の、まだまとめていない変更'
   - key: read_seq
     title: AI が最後に読んだ時点
     type: int

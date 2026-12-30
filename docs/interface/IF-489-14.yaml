@@ -146,14 +146,14 @@ flows:
     summary: 外部の資料に向けたスレッドは、直コミットに使う配信元・ブランチ・パス・文書の ID・バージョン・本文を返す
     setup:
       - name: Mock
-        description: なし。project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を
-        notes: 一時のフォルダの端末の設定へ登録する
+        description: なし。project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext
         notes: ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
       - name: make_workspace
-        description: 次の内容を持つワークスペース。ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と
-        notes: A-1 に向けた利用者の書き込みを持つスレッド TH-1
+        description: 次の内容を持つワークスペース。ext・develop
+        notes: '`content/scripts/s1.mark.md` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -177,8 +177,8 @@ flows:
       - name: Mock
         description: 正常系（外部の資料へのスレッド）と同じ
       - name: 外部の配信元
-        description: 正常系（外部の資料へのスレッド）の ext に
-        notes: 'ブランチ develop の 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml` を追加する'
+        description: 正常系（外部の資料へのスレッド）の ext の develop に、YAML の文書を追加する
+        notes: '1 ファイル 1 文書の `content/prompts/p1.yaml`'
       - name: 外部の配信元の補足
         description: この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する
         notes: '文書の取得の応答は `body: null`・`markdown` が文字列'
@@ -315,8 +315,8 @@ flows:
       - name: Mock
         description: なし（常駐サーバーを起動し、MCP のクライアントで呼ぶ）
       - name: make_workspace
-        description: 次の内容を持つワークスペース。上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンクで、それへ向けたスレッド TH-1 と
-        notes: 'ローカルルールへ向けたスレッド TH-2 と、検討事項 D-1 へ向けたスレッド TH-3'
+        description: 次の内容を持つワークスペース。上のフォルダの CLAUDE.md が、Git で管理している別のフォルダの原本を指すリンク
+        notes: 'それへ向けたスレッド TH-1 と、ローカルルールへ向けたスレッド TH-2 と、検討事項 D-1 へ向けたスレッド TH-3'
       - name: make_workspaceの補足
         description: '`parametrize` で、TH-1 を作成した後に、上のフォルダの CLAUDE.md が削除された場合を分ける'
     flow: |-
