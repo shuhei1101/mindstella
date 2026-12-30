@@ -248,7 +248,7 @@ constraints:
       - `id: id`・`name: title`・`description: lead`・`status: status`
       - `tags: tags[].name`・`main_tags: tags[main].name`・`related: related`
 
-      `body` は `.mindstella/` からの相対で直下の `docs/` の本文のファイルを指す（`../docs/{ID}.mark.md`。データの設計書）。
+      `body` は `.mindstella/` からの相対で直下の `docs/` の本文のファイルを指す（`../docs/{ID}.mark.md`。データ『本文』）。
       project-index は `body_file` を YAML のファイルのフォルダから解き、配信元の基準の外部の本文を返却しない。
       `threads.yaml`・`changes.yaml`・`config.yaml` などは配信しない（MindStella の MCP が読み書きする）
   - item: ID の一覧

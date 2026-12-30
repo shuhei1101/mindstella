@@ -168,7 +168,7 @@ constraints:
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 状態
     constraint: |-
-      `session.json` に次の値を書く（データの設計書）。
+      `session.json` に次の値を書く（データ『MindStella のセッション』）。
       - `session`・`status: running`・`pane`・`pid`・`started_at`
       - フックが入れる値: `claude_session_id`・`claude_config_dir`・`balancer_account`
       - `specified_account`・`system_prompt_hash`

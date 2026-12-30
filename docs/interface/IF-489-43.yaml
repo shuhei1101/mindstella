@@ -1532,7 +1532,7 @@ constraints:
       資料の状態の変更のために、AI の返信の公開を止めないため
   - item: 本文の点検の対象
     constraint: |-
-      `changes.yaml` の `body_check.waiting`（データの設計書）にある項目のうち、今 Markdown の本文を持つもの。`hand_back` の値と、まだまとめていない書き換えの有無を問わない。
+      `changes.yaml` の `body_check.waiting`（データ『書き換えのまとまり』）にある項目のうち、今 Markdown の本文を持つもの。`hand_back` の値と、まだまとめていない書き換えの有無を問わない。
       応答の終了・停止・異常終了の際に常駐サーバーが自動で呼ぶ処理は、点検せず、点検待ちも変えない。
       点検待ちへの追加は『変更の検知』の制約「点検待ちの記録」
   - item: 本文の点検の順番
@@ -1603,7 +1603,7 @@ constraints:
       待つ上限は非機能要件『mdmark の CLI の取得を待つ上限』『本文 1 件の点検を待つ上限』『取り込み先の点検を待つ上限』『本文の点検の全体を待つ上限』
   - item: 強制でまとめる場合
     constraint: |-
-      `force` が真で警告が 1 件以上あれば、追加するまとまりに `body_check`（`forced`・`warnings`。データの設計書）を入れ、結果の `body_check.warnings` にも返却する。
+      `force` が真で警告が 1 件以上あれば、追加するまとまりに `body_check`（`forced`・`warnings`。データ『書き換えのまとまり』）を入れ、結果の `body_check.warnings` にも返却する。
       警告が無ければ、`force` が真でも記録しない
   - item: 点検待ちの削除
     constraint: |-

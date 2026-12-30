@@ -95,7 +95,7 @@ constraints:
   - item: 前のバージョンの決まりのファイル
     constraint: |-
       ID の一覧の再作成の前に、`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` の有無と中身を確認する。
-      決まりが残っていれば、イベント名 `mindstella.startup.old_rules_remain` で 1 行記録する。
+      決まりが残っていれば、イベント名 `mindstella.startup.old_rules_remain` で次の内容を 1 行記録する。
       - ファイルのパス
       - 使用しない決まりが残っていること
       - 同じフォルダの `session-prompts.md`（起動・再開・圧縮の際の入力）に記載する案内

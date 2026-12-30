@@ -4,7 +4,7 @@ entry:
   kind: operation
   value: |-
     `plugins/mindstella/` の次のもの。Claude Code の `claude plugin install` が取り込むプラグインの中身。
-    `.claude-plugin/plugin.json`・`.mcp.json`・`hooks/`・`skills/mindmap/`・`agent-flows/`・`bin/`・`LICENSE`
+    `.claude-plugin/plugin.json`・`.mcp.json`・`hooks/`・`skills/mindmap/`・`config/`・`agent-flows/`・`bin/`・`LICENSE`
 flows:
   - name: 正常系
     summary: プラグイン mindstella が、スキルを持たず、エージェントフローのフォルダと常駐サーバーへの接続の設定とフックを持って読み込まれる
@@ -89,6 +89,10 @@ request:
     constraints: |-
       `schemas/`・`scripts/`・`preview/`・`migrations/`・`README.md` を持ち、SKILL.md と `references/`・`playbooks/` は持たない
       SKILL.md を持たないのでスキルとしては読み込まれない（PoC #22 で確かめた）。フォルダの名前は #518 では変えない
+  - name: config/defaults.yaml
+    type: ファイル
+    required: true
+    description: '設定の固定の既定値。キーは『設定: サーバー』'
   - name: agent-flows/
     type: フォルダ
     required: true

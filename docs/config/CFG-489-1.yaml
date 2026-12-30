@@ -9,6 +9,7 @@ settings:
     required: false
     description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する
     missing: |-
+      `~/.mindmap/venv` を使用する。
       『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python でセッションプロンプトと文書を読み込む。
       MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
     env_var: MINDSTELLA_VENV
@@ -34,20 +35,17 @@ settings:
     reason: 停止中の常駐サーバーの起動は、呼び出し元の値ではなくユニットの値を使用する。変更は `mindstella server restart` で反映する
   - key: MINDSTELLA_PORT
     title: 常駐サーバーのポート
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: int
     required: false
     description: 常駐サーバーが `127.0.0.1` で待ち受けるポート。MCP・MindStella の API と、全てのワークスペースの画面をこのポートで配る
     missing: |-
-      8784 で待ち受ける。
       常駐サーバーが起動時に読み、プラグインの `.mcp.json` の `url` と『常駐サーバーの起動の確認』も同じ値を使う
     env_var: MINDSTELLA_PORT
     reload: restart
     allowed: 1〜65535 の整数（違えば常駐サーバーが InvalidPortError で終わる）
     reason: |-
-      端末で別のサービスが 8784 を使っているときに変えるため。Claude Code と常駐サーバーが同じ値を読む必要があり、ワークスペースの `config.yaml` には置かない。
-      `ports.py`の `MINDSTELLA_DEFAULT_PORT`。
-      プラグインの `.mcp.json`・`bin/mindstella`・`skills/mindmap/README.md` の既定値は、単体テストで定数との一致を確認する
+      端末で別のサービスが既定のポートを使っているときに変えるため。Claude Code と常駐サーバーが同じ値を読む必要があり、ワークスペースの `config.yaml` には置かない。
     status: planned
     visibility: user
     refs:
@@ -192,11 +190,10 @@ settings:
         when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_TRANSCRIBER
     title: 文字起こしのサービス
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 『音声の文字起こし』『文字起こしの可否』が使う文字起こしのインターフェースの実装。今は `voice-paste` だけ
-    missing: '`voice-paste` を使う'
     env_var: MINDSTELLA_TRANSCRIBER
     reload: restart
     allowed: '`voice-paste`（違えば常駐サーバーが起動時に InvalidTranscriberError で終わる）'
@@ -215,11 +212,10 @@ settings:
         when: 『文字起こしの可否』の入出力とフローを確認する場合
   - key: MINDSTELLA_TRANSCRIBER_URL
     title: 文字起こしのサービスの URL
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 文字起こしのサービスの待ち受けの URL（スキームとホストとポート）。既定は voice-paste の既定の待ち受け
-    missing: '`http://127.0.0.1:47823` へつなぐ'
     env_var: MINDSTELLA_TRANSCRIBER_URL
     reload: restart
     allowed: '`http://127.0.0.1:{ポート}` か `http://localhost:{ポート}`（違えば常駐サーバーが起動時に InvalidTranscriberError で終わる）'
@@ -238,7 +234,7 @@ settings:
         when: 『voice-paste』のエンドポイントと制約を確認する場合
   - key: mindstella.allowed_dirs
     title: 許可するフォルダ
-    file: グローバルの設定のファイル（project-index の `GET /settings/sources` の `settingsPath`）
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: list[str]
     required: false
     description: ワークスペースを作ってよいフォルダの絶対パスの並び。『ワークスペースの作成』は、渡されたフォルダがこのどれかの下でなければ断る
@@ -253,7 +249,7 @@ settings:
     reason: project-index は最上位の知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）。作成のたびにファイルを読む
   - key: PROJECT_INDEX_PORT
     title: project-index のポート
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 常駐サーバーが配信元の行の登録・変更とグローバルの設定のファイルの場所の取得に呼ぶ project-index のポート
@@ -270,13 +266,13 @@ settings:
         when: 『ワークスペースのクローズ』の入出力とフローを確認する場合
     reason: |-
       project-index と同じ環境変数を読む
-      `ports.py`の `PROJECT_INDEX_DEFAULT_PORT`
   - key: XDG_STATE_HOME
     title: 状態のフォルダの親
     file: 環境変数
     type: str
     required: false
     description: 常駐サーバーの状態のフォルダ `{XDG_STATE_HOME}/mindstella/` の親
+    missing: '`~/.local/state` を使用する'
     env_var: XDG_STATE_HOME
     reload: restart
     status: planned
@@ -359,6 +355,7 @@ settings:
     type: str
     required: false
     description: 『MindStella のセッションの作成』が SessionStart のフックの登録を待つ秒数を上書きする
+    missing: '`session.ready.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_SESSION_READY_TIMEOUT
     reload: restart
     status: planned
@@ -374,6 +371,7 @@ settings:
     type: str
     required: false
     description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るのを待つ秒数を上書きする
+    missing: '`mcp_reconnect.result.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_MCP_RECONNECT_TIMEOUT
     reload: restart
     visibility: developer
@@ -388,6 +386,7 @@ settings:
     type: str
     required: false
     description: 『MindStella のセッションの停止』が応答の終わりを待つ秒数を上書きする
+    missing: '`session.response.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_STOP_WAIT_TIMEOUT
     reload: restart
     status: planned
@@ -418,7 +417,7 @@ settings:
         when: 『作業の完了の通知』の入出力とフローを確認する場合
   - key: MINDSTELLA_CRASH_WATCH_INTERVAL
     title: 落ちたことを見回る間隔の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 『落ちたことの見回り』の間隔の秒数を上書きする
@@ -433,16 +432,15 @@ settings:
     reason: 結合テストが短くするために使う
   - key: claude_balancer.url
     title: claude-balancer の常駐の待ち受け先
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 常駐サーバーが、使用中のアカウントの利用枠を確かめるのに `GET /accounts` を呼ぶ claude-balancer の常駐の待ち受け先
     missing: |-
-      `http://127.0.0.1:8770` へつなぐ。ペインには `CLAUDE_BALANCER_URL` を渡さない。
+      利用枠の問い合わせには既定値を使用し、ペインには `CLAUDE_BALANCER_URL` を渡さない。
       常駐サーバーが起動時に読む。
       MindStella のセッションを起動するときに、`respawn-pane -e` で環境変数 `CLAUDE_BALANCER_URL` に渡す。
       ペインの中の `claude-balancer exec` も同じ値を使う。
-      キーが無いときは渡さない
     reload: restart
     status: planned
     visibility: user
@@ -460,7 +458,7 @@ settings:
     reason: '端末ごとに変わる値なので、ホームの設定に置く（PR #616 の確認ログ）'
   - key: MINDSTELLA_USAGE_WATCH_INTERVAL
     title: 利用枠を見回る間隔の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 使用中のアカウントの利用枠を見回る間隔の秒数を上書きする
@@ -478,7 +476,7 @@ settings:
     reason: 結合テストが短くするために使う
   - key: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
     title: 外の入口の登録を見回る間隔の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 外の入口の登録を見回る間隔の秒数を上書きする
@@ -492,12 +490,11 @@ settings:
     reason: 結合テストが短くするために使う
   - key: account.release_on_limit
     title: 指定したアカウントの自動解除
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: bool
     required: false
     description: 指定したアカウントを使えなくなったときに、指定を解除して自動で選んだアカウントへ切り替えるか
     missing: |-
-      指定を解除して切り替える。
       アカウントを指定して起動した MindStella のセッションで、指定したアカウントが利用上限に達した・利用枠がしきい値以上になった・借りられなかったときに、指定を解除して自動で選んだアカウントへ切り替えるか。
       `false` のときは指定したアカウント以外では再起動しない
     reload: restart
@@ -514,7 +511,7 @@ settings:
         when: 『利用枠の見回り』の入出力とフローを確認する場合
   - key: preview.public_url
     title: 画面の公開 URL の基底
-    file: ~/.config/mindstella/settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml
     type: str
     required: false
     description: 利用者が常駐サーバーの画面を外へ公開した URL の基底（`https://{名前}.{domain}` など）
@@ -598,7 +595,7 @@ settings:
     visibility: developer
   - key: repository.path
     title: mindstella のリポジトリの作業ツリーのパス
-    file: ~/.config/mindstella/settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml
     type: str
     required: false
     description: ワークスペースルールの原本を参照する、mindstella のリポジトリの作業ツリー（クローン本体か worktree）のパス
@@ -623,12 +620,11 @@ settings:
         when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
   - key: claude_input.paste.timeout_sec
     title: Claude Code への貼り付けの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: コメントの通知などを Claude Code のペインへ貼り終えるまでの上限の秒数。端末の負荷が高く、入力できなかった結果が続く場合に、利用者が延ばす
     missing: |-
-      非機能要件の値を使用する。
       貼り付けた文字列の確定（Enter の送信）は、この上限を過ぎていても行う
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -640,7 +636,7 @@ settings:
         when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
   - key: MINDSTELLA_INPUT_WATCH_INTERVAL
     title: 動いていないセッションを見回る間隔の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: str
     required: false
     description: 動いていないセッションと、許可の確認画面で止まったセッションを見回る間隔の秒数を上書きする
@@ -659,7 +655,9 @@ settings:
     type: str
     required: false
     description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする
-    missing: 許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
+    missing: |-
+      `claude_input.stall.timeout_sec` の値を使用する。
+      許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     refs:
       - to: IF-1086-1
@@ -680,6 +678,7 @@ settings:
     type: str
     required: false
     description: 入力を確定してから応答の始まりが届くまでの間を、応答の途中として扱う上限の秒数を上書きする
+    missing: '`claude_input.response_start.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_RESPONSE_START_TIMEOUT
     refs:
       - to: IF-531-4
@@ -693,12 +692,11 @@ settings:
     reason: 結合テストが短くするために使用する。利用者は `claude_input.response_start.timeout_sec` で指定する
   - key: claude_md.git.timeout_sec
     title: CLAUDE.md の Git の判定の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 適用されている CLAUDE.md が Git で管理されているかを判定する際に、1 回の検索の全ての `git` を合わせて待つ上限の秒数
     missing: |-
-      既定値を使用する。
       端末の負荷が高く、Git で管理しているファイルが管理外と表示される場合に、利用者が延ばす
     reload: restart
     allowed: 補足「待ちの上限の範囲」
@@ -710,7 +708,7 @@ settings:
         when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
   - key: claude_input.enter.timeout_sec
     title: Claude Code への入力の確定の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 貼り付けた文字列を確定する Enter の送信と、貼り付けのバッファーの削除を待つ上限の秒数
@@ -723,7 +721,7 @@ settings:
         when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
   - key: claude_input.confirm.timeout_sec
     title: Claude Code への到達の確認の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 入力した文字列が会話の記録に入るまで待つ上限の秒数
@@ -736,7 +734,7 @@ settings:
         when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
   - key: tmux.command.timeout_sec
     title: tmux のコマンドの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: MindStella のセッションの起動・停止・ペインの確認で、tmux のコマンド 1 回の終了を待つ上限の秒数
@@ -752,7 +750,7 @@ settings:
         when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - key: workspace.git.timeout_sec
     title: ワークスペースの Git の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: ワークスペースの変更の検知で、`git` 1 回の終了を待つ上限の秒数
@@ -765,7 +763,7 @@ settings:
         when: 『変更の検知』の入出力とフローを確認する場合
   - key: workspace.backup.timeout_sec
     title: ワークスペースのバックアップの Git の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 記録の移し替えの前のバックアップと復元で、`git` 1 回の終了を待つ上限の秒数
@@ -783,7 +781,7 @@ settings:
         when: 『非機能要件』の「バックアップの Git を待つ上限」を確認する場合
   - key: session.exit.timeout_sec
     title: Claude Code の終了を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: '`/exit` を入力してから、Claude Code のプロセスが終わるまで待つ上限の秒数。過ぎた場合は SIGTERM を送信する'
@@ -796,7 +794,7 @@ settings:
         when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - key: claude_balancer.query.timeout_sec
     title: 利用枠の問い合わせの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: claude-balancer へ使用中のアカウントの利用枠を 1 回問い合わせ、応答を受けるまで待つ上限の秒数
@@ -812,7 +810,7 @@ settings:
         when: 『利用枠の見回り』の入出力とフローを確認する場合
   - key: claude_balancer.release.timeout_sec
     title: claude-balancer の終了を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 再起動で `/exit` を入力してから、`claude-balancer exec` が終わって tmux のセッションが閉じるまで待つ上限の秒数
@@ -825,7 +823,7 @@ settings:
         when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
   - key: claude_config.lock.timeout_sec
     title: Claude Code の設定のロックを待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: フォルダの信頼を記録する際に、`.claude.json` のロックの解放を待つ上限の秒数
@@ -838,7 +836,7 @@ settings:
         when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: mcp_reconnect.notice.timeout_sec
     title: MCP の再接続の通知が消えるのを待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 前の再接続の結果の通知が消えるまで待つ上限の秒数
@@ -851,7 +849,7 @@ settings:
         when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: mcp_reconnect.panel.timeout_sec
     title: MCP の管理画面が閉じるのを待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: '`/mcp` の管理画面へ Esc を 1 回送信してから、表示が変わるまで待つ上限の秒数'
@@ -864,7 +862,7 @@ settings:
         when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: migration.wait.timeout_sec
     title: 移し替えの終わりを待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ上限の秒数
@@ -877,7 +875,7 @@ settings:
         when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
   - key: project_index.request.timeout_sec
     title: project-index の応答を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: project-index へ 1 回要求し、応答を受けるまで待つ上限の秒数
@@ -893,7 +891,7 @@ settings:
         when: 『変更の検知』の入出力とフローを確認する場合
   - key: transcriber.request.timeout_sec
     title: 文字起こしのサービスの応答の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 文字起こしのサービスへ 1 回要求し、応答を受けるまで待つ上限の秒数
@@ -909,7 +907,7 @@ settings:
         when: 『文字起こしの可否』の入出力とフローを確認する場合
   - key: transcriber.progress.timeout_sec
     title: 文字起こしの進み具合が変わらない時間の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 文字起こしの状態と進み具合が変わらないまま待つ上限の秒数
@@ -922,7 +920,7 @@ settings:
         when: 『音声の文字起こし』の入出力とフローを確認する場合
   - key: discord.send.timeout_sec
     title: Webhook の送信の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: Discord の Webhook へ 1 回送信し、応答を受けるまで待つ上限の秒数
@@ -935,7 +933,7 @@ settings:
         when: 『作業の完了の通知』の入出力とフローを確認する場合
   - key: preview.hook.timeout_sec
     title: 配信のフックの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 配信のフックの終了を待つ上限の秒数。起動時のフックと確認用のフックは 1 回ごと、終了時のフックは全ての分をまとめて待つ
@@ -954,7 +952,7 @@ settings:
         when: 『外の入口の登録の見回り』の入出力とフローを確認する場合
   - key: mdmark.text_check.timeout_sec
     title: 本文 1 件の点検の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: mdmark の CLI による本文 1 件の点検を待つ上限の秒数
@@ -967,7 +965,7 @@ settings:
         when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.include_check.timeout_sec
     title: 取り込み先の点検の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: mdmark の CLI による取り込み先の点検を待つ上限の秒数
@@ -980,7 +978,7 @@ settings:
         when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.commit_check.timeout_sec
     title: 本文の点検の全体の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 1 回の `commit` で、mdmark の点検が全て終わるまで待つ上限の秒数
@@ -993,7 +991,7 @@ settings:
         when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.node.timeout_sec
     title: Node.js のバージョンの確認の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: mdmark の CLI を動かす前の `node --version` の終了を待つ上限の秒数
@@ -1006,7 +1004,7 @@ settings:
         when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: mdmark.install.timeout_sec
     title: mdmark の CLI の取得の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: mdmark の CLI を取得する `npm install` の終了を待つ上限の秒数
@@ -1019,7 +1017,7 @@ settings:
         when: 『書き換えのまとまり』の入出力とフローを確認する場合
   - key: npm_registry.request.timeout_sec
     title: npm registry の応答の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: mdmark のバージョンの問い合わせで、npm registry への接続と 1 回の読み取りをそれぞれ待つ上限の秒数
@@ -1032,7 +1030,7 @@ settings:
         when: 『プレビューの配信』の入出力とフローを確認する場合
   - key: jsdelivr.request.timeout_sec
     title: jsDelivr の応答の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 配布物の確認と `export` の取得で、jsDelivr への接続と 1 回の読み取りをそれぞれ待つ上限の秒数
@@ -1048,7 +1046,7 @@ settings:
         when: 『配る書き出し』の入出力とフローを確認する場合
   - key: unread.lock.timeout_sec
     title: 未読へ戻す際のロックの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: SessionStart のフックが書き込みを未読へ戻す際に、ワークスペースのロックの解放を待つ上限の秒数。フックが起動のたびに参照する
@@ -1061,7 +1059,7 @@ settings:
         when: 『未読へ戻す』の入出力とフローを確認する場合
   - key: preview.library.timeout_sec
     title: 描画のライブラリの読み込みの上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: プレビューの画面が、描画のライブラリを読み込み終えるまで待つ上限の秒数
@@ -1074,7 +1072,7 @@ settings:
         when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: preview.file_check.timeout_sec
     title: 描いた後のファイルの再確認の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: プレビューの画面が、本文の指すファイルの再確認の応答を全て受けるまで待つ上限の秒数
@@ -1087,7 +1085,7 @@ settings:
         when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: preview.post_reveal.timeout_sec
     title: 書き込みの描画を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: プレビューの画面が、リンクで指した書き込みの要素が描かれるまで待つ上限の秒数
@@ -1100,7 +1098,7 @@ settings:
         when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: preview.recording.timeout_sec
     title: 録音の途切れの待ち時間の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: プレビューの画面が、録音中に区切った音声が届かないまま待つ上限の秒数
@@ -1113,7 +1111,7 @@ settings:
         when: 『プレビューを開く』の入出力とフローを確認する場合
   - key: MINDSTELLA_SERVER_STATUS_TIMEOUT
     title: 常駐サーバーの状態の応答の上限の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: フックと起動スクリプトが、常駐サーバーの状態とセッションの一覧を 1 回取得し、応答を受けるまで待つ上限の秒数。起動を待つ間は、起動の上限の残り時間に収める
@@ -1130,7 +1128,7 @@ settings:
         when: 『起動のコマンド』の入出力とフローを確認する場合
   - key: MINDSTELLA_SERVER_START_TIMEOUT
     title: 常駐サーバーの起動の上限の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 常駐サーバーを起動してから、待ち受けるまで待つ上限の秒数
@@ -1144,7 +1142,7 @@ settings:
         when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
   - key: MINDSTELLA_GIT_TIMEOUT
     title: 起動スクリプトの Git の上限の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: '`server check --contains` が、`git` 1 回の終了を待つ上限の秒数'
@@ -1158,7 +1156,7 @@ settings:
         when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
   - key: MINDSTELLA_PYTHON_PROBE_TIMEOUT
     title: 仮想環境の確認の上限の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 依存の確認が、仮想環境の Python の応答を待つ上限の秒数
@@ -1176,6 +1174,7 @@ settings:
     type: float
     required: false
     description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.post.timeout_sec` の値。フックが参照する
+    missing: '`hook.post.timeout_sec` の既定値を使用する'
     env_var: MINDSTELLA_HOOK_POST_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
@@ -1193,6 +1192,7 @@ settings:
     type: float
     required: false
     description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.resume.timeout_sec` の値。フックが参照する
+    missing: '`hook.resume.timeout_sec` の既定値を使用する'
     env_var: MINDSTELLA_HOOK_RESUME_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
@@ -1210,6 +1210,7 @@ settings:
     type: float
     required: false
     description: 常駐サーバーが MindStella のセッションを起動するときに引き渡す、`hook.prompt.timeout_sec` の値。フックが参照する
+    missing: '`hook.prompt.timeout_sec` の既定値を使用する'
     env_var: MINDSTELLA_HOOK_PROMPT_TIMEOUT
     reload: immediate
     allowed: 補足「待ちの上限の範囲」
@@ -1223,7 +1224,7 @@ settings:
         when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
   - key: session.ready.timeout_sec
     title: セッションの準備の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 『MindStella のセッションの作成』が、SessionStart のフックの登録を待つ上限の秒数
@@ -1237,7 +1238,7 @@ settings:
         when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: session.response.timeout_sec
     title: 停止時の応答の終了の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 『MindStella のセッションの停止』が、応答の終了を待つ上限の秒数
@@ -1251,7 +1252,7 @@ settings:
         when: 『MindStella のセッションの停止』の入出力とフローを確認する場合
   - key: mcp_reconnect.result.timeout_sec
     title: MCP の再接続の結果の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 『MindStella のセッションの MCP の再接続』が、入力した後に結果が出るまで待つ上限の秒数
@@ -1265,7 +1266,7 @@ settings:
         when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - key: claude_input.response_start.timeout_sec
     title: 応答の開始の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 入力を確定してから応答の始まりが届くまでの間を、応答の途中として扱う上限の秒数
@@ -1282,7 +1283,7 @@ settings:
         when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
   - key: claude_input.stall.timeout_sec
     title: 動いていないと判定する時間の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数
@@ -1303,7 +1304,7 @@ settings:
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: hook.post.timeout_sec
     title: フックの出来事の送信の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 『MindStella のセッションのフック』が、出来事を常駐サーバーへ 1 回送信し、応答を受けるまで待つ上限の秒数
@@ -1321,7 +1322,7 @@ settings:
         when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: hook.resume.timeout_sec
     title: フックの再開の状況の取得の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 『MindStella のセッションのフック』が、再開の状況の応答を待つ上限の秒数。引き渡し方は `hook.post.timeout_sec` と同じ
@@ -1341,7 +1342,7 @@ settings:
         when: 『再開の状況』の入出力とフローを確認する場合
   - key: hook.prompt.timeout_sec
     title: フックの注入文の作成の上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 『MindStella のセッションのフック』が、注入文を作成する子プロセスの終了を待つ上限の秒数
@@ -1359,7 +1360,7 @@ settings:
         when: 『MindStella のセッションの作成』の入出力とフローを確認する場合
   - key: MINDSTELLA_SERVER_STOP_TIMEOUT
     title: 常駐サーバーの停止の上限の秒数
-    file: 環境変数
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: ユニットの `TimeoutStopSec` に指定する、常駐サーバーの停止を待つ上限の秒数。常駐サーバーは、終了時のフックと停止の通知の待ちを、この値に収める
@@ -1376,7 +1377,7 @@ settings:
         when: 『MCP サーバーの起動』の入出力とフローを確認する場合
   - key: mdmark.version_wait.timeout_sec
     title: mdmark のバージョンの問い合わせの結果を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 記録の組み立てが、mdmark のバージョンの問い合わせの結果を待つ上限の秒数
@@ -1398,6 +1399,7 @@ settings:
     type: str
     required: false
     description: 救助エージェントを起動してから、判断の結果を受け取るまで待つ秒数を上書きする
+    missing: '`permission_dialog.judge.timeout_sec` の値を使用する'
     env_var: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
     reload: restart
     visibility: developer
@@ -1408,7 +1410,7 @@ settings:
     reason: 結合テストが短くするために使用する。利用者は `permission_dialog.judge.timeout_sec` で指定する
   - key: permission_dialog.judge.timeout_sec
     title: 確認画面の判断を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 許可の確認画面で止まった場合に、救助エージェントを起動してから、判断の結果を受け取るまで待つ上限の秒数
@@ -1424,7 +1426,7 @@ settings:
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: permission_dialog.close.timeout_sec
     title: 確認画面が閉じるまで待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 許可の確認画面で「Yes」のキーを送信してから、画面が閉じるまで待つ上限の秒数。過ぎた場合は、キーを再送信せずに、利用者に確認を求める
@@ -1438,7 +1440,7 @@ settings:
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
   - key: permission_dialog.terminate.timeout_sec
     title: 救助エージェントの終了を待つ上限の秒数
-    file: ~/.config/mindstella/settings.yaml
+    file: plugins/mindstella/config/defaults.yaml
     type: float
     required: false
     description: 救助エージェントに SIGTERM を送信してから、終了するまで待つ上限の秒数。過ぎた場合は SIGKILL を送信する
@@ -1451,29 +1453,47 @@ settings:
         type: references
         when: 『許可の確認画面への対応』の入出力とフローを確認する場合
 files:
-  - file: ~/.config/mindstella/settings.yaml
+  - file: plugins/mindstella/config/defaults.yaml
+    manages: |-
+      固定の既定値と、その値にした理由（値の横の 1 行のコメント）。
+      キーの階層は、ホームの設定と同じ。環境変数の既定値は、環境変数の名前を最上位のキーにする。
+      プラグインとして配布するため、リポジトリの直下の `config/` ではなく、プラグインの中に配置する。
+      常駐サーバーと、仮想環境で動作するスクリプトが起動時に読み込み、ホームの設定、環境変数の順に重ねる。
+      YAML として読み込めない場合、キーが無い場合、値の型が違う場合は、InvalidDefaultsError で起動を終える。
+
+      次のものは YAML を読み込めないため、同じ値を持ち、単体テストで一致を確認する。
+      - システムの `python3` で動作するフック・スクリプト: `ports.py` の `MINDSTELLA_DEFAULT_PORT`・`wait_limits.py` の `ENV_WAITS`
+      - `.mcp.json`・`bin/mindstella`・`skills/mindmap/README.md` のポート
+      - 常駐サーバーを持たない配る書き出しの画面: `wait-limits.ts` の `WAIT_LIMIT_DEFAULTS`
+  - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml
     manages: |-
       claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）。
-      `XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。
+      端末ごとに変更する値のみを記載する。常駐サーバーが起動時に 1 回だけ読む。
       `unread.lock.timeout_sec` は SessionStart のフックが起動のたびに参照し、誤りの扱いは補足「フックが参照するホームの設定」に従う。以降は常駐サーバーの扱い。
       ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。
       知らないキーは常駐サーバーのログへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）
-  - file: ~/.config/mindstella/session-prompts.md
+  - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/session-prompts.md
     manages: |-
       全てのワークスペースの MindStella のセッションに、起動・再開・圧縮の際に入力する文書（セッションプロンプト）。
       `XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/session-prompts.md`。UTF-8 の Markdown で、キーを持たない。
       SessionStart の注入のたびに読む（書き換えたら次の注入から入る）。
       ワークスペースのセッションプロンプト（データ『ワークスペースのセッションプロンプト』（`session-prompts.md`））の前に、空行を 1 行挟んで結合する。
       ファイルが無いか空白文字のみのときは、無いものとして扱う。読み込めないときは、常駐サーバーのログに残して無いものとして扱う。Git の外に置き、利用者が作る（常駐サーバーは作らない）
-  - file: ~/.config/mindstella/turn-prompts.md
+  - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/turn-prompts.md
     manages: |-
       全てのワークスペースの MindStella のセッションに、コメント・案の選択が届くたびに入力する文書（ターンプロンプト）。
       コメント・案の選択が届いたときの入力のたびに読む（書き換えたら次の入力から入る）。場所・形式・結合の順・無いときと読み込めないときの扱いは、`session-prompts.md` と同じ
-  - file: ~/.config/mindstella/rules.yaml
+  - file: ${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml
     manages: |-
       なし（前のバージョンの、毎回守らせる決まりのファイル。使用しない）。
       常駐サーバーは、起動時に有無と中身のみを確かめ、`rules` が空の並びか中身の無いファイルを除いて、使用しない決まりが残っていることと、2 つのプロンプトのファイルに記載する案内をログに 1 行残す。
       YAML として読み込めないときも、決まりが残っているものとして扱う。書き換えず、削除しない
+  - file: 環境変数
+    manages: |-
+      プロセスの起動時に引き渡す値。ファイルを持たない。
+      固定の既定値を持つ環境変数は、`file` に既定値のファイルを指定し、`env_var` に名前を記載する
+  - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    manages: project-index のグローバルの設定。`GET /settings/sources` の `settingsPath` の値。このサブシステムは `mindstella.allowed_dirs` のみを参照する
 visibility: internal
 notes:
   補足: |-
@@ -1502,7 +1522,7 @@ notes:
 
     `MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
   待ちの上限の配置先: |-
-    利用者が変更する値は、ホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。
+    既定値は既定値のファイルに、利用者が変更する値はホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。
 
     | 使用する側 | 動作する Python | 値の取得方法 |
     | --- | --- | --- |
@@ -1523,7 +1543,7 @@ notes:
     | 配信のフックの鍵 | `preview.hook` の 2 回分 | なし |
     | 起動スクリプトが待つ、セッションの作成・一覧・再接続の応答 | 『常駐サーバーの状態』の制約「呼び出し元の待つ上限」 | なし |
 
-    キーを持つ外側の待ちは、指定が無い場合に、計算した値と非機能要件の値の長い方を使用する。指定した値が内側の合計を下回る場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。
+    キーを持つ外側の待ちは、指定が無い場合に、計算した値と既定値の長い方を使用する。指定した値が内側の合計を下回る場合は、常駐サーバーが起動時に InvalidSettingsError で終わる。
 
     次の待ちは、外側の上限が設定で延びないため、内側を外側に収める。
 
@@ -1531,6 +1551,10 @@ notes:
     | --- | --- | --- |
     | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
   入れ子の待ち（2）: |-
+    前の表の続き。
+
+    | 外側の上限 | 内側の待ち | 収め方 |
+    | --- | --- | --- |
     | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
     | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
     | Claude Code の自動の拒否の秒読み（120 秒） | `permission_dialog.judge` | 秒読みがある確認画面では、設定値が 80 秒を超えていても、80 秒で打ち切る（非機能要件『確認画面の判断を待つ上限』） |

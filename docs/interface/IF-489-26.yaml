@@ -544,7 +544,7 @@ constraints:
       その種類が持てない `related[].type` も `broken_ref` にする。`detail` は `使えない関連の種類: {type}`。
       持てない種類は次のどちらか。
       - `see_also`
-      - データの設計書の種類ごとの関連に無い種類。資料の `parent` など
+      - 項目の種類のデータの設計書（『検討事項』『タスク』『資料』など）の `related` に無い種類。資料の `parent` など
 
       project-index の `write_docs` の書き込む前の検査も、同じ組を拒否する。
       `changes.yaml` の `sets[].removed`・`pending.removed` にある ID（削除した項目）は、次の場所が指していても参照切れにしない。
@@ -567,7 +567,7 @@ constraints:
       検討事項の案と状態の決まり（データ『検討事項』）に合わない検討事項を `decision_state` にする。
       合わない決まり 1 つ = 1 件にする。
       `key` は `items[{番号}].options`・`items[{番号}].status`・`items[{番号}].user_choice` のどれか。
-      `detail` は、データの設計書の理由の行。
+      `detail` は、データ『検討事項』の決まりの理由の行。
       `未整理`・`対象外`・`取り下げ` の検討事項が案を持たないことは問題にしない。採用した案を持たない決定済みは、project-index の `write_docs` の書き込む前の検査も拒否する
   - item: 埋め込んだファイル
     constraint: |-

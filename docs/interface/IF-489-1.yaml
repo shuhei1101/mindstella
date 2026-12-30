@@ -458,7 +458,7 @@ constraints:
     constraint: ワークスペースの配信を始めたときに、そのワークスペースの変更の検知（『変更の検知』）を始め、配信を止めるときに止める
   - item: 常駐サーバーの状態
     constraint: |-
-      状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、次のものを書く（データの設計書）。
+      状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、次のものを書く。書式は、同じ名前のデータの設計書が定める。
       - ワークスペースの ID の一覧
       - ワークスペースごとの MindStella のセッション
       - ワークスペースごとの追加の MCP・プラグイン・追加のシステムプロンプト

@@ -1095,7 +1095,7 @@ constraints:
       説明と `by` は、制約「利用者の選択の変更履歴」と同じにする。
       まとまりにするのは、制約「置き換える順」の `changes.yaml` の段（`threads.yaml` より前）。
       `comments.yaml` を置き換えた後、その時点の `last_seq` と受け付けた日時（UTC）を `workspaces/{ID}/turn_point.json` へ記録する。
-      `turn_point.json` は常駐サーバーの状態のフォルダにあり、`turn_seq`・`at` を持つ（データの設計書）。
+      `turn_point.json` は常駐サーバーの状態のフォルダにあり、`turn_seq`・`at` を持つ（データ『今回の差分の始まり』）。
       記録は一時ファイルから `os.replace` で行い、記録の取得の保持した応答を捨てる。
       `turn_point.json` の記録に失敗しても送信を取り消さず（制約「置き換える順」の巻き戻しの範囲に含めない）、理由を常駐サーバーのログに 1 行記録する。案の選択だけの送信も書き込みとして扱う
   - item: 再起動の途中のとき

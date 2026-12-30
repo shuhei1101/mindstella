@@ -62,4 +62,4 @@ notes:
     | キー | 内容 |
     | --- | --- |
     | `pending` | `added`・`changed`（書き換えた順の ID）と `removed`（削除した順。要素は `id`・`kind`（記録の種類。`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs` のどれか）・`title`（削除したときのタイトル）・`seq`（削除したときに振った連番）・`added_seq`（削除した項目が持っていた `added_seq`。持たなければ 0））。`removed` は任意で、無ければ削除した項目なしとして扱う。保持する回数が 0 の書き換えは `changed` に入れない。最後のまとまりより後に追加して削除した項目は `added` から除き、`removed` に記録する。`by`（任意。`ai` か `external`。無ければ `ai`）は入っている変更の書いた元で、書いた元が違う変更を入れる前に、入っている変更を先にまとまりにする（『変更の検知』）。前のバージョンの単数形の `kind`（`decision` など）は、移し替えの手順（v0.14.0 の `removed_kinds_to_plural`）が複数形へ書き換える。`sets[].removed` も書き換える |
-    | `read_seq` | 今は常駐サーバーの状態のフォルダの `read_point.json` に持ち（データの設計書）、`read_point.json` が無いときだけこの値を読む |
+    | `read_seq` | 今は常駐サーバーの状態のフォルダの `read_point.json` に持ち（データ『前回参照した時点』）、`read_point.json` が無いときだけこの値を読む |
