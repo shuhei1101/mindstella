@@ -1,4 +1,6 @@
 // Esc を 1 回押すごとに、重なりの一番上にある 1 つのみを閉じる。閉じる処理は、開いているパネルとドロワーが登録する
+// 重なった部品どうしの Esc を調停し、キャプチャとバブリングの 2 段階で受けるため、`useShortcut` は使用しない。
+// モーダルが先に閉じても「モーダルが無い」と判定しないよう、押した時点の状態で判定する
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 
 import { escapeStateOf } from "@/shared/core/escape-overlays";

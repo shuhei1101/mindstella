@@ -9,7 +9,11 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1 と、用語 G-1（エイリアス「応答時間」）
-        notes: A-1 の本文は、「応答時間」を含む段落と、`<!-- html -->` の範囲（`<mdmark-chart>` のチャート・`<mdmark-param>` のスライダーと今の値をコピーするボタン）を持つ
+        notes: A-1 の本文は、「応答時間」を含む段落と、`<!-- html -->` の範囲を持つ
+      - name: 記録の補足
+        description: '`<!-- html -->` の範囲は、`<mdmark-chart>` のチャートを持つ'
+      - name: 記録の補足 2
+        description: '`<!-- html -->` の範囲は、`<mdmark-param>` のスライダーと、今の値をコピーするボタンを持つ'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -132,7 +136,9 @@ scenarios:
         notes: '`files/clip.mp4`・`files/voice.mp3`・`files/shot.png` に配置する'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に段落と `![完成した動画](../files/clip.mp4)`・`![読み上げ](../files/voice.mp3)`・`![画面](../files/shot.png)` を持つ
+        notes: 本文に、段落と `![完成した動画](../files/clip.mp4)` を持つ
+      - name: 記録の補足
+        description: 本文に `![読み上げ](../files/voice.mp3)` と `![画面](../files/shot.png)` を持つ
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -156,7 +162,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - ダウンロードされるのは 1 つのファイル `A-1.zip` で、展開すると `A-1.html` と、`clip.mp4`・`voice.mp3` を持つ `A-1_files/` がある。`shot.png` は `A-1_files/` に無い
+      - |-
+        ダウンロードされるのは 1 つのファイル `A-1.zip` で、展開すると `A-1.html` と、`clip.mp4`・`voice.mp3` を持つ `A-1_files/` がある。
+        `shot.png` は `A-1_files/` に無い
       - '`A-1_files/` の `clip.mp4`・`voice.mp3` の中身が、ワークスペースの `files/` のファイルと同じ'
       - 書き出した HTML を通信を止めて `file://` で開くと、画像が `data:` URL で描かれ、動画と音声が `A-1_files/` から再生され、外への要求が 0 件
       - 書き出した HTML の本文に `../files/` を指す参照が残っていない
@@ -259,7 +267,6 @@ scenarios:
       - ワークスペースの YAML・本文・`files/` の中身が、書き出す前と同じである
     test: test_normal_when_media_height_limited
 lead: 利用者が、プレビューで開いた資料 1 件を、Markdown か、mindstella が無くても開ける 1 枚の HTML で書き出す単一ユースケース。
-issue: 212
 primary_actor: 利用者
 trigger: 利用者が資料の詳細パネルか詳細の全画面で書き出しの入口を押す
 preconditions:

@@ -4,7 +4,11 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: モデルを呼ばない。登録のサブコマンドを決めた引数で叩く。Claude Code の CLI を、`plugin list --json` に決めた `installPath` を返す偽のコマンドに差し替える。`installPath` のバージョンのフォルダの `bin/mindstella` を、受け取った引数をファイルに書く偽のスクリプトに差し替える
+        description: モデルを呼ばない。登録のサブコマンドを決めた引数で叩く
+      - name: Mockの補足
+        description: Claude Code の CLI を、`plugin list --json` に決めた `installPath` を返す偽のコマンドに差し替える
+      - name: Mockの補足 2
+        description: '`installPath` のバージョンのフォルダの `bin/mindstella` を、受け取った引数をファイルに書く偽のスクリプトに差し替える'
         notes: 本物の起動スクリプトの先（依存の確認・常駐サーバーの起動・tmux）は『端末から起動する』が確かめる
       - name: ホームのフォルダ
         description: テストごとの空の一時フォルダを `HOME` にする。ログインシェルは bash で、`~/.bashrc` に利用者が書いた行を 1 行持つ
@@ -41,7 +45,8 @@ scenarios:
       - name: Mock
         description: 正常シナリオと同じ
       - name: 登録済みのホーム
-        description: 正常シナリオの登録を済ませ、`MINDSTELLA_ALLOWED_HOSTS` が `a.example.com`、`MINDSTELLA_VENV` が `~/venvs/mindstella` のホームのフォルダ
+        description: 正常シナリオの登録を済ませ、`MINDSTELLA_ALLOWED_HOSTS` が `a.example.com`
+        notes: '`MINDSTELLA_VENV` が `~/venvs/mindstella` のホームのフォルダ'
       - name: 変える値
         description: 利用者が `MINDSTELLA_ALLOWED_HOSTS` だけを `b.example.com` に変える値を引数で渡す
     flow: |-
@@ -142,7 +147,13 @@ scenarios:
   - name: 正常シナリオ（アカウントごとの alias を追加する）
     setup:
       - name: Mock
-        description: 正常シナリオと同じ。ただし偽の Claude Code は、受け取った `CLAUDE_CONFIG_DIR` ごとに別の `installPath` を返す（既定のアカウントと `~/.claude-sub1` で別のバージョンのフォルダ）。どちらのフォルダの偽の起動スクリプトも、自分のフォルダ・受け取った引数・`CLAUDE_CONFIG_DIR` の値をファイルに書く
+        description: 正常シナリオと同じ
+      - name: Mockの補足
+        description: ただし偽の Claude Code は、受け取った `CLAUDE_CONFIG_DIR` ごとに別の `installPath` を返す
+      - name: Mockの補足 2
+        description: '`installPath` は、既定のアカウントと `~/.claude-sub1` で別のバージョンのフォルダ'
+      - name: Mockの補足 3
+        description: どちらのフォルダの偽の起動スクリプトも、自分のフォルダ・受け取った引数・`CLAUDE_CONFIG_DIR` の値をファイルに書く
       - name: 登録済みのホーム
         description: 正常シナリオの登録（alias `mindstella`）を済ませたホームのフォルダ
       - name: 追加するアカウント
@@ -161,13 +172,16 @@ scenarios:
         CC-->>U: 新しいシェルで mindstella-sub1 {フォルダ} を叩くよう案内する
       ```
     expected:
-      - 新しく開いた bash で `mindstella-sub1 {フォルダ}` を叩くと、`~/.claude-sub1` で引いた `installPath` のバージョンの起動スクリプトが `{フォルダ}` と `CLAUDE_CONFIG_DIR=~/.claude-sub1` を受け取る
-      - 新しく開いた bash で `mindstella {フォルダ}` を叩くと、既定のアカウントで引いた `installPath` のバージョンの起動スクリプトが立ち上がり、alias から `CLAUDE_CONFIG_DIR` を受け取らない（シェルの既定のアカウントのまま）
+      - |-
+        新しく開いた bash で `mindstella-sub1 {フォルダ}` を叩くと、`~/.claude-sub1` で引いた `installPath` のバージョンの起動スクリプトが動く。
+        起動スクリプトが `{フォルダ}` と `CLAUDE_CONFIG_DIR=~/.claude-sub1` を受け取る
+      - |-
+        新しく開いた bash で `mindstella {フォルダ}` を叩くと、既定のアカウントで引いた `installPath` のバージョンの起動スクリプトが立ち上がる。
+        起動スクリプトは、alias から `CLAUDE_CONFIG_DIR` を受け取らない（シェルの既定のアカウントのまま）
       - シェルの設定に、`mindstella` と `mindstella-sub1` の登録が 1 つずつしかない
       - 利用者が書いた `~/.bashrc` の行がそのまま残っている
     test: test_normal_when_account_added
 lead: 利用者が、起動のコマンドの登録のサブコマンドで、起動スクリプトを呼ぶ alias と、起動スクリプトが読む環境変数をシェルの設定に登録する単一ユースケース。
-issue: 10
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
@@ -176,12 +190,16 @@ trigger: 利用者が、プラグインを入れた後に、インストール�
 preconditions:
   - プラグイン mindstella がインストールされている
   - システムの `bash` と `python3` がある（mindstella の仮想環境と MCP のツールは要らない）
-success_guarantee: 新しく開いたシェルで、alias `mindstella` にワークスペースのフォルダを渡すと、インストールしたプラグインの今のバージョンの起動スクリプトが立ち上がり、登録した環境変数が入っている。アカウントを登録したときは、alias `mindstella-{アカウントの名前}` がそのアカウントの Claude Code の設定のフォルダで立ち上げる。再登録しても、登録の行は重ならない。
+success_guarantee: |-
+  新しく開いたシェルで、alias `mindstella` にワークスペースのフォルダを渡すと、インストールしたプラグインの今のバージョンの起動スクリプトが立ち上がり、登録した環境変数が入っている。
+  アカウントを登録したときは、alias `mindstella-{アカウントの名前}` がそのアカウントの Claude Code の設定のフォルダで立ち上げる。再登録しても、登録の行は重ならない。
 minimal_guarantee: シェルの設定に書き込めないときは、どのファイルも書き換えずに、理由と手で書く行を示して止まる。利用者が書いたシェルの設定の行と、ワークスペースは書き換えない。
 frequency: プラグインを入れた後に 1 回と、環境変数を変えたいとき
 priority: 中
 refs:
-  - SC-489-41#
+  - to: SC-489-41
+    type: references
+    when: 『端末から起動する』のシナリオの流れを確認する場合
 notes:
   E2E の範囲: 登録のサブコマンドを決めた引数で叩き、新しく開いた bash で alias と環境変数が効くことを確かめる
   シナリオの分け方: 判定フローチャート『シナリオ』で、シェルの設定を書く価値はワークスペースを作る価値と分かれるため、単独の単一ユースケースにした（Q0B が NO、Q0A が YES）

@@ -48,33 +48,34 @@ request:
   - name: plugins[].source
     type: '"./plugins/mindstella"'
     required: true
-    description: プラグインの置き場所。リポジトリの中の `plugins/mindstella/` を相対パスで指す。インストールではこのフォルダの中だけが利用者の手元へ写される
+    description: プラグインの置き場所。リポジトリの中の `plugins/mindstella/` を相対パスで指す
+    constraints: インストールではこのフォルダの中だけが利用者の手元へ写される
   - name: plugins[].description
     type: string
     required: true
     description: プラグインの説明。インストールの画面に出る
+    constraints: リポジトリの説明と同じ文言
     example: 話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル
-    notes: リポジトリの説明と同じ文言
   - name: plugins[].license
     type: '"MIT"'
     required: true
     description: プラグインのライセンス（SPDX の識別子）
-    notes: '`plugin.json` の `license` と同じ値'
+    constraints: '`plugin.json` の `license` と同じ値'
   - name: plugins[].homepage
     type: '"https://github.com/shuhei1101/mindstella"'
     required: true
     description: プラグインの紹介先。リポジトリの URL
-    notes: '`plugin.json` の `homepage` と同じ値'
+    constraints: '`plugin.json` の `homepage` と同じ値'
   - name: plugins[].repository
     type: '"https://github.com/shuhei1101/mindstella"'
     required: true
     description: プラグインのソースコードのリポジトリ
-    notes: '`plugin.json` の `repository` と同じ値'
+    constraints: '`plugin.json` の `repository` と同じ値'
   - name: description
     type: string
     required: true
     description: マーケットプレイスの説明
-    notes: リポジトリの説明と同じ文言
+    constraints: リポジトリの説明と同じ文言
 request_example: |-
   ```json
   {
@@ -97,7 +98,8 @@ constraints:
   - item: 読み込むプラグインの数
     constraint: 1 件（mindstella だけ）
   - item: Claude Code のバージョン
-    constraint: 2.1.287 以上
-    notes: 非機能要件の「Claude Code のバージョン」
+    constraint: |-
+      2.1.287 以上。
+      非機能要件の「Claude Code のバージョン」
 test_file: tests/integration/plugin/test_marketplace_registration.py
 visibility: internal

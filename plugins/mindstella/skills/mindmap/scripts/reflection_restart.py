@@ -30,7 +30,10 @@ if TYPE_CHECKING:
 # 更新と再起動に使用するプラグインの登録の範囲（ユニットは user の範囲のフォルダを起動する）
 PLUGIN_SCOPE = "user"
 
-# 1 回の実行で、全てのコマンドと確認の待ちに使用する合計の秒数（スクリプトを起動する側の上限の 300 秒から余裕を引いた値）
+# 1 回の実行で、全てのコマンドと確認の待ちに使用する合計の秒数（スクリプトを起動する側の上限の 300 秒から、余裕として 200 秒の 50% を引いた値）
+# 300 秒は AI Monitor のフェーズが定める値で、このリポジトリでは延長できない
+# 実測は、マーケットプレイスの更新 7.2 秒・プラグインの更新 0.56 秒・一覧 0.80 秒・取得 1.94 秒（2026-12-24）、再起動 5.36 秒と起動 3.02 秒の最大で、合計は 200 秒に収まる
+# 再起動の途中で打ち切った場合も、停止と起動は systemd が続ける
 TOTAL_TIMEOUT_SEC = 200.0
 
 # 応答を待つ間に状態を取得する間隔の秒数
@@ -374,6 +377,7 @@ def _bind_restart_environ(unit: ensure_server.UnitSettings) -> dict[str, str]:
 
 def _previous_root(status: dict[str, object] | None, record: _Record | None) -> Path:
     """切り戻しで起動する、前のプラグインのフォルダを返却する。"""
+    # 前のバージョンのフォルダは、`claude plugin update` の後もキャッシュに残るため、切り戻しで起動できる（2026-12-24 に端末のキャッシュで確認）
     if status is not None:
         previous = Path(str(status.get("plugin_root")))
     elif record is not None:

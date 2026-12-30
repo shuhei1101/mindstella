@@ -1,0 +1,1035 @@
+$ (rc=0; pytest tests/integration/preview/test_spa_cursor.py tests/integration/preview/test_spa_open.py tests/integration/storybook_react/test_cursor_stories.py -m "not serial_integration" -n 4 --dist loadfile; ...; pytest tests/integration/preview/test_spa_cursor.py tests/integration/preview/test_spa_open.py tests/integration/storybook_react/test_cursor_stories.py -m serial_integration; ...)
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lintenv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-docs-remove-module-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [292 items]
+
+scheduling tests via LoadFileScheduling
+
+tests/integration/preview/test_spa_open.py::test_normal[chromium] 
+tests/integration/preview/test_spa_cursor.py::test_pressable[chromium-record-links] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-app-previewshell-pendingeditspanel--many] 
+[gw2] [  0%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-app-previewshell-pendingeditspanel--many] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-select] 
+[gw3] [  0%] PASSED tests/integration/preview/test_spa_open.py::test_normal[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] 
+[gw0] [  1%] PASSED tests/integration/preview/test_spa_cursor.py::test_pressable[chromium-record-links] 
+tests/integration/preview/test_spa_cursor.py::test_pressable_when_related[chromium] 
+[gw3] [  1%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] 
+[gw0] [  1%] PASSED tests/integration/preview/test_spa_cursor.py::test_pressable_when_related[chromium] 
+tests/integration/preview/test_spa_cursor.py::test_pressable_when_search[chromium] 
+[gw2] [  2%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-select] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable_when_sortable[chromium] 
+[gw0] [  2%] PASSED tests/integration/preview/test_spa_cursor.py::test_pressable_when_search[chromium] 
+tests/integration/preview/test_spa_cursor.py::test_adopt_radio[chromium] 
+[gw2] [  2%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable_when_sortable[chromium] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-app-previewshell-threadpanel--open] 
+[gw3] [  3%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] 
+[gw0] [  3%] PASSED tests/integration/preview/test_spa_cursor.py::test_adopt_radio[chromium] 
+tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-existing-review] 
+[gw3] [  3%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] 
+[gw0] [  4%] PASSED tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-existing-review] 
+tests/integration/preview/test_spa_cursor.py::test_blocked_reference[chromium] 
+[gw2] [  4%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-app-previewshell-threadpanel--open] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-chips] 
+[gw3] [  4%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_invalid_records_overflow[chromium] 
+[gw0] [  5%] PASSED tests/integration/preview/test_spa_cursor.py::test_blocked_reference[chromium] 
+tests/integration/preview/test_spa_cursor.py::test_preset_saving[chromium] 
+[gw2] [  5%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-chips] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-comments-threadpost--ai-post] 
+[gw3] [  5%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_invalid_records_overflow[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] 
+[gw2] [  6%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-comments-threadpost--ai-post] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-export-menu] 
+[gw0] [  6%] PASSED tests/integration/preview/test_spa_cursor.py::test_preset_saving[chromium] 
+tests/integration/preview/test_spa_cursor.py::test_pressable[chromium-added-card] 
+[gw3] [  6%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] 
+[gw2] [  7%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-export-menu] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-comments-threadpost--change-set-link] 
+[gw0] [  7%] PASSED tests/integration/preview/test_spa_cursor.py::test_pressable[chromium-added-card] 
+tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-existing-thread] 
+[gw2] [  7%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-comments-threadpost--change-set-link] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-favorite] 
+[gw0] [  8%] PASSED tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-existing-thread] 
+tests/integration/preview/test_spa_cursor.py::test_pressable[chromium-overview] 
+[gw2] [  8%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-favorite] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-comments-threadrow--list] 
+[gw3] [  8%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_tab_picked_with_doc_open[chromium] 
+[gw0] [  9%] PASSED tests/integration/preview/test_spa_cursor.py::test_pressable[chromium-overview] 
+tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-missing-review] 
+[gw0] [  9%] PASSED tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-missing-review] 
+tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-missing-thread] 
+[gw2] [  9%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-comments-threadrow--list] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-filter-choice] 
+[gw0] [ 10%] PASSED tests/integration/preview/test_spa_cursor.py::test_comment_target[chromium-missing-thread] 
+[gw2] [ 10%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-filter-choice] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-detail-detailpanelscreen--decided] 
+[gw3] [ 10%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_tab_picked_with_doc_open[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] 
+[gw3] [ 11%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] 
+[gw2] [ 11%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-detail-detailpanelscreen--decided] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-preset-save] 
+[gw3] [ 11%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] 
+[gw3] [ 12%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] 
+[gw2] [ 12%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-preset-save] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-docs-docsscreen--board] 
+[gw2] [ 13%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-docs-docsscreen--board] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-table-columns] 
+[gw2] [ 13%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-table-columns] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-docs-docsscreen--many] 
+[gw3] [ 13%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] 
+[gw2] [ 14%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-docs-docsscreen--many] 
+tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-refresh] 
+[gw2] [ 14%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_unpressable[chromium-refresh] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-settings-workspacesettingsscreen--switch-opened] 
+[gw3] [ 14%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] 
+[gw2] [ 15%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-features-settings-workspacesettingsscreen--switch-opened] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-chipsinput--main-toggle] 
+[gw2] [ 15%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-chipsinput--main-toggle] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-diffminimap--kinds] 
+[gw2] [ 15%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-diffminimap--kinds] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-docexportmenu--choose] 
+[gw2] [ 16%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-docexportmenu--choose] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-favoritetoggle--on] 
+[gw3] [ 16%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] 
+[gw2] [ 16%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-favoritetoggle--on] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-filterchips--tag-expr] 
+[gw3] [ 17%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] 
+[gw2] [ 17%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-filterchips--tag-expr] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-filterdrawer--presets] 
+[gw2] [ 17%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-filterdrawer--presets] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-filterdrawer--tag-detail] 
+[gw3] [ 18%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] 
+[gw2] [ 18%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-filterdrawer--tag-detail] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-historydialog--many] 
+[gw2] [ 18%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-historydialog--many] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-htmlbodydiff--rendered] 
+[gw3] [ 19%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] 
+[gw2] [ 19%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-htmlbodydiff--rendered] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--external-link] 
+[gw2] [ 19%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--external-link] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--file-tree] 
+[gw3] [ 20%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_same_kind[chromium] 
+[gw2] [ 20%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--file-tree] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--media-blocked] 
+[gw2] [ 20%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--media-blocked] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--sections] 
+[gw3] [ 21%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_same_kind[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_other_kind_with_item[chromium] 
+[gw2] [ 21%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-markdownbody--sections] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-recordtext--heading-links] 
+[gw3] [ 21%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_other_kind_with_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_tile_item_with_item[chromium] 
+[gw2] [ 22%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-recordtext--heading-links] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-segmentedbuttons--filled] 
+[gw2] [ 22%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-segmentedbuttons--filled] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-selectioncomment--above] 
+[gw3] [ 22%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_tile_item_with_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_voice_item_in_trail[chromium] 
+[gw2] [ 23%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-selectioncomment--above] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-table--columns-popover] 
+[gw2] [ 23%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-table--columns-popover] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-table--selectable-tags] 
+[gw2] [ 23%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-table--selectable-tags] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-termtip--few] 
+[gw2] [ 24%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-termtip--few] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-topbar--diff-on] 
+[gw3] [ 24%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_voice_item_in_trail[chromium] 
+[gw2] [ 25%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-topbar--diff-on] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-topbar--refresh] 
+[gw2] [ 25%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-topbar--refresh] 
+tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-topbar--voice-recording] 
+[gw2] [ 25%] PASSED tests/integration/storybook_react/test_cursor_stories.py::test_pressable[chromium-shared-topbar--voice-recording] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] 
+[gw3] [ 26%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] 
+[gw3] [ 26%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] 
+[gw3] [ 26%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] 
+[gw3] [ 27%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] 
+[gw3] [ 27%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_library_unresponsive[chromium] 
+[gw3] [ 27%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_library_unresponsive[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_library_late_after_timeout[chromium] 
+[gw3] [ 28%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_library_late_after_timeout[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] 
+[gw3] [ 28%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] 
+[gw3] [ 28%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] 
+[gw3] [ 29%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_kept_and_released[chromium] 
+[gw3] [ 29%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_thread_kept_and_released[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] 
+[gw3] [ 29%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] 
+[gw3] [ 30%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_tab_order_changed[chromium] 
+[gw3] [ 30%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_tab_order_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] 
+[gw3] [ 30%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] 
+[gw3] [ 31%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] 
+[gw3] [ 31%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] 
+[gw3] [ 31%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] 
+[gw3] [ 32%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] 
+[gw3] [ 32%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] 
+[gw3] [ 32%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] 
+[gw3] [ 33%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] 
+[gw3] [ 33%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] 
+[gw3] [ 33%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] 
+[gw3] [ 34%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] 
+[gw3] [ 34%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] 
+[gw3] [ 34%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] 
+[gw3] [ 35%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] 
+tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] 
+[gw3] [ 35%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] 
+[gw3] [ 35%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] 
+[gw3] [ 36%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] 
+[gw3] [ 36%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] 
+[gw3] [ 36%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] 
+[gw3] [ 37%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] 
+[gw3] [ 37%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_sibling_keys_after_locate[chromium] 
+[gw3] [ 38%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_sibling_keys_after_locate[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] 
+[gw3] [ 38%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] 
+[gw3] [ 38%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] 
+[gw3] [ 39%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] 
+[gw3] [ 39%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_heading_in_row_detail_selected[chromium] 
+[gw3] [ 39%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_heading_in_row_detail_selected[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unloaded_media_approached_while_recording[chromium] 
+[gw3] [ 40%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unloaded_media_approached_while_recording[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_autoplay_media_entered_while_recording[chromium] 
+[gw3] [ 40%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_autoplay_media_entered_while_recording[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] 
+[gw3] [ 40%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] 
+[gw3] [ 41%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] 
+[gw3] [ 41%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] 
+[gw3] [ 41%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] 
+[gw3] [ 42%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_commit_check[chromium] 
+[gw3] [ 42%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_commit_check[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_max_height[chromium] 
+[gw3] [ 42%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_max_height[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_media_max_height[chromium] 
+[gw3] [ 43%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_media_max_height[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_svg_image[chromium] 
+[gw3] [ 43%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_svg_image[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_svg_image[chromium] 
+[gw3] [ 43%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_svg_image[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_section_closed_by_default[chromium] 
+[gw3] [ 44%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_section_closed_by_default[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_closed_section_in_diff[chromium] 
+[gw3] [ 44%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_closed_section_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_body_state_restored[chromium] 
+[gw3] [ 44%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_body_state_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_section_marker_changed[chromium] 
+[gw3] [ 45%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_section_marker_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_html_link_pressed_while_loading[chromium] 
+[gw3] [ 45%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_html_link_pressed_while_loading[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unchanged_body_in_diff[chromium] 
+[gw3] [ 45%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unchanged_body_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_fonts_loaded_after_pinned[chromium] 
+[gw3] [ 46%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_fonts_loaded_after_pinned[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_heading_in_diff[chromium] 
+[gw3] [ 46%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_heading_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_with_embedded_heading_in_diff[chromium] 
+[gw3] [ 46%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_with_embedded_heading_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_removed_heading_in_diff[chromium] 
+[gw3] [ 47%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_removed_heading_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-review] 
+[gw3] [ 47%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-review] 
+tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-review] 
+[gw3] [ 47%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-review] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-pending-button] 
+[gw3] [ 48%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-pending-button] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread-w1280-focus_pressed-escape_unchecked] 
+[gw3] [ 48%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread-w1280-focus_pressed-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-comments] 
+[gw3] [ 48%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-comments] 
+tests/integration/preview/test_spa_open.py::test_normal_when_back_to_opened_panel[chromium] 
+[gw3] [ 49%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_back_to_opened_panel[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_none-w1280] 
+[gw3] [ 49%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_none-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_opened_without_drawer_screen[chromium] 
+[gw3] [ 50%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_opened_without_drawer_screen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_raised_local_rule_in_trail[chromium-w1280] 
+[gw3] [ 50%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_raised_local_rule_in_trail[chromium-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-panel] 
+[gw3] [ 50%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-body] 
+[gw3] [ 51%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-body] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w1280] 
+[gw3] [ 51%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_replaced[chromium] 
+[gw3] [ 51%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_replaced[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_added[chromium] 
+[gw3] [ 52%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_file_added[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_notified_during_file_recheck[chromium] 
+[gw3] [ 52%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_notified_during_file_recheck[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-not_found] 
+[gw3] [ 52%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-not_found] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_opened_from_comment[chromium-workspace] 
+[gw3] [ 53%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_opened_from_comment[chromium-workspace] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_opened_from_list[chromium] 
+[gw3] [ 53%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_opened_from_list[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_not_listed[chromium-unknown] 
+[gw3] [ 53%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_not_listed[chromium-unknown] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_updated[chromium] 
+[gw3] [ 54%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_updated[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_edited[chromium] 
+[gw3] [ 54%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_edited[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_claude_md_list_fails[chromium] 
+[gw3] [ 54%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_claude_md_list_fails[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_claude_md_list_fails_with_recording[chromium] 
+[gw3] [ 55%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_claude_md_list_fails_with_recording[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-local-without-version] 
+[gw3] [ 55%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-local-without-version] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_turned[chromium] 
+[gw3] [ 55%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_turned[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-over-last] 
+[gw3] [ 56%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-over-last] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_reset[chromium-filter] 
+[gw3] [ 56%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_reset[chromium-filter] 
+tests/integration/preview/test_spa_open.py::test_normal_when_board_column_page[chromium] 
+[gw3] [ 56%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_board_column_page[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_restored[chromium] 
+[gw3] [ 57%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_located_on_another_page[chromium] 
+[gw3] [ 57%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_located_on_another_page[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_changed_page_marked[chromium] 
+[gw3] [ 57%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_changed_page_marked[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_page_turned[chromium] 
+[gw3] [ 58%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_thread_page_turned[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_favorites_changed_on_other_screen[chromium] 
+[gw3] [ 58%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_favorites_changed_on_other_screen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_disappears[chromium] 
+[gw3] [ 58%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_disappears[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-settings] 
+[gw3] [ 59%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_back_to_scrolled_screen[chromium] 
+[gw3] [ 59%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_back_to_scrolled_screen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-tasks-table] 
+[gw3] [ 59%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-tasks-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-panel] 
+[gw3] [ 60%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_post_link_to_other_thread[chromium] 
+[gw3] [ 60%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_post_link_to_other_thread[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] 
+[gw3] [ 60%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] 
+[gw3] [ 61%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-thread] 
+[gw3] [ 61%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-thread] 
+tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-thread] 
+[gw3] [ 61%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-thread] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-pending-escape] 
+[gw3] [ 62%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-pending-escape] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread-w390-focus_heading-escape_unchecked] 
+[gw3] [ 62%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread-w390-focus_heading-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-pinned] 
+[gw3] [ 63%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-pinned] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_none-w390] 
+[gw3] [ 63%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_none-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_raised_local_rule_in_trail[chromium-w390] 
+[gw3] [ 63%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_raised_local_rule_in_trail[chromium-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-full] 
+[gw3] [ 64%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-lead] 
+[gw3] [ 64%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-lead] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w390] 
+[gw3] [ 64%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-panel-w390] 
+tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-server_error] 
+[gw3] [ 65%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-server_error] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_opened_from_comment[chromium-ancestor] 
+[gw3] [ 65%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_opened_from_comment[chromium-ancestor] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_not_listed[chromium-number] 
+[gw3] [ 65%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_not_listed[chromium-number] 
+tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-workspace-without-version] 
+[gw3] [ 66%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-workspace-without-version] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-zero] 
+[gw3] [ 66%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-zero] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_reset[chromium-sort] 
+[gw3] [ 66%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_reset[chromium-sort] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-overview] 
+[gw3] [ 67%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-overview] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-decisions-table] 
+[gw3] [ 67%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-decisions-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-full] 
+[gw3] [ 67%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-item-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] 
+[gw3] [ 68%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-panel] 
+[gw3] [ 68%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-panel] 
+[gw3] [ 68%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-pending-scrim] 
+[gw3] [ 69%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-pending-scrim] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-review-w1280-focus_pressed-escape_unchecked] 
+[gw3] [ 69%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-review-w1280-focus_pressed-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-display] 
+[gw3] [ 69%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-display] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_detail-w1280] 
+[gw3] [ 70%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_detail-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-html] 
+[gw3] [ 70%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-html] 
+tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-post] 
+[gw3] [ 70%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_referenced_records_changed[chromium-post] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w1280] 
+[gw3] [ 71%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w1280] 
+tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-network_error] 
+[gw3] [ 71%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_file_recheck_failed[chromium-network_error] 
+tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_not_listed[chromium-path] 
+[gw3] [ 71%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_claude_md_not_listed[chromium-path] 
+tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-local-version-2] 
+[gw3] [ 72%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-local-version-2] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-not-number] 
+[gw3] [ 72%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-not-number] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_reset[chromium-favorites-only] 
+[gw3] [ 72%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_reset[chromium-favorites-only] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-research-settings] 
+[gw3] [ 73%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-overview-research-settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-table] 
+[gw3] [ 73%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-panel] 
+[gw3] [ 73%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] 
+[gw3] [ 74%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-full] 
+[gw3] [ 74%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-review_to_panel] 
+[gw3] [ 75%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_returned_from_another_edit[chromium-review_to_panel] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-comments-button] 
+[gw3] [ 75%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-comments-button] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-edited-w1280-focus_pressed-escape_unchecked] 
+[gw3] [ 75%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-edited-w1280-focus_pressed-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-pending] 
+[gw3] [ 76%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_and_drawer_switched[chromium-pending] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_detail-w390] 
+[gw3] [ 76%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_detail-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-lead] 
+[gw3] [ 76%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-lead] 
+tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w390] 
+[gw3] [ 77%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_open_body_rewritten[chromium-full-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-workspace-version-2] 
+[gw3] [ 77%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-workspace-version-2] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-column-in-table] 
+[gw3] [ 77%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-column-in-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-docs-external] 
+[gw3] [ 78%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-docs-external] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-cards] 
+[gw3] [ 78%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-docs-cards] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-full] 
+[gw3] [ 78%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_body_from_scrolled[chromium-rule-full] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] 
+[gw3] [ 79%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-rule] 
+[gw3] [ 79%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edit_recording_restored[chromium-rule] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-comments-escape] 
+[gw3] [ 79%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-comments-escape] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-edited-w390-focus_heading-escape_unchecked] 
+[gw3] [ 80%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-edited-w390-focus_heading-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_rule-w1280] 
+[gw3] [ 80%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_rule-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-post] 
+[gw3] [ 80%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unrelated_records_changed[chromium-post] 
+tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-ancestor-version-2] 
+[gw3] [ 81%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-ancestor-version-2] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-unknown-status] 
+[gw3] [ 81%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-unknown-status] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-claude_md] 
+[gw3] [ 81%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-settings-claude_md] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-table] 
+[gw3] [ 82%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-table] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] 
+[gw3] [ 82%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-comments-scrim] 
+[gw3] [ 82%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-comments-scrim] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-added-w1280-focus_pressed-escape_unchecked] 
+[gw3] [ 83%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-added-w1280-focus_pressed-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_rule-w390] 
+[gw3] [ 83%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_rule-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-not-listed-version-2] 
+[gw3] [ 83%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_old_rule_recording_kept[chromium-not-listed-version-2] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-page-in-board] 
+[gw3] [ 84%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-page-in-board] 
+tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-research-terms] 
+[gw3] [ 84%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_other_screen_from_scrolled[chromium-research-terms] 
+tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-cards] 
+[gw3] [ 84%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_view_switched_with_board[chromium-external-cards] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] 
+[gw3] [ 85%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-display-button] 
+[gw3] [ 85%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-display-button] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-added-w390-focus_heading-escape_unchecked] 
+[gw3] [ 85%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-added-w390-focus_heading-escape_unchecked] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_add-w1280] 
+[gw3] [ 86%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_add-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-overview] 
+[gw3] [ 86%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_page_out_of_range[chromium-overview] 
+tests/integration/preview/test_spa_open.py::test_normal_when_html_body_in_webkit 
+[gw3] [ 86%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_html_body_in_webkit 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-display-escape] 
+[gw3] [ 87%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-display-escape] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread_rule-w1280-focus_heading-escape_kept_then_left_back] 
+[gw3] [ 87%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread_rule-w1280-focus_heading-escape_kept_then_left_back] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_add-w390] 
+[gw3] [ 88%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-comments-behind_add-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-display-scrim] 
+[gw3] [ 88%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_opened_panel_closed[chromium-display-scrim] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread_rule-w390-focus_heading-escape_kept] 
+[gw3] [ 88%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-thread_rule-w390-focus_heading-escape_kept] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_none-w1280] 
+[gw3] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_none-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-review_rule-w1280-focus_heading-escape_kept_then_left_back] 
+[gw3] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_from_panel_closed[chromium-review_rule-w1280-focus_heading-escape_kept_then_left_back] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_none-w390] 
+[gw3] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_none-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_detail-w1280] 
+[gw3] [ 90%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_detail-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_detail-w390] 
+[gw3] [ 90%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_detail-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_rule-w1280] 
+[gw3] [ 90%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_rule-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_rule-w390] 
+[gw3] [ 91%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_rule-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_add-w1280] 
+[gw3] [ 91%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_add-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_add-w390] 
+[gw3] [ 91%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pinned-behind_add-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_none-w1280] 
+[gw3] [ 92%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_none-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_none-w390] 
+[gw3] [ 92%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_none-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_detail-w1280] 
+[gw3] [ 92%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_detail-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_detail-w390] 
+[gw3] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_detail-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_rule-w1280] 
+[gw3] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_rule-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_rule-w390] 
+[gw3] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_rule-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_add-w1280] 
+[gw3] [ 94%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_add-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_add-w390] 
+[gw3] [ 94%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-display-behind_add-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_none-w1280] 
+[gw3] [ 94%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_none-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_none-w390] 
+[gw3] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_none-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_detail-w1280] 
+[gw3] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_detail-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_detail-w390] 
+[gw3] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_detail-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_rule-w1280] 
+[gw3] [ 96%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_rule-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_rule-w390] 
+[gw3] [ 96%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_rule-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_add-w1280] 
+[gw3] [ 96%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_add-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_add-w390] 
+[gw3] [ 97%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-pending-behind_add-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_none-w1280] 
+[gw3] [ 97%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_none-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_none-w390] 
+[gw3] [ 97%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_none-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_detail-w1280] 
+[gw3] [ 98%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_detail-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_detail-w390] 
+[gw3] [ 98%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_detail-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_rule-w1280] 
+[gw3] [ 98%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_rule-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_rule-w390] 
+[gw3] [ 99%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_rule-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_add-w1280] 
+[gw3] [ 99%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_add-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_add-w390] 
+[gw3] [100%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_behind_panel_inert[chromium-drawer-behind_add-w390] 
+
+=============================== warnings summary ===============================
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca/popen-gw3'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-9fe9dded-0a89-460d-a8bd-6f2b88ace2ca'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f8381bd2-8858-475b-81bf-01d3be6a015a'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-52675269-f9f8-4a5c-bea0-94049d6cff05'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a2e00de6-750c-4d0c-b7d4-440f3a7c3810'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108/popen-gw7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-c90f47b8-130d-4223-bccb-6c2b595ec108'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-78d26058-47bb-41cc-b6dd-a01eba3404fd'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 292 passed, 42 warnings in 792.79s (0:13:12) =================
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lintenv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-docs-remove-module-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 296 items / 292 deselected / 4 selected
+
+tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium] PASSED [ 25%]
+tests/integration/preview/test_spa_open.py::test_normal_when_session_changed_while_disconnected[chromium] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids_resolved_while_disconnected[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids_closed_before_disconnected[chromium] PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-21bf76ab-dc9e-4e67-a871-6e0a4b4a10a4'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-f7bd4e29-ace2-479d-913b-16b4c2bea73c'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-8d9a0dea-7fb2-41eb-910a-46d11a07002e'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537/popen-gw1'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-175644fd-950e-439a-953a-1da665bf7537'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745/popen-gw3'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-d933fb46-7267-408f-88ac-0b975d49e745'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:102: PytestWarning: (rm_rf) unknown function <built-in function scandir> when removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret:
+  <class 'PermissionError'>: [Errno 13] Permission denied: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up/ws/secret'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up/ws
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up/ws'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7/up'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7/test_scan_claude_md_when_impor7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c/popen-gw7'
+    warnings.warn(
+
+../../../../../../../tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95
+  /tmp/lintenv/lib/python3.14/site-packages/_pytest/pathlib.py:95: PytestWarning: (rm_rf) error removing /tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c
+  <class 'OSError'>: [Errno 39] Directory not empty: '/tmp/pytest-of-shuhei2441/garbage-a86ab8b1-5d43-4d45-931f-f9a316eece6c'
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============== 4 passed, 292 deselected, 42 warnings in 37.37s ================
+rc 0

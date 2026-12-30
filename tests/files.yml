@@ -1620,9 +1620,6 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:移行
-  related:
-  - to: MOD-877-1
-    type: see_also
 - path: unit/scripts/test_migration_ops.py
   name: 操作ごとの当て方と、手順の 1 行の説明の単体テスト
   description: migration_ops.py（操作ごとの当て方と、手順の 1 行の説明）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1775,7 +1772,7 @@ files:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: MOD-978-1
+  - to: plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
     type: tests
 - path: unit/scripts/test_store.py
   name: 読み込み・検証・採番・書き込みの単体テスト
@@ -1853,13 +1850,6 @@ files:
   - tool:pytest
   - topic:フック
   - topic:単体テスト
-- path: unit/test_module_names.py
-  name: モジュール構成とコードの名前の突き合わせの単体テスト
-  description: モジュール構成の要素の名前と container を、サーバーと画面のコードで定義した公開する名前と突き合わせ、許可リストに無いずれと、ずれが無くなった許可リストの行で fail する単体テスト。突き合わせの範囲や規則を確認・修正するときに参照する。
-  tags:
-  - tool:pytest
-  - topic:単体テスト
-  - topic:点検
 - path: unit/test_port_helpers.py
   name: テスト用のポートの確保と照合の単体テスト
   description: port_helpers.py（テスト用のサーバーのポートの確保と、待ち受けているプロセスの照合）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1878,18 +1868,6 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/record_types.py
     type: tests
-- path: unit/module_names_ts.mjs
-  name: TS の export した名前の取得
-  description: TypeScript のコンパイラ API で、TS のファイルごとにトップレベルで定義した名前と export した名前を JSON で出力する Node のスクリプト。名前の突き合わせの単体テストが呼ぶ。TS の名前の取り方を確認・修正するときに参照する。
-  tags:
-  - topic:単体テスト
-  - topic:点検
-- path: unit/module_names_allowlist.yaml
-  name: 名前の突き合わせの許可リスト
-  description: モジュール構成とコードの名前の突き合わせで許可する既存のずれの一覧。ずれを修正したときと、ずれが残る理由を確認するときに参照する。
-  tags:
-  - topic:単体テスト
-  - topic:点検
 - path: workspace_fixtures.py
   name: ワークスペースと MCP サーバーの起動の fixture
   description: 単体・結合のテストが共有する、ワークスペースと MCP サーバーの起動の fixture。テストの準備や共有の操作を追加・変更するときに読む。
@@ -2207,7 +2185,7 @@ files:
   - topic:お気に入り
   - topic:単体テスト
   related:
-  - to: MOD-727-1
+  - to: plugins/mindstella/skills/mindmap/scripts/favorites.py
     type: tests
 - path: unit/scripts/test_external_docs.py
   name: 外部の資料の単体テスト
@@ -2218,7 +2196,7 @@ files:
   - topic:資料
   - topic:単体テスト
   related:
-  - to: MOD-813-1
+  - to: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     type: tests
 - path: unit/scripts/test_presets.py
   name: 絞り込みのプリセットの単体テスト
@@ -2229,7 +2207,7 @@ files:
   - topic:単体テスト
   - topic:絞り込み
   related:
-  - to: MOD-649-3
+  - to: plugins/mindstella/skills/mindmap/scripts/presets.py
     type: tests
 - path: integration/server/preset_helpers.py
   name: プリセットのツールの結合テストの補助
@@ -2457,7 +2435,7 @@ files:
   - topic:入力
 - path: integration/preview/preview_width_helpers.py
   name: 横幅の画面の結合テストの補助
-  description: 横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
+  description: 横幅の確かめ（デザイン方針の「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest
@@ -2972,19 +2950,20 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-531-5
-    type: see_also
+- path: unit/scripts/test_config_defaults.py
+  name: 設定の既定値の単体テスト
+  description: 既定値のファイルの読み込みと検証、配布するファイルと設定の設計書のキー・スクリプトの定数との一致を確認する。設定の既定値を追加・変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:設定
 - path: unit/scripts/test_wait_limits.py
   name: 待ちの上限の単体テスト
-  description: wait_limits.py（待ちの上限の既定値・検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  description: wait_limits.py（待ちの上限の検証・入れ子の計算・時間切れの文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
   - topic:タイムアウト
-  related:
-  - to: MOD-1108-1
-    type: see_also
 - path: unit/scripts/wait_helpers.py
   name: 待ちの上限を差し替えるテストの補助
   description: 待ちの上限の設定値と環境変数の既定値をテストの間のみ差し替える関数を、サーバーの単体テストに提供する。待ちの上限を短くするテストを追加・変更する際に参照する。
@@ -2999,27 +2978,18 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-616-1
-    type: see_also
 - path: unit/scripts/test_markdown_bodies_to_mark_md.py
   name: migrations/v0.14.0/scripts/mの単体テスト
   description: migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py（本文の Markdown を .mark.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-527-1
-    type: see_also
 - path: unit/scripts/test_mdmark_documents.py
   name: 資料の Markdown を mdmark の今の書き方へ移す手順の単体テスト
   description: migrations/v0.13.0/scripts/mdmark_documents.py（資料を mdmark の今の書き方へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-550-1
-    type: see_also
 - path: unit/scripts/test_mdmark_cli.py
   name: mdmark の CLI の取得と実行の単体テスト
   description: mdmark_cli.py（Node.js の確認・mdmark の CLI の取得と削除・check の実行）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
@@ -3037,63 +3007,42 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-591-1
-    type: see_also
 - path: unit/scripts/test_move_bodies_to_root.py
   name: migrations/v0.14.0/scripts/mの単体テスト
   description: migrations/v0.14.0/scripts/move_bodies_to_root.py（本文と埋め込むファイルを直下へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-626-1
-    type: see_also
 - path: unit/scripts/test_notify.py
   name: Discord への通知の単体テスト
   description: notify.py（作業の完了の通知と停止の通知）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-568-1
-    type: see_also
 - path: unit/scripts/test_project_index.py
   name: project-index の API の呼び出しの単体テスト
   description: project_index.py（project-index の端末の設定の API と読み取り API の呼び出し）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-531-2
-    type: see_also
 - path: unit/scripts/test_read_point.py
   name: read_point.pyの単体テスト
   description: read_point.py（前回参照した時点と移し替えの報告の読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-565-1
-    type: see_also
 - path: unit/scripts/test_remove_confirmed.py
   name: 確認済みの記録を削除する手順の単体テスト
   description: migrations/v0.14.0/scripts/remove_confirmed.py（確認済みを削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-682-1
-    type: see_also
 - path: unit/scripts/test_rename_type_keys.py
   name: タスク・資料の種類のキーを改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_type_keys.py（タスク・資料の種類のキーを改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-853-3
-    type: see_also
 - path: unit/scripts/test_removed_kinds_to_plural.py
   name: 削除した項目の種類を複数形にする手順の単体テスト
   description: migrations/v0.14.0/scripts/removed_kinds_to_plural.py（削除した項目の種類を複数形にする変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3101,54 +3050,36 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:項目
-  related:
-  - to: MOD-853-4
-    type: see_also
 - path: unit/scripts/test_reset_unsupported_mdmark_version.py
   name: 受け付けない mdmark のタグを latest へ戻す手順の単体テスト
   description: migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py（受け付けない mdmark のタグを latest へ戻す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-916-1
-    type: see_also
 - path: unit/scripts/test_raise_mdmark_version_with_fill.py
   name: fill を持たない mdmark のタグを v0.17.0 へ書き換える手順の単体テスト
   description: migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py（fill を持たない mdmark のタグを書き換える変換）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-1017-2
-    type: see_also
 - path: unit/scripts/test_rename_source_config.py
   name: 配信の設定を改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-752-1
-    type: see_also
 - path: unit/scripts/test_choice_notes_to_threads.py
   name: 案の選択の一言をスレッドへ移す手順の単体テスト
   description: migrations/v0.14.0/scripts/choice_notes_to_threads.py（案の選択の一言をスレッドへ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-757-1
-    type: see_also
 - path: unit/scripts/test_resume_fallback.py
   name: 再開の状況を取得できない場合の注入文の単体テスト
   description: resume_fallback.py（再開の状況を取得できない場合の注入文を作る子プロセス）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-1043-1
-    type: see_also
 - path: unit/scripts/test_prompt_files.py
   name: セッションプロンプトとターンプロンプトの読み込みの単体テスト
   description: prompt_files.py（セッションプロンプトとターンプロンプトの読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3158,8 +3089,6 @@ files:
   - topic:プロンプト
   - topic:セッション
   related:
-  - to: MOD-752-2
-    type: see_also
   - to: plugins/mindstella/skills/mindmap/scripts/prompt_files.py
     type: tests
 - path: unit/scripts/test_move_workspace_rule_to_local.py
@@ -3172,8 +3101,6 @@ files:
   - topic:決まり
   - topic:ローカルルール
   related:
-  - to: MOD-1076-3
-    type: see_also
   - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_workspace_rule_to_local.py
     type: tests
 - path: unit/scripts/test_report_old_rules.py
@@ -3185,8 +3112,6 @@ files:
   - topic:移行
   - topic:決まり
   related:
-  - to: MOD-1076-4
-    type: see_also
   - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/report_old_rules.py
     type: tests
 - path: unit/scripts/test_remove_discussion_keys.py
@@ -3195,36 +3120,24 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-565-3
-    type: see_also
 - path: unit/scripts/test_remove_preview_port.py
   name: プレビューの配信の設定を削除する手順の単体テスト
   description: migrations/v0.14.0/scripts/remove_preview_port.py（プレビューの配信の設定を削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-642-2
-    type: see_also
 - path: unit/scripts/test_resume.py
   name: resume.pyの単体テスト
   description: resume.py（MindStella のセッションの再開の状況と注入文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-565-2
-    type: see_also
 - path: unit/scripts/test_session_hook.py
   name: MindStella のセッションのフックの単体テスト
   description: session_hook.py（MindStella のセッションのフック）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-531-6
-    type: see_also
 - path: unit/scripts/test_server_log.py
   name: 常駐サーバーのログの設定の単体テスト
   description: server_log.py（常駐サーバーのログの設定）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3240,90 +3153,60 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-531-4
-    type: see_also
 - path: unit/scripts/test_startup.py
   name: 常駐サーバーの起動時の処理の単体テスト
   description: startup.py（常駐サーバーの起動時の照合）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-605-1
-    type: see_also
 - path: unit/scripts/test_state.py
   name: 常駐サーバーの状態のフォルダの単体テスト
   description: state.py（常駐サーバーの状態のフォルダの読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-531-1
-    type: see_also
 - path: unit/scripts/test_temp_server.py
   name: 一時の常駐サーバーの単体テスト
   description: temp_server.py（反映作業から起動する一時の常駐サーバー）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-876-1
-    type: see_also
 - path: unit/scripts/test_reflection_restart.py
   name: 反映作業の常駐サーバーの再起動の共通処理の単体テスト
   description: reflection_restart.py（プラグインの更新から常駐サーバーの再起動までの共通処理）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-1017-1
-    type: see_also
 - path: unit/scripts/test_transcriber.py
   name: 文字起こしのインターフェースの単体テスト
   description: transcriber.py（文字起こしのインターフェース・失敗の種類・使えるかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-489-158
-    type: see_also
 - path: unit/scripts/test_transcriber_registry.py
   name: 文字起こしの実装の選択の単体テスト
   description: transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き当て）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-489-159
-    type: see_also
 - path: unit/scripts/test_usage_watch.py
   name: 利用枠の見回りの単体テスト
   description: usage_watch.py（利用枠の見回り）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-616-2
-    type: see_also
 - path: unit/scripts/test_voice_paste.py
   name: voice-paste の文字起こしの単体テスト
   description: voice_paste.py（文字起こしのインターフェースの voice-paste の実装）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-489-146
-    type: see_also
 - path: unit/scripts/test_workspaces.py
   name: ワークスペースの管理の単体テスト
   description: workspaces.py（ワークスペースの作成とクローズ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:単体テスト
-  related:
-  - to: MOD-531-3
-    type: see_also
 - path: unit/scripts/test_build_gate.py
   name: 組み立てと変更の検知の排他の単体テスト
   description: build_gate.py（組み立てと変更の検知の排他）の動作を検証し、テストの期待値や準備を確認・修正する際に参照する。
@@ -3471,9 +3354,6 @@ files:
   - topic:カーソル
   - topic:プレビュー
   - topic:結合テスト
-  related:
-  - to: MOD-489-170
-    type: see_also
 - path: integration/storybook_react/test_cursor_stories.py
   name: 部品のストーリーのカーソルの結合テスト
   description: 部品のストーリーにある押せる要素の計算後の cursor を、押せる間と押せない間で確認する結合テスト。カーソルの指定を変更する際に参照する。
@@ -3484,9 +3364,6 @@ files:
   - topic:カーソル
   - topic:ストーリー
   - topic:結合テスト
-  related:
-  - to: MOD-489-170
-    type: see_also
 - path: integration/storybook_react/test_story_plays.py
   name: 操作を持つ全てのストーリーの結合テスト
   description: 操作（play）を持つ全てのストーリーを広い幅と狭い幅で開き、操作が最後まで成功することを確認する結合テスト。ストーリーの操作を追加・変更する際に参照する。

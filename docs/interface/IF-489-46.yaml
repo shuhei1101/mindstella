@@ -2,15 +2,20 @@ id: IF-489-46
 title: "未読へ戻す"
 entry:
   kind: trigger
-  value: Claude Code の `SessionStart` のフック（新しい会話・再開・`/clear`・圧縮のたび）が、プラグインの `hooks/hooks.json` から `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/reset_unread.py` を呼ぶ
+  value: |-
+    Claude Code の `SessionStart` のフック。新しい会話・再開・`/clear`・圧縮のたびに動く。
+    プラグインの `hooks/hooks.json` から、次のコマンドを呼ぶ。
+    `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/reset_unread.py`
 flows:
   - name: 正常系
     summary: 作業フォルダとその直下のワークスペースの全ての書き込みを未読に戻し、取り込み済みは残す
     setup:
       - name: Mock
-        description: Claude Code の代わりに、フックの入力の JSON（`cwd` はテストの一時フォルダ、`source` は `clear`）を標準入力に渡してスクリプトを起動する
+        description: Claude Code の代わりに、フックの入力の JSONを標準入力に渡してスクリプトを起動する
+        notes: '`cwd` はテストの一時フォルダ、`source` は `clear`'
       - name: make_workspace
-        description: 一時フォルダの直下のワークスペース `talk/` に、既読の書き込みを持つスレッド TH-1（利用者の書き込みは取り込み済み）とクローズの TH-2 を持たせる
+        description: 一時フォルダの直下のワークスペース `talk/` に、既読の書き込みを持つスレッド TH-1（利用者の書き込みは取り込み済み）
+        notes: クローズの TH-2 を持たせる
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -114,6 +119,29 @@ flows:
       - 終了コードが 1 で、標準エラーに `unread.lock.timeout_sec` と範囲の行がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_setting_out_of_range
+  - name: 異常系（既定値のファイルを読み込めない・InvalidDefaultsError）
+    summary: 既定値のファイルに誤りがある場合は、未読へ戻さずに理由を示す
+    setup:
+      - name: Mock
+        description: 正常系と同じ入力の JSON を渡し、プラグインのフォルダのコピーの `reset_unread.py` を起動する
+      - name: 既定値のファイル
+        description: コピーの `config/defaults.yaml` を、YAML として読み込めない中身にする
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code（代わり）
+        participant IF as reset_unread.py
+
+        CC->>IF: SessionStart の入力（cwd）
+        IF->>IF: 既定値のファイルを読み込めない
+        IF-->>CC: 終了コード 1、標準エラーに理由
+      ```
+    expected:
+      - 終了コードが 1 で、標準エラーに `defaults.yaml` の行がある
+      - '`threads.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_defaults_invalid
 lead: Claude Code が会話を始めるたびに、作業フォルダのワークスペースのスレッドの書き込みを全て AI の未読に戻す。取り込み済みは戻さない。
 idempotent: true
 side_effects: 見つけたワークスペースごとに `threads.yaml` の書き込みの `read` を `false` にする（既に全て未読なら書かない）。一時ファイルから `os.replace` で置き換える
@@ -131,17 +159,27 @@ request:
     description: 会話を始めた契機。読まない
 exceptions:
   - name: なし（正常終了）
-    condition: 戻したか、戻すワークスペースが無かった（読めない・書けないワークスペースは飛ばして標準エラーに理由を書く）
-    notes: 終了コード 0。標準出力には何も書かない（会話の文脈に入れない）
+    condition: |-
+      戻したか、戻すワークスペースが無かった（読めない・書けないワークスペースは飛ばして標準エラーに理由を書く）。
+      終了コード 0。標準出力には何も書かない（会話の文脈に入れない）
   - name: InvalidSettingsError
-    condition: ホームの設定が YAML として読み込めない、または `unread.lock.timeout_sec` が範囲外か数値でない
-    notes: 終了コード 1。標準エラーに理由を書き、未読へ戻さない。会話は始まる
+    condition: |-
+      ホームの設定が YAML として読み込めない、または `unread.lock.timeout_sec` が範囲外か数値でない。
+      終了コード 1。標準エラーに理由を書き、未読へ戻さない。会話は始まる
+  - name: InvalidDefaultsError
+    condition: |-
+      既定値のファイル（`config/defaults.yaml`）が、YAML として読み込めない、参照するキーが無い、または値の型が違う。
+      終了コード 1。標準エラーにファイルのパスと理由を書き、未読へ戻さない。会話は始まる
 constraints:
   - item: 契機
-    constraint: プラグインの `hooks/hooks.json` の `SessionStart`（`matcher` なし。`startup`・`resume`・`clear`・`compact` の全て）。要件の `未確定`（未読に戻す契機）の推奨案 A
-    notes: 会話の文脈を失う契機と一致するのは、会話の始まりに流れるフックだけ
+    constraint: |-
+      プラグインの `hooks/hooks.json` の `SessionStart`（`matcher` なし。`startup`・`resume`・`clear`・`compact` の全て）。
+      要件の `未確定`（未読に戻す契機）の推奨案 A。
+      会話の文脈を失う契機と一致するのは、会話の始まりに流れるフックだけ
   - item: 起動するコマンド
-    constraint: '`"${MINDSTELLA_VENV:-$HOME/.mindmap/venv}/bin/python" "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/reset_unread.py"`。仮想環境は『依存の確認』と同じもの（PyYAML を使う）。仮想環境が無くて起動できないときは Claude Code がフックの失敗を表示するだけで、会話は始まる'
+    constraint: |-
+      `"${MINDSTELLA_VENV:-$HOME/.mindmap/venv}/bin/python" "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/reset_unread.py"`。
+      仮想環境は『依存の確認』と同じもの（PyYAML を使う）。仮想環境が無くて起動できないときは Claude Code がフックの失敗を表示するだけで、会話は始まる
   - item: 探す範囲
     constraint: '`cwd` と、その直下のフォルダのうち `.mindstella/config.yaml` を持つもの。それより深くは探さない（起動スクリプトはワークスペースかその親で Claude Code を立てる）'
   - item: 戻すもの
@@ -149,12 +187,21 @@ constraints:
   - item: 同時の書き込み
     constraint: ワークスペースのロックファイル `.mindstella.lock` に `fcntl.flock` の排他ロックを取ってから読み・書く（『MCP サーバーの起動』の同時の呼び出し）
   - item: 上限
-    constraint: ロックを待つのは、ワークスペースごとにホームの設定の `unread.lock.timeout_sec` まで。起動してからの時間が 400 秒を超えないよう、残り時間が短い場合は残り時間まで待つ。残り時間が無くなったら、残りのワークスペースも飛ばす。超えたらそのワークスペースを飛ばして、上限の秒数と設定のキーを含む理由を標準エラーに書く（全体の上限で飛ばした場合は、全体の上限の秒数を含める）
-    notes: ロックを持つ書き換えは、多くて YAML の読み書き 3 回分（『コメントをまとめて送信する』の検証・`threads.yaml`・`comments.yaml`）。`threads.yaml` を ER 図の規模の上限（1000 件・各 5 件の書き込み・約 3.9MB）で読んで書く実測の最大が 0.42 秒（PyYAML の libyaml、WSL、2026-10-13）。既定の 10 秒は、下限値で、その 3 回分 1.27 秒の 8 倍になる。全体の 400 秒は、Claude Code のフックの上限 600 秒から余裕（内側の 50%）を引いた値。会話の始まりを待たせるのは、ほかの処理がロックを持つ間のみで、平常の所要時間は変わらない。待たずに飛ばすと、会話の文脈に無い書き込みが既読のまま残るため、待つ方を優先する
+    constraint: |-
+      ロックを待つのは、ワークスペースごとにホームの設定の `unread.lock.timeout_sec` まで。起動してからの時間が 400 秒を超えないよう、残り時間が短い場合は残り時間まで待つ。
+      残り時間が無くなったら、残りのワークスペースも飛ばす。超えたらそのワークスペースを飛ばして、上限の秒数と設定のキーを含む理由を標準エラーに書く（全体の上限で飛ばした場合は、全体の上限の秒数を含める）。
+      ロックを持つ書き換えは、多くて YAML の読み書き 3 回分（『コメントをまとめて送信する』の検証・`threads.yaml`・`comments.yaml`）。
+      `threads.yaml` を データ『スレッド』の規模の上限（1000 件・各 5 件の書き込み・約 3.9MB）で読んで書く実測の最大が 0.42 秒（PyYAML の libyaml、WSL、2026-10-13）。
+      既定の 10 秒は、下限値で、その 3 回分 1.27 秒の 8 倍になる。全体の 400 秒は、Claude Code のフックの上限 600 秒から余裕（内側の 50%）を引いた値。
+      会話の始まりを待たせるのは、ほかの処理がロックを持つ間のみで、平常の所要時間は変わらない。待たずに飛ばすと、会話の文脈に無い書き込みが既読のまま残るため、待つ方を優先する
   - item: 標準出力
     constraint: 何も書かない。`SessionStart` のフックの標準出力は会話の文脈に入る（外部ライブラリ『claude-code』の動作確認）。理由は標準エラーだけに書く
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - LIB-489-4#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: LIB-489-4
+    type: references
+    when: claude-code の使用方法と制約を確認する場合
 test_file: tests/integration/server/test_reset_unread.py
 visibility: internal

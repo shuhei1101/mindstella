@@ -30,6 +30,7 @@ from starlette.responses import JSONResponse
 
 import api
 import commands
+import config_defaults
 import dialog_rescue
 import external_docs
 import favorites
@@ -58,7 +59,7 @@ from errors import (
 from home_settings import HomeSettings, InvalidSettingsError, home_settings_path, load_home_settings
 from kinds import KINDS
 from migration_gate import MigrationGate
-from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
+from ports import MINDSTELLA_DEFAULT_PORT
 from serve import (
     LISTEN_HOST,
     PREVIEW_PREFIX,
@@ -303,6 +304,14 @@ def main(
         logger.error("mindstella.startup.parent_pid_invalid value=%s", error.value)  # noqa: TRY400
         return 1
 
+    # 固定の既定値を読み込む（読み込めない・キーが無いか型が違えば待ち受けずに止まる）
+    try:
+        defaults = config_defaults.defaults()
+    except config_defaults.InvalidDefaultsError as error:
+        listening.close()
+        logger.error("常駐サーバーを待ち受けられません: %s", error)  # noqa: TRY400
+        return 1
+
     # 文字起こしの実装を環境変数で選ぶ（誤っていれば待ち受けずに止まる）
     try:
         transcriber = load_transcriber(source)
@@ -349,7 +358,7 @@ def main(
         input_targets=input_targets,
         state_root=state_root,
         public_url=home.public_url,
-        project_index_port=int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT),
+        project_index_port=int(source.get(_PI_PORT_ENV) or defaults.project_index_port),
         # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
@@ -362,7 +371,7 @@ def main(
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
     plugin_root = PLUGIN_VERSION_FILE.parent
     version = str(read_plugin_version())
-    pi_port = int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT)
+    pi_port = int(source.get(_PI_PORT_ENV) or defaults.project_index_port)
     # 型を宣言する（上の lambda が参照するため、型の推論が循環しないようにする）
     context: ServerContext = ServerContext(
         port=port,
@@ -536,7 +545,7 @@ def build_status(
         "plugin_root": str(plugin_root),
         "previews": previews.listing(),
         "request_limits": wait_limits.request_limits(
-            {name: wait_limits.sec(name) for name in wait_limits.DEFAULT_SEC}
+            {name: wait_limits.sec(name) for name in config_defaults.WAIT_NAMES}
         ),
     }
 

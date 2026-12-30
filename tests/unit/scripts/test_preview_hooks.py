@@ -8,7 +8,7 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from wait_helpers import set_waits
+from wait_helpers import set_defaults, set_waits
 
 import preview_hooks
 import wait_limits
@@ -686,9 +686,12 @@ class _Ensured:
             raise self.error
 
 
-def _watch_until_twice(monkeypatch: pytest.MonkeyPatch, ensured: _Ensured) -> threading.Thread:
+def _watch_until_twice(
+    monkeypatch: pytest.MonkeyPatch, ensured: _Ensured, *, value: str = "0.01", default: float = 3600.0
+) -> threading.Thread:
     """短い間隔で見回り、B が 2 回確認されたら止めて、終わったスレッドを返却する。"""
-    monkeypatch.setenv("MINDSTELLA_REGISTRATION_WATCH_INTERVAL", "0.01")
+    set_defaults(monkeypatch, watch_intervals={"MINDSTELLA_REGISTRATION_WATCH_INTERVAL": default})
+    monkeypatch.setenv("MINDSTELLA_REGISTRATION_WATCH_INTERVAL", value)
     stop = threading.Event()
     thread = preview_hooks.start_registration_watch(
         lambda: [WORKSPACE_A, WORKSPACE_B], ensured, stop
@@ -699,12 +702,16 @@ def _watch_until_twice(monkeypatch: pytest.MonkeyPatch, ensured: _Ensured) -> th
     return thread
 
 
-def test_start_registration_watch(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("value", "default"),
+    [pytest.param("0.01", 3600.0, id="environ"), pytest.param("", 0.01, id="default")],
+)
+def test_start_registration_watch(monkeypatch: pytest.MonkeyPatch, value: str, default: float) -> None:
     """間隔ごとに全てのワークスペースを確認し、stop で終わる（正常系）。"""
     # 準備
     ensured = _Ensured()
     # 実行
-    thread = _watch_until_twice(monkeypatch, ensured)
+    thread = _watch_until_twice(monkeypatch, ensured, value=value, default=default)
     # 検証
     assert thread.daemon is True
     assert thread.is_alive() is False

@@ -1,4 +1,4 @@
-// 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 件ずつにする（モジュール構成『use-single-flight』）
+// 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 件ずつにする
 import { useCallback, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 

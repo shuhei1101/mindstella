@@ -29,6 +29,7 @@ from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from starlette.responses import Response as StarletteResponse
 from starlette.responses import StreamingResponse
 
+import config_defaults
 import external_docs
 import preview_hooks
 import state
@@ -99,7 +100,6 @@ from files_serve import (
 )
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from locations import ExternalBodyFn, location_to_dict
-from ports import PROJECT_INDEX_DEFAULT_PORT
 from presets import create_preset_from_preview
 from preview_hooks import HookTarget, PreviewHooks, Registration
 from settings_update import update_display
@@ -483,7 +483,7 @@ class ServeContext:
     # 画面からの開き直しの回数（`event: session` のマーカーに混ぜる）
     session_revision: Revision = field(default_factory=Revision)
     # project-index のポート（外部の資料の取得に使用する）
-    project_index_port: int = PROJECT_INDEX_DEFAULT_PORT
+    project_index_port: int = field(default_factory=lambda: config_defaults.defaults().project_index_port)
     # 外部の資料の取得の結果の保持（配信の台帳が持つ 1 つを全ての配信の文脈で共有する）
     external_cache: ExternalResultCache = field(default_factory=ExternalResultCache)
     # 外部の資料のブランチが変わった回数（書き換えの通知のマーカーに混ぜる）
@@ -547,7 +547,7 @@ class PreviewRegistry:
         state_root: Path | None = None,
         public_url: str | None = None,
         sessions: SessionAccess | None = None,
-        project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+        project_index_port: int | None = None,
     ) -> None:
         """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から閲覧する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
@@ -560,7 +560,9 @@ class PreviewRegistry:
         self._write_lock = write_lock
         self._port = port
         # 変更の検知が用語集を書き込み、外部の資料を取得する project-index のポート
-        self._project_index_port = project_index_port
+        self._project_index_port = (
+            config_defaults.defaults().project_index_port if project_index_port is None else project_index_port
+        )
         # CLAUDE.md の Git の管理の判定の上限の秒数（配り始める配信の文脈へ引き渡す）
         # 外部の資料の取得の結果の保持（配り始める配信の文脈へ引き渡す）
         self._external_cache = ExternalResultCache()

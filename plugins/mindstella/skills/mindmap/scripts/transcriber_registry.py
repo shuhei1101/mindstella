@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+import config_defaults
 from voice_paste import VoicePasteTranscriber
 
 if TYPE_CHECKING:
@@ -20,12 +21,6 @@ TRANSCRIBER_ENV = "MINDSTELLA_TRANSCRIBER"
 
 # サービスの待ち受けの URL を読み込む環境変数の名前
 TRANSCRIBER_URL_ENV = "MINDSTELLA_TRANSCRIBER_URL"
-
-# MINDSTELLA_TRANSCRIBER が無いか空のときの実装の名前
-DEFAULT_TRANSCRIBER = "voice-paste"
-
-# MINDSTELLA_TRANSCRIBER_URL が無いか空のときの URL
-DEFAULT_TRANSCRIBER_URL = "http://127.0.0.1:47823"
 
 # MINDSTELLA_TRANSCRIBER の値 → URL を受けて実装を作る関数。別のサービスを追加するときは、実装のモジュールとこの行を追加する
 TRANSCRIBER_FACTORIES: dict[str, Callable[[str], Transcriber]] = {
@@ -54,12 +49,12 @@ class InvalidTranscriberError(ValueError):
 def load_transcriber(environ: Mapping[str, str]) -> Transcriber:
     """環境変数で選んだ実装を、環境変数の URL で作って返却する。"""
     # 実装の名前（無いか空なら既定）
-    name = environ.get(TRANSCRIBER_ENV, "").strip() or DEFAULT_TRANSCRIBER
+    name = environ.get(TRANSCRIBER_ENV, "").strip() or config_defaults.defaults().transcriber
     factory = TRANSCRIBER_FACTORIES.get(name)
     if factory is None:
         raise InvalidTranscriberError(TRANSCRIBER_ENV, name)
     # 待ち受けの URL（無いか空なら既定）
-    url = environ.get(TRANSCRIBER_URL_ENV, "").strip() or DEFAULT_TRANSCRIBER_URL
+    url = environ.get(TRANSCRIBER_URL_ENV, "").strip() or config_defaults.defaults().transcriber_url
     matched = URL_PATTERN.match(url)
     if matched is None or not _MIN_PORT <= int(matched.group(1)) <= _MAX_PORT:
         raise InvalidTranscriberError(TRANSCRIBER_URL_ENV, url)

@@ -122,11 +122,10 @@ exclude:
   - component/
   - config/
   - design-policy.mark.md
-  - er/
+  - data/
   - external-api/
   - interface/
   - library/
-  - module/
   - nonfunctional/
   - scenario/
   - screen/

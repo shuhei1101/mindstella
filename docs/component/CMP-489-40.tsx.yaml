@@ -23,8 +23,10 @@ args:
   - name: format
     type: enum
     required: true
-    choices: md・html
-    description: 本文の形式。資料の `body` の拡張子（`.md` / `.html`）から使う側が決める。`html` のコードブロックを含む Markdown の資料は `md`
+    choices: |-
+      md・html。
+      `html` のコードブロックを含む Markdown の資料は `md`
+    description: 本文の形式。資料の `body` の拡張子（`.md` / `.html`）から使う側が決める
 accessibility:
   rules:
     - 形式は `MD` / `HTML` の文字で伝え、色だけに頼らない
@@ -32,7 +34,6 @@ accessibility:
 notes:
   モック: '`docs/mock/components/body-format-badge/`（種類の右に置く案 A を採用）'
 test_file: tests/integration/storybook_react/test_body_format_badge_stories.py
-refs: []
 visibility: internal
 uses:
   - component: CMP-943-1#

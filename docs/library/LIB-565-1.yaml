@@ -11,7 +11,10 @@ upstream: pallets/jinja
 verification:
   state: 済
   date: '2026-11-18'
-  detail: 3.1.6 で `Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=True)` の `from_string(...).render(...)` と `compile_expression` を動かした。日本語と `<` はそのまま出力され、定義していない変数は本文でも式でも `jinja2.UndefinedError` になった
+  detail: |-
+    3.1.6 で `Environment(undefined=StrictUndefined, autoescape=False, keep_trailing_newline=True)` の
+    `from_string(...).render(...)` と `compile_expression` を動かした。
+    日本語と `<` はそのまま出力され、定義していない変数は本文でも式でも `jinja2.UndefinedError` になった
 version:
   current: 3.1 以上（確かめたのは 3.1.6）
   latest: 3.1.6

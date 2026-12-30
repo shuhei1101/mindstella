@@ -2,7 +2,9 @@ id: IF-649-3
 title: プリセットの削除
 entry:
   kind: mcp_tool
-  value: '`delete_preset`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__delete_preset`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+  value: |-
+    `delete_preset`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__delete_preset`）。
+    結果とエラーの返却方法は『MCP サーバーの起動』
 lead: 名前で指したプリセットを設定の `presets` から削除する。
 test_file: tests/integration/server/test_delete_preset.py
 idempotent: false
@@ -33,17 +35,21 @@ response:
     description: 書き換えた YAML（`.mindstella/config.yaml`）
 exceptions:
   - name: なし（正常終了）
-    condition: 削除できた
-    notes: 結果を返却する
+    condition: |-
+      削除できた。
+      結果を返却する
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: PresetNotFoundError
-    condition: '`name` に該当するプリセットが無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `name` に該当するプリセットが無い。
+      ツールのエラー。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した
-    notes: ツールのエラー。`config.yaml` は前の中身のまま
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。`config.yaml` は前の中身のまま
 error_format: 『プリセットの更新』と同じ。
 constraints:
   - item: 結果の構造

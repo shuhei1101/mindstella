@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Protocol, assert_never
 
 import claude_input
 import claude_screen
+import config_defaults
 import input_records
 import notify
 import project_index
@@ -34,9 +35,6 @@ if TYPE_CHECKING:
     from state import SessionState
 
 logger = logging.getLogger("mindstella.input_watch")
-
-# 見回る間隔の秒数
-INPUT_WATCH_INTERVAL_SEC = 30.0
 
 # 見回る間隔を上書きする環境変数
 _INPUT_WATCH_INTERVAL_ENV = "MINDSTELLA_INPUT_WATCH_INTERVAL"
@@ -344,7 +342,10 @@ def start_input_watch(
     ctx: ResidentContext, stop: threading.Event, *, dialogs: DialogHandler
 ) -> threading.Thread:
     """間隔ごとに見回る daemon のスレッドを始める。`stop` が立つまで繰り返す。"""
-    interval = float(os.environ.get(_INPUT_WATCH_INTERVAL_ENV) or INPUT_WATCH_INTERVAL_SEC)
+    interval = float(
+        os.environ.get(_INPUT_WATCH_INTERVAL_ENV)
+        or config_defaults.defaults().watch_intervals[_INPUT_WATCH_INTERVAL_ENV]
+    )
     watcher = InputWatcher(ctx, dialogs=dialogs)
 
     def loop() -> None:

@@ -1,0 +1,52 @@
+id: DATA-1121-29
+title: ワークスペースの ID の一覧
+lead: MindStella が作ったワークスペースの配信元の ID の一覧。MindStella の MCP と API は、project-index の配信元の行のうち、この一覧にある行だけをワークスペースとして扱う
+visibility: internal
+tags:
+  - name: topic:ワークスペース
+    main: true
+  - name: topic:ID
+  - name: topic:一覧
+  - name: topic:データ
+datastore: 'YAML。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces.yaml`。読み込み方: 全件'
+fields:
+  - key: ids
+    title: ワークスペースの ID
+    type: array
+    required: true
+    description: ワークスペースの ID の並び。『ワークスペースの作成』が配信元の行の追加の後に追加する
+    example: '[mindstella-家計簿アプリ-3f2a9c]'
+lifecycle:
+  - key: （全体）
+    growth: 1 件（ID はワークスペースの数）
+    deletion: 『ワークスペースの削除』で、`ids` の行を削除する。クローズでは残す（D-322）
+refs:
+  - to: DATA-1121-30
+    type: references
+    when: '`ids` と『MindStella のセッション』の `workspace` の対応（最後の MindStella のセッション）を確認する場合'
+  - to: DATA-1121-31
+    type: references
+    when: '`ids` と『追加の MCP・プラグイン・追加のシステムプロンプト』の `workspace` の対応（起動の指定）を確認する場合'
+  - to: DATA-1121-32
+    type: references
+    when: '`ids` と『重ねたシステムプロンプト』の `workspace` の対応（最後の起動で指定した文）を確認する場合'
+  - to: DATA-1121-34
+    type: references
+    when: '`ids` と『前回参照した時点』の `workspace` の対応（AI が前回参照した時点）を確認する場合'
+  - to: DATA-1121-35
+    type: references
+    when: '`ids` と『移し替えの報告』の `workspace` の対応（まだ知らせていない報告）を確認する場合'
+  - to: DATA-1121-36
+    type: references
+    when: '`ids` と『今回の差分の始まり』の `workspace` の対応（利用者が最後に書き込んだ時点）を確認する場合'
+  - to: DATA-1121-38
+    type: references
+    when: '`ids` と『アカウントの指定』の `workspace` の対応（起動するアカウントの指定）を確認する場合'
+  - to: DATA-1121-39
+    type: references
+    when: '`ids` と『読み込み直しの記録』の `workspace` の対応（プレビューが送信した記録）を確認する場合'
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `ids` | ファイルが無いときは、『常駐サーバーの起動時の照合』が待ち受けの前に配信元の行から再作成する（D-323）。重なりなし |

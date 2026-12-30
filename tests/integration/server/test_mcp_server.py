@@ -19,6 +19,7 @@ import yaml
 
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
+from launch_fixtures import copy_plugin
 from session_fixtures import wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -131,11 +132,11 @@ DECISION_COUNT = 40
 NEW_OPTION: dict[str, object] = {"content": "案 B"}
 
 
-def _run_server(port: str) -> subprocess.CompletedProcess[str]:
-    """`MINDSTELLA_PORT` に port を引き渡して常駐サーバーを起動し、終わるまで待つ。"""
+def _run_server(port: str, script: Path = SERVER_SCRIPT) -> subprocess.CompletedProcess[str]:
+    """`MINDSTELLA_PORT` に port を引き渡して script の常駐サーバーを起動し、終わるまで待つ。"""
     with unreachable_port() as project_index_port:
         return subprocess.run(
-            [sys.executable, str(SERVER_SCRIPT)],
+            [sys.executable, str(script)],
             env={
                 **os.environ,
                 "PYTHONUTF8": "1",
@@ -392,3 +393,21 @@ def test_error_when_port_invalid() -> None:
     # 検証
     assert completed.returncode == 1
     assert "MINDSTELLA_PORT の値 abc は誤りです" in completed.stderr
+
+
+def test_error_when_defaults_invalid(tmp_path: Path) -> None:
+    """既定値のファイルのキーが無ければ、待ち受けずにファイルとキーを示して終わる（異常系）。"""
+    # 準備
+    plugin = copy_plugin(tmp_path / "plugin")
+    defaults = plugin / "config" / "defaults.yaml"
+    data = as_dict(cast("object", yaml.safe_load(defaults.read_text(encoding="utf-8"))))
+    del as_dict(as_dict(data["tmux"])["command"])["timeout_sec"]
+    defaults.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    port = free_port()
+    # 実行
+    result = _run_server(str(port), plugin / "skills" / "mindmap" / "scripts" / "server.py")
+    # 検証
+    assert result.returncode == 1
+    assert "defaults.yaml" in result.stderr
+    assert "tmux.command.timeout_sec" in result.stderr
+    assert is_listening(port) is False

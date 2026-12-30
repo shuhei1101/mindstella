@@ -4,7 +4,7 @@ name: mindstella
 worktrees: [".claude/worktrees/*"]
 description: 話し合いを記録しながら決めたことを形にしていく Claude Code のスキルの設計書・目次・Markdown・コード・テスト
 instructions: |-
-  設計書は `docs/` の種別ごとの YAML が正本で、書式は `schemas/{種別}.schema.yaml` が持つ。他の設計書の項目は `{ID}#{項目のパス}` で指す。目次は `docs/` の各フォルダの `index.yaml`。
+  設計書は `docs/` の種別ごとの YAML が原本で、書式は knowledge の `schemas/design/{種別}.schema.yaml`（`documents[].schema` の `ref` のタグ）が持つ。他の設計書の項目は `{ID}#{項目のパス}` で指す。目次は `docs/` の各フォルダの `index.yaml`。
   Markdown・コード・テスト・設定ファイルは、リポジトリの直下・`docs/guide/`・`docs/mock/`・`plugins/mindstella/`・`frontend/`・`tests/` の `files.yml` の行が名前・概要文・タグ・関連を持つ。コードの行の `implements` が設計書を、テストの行の `tests` がコードを指す。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
 related:
   types: [references, depends_on, see_also, implements, tests, requires, replaces, part_of, change_together]
@@ -22,7 +22,7 @@ direct_commit:
     - module
     - screen
     - component
-    - er
+    - data
     - config
     - api
     - library
@@ -42,7 +42,10 @@ documents:
     title: アーキテクチャ図
     paths: ["docs/architecture/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/architecture.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/architecture.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -51,7 +54,10 @@ documents:
     title: 非機能要件
     paths: ["docs/nonfunctional/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/nonfunctional.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/nonfunctional.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       visibility: visibility
@@ -59,7 +65,10 @@ documents:
     title: シナリオ
     paths: ["docs/scenario/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/scenario.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/scenario.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -68,7 +77,10 @@ documents:
     title: インターフェース定義
     paths: ["docs/interface/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/interface.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/interface.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -80,7 +92,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
-      ref: design-schemas/v14.1.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -95,7 +107,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/launch.schema.yaml
-      ref: design-schemas/v14.1.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -103,11 +115,15 @@ documents:
       main_tags: tags[main].name
       related: refs
       visibility: visibility
+  # AI Monitor がこの行の schema.ref で適用する手順を判別するため、該当する文書が無くても残す
   - id: module
     title: モジュール構成
     paths: ["docs/module/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/module.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/module.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -116,7 +132,10 @@ documents:
     title: 画面設計
     paths: ["docs/screen/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/screen.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/screen.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -125,25 +144,37 @@ documents:
     title: 部品設計
     paths: ["docs/component/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/component.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/component.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
       visibility: visibility
-  - id: er
-    title: ER 図
-    paths: ["docs/er/*.yaml"]
+  - id: data
+    title: データ
+    paths: ["docs/data/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/er.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/data.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
       visibility: visibility
   - id: config
     title: 設定
     paths: ["docs/config/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/config.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/config.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -152,7 +183,10 @@ documents:
     title: 外部API
     paths: ["docs/external-api/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/external-api.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/external_api.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -161,7 +195,10 @@ documents:
     title: 外部ライブラリ
     paths: ["docs/library/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/library.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/library.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -172,7 +209,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/rule.schema.yaml
-      ref: design-schemas/v14.1.0
+      ref: design-schemas/v17.0.0
     metadata:
       tags: tags[].name
       main_tags: tags[main].name
@@ -190,7 +227,10 @@ documents:
     title: テスト実行方法
     paths: ["docs/test-procedure/*.yaml"]
     exclude: [index.yaml]
-    schema: schemas/test-procedure.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/test_procedure.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       visibility: visibility
@@ -201,14 +241,17 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/glossary.schema.yaml
-      ref: design-schemas/v14.1.0
+      ref: design-schemas/v17.0.0
     records: terms
     alias_type: term
   - id: index
     title: 目次
     paths: ["docs/**/index.yaml"]
     exclude: ["docs/pr/**/反映作業/index.yaml"]
-    schema: schemas/index.schema.yaml
+    schema:
+      source: knowledge
+      path: schemas/design/index.schema.yaml
+      ref: design-schemas/v17.0.0
     metadata:
       description: summary
   - id: files_guide
@@ -274,7 +317,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/prompt.schema.yaml
-      ref: design-schemas/v14.1.0
+      ref: design-schemas/v17.0.0
     converter: prompt-doc
     metadata:
       name: name
@@ -316,9 +359,6 @@ nav:
           items:
             - auto: {document: agent, filter: {not: {field: kind, op: eq, values: [index]}}}
             - auto: {document: launch, filter: {not: {field: kind, op: eq, values: [index]}}}
-        - group: モジュール構成
-          items:
-            - auto: {document: module, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: 画面
           items:
             - page: files_root/docs/design-policy.mark.md
@@ -333,7 +373,7 @@ nav:
                 - auto: {document: files_mock}
         - group: データ
           items:
-            - auto: {document: er, filter: {not: {field: kind, op: eq, values: [index]}}}
+            - auto: {document: data, filter: {not: {field: kind, op: eq, values: [index]}}}
             - auto: {document: config, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: 外部との接続
           items:

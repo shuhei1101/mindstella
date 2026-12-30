@@ -10,6 +10,7 @@ from email.message import Message
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from wait_helpers import set_waits
 
 from transcriber import (
     TranscriberStoppedError,
@@ -265,9 +266,10 @@ def test_transcribe_when_progressing() -> None:
     assert result == "進んだ"
 
 
-def test_request() -> None:
+def test_request(monkeypatch: pytest.MonkeyPatch) -> None:
     """待ちの上限をキーワードで引き渡し、本文を置き換えない（正常系）。"""
     # 準備
+    set_waits(monkeypatch, {"transcriber.request": 45.0})
     opener = _FakeOpener((200, {}))
     target = _make(opener)
     # 実行
@@ -275,7 +277,7 @@ def test_request() -> None:
     # 検証
     args, kwargs = opener.calls[0]
     assert len(args) == 1
-    assert kwargs == {"timeout": 90.0}
+    assert kwargs == {"timeout": 45.0}
     assert opener.requests[0].data == b"abc"
 
 

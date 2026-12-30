@@ -32,14 +32,24 @@ FAILED_REASON = "文字起こしワーカー無応答"
 # running: いつまでも同じ progress の running / unsupported: /web/ の下の全てに 404
 type FakeMode = Literal["done", "failed", "running", "unsupported"]
 
-# 常駐サーバーのモジュールを読み込んだ後に、定数を差し替える sitecustomize の雛形（{overrides} に JSON を入れる）
+# 常駐サーバーのモジュールを読み込んだ後に、定数と関数の戻り値を差し替える sitecustomize の雛形（{overrides} に JSON を入れる）
 OVERRIDE_TEMPLATE = """\
+import dataclasses
 import importlib.abc
 import importlib.machinery
 import json
 import sys
 
 _OVERRIDES = json.loads({overrides!r})
+
+
+def _replace_result(function, changes):
+    def _replaced(*args):
+        result = function(*args)
+        merged = {{name: {{**getattr(result, name), **items}} for name, items in changes.items()}}
+        return dataclasses.replace(result, **merged)
+
+    return _replaced
 
 
 class _OverrideFinder(importlib.abc.MetaPathFinder):
@@ -57,6 +67,8 @@ class _OverrideFinder(importlib.abc.MetaPathFinder):
                 current = getattr(module, key)
                 if isinstance(value, dict) and isinstance(current, dict):
                     current.update(value)
+                elif isinstance(value, dict) and callable(current):
+                    setattr(module, key, _replace_result(current, value))
                 else:
                     setattr(module, key, value)
 
@@ -69,13 +81,17 @@ sys.meta_path.insert(0, _OverrideFinder())
 
 
 def override_sitecustomize(overrides: dict[str, dict[str, object]]) -> str:
-    """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返却する。辞書の定数は、指定したキーのみを差し替える。"""
+    """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返却する。
+
+    辞書の定数は、指定したキーのみを差し替える。関数の名前に辞書を指定すると、戻り値のデータクラスの、辞書の項目のうち指定したキーのみを差し替える。
+    """
     return OVERRIDE_TEMPLATE.format(overrides=json.dumps(overrides, ensure_ascii=False))
 
 
 def wait_overrides(**limits: float) -> dict[str, dict[str, object]]:
     """待ちの上限の既定値を差し替える指定を返却する。名前の `.` は `__` で指定する（設定では受け付けない短い値にする）。"""
-    return {"wait_limits": {"DEFAULT_SEC": {name.replace("__", "."): value for name, value in limits.items()}}}
+    waits = {name.replace("__", "."): value for name, value in limits.items()}
+    return {"config_defaults": {"load_defaults": {"waits": waits}}}
 
 
 @dataclass

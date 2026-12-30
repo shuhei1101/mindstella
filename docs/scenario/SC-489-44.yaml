@@ -119,7 +119,9 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を HTML で持つ資料 A-1
-        notes: 原文の 5〜6 行目に 2 行にまたがる段落を置き、6 行目を「言い換えたい文」にする。同じ文を 8 行目の段落にも置き、6 行目のほうを選ぶ。段落より前にコメントと `<style>` を置く
+        notes: 原文の 5〜6 行目に 2 行にまたがる段落を置き、6 行目を「言い換えたい文」にする。同じ文を 8 行目の段落にも置き、6 行目のほうを選ぶ
+      - name: 記録の補足
+        description: 段落より前にコメントと `<style>` を置く
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -183,14 +185,14 @@ scenarios:
       - 詳細の全画面のローカルルールの本文でも、文を選ぶと同じ入口が出る
       - ワークスペースルールと上のフォルダの CLAUDE.md の本文でも、文を選ぶと同じ入口が出て、溜めたコメントの向けた先が、開いているファイルになる
     test: test_normal_when_local_rule_text
-    notes:
-      向けた先の値: ローカルルールを表すキーと値は、データ設計で決める
   - name: 正常シナリオ（外部の資料の本文の文を選ぶ）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
-        description: Git の配信元 ext。ブランチ develop に、2 行目が「言い換えたい台詞」の段落を持つ `content/scripts/s1.mark.md` を持つ
+        description: Git の配信元 ext
+        notes: ブランチ develop に、2 行目が「言い換えたい台詞」の段落を持つ `content/scripts/s1.mark.md` を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -223,7 +225,6 @@ scenarios:
       - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、溜める前と同じ
     test: test_normal_when_external_doc_text
 lead: 利用者が、詳細パネルで本文の文章か項目の値を選び、その箇所を指すコメントをレビュー中に溜める単一ユースケース。
-issue: 13
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
@@ -239,12 +240,17 @@ frequency: プレビューを読むたびに数回
 priority: 中
 notes:
   値の範囲: 入口を出す値は、項目のキーが持つ文字を画面に出したもの（見出しのタイトル・状態、案の中身・長所・短所・理由、決め事など）。項目の ID・セクションの見出し・ボタンの文字・関係する項目の一覧は値に含めない
-  入口の形式と入力の置き場所: ポップアップの構造と、入口を押した後の入力の置き場所はモック作成で決め、画面設計に書く
+  補足: |-
+    - 入口の形式と入力の置き場所: ポップアップの構造と、入口を押した後の入力の置き場所はモック作成で決め、画面設計に書く
+    - 向けた先の値: ローカルルールを表すキーと値は、データ設計で決める
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` と各シナリオの `test` を追加する
   行の対応づけ: |-
-    Markdown の本文と項目の値は `externalForm: true` の `<mdmark-comments>` で包み、選んだ箇所を `mdmark-comment-quote` の選んだ文とその前後の文字で受ける仕組みは PoC（#743）で成立を確かめた。本文の外は、見出しの帯・関係する項目・図の SVG・図の Raw の原文
+    Markdown の本文と項目の値は `externalForm: true` の `<mdmark-comments>` で包む。
+    選んだ箇所を `mdmark-comment-quote` の選んだ文とその前後の文字で受ける仕組みは PoC（#743）で成立を確かめた。
+    本文の外は、見出しの帯・関係する項目・図の SVG・図の Raw の原文
 
-    HTML の本文は sandbox の iframe に描き `<mdmark-comments>` の範囲外になるため、親の画面が枠の中の選択を読み、選んだ文とその前後の文字を同じ形式で求める（iframe の選択を親が読む仕組みは PoC（#215）で成立を確かめた）
+    HTML の本文は sandbox の iframe に描き `<mdmark-comments>` の範囲外になるため、親の画面が枠の中の選択を読む。
+    選んだ文とその前後の文字を同じ形式で求める（iframe の選択を親が読む仕組みは PoC（#215）で成立を確かめた）
   検索のボタン: 入口には、コメントのボタンと並べて、選んだ文字列で全体の検索を開く検索のボタンを出す。検索の流れは単一ユースケース『項目を検索する』が持つ
 test_file: tests/e2e/単一ユースケース/test_selection_comment.py
 visibility: internal

@@ -57,24 +57,32 @@ status_codes:
   - code: '201'
     condition: 追加できた。該当する件数が 0 のときも含む
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`name` が空か 40 字を超える・`filter` が合わない・そのほかのキーがある
-    notes: '`detail` に合わないキーと理由。何も書かない'
+    condition: |-
+      本文が JSON のオブジェクトでない・`name` が空か 40 字を超える・`filter` が合わない・そのほかのキーがある。
+      `detail` に合わないキーと理由。何も書かない
   - code: '403'
-    condition: '`Host` か `Origin` が合わない'
-    notes: 何も書かない
+    condition: |-
+      `Host` か `Origin` が合わない。
+      何も書かない
   - code: '409'
-    condition: '`name` が既にあるプリセットの名前と重なる'
-    notes: '`detail` に重なった名前。何も書かない'
+    condition: |-
+      `name` が既にあるプリセットの名前と重なる。
+      `detail` に重なった名前。何も書かない
   - code: '415'
-    condition: '`Content-Type` が `application/json` でない'
-    notes: 何も書かない
+    condition: |-
+      `Content-Type` が `application/json` でない。
+      何も書かない
   - code: '422'
-    condition: 今の `config.yaml` がスキーマに合わない（`presets` やほかのキーが崩れている）
-    notes: '`detail` に合わない箇所。何も書かない'
+    condition: |-
+      今の `config.yaml` がスキーマに合わない（`presets` やほかのキーが崩れている）。
+      `detail` に合わない箇所。何も書かない
   - code: '500'
-    condition: '`config.yaml` を書けない（ワークスペースのフォルダが読み取り専用 など）'
-    notes: '`detail` に書けなかったパスと理由。`config.yaml` は書く前の中身のまま'
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、画面は 400・409 の `detail` を名前の入力欄の下に出す
+    condition: |-
+      `config.yaml` を書けない（ワークスペースのフォルダが読み取り専用 など）。
+      `detail` に書けなかったパスと理由。`config.yaml` は書く前の中身のまま
+error_format: |-
+  本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。
+  `detail` は日本語で、画面は 400・409 の `detail` を名前の入力欄の下に出す
 constraints:
   - item: 記載方法
     constraint: 『プリセットの作成』と同じ関数で、検証・`presets` の末尾への追加・件数の計算をする。`description` は受け付けない
@@ -85,9 +93,15 @@ constraints:
   - item: 配る書き出し
     constraint: 配る書き出しの画面はこのエンドポイントを呼ばない（保存の入力を出さない）
 refs:
-  - IF-649-1#
-  - ER-489-1#tables[config.yaml]
-  - IF-489-44#
+  - to: IF-649-1
+    type: references
+    when: 『プリセットの作成』の入出力とフローを確認する場合
+  - to: DATA-1121-1
+    type: references
+    when: 『設定』のキーを確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
 flows:
   - name: 正常系
     summary: プリセットを末尾に追加し、該当する件数を返す

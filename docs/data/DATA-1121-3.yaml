@@ -1,0 +1,87 @@
+id: DATA-1121-3
+title: 検討事項
+lead: 質問と回答の単位（未決定のものも入る）
+visibility: internal
+tags:
+  - name: topic:検討事項
+    main: true
+  - name: topic:記録
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/decisions.yaml`。読み込み方: 全件'
+fields:
+  - key: status
+    title: 状態
+    type: enum
+    required: true
+    description: 検討事項の状態。未決定 / 決定済み / 要見直し / 保留 / 未整理 / 対象外 / 取り下げ
+  - key: lead
+    title: 質問の説明
+    type: string
+    description: 何を決める質問か
+  - key: answer
+    title: 回答
+    type: string
+    description: 決まった回答
+  - key: options
+    title: 案
+    type: array
+    description: 要素は `key`（記号）・`content`・`pros`・`cons`・`note`・`adopted`（真偽値）
+  - key: reason
+    title: 理由
+    type: string
+    description: 決めた理由・保留や取り下げの理由
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文の Markdown のパス（`../docs/{ID}.mark.md`）'
+    example: ../docs/D-12.mark.md
+  - key: sources
+    title: 経緯
+    type: array
+    description: 決めた会話ログの ID（`L-`）
+  - key: user_choice
+    title: 利用者の選択
+    type: object
+    description: 利用者がプレビューで案を選んで送信し、AI がまだ採用していないときだけ持つ。`adopted` の採用とは別で、状態を変えない
+  - key: user_choice.key
+    title: 選んだ案
+    type: string
+    required: true
+    description: 選んだ案の `key`。その検討事項の `options` にある記号
+    example: B
+  - key: user_choice.at
+    title: 送信した日時
+    type: string
+    required: true
+    description: まとめて送信した日時（UTC のタイムゾーン付き ISO 8601）
+    example: '2026-11-27T07:30:00+00:00'
+lifecycle:
+  - key: （全体）
+    growth: ~1000
+    deletion: 削除せず、状態を `取り下げ` か `対象外` にする
+refs:
+  - to: DATA-1121-4
+    type: references
+    when: '`id` と『タスク』の `related（for）` の対応（種類 for の related で進められる）を確認する場合'
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+notes:
+  補足: |
+    案と状態の決まり（書き込むツールと読み込みの検証、点検が見る。`決定済み` は `adopted` が真の案を 1 つ持つ決まりは、project-index の `write_docs` の書き込みの前の検査も確認する）:
+
+    | 決まり | 合わないときの理由の行 |
+    | --- | --- |
+    | `未整理`・`対象外`・`取り下げ` を除く状態は、`options` を 1 つ以上持つ | `{ID} は状態 {状態} のため案を 1 つ以上持つ（options に案を書く）` |
+    | `決定済み` は、`adopted` が真の案を 1 つ持つ | `{ID} は決定済みなのに採用した案を持たない（adopt で案を採用する）` |
+    | `adopted` が真の案を持つ検討事項は `未決定` にしない（方針転換で `要見直し` にした検討事項は、前に採用した案を持ったままでよい） | `{ID} は採用した案 {記号} を持つのに未決定（adopt で決定済みにするか、採用を外す）` |
+    | `user_choice.key` は、その検討事項の `options` にある記号 | `{ID} の利用者の選択 {記号} は案に無い（案を戻すか、user_choice を削除する）` |
+    | `決定済み` は `user_choice` を持たない | `{ID} は決定済みなのに利用者の選択を持つ（adopt で採用して片付ける）` |
+
+    理由の行は、スキーマに合わない箇所と同じ `decisions.yaml: items[{番号}].{options・status・user_choice のどれか}: {理由}` の構造で返す。
+  補足（2）: 前のバージョンの案の選択の一言（`user_choice.note`）は、移し替えの手順（v0.14.0 の `choice_notes_to_threads`）が `threads.yaml` へ移して削除する。
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `options` | 要素は `key`（記号）・`content`・`pros`・`cons`・`note`・`adopted`（真偽値）・`recommended`（真偽値。AI が推す案のマーカー）・`reason`（未決定の間は推奨する理由、決まった後は採用した・しなかった理由）。`adopted` が真の案と `recommended` が真の案は、それぞれ 0 か 1 つ。状態との決まりはこの表の説明 |
+    | `user_choice` | 記載するのはサーバーのコメントのまとめて送信だけで、案を採用する切り替え（`adopt`）が削除する。既に持つときは、まとめて送信した選択で書き換える |

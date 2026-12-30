@@ -1,7 +1,7 @@
 id: LIB-892-2
 title: postcss-preset-mantine
 kind: ライブラリ
-lead: Mantine の CSS Modules の構文（`rem()`・`light-dark()`・`@mixin`）を CSS へ変換する PostCSS のプリセット（変数の置き換えの `postcss-simple-vars` を含む）。
+lead: Mantine の CSS Modules の構文（`rem()`・`light-dark()`・`@mixin`）を CSS へ変換する PostCSS のプリセット（変数の置き換えの `postcss-simple-vars` を含む）
 version:
   current: 1.18.0
   latest: 1.18.0
@@ -32,7 +32,11 @@ used_in:
 upstream: mantinedev/postcss-preset-mantine
 verification:
   state: 済
-  detail: 'PR #892 の PoC（#894）で、ESM の `postcss.config.js` を Vite 8 のビルドと Storybook 10 が読み込み、`@mixin smaller-than $mantine-breakpoint-md` が `@media (width<=45.0563em)` になること、`rem()`・`light-dark()` が変換されること、変数を指定しないと `Undefined variable` でビルドが失敗することを確認した'
+  detail: |-
+    PR #892 の PoC（#894）で、ESM の `postcss.config.js` を Vite 8 のビルドと Storybook 10 が読み込むことを確認した。
+    `@mixin smaller-than $mantine-breakpoint-md` は `@media (width<=45.0563em)` になる。
+    `rem()`・`light-dark()` は変換される。
+    変数を指定しないと、`Undefined variable` でビルドが失敗する
   date: '2026-12-18'
 license: MIT
 official_url: https://mantine.dev/styles/postcss-preset/

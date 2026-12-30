@@ -1,0 +1,1110 @@
+前提確認: ok
+--- /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/rules.yaml
++++ /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/rules.yaml
+@@ -87,6 +87,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -105,8 +106,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -125,12 +127,13 @@
+       - "**/mdmark/**/docs/scenario/*.yaml"
+       - "**/cat-game/**/docs/scenario/*.yaml"
+       - "**/gui-support/**/docs/scenario/*.yaml"
++      - "**/mindstella/**/docs/scenario/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - scenario
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -150,6 +153,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -168,8 +172,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -188,12 +193,13 @@
+       - "**/mdmark/**/docs/interface/*.yaml"
+       - "**/cat-game/**/docs/interface/*.yaml"
+       - "**/gui-support/**/docs/interface/*.yaml"
++      - "**/mindstella/**/docs/interface/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - interface
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -213,6 +219,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -231,8 +238,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -269,6 +277,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -287,8 +296,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -307,12 +317,13 @@
+       - "**/mdmark/**/docs/architecture/*.yaml"
+       - "**/cat-game/**/docs/architecture/*.yaml"
+       - "**/gui-support/**/docs/architecture/*.yaml"
++      - "**/mindstella/**/docs/architecture/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - architecture
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -332,6 +343,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -350,8 +362,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -370,12 +383,13 @@
+       - "**/mdmark/**/docs/nonfunctional/*.yaml"
+       - "**/cat-game/**/docs/nonfunctional/*.yaml"
+       - "**/gui-support/**/docs/nonfunctional/*.yaml"
++      - "**/mindstella/**/docs/nonfunctional/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - nonfunctional
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -395,6 +409,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -413,8 +428,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -433,12 +449,13 @@
+       - "**/mdmark/**/docs/config/*.yaml"
+       - "**/cat-game/**/docs/config/*.yaml"
+       - "**/gui-support/**/docs/config/*.yaml"
++      - "**/mindstella/**/docs/config/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - config
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -458,6 +475,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -476,8 +494,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -496,12 +515,13 @@
+       - "**/mdmark/**/docs/er/*.yaml"
+       - "**/cat-game/**/docs/er/*.yaml"
+       - "**/gui-support/**/docs/er/*.yaml"
++      - "**/mindstella/**/docs/er/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - er
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -521,6 +541,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -539,8 +560,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -559,12 +581,13 @@
+       - "**/mdmark/**/docs/data/*.yaml"
+       - "**/cat-game/**/docs/data/*.yaml"
+       - "**/gui-support/**/docs/data/*.yaml"
++      - "**/mindstella/**/docs/data/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - data
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -584,6 +607,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -602,8 +626,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -622,12 +647,13 @@
+       - "**/mdmark/**/docs/state-transition/*.yaml"
+       - "**/cat-game/**/docs/state-transition/*.yaml"
+       - "**/gui-support/**/docs/state-transition/*.yaml"
++      - "**/mindstella/**/docs/state-transition/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - state_transition
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -647,6 +673,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -665,8 +692,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -685,12 +713,13 @@
+       - "**/mdmark/**/docs/screen/*.yaml"
+       - "**/cat-game/**/docs/screen/*.yaml"
+       - "**/gui-support/**/docs/screen/*.yaml"
++      - "**/mindstella/**/docs/screen/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - screen
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -710,6 +739,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -728,8 +758,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -748,12 +779,13 @@
+       - "**/mdmark/**/docs/dataflow/*.yaml"
+       - "**/cat-game/**/docs/dataflow/*.yaml"
+       - "**/gui-support/**/docs/dataflow/*.yaml"
++      - "**/mindstella/**/docs/dataflow/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dataflow
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -773,6 +805,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -791,8 +824,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -811,12 +845,13 @@
+       - "**/mdmark/**/docs/external-api/*.yaml"
+       - "**/cat-game/**/docs/external-api/*.yaml"
+       - "**/gui-support/**/docs/external-api/*.yaml"
++      - "**/mindstella/**/docs/external-api/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - external_api
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -836,6 +871,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -854,8 +890,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -874,12 +911,13 @@
+       - "**/mdmark/**/docs/library/*.yaml"
+       - "**/cat-game/**/docs/library/*.yaml"
+       - "**/gui-support/**/docs/library/*.yaml"
++      - "**/mindstella/**/docs/library/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - library
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -899,6 +937,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -917,8 +956,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -937,12 +977,13 @@
+       - "**/mdmark/**/docs/test-procedure/*.yaml"
+       - "**/cat-game/**/docs/test-procedure/*.yaml"
+       - "**/gui-support/**/docs/test-procedure/*.yaml"
++      - "**/mindstella/**/docs/test-procedure/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - test_procedure
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -962,6 +1003,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -980,8 +1022,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1000,12 +1043,13 @@
+       - "**/mdmark/**/docs/dev-command/*.yaml"
+       - "**/cat-game/**/docs/dev-command/*.yaml"
+       - "**/gui-support/**/docs/dev-command/*.yaml"
++      - "**/mindstella/**/docs/dev-command/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dev_command
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1026,6 +1070,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -1044,8 +1089,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1064,6 +1110,7 @@
+       - "**/mdmark/**/docs/component/**/*.yaml"
+       - "**/cat-game/**/docs/component/**/*.yaml"
+       - "**/gui-support/**/docs/component/**/*.yaml"
++      - "**/mindstella/**/docs/component/**/*.yaml"
+     exclude:
+       - "**/index.yaml"
+     tools:
+@@ -1071,7 +1118,7 @@
+     args:
+       operations.kind:
+         - component
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1091,6 +1138,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -1109,8 +1157,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1129,12 +1178,13 @@
+       - "**/mdmark/**/docs/skill/*.yaml"
+       - "**/cat-game/**/docs/skill/*.yaml"
+       - "**/gui-support/**/docs/skill/*.yaml"
++      - "**/mindstella/**/docs/skill/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - skill
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1155,6 +1205,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -1173,8 +1224,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1204,12 +1256,14 @@
+       - "**/cat-game/**/docs/index.yaml"
+       - "**/gui-support/**/docs/**/index.yaml"
+       - "**/gui-support/**/docs/index.yaml"
++      - "**/mindstella/**/docs/**/index.yaml"
++      - "**/mindstella/**/docs/index.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - index
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2043,6 +2097,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
+@@ -2059,8 +2114,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2079,10 +2135,11 @@
+       - "**/mdmark/**/docs/glossary/*.yaml"
+       - "**/cat-game/**/docs/glossary/*.yaml"
+       - "**/gui-support/**/docs/glossary/*.yaml"
++      - "**/mindstella/**/docs/glossary/*.yaml"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2113,8 +2170,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2124,7 +2182,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [human_escalation]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2146,8 +2204,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2157,7 +2216,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [review_checklist]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -2249,8 +2308,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2259,7 +2319,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SC-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2280,8 +2340,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2290,7 +2351,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^IF-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2311,8 +2372,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2342,8 +2404,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2352,7 +2415,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ARCH-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2373,8 +2436,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2383,7 +2447,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^NFR-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2404,8 +2468,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2414,7 +2479,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CFG-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2435,8 +2500,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2445,7 +2511,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ER-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2466,8 +2532,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2476,7 +2543,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DATA-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2497,8 +2564,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2507,7 +2575,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ST-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2528,8 +2596,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2538,7 +2607,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SCR-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2559,8 +2628,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2569,7 +2639,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DF-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2590,8 +2660,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2600,7 +2671,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^API-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2621,8 +2692,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2631,7 +2703,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^LIB-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2652,8 +2724,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2662,7 +2735,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^TP-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2683,8 +2756,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2693,7 +2767,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMD-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2714,8 +2788,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2724,7 +2799,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMP-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2745,8 +2820,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2755,7 +2831,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^GLO-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2843,6 +2919,7 @@
+       - "**/mdmark/**"
+       - "**/cat-game/**"
+       - "**/gui-support/**"
++      - "**/mindstella/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
+@@ -2859,8 +2936,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2900,10 +2978,13 @@
+       - "**/gui-support/**/tests/{unit,integration,e2e,nfr,external}/**"
+       - "**/gui-support/**/docs/{nonfunctional,architecture,scenario,interface,screen,module}/*.yaml"
+       - "**/gui-support/**/docs/component/**/*.yaml"
++      - "**/mindstella/**/tests/{unit,integration,e2e,nfr,external}/**"
++      - "**/mindstella/**/docs/{nonfunctional,architecture,scenario,interface,screen}/*.yaml"
++      - "**/mindstella/**/docs/component/**/*.yaml"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+@@ -2924,8 +3005,9 @@
+         - mdmark
+         - cat-game
+         - gui-support
+-    projects:
+-      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++        - mindstella
++    projects:
++      exclude: [rule-inject, shuhdev-gateway, alias-inject, voice-paste, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2934,7 +3016,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^(NFR|ARCH|SC|IF|SCR|CMP|MOD)-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, claude-balancer, dev-docs, mdmark, cat-game, gui-support, mindstella]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+@@ -3601,6 +3683,7 @@
+       - "**/cat-game/**/{src,tools}/**/*.{ts,tsx}"
+       - "**/gui-support/**/src/**/*.py"
+       - "**/gui-support/**/frontend/src/**/*.{ts,tsx}"
++      - "**/mindstella/**/{src,hooks,scripts}/**/*.{py,ts,tsx,css}"
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+切り替えた索引の照合: ok（564 件の操作）
+ルール索引の書き換え: changed

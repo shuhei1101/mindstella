@@ -12,7 +12,7 @@ from voice_paste import VoicePasteTranscriber
 @pytest.mark.parametrize(
     ("environ", "expected_url"),
     [
-        pytest.param({}, "http://127.0.0.1:47823", id="default"),
+        pytest.param({}, "http://127.0.0.1:50003", id="default"),
         pytest.param(
             {
                 "MINDSTELLA_TRANSCRIBER": " voice-paste ",

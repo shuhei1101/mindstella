@@ -8,7 +8,7 @@ args:
   - name: status
     type: object
     required: true
-    description: 出す状態。`kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告、`closed`：ワークスペースのクローズ、`waiting`：バックグラウンド待ち、`unknown`：応答が止まった理由を特定できない）。使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
+    description: 出す状態
   - name: status.kind
     type: enum
     required: true
@@ -39,10 +39,11 @@ args:
     description: 「開き直す」を押してから『画面からのワークスペースの再オープン』の応答までの間か。真の間はボタンを押せなくし「開き直し中」と回るマーカーを出す
   - name: status.error
     type: string
+    choices: あるときは見出しを「開き直せませんでした」にし、理由と「ワークスペースはクローズしたままです。」を折り返して全文を出す
     required: false
     enabled_when: '`kind` が `closed` のとき'
     default: なし（失敗していない）
-    description: 前回の開き直しに失敗した理由（応答の `detail`）。あるときは見出しを「開き直せませんでした」にし、理由と「ワークスペースはクローズしたままです。」を折り返して全文を出す
+    description: 前回の開き直しに失敗した理由（応答の `detail`）
   - name: status.items
     type: array
     required: false
@@ -86,9 +87,11 @@ events:
     value: '`onClose()`'
     description: 使う側が警告を隠す。その MindStella のセッションの間は再表示しない
   - name: 開き直す
-    when: クローズの「開き直す」を押したとき
+    when: |-
+      クローズの「開き直す」を押したとき。
+      開き直したら、使う側が『画面の MindStella のセッションの状態』を取得し直して `status` を組み立て直し、失敗したら `error` に理由を入れる
     value: '`onReopen()`'
-    description: 使う側が『画面からのワークスペースの再オープン』を呼び、応答まで `reopening` を真にする。開き直したら、使う側が『画面の MindStella のセッションの状態』を取得し直して `status` を組み立て直し、失敗したら `error` に理由を入れる
+    description: 使う側が『画面からのワークスペースの再オープン』を呼び、応答まで `reopening` を真にする
 states:
   - name: Restarting
     description: 再起動の途中。回るマーカーと「MindStella のセッションを再起動しています」
@@ -110,14 +113,10 @@ states:
   - name: Narrow
     description: 幅 390px。見出しと本文を 1 行に折りたたみ、開閉のボタンと「再起動」のボタンを右に残す
     viewport: mobile
-    notes:
-      見せ方: Storybook の画面幅を 390px にして見せる
   - name: NarrowExpanded
     description: 幅 390px で本文の全文を開いた。見出しと本文を折り返し、開閉のボタンで 1 行に戻す
-    notes:
-      見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
   - name: Closed
-    description: ワークスペースがクローズしている。錠のマーカー、見出し「クローズしています」、本文「送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。」、右に「開き直す」
+    description: ワークスペースがクローズしている
   - name: Reopening
     description: 「開き直す」を押した後。ボタンを押せなくし、回るマーカーと「開き直し中」。続けて押しても依頼は 1 件だけ
   - name: ReopenFailed
@@ -125,50 +124,32 @@ states:
   - name: ClosedNarrow
     description: 幅 390px でクローズしている。見出しと本文を 1 行に折りたたみ、開閉のボタンと「開き直す」のボタンを右に残す
     viewport: mobile
-    notes:
-      見せ方: Storybook の画面幅を 390px にして見せる
   - name: ReopenFailedNarrow
     description: 幅 390px で開き直しに失敗した。理由を 1 行に折りたたみ、「開き直す」のボタンを押し出さない
     viewport: mobile
-    notes:
-      見せ方: Storybook の画面幅を 390px にして見せる
   - name: Waiting
     description: バックグラウンド待ち。砂時計のマーカーと見出し「バックグラウンド待ち 3 件」、右に開閉のボタン。一覧は閉じて始める
   - name: WaitingExpanded
     description: 一覧を開いた。バックグラウンドタスクは名前と開始時刻、予約は名前と次の実行予定を 1 行ずつ出す。幅が `sm` 未満では、時刻を名前の下に出す
-    notes:
-      見せ方: ストーリーの play で開閉のボタンを押す
   - name: WaitingCronOnly
     description: 次の実行予定が無い予約のみ。時刻の代わりに「予約 {周期の指定}」を出す
-    notes:
-      見せ方: ストーリーの play で開閉のボタンを押す
   - name: WaitingLongText
     description: 名前が 1000 文字。折り返して全文を出し、時刻を押し出さず、一覧の中で縦にスクロールする
-    notes:
-      見せ方: ストーリーの play で開閉のボタンを押す
   - name: WaitingMany
     description: 500 件。一覧の高さを 288px に保ち、一覧の中で縦にスクロールする
-    notes:
-      見せ方: ストーリーの play で開閉のボタンを押す
   - name: WaitingOverLimit
     description: 501 件。500 件と同じ高さで、省略せずに全件を一覧の中でスクロールして出す
-    notes:
-      見せ方: ストーリーの play で開閉のボタンを押す
   - name: WaitingEmpty
     description: 待っている作業が 0 件。何も出さない
     screenshot: false
   - name: Unknown
-    description: 応答が止まった理由を特定できない。警告のマーカー、見出し「セッションの状態を確認できません」、本文「応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。」
+    description: 応答が止まった理由を特定できない
   - name: WaitingNarrow
     description: 幅 390px で一覧を開いた。時刻を名前の下に出し、開閉のボタンを右に残す
     viewport: mobile
-    notes:
-      見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
   - name: UnknownNarrow
     description: 幅 390px で状態を確認できない。見出しと本文を 1 行に折りたたみ、開閉のボタンを右に残す
     viewport: mobile
-    notes:
-      見せ方: Storybook の画面幅を 390px にして見せる
 accessibility:
   rules:
     - 再起動の途中は `role="status"`、失敗と警告は `role="alert"` を付け、出たときに読み上げる
@@ -178,6 +159,17 @@ accessibility:
     - 待っている作業の見出しと、状態を確認できないことは `role="status"` を付け、一覧は読み上げの通知に含めない
     - 待っている作業の開閉のボタンは、読み上げ名を「待っている作業を表示」、開いている間は「待っている作業を折りたたむ」にし、`aria-expanded` と `aria-controls` で一覧の開閉を伝える
     - 待っている作業の一覧は `role="region"` と読み上げ名「待っている作業」を付け、フォーカスを受けて矢印キーでスクロールできるようにする
+    - |-
+      `status`: `kind` で出し分ける。
+      - `running`: 出さない
+      - `restarting`: 再起動の途中
+      - `failed`: 再起動の失敗
+      - `launch_record_missing`: 記録が無い警告
+      - `closed`: ワークスペースのクローズ
+      - `waiting`: バックグラウンド待ち
+      - `unknown`: 応答が止まった理由を特定できない
+
+      使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
 refs:
   - to: CMP-489-20
     type: references
@@ -211,3 +203,22 @@ notes:
     | 状態を確認できない表示（`kind` の `unknown`） | 状態・警告・alert・unknown | この部品の失敗と警告の表示 | 既存の見出しと本文の構成を使用し、`kind` を追加する |
     | 砂時計のアイコン `waiting` | 待つ・時計・砂時計・waiting・clock | `Icon` の名前の一覧に、待機を表すアイコンが無い。`spin` は処理中、`pause` は一時停止を表す | 既存の `Icon` を広げ、lucide の `hourglass` を `waiting` で追加する |
     | 時刻の書式 | 時刻・日時・JST・format | `formatJst` | 既存を使用する |
+  状態の補足: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `Narrow` | Storybook の画面幅を 390px にして見せる |
+    | `NarrowExpanded` | Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す |
+    | `Closed` | 錠のマーカー、見出し「クローズしています」、本文「送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。」、右に「開き直す」 |
+    | `ClosedNarrow` | Storybook の画面幅を 390px にして見せる |
+    | `ReopenFailedNarrow` | Storybook の画面幅を 390px にして見せる |
+    | `WaitingExpanded` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingCronOnly` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingLongText` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingMany` | ストーリーの play で開閉のボタンを押す |
+    | `WaitingOverLimit` | ストーリーの play で開閉のボタンを押す |
+  状態の補足（2）: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `Unknown` | 警告のマーカー、見出し「セッションの状態を確認できません」、本文「応答が止まった理由の記録がありません。新しいコメントを送信すると、取り込んでいないコメントと合わせて処理を依頼します。」 |
+    | `WaitingNarrow` | Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す |
+    | `UnknownNarrow` | Storybook の画面幅を 390px にして見せる |

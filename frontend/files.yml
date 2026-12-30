@@ -7,9 +7,6 @@ files:
   - tool:html
   - tool:vite
   - topic:spa
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: openapi.yaml
   name: React のプレビューが読む配信の API の定義
   description: React のプレビューが読む、サーバーの配信の API の OpenAPI の定義で、orval が query とスキーマと MSW の handler を生成する元。React のプレビューが呼ぶ配信の API を追加・変更するときに読む。
@@ -17,9 +14,6 @@ files:
   - tool:openapi
   - tool:orval
   - topic:api
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: tsconfig.json
   name: React のプレビューの TypeScript の設定
   description: React のプレビューと Storybook・Vite の設定を型検査する TypeScript のコンパイラのオプションと対象のファイルを持ち、型検査の厳しさや対象を変更する際に参照する。
@@ -27,9 +21,6 @@ files:
   - scope:typescript
   - topic:型
   - topic:設定
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/app/app.test.tsx
   name: React のプレビューのアプリの組み立ての単体テスト
   description: React のプレビューのアプリの組み立ての振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -47,9 +38,6 @@ files:
   - tool:react
   - tool:tanstack-query
   - topic:アプリ
-  related:
-  - to: MOD-489-1
-    type: implements
 - path: src/app/query-client.test.ts
   name: React のプレビューの QueryClient の単体テスト
   description: React のプレビューの QueryClient の振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -66,9 +54,6 @@ files:
   tags:
   - tool:tanstack-query
   - topic:クエリ
-  related:
-  - to: MOD-489-3
-    type: implements
 - path: src/app/router.test.tsx
   name: React のプレビューのルーターの単体テスト
   description: React のプレビューのルーターの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -85,9 +70,6 @@ files:
   tags:
   - tool:tanstack-router
   - topic:ルーティング
-  related:
-  - to: MOD-489-4
-    type: implements
 - path: src/features/overview/overview/components/list-tile.tsx
   name: 件数と名前のタイル
   description: 未読の AI の書き込み・未決定・要見直し・確認中の資料に共通の、件数と行と「すべて表示」のタイル。概要のタイルの表示を変更するときに読む。
@@ -96,7 +78,7 @@ files:
   - topic:概要
   - topic:画面
   related:
-  - to: MOD-489-40
+  - to: SCR-489-22
     type: implements
 - path: src/app/font-candidates.stories.tsx
   name: 文字のトークンの書体の候補のストーリー
@@ -114,7 +96,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   related:
-  - to: MOD-489-170
+  - to: SCR-489-22
     type: implements
   - to: frontend/src/features/overview/overview/overview-screen.tsx
     type: see_also
@@ -136,8 +118,6 @@ files:
   - topic:概要
   - topic:画面
   related:
-  - to: MOD-489-43
-    type: implements
   - to: SCR-489-22
     type: implements
 - path: src/main.tsx
@@ -146,9 +126,6 @@ files:
   tags:
   - tool:react
   - topic:起動
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/routes/__root.tsx
   name: ルートの外枠
   description: 描画中のエラーは errorComponent（ルーターの ErrorBoundary）で受ける。全てのルートに共通の外枠やエラーの受け方を変更するときに読む。
@@ -156,9 +133,6 @@ files:
   - tool:tanstack-router
   - topic:エラー
   - topic:ルート
-  related:
-  - to: MOD-489-54
-    type: implements
 - path: src/routes/index.tsx
   name: 概要のルート
   description: search を検証し、決めた値以外の search は URL から外して再度開く。概要のルートの search の検証を変更するときに読む。
@@ -166,9 +140,6 @@ files:
   - tool:tanstack-router
   - topic:url
   - topic:ルート
-  related:
-  - to: MOD-489-55
-    type: implements
 - path: src/shared/adapters/api-client.test.ts
   name: 配信の API の呼び出しの単体テスト
   description: 配信の API の呼び出しの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -186,9 +157,6 @@ files:
   - tool:orval
   - topic:api
   - topic:エラー
-  related:
-  - to: MOD-489-56
-    type: implements
 - path: src/shared/adapters/events-client.test.ts
   name: 書き換えの知らせへの接続の単体テスト
   description: 書き換えの知らせへの接続の振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -205,9 +173,6 @@ files:
   tags:
   - tool:tanstack-query
   - topic:sse
-  related:
-  - to: MOD-489-57
-    type: implements
 - path: src/shared/components/confirm-dialog.tsx
   name: 確認ダイアログ
   description: '`useConfirmDialog` で開く確認ダイアログと、それを持つ ConfirmDialogProvider。破棄・削除の前に確認を求める画面を実装・変更するときに参照する。'
@@ -291,8 +256,6 @@ files:
   - topic:通知
   - topic:項目
   related:
-  - to: MOD-540-8
-    type: implements
   - to: CMP-540-2
     type: implements
 - path: src/shared/components/icon.tsx
@@ -304,7 +267,7 @@ files:
   - topic:アイコン
   - topic:マーカー
   related:
-  - to: MOD-489-74
+  - to: CMP-923-1
     type: implements
 - path: src/shared/components/topbar.stories.tsx
   name: React のトップバーのストーリー
@@ -314,8 +277,6 @@ files:
   - tool:storybook
   - topic:ストーリー
   related:
-  - to: MOD-489-170
-    type: implements
   - to: frontend/src/shared/components/topbar.tsx
     type: see_also
 - path: src/shared/components/topbar.test.tsx
@@ -337,8 +298,6 @@ files:
   - topic:部品
   - topic:絞り込み
   related:
-  - to: MOD-489-88
-    type: implements
   - to: CMP-489-20
     type: implements
 - path: src/shared/core/app-error.test.ts
@@ -356,9 +315,6 @@ files:
   description: 失敗した応答から、画面に detail を出すエラーを作る。失敗した応答から作るエラーの構造を変更するときに読む。
   tags:
   - topic:エラー
-  related:
-  - to: MOD-489-101
-    type: implements
 - path: src/shared/core/paging.ts
   name: 一覧をページに分ける計算
   description: 1 ページの件数と、並びから 1 ページの項目を取り出す計算・ページの書き換え・範囲に収める計算を受け持ち、ページの分け方を変更する際に参照する。
@@ -372,9 +328,6 @@ files:
   - tool:react
   - topic:状態
   - topic:マーカー
-  related:
-  - to: MOD-988-2
-    type: implements
 - path: src/shared/stores/connection-store.test.ts
   name: 接続の状態のストアの単体テスト
   description: 接続の状態のストアの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -391,9 +344,6 @@ files:
   tags:
   - tool:zustand
   - topic:sse
-  related:
-  - to: MOD-489-136
-    type: implements
 - path: src/shared/stores/duplicate-ids-store.test.ts
   name: 重なった ID のストアの単体テスト
   description: 重なった ID のストアの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -411,9 +361,6 @@ files:
   - tool:react
   - topic:ストア
   - topic:通知
-  related:
-  - to: MOD-540-9
-    type: implements
 - path: src/shared/stores/read-changes-store.test.ts
   name: 既読のまとまりのストアの単体テスト
   description: 変更履歴の既読のまとまりのストアの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -431,9 +378,6 @@ files:
   - tool:zustand
   - topic:ストア
   - topic:変更履歴
-  related:
-  - to: MOD-722-1
-    type: implements
 - path: src/shared/stores/theme-store.test.ts
   name: ライト / ダークのストアの単体テスト
   description: ライト / ダークのストアの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -451,9 +395,6 @@ files:
   - tool:zustand
   - topic:ダークモード
   - topic:テーマ
-  related:
-  - to: MOD-489-141
-    type: implements
 - path: src/shared/stores/voice-store.test.ts
   name: 音声入力のストアの単体テスト
   description: 画面で 1 つの音声入力のストアの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -471,9 +412,6 @@ files:
   - tool:zustand
   - topic:音声入力
   - topic:入力
-  related:
-  - to: MOD-489-254
-    type: implements
 - path: src/shared/styles/index.css
   name: React のプレビューのスタイル
   description: layer の順とリセットを宣言し、画面全体の要素のスタイルを Mantine の CSS 変数で持つ。React のプレビューの共通のスタイルを変更するときに参照する。
@@ -481,9 +419,6 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
-  related:
-  - to: MOD-489-142
-    type: implements
 - path: src/testing/fake-event-source.ts
   name: テスト用の EventSource
   description: 'テスト用の EventSource: テストから open・changed・error を送信する。書き換えの知らせを送信するテストの補助を変更するときに読む。'
@@ -533,9 +468,6 @@ files:
   - tool:vitest
   - tool:mantine
   - topic:テスト
-  related:
-  - to: MOD-892-3
-    type: implements
 - path: src/testing/setup-tests.ts
   name: 単体テストの共通の準備
   description: '単体テストの共通の準備: jest-dom の matcher・MSW のサーバー・端末の保存領域の後始末。Vitest の単体テストの前後の準備を変更するときに読む。'
@@ -554,7 +486,7 @@ files:
   - topic:ドロワー
   - topic:画面
   related:
-  - to: MOD-1031-1
+  - to: frontend/src/app/inert-scope.ts
     type: tests
 - path: src/app/inert-scope.ts
   name: 後ろの画面の inert の範囲
@@ -565,9 +497,6 @@ files:
   - topic:ドロワー
   - topic:絞り込み
   - topic:画面
-  related:
-  - to: MOD-1031-1
-    type: implements
 - path: src/app/preview-shell.test.tsx
   name: SPA の外枠の単体テスト
   description: SPA の外枠の振る舞いを確かめる単体テスト。SPA の外枠の振る舞いや期待値を変更するときに参照する。
@@ -582,9 +511,6 @@ files:
   tags:
   - tool:react
   - topic:詳細
-  related:
-  - to: MOD-489-2
-    type: implements
 - path: src/features/decisions/decisions/decisions-screen.test.tsx
   name: 検討事項の画面の単体テスト
   description: 検討事項の画面の振る舞いを確かめる単体テスト。検討事項の画面の振る舞いや期待値を変更するときに参照する。
@@ -599,7 +525,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-18
+  - to: SCR-489-20
     type: implements
 - path: src/features/detail/detail-fullscreen/detail-fullscreen.test.tsx
   name: 詳細の全画面の単体テスト
@@ -617,7 +543,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-489-20
+  - to: SCR-489-30
     type: implements
 - path: src/features/detail/detail-panel/components/body-view.test.tsx
   name: 本文のセクションの単体テスト
@@ -633,7 +559,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-21
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/detail-editor.test.tsx
   name: 項目の編集の入力の単体テスト
@@ -659,7 +585,7 @@ files:
   - topic:詳細
   - topic:入力
   related:
-  - to: MOD-489-23
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/detail-header.tsx
   name: 詳細の見出し
@@ -668,7 +594,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-489-24
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/key-diff.tsx
   name: キーの前後の値の差分
@@ -676,7 +602,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-28
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/option-list.test.tsx
   name: 検討事項の案のカードの単体テスト
@@ -694,7 +620,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-29
+  - to: CMP-722-1
     type: implements
 - path: src/features/detail/detail-panel/components/related-list.tsx
   name: 関係する項目のセクション
@@ -703,7 +629,7 @@ files:
   - tool:react
   - topic:項目
   related:
-  - to: MOD-489-30
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/value-text.tsx
   name: Markdown で描く値
@@ -711,7 +637,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-31
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/detail-panel.test.tsx
   name: 詳細パネルの単体テスト
@@ -722,7 +648,7 @@ files:
   - topic:単体テスト
   - topic:詳細
   related:
-  - to: MOD-489-32
+  - to: frontend/src/features/detail/detail-panel/detail-panel.tsx
     type: tests
 - path: src/features/detail/detail-panel/detail-panel-screen.stories.tsx
   name: 詳細パネルの画面のストーリー
@@ -740,7 +666,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-489-32
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/diagram-viewer/diagram-viewer.test.tsx
   name: 図の拡大の単体テスト
@@ -764,16 +690,13 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-33
+  - to: SCR-489-14
     type: implements
 - path: src/features/docs/docs/components/doc-cards.tsx
   name: 資料のカード
   description: 資料を連番の順にカードで並べる。資料のカードを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-35
-    type: implements
 - path: src/features/docs/docs/docs-screen.test.tsx
   name: 資料の画面の単体テスト
   description: 資料の画面の振る舞いを確かめる単体テスト。資料の画面の振る舞いや期待値を変更するときに参照する。
@@ -788,7 +711,9 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-36
+  - to: SCR-489-34
+    type: implements
+  - to: SCR-869-1
     type: implements
 - path: src/features/edits/pending-edits/pending-edits-panel.test.tsx
   name: 保存待ちのパネルの単体テスト
@@ -804,7 +729,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-37
+  - to: SCR-489-11
     type: implements
 - path: src/features/history/history/history-dialog.test.tsx
   name: 変更履歴の単体テスト
@@ -820,7 +745,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-38
+  - to: SCR-489-16
     type: implements
 - path: src/features/records/records/records-screen.test.tsx
   name: 調査・用語集・メモ・会話ログの画面の単体テスト
@@ -836,7 +761,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-44
+  - to: SCR-489-26
     type: implements
 - path: src/features/settings/workspace-settings/components/session-account-field.tsx
   name: 設定の画面の MindStella のセッションの区画
@@ -845,8 +770,6 @@ files:
   - tool:react
   related:
   - to: SCR-489-28
-    type: implements
-  - to: MOD-758-1
     type: implements
 - path: src/features/settings/workspace-settings/components/session-account-field.test.tsx
   name: アカウントを切り替える区画の単体テスト
@@ -866,7 +789,7 @@ files:
   - tool:react
   - topic:入力
   related:
-  - to: MOD-489-50
+  - to: SCR-489-28
     type: implements
 - path: src/features/settings/claude-md/claude-md-screen.tsx
   name: 「CLAUDE.md」タブの画面
@@ -1106,7 +1029,7 @@ files:
   - tool:react
   - tool:tanstack-query
   related:
-  - to: MOD-758-2
+  - to: SCR-489-28
     type: implements
   - to: IF-733-1
     type: references
@@ -1166,7 +1089,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-51
+  - to: SCR-489-28
     type: implements
 - path: src/features/tasks/tasks/tasks-screen.test.tsx
   name: タスクの画面の単体テスト
@@ -1182,7 +1105,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-53
+  - to: SCR-489-6
     type: implements
 - path: src/shared/adapters/libraries.test.ts
   name: 描画のライブラリの単体テスト
@@ -1197,25 +1120,19 @@ files:
   description: 描画のライブラリ（mdmark・mermaid・marked・jsdiff）を読む。mermaid・marked・jsdiff はプラグインの `preview/libraries.json` の URL から `integrity` で確かめて読み、配る書き出しは HTML が中に持つ配布ファイルを使う（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」「配る書き出しで開く」）。描画のライブラリを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-58
-    type: implements
 - path: src/shared/components/board.stories.tsx
   name: 項目のカードのボードのストーリー
   description: 項目のカードのボードの状態ごとの Storybook のストーリー。項目のカードのボードの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-60
-    type: implements
 - path: src/shared/components/board.test.tsx
   name: ボードの単体テスト
   description: ボードの背景のドラッグで横にスクロールすることを確かめる単体テスト。ボードの振る舞いを変えるときに読む。
   tags:
   - tool:react
   related:
-  - to: MOD-489-60
+  - to: frontend/src/shared/components/board.tsx
     type: tests
 - path: src/shared/components/board.tsx
   name: 項目のカードのボード
@@ -1224,39 +1141,33 @@ files:
   - tool:react
   - topic:項目
   related:
-  - to: MOD-489-60
+  - to: CMP-649-1
     type: implements
 - path: src/shared/components/body-diff-view-switch.stories.tsx
   name: 本文の差分の見せ方の切り替えのストーリー
   description: 本文の差分の見せ方の切り替えの状態ごとの Storybook のストーリー。本文の差分の見せ方の切り替えの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/body-diff-view-switch.tsx
   name: 本文の差分の見せ方の切り替え
   description: 部品設計『本文の差分の見せ方の切り替え.tsx』の props・イベント・状態を持つ。本文の差分の見せ方の切り替えを変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-61
+  - to: CMP-489-38
     type: implements
 - path: src/shared/components/body-format-badge.stories.tsx
   name: 本文の形式の札のストーリー
   description: 本文の形式の札の状態ごとの Storybook のストーリー。本文の形式の札の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/body-format-badge.tsx
   name: 本文の形式の札
   description: 部品設計『本文の形式の札.tsx』の props・イベント・状態を持つ。本文の形式の札を変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-62
+  - to: CMP-489-40
     type: implements
 - path: src/shared/components/chips-input.stories.tsx
   name: チップの入力のストーリー
@@ -1264,9 +1175,6 @@ files:
   tags:
   - tool:react
   - topic:入力
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/chips-input.test.tsx
   name: チップの入力の単体テスト
   description: チップの入力の振る舞いを確かめる単体テスト。チップの入力の振る舞いや期待値を変更するときに参照する。
@@ -1283,7 +1191,7 @@ files:
   - tool:react
   - topic:入力
   related:
-  - to: MOD-489-63
+  - to: CMP-489-18
     type: implements
 - path: src/shared/components/choice-mark.stories.tsx
   name: 案の選択のマーカーのストーリー
@@ -1300,7 +1208,7 @@ files:
   - tool:react
   - topic:マーカー
   related:
-  - to: MOD-756-1
+  - to: frontend/src/shared/components/choice-mark.tsx
     type: tests
 - path: src/shared/components/choice-mark.tsx
   name: 案の選択のマーカー
@@ -1314,9 +1222,6 @@ files:
   tags:
   - tool:react
   - topic:マーカー
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/comment-mark.tsx
   name: コメントのマーカー
   description: 部品設計『コメントのマーカー.tsx』の props・イベント・状態を持つ。コメントのマーカーを変更するときに参照する。
@@ -1324,7 +1229,7 @@ files:
   - tool:react
   - topic:マーカー
   related:
-  - to: MOD-489-64
+  - to: CMP-489-10
     type: implements
 - path: src/shared/components/diff-mark.stories.tsx
   name: 差分のマーカーのストーリー
@@ -1332,9 +1237,6 @@ files:
   tags:
   - tool:react
   - topic:マーカー
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/diff-mark.tsx
   name: 差分のマーカー
   description: 部品設計『差分のマーカー.tsx』の props・イベント・状態を持つ。差分のマーカーを変更するときに参照する。
@@ -1342,16 +1244,13 @@ files:
   - tool:react
   - topic:マーカー
   related:
-  - to: MOD-489-65
+  - to: CMP-489-32
     type: implements
 - path: src/shared/components/diff-minimap.stories.tsx
   name: 差分のミニマップのストーリー
   description: 差分のミニマップの状態ごとの Storybook のストーリー。差分のミニマップの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/diff-minimap.test.tsx
   name: 差分のミニマップの単体テスト
   description: 差分のミニマップの振る舞いを確かめる単体テスト。差分のミニマップの振る舞いや期待値を変更するときに参照する。
@@ -1366,23 +1265,20 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-66
+  - to: CMP-489-30
     type: implements
 - path: src/shared/components/doc-export-menu.stories.tsx
   name: 資料のエクスポートのメニューのストーリー
   description: 資料のエクスポートのメニューの状態ごとの Storybook のストーリー。資料のエクスポートのメニューの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/doc-export-menu.tsx
   name: 資料のエクスポートのメニュー
   description: 部品設計『資料のエクスポートのメニュー.tsx』の props・イベント・状態を持つ。資料のエクスポートのメニューを変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-67
+  - to: CMP-489-54
     type: implements
 - path: src/shared/components/dom-host.test.tsx
   name: React の外で組み立てた要素を置く入れ物の単体テスト
@@ -1397,9 +1293,6 @@ files:
   description: React の外で組み立てた要素を置く入れ物。React の外で組み立てた要素を置く入れ物を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-68
-    type: implements
 - path: src/shared/components/filter-chips.tsx
   name: 絞り込みの条件のチップ
   description: 絞り込みの条件のチップ。絞り込みの条件のチップを変更するときに参照する。
@@ -1407,7 +1300,7 @@ files:
   - tool:react
   - topic:絞り込み
   related:
-  - to: MOD-489-69
+  - to: CMP-649-2
     type: implements
 - path: src/shared/components/filter-chips.stories.tsx
   name: 絞り込みの条件のチップのストーリー
@@ -1415,9 +1308,6 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
-  related:
-  - to: MOD-489-69
-    type: implements
 - path: src/shared/components/preset-save.tsx
   name: プリセットの保存
   description: 今の絞り込みのタグの条件に名前を付けてプリセットとして保存する入力。保存の操作・名前の入力・エラーの見た目を変更するときに参照する。
@@ -1449,7 +1339,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-813-3
+  - to: frontend/src/features/detail/detail-panel/components/external-doc-info.tsx
     type: tests
 - path: src/shared/components/preset-save.test.tsx
   name: プリセットの保存の単体テスト
@@ -1457,7 +1347,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-362-1
+  - to: frontend/src/shared/components/preset-save.tsx
     type: tests
 - path: src/shared/hooks/use-escape-close.test.tsx
   name: Esc で 1 つ閉じるフックの単体テスト
@@ -1467,7 +1357,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-991-1
+  - to: frontend/src/shared/hooks/use-escape-close.ts
     type: tests
 - path: src/shared/hooks/use-escape-close.ts
   name: Esc で重なりの一番上の 1 つを閉じるフック
@@ -1476,9 +1366,6 @@ files:
   - tool:react
   - topic:キー操作
   - topic:ドロワー
-  related:
-  - to: MOD-991-1
-    type: implements
 - path: src/shared/hooks/use-focus-return.test.tsx
   name: 閉じた後のフォーカスを移すフックの単体テスト
   description: use-focus-return.ts（候補を試す順番・main への移動・フォーカスを移さない条件）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -1487,7 +1374,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-1024-1
+  - to: frontend/src/shared/hooks/use-focus-return.ts
     type: tests
 - path: src/shared/hooks/use-focus-return.ts
   name: 閉じた後のフォーカスを移すフック
@@ -1496,16 +1383,13 @@ files:
   - tool:react
   - topic:フォーカス
   - topic:ドロワー
-  related:
-  - to: MOD-1024-1
-    type: implements
 - path: src/shared/hooks/use-preset-save.test.tsx
   name: プリセットの保存のフックの単体テスト
   description: プリセットの保存のフックが送信する本文と、問題の応答の detail の扱いを確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-362-2
+  - to: frontend/src/shared/hooks/use-preset-save.ts
     type: tests
 - path: src/shared/stores/filter-candidates-store.test.ts
   name: 絞り込みの候補のストアの単体テスト
@@ -1514,7 +1398,7 @@ files:
   - tool:react
   - topic:絞り込み
   related:
-  - to: MOD-143-1
+  - to: frontend/src/shared/stores/filter-candidates-store.ts
     type: tests
 - path: src/features/detail/detail-panel/components/detail-supplements.test.tsx
   name: 詳細のタブの単体テスト
@@ -1523,7 +1407,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-159-1
+  - to: frontend/src/features/detail/detail-panel/components/detail-supplements.tsx
     type: tests
 - path: src/features/detail/detail-panel/components/detail-header.test.tsx
   name: 詳細の見出しの単体テスト
@@ -1532,7 +1416,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-489-24
+  - to: frontend/src/features/detail/detail-panel/components/detail-header.tsx
     type: tests
 - path: src/shared/components/list-screen.test.tsx
   name: 一覧の画面の枠の単体テスト
@@ -1541,7 +1425,7 @@ files:
   - tool:react
   - topic:絞り込み
   related:
-  - to: MOD-489-76
+  - to: frontend/src/shared/components/list-screen.tsx
     type: tests
 - path: src/shared/components/filter-drawer.stories.tsx
   name: 絞り込みのドロワーのストーリー
@@ -1550,9 +1434,6 @@ files:
   - tool:react
   - topic:ドロワー
   - topic:絞り込み
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/filter-drawer.test.tsx
   name: 絞り込みのドロワーの単体テスト
   description: 絞り込みのドロワーの振る舞いを確かめる単体テスト。絞り込みのドロワーの振る舞いや期待値を変更するときに参照する。
@@ -1571,16 +1452,13 @@ files:
   - topic:ドロワー
   - topic:絞り込み
   related:
-  - to: MOD-489-70
+  - to: CMP-489-46
     type: implements
 - path: src/shared/components/history-dialog.stories.tsx
   name: 変更履歴のモーダルのストーリー
   description: 変更履歴のモーダルの状態ごとの Storybook のストーリー。変更履歴のモーダルの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/history-dialog.test.tsx
   name: 変更履歴のモーダルの単体テスト
   description: 変更履歴のモーダルの振る舞いを確かめる単体テスト。変更履歴のモーダルの振る舞いや期待値を変更するときに参照する。
@@ -1595,7 +1473,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-71
+  - to: CMP-489-26
     type: implements
 - path: src/shared/components/outline-badge.tsx
   name: 枠線つきの札
@@ -1607,7 +1485,7 @@ files:
   - topic:バッジ
   - topic:マーカー
   related:
-  - to: MOD-943-1
+  - to: CMP-943-1
     type: implements
 - path: src/shared/components/outline-badge.test.tsx
   name: 枠線つきの札の単体テスト
@@ -1628,9 +1506,6 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:バッジ
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/outline-badge.module.css
   name: 枠線つきの札のスタイル
   description: 枠線つきの札の見た目を CSS Modules で持ち、枠線つきの札の余白・枠線・色などのスタイルを変更する際に参照する。
@@ -1662,7 +1537,7 @@ files:
   - topic:部品
   - topic:切り替え
   related:
-  - to: MOD-943-2
+  - to: CMP-943-2
     type: implements
 - path: src/shared/components/segmented-buttons.test.tsx
   name: 切り替えのボタンの組の単体テスト
@@ -1683,9 +1558,6 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:切り替え
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/segmented-buttons.module.css
   name: 切り替えのボタンの組のスタイル
   description: 切り替えのボタンの組の見た目を CSS Modules で持ち、切り替えのボタンの組の余白・枠線・色などのスタイルを変更する際に参照する。
@@ -1718,7 +1590,7 @@ files:
   - topic:部品
   - topic:モーダル
   related:
-  - to: MOD-943-3
+  - to: CMP-943-3
     type: implements
 - path: src/shared/components/modal-frame.test.tsx
   name: モーダルの土台の単体テスト
@@ -1740,9 +1612,6 @@ files:
   - topic:ストーリー
   - tool:mantine
   - topic:モーダル
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/modal-frame.module.css
   name: モーダルの土台のスタイル
   description: モーダルの土台の見た目を CSS Modules で持ち、モーダルの土台の余白・枠線・色などのスタイルを変更する際に参照する。
@@ -1771,9 +1640,6 @@ files:
   description: 録音を取り消すかを確認し、確認したときだけ録音を破棄するモーダル。録音の取り消しの確認を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-766-1
-    type: implements
 - path: src/shared/components/voice-cancel-dialog.test.tsx
   name: 録音の取り消しを確認するモーダルの単体テスト
   description: 録音の取り消しを確認するモーダルが、確定した場合のみ録音を破棄することを Vitest で確認し、期待値や準備を修正する際に参照する。
@@ -1789,25 +1655,19 @@ files:
   description: HTML の本文の差分の状態ごとの Storybook のストーリー。HTML の本文の差分の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/html-body-diff.tsx
   name: HTML の本文の差分
   description: 部品設計『HTMLの本文の差分.tsx』の props・イベント・状態を持つ。HTML の本文の差分を変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-72
+  - to: CMP-489-2
     type: implements
 - path: src/shared/components/html-body-frame.stories.tsx
   name: HTML の本文の枠のストーリー
   description: HTML の本文の枠の状態ごとの Storybook のストーリー。HTML の本文の枠の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/html-body-frame.test.tsx
   name: HTML の本文の枠の単体テスト
   description: HTML の本文の枠の振る舞いを確かめる単体テスト。HTML の本文の枠の振る舞いや期待値を変更するときに参照する。
@@ -1822,16 +1682,13 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-73
+  - to: CMP-489-4
     type: implements
 - path: src/shared/components/list-columns.tsx
   name: 一覧の表の共通の列
   description: 一覧の表の共通の列。一覧の表の共通の列を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-75
-    type: implements
 - path: src/shared/components/list-screen.tsx
   name: 一覧の画面の枠
   description: 一覧の画面の枠（表示形式の切り替え・項目の追加・削除した項目の帯・絞り込みのドロワーと表の状態）。一覧の画面の枠を変更するときに参照する。
@@ -1840,17 +1697,11 @@ files:
   - topic:ドロワー
   - topic:絞り込み
   - topic:項目
-  related:
-  - to: MOD-489-76
-    type: implements
 - path: src/shared/components/markdown-body.stories.tsx
   name: Markdown の本文のストーリー
   description: Markdown の本文の状態ごとの Storybook のストーリー。Markdown の本文の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/markdown-body.test.tsx
   name: Markdown の本文の単体テスト
   description: Markdown の本文の振る舞いを確かめる単体テスト。Markdown の本文の振る舞いや期待値を変更するときに参照する。
@@ -1865,7 +1716,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-77
+  - to: CMP-489-6
     type: implements
 - path: src/shared/components/pending-mark.stories.tsx
   name: 保存待ちのマーカーのストーリー
@@ -1873,9 +1724,6 @@ files:
   tags:
   - tool:react
   - topic:マーカー
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/pending-mark.tsx
   name: 保存待ちのマーカー
   description: 部品設計『保存待ちのマーカー.tsx』の props・イベント・状態を持つ。保存待ちのマーカーを変更するときに参照する。
@@ -1883,7 +1731,7 @@ files:
   - tool:react
   - topic:マーカー
   related:
-  - to: MOD-489-78
+  - to: CMP-489-22
     type: implements
 - path: src/shared/components/library-loading.tsx
   name: ライブラリの読み込み中の表示
@@ -1892,7 +1740,7 @@ files:
   - tool:react
   - tool:mantine
   related:
-  - to: MOD-986-1
+  - to: CMP-986-1
     type: implements
 - path: src/shared/components/library-loading.test.tsx
   name: ライブラリの読み込み中の表示のテスト
@@ -1919,7 +1767,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-1001-2
+  - to: CMP-1001-1
     type: implements
 - path: src/shared/components/tooltip-layer.test.tsx
   name: ツールチップのテスト
@@ -1935,9 +1783,6 @@ files:
   description: 文書のポインター・フォーカス・Esc を受けてツールチップの表示と位置を決める処理を受け持ち、出す条件・消す条件・位置を変更する際に参照する。
   tags:
   - scope:typescript
-  related:
-  - to: MOD-1001-1
-    type: implements
 - path: src/shared/core/tooltips.test.ts
   name: ツールチップの出し入れのテスト
   description: ツールチップを出す条件・消す条件・Esc の動作・位置を検証し、出し入れの処理を変更する際に参照する。
@@ -2027,7 +1872,7 @@ files:
   - topic:マーカー
   - topic:項目
   related:
-  - to: MOD-701-1
+  - to: CMP-701-1
     type: implements
 - path: src/shared/components/removed-band.stories.tsx
   name: 削除した項目の帯のストーリー
@@ -2035,9 +1880,6 @@ files:
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/removed-band.tsx
   name: 削除した項目の帯
   description: 部品設計『削除した項目の帯.tsx』の props・イベント・状態を持つ。削除した項目の帯を変更するときに参照する。
@@ -2045,7 +1887,7 @@ files:
   - tool:react
   - topic:項目
   related:
-  - to: MOD-489-80
+  - to: CMP-489-44
     type: implements
 - path: src/shared/components/table.stories.tsx
   name: 項目の一覧の表のストーリー
@@ -2053,9 +1895,6 @@ files:
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/table.test.tsx
   name: 項目の一覧の表の単体テスト
   description: 項目の一覧の表の振る舞いを確かめる単体テスト。項目の一覧の表の振る舞いや期待値を変更するときに参照する。
@@ -2073,23 +1912,20 @@ files:
   - topic:テーブル
   - topic:項目
   related:
-  - to: MOD-489-85
+  - to: CMP-489-48
     type: implements
 - path: src/shared/components/tag-list.stories.tsx
   name: タグの並びのストーリー
   description: タグの並びの状態ごとの Storybook のストーリー。タグの並びの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/tag-list.tsx
   name: タグの並び
   description: 部品設計『タグの並び.tsx』の props・イベント・状態を持つ。タグの並びを変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-86
+  - to: CMP-489-16
     type: implements
 - path: src/shared/components/term-tip.tsx
   name: 本文のマーカーのツールチップ
@@ -2098,16 +1934,13 @@ files:
   - tool:react
   - topic:マーカー
   related:
-  - to: MOD-489-87
+  - to: CMP-489-36
     type: implements
 - path: src/shared/components/view-switch.stories.tsx
   name: 表示形式の切り替えのストーリー
   description: 表示形式の切り替えの状態ごとの Storybook のストーリー。表示形式の切り替えの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/view-switch.test.tsx
   name: 表示形式の切り替えの単体テスト
   description: 表示形式の切り替えの振る舞いを確かめる単体テスト。表示形式の切り替えの振る舞いや期待値を変更するときに参照する。
@@ -2122,23 +1955,20 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-99
+  - to: CMP-489-52
     type: implements
 - path: src/shared/components/withdrawn-badge.stories.tsx
   name: 取り下げの札のストーリー
   description: 取り下げの札の状態ごとの Storybook のストーリー。取り下げの札の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/components/withdrawn-badge.tsx
   name: 取り下げの札
   description: 部品設計『取り下げの札.tsx』の props・イベント・状態を持つ。取り下げの札を変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-100
+  - to: CMP-489-24
     type: implements
 - path: src/shared/components/external-doc-badge.stories.tsx
   name: 外部の資料の札のストーリー
@@ -2151,7 +1981,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-813-2
+  - to: frontend/src/shared/components/external-doc-badge.tsx
     type: tests
 - path: src/shared/components/external-doc-badge.tsx
   name: 外部の資料の札
@@ -2175,17 +2005,11 @@ files:
   - tool:react
   - topic:マーカー
   - topic:項目
-  related:
-  - to: MOD-489-102
-    type: implements
 - path: src/shared/core/body-render.ts
   name: '本文の差分の図の色付けと行の差分の描画'
   description: '本文の差分の図の色付けと、行の差分の描画。本文の差分の図の色付けと行の差分の描画を変更するときに参照する。'
   tags:
   - tool:react
-  related:
-  - to: MOD-489-103
-    type: implements
 - path: src/shared/core/diff.test.ts
   name: 差分の表示の計算の単体テスト
   description: 差分の表示の計算の振る舞いを確かめる単体テスト。差分の表示の計算の振る舞いや期待値を変更するときに参照する。
@@ -2199,9 +2023,6 @@ files:
   description: 差分の表示の計算（DOM に触らない）。行の比較は jsdiff、塊の分割は marked の `marked.lexer` を、呼ぶ側が読み込んで渡す。差分の表示の計算を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-105
-    type: implements
 - path: src/shared/core/doc-export.test.ts
   name: 資料のエクスポートの単体テスト
   description: 資料のエクスポートの振る舞いを確かめる単体テスト。資料のエクスポートの振る舞いや期待値を変更するときに参照する。
@@ -2215,17 +2036,11 @@ files:
   description: 資料のエクスポートの HTML と Markdown の組み立て。資料のエクスポートを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-107
-    type: implements
 - path: src/shared/core/dom-parts.ts
   name: 描いた本文に追加する要素の組み立て
   description: mdmark が描いた本文の中へ追加する要素の組み立て。描いた本文に追加する要素の組み立てを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-108
-    type: implements
 - path: src/shared/core/edits.test.ts
   name: 保存待ちの編集を記録に重ねる計算の単体テスト
   description: 保存待ちの編集を記録に重ねる計算の振る舞いを確かめる単体テスト。保存待ちの編集を記録に重ねる計算の振る舞いや期待値を変更するときに参照する。
@@ -2239,9 +2054,6 @@ files:
   description: 保存待ちの編集を記録に重ねる計算。保存待ちの編集を記録に重ねる計算を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-109
-    type: implements
 - path: src/shared/core/embedded.test.ts
   name: 配る書き出しの埋め込みの記録の読み取りの単体テスト
   description: embedded.ts（埋め込みの記録の読み取り・配る書き出しで開いているか・埋め込みからの応答）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2250,7 +2062,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-644-1
+  - to: frontend/src/shared/core/embedded.ts
     type: tests
 - path: src/shared/core/embedded.ts
   name: 配る書き出しの埋め込みの記録
@@ -2258,9 +2070,6 @@ files:
   tags:
   - tool:react
   - topic:書き出し
-  related:
-  - to: MOD-644-1
-    type: implements
 - path: src/shared/core/escape-overlays.test.ts
   name: Esc を先に受ける部品と一番手前のモーダルの検出の単体テスト
   description: escape-overlays.ts（開いている部品の検出・一番手前のモーダル・Esc を押した時点の記録）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2269,7 +2078,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-991-2
+  - to: frontend/src/shared/core/escape-overlays.ts
     type: tests
 - path: src/shared/core/escape-overlays.ts
   name: Esc を先に受ける部品と一番手前のモーダルの検出
@@ -2277,9 +2086,6 @@ files:
   tags:
   - tool:react
   - topic:キー操作
-  related:
-  - to: MOD-991-2
-    type: implements
 - path: src/shared/core/focus-targets.test.ts
   name: 閉じた後にフォーカスを移す要素の検索の単体テスト
   description: focus-targets.ts（トップバーのボタン・左右のパネルの見出し・項目追加のボタン・一覧の行とカードの検索と、閉じた後のフォーカスの記録）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2289,7 +2095,7 @@ files:
   - topic:単体テスト
   - topic:項目
   related:
-  - to: MOD-1024-2
+  - to: frontend/src/shared/core/focus-targets.ts
     type: tests
 - path: src/shared/core/focus-targets.ts
   name: 閉じた後にフォーカスを移す要素の検索
@@ -2298,9 +2104,6 @@ files:
   - tool:react
   - topic:フォーカス
   - topic:ドロワー
-  related:
-  - to: MOD-1024-2
-    type: implements
 - path: src/shared/core/filters.test.ts
   name: 画面ごとの絞り込みの条件の単体テスト
   description: 画面ごとの絞り込みの条件の振る舞いを確かめる単体テスト。画面ごとの絞り込みの条件の振る舞いや期待値を変更するときに参照する。
@@ -2316,25 +2119,16 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
-  related:
-  - to: MOD-489-110
-    type: implements
 - path: src/shared/core/format.ts
   name: 画面に出す値の整形
   description: 日時と値の文字の組み立て。画面に出す値の整形を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-111
-    type: implements
 - path: src/shared/core/frame-polling.ts
   name: 枠の参照
   description: 親の画面の受け手が動かないブラウザーで、HTML の本文の枠のリンクの書き換えと、リンクの操作と選択の参照を受け持ち、WebKit での本文の動作を変更する際に参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-965-1
-    type: implements
 - path: src/shared/core/html-body-diff.test.ts
   name: HTML の本文の差分の組み立ての単体テスト
   description: HTML の本文の差分の組み立ての単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2350,17 +2144,11 @@ files:
   description: 'HTML の本文の差分の組み立て。HTML の本文の差分の組み立てを変更するときに参照する。'
   tags:
   - tool:react
-  related:
-  - to: MOD-489-112
-    type: implements
 - path: src/shared/core/html-frame.ts
   name: HTML の本文の枠
   description: スクリプトを動かさない HTML の本文の枠の組み立て。HTML の本文の枠を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-113
-    type: implements
 - path: src/shared/core/list-rows.ts
   name: 一覧の行の絞り込みと並べ替え
   description: 一覧の行の絞り込み・並べ替え・ドロワーの条件の組み立て。一覧の行の絞り込みと並べ替えを変更するときに参照する。
@@ -2368,26 +2156,17 @@ files:
   - tool:react
   - topic:絞り込み
   - topic:ドロワー
-  related:
-  - to: MOD-489-115
-    type: implements
 - path: src/shared/core/markdown-decorate.ts
   name: 描いた Markdown の本文の見せ方
   description: 描いた Markdown の本文の見せ方（セクションの折りたたみ・Alert の見出し）。描いた Markdown の本文の見せ方を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-117
-    type: implements
 - path: src/shared/core/minimap.ts
   name: 差分のミニマップの計算と操作
   description: 差分のミニマップのマーカーの計算と操作。差分のミニマップの計算と操作を変更するときに参照する。
   tags:
   - tool:react
   - topic:マーカー
-  related:
-  - to: MOD-489-118
-    type: implements
 - path: src/shared/core/preview-search.test.ts
   name: SPA の search params の単体テスト
   description: SPA の search params の振る舞いを確かめる単体テスト。SPA の search params の振る舞いや期待値を変更するときに参照する。
@@ -2401,9 +2180,6 @@ files:
   description: SPA の search params（インターフェース定義『プレビューを開く』の request）の Zod スキーマと、記録に合わない値を外す処理。SPA の search params を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-120
-    type: implements
 - path: src/shared/core/records.test.ts
   name: 記録の型・索引・関係する項目の単体テスト
   description: 記録の型・索引・関係する項目の振る舞いを確かめる単体テスト。記録の型・索引・関係する項目の振る舞いや期待値を変更するときに参照する。
@@ -2419,18 +2195,12 @@ files:
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-121
-    type: implements
 - path: src/shared/core/term-tips.ts
   name: '本文のマーカーのツールチップの組み立て'
   description: '本文のマーカーのツールチップと、見出しへのスクロール・示す箇所。本文のマーカーのツールチップの組み立てを変更するときに参照する。'
   tags:
   - tool:react
   - topic:マーカー
-  related:
-  - to: MOD-489-123
-    type: implements
 - path: src/shared/hooks/preview-queries.test.ts
   name: SPA が読む query の単体テスト
   description: SPA が読む query の振る舞いを確かめる単体テスト。SPA が読む query の振る舞いや期待値を変更するときに参照する。
@@ -2444,9 +2214,6 @@ files:
   description: SPA が読む query（記録・レビュー中のコメント・保存待ちの編集・スレッド）と、先読み・invalidate。SPA が読む query を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-125
-    type: implements
 - path: src/shared/hooks/use-diff-view.test.tsx
   name: 差分の表示の時点と項目のマーカーのフックの単体テスト
   description: 差分の表示の時点と項目のマーカーのフックの振る舞いを確かめる単体テスト。差分の表示の時点と項目のマーカーのフックの振る舞いや期待値を変更するときに参照する。
@@ -2464,9 +2231,6 @@ files:
   - tool:react
   - topic:項目
   - topic:マーカー
-  related:
-  - to: MOD-489-127
-    type: implements
 - path: src/shared/hooks/use-edits.test.tsx
   name: 保存待ちの編集の mutation の単体テスト
   description: 保存待ちの編集の mutation の振る舞いを確かめる単体テスト。保存待ちの編集の mutation の振る舞いや期待値を変更するときに参照する。
@@ -2480,9 +2244,6 @@ files:
   description: 保存待ちの編集を溜める・取り消す・まとめて保存する mutation。保存待ちの編集の mutation を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-128
-    type: implements
 - path: src/shared/hooks/use-preview-search.test.tsx
   name: search の読み書きの単体テスト
   description: search の読み書きの振る舞いを確かめる単体テスト。search の読み書きの振る舞いや期待値を変更するときに参照する。
@@ -2496,9 +2257,6 @@ files:
   description: search の読み書き。履歴に積むかを制約「履歴」のとおりに分ける。search の読み書きを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-129
-    type: implements
 - path: src/shared/hooks/use-records.test.tsx
   name: 記録の索引の読み取りのフックの単体テスト
   description: 記録の索引の読み取りのフックの振る舞いを確認する単体テスト。記録の索引の読み取りのフックの振る舞いや期待値を変更するときに参照する。
@@ -2512,17 +2270,11 @@ files:
   description: 記録に保存待ちの編集を重ねた索引を読む。保存待ちの編集を重ねた記録の索引のフックを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-130
-    type: implements
 - path: src/shared/hooks/use-screen-edit.ts
   name: 一覧の画面の編集の入口
   description: 一覧の画面の編集の入口を組む。一覧の画面の編集の入口を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-131
-    type: implements
 - path: src/shared/hooks/use-screen-filters.test.tsx
   name: 画面の絞り込みの条件のフックの単体テスト
   description: 画面の絞り込みの条件のフックの振る舞いを確かめる単体テスト。画面の絞り込みの条件のフックの振る舞いや期待値を変更するときに参照する。
@@ -2548,9 +2300,6 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
-  related:
-  - to: MOD-489-132
-    type: implements
 - path: src/shared/hooks/use-viewport-width.test.ts
   name: 表示の幅のフックの単体テスト
   description: 表示の幅のフックの振る舞いを確かめる単体テスト。表示の幅のフックの振る舞いや期待値を変更するときに参照する。
@@ -2559,24 +2308,16 @@ files:
   related:
   - to: frontend/src/shared/hooks/use-viewport-width.ts
     type: tests
-  - to: MOD-713-4
-    type: tests
 - path: src/shared/hooks/use-viewport-width.ts
   name: 表示の幅のフック
   description: 表示の幅を返却し、窓の幅が変わったら描き直させるフック。表示の幅のフックを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-713-4
-    type: implements
 - path: src/shared/hooks/use-visible-kinds.ts
   name: 表示する種類
   description: 表示する種類を返す。表示する種類を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-133
-    type: implements
 - path: src/shared/stores/prefs-store.test.ts
   name: 表示の個人の上書きのストアの単体テスト
   description: 表示の個人の上書きのストアの振る舞いを確かめる単体テスト。表示の個人の上書きのストアの振る舞いや期待値を変更するときに参照する。
@@ -2591,33 +2332,21 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
-  related:
-  - to: MOD-489-140
-    type: implements
 - path: src/shared/styles/body.css
   name: '描いた本文と差分のスタイル'
   description: 'mdmark が描いた本文と差分の DOM に当てるスタイルを、トークンの名前の規則で持つ。描いた本文と差分のスタイルを変更するときに参照する。'
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/testing/libraries.ts
   name: 描画のライブラリの差し替え
   description: 画面のテストで、mdmark を Markdown をそのまま入れる差し替えにし、marked と jsdiff は本物を渡す。読み込みの途中の状態も作る。描画のライブラリの差し替えを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-923-3
-    type: implements
 - path: src/testing/msw/fixtures.ts
   name: 画面のテストが使う記録の差し替え
   description: 画面のテストで、記録・保存待ちの編集などの API の応答を一部だけ差し替える。画面のテストが使う記録の差し替えを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/features/detail/detail-panel/components/item-add-panel.tsx
   name: 画面から項目を追加するパネル
   description: 項目の追加の入力。タイトルを離れたときに `item-add` を溜め、残りのキーは返った仮の ID で書き換える。画面から項目を追加するパネルを変更するときに参照する。
@@ -2626,7 +2355,7 @@ files:
   - topic:項目
   - topic:入力
   related:
-  - to: MOD-489-27
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/item-add-panel.test.tsx
   name: 画面から項目を追加するパネルの単体テスト
@@ -2646,17 +2375,12 @@ files:
   related:
   - to: frontend/src/shared/components/blocked-note.tsx
     type: tests
-  - to: MOD-489-59
-    type: tests
 - path: src/shared/components/blocked-note.tsx
   name: 書き込めない理由と指している項目の注記
   description: 書き込めない理由の表示。書き込めない理由と指している項目の注記を変更するときに参照する。
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-59
-    type: implements
 - path: src/shared/components/term-tip.stories.tsx
   name: 本文のマーカーのツールチップのストーリー
   description: 本文のマーカーのツールチップの状態ごとの Storybook のストーリー。本文のマーカーのツールチップの状態やストーリーを追加・変更するときに参照する。
@@ -2669,16 +2393,13 @@ files:
   tags:
   - tool:react
   - topic:入力
-  related:
-  - to: MOD-489-138
-    type: implements
 - path: src/features/search/search/search-dialog.tsx
   name: 全体の検索
   description: 画面設計『全体の検索.tsx』の要素と操作を描く。検索の表示や操作を変更するときに読む。
   tags:
   - tool:react
   related:
-  - to: MOD-489-251
+  - to: SCR-489-36
     type: implements
 - path: src/features/search/search/search-dialog.test.tsx
   name: 全体の検索の単体テスト
@@ -2697,7 +2418,7 @@ files:
   - tool:react
   - tool:storybook
   related:
-  - to: MOD-489-251
+  - to: SCR-489-36
     type: implements
 - path: src/features/search/search/use-search-shortcut.ts
   name: 全体の検索を開くキー
@@ -2705,7 +2426,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-252
+  - to: SCR-489-36
     type: implements
 - path: src/features/search/search/use-search-shortcut.test.tsx
   name: 全体の検索を開くキーの単体テスト
@@ -2723,9 +2444,6 @@ files:
   tags:
   - tool:react
   - tool:vitest
-  related:
-  - to: MOD-489-170
-    type: implements
 - path: src/shared/stores/screen-state-store.test.ts
   name: 画面の一時的な状態の保存先の単体テスト
   description: screen-state-store（絞り込みの条件・タグの組み合わせ方・選んだ時点・一覧のスクロール位置の sessionStorage への読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2735,7 +2453,7 @@ files:
   - topic:単体テスト
   - topic:絞り込み
   related:
-  - to: MOD-649-1
+  - to: frontend/src/shared/stores/screen-state-store.ts
     type: tests
 - path: src/shared/hooks/use-list-scroll.test.ts
   name: 一覧のスクロール位置の復元の単体テスト
@@ -2745,7 +2463,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-649-2
+  - to: frontend/src/shared/hooks/use-list-scroll.ts
     type: tests
 - path: src/shared/stores/screen-state-store.ts
   name: 画面の一時的な状態の保存先
@@ -2754,18 +2472,12 @@ files:
   - tool:react
   - topic:保存
   - topic:絞り込み
-  related:
-  - to: MOD-649-1
-    type: implements
 - path: src/shared/hooks/use-list-scroll.ts
   name: 一覧のスクロール位置の復元
   description: 一覧のスクロール領域の位置を残し、画面へ戻ったときに描画の後に戻す。スクロール位置の復元を変えるときに参照する。
   tags:
   - tool:react
   - topic:スクロール
-  related:
-  - to: MOD-649-2
-    type: implements
 - path: src/shared/core/presets.ts
   name: 絞り込みのプリセットの計算
   description: タグの式（プリセットと画面のタグの条件）を項目のタグに適用し、条件のチップの文にし、ドロワーに並べるプリセットの件数を数える。タグの式の扱いを変更するときに参照する。
@@ -2774,9 +2486,6 @@ files:
   - topic:絞り込み
   - topic:ドロワー
   - topic:項目
-  related:
-  - to: MOD-659-1
-    type: implements
 - path: src/features/tasks/tasks/tasks-screen.stories.tsx
   name: タスクの画面のストーリー
   description: タスクの画面の、絞り込みのドロワーでプリセットを選びタグの条件（チェック・式）に入れる前後のストーリー。プリセットとタグの式の状態を確認・追加するときに参照する。
@@ -2802,18 +2511,12 @@ files:
   - tool:storybook
   - tool:tanstack-router
   - topic:ストーリー
-  related:
-  - to: MOD-1053-1
-    type: implements
 - path: src/testing/story-actions.ts
   name: ストーリーの共通の操作
   description: ストーリーの play で、ボタンが押せるまで・ツールチップが出るまで待って操作する処理と、通知のバーの本文を開く処理を受け持ち、ストーリーの操作を追加・修正する際に参照する。
   tags:
   - tool:storybook
   - topic:ストーリー
-  related:
-  - to: MOD-1051-1
-    type: implements
 - path: src/testing/stalled-libraries.ts
   name: ストーリーの読み込みの途中と失敗
   description: ストーリーで描画のライブラリの読み込みを途中か失敗のままにし、読み込み中や失敗の表示のストーリーを作る際に参照する。
@@ -2822,8 +2525,6 @@ files:
   - tool:mdmark
   - topic:ストーリー
   related:
-  - to: MOD-986-2
-    type: implements
   - to: frontend/src/shared/adapters/libraries.ts
     type: see_also
 - path: src/shared/components/tag-expr-editor.tsx
@@ -2832,7 +2533,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-659-2
+  - to: CMP-659-1
     type: implements
 - path: src/shared/components/tag-expr-editor.stories.tsx
   name: タグの式の編集のストーリー
@@ -2845,7 +2546,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-119
+  - to: frontend/src/shared/core/post-links.ts
     type: tests
 - path: src/shared/core/thread-ids.ts
   name: スレッドの ID の解決
@@ -2854,17 +2555,11 @@ files:
   - tool:react
   - topic:スレッド
   - topic:ID
-  related:
-  - to: MOD-988-3
-    type: implements
 - path: src/shared/hooks/use-preset-save.ts
   name: プリセットの保存のフック
   description: 画面から今のタグの条件の式をプリセットとして保存し、失敗の理由を返す。画面からのプリセットの保存を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-362-2
-    type: implements
 - path: src/shared/stores/filter-candidates-store.ts
   name: 絞り込みの候補のストア
   description: 今の画面の絞り込みの値と値を加える処理を、全体の検索へ渡す。検索からの絞り込みを変更するときに読む。
@@ -2872,9 +2567,6 @@ files:
   - tool:react
   - topic:ストア
   - topic:絞り込み
-  related:
-  - to: MOD-143-1
-    type: implements
 - path: src/shared/components/session-status-banner.test.tsx
   name: React の MindStella のセッションの状態のバーの単体テスト
   description: 部品『MindStella のセッションの状態のバー』の状態ごとの役割と文言・ボタンの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -2943,7 +2635,7 @@ files:
   - tool:react
   - topic:項目
   related:
-  - to: MOD-721-3
+  - to: CMP-721-1
     type: implements
 - path: src/shared/components/favorite-toggle.stories.tsx
   name: お気に入りの星のストーリー
@@ -2957,7 +2649,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-825-1
+  - to: CMP-825-1
     type: implements
 - path: src/shared/components/copy-path-button.stories.tsx
   name: パスのコピーのボタンのストーリー
@@ -2970,18 +2662,12 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
-  related:
-  - to: MOD-721-1
-    type: implements
 - path: src/shared/hooks/use-favorites.ts
   name: お気に入りのフック
   description: お気に入りと、その並び・絞り込みの上書きを端末の保存領域から参照し、登録・解除するフック。お気に入りの保存を変更するときに参照する。
   tags:
   - tool:react
   - topic:絞り込み
-  related:
-  - to: MOD-721-2
-    type: implements
 - path: src/shared/hooks/use-overflows.ts
   name: 中身のはみ出しの測定のフック
   description: 1 行に省略・折りたたみした要素の中身が、見えている幅か高さを超えたかを測り、大きさが変わったら測り直す。省略した文の開閉のボタンを出す条件を変更するときに参照する。
@@ -3036,9 +2722,6 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
-  related:
-  - to: MOD-489-170
-    type: tests
 - path: src/shared/components/record-text.test.tsx
   name: 記録の文字の単体テスト
   description: 記録の文字の ID のリンクとマーカーを確かめる単体テストで、record-text を修正するときに参照する。
@@ -3048,7 +2731,7 @@ files:
   - topic:単体テスト
   - topic:マーカー
   related:
-  - to: MOD-701-1
+  - to: frontend/src/shared/components/record-text.tsx
     type: tests
 - path: src/shared/core/term-tips.test.ts
   name: 本文のマーカーのツールチップの単体テスト
@@ -3058,7 +2741,7 @@ files:
   - topic:単体テスト
   - topic:マーカー
   related:
-  - to: MOD-489-123
+  - to: frontend/src/shared/core/term-tips.ts
     type: tests
 - path: src/shared/lib/pointer-input.ts
   name: 指で押した操作かの判定
@@ -3066,9 +2749,6 @@ files:
   tags:
   - tool:react
   - topic:タッチ
-  related:
-  - to: MOD-707-1
-    type: implements
 - path: src/shared/lib/pointer-input.test.ts
   name: 指で押した操作かの判定の単体テスト
   description: 直前の入力が指で押した操作かの判定を確かめる単体テストで、pointer-input を修正するときに参照する。
@@ -3077,7 +2757,7 @@ files:
   - topic:単体テスト
   - topic:入力
   related:
-  - to: MOD-707-1
+  - to: frontend/src/shared/lib/pointer-input.ts
     type: tests
 - path: src/shared/core/record-ids.test.ts
   name: 記録の ID の判定の単体テスト
@@ -3088,7 +2768,7 @@ files:
   - topic:単体テスト
   - topic:項目
   related:
-  - to: MOD-701-2
+  - to: frontend/src/shared/core/record-ids.ts
     type: tests
 - path: src/shared/components/thread-title.test.tsx
   name: スレッドの見出しのタイトルの単体テスト
@@ -3098,7 +2778,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-695-4
+  - to: frontend/src/shared/components/thread-title.tsx
     type: tests
 - path: src/shared/core/record-ids.ts
   name: 記録の ID の判定
@@ -3106,24 +2786,18 @@ files:
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-701-2
-    type: implements
 - path: src/shared/hooks/use-record-lookup.ts
   name: 記録の ID の検索の hook
   description: 記録の索引と読み込んだスレッドから記録の文字の lookup と onOpen を作る hook で、記録の文字を描く部品へ渡す検索を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-701-3
-    type: implements
 - path: src/testing/record-lookup.ts
   name: 見本の記録の ID の検索
   description: ストーリーと単体テストが部品『記録の文字』に指定する見本の記録の ID の検索で、見本の ID と中身を変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-701-2
+  - to: frontend/src/shared/core/record-ids.ts
     type: tests
 - path: src/shared/components/panel-resizer.test.tsx
   name: 幅の区切りの単体テスト
@@ -3133,7 +2807,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-489-25
+  - to: frontend/src/shared/components/panel-resizer.tsx
     type: tests
 - path: src/shared/components/left-panel.test.tsx
   name: 左のパネルの単体テスト
@@ -3143,7 +2817,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-713-3
+  - to: frontend/src/shared/components/left-panel.tsx
     type: tests
 - path: src/shared/stores/panel-width-store.test.ts
   name: パネルの幅のストアの単体テスト
@@ -3154,7 +2828,7 @@ files:
   - topic:単体テスト
   - topic:詳細
   related:
-  - to: MOD-713-2
+  - to: frontend/src/shared/stores/panel-width-store.ts
     type: tests
 - path: src/features/comments/comments-panel/comments-panel.test.tsx
   name: コメントの一覧の単体テスト
@@ -3165,7 +2839,7 @@ files:
   - topic:単体テスト
   - topic:絞り込み
   related:
-  - to: MOD-489-5
+  - to: frontend/src/features/comments/comments-panel/comments-panel.tsx
     type: tests
 - path: src/shared/components/panel-resizer.tsx
   name: パネルの幅の区切り
@@ -3173,7 +2847,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-25
+  - to: CMP-713-1
     type: implements
 - path: src/shared/stores/panel-width-store.ts
   name: パネルの幅のストア
@@ -3181,17 +2855,11 @@ files:
   tags:
   - tool:zustand
   - topic:詳細
-  related:
-  - to: MOD-713-2
-    type: implements
 - path: src/shared/components/left-panel.tsx
   name: 左のパネル
   description: コメントの一覧・保存待ちのパネル・表示の設定が共有する左のパネルの外側の要素で、幅と右端の幅の区切りを持つ。左のパネルの幅の振る舞いを変えるときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-713-3
-    type: implements
 - path: src/shared/components/panel-resizer.stories.tsx
   name: 幅の区切りのストーリー
   description: 幅の区切りの左端・右端・下限・上限・指の端末の状態を Storybook のストーリーで描く。幅の区切りの見た目を確認・修正するときに参照する。
@@ -3207,8 +2875,6 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-5
-    type: implements
   - to: SCR-489-2
     type: implements
 - path: src/features/comments/review/review-view.test.tsx
@@ -3227,8 +2893,6 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-6
-    type: implements
   - to: SCR-489-9
     type: implements
 - path: src/features/comments/shared/reply-form.stories.tsx
@@ -3257,7 +2921,7 @@ files:
   - tool:react
   - topic:入力
   related:
-  - to: MOD-489-7
+  - to: CMP-489-56
     type: implements
 - path: src/features/comments/shared/review-edit-form.test.tsx
   name: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」の単体テスト
@@ -3277,9 +2941,6 @@ files:
   - tool:react
   - topic:入力
   - topic:詳細
-  related:
-  - to: MOD-489-8
-    type: implements
 - path: src/features/comments/shared/thread-post.stories.tsx
   name: スレッドの書き込みのストーリー
   description: スレッドの書き込みのストーリー（部品設計『スレッドの書き込み.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
@@ -3303,7 +2964,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-9
+  - to: CMP-489-12
     type: implements
 - path: src/features/comments/shared/thread-row.stories.tsx
   name: スレッドの行のストーリー
@@ -3328,25 +2989,19 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-10
+  - to: CMP-489-14
     type: implements
 - path: src/features/comments/shared/thread-state.tsx
   name: スレッドの状態の札・レビュー中の印・未読の札
   description: スレッドの状態の札・レビュー中の印・未読の札（スレッドの行・スレッド・レビュー中の書き込みの画面が使う）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-11
-    type: implements
 - path: src/features/comments/shared/use-comment-data.ts
   name: コメントの一覧・スレッド・レビュー中の書き込みの画面が読
   description: コメントの一覧・スレッド・レビュー中の書き込みの画面が読む値（レビュー中の書き込み・下書き・スレッド・項目のタイトル・まとまりの説明）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-12
-    type: implements
 - path: src/features/comments/shared/use-threads.test.tsx
   name: スレッドの状態の書き換えと利用者の既読の mutationの単体テスト
   description: スレッドの状態の書き換えと利用者の既読の mutationの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3362,9 +3017,6 @@ files:
   description: スレッドの状態の書き換えと利用者の既読の mutation。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-13
-    type: implements
 - path: src/features/comments/thread/thread-view.test.tsx
   name: スレッドの単体テスト
   description: スレッドの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3381,8 +3033,6 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-14
-    type: implements
   - to: SCR-489-4
     type: implements
 - path: src/features/detail/detail-panel/components/detail-comments.test.tsx
@@ -3403,7 +3053,7 @@ files:
   - tool:react
   - topic:詳細
   related:
-  - to: MOD-489-22
+  - to: SCR-489-32
     type: implements
 - path: src/features/detail/detail-panel/components/option-list.stories.tsx
   name: 検討事項の案のカードのストーリー
@@ -3470,7 +3120,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-45
+  - to: CMP-489-34
     type: implements
 - path: src/features/settings/display-settings/components/settings-panel.stories.tsx
   name: 表示の設定のストーリー
@@ -3495,7 +3145,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-46
+  - to: CMP-489-50
     type: implements
 - path: src/features/settings/display-settings/display-settings-panel.test.tsx
   name: 表示の設定の単体テスト
@@ -3513,8 +3163,6 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-47
-    type: implements
   - to: SCR-489-24
     type: implements
 - path: src/features/settings/display-settings/settings-confirm-dialog.test.tsx
@@ -3533,8 +3181,6 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-48
-    type: implements
   - to: SCR-489-18
     type: implements
 - path: src/features/settings/display-settings/use-save-display-default.test.tsx
@@ -3552,9 +3198,6 @@ files:
   description: ワークスペースの既定の書き換えの mutation。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-49
-    type: implements
 - path: src/shared/adapters/mdmark-elements.test.ts
   name: mdmark の部品の型の単体テスト
   description: mdmark の表のセルの描き方（cellRenderer）が新旧どちらの呼ばれ方でも行を指定することを Vitest で確認する。mdmark の表のセルの描き方を変更するときに参照する。
@@ -3573,9 +3216,6 @@ files:
   - tool:mdmark
   - topic:部品
   - topic:型
-  related:
-  - to: MOD-737-1
-    type: implements
 - path: src/shared/adapters/reload-log.test.ts
   name: 読み込み直しの記録の単体テスト
   description: 読み込み直しの記録を溜めて送信する振る舞いを Vitest で確認し、テストの期待値や準備を確認・修正するときに参照する。
@@ -3593,9 +3233,6 @@ files:
   - tool:react
   - topic:音声入力
   - topic:ログ
-  related:
-  - to: MOD-786-1
-    type: implements
 - path: src/shared/adapters/voice-persist.browser.test.ts
   name: 録音を端末に残すアダプターの単体テスト
   description: 録音を IndexedDB に残して戻すアダプターの振る舞いを、Vitest のブラウザーのプロジェクト（Chromium と WebKit）で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -3613,9 +3250,6 @@ files:
   - topic:音声入力
   - topic:indexeddb
   - topic:入力
-  related:
-  - to: MOD-489-255
-    type: implements
 - path: src/shared/api/generated/model/blockedEdit.ts
   name: API の生成した型 blockedEdit
   description: orval が OpenAPI の定義から生成した `blockedEdit`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
@@ -4160,9 +3794,6 @@ files:
   description: 書き込みの本文。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-79
-    type: implements
 - path: src/shared/components/review-body-fold.stories.tsx
   name: 本文の折りたたみのストーリー
   description: 本文の折りたたみのストーリー（部品設計『本文の折りたたみ.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
@@ -4186,7 +3817,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-81
+  - to: CMP-489-42
     type: implements
 - path: src/shared/components/selection-comment.stories.tsx
   name: 選んだ箇所のコメントの入口のストーリー
@@ -4211,7 +3842,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-82
+  - to: CMP-489-58
     type: implements
 - path: src/shared/components/send-form.stories.tsx
   name: コメントの入力のストーリー
@@ -4239,7 +3870,7 @@ files:
   - tool:react
   - topic:入力
   related:
-  - to: MOD-489-83
+  - to: CMP-489-8
     type: implements
 - path: src/shared/components/sibling-nav.test.tsx
   name: 一覧の並びの前後の項目へ移るボタンの単体テスト
@@ -4312,9 +3943,6 @@ files:
   description: コメントの一覧・スレッド・レビュー中の書き込みの計算。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-104
-    type: implements
 - path: src/shared/core/display.test.ts
   name: 表示の設定の計算の単体テスト
   description: 表示の設定の計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4330,9 +3958,6 @@ files:
   description: 表示の設定の計算。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-106
-    type: implements
 - path: src/shared/core/favorites.test.ts
   name: お気に入りの計算の単体テスト
   description: お気に入りの計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4371,9 +3996,6 @@ files:
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-119
-    type: implements
 - path: src/shared/core/presets.test.ts
   name: 絞り込みのプリセットの計算の単体テスト
   description: 絞り込みのプリセットの計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4390,9 +4012,6 @@ files:
   description: ショートカットの定義（ID・キー・説明・スコープ）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-695-7
-    type: implements
 - path: src/shared/core/voice.test.ts
   name: コメント・返信の入力の録音と、カーソルの位置への挿入の単体テスト
   description: コメント・返信の入力の録音と、カーソルの位置への挿入の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4410,9 +4029,6 @@ files:
   tags:
   - tool:react
   - topic:入力
-  related:
-  - to: MOD-489-124
-    type: implements
 - path: src/shared/core/includes.test.ts
   name: 資料の本文の取り込み先の取得の単体テスト
   description: 資料の本文の取り込みのマーカーのパスの収集・解決と、入れ子まで取り込み先の本文を取得する振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4452,9 +4068,6 @@ files:
   tags:
   - topic:タイムアウト
   - topic:設定
-  related:
-  - to: MOD-1108-2
-    type: implements
 - path: src/shared/core/workspace-path.test.ts
   name: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保の単体テスト
   description: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4472,17 +4085,11 @@ files:
   - tool:react
   - action:取り込み
   - topic:マーカー
-  related:
-  - to: MOD-817-2
-    type: implements
 - path: src/shared/core/workspace-path.ts
   name: 端末の保存領域のキーを求める
   description: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保存領域のキーを求める。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-642-1
-    type: implements
 - path: src/shared/hooks/use-comments.test.tsx
   name: レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation の単体テスト
   description: レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4498,9 +4105,6 @@ files:
   description: レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation と、下書きの保存。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-126
-    type: implements
 - path: src/shared/hooks/use-favorites.test.ts
   name: お気に入りのフックの単体テスト
   description: お気に入りのフックの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4516,9 +4120,6 @@ files:
   description: 画面の MindStella のセッションの状態の query と、画面からの再起動の mutation をまとめ、状態のバーへ指定する状態を返す。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-733-2
-    type: implements
 - path: src/shared/hooks/use-shortcut.test.tsx
   name: ショートカットの定義の ID からキーを引き、`@tanstack/react-の単体テスト
   description: ショートカットの定義の ID からキーを引き、`@tanstack/react-の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4534,9 +4135,6 @@ files:
   description: ショートカットの定義の ID からキーを引き、`@tanstack/react-hotkeys` で受ける薄いフック。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-695-6
-    type: implements
 - path: src/shared/hooks/use-single-flight.test.ts
   name: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 の単体テスト
   description: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4549,21 +4147,15 @@ files:
     type: tests
 - path: src/shared/hooks/use-single-flight.ts
   name: 要求を 1 件ずつにする
-  description: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 件ずつにする（モジュール構成『use-single-flight』）。この部品・処理を変更するときに読む。
+  description: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 件ずつにする。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-679-1
-    type: implements
 - path: src/shared/hooks/use-thread-links.ts
   name: スレッドの引き方と開き方
   description: 本文と書き込みのスレッドの ID のリンクに渡す、スレッドの引き方と開き方。この部品・処理を変更するときに読む。
   tags:
   - tool:react
   - topic:スレッド
-  related:
-  - to: MOD-988-4
-    type: implements
 - path: src/shared/hooks/use-review-editing.test.ts
   name: 修正の入力の状態と録音していた書き込みへの切り替えの単体テスト
   description: 修正の入力の状態と、録音していた書き込みへの切り替えの単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -4582,9 +4174,6 @@ files:
   - tool:react
   - topic:音声入力
   - topic:入力
-  related:
-  - to: MOD-1017-3
-    type: implements
 - path: src/shared/hooks/use-voice-input.test.ts
   name: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの単体テスト
   description: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4602,9 +4191,6 @@ files:
   tags:
   - tool:react
   - topic:入力
-  related:
-  - to: MOD-489-134
-    type: implements
 - path: src/shared/stores/display-notice-store.test.ts
   name: 表示の設定の知らせの単体テスト
   description: 表示の設定の知らせの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4620,9 +4206,6 @@ files:
   description: 表示の設定の知らせ（ワークスペースの既定が変わった知らせと、表示の設定のパネルの `message`）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-137
-    type: implements
 - path: src/shared/stores/list-order-store.test.ts
   name: 表・ボード・カードが今描いている並びの単体テスト
   description: 表・ボード・カードが今描いている並びの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4638,18 +4221,12 @@ files:
   description: 表・ボード・カードが今描いている並び（ボードは列ごと）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-  related:
-  - to: MOD-695-5
-    type: implements
 - path: src/shared/stores/location-highlight-store.ts
   name: コメントの一覧
   description: コメントの一覧（レビュー中の書き込みの行・スレッドの向けた項目）から開いた項目の中で示す箇所。この部品・処理を変更するときに読む。
   tags:
   - tool:react
   - topic:項目
-  related:
-  - to: MOD-489-139
-    type: implements
 - path: src/shared/stores/refresh-hold-store.test.ts
   name: 入力中・音声入力中に、書き換えの通知による画面への反映を保留するの単体テスト
   description: 入力中・音声入力中に、書き換えの通知による画面への反映を保留するの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -4667,9 +4244,6 @@ files:
   tags:
   - tool:react
   - topic:入力
-  related:
-  - to: MOD-557-1
-    type: implements
 - path: src/testing/fake-media.ts
   name: 止めたトラックと閉じた音声の処理の数を数える
   description: 'テスト用のマイクと録音: getUserMedia・MediaRecorder・AudioContext を差し替え、止めたトラックと閉じた音声の処理の数を数える。この部品・処理を変更するときに読む。'
@@ -4689,9 +4263,6 @@ files:
   - tool:vitest
   - topic:単体テスト
   - topic:タイムアウト
-  related:
-  - to: MOD-963-1
-    type: implements
 - path: src/testing/wait-timeout.lint.test.ts
   name: 待ちの上限の指定漏れの検出の lint の単体テスト
   description: eslint.config.js の no-restricted-syntax が、待ちの上限を省いた vi.waitFor・vi.waitUntil を誤りにするかを確認する単体テストで、指定漏れの検出の規則を修正するときに参照する。
@@ -4701,18 +4272,12 @@ files:
   - topic:単体テスト
   - topic:lint
   - topic:タイムアウト
-  related:
-  - to: MOD-489-170
-    type: tests
 - path: src/testing/held-frames.ts
   name: 描画を待つ処理の停止
   description: 単体テストで requestAnimationFrame の処理を止め、release で登録した順に実行する。描画を待つ間の操作を再現するテストを追加する際に参照する。
   tags:
   - tool:vitest
   - topic:単体テスト
-  related:
-  - to: MOD-965-3
-    type: implements
 - path: src/testing/mdmark-elements.ts
   name: mdmark の要素の差し替え
   description: 単体テストで mdmark のカスタム要素を差し替え、ビュー・表・コメント・マップを使用する画面を実ブラウザーなしで描く。mdmark の要素の差し替えを変更する際に参照する。
@@ -4720,9 +4285,6 @@ files:
   - tool:mdmark
   - tool:vitest
   - topic:単体テスト
-  related:
-  - to: MOD-965-2
-    type: implements
 - path: src/testing/gated-get.ts
   name: release を呼ぶまで止める MSW の handl
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。
@@ -4749,9 +4311,6 @@ files:
   - topic:お気に入り
   - topic:通知
   - topic:ストア
-  related:
-  - to: MOD-727-2
-    type: implements
 - path: src/shared/stores/favorite-notice-store.test.ts
   name: お気に入りの失敗の通知のストアの単体テスト
   description: お気に入りの失敗の通知のストアの振る舞いを確かめる単体テスト。お気に入りの失敗の通知のストアの振る舞いや期待値を変更するときに参照する。
@@ -4769,9 +4328,6 @@ files:
   - tool:react
   - topic:zip
   - topic:書き出し
-  related:
-  - to: MOD-752-3
-    type: implements
 - path: src/shared/core/zip-store.test.ts
   name: 圧縮しない zip の組み立ての単体テスト
   description: 圧縮しない zip の組み立てと CRC-32 を確かめる単体テスト。zip のヘッダー・Zip64・更新日時の期待値を変更するときに参照する。
@@ -4791,7 +4347,7 @@ files:
   - topic:単体テスト
   - topic:詳細
   related:
-  - to: MOD-746-1
+  - to: frontend/src/shared/stores/panel-front-store.ts
     type: tests
 - path: src/shared/stores/panel-front-store.ts
   name: パネルの重なり順のストア
@@ -4800,9 +4356,6 @@ files:
   - tool:zustand
   - topic:パネル
   - topic:詳細
-  related:
-  - to: MOD-746-1
-    type: implements
 - path: src/shared/stores/right-entry-store.test.ts
   name: 右のパネルを開いた経路のストアの単体テスト
   description: 詳細パネルと項目の追加の入力を開くたびに、開いた経路を別の値で記録することを Vitest で確認する。開いた経路の記録を変更するときに参照する。
@@ -4814,7 +4367,7 @@ files:
   - topic:項目
   - topic:入力
   related:
-  - to: MOD-1024-3
+  - to: frontend/src/shared/stores/right-entry-store.ts
     type: tests
 - path: src/shared/stores/right-entry-store.ts
   name: 右のパネルを開いた経路のストア
@@ -4825,17 +4378,11 @@ files:
   - topic:詳細
   - topic:項目
   - topic:入力
-  related:
-  - to: MOD-1024-3
-    type: implements
 - path: src/shared/core/kinds.ts
   name: 記録の種類と状態の定義
   description: プラグインの kinds.json を読み込んだ記録の種類と状態の定義と、画面が種類ごとに切り替える性質。種類や状態で画面を分ける箇所を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-853-2
-    type: implements
 - path: src/shared/core/kinds.test.ts
   name: 記録の種類と状態の定義の単体テスト
   description: 記録の種類と状態の定義の振る舞いを確かめる単体テスト。種類と状態の定義の振る舞いや期待値を変更するときに参照する。
@@ -5962,9 +5509,6 @@ files:
   tags:
   - tool:react
   - tool:mantine
-  related:
-  - to: MOD-489-89
-    type: implements
 - path: src/shared/styles/theme.ts
   name: Mantine のテーマ
   description: デザイン方針の値を Mantine のテーマに集約し、テーマに無い CSS 変数を追加する。画面の色・文字・部品の既定を変更するときに参照する。
@@ -5973,9 +5517,6 @@ files:
   - tool:mantine
   - topic:テーマ
   - topic:スタイル
-  related:
-  - to: MOD-892-1
-    type: implements
 - path: src/shared/styles/theme.module.css
   name: テーマの部品の既定のクラス
   description: テーマの部品の既定（ボタン・入力欄・モーダル・ポップオーバー）が参照するクラスを持つ。部品の既定の見た目を変更するときに参照する。
@@ -5985,18 +5526,12 @@ files:
   - topic:テーマ
   - topic:スタイル
   - topic:入力
-  related:
-  - to: MOD-892-1
-    type: implements
 - path: src/shared/styles/breakpoints.json
   name: 画面幅の区切り
   description: テーマと PostCSS の変数が参照する画面幅の区切りを持つ。画面幅の区切りを変更するときに参照する。
   tags:
   - tool:mantine
   - topic:ブレークポイント
-  related:
-  - to: MOD-892-1
-    type: references
 - path: src/shared/styles/field.module.css
   name: 入力欄の見た目
   description: 説明や誤りを指すブラウザの入力欄を、Mantine の入力欄と同じ見た目にするクラスを持つ。入力欄の見た目を変更するときに参照する。
@@ -6005,9 +5540,6 @@ files:
   - tool:mantine
   - topic:スタイル
   - topic:入力
-  related:
-  - to: MOD-892-4
-    type: implements
 - path: src/features/detail/detail-panel/components/related-list.test.tsx
   name: 関係する項目の一覧の単体テスト
   description: 関係する項目の行にタイトルの全文を title 属性で付ける処理を確認する単体テスト。テストを追加・修正する場合に参照する。
@@ -6015,16 +5547,13 @@ files:
   - tool:react
   - topic:項目
   related:
-  - to: MOD-489-30
+  - to: frontend/src/features/detail/detail-panel/components/related-list.tsx
     type: tests
 - path: src/features/settings/display-settings/components/tab-order-list.tsx
   name: 表示する種類と並び順の一覧
   description: 表示する種類の切り替えと、つまみのドラッグ・キー操作によるタブの並べ替えを持つ一覧。並べ替えの操作や行の表示を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-923-2
-    type: implements
 - path: src/features/settings/display-settings/components/tab-order-list.module.css
   name: 表示する種類と並び順の一覧のスタイル
   description: 表示する種類と並び順の一覧の見た目を CSS Modules で持つ。行・つまみ・ドラッグ中の見た目を変更するときに参照する。
@@ -6088,9 +5617,6 @@ files:
   description: タブの既定の並び・端末に残した並びの補完・並べ替えの計算。タブの並び順の決まりを変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-923-1
-    type: implements
 - path: src/shared/core/tab-order.test.ts
   name: タブの並び順の計算の単体テスト
   description: タブの並び順の補完・並べ替えの計算を確認する単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -6149,7 +5675,7 @@ files:
   - topic:箇所
   - topic:入力
   related:
-  - to: MOD-988-1
+  - to: SCR-489-32
     type: implements
 - path: src/shared/api/generated/model/externalDocCommitCheckReply.ts
   name: API の生成した型 externalDocCommitCheckReply
@@ -6212,7 +5738,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-1054-1
+  - to: frontend/src/shared/hooks/use-drawn-node.ts
     type: tests
 - path: src/shared/hooks/use-latest.test.ts
   name: 最新の値を参照するフックの単体テスト
@@ -6222,7 +5748,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-1054-2
+  - to: frontend/src/shared/hooks/use-latest.ts
     type: tests
 - path: src/shared/core/body-render.test.ts
   name: 本文の差分の描画の単体テスト
@@ -6232,24 +5758,18 @@ files:
   - topic:単体テスト
   - topic:差分
   related:
-  - to: MOD-489-103
+  - to: frontend/src/shared/core/body-render.ts
     type: tests
 - path: src/shared/hooks/use-drawn-node.ts
   name: 組み立てた要素を入れ替えるフック
   description: React の外で組み立てた要素を入れ物に配置し、入れ替えた後と画面から削除する時に片付け、描いた本文の入れ替えの順を変える際に参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-1054-1
-    type: implements
 - path: src/shared/hooks/use-latest.ts
   name: 最新の値を参照するフック
   description: 最後に描いた時の値を再描画の条件に含めずに参照させ、イベントや購読の中から最新の props や関数を参照する際に使用する。
   tags:
   - tool:react
-  related:
-  - to: MOD-1054-2
-    type: implements
 - path: src/shared/core/paging.test.ts
   name: 一覧をページに分ける計算の単体テスト
   description: paging.ts（一覧をページに分ける計算）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -6257,7 +5777,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-1076-1
+  - to: frontend/src/shared/core/paging.ts
     type: tests
 - path: src/shared/components/list-pager.test.tsx
   name: 一覧のページの切り替えの単体テスト
@@ -6266,7 +5786,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   related:
-  - to: MOD-1076-2
+  - to: frontend/src/shared/components/list-pager.tsx
     type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b

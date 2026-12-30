@@ -7,7 +7,7 @@ args:
   - name: value
     type: object
     required: true
-    description: '今の並び（`key` は default・created・updated、`dir` は asc・desc）。資料を開いた直後は `{key: updated, dir: desc}`、ほかの種類は `{key: default, dir: asc}`'
+    description: '今の並び（`key` は default・created・updated、`dir` は asc・desc）'
   - name: value.key
     type: enum
     required: true
@@ -49,6 +49,7 @@ accessibility:
     - 外枠は `role="group"` で読み上げの名前を「並べ替え」にする
     - 選んでいるボタンは `aria-pressed="true"` にする
     - 日時のボタンを選んでいるときは `title` を「{項目}（新しい順 / 古い順）」にし、向きを矢印の向きだけで伝えない
+    - '`value`: 資料を開いた直後は `{key: updated, dir: desc}`、ほかの種類は `{key: default, dir: asc}`'
 refs:
   - to: IF-489-70
     type: references

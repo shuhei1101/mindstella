@@ -2,7 +2,9 @@ id: IF-489-68
 title: "プラグインの読み込み"
 entry:
   kind: operation
-  value: '`plugins/mindstella/` の `.claude-plugin/plugin.json`・`.mcp.json`・`hooks/`・`skills/mindmap/`・`agent-flows/`・`bin/`・`LICENSE`（Claude Code の `claude plugin install` が取り込むプラグインの中身）'
+  value: |-
+    `plugins/mindstella/` の次のもの。Claude Code の `claude plugin install` が取り込むプラグインの中身。
+    `.claude-plugin/plugin.json`・`.mcp.json`・`hooks/`・`skills/mindmap/`・`config/`・`agent-flows/`・`bin/`・`LICENSE`
 flows:
   - name: 正常系
     summary: プラグイン mindstella が、スキルを持たず、エージェントフローのフォルダと常駐サーバーへの接続の設定とフックを持って読み込まれる
@@ -18,19 +20,33 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant IF as plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・skills/mindmap/・agent-flows/・LICENSE
+        participant IF as plugins/mindstella/ の .claude-plugin/plugin.json・.mcp.json・hooks/・skills/mindmap/・config/・agent-flows/・LICENSE
 
         C-->>IF: マニフェストとフォルダを取り込む
         C->>C: プラグイン mindstella を有効にする
       ```
     expected:
       - '`claude plugin list` で `mindstella@mindstella` が有効である'
-      - 取り込まれたプラグインのフォルダに `skills/setup/`・`skills/session/`・`skills/upgrade/` が無く、`skills/mindmap/` が `schemas/`・`scripts/` を持ち `references/`・`playbooks/` を持たず、`agent-flows/` に `mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件のエージェントフローがある
+      - |-
+        取り込まれたプラグインのフォルダが次の構成である。
+        - `skills/setup/`・`skills/session/`・`skills/upgrade/` が無い
+        - `skills/mindmap/` が `schemas/`・`scripts/` を持ち、`references/`・`playbooks/` を持たない
+        - `agent-flows/` に、`mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件のエージェントフローがある
+      - 取り込まれたプラグインのフォルダに `config/defaults.yaml` がある
       - 取り込まれたプラグインのフォルダに、実行の権限を持つ `bin/mindstella` がある
       - 取り込まれたプラグインのフォルダの直下に `LICENSE` があり、本文がリポジトリの直下の `LICENSE` と一致する
       - 取り込まれたプラグインのフォルダに `dev/`・`docs/`・`tests/`・`.storybook/`・`package.json` が無く、`plugin.json` が `mcpServers` を持たない
-      - 取り込まれたプラグインのフォルダの直下の `.mcp.json` の `mcpServers.mindstella` が、`type` が `http`、`url` が `http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp` で、ほかのキーを持たない
-      - '`claude plugin details` で hooks が、`SessionStart` の `reset_unread.py` と `ensure_server.py --hook` と `session_hook.py session-start` を呼ぶ 3 件、`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt` で `session_hook.py` を呼ぶ 5 件と、`matcher` が `mcp__plugin_mindstella_mindstella__.*` で `inject_session.py` を呼ぶ `PreToolUse` の 1 件。`timeout` は、`SessionEnd` と `PreToolUse` を除き 600'
+      - |-
+        取り込まれたプラグインのフォルダの直下の `.mcp.json` の `mcpServers.mindstella` が、次の 2 つのキーだけを持つ。
+        - `type`: `http`
+        - `url`: `http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp`
+      - |-
+        `claude plugin details` で、hooks が次の 9 件。
+        - `SessionStart` の 3 件: `reset_unread.py`・`ensure_server.py --hook`・`session_hook.py session-start`
+        - `session_hook.py` を呼ぶ 5 件: `SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`
+        - `PreToolUse` の 1 件: `matcher` が `mcp__plugin_mindstella_mindstella__.*` で `inject_session.py` を呼ぶ
+
+        `timeout` は、`SessionEnd` と `PreToolUse` を除き 600
       - その設定のフォルダで、`MINDSTELLA_PORT` に待ち受けているプロセスの無い空きポートを渡すと、`claude mcp list` の `plugin:mindstella:mindstella` がつながらない状態として出る
     test: test_normal
 lead: Claude Code がプラグイン mindstella をインストールして読み込むときの、プラグインのマニフェストとフォルダの構造。
@@ -45,7 +61,7 @@ request:
     type: string
     required: true
     description: プラグインの説明
-    notes: マーケットプレイスの `plugins[].description` と同じ文言
+    constraints: マーケットプレイスの `plugins[].description` と同じ文言
   - name: author.name
     type: '"shuhei1101"'
     required: true
@@ -58,7 +74,7 @@ request:
     type: '"MIT"'
     required: true
     description: プラグインのライセンス（SPDX の識別子）
-    notes: 本文はプラグインのフォルダの直下の `LICENSE`
+    constraints: 本文はプラグインのフォルダの直下の `LICENSE`
   - name: homepage
     type: '"https://github.com/shuhei1101/mindstella"'
     required: true
@@ -70,8 +86,14 @@ request:
   - name: skills/mindmap/
     type: フォルダ
     required: true
-    description: 常駐サーバー・フックが読む置き場所。`schemas/`・`scripts/`・`preview/`・`migrations/`・`README.md` を持ち、SKILL.md と `references/`・`playbooks/` は持たない
-    notes: 'SKILL.md を持たないのでスキルとしては読み込まれない（PoC #22 で確かめた）。フォルダの名前は #518 では変えない'
+    description: 常駐サーバー・フックが読む置き場所
+    constraints: |-
+      `schemas/`・`scripts/`・`preview/`・`migrations/`・`README.md` を持ち、SKILL.md と `references/`・`playbooks/` は持たない
+      SKILL.md を持たないのでスキルとしては読み込まれない（PoC #22 で確かめた）。フォルダの名前は #518 では変えない
+  - name: config/defaults.yaml
+    type: ファイル
+    required: true
+    description: '設定の固定の既定値。キーは『設定: サーバー』'
   - name: agent-flows/
     type: フォルダ
     required: true
@@ -97,23 +119,54 @@ request_example: |-
   ```
 constraints:
   - item: 持つ部品
-    constraint: エージェントフローと、`.mcp.json` の常駐サーバーへの接続 1 つと、`hooks/hooks.json` のフック（`SessionStart` の『未読へ戻す』『常駐サーバーの起動の確認』、`PreToolUse` の『セッションの値の注入』、`SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt` の『MindStella のセッションのフック』）だけ。スキル・コマンド・エージェントは持たない（#518）。MCP サーバーの実体（`skills/mindmap/scripts/server.py`）は同梱し、`.mcp.json` は起動せずに `url` でつなぐだけにする（常駐サーバーの起動は『常駐サーバーの起動の確認』と起動のコマンドが担う）
+    constraint: |-
+      次のものだけ。
+      - エージェントフロー
+      - `.mcp.json` の常駐サーバーへの接続 1 つ
+      - `hooks/hooks.json` のフック
+
+      フックは次のとおり。
+      - `SessionStart`: 『未読へ戻す』『常駐サーバーの起動の確認』
+      - `PreToolUse`: 『セッションの値の注入』
+      - `SessionStart`・`SessionEnd`・`UserPromptSubmit`・`Stop`・`StopFailure`・`Interrupt`: 『MindStella のセッションのフック』
+
+      スキル・コマンド・エージェントは持たない（#518）。
+      MCP サーバーの実体（`skills/mindmap/scripts/server.py`）は同梱する。
+      `.mcp.json` は、起動せずに `url` でつなぐだけにする。
+      常駐サーバーの起動は、『常駐サーバーの起動の確認』と起動のコマンドが担う
   - item: バージョン
-    constraint: '`version` は持たない'
-    notes: バージョンの正はタグと `version.ini`（規約『バージョニング』）。マニフェストに写すと揃える作業がリリースごとに増える
+    constraint: |-
+      `version` は持たない。
+      バージョンの正はタグと `version.ini`（規約『バージョニング』）。マニフェストに写すと揃える作業がリリースごとに増える
   - item: Claude Code のバージョン
-    constraint: 2.1.287 以上
-    notes: 非機能要件の「Claude Code のバージョン」
+    constraint: |-
+      2.1.287 以上。
+      非機能要件の「Claude Code のバージョン」
   - item: ライセンスの本文の配置方法
-    constraint: リポジトリの直下とプラグインのフォルダの直下の 2 か所に、同じ本文の実体のファイルとして置く。シンボリックリンクにしない
-    notes: 'Claude Code は、ローカルのパスからインストールするとプラグインのフォルダの外を指すシンボリックリンクを飛ばす（公式ドキュメント『Host and maintain a marketplace』の Share files within a marketplace with symlinks）。Windows の clone ではリンクが本文を持たないファイルになる'
+    constraint: |-
+      リポジトリの直下とプラグインのフォルダの直下の 2 か所に、同じ本文の実体のファイルとして置く。シンボリックリンクにしない。
+      Claude Code は、ローカルのパスからインストールすると、プラグインのフォルダの外を指すシンボリックリンクを飛ばす。
+      根拠は、公式ドキュメント『Host and maintain a marketplace』の Share files within a marketplace with symlinks。
+      Windows の clone ではリンクが本文を持たないファイルになる
   - item: プラグインのバージョンのファイル
-    constraint: '`plugins/mindstella/version.ini` の 1 行目にプラグインのバージョン（`v{メジャー}.{マイナー}.{パッチ}`）を書く。スクリプトがワークスペースのバージョンと比べるために読む。リポジトリの直下の `version.ini` のバージョンより小さくしない'
-    notes: ワークスペースの構造を変える PR が `migrations/{次の版}/` を追加するときに、同じ PR でそのバージョンへ上げる。今のワークスペースがそのまま読める形式の変更（スキーマを広げるだけなど）は、手順とバージョンを追加せず、`migrations/no-steps.yaml` に変えたスキーマのファイル名・変えた後の中身の SHA-256・理由の行を追加する。リリースでは tester がリポジトリの直下の `version.ini` を上げるときに、形式を変えなかったスプリントでも同じバージョンへ揃える。マニフェストの `version` には写さない（制約「バージョン」）
+    constraint: |-
+      `plugins/mindstella/version.ini` の 1 行目にプラグインのバージョン（`v{メジャー}.{マイナー}.{パッチ}`）を書く。スクリプトがワークスペースのバージョンと比べるために読む。
+      リポジトリの直下の `version.ini` のバージョンより小さくしない。
+      ワークスペースの構造を変える PR が `migrations/{次の版}/` を追加するときに、同じ PR でそのバージョンへ上げる。
+      今のワークスペースがそのまま読める形式の変更（スキーマを広げるだけなど）は、手順とバージョンを追加しない。
+      `migrations/no-steps.yaml` に、変えたスキーマのファイル名・変えた後の中身の SHA-256・理由の行を追加する。
+      リリースでは tester がリポジトリの直下の `version.ini` を上げるときに、形式を変えなかったスプリントでも同じバージョンへ揃える。マニフェストの `version` には写さない（制約「バージョン」）
   - item: 接続の設定
-    constraint: '`.mcp.json` の `mcpServers.mindstella` に `"type": "http"` と `"url": "http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp"` だけを書く。`alwaysLoad` は付けない。`plugin.json` の `mcpServers` には書かない'
-    notes: 規約『MCP サーバー作成ルール』の `registration-07`〜`10`。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
+    constraint: |-
+      `.mcp.json` の `mcpServers.mindstella` に、次の 2 つのキーだけを書く。
+      - `"type": "http"`
+      - `"url": "http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp"`
+
+      `alwaysLoad` は付けない。`plugin.json` の `mcpServers` には書かない。
+      規約『MCP サーバー作成ルール』の `registration-07`〜`10`。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
 test_file: tests/integration/plugin/test_plugin_loading.py
 refs:
-  - IF-565-1#
+  - to: IF-565-1
+    type: references
+    when: 『エージェントフローの参照』の入出力とフローを確認する場合
 visibility: internal

@@ -306,7 +306,9 @@ flows:
     test: test_error_when_keep_has_reason
 lead: 利用者が画面でスレッドをクローズにするか、オープンに戻すか、オープンのまま残すと決め、書き手（利用者）・任意の理由・日時をスレッドに残す。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。残す指定の付与と解除は `keep` だけを書き換える。一時ファイルから `os.replace` で置き換える'
+side_effects: |-
+  `threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。残す指定の付与と解除は `keep` だけを書き換える。
+  一時ファイルから `os.replace` で置き換える
 callers:
   - IF-489-70#
 request:
@@ -368,26 +370,33 @@ status_codes:
   - code: '200'
     condition: 書き換えたか、既にその状態だった
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`status` が無いか `open`・`closed`・`keep` でない・`reason` が 400 文字を超える・`status` が `keep` で `reason` がある
-    notes: 何も書かない
+    condition: |-
+      本文が JSON のオブジェクトでない・`status` が無いか `open`・`closed`・`keep` でない・`reason` が 400 文字を超える・`status` が `keep` で `reason` がある。
+      何も書かない
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '404'
-    condition: '`id` のスレッドが無い'
-    notes: 何も書かない
+    condition: |-
+      `id` のスレッドが無い。
+      何も書かない
   - code: '409'
-    condition: '`status` が `keep` で、利用者の画面に出ているスレッドの状態がクローズ'
-    notes: 何も書かない。`detail` に、オープンに戻してから残す案内
+    condition: |-
+      `status` が `keep` で、利用者の画面に出ているスレッドの状態がクローズ。
+      何も書かない。`detail` に、オープンに戻してから残す案内
   - code: '415'
-    condition: '`Content-Type` が `application/json` でない'
-    notes: 何も書かない
+    condition: |-
+      `Content-Type` が `application/json` でない。
+      何も書かない
   - code: '422'
-    condition: '`threads.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: '何も書かない。`detail` は『記録の取得』の 422 と同じ構造'
+    condition: |-
+      `threads.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない。`detail` は『記録の取得』の 422 と同じ構造
   - code: '500'
-    condition: '`threads.yaml` を書けない'
-    notes: '`detail` に書けなかったパスと理由。前の `threads.yaml` を残す'
+    condition: |-
+      `threads.yaml` を書けない。
+      `detail` に書けなかったパスと理由。前の `threads.yaml` を残す
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 送信元の確認
@@ -405,13 +414,27 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 公開していない AI の状態の記録
-    constraint: 'そのスレッドに `published: false` の AI の状態の記録があれば、それを削除して状態を公開した状態に戻してから、既にその状態かを決め、利用者の記録を追加する。`published: false` のスレッドは無いものとして 404 にする（ER 図『ワークスペース』の `threads.yaml`）'
+    constraint: |-
+      そのスレッドに `published: false` の AI の状態の記録があれば、それを削除して状態を公開した状態に戻してから、既にその状態かを決め、利用者の記録を追加する。
+      `published: false` のスレッドは無いものとして 404 にする（データ『スレッド』（`threads.yaml`））
   - item: 残す指定
-    constraint: '`status` が `keep` のとき、状態を変えず `events` に記録を追加せずに、`keep`（`author: user`・`reason: null`・日時・公開済みの最後の書き込みの ID）を書く（ER 図『ワークスペース』の `threads.yaml` の `keep`）。AI の指定があれば全てのキーを置き換え、既に利用者の有効な指定があれば書かず `changed: false` を返却する。`status` が `open` で、既にオープンのスレッドに画面へ出ている有効な残す指定があれば、書き手によらず `keep` を削除して `changed: true` を返却する。画面に出ていない AI の指定（`keep.published` が `false`）は、`open` では削除しない'
-    notes: オープンに戻したときも `keep` を削除する
+    constraint: |-
+      `status` が `keep` のとき、状態を変えず、`events` に記録を追加せずに、`keep` を書く。
+      `keep` は、`author: user`・`reason: null`・日時・公開済みの最後の書き込みの ID。
+      形式は、データ『スレッド』（`threads.yaml`）の `keep` が持つ。
+      AI の指定があれば全てのキーを置き換え、既に利用者の有効な指定があれば書かず `changed: false` を返却する。
+      `status` が `open` で、既にオープンのスレッドに画面へ出ている有効な残す指定があれば、書き手によらず `keep` を削除して `changed: true` を返却する。
+      画面に出ていない AI の指定（`keep.published` が `false`）は、`open` では削除しない。
+      オープンに戻したときも `keep` を削除する
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - SC-489-5#
-  - IF-489-43#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: SC-489-5
+    type: references
+    when: 『スレッドで話す』のシナリオの流れを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_thread_status_update.py
 visibility: internal

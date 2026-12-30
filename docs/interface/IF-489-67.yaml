@@ -2,15 +2,20 @@ id: IF-489-67
 title: "起動スクリプトの登録"
 entry:
   kind: operation
-  value: '`{プラグインのフォルダ}/bin/mindstella register {show|set|add-account|remove-account|remove} [オプション]`（起動のコマンドのサブコマンド。利用者が公開ドキュメントのインストールの手順で叩く。引数・環境変数・標準出力の JSON・終了コード）'
+  value: |-
+    `{プラグインのフォルダ}/bin/mindstella register {show|set|add-account|remove-account|remove} [オプション]`。
+    起動のコマンドのサブコマンド。利用者が公開ドキュメントのインストールの手順で叩く。
+    引数・環境変数・標準出力の JSON・終了コード
 flows:
   - name: 正常系（登録する）
     summary: 未登録のホームに、起動スクリプトを呼ぶ `mindstella` と環境変数を登録する
     setup:
       - name: Mock
-        description: '`PATH` の先頭に偽の `claude` を置き、`plugin list --json` に決めた `installPath` を返す。`installPath` の `bin/mindstella` は、受け取った引数と `CLAUDE_CONFIG_DIR` をファイルに書く偽のスクリプト'
+        description: '`PATH` の先頭に偽の `claude` を置き、`plugin list --json` に決めた `installPath` を返す'
+        notes: '`installPath` の `bin/mindstella` は、受け取った引数と `CLAUDE_CONFIG_DIR` をファイルに書く偽のスクリプト'
       - name: ホームのフォルダ
-        description: 空の一時フォルダを `HOME` にし、`XDG_CONFIG_HOME` を削除する。`SHELL=/bin/bash`。`~/.bashrc` に利用者の行 `export EDITOR=vim` を 1 行持つ
+        description: 空の一時フォルダを `HOME` にし、`XDG_CONFIG_HOME` を削除する。`SHELL=/bin/bash`
+        notes: '`~/.bashrc` に利用者の行 `export EDITOR=vim` を 1 行持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -25,7 +30,12 @@ flows:
       ```
     expected:
       - 終了コードが 0
-      - '標準出力の JSON の `registered` が `true`、`aliases` が `["mindstella"]`、`env` が `{"MINDSTELLA_ALLOWED_HOSTS": "preview.example.com"}`、`rc_file` が `~/.bashrc`'
+      - |-
+        標準出力の JSON が次の値を持つ。
+        - `registered`: `true`
+        - `aliases`: `["mindstella"]`
+        - `env`: `{"MINDSTELLA_ALLOWED_HOSTS": "preview.example.com"}`
+        - `rc_file`: `~/.bashrc`
       - '`bash -ic` で `type mindstella` が関数を返し、`echo $MINDSTELLA_ALLOWED_HOSTS` が `preview.example.com`'
       - "`bash -ic 'mindstella 家計簿アプリ'` で、偽の起動スクリプトが引数 `家計簿アプリ` を受け取る"
       - '`~/.bashrc` の `export EDITOR=vim` の行がそのままで、mindstella のマーカーで囲んだ範囲が 1 つだけある'
@@ -58,7 +68,8 @@ flows:
       - name: Mock
         description: なし
       - name: 登録済みのホーム
-        description: '`MINDSTELLA_ALLOWED_HOSTS=a.example.com`・`MINDSTELLA_VENV=~/venvs/mindstella` で登録したホームのフォルダ'
+        description: '`MINDSTELLA_ALLOWED_HOSTS=a.example.com`'
+        notes: '`MINDSTELLA_VENV=~/venvs/mindstella` で登録したホームのフォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -94,14 +105,21 @@ flows:
       ```
     expected:
       - 終了コードが 0
-      - '`env` が `MINDSTELLA_ALLOWED_HOSTS=preview.example.com`・`MINDSTELLA_TRANSCRIBER=voice-paste`・`MINDSTELLA_TRANSCRIBER_URL=http://127.0.0.1:47900`'
-      - '`bash -ic` で `echo $MINDSTELLA_TRANSCRIBER` が `voice-paste`、`echo $MINDSTELLA_TRANSCRIBER_URL` が `http://127.0.0.1:47900`'
+      - |-
+        `env` が次の値を持つ。
+        - `MINDSTELLA_ALLOWED_HOSTS=preview.example.com`
+        - `MINDSTELLA_TRANSCRIBER=voice-paste`
+        - `MINDSTELLA_TRANSCRIBER_URL=http://127.0.0.1:47900`
+      - |-
+        `bash -ic` で `echo $MINDSTELLA_TRANSCRIBER` が `voice-paste`。
+        `bash -ic` で `echo $MINDSTELLA_TRANSCRIBER_URL` が `http://127.0.0.1:47900`
     test: test_normal_when_transcriber_set
   - name: 正常系（アカウントを追加する）
     summary: '`mindstella-{名前}` がそのアカウントの `installPath` で起動スクリプトを叩く'
     setup:
       - name: Mock
-        description: 偽の `claude` は `CLAUDE_CONFIG_DIR` ごとに別の `installPath` を返す。どちらの `bin/mindstella` も、自分のフォルダ・引数・`CLAUDE_CONFIG_DIR` をファイルに書く偽のスクリプト
+        description: 偽の `claude` は `CLAUDE_CONFIG_DIR` ごとに別の `installPath` を返す
+        notes: どちらの `bin/mindstella` も、自分のフォルダ・引数・`CLAUDE_CONFIG_DIR` をファイルに書く偽のスクリプト
       - name: 登録済みのホーム
         description: 正常系（登録する）を済ませたホームのフォルダ。`~/.claude-sub1` を作ってある
     flow: |-
@@ -117,7 +135,9 @@ flows:
       ```
     expected:
       - '`aliases` が `["mindstella", "mindstella-sub1"]`、`accounts` に `sub1` と `~/.claude-sub1` の絶対パス'
-      - "`bash -ic 'mindstella-sub1 家計簿アプリ'` で、`~/.claude-sub1` で引いた `installPath` の偽の起動スクリプトが、引数 `家計簿アプリ` と `CLAUDE_CONFIG_DIR=~/.claude-sub1` を受け取る"
+      - |-
+        `bash -ic 'mindstella-sub1 家計簿アプリ'` で、`~/.claude-sub1` で引いた `installPath` の偽の起動スクリプトが動く。
+        偽の起動スクリプトが、引数 `家計簿アプリ` と `CLAUDE_CONFIG_DIR=~/.claude-sub1` を受け取る
       - "`bash -ic 'mindstella 家計簿アプリ'` では、既定のアカウントで引いた `installPath` の偽の起動スクリプトが立ち上がり、`CLAUDE_CONFIG_DIR` を受け取らない"
     test: test_normal_when_account_added
   - name: 正常系（外す）
@@ -188,9 +208,13 @@ flows:
       - '`error` に `~/.bashrc` に書き込めない旨があり、`manual_lines` にマーカーの範囲と alias `mindstella` の定義の行がある'
       - '`registration.json`・`shell.sh` が無く、`~/.bashrc` の中身が呼ぶ前と同じ'
     test: test_error_when_not_writable
-lead: 起動スクリプトを呼ぶ alias `mindstella`・`mindstella-{アカウントの名前}`（シェルの関数で定義する）と、起動スクリプトが読む環境変数を、ログインシェルの設定に登録・読み返し・外す、起動のコマンドのサブコマンド。MCP のツールも mindstella の仮想環境も使わず、システムの `python3` の標準ライブラリだけで動く。
+lead: 起動スクリプトを呼ぶ alias `mindstella`・`mindstella-{アカウントの名前}`（シェルの関数で定義する）と、起動スクリプトが読む環境変数を、ログインシェルの設定に登録・読み返し・外す、起動のコマンドのサブコマンド
 idempotent: true
-side_effects: '`set`・`add-account`・`remove-account` は `{XDG_CONFIG_HOME か ~/.config}/mindstella/` の `registration.json` と `shell.sh` を書き、ログインシェルの設定ファイルに `shell.sh` を読み込むマーカーつきの範囲が無ければ末尾に追加する。`remove` はその 2 つのファイルとマーカーつきの範囲を削除する。`show` は何も書かない。ワークスペースは書かない'
+side_effects: |-
+  `set`・`add-account`・`remove-account` は、`registration.json` と `shell.sh` を書く。
+  書くフォルダは `{XDG_CONFIG_HOME か ~/.config}/mindstella/`。
+  ログインシェルの設定ファイルに、`shell.sh` を読み込むマーカーつきの範囲が無ければ末尾に追加する。
+  `remove` はその 2 つのファイルとマーカーつきの範囲を削除する。`show` は何も書かない。ワークスペースは書かない
 callers:
   - IF-489-56#
 request:
@@ -198,14 +222,28 @@ request:
     type: Literal['show', 'set', 'add-account', 'remove-account', 'remove']
     required: true
     location: argument
-    description: '`show` 登録を読む / `set` alias `mindstella` と環境変数を登録・書き直す / `add-account` アカウントごとの alias を追加する・書き直す / `remove-account` アカウントの alias を外す / `remove` 登録を全て外す'
+    description: '登録への操作'
+    constraints: |-
+      - `show`: 登録を読む
+      - `set`: alias `mindstella` と環境変数を登録・書き直す
+      - `add-account`: アカウントごとの alias を追加する・書き直す
+      - `remove-account`: アカウントの alias を外す
+      - `remove`: 登録を全て外す
   - name: --env
     type: str
     required: false
     default: なし（環境変数を変えない）
     location: argument
     description: '`set` で登録する環境変数。`KEY=VALUE` を繰り返し渡せる。渡したキーだけを書き換え、登録済みのほかのキーは残す'
-    constraints: キーは `MINDSTELLA_VENV`・`MINDSTELLA_PORT`・`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`・`MINDSTELLA_TRANSCRIBER`・`MINDSTELLA_TRANSCRIBER_URL`・`MINDSTELLA_DISCORD_WEBHOOK_FILE`・`MINDSTELLA_SERVER_STATUS_TIMEOUT`・`MINDSTELLA_SERVER_START_TIMEOUT`・`MINDSTELLA_SERVER_STOP_TIMEOUT`・`MINDSTELLA_GIT_TIMEOUT`・`MINDSTELLA_PYTHON_PROBE_TIMEOUT` のどれか。値は改行を含まない
+    constraints: |-
+      キーは次のどれか。
+      - `MINDSTELLA_VENV`・`MINDSTELLA_PORT`・`MINDSTELLA_ALLOWED_HOSTS`
+      - `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`
+      - `MINDSTELLA_TRANSCRIBER`・`MINDSTELLA_TRANSCRIBER_URL`・`MINDSTELLA_DISCORD_WEBHOOK_FILE`
+      - `MINDSTELLA_SERVER_STATUS_TIMEOUT`・`MINDSTELLA_SERVER_START_TIMEOUT`・`MINDSTELLA_SERVER_STOP_TIMEOUT`
+      - `MINDSTELLA_GIT_TIMEOUT`・`MINDSTELLA_PYTHON_PROBE_TIMEOUT`
+
+      値は改行を含まない
     example: MINDSTELLA_ALLOWED_HOSTS=preview.example.com
   - name: --unset-env
     type: str
@@ -244,7 +282,15 @@ request:
     type: str
     required: true
     location: argument
-    description: 環境変数。末尾の名前が `bash` なら `~/.bashrc`（macOS では `~/.bash_profile`・`~/.bash_login`・`~/.profile` のうち最初にあるもの、どれも無ければ `~/.bash_profile`。macOS のターミナルは bash をログインシェルで開き、`~/.bashrc` を読まず、この 3 つのうち最初に見つかった 1 つだけを読む）、`zsh` なら `~/.zshrc` をログインシェルの設定ファイルにする
+    description: 環境変数
+    constraints: |-
+      ログインシェルの設定ファイルは、末尾の名前ごとに次のとおり。
+      - `bash`: `~/.bashrc`
+      - `bash`（macOS）: `~/.bash_profile`・`~/.bash_login`・`~/.profile` のうち最初にあるもの。どれも無ければ `~/.bash_profile`
+      - `zsh`: `~/.zshrc`
+
+      macOS のターミナルは bash をログインシェルで開き、`~/.bashrc` を読まない。
+      上の 3 つのうち最初に見つかった 1 つだけを読む
 response:
   - name: registered
     type: bool
@@ -275,51 +321,77 @@ response:
     description: 失敗したときの理由。成功したときは持たない
   - name: manual_lines
     type: list[str] | None
-    description: 書き込めなかったとき、利用者が手でログインシェルの設定ファイルに書けば同じ登録になる行（マーカーの範囲と alias `mindstella` の定義）。成功したときと、`remove` のときは持たない
+    description: 書き込めなかったとき、利用者が手でログインシェルの設定ファイルに書けば同じ登録になる行（マーカーの範囲と alias `mindstella` の定義）
+    constraints: 成功したときと、`remove` のときは持たない
 exceptions:
   - name: なし（正常終了）
-    condition: 登録を読んだ・書いた・外した
-    notes: 終了コード 0。標準出力にその後の登録の JSON を出す
+    condition: |-
+      登録を読んだ・書いた・外した。
+      終了コード 0。標準出力にその後の登録の JSON を出す
   - name: 引数の誤り
-    condition: サブコマンドが無い・知らない。`--env` のキーが許すキーでない。`--name` が形式に合わない。`add-account` に `--name` か `--config-dir` が無い
-    notes: 終了コード 2。何も書かず、使い方を標準エラーに出す
+    condition: |-
+      サブコマンドが無い・知らない。`--env` のキーが許すキーでない。`--name` が形式に合わない。`add-account` に `--name` か `--config-dir` が無い。
+      終了コード 2。何も書かず、使い方を標準エラーに出す
   - name: NotWritableError
-    condition: ログインシェルの設定ファイルか登録の置き場所に書き込めない
-    notes: 終了コード 1。どのファイルも書き換えず、標準出力の JSON の `error` に理由、`manual_lines` に手で書く行を入れる
+    condition: |-
+      ログインシェルの設定ファイルか登録の置き場所に書き込めない。
+      終了コード 1。どのファイルも書き換えず、標準出力の JSON の `error` に理由、`manual_lines` に手で書く行を入れる
   - name: UnsupportedShellError
-    condition: '`SHELL` の末尾の名前が `bash`・`zsh` のどちらでもない'
-    notes: 終了コード 1。何も書かず、`error` に理由、`manual_lines` に手で書く行（bash の構造）を入れる
+    condition: |-
+      `SHELL` の末尾の名前が `bash`・`zsh` のどちらでもない。
+      終了コード 1。何も書かず、`error` に理由、`manual_lines` に手で書く行（bash の構造）を入れる
   - name: UnknownAccountError
-    condition: '`remove-account` の `--name` が登録に無い'
-    notes: 終了コード 1。何も書かず、`error` に登録済みのアカウントの名前を入れる
+    condition: |-
+      `remove-account` の `--name` が登録に無い。
+      終了コード 1。何も書かず、`error` に登録済みのアカウントの名前を入れる
   - name: 登録を読み込めない
-    condition: '`registration.json` を JSON として読めない'
-    notes: 終了コード 1。何も書かず、`error` に読めないファイルのパスを入れる
+    condition: |-
+      `registration.json` を JSON として読めない。
+      終了コード 1。何も書かず、`error` に読めないファイルのパスを入れる
 constraints:
+  - item: 操作の補足
+    constraint: MCP のツールも mindstella の仮想環境も使わず、システムの `python3` の標準ライブラリだけで動く
   - item: 書き込み先
-    constraint: 登録は `{XDG_CONFIG_HOME か ~/.config}/mindstella/registration.json`（登録の中身）と、そこから作る `shell.sh`（alias と `export`）に書く。ログインシェルの設定ファイルには `# >>> mindstella >>>` と `# <<< mindstella <<<` で囲んだ `shell.sh` を読み込む 1 行だけを追加する
-    notes: 要件.md の書く先の案 B。書き直す・外すときに利用者の設定ファイルを書き換えるのは、マーカーの範囲の追加引きだけになる
+    constraint: |-
+      登録は `{XDG_CONFIG_HOME か ~/.config}/mindstella/registration.json`（登録の中身）と、そこから作る `shell.sh`（alias と `export`）に書く。
+      ログインシェルの設定ファイルには `# >>> mindstella >>>` と `# <<< mindstella <<<` で囲んだ `shell.sh` を読み込む 1 行だけを追加する。
+      要件.md の書く先の案 B。書き直す・外すときに利用者の設定ファイルを書き換えるのは、マーカーの範囲の追加引きだけになる
   - item: 利用者の行
     constraint: ログインシェルの設定ファイルの、マーカーの範囲の外の行は 1 字も変えない。マーカーの範囲が既にあれば追加しない
   - item: alias mindstella
-    constraint: 叩くたびに `claude plugin list --json` の `mindstella@mindstella` の `installPath` を引き、`{installPath}/bin/mindstella` に引数をそのまま渡す。JSON はシステムの `python3` で読み、`jq` に頼らない。引けなければ `[mindstella] エラー:` で始まる行を標準エラーに出して 1 を返す
+    constraint: |-
+      叩くたびに `claude plugin list --json` の `mindstella@mindstella` の `installPath` を引く。
+      `{installPath}/bin/mindstella` に引数をそのまま渡す。
+      JSON はシステムの `python3` で読み、`jq` に頼らない。引けなければ `[mindstella] エラー:` で始まる行を標準エラーに出して 1 を返す
   - item: alias mindstella-{名前}
-    constraint: '`CLAUDE_CONFIG_DIR` をそのアカウントの設定のフォルダにして、`installPath` を引く `claude plugin list --json` と起動スクリプトの両方を動かす。利用者のシェルの `CLAUDE_CONFIG_DIR` は変えない'
-    notes: 起動のコマンドは受けた `CLAUDE_CONFIG_DIR` を『MindStella のセッションの作成』の `claude_config_dir` に渡す。claude-balancer がある端末では、MindStella のセッションのアカウントは claude-balancer が選ぶ（D-292）ため、この値は claude-balancer が無い端末でだけ使われる
+    constraint: |-
+      `CLAUDE_CONFIG_DIR` をそのアカウントの設定のフォルダにして、`installPath` を引く `claude plugin list --json` と起動スクリプトの両方を動かす。
+      利用者のシェルの `CLAUDE_CONFIG_DIR` は変えない。
+      起動のコマンドは受けた `CLAUDE_CONFIG_DIR` を『MindStella のセッションの作成』の `claude_config_dir` に渡す。
+      claude-balancer がある端末では、MindStella のセッションのアカウントは claude-balancer が選ぶ（D-292）ため、この値は claude-balancer が無い端末でだけ使われる
   - item: 環境変数
     constraint: 登録した環境変数を `shell.sh` に `export` で書く。値はシェルの単引用符で囲む
   - item: 常駐サーバーへの反映
-    constraint: 登録・変更・解除した環境変数は、新しいシェルで `mindstella server restart` を実行したときに常駐サーバーへ反映される。常駐サーバーを止めて起動スクリプトで起動しても、既存のユニットの値が維持される（『起動のコマンド』の制約「常駐サーバーへ指定する環境変数」）
+    constraint: |-
+      登録・変更・解除した環境変数は、新しいシェルで `mindstella server restart` を実行したときに常駐サーバーへ反映される。
+      常駐サーバーを止めて起動スクリプトで起動しても、既存のユニットの値が維持される（『起動のコマンド』の制約「常駐サーバーへ指定する環境変数」）
   - item: 記載方法
     constraint: 書く前に書き込めるかを全てのファイルで確かめ、各ファイルは同じフォルダの一時ファイルに書いてから置き換える。途中で失敗しても、下書きのファイルを残さない。書く先がシンボリックリンクなら、リンクを残してリンク先を書き換える
   - item: 依存
-    constraint: システムの `python3`（3.8 以上）の標準ライブラリだけ。mindstella の仮想環境・MCP のサーバー・`claude` を呼ばない
-    notes: MCP の無い状態（起動スクリプトで立ち上げる前）でも動かすため（#10 でユーザーが決めた）
+    constraint: |-
+      システムの `python3`（3.8 以上）の標準ライブラリだけ。mindstella の仮想環境・MCP のサーバー・`claude` を呼ばない。
+      MCP の無い状態（起動スクリプトで立ち上げる前）でも動かすため（#10 でユーザーが決めた）
   - item: 終了コード
     constraint: 0 正常 / 1 実行時のエラー / 2 引数の誤り
 refs:
-  - SC-489-42#
-  - IF-489-56#
-  - LIB-489-4#
+  - to: SC-489-42
+    type: references
+    when: 『起動スクリプトの登録』のシナリオの流れを確認する場合
+  - to: IF-489-56
+    type: references
+    when: 『起動のコマンド』の入出力とフローを確認する場合
+  - to: LIB-489-4
+    type: references
+    when: claude-code の使用方法と制約を確認する場合
 test_file: tests/integration/server/test_register.py
 visibility: internal

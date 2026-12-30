@@ -4,11 +4,24 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信と、それぞれの後の `commit` は、単一ユースケース『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため再生せず、回答で書き出す先が届いたものとして呼ぶ。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない
+      - name: Mockの補足
+        description: 起動スクリプトの代わりに MCP サーバーを立てる
+      - name: Mockの補足 2
+        description: 手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+      - name: Mockの補足 3
+        description: 書き出す先を聞くスレッドとその回答、書き出したファイルのパスの返信、その後の `commit` は再生しない
+      - name: Mockの補足 4
+        description: 再生しないのは『AIがスレッドの作成』『送信の取り込み』『スレッドで話す』が確認するため
+      - name: Mockの補足 5
+        description: 書き出しは、書き出す先が回答で届いたものとして呼ぶ
+      - name: Mockの補足 6
+        description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 検討事項 D-1 と、D-1 を前提に持つ D-2。資料 A-1（本文の Markdown に表と mermaid の図と言語 `python` のコードブロックを 1 つずつ持つ）
+        description: 検討事項 D-1 と、D-1 を前提に持つ D-2
+        notes: 資料 A-1（本文の Markdown に表と mermaid の図と言語 `python` のコードブロックを 1 つずつ持つ）
       - name: ワークスペースの既定
         description: '`config.yaml` の表示する種類の既定から用語集を外す'
       - name: 書き出す先
@@ -52,10 +65,17 @@ scenarios:
       - トップバーの表示の設定でパネルが開き、「ワークスペースの既定にする」が無い
       - 画面に、項目の追加・編集・削除、回答・コメントの送信、設定の保存のボタンが無い
       - 書き出した HTML の中に、mdmark・marked・mermaid・jsdiff・highlight.js のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前がある
-      - 書き出した HTML の中に、mdmark が同梱するライブラリのライセンスの本文（mdmark の `dist/THIRD_PARTY_LICENSES.txt`）と、React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文がある
+      - |-
+        書き出した HTML の中に、次のものがある。
+        - mdmark が同梱するライブラリのライセンスの本文（mdmark の `dist/THIRD_PARTY_LICENSES.txt`）
+        - React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文
       - 書き出した HTML の埋め込みの記録に、プリセット「画面の設計」と、当たる件数 1 がある
       - A-1 の本文にある `python` のコードブロックの `code` の中に class が `hljs-` で始まる `span` があり、`code` の `textContent` が本文のコードと同じ
-      - 書き出した HTML の mdmark のライセンスの表示の入手先（Source）が、GitHub に実在する mdmark の ref（タグ `v{X.Y.Z}` か、develop ビルドのバージョン `{X.Y.Z}-develop.g{短縮 SHA}` の `g` を除いた短縮 SHA）を指す
+      - |-
+        書き出した HTML の mdmark のライセンスの表示の入手先（Source）が、GitHub に実在する mdmark の ref を指す。
+        ref は次のどちらか。
+        - タグ `v{X.Y.Z}`
+        - develop ビルドのバージョン `{X.Y.Z}-develop.g{短縮 SHA}` の `g` を除いた短縮 SHA
       - トップバーに「CLAUDE.md」タブが無く、書き出した HTML に CLAUDE.md の本文とパスが無い
     test: test_normal
   - name: 異常シナリオ（YAML がスキーマに合わない）
@@ -89,7 +109,8 @@ scenarios:
   - name: 正常シナリオ（HTML の資料を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、手順が連ねる配る書き出しのツールを MCP のクライアントで呼ぶ
+        notes: 描画のライブラリは jsDelivr から取る。ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -121,7 +142,17 @@ scenarios:
   - name: 正常シナリオ（設定したバージョンの mdmark で map の図を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（mdmark は、npm registry と jsDelivr の npm を mdmark の develop の配布物を設定したタグのバージョンで配る偽のサーバーから取る。ほかの描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない
+      - name: Mockの補足
+        description: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
+      - name: Mockの補足 2
+        description: mdmark は、npm registry と jsDelivr の代わりの偽のサーバーから取る
+      - name: Mockの補足 3
+        description: 偽のサーバーは、mdmark の develop の配布物を、設定したタグのバージョンで配る
+      - name: Mockの補足 4
+        description: mdmark のほかの描画のライブラリは jsDelivr から取る
+      - name: Mockの補足 5
+        description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませ、画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定したワークスペース
         notes: バージョンは受け付けるタグ（`v0.16.0` より後）の `v0.17.0`
@@ -155,7 +186,8 @@ scenarios:
   - name: 正常シナリオ（描画のライブラリの取得が一時的に失敗する）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ。サーバーが jsDelivr へ出す要求のうち、mdmark のライセンスの本文への 1 回目を 403 で返し、2 回目からは本物の応答を返す差し替えを挟む
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
+        notes: サーバーが jsDelivr へ出す要求のうち、mdmark のライセンスの本文への 1 回目を 403 で返し、2 回目からは本物の応答を返す差し替えを挟む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
@@ -184,7 +216,8 @@ scenarios:
   - name: 異常シナリオ（取り直しても描画のライブラリを取れない）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ。サーバーが jsDelivr へ出す mdmark のライセンスの本文への要求を、何回でも 403 で返す差し替えを挟む
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ
+        notes: サーバーが jsDelivr へ出す mdmark のライセンスの本文への要求を、何回でも 403 で返す差し替えを挟む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き出す先
@@ -209,7 +242,11 @@ scenarios:
   - name: 正常シナリオ（動画・音声・画像を埋め込んだ資料を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない
+      - name: Mockの補足
+        description: 起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+      - name: Mockの補足 2
+        description: ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル
@@ -217,7 +254,9 @@ scenarios:
         notes: '`files/clip.mp4`・`files/voice.mp3`・`files/shot.png` に配置する'
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![完成した動画](../files/clip.mp4)`・`![読み上げ](../files/voice.mp3)`・`![画面](../files/shot.png)` を持つ
+        notes: 本文に `![完成した動画](../files/clip.mp4)` と `![読み上げ](../files/voice.mp3)` を持つ
+      - name: 記録の補足
+        description: 本文に `![画面](../files/shot.png)` を持つ
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの中のパス `share.html`
     flow: |-
@@ -283,7 +322,11 @@ scenarios:
   - name: 正常シナリオ（取り込みのマーカーを持つ資料を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外部への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない
+      - name: Mockの補足
+        description: 起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）
+      - name: Mockの補足 2
+        description: ブラウザは外部への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル
@@ -321,7 +364,6 @@ scenarios:
       - 開いてから操作を終えるまでに、ブラウザが外部へ出した要求が 0 件
     test: test_normal_when_include_exported
 lead: 利用者が、記録を見るだけの 1 枚の HTML（配る書き出し）に書き出してもらい、ネットにつながらない端末のブラウザで開いて読む単一ユースケース。
-issue: 19
 test_file: tests/e2e/単一ユースケース/test_preview_export.py
 primary_actor: 利用者
 stakeholders:
@@ -333,13 +375,20 @@ trigger: 利用者が記録を人に渡したいと言う
 preconditions:
   - ワークスペースが作成済みである
   - 起動スクリプトで立ち上げ、mindstella の MCP のツールが使える
-success_guarantee: 書き出す先に、記録のデータ・画面・描画のライブラリを全て中に持つ 1 枚の HTML があり、ネットにつながらないブラウザで開いて記録を読める。資料の本文が埋め込んだ画像は HTML の中に、動画・音声は書き出す先の隣の `{名前}_files/` にあり、書き出した先で再生できる。
+success_guarantee: |-
+  書き出す先に、記録のデータ・画面・描画のライブラリを全て中に持つ 1 枚の HTML があり、ネットにつながらないブラウザで開いて記録を読める。
+  資料の本文が埋め込んだ画像は HTML の中に、動画・音声は書き出す先の隣の `{名前}_files/` にあり、書き出した先で再生できる。
 minimal_guarantee: YAML がスキーマに合わないときと、資料の本文が埋め込んだファイルが無いときは、書き出す先のファイルと `{名前}_files/` を書き換えない。
 frequency: 記録を人に渡すときに数回
 priority: 中
 notes:
-  E2E の範囲: タブ・表示形式の切り替え・絞り込み・検索・ライトとダークは、サーバーが配るプレビューと同じ React の画面のソースから作るため、それぞれの単一ユースケースの E2E が確かめる。このユースケースは、描画のライブラリを使う画面（本文・図）が通信なしで描けることを確かめる
+  E2E の範囲: |-
+    タブ・表示形式の切り替え・絞り込み・検索・ライトとダークは、サーバーが配るプレビューと同じ React の画面のソースから作るため、それぞれの単一ユースケースの E2E が確かめる。
+    このユースケースは、描画のライブラリを使う画面（本文・図）が通信なしで描けることを確かめる
   検討事項の案: セットアップの検討事項は、単一ユースケース『記録の追加と更新』の補足「検討事項の案」の構造で作る
-  埋め込んだファイル: 画像は `data:` URL にして HTML に埋め、動画・音声は書き出す先の隣の `{名前}_files/` へコピーする（mdmark の書き出しと同じ扱い）。`{名前}_files/` が既にあるときは、同じ名前のファイルを上書きし、ほかのファイルは残す。配る書き出しの中で資料を HTML でエクスポートするときは、`files/` を読めないため、動画・音声は配る書き出しの `{名前}_files/` を指す参照のまま 1 枚の HTML に入れる
+  埋め込んだファイル: |-
+    画像は `data:` URL にして HTML に埋め、動画・音声は書き出す先の隣の `{名前}_files/` へコピーする（mdmark の書き出しと同じ扱い）。
+    `{名前}_files/` が既にあるときは、同じ名前のファイルを上書きし、ほかのファイルは残す。
+    配る書き出しの中で資料を HTML でエクスポートするときは、`files/` を読めないため、動画・音声は配る書き出しの `{名前}_files/` を指す参照のまま 1 枚の HTML に入れる
   一覧のページ: 配る書き出しの一覧も、サーバーが配るプレビューと同じ件数でページに分かれる。ページを切り替える動作は、単一ユースケース『項目を表で絞り込む』が確認する
 visibility: internal

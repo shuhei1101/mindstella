@@ -1,0 +1,274 @@
+id: DATA-1121-20
+title: スレッド
+lead: 利用者と AI が書き込みを積むスレッド。状態・タグ・要約・クローズとオープンへの戻しの記録・残す指定・指摘の登録の指定を持つ
+visibility: internal
+tags:
+  - name: topic:スレッド
+    main: true
+  - name: topic:コメント
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/threads.yaml`。読み込み方: 全件'
+fields:
+  - key: id
+    title: ID
+    type: string
+    required: true
+    description: '`TH-` + 連番。連番は最大 + 1 で、番号を使い回さない'
+    unique: 全体
+    example: TH-3
+  - key: status
+    title: 状態
+    type: enum
+    required: true
+    description: スレッドの状態。'open'（オープン） / 'closed'（クローズ）
+  - key: tags
+    title: タグ
+    type: array
+    required: true
+    description: AI が付けるタグ（文字列）。記録の話題のタグと同じく、どの文字列でも持てる
+    example: '[起票]'
+  - key: summary
+    title: 要約
+    type: string
+    description: 何の話で、どう決着したか。AI が書き、まだ書いていなければ `null`。前後の空白を除いて 1〜400 文字
+    example: D-12 の失敗時の扱いの相談。案 B（コピーから戻す）で決まった
+  - key: target
+    title: 向けた項目
+    type: string
+    description: 最初の書き込みを向けた項目の ID か、CLAUDE.md を指す値
+    example: D-22
+  - key: loc
+    title: 箇所
+    type: object
+    description: 最初の書き込みに添えた箇所。構造は `comments.yaml` の `loc` と同じ。`target` を持つときだけ持つ
+  - key: posts
+    title: 書き込み
+    type: array
+    required: true
+    description: 書いた順。1 件以上
+  - key: posts[].id
+    title: 書き込みの ID
+    type: string
+    required: true
+    description: '`{スレッドの ID}-` + スレッドの中の連番（1 始まり）'
+    example: TH-3-2
+  - key: posts[].author
+    title: 書き手
+    type: enum
+    required: true
+    description: 書いたのは誰か。'user'（利用者） / 'ai'（AI）
+  - key: posts[].body
+    title: 本文
+    type: string
+    required: true
+    description: 前後の空白を除いて 1〜10000 文字
+    example: 案 A にする
+  - key: posts[].created
+    title: 書いた日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601。利用者の書き込みは送信した日時
+    example: '2026-10-12T03:00:00+00:00'
+  - key: posts[].read
+    title: AI の既読
+    type: bool
+    required: true
+    description: AI が `thread` で読んだか。利用者の書き込みは `false` で追加し、AI の書き込みは `true` で追加する
+  - key: posts[].taken
+    title: 取り込んだ日時
+    type: string
+    description: 利用者の書き込みだけが持つ。AI が取り込み済みにした日時（UTC のタイムゾーン付き ISO 8601）。取り込んでいなければ `null`
+  - key: posts[].comment
+    title: 元のコメント
+    type: string
+    description: まとめて送信したレビュー中のコメントの ID。まとめて送信する途中で落ち、同じコメントがレビュー中に残ったとき、次に送信したときに二重に追加しないために持つ
+    example: C-1
+  - key: events
+    title: 状態の記録
+    type: array
+    required: true
+    description: クローズとオープンへの戻しの記録。書いた順。無ければ空
+  - key: events[].kind
+    title: 種類
+    type: enum
+    required: true
+    description: 変えた後の状態。'closed'（クローズにした） / 'reopened'（オープンに戻した）
+  - key: events[].author
+    title: 書き手
+    type: enum
+    required: true
+    description: 状態を変えたのは誰か。'user'（利用者） / 'ai'（AI）
+  - key: events[].reason
+    title: 理由
+    type: string
+    description: 任意の理由。前後の空白を除いて 1〜400 文字。書かなければ `null`
+    example: 案 A で決着
+  - key: events[].created
+    title: 変えた日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601
+  - key: posts[].seen
+    title: 利用者の既読
+    type: bool
+    required: true
+    description: 利用者がプレビューでそのスレッドを開いたか。AI の書き込みは `false` で追加し、利用者の書き込みと移し替えた送信は `true` で追加する
+  - key: published
+    title: 公開
+    type: bool
+    description: AI が作成したスレッドを利用者の画面に出したか
+  - key: published_values
+    title: 公開した要約とタグ
+    type: object
+    description: AI が公開済みのスレッドの `summary`・`tags` を書き換えたときの、書き換える前の `summary`・`tags`
+  - key: posts[].published
+    title: 公開
+    type: bool
+    description: AI の書き込みを利用者の画面に出したか。`reply` が `false` で書き、`commit` がキーを削除する。キーが無ければ公開済み
+  - key: events[].published
+    title: 公開
+    type: bool
+    description: AI の状態の記録を利用者の画面に出したか。`set_thread_status` が `false` で書き、`commit` がキーを削除する
+  - key: keep
+    title: 残す指定
+    type: object
+    description: 手番を返す前の確認で、クローズにせずに残すと決めた記録
+  - key: keep.author
+    title: 残した人
+    type: enum
+    required: true
+    description: 残すと決めたのは誰か。'user'（利用者） / 'ai'（AI）
+  - key: keep.reason
+    title: 残した理由
+    type: string
+    description: 前後の空白を除いて 1〜400 文字。AI の指定では必須。利用者の指定では `null`
+    example: 利用者が後で参照する一覧
+  - key: keep.created
+    title: 残した日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601
+    example: '2026-10-12T03:00:00+00:00'
+  - key: keep.last_post
+    title: 残した時点の最後の書き込み
+    type: string
+    required: true
+    description: 残すと決めた時点の、最後の書き込みの ID。AI の指定では公開していない書き込みを含めた最後、利用者の指定では公開済みの書き込みの最後
+    example: TH-3-2
+  - key: keep.published
+    title: 公開
+    type: bool
+    description: AI の残す指定を利用者の画面に出したか。`set_thread_status` が `false` で書き、`commit` がキーを削除する
+  - key: posts[].feedback
+    title: 指摘の登録
+    type: object
+    description: 利用者の書き込みのみが持つ。取り込んだ書き込みの指摘を、タスクに登録したかの指定
+    example: "{status: registered, tasks: [T-1], at: '2026-10-12T03:00:00+00:00'}"
+  - key: posts[].feedback.status
+    title: 指定の状態
+    type: enum
+    required: true
+    description: 指摘の登録を指定したか。'pending'（未指定） / 'registered'（タスクに登録した） / 'none'（登録する指摘が無い）
+  - key: posts[].feedback.tasks
+    title: 登録先のタスク
+    type: array
+    description: 指摘を登録したタスクの ID。重複しない 1 件以上。`status` が `registered` の場合のみ持つ
+    example: '[T-1]'
+  - key: posts[].feedback.at
+    title: 指定した日時
+    type: string
+    description: UTC のタイムゾーン付き ISO 8601。`status` が `pending` の場合は持たない
+    example: '2026-10-12T03:00:00+00:00'
+states:
+  - field: status
+    transitions:
+      - from: （なし）
+        to: open
+        trigger: スレッドを作成する
+      - from: open
+        to: closed
+        trigger: 利用者がクローズにする
+      - from: open
+        to: closed
+        trigger: AI がクローズにする（利用者の書き込みが全て取り込み済みで、AI の書き込みが全て利用者の既読）
+      - from: closed
+        to: open
+        trigger: 利用者か AI がオープンに戻す
+      - from: closed
+        to: open
+        trigger: 利用者が、AI が公開前にクローズにしたスレッドへ返信する（AI のクローズの記録は削除する）
+  - field: posts[].feedback.status
+    transitions:
+      - from: （なし）
+        to: pending
+        trigger: 確認が有効な間に、指定なしで取り込む
+      - from: （なし）
+        to: registered
+        trigger: 登録先のタスクを指定する
+      - from: （なし）
+        to: none
+        trigger: 登録する指摘が無いと指定する
+      - from: pending
+        to: registered
+        trigger: 登録先のタスクを指定する
+      - from: pending
+        to: none
+        trigger: 登録する指摘が無いと指定する
+      - from: registered
+        to: none
+        trigger: 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ）
+      - from: none
+        to: registered
+        trigger: 同じスレッドで再度指定する（最後に取り込んだ書き込みのみ）
+      - from: pending
+        to: （なし）
+        trigger: 確認が無効な間に、手番を返す `commit` が成功する
+lifecycle:
+  - key: （全体）
+    growth: ~1000。まとめて送信した新規スレッドの分と、AI が立てるたびに 1 件追加する。書き込みは返信のたびに追加する
+    deletion: 削除しない（クローズにして残す）
+notes:
+  補足: |-
+    `items:` の配列を持ち、1 要素 = 1 件のスレッド。初めてスレッドを作ったときにサーバーが作り、無ければ 0 件として扱う。
+    書くのは次のものだけで、project-index の配信の対象にしない。
+    - サーバーのまとめて送信（`POST /api/comments/send`）
+    - 状態の書き換え（`PATCH /api/threads/{id}`）
+    - 利用者の既読（`POST /api/threads/{id}/seen`）
+    - スレッドの MCP のツール
+    - 未読へ戻すスクリプト
+
+    共通のキー（`common.schema.json`）は持たない。並びは ID の連番の小さい順（立てた順）。
+    次のものは、移し替えの手順でここへ移す。
+    - 前のバージョンの送信（`submissions.yaml`）
+    - 送信済みの案の選択の一言（`decisions.yaml` の `user_choice.note`。v0.14.0 の `choice_notes_to_threads`）
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `id` | 自動で入る値: 採番 |
+    | `tags` | 既定値: [] |
+    | `target` | 最初の書き込みを向けた項目の ID（どの種類でもよい）か、CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）。値の決まりは `comments.yaml` の `target` と同じ。立てたときにワークスペースにあった項目か、適用されていたファイル。項目に紐づかないスレッドはキーを持たない。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする |
+    | `posts[].id` | 自動で入る値: 採番 |
+    | `posts[].created` | 自動で入る値: 作成日時 |
+    | `posts[].read` | セッションを開いたときに全て `false` に戻す |
+    | `posts[].taken` | 未読に戻しても削除しない |
+    | `posts[].comment` | AI の書き込みと、移し替えた送信はキーを持たない |
+    | `events[].created` | 自動で入る値: 作成日時 |
+    | `posts[].seen` | 画面でスレッドを開いたとき（`POST /api/threads/{id}/seen`）にそのスレッドの全てを `true` にする。セッションを開いたときに戻すのは AI の既読 `read` だけで、このキーは戻さない |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `published` | `new_thread` が `false` で書き、`commit`（『書き換えのまとまり』）がキーを削除する。キーが無ければ公開済み |
+    | `published_values` | キーが無いときだけ書き、`commit` がキーを削除する。利用者の画面は、キーがあればこの値を要約・タグとして出す |
+    | `posts[].published` | 利用者の書き込みはキーを持たない |
+    | `events[].published` | キーが無ければ公開済み。利用者の画面は、公開していない最初の記録の前の状態をスレッドの状態として出す |
+    | `keep` | スレッドがオープンで、`keep.last_post` が最後の書き込みの ID と一致する間のみ有効とする。キーが無いか有効でなければ、残す指定の無いスレッドとして扱う。`set_thread_status`（AI）と `PATCH /api/threads/{id}`（利用者）が書く。再度の指定は、全てのキーを置き換える。利用者の解除とオープンへの戻しは、キーを削除する。書き込みの追加とクローズではキーを削除せず、有効の条件を満たさなくなることで無効にする。利用者の画面は、公開済みの書き込みと状態で有効かを判定する。このキーを持つ `threads.yaml` は、キーを追加する前のバージョンのスキーマに合わず、前のバージョンでは読み込めない（前のバージョンへ戻す場合は、先にキーを削除する） |
+    | `keep.created` | 自動で入る値: 作成日時 |
+  キーの補足（3）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `keep.published` | キーが無ければ公開済み。利用者の指定はキーを持たない。`false` の間、利用者の画面は残す指定の無いスレッドとして出す |
+    | `posts[].feedback` | 指摘の登録漏れの確認（`config.yaml` の `feedback_check`）が無効な間に、指定なしで取り込んだ書き込みはキーを持たない。- 書き込むのは、`reply`・`set_thread_status`・`update_thread` と、手番を返す `commit` のみ<br>- 指定は、同じ呼び出しで取り込んだ書き込みと、同じスレッドの未指定（`pending`）の書き込みの全てに記録する。どちらも無ければ、最後に取り込んだ書き込みの指定を置き換える。取り込んだ書き込みが 1 件も無いスレッドには指定できない<br>- 確認が有効な間に、指定なしで取り込んだ書き込みは `pending` にする。確認を有効にする前に取り込んだ書き込みは対象にしない<br>- 手番を返す `commit` は、確認が有効な場合、`pending` の書き込みを持つスレッドがあれば拒否する。無効な場合は拒否せず、成功した際に `pending` のキーを削除する<br>- 指定は、確認が無効な場合も記録する<br>- 利用者の画面には出さず、公開の対象にしない<br>- 任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `threads.yaml` は、キーを追加する前のバージョンでは読み込めない（前のバージョンへ戻す場合は、先にキーを削除する） |
+  キーの補足（4）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `posts[].feedback.tasks` | 指定する時点で `tasks.yaml` にある ID のみを受け付ける。後で削除されたタスクの ID は残し、再確認しない |

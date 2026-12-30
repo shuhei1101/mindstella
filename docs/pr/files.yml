@@ -6461,3 +6461,33 @@ files:
   tags:
   - topic:pr
   - pr:1118
+- path: 1121/README.md
+  name: 'PR #1121 目次と概要'
+  description: 'PR #1121「モジュール構成の設計書を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1121
+- path: 1121/サーバー.mark.md
+  name: 'PR #1121 サーバーの計画書'
+  description: 'PR #1121「モジュール構成の設計書を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1121
+- path: 1121/プラグイン.mark.md
+  name: 'PR #1121 プラグインの計画書'
+  description: 'PR #1121「モジュール構成の設計書を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」のプラグインの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1121
+- path: 1121/プレビュー.mark.md
+  name: 'PR #1121 プレビューの計画書'
+  description: 'PR #1121「モジュール構成の設計書を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」のプレビューの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1121
+- path: 1121/要件.mark.md
+  name: 'PR #1121 要件と変更箇所の由来'
+  description: 'PR #1121「モジュール構成の設計書を廃止し、設計書のスキーマを design-schemas/v17.0.0 へ変更する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:1121

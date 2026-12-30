@@ -25,7 +25,7 @@ states:
     args:
       - name: kind
         value: removed
-lead: 差分の表示の間、選んだ時点で追加した項目に新規（太い +）、変えた項目に変更（塗った ●）、削除した項目に削除した（太い −）の記号を出す。表・ボード・カード・概要のタイル・削除した項目の帯では記号だけ、詳細パネルのタイトルの横では文言つきの札にする。
+lead: 差分の表示の間、選んだ時点で追加した項目に新規（太い +）、変えた項目に変更（塗った ●）、削除した項目に削除した（太い −）の記号を出す
 args:
   - name: kind
     type: enum
@@ -42,8 +42,9 @@ accessibility:
     - 記号は `aria-hidden` にし、「新規」「変更」「削除した」を読み上げにだけ残す文字と `title` を持つ
     - 色だけに頼らず、新規・変更・削除したを記号の形状でも分ける
 test_file: tests/integration/storybook_react/test_diff_mark_stories.py
-refs: []
 visibility: internal
 uses:
   - component: CMP-943-1#
     how: '`kind` ごとの `icon` と `label` を指定する。`labeled` が偽のときは `shape` を `plain`、`iconOnly` を真にする'
+notes:
+  概要の補足: 表・ボード・カード・概要のタイル・削除した項目の帯では記号だけ、詳細パネルのタイトルの横では文言つきの札にする

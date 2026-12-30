@@ -24,7 +24,10 @@ upstream: richardtallent/vite-plugin-singlefile
 verification:
   state: 済
   date: '2026-11-21'
-  detail: PoC PR #645 で vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にして、`file://` で外部への要求を止めて Chromium・Firefox で開けることを確かめた
+  detail: |-
+    PoC PR #645 で vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にした。
+    `file://` で外部への要求を止めて、Chromium・Firefox で開けることを確かめた
+   #645 で vite 8.3.2 に加え、React の画面を 1 枚の HTML（1.01 MB）にして、`file://` で外部への要求を止めて Chromium・Firefox で開けることを確かめた
 license: MIT（開発用だけで配る物に入らない）
 official_url: https://github.com/richardtallent/vite-plugin-singlefile
 docs_url: https://github.com/richardtallent/vite-plugin-singlefile#readme

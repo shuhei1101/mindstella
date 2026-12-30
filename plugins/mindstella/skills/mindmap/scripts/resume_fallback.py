@@ -1,6 +1,7 @@
 """再開の状況を取得できない場合の注入文を、セッションプロンプトと圧縮の後に注入する文書だけから作り、標準出力へ出力する。
 
 session_hook.py が、スキル専用の仮想環境の Python で子プロセスとして起動する。常駐サーバーと project-index は呼ばず、記録も読み込まない。
+フックが標準出力をそのまま注入するため、標準出力には注入文のみを、失敗の理由は標準エラーに出力する。
 使用方法（source は SessionStart の契機）:
 {仮想環境の Python} resume_fallback.py {startup | resume | clear | compact}
 """

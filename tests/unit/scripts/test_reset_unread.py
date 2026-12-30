@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from wait_helpers import set_waits
+from wait_helpers import break_defaults, set_waits
 
 import reset_unread
 import wait_limits
@@ -246,6 +246,28 @@ def test_main_when_setting_invalid(
     # 検証
     assert code == 1
     assert reason in stderr.getvalue()
+    assert _read_reads(root) == [True]
+
+
+def test_main_when_defaults_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """既定値のファイルを読み込めなければ、戻さずに 1 で終わる（異常系）。"""
+    # 準備
+    break_defaults(monkeypatch)
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
+    stderr = io.StringIO()
+    # 実行
+    code = reset_unread.main(stdin=io.StringIO(json.dumps({"cwd": str(root)})), stderr=stderr)
+    # 検証
+    assert code == 1
+    assert "defaults.yaml" in stderr.getvalue()
     assert _read_reads(root) == [True]
 
 

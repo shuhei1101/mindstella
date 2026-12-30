@@ -11,7 +11,9 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: オープンのスレッド TH-1 を持つワークスペース
-        notes: '書き込みは利用者の TH-1-1（`seen: true`・`read: true`・取り込み済み）と AI の TH-1-2（`seen: false`・`read: true`）'
+        notes: '利用者の書き込み TH-1-1 は `seen: true`・`read: true`・取り込み済み'
+      - name: make_workspaceの補足
+        description: 'AI の書き込み TH-1-2 は `seen: false`・`read: true`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -199,23 +201,29 @@ status_codes:
   - code: '200'
     condition: 既読にしたか、未読が無かった
   - code: '403'
-    condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
-    notes: 何も書かない
+    condition: |-
+      `Origin` が『プレビューの配信』の制約「送信元の確認」に合わない。
+      何も書かない
   - code: '404'
-    condition: '`id` のスレッドが無い'
-    notes: 何も書かない
+    condition: |-
+      `id` のスレッドが無い。
+      何も書かない
   - code: '422'
-    condition: '`threads.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: 何も書かない。`detail` は『記録の取得』の 422 と同じ構造
+    condition: |-
+      `threads.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      何も書かない。`detail` は『記録の取得』の 422 と同じ構造
   - code: '500'
-    condition: '`threads.yaml` を書けない'
-    notes: '`detail` に書けなかったパスと理由。前の `threads.yaml` を残す'
+    condition: |-
+      `threads.yaml` を書けない。
+      `detail` に書けなかったパスと理由。前の `threads.yaml` を残す
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 送信元の確認
     constraint: '`Host` は『プレビューの配信』と同じ。本文を持たないため `Content-Type` は確かめず、`Origin` が付いていれば『プレビューの配信』の制約「送信元の確認」で確かめる'
   - item: 既読にする書き込み
-    constraint: そのスレッドの `seen` が `false` の書き込みのうち、公開したものを全て（公開していない AI の書き込みは画面に出ていないため既読にしない）。状態（オープン・クローズ）で分けない。鍵を取るまでに追加された書き込みも既読にする（画面は書き換えの通知でその書き込みを描き、開いているスレッドに未読を残さない）
+    constraint: |-
+      そのスレッドの `seen` が `false` の書き込みのうち、公開したものを全て（公開していない AI の書き込みは画面に出ていないため既読にしない）。状態（オープン・クローズ）で分けない。
+      鍵を取るまでに追加された書き込みも既読にする（画面は書き換えの通知でその書き込みを描き、開いているスレッドに未読を残さない）
   - item: 変えないもの
     constraint: AI の既読 `read`・取り込み済み `taken`・状態・状態の記録・要約・タグ
   - item: 同時の書き込み
@@ -226,10 +234,16 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 公開していないスレッド
-    constraint: '`published: false` のスレッドは無いものとして 404 にする（ER 図『ワークスペース』の `threads.yaml`）'
+    constraint: '`published: false` のスレッドは無いものとして 404 にする（データ『スレッド』（`threads.yaml`））'
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - SC-489-5#
-  - IF-489-43#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: SC-489-5
+    type: references
+    when: 『スレッドで話す』のシナリオの流れを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_thread_seen.py
 visibility: internal

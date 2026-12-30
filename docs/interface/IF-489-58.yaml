@@ -8,7 +8,17 @@ flows:
     summary: 録音した音声を文字起こしのサービスへ渡し、終わるまで待って起こした文字を返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに、`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し、`POST /web/transcriptions` で 202 と `job_id`、`GET /web/transcriptions/{job_id}` で 1 回目は `running`、2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる。常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
+      - name: Mockの補足
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` の `transcription.preset` が `開発` のワークスペース'
       - name: 音声
@@ -24,7 +34,17 @@ flows:
     summary: '`transcription.preset` が無いときは、プリセットを付けずに依頼する'
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに、`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し、`POST /web/transcriptions` で 202 と `job_id`、`GET /web/transcriptions/{job_id}` で 1 回目は `running`、2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる。常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
+      - name: Mockの補足
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: '`config.yaml` が `transcription` を持たないワークスペース'
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 音声だけを渡して依頼し、結果が出るまで待つ\n  TR-->>IF: 起こした文字\n  IF-->>クライアント: 200\n```"
@@ -36,7 +56,8 @@ flows:
     summary: サービスに届かないときは、依頼せずに使えない理由を返す
     setup:
       - name: Mock
-        description: 偽のサーバーを立てず、`MINDSTELLA_TRANSCRIBER_URL` に誰も待ち受けていないポートの URL を入れて常駐サーバーを立てる。`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        description: 偽のサーバーを立てず、`MINDSTELLA_TRANSCRIBER_URL` に誰も待ち受けていないポートの URL を入れて常駐サーバーを立てる
+        notes: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（止まっている）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 依頼する\n  TR--xIF: つながらない\n  IF-->>クライアント: 503（reason=stopped）\n```"
@@ -47,7 +68,11 @@ flows:
     summary: サービスに音声を受け付けるエンドポイントが無いときは、使えない理由を返す
     setup:
       - name: Mock
-        description: '`/web/` の下の全てに 404 を返す偽のサーバーを立て、`MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて常駐サーバーを立てる。`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
+        description: '`/web/` の下の全てに 404 を返す偽のサーバーを立てる'
+      - name: Mockの補足
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 2
+        description: '`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 依頼する\n  TR-->>IF: 音声を受け付けるエンドポイントが無い\n  IF-->>クライアント: 503（reason=unsupported）\n```"
@@ -58,7 +83,19 @@ flows:
     summary: サービスが文字起こしの失敗を返したときは、失敗を返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに、`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し、`POST /web/transcriptions` で 202 と `job_id`、`GET /web/transcriptions/{job_id}` で 1 回目は `running`、2 回目に `failed` と理由「文字起こしワーカー無応答」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる。常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
+      - name: Mockの補足
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の 1 回目の応答は `running`'
+      - name: Mockの補足 4
+        description: '`GET /web/transcriptions/{job_id}` の 2 回目の応答は `failed` と理由「文字起こしワーカー無応答」'
+      - name: Mockの補足 5
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 6
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 依頼し、結果が出るまで待つ\n  TR-->>IF: 失敗した\n  IF-->>クライアント: 502\n```"
@@ -70,7 +107,19 @@ flows:
     summary: 待ちの上限を超えても終わらないときは、打ち切って返す
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに、`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し、`POST /web/transcriptions` で 202 と `job_id`、`GET /web/transcriptions/{job_id}` で いつまでも `running` と同じ `progress` を返す偽のサーバーを 127.0.0.1 の空きポートで立てる。常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。文字起こしの待ちの上限を 1 秒に差し替える'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
+      - name: Mockの補足
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、常に `running` と同じ `progress`'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
+      - name: Mockの補足 6
+        description: 文字起こしの待ちの上限を 1 秒に差し替える
       - name: make_workspace
         description: 作成を済ませたワークスペース
     flow: "```mermaid\nsequenceDiagram\n  participant クライアント\n  participant IF as POST /w/{workspace}/api/transcriptions\n  participant TR as 文字起こしのサービス（偽のサーバー）\n  \n  クライアント->>IF: POST 音声\n  IF->>TR: 依頼し、結果が出るまで待つ\n  TR-->>IF: 待ちの上限まで進まない\n  IF-->>クライアント: 504\n```"
@@ -81,7 +130,19 @@ flows:
     summary: 空の本文と上限を超える本文を、依頼せずに断る
     setup:
       - name: Mock
-        description: '文字起こしのサービスの代わりに、`GET /web/glossary-presets` で `{"presets": ["一般", "開発"], "active": "一般"}` を返し、`POST /web/transcriptions` で 202 と `job_id`、`GET /web/transcriptions/{job_id}` で 1 回目は `running`、2 回目に `done` と「案 A にする」を返す偽のサーバーを 127.0.0.1 の空きポートで立てる。常駐サーバーを環境変数 `MINDSTELLA_TRANSCRIBER_URL` にその URL を入れて立て、`preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。録音の大きさの上限を 1,000 バイトに差し替える'
+        description: 文字起こしのサービスの代わりの偽のサーバーを、127.0.0.1 の空きポートで立てる
+      - name: Mockの補足
+        description: '`GET /web/glossary-presets` の応答は `{"presets": ["一般", "開発"], "active": "一般"}`'
+      - name: Mockの補足 2
+        description: '`POST /web/transcriptions` の応答は 202 と `job_id`'
+      - name: Mockの補足 3
+        description: '`GET /web/transcriptions/{job_id}` の応答は、1 回目は `running`、2 回目は `done` と「案 A にする」'
+      - name: Mockの補足 4
+        description: 常駐サーバーを、環境変数 `MINDSTELLA_TRANSCRIBER_URL` に偽のサーバーの URL を入れて立てる
+      - name: Mockの補足 5
+        description: '`preview_url` が返した URL へ、HTTP のクライアントで送信する'
+      - name: Mockの補足 6
+        description: 録音の大きさの上限を 1,000 バイトに差し替える
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 要求
@@ -133,7 +194,7 @@ response:
   - name: text
     type: str
     description: 起こした文字（サービスが用語集で補正した文）
-    notes: 話し声が無ければ空文字。画面は空文字のとき送信も挿入もせず、結果の行に文字起こしできなかった旨を出す
+    constraints: 話し声が無ければ空文字。画面は空文字のとき送信も挿入もせず、結果の行に文字起こしできなかった旨を出す
 response_example: |-
   ```json
   {
@@ -148,29 +209,38 @@ status_codes:
   - code: '403'
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
   - code: '413'
-    condition: 本文が録音の大きさの上限を超える
-    notes: 読みながら数え、超えた時点で読むのをやめる
+    condition: |-
+      本文が録音の大きさの上限を超える。
+      読みながら数え、超えた時点で読むのをやめる
   - code: '415'
     condition: '`Content-Type` が `audio/` で始まらない'
   - code: '502'
-    condition: サービスが文字起こしの失敗を返したか、依頼を受け付けなかった（エンドポイントが無い・届かない以外）
-    notes: サービスの理由は標準エラーにだけ記録する
+    condition: |-
+      サービスが文字起こしの失敗を返したか、依頼を受け付けなかった（エンドポイントが無い・届かない以外）。
+      サービスの理由は標準エラーにだけ記録する
   - code: '503'
-    condition: 'サービスに届かない（`reason: stopped`）か、音声を受け付けるエンドポイントが無い（`reason: unsupported`）'
-    notes: 本文に `reason` を追加する。画面はマイクのボタンを押せなくする
+    condition: |-
+      サービスに届かない（`reason: stopped`）か、音声を受け付けるエンドポイントが無い（`reason: unsupported`）。
+      本文に `reason` を追加する。画面はマイクのボタンを押せなくする
   - code: '504'
     condition: 文字起こしの待ちの上限までに終わらない
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、画面にそのまま出せる文にする。文字起こしのサービスの名前（voice-paste）を含めない。503 だけ `reason` を追加する
+error_format: |-
+  本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、画面にそのまま出せる文にする。
+  文字起こしのサービスの名前（voice-paste）を含めない。503 だけ `reason` を追加する
 constraints:
   - item: 文字起こしのサービスへの依存
-    constraint: 配信の処理は文字起こしのインターフェース（抽象）だけに依存し、どのサービスかは環境変数 `MINDSTELLA_TRANSCRIBER` で選ぶ（今は `voice-paste` だけ）。応答の本文・`detail`・ログの利用者向けの文言にサービスの名前を出さない
-    notes: 'ユーザーが決めた（PR #476 の確認ログ「設定の画面の「音声入力」のまとまり」）。別のサービスへ切り替えても、この操作の要求と応答は変わらない'
+    constraint: |-
+      配信の処理は文字起こしのインターフェース（抽象）だけに依存し、どのサービスかは環境変数 `MINDSTELLA_TRANSCRIBER` で選ぶ（今は `voice-paste` だけ）。
+      応答の本文・`detail`・ログの利用者向けの文言にサービスの名前を出さない。
+      ユーザーが決めた（PR #476 の確認ログ「設定の画面の「音声入力」のまとまり」）。別のサービスへ切り替えても、この操作の要求と応答は変わらない
   - item: サービスへの依頼
-    constraint: 文字起こしのインターフェースへ、音声と用語集のプリセット（`config.yaml` の `transcription.preset`。無ければ渡さない）を 1 回だけ渡す。冪等でないため再試行しない
-    notes: サービスごとの渡し方（voice-paste のエンドポイント・項目・ヘッダー）は、モジュール構成のサービスの実装と外部 API の設計書が持つ
+    constraint: |-
+      文字起こしのインターフェースへ、音声と用語集のプリセット（`config.yaml` の `transcription.preset`。無ければ渡さない）を 1 回だけ渡す。冪等でないため再試行しない。
+      サービスごとの渡し方（voice-paste のエンドポイント・項目・ヘッダー）は、サービスの実装（`voice_paste.py`）と外部 API の設計書が持つ
   - item: 終わるまでの待ち
-    constraint: 結果が出るまで待つ。起こした文字が出たら 200、失敗が出たら 502。文字起こしが進まないまま文字起こしの待ちの上限を超えたら打ち切って 504
-    notes: 結果の待ち方（状態を取りに行く間隔・進み具合の見方）はサービスの実装が持つ。voice-paste の実装の間隔は非機能要件「文字起こしの状態を取りに行く間隔」
+    constraint: |-
+      結果が出るまで待つ。起こした文字が出たら 200、失敗が出たら 502。文字起こしが進まないまま文字起こしの待ちの上限を超えたら打ち切って 504。
+      結果の待ち方（状態を取りに行く間隔・進み具合の見方）はサービスの実装が持つ。voice-paste の実装の間隔は非機能要件「文字起こしの状態を取りに行く間隔」
     decided_by: NFR-489-1#requirements[文字起こしの待ちの上限]
   - item: 1 回の要求の待ち
     constraint: サービスへの 1 回の要求は、文字起こしのサービスの応答の上限で打ち切る。依頼が打ち切られたときは 503（`stopped`）。結果を待つ間の要求が打ち切られたときは待ちを続け、終わるまでの待ちに数える
@@ -179,15 +249,20 @@ constraints:
     constraint: 本文は録音の大きさの上限まで読む
     decided_by: NFR-489-1#requirements[録音の大きさの上限]
   - item: 同時の依頼
-    constraint: 制限しない。ワークスペースのロックを取らない（ワークスペースを書き換えないため）
-    notes: 待ちの上限はサービス側が持ち、超えたら 502 で返る
+    constraint: |-
+      制限しない。ワークスペースのロックを取らない（ワークスペースを書き換えないため）。
+      待ちの上限はサービス側が持ち、超えたら 502 で返る
   - item: 送信元の確認
     constraint: '`Host` と `Origin` は『プレビューの配信』と同じ。`Content-Type` を `audio/` に限る（別のサイトのページがフォームで送信できる形式を受けない）'
   - item: 待ち受け
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
 refs:
-  - API-489-2#
-  - SC-489-45#
+  - to: API-489-2
+    type: references
+    when: 『voice-paste』のエンドポイントと制約を確認する場合
+  - to: SC-489-45
+    type: references
+    when: 『音声でコメントする』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_transcriptions.py
 visibility: internal

@@ -5,7 +5,10 @@ entry:
   value: POST `/_admin/sessions/{session}/read_point`
 lead: MindStella のセッションの SessionStart のフックが、『再開の状況』の注入文を標準出力に書き終えた後に呼び、前回参照した時点を『再開の状況』が返した連番に進め、知らせた移し替えの報告を削除する。
 idempotent: true
-side_effects: 状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を `until_seq` に書き換え、`migration` で知らせた移し替えの報告を状態のフォルダから削除する。ワークスペースの記録は書き換えない
+side_effects: |-
+  状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を `until_seq` に書き換える。
+  `migration` で知らせた移し替えの報告を状態のフォルダから削除する。
+  ワークスペースの記録は書き換えない
 request:
   - name: session
     type: str
@@ -50,7 +53,8 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: make_workspace
         description: '`read_seq` が 3、`last_seq` が 5 で、知らせていない移し替えの報告を持つワークスペースと MindStella のセッション'
     flow: |-
@@ -133,7 +137,11 @@ flows:
 callers:
   - IF-531-7#
 refs:
-  - IF-489-32#
-  - IF-489-33#
+  - to: IF-489-32
+    type: references
+    when: 『再開の状況』の入出力とフローを確認する場合
+  - to: IF-489-33
+    type: references
+    when: 『前回読んだ時点からの変更』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_read_point.py
 visibility: internal

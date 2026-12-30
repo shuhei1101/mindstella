@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import pytest
 import yaml
+from wait_helpers import set_defaults
 
 import external_docs
 import project_index
@@ -1324,3 +1325,18 @@ def test_unregister_external_doc_when_favorites_write_failed(
     with pytest.raises(WriteFailedError):
         external_docs.unregister_external_doc(root, item_id="A-1")
     assert (root / RECORD_DIR / "docs.yaml").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [pytest.param("0.5", 0.5, id="environ"), pytest.param("", 7.0, id="default")],
+)
+def test_watch_interval(monkeypatch: pytest.MonkeyPatch, value: str, expected: float) -> None:
+    """環境変数があればその値、無ければ既定値にする（正常系）。"""
+    # 準備
+    set_defaults(monkeypatch, watch_intervals={"MINDSTELLA_EXTERNAL_WATCH_INTERVAL": 7.0})
+    monkeypatch.setenv("MINDSTELLA_EXTERNAL_WATCH_INTERVAL", value)
+    # 実行
+    result = external_docs.watch_interval()
+    # 検証
+    assert result == expected

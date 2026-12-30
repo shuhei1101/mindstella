@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
 import pytest
+from wait_helpers import break_defaults
 
 import launch
 from fakes import ignoring_args
@@ -273,10 +274,12 @@ def test_run_start_error(responses: list[tuple[int, dict[str, object]]], texts: 
     [
         pytest.param(STATUS, 500.0, id="given"),
         pytest.param((200, {"name": "mindstella"}), 127.5, id="old_server"),
+        pytest.param((200, {"request_limits": {"list_sessions_sec": 20.0}}), 127.5, id="name_missing"),
+        pytest.param((200, {"request_limits": {"create_session_sec": 500.0}}), 500.0, id="other_name_missing"),
     ],
 )
 def test_run_start_when_limits(status: tuple[int, dict[str, object]], expected: float) -> None:
-    """2 つの作成を、状態の応答の上限で打ち切る（正常系）。"""
+    """2 つの作成を、状態の応答の上限で打ち切り、応答に無い上限は既定値から計算する（正常系）。"""
     # 準備
     request = _Requests((201, CREATED), (201, {"session": "S-1", "pane": "w:0.0"}), status=status)
     # 実行
@@ -284,6 +287,30 @@ def test_run_start_when_limits(status: tuple[int, dict[str, object]], expected: 
     # 検証
     assert code == 0
     assert request.timeouts == [expected, expected]
+
+
+def test_run_start_when_defaults_unused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """状態の応答に上限があれば、既定値のファイルを参照しない（正常系）。"""
+    # 準備
+    break_defaults(monkeypatch)
+    request = _Requests((201, CREATED), (201, {"session": "S-1", "pane": "w:0.0"}))
+    # 実行
+    code, _stdout, _stderr = _run_start(["/w/家計簿"], request)
+    # 検証
+    assert code == 0
+
+
+def test_run_start_when_defaults_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """上限が無い応答で既定値のファイルも読み込めなければ、何もせずに理由を出す（異常系）。"""
+    # 準備
+    break_defaults(monkeypatch)
+    request = _Requests(status=(200, {"name": "mindstella"}))
+    # 実行
+    code, _stdout, stderr = _run_start(["/w/家計簿"], request)
+    # 検証
+    assert code == 1
+    assert "defaults.yaml" in stderr
+    assert request.calls == []
 
 
 # 本文の無い応答
@@ -334,6 +361,19 @@ def test_run_reconnect_mcp_when_status_fails(status: tuple[int, dict[str, object
     assert code == 1
     assert "入力していません" in stderr
     assert "もう一度実行" in stderr
+    assert request.calls == []
+
+
+def test_run_reconnect_mcp_when_defaults_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """上限が無い応答で既定値のファイルも読み込めなければ、入力せずに理由を出す（異常系）。"""
+    # 準備
+    break_defaults(monkeypatch)
+    request = _Replies(status=(200, {"name": "mindstella"}))
+    # 実行
+    code, _stdout, stderr = _run_reconnect([], request, OWN_SESSION)
+    # 検証
+    assert code == 1
+    assert "defaults.yaml" in stderr
     assert request.calls == []
 
 

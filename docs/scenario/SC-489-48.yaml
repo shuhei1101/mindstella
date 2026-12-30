@@ -125,8 +125,18 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 本文を HTML で持ち、段落の文に「画面の流れ」を含む資料 A-1 と、本文を Markdown で持ち、言語指定 `html` のコードブロックの段落の文に「画面の流れ」を含む資料 A-2 と、どれにも「画面の流れ」と「data-step」を含まないタスク T-1
-        notes: A-1 の段落と A-2 のコードブロックの段落は `<p class="flow" data-step="1">` のように属性を持ち、`data-step` は描いた文には出さない。A-2 のコードブロックの外の Markdown には「画面の流れ」も「data-step」も書かない
+        description: 資料 A-1 は本文を HTML で持ち、段落の文に「画面の流れ」を含む
+      - name: 記録の補足
+        description: 資料 A-2 は本文を Markdown で持ち、言語指定 `html` のコードブロックを含む
+      - name: 記録の補足 2
+        description: A-2 のコードブロックは、段落の文に「画面の流れ」を含む
+      - name: 記録の補足 3
+        description: タスク T-1 は、どこにも「画面の流れ」と「data-step」を含まない
+        notes: A-1 の段落と A-2 のコードブロックの段落は `<p class="flow" data-step="1">` のように属性を持つ
+      - name: 記録の補足 4
+        description: '`data-step` は描いた文には出さない'
+      - name: 記録の補足 5
+        description: A-2 のコードブロックの外の Markdown には「画面の流れ」も「data-step」も書かない
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -151,7 +161,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: '資料 A-1（状態: 下書き・タグ: 下書きの整理・タイトル「下書きの置き場所」）、A-2（状態: 完成・タイトル「下書きを残す」）、A-3（状態: 完成・タグ: 画面・タイトルと本文に「下書き」を含まない）'
+        description: '資料 A-1（状態: 下書き・タグ: 下書きの整理・タイトル「下書きの置き場所」）、A-2（状態: 完成・タイトル「下書きを残す」）、A-3'
+        notes: '状態: 完成・タグ: 画面・タイトルと本文に「下書き」を含まない'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -175,8 +186,6 @@ scenarios:
       - 「状態 = 下書き」の候補を押すと、検索が閉じ、資料の表が A-1 だけになり、表の上に状態 = 下書きのチップがあり、URL の search params に状態 = 下書きの条件がある
       - 絞り込みのドロワーを持たない概要で検索すると、絞り込みの候補が出ない
       - 候補も項目の結果と同じく、上下のキーで選んで Enter で押せる
-    notes:
-      一致の判定: 検索の文字と絞り込みの値の名前を、項目の検索と同じく NFKC と大文字小文字をそろえて比べ、値の名前が検索の文字で始まるものを候補にする。候補は開いている画面のドロワーの条件の値だけから作る
     test: test_normal_when_filter_value_matched
   - name: 正常シナリオ（本文の選んだ文字列で検索する）
     setup:
@@ -267,13 +276,15 @@ scenarios:
   - name: 正常シナリオ（外部の資料を開く）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に名前「台本 1」の文書 `content/scripts/s1.mark.md` を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: タイトルに「台本」を含むワークスペースの資料 A-1 と、ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
+        description: タイトルに「台本」を含むワークスペースの資料 A-1 と、ext・develop
+        notes: '`content/scripts/s1.mark.md` を登録した資料 A-2'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -412,10 +423,11 @@ scenarios:
       - 「次の項目へ進む」を押すと、T-2 の詳細パネルが開く
     test: test_normal_when_same_kind_item_opened
 lead: 利用者が、トップバーの全体の検索で全ての種類の項目を ID・タイトル・本文で探し、結果からその項目のタブと詳細を開き、検索の文字と一致した絞り込みの値の候補から、その画面の絞り込みをオンにする単一ユースケース。
-issue: 5
 primary_actor: 利用者
 trigger: 利用者が検索のボタンを押すか、`Ctrl+K`（macOS は `Cmd+K`）を押すか、本文の文字列を選んで出る検索のボタンを押す
 preconditions:
   - ワークスペースに記録があり、サーバーがプレビューを配っている
 test_file: tests/e2e/単一ユースケース/test_item_search_view.py
 visibility: internal
+notes:
+  一致の判定: 検索の文字と絞り込みの値の名前を、項目の検索と同じく NFKC と大文字小文字をそろえて比べ、値の名前が検索の文字で始まるものを候補にする。候補は開いている画面のドロワーの条件の値だけから作る

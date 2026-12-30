@@ -7,17 +7,17 @@ items:
   - page: IF-565-1.yaml
     summary: "agent-flows/: MindStella のセッションが project-index で引く起動・コメントの取り込み・記録のエージェントフロー"
   - page: IF-489-67.yaml
-    summary: "mindstella register: 起動スクリプトを呼ぶ mindstella・mindstella-{名前} と環境変数を、ログインシェルの設定に登録・読み返し・外す"
+    summary: "mindstella register: 起動スクリプトの alias と環境変数を、シェルの設定に登録・解除する"
   - page: IF-489-70.yaml
     summary: "プレビューを開き、記録を読んで search params が指す画面を描き、書き換えの通知で再描画する（配る書き出しは埋め込みの記録で開く）"
   - page: IF-489-56.yaml
-    summary: "bin/mindstella: 依存を確かめ、常駐サーバーが落ちていれば起動して、MindStella の API でワークスペースと MindStella のセッションを作り、そのペインへつなぐ。server のサブコマンドで常駐サーバーを確かめ・止め・再起動し、register のサブコマンドで起動スクリプトを登録する"
+    summary: "bin/mindstella: ワークスペースと MindStella のセッションを作り、そのペインへつなぐ"
   - page: IF-489-27.yaml
-    summary: "check_env.py: スキル専用の仮想環境の Python と PyYAML・jsonschema・mcp・sse-starlette・Jinja2 のバージョンを確かめる"
+    summary: "check_env.py: スキル専用の仮想環境の Python と依存のバージョンを確かめる"
   - page: IF-489-1.yaml
     summary: "常駐の MCP サーバー mindstella を HTTP で待ち受ける。全てのツールに共通の結果とエラーの返し方"
   - page: IF-489-38.yaml
-    summary: "ensure_server.py: SessionStart のフックと起動のコマンドが、落ちていた常駐サーバーを systemd --user で起動し、古いコードなら再起動を案内する"
+    summary: "ensure_server.py: 落ちていた常駐サーバーを起動し、古いコードなら再起動を案内する"
   - page: IF-489-15.yaml
     summary: "inject_session.py: PreToolUse のフックが、呼んだセッションの作業フォルダとペインをツールの引数に入れる"
   - page: IF-489-37.yaml
@@ -33,13 +33,13 @@ items:
   - page: IF-937-1.yaml
     summary: "POST /workspaces/{id}/preview: ワークスペースの配信と外の入口の登録を確認し、足りないものをやり直して画面の URL を返す"
   - page: IF-531-2.yaml
-    summary: "POST /workspaces/{id}/sessions: MindStella のセッションを tmux のペインで起動し、準備ができてから ID・ペイン・画面の URL を返す"
+    summary: "POST /workspaces/{id}/sessions: MindStella のセッションを tmux のペインで起動する"
   - page: IF-531-3.yaml
     summary: "GET /workspaces/{id}/sessions: 最後の MindStella のセッションの状態を返す"
   - page: IF-531-4.yaml
-    summary: "DELETE /workspaces/{id}/sessions/{session}: すぐに受け付け、最後の書き込みを待って MindStella のセッションを止める"
+    summary: "DELETE /workspaces/{id}/sessions/{session}: 最後の書き込みを待ってセッションを止める"
   - page: IF-531-5.yaml
-    summary: "POST /workspaces/{id}/close: MindStella のセッションが無いワークスペースの配信元の行を outside_read: false にする"
+    summary: "POST /workspaces/{id}/close: ワークスペースの配信元の行をクローズにする"
   - page: IF-601-1.yaml
     summary: "POST /workspaces/{id}/reopen: クローズしたワークスペースの配信元の行を戻し、クローズ待ちを解く"
   - page: IF-601-2.yaml
@@ -59,7 +59,7 @@ items:
   - page: IF-727-2.yaml
     summary: "POST /w/{workspace}/api/favorites: プレビューの星で項目をワークスペースのお気に入りに登録・解除する"
   - page: IF-489-32.yaml
-    summary: "POST /_admin/sessions/{session}/resume: 起動・再開の契機に、取り込み待ちのスレッド・前回から変わった項目・要見直し・進行中を返す"
+    summary: "POST /_admin/sessions/{session}/resume: 起動・再開の契機に、今の状況を返す"
   - page: IF-565-2.yaml
     summary: "POST /_admin/sessions/{session}/read_point: 注入を書き終えた後に、前回参照した時点を再開の状況が返した連番へ進める"
   - page: IF-489-26.yaml
@@ -71,11 +71,11 @@ items:
   - page: IF-489-17.yaml
     summary: "preview_url: ワークスペースを常駐サーバーのポートで配り、URL を返す"
   - page: IF-489-18.yaml
-    summary: "GET /w/{workspace}/: プレビューの画面（React の画面の index.html）と出力の静的なファイルを返す（前の画面の URL はここへリダイレクトする）"
+    summary: "GET /w/{workspace}/: プレビューの画面と出力の静的なファイルを返す"
   - page: IF-489-51.yaml
     summary: "GET /w/{workspace}/api/records: ワークスペースの記録をその場で読んで返す"
   - page: IF-938-1.yaml
-    summary: "GET /w/{workspace}/api/external-docs/{id}/commit-check: AI が外部の資料を直コミットで修正できるかを確認して返却する"
+    summary: "GET /w/{workspace}/api/external-docs/{id}/commit-check: 直コミットの可否を返却する"
   - page: IF-489-44.yaml
     summary: "GET /w/{workspace}/api/events: 書き換えを Server-Sent Events で知らせる"
   - page: IF-540-1.yaml
@@ -143,7 +143,7 @@ items:
   - page: IF-1082-1.yaml
     summary: "GET /w/{workspace}/api/claude-md: 起動時に読み込まれる CLAUDE.md を検索し、適用範囲・パス・状態の一覧を返却する"
   - page: IF-797-1.yaml
-    summary: "GET /w/{workspace}/api/claude-md/{id}: 適用されている CLAUDE.md の一覧の 1 件の本文をその場で参照して返却する"
+    summary: "GET /w/{workspace}/api/claude-md/{id}: 適用されている CLAUDE.md の 1 件の本文を返却する"
   - page: IF-489-30.yaml
     summary: "POST /w/{workspace}/api/edits: 項目と設定の編集 1 件を保存待ちに溜める（同じキーは書き換える）"
   - page: IF-489-28.yaml
@@ -151,7 +151,7 @@ items:
   - page: IF-489-31.yaml
     summary: "POST /w/{workspace}/api/edits/save: 保存待ちの編集を 1 回で当て、利用者の書き換えのまとまりにする"
   - page: IF-489-41.yaml
-    summary: "GET /w/{workspace}/api/transcription: 文字起こしを使えるかと理由、用語集のプリセットの候補、ワークスペースの文字起こしの設定を返す"
+    summary: "GET /w/{workspace}/api/transcription: 文字起こしの可否と理由・候補・設定を返す"
   - page: IF-489-58.yaml
     summary: "POST /w/{workspace}/api/transcriptions: 録音した音声を文字起こしのサービスへ渡し、終わるまで待って起こした文字を返す"
   - page: IF-568-1.yaml
@@ -161,13 +161,13 @@ items:
   - page: IF-582-1.yaml
     summary: MindStella のセッションを、同じ ID のまま止めて再起動する（API・利用上限・利用枠のしきい値・落ちた後のコメント）
   - page: IF-1065-1.yaml
-    summary: MindStella のセッション 1 件へ /mcp reconnect all を入力し、MCP サーバーへの再接続の結果を返却する（API・MCP のツール）
+    summary: MindStella のセッション 1 件で、MCP サーバーに再接続した結果を返却する（API・MCP のツール）
   - page: IF-582-2.yaml
     summary: 起動中の MindStella のセッションを一定の間隔で見回り、落ちていれば記録して通知する
   - page: IF-1086-1.yaml
     summary: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、通知を入力し直し、動かせなければ Discord へ通知する
   - page: IF-1118-1.yaml
-    summary: 許可の確認画面で止まった MindStella のセッションを救助エージェントに判断させ、安全な操作は許可して再開し、ほかは Discord へ確認を求める通知を送信する
+    summary: 許可の確認画面で止まったセッションを、安全な操作は許可して再開し、ほかは Discord で確認を求める
   - page: IF-652-1.yaml
     summary: 配信のフックが起動できない・0 以外の終了コードで終了する・上限まで終了しないとき、ログに記録して Discord へ通知する
   - page: IF-937-2.yaml
@@ -185,7 +185,7 @@ items:
   - page: IF-603-1.yaml
     summary: プレビューの画面の状態のバーの開き直しのボタンから、画面の配信の経路でクローズしたワークスペースを再オープンする
   - page: IF-786-1.yaml
-    summary: 'POST /w/{workspace}/api/reload-log: プレビューが溜めた読み込み直しの記録を、重複を除いて状態のフォルダの記録のファイルに追記する'
+    summary: 'POST /w/{workspace}/api/reload-log: 読み込み直しの記録をファイルに追記する'
   - page: IF-817-1.yaml
     summary: ワークスペースの docs/・files/ の下のテキストのファイルの本文を `/text/` の下で返却する（取り込みのマーカーの取り込み先）
   - page: IF-813-1.yaml

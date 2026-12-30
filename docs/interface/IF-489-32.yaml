@@ -3,7 +3,7 @@ title: 再開の状況
 entry:
   kind: endpoint
   value: POST `/_admin/sessions/{session}/resume`
-lead: MindStella のセッションの SessionStart のフックが呼び、起動と再開の注入に入れる状況（取り込み待ちのスレッドの件数・前回参照した後に変わった項目・要見直しの検討事項・進行中の作業）と、注入した後に前回参照した時点を進める連番を返す。
+lead: SessionStart のフックが呼び、起動と再開の注入に入れる状況と、前回参照した時点を進める連番を返す。
 idempotent: true
 side_effects: 書き換えない。前回参照した時点は、フックが注入文を書き終えた後に『前回参照した時点の更新』で進める
 request:
@@ -31,7 +31,8 @@ response:
     description: 取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド）の件数
   - name: changed[]
     type: list[{id, kind, title, updated_by}]
-    description: 前回参照した後（`read_seq` より後）に追加した・変えた項目の ID と要約。前の値は返さない（『前回読んだ時点からの変更』で取得する）。前回参照した時点が無いときは空
+    description: 前回参照した後（`read_seq` より後）に追加した・変えた項目の ID と要約。前の値は返さない（『前回読んだ時点からの変更』で取得する）
+    constraints: 前回参照した時点が無いときは空
   - name: removed[]
     type: list[{id, kind, title}]
     description: 前回参照した後に削除した項目
@@ -46,55 +47,122 @@ response:
     description: ワークスペースの設定の進め方の文書。無ければ `null`
   - name: migration
     type: '{not_carried, provisional, kept_files} | None'
-    description: この MindStella のセッションを作る前に『記録の形式の移行』が移し替え、まだ知らせていない報告。無ければ `null`。`kept_files` は、移し替えの対象にせずにそのまま残したファイル（『記録の形式の移行』の `kept_files`）で、注入文にはパスと理由を 1 件ずつ記載する
+    description: この MindStella のセッションを作る前に『記録の形式の移行』が移し替え、まだ知らせていない報告。無ければ `null`
+    constraints: '`kept_files` は、移し替えの対象にせずにそのまま残したファイル（『記録の形式の移行』の `kept_files`）で、注入文にはパスと理由を 1 件ずつ記載する'
   - name: until_seq
     type: int
     description: 状況をまとめたときの `changes.yaml` の `last_seq`。フックが『前回参照した時点の更新』へ渡す
   - name: context
     type: str
-    description: SessionStart の注入文。プラグインのプロンプトファイルを `trigger` とこの応答の値で描いた文で、起動の契機・取り込み待ちの件数・利用者が案を選んだ検討事項の件数（1 件以上のとき）・変わった項目と削除した項目・要見直し・進行中・超えた件数・移し替えの報告・進め方の文書の場所と、`mindstella/startup` を参照して先に進める案内と、MCP サーバーのツールを使用できない場合に Bash で `mindstella session reconnect-mcp`（『起動のコマンド』）を、Bash の時間切れを 600 秒にして実行する案内の 1 行を持つ。`session_prompts` が 1 件以上なら「セッションプロンプト」のセクションに本文を並べる。毎ターン手番を返す前に、ローカルルール（ワークスペースの直下の CLAUDE.local.md）を保守する決まりの 1 行を持つ。`changed_more`・`removed_more` が 1 以上なら `changes_since_read` を呼んで残りと前の値を取る案内を持つ。`trigger` が `compact` のときは、進め方の文書とエージェントフローを参照し直してから作業を続ける指示の 1 行と、圧縮の後に注入する文書（制約「圧縮の後に注入する文書」）を後ろに持つ。次の候補・スキルの呼び方を持たない
+    description: SessionStart の注入文
+    constraints: |-
+      プラグインのプロンプトファイルを `trigger` とこの応答の値で描いた文で、次の内容を持つ。
+      - 起動の契機・取り込み待ちの件数・利用者が案を選んだ検討事項の件数（1 件以上のとき）
+      - 変わった項目と削除した項目・要見直し・進行中・超えた件数
+      - 移し替えの報告・進め方の文書の場所
+      - `mindstella/startup` を参照して先に進める案内
+      - MCP サーバーのツールを使用できない場合の案内の 1 行
+
+      MCP サーバーのツールを使用できない場合は、Bash で `mindstella session reconnect-mcp`（『起動のコマンド』）を実行する。
+      Bash の時間切れは 600 秒にする。
+      `session_prompts` が 1 件以上なら「セッションプロンプト」のセクションに本文を並べる。毎ターン手番を返す前に、ローカルルール（ワークスペースの直下の CLAUDE.local.md）を保守する決まりの 1 行を持つ。
+      `changed_more`・`removed_more` が 1 以上なら `changes_since_read` を呼んで残りと前の値を取る案内を持つ。
+      `trigger` が `compact` のときは、進め方の文書とエージェントフローを参照し直してから作業を続ける指示の 1 行と、圧縮の後に注入する文書（制約「圧縮の後に注入する文書」）を後ろに持つ。次の候補・スキルの呼び方を持たない
   - name: user_choices
     type: int
-    description: 利用者が案を選んだ検討事項（`user_choice` を持つ検討事項）の件数。中身は MindStella のセッションが『利用者が案を選んだ検討事項の一覧』（`user_choices`）で取得する
+    description: 利用者が案を選んだ検討事項（`user_choice` を持つ検討事項）の件数
+    constraints: 中身は MindStella のセッションが『利用者が案を選んだ検討事項の一覧』（`user_choices`）で取得する
   - name: session_prompts[]
     type: list[{path, status, reason}]
-    description: 'セッションプロンプトのファイルごとの扱い。共通 → ワークスペースの順。`path` は絶対パス、`status` は `inlined`（本文を入れた）・`referenced`（上限に収まらず、パスと Read で参照する指示を入れた）・`unreadable`（読み込めず、注入文に入れなかった）、`reason` は `unreadable` のときの理由（ほかは `null`）。ファイルが無いか空白文字のみの場合は、要素を持たない'
+    description: 'セッションプロンプトのファイルごとの扱い。共通 → ワークスペースの順'
+    constraints: |-
+      - `path`: 絶対パス
+      - `status`: `inlined`・`referenced`・`unreadable` のどれか
+      - `reason`: `unreadable` のときの理由。ほかは `null`
+
+      `inlined` は、本文を入れた。
+      `referenced` は、上限に収まらず、パスと Read で参照する指示を入れた。
+      `unreadable` は、読み込めず、注入文に入れなかった。
+      ファイルが無いか空白文字のみの場合は、要素を持たない
   - name: compact_docs[]
     type: list[{path, status, reason}]
-    description: '`trigger` が `compact` のときの、圧縮の後に注入する文書ごとの扱い。並びは設定の順。`path` は設定に記載したままのパス、`status` は `inlined`（本文を入れた）・`referenced`（上限に収まらず、パスと Read で参照する指示を入れた）・`unreadable`（読み込めず、パスと理由を入れた）、`reason` は `unreadable` のときの理由（ほかは `null`）。ほかの契機では空'
+    description: '`trigger` が `compact` のときの、圧縮の後に注入する文書ごとの扱い。並びは設定の順'
+    constraints: |-
+      - `path`: 設定に記載したままのパス
+      - `status`: `inlined`・`referenced`・`unreadable` のどれか
+      - `reason`: `unreadable` のときの理由。ほかは `null`
+
+      `inlined` は、本文を入れた。
+      `referenced` は、上限に収まらず、パスと Read で参照する指示を入れた。
+      `unreadable` は、読み込めず、パスと理由を入れた。
+      ほかの契機では空
 status_codes:
   - code: '200'
     condition: 状況をまとめた
   - code: '403'
     condition: '`Host` が受ける値でない'
   - code: '404'
-    condition: '`session` が状態に無い'
-    notes: 何も読まない
+    condition: |-
+      `session` が状態に無い。
+      何も読まない
   - code: '500'
-    condition: 注入文を描けない（プロンプトファイルが読めない・変数が足りない）
-    notes: 何も書かない。フックは、セッションプロンプトと文書をファイルから読み込む注入に切り替える（『MindStella のセッションのフック』の制約「セッションプロンプトと文書の読み込み」）
+    condition: |-
+      注入文を描けない（プロンプトファイルが読めない・変数が足りない）。
+      何も書かない。フックは、セッションプロンプトと文書をファイルから読み込む注入に切り替える（『MindStella のセッションのフック』の制約「セッションプロンプトと文書の読み込み」）
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
+  - item: 操作の概要
+    constraint: |-
+      MindStella のセッションの SessionStart のフックが呼ぶ。
+      起動と再開の注入に入れる状況（取り込み待ちのスレッドの件数・前回参照した後に変わった項目・要見直しの検討事項・進行中の作業）と、注入した後に前回参照した時点を進める連番を返す
   - item: 受ける Host
     constraint: 『MindStella のセッションの出来事の受け取り』と同じ（D-304・D-340）
   - item: 前回参照した時点
-    constraint: 状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を読み、『前回読んだ時点からの変更』（`changes_since_read`）と同じ値を使う（D-326・D-342）。書き換えない。状況をまとめたときの `changes.yaml` の `last_seq` を `until_seq` で返し、フックは注入文を標準出力に書き終えた後に『前回参照した時点の更新』へ渡す。注入に失敗したときは時点が進まない
+    constraint: |-
+      状態のフォルダの `workspaces/{ワークスペースの ID}/read_point.json` の `read_seq` を読む。
+      『前回読んだ時点からの変更』（`changes_since_read`）と同じ値を使う（D-326・D-342）。
+      書き換えない。状況をまとめたときの `changes.yaml` の `last_seq` を `until_seq` で返し、フックは注入文を標準出力に書き終えた後に『前回参照した時点の更新』へ渡す。注入に失敗したときは時点が進まない
   - item: 次の候補
     constraint: 返さない（#518）。未決定の検討事項を候補として並べない
   - item: 件数の上限
-    constraint: '`changed`・`removed`・`needs_review`・`in_progress` はそれぞれ 20 件まで。超えた分は件数だけを `{キー}_more` に入れる。注入に収まらない分は MindStella のセッションが `changes_since_read` で取得する（D-342）'
+    constraint: |-
+      `changed`・`removed`・`needs_review`・`in_progress` はそれぞれ 20 件まで。超えた分は件数だけを `{キー}_more` に入れる。
+      注入に収まらない分は MindStella のセッションが `changes_since_read` で取得する（D-342）
   - item: 移し替えの報告
     constraint: '`migration` は『前回参照した時点の更新』が削除するまで、呼ばれるたびに返す'
   - item: 注入文
-    constraint: 'プロンプトファイルは規約『プロンプトファイル』の `kind: hook` の YAML にし、常駐サーバーが Jinja2（未定義の変数は誤り）で描く。『MindStella のセッションのフック』も、この応答を取得できない場合に同じプロンプトファイルを描く。置き場所はモジュール構成で決める'
+    constraint: |-
+      プロンプトファイルは規約『プロンプトファイル』の `kind: hook` の YAML にし、常駐サーバーが Jinja2（未定義の変数は誤り）で描く。
+      『MindStella のセッションのフック』も、この応答を取得できない場合に同じプロンプトファイルを描く
   - item: セッションプロンプト
-    constraint: 呼ばれるたびに、どの契機でも、共通のファイル（設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/session-prompts.md`）とワークスペースのファイル（ER 図『ワークスペース』の `.mindstella/session-prompts.md`）を UTF-8 で読み込む。注入文には「セッションプロンプト」の見出しの後に、共通 → ワークスペースの順に、空行を 1 行挟んで、前後の空白文字と改行を除いた本文を記載したまま入れる（本文の `{{ }}` などをテンプレートとして解釈しない）。ファイルが無いか空白文字のみの場合は無いものとして扱い、ログに残さない。読み込めない場合（UTF-8 でない・権限が無い・ファイルでない）は、ファイルのパスと理由を常駐サーバーのログに 1 行残して無いものとして扱い、200 を返す。本文を入れるファイルも参照の行にするファイルも無ければ、セクションを持たない。ファイルは作成も変更もしない
-    notes: ターンプロンプト（『コメントをまとめて送信する』の制約「入力する文字列」）も、同じ読み方と結合の順を使用する。ターンプロンプトのファイルは、この操作では読み込まない
+    constraint: |-
+      呼ばれるたびに、どの契機でも、共通のファイルとワークスペースのファイル（データ『ワークスペースのセッションプロンプト』（`.mindstella/session-prompts.md`））を UTF-8 で読み込む。
+      共通のファイル: 設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/session-prompts.md`。
+      注入文には「セッションプロンプト」の見出しの後に、共通 → ワークスペースの順に、空行を 1 行挟んで、前後の空白文字と改行を除いた本文を記載したまま入れる（本文の `{{ }}` などをテンプレートとして解釈しない）。
+      ファイルが無いか空白文字のみの場合は無いものとして扱い、ログに残さない。読み込めない場合（UTF-8 でない・権限が無い・ファイルでない）は、ファイルのパスと理由を常駐サーバーのログに 1 行残して無いものとして扱い、200 を返す。
+      本文を入れるファイルも参照の行にするファイルも無ければ、セクションを持たない。ファイルは作成も変更もしない。
+      ターンプロンプト（『コメントをまとめて送信する』の制約「入力する文字列」）も、同じ読み方と結合の順を使用する。ターンプロンプトのファイルは、この操作では読み込まない
   - item: 圧縮の後に注入する文書
-    constraint: '`trigger` が `compact` のときだけ、ワークスペースの `config.yaml` の `compact_docs`（ER 図『ワークスペース』）の文書を並びの順に UTF-8 で読み込み、`context` の再開と同じ内容と参照し直す指示の後ろに、設定に記載したパスを見出しにして本文を並べる。相対パスはワークスペースの直下から解決する。無い・ファイルでない・UTF-8 で読み込めない・権限が無い文書は、パスと理由の 1 行にして残りを続ける。`compact_docs` が無い・空の並びなら文書を入れない。ほかの契機では読み込まない。文書は書き換えない'
+    constraint: |-
+      `trigger` が `compact` のときだけ、ワークスペースの `config.yaml` の `compact_docs`（データ『設定』）の文書を並びの順に UTF-8 で読み込む。
+      `context` の再開と同じ内容と参照し直す指示の後ろに、設定に記載したパスを見出しにして本文を並べる。
+      相対パスはワークスペースの直下から解決する。無い・ファイルでない・UTF-8 で読み込めない・権限が無い文書は、パスと理由の 1 行にして残りを続ける。`compact_docs` が無い・空の並びなら文書を入れない。
+      ほかの契機では読み込まない。文書は書き換えない
   - item: 注入文の長さの上限
-    constraint: 'どの契機でも、セッションプロンプトと圧縮の後に注入する文書を追加した後の `context` を 8,000 文字以下に収める。共通の文（圧縮の後は再開と同じ内容と参照し直す指示）と、セッションプロンプトと文書を全て参照の行（パスと Read で参照する指示）にしたときの長さを先に数え、残りの文字数に収まるものを、セッションプロンプト（共通 → ワークスペース）→ 圧縮の後に注入する文書（設定の並び）の順に本文へ置き換える。収まらないものは参照の行のままにし、後ろのものが収まれば本文にする。共通の文と参照の行だけで 8,000 文字を超えるときは、全てを参照の行にする。文字数は Python の `len` で数える'
-    notes: Claude Code のフックの `additionalContext` は 10,000 文字が上限で、超えると本文の代わりに先頭の一部とファイルのパスに置き換わる（[Hooks reference](https://code.claude.com/docs/en/hooks)）。8,000 は上限から安全率 20% を引いた値（規約『資源の値の決め方』）で、数え方の違い（UTF-16 の単位）も収める
+    constraint: |-
+      どの契機でも、セッションプロンプトと圧縮の後に注入する文書を追加した後の `context` を 8,000 文字以下に収める。
+      始めに、次の長さを数える。
+      - 共通の文: 圧縮の後は、再開と同じ内容と参照し直す指示
+      - セッションプロンプトと文書を全て参照の行（パスと Read で参照する指示）にしたときの長さ
+
+      残りの文字数に収まるものを、次の順に本文へ置き換える。
+      1. セッションプロンプト（共通 → ワークスペース）
+      2. 圧縮の後に注入する文書（設定の並び）
+
+      収まらないものは参照の行のままにし、後ろのものが収まれば本文にする。共通の文と参照の行だけで 8,000 文字を超えるときは、全てを参照の行にする。文字数は Python の `len` で数える。
+      Claude Code のフックの `additionalContext` は 10,000 文字が上限で、超えると本文の代わりに先頭の一部とファイルのパスに置き換わる。
+      参照: [Hooks reference](https://code.claude.com/docs/en/hooks)。
+      8,000 は上限から安全率 20% を引いた値（規約『資源の値の決め方』）で、数え方の違い（UTF-16 の単位）も収める
 flows:
   - name: 正常系
     summary: 再開のとき、前回参照した後の変更と要見直し・進行中・取り込み待ちを返し、前回参照した時点は進めない
@@ -102,9 +170,11 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: make_workspace
-        description: 前回参照した時点を記録した後に D-1 のタイトルを書き換え、要見直しの D-1・進行中の T-1・未決定の D-2・取り込み待ちのスレッド 1 件を持つワークスペースと MindStella のセッション
+        description: 次の内容を持つワークスペースと MindStella のセッション
+        notes: 前回参照した時点を記録した後に D-1 のタイトルを書き換え、要見直しの D-1・進行中の T-1・未決定の D-2・取り込み待ちのスレッド 1 件
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -174,9 +244,11 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: make_workspace
-        description: 利用者の選択を持つ未決定の検討事項 D-1・D-2 と、利用者の選択を持たない D-3 を持ち、取り込み待ちのスレッドを持たないワークスペースと MindStella のセッション
+        description: 利用者の選択を持つ未決定の検討事項 D-1・D-2 と、利用者の選択を持たない D-3 を持つ
+        notes: 取り込み待ちのスレッドを持たないワークスペースと MindStella のセッション
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -203,7 +275,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: make_workspace
-        description: '`config.yaml` の `compact_docs` が `[docs/M1.md, docs/M2.md]` で、両方のファイルを持つワークスペースと MindStella のセッション'
+        description: '次の内容を持つワークスペースと MindStella のセッション'
+        notes: '`config.yaml` の `compact_docs` が `[docs/M1.md, docs/M2.md]` で、両方のファイル'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -230,7 +303,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: make_workspace
-        description: '`compact_docs` が `[docs/L.md, docs/S.md]` のワークスペースと MindStella のセッション。L は 9,000 文字、S は 100 文字の Markdown'
+        description: '`compact_docs` が `[docs/L.md, docs/S.md]` のワークスペースと MindStella のセッション'
+        notes: L は 9,000 文字、S は 100 文字の Markdown
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -302,7 +376,13 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 正常系と同じ。`XDG_CONFIG_HOME` はテストごとの一時フォルダで、共通の `session-prompts.md` に、見出しと箇条書きと `{{ x }}` の文字を持つ本文 S1、`turn-prompts.md` に本文 T1
+        description: 正常系と同じ
+      - name: 常駐サーバーの補足
+        description: '`XDG_CONFIG_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: 共通の `session-prompts.md` は、見出しと箇条書きと `{{ x }}` の文字を持つ本文 S1
+      - name: 常駐サーバーの補足 3
+        description: 共通の `turn-prompts.md` は本文 T1
       - name: make_workspace
         description: '`.mindstella/session-prompts.md` に本文 S2 を持つワークスペースと MindStella のセッション'
         notes: '`parametrize` で `source` の `startup`・`resume`・`compact` を分ける'
@@ -339,7 +419,8 @@ flows:
         description: 正常系（セッションプロンプトがある）と同じ。共通の `session-prompts.md` は、無い / 空白と改行のみ / UTF-8 でないバイト列
         notes: '`parametrize` で 3 つを分ける'
       - name: make_workspace
-        description: '`.mindstella/session-prompts.md` に本文 S2 を持つワークスペースと、セッションプロンプトを持たないワークスペースと、それぞれの MindStella のセッション'
+        description: '`.mindstella/session-prompts.md` に本文 S2 を持つワークスペースと、セッションプロンプトを持たないワークスペース'
+        notes: それぞれの MindStella のセッション
     flow: |-
       <!-- map -->
 
@@ -369,7 +450,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系（セッションプロンプトがある）と同じ。共通の `session-prompts.md` は 9,000 文字
       - name: make_workspace
-        description: '`.mindstella/session-prompts.md` に 100 文字の本文 S2 を持ち、`compact_docs` が `[docs/M1.md]`（M1 は 100 文字）のワークスペースと MindStella のセッション'
+        description: '`.mindstella/session-prompts.md` に 100 文字の本文 S2 を持つ'
+        notes: '`compact_docs` が `[docs/M1.md]`（M1 は 100 文字）のワークスペースと MindStella のセッション'
     flow: |-
       <!-- map -->
 
@@ -397,8 +479,14 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: make_workspace
-        description: ワークスペースと MindStella のセッション。状態のフォルダの `migration.json` の `kept_files` が、`CLAUDE.md` と `.mindstella/rules.yaml` の 2 件 / `kept_files` のキーを持たない（前のバージョンが残した報告）
-        notes: '`parametrize` で 2 つを分ける。どちらも `not_carried` に 1 件、`provisional` は空にする'
+        description: ワークスペースと MindStella のセッション
+      - name: make_workspaceの補足
+        description: '`migration.json` は状態のフォルダのファイル。`kept_files` を `parametrize` で 2 つに分ける'
+      - name: make_workspaceの補足 2
+        description: '`kept_files` の場合: `CLAUDE.md` と `.mindstella/rules.yaml` の 2 件'
+      - name: make_workspaceの補足 3
+        description: '`kept_files` の場合: キーを持たない（前のバージョンが残した報告）'
+        notes: 2 つの場合を `parametrize` で分ける。どちらも `not_carried` に 1 件、`provisional` は空にする
     flow: |-
       <!-- map -->
 
@@ -422,9 +510,17 @@ flows:
 callers:
   - IF-531-7#
 refs:
-  - IF-489-33#
-  - IF-531-6#
-  - IF-489-52#
-  - IF-565-2#
+  - to: IF-489-33
+    type: references
+    when: 『前回読んだ時点からの変更』の入出力とフローを確認する場合
+  - to: IF-531-6
+    type: references
+    when: 『MindStella のセッションの出来事の受け取り』の入出力とフローを確認する場合
+  - to: IF-489-52
+    type: references
+    when: 『記録の形式の移行』の入出力とフローを確認する場合
+  - to: IF-565-2
+    type: references
+    when: 『前回参照した時点の更新』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_resume.py
 visibility: internal

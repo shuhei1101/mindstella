@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+import config_defaults
 import notify
 import wait_limits
 from errors import ApiError
@@ -24,9 +25,6 @@ type Registration = Literal["present", "registered", "unchecked"]
 
 # 確認用のフックが、外の入口に登録が無いときに返却する終了コード
 REGISTRATION_MISSING_EXIT_CODE = 3
-
-# 外の入口の登録を見回る間隔の秒数
-REGISTRATION_WATCH_INTERVAL_SEC = 60.0
 
 # 見回る間隔を上書きする環境変数
 _REGISTRATION_WATCH_INTERVAL_ENV = "MINDSTELLA_REGISTRATION_WATCH_INTERVAL"
@@ -297,7 +295,8 @@ def start_registration_watch(
     ensure は、鍵を待たずに登録を確認して呼び直す。
     """
     interval = float(
-        os.environ.get(_REGISTRATION_WATCH_INTERVAL_ENV) or REGISTRATION_WATCH_INTERVAL_SEC
+        os.environ.get(_REGISTRATION_WATCH_INTERVAL_ENV)
+        or config_defaults.defaults().watch_intervals[_REGISTRATION_WATCH_INTERVAL_ENV]
     )
 
     def loop() -> None:

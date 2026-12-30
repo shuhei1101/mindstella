@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 
+import config_defaults
 import response_records
 import wait_limits
 from build_gate import BuildGate
@@ -60,7 +61,6 @@ from kinds import (
     records_root,
     workspace_path,
 )
-from ports import PROJECT_INDEX_DEFAULT_PORT
 from project_index import ProjectIndexError, list_terms, write_docs
 from state import read_session, workspace_dir
 from store import (
@@ -182,7 +182,7 @@ class ChangeDetector:
         targets: InputTargets,
         *,
         on_changed: Callable[[], None] | None = None,
-        project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+        project_index_port: int | None = None,
         gate: BuildGate | None = None,
     ) -> None:
         """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数・記録の応答の組み立てとの排他を受け取る。"""
@@ -201,7 +201,9 @@ class ChangeDetector:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._delay = float(os.environ.get(_EXTERNAL_COMMIT_DELAY_ENV, EXTERNAL_COMMIT_DELAY_SEC))
-        self._project_index_port = project_index_port
+        self._project_index_port = (
+            config_defaults.defaults().project_index_port if project_index_port is None else project_index_port
+        )
         # 起動したときは止まっていた間の書き換えに合わせて 1 回照合する
         self._glossary_pending = True
         # 照合が要る書き換えを見つけるたびに進める番号（照合の途中に書き換わったら、照合を済ませても照合し直す）

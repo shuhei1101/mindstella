@@ -85,7 +85,7 @@ request:
     required: true
     location: body
     description: 出来事ごとの値
-    notes: '記録 1 件が NFR-41 を超えたら、`{"truncated": true}` に置き換えて追記する'
+    constraints: '記録 1 件が NFR-41 を超えたら、`{"truncated": true}` に置き換えて追記する'
 request_example: |-
   ```json
   {"entries": [{"page_id": "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f", "seq": 4, "at": "2026-12-03T05:50:00.123Z", "event": "pagehide", "phase": "recording", "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "detail": {"persisted": false}}]}
@@ -114,21 +114,28 @@ status_codes:
   - code: '200'
     condition: 受け付けた。全件が重複で何も追記しなかった場合と、値の合わない記録を除いて追記した場合も含む
   - code: '400'
-    condition: '`Content-Length` が無い・本文が JSON のオブジェクトでない・`entries` が空か配列でない'
-    notes: '`detail` に合わない理由。何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）'
+    condition: |-
+      `Content-Length` が無い・本文が JSON のオブジェクトでない・`entries` が空か配列でない。
+      `detail` に合わない理由。何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）
   - code: '403'
-    condition: '`Host` か `Origin` が合わない'
-    notes: 何も追記しない
+    condition: |-
+      `Host` か `Origin` が合わない。
+      何も追記しない
   - code: '413'
-    condition: 本文が NFR-40 の上限を超える
-    notes: 本文を受信せずに返却する。何も追記しない
+    condition: |-
+      本文が NFR-40 の上限を超える。
+      本文を受信せずに返却する。何も追記しない
   - code: '415'
-    condition: '`Content-Type` が `application/json` でも `text/plain` でもない'
-    notes: 何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）
+    condition: |-
+      `Content-Type` が `application/json` でも `text/plain` でもない。
+      何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）
   - code: '500'
-    condition: 記録のファイルを書き込めない（状態のフォルダが読み取り専用 など）
-    notes: '`detail` に書き込めなかったパスと理由。記録のファイルは前の中身のまま。プレビューは記録を残し、次の送信の契機で再送信する'
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。プレビューは 400・415 のとき送信した記録を削除し、それ以外の 200 以外のときは記録をブラウザーに残す。どちらも画面には何も出さない（単一ユースケース『音声でコメントする』の「記録を常駐サーバーへ送信できない」）
+    condition: |-
+      記録のファイルを書き込めない（状態のフォルダが読み取り専用 など）。
+      `detail` に書き込めなかったパスと理由。記録のファイルは前の中身のまま。プレビューは記録を残し、次の送信の契機で再送信する
+error_format: |-
+  本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。
+  プレビューは 400・415 のとき送信した記録を削除し、それ以外の 200 以外のときは記録をブラウザーに残す。どちらも画面には何も出さない（単一ユースケース『音声でコメントする』の「記録を常駐サーバーへ送信できない」）
 constraints:
   - item: 重複の除き方
     constraint: 記録のファイルの全行の `page_id` と `seq` の組と、同じ要求の中の組に、既にある組の記録は追記しない
@@ -145,17 +152,31 @@ constraints:
   - item: 値の合わない記録
     constraint: 記録ごとにキーと型を確認し、合わない記録だけを追記せずに `rejected` に数える。合わない記録の位置・キー・理由は常駐サーバーのログに WARNING で出力する（値は出力しない）
 refs:
-  - ER-531-1#tables[workspaces/{ID}/reload-log.jsonl]
-  - NFR-489-1#requirements[読み込み直しの記録の 1 回の送信の大きさの上限]
-  - NFR-489-1#requirements[読み込み直しの記録 1 件の大きさの上限]
-  - NFR-489-1#requirements[読み込み直しの記録のファイルの大きさの上限]
-  - IF-489-44#
+  - to: DATA-1121-39
+    type: references
+    when: 『読み込み直しの記録』のキーを確認する場合
+  - to: NFR-489-1
+    item: requirements[読み込み直しの記録の 1 回の送信の大きさの上限]
+    type: references
+    when: 『非機能要件』の「読み込み直しの記録の 1 回の送信の大きさの上限」を確認する場合
+  - to: NFR-489-1
+    item: requirements[読み込み直しの記録 1 件の大きさの上限]
+    type: references
+    when: 『非機能要件』の「読み込み直しの記録 1 件の大きさの上限」を確認する場合
+  - to: NFR-489-1
+    item: requirements[読み込み直しの記録のファイルの大きさの上限]
+    type: references
+    when: 『非機能要件』の「読み込み直しの記録のファイルの大きさの上限」を確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
 flows:
   - name: 正常系
     summary: 記録を重複を除いて追記する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持ち、記録のファイルに開いた回 P の連番 1 の行を持つワークスペース
     flow: |-
@@ -179,7 +200,8 @@ flows:
     summary: '`text/plain` の本文も JSON として受け付ける'
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: '`Content-Type: text/plain;charset=UTF-8` を付ける'
@@ -202,7 +224,8 @@ flows:
     summary: NFR-41 を超える記録は `detail` を置き換えて追記する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: 1024 バイトの記録と 1025 バイトの記録を 1 回で送信する
@@ -226,7 +249,8 @@ flows:
     summary: NFR-43 を超えたら先頭の行から削除する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持ち、記録のファイルを NFR-43 の上限まで 100 バイトの行で埋めたワークスペース
     flow: |-
@@ -249,7 +273,8 @@ flows:
     summary: 本文全体の構造が合わないと何も追記しない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: '`parametrize`: 配列の本文 / `entries` が空 / `entries` が文字列'
@@ -271,7 +296,8 @@ flows:
     summary: 別のサイトのページからは追記しない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
@@ -292,7 +318,8 @@ flows:
     summary: NFR-40 を超える本文は受信せずに断る
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: '`parametrize`: 本文が NFR-40 の上限ちょうど / 上限 + 1 バイト'
@@ -313,7 +340,8 @@ flows:
     summary: JSON でも `text/plain` でもない本文は受信せずに断る
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: '`Content-Type: application/x-www-form-urlencoded` を付ける'
@@ -334,9 +362,11 @@ flows:
     summary: 記録のファイルを書き込めないと理由を返却し、ほかの API は変わらない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
-        description: 資料 A-1 を持ち、`preview_url` を呼んだ後に状態のフォルダの `workspaces/{ID}/` を読み取り専用（`0o500`）にしたワークスペース
+        description: 資料 A-1 を持つ
+        notes: '`preview_url` を呼んだ後に状態のフォルダの `workspaces/{ID}/` を読み取り専用（`0o500`）にしたワークスペース'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -358,7 +388,8 @@ flows:
     summary: 値の合わない記録だけを除いて追記する
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+        description: なし。MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する
+        notes: '`XDG_STATE_HOME` を一時フォルダにする'
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
         notes: 1 件目は合う記録、2 件目は `seq` が無い記録、3 件目は `body` のキーを持つ記録を 1 回で送信する

@@ -5,7 +5,9 @@ entry:
 lead: プレビューの星のボタンで、項目をワークスペースのお気に入り（`favorites.yaml`）に登録・解除する。書き込んだら開いている画面へ通知する。
 test_file: tests/integration/server/test_favorites_endpoint.py
 idempotent: true
-side_effects: '`.mindstella/favorites.yaml` だけを書き換え（無ければ作る）、書き換えの通知を送信する。種類ごとの YAML・本文・`config.yaml`・`history.yaml`・`changes.yaml` は書き換えない'
+side_effects: |-
+  `.mindstella/favorites.yaml` だけを書き換え（無ければ作る）、書き換えの通知を送信する。
+  種類ごとの YAML・本文・`config.yaml`・`history.yaml`・`changes.yaml` は書き換えない
 permissions: 配信の画面からの要求だけ（`Host` と `Origin` を確かめる）
 exclusivity: ほかの書き込むエンドポイントと同じく、書き換えの鍵（プロセスの中の鍵と `.mindstella.lock`）を取ってから読み書きする
 callers:
@@ -52,21 +54,28 @@ status_codes:
   - code: '200'
     condition: 登録・解除できた。登録済みの登録と未登録の解除も含む
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`id` が空か文字列でない・`favorite` が真偽値でない・そのほかのキーがある
-    notes: '`detail` に合わないキーと理由。何も書き込まない'
+    condition: |-
+      本文が JSON のオブジェクトでない・`id` が空か文字列でない・`favorite` が真偽値でない・そのほかのキーがある。
+      `detail` に合わないキーと理由。何も書き込まない
   - code: '403'
-    condition: '`Host` か `Origin` が合わない'
-    notes: 何も書き込まない
+    condition: |-
+      `Host` か `Origin` が合わない。
+      何も書き込まない
   - code: '404'
-    condition: '`favorite` が真で、`id` が種類ごとの YAML のどれにも無い'
-    notes: '`detail` に記録に無い ID。何も書き込まない'
+    condition: |-
+      `favorite` が真で、`id` が種類ごとの YAML のどれにも無い。
+      `detail` に記録に無い ID。何も書き込まない
   - code: '415'
-    condition: '`Content-Type` が `application/json` でない'
-    notes: 何も書き込まない
+    condition: |-
+      `Content-Type` が `application/json` でない。
+      何も書き込まない
   - code: '500'
-    condition: '`favorites.yaml` を書き込めない（ワークスペースのフォルダが読み取り専用 など）'
-    notes: '`detail` に書き込めなかったパスと理由。`favorites.yaml` は前の中身のまま'
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。画面は 200 以外のとき、押した星を押す前の状態に戻し、登録できなかったことを出す（単一ユースケース『項目をお気に入りにする』の「お気に入りを書き込めない」）
+    condition: |-
+      `favorites.yaml` を書き込めない（ワークスペースのフォルダが読み取り専用 など）。
+      `detail` に書き込めなかったパスと理由。`favorites.yaml` は前の中身のまま
+error_format: |-
+  本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。
+  画面は 200 以外のとき、押した星を押す前の状態に戻し、登録できなかったことを出す（単一ユースケース『項目をお気に入りにする』の「お気に入りを書き込めない」）
 constraints:
   - item: 記載方法
     constraint: 『お気に入りの登録・解除』と同じ関数で、検証・行の追加と削除をする
@@ -77,10 +86,18 @@ constraints:
   - item: 配る書き出し
     constraint: 配る書き出しの画面はこのエンドポイントを呼ばない（星を押せない）
 refs:
-  - IF-727-1#
-  - ER-489-1#tables[favorites.yaml]
-  - IF-489-44#
-  - SC-721-1#
+  - to: IF-727-1
+    type: references
+    when: 『お気に入りの登録・解除』の入出力とフローを確認する場合
+  - to: DATA-1121-23
+    type: references
+    when: 『お気に入り』のキーを確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
+  - to: SC-721-1
+    type: references
+    when: 『項目をお気に入りにする』のシナリオの流れを確認する場合
 flows:
   - name: 正常系
     summary: 項目を登録し、書き換えの通知を送信する

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, override
 import pytest
 import yaml
 from context_fixtures import FakeContext
+from wait_helpers import set_defaults
 
 import input_records
 import input_watch
@@ -787,12 +788,17 @@ def test_clear(
     assert (SESSION, "draft") not in watch.watcher._blocked_since
 
 
+@pytest.mark.parametrize(
+    ("value", "default"),
+    [pytest.param("0.01", 3600.0, id="environ"), pytest.param("", 0.01, id="default")],
+)
 def test_start_input_watch(
-    watch: _Watch, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    watch: _Watch, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str, default: float
 ) -> None:
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
-    monkeypatch.setenv("MINDSTELLA_INPUT_WATCH_INTERVAL", "0.01")
+    set_defaults(monkeypatch, watch_intervals={"MINDSTELLA_INPUT_WATCH_INTERVAL": default})
+    monkeypatch.setenv("MINDSTELLA_INPUT_WATCH_INTERVAL", value)
     called: list[float] = []
     twice = threading.Event()
 

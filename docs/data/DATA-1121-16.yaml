@@ -1,0 +1,22 @@
+id: DATA-1121-16
+title: 記録のスキーマ
+lead: '`project-index.yaml` の行が指す、種類ごとのスキーマと共通のキーのスキーマ'
+visibility: internal
+tags:
+  - name: topic:スキーマ
+    main: true
+  - name: topic:記録
+  - name: topic:データ
+datastore: 'JSON。ワークスペースの `.mindstella/schemas/`。読み込み方: ファイル名で引く'
+fields:
+  - key: (中身)
+    title: 中身
+    type: string
+    description: プラグインのスキーマと同じ中身
+lifecycle:
+  - key: （全体）
+    growth: 8 ファイル
+notes:
+  補足: |-
+    プラグインの `skills/mindmap/schemas/` の種類ごとの 7 つのスキーマと `common.schema.json` の複製。ワークスペースの作成と移し替えが書き、移し替えのたびにプラグインのバージョンで置き換える。
+    project-index の `write_docs` が書き込む前に突き合わせる

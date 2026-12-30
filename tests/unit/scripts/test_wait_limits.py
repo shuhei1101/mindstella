@@ -5,18 +5,23 @@ from __future__ import annotations
 import urllib.error
 
 import pytest
-from wait_helpers import set_waits
+from wait_helpers import set_defaults, set_waits
 
 import wait_limits
 from wait_limits import WaitLimitError
 
 
-def test_resolve() -> None:
-    """指定が無ければ既定値にする（正常系）。"""
+def test_resolve(monkeypatch: pytest.MonkeyPatch) -> None:
+    """指定が無ければ既定値にし、外側は内側から計算した値との長い方にする（正常系）。"""
+    # 準備
+    set_defaults(monkeypatch, waits={"tmux.command": 20.0, "claude_balancer.release": 120.0})
     # 実行
     result = wait_limits.resolve({})
     # 検証
-    assert result == wait_limits.DEFAULT_SEC
+    assert result["tmux.command"] == 20.0
+    assert result["claude_balancer.release"] == 120.0
+    assert result["claude_input.stall"] == 90.0
+    assert result["mdmark.commit_check"] == 30.0
 
 
 @pytest.mark.parametrize(
@@ -72,6 +77,17 @@ def test_configure(monkeypatch: pytest.MonkeyPatch) -> None:
     # 検証
     assert wait_limits.sec("tmux.command") == 20.0
     assert wait_limits.describe("tmux.command") == "20 秒（設定のキー: tmux.command.timeout_sec）"
+
+
+def test_sec_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """設定する前は、最初の呼び出しの時点の既定値から計算する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(wait_limits, "_current", None)
+    set_defaults(monkeypatch, waits={"tmux.command": 40.0})
+    # 実行
+    result = wait_limits.sec("tmux.command")
+    # 検証
+    assert result == 40.0
 
 
 def test_describe_env() -> None:

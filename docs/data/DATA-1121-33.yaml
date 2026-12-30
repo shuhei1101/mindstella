@@ -1,0 +1,24 @@
+id: DATA-1121-33
+title: 変更の検知の前回の中身
+lead: 変更の検知が比べる、ワークスペースの記録のファイルの前回の中身（『変更の検知』）
+visibility: internal
+tags:
+  - name: topic:差分
+    main: true
+  - name: topic:変更履歴
+  - name: topic:データ
+datastore: 'YAML。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/snapshot/`。読み込み方: ファイル名で引く'
+fields:
+  - key: '{種類}.yaml'
+    title: 種類ごとの YAML の複製
+    type: string
+    description: '`.mindstella/{種類}.yaml` の前回の中身'
+  - key: docs/{ファイル名}
+    title: 本文の複製
+    type: string
+    description: ワークスペースの直下の `docs/` の本文の前回の中身
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに、種類ごとの 7 つの YAML と本文のファイルの複製
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごと複製を削除する。クローズでは残す（D-322）
+notes: {}

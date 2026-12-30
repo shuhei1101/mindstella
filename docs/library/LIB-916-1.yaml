@@ -12,14 +12,22 @@ used_in:
   - frontend/src/shared/adapters/libraries.ts
 verification:
   state: 済
-  detail: jsDelivr の 11.12.0 の `es/core.min.js` と 12 の言語定義を取得し、sha384 が `preview/libraries.json` の integrity と一致することと、Node で `core.min.js`・`languages/python.min.js` を `import()` して `registerLanguage` の後に `highlight` が `hljs-keyword` の要素を返却することを確認した。配る書き出しの import map で `data:` の URL に割り当てた本体を mdmark が `file://` で読み込んで色分けすることは、結合テストで確認する
+  detail: |-
+    jsDelivr の 11.12.0 の `es/core.min.js` と 12 の言語定義を取得し、次のことを確認した。
+    - sha384 が `preview/libraries.json` の integrity と一致する
+    - Node で `core.min.js`・`languages/python.min.js` を `import()` できる
+    - `registerLanguage` の後に、`highlight` が `hljs-keyword` の要素を返却する
+
+    配る書き出しの import map で `data:` の URL に割り当てた本体を mdmark が `file://` で読み込んで色分けすることは、結合テストで確認する
   date: '2026-12-19'
 version:
   current: 11.12.0
   latest: 11.13.0
   checked_on: '2026-12-19'
   source: https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/
-  pinning: バージョンを固定し、本体と言語定義のファイルごとの integrity（sha384）を `preview/libraries.json` に持つ。mdmark の設定 `syntax.url` の既定と同じバージョンにする。上げる場合は integrity も書き換える
+  pinning: |-
+    バージョンを固定し、本体と言語定義のファイルごとの integrity（sha384）を `preview/libraries.json` に持つ。mdmark の設定 `syntax.url` の既定と同じバージョンにする。
+    上げる場合は integrity も書き換える
 license: BSD-3-Clause（商用利用可）。配る書き出しに入れる場合は、バージョン・著作権の表示（Copyright (c) 2006, Ivan Sagalaev）・BSD-3-Clause の本文（パッケージの `LICENSE`）を残す
 official_url: https://highlightjs.org/
 docs_url: https://highlightjs.readthedocs.io/

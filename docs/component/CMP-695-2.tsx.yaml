@@ -6,8 +6,9 @@ test_file: tests/integration/storybook_react/test_item_dates_stories.py
 args:
   - name: created
     type: string
+    choices: JST で、今年の日時は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm` で出す
     required: true
-    description: 項目の `created`（ISO 8601）。JST で、今年の日時は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm` で出す
+    description: 項目の `created`（ISO 8601）
   - name: updated
     type: string
     required: true

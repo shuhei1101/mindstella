@@ -93,10 +93,19 @@ response:
     example: A-1
   - name: items[].target_title
     type: str | None
-    description: 向けた項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、値のパスのファイル名（CLAUDE.md の検索はしない。画面は一覧の `path` から名前を表示する）。項目に紐づかないか、項目が消えていれば `null`
+    description: 向けた項目のタイトル
+    constraints: |-
+      `target` ごとに、次のとおり。
+      - `local-rule`: `CLAUDE.local.md`
+      - `workspace-rule`: `CLAUDE.md`
+      - `claude-md:`: 値のパスのファイル名
+
+      CLAUDE.md の検索はしない。画面は一覧の `path` から名前を表示する。
+      項目に紐づかないか、項目が消えていれば `null`
   - name: items[].loc
     type: dict | None
-    description: 選んだ箇所（`kind`・`key`・`quote`・`prefix`・`suffix`）。箇所を持たなければ `null`。形式は ER 図『ワークスペース』の `comments.yaml`
+    description: 選んだ箇所（`kind`・`key`・`quote`・`prefix`・`suffix`）。箇所を持たなければ `null`
+    constraints: 形式は データ『レビュー中のコメント』（`comments.yaml`）
   - name: items[].body
     type: str | None
     description: 本文。案の選択は `null`
@@ -126,8 +135,9 @@ status_codes:
   - code: '200'
     condition: 読めた（`comments.yaml`・`drafts.yaml` が無いときはどちらも空）
   - code: '422'
-    condition: '`comments.yaml`・`drafts.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: '`detail` は『記録の取得』の 422 と同じ構造'
+    condition: |-
+      `comments.yaml`・`drafts.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      `detail` は『記録の取得』の 422 と同じ構造
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 読み込む時
@@ -139,8 +149,17 @@ constraints:
   - item: 書き込み途中の読み込み
     constraint: 書き換えは一時ファイルから `os.replace` で置き換えるため、書き込み途中のファイルを読まない
 refs:
-  - ER-489-1#
-  - SC-489-3#
-  - SC-489-47#
+  - to: DATA-1121-17
+    type: references
+    when: 『レビュー中のコメント』のキーを確認する場合
+  - to: DATA-1121-18
+    type: references
+    when: 『下書き』のキーを確認する場合
+  - to: SC-489-3
+    type: references
+    when: 『コメントを選んで送信する』のシナリオの流れを確認する場合
+  - to: SC-489-47
+    type: references
+    when: 『項目へコメントする』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_comments_read.py
 visibility: internal

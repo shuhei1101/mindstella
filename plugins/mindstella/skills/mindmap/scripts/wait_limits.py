@@ -1,4 +1,4 @@
-"""待ちの上限の既定値・検証・入れ子の計算を持ち、使用する秒数とエラーの文言を返却する。
+"""待ちの上限の検証・入れ子の計算を持ち、使用する秒数とエラーの文言を返却する。
 
 依存が全て入る前のシステムの `python3` で起動するスクリプトも参照するため、Python 3.8 で読み込める構文と標準ライブラリだけで記載する。
 """
@@ -7,64 +7,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import config_defaults
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-# ホームの設定のキー（末尾の `.timeout_sec` を除いた名前）→ 既定の秒数
-DEFAULT_SEC = {
-    # 貼り付け・確定・到達の確認・応答の開始・動いていないと判定するまで
-    "claude_input.paste": 10.0,
-    "claude_input.enter": 10.0,
-    "claude_input.confirm": 10.0,
-    "claude_input.response_start": 30.0,
-    "claude_input.stall": 90.0,
-    # 適用されている CLAUDE.md の Git の管理の判定（1 回の検索の合計）
-    "claude_md.git": 10.0,
-    "tmux.command": 10.0,
-    # ワークスペースの変更の検知と、移し替えの前のバックアップの git 1 回
-    "workspace.git": 10.0,
-    "workspace.backup": 300.0,
-    # MindStella のセッションの準備・応答の終了・Claude Code の終了
-    "session.ready": 60.0,
-    "session.response": 5400.0,
-    "session.exit": 30.0,
-    "claude_balancer.query": 60.0,
-    "claude_balancer.release": 120.0,
-    "claude_config.lock": 15.0,
-    # MCP の再接続の前の通知・結果・管理画面
-    "mcp_reconnect.notice": 30.0,
-    "mcp_reconnect.result": 60.0,
-    "mcp_reconnect.panel": 10.0,
-    "migration.wait": 300.0,
-    "project_index.request": 60.0,
-    "transcriber.request": 90.0,
-    "transcriber.progress": 120.0,
-    "discord.send": 60.0,
-    # 許可の確認画面の操作の判断・選択した画面が閉じるまで・救助エージェントの終了
-    "permission_dialog.judge": 60.0,
-    "permission_dialog.close": 10.0,
-    "permission_dialog.terminate": 10.0,
-    # 配信のフックと、画面の待ち
-    "preview.hook": 30.0,
-    "preview.library": 30.0,
-    "preview.file_check": 60.0,
-    "preview.post_reveal": 10.0,
-    "preview.recording": 10.0,
-    # mdmark の CLI による点検・確認・取得と、バージョンの問い合わせの結果
-    "mdmark.text_check": 10.0,
-    "mdmark.include_check": 10.0,
-    "mdmark.commit_check": 60.0,
-    "mdmark.node": 10.0,
-    "mdmark.install": 60.0,
-    "mdmark.version_wait": 5.0,
-    "npm_registry.request": 60.0,
-    "jsdelivr.request": 60.0,
-    "unread.lock": 10.0,
-    # MindStella のセッションのフック
-    "hook.post": 10.0,
-    "hook.resume": 10.0,
-    "hook.prompt": 10.0,
-}
 
 # 受け付ける最小と最大の秒数（最大は 1 日）
 MIN_SEC = 10.0
@@ -82,7 +28,7 @@ HOOK_TOTAL_SEC = 400.0
 # `preview.hook` の上限に対する、時間切れの起動時のフックを保持する時間の倍率
 START_HOOK_HOLD_RATIO = 10
 
-# 環境変数の名前 → 既定の秒数（ホームの設定を参照できないスクリプトが使用する）
+# 環境変数の名前 → 既定の秒数（YAML を読み込めないスクリプトが使用する。既定値のファイルにも同じ値を持つ）
 ENV_WAITS = {
     "MINDSTELLA_SERVER_STATUS_TIMEOUT": 10.0,
     "MINDSTELLA_SERVER_START_TIMEOUT": 30.0,
@@ -120,7 +66,7 @@ _NESTED = {
 _HOOK_WAITS = ("hook.post", "hook.post", "hook.resume", "hook.prompt")
 
 # 起動スクリプトが応答を待つ上限 → 内側の待ち（管理画面は Esc を送信する上限の 3 回分）
-_REQUEST_WAITS = {
+REQUEST_WAITS = {
     "create_session_sec": ("claude_config.lock", "session.ready", "tmux.command"),
     "list_sessions_sec": ("tmux.command",),
     "reconnect_mcp_sec": (
@@ -146,8 +92,8 @@ class WaitLimitError(ValueError):
 def resolve(specified: Mapping[str, object], environ: Mapping[str, str] | None = None) -> dict[str, float]:
     """指定された値と既定値から、全ての待ちの上限の秒数を確定する。"""
     # 1. 指定された値を検証し、無い名前は既定値にする
-    limits = dict(DEFAULT_SEC)
-    for name in DEFAULT_SEC:
+    limits = dict(config_defaults.defaults().waits)
+    for name in config_defaults.WAIT_NAMES:
         if name in specified:
             limits[name] = _checked(_key_of(name), specified[name], MIN_SEC_BY_NAME.get(name, MIN_SEC))
     # 2. 入れ子の外側を内側から計算する
@@ -174,8 +120,8 @@ def resolve(specified: Mapping[str, object], environ: Mapping[str, str] | None =
     return limits
 
 
-# このプロセスで使用する秒数（`configure` を呼ぶまでは既定値から計算した値）
-_current = resolve({})
+# このプロセスで使用する秒数（`configure` か、最初の `sec` で確定するまでは None）
+_current: Mapping[str, float] | None = None
 
 
 def configure(limits: Mapping[str, float]) -> None:
@@ -185,7 +131,11 @@ def configure(limits: Mapping[str, float]) -> None:
 
 
 def sec(name: str) -> float:
-    """名前の待ちの上限の、このプロセスで使用する秒数を返却する。"""
+    """名前の待ちの上限の、このプロセスで使用する秒数を返却する。引数の既定値には使用しない（定義の時点の値で固定される）。"""
+    global _current
+    # `configure` が呼ばれていない: 既定値から計算する
+    if _current is None:
+        _current = resolve({})
     return _current[name]
 
 
@@ -209,7 +159,7 @@ def failure_reason(error: BaseException, limit: str) -> str:
 def request_limits(limits: Mapping[str, float]) -> dict[str, float]:
     """起動スクリプトが常駐サーバーの応答を待つ上限を、内側の待ちの合計に余裕を加えて計算する。"""
     return {
-        key: sum(limits[name] for name in names) * (1 + MARGIN) for key, names in _REQUEST_WAITS.items()
+        key: sum(limits[name] for name in names) * (1 + MARGIN) for key, names in REQUEST_WAITS.items()
     }
 
 

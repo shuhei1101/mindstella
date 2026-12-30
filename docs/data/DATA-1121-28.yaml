@@ -1,0 +1,51 @@
+id: DATA-1121-28
+title: ワークスペースの直下以外の CLAUDE.md
+lead: ワークスペースの直下の 2 つのファイルのほかに、MindStella のセッションに適用される決まりの Markdown
+visibility: internal
+tags:
+  - name: topic:ルール
+    main: true
+  - name: topic:フォルダ
+  - name: topic:データ
+datastore: 'ファイル。ワークスペースの `CLAUDE.md（ワークスペースの直下以外）`。読み込み方: 全文'
+fields:
+  - key: (実体の絶対パス)
+    title: 実体の絶対パス
+    type: string
+    required: true
+    description: 全てのシンボリックリンクを解決した絶対パス。リンク先のファイルが無いリンクでは、リンク先のパス
+    unique: 全体
+    example: /home/user/.claude/CLAUDE.md
+  - key: (本文)
+    title: 本文
+    type: string
+    description: UTF-8 の Markdown。書式は決めず、書き換えずにそのまま使用する
+lifecycle:
+  - key: （全体）
+    growth: ~10 ファイル。利用者が、Claude Code が起動時に読み込む場所にファイルを追加するか、`@` で取り込む行を追加すると増える
+    deletion: MindStella は削除しない
+refs:
+  - to: IF-489-30
+    type: references
+    when: 『保存待ちの編集の追加』の入出力とフローを確認する場合
+  - to: IF-489-31
+    type: references
+    when: 『保存待ちの編集をまとめて保存』の入出力とフローを確認する場合
+  - to: SC-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md を参照する』のシナリオの流れを確認する場合
+  - to: SC-797-1
+    type: references
+    when: 『画面でルールを参照・編集する』のシナリオの流れを確認する場合
+notes:
+  補足: |-
+    端末の管理者・ユーザー・上のフォルダの CLAUDE.md と、適用される CLAUDE.md が `@` で取り込むファイル。
+    上のフォルダの CLAUDE.local.md と、各フォルダの `.claude/CLAUDE.md` を含む。
+    ワークスペースの外にも配置される。利用者のファイルで、書き込むのは、利用者と、画面の『保存待ちの編集をまとめて保存』と、コメントを取り込む MindStella のセッションのみ。
+    MindStella は、ファイルの一覧と本文のコピーを持たず、参照するたびに検索する。記録に残すのは、コメント・編集の向け先のパスと、編集の前後の本文のみ。
+    記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `(実体の絶対パス)` | - 実体が同じファイルは 1 件として扱う。実体がワークスペースの直下の CLAUDE.md・CLAUDE.local.md と同じファイルは、この表に含めず、`workspace-rule`・`local-rule` で指す<br>- 直下の 2 つのファイルの実体が同じ場合は、例外として 2 件のまま扱う。同じ実体への編集は、溜めるときと保存するときに 1 件に限る（`edits.yaml` の `file.real_path`）<br>- 見つかった場所のパスではなく実体のパスを使用する。セッションのアカウントが変わると、同じ実体を指すユーザーの CLAUDE.md の場所が変わるため<br>- リンク先が別のファイルに変わると、別の値になる。前の値を持つコメント・スレッド・編集は、適用されていないファイルを指すものとして扱う<br>- 画面の URL には使用しない |
+    | `(本文)` | - 画面の保存は、リンクを残して実体のファイルに書き込む。Git で管理しているファイルでも、コミットはしない<br>- 画面の保存は、新規のファイルを作らない |

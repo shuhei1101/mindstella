@@ -2,7 +2,9 @@ id: IF-489-2
 title: "README の書き出し"
 entry:
   kind: mcp_tool
-  value: '`readme`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__readme`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `readme`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__readme`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: README.md が無ければ、コマンドの一覧を書く（配っていないのでプレビューは URL を持たない）
@@ -61,7 +63,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 作成を済ませ、直下の `README.md` の起動のコマンドを `/old/plugins/mindstella/0.6.0/bin/mindstella` に書き換えたワークスペース（1 行目のアイコンは残す）
+        description: 作成を済ませ、直下の `README.md` の起動のコマンドを前のバージョンのパスに書き換える
+        notes: 'パス: `/old/plugins/mindstella/0.6.0/bin/mindstella`。1 行目のアイコンは残す'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -173,14 +176,17 @@ response:
     example: http://127.0.0.1:43817/w/mindstella-notes-3f2a9c/
 exceptions:
   - name: なし（正常終了）
-    condition: 書いた、または利用者が書いた `README.md` があって書かなかった
-    notes: 結果を返す
+    condition: |-
+      書いた、または利用者が書いた `README.md` があって書かなかった。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書かない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書かない
   - name: WriteFailedError
-    condition: '`README.md` を書けない（同じ名前のフォルダがある・権限が無い など）'
-    notes: ツールのエラー。エラーの本文に書けなかったパスと理由。前からあったファイルを残す
+    condition: |-
+      `README.md` を書けない（同じ名前のフォルダがある・権限が無い など）。
+      ツールのエラー。エラーの本文に書けなかったパスと理由。前からあったファイルを残す
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 結果の構造
@@ -189,7 +195,9 @@ constraints:
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: README の中身
     constraint: |-
-      1 行目に自動で書いたマーカー `<!-- mindstella:readme -->` を置き、次の形式の Markdown を続ける。`{…}` を埋め、コマンドに埋めるパスは `shlex.quote` で引用する。セクションはプレビュー → コマンド → ドキュメントの順。プレビューのセクションは、配っていれば URL の行、配っていなければ「MindStella のセッションにプレビューを頼むと URL が表示されます。」の行にする。コマンドは 1 つごとに、太字の見出し・短い説明・`bash` のコードブロックの 3 つで書く
+      1 行目に自動で書いたマーカー `<!-- mindstella:readme -->` を置き、次の形式の Markdown を続ける。`{…}` を埋め、コマンドに埋めるパスは `shlex.quote` で引用する。
+      セクションはプレビュー → コマンド → ドキュメントの順。プレビューのセクションは、配っていれば URL の行、配っていなければ「MindStella のセッションにプレビューを頼むと URL が表示されます。」の行にする。
+      コマンドは 1 つごとに、太字の見出し・短い説明・`bash` のコードブロックの 3 つで書く
 
       ~~~markdown
       <!-- mindstella:readme -->
@@ -197,7 +205,10 @@ constraints:
 
       mindstella の話し合いのワークスペースです。記録は `.mindstella/` にあり、プレビューで読みます。
       このファイルはワークスペースを開くたびに書き直されます。
-      MindStella のセッションは、起動と再開・コメントの取り込み・記録の使い分けのエージェントフロー（`mindstella/startup`・`mindstella/on-comment`・`mindstella/record`）に従って記録します。
+      MindStella のセッションは、次のエージェントフローに従って記録します。
+      - `mindstella/startup`: 起動と再開
+      - `mindstella/on-comment`: コメントの取り込み
+      - `mindstella/record`: 記録の使い分け
 
       ## プレビュー
 
@@ -233,19 +244,33 @@ constraints:
 
       - [プレビューを見る](https://shuhei1101.github.io/mindstella/guide/プレビューを見る.html)
       - [起動スクリプトで立ち上げる](https://shuhei1101.github.io/mindstella/guide/セットアップ手順-起動スクリプトで立ち上げる.html)
+
       ~~~
   - item: 埋める値
-    constraint: プラグインのフォルダは、動いている `server.py`（`{プラグインのフォルダ}/skills/mindmap/scripts/server.py`）から 3 つ上のフォルダ。セッションの名前はワークスペースの ID（『ワークスペースの作成』の `id`）と同じ規則（モジュール構成『[ワークスペースの ID](id:MOD-859-2)』の `workspace_id_for`）。ワークスペースの絶対パスもシンボリックリンクを解いたもの。URL はこのプロセスがワークスペースを配っている配信の URL（『プレビューの URL』の `url`）
+    constraint: |-
+      プラグインのフォルダは、動いている `server.py`（`{プラグインのフォルダ}/skills/mindmap/scripts/server.py`）から 3 つ上のフォルダ。
+      セッションの名前はワークスペースの ID（『ワークスペースの作成』の `id`）と同じ規則（`workspace_id.py` の `workspace_id_for`）。
+      ワークスペースの絶対パスもシンボリックリンクを解いたもの。URL はこのプロセスがワークスペースを配っている配信の URL（『プレビューの URL』の `url`）
   - item: 書き込むかの判定
-    constraint: 直下に `README.md` が無いか、1 行目が `<!-- mindstella:readme -->` のときだけ書く。それ以外は利用者が書いたものとして書かない。`README.md` はこの判定のほかにどのツールも読まず、ワークスペースの見分けに使わない
+    constraint: |-
+      直下に `README.md` が無いか、1 行目が `<!-- mindstella:readme -->` のときだけ書く。それ以外は利用者が書いたものとして書かない。
+      `README.md` はこの判定のほかにどのツールも読まず、ワークスペースの見分けに使わない
   - item: 記載方法
     constraint: 一時ファイルに書いてから `os.replace` で置き換える。中身が同じでも書き直す（`written` は真）
   - item: 同じ記載方法を使用するツール
     constraint: 『ワークスペースの作成』（`init`）と『プレビューの URL』（配信を立てたとき）も、この制約の中身・判定・書き方で直下の `README.md` を書く
-exclusivity: README の書き込みは、`readme`・`preview_url` のどちらからでもワークスペースの排他ロックを取らない（`init` は作成のロックの中で書く）。一時ファイルから `os.replace` で置き換えるため、同時に書かれても壊れたファイルにならず、後から置き換えた方の中身が残る
+exclusivity: |-
+  README の書き込みは、`readme`・`preview_url` のどちらからでもワークスペースの排他ロックを取らない（`init` は作成のロックの中で書く）。
+  一時ファイルから `os.replace` で置き換えるため、同時に書かれても壊れたファイルにならず、後から置き換えた方の中身が残る
 refs:
-  - IF-489-56#
-  - IF-489-17#
-  - SC-489-2#
+  - to: IF-489-56
+    type: references
+    when: 『起動のコマンド』の入出力とフローを確認する場合
+  - to: IF-489-17
+    type: references
+    when: 『プレビューの URL』の入出力とフローを確認する場合
+  - to: SC-489-2
+    type: references
+    when: 『README の書き直し』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_readme.py
 visibility: internal

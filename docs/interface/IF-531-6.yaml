@@ -5,7 +5,13 @@ entry:
   value: POST `/_admin/sessions/{session}/events`
 lead: MindStella のセッションのフックが送信する出来事（起動・終了・応答の始まりと終わり）を受け、状態のフォルダの MindStella のセッションに記録する。
 idempotent: true
-side_effects: '`interrupt` と `prompt_submit` で、`input-watch.json` の `last_input`・`last_interrupt`・`notifications` を書き換える。`response.json` を、作成・書き換え・削除する（制約「応答の終わりと待っている作業の記録」）。`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する。子の Claude の出来事では、どれも書き換えず、呼ばない'
+side_effects: |-
+  `interrupt` と `prompt_submit` で、`input-watch.json` の `last_input`・`last_interrupt`・`notifications` を書き換える。
+  `response.json` を、作成・書き換え・削除する（制約「応答の終わりと待っている作業の記録」）。
+  `session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。
+  `session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。
+  `stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する。
+  子の Claude の出来事では、どれも書き換えず、呼ばない
 request:
   - name: session
     type: str
@@ -27,7 +33,8 @@ request:
     required: false
     default: なし
     location: body
-    description: SessionStart の `source`（`startup`・`resume`・`clear`・`compact`・`fork`）か、Interrupt の `source`（`user`・`session`・`system`）
+    description: 出来事を起こした契機
+    constraints: SessionStart の `source`（`startup`・`resume`・`clear`・`compact`・`fork`）か、Interrupt の `source`（`user`・`session`・`system`）
   - name: reason
     type: str | None
     required: false
@@ -86,19 +93,22 @@ request:
     required: false
     default: なし（`null` を記録する）
     location: body
-    description: claude-balancer が貸したアカウント名（`session_start` でフックが入れる）。『利用枠の見回り』が `GET /accounts` の行と照らす
+    description: claude-balancer が貸したアカウント名（`session_start` でフックが入れる）
+    constraints: 『利用枠の見回り』が `GET /accounts` の行と照らす
   - name: background_tasks
     type: list[object] | None
     required: false
     default: なし（待っている作業を判定できないものとして扱う）
     location: body
-    description: Stop のフックの入力の `background_tasks`。各要素の `id`・`type`・`description`・`command`・`agent_type`・`name`・`server`・`tool` を使用する
+    description: Stop のフックの入力の `background_tasks`
+    constraints: 各要素の `id`・`type`・`description`・`command`・`agent_type`・`name`・`server`・`tool` を使用する
   - name: session_crons
     type: list[object] | None
     required: false
     default: なし（待っている作業を判定できないものとして扱う）
     location: body
-    description: Stop のフックの入力の `session_crons`。各要素の `id`・`schedule`・`recurring`・`prompt`・`next_fire_at` を使用する
+    description: Stop のフックの入力の `session_crons`
+    constraints: 各要素の `id`・`schedule`・`recurring`・`prompt`・`next_fire_at` を使用する
   - name: stop_hook_active
     type: bool | None
     required: false
@@ -117,7 +127,7 @@ request:
     default: なし（予約の実行と判定しない）
     location: body
     description: '`prompt_submit` で、入力されたプロンプトの先頭の 1000 文字'
-    notes: 予約の判定にのみ使用し、状態のフォルダとログに記録しない
+    constraints: 予約の判定にのみ使用し、状態のフォルダとログに記録しない
 response:
   - name: recorded
     type: bool
@@ -125,7 +135,7 @@ response:
   - name: child_claude
     type: bool
     description: 子の Claude の出来事と判定して記録しなかったか（制約「子の Claude の判定」）
-    notes: 『MindStella のセッションのフック』が、SessionStart の注入をするかの判定に使用する
+    constraints: 『MindStella のセッションのフック』が、SessionStart の注入をするかの判定に使用する
   - name: block_reason
     type: str | None
     description: 応答の終了を止める場合に、AI に伝える文（制約「応答の終了を止める判定」）。止めない場合と、`stop` 以外の出来事では `null`
@@ -139,36 +149,89 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
-    constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
+    constraint: |-
+      `Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。
+      `Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）
   - item: 記録する中身
-    constraint: '`session_start`: `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`・`balancer_account`（送信されなければ `null`）を入れる（`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える）。`session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする（`stopping`・`restarting` の間の `status` は、制約「停止の途中の終了」「再起動の途中の終了」のとおり変えない）。`prompt_submit`: `responding` を真。`stop`・`stop_failure`・`interrupt`: `responding` を偽（応答の終了を止めた `stop` では真。制約「応答の終了を止める判定」）'
+    constraint: |-
+      `session_start`: 次の値を入れる。`clear`・`compact`・`fork` の後も、届いた `claude_session_id` で書き換える。
+      - `claude_session_id`・`pid`・`pid_started_at`・`pane`・`socket`・`claude_config_dir`
+      - `balancer_account`。送信されなければ `null`
+
+      `session_end`: `reason` が `clear`・`resume` 以外なら `status` を `stopped`、`responding` を偽にする。
+      `stopping`・`restarting` の間の `status` は変えない。制約「停止の途中の終了」「再起動の途中の終了」に従う。
+      `prompt_submit`: `responding` を真。
+      `stop`・`stop_failure`・`interrupt`: `responding` を偽（応答の終了を止めた `stop` では真。制約「応答の終了を止める判定」）
   - item: 同時の依頼
     constraint: '`session.json` ごとの書き込みの鍵だけを取って読み・書く。ワークスペースごとの順番の鍵は取らない（『MindStella のセッションの作成』が鍵を持ったまま SessionStart の登録を待つため）'
   - item: 作業の完了の通知
     constraint: 'どの出来事でも『作業の完了の通知』を呼ばない。通知は、手番を返す直前の『書き換えのまとまり』（`hand_back` が真）が呼ぶ'
   - item: 停止の通知
-    constraint: '`session_end`（`reason` が `clear`・`resume` 以外）で書き換える前の `status` が `running` のときだけ、『停止の通知』を止まった理由 `session_ended` で呼ぶ。`stopping`（停止の依頼の途中）では呼ばず、『MindStella のセッションの停止』が止め終えたときに呼ぶ。通知の成否は応答に含めない'
+    constraint: |-
+      `session_end`（`reason` が `clear`・`resume` 以外）で書き換える前の `status` が `running` のときだけ、『停止の通知』を止まった理由 `session_ended` で呼ぶ。
+      `stopping`（停止の依頼の途中）では呼ばず、『MindStella のセッションの停止』が止め終えたときに呼ぶ。通知の成否は応答に含めない
   - item: 利用上限
     constraint: '`stop_failure` の `error` が `rate_limit` で、`status` が `running` のとき、応答を返した後に『MindStella のセッションの再起動』を契機 `rate_limit` で呼ぶ'
   - item: 再起動の途中の終了
     constraint: '`status` が `restarting` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにし、『停止の通知』を呼ばない'
   - item: commit を呼ばずに終えた応答
-    constraint: '`stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースにまだまとめていない書き換えか、`threads.yaml` に公開していないもの（AI の書き込み・スレッド・状態の記録・残す指定・要約とタグ）があれば、『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（書き換えと公開を一緒にまとめる）。どちらも無ければ、次の「応答を終えた後の資料の判定」の対象が無い限り呼ばない。本文の点検はせず、`body_check.waiting` も変えない（次の `commit` で点検する）。失敗しても応答に含めず、ログに記録する'
-    notes: '`commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）'
+    constraint: |-
+      `stop`・`stop_failure` を記録して応答を返した後に、次のどちらかがあれば、『書き換えのまとまり』の処理を呼ぶ。
+      - そのワークスペースのまだまとめていない書き換え
+      - `threads.yaml` の公開していないもの（AI の書き込み・スレッド・状態の記録・残す指定・要約とタグ）
+
+      説明は「commit を呼ばずに終えた応答の書き換え」、`by` は `ai`、`hand_back` は偽にする。書き換えと公開を一緒にまとめる。
+      どちらも無ければ、次の「応答を終えた後の資料の判定」の対象が無い限り呼ばない。本文の点検はせず、`body_check.waiting` も変えない（次の `commit` で点検する）。失敗しても応答に含めず、ログに記録する。
+      `commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）
   - item: 応答を終えた後の資料の判定
-    constraint: '`stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無く、要求の `background_tasks` が空か無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。未着手・進行中のタスクが残っているとき・`background_tasks` が 1 件以上のとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、判定せずに `open_decisions.json` へ ID を加えるだけにする。判定の条件にするのはタスクとバックグラウンドタスクだけで、クローズにするか残すかを決めていないスレッド（『書き換えのまとまり』の制約「手番を返す条件」）が残っていても判定する'
-    notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。利用者が画面の編集で決めた検討事項は、保存の時点では判定せず、次に手番を返すか応答を終えたときに判定する（「修正する」の案を採用した場合に、AI が資料を修正する機会を残すため）。スレッドの検査は、手番を返す前に AI に扱いを決めさせるためのもので、資料が決まったかには関係しない。応答の終わりには拒む相手がいないため、条件に加えると資料が確認中のまま残る'
+    constraint: |-
+      `stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無く、要求の `background_tasks` が空か無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。
+      対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。
+      次のときは、判定せずに `open_decisions.json` へ ID を加えるだけにする。
+      - 未着手・進行中のタスクが残っているとき
+      - `background_tasks` が 1 件以上のとき
+      - `stop_failure` のとき
+      - セッションが落ちた後と止める前のまとめ
+
+      判定の条件にするのはタスクとバックグラウンドタスクだけで、クローズにするか残すかを決めていないスレッド（『書き換えのまとまり』の制約「手番を返す条件」）が残っていても判定する。
+      `hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。
+      手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。
+      利用者が画面の編集で決めた検討事項は、保存の時点では判定せず、次に手番を返すか応答を終えたときに判定する（「修正する」の案を採用した場合に、AI が資料を修正する機会を残すため）。
+      スレッドの検査は、手番を返す前に AI に扱いを決めさせるためのもので、資料が決まったかには関係しない。応答の終わりには拒む相手がいないため、条件に加えると資料が確認中のまま残る
   - item: 入力の状況の記録
-    constraint: '`input-watch.json` があるときだけ、`session.json` の鍵の中で書き換える。`prompt_submit`: 常駐サーバーが通知を確定した後の最初の 1 件なら `last_input.delivered` を真にする。ただし、制約「完了の通知と予約の実行の判定」に該当する `prompt_submit` は 1 件に数えず、次の `prompt_submit` で判定する。どの `prompt_submit` でも、`notifications` から `unidentified` を取り除く。`interrupt`: `source` が `user` なら `last_interrupt.prompt_id` に、止めた応答の `prompt_id` を記録する'
-    notes: 止めた応答が通知の応答かは、『動いていないセッションの見回り』が `prompt_id` を比べて判定する。`delivered` は待ち行列に入った時点でも真になり、通知の応答が始まる前に前の応答を止めた場合があるため、`delivered` では判定しない
+    constraint: |-
+      `input-watch.json` があるときだけ、`session.json` の鍵の中で書き換える。
+      `prompt_submit`: 常駐サーバーが通知を確定した後の最初の 1 件なら `last_input.delivered` を真にする。
+      ただし、制約「完了の通知と予約の実行の判定」に該当する `prompt_submit` は 1 件に数えず、次の `prompt_submit` で判定する。
+      どの `prompt_submit` でも、`notifications` から `unidentified` を取り除く。
+      `interrupt`: `source` が `user` なら `last_interrupt.prompt_id` に、止めた応答の `prompt_id` を記録する。
+      止めた応答が通知の応答かは、『動いていないセッションの見回り』が `prompt_id` を比べて判定する。
+      `delivered` は待ち行列に入った時点でも真になり、通知の応答が始まる前に前の応答を止めた場合があるため、`delivered` では判定しない
   - item: 割り込み
-    constraint: '`interrupt` では、公開していない書き込みとまとめていない書き換えをまとめない（次の `stop` か `commit` でまとめる）。『停止の通知』も呼ばない'
-    notes: Interrupt のフックは Claude Code 2.1.335 以降にのみある。Claude Code の終了の途中と、待ち行列の入力を Ctrl+Enter で送信して応答を止めた場合は届かない
+    constraint: |-
+      `interrupt` では、公開していない書き込みとまとめていない書き換えをまとめない（次の `stop` か `commit` でまとめる）。『停止の通知』も呼ばない。
+      Interrupt のフックは Claude Code 2.1.335 以降にのみある。Claude Code の終了の途中と、待ち行列の入力を Ctrl+Enter で送信して応答を止めた場合は届かない
   - item: 子の Claude の判定
-    constraint: '次のどちらかの場合、子の Claude の出来事と判定する。① `session.json` に登録済みの `pid` のプロセスが、登録済みの `pid_started_at` のまま動作中で、要求の `pid`・`pid_started_at` の組が登録済みの組と異なる。② 登録を待つ間（`claude_session_id` と `pid` がどちらも無い。起動・再起動の途中）で、要求の `pane` が、ワークスペースの tmux のセッション（`={ワークスペースの ID}:`）の今のペインの ID（`#{pane_id}`）と一致しない。ペインが無い場合と、要求に `pane` が無い場合も、一致しないものとして扱う。tmux の応答が時間切れになった場合は、判定せずに記録する。全ての出来事で、ほかの処理より先に判定する。子の Claude の出来事では、`session.json`・`input-watch.json`・`response.json`・応答の始まりを待つ記録（『MindStella のセッションの停止』の制約「応答の途中の判定」の ②）を変更せず、『停止の通知』・『MindStella のセッションの再起動』・『書き換えのまとまり』を呼ばずに、`recorded` を偽、`child_claude` を真で返却する。ログに MindStella のセッションの ID・出来事・登録済みの PID・要求の PID・要求のペインを記録する'
-    notes: ② は、再起動の前の起動元が残した子の Claude を、再起動した起動元として登録しないため。子の Claude は、前のペインの `TMUX_PANE` を引き継ぐ。次の場合は子の Claude と判定せず、従来どおり記録する。登録済みのプロセスが終了している（異常終了の後の再開）場合と、登録を待つ間でなく、登録済みか要求に `pid`・`pid_started_at` が無い（PID を取得できない環境と、前のバージョンのフック）場合。`/clear`・圧縮では、Claude Code のプロセスが変わらないため、登録済みの組と一致する（LIB-489-4 の動作確認）。起動元が終了してから再起動するまでの間は、動作を続けている子の Claude の出来事を判別できず、記録する。再起動の際に登録を空けるため、再起動した起動元の登録には影響しない
+    constraint: |-
+      次のどちらかの場合、子の Claude の出来事と判定する。
+      ① `session.json` に登録済みの `pid` のプロセスが、登録済みの `pid_started_at` のまま動作中で、要求の `pid`・`pid_started_at` の組が登録済みの組と異なる。
+      ② 登録を待つ間（起動・再起動の途中）で、要求の `pane` が、今のペインの ID（`#{pane_id}`）と一致しない。
+      登録を待つ間は、`claude_session_id` と `pid` がどちらも無い。
+      今のペインは、ワークスペースの tmux のセッション（`={ワークスペースの ID}:`）のもの。
+      ペインが無い場合と、要求に `pane` が無い場合も、一致しないものとして扱う。tmux の応答が時間切れになった場合は、判定せずに記録する。全ての出来事で、ほかの処理より先に判定する。
+      子の Claude の出来事では、`recorded` を偽、`child_claude` を真で返却する。
+      `session.json`・`input-watch.json`・`response.json`・応答の始まりを待つ記録を変更しない。
+      応答の始まりを待つ記録は、『MindStella のセッションの停止』の制約「応答の途中の判定」の ②。
+      『停止の通知』・『MindStella のセッションの再起動』・『書き換えのまとまり』を呼ばない。
+      ログに MindStella のセッションの ID・出来事・登録済みの PID・要求の PID・要求のペインを記録する。
+      ② は、再起動の前の起動元が残した子の Claude を、再起動した起動元として登録しないため。子の Claude は、前のペインの `TMUX_PANE` を引き継ぐ。次の場合は子の Claude と判定せず、従来どおり記録する。
+      登録済みのプロセスが終了している（異常終了の後の再開）場合と、登録を待つ間でなく、登録済みか要求に `pid`・`pid_started_at` が無い（PID を取得できない環境と、前のバージョンのフック）場合。
+      `/clear`・圧縮では、Claude Code のプロセスが変わらないため、登録済みの組と一致する（LIB-489-4 の動作確認）。
+      起動元が終了してから再起動するまでの間は、動作を続けている子の Claude の出来事を判別できず、記録する。再起動の際に登録を空けるため、再起動した起動元の登録には影響しない
   - item: 停止の途中の終了
-    constraint: '`status` が `stopping` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにする。停止済みは、『MindStella のセッションの停止』の止めるスレッドが記録する'
+    constraint: |-
+      `status` が `stopping` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにする。
+      停止済みは、『MindStella のセッションの停止』の止めるスレッドが記録する
   - item: 応答の終わりと待っている作業の記録
     constraint: |-
       次の表のとおり `response.json` を書き換える。`session.json` と同じ鍵の中で、`session.json` より先に書き込む。
@@ -191,16 +254,35 @@ constraints:
 
       <!-- /table -->
 
-      各項目の値の求め方は ER 図『常駐サーバーの状態』の `response.json` のとおりにする。`id` の無い要素は記録しない。ファイルが無い場合は、削除以外の行で新規作成する
-    notes: '`session.json` の `responding` が偽になった時点で、再起動と見回りが `response.json` を参照するため、先に書き込む'
+      各項目の値の求め方は データ『応答の終わりとバックグラウンド待ち』（`response.json`） のとおりにする。`id` の無い要素は記録しない。ファイルが無い場合は、削除以外の行で新規作成する。
+      `session.json` の `responding` が偽になった時点で、再起動と見回りが `response.json` を参照するため、先に書き込む
   - item: 完了の通知と予約の実行の判定
-    constraint: 次のどちらかの `prompt_submit` は、入力した通知でなく、待っている作業による応答の始まりとする。① `finished_task_id` がある。② `prompt_head` が、`response.json` の `session_crons` のどれかの `prompt` と一致する。`prompt` の末尾が `… [+{数} chars]` の場合は、その表示を除いた文字列で `prompt_head` が始まれば一致とし、ほかの場合は `prompt` の先頭の 1000 文字と等しければ一致とする。②で 1 回限りの予約（`recurring` が偽）に一致した場合は、一致したうち `next_at` が最も早い 1 件（`null` は最後）を取り除く。定期の予約に一致した場合は取り除かない
-    notes: フックの入力に、予約の実行であることを示す項目と予約の ID が無いため、プロンプトで判定する。1000 文字を超える予約は、`session_crons` では先頭の 1000 文字と省いた文字数になり、実行時の `prompt` は全文になる（LIB-489-4 の動作確認）。`ScheduleWakeup` の予約も、`session_crons` の値と実行時の `prompt` が一致する。複数の作業が同時に完了しても、完了の通知は 1 件ずつ別の `prompt_submit` になる（いずれも LIB-489-4 の動作確認）
+    constraint: |-
+      次のどちらかの `prompt_submit` は、入力した通知でなく、待っている作業による応答の始まりとする。① `finished_task_id` がある。
+      ② `prompt_head` が、`response.json` の `session_crons` のどれかの `prompt` と一致する。
+      `prompt` の末尾が `… [+{数} chars]` の場合は、その表示を除いた文字列で `prompt_head` が始まれば一致とし、ほかの場合は `prompt` の先頭の 1000 文字と等しければ一致とする。
+      ②で 1 回限りの予約（`recurring` が偽）に一致した場合は、一致したうち `next_at` が最も早い 1 件（`null` は最後）を取り除く。定期の予約に一致した場合は取り除かない。
+      フックの入力に、予約の実行であることを示す項目と予約の ID が無いため、プロンプトで判定する。
+      1000 文字を超える予約は、`session_crons` では先頭の 1000 文字と省いた文字数になり、実行時の `prompt` は全文になる（LIB-489-4 の動作確認）。
+      `ScheduleWakeup` の予約も、`session_crons` の値と実行時の `prompt` が一致する。
+      複数の作業が同時に完了しても、完了の通知は 1 件ずつ別の `prompt_submit` になる（いずれも LIB-489-4 の動作確認）
   - item: 応答の終了を止める判定
-    constraint: '`stop` で、次の全てに該当する場合のみ、`block_reason` に制約「伝える文」の文を入れて、応答の終了を止める。① `status` が `running` で、`close_pending` が偽。② `stop_hook_active` が偽。③ `background_tasks` と `session_crons` が、どちらも送信されて空。④ `last_input.delivered` が真で、`last_input.prompt_id`（『動いていないセッションの見回り』の制約「割り込みで止めたかの判定」のとおり、判定の前に会話の記録から求める）が `null` でない。⑤ 通知の応答を利用者が割り込みで止めていない。⑥ `last_input.sends` に、まだ取り込んでいない送信が 1 件以上ある。止めた `stop` では、それまでの値によらず `responding` を真にし、`response.json` を書き換えず、制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」を実行しない。止めたことをログに 1 行記録する。判定に失敗した場合は、止めずに通常の `stop` として記録し、失敗をログに記録する'
-    notes: 止めた後の続きの応答では UserPromptSubmit が呼ばれず、次の Stop の `stop_hook_active` が真になるため、1 回の応答につき 1 回のみ止める（LIB-489-4 の動作確認）。待ち行列の通知による応答では、始まりの `prompt_submit` が届かず `responding` が偽のままのため、止めた時点で真にする。④ の `null` は、通知が Claude Code の待ち行列に残っている場合で、次の応答で処理される。フックが応答を受け取れずに Claude Code が停止した場合は、`responding` が真のまま残り、『MindStella のセッションの停止』の制約「応答の途中の判定」が、応答中の表示が無いことから偽にする
+    constraint: |-
+      `stop` で、次の全てに該当する場合のみ、`block_reason` に制約「伝える文」の文を入れて、応答の終了を止める。① `status` が `running` で、`close_pending` が偽。
+      ② `stop_hook_active` が偽。③ `background_tasks` と `session_crons` が、どちらも送信されて空。
+      ④ `last_input.delivered` が真で、`last_input.prompt_id`（『動いていないセッションの見回り』の制約「割り込みで止めたかの判定」のとおり、判定の前に会話の記録から求める）が `null` でない。
+      ⑤ 通知の応答を利用者が割り込みで止めていない。⑥ `last_input.sends` に、まだ取り込んでいない送信が 1 件以上ある。
+      止めた `stop` では、それまでの値によらず `responding` を真にし、`response.json` を書き換えず、制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」を実行しない。
+      止めたことをログに 1 行記録する。判定に失敗した場合は、止めずに通常の `stop` として記録し、失敗をログに記録する。
+      止めた後の続きの応答では UserPromptSubmit が呼ばれず、次の Stop の `stop_hook_active` が真になるため、1 回の応答につき 1 回のみ止める（LIB-489-4 の動作確認）。
+      待ち行列の通知による応答では、始まりの `prompt_submit` が届かず `responding` が偽のままのため、止めた時点で真にする。
+      ④ の `null` は、通知が Claude Code の待ち行列に残っている場合で、次の応答で処理される。
+      フックが応答を受け取れずに Claude Code が停止した場合は、`responding` が真のまま残り、『MindStella のセッションの停止』の制約「応答の途中の判定」が、応答中の表示が無いことから偽にする
   - item: 伝える文
-    constraint: プロンプトファイル `content/prompts/session-stop.yaml` から描く。まだ取り込んでいないコメントの件数と、利用者が案を選んだ検討事項の件数（0 件の種類は省く）、それぞれの取得に使用するツール（`threads`・`user_choices`）、返信か取り込みをしてから終えることの指示を持つ。件数は、制約「応答の終了を止める判定」の ⑥ に該当する送信の件数にする
+    constraint: |-
+      プロンプトファイル `content/prompts/session-stop.yaml` から描く。
+      まだ取り込んでいないコメントの件数と、利用者が案を選んだ検討事項の件数（0 件の種類は省く）、それぞれの取得に使用するツール（`threads`・`user_choices`）、返信か取り込みをしてから終えることの指示を持つ。
+      件数は、制約「応答の終了を止める判定」の ⑥ に該当する送信の件数にする
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -208,9 +290,12 @@ flows:
       - name: Mock
         description: なし（HTTP のクライアントで送信する）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 状態
-        description: '`status: running` で `claude_session_id` と `pid` が空の `session.json` と、ワークスペースの tmux のセッション'
+        description: '`status: running` の `session.json` がある。`claude_session_id` と `pid` は空'
+      - name: 状態の補足
+        description: ワークスペースの tmux のセッションがある
         notes: 要求の `pane` は、そのセッションのペインの ID にする
     flow: |-
       ```mermaid
@@ -231,7 +316,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -250,7 +336,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -269,7 +356,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -289,9 +377,11 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: 'MindStella のセッションを状態に登録し、`pending` に `changed: [D-1]` があり、スレッド TH-1 に AI の `published: false` の書き込みを持つ'
+        description: 'MindStella のセッションを状態に登録し、`pending` に `changed: [D-1]` がある'
+        notes: 'スレッド TH-1 に AI の `published: false` の書き込みを持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -315,9 +405,11 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ。まだまとめていない書き換えも、公開していないものも無い。未着手・進行中のタスクは無い
+        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ
+        notes: まだまとめていない書き換えも、公開していないものも無い。未着手・進行中のタスクは無い
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
@@ -344,10 +436,13 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ
-        notes: '`parametrize`: 進行中のタスク T-1 を持って `stop` を送信する / タスクを持たずに `stop_failure`（`error: server_error`）を送信する'
+        notes: '`parametrize` の場合: 進行中のタスク T-1 を持って `stop` を送信する'
+      - name: ワークスペースの補足
+        description: '`parametrize` の場合: タスクを持たずに `stop_failure`（`error: server_error`）を送信する'
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
@@ -372,9 +467,11 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す未決定の検討事項 D-1 を持つ。D-1 の案 A を採用する保存待ちの編集を持つ
+        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す未決定の検討事項 D-1 を持つ
+        notes: D-1 の案 A を採用する保存待ちの編集を持つ
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
@@ -401,9 +498,14 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: MindStella のセッションを状態に登録し、AI が理由つきで残したオープンのスレッド TH-1（`keep.published` が `false`）を持つ。まだまとめていない書き換えも、ほかの公開していないものも無い
+        description: MindStella のセッションを状態に登録したワークスペース
+      - name: ワークスペースの補足
+        description: AI が理由つきで残したオープンのスレッド TH-1 を持つ。`keep.published` は `false`
+      - name: ワークスペースの補足 2
+        description: まだまとめていない書き換えも、ほかの公開していないものも無い
     flow: |-
       <!-- map -->
 
@@ -431,7 +533,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: 正常系（応答を終えた後に資料を完成にする）と同じ。加えて、利用者が既読の AI の返信で終わるオープンのスレッド TH-1 を持つ
       - name: 状態のフォルダ
@@ -462,9 +565,11 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
-        description: 'MindStella のセッションを状態に登録し、`evidence/` を指す取り込みのマーカーを持つ点検待ちの資料 A-1 が `pending` にあり、スレッド TH-1 に AI の `published: false` の書き込みを持つ'
+        description: 'MindStella のセッションを状態に登録し、`evidence/` を指す取り込みのマーカーを持つ点検待ちの資料 A-1 が `pending` にある'
+        notes: 'スレッド TH-1 に AI の `published: false` の書き込みを持つ'
     flow: |-
       <!-- map -->
 
@@ -492,7 +597,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: 状態
         description: '`input-watch.json` がある / 無い'
         notes: '`source` の `user`・`system` と合わせ、`parametrize` で分ける。`prompt_id` を送信する'
@@ -524,13 +630,27 @@ flows:
       - name: プロセス
         description: 起動元と子の Claude の代わりの、動作中のプロセス 2 つ
       - name: 状態
-        description: '`status: running` で、`pid`・`pid_started_at` が起動元のプロセスの `session.json` と、`input-watch.json`'
-        notes: '`responding` は、出来事が `prompt_submit` の場合は偽、ほかは真'
+        description: '`status: running` の `session.json` と、`input-watch.json` がある'
+      - name: 状態の補足
+        description: '`session.json` の `pid`・`pid_started_at` は、起動元のプロセスの値'
+      - name: 状態の補足 2
+        description: '`input-watch.json` の `responding` は、出来事が `prompt_submit` の場合は偽、ほかは真'
       - name: ワークスペース
         description: 公開していない AI の書き込みと、まだまとめていない書き換えを持つ
       - name: 出来事
-        description: '`session_start`（`source: startup`）・`session_end`（`reason: other`）・`prompt_submit`・`stop`・`stop_failure`（`error: rate_limit`）・`interrupt`（`source: user`）を `parametrize` で 1 件ずつ送信する'
-        notes: '`claude_session_id`・`pane`・`socket`・`claude_config_dir`・`balancer_account` は、起動元と異なる値にする'
+        description: 子の Claude の出来事を `parametrize` で分け、1 件ずつ送信する
+      - name: 出来事の補足
+        description: '出来事の場合: `session_start`（`source: startup`）/ `session_end`（`reason: other`）'
+      - name: 出来事の補足 2
+        description: '出来事の場合: `prompt_submit` / `stop` / `stop_failure`（`error: rate_limit`）'
+      - name: 出来事の補足 3
+        description: '出来事の場合: `interrupt`（`source: user`）'
+      - name: 出来事の補足 4
+        description: '次の 5 つの値は、起動元と異なる値にする'
+        notes: '`claude_session_id`・`pane`・`socket`・`claude_config_dir`・`balancer_account`'
+      - name: 確認する時点
+        description: 起動元の出来事を記録した後に、通知が無いことの確認と同じ時間を待ってから確認する
+        notes: 公開と再起動は、応答を返却した後に別のスレッドで実行されるため
     flow: |-
       <!-- map -->
 
@@ -553,8 +673,6 @@ flows:
       - 起動元の出来事を記録した後も、Webhook の Mock が要求を受けていない
       - 常駐サーバーのログに、記録しなかった出来事と 2 つの PID がある
     test: test_normal_when_child_claude
-    notes:
-      確認する時点: 公開と再起動は、応答を返却した後に別のスレッドで実行されるため、起動元の出来事を記録した後に、通知が無いことを確認する既存の結合テストと同じ待ち時間を置いてから確認する
   - name: 正常系（登録済みのプロセスが終了している）
     summary: 登録済みのプロセスが終了していれば、異なる PID の SessionStart を記録する
     setup:
@@ -591,9 +709,14 @@ flows:
       - name: プロセス
         description: 再起動した起動元と、前の起動元が残した子の Claude の代わりの、動作中のプロセス 2 つ
       - name: 状態
-        description: '`status: restarting` で `claude_session_id`・`pid`・`pid_started_at` が空の `session.json` と、ワークスペースの tmux のセッション'
+        description: '`status: restarting` で `claude_session_id`・`pid`'
+        notes: '`pid_started_at` が空の `session.json` と、ワークスペースの tmux のセッション'
       - name: 出来事
-        description: 子の Claude の `session_start`（`source` が `startup`）・`session_end`・`prompt_submit`・`stop` を `parametrize` で 1 件ずつ送信する
+        description: 子の Claude の出来事を `parametrize` で分け、1 件ずつ送信する
+      - name: 出来事の補足
+        description: '子の Claude の出来事: `session_start`（`source` が `startup`）/ `session_end`'
+      - name: 出来事の補足 2
+        description: '子の Claude の出来事: `prompt_submit` / `stop`'
         notes: '`pane` は、起動元のペインと異なる ID にする'
     flow: |-
       <!-- map -->
@@ -650,7 +773,15 @@ flows:
         description: '`responding` が真の `session.json` と、`background_tasks` に T1 を持つ `response.json`'
       - name: 出来事
         description: 応答の終わりの出来事を 1 件送信する
-        notes: '`parametrize`: `background_tasks` が T1・T2（T2 は `description` が空で `command` がある）・`session_crons` が 1 件の `stop` / どちらも空の `stop` / どちらの項目も無い `stop` / `error` が `server_error` の `stop_failure` / `source` が `user` の `interrupt` / `source` が `system` の `interrupt`'
+        notes: '`stop` の場合: `background_tasks` が T1・T2、`session_crons` が 1 件'
+      - name: 出来事の補足
+        description: '`background_tasks` の T2 は、`description` が空で `command` がある'
+      - name: 出来事の補足 2
+        description: '`stop` の場合: `background_tasks` と `session_crons` がどちらも空 / どちらの項目も無い'
+      - name: 出来事の補足 3
+        description: '`stop_failure` の場合: `error` が `server_error`'
+      - name: 出来事の補足 4
+        description: '`interrupt` の場合: `source` が `user` / `source` が `system`'
     flow: |-
       <!-- map -->
 
@@ -668,7 +799,11 @@ flows:
       <!-- /map -->
     expected:
       - '`last_end` が、制約「応答の終わりと待っている作業の記録」の表の値である'
-      - '`stop` に並びがある場合は、T1 の `started_at` が送信する前の値のままで、T2 の `started_at` が受信した日時、`name` が `command` の値、予約の `next_at` が UTC の ISO 8601 である'
+      - |-
+        `stop` に並びがある場合は、次の値になる。
+        - T1 の `started_at` は、送信する前の値のまま
+        - T2 の `started_at` は受信した日時、`name` は `command` の値
+        - 予約の `next_at` は UTC の ISO 8601
       - '`stop` の並びが空の場合と無い場合は、待っている作業が空で、`stop_failure` と `interrupt` では T1 が残る'
       - どの場合も `responding` が偽
     test: test_normal_when_response_ended
@@ -680,10 +815,20 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`background_tasks` が T1・T2、`session_crons` が 1 回限りの C1（1348 文字のプロンプトを省略した値）・同じ短いプロンプトの 1 回限りの C2 と C3（C3 の `next_at` が早い）・定期の C4 の `response.json`。取り込み待ちのコメント 1 件を送信し、通知の応答の始まりを待っている。`notifications` に `unidentified` がある'
+        description: '`response.json` の `background_tasks` は T1・T2、`session_crons` は C1〜C4'
+      - name: 状態の補足
+        description: C1 は 1 回限りの予約で、1348 文字のプロンプトを省略した値を持つ
+      - name: 状態の補足 2
+        description: C2 と C3 は、同じ短いプロンプトの 1 回限りの予約で、C3 の `next_at` が早い
+      - name: 状態の補足 3
+        description: C4 は定期の予約
+      - name: 状態の補足 4
+        description: 取り込み待ちのコメント 1 件を送信し、通知の応答の始まりを待っている。`notifications` に `unidentified` がある
       - name: 出来事
         description: '`prompt_submit` を 1 件送信する'
-        notes: '`parametrize`: `finished_task_id` が T1 / `prompt_head` が C1 の全文の先頭 / C2 と同じプロンプト / C4 と同じプロンプト'
+        notes: '`parametrize` の場合: `finished_task_id` が T1 / `prompt_head` が C1 の全文の先頭'
+      - name: 出来事の補足
+        description: '`parametrize` の場合: `prompt_head` が C2 と同じプロンプト / C4 と同じプロンプト'
     flow: |-
       <!-- map -->
 
@@ -749,7 +894,13 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: 正常系（応答の終了を止める）の状態から、1 つの条件のみを変える
-        notes: '`parametrize`: `background_tasks` が 1 件 / `session_crons` が 1 件 / 並びの項目が無い / `last_input.sends` のコメントが全て取り込み済みで、通知の後に届いたコメントのみが残る / `last_input.delivered` が偽 / 通知が会話の記録で待ち行列にある / 通知の応答を利用者が割り込みで止めた / `close_pending` が真'
+        notes: '`parametrize` の場合: `background_tasks` が 1 件 / `session_crons` が 1 件 / 並びの項目が無い'
+      - name: 状態の補足
+        description: '`parametrize` の場合: `last_input.sends` のコメントが全て取り込み済みで、通知の後に届いたコメントのみが残る'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `last_input.delivered` が偽 / 通知が会話の記録で待ち行列にある'
+      - name: 状態の補足 3
+        description: '`parametrize` の場合: 通知の応答を利用者が割り込みで止めた / `close_pending` が真'
     flow: |-
       <!-- map -->
 
@@ -777,7 +928,9 @@ flows:
         description: '`background_tasks` が 1 件の `response.json`'
       - name: 出来事
         description: 1 件送信する
-        notes: '`parametrize`: `session_start` の `startup` / `resume` / `clear` / `compact`、`session_end` の `prompt_input_exit` / `clear`'
+        notes: '`session_start` の `source` の場合: `startup` / `resume` / `clear` / `compact`'
+      - name: 出来事の補足
+        description: '`session_end` の `reason` の場合: `prompt_input_exit` / `clear`'
     flow: |-
       <!-- map -->
 
@@ -860,13 +1013,30 @@ flows:
       - 常駐サーバーのログに、判定に失敗したことの行がある
     test: test_error_when_block_undecidable
 refs:
-  - IF-531-7#
-  - IF-568-1#
-  - IF-570-1#
-  - IF-582-1#
-  - IF-489-43#
-  - ER-531-1#
-  - IF-1086-1#
+  - to: IF-531-7
+    type: references
+    when: 『MindStella のセッションのフック』の入出力とフローを確認する場合
+  - to: IF-568-1
+    type: references
+    when: 『作業の完了の通知』の入出力とフローを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: IF-582-1
+    type: references
+    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
+  - to: DATA-1121-30
+    type: references
+    when: 『MindStella のセッション』のキーを確認する場合
+  - to: DATA-1121-43
+    type: references
+    when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
+  - to: IF-1086-1
+    type: references
+    when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
 callers:
   - IF-531-7#
 test_file: tests/integration/server/test_session_events.py

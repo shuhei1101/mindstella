@@ -1,0 +1,50 @@
+id: DATA-1121-4
+title: タスク
+lead: 検討事項を決めるための作業と「後でやっといて」
+visibility: internal
+tags:
+  - name: topic:タスク
+    main: true
+  - name: topic:記録
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/tasks.yaml`。読み込み方: 全件'
+fields:
+  - key: task_type
+    title: 種類
+    type: enum
+    required: true
+    description: タスクの種類。作業 / 調査 / 検証
+  - key: status
+    title: 状態
+    type: enum
+    required: true
+    description: タスクの状態。未着手 / 進行中 / 保留 / 完了 / 中止
+  - key: reason
+    title: 理由
+    type: string
+    description: 積んだ理由・保留や中止の理由
+  - key: result
+    title: 結果
+    type: string
+    description: 終えたときの結果
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文の Markdown のパス（`../docs/{ID}.mark.md`）。経緯や補足を残す'
+    example: ../docs/T-3.mark.md
+lifecycle:
+  - key: （全体）
+    growth: ~1000
+    deletion: 削除せず、状態を `中止` にする
+refs:
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+  - to: DATA-1121-20
+    type: references
+    when: '`id` と『スレッド』の `posts（feedback）` の対応（指摘の登録先）を確認する場合'
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `task_type` | 前のバージョンのキー `kind` は、移し替えの手順（v0.14.0 の `rename_type_keys`）が `task_type` へ改名する。`history.yaml` の変更履歴の `before` のキーと、`edits.yaml` の保存待ちの編集（タスクを指す `set` の `key: kind` と、`key` が `tasks` の `item-add` の `value.kind`）も改名する |

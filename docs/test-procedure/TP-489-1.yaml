@@ -7,17 +7,33 @@ layers:
       ```bash
       pytest tests/unit
       ```
-    description: pytest で、サーバーの関数を `tests/unit/scripts/` から直接呼んで確かめる。`conftest.py` が `plugins/mindstella/skills/mindmap/scripts` を `sys.path` に追加するので、各モジュールを `import store` のように同じ名前で読む。ファイルの読み書きは `tmp_path` の一時フォルダで行い、利用者の環境は触れない。MCP のツールは SDK の `MCPServer` を同じプロセスの中で呼び、配信は `127.0.0.1` の空きポートで本物の待ち受けを立てて止める。
+    description: |-
+      pytest で、サーバーの関数を `tests/unit/scripts/` から直接呼んで確かめる。`conftest.py` が `plugins/mindstella/skills/mindmap/scripts` を
+      `sys.path` に追加するので、各モジュールを `import store` のように同じ名前で読む。
+      ファイルの読み書きは `tmp_path` の一時フォルダで行い、利用者の環境は触れない。
+      MCP のツールは SDK の `MCPServer` を同じプロセスの中で呼び、配信は `127.0.0.1` の空きポートで本物の待ち受けを立てて止める。
     prerequisites:
       - Python 3.12 以上と pytest
       - PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上・sse-starlette 3.2.0 以上が、テストを動かす Python に入っている
       - 実行はリポジトリの直下で行う
-      - 開発側の点検（`tests/unit/scripts/test_migration_coverage.py`）は `v*` のタグを読む。タグを取っていない clone では `git fetch --tags` を先に流す（タグが 1 つも無ければ skip する）。タグから中身が変わったスキーマが全て「手順の要らない変更の一覧」（`plugins/mindstella/skills/mindmap/migrations/no-steps.yaml`）に今の中身のハッシュで載っていれば、手順を求めない。消えたスキーマは一覧で通さない
+      - |-
+        開発側の点検（`tests/unit/scripts/test_migration_coverage.py`）は `v*` のタグを読む。
+        タグを取っていない clone では `git fetch --tags` を先に流す（タグが 1 つも無ければ skip する）。
+        タグから中身が変わったスキーマが全て「手順の要らない変更の一覧」（`plugins/mindstella/skills/mindmap/migrations/no-steps.yaml`）に今の中身のハッシュで載っていれば、手順を求めない。
+        消えたスキーマは一覧で通さない
       - git のコピーのテスト（`tests/unit/scripts/test_backup.py`）は git を使う。テストの中で一時フォルダに `git init` し、作者の名前とメールはそのリポジトリの設定に置く
-      - モジュール構成とコードの名前の突き合わせ（`tests/unit/test_module_names.py`）は、TypeScript のコンパイラ API で `frontend/src/` の `export` を参照するため、Node 20.19 以上で `npm ci` を済ませてある
-      - 突き合わせの許可リスト（`tests/unit/module_names_allowlist.yaml`）は既存のずれだけを持つ。新規に出たずれは許可リストに追加せず、設計書かコードを修正する。ずれを修正したら、その行を許可リストから削除する（残った行も fail になる）
-      - 記録の型とスキーマの突き合わせ（`tests/unit/test_record_schemas.py`）は、`record_types.py` の `TypedDict` のキー・必須と `plugins/mindstella/skills/mindmap/schemas/` のスキーマの `properties`・`required` を比べる。ずれが出たら `TypedDict` かスキーマを修正する
-      - 既存の移し替えの手順の書き換えの点検（`tests/unit/scripts/test_migration_coverage.py` の `test_released_steps_unchanged`）は、最新の `v*` のタグと `origin/develop` との分岐点の `migrations/` を git で参照する。`origin/develop` を取っていない clone では `git fetch origin develop` と `git fetch --tags` を先に実行する（git が無い・タグか `origin/develop` が無い時点は飛ばす）
+      - |-
+        記録の型とスキーマの突き合わせ（`tests/unit/test_record_schemas.py`）は、次の 2 つを比べる。
+        - `record_types.py` の `TypedDict` のキー・必須
+        - `plugins/mindstella/skills/mindmap/schemas/` のスキーマの `properties`・`required`
+
+        ずれが出たら `TypedDict` かスキーマを修正する
+      - |-
+        既存の移し替えの手順の書き換えの点検は、次の時点の `migrations/` を git で参照する。
+        最新の `v*` のタグと、`origin/develop` との分岐点。
+        点検は `tests/unit/scripts/test_migration_coverage.py` の `test_released_steps_unchanged`。
+        `origin/develop` を取っていない clone では、`git fetch origin develop` と `git fetch --tags` を先に実行する。
+        git が無い・タグか `origin/develop` が無い時点は飛ばす
     run_one:
       label: ファイル
       command: |-
@@ -26,7 +42,16 @@ layers:
         ```
   - id: TL-2
     name: 単体テスト（フロント）
-    description: React の画面（`frontend/src/`）を、Vitest（jsdom）と Testing Library で、テストファイルを対象と同じフォルダに置いて確かめる。API は MSW のハンドラ（`frontend/src/testing/msw/`）で、`EventSource` は偽物（`frontend/src/testing/fake-event-source.ts`）で差し替え、画面はルーターごと描く（`frontend/src/testing/render.tsx`）。ブラウザーの API（IndexedDB・Web Locks）を直接呼ぶモジュールの `*.browser.test.ts` は、`vitest.config.ts` の `browser` のプロジェクト（@vitest/browser-playwright）で Chromium と WebKit の中で回し、`jsdom` のプロジェクトからは除外する。`tools/` のスクリプトの `tests/unit/tools/*.test.mjs` は、`node` のプロジェクトで実行する。全件実行は全てのプロジェクトを回す
+    description: |-
+      React の画面（`frontend/src/`）を、Vitest（jsdom）と Testing Library で確かめる。テストファイルは、対象と同じフォルダに置く。
+      API は、MSW のハンドラ（`frontend/src/testing/msw/`）で差し替える。
+      `EventSource` は、偽物（`frontend/src/testing/fake-event-source.ts`）で差し替える。
+      画面はルーターごと描く（`frontend/src/testing/render.tsx`）。
+      `*.browser.test.ts` は、ブラウザーの API（IndexedDB・Web Locks）を直接呼ぶモジュールのテスト。
+      `*.browser.test.ts` は、`vitest.config.ts` の `browser` のプロジェクト（@vitest/browser-playwright）で、Chromium と WebKit の中で回す。
+      `*.browser.test.ts` は、`jsdom` のプロジェクトからは除外する。
+      `tools/` のスクリプトの `tests/unit/tools/*.test.mjs` は、`node` のプロジェクトで実行する。
+      全件実行は全てのプロジェクトを回す
     prerequisites:
       - Node 20.19 以上で `npm ci` を済ませてある
       - 実行はリポジトリの直下で行う
@@ -47,20 +72,61 @@ layers:
       ```bash
       pytest tests/integration
       ```
-    description: pytest で、インターフェース定義の流れを確かめる。プラグインは実際の Claude Code の CLI（`claude plugin ...`）を呼ぶ。サーバーの MCP のツールは、実際の `server.py` を常駐サーバーとして子プロセスで立て、テストごとに選んだ空きポートを `MINDSTELLA_PORT` で渡し、Streamable HTTP の `/mcp` に MCP のクライアントでつないでツールを呼んで、結果・エラーの本文とワークスペースのファイルを確かめる。PreToolUse のフックが入れる `session` は、テストが引数に入れる（tmux への入力を確かめる流れ以外で `tmux`・`tmux_pane` を入れない）。常駐サーバーの起動の確認（`ensure_server.py`）とセッションの値の注入（`inject_session.py`）は子プロセスで起動し、フックの入力の JSON を標準入力に渡す。配信は `preview_url` が返した URL へ HTTP でつなぐ。起動スクリプトは実際の `bin/mindstella` を動かし、`claude` は偽物を、`tmux` は専用のソケット（`-L`）を使うラッパーを `PATH` に置く。依存の確認（`check_env.py`）は子プロセスで起動する。
+    description: |-
+      pytest で、インターフェース定義の流れを確かめる。
+      プラグインは実際の Claude Code の CLI（`claude plugin ...`）を呼ぶ。
+      サーバーの MCP のツールは、実際の `server.py` を常駐サーバーとして子プロセスで立て、テストごとに選んだ空きポートを `MINDSTELLA_PORT` で渡す。
+      Streamable HTTP の `/mcp` に MCP のクライアントでつないでツールを呼んで、結果・エラーの本文とワークスペースのファイルを確かめる。
+      PreToolUse のフックが入れる `session` は、テストが引数に入れる（tmux への入力を確かめる流れ以外で `tmux`・`tmux_pane` を入れない）。
+      常駐サーバーの起動の確認（`ensure_server.py`）とセッションの値の注入（`inject_session.py`）は子プロセスで起動し、フックの入力の JSON を標準入力に渡す。
+      配信は `preview_url` が返した URL へ HTTP でつなぐ。
+      起動スクリプトは実際の `bin/mindstella` を動かし、`claude` は偽物を、`tmux` は専用のソケット（`-L`）を使うラッパーを `PATH` に置く。
+      依存の確認（`check_env.py`）は子プロセスで起動する。
     prerequisites:
       - Python 3.12 以上と pytest
-      - 'プラグインのテスト（`tests/integration/plugin/`・`tests/integration/skill/`）: Claude Code 2.1.287 以上（`claude` が PATH にある）。サーバーのテスト（`tests/integration/server/`）は実際の `claude` を使わない'
-      - 'サーバーのテスト: PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上・sse-starlette 3.2.0 以上が、テストを動かす Python に入っている（`requirements-dev.txt`）。仮想環境はテストごとの一時フォルダに `--without-pip` で作り、ライブラリはテストを動かす Python のものを見せる（通信しない）'
+      - |-
+        プラグインのテスト（`tests/integration/plugin/`・`tests/integration/skill/`）: Claude Code 2.1.287 以上（`claude` が PATH にある）。
+        サーバーのテスト（`tests/integration/server/`）は実際の `claude` を使わない
+      - |-
+        サーバーのテスト: 次の依存が、テストを動かす Python に入っている（`requirements-dev.txt`）。
+        PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上・sse-starlette 3.2.0 以上。
+        仮想環境はテストごとの一時フォルダに `--without-pip` で作り、ライブラリはテストを動かす Python のものを見せる（通信しない）
       - 'サーバーのテストは利用者の端末の 8784 に触れない。常駐サーバーを起動する全ての流れで空きポートを `MINDSTELLA_PORT` で渡し、テストの後に立てた常駐サーバーを止める'
-      - '起動スクリプトのテスト（`tests/integration/server/test_launch.py`）: tmux が PATH にある。tmux は専用のソケットと一時フォルダで動かし、利用者の tmux のセッションに触れない（テストの後に、その専用のソケットのサーバーだけを `kill-server` で止める）'
-      - '`export` のテスト（`tests/integration/server/test_export.py`）: jsDelivr へ HTTPS で届く（書き出すときに配布ファイルとライセンスの本文を取る）。`test_error_when_download_fails` は `HTTPS_PROXY` に接続をすぐ拒否する宛先を入れて起動し、取り直しの間隔だけ待つ'
-      - 'サーバーのテストで、条件が揃わなければ skip する流れ: 手元に Python 3.8〜3.11 が無い（依存の確認の古い Python の 2 流れ）/ PyPI へ通信できない（依存の確認が返すそろえるコマンドを流す部分）/ root か Windows で書き込みの権限を外せない（各ツールの書き込めない流れ）/ `node`・`npm` が無いか、npm のレジストリへ通信できない（`commit` の `test_error_when_map_id_link`）'
+      - |-
+        起動スクリプトのテスト（`tests/integration/server/test_launch.py`）: tmux が PATH にある。
+        tmux は専用のソケットと一時フォルダで動かし、利用者の tmux のセッションに触れない（テストの後に、その専用のソケットのサーバーだけを `kill-server` で止める）
+      - |-
+        `export` のテスト（`tests/integration/server/test_export.py`）: jsDelivr へ HTTPS で届く（書き出すときに配布ファイルとライセンスの本文を取る）。
+        `test_error_when_download_fails` は `HTTPS_PROXY` に接続をすぐ拒否する宛先を入れて起動し、取り直しの間隔だけ待つ
+      - |-
+        サーバーのテストで、条件が揃わなければ skip する流れは次のとおり。
+        - 手元に Python 3.8〜3.11 が無い: 依存の確認の古い Python の 2 流れ
+        - PyPI へ通信できない: 依存の確認が返すそろえるコマンドを流す部分
+        - root か Windows で書き込みの権限を外せない: 各ツールの書き込めない流れ
+        - `node`・`npm` が無いか、npm のレジストリへ通信できない: `commit` の `test_error_when_map_id_link`
       - 実行はリポジトリの直下で行う。設定のフォルダは conftest が `CLAUDE_CONFIG_DIR` にテストごとの空の一時フォルダを渡して差し替えるため、利用者の環境を汚さない
-      - '`pytest tests/unit tests/integration` を 1 回で流せる。`tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにし、`server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている'
-      - 'エージェントフローのテスト（`tests/integration/plugin/test_agent_flows.py`）: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。クローンは `MINDSTELLA_TEST_PROJECT_INDEX_CLONE` で指し、無ければ利用者の端末の設定（`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `clone` を読む（どちらも無ければ skip する）。project-index はテストごとの一時フォルダの端末の設定と空きポートで起動し、利用者の端末の設定を書き換えない。常駐サーバーは git の外へ複製したプラグインのフォルダで動かす（git の作業ツリーの中の配信元は project-index が `develop` から読むため）'
-      - 独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。20000 から OS の一時ポートの範囲の手前までの番号を、`/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルで全ての pytest のプロセスが分け合い、プロセスが終わるとロックが解放される。起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
-      - '`commit` の本文の点検のテスト（`tests/integration/server/test_commit.py`）: Node 24 以上の `node` が PATH にある。mdmark の CLI と `npm` は代わりのスクリプト（`tests/mdmark_cli_fixtures.py`）を使用し、実際の npm のレジストリへ通信しない。`test_error_when_map_id_link` のみは、公開されている mdmark の CLI を実際の npm のレジストリから取得して実行する（課金は無い）。常駐サーバーを起動するほかのテストも、同じ代わりの `npm` を先に見つける `PATH` で起動する'
+      - |-
+        `pytest tests/unit tests/integration` を 1 回で流せる。
+        `tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにする。
+        `server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている
+      - |-
+        エージェントフローのテスト: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。
+        テストは `tests/integration/plugin/test_agent_flows.py`。
+        クローンは `MINDSTELLA_TEST_PROJECT_INDEX_CLONE` で指す。
+        無ければ、利用者の端末の設定（`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `clone` を読む。
+        どちらも無ければ skip する。
+        project-index はテストごとの一時フォルダの端末の設定と空きポートで起動し、利用者の端末の設定を書き換えない。
+        常駐サーバーは git の外へ複製したプラグインのフォルダで動かす（git の作業ツリーの中の配信元は project-index が `develop` から読むため）
+      - |-
+        独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。
+        20000 から OS の一時ポートの範囲の手前までの番号を、全ての pytest のプロセスで分け合う。
+        分け合いには `/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルを使い、プロセスが終わるとロックが解放される。
+        起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
+      - |-
+        `commit` の本文の点検のテスト（`tests/integration/server/test_commit.py`）: Node 24 以上の `node` が PATH にある。
+        mdmark の CLI と `npm` は代わりのスクリプト（`tests/mdmark_cli_fixtures.py`）を使用し、実際の npm のレジストリへ通信しない。
+        `test_error_when_map_id_link` のみは、公開されている mdmark の CLI を実際の npm のレジストリから取得して実行する（課金は無い）。
+        常駐サーバーを起動するほかのテストも、同じ代わりの `npm` を先に見つける `PATH` で起動する
     run_one:
       label: ファイル
       command: |-
@@ -69,14 +135,46 @@ layers:
         ```
   - id: TL-4
     name: 結合テスト（フロント）
-    description: pytest-playwright と pytest-xdist で、ファイルの単位でプロセスに分けて確かめる（`--dist loadfile`。常駐サーバーの fixture `mcp_server` は 1 ファイル 1 回だけ起動する）。共有の資源を取り合うテストは `pytest.ini` に登録したマーカー `serial_integration` を付け、並列の後に並列数 1 で実行する。並列数 4 の全件実行で実測したメモリは最大約 4.4GB（1 並列あたり約 1.1GB）。インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースを MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。部品設計の状態は、`npm run build-storybook-react` の出力を一時の HTTP サーバーで配る fixture から `iframe.html?id={story}--{state}` を開いて確かめる（`tests/integration/storybook_react/`）。ストーリーの操作（`play`）は、失敗してもページの例外にならないため、`test_story_plays.py` が Storybook の通知（`storyFinished`・`playFunctionThrewException`）で成否を確認する。対象は、ビルドの出力の `index.json` で `play-fn` のタグを持つ全てのストーリーで、幅 1280px と 390px で 1 件ずつ開く
+    description: |-
+      pytest-playwright と pytest-xdist で、ファイルの単位（`--dist loadfile`）でプロセスに分けて確かめる。
+      常駐サーバーの fixture `mcp_server` は、1 ファイル 1 回だけ起動する。
+      共有の資源を取り合うテストは `pytest.ini` に登録したマーカー `serial_integration` を付け、並列の後に並列数 1 で実行する。
+      並列数 4 の全件実行で実測したメモリは最大約 4.4GB（1 並列あたり約 1.1GB）。
+      インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースで確かめる。
+      MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。
+      配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。
+      部品設計の状態は、`iframe.html?id={story}--{state}` を開いて確かめる（`tests/integration/storybook_react/`）。
+      開くのは、`npm run build-storybook-react` の出力を一時の HTTP サーバーで配る fixture から。
+      ストーリーの操作（`play`）は、失敗してもページの例外にならない。
+      このため、`test_story_plays.py` が Storybook の通知（`storyFinished`・`playFunctionThrewException`）で成否を確認する。
+      対象は、ビルドの出力の `index.json` で `play-fn` のタグを持つ全てのストーリーで、幅 1280px と 390px で 1 件ずつ開く。
+      画面の起動: 1. `make_workspace` で記録を置いたワークスペースを作る。
+      MCP サーバーの `preview_url`（fixture `call_tool`）で配信を立てて URL を得る（手で確かめるときは、常駐サーバーにつながった Claude Code から `preview_url` を呼ぶ）。
+      2. その URL に search を付けて開く。search で画面・表示形式・項目を指す（例 `?tab=decisions&view=table&id=D-3`。形式はインターフェース定義『プレビューを開く』）。
+         配る書き出しは `export` で書き出した HTML を `file://` で開く。
+      3. 本文の領域 `main#main` に子が入るまで待つ。本文の図は描画のライブラリが読み終わった後に SVG になるので、図を確かめるときは `.mermaid svg` が出るまで待つ。
+      4. 要素は画面設計の項目 ID（`#tile-next` ほか）で引く。項目 ID を持たない要素は、画面設計の名前に当たる見出し・ボタンの読み上げ名で引く。
+      5. 幅の違いを確かめるときは、開いた後に `set_viewport_size` で幅を変える。
+      6. ツールの書き換えへの追従と、サーバーが止まったときの接続の状態は、同じワークスペースを開いたまま `call_tool` の `add` を呼ぶ、または常駐サーバーを止めて（`server_stop`）確かめる。
+
+      音声の出力: Chromium は、`--disable-audio-output` を付けて起動する。
+      指定は、fixture `browser_type_launch_args`（`tests/integration/conftest.py`）が行う。
+      端末の音声のサーバー（WSL では WSLg の PulseAudio）へ接続させない。
+      端末の負荷が高い間に音声のサーバーが応答しなくなると、録音の開始で `AudioContext` を作る処理が画面を止め、クリックが時間切れになるため。この引数を付けても、偽のマイク・録音・音量の取得は動く。
+      テストの中で Chromium を起動する場合も、同じ fixture の値を `launch` に指定する。引数の効果は `tests/integration/preview/test_browser_audio.py` で確認する。
+      接続を受け付けて応答しない代わりのサーバーを環境変数 `PULSE_SERVER` に指定して Chromium を起動し、`AudioContext` の作成が 3 秒以内に終わることを合格の条件にする（引数が無い場合は約 5 秒かかる）
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・pytest-playwright・playwright ほか）
       - '`python -m playwright install --only-shell chromium` でブラウザを入れてある（CI は `--with-deps` を付ける）'
       - Node 20.19 以上で `npm ci` を済ませてある。実行はリポジトリの直下で行う
       - jsDelivr と Google Fonts へ HTTPS で届く（『プレビューを開く』の正常系は描画のライブラリを配信元から読む）
-      - '部品のテスト（`tests/integration/storybook_react/`）: 先に `npm run build-storybook-react` を済ませておく。プレビューのテストは commit したビルドの出力（`preview/spa/`）を、配る書き出しのテストは commit した書き出し用のビルドの出力（`preview/export/`）を使う'
-      - HTML の本文のリンクと選択を WebKit で確認するテスト（インターフェース定義『プレビューを開く』）のために、`python -m playwright install webkit` で WebKit を入れてある（Linux で依存が足りなければ `--with-deps` を付ける）。フロントの単体テストの WebKit とは Playwright のバージョンが異なるため、別に入れる
+      - |-
+        部品のテスト（`tests/integration/storybook_react/`）: 先に `npm run build-storybook-react` を済ませておく。
+        プレビューのテストは commit したビルドの出力（`preview/spa/`）を、配る書き出しのテストは commit した書き出し用のビルドの出力（`preview/export/`）を使う
+      - |-
+        `python -m playwright install webkit` で WebKit を入れてある。Linux で依存が足りなければ `--with-deps` を付ける。
+        HTML の本文のリンクと選択を WebKit で確認するテスト（インターフェース定義『プレビューを開く』）のため。
+        フロントの単体テストの WebKit とは Playwright のバージョンが異なるため、別に入れる
       - 独立した pytest を同時に実行できる。テスト用のサーバーのポートの確保と照合は、結合テスト（バック）と同じ
     run_all: |-
       ```bash
@@ -88,15 +186,6 @@ layers:
         ```bash
         (rc=0; pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
         ```
-    notes:
-      画面の起動: |-
-        1. `make_workspace` で記録を置いたワークスペースを作り、MCP サーバーの `preview_url`（fixture `call_tool`）で配信を立てて URL を得る（手で確かめるときは、常駐サーバーにつながった Claude Code から `preview_url` を呼ぶ）。
-        2. その URL に search を付けて開く。search で画面・表示形式・項目を指す（例 `?tab=decisions&view=table&id=D-3`。形式はインターフェース定義『プレビューを開く』）。配る書き出しは `export` で書き出した HTML を `file://` で開く。
-        3. 本文の領域 `main#main` に子が入るまで待つ。本文の図は描画のライブラリが読み終わった後に SVG になるので、図を確かめるときは `.mermaid svg` が出るまで待つ。
-        4. 要素は画面設計の項目 ID（`#tile-next` ほか）で引く。項目 ID を持たない要素は、画面設計の名前に当たる見出し・ボタンの読み上げ名で引く。
-        5. 幅の違いを確かめるときは、開いた後に `set_viewport_size` で幅を変える。
-        6. ツールの書き換えへの追従と、サーバーが止まったときの接続の状態は、同じワークスペースを開いたまま `call_tool` の `add` を呼ぶ、または常駐サーバーを止めて（`server_stop`）確かめる。
-      音声の出力: Chromium は、fixture `browser_type_launch_args`（`tests/integration/conftest.py`）で `--disable-audio-output` を付けて起動し、端末の音声のサーバー（WSL では WSLg の PulseAudio）へ接続させない。端末の負荷が高い間に音声のサーバーが応答しなくなると、録音の開始で `AudioContext` を作る処理が画面を止め、クリックが時間切れになるため。この引数を付けても、偽のマイク・録音・音量の取得は動く。テストの中で Chromium を起動する場合も、同じ fixture の値を `launch` に指定する。引数の効果は `tests/integration/preview/test_browser_audio.py` で確認する。接続を受け付けて応答しない代わりのサーバーを環境変数 `PULSE_SERVER` に指定して Chromium を起動し、`AudioContext` の作成が 3 秒以内に終わることを合格の条件にする（引数が無い場合は約 5 秒かかる）
     parallel: true
     full_run_paths:
       - path: frontend/src/shared/styles/theme.ts
@@ -134,21 +223,56 @@ layers:
     run_all: |-
       未確定
     prerequisites:
-      - '`python -m playwright install --only-shell chromium` と `python -m playwright install webkit` でブラウザを入れてある（Linux で WebKit の依存が足りなければ `--with-deps` を付ける）。WebKit は、単一ユースケース『項目の詳細を読む』の HTML の本文のリンクの確認に使用する'
+      - |-
+        `python -m playwright install --only-shell chromium` と `python -m playwright install webkit` でブラウザを入れてある（Linux で
+        WebKit の依存が足りなければ `--with-deps` を付ける）。
+        WebKit は、単一ユースケース『項目の詳細を読む』の HTML の本文のリンクの確認に使用する
   - id: TL-6
     name: 外部疎通テスト
     run_all: 未確定
   - id: TL-7
     name: lint
-    description: ruff の check（リポジトリの直下の `pyproject.toml` の `[tool.ruff]`）で Python の `plugins/`・`tests/`・`tools/` を、basedpyright の型検査（`pyproject.toml` の `[tool.basedpyright]`。今の違反をベースラインのコピーへ書き出し、`.basedpyright/baseline.json` と比べる）で同じ範囲を、import-linter（`python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`）で `plugins/mindstella/skills/mindmap/scripts/` の依存の向きを、tsc の型検査（`npm run typecheck`。検査の前に CSS Modules の型宣言を `tools/generate-css-types.mjs` で生成する）で React の側（`frontend/tsconfig.json`）を、ESLint（`npm run lint` の `eslint frontend/src`。検査の前に同じ型宣言を生成する。設定は `eslint.config.js`）で React の側の `frontend/src/` だけを、Stylelint（`npm run lint:css`。テーマの CSS 変数を `tools/export-theme-css.mjs` で書き出してから検査する。設定は `stylelint.config.js`）で `frontend/src/` の CSS を検査する。ruff の検査は import の並びを含み、formatter の検査は含めない。commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えたときは `npm run build`・`npm run build-export` の後に `preview/spa/`・`preview/export/` に未 commit の差分があれば止める
+    description: |-
+      次の検査を実行する。
+      - ruff の check: Python の `plugins/`・`tests/`・`tools/`
+      - basedpyright の型検査: ruff と同じ範囲
+      - import-linter: `plugins/mindstella/skills/mindmap/scripts/` の依存の向き
+      - tsc の型検査: React の側（`frontend/tsconfig.json`）
+      - ESLint: React の側の `frontend/src/` だけ
+      - Stylelint: `frontend/src/` の CSS
+
+      設定とコマンドは次のとおり。
+      - ruff: リポジトリの直下の `pyproject.toml` の `[tool.ruff]`。import の並びを含み、formatter の検査は含めない
+      - basedpyright: `pyproject.toml` の `[tool.basedpyright]`
+      - import-linter: `python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`
+      - tsc: `npm run typecheck`
+      - ESLint: `npm run lint` の `eslint frontend/src`。設定は `eslint.config.js`
+      - Stylelint: `npm run lint:css`。設定は `stylelint.config.js`
+
+      basedpyright は、今の違反をベースラインのコピーへ書き出し、`.basedpyright/baseline.json` と比べる。
+      tsc と ESLint は、検査の前に CSS Modules の型宣言を `tools/generate-css-types.mjs` で生成する。
+      Stylelint は、テーマの CSS 変数を `tools/export-theme-css.mjs` で書き出してから検査する。
+      commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えたときにビルドを確認する。
+      `npm run build`・`npm run build-export` の後に、`preview/spa/`・`preview/export/` に未 commit の差分があれば止める。
     prerequisites:
-      - Python 3.12 以上と、`requirements-dev.txt` で固定したバージョンの ruff・basedpyright・import-linter（外部ライブラリ『ruff』『basedpyright』『import-linter』）と、検査するコードが import する依存を、同じ仮想環境に入れて有効にしてある
+      - |-
+        次のものを、同じ仮想環境に入れて有効にしてある。
+        - Python 3.12 以上
+        - `requirements-dev.txt` で固定したバージョンの、外部ライブラリ『ruff』『basedpyright』『import-linter』
+        - 検査するコードが import する依存
       - Node 20.19 以上で `npm ci` を済ませてある（postinstall が lefthook のフックを共有の `.git/hooks/` に入れる）
       - 実行はリポジトリの直下で行う。`/mnt/c` の上の worktree では ESLint に約 60 秒かかる
       - basedpyright は Python 3.14 の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
-      - '`scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。`root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる'
-      - '`.basedpyright/baseline.json` に記録してある違反は、変更できない `migrations/` の既存の手順のもののみである。ruff の違反は、`migrations/` の既存の手順のものと、循環的複雑度（`C901`）と誤検出のもののみを `pyproject.toml` の `per-file-ignores` に記録してある。ESLint の違反は記録しない。新規の違反は記録へ追加せず、コードを修正する'
-      - basedpyright は、記録より違反が減った場合と、字下げなどで既存の違反の列が変わった場合も失敗する。差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める
+      - |-
+        `scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。
+        `root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる
+      - |-
+        `.basedpyright/baseline.json` に記録してある違反は、変更できない `migrations/` の既存の手順のもののみである。
+        ruff の違反は、`migrations/` の既存の手順のものと、循環的複雑度（`C901`）と誤検出のもののみを `pyproject.toml` の `per-file-ignores` に記録してある。
+        ESLint の違反は記録しない。新規の違反は記録へ追加せず、コードを修正する
+      - |-
+        basedpyright は、記録より違反が減った場合と、字下げなどで既存の違反の列が変わった場合も失敗する。
+        差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める
     run_all: |-
       ```bash
       (rc=0; ruff check plugins tests tools --no-cache || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t" && basedpyright --writebaseline --baselinefile "$t" || rc=1; diff -u .basedpyright/baseline.json "$t" || rc=1; rm -f "$t"; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
@@ -161,7 +285,10 @@ layers:
         ```
   - id: TL-8
     name: 非機能要件テスト
-    description: pytest で、非機能要件の決定値を測って確かめる（`tests/nfr/`）。結合テスト（バック）と同じく、実際の `server.py` を常駐サーバーとして空きポートで子プロセスに立て、MCP のクライアントでツールを呼んで時間を測る。記録は測る前に一時フォルダへ作る
+    description: |-
+      pytest で、非機能要件の決定値を測って確かめる（`tests/nfr/`）。
+      結合テスト（バック）と同じく、実際の `server.py` を常駐サーバーとして空きポートで子プロセスに立て、MCP のクライアントでツールを呼んで時間を測る。
+      記録は測る前に一時フォルダへ作る
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・PyYAML・jsonschema・mcp・sse-starlette）
       - PyYAML が libyaml を持つ（`yaml.CSafeLoader` を読める）。持たない環境では測らずに skip する（非機能要件 NFR-26 の超過時の挙動）
@@ -183,9 +310,18 @@ notes:
   部品のストーリー（Storybook）: |-
     前提: Node 20.19 以上（22 系なら 22.12 以上。vite 8.3.2 の `engines`）。リポジトリの直下で `npm ci` を済ませておく。
 
-    部品のストーリー（`.storybook-react/`）は、`npm run storybook-react`（ポート 6007）で開き、`npm run build-storybook-react` で `storybook-react-static/` に書き出す。API は MSW の worker が返す。
+    部品のストーリー（`.storybook-react/`）は、`npm run storybook-react`（ポート 6007）で開く。
+    `npm run build-storybook-react` で `storybook-react-static/` に書き出す。
+    API は MSW の worker が返す。
 prerequisites:
-  - conftest がテスト全体の始まる前に `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`・`MINDSTELLA_ALLOWED_HOSTS` をテストのプロセスから削除して走らせる。手元のシェルに設定してあっても、テストは手元のフックのコマンドを呼ばず、結果は設定していないシェルと変わらない
-  - conftest がテスト全体の始まる前に `PROJECT_INDEX_CONFIG` を、テストの一時フォルダの下の無いファイルへ向けて走らせる。グローバルの設定のファイルを指定せずに常駐サーバーを起動するテストも、利用者の配信元の行を参照せず、利用者のワークスペースを配らない
+  - |-
+    conftest が、テスト全体の始まる前に、次の環境変数をテストのプロセスから削除して走らせる。
+    - `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`
+    - `MINDSTELLA_ALLOWED_HOSTS`
+
+    手元のシェルに設定してあっても、テストは手元のフックのコマンドを呼ばず、結果は設定していないシェルと変わらない
+  - |-
+    conftest がテスト全体の始まる前に `PROJECT_INDEX_CONFIG` を、テストの一時フォルダの下の無いファイルへ向けて走らせる。
+    グローバルの設定のファイルを指定せずに常駐サーバーを起動するテストも、利用者の配信元の行を参照せず、利用者のワークスペースを配らない
   - フックと許可するホスト名を確かめるテストは、値を `start_server` の `extra_env` や関数の引数で自分で渡す
 visibility: internal

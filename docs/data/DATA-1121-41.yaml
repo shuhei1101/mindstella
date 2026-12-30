@@ -1,0 +1,31 @@
+id: DATA-1121-41
+title: mdmark の CLI
+lead: '`commit` の本文の点検に使用する、npm から取得した mdmark の配布物と依存（インターフェース定義『書き換えのまとまり』の制約「CLI の取得」）。削除しても、次の点検で取得し直す'
+visibility: internal
+tags:
+  - name: topic:cli
+    main: true
+  - name: topic:点検
+  - name: topic:データ
+  - name: tool:mdmark
+datastore: 'フォルダ。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `mdmark-cli/{バージョン}/`。読み込み方: キー（mdmark の完全なバージョン）'
+fields:
+  - key: node_modules/
+    title: 配布物と依存
+    type: object
+    required: true
+    description: '`@shuhei_nishikawa/mdmark` と、そのパッケージが宣言する依存（`yaml`・`esbuild`）'
+  - key: (フォルダの更新時刻)
+    title: 最後の使用
+    type: string
+    required: true
+    description: 点検に使用するたびに今の時刻にする
+lifecycle:
+  - key: （全体）
+    growth: 使用するバージョンごとに 1 件（1 件約 21 MB）
+    deletion: ほかのバージョンを取得した際に、最後の使用から 1 日を過ぎたものを削除する
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `node_modules/` | CLI の本体は `@shuhei_nishikawa/mdmark/dist/cli.js` |

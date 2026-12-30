@@ -1,26 +1,61 @@
 id: SC-582-1
 title: MindStella のセッションを再起動する
-lead: MindStella のセッションが利用上限に達した・使用中のアカウントの利用枠がしきい値以上になった・落ちた後にコメントが届いた・再起動を依頼されたときに、常駐サーバーが MindStella のセッションを止めて同じ MindStella のセッションの ID のまま再起動し、契機に応じて前の会話を引き継ぐ単一ユースケース。
-issue: 520
+lead: 利用上限・利用枠のしきい値・落ちた後のコメント・依頼を契機に、常駐サーバーが MindStella のセッションを同じ ID で再起動する単一ユースケース。
 primary_actor: 常駐サーバー
 stakeholders:
   - name: 利用者
-    interest: アカウントが利用上限に達しても、利用上限で応答が途中で止まる前に別のアカウントへ切り替わり、MindStella のセッションが落ちても、リセットや起動のコマンドを待たずに同じ会話の続きから話し合いを続けられる。アカウントを指定して起動した MindStella のセッションは、再起動しても指定したアカウントのまま続き、指定したアカウントが利用上限に達するかしきい値以上になったときだけ、設定に従って指定を解除して別のアカウントへ切り替わる。再起動できないときは理由が分かり、送信したコメントが消えない。週の利用枠を使い切るために、画面で使用中のアカウントを確認し、切り替え先のアカウントを入力してそのアカウントで再起動でき、切り替えたアカウントが以後の再起動とワークスペースを開き直したときの指定になる
+    interest: |-
+      アカウントが利用上限に達しても、利用上限で応答が途中で止まる前に別のアカウントへ切り替わり、MindStella のセッションが落ちても、リセットや起動のコマンドを待たずに同じ会話の続きから話し合いを続けられる。
+      アカウントを指定して起動した MindStella のセッションは、再起動しても指定したアカウントのまま続き、指定したアカウントが利用上限に達するかしきい値以上になったときだけ、設定に従って指定を解除して別のアカウントへ切り替わる。
+      再起動できないときは理由が分かり、送信したコメントが消えない。
+      週の利用枠を使い切るために、画面で使用中のアカウントを確認し、切り替え先のアカウントを入力してそのアカウントで再起動でき、切り替えたアカウントが以後の再起動とワークスペースを開き直したときの指定になる
   - name: 外部のアプリ
     interest: MindStella のセッションの ID が再起動で変わらず、再起動の途中・失敗の理由を API で確かめられる。再起動の依頼に切り替え先のアカウントと前の会話を引き継ぐかを添えられる
-trigger: StopFailure のフックが利用上限を送信する・常駐サーバーが一定の間隔で確かめた使用中のアカウントの利用枠がしきい値以上になる・MindStella のセッションが無いワークスペースへコメントが届く・外部のアプリが再起動を依頼する（`POST /workspaces/{id}/sessions/{session}/restart`）・利用者が画面で切り替え先のアカウントを入力して再起動を依頼する
+trigger: |-
+  次のどれか。
+  - StopFailure のフックが利用上限を送信する
+  - 常駐サーバーが一定の間隔で確かめた使用中のアカウントの利用枠が、しきい値以上になる
+  - MindStella のセッションが無いワークスペースへコメントが届く
+  - 外部のアプリが再起動を依頼する（`POST /workspaces/{id}/sessions/{session}/restart`）
+  - 利用者が画面で切り替え先のアカウントを入力して再起動を依頼する
 preconditions:
   - MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で一度起動している
   - ワークスペースがクローズ待ちでもクローズ済みでもない
-success_guarantee: MindStella のセッションが同じ MindStella のセッションの ID のまま起動中に戻り、状態に新しい Claude Code の `session_id` が記録されている。前の会話を引き継いで再起動する。アカウントを切り替えた再起動は、切り替えたアカウントで起動し、前の会話を引き継ぐと指定したときだけ引き継ぐ。切り替えたアカウントが、以後の再起動とワークスペースを開き直したときの指定になっている。再起動の前に届いていたコメントは、再起動した MindStella のセッションに取り込み待ちとして届く。
-minimal_guarantee: 再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した段階と理由が状態に記録されて『MindStella のセッションの一覧』で分かる。再起動の途中に失敗したときは、起動したプロセスを止めて tmux のペインを閉じる。再起動の途中の作成・停止・クローズの依頼は断り、再起動の処理・状態・アカウントの指定を変えない。しきい値の契機は、止める前に切り替え先のアカウントが無いと分かったときと利用枠を確かめられないときに止めず、今のアカウントで続ける。指定の解除をオフにした MindStella のセッションは、指定したアカウント以外では再起動しない。切り替え先のアカウントが無いときは、止めずに今の MindStella のセッションとアカウントの指定のまま続け、無いことを依頼元へ返却する。切り替え先のアカウントはあるが claude-balancer で借りられないときは、一度止めた後に切り替えの前のアカウントの指定で起動し直し、切り替えに失敗したことと理由を状態に記録する。
+success_guarantee: |-
+  MindStella のセッションが同じ MindStella のセッションの ID のまま起動中に戻り、状態に新しい Claude Code の `session_id` が記録されている。前の会話を引き継いで再起動する。
+  アカウントを切り替えた再起動は、切り替えたアカウントで起動し、前の会話を引き継ぐと指定したときだけ引き継ぐ。切り替えたアカウントが、以後の再起動とワークスペースを開き直したときの指定になっている。
+  再起動の前に届いていたコメントは、再起動した MindStella のセッションに取り込み待ちとして届く。
+minimal_guarantee: |-
+  再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した段階と理由が状態に記録されて『MindStella のセッションの一覧』で分かる。再起動の途中に失敗したときは、起動したプロセスを止めて tmux のペインを閉じる。
+  再起動の途中の作成・停止・クローズの依頼は断り、再起動の処理・状態・アカウントの指定を変えない。しきい値の契機は、止める前に切り替え先のアカウントが無いと分かったときと利用枠を確かめられないときに止めず、今のアカウントで続ける。
+  指定の解除をオフにした MindStella のセッションは、指定したアカウント以外では再起動しない。
+  切り替え先のアカウントが無いときは、止めずに今の MindStella のセッションとアカウントの指定のまま続け、無いことを依頼元へ返却する。
+  切り替え先のアカウントはあるが claude-balancer で借りられないときは、一度止めた後に切り替えの前のアカウントの指定で起動し直し、切り替えに失敗したことと理由を状態に記録する。
 frequency: 利用上限・しきい値・落ちた後のコメント・再起動の依頼のたびに 1 回
 priority: 高
 scenarios:
   - name: 正常シナリオ（利用上限）
     setup:
       - name: Mock
-        description: 'claude-balancer（`PATH` の先頭に置く。`exec` で受けた引数を記録して `--` の後のコマンドをアカウントの `CLAUDE_CONFIG_DIR` で実行する。子プロセスが終わった後、会話の記録の最も新しい assistant の記録の `error` が `rate_limit` なら、そのアカウントを利用上限に達したと記録して以降は貸さない）・Claude Code（`PATH` の先頭に置く。引数と `CLAUDE_CONFIG_DIR` を記録し、SessionStart のフックを叩いて待ち、アカウント A で起動したときは会話の記録に `error: rate_limit` の assistant の記録を書いてから StopFailure（`rate_limit`）のフックを叩き、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）'
+        description: 'claude-balancer: `PATH` の先頭に置き、`exec` で受けた引数を記録する'
+      - name: Mockの補足
+        description: 'claude-balancer: `--` の後のコマンドを、アカウントの `CLAUDE_CONFIG_DIR` で実行する'
+      - name: Mockの補足 2
+        description: 'claude-balancer: 子プロセスが利用上限で終わると、そのアカウントを以降は貸さない'
+      - name: Mockの補足 3
+        description: '利用上限の判定: 会話の記録の最も新しい assistant の記録の `error` が `rate_limit`'
+      - name: Mockの補足 4
+        description: 'Claude Code: `PATH` の先頭に置き、引数と `CLAUDE_CONFIG_DIR` を記録する'
+      - name: Mockの補足 5
+        description: 'Claude Code: SessionStart のフックを叩いて待つ'
+      - name: Mockの補足 6
+        description: 'アカウント A の Claude Code は、`error: rate_limit` の assistant の記録を会話の記録に書く'
+      - name: Mockの補足 7
+        description: アカウント A の Claude Code は、記録を書いてから StopFailure（`rate_limit`）のフックを叩く
+      - name: Mockの補足 8
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを叩いて終わる'
+      - name: Mockの補足 9
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ、Webhook の設定のファイルは Mock のエンドポイントを指す
       - name: tmux
@@ -59,7 +94,11 @@ scenarios:
   - name: 正常シナリオ（落ちた後にコメントが届く）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+      - name: Mockの補足
+        description: Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）
+      - name: Mockの補足 2
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -96,7 +135,8 @@ scenarios:
   - name: 正常シナリオ（再起動の依頼）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（応答の途中で、しばらくして Stop のフックを叩き、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code
+        notes: 応答の途中で、しばらくして Stop のフックを叩き、`/exit` が貼られたら SessionEnd のフックを叩いて終わる
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -134,13 +174,14 @@ scenarios:
   - name: 正常シナリオ（記録した会話を参照できない）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code
+        notes: 引数を記録し、SessionStart のフックを叩いて待つ
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: MindStella のセッションが落ちていて、状態に Claude Code の `session_id` が残っているが、その会話の記録のファイルが設定のフォルダの会話の置き場に無い
+        description: MindStella のセッションが落ちていて、状態に `session_id` が残っている。その会話の記録のファイルが、設定のフォルダの会話の置き場に無い
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -218,7 +259,25 @@ scenarios:
   - name: 正常シナリオ（しきい値以上）
     setup:
       - name: Mock
-        description: claude-balancer の CLI（`PATH` の先頭に置く。`exec` で受けた引数を記録し、`--` の後のコマンドを、1 回目はアカウント A、2 回目はアカウント B の `CLAUDE_CONFIG_DIR` で実行する）・claude-balancer の常駐（`GET /accounts` を返す HTTP のエンドポイント。アカウント A を貸せない理由が 5 時間枠のしきい値以上、アカウント B を貸せる状態で返す）・Claude Code（`PATH` の先頭に置く。引数と `CLAUDE_CONFIG_DIR` を記録し、SessionStart のフックを叩いて待ち、応答の途中にしてからしばらくして Stop のフックを叩き、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: 'claude-balancer の CLI: `PATH` の先頭に置き、`exec` で受けた引数を記録する'
+      - name: Mockの補足
+        description: 'claude-balancer の CLI: `--` の後のコマンドを、アカウントの `CLAUDE_CONFIG_DIR` で実行する'
+      - name: Mockの補足 2
+        description: 借りるアカウントは、1 回目は A、2 回目は B
+      - name: Mockの補足 3
+        description: 'claude-balancer の常駐: `GET /accounts` を返す HTTP のエンドポイント'
+      - name: Mockの補足 4
+        description: アカウント A を貸せない理由は 5 時間枠のしきい値以上。アカウント B は貸せる状態
+      - name: Mockの補足 5
+        description: 'Claude Code: `PATH` の先頭に置き、引数と `CLAUDE_CONFIG_DIR` を記録する'
+      - name: Mockの補足 6
+        description: 'Claude Code: SessionStart のフックを叩いて待つ'
+      - name: Mockの補足 7
+        description: 'Claude Code: 応答の途中にしてから、しばらくして Stop のフックを叩く'
+      - name: Mockの補足 8
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを叩いて終わる'
+      - name: Mockの補足 9
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ。claude-balancer の常駐の宛先は Mock のエンドポイントを指す
       - name: tmux
@@ -256,7 +315,15 @@ scenarios:
   - name: 正常シナリオ（しきい値以上で切り替え先のアカウントが無い）
     setup:
       - name: Mock
-        description: claude-balancer の CLI（正常シナリオ（しきい値以上）と同じ）・claude-balancer の常駐（`GET /accounts` を返す HTTP のエンドポイント。アカウント A を貸せない理由が 5 時間枠のしきい値以上、アカウント B を貸せない理由が週次枠のしきい値以上で返す）・Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: claude-balancer の CLI（正常シナリオ（しきい値以上）と同じ）
+      - name: Mockの補足
+        description: 'claude-balancer の常駐: `GET /accounts` を返す HTTP のエンドポイント'
+      - name: Mockの補足 2
+        description: 貸せない理由は、アカウント A が 5 時間枠のしきい値以上、アカウント B が週次枠のしきい値以上
+      - name: Mockの補足 3
+        description: Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）
+      - name: Mockの補足 4
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（しきい値以上）と同じ
       - name: tmux
@@ -284,7 +351,8 @@ scenarios:
   - name: 正常シナリオ（利用枠を確かめられない）
     setup:
       - name: Mock
-        description: claude-balancer の CLI（正常シナリオ（しきい値以上）と同じ）・Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）。claude-balancer の常駐は立てない
+        description: claude-balancer の CLI（正常シナリオ（しきい値以上）と同じ）・Claude Code
+        notes: 引数を記録し、SessionStart のフックを叩いて待つ。claude-balancer の常駐は立てない
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ。claude-balancer の常駐の宛先は、待ち受けの無いポートを指す
       - name: tmux
@@ -311,7 +379,23 @@ scenarios:
   - name: 異常シナリオ（しきい値以上で止めた後に借りられない）
     setup:
       - name: Mock
-        description: claude-balancer の CLI（`PATH` の先頭に置く。1 回目の `exec` は `--` の後のコマンドをアカウント A の `CLAUDE_CONFIG_DIR` で実行し、2 回目は借りられないとして子プロセスを起動せず終了コード 125 で終わり、標準エラーに理由を書く）・claude-balancer の常駐（`GET /accounts` を返す HTTP のエンドポイント。アカウント A を貸せない理由が 5 時間枠のしきい値以上、アカウント B を貸せる状態で返す）・Claude Code（`PATH` の先頭に置く。SessionStart のフックを叩いて待ち、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: 'claude-balancer の CLI: `PATH` の先頭に置く'
+      - name: Mockの補足
+        description: '1 回目の `exec`: `--` の後のコマンドを、アカウント A の `CLAUDE_CONFIG_DIR` で実行する'
+      - name: Mockの補足 2
+        description: '2 回目の `exec`: 借りられないとして、子プロセスを起動せずに終了コード 125 で終わる'
+      - name: Mockの補足 3
+        description: '2 回目の `exec`: 標準エラーに理由を書く'
+      - name: Mockの補足 4
+        description: 'claude-balancer の常駐: `GET /accounts` を返す HTTP のエンドポイント'
+      - name: Mockの補足 5
+        description: アカウント A を貸せない理由は 5 時間枠のしきい値以上。アカウント B は貸せる状態
+      - name: Mockの補足 6
+        description: 'Claude Code: `PATH` の先頭に置き、SessionStart のフックを叩いて待つ'
+      - name: Mockの補足 7
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを叩いて終わる'
+      - name: Mockの補足 8
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（しきい値以上）と同じ
       - name: tmux
@@ -344,7 +428,8 @@ scenarios:
   - name: 正常シナリオ（指定したアカウントで再起動する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（応答の途中ではなく、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code
+        notes: 応答の途中ではなく、`/exit` が貼られたら SessionEnd のフックを叩いて終わる
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -404,7 +489,11 @@ scenarios:
   - name: 正常シナリオ（指定の解除がオフでしきい値以上）
     setup:
       - name: Mock
-        description: claude-balancer の CLI・claude-balancer の常駐（正常シナリオ（しきい値以上）と同じ）・Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: claude-balancer の CLI と常駐（正常シナリオ（しきい値以上）と同じ）
+      - name: Mockの補足
+        description: Claude Code（引数を記録し、SessionStart のフックを叩いて待つ）
+      - name: Mockの補足 2
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（しきい値以上）と同じ。mindstella のホームの設定で指定の解除をオフにする
       - name: tmux
@@ -463,7 +552,8 @@ scenarios:
   - name: 正常シナリオ（指定したアカウントがしきい値以上で指定を解除する）
     setup:
       - name: Mock
-        description: claude-balancer の CLI・claude-balancer の常駐・Claude Code・Discord の Webhook（正常シナリオ（しきい値以上）と同じ）
+        description: claude-balancer の CLI・claude-balancer の常駐・Claude Code・Discord の Webhook
+        notes: 正常シナリオ（しきい値以上）と同じ
       - name: 常駐サーバー
         description: 正常シナリオ（しきい値以上）と同じ。mindstella のホームの設定は置かない（指定の解除は既定のオン）
       - name: tmux
@@ -498,7 +588,15 @@ scenarios:
   - name: 正常シナリオ（指定したアカウントを借りられない間に再起動して指定を解除する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録する。`--account` でアカウント A を受けると、貸せないとして子プロセスを起動せず終了コード 125 で終わり、標準エラーに理由を書く。`--account` が無ければ `--` の後のコマンドをアカウント B の `CLAUDE_CONFIG_DIR` で実行する）・Claude Code（`/exit` が貼られたら SessionEnd のフックを叩いて終わる）
+        description: 'claude-balancer: `exec` で受けた引数を記録する'
+      - name: Mockの補足
+        description: '`--account` でアカウント A を受けた場合: 子プロセスを起動せずに終了コード 125 で終わる'
+      - name: Mockの補足 2
+        description: '`--account` でアカウント A を受けた場合: 貸せない理由を標準エラーに書く'
+      - name: Mockの補足 3
+        description: '`--account` が無い場合: `--` の後のコマンドを、アカウント B の `CLAUDE_CONFIG_DIR` で実行する'
+      - name: Mockの補足 4
+        description: Claude Code（`/exit` が貼られたら SessionEnd のフックを叩いて終わる）
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ。mindstella のホームの設定は置かない（指定の解除は既定のオン）
       - name: tmux
@@ -594,7 +692,8 @@ scenarios:
   - name: 異常シナリオ（再起動に失敗して画面から起動し直す）
     setup:
       - name: Mock
-        description: claude-balancer（1 回目の貸与は空いたアカウントが無い理由で断り、2 回目は貸し出す）と Claude Code。プレビューは実際のブラウザで開く
+        description: claude-balancer（1 回目の貸与は空いたアカウントが無い理由で断り、2 回目は貸し出す）と Claude Code
+        notes: プレビューは実際のブラウザで開く
       - name: 常駐サーバー
         description: 起動している。ワークスペースの MindStella のセッションは再起動に失敗し、状態に失敗した理由（`last_error`）を持つ
     flow: |-
@@ -655,13 +754,22 @@ scenarios:
   - name: 正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録し、`--account` があればそのアカウントの `CLAUDE_CONFIG_DIR` で `--` の後のコマンドを実行する）・Claude Code（引数と `CLAUDE_CONFIG_DIR` を記録し、SessionStart のフックを叩いて待ち、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）。プレビューは実際のブラウザで開く
+        description: 'claude-balancer: `exec` で受けた引数を記録し、`--` の後のコマンドを実行する'
+      - name: Mockの補足
+        description: 'claude-balancer: `--account` があれば、そのアカウントの `CLAUDE_CONFIG_DIR` で実行する'
+      - name: Mockの補足 2
+        description: 'Claude Code: 引数と `CLAUDE_CONFIG_DIR` を記録し、SessionStart のフックを叩いて待つ'
+      - name: Mockの補足 3
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを叩いて終わる'
+      - name: Mockの補足 4
+        description: プレビューは実際のブラウザで開く
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: MindStella のセッションがアカウントを指定せずにアカウント A で起動中で、取り込み待ちのスレッドを 1 件持つ。アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
+        description: MindStella のセッションがアカウントを指定せずにアカウント A で起動中で、取り込み待ちのスレッドを 1 件持つ
+        notes: アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
       - name: 切り替え先のアカウント
         description: 利用者が入力するアカウント B の設定のフォルダ
         notes: '`~` から始まるパス（aituber の設定の `claude.config_dir` と同じ書き方）'
@@ -708,7 +816,8 @@ scenarios:
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: MindStella のセッションがアカウント A を指定して起動中。アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
+        description: MindStella のセッションがアカウント A を指定して起動中
+        notes: アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -736,7 +845,8 @@ scenarios:
   - name: 異常シナリオ（切り替え先のアカウントが無い）
     setup:
       - name: Mock
-        description: claude-balancer・Claude Code（正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）と同じ）。プレビューは実際のブラウザで開く
+        description: claude-balancer・Claude Code（正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）と同じ）
+        notes: プレビューは実際のブラウザで開く
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -775,7 +885,13 @@ scenarios:
   - name: 正常シナリオ（システムプロンプトを書き換えた後に新規の会話で再起動する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（引数と `--append-system-prompt-file` のファイルの中身を記録し、SessionStart のフックを叩いて待ち、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+      - name: Mockの補足
+        description: 'Claude Code: 引数と `--append-system-prompt-file` のファイルの中身を記録する'
+      - name: Mockの補足 2
+        description: 'Claude Code: SessionStart のフックを叩いて待つ'
+      - name: Mockの補足 3
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを叩いて終わる'
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -809,7 +925,11 @@ scenarios:
   - name: 正常シナリオ（新規の会話を指定して再起動する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（応答の途中で MindStella の MCP の再起動のツールを呼び、しばらくして Stop のフックを叩き、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+      - name: Mockの補足
+        description: 'Claude Code: 応答の途中で MindStella の MCP の再起動のツールを呼び、しばらくして Stop のフックを叩く'
+      - name: Mockの補足 2
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを叩いて終わる'
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -846,7 +966,8 @@ scenarios:
   - name: 正常シナリオ（画面でアカウントを変えずに新規の会話で再起動する）
     setup:
       - name: Mock
-        description: claude-balancer・Claude Code（正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）と同じ）。プレビューは実際のブラウザで開く
+        description: claude-balancer・Claude Code（正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）と同じ）
+        notes: プレビューは実際のブラウザで開く
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -1017,7 +1138,8 @@ scenarios:
   - name: 正常シナリオ（応答が始まる前にしきい値以上になる）
     setup:
       - name: Mock
-        description: 正常シナリオ（しきい値以上）と同じ。ただし、Claude Code は、入力を受けてから UserPromptSubmit のフックを呼ぶまでに、利用枠を見回る間隔より長い時間をかける
+        description: 正常シナリオ（しきい値以上）と同じ
+        notes: ただし、Claude Code は、入力を受けてから UserPromptSubmit のフックを呼ぶまでに、利用枠を見回る間隔より長い時間をかける
       - name: 常駐サーバー
         description: 正常シナリオ（しきい値以上）と同じ
       - name: tmux
@@ -1054,7 +1176,15 @@ scenarios:
   - name: 正常シナリオ（子の Claude が利用上限に達する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（起動元と、起動元の子の Claude の 2 つのプロセス。どちらも同じ環境変数を持ち、子の Claude は StopFailure（`rate_limit`）のフックを、起動元はその後に Stop のフックを呼ぶ）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+      - name: Mockの補足
+        description: 'Claude Code: 起動元と、起動元の子の Claude の 2 つのプロセス。どちらも同じ環境変数を持つ'
+      - name: Mockの補足 2
+        description: 'Claude Code: 子の Claude は、StopFailure（`rate_limit`）のフックを呼ぶ'
+      - name: Mockの補足 3
+        description: 'Claude Code: 起動元は、子の Claude の後に Stop のフックを呼ぶ'
+      - name: Mockの補足 4
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -1093,7 +1223,13 @@ scenarios:
   - name: 異常シナリオ（再起動の途中に作成・停止・クローズを依頼する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（2 回目の起動では、SessionStart のフックを遅らせる。`/exit` が貼られたら SessionEnd のフックを呼んで終わる）・Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+      - name: Mockの補足
+        description: 'Claude Code: 2 回目の起動では、SessionStart のフックを遅らせる'
+      - name: Mockの補足 2
+        description: 'Claude Code: `/exit` が貼られたら SessionEnd のフックを呼んで終わる'
+      - name: Mockの補足 3
+        description: Discord の Webhook（受けた本文を記録する HTTP のエンドポイント）
       - name: 常駐サーバー
         description: 正常シナリオ（利用上限）と同じ
       - name: tmux
@@ -1134,13 +1270,15 @@ scenarios:
   - name: 正常シナリオ（再起動の途中に常駐サーバーが終了した後に、再起動を依頼する）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（引数を記録し、SessionStart のフックを呼んで待つ）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code
+        notes: 引数を記録し、SessionStart のフックを呼んで待つ
       - name: 常駐サーバー
         description: 再起動の処理の途中で終了し、同じ状態のフォルダ（テストごとの一時フォルダ）で再度起動している
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: 常駐サーバーが終了した時点の状態は再起動の途中で前の Claude Code の `session_id` を持つが、tmux のペインと Claude Code のプロセスが無い
+        description: 常駐サーバーが終了した時点の状態は再起動の途中で前の Claude Code の `session_id` を持つが、tmux のペイン
+        notes: Claude Code のプロセスが無い
     flow: |-
       <!-- map -->
 
@@ -1172,13 +1310,15 @@ scenarios:
   - name: 正常シナリオ（再起動の途中に常駐サーバーが終了した後に、コメントが届く）
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code（引数を記録し、SessionStart のフックを呼んで待つ）
+        description: claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）・Claude Code
+        notes: 引数を記録し、SessionStart のフックを呼んで待つ
       - name: 常駐サーバー
         description: 再起動の処理の途中で終了し、同じ状態のフォルダ（テストごとの一時フォルダ）で再度起動している
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: 常駐サーバーが終了した時点の状態は再起動の途中で前の Claude Code の `session_id` を持ち、クローズ待ちでない。tmux のペインと Claude Code のプロセスが無い
+        description: 常駐サーバーが終了した時点の状態は再起動の途中で前の Claude Code の `session_id` を持ち、クローズ待ちでない
+        notes: tmux のペインと Claude Code のプロセスが無い
     flow: |-
       <!-- map -->
 
@@ -1209,14 +1349,19 @@ scenarios:
   - name: 正常シナリオ（バックグラウンド待ちの間にしきい値以上になる）
     setup:
       - name: Mock
-        description: 正常シナリオ（しきい値以上）と同じ。ただし、Claude Code は、動作中のサブエージェント 1 件を持つ Stop のフックを呼び、テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼んだ後に、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
+        description: 正常シナリオ（しきい値以上）と同じ。ただし、Claude Code は、動作中のサブエージェント 1 件を持つ Stop のフックを呼ぶ
+        notes: テストが指示すると、完了の通知の応答として UserPromptSubmit のフックを呼んだ後に、バックグラウンドタスクも予約も無い Stop のフックを呼ぶ
       - name: 常駐サーバー
         description: 正常シナリオ（しきい値以上）と同じ
       - name: tmux
         description: 正常シナリオ（利用上限）と同じ
       - name: ワークスペース
-        description: MindStella のセッションがアカウント A で起動中で、しきい値以上になった時点でバックグラウンド待ちである / 応答の途中で、その応答がバックグラウンド待ちで終わる
-        notes: '`parametrize` で 2 つを分ける'
+        description: MindStella のセッションがアカウント A で起動中。しきい値以上になった時点の状態を分ける
+      - name: ワークスペースの補足
+        description: 'しきい値以上になった時点の場合: バックグラウンド待ちである'
+      - name: ワークスペースの補足 2
+        description: 'しきい値以上になった時点の場合: 応答の途中で、その応答がバックグラウンド待ちで終わる'
+        notes: 2 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -1244,11 +1389,21 @@ scenarios:
       - Webhook の Mock が、止まった理由「利用枠の残りが少ないため切り替え」の通知を 1 件のみ受けている
     test: test_normal_when_usage_over_threshold_during_background_wait
 refs:
-  - SC-531-1#
-  - SC-531-2#
-  - SC-570-1#
-  - SC-489-26#
-  - SC-604-1#
+  - to: SC-531-1
+    type: references
+    when: 『外部のアプリから起動する』のシナリオの流れを確認する場合
+  - to: SC-531-2
+    type: references
+    when: 『MindStella のセッションを止めてワークスペースをクローズにする』のシナリオの流れを確認する場合
+  - to: SC-570-1
+    type: references
+    when: 『止まったことを通知する』のシナリオの流れを確認する場合
+  - to: SC-489-26
+    type: references
+    when: 『起動と再開』のシナリオの流れを確認する場合
+  - to: SC-604-1
+    type: references
+    when: 『ワークスペースの設定を書き換えて再起動する』のシナリオの流れを確認する場合
 notes:
   契機ごとの会話とアカウント: |-
     | 契機 | 会話 | アカウント |
@@ -1262,15 +1417,27 @@ notes:
 
     どの契機でも、土台と追加のシステムプロンプトを重ね直したもののハッシュが状態に記録したハッシュと違うか、状態にハッシュが無ければ、前の会話を引き継がない（`--resume` を付けない）。
 
-    アカウントを指定して起動した MindStella のセッションは、どの契機でも指定したアカウントを `--account` で借りる。ただし、利用上限・しきい値の契機では、mindstella のホームの設定の指定の解除がオン（既定）なら指定を解除して上の表のとおりに借り、以降はアカウントを指定しない MindStella のセッションとして扱う。指定の解除がオフなら、しきい値では再起動せず、利用上限では止めたまま再起動しない。
-    それ以外の契機で、指定したアカウントがしきい値以上か利用上限で `exec --account` が借りられず `125` で終わったときは、指定の解除がオンなら指定を解除してアカウントを指定せずに 1 回だけ再度借りること、オフなら落ちた状態と理由を記録する。
-  応答の途中: 入力を貼って確定してから、応答の終わり（Stop・StopFailure・Interrupt のフック）が届くまでの間。応答の始まり（UserPromptSubmit のフック）がまだ届いていない間も含める。応答の始まりが上限の時間までに届かない場合は、応答していないものとして扱う。応答の始まりが届いた後に、応答の終わりのフックが届かない場合に備えて、ペインの表示でも応答中かを確認し、応答中の表示も選択を待つ画面も無い状態が続いた場合は、応答が終わったものとして扱う。再起動・停止・見回りで、同じ判定を使用する
-  再起動しないとき: クローズ待ち（API で停止を受けた）とクローズの後は、コメントが届いても再起動しない（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』）。
-  利用上限の通知: 利用上限の到達の claude-balancer への通知は、子プロセスが利用上限で終わったときに `claude-balancer exec` が自分で行う。常駐サーバーは `exec` が終わるのを待ってから再起動し、`report-limit` を呼ばない。
-  子の Claude の利用上限: 子の Claude が利用上限に達しても、起動元の MindStella のセッションを再起動しない。起動元も利用上限に達した場合は、起動元の StopFailure のフックを契機に再起動する
-  処理の途中の依頼: 再起動の処理が終わるまで、強制を指定した停止を含めて、作成・停止・クローズを断る。再起動が終わった後か、失敗した後に受け付ける。停止の途中の再起動の依頼を断ることは、単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』で扱う
-  バックグラウンド待ちの間の再起動: |-
-    しきい値の契機では、バックグラウンド待ちの間は再起動しない。応答の途中に再起動を始め、その応答がバックグラウンド待ちで終わった場合は、再起動を取りやめて起動中に戻す。どちらも、次の利用枠の見回りで判定する。
-    待つ間に利用上限へ達した場合は、利用上限の契機で再起動する。
-    ほかの契機の再起動は、利用者か外部のアプリの依頼か、動作を続けられない状態のため、バックグラウンド待ちの間も今の動作のまま始める。
+    アカウントを指定して起動した MindStella のセッションは、どの契機でも指定したアカウントを `--account` で借りる。
+  契機ごとの会話とアカウント（2）: |-
+    ただし、利用上限・しきい値の契機では、mindstella のホームの設定の指定の解除がオン（既定）なら指定を解除して上の表のとおりに借り、以降はアカウントを指定しない MindStella のセッションとして扱う。
+    指定の解除がオフなら、しきい値では再起動せず、利用上限では止めたまま再起動しない。
+    それ以外の契機で、指定したアカウントがしきい値以上か利用上限で `exec --account` が借りられず `125` で終わったとき。
+    - 指定の解除がオン: 指定を解除して、アカウントを指定せずに 1 回だけ再度借りる
+    - オフ: 落ちた状態と理由を記録する
+  応答の途中: |-
+    入力を貼って確定してから、応答の終わり（Stop・StopFailure・Interrupt のフック）が届くまでの間。応答の始まり（UserPromptSubmit のフック）がまだ届いていない間も含める。
+    応答の始まりが上限の時間までに届かない場合は、応答していないものとして扱う。
+    応答の始まりが届いた後に、応答の終わりのフックが届かない場合に備えて、ペインの表示でも応答中かを確認し、応答中の表示も選択を待つ画面も無い状態が続いた場合は、応答が終わったものとして扱う。再起動・停止・見回りで、同じ判定を使用する
+  補足: |-
+    - 再起動しないとき: クローズ待ち（API で停止を受けた）とクローズの後は、コメントが届いても再起動しない（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』）。
+    - 子の Claude の利用上限: 子の Claude が利用上限に達しても、起動元の MindStella のセッションを再起動しない。起動元も利用上限に達した場合は、起動元の StopFailure のフックを契機に再起動する
+    - バックグラウンド待ちの間の再起動: しきい値の契機では、バックグラウンド待ちの間は再起動しない。応答の途中に再起動を始め、その応答がバックグラウンド待ちで終わった場合は、再起動を取りやめて起動中に戻す。
+      どちらも、次の利用枠の見回りで判定する。
+      待つ間に利用上限へ達した場合は、利用上限の契機で再起動する。
+      ほかの契機の再起動は、利用者か外部のアプリの依頼か、動作を続けられない状態のため、バックグラウンド待ちの間も今の動作のまま始める。
+  補足（2）: |-
+    - 利用上限の通知: 利用上限の到達の claude-balancer への通知は、子プロセスが利用上限で終わったときに `claude-balancer exec` が自分で行う。
+      常駐サーバーは `exec` が終わるのを待ってから再起動し、`report-limit` を呼ばない。
+    - 処理の途中の依頼: 再起動の処理が終わるまで、強制を指定した停止を含めて、作成・停止・クローズを断る。再起動が終わった後か、失敗した後に受け付ける。
+      停止の途中の再起動の依頼を断ることは、単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』で扱う
 visibility: internal

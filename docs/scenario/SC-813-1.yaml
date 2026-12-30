@@ -1,7 +1,6 @@
 id: SC-813-1
 title: 外部の資料を登録する
 lead: MindStella のセッションが、ほかの project-index の配信元の指定したブランチの文書を、ワークスペースの資料として登録・登録の解除をする単一ユースケース。同じ文書を複数のワークスペースから登録できる。
-issue: 813
 primary_actor: MindStella のセッション
 stakeholders:
   - name: 利用者
@@ -12,7 +11,9 @@ trigger: 利用者が MindStella のセッションに、ほかのリポジト�
 preconditions:
   - サーバーがワークスペースを配っている
   - 登録する文書の配信元が project-index の端末の設定にあり、配信している
-success_guarantee: 指定した配信元・ブランチ・パスの文書を指す資料がワークスペースに 1 件でき、資料の ID と、AI が直コミットできるかが登録の結果で返る。配信元の文書とブランチは変わらない。登録の解除では、その資料とそのお気に入りがワークスペースから無くなり、配信元の文書は変わらない。
+success_guarantee: |-
+  指定した配信元・ブランチ・パスの文書を指す資料がワークスペースに 1 件でき、資料の ID と、AI が直コミットできるかが登録の結果で返る。配信元の文書とブランチは変わらない。
+  登録の解除では、その資料とそのお気に入りがワークスペースから無くなり、配信元の文書は変わらない。
 minimal_guarantee: 配信元・ブランチ・文書のどれかが見つからないときと、文書が本文も変換の結果も持たないときは、資料を作らずに、見つからないもの・本文を持たない理由を返却する。ほかの資料と配信元の文書は変わらない。
 frequency: ほかのリポジトリの文書を話し合いで参照・修正したくなったとき
 priority: 高
@@ -20,9 +21,14 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
-        description: Git の配信元 ext。ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持ち、配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがある
+        description: Git の配信元 ext
+      - name: 外部の配信元の補足
+        description: ブランチ develop に、Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持つ
+      - name: 外部の配信元の補足 2
+        description: 配信元の設定の `direct_commit.branch` は develop で、develop のワークツリーがある
       - name: make_workspace
         description: 作成を済ませたワークスペース W1・W2
         notes: W1 は資料 A-1 だけを持ち、W2 は資料を持たない
@@ -49,7 +55,10 @@ scenarios:
       <!-- /map -->
     expected:
       - W1 の登録の呼び出しが、資料の ID A-2 と、直コミットできることを返却する
-      - W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` を指し、タイトルが配信元の文書の名前「台本 1」で、種類が文書で、状態が下書きで、ワークスペースに本文のファイルを持たない
+      - |-
+        W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` を指す。
+        タイトルが配信元の文書の名前「台本 1」、種類が文書、状態が下書き。
+        ワークスペースに本文のファイルを持たない
       - W2 の登録の呼び出しが W2 の資料の ID A-1 を返却し、W2 の A-1 が W1 の A-2 と同じ配信元・ブランチ・パスを指す
       - 配信元 ext のブランチ develop の先頭の commit と文書の本文が、呼ぶ前と同じ
     test: test_normal
@@ -58,7 +67,8 @@ scenarios:
       - name: Mock
         description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
       - name: 外部の配信元
-        description: 正常シナリオと同じ ext に、ブランチ feature（`direct_commit.branch`・`direct_commit.branches[]` のどれにも該当しない）を追加し、feature にも `content/scripts/s1.mark.md` を持つ
+        description: 正常シナリオと同じ ext に、ブランチ featureを追加し、feature にも `content/scripts/s1.mark.md` を持つ
+        notes: '`direct_commit.branch`・`direct_commit.branches[]` のどれにも該当しない'
       - name: make_workspace
         description: 資料を持たないワークスペース W1
     flow: |-
@@ -115,7 +125,9 @@ scenarios:
       - name: 外部の配信元
         description: 正常シナリオと同じ ext
       - name: make_workspace
-        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持つワークスペース W1
+        description: 資料 A-1・A-2 を持つワークスペース W1。A-2 はワークスペースの資料
+      - name: make_workspaceの補足
+        description: A-1 は、ext・develop・`content/scripts/s1.mark.md` を指す
         notes: W1 のお気に入りに A-1 を残しておく
     flow: |-
       <!-- map -->
@@ -175,7 +187,15 @@ scenarios:
       - name: Mock
         description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
       - name: 外部の配信元
-        description: '正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/prompts/p1.yaml`（名前「プロンプト 1」）を追加する。この文書の種類は配信元の設定の変換を持ち、project-index の文書の取得は本文（`body`）を持たず、変換の結果の Markdown を返却する。この種類は配信元の設定の `direct_commit.kinds[]` にあって `body: false` を持たず、端末の設定の `sources[].direct_commit` がテストのワークスペースのフォルダからこの種類を許可している'
+        description: 正常シナリオと同じ ext の develop に、YAML の文書を追加する
+      - name: 外部の配信元の補足
+        description: 追加する文書は `content/prompts/p1.yaml`（名前「プロンプト 1」）
+      - name: 外部の配信元の補足 2
+        description: この文書の種類は配信元の設定の変換を持ち、project-index の文書の取得は本文（`body`）を持たず、変換の結果の Markdown を返却する
+      - name: 外部の配信元の補足 3
+        description: 'この種類は、配信元の設定の `direct_commit.kinds[]` にあって `body: false` を持たない'
+      - name: 外部の配信元の補足 4
+        description: 端末の設定の `sources[].direct_commit` が、テストのワークスペースのフォルダからこの種類を許可している
         notes: Markdown・HTML でない拡張子の文書
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
@@ -199,7 +219,10 @@ scenarios:
       <!-- /map -->
     expected:
       - 登録の呼び出しが、資料の ID A-2 と、直コミットできることを返却する
-      - W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/prompts/p1.yaml` を指し、タイトルが配信元の文書の名前「プロンプト 1」で、種類が文書で、状態が下書きで、ワークスペースに本文のファイルを持たない
+      - |-
+        W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/prompts/p1.yaml` を指す。
+        タイトルが配信元の文書の名前「プロンプト 1」、種類が文書、状態が下書き。
+        ワークスペースに本文のファイルを持たない
       - 配信元 ext のブランチ develop の先頭の commit と `content/prompts/p1.yaml` が、呼ぶ前と同じ
     test: test_normal_when_converted_doc
   - name: 異常シナリオ（本文を持たない文書）
@@ -207,7 +230,8 @@ scenarios:
       - name: Mock
         description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
       - name: 外部の配信元
-        description: 正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/data/d1.yaml` を追加する。この文書の種類は配信元の設定の変換を持たず、project-index の文書の取得は本文も変換の結果も返却しない
+        description: 正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/data/d1.yaml` を追加する
+        notes: この文書の種類は配信元の設定の変換を持たず、project-index の文書の取得は本文も変換の結果も返却しない
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
     flow: |-
@@ -236,7 +260,13 @@ notes:
   登録の手段: 登録・登録の解除のツールの名前と引数・資料の行のキーは、データ設計・インターフェース定義設計で決める
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
 refs:
-  - SC-489-40#
-  - SC-489-46#
-  - SC-489-43#
+  - to: SC-489-40
+    type: references
+    when: 『資料を読む』のシナリオの流れを確認する場合
+  - to: SC-489-46
+    type: references
+    when: 『項目の詳細を読む』のシナリオの流れを確認する場合
+  - to: SC-489-43
+    type: references
+    when: 『コメントの取り込み』のシナリオの流れを確認する場合
 visibility: internal

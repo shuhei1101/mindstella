@@ -5,21 +5,37 @@ entry:
   value: 常駐サーバーが待ち受けを始めてから、非機能要件『動いていないセッションを見回る間隔』ごと
 lead: 取り込んでいない送信があるのに動いていない MindStella のセッションを一定の間隔で見つけ、届いた件数の通知を入力し直して動かす。動かせない場合は、理由を利用者の Discord の Webhook へ通知する。
 idempotent: false
-side_effects: 対象のペインへ入力する。状態のフォルダの `input-watch.json` を書き換え、取り込んでいない送信が無くなれば削除する。応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合と、止まった理由が利用者の対応を要する場合は、Discord の Webhook へ 1 件の `POST`。止まった理由を特定できない場合は、標準エラーに 1 行記録する。ワークスペースの記録と `response.json` は書き換えない。許可の確認画面が開いている場合の副作用は、『許可の確認画面への対応』に従う
-exclusivity: 『落ちたことの見回り』とは別の、常駐サーバーの中の 1 本の `daemon` のスレッドで、ワークスペースを順に見回る。画面の確認から到達の確認までは、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で行い、鍵を取った後に、取り込んでいない送信・`session.json`・`input-watch.json` を参照し直し、待つ間に応答が始まったか、別の入力が行われていれば、入力せずに次の見回りで判定し直す。`input-watch.json` は `session.json` ごとの書き込みの鍵を取って書き換え、tmux と会話の記録を待つ間はこの鍵を持たない。Webhook への送信は別の `daemon` のスレッドで行う
+side_effects: |-
+  対象のペインへ入力する。状態のフォルダの `input-watch.json` を書き換え、取り込んでいない送信が無くなれば削除する。
+  応答の終わりのフックが届かなかった `session.json` の `responding` を偽にする。動かせない場合と、止まった理由が利用者の対応を要する場合は、Discord の Webhook へ 1 件の `POST`。
+  止まった理由を特定できない場合は、標準エラーに 1 行記録する。ワークスペースの記録と `response.json` は書き換えない。許可の確認画面が開いている場合の副作用は、『許可の確認画面への対応』に従う
+exclusivity: |-
+  『落ちたことの見回り』とは別の、常駐サーバーの中の 1 本の `daemon` のスレッドで、ワークスペースを順に見回る。
+  画面の確認から到達の確認までは、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で行い、鍵を取った後に、取り込んでいない送信・`session.json`・`input-watch.json` を参照し直す。
+  待つ間に応答が始まったか、別の入力が行われていれば、入力せずに次の見回りで判定し直す。
+  `input-watch.json` は `session.json` ごとの書き込みの鍵を取って書き換え、tmux と会話の記録を待つ間はこの鍵を持たない。Webhook への送信は別の `daemon` のスレッドで行う
 exceptions:
   - name: なし（正常終了）
-    condition: 1 つのワークスペースの見回りに失敗しても
-    notes: 標準エラーに 1 行記録して次のワークスペースへ進む。見回りのスレッドは止めない
+    condition: |-
+      1 つのワークスペースの見回りに失敗しても。
+      標準エラーに 1 行記録して次のワークスペースへ進む。見回りのスレッドは止めない
 constraints:
   - item: 見回る間隔
     constraint: 非機能要件『動いていないセッションを見回る間隔』の秒数。環境変数 `MINDSTELLA_INPUT_WATCH_INTERVAL` で上書きできる
     decided_by: NFR-489-1#requirements[動いていないセッションを見回る間隔]
   - item: 見回る対象
     constraint: |-
-      状態のフォルダのワークスペースの ID の一覧のうち、`session.json` の `status` が `running`・`close_pending` が偽で、記録の移し替えを終えているもの。画面を参照し、許可の確認画面が開いているか、`permission-dialog.json` があれば、先に『許可の確認画面への対応』を実行する。許可の確認画面が開いている間は、取り込んでいない送信の有無によらず、入力も `dialog` の通知もせずに次へ進む。開いておらず、取り込んでいない送信が無ければ、`input-watch.json` を削除して次へ進む。ペインかプロセスが無いものは、『落ちたことの見回り』に任せる。
+      状態のフォルダのワークスペースの ID の一覧のうち、`session.json` の `status` が `running`・`close_pending` が偽で、記録の移し替えを終えているもの。
+      画面を参照し、許可の確認画面が開いているか、`permission-dialog.json` があれば、先に『許可の確認画面への対応』を実行する。
+      許可の確認画面が開いている間は、取り込んでいない送信の有無によらず、入力も `dialog` の通知もせずに次へ進む。開いておらず、取り込んでいない送信が無ければ、`input-watch.json` を削除して次へ進む。
+      ペインかプロセスが無いものは、『落ちたことの見回り』に任せる。
 
-      対象でないもの・ペインかプロセスが無いもの・記録の `session` が `session.json` と違うものにも、`permission-dialog.json` があれば、『許可の確認画面への対応』の制約「画面が閉じた場合」の処理を実行する。記録の移し替えを終えていないものは、画面が開いている場合があるため、移し替えの後の見回りで扱う
+      `permission-dialog.json` があれば、次のものにも『許可の確認画面への対応』の制約「画面が閉じた場合」の処理を実行する。
+      - 対象でないもの
+      - ペインかプロセスが無いもの
+      - 記録の `session` が `session.json` と違うもの
+
+      記録の移し替えを終えていないものは、画面が開いている場合があるため、移し替えの後の見回りで扱う
   - item: 取り込んでいない送信
     constraint: 取り込み待ちの利用者の書き込みと、利用者が案を選んだ未決定の検討事項（『利用者が案を選んだ検討事項の一覧』と同じ）。`last_input.sends` に無いものが 1 件でもあれば、新規の送信が届いたとする
   - item: 判定の順
@@ -45,26 +61,59 @@ constraints:
 
       <!-- /table -->
 
-      新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。11・12 で到達を確認できなかった場合は `input_failed` として扱う
-    notes: 画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ。新規の送信が届いた場合は `delivered` が偽になるため、バックグラウンド待ちの間でも通知を入力する。3 を 4 より先に判定するのは、応答が失敗すると、待っている作業が残っていても利用者の対応が要り、開いている画面よりエラーの種類の方が、対応の内容を特定できるため。4 を 6 より先に判定するのは、バックグラウンド待ちの間に開いた画面が、回答するまで作業を止める場合があるため。許可の確認画面を全ての判定より先に扱うのは、割り込みか応答の失敗の後でも、バックグラウンドのサブエージェントの確認画面が残っていれば作業が止まるため（LIB-489-4 の動作確認）
+      新規の送信が届いていれば、2 の前に制約「新規の送信が届いたときの初期化」を適用する。11・12 で到達を確認できなかった場合は `input_failed` として扱う。
+      画面の判定と入力は『コメントをまとめて送信する』の制約「入力の前の画面の確認」「前の通知が残っているかの判定」「入力のやり方」「到達の確認」と同じ。
+      新規の送信が届いた場合は `delivered` が偽になるため、バックグラウンド待ちの間でも通知を入力する。
+      3 を 4 より先に判定するのは、応答が失敗すると、待っている作業が残っていても利用者の対応が要り、開いている画面よりエラーの種類の方が、対応の内容を特定できるため。
+      4 を 6 より先に判定するのは、バックグラウンド待ちの間に開いた画面が、回答するまで作業を止める場合があるため。
+      許可の確認画面を全ての判定より先に扱うのは、割り込みか応答の失敗の後でも、バックグラウンドのサブエージェントの確認画面が残っていれば作業が止まるため（LIB-489-4 の動作確認）
   - item: 新規の送信が届いたときの初期化
-    constraint: 『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。`last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にし、`notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。`last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない
-    notes: '`sends` のみを書き換えると、割り込みで止めた後か、止まった理由を通知した後の送信を、見回りが新規の送信と判定できず、入力も通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる'
+    constraint: |-
+      『コメントをまとめて送信する』が送信を受けた場合（入力したかによらない）と、見回りが新規の送信を見つけた場合に、同じ初期化をする。
+      `last_input.sends` を今の取り込んでいない送信に、`last_input.delivered` を偽に、`last_input.prompt_id` と `last_interrupt` を `null` にする。
+      `notifications` から `reply_missing`・`response_failed`・`unidentified` を取り除く。
+      `last_input.newlines` は変えない。`input-watch.json` が無ければ、`newlines` を 0 として作る。1 回の書き込みで行い、一部のみを書き換えない。
+      `sends` のみを書き換えると、割り込みで止めた後か、止まった理由を通知した後の送信を、見回りが新規の送信と判定できず、入力も通知もしない。初期化の後は `delivered` が偽のため、割り込みで戻った通知も、前の通知と判定できる
   - item: 動いていない時間
-    constraint: 常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）と、`prompt_submit`・`stop`・`stop_failure`・`interrupt` を受信した時点で測定し直す。`Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる
+    constraint: |-
+      常駐サーバーが、応答の途中でなく取り込んでいない送信がある状態を最初に見つけてからの時間。
+      応答の途中になった時点と、`Enter` を送信できた時点（到達を確認できなかった場合を含む）と、`prompt_submit`・`stop`・`stop_failure`・`interrupt` を受信した時点で測定し直す。
+      `Enter` を送信できなかった場合は測定し直さず、次の見回りでやり直す。メモリに `time.monotonic()` の時刻で持ち、常駐サーバーが再起動したら測定し直す。
+      環境変数 `MINDSTELLA_INPUT_STALL_TIMEOUT` で上書きできる。
+      見回りの間隔より短い応答は、見回りが応答の途中として観測できないため、出来事の受信でも測定し直す
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
-    notes: 見回りの間隔より短い応答は、見回りが応答の途中として観測できないため、出来事の受信でも測定し直す
   - item: 入力する文字列
-    constraint: 『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数。通知を貼る前に、`last_input` の `claude_session_id`・`sends`・`newlines` を今回の入力の値、`delivered` を偽、`prompt_id` を `null` に書き換える。Enter のみを送信する場合は `newlines` を変えない
+    constraint: |-
+      『コメントをまとめて送信する』の制約「入力する文字列」と同じ。件数は、入力する時点の取り込んでいない送信の件数。
+      通知を貼る前に、`last_input` の `claude_session_id`・`sends`・`newlines` を今回の入力の値、`delivered` を偽、`prompt_id` を `null` に書き換える。
+      Enter のみを送信する場合は `newlines` を変えない
   - item: 止まった理由の特定
-    constraint: '`response.json` の `last_end`・`background_tasks`・`session_crons` のみで特定し、入力した回数と経過時間では特定しない。`response.json` が無いか、`session` が `session.json` と違う場合は、`last_end` を `null`、待っている作業を空として扱う。`delivered` が偽の通知は、理由を特定せずに、上限なしで入力をやり直す'
-    notes: 記録は『MindStella のセッションの出来事の受け取り』の制約「応答の終わりと待っている作業の記録」が書き込む。届いた通知は会話に残っているため、再入力しない。応答の開始と終了のフックが両方とも届かない場合は、前の応答の記録で判定する。前の応答が割り込みか、作業を待つ終了であれば、次のフックか新規のコメントが届くまで通知しない
+    constraint: |-
+      `response.json` の `last_end`・`background_tasks`・`session_crons` のみで特定し、入力した回数と経過時間では特定しない。
+      `response.json` が無いか、`session` が `session.json` と違う場合は、`last_end` を `null`、待っている作業を空として扱う。
+      `delivered` が偽の通知は、理由を特定せずに、上限なしで入力をやり直す。
+      記録は『MindStella のセッションの出来事の受け取り』の制約「応答の終わりと待っている作業の記録」が書き込む。届いた通知は会話に残っているため、再入力しない。
+      応答の開始と終了のフックが両方とも届かない場合は、前の応答の記録で判定する。前の応答が割り込みか、作業を待つ終了であれば、次のフックか新規のコメントが届くまで通知しない
   - item: 割り込みで止めたかの判定
-    constraint: '`last_input.prompt_id` と `last_interrupt.prompt_id` が、どちらも `null` でなく、同じ値なら、通知の応答を利用者が割り込みで止めたとする。`last_input.prompt_id` は通知を処理した応答の ID で、見回りと次の送信が判定する前に、会話の記録のうち入力より後ろへ追記された行から求める。① 件数の行を含む `type: user` の行の `promptId`。② 件数の行を含む `queued_command` の `attachment` の行がある場合は（実行中の応答が、待ち行列の通知を途中で取り込んだ）、その前にある最後の `promptId`。どちらも無ければ `null` のまま（待ち行列に残っている）とする'
-    notes: 待ち行列に入った通知は、前の応答が割り込みで止まると、別の `promptId` の応答として始まる。前の応答の Interrupt は、前の応答の `prompt_id` を持つ（2.1.358 で確認した）。会話の記録の位置はメモリに持つため、`prompt_id` を求める前に常駐サーバーが再起動した場合は `null` のままになり、判定の順の 3 以降で判定する
+    constraint: |-
+      `last_input.prompt_id` と `last_interrupt.prompt_id` が、どちらも `null` でなく、同じ値なら、通知の応答を利用者が割り込みで止めたとする。
+      `last_input.prompt_id` は通知を処理した応答の ID で、見回りと次の送信が判定する前に、会話の記録のうち入力より後ろへ追記された行から求める。
+      ① 件数の行を含む `type: user` の行の `promptId`。
+      ② 件数の行を含む `queued_command` の `attachment` の行がある場合は（実行中の応答が、待ち行列の通知を途中で取り込んだ）、その前にある最後の `promptId`。
+      どちらも無ければ `null` のまま（待ち行列に残っている）とする。
+      待ち行列に入った通知は、前の応答が割り込みで止まると、別の `promptId` の応答として始まる。前の応答の Interrupt は、前の応答の `prompt_id` を持つ（2.1.358 で確認した）。
+      会話の記録の位置はメモリに持つため、`prompt_id` を求める前に常駐サーバーが再起動した場合は `null` のままになり、判定の順の 3 以降で判定する
   - item: 動かせないことの通知
-    constraint: '`dialog`・`draft`・`input_failed` は、その状態を見つけた見回りから、非機能要件『動いていないと判定するまでの時間』が過ぎても続いている場合に通知する。`dialog`・`draft` は、動いていない時間を待たずに、最初に見つけた見回りで時刻を記録する。`input_failed` は、貼り付けか `Enter` に失敗した場合と、到達を確認できなかった場合と、応答の途中でないのに画面を参照できない場合に、最初の失敗の時刻を記録し、到達を確認するまで続いているものとする。通知の判定は、入力を試みて再び失敗した後か、画面を参照できなかった後に行う。`reply_missing`・`response_failed`・`unidentified` は、動いていない時間が、判定するまでの時間を過ぎた見回りで扱い、過ぎるまでは何もしない。`unidentified` は Webhook へ送信せず、標準エラーに 1 行記録する。`notifications` に同じ理由があれば、通知も記録もしない。`notifications` へ記録してから送信する。`dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く'
-    notes: 時刻はメモリに `time.monotonic()` で持ち、常駐サーバーが再起動したら測定し直す。通知の送信に失敗しても再送信しない。作業の完了の直後に応答が終わると、待っている作業が空のまま、完了の通知の応答が後から始まる（LIB-489-4 の動作確認）ため、`reply_missing` も判定するまでの時間を待つ
+    constraint: |-
+      `dialog`・`draft`・`input_failed` は、その状態を見つけた見回りから、非機能要件『動いていないと判定するまでの時間』が過ぎても続いている場合に通知する。
+      `dialog`・`draft` は、動いていない時間を待たずに、最初に見つけた見回りで時刻を記録する。
+      `input_failed` は、貼り付けか `Enter` に失敗した場合と、到達を確認できなかった場合と、応答の途中でないのに画面を参照できない場合に、最初の失敗の時刻を記録し、到達を確認するまで続いているものとする。
+      通知の判定は、入力を試みて再び失敗した後か、画面を参照できなかった後に行う。
+      `reply_missing`・`response_failed`・`unidentified` は、動いていない時間が、判定するまでの時間を過ぎた見回りで扱い、過ぎるまでは何もしない。
+      `unidentified` は Webhook へ送信せず、標準エラーに 1 行記録する。`notifications` に同じ理由があれば、通知も記録もしない。`notifications` へ記録してから送信する。
+      `dialog`・`draft`・`input_failed` の記録は、その状態でないことを見回りで確認した時点で取り除く。
+      時刻はメモリに `time.monotonic()` で持ち、常駐サーバーが再起動したら測定し直す。通知の送信に失敗しても再送信しない。
+      作業の完了の直後に応答が終わると、待っている作業が空のまま、完了の通知の応答が後から始まる（LIB-489-4 の動作確認）ため、`reply_missing` も判定するまでの時間を待つ
   - item: 通知の本文
     constraint: '`{ワークスペースの名前}: 送信したコメントを処理できません（{理由の文言}）` と `{画面の URL}` の 2 行。理由の文言は次の表のとおり。
 
@@ -112,11 +161,24 @@ flows:
     summary: 確定されずに残った通知を、Enter のみで確定する
     setup:
       - name: Mock
-        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code（受けた貼り付けとキーを記録し、確定されると会話の記録に書き込み、UserPromptSubmit・Stop のフックを叩く）と、Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+        description: '偽の Claude Code: 入力欄を枠線で挟んだ画面を描き、受けた貼り付けとキーを記録する'
+      - name: Mockの補足
+        description: '偽の Claude Code: 確定されると会話の記録に書き込み、UserPromptSubmit・Stop のフックを叩く'
+      - name: Mockの補足 2
+        description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
       - name: 常駐サーバー
-        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT` は短い秒数、`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL` は短い秒数'
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_INPUT_STALL_TIMEOUT` と `MINDSTELLA_RESPONSE_START_TIMEOUT` は短い秒数'
+      - name: 常駐サーバーの補足 4
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。偽の Claude Code の入力欄に件数の 1 行が残っている'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        notes: 偽の Claude Code の入力欄に件数の 1 行が残っている
     flow: |-
       <!-- map -->
 
@@ -145,7 +207,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース / 取り込み待ちのスレッドが無く、利用者が案を選んだ未決定の検討事項 1 件を持つワークスペース。`parametrize` で 2 つを分ける'
+        description: '次の内容を持つワークスペース。`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        notes: 取り込み待ちのスレッドが無く、利用者が案を選んだ未決定の検討事項 1 件。`parametrize` で 2 つを分ける
     flow: |-
       <!-- map -->
 
@@ -172,7 +235,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ。応答の始まりを待つ上限を、判定するまでの時間より長くする
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`parametrize` で 2 つを分ける'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        notes: '`parametrize` で 2 つを分ける'
     flow: |-
       <!-- map -->
 
@@ -226,8 +290,16 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真'
-        notes: '`parametrize`: `last_input.prompt_id` と `last_interrupt.prompt_id` が同じで、`claude_session_id` が `session.json` と同じ / 同じ 2 つの ID で、`claude_session_id` が `session.json` と違う / `last_input.prompt_id` が `null` で、`last_end.type` が `interrupt`'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.delivered` が真'
+        notes: '`last_input` と `last_interrupt` の `prompt_id` の関係を、`parametrize` で 3 つに分ける'
+      - name: 状態の補足 2
+        description: '場合 1: `prompt_id` が同じで、`claude_session_id` が `session.json` と同じ'
+      - name: 状態の補足 3
+        description: '場合 2: `prompt_id` が同じで、`claude_session_id` が `session.json` と違う'
+      - name: 状態の補足 4
+        description: '場合 3: `last_input.prompt_id` が `null` で、`last_end.type` が `interrupt`'
     flow: |-
       <!-- map -->
 
@@ -255,7 +327,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` で、取り込んでいない送信が無く `input-watch.json` が残っている / 取り込み待ちのスレッドがあり `close_pending` が真。`parametrize` で 2 つを分ける'
+        description: '`status: running` で、取り込んでいない送信が無く `input-watch.json` が残っている'
+        notes: 取り込み待ちのスレッドがあり `close_pending` が真。`parametrize` で 2 つを分ける
     flow: |-
       <!-- map -->
 
@@ -314,7 +387,11 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
-        notes: '`parametrize`: `responding` が偽 / `responding` が真 / `responding` が偽で、`last_input.delivered` が真、`last_end.type` が `stop`、`background_tasks` が 1 件'
+        notes: '`parametrize` の場合: `responding` が偽 / `responding` が真 / `responding` が偽で応答が終わっている'
+      - name: 状態の補足
+        description: 応答が終わっている場合の `last_input.delivered` は真、`last_end.type` は `stop`
+      - name: 状態の補足 2
+        description: 応答が終わっている場合の `background_tasks` は 1 件
     flow: |-
       <!-- map -->
 
@@ -340,7 +417,8 @@ flows:
     summary: 届いた通知は再入力せずに 1 件のみ通知し、新規の送信で再開する
     setup:
       - name: Mock
-        description: 正常系と同じ。スレッドを取り込まずに、`background_tasks` と `session_crons` が空の Stop を叩く。終了を止められた場合は、`stop_hook_active` を真にしてもう一度叩く
+        description: 正常系と同じ。スレッドを取り込まずに、`background_tasks` と `session_crons` が空の Stop を叩く
+        notes: 終了を止められた場合は、`stop_hook_active` を真にしてもう一度叩く
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -433,7 +511,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`threads.yaml` が壊れたワークスペースと、`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        description: '次の内容を持つワークスペース'
+        notes: '`threads.yaml` が壊れたワークスペースと、`status: running` の `session.json` と、取り込み待ちのスレッド 1 件'
     flow: |-
       <!-- map -->
 
@@ -457,7 +536,15 @@ flows:
     summary: 通知の応答が始まる前に利用者が前の応答を止めた場合は、割り込みで止めたとみなさず、取り込まれなければ理由を通知する
     setup:
       - name: Mock
-        description: 正常系と同じ。別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩いた後、別の `promptId` の user の行を会話の記録に書き込んで応答中の表示を出し、スレッドを取り込まずに、`background_tasks` と `session_crons` が空で `stop_hook_active` が真の Stop を叩く
+        description: 正常系と同じ
+      - name: Mockの補足
+        description: 別の作業の応答の途中に通知を受けて待ち行列に入れ、前の応答の `prompt_id` で Interrupt を叩く
+      - name: Mockの補足 2
+        description: Interrupt の後、別の `promptId` の user の行を会話の記録に書き込み、応答中の表示を出す
+      - name: Mockの補足 3
+        description: Interrupt の後の応答では、スレッドを取り込まずに Stop を叩く
+      - name: Mockの補足 4
+        description: この Stop は、`background_tasks` と `session_crons` が空で、`stop_hook_active` が真
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -520,8 +607,12 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件・レビュー中のコメント 1 件を持つワークスペース。`last_input.delivered` が真'
-        notes: '`parametrize`: `last_input.prompt_id` と `last_interrupt.prompt_id` が同じ / `notifications` に `reply_missing` がある'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件・レビュー中のコメント 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.delivered` が真'
+        notes: '`parametrize` の場合: `last_input.prompt_id` と `last_interrupt.prompt_id` が同じ'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `notifications` に `reply_missing` がある'
     flow: |-
       <!-- map -->
 
@@ -553,7 +644,9 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.delivered` が真で、`last_end.type` が `stop`'
         notes: '`parametrize`: `background_tasks` が 1 件 / `session_crons` が 1 件'
     flow: |-
       <!-- map -->
@@ -582,7 +675,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`、待っている作業が空'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+        notes: '`last_input.delivered` が真で、`last_end.type` が `stop`、待っている作業が空'
     flow: |-
       <!-- map -->
 
@@ -610,8 +704,14 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop_failure`'
-        notes: '`parametrize`: `error` が `authentication_failed` / `server_error` で `background_tasks` が 1 件 / 表に無い値の `new_error`'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.delivered` が真で、`last_end.type` が `stop_failure`'
+        notes: '`parametrize` の場合: `error` が `authentication_failed`'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `error` が `server_error` で、`background_tasks` が 1 件'
+      - name: 状態の補足 3
+        description: '`parametrize` の場合: `error` が、表に無い値の `new_error`'
     flow: |-
       <!-- map -->
 
@@ -638,8 +738,12 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真'
-        notes: '`parametrize`: `response.json` が無い / `last_end` が `null` / `response.json` の `session` が `session.json` と違う'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.delivered` が真'
+        notes: '`parametrize` の場合: `response.json` が無い / `last_end` が `null`'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `response.json` の `session` が `session.json` と違う'
     flow: |-
       <!-- map -->
 
@@ -669,7 +773,11 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース。`last_input.delivered` が真で、`last_end.type` が `stop`、`background_tasks` が 1 件のまま、判定するまでの時間が過ぎている'
+        description: '`status: running` の `session.json` と、取り込み待ちのスレッド 1 件を持つワークスペース'
+      - name: 状態の補足
+        description: '`last_input.delivered` が真で、`last_end.type` が `stop`'
+      - name: 状態の補足 2
+        description: '`background_tasks` が 1 件のまま、判定するまでの時間が過ぎている'
     flow: |-
       <!-- map -->
 
@@ -721,15 +829,30 @@ flows:
       - 応答の途中の場合は、確認画面が閉じて応答が終わった後に、通知を 1 回のみ受けている
     test: test_normal_when_permission_dialog_open
 refs:
-  - IF-489-6#
-  - IF-531-4#
-  - IF-531-6#
-  - IF-570-1#
-  - IF-582-2#
-  - CFG-489-1#
-  - ER-531-1#
-  - IF-722-1#
-  - IF-1118-1#
+  - to: IF-489-6
+    type: references
+    when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
+  - to: IF-531-6
+    type: references
+    when: 『MindStella のセッションの出来事の受け取り』の入出力とフローを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: IF-582-2
+    type: references
+    when: 『落ちたことの見回り』の入出力とフローを確認する場合
+  - to: CFG-489-1
+    type: references
+    when: 『サーバー』の設定のキーを確認する場合
+  - to: DATA-1121-42
+    type: references
+    when: 『取り込んでいない送信の入力の状況』のキーを確認する場合
+  - to: IF-722-1
+    type: references
+    when: 『利用者が案を選んだ検討事項の一覧』の入出力とフローを確認する場合
+  - to: IF-1118-1
+    type: references
+    when: 『許可の確認画面への対応』の入出力とフローを確認する場合
 callers:
   - SC-1086-1#
 test_file: tests/integration/server/test_input_watch.py

@@ -30,8 +30,11 @@ catalogs:
     entries:
       - name: lint-imports
         kind: コマンド
-        purpose: 実行したフォルダの `pyproject.toml` の `[tool.importlinter]` の契約で、`root_packages` の import を検査する
-        description: 全ての契約を守れば終了コード 0、守らなければ 1 を返却し、違反の経路を `{モジュール} -> {モジュール} (l.{行})` で出す。`root_packages` のパッケージは `PYTHONPATH` から import できる必要がある
+        purpose: '`[tool.importlinter]` の契約で、`root_packages` の import を検査する'
+        description: |-
+          実行したフォルダの `pyproject.toml` の `[tool.importlinter]` の契約で、`root_packages` の import を検査する。
+          全ての契約を守れば終了コード 0、守らなければ 1 を返却し、違反の経路を `{モジュール} -> {モジュール} (l.{行})` で出す。
+          `root_packages` のパッケージは `PYTHONPATH` から import できる必要がある
         params:
           - name: --verbose
             type: フラグ
@@ -54,7 +57,10 @@ catalogs:
         description: 同じ層を `|` で区切ると互いに import できず、`:` で区切ると互いに import できる。`containers` を省くと、層の名前を `root_packages` のパッケージ名そのものとして扱う
 limitations:
   - item: パッケージを持たないモジュール
-    content: '`root_packages` に単体の `.py` のモジュールを指定すると、grimp が `NotATopLevelModule` を送出して解析しない（`__init__.py` を持たない名前空間パッケージのフォルダは解析できる）。単体の `.py` のモジュールは、モジュールごとの `{モジュール名}/__init__.py` をそのファイルへのシンボリックリンクで作り、そのフォルダを `PYTHONPATH` に入れて解析させる'
+    content: |-
+      `root_packages` に単体の `.py` のモジュールを指定すると、grimp が `NotATopLevelModule` を送出して解析しない。
+      `__init__.py` を持たない名前空間パッケージのフォルダは解析できる。
+      単体の `.py` のモジュールは、モジュールごとの `{モジュール名}/__init__.py` をそのファイルへのシンボリックリンクで作り、そのフォルダを `PYTHONPATH` に入れて解析させる
   - item: 間接の import
     content: forbidden 契約は既定で間接の経路も違反にする（`allow_indirect_imports` で変える）
 selection:
@@ -64,6 +70,14 @@ selection:
 verification:
   state: 済
   date: '2026-12-11'
-  detail: Python 3.14.3 の仮想環境に import-linter 2.17・grimp 3.21 を入れ、PoC（[#860](https://github.com/shuhei1101/mindstella/pull/860)）で一時フォルダのシンボリックリンクから `scripts` を解析した。解析したファイルが 56・依存が 261 で、契約を守るコードで終了コード 0、契約に反する import を 1 行追加すると終了コード 1 で元のファイルの行番号（`store -> server (l.6)`）を出し、`root_packages` に入れ忘れたモジュールを経由する経路は検知しないことを確認した。所要は 0.12 秒
+  detail: |-
+    Python 3.14.3 の仮想環境に import-linter 2.17・grimp 3.21 を入れる。
+    PoC（[#860](https://github.com/shuhei1101/mindstella/pull/860)）で一時フォルダのシンボリックリンクから `scripts` を解析した。
+    解析したファイルが 56・依存が 261 で、次のことを確認した。
+    - 契約を守るコードで終了コード 0
+    - 契約に反する import を 1 行追加すると、終了コード 1 で元のファイルの行番号（`store -> server (l.6)`）を出す
+    - `root_packages` に入れ忘れたモジュールを経由する経路は検知しない
+
+    所要は 0.12 秒
 visibility: internal
 id: LIB-859-1

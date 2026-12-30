@@ -1,0 +1,159 @@
+id: DATA-1121-30
+title: MindStella のセッション
+lead: ワークスペースの最後の MindStella のセッション 1 つの状態
+visibility: internal
+tags:
+  - name: topic:セッション
+    main: true
+  - name: topic:状態
+  - name: topic:データ
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/session.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: session
+    title: MindStella のセッションの ID
+    type: string
+    required: true
+    description: '`S-` に続く 12 桁の 16 進。作成のときに振り、`/clear`・圧縮で変えない'
+  - key: status
+    title: 状態
+    type: enum
+    required: true
+    description: "'running' / 'stopping'（停止中） / 'restarting' / 'stopped' / 'crashed'（異常終了）"
+  - key: claude_session_id
+    title: Claude Code の session_id
+    type: string
+    description: SessionStart のフックが入れる。`clear`・`compact` の後は再入力する。入るまで `null`
+  - key: pane
+    title: tmux のペイン
+    type: string
+    description: '`{tmux のセッションの名前}:0.0`。SessionStart のフックが `TMUX_PANE` で再入力する。止まった・落ちたら `null`'
+  - key: socket
+    title: tmux のソケット
+    type: string
+    description: ペインの tmux のサーバーのソケット。SessionStart のフックが `TMUX` の最初の `,` より前を入れる。コメントをペインへ貼るときに使う
+  - key: pid
+    title: Claude Code の PID
+    type: int
+    description: SessionStart のフックが入れる
+  - key: pid_started_at
+    title: PID の起動時刻
+    type: string
+    description: '`pid` の使い回しを見分ける（『セッションの値の注入』の `claude_started_at` と同じ引き方）'
+  - key: responding
+    title: 応答の途中か
+    type: bool
+    required: true
+    description: UserPromptSubmit で真、Stop・StopFailure・Interrupt で偽
+  - key: pending_write
+    title: 待っている書き込みがあるか
+    type: bool
+    required: true
+    description: 停止を待つ上限を過ぎたとき真
+  - key: close_pending
+    title: クローズ待ちか
+    type: bool
+    required: true
+    description: API で停止を受けたとき・ワークスペースをクローズしたとき真。作成・再オープンで偽
+  - key: started_at
+    title: 起動した日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601
+  - key: last_error
+    title: 最後の失敗
+    type: string
+    description: '最後の停止・再起動に失敗した段階と理由（`{stage}: {detail}`）。次に作成・停止・再起動が通ったら `null` に戻す'
+  - key: claude_config_dir
+    title: Claude Code の設定のフォルダ
+    type: string
+    description: MindStella のセッションの Claude Code が使用する設定のフォルダの絶対パス（起動したアカウント）
+  - key: restart_reason
+    title: 再起動の契機
+    type: string
+    description: '`restarting` の間の契機（`api`・`rate_limit`・`comment`・`usage_threshold`）'
+  - key: balancer_account
+    title: claude-balancer が貸したアカウント名
+    type: string
+    description: SessionStart のフックが `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` から入れる
+  - key: specified_account
+    title: 指定したアカウント
+    type: string
+    description: このセッションを起動したときの `account.json` の `specified_account` のコピー
+  - key: system_prompt_hash
+    title: 重ねたシステムプロンプトのハッシュ
+    type: string
+    description: このセッションを起動したときの `system-prompt.md` の中身の SHA-256（16 進数の 64 文字）
+    example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+states:
+  - field: status
+    transitions:
+      - from: （なし）
+        to: running
+        trigger: 作成で、起動の準備ができた
+      - from: stopped
+        to: running
+        trigger: 作成で、起動の準備ができた
+      - from: crashed
+        to: running
+        trigger: 作成で、起動の準備ができた
+      - from: running
+        to: stopping
+        trigger: 停止・クローズの依頼を受けた
+      - from: stopping
+        to: stopped
+        trigger: 止め終えた
+      - from: stopping
+        to: running
+        trigger: 止める間に失敗したか待つ上限を過ぎ、ペインとプロセスが残っている
+      - from: stopping
+        to: crashed
+        trigger: 止める間に失敗し、ペインかプロセスが無い
+      - from: running
+        to: stopped
+        trigger: 停止・再起動の途中でない間に、`clear`・`resume` 以外の理由の SessionEnd のフックを受けた
+      - from: running
+        to: crashed
+        trigger: 見回りか生死の判定で、ペインかプロセスが無い
+      - from: crashed
+        to: stopped
+        trigger: 落ちた後に、停止の依頼を受けた
+      - from: running
+        to: restarting
+        trigger: 再起動の依頼か、利用上限・しきい値以上による再起動を受け付けた
+      - from: stopped
+        to: restarting
+        trigger: 再起動の依頼を受け付けた
+      - from: crashed
+        to: restarting
+        trigger: 再起動の依頼か、落ちた後のコメントによる再起動を受け付けた
+      - from: restarting
+        to: running
+        trigger: 起動の準備ができたか、止める前に再起動を取りやめた
+      - from: restarting
+        to: crashed
+        trigger: 再起動に失敗した
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `claude_session_id` | 止まった・落ちた後も削除せず、再起動と次の作成が会話を引き継ぐときに使用する。`null` を許す |
+    | `pane` | `null` を許す |
+    | `socket` | `null` を許す |
+    | `pid` | `null` を許す |
+    | `pid_started_at` | `null` を許す |
+    | `responding` | ただし、常駐サーバーが応答の終了を止めた Stop では、応答が続き、続きの応答で UserPromptSubmit が届かないため、それまでの値によらず真にする。応答の終わりのフックが届かないまま、ペインの表示から応答が終わったと判定した場合も偽にする。入力を確定してから UserPromptSubmit が届くまでの間は偽のままで、その間を応答の途中として扱うための値は、常駐サーバーの中で持つ。その間に常駐サーバーが再起動した場合は、UserPromptSubmit が届くまで、応答していないものとして扱う |
+    | `last_error` | `null` を許す |
+    | `claude_config_dir` | SessionStart のフックが入れる。`CLAUDE_CONFIG_DIR` が無いまま起動したときは `~/.claude` の絶対パス。`null` を許す |
+    | `restart_reason` | 再起動が終わったら `null`。失敗したときに『停止の通知』を呼ぶかを決める。`null` を許す |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `balancer_account` | claude-balancer を通さずに起動したときは `null`。『利用枠の見回り』が `GET /accounts` の `account` と照らす。`null` を許す |
+    | `specified_account` | 作成・再起動のたびにコピーし、再起動で `--account` に指定する。利用上限・しきい値・借りられないときに指定を解除したら、`account.json` と一緒に `null` にする。`null` を許す |
+    | `system_prompt_hash` | 作成・起動し直しで準備ができたときに書き換え、起動に失敗したときは変えない。起動し直しで今重ねた中身のハッシュと違うか `null`（このキーを追加する前に起動したセッション）なら、前の会話を引き継がない。`null` を許す |

@@ -25,6 +25,6 @@ items:
     group: 起動と停止
     name: temp_server を使用する
     body: |-
-      - 一時の常駐サーバーは、モジュール構成 [temp_server.py](id:MOD-876-1) の `temp_server` の `with` の中で使用し、`server.py` を直接起動しない
+      - 一時の常駐サーバーは、`temp_server.py` の `temp_server` の `with` の中で使用し、`server.py` を直接起動しない
       - スキル専用の仮想環境の Python で起動し、`plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加して `import temp_server` する
       - 状態のフォルダはスクリプトごとの一時のフォルダを指定し、常駐サーバーへは `server.port` でつなぐ

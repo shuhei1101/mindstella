@@ -71,6 +71,8 @@ def transcript_signature(files: Sequence[Path]) -> TranscriptSignature:
 
 def find_matching_calls(dialog: PermissionDialog, files: Sequence[Path]) -> tuple[ToolCall, ...]:
     """結果がまだ無い呼び出しのうち、確認画面の内容と一致するものを ID の順に返却する。"""
+    # 読み込んだ位置を保持せず、毎回全ての行を読み込む。呼び出すのは、確認画面が開いている間に、会話の記録か画面が変わった場合のみ
+    # 実測では、会話 6,725 件の中央値が 5.8 MB で、最大の 730 MB（19 ファイル・約 3.7 万行）の読み込みが 2.8 秒（2026-12-30、ロードアベレージ 25）
     found = [call for path in files for call in _pending_calls(path) if _matches(dialog, call)]
     return tuple(sorted(found, key=lambda call: call.id))
 

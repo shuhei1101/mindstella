@@ -23,22 +23,31 @@ response:
     description: ワークスペースの最後の MindStella のセッションの状態。『MindStella のセッションの一覧』と同じ判定。一度も作っていなければ `none`
   - name: last_error
     type: str | None
-    description: 最後の停止・再起動に失敗した段階と理由（『MindStella のセッションの一覧』の `last_error`）。無ければ `null`。画面は `status` が `running` 以外でこれがあれば再起動の失敗として出す。`account_switch:` で始まるときは `running` でも、アカウントの切り替えに失敗して前の指定で起動したこととして出す
+    description: 最後の停止・再起動に失敗した段階と理由（『MindStella のセッションの一覧』の `last_error`）。無ければ `null`
+    constraints: 画面は `status` が `running` 以外でこれがあれば再起動の失敗として出す。`account_switch:` で始まるときは `running` でも、アカウントの切り替えに失敗して前の指定で起動したこととして出す
   - name: waiting
     type: int
-    description: 取り込み待ちのスレッドのうち、MindStella のセッションがまだ参照していない利用者の書き込みの数。画面は再起動の途中に「送信したコメント {n} 件は、準備ができてから入力します。」に出す
+    description: 取り込み待ちのスレッドのうち、MindStella のセッションがまだ参照していない利用者の書き込みの数
+    constraints: 画面は再起動の途中に「送信したコメント {n} 件は、準備ができてから入力します。」に出す
   - name: warnings
     type: list[str]
-    description: 状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録（`launch.json`）が無く、MindStella のセッションがあるとき `launch_record_missing` を含む。project-index へつながらず、クローズしたかを判定できなかったとき `source_unreachable` を含む。無ければ空の並び
+    description: 状態を確認できなかったことを表す警告の並び。無ければ空の並び
+    constraints: |-
+      状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録（`launch.json`）が無く、MindStella のセッションがあるとき `launch_record_missing` を含む。
+      project-index へつながらず、クローズしたかを判定できなかったとき `source_unreachable` を含む。無ければ空の並び
   - name: account
     type: str | None
-    description: MindStella のセッションが使用中のアカウント（`session.json` の `claude_config_dir`）。画面は「使用中のアカウント」に出す
-    notes: 一度も作っていないときと、起動の登録の前で入っていないときは `null`
+    description: MindStella のセッションが使用中のアカウント（`session.json` の `claude_config_dir`）
+    constraints: |-
+      画面は「使用中のアカウント」に出す
+      一度も作っていないときと、起動の登録の前で入っていないときは `null`
     example: /home/user/.claude-account-b
   - name: specified_account
     type: str | None
-    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）。画面はこれがあれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」と添える
-    notes: '`account.json` が無ければ `null`'
+    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）
+    constraints: |-
+      画面はこれがあれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」と添える
+      `account.json` が無ければ `null`
   - name: closed
     type: bool
     description: ワークスペースをクローズしているか。画面は真のとき、状態のバーにクローズしていることと開き直しのボタンを出す
@@ -85,24 +94,36 @@ status_codes:
   - code: '404'
     condition: '`workspace` を配信していない'
   - code: '502'
-    condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
-    notes: '`detail` にコマンドの名前・上限の秒数・設定のキーを入れる'
+    condition: |-
+      ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない。
+      `detail` にコマンドの名前・上限の秒数・設定のキーを入れる
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 受ける Host
-    constraint: 『プレビューの配信』の制約「接続先の確認」と同じ（`MINDSTELLA_ALLOWED_HOSTS` と `preview.public_url` のホスト名を受ける）。外部のアプリ向けの『MindStella のセッションの一覧』は `127.0.0.1`・`localhost` だけを受けるため、画面はこの経路を使用する
+    constraint: |-
+      『プレビューの配信』の制約「接続先の確認」と同じ（`MINDSTELLA_ALLOWED_HOSTS` と `preview.public_url` のホスト名を受ける）。
+      外部のアプリ向けの『MindStella のセッションの一覧』は `127.0.0.1`・`localhost` だけを受けるため、画面はこの経路を使用する
   - item: 落ちたかの判定
     constraint: 『MindStella のセッションの一覧』の制約「落ちたかの判定」と同じ
   - item: 取得し直す契機
-    constraint: '画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得し直す。`event: session` と `open` では、入力中・音声入力中も保留しない'
+    constraint: |-
+      画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得し直す。
+      `event: session` と `open` では、入力中・音声入力中も保留しない
   - item: クローズの判定
-    constraint: '『ワークスペースの再オープン』の制約「クローズ済みの判定」と同じ（project-index の配信元の行が `outside_read: false`）。project-index へつながらないか、行の参照がエラーを返したときは `closed` を偽にし、`warnings` に `source_unreachable` を入れる'
+    constraint: |-
+      『ワークスペースの再オープン』の制約「クローズ済みの判定」と同じ（project-index の配信元の行が `outside_read: false`）。
+      project-index へつながらないか、行の参照がエラーを返したときは `closed` を偽にし、`warnings` に `source_unreachable` を入れる
   - item: 待っている作業
-    constraint: '`status` が `running` で、`session.json` の `responding` が偽の場合に、`response.json` の `background_tasks`・`session_crons` を、記録した並びのまま返却する。ほかの場合と、`response.json` が無いか `session` が `session.json` と違う場合は、どちらも空の並びにする'
-    notes: 応答の途中は、作業が進んでいることが分かるため表示しない。応答が終わると、その時点の値を返却する
+    constraint: |-
+      `status` が `running` で、`session.json` の `responding` が偽の場合に、`response.json` の次の値を返却する。
+      `background_tasks`・`session_crons`。記録した並びのまま。
+      ほかの場合と、`response.json` が無いか `session` が `session.json` と違う場合は、どちらも空の並びにする。
+      応答の途中は、作業が進んでいることが分かるため表示しない。応答が終わると、その時点の値を返却する
   - item: 状態を確認できないこと
-    constraint: '`status` が `running` で、`responding` が偽で、`input-watch.json` の `notifications` に `unidentified` がある場合に真にする。`input-watch.json` が無いか、`session` が `session.json` と違う場合は偽にする'
-    notes: 記録は『動いていないセッションの見回り』、応答の始まりでの取り除きは『MindStella のセッションの出来事の受け取り』が受け持つ
+    constraint: |-
+      `status` が `running` で、`responding` が偽で、`input-watch.json` の `notifications` に `unidentified` がある場合に真にする。
+      `input-watch.json` が無いか、`session` が `session.json` と違う場合は偽にする。
+      記録は『動いていないセッションの見回り』、応答の始まりでの取り除きは『MindStella のセッションの出来事の受け取り』が受け持つ
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションの状態を返却する
@@ -110,7 +131,8 @@ flows:
       - name: Mock
         description: 『MindStella のセッションの作成』の正常系と同じ
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションが起動していて、`launch.json` がある
     flow: |-
@@ -123,7 +145,13 @@ flows:
         IF-->>画面: 200 status: running、warnings: []
       ```
     expected:
-      - '`status` が `running`、`last_error` が `null`、`waiting` が 0、`warnings` が空の並び、`account` が起動したアカウントの設定のフォルダの絶対パス、`specified_account` が `null`'
+      - |-
+        応答が次の値を持つ。
+        - `status`: `running`
+        - `last_error`・`specified_account`: `null`
+        - `waiting`: 0
+        - `warnings`: 空の並び
+        - `account`: 起動したアカウントの設定のフォルダの絶対パス
     test: test_normal
   - name: 正常系（再起動に失敗した）
     summary: 落ちた状態と失敗の理由を返却する
@@ -133,7 +161,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: '`session.json` が `crashed` で、`last_error` に `account: 空いたアカウントがありません` を持ち、取り込み待ちのスレッドを 2 件持つ'
+        description: '`session.json` が `crashed` で、`last_error` に `account: 空いたアカウントがありません` を持つ'
+        notes: 取り込み待ちのスレッドを 2 件持つ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -190,9 +219,11 @@ flows:
     summary: クローズしたワークスペースで closed を真で返却する
     setup:
       - name: Mock
-        description: 'project-index（テストごとに起動した HTTP のエンドポイント。`GET /settings/sources` がそのワークスペースの配信元の行を `outside_read: false` で返却する）'
+        description: 'project-index。テストごとに起動した HTTP のエンドポイント'
+        notes: '`GET /settings/sources` がそのワークスペースの配信元の行を `outside_read: false` で返却する'
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションを止めてクローズした
     flow: |-
@@ -242,8 +273,14 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
-        description: 'ペインとプロセスがある `status: running` の `session.json` と、`background_tasks` 1 件・`session_crons` 2 件（`next_at` がある / `null`）を持つ `response.json`'
-        notes: '`parametrize`: `responding` が偽 / `responding` が真 / `responding` が偽で `response.json` の `session` が違う'
+        description: 'ペインとプロセスがある `status: running` の `session.json` を持つ'
+      - name: ワークスペースの補足
+        description: '`response.json` は、`background_tasks` 1 件と `session_crons` 2 件を持つ'
+      - name: ワークスペースの補足 2
+        description: '`session_crons` の `next_at` は、1 件が日時、もう 1 件が `null`'
+        notes: '`parametrize` の場合: `responding` が偽 / `responding` が真'
+      - name: ワークスペースの補足 3
+        description: '`parametrize` の場合: `responding` が偽で `response.json` の `session` が違う'
     flow: |-
       <!-- map -->
 
@@ -271,7 +308,11 @@ flows:
         description: 正常系と同じ
       - name: ワークスペース
         description: 'ペインとプロセスがある `status: running` の `session.json` と、`input-watch.json`'
-        notes: '`parametrize`: `responding` が偽で `notifications` に `unidentified` がある / `responding` が真で `unidentified` がある / `responding` が偽で `draft` のみがある'
+        notes: '`parametrize` の場合: `responding` が偽で `notifications` に `unidentified` がある'
+      - name: ワークスペースの補足
+        description: '`parametrize` の場合: `responding` が真で `unidentified` がある'
+      - name: ワークスペースの補足 2
+        description: '`parametrize` の場合: `responding` が偽で `draft` のみがある'
     flow: |-
       <!-- map -->
 
@@ -289,13 +330,30 @@ flows:
       - '`unidentified` が、1 つ目の場合のみ真で、ほかは偽'
     test: test_normal_when_unidentified
 refs:
-  - IF-531-3#
-  - IF-489-18#
-  - IF-489-44#
-  - ER-531-1#
-  - IF-582-1#
-  - IF-601-1#
-  - IF-1086-1#
+  - to: IF-531-3
+    type: references
+    when: 『MindStella のセッションの一覧』の入出力とフローを確認する場合
+  - to: IF-489-18
+    type: references
+    when: 『プレビューの配信』の入出力とフローを確認する場合
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の入出力とフローを確認する場合
+  - to: DATA-1121-30
+    type: references
+    when: 『MindStella のセッション』のキーを確認する場合
+  - to: DATA-1121-43
+    type: references
+    when: 『応答の終わりとバックグラウンド待ち』のキーを確認する場合
+  - to: IF-582-1
+    type: references
+    when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+  - to: IF-601-1
+    type: references
+    when: 『ワークスペースの再オープン』の入出力とフローを確認する場合
+  - to: IF-1086-1
+    type: references
+    when: 『動いていないセッションの見回り』の入出力とフローを確認する場合
 callers:
   - SC-582-1#
   - SC-1086-1#

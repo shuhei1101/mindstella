@@ -1,0 +1,60 @@
+id: DATA-1121-15
+title: 記録の配信の設定
+lead: 種類ごとの YAML の項目と本文を project-index の配信元として配る設定
+visibility: internal
+tags:
+  - name: topic:配信
+    main: true
+  - name: topic:設定
+  - name: topic:配信元
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/project-index.yaml`。読み込み方: 全件'
+fields:
+  - key: version
+    title: 設定のバージョン
+    type: string
+    required: true
+    description: project-index の設定のバージョン
+    example: '"3"'
+  - key: name
+    title: 名前
+    type: string
+    required: true
+    description: ワークスペースの ID
+  - key: description
+    title: 説明
+    type: string
+    description: '`config.yaml` の `summary`'
+  - key: related.types
+    title: 関連の種類
+    type: array
+    required: true
+    description: '`related[].type` に使える種類'
+    example: '[depends_on, parent, for, see_also]'
+  - key: documents
+    title: 文書の行
+    type: array
+    required: true
+    description: 種類ごとの 7 つの行
+  - key: paths_base
+    title: 配信元の基準
+    type: string
+    required: true
+    description: 配信元の基準のフォルダ。`..`（ワークスペースの直下）にして、項目の `body` が直下の `docs/` の本文を指せるようにする
+    example: ..
+lifecycle:
+  - key: （全体）
+    growth: 1 ファイル
+notes:
+  補足: |-
+    ワークスペースの作成と移し替えが書き、project-index が読む。
+    移し替えは、次の順に書く。
+    - v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root`: 旧名 `dev-docs.yaml` で書く
+    - v0.14.0 の `rename_source_config`: この名前へ改名する
+
+    書式は project-index のガイド『設定』。端末の設定の配信元の行の `config` がこのファイルを指す。MindStella のツールは書き換えない
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `documents` | 要素は `id`（種類の名前）・`title`・`paths`（`[.mindstella/{種類}.yaml]`。`paths_base` のワークスペースの直下から解かれる）・`schema`（`schemas/{種類}.schema.json`）・`records: items`・`body_file: body`・`write_dates: false`（project-index に `created`・`updated` を付けさせない。日時は `history.yaml` が持つ）・`metadata`（共通のキーと列の対応） |
+    | `paths_base` | project-index は配信元の基準のフォルダの外部の本文を返却しない |

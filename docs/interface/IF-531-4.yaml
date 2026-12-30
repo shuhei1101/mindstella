@@ -5,7 +5,12 @@ entry:
   value: DELETE `/workspaces/{id}/sessions/{session}`
 lead: 停止の依頼をすぐに受け付けて返し、状態をクローズ待ちにしてから、最後の書き込みが終わるのを待って MindStella のセッションを止める。MindStella の MCP の `stop_session` も同じ処理を呼ぶ。
 idempotent: true
-side_effects: 状態の `close_pending` を真にし、`status` を `stopping` にする。応答の途中でなくなったら、まとめていない変更があれば commit してから、Claude Code に `/exit` を送信し、止まらなければプロセスに SIGTERM を送信して tmux のペインを閉じる。落ちていたとき・強制で止めたときは、まとめていない変更を理由を添えて commit する。待つ上限を過ぎたら止めずに `pending_write` を真にする。止める間に失敗したら、`status` を `running`（生きている）か `crashed` に戻し、`last_error` に段階と理由を入れる（`close_pending` は真のまま）。結果（`stopped`・`running`・`crashed`）は、ほかの操作を全て終えてから最後に記録し、それまで `stopping` を維持する。止め終えたときと `crashed` に戻したときに『停止の通知』を呼ぶ
+side_effects: |-
+  状態の `close_pending` を真にし、`status` を `stopping` にする。
+  応答の途中でなくなったら、まとめていない変更があれば commit してから、Claude Code に `/exit` を送信し、止まらなければプロセスに SIGTERM を送信して tmux のペインを閉じる。
+  落ちていたとき・強制で止めたときは、まとめていない変更を理由を添えて commit する。待つ上限を過ぎたら止めずに `pending_write` を真にする。
+  止める間に失敗したら、`status` を `running`（生きている）か `crashed` に戻し、`last_error` に段階と理由を入れる（`close_pending` は真のまま）。
+  結果（`stopped`・`running`・`crashed`）は、ほかの操作を全て終えてから最後に記録し、それまで `stopping` を維持する。止め終えたときと `crashed` に戻したときに『停止の通知』を呼ぶ
 request:
   - name: id
     type: str
@@ -43,48 +48,88 @@ status_codes:
   - code: '404'
     condition: ワークスペースか `session` が無い
   - code: '502'
-    condition: ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない
-    notes: '`stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる。停止を受け付けず、状態は変えない'
+    condition: |-
+      ペインの確認の tmux のコマンドが、上限（`tmux.command.timeout_sec`）までに終わらない。
+      `stage` は `launch`。`detail` にコマンドの名前・上限の秒数・設定のキーを入れる。停止を受け付けず、状態は変えない
   - code: '409'
-    condition: 再起動の途中（`force` によらない）
-    notes: '`stage` は `restarting`。状態・クローズ待ち・再起動の処理を変えない。再起動が終わるか失敗した後に、もう一度依頼する'
+    condition: |-
+      再起動の途中（`force` によらない）。
+      `stage` は `restarting`。状態・クローズ待ち・再起動の処理を変えない。再起動が終わるか失敗した後に、もう一度依頼する
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
-    constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
+    constraint: |-
+      `Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。
+      `Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 最後の書き込みの判定
-    constraint: 制約「応答の途中の判定」で、応答の途中でなければ終わったとみなす。応答の途中の間は 1 秒ごとに判定し直し、上限まで待つ。ペインの画面を参照できない場合も、応答中の表示を確認できていないため、1 秒後に判定し直す。待つ間はコメントの貼り付けをしない（`close_pending` が真のため）
+    constraint: |-
+      制約「応答の途中の判定」で、応答の途中でなければ終わったとみなす。応答の途中の間は 1 秒ごとに判定し直し、上限まで待つ。ペインの画面を参照できない場合も、応答中の表示を確認できていないため、1 秒後に判定し直す。
+      待つ間はコメントの貼り付けをしない（`close_pending` が真のため）
   - item: 最後の書き込みを待つ上限
     constraint: 上限を過ぎたら止めずに `pending_write` を真にし、`status` を `running` に戻す
     decided_by: NFR-489-1#requirements[最後の書き込みを待つ上限]
   - item: 止め方
-    constraint: ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼り、ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信し、tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。SessionEnd のフックが届いたかによらず、`kill-session` の後に `response.json` を削除してから `stopped` にする
-    notes: claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
+    constraint: |-
+      ペインへ `/exit` を『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けのバッファー」と同じ貼り方で貼る。
+      ホームの設定の `session.exit.timeout_sec` 以内に Claude Code のプロセスが終わらなければ SIGTERM を送信する。
+      tmux の `kill-session -t ={ワークスペースの ID}` でペインを閉じる。
+      SessionEnd のフックが届いたかによらず、`kill-session` の後に `response.json` を削除してから `stopped` にする。
+      claude-balancer の `exec` は、子プロセスが終わるとアカウントを返す
   - item: まとめていない変更
-    constraint: 『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる
-    notes: '変更の検知のフォルダの監視は #517'
+    constraint: |-
+      『まだまとめていない変更』（`pending`）が空でなければ、`commit` と同じ処理で、落ちていた・強制で止めた・止める前の分のどれかを説明に入れてまとめる。
+      変更の検知のフォルダの監視は #517
   - item: 同時の依頼
-    constraint: ワークスペースごとの鍵を、受け付けて状態を書くまで持つ。待つ間と止める間は持たない。`status` が `stopping` の間は、作成・再起動・クローズの依頼を、ペインとプロセスの有無によらず断る。`status` が `restarting` なら、`force` によらず、何も書き換えずに 409 を返却する。`session.json` の読み書きは、`session.json` ごとの書き込みの鍵を取って行う（『MindStella のセッションの出来事の受け取り』と同じ鍵）
+    constraint: |-
+      ワークスペースごとの鍵を、受け付けて状態を書くまで持つ。待つ間と止める間は持たない。`status` が `stopping` の間は、作成・再起動・クローズの依頼を、ペインとプロセスの有無によらず断る。
+      `status` が `restarting` なら、`force` によらず、何も書き換えずに 409 を返却する。
+      `session.json` の読み書きは、`session.json` ごとの書き込みの鍵を取って行う（『MindStella のセッションの出来事の受け取り』と同じ鍵）
   - item: MCP のツール
     constraint: '`stop_session` は `workspace_id`・`session_id`・`force` を受け、同じ処理を呼ぶ'
   - item: 停止の通知
-    constraint: 止めるスレッドが停止済みを記録した後に、『停止の通知』を、強制で止めていなければ `stop_requested`、強制で止めていれば（途中で切り替えた場合を含む）`force_stopped` で呼ぶ。止める間に失敗して `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
+    constraint: |-
+      止めるスレッドが停止済みを記録した後に、『停止の通知』を、強制で止めていなければ `stop_requested`、強制で止めていれば（途中で切り替えた場合を含む）`force_stopped` で呼ぶ。
+      止める間に失敗して `crashed` に戻したときは `stop_failed` で呼び、`running` に戻したときは呼ばない。
+      落ちていて `stopped` を返すときは、受け付ける前の `running` から `crashed` への検知で `crashed` を呼び、`crashed` から `stopped` への書き換えでは呼ばない
   - item: 応答の途中の判定
-    constraint: 停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。② 常駐サーバーが応答を始める入力（コメントの通知・重なった ID の文・起動の最初の入力）の `Enter` を送信する直前から、`prompt_submit` か、起動でない `session_start`（`source` が `startup`・`resume` 以外）か、`session_end` が届くまでの間。起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。子の Claude の出来事（『MindStella のセッションの出来事の受け取り』の制約「子の Claude の判定」）では、始めることも終えることもしない。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。`responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする
+    constraint: |-
+      停止・再起動・『動いていないセッションの見回り』が、同じ判定を使用する。次のどれかなら応答の途中とする。① `session.json` の `responding` が真。
+      ② 常駐サーバーが、応答を始める入力の `Enter` を送信する直前から、次のどれかが届くまでの間。
+      - `prompt_submit`
+      - 起動でない `session_start`（`source` が `startup`・`resume` 以外）
+      - `session_end`
+
+      応答を始める入力は、コメントの通知・重なった ID の文・起動の最初の入力。
+      起動の `session_start` では、`session.json` に登録する直前から始める（登録してから最初の入力を貼るまでの間に、見回りに止めさせない）。
+      子の Claude の出来事（『MindStella のセッションの出来事の受け取り』の制約「子の Claude の判定」）では、始めることも終えることもしない。③ ペインに応答中の表示（制約「応答中の表示の判別」）がある。
+      ② は非機能要件『応答の始まりを待つ上限』で打ち切り、以後は応答していないものとして扱う。
+      `responding` が真でも、入力欄があり応答中の表示が無い画面が、非機能要件『動いていないと判定するまでの時間』の間続いた場合は、応答の終わりのフックが届かなかったものとして `responding` を偽にする。
+      ② は常駐サーバーのメモリに `time.monotonic()` の時刻で持つ。端末の時計は巻き戻ることがある。`/mcp reconnect all` と `/exit` は応答を始めないため、② に含めない。
+      ③ は、応答の途中に送信して待ち行列に入った入力の応答のため。利用者が前の応答を割り込みで止めると、待ち行列の入力の応答が始まるが、UserPromptSubmit は待ち行列に入った時点で実行済みで、始まりのフックが届かない。
+      この間、応答中の表示は途切れない（2.1.358 で確認した）
     decided_by: NFR-489-1#requirements[応答の始まりを待つ上限]
-    notes: ② は常駐サーバーのメモリに `time.monotonic()` の時刻で持つ。端末の時計は巻き戻ることがある。`/mcp reconnect all` と `/exit` は応答を始めないため、② に含めない。③ は、応答の途中に送信して待ち行列に入った入力の応答のため。利用者が前の応答を割り込みで止めると、待ち行列の入力の応答が始まるが、UserPromptSubmit は待ち行列に入った時点で実行済みで、始まりのフックが届かない。この間、応答中の表示は途切れない（2.1.358 で確認した）
   - item: 応答中の表示の判別
-    constraint: 次のどちらかがあれば、応答中の表示とする。① 入力欄の上の枠線から上へたどり、空行と空白で始まる行を除いた最初の 1 行が、行頭が `·`・`✢`・`✳`・`✶`・`✻`・`✽`・`*` のどれかと空白で始まり、続く文が `…` で終わって、その後ろが行末か ` (` である。② 入力欄より下の、`esc to interrupt` を含む行。入力欄が無い画面は、応答が終わったとみなさない
-    notes: 応答の終了の行（`✻ Worked for 5s · done 5:42 PM`）は `…` を持たない。② は、入力欄に文字がある間と幅が狭い場合に出ないため、① と併用する（2.1.358 の画面を、幅 120 と 60 で確認した）。ツールの実行中も ① が出る。① の行と枠線の間に入るタスクの一覧・ヒント・通知は、空白で始まる。会話の本文も空白で始まるため、本文に同じ形の行があっても一致しない
+    constraint: |-
+      次のどちらかがあれば、応答中の表示とする。
+      ① 入力欄の上の枠線から上へたどり、空行と空白で始まる行を除いた最初の 1 行が、行頭が `·`・`✢`・`✳`・`✶`・`✻`・`✽`・`*` のどれかと空白で始まり、続く文が `…` で終わって、その後ろが行末か ` (` である。
+      ② 入力欄より下の、`esc to interrupt` を含む行。入力欄が無い画面は、応答が終わったとみなさない。
+      応答の終了の行（`✻ Worked for 5s · done 5:42 PM`）は `…` を持たない。② は、入力欄に文字がある間と幅が狭い場合に出ないため、① と併用する（2.1.358 の画面を、幅 120 と 60 で確認した）。
+      ツールの実行中も ① が出る。① の行と枠線の間に入るタスクの一覧・ヒント・通知は、空白で始まる。会話の本文も空白で始まるため、本文に同じ形の行があっても一致しない
   - item: 停止の途中の状態
-    constraint: 止めるスレッドが結果を記録するまで、`status` を `stopping` のままにする。SessionEnd のフック・生死の判定・『落ちたことの見回り』では書き換えない。結果の記録は、tmux のセッション・Claude Code・まとめていない変更への操作を全て終えた後の、最後の書き換えにする。結果を記録した後は、停止の通知とログの記録以外をしない
-    notes: '`stopped` を確認した後の作成・再起動・クローズを、止めるスレッドが妨げない。常駐サーバーの終了で残った `stopping` は、『常駐サーバーの起動時の照合』が書き換える'
+    constraint: |-
+      止めるスレッドが結果を記録するまで、`status` を `stopping` のままにする。SessionEnd のフック・生死の判定・『落ちたことの見回り』では書き換えない。
+      結果の記録は、tmux のセッション・Claude Code・まとめていない変更への操作を全て終えた後の、最後の書き換えにする。結果を記録した後は、停止の通知とログの記録以外をしない。
+      `stopped` を確認した後の作成・再起動・クローズを、止めるスレッドが妨げない。常駐サーバーの終了で残った `stopping` は、『常駐サーバーの起動時の照合』が書き換える
   - item: 停止の途中の停止の依頼
-    constraint: '`status` が `stopping` のときは、止めるスレッドを新しく始めずに 202（`stopping`）を返却する。`force` が真なら、動いているスレッドを強制の停止に切り替える。応答の終わりか Claude Code の終了を待っている間なら、待つのをやめて SIGTERM を送信する。まとめていない変更の commit がまだなら、強制で止めたことを説明に入れてまとめる。`kill-session` を始めた後に届いた `force` では切り替えない。強制の停止の途中に届いた `force` が偽の依頼は、強制の停止を変えない'
+    constraint: |-
+      `status` が `stopping` のときは、止めるスレッドを新しく始めずに 202（`stopping`）を返却する。`force` が真なら、動いているスレッドを強制の停止に切り替える。
+      応答の終わりか Claude Code の終了を待っている間なら、待つのをやめて SIGTERM を送信する。まとめていない変更の commit がまだなら、強制で止めたことを説明に入れてまとめる。
+      `kill-session` を始めた後に届いた `force` では切り替えない。強制の停止の途中に届いた `force` が偽の依頼は、強制の停止を変えない
   - item: バックグラウンド待ち
-    constraint: 待っている作業の有無によらず止める
-    notes: 停止は利用者か起動元のアプリの依頼で、作業の中断を承知した操作として扱う。常駐するシェルがある場合、作業の終わりを待つと停止が完了しない
+    constraint: |-
+      待っている作業の有無によらず止める。
+      停止は利用者か起動元のアプリの依頼で、作業の中断を承知した操作として扱う。常駐するシェルがある場合、作業の終わりを待つと停止が完了しない
 flows:
   - name: 正常系
     summary: すぐに 202 を返し、応答の途中でなければ止めて停止済みにする
@@ -92,7 +137,8 @@ flows:
       - name: Mock
         description: Claude Code（ペインに `/exit` が貼られたら『MindStella のセッションのフック』の SessionEnd を叩いて終わる）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: MindStella のセッションが起動し、応答の途中でない。`background_tasks` が 1 件の `response.json` を持つ
     flow: |-
@@ -120,7 +166,8 @@ flows:
       - name: Mock
         description: Claude Code（応答の途中の状態から、2 秒後に Stop を叩く）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -143,7 +190,8 @@ flows:
       - name: Mock
         description: なし
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: '`session.json` が `running` でペインが無く、まとめていない変更がある'
     flow: |-
@@ -166,7 +214,8 @@ flows:
       - name: Mock
         description: Claude Code（応答の途中のまま）
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+        description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+        notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
       - name: ワークスペース
         description: まとめていない変更がある
     flow: |-
@@ -246,7 +295,11 @@ flows:
       - name: Mock
         description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。UserPromptSubmit を叩いた後、応答中の表示を出さず、Stop を叩かない
       - name: 常駐サーバー
-        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）。`MINDSTELLA_INPUT_STALL_TIMEOUT` は 2
+        description: '常駐サーバー: テストを動かす Python で子プロセスとして起動する'
+      - name: 常駐サーバーの補足
+        description: '常駐サーバー: `MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_INPUT_STALL_TIMEOUT` は 2'
     flow: |-
       <!-- map -->
 
@@ -270,7 +323,8 @@ flows:
     summary: 割り込みの後に待ち行列の入力の応答が始まった場合は、応答中の表示がある間は止めない
     setup:
       - name: Mock
-        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code。UserPromptSubmit と Interrupt を叩いた後、応答中の表示を 3 秒出し続け、Stop を叩く
+        description: 入力欄を枠線で挟んだ画面を描く偽の Claude Code
+        notes: UserPromptSubmit と Interrupt を叩いた後、応答中の表示を 3 秒出し続け、Stop を叩く
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
@@ -417,7 +471,8 @@ flows:
     summary: 再起動の途中は、強制でも 409 を返却し、再起動を妨げない
     setup:
       - name: Mock
-        description: claude-balancer（`exec` で受けた引数を記録し、`--` の後のコマンドを実行する）と Claude Code（2 回目の起動で SessionStart を 3 秒遅らせる）
+        description: claude-balancer（`exec` で受けた引数を記録し、`--` の後のコマンドを実行する）と Claude Code
+        notes: 2 回目の起動で SessionStart を 3 秒遅らせる
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: ワークスペース
@@ -441,10 +496,18 @@ flows:
       - 再起動の後の `session.json` の `status` が `running` で、`close_pending` が偽
     test: test_error_when_restarting
 refs:
-  - IF-531-3#
-  - IF-489-4#
-  - IF-489-36#
-  - IF-570-1#
+  - to: IF-531-3
+    type: references
+    when: 『MindStella のセッションの一覧』の入出力とフローを確認する場合
+  - to: IF-489-4
+    type: references
+    when: 『まだまとめていない変更』の入出力とフローを確認する場合
+  - to: IF-489-36
+    type: references
+    when: 『常駐サーバーの停止』の入出力とフローを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
 callers:
   - SC-531-2#
 test_file: tests/integration/server/test_stop_session.py

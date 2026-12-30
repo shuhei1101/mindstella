@@ -1,0 +1,32 @@
+id: DATA-1121-35
+title: 移し替えの報告
+lead: 『ワークスペースの作成』と『常駐サーバーの起動時の照合』が記録を移し替えた報告のうち、まだ『再開の状況』で知らせていないもの。『前回参照した時点の更新』が削除する
+visibility: internal
+tags:
+  - name: topic:移行
+    main: true
+  - name: topic:通知
+  - name: topic:データ
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/migration.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: provisional
+    title: 仮の値
+    type: array
+    required: true
+    description: '`{file, key, value}`。値が要るキーに入れた仮の値'
+  - key: not_carried
+    title: 移せなかった値
+    type: array
+    required: true
+    description: '`{item, key, value}`。移せずに記録から消えた値'
+  - key: kept_files
+    title: そのまま残したファイル
+    type: array
+    description: '`{path, reason}`。移し替えの対象にせずにそのまま残したファイルのパスと理由。無ければ空の並びとして扱う'
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
+notes: {}

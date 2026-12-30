@@ -1,0 +1,24 @@
+id: DATA-1121-32
+title: 重ねたシステムプロンプト
+lead: MindStella のセッションの作成・起動し直しのたびに、土台のシステムプロンプトと `launch.json` の `system_prompt_files` の中身を空行で区切って重ねて書き出したファイル
+visibility: internal
+tags:
+  - name: topic:プロンプト
+    main: true
+  - name: topic:起動
+  - name: topic:データ
+datastore: |-
+  Markdown。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/system-prompt.md`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: (本文)
+    title: 重ねた文
+    type: string
+    required: true
+    description: 土台のシステムプロンプトの本文に、追加するファイルの本文を並びの順に続けた UTF-8 の文字列
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
+notes:
+  補足: Claude Code の `--append-system-prompt-file` に指定する。起動のたびに上書きし、手で書き換えない

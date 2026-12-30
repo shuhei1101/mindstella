@@ -212,9 +212,12 @@ scenarios:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）を持つワークスペース
+        description: 次の内容を持つワークスペース
+        notes: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）
       - name: 書き換える設定
-        description: 図の種類を、ノードの種類（`kinds`）に `llm`・`start`・`question`・`action`・`result`、線の種類（`lines`）を 1 つ持つ値にして渡す
+        description: 図の種類を、ノードの種類（`kinds`）と線の種類（`lines`）を持つ値にして渡す
+      - name: 書き換える設定の補足
+        description: '`kinds` は `llm`・`start`・`question`・`action`・`result`、`lines` は 1 つを持つ'
         notes: 各種類は mdmark の設定のスキーマの `map` に合う値にする
     flow: |-
       ```mermaid
@@ -351,7 +354,8 @@ scenarios:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）を持つワークスペース
+        description: 次の内容を持つワークスペース
+        notes: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）
       - name: 書き換える設定
         description: 動画と画像の高さの上限を、画面の高さの 60% にする
     flow: |-
@@ -405,8 +409,7 @@ scenarios:
       - ほかの設定のキーが、呼ぶ前と同じである
       - 常駐サーバーを再起動せずに、次の手番を返す直前の commit から検査が適用される
     test: test_normal_when_feedback_check_enabled
-lead: MindStella のセッションが、話し合いの途中でワークスペースの設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こしの設定・画面が読み込む mdmark のバージョンと図の種類・圧縮の後に注入する文書）を書き換える単一ユースケース。
-issue: 44
+lead: MindStella のセッションが、話し合いの途中でワークスペースの設定を書き換える単一ユースケース。
 primary_actor: MindStella のセッション
 stakeholders:
   - name: 利用者

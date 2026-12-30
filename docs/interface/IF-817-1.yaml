@@ -1,5 +1,5 @@
 title: ワークスペースのテキストの取得
-lead: '`preview_url` が立てた配信が、ワークスペースの `docs/`・`files/` の下のテキストのファイルの本文を `/w/{workspace}/text/{path}` で返す。画面は資料の本文の取り込みのマーカーが指すファイルをこのパスで取得し、mdmark の `includes` に指定する。'
+lead: '`preview_url` が立てた配信が、ワークスペースの `docs/`・`files/` の下のテキストのファイルの本文を `/w/{workspace}/text/{path}` で返す'
 entry:
   kind: endpoint
   value: GET /w/{workspace}/text/{path}
@@ -42,15 +42,19 @@ status_codes:
   - code: '200'
     condition: ファイルの本文を返せた
   - code: '403'
-    condition: '`Host` が『プレビューの配信』の制約「接続先の確認」に合わない'
-    notes: 本文は返さない
+    condition: |-
+      `Host` が『プレビューの配信』の制約「接続先の確認」に合わない。
+      本文は返さない
   - code: '404'
-    condition: ファイルが無い、フォルダを指す、`docs/`・`files/` の配下の外部（`.mindstella/` とワークスペースの外部を含む）を指す、中身が UTF-8 として読めない（画像・動画など）
-    notes: 理由は `problem+json` の `type` で分ける（無い・範囲の外・テキストでない）。画面は 200 以外を区別せず記載の警告にする
+    condition: |-
+      ファイルが無い、フォルダを指す、`docs/`・`files/` の配下の外部（`.mindstella/` とワークスペースの外部を含む）を指す、中身が UTF-8 として読めない（画像・動画など）。
+      理由は `problem+json` の `type` で分ける（無い・範囲の外・テキストでない）。画面は 200 以外を区別せず記載の警告にする
   - code: '413'
     condition: ファイルの大きさが制約「大きさの上限」を超える
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、ワークスペースの絶対パスを含めない
 constraints:
+  - item: 操作の補足
+    constraint: 画面は資料の本文の取り込みのマーカーが指すファイルをこのパスで取得し、mdmark の `includes` に指定する
   - item: 待ち受け
     constraint: 『プレビューのURL』が立てた配信と同じ待ち受けで、新規のポートを開かない
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
@@ -59,7 +63,7 @@ constraints:
   - item: 返す範囲
     constraint: ワークスペースの `docs/` と `files/` の配下だけ。シンボリックリンクをたどって解決した後に、どちらかのフォルダの配下にあることを確認する。記録のフォルダ `.mindstella/` とフォルダの中の一覧は返さない
   - item: 大きさの上限
-    constraint: 上限を超えるファイルは読まずに 413 を返却する。値はモジュール構成で規約『資源の値の決め方』に沿って導く
+    constraint: 上限を超えるファイルは読まずに 413 を返却する。値は `text_serve.py` の定数が持つ
   - item: Git 管理外のワークスペース
     constraint: ワークスペースが Git のリポジトリかどうかによらず同じに返却する
   - item: 通信
@@ -88,7 +92,11 @@ flows:
         IF-->>クライアント: 200、本文
       ```
     expected:
-      - どちらもステータスが 200 で、`Content-Type` が `text/plain; charset=utf-8`、`Content-Security-Policy` が `sandbox`、`Cache-Control` が `no-cache`
+      - |-
+        どちらもステータスが 200 で、応答のヘッダーが次のとおり。
+        - `Content-Type`: `text/plain; charset=utf-8`
+        - `Content-Security-Policy`: `sandbox`
+        - `Cache-Control`: `no-cache`
       - 本文がファイルの中身と同じ文字列で、取り込みのマーカーがそのまま残っている
     test: test_normal
   - name: 異常系（ファイルが無い・範囲の外・404）
@@ -100,7 +108,19 @@ flows:
         description: 作成を済ませたワークスペース
       - name: 範囲の外を指すパス
         description: '`docs/outside.md` をワークスペースの外部のファイルへのシンボリックリンクにする'
-        notes: '`/w/{workspace}/text/docs/missing.md`・`/w/{workspace}/text/.mindstella/decisions.yaml`・`/w/{workspace}/text/docs/../.mindstella/decisions.yaml`（`..` を正規化せずに送信する）・`/w/{workspace}/text/docs/%2e%2e/%2e%2e/outside.txt`・`/w/{workspace}/text/docs/outside.md`・`/w/{workspace}/text/README.md`・`/w/{workspace}/text/docs/`（フォルダそのもの）を GET する'
+        notes: 'GET するパス: `/w/{workspace}/text/docs/missing.md`'
+      - name: 範囲の外を指すパスの補足
+        description: 'GET するパス: `/w/{workspace}/text/.mindstella/decisions.yaml`'
+      - name: 範囲の外を指すパスの補足 2
+        description: 'GET するパス: `/w/{workspace}/text/docs/../.mindstella/decisions.yaml`'
+      - name: 範囲の外を指すパスの補足 3
+        description: '`..` は正規化せずに送信する'
+      - name: 範囲の外を指すパスの補足 4
+        description: 'GET するパス: `/w/{workspace}/text/docs/%2e%2e/%2e%2e/outside.txt`'
+      - name: 範囲の外を指すパスの補足 5
+        description: 'GET するパス: `/w/{workspace}/text/docs/outside.md`・`/w/{workspace}/text/README.md`'
+      - name: 範囲の外を指すパスの補足 6
+        description: 'GET するパス: フォルダそのものの `/w/{workspace}/text/docs/`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -179,7 +199,11 @@ flows:
       - ステータスが 403 で、本文にファイルの中身が無い
     test: test_error_when_host_mismatch
 refs:
-  - IF-489-18#
-  - IF-587-1#
+  - to: IF-489-18
+    type: references
+    when: 『プレビューの配信』の入出力とフローを確認する場合
+  - to: IF-587-1
+    type: references
+    when: 『ワークスペースのファイルの配信』の入出力とフローを確認する場合
 visibility: internal
 id: IF-817-1

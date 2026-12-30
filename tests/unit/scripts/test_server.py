@@ -23,7 +23,7 @@ from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
-from wait_helpers import set_waits
+from wait_helpers import break_defaults, set_waits
 
 import claude_input
 import commands
@@ -45,7 +45,6 @@ from errors import (
 )
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_list
-from ports import PROJECT_INDEX_DEFAULT_PORT
 from state import SessionState, update_session
 from voice_paste import VoicePasteTranscriber
 from workspace_id import workspace_id_of
@@ -166,7 +165,7 @@ class _RecordingRegistry(serve.PreviewRegistry):
         state_root: Path | None = None,
         public_url: str | None = None,
         sessions: serve.SessionAccess | None = None,
-        project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+        project_index_port: int | None = None,
     ) -> None:
         """受け取った値を記録し、台帳を作る。"""
         super().__init__(
@@ -576,6 +575,25 @@ def test_main_when_home_settings_invalid(
     assert result == 1
     assert "settings.yaml" in caplog.text
     assert "release_on_limit" in caplog.text
+    assert spy.build_calls == 0
+    assert spy.make_server_calls == 0
+
+
+def test_main_when_defaults_invalid(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, free_port: int
+) -> None:
+    """既定値のファイルを読み込めなければ待ち受けずに 1（異常系）。"""
+    # 準備
+    break_defaults(monkeypatch)
+    spy = _MainSpy(_FakeHttpServer())
+    caplog.set_level(logging.ERROR)
+    # 実行
+    result = server.main(
+        build=spy.build, make_server=spy.make_server, environ={"MINDSTELLA_PORT": str(free_port)}
+    )
+    # 検証
+    assert result == 1
+    assert "defaults.yaml" in caplog.text
     assert spy.build_calls == 0
     assert spy.make_server_calls == 0
 

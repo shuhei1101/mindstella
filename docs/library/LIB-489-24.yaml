@@ -25,7 +25,8 @@ catalogs:
         purpose: routes/ から route-tree.gen.ts を生成する
       - name: createRouter の scrollRestoration
         kind: オプション
-        purpose: ページ全体と、画面の中のスクロール領域の位置を履歴の項目ごとに残し、戻る・進むで戻す。移動先に残した位置が無い場合は、移動元と識別子が同じスクロール領域の位置を引き継ぐ
+        purpose: ページ全体と、画面の中のスクロール領域の位置を履歴の項目ごとに残し、戻る・進むで戻す
+        description: 移動先に残した位置が無い場合は、移動元と識別子が同じスクロール領域の位置を引き継ぐ
       - name: data-scroll-restoration-id
         kind: 属性
         purpose: スクロール領域の識別子を決める（省くと DOM の並びから作られる）。画面・項目ごとに異なる値を指定し、別の画面・項目の位置の引き継ぎを止める
@@ -40,7 +41,19 @@ upstream: TanStack/router
 verification:
   state: 済
   date: '2026-12-27'
-  detail: '/spa/?tab=unknown が /spa/ に再送信され概要が開くこと、Vitest で createAppRouter の basepath と context を確かめた。2026-11-21 に 1.170.46 で、`scrollRestoration: true` を渡したルーターの `options.scrollRestoration` が真で、jsdom では移動のたびに `window.scrollTo` を呼ぶ（jsdom が持たないため単体テストの準備で空の実装を置く）ことを確かめた。2026-12-27 に 1.170.46（`@tanstack/router-core` 1.171.39）と Chromium 151 で、`scrollRestoration: true` のルーターが search params の `tab` で 2 つの `main`（同じ位置に描き、高さ 300px で縦にスクロールする）を切り替える最小の構成をビルドし、移動先の `scrollTop` を測定した。`data-scroll-restoration-id` を指定しない場合は、100px までスクロールした画面から初めて開いた画面が 100px になる（移動元の位置を引き継ぐ）。画面ごとに異なる値を指定した場合は 0 になる。異なる値を指定した場合も、戻るは離れる前の 100px、進むは離れる前の 60px、再読み込みは 60px に復元し、同じ画面のままほかの search params を変える移動では 60px のまま変わらない。実際の画面との差は、ルートが 1 つで、中身を同期で描き、`history.state` を書き換えないこと'
+  detail: |-
+    /spa/?tab=unknown が /spa/ に再送信され概要が開くこと、Vitest で createAppRouter の basepath と context を確かめた。
+    2026-11-21 に 1.170.46 で、次のことを確かめた。
+    - `scrollRestoration: true` を渡したルーターの `options.scrollRestoration` が真
+    - jsdom では移動のたびに `window.scrollTo` を呼ぶ
+
+    jsdom は `window.scrollTo` を持たないため、単体テストの準備で空の実装を置く。
+    2026-12-27 に、1.170.46（`@tanstack/router-core` 1.171.39）と Chromium 151 で、最小の構成をビルドして移動先の `scrollTop` を測定した。
+    最小の構成は、`scrollRestoration: true` のルーターが search params の `tab` で 2 つの `main` を切り替えるもの。
+    2 つの `main` は同じ位置に描き、高さ 300px で縦にスクロールする。
+    `data-scroll-restoration-id` を指定しない場合は、100px までスクロールした画面から初めて開いた画面が 100px になる（移動元の位置を引き継ぐ）。画面ごとに異なる値を指定した場合は 0 になる。
+    異なる値を指定した場合も、戻るは離れる前の 100px、進むは離れる前の 60px、再読み込みは 60px に復元し、同じ画面のままほかの search params を変える移動では 60px のまま変わらない。
+    実際の画面との差は、ルートが 1 つで、中身を同期で描き、`history.state` を書き換えないこと
 license: MIT
 official_url: https://tanstack.com/router
 docs_url: https://tanstack.com/router/latest/docs/framework/react/api/router

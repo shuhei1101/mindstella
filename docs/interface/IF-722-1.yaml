@@ -3,7 +3,9 @@ title: 利用者が案を選んだ検討事項の一覧
 lead: 利用者がプレビューで案を選んで送信し、AI がまだ採用していない検討事項（`user_choice` を持つ検討事項）を、選んだ案つきで返却する。参照するだけで、何も書き換えない。
 entry:
   kind: mcp_tool
-  value: '`user_choices`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__user_choices`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `user_choices`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__user_choices`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 idempotent: true
 side_effects: なし（何も書き換えない）
 callers:
@@ -43,14 +45,17 @@ response:
     description: まとめて送信した日時（UTC のタイムゾーン付き ISO 8601）
 exceptions:
   - name: なし（正常終了）
-    condition: 参照できた（該当が 0 件のときも含む）
-    notes: 結果を返却する
+    condition: |-
+      参照できた（該当が 0 件のときも含む）。
+      結果を返却する
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー
   - name: SchemaMismatchError
-    condition: '`decisions.yaml` がスキーマか案と状態の決まりに合わない（YAML として参照できないときも含む）'
-    notes: ツールのエラー。エラーの本文に合わない箇所
+    condition: |-
+      `decisions.yaml` がスキーマか案と状態の決まりに合わない（YAML として参照できないときも含む）。
+      ツールのエラー。エラーの本文に合わない箇所
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける'
 constraints:
   - item: 結果の構造
@@ -67,7 +72,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '未決定の検討事項 D-1（`user_choice`: 案 B・10:00 に送信）・D-2（`user_choice`: 案 A・09:00 に送信）・D-3（`user_choice` なし）と、D-3 への送信前の案の選択（`comments.yaml` の `choice`）を持つワークスペース'
+        description: 'ワークスペースの内容: 未決定の検討事項 D-1（`user_choice`: 案 B・10:00 に送信）'
+      - name: make_workspaceの補足
+        description: 'ワークスペースの内容: D-2（`user_choice`: 案 A・09:00 に送信）・D-3（`user_choice` なし）'
+      - name: make_workspaceの補足 2
+        description: 'ワークスペースの内容: D-3 への送信前の案の選択（`comments.yaml` の `choice`）'
     flow: |-
       ```mermaid
       sequenceDiagram

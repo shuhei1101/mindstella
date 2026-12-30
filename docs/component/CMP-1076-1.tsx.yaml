@@ -151,8 +151,13 @@ refs:
     type: references
     when: ページの分け方と、切り替えた後の動作を確認する場合
 notes:
-  組み方: Mantine の `Pagination.Root`・`Pagination.Control`・`Pagination.Previous`・`Pagination.Next`・`Pagination.Dots` を使用し、番号の並びは `@mantine/hooks` の `usePagination` で求める。先頭と末尾の番号を 1 つずつ残す。今のページの隣の番号は 1 つずつ出し、画面の幅が sm 未満の場合と、`compact`・`narrow` の場合は省く
-  折り返し: 画面の幅が sm 未満の場合と `narrow` の場合は、ページによって高さとボタンの位置が変わらないよう、1 行に収まる件数でも、件数・番号の順に常に 2 行に分けて中央に並べる。それ以外の場合は 1 行にし、収まらない場合のみ 2 行へ折り返す
+  組み方: |-
+    Mantine の `Pagination.Root`・`Pagination.Control`・`Pagination.Previous`・`Pagination.Next`・`Pagination.Dots` を使用する。
+    番号の並びは `@mantine/hooks` の `usePagination` で求める。
+    先頭と末尾の番号を 1 つずつ残す。今のページの隣の番号は 1 つずつ出し、画面の幅が sm 未満の場合と、`compact`・`narrow` の場合は省く
+  折り返し: |-
+    画面の幅が sm 未満の場合と `narrow` の場合は、ページによって高さとボタンの位置が変わらないよう、1 行に収まる件数でも、件数・番号の順に常に 2 行に分けて中央に並べる。
+    それ以外の場合は 1 行にし、収まらない場合のみ 2 行へ折り返す
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

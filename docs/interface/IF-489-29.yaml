@@ -87,15 +87,17 @@ response:
     example: E-1
   - name: items[].target
     type: str
-    description: 編集する項目の ID、追加する項目の仮の ID（`new-{連番}`）、設定（`settings`）、または CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`）
+    description: 編集する項目の ID、追加する項目の仮の ID（`new-{連番}`）、設定（`settings`）、または CLAUDE.md を指す値
+    constraints: '`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`'
     example: D-1
   - name: items[].op
     type: Literal['set', 'option-add', 'option-edit', 'option-remove', 'adopt', 'item-add', 'item-remove', 'setting']
-    description: 編集の種類。意味は ER 図『ワークスペース』の `edits.yaml` の `op`
+    description: 編集の種類。意味は データ『保存待ちの編集』（`edits.yaml`） の `op`
     example: set
   - name: items[].key
     type: str | None
-    description: 編集するキー（`set` は項目のキー、`option-*`・`adopt` は案の記号、`item-add` は種類、`setting` は設定のキー、`item-remove` は `null`）
+    description: 編集するキー
+    constraints: '`set` は項目のキー、`option-*`・`adopt` は案の記号、`item-add` は種類、`setting` は設定のキー、`item-remove` は `null`'
     example: answer
   - name: items[].value
     type: Any
@@ -115,8 +117,9 @@ status_codes:
   - code: '200'
     condition: 読んだ（`edits.yaml` が無ければ 0 件）
   - code: '422'
-    condition: '`edits.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: '`detail` は『記録の取得』の 422 と同じ構造'
+    condition: |-
+      `edits.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった。
+      `detail` は『記録の取得』の 422 と同じ構造
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 返却する中身
@@ -127,7 +130,11 @@ constraints:
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
 refs:
-  - ER-489-1#
-  - SC-489-28#
+  - to: DATA-1121-21
+    type: references
+    when: 『保存待ちの編集』のキーを確認する場合
+  - to: SC-489-28
+    type: references
+    when: 『画面で項目を編集して保存する』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_edits_read.py
 visibility: internal

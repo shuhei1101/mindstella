@@ -1,0 +1,116 @@
+id: DATA-1121-1
+title: 設定
+lead: ワークスペースの ID・進め方の文書・題名・話し合いの概要・関連する場所・変更履歴を保持する回数・表示の既定・絞り込みのプリセット・プレビューの配信のポート・圧縮の後に注入する文書・指摘の登録漏れの確認
+visibility: internal
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:ワークスペース
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/config.yaml`。読み込み方: 全件'
+fields:
+  - key: id
+    title: ワークスペースの ID
+    type: string
+    description: 任意
+    example: mindstella-家計簿アプリ-3f2a9c
+  - key: flow
+    title: 進め方の文書
+    type: object
+    description: 任意。`source`（配信元の ID）と `doc`（文書の ID）
+    example: '{source: aituber, doc: flow-script}'
+  - key: links
+    title: 関連する場所
+    type: array
+    description: 要素は `title`・`url`
+  - key: summary
+    title: 題名
+    type: string
+    required: true
+    description: 話し合いの題名（何についての話し合いかを 1 文で）。プレビューのトップバーに出す
+    example: 要件出しのスキル mindmap を設計する
+  - key: description
+    title: 話し合いの概要
+    type: string
+    description: 任意。何についての話し合いかを 1 文の短い文で。AI がセットアップと範囲の見直しで書き、利用者は `config.yaml` を修正して書き換える
+    example: スキル mindmap の記録の構造とプレビューの画面を、作り始められるところまで決める話し合い。
+  - key: history_limit
+    title: 保持する回数
+    type: int
+    description: 項目ごとに変更履歴を何回分持つか。0 以上の整数で上限は設けない。0 は変更履歴を持たず、差分を出さない。無ければ 5 として扱う
+    example: '3'
+  - key: display
+    title: 表示の既定
+    type: object
+    description: 任意。プレビューのワークスペースの既定
+    example: '{visible_kinds: [decisions, tasks, research, docs, terms, notes, logs]}'
+  - key: transcription
+    title: 文字起こしの設定
+    type: object
+    description: 任意。コメント・返信の入力の音声入力の設定
+    example: '{preset: 開発}'
+  - key: mdmark
+    title: 画面が読み込む mdmark
+    type: object
+    description: 任意
+    example: '{version: latest, map: {kinds: {llm: {label: LLM, icon: bot, shape: rounded, color: purple}}}, media: {max-height: 60%}}'
+  - key: presets
+    title: 絞り込みのプリセット
+    type: array
+    description: 任意。タグの式に名前を付けた絞り込みのプリセットの並び
+    example: |-
+      - `name: 画面の設計`・`description: 画面の設計の資料だけを開く`
+      - `filter: {and: [{field: tags, op: eq, values: [画面]}, {field: tags, op: ne, values: [廃止]}]}`
+  - key: compact_docs
+    title: 圧縮の後に注入する文書
+    type: array
+    description: 任意。MindStella のセッションの会話が圧縮された後に、SessionStart のフックが注入文へ本文を入れる Markdown の文書のパスの並び
+    example: '[docs/進め方.md, /home/user/notes/決まり.md]'
+  - key: feedback_check
+    title: 指摘の登録漏れの確認
+    type: object
+    description: 任意。利用者の書き込みを取り込んだスレッドごとに、指摘をタスクに登録したかの指定を求めるかの設定
+    example: '{enabled: true}'
+lifecycle:
+  - key: （全体）
+    growth: 1 件
+notes:
+  mdmark の version: |-
+    `mdmark`: `version`・`map`・`media` を持つ。
+    `version`: 画面・Storybook・配る書き出しが読み込む mdmark のバージョン。
+    `version` の値は、`latest` か、`v0.16.0` より後の `v{数字}.{数字}.{数字}` のタグ。無ければ `latest`。
+    `latest` は、npm registry の `@shuhei_nishikawa/mdmark` の `dist-tags.develop` が指す完全なバージョンを指す。
+    `v0.16.0` より後のタグは、`v` を除いた npm のバージョンを指す。
+    `v0.16.0` より後に限るのは、画面が `mount` の 1 つのオブジェクトの引数と、`<mdmark-view>` の `fill` を使用するため。
+    `fill` は、ボードを要素の高さに収める。
+    `update_settings` は、`v0.16.0` 以前のタグを拒否する。
+    設定済みのタグは、移し替えの手順が `v0.15.0` 以前を `latest`、`v0.16.0` を `v0.17.0` へ書き換える。
+    書き換える前のタグは、移し替えの報告で通知する。
+  mdmark の map と media: |-
+    `map`: map の図の種類。mdmark の設定の `map` と同じ形式の `kinds`・`lines`。画面が `mount` の `config.map` に指定する。
+    `media`: 本文の動画と画像の設定。mdmark の設定の `media` のうち、任意の `max-height` のみを持つ。
+    `max-height` は画面の高さに対する上限で、`1%` 〜 `100%` の整数の %。
+    `max-height` が無ければ `40%` として扱い、`config.yaml` には追加しない。
+    画面と資料のエクスポートが、`max-height` を `mount` の `config.media` に指定する。
+    `max-height` は、動画・画像ごとの `max-height`、資料の `page` のマーカーの順に、この値より優先する。
+    `version`・`map`・`media` は `update_settings` が書き、`map` は移し替えの変換も追記する。
+    `update_settings` は、`map` を mdmark の設定のスキーマの `map` と突き合わせてから書き、渡さなかったキーを残す。
+    『設定の再読み込み』の後に開いた画面から効く
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `compact_docs` | 要素は 1 字以上で改行を含まない重ならない文字列で、相対パスはワークスペースの直下から、絶対パスはそのまま指す。並びの順に入れ、無いか空の並びなら文書を入れない。`update_settings` が書き換え、書き換えた後の次の圧縮から入る。ファイルがあるかは書き換えるときに確認せず、注入するときに読み込めなければパスと理由を注入文に示す |
+    | `feedback_check` | `enabled`（真偽値。真の場合、指定の無い書き込みが残る間は、手番を返す `commit` を拒否する）を持つ。キーが無ければ無効として扱う。『ワークスペースの作成』は書き込まず、`update_settings` と設定の画面が書き込む。任意のキーの追加のみのため、移し替えの手順は要らない。このキーを持つ `config.yaml` は、キーを追加する前のバージョンのスキーマに合わない（前のバージョンへ戻す場合は、先にキーを削除する） |
+    | `id` | 『ワークスペースの作成』が振る、project-index の配信元の行の `id` と常駐サーバーの状態のフォルダのキー（`mindstella-{フォルダ名}-{ハッシュ}`）。書き換えない |
+    | `flow` | 『ワークスペースの作成』が記録の無いフォルダにだけ書き、MindStella のセッションを起動するたびにセッションの管理が読む |
+    | `description` | プレビューの概要の画面の題名の上に出す。題名（`summary`）・ゴールの概要（`goal.summary`）とは別のもの。長さ: 1 字以上 60 字以内 |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `history_limit` | AI がまだ読んでいない回（前回参照した時点より後の回）は、この回数を超えても削除しない。既定値: 5 |
+    | `presets` | 要素は `name`（名前。プリセットの間で重ならない 1 字以上 40 字以内。NFKC と大文字小文字をそろえて比べる）・`description`（任意。何を開くプリセットかを 1 文で）・`filter`（タグの式。knowledge の規約『フィルター・照合条件の構造』の条件か `and`・`or`・`not` の束。条件のキーは `field`・`op`・`values`・`match` に限り（`case_sensitive` は持たない。タグは常に NFKC と大文字小文字をそろえて比べる）、`field` は `tags`、`op` は `eq`・`ne`、`values` は 1 つ以上のタグ、`match` は `any`（既定）か `all`。`eq` は `match: any` で選んだタグのどれかを持つ項目、`all` で全てを持つ項目に該当し、タグの無い項目は該当しない。`ne` は選んだタグをどれも持たない項目に該当し、タグの無い項目も含める（`match` を持たない）。最上位の束を 1 レイヤーとして 3 レイヤーまで。空の束は持たない）を持ち、並び順は配列の順。該当する件数は保存せず、記録の取得・点検・プリセットのツールがそのつど数える。プリセットの作成・更新・削除の MCP のツールが記載し、利用者は `config.yaml` を修正して書き換えられる |
+  キーの補足（3）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `display` | `visible_kinds`（表示する種類。`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs` の重複しない配列。無ければ全ての種類）を持つ。利用者の個人の上書き（ブラウザの `localStorage`）が無い項目に使う。`update_settings` と画面の『設定の既定の書き換え』が書く |
+    | `transcription` | `preset`（文字起こしのサービスへ渡す用語集のプリセットの名前。1 文字以上の文字列か `null`。無いか `null` ならサービスの既定）を持つ。録音の終え方（挿入するのみか、送信するか）は録音ごとに画面のボタンで選ぶため、持たない。どのサービスを使うかは持たない（常駐サーバーの環境変数 `MINDSTELLA_TRANSCRIBER`）。`update_settings` と設定の画面が書く。前のバージョンのキー `action`（文字起こし後の挙動）は、移し替えの手順（v0.14.0 の `remove_transcription_action`）が削除し、`transcription` が空になる場合は `transcription` も削除する。`edits.yaml` の保存待ちの編集（`op` が `setting` で `key` が `transcription`）の `value` と `before` からも `action` を削除し、空になる値は `null` にする。その結果 `value` と `before` が同じになる編集は、今の値に戻した編集と同じ扱いで保存待ちから削除する |

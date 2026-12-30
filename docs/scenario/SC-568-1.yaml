@@ -1,7 +1,6 @@
 id: SC-568-1
 title: 作業の完了を通知する
 lead: MindStella のセッションが 1 回の作業を終えて利用者に手番を返すときに、常駐サーバーが、利用者が用意した Webhook の設定のファイルの Webhook で、利用者の Discord のチャンネルへ通知する単一ユースケース。
-issue: 568
 primary_actor: 常駐サーバー
 stakeholders:
   - name: 利用者
@@ -12,9 +11,20 @@ trigger: MindStella のセッションが、利用者に手番を返す直前に
 preconditions:
   - 常駐サーバーが、環境変数で指定された Webhook の設定のファイル（中身は Webhook の URL の 1 行）を参照できる
   - MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で起動している
-  - MindStella のセッションが、エージェントフローの決まりに従い、利用者に手番を返す直前に、成功する `commit` を 1 回だけ呼ぶ（単一ユースケース『コメントの取り込み』）。拒まれたら、残っているタスクの状態を変え、残っているスレッドをクローズにするか残すかを決め、記載の警告がある本文を修正してから呼び直す
+  - |-
+    MindStella のセッションが、エージェントフローの決まりに従い、利用者に手番を返す直前に、成功する `commit` を 1 回だけ呼ぶ（単一ユースケース『コメントの取り込み』）。
+    拒まれたら、残っているタスクの状態を変え、残っているスレッドをクローズにするか残すかを決め、記載の警告がある本文を修正してから呼び直す
   - 利用者が画面を外部へ公開しているときは、画面の公開 URL の基底を mindstella のホームの設定に記載している
-success_guarantee: MindStella のセッションが手番を返す直前の `commit` が成功するたびに、1 件の通知が Discord のチャンネルに届く。返信に差分のリンクを入れるために作業の途中で呼ぶ `commit` では届かない。修正が無く返信だけで手番を返す `commit` でも届く。サブエージェントやバックグラウンドの処理を待つだけで応答が終了したときと、未着手・進行中のタスクか、クローズにするか残すかを決めていないスレッド（単一ユースケース『コメントの取り込み』の補足「スレッドを残す」）が残っていて手番を返す直前の `commit` が拒まれたときと、本文の記載の警告で拒まれたときは届かない。
+success_guarantee: |-
+  MindStella のセッションが手番を返す直前の `commit` が成功するたびに、1 件の通知が Discord のチャンネルに届く。返信に差分のリンクを入れるために作業の途中で呼ぶ `commit` では届かない。
+  修正が無く返信だけで手番を返す `commit` でも届く。
+  次のときは届かない。
+  - サブエージェントやバックグラウンドの処理を待つだけで応答が終了したとき
+  - 未着手・進行中のタスクが残っていて、手番を返す直前の `commit` が拒まれたとき
+  - クローズにするか残すかを決めていないスレッドが残っていて、手番を返す直前の `commit` が拒まれたとき
+  - 本文の記載の警告で拒まれたとき
+
+  スレッドを残す決まりは、単一ユースケース『コメントの取り込み』の補足「スレッドを残す」。
 minimal_guarantee: Webhook の設定が無い・送信に失敗したときも、出来事の記録・スレッドの書き込み・commit は変わらない。Webhook の URL は、ログ・応答・ワークスペースの記録に記載しない。
 frequency: MindStella のセッションが利用者に手番を返すたびに 1 回
 priority: 高
@@ -22,9 +32,11 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する。常駐サーバーは `wait=true` で送信する）と、Claude Code のセッション（MindStella のセッションとして MCP のツールを呼ぶ）
+        description: Discord の Webhookと、Claude Code のセッション（MindStella のセッションとして MCP のツールを呼ぶ）
+        notes: テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する。常駐サーバーは `wait=true` で送信する
       - name: 常駐サーバー
-        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダで、Webhook の設定のファイルはテストのエンドポイントの URL を記載した一時ファイル
+        description: 起動している。状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダ
+        notes: Webhook の設定のファイルはテストのエンドポイントの URL を記載した一時ファイル
       - name: ワークスペース
         description: 題名を持ち、プレビューを配信している
     flow: |-
@@ -49,7 +61,8 @@ scenarios:
   - name: 正常シナリオ（返信だけで手番を返す）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション（記録を修正せずにスレッドへ返信し、`commit` を呼ぶ）
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション
+        notes: 記録を修正せずにスレッドへ返信し、`commit` を呼ぶ
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
@@ -75,7 +88,8 @@ scenarios:
   - name: 正常シナリオ（処理を待つだけで応答が終了する）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント）と、Claude Code のセッション（スレッドに返信し、`commit` を呼ばずに応答の終了（Stop）のフックを呼ぶ。サブエージェントやバックグラウンドの Bash を待つ応答に該当する）
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント）と、Claude Code のセッション
+        notes: スレッドに返信し、`commit` を呼ばずに応答の終了（Stop）のフックを呼ぶ。サブエージェントやバックグラウンドの Bash を待つ応答に該当する
       - name: 常駐サーバー
         description: 正常シナリオと同じ
     flow: |-
@@ -119,7 +133,8 @@ scenarios:
   - name: 異常シナリオ（送信に失敗する）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、500 を返却するか、送信を待つ上限より長く応答しない）と、Claude Code のセッション（スレッドに返信して `commit` を呼ぶ）
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、500 を返却するか、送信を待つ上限より長く応答しない）
+        notes: Claude Code のセッション（スレッドに返信して `commit` を呼ぶ）
       - name: 常駐サーバー
         description: 起動している。Webhook の設定のファイルはテストのエンドポイントの URL を記載した一時ファイル
     flow: |-
@@ -144,7 +159,8 @@ scenarios:
   - name: 正常シナリオ（作業の途中で commit する）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション（2 件のスレッドをそれぞれ記録に反映して作業の途中の `commit` を呼び、返信した後、手番を返す直前の `commit` を呼ぶ）
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション
+        notes: 2 件のスレッドをそれぞれ記録に反映して作業の途中の `commit` を呼び、返信した後、手番を返す直前の `commit` を呼ぶ
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
@@ -173,7 +189,13 @@ scenarios:
   - name: 正常シナリオ（タスクが残っていて手番を返せない）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）と、Claude Code のセッション（未着手のタスクを残したまま手番を返す直前の `commit` を呼び、拒まれた後に project-index の `write_docs` でタスクを保留にして呼び直す。project-index はテストが起動する）
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、200 を返却する）
+      - name: Mockの補足
+        description: 'Claude Code のセッション: 未着手のタスクを残したまま、手番を返す直前の `commit` を呼ぶ'
+      - name: Mockの補足 2
+        description: 'Claude Code のセッション: 拒まれた後に、`write_docs` でタスクを保留にして呼び直す'
+      - name: Mockの補足 3
+        description: '`write_docs` を持つ project-index は、テストが起動する'
       - name: 常駐サーバー
         description: 正常シナリオと同じ
       - name: ワークスペース
@@ -200,7 +222,8 @@ scenarios:
   - name: 正常シナリオ（公開 URL を指定している）
     setup:
       - name: Mock
-        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する）と、Claude Code のセッション（スレッドに返信して `commit` を呼ぶ）
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイントで、受けた要求を記録して 200 を返却する）
+        notes: Claude Code のセッション（スレッドに返信して `commit` を呼ぶ）
       - name: 常駐サーバー
         description: 正常シナリオと同じ。ホームの設定に画面の公開 URL の基底を記載している
         notes: 基底は `https://mindstella.example.com`
@@ -226,9 +249,15 @@ scenarios:
       - 通知の末尾の URL が、公開 URL の基底にワークスペースのプレビューのパス（`/w/{workspace}/`）を付けた URL で、`127.0.0.1` の URL が記載されていない
     test: test_normal_when_public_url_configured
 refs:
-  - SC-540-1#
-  - IF-568-1#
-  - SC-570-1#
+  - to: SC-540-1
+    type: references
+    when: 『書き込みを履歴に残す』のシナリオの流れを確認する場合
+  - to: IF-568-1
+    type: references
+    when: 『作業の完了の通知』の入出力とフローを確認する場合
+  - to: SC-570-1
+    type: references
+    when: 『止まったことを通知する』のシナリオの流れを確認する場合
 notes:
   通知の文面: |-
     本文は次の 2 行だけにする（絵文字を使用しない）。
@@ -239,5 +268,10 @@ notes:
     ```
 
     ワークスペースの名前は `config.yaml` の題名（`summary`）で、空ならフォルダの名前にする。
-  通知しない出来事: 外部の変更のまとまりの自動の commit（単一ユースケース『書き込みを履歴に残す』）と、停止の工程が依頼するまとめていない変更の commit は、MindStella のセッションが呼ぶ `commit` ではないため通知の対象にしない。応答の終了（Stop・StopFailure）と MindStella のセッションが止まったとき（SessionEnd）は通知のきっかけにしない（止まったときは単一ユースケース『止まったことを通知する』が通知する）。
+  通知しない出来事: |-
+    次の commit は、MindStella のセッションが呼ぶ `commit` ではないため通知の対象にしない。
+    - 外部の変更のまとまりの自動の commit（単一ユースケース『書き込みを履歴に残す』）
+    - 停止の工程が依頼する、まとめていない変更の commit
+
+    応答の終了（Stop・StopFailure）と MindStella のセッションが止まったとき（SessionEnd）は通知のきっかけにしない（止まったときは単一ユースケース『止まったことを通知する』が通知する）。
 visibility: internal

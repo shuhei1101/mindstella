@@ -1,0 +1,60 @@
+id: DATA-1121-7
+title: 用語集
+lead: 話し合いの中で決めた言い方
+visibility: internal
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:記録
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/terms.yaml`。読み込み方: 全件'
+fields:
+  - key: meaning
+    title: 意味
+    type: string
+    required: true
+    description: 用語の意味（`title` が用語）
+  - key: aliases
+    title: 別名
+    type: array
+    description: 同じものを指す別の言い方。プレビューは本文の語がこれに一致すると、タイトルと同じマーカーとツールチップを出す
+  - key: avoid
+    title: 使わない表記
+    type: array
+    description: やめた言い方
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文の Markdown のパス（`../docs/{ID}.mark.md`）。経緯や補足を残す'
+    example: ../docs/G-2.mark.md
+  - key: withdrawn
+    title: 取り下げ
+    type: bool
+    description: やめた項目を記録に残したまま取り下げたマーカー。取り下げていなければキーを持たない
+  - key: reason
+    title: 理由
+    type: string
+    description: 取り下げた理由
+  - key: source_doc
+    title: 元の資料
+    type: string
+    description: 資料の本文の用語集の表から登録した用語だけが持つ、元の資料の ID（`A-{番号}`）
+    example: A-3
+  - key: renamed_from
+    title: 前の名前
+    type: array
+    description: 表の行の名前が変わった（意味が同じ行が別の名前で現れた）ときに、やめた言い方に加えた前の名前
+    example: '[眠気のスキル]'
+lifecycle:
+  - key: （全体）
+    growth: ~100
+refs:
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `source_doc` | 『変更の検知』が登録したときと、手で追加した用語に表の同じ名前の行を紐づけたときに付ける。持つ用語の名前・意味・別名・やめた言い方は表の値が正で、『変更の検知』が表の値に合わせる |
+    | `renamed_from` | 『変更の検知』が表の値に戻すときも、ここにある名前はやめた言い方に残す。`source_doc` を持つ用語だけが持つ |

@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal, cast
 
+import config_defaults
 import project_index
 from checker import find_referrers
 from errors import (
@@ -49,10 +50,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("mindstella.external_docs")
 
-# 外部の資料のブランチの先頭の commit を見回る間隔の秒数
-EXTERNAL_WATCH_INTERVAL_SEC = 10.0
-
-# 見回る間隔の秒数を上書きする環境変数の名前
+# 外部の資料のブランチの先頭の commit を見回る間隔の秒数を上書きする環境変数の名前
 EXTERNAL_WATCH_INTERVAL_ENV = "MINDSTELLA_EXTERNAL_WATCH_INTERVAL"
 
 # content を持たない変換の文書の、直コミットできない理由
@@ -322,7 +320,7 @@ class ExternalWatcher:
 def watch_interval() -> float:
     """見回る間隔の秒数を返却する（環境変数があればその値）。"""
     value = os.environ.get(EXTERNAL_WATCH_INTERVAL_ENV)
-    return float(value) if value else EXTERNAL_WATCH_INTERVAL_SEC
+    return float(value) if value else config_defaults.defaults().watch_intervals[EXTERNAL_WATCH_INTERVAL_ENV]
 
 
 def fetch_external_body(ref: ExternalRef, *, port: int) -> ExternalResult:

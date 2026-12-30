@@ -33,25 +33,41 @@ catalogs:
         purpose: 非対話でスキルを動かし、`--output-format stream-json` で読み込みと許可を確かめる（PoC だけで使う。テストはモデルを呼ばない）
       - name: claude plugin list --json
         kind: コマンド
-        purpose: 起動スクリプトと、登録のスクリプトが書く alias `mindstella`・`mindstella-{名前}` が `mindstella@mindstella` の `installPath`（インストールした今のバージョンのフォルダ）を引き、そのフォルダの `ensure_server.py` で常駐サーバーを確かめる
+        purpose: インストールした今のバージョンのプラグインのフォルダ（`installPath`）を引く
+        description: |-
+          次のものが、`mindstella@mindstella` の `installPath`（インストールした今のバージョンのフォルダ）を引く。
+          - 起動スクリプト
+          - 登録のスクリプトが書く alias `mindstella`・`mindstella-{名前}`
+
+          そのフォルダの `ensure_server.py` で常駐サーバーを確かめる
       - name: claude mcp list
         kind: コマンド
         purpose: プラグインの `.mcp.json` の常駐サーバーへの接続が `plugin:mindstella:mindstella` として載ることを確かめる（テスト）
         status: implemented
-        introduced:
-          pr: 392
       - name: /mcp
         kind: スラッシュコマンド
         purpose: 会話の始まりに常駐サーバーへつなげなかったときに、利用者が mindstella へ再接続する（『常駐サーバーの起動の確認』とスキルが案内する）
         status: implemented
-        introduced:
-          pr: 392
       - name: /mcp reconnect all
         kind: スラッシュコマンド
         purpose: 接続が切れた MCP サーバーの全てへ再接続する。MindStella のセッションのペインへ入力する
-        description: 応答の途中でもすぐに実行され、応答は止まらない。つながっているサーバーと、自動の再接続の途中のサーバーは対象に含まれない。結果は、全てに再接続できた `Reconnected {n} of {n} MCP server(s)`、一部か全てに再接続できない `Reconnected {n} of {m} MCP server(s) ({k} still not connected · run /mcp to check)`、対象が無い `No MCP servers need reconnecting` のどれか。応答の途中でなければ、画面の `⎿` の行と、会話の記録の `<local-command-stdout>` の行に出る。応答の途中では、入力欄の上の枠線の直前の行に右寄せの 1 行の通知（幅に収まらなければ行末を `…` に省略する）として約 8 秒出るのみで、会話の記録に残らない。`/mcp` の管理画面は、`▔` の枠線の下に、一覧では `MCP servers`、サーバーの詳細では `MCP server` の行を持ち、カーソルを隠す。Esc 1 回で 1 階層戻る（2.1.358 で確認した）
+        description: |-
+          応答の途中でもすぐに実行され、応答は止まらない。
+          つながっているサーバーと、自動の再接続の途中のサーバーは対象に含まれない。
+          結果は次のどれか。
+          - 全てに再接続できた: `Reconnected {n} of {n} MCP server(s)`
+          - 一部か全てに再接続できない: `Reconnected {n} of {m} MCP server(s) ({k} still not connected · run /mcp to check)`
+          - 対象が無い: `No MCP servers need reconnecting`
+
+          応答の途中でなければ、画面の `⎿` の行と、会話の記録の `<local-command-stdout>` の行に出る。
+          応答の途中では、入力欄の上の枠線の直前の行に、右寄せの 1 行の通知として約 8 秒出るのみで、会話の記録に残らない。
+          通知が幅に収まらなければ、行末を `…` に省略する。
+          `/mcp` の管理画面は、`▔` の枠線の下に、一覧では `MCP servers`、サーバーの詳細では `MCP server` の行を持つ。
+          管理画面はカーソルを隠す。Esc 1 回で 1 階層戻る（2.1.358 で確認した）
         refs:
-          - IF-1065-1#
+          - to: IF-1065-1
+            type: references
+            when: 『MindStella のセッションの MCP の再接続』の入出力とフローを確認する場合
   - name: ファイル
     version: 2.1.287
     entries:
@@ -66,42 +82,83 @@ catalogs:
         purpose: プラグインが同梱するスキルを置く
       - name: '{設定のフォルダ}/projects/{作業フォルダ}/{会話の ID}.jsonl'
         kind: ファイル
-        purpose: '会話の記録。1 行 1 件の JSON で、利用者の入力は `type: user`（`cwd` と `message.content` を持つ）、処理中に待ち行列へ入った入力は `type: queue-operation`・`operation: enqueue`（本文も `cwd` も持たない）の行になる'
-        description: '`{設定のフォルダ}` は `CLAUDE_CONFIG_DIR`、無ければ `~/.claude`。`{作業フォルダ}` は Claude Code を立てたフォルダの絶対パスを UTF-16 の単位で英数字以外を `-` にした名前（日本語の名前のフォルダは同じ名前へ寄り得る。サロゲートペアの文字は `--` になる）。名前が 200 文字を超えると、先頭 200 文字に `-{パスのハッシュ}` を追加した名前になる（ハッシュは Claude Code の内部の関数で作り、外からは作れない）。会話の ID は `/clear`・`/resume` で変わり、新しい会話は最初の user の行までファイルを作らない。入力を待っているときは確定から約 0.13 秒で user の行が、処理中は約 0.12 秒で `enqueue` の行が書かれ、user の行は処理の後に書かれる（2.1.296 で確かめた。公開された状態ではなく、バージョンで変わり得る）。長く続いた会話では、送信してから user の行まで最大 1.668 秒、`enqueue` の行まで最大 2.996 秒かかった（2026-10-20〜11-06 の利用者の送信 284 回）'
+        purpose: '会話の記録'
+        description: |-
+          1 行 1 件の JSON で、入力は次の行になる。
+          - 利用者の入力: `type: user`。`cwd` と `message.content` を持つ
+          - 処理中に待ち行列へ入った入力: `type: queue-operation`・`operation: enqueue`。本文も `cwd` も持たない
+
+          `{設定のフォルダ}` は `CLAUDE_CONFIG_DIR`、無ければ `~/.claude`。
+          `{作業フォルダ}` は Claude Code を立てたフォルダの絶対パスを UTF-16 の単位で英数字以外を `-` にした名前（日本語の名前のフォルダは同じ名前へ寄り得る。サロゲートペアの文字は `--` になる）。
+          名前が 200 文字を超えると、先頭 200 文字に `-{パスのハッシュ}` を追加した名前になる（ハッシュは Claude Code の内部の関数で作り、外からは作れない）。
+          会話の ID は `/clear`・`/resume` で変わり、新しい会話は最初の user の行までファイルを作らない。
+          入力を待っているときは確定から約 0.13 秒で user の行が、処理中は約 0.12 秒で `enqueue` の行が書かれる。
+          user の行は処理の後に書かれる（2.1.296 で確かめた。公開された状態ではなく、バージョンで変わり得る）。
+          長く続いた会話では、送信してから user の行まで最大 1.668 秒、`enqueue` の行まで最大 2.996 秒かかった（2026-10-20〜11-06 の利用者の送信 284 回）
       - name: bin/
         kind: フォルダ
-        purpose: 有効なプラグインの直下の `bin/` を、Claude Code が Bash のツールの `PATH` に加える。MindStella のセッションが `mindstella` の名前で起動スクリプトを実行する
+        purpose: 有効なプラグインの直下の `bin/` を、Claude Code が Bash のツールの `PATH` に加える
+        description: MindStella のセッションが `mindstella` の名前で起動スクリプトを実行する
         refs:
-          - IF-489-56#
+          - to: IF-489-56
+            type: references
+            when: 『起動のコマンド』の入出力とフローを確認する場合
       - name: hooks/hooks.json
         kind: ファイル
-        purpose: プラグインのフック。`SessionStart` で会話を始めるたびにスレッドを AI の未読に戻すスクリプトと、常駐サーバーが落ちていれば起動するスクリプトを呼ぶ。`PreToolUse` で mindstella のツールを呼ぶたびに、呼んだセッションの値をツールの引数 `session` に入れる
-        description: '`{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "..."}]}]}}` の形式。`matcher` を持たなければ `startup`・`resume`・`clear`・`compact` の全てで流れる。コマンドの標準入力に `session_id`・`cwd`・`source` などの JSON が渡り、標準出力は会話の文脈に入る。失敗しても会話は始まる。フックは Claude Code の環境変数（`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`）を受け継ぎ、`bash` を挟んで Claude Code の子孫のプロセスとして動く'
+        purpose: プラグインのフック
+        description: |-
+          `SessionStart` で会話を始めるたびにスレッドを AI の未読に戻すスクリプトと、常駐サーバーが落ちていれば起動するスクリプトを呼ぶ。
+          `PreToolUse` で mindstella のツールを呼ぶたびに、呼んだセッションの値をツールの引数 `session` に入れる。
+          `{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "..."}]}]}}` の形式。
+          `matcher` を持たなければ `startup`・`resume`・`clear`・`compact` の全てで流れる。
+          コマンドの標準入力に `session_id`・`cwd`・`source` などの JSON が渡り、標準出力は会話の文脈に入る。失敗しても会話は始まる。
+          フックは Claude Code の環境変数（`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR`）を受け継ぎ、`bash` を挟んで Claude Code の子孫のプロセスとして動く
         refs:
-          - IF-489-46#
-          - IF-489-38#
-          - IF-489-15#
+          - to: IF-489-46
+            type: references
+            when: 『未読へ戻す』の入出力とフローを確認する場合
+          - to: IF-489-38
+            type: references
+            when: 『常駐サーバーの起動の確認』の入出力とフローを確認する場合
+          - to: IF-489-15
+            type: references
+            when: 『セッションの値の注入』の入出力とフローを確認する場合
         status: implemented
-        introduced:
-          pr: 235
       - name: PreToolUse の updatedInput
         kind: フックの出力
-        purpose: '`matcher` が `mcp__plugin_mindstella_mindstella__.*` の PreToolUse のフックが、ツールの入力を書き換えて渡す'
-        description: '標準入力に `cwd`・`tool_name`・`tool_input` などの JSON が渡る。標準出力に `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow", "permissionDecisionReason": "...", "updatedInput": {...}}}` を書くと、ツールは `updatedInput` を入力として呼ばれる。`permissionDecision` を出さずに `updatedInput` だけを返却すると、auto モードでは分類器が確認するのが書き換える前の入力になり、書き換えた呼び出しが拒否され得る（公式の資料 https://code.claude.com/docs/en/hooks の「updatedInput in auto mode」）。設定の deny・ask のルールは `allow` を返却しても評価される'
+        purpose: 'mindstella のツールの入力を、PreToolUse のフックが書き換えて渡す'
+        description: |-
+          `matcher` が `mcp__plugin_mindstella_mindstella__.*` の PreToolUse のフックが、ツールの入力を書き換えて渡す。
+          標準入力に `cwd`・`tool_name`・`tool_input` などの JSON が渡る。
+          標準出力に次の JSON を書くと、ツールは `updatedInput` を入力として呼ばれる。
+
+          ```json
+          {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",
+            "permissionDecisionReason": "...", "updatedInput": {}}}
+          ```
+
+          `permissionDecision` を出さずに `updatedInput` だけを返却すると、auto モードでは分類器が確認するのが書き換える前の入力になる。
+          書き換えた呼び出しが拒否され得る（公式の資料 https://code.claude.com/docs/en/hooks の「updatedInput in auto mode」）。
+          設定の deny・ask のルールは `allow` を返却しても評価される
         refs:
-          - IF-489-15#
+          - to: IF-489-15
+            type: references
+            when: 『セッションの値の注入』の入出力とフローを確認する場合
         status: implemented
-        introduced:
-          pr: 392
       - name: .mcp.json
         kind: ファイル
         purpose: 'プラグインのルートに置き、常駐サーバーへの接続を `"type": "http"` と `"url"` で書く'
-        description: '`{"mcpServers": {"mindstella": {"type": "http", "url": "http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp"}}}` の形式。`url` の `${VAR:-既定}` は Claude Code の環境変数で展開される。プラグインの MCP サーバーのツールは `mcp__plugin_{プラグイン名}_{サーバー名}__{ツール}`（`mcp__plugin_mindstella_mindstella__{ツール}`）の名前になり、`claude mcp list` には `plugin:{プラグイン名}:{サーバー名}` で出る。`type: http` は起動せずにつなぐだけで、待ち受けていなければつながらない状態になる'
+        description: |-
+          `{"mcpServers": {"mindstella": {"type": "http", "url": "http://127.0.0.1:${MINDSTELLA_PORT:-8784}/mcp"}}}` の形式。`url` の
+          `${VAR:-既定}` は Claude Code の環境変数で展開される。
+          プラグインの MCP サーバーのツールは `mcp__plugin_{プラグイン名}_{サーバー名}__{ツール}`（`mcp__plugin_mindstella_mindstella__{ツール}`）の名前になる。
+          `claude mcp list` には `plugin:{プラグイン名}:{サーバー名}` で出る。
+          `type: http` は起動せずにつなぐだけで、待ち受けていなければつながらない状態になる
         refs:
-          - IF-489-68#
+          - to: IF-489-68
+            type: references
+            when: 『プラグインの読み込み』の入出力とフローを確認する場合
         status: implemented
-        introduced:
-          pr: 392
       - kind: ファイル
         name: CLAUDE.md・CLAUDE.local.md
         purpose: 会話の始まりに文脈へ読み込む指示
@@ -131,27 +188,58 @@ catalogs:
           - 行頭・空白・`**` の直後の `@` を取り込む。`mail@…`・`(@…)`・`"@…"` は取り込まない
           - `\ ` は空白として扱い、`#` から後ろと末尾の `.` は除く。`。` が続くパスは取り込まない
           - インラインコード（行をまたぐものを含む）・フェンス・字下げのコード・HTML コメントの中は取り込まない
-          - 字下げのコードかは、CommonMark と同じく、リスト項目の内容の開始位置から数えて判定する。空行を挟むリスト項目の段落（`- ` と `1. ` の後の空白 4 つ）は取り込み、リスト項目の中の字下げのコード（`- ` の後の空白 6 つ・`1. ` の後の空白 7 つ）は取り込まない
+          - 字下げのコードかは、CommonMark と同じく、リスト項目の内容の開始位置から数えて判定する。
+            空行を挟むリスト項目の段落（`- ` と `1. ` の後の空白 4 つ）は取り込み、リスト項目の中の字下げのコード（`- ` の後の空白 6 つ・`1. ` の後の空白 7 つ）は取り込まない
           - 拡張子は `.md` 以外（`.json`・拡張子なし）も取り込む。画像・フォルダ・無いファイルは取り込まない
       - kind: フックの入力
         name: Stop の background_tasks・session_crons・stop_hook_active
         purpose: 応答の終了の時点で、バックグラウンド待ちかと、終了を止めた後かを判定する
-        description: '`background_tasks` は動作中の作業の並びで、`id`・`type`（`shell`・`subagent` など）・`status`・`description` と、種類ごとの `command`・`agent_type`・`server`・`tool`・`name` を持つ。開始時刻は持たない。`session_crons` は予約の並びで、`id`・`schedule`・`recurring`・`prompt`・`next_fire_at`（ミリ秒の UNIX 時刻。公式の資料には記載が無い）を持つ。1000 文字を超える `prompt` は、先頭の 1000 文字と `… [+{省いた文字数} chars]` になる。`stop_hook_active` は、フックが終了を止めた後の終了で真になり、次の入力の応答では偽に戻る。完了の直後に応答が終わると、完了の通知が未処理でも `background_tasks` が空になる（2.1.358 で確認した）'
+        description: |-
+          `background_tasks` は動作中の作業の並びで、`id`・`type`・`status`・`description` を持つ。開始時刻は持たない。
+          種類ごとに `command`・`agent_type`・`server`・`tool`・`name` も持つ。`type` は `shell`・`subagent` など。
+          `session_crons` は予約の並びで、`id`・`schedule`・`recurring`・`prompt`・`next_fire_at` を持つ。
+          `next_fire_at` はミリ秒の UNIX 時刻で、公式の資料には記載が無い。
+          1000 文字を超える `prompt` は、先頭の 1000 文字と `… [+{省いた文字数} chars]` になる。
+          `stop_hook_active` は、フックが終了を止めた後の終了で真になり、次の入力の応答では偽に戻る。
+          完了の直後に応答が終わると、完了の通知が未処理でも `background_tasks` が空になる（2.1.358 で確認した）
         refs:
-          - SC-1086-1#
+          - to: SC-1086-1
+            type: references
+            when: 『動いていないセッションを見回りで動かす』のシナリオの流れを確認する場合
       - kind: フックの出力
         name: Stop の decision
         purpose: 取り込んでいないコメントを伝え、応答を続けさせる
-        description: '標準出力に `{"decision": "block", "reason": "..."}` を出力すると、`reason` を受け取って応答が続く。続きでは UserPromptSubmit が呼ばれず、`prompt_id` は変わらない（2.1.358 で確認した）。連続して 8 回止めると、次は止められない（公式の資料による）'
+        description: |-
+          標準出力に `{"decision": "block", "reason": "..."}` を出力すると、`reason` を受け取って応答が続く。
+          続きでは UserPromptSubmit が呼ばれず、`prompt_id` は変わらない（2.1.358 で確認した）。
+          連続して 8 回止めると、次は止められない（公式の資料による）
         refs:
-          - SC-1086-1#
-          - SC-489-43#
+          - to: SC-1086-1
+            type: references
+            when: 『動いていないセッションを見回りで動かす』のシナリオの流れを確認する場合
+          - to: SC-489-43
+            type: references
+            when: 『コメントの取り込み』のシナリオの流れを確認する場合
       - kind: フック
         name: UserPromptSubmit
         purpose: 応答の始まりと、通知が届いたことを記録する
-        description: 入力のほかに、バックグラウンドタスクの完了と予約の実行でも呼ばれる。`prompt` は、シェルの完了が `<task-notification>`、サブエージェントの完了が `<agent-message from=` か `<task-notification>` で始まり、予約は予約したプロンプトの全文になる（1000 文字を超えても省略されない）。予約の実行であることを示す項目と、予約の ID は無い。`<task-notification>` は、`<task-id>`・`<status>`（`completed` など）・`<summary>` の順に持つ。`<agent-message from=` は、次の行が `[Subagent hand-back]` で始まり、報告の本文の全ての行が字下げされる。複数の作業が同時に完了した場合は、1 件ずつ別の呼び出しになる。`<task-id>` と `from` の値は、完了した作業の `background_tasks` の `id` と一致する。応答の途中に完了した場合は、同じ応答の中で、同じ `prompt_id` で呼ばれる（2.1.358 で確認した）
+        description: |-
+          入力のほかに、バックグラウンドタスクの完了と予約の実行でも呼ばれる。
+          `prompt` は、種類ごとに次の文になる。1000 文字を超えても省略されない。
+          - シェルの完了: `<task-notification>` で始まる
+          - サブエージェントの完了: `<agent-message from=` か `<task-notification>` で始まる
+          - 予約: 予約したプロンプトの全文
+
+          予約の実行であることを示す項目と、予約の ID は無い。
+          `<task-notification>` は、`<task-id>`・`<status>`（`completed` など）・`<summary>` の順に持つ。
+          `<agent-message from=` は、次の行が `[Subagent hand-back]` で始まり、報告の本文の全ての行が字下げされる。
+          複数の作業が同時に完了した場合は、1 件ずつ別の呼び出しになる。
+          `<task-id>` と `from` の値は、完了した作業の `background_tasks` の `id` と一致する。
+          応答の途中に完了した場合は、同じ応答の中で、同じ `prompt_id` で呼ばれる（2.1.358 で確認した）
         refs:
-          - SC-1086-1#
+          - to: SC-1086-1
+            type: references
+            when: 『動いていないセッションを見回りで動かす』のシナリオの流れを確認する場合
   - name: スキル
     version: 2.1.287
     entries:
@@ -166,7 +254,8 @@ catalogs:
         purpose: いつ使うかの説明。Claude Code がスキルを選ぶ手掛かり
       - name: allowed-tools
         kind: front matter
-        purpose: 'スキルの実行中に確認なしで使えるツール。許可はスキルが起動したサブエージェントにも及ぶ。Bash の規則の中の `${CLAUDE_PLUGIN_ROOT}` と `~` は展開され、書いた状態のまま起動したコマンドにだけ当たる（PoC #22）'
+        purpose: 'スキルの実行中に確認なしで使えるツール。許可はスキルが起動したサブエージェントにも及ぶ'
+        description: 'Bash の規則の中の `${CLAUDE_PLUGIN_ROOT}` と `~` は展開され、書いた状態のまま起動したコマンドにだけ当たる（PoC #22）'
       - name: ${CLAUDE_PLUGIN_ROOT}
         kind: 置換
         purpose: SKILL.md の本文で、取り込まれたプラグインのフォルダの絶対パスに展開される
@@ -188,9 +277,127 @@ upstream: anthropics/claude-code
 verification:
   state: 済
   date: '2026-12-30'
-  detail: '2026-12-29 に、PoC（https://github.com/shuhei1101/mindstella/pull/1115）で、2.1.358 を対話の起動（専用の tmux、記録用のフックのみを持つプラグイン、一時フォルダ）で動かし、シェル・サブエージェント・1 回限りの予約（CronCreate）のそれぞれについて、待機と完了の Stop・UserPromptSubmit の入力を確認した。応答の途中と終了の前後に完了させた 19 回のうち 6 回は、`background_tasks` が空の Stop の約 0.1 秒後（終了を止めた場合は、続きの応答の終了の直後）に完了の通知の応答が始まった。終了を止めても完了の通知は失われなかった。割り込みでは Interrupt のみが呼ばれ、バックグラウンドタスクは動作を続けた。同じ方法で、動作中に `/clear` を各 1 回実行し、シェル・サブエージェント・定期の予約（CronCreate）が継続し、次の Stop に同じ `id` で残ること、シェルとサブエージェントの完了の通知が新規の会話へ届くことを確認した。1348 文字のプロンプトの 1 回限りの予約を 1 回実行し、`session_crons` の `prompt` が先頭の 1000 文字と `… [+348 chars]`、実行時の UserPromptSubmit の `prompt` が全文になることを確認した。種類が `monitor`・`workflow`・`MCP task` の作業は確認していない。ScheduleWakeup の予約を、直接の呼び出しと `/loop` で各 1 回実行し、`session_crons` に `recurring` が偽の 1 件（公式の資料に記載が無い `loop` が真）が入ること、実行時の UserPromptSubmit の `prompt` が、`session_crons` の `prompt` と同じ文字列（`/loop` では `/loop` を含む入力の全文）になることを確認した。シェル 2 件を待機中と前面の処理の途中に、サブエージェント 2 件を待機中に、それぞれほぼ同時に完了させ（各 1 回）、完了の通知が 1 件ずつ別の UserPromptSubmit で届くことを確認した。シェルの完了の `prompt` は `<task-notification>` の次の行に `<task-id>`、その後に `<status>completed</status>` を持ち、サブエージェントの報告は `<agent-message from=` の次の行が `[Subagent hand-back]` で始まり、報告の本文が字下げされていた。`--permission-mode default` で、バックグラウンドのサブエージェントに Write を実行させると、応答の終了の後に許可の確認が開き、入力欄が無くなった。回答するまで、`background_tasks` が 1 件の Stop の後に応答は始まらなかった（1 回）。この確認を拒否した後のサブエージェントの完了は、`<task-notification>` で始まり、`<result>` の本文は字下げされていなかった。2026-12-28 に 2.1.358 の `claude -p --plugin-dir` で、4 秒かかる SessionEnd のフックを持つ最小のプラグインを動かし、`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` がプラグインのフックにも有効であることを確認した（指定なしと 2000 では中止され、10000 では最後まで動いた）。対話の起動では確認していない。2026-12-27 に 2.1.358 で、認証情報を持たない一時の設定のフォルダと手元の受信サーバーを使用し、`InstructionsLoaded` のフックと送信された文脈で、CLAUDE.md の読み込みの順・同じ実体の除外・`@` の取り込みの規則を確認した。同じ方法で、コードと HTML コメントに関する記載の 40 件（リスト項目の中の段落と字下げのコード・入れ子のリスト・引用・タブ・フェンス・コメント）を 1 件ずつ別のファイルに記載して取り込ませ、CommonMark の規則のとおりに取り込むことを確認した。PoC（https://github.com/shuhei1101/mindmap/pull/22）で、2.1.287 の `claude -p --plugin-dir` を既定の許可モードで動かし、プラグインの 2 つのスキルの呼び名・`${CLAUDE_PLUGIN_ROOT}` の展開・`allowed-tools` の許可とサブエージェントへの及び方を確かめた（作業ツリーとインストールした状態の両方）。2026-10-13 に 2.1.296 で、`hooks/hooks.json` に `matcher` なしの `SessionStart` を 1 つ持つ最小のプラグインを `claude -p --plugin-dir` で読み込み、新しい会話・`--resume`・`--resume` での `/compact`・`/clear` を流した。フックは `source` が `startup`・`resume`・`compact`・`clear` の全てで流れ（`/compact`・`/clear` はその前に `resume` も流れる）、標準入力の JSON に作業フォルダの `cwd` が入り、コマンドの `${CLAUDE_PLUGIN_ROOT}` はプラグインのフォルダへ展開された。フックが終了コード 1 で終えても会話は始まり応答した。フックが標準出力に書いた文は会話の文脈に入り（モデルがその文を回答した）、書かなければ入らなかった。2026-11-02 に 2.1.316 で、PR #392 の作業ツリーのプラグインを `claude -p --plugin-dir` で読み込み、`MINDSTELLA_PORT` に空きポートを渡して常駐サーバーを先に立てて確かめた。`.mcp.json` の `url` の `${MINDSTELLA_PORT:-8784}` は Claude Code の環境変数で展開され、stream-json の `init` に `plugin:mindstella:mindstella` が `connected` で載り、ツールは `mcp__plugin_mindstella_mindstella__{ツール}` の名前になった。PreToolUse の `updatedInput` で `session` を入れた `status` の呼び出しは、相対パスの `talk` を会話の作業フォルダから読んだ（`session` が無ければ引数の誤りになる）。`--plugin-dir` は `claude mcp list` に効かないため、一時の `CLAUDE_CONFIG_DIR` で作業ツリーをマーケットプレイスとして登録・インストールし、`claude mcp list` に `plugin:mindstella:mindstella: http://127.0.0.1:{ポート}/mcp (HTTP) - ✔ Connected` と出ることを確かめた（`MINDSTELLA_PORT` を削除すると 8784 の URL になる）。同じ設定のフォルダの会話の SessionStart のフックが 8784 で常駐サーバーを起動した。`/mcp` は stream-json の `slash_commands` に載り、`-p` では接続の数を返す（再接続の画面は対話でだけ開く）。2026-12-26 に 2.1.358 を専用の tmux のサーバーで対話で起動し、検証用の MCP サーバーにつないで `/mcp reconnect all` を確認した。サーバーに接続できない間も、Claude Code が自動で再接続を続けている間（`/mcp` の一覧で `reconnecting (2/3)…`。起動から 40 秒以上）は `No MCP servers need reconnecting` が出た。自動の再接続が終わった後は、拒否するサーバー・応答しないサーバーで `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)`（応答しないサーバーは 30.13 秒後。2 件でも同じ）、起動したサーバーで `Reconnected 1 of 1 MCP server`（0.14 秒後）が出た。空の入力欄の入力の候補は薄い文字（SGR 2）、入力した文字は装飾なしだった。応答の途中の通知は、80 桁と 89 桁のペインでは 3 種類の文言の全てが省略されずに出た。60 桁と 45 桁では `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)` の行末が `…` に省略され、行頭の件数は残った（45 桁は `Reconnected 0 of 1 MCP server (1 still n…`）。Bash のツールの `PATH` に、インストールした mindstella の `bin/` があることも確認した。2026-12-27 に 2.1.358 で、claude-balancer
-    で借りたアカウントの Claude Code を専用のソケットの tmux で動かし、入力欄・応答中・割り込みの表示を確認した（PR #1086）。改行を含む貼り付けは `[Pasted text #{番号} +{改行の数} lines]` の 1 行に省略される。応答中は `✻ {語}… (4s · …)` の行と、入力欄の下の `esc to interrupt` が出るが、後者は入力欄に文字がある間は出ない。出力が始まる前に Esc で止めると、送信した文が入力欄に戻り、その後に貼った文字列がつながる。Interrupt のフックは、応答の途中の Esc と許可の確認の Esc の両方で、`source: user` で届いた。許可の確認と終了の確認は入力欄を持たず、Enter で選ばれている項目を確定する。Interrupt を登録したプラグインを 2.1.287 で認証なしに読み込むと、`unknown hook event; entry ignored` と記録され、ほかの 7 件のフックは登録されて動いた。改行を含む通知（5 行と 64 行）が Esc で戻る場合も、省略された 1 行のまま戻る。応答の途中に確定した入力は待ち行列に入り、その時点で UserPromptSubmit が、実行中の応答の `prompt_id` で届く。その後に Esc で止めると、前の応答の `prompt_id` で Interrupt が届き、待ち行列の入力が、別の `promptId` の user の行として会話の記録に入って応答が始まる。この応答の始まりでは UserPromptSubmit は届かず、応答中の表示は途切れない。応答の途中に取り込まれた場合は、`queue-operation` の `remove` と、`queued_command` の `attachment` の行になる。待ち行列がある間の入力欄の案内（`Press up to edit queued messages`）は薄い文字で出る。応答中の行は行頭から始まり、その行と入力欄の枠線の間に入るタスクの一覧・ヒント・通知と、会話の本文は、空白で始まる。タスクがある場合の応答中の行は、語の代わりに進行中のタスクの名前になる（`✽ {タスクの名前}… (2s · …)`）。端末の負荷が高い状態で、フックが届くまでの時間は測っていない。2026-12-28 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code を専用のソケットの tmux で動かし、その Bash のツールから `claude -p` を起動して、フックの出来事・`session_id`・フックから親をたどって最初に見つかる名前が `claude` のプロセスの PID を記録した（PR #1098）。`claude -p` では SessionStart（`startup`）・UserPromptSubmit・Stop・SessionEnd（`other`）が届き、環境変数を引き継いでいた。PID は全て `claude -p` 自身のもので、起動元と異なった。`setsid nohup` で起動して親のシェルが終わった場合は、親をたどっても起動元の `claude` に届かなかった。存在しないモデルの指定と認証の失敗では、StopFailure も Stop も届かずに SessionEnd が届いた。応答の途中の SIGINT では、Interrupt も Stop も届かずに SessionEnd が届いた。利用上限による StopFailure は発生させられず、未確認。起動元の `/compact`・`/clear`・`/exit` では、フックの PID と起動時刻が変わらなかった。`/compact` では `session_id` も変わらず、`/clear` では変わった。親をたどる時間は 26〜86 ミリ秒だった（31 回）。測定用のフックは `--settings` で登録し、`--setting-sources project` でほかの設定を読み込ませなかった。2026-12-30 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code を専用のソケットの tmux（187x46・80x24）で、`bypassPermissions` で動かし、一時フォルダのファイルを削除する Bash のコマンドで、危険な `rm` の確認画面を表示させた（PR #1119）。`cd {絶対パス} || exit 1; mkdir -p check; rm -f check/*` のみでは表示されず、ループと関数の定義が続く場合に表示された。確認画面はカーソルを隠し、`Bash command` の見出し・コマンド・理由・`Do you want to proceed?`・`1. Yes`・`2. No` を並べる。サブエージェントの画面は、見出しに `from the {種類} agent` が付く。画面の高さを超えると、見出しとコマンドの先頭が隠れ、`↑ {行数} more lines` が出る。応答待ちのコマンドは、結果の無い `tool_use` として会話の記録に書き込まれ、サブエージェントの場合は `{session_id}/subagents/` の下の記録に入る。キー `1` のみで確定して画面が閉じ、コマンドが実行される。`Claude Code will automatically block this request in {分}:{秒}` の 2 分の秒読みは、メインの会話の画面のみに出た。画面の取得では秒読みは止まらない。`claude -p` を `--safe-mode`・`--setting-sources ""`・`--strict-mcp-config`・`--tools "Read,Glob,Grep"` で起動すると、端末のプラグイン・フック・MCP サーバーは読み込まれず、使用できるツールは `Read`・`Glob`・`Grep`（`--json-schema` を指定した場合は `StructuredOutput` も）のみになった。`--safe-mode` のみでは、フックは実行されないが、端末のプラグインが初期化の出力に残った。利用者が矢印のキーを入力すると、秒読みの文の全体が消え、ほかの表示は変わらない（PR #1118 で、2.1.358 のメインの会話の画面で確認した）。2026-12-30 に同じ方法で、`rm` 以外の確認画面を表示させた（PR #1120）。`--permission-mode manual` では、コマンドの実行（`Bash command`・`Do you want to proceed?`）・ファイルの作成（`Create file`・`Do you want to create {ファイル名}?`）・上書き（`Do you want to overwrite {ファイル名}?`）・編集（`Edit file`・`Do you want to make this edit to {ファイル名}?`）・MCP のツール（`Tool use`・`Do you want to proceed?`）・作業フォルダの外部の読み取り（`Read file`・`Do you want to proceed?`）の画面が出た。どれも、操作の内容を `╌` の枠線で囲み、1 回のみ許可する `1. Yes`・以後の確認を省略する `Yes, ` で始まる選択肢・`No` を並べる。キー `1` で操作が 1 回実行され、次の同じ操作で再び確認画面が出る。`ask` のルールに一致するコマンドと MCP のツールでは、理由に `Rule {ルール} from {設定の場所} says to ask.` が出る。ファイルの編集では理由が出ず、`bypassPermissions` では選択肢が `Yes` と `No` のみになり、`manual` ではルールが無い場合と同じ画面になる。`_meta["anthropic/requiresUserInteraction"]` が `true` の MCP のツールでは、選択肢が `Yes` と `No` のみになる。PreToolUse のフックが `ask` を返却すると `Hook PreToolUse:{ツール} requires confirmation` が出て、ファイルの編集では枠線より上に出る。自動の拒否の秒読みは、危険な削除以外の画面と、`ask` のルールと重なる危険な削除の画面には出なかった。高さが 24 行のペインでは、枠線と質問の間の空行が省かれる。質問の選択（`Ask · {見出し}`）は枠線を持たず、計画の承認（`Ready to code?`）は先頭の選択肢が `Yes, and use auto mode` になる。同じフォルダで以前に終了した会話の記録には、確認画面で止まっていた呼び出しが、結果の無いまま残る。`Edit(build/**)` を `ask` に設定しても、`build/` へのリダイレクトと `sed -i` は、`bypassPermissions` では確認なしで実行され、リダイレクトは `manual` でも理由にルールが出なかった（各 1 回）。マウントされたドライブの直下の削除は、変数を経由した `D=/mnt/{名前}; rm -rf "$D"/*` と `sh -c` の中でも、理由が `Dangerous rm operation on mounted drive path` になった（存在しないパスで各
-    1 回）。組織が `ask` に設定したコネクターのツールの画面は確認していない'
+  detail: |-
+    2026-12-29 に、[PoC](https://github.com/shuhei1101/mindstella/pull/1115) で、2.1.358 を対話の起動で動かした。
+    起動には、専用の tmux、記録用のフックのみを持つプラグイン、一時フォルダを使用した。
+    シェル・サブエージェント・1 回限りの予約（CronCreate）のそれぞれについて、次の入力を確認した。
+    待機と完了の Stop・UserPromptSubmit。
+    応答の途中と終了の前後に完了させた 19 回のうち 6 回は、`background_tasks` が空の Stop の約 0.1 秒後（終了を止めた場合は、続きの応答の終了の直後）に完了の通知の応答が始まった。
+    終了を止めても完了の通知は失われなかった。割り込みでは Interrupt のみが呼ばれ、バックグラウンドタスクは動作を続けた。
+    同じ方法で、動作中に `/clear` を各 1 回実行し、シェル・サブエージェント・定期の予約（CronCreate）が継続する。
+    次の Stop に同じ `id` で残ること、シェルとサブエージェントの完了の通知が新規の会話へ届くことを確認した。
+    1348 文字のプロンプトの 1 回限りの予約を 1 回実行する。
+    `session_crons` の `prompt` が先頭の 1000 文字と `… [+348 chars]`、実行時の UserPromptSubmit の `prompt` が全文になることを確認した。
+    種類が `monitor`・`workflow`・`MCP task` の作業は確認していない。
+    ScheduleWakeup の予約を、直接の呼び出しと `/loop` で各 1 回実行し、次のことを確認した。
+    - `session_crons` に `recurring` が偽の 1 件が入る（公式の資料に記載が無い `loop` が真）
+    - 実行時の UserPromptSubmit の `prompt` が、`session_crons` の `prompt` と同じ文字列になる
+
+    `/loop` では、`/loop` を含む入力の全文になる。
+    シェル 2 件を待機中と前面の処理の途中に、サブエージェント 2 件を待機中に、それぞれほぼ同時に完了させ（各 1 回）、完了の通知が 1 件ずつ別の UserPromptSubmit で届くことを確認した。
+    シェルの完了の `prompt` は `<task-notification>` の次の行に `<task-id>`、その後に `<status>completed</status>` を持つ。
+    サブエージェントの報告は `<agent-message from=` の次の行が `[Subagent hand-back]` で始まり、報告の本文が字下げされていた。
+    `--permission-mode default` で、バックグラウンドのサブエージェントに Write を実行させると、応答の終了の後に許可の確認が開き、入力欄が無くなった。
+    回答するまで、`background_tasks` が 1 件の Stop の後に応答は始まらなかった（1 回）。
+    この確認を拒否した後のサブエージェントの完了は、`<task-notification>` で始まり、`<result>` の本文は字下げされていなかった。
+    2026-12-28 に 2.1.358 の `claude -p --plugin-dir` で、4 秒かかる SessionEnd のフックを持つ最小のプラグインを動かした。
+    `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` がプラグインのフックにも有効であることを確認した。
+    指定なしと 2000 では中止され、10000 では最後まで動いた。
+    対話の起動では確認していない。
+    2026-12-27 に 2.1.358 で、認証情報を持たない一時の設定のフォルダと手元の受信サーバーを使用する。
+    `InstructionsLoaded` のフックと送信された文脈で、CLAUDE.md の読み込みの順・同じ実体の除外・`@` の取り込みの規則を確認した。
+    同じ方法で、コードと HTML コメントに関する記載の 40 件を、1 件ずつ別のファイルに記載して取り込ませた。
+    CommonMark の規則のとおりに取り込むことを確認した。
+    記載の種類: リスト項目の中の段落と字下げのコード・入れ子のリスト・引用・タブ・フェンス・コメント。
+    PoC（https://github.com/shuhei1101/mindmap/pull/22）で、2.1.287 の `claude -p --plugin-dir` を既定の許可モードで動かす。
+    プラグインの 2 つのスキルの呼び名・`${CLAUDE_PLUGIN_ROOT}` の展開・`allowed-tools` の許可とサブエージェントへの及び方を確かめた（作業ツリーとインストールした状態の両方）。
+    2026-10-13 に 2.1.296 で、最小のプラグインを `claude -p --plugin-dir` で読み込んだ。
+    プラグインは、`hooks/hooks.json` に `matcher` なしの `SessionStart` を 1 つ持つ。
+    新しい会話・`--resume`・`--resume` での `/compact`・`/clear` を流した。
+    フックについて、次のことを確かめた。
+    - `source` が `startup`・`resume`・`compact`・`clear` の全てで流れる。`/compact`・`/clear` はその前に `resume` も流れる
+    - 標準入力の JSON に、作業フォルダの `cwd` が入る
+    - コマンドの `${CLAUDE_PLUGIN_ROOT}` は、プラグインのフォルダへ展開される
+
+    フックが終了コード 1 で終えても会話は始まり応答した。フックが標準出力に書いた文は会話の文脈に入り（モデルがその文を回答した）、書かなければ入らなかった。
+    2026-11-02 に 2.1.316 で、PR #392 の作業ツリーのプラグインを `claude -p --plugin-dir` で読み込んで確かめた。
+    `MINDSTELLA_PORT` に空きポートを渡し、常駐サーバーを先に立てた。
+    `.mcp.json` の `url` の `${MINDSTELLA_PORT:-8784}` は Claude Code の環境変数で展開される。
+    stream-json の `init` に `plugin:mindstella:mindstella` が `connected` で載る。
+    ツールは `mcp__plugin_mindstella_mindstella__{ツール}` の名前になった。
+    PreToolUse の `updatedInput` で `session` を入れた `status` の呼び出しは、相対パスの `talk` を会話の作業フォルダから読んだ（`session` が無ければ引数の誤りになる）。
+    `--plugin-dir` は `claude mcp list` に効かないため、一時の `CLAUDE_CONFIG_DIR` で作業ツリーをマーケットプレイスとして登録・インストールした。
+    `claude mcp list` に、次の行が出ることを確かめた。
+    `plugin:mindstella:mindstella: http://127.0.0.1:{ポート}/mcp (HTTP) - ✔ Connected`
+    `MINDSTELLA_PORT` を削除すると 8784 の URL になる。
+    同じ設定のフォルダの会話の SessionStart のフックが 8784 で常駐サーバーを起動した。
+    `/mcp` は stream-json の `slash_commands` に載り、`-p` では接続の数を返す（再接続の画面は対話でだけ開く）。
+    2026-12-26 に 2.1.358 を専用の tmux のサーバーで対話で起動し、検証用の MCP サーバーにつないで `/mcp reconnect all` を確認した。
+    サーバーに接続できない間も、Claude Code が自動で再接続を続けている間は `No MCP servers need reconnecting` が出た。
+    再接続を続けている間は、起動から 40 秒以上で、`/mcp` の一覧に `reconnecting (2/3)…` が出る。
+    自動の再接続が終わった後は、拒否するサーバー・応答しないサーバーで `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)`（応答しないサーバーは
+    30.13 秒後。2 件でも同じ）、起動したサーバーで `Reconnected 1 of 1 MCP server`（0.14 秒後）が出た。
+    空の入力欄の入力の候補は薄い文字（SGR 2）、入力した文字は装飾なしだった。応答の途中の通知は、80 桁と 89 桁のペインでは 3 種類の文言の全てが省略されずに出た。
+    60 桁と 45 桁では `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)` の行末が `…` に省略される。
+    行頭の件数は残った（45 桁は `Reconnected 0 of 1 MCP server (1 still n…`）。
+    Bash のツールの `PATH` に、インストールした mindstella の `bin/` があることも確認した。
+    2026-12-27 に 2.1.358 で、claude-balancer で借りたアカウントの Claude Code を専用のソケットの tmux で動かし、入力欄・応答中・割り込みの表示を確認した（PR #1086）。
+    改行を含む貼り付けは `[Pasted text #{番号} +{改行の数} lines]` の 1 行に省略される。
+    応答中は `✻ {語}… (4s · …)` の行と、入力欄の下の `esc to interrupt` が出るが、後者は入力欄に文字がある間は出ない。
+    出力が始まる前に Esc で止めると、送信した文が入力欄に戻り、その後に貼った文字列がつながる。Interrupt のフックは、応答の途中の Esc と許可の確認の Esc の両方で、`source: user` で届いた。
+    許可の確認と終了の確認は入力欄を持たず、Enter で選ばれている項目を確定する。
+    Interrupt を登録したプラグインを 2.1.287 で認証なしに読み込むと、`unknown hook event; entry ignored` と記録され、ほかの 7 件のフックは登録されて動いた。
+    改行を含む通知（5 行と 64 行）が Esc で戻る場合も、省略された 1 行のまま戻る。応答の途中に確定した入力は待ち行列に入り、その時点で UserPromptSubmit が、実行中の応答の `prompt_id` で届く。
+    その後に Esc で止めると、前の応答の `prompt_id` で Interrupt が届き、待ち行列の入力が、別の `promptId` の user の行として会話の記録に入って応答が始まる。
+    この応答の始まりでは UserPromptSubmit は届かず、応答中の表示は途切れない。
+    応答の途中に取り込まれた場合は、`queue-operation` の `remove` と、`queued_command` の `attachment` の行になる。
+    待ち行列がある間の入力欄の案内（`Press up to edit queued messages`）は薄い文字で出る。応答中の行は行頭から始まり、その行と入力欄の枠線の間に入るタスクの一覧・ヒント・通知と、会話の本文は、空白で始まる。
+    タスクがある場合の応答中の行は、語の代わりに進行中のタスクの名前になる（`✽ {タスクの名前}… (2s · …)`）。端末の負荷が高い状態で、フックが届くまでの時間は測っていない。
+    2026-12-28 に 2.1.358 で、claude-balancer で借りたアカウントの対話の Claude Code を専用のソケットの tmux で動かす。
+    その Bash のツールから `claude -p` を起動して、フックの出来事・`session_id`・フックから親をたどって最初に見つかる名前が `claude` のプロセスの PID を記録した（PR #1098）。
+    `claude -p` では SessionStart（`startup`）・UserPromptSubmit・Stop・SessionEnd（`other`）が届き、環境変数を引き継いでいた。
+    PID は全て `claude -p` 自身のもので、起動元と異なった。`setsid nohup` で起動して親のシェルが終わった場合は、親をたどっても起動元の `claude` に届かなかった。
+    存在しないモデルの指定と認証の失敗では、StopFailure も Stop も届かずに SessionEnd が届いた。応答の途中の SIGINT では、Interrupt も Stop も届かずに SessionEnd が届いた。
+    利用上限による StopFailure は発生させられず、未確認。起動元の `/compact`・`/clear`・`/exit` では、フックの PID と起動時刻が変わらなかった。
+    `/compact` では `session_id` も変わらず、`/clear` では変わった。親をたどる時間は 26〜86 ミリ秒だった（31 回）。
+    測定用のフックは `--settings` で登録し、`--setting-sources project` でほかの設定を読み込ませなかった。
+    2026-12-30 に 2.1.358 で、危険な `rm` の確認画面を表示させた（PR #1119）。
+    claude-balancer で借りたアカウントの対話の Claude Code を、専用のソケットの tmux（187x46・80x24）で、`bypassPermissions` で動かした。
+    確認画面は、一時フォルダのファイルを削除する Bash のコマンドで表示させた。
+    `cd {絶対パス} || exit 1; mkdir -p check; rm -f check/*` のみでは表示されず、ループと関数の定義が続く場合に表示された。
+    確認画面はカーソルを隠し、`Bash command` の見出し・コマンド・理由・`Do you want to proceed?`・`1. Yes`・`2. No` を並べる。
+    サブエージェントの画面は、見出しに `from the {種類} agent` が付く。画面の高さを超えると、見出しとコマンドの先頭が隠れ、`↑ {行数} more lines` が出る。
+    応答待ちのコマンドは、結果の無い `tool_use` として会話の記録に書き込まれ、サブエージェントの場合は `{session_id}/subagents/` の下の記録に入る。
+    キー `1` のみで確定して画面が閉じ、コマンドが実行される。`Claude Code will automatically block this request in {分}:{秒}` の 2 分の秒読みは、メインの会話の画面のみに出た。
+    画面の取得では秒読みは止まらない。
+    `claude -p` を次の引数で起動すると、端末のプラグイン・フック・MCP サーバーは読み込まれない。
+    `--safe-mode`・`--setting-sources ""`・`--strict-mcp-config`・`--tools "Read,Glob,Grep"`。
+    使用できるツールは `Read`・`Glob`・`Grep` のみになった。`--json-schema` を指定した場合は `StructuredOutput` も使用できる。
+    `--safe-mode` のみでは、フックは実行されないが、端末のプラグインが初期化の出力に残った。
+    利用者が矢印のキーを入力すると、秒読みの文の全体が消え、ほかの表示は変わらない（PR #1118 で、2.1.358 のメインの会話の画面で確認した）。
+    2026-12-30 に同じ方法で、`rm` 以外の確認画面を表示させた（PR #1120）。
+    `--permission-mode manual` では、次の画面が出た。
+    - コマンドの実行: `Bash command`・`Do you want to proceed?`
+    - ファイルの作成: `Create file`・`Do you want to create {ファイル名}?`
+    - 上書き: `Do you want to overwrite {ファイル名}?`
+    - 編集: `Edit file`・`Do you want to make this edit to {ファイル名}?`
+    - MCP のツール: `Tool use`・`Do you want to proceed?`
+    - 作業フォルダの外部の読み取り: `Read file`・`Do you want to proceed?`
+
+    どれも、操作の内容を `╌` の枠線で囲み、1 回のみ許可する `1. Yes`・以後の確認を省略する `Yes, ` で始まる選択肢・`No` を並べる。キー `1` で操作が 1 回実行され、次の同じ操作で再び確認画面が出る。
+    `ask` のルールに一致するコマンドと MCP のツールでは、理由に `Rule {ルール} from {設定の場所} says to ask.` が出る。
+    ファイルの編集では理由が出ず、`bypassPermissions` では選択肢が `Yes` と `No` のみになり、`manual` ではルールが無い場合と同じ画面になる。
+    `_meta["anthropic/requiresUserInteraction"]` が `true` の MCP のツールでは、選択肢が `Yes` と `No` のみになる。
+    PreToolUse のフックが `ask` を返却すると `Hook PreToolUse:{ツール} requires confirmation` が出て、ファイルの編集では枠線より上に出る。
+    自動の拒否の秒読みは、危険な削除以外の画面と、`ask` のルールと重なる危険な削除の画面には出なかった。高さが 24 行のペインでは、枠線と質問の間の空行が省かれる。
+    質問の選択（`Ask · {見出し}`）は枠線を持たず、計画の承認（`Ready to code?`）は先頭の選択肢が `Yes, and use auto mode` になる。
+    同じフォルダで以前に終了した会話の記録には、確認画面で止まっていた呼び出しが、結果の無いまま残る。
+    `Edit(build/**)` を `ask` に設定しても、`build/` へのリダイレクトと `sed -i` は、`bypassPermissions` では確認なしで実行される。
+    リダイレクトは `manual` でも理由にルールが出なかった（各 1 回）。
+    マウントされたドライブの直下の削除は、理由が `Dangerous rm operation on mounted drive path` になった。
+    変数を経由した `D=/mnt/{名前}; rm -rf "$D"/*` と、`sh -c` の中でも同じだった。
+    確認は、存在しないパスで各 1 回。
+    組織が `ask` に設定したコネクターのツールの画面は確認していない
 license: 独自の利用規約（npm のライセンス欄は `SEE LICENSE IN README.md`）。このプラグインは同梱せず、利用者が入れたものを使う
 docs_url: https://code.claude.com/docs/en/plugins/marketplace-reference
 visibility: internal

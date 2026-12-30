@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書があるため対象外
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。変更後のスキーマでの検証は一時コピーで試行済み
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複数の操作の連鎖を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変えない。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: データ設計
+    status: done
+    note: 設計書のスキーマの移行（ドキュメント修正の範囲）を先に完了し、レビューの合格の後に着手する。設定の既定値の記載先と settings[].file を決める
+    updated_by: planner
+    updated_at: '2026-12-30T13:50:05.712780+00:00'
+  - process: インターフェース定義設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T13:56:02.376099+00:00'
+    note: 既定値のファイルを読み込めない場合の動作（InvalidDefaultsError）と、配布物への既定値のファイルの追加のみ。機能を呼ぶインターフェースは追加・変更しない。スキーマに合わせる修正はドキュメント修正で扱う
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変えない
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを追加・変更しない（判定フローチャート『精度評価をするか』の q1 が NO）
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 部品の仕様を変えない。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作を変えない（判定フローチャート『画面設計要否』）。スキーマに合わせる修正はドキュメント修正で扱う
+    updated_by: planner
+    updated_at: '2026-12-30T11:53:51.667269+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 既定値の読み込みを変更する場合に、定義のみのコードを作成する。設計書は作成しない（knowledge#819）
+    updated_by: planner
+    updated_at: '2026-12-30T14:48:13.341665+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 設計書のスキーマの移行。モジュール構成の全件の削除・理由と制約の移動・残る設計書の修正・参照元の修正を含み、最初に着手する
+    updated_by: planner
+    updated_at: '2026-12-30T12:30:49.042419+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 既定値の読み込みと、設計書と既定値のファイルのキー一覧の一致。モジュール構成とコードの名前を突き合わせる既存のテストは削除する
+    updated_by: planner
+    updated_at: '2026-12-30T15:37:14.302452+00:00'
+  - process: 実装
+    status: done
+    note: 既定値の記載先の変更と、削除する設計書のみにある理由・制約のコメント
+    updated_by: planner
+    updated_at: '2026-12-30T15:37:14.302452+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 既定値のファイルを読み込めない異常系（IF-489-1・IF-489-46）の追加と、フローの test の記載。IF-489-68 の期待値の追加。待ちの上限の既定値を差し替える補助関数（transcriber_helpers.py）の修正。ほかは動作を変えないため、影響を受ける既存のテストの実行
+    updated_by: planner
+    updated_at: '2026-12-30T16:08:30.374699+00:00'

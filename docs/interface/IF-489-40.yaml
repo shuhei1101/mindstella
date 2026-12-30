@@ -261,7 +261,11 @@ flows:
     test: test_error_when_too_many_items
 lead: 検討事項の案のうち、指定した記号の案だけを採用にし、ほかの案の採用を外して、状態を `決定済み` にする。
 idempotent: true
-side_effects: '`decisions.yaml` のその検討事項の `options[].adopted`・`status` と、`history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）を書き換える。採用か状態が変わったときは、`history.yaml` の `history` に 1 回分を積み、`changes.yaml` の `last_seq` と `pending.changed` を書き換える（『変更の検知』と同じ積み方）。利用者の選択（`user_choice`）を持つときは削除する。回答（`answer`）・推奨のマーカー（`options[].recommended`）は変えない'
+side_effects: |-
+  `decisions.yaml` のその検討事項の `options[].adopted`・`status` と、`history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）を書き換える。
+  採用か状態が変わったときは、`history.yaml` の `history` に 1 回分を積む。
+  `changes.yaml` の `last_seq` と `pending.changed` も書き換える（『変更の検知』と同じ積み方）。
+  利用者の選択（`user_choice`）を持つときは削除する。回答（`answer`）・推奨のマーカー（`options[].recommended`）は変えない
 request:
   - name: workspace
     type: str
@@ -315,27 +319,43 @@ response:
     description: 片付けた利用者の選択（`key`・`at`）。持たなかったときは `null`。選んだ案と採用した案が違うときも片付ける
 exceptions:
   - name: なし（正常終了）
-    condition: 全ての件を処理した（処理できなかった件があるときも、既にその案が採用で決定済みの件があるときも含む）
-    notes: 結果を返す
+    condition: |-
+      全ての件を処理した（処理できなかった件があるときも、既にその案が採用で決定済みの件があるときも含む）。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー。何も書き込まない
   - name: ItemNotFoundError
-    condition: 渡した ID の検討事項が無い（`D-` 以外の ID も含む）
-    notes: 件ごとのエラー（`items[].error`）。指定した ID を含める。その検討事項は書き換えない
+    condition: |-
+      渡した ID の検討事項が無い（`D-` 以外の ID も含む）。
+      件ごとのエラー（`items[].error`）。指定した ID を含める。その検討事項は書き換えない
   - name: OptionNotFoundError
-    condition: 検討事項が渡した記号の案を持たない
-    notes: 件ごとのエラー（`items[].error`）。指定した記号と、その検討事項が持つ案の記号の一覧を含める。その検討事項は書き換えない
+    condition: |-
+      検討事項が渡した記号の案を持たない。
+      件ごとのエラー（`items[].error`）。指定した記号と、その検討事項が持つ案の記号の一覧を含める。その検討事項は書き換えない
   - name: SchemaMismatchError
-    condition: 切り替えた後のワークスペースのどれかの YAML がスキーマに合わない（YAML として読めないときも含む）
-    notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
+    condition: |-
+      切り替えた後のワークスペースのどれかの YAML がスキーマに合わない（YAML として読めないときも含む）。
+      ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: WriteFailedError
-    condition: 一時ファイルの書き込みか置き換えに失敗した
-    notes: ツールのエラー。エラーの本文に書けなかったパスと理由。何も書き換えない
+    condition: |-
+      一時ファイルの書き込みか置き換えに失敗した。
+      ツールのエラー。エラーの本文に書けなかったパスと理由。何も書き換えない
   - name: ArgumentError
-    condition: '`items` が空か、100 件を超える'
-    notes: 'ツールのエラー（`エラー: 引数の誤り: items: {理由}`）。何も書き込まない'
-error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。合わない箇所に前のバージョンの形式（資料の `done`・`config.yaml` の `summary` が無い・`config.yaml` の `field`・`config.yaml` の `tags`・切り替える検討事項以外の案と状態の合わない検討事項・文字列のタグ）があるときは、最後に `ヒント: 前の版の形式の記録は /mindstella:upgrade で今の形式に移せます` の 1 行を続ける。'
+    condition: |-
+      `items` が空か、100 件を超える。
+      ツールのエラー（`エラー: 引数の誤り: items: {理由}`）。何も書き込まない
+error_format: |-
+  ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。
+  合わない箇所に前のバージョンの形式があるときは、最後にヒントの 1 行を続ける。
+  ヒントは `ヒント: 前の版の形式の記録は /mindstella:upgrade で今の形式に移せます`。
+  前のバージョンの形式は、次のどれか。
+  - 資料の `done`
+  - `config.yaml` の `summary` が無い
+  - `config.yaml` の `field`・`tags`
+  - 切り替える検討事項以外の案と状態の合わない検討事項
+  - 文字列のタグ
 constraints:
   - item: 変更の検知との分担
     constraint: 書き込んだ後に、変更の検知（『変更の検知』）の前回の中身をこのツールが書いた中身で置き換え、変更の検知に二重に記録させない
@@ -348,21 +368,32 @@ constraints:
   - item: 影響の洗い出し
     constraint: しない（影響は project-index の `trace_related`、要見直しにするかはエージェントフローが決める）
   - item: 変更履歴
-    constraint: 『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ（`by` は `ai`）。積んだとき `changes.yaml` の `pending.changed` に ID を追加し、`pending.by` が `external` なら先に外部の変更のまとまりにする（『変更の検知』の「まだまとめていない変更の書き込み元」）。`before` は値が変わったキー（`options` は切り替える前の案の並びの全体、`status` は切り替える前の状態）。既にその案が採用で決定済みのときは積まない。複数件を指定したときは、件ごとに 1 回分を積む
+    constraint: |-
+      『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ（`by` は `ai`）。
+      積んだとき `changes.yaml` の `pending.changed` に ID を追加する。
+      `pending.by` が `external` なら先に外部の変更のまとまりにする（『変更の検知』の「まだまとめていない変更の書き込み元」）。
+      `before` は値が変わったキー（`options` は切り替える前の案の並びの全体、`status` は切り替える前の状態）。既にその案が採用で決定済みのときは積まない。複数件を指定したときは、件ごとに 1 回分を積む
   - item: 採用と状態
     constraint: 切り替えた後の状態は、切り替える前の状態によらず `決定済み`（未決定・要見直し・保留から決定済みにする）。`answer` は書き換えない（回答はエージェントフローが project-index の `write_docs` で書く）
   - item: 利用者の選択
-    constraint: 採用した案が利用者の選んだ案と同じかどうかによらず、`user_choice` を削除する（ER 図の案と状態の決まり「`決定済み` は `user_choice` を持たない」）。`user_choice` が変わったときは変更履歴の `before` に削除する前の `user_choice` を含める。既にその案が採用で決定済みでも、`user_choice` を持てば削除して変更履歴を積む
+    constraint: |-
+      採用した案が利用者の選んだ案と同じかどうかによらず、`user_choice` を削除する（データ『検討事項』の案と状態の決まり「`決定済み` は `user_choice` を持たない」）。
+      `user_choice` が変わったときは変更履歴の `before` に削除する前の `user_choice` を含める。既にその案が採用で決定済みでも、`user_choice` を持てば削除して変更履歴を積む
   - item: 複数件の指定
-    constraint: '`items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スキーマの不一致・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+    constraint: |-
+      `items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。
+      処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スキーマの不一致・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない
   - item: 書き込みの回数
     constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。ほかの書き込みと重なったときは、再読み込みして全ての件を 1 回だけ再適用する（『MCP サーバーの起動』の同時の呼び出し）。どの件も書き換えないときは書き込まない
   - item: 件数の上限
-    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
-    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    constraint: |-
+      1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする。
+      最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
     decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
 exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）
 refs:
-  - IF-540-2#
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_adopt.py
 visibility: internal

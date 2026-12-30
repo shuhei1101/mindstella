@@ -10,7 +10,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 作成を済ませたワークスペース。`preview_url` を呼んだ後に `config.yaml` の `display.visible_kinds` を `[decisions, tasks]` に直接書き換える
+        description: 作成を済ませたワークスペース。`preview_url` を呼んだ後に `config.yaml` を直接書き換える
+        notes: '`display.visible_kinds` を `[decisions, tasks]` にする'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -34,7 +35,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: '`config.yaml` の `display.visible_kinds` を `[decisions]` にしたワークスペース。`preview_url` を呼んだ後に `display.visible_kinds` を `[rainbow]` に直接書き換える'
+        description: '`config.yaml` の `display.visible_kinds` を `[decisions]` にしたワークスペース'
+        notes: '`preview_url` を呼んだ後に `display.visible_kinds` を `[rainbow]` に直接書き換える'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -53,7 +55,7 @@ flows:
       - '`GET /w/{workspace}/api/records` の `settings.display.visible_kinds` が `[decisions]` のまま'
       - '`config.yaml` の中身が、手で崩したまま（サーバーが書き換えていない）'
     test: test_error_when_check_fails
-lead: 利用者が `config.yaml` を手で修正した後に呼び、`config.yaml` をスキーマと突き合わせた結果を返す。通れば配信の「最後に検査に通った設定」を差し替えて開いている画面へ知らせ、通らなければ前の設定のまま違う箇所を返す。
+lead: 利用者が `config.yaml` を手で修正した後に呼び、`config.yaml` をスキーマと突き合わせた結果を返す。通れば配信の「最後に検査に通った設定」を差し替えて開いている画面へ知らせ、通らなければ前の設定のまま違う箇所を返す
 idempotent: true
 side_effects: ワークスペースには書かない。検査に通れば、配信が持つ最後に検査に通った設定を差し替え、書き換えの通知を送信する
 permissions: '`Host` と `Origin` を確かめる（`Origin` が無い HTTP のクライアントからの要求は通す）'
@@ -86,8 +88,9 @@ status_codes:
   - code: '403'
     condition: '`Host` か `Origin` が合わない'
   - code: '422'
-    condition: '`config.yaml` がスキーマに合わないか、YAML として読めない'
-    notes: '`detail` に合わない箇所ごとの `config.yaml: {キーのパス}: {理由}`。配信は最後に検査に通った設定のまま'
+    condition: |-
+      `config.yaml` がスキーマに合わないか、YAML として読めない。
+      `detail` に合わない箇所ごとの `config.yaml: {キーのパス}: {理由}`。配信は最後に検査に通った設定のまま
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 読み込み方法
@@ -95,12 +98,20 @@ constraints:
   - item: 書き換えの通知
     constraint: 検査に通ったときだけ、開いている画面へ『書き換えの通知』を送信する
   - item: 外部の資料の結果
-    constraint: 検査に通ったときだけ、『書き換えの通知』を送信する前に、『記録の取得』の保持した応答と、全てのワークスペースの外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
+    constraint: |-
+      検査に通ったときだけ、『書き換えの通知』を送信する前に、『記録の取得』の保持した応答と、全てのワークスペースの外部の資料の取得の結果・直コミットの可否の確認の結果を捨てる。
+      参照: 『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」
   - item: 本文
     constraint: 要求の本文は読まない（空でよい）
 refs:
-  - IF-489-51#
-  - IF-938-1#
-  - IF-489-17#
+  - to: IF-489-51
+    type: references
+    when: 『記録の取得』の入出力とフローを確認する場合
+  - to: IF-938-1
+    type: references
+    when: 『外部の資料の直コミットの可否の読み取り』の入出力とフローを確認する場合
+  - to: IF-489-17
+    type: references
+    when: 『プレビューの URL』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_config_reload.py
 visibility: internal

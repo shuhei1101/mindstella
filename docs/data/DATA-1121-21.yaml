@@ -1,0 +1,111 @@
+id: DATA-1121-21
+title: 保存待ちの編集
+lead: プレビューで利用者が溜め、まだ保存していない項目・設定・CLAUDE.md の編集
+visibility: internal
+tags:
+  - name: topic:編集
+    main: true
+  - name: topic:保存
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/edits.yaml`。読み込み方: 全件'
+fields:
+  - key: id
+    title: ID
+    type: string
+    required: true
+    description: '`E-` + 連番。連番は `seq` + 1'
+    unique: 全体
+    example: E-3
+  - key: target
+    title: 編集するもの
+    type: string
+    required: true
+    description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）
+    example: D-17
+  - key: op
+    title: 編集の種類
+    type: enum
+    required: true
+    description: 編集の種類
+    example: set
+  - key: key
+    title: キー
+    type: string
+    description: '`set` は項目のキー（本文は `body`）、`option-*`・`adopt` は案の記号'
+    example: answer
+  - key: value
+    title: 編集した後の値
+    type: object
+    description: そのキーの型の値。`adopt` は採用する案の記号（採用を外すときは `null`）、`item-add` は追加する項目のキーと値のオブジェクト
+    example: ゴールはフェーズごとに 1 つ持つ
+  - key: before
+    title: 元の値
+    type: object
+    description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・CLAUDE.md の編集で保存の前に書き換わったかの確かめに使う
+    example: '-'
+  - key: base
+    title: 溜めたときの更新日時
+    type: string
+    description: 最初に溜めた時点の、編集する項目の `updated`
+    example: '2026-10-07T01:18:00+00:00'
+  - key: created
+    title: 溜めた日時
+    type: string
+    required: true
+    description: 最初に溜めた日時（UTC のタイムゾーン付き ISO 8601）。同じ編集を書き換えても変えない
+    example: '2026-10-21T05:02:00+00:00'
+  - key: file
+    title: 編集するファイル
+    type: object
+    description: CLAUDE.md の編集のみが持つ、溜めたときのファイルの情報。ほかの編集はキーを持たない
+  - key: file.real_path
+    title: 実体の絶対パス
+    type: string
+    description: 最初に溜めたときの実体の絶対パス（全てのシンボリックリンクを解決したパス。ファイルが無い `local-rule` は、作成する場所のパス）
+    example: /home/user/.claude/CLAUDE.md
+lifecycle:
+  - key: （全体）
+    growth: ~100。詳細パネル・設定の画面・追加の入力で溜めるたびに 1 件追加するか書き換える
+    deletion: 1 件ずつの取り消しと、まとめて保存したときに物理削除する（保存したものは項目・設定・`changes.yaml`・CLAUDE.md の実体のファイルへ移る）。溜めた後に CLAUDE.md が無くなっても、取り消すまで残す
+refs:
+  - to: IF-489-30
+    type: references
+    when: 『保存待ちの編集の追加』の入出力とフローを確認する場合
+  - to: IF-489-31
+    type: references
+    when: 『保存待ちの編集をまとめて保存』の入出力とフローを確認する場合
+  - to: DATA-1121-3
+    type: references
+    when: '`target` と『検討事項』の `id` の対応（target（どの種類の項目も指す。追加する項目は仮の ID））を確認する場合'
+  - to: DATA-1121-1
+    type: references
+    when: '`target` と『設定』の `settings` の対応（target が settings）を確認する場合'
+  - to: DATA-1121-27
+    type: references
+    when: '`target` と『ローカルルール』の `(本文)` の対応（target が local-rule）を確認する場合'
+  - to: DATA-1121-26
+    type: references
+    when: '`target` と『ワークスペースルール』の `(本文)` の対応（target が workspace-rule）を確認する場合'
+  - to: DATA-1121-28
+    type: references
+    when: '`target` と『ワークスペースの直下以外の CLAUDE.md』の `(実体の絶対パス)` の対応（target が claude-md:）を確認する場合'
+notes:
+  補足: |-
+    最上位に `seq`（最後に振った編集の連番）・`new_seq`（最後に振った追加する項目の仮の ID の連番）と `items:` の配列を持ち、1 要素 = 1 件の編集。どちらの連番も振った番号を使い回さない。
+    初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーの保存待ちの編集の受け付け（`/api/edits`）だけで、project-index の配信の対象にしない。
+    共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。保存で書き込めなかった理由はここに書かず、保存の応答だけが返す
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `id` | 自動で入る値: 採番 |
+    | `target` | 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、または CLAUDE.md を指す値（`local-rule`・`workspace-rule`・`claude-md:{実体の絶対パス}`。値の決まりは `comments.yaml` の `target` と同じ）。CLAUDE.md の編集は、`op` が `set`・`key` が `body` で、ファイルの本文全体を書き換え、1 つの値につき 1 件のみ持つ。前のバージョンの値は 1 つのワークスペースのみの決まりを指すため、移し替えの手順（v0.14.0 の `map_values`。`local-rule` → `workspace-rule` の後に `workspace-rule` → `local-rule`）が、どちらも `local-rule` にする |
+    | `op` | 値: 'set'（項目のキー 1 つか本文を書き換える）/ 'option-add'（案を 1 つ追加する）/ 'option-edit'（案 1 つの中身を書き換える）/ 'option-remove'（案を 1 つ削除する）/ 'adopt'（採用する案を切り替える）/ 'item-add'（項目を 1 つ追加する）/ 'item-remove'（項目を 1 つ削除する）/ 'setting'（設定のキー 1 つを書き換える） |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `key` | `set` は項目のキー（本文は `body`）、`option-*`・`adopt` は案の記号、`item-add` は種類（`decisions` などファイル名の頭）、`setting` は設定のキー。`item-remove` はキーを持たない |
+    | `value` | `option-remove`・`item-remove` は `null`。型は string / number / boolean / object / array |
+    | `before` | CLAUDE.md の編集では、溜めたときの実体のファイルの本文（ファイルが無い `local-rule` は `null`）。`option-add`・`item-add` は `null`。型は string / number / boolean / object / array |
+    | `base` | 項目への編集（`item-add` を除く。設定と CLAUDE.md の編集は持たない）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない |
+    | `created` | 自動で入る値: 作成日時 |
+    | `file.real_path` | 保存のときに今の実体のパスと違えば、本文が同じでも、溜めた後に書き換わった編集として書き込まない。同じパスを持つ編集は 1 件に限る。このキーを持たない CLAUDE.md の編集（前のバージョンで溜めた編集）は、`before` のみで確認する |

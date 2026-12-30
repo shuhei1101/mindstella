@@ -1,6 +1,5 @@
 title: AI が項目をお気に入りにする
 lead: MindStella のセッションの AI が、利用者の指示で項目をお気に入りに登録・解除し、利用者がプレビューで星が付いた・外れたのを見る単一ユースケース。
-issue: 727
 primary_actor: MindStella のセッションの AI
 stakeholders:
   - name: 利用者
@@ -11,7 +10,9 @@ trigger: 利用者が AI に、項目をお気に入りに登録・解除する�
 preconditions:
   - サーバーがワークスペースを配っている
   - MindStella のセッションが mindstella の MCP のツールを呼べる
-success_guarantee: AI が指した項目がワークスペースのお気に入りに登録され（解除の指示では削除され）、プレビューを開いている利用者の画面に、再読み込みせずに星が付く（外れる）。項目の YAML・本文と `config.yaml` は変わらず、変更履歴に載らない。
+success_guarantee: |-
+  AI が指した項目がワークスペースのお気に入りに登録され（解除の指示では削除され）、プレビューを開いている利用者の画面に、再読み込みせずに星が付く（外れる）。
+  項目の YAML・本文と `config.yaml` は変わらず、変更履歴に載らない。
 minimal_guarantee: 記録に無い ID の登録を指したときは、お気に入りを変えずにその ID と理由を AI へ返却する。ほかの項目のお気に入りは変わらない。
 frequency: 利用者が指示したときと、手順で資料を作成したとき
 priority: 中
@@ -106,7 +107,8 @@ scenarios:
   - name: 正常シナリオ（外部の資料）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
       - name: make_workspace
@@ -137,6 +139,8 @@ notes:
   E2E の範囲: MCP のツールの呼び出しから、ワークスペースのお気に入りとプレビューの星までを確認する。AI がどの指示でお気に入りにするかの判断は確認しない（記録のエージェントフローの手順）
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
 refs:
-  - SC-721-1#
+  - to: SC-721-1
+    type: references
+    when: 『項目をお気に入りにする』のシナリオの流れを確認する場合
 id: SC-727-1
 visibility: internal

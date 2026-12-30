@@ -17,7 +17,8 @@ selection:
   decision: |-
     `lucide-react` を採用する。線の太さと端の形状が統一され、アイコンを名前で選べる。
 
-    React の外で要素を組み立てる箇所には `lucide` を採用する。`lucide-react` が公開するのはコンポーネントで、React の外で SVG の要素にするには描画の処理が要る。`lucide` は同じアイコンのデータから SVG の要素を直接作る。
+    React の外で要素を組み立てる箇所には `lucide` を採用する。`lucide-react` が公開するのはコンポーネントで、React の外で SVG の要素にするには描画の処理が要る。
+    `lucide` は同じアイコンのデータから SVG の要素を直接作る。
   consequences: 片方のパッケージのみを上げると、同じ用途のアイコンが React の中と外で異なる形状になりうるため、2 つのバージョンを同時に上げる。
 catalogs:
   - name: lucide-react の API

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from starlette.types import ASGIApp, Receive, Scope, Send
 
 # ASGI の scope に、その要求の停止の記録を入れるキー
+# mcp は、ミドルウェアが scope に入れた値を、ツールの `ctx.request_context.request.scope` へ引き渡す（mcp 2.3.0 と uvicorn で確認）
 STOP_TICKET_KEY = "mindstella.stop_ticket"
 
 

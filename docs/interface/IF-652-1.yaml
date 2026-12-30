@@ -1,7 +1,13 @@
 title: 配信のフックの失敗の通知
 entry:
   kind: trigger
-  value: 起動時のフック（`MINDSTELLA_PREVIEW_START_HOOK`）・終了時のフック（`MINDSTELLA_PREVIEW_STOP_HOOK`）を『プレビューの URL』・『外の入口の登録の見回り』・『画面を開ける状態に戻す』・『MCP サーバーの起動』が呼んだ後に、フックが起動できない・0 以外の終了コードで終了する・終了を待つ上限まで終了しないとき
+  value: |-
+    起動時のフック（`MINDSTELLA_PREVIEW_START_HOOK`）・終了時のフック（`MINDSTELLA_PREVIEW_STOP_HOOK`）が、次のどれかのとき。
+    - フックが起動できない
+    - 0 以外の終了コードで終了する
+    - 終了を待つ上限まで終了しない
+
+    フックを呼ぶのは、『プレビューの URL』・『外の入口の登録の見回り』・『画面を開ける状態に戻す』・『MCP サーバーの起動』
 lead: 配信のフックが失敗して外部への公開が外れたときに、常駐サーバーのログに記録し、利用者が用意した Webhook の設定のファイルの Discord の Webhook へ、失敗したフックとワークスペースを 1 件送信する。
 test_file: tests/integration/server/test_preview_hook_failure.py
 idempotent: false
@@ -11,7 +17,10 @@ callers:
   - IF-937-2#
   - IF-489-17#
   - IF-489-1#
-exclusivity: フックの終了を待つのと送信は、配信の台帳の鍵の外の `daemon` のスレッドで行い、配信・`preview_url` の応答を待たせない。常駐サーバーの停止では、全てのワークスペースの終了時のフックを起動してからまとめて待ち、失敗ごとの送信をそれぞれの `daemon` のスレッドで同時に始め、全ての送信が終わるまでまとめて非機能要件『Webhook の送信を待つ上限』の秒数だけ待ってからプロセスを終了する（止まるまでの時間は件数によらず、終了を待つ上限と送信を待つ上限の合計）
+exclusivity: |-
+  フックの終了を待つのと送信は、配信の台帳の鍵の外の `daemon` のスレッドで行い、配信・`preview_url` の応答を待たせない。
+  常駐サーバーの停止では、全てのワークスペースの終了時のフックを起動してからまとめて待ち、失敗ごとの送信をそれぞれの `daemon` のスレッドで同時に始める。
+  全ての送信が終わるまでまとめて非機能要件『Webhook の送信を待つ上限』の秒数だけ待ってからプロセスを終了する（止まるまでの時間は件数によらず、終了を待つ上限と送信を待つ上限の合計）
 exceptions:
   - name: なし（正常終了）
     condition: 記録した・送信した・送信しなかった・送信に失敗した、のどれでも例外を出さない
@@ -21,19 +30,33 @@ constraints:
   - item: 失敗の理由
     constraint: '`not_started`（起動できない）・`exit_code`（終了コード {コード}）・`timeout`（{上限} 秒で終了しない）のどれか。括弧の中が本文に記載する文言'
   - item: ログ
-    constraint: 標準エラーにイベント名 `mindstella.preview.hook_failed` で、フックの種類（`start` / `stop`）・ワークスペースのフォルダの名前・画面のパス・失敗の理由・終了コード（`exit_code` のときだけ）を 1 行記録する。フックのコマンドとその出力は記録しない
+    constraint: |-
+      標準エラーに、イベント名 `mindstella.preview.hook_failed` で、次の値を 1 行記録する。
+      - フックの種類（`start` / `stop`）
+      - ワークスペースのフォルダの名前・画面のパス
+      - 失敗の理由・終了コード（`exit_code` のときだけ）
+
+      フックのコマンドとその出力は記録しない
   - item: 呼び直しの失敗が続くとき
-    constraint: 『外の入口の登録の見回り』が呼び直した起動時のフックが続けて失敗している間は、ワークスペースごとに、失敗し始めた 1 回だけ記録・送信する。起動時のフックが成功するか、登録があると確認できたら、次の失敗を再び記録・送信する。配り始めたときの失敗の後に続けて呼び直しが失敗したときも、続けた失敗とみなす。『画面を開ける状態に戻す』の失敗は、続けた失敗かによらず応答で返却し、記録・送信は同じ条件に従う
-    notes: 見回りの間隔ごとに同じ通知を送信しないため
+    constraint: |-
+      『外の入口の登録の見回り』が呼び直した起動時のフックが続けて失敗している間は、ワークスペースごとに、失敗し始めた 1 回だけ記録・送信する。起動時のフックが成功するか、登録があると確認できたら、次の失敗を再び記録・送信する。
+      配り始めたときの失敗の後に続けて呼び直しが失敗したときも、続けた失敗とみなす。『画面を開ける状態に戻す』の失敗は、続けた失敗かによらず応答で返却し、記録・送信は同じ条件に従う。
+      見回りの間隔ごとに同じ通知を送信しないため
   - item: 本文
-    constraint: '`{ワークスペースの名前}: {起動時 / 終了時}のフックが失敗しました（{失敗の理由の文言}）` と `{画面の URL}` の 2 行。絵文字を使用しない。ワークスペースの名前・画面の URL・画面の URL が無いとき・2000 文字を超えるときの扱いは『作業の完了の通知』の本文と同じ'
+    constraint: |-
+      `{ワークスペースの名前}: {起動時 / 終了時}のフックが失敗しました（{失敗の理由の文言}）` と `{画面の URL}` の 2 行。絵文字を使用しない。
+      ワークスペースの名前・画面の URL・画面の URL が無いとき・2000 文字を超えるときの扱いは『作業の完了の通知』の本文と同じ
   - item: 送信の方法
     constraint: '『作業の完了の通知』と同じ（`POST {Webhook の URL}?wait=true` に JSON `{"content": 本文}`。`200` を成功とし、失敗は標準エラーに 1 行記録して再送信しない）'
   - item: 送信を待つ上限
     constraint: 非機能要件『Webhook の送信を待つ上限』の秒数
     decided_by: NFR-489-1#
   - item: Webhook の設定と URL の秘匿
-    constraint: 『作業の完了の通知』と同じ（環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` が指すファイルの 1 行目を送信のたびに参照し、使用できなければ送信せずにログの 1 行だけを残す。URL を標準エラー・応答・ワークスペース・状態のフォルダに記録しない）
+    constraint: |-
+      『作業の完了の通知』と同じ。
+      環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` が指すファイルの 1 行目を、送信のたびに参照する。
+      使用できなければ、送信せずにログの 1 行だけを残す。
+      URL を標準エラー・応答・ワークスペース・状態のフォルダに記録しない
   - item: 終了を待つ上限
     constraint: 非機能要件『配信のフックの終わりを待つ上限』の秒数。起動時のフックはフックごとに、終了時のフックは全てのワークスペースの分をまとめて、起動してからこの秒数まで待つ
     decided_by: NFR-489-1#
@@ -44,7 +67,11 @@ flows:
       - name: Mock
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。受けた要求を記録して 200 を返却する）
       - name: 常駐サーバー
-        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を 1 行記載した一時ファイル
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を 1 行記載した一時ファイル'
         notes: '`MINDSTELLA_PREVIEW_START_HOOK` は終了コード 2 で終了するコマンド'
       - name: make_workspace
         description: 題名を持つワークスペース
@@ -129,7 +156,11 @@ flows:
       - name: Mock
         description: Discord の Webhook（200 を返却する）
       - name: 常駐サーバー
-        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK` は終了コード 0、`MINDSTELLA_PREVIEW_STOP_HOOK` は終了コード 2 で終了するコマンド
+        description: 正常系と同じ
+      - name: 常駐サーバーの補足
+        description: ただし `MINDSTELLA_PREVIEW_START_HOOK` は終了コード 0 で終了するコマンド
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_PREVIEW_STOP_HOOK` は終了コード 2 で終了するコマンド'
         notes: '`preview_url` を呼んでから SIGTERM を送る'
       - name: make_workspace
         description: 正常系と同じ
@@ -181,8 +212,14 @@ flows:
       - 標準エラーに送信の行が無い
     test: test_normal_when_webhook_not_configured
 refs:
-  - SC-489-10#
-  - IF-570-1#
-  - IF-568-1#
+  - to: SC-489-10
+    type: references
+    when: 『プレビューを外から見る』のシナリオの流れを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: IF-568-1
+    type: references
+    when: 『作業の完了の通知』の入出力とフローを確認する場合
 id: IF-652-1
 visibility: internal

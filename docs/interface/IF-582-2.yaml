@@ -3,15 +3,20 @@ title: 落ちたことの見回り
 entry:
   kind: trigger
   value: 常駐サーバーの起動から、非機能要件『落ちたことを見回る間隔』ごと
-lead: 状態が起動中の MindStella のセッションを一定の間隔で見回り、tmux のペインか Claude Code のプロセスが無ければ落ちたことを状態に記録して『停止の通知』を呼ぶ。一覧・停止などで状態を読まれなくても、落ちたことが分かる。
+lead: 状態が起動中の MindStella のセッションを一定の間隔で見回り、tmux のペインか Claude Code のプロセスが無ければ落ちたことを状態に記録して『停止の通知』を呼ぶ
 idempotent: true
 side_effects: '`running` の `session.json` のうち落ちているものを `crashed` にして `response.json` を削除し、『停止の通知』を止まった理由 `crashed` で呼ぶ。ほかは書かない'
-exclusivity: 常駐サーバーの中の 1 本の `daemon` のスレッドで順に見回る。`session.json` ごとの書き込みの鍵を取って書き換える前の `status` を読み、`running` のときだけ書き換える（`stopping`・`restarting` はその処理に任せる）
+exclusivity: |-
+  常駐サーバーの中の 1 本の `daemon` のスレッドで順に見回る。
+  `session.json` ごとの書き込みの鍵を取って書き換える前の `status` を読み、`running` のときだけ書き換える（`stopping`・`restarting` はその処理に任せる）
 exceptions:
   - name: なし（正常終了）
-    condition: 1 つのワークスペースの見回りに失敗しても
-    notes: 標準エラーに 1 行記録して次のワークスペースへ進む。見回りのスレッドは止めない
+    condition: |-
+      1 つのワークスペースの見回りに失敗しても。
+      標準エラーに 1 行記録して次のワークスペースへ進む。見回りのスレッドは止めない
 constraints:
+  - item: 操作の補足
+    constraint: 一覧・停止などで状態を読まれなくても、落ちたことが分かる
   - item: 見回る間隔
     constraint: 非機能要件『落ちたことを見回る間隔』の秒数。環境変数 `MINDSTELLA_CRASH_WATCH_INTERVAL` で上書きできる
     decided_by: NFR-489-1#requirements[落ちたことを見回る間隔]
@@ -32,9 +37,16 @@ flows:
       - name: Mock
         description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。受けた要求を記録して 200 を返却する）
       - name: 常駐サーバー
-        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`MINDSTELLA_CRASH_WATCH_INTERVAL` は 1、`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_CRASH_WATCH_INTERVAL` は 1'
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
-        description: '`status: running` で `pane` のペインが無い `session.json` と、`background_tasks` が 1 件の `response.json`'
+        description: '`status: running` で、`pane` のペインが無い `session.json`'
+        notes: '`background_tasks` が 1 件の `response.json`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -76,9 +88,15 @@ flows:
       - エンドポイントが要求を受けていない
     test: test_normal_when_restarting
 refs:
-  - IF-531-3#
-  - IF-570-1#
-  - IF-605-1#
+  - to: IF-531-3
+    type: references
+    when: 『MindStella のセッションの一覧』の入出力とフローを確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: IF-605-1
+    type: references
+    when: 『常駐サーバーの起動時の照合』の入出力とフローを確認する場合
 callers:
   - SC-582-1#
 test_file: tests/integration/server/test_crash_watch.py

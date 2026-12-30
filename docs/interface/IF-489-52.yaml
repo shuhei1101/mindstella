@@ -10,7 +10,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルを持たず、`summary` を持たない `mindmap.yaml` と、資料 A-1（`done: true`）・A-2（`done: false`）を持つ、git の作業ツリーではないワークスペース'
+        description: git の作業ツリーではないワークスペース。バージョンのファイルを持たない
+      - name: make_workspaceの補足
+        description: '`summary` を持たない `mindmap.yaml` と、資料 A-1（`done: true`）・A-2（`done: false`）を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -37,7 +39,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼び、コピーは実際の git で取る）
       - name: git の作業ツリー
-        description: テストごとの一時フォルダで `git init` し、その下にバージョンを記録する前の形式のワークスペースと、ワークスペースの外のファイル `other.txt`・`staged.txt` を置く
+        description: テストごとの一時フォルダで `git init` し、その下にワークスペースとファイルを置く
+      - name: git の作業ツリーの補足
+        description: ワークスペースは、バージョンを記録する前の形式
+      - name: git の作業ツリーの補足 2
+        description: ワークスペースの外のファイルは `other.txt` と `staged.txt`
         notes: どれもコミットしない。`staged.txt` だけ `git add` しておく
     flow: |-
       ```mermaid
@@ -86,7 +92,8 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼び、コピーは実際の git で取る）
       - name: ignore されたワークスペース
-        description: テストごとの一時フォルダで `git init` し、`tmp/.gitignore` に `*` を書いて、`tmp/` の下にバージョンを記録する前の形式のワークスペースを置く
+        description: テストごとの一時フォルダで `git init` する
+        notes: '`tmp/.gitignore` に `*` を書いて、`tmp/` の下にバージョンを記録する前の形式のワークスペースを置く'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -113,7 +120,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルを持たず、`summary` を持つ `.mindstella/config.yaml`（直下に `mindmap.yaml`・`config.yaml` は無い）と、資料 A-1（`status: 完成`）を持つ、git の作業ツリーではないワークスペース'
+        description: git の作業ツリーではないワークスペース。バージョンのファイルを持たない
+      - name: make_workspaceの補足
+        description: '`summary` を持つ `.mindstella/config.yaml` を持つ。直下に `mindmap.yaml`・`config.yaml` は無い'
+      - name: make_workspaceの補足 2
+        description: '資料 A-1（`status: 完成`）を持つ'
         notes: 再適用（手順を当てた後、バージョンを書く前に止めたワークスペース）も同じ構造になる
     flow: |-
       ```mermaid
@@ -139,8 +150,10 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルが `v0.4.0` で、`mindmap.yaml` が `field: システム開発` と `target_label: システム` を持つ、git の作業ツリーではないワークスペース'
-        notes: YAML を直接書いて作る
+        description: git の作業ツリーではないワークスペース。バージョンのファイルは `v0.4.0`
+      - name: make_workspaceの補足
+        description: '`mindmap.yaml` は `field: システム開発` と `target_label: システム` を持つ'
+        notes: ワークスペースは、YAML を直接書いて作る
       - name: to_version
         description: '`v0.5.0` を渡す'
     flow: |-
@@ -167,8 +180,14 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 直下に、バージョンのファイル（`v0.5.0`）・`summary` を持つ `mindmap.yaml`（`config.yaml` は無い）・本文を持つ検討事項 D-1 の `decisions.yaml` と `docs/D-1.md`・`release/` の `資料.md`・前のバージョンの画面 `preview.html` を持つ、git の作業ツリーではないワークスペース
-        notes: YAML を直接書いて作る
+        description: git の作業ツリーではないワークスペース。直下に、バージョンのファイル（`v0.5.0`）を持つ
+      - name: make_workspaceの補足
+        description: 直下に、`summary` を持つ `mindmap.yaml` を持つ。`config.yaml` は無い
+      - name: make_workspaceの補足 2
+        description: 直下に、検討事項 D-1 の `decisions.yaml` と、本文の `docs/D-1.md` を持つ
+      - name: make_workspaceの補足 3
+        description: 直下に、`release/` の `資料.md` と、前のバージョンの画面 `preview.html` を持つ
+        notes: ワークスペースは、YAML を直接書いて作る
       - name: to_version
         description: '`v0.6.0` を渡す'
     flow: |-
@@ -186,9 +205,14 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`workspace_version` が `v0.5.0` で、`steps` が v0.6.0 の手順だけ。先頭が `rename_file`（`mindmap.yaml` → `config.yaml`）で、どれも `destructive: true`'
+      - |-
+        `workspace_version` が `v0.5.0` で、`steps` が v0.6.0 の手順だけ。
+        先頭が `rename_file`（`mindmap.yaml` → `config.yaml`）で、どれも `destructive: true`
       - 直下に `mindmap.yaml`・`config.yaml`・`decisions.yaml`・`docs/`・`release/`・`preview.html`・バージョンのファイルが無い
-      - '`.mindstella/config.yaml` の中身が呼ぶ前の `mindmap.yaml` と同じで、`.mindstella/decisions.yaml`・`.mindstella/docs/D-1.md`・`.mindstella/release/資料.md` の中身が呼ぶ前と同じ'
+      - |-
+        `.mindstella/config.yaml` の中身が、呼ぶ前の `mindmap.yaml` と同じ。
+        次のファイルの中身が、呼ぶ前と同じ。
+        `.mindstella/decisions.yaml`・`.mindstella/docs/D-1.md`・`.mindstella/release/資料.md`
       - '`provisional` が空'
       - '`.mindstella/mindstella-version.ini` が `v0.5.0` のまま'
     test: test_normal_when_rename_settings_file
@@ -221,7 +245,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョンのファイルを持たず、資料 A-1（`done: true`）・A-2（`done: false`）を持ち、`mindmap.yaml` の中身が `field: [`（YAML として読めない）のワークスペース'
+        description: 'バージョンのファイルを持たず、資料 A-1（`done: true`）・A-2（`done: false`）を持つワークスペース'
+      - name: make_workspaceの補足
+        description: '`mindmap.yaml` の中身は、YAML として読めない `field: [`'
         notes: 資料の手順 1・2 が `docs.yaml` を書き換えた後に、`mindmap.yaml` を読む手順 3 が失敗する
     flow: |-
       ```mermaid
@@ -267,7 +293,7 @@ flows:
       - 'ワークスペースの全てのファイルの中身が呼ぶ前と同じ（バージョンのファイルを書いていない）'
     test: test_error_when_schema_mismatch
   - name: 異常系（ワークスペースが無い・WorkspaceNotFoundError）
-    summary: '`.mindstella/config.yaml` も、直下の `config.yaml`・`mindmap.yaml` も無いフォルダを指すと何も書かずに終わる'
+    summary: 'ワークスペースの設定ファイルが無いフォルダを指すと、何も書かずに終わる'
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
@@ -295,8 +321,12 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.6.0` で、`answer`・`reason` を持ち案を持たない決定済みの D-1、案を持たない未決定の D-2、案 A（採用）を持つ決定済みの D-3 を持つ、git の作業ツリーではないワークスペース'
-        notes: YAML を直接書いて作る
+        description: git の作業ツリーではないワークスペース。`.mindstella/mindstella-version.ini` は `v0.6.0`
+      - name: make_workspaceの補足
+        description: 決定済みの検討事項 D-1 は、`answer`・`reason` を持ち、案を持たない
+      - name: make_workspaceの補足 2
+        description: 未決定の検討事項 D-2 は、案を持たない。決定済みの検討事項 D-3 は、案 A（採用）を持つ
+        notes: ワークスペースは、YAML を直接書いて作る
       - name: to_version
         description: '`v0.7.0` を渡す'
     flow: |-
@@ -327,7 +357,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: バージョン v0.7.0 で、検討事項 D-1 と、送信 S-1（D-1・取り込み済み）・S-2（項目を指さない・取り込んでいない）を持ち、`threads.yaml` を持たないワークスペース
+        description: バージョン v0.7.0 で、検討事項 D-1 を持ち、`threads.yaml` を持たないワークスペース
+      - name: make_workspaceの補足
+        description: 送信 S-1（D-1・取り込み済み）・S-2（項目を指さない・取り込んでいない）を持つ
         notes: '`migrate` を呼ぶ'
     flow: |-
       ```mermaid
@@ -343,7 +375,9 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`threads.yaml` の TH-1 が `status: closed`・`target: D-1` で、`events` に `kind: closed`・`author: ai` の 1 件、書き込みの `taken` が S-1 の `taken`'
+      - |-
+        `threads.yaml` の TH-1 が `status: closed`・`target: D-1`。
+        TH-1 の `events` に `kind: closed`・`author: ai` の 1 件があり、書き込みの `taken` が S-1 の `taken`
       - 'TH-2 が `status: open` で `target` を持たず、書き込みの `taken` が `null`'
       - '`submissions.yaml` が無く、`check` が問題を 0 件で返す'
       - '`threads` を `awaiting` で呼ぶと TH-2 だけを返す'
@@ -355,7 +389,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.9.0 で、`config.yaml` が `tags` を持たず、検討事項 D-1（`tags: [保存, 通知]`）・メモ N-1（`tags: [脱線, 保存]`）と、スレッド TH-1（`tags: [起票]`）を持つワークスペース'
+        description: バージョン v0.9.0 で、`config.yaml` が `tags` を持たないワークスペース
+      - name: make_workspaceの補足
+        description: '検討事項 D-1（`tags: [保存, 通知]`）とメモ N-1（`tags: [脱線, 保存]`）を持つ'
+      - name: make_workspaceの補足 2
+        description: 'スレッド TH-1（`tags: [起票]`）を持つ'
         notes: '`migrate` を `to_version: v0.10.0` で呼ぶ'
     flow: |-
       ```mermaid
@@ -381,7 +419,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.10.0 で、`config.yaml` が `tags`（`{name: 保存, summary: 保存の話}`・`{name: 通知}`）を持ち、検討事項 D-1（`tags: [保存, 通知]`）とスレッド TH-1（`tags: [起票]`）を持つワークスペース'
+        description: バージョン v0.10.0 で、`config.yaml` が `tags` を持つワークスペース
+      - name: make_workspaceの補足
+        description: '`config.yaml` の `tags` は `{name: 保存, summary: 保存の話}` と `{name: 通知}`'
+      - name: make_workspaceの補足 2
+        description: '検討事項 D-1（`tags: [保存, 通知]`）とスレッド TH-1（`tags: [起票]`）を持つ'
         notes: '`migrate` を `to_version: v0.11.0` で呼ぶ'
     flow: |-
       ```mermaid
@@ -407,7 +449,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.11.0 で、検討事項 D-1（`tags: [保存, 通知, ＡＰＩ, api]`）・メモ N-1（`tags: []`）と、スレッド TH-1（`tags: [起票]`）を持つワークスペース'
+        description: 'バージョン v0.11.0 で、検討事項 D-1（`tags: [保存, 通知, ＡＰＩ, api]`）を持つワークスペース'
+      - name: make_workspaceの補足
+        description: 'メモ N-1（`tags: []`）とスレッド TH-1（`tags: [起票]`）を持つ'
         notes: '`migrate` を呼ぶ'
     flow: |-
       ```mermaid
@@ -434,7 +478,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.12.0 で、検討事項 D-1、D-2（`depends_on: [D-1]`・`parent: D-1`・`related: [R-1]`・`body: D-2.md`）、調査 R-1、タスク T-1（`for: [D-2]`・`depends_on: [T-2]`）、タスク T-2 を持つワークスペース'
+        description: バージョン v0.12.0 で、検討事項 D-1・D-2、調査 R-1、タスク T-1・T-2 を持つワークスペース
+      - name: make_workspaceの補足
+        description: 'D-2 は `depends_on: [D-1]`・`parent: D-1`・`related: [R-1]`・`body: D-2.md` を持つ'
+      - name: make_workspaceの補足 2
+        description: 'T-1 は `for: [D-2]`・`depends_on: [T-2]` を持つ'
         notes: '`migrate` を `to_version: v0.13.0` で呼ぶ'
     flow: |-
       ```mermaid
@@ -449,10 +497,18 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `version: v0.13.0` の 5 件で、`refs_to_related`・`body_to_docs_path`・`meta_to_history_yaml`・`mdmark_documents` が `destructive: true`、`place_source_config` が `destructive: false`'
-      - 'D-2 が `related: [{to: D-1, type: depends_on}, {to: D-1, type: parent}, {to: R-1, type: see_also}]` を持ち、`depends_on`・`parent` を持たない'
+      - |-
+        `steps` が `version: v0.13.0` の次の 5 件。
+        - `destructive: true`: `refs_to_related`・`body_to_docs_path`・`meta_to_history_yaml`・`mdmark_documents`
+        - `destructive: false`: `place_source_config`
+      - |-
+        D-2 が `related: [{to: D-1, type: depends_on}, {to: D-1, type: parent}, {to: R-1, type: see_also}]` を持つ。
+        `depends_on`・`parent` を持たない
       - 'T-1 が `related: [{to: T-2, type: depends_on}, {to: D-2, type: for}]` を持ち、`for`・`depends_on` を持たない'
-      - 'D-2 の `body` が `docs/D-2.md` で、D-2 の `updated`・`history` が値を変えずに `history.yaml` の D-2 の行へ移り、`decisions.yaml` の項目はそれらのキーを持たない'
+      - |-
+        D-2 の `body` が `docs/D-2.md`。
+        D-2 の `updated`・`history` が、値を変えずに `history.yaml` の D-2 の行へ移る。
+        `decisions.yaml` の項目は、`updated`・`history` を持たない
       - '`.mindstella/dev-docs.yaml` と `.mindstella/schemas/` が『ワークスペースの作成』の「配信の設定」と同じ中身'
       - 同じ呼び出しをもう一度当てても、ワークスペースが変わらない
       - '`check` が問題を 0 件で返す'
@@ -463,7 +519,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ。mdmark の変換は実際に呼ぶ）
       - name: make_workspace
-        description: 'この手順を持つバージョンより前のバージョンで、資料 A-1 の本文に flow の図（種類 `llm`・`script` のノード）と sequence の図を、資料 A-2 の本文に `<!-- table: data +count -->` を持つワークスペース'
+        description: この手順を持つバージョンより前のバージョンのワークスペース
+      - name: make_workspaceの補足
+        description: 資料 A-1 の本文に、flow の図（種類 `llm`・`script` のノード）と sequence の図を持つ
+      - name: make_workspaceの補足 2
+        description: '資料 A-2 の本文に `<!-- table: data +count -->` を持つ'
         notes: '`migrate` を呼ぶ'
     flow: |-
       ```mermaid
@@ -524,8 +584,18 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持ち、検討事項 D-1（`phase`・`target: 認証`・`category: 方式`・`attrs: {優先度: 高}`・`weight`）・資料 A-1（`deliverable: true`）・調査 R-1（`angles: [費用, 運用]`・`confidence: 中`）と `.mindstella/release/` を持つワークスペース'
-        notes: YAML を直接書いて作る
+        description: バージョン v0.13.0 で、削除するキーを持つワークスペース。`.mindstella/release/` を持つ
+      - name: make_workspaceの補足
+        description: '`config.yaml` は `playbooks`・`goal`・`phases` を持つ'
+      - name: make_workspaceの補足 2
+        description: '`config.yaml` は `targets`・`target_label`・`categories` を持つ'
+      - name: make_workspaceの補足 3
+        description: '検討事項 D-1 は `phase`・`target: 認証`・`category: 方式`・`attrs: {優先度: 高}`・`weight` を持つ'
+      - name: make_workspaceの補足 4
+        description: '資料 A-1 は `deliverable: true` を持つ'
+      - name: make_workspaceの補足 5
+        description: '調査 R-1 は `angles: [費用, 運用]`・`confidence: 中` を持つ'
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -555,7 +625,11 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、`.mindstella/schemas/docs.schema.json` を前のバージョンのスキーマ（`deliverable` を必須に持つ）に書き換え、`.mindstella/schemas/legacy.schema.json`（プラグインに無いファイル）を置いたワークスペース'
+        description: '`init` で作り、`.mindstella/schemas/` を更新前の状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '`docs.schema.json` は、`deliverable` を必須に持つ前のバージョンのスキーマに書き換える'
+      - name: make_workspaceの補足 2
+        description: プラグインに無いファイル `legacy.schema.json` を `.mindstella/schemas/` に置く
         notes: 前のバージョンのスキーマはテストのデータとして持つ
     flow: |-
       ```mermaid
@@ -584,7 +658,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、`.mindstella/project-index.yaml` の全ての行から `write_dates` を削除し、`terms` の行だけ `write_dates: true` にしたワークスペース'
+        description: '`init` で作ったワークスペース。`.mindstella/project-index.yaml` を書き換える'
+      - name: make_workspaceの補足
+        description: '`terms` の行は `write_dates: true` にし、ほかの全ての行からは `write_dates` を削除する'
         notes: '`terms` の行は利用者が書いた値にあたる'
     flow: |-
       ```mermaid
@@ -602,16 +678,24 @@ flows:
     expected:
       - 例外にならない
       - '`source_files` が `.mindstella/project-index.yaml` の 1 件'
-      - '`.mindstella/project-index.yaml` の `terms` 以外の 6 つの行が `write_dates: false`、`terms` の行が `write_dates: true` のままで、ほかのキーの値が呼ぶ前と同じ'
+      - |-
+        `.mindstella/project-index.yaml` の `terms` 以外の 6 つの行が `write_dates: false`。
+        `terms` の行が `write_dates: true` のままで、ほかのキーの値が呼ぶ前と同じ
       - 記録の YAML・本文・バージョンのファイルの中身と更新日時が呼ぶ前と同じ
     test: test_normal_when_source_config_without_write_dates
   - name: 正常系（本文の Markdown を .mark.md へ改名する）
-    summary: v0.14.0 の手順で、docs/ の Markdown の本文を .mark.md へ改名し、項目の body と変更履歴の before.body を書き換える
+    summary: docs/ の Markdown の本文を .mark.md へ改名し、body と変更履歴を書き換える
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.md`。`history.yaml` の D-1 の変更履歴に `before.body: docs/D-1.html` と `before.body: docs/D-1.md` の回を持つ）・資料 A-1（`body: docs/A-1.html`）と、どの項目からも指されない `docs/X-1.md` を持つワークスペース'
+        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.md`）を持つワークスペース'
+      - name: make_workspaceの補足
+        description: '`history.yaml` の D-1 の変更履歴に、`before.body` を持つ回が 2 つある'
+      - name: make_workspaceの補足 2
+        description: D-1 の `before.body` は、`docs/D-1.html` と `docs/D-1.md`
+      - name: make_workspaceの補足 3
+        description: '資料 A-1（`body: docs/A-1.html`）と、どの項目からも指されない `docs/X-1.md` を持つ'
         notes: YAML と本文を直接書いて作る
     flow: |-
       ```mermaid
@@ -628,9 +712,13 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が v0.14.0 の 1 件目〜18 件目の 18 件で、1〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
+      - |-
+        `steps` が v0.14.0 の 1 件目〜18 件目の 18 件。
+        1〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`
       - D-1 の `body` が `../docs/D-1.mark.md` で、直下の `docs/D-1.mark.md` の中身が呼ぶ前の `D-1.md` と同じで、`D-1.md` が残らない
-      - '`history.yaml` の D-1 の変更履歴の `before.body` が `../docs/D-1.html` と `../docs/D-1.mark.md` で、変更履歴の並びと D-1 の `updated` が呼ぶ前と同じ'
+      - |-
+        `history.yaml` の D-1 の変更履歴の `before.body` が `../docs/D-1.html` と `../docs/D-1.mark.md`。
+        変更履歴の並びと D-1 の `updated` が呼ぶ前と同じ
       - A-1 の `body` が `../docs/A-1.html` で、直下の `docs/A-1.html` の中身が呼ぶ前と同じ
       - '`docs/X-1.md` が直下の `docs/X-1.mark.md` へ改名されている'
       - 同じ呼び出しをもう一度当てても、ワークスペースが変わらない
@@ -641,7 +729,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.md`）を持ち、`.mindstella/docs/` に `D-1.md` と `D-1.mark.md` の両方があるワークスペース'
+        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.md`）を持つワークスペース'
+      - name: make_workspaceの補足
+        description: '`.mindstella/docs/` に `D-1.md` と `D-1.mark.md` の両方がある'
         notes: YAML と本文を直接書いて作る
     flow: |-
       ```mermaid
@@ -662,12 +752,22 @@ flows:
       - '`.mindstella/mindstella-version.ini` が v0.13.0 のまま'
     test: test_error_when_mark_md_exists
   - name: 正常系（本文と埋め込むファイルを直下へ移す）
-    summary: v0.14.0 の手順で、.mindstella/docs/・.mindstella/files/ を直下へ移し、body・before.body と配信の設定を書き換えて、.mindstella/release/ を削除する
+    summary: docs/・files/ を直下へ移し、body と配信の設定を書き換えて、release/ を削除する
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.mark.md`。`history.yaml` の D-1 の変更履歴に `before.body: docs/D-1.html` の回を持つ）・資料 A-1（`body: docs/A-1.html`）と、`.mindstella/docs/` にそれぞれの本文、`.mindstella/files/clip.mp4`、`.mindstella/release/A-1.mark.md`、今のバージョンより前の配信の設定（`paths_base` を持たず、`paths` が `[{種類}.yaml]`）を持つワークスペース。直下には `docs/`・`files/` が無い'
+        description: 'バージョン v0.13.0 で、検討事項 D-1（`body: docs/D-1.mark.md`）を持つワークスペース'
+      - name: make_workspaceの補足
+        description: '`history.yaml` の D-1 の変更履歴に、`before.body: docs/D-1.html` の回を持つ'
+      - name: make_workspaceの補足 2
+        description: '資料 A-1（`body: docs/A-1.html`）を持つ。D-1 と A-1 の本文は `.mindstella/docs/` にある'
+      - name: make_workspaceの補足 3
+        description: '`.mindstella/files/clip.mp4` と `.mindstella/release/A-1.mark.md` を持つ'
+      - name: make_workspaceの補足 4
+        description: 配信の設定は今のバージョンより前で、`paths_base` を持たず、`paths` が `[{種類}.yaml]`
+      - name: make_workspaceの補足 5
+        description: 直下には `docs/`・`files/` が無い
         notes: YAML と本文を直接書いて作る
     flow: |-
       ```mermaid
@@ -686,8 +786,14 @@ flows:
       - 例外にならない
       - 直下の `docs/D-1.mark.md`・`docs/A-1.html`・`files/clip.mp4` の中身が、呼ぶ前の `.mindstella/docs/`・`.mindstella/files/` の同じ名前のファイルと同じ
       - '`.mindstella/` に `docs/`・`files/`・`release/` が無い'
-      - D-1 の `body` が `../docs/D-1.mark.md`、A-1 の `body` が `../docs/A-1.html` で、`history.yaml` の D-1 の変更履歴の `before.body` が `../docs/D-1.html`。変更履歴の並びと項目の `updated` が呼ぶ前と同じ
-      - '`.mindstella/project-index.yaml` が `paths_base: ..` を持ち、種類の 7 つの行の `paths` が `[.mindstella/{種類}.yaml]` で、ほかのキーの値が呼ぶ前の `.mindstella/dev-docs.yaml` と同じ。`.mindstella/dev-docs.yaml` が無い'
+      - |-
+        D-1 の `body` が `../docs/D-1.mark.md`、A-1 の `body` が `../docs/A-1.html`。
+        `history.yaml` の D-1 の変更履歴の `before.body` が `../docs/D-1.html`。
+        変更履歴の並びと項目の `updated` が呼ぶ前と同じ
+      - |-
+        `.mindstella/project-index.yaml` が `paths_base: ..` を持つ。
+        種類の 7 つの行の `paths` が `[.mindstella/{種類}.yaml]` で、ほかのキーの値が呼ぶ前の `.mindstella/dev-docs.yaml` と同じ。
+        `.mindstella/dev-docs.yaml` が無い
       - A-1 の本文の `../files/clip.mp4` が書き換わっていない
       - 同じ呼び出しをもう一度当てても、ワークスペースが変わらない
     test: test_normal_when_bodies_moved_to_root
@@ -697,7 +803,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 『正常系（本文と埋め込むファイルを直下へ移す）』と同じワークスペースに、利用者が作った `docs/memo.md` を直下に持つワークスペース。もう 1 つは、`.mindstella/files/` を持たず、利用者が作った `files/memo.png` だけを直下に持つワークスペース
+        description: 『正常系（本文と埋め込むファイルを直下へ移す）』と同じワークスペースに、利用者が作った `docs/memo.md` を直下に持つワークスペース
+      - name: make_workspaceの補足
+        description: もう 1 つは、`.mindstella/files/` を持たず、利用者が作った `files/memo.png` だけを直下に持つワークスペース
         notes: 2 つのワークスペースのそれぞれで確かめる（直下の `docs/`・`files/` のどちらでも止まる）
     flow: |-
       ```mermaid
@@ -723,8 +831,12 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、`config.yaml` の `display` が `network_look: starlight` だけを持つワークスペース A と、`display` が `network_look: glow` と `visible_kinds: [decisions, tasks]` を持つワークスペース B'
-        notes: YAML を直接書いて作る
+        description: バージョン v0.13.0 のワークスペース A・B。どちらも `config.yaml` に `display` を持つ
+      - name: make_workspaceの補足
+        description: 'A の `display` は `network_look: starlight` だけを持つ'
+      - name: make_workspaceの補足 2
+        description: 'B の `display` は `network_look: glow` と `visible_kinds: [decisions, tasks]` を持つ'
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -779,8 +891,14 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'バージョン v0.13.0 で、`config.yaml` が `summary` と `confirm_on_comment: false` を持ち、`history.yaml` に D-1 の行（`created`・`updated`・`history` と `confirmed: true`）と D-2 の行（`confirmed: true` だけ）を持つワークスペース'
-        notes: YAML を直接書いて作る
+        description: バージョン v0.13.0 のワークスペース
+      - name: make_workspaceの補足
+        description: '`config.yaml` は `summary` と `confirm_on_comment: false` を持つ'
+      - name: make_workspaceの補足 2
+        description: '`history.yaml` の D-1 の行は `created`・`updated`・`history` と `confirmed: true` を持つ'
+      - name: make_workspaceの補足 3
+        description: '`history.yaml` の D-2 の行は `confirmed: true` だけを持つ'
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -809,8 +927,20 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 'v0.14.0 の 8 手順を当て終えたワークスペース。本文の 1〜3 行目が `前の文。`・`- **言い換えたい**文`・`後ろの文。` の資料 A-1 と、短所が `数が多いと長い` の案 B を持つ検討事項 D-1 を持つ'
-        notes: '`comments.yaml` に `{kind: body, start: 2, end: 2, text: 言い換えたい文}` を持つ C-1 と `{kind: value, key: options[B].cons, text: 多いと}` を持つ C-2、`drafts.yaml` に C-1 と同じ `loc` の下書き、`threads.yaml` に `{kind: body, start: 9, end: 9, text: 消えた文}` を持つ TH-1。YAML を直接書いて作る'
+        description: v0.14.0 の 8 手順を当て終えたワークスペース
+      - name: make_workspaceの補足
+        description: 資料 A-1 の本文の 1〜3 行目は `前の文。`・`- **言い換えたい**文`・`後ろの文。`
+      - name: make_workspaceの補足 2
+        description: 検討事項 D-1 は、短所が `数が多いと長い` の案 B を持つ
+        notes: '`comments.yaml` の C-1 の `loc` は `{kind: body, start: 2, end: 2, text: 言い換えたい文}`'
+      - name: make_workspaceの補足 3
+        description: '`comments.yaml` の C-2 の `loc` は `{kind: value, key: options[B].cons, text: 多いと}`'
+      - name: make_workspaceの補足 4
+        description: '`drafts.yaml` に、C-1 と同じ `loc` の下書きを持つ'
+      - name: make_workspaceの補足 5
+        description: '`threads.yaml` の TH-1 の `loc` は `{kind: body, start: 9, end: 9, text: 消えた文}`'
+      - name: make_workspaceの補足 6
+        description: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -835,12 +965,16 @@ flows:
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_loc_to_quote
   - name: 正常系（配信の設定を project-index.yaml へ改名する）
-    summary: v0.14.0 の手順 `rename_source_config` で `.mindstella/dev-docs.yaml` を `.mindstella/project-index.yaml` へ改名する
+    summary: '`.mindstella/dev-docs.yaml` を `.mindstella/project-index.yaml` へ改名する'
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、`.mindstella/project-index.yaml` を `.mindstella/dev-docs.yaml` へ改名し、バージョンのファイルを v0.14.0 の手順を 6 つ当て終えた状態にしたワークスペース'
+        description: '`init` で作り、配信の設定を改名したワークスペース'
+      - name: make_workspaceの補足
+        description: 配信の設定は、`.mindstella/project-index.yaml` から `.mindstella/dev-docs.yaml` へ改名する
+      - name: make_workspaceの補足 2
+        description: バージョンのファイルは、v0.14.0 の手順を 6 つ当て終えた状態
         notes: 後から同じバージョンに追加した手順を当てる場合
     flow: |-
       ```mermaid
@@ -862,12 +996,13 @@ flows:
       - 記録の YAML・本文の中身が呼ぶ前と同じ
     test: test_normal_when_source_config_renamed
   - name: 異常系（旧名と新しい名前の配信の設定が両方ある・StepFailedError）
-    summary: '`.mindstella/dev-docs.yaml` と `.mindstella/project-index.yaml` が両方あると、どちらも改名せずに終わる'
+    summary: '改名の前後の名前の配信の設定が両方あると、どちらも改名せずに終わる'
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 正常系（配信の設定を project-index.yaml へ改名する）と同じワークスペースに、`.mindstella/project-index.yaml` も置く
+        description: 正常系（配信の設定を project-index.yaml へ改名する）と同じワークスペース
+        notes: '`.mindstella/project-index.yaml` も置く'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -886,13 +1021,21 @@ flows:
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_both_source_configs_exist
   - name: 正常系（案の選択の一言をスレッドへ移す）
-    summary: v0.14.0 の手順 `choice_notes_to_threads` で、送信済みの一言をスレッドの書き込みに、レビュー中の一言を新規スレッドの書き込みに移す
+    summary: 送信済みの一言をスレッドの書き込みに、レビュー中の一言を新規スレッドの書き込みに移す
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 7 つ当て終えた状態にしたワークスペース。未決定の検討事項 D-1 が `user_choice`（`key: B`・`note: 費用を優先する`）を、D-2 が `note` の無い `user_choice`（`key: A`）を持ち、`comments.yaml` に D-3 への案の選択 C-1（`choice: {key: A}`・`body: 後で決める`）を持ち、`threads.yaml` にスレッド TH-1 を持つ'
-        notes: YAML を直接書いて作る
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 7 つ当て終えた状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '未決定の検討事項 D-1 の `user_choice` は、`key: B`・`note: 費用を優先する`'
+      - name: make_workspaceの補足 2
+        description: '未決定の検討事項 D-2 の `user_choice` は、`note` の無い `key: A`'
+      - name: make_workspaceの補足 3
+        description: '`comments.yaml` に、D-3 への案の選択 C-1（`choice: {key: A}`・`body: 後で決める`）を持つ'
+      - name: make_workspaceの補足 4
+        description: '`threads.yaml` にスレッド TH-1 を持つ'
+        notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -908,20 +1051,35 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が v0.14.0 の 8 件目（`choice_notes_to_threads`）〜18 件目の 11 件で、8〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
-      - 'D-1 の `user_choice` が `key: B` と移し替える前の `at` だけを持ち、`threads.yaml` に D-1 を `target` に持つオープンのスレッド TH-2 があり、その書き込みが `id: TH-2-1`・`author: user`・`body: 費用を優先する`・`created` が D-1 の `user_choice.at`・`read: false`・`taken: null`・`seen: true` の 1 件'
+      - |-
+        `steps` が v0.14.0 の 8 件目（`choice_notes_to_threads`）〜18 件目の 11 件。
+        8〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`。
+      - |-
+        D-1 の `user_choice` が、`key: B` と、移し替える前の `at` だけを持つ。
+        `threads.yaml` に、D-1 を `target` に持つオープンのスレッド TH-2 がある。
+        TH-2 の書き込みは 1 件で、`id: TH-2-1`・`author: user`・`body: 費用を優先する`。
+        TH-2-1 の `created` は D-1 の `user_choice.at`、ほかは `read: false`・`taken: null`・`seen: true`
       - D-2 の `user_choice` が移し替える前と同じで、D-2 へのスレッドが追加されていない
-      - '`comments.yaml` の C-1 が `choice: {key: A}` だけを持ち `body` を持たず、直後に `target: D-3`・`body: 後で決める`・`created` が C-1 と同じで `choice` を持たない C-2 がある'
+      - |-
+        `comments.yaml` の C-1 が `choice: {key: A}` だけを持ち、`body` を持たない。
+        C-1 の直後に、`target: D-3`・`body: 後で決める` の C-2 がある。
+        C-2 は、`created` が C-1 と同じで、`choice` を持たない
       - D-1・D-2 の `updated` と変更履歴が呼ぶ前と同じで、ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_choice_notes_moved_to_threads
   - name: 正常系（タスク・資料の種類のキーを改名する）
-    summary: v0.14.0 の手順 `rename_type_keys` で、タスク・資料の項目と変更履歴・保存待ちの編集のキー `kind` を `task_type`・`doc_type` へ改名する
+    summary: タスク・資料と、その変更履歴・編集のキー `kind` を `task_type`・`doc_type` へ改名する
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 9 つ当て終えた状態にしたワークスペース。`tasks.yaml` に `kind: 作業` の T-1、`docs.yaml` に `kind: 図` の A-1、`history.yaml` に T-1 の `before` が `{kind: 調査}` の変更履歴、`edits.yaml` に T-1 への `set`（`key: kind`）を持つ'
-        notes: YAML を直接記載して作る
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 9 つ当て終えた状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '`tasks.yaml` に `kind: 作業` の T-1、`docs.yaml` に `kind: 図` の A-1 を持つ'
+      - name: make_workspaceの補足 2
+        description: '`history.yaml` に、T-1 の `before` が `{kind: 調査}` の変更履歴を持つ'
+      - name: make_workspaceの補足 3
+        description: '`edits.yaml` に、T-1 への `set`（`key: kind`）を持つ'
+        notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -938,7 +1096,9 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が v0.14.0 の 10 件目〜18 件目の 9 件で、10〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
+      - |-
+        `steps` が v0.14.0 の 10 件目〜18 件目の 9 件。
+        10〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`
       - 'T-1 が `task_type: 作業`、A-1 が `doc_type: 図` を持ち、どちらも `kind` を持たない'
       - '`history.yaml` の T-1 の `before` が `{task_type: 調査}`、`edits.yaml` の T-1 への `set` の `key` が `task_type`'
       - T-1・A-1 の `updated` が呼ぶ前と同じで、ワークスペースの全ての YAML がスキーマに合う
@@ -949,8 +1109,14 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 10 個当て終えた状態にしたワークスペース。`changes.yaml` の `pending.removed` に `{id: N-2, kind: note}`、`sets` の V-1 の `removed` に `{id: D-3, kind: decision}` と `{id: R-1, kind: research}` を持つ'
-        notes: YAML を直接記載して作る
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 10 個当て終えた状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '`changes.yaml` の `pending.removed` に `{id: N-2, kind: note}` を持つ'
+      - name: make_workspaceの補足 2
+        description: '`changes.yaml` の `sets` の V-1 の `removed` に `{id: D-3, kind: decision}` を持つ'
+      - name: make_workspaceの補足 3
+        description: '`changes.yaml` の `sets` の V-1 の `removed` に `{id: R-1, kind: research}` も持つ'
+        notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -967,18 +1133,24 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が v0.14.0 の 11 件目〜18 件目の 8 件で、11〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
+      - |-
+        `steps` が v0.14.0 の 11 件目〜18 件目の 8 件。
+        11〜14 件目がどれも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`
       - N-2 の `kind` が `notes`、D-3 が `decisions`、R-1 が `research`
       - '`changes.yaml` がスキーマに合う'
     test: test_normal_when_removed_kinds_plural
   - name: 正常系（git の外のコピーを手順が書き換える範囲に限る）
-    summary: git の作業ツリーの外のワークスペースは、`.mindstella/`・`docs/` のみを隣のフォルダへ複製し、`files/` と記録でないフォルダを複製しない
+    summary: git の外のワークスペースは、`.mindstella/`・`docs/` のみを隣のフォルダへ複製する
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11（手順 12〜18 が残る）で、`.mindstella/`・`docs/`・`files/` と記録でないフォルダ `poc/`（10 個のファイル）を持つ、git の作業ツリーではないワークスペース'
-        notes: YAML を直接記載して作る
+        description: git の作業ツリーではないワークスペース
+      - name: make_workspaceの補足
+        description: '`.mindstella/mindstella-version.ini` は、1 行目が `v0.14.0`、2 行目が 11（手順 12〜18 が残る）'
+      - name: make_workspaceの補足 2
+        description: '`.mindstella/`・`docs/`・`files/` と、記録でないフォルダ `poc/`（10 個のファイル）を持つ'
+        notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1003,7 +1175,9 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペースで、`.mindstella/config.yaml` が YAML として読めない中身
+        description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペース
+      - name: make_workspaceの補足
+        description: '`.mindstella/config.yaml` は、YAML として読めない中身'
         notes: '`config.yaml` には閉じていない括弧（`field: [`）を記載する'
     flow: |-
       ```mermaid
@@ -1024,13 +1198,17 @@ flows:
       - '`files/`・`poc/` の全てのファイルが削除されず、中身と更新日時が呼ぶ前と同じ'
     test: test_error_when_backup_limited_step_fails
   - name: 正常系（受け付けない mdmark のタグを latest へ戻す）
-    summary: v0.14.0 の手順で、`v0.15.0` 以前の mdmark のタグを `latest` へ書き換え、書き換える前のタグを `not_carried` に返却する
+    summary: '`v0.15.0` 以前の mdmark のタグを `latest` へ書き換え、前のタグを `not_carried` に返却する'
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11、`config.yaml` の `mdmark` が `version: v0.15.0` と `map.kinds.llm` を持つ、git の作業ツリーではないワークスペース'
-        notes: YAML を直接記載して作る
+        description: git の作業ツリーではないワークスペース
+      - name: make_workspaceの補足
+        description: '`.mindstella/mindstella-version.ini` は、1 行目が `v0.14.0`、2 行目が 11'
+      - name: make_workspaceの補足 2
+        description: '`config.yaml` の `mdmark` は `version: v0.15.0` と `map.kinds.llm` を持つ'
+        notes: ワークスペースは、YAML を直接記載して作る
       - name: to_version
         description: '`v0.14.0` を指定する'
     flow: |-
@@ -1047,19 +1225,35 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `version: v0.14.0` の `index: 12`〜`index: 18` の 7 件で、`index: 12`〜`index: 14` がどれも `op: call`、`index: 15`〜`index: 18` がどれも `op: map_values`'
+      - |-
+        `steps` が `version: v0.14.0` の `index: 12`〜`index: 18` の 7 件。
+        `index: 12`〜`index: 14` がどれも `op: call`、`index: 15`〜`index: 18` がどれも `op: map_values`
       - '`config.yaml` の `mdmark.version` が `latest` で、`mdmark.map.kinds.llm` とほかのキーが呼ぶ前と同じ'
       - '`not_carried` が `item: config.yaml`・`key: mdmark.version`・`value: v0.15.0` の 1 件'
       - 同じ呼び出しをもう一度当てても、`config.yaml` が変わらず `not_carried` が空
     test: test_normal_when_unsupported_mdmark_tag_reset
   - name: 正常系（文字起こし後の挙動を削除する）
-    summary: v0.14.0 の手順 `remove_transcription_action` で、設定と保存待ちの編集から `transcription.action` を削除する
+    summary: 設定と保存待ちの編集から `transcription.action` を削除する
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 12 個当て終えた状態にしたワークスペースが 2 つ。A は `config.yaml` の `transcription` が `{action: send}` で、`edits.yaml` に `transcription` を `{action: insert}` へ変える設定の編集（`before` は `{action: send}`）と、題名を変える設定の編集を持つ。B は `transcription` が `{action: insert, preset: 開発}` で、`edits.yaml` に `{action: insert, preset: 一般}` へ変える設定の編集（`before` は `{action: insert, preset: 開発}`）を持つ'
-        notes: YAML を直接記載して作る
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 12 個当て終えた状態にしたワークスペースが 2 つ'
+      - name: make_workspaceの補足
+        description: 'A の `config.yaml` の `transcription` は `{action: send}`'
+      - name: make_workspaceの補足 2
+        description: 'A の `edits.yaml` に、`transcription` を `{action: insert}` へ変える設定の編集を持つ'
+      - name: make_workspaceの補足 3
+        description: 'この編集の `before` は `{action: send}`'
+      - name: make_workspaceの補足 4
+        description: A の `edits.yaml` に、題名を変える設定の編集も持つ
+      - name: make_workspaceの補足 5
+        description: 'B の `config.yaml` の `transcription` は `{action: insert, preset: 開発}`'
+      - name: make_workspaceの補足 6
+        description: 'B の `edits.yaml` に、`{action: insert, preset: 一般}` へ変える設定の編集を持つ'
+      - name: make_workspaceの補足 7
+        description: 'B の編集の `before` は `{action: insert, preset: 開発}`'
+        notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1076,21 +1270,27 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が v0.14.0 の 13 件目〜18 件目の 6 件で、13・14 件目がどちらも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`'
+      - |-
+        `steps` が v0.14.0 の 13 件目〜18 件目の 6 件。
+        13・14 件目がどちらも `op: call`・`destructive: true`、15〜18 件目がどれも `op: map_values`・`destructive: false`
       - A の `config.yaml` が `transcription` を持たず、ほかのキーは呼ぶ前と同じ
       - A の `edits.yaml` に題名を変える編集のみが残り、`seq` が呼ぶ前と同じ
       - 'B の `config.yaml` の `transcription` が `{preset: 開発}`'
-      - 'B の `edits.yaml` の編集の `value` が `{preset: 一般}`、`before` が `{preset: 開発}` で、保存待ちの編集をまとめて保存すると `config.yaml` の `transcription` が `{preset: 一般}` になる'
+      - |-
+        B の `edits.yaml` の編集の `value` が `{preset: 一般}`、`before` が `{preset: 開発}`。
+        保存待ちの編集をまとめて保存すると、`config.yaml` の `transcription` が `{preset: 一般}` になる
       - 同じ呼び出しをもう一度当てても、どちらのワークスペースも変わらない
     test: test_normal_when_transcription_action_removed
   - name: 正常系（fill を持たない mdmark のタグを書き換える）
-    summary: v0.14.0 の手順で、`v0.16.0` の mdmark のタグを `v0.17.0` へ書き換え、書き換える前のタグを `not_carried` に返却する
+    summary: mdmark のタグ `v0.16.0` を `v0.17.0` へ書き換え、前のタグを `not_carried` に返却する
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 13、`config.yaml` の `mdmark` が `version: v0.16.0` と `map.kinds.llm` を持つワークスペース'
-        notes: YAML を直接記載して作る
+        description: '`.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`、2 行目が 13 のワークスペース'
+      - name: make_workspaceの補足
+        description: '`config.yaml` の `mdmark` は `version: v0.16.0` と `map.kinds.llm` を持つ'
+        notes: ワークスペースは、YAML を直接記載して作る
       - name: to_version
         description: '`v0.14.0` を指定する'
     flow: |-
@@ -1107,19 +1307,30 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `version: v0.14.0` の `index: 14`〜`index: 18` の 5 件で、`index: 14` が `op: call`・`destructive: true`、`index: 15`〜`index: 18` がどれも `op: map_values`・`destructive: false`'
+      - |-
+        `steps` が `version: v0.14.0` の `index: 14`〜`index: 18` の 5 件。
+        `index: 14` が `op: call`・`destructive: true`。
+        `index: 15`〜`index: 18` がどれも `op: map_values`・`destructive: false`
       - '`config.yaml` の `mdmark.version` が `v0.17.0` で、`mdmark.map.kinds.llm` とほかのキーが呼ぶ前と同じ'
       - '`not_carried` が `item: config.yaml`・`key: mdmark.version`・`value: v0.16.0` の 1 件'
       - 同じ呼び出しをもう一度当てても、`config.yaml` が変わらず `not_carried` が空
     test: test_normal_when_mdmark_tag_without_fill_raised
   - name: 正常系（向けた先の前の値をローカルルールの値へ書き換える）
-    summary: v0.14.0 の手順の `map_values` で、コメント・下書き・保存待ちの編集・スレッドの `target` の `local-rule` と `workspace-rule` を、どちらも `local-rule` にする
+    summary: '`target` の前の値 `local-rule`・`workspace-rule` を、どちらも `local-rule` にする'
     setup:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作ったワークスペースが 2 つ。A は `comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` に、`target` が前の値の 1 件と検討事項 D-1 の 1 件をそれぞれ持つ。B は 4 つのファイルをどれも持たない。どちらも直下に CLAUDE.md を持たない'
-        notes: '`parametrize` で、当て終えた手順が 14 個で前の値が `local-rule` の場合と、18 個で `workspace-rule` の場合を分ける'
+        description: '`init` で作ったワークスペースが 2 つ'
+      - name: make_workspaceの補足
+        description: A は `comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` に、2 件ずつ持つ
+      - name: make_workspaceの補足 2
+        description: 2 件の `target` は、前の値の 1 件と検討事項 D-1 の 1 件
+      - name: make_workspaceの補足 3
+        description: B は 4 つのファイルをどれも持たない。どちらも直下に CLAUDE.md を持たない
+        notes: '`parametrize` の場合: 当て終えた手順が 14 個で、`target` の前の値が `local-rule`'
+      - name: make_workspaceの補足 4
+        description: '`parametrize` の場合: 当て終えた手順が 18 個で、`target` の前の値が `workspace-rule`'
     flow: |-
       <!-- map -->
 
@@ -1151,8 +1362,10 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 18 個当て終えた状態にしたワークスペース。直下の CLAUDE.md は、見出し `# ワークスペースルール` の表 / 取り込みの行と空行の後の見出し `# ローカルルール` の表 / 取り込みの行のみ'
-        notes: '`parametrize` で 3 つを分ける。改行は CRLF にする。コピーを取る方法は、git のコミットと複製の両方を確認する'
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 18 個当て終えた状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '直下の CLAUDE.md: 見出し `# ワークスペースルール` の表 / 取り込みの行と空行の後の見出し `# ローカルルール` の表 / 取り込みの行のみ'
+        notes: 3 つの場合を `parametrize` で分ける。改行は CRLF にする。コピーを取る方法は、git のコミットと複製の両方を確認する
     flow: |-
       <!-- map -->
 
@@ -1181,8 +1394,14 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 18 個当て終えた状態にしたワークスペース。直下の CLAUDE.md は、リポジトリの説明 / 説明の後ろに見出し `# ワークスペースルール` / UTF-8 でない中身 / 見出し `# ワークスペースルール` で始まるほかのファイルを指すリンク / 見出し `# ワークスペースルール` のファイルと CLAUDE.local.md の両方 / 原本を指すリンク'
-        notes: '`parametrize` で 6 つを分ける'
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 18 個当て終えた状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '直下の CLAUDE.md: リポジトリの説明 / 説明の後ろに見出し `# ワークスペースルール` / UTF-8 でない中身'
+      - name: make_workspaceの補足 2
+        description: '直下の CLAUDE.md: 見出し `# ワークスペースルール` で始まるほかのファイルを指すリンク'
+      - name: make_workspaceの補足 3
+        description: '直下の CLAUDE.md: 見出し `# ワークスペースルール` のファイルと CLAUDE.local.md の両方 / 原本を指すリンク'
+        notes: 6 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -1209,8 +1428,12 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 18 個当て終えた状態にしたワークスペース。`.mindstella/rules.yaml` は、決まり 1 件 / YAML として読み込めない中身 / `rules` が空の並び / 空のファイル / 無い'
-        notes: '`parametrize` で 5 つを分ける'
+        description: '`init` で作り、バージョンのファイルを v0.14.0 の手順を 18 個当て終えた状態にしたワークスペース'
+      - name: make_workspaceの補足
+        description: '`.mindstella/rules.yaml` の場合: 決まり 1 件 / YAML として読み込めない中身'
+      - name: make_workspaceの補足 2
+        description: '`.mindstella/rules.yaml` の場合: `rules` が空の並び / 空のファイル / ファイルが無い'
+        notes: 5 つの場合を `parametrize` で分ける
     flow: |-
       <!-- map -->
 
@@ -1227,13 +1450,29 @@ flows:
 
       <!-- /map -->
     expected:
-      - 例外にならず、決まり 1 件と、YAML として読み込めない中身の場合のみ、`kept_files` に `path` が `.mindstella/rules.yaml` で、`session-prompts.md`・`turn-prompts.md` を含む理由の 1 件がある
+      - |-
+        例外にならない。
+        決まり 1 件と、YAML として読み込めない中身の場合のみ、`kept_files` に 1 件がある。
+        `kept_files` の 1 件は、`path` が `.mindstella/rules.yaml` で、理由が `session-prompts.md`・`turn-prompts.md` を含む
       - '`.mindstella/rules.yaml` の有無と中身が、呼ぶ前と同じ'
     test: test_normal_when_old_rules_reported
-lead: ワークスペースを開く前に、ワークスペースのバージョンとプラグインのバージョンを比べ、古ければ間のバージョンの移し替えの手順（`migrations/{バージョン}/steps.yaml`）を利用者に確認せずに順に当て、スキーマに合えばバージョンのファイルを書き換える。
+lead: ワークスペースのバージョンがプラグインより古ければ、間のバージョンの移し替えの手順を順に当て、バージョンのファイルを書き換える。
 idempotent: false
-side_effects: '手順を当てる前にコピーを取り（ワークスペースが git の作業ツリーの中ならワークスペースのパスだけをコミット、そうでなければ手順が書き換える範囲のみをフォルダの隣へ複製）、手順が書き換えるファイルを書き、値が要るキーに仮の値を入れ、`to_version` がプラグインのバージョンのときは `.mindstella/mindstella-version.ini` を書く。バージョンが同じときも含め、プラグインのスキーマと中身が違うスキーマの複製（`.mindstella/schemas/`）を書き直し、配信の設定（`.mindstella/project-index.yaml`）の `write_dates` を持たない種類の行に `write_dates: false` を追加する。手順が失敗するかスキーマに合わなければコピーから戻す'
-exclusivity: 呼ぶ側がワークスペースごとの鍵を取った中で呼ぶ。その上で『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）。git のコピーを取る区間（`rev-parse` から `commit`・失敗時の `reset` まで）と git のコピーから戻す区間（`checkout`・`clean`）は、リポジトリの最上位フォルダ（`git rev-parse --show-toplevel`）ごとのプロセスの中の鍵を取って直列にする。鍵はこの関数が持ち、呼ぶ側（『ワークスペースの作成』・『常駐サーバーの起動時の照合』）で共有する。同じリポジトリの別のワークスペースを並行で移し替えても `.git/index.lock` で失敗しないようにするため。手順の適用はこの鍵の外で行う
+side_effects: |-
+  手順を当てる前にコピーを取り（ワークスペースが git の作業ツリーの中ならワークスペースのパスだけをコミット、そうでなければ手順が書き換える範囲のみをフォルダの隣へ複製）、手順が書き換えるファイルを書く。
+  値が要るキーに仮の値を入れ、`to_version` がプラグインのバージョンのときは `.mindstella/mindstella-version.ini` を書く。
+  バージョンが同じときも含める。
+  プラグインのスキーマと中身が違うスキーマの複製（`.mindstella/schemas/`）を書き直す。
+  配信の設定（`.mindstella/project-index.yaml`）の `write_dates` を持たない種類の行に `write_dates: false` を追加する。
+  手順が失敗するかスキーマに合わなければコピーから戻す
+exclusivity: |-
+  呼ぶ側がワークスペースごとの鍵を取った中で呼ぶ。その上で『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）。
+  次の区間は、リポジトリの最上位フォルダ（`git rev-parse --show-toplevel`）ごとのプロセスの中の鍵を取って直列にする。
+  - git のコピーを取る区間: `rev-parse` から `commit`・失敗時の `reset` まで
+  - git のコピーから戻す区間: `checkout`・`clean`
+
+  鍵はこの関数が持ち、呼ぶ側（『ワークスペースの作成』・『常駐サーバーの起動時の照合』）で共有する。同じリポジトリの別のワークスペースを並行で移し替えても `.git/index.lock` で失敗しないようにするため。
+  手順の適用はこの鍵の外で行う
 callers:
   - IF-531-1#
   - IF-605-1#
@@ -1301,94 +1540,363 @@ response:
     description: '書いたバージョン。書かなかったときは `null`'
   - name: provisional[]
     type: list[{file, key, value}]
-    description: 手順を当てた後に値が要るキー（`set_default` の `ask`）に入れた仮の値。題名（`summary`）はフォルダの名前。MindStella のセッションが検討事項で利用者に確かめる
+    description: 手順を当てた後に値が要るキー（`set_default` の `ask`）に入れた仮の値。題名（`summary`）はフォルダの名前
+    constraints: MindStella のセッションが検討事項で利用者に確かめる
   - name: not_carried[]
     type: list[{item, key, value}]
     description: 移せずに記録から消えた値（mdmark の移行の報告が写さなかったとした値）。項目の ID・キー・消えた値の並び
   - name: kept_files[]
     type: list[{path, reason}]
-    description: 移し替えの対象にせずにそのまま残したファイルのワークスペースからのパスと、その理由（日本語の 1 文）。決まりのファイルとして改名しなかった直下の `CLAUDE.md` と、使用しない決まりが残っている `.mindstella/rules.yaml`
+    description: 移し替えの対象にせずにそのまま残したファイルのワークスペースからのパスと、その理由（日本語の 1 文）
+    constraints: 決まりのファイルとして改名しなかった直下の `CLAUDE.md` と、使用しない決まりが残っている `.mindstella/rules.yaml`
   - name: source_files[]
     type: list[str]
-    description: 書き直した配信の設定（`.mindstella/project-index.yaml`。『配信の設定の日時』）とスキーマの複製（『スキーマの複製』）のワークスペースからのパス（書き直さなかったファイルは含まない）
+    description: 書き直した配信の設定とスキーマの複製の、ワークスペースからのパス
+    constraints: 書き直した配信の設定（`.mindstella/project-index.yaml`。『配信の設定の日時』）とスキーマの複製（『スキーマの複製』）のワークスペースからのパス（書き直さなかったファイルは含まない）
     example: .mindstella/schemas/docs.schema.json
 exceptions:
   - name: なし（正常終了）
-    condition: 手順を当ててバージョンを書いた、または当てる手順が無かった
-    notes: 結果を返す
+    condition: |-
+      手順を当ててバージョンを書いた、または当てる手順が無かった。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` も、直下の `config.yaml`・`mindmap.yaml` も無い'
-    notes: 何も書き込まない
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` も、直下の `config.yaml`・`mindmap.yaml` も無い。
+      何も書き込まない
   - name: WorkspaceNewerError
-    condition: ワークスペースのバージョンがプラグインのバージョンより新しい
-    notes: '例外のメッセージに 2 つのバージョンと、プラグインを更新するよう書く。何も書き込まない'
+    condition: |-
+      ワークスペースのバージョンがプラグインのバージョンより新しい。
+      例外のメッセージに 2 つのバージョンと、プラグインを更新するよう書く。何も書き込まない
   - name: StepFailedError
-    condition: 手順を当てる途中で、手順が対象のファイルを読めない・書けない、または `call` の変換が例外を送出した
-    notes: コピーから戻してから、例外のメッセージに失敗したバージョン・手順の番号・操作・理由を書く
+    condition: |-
+      手順を当てる途中で、手順が対象のファイルを読めない・書けない、または `call` の変換が例外を送出した。
+      コピーから戻してから、例外のメッセージに失敗したバージョン・手順の番号・操作・理由を書く
   - name: SchemaMismatchError
-    condition: '手順を当てた後に、ワークスペースのどれかの YAML がスキーマに合わない'
-    notes: コピーから戻してから、メッセージに合わない箇所。バージョンのファイルを書かない
+    condition: |-
+      手順を当てた後に、ワークスペースのどれかの YAML がスキーマに合わない。
+      コピーから戻してから、メッセージに合わない箇所。バージョンのファイルを書かない
   - name: WriteFailedError
-    condition: コピーを取れない、バージョンのファイルの書き込みに失敗した、またはスキーマの複製（`.mindstella/schemas/`）・配信の設定（`.mindstella/project-index.yaml`）の書き込みに失敗した
-    notes: 例外のメッセージに書けなかったパスと理由。コピーを取れないときは手順を当てない
-error_format: '例外のメッセージに内容を書く。手順の失敗は `{バージョン} の手順 {番号}（{操作}）: {理由}`。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。呼ぶ側（『ワークスペースの作成』など）がこのメッセージを応答の `detail` に入れる。'
+    condition: |-
+      コピーを取れない、バージョンのファイルの書き込みに失敗した、またはスキーマの複製（`.mindstella/schemas/`）・配信の設定（`.mindstella/project-index.yaml`）の書き込みに失敗した。
+      例外のメッセージに書けなかったパスと理由。コピーを取れないときは手順を当てない
+error_format: |-
+  例外のメッセージに内容を書く。手順の失敗は `{バージョン} の手順 {番号}（{操作}）: {理由}`。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。
+  呼ぶ側（『ワークスペースの作成』など）がこのメッセージを応答の `detail` に入れる。
 constraints:
+  - item: 操作の概要
+    constraint: |-
+      ワークスペースを開く前に、ワークスペースのバージョンとプラグインのバージョンを比べる。
+      古ければ間のバージョンの移し替えの手順（`migrations/{バージョン}/steps.yaml`）を利用者に確認せずに順に当て、スキーマに合えばバージョンのファイルを書き換える
   - item: バージョンの比べ方
     constraint: '`v` を落とした 3 つの整数を左から比べる。バージョンを記録する前の形式（バージョンのファイルが無い）はどのバージョンよりも古い'
   - item: 適用する手順
-    constraint: '`plugins/mindstella/skills/mindmap/migrations/` のバージョンのフォルダのうち、`from_version` より後で `to_version` 以下のものをバージョンの順に、各 `steps.yaml` の並びの順に当てる。`from_version` を省いたとき（ワークスペースのバージョンで埋めるとき）は、ワークスペースのバージョンのフォルダの手順のうち、バージョンのファイルの「当て終えた手順の数」より後ろのものも先に当てる（数が無ければ、ワークスペースのバージョンが `UNTRACKED_STEPS_FROM`（v0.14.0）以上ならそのバージョンの手順を全て当て、それより前なら当てない。v0.14.0 の手順は、手順の数を記録する前のワークスペースに 2 度当てて結果が変わらない（「対象が無い・既にあるとき」。本文の移し替えは配信の設定の `paths_base` で移し替え済みを見分ける）。それより前のバージョンの手順には再適用すると失敗するもの（v0.13.0 の mdmark の書き換え）があり、2 行目を書く前に同じバージョンへ後から手順を追加したのは v0.14.0 だけのため）。`from_version` が `to_version` 以上なら手順は空'
+    constraint: |-
+      `plugins/mindstella/skills/mindmap/migrations/` のバージョンのフォルダのうち、`from_version` より後で `to_version` 以下のものを当てる。
+      バージョンの順に、各 `steps.yaml` の並びの順に当てる。
+      `from_version` を省いたとき（ワークスペースのバージョンで埋めるとき）は、ワークスペースのバージョンのフォルダの手順も先に当てる。
+      対象は、バージョンのファイルの「当て終えた手順の数」より後ろのもの。
+      数が無い場合は次のとおり。
+      - ワークスペースのバージョンが `UNTRACKED_STEPS_FROM`（v0.14.0）以上: そのバージョンの手順を全て当てる
+      - それより前: 当てない
+
+      v0.14.0 の手順は、手順の数を記録する前のワークスペースに 2 度当てて結果が変わらない（「対象が無い・既にあるとき」）。
+      本文の移し替えは、配信の設定の `paths_base` で移し替え済みを見分ける。
+      それより前のバージョンの手順には、再適用すると失敗するもの（v0.13.0 の mdmark の書き換え）がある。
+      2 行目を書く前に、同じバージョンへ後から手順を追加したのは v0.14.0 だけ。
+      `from_version` が `to_version` 以上なら手順は空
   - item: steps.yaml の構造
     constraint: '`steps:` の並び。1 つの手順は `op` と操作ごとの引数を持ち、`schemas/migration-steps.schema.json` で点検する。合わなければ当てずに StepFailedError'
   - item: 操作と引数
-    constraint: '`rename_file`（`from`・`to`）/ `move_dir`（`from`・`to`）/ `delete`（`path`）/ `rename_key`（`file`・`each_item`・`from`・`to`）/ `set_default`（`file`・`each_item`・`key`・`value` か `ask`）/ `map_values`（`file`・`each_item`・`key`・`map`）/ `call`（`script`。`scripts/{script}.py` の `migrate(root)` を呼ぶ）。資料を mdmark の今の書き方へ移す手順は `call` の `mdmark_documents` で、ワークスペースの `.mindstella/` に一時の mdmark の設定（`version: v0.10.0`・`build.include` に `docs/**/*.md`・`build.out` に mdmark のコピーのフォルダ `.mdmark/` の下の HTML）を置き、`npx -y github:shuhei1101/mdmark#{設定の mdmark.version。無いか latest のときは v0.13.0} upgrade --yes --config {一時の設定}` を呼ぶ。終了コード 0 なら、一時の設定に追記された `map` を `config.yaml` の `mdmark.map` へ移し、一時の設定と mdmark のコピー（`.mdmark/`）を削除し、標準出力の移行の報告を手順の結果に入れる。0 以外なら標準出力と標準エラーを理由にして手順の失敗にする。パスはワークスペースからの相対、`each_item: true` は `items[]` の各項目に当てる'
+    constraint: |-
+      次のどれか。括弧の中は、受けるキー。
+      - `rename_file`（`from`・`to`）
+      - `move_dir`（`from`・`to`）
+      - `delete`（`path`）
+      - `rename_key`（`file`・`each_item`・`from`・`to`）
+      - `set_default`（`file`・`each_item`・`key`・`value` か `ask`）
+      - `map_values`（`file`・`each_item`・`key`・`map`）
+      - `call`（`script`）: `scripts/{script}.py` の `migrate(root)` を呼ぶ
+
+      資料を mdmark の今の書き方へ移す手順は、`call` の `mdmark_documents`。
+      ワークスペースの `.mindstella/` に、一時の mdmark の設定を置く。
+      - `version: v0.10.0`
+      - `build.include`: `docs/**/*.md`
+      - `build.out`: mdmark のコピーのフォルダ `.mdmark/` の下の HTML
+
+      `npx -y github:shuhei1101/mdmark#{タグ} upgrade --yes --config {一時の設定}` を呼ぶ。
+      `{タグ}` は設定の `mdmark.version`。無いか latest のときは v0.13.0。
+      終了コード 0 なら、一時の設定に追記された `map` を `config.yaml` の `mdmark.map` へ移し、一時の設定と mdmark のコピー（`.mdmark/`）を削除し、標準出力の移行の報告を手順の結果に入れる。
+      0 以外なら標準出力と標準エラーを理由にして手順の失敗にする。パスはワークスペースからの相対、`each_item: true` は `items[]` の各項目に当てる
   - item: コピー
-    constraint: ワークスペースが git の作業ツリーの中にあり、ワークスペースの中に ignore されたファイル（`git ls-files --others --ignored --exclude-standard -- {ワークスペース}`）が 1 つも無いときだけ、ワークスペースのパスだけを `git add -A -- {ワークスペース}` して `git commit -- {ワークスペース}` でコミットする（変更が無ければ今の HEAD をコピーにする。ワークスペースの外のステージされた変更はコミットに入れず、ステージされたまま残す）。そうでなければ、移し替えの手順が書き換える範囲（`.mindstella/`・直下の `docs/` ・直下の `CLAUDE.md`・`CLAUDE.local.md` と、v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ。無いものは除く。シンボリックリンクは、向き先を複製せずにリンクのまま複製する）のみを、ワークスペースの隣の `{フォルダ名}.before-{to_version の版}`（あれば末尾に `-{日時}`）の同じ相対パスへ複製する。直下の `files/` と、記録でないファイル・フォルダは複製しない。コピーは成功しても削除しない
+    constraint: |-
+      次の条件を両方満たすときだけ、ワークスペースのパスだけをコミットする。
+      - ワークスペースが git の作業ツリーの中にある
+      - ワークスペースの中に ignore されたファイルが 1 つも無い
+
+      ignore されたファイルは `git ls-files --others --ignored --exclude-standard -- {ワークスペース}` で調べる。
+      `git add -A -- {ワークスペース}` して `git commit -- {ワークスペース}` でコミットする。
+      変更が無ければ、今の HEAD をコピーにする。
+      ワークスペースの外のステージされた変更は、コミットに入れず、ステージされたまま残す。
+      そうでなければ、移し替えの手順が書き換える範囲のみを、ワークスペースの隣のフォルダの同じ相対パスへ複製する。
+      複製先は `{フォルダ名}.before-{to_version の版}`。あれば末尾に `-{日時}` を付ける。
+      書き換える範囲は次のとおり。無いものは除く。
+      - `.mindstella/`・直下の `docs/`・直下の `CLAUDE.md`・`CLAUDE.local.md`
+      - v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ
+
+      シンボリックリンクは、向き先を複製せずにリンクのまま複製する。
+      直下の `files/` と、記録でないファイル・フォルダは複製しない。コピーは成功しても削除しない
   - item: 戻し方
-    constraint: git のコピーは、ワークスペースのパスをコミットの中身に戻し、コミットに無いファイルを削除する。手順が作った直下の `CLAUDE.local.md` は、git の ignore の対象でも削除する。複製のコピーは、制約「コピー」の範囲のうち今あるものを削除して複製から書き戻し、コピーを取った時点で無かった直下の `files/`（v0.14.0 の手順が `.mindstella/files/` から移したもの）を削除する。そのほかのファイル・フォルダは削除しない
+    constraint: |-
+      git のコピーは、ワークスペースのパスをコミットの中身に戻し、コミットに無いファイルを削除する。手順が作った直下の `CLAUDE.local.md` は、git の ignore の対象でも削除する。
+      複製のコピーは、制約「コピー」の範囲のうち今あるものを削除して複製から書き戻し、コピーを取った時点で無かった直下の `files/`（v0.14.0 の手順が `.mindstella/files/` から移したもの）を削除する。
+      そのほかのファイル・フォルダは削除しない
   - item: YAML の記載方法
     constraint: '`safe_dump(allow_unicode=True, sort_keys=False)`。コメントは残らない。手順が触らない項目の `updated` は変えない'
   - item: 対象が無い・既にあるとき
-    constraint: どの操作も、同じ手順を 2 度当てても結果が変わらないように振る舞う。`rename_key`・`set_default`・`map_values` は `file` が無ければ飛ばす。`rename_key` は `from` が無い項目を飛ばし、`from` と `to` が両方ある項目は StepFailedError。`map_values` は `key` が無い項目と `map` に無い値を変えない。`set_default` は `key` を既に持つ項目を変えず、`ask` でも `provisional` に返さない。`rename_file`・`move_dir` は `from` が無ければ飛ばし、`to` が既にあれば StepFailedError、`to` の親のフォルダが無ければ作る。`delete` は `path` が無ければ飛ばす。`call` の変換も同じ振る舞いで書く。手順が何も変えなかったファイルは書かない
+    constraint: |-
+      どの操作も、同じ手順を 2 度当てても結果が変わらないように振る舞う。`rename_key`・`set_default`・`map_values` は `file` が無ければ飛ばす。
+      `rename_key` は `from` が無い項目を飛ばし、`from` と `to` が両方ある項目は StepFailedError。`map_values` は `key` が無い項目と `map` に無い値を変えない。
+      `set_default` は `key` を既に持つ項目を変えず、`ask` でも `provisional` に返さない。
+      `rename_file`・`move_dir` は `from` が無ければ飛ばし、`to` が既にあれば StepFailedError、`to` の親のフォルダが無ければ作る。`delete` は `path` が無ければ飛ばす。
+      `call` の変換も同じ振る舞いで書く。手順が何も変えなかったファイルは書かない
   - item: v0.5.0 の手順
-    constraint: '`call`（`field_to_playbooks`）の 1 手順。`mindmap.yaml` の `field` を `playbooks` の 1 件の配列へ移し、`field` を削除する。`mindmap.yaml` か `field` が無ければ飛ばし、`field` と `playbooks` を両方持つときは StepFailedError。`target_label` とキーの並びは変えない（`playbooks` は `field` の位置に置く）'
+    constraint: |-
+      `call`（`field_to_playbooks`）の 1 手順。`mindmap.yaml` の `field` を `playbooks` の 1 件の配列へ移し、`field` を削除する。
+      `mindmap.yaml` か `field` が無ければ飛ばし、`field` と `playbooks` を両方持つときは StepFailedError。
+      `target_label` とキーの並びは変えない（`playbooks` は `field` の位置に置く）
   - item: v0.6.0 の手順
-    constraint: '次の順の手順。どれも破壊的な操作。(1) `rename_file`（`mindmap.yaml` → `config.yaml`）。(2) 直下の 7 つの種類ごとの YAML・`changes.yaml`・`comments.yaml`・`drafts.yaml`・`submissions.yaml`・`mindstella-version.ini`・`.mindstella-opened` を、それぞれ `rename_file` で `.mindstella/{同じ名前}` へ。(3) `docs/`・`release/` を `move_dir` で `.mindstella/` の下へ。(4) 直下の `config.yaml` を `rename_file` で `.mindstella/config.yaml` へ（移し終えるまでほかのツールが移しかけのワークスペースをワークスペースと見ないように、移す手順の最後に置く）。(5) 前のバージョンの画面 `preview.html` と直下の `.mindstella.lock` を `delete`。無いファイルは飛ばし（『対象が無い・既にあるとき』）、今の構造のワークスペースでは何も変えない。v0.3.0・v0.5.0 の手順は移す前に当たるため、直下の `mindmap.yaml`・`docs.yaml` を指したまま残す。手順のパスはどのバージョンもワークスペースの直下からの相対'
+    constraint: |-
+      次の順の手順。どれも破壊的な操作。(1) `rename_file`（`mindmap.yaml` → `config.yaml`）。
+      (2) 直下の次のファイルを、それぞれ `rename_file` で `.mindstella/{同じ名前}` へ移す。
+      - 7 つの種類ごとの YAML
+      - `changes.yaml`・`comments.yaml`・`drafts.yaml`・`submissions.yaml`
+      - `mindstella-version.ini`・`.mindstella-opened`
+
+      (3) `docs/`・`release/` を `move_dir` で `.mindstella/` の下へ。
+      (4) 直下の `config.yaml` を `rename_file` で `.mindstella/config.yaml` へ移す。
+      移し終えるまで、ほかのツールが移しかけのワークスペースをワークスペースと見ないように、移す手順の最後に置く。
+      (5) 前のバージョンの画面 `preview.html` と直下の `.mindstella.lock` を `delete`。無いファイルは飛ばし（『対象が無い・既にあるとき』）、今の構造のワークスペースでは何も変えない。
+      v0.3.0・v0.5.0 の手順は移す前に当たるため、直下の `mindmap.yaml`・`docs.yaml` を指したまま残す。手順のパスはどのバージョンもワークスペースの直下からの相対
   - item: ワークスペースの見分け
-    constraint: この関数だけは `.mindstella/config.yaml`、直下の `config.yaml`、直下の `mindmap.yaml` のどれかがあればワークスペースとして扱う（MindStella の MCP のツールは `.mindstella/config.yaml` だけ）。`.mindstella/` が無い移す前の形式では、直下の `.mindstella.lock` で排他ロックを取る（v0.6.0 の手順がそのファイルを削除する）
+    constraint: |-
+      この関数だけは、次のどれかがあればワークスペースとして扱う。
+      `.mindstella/config.yaml`・直下の `config.yaml`・直下の `mindmap.yaml`。
+      MindStella の MCP のツールは `.mindstella/config.yaml` だけ。
+      `.mindstella/` が無い移す前の形式では、直下の `.mindstella.lock` で排他ロックを取る（v0.6.0 の手順がそのファイルを削除する）
   - item: バージョンの読み取り
-    constraint: ワークスペースのバージョンは `.mindstella/mindstella-version.ini` の 1 行目。無ければ直下の `mindstella-version.ini`（v0.6.0 より前の置き場所）を読み、どちらも無ければバージョンを記録する前の形式。両方あるときは `.mindstella/` の方を読む
+    constraint: |-
+      ワークスペースのバージョンは `.mindstella/mindstella-version.ini` の 1 行目。
+      無ければ直下の `mindstella-version.ini`（v0.6.0 より前の置き場所）を読み、どちらも無ければバージョンを記録する前の形式。両方あるときは `.mindstella/` の方を読む
   - item: v0.7.0 の手順
-    constraint: '`call`（`answer_to_adopted_option`）の 1 手順。`.mindstella/decisions.yaml` のうち、`決定済み` で `answer` を持ち `options` を持たない（空の配列を含む）検討事項に、`key: A`・`content` に `answer`・`reason` に検討事項の `reason`（持つときだけ）・`adopted: true` の案を 1 つ作る。それ以外の検討事項と、案を持つ検討事項は変えない。作った検討事項の `updated`・`history` は変えない。案と状態の合わない残りの検討事項は、点検が `decision_state` で返し、MindStella のセッションが検討事項で利用者に確かめる（単一ユースケース『ワークスペースの移し替え』）。破壊的な操作ではない'
+    constraint: |-
+      `call`（`answer_to_adopted_option`）の 1 手順。
+      `.mindstella/decisions.yaml` のうち、`決定済み` で `answer` を持ち `options` を持たない（空の配列を含む）検討事項に、案を 1 つ作る。
+      案は、`key: A`・`adopted: true` で、`content` に `answer`、`reason` に検討事項の `reason`（持つときだけ）を入れる。
+      それ以外の検討事項と、案を持つ検討事項は変えない。作った検討事項の `updated`・`history` は変えない。
+      案と状態の合わない残りの検討事項は、点検が `decision_state` で返し、MindStella のセッションが検討事項で利用者に確かめる（単一ユースケース『ワークスペースの移し替え』）。破壊的な操作ではない
   - item: v0.8.0 の手順
-    constraint: '次の順の 2 手順。(1) `call`（`submissions_to_threads`）。`.mindstella/submissions.yaml` の送信 1 件ごとに、`.mindstella/threads.yaml` へスレッドを 1 件追加する（送信の連番の小さい順に `TH-{連番}`、`target`・`loc` を引き継ぎ、`tags: []`・`summary: null`・`events: []`）。最初の書き込みは `author: user`・`body`・`created`（送信の `sent`）・`read: false`・`seen: true`・`taken`（送信の `taken`）。取り込み済みの送信は `status: closed` にして `events` に `kind: closed`・`author: ai`・`reason: null`・`created`（送信の `taken`）を 1 件追加し、取り込んでいない送信は `status: open` にする。`submissions.yaml` が無ければ飛ばし、`threads.yaml` が既にあれば StepFailedError（二重に移さない）。(2) `delete`（`.mindstella/submissions.yaml`。破壊的な操作）'
+    constraint: |-
+      次の順の 2 手順。(1) `call`（`submissions_to_threads`）。
+      `.mindstella/submissions.yaml` の送信 1 件ごとに、`.mindstella/threads.yaml` へスレッドを 1 件追加する。
+      ID は、送信の連番の小さい順に `TH-{連番}`。
+      `target`・`loc` を引き継ぐ。ほかの値は `tags: []`・`summary: null`・`events: []`。
+      最初の書き込みは `author: user`・`body`・`created`（送信の `sent`）・`read: false`・`seen: true`・`taken`（送信の `taken`）。
+      取り込み済みの送信は `status: closed` にして `events` に `kind: closed`・`author: ai`・`reason: null`・`created`（送信の `taken`）を 1 件追加する。
+      取り込んでいない送信は `status: open` にする。
+      `submissions.yaml` が無ければ飛ばし、`threads.yaml` が既にあれば StepFailedError（二重に移さない）。
+      (2) `delete`（`.mindstella/submissions.yaml`。破壊的な操作）
   - item: v0.10.0 の手順
-    constraint: '`call`（`tags_to_vocabulary`）の 1 手順。`.mindstella/` の種類ごとの YAML の項目と `threads.yaml` のスレッドが持つ `tags` を集め、重なりを除いて名前の順に並べ、`.mindstella/config.yaml` の `tags` へ説明なし（`name` だけ）で書く。`config.yaml` が既に `tags` を持つときは、無いタグだけを追加して名前の順に再整列する（説明は削除しない）。どの項目もスレッドもタグを持たなければ `tags` を書かない。項目とスレッドは変えない。破壊的な操作ではない'
+    constraint: |-
+      `call`（`tags_to_vocabulary`）の 1 手順。
+      `.mindstella/` の種類ごとの YAML の項目と `threads.yaml` のスレッドが持つ `tags` を集め、重なりを除いて名前の順に並べる。
+      `.mindstella/config.yaml` の `tags` へ説明なし（`name` だけ）で書く。
+      `config.yaml` が既に `tags` を持つときは、無いタグだけを追加して名前の順に再整列する（説明は削除しない）。どの項目もスレッドもタグを持たなければ `tags` を書かない。項目とスレッドは変えない。破壊的な操作ではない
   - item: v0.11.0 の手順
-    constraint: '`call`（`remove_tag_vocabulary`）の 1 手順。`.mindstella/config.yaml` から `tags` を削除する（タグの説明も消える）。`config.yaml` か `tags` が無ければ飛ばす。項目とスレッドの `tags` は変えない。破壊的な操作'
-    notes: '#333 の方針の変更（D-169）'
+    constraint: |-
+      `call`（`remove_tag_vocabulary`）の 1 手順。`.mindstella/config.yaml` から `tags` を削除する（タグの説明も消える）。
+      `config.yaml` か `tags` が無ければ飛ばす。項目とスレッドの `tags` は変えない。破壊的な操作。
+      #333 の方針の変更（D-169）
   - item: v0.12.0 の手順
-    constraint: '`call`（`tags_to_objects`）の 1 手順。`.mindstella/` の種類ごとの YAML の項目が持つ `tags` の文字列の要素を `{name: {文字列}}` に置き換える（並びと表記は変えず、どのタグも `main` を持たない）。NFKC と小文字にそろえて同じ名前のタグは、最初の 1 件だけを残す。既にオブジェクトの要素と `threads.yaml` のスレッドの `tags` は変えない。書き換えた項目の `updated`・`history` は変えない。破壊的な操作'
-    notes: バージョンの番号は計画の次の Sprint のバージョン。Sprint のバージョンが変わったら合わせる
+    constraint: |-
+      `call`（`tags_to_objects`）の 1 手順。
+      `.mindstella/` の種類ごとの YAML の項目が持つ `tags` の文字列の要素を `{name: {文字列}}` に置き換える（並びと表記は変えず、どのタグも `main` を持たない）。
+      NFKC と小文字にそろえて同じ名前のタグは、最初の 1 件だけを残す。既にオブジェクトの要素と `threads.yaml` のスレッドの `tags` は変えない。書き換えた項目の `updated`・`history` は変えない。
+      破壊的な操作。
+      バージョンの番号は計画の次の Sprint のバージョン。Sprint のバージョンが変わったら合わせる
   - item: v0.13.0 の手順
-    constraint: '次の順の 4 手順。(1) `call`（`refs_to_related`）。`.mindstella/decisions.yaml` の `depends_on`・`parent`、`tasks.yaml` の `for`・`depends_on` を、項目の `related` の `{to, type}`（`type` はキーの名前）へ移してキーを削除する。既にある `related` の ID の文字列は `{to: {ID}, type: see_also}` に置き換える。並びは `depends_on`・`parent`・`for`・元の `related` の順で、同じ `to`・`type` の組は 1 件だけ残す。破壊的な操作。(2) `call`（`body_to_docs_path`）。種類ごとの YAML の項目の `body` が `/` を含まないファイル名なら `docs/{ファイル名}` に置き換える。破壊的な操作。(3) `call`（`place_source_config`）。`.mindstella/dev-docs.yaml` が無ければ『ワークスペースの作成』の「配信の設定」と同じ中身で書き、`.mindstella/schemas/` をプラグインのスキーマで置き換える。破壊的な操作ではない。(4) `call`（`meta_to_history_yaml`）。種類ごとの YAML の項目の `created`・`updated`・`updated_by`・`seq`・`added_seq`・`history`・`history_dropped_seq` を、`.mindstella/history.yaml` の `items` のその項目の ID の行へ値を変えずに移し、項目から削除する。既に行があればそのキーは上書きしない。破壊的な操作。(1)〜(3) は、書き換えた項目の `updated`・`history`（変更履歴の `before` を含む）を変えない'
-    notes: バージョンの番号は計画の次の Sprint のバージョン。Sprint のバージョンが変わったら合わせる
+    constraint: |-
+      次の順の 4 手順。(1) `call`（`refs_to_related`）。
+      次の値を、項目の `related` へ移して、キーを削除する。
+      - `.mindstella/decisions.yaml` の `depends_on`・`parent`
+      - `tasks.yaml` の `for`・`depends_on`
+
+      `related` の要素は `{to, type}` で、`type` はキーの名前。
+      既にある `related` の ID の文字列は `{to: {ID}, type: see_also}` に置き換える。
+      並びは `depends_on`・`parent`・`for`・元の `related` の順で、同じ `to`・`type` の組は 1 件だけ残す。破壊的な操作。(2) `call`（`body_to_docs_path`）。
+      種類ごとの YAML の項目の `body` が `/` を含まないファイル名なら `docs/{ファイル名}` に置き換える。破壊的な操作。(3) `call`（`place_source_config`）。
+      `.mindstella/dev-docs.yaml` が無ければ『ワークスペースの作成』の「配信の設定」と同じ中身で書き、`.mindstella/schemas/` をプラグインのスキーマで置き換える。破壊的な操作ではない。
+      (4) `call`（`meta_to_history_yaml`）。
+      種類ごとの YAML の項目の次のキーを、`.mindstella/history.yaml` の `items` のその項目の ID の行へ、値を変えずに移す。
+      `created`・`updated`・`updated_by`・`seq`・`added_seq`・`history`・`history_dropped_seq`。
+      移した後に、項目から削除する。
+      既に行があればそのキーは上書きしない。破壊的な操作。(1)〜(3) は、書き換えた項目の `updated`・`history`（変更履歴の `before` を含む）を変えない。
+      バージョンの番号は計画の次の Sprint のバージョン。Sprint のバージョンが変わったら合わせる
   - item: 値が要るキー
     constraint: '`set_default` が `ask` を持つときは、キーが無い項目に仮の値（題名はフォルダの名前、それ以外は手順が持つ `fallback`）を入れ、`provisional` に返す。利用者には確かめない（D-288）'
   - item: バージョンのファイルの書き換え
-    constraint: 手順を全て当て、ワークスペースの全ての YAML がスキーマに合うときだけ、`.mindstella/mindstella-version.ini` の 1 行目を `to_version`、2 行目を `to_version` のバージョンのフォルダの手順の数（フォルダが無ければ 0）に書き換える。点検（`check`）が返す利用者の判断が要る問題（案と状態の合わない検討事項など）は、バージョンの書き換えを止めない
+    constraint: |-
+      手順を全て当て、ワークスペースの全ての YAML がスキーマに合うときだけ、`.mindstella/mindstella-version.ini` を書き換える。
+      1 行目は `to_version`、2 行目は `to_version` のバージョンのフォルダの手順の数（フォルダが無ければ 0）にする。
+      点検（`check`）が返す利用者の判断が要る問題（案と状態の合わない検討事項など）は、バージョンの書き換えを止めない
   - item: 移し替えるとき
-    constraint: ワークスペースのバージョンがプラグインより古いときと、同じで「当て終えた手順の数」がそのバージョンの手順の数より少ない（数が無く、バージョンが v0.14.0 以上のときを含む）ときだけ手順を当てる。同じで当て終えた手順の数がそのバージョンの手順の数以上のときは手順を当てず、スキーマの複製と配信の設定（『スキーマの複製』『配信の設定の日時』）のほかは何も書かず、新しいときは WorkspaceNewerError（D-288）
+    constraint: |-
+      ワークスペースのバージョンがプラグインより古いときと、同じで「当て終えた手順の数」がそのバージョンの手順の数より少ない（数が無く、バージョンが v0.14.0 以上のときを含む）ときだけ手順を当てる。
+      同じで当て終えた手順の数がそのバージョンの手順の数以上のときは手順を当てず、スキーマの複製と配信の設定（『スキーマの複製』『配信の設定の日時』）のほかは何も書かず、新しいときは WorkspaceNewerError（D-288）
   - item: v0.14.0 の手順
-    constraint: '次の順の 24 手順。(1)〜(14) と (19) は破壊的な操作。(1) `call`（`remove_discussion_keys`）。`.mindstella/config.yaml` から `goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories` を削除する。種類ごとの YAML の項目の `target`・`category` は値を `topic:{値}` のタグ（既にあれば追加しない）へ、`attrs` は本文の末尾の「属性」の表（キーと値）へ、調査の `angles`・`confidence` は本文の末尾の「観点と確かさ」の表へ移してキーを削除する。`phase`・検討事項の `weight`・資料の `deliverable` は移さずに削除する。`.mindstella/release/` はこの手順では削除しない（(3) で削除する）。書き換えた項目の変更履歴は変えない（D-276 A・D-277 A・D-278 A）。(2) `call`（`markdown_bodies_to_mark_md`）。`.mindstella/docs/` の直下の `*.md` のうち `.mark.md` でないファイルを `{名前}.mark.md` へ改名し、種類ごとの YAML の項目の `body` と `history.yaml` の変更履歴の `before.body` のうち `docs/{名前}.md` を `docs/{名前}.mark.md` に書き換える。どの項目からも指されない `*.md` も改名する。改名先が既にあれば StepFailedError。`docs/{名前}.html` と、既に `.mark.md` のファイル・`body` は変えない。書き換えた項目の `updated` と変更履歴の並びは変えない。(3) `call`（`move_bodies_to_root`）。`.mindstella/docs/`・`.mindstella/files/` をワークスペースの直下の `docs/`・`files/` へ移す。配信の設定（`.mindstella/dev-docs.yaml`。無ければ (7) で改名した後の `.mindstella/project-index.yaml`）が `paths_base` を持たない（まだ移し替えていない）ときに、直下に `docs/` か `files/` が既にあれば、`.mindstella/docs/`・`.mindstella/files/` の有無に関わらず何も移さずに StepFailedError（理由に既にあるフォルダの名前と、改名してから再度開く案内）。`paths_base` を持つときは移し替え済みとして直下のフォルダを確かめない。種類ごとの YAML の項目の `body` と `history.yaml` の変更履歴の `before.body` のうち `docs/` で始まる値を `../docs/` で始まる値に書き換える。`.mindstella/dev-docs.yaml` に `paths_base: ..` を追加し、`id` が種類の名前の 7 つの `documents` の行の `paths` を `[.mindstella/{種類}.yaml]` に書き換える（ほかの行・キーは変えない）。`.mindstella/release/` を削除する。`.mindstella/docs/`・`.mindstella/files/` が無ければそのフォルダは移さず、`../docs/` で始まる値と書き換え済みの配信の設定は変えない。書き換えた項目の `updated` と変更履歴の並びは変えない。移し替えた後は、呼ぶ側が変更の検知の前回の中身を再作成する（『変更の検知』の `rebase_snapshot`）。(4) `call`（`remove_network_look`）。`.mindstella/config.yaml` の `display` から `network_look` を削除し、`display` が空になったら `display` も削除する。`display` か `network_look` が無ければ何も書かない。(5) `call`（`remove_preview_port`）。`.mindstella/config.yaml` からプレビューの配信の設定 `preview`（`port`）を削除する（全てのワークスペースを常駐サーバーのポートで配るため）。`preview` が無ければ何も書かない。(6) `call`（`remove_confirmed`）。`.mindstella/history.yaml` の各行から `confirmed` を削除し、`confirmed` だけを持っていた行は行ごと削除する。`.mindstella/config.yaml` から `confirm_on_comment` を削除する（確認済みを廃止したため。D-859）。どちらも無ければ何も書かず、ほかの行とキー・書き換えた行の `updated`・変更履歴は変えない。(7) `call`（`rename_source_config`）。`.mindstella/dev-docs.yaml` を中身を変えずに `.mindstella/project-index.yaml` へ改名する。`dev-docs.yaml` が無ければ何もしない。両方あるときは何も改名せずに StepFailedError（理由に 2 つのファイルの名前）。端末の設定のそのワークスペースの行の `config` は、移し替えの後に呼ぶ側（『ワークスペースの作成』の制約「記録が既にあるフォルダ」・『常駐サーバーの起動時の照合』の制約「改名前の配信の設定を指す行」）が今のフォルダの `.mindstella/project-index.yaml` へ付け替える。(8) `call`（`choice_notes_to_threads`）。`.mindstella/decisions.yaml` の検討事項のうち `user_choice.note` を持つものごとに、`.mindstella/threads.yaml` へその検討事項を `target` に持つオープンのスレッドを 1 件追加し（`id` は `TH-{連番}`。連番の最大 + 1 から検討事項の並びの順に・`status: open`・`tags: []`・`summary: null`・`events: []`）、`note` を移し替えた送信として最初の書き込み（`id` は `{スレッドの ID}-1`・`author: user`・`body`・`created` は `user_choice.at`・`read: false`・`taken: null`・`seen: true`。`comment` を持たない）にして、`user_choice` から `note` を削除する。`.mindstella/comments.yaml` の `choice` を持ち `body` も持つ書き込みごとに、同じ `target` への `body`・`created` が同じ新規スレッドの書き込み（`id` は `C-{seq + 1}` から順に。`seq` を上げる）を元の書き込みの直後に追加して、元の書き込みから `body` を削除する。どちらのファイルも無いか該当が無ければ何も書かない。書き換えた検討事項の `updated` と変更履歴は変えない。(9) `call`（`loc_to_quote`）。`.mindstella/comments.yaml`・`drafts.yaml`・`threads.yaml` の `loc` のうち `text` を持つものを、`quote`・`prefix`・`suffix` の形式へ書き換える。`quote` は `text` の値にする。`prefix`・`suffix` は、本文の箇所（`kind: body`）は `target` の項目の本文の全体、値の箇所（`kind: value`）は `key` の値を『レビュー中のコメントの追加』の「箇所の確認」と同じく記号を外した文にし、`text` が始まる位置（本文の箇所は `start`〜`end` の行の範囲の中で `text` が始まる位置。行の範囲は同じ文が複数あるときにどれを選んだかを決めるためだけに使う）の前と後ろの 32 文字までを、その文の全体から前後の空白を除いて取る。`text` が見つからない・項目かキーが無いときは `prefix`・`suffix` を空の文字列にする（箇所の確認は `quote` が 1 か所だけ含まれるかで続ける）。`start`・`end`・`text` を削除し、`kind`・`key` と、`loc` を持つ行のほかのキーは変えない。`text` を持たない `loc` は書き換えない。(10) `call`（`rename_type_keys`）。`.mindstella/tasks.yaml`・`docs.yaml` の項目のキー `kind` を同じ位置で `task_type`・`doc_type` へ改名する。`history.yaml` のタスク・資料の行の変更履歴の `before` の `kind` と、`edits.yaml` のタスク・資料への `set`（`key: kind`）の
-      `key` と `item-add`（`key: tasks`・`docs`）の `value` の `kind` も同じく改名する。どれも無ければ何も記載しない。書き換えた項目の `updated` と変更履歴の並びは変えない。(11) `call`（`removed_kinds_to_plural`）。`.mindstella/changes.yaml` の `pending.removed[].kind`・`sets[].removed[].kind` の単数形の種類（`decision`・`task`・`doc`・`term`・`note`・`log`）を複数形へ書き換える。`research` と複数形の値は変えない。該当が無ければ何も記載しない。(12) `call`（`reset_unsupported_mdmark_version`）。`.mindstella/config.yaml` の `mdmark.version` が `v0.15.0` 以前のタグ（`v` を落とした 3 つの整数を左から比べる）なら `latest` へ書き換え、書き換える前のタグを `not_carried` に `item: config.yaml`・`key: mdmark.version`・`value: {タグ}` で返却する。`mdmark` か `version` が無い場合と、`latest`・`v0.15.0` より後のタグの場合は何も記載しない。`mdmark.map` とほかのキーは変えない。(13) `call`（`remove_transcription_action`）。`.mindstella/config.yaml` の `transcription` から `action` を削除し、`transcription` が空になったら `transcription` も削除する。`.mindstella/edits.yaml` の設定の編集（`op: setting`・`key: transcription`）の `value` と `before` からも `action` を削除し、空になった値は `null` にする。`value` と `before` が同じになった編集は、編集ごと削除する（`seq`・`new_seq` は変えない）。`action` が無ければ何も記載しない。`preset` とほかのキー・ほかの編集は変えない。(14) `call`（`raise_mdmark_version_with_fill`）。`.mindstella/config.yaml` の `mdmark.version` が `v0.16.0` 以前のタグ（『設定の更新』の制約「受け付ける mdmark のタグ」と同じ比べ方。`v0.15.0` 以前のタグは (12) が先に `latest` へ書き換えるため、該当するのは `v0.16.0`）なら `v0.17.0`（`<mdmark-view>` の `fill` を持つ最初のタグ）へ書き換え、書き換える前のタグを (12) と同じ形式で `not_carried` に返却する。`mdmark` か `version` が無い場合と、`latest`・`v0.16.0` より後のタグの場合は何も記載しない。`mdmark.map` とほかのキーは変えない。(15)〜(18) `map_values`（`each_item: true`・`key: target`・`map: {local-rule: workspace-rule}`）。順に `.mindstella/comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` の項目の `target` を、前の値から途中の値へ書き換える（(20)〜(23) が今の値へ書き換える）。(19) `call`（`move_workspace_rule_to_local`）。直下の `CLAUDE.md` が通常のファイルで、MindStella の決まりのファイル（見分け方は ER 図『ワークスペース』の `CLAUDE.local.md`）に該当し、直下に `CLAUDE.local.md` が無ければ（向き先の無いリンクもあるものとして扱う）、中身を変えずに `CLAUDE.local.md` へ改名する。`CLAUDE.md` が無い場合と、原本を指すリンクの場合は何もしない。そのほかの場合（通常のファイルで決まりのファイルに該当しない・UTF-8 として参照できない・ほかのファイルを指すリンク・フォルダ・`CLAUDE.local.md` が既にある）はどちらのファイルも変えず、`kept_files` に `path: CLAUDE.md` と理由を返却する。端末の設定は参照しない。(20)〜(23) `map_values`（`each_item: true`・`key: target`・`map: {workspace-rule: local-rule}`）。順に `.mindstella/comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml` の項目の `target` を、ローカルルールの値へ書き換える（(19) が改名したかによらない）。(24) `call`（`report_old_rules`）。`.mindstella/rules.yaml` に決まりが残っていれば（`rules` が空の並びか中身の無いファイルを除く。YAML として読み込めない場合は残っているものとして扱う）、`kept_files` に `path: .mindstella/rules.yaml` と、使用しないことと `.mindstella/` の `session-prompts.md` か `turn-prompts.md` に記載する案内の理由を返却する。ファイルは変えない'
-    notes: バージョンの番号は計画の次の Sprint のバージョン。Sprint のバージョンが変わったら合わせる
+    constraint: |-
+      次の順の 24 手順。(1)〜(14) と (19) は破壊的な操作。(1) `call`（`remove_discussion_keys`）。
+      `.mindstella/config.yaml` から `goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories` を削除する。
+      種類ごとの YAML の項目の次のキーを移し、移した後に削除する。
+      - `target`・`category`: 値を `topic:{値}` のタグへ（既にあれば追加しない）
+      - `attrs`: 本文の末尾の「属性」の表（キーと値）へ
+      - 調査の `angles`・`confidence`: 本文の末尾の「観点と確かさ」の表へ
+
+      `phase`・検討事項の `weight`・資料の `deliverable` は移さずに削除する。`.mindstella/release/` はこの手順では削除しない（(3) で削除する）。
+      書き換えた項目の変更履歴は変えない（D-276 A・D-277 A・D-278 A）。(2) `call`（`markdown_bodies_to_mark_md`）。
+      `.mindstella/docs/` の直下の `*.md` のうち `.mark.md` でないファイルを `{名前}.mark.md` へ改名する。
+      種類ごとの YAML の項目の `body` と `history.yaml` の変更履歴の `before.body` のうち `docs/{名前}.md` を `docs/{名前}.mark.md` に書き換える。
+      どの項目からも指されない `*.md` も改名する。改名先が既にあれば StepFailedError。`docs/{名前}.html` と、既に `.mark.md` のファイル・`body` は変えない。
+      書き換えた項目の `updated` と変更履歴の並びは変えない。(3) `call`（`move_bodies_to_root`）。
+      `.mindstella/docs/`・`.mindstella/files/` をワークスペースの直下の `docs/`・`files/` へ移す。
+      配信の設定が `paths_base` を持たない（まだ移し替えていない）ときに、直下に `docs/` か `files/` が既にあれば、StepFailedError にする。
+      `.mindstella/docs/`・`.mindstella/files/` の有無に関わらず、何も移さない。
+      配信の設定は `.mindstella/dev-docs.yaml`。無ければ (7) で改名した後の `.mindstella/project-index.yaml`。
+      StepFailedError の理由に、既にあるフォルダの名前と、改名してから再度開く案内を入れる。
+      `paths_base` を持つときは移し替え済みとして直下のフォルダを確かめない。
+      種類ごとの YAML の項目の `body` と `history.yaml` の変更履歴の `before.body` のうち `docs/` で始まる値を `../docs/` で始まる値に書き換える。
+      `.mindstella/dev-docs.yaml` に `paths_base: ..` を追加する。
+      `id` が種類の名前の 7 つの `documents` の行の `paths` を `[.mindstella/{種類}.yaml]` に書き換える（ほかの行・キーは変えない）。
+      `.mindstella/release/` を削除する。
+      `.mindstella/docs/`・`.mindstella/files/` が無ければそのフォルダは移さず、`../docs/` で始まる値と書き換え済みの配信の設定は変えない。
+      書き換えた項目の `updated` と変更履歴の並びは変えない。移し替えた後は、呼ぶ側が変更の検知の前回の中身を再作成する（『変更の検知』の `rebase_snapshot`）。
+      (4) `call`（`remove_network_look`）。
+      `.mindstella/config.yaml` の `display` から `network_look` を削除し、`display` が空になったら `display` も削除する。
+      `display` か `network_look` が無ければ何も書かない。(5) `call`（`remove_preview_port`）。
+      `.mindstella/config.yaml` からプレビューの配信の設定 `preview`（`port`）を削除する（全てのワークスペースを常駐サーバーのポートで配るため）。`preview` が無ければ何も書かない。
+      (6) `call`（`remove_confirmed`）。`.mindstella/history.yaml` の各行から `confirmed` を削除し、`confirmed` だけを持っていた行は行ごと削除する。
+      `.mindstella/config.yaml` から `confirm_on_comment` を削除する（確認済みを廃止したため。D-859）。
+      どちらも無ければ何も書かず、ほかの行とキー・書き換えた行の `updated`・変更履歴は変えない。(7) `call`（`rename_source_config`）。
+      `.mindstella/dev-docs.yaml` を中身を変えずに `.mindstella/project-index.yaml` へ改名する。`dev-docs.yaml` が無ければ何もしない。
+      両方あるときは何も改名せずに StepFailedError（理由に 2 つのファイルの名前）。
+      端末の設定のそのワークスペースの行の `config` は、移し替えの後に呼ぶ側が今のフォルダの `.mindstella/project-index.yaml` へ付け替える。
+      参照: 『ワークスペースの作成』の制約「記録が既にあるフォルダ」・『常駐サーバーの起動時の照合』の制約「改名前の配信の設定を指す行」。
+      (8) `call`（`choice_notes_to_threads`）。
+      `.mindstella/decisions.yaml` の検討事項のうち、`user_choice.note` を持つものごとに、オープンのスレッドを 1 件追加する。
+      追加先は `.mindstella/threads.yaml` で、`target` はその検討事項。
+      スレッドの `id` は `TH-{連番}`。連番は最大 + 1 から、検討事項の並びの順に振る。
+      スレッドのほかの値は `status: open`・`tags: []`・`summary: null`・`events: []`。
+      `note` を、移し替えた送信として最初の書き込みにする。
+      最初の書き込みの `id` は `{スレッドの ID}-1`、`created` は `user_choice.at`。
+      最初の書き込みのほかの値は `author: user`・`body`・`read: false`・`taken: null`・`seen: true`。`comment` を持たない。
+      移した後に、`user_choice` から `note` を削除する。
+      `.mindstella/comments.yaml` の `choice` を持ち `body` も持つ書き込みごとに、新規スレッドの書き込みを元の書き込みの直後に追加する。
+      追加する書き込みは、`target`・`body`・`created` が元の書き込みと同じ。
+      追加する書き込みの `id` は `C-{seq + 1}` から順に振り、`seq` を上げる。
+      追加した後に、元の書き込みから `body` を削除する。
+      どちらのファイルも無いか該当が無ければ何も書かない。書き換えた検討事項の `updated` と変更履歴は変えない。(9) `call`（`loc_to_quote`）。
+      `.mindstella/comments.yaml`・`drafts.yaml`・`threads.yaml` の `loc` のうち `text` を持つものを、`quote`・`prefix`・`suffix` の形式へ書き換える。
+      `quote` は `text` の値にする。
+      `prefix`・`suffix` は、元の文で `text` が始まる位置の前と後ろの 32 文字までを、前後の空白を除いて取る。
+      元の文は次のとおり。
+      - 本文の箇所（`kind: body`）: `target` の項目の本文の全体
+      - 値の箇所（`kind: value`）: `key` の値
+
+      どちらも、『レビュー中のコメントの追加』の「箇所の確認」と同じく記号を外す。
+      本文の箇所の `text` が始まる位置は、`start`〜`end` の行の範囲の中で求める。
+      行の範囲は、同じ文が複数あるときにどれを選んだかを決めるためだけに使う。
+      `text` が見つからない・項目かキーが無いときは `prefix`・`suffix` を空の文字列にする（箇所の確認は `quote` が 1 か所だけ含まれるかで続ける）。
+      `start`・`end`・`text` を削除し、`kind`・`key` と、`loc` を持つ行のほかのキーは変えない。`text` を持たない `loc` は書き換えない。
+      (10) `call`（`rename_type_keys`）。`.mindstella/tasks.yaml`・`docs.yaml` の項目のキー `kind` を同じ位置で `task_type`・`doc_type` へ改名する。
+      次の値も同じく改名する。
+      - `history.yaml` のタスク・資料の行の変更履歴の `before` の `kind`
+      - `edits.yaml` のタスク・資料への `set`（`key: kind`）の `key`
+      - `edits.yaml` の `item-add`（`key: tasks`・`docs`）の `value` の `kind`
+
+      どれも無ければ何も記載しない。書き換えた項目の `updated` と変更履歴の並びは変えない。(11) `call`（`removed_kinds_to_plural`）。
+      `.mindstella/changes.yaml` の次のキーの、単数形の種類を複数形へ書き換える。
+      `pending.removed[].kind`・`sets[].removed[].kind`。
+      単数形の種類: `decision`・`task`・`doc`・`term`・`note`・`log`。
+      `research` と複数形の値は変えない。該当が無ければ何も記載しない。(12) `call`（`reset_unsupported_mdmark_version`）。
+      `.mindstella/config.yaml` の `mdmark.version` が `v0.15.0` 以前のタグ（`v` を落とした 3 つの整数を左から比べる）なら `latest` へ書き換える。
+      書き換える前のタグを `not_carried` に `item: config.yaml`・`key: mdmark.version`・`value: {タグ}` で返却する。
+      `mdmark` か `version` が無い場合と、`latest`・`v0.15.0` より後のタグの場合は何も記載しない。`mdmark.map` とほかのキーは変えない。
+      (13) `call`（`remove_transcription_action`）。
+      `.mindstella/config.yaml` の `transcription` から `action` を削除し、`transcription` が空になったら `transcription` も削除する。
+      `.mindstella/edits.yaml` の設定の編集（`op: setting`・`key: transcription`）の `value` と `before` からも `action` を削除する。
+      空になった値は `null` にする。
+      `value` と `before` が同じになった編集は、編集ごと削除する（`seq`・`new_seq` は変えない）。`action` が無ければ何も記載しない。`preset` とほかのキー・ほかの編集は変えない。
+      (14) `call`（`raise_mdmark_version_with_fill`）。
+      `.mindstella/config.yaml` の `mdmark.version` が `v0.16.0` 以前のタグなら `v0.17.0` へ書き換える。
+      比べ方は、『設定の更新』の制約「受け付ける mdmark のタグ」と同じ。
+      `v0.15.0` 以前のタグは (12) が先に `latest` へ書き換えるため、該当するのは `v0.16.0`。
+      `v0.17.0` は、`<mdmark-view>` の `fill` を持つ最初のタグ。
+      書き換える前のタグを、(12) と同じ形式で `not_carried` に返却する。
+      `mdmark` か `version` が無い場合と、`latest`・`v0.16.0` より後のタグの場合は何も記載しない。`mdmark.map` とほかのキーは変えない。
+      (15)〜(18) `map_values`（`each_item: true`・`key: target`・`map: {local-rule: workspace-rule}`）。
+      次のファイルの順に、項目の `target` を、前の値から途中の値へ書き換える。
+      `.mindstella/comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml`。
+      途中の値は、(20)〜(23) が今の値へ書き換える。
+      (19) `call`（`move_workspace_rule_to_local`）。
+      次の条件を全て満たせば、直下の `CLAUDE.md` を、中身を変えずに `CLAUDE.local.md` へ改名する。
+      - 直下の `CLAUDE.md` が通常のファイル
+      - MindStella の決まりのファイルに該当する（見分け方はデータ『ローカルルール』（`CLAUDE.local.md`））
+      - 直下に `CLAUDE.local.md` が無い。向き先の無いリンクもあるものとして扱う
+
+      `CLAUDE.md` が無い場合と、原本を指すリンクの場合は何もしない。
+      そのほかの場合は、どちらのファイルも変えず、`kept_files` に `path: CLAUDE.md` と理由を返却する。
+      そのほかの場合は次のどれか。
+      - 通常のファイルで、決まりのファイルに該当しない
+      - UTF-8 として参照できない
+      - ほかのファイルを指すリンク・フォルダ
+      - `CLAUDE.local.md` が既にある
+
+      端末の設定は参照しない。(20)〜(23) `map_values`（`each_item: true`・`key: target`・`map: {workspace-rule: local-rule}`）。
+      次のファイルの順に、項目の `target` を、ローカルルールの値へ書き換える。(19) が改名したかによらない。
+      `.mindstella/comments.yaml`・`drafts.yaml`・`edits.yaml`・`threads.yaml`。
+      (24) `call`（`report_old_rules`）。
+      `.mindstella/rules.yaml` に決まりが残っていれば、`kept_files` に `path: .mindstella/rules.yaml` と理由を返却する。
+      理由は、使用しないことと、`.mindstella/` の `session-prompts.md` か `turn-prompts.md` に記載する案内。
+      `rules` が空の並びか、中身の無いファイルは除く。YAML として読み込めない場合は、残っているものとして扱う。
+      ファイルは変えない。
+      バージョンの番号は計画の次の Sprint のバージョン。Sprint のバージョンが変わったら合わせる
   - item: スキーマの複製
-    constraint: 手順を当ててバージョンのファイルを書いた後と、バージョンが同じで手順を当てないときに、配信の設定が指すスキーマ（`common.schema.json` と種類ごとのスキーマ）の `.mindstella/schemas/` の複製をプラグインの `skills/mindmap/schemas/` の同じ名前のファイルと比べ、無いか中身が違うファイルだけを書き直して `source_files` に返す。複製の側にだけあるファイルは削除しない（配信の設定が指さないので検査に使われない）。コピーは取らない。書けなければ WriteFailedError。`to_version` がプラグインのバージョンより古いとき・WorkspaceNewerError のとき・手順が失敗したときは比べない。project-index は Git 管理外の配信元のスキーマを読み込んだ時点のまま使うので、`source_files` が 1 件以上のときは呼ぶ側（『ワークスペースの作成』）が配信元を読み直させる
+    constraint: |-
+      次のどちらかのときに、スキーマの複製を確認する。
+      - 手順を当ててバージョンのファイルを書いた後
+      - バージョンが同じで手順を当てないとき
+
+      配信の設定が指す `.mindstella/schemas/` の複製を、プラグインの `skills/mindmap/schemas/` の同じ名前のファイルと比べる。
+      対象は `common.schema.json` と種類ごとのスキーマ。
+      無いか中身が違うファイルだけを書き直し、`source_files` に返す。
+      複製の側にだけあるファイルは削除しない（配信の設定が指さないので検査に使われない）。コピーは取らない。書けなければ WriteFailedError。
+      `to_version` がプラグインのバージョンより古いとき・WorkspaceNewerError のとき・手順が失敗したときは比べない。
+      project-index は Git 管理外の配信元のスキーマを読み込んだ時点のまま使うので、`source_files` が 1 件以上のときは呼ぶ側（『ワークスペースの作成』）が配信元を読み直させる
   - item: 配信の設定の日時
-    constraint: '『スキーマの複製』と同じときに、`.mindstella/project-index.yaml` があれば、`documents` の行のうち `id` が種類の名前（`decisions` など 7 つ）で `write_dates` を持たない行に `write_dates: false` を追加し、書いたら `source_files` に返す。`write_dates` を既に持つ行（利用者が書いた値）と、ほかの行・キーは変えない（YAML の記載方法は「YAML の記載方法」のとおりで、コメントは残らない）。設定が無いときと、追加する行が無いときは書かない。コピーは取らない。書けなければ WriteFailedError'
+    constraint: |-
+      『スキーマの複製』と同じときに、`.mindstella/project-index.yaml` があれば、`write_dates: false` を追加する。
+      対象は、`documents` の行のうち、`id` が種類の名前（`decisions` など 7 つ）で、`write_dates` を持たない行。
+      書いたら `source_files` に返す。
+      `write_dates` を既に持つ行（利用者が書いた値）と、ほかの行・キーは変えない（YAML の記載方法は「YAML の記載方法」のとおりで、コメントは残らない）。設定が無いときと、追加する行が無いときは書かない。コピーは取らない。
+      書けなければ WriteFailedError
 refs:
-  - ER-489-1#tables[docs.yaml]
-  - ER-489-1#tables[mindstella-version.ini]
-  - IF-531-1#
+  - to: DATA-1121-6
+    type: references
+    when: 『資料』のキーを確認する場合
+  - to: DATA-1121-11
+    type: references
+    when: 『バージョン』のキーを確認する場合
+  - to: IF-531-1
+    type: references
+    when: 『ワークスペースの作成』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_migrate.py
 visibility: internal

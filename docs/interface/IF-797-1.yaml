@@ -28,16 +28,20 @@ response:
     description: 本文と同じ時点の、一覧の 1 件。構造は『適用されている CLAUDE.md の一覧』の `files[]` と同じ
   - name: content
     type: str | None
-    description: ファイルの本文（UTF-8 で解釈し、改行も含めて変えない。リンクの場合は実体のファイルの本文）。`file.status` が `missing`・`unreadable` なら `null`
+    description: ファイルの本文（UTF-8 で解釈し、改行も含めて変えない。リンクの場合は実体のファイルの本文）
+    constraints: |-
+      `file.status` が `missing`・`unreadable` なら `null`
+      取り込みの行は、取り込み先の本文に置き換えない
     example: '# ローカルルール'
-    notes: 取り込みの行は、取り込み先の本文に置き換えない
 status_codes:
   - code: '200'
-    condition: 参照した（ファイルが無い・参照できない場合を含む）
-    notes: 参照できない理由は `file.reason`
+    condition: |-
+      参照した（ファイルが無い・参照できない場合を含む）。
+      参照できない理由は `file.reason`
   - code: '404'
-    condition: '`id` が今の一覧に無い'
-    notes: 一覧に無いファイルの本文とパスを返却しない
+    condition: |-
+      `id` が今の一覧に無い。
+      一覧に無いファイルの本文とパスを返却しない
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 参照するファイル
@@ -57,7 +61,9 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 直下の CLAUDE.local.md に決まり R1、直下の CLAUDE.md が指すワークスペースルールの原本に決まり R2、上のフォルダの CLAUDE.md が指す原本に決まり R3 を持つワークスペース
+        description: 'ワークスペースの内容: 直下の CLAUDE.local.md に決まり R1、直下の CLAUDE.md が指すワークスペースルールの原本に決まり R2'
+      - name: make_workspaceの補足
+        description: 'ワークスペースの内容: 上のフォルダの CLAUDE.md が指す原本に決まり R3'
         notes: '`parametrize` で `id` を分ける。`local` / `workspace` / 一覧から取得した、上のフォルダのファイルの `id`'
     flow: |-
       <!-- map -->
@@ -182,9 +188,23 @@ flows:
       - ステータスが 404 で、応答に、適用されない CLAUDE.md の本文と絶対パスが含まれない
     test: test_error_when_not_listed
 refs:
-  - IF-1082-1#
-  - ER-489-1#
-  - SC-797-1#
-  - SC-1082-1#
+  - to: IF-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md の一覧』の入出力とフローを確認する場合
+  - to: DATA-1121-26
+    type: references
+    when: 『ワークスペースルール』のキーを確認する場合
+  - to: DATA-1121-27
+    type: references
+    when: 『ローカルルール』のキーを確認する場合
+  - to: DATA-1121-28
+    type: references
+    when: 『ワークスペースの直下以外の CLAUDE.md』のキーを確認する場合
+  - to: SC-797-1
+    type: references
+    when: 『画面でルールを参照・編集する』のシナリオの流れを確認する場合
+  - to: SC-1082-1
+    type: references
+    when: 『適用されている CLAUDE.md を参照する』のシナリオの流れを確認する場合
 test_file: tests/integration/server/test_claude_md_read.py
 visibility: internal

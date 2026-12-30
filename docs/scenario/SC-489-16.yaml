@@ -201,7 +201,11 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 本文を Markdown で持つ資料 A-1
-        notes: 本文に `![動画](../files/clip.mp4)`・`![無い動画](../files/missing.mp4)`・`![外の画像](https://example.com/a.png)` を持ち、`files/clip.mp4` だけを配置する
+        notes: 本文に `![動画](../files/clip.mp4)` と `![無い動画](../files/missing.mp4)` を持つ
+      - name: 記録の補足
+        description: 本文に `![外の画像](https://example.com/a.png)` を持つ
+      - name: 記録の補足 2
+        description: 配置するファイルは `files/clip.mp4` だけ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -251,13 +255,16 @@ scenarios:
   - name: 正常シナリオ（外部の資料の参照切れ）
     setup:
       - name: Mock
-        description: なし（project-index と MindStella の MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+        description: なし。project-index と MindStella の MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ
+        notes: 外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 外部の資料
-        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、ext・develop・`content/scripts/s2.mark.md` を登録した資料 A-2
+        description: 資料 A-1 は、ext・develop・`content/scripts/s1.mark.md` を登録したもの
+      - name: 外部の資料の補足
+        description: 資料 A-2 は、ext・develop・`content/scripts/s2.mark.md` を登録したもの
         notes: 登録した後に、ext の develop から `content/scripts/s2.mark.md` を削除して commit する
     flow: |-
       <!-- map -->
@@ -282,7 +289,6 @@ scenarios:
       - ワークスペースの全てのファイルと配信元 ext の文書が、点検を呼ぶ前と同じである
     test: test_normal_when_external_doc_missing
 lead: MindStella のセッションが、ワークスペースの参照切れと、YAML と本文の Markdown のずれと、案と状態の合わない検討事項を洗い出す単一ユースケース。
-issue: 3
 primary_actor: MindStella のセッション
 stakeholders:
   - name: 利用者
@@ -293,5 +299,7 @@ preconditions:
 success_guarantee: 参照切れとずれが全て、どの項目のどのキーかとともに出る。どのファイルも書き換えない。
 test_file: tests/e2e/単一ユースケース/test_workspace_check.py
 notes:
-  project-index の検査との分担: 種類のスキーマに合わない書き込みは project-index の `write_docs` が書き込みの前に止める。`check` は MindStella に残し、ファイルを直接書き換えた記録を含めて、参照切れ・本文のずれ・設定に無いフェーズ・案と状態・重なった ID・スレッドの問題を洗い出す
+  project-index の検査との分担: |-
+    種類のスキーマに合わない書き込みは project-index の `write_docs` が書き込みの前に止める。
+    `check` は MindStella に残し、ファイルを直接書き換えた記録を含めて、参照切れ・本文のずれ・設定に無いフェーズ・案と状態・重なった ID・スレッドの問題を洗い出す
 visibility: internal

@@ -2,7 +2,9 @@ id: IF-489-8
 title: "スレッドの一覧"
 entry:
   kind: mcp_tool
-  value: '`threads`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__threads`）。結果とエラーの返し方は『MCP サーバーの起動』'
+  value: |-
+    `threads`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__threads`）。
+    結果とエラーの返し方は『MCP サーバーの起動』
 flows:
   - name: 正常系
     summary: 状態を渡さなければオープンのスレッドだけを新しい順に返す
@@ -10,7 +12,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 検討事項 D-1 と、スレッド TH-1（オープン・D-1 への利用者の書き込みと AI の返信・要約あり）・TH-2（クローズ）・TH-3（オープン・項目を指さない利用者の書き込みだけで要約なし。最後の書き込みが TH-1 より新しい）を持つワークスペース
+        description: 次の内容を持つワークスペース。検討事項 D-1 と、スレッド TH-1（オープン・D-1 への利用者の書き込みと AI の返信・要約あり）・TH-2（クローズ）
+        notes: TH-3（オープン・項目を指さない利用者の書き込みだけで要約なし。最後の書き込みが TH-1 より新しい）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -35,7 +38,11 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: TH-1（オープン・取り込んでいない利用者の書き込み）・TH-2（利用者が返信を送信してからクローズにした。その返信を取り込んでいない）・TH-3（オープン・利用者の書き込みは取り込み済みで AI の未読）を持つワークスペース
+        description: 'TH-1: オープン。取り込んでいない利用者の書き込みを持つ'
+      - name: make_workspaceの補足
+        description: 'TH-2: 利用者が返信を送信してからクローズにした。その返信を取り込んでいない'
+      - name: make_workspaceの補足 2
+        description: 'TH-3: オープン。利用者の書き込みは取り込み済みで AI の未読'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -56,7 +63,9 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: TH-1（オープン・タグ `画面`・未読あり）・TH-2（オープン・タグ `画面`・全て既読）・TH-3（クローズ・タグ `画面`・未読あり）・TH-4（オープン・タグ `調査`・未読あり）を持つワークスペース
+        description: 'ワークスペースの内容: TH-1（オープン・タグ `画面`・未読あり）・TH-2（オープン・タグ `画面`・全て既読）'
+      - name: make_workspaceの補足
+        description: 'ワークスペースの内容: TH-3（クローズ・タグ `画面`・未読あり）・TH-4（オープン・タグ `調査`・未読あり）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -144,7 +153,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: どれも利用者の書き込みと AI の返信を持つオープンのスレッド TH-1〜TH-4 を持つワークスペース。AI の返信は、TH-1 では利用者の未読、ほかは既読。TH-3 は AI が理由 `後で参照する一覧` で残した。TH-4 は残した後に利用者が書き込んだ
+        description: どれも利用者の書き込みと AI の返信を持つオープンのスレッド TH-1〜TH-4 を持つワークスペース。AI の返信は、TH-1 では利用者の未読、ほかは既読
+        notes: TH-3 は AI が理由 `後で参照する一覧` で残した。TH-4 は残した後に利用者が書き込んだ
     flow: |-
       <!-- map -->
 
@@ -226,7 +236,14 @@ response:
     example: D-1
   - name: items[].target_title
     type: str | None
-    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.local.md`、`workspace-rule` なら `CLAUDE.md`、`claude-md:` なら、値のパスのファイル名（CLAUDE.md の検索はしない）。項目に紐づかないか、項目が消えていれば `null`
+    description: その項目のタイトル
+    constraints: |-
+      `target` ごとに、次のとおり。CLAUDE.md の検索はしない。
+      - `local-rule`: `CLAUDE.local.md`
+      - `workspace-rule`: `CLAUDE.md`
+      - `claude-md:`: 値のパスのファイル名
+
+      項目に紐づかないか、項目が消えていれば `null`
   - name: items[].last_author
     type: Literal['user', 'ai']
     description: 最後の書き込みの書き手
@@ -245,7 +262,7 @@ response:
   - name: items[].seen
     type: bool
     description: 利用者が AI の書き込みを全て既読にしたか。AI の書き込みが無ければ真
-    notes: 公開していない AI の書き込みがあるときは偽
+    constraints: 公開していない AI の書き込みがあるときは偽
   - name: items[].keep
     type: dict | None
     description: 有効な残す指定（`author`・`reason`・`created`）。無いか、次の書き込みかクローズで無効になったときは `null`
@@ -258,14 +275,17 @@ response_example: |-
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: 一覧を作れた（0 件のときも含む。`threads.yaml` が無ければ 0 件）
-    notes: 結果を返す
+    condition: |-
+      一覧を作れた（0 件のときも含む。`threads.yaml` が無ければ 0 件）。
+      結果を返す
   - name: WorkspaceNotFoundError
-    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
-    notes: ツールのエラー
+    condition: |-
+      `workspace` のフォルダに `.mindstella/config.yaml` が無い。
+      ツールのエラー
   - name: SchemaMismatchError
-    condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
-    notes: ツールのエラー。エラーの本文に合わない箇所
+    condition: |-
+      `threads.yaml` がスキーマに合わないか、YAML として読めない。
+      ツールのエラー。エラーの本文に合わない箇所
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。'
 constraints:
   - item: 結果の構造
@@ -279,17 +299,25 @@ constraints:
   - item: 返却する中身
     constraint: キーだけを返し、書き込みの本文・状態の記録は返さない。本文は『スレッドの取得』で読む
   - item: 件数
-    constraint: 制限なし（キーだけのため、ER 図の `threads.yaml` の規模 ~1000 件でも結果は小さい）
+    constraint: 制限なし（キーだけのため、データ『スレッド』（`threads.yaml`） の規模 ~1000 件でも結果は小さい）
   - item: 同時の呼び出し
     constraint: 読むだけでロックを取らない（『MCP サーバーの起動』の同時の呼び出し）
   - item: 公開していないもの
-    constraint: 公開していないスレッドも返し、`status`・`summary`・`tags`・`keep`・件数は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
+    constraint: 公開していないスレッドも返し、`status`・`summary`・`tags`・`keep`・件数は公開していないものを含めた値を返す（データ『スレッド』（`threads.yaml`））
   - item: 手番を返すときに残っているスレッド
-    constraint: 『書き換えのまとまり』の制約「手番を返す条件」に該当するスレッドは、`status` が `open`・`last_author` が `ai`・`seen` が真・`keep` が `null` の行である。この条件だけで絞る引数は持たない
-    notes: 該当するスレッドは、手番を返す直前の `commit` がエラーで返却する
+    constraint: |-
+      『書き換えのまとまり』の制約「手番を返す条件」に該当するスレッドは、`status` が `open`・`last_author` が `ai`・`seen` が真・`keep` が `null` の行である。
+      この条件だけで絞る引数は持たない。
+      該当するスレッドは、手番を返す直前の `commit` がエラーで返却する
 refs:
-  - ER-489-1#tables[threads.yaml]
-  - SC-489-43#
-  - IF-489-43#
+  - to: DATA-1121-20
+    type: references
+    when: 『スレッド』のキーを確認する場合
+  - to: SC-489-43
+    type: references
+    when: 『コメントの取り込み』のシナリオの流れを確認する場合
+  - to: IF-489-43
+    type: references
+    when: 『書き換えのまとまり』の入出力とフローを確認する場合
 test_file: tests/integration/server/test_threads.py
 visibility: internal

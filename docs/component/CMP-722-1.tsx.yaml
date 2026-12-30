@@ -13,12 +13,12 @@ args:
     type: array
     required: false
     default: なし（差分を出さない）
-    description: 差分の表示の間の、選んだ時点の案の並び。指定すると前の値と今の値を並べ、削除した案を取り消し線で出す。指定している間も、`onChoose` を指定したときは今の案のカードに「選択」のトグルを重ねる
+    description: 差分の表示の間の、選んだ時点の案の並び。指定すると前の値と今の値を並べ、削除した案を取り消し線で出す
   - name: decided
     type: boolean
     required: false
     default: 偽（不採用を出さない）
-    description: 並べる案の検討事項が決定済みか。真のときだけ、`adopted` が偽の案に「不採用」の札を出す。`adopted` が真の案の「採用」の札は、この値によらず出す
+    description: 並べる案の検討事項が決定済みか。真のときだけ、`adopted` が偽の案に「不採用」の札を出す
   - name: previousDecided
     type: boolean
     required: false
@@ -30,12 +30,12 @@ args:
     required: false
     default: なし（選んでいない）
     enabled_when: '`onChoose` を指定したとき'
-    description: 利用者の選択。`key`（選んだ案の記号）・`sent`（送信済みか）を持つ。送信前はレビュー中の案の選択（`comments.yaml` の `choice`）、送信済みは記録の `user_choice`
+    description: 利用者の選択。`key`（選んだ案の記号）・`sent`（送信済みか）を持つ
   - name: choice.sent
     type: boolean
     required: false
     default: 偽（送信前）
-    description: 真なら送信済みの選択。選んだ案のカードの枠線を実線にし、その「選択」のトグルを押せなくする（取り消せない）。ほかの案のカードの「選択」を押すと選び直し、レビュー中の案の選択になる
+    description: 真なら送信済みの選択。選んだ案のカードの枠線を実線にし、その「選択」のトグルを押せなくする（取り消せない）
   - name: choosableKeys
     type: array
     required: false
@@ -54,23 +54,25 @@ args:
     description: 案の記号 → その案のカードの右上の末尾に出すマーカーの要素
 events:
   - name: 案を選ぶ
-    when: 選んでいない案のカードの「選択」のトグルを押したとき
+    when: |-
+      選んでいない案のカードの「選択」のトグルを押したとき。
+      `onChoose` を指定しないとき（配る書き出し・今決定済み）はトグルを出さない。使用する側は、差分の表示の間も今の検討事項の状態で `onChoose` を指定するかを決める
     value: '`onChoose({key})`'
-    description: 使用する側が、レビュー中の案の選択を追加するか（同じ検討事項にまだ無いとき）書き換える（『レビュー中のコメントの追加』・『レビュー中のコメントの書き換え』）。`onChoose` を指定しないとき（配る書き出し・今決定済み）はトグルを出さない。使用する側は、差分の表示の間も今の検討事項の状態で `onChoose` を指定するかを決める
+    description: 使用する側が、レビュー中の案の選択を追加するか（同じ検討事項にまだ無いとき）書き換える（『レビュー中のコメントの追加』・『レビュー中のコメントの書き換え』）
   - name: 選択を取り消す
     when: 送信前の選んだ案の「選択」のトグルをもう一度押したとき
     value: '`onCancelChoice()`'
     description: 使用する側が、レビュー中の案の選択を削除する（『レビュー中のコメントの削除』）
 states:
   - name: NotChosen
-    description: 未決定で、まだ選んでいない。どの案のカードの右上にも押していない「選択」のトグル（チェックのアイコンと文字、高さ 24px）を出す。推奨の案にはトグルと同じ高さの推奨の札と推奨理由を出す
+    description: 未決定で、まだ選んでいない。どの案のカードの右上にも押していない「選択」のトグル（チェックのアイコンと文字、高さ 24px）を出す
   - name: Chosen
-    description: 案 B を選んだ（送信前）。選んだカードを破線の枠線で囲み、トグルを押した状態（塗った面）にする。カードの高さは選ぶ前と同じ。ほかの案のカードのトグルは押していないまま
+    description: 案 B を選んだ（送信前）。選んだカードを破線の枠線で囲み、トグルを押した状態（塗った面）にする。カードの高さは選ぶ前と同じ
     args:
       - name: choice
         value: '{"key": "B"}'
   - name: Sent
-    description: 案 B を送信済み（記録の `user_choice`）。選んだカードを実線の枠線で囲み、トグルを押した状態のまま押せなくする。AI の採用（採用の札と面の色）とは見分けられる
+    description: 案 B を送信済み（記録の `user_choice`）。選んだカードを実線の枠線で囲み、トグルを押した状態のまま押せなくする
     args:
       - name: choice
         value: '{"key": "B", "sent": true}'
@@ -97,8 +99,6 @@ states:
     args:
       - name: choice
         value: '{"key": "B"}'
-    notes:
-      見せ方: Storybook（React）の画面幅を 390px にして見せる
   - name: InDiff
     description: 差分の表示の間で、今も未決定。前の値と今の値を並べたまま、案のカードの右上に「選択」のトグルを出し、選べる
   - name: InDiffRemovedLater
@@ -107,7 +107,7 @@ states:
       - name: choosableKeys
         value: '["A"]'
   - name: InDiffDecided
-    description: 差分の表示の間で、未決定から決定済みに変わり、案 B を採用した。選んだ時点の案の `adopted` はどれも偽。案 A の札は前の値の値なし（キーの差分と同じ文言）と今の値「不採用」、案 B の札は前の値の値なしと今の値「採用」を並べる。「選択」のトグルを出さない
+    description: 差分の表示の間で、未決定から決定済みに変わり、案 B を採用した。選んだ時点の案の `adopted` はどれも偽
     args:
       - name: decided
         value: 'true'
@@ -119,8 +119,20 @@ accessibility:
     - 送信前と送信済みは枠線の種類（破線・実線）と読み上げ名の「未送信」「送信済み」で見分け、線の種類だけに頼らない
     - 送信済みの選択のトグルは `disabled` にする（ポインターを重ねても `title` は出ないため、状態は枠線と読み上げ名で伝える）
     - 押す領域はどの幅でも縦横 24px 以上
-refs: []
+    - '`previous`: 指定している間も、`onChoose` を指定したときは今の案のカードに「選択」のトグルを重ねる'
+    - '`decided`: `adopted` が真の案の「採用」の札は、この値によらず出す'
+    - '`choice`: 送信前はレビュー中の案の選択（`comments.yaml` の `choice`）、送信済みは記録の `user_choice`'
+    - '`choice.sent`: ほかの案のカードの「選択」を押すと選び直し、レビュー中の案の選択になる'
 visibility: internal
 uses:
   - component: CMP-943-1#
     how: 推奨・採用・不採用のバッジ。高さを 24px、余白を 6px にする
+notes:
+  状態の補足: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `NotChosen` | 推奨の案にはトグルと同じ高さの推奨の札と推奨理由を出す |
+    | `Chosen` | ほかの案のカードのトグルは押していないまま |
+    | `Sent` | AI の採用（採用の札と面の色）とは見分けられる |
+    | `Narrow` | Storybook（React）の画面幅を 390px にして見せる |
+    | `InDiffDecided` | 案 A の札は前の値の値なし（キーの差分と同じ文言）と今の値「不採用」、案 B の札は前の値の値なしと今の値「採用」を並べる。「選択」のトグルを出さない |

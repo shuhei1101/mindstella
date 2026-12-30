@@ -8,12 +8,22 @@ idempotent: false
 callers:
   - SC-1118-1#
   - IF-1086-1#
-side_effects: 救助エージェント（`claude -p`）を 1 回起動する。安全な場合は、対象のペインへキー `1` を 1 回送信する。状態のフォルダの `permission-dialog.json` を作成・書き換え・削除する。Discord の Webhook へ、確認画面ごとに 1 件の `POST`。判断の結果と使用されたモデルの ID（初期化の出力の `model`）・送信の結果を標準エラーに記録する（Webhook の URL・画面の全文・ツールの入力を含めない）。ワークスペースの記録・`session.json`・`input-watch.json`・`response.json` は書き換えない
-exclusivity: 検知と記録の判定は見回りのスレッドで実行する。判断・選択・選択後の確認は、確認画面ごとの `daemon` のスレッドで実行し、ほかのセッションの見回りを待たせない。1 つの MindStella のセッションで同時に実行する判断は 1 つのみとする。`permission-dialog.json` は `session.json` ごとの書き込みの鍵を取って書き換え、書き換える前に、`permission-dialog.json` の `session` と `dialog` が判断を始めた時点と同じことを確認する（`session.json` の `session` とは比べない）。違う場合は、結果を破棄する。画面の照合とキーの送信は、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で実行する。tmux・会話の記録・救助エージェントを待つ間は、`session.json` の鍵を持たない
+side_effects: |-
+  救助エージェント（`claude -p`）を 1 回起動する。安全な場合は、対象のペインへキー `1` を 1 回送信する。状態のフォルダの `permission-dialog.json` を作成・書き換え・削除する。
+  Discord の Webhook へ、確認画面ごとに 1 件の `POST`。
+  判断の結果と使用されたモデルの ID（初期化の出力の `model`）・送信の結果を標準エラーに記録する（Webhook の URL・画面の全文・ツールの入力を含めない）。
+  ワークスペースの記録・`session.json`・`input-watch.json`・`response.json` は書き換えない
+exclusivity: |-
+  検知と記録の判定は見回りのスレッドで実行する。判断・選択・選択後の確認は、確認画面ごとの `daemon` のスレッドで実行し、ほかのセッションの見回りを待たせない。
+  1 つの MindStella のセッションで同時に実行する判断は 1 つのみとする。
+  `permission-dialog.json` は `session.json` ごとの書き込みの鍵を取って書き換える。
+  書き換える前に、`permission-dialog.json` の `session` と `dialog` が判断を始めた時点と同じことを確認する（`session.json` の `session` とは比べない）。
+  違う場合は、結果を破棄する。画面の照合とキーの送信は、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で実行する。tmux・会話の記録・救助エージェントを待つ間は、`session.json` の鍵を持たない
 exceptions:
   - name: なし（正常終了）
-    condition: 判断・選択・通知のどれに失敗しても、例外を送出しない
-    notes: 判断を取得できない場合は、利用者に確認を求める。想定していない例外は標準エラーに記録し、同じく判断を取得できないものとして扱う
+    condition: |-
+      判断・選択・通知のどれに失敗しても、例外を送出しない。
+      判断を取得できない場合は、利用者に確認を求める。想定していない例外は標準エラーに記録し、同じく判断を取得できないものとして扱う
 constraints:
   - item: 許可の確認画面の判定
     constraint: |-
@@ -25,11 +35,16 @@ constraints:
       - 質問の前に、操作の内容を囲む `╌` の枠線がある
       - 選択肢の後に、`esc to cancel` の案内がある
 
-      ツールの種類は、見出しか質問の文から求める。見出しが画面外にあり、質問が `Do you want to proceed?` の画面（コマンドの実行・MCP のツールなど）では特定できないため、制約「呼び出しの特定」で 1 件に特定した `tool_use` のツール名で決める
-    notes: 質問の選択・計画の承認・`/mcp` の管理画面・同じ文言を含む会話の本文は該当しない（LIB-489-4 の動作確認）。該当しない画面は、『動いていないセッションの見回り』の判定に任せる
+      ツールの種類は、見出しか質問の文から求める。
+      見出しが画面外にあり、質問が `Do you want to proceed?` の画面（コマンドの実行・MCP のツールなど）では特定できないため、制約「呼び出しの特定」で 1 件に特定した `tool_use` のツール名で決める。
+      質問の選択・計画の承認・`/mcp` の管理画面・同じ文言を含む会話の本文は該当しない（LIB-489-4 の動作確認）。該当しない画面は、『動いていないセッションの見回り』の判定に任せる
   - item: 呼び出しの特定
-    constraint: '`session.json` の `claude_config_dir` と `claude_session_id` が指す今の会話の記録と、その会話の `subagents/` の記録のみを対象に、結果がまだ無い `tool_use` のうち、ツールの種類と画面の内容が一致するものを全て求める。画面からツールの種類を特定できない場合は、全ての種類の呼び出しを画面の内容のみで照合する。折り返しと空白の違いは無視する。先頭が画面外にある場合（`↑ {行数} more lines`）は、見えている範囲が末尾と一致すればよい。同じ画面かは、画面の識別値と、求めた全ての ID の組で判定する（ER 図の `dialog`）'
-    notes: ほかの会話の記録は、確認画面で止まったまま終了した呼び出しが、結果の無いまま残るため対象にしない
+    constraint: |-
+      結果がまだ無い `tool_use` のうち、ツールの種類と画面の内容が一致するものを全て求める。
+      対象は、`session.json` の `claude_config_dir` と `claude_session_id` が指す今の会話の記録と、その会話の `subagents/` の記録のみ。
+      画面からツールの種類を特定できない場合は、全ての種類の呼び出しを画面の内容のみで照合する。折り返しと空白の違いは無視する。先頭が画面外にある場合（`↑ {行数} more lines`）は、見えている範囲が末尾と一致すればよい。
+      同じ画面かは、画面の識別値と、求めた全ての ID の組で判定する（データ『許可の確認画面の判断』の `dialog`）。
+      ほかの会話の記録は、確認画面で止まったまま終了した呼び出しが、結果の無いまま残るため対象にしない
   - item: 見回りごとの動作
     constraint: |-
       画面と `permission-dialog.json` の記録から、次の順に判定し、該当した行で終える。
@@ -41,14 +56,17 @@ constraints:
       | 1 | ペインとプロセスはあるが、画面を参照できない | 記録を変えない |
       | 2 | この常駐サーバーの判断のスレッドが実行中で、同じ画面が開いているか、`status` が `selected` | 何もしない。別の確認画面が開いていれば、このスレッドが終わった後の見回りで扱う |
       | 3 | 記録した画面が閉じている（別の確認画面に変わった場合を含む） | 制約「画面が閉じた場合」に従う。別の確認画面が開いていれば、次の見回りを待たずに 5 以降へ進む |
-      | 4 | 記録した画面が開いている | 常駐サーバーの再起動の後なら、ER 図の補足「進み具合の移り変わり」の表のとおり続ける。続けるものが無ければ何もしない |
+      | 4 | 記録した画面が開いている | 常駐サーバーの再起動の後なら、データ『許可の確認画面の判断』の補足「再起動の後の動作」の表のとおり続ける。続けるものが無ければ何もしない |
       | 5 | 制約「必ず利用者に確認する操作」に該当し、判断を始める時点に達した | 救助エージェントを起動せずに、確認を求める |
       | 6 | 判断を始める時点に達した | 判断のスレッドを始める |
       | 7 | 判断を始める時点に達していない | 何もしない |
 
       <!-- /table -->
   - item: 判断を始める時点
-    constraint: 自動の拒否の秒読み（`automatically block this request in {分}:{秒}`）がある画面は、最初に見つけた見回り。無い画面は、同じ画面を最初に見つけてから、非機能要件『動いていないと判定するまでの時間』が過ぎた見回り。時刻はメモリに `time.monotonic()` で持ち、画面が変わるか常駐サーバーが再起動したら測定し直す。`judging` の記録がある画面は、再起動の後の最初の見回りで始める
+    constraint: |-
+      自動の拒否の秒読み（`automatically block this request in {分}:{秒}`）がある画面は、最初に見つけた見回り。
+      無い画面は、同じ画面を最初に見つけてから、非機能要件『動いていないと判定するまでの時間』が過ぎた見回り。時刻はメモリに `time.monotonic()` で持ち、画面が変わるか常駐サーバーが再起動したら測定し直す。
+      `judging` の記録がある画面は、再起動の後の最初の見回りで始める
     decided_by: NFR-489-1#requirements[動いていないと判定するまでの時間]
   - item: 必ず利用者に確認する操作
     constraint: |-
@@ -67,19 +85,24 @@ constraints:
       | 呼び出しを特定できない | 一致する呼び出しが 1 件でない |
 
       <!-- /table -->
-    notes: 組織が `ask` に設定したコネクターのツールの画面は確認していない（LIB-489-4）。理由の文言か、選択肢の有無で判別できることを前提にする
+      組織が `ask` に設定したコネクターのツールの画面は確認していない（LIB-489-4）。理由の文言か、選択肢の有無で判別できることを前提にする
   - item: 重要なパス
     constraint: |-
       次のパスと、その中の全てを対象にする指定（`/*`・`/*/`・`/*/*`）。記載のとおりのパスと、シンボリックリンクを解決したパスの両方で判定する。
 
       - `/` とその直下のフォルダ
       - ホーム・ワークスペース自体と、それらの親のフォルダ
-      - [公式資料の一覧](https://code.claude.com/docs/en/permission-modes#paths-that-get-the-mounted-drive-prompt)にある、マウントされたドライブ自体と、その直下のフォルダ（`/mnt/{名前}`・`/mnt/{1 文字}/{名前}`・`/media/`・`/run/media/`・`/Volumes/`・`/System/Volumes/` の各形）
+      - マウントされたドライブ自体と、その直下のフォルダ。
+        範囲は、[公式資料の一覧](https://code.claude.com/docs/en/permission-modes#paths-that-get-the-mounted-drive-prompt)に従う。
+        直下のフォルダ: `/mnt/{名前}`・`/mnt/{1 文字}/{名前}`・`/media/`・`/run/media/`・`/Volumes/`・`/System/Volumes/` の各形
 
       救助エージェントが返却した対象のパスにも、選択の前に同じ判定を適用する
   - item: '`ask` のルールを参照する設定'
     constraint: |-
-      確認画面ごとに、次のファイルの `permissions.ask` を参照する。ルールのツール名の部分（`(` の前）を、`*` をワイルドカードとして照合し、`Edit`・`Write`・`MultiEdit`・`NotebookEdit` のどれかに全体が一致するルールが 1 件でもあれば、ルールのパスによらず該当とする。ファイルがあるのに参照できないか、JSON として読み込めない場合も該当とする。
+      確認画面ごとに、次のファイルの `permissions.ask` を参照する。
+      ルールのツール名の部分（`(` の前）を、`*` をワイルドカードとして照合する。
+      `Edit`・`Write`・`MultiEdit`・`NotebookEdit` のどれかに全体が一致するルールが 1 件でもあれば、ルールのパスによらず該当とする。
+      ファイルがあるのに参照できないか、JSON として読み込めない場合も該当とする。
 
       <!-- table: {"kind": "data"} -->
 
@@ -92,12 +115,30 @@ constraints:
       | 組織の管理設定（サーバーからの配信） | `{claude_config_dir}/remote-settings.json`。`permissions.ask` は、階層によらず探す |
 
       <!-- /table -->
-    notes: '制限: Windows のレジストリと macOS の MDM で配布される管理設定は参照しないため、これらのみにルールがある場合は検出できない。起動の引数 `--settings` は、MindStella のセッションの起動で指定しないため対象外とする。`remote-settings.json` を階層によらず探すのは、中の構造が公式資料に記載されておらず、配信のある環境で確認できないため'
+      制限: Windows のレジストリと macOS の MDM で配布される管理設定は参照しないため、これらのみにルールがある場合は検出できない。
+      起動の引数 `--settings` は、MindStella のセッションの起動で指定しないため対象外とする。
+      `remote-settings.json` を階層によらず探すのは、中の構造が公式資料に記載されておらず、配信のある環境で確認できないため
   - item: 判断の依頼
-    constraint: '`permission-dialog.json` に `status: judging` を書き込んでから起動し、起動の後に `judge` を書き込む。`claude-balancer exec --client mindstella -- claude -p` を、新規のプロセスグループで、空の一時フォルダを作業フォルダにして起動する。止まったセッションのアカウントは指定しない。`PATH` に `claude-balancer` が無ければ、`session.json` の `claude_config_dir` を `CLAUDE_CONFIG_DIR` に指定して `claude -p` を起動する。材料は標準入力で引き渡し、コマンドの引数に含めない。引数・モデル・プロンプトは、救助エージェントの定義で定める'
+    constraint: |-
+      `permission-dialog.json` に `status: judging` を書き込んでから起動し、起動の後に `judge` を書き込む。
+      `claude-balancer exec --client mindstella -- claude -p` を、新規のプロセスグループで、空の一時フォルダを作業フォルダにして起動する。止まったセッションのアカウントは指定しない。
+      `PATH` に `claude-balancer` が無ければ、`session.json` の `claude_config_dir` を `CLAUDE_CONFIG_DIR` に指定して `claude -p` を起動する。
+      材料は標準入力で引き渡し、コマンドの引数に含めない。引数・モデル・プロンプトは、救助エージェントの定義で定める
     decided_by: LIB-531-1#
   - item: 判断の材料
-    constraint: ツールの名前・入力の全体（会話の記録の `input`）・確認画面の理由・呼び出しの `cwd`・ワークスペースの絶対パス・一時フォルダの絶対パス（`/tmp` と、常駐サーバーの環境の一時フォルダ）・作業の開始時刻・呼び出しがある会話の記録の絶対パス・機械的に特定できた対象のファイルの一覧（絶対パス・シンボリックリンクを解決したパス・作成時刻・更新時刻。100 件まで。超えた場合は、全体の件数と最も古い作成時刻を加える）。作業の開始時刻は、サブエージェントの呼び出しではその記録の最初の行、メインの会話では最後の利用者の入力の行の時刻とする。全ての文字列は、材料の区切りとほかの行に混同しないように、描画の前に 1 つの処理で、`<`・改行・制御文字を `\u003c` のような Unicode のエスケープに置き換える
+    constraint: |-
+      次の値を持つ。
+      - ツールの名前・入力の全体（会話の記録の `input`）・確認画面の理由・呼び出しの `cwd`
+      - ワークスペースの絶対パス
+      - 一時フォルダの絶対パス（`/tmp` と、常駐サーバーの環境の一時フォルダ）
+      - 作業の開始時刻
+      - 呼び出しがある会話の記録の絶対パス
+      - 機械的に特定できた対象のファイルの一覧
+
+      対象のファイルの一覧は、絶対パス・シンボリックリンクを解決したパス・作成時刻・更新時刻を持つ。
+      一覧は 100 件まで。超えた場合は、全体の件数と最も古い作成時刻を加える。
+      作業の開始時刻は、サブエージェントの呼び出しではその記録の最初の行、メインの会話では最後の利用者の入力の行の時刻とする。
+      全ての文字列は、材料の区切りとほかの行に混同しないように、描画の前に 1 つの処理で、`<`・改行・制御文字を `\u003c` のような Unicode のエスケープに置き換える
   - item: 判断の結果
     constraint: |-
       構造化された出力で受け取る。形式が違う場合は、判断を取得できないものとして扱う。
@@ -124,7 +165,10 @@ constraints:
 
       画面が異なる場合は、何も選択せず通知もしない。ほかの条件を満たさない場合は、確認を求める
   - item: 選択のやり方
-    constraint: '`status: selected` と `notice` を書き込んでから、`send-keys` でキー `1` のみを 1 回送信する（`Enter` は送信しない）。その後、10 秒（設定『確認画面が閉じるまで待つ上限の秒数』）まで画面と会話の記録を確認し、識別値か呼び出しの ID が変わるか、ペインが無くなれば閉じたものとする。変わらない場合と、キーを送信できない場合は、再送信せずに確認を求める。キーを送信できず、ペインも無い場合は、通知せずに記録を削除する'
+    constraint: |-
+      `status: selected` と `notice` を書き込んでから、`send-keys` でキー `1` のみを 1 回送信する（`Enter` は送信しない）。
+      その後、10 秒（設定『確認画面が閉じるまで待つ上限の秒数』）まで画面と会話の記録を確認し、識別値か呼び出しの ID が変わるか、ペインが無くなれば閉じたものとする。変わらない場合と、キーを送信できない場合は、再送信せずに確認を求める。
+      キーを送信できず、ペインも無い場合は、通知せずに記録を削除する
     decided_by: NFR-489-1#requirements[確認画面の判断を待つ上限]
   - item: 判断を待つ上限
     constraint: 非機能要件『確認画面の判断を待つ上限』の秒数。秒読みがある画面では 80 秒を超えない。過ぎたら、制約「残っている救助エージェントの終了」に従って終了し、確認を求める。理由には、上限の秒数と設定のキーを含める
@@ -141,8 +185,12 @@ constraints:
 
       MindStella のセッションが見回る対象でなくなった場合（停止・再起動・クローズ待ち・異常終了）と、記録の `session` が `session.json` と違う場合も、画面を参照せずに同じ処理をする
   - item: 残っている救助エージェントの終了
-    constraint: '`judge.pid` のプロセスの起動時刻が `judge.pid_started_at` と同じ場合のみ、プロセスグループへ SIGTERM を送信し、10 秒（設定『救助エージェントの終了を待つ上限の秒数』）までに終わらなければ SIGKILL を送信する。起動時刻が違うプロセスには何もしない。終了は、判断のスレッド（実行中でなければ、別の `daemon` のスレッド）で待ち、見回りのスレッドでは待たない。上限を過ぎた場合の確認を求める通知は、終了を待たずに送信する。再起動の後に判断を再実行する場合は、終了を待ってから救助エージェントを起動する'
-    notes: 10 秒は、規約『資源値の決め方』の、条件の成立時に終了する待機で実測が無い場合の値。2026-12-30 の実測では、判断の途中の SIGTERM から終了まで 1.2 秒（2 回、ロードアベレージ 45）だった
+    constraint: |-
+      `judge.pid` のプロセスの起動時刻が `judge.pid_started_at` と同じ場合のみ、プロセスグループへ SIGTERM を送信する。
+      10 秒（設定『救助エージェントの終了を待つ上限の秒数』）までに終わらなければ SIGKILL を送信する。
+      起動時刻が違うプロセスには何もしない。終了は、判断のスレッド（実行中でなければ、別の `daemon` のスレッド）で待ち、見回りのスレッドでは待たない。上限を過ぎた場合の確認を求める通知は、終了を待たずに送信する。
+      再起動の後に判断を再実行する場合は、終了を待ってから救助エージェントを起動する。
+      10 秒は、規約『資源値の決め方』の、条件の成立時に終了する待機で実測が無い場合の値。2026-12-30 の実測では、判断の途中の SIGTERM から終了まで 1.2 秒（2 回、ロードアベレージ 45）だった
   - item: 通知の本文
     constraint: |-
       次の 1 行目に、`操作: {操作の内容}`・`理由: {理由}`・`{画面の URL}` の 3 行を続ける。
@@ -157,12 +205,17 @@ constraints:
 
       <!-- /table -->
 
-      操作の内容は、ツールの種類・確認画面の理由・対象のファイルのパス（3 件まで。残りは件数）とする。理由は、救助エージェントの `reason` か、必ず確認する操作に該当した理由か、判断を取得できない理由とする。どちらも、改行と制御文字を空白に置き換え、400 文字を超えた分を `…` に省略する
+      操作の内容は、ツールの種類・確認画面の理由・対象のファイルのパス（3 件まで。残りは件数）とする。理由は、救助エージェントの `reason` か、必ず確認する操作に該当した理由か、判断を取得できない理由とする。
+      どちらも、改行と制御文字を空白に置き換え、400 文字を超えた分を `…` に省略する
   - item: 通知の送信
-    constraint: '送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。本文に救助エージェントが作成した文とファイルの名前が入るため、JSON に `"allowed_mentions": {"parse": []}` を加え、メンションを無効にする。送信が終わったら、成功したかによらず `notice.finished` を真にする。Webhook の設定が無ければ、送信せずに、通知の種類と理由を標準エラーに 1 行記録して真にする'
+    constraint: |-
+      送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『停止の通知』と同じ。
+      本文に救助エージェントが作成した文とファイルの名前が入るため、JSON に `"allowed_mentions": {"parse": []}` を加え、メンションを無効にする。
+      送信が終わったら、成功したかによらず `notice.finished` を真にする。Webhook の設定が無ければ、送信せずに、通知の種類と理由を標準エラーに 1 行記録して真にする
   - item: 同時に実行する判断の数
-    constraint: 制限なし（起動中の MindStella のセッションごとに 1 つまで）
-    notes: 端末のワークスペースは 13 件以下で、確認画面の発生の頻度も低い
+    constraint: |-
+      制限なし（起動中の MindStella のセッションごとに 1 つまで）。
+      端末のワークスペースは 13 件以下で、確認画面の発生の頻度も低い
   - item: 対象の場所
     constraint: |-
       シンボリックリンクを解決したパスが、ワークスペースか一時フォルダの中にあること。ワークスペースと一時フォルダのパスも、解決してから比較する。`/dev/null` は判定の対象に含めない。
@@ -178,21 +231,44 @@ constraints:
 
       <!-- /table -->
 
-      リンク自体の削除かを特定できない場合は、リンク先と親のフォルダの両方が範囲にあることを条件にする。解決に失敗した場合は、範囲に無いものとして扱う
-    notes: ワークスペースの直下の `CLAUDE.md` は、全てのワークスペースに適用される別のリポジトリの原本へのリンクのため、記載のとおりのパスのみでは判定しない
+      リンク自体の削除かを特定できない場合は、リンク先と親のフォルダの両方が範囲にあることを条件にする。解決に失敗した場合は、範囲に無いものとして扱う。
+      ワークスペースの直下の `CLAUDE.md` は、全てのワークスペースに適用される別のリポジトリの原本へのリンクのため、記載のとおりのパスのみでは判定しない
+  - item: 未確認の前提
+    constraint: |-
+      - Discord の `allowed_mentions` がメンションを無効にすること（API-568-1）。実際のチャンネルへの投稿が必要なため、公式資料の記載のみを確認している
+      - サーバーから配信される管理設定の、`remote-settings.json` の中の構造
+      - 組織が `ask` に設定したコネクターのツールの画面と、`not ruled out` の画面がマウントされたドライブの削除と重なる場合の表示（LIB-489-4）
 test_file: tests/integration/server/test_permission_dialog.py
 flows:
   - name: 正常系
     summary: 安全な操作の確認画面で「Yes」を選択し、許可したことを通知する
     setup:
       - name: Mock
-        description: 確認画面を描く偽の Claude Code（受けたキーを記録する。結果がまだ無い `tool_use` を会話の記録に書き込み、キー `1` で画面を閉じて結果を書き込む。`-p` で起動された場合は、受けた材料を記録して、指定された判断を返却する）と、Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
-        notes: 判断は `safe`
+        description: '偽の Claude Code: 確認画面を描き、受けたキーを記録する'
+      - name: Mockの補足
+        description: '偽の Claude Code: 結果がまだ無い `tool_use` を会話の記録に書き込む'
+      - name: Mockの補足 2
+        description: '偽の Claude Code: キー `1` で画面を閉じて結果を書き込む'
+      - name: Mockの補足 3
+        description: '偽の Claude Code: `-p` で起動された場合は、受けた材料を記録して、指定された判断を返却する'
+      - name: Mockの補足 4
+        description: Discord の Webhook（受けた本文を記録して 200 を返却する HTTP のエンドポイント）
+        notes: 救助エージェントとしての判断は `safe`
       - name: 常駐サーバー
-        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT` は短い秒数、`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル
+        description: テストを動かす Python で子プロセスとして起動する
+      - name: 常駐サーバーの補足
+        description: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
+      - name: 常駐サーバーの補足 2
+        description: '`MINDSTELLA_INPUT_WATCH_INTERVAL`・`MINDSTELLA_INPUT_STALL_TIMEOUT` は短い秒数'
+      - name: 常駐サーバーの補足 3
+        description: '`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を記載した一時ファイル'
       - name: 状態
         description: '`status: running` の `session.json` を持ち、取り込んでいない送信が無いワークスペース'
-        notes: '`parametrize`: サブエージェントの `rm` / メインの会話の、秒読みがある `rm` / ファイルの編集 / ワークスペース外を指すリンク自体の、`2>/dev/null` を含む `rm` / 参照のみの MCP のツール / 見出しと先頭が画面外にあり、選択肢が `Yes` と `No` のみの長い `rm`'
+        notes: '`parametrize` の場合: サブエージェントの `rm` / メインの会話の、秒読みがある `rm` / ファイルの編集'
+      - name: 状態の補足
+        description: '`parametrize` の場合: ワークスペース外を指すリンク自体の、`2>/dev/null` を含む `rm` / 参照のみの MCP のツール'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: 見出しと先頭が画面外にあり、選択肢が `Yes` と `No` のみの長い `rm`'
     flow: |-
       <!-- map -->
 
@@ -292,7 +368,9 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ。許可を求めない画面を描く
-        notes: '`parametrize`: `/mcp` の管理画面 / 質問が `Do you want to proceed?` で先頭が「Yes」の質問の選択 / 計画の承認 / 会話の本文に確認画面と同じ文言がある入力欄の画面'
+        notes: '`parametrize` の場合: `/mcp` の管理画面 / 質問が `Do you want to proceed?` で先頭が「Yes」の質問の選択'
+      - name: Mockの補足
+        description: '`parametrize` の場合: 計画の承認 / 会話の本文に確認画面と同じ文言がある入力欄の画面'
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -318,7 +396,23 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ
-        notes: '判断の `parametrize`: `dangerous` / `unknown` / `safe` で `all_targets_resolved` が偽 / `safe` で `targets` にワークスペース自体がある / `safe` で `targets` に `/mnt/c/Users` がある / `safe` で `targets` にホームを指すシンボリックリンクがある / `safe` で `targets` に、ワークスペース外のファイルを指すリンクがある / `safe` で `targets` に、ワークスペース外のフォルダを指すリンクの下の、まだ無いファイルがある / ワークスペース外を指すリンクのファイルの編集で、`safe` で `targets` が空 / `dangerous` で `reason` に改行と `@everyone` があり 400 文字を超える'
+        notes: '判断の `parametrize` の場合: `dangerous` / `unknown`'
+      - name: Mockの補足
+        description: '判断の `parametrize` の場合: `safe` で `all_targets_resolved` が偽'
+      - name: Mockの補足 2
+        description: '判断の `parametrize` の場合: `safe` で `targets` にワークスペース自体がある'
+      - name: Mockの補足 3
+        description: '判断の `parametrize` の場合: `safe` で `targets` に `/mnt/c/Users` がある'
+      - name: Mockの補足 4
+        description: '判断の `parametrize` の場合: `safe` で `targets` にホームを指すシンボリックリンクがある'
+      - name: Mockの補足 5
+        description: '判断の `parametrize` の場合: `safe` で `targets` に、ワークスペース外のファイルを指すリンクがある'
+      - name: Mockの補足 6
+        description: '判断の `parametrize` の場合: `safe` で `targets` に、ワークスペース外のフォルダを指すリンクの下の、まだ無いファイルがある'
+      - name: Mockの補足 7
+        description: '判断の `parametrize` の場合: ワークスペース外を指すリンクのファイルの編集で、`safe` で `targets` が空'
+      - name: Mockの補足 8
+        description: '判断の `parametrize` の場合: `dangerous` で `reason` に改行と `@everyone` があり 400 文字を超える'
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
@@ -355,7 +449,29 @@ flows:
         description: 正常系と同じ
       - name: 状態
         description: 正常系と同じ
-        notes: '`parametrize`: `/` の削除 / ホームの削除 / ワークスペース自体の削除 / ホームを指すシンボリックリンクの削除 / `/mnt/c` の削除 / 理由に `mounted drive path` がある削除 / `ask` のルールのコマンド / フックが確認を求めたコマンド / 以後の確認を省略する選択肢が無い MCP のツール / 端末の設定に `Edit` の `ask` のルールがあるファイルの編集 / 端末の設定にツール名が `*` の `ask` のルールがあるファイルの編集 / 端末の設定にツール名が `E*` の `ask` のルールがあるファイルの編集 / リポジトリの直下の `settings.local.json` に `Edit` の `ask` のルールがあるファイルの編集 / `remote-settings.json` に `Edit` の `ask` のルールがあるファイルの編集 / 設定の JSON が壊れているファイルの編集 / 見出しが画面外にあるファイルの作成 / 一致する呼び出しが 2 件 / 一致する呼び出しが 0 件'
+        notes: '`parametrize` の場合: `/` の削除 / ホームの削除 / ワークスペース自体の削除 / `/mnt/c` の削除'
+      - name: 状態の補足
+        description: '`parametrize` の場合: ホームを指すシンボリックリンクの削除 / 理由に `mounted drive path` がある削除'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `ask` のルールのコマンド / フックが確認を求めたコマンド'
+      - name: 状態の補足 3
+        description: '`parametrize` の場合: 以後の確認を省略する選択肢が無い MCP のツール'
+      - name: 状態の補足 4
+        description: '`parametrize` の場合: 端末の設定に `Edit` の `ask` のルールがあるファイルの編集'
+      - name: 状態の補足 5
+        description: '`parametrize` の場合: 端末の設定にツール名が `*` の `ask` のルールがあるファイルの編集'
+      - name: 状態の補足 6
+        description: '`parametrize` の場合: 端末の設定にツール名が `E*` の `ask` のルールがあるファイルの編集'
+      - name: 状態の補足 7
+        description: '`parametrize` の場合: `settings.local.json` に `Edit` の `ask` のルールがあるファイルの編集'
+      - name: 状態の補足 8
+        description: '`settings.local.json` は、リポジトリの直下のファイル'
+      - name: 状態の補足 9
+        description: '`parametrize` の場合: `remote-settings.json` に `Edit` の `ask` のルールがあるファイルの編集'
+      - name: 状態の補足 10
+        description: '`parametrize` の場合: 設定の JSON が壊れているファイルの編集 / 見出しが画面外にあるファイルの作成'
+      - name: 状態の補足 11
+        description: '`parametrize` の場合: 一致する呼び出しが 2 件 / 一致する呼び出しが 0 件'
     flow: |-
       <!-- map -->
 
@@ -380,7 +496,9 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ
-        notes: '`parametrize`: `claude-balancer` が 125 で終わる / 救助エージェントが 1 で終わる / 上限までに終わらない / JSON でない出力 / `verdict` が無い結果'
+        notes: '`parametrize` の場合: `claude-balancer` が 125 で終わる / 救助エージェントが 1 で終わる / 上限までに終わらない'
+      - name: Mockの補足
+        description: '`parametrize` の場合: JSON でない出力 / `verdict` が無い結果'
       - name: 常駐サーバー
         description: 正常系と同じ。`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT` は短い秒数
       - name: 状態
@@ -445,7 +563,13 @@ flows:
         description: 正常系と同じ。記録が次の状態になった時点で再起動する
       - name: 状態
         description: 正常系と同じ
-        notes: '`parametrize`: `judging` で画面が開いている / `selected` で画面が開いている / `selected` で画面が閉じている / `confirmation_requested` で `notice.finished` が偽 / `confirmation_requested` で `notice.finished` が真'
+        notes: '`parametrize` の場合: `judging` で画面が開いている / `selected` で画面が開いている'
+      - name: 状態の補足
+        description: '`parametrize` の場合: `selected` で画面が閉じている'
+      - name: 状態の補足 2
+        description: '`parametrize` の場合: `confirmation_requested` で `notice.finished` が偽'
+      - name: 状態の補足 3
+        description: '`parametrize` の場合: `confirmation_requested` で `notice.finished` が真'
     flow: |-
       <!-- map -->
 
@@ -540,7 +664,11 @@ flows:
         description: 正常系と同じ。次の記録を配置した後に起動する
       - name: 状態
         description: '`permission-dialog.json` を持つワークスペース'
-        notes: '記録の `parametrize`: `judging` で救助エージェントが残っている / `selected` で `notice.finished` が偽。セッションの `parametrize`: `stopped` / `crashed` / `close_pending` が真 / 記録と違う `session` で `running`'
+        notes: '記録の `parametrize`: `judging` で救助エージェントが残っている / `selected` で `notice.finished` が偽'
+      - name: 状態の補足
+        description: 'セッションの `parametrize` の場合: `stopped` / `crashed` / `close_pending` が真'
+      - name: 状態の補足 2
+        description: 'セッションの `parametrize` の場合: 記録と違う `session` で `running`'
     flow: |-
       <!-- map -->
 
@@ -563,16 +691,28 @@ flows:
       - 偽の Claude Code がキーを受けていない
     test: test_normal_when_session_not_watched
 refs:
-  - ER-531-1#
-  - CFG-489-1#
-  - NFR-489-1#
-  - LIB-489-4#
-  - IF-570-1#
-  - IF-489-6#
-  - API-568-1#
-notes:
-  未確認の前提: |-
-    - Discord の `allowed_mentions` がメンションを無効にすること（API-568-1）。実際のチャンネルへの投稿が必要なため、公式資料の記載のみを確認している
-    - サーバーから配信される管理設定の、`remote-settings.json` の中の構造
-    - 組織が `ask` に設定したコネクターのツールの画面と、`not ruled out` の画面がマウントされたドライブの削除と重なる場合の表示（LIB-489-4）
+  - to: DATA-1121-44
+    type: references
+    when: 『許可の確認画面の判断』のキーを確認する場合
+  - to: DATA-1121-42
+    type: references
+    when: 『取り込んでいない送信の入力の状況』のキーを確認する場合
+  - to: CFG-489-1
+    type: references
+    when: 『サーバー』の設定のキーを確認する場合
+  - to: NFR-489-1
+    type: references
+    when: 『非機能要件』の要件の値を確認する場合
+  - to: LIB-489-4
+    type: references
+    when: claude-code の使用方法と制約を確認する場合
+  - to: IF-570-1
+    type: references
+    when: 『停止の通知』の入出力とフローを確認する場合
+  - to: IF-489-6
+    type: references
+    when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
+  - to: API-568-1
+    type: references
+    when: 『Discord』のエンドポイントと制約を確認する場合
 id: IF-1118-1

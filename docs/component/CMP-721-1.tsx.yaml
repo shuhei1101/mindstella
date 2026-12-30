@@ -37,8 +37,6 @@ states:
         value: 'true'
   - name: Focused
     description: キーボードで移った。フォーカスの輪を出し、Enter で `onToggle` を呼ぶ
-    notes:
-      見せ方: '`play` で Tab で移って Enter を押す'
   - name: Disabled
     description: 配る書き出し。登録していれば塗った星を出し、`disabled` で押せず、押しても `onToggle` を呼ばない
     args:
@@ -65,3 +63,8 @@ visibility: internal
 uses:
   - component: CMP-1001-1#
     how: 星のボタンに `data-tooltip` を付け、登録か解除かを出す
+notes:
+  状態の補足: |-
+    | 対象 | 内容 |
+    | --- | --- |
+    | `Focused` | `play` で Tab で移って Enter を押す |

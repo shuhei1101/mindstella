@@ -1,0 +1,67 @@
+id: DATA-1121-13
+title: 項目の履歴
+lead: 項目ごとの作成日時・更新日時・編集した人・連番・変更履歴
+visibility: internal
+tags:
+  - name: topic:変更履歴
+    main: true
+  - name: topic:履歴
+  - name: topic:項目
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/history.yaml`。読み込み方: キー（項目の ID）'
+fields:
+  - key: items.{ID}.created
+    title: 作成日時
+    type: string
+    description: UTC のタイムゾーン付き ISO 8601。項目を追加したときに変更の検知が書く
+    example: '2026-10-02T08:00:00+00:00'
+  - key: items.{ID}.updated
+    title: 更新日時
+    type: string
+    description: UTC のタイムゾーン付き ISO 8601。項目を追加した・値を変えたときに書く
+  - key: items.{ID}.updated_by
+    title: 編集した人
+    type: string
+    description: 最後に項目を追加した・値を変えたのが AI か利用者かほかのセッションか
+    example: ai
+  - key: items.{ID}.seq
+    title: 最後に振った連番
+    type: int
+    description: その項目を追加した・値を変えたときに振った `changes.yaml` の連番のうち、最も新しいもの
+    example: '14'
+  - key: items.{ID}.added_seq
+    title: 追加したときの連番
+    type: int
+    description: その項目を追加したときに振った `changes.yaml` の連番。『前回読んだ時点からの変更』が、読んだ時点より後に追加した項目と変えた項目を分けるのに使う
+    example: '14'
+  - key: items.{ID}.history
+    title: 変更履歴
+    type: array
+    description: 変更の検知・`adopt`・案の書き換え・画面の保存が値を変えるたびに先頭に 1 要素を追加し、新しい順に並べる
+  - key: items.{ID}.history_dropped_seq
+    title: 削除した変更履歴の連番
+    type: int
+    description: 保持する回数を超えて `history` から削除した要素のうち、最も大きい `seq`。削除するたびに大きい方へ書き換える
+    example: '5'
+lifecycle:
+  - key: （全体）
+    growth: ~1000。項目を追加するたびに 1 件
+    deletion: 項目を削除したときにその項目の行を削除する（削除した項目は `changes.yaml` の `removed` に残る）
+notes:
+  補足: |-
+    最上位に `items:` の対応（項目の ID → その項目の行）を持つ。変更の検知・`adopt`・案の書き換え・画面の保存・設定の更新だけが、`.mindstella.lock` を取って書く。
+    project-index の配信の対象にせず、種類ごとの YAML の項目はこれらのキーを持たない（project-index の `write_docs` と同じファイルを書かないため）。
+    『記録の取得』は、各項目へこの行のキーを追加して返す。無ければどの項目も履歴を持たないものとして扱う
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `items.{ID}.created` | 自動で入る値: 作成日時 |
+    | `items.{ID}.updated` | 自動で入る値: 更新日時 |
+    | `items.{ID}.updated_by` | `ai`（MindStella のセッションの応答の途中の書き込みと MindStella の MCP のツールの書き込み）・`user`（画面からの編集）・`external`（それ以外の書き込み。『変更の検知』）。`updated` を書き換える全ての書き込み（`update_settings` のフェーズ・対象・カテゴリーの付け替えを含む）が一緒に書く。このキーを入れる前に書いた項目は、次に書き換えるまで持たず、編集した人が分からないものとして扱う。変更の検知が付ける |
+    | `items.{ID}.seq` | 『前回読んだ時点からの変更』が `read_seq` と比べる。このキーを入れる前に追加した項目は、次に値を変えるまでキーを持たない。変更の検知が付ける |
+    | `items.{ID}.added_seq` | このキーを入れる前に追加した項目は持たない。変更の検知が付ける |
+  キーの補足（2）: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `items.{ID}.history` | 要素は `seq`（`changes.yaml` の連番）・`at`（書き換えた日時）・`by`（その回を書き換えたのが `ai` か `user` か `external`（ほかのセッションの書き込み）か。このキーを入れる前に積んだ回は持たない）・`before`（変わったキー → 書き換える前の値。前に無かったキーは `null`）・`body_diff`（本文が変わったときだけ。要素は `line`（その書き換えの後の本文の 1 始まりの行）・`now`（そこからの今の行の並び）・`before`（置き換える前の行の並び））。後ろの行から当てると前の本文になる。`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`・`body` は `before` に入れず、本文の全文も持たない。ただし `body` は、前に本文が無かった回（`null`）と資料の本文の形式を替えた回（前のファイル名）だけ `before` に入れる。数は設定の `history_limit` までで、超えた古い要素は次に積むときに削除する。ただし `changes.yaml` の `read_seq` より大きい `seq` の要素（AI がまだ読んでいない回）は、超えても削除しない。無ければ変更履歴 0 回分として扱う。変更の検知が付ける |
+    | `items.{ID}.history_dropped_seq` | 差分の表示で、選んだ時点の範囲の中の回が消えたかを見分けるのに使う。一度も削除していなければキーを持たない。変更の検知が付ける |

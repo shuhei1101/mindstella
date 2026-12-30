@@ -1,0 +1,20 @@
+id: DATA-1121-19
+title: HTML の本文
+lead: 資料の HTML の本文。メタデータは持たず、`docs.yaml` の `body` から指される
+visibility: internal
+tags:
+  - name: topic:本文
+    main: true
+  - name: topic:html
+  - name: topic:データ
+datastore: 'HTML。ワークスペースの `docs/{ID}.html`。読み込み方: ファイル名で引く'
+fields:
+  - key: (本文)
+    title: 本文
+    type: string
+    description: HTML の本文（文書全体でも断片でもよい）
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `(本文)` | 書き込みは project-index の `write_docs`（項目の `body` が指すファイル）が行い、ファイル名は項目の ID に揃える。サーバーは中身を解釈・実行せず、画面はスクリプトを動かさない枠に描く。同じ項目の `{ID}.mark.md` とは並んで持たない |

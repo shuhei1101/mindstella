@@ -1,0 +1,33 @@
+id: DATA-1121-38
+title: アカウントの指定
+lead: ワークスペースの MindStella のセッションを起動するアカウントの指定。`session.json` を作り直す作成でも残し、作成でアカウントを指定しなかったときと再起動の起動に使用する
+visibility: internal
+tags:
+  - name: topic:アカウント
+    main: true
+  - name: topic:セッション
+  - name: topic:データ
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/account.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: specified_account
+    title: 指定したアカウント
+    type: string
+    description: 作成の依頼の `claude_config_dir` か再起動の依頼の `account` を、`~` を展開した絶対パス
+    example: /home/user/.claude-account-b
+  - key: updated_at
+    title: 指定を変えた日時
+    type: string
+    required: true
+    description: UTC のタイムゾーン付き ISO 8601
+    example: '2026-12-01T00:30:00+00:00'
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: 『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する。クローズでは残す（D-322）
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `specified_account` | どちらも指定の無い依頼では書き換えない。利用上限・しきい値・借りられないときに指定を解除したら `null`。ファイルが無いときは `null` として扱う。`null` を許す |

@@ -3,13 +3,16 @@ title: MindStella のセッションの MCP の再接続
 entry:
   kind: endpoint
   value: POST `/workspaces/{id}/sessions/{session}/reconnect-mcp`
-lead: 指定した MindStella のセッション 1 件の tmux のペインへ `/mcp reconnect all` を入力し、Claude Code が出す再接続の結果を返却する。MindStella の MCP の `reconnect_mcp` も同じ処理を呼び、『起動のコマンド』の `session reconnect-mcp` はこのエンドポイントを呼ぶ。
+lead: 指定した MindStella のセッション 1 件の tmux のペインへ `/mcp reconnect all` を入力し、Claude Code が出す再接続の結果を返却する
 idempotent: true
 side_effects: 対象のペインへ入力する。`/mcp` の管理画面が開いていれば閉じる。状態のフォルダとワークスペースの記録は書き換えない
 callers:
 - IF-489-56#
 - SC-1065-1#
-exclusivity: 同じペインへの入力（『コメントをまとめて送信する』を含む）とは、画面の確認から Enter の送信までをペインごとの鍵の中で行い、混ざらないようにする。前の結果の通知が消えるのを待つ間と、結果を待つ間は鍵を持たず、コメントの入力を待たせない。同じ MindStella のセッションへの再接続は同時に 1 件のみで、途中に届いた依頼は待たせずに 409（`reconnecting`）を返却する
+exclusivity: |-
+  同じペインへの入力（『コメントをまとめて送信する』を含む）とは、画面の確認から Enter の送信までをペインごとの鍵の中で行い、混ざらないようにする。
+  前の結果の通知が消えるのを待つ間と、結果を待つ間は鍵を持たず、コメントの入力を待たせない。
+  同じ MindStella のセッションへの再接続は同時に 1 件のみで、途中に届いた依頼は待たせずに 409（`reconnecting`）を返却する
 request:
 - name: id
   type: str
@@ -32,7 +35,8 @@ response:
   description: MindStella のセッションの ID
 - name: result
   type: Literal['reconnected', 'not_needed', 'failed', 'unconfirmed']
-  description: 再接続の結果。`reconnected` は対象の全てに再接続できた、`not_needed` は再接続が必要なサーバーが無かった、`failed` は再接続できないサーバーがある、`unconfirmed` は入力したが上限までに結果が出なかった
+  description: 再接続の結果
+  constraints: '`reconnected` は対象の全てに再接続できた、`not_needed` は再接続が必要なサーバーが無かった、`failed` は再接続できないサーバーがある、`unconfirmed` は入力したが上限までに結果が出なかった'
 - name: reconnected
   type: int | None
   description: 再接続できたサーバーの数。結果の行に無ければ `null`
@@ -45,7 +49,9 @@ response:
 - name: hint
   type: str | None
   description: 次の対応の案内。`reconnected` では `null`
-  notes: '`not_needed`: 自動の再接続の途中のサーバーは対象に含まれないため、ツールをまだ使用できない場合は時間をおいて再実行する。`failed`: サーバーの起動を確認してから再実行する。`unconfirmed`: ツールを使用できるかを確認し、使用できなければ再実行する'
+  constraints: |-
+    `not_needed`: 自動の再接続の途中のサーバーは対象に含まれないため、ツールをまだ使用できない場合は時間をおいて再実行する。`failed`: サーバーの起動を確認してから再実行する。
+    `unconfirmed`: ツールを使用できるかを確認し、使用できなければ再実行する
 response_example: |-
   ```json
   {
@@ -59,45 +65,76 @@ response_example: |-
   ```
 status_codes:
 - code: '200'
-  condition: 入力した
-  notes: 再接続できたかは `result` で区別する
+  condition: |-
+    入力した。
+    再接続できたかは `result` で区別する
 - code: '403'
   condition: '`Host` が受ける値でない'
 - code: '404'
-  condition: '`id` のワークスペースが状態のフォルダの ID の一覧に無いか、`session` がそのワークスペースの最後の MindStella のセッションでない'
-  notes: '`stage` は `workspace`（`id` が無い）か `session`（`session` が違う）'
+  condition: |-
+    `id` のワークスペースが状態のフォルダの ID の一覧に無いか、`session` がそのワークスペースの最後の MindStella のセッションでない。
+    `stage` は `workspace`（`id` が無い）か `session`（`session` が違う）
 - code: '409'
-  condition: 入力できる状態でない
-  notes: 何も入力しない。`stage` は `not_running`（`status` が `running` でない。今の値を `session_status` に入れる。`status` は RFC 9457 の HTTP のステータスのため使用しない）・`close_pending`（クローズ待ち）・`reconnecting`（同じ MindStella のセッションへの再接続の途中）・`process_ended`（Claude Code のプロセスが無いか、別のプロセスになっている）・`screen`（入力欄の無い画面が出ている・管理画面を閉じられない・前の結果の通知が消えない）・`input_not_empty`（入力欄に書きかけの文字がある）のどれか
+  condition: |-
+    入力できる状態でない。
+    何も入力しない。
+    `stage` は次のどれか。
+    - `not_running`: `status` が `running` でない。今の値を `session_status` に入れる
+    - `close_pending`: クローズ待ち
+    - `reconnecting`: 同じ MindStella のセッションへの再接続の途中
+    - `process_ended`: Claude Code のプロセスが無いか、別のプロセスになっている
+    - `screen`: 入力欄の無い画面が出ている・管理画面を閉じられない・前の結果の通知が消えない
+    - `input_not_empty`: 入力欄に書きかけの文字がある
+
+    `status` は、RFC 9457 の HTTP のステータスのため、今の値を入れるキーに使用しない
 - code: '502'
-  condition: tmux のコマンドが失敗したか、時間内に終わらない。または、project-index の端末の設定のファイルを参照できない
-  notes: '`stage` は `paste`（tmux）か `source`（端末の設定のファイル）。文字列を貼った後に Enter を送信できなかった場合は、入力欄に文字列が残ることを `detail` に入れる'
+  condition: |-
+    tmux のコマンドが失敗したか、時間内に終わらない。または、project-index の端末の設定のファイルを参照できない。
+    `stage` は `paste`（tmux）か `source`（端末の設定のファイル）。文字列を貼った後に Enter を送信できなかった場合は、入力欄に文字列が残ることを `detail` に入れる
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。段階は拡張のメンバー `stage` に入れる
 constraints:
+- item: 操作の補足
+  constraint: MindStella の MCP の `reconnect_mcp` も同じ処理を呼び、『起動のコマンド』の `session reconnect-mcp` はこのエンドポイントを呼ぶ
 - item: 受ける Host
   constraint: 『MindStella のセッションの作成』と同じ
   decided_by: NFR-489-1#requirements[待ち受けの範囲]
 - item: 対象
-  constraint: 1 回につき、`id` と `session` で指定した 1 件のみ。全てのセッションを対象にする指定は持たない。宛先は状態のフォルダの `session.json` のペインとソケットで、`-S {ソケット}` とペインの ID（`%{番号}`）で指す。ワークスペースのフォルダは project-index の端末の設定のファイルから求め、project-index のサーバーには問い合わせない（停止中の project-index への再接続にも使用するため）
-  notes: ペインを名前で指すと、対象のセッションが終了している場合に、tmux が名前の一部が一致する別のセッションへ入力する（tmux 3.4 で確認した）
+  constraint: |-
+    1 回につき、`id` と `session` で指定した 1 件のみ。全てのセッションを対象にする指定は持たない。
+    宛先は状態のフォルダの `session.json` のペインとソケットで、`-S {ソケット}` とペインの ID（`%{番号}`）で指す。
+    ワークスペースのフォルダは project-index の端末の設定のファイルから求め、project-index のサーバーには問い合わせない（停止中の project-index への再接続にも使用するため）。
+    ペインを名前で指すと、対象のセッションが終了している場合に、tmux が名前の一部が一致する別のセッションへ入力する（tmux 3.4 で確認した）
 - item: 画面の確認
-  constraint: 入力の前に、ペインの描画（文字の装飾つき）とカーソルを参照し、次の順に判定する。(1) ペインが tmux のコピーモードなどのモードの途中なら解除し、入力欄が無く `/mcp` の管理画面（`▔` の枠線の下に `MCP servers` か `MCP server` の行がある画面）が出ていれば、Esc を 1 回送信して画面が変わるのを待つことを繰り返す。(2) 枠線に挟まれた `❯` で始まる入力欄が無いか、カーソルが入力欄に無ければ `screen`。(3) 入力欄に、薄い文字（SGR 2）でない文字があれば `input_not_empty`。(4) 前の再接続の結果の通知が出ていれば、鍵を解放して消えるまで待ち、鍵を取り直して (1) から確認し直す
-  notes: 薄い文字は Claude Code が空の入力欄に出す入力の候補と案内。利用者が入力した文字は装飾を持たない（2.1.358 の画面で確認した）。応答の途中の Esc は応答を止めるため、管理画面が出ている場合のみ送信し、画面が変わるまで次の Esc を送信しない。tmux のコピーモードの間は、貼った文字列は入力欄に入るが Enter が届かない（tmux 3.4 で確認した）
+  constraint: |-
+    入力の前に、ペインの描画（文字の装飾つき）とカーソルを参照し、次の順に判定する。
+    (1) ペインが tmux のコピーモードなどのモードの途中なら解除する。
+    入力欄が無く `/mcp` の管理画面（`▔` の枠線の下に `MCP servers` か `MCP server` の行がある画面）が出ていれば、Esc を 1 回送信して画面が変わるのを待つことを繰り返す。
+    (2) 枠線に挟まれた `❯` で始まる入力欄が無いか、カーソルが入力欄に無ければ `screen`。(3) 入力欄に、薄い文字（SGR 2）でない文字があれば `input_not_empty`。
+    (4) 前の再接続の結果の通知が出ていれば、鍵を解放して消えるまで待ち、鍵を取り直して (1) から確認し直す。
+    薄い文字は Claude Code が空の入力欄に出す入力の候補と案内。利用者が入力した文字は装飾を持たない（2.1.358 の画面で確認した）。
+    応答の途中の Esc は応答を止めるため、管理画面が出ている場合のみ送信し、画面が変わるまで次の Esc を送信しない。tmux のコピーモードの間は、貼った文字列は入力欄に入るが Enter が届かない（tmux 3.4 で確認した）
 - item: Esc の上限
-  constraint: 3 回。超えても管理画面が出ているか、Esc の後に非機能要件『MCP の管理画面が閉じるのを待つ上限』まで画面が変わらなければ `screen`
-  notes: 管理画面の階層（一覧・サーバーの詳細）の 2 回に、1 回の余裕を加えた値。AI Monitor の『MCPの再接続』と同じ
+  constraint: |-
+    3 回。超えても管理画面が出ているか、Esc の後に非機能要件『MCP の管理画面が閉じるのを待つ上限』まで画面が変わらなければ `screen`。
+    管理画面の階層（一覧・サーバーの詳細）の 2 回に、1 回の余裕を加えた値。AI Monitor の『MCPの再接続』と同じ
 - item: 応答の途中の入力
-  constraint: 応答の終わりを待たずに入力する。応答は止まらない
-  notes: 外部ライブラリ『claude-code』の `/mcp reconnect all`
+  constraint: |-
+    応答の終わりを待たずに入力する。応答は止まらない。
+    外部ライブラリ『claude-code』の `/mcp reconnect all`
 - item: 入力の仕方
   constraint: 『コメントをまとめて送信する』の制約「入力のやり方」「貼り付けの上限」「貼り付けのバッファー」と同じ貼り方で入力する（貼った後は、上限を過ぎていても Enter を送信する）。入力欄を空にするキーは送信しない
   decided_by: NFR-489-1#requirements[ClaudeCodeへの貼り付けの上限]
 - item: 結果の取得元
-  constraint: 入力した後、次の 2 つを交互に参照し、先に見つかった結果を使用する。(1) 入力欄の上の枠線の直前の行に出る通知（応答の途中）。(2) 会話の記録に、入力の後に追記された `<local-command-stdout>` の行（応答の途中でない）。ペインに残る過去の結果の行（`⎿` で始まる行）は使用しない
-  notes: 応答の途中の結果は会話の記録に残らず、通知も約 8 秒で消える。過去の結果の行は、同じ文言が並ぶと今回の結果と区別できない（2.1.358 で確認した）。通知は右寄せの 1 行で、ペインの幅に収まらない場合は行末が `…` に省略される。45 桁でも、行頭の `Reconnected {n} of {m}` は残る
+  constraint: |-
+    入力した後、次の 2 つを交互に参照し、先に見つかった結果を使用する。(1) 入力欄の上の枠線の直前の行に出る通知（応答の途中）。
+    (2) 会話の記録に、入力の後に追記された `<local-command-stdout>` の行（応答の途中でない）。ペインに残る過去の結果の行（`⎿` で始まる行）は使用しない。
+    応答の途中の結果は会話の記録に残らず、通知も約 8 秒で消える。過去の結果の行は、同じ文言が並ぶと今回の結果と区別できない（2.1.358 で確認した）。通知は右寄せの 1 行で、ペインの幅に収まらない場合は行末が `…` に省略される。
+    45 桁でも、行頭の `Reconnected {n} of {m}` は残る
 - item: 結果の判定
-  constraint: 行頭の空白を除いて照合し、行末の省略は無視する。`Reconnected {n} of {m}` は `n` と `m` が同じ場合のみ `reconnected`、違えば `failed`。`No MCP servers need reconnecting` は `not_needed`。`Failed to reconnect` を含む行と、`MCP server` と `not found` を含む行は `failed`
-  notes: 1 件も再接続できない場合も `Reconnected 0 of 1 MCP server` と出るため、`Reconnected` で始まることを成功の条件にしない
+  constraint: |-
+    行頭の空白を除いて照合し、行末の省略は無視する。`Reconnected {n} of {m}` は `n` と `m` が同じ場合のみ `reconnected`、違えば `failed`。
+    `No MCP servers need reconnecting` は `not_needed`。`Failed to reconnect` を含む行と、`MCP server` と `not found` を含む行は `failed`。
+    1 件も再接続できない場合も `Reconnected 0 of 1 MCP server` と出るため、`Reconnected` で始まることを成功の条件にしない
 - item: 結果を待つ上限
   constraint: 非機能要件『MCP の再接続の結果を待つ上限』まで待ち、出なければ `unconfirmed`。`MINDSTELLA_MCP_RECONNECT_TIMEOUT` で変更できる（テスト用）
   decided_by: NFR-489-1#requirements[MCP の再接続の結果を待つ上限]
@@ -105,17 +142,28 @@ constraints:
   constraint: 非機能要件『MCP の再接続の通知が消えるのを待つ上限』まで待ち、消えなければ `screen`
   decided_by: NFR-489-1#requirements[MCP の再接続の通知が消えるのを待つ上限]
 - item: MCP のツール
-  constraint: '`reconnect_mcp` は `workspace_id`・`session_id` を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返却する。`failed`・`unconfirmed` もツールのエラーにしない。404・409・502 はツールのエラー（`エラー: {detail}`）にする。ワークスペースを書き換えるツールの鍵は取らない'
-  notes: '`/mcp reconnect all` は接続が切れたサーバーのみを対象にするため、ツールを呼んでいる MindStella の接続は切れない'
+  constraint: |-
+    `reconnect_mcp` は `workspace_id`・`session_id` を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返却する。`failed`・`unconfirmed` もツールのエラーにしない。
+    404・409・502 はツールのエラー（`エラー: {detail}`）にする。ワークスペースを書き換えるツールの鍵は取らない。
+    `/mcp reconnect all` は接続が切れたサーバーのみを対象にするため、ツールを呼んでいる MindStella の接続は切れない
+- item: 再接続できない場合も 200 にする理由
+  constraint: 入力は済んでおり、再接続できないのは MCP サーバー側の状態のため。MindStella が入力しなかった場合（409・502）と区別する
+- item: AI Monitor の『MCPの再接続』と違う点
+  constraint: 入力欄を空にせずに断る（利用者が直接入力する端末のため）。応答の途中の通知と会話の記録から結果を取得する。`Reconnected 0 of 1` を失敗にする
 flows:
 - name: 正常系
   summary: 応答の途中の MindStella のセッションへ入力し、入力欄の上の通知から結果を返却する
   setup:
   - name: Mock
-    description: Claude Code（`PATH` の先頭に置く。入力欄を枠線で挟んだ画面を描き、受けた文字列を記録する。`/mcp reconnect all` が確定したら、応答の途中では入力欄の枠線の直前の行に、応答の途中でなければ会話の記録に、指定された結果を出す）
+    description: Claude Code。`PATH` の先頭に置く。入力欄を枠線で挟んだ画面を描き、受けた文字列を記録する
+  - name: Mockの補足
+    description: Claude Code は、`/mcp reconnect all` が確定したら、指定された結果を出す
+  - name: Mockの補足 2
+    description: 結果を出す場所は、応答の途中では入力欄の枠線の直前の行、応答の途中でなければ会話の記録
     notes: 応答の途中で、結果は `Reconnected 1 of 1 MCP server`
   - name: 常駐サーバー
-    description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+    description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
+    notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
   - name: tmux
     description: テストごとに専用のソケットで起動した tmux のサーバー（`TMUX_TMPDIR`）
   - name: ワークスペース
@@ -213,7 +261,8 @@ flows:
   summary: 一部か全てのサーバーに再接続できない場合は、failed で返却する
   setup:
   - name: Mock
-    description: 正常系と同じ。結果は `Reconnected 1 of 2 MCP servers (1 still not connected · run /mcp to check)`
+    description: 正常系と同じ
+    notes: 結果は `Reconnected 1 of 2 MCP servers (1 still not connected · run /mcp to check)`
   - *id001
   - *id002
   - *id003
@@ -332,7 +381,15 @@ flows:
   summary: 前の通知が消えてから入力し、今回の結果のみを返却する
   setup:
   - name: Mock
-    description: 正常系と同じ。呼ぶ前から通知 `Reconnected 1 of 1 MCP server` を出していて、テストが、待つ間に送信したコメントが届いたことを確認した後に消す。入力を受けると、結果 `Reconnected 0 of 1 MCP server (1 still not connected · run /mcp to check)` を出す
+    description: 正常系と同じ
+  - name: Mockの補足
+    description: 呼ぶ前から通知 `Reconnected 1 of 1 MCP server` を出していて、テストが、待つ間に送信したコメントが届いたことを確認した後に消す
+  - name: Mockの補足 2
+    description: Claude Code は、入力を受けると、再接続できない結果を出す
+  - name: Mockの補足 3
+    description: 結果の先頭は `Reconnected 0 of 1 MCP server`
+  - name: Mockの補足 4
+    description: 結果の続きは `(1 still not connected · run /mcp to check)`
   - &id004
     name: 常駐サーバー
     description: 正常系と同じ
@@ -628,13 +685,20 @@ flows:
   - 応答が 502 で、`stage` が `paste`、`detail` に失敗した tmux のコマンドがあり、tmux の `list-buffers` に、名前が `mindstella-` で始まるバッファーが無い
   test: test_error_when_paste_fails
 refs:
-- IF-489-1#
-- IF-489-6#
-- IF-582-1#
-- LIB-489-4#
-- LIB-489-26#
-notes:
-  再接続できない場合も 200 にする理由: 入力は済んでおり、再接続できないのは MCP サーバー側の状態のため。MindStella が入力しなかった場合（409・502）と区別する
-  AI Monitor の『MCPの再接続』と違う点: 入力欄を空にせずに断る（利用者が直接入力する端末のため）。応答の途中の通知と会話の記録から結果を取得する。`Reconnected 0 of 1` を失敗にする
+- to: IF-489-1
+  type: references
+  when: 『MCP サーバーの起動』の入出力とフローを確認する場合
+- to: IF-489-6
+  type: references
+  when: 『コメントをまとめて送信する』の入出力とフローを確認する場合
+- to: IF-582-1
+  type: references
+  when: 『MindStella のセッションの再起動』の入出力とフローを確認する場合
+- to: LIB-489-4
+  type: references
+  when: claude-code の使用方法と制約を確認する場合
+- to: LIB-489-26
+  type: references
+  when: tmux の使用方法と制約を確認する場合
 test_file: tests/integration/server/test_reconnect_mcp.py
 visibility: internal

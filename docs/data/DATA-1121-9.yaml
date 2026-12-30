@@ -1,0 +1,44 @@
+id: DATA-1121-9
+title: 会話ログ
+lead: 会話の要約と残しておきたい言葉。後から書き換えない
+visibility: internal
+tags:
+  - name: topic:会話ログ
+    main: true
+  - name: topic:記録
+  - name: topic:データ
+datastore: 'YAML。ワークスペースの `.mindstella/logs.yaml`。読み込み方: 全件'
+fields:
+  - key: date
+    title: 日付
+    type: string
+    required: true
+    description: 会話の日（`YYYY-MM-DD`）
+  - key: body
+    title: 本文
+    type: string
+    description: '`.mindstella/` からの本文の Markdown のパス（`../docs/{ID}.mark.md`）'
+  - key: withdrawn
+    title: 取り下げ
+    type: bool
+    description: やめた項目を記録に残したまま取り下げたマーカー。取り下げていなければキーを持たない
+  - key: reason
+    title: 理由
+    type: string
+    description: 取り下げた理由
+lifecycle:
+  - key: （全体）
+    growth: ~1000。会話ごとに追加する
+    deletion: 削除しない
+refs:
+  - to: DATA-1121-3
+    type: references
+    when: '`id` と『検討事項』の `sources` の対応（sources）を確認する場合'
+  - to: DATA-1121-10
+    type: references
+    when: '`body` と『本文』の `ファイル名` の対応（body）を確認する場合'
+notes:
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `body` | `related` はこの会話で更新した項目 |

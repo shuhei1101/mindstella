@@ -1696,11 +1696,11 @@ def test_run_check_with_external(
         "key": "items[0].external",
         "detail": "BranchNotAllowedError: 直コミットを許可していないブランチです",
     }
-    called: list[list[str]] = []
+    called: list[tuple[list[str], int]] = []
 
     def _check_external(items: list[dict[str, object]], *, port: int, cwd: Path) -> tuple[list[store.Problem], list[dict[str, str]]]:
-        """点検した資料の ID を記録して、問題 1 件と警告 1 件を返却する。"""
-        called.append([str(item["id"]) for item in items])
+        """点検した資料の ID とポートを記録して、問題 1 件と警告 1 件を返却する。"""
+        called.append(([str(item["id"]) for item in items], port))
         return [problem], [warning]
 
     monkeypatch.setattr(commands, "check_external", _check_external)
@@ -1711,7 +1711,7 @@ def test_run_check_with_external(
     problems = payload_helpers.rows(payload["problems"])
     assert {"kind": "missing_external", "key": "items[0].external"}.items() <= problems[0].items()
     assert warning in payload_helpers.entries(payload["warnings"])
-    assert called == [["A-1"]]
+    assert called == [(["A-1"], 50002)]
 
 
 @pytest.mark.parametrize(
