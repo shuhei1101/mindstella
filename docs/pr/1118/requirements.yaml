@@ -47,7 +47,9 @@ docs:
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: 確認画面の表示・選択のキー・バックグラウンドのサブエージェントの確認画面の動作確認の結果を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:50:49.762612+00:00'
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: Claude Code と claude-balancer の用途に、確認画面の判断のための起動を追加
@@ -55,7 +57,9 @@ docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 確認画面と救助エージェントの用語を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:50:30.161022+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 確認画面の操作を自動で許可した場合と、利用者の確認が必要な場合の通知の説明を追加し、『入力できない画面が開いている』の説明を修正
