@@ -81,8 +81,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T19:22:44.764378+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: テスト実行方法の TL-3・TL-4（並列にできるかの確認とメモリの実測を含む）と、更新ドキュメントの残り
+    updated_by: planner
+    updated_at: '2026-12-30T19:44:38.290794+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
