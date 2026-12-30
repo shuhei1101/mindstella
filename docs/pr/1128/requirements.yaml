@@ -6,14 +6,16 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
-    impact: run_only
-    detail: 起動の手順と結果は変わらない
-    depends_on: []
+    impact: following
+    detail: 起動の後の入力の呼び名を「起動メッセージ」に統一。手順と結果は変わらない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
   - kind: single
     scenario: docs/scenario/SC-582-1.yaml
-    impact: run_only
-    detail: 再起動の手順と結果は変わらない
-    depends_on: []
+    impact: following
+    detail: 再起動の後の入力の呼び名を「起動メッセージ」に統一。手順と結果は変わらない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
   - kind: single
     scenario: docs/scenario/SC-489-3.yaml
     impact: run_only
@@ -34,6 +36,12 @@ use_cases:
     impact: none
     detail: 話し合いの流れの連鎖は変わらない
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: following
+    detail: 起動の後の入力の呼び名を「起動メッセージ」に統一。手順と結果は変わらない
+    depends_on:
+      - docs/scenario/SC-1086-1.yaml
 docs:
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
@@ -41,12 +49,14 @@ docs:
     status: todo
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
-    change: 見回る間隔と、動いていないと判定するまでの時間の説明に、起動メッセージの確定を追加
+    change: 見回る間隔と、動いていないと判定するまでの時間の説明に、起動メッセージの確定の遅れ（最大約 150 秒）と内訳を追加
     status: todo
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: 割り込みで入力欄に戻った 1 行の起動メッセージの表示の動作確認の結果を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:51:03.276465+00:00'
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 起動メッセージの用語を追加
