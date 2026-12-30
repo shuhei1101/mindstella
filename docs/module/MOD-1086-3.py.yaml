@@ -21,6 +21,8 @@ diagrams:
         watch -.-> rec
         watch -.-> ends
         watch -.-> input
+        dialogs["確認画面の対応の契約<br>DialogHandler"]
+        watch -.-> dialogs
         watch -.-> note
         input -.-> rec
       ```
@@ -40,6 +42,58 @@ constants:
     summary: 非機能要件『動いていないセッションを見回る間隔』。環境変数 `MINDSTELLA_INPUT_WATCH_INTERVAL` で上書きする
     value: '30.0'
 classes:
+  - name: DialogHandler
+    title: 確認画面の対応の契約
+    container: plugins/mindstella/skills/mindmap/scripts/input_watch.py
+    usecase: 確認画面で止まったセッションを進める
+    role: インタフェース
+    summary: 見回りが、許可の確認画面への対応に求める契約（`Protocol`）
+    kind: インタフェース
+    methods:
+      - name: handle
+        title: 画面に対応する
+        kind: メソッド
+        summary: 画面と残っている記録から対応を始め、待たずに戻る
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+          - name: current
+            type: SessionState
+            required: true
+            passing: positional
+            description: 今の `session.json` の値
+          - name: screen
+            type: PaneScreen | None
+            required: true
+            passing: positional
+            description: ペインの画面。参照できなければ `None`
+        returns:
+          type: bool
+          description: 許可の確認画面が開いているか
+      - name: close
+        title: 対象でないワークスペースの記録を処理する
+        kind: メソッド
+        summary: 画面を参照せずに、残っている記録を処理する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: None
+          description: なし
+    implementations:
+      - target: DialogRescuer
+        notes: 『[dialog_rescue.py](id:MOD-1118-8)』
   - name: InputWatcher
     title: 動いていないセッションの見回り
     container: plugins/mindstella/skills/mindmap/scripts/input_watch.py
@@ -67,6 +121,11 @@ classes:
             required: true
             passing: positional
             description: 常駐サーバーの文脈
+          - name: dialogs
+            type: DialogHandler
+            required: true
+            passing: keyword
+            description: 許可の確認画面への対応
           - name: clock
             type: Callable[[], float]
             required: false
@@ -115,9 +174,11 @@ classes:
           type: None
           description: なし
         process: |-
-          1. 対象でなければ、時刻の記録を削除して終える（`session.json` の `status` が `running` でない・`close_pending`・記録の移し替えを終えていない（『migration_gate.py』の `is_ready` が偽）・フォルダが無い）
-          2. `pending_sends` が空なら、`input-watch.json` と時刻の記録を削除して終える
-          3. 『sessions.py』の `check_response` で、応答の段階と画面を求める。`alive` が偽なら終える
+          1. 対象でなければ、時刻の記録を削除して終える（`session.json` の `status` が `running` でない・`close_pending`・記録の移し替えを終えていない（『migration_gate.py』の `is_ready` が偽）・フォルダが無い）。移し替えを終えていない場合を除き、`DialogHandler.close` も呼ぶ。`session.json` が無い場合も同じ
+          2. 『sessions.py』の `check_response` で、応答の段階と画面を求める
+             - `alive` が偽の場合、`DialogHandler.close` を呼ぶ
+             - `alive` が真で、`DialogHandler.handle` が真を返却した場合、`dialog`・`draft` の状態を解消し、`_stalled_since` を削除して終える
+          3. `pending_sends` が空なら、`input-watch.json` と時刻の記録を削除して終える。`alive` が偽なら終える
           4. 通知の応答の ID を求める（『claude_input.py』の `resolve_prompt_id`）
              - `input-watch.json` の `last_input.delivered` が真で、画面を参照できる場合、応答の段階と終わり方によらず `input_failed` の状態を解消する（`_clear`）
           5. 応答の途中なら、`_stalled_since` を削除し、画面に応じて次を行って終える
@@ -146,6 +207,18 @@ classes:
             condition: '`parametrize`: `restarting` / クローズ待ち / 送信が無い'
             mock: '`check_response`・`retry`・`clock`'
             expected: '`retry` が呼ばれない。送信が無い場合は `input-watch.json` が無くなる'
+          - name: test_watch_when_permission_dialog
+            case: 正常
+            summary: 許可の確認画面を、ほかの判定より先に扱う
+            condition: '`handle` が真を返却する。`parametrize`: 送信が無い / 送信があり `stall_timeout` が過ぎている / 応答の途中 / 割り込みで止めた / `stop_failure`'
+            mock: '`check_response`・`retry`・`notify.notify_blocked`・`DialogHandler`・`clock`'
+            expected: '`handle` が 1 回呼ばれ、`retry` と通知が 0 回。画面が閉じた後は、時間を測定し直す'
+          - name: test_watch_when_dialog_record_remains
+            case: 正常
+            summary: 対象でないワークスペースの記録を処理する
+            condition: '`parametrize`: `restarting` / クローズ待ち / `session.json` が無い / `alive` が偽 / 記録の移し替えを終えていない'
+            mock: '`check_response`・`DialogHandler`'
+            expected: '`close` が 1 回 / 1 回 / 1 回 / 1 回 / 0 回。`handle` は 0 回'
           - name: test_watch_when_stalled
             case: 正常
             summary: 判定するまでの時間が過ぎたら入力する
@@ -334,6 +407,11 @@ functions:
         required: true
         passing: positional
         description: 常駐サーバーの停止で立つマーカー
+      - name: dialogs
+        type: DialogHandler
+        required: true
+        passing: keyword
+        description: 許可の確認画面への対応
     returns:
       type: threading.Thread
       description: 始めたスレッド
@@ -348,6 +426,7 @@ refs:
   - IF-1086-1#
   - ER-531-1#
   - MOD-1114-1#
+  - IF-1118-1#
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -358,5 +437,6 @@ notes:
     | `InputWatcher` | watch・stalled・見回り | 『sessions.py』の `watch_crashes_once` | 別に新規作成する。入力の待ちが最大 15 秒あり、同じスレッドにすると、落ちたことの検知が遅れる |
     | `INPUT_WATCH_INTERVAL_SEC` | INTERVAL・見回る間隔 | `CRASH_WATCH_INTERVAL_SEC`・`USAGE_WATCH_INTERVAL_SEC` | 別に新規作成する。値も決め方も違う |
     | `_is_stalled`・`_report_ended`・`_clear_screens` | stalled・report・clear・blocked | 変更前の `_is_blocked`（画面の状態の解消と通知をまとめて行う）、`_report`・`_clear`（理由 1 つを扱う） | 別に新規作成する。`_watch_idle` の処理を、時間の判定・理由の特定・画面の状態の解消に分けたもの。届いた通知では `draft` を通知しないため、`_is_blocked` は解消のみを行う `_clear_screens` に置き換える |
+    | `DialogHandler` | Protocol・handler・確認画面 | 『server_context.py』の契約 | 別に新規作成する。見回りのみが使用する契約のため、共通の文脈に加えず、利用する側の『input_watch.py』に配置する |
 
     <!-- /table -->

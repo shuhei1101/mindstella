@@ -10,7 +10,7 @@ import os
 import threading
 import time
 from dataclasses import replace
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING, Protocol, assert_never
 
 import claude_input
 import claude_screen
@@ -45,12 +45,33 @@ _INPUT_WATCH_INTERVAL_ENV = "MINDSTELLA_INPUT_WATCH_INTERVAL"
 _SCREEN_REASONS: tuple[BlockedReason, ...] = ("dialog", "draft")
 
 
+class DialogHandler(Protocol):
+    """見回りが、許可の確認画面への対応に求める契約（dialog_rescue の DialogRescuer が満たす）。"""
+
+    def handle(
+        self, workspace_id: str, folder: Path, current: SessionState, screen: PaneScreen | None
+    ) -> bool:
+        """画面と残っている記録から対応を始め、許可の確認画面が開いているかを返却する。待たずに戻る。"""
+        ...
+
+    def close(self, workspace_id: str) -> None:
+        """画面を参照せずに、対象でないワークスペースに残っている記録を処理する。"""
+        ...
+
+
 class InputWatcher:
     """見回りの間で引き継ぐ時刻を持ち、1 回分の見回りをする。見回りのスレッドだけが使用する。"""
 
-    def __init__(self, ctx: ResidentContext, *, clock: Callable[[], float] = time.monotonic) -> None:
-        """常駐サーバーの文脈と時計を受ける。"""
+    def __init__(
+        self,
+        ctx: ResidentContext,
+        *,
+        dialogs: DialogHandler,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """常駐サーバーの文脈・確認画面への対応・時計を受ける。"""
         self._ctx = ctx
+        self._dialogs = dialogs
         self._clock = clock
         # MindStella のセッションの ID → 動いていない時間の測定を始めた時刻
         self._stalled_since: dict[str, float] = {}
@@ -83,10 +104,20 @@ class InputWatcher:
         """1 つのワークスペースの MindStella のセッションを判定し、動いていなければ入力か通知をする。"""
         ctx = self._ctx
         current = state.read_session(ctx.state_root, workspace_id)
-        if current is None:
+        if current is None or not self._is_target(workspace_id, folder, current):
+            if current is not None:
+                self._forget(current.session)
+            # 移し替えの途中の画面は、開いている場合がある: 移し替えの後の見回りで扱う
+            if ctx.migration_gate.is_ready(workspace_id):
+                self._dialogs.close(workspace_id)
             return
-        if not self._is_target(workspace_id, folder, current):
-            self._forget(current.session)
+        check = sessions.check_response(ctx, workspace_id, current)
+        if not check.alive:
+            self._dialogs.close(workspace_id)
+        # 許可の確認画面が開いている: 回答されるまで、入力もほかの通知もしない
+        elif self._dialogs.handle(workspace_id, folder, current, check.screen):
+            self._clear_screens(workspace_id, current, "empty")
+            self._stalled_since.pop(current.session, None)
             return
         sends = input_records.pending_sends(folder)
         # 全て取り込まれた: 入力の状況を持たない
@@ -94,7 +125,6 @@ class InputWatcher:
             input_records.update_input_record(ctx.state_root, workspace_id, current, lambda _record: None)
             self._forget(current.session)
             return
-        check = sessions.check_response(ctx, workspace_id, current)
         # 終わっている: 落ちたことの見回りに任せる
         if not check.alive:
             return
@@ -310,10 +340,12 @@ class InputWatcher:
             del self._blocked_since[key]
 
 
-def start_input_watch(ctx: ResidentContext, stop: threading.Event) -> threading.Thread:
+def start_input_watch(
+    ctx: ResidentContext, stop: threading.Event, *, dialogs: DialogHandler
+) -> threading.Thread:
     """間隔ごとに見回る daemon のスレッドを始める。`stop` が立つまで繰り返す。"""
     interval = float(os.environ.get(_INPUT_WATCH_INTERVAL_ENV) or INPUT_WATCH_INTERVAL_SEC)
-    watcher = InputWatcher(ctx)
+    watcher = InputWatcher(ctx, dialogs=dialogs)
 
     def loop() -> None:
         """stop が立つまで見回る。"""

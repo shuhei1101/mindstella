@@ -4,19 +4,21 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import urllib.error
 import urllib.request
 from email.message import Message
-from typing import TYPE_CHECKING
+from functools import partial
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 import notify
 import wait_limits
-from notify import HookFailure, HookKind
+from notify import DialogNoticeKind, HookFailure, HookKind
+from store import as_dict, as_str
 
 if TYPE_CHECKING:
-    import threading
     from collections.abc import Callable
     from pathlib import Path
 
@@ -625,6 +627,139 @@ def test_notify_blocked(
     assert (thread is not None) is configured
     assert sent == expected
     assert len([record for record in caplog.records if "input_failed" in record.getMessage()]) == logs
+
+
+@pytest.mark.parametrize(
+    ("is_disabled", "expected"),
+    [
+        pytest.param({"disable_mentions": True}, {"content": "本文", "allowed_mentions": {"parse": []}}, id="disabled"),
+        pytest.param({}, {"content": "本文"}, id="default"),
+    ],
+)
+def test_send_webhook_when_mentions_disabled(
+    is_disabled: dict[str, bool], expected: dict[str, object]
+) -> None:
+    """メンションを無効にする（正常系）。"""
+    # 準備
+    calls: list[tuple[urllib.request.Request, float]] = []
+    # 実行
+    notify.send_webhook(WEBHOOK_URL, "本文", opener=_opener_returning(200, calls), **is_disabled)
+    # 検証
+    data = calls[0][0].data
+    assert isinstance(data, bytes)
+    assert json.loads(data) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("a\r\nb\x1b[0m\u2028c", "a b [0m c", id="control"),
+        pytest.param("あ" * 400, "あ" * 400, id="limit"),
+        pytest.param("あ" * 401, "あ" * 399 + "…", id="over"),
+    ],
+)
+def test_fit_dialog_text(text: str, expected: str) -> None:
+    """1 行にして上限に収める（正常系）。"""
+    # 実行・検証
+    assert notify.fit_dialog_text(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("kind", "url", "expected"),
+    [
+        pytest.param("allowed", PAGE_URL, f"家計簿: 確認画面の操作を自動で許可しました\n操作: a b\n理由: r\n{PAGE_URL}", id="allowed"),
+        pytest.param("confirmation", PAGE_URL, f"家計簿: 確認画面で止まっています。端末で確認してください\n操作: a b\n理由: r\n{PAGE_URL}", id="confirmation"),
+        pytest.param("confirmation_countdown", None, "家計簿: 確認画面が表示されています。回答が無ければ自動で拒否されます\n操作: a b\n理由: r", id="no-url"),
+    ],
+)
+def test_build_dialog_content(kind: DialogNoticeKind, url: str | None, expected: str) -> None:
+    """種類ごとの文言を使用する（正常系）。"""
+    # 実行・検証
+    assert notify.build_dialog_content("家計簿", kind, "a\nb", "r", url) == expected
+
+
+def test_build_dialog_content_when_too_long() -> None:
+    """名前を切り詰め、操作と理由を残す（正常系）。"""
+    # 実行
+    content = notify.build_dialog_content("あ" * 2000, "allowed", "z" * 500, "y" * 500, PAGE_URL)
+    # 検証
+    assert len(content) <= 2000
+    assert content.count("z") == 399
+    assert content.count("y") == 399
+
+
+@pytest.mark.parametrize(
+    ("is_configured", "described", "sent", "expected", "count", "logs"),
+    [
+        pytest.param(True, ("家計簿", PAGE_URL), True, True, 1, 0, id="sent"),
+        pytest.param(True, ("家計簿", PAGE_URL), False, False, 1, 0, id="failed"),
+        pytest.param(False, ("家計簿", PAGE_URL), True, False, 0, 1, id="not-configured"),
+        pytest.param(True, None, True, False, 0, 0, id="no-workspace"),
+        pytest.param(True, OSError("x"), True, False, 0, 0, id="describe-error"),
+    ],
+)
+def test_notify_dialog(
+    webhook_file: Path,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    is_configured: bool,
+    described: tuple[str, str] | OSError | None,
+    sent: bool,
+    expected: bool,
+    count: int,
+    logs: int,
+) -> None:
+    """設定の有無と結果を分ける（正常系）。"""
+    # 準備
+    threads: list[threading.Thread] = []
+    environ = {True: {"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)}, False: {}}[is_configured]
+
+    def describe() -> tuple[str, str] | None:
+        """決めた名前を返却するか、例外を送出する。"""
+        if isinstance(described, OSError):
+            raise described
+        return described
+
+    def send(_url: str, _content: str, *, disable_mentions: bool) -> bool:
+        """呼び出したスレッドを記録する。"""
+        assert disable_mentions is True
+        threads.append(threading.current_thread())
+        return sent
+
+    caplog.set_level(logging.WARNING, logger="mindstella.notify")
+    # 実行
+    result = notify.notify_dialog(
+        WORKSPACE_ID, "confirmation", "操作", "断る理由", describe, environ=environ, send=send
+    )
+    # 検証
+    assert result is expected
+    assert threads == [threading.current_thread()] * count
+    messages = [record.getMessage() for record in caplog.records]
+    assert len([text for text in messages if "confirmation" in text and "断る理由" in text]) == logs
+
+
+def test_notify_dialog_when_sent_by_webhook(webhook_file: Path) -> None:
+    """送信の層のみを差し替えて、要求の中身を確認する（正常系）。"""
+    # 準備
+    calls: list[tuple[urllib.request.Request, float]] = []
+    # 実行
+    result = notify.notify_dialog(
+        WORKSPACE_ID,
+        "allowed",
+        "コマンドの実行",
+        "@everyone",
+        lambda: ("家計簿", PAGE_URL),
+        environ={"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)},
+        send=partial(notify.send_webhook, opener=_opener_returning(200, calls)),
+    )
+    # 検証
+    data = calls[0][0].data
+    assert isinstance(data, bytes)
+    body = as_dict(cast("object", json.loads(data)))
+    assert result is True
+    assert len(calls) == 1
+    assert len(as_str(body["content"]).split("\n")) == 4
+    assert body["allowed_mentions"] == {"parse": []}
 
 
 def _join(thread: threading.Thread | None) -> None:

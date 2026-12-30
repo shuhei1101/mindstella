@@ -511,7 +511,7 @@ settings:
     type: str
     required: false
     default: 非機能要件『動いていないセッションを見回る間隔』の値
-    description: 取り込んでいない送信があるのに動いていない MindStella のセッションを見回る間隔の秒数を上書きする
+    description: 取り込んでいない送信があるのに動いていない MindStella のセッションと、許可の確認画面で止まった MindStella のセッションを見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_INPUT_WATCH_INTERVAL
     refs:
       - IF-1086-1#
@@ -527,11 +527,12 @@ settings:
     type: str
     required: false
     default: 非機能要件『動いていないと判定するまでの時間』の値
-    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする
+    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数を上書きする。許可の確認画面が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     refs:
       - IF-1086-1#
       - IF-531-4#
+      - IF-1118-1#
     reload: restart
     visibility: developer
     introduced:
@@ -1161,7 +1162,7 @@ settings:
     type: float
     required: false
     default: 補足「入れ子の待ち」の計算
-    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数
+    description: 取り込んでいない送信がある MindStella のセッションで、応答が止まってから、入力のやり直しと止まった理由の特定を始めるまでの秒数。許可の確認画面（自動の拒否の秒読みがあるものを除く）が開いてから、判断を始めるまでの秒数にも使用する
     env_var: MINDSTELLA_INPUT_STALL_TIMEOUT
     reload: restart
     allowed: 補足「待ちの上限の範囲」と「入れ子の待ち」
@@ -1169,6 +1170,7 @@ settings:
     refs:
       - IF-1086-1#
       - IF-531-4#
+      - IF-1118-1#
     introduced:
       pr: 1108
   - key: hook.post.timeout_sec
@@ -1252,6 +1254,68 @@ settings:
       - IF-489-51#
     introduced:
       pr: 1108
+  - key: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
+    title: 確認画面の判断を待つ上限の秒数（テスト用）
+    file: 環境変数
+    type: str
+    required: false
+    default: 非機能要件『確認画面の判断を待つ上限』の値
+    description: 救助エージェントを起動してから、判断の結果を受け取るまで待つ秒数を上書きする
+    env_var: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
+    reload: restart
+    visibility: developer
+    introduced:
+      pr: 1118
+    notes:
+      補足: 結合テストが短くするために使用する。利用者は `permission_dialog.judge.timeout_sec` で指定する
+    refs:
+      - IF-1118-1#
+  - key: permission_dialog.judge.timeout_sec
+    title: 確認画面の判断を待つ上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: 非機能要件『確認画面の判断を待つ上限』の値
+    description: 許可の確認画面で止まった場合に、救助エージェントを起動してから、判断の結果を受け取るまで待つ上限の秒数。過ぎた場合は、救助エージェントを終了し、利用者に確認を求める
+    env_var: MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する。自動の拒否の秒読みがある画面での上限は、補足「入れ子の待ち」に従う
+    visibility: user
+    introduced:
+      pr: 1118
+    refs:
+      - IF-1118-1#
+  - key: permission_dialog.close.timeout_sec
+    title: 確認画面が閉じるまで待つ上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『wait_limits.py』の既定値
+    description: 許可の確認画面で「Yes」のキーを送信してから、画面が閉じるまで待つ上限の秒数。過ぎた場合は、キーを再送信せずに、利用者に確認を求める
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
+    visibility: user
+    introduced:
+      pr: 1118
+    refs:
+      - IF-1118-1#
+  - key: permission_dialog.terminate.timeout_sec
+    title: 救助エージェントの終了を待つ上限の秒数
+    file: ~/.config/mindstella/settings.yaml
+    type: float
+    required: false
+    default: モジュール構成『wait_limits.py』の既定値
+    description: 救助エージェントに SIGTERM を送信してから、終了するまで待つ上限の秒数。過ぎた場合は SIGKILL を送信する
+    reload: restart
+    allowed: 補足「待ちの上限の範囲」
+    reason: 端末の性能と負荷で適した値が変わるため、ホームの設定に配置する
+    visibility: user
+    introduced:
+      pr: 1118
+    refs:
+      - IF-1118-1#
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除、画面の公開 URL の基底、mindstella のリポジトリの作業ツリーのパス、待ちの上限（名前が `timeout_sec` で終わるキー）
@@ -1276,7 +1340,7 @@ notes:
     | 常駐サーバー（ホームの設定） | 起動時に InvalidSettingsError で終わる |
     | フックと起動スクリプト（環境変数・`unread.lock.timeout_sec`） | 標準エラーにキーと範囲を記録し、終了コード 1 で終わる。既定値へは切り替えない。フックの終了コード 1 では会話は止まらない |
 
-    結合テスト用の 5 件の環境変数（`MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`）は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。`MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
+    結合テスト用の 6 件の環境変数（`MINDSTELLA_SESSION_READY_TIMEOUT`・`MINDSTELLA_STOP_WAIT_TIMEOUT`・`MINDSTELLA_MCP_RECONNECT_TIMEOUT`・`MINDSTELLA_RESPONSE_START_TIMEOUT`・`MINDSTELLA_INPUT_STALL_TIMEOUT`・`MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT`）は、ホームの設定より優先し、範囲と「入れ子の待ち」を検証しない。`MINDSTELLA_HOOK_POST_TIMEOUT` などのフックの 3 件は、常駐サーバーがホームの設定の値を引き渡し、フックが範囲を検証する。
   待ちの上限の配置先: |-
     利用者が変更する値は、ホームの設定に配置する。YAML を読み込めないスクリプトのうち、常駐サーバーから値を受け取れないものの値のみ、環境変数に配置する。
 
@@ -1308,5 +1372,6 @@ notes:
     | ユニットの停止の上限（`MINDSTELLA_SERVER_STOP_TIMEOUT`） | `preview.hook`・`discord.send` | 停止の上限の 3 分の 2 を過ぎたら打ち切る |
     | Claude Code のフックの上限（600 秒） | `hook.post` の 2 回分・`hook.resume`・`hook.prompt` | 合計が 400 秒を超える設定は、InvalidSettingsError にする |
     | 同上 | `unread.lock`（ワークスペースごと） | 『未読へ戻す』の全体を 400 秒で打ち切り、各待ちは残り時間を超えない |
+    | Claude Code の自動の拒否の秒読み（120 秒） | `permission_dialog.judge` | 秒読みがある確認画面では、設定値が 80 秒を超えていても、80 秒で打ち切る（非機能要件『確認画面の判断を待つ上限』） |
     | `session.exit` | SessionEnd のフック | 『MindStella のセッションのフック』の制約「出来事ごとの上限」 |
   フックが参照するホームの設定: '`reset_unread.py` は、`unread.lock.timeout_sec` のみを参照して検証する。ほかのキーの値の誤りと知らないキーは無視し、常駐サーバーの起動時の検証に任せる。ファイルが無い場合は既定値を使用する。YAML として読み込めない場合と `unread.lock.timeout_sec` が範囲の外の場合は、標準エラーに理由を記録し、未読へ戻さずに終了コード 1 で終わる。'

@@ -11,12 +11,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 from .http_helpers import EventStream
+from .permission_dialog_helpers import JudgeMock
 from .register_helpers import BASHRC_USER_LINE, RegisterSandbox
 from .transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port, override_sitecustomize
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
+
+    from session_fixtures import SessionWorld
 
     from .fixture_types import (
         CallTool,
@@ -54,6 +57,14 @@ def lock_dirs() -> Iterator[LockDirs]:
     # 一時フォルダを片付けられるよう、権限を戻す
     for path in locked:
         path.chmod(stat.S_IRWXU)
+
+
+@pytest.fixture
+def judge(session_world: SessionWorld) -> Iterator[JudgeMock]:
+    """救助エージェントとして起動された偽の Claude Code の結果を決める Mock を返却し、テストの後で待たせているプロセスを終える。"""
+    mock = JudgeMock(session_world.record_dir)
+    yield mock
+    mock.release()
 
 
 @pytest.fixture

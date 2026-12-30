@@ -1,6 +1,7 @@
 """Claude Code の画面を描く偽の Claude Code と、その画面を決めて受けた入力を参照する操作（MCP の再接続・コメントの入力・見回りの結合テストの補助）。
 
 偽の Claude Code は、画面の指定のファイルが書き換わるたびに描き直し、受けた貼り付け・Enter・Esc・文字を記録する。
+`-p` で起動された場合は、画面を描かずに救助エージェントとして動く（指定は `permission_dialog_helpers.py` の `JudgeMock`）。
 """
 
 from __future__ import annotations
@@ -35,6 +36,19 @@ import json, os, re, select, subprocess, sys, time, tty
 record = {record!r}
 hook = {hook!r}
 pid = os.getpid()
+
+if "-p" in sys.argv:
+    # 救助エージェント: 受けた材料を記録し、決めた結果を返却する
+    entry = {{"pid": pid, "at": time.monotonic(), "args": sys.argv[1:], "request": sys.stdin.read()}}
+    with open(os.path.join(record, "judge-plan.json"), encoding="utf-8") as stream:
+        plan = json.load(stream)
+    with open(os.path.join(record, "judges.jsonl"), "a", encoding="utf-8") as stream:
+        stream.write(json.dumps(entry) + "\\n")
+    while plan["held"] and not os.path.exists(os.path.join(record, "judge-release")):
+        time.sleep(0.05)
+    print(plan["stdout"], flush=True)
+    sys.exit(plan["exit_code"])
+
 base = os.path.join(record, "pane-" + os.environ["MINDSTELLA_WORKSPACE"])
 folder = re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(os.getcwd()))
 transcript = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects", folder, "c-%d.jsonl" % pid)
@@ -81,14 +95,37 @@ def command_output(text):
     append({{"type": "user", "cwd": os.getcwd(), "message": {{"role": "user", "content": content}}}})
 
 
+def dialog_records(dialog, key):
+    # 確認画面の呼び出しの行（rows）か、結果の行（results）を会話の記録に書き込む
+    for call in dialog["calls"]:
+        path = os.path.join(transcript[:-len(".jsonl")], call["file"]) if call["file"] else transcript
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as stream:
+            for row in call[key]:
+                stream.write(json.dumps(row, ensure_ascii=False) + "\\n")
+
+
+def open_dialog(screen):
+    if screen["dialogs"]:
+        dialog_records(screen["dialogs"][0], "rows")
+
+
+def close_dialog(screen):
+    dialog_records(screen["dialogs"][0], "results")
+    screen["dialogs"] = screen["dialogs"][1:]
+    open_dialog(screen)
+
+
 def draw(screen):
     width = os.get_terminal_size(0).columns
-    rows = ["会話の表示"]
+    rows = ["会話の表示", *screen["history"]]
     # 応答中の表示
     if screen["working"] or stop_due is not None:
         rows += ["✻ Mustering… (5s)", ""]
     cursor = None
-    if screen["panel_depth"]:
+    if screen["dialogs"]:
+        rows = list(screen["dialogs"][0]["rows"])
+    elif screen["panel_depth"]:
         # 管理画面: 1 はサーバーの一覧、2 はサーバーの詳細
         detail = screen["panel_depth"] > 1
         rows += ["▔" * width, "  MCP server" if detail else "  MCP servers", "  ❯ Reconnect" if detail else "  ❯ pa"]
@@ -172,6 +209,7 @@ while True:
             wanted = json.load(stream)
         if wanted["version"] != version:
             screen, version, width = wanted["screen"], wanted["version"], 0
+            open_dialog(screen)
     # テストがフックを依頼した: このプロセスから叩き、標準エラーを返却する
     if os.path.exists(base + ".hook"):
         with open(base + ".hook", encoding="utf-8") as stream:
@@ -209,16 +247,39 @@ while True:
             break
         kind, text, buffer = taken
         width = 0
-        accepts = not screen["panel_depth"] and not screen["selection"]
+        accepts = not screen["panel_depth"] and not screen["selection"] and not screen["dialogs"]
         if kind == "return" and accepts:
             due = confirm(screen)
         else:
             note("enter" if kind == "return" else kind, text)
-            if kind == "escape" and screen["panel_depth"]:
+            if kind == "key" and text == "1" and screen["dialogs"] and screen["dialogs"][0]["closes"]:
+                close_dialog(screen)
+            elif kind == "escape" and screen["panel_depth"]:
                 screen["panel_depth"] -= 1
             elif kind in ("paste", "key") and accepts:
                 insert(screen, text)
 """
+
+
+@dataclass(frozen=True, kw_only=True)
+class DialogCall:
+    """確認画面が回答を待つ、ツールの呼び出し 1 件の会話の記録。"""
+
+    # 画面を描く前に書き込む行と、画面が閉じるときに書き込む結果の行
+    rows: tuple[dict[str, object], ...]
+    results: tuple[dict[str, object], ...]
+    # 書き込む記録（空ならメインの会話、`subagents/` の下ならサブエージェント）
+    file: str = ""
+
+
+@dataclass(frozen=True, kw_only=True)
+class DialogView:
+    """偽の Claude Code が入力欄の代わりに描く、選択を求める画面 1 つ。"""
+
+    rows: tuple[str, ...]
+    calls: tuple[DialogCall, ...] = ()
+    # キー `1` を受けたら閉じるか
+    closes: bool = True
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -240,6 +301,10 @@ class PaneView:
     panel_depth: int = 0
     # 選択を求める画面を出しているか
     selection: bool = False
+    # 順に出す確認画面（先頭を描き、閉じたら次を描く。無くなれば入力欄に戻る）
+    dialogs: tuple[DialogView, ...] = ()
+    # 入力欄の上の、会話の本文の行
+    history: tuple[str, ...] = ()
     # 応答中の表示を出すか
     working: bool = False
     # typed が省略された貼り付けの表示の場合の、元の文字列

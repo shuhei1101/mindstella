@@ -36,6 +36,9 @@ SESSION_FILE = "session.json"
 # `workspaces/{ID}/` の下の、取り込んでいない送信の入力の状況
 INPUT_WATCH_FILE = "input-watch.json"
 
+# `workspaces/{ID}/` の下の、許可の確認画面についての判断の記録
+PERMISSION_DIALOG_FILE = "permission-dialog.json"
+
 # `workspaces/{ID}/` の下の、最後の応答の終わりと待っている作業
 RESPONSE_FILE = "response.json"
 
@@ -314,11 +317,30 @@ def update_input_watch(
     change: Callable[[dict[str, object] | None], dict[str, object] | None],
 ) -> dict[str, object] | None:
     """`session.json` の鍵を取り、`input-watch.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
-    folder = workspace_dir(root, workspace_id)
-    path = folder / INPUT_WATCH_FILE
+    return _update_file(workspace_dir(root, workspace_id), INPUT_WATCH_FILE, change)
+
+
+def read_permission_dialog(root: Path, workspace_id: str) -> dict[str, object] | None:
+    """`permission-dialog.json` を読み込む。無ければ `None`。"""
+    return _read_json(workspace_dir(root, workspace_id) / PERMISSION_DIALOG_FILE)
+
+
+def update_permission_dialog(
+    root: Path,
+    workspace_id: str,
+    change: Callable[[dict[str, object] | None], dict[str, object] | None],
+) -> dict[str, object] | None:
+    """`session.json` の鍵を取り、`permission-dialog.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
+    return _update_file(workspace_dir(root, workspace_id), PERMISSION_DIALOG_FILE, change)
+
+
+def _update_file(
+    folder: Path, name: str, change: Callable[[dict[str, object] | None], dict[str, object] | None]
+) -> dict[str, object] | None:
+    """`session.json` の鍵の中で、ワークスペースごとのフォルダのファイルを書き換えるか、`None` なら削除する。"""
+    path = folder / name
     with _file_lock(folder / SESSION_FILE):
         updated = change(_read_json(path))
-        # 取り込んでいない送信が無くなった
         if updated is None:
             path.unlink(missing_ok=True)
             return None

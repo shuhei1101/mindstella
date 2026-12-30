@@ -89,6 +89,9 @@ class _Watch:
     notices: list[tuple[str, str]] = field(default_factory=list)
     # 通知の理由に添えたエラーの種類
     errors: list[str | None] = field(default_factory=list)
+    # 許可の確認画面が開いているかと、確認画面への対応を呼ばれた順の記録
+    dialog_open: bool = False
+    dialog_calls: list[str] = field(default_factory=list)
     watcher: InputWatcher = field(init=False)
 
     def __post_init__(self) -> None:
@@ -101,7 +104,7 @@ class _Watch:
 
     def restart(self) -> None:
         """常駐サーバーが起動し直したことにする（時刻の記録を持たない見回りにする）。"""
-        self.watcher = InputWatcher(self.ctx, clock=lambda: self.now)
+        self.watcher = InputWatcher(self.ctx, dialogs=_Dialogs(self), clock=lambda: self.now)
 
     def write_session(self, **changes: object) -> None:
         """見回るワークスペースの、起動中の MindStella のセッションを書き込む。"""
@@ -145,6 +148,30 @@ class _Watch:
     def until(self, end: int, check: ResponseCheck) -> None:
         """0 秒から end 秒まで、30 秒ごとに見回る。"""
         self.at(*((float(now), check) for now in range(0, end + 1, 30)))
+
+
+class _Dialogs:
+    """決めた画面の有無を返却し、呼ばれたことを記録する、確認画面への対応。"""
+
+    def __init__(self, watch: _Watch) -> None:
+        """画面の有無を持つ見回りの準備を受け取る。"""
+        self._watch = watch
+
+    def handle(
+        self, workspace_id: str, folder: Path, current: SessionState, screen: PaneScreen | None
+    ) -> bool:
+        """呼ばれたことを記録し、確認画面が開いているかを返却する。"""
+        assert workspace_id in (WORKSPACE, OTHER_WORKSPACE)
+        assert folder.is_dir()
+        assert current.session == SESSION
+        assert screen is self._watch.check.screen
+        self._watch.dialog_calls.append("handle")
+        return self._watch.dialog_open
+
+    def close(self, workspace_id: str) -> None:
+        """呼ばれたことを記録する。"""
+        assert workspace_id in (WORKSPACE, OTHER_WORKSPACE)
+        self._watch.dialog_calls.append("close")
 
 
 class _Targets(InputTargets):
@@ -315,6 +342,77 @@ def test_watch_when_not_target(
     # 検証
     assert watch.retried == []
     assert (watch.record() is not None) is record_kept
+
+
+@pytest.mark.parametrize(
+    ("check", "sends", "record", "response"),
+    [
+        pytest.param(DIALOG, (), None, None, id="no-send"),
+        pytest.param(DIALOG, (SEND,), None, None, id="stalled"),
+        pytest.param(RESPONDING_DIALOG, (SEND,), None, None, id="responding"),
+        pytest.param(DIALOG, (SEND,), {"interrupted_prompt_id": "p1"}, None, id="interrupted"),
+        pytest.param(
+            DIALOG, (SEND,), {}, LastEnd(type="stop_failure", error="rate_limit"), id="stop-failure"
+        ),
+    ],
+)
+def test_watch_when_permission_dialog(
+    watch: _Watch,
+    check: ResponseCheck,
+    sends: tuple[Send, ...],
+    record: dict[str, object] | None,
+    response: LastEnd | None,
+) -> None:
+    """許可の確認画面を、ほかの判定より先に扱う（正常系）。"""
+    # 準備
+    for changes in [] if record is None else [record]:
+        watch.write_record(_record(**changes))
+    watch.write_response(
+        ResponseRecord(session=SESSION, last_end=response, background_tasks=(), session_crons=())
+    )
+    watch.sends, watch.dialog_open = sends, True
+    # 実行
+    watch.until(120, check)
+    during = (list(watch.dialog_calls), list(watch.retried), list(watch.notices))
+    watch.dialog_open, watch.sends = False, (NEW_SEND,)
+    watch.write_response(None)
+    watch.at((130.0, EMPTY), (190.0, EMPTY), (201.0, EMPTY))
+    # 検証（閉じた後は、時間を測定し直す）
+    assert during == (["handle"] * 5, [], [])
+    assert watch.retried == [201.0]
+
+
+@pytest.mark.parametrize(
+    ("session", "check", "gate_ids", "expected"),
+    [
+        pytest.param({"status": "restarting"}, EMPTY, [], ["close"], id="restarting"),
+        pytest.param({"close_pending": True}, EMPTY, [], ["close"], id="closing"),
+        pytest.param(None, EMPTY, [], ["close"], id="no-session"),
+        pytest.param({}, ENDED, [], ["close"], id="ended"),
+        pytest.param({}, EMPTY, [WORKSPACE], [], id="migrating"),
+    ],
+)
+def test_watch_when_dialog_record_remains(
+    watch: _Watch,
+    session: dict[str, object] | None,
+    check: ResponseCheck,
+    gate_ids: list[str],
+    expected: list[str],
+) -> None:
+    """対象でないワークスペースの記録を処理する（正常系）。"""
+    # 準備
+    for changes in [] if session is None else [session]:
+        watch.write_session(**changes)
+    state.update_session(
+        watch.root, WORKSPACE, lambda current: None if session is None else current
+    )
+    gate = MigrationGate()
+    gate.arm(gate_ids)
+    watch.ctx.migration_gate = gate
+    # 実行
+    watch.at((0.0, check))
+    # 検証
+    assert watch.dialog_calls == expected
 
 
 @pytest.mark.parametrize(
@@ -689,7 +787,9 @@ def test_clear(
     assert (SESSION, "draft") not in watch.watcher._blocked_since
 
 
-def test_start_input_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_start_input_watch(
+    watch: _Watch, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
     monkeypatch.setenv("MINDSTELLA_INPUT_WATCH_INTERVAL", "0.01")
@@ -705,7 +805,9 @@ def test_start_input_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(input_watch.InputWatcher, "watch_once", _watch_once)
     stop = threading.Event()
     # 実行
-    thread = input_watch.start_input_watch(FakeContext(state_root=tmp_path), stop)
+    thread = input_watch.start_input_watch(
+        FakeContext(state_root=tmp_path), stop, dialogs=_Dialogs(watch)
+    )
     reached = twice.wait(timeout=10)
     stop.set()
     thread.join(timeout=10)

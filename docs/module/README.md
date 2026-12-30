@@ -218,6 +218,14 @@
 | [サーバー / ClaudeCodeへの入力 / input_records.py](./MOD-1086-1.py.yaml) | サーバー / ClaudeCodeへの入力 / input_records.py |
 | [サーバー / ClaudeCodeへの入力 / response_state.py](./MOD-1086-2.py.yaml) | サーバー / ClaudeCodeへの入力 / response_state.py |
 | [サーバー / セッションの管理 / input_watch.py](./MOD-1086-3.py.yaml) | サーバー / セッションの管理 / input_watch.py |
+| [サーバー / 確認画面への対応 / dialog_screen.py](./MOD-1118-1.py.yaml) | ペインの画面が許可の確認画面かを判定し、操作の内容・理由・選択肢・識別値を求める。会話の記録と設定は参照しない。 |
+| [サーバー / 確認画面への対応 / tool_calls.py](./MOD-1118-2.py.yaml) | 今の会話の記録とサブエージェントの記録から、結果がまだ無いツールの呼び出しを集め、確認画面の内容と一致するものを求める。 |
+| [サーバー / 確認画面への対応 / ask_rules.py](./MOD-1118-3.py.yaml) | Claude Code の設定ファイルに、ファイルの作成と編集を確認の対象にする `ask` のルールがあるかを判定する。 |
+| [サーバー / 確認画面への対応 / dialog_guard.py](./MOD-1118-4.py.yaml) | 確認画面の操作について、必ず利用者に確認する操作かと、変更の対象が許可できる場所にあるかを、救助エージェントを使用せずに判定する。 |
+| [サーバー / 確認画面への対応 / dialog_records.py](./MOD-1118-5.py.yaml) | 許可の確認画面についての判断の進み具合（`permission-dialog.json`）を、型を付けて読み書きする。画面とプロセスは扱わない。 |
+| [サーバー / 確認画面への対応 / dialog_judge.py](./MOD-1118-6.py.yaml) | 救助エージェントに引き渡す材料を組み立て、起動し、判断の結果を受け取り、プロセスを終了する。許可するかの決定・画面・記録は扱わない。 |
+| [サーバー / 確認画面への対応 / dialog_run.py](./MOD-1118-7.py.yaml) | 確認画面 1 つについての判断・選択・通知・後始末を、見回りとは別のスレッドで実行する。どの処理を始めるかは決めない。 |
+| [サーバー / 確認画面への対応 / dialog_rescue.py](./MOD-1118-8.py.yaml) | 見回りごとに、確認画面と記録から次の動作を決め、判断・通知・後始末のスレッドを始める。 |
 | [サーバー / 配信 / preview_hooks.py](./MOD-937-1.py.yaml) | サーバー / 配信 / preview_hooks.py |
 | [サーバー / 配信 / files_serve.py](./MOD-587-1.py.yaml) | サーバー / 配信 / files_serve.py |
 | [サーバー / エントリーポイント / startup.py](./MOD-605-1.py.yaml) | サーバー / 入口 / startup.py |

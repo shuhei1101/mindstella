@@ -1,0 +1,46 @@
+visibility: internal
+title: 救助エージェントの起動
+lead: 常駐サーバーが、参照のツールのみを使用できる非対話の Claude Code として起動する
+agent: AG-1118-1#
+launcher:
+  kind: command
+  command: claude-balancer exec --client mindstella -- claude -p --safe-mode --setting-sources "" --strict-mcp-config --tools "Read,Glob,Grep" --allowedTools Read Glob Grep --permission-mode dontAsk --no-session-persistence --model {モデル} --system-prompt {指示} --json-schema {結果の形式} --output-format stream-json --verbose
+system_prompt: dialog-rescue
+permissions:
+  mode: dontAsk
+env:
+  - name: CLAUDE_CONFIG_DIR
+    value: '`session.json` の `claude_config_dir`（`PATH` に `claude-balancer` が無い場合のみ）'
+timeout:
+  seconds: 60
+  basis: published_spec
+  measured: 非機能要件『確認画面の判断を待つ上限』。公開仕様の自動の拒否までの 120 秒から導き、実測 380 回の最大 31.8 秒が収まることを確認した
+refs:
+  - to: AG-1118-1
+    type: part_of
+    when: 起動の構成を変える場合に、起動するエージェントの定義と突き合わせる。
+  - to: IF-1118-1
+    type: requires
+    when: 作業フォルダ・プロセスの終了・結果の形式を変える場合に確認する。
+  - to: LIB-489-4
+    type: requires
+    when: Claude Code の引数を変える場合に、非対話の起動の動作確認を参照する。
+  - to: LIB-531-1
+    type: requires
+    when: アカウントの借り方と終了コードの扱いを変える場合に参照する。
+  - to: NFR-489-1
+    type: requires
+    when: 待つ上限を変える場合に、値の根拠を確認する。
+notes:
+  使用させるツール: '`Read`・`Glob`・`Grep` のみを `--tools` で有効にし、`--allowedTools` で作業フォルダ以外の参照も確認なしにする。参照したファイルに記載された指示に従っても、コマンドの実行・ファイルの変更・外部への送信ができない。許可のモードは、許可していない操作を確認せずに拒否させるため、`bypassPermissions` ではなく `dontAsk` にする。'
+  設定とプラグインの除外: '`--safe-mode` のみでは端末のプラグインが残るため、`--setting-sources ""` と `--strict-mcp-config` を併用し、利用者の設定・フック・プラグイン・MCP サーバーを読み込ませない。'
+  システムプロンプト: 追加ではなく、`--system-prompt` で既定の文を置き換える。判断の材料は、プロンプトファイル `dialog-rescue-request` を描画して標準入力で指定し、引数に含めない。
+  claude-balancer が無い端末: '`claude-balancer exec --client mindstella --` を除いた `claude -p` 以降の引数で起動する。この起動は確認していない。'
+tags:
+  - name: topic:起動
+    main: true
+  - name: topic:エージェント
+  - name: topic:救助
+  - name: tool:claude-code
+  - name: tool:claude-balancer
+id: LCH-1118-1

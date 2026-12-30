@@ -99,13 +99,13 @@ notes:
     | --- | --- | --- |
     | 1 | `temp_server`・`reflection_restart` | 互いに import しない |
     | 2 | `server`・`launch` | 互いに import しない |
-    | 3 | `api`・`startup`・`usage_watch`・`input_watch` | import してよい |
+    | 3 | `api`・`startup`・`usage_watch`・`input_watch`・`dialog_rescue`・`dialog_run`・`dialog_judge` | import してよい |
     | 4 | `workspaces` | - |
     | 5 | `sessions` | - |
     | 6 | `commands` | - |
-    | 7 | `backup`・`body_check`・`builder`・`change_detection`・`checker`・`claude_input`・`claude_md`・`comments`・`doc_completion`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`input_records`・`locations`・`mcp_reconnect`・`mdmark_cli`・`migration_ops`・`migrator`・`presets`・`preview_hooks`・`project_index`・`prompt_files`・`read_point`・`reset_unread`・`response_records`・`resume`・`resume_fallback`・`serve`・`settings_update`・`staging`・`state`・`stop_guard`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
+    | 7 | `ask_rules`・`backup`・`body_check`・`builder`・`change_detection`・`checker`・`claude_input`・`claude_md`・`comments`・`dialog_guard`・`dialog_records`・`doc_completion`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`input_records`・`locations`・`mcp_reconnect`・`mdmark_cli`・`migration_ops`・`migrator`・`presets`・`preview_hooks`・`project_index`・`prompt_files`・`read_point`・`reset_unread`・`response_records`・`resume`・`resume_fallback`・`serve`・`settings_update`・`staging`・`state`・`stop_guard`・`threads`・`tool_calls`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
     | 8 | `store` | - |
-    | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`workspace_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
+    | 9 | `dialog_screen`・`kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`workspace_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
     | 10 | `claude_md_imports`・`register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body`・`claude_screen` | 互いに import しない |
     | 11 | `build_gate`・`check_env`・`inject_session`・`files_serve`・`markdown_code`・`response_state`・`server_log`・`single_flight`・`stop_after_response`・`yaml_cache` | 互いに import しない |
     | 12 | `ports`・`wait_limits` | 互いに import しない |

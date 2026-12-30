@@ -488,6 +488,22 @@ items:
     summary: サーバー / セッションの管理 / response_records.py
   - page: MOD-1114-2.py.yaml
     summary: サーバー / セッションの管理 / stop_guard.py
+  - page: MOD-1118-1.py.yaml
+    summary: サーバー / 確認画面への対応 / dialog_screen.py
+  - page: MOD-1118-2.py.yaml
+    summary: サーバー / 確認画面への対応 / tool_calls.py
+  - page: MOD-1118-3.py.yaml
+    summary: サーバー / 確認画面への対応 / ask_rules.py
+  - page: MOD-1118-4.py.yaml
+    summary: サーバー / 確認画面への対応 / dialog_guard.py
+  - page: MOD-1118-5.py.yaml
+    summary: サーバー / 確認画面への対応 / dialog_records.py
+  - page: MOD-1118-6.py.yaml
+    summary: サーバー / 確認画面への対応 / dialog_judge.py
+  - page: MOD-1118-7.py.yaml
+    summary: サーバー / 確認画面への対応 / dialog_run.py
+  - page: MOD-1118-8.py.yaml
+    summary: サーバー / 確認画面への対応 / dialog_rescue.py
   - page: MOD-937-1.py.yaml
     summary: サーバー / 配信 / preview_hooks.py
   - page: MOD-587-1.py.yaml

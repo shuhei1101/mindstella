@@ -118,11 +118,17 @@ functions:
         default: urllib.request.urlopen
         passing: injected
         description: 要求を送信する関数（テストで差し替える）
+      - name: disable_mentions
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 'メンションを無効にするか。真なら JSON に `"allowed_mentions": {"parse": []}` を加える'
     returns:
       type: bool
       description: '`200` が返ったか'
     process: |-
-      1. `url` に `?wait=true`（既にクエリを持てば `&wait=true`）を付け、`Content-Type: application/json` と `User-Agent: USER_AGENT` で `{"content": content}` を `POST` する（`opener(request, timeout=timeout)`）
+      1. `url` に `?wait=true`（既にクエリを持てば `&wait=true`）を付け、`Content-Type: application/json` と `User-Agent: USER_AGENT` で `{"content": content}`（`disable_mentions` が真なら `allowed_mentions` を加える）を `POST` する（`opener(request, timeout=timeout)`）
       2. 応答が `200` の場合、真を返す
          - `[INFO]` 送信が成功した（ステータスコードと、かかった秒数）
       3. `200` 以外の応答・`HTTPError` の場合、偽を返す
@@ -148,6 +154,12 @@ functions:
         condition: '`parametrize`: `URLError` / `TimeoutError` を送出する偽の `opener`。`caplog`'
         mock: '`opener`'
         expected: 偽。記録に URL を含まない
+      - name: test_send_webhook_when_mentions_disabled
+        case: 正常
+        summary: メンションを無効にする
+        condition: '`parametrize`: `disable_mentions` が真 / 省く'
+        mock: '`opener`'
+        expected: 'JSON の `allowed_mentions` が `{"parse": []}` / `allowed_mentions` が無い'
   - name: build_stopped_content
     title: 停止の本文の組み立て
     kind: 関数
@@ -625,6 +637,149 @@ functions:
         condition: '`parametrize`: 設定がある / 無い'
         mock: '`send`'
         expected: '`send` が 1 回 / `None` を返却し、`send` が呼ばれず、理由の記録が 1 行'
+  - name: fit_dialog_text
+    title: 操作の内容と理由を上限に収める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 改行と制御文字を空白に置き換え、`DIALOG_TEXT_LIMIT` を超えた分を `…` に省略する
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: 操作の内容か理由
+    returns:
+      type: str
+      description: 1 行の文字列
+    unit_tests:
+      - name: test_fit_dialog_text
+        case: 正常
+        summary: 1 行にして上限に収める
+        condition: '`parametrize`: 改行と制御文字を含む / 400 文字 / 401 文字'
+        mock: なし
+        expected: 空白に置き換わる / 変わらない / 末尾が `…` の 400 文字
+  - name: build_dialog_content
+    title: 確認画面の通知の本文を組み立てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: 1 行目に名前と種類の文言、続けて操作・理由・画面の URL の行を並べる
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの名前
+      - name: kind
+        type: DialogNoticeKind
+        required: true
+        passing: positional
+        description: 通知の種類
+      - name: operation
+        type: str
+        required: true
+        passing: positional
+        description: 操作の内容
+      - name: reason
+        type: str
+        required: true
+        passing: positional
+        description: 許可した理由か、確認を求める理由
+      - name: url
+        type: str | None
+        required: true
+        passing: positional
+        description: 画面の URL
+    returns:
+      type: str
+      description: 本文
+    process: |-
+      1. 操作の内容と理由を `fit_dialog_text` で 1 行にする
+      2. 本文を組み立てる。`CONTENT_LIMIT` を超える場合は、名前の末尾を切り詰める
+    unit_tests:
+      - name: test_build_dialog_content
+        case: 正常
+        summary: 種類ごとの文言を使用する
+        condition: '`parametrize`: 3 つの種類 / URL が無い'
+        mock: なし
+        expected: 4 行で 1 行目が種類の文言 / 3 行
+      - name: test_build_dialog_content_when_too_long
+        case: 正常
+        summary: 名前を切り詰め、操作と理由を残す
+        condition: 名前が 2,000 文字、操作と理由がそれぞれ 500 文字
+        mock: なし
+        expected: 2,000 文字以内で、操作と理由がそれぞれ 400 文字
+  - name: notify_dialog
+    title: 確認画面の通知を送信する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: Webhook の設定があれば、呼び出したスレッドで本文を組み立てて送信し、終わるまで待つ。設定が無ければ、種類と理由を記録するのみ。例外を送出しない
+    side_effects: Webhook へ 1 件の `POST`
+    args:
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: kind
+        type: DialogNoticeKind
+        required: true
+        passing: positional
+        description: 通知の種類
+      - name: operation
+        type: str
+        required: true
+        passing: positional
+        description: 操作の内容
+      - name: reason
+        type: str
+        required: true
+        passing: positional
+        description: 許可した理由か、確認を求める理由
+      - name: describe
+        type: Callable[[], tuple[str, str | None] | None]
+        required: true
+        passing: positional
+        description: ワークスペースの名前と画面の URL を返却する関数
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 環境変数
+      - name: send
+        type: Callable[..., bool]
+        required: false
+        default: send_webhook
+        passing: injected
+        description: 送信する関数
+    returns:
+      type: bool
+      description: 送信に成功したか
+    process: |-
+      1. Webhook の URL を参照する（`read_webhook_url`）。設定が無ければ偽を返却する
+         - `[WARNING]` 確認画面の通知を送信しない（ワークスペースの ID・種類・理由）
+      2. 名前と画面の URL を求める（`describe`）。ワークスペースが無ければ偽を返却する
+         - 例外が送出された場合、`[ERROR]` に記録して偽を返却する
+      3. 本文を組み立て（`build_dialog_content`）、`disable_mentions` を真にして送信する
+    unit_tests:
+      - name: test_notify_dialog
+        case: 正常
+        summary: 設定の有無と結果を分ける
+        condition: '`parametrize`: 送信に成功する / 失敗する / 設定が無い / ワークスペースが無い / `describe` が例外を送出する'
+        mock: '`send`'
+        expected: 真 / 偽 / 偽で、種類と理由の記録が 1 行 / 偽 / 偽。始めの 2 件のみ `send` が 1 回、呼び出したスレッドで呼ばれる
+      - name: test_notify_dialog_when_sent_by_webhook
+        case: 正常
+        summary: 送信の層のみを差し替えて、要求の中身を確認する
+        condition: '`send` に、200 を返す偽の `opener` を指定した本物の `send_webhook` を使用する。理由に `@everyone` を含める'
+        mock: '`send_webhook` の `opener`'
+        expected: '要求が 1 件で、JSON の `content` が 4 行、`allowed_mentions` が `{"parse": []}`'
 constants:
   - name: WEBHOOK_FILE_ENV
     title: Webhook の設定のファイルの環境変数
@@ -732,12 +887,25 @@ constants:
     usecase: 動いていないセッションを見回りで動かす
     summary: StopFailure の `error` ごとの本文の文言
     value: インターフェース定義『動いていないセッションの見回り』の制約「通知の本文」の表の、`response_failed` の全ての値と文言（「ほかの値」を除く）
+  - name: DIALOG_TEXTS
+    title: 確認画面の通知の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: '`DialogNoticeKind` ごとの、本文の 1 行目の名前の後ろの文言。インターフェース定義『許可の確認画面への対応』の制約「通知の本文」による'
+    value: '`{"allowed": "確認画面の操作を自動で許可しました", "confirmation": "確認画面で止まっています。端末で確認してください", "confirmation_countdown": "確認画面が表示されています。回答が無ければ自動で拒否されます"}`'
+  - name: DIALOG_TEXT_LIMIT
+    title: 操作の内容と理由の上限
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: 確認画面の通知の操作の内容と理由の、それぞれの文字数の上限
+    value: '400'
 refs:
   - IF-568-1#
   - API-568-1#
   - IF-570-1#
   - IF-652-1#
   - IF-1086-1#
+  - IF-1118-1#
 enums:
   - name: StopReason
     title: 止まった理由
@@ -817,4 +985,30 @@ enums:
       - value: response_failed
         title: API のエラーで応答が止まった
         description: 応答の失敗の記録がある
+  - name: DialogNoticeKind
+    title: 確認画面の通知の種類
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: '`notify_dialog` に指定する種類（`Literal` の型エイリアス）'
+    values:
+      - value: allowed
+        title: 許可した
+        description: 自動で許可した
+      - value: confirmation
+        title: 確認の依頼
+        description: 秒読みの無い画面で確認を求める
+      - value: confirmation_countdown
+        title: 秒読み中の確認の依頼
+        description: 自動の拒否の秒読みがある画面で確認を求める
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `notify_dialog` | notify・send・同期・Thread | `notify_blocked`・`_start_send` | 別に新規作成する。既存の通知は `daemon` のスレッドで送信して戻るため、送信を終えたことを記録できない。`_start_send` に待つ指定を加えると、全ての通知の戻り値が変わる |
+    | `build_dialog_content`・`DIALOG_TEXTS`・`DialogNoticeKind` | build・content・TEXTS | `build_blocked_content`・`BLOCKED_REASON_TEXTS`・`BlockedReason` | 別に新規作成する。行の数と種類が異なる。名前の切り詰めは `_fit_content` を使用する |
+    | `fit_dialog_text`・`DIALOG_TEXT_LIMIT` | truncate・切り詰め・省略・LIMIT | `_fit_content`・`CONTENT_LIMIT` | 別に新規作成する。`_fit_content` は名前のみを切り詰め、改行と制御文字を置き換えない |
+
+    <!-- /table -->

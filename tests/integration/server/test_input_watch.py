@@ -20,6 +20,7 @@ from .pane_claude_helpers import (
     install_screen_claude,
     start_answering_claude,
 )
+from .permission_dialog_helpers import JudgeMock, bash_dialog
 from .response_helpers import (
     CRON,
     INTERRUPT,
@@ -337,6 +338,62 @@ def test_normal_when_responding(
     # 検証
     assert during == [ONE_COMMENT] * before
     assert after == [ONE_COMMENT] * (before + 1)
+
+
+def _dialog_while_responding(watched: _Watched) -> None:
+    """応答の途中にする。"""
+    watched.claude.send_hook("prompt-submit")
+
+
+def _dialog_after_interrupt(watched: _Watched) -> None:
+    """届いた通知の応答を利用者が止めた後にする。"""
+    watched.write_record("TH-1-1", prompt_id="p1", interrupted="p1")
+    watched.write_response(INTERRUPT)
+
+
+def _dialog_after_failure(watched: _Watched) -> None:
+    """応答がエラーで終わった後にする。"""
+    watched.write_response({"type": "stop_failure", "stop_failure": {"error": "rate_limit"}})
+
+
+@pytest.mark.parametrize(
+    ("begin", "is_responding"),
+    [
+        pytest.param(_dialog_while_responding, True, id="responding"),
+        pytest.param(_dialog_after_interrupt, False, id="interrupted"),
+        pytest.param(_dialog_after_failure, False, id="failed"),
+    ],
+)
+def test_normal_when_permission_dialog_open(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    judge: JudgeMock,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    begin: Callable[[_Watched], None],
+    is_responding: bool,  # noqa: FBT001
+) -> None:
+    """許可の確認画面が開いている間は入力せず、確認画面が閉じた後に入力する（正常系）。"""
+    # 準備（書き込み終えるまで、見回りの対象から外す）
+    watched = _start(session_world, webhook, ANSWERING)
+    judge.answer("dangerous", held=True)
+    watched.update_session(close_pending=True)
+    write_threads(watched.folder, make_thread("TH-1"))
+    begin(watched)
+    # 実行
+    watched.claude.show(PaneView(dialogs=(bash_dialog("rm -rf build", watched.folder),)))
+    watched.update_session(close_pending=False)
+    wait_until(judge.calls)
+    time.sleep(QUIET_SEC)
+    during = (watched.claude.events(), list(webhook.requests), len(judge.calls()))
+    # 検証
+    assert during == ([], [], 1)
+    # 応答の途中の場合は、確認画面が閉じて応答が終わった後に入力する
+    if is_responding:
+        _end_response(watched)
+        assert watched.wait_notices(1) == [ONE_COMMENT]
+        time.sleep(ANSWER_SEC / 2)
+        assert watched.notices() == [ONE_COMMENT]
 
 
 def test_normal_when_end_hook_lost(

@@ -82,3 +82,9 @@ terms:
   - id: background-wait
     name: バックグラウンド待ち
     description: MindStella のセッションが応答を終え、バックグラウンドタスクの完了か、予約した時刻の実行を待っている状態。
+  - name: 許可の確認画面
+    description: Claude Code がツールの実行の許可を求めて、選択されるまで作業を止める画面。`/mcp` の管理画面や質問の選択は含まない。
+    id: permission-dialog
+  - name: 救助エージェント
+    description: 許可の確認画面で MindStella のセッションが止まった場合に、常駐サーバーが別に起動し、操作の安全を判断して結果のみを返却する、読み取り専用の Claude Code。
+    id: rescue-agent

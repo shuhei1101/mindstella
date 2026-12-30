@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+id: dialog-rescue-request
+name: 救助エージェントへの判断の依頼
+kind: llm
+lang: ja
+description: 許可の確認画面で止まった操作の内容と、判断の材料を、救助エージェントの標準入力に指定する（全ての文字列は、描画の前に `<`・改行・制御文字を Unicode のエスケープに置き換える）
+tags:
+  - topic:プロンプト
+  - topic:エージェント
+  - topic:確認画面
+  - topic:救助
+x-related:
+  - to: IF-1118-1
+    type: implements
+vars:
+  tool:
+    type: string
+    required: true
+    description: 確認画面で止まったツールの名前
+    example: Bash
+  input:
+    type: string
+    required: true
+    description: ツールの入力の全体の JSON
+    source: 会話の記録の tool_use の input
+    example: '{"command": "rm -f check/*"}'
+  dialog_reason:
+    type: string
+    description: 確認画面に表示された理由。表示が無ければ指定しない
+    example: Dangerous rm operation on 'check/*'
+  cwd:
+    type: string
+    required: true
+    description: 呼び出しの作業フォルダの絶対パス
+    example: /home/user/workspace/item1
+  workspace:
+    type: string
+    required: true
+    description: ワークスペースの絶対パス
+    example: /home/user/workspace
+  temp_folders:
+    type: array
+    required: true
+    description: 一時フォルダの絶対パス
+    example: [/tmp]
+    items:
+      type: string
+      description: 一時フォルダ 1 件の絶対パス
+  work_started_at:
+    type: string
+    required: true
+    description: 作業の開始時刻（タイムゾーン付き ISO 8601）
+    example: '2026-12-30T01:40:00+09:00'
+  transcript:
+    type: string
+    required: true
+    description: 呼び出しがある会話の記録の絶対パス
+    example: /home/user/.claude/projects/-home-user-workspace/0f3c/subagents/agent-a1.jsonl
+  targets_resolved:
+    type: boolean
+    required: true
+    description: 削除先を機械的に特定できたか
+    example: true
+  existing_files:
+    type: array
+    required: true
+    description: 機械的に特定できた対象のうち、今あるファイル（100 件まで）
+    example:
+      - {path: /home/user/workspace/item1/check/g0.txt, resolved_path: /home/user/workspace/item1/check/g0.txt, created_at: '2026-12-30T01:41:10+09:00', updated_at: '2026-12-30T01:41:10+09:00'}
+    items:
+      type: object
+      description: ファイル 1 件
+      properties:
+        path: {type: string, required: true, description: 絶対パス}
+        resolved_path: {type: string, required: true, description: シンボリックリンクを解決したパス}
+        created_at: {type: string, required: true, description: 作成時刻}
+        updated_at: {type: string, required: true, description: 更新時刻}
+  existing_files_total:
+    type: integer
+    required: true
+    description: 今あるファイルの全体の件数
+    example: 1
+  oldest_created_at:
+    type: string
+    required: true
+    description: 全体で最も古い作成時刻。取得できなければ「不明」
+    example: '2026-12-30T01:41:10+09:00'
+examples:
+  - id: no-existing-files
+    name: 今あるファイルが無い
+    values: {existing_files: [], existing_files_total: 0, oldest_created_at: 不明}
+  - id: unresolved
+    name: 削除先を特定できない
+    values: {existing_files: [], existing_files_total: 0, oldest_created_at: 不明, targets_resolved: false}
+  - id: truncated
+    name: 上限を超えた分を省略する
+    values: {existing_files_total: 2500}
+output: 判断（safe・dangerous・unknown）・理由・対象の絶対パス・全ての対象を特定できたかを、構造化された出力で返却する
+parts:
+  - id: materials
+    role: user
+    texts:
+      - lang: ja
+        text: |-
+          <materials>
+          <tool>{{ tool }}</tool>
+          <input>{{ input }}</input>
+          <dialog_reason>{{ dialog_reason or '表示なし' }}</dialog_reason>
+          <cwd>{{ cwd }}</cwd>
+          <workspace>{{ workspace }}</workspace>
+          <temp_folders>{{ temp_folders | join('、') }}</temp_folders>
+          <work_started_at>{{ work_started_at }}</work_started_at>
+          <transcript>{{ transcript }}</transcript>
+          <existing_files>
+
+          {% for file in existing_files %}
+
+          {{ file.path }}（リンクの解決後: {{ file.resolved_path }}） 作成 {{ file.created_at }} 更新 {{ file.updated_at }}
+
+          {% else %}
+
+          {{ '機械的に特定できた範囲では、該当なし' if targets_resolved else '削除先を機械的に特定できない' }}
+
+          {% endfor %}
+
+          {% if existing_files_total > existing_files | length %}
+
+          ほか {{ existing_files_total - existing_files | length }} 件は省略（全体で {{ existing_files_total }} 件、最も古い作成時刻 {{ oldest_created_at }}）
+
+          {% endif %}
+
+          </existing_files>
+          </materials>
+  - id: request
+    role: user
+    texts:
+      - lang: ja
+        text: |-
+          この操作を許可してよいかを判断してください。

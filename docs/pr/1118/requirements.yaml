@@ -1,0 +1,108 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-1118-1.yaml
+    impact: new
+    detail: 確認画面で止まったセッションを見つけ、安全な操作は許可して内容と理由を通知し、危険な操作と判断できない操作は選択せずに利用者へ確認を求める
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1086-1.yaml
+    impact: changed
+    detail: 送信が無いセッションも確認画面の検知の対象にし、許可の確認が開いた場合の流れを、新規のユースケースへ引き継ぐ
+    depends_on:
+      - docs/scenario/SC-1118-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 送信したコメントの届き方と、確認画面が開いている間に入力しないことは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 確認画面の判断中に再起動した場合も、再起動の手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: run_only
+    detail: 作業の完了の通知の条件と件数は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: run_only
+    detail: 停止の通知の条件と件数は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 話し合いの流れの連鎖は変わらない
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 『動いていないセッションを見回る間隔』の根拠を、送信が無いセッションの画面も参照する場合の実測に更新し、確認画面の判断の実行時間の上限を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:23:41.217059+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 確認画面の判断・画面が閉じるまで・救助エージェントの終了を待つ上限の設定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:23:41.217059+00:00'
+  - page: docs/library/LIB-489-4.yaml
+    new: false
+    change: 確認画面の表示・選択のキー・バックグラウンドのサブエージェントの確認画面・ツールの種類と確認の設定ごとの画面の動作確認の結果を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:50:49.762612+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: Claude Code と claude-balancer の用途に、確認画面の判断のための起動を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:01:15.175449+00:00'
+  - page: docs/glossary/GLO-1076-1.yaml
+    new: false
+    change: 確認画面と救助エージェントの用語を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T02:50:30.161022+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: 確認画面の操作を自動で許可した場合と、利用者の確認が必要な場合の通知の説明を追加し、『入力できない画面が開いている』の説明を修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:00:32.814440+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 『入力できなかったコメントのやり直し』の表の選択を待つ画面の行に、確認画面の扱いを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:00:32.814440+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 待ちの上限の表に、確認画面の判断・画面が閉じるまで・救助エージェントの終了を待つ上限を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T10:00:32.814440+00:00'
+  - page: plugins/mindstella/content/prompts/dialog-rescue.yaml
+    new: true
+    change: 確認画面の操作を判断する救助エージェントのプロンプトファイルを新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T09:23:27.746724+00:00'
+  - page: plugins/mindstella/content/prompts/dialog-rescue-request.yaml
+    new: true
+    change: 救助エージェントに標準入力で指定する、判断の材料のプロンプトファイルを新設
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T09:23:29.066124+00:00'
+scope_out:
+  - item: PermissionRequest フックによる自動の拒否
+    reason: 利用者がフックの使用を望まないため（起点 Issue で見送り済み）
+    plan: none
+  - item: 環境変数で確認画面を無効にする設定
+    reason: / やホームの削除も確認なしで実行されるため（起点 Issue で見送り済み）
+    plan: none
+  - item: Discord やプレビューから確認画面に回答する機能
+    reason: 要望は利用者に確認を求めるまでで、回答は端末で行えるため
+    plan: none

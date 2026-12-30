@@ -176,6 +176,12 @@ constants:
     usecase: 動いていないセッションを見回りで動かす
     summary: ワークスペースごとのフォルダの下のファイル名（ER 図『常駐サーバーの状態』）
     value: '"input-watch.json"'
+  - name: PERMISSION_DIALOG_FILE
+    title: 確認画面の記録のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 確認画面で止まったセッションを進める
+    summary: ワークスペースごとのフォルダの下のファイル名（ER 図『常駐サーバーの状態』）
+    value: '"permission-dialog.json"'
   - name: RESPONSE_FILE
     title: 応答の記録のファイル
     container: plugins/mindstella/skills/mindmap/scripts/state.py
@@ -820,6 +826,61 @@ functions:
         condition: 2 つのスレッドが、それぞれ別のキーを 50 回ずつ書き換える
         mock: なし
         expected: 両方の最後の値が残る
+  - name: read_permission_dialog
+    title: 確認画面の記録のファイルを読み込む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: '`permission-dialog.json` を辞書で返却する。無ければ `None`。型への変換は『[dialog_records.py](id:MOD-1118-5)』が行う'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: dict[str, object] | None
+      description: ファイルの中身
+  - name: update_permission_dialog
+    title: 確認画面の記録のファイルを書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 確認画面で止まったセッションを進める
+    scope: public
+    summary: '`session.json` の鍵を取り、引き渡した関数で書き換える。`None` が返ればファイルを削除する'
+    side_effects: '`permission-dialog.json` を書き込むか削除する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: change
+        type: Callable[[dict[str, object] | None], dict[str, object] | None]
+        required: true
+        passing: positional
+        description: 今の中身を受けて、書き換えた中身を返却する関数
+    returns:
+      type: dict[str, object] | None
+      description: 書き換えた後の中身
+    unit_tests:
+      - name: test_update_permission_dialog
+        case: 正常
+        summary: 鍵の中で書き換え、None で削除する
+        condition: '`parametrize`: ファイルが無く辞書を返却する / 中身があり `None` を返却する'
+        mock: なし
+        expected: 書かれる / 無くなる。`session.json` と `input-watch.json` は変わらない
   - name: is_responding
     title: 応答の途中の記録があるかを参照する
     kind: 関数
@@ -924,5 +985,6 @@ notes:
     | `write_system_prompt` | write・保存・一時ファイル・replace | `write_launch`・`_replace_text` | 対象のファイルが違うため広げず、`_replace_text` を使用して新規作成する |
     | `read_specified_account` | specified_account・読む・read | `read_session`・`read_launch` | 役割が似た既存があるが、対象のファイルと意味が違うため、別に新規作成する |
     | `set_specified_account` | specified_account・書き換える・update | `update_session`・`sessions._set_specified_account` | `update_session` は `session.json` だけが対象のため広げず、同じ鍵を使用する関数として新規作成する。`sessions._set_specified_account` はこの関数を呼ぶように広げる |
+    | `read_permission_dialog`・`update_permission_dialog`・`PERMISSION_DIALOG_FILE` | input_watch・update・read・FILE | `read_input_watch`・`update_input_watch` | 別に新規作成する。対象のファイルが異なる。鍵・置き換え・削除の処理は、内部の関数 1 つに共通化して両方から呼ぶ |
 visibility: internal
 lead: 常駐サーバーが持つ状態（配信しているワークスペースの ID の一覧・MindStella のセッション）の読み書き。

@@ -40,6 +40,10 @@ DEFAULT_SEC = {
     "transcriber.request": 90.0,
     "transcriber.progress": 120.0,
     "discord.send": 60.0,
+    # 許可の確認画面の操作の判断・選択した画面が閉じるまで・救助エージェントの終了
+    "permission_dialog.judge": 60.0,
+    "permission_dialog.close": 10.0,
+    "permission_dialog.terminate": 10.0,
     # 配信のフックと、画面の待ち
     "preview.hook": 30.0,
     "preview.library": 30.0,
@@ -97,6 +101,7 @@ OVERRIDE_ENVS = {
     "MINDSTELLA_MCP_RECONNECT_TIMEOUT": "mcp_reconnect.result",
     "MINDSTELLA_RESPONSE_START_TIMEOUT": "claude_input.response_start",
     "MINDSTELLA_INPUT_STALL_TIMEOUT": "claude_input.stall",
+    "MINDSTELLA_PERMISSION_DIALOG_JUDGE_TIMEOUT": "permission_dialog.judge",
 }
 
 # 入れ子の外側の待ち → 内側の待ち
