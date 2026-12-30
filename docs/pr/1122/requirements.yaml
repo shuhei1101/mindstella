@@ -2,51 +2,81 @@ docs:
   - page: ai-monitor-version.ini
     new: false
     change: v0.3.0 を v0.4.0 に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: ai-monitor-theme.yaml
     new: false
-    change: 取り込んだ共通部品のバージョンに更新する（取り込みのコマンドが記載する）
-    status: todo
+    change: 取り込んだ共通部品のバージョン（v0.5.0）に更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: docs/_theme/_layouts/default.html
     new: false
-    change: import-site で docs/_theme/ の共通部品を取り込む（nav.project.yml は残す）
-    status: todo
+    change: import-site --version v0.5.0 で docs/_theme/ の共通部品を取り込む（_layouts・_includes・assets・llms.txt）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: docs/_config.yml
     new: false
-    change: exclude に、v0.4.0 の配布元で増えたフォルダのうち rule/ と、同じ理由で公開から除外する agent/・launch/・glossary/ を追加する。v0.5.0 の共通部品を取り込む場合は mdmark.version を追加する
-    status: todo
+    change: exclude に agent/・glossary/・launch/・rule/ と、文書の管理用の YAML（index.yaml・files.yml）を追加し、mdmark.version を v0.15.0 で追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: project-index.yaml
     new: false
     change: 管理用の YAML の 7 行の schema を knowledge の schemas/knowledge-files.schema.yaml（design-schemas/v17.0.0）の参照に、pr_tasks の行の schema を ai-monitor の schemas/pr-tasks.schema.yaml の参照に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: files.yml
     new: false
-    change: 先頭のスキーマの参照を knowledge の URL に変更し、削除する schemas/ の 2 行を削除する。取り込みで増減した共通部品の行を合わせる
-    status: todo
+    change: 先頭のスキーマの参照を knowledge の URL に変更し、削除する schemas/ の 2 行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: docs/guide/files.yml
     new: false
     change: 先頭のスキーマの参照を knowledge の URL に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: docs/pr/files.yml
     new: false
-    change: 先頭のスキーマの参照を knowledge の URL に変更する
-    status: todo
+    change: 先頭のスキーマの参照を knowledge の URL に変更し、この PR の文書の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: docs/mock/files.yml
     new: false
     change: 先頭のスキーマの参照を knowledge の URL に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: plugins/mindstella/files.yml
     new: false
     change: 先頭のスキーマの参照を knowledge の URL に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: frontend/files.yml
     new: false
     change: 先頭のスキーマの参照を knowledge の URL に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
   - page: tests/files.yml
     new: false
     change: 先頭のスキーマの参照を knowledge の URL に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:10.121291+00:00'
+  - page: docs/_theme/_data/nav.project.yml
+    new: false
+    change: 分類に無かった『毎回守らせる決まりを書く』を「使い方」に追加する（取り込んだレイアウトが、ページの上タブとサイドバーの判定に使用する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T16:53:20.213407+00:00'
 scope_out:
   - item: v0.5.0 の配布物のうち、共通部品の取り込み以外（mdmark.config.yaml の map.kinds の記載・変わったテンプレートと規約の確認・ai-monitor-version.ini の v0.5.0 への更新）への追従
     reason: 追従するバージョンの範囲が v0.3.0..v0.4.0 で、次のバージョンへの追従の Issue がこの Issue を依存に持つ
