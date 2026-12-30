@@ -14,6 +14,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -30,6 +32,8 @@ scenarios:
         SV-->>P: 受け付けた
         P-->>U: メモの表から N-1 を外す
       ```
+
+      <!-- /map -->
     expected:
       - N-1 が `notes.yaml` から消え、本文のファイルも消えている
       - 書き換えのまとまりの先頭が説明「画面からの編集」のまとまりで、その `removed` に削除した項目 N-1 が残り、まだまとめていない変更は空になっている
@@ -49,6 +53,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -60,6 +66,8 @@ scenarios:
         SV-->>P: D-1 は D-2 が指している（何も書いていない）
         P-->>U: D-1 を削除する行に、指している項目 D-2 と書き込めない理由を出す
       ```
+
+      <!-- /map -->
     expected:
       - D-1・D-2 がどちらも保存する前のままで、D-2 の回答も書き換わっていない
       - 保存待ちの編集が 2 件のまま残る

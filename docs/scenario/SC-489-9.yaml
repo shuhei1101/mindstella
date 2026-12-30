@@ -12,6 +12,8 @@ scenarios:
         description: このリポジトリの作業ツリーの直下。GitHub から登録するときも取り込む中身は同じ
         notes: ローカルのパスを渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -27,6 +29,8 @@ scenarios:
         U->>CC: インストール済みのプラグインの一覧を見る
         CC-->>U: mindstella@mindstella（有効）
       ```
+
+      <!-- /map -->
     expected:
       - 登録済みのマーケットプレイスの一覧に `mindstella` がある
       - インストール済みのプラグインの一覧に `mindstella@mindstella` が有効である

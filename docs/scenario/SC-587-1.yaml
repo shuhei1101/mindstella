@@ -34,6 +34,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -52,6 +54,8 @@ scenarios:
         SV-->>P: 要求した範囲の部分の応答
         P-->>U: 移した位置から再生される動画
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の詳細パネルの本文に、再生バーを持つ動画と音声、表示された画像が、それぞれのキャプションつきで出る
       - 動画を再生すると再生位置が進み、再生位置を途中へ移すとその位置から再生される
@@ -72,6 +76,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -83,6 +89,8 @@ scenarios:
         SV-->>P: 404
         P-->>U: 本文のほかの部分と、動画の場所に読み込めないことの警告を描いた詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - |-
         サーバーの配信が `../files/missing.mp4` の要求に 404 を返却する。
@@ -101,6 +109,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C as HTTP のクライアント
@@ -111,6 +121,8 @@ scenarios:
         C->>SV: フォルダの外を指すシンボリックリンクのパスを要求する
         SV-->>C: 404
       ```
+
+      <!-- /map -->
     expected:
       - どちらの要求も 404 が返り、本文にファイルの中身を含まない
     test: test_error_when_outside_files_folder

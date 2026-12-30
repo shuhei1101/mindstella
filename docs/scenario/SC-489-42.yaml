@@ -19,6 +19,8 @@ scenarios:
       - name: ワークスペースのフォルダ
         description: 作成済みかどうかを問わないフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -33,6 +35,8 @@ scenarios:
         RS->>SH: alias と環境変数を書く
         CC-->>U: 新しいシェルで mindstella {フォルダ} を叩けることを示す
       ```
+
+      <!-- /map -->
     expected:
       - 新しく開いた bash で `mindstella` が定義され、`MINDSTELLA_ALLOWED_HOSTS` が `preview.example.com` になっている
       - 新しく開いた bash で `mindstella {フォルダ}` を叩くと、`installPath` のバージョンの起動スクリプトが `{フォルダ}` を受け取る
@@ -50,6 +54,8 @@ scenarios:
       - name: 変える値
         description: 利用者が `MINDSTELLA_ALLOWED_HOSTS` だけを `b.example.com` に変える値を引数で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -64,6 +70,8 @@ scenarios:
         RS->>SH: 登録の範囲を書き直す
         CC-->>U: 常駐サーバーを再起動すると新しい値が効くことを案内する
       ```
+
+      <!-- /map -->
     expected:
       - 新しく開いた bash で `MINDSTELLA_ALLOWED_HOSTS` が `b.example.com`、`MINDSTELLA_VENV` が `~/venvs/mindstella` のまま
       - シェルの設定に、mindstella の alias と各環境変数の登録が 1 つずつしかない
@@ -78,6 +86,8 @@ scenarios:
       - name: インストールしたプラグイン
         description: 新しいバージョンのフォルダだけがあり、古いバージョンのフォルダは消えている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -90,6 +100,8 @@ scenarios:
         CC-->>SH: 新しいバージョンのフォルダ
         SH->>LS: {フォルダ} を渡して叩く
       ```
+
+      <!-- /map -->
     expected:
       - 新しいバージョンのフォルダの起動スクリプトが `{フォルダ}` を受け取って立ち上がる
       - シェルの設定の中身が、登録した直後と同じ（上げた後に登録し直さなくてよい）
@@ -101,6 +113,8 @@ scenarios:
       - name: 登録済みのホーム
         description: 正常シナリオの登録を済ませたホームのフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -113,6 +127,8 @@ scenarios:
         RS->>SH: mindstella の登録だけを削除する
         CC-->>U: 新しいシェルから効くことを案内する
       ```
+
+      <!-- /map -->
     expected:
       - 新しく開いた bash で `mindstella` が定義されておらず、`MINDSTELLA_` で始まる環境変数が無い
       - 利用者が書いた `~/.bashrc` の行がそのまま残っている
@@ -125,6 +141,8 @@ scenarios:
         description: '`~/.bashrc` と登録の書き先を読み取りだけにしたホームのフォルダ'
         notes: 書き込みの権限を外して作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -140,6 +158,8 @@ scenarios:
         RS-->>CC: 書き込めない理由と手で書く行
         CC-->>U: 理由と手で書く行を示して止まる
       ```
+
+      <!-- /map -->
     expected:
       - 登録のスクリプトが 0 以外の終了コードで終わり、書き込めない理由と、手で書けば同じ登録になる行を返す
       - ホームのフォルダのどのファイルの中身も、呼ぶ前と同じ
@@ -159,6 +179,8 @@ scenarios:
       - name: 追加するアカウント
         description: 利用者が、名前 `sub1` で Claude Code の設定のフォルダ `~/.claude-sub1` を引数で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -171,6 +193,8 @@ scenarios:
         RS->>SH: mindstella-sub1 を書く
         CC-->>U: 新しいシェルで mindstella-sub1 {フォルダ} を叩くよう案内する
       ```
+
+      <!-- /map -->
     expected:
       - |-
         新しく開いた bash で `mindstella-sub1 {フォルダ}` を叩くと、`~/.claude-sub1` で引いた `installPath` のバージョンの起動スクリプトが動く。

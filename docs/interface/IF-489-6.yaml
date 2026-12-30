@@ -20,6 +20,8 @@ flows:
         description: 'レビュー中のコメント C-3: 項目を指さない「全体に目を通した」'
         notes: '`ids` は `["C-2", "C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -33,6 +35,8 @@ flows:
         IF->>WS: comments.yaml から C-1・C-2 を削除する
         IF-->>クライアント: 201、JSON（sent・items）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`items` が C-1 → TH-1（TH-1-1）、C-2 → TH-2（TH-2-1）の順で、`entered` が `false`（tmux の外のため）
       - |-
@@ -52,6 +56,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース
         notes: '`ids` は `[]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -60,6 +66,8 @@ flows:
         クライアント->>IF: POST {ids: []}
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`detail` に `ids` がある
       - '`threads.yaml` が無い'
@@ -73,6 +81,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -81,6 +91,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`threads.yaml` が無く、`comments.yaml` の中身が送信する前と同じ'
@@ -94,6 +106,8 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1 だけを持つワークスペース
         notes: '`ids` は `["C-1", "C-9"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -102,6 +116,8 @@ flows:
         クライアント->>IF: POST {ids: [C-1, C-9]}
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に `C-9` がある
       - '`threads.yaml` が無く、`comments.yaml` の中身が送信する前と同じ'
@@ -117,6 +133,8 @@ flows:
         description: 'ワークスペースの内容: レビュー中のコメント C-1（D-1）・C-2（A-1 の本文の 5 行目の文を選んだ箇所を持つ）'
         notes: C-2 を溜めた後に A-1 の本文を 3 行に縮め、5 行目の文を残さない状態。`ids` は `["C-1", "C-2"]`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -128,6 +146,8 @@ flows:
         IF->>IF: C-2 の選んだ文が本文に無い
         IF-->>クライアント: 409、stale に C-2
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`stale` が C-2 だけで `reason` が空でない
       - '`threads.yaml` が無い'
@@ -142,6 +162,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース
         notes: '`Content-Type: application/x-www-form-urlencoded` で `ids=C-1` を送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -150,6 +172,8 @@ flows:
         クライアント->>IF: POST（application/x-www-form-urlencoded）
         IF-->>クライアント: 415
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 415
       - '`threads.yaml` が無い'
@@ -163,6 +187,8 @@ flows:
         description: 検討事項 D-1・スレッド TH-1・レビュー中のコメント C-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -173,6 +199,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`detail` が書けなかったパスを含み、トレースバックを含まない
       - '`threads.yaml`・`comments.yaml` の中身が送信する前と同じ'
@@ -209,6 +237,8 @@ flows:
         description: 偽のコマンドの作業フォルダと `session.cwd` にする
         notes: '`ids` は `["C-1", "C-2", "C-3"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -227,6 +257,8 @@ flows:
         IF-->>JL: 追記された行に入力した文字列がある
         IF-->>クライアント: 201、entered: true
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`entered` が `true`
       - 会話の記録に user の行が 1 件だけ増え、その本文が `[mindstella] ユーザーからのコメントが 3 件届きました。再読み込みしてください。` で始まる
@@ -248,6 +280,8 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）を持つワークスペース
         notes: '`ids` は `["C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -262,6 +296,8 @@ flows:
         CC->>JL: queue-operation enqueue を追記する
         IF-->>クライアント: 201、entered: true
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`entered` が `true`
       - '`threads.yaml` に TH-1 があり、最初の書き込みが `taken: null` である'
@@ -277,6 +313,8 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）を持つワークスペース
         notes: '`ids` は `["C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -291,6 +329,8 @@ flows:
         IF-->>JL: 10 秒まで追記されない
         IF-->>クライアント: 201、entered: false
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`entered` が `false`
       - '`threads.yaml` に TH-1 があり最初の書き込みが `taken: null` であり、`comments.yaml` が空である'
@@ -309,6 +349,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース A と B。P1 の偽のコマンドの作業フォルダを A、P2 を B にする
         notes: '`ids` は `["C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -323,6 +365,8 @@ flows:
         IF->>TM: P2 へ貼って Enter
         IF-->>クライアント: 201、entered: true
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 201 で、`entered` が `true`
       - A の作業フォルダに当たる会話の記録にだけ、A へ送信した分の user の行が 1 件増える
@@ -345,6 +389,8 @@ flows:
         description: レビュー中のコメント C-1 を持つワークスペース A と B。P1 の偽のコマンドの作業フォルダを A、P2 を B にする
         notes: '`ids` は `["C-1"]`。A への送信を別のスレッドで始め、P1 に貼られた後に B へ送信する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -361,6 +407,8 @@ flows:
         IF-->>JL: A の作業フォルダに 10 秒まで追記されない
         IF-->>クライアント: A へ 201、entered: false
       ```
+
+      <!-- /map -->
     expected:
       - B への送信がステータス 201・`entered` が `true` で、送信してから 0.5 秒以内に返る
       - A への送信がステータス 201・`entered` が `false` で、送信してから 11 秒以内に返る
@@ -378,6 +426,8 @@ flows:
         description: 検討事項 D-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）を持つワークスペース
         notes: '`ids` は `["C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -391,6 +441,8 @@ flows:
         IF->>IF: claude_pid のプロセスが無い
         IF-->>クライアント: 201、entered: false
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`entered` が `false`
       - ペインに入力した文字列が貼られていない（`capture-pane` の中身に無い）
@@ -406,6 +458,8 @@ flows:
         description: '状態のフォルダのこのワークスペースの `session.json` に、そのペインと偽のコマンドの `pid`・`pid_started_at`'
         notes: '`status: running` を書く。2 回目は `close_pending: true` にする'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -420,6 +474,8 @@ flows:
         画面->>IF: 送信する（2 回目・close_pending: true）
         IF-->>画面: entered: false（スレッドに残す）
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目は、状態の `pane` のペインに件数の 1 行が貼られ、`entered` が真
       - 2 回目は、ペインに何も貼られず、`entered` が偽で、書き込みは `threads.yaml` に追加されている
@@ -470,6 +526,8 @@ flows:
         description: A-1 の本文の「言い換えたい文」を選んだ箇所を持つ、レビュー中のコメント C-1 を持つ
         notes: C-1 を溜めた後に A-1 の 4 行目を `<p>書き直した文</p>` に書き換えた状態。`ids` は `["C-1"]`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -481,6 +539,8 @@ flows:
         IF->>IF: タグを外した本文に選んだ文が無い
         IF-->>クライアント: 409（stale: C-1）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`stale` が C-1 の 1 件
       - '`threads.yaml` が無く、`comments.yaml` の中身が送信する前と同じ'
@@ -495,6 +555,8 @@ flows:
         description: AI が立てたオープンのスレッド TH-1（AI の質問 1 件）と、TH-1 へのレビュー中の返信 C-1（`起票してよい`）を持つワークスペース
         notes: '`ids` は `["C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -505,6 +567,8 @@ flows:
         IF->>WS: TH-1 の末尾に追加し、comments.yaml から削除する
         IF-->>クライアント: 201（items: C-1 → TH-1-2）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`items` が C-1 → TH-1（TH-1-2）
       - 'TH-1 の書き込みが AI の質問・利用者の `起票してよい`（`read: false`・`taken: null`）の順で、スレッドは 1 件のまま'
@@ -519,6 +583,8 @@ flows:
         description: クローズのスレッド TH-1 と、TH-1 へのレビュー中の返信 C-1 と、項目を指さないレビュー中のコメント C-2 を持つワークスペース
         notes: C-1 を溜めた後に TH-1 がクローズになった状態。`ids` は `["C-1", "C-2"]`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -530,6 +596,8 @@ flows:
         IF->>IF: C-1 の向けたスレッドがクローズ
         IF-->>クライアント: 409（stale: C-1）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`stale` が C-1 の 1 件で `reason` にクローズであることがある
       - '`threads.yaml`・`comments.yaml` の中身が送信する前と同じ'
@@ -546,6 +614,8 @@ flows:
         description: D-1 への案 B の選択 C-1 と、D-2 への案 B の選択 C-2 を持つ
         notes: '`ids` は `["C-1", "C-2"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -559,6 +629,8 @@ flows:
         IF->>WS: comments.yaml から C-1・C-2 を削除する
         IF-->>クライアント: 201、JSON（sent・items）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`items` が C-1 → D-1、C-2 → D-2 の順で、`thread`・`post` が `null`
       - '`decisions.yaml` の D-1・D-2 の `user_choice` が `key: B` で、`at` が `sent` と同じ'
@@ -575,6 +647,8 @@ flows:
         description: '次の内容を持つワークスペース'
         notes: 'まとまり V-1（`until_seq: 3`）と、まだまとめていない変更（D-1 の書き換え。`last_seq: 4`）と、レビュー中のコメント C-1'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -587,6 +661,8 @@ flows:
         IF->>ST: turn_point.json に turn_seq: 4 と日時を書く
         IF-->>クライアント: 201
       ```
+
+      <!-- /map -->
     expected:
       - '`changes.yaml` の `sets` の先頭が `until_seq: 4` の新規のまとまりで、`pending` が空'
       - 状態のフォルダの `workspaces/{ID}/turn_point.json` の `turn_seq` が 4 で、`at` が送信した時刻
@@ -605,6 +681,8 @@ flows:
         description: TH-1 へのレビュー中の返信 C-1 を持つ
         notes: '`ids` は `["C-1"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -616,6 +694,8 @@ flows:
         IF->>WS: AI のクローズの記録を削除し、TH-1 の末尾に追加する
         IF-->>クライアント: 201（items: C-1 → TH-1）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 201 で、`items` が C-1 → TH-1
       - TH-1 の `status` が `open` で、AI のクローズの記録が無く、末尾に利用者の返信がある

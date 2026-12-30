@@ -22,6 +22,8 @@ flows:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの `配る.html`（まだ無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -38,6 +40,8 @@ flows:
         IF->>OUT: HTML を書く
         IF-->>クライアント: JSON（path）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`path` が `配る.html` の絶対パス'
@@ -74,6 +78,8 @@ flows:
         description: 作成を済ませたワークスペース
         notes: '`out` はワークスペースの外の一時フォルダの `配る.txt`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -82,6 +88,8 @@ flows:
         クライアント->>IF: export workspace out（配る.txt）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `out` がある
@@ -97,6 +105,8 @@ flows:
       - name: 書き出す先
         description: 別の一時フォルダの `配る.html`（まだ無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -107,6 +117,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -122,6 +134,8 @@ flows:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの、一度書き出した `配る.html`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -133,6 +147,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `decisions.yaml: items[0].status:` で始まる行がある'
@@ -148,6 +164,8 @@ flows:
       - name: 書き出す先
         description: 一時フォルダの中の無いフォルダ `無い/` の `配る.html`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -158,6 +176,8 @@ flows:
         IF-->>OUT: 親のフォルダが無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: ` で始まり、`配る.html` のパスを含み、トレースバックを含まない'
@@ -174,6 +194,8 @@ flows:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの、一度書き出した `配る.html`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -184,6 +206,8 @@ flows:
         IF-->>CDN: 配布ファイルを取る（届かない）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: ` で始まり、取れなかった URL を含み、トレースバックを含まない'
@@ -205,6 +229,8 @@ flows:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの `配る.html`（まだ無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -218,6 +244,8 @@ flows:
         IF->>OUT: HTML を書く
         IF-->>クライアント: JSON（path）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`配る.html` の `mindmap-data` の中身を JSON として読むと、`bodies` の `A-1.html` が本文のファイルと同じで、`marked_bodies` の `A-1.html` が『記録の取得』と同じ'
@@ -242,6 +270,8 @@ flows:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの `配る.html`。`配る_files/old.mp3`（以前の書き出しのファイル）を置く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -255,6 +285,8 @@ flows:
         IF->>OUT: 画像を data: URL にした記録を埋めた 配る.html を置き換える
         IF-->>クライアント: 結果（path）
       ```
+
+      <!-- /map -->
     expected:
       - '`配る_files/clip.mp4` の中身が `files/clip.mp4` と同じで、`配る_files/old.mp3` が残り、`配る_files/shot.png` と `配る_files/shape.svg` が無い'
       - |-
@@ -272,6 +304,8 @@ flows:
       - name: 書き出す先
         description: 一度書き出した `配る.html`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -282,6 +316,8 @@ flows:
         IF-->>WS: 本文が指す files/ のファイルが無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになり、本文に `A-1` と `../files/missing.mp4` がある
       - '`配る.html` の中身が呼ぶ前と同じで、`配る_files/` が無い'
@@ -313,6 +349,8 @@ flows:
       - name: 書き出す先
         description: ワークスペースの外部の一時フォルダの `配る.html`（まだ無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -326,6 +364,8 @@ flows:
         IF->>OUT: HTML を書き出す
         IF-->>クライアント: JSON（path）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - |-

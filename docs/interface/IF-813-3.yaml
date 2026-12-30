@@ -70,6 +70,8 @@ flows:
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
         notes: つないだ後に、ext の develop のワークツリーで `content/scripts/s1.mark.md` を書き換えて commit する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -85,6 +87,8 @@ flows:
         WT->>WT: 記録の保持した応答を捨てる
         IF-->>クライアント: event: changed
       ```
+
+      <!-- /map -->
     expected:
       - 'commit してから 3 秒以内に `event: changed` が届く'
       - 続けて呼んだ『記録の取得』の `external_docs` の A-1 の `body` が書き換えた後の本文
@@ -99,6 +103,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -108,6 +114,8 @@ flows:
         WT->>PI: GET /sources/ext/refs?commits=0
         WT->>WT: 先頭が変わらない
       ```
+
+      <!-- /map -->
     expected:
       - '最初の見回りの `event: changed`（最初に確認した ext・develop の分）を受けた後、3 秒の間に次の `event: changed` が届かない'
     test: test_normal_when_unchanged
@@ -122,6 +130,8 @@ flows:
         description: 正常系と同じワークスペース
         notes: project-index を起動し直した後に、ext の develop へ commit する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -134,6 +144,8 @@ flows:
         WT->>PI: GET /sources/ext/refs（届く・変わった先頭）
         IF-->>クライアント: event: changed
       ```
+
+      <!-- /map -->
     expected:
       - 'project-index が止まっている間に `event: changed` が届かない'
       - 常駐サーバーの標準エラーに、届かなくなった行と届くようになった行が 1 行ずつある

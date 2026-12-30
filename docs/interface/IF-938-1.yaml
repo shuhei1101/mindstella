@@ -16,6 +16,8 @@ flows:
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
         notes: 1 回目の後に project-index を止めてから 2 回目を呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -29,6 +31,8 @@ flows:
         クライアント->>IF: 2 回目（A-1）
         IF-->>クライアント: 200、uncommittable null
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目・2 回目ともステータスが 200 で、`uncommittable` が `null`
       - ext の develop の先頭の commit が呼ぶ前と同じ
@@ -43,6 +47,8 @@ flows:
       - name: make_workspace
         description: ext・feature・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -54,6 +60,8 @@ flows:
         PI-->>IF: isError
         IF-->>クライアント: 200、uncommittable
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`uncommittable` が `write_docs` のエラーの本文と同じ
     test: test_normal_when_not_committable
@@ -70,6 +78,8 @@ flows:
       - name: make_workspaceの補足
         description: 『書き換えの通知』の `changed` を受けてから、2 回目の取得を呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -84,6 +94,8 @@ flows:
         PI-->>IF: 404（missing）
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目のステータスが 200、2 回目のステータスが 404
     test: test_normal_when_branch_moved
@@ -96,6 +108,8 @@ flows:
       - name: make_workspace
         description: テストの HTTP のサーバーの配信元の文書を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -108,6 +122,8 @@ flows:
         IF->>PI: write_docs（1 回だけ）
         IF-->>クライアント: 5 件とも 200
       ```
+
+      <!-- /map -->
     expected:
       - 5 件ともステータスが 200 で、`uncommittable` が `null`
       - '`write_docs` の要求が 1 回'
@@ -120,6 +136,8 @@ flows:
       - name: make_workspace
         description: 本文のファイルを持つ資料 A-1 だけを持つワークスペース。`parametrize` で A-1 / A-9 を指定する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -128,6 +146,8 @@ flows:
         クライアント->>IF: GET（A-1 / A-9）
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - どちらもステータスが 404 で、`detail` に ID がある
     test: test_error_when_not_external
@@ -141,6 +161,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -154,6 +176,8 @@ flows:
         クライアント->>IF: 2 回目（A-1）
         IF-->>クライアント: 200、uncommittable null
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目のステータスが 502 で、`detail` に届かない理由があり、2 回目のステータスが 200
     test: test_error_when_project_index_unreachable

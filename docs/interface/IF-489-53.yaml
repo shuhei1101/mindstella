@@ -13,6 +13,8 @@ flows:
         description: 作成を済ませたワークスペース。`preview_url` を呼んだ後に `config.yaml` を直接書き換える
         notes: '`display.visible_kinds` を `[decisions, tasks]` にする'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -24,6 +26,8 @@ flows:
         IF->>IF: スキーマと突き合わせる（通る）
         IF-->>クライアント: 200、settings
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`settings.display.visible_kinds` が `[decisions, tasks]`
       - '`GET /w/{workspace}/api/records` の `settings.display.visible_kinds` が `[decisions, tasks]`'
@@ -38,6 +42,8 @@ flows:
         description: '`config.yaml` の `display.visible_kinds` を `[decisions]` にしたワークスペース'
         notes: '`preview_url` を呼んだ後に `display.visible_kinds` を `[rainbow]` に直接書き換える'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -49,6 +55,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: 422
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 422、`Content-Type` が `application/problem+json`
       - '`detail` に `config.yaml: display.visible_kinds` で始まる行がある'

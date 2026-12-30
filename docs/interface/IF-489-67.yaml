@@ -17,6 +17,8 @@ flows:
         description: 空の一時フォルダを `HOME` にし、`XDG_CONFIG_HOME` を削除する。`SHELL=/bin/bash`
         notes: '`~/.bashrc` に利用者の行 `export EDITOR=vim` を 1 行持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -28,6 +30,8 @@ flows:
         IF->>FS: ~/.bashrc の末尾に読み込む範囲を追加する
         IF-->>クライアント: 登録の JSON、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - |-
@@ -48,6 +52,8 @@ flows:
       - name: 登録済みのホーム
         description: 正常系（登録する）を済ませたホームのフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -56,6 +62,8 @@ flows:
         クライアント->>IF: show
         IF-->>クライアント: 登録の JSON、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - '`registered` が `true`、`env` が登録した値'
@@ -71,6 +79,8 @@ flows:
         description: '`MINDSTELLA_ALLOWED_HOSTS=a.example.com`'
         notes: '`MINDSTELLA_VENV=~/venvs/mindstella` で登録したホームのフォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -81,6 +91,8 @@ flows:
         IF->>FS: registration.json と shell.sh を書き直す
         IF-->>クライアント: 登録の JSON、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - '`env` が `MINDSTELLA_ALLOWED_HOSTS=b.example.com`・`MINDSTELLA_VENV=~/venvs/mindstella`'
       - '`~/.bashrc` のマーカーで囲んだ範囲が 1 つだけで、`~/.bashrc` の中身が再登録する前と同じ'
@@ -93,6 +105,8 @@ flows:
       - name: 登録済みのホーム
         description: 正常系（登録する）を済ませたホームのフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -103,6 +117,8 @@ flows:
         IF->>FS: registration.json と shell.sh を書き直す
         IF-->>クライアント: 登録の JSON、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - |-
@@ -123,6 +139,8 @@ flows:
       - name: 登録済みのホーム
         description: 正常系（登録する）を済ませたホームのフォルダ。`~/.claude-sub1` を作ってある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -133,6 +151,8 @@ flows:
         IF->>FS: registration.json と shell.sh を書き直す
         IF-->>クライアント: 登録の JSON、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - '`aliases` が `["mindstella", "mindstella-sub1"]`、`accounts` に `sub1` と `~/.claude-sub1` の絶対パス'
       - |-
@@ -148,6 +168,8 @@ flows:
       - name: 登録済みのホーム
         description: 正常系（登録する）を済ませたホームのフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -158,6 +180,8 @@ flows:
         IF->>FS: registration.json と shell.sh を削除し、マーカーの範囲を削除する
         IF-->>クライアント: 登録の JSON、終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - '`registered` が `false`'
       - '`registration.json` と `shell.sh` が無い'
@@ -171,6 +195,8 @@ flows:
       - name: ホームのフォルダ
         description: 正常系（登録する）と同じ未登録のホームのフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -179,6 +205,8 @@ flows:
         クライアント->>IF: set --env PATH=/tmp
         IF-->>クライアント: 使い方、終了コード 2
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 2
       - ホームのフォルダのどのファイルの中身も、呼ぶ前と同じ
@@ -192,6 +220,8 @@ flows:
         description: 未登録のホームのフォルダで、`~/.bashrc` を読み取りだけにした
         notes: root で動かすと権限を外しても書けるため、root のときは飛ばす
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -203,6 +233,8 @@ flows:
         FS-->>IF: ~/.bashrc に書き込めない
         IF-->>クライアント: error と manual_lines の JSON、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - '`error` に `~/.bashrc` に書き込めない旨があり、`manual_lines` にマーカーの範囲と alias `mindstella` の定義の行がある'

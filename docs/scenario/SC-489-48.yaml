@@ -12,6 +12,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -26,6 +28,8 @@ scenarios:
         U->>P: A-1 の結果を押す
         P-->>U: 資料のタブと A-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - / キーを押しても全体の検索は開かず、URL の search params も変わらない
       - Ctrl+K を押すと全体の検索が開き、入力欄にフォーカスがある
@@ -44,6 +48,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -54,6 +60,8 @@ scenarios:
         U->>P: Esc を押す
         P-->>U: 検索を閉じる
       ```
+
+      <!-- /map -->
     expected:
       - 結果の場所に「該当する項目はありません。別の条件を試してください。」が出る
       - Esc で検索が閉じ、開く前の画面のままで URL の search params も変わらない
@@ -71,6 +79,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -83,6 +93,8 @@ scenarios:
         U->>P: Enter を押す
         P-->>U: 用語集のタブと G-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 入力欄にフォーカスがあっても、Ctrl+K で全体の検索が開く
       - 結果の先頭が、タイトルが完全に一致する G-1 である
@@ -101,6 +113,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -113,6 +127,8 @@ scenarios:
         U->>P: Enter を押す
         P-->>U: 資料のタブと A-2 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 結果に A-2 と D-1 がある
       - 結果の並びで、タイトルに言葉を含む A-2 が、本文にだけ言葉を含む D-1 より前にある
@@ -140,6 +156,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -150,6 +168,8 @@ scenarios:
         U->>P: 入力を「data-step」に替える
         P-->>U: 該当なし
       ```
+
+      <!-- /map -->
     expected:
       - 「画面の流れ」の結果に A-1 と A-2 があり、T-1 は無い
       - 「data-step」の結果が 0 件で、該当なしが出る（HTML の本文と、Markdown の中の `html` のコードブロックのタグ・属性には当てない）
@@ -166,6 +186,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -180,6 +202,8 @@ scenarios:
         U->>P: 概要を開き、Ctrl+K を押して「下書き」を入れる
         P-->>U: 絞り込みの候補の無い A-1・A-2 の結果
       ```
+
+      <!-- /map -->
     expected:
       - 結果の先頭に、資料の画面の絞り込みの値のうち名前が「下書き」で始まる「状態 = 下書き」「タグ = 下書きの整理」の候補が、項目の結果と見分けの付く見た目で並ぶ
       - 候補の後ろに、項目の結果の A-1・A-2 が今までどおりの並びで並ぶ
@@ -198,6 +222,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -208,6 +234,8 @@ scenarios:
         U->>P: 検索のボタンを押す
         P-->>U: 「保存先」を入れた全体の検索と、D-2・A-1 の結果
       ```
+
+      <!-- /map -->
     expected:
       - 全体の検索が開き、入力欄が「保存先」で、結果に D-2 と A-1 があり、T-1 は無い
       - URL の search params の `search`・`q` が「保存先」の検索を指す
@@ -224,6 +252,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -234,6 +264,8 @@ scenarios:
         U->>P: 検索のボタンを押す
         P-->>U: 改行を空白 1 つにした文字列を入れた全体の検索
       ```
+
+      <!-- /map -->
     expected:
       - 全体の検索の入力欄が「保存先の 決め方」で、改行と前後の空白を含まない
       - URL の search params の `q` が「保存先の 決め方」である

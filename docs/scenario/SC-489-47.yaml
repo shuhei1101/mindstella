@@ -12,6 +12,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -28,6 +30,8 @@ scenarios:
         P-->>U: 溜めたことと件数を出し、入力欄を空にする
         P-->>U: ボードの D-1 のカードに、コメントのマーカーと件数 1 を出す
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに、D-1 を指し本文が「案 A にする」のレビュー中のコメントが 1 件ある
       - スレッドが 0 件である
@@ -47,6 +51,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -55,6 +61,8 @@ scenarios:
         U->>P: D-1 の詳細パネルで、本文を空のまま溜めようとする
         P-->>U: 溜めず、本文が要ることを出す
       ```
+
+      <!-- /map -->
     expected:
       - レビュー中のコメントが 0 件である
       - 画面に、本文が要る旨が出る
@@ -68,6 +76,8 @@ scenarios:
       - name: 記録
         description: 未決定の検討事項 D-1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -79,6 +89,8 @@ scenarios:
         SV--xP: つながらない
         P-->>U: 溜められなかったことを出す
       ```
+
+      <!-- /map -->
     expected:
       - 画面に、溜められなかった旨が出る
       - 入力欄に「案 A にする」が残っている
@@ -95,6 +107,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -108,6 +122,8 @@ scenarios:
         P->>SV: 下書きを読む
         P-->>U: 入力欄に「案 B も見たい」
       ```
+
+      <!-- /map -->
     expected:
       - 前と同じ URL で開いた D-1 の詳細パネルの入力欄に「案 B も見たい」が入っている
       - レビュー中のコメントが 0 件である（下書きは溜めたコメントにならない）
@@ -128,6 +144,8 @@ scenarios:
         description: D-1 へのオープンのスレッド 1 件（送信済みの利用者の書き込みと AI の返信を持つ）と、D-2 へのクローズのスレッド 1 件
         notes: 取り込み済みの利用者の書き込みを持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -142,6 +160,8 @@ scenarios:
         U->>P: タスクのボードと表・資料のカードと表を開く
         P-->>U: T-1・A-1 のカードと行にコメントのマーカーと件数 1
       ```
+
+      <!-- /map -->
     expected:
       - 検討事項のボード・表で、D-1 に件数 2 のコメントのマーカーが出て、D-2 には出ない
       - タスクのボードと表の T-1、資料のカードと表の A-1 に、件数 1 のコメントのマーカーが出る
@@ -163,6 +183,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -179,6 +201,8 @@ scenarios:
         P->>SV: レビュー中のコメントを戻す
         P-->>U: 2 件の行と、コメントのボタンとボードの D-1 のカードの件数 2
       ```
+
+      <!-- /map -->
     expected:
       - コメントの一覧を開かずに、レビュー中のコメントが「案 A に決める」と「案 B も見たい」の 2 件になる
       - 詳細パネルのレビュー中のコメントに、同じ 2 件が既定の新しい順（「案 B も見たい」が上）に出る
@@ -201,6 +225,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -214,6 +240,8 @@ scenarios:
         U->>P: 並びを新しい順へ戻す
         P-->>U: 3 件を新しい順に再整列する
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、詳細パネルのレビュー中のコメントが「案 C は外す」「案 B も見たい」「案 A にする」の順に並ぶ
       - 古い順へ切り替えた後、「案 A にする」「案 B も見たい」「案 C は外す」の順に並ぶ
@@ -237,6 +265,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -246,6 +276,8 @@ scenarios:
         U->>P: 「続きを表示」を押す
         P-->>U: 本文の 8 行を全て出し、「折りたたむ」を出す
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルを開いた直後、レビュー中のコメントの本文は 5 行目までが見え、6 行目以降は見えず、「続きを表示」がある
       - 「続きを表示」を押すと、本文の 8 行が全て見える
@@ -265,6 +297,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -278,6 +312,8 @@ scenarios:
         P-->>U: 溜めたことと件数を出し、入力欄を空にする
         P-->>U: マウスの端末では入力欄へ、タッチの端末では「レビューに追加」へフォーカスを移す
       ```
+
+      <!-- /map -->
     expected:
       - '`pointer: fine` では、溜めた後のフォーカスがコメントの入力欄にある'
       - '`pointer: coarse` では、溜めた後のフォーカスが「レビューに追加」のボタンにあり、コメントの入力欄に無い'
@@ -299,6 +335,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -312,6 +350,8 @@ scenarios:
         U->>P: 本文を空のまま「レビューに追加」を押す
         P-->>U: 溜めず、本文が要ることを出して入力欄へフォーカスを移す
       ```
+
+      <!-- /map -->
     expected:
       - 溜めた後のフォーカスが「レビューに追加」のボタンにあり、コメントの入力欄に無い
       - 本文が空のまま押した後は、溜めずにフォーカスがコメントの入力欄にある
@@ -328,6 +368,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -346,6 +388,8 @@ scenarios:
         P->>SV: レビュー中の書き込みを読み直す
         P-->>U: 溜めたことと件数 1 を出し、入力欄を空にする
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに、D-1 を指し本文が「案 A にする」のレビュー中のコメントが 1 件だけある
       - レビュー中のコメントの追加の要求が 1 回だけ送信されている

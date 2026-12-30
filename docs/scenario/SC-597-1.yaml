@@ -53,6 +53,8 @@ scenarios:
         description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースで、MindStella のセッションが応答の途中
         notes: 利用者が読んでいない AI の書き込みが 2 件、取り込んでいない利用者のコメントが 1 件ある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -70,6 +72,8 @@ scenarios:
         MGR-->>API: MindStella のセッションの ID・起動中・応答の途中・クローズ待ちでない・追加の MCP とプラグインの記録がある
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - |-
         外部のアプリが、次の値を受け取っている。
@@ -89,6 +93,8 @@ scenarios:
         description: MindStella のセッションを API で止めた後で、クローズしていない
         notes: 単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』の停止まで
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -103,6 +109,8 @@ scenarios:
         MGR-->>API: 停止済み・クローズ待ち
         API-->>APP: まとめた状態（ワークスペースは停止）
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、ワークスペースが停止で、MindStella のセッションが停止済みでクローズ待ちであることを受け取っている
     test: test_normal_when_stopped_by_api
@@ -115,6 +123,8 @@ scenarios:
       - name: ワークスペース
         description: 停止を受け、最後の書き込みが終わるのを待っている（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -129,6 +139,8 @@ scenarios:
         MGR-->>API: 停止の途中・クローズ待ち
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、MindStella のセッションが停止の途中でクローズ待ちであることを受け取っている
     test: test_normal_when_stopping
@@ -142,6 +154,8 @@ scenarios:
         description: 停止の最後の書き込みを待つ上限を過ぎ、待っている書き込みがあると状態に記録された
         notes: 単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』の異常シナリオの結果
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -156,6 +170,8 @@ scenarios:
         MGR-->>API: 起動中・待っている書き込みがある・クローズ待ち
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、待っている書き込みがあることを受け取っている
     test: test_normal_when_write_pending
@@ -168,6 +184,8 @@ scenarios:
       - name: ワークスペース
         description: 再起動を依頼され、MindStella のセッションの準備を待っている（単一ユースケース『MindStella のセッションを再起動する』）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -182,6 +200,8 @@ scenarios:
         MGR-->>API: 再起動の途中
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、MindStella のセッションが再起動の途中であることを受け取っている
     test: test_normal_when_restarting
@@ -194,6 +214,8 @@ scenarios:
       - name: ワークスペース
         description: 再起動に失敗した（単一ユースケース『MindStella のセッションを再起動する』の異常シナリオの結果）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -208,6 +230,8 @@ scenarios:
         MGR-->>API: 再起動に失敗した段階と理由（空いたアカウントが無い）
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、再起動に失敗したことと、空いたアカウントが無いという理由を受け取っている
     test: test_normal_when_restart_failed
@@ -220,6 +244,8 @@ scenarios:
       - name: ワークスペース
         description: 配信元の行と状態のフォルダの ID の一覧にはあるが、状態のフォルダに追加の MCP・プラグインの記録が無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -235,6 +261,8 @@ scenarios:
         MGR-->>API: 起動中・クローズ待ちでない・追加の MCP とプラグインの記録が無い
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、追加の MCP・プラグインの記録が無いことを受け取っている
       - 応答に、追加の MCP の定義とプラグインのフォルダが含まれていない
@@ -250,6 +278,8 @@ scenarios:
         description: '単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』でクローズした'
         notes: '配信元の行が `outside_read: false`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -264,6 +294,8 @@ scenarios:
         MGR-->>API: 停止済み・クローズ待ち
         API-->>APP: まとめた状態（ワークスペースは完了）
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、ワークスペースが完了でクローズ済みであることと、MindStella のセッションが停止済みであることを受け取っている
       - 外部のアプリが、未読の 2 つの数と最後の更新の日時を受け取っている
@@ -278,6 +310,8 @@ scenarios:
       - name: ワークスペース
         description: 状態には MindStella のセッションが起動中と記録されているが、tmux のペインとプロセスが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -295,6 +329,8 @@ scenarios:
         APP->>API: MindStella のセッションの一覧を依頼する（GET /workspaces/{id}/sessions）
         API-->>APP: 落ちている
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、状態の取得と MindStella のセッションの一覧の両方で、MindStella のセッションが落ちていることを受け取り、状態の取得でワークスペースが進行中であることを受け取っている
       - 状態のフォルダの MindStella のセッションの状態が、起動中のまま変わっていない
@@ -309,6 +345,8 @@ scenarios:
       - name: ワークスペース
         description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースで、MindStella のセッションが起動している
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -320,6 +358,8 @@ scenarios:
         MGR-->>API: MindStella のセッションの ID と状態
         API-->>APP: 一覧
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、MindStella のセッションの ID と起動中を受け取っている
     test: test_normal_when_session_list
@@ -332,6 +372,8 @@ scenarios:
       - name: ワークスペース
         description: クローズしていないワークスペースが 2 つ、クローズしたワークスペースが 1 つある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -344,6 +386,8 @@ scenarios:
         WSM-->>API: ID・題名・画面の URL・クローズ済みかの一覧
         API-->>APP: 一覧
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、クローズしていない 2 つのワークスペースだけを、ID・題名・画面の URL・クローズ済みでないことと一緒に受け取っている
     test: test_normal_when_list
@@ -358,6 +402,8 @@ scenarios:
       - name: 依頼
         description: クローズしたものを含める指定がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -369,6 +415,8 @@ scenarios:
         WSM-->>API: ID・題名・画面の URL・クローズ済みかの一覧
         API-->>APP: 一覧
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、クローズ済みかを添えた 3 つのワークスペースを受け取っている
     test: test_normal_when_list_with_closed
@@ -381,6 +429,8 @@ scenarios:
       - name: 依頼
         description: 状態のフォルダのワークスペースの ID の一覧に無い ID
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -392,6 +442,8 @@ scenarios:
         WSM-->>API: ワークスペースが無い
         API-->>APP: ワークスペースが無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、ワークスペースが無いエラーを受け取っている
     test: test_error_when_workspace_unknown
@@ -404,6 +456,8 @@ scenarios:
       - name: ワークスペース
         description: 配信元の行はあるが、記録のフォルダ（`.mindstella/`）が削除されている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -418,6 +472,8 @@ scenarios:
         MGR-->>API: MindStella のセッションの ID・起動中
         API-->>APP: MindStella のセッションの状態と、記録のフォルダが無いことの警告
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、MindStella のセッションの状態と、フォルダのパスを含む警告を受け取っている
       - 配信元の行が残っている
@@ -431,6 +487,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションが起動した後に、グローバルの設定のファイルを YAML として読めない内容に書き換えた
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -445,6 +503,8 @@ scenarios:
         MGR-->>API: MindStella のセッションの ID・起動中
         API-->>APP: MindStella のセッションの状態と、分からない項目の警告
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、画面の URL と MindStella のセッションの状態と、未読の数・最後の更新・クローズ済みかが分からないことの警告を受け取っている
     test: test_error_when_settings_unreadable
@@ -459,6 +519,8 @@ scenarios:
         description: アカウント A で起動していた MindStella のセッションを、アカウント B に切り替えて再起動した
         notes: 単一ユースケース『MindStella のセッションを再起動する』
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -473,6 +535,8 @@ scenarios:
         MGR-->>API: 起動中・指定しているアカウント B・使用中のアカウント B
         API-->>APP: まとめた状態
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、指定しているアカウントと使用中のアカウントがどちらもアカウント B の設定のフォルダの絶対パスであることを受け取っている
       - 記録・配信元の行・状態のフォルダが、依頼の前と同じ

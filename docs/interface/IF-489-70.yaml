@@ -32,7 +32,23 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 検討事項 D-1・D-2 とタスク T-1、利用者の未読の書き込みを持つオープンのスレッド 1 件と、レビュー中のコメント 2 件を持つワークスペース
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/ を開く\n  IF-->>SV: GET /w/{workspace}/api/records\n  SV-->>IF: 記録\n  IF-->>SV: GET /w/{workspace}/api/events につなぐ\n  IF-->>ユーザー: トップバーと概要\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/ を開く
+        IF-->>SV: GET /w/{workspace}/api/records
+        SV-->>IF: 記録
+        IF-->>SV: GET /w/{workspace}/api/events につなぐ
+        IF-->>ユーザー: トップバーと概要
+      ```
+
+      <!-- /map -->
     expected:
       - トップバーに話し合いの題名があり、タブの帯で概要が選ばれている
       - 概要のタイルが記録の値で描かれている
@@ -48,7 +64,23 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
         notes: 開いた後に MCP の `add` で検討事項を 1 件追加する
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/ を開く\n  SV-->>IF: changed の知らせ\n  IF-->>SV: GET /w/{workspace}/api/records\n  SV-->>IF: 記録\n  IF-->>ユーザー: 再描画した概要\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/ を開く
+        SV-->>IF: changed の知らせ
+        IF-->>SV: GET /w/{workspace}/api/records
+        SV-->>IF: 記録
+        IF-->>ユーザー: 再描画した概要
+      ```
+
+      <!-- /map -->
     expected:
       - 追加してから 2 秒以内に、タブの帯の検討事項の件数が 1 増える
       - URL とスクロールの位置が変わらない
@@ -61,7 +93,19 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=unknown` で開く'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n\n  ユーザー->>IF: /w/{workspace}/?tab=unknown を開く\n  IF-->>ユーザー: 概要\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: /w/{workspace}/?tab=unknown を開く
+        IF-->>ユーザー: 概要
+      ```
+
+      <!-- /map -->
     expected:
       - タブの帯で概要が選ばれている
       - URL の search params に `tab` が無い
@@ -75,7 +119,24 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1（決定済み）・D-2（要見直し）と、タスク T-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=decisions&view=table` で開き、続けてタブの帯でタスクへ移る'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/?tab=decisions&view=table を開く\n  IF-->>SV: GET /w/{workspace}/api/records\n  SV-->>IF: 記録\n  IF-->>ユーザー: 検討事項の表\n  ユーザー->>IF: タブの帯でタスクを押す\n  IF-->>ユーザー: タスクのボード\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/?tab=decisions&view=table を開く
+        IF-->>SV: GET /w/{workspace}/api/records
+        SV-->>IF: 記録
+        IF-->>ユーザー: 検討事項の表
+        ユーザー->>IF: タブの帯でタスクを押す
+        IF-->>ユーザー: タスクのボード
+      ```
+
+      <!-- /map -->
     expected:
       - タブの帯で検討事項が選ばれ、表示形式の切り替えで表が選ばれている
       - 表に D-1・D-2 の行がある
@@ -90,7 +151,24 @@ flows:
       - name: make_workspace
         description: 本文に見出し「決め方」を持つ検討事項 D-1 と、タスク T-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=decisions&id=D-1&h=決め方` で開き、全画面のボタンを押す'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/?tab=decisions&id=D-1&h=決め方 を開く\n  IF-->>SV: GET /w/{workspace}/api/records\n  SV-->>IF: 記録\n  IF-->>ユーザー: 検討事項のボードと D-1 の詳細パネル\n  ユーザー->>IF: 全画面のボタンを押す\n  IF-->>ユーザー: D-1 の詳細の全画面\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/?tab=decisions&id=D-1&h=決め方 を開く
+        IF-->>SV: GET /w/{workspace}/api/records
+        SV-->>IF: 記録
+        IF-->>ユーザー: 検討事項のボードと D-1 の詳細パネル
+        ユーザー->>IF: 全画面のボタンを押す
+        IF-->>ユーザー: D-1 の詳細の全画面
+      ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルに D-1 のタイトルと、mdmark で描いた本文がある
       - 本文の見出し「決め方」が詳細パネルの本文の区画に入っている
@@ -104,7 +182,19 @@ flows:
       - name: make_workspace
         description: タスク T-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=tasks&view=map&id=T-99&h=無い見出し&sort=unknown` で開く'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n\n  ユーザー->>IF: /w/{workspace}/?tab=tasks&view=map&id=T-99&h=無い見出し&sort=unknown を開く\n  IF-->>ユーザー: タスクのボード\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: /w/{workspace}/?tab=tasks&view=map&id=T-99&h=無い見出し&sort=unknown を開く
+        IF-->>ユーザー: タスクのボード
+      ```
+
+      <!-- /map -->
     expected:
       - タスクがボードで開き、詳細パネルが開いていない
       - URL の search params が `tab=tasks` だけ
@@ -118,7 +208,24 @@ flows:
         notes: '`/w/{workspace}/?tab=decisions&view=table&f.status=要見直し&sort=-id` で開く'
       - name: make_workspaceの補足
         description: 次に、チップを外して再読み込みする
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: f.status=要見直し&sort=-id を付けて開く\n  IF-->>ユーザー: D-3・D-2 の順の表と条件のチップ\n  ユーザー->>IF: チップを外す\n  IF-->>ユーザー: 全ての行の表\n  ユーザー->>IF: 再読み込みする\n  IF-->>ユーザー: 全ての行の表\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: f.status=要見直し&sort=-id を付けて開く
+        IF-->>ユーザー: D-3・D-2 の順の表と条件のチップ
+        ユーザー->>IF: チップを外す
+        IF-->>ユーザー: 全ての行の表
+        ユーザー->>IF: 再読み込みする
+        IF-->>ユーザー: 全ての行の表
+      ```
+
+      <!-- /map -->
     expected:
       - 開いたとき、表の行が D-3・D-2 の順で、D-1 の行が無く、表の上に状態「要見直し」のチップがある
       - チップを外した後、URL に `f.status` が無く、履歴の数が変わらない
@@ -133,7 +240,23 @@ flows:
         notes: '`/w/{workspace}/?tab=decisions&view=table&id=D-1&diff=V-2` で開く'
       - name: make_workspaceの補足
         description: 次に、トップバーの変更履歴で V-1 を選ぶ
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: diff=V-2 を付けて開く\n  IF-->>SV: GET /w/{workspace}/api/records\n  IF-->>ユーザー: 差分のマーカーと削除した項目の帯の付いた表と、本文の差分の詳細\n  ユーザー->>IF: 変更履歴で V-1 を選ぶ\n  IF-->>ユーザー: V-1 からの差分の表示\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: diff=V-2 を付けて開く
+        IF-->>SV: GET /w/{workspace}/api/records
+        IF-->>ユーザー: 差分のマーカーと削除した項目の帯の付いた表と、本文の差分の詳細
+        ユーザー->>IF: 変更履歴で V-1 を選ぶ
+        IF-->>ユーザー: V-1 からの差分の表示
+      ```
+
+      <!-- /map -->
     expected:
       - 表の D-1 の行に変更のマーカー、D-2 の行に新規のマーカーがあり、表の上の削除した項目の帯に D-3 がある
       - 詳細パネルの本文に、追加した行と削除した行の差分の色分けがある
@@ -148,7 +271,19 @@ flows:
       - name: make_workspace
         description: まとまり V-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=decisions&diff=V-99` で開く'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n\n  ユーザー->>IF: /w/{workspace}/?tab=decisions&diff=V-99 を開く\n  IF-->>ユーザー: 差分のマーカーの無い検討事項\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: /w/{workspace}/?tab=decisions&diff=V-99 を開く
+        IF-->>ユーザー: 差分のマーカーの無い検討事項
+      ```
+
+      <!-- /map -->
     expected:
       - 差分のマーカーと削除した項目の帯が無い
       - URL の search params に `diff` が無い
@@ -162,7 +297,25 @@ flows:
         notes: '`/w/{workspace}/?tab=decisions&view=table&id=D-1&f.status=未決定` で開く'
       - name: make_workspaceの補足
         description: 次に、MCP の `update` で D-1 のタイトルを変え、続けて `remove` で D-1 を削除する
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: 詳細と絞り込みを付けて開く\n  SV-->>IF: changed の知らせ\n  IF-->>SV: GET /w/{workspace}/api/records\n  IF-->>ユーザー: 新しいタイトルの詳細\n  SV-->>IF: changed の知らせ\n  IF-->>SV: GET /w/{workspace}/api/records\n  IF-->>ユーザー: 詳細を閉じた表\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: 詳細と絞り込みを付けて開く
+        SV-->>IF: changed の知らせ
+        IF-->>SV: GET /w/{workspace}/api/records
+        IF-->>ユーザー: 新しいタイトルの詳細
+        SV-->>IF: changed の知らせ
+        IF-->>SV: GET /w/{workspace}/api/records
+        IF-->>ユーザー: 詳細を閉じた表
+      ```
+
+      <!-- /map -->
     expected:
       - タイトルを変えた後 2 秒以内に、詳細パネルと表の D-1 が新しいタイトルになり、URL が変わらない
       - D-1 を削除した後、詳細パネルが閉じ、URL に `id` が無く、`f.status` が残っている
@@ -174,7 +327,23 @@ flows:
       - name: make_workspace
         description: タイトル「画面の分け方」の検討事項 D-1 と、タスク T-1 と、D-1 を追加したまとまり V-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=tasks&diff=V-1` で開き、`Ctrl+K` を押して「画面」と入力し、結果の D-1 を押す'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n\n  ユーザー->>IF: Ctrl+K を押す\n  IF-->>ユーザー: 全体の検索\n  ユーザー->>IF: 「画面」と入力する\n  IF-->>ユーザー: D-1 を含む検索の結果\n  ユーザー->>IF: D-1 を押す\n  IF-->>ユーザー: 検討事項と D-1 の詳細パネル\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+
+        ユーザー->>IF: Ctrl+K を押す
+        IF-->>ユーザー: 全体の検索
+        ユーザー->>IF: 「画面」と入力する
+        IF-->>ユーザー: D-1 を含む検索の結果
+        ユーザー->>IF: D-1 を押す
+        IF-->>ユーザー: 検討事項と D-1 の詳細パネル
+      ```
+
+      <!-- /map -->
     expected:
       - '`Ctrl+K` を押した後、URL に `search=1` があり、履歴の数が変わらず、検索の言葉にフォーカスがある'
       - 「画面」と入力した後、URL に `q=画面` があり、履歴の数が変わらず、検索の結果に D-1 がある
@@ -190,7 +359,26 @@ flows:
       - name: make_workspace
         description: 未決定の検討事項 D-1 を持ち、`edits.yaml` を持たないワークスペース
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開く'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: 「編集する」を押し、回答を書いて入力欄を離れる\n  IF->>SV: POST /w/{workspace}/api/edits {op: set, target: D-1, key: answer, value}\n  SV-->>IF: 201\n  IF-->>ユーザー: 回答とカードに保存待ちのマーカー、トップバーに件数 1\n  ユーザー->>IF: トップバーの保存待ちのボタンを押し、まとめて保存する\n  IF->>SV: POST /w/{workspace}/api/edits/save\n  SV-->>IF: 200\n  IF-->>ユーザー: 保存した旨と、D-1 の新しい回答\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: 「編集する」を押し、回答を書いて入力欄を離れる
+        IF->>SV: POST /w/{workspace}/api/edits {op: set, target: D-1, key: answer, value}
+        SV-->>IF: 201
+        IF-->>ユーザー: 回答とカードに保存待ちのマーカー、トップバーに件数 1
+        ユーザー->>IF: トップバーの保存待ちのボタンを押し、まとめて保存する
+        IF->>SV: POST /w/{workspace}/api/edits/save
+        SV-->>IF: 200
+        IF-->>ユーザー: 保存した旨と、D-1 の新しい回答
+      ```
+
+      <!-- /map -->
     expected:
       - 溜めた後、D-1 の回答のキーとボードの D-1 のカードに保存待ちのマーカーがあり、トップバーの件数が 1
       - 保存待ちのパネルを開いた後、URL に `panel=pending` があり、履歴の数が変わらない
@@ -208,7 +396,29 @@ flows:
         notes: '`/w/{workspace}/?tab=tasks` で開き、追加の入力でタスク「画面を作る」を追加する'
       - name: make_workspaceの補足
         description: 続けて `/w/{workspace}/?tab=notes&id=N-1` で N-1 の削除を溜め、保存待ちのパネルで N-1 の削除を取り消す
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: 追加の入力にタイトルを書いて追加する\n  IF->>SV: POST /w/{workspace}/api/edits {op: item-add, key: tasks, value}\n  SV-->>IF: 201、target は new-1\n  IF-->>ユーザー: ボードに ID の無い保存待ちのカード\n  ユーザー->>IF: N-1 の詳細で削除を押す\n  IF->>SV: POST /w/{workspace}/api/edits {op: item-remove, target: N-1}\n  SV-->>IF: 201\n  ユーザー->>IF: 保存待ちのパネルで N-1 の削除を取り消す\n  IF->>SV: DELETE /w/{workspace}/api/edits/E-2\n  SV-->>IF: 200\n  IF-->>ユーザー: 追加する項目だけの保存待ち\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: 追加の入力にタイトルを書いて追加する
+        IF->>SV: POST /w/{workspace}/api/edits {op: item-add, key: tasks, value}
+        SV-->>IF: 201、target は new-1
+        IF-->>ユーザー: ボードに ID の無い保存待ちのカード
+        ユーザー->>IF: N-1 の詳細で削除を押す
+        IF->>SV: POST /w/{workspace}/api/edits {op: item-remove, target: N-1}
+        SV-->>IF: 201
+        ユーザー->>IF: 保存待ちのパネルで N-1 の削除を取り消す
+        IF->>SV: DELETE /w/{workspace}/api/edits/E-2
+        SV-->>IF: 200
+        IF-->>ユーザー: 追加する項目だけの保存待ち
+      ```
+
+      <!-- /map -->
     expected:
       - 追加した後、タスクのボードに「画面を作る」の ID の無いカードが保存待ちのマーカーつきであり、`tasks.yaml` は T-1 だけ
       - 削除を溜めた後、表の N-1 の行に「保存で削除」のマーカーがある
@@ -221,7 +431,24 @@ flows:
       - name: make_workspace
         description: 題名が「話し合い」のワークスペース
         notes: '`/w/{workspace}/?tab=settings` で開き、題名を「画面の編集」に書き換えて入力欄を離れる'
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/?tab=settings を開く\n  IF-->>ユーザー: 設定の画面\n  ユーザー->>IF: 題名を書き換えて入力欄を離れる\n  IF->>SV: POST /w/{workspace}/api/edits {op: setting, target: settings, key: summary, value}\n  SV-->>IF: 201\n  IF-->>ユーザー: 題名に保存待ちのマーカー、トップバーに件数 1\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/?tab=settings を開く
+        IF-->>ユーザー: 設定の画面
+        ユーザー->>IF: 題名を書き換えて入力欄を離れる
+        IF->>SV: POST /w/{workspace}/api/edits {op: setting, target: settings, key: summary, value}
+        SV-->>IF: 201
+        IF-->>ユーザー: 題名に保存待ちのマーカー、トップバーに件数 1
+      ```
+
+      <!-- /map -->
     expected:
       - 設定の画面に今の題名「話し合い」が出ている
       - 書き換えた後、題名の欄に保存待ちのマーカーがあり、`config.yaml` の題名が「話し合い」のまま
@@ -234,7 +461,22 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
       - name: make_workspace
         description: 検討事項 D-1 を持ち、`decisions.yaml` の D-1 の `status` を決めた値以外に書き換えたワークスペース
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/ を開く\n  IF-->>SV: GET /w/{workspace}/api/records\n  SV-->>IF: 422（detail に合わない箇所の行）\n  IF-->>ユーザー: 読めなかった箇所の表示\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/ を開く
+        IF-->>SV: GET /w/{workspace}/api/records
+        SV-->>IF: 422（detail に合わない箇所の行）
+        IF-->>ユーザー: 読めなかった箇所の表示
+      ```
+
+      <!-- /map -->
     expected:
       - 本文の区画に、記録を読めなかったことと `detail` の行が出る
       - タイルが描かれていない
@@ -250,7 +492,24 @@ flows:
         notes: 常駐サーバーは、テストの中で空きポートを 1 つ取って閉じた番号を `MINDSTELLA_PORT` に渡して起動する（再起動も同じ番号）
       - name: make_workspaceの補足
         description: 開いた後に `server_stop` で常駐サーバーを止め、再起動して同じワークスペースで `preview_url` を呼ぶ
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: /w/{workspace}/ を開く\n  SV--xIF: 書き換えの通知が切れる\n  IF-->>ユーザー: 接続が切れた表示\n  IF-->>SV: 再接続する\n  SV-->>IF: 記録\n  IF-->>ユーザー: 接続が切れた表示を削除する\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: /w/{workspace}/ を開く
+        SV--xIF: 書き換えの通知が切れる
+        IF-->>ユーザー: 接続が切れた表示
+        IF-->>SV: 再接続する
+        SV-->>IF: 記録
+        IF-->>ユーザー: 接続が切れた表示を削除する
+      ```
+
+      <!-- /map -->
     expected:
       - 止めた後、トップバーに接続が切れたことの表示が出る
       - 止めた後も、前に読んだ記録の概要のタイルが残っている
@@ -265,7 +524,21 @@ flows:
         notes: 描画のライブラリの配信元へのリクエストを、ブラウザで止めてから画面を開く
       - name: make_workspaceの補足
         description: 開く URL は `/w/{workspace}/?tab=decisions&view=table&id=D-1`
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: 開く\n  IF--xIF: 描画のライブラリが読めない\n  IF-->>ユーザー: 表と、原文の本文と、読めなかったライブラリの名前\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: 開く
+        IF--xIF: 描画のライブラリが読めない
+        IF-->>ユーザー: 表と、原文の本文と、読めなかったライブラリの名前
+      ```
+
+      <!-- /map -->
     expected:
       - 表に D-1 の行がある
       - 詳細パネルの本文に Markdown の原文と、読めなかった mdmark の名前がある
@@ -280,7 +553,22 @@ flows:
         notes: '`/w/{workspace}/?tab=decisions&panel=pending` で開く'
       - name: make_workspaceの補足
         description: 次に、MCP の `update` で D-1 の `title` を書き換えてから、まとめて保存するを押す
-    flow: "```mermaid\nsequenceDiagram\n  actor ユーザー\n  participant IF as React のプレビュー\n  participant SV as サーバーの配信\n\n  ユーザー->>IF: まとめて保存するを押す\n  IF->>SV: POST /w/{workspace}/api/edits/save\n  SV-->>IF: 409、blocked は E-1（changed）\n  IF-->>ユーザー: E-1 の行に書き込めない理由\n```"
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: まとめて保存するを押す
+        IF->>SV: POST /w/{workspace}/api/edits/save
+        SV-->>IF: 409、blocked は E-1（changed）
+        IF-->>ユーザー: E-1 の行に書き込めない理由
+      ```
+
+      <!-- /map -->
     expected:
       - 保存待ちのパネルの E-1 の行に、溜めた後に書き換わった旨の理由がある
       - トップバーの件数が 1 のままで、`edits.yaml` に E-1 が残っている
@@ -299,6 +587,8 @@ flows:
       - name: make_workspaceの補足 2
         description: 次に、トップバーのコメントのボタン・「レビュー中」の順に押してまとめて送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -315,6 +605,8 @@ flows:
         SV-->>IF: 201
         IF-->>ユーザー: 送信した結果
       ```
+
+      <!-- /map -->
     expected:
       - 溜めた後、詳細パネルのレビュー中のコメントに本文の 2 行目の選んだ文の箇所を持つ 1 件があり、本文の選んだ文にコメントのマーカーが付き、トップバーのコメントのボタンの件数が 1
       - コメントのボタンを押した後、URL に `panel=comments` があり、「レビュー中」を押した後に `review=1` が加わり、どちらも履歴の数が変わらない
@@ -330,6 +622,8 @@ flows:
         description: 利用者の未読の AI の書き込みを持つオープンのスレッド TH-1 を持つワークスペース
         notes: '`/w/{workspace}/?panel=comments&thread=TH-1` で開き、返信を溜めてから、クローズにして一覧へ戻る'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -346,6 +640,8 @@ flows:
         SV-->>IF: 200
         IF-->>ユーザー: スレッドの一覧
       ```
+
+      <!-- /map -->
     expected:
       - '開いた後、`threads.yaml` の TH-1 の全ての書き込みが `seen: true` で、トップバーのコメントのボタンに未読の点が無い'
       - 返信を溜めた後、書き込みの並びの末尾にレビュー中の返信があり、`comments.yaml` に `thread` が TH-1 の 1 件がある
@@ -361,6 +657,8 @@ flows:
         description: 検討事項 D-1 を持ち、`comments.yaml` を持たないワークスペース
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開き、詳細パネルのコメントの入力欄に書いて入力を止めてから、再読み込みする'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -374,6 +672,8 @@ flows:
         SV-->>IF: 下書き
         IF-->>ユーザー: 下書きを戻した入力欄
       ```
+
+      <!-- /map -->
     expected:
       - 入力を止めた後、`comments.yaml` の下書きに D-1 へ向けた本文がある
       - 再読み込みした後、D-1 のコメントの入力欄に書いた本文がある
@@ -389,6 +689,8 @@ flows:
       - name: make_workspaceの補足
         description: 次に、「ワークスペースの既定にする」から確かめのモーダルで保存し、続けて「設定を編集する」を押す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -404,6 +706,8 @@ flows:
         SV-->>IF: 200
         IF-->>ユーザー: 既定にした旨
       ```
+
+      <!-- /map -->
     expected:
       - メモを外した後、タブの帯にメモが無く、概要が開いて URL に `tab` が無く、履歴の数が変わらない
       - メモを外した後、端末の保存領域の個人の上書きの `visible_kinds` にメモが無く、`config.yaml` が変わっていない
@@ -422,6 +726,8 @@ flows:
       - name: make_workspaceの補足
         description: 続けて `/w/{workspace}/?tab=decisions&thread=TH-1&review=1` で開く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -432,6 +738,8 @@ flows:
         ユーザー->>IF: tab=decisions&thread=TH-1&review=1 を開く
         IF-->>ユーザー: コメントの一覧を開いていない検討事項
       ```
+
+      <!-- /map -->
     expected:
       - 1 つ目は、コメントの一覧にタグで絞っていないスレッドの一覧が出て、URL の search params が `panel=comments` だけ
       - 2 つ目は、コメントの一覧が開いておらず、URL の search params が `tab=decisions` だけ
@@ -445,6 +753,8 @@ flows:
         description: 検討事項 D-1 を持ち、`comments.yaml` を持たないワークスペース
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開き、コメントの入力欄に空白だけを書いて溜める'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -453,6 +763,8 @@ flows:
         ユーザー->>IF: 空白だけを書いて溜める
         IF-->>ユーザー: 本文を書く旨の理由
       ```
+
+      <!-- /map -->
     expected:
       - 入力欄の下に本文を書く旨の理由が出る
       - '`POST /w/{workspace}/api/comments` が送信されておらず、トップバーのコメントのボタンの件数が 0'
@@ -468,6 +780,8 @@ flows:
       - name: make_workspaceの補足
         description: 常駐サーバーを止めた後に、コメントの入力欄に書いて溜める
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -478,6 +792,8 @@ flows:
         IF--xSV: POST /w/{workspace}/api/comments（届かない）
         IF-->>ユーザー: 本文を残した入力欄と届かなかった理由
       ```
+
+      <!-- /map -->
     expected:
       - 入力欄に書いた本文が残り、サーバーが止まっている旨の理由が出る
       - 溜めるのボタンが押せる状態に戻る
@@ -494,6 +810,8 @@ flows:
       - name: make_workspaceの補足
         description: 次に、MCP の `update` で A-1 の本文を 3 行目の文を含まない 1 行にしてから、まとめて送信を押す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -505,6 +823,8 @@ flows:
         SV-->>IF: 409、stale は C-1
         IF-->>ユーザー: C-1 の行に箇所が合わない理由
       ```
+
+      <!-- /map -->
     expected:
       - C-1 の行に箇所が合わない理由と、箇所を外すボタンがある
       - '`comments.yaml` に C-1 が残り、`threads.yaml` のスレッドが増えていない'
@@ -520,6 +840,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: 開いた後に、詳細パネルのコメントの入力に「途中まで」と入れてフォーカスを置いたまま、MCP の `add` で検討事項を 1 件追加する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -534,6 +856,8 @@ flows:
         SV-->>IF: 記録
         IF-->>ユーザー: 再描画した表
       ```
+
+      <!-- /map -->
     expected:
       - フォーカスが入力欄にある間は、追加してから 3 秒たっても `GET /w/{workspace}/api/records` を呼ばず、表の行が増えず、入力欄の値が「途中まで」でフォーカスが入力欄にあり、「更新があります」のバーが出ていない
       - 入力欄の外を押してから 2 秒以内に、表に追加した行が出て、`GET /w/{workspace}/api/records` を呼んだのが 1 回である
@@ -556,6 +880,8 @@ flows:
       - name: make_workspaceの補足
         description: 次に、理由が表示された後に D-1 の `title` を書き換えて `changed` を送信させる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -572,6 +898,8 @@ flows:
         SV-->>IF: uncommittable null
         IF-->>ユーザー: 理由の無い詳細
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の応答の後に、詳細パネルに「AI はこの資料を修正できません。」と理由がある
       - '`changed` を受けてから 2 回目の応答までの間も、理由が表示されたままである'
@@ -591,6 +919,8 @@ flows:
       - name: 記録の補足
         description: '`clip.mp4` と `shot.png` の両方を、直下の `files/` に配置する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -603,6 +933,8 @@ flows:
         IF-->>SV: GET /w/{workspace}/files/clip.mp4?v={ETag}・GET /w/{workspace}/files/shot.png?v={ETag}
         IF-->>ユーザー: 再生バーを持つ動画と画像を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - |-
         本文の `video` の `src` が `/w/{workspace}/files/clip.mp4?v={ETag}`。
@@ -617,6 +949,8 @@ flows:
         description: 本文に見出しと Mermaid の図と map の範囲（`<!-- map -->` の中の flowchart）を持つ資料 A-1 を持つワークスペース
         notes: '`file:` 以外への要求を全てブラウザで止めて数えてから、書き出した HTML を開き、続けて `#/?tab=docs&id=A-1` へ移る'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -629,6 +963,8 @@ flows:
         IF->>IF: 中に持つ mdmark・mermaid で本文と図を描く
         IF-->>ユーザー: 詳細パネルの本文と図
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後に概要のタイルが描かれていて、タブの帯に「CLAUDE.md」が無い
       - 詳細パネルに A-1 の本文の見出しと Mermaid の図の SVG があり、map の図の描画の領域にノードの名前の要素があって map の範囲の原文が画面に無い（中に持つ部品 `map` で描いた）
@@ -646,6 +982,8 @@ flows:
       - name: make_workspaceの補足
         description: 書き出した HTML を `#/?tab=tasks&id=T-1` で開き、トップバーの表示の設定を開く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -656,6 +994,8 @@ flows:
         ユーザー->>IF: 表示の設定を開く
         IF-->>ユーザー: 表示の設定のパネル
       ```
+
+      <!-- /map -->
     expected:
       - トップバーにコメントと保存待ちのボタンが無い
       - タスクの項目を追加するボタンが無い
@@ -672,6 +1012,8 @@ flows:
         description: '資料 A-1（タグ: 画面）・A-2（タグ: 画面・廃止）・A-3（タグ無し）を持つワークスペース'
         notes: '`/w/{workspace}/?tab=docs` で開き、`Ctrl+K` を押して「廃」と入力し、候補の「タグ = 廃止」を押す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -682,6 +1024,8 @@ flows:
         ユーザー->>IF: 「タグ = 廃止」を押す
         IF-->>ユーザー: タグ「廃止」で絞った資料の画面
       ```
+
+      <!-- /map -->
     expected:
       - '「廃」と入力した後、検索の結果の先頭に「タグ = 廃止」の候補が件数 1 つきである'
       - 候補を押した後、全体の検索が閉じ、URL の search params が `tab=docs&f.tags=廃止` で（`search`・`q` が無い）、履歴が 1 つ増える
@@ -698,6 +1042,8 @@ flows:
         description: '`favorites_only` を真にしておく。ワークスペースの `favorites.yaml` に A-3 と記録に無い A-9 を持たせておく'
         notes: '`/w/{workspace}/?tab=docs&sort=id` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -711,6 +1057,8 @@ flows:
         IF->>LS: favorites_only を削除する
         IF-->>ユーザー: A-3・A-1・A-2 の順のカード
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、絞り込みのチップの先頭に「お気に入りのみ」があり、カードが A-3 だけで、A-9 のカードは無い
       - チップの × を押すとチップが消え、カードが A-3・A-1・A-2 の順に並ぶ
@@ -728,6 +1076,8 @@ flows:
       - name: make_workspaceの補足
         description: 次に、「すべて既読にする」を押してから、MCP の `add` と `commit` でまとまり V-3 を作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -745,6 +1095,8 @@ flows:
         IF-->>SV: GET /w/{workspace}/api/records
         IF-->>ユーザー: 未読の件数 1
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、トップバーの変更履歴のボタンに未読の件数 2 がある
       - 変更履歴の一覧の先頭が「最新」で、その下に V-2・V-1 の順に未読のマーカーつきで並び、「前回開いてから」の行が無い
@@ -762,6 +1114,8 @@ flows:
         description: 本文が画面の高さを超える資料 A-1 を持つワークスペース
         notes: '`/w/{workspace}/?tab=docs&id=A-1` を幅 1280px・390px で開き、本文の区画を最後までスクロールする'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -772,6 +1126,8 @@ flows:
         ユーザー->>IF: 本文の区画を最後までスクロールする
         IF-->>ユーザー: 本文の最後の行
       ```
+
+      <!-- /map -->
     expected:
       - どちらの幅でも、ページの `scrollHeight` が `clientHeight` 以下で、画面の全体が縦にスクロールしない
       - スクロールした後も、トップバーが画面の上端にある
@@ -788,6 +1144,8 @@ flows:
       - name: make_workspaceの補足
         description: 次に、コメントの一覧のレビュー中からまとめて送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -805,6 +1163,8 @@ flows:
         SV-->>IF: 201
         IF-->>ユーザー: 案 B のカードに利用者が選んだ状態
       ```
+
+      <!-- /map -->
     expected:
       - 選んだ後、案 A のカードに選んだ状態があり、トップバーのコメントのボタンの件数が 1
       - 選び直した後も件数が 1 のままで、案 B のカードだけに選んだ状態がある
@@ -824,6 +1184,8 @@ flows:
         description: 'ワークスペースの内容: AI の書き込みに外のページの URL を持つオープンのスレッド TH-1'
         notes: '`/w/{workspace}/?tab=docs&id=A-1` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -836,6 +1198,8 @@ flows:
         ユーザー->>IF: コメントの一覧で TH-1 を開き、書き込みの外のページの URL を押す
         IF-->>ユーザー: 外のページを開いた新規のタブ
       ```
+
+      <!-- /map -->
     expected:
       - 本文と書き込みの外のページへの `a` が `target="_blank"` と `rel="noopener noreferrer"` を持ち、押すたびにタブが 1 つ増える
       - 本文の「D-1」のリンクは `target` を持たず、押すと同じタブで URL の `id` が `D-1` になる
@@ -854,6 +1218,8 @@ flows:
         description: 言語 `python` のコードブロックは、2 階層の字下げを持つ
         notes: '`/w/{workspace}/?tab=docs&id=A-1` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -864,6 +1230,8 @@ flows:
         ユーザー->>IF: markdown のコードブロックの「Raw」を押す
         IF-->>ユーザー: 元の Markdown のコード
       ```
+
+      <!-- /map -->
     expected:
       - markdown のコードブロックが描いた結果で出て、「Raw」を押すと元の Markdown のコードに切り替わる
       - python のコードブロックに字下げの縦線と行の開閉のボタンがあり、色分けの要素がある
@@ -881,6 +1249,8 @@ flows:
         description: 前のバージョンの `favorites` に A-3 と記録に無い A-9 を持たせておく
         notes: '`/w/{workspace}/?tab=docs&sort=id` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -896,6 +1266,8 @@ flows:
         IF->>LS: 前のバージョンの favorites を削除する
         IF-->>ユーザー: A-1（星）・A-3（星）・A-2 の順のカード
       ```
+
+      <!-- /map -->
     expected:
       - A-9 を送信する要求が 0 件で、A-3 を登録する要求が 1 件
       - '`favorites.yaml` に A-1 と A-3 があり、A-9 が無い'
@@ -913,6 +1285,8 @@ flows:
       - name: 端末の保存領域
         description: 前のバージョンの `favorites` に A-3 を持たせておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -926,6 +1300,8 @@ flows:
         SV-->>IF: 500
         IF-->>ユーザー: A-1・A-2・A-3 の順のカード（どれも星は空）
       ```
+
+      <!-- /map -->
     expected:
       - 端末の保存領域に前のバージョンの `favorites` が A-3 のまま残っている
       - カードが A-1・A-2・A-3 の順で、どの星も塗られていない
@@ -1018,6 +1394,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1037,6 +1415,8 @@ flows:
         IF-->>SV: POST /w/{workspace}/api/comments
         IF->>DB: 残っている録音を削除する
       ```
+
+      <!-- /map -->
     expected:
       - 読み込み直した後、トップバーの下の帯に D-1 への残っている録音と「入力欄を開く」が出て、× が無い
       - 「入力欄を開く」で D-1 の詳細パネルが開き、コメントの入力に「残っている録音を破棄」・✓ の「挿入」・「レビューに追加」があり、「挿入」にフォーカスがある
@@ -1054,6 +1434,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1064,6 +1446,8 @@ flows:
         IF->>DB: 開けない
         IF-->>ユーザー: 録音中にし、帯に端末に残せないことを出す
       ```
+
+      <!-- /map -->
     expected:
       - 録音中の表示が出て、トップバーの下の帯に端末に残せないことと × が出る
       - 「挿入」で文字起こしでき、コメントの入力欄に結果が入る
@@ -1076,6 +1460,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1091,6 +1477,8 @@ flows:
         ユーザー->>A: 「挿入」
         A->>DB: 残っている録音を削除する
       ```
+
+      <!-- /map -->
     expected:
       - タブ B のトップバーの下に残っている録音の帯が出ず、タブ B のマイクのボタンを押せる
       - タブ A の「挿入」の後、D-1 のコメントの入力欄に「案 A にする」が入り、IndexedDB に録音が残らない
@@ -1103,6 +1491,8 @@ flows:
       - name: make_workspace
         description: 本文に動画（`files/clip.mp4`）と、表のセルに音声（`files/voice.m4a`）を持つ資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1121,6 +1511,8 @@ flows:
         SV-->>IF: 「案 A にする」
         IF-->>ユーザー: 入力欄に「案 A にする」を挿入し、マーカーとスライダーのバーを削除して再生バーを戻し、通知を閉じる
       ```
+
+      <!-- /map -->
     expected:
       - |-
         録音中と一時停止の間は、動画が `controls` を持たず、音声の再生バーが見えない。どちらにも録音中のマーカーと再生位置のスライダーがある。
@@ -1145,6 +1537,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1160,6 +1554,8 @@ flows:
         IF->>SV: POST /w/{workspace}/api/comments
         IF-->>ユーザー: 帯を閉じる
       ```
+
+      <!-- /map -->
     expected:
       - 区切った音声が届かなくなってから待ち時間の内に、帯に録音が途切れたことと「入力欄を開く」が出て、× が無い。帯が出た後、トップバーに音声入力中の表示が無い
       - 「入力欄を開く」で D-1 の詳細パネルが開き、「挿入」にフォーカスがある
@@ -1175,6 +1571,8 @@ flows:
         description: 検討事項 D-1 と直下の CLAUDE.local.md を持つワークスペース
         notes: 幅 1280px で `/w/{workspace}/?tab=decisions&id=D-1&panel=comments` を開く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1188,6 +1586,8 @@ flows:
         ユーザー->>IF: ローカルルールを開く
         IF-->>ユーザー: CLAUDE.md のペイン 600px
       ```
+
+      <!-- /map -->
     expected:
       - 再読み込みの後、左のパネルの幅が 400px、詳細パネルの幅が 600px
       - |-
@@ -1212,6 +1612,8 @@ flows:
         description: D-2 は、今 `決定済み`
         notes: '`/w/{workspace}/?tab=decisions&id=D-1&diff=V-1` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1225,6 +1627,8 @@ flows:
         ユーザー->>IF: D-2 を開く
         IF-->>ユーザー: 「選択」のトグルは無し
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の案 A・B のカードに「選択」のトグルがあり、案 C のカードには無く、どのカードも前後の値の差分を出したまま
       - '案 A を押した後、`comments.yaml` に `target: D-1`・`choice: {key: A}` の 1 件があり、URL の `diff` が `V-1` のまま'
@@ -1239,6 +1643,8 @@ flows:
         description: 検討事項 D-1 と直下の CLAUDE.local.md を持つワークスペース
         notes: '`/w/{workspace}/?tab=decisions` で開き、表から D-1 を開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1254,6 +1660,8 @@ flows:
         ユーザー->>IF: ブラウザの戻る
         IF-->>ユーザー: D-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - ローカルルールを開いた後、URL に `rule=local` があり `id` が無く、履歴が 1 つ増え、ペインの「前の項目へ戻る」を押せて「次の項目へ進む」を押せない
       - 「前の項目へ戻る」の後、URL が `id=D-1` で `rule` が無く、詳細パネルの「次の項目へ進む」を押せる
@@ -1269,6 +1677,8 @@ flows:
         description: 直下の CLAUDE.local.md に `- 資料には出典を書く` の行を持つワークスペース
         notes: '`/w/{workspace}/?rule=local` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1281,6 +1691,8 @@ flows:
         ユーザー->>IF: ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.local.md」を押す
         IF-->>ユーザー: CLAUDE.md のペイン
       ```
+
+      <!-- /map -->
     expected:
       - 'レビューに追加した後、`comments.yaml` に `target: local-rule` と選んだ文の `loc` を持つ 1 件があり、ペインのコメントのタブにその 1 件が出て、本文の選んだ文にマーカーが付く'
       - コメントの一覧のその行の向けた先が「CLAUDE.local.md」で、押すと CLAUDE.md のペインが開き、URL に `rule=local` があり履歴が 1 つ増える
@@ -1389,6 +1801,8 @@ flows:
       - name: 記録の補足 2
         description: 'A-1 の本文に `<!-- include: {"path": "A-2.mark.md", "heading": "決め方"} -->` を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1400,6 +1814,8 @@ flows:
         IF-->>SV: 取得した docs/parts/overview.mark.md の中の取り込みのうち、まだ取得していないパスだけを取得する
         IF-->>ユーザー: マーカーの場所に取り込み先の本文を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - |-
         マーカーのパスは、マーカーを記載したファイルのフォルダからの相対パスとして解決する。
@@ -1428,6 +1844,8 @@ flows:
       - name: 記録の補足
         description: '本文に、ワークスペースの外部を指す `<!-- include: {"path": "../../outside.txt"} -->` を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1439,6 +1857,8 @@ flows:
         SV-->>IF: 404
         IF-->>ユーザー: 2 つのマーカーの場所に mdmark の記載の警告を出した本文
       ```
+
+      <!-- /map -->
     expected:
       - 正規化した結果がワークスペースの外部を指す `../../outside.txt` は、配信へ要求しない
       - 404 を受けた `files/missing.txt` と要求しなかったパスは `includes` に入れず、本文の 2 つのマーカーの場所に mdmark の記載の警告が出る
@@ -1457,6 +1877,8 @@ flows:
         description: 'A-1 の本文に `<!-- include: {"path": "../files/missing.txt"} -->` を持つ'
         notes: '`file:` 以外への要求を全てブラウザで止めて数えてから、書き出した HTML を開き、`#/?tab=docs&id=A-1` へ移る'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1466,6 +1888,8 @@ flows:
         IF->>IF: mindmap-data の記録の include_texts を mdmark の includes に指定する
         IF-->>ユーザー: マーカーの場所に取り込み先の本文を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 1 つ目のマーカーの場所に `files/prompt.txt` の本文が描かれる
       - 2 つ目のマーカーの場所に mdmark の記載の警告が出て、ほかの本文は描かれる
@@ -1489,6 +1913,8 @@ flows:
         description: '`config.yaml` が mdmark の設定を持たず、本文に見出し・表・Mermaid の図を持つ検討事項 D-1 を持つワークスペース'
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1502,6 +1928,8 @@ flows:
         IF-->>CDN: mdmark の配布物を読む
         IF-->>ユーザー: D-1 の詳細パネルの本文
       ```
+
+      <!-- /map -->
     expected:
       - |-
         画面が mdmark を、記録の `mdmark_ref` の jsDelivr の npm の URL から参照する。
@@ -1526,6 +1954,8 @@ flows:
         description: 'ワークスペースの内容: 本文に見出しと map の範囲（`<!-- map -->` の中の flowchart）を持つ資料 A-1'
         notes: 書き出した HTML を開き、続けて `#/?tab=docs&id=A-1` へ移る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1536,6 +1966,8 @@ flows:
         IF->>IF: 中に持つ mdmark（develop の先頭の配布物）で本文と図を描く
         IF-->>ユーザー: 詳細パネルの本文と図
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルに A-1 の本文の見出しがあり、map の図の描画の領域にノードの名前の要素がある
       - 画面のどこにも、読み込めなかったライブラリの通知が無い
@@ -1556,6 +1988,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '開く URL: `/w/{workspace}/?tab=external&id=A-1`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 利用者
@@ -1568,6 +2002,8 @@ flows:
         利用者->>IF: ?tab=external&id=A-1 を開く
         IF-->>利用者: 資料のタブと A-1 の詳細パネル（URL は tab=docs）
       ```
+
+      <!-- /map -->
     expected:
       - '`?tab=external` で「外部」タブが選ばれ、一覧が A-2 のみで、タブの帯の「外部」の件数が 1、「資料」の件数が 1'
       - '`?tab=docs&id=A-2` を開くと、URL の `tab` が `external` に置き換わり、「外部」タブと A-2 の詳細パネルが開く'
@@ -1665,6 +2101,8 @@ flows:
         description: 縦長の動画と画像（どちらも元の高さが 1000px より大きい）を埋め込んだ資料 A-1 と A-2
         notes: 'A-2 は本文の先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を記載する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1679,6 +2117,8 @@ flows:
         ユーザー->>IF: 再読み込みして A-1 を開く
         IF-->>ユーザー: 動画と画像を 60% に収めた本文
       ```
+
+      <!-- /map -->
     expected:
       - 設定が無い A-1 の `video` と `img` の高さが 400px 以下で、縦横比が元のファイルと同じ
       - A-2 の `video` と `img` の高さが 200px 以下
@@ -1696,6 +2136,8 @@ flows:
       - name: エクスポートした HTML を開くブラウザ
         description: 通信を止めた、表示の高さ 1000px のブラウザ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1707,6 +2149,8 @@ flows:
         ユーザー->>F: file:// で開く
         F-->>ユーザー: 画像を 30% に収めた本文
       ```
+
+      <!-- /map -->
     expected:
       - エクスポートした HTML の `img` の高さが 300px 以下
     test: test_normal_when_doc_exported_with_media_max_height
@@ -1725,6 +2169,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '「記録」「補足」と、取り込み先の `## 付録` の直後に `<!-- section: {"open": false} -->` を記載する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1737,6 +2183,8 @@ flows:
         ユーザー->>IF: 表示設定で「セクションの折りたたみ」をオフにする
         IF-->>ユーザー: 開閉ボタンが無く、全て開いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、「記録」「付録」のボタンが `aria-expanded="false"` で段落が見えず、「概要」のボタンが `aria-expanded="true"` で段落が見える
       - 「記録」を開くと「台本」の段落が見え、「補足」は開閉ボタンを持って閉じている
@@ -1751,6 +2199,8 @@ flows:
         description: '`## 目的`・`## 保存先`を持つ資料 A-1 を作って `commit` し、「目的」の段落のみを書き換えて `commit` したワークスペース'
         notes: 'どちらも直後に `<!-- section: {"open": false} -->`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1762,6 +2212,8 @@ flows:
         ユーザー->>IF: 時点を指定しない URL で A-1 を開く
         IF-->>ユーザー: 「目的」と「保存先」を閉じた本文
       ```
+
+      <!-- /map -->
     expected:
       - 本文の差分で、「目的」のボタンが `aria-expanded="true"` で変更のブロックが見え、「保存先」のボタンが `aria-expanded="false"`
       - 差分を表示しない本文で、「目的」「保存先」のボタンがどちらも `aria-expanded="false"`
@@ -1775,6 +2227,8 @@ flows:
         description: '次の内容を持つワークスペース。本文に表（3 行）・組の名前を持たないタブ（2 つ）・`details`'
         notes: '`## 記録`（直後に `<!-- section: {"open": false} -->`）を持つ、同じ構成の資料 A-1 と A-2'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1790,6 +2244,8 @@ flows:
         ユーザー->>IF: 「セクションの折りたたみ」をオフにし、オンに戻す
         IF-->>ユーザー: 「記録」を開いた A-1 の本文
       ```
+
+      <!-- /map -->
     expected:
       - A-2 の本文は、表が記載順、タブが 1 つ目、`details` と「記録」が閉じている
       - A-1 を開き直した後と再読み込みの後のどちらも、表が並べ替えた順、タブが 2 つ目、`details` と「記録」が開いている
@@ -1803,6 +2259,8 @@ flows:
       - name: make_workspace
         description: '`## 記録`（直後に `<!-- section: {"open": false} -->`）を持つ資料 A-1 を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1815,6 +2273,8 @@ flows:
         ユーザー->>IF: A-1 を開く
         IF-->>ユーザー: 「記録」を開いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 書き換えの後に開いた A-1 で、「記録」のボタンが `aria-expanded="true"` で、段落が見える
     test: test_normal_when_section_marker_changed
@@ -1828,6 +2288,8 @@ flows:
         description: 本文を HTML で持つ資料 A-1 を持つワークスペース
         notes: 本文は画像・外部のページへのリンク・相対 URL のリンク・`#usage` のリンク・`id="usage"` の見出しを持ち、高さが詳細パネルより大きい
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1846,6 +2308,8 @@ flows:
         ユーザー->>IF: 外部のページへのリンクを押す
         IF-->>ユーザー: 外部のページを開いた新規のタブ
       ```
+
+      <!-- /map -->
     expected:
       - 画像の応答を待っている間に、枠が `data-rendered` を持ち、枠の高さが中身の高さと同じ
       - 外部のページへのリンクを押すたびに、画像の応答の前でも後でもタブが 1 つ増える
@@ -1861,6 +2325,8 @@ flows:
         description: '`## 記録`・`## 補足`を持つ資料 A-1 と、資料 A-2 を作って `commit` する'
         notes: 'どちらも直後に `<!-- section: {"open": false} -->`。A-2 の本文のみを書き換えて `commit` したワークスペース'
     flow: |
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -1873,6 +2339,8 @@ flows:
         ユーザー->>IF: 時点を指定しない URL で A-1 を開く
         IF-->>ユーザー: 「記録」を開き、「補足」を閉じた本文
       ```
+
+      <!-- /map -->
     expected:
       - 差分の表示で開いた直後の A-1 で、「記録」「補足」のボタンがどちらも `aria-expanded="false"`
       - 差分を表示しない A-1 で、「記録」のボタンが `aria-expanded="true"`、「補足」のボタンが `aria-expanded="false"`
@@ -2048,6 +2516,8 @@ flows:
       - name: ワークスペースの補足 5
         description: 書き換えの後に常駐サーバーを再起動し、同じワークスペースを配信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2065,6 +2535,8 @@ flows:
         SV-->>IF: crashed・last_error
         IF-->>ユーザー: 状態のバーに再起動の失敗と理由を出す
       ```
+
+      <!-- /map -->
     expected:
       - 止める前は、状態のバーが出ていない
       - 再起動した後、画面を再読み込みせずに、状態のバーに再起動の失敗と `last_error` の理由が出る
@@ -2078,6 +2550,8 @@ flows:
         description: ID が D-1 の検討事項を 2 件持つワークスペース
         notes: 常駐サーバーのポートと再起動は、異常系（サーバーが止まった）と同じ。止まっている間に `decisions.yaml` を D-1 の 1 件のみに書き換える
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2094,6 +2568,8 @@ flows:
         SV-->>IF: event: duplicate_ids（空の配列）
         IF-->>ユーザー: 重なった ID の通知を隠す
       ```
+
+      <!-- /map -->
     expected:
       - 止める前は、重なった ID の通知が出ている
       - 再起動した後、画面を再読み込みせずに、重なった ID の通知が消える
@@ -2107,6 +2583,8 @@ flows:
         description: ID が D-1 の検討事項を 2 件持つワークスペース
         notes: 常駐サーバーのポートと再起動は、異常系（サーバーが止まった）と同じ。通知を閉じてから止め、記録は書き換えない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2122,6 +2600,8 @@ flows:
         SV-->>IF: event: duplicate_ids（D-1）
         IF->>IF: 閉じた際と同じ集まりのため出さない
       ```
+
+      <!-- /map -->
     expected:
       - 再起動して接続が切れたことの表示が消えてから 2 秒の間、重なった ID の通知が出ない
     test: test_normal_when_duplicate_ids_closed_before_disconnected
@@ -2212,6 +2692,8 @@ flows:
         description: まとまり V-1 で、範囲の 2 つ目の見出し「目的」の削除と段落の書き換えをしている
         notes: '`/w/{workspace}/?tab=docs&id=A-1&diff=V-1` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2228,6 +2710,8 @@ flows:
         ユーザー->>IF: `#目的-1` のリンクを押す
         IF-->>ユーザー: 範囲の後ろの見出し
       ```
+
+      <!-- /map -->
     expected:
       - '変更前の 1 つ目と変更後の見出しの # のリンクの `h` がどちらも `目的`、範囲の後ろの見出しが `目的-1`、変更前にのみある 2 つ目の見出しが `目的-2`'
       - 原文の差分の間に `#目的` のリンクを押すと、見せ方が変わらず、範囲の差分の上端が本文の区画に入る
@@ -2244,6 +2728,8 @@ flows:
         description: 『正常系（差分の表示の間の見出しの名前）』と同じワークスペース
         notes: '`/w/{workspace}/?tab=docs&id=A-1&diff=V-1&h=目的-2` でも開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2254,6 +2740,8 @@ flows:
         ユーザー->>IF: 変更履歴で「最新」を選ぶ
         IF-->>ユーザー: 今の本文
       ```
+
+      <!-- /map -->
     expected:
       - 範囲の差分の上端が本文の区画に入り、見せ方が原文の差分で、URL の `h` が `目的` のまま
       - 「最新」を選んだ後も、URL の `h` が `目的` のまま
@@ -2271,6 +2759,8 @@ flows:
         description: まとまり V-1 で、「目的」の前の見出し「付録」と段落を削除している
         notes: '`/w/{workspace}/?tab=docs&id=A-1&diff=V-1` で開く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2280,6 +2770,8 @@ flows:
         ユーザー->>IF: `#付録` のリンクを押す
         IF-->>ユーザー: 今の見出し「付録」
       ```
+
+      <!-- /map -->
     expected:
       - '今の見出し「付録」の # のリンクの `h` が `付録`'
       - '削除した見出し「付録」に # のリンクが無い'
@@ -2297,6 +2789,8 @@ flows:
       - name: make_workspaceの補足
         description: 全画面では、再読み込みの後に全画面を閉じてから「入力欄を開く」を押す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2314,6 +2808,8 @@ flows:
         SV-->>IF: 「案 A にする」
         IF-->>SV: PATCH /w/{workspace}/api/comments/{id}
       ```
+
+      <!-- /map -->
     expected:
       - 「入力欄を開く」で、録音を始めた画面の 1 件目が修正の入力で開き、「残っている録音を破棄」・✓ の「挿入」・「修正」があり、「挿入」にフォーカスがある
       - 詳細パネル・詳細の全画面・CLAUDE.md のペインでは、「コメント」のタブが選ばれている
@@ -2330,6 +2826,8 @@ flows:
       - name: make_workspaceの補足
         description: '`parametrize` の場合（録音を始める画面）: レビュー中の書き込みの画面（2 件目は詳細パネルで修正する）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2344,6 +2842,8 @@ flows:
         ユーザー->>IF: 2 件目の「修正」を押す
         IF-->>ユーザー: 入力していた文字を持つ修正の入力
       ```
+
+      <!-- /map -->
     expected:
       - 表示を押すと、1 件目が修正の入力で開いて録音中の波形があり、「挿入」にフォーカスがある。「挿入」を押すと、録音の前に入力していた文字の後ろに「案 A にする」がある
       - 2 件目の「修正」を再度押すと、入力欄に入力していた文字がある
@@ -2908,6 +3408,8 @@ flows:
         description: 本文の先頭に動画（`files/clip.mp4`）、末尾に別の動画（`files/far.mp4`）を持つ資料 A-1 を持つワークスペース
         notes: 2 つの動画の間に、画面の高さの 3 倍以上の段落を配置する。描画のライブラリは mdmark の `v0.17.2` 以降を使用する
     flow: |
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2929,6 +3431,8 @@ flows:
         SV-->>IF: 「案 A にする」
         IF-->>ユーザー: 入力欄に「案 A にする」を挿入し、2 つの動画の再生バーを戻す
       ```
+
+      <!-- /map -->
     expected:
       - 本文を末尾までスクロールする前は、末尾の動画の `preload` が `none`、`readyState` が 0 で、録音中はスライダーの `max` が 0
       - 末尾の動画に近づくと、スライダーの `max` が動画の `duration` と同じになる。3 秒へ動かすと `currentTime` が 3 になり、`play` のイベントが 1 回も出ず `paused` が真のまま
@@ -2942,6 +3446,8 @@ flows:
         description: 見出しと表を持つ行の詳細（`row-detail`）が 40 行目に付いた、80 行の表を持つ資料 A-1 を持つワークスペース
         notes: 描画のライブラリは mdmark の `v0.17.2` 以降を使用する
     flow: |
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2954,6 +3460,8 @@ flows:
         ユーザー->>IF: 行の詳細の中の表の途中までスクロールする
         IF-->>ユーザー: 行の詳細の中の表の見出し行を、本文のスクロール領域の上端に出す
       ```
+
+      <!-- /map -->
     expected:
       - 目次の見出しを押すと、閉じていた行の詳細が開く
       - 見出しの上端が、外側の表の見出し行の下端より下にあり、本文のスクロール領域に入る
@@ -2974,6 +3482,8 @@ flows:
       - name: make_workspaceの補足 3
         description: 描画のライブラリは mdmark の `v0.17.2` より後のバージョンを使用する
     flow: |
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -2996,6 +3506,8 @@ flows:
         ユーザー->>IF: 本文を 2 つ目の動画までスクロールする
         IF-->>ユーザー: 2 つ目の動画の再生を始める
       ```
+
+      <!-- /map -->
     expected:
       - 録音中に 1 つ目の動画が画面に入って読み込まれた（`readyState` が 1 以上）後も、`play` のイベントが 1 回も出ず `paused` が真のままで、録音中の経過の時間が進み、トップバーの音声入力中の表示が消えない
       - |-
@@ -3664,6 +4176,8 @@ flows:
       - name: make_workspace
         description: 検討事項を 39 件持ち、全ての `status` を決めた値以外にしたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -3677,6 +4191,8 @@ flows:
         ユーザー->>IF: Tab で本文の区画へ移り、End を押す
         IF-->>ユーザー: 末尾の行までスクロール
       ```
+
+      <!-- /map -->
     expected:
       - Tab で本文の区画にフォーカスが移り、読み上げの名前が「記録の読み込みの失敗」である
       - End を押すと、末尾の行が表示範囲に入る

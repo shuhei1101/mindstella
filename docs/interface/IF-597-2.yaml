@@ -69,6 +69,8 @@ flows:
       - name: ワークスペース
         description: クローズしていないワークスペースが 2 つ、クローズしたワークスペースが 1 つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -77,6 +79,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 workspaces: 2 件
       ```
+
+      <!-- /map -->
     expected:
       - '`workspaces` が 2 件で、どれも `closed` が偽'
       - グローバルの設定のファイルと状態のフォルダの内容が、依頼の前と同じ
@@ -91,6 +95,8 @@ flows:
       - name: ワークスペース
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -99,6 +105,8 @@ flows:
         クライアント->>API: GET ?include_closed=true
         API-->>クライアント: 200 workspaces: 3 件
       ```
+
+      <!-- /map -->
     expected:
       - '`workspaces` が 3 件で、1 件だけ `closed` が真'
     test: test_normal_when_include_closed
@@ -112,6 +120,8 @@ flows:
       - name: ワークスペース
         description: グローバルの設定のファイルが YAML として読めない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -120,6 +130,8 @@ flows:
         クライアント->>API: GET
         API-->>クライアント: 200 workspaces: [] warnings: settings
       ```
+
+      <!-- /map -->
     expected:
       - '`workspaces` が空の並びで、`warnings` に `stage` が `settings` の要素がある'
     test: test_error_when_settings_unreadable
@@ -133,6 +145,8 @@ flows:
       - name: 依頼
         description: '`include_closed=yes`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -141,6 +155,8 @@ flows:
         クライアント->>API: GET ?include_closed=yes
         API-->>クライアント: 400 stage: request
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400 で、`stage` が `request`
     test: test_error_when_invalid_flag

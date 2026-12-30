@@ -24,6 +24,8 @@ scenarios:
         description: 単一ユースケース『コメントを選んで送信する』でサーバーが MindStella のセッションへ入力した
         notes: '`[mindstella] ユーザーからのコメントが 1 件届きました。再読み込みしてください。` の 1 行'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant SV as MindStella の MCP
@@ -44,6 +46,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が採用した案を持って決定済みで、D-2 が案 A・B と推奨のマーカー A を持ち、未決定の間の案 A の `reason` に推奨する理由があり、未決定である
       - 会話ログに書き込みの本文がある
@@ -63,6 +67,8 @@ scenarios:
         description: クローズのスレッド 1 件と、利用者の書き込みと AI の返信を持つオープンのスレッド 1 件を持つ
         notes: 利用者の書き込みはどれも取り込み済みで、どの書き込みも AI の未読（MindStella のセッションを再起動して未読へ戻った状態）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -72,6 +78,8 @@ scenarios:
         SV-->>CC: 0 件
         CC->>CC: コメントの取り込みを終える
       ```
+
+      <!-- /map -->
     expected:
       - 取り込み待ちのスレッドの一覧が 0 件を返す
       - 報告のスレッドが作成されていない
@@ -101,6 +109,8 @@ scenarios:
         description: 前の回に作成した、オープンの報告のスレッド TH-1 を持つ
         notes: TH-2 の書き込みは AI の未読で、取り込んでいない。TH-1 の AI の書き込みは全て利用者の既読
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -123,6 +133,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書き込む
       ```
+
+      <!-- /map -->
     expected:
       - D-2 の採用する案が A で、決定済みである
       - TH-2 に AI の書き込みが無く、TH-2 がクローズで取り込み済みである
@@ -152,6 +164,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足 2
         description: 取り込みでは D-1 の採用する案を A にし、A-1 の 2 行目を言い換え、会話ログに 2 件の書き込みの本文と A-1 の箇所を残す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -175,6 +189,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - スレッドの取得と、D-1 への書き込みと、A-1 への書き込みの箇所（選んだ文とその前後の文字）が返る
       - D-1 の採用する案が A で決定済みで、1 件目のスレッドに AI の書き込みが無く、クローズで取り込み済みである
@@ -204,6 +220,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足
         description: 再生では、返信せずに取り込み済みにし、利用者が未読の AI の書き込みがあるためクローズにしない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -220,6 +238,8 @@ scenarios:
         CC->>SV: commit
         SV->>WS: 取り込み済みを記録する
       ```
+
+      <!-- /map -->
     expected:
       - スレッドの書き込みが 3 件のままで、AI の返信が追加されていない
       - 利用者が未読の AI の書き込みがあるため、スレッドの状態がオープンのままである
@@ -247,6 +267,8 @@ scenarios:
         description: 案 A・B を持つ未決定の検討事項 D-1 と、D-1 を指す利用者の `B にする` だけを持つスレッド 1 件を持つ
         notes: 利用者の書き込みは未読で、取り込んでいない。利用者が送信した後に、理由を書かずにクローズにしている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -265,6 +287,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - 取り込み待ちのスレッドの一覧が、状態を渡さずに呼んでも、クローズのスレッドを返す
       - D-1 の採用する案が B で、決定済みである
@@ -291,6 +315,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足
         description: 再生では、理由 `質問に答える` でオープンに戻してから返信し、オープンのままにする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -308,6 +334,8 @@ scenarios:
         CC->>SV: commit
         SV->>WS: 状態の記録に書き手（AI）・理由・日時を残す
       ```
+
+      <!-- /map -->
     expected:
       - スレッドの状態の記録の最後が AI がオープンに戻した記録（理由 `質問に答える`）で、スレッドがオープンである
       - スレッドの最後の書き込みが D-2 の ID を含む AI の返信である
@@ -333,6 +361,8 @@ scenarios:
         description: 最後の書き込みが利用者の質問（未読で、取り込んでいない）である
         notes: 再生では、続きを新規スレッドに分けてそこで回答し、TH-1 を理由 `別のスレッドに移った` でクローズにする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -350,6 +380,8 @@ scenarios:
         CC->>SV: commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - D-1 を指す新規スレッドがあり、最初の書き込みが AI の回答である
       - TH-1 に AI の書き込みが追加されておらず、クローズで、理由が `別のスレッドに移った` である
@@ -366,6 +398,8 @@ scenarios:
         description: 利用者の `全体に目を通した`（TH-1-1）だけを持つオープンのスレッド TH-1 を持つ
         notes: 利用者の書き込みは未読で、取り込んでいない。再生では、取り込み済みにせずに理由 `報告だけ` でクローズにし、拒まれた後に取り込み済みにしてからクローズにし直す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -382,6 +416,8 @@ scenarios:
         CC->>SV: スレッドをクローズにする（理由つき）
         SV->>WS: 状態をクローズに書き、書き手（AI）・理由・日時を残す
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目のクローズの結果の TH-1 の件がエラーで、理由に取り込み待ちの書き込みの ID `TH-1-1` があり、スレッドの状態がオープンのままである
       - 取り込み済みにした後のクローズは成功し、スレッドの状態がクローズで、クローズにした書き手が AI・理由が `報告だけ` である
@@ -413,6 +449,8 @@ scenarios:
         description: 利用者の `了解` だけを持つ、オープンのスレッド TH-1 を持つ
         notes: TH-1 の書き込みは未読で、取り込んでいない。再生では、T-1 の条件を満たしたため進行中にし、TH-1 を理由 `報告だけ` でクローズにする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -435,6 +473,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - T-1 が進行中である
       - 報告のスレッドが 1 件立ち、着手した T-1 の ID を表で持ち、オープンである
@@ -461,6 +501,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足
         description: 再生では、調査のタスク T-1（進行中）と会話ログを書き込んでから、T-1 の ID を持つ返信を書き、オープンのままにする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -479,6 +521,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - 調査のタスク T-1 が進行中である
       - TH-1 の最後の書き込みが T-1 の ID を持つ AI の返信で、利用者に回答を求めない
@@ -530,6 +574,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足 11
         description: D-2 の追加の後に、手番を返す直前の commit を呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -555,6 +601,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の採用する案が A で、決定済みである
       - 工程 2 の成果の資料 A-1 があり、報告のスレッドが、したことの表に A-1 の ID を、利用者が次にすることの表に D-2 の ID を持ち、利用者が選んだ D-1 の採用を持たず、進めてよいかを利用者に聞かない
@@ -581,6 +629,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足
         description: commit が拒まれた後に、T-1 を保留（`reason` に着手できる条件）・T-2 を完了にして呼び直す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -596,6 +646,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: まとまりを書く
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の手番を返す直前の commit がエラーになり、本文に T-1・T-2 の ID と状態があり、まとまりが増えていない
       - T-1 が保留で `reason` を持ち、T-2 が完了で、呼び直した手番を返す直前の commit が成功する
@@ -618,6 +670,8 @@ scenarios:
         description: 案 A・B を持つ未決定の検討事項 D-1（利用者の選択：案 B）と D-2（利用者の選択：案 B）を持ち、取り込み待ちのスレッドを持たない
         notes: 利用者が案の選択を確定した通知で、コメントの取り込みを始める
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -635,6 +689,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 書く
       ```
+
+      <!-- /map -->
     expected:
       - D-1・D-2 の採用する案が B で、決定済みであり、どちらも利用者の選択を持たない
       - 会話ログに D-1・D-2 の選んだ案が残っている
@@ -661,6 +717,8 @@ scenarios:
         description: 項目に紐づかない利用者の書き込み 1 件だけを持つオープンのスレッド TH-1 を持つ
         notes: 取り込みでは決定済みの検討事項 D-1 と会話ログを書き込み、TH-1 へ D-1 の ID と差分のリンクを持つ返信をする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -677,6 +735,8 @@ scenarios:
         SV->>SV: 公開していない AI の返信と取り込み済みが残っていることを見つける
         SV->>WS: まだまとめていない書き換えと一緒にまとまりにして公開する
       ```
+
+      <!-- /map -->
     expected:
       - D-1 と会話ログの書き込みが 1 つのまとまりとして commit され、まだまとめていない変更が 0 件である
       - TH-1 の最後の書き込みが D-1 の ID と差分のリンクを持つ AI の返信で、TH-1 がオープンで取り込み済みである
@@ -902,6 +962,8 @@ scenarios:
         description: D-1 は案 A「完成にする」・案 B「修正する」を持つ。利用者の選択は案 A
         notes: 再生する書き込みは、A-1 の状態を書き換えない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -917,6 +979,8 @@ scenarios:
         SV->>WS: A-1 を完成にして、同じまとまりに含める
         SV-->>CC: まとまりと、完成にした資料 A-1
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の採用する案が A で、決定済みである
       - A-1 が `完成` である
@@ -943,6 +1007,8 @@ scenarios:
       - name: 再生する書き込み
         description: A-1 の本文の修正と、A-1 を `related` で指す確認の検討事項 D-2（未決定）の追加と会話ログを、1 回の `write_docs` で指定する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -964,6 +1030,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV-->>CC: まとまり（D-2 が未決定のため、完成にした資料は無い）
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の採用する案が B で、決定済みである
       - A-1 の本文が修正後の内容で、状態が `確認中` のままである

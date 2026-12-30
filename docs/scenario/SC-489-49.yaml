@@ -13,6 +13,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -29,6 +31,8 @@ scenarios:
         U->>P: 初期設定に戻す
         P-->>U: 既定の列と並び
       ```
+
+      <!-- /map -->
     expected:
       - 確度の見出しを押すたびに、並びが昇順 → 降順 → 既定の並びに変わり、見出しの `aria-sort` もそれに合う
       - 列の見出しに絞り込みのボタンが無く、表の上に絞り込みのボタンが 1 つある
@@ -52,6 +56,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -62,6 +68,8 @@ scenarios:
         U->>P: 「すべて解除」を押す
         P-->>U: 全ての行
       ```
+
+      <!-- /map -->
     expected:
       - 絞った後、表の場所に「該当するタスクはありません。別の条件を試してください。」が出る
       - 「すべて解除」を押すと T-1・T-2 の 2 行が戻り、チップが無くなり、絞り込みのボタンのバッジが消える
@@ -78,6 +86,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -95,6 +105,8 @@ scenarios:
         U->>P: 表示形式をボードに切り替える
         P-->>U: 同じ条件で絞ったボード
       ```
+
+      <!-- /map -->
     expected:
       - ドロワーに種類・状態・タグの条件があり、どの値も選ばれておらず、絞り込みのボタンにバッジが無い
       - タグの選択肢に「保存」（2）・「画面」（1）・「通知」（1）の件数が出る
@@ -117,6 +129,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -128,6 +142,8 @@ scenarios:
         U->>P: 用語の列の条件を解除し、ID の列に「g-1」を入れる
         P-->>U: ID に「G-1」を含む行
       ```
+
+      <!-- /map -->
     expected:
       - 「シナリオ」を入れると、表に G-1・G-2 があり、G-3・G-12 が無い
       - 表の上に用語の列の文字の条件のチップがあり、絞り込みのボタンに件数のバッジが付く
@@ -148,6 +164,8 @@ scenarios:
         description: 端末の保存領域（localStorage）には、前のバージョンが残したタスクの画面の絞り込みの条件（状態 = 進行中）がある
         notes: '`mindmap-preview` のキーの `filters` に `{tasks: {status: [進行中]}}` を書いておく'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -172,6 +190,8 @@ scenarios:
         U->>P: 同じプレビューを新しいブラウザのタブで、search params を付けずに開く
         P-->>U: 絞っていない表
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、表に T-1・T-2・T-3 の全ての行があり（端末の保存領域に残った状態 = 進行中の条件で絞らない）、端末の保存領域の `mindmap-preview` のキーから `filters` が無くなり、ほかの項目は残る
       - 検討事項からタスクへ戻ると、表に T-1 だけがあり、状態 = 未着手のチップと絞り込みのボタンの件数のバッジがあり、URL の search params に状態 = 未着手の `f.{列}` がある
@@ -194,6 +214,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -204,6 +226,8 @@ scenarios:
         U->>P: グレーアウトした表の D-2 の前提の D-1 を押す
         P-->>U: ドロワーを閉じる（D-1 の詳細パネルは開かない）
       ```
+
+      <!-- /map -->
     expected:
       - グレーアウトした表の D-2 の前提の D-1 を押すとドロワーが閉じ、D-1 の詳細パネルは開かない
       - ドロワーを開いている間、Tab を押しても、グレーアウトした表の部品にフォーカスが移らない。D-1 の詳細パネルを開いたままドロワーを開いた場合は、詳細パネルの部品にも移らない
@@ -219,6 +243,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -233,6 +259,8 @@ scenarios:
         U->>P: ブラウザの戻る操作
         P-->>U: 「保存」だけで絞った表
       ```
+
+      <!-- /map -->
     expected:
       - 「保存」を押すと、表に T-1・T-2 があり、T-3 が無く、T-2 の詳細パネルは開かない
       - 表の上に タグ = 保存 のチップがあり、絞り込みのボタンに件数のバッジが付く
@@ -253,6 +281,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -269,6 +299,8 @@ scenarios:
         U->>P: プレビューの URL を新しいブラウザのタブで開き、調査の表を開く
         P-->>U: 先頭から表示した調査の表
       ```
+
+      <!-- /map -->
     expected:
       - タブの帯で調査へ戻ると、調査の表が離れる前と同じスクロール位置で出る
       - 戻る操作で検討事項の表が、進む操作で調査の表が、それぞれ離れる前と同じスクロール位置で出る
@@ -295,6 +327,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -311,6 +345,8 @@ scenarios:
         U->>P: 画面を再読み込みする
         P-->>U: 同じタグの条件と状態の条件で絞った表
       ```
+
+      <!-- /map -->
     expected:
       - ドロワーの先頭に「画面の設計」「廃止する画面」「通知」が並び順どおりに件数つきで並び、該当する件数が 0 の「通知」だけにマーカーがあり、「通知」も選択できる
       - 「廃止する画面」を選択すると、タグの条件の簡易のチェックに「画面」「廃止」が入り、組み合わせが「すべて含む」で、表に T-2 だけがあり、選択したプリセットが選択済みの見た目になる
@@ -332,6 +368,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -348,6 +386,8 @@ scenarios:
         U->>P: ブラウザの戻る操作を 4 回
         P-->>U: 1 回ごとに 1 つ前の条件の表
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の戻る操作で、並べ替えが解除され、種類 = 作業・状態 = 未着手・タイトルの文字「保存」の条件の表が T-1・T-4 の順に戻る
       - 2 回目の戻る操作で、文字の条件が解除され、種類 = 作業・状態 = 未着手の表に戻る（打ち終えるまでの 1 文字ごとの条件は履歴に残らない）
@@ -369,6 +409,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -389,6 +431,8 @@ scenarios:
         U->>P: 画面を再読み込みし、ドロワーを開く
         P-->>U: 「画面の設計」「廃止する画面」「削除するデータ」の順のプリセット
       ```
+
+      <!-- /map -->
     expected:
       - タグの条件が無いときは、プリセットとして保存する操作が押せない見た目で、読み上げでも押せないと分かる
       - 保存すると、ドロワーのプリセットの並びの末尾に「廃止する画面」が件数 1 つきで並び、選択済みの見た目になり、表は T-2 だけのまま
@@ -411,6 +455,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -424,6 +470,8 @@ scenarios:
         U->>P: 名前を「画面」に直して保存する
         P-->>U: プリセットの並びの末尾に「画面」を出す
       ```
+
+      <!-- /map -->
     expected:
       - 名前が重なると、名前の入力欄の下に、同じ名前のプリセットが既にあることと別の名前を入れるよう促す文が出て、入れた名前が入力欄に保持される
       - '`config.yaml` の `presets` は「画面の設計」の 1 つのまま変わらない'
@@ -444,6 +492,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -456,6 +506,8 @@ scenarios:
         U->>P: 列の表示で更新日時の列を隠す
         P-->>U: 更新日時の列が無い表
       ```
+
+      <!-- /map -->
     expected:
       - 表に作成日時と更新日時の列があり、各行にその項目の日時が出る
       - 作成日時の見出しを押すと R-1、R-3、R-2 の順（昇順）、もう一度押すと R-2、R-3、R-1 の順（降順）になり、見出しの `aria-sort` もそれに合う

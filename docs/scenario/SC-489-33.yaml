@@ -16,6 +16,8 @@ scenarios:
         description: どの文字の欄にも `スキーマ` を含まず、D-1 を進めるタスク
         notes: '`related: [{to: D-1, type: for}]`・タグ `データ`・`画面`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -38,6 +40,8 @@ scenarios:
         CC->>PI: タグ「保留」を持つ検討事項を検索する
         PI-->>CC: 空の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 「スキーマ」で検索した結果に D-1 があり、D-2・T-1 が無く、全体の件数が 1 である
       - D-1 の中身に、タイトル・状態・タグがある
@@ -55,6 +59,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項を 1 件追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -65,6 +71,8 @@ scenarios:
         CC->>PI: 存在しない ID から関連をたどる
         PI-->>CC: 文書が無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 検索がエラーにならず、全体の件数が 0 である
       - 関連のたどりがエラーを返し、エラーの本文に渡した ID がある
@@ -76,6 +84,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、検討事項を `search_docs` の既定の件数より 5 件多く追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -86,6 +96,8 @@ scenarios:
         CC->>PI: 続きを取る値を渡して検索する
         PI-->>CC: 残りの 5 件
       ```
+
+      <!-- /map -->
     expected:
       - 最初のページが既定の件数の項目を持ち、全体の件数が既定の件数 + 5 で、続きを取る値がある
       - 続きを取る値で検索した結果が残りの 5 件で、続きを取る値が無い
@@ -106,6 +118,8 @@ scenarios:
         description: 同じタグを全角の小文字で持つ検討事項
         notes: タグ `ａｐｉ`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -117,6 +131,8 @@ scenarios:
         CC->>PI: 使われているタグを件数つきで集計する
         PI-->>CC: タグごとの件数
       ```
+
+      <!-- /map -->
     expected:
       - タグ「Api」で検索した結果が D-2・D-3 である
       - タグの集計が、`API` と `ａｐｉ` を 1 つのタグ（2 件）にまとめて返し、`データ`（1 件）を返す
@@ -135,6 +151,8 @@ scenarios:
         description: 本文を持たない検討事項
         notes: タグ `データ`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -149,6 +167,8 @@ scenarios:
         CC->>PI: JSON で返すよう渡して検索する
         PI-->>CC: 同じ中身を JSON で
       ```
+
+      <!-- /map -->
     expected:
       - 一覧の結果の各行が ID・種類・タイトル・文字数を持ち、本文を持たない
       - 本文まで検索した D-1 が、`docs/D-1.mark.md` の本文を持つ
@@ -169,6 +189,8 @@ scenarios:
       - name: タスク T-1
         description: タグ `データ` を主題として、`画面` を主題でなく持つタスク
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -179,6 +201,8 @@ scenarios:
         CC->>PI: タグ「データ」を持つ項目を検索する
         PI-->>CC: 合う項目の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 主題のタグで検索した結果が D-2・T-1 で、D-1 を含まない
       - タグで検索した結果が D-1・D-2・T-1 である

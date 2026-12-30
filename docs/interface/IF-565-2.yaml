@@ -58,6 +58,8 @@ flows:
       - name: make_workspace
         description: '`read_seq` が 3、`last_seq` が 5 で、知らせていない移し替えの報告を持つワークスペースと MindStella のセッション'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -68,6 +70,8 @@ flows:
         API->>ST: read_seq を 5 に書き、移し替えの報告を削除する
         API-->>クライアント: 200 read_seq: 5
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `read_seq` が 5
       - '`read_point.json` の `read_seq` が 5 で、状態のフォルダに移し替えの報告が無い'
@@ -82,6 +86,8 @@ flows:
       - name: make_workspace
         description: '`read_seq` が 5、`last_seq` が 5 のワークスペースと MindStella のセッション'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -90,6 +96,8 @@ flows:
         クライアント->>API: until_seq: 3
         API-->>クライアント: 200 read_seq: 5
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `read_seq` が 5
       - '`read_point.json` の `read_seq` が 5 のまま'
@@ -104,6 +112,8 @@ flows:
       - name: make_workspace
         description: '`read_seq` が 3、`last_seq` が 5 のワークスペースと MindStella のセッション'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -112,6 +122,8 @@ flows:
         クライアント->>API: until_seq: 9
         API-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 400 で、`read_point.json` の `read_seq` が 3 のまま
     test: test_error_when_beyond_last_seq
@@ -123,6 +135,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -131,6 +145,8 @@ flows:
         クライアント->>API: 状態に無い session
         API-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 404 で、状態のフォルダが変わっていない
     test: test_error_when_unknown_session

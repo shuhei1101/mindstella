@@ -83,6 +83,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1・A-2 を持ち、`favorites.yaml` を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -96,6 +98,8 @@ flows:
         IF->>WS: favorites.yaml から A-2 を削除する
         IF-->>クライアント: favorites: []、changed: true
       ```
+
+      <!-- /map -->
     expected:
       - '1 回目の結果が `favorites: [A-2]`・`changed: true` で、`favorites.yaml` に A-2 の行がある'
       - '2 回目の結果が `favorites: []`・`changed: true` で、`favorites.yaml` の `items` が空'
@@ -109,6 +113,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1・A-2 を持ち、`favorites.yaml` に A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -119,6 +125,8 @@ flows:
         クライアント->>IF: set_favorite（A-2, false）
         IF-->>クライアント: favorites: [A-1]、changed: false
       ```
+
+      <!-- /map -->
     expected:
       - どちらもツールのエラーにならず、`changed` が偽
       - '`favorites.yaml` の中身が呼ぶ前と同じ'
@@ -131,6 +139,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持ち、`favorites.yaml` に A-1 と記録に無い A-9 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -141,6 +151,8 @@ flows:
         IF->>WS: favorites.yaml から A-9 を削除する
         IF-->>クライアント: favorites: [A-1]、changed: true
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`favorites` が `[A-1]`
     test: test_normal_when_unfavorite_missing
@@ -152,6 +164,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持ち、`favorites.yaml` に A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -160,6 +174,8 @@ flows:
         クライアント->>IF: set_favorite（A-9, true）
         IF-->>クライアント: ツールのエラー（ItemNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に A-9 がある
       - '`favorites.yaml` が呼ぶ前と同じ'
@@ -172,6 +188,8 @@ flows:
       - name: 空のフォルダ
         description: '`.mindstella/` を持たないフォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -180,6 +198,8 @@ flows:
         クライアント->>IF: set_favorite（空のフォルダ）
         IF-->>クライアント: ツールのエラー（WorkspaceNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、フォルダに `.mindstella/config.yaml` が無い旨がある
       - フォルダにファイルが増えていない

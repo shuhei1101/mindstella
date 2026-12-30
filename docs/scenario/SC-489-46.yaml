@@ -19,6 +19,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px・高さは 1080px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -41,6 +43,8 @@ scenarios:
         U->>P: ブラウザの戻る操作
         P-->>U: D-3 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - D-3 の詳細パネルに、案 A（採用）と案 B（不採用と理由）のカードが縦に並ぶ
       - D-3 の詳細パネルが、タイトル → 背景 → 案 → 採用した案と理由（回答・理由）→ 本文の順に並ぶ
@@ -73,6 +77,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -81,6 +87,8 @@ scenarios:
         U->>P: A-1 の詳細パネルを開く
         P-->>U: 無害化した本文
       ```
+
+      <!-- /map -->
     expected:
       - ページの変数にマーカーが残らない（本文のスクリプトが実行されていない）
       - 詳細パネルの中に `<script>` 要素と `onerror` 属性が無い
@@ -97,6 +105,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -105,6 +115,8 @@ scenarios:
         U->>P: A-1 の詳細パネルを開く
         P-->>U: 読めなかったライブラリの名前と、描画しない本文
       ```
+
+      <!-- /map -->
     expected:
       - 読めなかったライブラリとして mdmark と mermaid の名前が出る
       - 本文の Markdown が、描画されないままの文字として読める
@@ -131,6 +143,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -153,6 +167,8 @@ scenarios:
         U->>P: ブラウザの戻る操作をし、本文の「保存先」を押す
         P-->>U: G-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の本文の段落の「保存先」に用語のマーカーが付き、カーソルを合わせると「記録を置くフォルダ」のツールチップが出る。キーボードでフォーカスしても同じツールチップが出る
       - 見出し「保存先」の中の「保存先」には用語のマーカーが付かない
@@ -178,6 +194,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -186,6 +204,8 @@ scenarios:
         U->>P: 検討事項の表で D-7 を押す
         P-->>U: D-7 の詳細パネル（背景・推奨のマーカーの付いた案）
       ```
+
+      <!-- /map -->
     expected:
       - D-7 の詳細パネルに、案 B のカードだけに推奨のマーカーが出る
       - 案 A・B のカードが、どちらも採用・不採用の表示を持たない
@@ -205,6 +225,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -215,6 +237,8 @@ scenarios:
         U->>P: A-1 を押す
         P-->>U: 取り下げのマーカーと理由を出した詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 資料の表で、A-1 に取り下げのマーカーが付き、A-2 には付かない
       - A-1 の詳細パネルに、取り下げのマーカーと理由「別の資料にまとめた」が出る
@@ -234,6 +258,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -246,6 +272,8 @@ scenarios:
         U->>P: モーダルの外側を押す
         P-->>U: A-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルのヘッダーに HTML のバッジが出る
       - 本文の見出し・段落・表・図が、HTML を描いた結果で出る
@@ -265,6 +293,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -275,6 +305,8 @@ scenarios:
         U->>P: 本文のボタンを押す
         P-->>U: 何も起きない
       ```
+
+      <!-- /map -->
     expected:
       - プレビューのページの変数にも、本文を描いた文書の変数にもマーカーが残らない（本文のスクリプトとイベントの属性が実行されていない）
       - 本文の見出し・段落は描かれて出る
@@ -295,6 +327,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -303,6 +337,8 @@ scenarios:
         U->>P: 資料のカードで A-1 を押す
         P-->>U: Markdown の本文の中に、コードブロックの HTML を描いた結果を持つ詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - コードブロックの位置に、HTML を描いた段落と図が出る（コードのまま出ない）
       - コードブロックの前後の Markdown の見出し・段落は、今までどおり描かれる
@@ -331,6 +367,8 @@ scenarios:
         description: 記録を配っているサーバー
         notes: '-'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -349,6 +387,8 @@ scenarios:
         U->>P: Tab でツールチップの中へ移り、Esc を押す
         P-->>U: ツールチップを閉じた本文
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の本文の「特殊効果」と「エフェクト」に、用語と同じ点線のマーカーが付く
       - 「特殊効果」のツールチップがマーカーの上に出て、G-1（用語・ID・意味。タイトルは G-1 へのリンク）→ A-2～A-7 → R-1 の順に、種類ごとの見出しと区切り線で並び、資料・調査はタイトル・ID・説明と詳細へのリンクを持つ
@@ -380,6 +420,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -392,6 +434,8 @@ scenarios:
         U->>P: 「全画面表示」を押し、モーダルの中で本文を下へスクロールする
         P-->>U: モーダルの見出しの帯に ID とタイトルが出る
       ```
+
+      <!-- /map -->
     expected:
       - A-3 の詳細パネルで本文を下へスクロールし、本文の先頭のタイトルが見えなくなった後も、見出しの帯に「A-3」とタイトル「話し合いの進め方の手引き」で始まる文字が出る
       - 見出しの帯のタイトルは 1 行で省略記号を付けて切れ、戻る・進む・全画面表示・閉じるのボタンが見出しの帯の中に収まって押せる
@@ -418,6 +462,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -432,6 +478,8 @@ scenarios:
         U->>P: 元のタブへ戻り、本文の `#usage` のリンクを押す
         P-->>U: `id="usage"` の見出しまでスクロールした本文
       ```
+
+      <!-- /map -->
     expected:
       - 外のページへのリンクを押すたびに、外のページを開いたタブが 1 つ増える（`target` の有無によらない）
       - リンクを押した後も、詳細パネルの本文の枠は A-1 の本文を描いたままで、外のページに置き換わらない
@@ -456,6 +504,8 @@ scenarios:
         description: 記録を配っているサーバー
         notes: '-'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -470,6 +520,8 @@ scenarios:
         U->>P: 「マイグレーション」を押す
         P-->>U: G-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の本文の段落の「マイグレーション」と「移し替え」に、用語と同じ点線のマーカーが付く
       - 「マイグレーション」にカーソルを合わせると、G-1 の用語・ID・意味「ワークスペースを今の版へ直すこと」だけを持つツールチップが出る。キーボードでフォーカスしても同じツールチップが出る
@@ -496,6 +548,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1280px。端末の保存領域は空（表示の設定は既定のまま）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -512,6 +566,8 @@ scenarios:
         U->>P: ブラウザの印刷のプレビューを開く
         P-->>U: 畳んだ「比較」の下も開いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 表を開いた直後、表は mdmark の表（`.mdmark-table`）で描かれ、列の幅と折り返しは mdmark のまま。表は本文の幅より広く、本文の区画は横にスクロールせず、表の入れ物だけが横にスクロールする
       - ピン止めのボタンを押した後、表を右端まで横にスクロールしても、ID と名前の 2 列が表の左端に見えたまま、右端の説明の列が見える
@@ -533,6 +589,8 @@ scenarios:
         description: 記録を配っているサーバー。表示の幅は 1920px。端末の保存領域は空
         notes: 空にして、変えた幅を持たない状態から始める
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -551,6 +609,8 @@ scenarios:
         U->>P: 同じタブでページを再読み込みし、A-1 を開く
         P-->>U: 広げた幅の A-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - A-1（資料）と D-1（検討事項）の詳細パネルが、どちらも同じ既定の幅で開く
       - 左端をドラッグした後、詳細パネルの幅がドラッグした分だけ広がり、本文の右の余白（寄せ）が詳細パネルの幅と等しくなる
@@ -574,6 +634,8 @@ scenarios:
         description: 記録を配っているサーバー
         notes: '-'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -584,6 +646,8 @@ scenarios:
         U->>P: 「全画面表示」を押す
         P-->>U: 同じタグを出すモーダル
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルの D-1 のタグに `データ`・`画面` が並び、`データ` だけが主題のマーカーを持つ
       - 主題のマーカーが色だけに頼らず、読み上げ名で主題と分かる
@@ -604,6 +668,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -620,6 +686,8 @@ scenarios:
         U->>P: コメントの一覧で TH-1 を開き、向けた項目 A-3 を押す
         P-->>U: 見出し「手順」の箇所を示した A-3 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - A-3 の本文をスクロールした後、全画面表示を開くと、モーダルの本文もスクロールした位置で出る
       - 全画面のモーダルの外側を押して詳細パネルに戻ったとき、A-3 の本文がスクロールした位置で出る
@@ -642,6 +710,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px と 390px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -656,6 +726,8 @@ scenarios:
         U->>P: 「編集」を押す
         P-->>U: 見出しに切り替えのボタンの無い編集の表示
       ```
+
+      <!-- /map -->
     expected:
       - D-1 を開いた時点で、見出しに本文・関連・コメントのアイコンだけのボタンが並び、今のタブのボタンが押した状態（`aria-pressed`）で出る
       - 本文の中に本文・関連・コメントのタブが無い
@@ -678,6 +750,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -688,6 +762,8 @@ scenarios:
         U->>P: 詳細パネルのタグ「画面」を押す
         P-->>U: 「画面」で絞った検討事項の表と、開いたままの D-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - タグ「画面」を押すと、後ろの検討事項の表に D-1・D-2 があり、D-3 が無い
       - D-1 の詳細パネルは開いたまま
@@ -706,6 +782,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -720,6 +798,8 @@ scenarios:
         U->>P: ブラウザの進む操作
         P-->>U: 先頭から表示した A-3 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 戻る操作で A-40 の詳細パネルに戻ったとき、A-40 の本文がスクロールした位置で出る
       - 戻る操作の後も、後ろの資料の表が A-40 を押す前と同じスクロール位置で出る
@@ -741,6 +821,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -755,6 +837,8 @@ scenarios:
         U->>P: 本文の「D-3」を押す
         P-->>U: D-3 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 差分の表示中も、A-1 の本文の変わった段落の「保存先」に用語のマーカーが付き、カーソルを合わせると G-1 の意味のツールチップが出る
       - 差分の表示中も、変わった段落の「D-3」がリンクで、カーソルを合わせると D-3 のタイトル「保存先の決め方」と状態「未決定」のツールチップが出る
@@ -772,6 +856,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -786,6 +872,8 @@ scenarios:
         U->>P: TH-2 の書き込みの「TH-1」を押す
         P-->>U: コメントの一覧で TH-1 を開いた画面
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の本文の「TH-1」「TH-1-2」がリンクで、「TH-99」はリンクでない。「TH-1」に乗せると、ツールチップに TH-1 のタイトル・「TH-1」・「スレッド」・状態名が出る
       - 「TH-1-2」を押すと、コメントの一覧で TH-1 が開き、2 件目の書き込みが画面に入る位置までスクロールされる
@@ -803,6 +891,8 @@ scenarios:
         description: 記録を配っているサーバー。表示の幅は 1180px・高さは 820px（iPad の横向き）で、タッチで操作する端末として開く。端末の保存領域は空
         notes: 指で触れる位置は、詳細パネルの左端の線から本文の側へ 16px 離れた所にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -813,6 +903,8 @@ scenarios:
         U->>P: 詳細パネルの左端の線の近くを指で触れ、左へ動かして離す
         P-->>U: 指を動かした分だけ広がった詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルの左端の区切りのタップ領域が、横幅 44px 以上ある
       - 指を動かした後、詳細パネルの幅が指を動かした分だけ広がり、区切りの `aria-valuenow` が広がった幅を指す
@@ -830,6 +922,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -840,6 +934,8 @@ scenarios:
         U->>P: 「全画面表示」を押す
         P-->>U: 同じ分け方の A-1 の全画面
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルで、本文と参照・関連・経緯の欄が、モック作成で選んだ見分け方で分かれて出る
       - 全画面でも、詳細パネルと同じ見分け方で分かれて出る
@@ -857,6 +953,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -873,6 +971,8 @@ scenarios:
         U->>P: 資料の表で A-3 を押す
         P-->>U: 目次の無い A-3 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルと全画面の見出しに、目次のボタンが無い
       - 本文に見出しを持つ A-1 の本文の右側に、mdmark の右側の目次が出て、本文の見出しを本文の順に並べ、下の階層の見出しを字下げする
@@ -891,6 +991,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -911,6 +1013,8 @@ scenarios:
         U->>P: 資料の表で A-3 を押す
         P-->>U: A-3 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - A-2 を開いた後、詳細パネルの「前の項目へ戻る」を押せる
       - T-1 から「前の項目へ戻る」を 2 回押すと、A-2、A-1 の順に詳細パネルが開く
@@ -934,6 +1038,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -950,6 +1056,8 @@ scenarios:
         U->>P: 詳細パネルの「前の項目へ戻る」を押す
         P-->>U: D-2 の詳細パネル（タグ = 画面 の絞り込みは残る）
       ```
+
+      <!-- /map -->
     expected:
       - ボードから開いたとき、前後は開いた項目と同じ列（未決定）の中の並び（D-1・D-2・D-4）で決定し、ほかの列の項目（D-3・D-5）へは移らない
       - 位置は「{並びの中の何件目} / {並びの件数}」で、D-2 は「2 / 3」、D-4 は「3 / 3」、絞り込んだ表の D-1 は「1 / 2」と出る
@@ -972,6 +1080,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -982,6 +1092,8 @@ scenarios:
         U->>P: 資料の表で A-1 を押し、本文の「D-1」を押す
         P-->>U: D-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - URL から直接開いた D-1 の詳細パネルには、前後の項目のボタンと位置が出ない
       - 本文のリンクから開いた D-1 の詳細パネルにも、前後の項目のボタンと位置が出ない
@@ -1002,6 +1114,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1016,6 +1130,8 @@ scenarios:
         U->>P: ブラウザの戻る操作をし、回答の「TH-1」を押す
         P-->>U: コメントの一覧で TH-1 を開いた画面
       ```
+
+      <!-- /map -->
     expected:
       - 案 A の「A-1」・回答の「TH-1」はリンクで、理由の「D-99」はリンクでない
       - 案 A の「A-1」にカーソルを合わせると、本文と同じ要領で A-1 のタイトル「保存先の比較」と状態「確認中」のツールチップが出る。キーボードでフォーカスしても同じツールチップが出る
@@ -1036,6 +1152,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1048,6 +1166,8 @@ scenarios:
         U->>P: ブラウザの戻る操作をし、A-1 を詳細の全画面で開いて、タイトルの「TH-1」を押す
         P-->>U: コメントの一覧で TH-1 を開いた画面
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルの見出しのタイトルの「D-1」「TH-1」はリンクで、「D-99」はリンクでない。関係する項目の節の D-2 のタイトルの「D-1」もリンク
       - タイトルの「D-1」に乗せる・フォーカスすると、本文と同じ要領で D-1 のタイトル「保存先の決め方」と状態「未決定」のツールチップが出る
@@ -1069,6 +1189,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1089,6 +1211,8 @@ scenarios:
         U->>P: T-1 のカードの進める検討事項の行の「D-1」にカーソルを合わせる
         P-->>U: D-1 のタイトルと状態のツールチップ
       ```
+
+      <!-- /map -->
     expected:
       - |-
         資料のカードのタイトル、全体の検索の結果の行のタイトル、タスクのボードの T-1 のカードの進める検討事項の行（D-2 のタイトル）の「D-1」は、押すとその行を開く要素の中にあるため、リンクにせずマーカーを付ける。
@@ -1113,6 +1237,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1126,6 +1252,8 @@ scenarios:
         U->>P: ツールチップが出ている間に、同じ「保存先」をもう 1 回タップする
         P-->>U: G-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 本文の「D-3」を 1 回タップすると D-3 の詳細パネルが開き、URL の search params が D-3 を指す
       - 「D-3」をタップしてから詳細パネルが開くまでに、D-3 のタイトルと状態のツールチップが出ない
@@ -1148,6 +1276,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。画面の幅は 1280px と 390px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1164,6 +1294,8 @@ scenarios:
         P->>SV: 利用者の選択を削除する
         P-->>U: 選んだ見た目の無い案のカード
       ```
+
+      <!-- /map -->
     expected:
       - D-1 が利用者の選択（案 B・選んだ日時）を持ち、状態は `未決定` のままで、どの案も採用でない
       - D-2 が利用者の選択（案 B）を 1 つだけ持ち、案 A の選択が残っていない
@@ -1186,6 +1318,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。画面の大きさは 1280x800 と 390x844
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1196,6 +1330,8 @@ scenarios:
         U->>P: 詳細パネルの本文を末尾までスクロールし、資料の一覧も末尾までスクロールする
         P-->>U: トップバーを上端に残した画面
       ```
+
+      <!-- /map -->
     expected:
       - どちらの大きさでも、ページの全体の高さが窓の高さを超えず、ページの全体が縦にスクロールしない
       - 本文と資料の一覧を末尾までスクロールした後も、トップバーが窓の上端に見えている
@@ -1218,6 +1354,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1920px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1232,6 +1370,8 @@ scenarios:
         U->>P: モーダルの外側を押し、検討事項の表で D-2 を押す
         P-->>U: バッジの無い D-2 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の詳細パネルの「コメント」のタブのラベルの右に、件数 2 のバッジが出る（利用者のまだ送信していない新規スレッドと返信だけを数え、送信済み・取り込み済みの書き込みと AI の返信は数えない）
       - タブが本文の上へ隠れた後は、見出しのコメントの切り替えのボタンのアイコンの右上に、件数 2 のバッジが出る
@@ -1253,6 +1393,8 @@ scenarios:
         description: 記録を配っているサーバー
         notes: 外のページは、テストが別のポートで配るページにする（外のサイトへ通信しない）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1267,6 +1409,8 @@ scenarios:
         U->>P: コメントの一覧で TH-1 を開き、書き込みの外のページの URL を押す
         P-->>U: 外のページを開いた新しいタブ
       ```
+
+      <!-- /map -->
     expected:
       - 外のページへのリンクを押すたびに、外のページを開いたタブが 1 つ増え、元のタブは A-1 の詳細パネル・TH-1 を開いたままである
       - 本文と書き込みの外のページへのリンクが、`target="_blank"` と `rel="noopener noreferrer"` を持つ
@@ -1284,6 +1428,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1296,6 +1442,8 @@ scenarios:
         U->>P: python のコードブロックの字下げの行の開閉のボタンを押す
         P-->>U: 字下げの深い行を畳んだコードブロック
       ```
+
+      <!-- /map -->
     expected:
       - markdown のコードブロックは、見出しとリストを描いた結果で出て、「Raw」を押すと元の Markdown のコードに切り替わる
       - python のコードブロックに字下げの縦線が出て、キーワードの文字色が本文の文字色と異なる
@@ -1315,6 +1463,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1327,6 +1477,8 @@ scenarios:
         U->>P: 表へ切り替える
         P-->>U: D-1・D-2 の行に案の選択のマーカー、D-4 の行にコメントのマーカー
       ```
+
+      <!-- /map -->
     expected:
       - 検討事項のボードと表で、送信前の案の選択を持つ D-1 と送信済みの利用者の選択を持つ D-2 に、案の選択のマーカーが出る
       - 案の選択のマーカーは、どの案（記号）を選んだかを出さない
@@ -1346,6 +1498,8 @@ scenarios:
         description: 記録を配っているサーバー。詳細パネルの幅は、見出しの要素が全て収まる幅・一覧の並びの位置を省くと収まる幅・それでも収まらない幅の 3 つ
         notes: 3 つの幅の値は画面設計で決める
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1358,6 +1512,8 @@ scenarios:
         U->>P: さらに狭める
         P-->>U: 閉じるボタンを右端に留め、ほかのボタンを横にスクロールできる見出し
       ```
+
+      <!-- /map -->
     expected:
       - 見出しの要素が全て収まる幅では、一覧の並びの位置「2 / 3」が出る
       - 一覧の並びの位置を省くと収まる幅では、位置が出ず、前後の項目へ移るボタンは出て押せる
@@ -1423,6 +1579,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。表示の幅は 1280px と 390px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -1438,6 +1596,8 @@ scenarios:
         SV-->>P: A-1 の書き換えを通知する
         P-->>U: 開いている画面を再描画する
       ```
+
+      <!-- /map -->
     expected:
       - 詳細パネルと全画面のどちらでも、書き換えの通知の後に先頭の段落が書き換えた後の単語になり、本文を描き終えた後と書き換えの通知で再描画した後に、本文の区画が最下部までスクロールした位置のままで、先頭へ戻らない
       - 1280px と 390px の幅のどちらでも同じである
@@ -1454,6 +1614,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1474,6 +1636,8 @@ scenarios:
         U->>P: 見出しの関連のボタンを押す
         P-->>U: スクロールした位置の関連のタブ
       ```
+
+      <!-- /map -->
     expected:
       - 本文をスクロールした後に初めて関連のタブへ切り替えると、関連のタブは先頭から出る
       - 関連のタブから本文のタブへ戻すと、本文がスクロールした位置で出る
@@ -1824,6 +1988,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -1836,6 +2002,8 @@ scenarios:
         U->>P: 検討事項の表で D-10 を押す
         P-->>U: D-10 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - D-8 の案 A・B のカードが、どちらも採用・不採用の表示を持たない
       - D-9 の案 A のカードに「採用」が出て、案 B のカードは採用・不採用の表示を持たない

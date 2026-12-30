@@ -30,6 +30,8 @@ scenarios:
         description: タグ「画面」に当たるプリセット「画面の設計」
         notes: A-1 にタグ「画面」を付ける
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -55,6 +57,8 @@ scenarios:
         U->>P: A-1 の詳細パネルを開く
         P-->>U: 表と図と色分けしたコードブロックを描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 配る書き出しのツールが成功を返し、出力に書き出す先のファイルの絶対パスがある
       - 書き出した HTML の `script`・`link`・`img` の `src`・`href` に、外のファイルや URL を指すものが無い
@@ -90,6 +94,8 @@ scenarios:
         description: '`decisions.yaml` の検討事項の状態を、決めた状態の名前に無い値へ直接書き換える'
         notes: 状態 `完了`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -101,6 +107,8 @@ scenarios:
         SV->>SV: スキーマと突き合わせて合わない
         SV-->>CC: 合わないファイルと箇所を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 配る書き出しのツールがエラーを返す
       - エラーの本文に、合わないファイル `decisions.yaml` とキー `status` がある
@@ -119,6 +127,8 @@ scenarios:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの中のパス
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -133,6 +143,8 @@ scenarios:
         U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
         P-->>U: HTML を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の詳細パネルに、本文の見出し・表・図が HTML を描いた結果で出る
       - ページの変数にマーカーが残らない（本文のスクリプトが実行されていない）
@@ -161,6 +173,8 @@ scenarios:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの中のパス
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -177,6 +191,8 @@ scenarios:
         U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
         P-->>U: map の図を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 書き出した HTML の中の mdmark の名前・バージョンが、設定したバージョンである
       - A-1 の詳細パネルの本文に map の図が描かれ、ノードが種類 `llm` の札とアイコンを持つ
@@ -195,6 +211,8 @@ scenarios:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの中のパス
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -208,6 +226,8 @@ scenarios:
         CDN-->>SV: ライセンスの本文
         SV-->>CC: 書き出したファイルのパス
       ```
+
+      <!-- /map -->
     expected:
       - 配る書き出しのツールが成功を返し、書き出す先にファイルがある
       - 書き出した HTML の中に、mdmark が同梱するライブラリのライセンスの本文がある
@@ -223,6 +243,8 @@ scenarios:
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの中に、一度配る書き出しを書き出したファイル
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -234,6 +256,8 @@ scenarios:
         CDN-->>SV: 403
         SV-->>CC: 取れなかった URL と理由を示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 配る書き出しのツールがエラーを返し、本文に取れなかった URL と HTTP 403 がある
       - サーバーが mdmark のライセンスの本文へ出した要求の回数が、非機能要件『配る書き出しの取り直し』の要求の上限の 3 回である

@@ -13,6 +13,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -30,6 +32,8 @@ scenarios:
         SV-->>P: 受け付けた
         P-->>U: 溜めたことと件数を出す
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに、A-1 を指し、箇所が選んだ文「言い換えたい文」とその前後の文字（2 行目のもの）で、本文が「ここは言い換える」のレビュー中のコメントが 1 件ある
       - コメントの入口が閉じている
@@ -47,6 +51,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -59,6 +65,8 @@ scenarios:
         P->>SV: レビュー中のコメントを追加する（D-1・箇所・本文）
         SV-->>P: 受け付けた
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに、D-1 を指し、箇所が案 B の短所のキーと選んだ文「数が多いと長い」で、本文が「絞り込めば短い」のレビュー中のコメントが 1 件ある
     test: test_normal_when_value
@@ -73,6 +81,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -85,6 +95,8 @@ scenarios:
         P->>SV: レビュー中のコメントを追加する（D-1・箇所・本文）
         SV-->>P: 受け付けた
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに、D-1 を指し、箇所が `title` のキーと選んだ文「表示の形」で、本文が「題を具体的にする」のレビュー中のコメントが 1 件ある
     test: test_normal_when_title
@@ -99,6 +111,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -107,6 +121,8 @@ scenarios:
         U->>P: D-1 の詳細パネルで、関係する項目のセクションの見出し「前提」と、図の中の文字をそれぞれ選ぶ
         P-->>U: コメントの入口を出さない
       ```
+
+      <!-- /map -->
     expected:
       - どちらを選んだときもコメントの入口が出ない
       - レビュー中のコメントが 0 件である
@@ -125,6 +141,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -140,6 +158,8 @@ scenarios:
         SV-->>P: 受け付けた
         P-->>U: 溜めたことと件数を出す
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに、A-1 を指し、箇所が選んだ文「言い換えたい文」とその前後の文字（原文の 6 行目のもの）で、本文が「ここは言い換える」のレビュー中のコメントが 1 件ある
       - コメントの入口が、選んだ文の上に出る（入口の下端が選んだ文の上端より上で、その差が選んだ行の高さ以内）

@@ -8,6 +8,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -25,6 +27,8 @@ scenarios:
         SV-->>P: ワークスペースの記録
         P-->>U: 概要
       ```
+
+      <!-- /map -->
     expected:
       - URL が `127.0.0.1` の常駐サーバーの待ち受けのポート（`MINDSTELLA_PORT`）を指し、パスでこのワークスペースの画面を指す
       - 開いた画面に D-1 がある
@@ -40,6 +44,8 @@ scenarios:
       - name: ワークスペースのフォルダ
         description: グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下の、記録の無いフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -55,6 +61,8 @@ scenarios:
         P->>SV: 記録を読む
         P-->>U: 概要
       ```
+
+      <!-- /map -->
     expected:
       - 返った画面の URL が、そのワークスペースのプレビューの URL の取得が返す URL と同じである
       - 開いた画面が、作ったワークスペースの概要である
@@ -66,6 +74,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -82,6 +92,8 @@ scenarios:
         CC->>SV: プレビューの URL
         SV-->>CC: 同じ URL
       ```
+
+      <!-- /map -->
     expected:
       - クライアントの接続を閉じた後に開いた画面に D-1 がある
       - 再接続した後に取得した URL が、閉じる前と同じである
@@ -96,6 +108,8 @@ scenarios:
       - name: 開いている画面
         description: 検討事項の表
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -111,6 +125,8 @@ scenarios:
         P->>SV: 記録を再読み込みする
         P-->>P: 開いている画面を再描画する
       ```
+
+      <!-- /map -->
     expected:
       - 再読み込みの操作をせずに、検討事項の表に D-2 が出る
       - 再描画した後も、開いていた画面と URL の search params が変わらない
@@ -123,6 +139,8 @@ scenarios:
       - name: 設定を手で崩したワークスペース
         description: '`config.yaml` の表示する種類の既定に、選べる値に無い `rainbow` を加えたワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -137,6 +155,8 @@ scenarios:
         SV-->>CC: 違う箇所（キーと理由）を示すエラー
         CC-->>U: 違う箇所を示し、config.yaml を修正するよう案内する
       ```
+
+      <!-- /map -->
     expected:
       - プレビューの URL の取得がエラーを返し、本文に表示する種類の既定のキーと、選べる値が `decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs` である理由がある
       - このワークスペースの画面を配り始めていない（画面の URL を開くと 404 になる）
@@ -154,6 +174,8 @@ scenarios:
         description: '`docs/` の A-1 の HTML の本文のファイルを、段落「絞り込みの画面」を持つ中身に書き換える'
         notes: docs.yaml は書き換えない（本文のファイルだけが変わる）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WS as ワークスペース
@@ -166,6 +188,8 @@ scenarios:
         P->>SV: 記録を再読み込みする
         P-->>P: 開いている画面を再描画する
       ```
+
+      <!-- /map -->
     expected:
       - 再読み込みの操作をせずに、A-1 の詳細パネルの本文が書き換えた後の HTML（「絞り込みの画面」）で描かれ、「一覧の画面」が消える
       - 再描画した後も、開いていた画面と URL の search params が変わらない
@@ -178,6 +202,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 と D-2 を持ち、まとまり V-1 を 1 つ持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -196,6 +222,8 @@ scenarios:
         SV-->>P: ワークスペースの記録
         P-->>U: V-2 の差分の表示
       ```
+
+      <!-- /map -->
     expected:
       - 示したリンクが `127.0.0.1` の常駐サーバーのポートのこのワークスペースの画面を指し、search params の `diff` が V-2 である
       - リンクを開くと、トップバーの「変更履歴」のボタンの右上にオレンジの点が付き、ボタンの横には差分の表示をやめる × だけが出て V-2 のマーカー・説明・日時は出ず、D-1 に変更のマーカーが付き、D-2 には付かない
@@ -211,6 +239,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 と D-2 を持ち、まとまり V-1 を 1 つ持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -228,6 +258,8 @@ scenarios:
         U->>P: 本文の V-2 を指すリンクを押す
         P-->>U: V-2 の差分の表示
       ```
+
+      <!-- /map -->
     expected:
       - 追加した会話ログの本文のリンクの先が `#diff=V-2` で、ホストとポートを含まない
       - 起動し直した常駐サーバーのポートが、起動し直す前と違う
@@ -249,6 +281,8 @@ scenarios:
         description: D-1 へのオープンのスレッド 1 件
         notes: 書き込みは利用者の `D-1 を直してほしい` だけで、取り込み待ち
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -267,6 +301,8 @@ scenarios:
         U->>P: AI の返信の V-2 を指すリンクを押す
         P-->>U: V-2 の差分の表示
       ```
+
+      <!-- /map -->
     expected:
       - 追加した返信の本文が `(#diff=V-2)` で終わるリンクを持ち、ホストとポートを含まない
       - 起動し直した常駐サーバーのポートが、起動し直す前と違う
@@ -285,6 +321,8 @@ scenarios:
         description: 本文の Markdown に map の図（種類 `llm` のノード）を 1 つ持つ、資料 A-1 を持つ
         notes: バージョンは受け付けるタグ（`v0.16.0` より後）の `v0.17.0`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -297,6 +335,8 @@ scenarios:
         P->>CDN: 設定のバージョンの mdmark を読む
         P-->>U: map の図を描いた本文
       ```
+
+      <!-- /map -->
     expected:
       - 画面が mdmark を、設定したバージョンのタグから `v` を除いた npm のバージョンの jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{バージョン}`）から参照する
       - A-1 の詳細パネルの本文に map の図が描かれ、ノードが種類 `llm` の札とアイコンを持つ
@@ -312,6 +352,8 @@ scenarios:
       - name: npm registry
         description: mdmark の `dist-tags.develop` が完全なバージョン（例 `0.15.0-develop.g1bfec6d`）を指す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -328,6 +370,8 @@ scenarios:
         P->>CDN: そのバージョンの mdmark を読む
         P-->>U: 概要
       ```
+
+      <!-- /map -->
     expected:
       - |-
         画面が mdmark を、`dist-tags.develop` が指す完全なバージョンの jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{完全なバージョン}`）から参照する。
@@ -345,6 +389,8 @@ scenarios:
       - name: 開いている画面
         description: 検討事項の表と D-1 の詳細パネルで、コメントの入力に「途中まで」と入れ、カーソルを入力欄に置いている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -359,6 +405,8 @@ scenarios:
         P->>SV: 記録を再読み込みする
         P-->>U: 開いている画面を再描画する
       ```
+
+      <!-- /map -->
     expected:
       - カーソルが入力欄にある間は、検討事項の表に D-2 が出ず、コメントの入力の文字「途中まで」とカーソルの位置が変わらず、トップバーの下に保留を通知するバーが出ず、下の領域が押し下げられない
       - カーソルを入力欄の外へ移すと、再読み込みの操作をせずに検討事項の表に D-2 が出る
@@ -373,6 +421,8 @@ scenarios:
       - name: 作成済みのワークスペース B
         description: 検討事項 D-1（A の D-1 と別のタイトル）を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -390,6 +440,8 @@ scenarios:
         U->>P: A のタブで D-1 にコメントを送信する
         P->>SV: A へのコメント
       ```
+
+      <!-- /map -->
     expected:
       - 2 つの URL のホストとポートが同じ（`127.0.0.1` の `MINDSTELLA_PORT`）で、パスが違う
       - A のタブの D-1 のタイトルが A の D-1、B のタブの D-1 のタイトルが B の D-1 である
@@ -405,6 +457,8 @@ scenarios:
       - name: ほかのワークスペース
         description: 削除しない。検討事項 D-1 を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -420,6 +474,8 @@ scenarios:
         P->>SV: 画面を読む
         SV-->>P: 404
       ```
+
+      <!-- /map -->
     expected:
       - URL を開くと 404 が返り、D-1 が出ない
       - 削除していないほかのワークスペースの画面は、同じポートで開けて D-1 が出る
@@ -433,6 +489,8 @@ scenarios:
       - name: 開いている画面
         description: 検討事項の表
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -456,6 +514,8 @@ scenarios:
         SV-->>P: 圧縮した記録と新しい ETag
         P-->>P: 開いている画面を再描画する
       ```
+
+      <!-- /map -->
     expected:
       - 最初の記録の取得の応答が gzip で圧縮され、`ETag` を持ち、`Cache-Control` が再検証を求める
       - 画面を再読み込みしたときの記録の取得が 304 を返し、画面は再読み込みの前と同じ記録を出す
@@ -475,6 +535,8 @@ scenarios:
       - name: 開いている画面
         description: 検討事項の表をタグで絞り、D-1 の詳細パネルを開き、コメントの入力欄に下書きがある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -491,6 +553,8 @@ scenarios:
         SV-->>P: D-2 を含む記録
         P-->>U: つながらない表示を消し、開いていた画面のまま D-2 を出す
       ```
+
+      <!-- /map -->
     expected:
       - ページを再読み込みせずに、検討事項の表に D-2 が出て、つながらない表示が消える
       - D-1 の詳細パネル・タグの絞り込み・コメントの入力欄の下書きが、押す前のまま残っている
@@ -507,6 +571,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース。検討事項 D-1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -522,6 +588,8 @@ scenarios:
         P->>SV: 記録を読み込み直す
         P-->>U: D-2 を出す
       ```
+
+      <!-- /map -->
     expected:
       - 更新のボタンを押さずに、検討事項の表に D-2 が出る
     test: test_normal_when_reconnected_on_visible
@@ -532,6 +600,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース。検討事項 D-1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -546,6 +616,8 @@ scenarios:
         SV-->>P: D-2 を含む記録
         P-->>U: D-2 を出す
       ```
+
+      <!-- /map -->
     expected:
       - 更新のボタンがつながっている間も押せる
       - ページを再読み込みせずに、検討事項の表に D-2 が出る
@@ -566,6 +638,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 を持ち、project-index の配信元に登録済み
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -583,6 +657,8 @@ scenarios:
         P->>SV: 記録を読む
         P-->>U: 概要
       ```
+
+      <!-- /map -->
     expected:
       - 起動し直した後に前の URL を開くと、404 ではなく画面が返り、D-1 がある
       - 配信を再開した後にプレビューの URL を取得すると、起動し直す前と同じ URL が返る
@@ -608,6 +684,8 @@ scenarios:
       - name: 記録の ID が違うワークスペース
         description: 起動し直す前に、配信元の行が指すフォルダの記録（`.mindstella/config.yaml`）を、別の ID のワークスペースの記録で置き換えた
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -620,6 +698,8 @@ scenarios:
         SV->>SV: 配信元の行・フォルダの記録と記録の ID を確認し、配信を再開しない
         SV-->>P: 404「配っていないワークスペースです」
       ```
+
+      <!-- /map -->
     expected:
       - 3 つの URL のどれを開いても 404「配っていないワークスペースです」が返り、記録が出ない
       - 3 つのワークスペースのどれも配っているワークスペースの一覧に入らない
@@ -631,6 +711,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: '`config.yaml` が mdmark の設定を持たず、検討事項 D-1 を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -647,6 +729,8 @@ scenarios:
         P->>CDN: mdmark の develop を読む
         P-->>U: 概要
       ```
+
+      <!-- /map -->
     expected:
       - 画面が mdmark を jsDelivr の npm の `npm/@shuhei_nishikawa/mdmark@develop` の URL から参照し、開いた画面に D-1 がある
       - どの画面にも、読めなかったライブラリの知らせが出ない

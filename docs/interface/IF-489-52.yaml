@@ -14,6 +14,8 @@ flows:
       - name: make_workspaceの補足
         description: '`summary` を持たない `mindmap.yaml` と、資料 A-1（`done: true`）・A-2（`done: false`）を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF->>WS: プラグインのバージョンまでの手順を並びの順に当てる
         IF-->>クライアント: 結果（steps・provisional・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`.mindstella/docs.yaml` の A-1 が `status: 完成`、A-2 が `status: 下書き` で、どちらも `done` を持たず、`updated` が呼ぶ前と同じ'
@@ -46,6 +50,8 @@ flows:
         description: ワークスペースの外のファイルは `other.txt` と `staged.txt`
         notes: どれもコミットしない。`staged.txt` だけ `git add` しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -57,6 +63,8 @@ flows:
         IF->>IF: 手順を当てる
         IF-->>クライアント: JSON（backup.kind: git）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`backup.kind` が `git`、`backup.ref` が新しいコミットの ID'
@@ -72,6 +80,8 @@ flows:
         description: '`init` で作ったワークスペース'
         notes: '今のバージョンのまま呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -82,6 +92,8 @@ flows:
         IF-->>WS: バージョンのファイルを読む
         IF-->>クライアント: 結果（relation: same・steps は空）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`relation` が `same`、`steps` と `provisional` が空で、ワークスペースの全てのファイルの中身と更新日時が呼ぶ前と同じ'
@@ -95,6 +107,8 @@ flows:
         description: テストごとの一時フォルダで `git init` する
         notes: '`tmp/.gitignore` に `*` を書いて、`tmp/` の下にバージョンを記録する前の形式のワークスペースを置く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -109,6 +123,8 @@ flows:
         IF->>WS: 手順を当てる
         IF-->>クライアント: JSON（backup.kind: copy）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`backup.kind` が `copy` で、`backup.ref` のフォルダに呼ぶ前の `docs.yaml` がある'
@@ -127,6 +143,8 @@ flows:
         description: '資料 A-1（`status: 完成`）を持つ'
         notes: 再適用（手順を当てた後、バージョンを書く前に止めたワークスペース）も同じ構造になる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -138,6 +156,8 @@ flows:
         IF->>IF: 対象のキーが無い項目を飛ばして手順を当てる
         IF-->>クライアント: 結果（provisional は空）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`provisional` が空'
@@ -157,6 +177,8 @@ flows:
       - name: to_version
         description: '`v0.5.0` を渡す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -168,6 +190,8 @@ flows:
         IF->>WS: v0.5.0 の手順（field_to_playbooks）を当てる
         IF-->>クライアント: 結果（steps・provisional・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`steps` が `version: v0.5.0`・`op: call` の 1 件'
@@ -191,6 +215,8 @@ flows:
       - name: to_version
         description: '`v0.6.0` を渡す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -203,6 +229,8 @@ flows:
         IF->>WS: v0.6.0 の手順（mindmap.yaml → config.yaml、直下の記録を .mindstella/ へ、preview.html・.mindstella.lock を削除する）を当てる
         IF-->>クライアント: 結果（steps・provisional・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -224,6 +252,8 @@ flows:
       - name: make_workspace
         description: '`init` で作り、バージョンのファイルを `v99.0.0` に書き換えたワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -234,6 +264,8 @@ flows:
         IF-->>WS: バージョンのファイルを読む
         IF-->>クライアント: 例外
       ```
+
+      <!-- /map -->
     expected:
       - 例外になる
       - 例外のメッセージに `v99.0.0` とプラグインのバージョン（`plugins/mindstella/version.ini` の 1 行目）がある
@@ -250,6 +282,8 @@ flows:
         description: '`mindmap.yaml` の中身は、YAML として読めない `field: [`'
         notes: 資料の手順 1・2 が `docs.yaml` を書き換えた後に、`mindmap.yaml` を読む手順 3 が失敗する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -262,6 +296,8 @@ flows:
         IF->>WS: コピーから戻す
         IF-->>クライアント: 例外
       ```
+
+      <!-- /map -->
     expected:
       - 例外になる
       - '例外のメッセージが `v0.3.0 の手順 3（set_default）: ` で始まり、`mindmap.yaml` がある'
@@ -277,6 +313,8 @@ flows:
         description: 前のバージョンで、`.mindstella/config.yaml` の `summary` が数値（スキーマは文字列）のワークスペース
         notes: 'YAML を直接書いて作る'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -287,6 +325,8 @@ flows:
         IF-->>WS: 全ての YAML を読み、スキーマと突き合わせる
         IF-->>クライアント: 例外
       ```
+
+      <!-- /map -->
     expected:
       - 例外になる
       - '例外のメッセージに `config.yaml: ` で始まり `summary` を含む行がある'
@@ -300,6 +340,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` も、直下の `config.yaml`・`mindmap.yaml` も無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -310,6 +352,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml も、直下の config.yaml・mindmap.yaml も無い
         IF-->>クライアント: 例外
       ```
+
+      <!-- /map -->
     expected:
       - 例外になる
       - 例外のメッセージにフォルダのパスがある
@@ -330,6 +374,8 @@ flows:
       - name: to_version
         description: '`v0.7.0` を渡す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -342,6 +388,8 @@ flows:
         IF->>WS: v0.7.0 の手順（answer_to_adopted_option）を当てる
         IF-->>クライアント: 結果（steps・provisional・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`steps` が `version: v0.7.0`・`op: call`・`destructive: false` の 1 件'
@@ -362,6 +410,8 @@ flows:
         description: 送信 S-1（D-1・取り込み済み）・S-2（項目を指さない・取り込んでいない）を持つ
         notes: '`migrate` を呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -373,6 +423,8 @@ flows:
         IF->>WS: バージョンを書く
         IF-->>クライアント: JSON
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -396,6 +448,8 @@ flows:
         description: 'スレッド TH-1（`tags: [起票]`）を持つ'
         notes: '`migrate` を `to_version: v0.10.0` で呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -406,6 +460,8 @@ flows:
         IF->>WS: tags_to_vocabulary を当てる
         IF-->>クライアント: JSON
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`steps` が `version: v0.10.0`・`op: call`・`destructive: false` の 1 件'
@@ -426,6 +482,8 @@ flows:
         description: '検討事項 D-1（`tags: [保存, 通知]`）とスレッド TH-1（`tags: [起票]`）を持つ'
         notes: '`migrate` を `to_version: v0.11.0` で呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -436,6 +494,8 @@ flows:
         IF->>WS: remove_tag_vocabulary を当てる
         IF-->>クライアント: JSON
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`steps` が `version: v0.11.0`・`op: call`・`destructive: true` の 1 件'
@@ -454,6 +514,8 @@ flows:
         description: 'メモ N-1（`tags: []`）とスレッド TH-1（`tags: [起票]`）を持つ'
         notes: '`migrate` を呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -464,6 +526,8 @@ flows:
         IF->>WS: tags_to_objects を当てる
         IF-->>クライアント: JSON
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`steps` が `version: v0.12.0`・`op: call`・`destructive: true` の 1 件'
@@ -485,6 +549,8 @@ flows:
         description: 'T-1 は `for: [D-2]`・`depends_on: [T-2]` を持つ'
         notes: '`migrate` を `to_version: v0.13.0` で呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -495,6 +561,8 @@ flows:
         IF->>WS: refs_to_related・body_to_docs_path・place_source_config・meta_to_history_yaml・mdmark_documents を当てる
         IF-->>クライアント: JSON
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -526,6 +594,8 @@ flows:
         description: '資料 A-2 の本文に `<!-- table: data +count -->` を持つ'
         notes: '`migrate` を呼ぶ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -542,6 +612,8 @@ flows:
         IF->>WS: map の種類を config.yaml の mdmark.map へ移し、一時の設定と mdmark のコピーを削除する
         IF-->>クライアント: JSON（steps と移行の報告）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - A-1 の本文に flow・sequence の範囲が残らず、map の範囲が 2 件ある
@@ -559,6 +631,8 @@ flows:
       - name: make_workspace
         description: 正常系（資料を mdmark の今の書き方へ移す）と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -573,6 +647,8 @@ flows:
         IF->>WS: コピーから戻す
         IF-->>クライアント: 例外
       ```
+
+      <!-- /map -->
     expected:
       - 例外になる
       - 例外のメッセージに、失敗したバージョン・手順と mdmark が出した理由の行がある
@@ -597,6 +673,8 @@ flows:
         description: '調査 R-1 は `angles: [費用, 運用]`・`confidence: 中` を持つ'
         notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -609,6 +687,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持たず、ほかのキーは呼ぶ前と同じ'
@@ -632,6 +712,8 @@ flows:
         description: プラグインに無いファイル `legacy.schema.json` を `.mindstella/schemas/` に置く
         notes: 前のバージョンのスキーマはテストのデータとして持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -644,6 +726,8 @@ flows:
         IF->>WS: 中身が違う docs.schema.json を書き直す
         IF-->>クライアント: 結果（relation: same・source_files に docs.schema.json）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`relation` が `same`、`steps` が空、`backup` が `null`'
@@ -663,6 +747,8 @@ flows:
         description: '`terms` の行は `write_dates: true` にし、ほかの全ての行からは `write_dates` を削除する'
         notes: '`terms` の行は利用者が書いた値にあたる'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -675,6 +761,8 @@ flows:
         IF->>WS: write_dates を持たない種類の行に write_dates: false を追加する
         IF-->>クライアント: 結果（relation: same・source_files に project-index.yaml）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`source_files` が `.mindstella/project-index.yaml` の 1 件'
@@ -698,6 +786,8 @@ flows:
         description: '資料 A-1（`body: docs/A-1.html`）と、どの項目からも指されない `docs/X-1.md` を持つ'
         notes: YAML と本文を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -710,6 +800,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -734,6 +826,8 @@ flows:
         description: '`.mindstella/docs/` に `D-1.md` と `D-1.mark.md` の両方がある'
         notes: YAML と本文を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -746,6 +840,8 @@ flows:
         IF->>WS: コピーから戻す
         IF-->>クライアント: StepFailedError
       ```
+
+      <!-- /map -->
     expected:
       - StepFailedError になり、メッセージが `v0.14.0 の手順 2（call）:` で始まり、`docs/D-1.mark.md` が既にある旨を含む
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じ
@@ -770,6 +866,8 @@ flows:
         description: 直下には `docs/`・`files/` が無い
         notes: YAML と本文を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -782,6 +880,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - 直下の `docs/D-1.mark.md`・`docs/A-1.html`・`files/clip.mp4` の中身が、呼ぶ前の `.mindstella/docs/`・`.mindstella/files/` の同じ名前のファイルと同じ
@@ -808,6 +908,8 @@ flows:
         description: もう 1 つは、`.mindstella/files/` を持たず、利用者が作った `files/memo.png` だけを直下に持つワークスペース
         notes: 2 つのワークスペースのそれぞれで確かめる（直下の `docs/`・`files/` のどちらでも止まる）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -820,6 +922,8 @@ flows:
         IF->>WS: コピーから戻す
         IF-->>クライアント: StepFailedError
       ```
+
+      <!-- /map -->
     expected:
       - StepFailedError になり、メッセージが `v0.14.0 の手順 3（call）:` で始まり、直下に既にあるフォルダ（`docs/` か `files/`）の名前と改名してから再度開く案内を含む
       - 直下の `docs/memo.md`・`files/memo.png` とワークスペースの全てのファイルの中身が、呼ぶ前と同じ
@@ -838,6 +942,8 @@ flows:
         description: 'B の `display` は `network_look: glow` と `visible_kinds: [decisions, tasks]` を持つ'
         notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -850,6 +956,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - A の `config.yaml` が `display` を持たず、ほかのキーは呼ぶ前と同じ
@@ -867,6 +975,8 @@ flows:
         description: 'バージョン v0.13.0 で、`config.yaml` が `summary` と `preview: {port: 47800}` を持つワークスペース'
         notes: YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -879,6 +989,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`config.yaml` が `preview` を持たず、`summary` とほかのキーは呼ぶ前と同じ'
@@ -900,6 +1012,8 @@ flows:
         description: '`history.yaml` の D-2 の行は `confirmed: true` だけを持つ'
         notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -912,6 +1026,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`history.yaml` の D-1 の行が `confirmed` を持たず、`created`・`updated`・`history` は呼ぶ前と同じ'
@@ -942,6 +1058,8 @@ flows:
       - name: make_workspaceの補足 6
         description: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -954,6 +1072,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを書く
         IF-->>クライアント: 結果（steps・backup）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`comments.yaml` の C-1 の `loc` が `{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}` で、`start`・`end`・`text` を持たない'
@@ -977,6 +1097,8 @@ flows:
         description: バージョンのファイルは、v0.14.0 の手順を 6 つ当て終えた状態
         notes: 後から同じバージョンに追加した手順を当てる場合
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -989,6 +1111,8 @@ flows:
         IF->>WS: .mindstella/dev-docs.yaml を .mindstella/project-index.yaml へ改名する
         IF-->>クライアント: 結果（steps）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`steps` が v0.14.0 の 7 件目（`rename_source_config`）〜18 件目の 12 件で、7〜14 件目がどれも `op: call`、15〜18 件目がどれも `op: map_values`'
@@ -1004,6 +1128,8 @@ flows:
         description: 正常系（配信の設定を project-index.yaml へ改名する）と同じワークスペース
         notes: '`.mindstella/project-index.yaml` も置く'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1016,6 +1142,8 @@ flows:
         IF->>WS: コピーから戻す
         IF-->>クライアント: StepFailedError
       ```
+
+      <!-- /map -->
     expected:
       - StepFailedError になり、理由に `dev-docs.yaml` と `project-index.yaml` がある
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
@@ -1037,6 +1165,8 @@ flows:
         description: '`threads.yaml` にスレッド TH-1 を持つ'
         notes: ワークスペースは、YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1049,6 +1179,8 @@ flows:
         IF->>WS: D-1 の一言を TH-2 の書き込みにし、C-1 の一言を新規スレッドの書き込み C-2 に移す
         IF-->>クライアント: 結果（steps）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -1081,6 +1213,8 @@ flows:
         description: '`edits.yaml` に、T-1 への `set`（`key: kind`）を持つ'
         notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1094,6 +1228,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを記載する
         IF-->>クライアント: 結果（steps）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -1118,6 +1254,8 @@ flows:
         description: '`changes.yaml` の `sets` の V-1 の `removed` に `{id: R-1, kind: research}` も持つ'
         notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1131,6 +1269,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを記載する
         IF-->>クライアント: 結果（steps）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -1152,6 +1292,8 @@ flows:
         description: '`.mindstella/`・`docs/`・`files/` と、記録でないフォルダ `poc/`（10 個のファイル）を持つ'
         notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1163,6 +1305,8 @@ flows:
         IF->>WS: プラグインのバージョンまでの手順を当てる
         IF-->>クライアント: 結果（backup.kind: copy）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - '`backup.kind` が `copy` で、`backup.ref` のフォルダが `.mindstella/` と `docs/` を持ち、`files/` と `poc/` を持たない'
@@ -1180,6 +1324,8 @@ flows:
         description: '`.mindstella/config.yaml` は、YAML として読めない中身'
         notes: '`config.yaml` には閉じていない括弧（`field: [`）を記載する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1192,6 +1338,8 @@ flows:
         IF->>WS: .mindstella/ と docs/ を複製から書き戻す
         IF-->>クライアント: StepFailedError
       ```
+
+      <!-- /map -->
     expected:
       - StepFailedError になり、メッセージに失敗したバージョン・手順の番号・`config.yaml` を読めない理由がある
       - '`.mindstella/`・`docs/` の全てのファイルの中身が呼ぶ前と同じ'
@@ -1212,6 +1360,8 @@ flows:
       - name: to_version
         description: '`v0.14.0` を指定する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1223,6 +1373,8 @@ flows:
         IF->>WS: v0.14.0 の手順 12（reset_unsupported_mdmark_version）〜手順 18 を当てる
         IF-->>クライアント: 結果（steps・not_carried）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -1255,6 +1407,8 @@ flows:
         description: 'B の編集の `before` は `{action: insert, preset: 開発}`'
         notes: ワークスペースは、YAML を直接記載して作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1268,6 +1422,8 @@ flows:
         IF->>WS: スキーマと突き合わせ、バージョンのファイルを記載する
         IF-->>クライアント: 結果（steps）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-
@@ -1294,6 +1450,8 @@ flows:
       - name: to_version
         description: '`v0.14.0` を指定する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -1305,6 +1463,8 @@ flows:
         IF->>WS: v0.14.0 の手順 14（raise_mdmark_version_with_fill）・15〜18 を当てる
         IF-->>クライアント: 結果（steps・not_carried）
       ```
+
+      <!-- /map -->
     expected:
       - 例外にならない
       - |-

@@ -177,6 +177,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース W1 と、資料を持たないワークスペース W2
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -194,6 +196,8 @@ flows:
         IF->>WS: W2 の docs.yaml に A-1 を追加する
         IF-->>クライアント: id A-1・registered true
       ```
+
+      <!-- /map -->
     expected:
       - 'W1 の結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null` で、`doc_id` が文書の一覧の ID'
       - |-
@@ -214,6 +218,8 @@ flows:
       - name: make_workspace
         description: 資料を持たないワークスペース W1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -225,6 +231,8 @@ flows:
         PI-->>IF: isError（feature は直コミットのブランチに無い）
         IF-->>クライアント: id A-1・committable false・uncommittable
       ```
+
+      <!-- /map -->
     expected:
       - '結果が `id: A-1`・`registered: true`・`committable: false` で、`uncommittable` に feature が直コミットのブランチに無いことがある'
       - 'W1 の A-1 が `external.ref: feature` を持つ'
@@ -240,6 +248,8 @@ flows:
       - name: make_workspace
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース W1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -248,6 +258,8 @@ flows:
         クライアント->>IF: register_external_doc（W1, ext, develop, content/scripts/s1.mark.md）
         IF-->>クライアント: id A-1・registered false
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーにならず、結果が `id: A-1`・`registered: false`'
       - '`docs.yaml` が呼ぶ前と同じ'
@@ -265,6 +277,8 @@ flows:
         description: 3 回の登録で、配信元 `no-such-source`・ブランチ `no-such-branch`
         notes: パス `content/scripts/none.mark.md` のどれか 1 つだけを存在しない値にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -276,6 +290,8 @@ flows:
         PI-->>IF: 404（missing: doc）
         IF-->>クライアント: ツールのエラー（ExternalDocNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - |-
         3 回ともツールのエラーで、本文に、見つからないものがある。
@@ -292,6 +308,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -300,6 +318,8 @@ flows:
         クライアント->>IF: register_external_doc（W1, ext, develop, content/scripts/s1.mark.md）
         IF-->>クライアント: ツールのエラー（ProjectIndexUnavailableError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に呼んだ API と届かない理由がある
       - '`docs.yaml` が呼ぶ前と同じ'
@@ -315,6 +335,8 @@ flows:
         description: 1 回目は `source` に W1 の配信元の ID、2 回目は `path` に `../secret.md`
         notes: 3 回目は `path` に `/content/scripts/s1.mark.md`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -327,6 +349,8 @@ flows:
         クライアント->>IF: register_external_doc（path /content/scripts/s1.mark.md）
         IF-->>クライアント: ツールのエラー（ArgumentError）
       ```
+
+      <!-- /map -->
     expected:
       - 3 回ともツールのエラーで、本文に合わない引数（`source`・`path`）と理由がある
       - '`docs.yaml` が呼ぶ前と同じ'
@@ -350,6 +374,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -365,6 +391,8 @@ flows:
         IF->>WS: W1 の docs.yaml に A-2 を追加する
         IF-->>クライアント: id A-2・registered true・committable true
       ```
+
+      <!-- /map -->
     expected:
       - '結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null`'
       - |-
@@ -386,6 +414,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -397,6 +427,8 @@ flows:
         PI-->>IF: body null・markdown null
         IF-->>クライアント: ツールのエラー（ExternalDocWithoutBodyError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文にパス `content/data/d1.yaml` がある
       - '`docs.yaml` が呼ぶ前と同じ'

@@ -11,6 +11,8 @@ scenarios:
         description: D-2 が D-1 に依存し、D-1 の本文が `docs/` にある検討事項。D-1 は案 A を採用した決定済み、D-2 は案 A・B を持つ未決定
         notes: '`related: [{to: D-1, type: depends_on}]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -21,6 +23,8 @@ scenarios:
         SV->>WS: 全ての YAML と docs/ を読む
         SV-->>CC: 問題が無い
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールが成功を返す
       - 出力に、問題が無い旨がある
@@ -39,6 +43,8 @@ scenarios:
       - name: 項目の無い本文
         description: どの項目からも指されていない `docs/` の Markdown
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -49,6 +55,8 @@ scenarios:
         SV->>WS: 全ての YAML と docs/ を読む
         SV-->>CC: 参照切れとずれの一覧
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールがツールのエラーにせず、`ok` が偽の結果を返す
       - 出力に、D-1 の `depends_on` の種類の `related` が存在しない D-9 を指す旨がある
@@ -69,6 +77,8 @@ scenarios:
         description: 案を持たない未整理の D-4・対象外の D-5・取り下げの D-6
         notes: YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -79,6 +89,8 @@ scenarios:
         SV->>WS: 全ての YAML を読む
         SV-->>CC: 案と状態の合わない検討事項の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールがツールのエラーにせず、`ok` が偽の結果を返す
       - 出力に、D-1 が案を持たない旨がある
@@ -97,6 +109,8 @@ scenarios:
         description: メモ N-1 を追加して `commit` し、N-1 を削除してもう一度 `commit` した記録
         notes: 1 つ目のまとまりの `added` が N-1 を持ち、N-1 は今の notes.yaml に無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -108,6 +122,8 @@ scenarios:
         SV->>SV: まとまりが指す ID のうち、削除した項目として記録された ID を参照切れから外す
         SV-->>CC: 問題が無い
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールが成功を返す
       - 出力に、問題が無い旨がある
@@ -122,6 +138,8 @@ scenarios:
         description: 本文を HTML で持つ資料 A-1 と、本文を HTML で持つ資料 A-2
         notes: A-1 の本文のファイルを削除し、どの資料からも指されない HTML の本文のファイル `A-9` を `docs/` に置く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -132,6 +150,8 @@ scenarios:
         SV->>WS: 全ての YAML と docs/ を読む
         SV-->>CC: 問題の一覧
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の「指す本文が無い」問題が 1 件ある
       - '`A-9` の HTML の本文の「どこからも指されない」問題が 1 件ある'
@@ -152,6 +172,8 @@ scenarios:
         description: 状態がオープンでもクローズでもないスレッド
         notes: スレッドのファイルを直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -162,6 +184,8 @@ scenarios:
         SV->>WS: 全ての YAML・スレッドのファイル・docs/ を読む
         SV-->>CC: 参照切れとスキーマ違反の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールがツールのエラーにせず、`ok` が偽の結果を返す
       - 出力に、スレッドの最初の書き込みが存在しない D-9 を指す旨が、参照切れとしてある
@@ -179,6 +203,8 @@ scenarios:
         description: ID がどちらも D-1 の検討事項 2 件
         notes: YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -189,6 +215,8 @@ scenarios:
         SV->>WS: 全ての YAML を読む
         SV-->>CC: 重なった ID の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールがツールのエラーにせず、`ok` が偽の結果を返す
       - 出力に、ID `D-1` が 2 件ある旨がある
@@ -207,6 +235,8 @@ scenarios:
       - name: 記録の補足 2
         description: 配置するファイルは `files/clip.mp4` だけ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -217,6 +247,8 @@ scenarios:
         SV->>WS: 全ての YAML と docs/ を読み、本文の画像の記法が指すファイルを確かめる
         SV-->>CC: 参照切れの一覧
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールがツールのエラーにせず、`ok` が偽の結果を返す
       - 出力に、A-1 の本文が指す `../files/missing.mp4` がワークスペースに無い旨が、参照切れとしてある
@@ -235,6 +267,8 @@ scenarios:
         description: タグ「画面」に当たるプリセット「画面の設計」と、どの記録にも付いていないタグ「廃止したタグ」に当たるプリセット「古い分類」
         notes: プリセットの保存先のファイルを直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -246,6 +280,8 @@ scenarios:
         SV->>SV: プリセットごとに当たる項目を数える
         SV-->>CC: 0 件に当たるプリセットの警告
       ```
+
+      <!-- /map -->
     expected:
       - 点検のツールがツールのエラーにせず、警告を返す
       - 出力に、プリセット「古い分類」がどの項目にも当たらない旨と、そのタグの式がある

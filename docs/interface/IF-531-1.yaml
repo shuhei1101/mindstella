@@ -355,6 +355,8 @@ flows:
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -375,6 +377,8 @@ flows:
         API->>API: workspaces.yaml の ids に追加する
         API-->>クライアント: 201 id・url・created・launch_options_recorded: true
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201 で、`result` が `created`、`launch_options_recorded` が真
       - '`.mindstella/config.yaml` の `id` が応答の `id` で、`flow` が渡した値'
@@ -412,6 +416,8 @@ flows:
       - name: フォルダ
         description: 記録があり、配信元の行と状態のフォルダの記録が無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -424,6 +430,8 @@ flows:
         API->>PI: POST /settings/sources
         API-->>クライアント: 200 opened・launch_options_recorded: true
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `result` が `opened`
       - '`config.yaml` が呼ぶ前と同じ'
@@ -446,6 +454,8 @@ flows:
       - name: フォルダ
         description: 正常系で作ったフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -454,6 +464,8 @@ flows:
         クライアント->>API: 違う mcp_config・plugin_dirs
         API-->>クライアント: 200 already_open・launch_options_recorded: false
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `result` が `already_open`、`launch_options_recorded` が偽
       - '`launch.json` と `config.yaml` が呼ぶ前と同じで、project-index の Mock が新しい依頼を受けていない'
@@ -475,6 +487,8 @@ flows:
       - name: フォルダ
         description: 'クローズした（配信元の行が `outside_read: false`、状態がクローズ待ち）ワークスペースのフォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -486,6 +500,8 @@ flows:
         API->>API: 状態のクローズ待ちを解く
         API-->>クライアント: 200 reopened
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `result` が `reopened`
       - 'project-index の Mock が `outside_read: true` の変更を受け、状態の `close_pending` が偽'
@@ -507,6 +523,8 @@ flows:
       - name: フォルダ
         description: 許可するフォルダの外
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -515,6 +533,8 @@ flows:
         クライアント->>API: folder
         API-->>クライアント: 403 stage: folder
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 403 で `stage` が `folder`
       - フォルダに `.mindstella/` が無く、状態のフォルダと project-index の Mock に記録が無い
@@ -537,6 +557,8 @@ flows:
         description: '`mcpServers` に `mindstella` を持つ `mcp_config`、`plugin.json` の無い `plugin_dirs`'
         notes: 無い文書を指す `flow` を 1 つずつ渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -545,6 +567,8 @@ flows:
         クライアント->>API: 読めない指定
         API-->>クライアント: 422 stage: mcp_config / plugin_dirs / flow
       ```
+
+      <!-- /map -->
     expected:
       - それぞれ 422 で `stage` が読めない引数の名前
       - 記録・状態のフォルダの記録・配信元の行が作られていない
@@ -560,6 +584,8 @@ flows:
       - name: フォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -572,6 +598,8 @@ flows:
         API->>API: 書いた記録と launch.json を削除する
         API-->>クライアント: 502 stage: source
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 502 で `stage` が `source`
       - フォルダに `.mindstella/` が無く、状態のフォルダに `launch.json` が無く、`ids` に追加されていない
@@ -590,6 +618,8 @@ flows:
       - name: 常駐サーバー
         description: '`MINDSTELLA_ALLOWED_HOSTS` に `example.test` を渡して起動する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -598,6 +628,8 @@ flows:
         クライアント->>API: Host: example.test
         API-->>クライアント: 403 stage: host
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 403 で何も書かれていない
     test: test_error_when_host_not_local
@@ -612,6 +644,8 @@ flows:
         description: 正常系で作ったワークスペースのフォルダを、許可するフォルダの下の別のパスへ移したもの
         notes: 配信元の行と状態のフォルダの記録は移す前のまま。前のフォルダは無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -626,6 +660,8 @@ flows:
         API->>PI: PATCH /settings/sources/{id}（expectedVersion・config・scope）
         API-->>クライアント: 200 移す前と同じ id・opened
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で、`id` が移す前と同じで `result` が `opened`
       - project-index の Mock が、`config` と `scope` を移した先のフォルダにした行の変更を受け、行の追加を受けていない
@@ -642,6 +678,8 @@ flows:
         description: 正常系で作ったワークスペースのフォルダを、許可するフォルダの下の別のパスへコピーしたもの
         notes: コピー元のフォルダに記録が残っている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -654,6 +692,8 @@ flows:
         API->>API: コピー元のフォルダに同じ id の記録がある
         API-->>クライアント: 409 stage: duplicate
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で `stage` が `duplicate`、`detail` にコピー元のフォルダのパスがある
       - project-index の Mock が行の変更も追加も受けておらず、両方のフォルダの記録が変わっていない
@@ -679,6 +719,8 @@ flows:
         description: 今のバージョンで作り、`.mindstella/schemas/docs.schema.json` を前のバージョンのスキーマに書き換えたフォルダ
         notes: 状態のフォルダに開いている記録は無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -692,6 +734,8 @@ flows:
         API->>PI: PUT /settings/sources（expectedVersion・端末の設定の sources の行）
         API-->>クライアント: 200（result: opened）
       ```
+
+      <!-- /map -->
     expected:
       - 200 で `result` が `opened`
       - '`.mindstella/schemas/docs.schema.json` の中身がプラグインのスキーマと同じ'
@@ -713,6 +757,8 @@ flows:
         description: 許可するフォルダの下の Git 管理外のフォルダにこの操作で作ったワークスペース。本文を持たない用語 G-1 を記録の YAML に直接書く
         notes: スキーマの複製を更新前にするときは `docs.schema.json` を `deliverable` を必須に持つスキーマに書き換える
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -728,6 +774,8 @@ flows:
         API->>PI: PUT /settings/sources
         クライアント->>PI: search_docs（資料）
       ```
+
+      <!-- /map -->
     expected:
       - 検討事項の作成と更新の `write_docs` が検査に通って書き込まれ、記録の YAML の項目が `created`・`updated` を持たない
       - 本文を持たない G-1 が `search_docs` でヒットし、`write_docs` で更新でき、結果に読み込めない文書の警告が無い
@@ -744,6 +792,8 @@ flows:
         description: 許可するフォルダの下で、`.mindstella/` を持たず、利用者が作った `docs/memo.md` だけを直下に持つ
         notes: 直下に `files/` だけがあるときも同じ振る舞いにする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -753,6 +803,8 @@ flows:
         API->>API: 記録が無く、直下に docs/ がある
         API-->>クライアント: 409 stage: root_folder
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で `stage` が `root_folder`、`detail` に `docs/` と改名してから再作成する案内がある
       - フォルダに `.mindstella/` と直下の `README.md` が無く、状態のフォルダと project-index の Mock に記録が無い
@@ -894,6 +946,8 @@ flows:
       - name: 入力
         description: '記録が無いフォルダと、`system_prompt_files: ["~/prompts/aituber.md"]`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -905,6 +959,8 @@ flows:
         API->>状態: launch.json（system_prompt_files は絶対パス）
         API-->>クライアント: 201 created
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 201 で、`result` が `created`、`launch_options_recorded` が真
       - '`launch.json` が `mcp_config: null`・`plugin_dirs: []`・`system_prompt_files: [{HOME}/prompts/aituber.md]`'
@@ -917,6 +973,8 @@ flows:
       - name: 入力
         description: 相対パスの並び、または並びでない文字列の `system_prompt_files`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -925,6 +983,8 @@ flows:
         クライアント->>API: POST（system_prompt_files が誤り）
         API-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 400 で、`detail` が `system_prompt_files` を含む
       - フォルダに `.mindstella/` が無く、状態のフォルダに `workspaces/` が無い
@@ -940,6 +1000,8 @@ flows:
       - name: 入力
         description: 採用した案の無い決定済みの検討事項 D-2 の作成、または `related` に `parent` を持つ資料 A-2 の作成
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant テスト
@@ -949,6 +1011,8 @@ flows:
         PI->>PI: スキーマの複製で検査する
         PI-->>テスト: ValidationFailedError
       ```
+
+      <!-- /map -->
     expected:
       - '`write_docs` がエラーで、本文が `ValidationFailedError: ` で始まる'
       - '`.mindstella/` の YAML が呼ぶ前と同じ'
@@ -965,6 +1029,8 @@ flows:
         description: 正常系で作ったワークスペースのフォルダ
         notes: '`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない。適用する手順が無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -977,6 +1043,8 @@ flows:
         API->>PI: PATCH /settings/sources/{id}（expectedVersion・config・scope）
         API-->>クライアント: 200 同じ id・opened
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で、`id` が同じで `result` が `opened`
       - project-index の Mock が、`config` をフォルダの `.mindstella/project-index.yaml` にした行の変更を 1 件受け、行の追加を受けていない

@@ -24,6 +24,8 @@ scenarios:
       - name: 作成済みのワークスペースの補足 6
         description: 2 つの表は、どちらも利用者に回答を求める文を含まない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -36,6 +38,8 @@ scenarios:
         CC->>SV: 手番を返す直前の commit
         SV->>WS: 作成したスレッドを公開する
       ```
+
+      <!-- /map -->
     expected:
       - |-
         オープンの報告のスレッドが 1 件ある。
@@ -62,6 +66,8 @@ scenarios:
       - name: 開いている画面
         description: コメントの一覧（左のパネル）のスレッドの一覧
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -75,6 +81,8 @@ scenarios:
         P->>SV: 記録を再読み込みする
         P-->>U: スレッドの一覧に AI のスレッドの行を追加する
       ```
+
+      <!-- /map -->
     expected:
       - 画面を再度開かずに、スレッドの一覧に AI が作成した報告のスレッドの行が出る
       - オープンだけの一覧の件数が 1 になる
@@ -87,6 +95,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 前の回に作成したオープンの報告のスレッド TH-1 だけを持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -95,6 +105,8 @@ scenarios:
         CC->>SV: スレッドを作成する（本文が空）
         SV-->>CC: エラー（本文が空）
       ```
+
+      <!-- /map -->
     expected:
       - ツールがエラーを返し、理由に本文が空であることがある
       - スレッドが TH-1 の 1 件のままで、TH-1 がオープンである
@@ -106,6 +118,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: スレッドを持たず、MindStella のセッションを持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（通常のセッション）
@@ -115,6 +129,8 @@ scenarios:
         SV->>SV: session_id が状態の MindStella のセッションと合わない
         SV-->>CC: エラー（MindStella のセッションだけがスレッドを作成できる）
       ```
+
+      <!-- /map -->
     expected:
       - ツールがエラーを返し、理由に MindStella のセッションだけがスレッドを書き込めることがある
       - スレッドが 0 件のままである

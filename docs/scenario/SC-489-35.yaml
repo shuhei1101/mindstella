@@ -10,6 +10,8 @@ scenarios:
       - name: 手で修正する
         description: 画面を開いた後に、`config.yaml` の表示する種類の既定を、用語集を除いた種類に書き換える
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -26,6 +28,8 @@ scenarios:
         P->>SV: 記録と設定を再読み込みする
         P-->>P: 上書きを持たない項目に新しい既定を当てる
       ```
+
+      <!-- /map -->
     expected:
       - 再読み込みのエンドポイントが、検査に通ったことを返す
       - 開いている画面で、再度開かずにトップバーから用語集のタブが外れる
@@ -40,6 +44,8 @@ scenarios:
       - name: 手で崩す
         description: 画面を開いた後に、`config.yaml` の表示する種類の既定に、選べる値に無い `rainbow` を加える
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -55,6 +61,8 @@ scenarios:
         P->>SV: 記録を読む
         SV-->>P: 最後に検査に通った設定と記録
       ```
+
+      <!-- /map -->
     expected:
       - 再読み込みのエンドポイントがエラーを返し、本文に表示する種類の既定のキーと、選べる値が `decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs` である理由がある
       - 記録の取得が返す設定の表示する種類の既定がメモを除いた種類で、違う箇所が添えられている

@@ -137,6 +137,8 @@ flows:
       - name: 作業場所
         description: 作成したワークスペースのフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -147,6 +149,8 @@ flows:
         PI-->>IF: エージェントフローを読む
         PI-->>クライアント: エージェントフローの本文
       ```
+
+      <!-- /map -->
     expected:
       - '`mindstella/startup`・`mindstella/on-comment`・`mindstella/record` の 3 件が参照できる'
       - どのエージェントフローも `id`・`title`・`summary`・`condition` と 1 件以上の `steps` を持ち、`progress` を持たない
@@ -160,6 +164,8 @@ flows:
       - name: エージェントフロー
         description: プラグインの `agent-flows/` の全てのエージェントフロー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -170,6 +176,8 @@ flows:
         クライアント-->>MCP: tools/list
         クライアント->>クライアント: 突き合わせる
       ```
+
+      <!-- /map -->
     expected:
       - どの `calls[].tool` も、`server` の MCP のツールの一覧にある
       - 削除したツール（`next`・`goal`・`write_release`・`clear_release`・`status`・`migrate`）を指す工程が無い

@@ -9,6 +9,8 @@ scenarios:
       - name: ワークスペースの場所
         description: グローバルの設定のファイルの許可するフォルダ（`mindstella.allowed_dirs`）が指すテストごとの一時フォルダの下の、まだ無いフォルダ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as MindStella の API を呼ぶ側
@@ -21,6 +23,8 @@ scenarios:
         WSM->>WS: 直下に README.md（コマンドの一覧）を書く
         WSM-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - ワークスペースに `.mindstella/config.yaml` があり、既定の設定と、返したワークスペースの ID を持つ
       - |-
@@ -42,6 +46,8 @@ scenarios:
         description: '`.mindstella/` を持たず、直下に `mindmap.yaml` と種類ごとの YAML を持ち、検討事項 D-1 を持つフォルダ'
         notes: YAML を直接書いて作る
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as MindStella の API を呼ぶ側
@@ -52,6 +58,8 @@ scenarios:
         WSM->>WS: 直下に mindmap.yaml があることを確かめる
         WSM-->>CL: 既にワークスペースがあるエラー（移し替えを案内する）
       ```
+
+      <!-- /map -->
     expected:
       - 作成のツールがエラーを返す
       - エラーの本文に、既にワークスペースがある旨と、移し替えの案内がある
@@ -67,6 +75,8 @@ scenarios:
         description: 利用者が書いた `README.md` だけを直下に持ち、`.mindstella/` を持たないフォルダ
         notes: '`README.md` の中身は `# 家計簿アプリの話し合い`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CL as MindStella の API を呼ぶ側
@@ -78,6 +88,8 @@ scenarios:
         WSM->>WS: 直下に、自動で書いたマーカーの無い README.md があることを確かめ、書かない
         WSM-->>CL: ワークスペースの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - 作成のツールがエラーを返さない
       - ワークスペースに `.mindstella/config.yaml` がある

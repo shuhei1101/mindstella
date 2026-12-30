@@ -48,6 +48,8 @@ flows:
         description: '`status: running` で、`pane` のペインが無い `session.json`'
         notes: '`background_tasks` が 1 件の `response.json`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -61,6 +63,8 @@ flows:
         WT->>IF: crashed
         IF->>DC: POST
       ```
+
+      <!-- /map -->
     expected:
       - 一覧も停止も呼ばずに、`session.json` の `status` が `crashed` になり、`response.json` が無くなる
       - エンドポイントが 1 件だけ要求を受け、止まった理由が異常終了
@@ -75,6 +79,8 @@ flows:
       - name: 状態
         description: '`status: restarting` でペインが無い `session.json`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant WT as 見回りのスレッド
@@ -83,6 +89,8 @@ flows:
         WT->>ST: session.json を読む
         WT->>WT: restarting なので飛ばす
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `restarting` のまま'
       - エンドポイントが要求を受けていない

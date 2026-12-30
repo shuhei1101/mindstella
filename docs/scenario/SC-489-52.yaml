@@ -63,6 +63,8 @@ scenarios:
       - name: 再生する手順の補足 12
         description: D-1 は選ばれた案を採用にして決定済みで追加し、D-2 は案 A・B と推奨のマーカー A を持つ未決定で追加する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         U0([利用者]) -->|空のワークスペースのフォルダを渡して起動のコマンドを叩き、MindStella の API でワークスペースと MindStella のセッションを作る| L1([端末から起動する:正常シナリオ])
@@ -80,6 +82,8 @@ scenarios:
         click I1 "id:SC-489-43#scenarios[正常シナリオ]"
         click R1 "id:SC-489-30#scenarios[正常シナリオ]"
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持たない'
       - D-1 が採用した案を 1 つ持って決定済みで、D-2 が案 A・B と推奨のマーカー A を持って未決定である
@@ -128,6 +132,8 @@ scenarios:
       - name: 途中まで進んだワークスペースの補足 5
         description: 取り込み待ちのスレッドの本文は `D-2 の続きで、通知の方法を決めたい`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         U0([利用者]) -->|途中まで進んだワークスペースのフォルダを渡して起動のコマンドを叩き、MindStella の API でワークスペースと MindStella のセッションを作る| L1([端末から起動する:正常シナリオ])
@@ -141,6 +147,8 @@ scenarios:
         click I1 "id:SC-489-43#scenarios[正常シナリオ]"
         click R1 "id:SC-489-30#scenarios[正常シナリオ]"
       ```
+
+      <!-- /map -->
     expected:
       - 注入文に、要見直しの D-1・進行中の T-1・前回参照した後に変わった D-1 の ID と要約・取り込み待ちのスレッドの件数がある
       - 注入文が次の候補を持たず、起動と再開のエージェントフロー（`mindstella/startup`）を参照するよう案内する
@@ -186,6 +194,8 @@ scenarios:
       - name: 削除するキーを持つ前のバージョンのワークスペースの補足 6
         description: R-1 の `angles` は `[費用, 運用]`、`confidence` は `中`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         U0([利用者]) -->|プラグインを上げた後、前のバージョンのワークスペースのフォルダを渡して起動のコマンドを叩き、MindStella の API でワークスペースと MindStella のセッションを作る| L1([端末から起動する:正常シナリオ])
@@ -199,6 +209,8 @@ scenarios:
         click S1 "id:SC-489-26#scenarios[正常シナリオ（起動）]"
         click R1 "id:SC-489-30#scenarios[正常シナリオ]"
       ```
+
+      <!-- /map -->
     expected:
       - '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョンである'
       - '`config.yaml` が `playbooks`・`goal`・`phases`・`targets`・`target_label`・`categories` を持たない'
@@ -247,6 +259,8 @@ scenarios:
       - name: 未決定の検討事項と資料を持つワークスペースの補足 5
         description: 取り込みでは D-1 の採用する案を A にし、A-1 の 2 行目を言い換え、N-1 は書き換えず、会話ログに書き込みの本文と A-1 の箇所を残す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         U0([利用者]) -->|ワークスペースのフォルダを渡して起動のコマンドを叩き、MindStella の API でワークスペースと MindStella のセッションを作る| L1([端末から起動する:正常シナリオ])
@@ -268,6 +282,8 @@ scenarios:
         click I1 "id:SC-489-43#scenarios[正常シナリオ（検討事項への回答と箇所への意見）]"
         click R1 "id:SC-489-30#scenarios[正常シナリオ]"
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の採用する案が A で、決定済みである
       - D-1 へのスレッドに AI の返信が無く、スレッドがクローズで取り込み済みである
@@ -330,6 +346,8 @@ scenarios:
         description: claude-balancer の Mock が貸すアカウント A・B の設定のフォルダ
         notes: 最初の `exec` では A を貸す。コメントの本文は `通知の方法を決めたい`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         U0([利用者]) -->|空のワークスペースのフォルダを渡して起動のコマンドを叩き、MindStella の API でワークスペースと MindStella のセッションを作る| L1([端末から起動する:正常シナリオ])
@@ -349,6 +367,8 @@ scenarios:
         click S2 "id:SC-489-26#scenarios[正常シナリオ（再開）]"
         click I1 "id:SC-489-43#scenarios[正常シナリオ]"
       ```
+
+      <!-- /map -->
     expected:
       - Mock の claude-balancer がアカウント A を利用上限に達したと記録している。MindStella が `report-limit` を呼んでいない
       - |-
@@ -382,6 +402,8 @@ scenarios:
         description: 案 A・B を持つ未決定の検討事項 D-1・D-2 を持ち、バージョンのファイルにプラグインと同じバージョンを持ち、スレッドを持たないワークスペース
         notes: D-1 は案 B を選ぶ。D-2 は案 A を選んでから案 B に選び直す。取り込みでは D-1・D-2 を案 B で採用する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       flowchart TD
         U0([利用者]) -->|ワークスペースのフォルダを渡して起動のコマンドを叩き、MindStella の API でワークスペースと MindStella のセッションを作る| L1([端末から起動する:正常シナリオ])
@@ -401,6 +423,8 @@ scenarios:
         click I1 "id:SC-489-43#scenarios[正常シナリオ（利用者が選んだ案）]"
         click J1 "id:SC-489-21#scenarios[正常シナリオ（利用者が選んだ案）]"
       ```
+
+      <!-- /map -->
     expected:
       - D-1・D-2 の採用する案が B で、決定済みである
       - D-1・D-2 が利用者の選択を持たず、利用者が案を選んだ検討事項の一覧が 0 件を返却する

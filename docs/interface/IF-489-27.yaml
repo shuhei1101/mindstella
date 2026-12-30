@@ -17,6 +17,8 @@ flows:
         description: 仮想環境は `--venv` で渡す
         notes: ライブラリはテストを動かす Python に入っているものを `--system-site-packages` で見せてもよい（通信しないため）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -28,6 +30,8 @@ flows:
         V-->>IF: JSON
         IF-->>クライアント: JSON（全て ok、python_path）
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - '`venv_ok`・`python_ok` と全ての `packages[].ok` が真'
@@ -42,6 +46,8 @@ flows:
       - name: 仮想環境の場所
         description: テストごとの一時フォルダの下の、まだ無いフォルダを `--venv` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -51,6 +57,8 @@ flows:
         IF->>IF: 仮想環境の Python が無い
         IF-->>クライアント: JSON（install に作って入れるコマンド）、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - '`venv_ok` が偽、`python` が `null`、全ての `packages[].installed` が `null`'
@@ -70,6 +78,8 @@ flows:
       - name: 仮想環境の補足 2
         description: 構文は `ast.parse(..., feature_version=(3, 8))` で確認する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -81,6 +91,8 @@ flows:
         V-->>IF: JSON（古いバージョン）
         IF-->>クライアント: JSON（python_ok: false）、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - 標準エラーに `SyntaxError` が無い
@@ -96,6 +108,8 @@ flows:
         description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れていない仮想環境
         notes: テストごとの一時フォルダに `python -m venv` で作る。`--venv` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -107,6 +121,8 @@ flows:
         V-->>IF: JSON（ライブラリが無い）
         IF-->>クライアント: JSON（install に入れるコマンド）、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - '`packages` の PyYAML・jsonschema・mcp・sse-starlette・Jinja2 が `installed: null`・`ok: false`'
@@ -125,6 +141,8 @@ flows:
       - name: 仮想環境の場所
         description: テストごとの一時フォルダの下の、まだ無いフォルダを `--venv` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -134,6 +152,8 @@ flows:
         IF->>IF: 仮想環境の Python が無い・自分のバージョンが下限より古い
         IF-->>クライアント: JSON（base_python_ok: false、install: null）、終了コード 1
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 1
       - '`venv_ok`・`base_python_ok` が偽で、`base_python_version` に起動した Python のバージョンがある'

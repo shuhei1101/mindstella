@@ -12,6 +12,8 @@ scenarios:
         description: 常駐サーバーの待ち受けのポート（`MINDSTELLA_PORT`）と、許可するホスト名。常駐サーバーを起動する環境で渡す
         notes: ポートはテストごとに選んだ空きポート、ホスト名は `preview.example.test`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -34,6 +36,8 @@ scenarios:
         GW->>SV: 送信を渡す
         SV-->>P: 受け付けた
       ```
+
+      <!-- /map -->
     expected:
       - 画面を配る待ち受けが `127.0.0.1` の、常駐サーバーのポート（`MINDSTELLA_PORT`）だけである
       - 外のホスト名で開いた画面に D-1 がある
@@ -50,6 +54,8 @@ scenarios:
         description: 許可するホスト名と、起動時と終了時のフック。常駐サーバーを起動する環境で渡す
         notes: フックは、受け取った引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンド
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -68,6 +74,8 @@ scenarios:
         SV->>HK: 終了時のフック（常駐サーバーのポート・ワークスペースの名前・画面のパス）
         SV->>SV: 待ち受けを止める
       ```
+
+      <!-- /map -->
     expected:
       - 起動時のフックが 1 回、常駐サーバーのポートとワークスペースのフォルダの名前と、そのワークスペースの画面のパスを受け取って呼ばれている（プレビューの URL の取得では呼ばれない）
       - Claude Code を閉じた時点では、終了時のフックが呼ばれていない
@@ -88,6 +96,8 @@ scenarios:
       - name: 外から参照する設定の補足 2
         description: Webhook の設定のファイルはエンドポイントの URL を記載した一時ファイル
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -104,6 +114,8 @@ scenarios:
         U->>SV: 127.0.0.1 の画面を開く
         SV-->>U: 概要
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーのログに、起動時のフックが失敗したこと・ワークスペースの名前・終了コード 2 が 1 行記録されている
       - エンドポイントが、起動時のフックが失敗したワークスペースの名前と終了コードを持つ要求を 1 件だけ受けている

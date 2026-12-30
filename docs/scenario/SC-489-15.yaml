@@ -12,6 +12,8 @@ scenarios:
       - name: A の上書き
         description: A の端末の保存領域に、用語集を除いた表示する種類を残しておく。B の端末の保存領域は空
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者（A）
@@ -31,6 +33,8 @@ scenarios:
         PB->>SV: 記録と設定を再読み込みする
         PB-->>PB: 上書きを持たない項目に新しい既定を当てる
       ```
+
+      <!-- /map -->
     expected:
       - 確かめのモーダルに、保存する表示する種類（用語集を除いた種類）が出る
       - '`config.yaml` の表示する種類の既定が用語集を除いた種類である'
@@ -48,6 +52,8 @@ scenarios:
       - name: 端末の上書き
         description: 端末の保存領域に、会話ログを除いた表示する種類を残しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -58,6 +64,8 @@ scenarios:
         U->>P: 取り消す
         P-->>U: モーダルを閉じ、表示の設定のパネルに戻る
       ```
+
+      <!-- /map -->
     expected:
       - モーダルが閉じ、表示の設定のパネルが開いたままである
       - 既定の書き換えの要求がサーバーへ出ていない
@@ -78,6 +86,8 @@ scenarios:
       - name: A の上書き
         description: A の端末の保存領域に、用語集を除いた表示する種類を残しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者（A）
@@ -91,6 +101,8 @@ scenarios:
         SV-->>PA: 書けなかった理由を示すエラー
         PA-->>U: 確かめのモーダルの中に理由を出す
       ```
+
+      <!-- /map -->
     expected:
       - 確かめのモーダルの中に、保存できなかった理由が出る
       - '`config.yaml` の中身が、操作の前と同じである'
@@ -110,6 +122,8 @@ scenarios:
       - name: B の上書き
         description: B の端末の保存領域に、メモを除いた表示する種類を残しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者（A）
@@ -126,6 +140,8 @@ scenarios:
         PB->>SV: 記録と設定を再読み込みする
         PB-->>PB: 表示する種類は上書きを持つため、B の上書きのまま
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の表示する種類の既定が用語集を除いた種類である'
       - B の画面は、既定を保存した後も用語集のタブがあり、メモのタブが無いままである
@@ -142,6 +158,8 @@ scenarios:
       - name: 上書き
         description: 端末の保存領域に、用語集を除いた表示する種類を残しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -160,6 +178,8 @@ scenarios:
         P->>SV: 設定を読み直す
         P-->>U: 確かめのモーダルを閉じる
       ```
+
+      <!-- /map -->
     expected:
       - '`config.yaml` の表示する種類の既定が用語集を除いた種類である'
       - 既定の書き換えの要求が 1 回だけ送信されている

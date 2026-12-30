@@ -91,6 +91,8 @@ flows:
       - name: make_workspace
         description: '資料 A-1（タグ: 画面）・A-2（タグ: 画面・廃止）・A-3（タグ無し）を持ち、`presets` を持たないワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -101,6 +103,8 @@ flows:
         IF->>WS: config.yaml の presets に追加する
         IF-->>クライアント: preset、count: 1
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`count` が 1（A-1）、`warnings` が空
       - '`config.yaml` の `presets` が「画面の設計」の 1 件で、ほかのキーは呼ぶ前と同じ'
@@ -114,6 +118,8 @@ flows:
       - name: make_workspace
         description: '資料 A-1（タグ: 画面）を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -124,6 +130,8 @@ flows:
         IF->>WS: config.yaml の presets に追加する
         IF-->>クライアント: count: 0、warnings
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`count` が 0
       - '`warnings` にどの項目にも該当しない旨の 1 行がある'
@@ -144,6 +152,8 @@ flows:
       - name: make_workspaceの補足 3
         description: '式の場合: `case_sensitive` を持つ条件'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -152,6 +162,8 @@ flows:
         クライアント->>IF: create_preset（合わない式）
         IF-->>クライアント: ツールのエラー（SchemaMismatchError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に合わないキーのパスと理由（空の束・入れ子の深さ・受け付けないキー）がある
       - '`config.yaml` が呼ぶ前と同じ'
@@ -165,6 +177,8 @@ flows:
         description: '`presets` に「UI の設計」を持つワークスペース'
         notes: 名前「ｕｉ の設計」（全角の小文字）で呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -173,6 +187,8 @@ flows:
         クライアント->>IF: create_preset（ｕｉ の設計）
         IF-->>クライアント: ツールのエラー（PresetNameTakenError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、本文に重なった名前「UI の設計」がある
       - '`config.yaml` が呼ぶ前と同じ'
@@ -185,6 +201,8 @@ flows:
       - name: 空のフォルダ
         description: '`.mindstella/` を持たないフォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -193,6 +211,8 @@ flows:
         クライアント->>IF: create_preset（空のフォルダ）
         IF-->>クライアント: ツールのエラー（WorkspaceNotFoundError）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーで、フォルダに `.mindstella/config.yaml` が無い旨がある
       - フォルダにファイルが増えていない

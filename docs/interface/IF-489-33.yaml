@@ -21,6 +21,8 @@ flows:
       - name: make_workspaceの補足 3
         description: 変更履歴を保持する回数は既定の 5
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -35,6 +37,8 @@ flows:
         クライアント->>IF: changes_since_read workspace（2 回目）
         IF-->>クライアント: JSON（added・changed が空）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - 1 回目の `had_read_point` が真で、`added` が T-1 の 1 件
@@ -52,6 +56,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を追加して `answer` を修正したワークスペース（状態のフォルダに `read_point.json` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -63,6 +69,8 @@ flows:
         IF->>WS: read_point.json の read_seq を last_seq に書く
         IF-->>クライアント: JSON（had_read_point が偽、added・changed が空）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`had_read_point` が偽、`read_seq` が `null`、`added`・`changed` が空'
@@ -77,6 +85,8 @@ flows:
         description: '`history_limit` を 0 にし、検討事項 D-1 を追加してこのツールを 1 回呼ぶ'
         notes: D-1 の `answer` を修正してタスク T-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -89,6 +99,8 @@ flows:
         IF->>WS: read_point.json の read_seq を書く
         IF-->>クライアント: JSON
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`added` が T-1、`changed` が D-1 の 1 件'
@@ -102,6 +114,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -112,6 +126,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -126,6 +142,8 @@ flows:
         description: このツールを 1 回呼んだ後に検討事項 D-1 を追加し、状態のフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する。権限を戻してから 2 回目を呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -139,6 +157,8 @@ flows:
         クライアント->>IF: 権限を戻して changes_since_read workspace
         IF-->>クライアント: JSON（added に D-1）
       ```
+
+      <!-- /map -->
     expected:
       - '1 回目がツールのエラーになり、本文が `エラー: ` で始まりトレースバックを含まない'
       - 1 回目の後、状態のフォルダの `read_point.json` の `read_seq` が呼ぶ前と同じ
@@ -158,6 +178,8 @@ flows:
         description: 変更の検知は、メモの追加と削除をそれぞれ記録している
         notes: N-2 のタイトルは `重複したメモ`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -170,6 +192,8 @@ flows:
         IF->>WS: read_seq を last_seq に書く
         IF-->>クライアント: JSON（added・changed・removed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`removed` が N-2 の 1 件で、`kind` が `notes`、`title` が `重複したメモ`'
@@ -185,6 +209,8 @@ flows:
         description: 検討事項 D-1 を追加してこのツールを 1 回呼び、MindStella のセッションの応答の途中でない間に D-1 の回答を修正する
         notes: 変更の検知が外部の変更のまとまりにしたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -196,6 +222,8 @@ flows:
         IF->>WS: read_seq を last_seq に書く
         IF-->>クライアント: JSON（changed に D-1）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`changed` が D-1 の 1 件で、変わったキーが `answer`、読んだ時点の回答を持つ'

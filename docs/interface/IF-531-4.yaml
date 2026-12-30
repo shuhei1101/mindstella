@@ -142,6 +142,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動し、応答の途中でない。`background_tasks` が 1 件の `response.json` を持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -156,6 +158,8 @@ flows:
         HK->>HK: status は stopping のまま
         API->>API: ペインを閉じてから status: stopped
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 202 で、受け付けた直後の状態の `close_pending` が真
       - 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッションと `response.json` が無い
@@ -169,6 +173,8 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -181,6 +187,8 @@ flows:
         CC->>API: Stop
         API->>CC: /exit を貼る
       ```
+
+      <!-- /map -->
     expected:
       - '`/exit` が Stop の後に貼られている'
     test: test_normal_when_waiting_last_write
@@ -195,6 +203,8 @@ flows:
       - name: ワークスペース
         description: '`session.json` が `running` でペインが無く、まとめていない変更がある'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -204,6 +214,8 @@ flows:
         API->>API: crashed と判定して commit する
         API-->>クライアント: 200 stopped
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `status` が `stopped`
       - '`changes.yaml` に、落ちていたことを説明に持つまとまりがある'
@@ -219,6 +231,8 @@ flows:
       - name: ワークスペース
         description: まとめていない変更がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -230,6 +244,8 @@ flows:
         API->>CC: 止める
         API->>API: commit する
       ```
+
+      <!-- /map -->
     expected:
       - Mock の Claude Code が Stop を叩く前に止まっている
       - '`changes.yaml` に、強制で止めたことを説明に持つまとまりがある'
@@ -242,6 +258,8 @@ flows:
       - name: 常駐サーバー
         description: 待つ上限をテストの環境変数で短くする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -252,6 +270,8 @@ flows:
         API->>API: 上限まで待つ
         API->>API: pending_write: true・status: running
       ```
+
+      <!-- /map -->
     expected:
       - Mock の Claude Code が動いたまま、`session.json` の `pending_write` が真で `status` が `running`
     test: test_error_when_wait_exceeds_limit
@@ -419,6 +439,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動し、応答の途中でない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -434,6 +456,8 @@ flows:
         CC->>CC: プロセスを終える
         API->>API: status: stopped
       ```
+
+      <!-- /map -->
     expected:
       - SessionEnd の記録の後、プロセスが終わるまで `session.json` の `status` が `stopping` のまま
       - '`status` が `stopped` になった時点で、tmux のセッションと Claude Code のプロセスが無い'
@@ -448,6 +472,8 @@ flows:
       - name: ワークスペース
         description: まとめていない変更がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -462,6 +488,8 @@ flows:
         API->>CC: 待つのをやめて SIGTERM を送信する
         API->>API: commit する・status: stopped
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目の依頼から 5 秒以内に `session.json` の `status` が `stopped` で、tmux のセッションが無い
       - '`changes.yaml` に、強制で止めたことを説明に持つまとまりが 1 件のみある'
@@ -479,6 +507,8 @@ flows:
         description: MindStella のセッションが起動し、応答の途中でない
         notes: 停止の依頼は、2 回目の `exec` を受けた後に、`force` が偽と真の 2 件を順に送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -491,6 +521,8 @@ flows:
         API-->>クライアント: 2 件とも 409 stage: restarting
         RS->>RS: running を記録する
       ```
+
+      <!-- /map -->
     expected:
       - 2 件とも応答が 409 で `stage` が `restarting`
       - 再起動の後の `session.json` の `status` が `running` で、`close_pending` が偽

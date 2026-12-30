@@ -315,6 +315,8 @@ flows:
         description: ワークスペースの tmux のセッションがある
         notes: 要求の `pane` は、そのセッションのペインの ID にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -323,6 +325,8 @@ flows:
         クライアント->>API: session_start・claude_session_id・pane・pid・claude_config_dir
         API-->>クライアント: 200 recorded: true
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` に `claude_session_id`・`pane`・`pid` が入っている'
       - '`session.json` の `claude_config_dir` が送信した値'
@@ -336,6 +340,8 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -344,6 +350,8 @@ flows:
         クライアント->>API: prompt_submit
         クライアント->>API: stop_failure
       ```
+
+      <!-- /map -->
     expected:
       - '`prompt_submit` の後に `responding` が真、`stop_failure` の後に偽'
     test: test_normal_when_responding
@@ -356,6 +364,8 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -364,6 +374,8 @@ flows:
         クライアント->>API: session_end・reason: clear
         API-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `running` のまま'
     test: test_normal_when_cleared
@@ -376,6 +388,8 @@ flows:
         description: 常駐サーバー。テストを動かす Python で子プロセスとして起動する
         notes: '`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -384,6 +398,8 @@ flows:
         クライアント->>API: 状態に無い session
         API-->>クライアント: 200 recorded: false
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で `recorded` が偽
       - 状態のフォルダが変わっていない
@@ -400,6 +416,8 @@ flows:
         description: 'MindStella のセッションを状態に登録し、`pending` に `changed: [D-1]` がある'
         notes: 'スレッド TH-1 に AI の `published: false` の書き込みを持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -411,6 +429,8 @@ flows:
         API-->>クライアント: recorded: true
         API->>WS: まとまりを追加し、TH-1 の書き込みを公開する
       ```
+
+      <!-- /map -->
     expected:
       - '`changes.yaml` の `sets` の先頭が説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`changed: [D-1]`'
       - TH-1 の AI の書き込みが `published` のキーを持たない
@@ -430,6 +450,8 @@ flows:
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -441,6 +463,8 @@ flows:
         API-->>クライアント: recorded: true
         API->>WS: A-1 を完成にして、まとまりを追加する
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の `status` が `完成`
       - '`changes.yaml` の `sets` の先頭が説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`changed: [A-1]`'
@@ -463,6 +487,8 @@ flows:
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -474,6 +500,8 @@ flows:
         API-->>クライアント: recorded: true
         API-->>WS: 資料の状態を変えない
       ```
+
+      <!-- /map -->
     expected:
       - どちらも、A-1 の `status` が `確認中` のまま
       - どちらも、`open_decisions.json` が D-1 を持ったまま
@@ -492,6 +520,8 @@ flows:
       - name: 状態のフォルダ
         description: '`open_decisions.json` が D-1 を持つ'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -505,6 +535,8 @@ flows:
         クライアント->>API: stop
         API->>WS: A-1 を完成にして、まとまりを追加する
       ```
+
+      <!-- /map -->
     expected:
       - 保存の後、D-1 が決定済みで、A-1 の `status` が `確認中` のまま
       - '`stop` の後、A-1 の `status` が `完成` で、`open_decisions.json` が D-1 を持たない'
@@ -768,6 +800,8 @@ flows:
         description: '`status: stopping` で `responding` が真の `session.json`'
         notes: 常駐サーバーの起動の後に書き込む（起動の前に書き込むと、『常駐サーバーの起動時の照合』が書き換える）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -776,6 +810,8 @@ flows:
         クライアント->>API: session_end・reason: prompt_input_exit
         API-->>クライアント: 200 recorded: true
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `stopping` のままで、`responding` が偽'
     test: test_normal_when_ended_while_stopping

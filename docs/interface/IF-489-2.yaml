@@ -14,6 +14,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、直下の `README.md` を削除したワークスペース（フォルダ名は `家計簿アプリ`）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF->>WS: 直下に README.md を書く
         IF-->>クライアント: JSON（path・written: true・preview_url: null）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`written` が真で、`preview_url` が `null`'
@@ -41,6 +45,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませたワークスペース。同じプロセスで `preview_url` を 1 回呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -52,6 +58,8 @@ flows:
         IF->>WS: 直下の README.md を書き直す
         IF-->>クライアント: JSON（path・written: true・preview_url）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`preview_url` が `preview_url` のツールが返した `url` と同じ'
@@ -66,6 +74,8 @@ flows:
         description: 作成を済ませ、直下の `README.md` の起動のコマンドを前のバージョンのパスに書き換える
         notes: 'パス: `/old/plugins/mindstella/0.6.0/bin/mindstella`。1 行目のアイコンは残す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -77,6 +87,8 @@ flows:
         IF->>WS: README.md を書き直す
         IF-->>クライアント: JSON（written: true）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`written` が真'
@@ -90,6 +102,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、直下の `README.md` を `# 家計簿アプリの話し合い` だけに置き換えたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -100,6 +114,8 @@ flows:
         IF-->>WS: README.md の 1 行目がマーカーでない
         IF-->>クライアント: JSON（written: false）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`written` が偽'
@@ -113,6 +129,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -123,6 +141,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -136,6 +156,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、直下の `README.md` を削除して同じ名前のフォルダを作ったワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -146,6 +168,8 @@ flows:
         IF->>WS: README.md を書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文に `README.md` のパスがある

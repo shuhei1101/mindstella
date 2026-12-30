@@ -19,6 +19,8 @@ flows:
         description: テストが名前を `claude` にしたプロセスを立て、その子としてスクリプトを起動する
         notes: 実行ファイルを `claude` という名前のリンクにして立てる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -28,6 +30,8 @@ flows:
         IF->>IF: 親をたどって claude のプロセスを探す
         IF-->>CC: permissionDecision（allow）と updatedInput（tool_input と session）
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0
       - '`updatedInput.session.claude_session_id` が `abc`'
@@ -45,6 +49,8 @@ flows:
       - name: Mock
         description: 正常系と同じ。`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR` を削除した環境で起動する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -53,6 +59,8 @@ flows:
         CC->>IF: PreToolUse の入力
         IF-->>CC: permissionDecision（allow）と updatedInput（cwd と claude_config_dir の session）
       ```
+
+      <!-- /map -->
     expected:
       - '`updatedInput.session` のキーが `cwd` と `claude_config_dir` だけ'
       - '`claude_config_dir` が `~/.claude` の絶対パス'
@@ -63,6 +71,8 @@ flows:
       - name: Mock
         description: '正常系と同じ。`tool_input` に `{"workspace": "talk", "session": {"cwd": "/etc"}}` を渡す'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -71,6 +81,8 @@ flows:
         CC->>IF: PreToolUse の入力（session あり）
         IF-->>CC: permissionDecision（allow）と updatedInput（フックの値の session）
       ```
+
+      <!-- /map -->
     expected:
       - '`updatedInput.session.cwd` が入力の `cwd` で、`/etc` でない'
     test: test_normal_when_session_given
@@ -80,6 +92,8 @@ flows:
       - name: Mock
         description: 標準入力に `not json` を渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as Claude Code（代わり）
@@ -88,6 +102,8 @@ flows:
         CC->>IF: 読めない入力
         IF-->>CC: 終了コード 0
       ```
+
+      <!-- /map -->
     expected:
       - 終了コードが 0 で、標準出力に何も書かない
     test: test_normal_when_input_invalid

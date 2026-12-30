@@ -11,6 +11,8 @@ scenarios:
         description: 案 B を追加し、案 A の `pros` を修正し、案 C を追加し、案 C を削除する
         notes: 4 回に分けて呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -29,6 +31,8 @@ scenarios:
         SV->>WS: 案 C だけを削除して書く
         SV-->>CC: 書き換えた後の案の並び
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の案が A・B の 2 件で、この並びである
       - 案 A の `pros` が修正した値で、`content`・`cons` は元の値である
@@ -45,6 +49,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、案 A・B を持つ検討事項 D-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -55,6 +61,8 @@ scenarios:
         SV->>WS: D-1 を読み、記号 B の案が既にある
         SV-->>CC: 同じ記号の案があるエラー
       ```
+
+      <!-- /map -->
     expected:
       - 案を書き換えるツールがエラーを返す
       - エラーの本文に、D-1 と記号 `B` がある
@@ -67,6 +75,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、案 A だけを持つ検討事項 D-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -77,6 +87,8 @@ scenarios:
         SV->>WS: D-1 を読み、記号 Z の案が無い
         SV-->>CC: 記号の案が無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 案を書き換えるツールがエラーを返す
       - エラーの本文に、D-1 と記号 `Z` がある
@@ -89,6 +101,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、案 A・B を持ち A を採用した決定済みの検討事項 D-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -99,6 +113,8 @@ scenarios:
         SV->>WS: D-1 を読み、案 A が採用されている
         SV-->>CC: 採用している案は消せず、先に採用を切り替えるよう示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 案を書き換えるツールがエラーを返す
       - エラーの本文に、D-1 と記号 `A` と、採用している案であることがある
@@ -112,6 +128,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、案 A・B を持ち A に推奨のマーカーを持つ未決定の検討事項 D-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -123,6 +141,8 @@ scenarios:
         SV->>WS: decisions.yaml に書く
         SV-->>CC: 書き換えた後の案の並び
       ```
+
+      <!-- /map -->
     expected:
       - D-1 の案 B だけが推奨のマーカーを持ち、案 A は持たない
       - 案 A・B の `content` と並びが元のままである
@@ -136,6 +156,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、案 A だけを持つ未決定の検討事項 D-1 を追加したワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -146,6 +168,8 @@ scenarios:
         SV->>WS: D-1 を読み、案 A が最後の案である
         SV-->>CC: 案を 1 つ以上残すよう示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - 案を書き換えるツールがエラーを返す
       - エラーの本文に、D-1 と記号 `A` と、案を 1 つ以上残す旨がある

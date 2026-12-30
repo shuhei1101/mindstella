@@ -17,6 +17,8 @@ flows:
       - name: make_workspaceの補足 2
         description: '保存待ちの編集 E-3: 案 C の追加。E-4: 採用する案を C'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -29,6 +31,8 @@ flows:
         IF->>WS: decisions.yaml・changes.yaml を書き、edits.yaml を空にする
         IF-->>クライアント: 200、JSON（set・at・added・changed・removed・settings）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`set` が `V-1`、`changed` が `["D-1"]`
       - D-1 の `answer`・`tags`・案 C が書かれ、採用する案が C で、`history.yaml` の D-1 の `updated_by` が `user`
@@ -47,6 +51,8 @@ flows:
       - name: make_workspaceの補足
         description: '保存待ちの編集 E-2: N-1 の削除。E-3: 題名を「画面の編集」'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -58,6 +64,8 @@ flows:
         IF->>WS: config.yaml・tasks.yaml・notes.yaml・changes.yaml を書き、edits.yaml を空にする
         IF-->>クライアント: 200
       ```
+
+      <!-- /map -->
     expected:
       - 'ステータスが 200 で、`added` が `[{temp: new-1, id: T-2}]`、`removed` が `["N-1"]`、`settings` が `["summary"]`'
       - '`tasks.yaml` の T-2 が `related: [{to: T-1, type: depends_on}]` を持ち、`history.yaml` の T-2 の `updated_by` が `user`'
@@ -77,6 +85,8 @@ flows:
         description: この T-1 の書き換えは `commit` していない
         notes: 保存待ちの編集は E-1（D-1 の `answer`）。E-1 は T-1 を書き換えた後に溜める
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -89,6 +99,8 @@ flows:
         IF->>WS: decisions.yaml・changes.yaml・edits.yaml を書く
         IF-->>クライアント: 200、set は V-2
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`set` が `V-2`
       - '`changes.yaml` のまとまりが新しい順に V-2（「画面からの編集」・`changed: [D-1]`）・V-1（「まとめる前の AI の書き換え」・`changed: [T-1]`）で、`pending` が空'
@@ -103,6 +115,8 @@ flows:
         description: 直下の CLAUDE.local.md に決まり R1・R2 の表を持ち、まだまとめていない変更が無いワークスペース
         notes: 保存待ちの編集は E-1（`local-rule` の `body` を R1・R3 の表）だけ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -115,6 +129,8 @@ flows:
         IF->>WS: CLAUDE.local.md を書き、edits.yaml を空にする
         IF-->>クライアント: 200、set は null・claude_md は local-rule
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`set` が `null`、`claude_md` が `["local-rule"]`、`changed` が空
       - CLAUDE.local.md が E-1 の `value`（R1・R3 の表）と一字一句同じ
@@ -167,6 +183,8 @@ flows:
       - name: make_workspace
         description: '`edits.yaml` を持たず、変更の検知が記録したまだまとめていない変更を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -175,6 +193,8 @@ flows:
         クライアント->>IF: POST
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400
       - '`changes.yaml` のまとまりが増えず、`pending` が前のまま'
@@ -188,6 +208,8 @@ flows:
         description: 検討事項 D-1 と保存待ちの編集 E-1（D-1 の `answer`）を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -196,6 +218,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - D-1 と `edits.yaml` の中身が前と同じ
@@ -211,6 +235,8 @@ flows:
         description: 'ワークスペースの内容: 保存待ちの編集 E-1（D-1 の `answer`）・E-2（T-1 の `status` を `完了`）'
         notes: 溜めた後に project-index の `write_docs` で D-1 の `title` を書き換え、変更の検知が `updated` を書く
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -222,6 +248,8 @@ flows:
         IF->>IF: E-1 の base と違う
         IF-->>クライアント: 409、blocked は E-1（changed）
       ```
+
+      <!-- /map -->
     expected:
       - 'ステータスが 409 で、`blocked` が `[{id: E-1, reason: changed, ...}]` の 1 件'
       - D-1・T-1 と `changes.yaml` が保存する前のままで、D-1 の `title` が MCP で書き換えた値
@@ -237,6 +265,8 @@ flows:
       - name: make_workspaceの補足
         description: 'ワークスペースの内容: 保存待ちの編集 E-1（D-1 の削除）・E-2（D-2 の `answer`）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -246,6 +276,8 @@ flows:
         IF->>IF: D-2 が D-1 を指している
         IF-->>クライアント: 409、blocked は E-1（referenced・refs: [D-2]）
       ```
+
+      <!-- /map -->
     expected:
       - 'ステータスが 409 で、`blocked` が `[{id: E-1, reason: referenced, refs: [D-2], ...}]`'
       - D-1・D-2 が保存する前のままで、`edits.yaml` に E-1・E-2 が残る
@@ -262,6 +294,8 @@ flows:
       - name: make_workspaceの補足 2
         description: 'ワークスペースの内容: E-2（D-1 の `related` を `[{to: D-99, type: depends_on}]`）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -271,6 +305,8 @@ flows:
         IF->>IF: メモリの上で当てて確かめる
         IF-->>クライアント: 409、blocked は E-2（invalid）
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 409 で、`blocked` が E-2（`reason` が `invalid`、`detail` が指す先の無い `D-99` を含む）の 1 件だけで、まだ使われていないタグ `保存` を入れた E-1 を含まない
       - D-1 が保存する前のままで、`edits.yaml` に E-1・E-2 が残る
@@ -284,6 +320,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 と保存待ちの編集 E-1（D-1 の `answer`）を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -296,6 +334,8 @@ flows:
         IF->>WS: decisions.yaml・changes.yaml を前の中身に書き戻す
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500 で、`detail` が `edits.yaml` のパスを含み、トレースバックを含まない
       - '`decisions.yaml`・`changes.yaml`・`edits.yaml` の中身が保存する前と同じ'
@@ -311,6 +351,8 @@ flows:
         description: 'ワークスペースの内容: 保存待ちの編集 E-1（`local-rule` の `body`）・E-2（D-1 の `answer`）'
         notes: 溜めた後に CLAUDE.local.md の表へ R2 の行を追記する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -322,6 +364,8 @@ flows:
         IF->>IF: E-1 の before と違う
         IF-->>クライアント: 409、blocked は E-1（changed）
       ```
+
+      <!-- /map -->
     expected:
       - 'ステータスが 409 で、`blocked` が `[{id: E-1, reason: changed, ...}]` の 1 件'
       - CLAUDE.local.md が R1・R2 の表のままで、D-1 と `changes.yaml` が保存する前のまま

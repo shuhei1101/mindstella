@@ -13,6 +13,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -23,6 +25,8 @@ scenarios:
         U->>P: 要見直しのタイルの「すべて表示」を押す
         P-->>U: 検討事項の表（状態 = 要見直しの条件のチップ付き）
       ```
+
+      <!-- /map -->
     expected:
       - 未読の AI の書き込みのタイルに TH-1 がある
       - 未決定のタイルに D-2・D-6 があり、D-1・D-4 が無い
@@ -44,6 +48,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -54,6 +60,8 @@ scenarios:
         U->>P: TH-1 の行を押す
         P-->>U: コメントの一覧で TH-1 を開く
       ```
+
+      <!-- /map -->
     expected:
       - 未読の AI の書き込みのタイルに TH-1 だけがあり、TH-2 が無い
       - 行を押した後、コメントの一覧で TH-1 が開き、TH-1 の書き込みが利用者の既読になる
@@ -68,6 +76,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -76,6 +86,8 @@ scenarios:
         U->>P: プレビューの URL を開く
         P-->>U: 題名の上の概要と、空の表示のタイル
       ```
+
+      <!-- /map -->
     expected:
       - 題名の上の行に話し合いの概要があり、プレイブックの名前が無い
       - 4 つのタイルがどれも空の表示である

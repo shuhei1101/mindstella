@@ -214,6 +214,8 @@ flows:
   - name: 環境変数
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT`・`TMUX_PANE`'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -227,6 +229,8 @@ flows:
       HK-->>CC: additionalContext（context）
       HK->>SV: POST /_admin/sessions/{session}/read_point（until_seq）
     ```
+
+    <!-- /map -->
   expected:
   - 'Mock が `event: session_start`・`claude_session_id`・`pane`・`source: startup` を受けている'
   - |-
@@ -243,6 +247,8 @@ flows:
   - name: 環境変数
     description: '`MINDSTELLA_SESSION` を渡さない'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -251,6 +257,8 @@ flows:
       CC->>HK: session-start
       HK-->>CC: 何も出さない
     ```
+
+    <!-- /map -->
   expected:
   - Mock が要求を受けておらず、標準出力が空で、終了コードが 0
   test: test_normal_when_ordinary_session
@@ -262,6 +270,8 @@ flows:
   - name: 環境変数
     description: 正常系と同じ
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -271,6 +281,8 @@ flows:
       HK->>HK: つながらない
       HK-->>CC: 終了コード 0
     ```
+
+    <!-- /map -->
   expected:
   - 終了コードが 0 で、標準エラーに `[mindstella]` の行がある
   test: test_error_when_server_down
@@ -286,6 +298,8 @@ flows:
   - name: 環境変数
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT`・`TMUX_PANE`（`MINDSTELLA_FLOW` は渡さない）'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -299,6 +313,8 @@ flows:
       HK-->>CC: additionalContext（context）
       HK->>SV: POST /_admin/sessions/{session}/read_point（until_seq）
     ```
+
+    <!-- /map -->
   expected:
   - 'Mock が `events`・`resume`（`source: compact`）・`read_point`（`until_seq: 7`）をこの順に受けている'
   - '`additionalContext` が Mock の `context` と同じ'
@@ -316,6 +332,8 @@ flows:
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_FLOW`・`MINDSTELLA_PORT`'
     notes: '`TMUX_PANE`・`XDG_CONFIG_HOME`（テストの一時フォルダ）・`MINDSTELLA_VENV`（テストを動かす仮想環境）'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -331,6 +349,8 @@ flows:
       CP-->>HK: 注入文
       HK-->>CC: additionalContext（セッションプロンプトあり・状況なし）
     ```
+
+    <!-- /map -->
   expected:
   - |-
     `additionalContext` が次の内容を持ち、取り込み待ちの件数・変わった項目を持たない。
@@ -355,6 +375,8 @@ flows:
   - name: 環境変数
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_PORT`・`TMUX_PANE`'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -367,6 +389,8 @@ flows:
       SV-->>HK: 状況（changed_more: 5）・until_seq
       HK-->>CC: additionalContext（context）
     ```
+
+    <!-- /map -->
   expected:
   - '`additionalContext` が Mock の `context` と同じ'
   - Mock が `read_point` を受けていない
@@ -380,6 +404,8 @@ flows:
   - name: 環境変数
     description: 正常系と同じ。`CLAUDE_CONFIG_DIR` を渡さず、`HOME` をテストの一時フォルダにする
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -389,6 +415,8 @@ flows:
       CC->>HK: session-start
       HK->>SV: POST /_admin/sessions/{session}/events（claude_config_dir: {HOME}/.claude）
     ```
+
+    <!-- /map -->
   expected:
   - Mock が受けた `claude_config_dir` が `{HOME}/.claude`
   - 終了コードが 0
@@ -405,6 +433,8 @@ flows:
     description: '正常系（再開の状況を取れない）と同じ'
     notes: '`sitecustomize` で、`MINDSTELLA_HOOK_RESUME_TIMEOUT` の既定値を 1 秒に差し替える'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -420,6 +450,8 @@ flows:
       CP-->>HK: 注入文
       HK-->>CC: additionalContext（セッションプロンプト・M1 あり、状況なし）
     ```
+
+    <!-- /map -->
   expected:
   - '`additionalContext` が起動の契機 `圧縮`・「セッションプロンプト」の S1 の本文・参照し直す指示の行・`docs/M1.md` の見出しと本文を持ち、8,000 文字以下'
   - Mock が `read_point` を受けていない
@@ -435,6 +467,8 @@ flows:
   - name: 環境変数
     description: 正常系（再開の状況を取れない）と同じ
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -447,6 +481,8 @@ flows:
       CP-->>HK: 共通のセッションプロンプトのみの注入文
       HK-->>CC: additionalContext
     ```
+
+    <!-- /map -->
   expected:
   - '`additionalContext` が起動の契機 `圧縮`・「セッションプロンプト」の S1 の本文・参照し直す指示の行・`MINDSTELLA_FLOW` の進め方の文書の場所（配信元の ID と文書の ID）を持つ'
   - 標準エラーに、ワークスペースを特定できない理由の行があり、終了コードが 0
@@ -460,6 +496,8 @@ flows:
     description: '`MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_FLOW`・`MINDSTELLA_PORT`'
     notes: '`MINDSTELLA_VENV`（無いフォルダ）'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code
@@ -470,6 +508,8 @@ flows:
       HK->>HK: 子プロセスを起動できない
       HK-->>CC: additionalContext（短い文）
     ```
+
+    <!-- /map -->
   expected:
   - |-
     `additionalContext` が次の内容を持ち、「セッションプロンプト」の見出しを持たない。
@@ -602,6 +642,8 @@ flows:
   - name: Mockの補足 2
     description: '`CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` には 3000 を渡す'
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant CC as Claude Code（代わり）
@@ -613,6 +655,8 @@ flows:
       HK->>HK: 2 秒で打ち切る
       HK-->>CC: 終了コード 0、標準エラーに理由
     ```
+
+    <!-- /map -->
   expected:
   - フックが 3 秒以内に終了コード 0 で終わる
   - 標準エラーに、上限の秒数を含む理由の行がある

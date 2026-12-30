@@ -17,6 +17,8 @@ scenarios:
       - name: 落ちている常駐サーバー
         description: 待ち受けのポートで待ち受けているプロセスが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -32,6 +34,8 @@ scenarios:
         CC->>SV: ツールの一覧
         SV-->>CC: mindstella のツール
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーが `127.0.0.1` の `MINDSTELLA_PORT` のポートで `/mcp` を待ち受けている
       - Mock の `systemctl --user` が、mindstella のユニットの `start` を受けている
@@ -48,6 +52,8 @@ scenarios:
       - name: 作成済みのワークスペース
         description: 検討事項 D-1 を持つワークスペースのフォルダ A と、D-2 を持つワークスペースのフォルダ B
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -65,6 +71,8 @@ scenarios:
         C2->>SV: 状況（ワークスペースは作業フォルダ）
         SV-->>C2: フォルダ B の状況
       ```
+
+      <!-- /map -->
     expected:
       - 常駐サーバーのプロセスが 1 つのまま
       - フォルダ A のセッションが受けた状況が D-1 を持ち、D-2 を持たない
@@ -79,6 +87,8 @@ scenarios:
       - name: 配信しているワークスペース
         description: プレビューの URL を取得済みのワークスペースのフォルダ A と B
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -87,6 +97,8 @@ scenarios:
         U->>SV: 起動のコマンドで常駐サーバーの状態を確かめる
         SV-->>U: 待ち受けのポート・読み込んだプラグインのフォルダと、配信しているワークスペースごとの画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - 状態に、`MINDSTELLA_PORT` のポートと、常駐サーバーが読み込んだプラグインのフォルダがある
       - 状態に、フォルダ A と B のそれぞれの画面の URL があり、どちらも `MINDSTELLA_PORT` のポートを指す
@@ -103,6 +115,8 @@ scenarios:
         description: 環境の `MINDSTELLA_PREVIEW_STOP_HOOK` に、受け取った引数を記録するコマンドを渡す
         notes: 引数は、テストの一時フォルダのファイルへ 1 行ずつ追記する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -114,6 +128,8 @@ scenarios:
         SV->>HK: フォルダ B の配信の終了時のフック
         SV->>SV: 待ち受けを止めて終わる
       ```
+
+      <!-- /map -->
     expected:
       - 終了時のフックが、フォルダ A と B の配信ごとに 1 回ずつ呼ばれている
       - 常駐サーバーのプロセスと、`MINDSTELLA_PORT` のポートの待ち受けが残っていない
@@ -132,6 +148,8 @@ scenarios:
         description: JSON の読み込んだプラグインのフォルダの末尾の名前は、インストール済みのプラグインと違う
         notes: プラグインの更新で `version.ini` が変わらず、プラグインのフォルダ（コミットの SHA の名前）だけが変わった場合に当たる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -146,6 +164,8 @@ scenarios:
         HK-->>CC: 古いコードで動いていることと、起動のコマンドで再起動する手順
         U->>SV: 起動のコマンドで常駐サーバーを再起動する（systemd --user のユニットを再起動する）
       ```
+
+      <!-- /map -->
     expected:
       - フックが 0 の終了コードで終わり、出力に、常駐サーバーが読み込んだプラグインのフォルダの名前とインストール済みのフォルダの名前、起動のコマンドで再起動する手順がある
       - フックは常駐サーバーを再起動しておらず、先に待ち受けていた HTTP のサーバーがそのまま待ち受けている
@@ -157,6 +177,8 @@ scenarios:
       - name: 使用中のポート
         description: テストが先に `127.0.0.1` で待ち受けたポートを `MINDSTELLA_PORT` で渡す
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -170,6 +192,8 @@ scenarios:
         HK->>HK: ポートは開いているが mindstella の応答が無いので、ユニットを起動しない
         HK-->>CC: 使われているポートと、MINDSTELLA_PORT で変える手順を示し、立ち上げを止めない
       ```
+
+      <!-- /map -->
     expected:
       - Mock の `systemctl --user` が mindstella のユニットの `start` を受けていない
       - フックが 0 の終了コードで終わり、出力に使われているポートと `MINDSTELLA_PORT` がある
@@ -192,6 +216,8 @@ scenarios:
         description: 反映作業が前提にする変更の commit。待ち受けている常駐サーバーのプラグインのフォルダの commit に含まれない
         notes: 前提の commit を指定するかはインターフェース定義で決める
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor W as 反映作業の実行者
@@ -208,6 +234,8 @@ scenarios:
         W->>CMD: 起動のコマンドで常駐サーバーを再起動する
         W->>CK: 反映作業の疎通確認をもう一度実行する
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドの確認が 0 以外の終了コードで終わり、出力に、常駐サーバーが読み込んだプラグインのフォルダの名前とインストール済みのフォルダの名前、起動のコマンドで再起動する手順がある
       - 確認は常駐サーバーを起動も再起動もしておらず、Mock の `systemctl --user` が `start`・`restart` を受けていない。先に待ち受けていた HTTP のサーバーがそのまま待ち受けている
@@ -218,6 +246,8 @@ scenarios:
       - name: 落ちている常駐サーバー
         description: 待ち受けのポートで待ち受けているプロセスが無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor W as 反映作業の実行者
@@ -231,6 +261,8 @@ scenarios:
         CMD-->>CK: 待ち受けていないことと起動する手順、0 以外の終了コード
         CK-->>W: failed と起動する手順
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドの確認が 0 以外の終了コードで終わり、出力に、`MINDSTELLA_PORT` のポートで常駐サーバーが待ち受けていないことと起動する手順がある
       - 確認は常駐サーバーを起動しておらず、Mock の `systemctl --user` が `start` を受けていない
@@ -248,6 +280,8 @@ scenarios:
       - name: ユニット
         description: インストール済みのプラグインのフォルダを起動するユニットのファイル
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor W as 反映作業の実行者
@@ -262,6 +296,8 @@ scenarios:
         CMD-->>CK: 0 の終了コード
         CK-->>W: ok、実行へ進む
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドの確認が 0 の終了コードで終わる
       - 確認は常駐サーバーを起動も再起動もしておらず、Mock の `systemctl --user` が `start`・`restart` を受けていない
@@ -273,6 +309,8 @@ scenarios:
         description: テストが先に `127.0.0.1` で待ち受ける
         notes: '`GET /_admin/status` に mindstella の応答を返さないポートを `MINDSTELLA_PORT` で指定する'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor W as 反映作業の実行者
@@ -287,6 +325,8 @@ scenarios:
         CMD-->>CK: 使われているポートと MINDSTELLA_PORT で変える手順、0 以外の終了コード
         CK-->>W: failed とポートを変える手順
       ```
+
+      <!-- /map -->
     expected:
       - 起動のコマンドの確認が 0 以外の終了コードで終わり、出力に使われているポートと `MINDSTELLA_PORT` で別のポートを指定する手順がある
       - 確認は常駐サーバーを起動しておらず、Mock の `systemctl --user` が `start` を受けていない
@@ -401,6 +441,8 @@ scenarios:
       - name: 要求
         description: 起動した常駐サーバーへ、MCP のツールの一覧と状態の取得を繰り返し送信する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -414,6 +456,8 @@ scenarios:
         U->>SV: 常駐サーバーを止める
         SV->>LG: 停止の行を記録する
       ```
+
+      <!-- /map -->
     expected:
       - ログのファイルの全ての世代の合計が、決めた上限の容量以下である
       - 今のログのファイルに、起動と停止の行がある
@@ -430,6 +474,8 @@ scenarios:
       - name: 配信しているほかのワークスペース
         description: 全ての記録がスキーマに合うワークスペース B
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant SV as 常駐サーバー
@@ -441,6 +487,8 @@ scenarios:
         SV->>SV: 再試行の間隔だけ待つ
         SV->>WS: 照合をやり直して、同じ理由で失敗する
       ```
+
+      <!-- /map -->
     expected:
       - 再試行の間隔を 3 回以上過ぎた後も、ログにある照合の失敗のスタックトレースが 1 つだけである
       - 照合の失敗の行に、ワークスペースの ID がある

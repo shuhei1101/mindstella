@@ -28,6 +28,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバーと、資料の画面（カード）の URL。ワークスペースのお気に入りは空
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant AI as AI（MCP のクライアント）
@@ -49,6 +51,8 @@ scenarios:
         S-->>P: 書き換えの通知
         P-->>U: A-1・A-2 の順のカード（どれも星は空）
       ```
+
+      <!-- /map -->
     expected:
       - 登録の呼び出しが、登録した後のお気に入りとして A-2 を返却する
       - 再読み込みしないまま、プレビューの A-2 のカードの星が塗られ、カードが A-2・A-1 の順に並ぶ
@@ -67,6 +71,8 @@ scenarios:
       - name: お気に入り
         description: ワークスペースのお気に入りに A-1 を残しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant AI as AI（MCP のクライアント）
@@ -77,6 +83,8 @@ scenarios:
         AI->>S: A-2 のお気に入りを解除する
         S-->>AI: 解除した後のお気に入り（A-1）
       ```
+
+      <!-- /map -->
     expected:
       - 登録済みの A-1 の登録はエラーにならず、お気に入りが A-1 の 1 件のまま
       - 登録していない A-2 の解除はエラーにならず、お気に入りが A-1 のまま
@@ -92,6 +100,8 @@ scenarios:
       - name: お気に入り
         description: ワークスペースのお気に入りに A-1 を残しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant AI as AI（MCP のクライアント）
@@ -100,6 +110,8 @@ scenarios:
         AI->>S: 記録に無い A-9 をお気に入りに登録する
         S-->>AI: A-9 が記録に無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 呼び出しが、記録に無い ID として A-9 を挙げたエラーを返却する
       - ワークスペースのお気に入りが A-1 のまま変わらない

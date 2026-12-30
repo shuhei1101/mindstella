@@ -15,6 +15,8 @@ flows:
         description: 検討事項 D-1 を追加して `commit` した後、D-1 の `answer`・`status` を修正し、タスク T-1 を追加する
         notes: 変更の検知が `pending` に記録したワークスペース（保持する回数は既定の 5）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -25,6 +27,8 @@ flows:
         IF-->>WS: changes.yaml と項目を読む
         IF-->>クライアント: JSON（added・changed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`added` が T-1 だけで、`title` が T-1 のタイトル'
@@ -39,6 +43,8 @@ flows:
       - name: make_workspace
         description: 作成だけを済ませ、`changes.yaml` を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -47,6 +53,8 @@ flows:
         クライアント->>IF: pending workspace
         IF-->>クライアント: JSON（added・changed は空）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`added`・`changed` が空'
@@ -60,6 +68,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -70,6 +80,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -82,6 +94,8 @@ flows:
       - name: make_workspace
         description: '`changes.yaml` の `pending` から `added` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -93,6 +107,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `changes.yaml: pending` で始まる行がある'
@@ -107,6 +123,8 @@ flows:
         description: メモ N-1・N-2 を追加して `commit` し、N-2 を削除して、変更の検知が `pending.removed` に記録したワークスペース
         notes: N-2 のタイトルは `重複したメモ`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -117,6 +135,8 @@ flows:
         IF-->>WS: changes.yaml と種類ごとの YAML を読む
         IF-->>クライアント: JSON（added・changed・removed）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`removed` が N-2 の 1 件で、`kind` が `notes`、`title` が `重複したメモ`'

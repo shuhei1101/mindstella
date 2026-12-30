@@ -27,6 +27,8 @@ scenarios:
       - name: 記録の補足 3
         description: '2 つの式の 2 つ目の条件: `{field: tags, op: ne, values: [廃止]}`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -43,6 +45,8 @@ scenarios:
         SV->>WS: プリセットを削除する
         SV-->>CC: 削除した旨
       ```
+
+      <!-- /map -->
     expected:
       - 作成の結果に、プリセット「画面の設計」と該当する件数 1 がある
       - 作成した後の記録の取得に、プリセット「画面の設計」と、名前・説明・タグの式・並び順・該当する件数 1 がある
@@ -60,6 +64,8 @@ scenarios:
       - name: 記録
         description: '資料 A-1（タグ: 画面）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -70,6 +76,8 @@ scenarios:
         SV->>WS: プリセットを保存する
         SV-->>CC: 作成したプリセットと該当する件数 0 と警告
       ```
+
+      <!-- /map -->
     expected:
       - 作成がツールのエラーにならず、結果に該当する件数 0 がある
       - 結果に、どの項目にも該当しない旨の警告がある
@@ -84,6 +92,8 @@ scenarios:
         description: 空の `and` の束を持つ式と、入れ子が 4 レイヤーの式
         notes: 最上位の束を 1 レイヤーとして数える
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -92,6 +102,8 @@ scenarios:
         CC->>SV: 不正な式でプリセットを作成する
         SV-->>CC: 式のどこが不正かを示すエラー
       ```
+
+      <!-- /map -->
     expected:
       - どちらの作成もツールのエラーを返し、空の束か入れ子の深さのどちらが不正かが出力にある
       - プリセットが保存されていない
@@ -105,6 +117,8 @@ scenarios:
       - name: プリセット
         description: プリセット「画面の設計」
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -113,6 +127,8 @@ scenarios:
         CC->>SV: 名前「画面の設計」でプリセットを作成する
         SV-->>CC: 名前が重なる旨のエラー
       ```
+
+      <!-- /map -->
     expected:
       - 作成がツールのエラーを返し、名前が重なる旨が出力にある
       - プリセット「画面の設計」は作成の前のまま

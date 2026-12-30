@@ -83,6 +83,8 @@ flows:
         description: クローズしたワークスペース
         notes: 状態のフォルダに `session.json`・`launch.json`・`snapshot/`・`read_point.json` がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -97,6 +99,8 @@ flows:
         API->>ST: ids から行を削除する
         API-->>クライアント: 200 deleted
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200 で、`deleted` が真
       - project-index の Mock が行の削除を受けている
@@ -114,6 +118,8 @@ flows:
       - name: ワークスペース
         description: 配信元の行が無く、状態のフォルダの `workspaces/{ID}/` と `ids` の行が残っている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -127,6 +133,8 @@ flows:
         API->>ST: ids から行を削除する
         API-->>クライアント: 200 deleted
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 200
       - project-index の Mock が行の削除を受けていない
@@ -142,6 +150,8 @@ flows:
       - name: 入力
         description: 状態のフォルダの ID の一覧に無い ID（削除済み）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -150,6 +160,8 @@ flows:
         クライアント->>API: DELETE
         API-->>クライアント: 404 stage: workspace
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 404 で、`stage` が `workspace`
       - project-index の Mock が依頼を受けていない
@@ -164,6 +176,8 @@ flows:
       - name: ワークスペース
         description: 'MindStella のセッションを止めたが、クローズしていない（配信元の行が `outside_read: true`）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -174,6 +188,8 @@ flows:
         API->>PI: GET /settings/sources
         API-->>クライアント: 409 stage: not_closed
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 409 で、`stage` が `not_closed`
       - project-index の Mock が行の削除を受けておらず、状態のフォルダが変わらない
@@ -188,6 +204,8 @@ flows:
       - name: ワークスペース
         description: 正常系と同じくクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -199,6 +217,8 @@ flows:
         PI-->>API: 500
         API-->>クライアント: 502 stage: source
       ```
+
+      <!-- /map -->
     expected:
       - 応答が 502 で、`stage` が `source`
       - 状態のフォルダの `workspaces/{ID}/` と `ids` の行が残っている

@@ -53,6 +53,8 @@ scenarios:
       - name: ワークスペースの補足 3
         description: '配信元の行は `outside_read: false`、ワークスペースの状態はクローズ待ち'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -77,6 +79,8 @@ scenarios:
         CC->>MGR: SessionStart
         API-->>APP: MindStella のセッションの ID と画面の URL
       ```
+
+      <!-- /map -->
     expected:
       - 'ワークスペースの配信元の行が `outside_read: true` になっている'
       - 状態のクローズ待ちが解かれ、状態の取得が進行中を返却する
@@ -96,6 +100,8 @@ scenarios:
         description: 'MindStella のセッションを API で止めた後で、クローズしていない（配信元の行が `outside_read: true`・状態がクローズ待ち）'
         notes: クローズ待ちの間に画面で届いたコメントが 1 件、スレッドに取り込み待ちとして残っている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -112,6 +118,8 @@ scenarios:
         APP->>API: 状態の取得を依頼する（GET /workspaces/{id}）
         API-->>APP: 進行中・クローズ待ちでない
       ```
+
+      <!-- /map -->
     expected:
       - 配信元の行が変わらず、状態のクローズ待ちが解かれている
       - 状態の取得が、停止ではなく進行中を返却する
@@ -129,6 +137,8 @@ scenarios:
         description: 正常シナリオと同じくクローズした
         notes: 状態のフォルダに MindStella のセッションの状態・追加の MCP とプラグインの記録・変更の検知の前回の中身・前回参照した時点がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -148,6 +158,8 @@ scenarios:
         APP->>API: 状態の取得を依頼する（GET /workspaces/{id}）
         API-->>APP: ワークスペースが無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - グローバルの設定のファイルに、ワークスペースの配信元の行が無い
       - 状態のフォルダに、ワークスペースの `workspaces/{ID}/` と ID の一覧の行が無い
@@ -165,6 +177,8 @@ scenarios:
       - name: ワークスペース
         description: 前の削除で配信元の行だけ削除され、状態のフォルダの `workspaces/{ID}/` と ID の一覧の行が残っている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -179,6 +193,8 @@ scenarios:
         WSM->>ST: ID の一覧から行を削除する
         API-->>APP: 削除した
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが削除の成功を受け取っている
       - 状態のフォルダに、ワークスペースの `workspaces/{ID}/` と ID の一覧の行が無い
@@ -192,6 +208,8 @@ scenarios:
       - name: ワークスペース
         description: 前の削除で、配信元の行・状態のフォルダの記録・ID の一覧の行を全て削除した
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -203,6 +221,8 @@ scenarios:
         WSM->>WSM: 状態のフォルダの ID の一覧に無い
         API-->>APP: ワークスペースが無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、ほかのエラー（クローズしていない・project-index の失敗）と区別できる、ワークスペースが無いエラーを受け取っている
     test: test_error_when_delete_missing
@@ -217,6 +237,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションを止めた後で、クローズしていない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -228,6 +250,8 @@ scenarios:
         WSM->>WSM: 配信元の行がクローズ済みでない
         API-->>APP: 先にクローズするよう求めるエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、先にクローズするよう求めるエラーを受け取っている
       - 配信元の行と状態のフォルダが、依頼の前と同じ
@@ -241,6 +265,8 @@ scenarios:
       - name: ワークスペース
         description: クローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -254,6 +280,8 @@ scenarios:
         PI-->>WSM: エラー
         API-->>APP: project-index の失敗のエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、project-index の失敗のエラーを受け取っている
       - 状態のフォルダの `workspaces/{ID}/` と ID の一覧の行が残っている（同じ削除をもう一度依頼できる）
@@ -267,6 +295,8 @@ scenarios:
       - name: ワークスペース
         description: 状態のフォルダの ID の一覧に無い ID
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -278,6 +308,8 @@ scenarios:
         WSM->>WSM: 状態のフォルダの ID の一覧に無い
         API-->>APP: ワークスペースが無いエラー
       ```
+
+      <!-- /map -->
     expected:
       - 外部のアプリが、ワークスペースが無いエラーを受け取っている
       - グローバルの設定のファイルと状態のフォルダが、依頼の前と同じ
@@ -293,6 +325,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じくクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -312,6 +346,8 @@ scenarios:
         SV-->>P: 再度開いた
         P-->>U: クローズの表示を解除する
       ```
+
+      <!-- /map -->
     expected:
       - 'ワークスペースの配信元の行が `outside_read: true` になり、状態の取得が進行中を返却する'
       - 画面からクローズしていることの表示と開き直しのボタンが消える
@@ -325,6 +361,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じくクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -341,6 +379,8 @@ scenarios:
         SV-->>P: project-index の失敗のエラー
         P-->>U: 開き直せなかった理由
       ```
+
+      <!-- /map -->
     expected:
       - 画面に開き直せなかった理由が出て、クローズしていることの表示と開き直しのボタンが残る
       - '配信元の行が `outside_read: false` のままで、状態がクローズ待ちのままである'
@@ -356,6 +396,8 @@ scenarios:
       - name: ワークスペース
         description: 正常シナリオと同じくクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -369,6 +411,8 @@ scenarios:
         SV-->>P: 再度開いた
         P-->>U: クローズの表示を解除する
       ```
+
+      <!-- /map -->
     expected:
       - 画面の配信の経路が受けた開き直しの依頼が 1 件だけである
       - 応答を待つ間、開き直しのボタンが押せない状態である
@@ -385,6 +429,8 @@ scenarios:
       - name: ワークスペース
         description: クローズした状態で画面を開いた後に、外部のアプリが MindStella の API で再オープンした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -399,6 +445,8 @@ scenarios:
         SV-->>P: 再度開いた
         P-->>U: クローズの表示を解除する
       ```
+
+      <!-- /map -->
     expected:
       - 画面にエラーが出ず、クローズしていることの表示と開き直しのボタンが消える
       - '配信元の行が `outside_read: true` のままで、状態の取得が進行中を返却する'

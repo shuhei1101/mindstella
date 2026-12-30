@@ -12,6 +12,8 @@ flows:
       - name: make_workspace
         description: 7 つの種類を 1 件ずつ持ち、検討事項 D-1 が本文 `docs/D-1.mark.md` を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -22,6 +24,8 @@ flows:
         IF-->>WS: 全ての YAML と docs/ を読む
         IF-->>クライアント: 200、JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`settings` と 7 つの種類の項目が YAML と同じ'
@@ -37,6 +41,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -49,6 +55,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/records
         IF-->>クライアント: D-1・D-2
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目の `decisions` に D-2 がある
       - 2 回目の `built_at` が 1 回目以降の日時
@@ -61,6 +69,8 @@ flows:
       - name: make_workspace
         description: 検討事項 D-1 を追加して `commit`（説明「足す」）し、D-1 の `answer` を修正して変更の検知が変更履歴を積んだワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -71,6 +81,8 @@ flows:
         IF-->>WS: 全ての YAML と changes.yaml と docs/ を読む
         IF-->>クライアント: 200、JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`decisions` の D-1 が `history` を 1 回分持ち、`history.yaml` の D-1 の行と同じ'
@@ -85,6 +97,8 @@ flows:
       - name: make_workspace
         description: '`decisions.yaml` の D-1 の `status` を `完了` に直接書き換えたワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -96,6 +110,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: 422
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 422、`Content-Type` が `application/problem+json`
       - '`detail` に `decisions.yaml: items[0].status:` で始まる行がある'
@@ -109,6 +125,8 @@ flows:
         description: '`config.yaml` の `display.visible_kinds` を `[decisions]` にしたワークスペース'
         notes: '`preview_url` を呼んだ後に `display.visible_kinds` を `[rainbow]` に直接書き換える'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -120,6 +138,8 @@ flows:
         IF->>IF: config.yaml だけが合わない
         IF-->>クライアント: 200、最後に通った設定と合わない箇所
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`settings.display.visible_kinds` が `[decisions]`'
@@ -136,6 +156,8 @@ flows:
       - name: make_workspaceの補足
         description: A-2 の本文の 3・4 行目は、2 行にまたがる開きタグ `<p\n class="lead">一覧の画面</p>`
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -147,6 +169,8 @@ flows:
         IF->>IF: HTML の本文に行のマーカーを追加する
         IF-->>クライアント: 200、JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`bodies` の `A-1.mark.md`・`A-2.html` がそれぞれのファイルの中身と同じ'
@@ -173,6 +197,8 @@ flows:
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
         notes: 続けて 2 回 GET する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -187,6 +213,8 @@ flows:
         JD-->>IF: 200
         IF-->>クライアント: 200、JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`mdmark_ref` が `0.15.0-develop.g1bfec6d`'
@@ -203,6 +231,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -213,6 +243,8 @@ flows:
         IF-->>NPM: mdmark の dist-tags.develop（届かない）
         IF-->>クライアント: 200、mdmark_ref が develop の JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`mdmark_ref` が `develop`'
@@ -232,6 +264,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `v0.17.0` のワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -240,6 +274,8 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/records
         IF-->>クライアント: 200、mdmark_ref がタグのバージョンの JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`mdmark_ref` が `0.17.0`'
@@ -257,6 +293,8 @@ flows:
       - name: make_workspace
         description: 設定の `mdmark` を持たないワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor ユーザー
@@ -271,6 +309,8 @@ flows:
         JD-->>IF: 403
         IF-->>ユーザー: mdmark_ref が develop の JSON
       ```
+
+      <!-- /map -->
     expected:
       - '`mdmark_ref` が `develop`'
       - 常駐サーバーの標準エラーに、jsDelivr が配らない旨の 1 行がある
@@ -284,6 +324,8 @@ flows:
         description: 本文を持つ検討事項 D-1 を持つワークスペース
         notes: 1 回目の後に `docs/D-1.mark.md` を読めない権限にし、保持した応答を使うことを確かめる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -298,6 +340,8 @@ flows:
         クライアント->>IF: GET（If-None-Match 無し）
         IF-->>クライアント: 200、保持した応答
       ```
+
+      <!-- /map -->
     expected:
       - |-
         1 回目が 200 で `Content-Encoding: gzip`・`Vary: Accept-Encoding`・`Cache-Control: no-cache`・`ETag` を持つ。
@@ -314,6 +358,8 @@ flows:
         description: 検討事項 D-1 を持つワークスペース
         notes: 1 回目の後に、ツールを通さず `decisions.yaml` へ D-2 を直接書き、『書き換えの通知』が届くまで待つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -326,6 +372,8 @@ flows:
         クライアント->>IF: GET（If-None-Match: A）
         IF-->>クライアント: 200、ETag B
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目が 200 で `decisions` に D-2 があり、`ETag` が 1 回目と違う
     test: test_normal_when_cache_invalidated
@@ -338,6 +386,8 @@ flows:
         description: '次の内容を持つワークスペース。資料 A-1（タグ: 画面）・A-2（タグ: 画面・廃止）・検討事項 D-1（タグ: 画面）'
         notes: 設定の `presets` に「画面の設計」（画面を持ち廃止を持たない）と「古い分類」（廃止したタグを持つ）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -346,6 +396,8 @@ flows:
         クライアント->>IF: GET
         IF-->>クライアント: 200、settings.presets と preset_counts
       ```
+
+      <!-- /map -->
     expected:
       - '`settings.presets` が設定と同じ並び'
       - '`preset_counts` が `{画面の設計: 2, 古い分類: 0}`（A-1 と D-1 を数え、種類をまたぐ）'
@@ -360,6 +412,8 @@ flows:
         description: 'まとまり V-1・V-2 を持つワークスペース。1 回目は `turn_point.json` が無く'
         notes: '2 回目は `turn_seq: 3`・`at: 2026-11-28T05:50:00+00:00` を書いておく'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -372,6 +426,8 @@ flows:
         IF->>ST: turn_point.json を参照する
         IF-->>クライアント: changes.turn_seq: 3、turn_at
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の `changes.turn_seq` が 0、`changes.turn_at` が `null`
       - 2 回目の `changes.turn_seq` が 3、`changes.turn_at` が `2026-11-28T05:50:00+00:00`
@@ -385,6 +441,8 @@ flows:
         description: 本文 `docs/D-1.mark.md` を持つ検討事項 D-1 と、本文を持たないタスク T-1 を持つワークスペース
         notes: ワークスペースのフォルダは、一時フォルダの中のシンボリックリンクを経由したパスで作成する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -395,6 +453,8 @@ flows:
         IF-->>WS: 全ての YAML と docs/ を参照する
         IF-->>クライアント: 200、項目ごとの file_path を持つ JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`decisions` の D-1 の `file_path` が `{作成したワークスペースのパス}/docs/D-1.mark.md`'
@@ -413,6 +473,8 @@ flows:
       - name: make_workspace
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -424,6 +486,8 @@ flows:
         PI-->>IF: 本文
         IF-->>クライアント: 200、external_docs
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`external_docs` の A-1 が `status: ok`・`missing: null` で、`body` が ext の develop の `content/scripts/s1.mark.md` と同じ'
@@ -439,6 +503,8 @@ flows:
       - name: make_workspace
         description: ext・develop・`content/scripts/none.mark.md`（ext に無い文書）を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -450,6 +516,8 @@ flows:
         PI-->>IF: 404（missing: doc）
         IF-->>クライアント: 200、external_docs
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`external_docs` の A-1 が `status: missing`・`missing: doc`・`body: null`'
@@ -463,6 +531,8 @@ flows:
       - name: make_workspace
         description: 配信元 ext の develop を指す資料 A-1・A-2 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -473,6 +543,8 @@ flows:
         IF->>PI: GET /sources/ext/docs/...（届かない）
         IF-->>クライアント: 200、external_docs
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`external_docs` の A-1・A-2 が `status: unreachable`・`body: null`'
@@ -490,6 +562,8 @@ flows:
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、本文のファイルを持つ資料 A-2 を持つワークスペース
         notes: 1 回目の取得の後に project-index を止め、`docs.yaml` の A-2 の `title` を書き換えてから 2 回目を呼ぶ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -503,6 +577,8 @@ flows:
         クライアント->>IF: 2 回目（A-2 の title を書き換えた後）
         IF-->>クライアント: 200、external_docs
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目のステータスが 200 で、`docs` の A-2 の `title` が書き換えた後の値
       - '2 回目の `external_docs` の A-1 が `status: ok` のままで、`body` が 1 回目と同じ'
@@ -516,6 +592,8 @@ flows:
       - name: make_workspace
         description: テストの HTTP のサーバーの配信元の文書を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -528,6 +606,8 @@ flows:
         IF->>PI: 文書の取得（1 回だけ）
         IF-->>クライアント: 5 件とも 200
       ```
+
+      <!-- /map -->
     expected:
       - 5 件ともステータスが 200 で、`ETag` が同じ
       - 文書の取得の要求が 1 回で、`write_docs` の要求が 0 回
@@ -548,6 +628,8 @@ flows:
         description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
         notes: 1 回目と 2 回目の間にワークスペースのファイルを書き換えない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -562,6 +644,8 @@ flows:
         IF->>PI: 文書の取得
         IF-->>クライアント: 200、external_docs（ok）
       ```
+
+      <!-- /map -->
     expected:
       - '1 回目の `external_docs` の A-1 が `status: unreachable`'
       - '2 回目のステータスが 200（304 でない）で、`external_docs` の A-1 が `status: ok`、`ETag` が 1 回目と違う'
@@ -581,6 +665,8 @@ flows:
       - name: make_workspace
         description: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -592,6 +678,8 @@ flows:
         PI-->>IF: body null・markdown
         IF-->>クライアント: 200、external_docs
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`external_docs` の A-1 が `status: ok`・`body_format: converted`・`marked_body: null` で、`body` が文書の取得の `markdown` と同じ'
@@ -609,6 +697,8 @@ flows:
       - name: make_workspace
         description: 正常系（変換で表示する外部の資料）と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -620,6 +710,8 @@ flows:
         PI-->>IF: body null・markdown null・conversionError
         IF-->>クライアント: 200、external_docs
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - |-
@@ -642,6 +734,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` を `v0.16.0` に直接書き換えたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -653,6 +747,8 @@ flows:
         NPM-->>IF: 完全なバージョン
         IF-->>クライアント: 200、mdmark_ref が完全なバージョンの JSON
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200
       - '`mdmark_ref` が `0.15.0-develop.g1bfec6d`'
@@ -711,6 +807,8 @@ flows:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -724,6 +822,8 @@ flows:
         クライアント->>IF: 2 回目の GET
         IF-->>クライアント: 200、mdmark_ref が問い合わせたバージョンの JSON
       ```
+
+      <!-- /map -->
     expected:
       - 1 回目の応答が、偽のサーバーの応答より先に返り、`mdmark_ref` が `develop`
       - 2 回目の応答の `mdmark_ref` が、偽のサーバーが返却したバージョン

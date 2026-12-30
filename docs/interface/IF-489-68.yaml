@@ -17,6 +17,8 @@ flows:
       - name: マーケットプレイスの登録
         description: リポジトリの直下をマーケットプレイス mindstella として登録しておく
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
@@ -25,6 +27,8 @@ flows:
         C-->>IF: マニフェストとフォルダを取り込む
         C->>C: プラグイン mindstella を有効にする
       ```
+
+      <!-- /map -->
     expected:
       - '`claude plugin list` で `mindstella@mindstella` が有効である'
       - |-

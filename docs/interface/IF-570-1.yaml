@@ -86,6 +86,8 @@ flows:
       - name: 状態
         description: '`status: running` で応答の途中でない `session.json` と、題名を持つワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -103,6 +105,8 @@ flows:
         IF->>DC: POST ?wait=true content
         DC-->>IF: 200
       ```
+
+      <!-- /map -->
     expected:
       - エンドポイントが 1 件だけ要求を受け、クエリに `wait=true` がある
       - '`content` が `{題名}: 停止しました（停止の依頼）` と画面の URL の 2 行である'
@@ -118,6 +122,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -131,6 +137,8 @@ flows:
         API->>IF: 止め終えた・force_stopped
         IF->>DC: POST ?wait=true content
       ```
+
+      <!-- /map -->
     expected:
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 停止しました（強制停止）`'
     test: test_normal_when_forced
@@ -144,6 +152,8 @@ flows:
       - name: 状態
         description: '`session.json` が `running` でペインが無い'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -159,6 +169,8 @@ flows:
         API->>API: crashed から stopped（送信しない）
         API-->>クライアント: 200 stopped
       ```
+
+      <!-- /map -->
     expected:
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 停止しました（異常終了）`'
       - DELETE の後も要求は 1 件のまま
@@ -173,6 +185,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -185,6 +199,8 @@ flows:
         EV->>IF: session_ended
         IF->>DC: POST ?wait=true content
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `stopped`'
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 停止しました（Claude Code の終了）`'
@@ -199,6 +215,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -209,6 +227,8 @@ flows:
         EV-->>クライアント: 200
         EV->>EV: running のまま（送信しない）
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `running` のまま'
       - エンドポイントが要求を受けていない
@@ -223,6 +243,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -234,6 +256,8 @@ flows:
         API->>IF: 止め終えた・stop_requested
         IF->>IF: 設定が無いので送信しない
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `stopped`'
       - 標準エラーに送信の行が無い
@@ -249,6 +273,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -262,6 +288,8 @@ flows:
         API->>IF: stop_failed
         IF->>DC: POST ?wait=true content
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `crashed` で `last_error` が入っている'
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 停止しました（停止処理の失敗）`'
@@ -277,6 +305,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -288,6 +318,8 @@ flows:
         API->>API: 止める間に失敗し、running と last_error
         API->>IF: 呼ばない
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `running` で `last_error` が入っている'
       - エンドポイントが要求を受けていない
@@ -302,6 +334,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -316,6 +350,8 @@ flows:
         DC-->>IF: 500
         IF->>IF: 標準エラーに失敗を 1 行記録する
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `stopped`'
       - エンドポイントが 1 件だけ要求を受けている（再送信しない）
@@ -337,6 +373,8 @@ flows:
       - name: 状態
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -354,6 +392,8 @@ flows:
         API->>IF: 止め終えた・stop_requested
         IF->>DC: POST ?wait=true content
       ```
+
+      <!-- /map -->
     expected:
       - '`session.json` の `status` が `stopped`'
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 停止しました（停止の依頼）`'

@@ -14,6 +14,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -34,6 +36,8 @@ scenarios:
         SV-->>P: 受け付けた（振った ID）
         P-->>U: ボードに T-2、メモの表に N-2 を出す
       ```
+
+      <!-- /map -->
     expected:
       - タスク T-2（「画面を作る」）とメモ N-2（「画面の形」）が追加され、どちらも最後に編集した人が利用者（`user`）である
       - 保存する前の追加するタスクのカードが ID を持たず、保存待ちのバッジを持つ
@@ -53,6 +57,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -77,6 +83,8 @@ scenarios:
         U->>P: 絞り込みで状態に「決定済み」を加える
         P-->>U: 検討事項の表に D-2 を出す
       ```
+
+      <!-- /map -->
     expected:
       - 検討事項 D-2（「保存の単位」）が追加され、案 A（「項目ごと」）と案 B（「まとめて」）を持ち、案 B だけが採用で、状態が決定済み、最後に編集した人が利用者（`user`）である
       - D-2 が、案の記号（`A`・`B`）をキーにした属性を持たない

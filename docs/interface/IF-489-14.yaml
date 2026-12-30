@@ -15,6 +15,8 @@ flows:
         description: 次の内容を持つワークスペース。検討事項 D-1 と、D-1 へのスレッド TH-1
         notes: 利用者の `案 A にする`（既読）・AI の返信（既読）・利用者の `了解`（未読で、取り込んでいない）と、利用者がクローズにして戻した記録
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -26,6 +28,8 @@ flows:
         IF->>WS: 返した書き込みを既読にする
         IF-->>クライアント: JSON（items: posts は了解の 1 件・events は 2 件）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - '`items[0].posts` が利用者の `了解` の 1 件で、`read` が `false`（読む前の値）・`taken` が `null`'
@@ -42,6 +46,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -50,6 +56,8 @@ flows:
         クライアント->>IF: thread workspace ids [TH-1] unread_only false
         IF-->>クライアント: JSON（items: posts は 3 件）
       ```
+
+      <!-- /map -->
     expected:
       - '`items[0].posts` が書いた順の 3 件で、`items[0].omitted_posts` が 0'
       - 3 件とも `threads.yaml` で `read` が `true`
@@ -62,6 +70,8 @@ flows:
       - name: make_workspace
         description: スレッド TH-1 だけを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -70,6 +80,8 @@ flows:
         クライアント->>IF: thread workspace ids [TH-9]
         IF-->>クライアント: JSON（items: error）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`items[0].error` に `TH-9` がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -82,6 +94,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -92,6 +106,8 @@ flows:
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -105,6 +121,8 @@ flows:
         description: 未読の書き込みを持つスレッド TH-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -115,6 +133,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文が `エラー: ` で始まり、トレースバックを含まない'
@@ -128,6 +148,8 @@ flows:
       - name: make_workspace
         description: '`threads.yaml` の TH-1 の書き込みから `author` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -137,6 +159,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - 'エラーの本文に `threads.yaml: items[0]` で始まる行がある'
@@ -155,6 +179,8 @@ flows:
         description: 次の内容を持つワークスペース。ext・develop
         notes: '`content/scripts/s1.mark.md` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -166,6 +192,8 @@ flows:
         IF->>PI: write_docs（dry_run・commit）
         IF-->>クライアント: target_external
       ```
+
+      <!-- /map -->
     expected:
       - '`items[0].target_external` が `source: ext`・`ref: develop`・`path: content/scripts/s1.mark.md` を持つ'
       - '`items[0].target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`body` が ext の develop の本文と同じ'
@@ -187,6 +215,8 @@ flows:
         description: 次の内容を持つワークスペース
         notes: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -199,6 +229,8 @@ flows:
         IF->>PI: write_docs（dry_run・commit・replace content）
         IF-->>クライアント: target_external
       ```
+
+      <!-- /map -->
     expected:
       - '`items[0].target_external` が `path: content/prompts/p1.yaml`・`body_format: converted` を持ち、`body` が文書の取得の `markdown` と同じ'
       - '`items[0].target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`uncommittable`・`error` が `null`'
@@ -216,6 +248,8 @@ flows:
       - name: make_workspace
         description: 正常系（変換で表示する外部の資料へのスレッド）と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -227,6 +261,8 @@ flows:
         PI-->>IF: body null・markdown null・conversionError
         IF-->>クライアント: target_external
       ```
+
+      <!-- /map -->
     expected:
       - '`items[0].target_external` が `path: content/prompts/p1.yaml` を持ち、`body`・`body_format`・`uncommittable` が `null`'
       - '`items[0].target_external.error` が文書の取得の `conversionError` の `detail` を含む'

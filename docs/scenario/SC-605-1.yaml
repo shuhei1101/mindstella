@@ -59,6 +59,8 @@ scenarios:
         description: B の MindStella のセッションは `running` でペインが無い
         notes: 前の常駐サーバーの間に B の MindStella のセッションが落ち、A は同じ tmux のサーバーで動き続けている場合に該当する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant SD as systemd --user
@@ -79,6 +81,8 @@ scenarios:
         SV->>CF: 配信元の行を参照する
         CF-->>SV: mindstella-agent-flows の行は今のプラグインを指している
       ```
+
+      <!-- /map -->
     expected:
       - 待ち受けを始めたときには、B の `session.json` の `status` が `crashed` になっている
       - A の `session.json` の `status` が `running` のまま
@@ -99,6 +103,8 @@ scenarios:
         description: B の `session.json` は `running` でペインが無い
         notes: 利用者が状態のフォルダの ID の一覧を削除した場合に該当する（D-323）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
@@ -115,6 +121,8 @@ scenarios:
         APP->>SV: ワークスペースの一覧を依頼する（GET /workspaces）
         SV-->>APP: A・B
       ```
+
+      <!-- /map -->
     expected:
       - 状態のフォルダの `workspaces.yaml` の `ids` が A・B だけを持つ
       - ワークスペースの一覧が A・B を返却する
@@ -133,6 +141,8 @@ scenarios:
       - name: 状態
         description: ID の一覧に A がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -148,6 +158,8 @@ scenarios:
         U->>PI: search_docs source=mindstella-agent-flows id=mindstella/startup
         PI-->>U: 今のプラグインのエージェントフロー
       ```
+
+      <!-- /map -->
     expected:
       - グローバルの設定のファイルの `mindstella-agent-flows` の行の `config` が、今のプラグインのフォルダの `agent-flows/project-index.yaml` を指している
       - '`mindstella-agent-flows` の行の `scope`・`outside_read` と、ほかの行が起動の前と同じ'

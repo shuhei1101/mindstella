@@ -107,6 +107,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1・A-2・A-3 を持ち、`favorites.yaml` に A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -117,6 +119,8 @@ flows:
         IF->>WS: favorites.yaml の末尾に A-3 を追加する
         IF-->>クライアント: 200、favorites: [A-1, A-3]
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200 で、`favorites` が `[A-1, A-3]`
       - '`favorites.yaml` の `items` が A-1・A-3 の順'
@@ -132,6 +136,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`parametrize`: `id` が空文字 / `favorite` が文字列 `"yes"` / `note` を持つ本文'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -140,6 +146,8 @@ flows:
         クライアント->>IF: POST（合わない値）
         IF-->>クライアント: 400
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 400
       - '`detail` に合わないキーと理由がある'
@@ -154,6 +162,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`Origin: https://attacker.example` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -162,6 +172,8 @@ flows:
         クライアント->>IF: POST（Origin: attacker.example）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
       - '`favorites.yaml` が作られていない'
@@ -174,6 +186,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持ち、`favorites.yaml` に A-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -182,6 +196,8 @@ flows:
         クライアント->>IF: POST（A-9, true）
         IF-->>クライアント: 404
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 404 で、`detail` に A-9 がある
       - '`favorites.yaml` が呼ぶ前と同じ'
@@ -195,6 +211,8 @@ flows:
         description: 資料 A-1 を持つワークスペース
         notes: '`Content-Type: text/plain` を付ける'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -203,6 +221,8 @@ flows:
         クライアント->>IF: POST（Content-Type: text/plain）
         IF-->>クライアント: 415
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 415
       - '`favorites.yaml` が作られていない'
@@ -215,6 +235,8 @@ flows:
       - name: make_workspace
         description: 資料 A-1 を持ち、`preview_url` を呼んだ後に `.mindstella/` を読み取り専用（`0o500`）にしたワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -225,6 +247,8 @@ flows:
         IF->>WS: 一時ファイルを書き込む（書き込めない）
         IF-->>クライアント: 500
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 500
       - '`detail` に書き込めなかったパスと理由がある'

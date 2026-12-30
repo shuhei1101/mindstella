@@ -18,6 +18,8 @@ scenarios:
   - name: ワークスペース
     description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースで、応答の途中でなく、まとめていない変更が無い
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -47,6 +49,8 @@ scenarios:
       PI-->>WSM: 変更した結果
       API-->>APP: クローズした
     ```
+
+    <!-- /map -->
   expected:
   - 外部のアプリが、停止の依頼をすぐに受け付けられている
   - Mock のセッションが止める依頼を受け、状態に停止済みが記録されている
@@ -68,6 +72,8 @@ scenarios:
   - name: ワークスペース
     description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースで、応答の途中
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -85,6 +91,8 @@ scenarios:
       CC->>MGR: 終了（SessionEnd のフック）
       MGR->>MGR: 停止の処理を終えてから、状態に停止済みを記録する
     ```
+
+    <!-- /map -->
   expected:
   - MindStella のセッションは Stop のフックの後に止まっている
   - 待つ間の MindStella のセッションの一覧が、停止の途中を返している
@@ -103,6 +111,8 @@ scenarios:
   - name: ワークスペース
     description: 状態は起動中だが tmux のペインとプロセスが無く、落ちる前のまとめていない変更が残っている
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -118,6 +128,8 @@ scenarios:
       MGR->>CHG: まとめていない変更の commit を依頼する（落ちていたことを説明に添える）
       MGR->>MGR: 状態に停止済みを記録する
     ```
+
+    <!-- /map -->
   expected:
   - 止める工程を飛ばし、まとめていない変更が落ちていたことを添えて commit され、状態に停止済みが記録されている
 - name: 正常シナリオ（強制の停止）
@@ -135,6 +147,8 @@ scenarios:
   - name: ワークスペース
     description: MindStella のセッションが応答の途中で、まとめていない変更がある
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -152,6 +166,8 @@ scenarios:
       MGR->>CHG: まとめていない変更の commit を依頼する（強制の停止で止めたことを説明に添える）
       MGR->>MGR: 停止の処理を終えてから、状態に停止済みを記録する
     ```
+
+    <!-- /map -->
   expected:
   - MindStella のセッションが応答の終わりを待たずに止まっている
   - まとめていない変更が、強制の停止で止めたことを添えて commit されている
@@ -172,6 +188,8 @@ scenarios:
   - name: ワークスペース
     description: 停止の依頼を受けて MindStella のセッションが止まり、状態がクローズ待ち
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       actor U as 利用者
@@ -194,6 +212,8 @@ scenarios:
       U->>NT: クローズの後に画面でコメントを送信する
       NT->>NT: スレッドに残す
     ```
+
+    <!-- /map -->
   expected:
   - MindStella のセッションは起動されず、コメントはスレッドに残り、クローズが受け付けられている
   - クローズの後に画面で届いたコメントも、スレッドに残り、MindStella のセッションを起動しない
@@ -212,6 +232,8 @@ scenarios:
   - name: ワークスペース
     description: 単一ユースケース『外部のアプリから起動する』で作ったワークスペースと MindStella のセッション
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -227,6 +249,8 @@ scenarios:
       APP->>API: MindStella のセッションの一覧を取得する（GET /workspaces/{id}/sessions）
       API-->>APP: 起動中・待っている書き込みがある
     ```
+
+    <!-- /map -->
   expected:
   - MindStella のセッションは起動したまま、状態に待っている書き込みがあることが記録されている
   - MindStella のセッションの一覧が、待っている書き込みがあることを返している（外部のアプリは停止を再依頼するか、強制を指定する）
@@ -245,6 +269,8 @@ scenarios:
   - name: ワークスペース
     description: MindStella のセッションが起動している
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -258,6 +284,8 @@ scenarios:
       MGR-->>WSM: ある
       API-->>APP: 先に MindStella のセッションを止めるよう求めるエラー
     ```
+
+    <!-- /map -->
   expected:
   - 配信元の行は変わらず、MindStella のセッションは起動したまま
   - 外部のアプリが、先に MindStella のセッションを止めるよう求めるエラーを受け取っている
@@ -278,6 +306,8 @@ scenarios:
   - name: ワークスペース
     description: MindStella のセッションを止めた後で、クローズの依頼と MindStella のセッションの作成の依頼が同時に届く
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -298,6 +328,8 @@ scenarios:
       WSM-->>API: クローズ済み
       API-->>APP: クローズしたワークスペースのエラー
     ```
+
+    <!-- /map -->
   expected:
   - ワークスペースがクローズされ、MindStella のセッションは起動せず、外部のアプリが作成の依頼にクローズしたワークスペースのエラーを受け取っている
 - name: 正常シナリオ（複数のセッションの停止を同時に依頼する）

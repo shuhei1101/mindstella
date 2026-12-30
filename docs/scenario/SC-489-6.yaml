@@ -13,6 +13,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -27,6 +29,8 @@ scenarios:
         U->>P: 表示形式のボードのボタンにホバーする
         P-->>U: ホバーした見た目のボードのボタン
       ```
+
+      <!-- /map -->
     expected:
       - ボードに未着手・進行中・保留・完了・中止の 5 列があり、T-1〜T-5 がそれぞれの状態の列にある
       - T-2 の詳細パネルに、進める検討事項として D-3 がある
@@ -46,6 +50,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -57,6 +63,8 @@ scenarios:
         U->>P: ドロワーの種類で「調査」を選ぶ
         P-->>U: 両方の条件に合うタスクだけのボード
       ```
+
+      <!-- /map -->
     expected:
       - 「保存」を選ぶと、ボードに T-1・T-2 のカードがあり、T-3 が無い
       - 「調査」を追加すると、ボードに T-2 のカードだけがある
@@ -76,6 +84,8 @@ scenarios:
         description: 記録を配っているサーバー。表示の幅は 768px
         notes: 5 列が幅に収まらず、横にもスクロールする幅にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -88,6 +98,8 @@ scenarios:
         U->>P: ボードを右端まで横にスクロールし、T-40 のカードを押す
         P-->>U: T-40 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、ページ全体に縦・横ともスクロールが無い
       - ボードを下へスクロールした後も、トップバーとタブの帯が画面の上に見えたままで、ページ全体の縦のスクロールの位置は 0 のまま
@@ -105,6 +117,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -115,6 +129,8 @@ scenarios:
         U->>P: T-1 のカードのタグ以外の所を押す
         P-->>U: T-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - タグ「保存」を押すと、ボードに T-1・T-2 のカードがあり、T-3 が無く、T-1 の詳細パネルは開かない
       - 絞り込みのボタンに件数のバッジが付き、ドロワーのタグの「保存」が選ばれている
@@ -132,6 +148,8 @@ scenarios:
         description: 記録を配っているサーバー。表示の幅は 768px
         notes: 5 列が幅に収まらず、横にスクロールする幅にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -144,6 +162,8 @@ scenarios:
         U->>P: T-1 のカードを押す
         P-->>U: T-1 の詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - カードの無い所を押したまま左へ動かすと、ボードの横のスクロールの位置が動かした分だけ右へ進む
       - ドラッグしている間、ボードの文字が選択されない
@@ -165,6 +185,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -177,6 +199,8 @@ scenarios:
         U->>P: 表示形式を表に切り替える
         P-->>U: 作成日時・更新日時の列を持つタスクの表
       ```
+
+      <!-- /map -->
     expected:
       - ボードのどのカードにも作成日時と更新日時が出る
       - 「更新日時」を初めて選ぶと、未着手の列のカードが更新日時の新しい順（T-1、T-3、T-2）に並ぶ

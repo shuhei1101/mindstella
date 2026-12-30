@@ -15,6 +15,8 @@ flows:
         description: TH-1 の書き込みは利用者の `案 A にする`（既読で、取り込んでいない）と、その後に送信された利用者の `案 B も見たい`（未読で、取り込んでいない）
         notes: '`body` は `D-1 を案 A で決定にしました`、`summary` は `D-1 の案の相談。案 A で決定`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -26,6 +28,8 @@ flows:
         IF->>WS: 返信を追加し、要約を書き、既読の利用者の書き込みを取り込み済みにする
         IF-->>クライアント: JSON（items: post TH-1-3・taken [TH-1-1]）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならない
       - 'TH-1 の末尾に AI の `D-1 を案 A で決定にしました`（`read: true`）が追加され、要約が渡した文になる'
@@ -44,6 +48,8 @@ flows:
         description: 正常系と同じワークスペース
         notes: '`take` は `false`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -52,6 +58,8 @@ flows:
         クライアント->>IF: reply workspace items [TH-1 body summary take false]
         IF-->>クライアント: JSON（taken は空）
       ```
+
+      <!-- /map -->
     expected:
       - TH-1 の末尾に AI の返信が追加される
       - 利用者の書き込みはどちらも `taken` が `null` のままで、`taken` が空
@@ -64,6 +72,8 @@ flows:
       - name: make_workspace
         description: 利用者が質問を送信してからクローズにしたスレッド TH-1 を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -72,6 +82,8 @@ flows:
         クライアント->>IF: reply workspace items [TH-1 body summary]
         IF-->>クライアント: JSON（items: error）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`items[0].error` に `TH-1` と `set_thread_status` でオープンに戻す案内がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -84,6 +96,8 @@ flows:
       - name: make_workspace
         description: スレッド TH-1 だけを持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -92,6 +106,8 @@ flows:
         クライアント->>IF: reply workspace items [TH-9 body summary]
         IF-->>クライアント: JSON（items: error）
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーにならず、`items[0].error` に `TH-9` がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -104,6 +120,8 @@ flows:
       - name: 空のフォルダ
         description: テストごとの一時フォルダ（`.mindstella/config.yaml` が無い）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -112,6 +130,8 @@ flows:
         クライアント->>IF: reply workspace items [TH-1 body summary]
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - ツールのエラーになる
       - エラーの本文にフォルダのパスがある
@@ -125,6 +145,8 @@ flows:
         description: オープンのスレッド TH-1 を持ち、ワークスペースのフォルダの書き込みの権限を外したワークスペース
         notes: root で動かすときは skip する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -135,6 +157,8 @@ flows:
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文が `エラー: ` で始まりトレースバックを含まない'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -147,6 +171,8 @@ flows:
       - name: make_workspace
         description: '`threads.yaml` の TH-1 から `status` を削除したワークスペース'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -156,6 +182,8 @@ flows:
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文に `threads.yaml: items[0]` で始まる行がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -169,6 +197,8 @@ flows:
         description: オープンのスレッド TH-1 を持つワークスペース
         notes: '`body` は `""`'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -177,6 +207,8 @@ flows:
         クライアント->>IF: reply workspace items [TH-1 body 空]
         IF-->>クライアント: JSON（items: error）
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーにならず、`items[0].error` に `引数の誤り: body:` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
@@ -191,6 +223,8 @@ flows:
       - name: 呼ぶ値
         description: '`session.claude_session_id` に、状態の MindStella のセッションと違う値を入れる'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -199,6 +233,8 @@ flows:
         クライアント->>IF: reply（違う claude_session_id）
         IF-->>クライアント: ツールのエラー
       ```
+
+      <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文が `エラー: MindStella のセッションだけが呼べます: reply`'
       - '`threads.yaml` の中身が呼ぶ前と同じ'

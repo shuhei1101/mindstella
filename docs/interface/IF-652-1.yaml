@@ -76,6 +76,8 @@ flows:
       - name: make_workspace
         description: 題名を持つワークスペース
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -92,6 +94,8 @@ flows:
         IF->>DC: POST ?wait=true content
         DC-->>IF: 200
       ```
+
+      <!-- /map -->
     expected:
       - '`preview_url` がツールのエラーにならず、`url` を GET すると 200 が返る'
       - 標準エラーに `mindstella.preview.hook_failed` の行が 1 行あり、`start`・ワークスペースのフォルダの名前・`exit_code`・`2` を含む
@@ -108,6 +112,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -119,6 +125,8 @@ flows:
         PU-->>クライアント: JSON（url・started: true）
         HK-->>PU: 終了コード 0（通知を呼ばない）
       ```
+
+      <!-- /map -->
     expected:
       - 標準エラーに `mindstella.preview.hook_failed` の行が無い
       - エンドポイントが要求を受けていない
@@ -133,6 +141,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -146,6 +156,8 @@ flows:
         PU->>IF: not_started
         IF->>DC: POST ?wait=true content
       ```
+
+      <!-- /map -->
     expected:
       - '`preview_url` がツールのエラーにならない'
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 起動時のフックが失敗しました（起動できない）`'
@@ -165,6 +177,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -180,6 +194,8 @@ flows:
         DC-->>IF: 200
         SV->>SV: プロセスを終了する
       ```
+
+      <!-- /map -->
     expected:
       - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 終了時のフックが失敗しました（終了コード 2）`'
       - 常駐サーバーのプロセスが残っていない
@@ -194,6 +210,8 @@ flows:
       - name: make_workspace
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -207,6 +225,8 @@ flows:
         HK-->>IF: 終了コード 2
         IF->>IF: mindstella.preview.hook_failed を記録し、送信しない
       ```
+
+      <!-- /map -->
     expected:
       - 標準エラーに `mindstella.preview.hook_failed` の行が 1 行ある
       - 標準エラーに送信の行が無い

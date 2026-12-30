@@ -30,6 +30,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -54,6 +56,8 @@ scenarios:
         U->>P: 変更履歴から「最新」を選ぶ
         P-->>U: マーカーと差分のない画面
       ```
+
+      <!-- /map -->
     expected:
       - 差分の表示に入る前は、どの項目にもタブにもマーカーが無く、トップバーの変更履歴のボタンに未読の件数 2 が出る
       - 変更履歴の一覧の先頭に「最新」、その次に「今回の差分」があり、その下にまとまり「D-3 を見直す」「記録を作る」が新しい順に日時と説明つきで並び、どちらにも未読のマーカーが付く。「前回開いてから」の行が無い
@@ -91,6 +95,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -103,6 +109,8 @@ scenarios:
         U->>P: A-1 を押す
         P-->>U: そのまとまりの前後の本文の差分
       ```
+
+      <!-- /map -->
     expected:
       - 一覧に「検討事項を直す」「仕様書を直す」が新しい順に、日時と変わった項目の数つきで並ぶ
       - 「仕様書を直す」を選ぶと、資料のタブと A-1 にマーカーが付き、検討事項のタブと D-3 には付かない
@@ -120,6 +128,8 @@ scenarios:
         description: MCP のツールで D-3 の本文を書き換え、`commit` を呼ばない
         notes: D-3 の書き換えはまだまとめていない変更になる
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -130,6 +140,8 @@ scenarios:
         U->>P: 「まだまとめていない変更」を選ぶ
         P-->>U: D-3 に変更のマーカー
       ```
+
+      <!-- /map -->
     expected:
       - 一覧の先頭に「まだまとめていない変更」があり、変わった項目の数が 1
       - 選ぶと D-3 に変更のマーカーが付き、D-1 には付かない
@@ -151,6 +163,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。変更履歴からそのまとまりを選んである
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -161,6 +175,8 @@ scenarios:
         U->>P: 図の Raw を押す
         P-->>U: 記法の行ごとの差分
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の図の枠に変わった色が付き、図の中の要素には色が付かない
       - 図の Raw で、期間を変えた行が削除した行と追加した行として出る
@@ -180,6 +196,8 @@ scenarios:
       - name: 開いている画面
         description: 差分の表示を出していない検討事項の表。トップバーの変更履歴のボタンに未読の件数が出ていない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
@@ -197,6 +215,8 @@ scenarios:
         U->>P: 「検討事項を直す」を選び、D-3 を押す
         P-->>U: 本文の変更を出した詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 再読み込みの操作をせずに、トップバーの変更履歴のボタンに未読の件数 1 が出て、開いていた画面と URL の search params は変わらない
       - 変更履歴の一覧で、「検討事項を直す」が「記録を作る」より上に未読のマーカーつきで並び、「記録を作る」には未読のマーカーが無い
@@ -221,6 +241,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -235,6 +257,8 @@ scenarios:
         U->>P: モーダルを閉じ、ページを再読み込みする
         P-->>U: 未読の件数の無い変更履歴のボタン
       ```
+
+      <!-- /map -->
     expected:
       - 開いた直後、トップバーの変更履歴のボタンに未読の件数 2 が出る（まだまとめていない変更は数えない）
       - 変更履歴のモーダルの一覧の上に「すべて既読にする」があり、「D-3 を足す」「D-1 を足す」に未読のマーカーが付き、「最新」「まだまとめていない変更」には付かない
@@ -254,6 +278,8 @@ scenarios:
         description: MCP のツールで D-3 の本文を書き換え、検討事項 D-6 を追加して `commit`（説明「D-3 を直し、D-6 を足す」）する
         notes: 保持する回数が 0 のため、D-3 は変更履歴を持たない
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -264,6 +290,8 @@ scenarios:
         U->>P: D-3 を押す
         P-->>U: 今の内容だけの詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 検討事項の表で D-6 に新規のマーカーが付き、D-3 には変更のマーカーが付かない。D-1・D-2・D-4・D-5 にもマーカーが付かない
       - D-3 の詳細パネルに差分のマーカーが無く、今の本文だけが出る
@@ -282,6 +310,8 @@ scenarios:
         description: もう一度 D-3 の本文を書き換え、`commit`（説明「2 回目」）する
         notes: 保持する回数が 1 のため、「1 回目」の D-3 の変更履歴は消えている
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -292,6 +322,8 @@ scenarios:
         U->>P: D-3 を押す
         P-->>U: 今の本文と、そのまとまりの差分を出せない旨
       ```
+
+      <!-- /map -->
     expected:
       - 「1 回目」を選ぶと D-3 に変更のマーカーが付く
       - D-3 の詳細パネルは今の本文を出し、そのまとまりの差分を出せない旨が出る
@@ -310,6 +342,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。変更履歴からそのまとまりを選んである
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -318,6 +352,8 @@ scenarios:
         U->>P: D-3 の詳細パネルを開く
         P-->>U: 今の本文と、本文の差分を出せない旨
       ```
+
+      <!-- /map -->
     expected:
       - D-3 の本文は今の内容が Markdown として描かれ、差分のマーカーが無い
       - 本文の差分を出せない旨が出る
@@ -341,6 +377,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -355,6 +393,8 @@ scenarios:
         U->>P: 調査の画面を開き、R-1 を押す
         P-->>U: 取り下げのマーカーと理由を出した詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 一覧の「重複と不要な調査を片付ける」の件数が 2（変えた R-1 と削除した N-2）
       - 選ぶと、メモと調査のタブにマーカーが付く。メモのタブの件数は N-1 の 1 件のまま
@@ -378,6 +418,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -392,6 +434,8 @@ scenarios:
         U->>P: 差分の表示から抜ける
         P-->>U: 今の HTML の本文を描いた詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 資料のタブにマーカーが付き、A-1 に変更のマーカーが付く
       - A-1 の詳細パネルの描いた本文で、書き換えた 2 つ目の段落に変更のマーカーが付き、変えていない 1 つ目・3 つ目の段落にはマーカーが無い
@@ -415,6 +459,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -428,6 +474,8 @@ scenarios:
         U->>Q: 「最新」を選ぶ
         Q-->>U: マーカーのない今の内容
       ```
+
+      <!-- /map -->
     expected:
       - 「仕様書を直す」を選ぶと、URL の search params が V-1 を持ち、履歴の数が増えていない
       - 端末の保存領域が空のブラウザで同じ URL を開くと、トップバーに「仕様書を直す」の札が出て、資料のタブと A-1 にマーカーが付き、検討事項のタブと D-3 には付かない
@@ -446,6 +494,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -454,6 +504,8 @@ scenarios:
         U->>P: 記録に無いまとまり V-99 を持つ URL を開く
         P-->>U: マーカーのない今の内容
       ```
+
+      <!-- /map -->
     expected:
       - トップバーに選んだ時点の札が無く、どのタブにも D-3 にもマーカーが付かない
       - 開いた後の URL の search params が時点を持たない
@@ -476,6 +528,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -487,6 +541,8 @@ scenarios:
         U->>P: 本文の「決め方へ」を押す
         P-->>U: 「決め方」の見出しまでスクロールした本文
       ```
+
+      <!-- /map -->
     expected:
       - 「仕様書を直したところ」を押すと、トップバーに「仕様書を直す」の札が出て、資料のタブにマーカーが付き、検討事項のタブには付かない
       - 「仕様書を直したところ」を押した後も D-3 の詳細パネルが開いたままで、URL の search params が `id=D-3` と `diff=V-1` を持ち、履歴の数が増えていない
@@ -510,6 +566,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -519,6 +577,8 @@ scenarios:
         U->>P: 本文の「古い直し」「前回から」「まとめる前」を順に押す
         P-->>U: 「検討事項を直す」の差分の表示のまま
       ```
+
+      <!-- /map -->
     expected:
       - どのリンクを押した後も、トップバーの札が「検討事項を直す」のままで、D-3 に変更のマーカーが付いたまま
       - どのリンクを押した後も、URL の search params が `diff=V-1` を持ち、`h` を持たず、履歴の数が増えていない
@@ -539,6 +599,8 @@ scenarios:
         description: 記録を配っているサーバー。変更履歴からそのまとまりを選んである。端末の保存領域は空
         notes: ミニマップは既定で表示する
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -557,6 +619,8 @@ scenarios:
         U->>P: 差分の表示から抜ける
         P-->>U: ミニマップのない詳細
       ```
+
+      <!-- /map -->
     expected:
       - 差分の表示の間に A-2 の詳細パネルを開くと、ミニマップが出ない
       - A-1 の詳細パネルにミニマップが出て、削除した段落のマーカーと追加した段落のマーカーの 2 つが、本文の中のその箇所と同じ上下の順で並ぶ
@@ -580,6 +644,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant U as 利用者
@@ -596,6 +662,8 @@ scenarios:
         U->>P: 差分の表示から抜ける
         P-->>U: 今の本文を描いた詳細パネル
       ```
+
+      <!-- /map -->
     expected:
       - 資料のタブにマーカーが付き、A-1 に変更のマーカーが付く
       - A-1 を開いた直後は、範囲が原文の差分で出て、2 つ目の段落の原文の行が削除した行と追加した行で、変えた文字が色分けされて出る
@@ -617,6 +685,8 @@ scenarios:
       - name: make_workspaceの補足 2
         description: 変更の検知が、外部の変更のまとまりを `commit` した状態にする
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -628,6 +698,8 @@ scenarios:
         U->>P: 外部の変更のまとまりを選ぶ
         P-->>U: D-1 に変更のマーカーを出し、詳細パネルで回答の前後を出す
       ```
+
+      <!-- /map -->
     expected:
       - 変更履歴の一覧で、外部の変更のまとまりが MindStella のセッション・利用者のまとまりと見分けられる
       - 外部の変更のまとまりを選ぶと、D-1 が変更のマーカーを持ち、詳細パネルに回答の前後が出る

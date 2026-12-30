@@ -17,6 +17,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -35,6 +37,8 @@ scenarios:
         P-->>U: 送信したことと、残った 1 件
         P-->>U: ボードの D-1 のカードからコメントのマーカーを外す
       ```
+
+      <!-- /map -->
     expected:
       - オープンのスレッドが 2 件増え、最初の書き込みが D-1 への「案 A にする」と、A-1 の本文の 2 行目の文を選んだ箇所を持つ「ここは言い換える」で、どちらも取り込み待ちである
       - TH-1 の末尾に利用者の「了解」が追加され、AI の未読で、TH-1 が取り込み待ちである
@@ -58,6 +62,8 @@ scenarios:
         description: 幅 900px 以下（コメントの一覧（左のパネル）を画面の幅いっぱいに出し、行から開いた詳細パネルを閉じるとパネルへ戻る幅。画面設計『コメントの一覧』）
         notes: 800px
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -68,6 +74,8 @@ scenarios:
         U->>P: ブラウザの戻る操作
         P-->>U: 詳細パネルを閉じ、レビュー中を確かめる画面を出したままにする
       ```
+
+      <!-- /map -->
     expected:
       - A-1 の詳細パネルが開き、箇所の文が画面の中にあり、示されている
       - 戻る操作で詳細パネルが閉じ、レビュー中を確かめる画面が開いたままで、URL の search params が `id` を持たない
@@ -87,6 +95,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -102,6 +112,8 @@ scenarios:
         P->>SV: レビュー中のコメントを戻す
         P-->>U: 2 件の一覧と、D-1 のカードの件数 2
       ```
+
+      <!-- /map -->
     expected:
       - レビュー中のコメントが「案 A に決める」と「案 B も見たい」の 2 件である
       - ページを再度開いても、一覧に同じ 2 件が出る
@@ -118,6 +130,8 @@ scenarios:
       - name: レビュー中の書き込み
         description: D-1 への 2 件
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -129,6 +143,8 @@ scenarios:
         SV--xP: つながらない
         P-->>U: 送信できなかったことを出す
       ```
+
+      <!-- /map -->
     expected:
       - 画面に、送信できなかった旨が出る
       - レビュー中を確かめる画面に 2 件がチェックしたまま残っている
@@ -145,6 +161,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -153,6 +171,8 @@ scenarios:
         U->>P: レビュー中を確かめる画面で、ただ 1 件のチェックを外す
         P-->>U: まとめて送信するボタンを押せなくする
       ```
+
+      <!-- /map -->
     expected:
       - まとめて送信するボタンが押せない
       - ワークスペースのスレッドが 0 件である
@@ -171,6 +191,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -185,6 +207,8 @@ scenarios:
         P->>SV: 送信する
         SV-->>P: 受け付けた
       ```
+
+      <!-- /map -->
     expected:
       - 最初に送信したとき、スレッドが 0 件で、2 件ともレビュー中に残る
       - A-1 への行に、箇所が本文に合わない理由が出る
@@ -218,6 +242,8 @@ scenarios:
       - name: レビュー中の書き込み
         description: D-1 への「案 A にする」と、項目に紐づかない 2 行の「全体に目を通した」の 2 件
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -237,6 +263,8 @@ scenarios:
         SV-->>P: 受け付けた（Claude Code へ入力した）
         P-->>U: 送信して Claude Code へ入力したこと
       ```
+
+      <!-- /map -->
     expected:
       - オープンのスレッドが 2 件ある
       - 会話の記録に user のメッセージが 1 件だけ増え、その中身が `[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。` の 1 行のみである
@@ -259,6 +287,8 @@ scenarios:
       - name: レビュー中の書き込み
         description: 未決定の検討事項 D-1 への「案 A にする」の 1 件
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -276,6 +306,8 @@ scenarios:
         SV-->>P: 受け付けた（Claude Code へは入力できなかった）
         P-->>U: スレッドは残したが Claude Code へ入力できなかったこと
       ```
+
+      <!-- /map -->
     expected:
       - オープンのスレッドが 1 件あり、レビュー中の書き込みが 0 件である
       - 送信した結果に、スレッドは残したが Claude Code へ入力できなかったことが出る
@@ -300,6 +332,8 @@ scenarios:
       - name: レビュー中の書き込み
         description: A の未決定の検討事項 D-1 への「案 A にする」と、B の未決定の検討事項 D-1 への「案 B にする」
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -319,6 +353,8 @@ scenarios:
         SV->>TM: ペイン 2 へ貼って確定する
         TM->>C2: 1 回の入力
       ```
+
+      <!-- /map -->
     expected:
       - ペイン 1 の設定のフォルダの会話の記録に user のメッセージが 1 件だけ増え、ペイン 2 の設定のフォルダの会話の記録にも 1 件だけ増える
       - どちらの送信した結果にも、Claude Code へ入力したことが出る
@@ -336,6 +372,8 @@ scenarios:
       - name: レビュー中の書き込み
         description: 未決定の検討事項 D-1 への「案 A にする」の 1 件
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -350,6 +388,8 @@ scenarios:
         SV-->>P: 受け付けた（Claude Code へは入力できなかった）
         P-->>U: スレッドは残したが Claude Code へ入力できなかったこと
       ```
+
+      <!-- /map -->
     expected:
       - オープンのスレッドが 1 件あり、レビュー中の書き込みが 0 件である
       - ペインのシェルに何も入力されていない
@@ -370,6 +410,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -381,6 +423,8 @@ scenarios:
         SV->>SV: 箇所の選んだ文とその前後の文字を HTML の本文の描いた文と照らす
         SV-->>P: 受け付けた
       ```
+
+      <!-- /map -->
     expected:
       - オープンのスレッドが 1 件あり、最初の書き込みが A-1 の本文の選んだ文「言い換えたい文」とその前後の文字の箇所を持つ
       - レビュー中の書き込みが 0 件である
@@ -399,6 +443,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -410,6 +456,8 @@ scenarios:
         SV-->>P: A-1 へのコメントの箇所が本文に合わない（何も送信していない）
         P-->>U: A-1 への行に、箇所が合わない理由を出す
       ```
+
+      <!-- /map -->
     expected:
       - スレッドが 0 件で、A-1 へのコメントがレビュー中に残る
       - A-1 への行に、箇所が本文に合わない理由が出る
@@ -428,6 +476,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -444,6 +494,8 @@ scenarios:
         U->>P: TH-1 への返信の行の入口を押す
         P-->>U: TH-1 のスレッド（クローズ・「オープンに戻す」）
       ```
+
+      <!-- /map -->
     expected:
       - TH-1 への返信の行はチェックできず、まとめて送信する対象に入らない
       - D-1 へのオープンのスレッドが 1 件でき、TH-1 はクローズのまま書き込みが増えない
@@ -462,6 +514,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -472,6 +526,8 @@ scenarios:
         U->>P: 「続きを表示」を押す
         P-->>U: 本文の 8 行を全て出す
       ```
+
+      <!-- /map -->
     expected:
       - 項目を指さない行の頭に「新規スレッド」の札があり、「項目を指さない」の文字が無い
       - 開いたとき、行の本文は 5 行目までが見え、6 行目以降は見えず、「続きを表示」がある
@@ -485,6 +541,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションが落ちていて（状態は起動中だがペインとプロセスが無い）、クローズ待ちでない。レビュー中の書き込みを 1 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -501,6 +559,8 @@ scenarios:
         SV->>CC: 準備ができた後に届いた件数を貼る
         SV-->>PV: 送信した件数と、再起動して入力したこと
       ```
+
+      <!-- /map -->
     expected:
       - 書き込みがスレッドに追加され、レビュー中から外れている
       - Mock の claude-balancer が受けた引数に `--resume` があり、再起動した Claude Code の会話の記録に届いた件数の入力がある
@@ -519,6 +579,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -537,6 +599,8 @@ scenarios:
         P->>SV: レビュー中の書き込みとスレッドを読み直す
         P-->>U: 送信した結果を出し、読み込み中のアイコンを外す
       ```
+
+      <!-- /map -->
     expected:
       - オープンのスレッドが 1 件だけ増え、最初の書き込みが D-1 への「案 A にする」である
       - 送信の要求が 1 回だけ送信されている
@@ -558,6 +622,8 @@ scenarios:
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -574,6 +640,8 @@ scenarios:
         SV-->>P: 受け付けた
         P-->>U: 送信したこと
       ```
+
+      <!-- /map -->
     expected:
       - MindStella のセッションのペインに、届いた案の選択の件数 2 を持つ入力が 1 回だけ入る。入力は件数の 1 行のみである
       - 利用者が案を選んだ検討事項の一覧が D-1（案 B）・D-2（案 B）を返却する

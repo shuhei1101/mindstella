@@ -136,6 +136,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動していて、`launch.json` がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -144,6 +146,8 @@ flows:
         画面->>IF: GET
         IF-->>画面: 200 status: running、warnings: []
       ```
+
+      <!-- /map -->
     expected:
       - |-
         応答が次の値を持つ。
@@ -164,6 +168,8 @@ flows:
         description: '`session.json` が `crashed` で、`last_error` に `account: 空いたアカウントがありません` を持つ'
         notes: 取り込み待ちのスレッドを 2 件持つ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -172,6 +178,8 @@ flows:
         画面->>IF: GET
         IF-->>画面: 200 status: crashed、last_error
       ```
+
+      <!-- /map -->
     expected:
       - '`status` が `crashed`、`last_error` が `account: 空いたアカウントがありません`、`waiting` が 2'
     test: test_normal_when_restart_failed
@@ -185,6 +193,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動していて、状態のフォルダに `launch.json` が無い
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -193,6 +203,8 @@ flows:
         画面->>IF: GET
         IF-->>画面: 200 warnings: [launch_record_missing]
       ```
+
+      <!-- /map -->
     expected:
       - '`warnings` が `[launch_record_missing]`'
     test: test_normal_when_launch_record_missing
@@ -204,6 +216,8 @@ flows:
       - name: 常駐サーバー
         description: 正常系と同じ
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant クライアント
@@ -212,6 +226,8 @@ flows:
         クライアント->>IF: GET（Host: evil.example.test）
         IF-->>クライアント: 403
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 403
     test: test_error_when_host_rejected
@@ -227,6 +243,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションを止めてクローズした
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -238,6 +256,8 @@ flows:
         PI-->>IF: outside_read: false
         IF-->>画面: 200 closed: true
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200、`closed` が真、`warnings` が空の並び
     test: test_normal_when_closed
@@ -251,6 +271,8 @@ flows:
       - name: ワークスペース
         description: MindStella のセッションが起動していて、`launch.json` がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant 画面
@@ -262,6 +284,8 @@ flows:
         PI-->>IF: 500
         IF-->>画面: 200 closed: false・warnings: [source_unreachable]
       ```
+
+      <!-- /map -->
     expected:
       - ステータスが 200、`closed` が偽、`warnings` が `["source_unreachable"]`
     test: test_normal_when_source_unreachable

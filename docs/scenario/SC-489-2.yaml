@@ -13,6 +13,8 @@ scenarios:
         description: 別のバージョンのプラグインのフォルダは `/old/plugins/mindstella/0.6.0`
         notes: プラグインを上げた後のワークスペースと同じ構造
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as 外部のアプリ（起動のコマンド）
@@ -27,6 +29,8 @@ scenarios:
         SV->>WS: プレビューのセクションを、常駐サーバーのポートのこのワークスペースの画面の URL にして書き直す
         SV-->>CC: 127.0.0.1 の常駐サーバーのポートの URL
       ```
+
+      <!-- /map -->
     expected:
       - README の書き直しの後、起動のコマンドが `{サーバーのプラグインのフォルダ}/bin/mindstella {ワークスペースの絶対パス}` で、`/old/plugins/mindstella/0.6.0` を含まない
       - 起動のコマンドのセクションに、任意の引数（進め方の文書・追加の MCP・プラグイン）の一覧がある
@@ -44,6 +48,8 @@ scenarios:
         description: 作成を済ませ、直下の `README.md` を削除したワークスペース
         notes: この機能を入れる前のバージョンで作り、記録が残っているフォルダを開くワークスペースと同じ構造
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as 外部のアプリ（起動のコマンド）
@@ -55,6 +61,8 @@ scenarios:
         SV->>WS: 一覧を書く
         SV-->>CC: 書いた README のパス
       ```
+
+      <!-- /map -->
     expected:
       - 直下に `README.md` があり、1 行目が自動で書いたマーカーである
       - プレビューのセクションと、起動・接続のコマンドがあり、スキルの呼び方が無い
@@ -67,6 +75,8 @@ scenarios:
         description: 作成を済ませ、直下の `README.md` を利用者が書いた中身に置き換えたワークスペース
         notes: '`README.md` の中身は `# 家計簿アプリの話し合い`（自動で書いたマーカーが無い）'
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant CC as 外部のアプリ（起動のコマンド）
@@ -79,6 +89,8 @@ scenarios:
         CC->>SV: プレビューの URL
         SV-->>CC: 127.0.0.1 の常駐サーバーのポートの URL（README は書かない）
       ```
+
+      <!-- /map -->
     expected:
       - README の書き直しの結果が、書かなかったことを示す
       - README の書き直しとプレビューの URL の後も、直下の `README.md` の中身が呼ぶ前と同じである
