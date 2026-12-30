@@ -944,7 +944,7 @@ exceptions:
   - name: InvalidDefaultsError
     condition: |-
       既定値のファイル（`config/defaults.yaml`）が、YAML として読み込めない、参照するキーが無い、または値の型が違う。
-      応答を待つ上限（`request_limits`）を返却しない古いコードの常駐サーバーへ接続し、既定値から計算する場合のみ発生する。
+      応答を待つ上限（`request_limits`）を返却しないか、必要な名前が欠けている古いコードの常駐サーバーへ接続し、既定値から計算する場合のみ発生する。
       終了コード 1。標準エラーにファイルのパスと理由を出し、ワークスペースと MindStella のセッションを作らず、再接続も依頼しない。
       同じファイルを読み込む常駐サーバーを起動する場合は、常駐サーバーの起動が先に失敗し、ServerStartError になる
   - name: ServerCheckFailedError
@@ -1005,7 +1005,7 @@ constraints:
     constraint: |-
       仮想環境の Python の標準ライブラリ（`urllib.request`）で `http://127.0.0.1:{MINDSTELLA_PORT}` へ JSON を送信する。`Host` は `127.0.0.1:{ポート}`。
       打ち切りは、『常駐サーバーの状態』の `request_limits` の値にする。
-      応答に `request_limits` が無い場合（古いコードの常駐サーバー）は、既定の設定値から同じ計算で求めた値を使用する（`session reconnect-mcp` も同じ）。
+      応答に `request_limits` が無いか、必要な名前が欠けている場合（古いコードの常駐サーバー）は、既定値から同じ計算で求めた値で補う（`session reconnect-mcp` も同じ）。
       状態を取得できない場合（つながらない・時間切れ・200 以外）は、作成も入力もしていないことと再実行の案内を標準エラーに出し、終了コード 1 で終わる。
       作成の応答を待つ上限を過ぎた場合は、記録の移し替えの途中の可能性があることと、再実行で作成済みのセッションへ接続できることを案内する
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
