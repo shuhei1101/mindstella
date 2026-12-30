@@ -8,7 +8,7 @@ idempotent: false
 callers:
   - SC-1118-1#
   - IF-1086-1#
-side_effects: 救助エージェント（`claude -p`）を 1 回起動する。安全な場合は、対象のペインへキー `1` を 1 回送信する。状態のフォルダの `permission-dialog.json` を作成・書き換え・削除する。Discord の Webhook へ、確認画面ごとに 1 件の `POST`。判断と送信の結果を標準エラーに記録する（Webhook の URL・画面の全文・ツールの入力を含めない）。ワークスペースの記録・`session.json`・`input-watch.json`・`response.json` は書き換えない
+side_effects: 救助エージェント（`claude -p`）を 1 回起動する。安全な場合は、対象のペインへキー `1` を 1 回送信する。状態のフォルダの `permission-dialog.json` を作成・書き換え・削除する。Discord の Webhook へ、確認画面ごとに 1 件の `POST`。判断の結果と使用されたモデルの ID（初期化の出力の `model`）・送信の結果を標準エラーに記録する（Webhook の URL・画面の全文・ツールの入力を含めない）。ワークスペースの記録・`session.json`・`input-watch.json`・`response.json` は書き換えない
 exclusivity: 検知と記録の判定は見回りのスレッドで実行する。判断・選択・選択後の確認は、確認画面ごとの `daemon` のスレッドで実行し、ほかのセッションの見回りを待たせない。1 つの MindStella のセッションで同時に実行する判断は 1 つのみとする。`permission-dialog.json` は `session.json` ごとの書き込みの鍵を取って書き換え、書き換える前に、`permission-dialog.json` の `session` と `dialog` が判断を始めた時点と同じことを確認する（`session.json` の `session` とは比べない）。違う場合は、結果を破棄する。画面の照合とキーの送信は、『コメントをまとめて送信する』と同じペインごとの入力の鍵の中で実行する。tmux・会話の記録・救助エージェントを待つ間は、`session.json` の鍵を持たない
 exceptions:
   - name: なし（正常終了）
