@@ -1,0 +1,20 @@
+ers
+
+    Plugin MCPs (/plugin to manage)
+  ❯ ✔ plugin:ai-monitor:ai-monitor-tools               10 tools
+    ✔ plugin:aituber:aituber                           1 tool
+    ✔ plugin:dev-docs:dev-docs-admin                   3 tools
+    ✔ plugin:gui-support:gui-support                   16 tools
+    ✔ plugin:mdmark:mdmark                             7 tools
+    ✔ plugin:media-transcript:media-transcript         3 tools
+    ✔ plugin:mindstella:mindstella                     38 tools
+    ✔ plugin:observability-tools:observability-tools   5 tools
+    ✔ plugin:project-index:project-index               7 tools
+    ✔ plugin:project-index:project-index-admin         7 tools
+    ✔ plugin:rule-inject:rule-inject                   11 tools
+    ✔ plugin:voice-paste:voice-paste                   4 tools
+
+  Learn more: https://code.claude.com/docs/en/mcp
+
+  ↑/↓ to navigate · enter to view · esc to close
+mcp parse: None
