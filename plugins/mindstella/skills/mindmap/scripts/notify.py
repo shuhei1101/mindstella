@@ -54,6 +54,9 @@ BlockedReason = Literal["draft", "dialog", "input_failed", "reply_missing", "res
 # 動かせないことの本文の 1 行目の名前の後ろの文言
 BLOCKED_TEXT = "送信したコメントを処理できません"
 
+# 取り込んでいない送信が無く、起動メッセージを確定できない場合の、本文の 1 行目の名前の後ろの文言
+START_BLOCKED_TEXT = "起動後の作業を始められません"
+
 # 動かせない理由ごとの本文の括弧の中の文言（response_failed は、下の表に無い種類のエラーに使用する）
 BLOCKED_REASON_TEXTS: dict[BlockedReason, str] = {
     "draft": "入力欄に書きかけの文がある",
@@ -165,9 +168,17 @@ def build_stopped_content(name: str, reason: StopReason, url: str | None) -> str
 
 
 def build_blocked_content(
-    name: str, reason: BlockedReason, url: str | None, *, error: str | None = None
+    name: str,
+    reason: BlockedReason,
+    url: str | None,
+    *,
+    error: str | None = None,
+    has_sends: bool = True,
 ) -> str:
-    """`{名前}: 送信したコメントを処理できません（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
+    """`{名前}: {BLOCKED_TEXT}（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。
+
+    取り込んでいない送信が無ければ（`has_sends` が偽）、START_BLOCKED_TEXT にする。
+    """
     text = BLOCKED_REASON_TEXTS[reason]
     # 応答の失敗: エラーの種類ごとの文言にし、知らない種類は値を入れる
     if reason == "response_failed":
@@ -312,6 +323,7 @@ def notify_blocked(
     describe: Callable[[], tuple[str, str | None] | None],
     *,
     error: str | None = None,
+    has_sends: bool = True,
     environ: Mapping[str, str] = os.environ,
     send: Callable[[str, str], bool] = send_webhook,
 ) -> threading.Thread | None:

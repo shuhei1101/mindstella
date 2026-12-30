@@ -205,6 +205,29 @@ class InputWatcher:
             and folder.is_dir()
         )
 
+    def _watch_first_message(
+        self,
+        workspace_id: str,
+        folder: Path,
+        current: SessionState,
+        sends: tuple[Send, ...],
+        screen: PaneScreen | None,
+    ) -> bool:
+        """応答していない間に、起動メッセージの状況に合わせて確定か記録をし、件数の通知の見回りへ進まないかを返却する。"""
+        raise NotImplementedError
+
+    def _confirm_first_message(
+        self, workspace_id: str, folder: Path, current: SessionState, *, has_sends: bool
+    ) -> None:
+        """残っている起動メッセージを確定し、結果に合わせて時刻と通知を更新する。"""
+        raise NotImplementedError
+
+    def _report_first_message(
+        self, workspace_id: str, current: SessionState, *, has_sends: bool
+    ) -> None:
+        """端末へ入力できない状態が続いていて、どちらの記録にも通知が無ければ、記録してから利用者へ通知する。"""
+        raise NotImplementedError
+
     def _watch_responding(
         self, workspace_id: str, current: SessionState, screen: PaneScreen | None
     ) -> None:

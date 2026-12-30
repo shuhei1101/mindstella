@@ -27,6 +27,7 @@ import claude_input
 import claude_screen
 import commands
 import config_defaults
+import first_message_records
 import input_records
 import notify
 import project_index
@@ -86,7 +87,7 @@ NO_ACCOUNT_EXIT = 125
 _SIGNAL_EXIT_BASE = 128
 
 # 準備ができた後にペインへ入力する 1 行
-FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
+FIRST_INPUT = first_message_records.FIRST_MESSAGE
 
 # /exit の入力
 _EXIT_INPUT = "/exit"
@@ -1052,6 +1053,17 @@ def _record_response(
             current,
             lambda record: replace(record, interrupted_prompt_id=prompt_id),
         )
+
+
+def _record_first_message(
+    ctx: ResidentContext,
+    workspace_id: str,
+    current: SessionState,
+    kind: str,
+    event: dict[str, object],
+) -> None:
+    """起動メッセージの到達と割り込みを記録する。新規の送信があれば、状況を変える前に入力の状況を初期化する。"""
+    raise NotImplementedError
 
 
 def _change_input_record(

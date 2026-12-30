@@ -1003,14 +1003,17 @@ flows:
     summary: Interrupt が届かず、割り込みの前の送信の記録が無くても、止めた応答を再開しない
     setup:
       - name: Mock
-        description: 正常系と同じ。起動メッセージの確定を受けると、UserPromptSubmit のフックを叩く
-      - name: Mockの補足
-        description: 直後に応答を止めて起動メッセージを入力欄に戻す。Interrupt のフックは叩かない
+        description: 正常系と同じ。起動メッセージが、割り込みで止めた後の入力欄に戻っている
       - name: 常駐サーバー
         description: 正常系と同じ
       - name: 状態
-        description: '`status` が `pending` の `first-message.json` と、取り込み待ちのスレッド 1 件'
+        description: '`responding` が真の `session.json` と、`status` が `pending` の `first-message.json`'
+        notes: 見回りが、到達の前に送信を記録しないようにする
+      - name: ワークスペース
+        description: 取り込み待ちのスレッド 1 件
         notes: '`input-watch.json` は無い'
+      - name: 出来事
+        description: 最初の見回りの前に、起動メッセージの `prompt_submit` を送信する。`interrupt` は送信しない
     flow: |
       <!-- map -->
 
@@ -1019,10 +1022,9 @@ flows:
         participant WT as 見回りのスレッド
         participant ST as 状態のフォルダとワークスペース
         participant CC as Claude Code（Mock）
-        WT->>CC: Enter のみ
         CC->>ST: prompt_submit（delivered になり、今の送信を記録する）
-        Note over CC: 利用者が止め、起動メッセージが入力欄に戻る
-        WT-->>CC: 画面を参照する（起動メッセージがある）
+        Note over CC: 利用者が止め、起動メッセージが入力欄に戻っている
+        WT-->>CC: 画面を参照する（応答中の表示が無く、起動メッセージがある）
         WT->>ST: interrupted に変える
         Note over ST: 新規のコメントを送信する
         WT->>CC: Enter のみ
@@ -1030,7 +1032,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 2 件目の書き込みを追加するまで、判定するまでの時間を過ぎても、起動メッセージの確定は 1 回のみである
+      - 2 件目の書き込みを追加するまで、判定するまでの時間を過ぎても、貼り付けもキーも受けていない
       - '`status` が `interrupted` になり、Webhook の Mock が要求を受けていない'
       - 2 件目の書き込みを追加すると、貼り付けを受けずに起動メッセージを確定する
     test: test_normal_when_first_message_interrupt_lost

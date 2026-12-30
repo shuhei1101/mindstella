@@ -149,6 +149,8 @@ class InputPlan:
     text: str
     # 書き換える前の入力の状況（残っている通知を見分ける。記録しない入力では None）
     record: InputRecord | None
+    # 残っている起動メッセージの確定のみをし、残っていなければ入力しないか
+    confirms_first_message_only: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -248,6 +250,10 @@ class InputTargets:
         if not isinstance(target, InputTarget) or self._managed(root) is None:
             return "ended"
         return self._enter_recorded(root, target, retry_from=expected)
+
+    def confirm_first_message(self, root: Path) -> InputOutcome:
+        """入力欄に残っている起動メッセージを、貼らずに確定する。鍵を待つ間に、届いたか、入力欄から無くなっていれば入力しない。"""
+        raise NotImplementedError
 
     def enter_text(self, root: Path, text: str) -> InputOutcome:
         """通知でない文を、空の入力欄にだけ入力する。入力の状況には記録しない。"""
@@ -960,6 +966,7 @@ def enter_to_claude(
     *,
     pane_lock: threading.Lock | None,
     accepts_notice: bool = True,
+    is_first_message_delivered: Callable[[], bool] | None = None,
     on_judged: Callable[[BoxState], None] | None = None,
     on_entering: Callable[[dict[Path, int]], None] | None = None,
     on_enter_failed: Callable[[], None] | None = None,
@@ -971,6 +978,7 @@ def enter_to_claude(
     """宛先が生きていて入力できる画面なら、文字列を貼るか、残っている通知を確定し、会話の記録に入ったかまでの結果を返却する。
 
     `plan` は、ペインの入力の鍵を取った後に入力の内容を決める関数で、None を返却したら入力しない。
+    `is_first_message_delivered` は、残っている起動メッセージの確定の後に、届いたかを確認する関数で、None なら書きかけの文として扱う。
     `on_judged` は画面を分類した後、`on_entering` は `Enter` を送信する直前、`on_enter_failed` は `Enter` を送信できなかったことが確かな場合に呼ぶ。
     """
     # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない

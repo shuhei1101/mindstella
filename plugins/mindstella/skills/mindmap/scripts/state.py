@@ -36,6 +36,9 @@ SESSION_FILE = "session.json"
 # `workspaces/{ID}/` の下の、取り込んでいない送信の入力の状況
 INPUT_WATCH_FILE = "input-watch.json"
 
+# `workspaces/{ID}/` の下の、起動メッセージが届いたかの記録
+FIRST_MESSAGE_FILE = "first-message.json"
+
 # `workspaces/{ID}/` の下の、許可の確認画面についての判断の記録
 PERMISSION_DIALOG_FILE = "permission-dialog.json"
 
@@ -318,6 +321,20 @@ def update_input_watch(
 ) -> dict[str, object] | None:
     """`session.json` の鍵を取り、`input-watch.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
     return _update_file(workspace_dir(root, workspace_id), INPUT_WATCH_FILE, change)
+
+
+def read_first_message(root: Path, workspace_id: str) -> dict[str, object] | None:
+    """`first-message.json` を読み込む。無ければ `None`。"""
+    raise NotImplementedError
+
+
+def update_first_message(
+    root: Path,
+    workspace_id: str,
+    change: Callable[[dict[str, object] | None], dict[str, object] | None],
+) -> dict[str, object] | None:
+    """`session.json` の鍵を取り、`first-message.json` を引き渡した関数で書き換える。`None` が返ればファイルを削除する。"""
+    raise NotImplementedError
 
 
 def read_permission_dialog(root: Path, workspace_id: str) -> dict[str, object] | None:

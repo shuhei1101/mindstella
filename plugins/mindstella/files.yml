@@ -653,6 +653,17 @@ files:
   tags:
   - tool:claude-code
   - topic:入力
+- path: skills/mindmap/scripts/first_message_records.py
+  name: 起動メッセージの状況の記録
+  description: MindStella のセッションの起動メッセージが、届いたか・割り込みで止められたかを、出来事と送信から求めて読み書きする。first-message.json の項目や、状況の遷移を変更する際に参照する。
+  tags:
+  - tool:claude-code
+  - topic:入力
+  - topic:起動
+  - topic:セッション
+  related:
+  - to: IF-531-6
+    type: implements
 - path: skills/mindmap/scripts/input_records.py
   name: 入力の状況の記録
   description: 取り込んでいない送信を記録から求め、MindStella のセッションへ通知を入力した状況を読み書きする。入力の状況の項目や、割り込みの判定を変更する際に参照する。

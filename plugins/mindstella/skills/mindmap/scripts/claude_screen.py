@@ -21,8 +21,8 @@ MCP_SCREEN_TITLES = ("MCP servers", "MCP server")
 # 応答中だけ、入力欄より下に出る案内の文
 INTERRUPT_HINT = "esc to interrupt"
 
-# 入力欄の状態（空・前の通知が残っている・利用者の書きかけの文がある・入力欄が無い）
-BoxState = Literal["empty", "notice", "draft", "dialog"]
+# 入力欄の状態（空・前の通知が残っている・起動メッセージが残っている・利用者の書きかけの文がある・入力欄が無い）
+BoxState = Literal["empty", "notice", "first_message", "draft", "dialog"]
 
 # 応答中の行（`✻ Mustering… (5s)`。応答が終わった後の行は `…` を持たない）
 _RESPONDING_ROW = re.compile(r"^[·✢✳✶✻✽*] .*?…(?:\s*$| \()")
