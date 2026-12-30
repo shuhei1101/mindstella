@@ -85,6 +85,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-30T19:45:04.978523+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 見回る間隔と、動いていないと判定するまでの時間の説明に、起動メッセージの確定を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T20:01:19.229732+00:00'
 scope_out:
   - item: テスト実行方法の lint 以外の層への limits（メモリと時間の上限）の追加
     reason: 対象が lint 以外の全ての層に及び、#1034 の報告と別の事象のため（論点の記録 DP-3717）
