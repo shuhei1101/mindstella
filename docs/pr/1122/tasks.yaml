@@ -90,14 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T16:52:54.816497+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-30T17:42:22.592191+00:00'
+    updated_at: '2026-12-30T17:57:52.071465+00:00'
     note: test_readme.py のリンク先の期待値
   - process: 実装
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-30T17:42:22.592191+00:00'
+    updated_at: '2026-12-30T17:57:52.071465+00:00'
     note: readme.py のリンク先と、反映作業のスクリプト
   - process: 結合テスト作成
     status: todo

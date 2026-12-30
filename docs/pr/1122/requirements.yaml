@@ -108,6 +108,9 @@ scope_out:
   - item: リポジトリの直下の README.md を、knowledge の template-project-readme の書式に合わせる
     reason: 必須のセクション（主な機能・導入・ドキュメント）などが無い。この PR より前からの逸脱で、今回の要望と公開サイトの停止に必須の変更ではない
     plan: '#1124'
+  - item: IF-489-2 の制約「README の中身」と実装の、エージェントフローの案内と接続の説明の文面の食い違いの解消
+    reason: 設計書を実装の原本とする規約『V字モデル』から外れている。この PR より前からの食い違いで、今回の要望と公開サイトの停止に必須の変更ではない
+    plan: '#1125'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-2.yaml

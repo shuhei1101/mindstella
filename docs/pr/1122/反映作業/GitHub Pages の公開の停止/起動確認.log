@@ -1,0 +1,11 @@
+$ sh docs/pr/1122/反映作業/GitHub Pages の公開の停止/疎通確認.sh
+Pages の設定（develop:/docs）: ok
+管理者の権限: ok
+終了コード: 0
+
+$ sh docs/pr/1122/反映作業/GitHub Pages の公開の停止/確認.sh
+公開の状態（develop:/docs）: failed
+終了コード: 1
+
+$ sh -n docs/pr/1122/反映作業/GitHub Pages の公開の停止/切り戻し.sh
+終了コード: 0

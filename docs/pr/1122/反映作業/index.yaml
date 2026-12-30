@@ -20,12 +20,14 @@ GitHub Pages の公開の停止:
   時期: マージの前
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: GitHub Pages の公開の停止/疎通確認.sh
+  実行: GitHub Pages の公開の停止/実行.sh
+  確認: GitHub Pages の公開の停止/確認.sh
+  切り戻し: GitHub Pages の公開の停止/切り戻し.sh
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: 'GitHub の API `repos/shuhei1101/mindstella/pages` が 404 を返却する'
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
   状態: todo
 リポジトリの Web サイトの URL の削除:
   説明: 'GitHub のリポジトリの設定（`repos/shuhei1101/mindstella` の `homepage`）から、停止した公開サイトを指す URL を削除する。状態を変える呼び出しの相手は GitHub のみのため、複製での実行を省略する。管理者の権限が必要なため、利用者自身の `gh` の認証で呼び出す'
@@ -34,12 +36,14 @@ GitHub Pages の公開の停止:
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: リポジトリの Web サイトの URL の削除/疎通確認.sh
+  実行: リポジトリの Web サイトの URL の削除/実行.sh
+  確認: リポジトリの Web サイトの URL の削除/確認.sh
+  切り戻し: リポジトリの Web サイトの URL の削除/切り戻し.sh
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: 'GitHub の API `repos/shuhei1101/mindstella` の `homepage` が空である'
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
   状態: skipped
 常駐サーバーの再起動:
   説明: 'マージで入った、ワークスペースの README のリンク先の変更を、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグイン（mindstella@mindstella の user の範囲）を更新し、変更を含むことを確認してから、更新後のプラグインの起動のコマンドで再起動する。変更する本物の対象は、mindstella.service とインストールしたプラグイン'
@@ -49,10 +53,11 @@ GitHub Pages の公開の停止:
   回数: 1 回限り
   起動し直す対象: mindstella.service
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: 常駐サーバーの再起動/疎通確認.py
+  実行: 常駐サーバーの再起動/実行.py
+  確認: 常駐サーバーの再起動/確認.py
+  切り戻し: 常駐サーバーの再起動/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: '常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が、変更を含むプラグインのフォルダを指し、mindstella.service の ExecStart が同じフォルダを指す'
+  事前の実行: 対象外
   状態: skipped

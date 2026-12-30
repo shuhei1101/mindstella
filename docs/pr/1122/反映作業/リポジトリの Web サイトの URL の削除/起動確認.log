@@ -1,0 +1,11 @@
+$ sh docs/pr/1122/反映作業/リポジトリの Web サイトの URL の削除/疎通確認.sh
+Web サイトの URL（https://shuhei1101.github.io/mindstella/）: ok
+管理者の権限: ok
+終了コード: 0
+
+$ sh docs/pr/1122/反映作業/リポジトリの Web サイトの URL の削除/確認.sh
+Web サイトの URL（https://shuhei1101.github.io/mindstella/）: failed
+終了コード: 1
+
+$ sh -n docs/pr/1122/反映作業/リポジトリの Web サイトの URL の削除/切り戻し.sh
+終了コード: 0
