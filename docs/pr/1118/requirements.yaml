@@ -39,11 +39,15 @@ docs:
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 『動いていないセッションを見回る間隔』の根拠を、送信が無いセッションの画面も参照する場合の実測に更新し、確認画面の判断の実行時間の上限を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:23:41.217059+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: 確認画面の判断の実行時間の上限の設定を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:23:41.217059+00:00'
   - page: docs/library/LIB-489-4.yaml
     new: false
     change: 確認画面の表示・選択のキー・バックグラウンドのサブエージェントの確認画面・ツールの種類と確認の設定ごとの画面の動作確認の結果を追加

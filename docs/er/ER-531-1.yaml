@@ -92,6 +92,14 @@ er:
           comment: '参照: ワークスペースの ID の一覧.ids'
         - type: string
           name: session
+    - name: 許可の確認画面の判断
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
+        - type: string
+          name: session
   relations:
     - from: ワークスペースの ID の一覧
       to: MindStella のセッション
@@ -170,6 +178,13 @@ er:
       from_cardinality: '1'
       to_cardinality: 0..1
       label: 最後の応答の終わりと待っている作業
+    - from: ワークスペースの ID の一覧
+      to: 許可の確認画面の判断
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..1
+      label: 開いている確認画面の判断と通知の記録
 tables:
   - name: workspaces.yaml
     title: ワークスペースの ID の一覧
@@ -662,7 +677,84 @@ tables:
       起動で削除する理由: 会話を再開しても、動作していたシェルとモニターは再開されない。予約は復元されるが、最初の応答の終了で再び記録される（https://code.claude.com/docs/en/scheduled-tasks#limitations）
       /clear と圧縮で維持する理由: バックグラウンドタスクと予約は、`/clear` の後も同じ ID で継続する（LIB-489-4 の動作確認）。圧縮は未確認で、同じ扱いにする。維持した記録が実際と異なる場合も、次の応答の終了で置き換わる
       last_interrupt との使い分け: '`last_end` は最後の応答の終わり方で、次の応答の始まりで消える。`input-watch.json` の `last_interrupt` は、通知を処理した応答を利用者が止めたかの判定に使用し、バックグラウンドタスクの完了による応答が始まっても、次の送信が届くまで残す'
+  - name: workspaces/{ID}/permission-dialog.json
+    title: 許可の確認画面の判断
+    datastore: JSON
+    summary: MindStella のセッションで開いている許可の確認画面 1 つについての、判断の進み具合の記録。見回りが、判断と選択と通知を重ねて実行しないかの判定に使用する
+    scale: ワークスペースごとに 0〜1 件
+    deletion: 記録した確認画面が閉じたことを、見回りが確認した時点で削除する。別の確認画面に変わった場合は、新規の記録で置き換える
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: session
+        title: MindStella のセッションの ID
+        type: string
+        not_null: true
+        description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+        example: S-3f2a9c1e8b7d
+      - name: dialog
+        title: 確認画面
+        type: object
+        not_null: true
+        description: 記録の対象の確認画面。今の画面と全ての値が同じなら、同じ確認画面とする
+      - name: dialog.fingerprint
+        title: 画面の識別値
+        type: string
+        not_null: true
+        description: 確認画面の表示の範囲から、自動の拒否の秒読みの時刻を除いて求めたハッシュ。画面の文字そのものは持たない
+        example: 42ff7ca18f4ef03e
+      - name: dialog.tool_use_ids
+        title: 呼び出しの ID
+        type: array
+        not_null: true
+        description: 今の会話の記録（サブエージェントの記録を含む）のうち、結果がまだ無く、画面の内容と一致するツールの呼び出しの `tool_use` の ID（文字列の順）。1 件に特定できない場合は 2 件以上、一致する呼び出しが無い場合は `[]`。同じ操作が再び確認画面を表示した場合に、別の画面と判定するために持つ
+        example: '["toolu_01YA8sV33g7fMZbW8e1qZTMp"]'
+      - name: status
+        title: 進み具合
+        type: string
+        not_null: true
+        description: 次の動作に進む前に書き換える。移り変わりは、補足「進み具合の移り変わり」に従う
+        enum_values: "'judging'（救助エージェントが判断している） / 'selected'（「Yes」のキーを送信する） / 'confirmation_requested'（利用者に確認を求めた）"
+      - name: judge
+        title: 救助エージェントのプロセス
+        type: object | null
+        description: '`status` が `judging` の間のみ持つ。起動する前と、ほかの `status` では `null`'
+      - name: judge.pid
+        title: 救助エージェントの PID
+        type: integer
+        not_null: true
+        description: 起動したプロセスの PID。プロセスグループの ID を兼ねる。常駐サーバーが再起動した後に、残っているプロセスを終了するために使用する
+      - name: judge.pid_started_at
+        title: PID の起動時刻
+        type: string
+        not_null: true
+        description: '`judge.pid` の使い回しを見分ける（`session.json` の `pid_started_at` と同じ引き方）'
+    introduced:
+      pr: 1118
+    notes:
+      進み具合の移り変わり: |-
+        <!-- map -->
+
+        ```mermaid
+        stateDiagram-v2
+          [*] --> judging: 判断を開始する
+          [*] --> confirmation_requested: 必ず利用者に確認する操作
+          judging --> judging: 常駐サーバーの再起動の後に、判断をやり直す
+          judging --> selected: 安全と判断し、画面が判断時と同じ
+          judging --> confirmation_requested: 安全と判断できない
+          selected --> confirmation_requested: 選択しても画面が閉じない
+          judging --> [*]: 画面が閉じた
+          selected --> [*]: 画面が閉じた
+          confirmation_requested --> [*]: 画面が閉じた
+        ```
+
+        <!-- /map -->
+
+        `selected` はキーを送信する前に、`confirmation_requested` は通知を送信する前に書き込む。書き込みと送信の間に常駐サーバーが再起動しても、キーと通知を重ねて送信しない。`selected` の記録があるのに同じ画面が開いている場合は、キーを再送信せず、画面が閉じないものとして利用者に確認を求める。
+      input-watch.json に含めない理由: '`input-watch.json` は取り込んでいない送信がある間の記録で、送信が無くなった時点で削除する。確認画面は送信の有無によらず記録するため、残す期間が異なる。分けることで、送信がある場合の見回りの記録の形式も変わらない'
+      session.json に含めない理由: '`session.json` は、知らないキーがあると読み込みがエラーになる。キーを追加すると、前のバージョンへの切り戻しで、全ての MindStella のセッションの状態を読み込めなくなる'
+      プロセスを記録する理由: 常駐サーバーのユニットは `KillMode=process` のため、再起動しても、起動した救助エージェントのプロセスが残る
+      経過時間を持たない理由: 同じ確認画面が続いた時間は、常駐サーバーがメモリに `time.monotonic()` の時刻で持ち、再起動したら測定し直す
 notes:
   削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）。`reload-log.jsonl` は、追記で NFR-43 の上限を超えたら、上限に収まるまで先頭の行から削除する
-  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`input-watch.json` と `response.json` は、同じワークスペースの `session.json` の鍵を取って書き込む。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
+  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`input-watch.json`・`response.json`・`permission-dialog.json` は、同じワークスペースの `session.json` の鍵を取って書き込む。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
 visibility: internal
