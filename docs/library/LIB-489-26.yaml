@@ -2,26 +2,26 @@ id: LIB-489-26
 title: "tmux"
 kind: "CLI"
 version:
-  current: 3.4（確かめたバージョン）
+  current: 3.4（確認したバージョン）
   checked_on: '2026-10-04'
-  pinning: バージョンは固定しない。起動スクリプトは `PATH` の `tmux` を使う。下限は非機能要件『tmux のバージョン』
+  pinning: バージョンは固定しない。起動スクリプトは `PATH` の `tmux` を使用する。下限は非機能要件『tmux のバージョン』
 catalogs:
   - name: コマンド
     version: '3.4'
     entries:
       - name: tmux has-session -t {セッション}
         kind: コマンド
-        purpose: 同じ名前のセッションが既にあるかを終了コードで確かめる。`{セッション}` は頭に `=` を付けて完全一致で指す
+        purpose: 同じ名前のセッションが既にあるかを終了コードで確認する。`{セッション}` は頭に `=` を付けて完全一致で指す
       - name: tmux new-session -d -s {セッション} -c {フォルダ} -e {変数}={値} -- {コマンド}
         kind: コマンド
-        purpose: 作業フォルダと環境変数を渡して、Claude Code を動かすセッションを裏で立てる
+        purpose: 作業フォルダと環境変数を指定して、Claude Code を動かすセッションを裏で起動する
       - name: tmux attach-session -t {セッション}
         kind: コマンド
-        purpose: 立てたセッションへつなぐ
+        purpose: 起動したセッションへつなぐ
       - name: tmux load-buffer -b {バッファ} -
         kind: コマンド
         purpose: 標準入力の文字列を名前の付いたバッファへ読み込む
-        description: サーバーはツールの引数 `session` の `tmux` から取ったソケットを `-S {ソケット}` で渡して呼ぶ（`paste-buffer`・`send-keys`・`display-message` も同じ）
+        description: サーバーはツールの引数 `session` の `tmux` から取ったソケットを `-S {ソケット}` で指定して呼ぶ（`paste-buffer`・`send-keys`・`display-message` も同じ）
       - name: tmux paste-buffer -p -d -b {バッファ} -t {ペイン}
         kind: コマンド
         purpose: バッファをブラケットペースト（`-p`）でペインへ貼り、貼った後にバッファを削除する（`-d`）。Claude Code は貼られた改行で入力を確定しない
@@ -30,18 +30,18 @@ catalogs:
         purpose: ペインへ `Enter` を送信し、貼った入力を確定する
       - name: 'tmux -S {ソケット} display-message -p -t {ペイン} "#{pane_pid}"'
         kind: コマンド
-        purpose: 貼る前に、ペインで動くシェルの PID を読み、Claude Code のプロセスがその子孫かを確かめる
+        purpose: 貼る前に、ペインで動くシェルの PID を読み込み、Claude Code のプロセスがその子孫かを確認する
       - kind: コマンド
         name: tmux delete-buffer -b {バッファ}
         purpose: 貼り付けに失敗した場合に残るバッファーを削除する
         description: 成功すると終了コード 0、その名前のバッファーが無ければ 1 を返却する。`paste-buffer -d` は、貼り付けに成功した場合のみバッファーを削除する
       - name: tmux capture-pane -e -p -t {ペイン}
         kind: コマンド
-        purpose: ペインの描画を装飾つきで出力し、入力欄・書きかけの文・応答中の表示を判別する
+        purpose: ペインの描画を装飾つきで出力し、入力欄・入力途中の文・応答中の表示を判別する
       - name: tmux copy-mode -q -t {ペイン}
         kind: コマンド
         purpose: コピーモードなどのモードを解除する。モードの途中は、貼った文字列は届くが `Enter` が届かない
-lead: 1 つの端末の中に複数のセッションを立て、端末を閉じても動かし続けられる端末多重化の CLI。
+lead: 複数の端末のセッションを維持する tmux の利用方法を定め、セッションの起動や端末への入力を変更する際に参照する。
 supplier: tmux プロジェクト
 dependency_scope: 必須
 adoption: 採用
@@ -53,12 +53,12 @@ verification:
   state: 済
   date: '2026-12-27'
   detail: |-
-    3.4 で、`TMUX` を削除 `TMUX_TMPDIR` を `/tmp` 直下の短いフォルダにした別のサーバーで確かめた。`has-session` は無ければ終了コード 1、あれば 0。
-    `new-session -d -s -c -e -- {コマンド}` で作業フォルダと環境変数がコマンドに渡り、`display-message -p '#{session_path}'` が作業フォルダを返す。
-    日本語のセッション名を使え、名前の `.` は tmux が `_` に置き換える。
+    3.4 で、`TMUX` を削除 `TMUX_TMPDIR` を `/tmp` 直下の短いフォルダにした別のサーバーで確認した。`has-session` は無ければ終了コード 1、あれば 0。
+    `new-session -d -s -c -e -- {コマンド}` で作業フォルダと環境変数がコマンドに渡り、`display-message -p '#{session_path}'` が作業フォルダを返却する。
+    日本語のセッション名を使用でき、名前の `.` は tmux が `_` に置き換える。
     `-L` の別のサーバーで Claude Code 2.1.296 を動かす。
-    `load-buffer` → `paste-buffer -p -d` → `send-keys Enter` で日本語 30 万文字までの複数行が 1 回の入力として入り、3 つのコマンドが 0.010 秒以内に終わることを確かめた。
-    根拠: PR #201 の PoC。
+    `load-buffer` → `paste-buffer -p -d` → `send-keys Enter` で日本語 30 万文字までの複数行が 1 回の入力として入り、3 つのコマンドが 0.010 秒以内に終わることを確認した。
+    根拠: [PR #201](https://github.com/shuhei1101/mindstella/issues/201) の PoC。
     2026-12-27 に 3.4 で、別のソケットのサーバーの 5 ペインへ同時に 8 回ずつ（40 回）貼り付けた。共通の名前のバッファーでは 24 回が失敗し、別のペインの文字列が 20 件入った。
     貼り付けごとに重複しない名前では、失敗・別のペインの文字列・残ったバッファーのどれも 0 件だった。`paste-buffer -d` は、失敗（終了コード 1）の場合にバッファーを残す
 license: ISC（商用利用可）
@@ -66,7 +66,16 @@ official_url: https://github.com/tmux/tmux/wiki
 docs_url: https://man.openbsd.org/tmux.1
 limitations:
   - item: 環境変数
-    content: tmux のサーバーが先に立っていると、呼び出し元の環境変数はセッションへ渡らない。要るものは `new-session -e` で渡す
+    content: tmux のサーバーが先に立っていると、呼び出し元の環境変数はセッションへ渡らない。要るものは `new-session -e` で指定する
   - item: 名前の付いたバッファーの共有
     content: バッファーは tmux のサーバー全体で共有される。並行する貼り付けが同じ名前を使用すると、`paste-buffer` が失敗するか、別のペインの文字列を貼り付ける。貼り付けごとに重複しない名前を使用する
 visibility: internal
+tags:
+  - name: tool:tmux
+    main: true
+  - name: topic:セッション
+  - name: topic:ペイン
+  - name: topic:端末
+  - name: topic:入力
+  - name: topic:cli
+  - name: action:起動

@@ -8,13 +8,13 @@ version:
   source: package.json
   pinning: 9.3.1 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 9.3.1
     entries:
       - name: useReactTable 相当の表の hook
         kind: フック
-        purpose: 列と行から表の状態を組む。v9 の正確な API 名は実装で確かめて記録する
-lead: 表の並べ替え・絞り込み・列の表示・ピン留めの状態を持つヘッドレスの React のライブラリ。
+        purpose: 列と行から表の状態を組む。v9 の正確な API 名は実装で確認して記録する
+lead: 表の状態を管理する TanStack Table の利用方法を定め、並べ替え・絞り込み・ピン留めを変更する際に参照する。
 purl: pkg:npm/@tanstack/react-table
 dependency_scope: 必須
 adoption: 採用
@@ -23,7 +23,7 @@ used_in:
 upstream: TanStack/table
 verification:
   state: 済
-  detail: '`tests/integration/preview/test_spa_screens.py` の実ブラウザのテストで、React Compiler を通した表の描画と並べ替えを確かめた'
+  detail: '`tests/integration/preview/test_spa_screens.py` の実ブラウザのテストで、React Compiler を経由した表の描画と並べ替えを確認した'
 license: MIT
 official_url: https://tanstack.com/table
 docs_url: https://tanstack.com/table/latest
@@ -33,3 +33,11 @@ install: '```bash
 
   ```'
 visibility: internal
+tags:
+  - name: tool:tanstack-table
+    main: true
+  - name: tool:react
+  - name: topic:テーブル
+  - name: topic:絞り込み
+  - name: topic:ライブラリ
+  - name: action:並べ替え

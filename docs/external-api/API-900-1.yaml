@@ -1,5 +1,5 @@
 title: npm registry
-lead: npm のパッケージのメタデータ（dist-tag・公開済みのバージョン）を返す npm の公開レジストリの API。
+lead: npm のパッケージの公開済みのバージョンを取得する API を定め、読み込む mdmark のバージョンの決定を変更する際に参照する。
 version:
   api_version: 'npm registry の公開 API（install 用の短いメタデータ。`Accept: application/vnd.npm.install-v1+json` のヘッダーで指定する）'
   checked_on: '2026-12-18'
@@ -9,14 +9,14 @@ rate_limits:
   - target: 接続元
     limit: |-
       公開されていない。
-      上限を超えると 429 を返す
+      上限を超えると 429 を返却する
 endpoints:
   - name: GET /{package}
     method: GET
     path: /{package}
-    summary: 'パッケージの `dist-tags` と公開済みのバージョンの一覧を返す'
+    summary: 'パッケージの `dist-tags` と公開済みのバージョンの一覧を返却する'
     description: |-
-      `Accept: application/vnd.npm.install-v1+json` で、パッケージの `dist-tags`（`develop`・`latest` など）と公開済みのバージョンの一覧を JSON で返す。
+      `Accept: application/vnd.npm.install-v1+json` で、パッケージの `dist-tags`（`develop`・`latest` など）と公開済みのバージョンの一覧を JSON で返却する。
       mdmark は `@shuhei_nishikawa/mdmark` で公開される。タグのバージョンは `{X}.{Y}.{Z}`（`0.1.0`〜`0.15.0`）。
       develop ビルドは `{X}.{Y}.{Z}-develop.g{短縮 SHA}`（`dist-tags.develop` が指す）
     status_codes:
@@ -33,7 +33,7 @@ verification:
   state: 済
   detail: |-
     2026-12-19 に `GET /@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で 100 回呼ぶ。
-    全て 200 で、接続から読み終えるまでの p50 が 0.037 秒、p99 が 0.188 秒、最大が 0.639 秒だった。
+    全て 200 で、接続から読み込み終えるまでの p50 が 0.037 秒、p99 が 0.188 秒、最大が 0.639 秒だった。
     `dist-tags` は `latest: 0.15.0`・`develop: 0.15.0-develop.ge17d1e9`。
     プレリリースを持たないバージョンは `0.1.0`〜`0.15.0` の 15 件で、develop ビルドは `0.15.0-develop.g1bfec6d` のように `g` を持つ。
     公開済みの `marked` では、2026-12-18 に `GET /marked` を 1,000 回呼び、接続の p99.9 が 0.056 秒、読み取りの p99.9 が 0.091 秒だった
@@ -45,3 +45,11 @@ official_url: https://www.npmjs.com/
 docs_url: https://github.com/npm/registry/blob/main/docs/responses/package-metadata.md
 visibility: internal
 id: API-900-1
+tags:
+  - name: tool:npm
+    main: true
+  - name: topic:バージョン
+  - name: topic:api
+  - name: topic:外部
+  - name: topic:パッケージ
+  - name: action:取得

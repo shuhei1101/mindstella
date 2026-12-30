@@ -13,11 +13,11 @@ catalogs:
     entries:
       - name: axe.run
         kind: 関数
-        purpose: 範囲（`include`）と規則（`runOnly`）を絞って規則を当て、違反（`violations`）と通過（`passes`）を返す
+        purpose: 範囲（`include`）と規則（`runOnly`）を絞って規則を適用し、違反（`violations`）と通過（`passes`）を返却する
       - name: scrollable-region-focusable
         kind: 規則
-        purpose: スクロールする領域に、キーボードで届く手段（領域のフォーカス・中のフォーカスできる要素）があるかを確かめる
-lead: 画面の DOM にアクセシビリティの規則（WCAG）を当てて、違反と通過した要素を返す JavaScript のライブラリ。
+        purpose: スクロールする領域に、キーボードで届く手段（領域のフォーカス・中のフォーカスできる要素）があるかを確認する
+lead: アクセシビリティの規則を検査する axe-core の利用方法を定め、画面の検査の対象や規則を変更する際に参照する。
 purl: pkg:npm/axe-core
 supplier: Deque Systems
 dependency_scope: 開発のみ
@@ -30,18 +30,26 @@ verification:
   date: '2026-10-05'
   detail: |-
     axe-core 4.13.0 を `npm install --save-dev --save-exact` で入れた。
-    `node_modules/axe-core/axe.min.js` を pytest-playwright の `add_script_tag` で読んだ。
-    詳細パネルと詳細の全画面の `.panel-body` に、次の呼び出しを当てた。
+    `node_modules/axe-core/axe.min.js` を pytest-playwright の `add_script_tag` で読み込んだ。
+    詳細パネルと詳細の全画面の `.panel-body` に、次の呼び出しを適用した。
     `axe.run({ include: [[selector]] }, { runOnly: { type: "rule", values: ["scrollable-region-focusable"] } })`
-    本文にフォーカスできる要素が無い項目で、`tabindex` を持たないバージョンは違反に出て、持つバージョンは通過に出ることを確かめた
-license: MPL-2.0（開発用だけで配る物に入らない）
+    本文にフォーカスできる要素が無い項目で、`tabindex` を持たないバージョンは違反に出て、持つバージョンは通過に出ることを確認した
+license: MPL-2.0（開発用のみで配る物に入らない）
 official_url: https://www.deque.com/axe/
 docs_url: https://github.com/dequelabs/axe-core/blob/develop/doc/API.md
 selection:
   candidates: axe-core を直接使う方法・axe-playwright-python（axe-core を包む Python のライブラリ）を比べた
-  decision: axe-core を直接使う。実装の照合で使った axe と同じ規則を、依存を 1 つだけ増やして npm の配布ファイルから読める。包む Python のライブラリは axe-core を同梱するため、バージョンの追従が二重になる
+  decision: axe-core を直接使う。実装の照合で使用した axe と同じ規則を、依存を 1 つのみ増やして npm の配布ファイルから読み込める。包む Python のライブラリは axe-core を同梱するため、バージョンの追従が二重になる
 install: |-
   ```bash
   npm ci
   ```
 visibility: internal
+tags:
+  - name: tool:axe-core
+    main: true
+  - name: topic:アクセシビリティ
+  - name: topic:画面
+  - name: topic:ライブラリ
+  - name: topic:結合テスト
+  - name: action:検査

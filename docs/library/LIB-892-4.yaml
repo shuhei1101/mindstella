@@ -1,7 +1,7 @@
 id: LIB-892-4
 title: '@mantine/modals'
 kind: ライブラリ
-lead: Mantine の Modal を関数の呼び出しで開くマネージャー（確認のモーダルを含む）。
+lead: モーダルを関数の呼び出しで開く Mantine のマネージャーの利用方法を定め、確認のモーダルを追加・変更する際に参照する。
 version:
   current: 9.9.1
   latest: 9.9.1
@@ -28,7 +28,8 @@ upstream: mantinedev/mantine
 verification:
   state: 済
   detail: |-
-    PR #892 の PoC（#894）で、`openConfirmModal` が `role="dialog"` で、`cancelProps` の `data-autofocus` で取り消しにフォーカスする。
+    `openConfirmModal` が `role="dialog"` で、`cancelProps` の `data-autofocus` で取り消しにフォーカスする。
+    出典: [PR #892](https://github.com/shuhei1101/mindstella/issues/892)・[mindstella#894](https://github.com/shuhei1101/mindstella/issues/894)
     `closeOnClickOutside: false` で外側の押下で閉じず、`onConfirm`・`onCancel`・`onClose`（Esc）が呼ばれることを確認した。
     説明の `aria-describedby` はボタンの文言を含む
   date: '2026-12-18'
@@ -40,3 +41,10 @@ install: |-
   npm install --save-exact @mantine/modals@9.9.1
   ```
 visibility: internal
+tags:
+  - name: tool:mantine
+    main: true
+  - name: tool:react
+  - name: topic:モーダル
+  - name: topic:部品
+  - name: topic:ライブラリ

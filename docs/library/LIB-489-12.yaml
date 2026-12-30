@@ -2,9 +2,9 @@ id: LIB-489-12
 title: "mcp"
 kind: "ライブラリ"
 version:
-  current: 2.3.0 以上（確かめたのは 2.3.0）
+  current: 2.3.0 以上（確認したのは 2.3.0）
   checked_on: '2026-10-04'
-  pinning: 下限だけを決める。`MCPServer` の書き方を PoC で確かめたのが 2.3.0 のため。依存の確認（`check_env.py`）が下限を確かめる
+  pinning: 下限のみを決める。`MCPServer` の記載方法を PoC で確認したのが 2.3.0 のため。依存の確認（`check_env.py`）が下限を確認する
 catalogs:
   - name: API
     version: 2.3.0
@@ -21,7 +21,7 @@ catalogs:
         description: '`streamable_http_path="/mcp"`・`host="127.0.0.1"` で、Streamable HTTP で受ける ASGI のアプリを作る（uvicorn で動かす）'
       - name: MCPServer.custom_route
         kind: デコレーター
-        purpose: '`GET /_admin/status` を MCP の入口と同じアプリに載せる'
+        purpose: '`GET /_admin/status` を MCP のエンドポイントと同じアプリに登録する'
       - name: mcp.ClientSession
         kind: クラス
         purpose: テストと変更の検知で MCP サーバーにつなぎ、ツールを呼ぶ
@@ -33,7 +33,7 @@ catalogs:
         kind: クラス
         purpose: ツールの呼び出しを受けた HTTP の要求を `request_context.request` で参照する
         description: 引数の型に指定すると SDK が値を入れ、入力のスキーマには載らない
-lead: Model Context Protocol の公式の Python SDK。MCP のサーバーとクライアントを作る。
+lead: MCP の公式の Python SDK の利用方法を定め、常駐サーバーのツールと HTTP のエンドポイントを変更する際に参照する。
 purl: pkg:pypi/mcp
 supplier: Model Context Protocol
 dependency_scope: 必須
@@ -46,11 +46,12 @@ verification:
   state: 済
   date: '2026-10-04'
   detail: |-
-    2.3.0 を仮想環境に入れ、`MCPServer` の stdio のサーバーへ `ClientSession` でつないで確かめた。
-    `CallToolResult` を自分で返すと `structured_content` と本文がそのまま届き、`is_error` を真にした本文も `エラー: ` で始まったまま届く。
-    例外を送出すると本文の頭に `Error executing tool {ツール}: ` が付き、`ToolError` 以外は内容が消える。要る引数が無いと、ツールを呼ぶ前に SDK が引数の名前を含むエラーを返す。
+    2.3.0 を仮想環境に入れ、`MCPServer` の stdio のサーバーへ `ClientSession` でつないで確認した。
+    `CallToolResult` を自分で返却すると `structured_content` と本文がそのまま届き、`is_error` を真にした本文も `エラー: ` で始まったまま届く。
+    例外を送出すると本文の頭に `Error executing tool {ツール}: ` が付き、`ToolError` 以外は内容が消える。要る引数が無いと、ツールを呼ぶ前に SDK が引数の名前を含むエラーを返却する。
     結果の属性は `is_error`・`structured_content`・`server_info` のように snake_case。
-    `streamable_http_app`・`custom_route`・`streamable_http_client` は Issue #338 の設計の時点では未確認で、実装のときに確かめる
+    `streamable_http_app`・`custom_route`・`streamable_http_client` は 設計の時点では未確認で、実装の際に確認する
+    出典: [Issue #338](https://github.com/shuhei1101/mindstella/issues/338)
 license: MIT（商用利用可）
 official_url: https://modelcontextprotocol.io/
 docs_url: https://github.com/modelcontextprotocol/python-sdk
@@ -59,5 +60,14 @@ install: |-
   ~/.mindmap/venv/bin/python -m pip install 'mcp>=2.3.0'
   ```
 
-  スキル専用の仮想環境へ入れる。コマンドは依存の確認の `install` が返す
+  スキル専用の仮想環境へ入れる。コマンドは依存の確認の `install` が返却する
 visibility: internal
+tags:
+  - name: tool:mcp
+    main: true
+  - name: tool:python
+  - name: topic:サーバー
+  - name: topic:ツール
+  - name: topic:ライブラリ
+  - name: topic:常駐サーバー
+  - name: topic:http

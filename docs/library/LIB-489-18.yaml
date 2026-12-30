@@ -8,7 +8,7 @@ version:
   source: package.json
   pinning: 19.3.1 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 19.3.1
     entries:
       - name: createRoot
@@ -19,8 +19,8 @@ catalogs:
         purpose: 開発時に副作用の二重実行で誤りを見つける
       - name: useRef / useEffect
         kind: フック
-        purpose: 次に検討する項目のタイルの枠の大きさを ResizeObserver で受ける
-lead: UI を部品の木として描き、状態の変化に合わせて差分だけを DOM へ当てるライブラリ。
+        purpose: 次に検討する項目のタイルの大きさを ResizeObserver で受ける
+lead: 画面を部品で構成するライブラリ React の利用方法を定め、部品の描画や React のバージョンを変更する際に参照する。
 purl: pkg:npm/react
 dependency_scope: 必須
 adoption: 採用
@@ -31,8 +31,8 @@ verification:
   state: 済
   date: '2026-11-04'
   detail: |-
-    vite build で frontend/ を束ねる。
-    Storybook（react-vite）でトップバーの 47 の状態と概要の画面がコンソールのエラー無く描かれること、Vitest + Testing Library の 22 件が通ることを確かめた。
+    vite build で frontend/ をバンドルする。
+    Storybook（react-vite）でトップバーの 47 の状態と概要の画面がコンソールのエラー無く描かれること、Vitest + Testing Library の 22 件が通ることを確認した。
     2026-12-28 に、後片付けと ref の実行順を 19.3.1 の開発用のビルドと jsdom で測定した。後片付けで共有の ref を `null` で呼ぶ部品 A から、同じ ref を要素に指定した部品 B へ切り替えた。
 
     | 部品 A の後片付け | 切り替えの実行順 |
@@ -52,3 +52,10 @@ install: '```bash
 
   ```'
 visibility: internal
+tags:
+  - name: tool:react
+    main: true
+  - name: topic:部品
+  - name: topic:画面
+  - name: topic:ライブラリ
+  - name: action:描画

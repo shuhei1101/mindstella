@@ -11,7 +11,7 @@ version:
     - integrity: `sha384-2vpGtuKqJvFlwJqYnf/wUMuzUfhUnYBt9oay0e2yaFcq0Dh6/aEbQ8YAOeKGzlYo`
     - `crossorigin="anonymous"`
 
-    上げるときは integrity も書き換える
+    上げる場合は integrity も書き換える
 catalogs:
   - name: API
     version: 18.0.14
@@ -28,12 +28,12 @@ catalogs:
             type: boolean
             required: false
             default: 'true'
-            description: '`true` で GitHub Flavored Markdown（表など）として分ける。プレビューは渡さず既定のまま'
+            description: '`true` で GitHub Flavored Markdown（表など）として分ける。プレビューは指定せず既定のまま'
         returns:
           - name: '-'
             type: Token[]
             description: 最上位の token。各 token の `raw` が元の文字列で、`type` が `space` のものは空行
-lead: Markdown を HTML に描く JavaScript のライブラリ。
+lead: Markdown を HTML に変換するライブラリ marked の利用方法を定め、本文の解析や差分の範囲の処理を変更する際に参照する。
 purl: pkg:npm/marked
 dependency_scope: 必須
 adoption: 採用
@@ -46,26 +46,34 @@ verification:
   state: 済
   date: '2026-10-02'
   detail: |-
-    file:// で開いた HTML から、jsDelivr の `lib/marked.umd.js` を下の integrity と `crossorigin="anonymous"` 付きで読む。
-    Chromium で `marked.parse` が見出しと表を描くことを確かめた
+    file:// で開いた HTML から、jsDelivr の `lib/marked.umd.js` を下の integrity と `crossorigin="anonymous"` 付きで読み込む。
+    Chromium で `marked.parse` が見出しと表を描くことを確認した
 license: |-
   MIT（商用利用可）。
-  配る書き出しに入れるときは、バージョン・著作権の表示・MIT の本文・ソースの入手先（https://github.com/markedjs/marked の `v{版}` のタグ）を残す。
+  配る書き出しに入れる場合は、バージョン・著作権の表示・MIT の本文・ソースの入手先（https://github.com/markedjs/marked の `v{版}` のタグ）を残す。
   著作権の表示: Copyright (c) 2018+, MarkedJS / Copyright (c) 2011-2018, Christopher Jeffrey
 official_url: https://marked.js.org/
 selection:
   candidates: |-
     配信元として jsDelivr・unpkg・raw.esm.sh・cdnjs を比べた。
     参照: [選定の案](https://github.com/shuhei1101/mindmap/pull/21#discussion_r4165328069)。
-    ライブラリそのものは Issue #5 で決まっている
-  decision: jsDelivr から読む。4 つの描画のライブラリが揃い、npm の原本と同じバイトで、利用規約とプライバシーが明記されている
+    ライブラリそのものは [mindstella#5](https://github.com/shuhei1101/mindstella/issues/5) の決定に従う
+  decision: jsDelivr から読み込む。4 つの描画のライブラリが読み込まれ、npm の原本と同じバイトで、利用規約とプライバシーが明記されている
 install: |-
   ```html
   <script src="https://cdn.jsdelivr.net/npm/marked@18.0.14/lib/marked.umd.js" integrity="sha384-2vpGtuKqJvFlwJqYnf/wUMuzUfhUnYBt9oay0e2yaFcq0Dh6/aEbQ8YAOeKGzlYo" crossorigin="anonymous"></script>
   ```
 
-  プレビューの雛形が読む。グローバルの `marked` に入る
+  プレビューの雛形が読み込む。グローバルの `marked` に入る
 limitations:
   - item: 用途
-    content: 本文の差分の塊を分ける `marked.lexer` だけに使い、HTML には描かない（`marked.parse` は本文中の HTML をそのまま通すため、使うときは無害化が要る）
+    content: 本文の差分の塊を分ける `marked.lexer` のみに使用し、HTML には描かない（`marked.parse` は本文中の HTML をそのまま出力するため、使用する場合は無害化が要る）
 visibility: internal
+tags:
+  - name: tool:marked
+    main: true
+  - name: topic:markdown
+  - name: topic:html
+  - name: topic:ライブラリ
+  - name: topic:本文
+  - name: action:変換

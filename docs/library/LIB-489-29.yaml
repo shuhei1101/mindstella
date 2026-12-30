@@ -8,7 +8,7 @@ version:
   source: package.json
   pinning: 8.3.2 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 8.3.2
     entries:
       - name: vite build
@@ -17,18 +17,18 @@ catalogs:
         description: base は相対の ./。`-c vite.export.config.ts` で書き出し用のビルドを preview/export/ へ書き出す
       - name: build.license
         kind: 設定
-        purpose: 書き出し用のビルドに含まれる依存のライセンスの一覧を書く
-        description: 書き出し用のビルドで、中に持つ依存ごとの名前・バージョン・ライセンスの本文を、`fileName` に `licenses.md` を指定して preview/export/licenses.md へ書く
+        purpose: 書き出し用のビルドに含まれる依存のライセンスの一覧を記載する
+        description: 書き出し用のビルドで、中に持つ依存ごとの名前・バージョン・ライセンスの本文を、`fileName` に `licenses.md` を指定して preview/export/licenses.md へ記載する
       - name: '@vitejs/plugin-react'
         kind: プラグイン
-        purpose: JSX の変換と、reactCompilerPreset で React Compiler の設定を返す
+        purpose: JSX の変換と、reactCompilerPreset で React Compiler の設定を返却する
       - name: '@rolldown/plugin-babel'
         kind: プラグイン
-        purpose: React Compiler（babel-plugin-react-compiler）を Babel で当てる
+        purpose: React Compiler（babel-plugin-react-compiler）を Babel で照合する
       - name: preprocessCSS
         kind: 関数
         purpose: CSS Modules をビルドと同じ設定で変換し、export されるクラス名を `modules` で返却する
-lead: ES Modules を使う開発サーバーとビルドの道具。ビルドは Rolldown で束ねる。
+lead: 開発サーバーとビルドを持つ Vite の利用方法を定め、プレビューと配る書き出しのビルドを変更する際に参照する。
 purl: pkg:npm/vite
 dependency_scope: 開発のみ
 adoption: 採用
@@ -41,13 +41,13 @@ verification:
   state: 済
   date: '2026-11-21'
   detail: |-
-    vite build が終了コード 0 で index.html と 1 つの .js・.css を spa/ に書き、serve.py の配信から開けることを確かめた。
-    `build.license`（2026-11-21）は、`fileName` の拡張子ごとに、次のファイルを出力先のフォルダに書くことを確かめた。
+    vite build が終了コード 0 で index.html と 1 つの .js・.css を spa/ に記載し、serve.py の配信から開けることを確認した。
+    `build.license`（2026-11-21）は、`fileName` の拡張子ごとに、次のファイルを出力先のフォルダに書き込むことを確認した。
     - `licenses.md`: 依存ごとに `## {名前} - {バージョン} ({SPDX})` の見出しとライセンスの本文を並べた Markdown
     - `.json`: `name`・`version`・`identifier`・`text` の配列
 
     `preprocessCSS`（2026-12-24）は、120 個の CSS Modules のクラス名を約 1 秒で返却し、`:global` のクラスを含めず、`@keyframes` の名前を含めることを確認した
-license: MIT（開発用だけで配る物に入らない）
+license: MIT（開発用のみで配る物に入らない）
 official_url: https://vite.dev/
 docs_url: https://vite.dev/config/
 install: '```bash
@@ -61,3 +61,10 @@ limitations:
   - item: preprocessCSS
     content: 公式の型定義で `@experimental` の指定がある。Vite のバージョンを上げる場合は、型検査で型宣言の生成を確認する
 visibility: internal
+tags:
+  - name: tool:vite
+    main: true
+  - name: topic:ビルド
+  - name: topic:spa
+  - name: topic:ライブラリ
+  - name: topic:設定

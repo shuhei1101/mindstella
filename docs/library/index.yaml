@@ -3,7 +3,7 @@ items:
   - page: LIB-489-4.yaml
     summary: "プラグインを読み込み、スキルを動かす CLI"
   - page: LIB-489-1.yaml
-    summary: "ワークスペースの YAML を読み書きする"
+    summary: "ワークスペースの YAML を入出力する"
   - page: LIB-489-9.yaml
     summary: "ワークスペースの YAML を JSON Schema で検証する"
   - page: LIB-489-11.yaml
@@ -11,7 +11,7 @@ items:
   - page: LIB-489-14.yaml
     summary: "プレビューで本文の図を SVG に描く"
   - page: LIB-489-21.yaml
-    summary: "プレビューの部品を状態ごとのストーリーで見る（開発用）"
+    summary: "プレビューの部品を状態ごとのストーリーで表示する（開発用）"
   - page: LIB-489-17.yaml
     summary: "プレビューのテストでブラウザを動かす（pytest-playwright。開発用）"
   - page: LIB-489-27.yaml
@@ -19,19 +19,19 @@ items:
   - page: LIB-489-7.yaml
     summary: "移し替える前のコピーを、git のコミットで取る・戻す"
   - page: LIB-489-12.yaml
-    summary: "MCP のサーバーを立て、スキルが呼ぶツールを載せる（Python の公式の SDK）"
+    summary: "MCP のサーバーを起動し、スキルが呼び出すツールを登録する（Python の公式の SDK）"
   - page: LIB-489-26.yaml
-    summary: "起動スクリプトが、MCP サーバーを渡した Claude Code を動かすセッションを立てる"
+    summary: "起動スクリプトが、MCP サーバーを指定した Claude Code のセッションを起動する"
   - page: LIB-489-28.yaml
     summary: "常駐サーバーの HTTP の待ち受けを動かす"
   - page: LIB-489-20.yaml
-    summary: "常駐サーバーの状態の入口の JSON を返す"
+    summary: "常駐サーバーの状態のエンドポイントの JSON を返却する"
   - page: LIB-489-8.yaml
     summary: "プレビューで本文と図の記法の前後を行ごとに比べる"
   - page: LIB-916-1.yaml
     summary: "配る書き出しで本文のコードブロックを色分けする"
   - page: LIB-489-2.yaml
-    summary: "プレビューのテストでアクセシビリティの規則（WCAG）を画面に当てる（開発用）"
+    summary: "プレビューのテストで、画面にアクセシビリティの規則（WCAG）を適用する（開発用）"
   - page: LIB-489-19.yaml
     summary: "Python のソースを pyproject.toml の規則で検査する（開発用）"
   - page: LIB-848-1.yaml
@@ -63,11 +63,11 @@ items:
   - page: LIB-489-10.yaml
     summary: "commit の前に、ビルドの出力がソースと合うかを確認する（開発用）"
   - page: LIB-489-30.yaml
-    summary: "プレビュー（React）の単体テストを流す（開発用）"
+    summary: "プレビュー（React）の単体テストを実行する（開発用）"
   - page: LIB-489-33.yaml
     summary: "IndexedDB・Web Locks を直接呼ぶモジュールの単体テストを実ブラウザー（Chromium・WebKit）で回す（開発用）"
   - page: LIB-531-1.yaml
-    summary: "MindStella のセッションを起動するときに、一番空いている Claude Code のアカウントを借りる"
+    summary: "MindStella のセッションを起動する際に、最も空いている Claude Code のアカウントを借りる"
   - page: LIB-531-2.yaml
     summary: "常駐サーバーを systemd --user のユニットとして起動・停止する"
   - page: LIB-565-1.yaml
@@ -87,7 +87,7 @@ items:
   - page: LIB-923-1.yaml
     summary: プレビュー（React）の線のアイコンを描く
   - page: LIB-978-1.yaml
-    summary: 常駐サーバーを止めるときに、処理中の MCP の応答を送信し終えるまでストリームを閉じないようにする
+    summary: 常駐サーバーを停止する際に、処理中の MCP の応答を送信し終えるまでストリームを閉じない
   - page: LIB-1131-1.yaml
     summary: テストをランナーで実行する（開発用）
   - page: LIB-1131-2.yaml

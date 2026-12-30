@@ -4,27 +4,27 @@ version:
   api_version: CSS API v2（URL 埋め込み型。パスの `css2`）
   checked_on: '2026-10-02'
 auth:
-  method: なし（公開の URL を link 要素で読む）
+  method: なし（公開の URL を link 要素で読み込む）
 endpoints:
   - name: GET /css2
     method: GET
     path: /css2
-    summary: Inter・Noto Sans JP・JetBrains Mono の `@font-face` を返す CSS を読む
+    summary: Inter・Noto Sans JP・JetBrains Mono の `@font-face` を返却する CSS を読み込む
     status_codes:
       - code: '200'
-        condition: 指定したフォントの CSS を返す
+        condition: 指定したフォントの CSS を返却する
       - code: '400'
         condition: 存在しないフォントの名前・太さを指定した
-lead: Web フォントの CSS とフォントのファイルを配る Google のサービス（Google Fonts）。
+lead: Google Fonts から Web フォントの CSS とフォントを取得する方法を定め、画面の書体の読み込みを変更する際に参照する。
 used_in:
   - frontend/index.html
 verification:
   state: 済
   date: '2026-10-02'
   detail: |-
-    file:// で開いた HTML から `GET /css2` を link 要素で読む。
-    Chromium で、次のことを確かめた。
-    - `document.fonts.check` が 3 つの書体とも真を返す
+    file:// で開いた HTML から `GET /css2` を link 要素で読み込む。
+    Chromium で、次のことを確認した。
+    - `document.fonts.check` が 3 つの書体とも真を返却する
     - `document.fonts` に 3 つが `loaded` で並ぶ
 
     指定した書体は次のとおり。`display=swap` を付けた。
@@ -37,3 +37,11 @@ base_urls:
 official_url: https://fonts.google.com/
 docs_url: https://developers.google.com/fonts/docs/css2
 visibility: internal
+tags:
+  - name: topic:フォント
+    main: true
+  - name: topic:書体
+  - name: topic:外部
+  - name: topic:api
+  - name: topic:css
+  - name: action:取得

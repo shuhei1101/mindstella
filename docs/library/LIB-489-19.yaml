@@ -6,15 +6,15 @@ version:
   latest: 0.17.1
   checked_on: '2026-10-16'
   source: requirements-dev.txt
-  pinning: '`requirements-dev.txt` に `ruff==0.17.1` とバージョンを固定する。0 系はバージョンが上がると規則の既定や検査が変わるため、上げるときは違反の出方を確かめてから上げる'
+  pinning: '`requirements-dev.txt` に `ruff==0.17.1` とバージョンを固定する。0 系はバージョンが上がると規則の既定や検査が変わるため、上げる場合は違反の出方を確認してから上げる'
 catalogs:
   - name: コマンド
     version: 0.17.1
     entries:
       - name: ruff check
         kind: コマンド
-        purpose: 渡したパスの Python を規則で検査し、違反があれば終了コード 1 で終わる
-        description: 渡したパス（`plugins tests tools`）の Python を `pyproject.toml` の `[tool.ruff]` の規則で検査し、違反があれば終了コード 1 で終わる
+        purpose: 指定したパスの Python を規則で検査し、違反があれば終了コード 1 で終わる
+        description: 指定したパス（`plugins tests tools`）の Python を `pyproject.toml` の `[tool.ruff]` の規則で検査し、違反があれば終了コード 1 で終わる
   - name: 設定
     version: 0.17.1
     entries:
@@ -22,8 +22,8 @@ catalogs:
         kind: 設定
         purpose: 検査する規則と、除外する規則を決める設定
         description: |-
-          リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN`・`PGH003`・`FBT` を含む）を選ぶ。
-          `ignore` で外す規則を、`per-file-ignores` でファイルごとに許す規則を決める。
+          リポジトリの直下の `pyproject.toml` に配置し、`[tool.ruff.lint]` の `select` で規則（`ANN`・`PGH003`・`FBT` を含む）を選ぶ。
+          `ignore` で除外する規則を、`per-file-ignores` でファイルごとに許可する規則を決める。
           `ANN`・`FBT` の違反はファイルごとに許可しない。formatter は使用しない
       - name: src
         kind: 設定
@@ -79,7 +79,7 @@ catalogs:
           <!-- /table -->
 
           新規の違反は追加せず、コードを修正する。
-lead: Python の linter。Rust 製で、flake8・pyupgrade・bugbear ほかの規則を 1 つで回す
+lead: Python の linter である ruff の利用方法を定め、検査する規則や除外を変更する際に参照する。
 supplier: Astral
 dependency_scope: 開発のみ
 adoption: 採用
@@ -89,19 +89,19 @@ used_in:
   - docs/test-procedure/TP-489-1.yaml
   - pyproject.toml
 upstream: astral-sh/ruff
-license: MIT（商用利用可。開発用だけで配る物に入らない）
+license: MIT（商用利用可。開発用のみで配る物に入らない）
 official_url: https://docs.astral.sh/ruff/
 docs_url: https://docs.astral.sh/ruff/linter/
 verification:
   state: 済
   date: '2026-12-25'
   detail: |-
-    Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を流した。
-    `ruff.toml` の規則で検査し、次のことを確かめた。
-    - develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して、終了コード 1 で終わる
-    - 違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと、終了コード 0 で終わる
+    Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を実行した。
+    `ruff.toml` の規則で検査し、次のことを確認した。
+    - develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返却して、終了コード 1 で終わる
+    - 違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` のみを指定すると、終了コード 0 で終わる
 
-    2026-12-12 に Python 3.14.3 の仮想環境で、`5949c369` の `plugins tests` に `--select ANN` を当てた。
+    2026-12-12 に Python 3.14.3 の仮想環境で、`5949c369` の `plugins tests` に `--select ANN` を適用した。
     違反 428 件（ANN401 346・ANN001 81・ANN201 1）が 96 ファイルに出て、終了コード 1 で終わることを確認した。
     2026-12-25 に `98dd4358` の `plugins tests tools` へ、標準テンプレートの規則を指定して実行する。
     405 ファイル 3,214 件の違反が出ることと、`preview` が無効の場合は `PLC2701`・`PLW1514` が検査されないことを確認した
@@ -110,8 +110,15 @@ install: |-
   pip install -r requirements-dev.txt
   ```
 
-  `requirements-dev.txt` の `ruff==0.17.1` が入る。単体で入れるときは `pip install ruff==0.17.1`。
+  `requirements-dev.txt` の `ruff==0.17.1` が入る。単体で入れる場合は `pip install ruff==0.17.1`。
 limitations:
   - item: noqa
-    content: '`# noqa: A002` のように、`select` に無い規則を指す `noqa` は RUF100（有効でない規則を指す `noqa`）の違反になる。規則を選ぶ側（`ruff.toml`）と `noqa` の指す規則を揃える'
+    content: '`# noqa: A002` のように、`select` に無い規則を指す `noqa` は RUF100（有効でない規則を指す `noqa`）の違反になる。規則を選ぶ側（`ruff.toml`）と `noqa` の指す規則を統一する'
 visibility: internal
+tags:
+  - name: tool:ruff
+    main: true
+  - name: tool:python
+  - name: topic:lint
+  - name: topic:ライブラリ
+  - name: action:検査

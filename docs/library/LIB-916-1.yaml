@@ -1,7 +1,7 @@
 id: LIB-916-1
 title: highlight.js
 kind: CDN の JS
-lead: コードを言語ごとの文法で色分けする JavaScript のライブラリ（npm の `@highlightjs/cdn-assets` は、本体と言語定義を ES モジュールのファイルで配る）。
+lead: コードを言語ごとに色分けする highlight.js の利用方法を定め、コードブロックの表示や言語定義を変更する際に参照する。
 purl: pkg:npm/@highlightjs/cdn-assets
 dependency_scope: 必須
 adoption: 採用
@@ -53,6 +53,16 @@ catalogs:
         kind: ファイル
         purpose: BSD-3-Clause の本文。配る書き出しのライセンスの表示に入れる
 selection:
-  candidates: '配る書き出しが本体と言語定義を取得して import map で割り当てる案と、mdmark へ書き出しが色分けのモジュールを指定する公開関数の追加を依頼する案を比べた（要件 #895）'
+  candidates: |-
+    配る書き出しが本体と言語定義を取得して import map で割り当てる案と、mdmark へ書き出しが色分けのモジュールを指定する公開関数の追加を依頼する案を比べた
+    出典: [mindstella#895](https://github.com/shuhei1101/mindstella/issues/895)
   decision: 取得して import map で割り当てる。mdmark の VS Code 拡張機能の HTML の書き出しも同じ方法で埋めており、mdmark の公開関数を増やさずに、他のリポジトリの公開を待たずに済む
 visibility: internal
+tags:
+  - name: tool:highlight-js
+    main: true
+  - name: topic:コード
+  - name: topic:色
+  - name: topic:ライブラリ
+  - name: topic:本文
+  - name: action:描画

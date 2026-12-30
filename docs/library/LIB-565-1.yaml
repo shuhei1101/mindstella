@@ -1,7 +1,7 @@
 id: LIB-565-1
 title: Jinja2
 kind: ライブラリ
-lead: Python のテンプレートエンジン。変数・分岐・繰り返しを書いた文字列を、渡した値で描く。
+lead: Python のテンプレートエンジン Jinja2 の利用方法を定め、注入するプロンプトの描画を変更する際に参照する。
 purl: pkg:pypi/Jinja2
 dependency_scope: 必須
 adoption: 採用
@@ -16,10 +16,10 @@ verification:
     `from_string(...).render(...)` と `compile_expression` を動かした。
     日本語と `<` はそのまま出力され、定義していない変数は本文でも式でも `jinja2.UndefinedError` になった
 version:
-  current: 3.1 以上（確かめたのは 3.1.6）
+  current: 3.1 以上（確認したのは 3.1.6）
   latest: 3.1.6
   checked_on: '2026-11-18'
-  pinning: 下限だけを決める。`check-env` が下限を確かめる
+  pinning: 下限のみを決める。`check-env` が下限を確認する
 license: BSD-3-Clause（商用利用可）
 official_url: https://palletsprojects.com/projects/jinja/
 docs_url: https://jinja.palletsprojects.com/en/stable/api/
@@ -28,7 +28,7 @@ install: |-
   ~/.mindmap/venv/bin/python -m pip install 'Jinja2>=3.1'
   ```
 
-  スキル専用の仮想環境へ入れる。コマンドは `check-env` の `install` が返す
+  スキル専用の仮想環境へ入れる。コマンドは `check-env` の `install` が返却する
 catalogs:
   - name: API
     version: 3.1.6
@@ -60,14 +60,21 @@ catalogs:
         purpose: 部品の `when` の式を評価できる関数にする
       - name: Template.render
         kind: 関数
-        purpose: 渡した値で本文を描いた文字列を返す
+        purpose: 指定した値で本文を描いた文字列を返却する
       - name: jinja2.StrictUndefined
         kind: クラス
-        purpose: 未定義の変数を使うと `UndefinedError` にする
+        purpose: 未定義の変数を使用すると `UndefinedError` にする
       - name: jinja2.TemplateError
         kind: クラス
-        purpose: 描けないときの例外の親（`UndefinedError`・`TemplateSyntaxError` を含む）
+        purpose: 描けない場合の例外の親（`UndefinedError`・`TemplateSyntaxError` を含む）
 limitations:
   - item: 依存
     content: MarkupSafe に依存し、`pip install` で一緒に入る
 visibility: internal
+tags:
+  - name: tool:jinja2
+    main: true
+  - name: tool:python
+  - name: topic:テンプレート
+  - name: topic:プロンプト
+  - name: topic:ライブラリ

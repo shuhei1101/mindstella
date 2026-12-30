@@ -10,7 +10,7 @@ items:
   - page: launch/
     summary: エージェントを起動する仕組み・許可・環境変数・待つ上限
   - page: component/
-    summary: 画面の要素が使う部品の引数・イベント・状態（Storybook のストーリー）
+    summary: 画面の要素が使用する部品の引数・イベント・状態（Storybook のストーリー）
   - page: screen/
     summary: 1 画面ごとの要素の仕様（結合テストの元）
   - page: config/
@@ -30,10 +30,10 @@ items:
   - page: test-procedure/
     summary: プロジェクト固有のテスト起動コマンドと前提条件
   - page: glossary/
-    summary: MindStella のワークスペース・記録・セッション・決まり・設定の用語
+    summary: MindStella のワークスペース・記録・セッション・ルール・設定の用語
   - page: rule/
-    summary: mindstella だけが持つ作業の規約
+    summary: mindstella のみに適用する作業の規約
   - page: design-policy.mark.md
-    summary: mindstella の画面全体に通すデザインの方向性
+    summary: mindstella の画面全体に適用するデザインの方向性
   - page: guide/
     summary: mindstella の使い方（はじめに・使い方・リファレンス）

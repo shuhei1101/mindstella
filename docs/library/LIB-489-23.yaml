@@ -8,7 +8,7 @@ version:
   source: package.json
   pinning: 5.105.3 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 5.105.3
     entries:
       - name: QueryClient（staleTime 60 秒・refetchOnWindowFocus false・retry false）
@@ -20,7 +20,7 @@ catalogs:
       - name: invalidateQueries
         kind: メソッド
         purpose: 書き換えの通知で記録の query を再読み込みする
-lead: サーバーのデータの取得・キャッシュ・再取得を持つ React のライブラリ。
+lead: サーバーのデータの取得とキャッシュを持つ TanStack Query の利用方法を定め、記録の取得と再取得を変更する際に参照する。
 purl: pkg:npm/@tanstack/react-query
 dependency_scope: 必須
 adoption: 採用
@@ -31,7 +31,7 @@ upstream: TanStack/query
 verification:
   state: 済
   date: '2026-11-04'
-  detail: Vitest で、MSW の応答から概要のタイルが描かれ、422 で detail が出ること、changed の知らせで /api/records の query が invalidate されることを確かめた
+  detail: Vitest で、MSW の応答から概要のタイルが描かれ、422 で detail が出ること、changed の通知で /api/records の query が invalidate されることを確認した
 license: MIT
 official_url: https://tanstack.com/query
 docs_url: https://tanstack.com/query/latest/docs/reference/QueryClient
@@ -41,3 +41,12 @@ install: '```bash
 
   ```'
 visibility: internal
+tags:
+  - name: tool:tanstack-query
+    main: true
+  - name: tool:react
+  - name: topic:クエリ
+  - name: topic:キャッシュ
+  - name: topic:api
+  - name: topic:ライブラリ
+  - name: action:取得

@@ -8,18 +8,18 @@ version:
   source: package.json
   pinning: 9.39.5 に固定する（`^` を付けない）
 catalogs:
-  - name: 使うもの
+  - name: 使用するもの
     version: 9.39.5
     entries:
       - name: npm run lint
         kind: コマンド
-        purpose: frontend/src だけに当てる
+        purpose: frontend/src のみに適用する
       - name: typescript-eslint（strictTypeChecked・projectService）
         kind: プラグイン
         purpose: 型情報つきの検査。no-deprecated を error
       - name: eslint-plugin-boundaries
         kind: プラグイン
-        purpose: app → routes → features → shared の向きだけを許す
+        purpose: app → routes → features → shared の向きのみを許可する
       - name: eslint-plugin-react-hooks（recommended-latest）
         kind: プラグイン
         purpose: フックの規則と React Compiler の検査
@@ -31,23 +31,23 @@ catalogs:
         purpose: 関数の認知的複雑度
       - name: eslint-plugin-import（no-default-export）
         kind: プラグイン
-        purpose: 名前付き export だけを許す。*.stories.tsx は対象から除く
+        purpose: 名前付き export のみを許可する。*.stories.tsx は対象から除く
       - name: コアの規則（func-style・no-restricted-syntax）
         kind: 規則
-        purpose: const のアロー関数だけを許し、enum と `style` への色・px・数値の直書き・余白を除く Mantine の style props を禁止する
+        purpose: const のアロー関数のみを許可し、enum・`style` への色・px・数値の直書き・余白を除く style props を禁止する
       - name: typescript-eslint の規則（consistent-type-definitions・no-non-null-assertion）
         kind: 規則
-        purpose: 型は type で書き、非 null の断定を禁止する
+        purpose: 型は type で記載し、非 null の断定を禁止する
       - name: eslint-config-prettier
         kind: 設定
-        purpose: Prettier と競合する規則を無効にする（設定の最後に置く）
+        purpose: Prettier と競合する規則を無効にする（設定の最後に配置する）
       - name: 自作の規則（local/object-params）
         kind: 規則
         purpose: 位置引数を 2 つ以上受ける関数と関数型を、`export` の有無によらず禁止する。引数に直接記載するコールバックは対象から除く
       - name: typescript-eslint の規則（switch-exhaustiveness-check・consistent-type-assertions）
         kind: 規則
         purpose: '`switch` の分岐の漏れと、オブジェクトリテラルに `as` を付ける型の断定を禁止する'
-lead: JavaScript と TypeScript のソースを規則で検査する linter。
+lead: JavaScript と TypeScript を検査する ESLint の利用方法を定め、検査する規則や除外を変更する際に参照する。
 purl: pkg:npm/eslint
 dependency_scope: 開発のみ
 adoption: 採用
@@ -58,12 +58,12 @@ verification:
   state: 済
   date: '2026-12-23'
   detail: |-
-    npx eslint が frontend/src の違反（非推奨の prefetchQuery・複雑度 62 の関数・クラスの並び）を検出し、修正した後に終了コード 0 になることを確かめた。
-    2026-11-05 に、enum・interface・function 宣言・非 null の断定・default export を含むファイルが 5 件の error になることを確かめた。
+    npx eslint が frontend/src の違反（非推奨の prefetchQuery・複雑度 62 の関数・クラスの並び）を検出し、修正した後に終了コード 0 になることを確認した。
+    2026-11-05 に、enum・interface・function 宣言・非 null の断定・default export を含むファイルが 5 件の error になることを確認した。
     2026-12-23 に、自作の規則（local/object-params）の違反を一括の抑止に記録する。
     記録と同じ件数なら終了コード 0、記録より違反が 1 件多いと 1、1 件少ないと 2 になり、`--prune-suppressions` の後に 0 になることを確認した
 license: |-
-  ライセンスは次のとおり。どれも開発用だけで、配る物に入らない。
+  ライセンスは次のとおり。どれも開発用のみで、配る物に入らない。
   - eslint-plugin-sonarjs: LGPL-3.0-only
   - eslint-import-resolver-typescript: ISC
   - eslint-plugin-import・eslint-config-prettier とほかの全て: MIT
@@ -78,7 +78,14 @@ limitations:
   - item: ESLint 10
     content: eslint-plugin-jsx-a11y 6.10.2 の peer が ^9 までのため 9.39.5 に固定する（サポート終了の警告が出る）
   - item: eslint-plugin-sonarjs のライセンス
-    content: LGPL-3.0-only。開発用だけで、配る物に入らない
+    content: LGPL-3.0-only。開発用のみで、配る物に入らない
   - item: 実行時間
     content: /mnt/c の上の worktree では約 60 秒かかる
 visibility: internal
+tags:
+  - name: tool:eslint
+    main: true
+  - name: topic:lint
+  - name: topic:ライブラリ
+  - name: topic:設定
+  - name: action:検査
