@@ -661,6 +661,7 @@ files:
   - topic:入力
   - topic:起動
   - topic:セッション
+  - topic:状態
   related:
   - to: IF-531-6
     type: implements
