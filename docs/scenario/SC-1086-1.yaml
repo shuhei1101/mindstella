@@ -718,8 +718,8 @@ scenarios:
       - name: ワークスペース
         description: MindStella のセッションを作成か再起動した直後で、起動メッセージが確定されずに入力欄に残っている
       - name: ワークスペースの補足
-        description: '取り込んでいない送信は無い。常駐サーバーの場合: 起動したまま / 残っている間に再起動した'
-        notes: 2 つの場合を `parametrize` で分ける
+        description: '場合: 送信が無い / 送信が無く、常駐サーバーが再起動した / セッションの再起動の前からの送信が 1 件ある'
+        notes: 3 つの場合を `parametrize` で分ける
     flow: |
       <!-- map -->
 
@@ -738,6 +738,7 @@ scenarios:
       <!-- /map -->
     expected:
       - どの場合も、利用者が端末を操作しなくても、会話の記録に起動メッセージが 1 件のみ入る
+      - セッションの再起動の前からの送信がある場合は、取り込み待ちのスレッドが 0 件になる
       - Webhook の Mock が通知を受けていない
     test: test_normal_when_first_message_remains
   - name: 正常シナリオ（起動後の作業で送信が取り込まれない）

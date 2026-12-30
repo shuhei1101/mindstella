@@ -100,6 +100,7 @@ notes:
     | --- | --- |
     | `last_input` | `null` を許す |
     | `last_input.claude_session_id` | `session.json` の `claude_session_id` と違う場合（再起動・`/clear`・圧縮）は、`last_input.delivered` のみを偽として扱う。`last_input` のほかの値・`last_interrupt`・`notifications` は維持する。`null` を許す |
+    | `last_input.sends` | 起動メッセージの応答を利用者が割り込みで止めた時点でも、今の取り込んでいない送信に書き換える（『起動メッセージの状況』の `interrupted`） |
     | `last_input.delivered` | バックグラウンドタスクの完了と予約の実行による UserPromptSubmit は数えない。偽の間は、上限なしで入力をやり直す。真の間は、取り込まれていなくてもやり直さない。ただし、`last_input.prompt_id` と `last_interrupt.prompt_id` が同じ場合（通知の応答を利用者が割り込みで止めた）は、この値より先に判定し、やり直さない |
     | `last_input.newlines` | 入力欄に省略されて残った通知（`[Pasted text #{番号} +{行数} lines]`）を、利用者の書きかけの文と見分ける |
     | `last_input.prompt_id` | 応答が始まっていない（待ち行列にある）か、求められない場合は `null`。`null` を許す |

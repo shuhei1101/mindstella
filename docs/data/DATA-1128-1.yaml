@@ -1,0 +1,107 @@
+id: DATA-1128-1
+title: 起動メッセージの状況
+lead: MindStella のセッションの今回の起動で入力した起動メッセージが、届いたか・割り込みで止められたかの記録。見回りと送信が、確定してよいかの判定に使用する
+visibility: internal
+datastore: |-
+  JSON。常駐サーバーの状態のフォルダ（`${XDG_STATE_HOME:-~/.local/state}/mindstella/`）の `workspaces/{ID}/first-message.json`。
+  読み込み方: キー（ワークスペースの ID）
+fields:
+  - key: session
+    title: MindStella のセッションの ID
+    type: string
+    required: true
+    description: 記録の対象の MindStella のセッション。`session.json` の `session` と違う場合は、記録が無いものとして扱う
+    example: S-3f2a9c1e8b7d
+  - key: status
+    title: 状況
+    type: enum
+    required: true
+    description: '`pending`（届いていない）/ `delivered`（届いた）/ `interrupted`（割り込みで止めた）'
+  - key: response
+    title: 起動メッセージの応答
+    type: object
+    description: 起動メッセージを処理した Claude Code の応答。`status` が `pending` の場合は `null`
+  - key: response.prompt_id
+    title: 応答の ID
+    type: string
+    required: true
+    description: UserPromptSubmit のフックの `prompt_id`
+    example: d798204c-bb87-40de-ab0c-2ff2d3c5f0f1
+  - key: notifications
+    title: 確定できないことの通知
+    type: array
+    required: true
+    description: 送信済みの通知。理由ごとに 1 件まで
+    example: '[{"reason": "input_failed"}]'
+  - key: notifications[].reason
+    title: 確定できない理由
+    type: enum
+    required: true
+    description: '`input_failed`（端末へ入力できない）'
+states:
+  - field: status
+    transitions:
+      - from: （なし）
+        to: pending
+        trigger: 作成か再起動の後に、起動メッセージを入力する直前
+      - from: （なし）
+        to: pending
+        trigger: 記録が無いまま起動メッセージが入力欄にある場合に、新規の送信が届く
+      - from: pending
+        to: delivered
+        trigger: 起動メッセージで始まる入力の UserPromptSubmit が届く
+      - from: delivered
+        to: interrupted
+        trigger: '`response.prompt_id` と同じ応答の、利用者による Interrupt が届く'
+      - from: delivered
+        to: interrupted
+        trigger: 見回りが、入力欄に戻った起動メッセージを見つける
+      - from: delivered
+        to: pending
+        trigger: 起動メッセージが入力欄に戻っている場合に、新規の送信が届く
+      - from: interrupted
+        to: pending
+        trigger: 起動メッセージが入力欄に戻っている場合に、新規の送信が届く
+      - from: interrupted
+        to: delivered
+        trigger: 起動メッセージが入力欄に無い場合に、新規の送信が届く
+lifecycle:
+  - key: （全体）
+    growth: ワークスペースごとに 0〜1 件
+    deletion: |-
+      次の起動で、新規の記録に置き換える。
+      『ワークスペースの削除』で、`workspaces/{ID}/` ごとファイルを削除する
+notes:
+  状況ごとの扱い: |-
+    | `status` | 起動メッセージが入力欄にある | 入力欄が空 |
+    | --- | --- | --- |
+    | `pending` | 取り込んでいない送信の有無によらず、Enter のみで確定する | 起動メッセージは再入力せず、件数の通知の見回りのみを行う |
+    | `delivered` | 割り込みで戻ったものとして `interrupted` に変え、確定しない | 件数の通知の見回りのみを行う |
+    | `interrupted` | 確定しない | 件数の通知も入力しない |
+    | 記録が無い | 確定しない | 件数の通知の見回りのみを行う |
+
+    新規の送信が届いた場合は、先に状態の遷移を適用してから、この表で判定する。
+
+    `interrupted` に変える時点で、`input-watch.json` の `last_input.sends` を今の取り込んでいない送信にする。
+    割り込みの前の送信を、割り込みの後の新規の送信と判定しないためである
+  補足: |-
+    - 到達を UserPromptSubmit で判定する理由: 出力の前に止めた入力は、会話の記録に残らない場合がある。
+      会話の記録で判定すると、利用者が止めた起動メッセージを再び確定する
+    - 入力欄からも割り込みを判定する理由: 確定の直後に止めると、Interrupt が届かない場合がある
+    - 起動のたびに置き換える理由: 再起動の後も `session` が同じため、前の起動の記録を区別できない
+    - input-watch.json に含めない理由: `input-watch.json` は、取り込んでいない送信が無くなった時点で削除する。
+      起動メッセージは送信の有無によらず記録するため、残す期間が異なる
+    - session.json に含めない理由: キーを追加すると、前のバージョンへの切り戻しで、状態を読み込めなくなる
+    - 経過時間を持たない理由: 動いていない時間は、件数の通知と同じく常駐サーバーがメモリに持ち、再起動したら測定し直す
+  キーの補足: |-
+    | キー | 内容 |
+    | --- | --- |
+    | `response` | `null` を許す |
+    | `notifications` | 取り込んでいない送信が無い場合の通知のみを記録する。`status` が変わったら空にする。取り込んでいない送信がある場合の通知は、`input-watch.json` の `notifications` に記録する |
+tags:
+  - name: topic:入力
+    main: true
+  - name: topic:起動
+  - name: topic:状態
+  - name: topic:通知
+  - name: topic:データ
