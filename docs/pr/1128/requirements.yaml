@@ -7,12 +7,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
     impact: run_only
-    detail: 起動の手順と結果は変わらない。確定を起動時に行う場合は変更にする
+    detail: 起動の手順と結果は変わらない
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-582-1.yaml
     impact: run_only
-    detail: 再起動の手順と結果は変わらない。確定を起動時に行う場合は変更にする
+    detail: 再起動の手順と結果は変わらない
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-3.yaml
@@ -50,7 +50,9 @@ docs:
   - page: docs/glossary/GLO-1076-1.yaml
     new: false
     change: 起動メッセージの用語を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T18:39:12.141429+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 起動メッセージを確定できない場合の通知の説明を追加
