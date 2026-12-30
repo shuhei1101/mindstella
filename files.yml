@@ -15,6 +15,21 @@ files:
   - topic:設定
   - tool:git
   visibility: internal
+- path: .github/workflows/test.yml
+  name: テストの全件実行の workflow
+  description: テスト実行方法の実行場所がランナーの層を GitHub Actions で実行し、依存のキャッシュを作成する workflow を受け持ち、ランナーで実行するテストの範囲・依存・上限を変更する際に参照する。
+  tags:
+  - topic:テスト
+  - topic:ci
+  - topic:ランナー
+  - topic:キャッシュ
+  - tool:github-actions
+  visibility: internal
+  related:
+  - to: IF-1131-1
+    type: implements
+  - to: TP-489-1
+    type: references
 - path: .storybook-react/main.ts
   name: Storybook の設定
   description: React の部品のストーリーを読み込む Storybook の起動の設定を受け持ち、ストーリーの置き場所やアドオンを変えるときに参照する。
@@ -311,9 +326,6 @@ files:
   - topic:単体テスト
   - tool:vitest
   visibility: internal
-checkpoint:
-  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
-  reviewed: []
   related:
   - to: LIB-489-30
     type: references
@@ -321,3 +333,6 @@ checkpoint:
     type: references
   - to: TP-489-1
     type: references
+checkpoint:
+  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
+  reviewed: []

@@ -1,0 +1,255 @@
+# テスト実行方法の実行場所が runner の層をランナーで実行し、出力を成果物 test-log に保存する
+# develop への push と定期の起動では、テストを実行せずに、作業ブランチの実行が復元する依存のキャッシュを作成する
+name: test
+
+on:
+  workflow_dispatch:
+    inputs:
+      layer:
+        description: 実行する層
+        type: choice
+        required: true
+        options:
+          - unit_back
+          - unit_front
+          - integration_back
+          - integration_front
+          - nfr
+      paths:
+        description: 実行する結合テストのファイルかフォルダを空白で区切って並べたもの（layer が integration_back・integration_front の場合のみ使用する。空の場合は全件）
+        type: string
+        required: false
+      workers:
+        description: 結合テストの並列数（1〜4 の整数）
+        type: number
+        required: false
+        default: 4
+  push:
+    branches: [develop]
+    paths:
+      - .github/workflows/test.yml
+      - requirements-dev.txt
+      - package-lock.json
+  # GitHub が 7 日アクセスの無いキャッシュを削除する前にアクセスする（日曜と水曜。間隔は最大 4 日）
+  schedule:
+    - cron: '0 18 * * 0,3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}
+  cancel-in-progress: true
+
+env:
+  # ランナーのイメージの Python を使用せず、キャッシュするフォルダに uv が Python をインストールする
+  UV_PYTHON_PREFERENCE: only-managed
+  CLAUDE_CODE_VERSION: 2.1.358
+  PROJECT_INDEX_TAG: v0.3.0
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: ブランチを取得する
+        uses: actions/checkout@v7
+        with:
+          # 単体テスト（バック）が v* のタグと、origin/develop との分岐点を参照する
+          fetch-depth: 0
+
+      - name: uv をインストールする
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
+      - name: uv のフォルダを取得する
+        id: uv-dirs
+        run: echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Node をインストールする
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # パス・キー・「依存をインストールする」のコマンドは、ジョブ cache と同じにする
+      - name: 依存のキャッシュを復元する
+        id: deps-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            node_modules
+            ${{ steps.uv-dirs.outputs.python }}
+            ~/.cache/ms-playwright
+            ~/claude-code
+            ~/project-index
+          key: test-deps-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', 'requirements-dev.txt', 'package-lock.json') }}
+
+      - name: 依存をインストールする
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip sync requirements-dev.txt
+          npm ci
+          .venv/bin/python -m playwright install chromium webkit
+          npx playwright install chromium webkit
+          npm install --prefix ~/claude-code "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+          git clone --depth 1 --branch "$PROJECT_INDEX_TAG" https://github.com/shuhei1101/project-index ~/project-index
+          (cd ~/project-index && uv sync --frozen)
+
+      - name: OS のパッケージをインストールする
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq tmux zsh
+          .venv/bin/python -m playwright install-deps chromium webkit
+
+      - name: Storybook をビルドする
+        if: inputs.layer == 'integration_front'
+        run: npm run build-storybook-react
+
+      - name: テストを実行する
+        timeout-minutes: 40
+        shell: bash
+        env:
+          LAYER: ${{ inputs.layer }}
+          PATHS: ${{ inputs.paths }}
+          WORKERS: ${{ inputs.workers }}
+          # test.log が変わらない時間の上限（秒）
+          OUTPUT_LIMIT_SEC: '360'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          : > test.log
+          fail() {
+            echo "$1" | tee -a test.log
+            exit 1
+          }
+
+          # 層ごとの範囲。結合テストの層は、paths に指定できるフォルダを兼ねる
+          targets=()
+          case "$LAYER" in
+            integration_back) targets=(tests/integration/server tests/integration/plugin) ;;
+            integration_front) targets=(tests/integration/preview tests/integration/storybook_react) ;;
+          esac
+
+          if ! [[ "$WORKERS" =~ ^[1-4]$ ]]; then
+            fail "workers は 1〜4 の整数で指定してください: workers=$WORKERS"
+          fi
+          if [[ "$PATHS" =~ [^[:space:]] ]]; then
+            if [ ${#targets[@]} -eq 0 ]; then
+              fail "paths は layer が integration_back か integration_front の場合のみ指定できます: layer=$LAYER paths=$PATHS"
+            fi
+            if ! [[ "$PATHS" =~ ^[A-Za-z0-9_./\ -]+$ ]]; then
+              fail "paths に使用できない文字があります（使用できるのは英数字・_・.・/・-・空白）: paths=$PATHS"
+            fi
+            folders=("${targets[@]}")
+            read -r -a targets <<< "$PATHS"
+            for target in "${targets[@]}"; do
+              case "$target" in
+                *..*) fail "paths に .. を含むパスがあります: paths=$target" ;;
+                "${folders[0]}" | "${folders[0]}"/* | "${folders[1]}" | "${folders[1]}"/*) ;;
+                *) fail "paths に、$LAYER の対象（${folders[*]}）に含まれないパスがあります: paths=$target" ;;
+              esac
+            done
+          fi
+
+          export PATH="$PWD/.venv/bin:$HOME/claude-code/node_modules/.bin:$PATH"
+          export MINDSTELLA_TEST_PROJECT_INDEX_CLONE="$HOME/project-index"
+
+          run_layer() {
+            case "$LAYER" in
+              unit_back) pytest tests/unit -v --timeout 30 ;;
+              unit_front) npx vitest run ;;
+              integration_back) pytest "$@" -n "$WORKERS" --dist loadfile -v --timeout 180 ;;
+              integration_front)
+                local rc=0 code
+                # 片方が失敗しても両方を実行し、選ばれたテストが無い場合（終了コード 5）は成功として扱う
+                code=0
+                pytest "$@" -m "not serial_integration" -n "$WORKERS" --dist loadfile -v --timeout 240 || code=$?
+                [ "$code" -eq 0 ] || [ "$code" -eq 5 ] || rc=1
+                code=0
+                pytest "$@" -m serial_integration -v --timeout 240 || code=$?
+                [ "$code" -eq 0 ] || [ "$code" -eq 5 ] || rc=1
+                return "$rc"
+                ;;
+              nfr) pytest tests/nfr -v --timeout 120 ;;
+            esac
+          }
+          export -f run_layer
+
+          # 停止時に子プロセスも含めて停止できるように、別のセッションで実行する
+          setsid bash -c 'set -o pipefail; run_layer "$@" 2>&1 | tee -a test.log' _ "${targets[@]}" &
+          pid=$!
+          size=-1
+          changed=$SECONDS
+          while kill -0 "$pid" 2> /dev/null; do
+            sleep 1
+            current=$(stat -c %s test.log)
+            if [ "$current" != "$size" ]; then
+              size=$current
+              changed=$SECONDS
+            elif [ $((SECONDS - changed)) -gt "$OUTPUT_LIMIT_SEC" ]; then
+              kill -KILL -- "-$pid"
+              fail "出力が $OUTPUT_LIMIT_SEC 秒を超えて変わらないため、テストを停止しました"
+            fi
+          done
+          wait "$pid"
+
+      - name: ログを成果物に保存する
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-log
+          path: test.log
+          if-no-files-found: ignore
+
+  cache:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: ブランチを取得する
+        uses: actions/checkout@v7
+
+      - name: uv をインストールする
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
+      - name: uv のフォルダを取得する
+        id: uv-dirs
+        run: echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Node をインストールする
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # パス・キー・「依存をインストールする」のコマンドは、ジョブ test と同じにする
+      - name: 依存のキャッシュを復元する
+        id: deps-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            node_modules
+            ${{ steps.uv-dirs.outputs.python }}
+            ~/.cache/ms-playwright
+            ~/claude-code
+            ~/project-index
+          key: test-deps-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml', 'requirements-dev.txt', 'package-lock.json') }}
+
+      - name: 依存をインストールする
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip sync requirements-dev.txt
+          npm ci
+          .venv/bin/python -m playwright install chromium webkit
+          npx playwright install chromium webkit
+          npm install --prefix ~/claude-code "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+          git clone --depth 1 --branch "$PROJECT_INDEX_TAG" https://github.com/shuhei1101/project-index ~/project-index
+          (cd ~/project-index && uv sync --frozen)

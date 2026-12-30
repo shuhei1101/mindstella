@@ -1,12 +1,12 @@
 {
   "name": "mindstella",
   "owner": { "name": "shuhei1101" },
-  "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル",
+  "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグイン",
   "plugins": [
     {
       "name": "mindstella",
       "source": "./plugins/mindstella",
-      "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のスキル",
+      "description": "話し合いを記録しながら、要件・調査・資料作りで決めたことを形にしていく Claude Code のプラグイン",
       "license": "MIT",
       "homepage": "https://github.com/shuhei1101/mindstella",
       "repository": "https://github.com/shuhei1101/mindstella"

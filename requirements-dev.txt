@@ -114,10 +114,13 @@ pytest==9.1.0
     #   -r requirements-dev.in
     #   pytest-base-url
     #   pytest-playwright
+    #   pytest-timeout
     #   pytest-xdist
 pytest-base-url==2.1.0
     # via pytest-playwright
 pytest-playwright==0.9.0
+    # via -r requirements-dev.in
+pytest-timeout==2.4.0
     # via -r requirements-dev.in
 pytest-xdist==3.8.0
     # via -r requirements-dev.in
