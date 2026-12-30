@@ -167,7 +167,7 @@ exceptions:
       終了コード 1。標準エラーに理由を書き、未読へ戻さない。会話は始まる
   - name: InvalidDefaultsError
     condition: |-
-      既定値のファイル（`config/defaults.yaml`）が、YAML として読み込めない、キーが無い、または値の型が違う。
+      既定値のファイル（`config/defaults.yaml`）が、YAML として読み込めない、参照するキーが無い、または値の型が違う。
       終了コード 1。標準エラーにファイルのパスと理由を書き、未読へ戻さない。会話は始まる
 constraints:
   - item: 契機

@@ -75,7 +75,7 @@ WATCH_INTERVAL_NAMES = (
 
 
 class InvalidDefaultsError(ValueError):
-    """既定値のファイルが読み込めないか、キーが無いか、値の型が違う。"""
+    """既定値のファイルを読み込めないか、使用するキーが無いか、値の型が違う。"""
 
 
 @dataclass(frozen=True)
@@ -99,7 +99,7 @@ class ConfigDefaults:
 
 
 def load_defaults(path: Path) -> ConfigDefaults:
-    """既定値のファイルを読み込んで検証する。誤りがあれば、ファイルのパスと理由を持つ InvalidDefaultsError。"""
+    """既定値のファイルを読み込み、`ConfigDefaults` に使用するキーの有無と型を検証する。誤りがあれば、ファイルのパスと理由を持つ InvalidDefaultsError。使用しないキーは検証せずに無視する。"""
     raise NotImplementedError
 
 
