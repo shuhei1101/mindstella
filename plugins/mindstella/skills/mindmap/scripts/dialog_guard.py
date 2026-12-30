@@ -58,7 +58,7 @@ _BLOCK_STARTS = frozenset({"if", "for", "while", "until", "case", "select", "{"}
 _BLOCK_ENDS = frozenset({"fi", "done", "esac", "}"})
 
 # 作業フォルダを変える場合があり、変更先を求めないコマンド
-_UNTRACKED_MOVES = frozenset({"pushd", "popd", "eval", "source", "."})
+_UNTRACKED_MOVES = frozenset({"pushd", "popd", "eval", "trap", "source", "."})
 
 # 先頭以外にあっても、作業フォルダを変える場合がある単語（`time -p cd` など）
 _MOVE_WORDS = frozenset({"cd", "pushd", "popd", "eval"})

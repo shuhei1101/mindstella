@@ -159,6 +159,7 @@ def test_find_targets_when_not_bash(world: _World, name: str, key: str, expected
         "time -p cd /tmp; rm -rf a",
         "for i in 1 2; do rm -rf a; cd /tmp; done",
         "f() { rm -rf a; }; cd /tmp; f",
+        "trap 'cd /tmp' DEBUG; rm -rf a",
         "pushd /tmp; rm -rf a",
         "eval 'cd /tmp'; rm -rf a",
         "cat <<EOF\ncd /tmp\nEOF\nrm -rf a",
