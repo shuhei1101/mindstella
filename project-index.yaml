@@ -7,7 +7,7 @@ instructions: |-
   設計書は `docs/` の種別ごとの YAML が正本で、書式は `schemas/{種別}.schema.yaml` が持つ。他の設計書の項目は `{ID}#{項目のパス}` で指す。目次は `docs/` の各フォルダの `index.yaml`。
   Markdown・コード・テスト・設定ファイルは、リポジトリの直下・`docs/guide/`・`docs/mock/`・`plugins/mindstella/`・`frontend/`・`tests/` の `files.yml` の行が名前・概要文・タグ・関連を持つ。コードの行の `implements` が設計書を、テストの行の `tests` がコードを指す。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
 related:
-  types: [references, depends_on, see_also, implements, tests]
+  types: [references, depends_on, see_also, implements, tests, requires, replaces, part_of, change_together]
 github:
   repository: shuhei1101/mindstella
 direct_commit:
@@ -17,6 +17,8 @@ direct_commit:
     - nonfunctional
     - scenario
     - interface
+    - agent
+    - launch
     - module
     - screen
     - component
@@ -70,6 +72,36 @@ documents:
     metadata:
       name: title
       description: lead
+      visibility: visibility
+  - id: agent
+    title: エージェントの定義
+    paths: ["docs/agent/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/agent.schema.yaml
+      ref: design-schemas/v14.1.0
+    metadata:
+      name: title
+      description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
+      visibility: visibility
+  - id: launch
+    title: 起動の構成
+    paths: ["docs/launch/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/launch.schema.yaml
+      ref: design-schemas/v14.1.0
+    metadata:
+      name: title
+      description: lead
+      tags: tags[].name
+      main_tags: tags[main].name
+      related: refs
       visibility: visibility
   - id: module
     title: モジュール構成
@@ -280,6 +312,10 @@ nav:
         - group: インターフェース定義
           items:
             - auto: {document: interface, filter: {not: {field: kind, op: eq, values: [index]}}}
+        - group: エージェント
+          items:
+            - auto: {document: agent, filter: {not: {field: kind, op: eq, values: [index]}}}
+            - auto: {document: launch, filter: {not: {field: kind, op: eq, values: [index]}}}
         - group: モジュール構成
           items:
             - auto: {document: module, filter: {not: {field: kind, op: eq, values: [index]}}}

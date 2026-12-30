@@ -144,7 +144,7 @@ subsystems:
     status: implemented
 external_systems:
   - name: Claude Code
-    purpose: プラグインの読み込み・スキルの手順の実行・サーバーの MCP のツールの呼び出し
+    purpose: プラグインの読み込み・スキルの手順の実行・サーバーの MCP のツールの呼び出し・許可の確認画面で止まった操作の判断（救助エージェント）
     direction: 双方向
     protocol: プラグインのマニフェスト（JSON）/ スキル（Markdown）/ フック（標準入出力の JSON）/ MCP（Streamable HTTP の JSON-RPC）
     notes:
@@ -183,7 +183,7 @@ external_systems:
     notes:
       事前確認: 要。画面が開いたときと設定の画面を開いたときに、サーバーが『文字起こしの可否』で用語集のプリセットの一覧を尋ね、届かない・音声を受け付けるエンドポイントが無いときはマイクのボタンを押せなくして理由を出す。サービスが無くても、マイクのボタンのほかの操作は変わらない。voice-paste は Windows で動くため、WSL の常駐サーバーから `127.0.0.1` で届くには WSL のネットワークを mirrored にする（届かないときは `stopped` と同じに扱う）
   - name: claude-balancer
-    purpose: MindStella のセッションの Claude Code のアカウントを貸す。セッションの管理が `claude-balancer exec` で借りる（D-292）
+    purpose: MindStella のセッションと救助エージェントの Claude Code のアカウントを貸す。セッションの管理が `claude-balancer exec` で借りる（D-292）
     direction: 送信のみ
     protocol: CLI（`claude-balancer exec --client mindstella [--account {設定のフォルダ}] -- claude …`。`--account` はアカウントを指定して起動するときだけ付ける）
     detail: LIB-531-1#
