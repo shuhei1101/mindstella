@@ -35,5 +35,3 @@ items:
     summary: mindstella の画面全体に通すデザインの方向性
   - page: guide/
     summary: mindstella の使い方（はじめに・使い方・リファレンス）
-  - page: index.md
-    summary: Pages のトップページ

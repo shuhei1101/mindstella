@@ -257,7 +257,7 @@ documents:
   - id: files_guide
     title: 公開ドキュメントの Markdown
     paths: ["docs/guide/files.yml"]
-    exclude: ["*.yaml", README.md, はじめに.md, 使い方.md, リファレンス.md]
+    exclude: ["*.yaml"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -270,7 +270,7 @@ documents:
   - id: files_root
     title: リポジトリの直下と docs/ の直下のファイル
     paths: ["files.yml"]
-    exclude: [package-lock.json, LICENSE, "*.lock", "docs/_theme/assets/vendor/**", "docs/_theme/search.json", ".storybook-react/public/**"]
+    exclude: [package-lock.json, LICENSE, "*.lock", ".storybook-react/public/**"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
